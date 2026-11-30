@@ -121,6 +121,16 @@ test('a concurrent publish the registry does not show yet is still skipped', (t)
   assert.match(result.stdout, /published concurrently/);
 });
 
+test('a concurrent publish npm reports as a staged version is still skipped', (t) => {
+  const result = runRelease(t, {
+    publishError: 'E409',
+    publishMessage: '409 Conflict - PUT https://registry.npmjs.org/@poe2-toolkit%2fggpk - Cannot publish over previously staged version "1.2.0".',
+  }, ['--package', 'ggpk']);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.publishes.length, 1);
+  assert.match(result.stdout, /published concurrently/);
+});
+
 test('a single-package dry run never requests a real publish', (t) => {
   const result = runRelease(t, {}, ['--package', 'ggpk', '--dry-run']);
   assert.equal(result.status, 0, result.stderr);

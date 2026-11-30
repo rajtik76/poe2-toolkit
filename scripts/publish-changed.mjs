@@ -103,7 +103,8 @@ for (const dir of ORDER) {
 
   // The check above is best-effort: a sibling run can publish this version in between, and npm answers with a fatal E403.
   // That proves the version exists (a re-query may still 404, the read side lags), so skip rather than fail the release.
-  if (/cannot publish over the previously published version/i.test(stderr) || publishedVersion(name, version) === version) {
+  // npm words it as a published or, under trusted publishing, a staged version (E409).
+  if (/cannot publish over (the )?previously (published|staged) version/i.test(stderr) || publishedVersion(name, version) === version) {
     console.log(`skip   ${name}@${version} (published concurrently)`);
     continue;
   }
