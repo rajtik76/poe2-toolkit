@@ -251,8 +251,10 @@ export async function buildGems(source: GgpkSource): Promise<GemData> {
   // stat_descriptions.csd alone is tens of MB: read and parse each description file once.
   const csdFiles = new Map<string, Promise<{ index: StatIndex; include: string | null } | null>>();
 
+  const csdKey = (path: string): string => path.replace(/\\/g, '/').toLowerCase();
+
   function loadCsd(path: string): Promise<{ index: StatIndex; include: string | null } | null> {
-    const key = path.replace(/\\/g, '/').toLowerCase();
+    const key = csdKey(path);
     let file = csdFiles.get(key);
 
     if (!file) {
@@ -265,8 +267,11 @@ export async function buildGems(source: GgpkSource): Promise<GemData> {
 
   async function scopeChain(path: string): Promise<StatIndex[] | null> {
     const chain: StatIndex[] = [];
+    const seen = new Set<string>();
 
-    for (let next: string | null = path; next !== null;) {
+    // A file that includes itself, directly or through others, would loop forever.
+    for (let next: string | null = path; next !== null && !seen.has(csdKey(next));) {
+      seen.add(csdKey(next));
       const file = await loadCsd(next);
 
       if (!file) {

@@ -4,6 +4,13 @@ All notable changes to `@poe2-toolkit/gem-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- A stat description file that includes itself, directly or through others, no
+  longer hangs the build.
+
 ## [2.0.1] - 2026-10-14
 
 ### Fixed
