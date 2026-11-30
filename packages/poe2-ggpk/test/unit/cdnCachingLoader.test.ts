@@ -128,4 +128,48 @@ describe('CdnCachingLoader', () => {
 
     expect(fetchMock).toHaveBeenCalledExactlyOnceWith(`https://example.test/${PATCH}/Bundles2/${NAME}`, expect.anything());
   });
+
+  describe('retries', () => {
+    const ok = (bytes: Uint8Array) => ({ ok: true, status: 200, arrayBuffer: async () => Buffer.from(bytes) }) as unknown as Response;
+    const status = (code: number) => ({ ok: false, status: code }) as Response;
+
+    it('retries a dropped connection and a 5xx, then serves the bundle', async () => {
+      const bytes = new Uint8Array([7, 7]);
+      const fetchMock = vi
+        .fn()
+        .mockRejectedValueOnce(new TypeError('fetch failed'))
+        .mockResolvedValueOnce(status(503))
+        .mockResolvedValueOnce(ok(bytes));
+      vi.stubGlobal('fetch', fetchMock);
+      const loader = new CdnCachingLoader(HOST, PATCH, cacheDir, [0, 0]);
+
+      await expect(loader.fetchFile(NAME)).resolves.toEqual(bytes);
+      expect(fetchMock).toHaveBeenCalledTimes(3);
+    });
+
+    it('gives up after the last retry with the last error', async () => {
+      const fetchMock = vi.fn().mockRejectedValue(new Error('Response body length mismatch'));
+      vi.stubGlobal('fetch', fetchMock);
+      const loader = new CdnCachingLoader(HOST, PATCH, cacheDir, [0, 0]);
+
+      await expect(loader.fetchFile(NAME)).rejects.toThrow('Response body length mismatch');
+      expect(fetchMock).toHaveBeenCalledTimes(3);
+    });
+
+    it('fails a malformed CDN host at once, without fetching', async () => {
+      const fetchMock = stubFetch({ status: 200 });
+      const loader = new CdnCachingLoader('patch-poe2.poecdn.com', PATCH, cacheDir, [0, 0]);
+
+      await expect(loader.fetchFile(NAME)).rejects.toThrow(/Invalid URL/);
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it('fails a 404 at once, without retrying', async () => {
+      const fetchMock = stubFetch({ status: 404 });
+      const loader = new CdnCachingLoader(HOST, PATCH, cacheDir, [0, 0]);
+
+      await expect(loader.fetchFile(NAME)).rejects.toThrow(`CDN 404 ${NAME}`);
+      expect(fetchMock).toHaveBeenCalledOnce();
+    });
+  });
 });

@@ -44,13 +44,17 @@ const DEFAULT_CDN_HOST = 'https://patch-poe2.poecdn.com';
 /** Patch server can stall; give up rather than hang extraction forever. */
 const FETCH_TIMEOUT_MS = 30_000;
 
+/** Waits before each retry of a transient failure: three attempts in all. */
+const RETRY_DELAYS_MS: readonly number[] = [1_000, 3_000];
+
 const BUNDLES_DIR = 'Bundles2';
 
 /**
  * A {@link BundleLoader} over the patch CDN, caching every bundle on disk. `pathofexile-dat`'s own loader calls
  * `process.exit(1)` on a 404, which would kill the caller's process: this throws instead, so the run fails with a
- * readable error (see {@link GgpkSource.file}). Concurrent callers for the same uncached bundle share one in-flight fetch.
- * Exported for unit testing only.
+ * readable error (see {@link GgpkSource.file}). A transient failure (a dropped connection, a body cut short, the timeout,
+ * a 5xx or 429) is retried after each of `retryDelaysMs`; any other status, a 404 above all, fails at once. Concurrent
+ * callers for the same uncached bundle share one in-flight fetch. Exported for unit testing only.
  */
 export class CdnCachingLoader implements BundleLoader {
   private readonly inflight = new Map<string, Promise<Uint8Array>>();
@@ -62,6 +66,7 @@ export class CdnCachingLoader implements BundleLoader {
     private readonly cdnHost: string,
     private readonly patch: string,
     private readonly bundleCacheDir: string,
+    private readonly retryDelaysMs: readonly number[] = RETRY_DELAYS_MS,
   ) {}
 
   async fetchFile(name: string): Promise<Uint8Array> {
@@ -87,15 +92,7 @@ export class CdnCachingLoader implements BundleLoader {
   }
 
   private async fetchAndCache(name: string, cached: string): Promise<Uint8Array> {
-    const res = await fetch(`${this.cdnHost}/${this.patch}/${BUNDLES_DIR}/${name}`, {
-      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-    });
-
-    if (!res.ok) {
-      throw new Error(`CDN ${res.status} ${name}`);
-    }
-
-    const buf = Buffer.from(await res.arrayBuffer());
+    const buf = await this.download(name);
 
     // `writeFile` is not atomic: a concurrent reader (another worker or process sharing the cache dir, which the
     // in-flight map can't cover) could get truncated bytes and fail to decompress. Write a unique temp file, then rename.
@@ -111,6 +108,46 @@ export class CdnCachingLoader implements BundleLoader {
     }
 
     return new Uint8Array(buf);
+  }
+
+  private async download(name: string): Promise<Buffer> {
+    // Built once, up front: a malformed host fails here, at once, rather than through every retry.
+    const url = new URL(`${this.cdnHost}/${this.patch}/${BUNDLES_DIR}/${name}`).href;
+
+    for (let attempt = 0; ; attempt++) {
+      const outcome = await this.tryDownload(url, name);
+
+      if ('bytes' in outcome) {
+        return outcome.bytes;
+      }
+
+      const delay = this.retryDelaysMs[attempt];
+
+      if (!outcome.transient || delay === undefined) {
+        throw outcome.error;
+      }
+
+      await new Promise((resolve) => setTimeout(resolve, delay));
+    }
+  }
+
+  private async tryDownload(url: string, name: string): Promise<{ bytes: Buffer } | { error: unknown; transient: boolean }> {
+    try {
+      const res = await fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+
+      if (!res.ok) {
+        // Release the connection: an unread body keeps it busy until garbage collection.
+        await res.body?.cancel().catch(() => undefined);
+
+        // A 404 means the patch isn't (fully) served: retrying won't change that, so it fails loud right away.
+        return { error: new Error(`CDN ${res.status} ${name}`), transient: res.status >= 500 || res.status === 429 };
+      }
+
+      return { bytes: Buffer.from(await res.arrayBuffer()) };
+    } catch (error) {
+      // fetch itself threw: the connection dropped, the body came short, or the timeout hit.
+      return { error, transient: true };
+    }
   }
 }
 

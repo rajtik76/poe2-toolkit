@@ -4,6 +4,14 @@ All notable changes to `@poe2-toolkit/ggpk` are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- The CDN loader retries a transient failure (a dropped connection, a body cut
+  short, the timeout, a 5xx or 429) twice, after 1 s and 3 s. A 404 still fails
+  the run at once.
+
 ## [1.2.0] - 2026-10-14
 
 ### Added
