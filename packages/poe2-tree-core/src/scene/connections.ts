@@ -1,7 +1,6 @@
 /**
  * Connection geometry: a straight line, or an arc following an orbit. With GGG's `arcCentre` the edge is the minor arc
- * around it. Fallback (a few arc edges ship no centre): endpoints sharing a group orbit arc around the group centre.
- * Everything else is a line.
+ * around it, otherwise a line. No centre is guessed: the extractor takes every arc from the .psg.
  */
 
 import { nodePosition } from '../geometry/orbit.js';

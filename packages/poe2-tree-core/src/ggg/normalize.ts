@@ -158,7 +158,7 @@ function edgeKey(a: number, b: number): string {
   return a < b ? `${a}|${b}` : `${b}|${a}`;
 }
 
-/** Arcs by undirected edge key; only entries with a centre are kept (others fall back to the geometric rule). */
+/** Arcs by undirected edge key; only entries with a centre are kept (the rest draw straight). */
 function mapEdgeArcs(edges: GggEdge[] | undefined): Map<string, Point> {
   const arcs = new Map<string, Point>();
 

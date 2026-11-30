@@ -98,10 +98,7 @@ export interface NodeOption {
   icon: string;
 }
 
-/**
- * An edge to a neighbouring node. Edges without `arcCentre` draw as a straight
- * line, or as an arc around the shared group centre (see {@link placeConnection}).
- */
+/** An edge to a neighbouring node. Edges without `arcCentre` draw as a straight line (see {@link placeConnection}). */
 export interface NodeConnection {
   id: number;
   /** World centre of the arc this edge follows (GGG `orbitX`/`orbitY`). */
