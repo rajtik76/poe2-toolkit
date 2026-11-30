@@ -8,6 +8,7 @@
 #   2. Authenticate this machine:  npm login
 #
 # Then run:  bash scripts/publish-all.sh [--package <name>] [--dry-run]
+#   <name> is the short name, without the poe2- prefix: --package tree-core
 #
 # The package order, the "already on npm" check and the publish itself live in publish-changed.mjs, which the Release
 # workflow runs too.
