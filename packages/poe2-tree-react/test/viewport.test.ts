@@ -9,6 +9,7 @@ import {
   edgeKey,
   fitScale,
   hitTest,
+  nodeScreenPoint,
   viewportForRect,
   worldToScreen,
 } from '../src/viewport.js';
@@ -242,5 +243,38 @@ describe('edgeKey', () => {
   it('is order-independent (min-max of the two ids)', () => {
     expect(edgeKey(7, 3)).toBe('3-7');
     expect(edgeKey(3, 7)).toBe('3-7');
+  });
+});
+
+describe('nodeScreenPoint', () => {
+  const viewport: Viewport = { tx: 10, ty: 20, scale: 0.5 };
+  const scene = makeScene({
+    nodes: [],
+    centre: {
+      centre: { x: 0, y: 0 },
+      ascendancies: [
+        {
+          id: 'Deadeye',
+          name: 'Deadeye',
+          internalId: 'Ranger1',
+          image: '',
+          worldAnchor: { x: 5000, y: 5000 },
+          size: { width: 1500, height: 1500 },
+        },
+      ],
+    },
+  });
+  const asc = node({ skill: 2, x: 5100, y: 4900, kind: 'ascendancyNotable', ascendancy: 'Deadeye' });
+
+  it('projects a main-tree node where it lies', () => {
+    expect(nodeScreenPoint(scene, viewport, node({ skill: 1, x: 100, y: 100 }), 'Deadeye')).toEqual({ x: 60, y: 70 });
+  });
+
+  it('projects a node of the active disc where the hub draws it', () => {
+    expect(nodeScreenPoint(scene, viewport, asc, 'Deadeye')).toEqual(worldToScreen(viewport, 100, -100));
+  });
+
+  it('leaves an inactive ascendancy node at its world position', () => {
+    expect(nodeScreenPoint(scene, viewport, asc, undefined)).toEqual(worldToScreen(viewport, 5100, 4900));
   });
 });

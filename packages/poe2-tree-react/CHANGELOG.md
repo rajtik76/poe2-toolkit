@@ -4,6 +4,17 @@ All notable changes to `@poe2-toolkit/tree-react` are documented here. Format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- `onNodeHover` and `onNodeClick` report a node of the active ascendancy disc at
+  its position in the hub, where it is drawn, not at its far world anchor.
+
+### Changed
+
+- Depends on `@poe2-toolkit/tree-core` 2.
+
 ## [1.1.1] - 2026-11-25
 
 ### Fixed

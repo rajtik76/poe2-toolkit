@@ -1,7 +1,9 @@
 /** Pure viewport math and hit-testing for {@link TreeView}: no Pixi, DOM or React, so the fiddly parts are unit-testable. */
 
-import type { Scene, Viewport, WorldRect } from '@poe2-toolkit/tree-core';
+import type { PlacedNode, Scene, Viewport, WorldRect } from '@poe2-toolkit/tree-core';
 import { nodeAt, screenToWorld } from '@poe2-toolkit/tree-core';
+
+import { ascendancyDiscOwner, ascendancyOffset } from './sceneStyle.js';
 
 export const FIT_PADDING = 0.92;
 
@@ -17,6 +19,21 @@ export function clamp(value: number, min: number, max: number): number {
 
 export function worldToScreen(viewport: Viewport, x: number, y: number): { x: number; y: number } {
   return { x: x * viewport.scale + viewport.tx, y: y * viewport.scale + viewport.ty };
+}
+
+/** Where `node` is drawn on screen: a node of the active ascendancy disc sits in the hub, shifted like its disc. */
+export function nodeScreenPoint(
+  scene: Scene,
+  viewport: Viewport,
+  node: PlacedNode,
+  activeAscendancy: string | undefined,
+): { x: number; y: number } {
+  const offset =
+    node.ascendancy && node.ascendancy === ascendancyDiscOwner(scene, activeAscendancy)
+      ? ascendancyOffset(scene, activeAscendancy)
+      : null;
+
+  return worldToScreen(viewport, node.x + (offset?.x ?? 0), node.y + (offset?.y ?? 0));
 }
 
 export function fitScale(scene: Scene, width: number, height: number): number {

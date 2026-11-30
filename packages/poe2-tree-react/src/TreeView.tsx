@@ -23,7 +23,7 @@ import {
 import { effectKeyFor } from './spriteKeys.js';
 import type { AllocationPreview, CentreSprite, EdgeOverlay, HighlightStyle, ResolvedHighlightStyle, ResolvedTreeColors, TreeColors, ZoomLimits } from './types.js';
 import type { ResolvedZoom } from './viewport.js';
-import { centreViewport, clampViewport, edgeKey, hitTest, viewportForRect, worldToScreen } from './viewport.js';
+import { centreViewport, clampViewport, edgeKey, hitTest, nodeScreenPoint, viewportForRect } from './viewport.js';
 
 export type { AllocationPreview, CentreSprite, EdgeOverlay, HighlightStyle, TreeColors, ZoomLimits } from './types.js';
 
@@ -530,7 +530,7 @@ export function TreeView({
       if (hit !== hoverRef.current) {
         hoverRef.current = hit;
         const node = hit !== null ? scene.nodes.find((candidate) => candidate.skill === hit) : undefined;
-        onNodeHover?.(hit, node ? worldToScreen(viewport, node.x, node.y) : undefined);
+        onNodeHover?.(hit, node ? nodeScreenPoint(scene, viewport, node, activeAscendancy) : undefined);
         sync();
       }
     },
@@ -578,7 +578,7 @@ export function TreeView({
 
         if (hit !== null) {
           const node = scene.nodes.find((candidate) => candidate.skill === hit);
-          onNodeClick(hit, node ? worldToScreen(viewport, node.x, node.y) : { x: 0, y: 0 });
+          onNodeClick(hit, node ? nodeScreenPoint(scene, viewport, node, activeAscendancy) : { x: 0, y: 0 });
         }
       }
     },
@@ -744,7 +744,7 @@ function buildScene(
     }
   }
 
-  // Active ascendancy disc, relocated into the hub. The originals stay at their far world anchor in `nodeLayer`.
+  // Active ascendancy disc, relocated into the hub. `nodeLayer` skips every ascendancy node, so only this copy is drawn.
   const offset = ascendancyOffset(scene, activeAscendancy);
   const discOwner = ascendancyDiscOwner(scene, activeAscendancy);
 
