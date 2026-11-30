@@ -296,36 +296,65 @@ import { buildTreeGraph, toggleAllocation } from '@poe2-toolkit/tree-core';
 
 // Build the walkable adjacency graph once and reuse it across clicks. Pass the
 // active class's start node so paths stay within that class and can't route
-// through another class's start.
+// through another class's start. The toggles open and close conditional nodes
+// themselves, so the graph never needs rebuilding as the allocation changes.
 const graph = buildTreeGraph(data, classStartNode);
 
-// Click a node: allocate the shortest path to it from the class start, or, if it
-// is already allocated, remove it and everything beyond it.
+// Click a node: allocate the shortest path to it, or, if it is already
+// allocated, remove it and everything that depended on it.
 const next = toggleAllocation(data, classStartNode, new Set(allocated), clickedSkill, graph);
 ```
 
-The model:
+The model follows Path of Building's `PassiveSpec`, rule for rule, and
+`test/pob-parity.test.ts` checks it against PoB's own specs on the real tree:
 
+- **Connected:** a basic node reaches the class start through basic nodes alone,
+  a weapon-set node through basic nodes and its own set. An ascendancy node
+  reaches its ascendancy's start. An allocated ascendancy node that links into
+  the main tree (Pathfinder's "Path of the Warrior") is a start for the main
+  tree too. Free nodes (`isFreeAllocate`) always count as connected.
+- **Pruned:** after every change, every allocated node that is not connected
+  goes, as PoB does. A stale import is cleaned on the first click, even one that
+  adds nothing.
 - **Allocate:** clicking an unallocated node allocates the shortest path to it
-  from the class start (plus the current allocation). `pathToNode` is the
-  underlying breadth-first search.
-- **Remove:** clicking an allocated node removes the node and everything that
-  depended on it (the nodes orphaned from the start once it is cut), matching
-  Path of Building — a node depends on itself, so a tip removes just itself.
-  `removalSet` computes exactly which nodes a click removes, so a UI can preview
-  the removal before committing it.
+  from the allocation. For a hover preview, `allocationOutcome` returns exactly
+  what a click does: the nodes it adds, the ones it drops (a sibling choice and
+  what hung off it) and the weapon-set nodes it turns basic. `allocationPath` is
+  just the added nodes; `pathToNode` is the underlying breadth-first search.
+- **Remove:** clicking an allocated node removes it, the conditional nodes it
+  helps unlock, and then whatever is left unconnected.
+  `removalSet(graph, start, allocated, target, data)` returns exactly that, for
+  a preview.
+- **Conditional nodes:** a node gated by `unlockConstraint` (`isUnlocked`) opens
+  once all its unlock nodes are allocated, on the main tree (the Oracle's "The
+  Unseen Path") and in an ascendancy (the Spirit Walker's "Sacred Unity") alike.
+- **Multiple choice:** allocating an option drops its allocated siblings.
 
 For **weapon sets**, `toggleAllocationInMode` is the mode-aware counterpart: it
 takes a `{ allocated, weaponSets }` state and a paint mode (`0` basic, `1`/`2`
-for the sets) and returns the next state. A set path roots only at the shared
-tree or the same set — it never crosses the other set — and forced-basic nodes
-(keystones, jewel sockets, ascendancy) stay shared whatever the mode.
+for the sets) and returns the next state. A set path roots at the basic tree or
+its own set and never crosses the other set. A basic path may root on a set's
+branch, which is then promoted to basic back to the basic tree. Keystones,
+jewel sockets and ascendancy nodes are always basic, so one at the end of a set
+branch has no basic connection and is pruned at once, as in PoB.
 `weaponSetRemovalSet` is the set-aware `removalSet`.
 
-Ascendancy points are a separate pool. `toggleAscendancyAllocation` paths within
-a single ascendancy's own subgraph (rooted at its start node) and leaves the
-main-tree allocation untouched, using `buildAscendancyGraph` and
-`ascendancyStartNode`.
+Ascendancy points are a separate pool.
+`toggleAscendancyAllocation(data, ascendancy, current, target, mainStart)` edits
+the nodes of one ascendancy's panel (`buildAscendancyGraph`,
+`ascendancyStartNode`). It takes and returns the whole `{ allocated, weaponSets }`
+state, since removing an ascendancy node can take main-tree nodes with it: the
+conditional nodes it unlocked and what a Pathfinder path connected.
+`clearAscendancyAllocation(data, current, ascendancy, mainStart)` drops one
+ascendancy when switching to another.
+
+Point counting is the caller's, as in PoB: multiple-choice options and free
+nodes cost no ascendancy point.
+
+Two cases deliberately differ from PoB. On an ascendancy switch PoB keeps a
+conditional node the old ascendancy unlocked, hidden yet allocated; this drops
+it. And PoB prunes in one pass, so a node past a pruned socket can survive until
+the next change; here pruning runs until nothing is left unconnected.
 
 An ascendancy can replace another and play on its disc instead of nodes of its
 own (the Abyssal Lich uses the Lich's): its `AscendancyDef` carries `replaces`
@@ -447,9 +476,12 @@ These are skipped in the scene; the data still contains them.
 
 | Export | Purpose |
 | --- | --- |
-| `buildTreeGraph` | Walkable adjacency graph of the main tree. |
+| `buildTreeGraph` | Walkable adjacency graph of the main tree (plus the conditional nodes an allocation unlocks). |
+| `isUnlocked` | Whether a conditional node's unlock nodes are all allocated. |
 | `toggleAllocation` | Allocate the path to a node, or remove the node and its dependents. |
 | `toggleAllocationInMode` | Weapon-set-aware `toggleAllocation` (basic / set I / set II paint mode). |
+| `allocationOutcome` | Everything an allocation click changes (added, dropped and promoted nodes), for a hover preview. |
+| `allocationPath` | The nodes an allocation click adds. |
 | `pathToNode` | Shortest path (BFS) between a node set and a target (with an optional blocked set). |
 | `reachable` | Nodes still connected to a set of roots. |
 | `removalSet` | Exactly which nodes a removal click drops. |

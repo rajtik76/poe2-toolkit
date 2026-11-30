@@ -4,6 +4,49 @@ All notable changes to `@poe2-toolkit/tree-core` are documented here. Format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- **Breaking:** allocation follows Path of Building's `PassiveSpec` rule for
+  rule, checked against PoB's own specs on the real tree
+  (`test/pob-parity.test.ts`):
+  - After every change, every allocated node left unconnected is pruned. A basic
+    node connects through basic nodes alone, a weapon-set node through basic
+    nodes and its own set.
+  - A basic path may root on a weapon-set branch, which is promoted to basic.
+  - A keystone or jewel socket at the end of a weapon-set branch has no basic
+    connection, so it is pruned at once.
+  - Conditional nodes open once all their unlock nodes are allocated, on the
+    main tree and in an ascendancy alike, and go with any unlock node.
+  - An allocated ascendancy node linked into the main tree (Pathfinder's paths)
+    roots main-tree paths. Free nodes always stay.
+- **Breaking:** `removalSet` and `weaponSetRemovalSet` take `data` as a required
+  last argument, and their `graph` and `startNode` are always the main tree's
+  and the class start. An ascendancy node or a start is never removed through
+  them.
+- **Breaking:** `toggleAllocation` and `toggleAllocationInMode` edit the main
+  tree only; an ascendancy node goes through `toggleAscendancyAllocation`. A
+  click on a start (the class start or an ascendancy's) changes nothing.
+- **Breaking:** `toggleAscendancyAllocation(data, ascendancy, current, target,
+  mainStart, graph?)` and `clearAscendancyAllocation(data, current, ascendancy,
+  mainStart)` take and return the whole `{ allocated, weaponSets }` state, since
+  removing an ascendancy node can take main-tree nodes with it. Their `graph` is
+  the main-tree graph.
+- `buildTreeGraph` takes the allocation as an optional third argument, which
+  adds the conditional nodes it unlocks.
+
+### Added
+
+- `allocationOutcome`: everything an allocation click changes (the nodes it
+  adds, drops and turns basic), for a hover preview, and `allocationPath`, just
+  the added nodes.
+- `isUnlocked`: whether a conditional node's unlock nodes are all allocated.
+
+### Fixed
+
+- Removing a main-tree node no longer drops every allocated ascendancy node.
+
 ## [1.2.0] - 2026-10-14
 
 ### Added

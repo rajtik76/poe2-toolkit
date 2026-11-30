@@ -63,8 +63,10 @@ describe('replacing ascendancy', () => {
     expect(ascendancyNodeOwner(data, 'Abyssal Lich')).toBe('Lich');
     expect(ascendancyNodeOwner(data, 'Lich')).toBe('Lich');
     expect(ascendancyStartNode(data, 'Abyssal Lich')).toBe(100);
-    expect(toggleAscendancyAllocation(data, 'Abyssal Lich', new Set([1]), 101)).toEqual([1, 101]);
-    expect(clearAscendancyAllocation(data, [1, 101], 'Abyssal Lich')).toEqual([1]);
+    // Node 1 is the Witch's class start, so it is the main tree's root rather than an allocated node.
+    const next = toggleAscendancyAllocation(data, 'Abyssal Lich', { allocated: [], weaponSets: {} }, 101, 1);
+    expect(next.allocated).toEqual([101]);
+    expect(clearAscendancyAllocation(data, next, 'Abyssal Lich', 1).allocated).toEqual([]);
   });
 
   it('shows its overrides on the shared nodes only while it is active', () => {

@@ -14,10 +14,13 @@ function data(): TreeData {
     constants: { centreInnerRadius: 130 },
     groups: {},
     nodes: {
-      1: node({ skill: 1 }),
-      10: node({ skill: 10, ascendancyName: 'Oracle' }),
-      11: node({ skill: 11, ascendancyName: 'Oracle' }),
-      20: node({ skill: 20, ascendancyName: 'Shaman' }),
+      0: node({ skill: 0, classesStart: ['Druid'], connections: [{ id: 1 }] }),
+      1: node({ skill: 1, connections: [{ id: 0 }] }),
+      9: node({ skill: 9, ascendancyName: 'Oracle', isAscendancyStart: true, connections: [{ id: 10 }] }),
+      10: node({ skill: 10, ascendancyName: 'Oracle', connections: [{ id: 9 }, { id: 11 }] }),
+      11: node({ skill: 11, ascendancyName: 'Oracle', connections: [{ id: 10 }] }),
+      19: node({ skill: 19, ascendancyName: 'Shaman', isAscendancyStart: true, connections: [{ id: 20 }] }),
+      20: node({ skill: 20, ascendancyName: 'Shaman', connections: [{ id: 19 }] }),
     },
     classes: [],
     jewelSlots: [],
@@ -39,16 +42,22 @@ describe('freshAllocation - class change deactivates everything', () => {
 
 describe('clearAscendancyAllocation - ascendancy change deactivates the previous one', () => {
   it('drops only the previous ascendancy nodes, keeping main tree and other ascendancies', () => {
-    const cleared = clearAscendancyAllocation(data(), [1, 10, 11, 20], 'Oracle');
-    expect(cleared).toEqual([1, 20]);
+    const cleared = clearAscendancyAllocation(data(), { allocated: [1, 10, 11, 20], weaponSets: { 1: 1 } }, 'Oracle', 0);
+    expect(cleared).toEqual({ allocated: [1, 20], weaponSets: { 1: 1 } });
   });
 
   it('leaves the allocation untouched when no node belongs to that ascendancy', () => {
-    expect(clearAscendancyAllocation(data(), [1, 20], 'Oracle')).toEqual([1, 20]);
+    expect(clearAscendancyAllocation(data(), { allocated: [1, 20], weaponSets: {} }, 'Oracle', 0).allocated).toEqual([1, 20]);
+  });
+
+  it("leaves an ascendancy alone whose data has no start node", () => {
+    const noStart: TreeData = { ...data(), nodes: { ...data().nodes, 30: node({ skill: 30, ascendancyName: 'Titan' }) } };
+    const cleared = clearAscendancyAllocation(noStart, { allocated: [1, 10, 30], weaponSets: {} }, 'Oracle', 0);
+    expect(cleared.allocated).toEqual([1, 30]);
   });
 
   it('keeps main-tree nodes even when every ascendancy node is cleared', () => {
-    const cleared = clearAscendancyAllocation(data(), [1, 10, 11], 'Oracle');
-    expect(cleared).toEqual([1]);
+    const cleared = clearAscendancyAllocation(data(), { allocated: [1, 10, 11], weaponSets: {} }, 'Oracle', 0);
+    expect(cleared.allocated).toEqual([1]);
   });
 });

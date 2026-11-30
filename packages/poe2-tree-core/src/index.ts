@@ -46,11 +46,14 @@ export { allocatedBounds, allocatedBoundsWithCentre, classBounds } from './geome
 export { buildScene, chosenAttributeOption, classOverrideNode } from './scene/buildScene.js';
 export { ascendancyNodeOwner, findAscendancy } from './scene/ascendancy.js';
 export {
+  allocationOutcome,
+  allocationPath,
   ascendancyStartNode,
   buildAscendancyGraph,
   buildTreeGraph,
   clearAscendancyAllocation,
   freshAllocation,
+  isUnlocked,
   pathToNode,
   reachable,
   removalSet,
@@ -59,7 +62,7 @@ export {
   toggleAscendancyAllocation,
   weaponSetRemovalSet,
 } from './scene/allocate.js';
-export type { TreeGraph, WeaponSetAllocation } from './scene/allocate.js';
+export type { AllocationOutcome, TreeGraph, WeaponSetAllocation } from './scene/allocate.js';
 export { placeConnection } from './scene/connections.js';
 export { classifyNode, nodeTargetSize } from './scene/nodeSize.js';
 export type { NodeSize } from './scene/nodeSize.js';

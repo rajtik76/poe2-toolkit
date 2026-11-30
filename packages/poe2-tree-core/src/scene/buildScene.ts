@@ -15,7 +15,7 @@ import type {
   WeaponSet,
   WorldRect,
 } from '../types.js';
-import { ascendancyStartNode } from './allocate.js';
+import { ascendancyStartNode, isUnlocked } from './allocate.js';
 import { activeOverrides } from './ascendancy.js';
 import { placeConnection } from './connections.js';
 import { classifyNode, nodeTargetSize } from './nodeSize.js';
@@ -52,8 +52,9 @@ export function buildScene(data: TreeData, opts: SceneOptions = {}): Scene {
   }
 
   // A conditional node (GGG `unlockConstraint`) shows only once ALL its unlock nodes are allocated (PoB's checkUnlockConstraints); one without unlock nodes stays hidden.
-  const isRevealed = (node: TreeNode): boolean =>
-    !node.conditional || (node.unlockNodes !== undefined && node.unlockNodes.every((id) => allocated.has(id)));
+  // Like PoB, this reads the allocation as given. Pathing opens it only through unlock nodes connected to the start, so in a
+  // broken import (an unlock node cut off) it shows but can't be allocated.
+  const isRevealed = (node: TreeNode): boolean => isUnlocked(node, allocated);
 
   // Active class's and ascendancy's per-node display overrides.
   const overrideOf = activeOverrides(data, opts.allocation?.classId, ascId);

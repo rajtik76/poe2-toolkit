@@ -1,20 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import { normalizeGggTree } from '../src/ggg/normalize.js';
 import type { GggTreeJson } from '../src/ggg/normalize.js';
-import { buildTreeGraph, toggleAllocationInMode, toggleAscendancyAllocation } from '../src/index.js';
+import { allocationOutcome, buildTreeGraph, toggleAllocationInMode, toggleAscendancyAllocation } from '../src/index.js';
 import type { TreeData, TreeNode } from '../src/index.js';
 
 function node(skill: number, connections: number[], extra: Partial<TreeNode> = {}): TreeNode {
   return { skill, group: 0, orbit: 0, orbitIndex: 0, x: 0, y: 0, connections: connections.map((id) => ({ id })), name: '', icon: '', stats: [], ...extra };
 }
 
-/** Ascendancy start 10 - choice 11 with options 12 and 13; option 12 leads on to 14. */
+/** Ascendancy start 10 - choice 11 with options 12 and 13; option 12 leads on to 14. Main tree: start 0 - 1. */
 function choiceData(): TreeData {
   return {
     version: '0_5',
     constants: { centreInnerRadius: 130 },
     groups: { 0: { x: 0, y: 0, orbits: [0], nodes: [] } },
     nodes: {
+      0: node(0, [1], { classesStart: ['Ranger'] }),
+      1: node(1, [0]),
       10: node(10, [11], { ascendancyName: 'Pathfinder', isAscendancyStart: true }),
       11: node(11, [10, 12, 13], { ascendancyName: 'Pathfinder', isMultipleChoice: true }),
       12: node(12, [11, 14], { ascendancyName: 'Pathfinder', isMultipleChoiceOption: true }),
@@ -31,19 +33,50 @@ describe('multiple-choice ascendancy nodes', () => {
   const data = choiceData();
 
   it('picking an option drops the other one and the nodes only it connects', () => {
-    const next = toggleAscendancyAllocation(data, 'Pathfinder', new Set([1, 11, 12, 14]), 13);
+    const next = toggleAscendancyAllocation(data, 'Pathfinder', { allocated: [1, 11, 12, 14], weaponSets: {} }, 13, 0);
 
-    expect(next.sort((a, b) => a - b)).toEqual([1, 11, 13]);
+    expect(next.allocated.sort((a, b) => a - b)).toEqual([1, 11, 13]);
+  });
+
+  it('previews what a choice switch drops along with what it adds (main tree)', () => {
+    // The same choice, on the main tree: start 0 - 1 - choice 21 with options 22 (leading on to 24) and 23.
+    const main: TreeData = {
+      ...data,
+      nodes: {
+        ...data.nodes,
+        1: node(1, [0, 21]),
+        21: node(21, [1, 22, 23], { isMultipleChoice: true }),
+        22: node(22, [21, 24], { isMultipleChoiceOption: true }),
+        23: node(23, [21], { isMultipleChoiceOption: true }),
+        24: node(24, [22]),
+      },
+    };
+    const current = { allocated: [1, 21, 22, 24], weaponSets: {} };
+    expect(allocationOutcome(main, 0, current, 23, 0)).toEqual({ add: [23], remove: [22, 24], promote: [] });
+    expect(toggleAllocationInMode(main, 0, current, 23, 0).allocated).toEqual([1, 21, 23]);
+  });
+
+  it('leaves ascendancy nodes to toggleAscendancyAllocation', () => {
+    const current = { allocated: [11], weaponSets: {} };
+    expect(allocationOutcome(data, 0, current, 12, 0)).toBeNull();
+    expect(toggleAllocationInMode(data, 0, current, 12, 0)).toBe(current);
+  });
+
+  it('ignores a click on the ascendancy start, allocated or not', () => {
+    const current = { allocated: [10, 11], weaponSets: {} };
+    expect(toggleAscendancyAllocation(data, 'Pathfinder', current, 10, 0)).toBe(current);
   });
 
   it('pathing to a node past an option switches to that option', () => {
-    const next = toggleAscendancyAllocation(data, 'Pathfinder', new Set([11, 13]), 14);
+    const next = toggleAscendancyAllocation(data, 'Pathfinder', { allocated: [11, 13], weaponSets: {} }, 14, 0);
 
-    expect(next.sort((a, b) => a - b)).toEqual([11, 12, 14]);
+    expect(next.allocated.sort((a, b) => a - b)).toEqual([11, 12, 14]);
   });
 
   it('keeps an option allocated on its own', () => {
-    expect(toggleAscendancyAllocation(data, 'Pathfinder', new Set(), 12).sort((a, b) => a - b)).toEqual([11, 12]);
+    const next = toggleAscendancyAllocation(data, 'Pathfinder', { allocated: [], weaponSets: {} }, 12, 0);
+
+    expect(next.allocated.sort((a, b) => a - b)).toEqual([11, 12]);
   });
 });
 

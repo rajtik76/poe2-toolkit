@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  allocationPath,
   ascendancyStartNode,
   buildAscendancyGraph,
   buildTreeGraph,
@@ -231,6 +232,57 @@ describe('toggleAllocationInMode', () => {
     expect(next.allocated.sort()).toEqual([1, 2, 3, 6]);
     expect(next.weaponSets).toEqual({}); // keystone stays basic
   });
+
+  describe('a forced-basic node on a weapon-set path', () => {
+    // start(0)-1-2(socket)-3, plus a basic tip 4 off the start.
+    const socketData: TreeData = {
+      ...lineData(),
+      nodes: {
+        0: node(0, [1, 4], { classesStart: ['Ranger'] }),
+        1: node(1, [0, 2]),
+        2: node(2, [1, 3], { isJewelSocket: true }),
+        3: node(3, [2]),
+        4: node(4, [0]),
+      },
+    };
+    const socketGraph = buildTreeGraph(socketData);
+    const setOne = { allocated: [1], weaponSets: { 1: 1 as const } };
+
+    // PoB tags the socket basic, finds no basic path from it to the start, and prunes it with what hung off it.
+    it('keeps no socket on a set path, nor what lies past it', () => {
+      expect(toggleAllocationInMode(socketData, 0, blank, 3, 1, socketGraph)).toEqual({ allocated: [1], weaponSets: { 1: 1 } });
+      expect(allocationPath(socketData, 0, blank, 3, 1, socketGraph)).toEqual([1]);
+    });
+
+    it('leaves a socket clicked in set mode next to the set branch unallocated', () => {
+      expect(toggleAllocationInMode(socketData, 0, setOne, 2, 1, socketGraph)).toEqual(setOne);
+      expect(allocationPath(socketData, 0, setOne, 2, 1, socketGraph)).toBeNull();
+    });
+
+    it('promotes the set branch to basic when the socket is clicked in basic mode', () => {
+      expect(toggleAllocationInMode(socketData, 0, setOne, 2, 0, socketGraph)).toEqual({ allocated: [1, 2], weaponSets: {} });
+      expect(toggleAllocationInMode(socketData, 0, setOne, 3, 0, socketGraph)).toEqual({ allocated: [1, 2, 3], weaponSets: {} });
+    });
+
+    it('drops a plain basic node that only a set branch still reaches', () => {
+      // 0-1-2-3 basic and 0-4-5-3 in set I: without 2, the basic node 3 would hold in set I only.
+      const loop: TreeData = {
+        ...lineData(),
+        nodes: {
+          0: node(0, [1, 4], { classesStart: ['Ranger'] }),
+          1: node(1, [0, 2]),
+          2: node(2, [1, 3]),
+          3: node(3, [2, 5]),
+          4: node(4, [0, 5]),
+          5: node(5, [4, 3]),
+        },
+      };
+      const current = { allocated: [1, 2, 3, 4, 5], weaponSets: { 4: 1 as const, 5: 1 as const } };
+      const next = toggleAllocationInMode(loop, 0, current, 2, 0, buildTreeGraph(loop));
+      expect(next).toEqual({ allocated: [1, 4, 5], weaponSets: { 4: 1, 5: 1 } });
+    });
+
+  });
 });
 
 /** Main line 0(start)-1, plus a Lich ascendancy chain: 100(start)-101-102-103, with a foreign ascendancy node (200) to confirm the boundary holds. */
@@ -263,13 +315,19 @@ describe('ascendancy allocation', () => {
 
   it('allocates the path within the ascendancy, leaving the main tree intact', () => {
     const data = ascData();
-    const next = toggleAscendancyAllocation(data, 'Lich', new Set([1]), 102);
-    expect(next.sort((a, b) => a - b)).toEqual([1, 101, 102]);
+    const next = toggleAscendancyAllocation(data, 'Lich', { allocated: [1], weaponSets: {} }, 102, 0);
+    expect(next.allocated.sort((a, b) => a - b)).toEqual([1, 101, 102]);
   });
 
   it('removes the clicked ascendancy node and beyond, keeping the main allocation', () => {
     const data = ascData();
-    const next = toggleAscendancyAllocation(data, 'Lich', new Set([1, 101, 102, 103]), 102);
-    expect(next.sort((a, b) => a - b)).toEqual([1, 101]); // 102 + 103 dropped, main 1 kept
+    const next = toggleAscendancyAllocation(data, 'Lich', { allocated: [1, 101, 102, 103], weaponSets: {} }, 102, 0);
+    expect(next.allocated.sort((a, b) => a - b)).toEqual([1, 101]); // 102 + 103 dropped, main 1 kept
+  });
+
+  it('keeps the main tree weapon-set tags it carries through', () => {
+    const data = ascData();
+    const next = toggleAscendancyAllocation(data, 'Lich', { allocated: [1], weaponSets: { 1: 2 } }, 101, 0);
+    expect(next).toEqual({ allocated: [1, 101], weaponSets: { 1: 2 } });
   });
 });
