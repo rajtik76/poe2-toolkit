@@ -223,6 +223,9 @@ only the current one, so there is nothing stable to pin to.
 to pin a specific patch anyway and how to point the tests at a fixture layout of
 your own instead.
 
+**AI-assisted:** written with the help of AI coding tools. I review every change
+and take responsibility for all of it.
+
 ## Contributing and security
 
 [CONTRIBUTING.md](./CONTRIBUTING.md) covers the setup, the CI gate and the one
