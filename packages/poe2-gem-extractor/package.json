@@ -1,6 +1,6 @@
 {
   "name": "@poe2-toolkit/gem-extractor",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "description": "Builds Path of Exile 2 gem data and icons straight from the official GGPK / patch server. Code only - ships no game data or art.",
   "keywords": [
     "path-of-exile",
