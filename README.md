@@ -15,11 +15,11 @@ Everything here is **code**. None of it bundles game data or art.
 > feed them. You extract the data at run time; nothing about the game is bundled.
 
 <p align="center">
-  <a href="https://poe.rajtik.com/tree">
+  <a href="https://poe2.rajtik.com/tree">
     <img src="https://github.com/rajtik76/poe2-toolkit/releases/download/tree-react-v0.6.1/demo.gif" alt="Path of Exile 2 passive tree renderer" width="720">
   </a>
   <br>
-  <a href="https://poe.rajtik.com/tree"><b>&#9654; Try the live, interactive demo</b></a>
+  <a href="https://poe2.rajtik.com/tree"><b>&#9654; Try the live, interactive demo</b></a>
 </p>
 
 ## Why this exists
@@ -134,7 +134,7 @@ and shareable builds - built on top of this toolkit's packages.
 ## Live demo and patch webhook
 
 A running instance of the passive tree built from these packages is live at
-**[poe.rajtik.com/tree](https://poe.rajtik.com/tree)**, the same `@poe2-toolkit/*`
+**[poe2.rajtik.com/tree](https://poe2.rajtik.com/tree)**, the same `@poe2-toolkit/*`
 core and React renderer in a real app.
 
 The same site also runs a **public patch webhook**: subscribe a URL and you get a
@@ -142,11 +142,11 @@ signed `POST` the moment a new Path of Exile 2 client version is detected on GGG
 patch server (`patch.pathofexile2.com`, polled every five minutes). No account and
 no polling on your side; deliveries are HMAC-SHA256 signed so you can verify
 they're genuine, and retried with backoff. Full docs at
-**[poe.rajtik.com/patch-webhook](https://poe.rajtik.com/patch-webhook)**.
+**[poe2.rajtik.com/patch-webhook](https://poe2.rajtik.com/patch-webhook)**.
 
 ```bash
 # Subscribe; your endpoint echoes the verification `challenge` to prove ownership.
-curl -X POST https://poe.rajtik.com/api/patch/subscribers \
+curl -X POST https://poe2.rajtik.com/api/patch/subscribers \
   -H 'Content-Type: application/json' \
   -d '{"url":"https://example.com/poe2-hook"}'
 ```

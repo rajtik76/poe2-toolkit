@@ -24,7 +24,7 @@ easily be drawn from Vue, Svelte, or anything else. React is what this project
 happens to use.
 
 > **Live demo:** see this renderer in a real app at
-> [poe.rajtik.com/tree](https://poe.rajtik.com/tree).
+> [poe2.rajtik.com/tree](https://poe2.rajtik.com/tree).
 
 ## Who does what
 

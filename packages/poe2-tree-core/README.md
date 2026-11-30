@@ -13,7 +13,7 @@ positioned, correctly sized `Scene` that any renderer can draw.
 Pure TypeScript, zero runtime dependencies, no DOM, no canvas, no framework.
 
 > **Live demo:** this engine drives the passive tree at
-> [poe.rajtik.com/tree](https://poe.rajtik.com/tree) (rendered via
+> [poe2.rajtik.com/tree](https://poe2.rajtik.com/tree) (rendered via
 > [`@poe2-toolkit/tree-react`](../poe2-tree-react)).
 
 ```ts
