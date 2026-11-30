@@ -48,6 +48,7 @@ export { ascendancyNodeOwner, findAscendancy } from './scene/ascendancy.js';
 export {
   allocationOutcome,
   allocationPath,
+  ascendancyOutcome,
   ascendancyStartNode,
   buildAscendancyGraph,
   buildTreeGraph,

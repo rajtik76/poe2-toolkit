@@ -345,6 +345,8 @@ the nodes of one ascendancy's panel (`buildAscendancyGraph`,
 `ascendancyStartNode`). It takes and returns the whole `{ allocated, weaponSets }`
 state, since removing an ascendancy node can take main-tree nodes with it: the
 conditional nodes it unlocked and what a Pathfinder path connected.
+`ascendancyOutcome` previews such a click, an allocation or a removal alike,
+main-tree nodes it takes with it included.
 `clearAscendancyAllocation(data, current, ascendancy, mainStart)` drops one
 ascendancy when switching to another.
 
@@ -482,6 +484,7 @@ These are skipped in the scene; the data still contains them.
 | `toggleAllocationInMode` | Weapon-set-aware `toggleAllocation` (basic / set I / set II paint mode). |
 | `allocationOutcome` | Everything an allocation click changes (added, dropped and promoted nodes), for a hover preview. |
 | `allocationPath` | The nodes an allocation click adds. |
+| `ascendancyOutcome` | Everything a click on an ascendancy node changes, main-tree nodes included, for a hover preview. |
 | `pathToNode` | Shortest path (BFS) between a node set and a target (with an optional blocked set). |
 | `reachable` | Nodes still connected to a set of roots. |
 | `removalSet` | Exactly which nodes a removal click drops. |

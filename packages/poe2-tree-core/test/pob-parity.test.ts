@@ -10,6 +10,7 @@ import { describe, expect, it } from 'vitest';
 import {
   allocationOutcome,
   allocationPath,
+  ascendancyOutcome,
   buildTreeGraph,
   clearAscendancyAllocation,
   toggleAllocationInMode,
@@ -139,6 +140,7 @@ describe.runIf(treeDataAvailable())('allocation matches Path of Building', () =>
       let state = unlocked();
       state = toggleAllocationInMode(data, TEMPLAR_POSITION, state, 483, 0);
       expect(modes(state)).toEqual(['483:0', '5571:0', '6744:0', '10156:0', '11335:0', '13855:0', '53396:0', '64370:0']);
+      expect(ascendancyOutcome(data, 'Oracle', state, 5571, TEMPLAR_POSITION)).toEqual({ add: [], remove: [5571, 483], promote: [] });
       state = asc(TEMPLAR_POSITION, 'Oracle', state, 5571);
       expect(modes(state)).toEqual(['6744:0', '10156:0', '11335:0', '13855:0', '53396:0', '64370:0']);
     });
@@ -169,6 +171,9 @@ describe.runIf(treeDataAvailable())('allocation matches Path of Building', () =>
       expect(modes(state)).toEqual(['12183:0', '16433:0', '57253:0']);
       state = alloc(RANGER, state, 3936, 0); // Melee Damage, next to the Warrior's start
       expect(state.allocated).toContain(3936);
+      const outcome = ascendancyOutcome(data, 'Pathfinder', state, 12795, RANGER);
+      expect(outcome?.add).toEqual([12795]);
+      expect([...(outcome?.remove ?? [])].sort((a, b) => a - b)).toEqual([3936, 57253]);
       state = asc(RANGER, 'Pathfinder', state, 12795); // Path of the Sorceress
       expect(modes(state)).toEqual(['12183:0', '12795:0', '16433:0']);
     });

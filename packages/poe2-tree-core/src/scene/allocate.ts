@@ -257,7 +257,7 @@ function indexOf(data: TreeData): DataIndex {
       neighbours,
       gateways: new Set(
         nodes
-          .filter((node) => node.ascendancyName && node.connections.some((conn) => isMain(data.nodes[conn.id])))
+          .filter((node) => node.ascendancyName && [...(neighbours.get(node.skill) ?? [])].some((id) => isMain(data.nodes[id])))
           .map((node) => node.skill),
       ),
       ascendancies: new Map(),
@@ -538,18 +538,17 @@ function apply(data: TreeData, graph: TreeGraph, startNode: number, p: Plan, mod
 
 /** The other options of every multiple-choice parent `option` hangs off. */
 function choiceSiblings(data: TreeData, option: number): number[] {
+  const { neighbours } = indexOf(data);
   const siblings = new Set<number>();
 
-  for (const parentLink of data.nodes[option]?.connections ?? []) {
-    const parent = data.nodes[parentLink.id];
-
-    if (!parent?.isMultipleChoice) {
+  for (const parent of neighbours.get(option) ?? []) {
+    if (!data.nodes[parent]?.isMultipleChoice) {
       continue;
     }
 
-    for (const link of parent.connections) {
-      if (link.id !== option && data.nodes[link.id]?.isMultipleChoiceOption) {
-        siblings.add(link.id);
+    for (const id of neighbours.get(parent) ?? []) {
+      if (id !== option && data.nodes[id]?.isMultipleChoiceOption) {
+        siblings.add(id);
       }
     }
   }
@@ -557,21 +556,21 @@ function choiceSiblings(data: TreeData, option: number): number[] {
   return [...siblings];
 }
 
-/** Everything an allocation click changes, for a hover preview: see {@link allocationOutcome}. */
+/** Everything a click changes, for a hover preview: see {@link allocationOutcome} and {@link ascendancyOutcome}. */
 export interface AllocationOutcome {
   /** New nodes, in path order. */
   add: number[];
-  /** Allocated nodes the click drops: sibling multiple-choice options, what hung off them, and anything unconnected. */
+  /** Allocated nodes the click drops: sibling choices, what depended on a removed node, anything unconnected. */
   remove: number[];
   /** Weapon-set nodes a basic path roots on, which turn basic. */
   promote: number[];
 }
 
 /**
- * What a click on the unallocated main-tree `target` does in paint `mode`, or `null` when it adds nothing (an
- * allocated target is a removal: see {@link weaponSetRemovalSet}). Exactly what {@link toggleAllocationInMode} does, so a hover
- * preview can show it: a keystone or jewel socket that the click would prune at once (on a weapon-set branch) is not
- * in `add`.
+ * What a click on the unallocated main-tree `target` does in paint `mode`, or `null` when it changes nothing (an
+ * allocated target is a removal: see {@link weaponSetRemovalSet}). Exactly what {@link toggleAllocationInMode} does,
+ * so a hover preview can show it: a keystone or jewel socket the click would prune at once (on a weapon-set branch)
+ * is not in `add`, and a click that adds nothing may still `remove` a stale import's unconnected nodes.
  */
 export function allocationOutcome(
   data: TreeData,
@@ -581,24 +580,17 @@ export function allocationOutcome(
   mode: AllocMode,
   graph: TreeGraph = buildTreeGraph(data, startNode, new Set(current.allocated)),
 ): AllocationOutcome | null {
-  const p = current.allocated.includes(target) || data.nodes[target]?.ascendancyName
-    ? null
-    : plan(data, graph, startNode, current, target, mode);
-
-  if (!p) {
+  if (current.allocated.includes(target) || data.nodes[target]?.ascendancyName) {
     return null;
   }
 
-  const next = new Set(apply(data, graph, startNode, p, mode).allocated);
-  // A stale node the path runs through again was allocated already: it costs nothing new.
-  const add = p.add.filter((id) => next.has(id) && !current.allocated.includes(id));
+  const p = plan(data, graph, startNode, current, target, mode);
+  const next = p ? apply(data, graph, startNode, p, mode) : toggle(data, graph, startNode, current, target, mode, false);
 
-  return add.length === 0
-    ? null
-    : { add, remove: current.allocated.filter((id) => !next.has(id)), promote: p.promote.filter((id) => next.has(id)) };
+  return outcomeOf(current, next, p?.promote ?? []);
 }
 
-/** The nodes a click on the unallocated `target` adds: {@link allocationOutcome}'s `add`, or `null`. */
+/** The nodes a click on the unallocated `target` adds: {@link allocationOutcome}'s `add`, or `null` when there are none. */
 export function allocationPath(
   data: TreeData,
   startNode: number,
@@ -607,7 +599,35 @@ export function allocationPath(
   mode: AllocMode,
   graph: TreeGraph = buildTreeGraph(data, startNode, new Set(current.allocated)),
 ): number[] | null {
-  return allocationOutcome(data, startNode, current, target, mode, graph)?.add ?? null;
+  const add = allocationOutcome(data, startNode, current, target, mode, graph)?.add ?? [];
+
+  return add.length > 0 ? add : null;
+}
+
+/**
+ * What a click on `target` in `ascendancy`'s panel does, an allocation or a removal alike, or `null` when it changes
+ * nothing. Exactly what {@link toggleAscendancyAllocation} does, so `remove` lists the main-tree nodes that go with an
+ * ascendancy node too (the Oracle's unlocked cluster, what a Pathfinder path connected).
+ */
+export function ascendancyOutcome(
+  data: TreeData,
+  ascendancy: string,
+  current: WeaponSetAllocation,
+  target: number,
+  mainStart: number,
+  graph: TreeGraph = buildTreeGraph(data, mainStart, new Set(current.allocated)),
+): AllocationOutcome | null {
+  return outcomeOf(current, toggleAscendancyAllocation(data, ascendancy, current, target, mainStart, graph), []);
+}
+
+/** The change from `current` to `next`. A node `next` keeps was never new, even if a path ran through it again. */
+function outcomeOf(current: WeaponSetAllocation, next: WeaponSetAllocation, promote: number[]): AllocationOutcome | null {
+  const before = new Set(current.allocated);
+  const after = new Set(next.allocated);
+  const add = next.allocated.filter((id) => !before.has(id));
+  const remove = current.allocated.filter((id) => !after.has(id));
+
+  return add.length + remove.length === 0 ? null : { add, remove, promote: promote.filter((id) => after.has(id)) };
 }
 
 /**

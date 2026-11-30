@@ -41,6 +41,8 @@ follow [Semantic Versioning](https://semver.org/).
 - `allocationOutcome`: everything an allocation click changes (the nodes it
   adds, drops and turns basic), for a hover preview, and `allocationPath`, just
   the added nodes.
+- `ascendancyOutcome`: the same for a click on an ascendancy node, an
+  allocation or a removal, with the main-tree nodes that go along.
 - `isUnlocked`: whether a conditional node's unlock nodes are all allocated.
 
 ### Fixed

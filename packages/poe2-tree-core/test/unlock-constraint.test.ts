@@ -2,6 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 import {
+  allocationOutcome,
   allocationPath,
   buildScene,
   buildTreeGraph,
@@ -245,6 +246,12 @@ describe('allocating conditional (unlock-constrained) nodes', () => {
     };
     const stale = buildTreeGraph(oneSided, 10);
     expect(toggleAllocation(oneSided, 10, new Set([1, 3]), 2, stale).sort()).toEqual([1, 2, 3]);
+  });
+
+  it('previews the stale nodes a click prunes even when it adds nothing', () => {
+    // 6 is cut off (its neighbour 1 is not allocated); 4 is out of reach (2 is locked).
+    expect(allocationOutcome(gated(), 10, { allocated: [6], weaponSets: {} }, 4, 0)).toEqual({ add: [], remove: [6], promote: [] });
+    expect(allocationPath(gated(), 10, { allocated: [6], weaponSets: {} }, 4, 0)).toBeNull();
   });
 
   it('previews nothing for an allocated target, even one cut off from the start', () => {
