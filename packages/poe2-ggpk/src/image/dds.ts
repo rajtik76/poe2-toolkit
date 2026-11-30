@@ -12,14 +12,14 @@ const DXGI_BC7 = new Set([97, 98, 99]);
 const DXGI_RGBA8 = new Set([28, 29]); // R8G8B8A8_UNORM(_SRGB)
 const DXGI_BGRA8 = new Set([87, 88]); // B8G8R8A8_UNORM(_SRGB)
 
+const MAX_DIMENSION = 8192; // generous upper bound for any real PoE2 texture
+
 /**
  * Only the base mip level is returned.
  *
  * @param buf - Raw DDS file bytes.
  * @throws If the buffer is not a DDS or its format is unsupported.
  */
-const MAX_DIMENSION = 8192; // generous upper bound for any real PoE2 texture
-
 export function decodeDds(buf: Uint8Array): RgbaImage {
   if (buf.byteLength < 128) {
     throw new Error(`truncated DDS header: need at least 128 bytes, have ${buf.byteLength}`);

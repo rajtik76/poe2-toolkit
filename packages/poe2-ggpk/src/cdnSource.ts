@@ -48,8 +48,8 @@ const BUNDLES_DIR = 'Bundles2';
 
 /**
  * A {@link BundleLoader} over the patch CDN, caching every bundle on disk. `pathofexile-dat`'s own loader calls
- * `process.exit(1)` on a 404, but some texture bundles are not on the patch CDN, so a miss must skip its file: this
- * throws instead. Concurrent callers for the same uncached bundle share one in-flight fetch.
+ * `process.exit(1)` on a 404, which would kill the caller's process: this throws instead, so the run fails with a
+ * readable error (see {@link GgpkSource.file}). Concurrent callers for the same uncached bundle share one in-flight fetch.
  * Exported for unit testing only.
  */
 export class CdnCachingLoader implements BundleLoader {
@@ -147,7 +147,8 @@ export async function createCdnSource(options: CdnSourceOptions): Promise<CdnSou
     }
 
     let image: RgbaImage | null = null;
-    const bytes = await file(path); // null: not on the CDN for this patch, a genuine miss
+    // null: the patch has no such file, a genuine miss. A failed fetch rejects on purpose (see GgpkSource.file).
+    const bytes = await file(path);
 
     if (bytes) {
       try {

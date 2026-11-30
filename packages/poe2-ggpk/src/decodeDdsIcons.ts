@@ -22,7 +22,8 @@ function toPngPath(ddsPath: string): string {
 const DEFAULT_CONCURRENCY = 16;
 
 /**
- * Skips (and counts in `report.missing`) paths the source cannot serve or decode, never substituting a vendored asset.
+ * Skips (and counts in `report.missing`) paths the patch lacks or the decoder can't read, never substituting a vendored
+ * asset. A failed fetch rejects the whole call (see {@link GgpkSource.file}).
  * Duplicates decode once. `transform` runs on the decoded image before encoding. Up to `concurrency` decodes run at once.
  */
 export async function decodeDdsIcons(
