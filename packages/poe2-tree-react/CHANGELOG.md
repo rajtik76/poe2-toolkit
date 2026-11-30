@@ -6,6 +6,13 @@ follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `AllocationPreview` takes optional `removes` and `promotes`: the nodes the
+  same click drops besides its own (a sibling choice) and the weapon-set nodes
+  it turns basic, as tree-core's `allocationOutcome` and `ascendancyOutcome`
+  report them. They are ringed in the removal and the basic add colour.
+
 ### Fixed
 
 - `onNodeHover` and `onNodeClick` report a node of the active ascendancy disc at

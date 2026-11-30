@@ -219,6 +219,36 @@ export function previewStroke(preview: AllocationPreview, scale: number, colors:
   };
 }
 
+/** One stroke of an allocation preview: `edges` lists its rails by key, or `between` paints every rail joining two of its nodes. */
+export interface PreviewLayer {
+  stroke: PreviewStroke;
+  edges: ReadonlySet<string> | null;
+  between: ReadonlySet<number> | null;
+  /** Nodes ringed, so one with no painted rail still shows. */
+  rings: ReadonlySet<number>;
+}
+
+const NO_NODES: ReadonlySet<number> = new Set();
+
+/** The preview's strokes, drawn in order: its own path or removal, then what the click also drops, then what it turns basic. */
+export function previewLayers(preview: AllocationPreview, scale: number, colors: ResolvedTreeColors = DEFAULT_TREE_COLORS): PreviewLayer[] {
+  const main = previewStroke(preview, scale, colors);
+  const layers: PreviewLayer[] = [{ stroke: main, edges: preview.edges, between: null, rings: main.remove ? preview.nodes : NO_NODES }];
+
+  if (preview.removes?.size) {
+    const stroke = previewStroke({ ...preview, kind: 'remove' }, scale, colors);
+    layers.push({ stroke, edges: null, between: preview.removes, rings: preview.removes });
+  }
+
+  if (preview.promotes?.size) {
+    // Promoted nodes turn basic: the plain add colour, never the set's tint.
+    const stroke = previewStroke({ kind: 'add', nodes: new Set(), edges: new Set() }, scale, colors);
+    layers.push({ stroke, edges: null, between: preview.promotes, rings: preview.promotes });
+  }
+
+  return layers;
+}
+
 export interface HighlightPulse {
   glowAlpha: number;
   coreAlpha: number;

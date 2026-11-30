@@ -152,7 +152,10 @@ detail lives there, not duplicated here.
 `preview` is an `AllocationPreview`: `kind` (`add` or `remove`), the `nodes`
 (skill ids) and `edges` (edge keys, `min-max` of the two node ids) it would
 touch, and an optional `weaponSet` (1 or 2) that tints an `add` into that set's
-colour. Pass `null` to clear it.
+colour. Optional `removes` and `promotes` show the rest of what the click does:
+the nodes it also drops (a sibling choice) and the weapon-set nodes it turns
+basic, straight from tree-core's `allocationOutcome` or `ascendancyOutcome`.
+Pass `null` to clear it.
 
 `edgeOverlays` paints arbitrary groups of edges over the base render, each in its
 own colour. It is a multi-colour generalisation of `preview`'s edge highlight,

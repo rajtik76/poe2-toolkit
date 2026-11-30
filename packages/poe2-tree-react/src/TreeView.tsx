@@ -15,7 +15,7 @@ import {
   LABEL_MIN_SCALE,
   nodeVisual,
   outlineBase,
-  previewStroke,
+  previewLayers,
   railPasses,
   resolveHighlightStyle,
   resolveTreeColors,
@@ -1065,29 +1065,25 @@ function drawOverlay(
   }
 
   if (preview) {
-    const stroke = previewStroke(preview, scale, colors);
+    for (const { stroke, edges, between, rings } of previewLayers(preview, scale, colors)) {
+      for (const conn of scene.connections) {
+        const painted = edges ? edges.has(edgeKey(conn.from, conn.to)) : !!between?.has(conn.from) && between.has(conn.to);
 
-    for (const conn of scene.connections) {
-      if (!preview.edges.has(edgeKey(conn.from, conn.to))) {
-        continue;
+        // A removal only cuts lit rails: never paint a dim connector in the removal colour.
+        if (!painted || (stroke.remove && !conn.active)) {
+          continue;
+        }
+
+        const [ox, oy] = offsetFor(conn.ascendancy);
+        addConnPaths(g, [conn], ox, oy);
+        g.stroke({ width: stroke.glowWidth, color: stroke.color, alpha: stroke.glowAlpha, cap: 'round' });
+        addConnPaths(g, [conn], ox, oy);
+        g.stroke({ width: stroke.coreWidth, color: stroke.color, alpha: stroke.coreAlpha, cap: 'round' });
       }
 
-      // A removal only cuts lit rails: never paint a dim connector in the removal colour.
-      if (stroke.remove && !conn.active) {
-        continue;
-      }
-
-      const [ox, oy] = offsetFor(conn.ascendancy);
-      addConnPaths(g, [conn], ox, oy);
-      g.stroke({ width: stroke.glowWidth, color: stroke.color, alpha: stroke.glowAlpha, cap: 'round' });
-      addConnPaths(g, [conn], ox, oy);
-      g.stroke({ width: stroke.coreWidth, color: stroke.color, alpha: stroke.coreAlpha, cap: 'round' });
-    }
-
-    // Ring every removed node, so a lone tip with no edge between two removed nodes still previews 1:1.
-    if (stroke.remove) {
+      // Ring the layer's nodes, so a lone tip with no painted rail still previews 1:1.
       for (const node of scene.nodes) {
-        if (!preview.nodes.has(node.skill)) {
+        if (!rings.has(node.skill)) {
           continue;
         }
 

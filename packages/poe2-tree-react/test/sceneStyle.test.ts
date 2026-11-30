@@ -11,6 +11,7 @@ import {
   highlightPulse,
   nodeVisual,
   outlineBase,
+  previewLayers,
   previewStroke,
   railPasses,
   resolveHighlightStyle,
@@ -259,5 +260,30 @@ describe('outlineBase', () => {
   it('uses half the frame, falling back to half the icon for frameless nodes', () => {
     expect(outlineBase(node({ frameSize: 50 }))).toBe(25);
     expect(outlineBase(node({ frameSize: 0, iconSize: 40 }))).toBe(20);
+  });
+});
+
+describe('previewLayers', () => {
+  const base: AllocationPreview = { kind: 'add', nodes: new Set([5]), edges: new Set(['4-5']), weaponSet: 1 };
+
+  it('is the preview alone when the click drops and promotes nothing', () => {
+    const layers = previewLayers(base, 1);
+
+    expect(layers).toHaveLength(1);
+    expect(layers[0]).toMatchObject({ edges: base.edges, between: null });
+    expect(layers[0]!.rings.size).toBe(0); // an add path is not ringed
+  });
+
+  it('adds what the click drops in the removal colour and what it turns basic in gold', () => {
+    const layers = previewLayers({ ...base, removes: new Set([7, 8]), promotes: new Set([2]) }, 1);
+
+    expect(layers.map((layer) => layer.stroke.color)).toEqual([0xe05252, 0xff4fa8, 0xffe296]);
+    expect(layers[1]).toMatchObject({ edges: null, between: new Set([7, 8]), rings: new Set([7, 8]) });
+    expect(layers[1]!.stroke.remove).toBe(true);
+    expect(layers[2]).toMatchObject({ between: new Set([2]), rings: new Set([2]) });
+  });
+
+  it('rings a removal preview\'s own nodes', () => {
+    expect(previewLayers({ kind: 'remove', nodes: new Set([3]), edges: new Set() }, 1)[0]!.rings).toEqual(new Set([3]));
   });
 });

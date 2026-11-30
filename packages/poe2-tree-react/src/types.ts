@@ -66,6 +66,13 @@ export interface AllocationPreview {
   edges: Set<string>;
   /** Weapon set an `add` preview allocates into; absent = basic. */
   weaponSet?: 1 | 2;
+  /**
+   * Allocated nodes the same click drops besides `nodes` (tree-core's `AllocationOutcome.remove`, such as a sibling
+   * choice an `add` replaces). Ringed in {@link TreeColors.removePreview}, with the lit rails between two of them.
+   */
+  removes?: ReadonlySet<number>;
+  /** Weapon-set nodes the click turns basic (`AllocationOutcome.promote`). Ringed in the basic add colour, with the rails between two of them. */
+  promotes?: ReadonlySet<number>;
 }
 
 /** Edges painted in one colour over the base render. */
