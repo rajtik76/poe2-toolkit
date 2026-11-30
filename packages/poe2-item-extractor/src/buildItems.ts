@@ -59,11 +59,12 @@ export type ItemData = Record<string, Item>;
 const TWO_HANDED_CLASSES = new Set([
   'Two Hand Sword', 'Two Hand Axe', 'Two Hand Mace',
   'Bow', 'Crossbow', 'Staff', 'Warstaff', 'Quarterstaff', 'Thrown Two Hand Axe',
+  'Talisman', 'TrapTool', 'FishingRod',
 ]);
 
 /** Two-handed categories in `UniqueStashTypes.Id` vocabulary, so a unique's handedness is derivable without a base. */
 const TWO_HANDED_CATEGORIES = new Set([
-  'SwordTwoHand', 'AxeTwoHand', 'MaceTwoHand', 'Bow', 'Crossbow', 'Staff', 'Warstaff',
+  'SwordTwoHand', 'AxeTwoHand', 'MaceTwoHand', 'Bow', 'Crossbow', 'Staff', 'Warstaff', 'Talisman', 'Trap',
 ]);
 
 /**

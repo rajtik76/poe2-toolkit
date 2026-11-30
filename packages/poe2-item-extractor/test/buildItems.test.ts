@@ -324,6 +324,35 @@ describe('buildItems - uniques', () => {
     expect(items.Behemoth).toMatchObject({ category: 'SwordTwoHand', twoHanded: true });
   });
 
+  it('counts talismans, trap tools and fishing rods as two-handed, bases and uniques alike', async () => {
+    const classes = ['Talisman', 'TrapTool', 'FishingRod'];
+    const firstClass = TABLES.ItemClasses!.length;
+    const tables: Record<string, TableRow[]> = {
+      ...TABLES,
+      ItemClasses: [...TABLES.ItemClasses!, ...classes.map((Id) => ({ Id }))],
+      BaseItemTypes: [
+        ...TABLES.BaseItemTypes!,
+        ...classes.map((Id, i) => ({ Name: `Some ${Id}`, ItemClass: firstClass + i, ItemVisualIdentity: 0, Tags: [] })),
+      ],
+      // Ids as UniqueStashTypes spells them (`Trap`, not the item class `TrapTool`).
+      UniqueStashTypes: [...TABLES.UniqueStashTypes!, { Id: 'Talisman' }, { Id: 'Trap' }],
+      UniqueStashLayout: [
+        ...TABLES.UniqueStashLayout!,
+        { WordsKey: TABLES.Words!.length, ItemVisualIdentityKey: 4, UniqueStashTypesKey: TABLES.UniqueStashTypes!.length },
+        { WordsKey: TABLES.Words!.length + 1, ItemVisualIdentityKey: 4, UniqueStashTypesKey: TABLES.UniqueStashTypes!.length + 1 },
+      ],
+      Words: [...TABLES.Words!, { Text: 'Unique Talisman' }, { Text: 'Unique Trap' }],
+    };
+    const items = await buildItems({ table: (name: string) => Promise.resolve(tables[name] ?? []), file: () => Promise.resolve(null) });
+
+    for (const id of classes) {
+      expect(items[`Some ${id}`]).toMatchObject({ itemClass: id, twoHanded: true });
+    }
+
+    expect(items['Unique Talisman']).toMatchObject({ category: 'Talisman', twoHanded: true });
+    expect(items['Unique Trap']).toMatchObject({ category: 'Trap', twoHanded: true });
+  });
+
   it('refines a unique flask category to Life/Mana from its AOFile, else keeps Flask', async () => {
     const items = await buildItems(fakeSource());
 

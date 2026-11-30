@@ -4,6 +4,13 @@ All notable changes to `@poe2-toolkit/item-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- Talismans, trap tools and fishing rods are two-handed (`twoHanded: true`), as
+  their `twohand` tag says, and so are unique talismans and traps.
+
 ## [1.0.0] - 2026-07-30
 
 ### Changed
