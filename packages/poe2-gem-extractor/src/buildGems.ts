@@ -189,7 +189,7 @@ function lastSegment(id: string): string {
   return id.slice(id.lastIndexOf('/') + 1);
 }
 
-/** Ported from PoB's `calcLib.getGemStatRequirement`: supports and zero-percent attributes require nothing, a result under 8 rounds to 0. */
+/** Matches PoB's `calcLib.getGemStatRequirement`: supports and zero-percent attributes require nothing, a result under 8 rounds to 0. */
 export function gemStatRequirement(level: number, percent: number, isSupport: boolean): number {
   if (percent === 0 || isSupport) {
     return 0;
