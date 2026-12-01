@@ -51,19 +51,19 @@ Every package is **ESM only** and needs **Node 18+**; TypeScript types ship with
 ### 1. Extract the data
 
 ```sh
-npm install @poe2-toolkit/tree-extractor @poe2-toolkit/ggpk
+npm install @poe2-toolkit/tree-extractor @poe2-toolkit/ggpk @poe2-toolkit/patch-version
 ```
 
 ```ts
 import { writeFile } from 'node:fs/promises';
 import { createCdnSource } from '@poe2-toolkit/ggpk';
+import { currentPatch } from '@poe2-toolkit/patch-version';
 import { extractTree } from '@poe2-toolkit/tree-extractor';
 
 const source = await createCdnSource({
-  // The CDN serves only the patch it is currently on, so a stale version 404s -
-  // pass the one live right now, not the one from this README. The patch webhook
-  // below tells you when that changes.
-  patch: '4.5.4.10',
+  // The CDN serves only the patch it is currently on, so a stale version 404s.
+  // Ask the patch server which one that is.
+  patch: await currentPatch(),
   // pathofexile-dat's decoded <Name>.json output; producing it is a one-time
   // step, see @poe2-toolkit/ggpk for the how.
   tablesDir: './tables/English',
@@ -154,6 +154,9 @@ curl -X POST https://poe2.rajtik.com/api/patch/subscribers \
 Once verified, every new patch triggers a `patch.released` delivery carrying the
 `version` and `released_at`. See the docs for signature verification, re-verify /
 unsubscribe endpoints, and retry behavior.
+
+Rather poll yourself? `npx @poe2-toolkit/patch-version` prints the live version,
+and every extractor CLI takes `--patch latest`.
 
 ## Packages
 
