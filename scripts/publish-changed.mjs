@@ -89,10 +89,12 @@ for (const dir of ORDER) {
     args.push('--dry-run');
   }
 
-  // stderr is captured (and echoed) so a failed publish can be told apart below.
+  // stderr is captured (and echoed) so a failed publish can be told apart below. stdin stays the terminal's: npm only
+  // waits for a 2FA confirmation when stdin and stdout are both a TTY, which a manual publish-all.sh run needs and CI
+  // never has.
   const result = spawnSync('npm', args, {
     cwd: fileURLToPath(new URL('..', import.meta.url)),
-    stdio: ['ignore', 'inherit', 'pipe'],
+    stdio: ['inherit', 'inherit', 'pipe'],
   });
   const stderr = result.stderr?.toString() ?? '';
   process.stderr.write(stderr);
