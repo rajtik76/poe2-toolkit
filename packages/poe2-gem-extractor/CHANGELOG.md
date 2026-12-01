@@ -4,6 +4,13 @@ All notable changes to `@poe2-toolkit/gem-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [2.0.3] - 2026-12-01
+
+### Changed
+
+- The `gemStatRequirement` doc comment says the formula matches PoB's
+  `calcLib.getGemStatRequirement` rather than being ported from it.
+
 ## [2.0.2] - 2026-11-30
 
 ### Fixed
