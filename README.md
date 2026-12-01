@@ -16,7 +16,7 @@ Everything here is **code**. None of it bundles game data or art.
 
 <p align="center">
   <a href="https://poe2.rajtik.com/tree">
-    <img src="https://github.com/rajtik76/poe2-toolkit/releases/download/tree-react-v0.6.1/demo.gif" alt="Path of Exile 2 passive tree renderer" width="720">
+    <img src="https://github.com/rajtik76/poe2-toolkit/releases/download/tree-react-v1.2.0/demo.gif" alt="Path of Exile 2 passive tree renderer" width="720">
   </a>
   <br>
   <a href="https://poe2.rajtik.com/tree"><b>&#9654; Try the live, interactive demo</b></a>
