@@ -308,15 +308,16 @@ describe('TreeView node click', () => {
     container.remove();
   });
 
-  async function mountWithClick(): Promise<{ onNodeClick: ReturnType<typeof vi.fn>; stage: HTMLElement }> {
+  async function mountWithClick(): Promise<{ onNodeClick: ReturnType<typeof vi.fn>; onNodeHover: ReturnType<typeof vi.fn>; stage: HTMLElement }> {
     const onNodeClick = vi.fn();
+    const onNodeHover = vi.fn();
 
     await act(async () => {
-      root.render(<TreeView scene={makeScene({ nodes: [node] })} onNodeClick={onNodeClick} />);
+      root.render(<TreeView scene={makeScene({ nodes: [node] })} onNodeClick={onNodeClick} onNodeHover={onNodeHover} />);
     });
     await flush();
 
-    return { onNodeClick, stage: container.firstElementChild as HTMLElement };
+    return { onNodeClick, onNodeHover, stage: container.firstElementChild as HTMLElement };
   }
 
   // jsdom has no PointerEvent; React reads pointerId off the native event.
@@ -358,5 +359,20 @@ describe('TreeView node click', () => {
     pointer(stage, 'pointerup', 420, 300, 0);
 
     expect(onNodeClick).not.toHaveBeenCalled();
+  });
+
+  it('keeps the hover through a press until it turns into a pan', async () => {
+    const { onNodeHover, stage } = await mountWithClick();
+
+    pointer(stage, 'pointermove', 400, 300, 0);
+    expect(onNodeHover).toHaveBeenLastCalledWith(7, expect.any(Object));
+
+    pointer(stage, 'pointerdown', 400, 300);
+    pointer(stage, 'pointermove', 403, 302);
+    expect(onNodeHover).toHaveBeenLastCalledWith(7, expect.any(Object));
+
+    pointer(stage, 'pointermove', 420, 300);
+    expect(onNodeHover).toHaveBeenLastCalledWith(null);
+    expect(onNodeHover).toHaveBeenCalledTimes(2);
   });
 });

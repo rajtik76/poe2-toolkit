@@ -41,7 +41,10 @@ export interface TreeViewProps {
   onNodeClick?: (skill: number, screen: { x: number; y: number }) => void;
   onNodeDoubleClick?: (skill: number) => void;
   onInteractStart?: () => void;
-  /** Hover feedback: skill id (null when leaving) and the hovered node's centre in canvas px, to anchor UI to it. */
+  /**
+   * Hover feedback: skill id (null when leaving, or once a press turns into a pan) and the hovered node's centre in
+   * canvas px, to anchor UI to it.
+   */
   onNodeHover?: (skill: number | null, screen?: { x: number; y: number }) => void;
   preview?: AllocationPreview | null;
   /** Edge groups painted over the base render, each in its own colour, in array order (a later group wins on a shared edge). Drawn under the rings. */
@@ -478,7 +481,12 @@ export function TreeView({
         tracked.set(event.pointerId, { x: event.clientX, y: event.clientY });
       }
 
-      markPressMoved(pressRef.current, event);
+      // A press that turns into a pan ends the hover, so the caller's hover UI goes with it.
+      if (markPressMoved(pressRef.current, event) && hoverRef.current !== null) {
+        hoverRef.current = null;
+        onNodeHover?.(null);
+        sync();
+      }
 
       if (tracked.size === 2 && pinchRef.current !== null) {
         const [a, b] = [...tracked.values()];
@@ -689,14 +697,18 @@ export function TreeView({
   );
 }
 
-/** Flags the press as a drag once its pointer strays past the click slop from where it went down. */
+/** Flags the press as a drag once its pointer strays past the click slop; true only on the move that crosses it. */
 function markPressMoved(
   press: { pointerId: number; x: number; y: number; moved: boolean } | null,
   event: { pointerId: number; clientX: number; clientY: number },
-): void {
-  if (press && press.pointerId === event.pointerId && isDragMotion(event.clientX - press.x, event.clientY - press.y)) {
-    press.moved = true;
+): boolean {
+  if (!press || press.moved || press.pointerId !== event.pointerId || !isDragMotion(event.clientX - press.x, event.clientY - press.y)) {
+    return false;
   }
+
+  press.moved = true;
+
+  return true;
 }
 
 interface Layers {
