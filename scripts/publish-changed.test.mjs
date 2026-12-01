@@ -67,6 +67,7 @@ test('publishes directly in dependency order and skips existing versions', (t) =
   const result = runRelease(t, { published: ['tree-react', 'item-extractor'] });
   assert.equal(result.status, 0, result.stderr);
   assert.deepEqual(result.publishes.map(call => call[1]), [
+    './packages/poe2-patch-version',
     './packages/poe2-ggpk',
     './packages/poe2-tree-core',
     './packages/poe2-tree-extractor',
@@ -75,7 +76,7 @@ test('publishes directly in dependency order and skips existing versions', (t) =
     './packages/poe2-mod-extractor',
   ]);
   assert.ok(result.publishes.every(call => call.includes('public') && call.includes('https://registry.npmjs.org')));
-  assert.match(result.stdout, /Published 6 package\(s\)/);
+  assert.match(result.stdout, /Published 7 package\(s\)/);
 });
 
 test('npm 12 version arrays skip already published versions', (t) => {
@@ -94,7 +95,7 @@ test('a registry failure is not mistaken for an unpublished version', (t) => {
   const result = runRelease(t, { lookupError: 'E503' });
   assert.notEqual(result.status, 0);
   assert.equal(result.publishes.length, 0);
-  assert.match(result.stderr, /Could not check @poe2-toolkit\/ggpk@/);
+  assert.match(result.stderr, /Could not check @poe2-toolkit\/patch-version@/);
 });
 
 test('authentication failures stop the release', (t) => {

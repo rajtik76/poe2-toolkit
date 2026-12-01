@@ -16,7 +16,8 @@ const { values } = parseArgs({
 
 // Dependency order: a package is published only after everything it depends on.
 const ORDER = [
-  'poe2-ggpk', // no internal deps
+  'poe2-patch-version', // no internal deps
+  'poe2-ggpk', // -> patch-version
   'poe2-tree-core', // no internal deps
   'poe2-tree-react', // -> tree-core
   'poe2-tree-extractor', // -> ggpk

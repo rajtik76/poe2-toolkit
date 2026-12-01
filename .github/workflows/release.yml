@@ -22,6 +22,7 @@ on:
         default: all
         options:
           - all
+          - patch-version
           - ggpk
           - tree-core
           - tree-react

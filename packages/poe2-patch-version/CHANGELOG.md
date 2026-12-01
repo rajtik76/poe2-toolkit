@@ -1,0 +1,16 @@
+# Changelog
+
+All notable changes to `@poe2-toolkit/patch-version` are documented here. Format
+follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
+[Semantic Versioning](https://semver.org/).
+
+## [1.0.0] - 2026-12-01
+
+### Added
+
+- `currentPatch()` asks GGG's patch server which PoE2 patch it serves now.
+- `resolvePatch(patch)` passes a literal version through and resolves
+  `"latest"` to the live one.
+- `readCdnUrl()` and `versionFromCdnUrl()` for reading a raw reply over a
+  transport of your own.
+- `poe2-patch-version` CLI that prints the live version.

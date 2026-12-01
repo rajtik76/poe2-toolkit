@@ -159,7 +159,8 @@ unsubscribe endpoints, and retry behavior.
 
 | Package | What it does | Status |
 | --- | --- | --- |
-| [`@poe2-toolkit/ggpk`](./packages/poe2-ggpk) | Shared GGPK / patch-server access and the format decoders (images, stat descriptions) every extractor reuses. The only package that touches the network. | Ready |
+| [`@poe2-toolkit/patch-version`](./packages/poe2-patch-version) | Tells which patch the patch server serves right now. A function and a CLI, no dependencies. | Ready |
+| [`@poe2-toolkit/ggpk`](./packages/poe2-ggpk) | Shared GGPK / patch-server access and the format decoders (images, stat descriptions) every extractor reuses. With `patch-version`, the only package that touches the network. | Ready |
 | [`@poe2-toolkit/tree-extractor`](./packages/poe2-tree-extractor) | Builds the passive-tree data and sprite atlases from a GGPK source. | Ready |
 | [`@poe2-toolkit/tree-core`](./packages/poe2-tree-core) | Headless geometry engine: tree data in, a fully positioned scene out. | Ready |
 | [`@poe2-toolkit/tree-react`](./packages/poe2-tree-react) | React renderer that draws what the core computed and owns pan/zoom/interaction. | Ready |

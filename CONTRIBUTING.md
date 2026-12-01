@@ -59,8 +59,10 @@ tests will fail the build rather than quietly lower the bar.
 
 Worth knowing before you put code somewhere:
 
-- `ggpk` is the only package that touches the network. If you find yourself
-  adding a fetch anywhere else, it probably belongs behind `GgpkSource`.
+- `ggpk` is the only package that touches the network, apart from
+  `patch-version`, which asks the patch server for the live version and
+  nothing else. If you find yourself adding a fetch anywhere else, it probably
+  belongs behind `GgpkSource`.
 - Extractors take a `GgpkSource` and return typed data. They do no I/O of their
   own and never write to disk; their CLIs do that.
 - `tree-core` is headless and dependency free. Geometry in, positioned scene out,
