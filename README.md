@@ -253,6 +253,20 @@ tokens**. Use **Set up connection** in the Trusted Publisher form and complete
 2FA; **Update Package Settings** saves the separate publishing access settings.
 No npm token is needed in GitHub secrets.
 
+## Acknowledgements
+
+1. **Grinding Gear Games.** Thank you for Path of Exile and Path of Exile 2, the
+   best games since the days of the Amiga 500.
+2. **Path of Building Community.** Thank you from the bottom of my heart to the
+   whole Path of Building team and to every single member of the community
+   around Path of Exile 1 and Path of Exile 2. Without you, this project would
+   never have existed.
+3. **SnosMe.** Thank you for the amazing work on
+   [`pathofexile-dat`](https://github.com/SnosMe/poe-dat-viewer), the package
+   that makes extracting the game data possible.
+4. **Everyone else.** Thank you to everyone who helps make this repository
+   better, and for every piece of feedback.
+
 ## Attributions and legal
 
 This is an unofficial, fan-made project. It is **not** affiliated with, endorsed
@@ -270,9 +284,6 @@ The tree export, allocation rules, gem formulas and stat descriptions follow
 [Path of Building Community](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2),
 which served as the reference and the check for matching results. No Path of
 Building code is included.
-
-**Thank you to Grinding Gear Games for making Path of Exile 2, and to the Path of
-Building Community for their work.**
 
 ## License
 
