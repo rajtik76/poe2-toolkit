@@ -41,7 +41,10 @@ export function pinchSpread(a: { x: number; y: number }, b: { x: number; y: numb
   return Math.hypot(a.x - b.x, a.y - b.y);
 }
 
-/** A press that never crosses this stays a click on pointer-up. */
+/** Screen pixels a press may stray from where it went down and still count as a click. */
+const CLICK_SLOP = 5;
+
+/** Whether the offset from the press origin turns the press into a drag. */
 export function isDragMotion(dx: number, dy: number): boolean {
-  return Math.abs(dx) + Math.abs(dy) > 2;
+  return Math.hypot(dx, dy) > CLICK_SLOP;
 }

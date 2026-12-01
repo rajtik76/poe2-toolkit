@@ -285,3 +285,78 @@ describe('TreeView render-on-demand', () => {
     expect(latestApp()?.render.mock.calls.length).toBeGreaterThan(callsBefore);
   });
 });
+
+describe('TreeView node click', () => {
+  let container: HTMLDivElement;
+  let root: ReturnType<typeof createRoot>;
+
+  // One node covering the whole canvas, so any press lands on it.
+  const node: PlacedNode = { skill: 7, x: 500, y: 250, kind: 'normal', icon: '', iconSize: 0, frameSize: 0, radius: 100_000, allocated: false };
+
+  beforeEach(() => {
+    appInstances.length = 0;
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    root = createRoot(container);
+    // jsdom has no pointer capture.
+    HTMLElement.prototype.setPointerCapture = vi.fn();
+    HTMLElement.prototype.releasePointerCapture = vi.fn();
+  });
+
+  afterEach(() => {
+    act(() => root.unmount());
+    container.remove();
+  });
+
+  async function mountWithClick(): Promise<{ onNodeClick: ReturnType<typeof vi.fn>; stage: HTMLElement }> {
+    const onNodeClick = vi.fn();
+
+    await act(async () => {
+      root.render(<TreeView scene={makeScene({ nodes: [node] })} onNodeClick={onNodeClick} />);
+    });
+    await flush();
+
+    return { onNodeClick, stage: container.firstElementChild as HTMLElement };
+  }
+
+  // jsdom has no PointerEvent; React reads pointerId off the native event.
+  function pointer(stage: HTMLElement, type: string, x: number, y: number, buttons = 1): void {
+    const event = new MouseEvent(type, { bubbles: true, clientX: x, clientY: y, buttons });
+    Object.defineProperty(event, 'pointerId', { value: 1 });
+    act(() => {
+      stage.dispatchEvent(event);
+    });
+  }
+
+  it('clicks a node despite small hand jitter spread over several moves', async () => {
+    const { onNodeClick, stage } = await mountWithClick();
+
+    pointer(stage, 'pointerdown', 400, 300);
+    pointer(stage, 'pointermove', 401, 301);
+    pointer(stage, 'pointermove', 403, 303);
+    pointer(stage, 'pointerup', 403, 303, 0);
+
+    expect(onNodeClick).toHaveBeenCalledWith(7, expect.any(Object));
+  });
+
+  it('still clicks when pointer capture is lost before the pointer-up', async () => {
+    const { onNodeClick, stage } = await mountWithClick();
+
+    pointer(stage, 'pointerdown', 400, 300);
+    pointer(stage, 'pointermove', 402, 300, 0);
+    pointer(stage, 'lostpointercapture', 402, 300, 0);
+    pointer(stage, 'pointerup', 402, 300, 0);
+
+    expect(onNodeClick).toHaveBeenCalledOnce();
+  });
+
+  it('treats a press that strays past the slop as a pan, not a click', async () => {
+    const { onNodeClick, stage } = await mountWithClick();
+
+    pointer(stage, 'pointerdown', 400, 300);
+    pointer(stage, 'pointermove', 420, 300);
+    pointer(stage, 'pointerup', 420, 300, 0);
+
+    expect(onNodeClick).not.toHaveBeenCalled();
+  });
+});

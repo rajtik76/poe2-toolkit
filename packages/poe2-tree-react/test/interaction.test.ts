@@ -47,10 +47,11 @@ describe('pointer helpers', () => {
     expect(pinchSpread({ x: 0, y: 0 }, { x: 3, y: 4 })).toBe(5);
   });
 
-  it('treats sub-threshold jitter as a tap, not a drag', () => {
-    expect(isDragMotion(1, 1)).toBe(false);
-    expect(isDragMotion(0, 3)).toBe(true);
-    expect(isDragMotion(-2, -2)).toBe(true); // magnitudes add regardless of sign
+  it('treats hand jitter within the click slop as a tap, not a drag', () => {
+    expect(isDragMotion(3, 3)).toBe(false);
+    expect(isDragMotion(0, -5)).toBe(false);
+    expect(isDragMotion(0, 6)).toBe(true);
+    expect(isDragMotion(-4, -4)).toBe(true);
   });
 
   it('one zoom-in step and one zoom-out step cancel out', () => {

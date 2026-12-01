@@ -104,7 +104,11 @@ export function TreeView({
 
   const viewportRef = useRef<Viewport | null>(null);
   const hoverRef = useRef<number | null>(null);
-  const dragRef = useRef<{ x: number; y: number; moved: boolean } | null>(null);
+  // Last pan position of the held pointer; dropped when the button is up or capture is lost.
+  const dragRef = useRef<{ x: number; y: number } | null>(null);
+  // The press a pointer-up may turn into a node click. Kept apart from the pan so a late or lost pointer
+  // capture can't swallow the click; motion is measured from the press origin, never per event.
+  const pressRef = useRef<{ pointerId: number; x: number; y: number; moved: boolean } | null>(null);
   // Active touch/pen pointers (client coords): one pans via dragRef, two pinch.
   const pointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
   // Spread between the pinch pointers on the previous move.
@@ -449,8 +453,10 @@ export function TreeView({
         }
 
         dragRef.current = null;
+        pressRef.current = null;
       } else {
-        dragRef.current = { x: event.clientX, y: event.clientY, moved: false };
+        dragRef.current = { x: event.clientX, y: event.clientY };
+        pressRef.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, moved: false };
       }
 
       onInteractStart?.();
@@ -471,6 +477,8 @@ export function TreeView({
       if (tracked.has(event.pointerId)) {
         tracked.set(event.pointerId, { x: event.clientX, y: event.clientY });
       }
+
+      markPressMoved(pressRef.current, event);
 
       if (tracked.size === 2 && pinchRef.current !== null) {
         const [a, b] = [...tracked.values()];
@@ -502,10 +510,6 @@ export function TreeView({
       if (drag) {
         const dx = event.clientX - drag.x;
         const dy = event.clientY - drag.y;
-
-        if (isDragMotion(dx, dy)) {
-          drag.moved = true;
-        }
 
         drag.x = event.clientX;
         drag.y = event.clientY;
@@ -563,16 +567,18 @@ export function TreeView({
 
         const remaining = [...pointersRef.current.values()][0];
 
-        dragRef.current = remaining ? { x: remaining.x, y: remaining.y, moved: true } : null;
+        dragRef.current = remaining ? { x: remaining.x, y: remaining.y } : null;
 
         return;
       }
 
-      const drag = dragRef.current;
+      const press = pressRef.current;
       dragRef.current = null;
+      pressRef.current = null;
+      markPressMoved(press, event);
       const viewport = viewportRef.current;
 
-      if (drag && !drag.moved && viewport && onNodeClick) {
+      if (press && press.pointerId === event.pointerId && !press.moved && viewport && onNodeClick) {
         const rect = event.currentTarget.getBoundingClientRect();
         const hit = hitTest(scene, viewport, event.clientX - rect.left, event.clientY - rect.top, activeAscendancy);
 
@@ -681,6 +687,16 @@ export function TreeView({
       onDoubleClick={onDoubleClick}
     />
   );
+}
+
+/** Flags the press as a drag once its pointer strays past the click slop from where it went down. */
+function markPressMoved(
+  press: { pointerId: number; x: number; y: number; moved: boolean } | null,
+  event: { pointerId: number; clientX: number; clientY: number },
+): void {
+  if (press && press.pointerId === event.pointerId && isDragMotion(event.clientX - press.x, event.clientY - press.y)) {
+    press.moved = true;
+  }
 }
 
 interface Layers {
