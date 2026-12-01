@@ -4,6 +4,13 @@ All notable changes to `@poe2-toolkit/patch-version` are documented here. Format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.0.1] - 2026-12-01
+
+### Fixed
+
+- The `bin` path is written the way npm stores it, so `npm publish` no longer
+  warns that it was "invalid and removed".
+
 ## [1.0.0] - 2026-12-01
 
 ### Added

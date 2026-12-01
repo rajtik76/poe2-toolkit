@@ -4,6 +4,15 @@ All notable changes to `@poe2-toolkit/ggpk` are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.4.0] - 2026-12-01
+
+### Added
+
+- `resolveExtractorArgs` in `@poe2-toolkit/ggpk/cli`: parses the extractor flags
+  like `parseExtractorArgs` and resolves `--patch latest` to the version the
+  patch server serves now, reporting it on stderr.
+- Depends on `@poe2-toolkit/patch-version` `^1.0.0`.
+
 ## [1.3.0] - 2026-11-30
 
 ### Added

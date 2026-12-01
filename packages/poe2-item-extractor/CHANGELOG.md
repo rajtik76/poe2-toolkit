@@ -4,6 +4,15 @@ All notable changes to `@poe2-toolkit/item-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] - 2026-12-01
+
+### Added
+
+- `poe2-item-extract --patch latest` extracts the patch the patch server
+  serves now, the only one the CDN keeps. `--tables` must be decoded from
+  that same patch.
+- Requires `@poe2-toolkit/ggpk` `^1.4.0`.
+
 ## [1.0.1] - 2026-11-30
 
 ### Fixed
