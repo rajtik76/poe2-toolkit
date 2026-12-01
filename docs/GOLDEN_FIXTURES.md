@@ -15,7 +15,7 @@ or manual GGPK dump needed.
 ## Quick start
 
 ```sh
-npm run build                # the CLIs the bless step shells out to
+npm run build                # the patch resolver and the CLIs the bless step runs
 npm run fixtures:extract     # fetch/decode GGPK tables for the pinned patch
 npm run fixtures:bless       # regenerate golden fixtures from the extract
 npm run ci
@@ -106,15 +106,16 @@ usually within days, and the failure looks like a broken download rather than a
 stale pin.
 
 That is why the default is `"patch": "latest"`. The script resolves the live
-version over GGG's patch-server protocol (`scripts/golden-fixtures/current-patch.mjs`
-- a two-byte handshake on `patch.pathofexile2.com:13060`, whose reply carries the
-CDN URL) and extracts that. You can still pass `--patch <version>` when you need
+version with [`@poe2-toolkit/patch-version`](../packages/poe2-patch-version),
+which speaks GGG's patch-server protocol: a two-byte handshake on
+`patch.pathofexile2.com:13060`, whose reply carries the CDN URL. Then it
+extracts that version. You can still pass `--patch <version>` when you need
 a specific one, and it will work for exactly as long as the CDN still has it.
 
-Resolve it yourself any time:
+Resolve it yourself any time, after `npm run build`:
 
 ```sh
-node scripts/golden-fixtures/current-patch.mjs   # -> 4.5.4.10
+node packages/poe2-patch-version/dist/cli.js   # -> 4.5.4.10
 ```
 
 The resolved version is recorded in `.ggpk-extract/config.json`, so a later run

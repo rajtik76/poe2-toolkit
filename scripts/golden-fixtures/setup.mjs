@@ -14,8 +14,6 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, w
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { currentPatch } from './current-patch.mjs';
-
 const SCRIPT_DIR = fileURLToPath(new URL('./', import.meta.url));
 const REPO_ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const EXTRACT_DIR = join(REPO_ROOT, '.ggpk-extract');
@@ -30,17 +28,29 @@ const patchFlagIndex = args.indexOf('--patch');
 const patchOverride = patchFlagIndex >= 0 ? args[patchFlagIndex + 1] : undefined;
 
 const manifest = JSON.parse(readFileSync(join(SCRIPT_DIR, 'config.json'), 'utf8'));
-const pinned = patchOverride ?? manifest.patch;
+const pinned = patchOverride || manifest.patch || 'latest';
 
 // "latest" (default) asks the patch server what it serves now. A literal pin 404s as soon as GGG ships an update, so it is opt-in.
-const patch = pinned && pinned !== 'latest' ? pinned : await currentPatch();
+const patch = pinned === 'latest' ? await livePatch() : pinned;
 
-if (!patch) {
-  throw new Error('no patch resolved: set "patch" in scripts/golden-fixtures/config.json or pass --patch <version>');
-}
+/** Imported only when needed: the package resolves to its dist/, which exists only after a build. */
+async function livePatch() {
+  let currentPatch;
 
-if (pinned === 'latest' || !pinned) {
-  console.log(`Patch server is serving ${patch}.`);
+  try {
+    ({ currentPatch } = await import('@poe2-toolkit/patch-version'));
+  } catch (error) {
+    if (error?.code === 'ERR_MODULE_NOT_FOUND') {
+      throw new Error('@poe2-toolkit/patch-version is not built - run "npm run build" first', { cause: error });
+    }
+
+    throw error;
+  }
+
+  const version = await currentPatch();
+  console.log(`Patch server is serving ${version}.`);
+
+  return version;
 }
 
 function step(label, command, cmdArgs, options = {}) {
