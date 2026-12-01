@@ -4,6 +4,19 @@ All notable changes to `@poe2-toolkit/tree-react` are documented here. Format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [1.2.1] - 2026-12-01
+
+### Fixed
+
+- A click on a node no longer turns into a pan when the hand jitters a few
+  pixels while pressing. The press now counts as a drag only once the pointer
+  strays more than 5 px from where it went down; before, any single move over
+  2 px did, which a slow frame made easy to hit.
+- A click is no longer dropped when the browser releases pointer capture just
+  before the pointer-up.
+- `onNodeHover` reports `null` once a press turns into a pan, so hover UI such
+  as a path preview stays up through a click and goes away on a pan.
+
 ## [1.2.0] - 2026-11-30
 
 ### Added
