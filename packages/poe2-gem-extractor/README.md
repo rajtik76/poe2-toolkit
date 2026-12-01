@@ -229,7 +229,7 @@ vendored asset).
 
 ```sh
 poe2-gem-extract \
-  --patch 4.5.4.1 \
+  --patch latest \
   --tables ./tables/English \
   --cache ./.cache \
   --out ./out/gems
@@ -238,6 +238,9 @@ poe2-gem-extract \
 All four flags are required. It writes `gems.json`, `gem_requirements.json`,
 `gem_scaling.json`, and the icon PNG tree under `icons/`. Output is PNG + JSON;
 converting to WebP for the web is a separate publish step left to you.
+
+`--patch latest` asks the patch server for the version it serves now, the
+only one the CDN still has; `--tables` must be decoded from that same patch.
 
 ## How it works
 

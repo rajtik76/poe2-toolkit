@@ -3,6 +3,8 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
+import { LATEST_PATCH, resolvePatch } from '@poe2-toolkit/patch-version';
+
 export interface ExtractorCliOptions {
   patch: string;
   tablesDir: string;
@@ -39,6 +41,22 @@ export function parseExtractorArgs(argv: string[], usage: string): ExtractorCliO
     cacheDir: required('cache'),
     outDir: required('out'),
   };
+}
+
+/**
+ * {@link parseExtractorArgs}, then turns `--patch latest` into the version the patch server serves now and reports it on
+ * stderr. The CDN keeps only the live patch, so `latest` is the value that keeps working after GGG ships an update.
+ */
+export async function resolveExtractorArgs(argv: string[], usage: string): Promise<ExtractorCliOptions> {
+  const options = parseExtractorArgs(argv, usage);
+  const patch = await resolvePatch(options.patch);
+
+  if (options.patch === LATEST_PATCH) {
+    // The CDN side follows the live patch, the tables don't: say which one they must match.
+    process.stderr.write(`patch: ${LATEST_PATCH} -> ${patch} (--tables must be decoded from ${patch})\n`);
+  }
+
+  return { ...options, patch };
 }
 
 export function writeIconTree(iconsDir: string, icons: Record<string, Uint8Array>): void {

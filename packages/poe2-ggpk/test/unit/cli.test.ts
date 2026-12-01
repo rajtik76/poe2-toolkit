@@ -5,7 +5,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { parseExtractorArgs, runCli, writeIconTree } from '../../src/cli/index';
+import { parseExtractorArgs, resolveExtractorArgs, runCli, writeIconTree } from '../../src/cli/index';
+
+// Never reach the real patch server from a unit test: "latest" resolves to a fixed version.
+vi.mock('@poe2-toolkit/patch-version', () => ({
+  LATEST_PATCH: 'latest',
+  resolvePatch: vi.fn(async (patch: string) => (patch === 'latest' ? '4.5.4.10' : patch)),
+}));
 
 describe('parseExtractorArgs', () => {
   const USAGE = 'poe2-x-extract --patch <v> --tables <dir> --cache <dir> --out <dir>';
@@ -46,6 +52,43 @@ describe('parseExtractorArgs', () => {
     const argv = ['positional', '4.5.4.1', '--tables', './tables', '--cache', './.cache', '--out', './out'];
 
     expect(() => parseExtractorArgs(argv, USAGE)).toThrow('missing --patch');
+  });
+});
+
+describe('resolveExtractorArgs', () => {
+  const USAGE = 'poe2-x-extract --patch <version|latest> --tables <dir> --cache <dir> --out <dir>';
+  const rest = ['--tables', './tables', '--cache', './.cache', '--out', './out'];
+  let stderr: string[];
+
+  beforeEach(() => {
+    stderr = [];
+    vi.spyOn(process.stderr, 'write').mockImplementation((chunk: unknown) => {
+      stderr.push(String(chunk));
+
+      return true;
+    });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('keeps a literal version and says nothing', async () => {
+    const options = await resolveExtractorArgs(['--patch', '4.5.4.1', ...rest], USAGE);
+
+    expect(options.patch).toBe('4.5.4.1');
+    expect(stderr).toEqual([]);
+  });
+
+  it('turns "latest" into the live version and reports it on stderr', async () => {
+    const options = await resolveExtractorArgs(['--patch', 'latest', ...rest], USAGE);
+
+    expect(options).toEqual({ patch: '4.5.4.10', tablesDir: './tables', cacheDir: './.cache', outDir: './out' });
+    expect(stderr).toEqual(['patch: latest -> 4.5.4.10 (--tables must be decoded from 4.5.4.10)\n']);
+  });
+
+  it('still throws with usage on a missing flag', async () => {
+    await expect(resolveExtractorArgs(['--patch', 'latest'], USAGE)).rejects.toThrow(`missing --tables\nusage: ${USAGE}`);
   });
 });
 

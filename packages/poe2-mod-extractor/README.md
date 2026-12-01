@@ -141,13 +141,16 @@ so a flask never draws an equipment affix and vice versa.
 
 ```sh
 poe2-mod-extract \
-  --patch 4.5.4.1 \
+  --patch latest \
   --tables ./tables/English \
   --cache ./.cache \
   --out ./out/mods
 ```
 
 All four flags are required. It writes `mods.json`.
+
+`--patch latest` asks the patch server for the version it serves now, the
+only one the CDN still has; `--tables` must be decoded from that same patch.
 
 ## How it works
 

@@ -129,7 +129,7 @@ visible whatever the socket holds. `buildSocketIcons(source)` builds them alone;
 
 ```sh
 poe2-rune-extract \
-  --patch 4.5.4.1 \
+  --patch latest \
   --tables ./tables/English \
   --cache ./.cache \
   --out ./out/runes
@@ -137,6 +137,9 @@ poe2-rune-extract \
 
 All four flags are required. It writes `runes.json` and the icon PNG tree under
 `icons/`.
+
+`--patch latest` asks the patch server for the version it serves now, the
+only one the CDN still has; `--tables` must be decoded from that same patch.
 
 ## How it works
 

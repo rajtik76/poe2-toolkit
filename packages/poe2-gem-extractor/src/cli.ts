@@ -4,7 +4,7 @@
  * to an output directory (`gems.json`, `gem_requirements.json`,
  * `gem_scaling.json`, and the icon PNG tree under `icons/`).
  *
- *   poe2-gem-extract --patch 4.5.4.1 --tables ./tables/English \
+ *   poe2-gem-extract --patch latest --tables ./tables/English \
  *                    --cache ./.cache --out ./out/gems
  */
 
@@ -12,14 +12,14 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { createCdnSource } from '@poe2-toolkit/ggpk';
-import { parseExtractorArgs, runCli, writeIconTree } from '@poe2-toolkit/ggpk/cli';
+import { resolveExtractorArgs, runCli, writeIconTree } from '@poe2-toolkit/ggpk/cli';
 
 import { extractGems } from './index.js';
 
-const USAGE = 'poe2-gem-extract --patch <v> --tables <dir> --cache <dir> --out <dir>';
+const USAGE = 'poe2-gem-extract --patch <version|latest> --tables <dir> --cache <dir> --out <dir>';
 
 async function main(): Promise<void> {
-  const { patch, tablesDir, cacheDir, outDir } = parseExtractorArgs(process.argv.slice(2), USAGE);
+  const { patch, tablesDir, cacheDir, outDir } = await resolveExtractorArgs(process.argv.slice(2), USAGE);
 
   const source = await createCdnSource({ patch, cacheDir, tablesDir });
   const { data, icons } = await extractGems(source);

@@ -148,14 +148,15 @@ When you do want files, the bundled CLI writes the whole bundle to a
 
 ```sh
 poe2-tree-extract \
-  --patch 4.5.4.1 \
+  --patch latest \
   --tables ./tables/English \
   --cache ./.cache \
   --out ./out/tree
 ```
 
-All four flags are required (`--patch` is illustrative above — pass the version
-the patch server currently serves). It writes `data.json`, the three atlases as
+All four flags are required. `--patch latest` asks the patch server for the
+version it serves now, the only one the CDN still has; `--tables` must be
+decoded from that same patch. It writes `data.json`, the three atlases as
 `assets/<name>.png` + `<name>.json`, and the centre art as `centre/<name>.png`.
 Output is PNG + JSON; converting the PNGs to WebP for the web is a separate
 publish step left to you.

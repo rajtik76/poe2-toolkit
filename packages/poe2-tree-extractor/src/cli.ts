@@ -2,21 +2,21 @@
 /**
  * Extracts the passive tree from the patch CDN into PNG + JSON (data.json, sprite atlases, centre art). Converting to WebP is left to the consumer.
  *
- *   poe2-tree-extract --patch 4.5.4.1 --tables ./tables/English --cache ./.cache --out ./out/tree
+ *   poe2-tree-extract --patch latest --tables ./tables/English --cache ./.cache --out ./out/tree
  */
 
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { createCdnSource } from '@poe2-toolkit/ggpk';
-import { parseExtractorArgs, runCli } from '@poe2-toolkit/ggpk/cli';
+import { resolveExtractorArgs, runCli } from '@poe2-toolkit/ggpk/cli';
 
 import { extractTree } from './index.js';
 
-const USAGE = 'poe2-tree-extract --patch <v> --tables <dir> --cache <dir> --out <dir>';
+const USAGE = 'poe2-tree-extract --patch <version|latest> --tables <dir> --cache <dir> --out <dir>';
 
 async function main(): Promise<void> {
-  const { patch, tablesDir, cacheDir, outDir } = parseExtractorArgs(process.argv.slice(2), USAGE);
+  const { patch, tablesDir, cacheDir, outDir } = await resolveExtractorArgs(process.argv.slice(2), USAGE);
 
   const source = await createCdnSource({ patch, cacheDir, tablesDir });
   const { data, graphics, centre } = await extractTree(source);

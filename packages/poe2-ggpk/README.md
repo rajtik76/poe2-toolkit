@@ -10,7 +10,9 @@ fetches and decodes game tables and raw files, decodes the GGPK image and
 stat-description formats, and hands the result back to you as plain data.
 
 This is the foundation every PoE2 data extractor in this toolkit builds on. It is
-the only package that talks to the network, so the extractors stay agnostic to
+the only package that talks to the network (apart from
+[`@poe2-toolkit/patch-version`](../poe2-patch-version), which it uses to resolve
+`--patch latest`), so the extractors stay agnostic to
 where their bytes come from.
 
 **Code only.** This package ships no game data and no art. It reads from the
@@ -184,11 +186,12 @@ it's a CLI-authoring concern rather than part of the GGPK access layer:
 | Export | What it does |
 | --- | --- |
 | `parseExtractorArgs(argv, usage)` | Parse `--patch/--tables/--cache/--out`; throws with `usage` on a missing flag. |
+| `resolveExtractorArgs(argv, usage)` | `parseExtractorArgs`, then turns `--patch latest` into the version the patch server serves now. Reports it on stderr, with a reminder that `--tables` must come from that patch. Async. |
 | `writeIconTree(iconsDir, icons)` | Write a `{ path: png }` icon map under `iconsDir`, creating subdirectories as needed. |
 | `runCli(main)` | Run a CLI `main`, printing its error to stderr and setting exit code 1 on failure. |
 
-Every extractor's CLI is a few lines of package-specific output on top of these
-three: parse the flags, `createCdnSource`, run the extractor, write its output,
+Every extractor's CLI is a few lines of package-specific output on top of these:
+resolve the flags, `createCdnSource`, run the extractor, write its output,
 print a summary.
 
 ## A note on `pathofexile-dat`
