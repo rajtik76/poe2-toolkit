@@ -266,7 +266,13 @@ contains none of it; it reads data at run time from the official patch server
 GGPK access builds on [`pathofexile-dat`](https://github.com/SnosMe/poe-dat-viewer)
 (MIT, © SnosMe). Full attribution is in [NOTICE](./NOTICE.md).
 
-**Thank you to Grinding Gear Games for making Path of Exile 2.**
+The tree export, allocation rules, gem formulas and stat descriptions follow
+[Path of Building Community](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2),
+which served as the reference and the check for matching results. No Path of
+Building code is included.
+
+**Thank you to Grinding Gear Games for making Path of Exile 2, and to the Path of
+Building Community for their work.**
 
 ## License
 
