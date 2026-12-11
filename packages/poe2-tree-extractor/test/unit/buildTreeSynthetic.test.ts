@@ -9,12 +9,15 @@ import { PsgWriter } from './psgWriter';
 
 const LINE = 2147483647;
 
-/** Group 0: a jewel socket (10), a notable (11) linked to a node of a disabled ascendancy (12), and a Sinister socket (13). */
+/**
+ * Group 0: a jewel socket (10), a notable (11) linked to a node of a disabled ascendancy (12), and a Sinister socket (13).
+ * Group 4 holds only a quest-reward boon (60).
+ */
 function graph(): Uint8Array {
   const w = new PsgWriter();
   w.u8(3).u8(1).u8(2).u8(1).u8(12); // version, graphType, 2 orbit rings: 1 and 12 slots
   w.u32(0); // no roots
-  w.u32(4); // four groups
+  w.u32(5); // five groups
 
   w.f32(0).f32(0).u32(0).u32(0).u8(0).u32(3);
   w.u32(10).u32(0).u32(0).u32(1).u32(11).i32(LINE);
@@ -31,6 +34,9 @@ function graph(): Uint8Array {
 
   w.f32(1500).f32(0).u32(0).u32(0).u8(0).u32(1);
   w.u32(50).u32(0).u32(0).u32(0);
+
+  w.f32(2000).f32(0).u32(0).u32(0).u8(0).u32(1);
+  w.u32(60).u32(0).u32(0).u32(0);
 
   return w.build();
 }
@@ -79,10 +85,12 @@ const PASSIVES: TableRow[] = [
   { Id: 'removed_witch', PassiveSkillGraphId: 41, Name: 'Removed for Witch' },
   // Every optional flag set, revealed by the Lich once the first jewel socket is allocated.
   {
-    Id: 'flagged', PassiveSkillGraphId: 50, Name: 'Flagged', IsKeystone: true, IsAttribute: true,
+    Id: 'flagged', PassiveSkillGraphId: 50, Name: 'Flagged', Icon_DDSFile: 'Art/Flagged.dds', IsKeystone: true, IsAttribute: true,
     IsMultipleChoice: true, IsMultipleChoiceOption: true, IsFree: true, ApplyToArmour: true,
     Characters: [0], UnlockedBy: [0], VisibleForAscendancy: 0,
   },
+  // A quest reward the .psg places but GGG never draws: free, with no icon.
+  { Id: 'QuestFlagRewardPassiveBoon', PassiveSkillGraphId: 60, Name: "Medved's Boon", IsFree: true, Stats: [0], Stat1Value: 5 },
 ];
 
 const TABLES: Record<string, TableRow[]> = {
@@ -129,6 +137,11 @@ describe('buildTree', async () => {
     expect(tree.nodes[11]!.out).toEqual([10]);
     expect(tree.groups[1]).toBeUndefined();
     expect(tree.groups[0]!.nodes).toEqual([10, 11, 13]);
+  });
+
+  it('leaves out a free quest-reward node that has no icon', () => {
+    expect(tree.nodes[60]).toBeUndefined();
+    expect(tree.groups[4]).toBeUndefined();
   });
 
   it('strips markup from names and names an ascendancy start after its ascendancy', () => {
