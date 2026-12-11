@@ -34,6 +34,17 @@ export function effectiveStats(node: TreeNode, choices: VariantChoices | undefin
   return chosenVariantOption(node, choices, true)?.stats ?? node.stats;
 }
 
+/** The effective stat lines of the allocated nodes, a multi-line stat split into its lines and trimmed. */
+export function effectiveStatLines(data: TreeData, allocated: Iterable<number>, choices: VariantChoices | undefined): string[] {
+  return [...allocated]
+    .flatMap((id) => {
+      const node = data.nodes[id];
+
+      return node ? effectiveStats(node, choices).flatMap((stat) => stat.split('\n')) : [];
+    })
+    .map((line) => line.trim());
+}
+
 /** The skill id an allocated variant node counts as: its pick, else its first option. Undefined for any other node. */
 export function effectivePick(data: TreeData, id: number, choices: VariantChoices | undefined): number | undefined {
   const node = data.nodes[id];

@@ -57,6 +57,7 @@ export {
   freshAllocation,
   isUnlocked,
   pathToNode,
+  pruneAllocation,
   reachable,
   removalSet,
   toggleAllocation,
@@ -65,11 +66,14 @@ export {
   weaponSetRemovalSet,
 } from './scene/allocate.js';
 export { WEAPON_SETS, weaponSetCount, weaponSetPointBonus } from './scene/weaponSets.js';
+export { passivePointBonus, pointUsage } from './scene/points.js';
+export type { PointUsage } from './scene/points.js';
 export {
   allocatedVariantOption,
   alternateClassStarts,
   chosenVariantOption,
   effectivePick,
+  effectiveStatLines,
   effectiveStats,
   withVariantPicks,
 } from './scene/variants.js';

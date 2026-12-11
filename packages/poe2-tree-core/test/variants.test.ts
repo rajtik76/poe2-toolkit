@@ -7,6 +7,7 @@ import {
   buildTreeGraph,
   chooseVariant,
   chosenVariantOption,
+  pruneAllocation,
   removalSet,
   toggleAllocation,
   toggleAllocationInMode,
@@ -213,5 +214,19 @@ describe('the simple allocation API with variant picks', () => {
   it('previews a removal under the picked path', () => {
     const graph = buildTreeGraph(data, 0, new Set(rooted));
     expect([...removalSet(graph, 0, new Set(rooted), 12, data, { 101: WARRIOR_PATH })]).toEqual([12]);
+  });
+});
+
+describe('pruneAllocation', () => {
+  const data = pathfinderData();
+  const rooted = { allocated: [101, 11, 12], weaponSets: {} };
+
+  it("keeps the nodes a picked path roots at another class's start", () => {
+    const warrior = { ...rooted, variantChoices: { 101: WARRIOR_PATH } };
+    expect(pruneAllocation(data, 0, warrior)).toBe(warrior);
+  });
+
+  it('drops them under the other pick', () => {
+    expect(pruneAllocation(data, 0, rooted)).toEqual({ allocated: [101], weaponSets: {} });
   });
 });

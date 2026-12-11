@@ -734,6 +734,22 @@ function toggle(
     }
   }
 
+  return pruneAllocation(data, startNode, current, graph);
+}
+
+/**
+ * `current` cut down to what stays connected under PoB's rules (see the module doc), or `current` itself when it all
+ * holds: what any click prunes first. For checking an allocation outside the editor, such as a build carried over to a
+ * new patch. Unlike reachability over {@link buildTreeGraph}, which leaves other classes' starts out, it roots main-tree
+ * paths at the class start a picked Pathfinder path opens. `startNode` and `graph` as for {@link toggleAllocationInMode}.
+ */
+export function pruneAllocation(
+  data: TreeData,
+  startNode: number,
+  current: WeaponSetAllocation,
+  graph: TreeGraph = buildTreeGraph(data, startNode, new Set(current.allocated)),
+): WeaponSetAllocation {
+  const allocated = new Set(current.allocated);
   const kept = settle(data, graph, startNode, allocated, current);
 
   return kept.size === allocated.size ? current : keepOnly(current, kept);
