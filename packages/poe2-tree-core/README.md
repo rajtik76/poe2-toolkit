@@ -355,8 +355,9 @@ takes a `{ allocated, weaponSets }` state and a paint mode (`0` basic, `1`-`3`
 for the sets) and returns the next state. A set path roots at the basic tree or
 its own set and never crosses another set. A basic path may root on a set's
 branch, which is then promoted to basic back to the basic tree. Keystones,
-jewel sockets and ascendancy nodes are always basic, so one at the end of a set
-branch has no basic connection and is pruned at once, as in PoB.
+jewel sockets and ascendancy nodes are always basic, so a set path never steps
+on an unallocated keystone or socket nor ends on one: it detours around them,
+and a set click on one allocates nothing, as PoB does since its #2624.
 `weaponSetRemovalSet` is the set-aware `removalSet`.
 
 Ascendancy points are a separate pool.
