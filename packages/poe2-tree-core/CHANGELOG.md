@@ -4,6 +4,25 @@ All notable changes to `@poe2-toolkit/tree-core` are documented here. Format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [3.1.0] - 2026-12-11
+
+### Added
+
+- `pointUsage(data, allocation)` counts the points an allocation spends as Path
+  of Building's `CountAllocNodes` does: main-tree nodes without the class start
+  and free nodes, ascendancy nodes without the ascendancy start and
+  multiple-choice options, and the nodes of each weapon set.
+- `passivePointBonus(data, allocated, variantChoices?)` sums the "Grants N
+  Passive Skill Points" lines of the allocated nodes, PoB's `ExtraPoints`
+  (Pathfinder's paths, an ascendancy's "Passive Points"). The main tree may hold
+  `maxBasicPoints` plus that many.
+- `pruneAllocation(data, startNode, current, graph?)` cuts an allocation down
+  to what stays connected under PoB's rules, rooting main-tree paths at the
+  class start a picked Pathfinder path opens. For checking a build outside the
+  editor, such as one carried over to a new patch.
+- `effectiveStatLines(data, allocated, variantChoices?)`: the allocated nodes'
+  stat lines, each variant node's from its pick, one line each.
+
 ## [3.0.0] - 2026-12-11
 
 Path of Exile 2 1.0.
