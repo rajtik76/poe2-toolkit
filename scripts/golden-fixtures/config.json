@@ -192,7 +192,6 @@
         "Stat4Value",
         "Stat5Value",
         "Stat6Value",
-        "IsEssenceOnlyModifier",
         "CraftingItemClassRestrictions"
       ]
     },
@@ -380,8 +379,7 @@
         "CostMultiplier",
         "AttackTime",
         "Cooldown",
-        "Reservation",
-        "EffectOnPlayer"
+        "Reservation"
       ]
     },
     {

@@ -17,7 +17,7 @@ import { SCHEMA_URL } from 'pathofexile-dat-schema';
 
 const QUEST_WEAPON_PASSIVES_INDEX = 1;
 
-const PASSIVE_APPLY_TO_ARMOUR_INDEX = 51;
+const PASSIVE_APPLY_TO_ARMOUR_INDEX = 50;
 
 const POE2 = 2;
 
