@@ -171,6 +171,10 @@ publish step left to you.
 
 ## How it works
 
+Where each piece of data lives in the game files, what the columns mean and how
+they join is mapped in
+[DATA.md](https://github.com/rajtik76/poe2-toolkit/blob/main/packages/poe2-tree-extractor/DATA.md).
+
 - **Data** comes from GGPK tables (`PassiveSkills`, `PassiveSkillMasteryGroups`,
   `Characters`, `Ascendancy`, `AscendancyPassiveSkillOverrides`, the
   `BlightCrafting*` anointment tables, `SkillGems`, `BaseItemTypes`, ...) joined

@@ -190,6 +190,17 @@ Acquisition happens once, in `@poe2-toolkit/ggpk`. Every extractor reads from th
 source, so nothing is downloaded twice, and the extractors themselves stay
 agnostic to where the bytes come from.
 
+## Game data map
+
+There is no published description of how Path of Exile 2 lays out its data:
+which tables and files hold what, what the columns mean, how they join and
+where the art is. Each extractor documents the part it reads, checked against
+the live patch:
+
+- [Passive tree](packages/poe2-tree-extractor/DATA.md): the `.psg` graph,
+  `PassiveSkills`, variant nodes, stat descriptions, classes, ascendancies and
+  the tree's art.
+
 ## <a name="code-only"></a>Code only - no game data
 
 These packages ship code, not data. Each extractor either **returns formatted,

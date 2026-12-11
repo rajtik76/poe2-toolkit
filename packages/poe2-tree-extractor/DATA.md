@@ -1,0 +1,400 @@
+# Passive tree: where the data lives
+
+This is a map of the Path of Exile 2 game data behind the passive tree: which
+files and tables hold it, what the columns mean, how they join, where the art
+is, and the traps along the way. It describes the game's side of the contract;
+the [README](README.md) describes what this package builds from it.
+
+Checked against patch **1.0.0.1** (2026-12-11). The output was compared node by
+node with GGG's own tree export
+([grindinggear/poe2-skilltree-export](https://github.com/grindinggear/poe2-skilltree-export))
+and with Path of Building's 1.0 tree. Row counts below are from that patch and
+will drift.
+
+Two things are not repeated here because they are documented well elsewhere:
+
+- the container: how the patch CDN, bundles and the bundle index work, see the
+  [Bundle scheme](https://github.com/poe-tool-dev/ggpk.discussion/wiki/Bundle-scheme)
+  page of the ggpk.discussion wiki;
+- the column layout of every table, see
+  [dat-schema](https://github.com/poe-tool-dev/dat-schema). This document says
+  what the columns *mean* and how the tables connect, which dat-schema does not.
+
+## At a glance
+
+```mermaid
+flowchart LR
+    psg["<b>passiveskillgraph.psg</b><br/>positions and links"]
+    ps["<b>PassiveSkills</b><br/>one row per node"]
+    text["<b>Stat text</b><br/>Stats + .csd files"]
+    classes["<b>Classes and ascendancies</b><br/>Characters, Ascendancy, overrides"]
+    variants["<b>Variant nodes</b><br/>PassiveSkillVariants"]
+    art["<b>Art</b><br/>icons, frames, mastery patterns"]
+    grants["<b>Grants and anointments</b><br/>SkillGems, BaseItemTypes, Blight*"]
+
+    psg -- "skillId = PassiveSkillGraphId" --> ps
+    ps --> text
+    ps --> classes
+    ps --> variants
+    ps --> art
+    ps --> grants
+```
+
+The geometry (where a node sits, what it links to) lives only in the binary
+`.psg` graph. Everything else about a node lives in `PassiveSkills`. The two
+meet on one number: the `.psg` node's `skillId` equals
+`PassiveSkills.PassiveSkillGraphId`, which is also the node id GGG's export and
+Path of Building use. Foreign keys between tables are row indexes, not ids.
+
+## Sources
+
+| Source | Kind | Used for |
+|---|---|---|
+| `metadata/passiveskillgraph.psg` | binary | groups, node positions, edges, class-start roots |
+| `PassiveSkills` | table, 10 948 rows | every node's name, icon, stats, flags, ascendancy |
+| `Stats` | table | stat ids behind `PassiveSkills.Stats` |
+| `data/statdescriptions/stat_descriptions.csd` | text | stat id + value to an English line |
+| `data/statdescriptions/passive_skill_stat_descriptions.csd` | text | passive wording that supersedes the base file |
+| `Characters` | table, 12 rows | classes, base attributes, class portrait |
+| `Ascendancy` | table, 37 rows | ascendancies, their class, portrait, replacement |
+| `ClassPassiveSkillOverrides` | table, 255 rows | per-class node swaps |
+| `AscendancyPassiveSkillOverrides` | table, 13 rows | per-ascendancy node swaps (Abyssal Lich over Lich) |
+| `PassiveSkillVariants`, `PassiveSkillVariantTypes` | tables, 416 and 140 rows | 1.0 variant nodes and their picks |
+| `PassiveSkillMasteryGroups`, `PassiveSkillTreeMasteryArt` | tables | mastery background patterns |
+| `PassiveJewelSlots` | table, 68 rows | which nodes are jewel sockets |
+| `SkillGems`, `BaseItemTypes` | tables | names of granted skills and items |
+| `BlightCraftingResults`, `BlightCraftingRecipes`, `BlightCraftingItems` | tables | anointment recipes |
+| `QuestStaticRewards`, `QuestFlags`, `ExperienceLevels` | tables | the passive-point budget |
+| `PassiveSkillTreeUIArt`, `PassiveSkillTreeNodeFrameArt` | tables | node frame sprites |
+| `art/uiimages1.txt` | text | UI sprite name to DDS file and rectangle |
+
+Tables are `Data/Balance/<Name>.datc64`. Paths in the bundle index are hashed
+lower-case, so `Data/Balance/PassiveSkills.datc64` and
+`data/balance/passiveskills.datc64` are the same file.
+
+## The graph: `metadata/passiveskillgraph.psg`
+
+A small little-endian binary file (185 707 bytes in 1.0.0.1) with no published
+spec. This is the layout `src/psg.ts` reads; the parser fails if it does not
+land exactly on the last byte, so a layout change cannot pass unnoticed.
+
+| Field | Type | Notes |
+|---|---|---|
+| version | u8 | 3 |
+| graph type | u8 | 0 |
+| orbit count | u8 | 10 |
+| passives per orbit | u8 × orbit count | `1, 12, 24, 24, 72, 72, 72, 24, 72, 144` |
+| root count | u32 | 6 |
+| roots | (u32 id, u32 curvature) × root count | the six class-start nodes; curvature is always 0 so far |
+| group count | u32 | 2046 |
+| groups | see below | |
+
+Each group:
+
+| Field | Type | Notes |
+|---|---|---|
+| x, y | f32, f32 | world position of the group centre |
+| flag | u32 | purpose not decoded |
+| unknown | u32 | purpose not decoded |
+| proxy | u8 | 1 for a geometry-only group; none in 1.0.0.1 |
+| node count | u32 | |
+| nodes | see below | |
+
+Each node:
+
+| Field | Type | Notes |
+|---|---|---|
+| skill id | u32 | = `PassiveSkills.PassiveSkillGraphId` |
+| orbit | u32 | ring index into the orbit tables |
+| orbit index | u32 | slot on that ring |
+| edge count | u32 | |
+| edges | (u32 target, i32 orbit word) × edge count | outgoing only |
+
+**Position.** A node sits on a ring around its group centre:
+
+```
+radius = ORBIT_RADII[orbit]            // 0, 82, 164, 334, 488, 657, 839, 250, 1076, 1320
+angle  = 2π · orbitIndex / passivesPerOrbit[orbit]
+x = group.x + radius · sin(angle)
+y = group.y - radius · cos(angle)
+```
+
+The radii are not in the file. They were derived from the live tree, and the
+formula reproduces every baked position in GGG's export.
+
+**Edges.** An edge is listed on one end only, so build adjacency both ways. The
+orbit word says how to draw it, the same way Path of Building's
+`BuildConnector` does:
+
+| Orbit word | Meaning | Count in 1.0.0.1 |
+|---|---|---|
+| `2147483647` | straight line | 232 |
+| `0` | an arc along the shared ring when both ends sit in the same group on the same orbit, else a straight spoke | 4379 |
+| `±N` | an arc of radius `ORBIT_RADII[N]` between any two nodes; the sign picks which side it bows to | 1997 |
+
+## Nodes: `PassiveSkills`
+
+The columns the tree needs, and what they mean:
+
+| Column | Meaning |
+|---|---|
+| `Id` | internal string id, e.g. `AscendancyRanger3Notable8_Choice_`; GGG's export calls it `id`, PoB `stringId` |
+| `PassiveSkillGraphId` | the node id, the join to the `.psg` |
+| `Name` | display name, with GGG markup (see below) |
+| `Icon_DDSFile` | the node's icon, a direct DDS path |
+| `Stats`, `Stat1Value` ... `Stat7Value` | stat rows and their values, paired by slot; `Stat5Value` to `Stat7Value` sit further along the row than the first four |
+| `IsNotable`, `IsKeystone`, `IsJewelSocket` | the node's kind |
+| `IsAttribute` | a generic "+5 to any Attribute" node; the player picks Str, Dex or Int |
+| `MasteryGroup` | the cluster's mastery group; on a mastery node itself it sets the background pattern |
+| `Ascendancy` | owning ascendancy, absent on the main tree |
+| `IsAscendancyStartingNode` | the root of an ascendancy disc |
+| `Characters` | on a class-start node: the classes that start there (row indexes into `Characters`) |
+| `IsMultipleChoice`, `IsMultipleChoiceOption` | the older pick-one-of-several shape, a parent node with linked option nodes |
+| `VariantType` | 1.0's pick-one shape, see [Variant nodes](#variant-nodes-10) |
+| `UnlockedBy`, `VisibleForAscendancy` | conditional nodes, see [Conditional nodes](#conditional-nodes) |
+| `IsAnointmentOnly` | on a socket: a Sinister socket, granted by anointing rather than allocated |
+| `IsFree` | costs no passive point |
+| `ApplyToArmour` | stats apply to the equipped body armour (Smith of Kitava); unnamed upstream |
+| `GrantedSkill` | a `SkillGems` row; the name comes from its `BaseItemType` |
+| `GrantedItem` | a `BaseItemTypes` row; unnamed upstream (column 72) |
+| `SkillPointsGranted`, `WeaponPointsGranted` | passive points granted, or turned into weapon-set points |
+| `FlavourText` | flavour text, with CRLF line breaks |
+
+**What counts as a released node.** The `.psg` and `PassiveSkills` both hold
+content that never reaches the live tree. The rules that match GGG's own
+export:
+
+- its `Name` must not be empty, except on a mastery (1.0 ships one unnamed
+  mastery, the bleeding pattern by "Rivers of Blood");
+- its `Name` must not start with `[DNT`;
+- its ascendancy, if any, must be named, not `[DNT`, and not `Disabled`. The
+  `.psg` still places the discs of ten unreleased `[DNT-UNUSED]` ascendancies
+  (Waterman, Trawler, Boatman, ...); GGG's export lists their 170 nodes, Path of
+  Building does not;
+- a node with `IsFree` and no icon is a quest reward ("Medved's Boon" and 18
+  more) that the `.psg` places but the game never draws.
+
+**Names.** `Name` and stat text carry GGG markup: `[ref|display]` shows
+`display`, `[ref]` shows `ref`, `<tag>{text}` shows `text`. An ascendancy start
+node's `Name` is internal ("Necromancer" for the Lich); GGG's export keeps it,
+Path of Building and this package show the ascendancy's name instead.
+
+**Masteries.** A mastery node has a `MasteryGroup`, no stats, and is neither
+notable nor keystone. Its pattern is
+`PassiveSkillMasteryGroups[MasteryGroup].Art` → `PassiveSkillTreeMasteryArt.ActiveEffectImage`,
+a UI sprite name. Nodes around it share its `MasteryGroup` and light the
+pattern when allocated.
+
+**Jewel sockets.** A plain socket has `IsJewelSocket` and is neither notable
+nor keystone. With `IsAnointmentOnly` it is a Sinister socket: hidden, no
+radius, referred to by its `Id`. On an ascendancy, `IsJewelSocket` marks a node
+that *holds* a socket rather than one that is a socket. `PassiveJewelSlots.Slot`
+lists the socket nodes.
+
+### Conditional nodes
+
+`UnlockedBy` lists `PassiveSkills` rows that must **all** be allocated before
+the node shows up (the Oracle's "The Unseen Path", the Spirit Walker's "Sacred
+Unity"). `VisibleForAscendancy` names the ascendancy that reveals it.
+
+In 1.0 twelve Master at Arms nodes unlock on a *variant pick* instead of on a
+node: their `UnlockedBy` points at the picks of "Lessons in War" (Redblade,
+Mutewind, Brinerot), which are not nodes in the graph. Treat the pick of each
+allocated variant node as allocated when you check these.
+
+### Variant nodes (1.0)
+
+1.0 turned fifteen ascendancy nodes into one node with a picked effect:
+Pathfinder's "Path Seeker", Infernal Covenant, Lessons in War, Bannerlord and
+more. The picks are not in the `.psg`. The chain is:
+
+```mermaid
+flowchart LR
+    node["PassiveSkills<br/>the variant node"]
+    type["PassiveSkillVariantTypes"]
+    link["PassiveSkillVariants<br/>one row per pick"]
+    pick["PassiveSkills<br/>a pick: name, icon, stats"]
+
+    node -- VariantType --> type
+    link -- Type --> type
+    link -- Variant --> pick
+```
+
+So a node's picks are the `PassiveSkillVariants` rows whose `Type` equals its
+`VariantType`, in table order, which is the game's order. Each pick is a full
+`PassiveSkills` row with its own name, icon and stats. Things to know:
+
+- `VariantType` is column 65; the tail of `PassiveSkills` after it is
+  misaligned in dat-schema for 1.0, so do not trust columns past 72 there.
+- The 305 generic attribute nodes carry a `VariantType` too (`GenericAttribute`,
+  with Strength, Dexterity and Intelligence as picks). They are not variant
+  nodes in GGG's export; keep them as attribute nodes.
+- The type's `Id` usually equals the node's `Id`, but not always (Lessons in
+  War is `AscendancyDuelist1StyleSelection2`, its type
+  `AscendancyDuelist1ReservationSelection`). Join on the key, not the name.
+- An allocated variant node without a chosen pick takes the first one, as in
+  Path of Building.
+- Six of these were multiple-choice nodes in 0.5, and the ids of their old
+  option nodes are the ids of today's picks, so old builds map one to one.
+- Most of the table belongs to the Atlas and Brequel trees, which share the
+  mechanism.
+
+### Granted skills, items and points
+
+Some nodes describe themselves through a grant rather than a stat line. The
+wording below is what GGG's export and Path of Building show:
+
+| Column | Line |
+|---|---|
+| `GrantedSkill` → `SkillGems.BaseItemType` → `BaseItemTypes.Name` | `Grants Skill: <name>` |
+| `GrantedItem` → `BaseItemTypes.Name` | `Grants Item: <name>` (only "Maligaro's Perfection" in 1.0) |
+| `SkillPointsGranted` | `Grants N Passive Skill Point(s)` |
+| `WeaponPointsGranted` | `N Passive Skill Points become Weapon Set Skill Points` |
+
+## Stat text: `.csd` files
+
+`PassiveSkills.Stats` holds `Stats` rows, and `Stats.Id` is the stat id, e.g.
+`armour_+%`. The English line comes from the stat description files, which are
+UTF-16 text despite the extension:
+
+- `passive_skill_stat_descriptions.csd` starts with
+  `include "Data/StatDescriptions/stat_descriptions.csd"` and supersedes it: a
+  stat described in both uses the passive wording.
+- A description block lists one or more stat ids, then variants keyed by value
+  ranges, each with a template like `{0}% increased Armour` and optional
+  handlers (`per_minute_to_per_second`, `negate`, ...). Only the first,
+  untagged language block is English.
+- A node's lines come out in description-file order, not in the order of its
+  `Stats` column, which is how the game and GGG's export list them.
+- Templates write a line break as a literal `\n`.
+
+The parser and renderer are `@poe2-toolkit/ggpk`'s `buildStatIndex` and
+`renderBlock`.
+
+## Classes and ascendancies
+
+```mermaid
+flowchart LR
+    node["PassiveSkills"]
+    chars["Characters"]
+    asc["Ascendancy"]
+    over["ClassPassiveSkillOverrides<br/>AscendancyPassiveSkillOverrides"]
+
+    node -- "Characters<br/>(class start)" --> chars
+    node -- Ascendancy --> asc
+    asc -- Character --> chars
+    asc -- "BaseAscendancy<br/>(replaces)" --> asc
+    over -- "SkillToOverride,<br/>Override" --> node
+```
+
+`Characters` has 12 rows: the 10 PoE2 classes and 2 PoE1 placeholders
+(Marauder, Templar) whose ascendancies are all `[DNT-UNUSED]`. Keep a class only
+if it has a released ascendancy; before 1.0, Duelist and Shadow were
+placeholders too. Base attributes are
+`BaseStrength`, `BaseDexterity`, `BaseIntelligence`.
+
+A class's start node is the node whose `PassiveSkills.Characters` lists the
+class. Several classes share a start (Ranger and Huntress, for one), which is
+why the `.psg` has six roots for ten classes.
+
+`Ascendancy.Character` is the class. `Disabled` and a `[DNT` name mark
+unreleased ones. `BaseAscendancy` marks one that replaces another on the same
+disc: Abyssal Lich plays on the Lich's nodes, and
+`AscendancyPassiveSkillOverrides` swaps a few of them for its own.
+
+`ClassPassiveSkillOverrides` does the same per class on the main tree: the base
+node (`SkillToOverride`) keeps its position and links but shows the override
+node's (`Override`) name, icon and stats. Both columns are `PassiveSkills`
+rows. Override nodes are not in the `.psg`. Rows whose base node is gone from
+the tree still exist; skip them.
+
+## The passive-point budget
+
+- Level points: the highest `ExperienceLevels.Level` minus one (99 at level
+  100).
+- Weapon-set points: the sum of `QuestStaticRewards.WeaponPassives` (an unnamed
+  column, index 1) over campaign rewards. Optional content (fishing, logbook
+  runes) also grants some; Path of Building leaves those out by their
+  `QuestFlags.Id`, and so does this package. That gives 24 in 1.0.
+- Main-tree points: level points plus weapon-set points, since weapon-set
+  points can be spent on the shared tree too.
+
+## Anointments
+
+`BlightCraftingResults.PassiveSkill` names the notable a result grants;
+`BlightCraftingRecipes` ties a result to its `BlightCraftingItems`, whose
+`NameShort` is the emotion's short name. The recipe is that list in order.
+
+## Art
+
+| What | Where it comes from |
+|---|---|
+| node icons | `PassiveSkills.Icon_DDSFile`, a direct DDS path |
+| node frames | `PassiveSkillTreeUIArt` row `Character` (main tree) or `Ascendancy` (discs) → its `PassiveFrame`, `NotableFrame`, `KeystoneFrame`, `JewelFrame`, `AscendancyStart` → `PassiveSkillTreeNodeFrameArt` row → `Normal`, `CanAllocate`, `Active` sprite names |
+| mastery patterns | `PassiveSkillTreeMasteryArt.ActiveEffectImage`, a sprite name |
+| class portraits | `Characters.PassiveTreeImage`, a DDS path |
+| ascendancy portraits | `Ascendancy.PassiveTreeImage`, a DDS path |
+| hub rings | sprite names `Art/2DArt/UIImages/InGame/PassiveTree/PassiveTreeMainCircle` and `...PassiveTreeMainCircleActive2` |
+
+```mermaid
+flowchart LR
+    ui["PassiveSkillTreeUIArt<br/>row Character or Ascendancy"]
+    frame["PassiveSkillTreeNodeFrameArt<br/>Normal, CanAllocate, Active"]
+    index["art/uiimages1.txt"]
+    dds["DDS file + rectangle"]
+
+    ui -- "PassiveFrame, NotableFrame, ..." --> frame
+    frame -- "sprite name" --> index
+    index --> dds
+```
+
+A **DDS path** is a file you read straight from the bundles. A **sprite name**
+is a logical name resolved through `art/uiimages1.txt`, a UTF-16 list of about
+28 000 lines like:
+
+```
+"Art/2DArt/UIImages/InGame/PassiveTree/PassiveTreeMainCircle" "Art/Textures/Interface/2D/2DArt/UIImages/InGame/PassiveTree/PassiveTreeMainCircle.dds" 0 0 3999 3999
+```
+
+That is the name, the DDS file holding it, and the rectangle inside that file:
+left, top, right, bottom, inclusive (`0 0 3999 3999` is 4000 × 4000 pixels). Some sprites exist only as a 4K variant under an
+`/InGame/4K/` path. Decoding the DDS formats is covered by
+`@poe2-toolkit/ggpk`.
+
+## Pitfalls
+
+- **Unnamed columns.** Three columns the tree needs have no name in dat-schema
+  and must be named in a schema correction before exporting:
+  `PassiveSkills` column 50 (`ApplyToArmour`, a bool), `PassiveSkills` column
+  72 (`GrantedItem`, a key into `BaseItemTypes`) and `QuestStaticRewards`
+  column 1 (`WeaponPassives`, an i32). See
+  `scripts/golden-fixtures/run-pathofexile-dat.mjs`. Indexes move between
+  patches: 1.0 removed `PassiveSkills.ReminderStrings`, which shifted
+  `ApplyToArmour` from 51 to 50.
+- **Renamed columns.** dat-schema renames columns when someone works out what
+  they are. In 1.0, `Mods.IsEssenceOnlyModifier` became `IsUnscalable` and
+  `GrantedEffectsPerLevel.EffectOnPlayer` became `ReservationMultiplier`. An
+  export config that names the old column fails with "doesn't have a column
+  named ...".
+- **Row width.** A table whose rows grew in a patch reads fine as long as the
+  new bytes sit after the columns you read. Compare each table's row length
+  with the schema's after a patch before trusting new columns.
+- **GGG's export is not always current.** The "1.0.0 preview" export predates
+  the live 1.0.0.1 data: it has an older balance value (Owl Feathers), a typo
+  the live stat files fixed, and lacks one Blood Mage node (13254) the live
+  graph links in. Treat the game files as the source of truth and the export
+  as a cross-check.
+- **Ids versus indexes.** `PassiveSkillGraphId` is the node id everywhere
+  outside the tables. Inside them, every foreign key is a row index; a row's
+  index changes whenever rows are inserted before it.
+
+## How this was verified
+
+- Every node, edge, flag and stat line compared with GGG's export for 1.0;
+  the remaining differences are the ones named above.
+- Allocation scenarios replayed in Path of Building's own code (headless, on
+  its 1.0 tree) and compared node for node, see `@poe2-toolkit/tree-core`'s
+  `test/pob-parity.test.ts`.
+- The unnamed `VariantType` and `GrantedItem` columns located by scanning
+  `PassiveSkills` rows for keys that match known pairs, then confirmed against
+  GGG's export.
