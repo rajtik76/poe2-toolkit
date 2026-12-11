@@ -1,8 +1,9 @@
 // Runs pathofexile-dat's table exporter against config.json in the cwd (the extract dir, set by setup.mjs).
 //
 // Applies schema corrections first: a few columns the extractors read are unnamed upstream (poe-tool-dev/dat-schema),
-// namely the QuestStaticRewards weapon-set passive-point grant and PassiveSkills ApplyToArmour. Drop a correction once
-// its column is named upstream.
+// namely the QuestStaticRewards weapon-set passive-point grant, PassiveSkills ApplyToArmour and PassiveSkills
+// GrantedItem (a BaseItemTypes key, set on 1.0's "Maligaro's Perfection" only). Drop a correction once its column is
+// named upstream.
 //
 // The stock exporter also tells PoE1 from PoE2 by patch prefix (only "4." counts), but GGG renumbered PoE2 builds
 // (4.5.5.4 -> 0.5.5.4). This script only reads PoE2, so it pins both: the fetch hook rewrites PoE1 CDN URLs to the PoE2
@@ -18,6 +19,8 @@ import { SCHEMA_URL } from 'pathofexile-dat-schema';
 const QUEST_WEAPON_PASSIVES_INDEX = 1;
 
 const PASSIVE_APPLY_TO_ARMOUR_INDEX = 50;
+
+const PASSIVE_GRANTED_ITEM_INDEX = 72;
 
 const POE2 = 2;
 
@@ -36,6 +39,12 @@ function patchSchema(schema) {
 
       if (column && !column.name && column.type === 'bool') {
         column.name = 'ApplyToArmour';
+      }
+
+      const item = table.columns[PASSIVE_GRANTED_ITEM_INDEX];
+
+      if (item && !item.name && item.type === 'foreignrow' && !item.array) {
+        item.name = 'GrantedItem';
       }
     }
   }

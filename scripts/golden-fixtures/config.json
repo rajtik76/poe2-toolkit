@@ -41,7 +41,8 @@
         "IsFree",
         "ApplyToArmour",
         "VisibleForAscendancy",
-        "VariantType"
+        "VariantType",
+        "GrantedItem"
       ]
     },
     {
