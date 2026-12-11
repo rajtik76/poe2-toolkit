@@ -118,6 +118,8 @@ interface PassiveSkillRow {
   IsAnointmentOnly?: boolean;
   IsFree?: boolean;
   ApplyToArmour?: boolean;
+  /** Key into `PassiveSkillVariantTypes`: the node is a pick among that type's `PassiveSkillVariants`. */
+  VariantType?: number | null;
 }
 
 interface SkillGemRow { BaseItemType?: number | null }
@@ -175,6 +177,7 @@ interface ClassOverrideRow { SkillToOverride: number; Override: number; Characte
 interface QuestStaticRewardRow { QuestFlag?: number | null; WeaponPassives?: number | null }
 interface ExperienceLevelRow { Level?: number | null }
 interface QuestFlagRow { Id?: string | null }
+interface PassiveSkillVariantRow { Type?: number | null; Variant?: number | null }
 
 /** A graph node, or a data-only class override (skill/name/icon/stats only). Boolean flags are present-only `true`, never `false`. */
 export interface ExportNode {
@@ -202,6 +205,10 @@ export interface ExportNode {
   aliasPassiveSocket?: string;
   isMultipleChoice?: true;
   isMultipleChoiceOption?: true;
+  /** 1.0: one node whose effect is picked among {@link ExportNode.variantEffects}, as in GGG's export. */
+  isMultipleChoiceVariant?: true;
+  /** The picks, in game order; each `effect` is a `skillOverrides` key carrying its name, icon and stats. */
+  variantEffects?: { effect: number; stats: string[] }[];
   isFreeAllocate?: true;
   applyToArmour?: true;
   recipe?: string[];
@@ -269,7 +276,10 @@ export interface TreeExport {
   nodes: Record<number, ExportNode>;
   edges: ExportEdge[];
   roots: ExportRoot[];
-  /** Synthesized +attribute choices by skill id: allocating a generic attribute node forces Str/Dex/Int. */
+  /**
+   * By skill id: the synthesized +attribute choices (allocating a generic attribute node forces Str/Dex/Int) and the
+   * effects of every variant node.
+   */
   skillOverrides: Record<number, Record<string, unknown>>;
   jewelSlots: number[];
   min_x: number;
@@ -322,6 +332,8 @@ export async function buildTree(source: GgpkSource): Promise<TreeExport> {
   const BlightResults = (await source.table('BlightCraftingResults')) as BlightResultRow[];
   const BlightRecipes = (await source.table('BlightCraftingRecipes')) as BlightRecipeRow[];
   const BlightItems = (await source.table('BlightCraftingItems')) as BlightItemRow[];
+  // 1.0 variant nodes: a node's VariantType lists its picks here, in game order.
+  const Variants = (await source.table('PassiveSkillVariants')) as PassiveSkillVariantRow[];
 
   // The passive file `include`s the base one but the parser doesn't follow includes: index base text then
   // passive text, so passive blocks supersede base ones and keep their position (orders a node's stat lines).
@@ -343,6 +355,26 @@ export async function buildTree(source: GgpkSource): Promise<TreeExport> {
     if (row.PassiveSkillGraphId != null) {
       byGraphId.set(row.PassiveSkillGraphId, row);
     }
+  }
+
+  const variantsByType = new Map<number, PassiveSkillRow[]>();
+
+  for (const variant of Variants) {
+    const row = variant.Variant != null ? PassiveSkills[variant.Variant] : undefined;
+
+    if (variant.Type != null && row?.PassiveSkillGraphId != null) {
+      variantsByType.set(variant.Type, [...(variantsByType.get(variant.Type) ?? []), row]);
+    }
+  }
+
+  /** A variant node's picks. Generic attribute nodes carry a VariantType too, but keep their own Str/Dex/Int choice. */
+  function variantsOf(row: PassiveSkillRow): PassiveSkillRow[] {
+    return row.VariantType != null && !row.IsAttribute ? variantsByType.get(row.VariantType) ?? [] : [];
+  }
+
+  /** Stat lines, then what the node grants (a skill, passive points) as PoB's export words it. */
+  function allStats(row: PassiveSkillRow): string[] {
+    return [...renderStats(row), ...grantedStats(row, SkillGems, BaseItemTypes)];
   }
 
   function renderStats(row: PassiveSkillRow): string[] {
@@ -516,13 +548,14 @@ export async function buildTree(source: GgpkSource): Promise<TreeExport> {
     const connections = mastery
       ? (incoming.has(pnode.skillId) ? [...(adjacency.get(pnode.skillId) ?? [])] : [])
       : [...(adjacency.get(pnode.skillId) ?? [])];
+    const variants = variantsOf(row);
 
     nodes[pnode.skillId] = {
       skill: pnode.skillId,
       // An ascendancy's start node carries an internal name; it shows as the ascendancy.
       name: row.IsAscendancyStartingNode && ascendancy?.Name ? ascendancy.Name : plainName(row.Name ?? ''),
       icon: row.Icon_DDSFile ?? '',
-      stats: [...renderStats(row), ...grantedStats(row, SkillGems, BaseItemTypes)],
+      stats: allStats(row),
       group: pnode.group,
       orbit: pnode.orbit,
       orbitIndex: pnode.orbitIndex,
@@ -541,6 +574,12 @@ export async function buildTree(source: GgpkSource): Promise<TreeExport> {
       ...(row.IsAscendancyStartingNode ? { isAscendancyStart: true } : {}),
       ...(row.IsMultipleChoice ? { isMultipleChoice: true } : {}),
       ...(row.IsMultipleChoiceOption ? { isMultipleChoiceOption: true } : {}),
+      ...(variants.length
+        ? {
+          isMultipleChoiceVariant: true,
+          variantEffects: variants.map((variant) => ({ effect: variant.PassiveSkillGraphId!, stats: allStats(variant) })),
+        }
+        : {}),
       ...(row.IsFree ? { isFreeAllocate: true } : {}),
       ...(row.ApplyToArmour ? { applyToArmour: true } : {}),
       ...(effect ? { activeEffectImage: effect } : {}),
@@ -713,6 +752,25 @@ export async function buildTree(source: GgpkSource): Promise<TreeExport> {
       [choice.grant]: attributeValue,
       stats: [`+${attributeValue} to ${choice.name}`],
     };
+  }
+
+  // A variant node's picks, keyed by skill id the way GGG's export keys them.
+  for (const node of Object.values(nodes)) {
+    const row = byGraphId.get(node.skill);
+
+    for (const variant of row ? variantsOf(row) : []) {
+      const ascendancy = variant.Ascendancy != null ? Ascendancy[variant.Ascendancy] : undefined;
+
+      skillOverrides[variant.PassiveSkillGraphId!] = {
+        ...(variant.Id ? { id: variant.Id } : {}),
+        skill: variant.PassiveSkillGraphId,
+        name: plainName(variant.Name ?? ''),
+        icon: variant.Icon_DDSFile ?? '',
+        ...(variant.IsNotable ? { isNotable: true } : {}),
+        ...(ascendancy ? { ascendancyId: ascendancy.Id } : {}),
+        stats: allStats(variant),
+      };
+    }
   }
 
   const jewelSlots = JewelSlots

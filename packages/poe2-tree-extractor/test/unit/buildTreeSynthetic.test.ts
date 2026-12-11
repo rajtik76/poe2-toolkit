@@ -11,13 +11,13 @@ const LINE = 2147483647;
 
 /**
  * Group 0: a jewel socket (10), a notable (11) linked to a node of a disabled ascendancy (12), and a Sinister socket (13).
- * Group 4 holds only a quest-reward boon (60).
+ * Group 4 holds only a quest-reward boon (60), group 5 a variant node (70) whose picks (71, 72) live off the graph.
  */
 function graph(): Uint8Array {
   const w = new PsgWriter();
   w.u8(3).u8(1).u8(2).u8(1).u8(12); // version, graphType, 2 orbit rings: 1 and 12 slots
   w.u32(0); // no roots
-  w.u32(5); // five groups
+  w.u32(6); // six groups
 
   w.f32(0).f32(0).u32(0).u32(0).u8(0).u32(3);
   w.u32(10).u32(0).u32(0).u32(1).u32(11).i32(LINE);
@@ -37,6 +37,9 @@ function graph(): Uint8Array {
 
   w.f32(2000).f32(0).u32(0).u32(0).u8(0).u32(1);
   w.u32(60).u32(0).u32(0).u32(0);
+
+  w.f32(2500).f32(0).u32(0).u32(0).u8(0).u32(1);
+  w.u32(70).u32(0).u32(0).u32(0);
 
   return w.build();
 }
@@ -87,10 +90,14 @@ const PASSIVES: TableRow[] = [
   {
     Id: 'flagged', PassiveSkillGraphId: 50, Name: 'Flagged', Icon_DDSFile: 'Art/Flagged.dds', IsKeystone: true, IsAttribute: true,
     IsMultipleChoice: true, IsMultipleChoiceOption: true, IsFree: true, ApplyToArmour: true,
-    Characters: [0], UnlockedBy: [0], VisibleForAscendancy: 0,
+    Characters: [0], UnlockedBy: [0], VisibleForAscendancy: 0, VariantType: 1,
   },
   // A quest reward the .psg places but GGG never draws: free, with no icon.
   { Id: 'QuestFlagRewardPassiveBoon', PassiveSkillGraphId: 60, Name: "Medved's Boon", IsFree: true, Stats: [0], Stat1Value: 5 },
+  // A 1.0 variant node and its two picks, which the .psg does not place.
+  { Id: 'seeker', PassiveSkillGraphId: 70, Name: 'Path Seeker', Icon_DDSFile: 'Art/Seeker.dds', Ascendancy: 0, IsNotable: true, VariantType: 0 },
+  { Id: 'seeker_1', PassiveSkillGraphId: 71, Name: 'Path of the Sorceress', Icon_DDSFile: 'Art/Sorc.dds', Ascendancy: 0, IsNotable: true, Stats: [0], Stat1Value: 4 },
+  { Id: 'seeker_2', PassiveSkillGraphId: 72, Name: 'Path of the Warrior', Icon_DDSFile: 'Art/War.dds', Ascendancy: 0, IsNotable: true, SkillPointsGranted: 4 },
 ];
 
 const TABLES: Record<string, TableRow[]> = {
@@ -115,6 +122,8 @@ const TABLES: Record<string, TableRow[]> = {
   BlightCraftingResults: [{ PassiveSkill: 1 }],
   BlightCraftingRecipes: [{ BlightCraftingResult: 0, BlightCraftingItems: [0, 1, 0] }],
   BlightCraftingItems: [{ NameShort: 'Fear' }, { NameShort: 'Guilt' }],
+  // Type 0 is the seeker's; type 1 the generic attribute type, which a node with IsAttribute ignores.
+  PassiveSkillVariants: [{ Type: 0, Variant: 14 }, { Type: 0, Variant: 15 }, { Type: 1, Variant: 14 }],
 };
 
 const FILES: Record<string, Uint8Array> = {
@@ -137,6 +146,22 @@ describe('buildTree', async () => {
     expect(tree.nodes[11]!.out).toEqual([10]);
     expect(tree.groups[1]).toBeUndefined();
     expect(tree.groups[0]!.nodes).toEqual([10, 11, 13]);
+  });
+
+  it('exports a variant node with its picks in game order, and each pick as a skill override', () => {
+    expect(tree.nodes[70]).toMatchObject({
+      isMultipleChoiceVariant: true,
+      variantEffects: [{ effect: 71, stats: ['4% more Armour'] }, { effect: 72, stats: ['Grants 4 Passive Skill Point'] }],
+    });
+    expect(tree.skillOverrides[72]).toEqual({
+      id: 'seeker_2', skill: 72, name: 'Path of the Warrior', icon: 'Art/War.dds', isNotable: true, ascendancyId: 'Witch3',
+      stats: ['Grants 4 Passive Skill Point'],
+    });
+    expect(tree.nodes[71]).toBeUndefined();
+  });
+
+  it('keeps a generic attribute node out of the variants even with a VariantType', () => {
+    expect(tree.nodes[50]!.isMultipleChoiceVariant).toBeUndefined();
   });
 
   it('leaves out a free quest-reward node that has no icon', () => {
