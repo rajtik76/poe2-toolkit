@@ -1,5 +1,7 @@
 /** Prop-level types shared by `TreeView.tsx` and the pure style/interaction modules. Type-only, so those stay free of React and PixiJS imports. */
 
+import type { WeaponSet } from '@poe2-toolkit/tree-core';
+
 export interface ZoomLimits {
   /** Hard zoom-in cap as a world scale. Default 4. */
   maxScale?: number;
@@ -9,18 +11,20 @@ export interface ZoomLimits {
   overscroll?: number;
 }
 
-/** Allocation palette. Defaults mirror the in-game weapon-set colours; the removal preview is magenta to read apart from both sets and the gold basic tree. */
+/** Allocation palette. Defaults mirror the in-game weapon-set colours; the removal preview is magenta to read apart from the sets and the gold basic tree. */
 export interface TreeColors {
   /** Weapon set I tint (node frames, active rails, add preview). Default `0xe05252` (red). */
   weaponSet1?: number;
   /** Weapon set II tint (node frames, active rails, add preview). Default `0x4fbf7a` (green). */
   weaponSet2?: number;
+  /** Weapon set III tint (node frames, active rails, add preview). Default `0x40a0ff` (light blue, as in PoB). */
+  weaponSet3?: number;
   /** Removal-preview stroke colour (cut rails and removed-node rings). Default `0xff4fa8` (magenta). */
   removePreview?: number;
 }
 
 export interface ResolvedTreeColors {
-  weaponSet: Record<1 | 2, number>;
+  weaponSet: Record<WeaponSet, number>;
   removePreview: number;
 }
 
@@ -65,7 +69,7 @@ export interface AllocationPreview {
   nodes: Set<number>;
   edges: Set<string>;
   /** Weapon set an `add` preview allocates into; absent = basic. */
-  weaponSet?: 1 | 2;
+  weaponSet?: WeaponSet;
   /**
    * Allocated nodes the same click drops besides `nodes` (tree-core's `AllocationOutcome.remove`, such as a sibling
    * choice an `add` replaces). Ringed in {@link TreeColors.removePreview}, with the lit rails between two of them.

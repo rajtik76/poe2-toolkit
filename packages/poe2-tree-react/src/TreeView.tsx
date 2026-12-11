@@ -156,7 +156,7 @@ export function TreeView({
   const resolvedColors = useMemo(
     () => resolveTreeColors(colors),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [colors?.weaponSet1, colors?.weaponSet2, colors?.removePreview],
+    [colors?.weaponSet1, colors?.weaponSet2, colors?.weaponSet3, colors?.removePreview],
   );
   const colorsRef = useRef<ResolvedTreeColors>(DEFAULT_TREE_COLORS);
 

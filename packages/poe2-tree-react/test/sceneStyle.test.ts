@@ -1,6 +1,6 @@
 /** Behavioural coverage for the pure visual decisions extracted from the renderer: node visuals, rail layering, overlay strokes, pulse math and the ascendancy relocation offset. */
 
-import type { Scene } from '@poe2-toolkit/tree-core';
+import type { Scene, WeaponSet } from '@poe2-toolkit/tree-core';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -62,6 +62,7 @@ describe('nodeVisual', () => {
   it('tints an allocated weapon-set frame but never a basic or unallocated one', () => {
     expect(nodeVisual(node({ allocated: true, weaponSet: 1 }))!.frame!.tint).toBe(0xe05252);
     expect(nodeVisual(node({ allocated: true, weaponSet: 2 }))!.frame!.tint).toBe(0x4fbf7a);
+    expect(nodeVisual(node({ allocated: true, weaponSet: 3 }))!.frame!.tint).toBe(0x40a0ff);
     expect(nodeVisual(node({ allocated: true }))!.frame!.tint).toBeNull();
     expect(nodeVisual(node({ allocated: false, weaponSet: 1 }))!.frame!.tint).toBeNull();
   });
@@ -134,6 +135,14 @@ describe('railPasses', () => {
     expect(railPasses([], false)).toEqual([]);
   });
 
+  it('paints set III rails over set II, in light blue', () => {
+    const activeSet3 = conn({ from: 4, to: 5, active: true, weaponSet: 3 });
+    const passes = railPasses([activeSet3, activeSet2], false);
+
+    expect(passes.map((pass) => pass.color)).toEqual([0x4fbf7a, 0x4fbf7a, 0x40a0ff, 0x40a0ff]);
+    expect(passes[2]!.connections).toEqual([activeSet3]);
+  });
+
   it('paints active set rails with the caller\'s palette', () => {
     const colors = resolveTreeColors({ weaponSet2: 0x222222 });
     const passes = railPasses([activeSet2], false, colors);
@@ -143,7 +152,7 @@ describe('railPasses', () => {
 });
 
 describe('previewStroke', () => {
-  const preview = (kind: 'add' | 'remove', weaponSet?: 1 | 2): AllocationPreview =>
+  const preview = (kind: 'add' | 'remove', weaponSet?: WeaponSet): AllocationPreview =>
     ({ kind, nodes: new Set(), edges: new Set(), weaponSet }) as AllocationPreview;
 
   it('paints an add preview gold, or in the weapon set\'s colour', () => {
@@ -184,6 +193,7 @@ describe('resolveTreeColors', () => {
   it('defaults to the in-game weapon-set colours: set I red, set II green', () => {
     expect(DEFAULT_TREE_COLORS.weaponSet[1]).toBe(0xe05252);
     expect(DEFAULT_TREE_COLORS.weaponSet[2]).toBe(0x4fbf7a);
+    expect(DEFAULT_TREE_COLORS.weaponSet[3]).toBe(0x40a0ff);
   });
 });
 

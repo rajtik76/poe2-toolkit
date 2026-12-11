@@ -1,5 +1,6 @@
 /** Every visual decision of the renderer as pure data (sprite keys, tints, rail layering, stroke looks). `TreeView.tsx` only executes them against PixiJS, so all of it is unit-testable. */
 
+import { WEAPON_SETS } from '@poe2-toolkit/tree-core';
 import type { Scene } from '@poe2-toolkit/tree-core';
 import { frameKeyFor, iconKeyFor } from './spriteKeys.js';
 import type { AllocationPreview, HighlightStyle, ResolvedHighlightStyle, ResolvedTreeColors, TreeColors } from './types.js';
@@ -26,11 +27,12 @@ const RAIL_COLOR = 0x7d6836;
 const RAIL_GAP_ACTIVE = 0xfcde86;
 const RAIL_GAP_INACTIVE = 0x000000;
 
-/** Defaults for {@link TreeColors}: weapon sets mirror the in-game colours, tinting set nodes' frames and active rails. The removal preview is magenta, distinct from set I red and the gold chrome. */
+/** Defaults for {@link TreeColors}: weapon sets mirror the in-game colours, tinting set nodes' frames and active rails. Set III is PoB's light blue. The removal preview is magenta, distinct from set I red and the gold chrome. */
 export const DEFAULT_TREE_COLORS: ResolvedTreeColors = {
   weaponSet: {
     1: 0xe05252,
     2: 0x4fbf7a,
+    3: 0x40a0ff,
   },
   removePreview: 0xff4fa8,
 };
@@ -40,6 +42,7 @@ export function resolveTreeColors(colors: TreeColors | undefined): ResolvedTreeC
     weaponSet: {
       1: colors?.weaponSet1 ?? DEFAULT_TREE_COLORS.weaponSet[1],
       2: colors?.weaponSet2 ?? DEFAULT_TREE_COLORS.weaponSet[2],
+      3: colors?.weaponSet3 ?? DEFAULT_TREE_COLORS.weaponSet[3],
     },
     removePreview: colors?.removePreview ?? DEFAULT_TREE_COLORS.removePreview,
   };
@@ -111,7 +114,7 @@ export function railPasses(connections: Scene['connections'], ascendancyOnly: bo
 
   const active = connections.filter((conn) => visible(conn) && conn.active);
 
-  for (const set of [undefined, 1, 2] as const) {
+  for (const set of [undefined, ...WEAPON_SETS]) {
     const want = active.filter((conn) => conn.weaponSet === set);
 
     if (want.length === 0) {

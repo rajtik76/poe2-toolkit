@@ -103,8 +103,9 @@ skill-icon atlas, not a separate inactive one.
 **Weapon sets.** When the scene's nodes/rails carry a `weaponSet` tag (set by
 `core.buildScene` from the build's `weaponSets`), `TreeView` tints them apart
 from the gold basic tree: set I red, set II green by default (the in-game
-colours), on both the node frame and its active rail. A rail bridging the two
-sets is drawn inactive, since it belongs to neither set's view. The set tints
+colours) and set III light blue (as in PoB), on both the node frame and its
+active rail. A rail bridging two sets is drawn inactive, since it belongs to
+neither set's view. The set tints
 and the removal-preview colour are tunable through the `colors` prop; the
 defaults are also exported as `DEFAULT_TREE_COLORS` if you want to extend
 rather than replace them.
@@ -128,7 +129,7 @@ placeholder.
   edgeOverlays={overlays}       // paint groups of edges, each in its own colour (a diff, a route, a plan)
   highlight={searchHits}        // skill ids to ring with a standing teal ring (e.g. search hits)
   highlightStyle={ringStyle}    // tune the highlight rings' colours, widths and pulse
-  colors={palette}              // tune the weapon-set tints + removal-preview colour (defaults: set I red, set II green, removal magenta)
+  colors={palette}              // tune the weapon-set tints + removal-preview colour (defaults: set I red, set II green, set III light blue, removal magenta)
   focus={worldRect}             // pass a fresh rect to pan + zoom-fit to it
   wheelZoom                     // turn on wheel zoom (off by default)
   debugIds                      // overlay each node's skill id (debug; off by default)
@@ -151,7 +152,7 @@ detail lives there, not duplicated here.
 
 `preview` is an `AllocationPreview`: `kind` (`add` or `remove`), the `nodes`
 (skill ids) and `edges` (edge keys, `min-max` of the two node ids) it would
-touch, and an optional `weaponSet` (1 or 2) that tints an `add` into that set's
+touch, and an optional `weaponSet` (1, 2 or 3) that tints an `add` into that set's
 colour. Optional `removes` and `promotes` show the rest of what the click does:
 the nodes it also drops (a sibling choice) and the weapon-set nodes it turns
 basic, straight from tree-core's `allocationOutcome` or `ascendancyOutcome`.
