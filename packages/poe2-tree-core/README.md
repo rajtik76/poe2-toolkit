@@ -300,10 +300,10 @@ of them. Keystones, jewel sockets and ascendancy nodes are always basic.
 renderer can tint the sets apart from the shared tree.
 
 Set III exists only while a node granting an additional weapon set is allocated
-(Master at Arms' "Manifold Master" in 1.0). `weaponSetCount(data, allocated)`
+(Master at Arms' "Manifold Master" in 1.0). `weaponSetCount(data, allocated, variantChoices?)`
 says whether it does (2 or 3), as PoB's `GetWeaponSetCount`. The engine never
 prunes set III nodes when the count drops, PoB doesn't either, so offering the
-set III paint mode is up to the caller. `weaponSetPointBonus(data, allocated)`
+set III paint mode is up to the caller. `weaponSetPointBonus(data, allocated, variantChoices?)`
 sums the "N Passive Skill Points become Weapon Set Skill Points" lines of the
 allocated nodes: as in PoB, each set may hold `maxWeaponSetPoints` plus that
 many nodes. `WEAPON_SETS` lists the sets in order.
@@ -531,6 +531,7 @@ These are skipped in the scene; the data still contains them.
 | `allocatedVariantOption` | `chosenVariantOption` for a node of a `BuildAllocation`. |
 | `alternateClassStarts` | Class starts the allocated nodes open to pathing ("Can Allocate Passive Skills from the Warrior's starting point"). |
 | `effectivePick` | The skill id an allocated variant node counts as: its pick, else its first option. |
+| `effectiveStats` | An allocated node's stat lines, a variant node's from its pick. |
 | `withVariantPicks` | The allocated ids plus each variant node's pick, as unlock constraints read them. |
 
 All types are exported from the main entry as well (`TreeData`, `TreeNode`,

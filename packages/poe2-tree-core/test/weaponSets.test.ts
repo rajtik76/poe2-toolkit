@@ -19,6 +19,15 @@ const data: TreeData = {
     ]),
     2: node(2, ['10% increased Melee Damage']),
     3: node(3, ['100 Passive Skill Points become Weapon Set Skill Points']),
+    // A variant node whose second pick grants the set and points.
+    4: {
+      ...node(4, []),
+      isMultipleChoiceVariant: true,
+      options: [
+        { id: 40, name: 'Plain', icon: '', stats: ['10% increased Melee Damage'] },
+        { id: 41, name: 'Armed', icon: '', stats: ['Gain an additional Weapon Set', '2 Passive Skill Points become Weapon Set Skill Points'] },
+      ],
+    },
   },
   classes: [],
   jewelSlots: [],
@@ -32,6 +41,18 @@ describe('weaponSetCount', () => {
 
   it('gives a third set while a node granting one is allocated', () => {
     expect(weaponSetCount(data, [2, 1])).toBe(3);
+  });
+});
+
+describe('a variant node', () => {
+  it('speaks through its pick', () => {
+    expect(weaponSetCount(data, [4], { 4: 41 })).toBe(3);
+    expect(weaponSetPointBonus(data, [4], { 4: 41 })).toBe(2);
+  });
+
+  it('counts as its first pick without one', () => {
+    expect(weaponSetCount(data, [4])).toBe(2);
+    expect(weaponSetPointBonus(data, [4])).toBe(0);
   });
 });
 

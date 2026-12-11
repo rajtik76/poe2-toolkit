@@ -29,6 +29,11 @@ export function chosenVariantOption(
   return node.options.find((option) => option.id === choice) ?? (allocated ? node.options[0] : undefined);
 }
 
+/** An allocated node's stat lines: a variant node's pick (else its first option), any other node its own. */
+export function effectiveStats(node: TreeNode, choices: VariantChoices | undefined): string[] {
+  return chosenVariantOption(node, choices, true)?.stats ?? node.stats;
+}
+
 /** The skill id an allocated variant node counts as: its pick, else its first option. Undefined for any other node. */
 export function effectivePick(data: TreeData, id: number, choices: VariantChoices | undefined): number | undefined {
   const node = data.nodes[id];
@@ -73,9 +78,7 @@ export function alternateClassStarts(data: TreeData, allocated: Iterable<number>
       continue;
     }
 
-    const stats = chosenVariantOption(node, choices, true)?.stats ?? node.stats;
-
-    for (const line of stats) {
+    for (const line of effectiveStats(node, choices)) {
       const className = ALTERNATE_CLASS_START.exec(line.trim())?.[1];
       const start = data.classes.find((cls) => cls.name.toLowerCase() === className?.toLowerCase())?.startNode;
 

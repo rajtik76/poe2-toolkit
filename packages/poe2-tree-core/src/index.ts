@@ -70,6 +70,7 @@ export {
   alternateClassStarts,
   chosenVariantOption,
   effectivePick,
+  effectiveStats,
   withVariantPicks,
 } from './scene/variants.js';
 export type { VariantChoices } from './scene/variants.js';
