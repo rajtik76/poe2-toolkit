@@ -7,7 +7,7 @@ along the way. It describes the game's side of the contract; the
 
 Checked against patch **1.0.0.1** (2026-12-11). Every claim below was checked
 against the decoded tables of that patch and against the extractor's own output
-(5 460 items). Row counts are from that patch and will drift.
+(5 372 items). Row counts are from that patch and will drift.
 
 Three things are not repeated here because they are documented well elsewhere:
 
@@ -97,13 +97,15 @@ A worked example, "Vaal Cuirass":
 | `ArmourTypes` | 18 | `BaseItemType` 2300, `Armour` 298 |
 | `ItemVisualIdentity` | 15062 | `DDSFile` `Art/2DItems/Armours/BodyArmours/Basetypes/BodyStr08.dds` |
 
-**What the extractor keeps.** A row needs a non-empty `Name` without `[DNT]`
-(66 rows are dev placeholders) and an `ItemVisualIdentity`. That leaves 5 434
-rows, not just equipment: skill gems, currency, quest items and soul cores all
-have a visual identity too. Of the 94 item classes among the kept rows, only
-some are gear. Names repeat: 204 names are used by more than one row (a currency
-item and a quest item both called "Silver Coin"; "Orb of Extraction" twice in
-`StackableCurrency`). The first row wins, so the output has 4 954 distinct base
+**What the extractor keeps.** A row needs a non-empty `Name` that is not a dev
+placeholder and an `ItemVisualIdentity`. Placeholders are marked in the name,
+in more than one way: 66 rows say `[DNT]` and 91 say `[DNT-UNUSED]` (unreleased
+attacks such as `[DNT-UNUSED] Axe Chop`). That leaves 5 343 rows, not just
+equipment: skill gems, currency, quest items and soul cores all have a visual
+identity too. Of the 93 item classes among the kept rows, only some are gear.
+Names repeat: 202 names are used by more than one row (a currency item and a
+quest item both called "Silver Coin"; "Orb of Extraction" twice in
+`StackableCurrency`). The first row wins, so the bases give 4 866 distinct
 names.
 
 **Charms are flasks.** The class of a charm is `UtilityFlask` and its mod
@@ -143,7 +145,7 @@ README's "Joining items to mods".
 enum is not a table; dat-schema lists its values). `Item` is 1, `Flask` is 2.
 In 1.0.0.1 the column holds a value the enum list does not name (41) on 3 718
 of the 5 921 rows: currency, gems, quest items. The extractor maps those to
-`null`, so 2 942 of the 4 954 output bases have no `modDomain`.
+`null`, so 2 853 of the 4 863 output bases have no `modDomain`.
 
 ## Per-class property tables
 
@@ -255,7 +257,7 @@ equals a `FlavourText.Id`. Two wrinkles:
   line breaks, so the extractor splits on them and trims each line.
 
 The table also holds ids that no unique uses (`KeybladeText`, quest fragments
-like `AtziriFragment1_1`). 505 of the 506 output uniques have flavour text; the
+like `AtziriFragment1_1`). 508 of the 509 output uniques have flavour text; the
 exception is "Tabula Rasa".
 
 ### Name clashes
@@ -263,15 +265,15 @@ exception is "Tabula Rasa".
 Display names are the output key, and the game does not keep them unique:
 
 - three uniques share their name with a skill gem (`Requiem`, `Briarpatch`,
-  `Idle Hands`). Bases are added first and win, so these three uniques do not
-  appear in the output;
-- the layout's 509 distinct names minus those three gives the 506 uniques in the
-  output.
+  `Idle Hands`). Bases are added first and win a clash, except a skill gem: the
+  gem extractor serves gems, so the unique takes the name. All 509 distinct
+  layout names are in the output, and 4 863 bases remain;
+- no unique shares its name with an equipment base in 1.0.0.1.
 
 ## Icons
 
 Both bases and uniques reach their icon through `ItemVisualIdentity.DDSFile`, a
-direct DDS path under `Art/2DItems/`. Of the 5 460 output items there are 3 374
+direct DDS path under `Art/2DItems/`. Of the 5 372 output items there are 3 352
 distinct icons: variants and bases share art.
 
 | Directory under `Art/2DItems/` | Holds |
@@ -305,7 +307,7 @@ flask (see [Uniques](#uniques)).
   all: the table rows point at paths GGG did not ship. These show up as
   `missing` in the icon report, not as an error.
 - **A name is not an identity.** Uniques with several art rows collapse to one,
-  three uniques lose to gems of the same name, and 204 base names are used by
+  three uniques share a name with a skill gem, and 202 base names are used by
   more than one row. Nothing in the data says which row is "the" item.
 - **Uniques have no base.** `req`, `armour`, `weapon`, `spirit`, `dropLevel` and
   `tags` on a unique are empty because the game does not store them, not because
@@ -324,9 +326,8 @@ flask (see [Uniques](#uniques)).
   `ItemVisualIdentity` grew wider than dat-schema describes; the columns read
   here still decode correctly. See [Tables](../poe2-ggpk/DATA.md#tables) in the
   shared basics.
-- **Class ids that match nothing.** The extractor's list of two-handed classes
-  includes `Quarterstaff`, which is not an `ItemClasses.Id` in 1.0.0.1 (the
-  class is `Warstaff`). The entry is dead.
+- **Placeholders are marked more than one way.** Filtering on `[DNT]` alone
+  lets 91 `[DNT-UNUSED]` bases through; match the `[DNT` prefix.
 
 ## How this was verified
 
@@ -334,9 +335,9 @@ flask (see [Uniques](#uniques)).
 - "Vaal Cuirass" (base) and "Kaom's Heart" (unique) followed through every join
   above, ending at the DDS path.
 - The extractor's own output (`.golden-fixtures/data/items.json`) compared with
-  the tables: 4 954 normal items and 506 unique ones; 7 unique flasks, split 3
+  the tables: 4 863 normal items and 509 unique ones; 7 unique flasks, split 3
   life and 4 mana; the three name clashes; the 25 populated stash categories;
-  505 of 506 uniques with flavour text.
+  508 of 509 uniques with flavour text.
 - Per-class coverage of `ArmourTypes`, `ShieldTypes`, `WeaponTypes` and
   `ItemSpirit` counted by joining each table's `BaseItemType` to
   `BaseItemTypes.ItemClass`; no table has a duplicate or null key.

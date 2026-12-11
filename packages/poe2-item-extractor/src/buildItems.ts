@@ -52,15 +52,26 @@ export interface Item {
   tags: string[];
 }
 
-/** Bases are added first (first base per name wins); uniques never overwrite a base. */
+/** Bases are added first (first base per name wins); a unique overwrites only a skill gem base of its name. */
 export type ItemData = Record<string, Item>;
 
 /** Two-handedness is not on base-level Tags, so it's derived from the item class. */
 const TWO_HANDED_CLASSES = new Set([
   'Two Hand Sword', 'Two Hand Axe', 'Two Hand Mace',
-  'Bow', 'Crossbow', 'Staff', 'Warstaff', 'Quarterstaff', 'Thrown Two Hand Axe',
+  'Bow', 'Crossbow', 'Staff', 'Warstaff', 'Thrown Two Hand Axe',
   'Talisman', 'TrapTool', 'FishingRod',
 ]);
+
+/** GGG marks unreleased content in the name: `[DNT]`, `[DNT-UNUSED]`, ... */
+function isPlaceholder(name: string): boolean {
+  return name.includes('[DNT');
+}
+
+/**
+ * Skill gem classes (`Active Skill Gem`, `Support Skill Gem`, `Meta Skill Gem`). A gem is the gem extractor's item, so a
+ * unique of the same name takes the name from it: in 1.0, Requiem, Briarpatch and Idle Hands are both.
+ */
+const SKILL_GEM_CLASS = /Skill Gem$/;
 
 /** Two-handed categories in `UniqueStashTypes.Id` vocabulary, so a unique's handedness is derivable without a base. */
 const TWO_HANDED_CATEGORIES = new Set([
@@ -293,7 +304,7 @@ export async function buildItems(source: GgpkSource): Promise<ItemData> {
   BaseItemTypes.forEach((base, baseIndex) => {
     const name = base.Name;
 
-    if (typeof name !== 'string' || name === '' || name.includes('[DNT]')) {
+    if (typeof name !== 'string' || name === '' || isPlaceholder(name)) {
       return;
     }
 
@@ -336,7 +347,7 @@ export async function buildItems(source: GgpkSource): Promise<ItemData> {
   return items;
 }
 
-/** Uniques never overwrite a base that claimed the name, and carry no `itemClass`/`twoHanded`/`req` (no base link in .dat). */
+/** Uniques overwrite only a skill gem base of their name, and carry no `itemClass`/`twoHanded`/`req` (no base link in .dat). */
 async function addUniques(
   source: GgpkSource,
   items: ItemData,
@@ -366,12 +377,14 @@ async function addUniques(
   for (const row of UniqueStashLayout) {
     const name = row.WordsKey != null ? Words[row.WordsKey]?.Text : undefined;
 
-    if (typeof name !== 'string' || name === '' || name.includes('[DNT]')) {
+    if (typeof name !== 'string' || name === '' || isPlaceholder(name)) {
       continue;
     }
 
-    // Bases win on a name clash, and the first layout row for a unique wins.
-    if (items[name]) {
+    // An equipment base wins a name clash and a skill gem loses it; the first layout row for a unique wins.
+    const claimed = items[name];
+
+    if (claimed && !(claimed.rarity === 'normal' && claimed.itemClass != null && SKILL_GEM_CLASS.test(claimed.itemClass))) {
       continue;
     }
 

@@ -155,8 +155,11 @@ Every field is present on every entry, but which ones carry a value follows from
   matches a mod against *within a domain*, so together with `modDomain` it is how
   items join to [`@poe2-toolkit/mod-extractor`](../poe2-mod-extractor) (see below).
   Empty on uniques, whose base type - and thus its tags - is not in .dat.
-- **Bases win name clashes.** Bases are added first (first displayable base for a
-  name wins); uniques fold in after and never overwrite a base of the same name.
+- **Bases win name clashes, except skill gems.** Bases are added first (first
+  displayable base for a name wins); uniques fold in after and never overwrite an
+  equipment base of the same name. A skill gem base does give its name up to a
+  unique, since gems are `@poe2-toolkit/gem-extractor`'s items: in 1.0 Requiem,
+  Briarpatch and Idle Hands are both a unique and a gem.
 
 ### Joining items to mods
 
@@ -229,8 +232,9 @@ they join is mapped in
 
 - **Normal bases** join `BaseItemTypes` to its `ItemClasses`, `ItemVisualIdentity`
   (icon), `AttributeRequirements` and `ArmourTypes` / `ShieldTypes` (defences).
-  Only displayable equipment bases (those with a visual identity) are kept; `[DNT]`
-  dev placeholders are dropped.
+  Every base with a name and a visual identity is kept, so the output also holds
+  gems, currency and quest items; filter on `itemClass` for equipment. Dev
+  placeholders, named `[DNT]`, `[DNT-UNUSED]` and so on, are dropped.
 - **Defensive stats** come from `ArmourTypes` (armour / evasion / energy shield /
   ward) and `ShieldTypes` (block), both keyed on the `BaseItemTypes` row index like
   `AttributeRequirements`. A shield is in both tables and its values are merged; a

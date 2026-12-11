@@ -33,10 +33,14 @@ const TABLES: Record<string, TableRow[]> = {
     { Name: 'Crude Bow', ItemClass: 7, ItemVisualIdentity: 15, ModDomain: 1, DropLevel: 1, Tags: [] },
     { Name: 'Makeshift Crossbow', ItemClass: 8, ItemVisualIdentity: 16, ModDomain: 1, DropLevel: 3, Tags: [] },
     { Name: 'Shrine Sceptre', ItemClass: 9, ItemVisualIdentity: 17, ModDomain: 1, DropLevel: 8, Tags: [] },
+    // A skill gem a unique shares its name with, and an unreleased placeholder marked other than [DNT].
+    { Name: 'Requiem', ItemClass: 10, ItemVisualIdentity: 0 },
+    { Name: '[DNT-UNUSED] Axe Chop', ItemClass: 0, ItemVisualIdentity: 0 },
   ],
   ItemClasses: [
     { Id: 'Two Hand Sword' }, { Id: 'One Hand Sword' }, { Id: 'Jewel' }, { Id: 'Helmet' },
     { Id: 'Shield' }, { Id: 'Focus' }, { Id: 'Buckler' }, { Id: 'Bow' }, { Id: 'Crossbow' }, { Id: 'Sceptre' },
+    { Id: 'Active Skill Gem' },
   ],
   Tags: [{ Id: 'ezomyte_basetype' }, { Id: 'abyss_jewel' }],
   ItemVisualIdentity: [
@@ -105,10 +109,12 @@ const TABLES: Record<string, TableRow[]> = {
     { WordsKey: 5, ItemVisualIdentityKey: 7, UniqueStashTypesKey: 2 },
     { WordsKey: 6, ItemVisualIdentityKey: 8, UniqueStashTypesKey: 2 },
     { WordsKey: 7, ItemVisualIdentityKey: 14, UniqueStashTypesKey: 2 },
+    { WordsKey: 8, ItemVisualIdentityKey: 3, UniqueStashTypesKey: 0 },
   ],
   Words: [
     { Text: "Oro's Sacrifice" }, { Text: 'Dev Unique [DNT]' }, { Text: 'Greatsword' }, { Text: 'Behemoth' },
     { Text: 'Sanguine Vial' }, { Text: 'Azure Vial' }, { Text: 'Mystery Vial' }, { Text: 'Diamond Vial' },
+    { Text: 'Requiem' },
   ],
   UniqueStashTypes: [{ Id: 'Sword' }, { Id: 'SwordTwoHand' }, { Id: 'Flask' }],
 };
@@ -360,6 +366,16 @@ describe('buildItems - uniques', () => {
     expect(items['Azure Vial']?.category).toBe('Mana Flask'); //    FlaskMana9Drop.ao
     expect(items['Mystery Vial']?.category).toBe('Flask'); //       no AOFile -> unrefined
     expect(items['Diamond Vial']?.category).toBe('Flask'); //       AOFile neither Life nor Mana
+  });
+
+  it('takes the name from a skill gem base, which the gem extractor serves', async () => {
+    const items = await buildItems(fakeSource());
+    expect(items.Requiem).toMatchObject({ rarity: 'unique', itemClass: null, category: 'Sword' });
+  });
+
+  it('skips placeholders marked other than [DNT]', async () => {
+    const items = await buildItems(fakeSource());
+    expect(items['[DNT-UNUSED] Axe Chop']).toBeUndefined();
   });
 
   it('skips [DNT] unique placeholders', async () => {
