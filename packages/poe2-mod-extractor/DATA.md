@@ -6,7 +6,7 @@ what the columns mean, how they join, and the traps along the way. It describes
 the game's side of the contract; the [README](README.md) describes what this
 package builds from it.
 
-Checked against patch **1.0.0.1** (2026-12-11). Row counts below are from the
+Checked against patch **1.0.0.2** (2026-12-11). Row counts below are from the
 decoded tables of that patch and will drift.
 
 Three things are not repeated here because they are documented elsewhere:
@@ -24,7 +24,7 @@ Three things are not repeated here because they are documented elsewhere:
 
 ```mermaid
 flowchart LR
-    mods["<b>Mods</b><br/>one row per mod, 18 605 rows"]
+    mods["<b>Mods</b><br/>one row per mod, 18 697 rows"]
     stats["<b>Stats</b><br/>stat ids behind Stat1..Stat6"]
     text["<b>stat_descriptions.csd</b><br/>stat id + value to a line"]
     group["<b>ModType, ModFamily</b><br/>ladder group, exclusion group"]
@@ -38,17 +38,17 @@ flowchart LR
 
 Everything a mod is lives in one table, `Mods`. The other tables only name what
 its row indexes point at. Foreign keys between tables are row indexes, not ids:
-`Mods.ModType = 267` means row 267 of `ModType`, and `_index` in the decoded
+`Mods.ModType = 268` means row 268 of `ModType`, and `_index` in the decoded
 JSON is that row number.
 
 ## Sources
 
 | Source | Kind | Used for |
 |---|---|---|
-| `Mods` | table, 18 605 rows | every mod: level, domain, kind, stats and roll ranges, spawn weights |
-| `Stats` | table, 30 148 rows | stat ids behind `Mods.Stat1` ... `Stat6` |
-| `ModType` | table, 13 211 rows | the ladder group of a mod (`Mod.group`) |
-| `ModFamily` | table, 6 420 rows | mutual exclusion groups (`Mod.families`) |
+| `Mods` | table, 18 697 rows | every mod: level, domain, kind, stats and roll ranges, spawn weights |
+| `Stats` | table, 30 149 rows | stat ids behind `Mods.Stat1` ... `Stat6` |
+| `ModType` | table, 13 249 rows | the ladder group of a mod (`Mod.group`) |
+| `ModFamily` | table, 6 428 rows | mutual exclusion groups (`Mod.families`) |
 | `Tags` | table, 1 364 rows | tag ids that gate spawn weights |
 | `data/statdescriptions/stat_descriptions.csd` | text | stat id + value to an English line |
 
@@ -64,32 +64,32 @@ One row per mod. Columns the extractor reads (the export list is in
 | Column | Meaning |
 |---|---|
 | `Id` | the internal mod id, unique across the table (`LocalIncreasedPhysicalDamagePercent8`). This is the key of the output |
-| `Name` | the affix name shown on the item ("Merciless"). Empty for 11 567 of the rows: implicits, uniques' fixed rolls, and most map, monster and other generated mods. 5 260 of the 5 802 prefixes and suffixes have one |
+| `Name` | the affix name shown on the item ("Merciless"). Empty for 11 567 of the rows: implicits, uniques' fixed rolls, and most map, monster and other generated mods. 5 352 of the 5 894 prefixes and suffixes have one |
 | `Level` | the mod's level. Within one ladder a higher tier has a higher level (`...Percent8` is 82, `...Percent1` is 1). Tiers are derived from it, see below |
 | `Domain` | what the mod is for (equipment, flask, monster, ...), a 1-based enum index. See [Domain and GenerationType](#domain-and-generationtype) |
 | `GenerationType` | what kind of mod it is (prefix, suffix, ...), a 1-based enum index. Same section |
 | `ModType` | row of `ModType`; the mod's ladder group, see [Groups, families and tiers](#groups-families-and-tiers) |
-| `Families` | list of `ModFamily` rows; the exclusion groups. 1 entry for 18 366 mods, 0 for 176, 2 for 62, 3 for 1 |
+| `Families` | list of `ModFamily` rows; the exclusion groups. 1 entry for 18 436 mods, 0 for 198, 2 for 62, 3 for 1 |
 | `Stat1` ... `Stat6` | `Stats` row or null: up to six stats the mod grants |
 | `Stat1Value` ... `Stat6Value` | `[min, max]` roll for the stat in the same slot |
 | `SpawnWeight_Tags`, `SpawnWeight_Values` | parallel lists: tag row and weight, see [Spawn weights](#spawn-weights) |
-| `CraftingItemClassRestrictions` | exported, not read; empty in every row of 1.0.0.1 |
+| `CraftingItemClassRestrictions` | exported, not read; empty in every row of 1.0.0.2 |
 
 ### Stats and roll ranges
 
 `StatN` and `StatNValue` are paired by slot. The number of used slots per mod in
-1.0.0.1:
+1.0.0.2:
 
 | Used slots | 0 | 1 | 2 | 3 | 4 | 5 | 6 |
 |---|---|---|---|---|---|---|---|
-| Mods | 501 | 13 408 | 2 267 | 809 | 850 | 297 | 473 |
+| Mods | 501 | 13 500 | 2 267 | 809 | 850 | 297 | 473 |
 
 Details that matter:
 
 - A slot is used when `StatN` is not null. The value column is a two-element
   array even for unused slots, where it holds `[0, 0]`.
 - A fixed value is a range with `min == max` (`[10, 10]`). A stat with `[0, 0]`
-  is legal: 1 785 used slots have it.
+  is legal: 1 787 used slots have it.
 - Values sit in the slot of their stat, but a few rows carry a value without a
   stat: 104 slots have a null `StatN` and a non-zero `StatNValue`. The extractor
   skips them. `UniqueFragileRegrowth1` is one (slot 3 holds `[1, 1]`).
@@ -119,7 +119,7 @@ details come from how the files are written:
 Both are enum columns. `dat-schema` names the values; the decoded JSON stores
 the 1-based position in that list. So `Domain` 1 is the first name, `Item`.
 
-What the data supports in 1.0.0.1:
+What the data supports in 1.0.0.2:
 
 | `Domain` | Rows | Seen in the data |
 |---|---|---|
@@ -132,7 +132,7 @@ What the data supports in 1.0.0.1:
 | `GenerationType` | Rows | Seen in the data |
 |---|---|---|
 | 1 | 3 074 | prefixes (`IncreasedLife1`, "Hale") |
-| 2 | 2 728 | suffixes (`Strength1`, "of the Brute") |
+| 2 | 2 820 | suffixes (`Strength1`, "of the Brute") |
 | 3 | 11 691 | everything else that is not a rollable affix, see the pitfall below |
 | 5 | 126 | corruption mods (`CorruptionIntelligence1`) |
 
@@ -152,21 +152,22 @@ Two different groupings, both on `Mods`:
 
 | Column | Table | Meaning |
 |---|---|---|
-| `ModType` | `ModType` (`Name`) | the ladder: all tiers of one modifier. Always set in 1.0.0.1, 7 203 distinct values used |
-| `Families` | `ModFamily` (`Id`) | exclusion: two mods that share a family cannot both roll on one item. 3 730 distinct values used |
+| `ModType` | `ModType` (`Name`) | the ladder: all tiers of one modifier. Always set in 1.0.0.2, 7 244 distinct values used |
+| `Families` | `ModFamily` (`Id`) | exclusion: two mods that share a family cannot both roll on one item. 3 739 distinct values used |
 
-They often carry the same name (`LocalPhysicalDamagePercent` is both, in 8 538
-mods), but they do not have to. `LocalBaseArmourAndEvasionRating1` is in the
-ladder `LocalBaseArmourAndEvasionRating` and the family `BaseLocalDefences`, so
-every base-defence mod excludes the others.
+They often carry the same name: in 8 575 of the 18 697 mods the ladder's name
+is also one of the mod's family ids (`LocalPhysicalDamagePercent` is both). They
+do not have to: `LocalBaseArmourAndEvasionRating1` is in the ladder
+`LocalBaseArmourAndEvasionRating` and the family `BaseLocalDefences`, so every
+base-defence mod excludes the others.
 
 A worked example, following one real mod through the tables:
 
 ```mermaid
 flowchart LR
     mod["Mods<br/>LocalIncreasedPhysicalDamagePercent8"]
-    type["ModType 267<br/>LocalPhysicalDamagePercent"]
-    fam["ModFamily 95<br/>LocalPhysicalDamagePercent"]
+    type["ModType 268<br/>LocalPhysicalDamagePercent"]
+    fam["ModFamily 96<br/>LocalPhysicalDamagePercent"]
     stat["Stats 27<br/>local_physical_damage_+%"]
 
     mod -- ModType --> type
@@ -178,12 +179,12 @@ The row has `Level` 82, `Domain` 1, `GenerationType` 1, `Stat1Value` `[170, 179]
 
 **Tiers are not a column.** The game has no tier field; the extractor ranks
 mods. Within one `(ModType, Domain, GenerationType)` it sorts by `Level`
-ascending (ties by `Id`) and numbers from 1. `ModType` row 267 holds 54 mods:
+ascending (ties by `Id`) and numbers from 1. `ModType` row 268 holds 54 mods:
 8 item prefixes (levels 1, 8, 16, 33, 46, 60, 75, 82, so `...Percent8` is tier
 8), 45 type-3 rows (the fixed rolls of uniques) and 1 corruption row. Ranking
 the whole group would count those too, which is why the domain and type are part
-of the key. In 1.0.0.1 there are 8 629 such groups, the largest with 93 mods,
-and 2 107 of them contain mods of equal level.
+of the key. In 1.0.0.2 there are 8 722 such groups, the largest with 93 mods,
+and 2 106 of them contain mods of equal level.
 
 ## Spawn weights
 
@@ -203,21 +204,22 @@ decides: weight above 0 lets the mod roll, weight 0 blocks it. Tag `default`
 "only on the tags listed above" and with a positive number means "anywhere
 unless blocked earlier".
 
-How the data looks in 1.0.0.1:
+How the data looks in 1.0.0.2:
 
 - 10 515 mods have an empty list. These are uniques' fixed rolls, implicits and
   other mods that are never rolled from a pool.
-- 7 793 mods end with `default`. 289 mods have `default` somewhere before the
+- 7 885 mods end with `default`. 289 mods have `default` somewhere before the
   end, with more tags after it (the Abyss suffix above ends with `ulaman_mod`).
   Keep the list order as it is; never sort it or turn it into a map.
-- 1 682 mods end with `default` and a positive weight.
+- 1 733 mods end with `default` and a positive weight.
 - 8 mods have tags and no `default` at all.
 - 253 of the 1 364 tags appear in some spawn list.
 
 Items carry tags too (`BaseItemTypes.Tags`, read by the item extractor), in the
 same `Tags.Id` vocabulary, which is what joins mods to items. The extractor
 resolves every tag to its `Tags.Id` and skips a list entry whose tag row has no
-id. `Tags.DisplayString` is exported but empty in the rows checked and not read.
+id. `Tags.DisplayString` is exported but not read; only 24 of the 1 364 rows
+set it.
 
 ## Stat text
 
@@ -229,7 +231,7 @@ renders with `renderBlock`. The format and its handlers are covered in
 ## Pitfalls
 
 - **Enum names past the first few are not trustworthy.** The name lists come
-  from dat-schema and several do not match the content of 1.0.0.1. Domain 28 is
+  from dat-schema and several do not match the content of 1.0.0.2. Domain 28 is
   named `Unveiled`, but its rows are `MapAbyssalOverrun` and
   `AbyssModQuiverUlamanPrefix...`. Domain 11 is named `Atlas`, but holds
   `JewelAccuracy` ("Accurate") and jewel uniques. Domain 24 is named `Heist
@@ -244,7 +246,7 @@ renders with `renderBlock`. The format and its handlers are covered in
   (`MapInvasionMonsterPacks`). The label is not a reliable "is a unique's mod".
 - **Gaps in the enum.** Domain 6 and 8, and generation type 33, have no name in
   the lists, so they come out as `"6"`, `"8"` and `"33"`. Domains 39 and 40
-  (14 and 264 rows) are past the end of the list and also come out as numbers.
+  (14 and 353 rows) are past the end of the list and also come out as numbers.
 - **Domain comes from the item too.** `BaseItemTypes.ModDomain` uses the same
   numbers, and 3 718 base items have 41, which is not a domain any mod has. The
   item extractor outputs `null` for them. Join on domain first, then tags.
@@ -264,8 +266,8 @@ renders with `renderBlock`. The format and its handlers are covered in
 ## How this was verified
 
 - Row counts, slot counts, family and spawn list shapes, and the tier example
-  (`ModType` 267) were counted from the decoded `Mods`, `ModType`, `ModFamily`,
-  `Stats` and `Tags` JSON of 1.0.0.1.
+  (`ModType` 268) were counted from the decoded `Mods`, `ModType`, `ModFamily`,
+  `Stats` and `Tags` JSON of 1.0.0.2.
 - The mod joins above (`LocalIncreasedPhysicalDamagePercent8`,
   `LocalBaseArmourAndEvasionRating1`, the Abyss suffix) were followed index by
   index through those tables and compared with the extractor's own

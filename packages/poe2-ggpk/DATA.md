@@ -11,7 +11,7 @@ and links back here:
 - [mods](../poe2-mod-extractor/DATA.md)
 - [runes and soul cores](../poe2-rune-extractor/DATA.md)
 
-Checked against patch **1.0.0.1** (2026-12-11). The binary container is
+Checked against patch **1.0.0.2** (2026-12-11). The binary container is
 documented well in the
 [Bundle scheme](https://github.com/poe-tool-dev/ggpk.discussion/wiki/Bundle-scheme)
 page of the ggpk.discussion wiki, and every table's column layout in
@@ -44,7 +44,7 @@ same one the game client updates from.
 
 1. **Which patch is live.** The patch server (`patch.pathofexile2.com`, TCP
    port 13060) answers the two-byte handshake `0x01 0x07` with the CDN base
-   URL, e.g. `https://patch-poe2.poecdn.com/1.0.0.1/`. The last path segment is
+   URL, e.g. `https://patch-poe2.poecdn.com/1.0.0.2/`. The last path segment is
    the patch version. `@poe2-toolkit/patch-version` does this exchange.
 2. **The bundles.** Files live in compressed bundles under
    `https://patch-poe2.poecdn.com/<patch>/Bundles2/`. The CDN serves only the
@@ -98,9 +98,10 @@ Things that matter when reading them:
   `IsUnscalable` and `GrantedEffectsPerLevel.EffectOnPlayer` to
   `ReservationMultiplier`.
 - **Rows that grew.** After a patch, a table's real row width can exceed what
-  the schema adds up to (six tables the toolkit reads did on 1.0). Columns
-  before the new bytes still read correctly; check the row width against the
-  schema before trusting anything after them.
+  the schema adds up to (six tables the toolkit reads did on 1.0.0.1, until
+  dat-schema caught up for 1.0.0.2). Columns before the new bytes still read
+  correctly; check the row width against the schema before trusting anything
+  after them.
 
 The toolkit decodes tables with `pathofexile-dat`'s exporter into one JSON file
 per table (`<Name>.json`, an array of rows with an added `_index`), and
@@ -112,9 +113,9 @@ Game data stores stats as numbers: a stat id such as
 `life_regeneration_rate_per_minute_%` and a value. The text the player reads
 comes from stat description files. Despite the extension they are UTF-16 text.
 
-| File | Size in 1.0.0.1 | Blocks | Includes |
+| File | Size in 1.0.0.2 | Blocks | Includes |
 |---|---|---|---|
-| `data/statdescriptions/stat_descriptions.csd` | 33.1 MB | 11 388 | nothing, the base file |
+| `data/statdescriptions/stat_descriptions.csd` | 33.5 MB | 11 389 | nothing, the base file |
 | `data/statdescriptions/passive_skill_stat_descriptions.csd` | 1.0 MB | 284 | `stat_descriptions.csd` |
 | `data/statdescriptions/gem_stat_descriptions.csd` | 5.6 MB | 1 442 | `stat_descriptions.csd` |
 
@@ -205,7 +206,7 @@ next, so check which one you have.
 - **The live patch only.** A pinned patch version breaks the day GGG ships an
   update, because the CDN stops serving it. Ask the patch server.
 - **Missing art is real.** Some files a table names are not in the index at
-  all; 1.0.0.1 ships three unique item icons GGG never uploaded. A `null` from
+  all; 1.0.0 ships three unique item icons GGG never uploaded. A `null` from
   a lookup means the file is absent, not that the CDN failed.
-- **Big files, many lookups.** `stat_descriptions.csd` is 33 MB of text: read
+- **Big files, many lookups.** `stat_descriptions.csd` is 33.5 MB of text: read
   and parse it once per run, not per item.

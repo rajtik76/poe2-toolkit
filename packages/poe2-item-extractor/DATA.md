@@ -5,7 +5,7 @@ it, what the columns mean, how they join, where the icons are, and the traps
 along the way. It describes the game's side of the contract; the
 [README](README.md) describes what this package builds from it.
 
-Checked against patch **1.0.0.1** (2026-12-11). Every claim below was checked
+Checked against patch **1.0.0.2** (2026-12-11). Every claim below was checked
 against the decoded tables of that patch and against the extractor's own output
 (5 372 items). Row counts are from that patch and will drift.
 
@@ -78,7 +78,7 @@ resolved.
 | `Name` | display name; empty on 421 rows |
 | `ItemClass` | row in `ItemClasses` |
 | `Tags` | list of rows in `Tags`: only the *specific* tags, see [Tags](#tags) |
-| `ItemVisualIdentity` | row in `ItemVisualIdentity`; set on every row in 1.0.0.1 |
+| `ItemVisualIdentity` | row in `ItemVisualIdentity`; set on every row in 1.0.0.2 |
 | `DropLevel` | the level the base starts dropping at |
 | `ModDomain` | 1-based index into the `ModDomains` enum, see [Mod domain](#mod-domain) |
 
@@ -143,7 +143,7 @@ README's "Joining items to mods".
 
 `BaseItemTypes.ModDomain` is a 1-based index into the `ModDomains` enum (the
 enum is not a table; dat-schema lists its values). `Item` is 1, `Flask` is 2.
-In 1.0.0.1 the column holds a value the enum list does not name (41) on 3 718
+In 1.0.0.2 the column holds a value the enum list does not name (41) on 3 718
 of the 5 921 rows: currency, gems, quest items. The extractor maps those to
 `null`, so 2 853 of the 4 863 output bases have no `modDomain`.
 
@@ -151,7 +151,7 @@ of the 5 921 rows: currency, gems, quest items. The extractor maps those to
 
 Five tables hold the numbers that depend on the class. All of them have a
 `BaseItemType` column, a row index into `BaseItemTypes`, at most one row per
-base (no duplicates in 1.0.0.1), and none has a null key.
+base (no duplicates in 1.0.0.2), and none has a null key.
 
 | Table | Rows | Columns read | Which bases |
 |---|---|---|---|
@@ -268,7 +268,7 @@ Display names are the output key, and the game does not keep them unique:
   `Idle Hands`). Bases are added first and win a clash, except a skill gem: the
   gem extractor serves gems, so the unique takes the name. All 509 distinct
   layout names are in the output, and 4 863 bases remain;
-- no unique shares its name with an equipment base in 1.0.0.1.
+- no unique shares its name with an equipment base in 1.0.0.2.
 
 ## Icons
 
@@ -300,7 +300,7 @@ flask (see [Uniques](#uniques)).
 
 ## Pitfalls
 
-- **Three unique icons do not exist.** In 1.0.0.1 the art for Zalatl's Ire
+- **Three unique icons do not exist.** In 1.0.0.2 the art for Zalatl's Ire
   (`.../Offhand/Talismans/Uniques/VaalWolfTalisman.dds`), Gatecrasher
   (`.../Crossbows/Uniques/ImpactCrossbow.dds`) and Silver Wolves Heirloom
   (`.../OneHandSwords/Uniques/DomhansDespair.dds`) is not in the bundle index at
@@ -331,7 +331,7 @@ flask (see [Uniques](#uniques)).
 
 ## How this was verified
 
-- Every table's row count and column set read from the decoded JSON for 1.0.0.1.
+- Every table's row count and column set read from the decoded JSON for 1.0.0.2.
 - "Vaal Cuirass" (base) and "Kaom's Heart" (unique) followed through every join
   above, ending at the DDS path.
 - The extractor's own output (`.golden-fixtures/data/items.json`) compared with

@@ -5,7 +5,7 @@ files and tables hold it, what the columns mean, how they join, where the art
 is, and the traps along the way. It describes the game's side of the contract;
 the [README](README.md) describes what this package builds from it.
 
-Checked against patch **1.0.0.1** (2026-12-11). The output was compared node by
+Checked against patch **1.0.0.2** (2026-12-11). The output was compared node by
 node with GGG's own tree export
 ([grindinggear/poe2-skilltree-export](https://github.com/grindinggear/poe2-skilltree-export))
 and with Path of Building's 1.0 tree. Row counts below are from that patch and
@@ -77,7 +77,7 @@ lower-case, so `Data/Balance/PassiveSkills.datc64` and
 
 ## The graph: `metadata/passiveskillgraph.psg`
 
-A small little-endian binary file (185 707 bytes in 1.0.0.1) with no published
+A small little-endian binary file (185 707 bytes in 1.0.0.2) with no published
 spec. This is the layout `src/psg.ts` reads; the parser fails if it does not
 land exactly on the last byte, so a layout change cannot pass unnoticed.
 
@@ -99,7 +99,7 @@ Each group:
 | x, y | f32, f32 | world position of the group centre |
 | flag | u32 | purpose not decoded |
 | unknown | u32 | purpose not decoded |
-| proxy | u8 | 1 for a geometry-only group; none in 1.0.0.1 |
+| proxy | u8 | 1 for a geometry-only group; none in 1.0.0.2 |
 | node count | u32 | |
 | nodes | see below | |
 
@@ -129,7 +129,7 @@ formula reproduces every baked position in GGG's export.
 orbit word says how to draw it, the same way Path of Building's
 `BuildConnector` does:
 
-| Orbit word | Meaning | Count in 1.0.0.1 |
+| Orbit word | Meaning | Count in 1.0.0.2 |
 |---|---|---|
 | `2147483647` | straight line | 232 |
 | `0` | an arc along the shared ring when both ends sit in the same group on the same orbit, else a straight spoke | 4379 |

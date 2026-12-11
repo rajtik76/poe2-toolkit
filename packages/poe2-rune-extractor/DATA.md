@@ -6,7 +6,7 @@ join, where the art is, and the traps along the way. It describes the game's
 side of the contract; the [README](README.md) describes what this package
 builds from it.
 
-Checked against patch **1.0.0.1** (2026-12-11). The output was compared with the
+Checked against patch **1.0.0.2** (2026-12-11). The output was compared with the
 decoded tables row by row (see [How this was verified](#how-this-was-verified)).
 Row counts below are from that patch and will drift.
 
@@ -53,7 +53,7 @@ keys between tables are row indexes, not ids.
 | `SoulCoreStatCategories` | table, 37 rows | the slot an effect applies to, and its display text |
 | `BaseItemTypes` | table, 5921 rows | the name and the link to the art |
 | `ItemVisualIdentity` | table, 17 661 rows | the icon's DDS path |
-| `Stats` | table, 30 148 rows | stat ids behind the stat columns |
+| `Stats` | table, 30 149 rows | stat ids behind the stat columns |
 | `data/statdescriptions/stat_descriptions.csd` | text | stat id + value to an English line |
 | `art/textures/interface/2d/2dart/uiimages/ingame/*.dds` | DDS | the three item-socket textures |
 
@@ -64,7 +64,7 @@ Tables are `Data/Balance/<Name>.datc64`; see the shared
 
 Despite the name, the table holds every socketable ("Augment" in the game's
 item class list), not only soul cores: runes, soul cores, idols, gazes and one
-shard. In 1.0.0.1 all 318 rows have a base item and a unique name.
+shard. In 1.0.0.2 all 318 rows have a base item and a unique name.
 
 | Column | Meaning |
 |---|---|
@@ -95,7 +95,7 @@ base `Id` lives under `Metadata/Items/SoulCores/`, e.g.
 `Metadata/Items/SoulCores/RuneFireLesser` for `Lesser Desert Rune`.
 
 **Released cores.** The package drops a core whose name is empty or contains
-`DNT` (`[DNT]`, `[DNT-Unused]`), and trims stray spaces from names. In 1.0.0.1
+`DNT` (`[DNT]`, `[DNT-Unused]`), and trims stray spaces from names. In 1.0.0.2
 neither case occurs: all 318 rows survive. The filter is there for earlier
 patches and for the next one.
 
@@ -187,7 +187,7 @@ The 37 categories, grouped by what they cover:
 | armour | `Armour`, `Body Armour`, `Helmet`, `Gloves`, `Boots` |
 | off-hand | `Focus`, `Shield`, `Buckler`, `Buckler or Targe`, `Shield or Buckler`, `Non-parrying Shields` |
 
-In 1.0.0.1, 35 of the 37 categories are used. The two unused rows are index 15
+In 1.0.0.2, 35 of the 37 categories are used. The two unused rows are index 15
 (`Shield or Buckler`) and index 33 (`Two Handed Weapon`).
 
 The table gives names only. It does not say which base item types belong to a
@@ -291,7 +291,7 @@ it. These paths are written in the code, not found in a table.
 - **Level 0 is not a level.** `RequiredLevel` 0 means no requirement (62 rows
   here).
 - **Placeholders by name.** Unreleased cores are marked with `DNT` in the name,
-  not by a flag. None are present in 1.0.0.1, so the filter does nothing on this
+  not by a flag. None are present in 1.0.0.2, so the filter does nothing on this
   patch.
 - **Stray spaces in names.** GGG sometimes leaves spaces around a name; trim
   before using it as a key.
@@ -300,7 +300,7 @@ it. These paths are written in the code, not found in a table.
 
 ## How this was verified
 
-- Every join above was followed in the decoded tables for patch 1.0.0.1: all
+- Every join above was followed in the decoded tables for patch 1.0.0.2: all
   539 `SoulCoreStats` rows resolve to a core and a category, and all stat
   indexes resolve to a `Stats.Id`.
 - The `Desert Rune` and `Lesser Desert Rune` rows were followed end to end,
