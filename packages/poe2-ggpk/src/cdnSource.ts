@@ -1,17 +1,17 @@
 /**
  * The default {@link GgpkSource}: the only layer that talks to the network. Tables come from a directory of
  * `pathofexile-dat`-decoded `<Name>.json` files; raw files and sprites are pulled from GGG's PoE2 patch CDN on demand
- * and cached on disk, via the toolkit's own {@link CdnCachingLoader} (a `BundleLoader` for `pathofexile-dat`'s `FileLoader`).
+ * and cached on disk, via the toolkit's own {@link CdnCachingLoader} (a `BundleLoader`) behind {@link IndexedFileLoader}.
  */
 
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { FileLoader } from 'pathofexile-dat/bundles.js';
 import type { BundleLoader } from 'pathofexile-dat/bundles.js';
 import { parseSpriteIndex } from 'pathofexile-dat/sprites.js';
 import type { SpriteImage } from 'pathofexile-dat/sprites.js';
 
+import { IndexedFileLoader } from './bundleIndex.js';
 import { decodeDds } from './image/dds.js';
 import type { RgbaImage } from './image/types.js';
 import type { GgpkSource, TableRow } from './source.js';
@@ -158,7 +158,7 @@ export async function createCdnSource(options: CdnSourceOptions): Promise<CdnSou
   const bundleCacheDir = join(cacheDir, patch);
   await mkdir(bundleCacheDir, { recursive: true });
 
-  const loader = await FileLoader.create(new CdnCachingLoader(cdnHost, patch, bundleCacheDir));
+  const loader = await IndexedFileLoader.create(new CdnCachingLoader(cdnHost, patch, bundleCacheDir));
 
   const ddsCache = new Map<string, RgbaImage | null>();
   // Memoize the in-flight build, not the map: a map assigned before its await is handed to concurrent callers while still empty.
