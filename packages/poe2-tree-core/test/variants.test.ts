@@ -4,8 +4,11 @@ import type { GggTreeJson } from '../src/ggg/normalize.js';
 import {
   alternateClassStarts,
   buildScene,
+  buildTreeGraph,
   chooseVariant,
   chosenVariantOption,
+  removalSet,
+  toggleAllocation,
   toggleAllocationInMode,
   toggleAscendancyAllocation,
   withVariantPicks,
@@ -195,5 +198,20 @@ describe('nodes a variant pick unlocks', () => {
   it('keeps it when the pick is made again', () => {
     const opened = toggleAllocationInMode(data, 0, warrior, 2, 0);
     expect(chooseVariant(data, opened, 101, WARRIOR_PATH, 0).allocated).toContain(2);
+  });
+});
+
+describe('the simple allocation API with variant picks', () => {
+  const data = pathfinderData();
+  const rooted = [101, 11, 12];
+
+  it('keeps what the picked path roots', () => {
+    expect(toggleAllocation(data, 0, new Set(rooted), 1, undefined, { 101: WARRIOR_PATH }).sort((a, b) => a - b)).toEqual([1, 11, 12, 101]);
+    expect(toggleAllocation(data, 0, new Set(rooted), 1)).toEqual([101, 1]);
+  });
+
+  it('previews a removal under the picked path', () => {
+    const graph = buildTreeGraph(data, 0, new Set(rooted));
+    expect([...removalSet(graph, 0, new Set(rooted), 12, data, { 101: WARRIOR_PATH })]).toEqual([12]);
   });
 });

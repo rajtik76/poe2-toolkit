@@ -282,7 +282,9 @@ one shows, and `buildScene` draws its icon. Some nodes unlock on a pick rather
 than on a node (Lessons in War's conduits open on Redblade, Mutewind or
 Brinerot): the engine counts each allocated variant node's pick as allocated
 for unlock constraints (`withVariantPicks`), and picking another one, or
-removing the variant node, drops what the old pick unlocked.
+removing the variant node, drops what the old pick unlocked. The simple
+`toggleAllocation` and `removalSet` take the picks as an optional last
+argument.
 
 `attributeChoices` lets a generic `+attribute` node render its chosen Str/Dex/Int
 icon and stat instead of the generic "any". `jewels` is display-only metadata

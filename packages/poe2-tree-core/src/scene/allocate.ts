@@ -693,15 +693,16 @@ export function weaponSetRemovalSet(
   return new Set([...allocated].filter((id) => !keep.has(id)));
 }
 
-/** {@link weaponSetRemovalSet} for an allocation without weapon sets. */
+/** {@link weaponSetRemovalSet} for an allocation without weapon sets. Pass the build's `variantChoices` as it says. */
 export function removalSet(
   graph: TreeGraph,
   startNode: number,
   allocated: ReadonlySet<number>,
   target: number,
   data: TreeData,
+  variantChoices?: VariantChoices,
 ): Set<number> {
-  return weaponSetRemovalSet(graph, startNode, allocated, {}, target, data);
+  return weaponSetRemovalSet(graph, startNode, allocated, {}, target, data, variantChoices);
 }
 
 /** A start roots the tree, so a click on it changes nothing, as in PoB: the class start or an ascendancy's. */
@@ -755,15 +756,21 @@ export function toggleAllocationInMode(
   return toggle(data, graph, startNode, current, target, mode, !data.nodes[target]?.ascendancyName);
 }
 
-/** {@link toggleAllocationInMode} for an allocation without weapon sets. Returns the new ids (start implicit). */
+/**
+ * {@link toggleAllocationInMode} for an allocation without weapon sets. Returns the new ids (start implicit). Pass the
+ * build's `variantChoices` when it has picks: without them every allocated variant node counts as its first pick.
+ */
 export function toggleAllocation(
   data: TreeData,
   startNode: number,
   allocated: ReadonlySet<number>,
   target: number,
   graph: TreeGraph = buildTreeGraph(data, startNode, allocated),
+  variantChoices?: VariantChoices,
 ): number[] {
-  return toggleAllocationInMode(data, startNode, { allocated: [...allocated], weaponSets: {} }, target, 0, graph).allocated;
+  const current = { allocated: [...allocated], weaponSets: {}, ...(variantChoices ? { variantChoices: { ...variantChoices } } : {}) };
+
+  return toggleAllocationInMode(data, startNode, current, target, 0, graph).allocated;
 }
 
 /**
