@@ -43,7 +43,7 @@ export async function buildCentre(source: CentreSource): Promise<Record<string, 
 
   const out: Record<string, Buffer> = {};
 
-  // Real PoE2 classes only: GGPK still carries 4 PoE1 placeholder classes whose ascendancies are all [DNT-UNUSED].
+  // Real PoE2 classes only: GGPK still carries PoE1 placeholder classes whose ascendancies are all [DNT-UNUSED].
   const realClassIndex = new Set<number>();
 
   for (const asc of Ascendancy) {

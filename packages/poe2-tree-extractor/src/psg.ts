@@ -1,4 +1,4 @@
-/** Parser for GGG's `metadata/passiveskillgraph.psg`: every node's geometry and outgoing edges. A node's `skillId` is the PassiveSkillGraphId (same as the tree's `skill`). Layout: `docs/reference/PSG_FORMAT.md`. */
+/** Parser for GGG's `metadata/passiveskillgraph.psg`: every node's geometry and outgoing edges. A node's `skillId` is the PassiveSkillGraphId (same as the tree's `skill`). Layout: the package's `DATA.md`. */
 
 export interface PsgConnection {
   id: number;

@@ -522,7 +522,7 @@ export async function buildTree(source: GgpkSource): Promise<TreeExport> {
     return { x: group.x + radius * Math.sin(angle), y: group.y - radius * Math.cos(angle) };
   }
 
-  // Real PoE2 classes only: GGPK still carries 4 PoE1 placeholder classes whose
+  // Real PoE2 classes only: GGPK still carries PoE1 placeholder classes whose
   // ascendancies are all [DNT-UNUSED]. Keep classes with a released ascendancy;
   // remap the class-start indices a node lists onto the filtered class array.
   const realClassIndices = [...Characters.keys()].filter((index) =>
