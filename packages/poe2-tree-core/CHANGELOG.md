@@ -4,6 +4,20 @@ All notable changes to `@poe2-toolkit/tree-core` are documented here. Format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [3.1.1] - 2026-12-11
+
+3.1.0 never reached npm: Sigstore's transparency log refused its provenance.
+This release ships its additions with the fixes below.
+
+### Fixed
+
+- `pointUsage` counts a weapon-set tag only on a node that costs a point, so a
+  free node or one no longer on the tree no longer lowers the basic points
+  spent.
+- `passivePointBonus`, `weaponSetPointBonus` and `weaponSetCount` count an id
+  listed twice once, as `pointUsage` does.
+- `effectiveStatLines` takes `variantChoices` as optional, as documented.
+
 ## [3.1.0] - 2026-12-11
 
 ### Added
