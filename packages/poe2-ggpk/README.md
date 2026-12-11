@@ -194,6 +194,13 @@ Every extractor's CLI is a few lines of package-specific output on top of these:
 resolve the flags, `createCdnSource`, run the extractor, write its output,
 print a summary.
 
+## Game data basics
+
+How the game's files are fetched and found, how tables are read, how stat text
+is built and how images are stored is written up in
+[DATA.md](https://github.com/rajtik76/poe2-toolkit/blob/main/packages/poe2-ggpk/DATA.md), the shared part of the toolkit's game
+data map.
+
 ## A note on `pathofexile-dat`
 
 The bundle loader and sprite-layout parser this package relies on live in

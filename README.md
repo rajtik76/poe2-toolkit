@@ -197,9 +197,21 @@ which tables and files hold what, what the columns mean, how they join and
 where the art is. Each extractor documents the part it reads, checked against
 the live patch:
 
+- [Basics](packages/poe2-ggpk/DATA.md): fetching files from the patch CDN,
+  the bundle index, reading tables, stat description files, DDS and sprite
+  images. Shared by everything below.
 - [Passive tree](packages/poe2-tree-extractor/DATA.md): the `.psg` graph,
-  `PassiveSkills`, variant nodes, stat descriptions, classes, ascendancies and
-  the tree's art.
+  `PassiveSkills`, variant nodes, classes, ascendancies and the tree's art.
+- [Gems](packages/poe2-gem-extractor/DATA.md): `SkillGems` through
+  `GemEffects` and `GrantedEffects` to `ActiveSkills`, per-level and stat-set
+  tables, which description file a gem uses, quality and requirements.
+- [Items](packages/poe2-item-extractor/DATA.md): `BaseItemTypes`, the per-class
+  property tables, tags, uniques (which have no base in the data), flavour text
+  and icons.
+- [Mods](packages/poe2-mod-extractor/DATA.md): `Mods`, stat roll ranges, mod
+  domains and generation types, ladders, families, tiers and spawn weights.
+- [Runes and soul cores](packages/poe2-rune-extractor/DATA.md): `SoulCores`,
+  per-slot effects in `SoulCoreStats`, slot categories and art.
 
 ## <a name="code-only"></a>Code only - no game data
 

@@ -154,6 +154,10 @@ only one the CDN still has; `--tables` must be decoded from that same patch.
 
 ## How it works
 
+Where each piece of data lives in the game files, what the columns mean and how
+they join is mapped in
+[DATA.md](https://github.com/rajtik76/poe2-toolkit/blob/main/packages/poe2-mod-extractor/DATA.md).
+
 - Each mod carries its roll as a numeric `(stat id, [min, max])` range per stat.
   The stat-description engine from `@poe2-toolkit/ggpk` (GGG's own
   `stat_descriptions.csd`, read straight from the GGPK) renders each stat to text;

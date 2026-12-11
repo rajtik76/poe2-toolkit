@@ -11,7 +11,10 @@ node with GGG's own tree export
 and with Path of Building's 1.0 tree. Row counts below are from that patch and
 will drift.
 
-Two things are not repeated here because they are documented well elsewhere:
+The shared basics (fetching files, the bundle index, reading tables, stat
+description files, DDS and sprite images) are in
+[the ggpk package's DATA.md](../poe2-ggpk/DATA.md). Two more things are not
+repeated here because they are documented well elsewhere:
 
 - the container: how the patch CDN, bundles and the bundle index work, see the
   [Bundle scheme](https://github.com/poe-tool-dev/ggpk.discussion/wiki/Bundle-scheme)
@@ -349,17 +352,9 @@ flowchart LR
 ```
 
 A **DDS path** is a file you read straight from the bundles. A **sprite name**
-is a logical name resolved through `art/uiimages1.txt`, a UTF-16 list of about
-28 000 lines like:
-
-```
-"Art/2DArt/UIImages/InGame/PassiveTree/PassiveTreeMainCircle" "Art/Textures/Interface/2D/2DArt/UIImages/InGame/PassiveTree/PassiveTreeMainCircle.dds" 0 0 3999 3999
-```
-
-That is the name, the DDS file holding it, and the rectangle inside that file:
-left, top, right, bottom, inclusive (`0 0 3999 3999` is 4000 × 4000 pixels). Some sprites exist only as a 4K variant under an
-`/InGame/4K/` path. Decoding the DDS formats is covered by
-`@poe2-toolkit/ggpk`.
+is a logical name resolved through `art/uiimages1.txt` to a DDS file and a
+rectangle inside it; the format, the 4K variants and the DDS formats are in
+[the ggpk package's DATA.md](../poe2-ggpk/DATA.md#images).
 
 ## Pitfalls
 
@@ -371,14 +366,8 @@ left, top, right, bottom, inclusive (`0 0 3999 3999` is 4000 × 4000 pixels). So
   `scripts/golden-fixtures/run-pathofexile-dat.mjs`. Indexes move between
   patches: 1.0 removed `PassiveSkills.ReminderStrings`, which shifted
   `ApplyToArmour` from 51 to 50.
-- **Renamed columns.** dat-schema renames columns when someone works out what
-  they are. In 1.0, `Mods.IsEssenceOnlyModifier` became `IsUnscalable` and
-  `GrantedEffectsPerLevel.EffectOnPlayer` became `ReservationMultiplier`. An
-  export config that names the old column fails with "doesn't have a column
-  named ...".
-- **Row width.** A table whose rows grew in a patch reads fine as long as the
-  new bytes sit after the columns you read. Compare each table's row length
-  with the schema's after a patch before trusting new columns.
+- **Renamed columns and rows that grew.** See
+  [Tables](../poe2-ggpk/DATA.md#tables) in the shared basics.
 - **GGG's export is not always current.** The "1.0.0 preview" export predates
   the live 1.0.0.1 data: it has an older balance value (Owl Feathers), a typo
   the live stat files fixed, and lacks one Blood Mage node (13254) the live

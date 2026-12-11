@@ -244,6 +244,10 @@ only one the CDN still has; `--tables` must be decoded from that same patch.
 
 ## How it works
 
+Where each piece of data lives in the game files, what the columns mean and how
+they join is mapped in
+[DATA.md](https://github.com/rajtik76/poe2-toolkit/blob/main/packages/poe2-gem-extractor/DATA.md).
+
 - **Data** joins the relational `SkillGems` -> `GemEffects` -> `GrantedEffects`
   -> `ActiveSkills` chain into one flat record per gem. Support gems take their
   icon from `SupportGems` and their text from `GemEffects.SupportText`; active

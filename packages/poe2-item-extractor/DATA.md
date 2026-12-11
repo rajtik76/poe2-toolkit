@@ -1,0 +1,344 @@
+# Items: where the data lives
+
+This is a map of the Path of Exile 2 game data behind items: which tables hold
+it, what the columns mean, how they join, where the icons are, and the traps
+along the way. It describes the game's side of the contract; the
+[README](README.md) describes what this package builds from it.
+
+Checked against patch **1.0.0.1** (2026-12-11). Every claim below was checked
+against the decoded tables of that patch and against the extractor's own output
+(5 460 items). Row counts are from that patch and will drift.
+
+Three things are not repeated here because they are documented well elsewhere:
+
+- the container: how the patch CDN, bundles and the bundle index work, see the
+  [Bundle scheme](https://github.com/poe-tool-dev/ggpk.discussion/wiki/Bundle-scheme)
+  page of the ggpk.discussion wiki;
+- the column layout of every table, see
+  [dat-schema](https://github.com/poe-tool-dev/dat-schema). This document says
+  what the columns *mean* and how the tables connect, which dat-schema does not;
+- the toolkit-wide topics (file paths and the bundle index, `.csd` stat
+  descriptions, DDS decoding including the uncompressed RGBA formats item icons
+  use, the sprite index) live in [`../poe2-ggpk/DATA.md`](../poe2-ggpk/DATA.md).
+  Items use none of the stat text and none of the sprite index; they only need
+  the DDS decoder.
+
+## At a glance
+
+```mermaid
+flowchart LR
+    base["<b>BaseItemTypes</b><br/>one row per base"]
+    cls["<b>ItemClasses, Tags</b><br/>class id, tag ids"]
+    props["<b>Per-class tables</b><br/>Armour, Shield, Weapon, Spirit, Attributes"]
+    vis["<b>ItemVisualIdentity</b><br/>icon DDS, model .ao"]
+    uniq["<b>UniqueStashLayout</b><br/>one row per unique art"]
+    names["<b>Words, UniqueStashTypes</b><br/>name, stash slot"]
+    flav["<b>FlavourText</b><br/>lore, joined by id"]
+
+    base --> cls
+    base --> props
+    base --> vis
+    uniq --> names
+    uniq --> vis
+    vis -. "id, suffix dropped" .-> flav
+```
+
+Everything item-specific hangs off `BaseItemTypes`. The per-class tables point
+back at it by row index. Uniques are a separate list that never touches
+`BaseItemTypes`: they share only the art table with it. Foreign keys between
+tables are row indexes (`_index` in the decoded JSON), not ids.
+
+## Sources
+
+| Source | Kind | Used for |
+|---|---|---|
+| `BaseItemTypes` | table, 5 921 rows | every base: name, class, tags, drop level, mod domain, visual identity |
+| `ItemClasses` | table, 124 rows | class id (`Body Armour`, `Bow`, ...) |
+| `Tags` | table, 1 364 rows | tag ids behind `BaseItemTypes.Tags` |
+| `ItemVisualIdentity` | table, 17 661 rows | icon DDS path, model `.ao` path, art id |
+| `AttributeRequirements` | table, 1 788 rows | str / dex / int to equip |
+| `ArmourTypes` | table, 1 284 rows | armour, evasion, energy shield, ward |
+| `ShieldTypes` | table, 203 rows | block |
+| `WeaponTypes` | table, 456 rows | physical damage, crit, attack time, range, reload |
+| `ItemSpirit` | table, 16 rows | spirit granted (sceptres) |
+| `UniqueStashLayout` | table, 517 rows | the list of uniques |
+| `Words` | table, 3 340 rows | unique names |
+| `UniqueStashTypes` | table, 34 rows | the stash slot a unique lives in |
+| `FlavourText` | table, 3 682 rows | unique lore |
+| `Art/2DItems/**.dds` | files | icons |
+
+Tables are `Data/Balance/<Name>.datc64`; see the ggpk notes for how paths are
+resolved.
+
+## Bases: `BaseItemTypes`
+
+| Column | Meaning |
+|---|---|
+| `Id` | metadata path, e.g. `Metadata/Items/Armours/BodyArmours/FourBodyStr8` |
+| `Name` | display name; empty on 421 rows |
+| `ItemClass` | row in `ItemClasses` |
+| `Tags` | list of rows in `Tags`: only the *specific* tags, see [Tags](#tags) |
+| `ItemVisualIdentity` | row in `ItemVisualIdentity`; set on every row in 1.0.0.1 |
+| `DropLevel` | the level the base starts dropping at |
+| `ModDomain` | 1-based index into the `ModDomains` enum, see [Mod domain](#mod-domain) |
+
+Two more columns are exported by `scripts/golden-fixtures/config.json` but the
+extractor does not read them: `FlavourText` (779 rows set, a base's own flavour
+line, not a unique's) and `Implicit_Mods`.
+
+A worked example, "Vaal Cuirass":
+
+| Table | Row | Relevant values |
+|---|---|---|
+| `BaseItemTypes` | 2300 | `ItemClass` 24, `Tags` [38, 1086], `ItemVisualIdentity` 15062, `DropLevel` 37, `ModDomain` 1 |
+| `ItemClasses` | 24 | `Id` `Body Armour` |
+| `Tags` | 38, 1086 | `str_armour`, `vaal_basetype` |
+| `AttributeRequirements` | 19 | `BaseItemType` 2300, `ReqStr` 60 |
+| `ArmourTypes` | 18 | `BaseItemType` 2300, `Armour` 298 |
+| `ItemVisualIdentity` | 15062 | `DDSFile` `Art/2DItems/Armours/BodyArmours/Basetypes/BodyStr08.dds` |
+
+**What the extractor keeps.** A row needs a non-empty `Name` without `[DNT]`
+(66 rows are dev placeholders) and an `ItemVisualIdentity`. That leaves 5 434
+rows, not just equipment: skill gems, currency, quest items and soul cores all
+have a visual identity too. Of the 94 item classes among the kept rows, only
+some are gear. Names repeat: 204 names are used by more than one row (a currency
+item and a quest item both called "Silver Coin"; "Orb of Extraction" twice in
+`StackableCurrency`). The first row wins, so the output has 4 954 distinct base
+names.
+
+**Charms are flasks.** The class of a charm is `UtilityFlask` and its mod
+domain is `Flask`, but its icon lives under `Art/2DItems/Charms/`, not
+`Art/2DItems/Flasks/`. The icon path is the only reliable way to tell the two
+apart.
+
+## Item classes and tags
+
+`ItemClasses.Id` is the class: `Body Armour`, `One Hand Sword`, `Two Hand Mace`,
+`Warstaff`, `Sceptre`, `TowerShield`, `Buckler`, `LifeFlask`, `UtilityFlask`,
+and so on. Other columns (`Name`, `ItemClassCategory`) are plural display names
+and a category row; the extractor ignores them. Many rows are leftovers
+(`DONOTUSE1` to `DONOTUSE11`, `Crossbow Attachment REMOVE`).
+
+Class ids are not tidy. Shields come in five classes: `TowerShield`, `Buckler`,
+`Targe`, `CrestShield` (all four have a `ShieldTypes` row) plus `Focus`
+(`ArmourTypes` only).
+
+### Tags
+
+`BaseItemTypes.Tags` holds only the tags *specific* to the base: `str_armour`,
+`vaal_basetype`, `physical_implicit_skill`. Average 0.85 tags per base, and no
+base lists `default`. The generic tags (`armour`, `body_armour`, `weapon`,
+`bow`, `onehand`, ...) are not on the base. They belong to the class, and the
+class-to-tags mapping is not stored in any table the extractor can read. The
+extractor carries it as a constant (`CLASS_TAGS` in `src/buildItems.ts`) and adds
+`default`. So a Vaal Cuirass ends up with `armour`, `body_armour`, `default`,
+`str_armour`, `vaal_basetype`: two from the class, one added, two from the row.
+
+The same tag ids are what the mod tables' spawn weights match against, see the
+README's "Joining items to mods".
+
+### Mod domain
+
+`BaseItemTypes.ModDomain` is a 1-based index into the `ModDomains` enum (the
+enum is not a table; dat-schema lists its values). `Item` is 1, `Flask` is 2.
+In 1.0.0.1 the column holds a value the enum list does not name (41) on 3 718
+of the 5 921 rows: currency, gems, quest items. The extractor maps those to
+`null`, so 2 942 of the 4 954 output bases have no `modDomain`.
+
+## Per-class property tables
+
+Five tables hold the numbers that depend on the class. All of them have a
+`BaseItemType` column, a row index into `BaseItemTypes`, at most one row per
+base (no duplicates in 1.0.0.1), and none has a null key.
+
+| Table | Rows | Columns read | Which bases |
+|---|---|---|---|
+| `AttributeRequirements` | 1 788 | `ReqStr`, `ReqDex`, `ReqInt` | armour, shields, weapons, ... |
+| `ArmourTypes` | 1 284 | `Armour`, `Evasion`, `EnergyShield`, `Ward` | body armour, helmets, gloves, boots, and every shield and focus |
+| `ShieldTypes` | 203 | `Block` | `TowerShield` 60, `Buckler` 51, `Targe` 47, `CrestShield` 45 |
+| `WeaponTypes` | 456 | `DamageMin`, `DamageMax`, `CritChance`, `Speed`, `RangeMax`, `ReloadTime` | melee, bows, crossbows, `TrapTool`, `Talisman`, one `FishingRod` |
+| `ItemSpirit` | 16 | `SpiritGranted` | sceptres only |
+
+What the columns mean:
+
+- `CritChance` is crit chance times 100: `500` is 5.00 %.
+- `Speed` is the attack time in milliseconds. Attacks per second is
+  `1000 / Speed`.
+- `ReloadTime` is in milliseconds and non-zero only on crossbows.
+- `DamageMin` / `DamageMax` are the base's physical damage. Elemental and chaos
+  come from mods.
+- `RangeMax` is the melee strike range.
+- Wands, sceptres and staves have no `WeaponTypes` row: caster weapons carry no
+  base attack stats.
+
+A shield sits in both `ArmourTypes` and `ShieldTypes`. "Leather Buckler" has
+`Evasion` 10 in the first and `Block` 20 in the second; the two rows join on
+the same `BaseItemType`. A base in neither table has no defences at all, which
+is different from a row with zeroes.
+
+The `WeaponTypes` schema has two variants in dat-schema, one for PoE1 and one
+for PoE2. The columns above are the PoE2 ones.
+
+### Two-handedness is not stored
+
+No column says a weapon is two-handed. The extractor derives it from the class
+id (`Two Hand Sword`, `Bow`, `Crossbow`, `Warstaff`, `Talisman`, `TrapTool`, ...)
+or, for a unique, from its stash category. The generic tags `twohand` and
+`two_hand_weapon` come from the class too (see [Tags](#tags)).
+
+## Uniques
+
+Uniques are the awkward part. The game has no table that says "Kaom's Heart is a
+Vaal Cuirass": the base a unique rolls on is decided when the item drops. What
+the data holds is a list of uniques with a name, an art, and a stash slot.
+
+```mermaid
+flowchart LR
+    layout["UniqueStashLayout"]
+    words["Words<br/>Text = name"]
+    types["UniqueStashTypes<br/>Id = stash slot"]
+    vis["ItemVisualIdentity<br/>DDSFile, AOFile"]
+
+    layout -- WordsKey --> words
+    layout -- UniqueStashTypesKey --> types
+    layout -- ItemVisualIdentityKey --> vis
+```
+
+| `UniqueStashLayout` column | Meaning |
+|---|---|
+| `WordsKey` | row in `Words`; its `Text` is the unique's display name |
+| `ItemVisualIdentityKey` | row in `ItemVisualIdentity`; the icon, and the key to the flavour text |
+| `UniqueStashTypesKey` | row in `UniqueStashTypes`; the stash slot |
+
+"Kaom's Heart" as an example: layout row 9 → `Words` 67 (`Kaom's Heart`),
+`UniqueStashTypes` 15 (`Body Armour`), `ItemVisualIdentity` 15482
+(`FourUniqueBodyStr14`, `.../BodyArmours/Uniques/KaomsHeart.dds`).
+
+`UniqueStashTypes.Id` is the closest thing to a class a unique has. It is a
+different vocabulary from `ItemClasses.Id`: 34 values, e.g. `Sword` and
+`SwordTwoHand` (against `One Hand Sword` and `Two Hand Sword`), `Focii`,
+`Trap`, `Flask`, `Charm`, `Jewel`. The output uses 25 distinct categories, with
+`Flask` refined as described below. This is why the extractor gives a unique a `category` instead of an
+`itemClass`, and why `req`, `armour`, `weapon`, `spirit`, `dropLevel` and `tags`
+are empty for uniques: they all live on the base type.
+
+**Flasks leak a base.** The stash lumps every unique flask under `Flask`, but a
+unique flask reuses the model of an ordinary flask, and the `ItemVisualIdentity`
+row's `AOFile` names it: `Metadata/Items/Flasks/Basetypes/FlaskLife7Drop.ao`.
+Matching `FlaskLife` or `FlaskMana` in that path splits the seven unique flasks
+into 3 life and 4 mana. Other uniques have a bespoke `.ao` (`.../Uniques/KaomsHeart/KaomsHeartDrop.ao`)
+that names no base.
+
+**One name, several rows.** `UniqueStashLayout` has 517 rows but only 509
+distinct names. A unique with several art variants has one row per variant:
+
+| Name | Rows | Art ids |
+|---|---|---|
+| Grip of Kulemak | 5 | `FourUniqueRing33_a` to `_e` |
+| Guiding Palm | 3 | `FourUniqueSceptre6a__`, `6b`, `6c` |
+| Grand Spectrum | 3 | `FourUniqueJewel1`, `2`, `3_` (three different jewel bases) |
+
+The extractor keeps the first row of each name, so it also takes that row's
+icon.
+
+### Flavour text
+
+`FlavourText` (`Id`, `Text`) has no foreign key to anything. It joins to a unique
+by *id*: the `ItemVisualIdentity.Id` of the unique's art (`FourUniqueBodyStr14`)
+equals a `FlavourText.Id`. Two wrinkles:
+
+- Some ids carry a `_` suffix: `FourUniqueRing33_a` against `FourUniqueRing33`.
+  Both sides are cut at the first underscore before comparing. That is the same
+  join Path of Building uses. 165 of the 3 682 `FlavourText` ids contain an
+  underscore, and 13 normalised ids occur more than once; the first row wins.
+- The text uses CRLF line breaks (2 335 rows contain a `\r`). They are explicit
+  line breaks, so the extractor splits on them and trims each line.
+
+The table also holds ids that no unique uses (`KeybladeText`, quest fragments
+like `AtziriFragment1_1`). 505 of the 506 output uniques have flavour text; the
+exception is "Tabula Rasa".
+
+### Name clashes
+
+Display names are the output key, and the game does not keep them unique:
+
+- three uniques share their name with a skill gem (`Requiem`, `Briarpatch`,
+  `Idle Hands`). Bases are added first and win, so these three uniques do not
+  appear in the output;
+- the layout's 509 distinct names minus those three gives the 506 uniques in the
+  output.
+
+## Icons
+
+Both bases and uniques reach their icon through `ItemVisualIdentity.DDSFile`, a
+direct DDS path under `Art/2DItems/`. Of the 5 460 output items there are 3 374
+distinct icons: variants and bases share art.
+
+| Directory under `Art/2DItems/` | Holds |
+|---|---|
+| `Armours`, `Weapons`, `Offhand` | gear; bases under `.../Basetypes/`, uniques under `.../Uniques/` |
+| `Amulets`, `Rings`, `Belts`, `Quivers` | jewellery and accessories |
+| `Flasks` | flasks (3-frame sheet, see below) |
+| `Charms` | charms |
+| `Jewels`, `Gems`, `Currency`, `Maps`, `Relics`, `QuestItems`, `Divination`, `Crafting`, `Effects` | everything else |
+
+DDS decoding itself, including the uncompressed RGBA formats these icons use,
+is covered in [`../poe2-ggpk/DATA.md`](../poe2-ggpk/DATA.md).
+
+**Flask icons are a sheet.** A path under `/2DItems/Flasks/` is a horizontal
+strip of three equal frames: the glass and cap (frame 0), a middle frame, and
+the coloured liquid fill (frame 2). Compositing frame 2 over frame 0 gives the
+icon seen in game. Charms and everything else are a single frame. The only
+guard that separates a flask from a charm is the path, and the only guard that
+makes a re-run a no-op is that the width is greater than the height.
+
+The `ItemVisualIdentity.AOFile` column is not an icon. It is the model the item
+uses when it drops on the ground, which is what leaks the base of a unique
+flask (see [Uniques](#uniques)).
+
+## Pitfalls
+
+- **Three unique icons do not exist.** In 1.0.0.1 the art for Zalatl's Ire
+  (`.../Offhand/Talismans/Uniques/VaalWolfTalisman.dds`), Gatecrasher
+  (`.../Crossbows/Uniques/ImpactCrossbow.dds`) and Silver Wolves Heirloom
+  (`.../OneHandSwords/Uniques/DomhansDespair.dds`) is not in the bundle index at
+  all: the table rows point at paths GGG did not ship. These show up as
+  `missing` in the icon report, not as an error.
+- **A name is not an identity.** Uniques with several art rows collapse to one,
+  three uniques lose to gems of the same name, and 204 base names are used by
+  more than one row. Nothing in the data says which row is "the" item.
+- **Uniques have no base.** `req`, `armour`, `weapon`, `spirit`, `dropLevel` and
+  `tags` on a unique are empty because the game does not store them, not because
+  the item has none. Treat them as unknown.
+- **`ItemVisualIdentity` is not equipment-only.** A visual identity does not
+  mean "wearable". Filter on the class if you want gear.
+- **Mod domain is partly unmapped.** A `ModDomain` of 41 means nothing in the
+  `ModDomains` enum list; the column is simply set on rows the extractor treats
+  as having no domain.
+- **Charms look like flasks.** Same class (`UtilityFlask`), same domain, same
+  generic tags; only the icon directory differs.
+- **Row indexes shift.** Every `BaseItemType` and every `...Key` is a row index.
+  Inserting a row in `BaseItemTypes` renumbers everything after it. Never store
+  an index across patches, store the `Id`.
+- **Renamed columns and rows that grew.** In 1.0, `BaseItemTypes` and
+  `ItemVisualIdentity` grew wider than dat-schema describes; the columns read
+  here still decode correctly. See [Tables](../poe2-ggpk/DATA.md#tables) in the
+  shared basics.
+- **Class ids that match nothing.** The extractor's list of two-handed classes
+  includes `Quarterstaff`, which is not an `ItemClasses.Id` in 1.0.0.1 (the
+  class is `Warstaff`). The entry is dead.
+
+## How this was verified
+
+- Every table's row count and column set read from the decoded JSON for 1.0.0.1.
+- "Vaal Cuirass" (base) and "Kaom's Heart" (unique) followed through every join
+  above, ending at the DDS path.
+- The extractor's own output (`.golden-fixtures/data/items.json`) compared with
+  the tables: 4 954 normal items and 506 unique ones; 7 unique flasks, split 3
+  life and 4 mana; the three name clashes; the 25 populated stash categories;
+  505 of 506 uniques with flavour text.
+- Per-class coverage of `ArmourTypes`, `ShieldTypes`, `WeaponTypes` and
+  `ItemSpirit` counted by joining each table's `BaseItemType` to
+  `BaseItemTypes.ItemClass`; no table has a duplicate or null key.
+- The base tag lists were validated 1:1 against Path of Building's own base
+  tags for every base (an optional test in the package).

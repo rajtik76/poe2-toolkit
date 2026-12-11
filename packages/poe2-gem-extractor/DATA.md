@@ -1,0 +1,430 @@
+# Gems: where the data lives
+
+This is a map of the Path of Exile 2 game data behind skill, support and meta
+gems: which tables and files hold it, what the columns mean, how they join,
+where the art is, and the traps along the way. It describes the game's side of
+the contract; the [README](README.md) describes what this package builds from
+it.
+
+Checked against patch **1.0.0.1** (2026-12-11) by following real gems through
+every join in the decoded tables (see
+[How this was verified](#how-this-was-verified)). Row counts below are from that
+patch and will drift.
+
+Three things are not repeated here because they are documented elsewhere:
+
+- the container: how the patch CDN, bundles and the bundle index work, see the
+  [Bundle scheme](https://github.com/poe-tool-dev/ggpk.discussion/wiki/Bundle-scheme)
+  page of the ggpk.discussion wiki;
+- the column layout of every table, see
+  [dat-schema](https://github.com/poe-tool-dev/dat-schema). This document says
+  what the columns *mean* and how the tables connect, which dat-schema does not;
+- the topics every extractor shares (file paths and the bundle index, the `.csd`
+  stat description format with its `include` and fallback chain, DDS decoding,
+  the `art/uiimages1.txt` sprite index), see [`../poe2-ggpk/DATA.md`](../poe2-ggpk/DATA.md).
+  Below, only what is specific to gems is said about them.
+
+## At a glance
+
+```mermaid
+flowchart LR
+    gem["<b>SkillGems</b><br/>one row per gem item"]
+    item["<b>BaseItemTypes</b><br/>name and id"]
+    effect["<b>GemEffects, GrantedEffects</b><br/>what the gem does"]
+    text["<b>ActiveSkills, SupportGems</b><br/>text and icon"]
+    levels["<b>Per-level tables</b><br/>cost, stats, requirements"]
+    desc["<b>Stat text</b><br/>Stats + .csd files"]
+    art["<b>Art</b><br/>skill icon, hover image"]
+
+    gem --> item
+    gem --> effect
+    effect --> text
+    effect --> levels
+    levels --> desc
+    text --> art
+    gem --> art
+```
+
+A gem is not one row. The item the player holds is a `SkillGems` row; what it
+does lives in `GrantedEffects` (reached through `GemEffects`); the name comes
+from the item, the description and icon from `ActiveSkills` (or, for a support,
+from `GemEffects` and `SupportGems`), and everything that depends on the gem
+level from three more tables. Foreign keys between tables are row indexes, not
+ids. The extractor keys its output by the last segment of
+`BaseItemTypes.Id` (`SkillGemIceNova`), which is also Path of Building's
+`normalizeGemId`.
+
+## Sources
+
+| Source | Kind | Used for |
+|---|---|---|
+| `SkillGems` | table, 1 492 rows | one row per gem item: kind, colour, attribute weights, level, hover art |
+| `BaseItemTypes` | table, 5 921 rows | the gem's `Id` (output key) and `Name` |
+| `GemEffects` | table, 1 494 rows | the gem's effect, tags, support description |
+| `GemTags` | table, 72 rows | tag ids and display names |
+| `GrantedEffects` | table, 9 956 rows | the skill or support behind a gem: cast time, stat sets |
+| `ActiveSkills` | table, 1 430 rows | skill name, description, icon, stat description file |
+| `SupportGems` | table, 734 rows | a support gem's icon |
+| `GrantedEffectsPerLevel` | table, 50 005 rows | cost, attack time, cooldown, reservation per gem level |
+| `GrantedEffectStatSets` | table, 9 967 rows | a stat set's constant stats, flags, label |
+| `GrantedEffectStatSetsPerLevel` | table, 60 226 rows | a stat set's values per gem level, crit chances |
+| `GrantedEffectQualityStats` | table, 607 rows | quality bonuses |
+| `GrantedEffectLabels` | table, 249 rows | names of the extra stat sets ("Cold-Infused") |
+| `ItemExperiencePerLevel` | table, 375 rows | gem level to required character level |
+| `Stats` | table, 30 148 rows | stat ids behind every stat column |
+| `Data/StatDescriptions/specific_skill_stat_descriptions/...` | `.csd` text | a skill's own stat wording |
+| `Data/StatDescriptions/skill_stat_descriptions.csd` | `.csd` text | the shared skill file the specific ones include |
+| `Data/StatDescriptions/gem_stat_descriptions.csd`, `meta_gem_stat_descriptions.csd` | `.csd` text | stat wording for supports and for meta gems |
+| `art/uiimages1.txt` | text | UI sprite name to DDS file and rectangle (hover art) |
+
+Tables are `Data/Balance/<Name>.datc64`. The exact columns exported are listed
+in `scripts/golden-fixtures/config.json`.
+
+## The join chain: from item to effect
+
+```mermaid
+flowchart LR
+    gem["SkillGems"]
+    item["BaseItemTypes"]
+    effect["GemEffects"]
+    granted["GrantedEffects"]
+    active["ActiveSkills"]
+
+    gem -- BaseItemType --> item
+    gem -- "GemEffects[0]" --> effect
+    effect -- GrantedEffect --> granted
+    granted -- ActiveSkill --> active
+```
+
+`SkillGems` columns:
+
+| Column | Meaning |
+|---|---|
+| `BaseItemType` | the gem item; its `Id` is `Metadata/Items/Gems/SkillGemIceNova`, its `Name` the display name |
+| `GemType` | `0` active, `1` support, `2` spirit. Counts: 697, 739, 56 |
+| `GemColour` | `1` red (Strength), `2` green (Dexterity), `3` blue (Intelligence), `4` white (any) |
+| `StrengthRequirementPercent`, `DexterityRequirementPercent`, `IntelligenceRequirementPercent` | the gem's attribute weights, as a percentage (Arc: 0, 0, 100) |
+| `MinLevelReq` | lowest character level at the first gem level (Arc: 15). A separate number from the per-level curve below |
+| `GemEffects` | list of `GemEffects` rows. Every row holds exactly one, so the extractor reads the first |
+| `ItemExperienceType` | which `ItemExperiencePerLevel` ladder the gem levels on, see [Requirements](#requirements-and-the-level-curve) |
+| `UI_Image` | hover background art, see [Art](#art) |
+| `Tier` | `0` to `3` in 1.0.0.1, does not match the tier a tooltip shows. Not used |
+
+`GemEffects`, the columns that matter:
+
+| Column | Meaning |
+|---|---|
+| `GrantedEffect` | the `GrantedEffects` row |
+| `GemTags` | list of `GemTags` rows, e.g. Arc: `intelligence`, `grants_active_skill`, `spell`, `projectile`, `lightning`, `chaining`, `repeatable` |
+| `SupportText` | a support gem's description. Empty on active gems |
+| `Name`, `SupportName` | empty on every row in 1.0.0.1. The name is `BaseItemTypes.Name`, not this |
+
+`GemTags.Name` carries GGG markup (`[AoESkill|AoE]`, `[Chain|Chaining]`); a few
+tags have an empty name and a few have a plain one without brackets (`Cast`,
+`Vaal`). Stripping the markup and dropping empty names is what leaves Arc with
+five visible tags.
+
+`GrantedEffects`:
+
+| Column | Meaning |
+|---|---|
+| `IsSupport` | true for a support effect. Agrees with `GemType == 1` on every live gem |
+| `ActiveSkill` | the `ActiveSkills` row; null on a support |
+| `CastTime` | milliseconds, used for spells |
+| `StatSet` | the first `GrantedEffectStatSets` row |
+| `AdditionalStatSets` | further stat sets (Ice Nova has two: a hidden "on Frostbolt" one and "Cold-Infused") |
+
+`ActiveSkills`:
+
+| Column | Meaning |
+|---|---|
+| `DisplayedName`, `Description` | the skill's name and text (with markup). A gem's own name still comes from `BaseItemTypes` |
+| `Icon_DDSFile` | the skill icon, a direct DDS path |
+| `StatDescription` | the `.csd` file that words this skill's stats |
+| `GrantedEffect` | a string id pointing back to `GrantedEffects.Id`. The extractor goes the other way, through `GrantedEffects.ActiveSkill` |
+
+`ActiveSkills` has 1 430 rows while 9 171 of the 9 956 `GrantedEffects` rows
+point at one, so the two tables are far from one to one; always enter through
+the gem.
+
+**What counts as a released gem.** `SkillGems` also holds content that never
+shipped. The extractor drops a row whose item `Name` matches `[DNT`, is
+`Coming Soon` or `Removed Skill`, or starts with `Playtest `. In 1.0.0.1 that is
+143 of 1 492 rows (94 `[DNT...]`, 45 `Coming Soon`, 3 `Playtest`, 1
+`Removed Skill`), leaving **1 349**: 592 active, 708 support, 49 spirit. Their
+last id segments are unique, so keying by it loses nothing today.
+
+**Support text versus active text.** A support's description is
+`GemEffects.SupportText` (728 rows non-empty); an active or spirit gem's is
+`ActiveSkills.Description`. 15 live gems have none and come out with a null
+description (for example "Spinning Inferno", "Cast on Death", "Chance to
+Freeze").
+
+**Spirit gems.** `GemType 2` is the persistent-buff kind (Blasphemy, Demon
+Magus) and also holds the meta gems (Cast on Critical, Cast on Shock). A meta
+gem is a spirit gem whose tags include `meta` (`GemTags.Id`, 45 live gems). Its
+effect is not a support (`IsSupport` false) and it has an `ActiveSkill` like any
+active gem, so it renders through `ActiveSkills.StatDescription`.
+
+## Per-level data
+
+Three tables vary by gem level. They key on different things, which is the
+main trap here.
+
+```mermaid
+flowchart LR
+    granted["GrantedEffects"]
+    perlevel["GrantedEffectsPerLevel<br/>cost, cooldown, reservation, attack time"]
+    set["GrantedEffectStatSets<br/>constants, flags, label"]
+    setlevel["GrantedEffectStatSetsPerLevel<br/>values, crit chances"]
+
+    perlevel -- GrantedEffect --> granted
+    granted -- "StatSet,<br/>AdditionalStatSets" --> set
+    setlevel -- StatSet --> set
+```
+
+`GrantedEffectsPerLevel` is keyed by the **granted effect** and holds the
+resource side:
+
+| Column | Meaning |
+|---|---|
+| `GrantedEffect`, `Level` | the effect row and the gem level (1 to 40 for 644 live gems, one row for 696) |
+| `CostAmounts` | list of costs; the first is the mana (or other) cost shown (Arc: 8 at level 1, 494 at level 40) |
+| `AttackTime` | milliseconds. Nonzero for attack skills, 0 for spells |
+| `Cooldown` | milliseconds, 0 for none |
+| `Reservation` | spirit reserved, 0 for none |
+| `ActorLevel` | a float (Arc level 2 is 3.452), not the character level a player needs. Not used |
+
+`GrantedEffectStatSetsPerLevel` is keyed by the **stat set** and the column
+`GemLevel`:
+
+| Column | Meaning |
+|---|---|
+| `StatSet`, `GemLevel` | the set row and the gem level |
+| `SpellCritChance`, `AttackCritChance` | hundredths of a percent (Ice Nova level 1: `1200`, shown as 12) |
+| `FloatStats` + `BaseResolvedValues` | stat rows and their values at this level, paired by position. Arc level 1: `spell_minimum_base_lightning_damage` and `..._maximum_...` with 1 and 20 |
+| `AdditionalStats` + `AdditionalStatsValues` | more stat rows and values, same pairing (Arc: `number_of_chains`, 5) |
+| `AdditionalFlags` | stats that are on at this level, value 1 |
+
+`GrantedEffectStatSets` holds what does not change with level:
+
+| Column | Meaning |
+|---|---|
+| `ConstantStats` + `ConstantStatsValues` | fixed stats and values (Arc: `shock_effect_+%`, 50) |
+| `ImplicitStats` | flag stats that always hold, value 1 (Arc: `base_is_projectile`, `is_source_of_chaining_lightning_damage`, ...) |
+| `IgnoredStats` | on a later set: first-set stats it does not inherit |
+| `Label` | a `GrantedEffectLabels` row, null on a plain first set |
+
+`GrantedEffectLabels.Text` names an extra set ("Cold-Infused"); a label whose
+`Id` is `Hidden` marks an internal set that the tooltip skips.
+
+To get a gem's stat lines at a level, the extractor builds one stat id to value
+map per set: per-level float and additional stats, then flags at 1 (only if not
+already set), then constants. A later set starts from the first set's stats and
+removes its `IgnoredStats`, as Path of Building does. The map is then rendered
+through the set's description scope. Lines come out in description-file order,
+not in column order.
+
+The `FloatStatsValues`, `StatInterpolations` and `InterpolationBases` columns of
+`GrantedEffectStatSetsPerLevel` are exported but not used; `BaseResolvedValues`
+already holds the resolved numbers.
+
+### Cast time
+
+`GrantedEffects.CastTime` is a flat value for spells; `AttackTime` per level
+overrides it when nonzero. Both are milliseconds.
+
+## Stat text: which `.csd` file a gem uses
+
+Stat ids come from the `Stats` table (`Stats.Id`); their English wording comes
+from `.csd` files, parsed and rendered by `@poe2-toolkit/ggpk` (see
+[`../poe2-ggpk/DATA.md`](../poe2-ggpk/DATA.md) for the format and the include
+chain). What is specific to gems is *which file*:
+
+| Gem | Scope for stat set `k` |
+|---|---|
+| active or spirit | `ActiveSkills.StatDescription`, with `statset_0` in the path replaced by `statset_k` |
+| support | `Data/StatDescriptions/gem_stat_descriptions.csd` |
+| support effect carrying the `meta` tag | `Data/StatDescriptions/meta_gem_stat_descriptions.csd` (no live gem takes this branch in 1.0.0.1) |
+
+`ActiveSkills.StatDescription` points at a skill-specific file in most cases
+(`.../specific_skill_stat_descriptions/firebolt.csd`) and at the shared
+`skill_stat_descriptions.csd` otherwise; 640 distinct paths across 1 430 rows.
+Skills with several stat sets give a `.../ice_nova/statset_0.csd` path, and the
+sibling files `statset_1.csd`, `statset_2.csd` hold the wording of the other
+sets. 103 of the 641 live active and spirit gems use a `statset_0` path. If the
+numbered file does not exist, the extractor falls back to the path as written.
+
+A scope is a chain: the file, then the files it includes (the include and
+fallback rules are in the shared document). Lines come out in the game's
+order, included files first. A stat that the chain never describes, or one it
+marks `no_description`, produces no line, which is how internal stats stay out
+of the tooltip. A set labelled `Hidden` is skipped in the output but still
+counts when numbering `statset_k`.
+
+## Quality
+
+`GrantedEffectQualityStats` has at most one row per granted effect (607 rows).
+
+| Column | Meaning |
+|---|---|
+| `GrantedEffect` | the effect |
+| `Stats` + `StatsValuesPermille` | bonus stats and their value **per 1 quality, in thousandths** (Arc: `number_of_chains`, 100) |
+| `ApplyToStatSets` | which sets the bonus belongs to; empty means the first |
+| `AltStats`, `AltStatValuesPermille`, `AltApplyToStatSets` | the alternate quality (Gemling). Not read |
+
+At quality 20 the bonus is `trunc(permille × 20 / 1000)`: Arc gets 2 chains
+(`100 × 20 / 1000`), Ice Nova's `1000` gives 20 (% more damage against chilled
+enemies). Each bonus stat is rendered on its own with the quality flag set, in
+the scope of the first set it applies to. Supports have no quality bonus in
+the extractor even if a row exists.
+
+## Requirements and the level curve
+
+Two different things are called a requirement.
+
+**Attribute weights** are static: `SkillGems.*RequirementPercent`. A gem is
+"100% Intelligence" or a mix.
+
+**The curve** gives, per gem level, the character level a player needs and the
+attribute points that implies:
+
+```mermaid
+flowchart LR
+    gem["SkillGems<br/>ItemExperienceType"]
+    exp["ItemExperiencePerLevel<br/>ItemCurrentLevel to Level"]
+    perlevel["GrantedEffectsPerLevel<br/>Level"]
+
+    gem -- ItemExperienceType --> exp
+    perlevel -- "Level = ItemCurrentLevel" --> exp
+```
+
+| Column | Meaning |
+|---|---|
+| `ItemExperienceType` | a ladder id (0 to 47) |
+| `ItemCurrentLevel` | the gem level, from 1 |
+| `Level` | the character level needed for it |
+
+The ladder most gems use is type `0` (851 of 1 492 rows, 20 rows): gem levels
+1 to 20 need character levels `0, 3, 6, 10, 14, 18, 22, 26, 31, 36, 41, 46, 52,
+58, 64, 66, 72, 78, 84, 90`. Type `17` (539 live supports and one active gem)
+has one row with `Level` 0, so those gems have no level requirement from it.
+The other ladders are short (1 to 10 rows) and serve a handful of gems each;
+types 1 to 30 hold `Level` 0 throughout, types 32 to 45 one row each with
+`Level` 3 up to 64.
+
+The extractor walks a gem's `GrantedEffectsPerLevel` rows in level order and
+looks each up in its ladder. Three consequences:
+
+- a gem level the ladder does not list (Arc has 40 levels, the ladder 20) gets
+  0, and the running maximum keeps the previous value, so Arc stays at
+  character level 90 from gem level 20 to 40;
+- the result never drops below 1 (`Level` 0 for gem level 1);
+- `SkillGems.MinLevelReq` (Arc: 15) is a different number and is not part of
+  this curve.
+
+The attribute points per level come from Path of Building's formula, not from
+a table:
+
+```
+requirement = round((5 + (characterLevel - 3) * 1.7) * (percent / 100) ^ 0.9) + 4
+result      = requirement < 8 ? 0 : requirement
+```
+
+with 0 for a support and for a 0% attribute. Arc at gem level 20 (character
+level 90, 100% Intelligence) needs 157 Intelligence. The formula exists in
+Path of Building's `calcLib.getGemStatRequirement` and nowhere in the game
+tables.
+
+## Art
+
+| What | Where it comes from |
+|---|---|
+| active and spirit gem icon | `ActiveSkills.Icon_DDSFile`, a direct DDS path (`Art/2DArt/SkillIcons/SorceressArc.dds`) |
+| support gem icon | `SupportGems.Icon` via `SupportGems.SkillGem` = the `SkillGems` row index |
+| hover background | `SkillGems.UI_Image`, a sprite name |
+
+```mermaid
+flowchart LR
+    gem["SkillGems"]
+    asi["ActiveSkills.Icon_DDSFile"]
+    sup["SupportGems.Icon"]
+    ui["SkillGems.UI_Image"]
+    index["art/uiimages1.txt"]
+
+    gem -- "active, spirit" --> asi
+    gem -- "support, SkillGem" --> sup
+    gem --> ui
+    ui -- sprite name --> index
+```
+
+**The icon is the skill's, not the item's.** The art of the gem item itself
+(the `ItemVisualIdentity` of its base item) is not used; what a build planner
+shows is the skill icon from `ActiveSkills`, or for a support the icon in
+`SupportGems`. Almost all of them sit under `Art/2DArt/SkillIcons/` (supports
+under `.../SkillIcons/Support/`). Exceptions in 1.0.0.1: four skills use a buff
+icon under `Art/2DArt/BuffIcons/` (Consecrate, Beetle Swarm, Batwing Brume,
+Engulf in Darkness), and one lineage support (Oisín's Oath) a gem item texture
+under `Art/2DItems/Gems/`.
+
+**`SupportGems` is not complete.** It has 734 rows against 708 live supports,
+and 703 of the live supports have a row; 5 live supports have none
+(Enervation, Chance to Freeze, Invocation, Spreading Frost, Infusion). 34 more
+rows have an empty `Icon`. Together that leaves 39 gems with a null `icon`, all
+supports.
+
+**`UI_Image` is a sprite name** in 1.0.0.1, e.g.
+`Art/2DArt/UIImages/InGame/SmartHover/GemHoverImage/GemHoverImageArc` with no
+extension. It is resolved through `art/uiimages1.txt` to a DDS and a rectangle
+(see [`../poe2-ggpk/DATA.md`](../poe2-ggpk/DATA.md)). Older patches stored a DDS
+path here, and the extractor accepts both by looking at the extension. 99 of
+1 349 live gems have one, none of them supports.
+
+## Pitfalls
+
+- **The name is not in the effect.** `GemEffects.Name` and `SupportName` are
+  empty on every row; use `BaseItemTypes.Name`. `ActiveSkills.DisplayedName` is
+  usually the same but belongs to the skill, not the item.
+- **Three different level keys.** `GrantedEffectsPerLevel` uses `Level` and a
+  granted-effect row; `GrantedEffectStatSetsPerLevel` uses `GemLevel` and a
+  stat-set row. `GrantedEffects.StatSet` is a row index of its own, not the
+  effect's index (Arc is effect 60 with stat set 68). Mixing them up reads valid
+  rows of the wrong gem.
+- **Two per-level tables, two level lists.** Arc has 40 rows in both, but the
+  extractor drives the level list from the stat-set table and reads cost and
+  timing from `GrantedEffectsPerLevel` by matching `Level`; a level missing there
+  gives a null cost.
+- **Supports still have a curve row.** Every live gem has at least one
+  `GrantedEffectsPerLevel` row (696 gems have exactly one), so the output has a
+  requirement entry for every gem in 1.0.0.1.
+- **`ActorLevel` is not a requirement.** In `GrantedEffectsPerLevel` it is a
+  float (Arc level 2: 3.452), not the character level.
+- **Meta gems are spirit gems, not supports.** `GemType 2`, `IsSupport` false,
+  tag `meta`.
+- **Stat order lies.** The order of `FloatStats` is not the order of the
+  tooltip. Render through the description file and use its order.
+- **Hover art form changed once.** DDS path in older patches, sprite name now.
+  Do not assume either.
+- **Column renames and rows that grew.** 1.0 renamed
+  `GrantedEffectsPerLevel.EffectOnPlayer` to `ReservationMultiplier`, and four
+  gem tables (`ActiveSkills`, `GrantedEffectsPerLevel`, `GemEffects`,
+  `GrantedEffectStatSets`) grew wider than dat-schema describes; the columns
+  read here still decode correctly. See
+  [Tables](../poe2-ggpk/DATA.md#tables) in the shared basics.
+- **Not here: the displayed tier.** The tier a tooltip shows is not
+  `SkillGems.Tier` (0 to 3) and not the `UncutGemTiers` ladder (which describes
+  the currency item). Where it comes from is unresolved.
+
+## How this was verified
+
+- Every claim above was checked against the decoded 1.0.0.1 tables (row counts,
+  column values, joins), following real gems through the chain: Arc and Ice
+  Nova for active skills with quality and extra stat sets, Fire Attunement for
+  a support.
+- The extractor's own output on 1.0.0.1 (1 349 gems, 1 349 requirement curves,
+  1 349 scaling entries, 160 with additional stat sets, 475 with quality
+  bonuses) was compared with the tables above. The package's comparison with
+  Path of Building's gem tooltips, level for level, is described in its README
+  and was not repeated for this document.
+- The requirement formula is ported from Path of Building's
+  `calcLib.getGemStatRequirement`; the level curve follows its skill export.

@@ -214,6 +214,10 @@ only one the CDN still has; `--tables` must be decoded from that same patch.
 
 ## How it works
 
+Where each piece of data lives in the game files, what the columns mean and how
+they join is mapped in
+[DATA.md](https://github.com/rajtik76/poe2-toolkit/blob/main/packages/poe2-item-extractor/DATA.md).
+
 > **Required tables.** `buildItems` reads these GGPK tables through the source:
 > `BaseItemTypes`, `ItemClasses`, `ItemVisualIdentity`, `AttributeRequirements`,
 > `ArmourTypes`, `ShieldTypes`, `WeaponTypes`, `ItemSpirit`, `Tags`,
