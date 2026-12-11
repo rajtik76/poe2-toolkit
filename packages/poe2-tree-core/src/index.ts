@@ -52,6 +52,7 @@ export {
   ascendancyStartNode,
   buildAscendancyGraph,
   buildTreeGraph,
+  chooseVariant,
   clearAscendancyAllocation,
   freshAllocation,
   isUnlocked,
@@ -64,6 +65,8 @@ export {
   weaponSetRemovalSet,
 } from './scene/allocate.js';
 export { WEAPON_SETS, weaponSetCount, weaponSetPointBonus } from './scene/weaponSets.js';
+export { allocatedVariantOption, alternateClassStarts, chosenVariantOption } from './scene/variants.js';
+export type { VariantChoices } from './scene/variants.js';
 export type { AllocationOutcome, TreeGraph, WeaponSetAllocation } from './scene/allocate.js';
 export { placeConnection } from './scene/connections.js';
 export { classifyNode, nodeTargetSize } from './scene/nodeSize.js';

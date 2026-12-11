@@ -1,0 +1,165 @@
+import { describe, expect, it } from 'vitest';
+import { normalizeGggTree } from '../src/ggg/normalize.js';
+import type { GggTreeJson } from '../src/ggg/normalize.js';
+import {
+  alternateClassStarts,
+  buildScene,
+  chooseVariant,
+  chosenVariantOption,
+  toggleAllocationInMode,
+  toggleAscendancyAllocation,
+} from '../src/index.js';
+import type { ClassDef, TreeData, TreeNode } from '../src/index.js';
+
+function node(skill: number, connections: number[], extra: Partial<TreeNode> = {}): TreeNode {
+  return { skill, group: 0, orbit: 0, orbitIndex: 0, x: 0, y: 0, connections: connections.map((id) => ({ id })), name: '', icon: '', stats: [], ...extra };
+}
+
+const SORCERESS_PATH = 900;
+const WARRIOR_PATH = 901;
+
+/**
+ * Ranger start (0) - 1; the Warrior's start (10) - 11 - 12, out of the Ranger's reach. Pathfinder: start (100) -
+ * Path Seeker (101), a variant node whose picks open the Sorceress's or the Warrior's start, as in 1.0.
+ */
+function pathfinderData(): TreeData {
+  const asc = (skill: number, connections: number[], extra: Partial<TreeNode> = {}): TreeNode =>
+    node(skill, connections, { ascendancyName: 'Pathfinder', ...extra });
+
+  return {
+    version: '1_0',
+    constants: { centreInnerRadius: 130 },
+    groups: { 0: { x: 0, y: 0, orbits: [0], nodes: [] } },
+    nodes: {
+      0: node(0, [1], { classesStart: ['Ranger'] }),
+      1: node(1, [0]),
+      10: node(10, [11], { classesStart: ['Warrior'] }),
+      11: node(11, [10, 12]),
+      12: node(12, [11]),
+      100: asc(100, [101], { isAscendancyStart: true }),
+      101: asc(101, [100], {
+        name: 'Path Seeker',
+        icon: 'Art/Seeker.png',
+        isMultipleChoiceVariant: true,
+        options: [
+          { id: SORCERESS_PATH, name: 'Path of the Sorceress', icon: 'Art/Sorc.png', stats: ["Can Allocate Passive Skills from the Sorceress's starting point"] },
+          { id: WARRIOR_PATH, name: 'Path of the Warrior', icon: 'Art/War.png', stats: ["Can Allocate Passive Skills from the Warrior's starting point", 'Grants 4 Passive Skill Points'] },
+        ],
+      }),
+    },
+    classes: [
+      { name: 'Ranger', startNode: 0, ascendancies: [] } as unknown as ClassDef,
+      { name: 'Warrior', startNode: 10, ascendancies: [] } as unknown as ClassDef,
+    ],
+    jewelSlots: [],
+    bounds: { minX: 0, minY: 0, maxX: 1, maxY: 1 },
+  };
+}
+
+describe('chosenVariantOption', () => {
+  const seeker = pathfinderData().nodes[101]!;
+
+  it('shows the node itself while it is unallocated and unpicked', () => {
+    expect(chosenVariantOption(seeker, undefined, false)).toBeUndefined();
+  });
+
+  it('takes the first pick once allocated, as PoB does', () => {
+    expect(chosenVariantOption(seeker, undefined, true)?.id).toBe(SORCERESS_PATH);
+  });
+
+  it('takes the picked variant', () => {
+    expect(chosenVariantOption(seeker, { 101: WARRIOR_PATH }, true)?.id).toBe(WARRIOR_PATH);
+  });
+
+  it('is nothing for a plain node', () => {
+    expect(chosenVariantOption(pathfinderData().nodes[1]!, { 1: 5 }, true)).toBeUndefined();
+  });
+});
+
+describe('alternateClassStarts', () => {
+  it("opens the picked path's class start", () => {
+    expect(alternateClassStarts(pathfinderData(), [101], { 101: WARRIOR_PATH })).toEqual([10]);
+  });
+
+  it('opens nothing for a class the tree lacks', () => {
+    expect(alternateClassStarts(pathfinderData(), [101], {})).toEqual([]);
+  });
+});
+
+describe("chooseVariant on Pathfinder's paths", () => {
+  const data = pathfinderData();
+  const seeker = toggleAscendancyAllocation(data, 'Pathfinder', { allocated: [], weaponSets: {} }, 101, 0);
+  const warrior = chooseVariant(data, seeker, 101, WARRIOR_PATH, 0);
+
+  it('records the pick', () => {
+    expect(warrior).toEqual({ allocated: [101], weaponSets: {}, variantChoices: { 101: WARRIOR_PATH } });
+  });
+
+  it("roots main-tree nodes at the picked path's class start", () => {
+    expect(toggleAllocationInMode(data, 0, seeker, 12, 0)).toBe(seeker);
+
+    const next = toggleAllocationInMode(data, 0, warrior, 12, 0);
+    expect(next.allocated.sort((a, b) => a - b)).toEqual([11, 12, 101]);
+    expect(next.variantChoices).toEqual({ 101: WARRIOR_PATH });
+  });
+
+  it('drops them when another path is picked', () => {
+    const rooted = toggleAllocationInMode(data, 0, warrior, 12, 0);
+    const next = chooseVariant(data, rooted, 101, SORCERESS_PATH, 0);
+    expect(next).toEqual({ allocated: [101], weaponSets: {}, variantChoices: { 101: SORCERESS_PATH } });
+  });
+
+  it('drops the pick and what it rooted with the node', () => {
+    const rooted = toggleAllocationInMode(data, 0, warrior, 12, 0);
+    const next = toggleAscendancyAllocation(data, 'Pathfinder', rooted, 101, 0);
+    expect(next).toEqual({ allocated: [], weaponSets: {}, variantChoices: {} });
+  });
+
+  it('changes nothing for an unallocated node or an unknown pick', () => {
+    const empty = { allocated: [], weaponSets: {} };
+    expect(chooseVariant(data, empty, 101, WARRIOR_PATH, 0)).toBe(empty);
+    expect(chooseVariant(data, seeker, 101, 12345, 0)).toBe(seeker);
+  });
+
+  it("draws the picked path's icon", () => {
+    // No classes: the hub layout needs their art, the icon pick does not.
+    const scene = buildScene({ ...data, classes: [] }, { allocation: { allocated: warrior.allocated, variantChoices: { 101: WARRIOR_PATH } } });
+    expect(scene.nodes.find((placed) => placed.skill === 101)?.icon).toBe('Art/War.png');
+  });
+});
+
+describe('normalizeGggTree variant nodes', () => {
+  const raw: GggTreeJson = {
+    groups: { 1: { x: 0, y: 0, orbits: [0], nodes: [16433] } },
+    nodes: {
+      16433: {
+        skill: 16433, group: 1, orbit: 0, orbitIndex: 0, x: 0, y: 0, name: 'Path Seeker', icon: 'Art/Seeker.png', stats: [],
+        isMultipleChoiceVariant: true,
+        variantEffects: [
+          { effect: 12795, stats: ["Can Allocate Passive Skills from the Sorceress's starting point"] },
+          { effect: 57253, stats: ["Can Allocate Passive Skills from the Warrior's starting point"] },
+        ],
+      },
+    },
+    classes: [],
+    skillOverrides: {
+      57253: {
+        skill: 57253, name: 'Path of the Warrior', icon: 'Art/War.png',
+        stats: ["Can Allocate Passive Skills from the Warrior's starting point", 'Grants Skill: <underline>{Into The Shadows}'],
+      },
+    },
+    min_x: 0, min_y: 0, max_x: 1, max_y: 1,
+  };
+
+  it('turns the picks into options, in order, with name, icon and stats from the overrides', () => {
+    const seeker = normalizeGggTree(raw, '1_0').nodes[16433]!;
+    expect(seeker.isMultipleChoiceVariant).toBe(true);
+    expect(seeker.options).toEqual([
+      { id: 12795, name: '', icon: '', stats: ["Can Allocate Passive Skills from the Sorceress's starting point"] },
+      {
+        id: 57253, name: 'Path of the Warrior', icon: 'Art/War.png',
+        stats: ["Can Allocate Passive Skills from the Warrior's starting point", 'Grants Skill: Into The Shadows'],
+      },
+    ]);
+  });
+});

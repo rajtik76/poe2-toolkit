@@ -268,10 +268,17 @@ interface BuildAllocation {
   allocated: number[];             // allocated skill ids (basic + every weapon set)
   weaponSets?: Record<number, 1 | 2 | 3>; // node id -> weapon set; absent = basic/shared
   attributeChoices?: Record<number, 'str' | 'dex' | 'int'>;
+  variantChoices?: Record<number, number>; // variant node id -> skill id of the picked effect
   jewels?: Record<number, JewelInfo>; // display-only, keyed by socket node id
   treeVersion?: string;
 }
 ```
+
+`variantChoices` holds the picks of 1.0's variant nodes (`isMultipleChoiceVariant`:
+Pathfinder's "Path Seeker", Infernal Covenant, ...), whose `options` list the
+picks in game order. As in PoB, an allocated variant node without an entry takes
+its first option; `chosenVariantOption` / `allocatedVariantOption` resolve which
+one shows, and `buildScene` draws its icon.
 
 `attributeChoices` lets a generic `+attribute` node render its chosen Str/Dex/Int
 icon and stat instead of the generic "any". `jewels` is display-only metadata
@@ -319,9 +326,13 @@ The model follows Path of Building's `PassiveSpec`, rule for rule, and
 
 - **Connected:** a basic node reaches the class start through basic nodes alone,
   a weapon-set node through basic nodes and its own set. An ascendancy node
-  reaches its ascendancy's start. An allocated ascendancy node that links into
-  the main tree (Pathfinder's "Path of the Warrior") is a start for the main
-  tree too. Free nodes (`isFreeAllocate`) always count as connected.
+  reaches its ascendancy's start. An allocated ascendancy node that opens
+  another class's start ("Can Allocate Passive Skills from the Warrior's
+  starting point", the picked variant of 1.0's Path Seeker) makes that start a
+  root for the main tree too, as PoB's `AlternateClassStart`; so does one that
+  links into the main tree (0.5's Path of the Warrior). Picking another path
+  with `chooseVariant` prunes what the old one rooted. Free nodes
+  (`isFreeAllocate`) always count as connected.
 - **Pruned:** after every change, every allocated node that is not connected
   goes, as PoB does. A stale import is cleaned on the first click, even one that
   adds nothing.
@@ -508,6 +519,10 @@ These are skipped in the scene; the data still contains them.
 | `toggleAscendancyAllocation` | Edit within one ascendancy's subgraph. |
 | `clearAscendancyAllocation` | Drop one ascendancy's allocated nodes (on ascendancy switch). |
 | `freshAllocation` | A blank allocation for a class (on class switch). |
+| `chooseVariant` | Pick a variant node's effect, pruning what the old pick rooted (a Pathfinder path's nodes). |
+| `chosenVariantOption` | The option a variant node shows, given the picks and whether it is allocated. |
+| `allocatedVariantOption` | `chosenVariantOption` for a node of a `BuildAllocation`. |
+| `alternateClassStarts` | Class starts the allocated nodes open to pathing ("Can Allocate Passive Skills from the Warrior's starting point"). |
 
 All types are exported from the main entry as well (`TreeData`, `TreeNode`,
 `Scene`, `PlacedNode`, `BuildAllocation`, `WeaponSet`, `AllocMode`,

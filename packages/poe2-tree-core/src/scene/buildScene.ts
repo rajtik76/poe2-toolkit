@@ -19,6 +19,7 @@ import { ascendancyStartNode, isUnlocked } from './allocate.js';
 import { activeOverrides } from './ascendancy.js';
 import { placeConnection } from './connections.js';
 import { classifyNode, nodeTargetSize } from './nodeSize.js';
+import { allocatedVariantOption } from './variants.js';
 
 export function buildScene(data: TreeData, opts: SceneOptions = {}): Scene {
   const allocated = new Set(opts.allocation?.allocated ?? []);
@@ -104,8 +105,12 @@ export function buildScene(data: TreeData, opts: SceneOptions = {}): Scene {
       x: position.x,
       y: position.y,
       kind: classifyNode(node),
-      // Attribute choice wins, then the class override, then the base icon.
-      icon: chosenAttributeOption(node, opts.allocation)?.icon || overrideIcon || node.icon,
+      // An attribute or variant pick wins, then the class override, then the base icon.
+      icon:
+        chosenAttributeOption(node, opts.allocation)?.icon ||
+        allocatedVariantOption(node, opts.allocation)?.icon ||
+        overrideIcon ||
+        node.icon,
       // The game draws each sprite at 2*width centred on the node, so the world diameter is twice the target width.
       iconSize: size.icon * 2,
       frameSize: size.overlay * 2,

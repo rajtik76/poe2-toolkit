@@ -4,7 +4,7 @@
  *  - node positions are baked (`node.x`/`node.y`), read as-is;
  *  - edges are split across `in` + `out`, merged here;
  *  - arc geometry lives in a top-level `edges` table;
- *  - attribute choices live in a global `skillOverrides` table;
+ *  - attribute choices and the picks of a variant node live in a global `skillOverrides` table;
  *  - ascendancy ids are internal (`Ranger1`), mapped to display names;
  *  - centre/ring dimensions are absent, filled from atlas frame sizes.
  */
@@ -68,6 +68,8 @@ interface GggNode {
   isAscendancyStart?: boolean;
   isMultipleChoice?: boolean;
   isMultipleChoiceOption?: boolean;
+  isMultipleChoiceVariant?: boolean;
+  variantEffects?: { effect: number | string; stats?: string[] }[];
   isFreeAllocate?: boolean;
   containJewelSocket?: boolean;
   applyToArmour?: boolean;
@@ -121,6 +123,15 @@ export function normalizeGggTree(raw: GggTreeJson, version: string): TreeData {
   const classNames = raw.classes.map((cls) => cls.name);
   const edgeArcs = mapEdgeArcs(raw.edges);
   const nodes = normalizeNodes(raw, ascendancyNames, attributeOptions, classNames, edgeArcs);
+
+  for (const [key, node] of Object.entries(raw.nodes)) {
+    const options = variantOptions(node, raw.skillOverrides);
+
+    if (options.length > 0) {
+      nodes[node.skill ?? Number(key)]!.options = options;
+    }
+  }
+
   const ascendancyStarts = mapAscendancyStarts(raw.nodes);
   const startNodeByClass = mapClassStartNodes(raw.nodes);
 
@@ -231,6 +242,7 @@ function normalizeNode(
     ...(raw.isGenericAttribute ? { isAttribute: true } : {}),
     ...(raw.isMultipleChoice ? { isMultipleChoice: true } : {}),
     ...(raw.isMultipleChoiceOption ? { isMultipleChoiceOption: true } : {}),
+    ...(raw.isMultipleChoiceVariant ? { isMultipleChoiceVariant: true } : {}),
     ...(raw.isFreeAllocate ? { isFreeAllocate: true } : {}),
     ...(raw.containJewelSocket ? { containJewelSocket: true } : {}),
     ...(raw.applyToArmour ? { applyToArmour: true } : {}),
@@ -294,6 +306,25 @@ function mapAttributeOptions(overrides: Record<string, GggSkillOverride> | undef
       icon: override.icon ?? '',
     }))
     .sort((a, b) => orderIndex(a.name) - orderIndex(b.name));
+}
+
+/** A variant node's picks in game order: name and icon from `skillOverrides`, stats from there too when it has them. */
+function variantOptions(node: GggNode, overrides: Record<string, GggSkillOverride> | undefined): NodeOption[] {
+  if (!node.isMultipleChoiceVariant) {
+    return [];
+  }
+
+  return (node.variantEffects ?? []).map((variant) => {
+    const id = Number(variant.effect);
+    const override = overrides?.[String(id)];
+
+    return {
+      id,
+      name: override?.name ?? '',
+      stats: cleanStats(override?.stats ?? variant.stats),
+      icon: override?.icon ?? '',
+    };
+  });
 }
 
 function orderIndex(name: string): number {

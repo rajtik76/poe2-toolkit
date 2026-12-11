@@ -65,6 +65,8 @@ export interface TreeNode {
   isMultipleChoice?: boolean;
   /** One pick of a {@link TreeNode.isMultipleChoice} parent; costs no ascendancy point. */
   isMultipleChoiceOption?: boolean;
+  /** 1.0: one node whose effect is picked among its {@link TreeNode.options} (Pathfinder's "Path Seeker"). */
+  isMultipleChoiceVariant?: boolean;
   /** Costs no passive point. */
   isFreeAllocate?: boolean;
   /** Holds a jewel socket, so it is always basic (shared by every weapon set). */
@@ -78,7 +80,7 @@ export interface TreeNode {
   ascendancyName?: string;
   flavourText?: string;
   recipe?: string[];
-  /** Attribute nodes: the interchangeable choices. */
+  /** Attribute nodes: the interchangeable choices. Variant nodes: the picks, in game order. */
   options?: NodeOption[];
   /** GGG `unlockConstraint`: hidden in the default tree, shown only when unlocked. */
   conditional?: boolean;
@@ -89,7 +91,7 @@ export interface TreeNode {
   classesStart?: string[];
 }
 
-/** One selectable variant of an attribute node. */
+/** One selectable variant of an attribute or variant node. */
 export interface NodeOption {
   /** Skill id of the underlying node. */
   id: number;
@@ -350,6 +352,11 @@ export interface BuildAllocation {
   weaponSets?: Record<number, WeaponSet>;
   /** Node id -> chosen attribute of a generic +attribute node. */
   attributeChoices?: Record<number, AttributeChoice>;
+  /**
+   * Variant node id -> skill id of the picked effect (one of its `options`). An allocated variant node without an
+   * entry takes its first option, as in PoB.
+   */
+  variantChoices?: Record<number, number>;
   /** Keyed by socket node id. Display-only. */
   jewels?: Record<number, JewelInfo>;
   /** Tree/patch version the allocation was made against, e.g. "0_5". */

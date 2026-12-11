@@ -1,0 +1,64 @@
+/**
+ * 1.0 variant nodes (Pathfinder's "Path Seeker", Infernal Covenant, ...): one node whose effect the player picks among
+ * its {@link TreeNode.options}. As in PoB, an allocated variant node without a pick takes the first one.
+ */
+
+import type { BuildAllocation, NodeOption, TreeData, TreeNode } from '../types.js';
+
+/** Node id -> skill id of the picked variant effect. */
+export type VariantChoices = Readonly<Record<number, number>>;
+
+/** PoB's `AlternateClassStart` mod: the stat a Pathfinder path grants. */
+const ALTERNATE_CLASS_START = /^can allocate passive skills from the (.+)'s starting point$/i;
+
+/**
+ * The variant a variant node shows: the picked one, else the first while the node is allocated (PoB picks it on
+ * allocation), else none, so an unallocated node shows itself.
+ */
+export function chosenVariantOption(
+  node: TreeNode,
+  choices: VariantChoices | undefined,
+  allocated: boolean,
+): NodeOption | undefined {
+  if (!node.isMultipleChoiceVariant || !node.options?.length) {
+    return undefined;
+  }
+
+  const choice = choices?.[node.skill];
+
+  return node.options.find((option) => option.id === choice) ?? (allocated ? node.options[0] : undefined);
+}
+
+/** {@link chosenVariantOption} for a node of `allocation`. */
+export function allocatedVariantOption(node: TreeNode, allocation: BuildAllocation | undefined): NodeOption | undefined {
+  return chosenVariantOption(node, allocation?.variantChoices, !!allocation?.allocated.includes(node.skill));
+}
+
+/**
+ * Class starts the allocated nodes open to pathing ("Can Allocate Passive Skills from the Warrior's starting point"),
+ * read off each node's effective stats: a variant node's pick, else its own lines.
+ */
+export function alternateClassStarts(data: TreeData, allocated: Iterable<number>, choices: VariantChoices | undefined): number[] {
+  const starts = new Set<number>();
+
+  for (const id of allocated) {
+    const node = data.nodes[id];
+
+    if (!node) {
+      continue;
+    }
+
+    const stats = chosenVariantOption(node, choices, true)?.stats ?? node.stats;
+
+    for (const line of stats) {
+      const className = ALTERNATE_CLASS_START.exec(line.trim())?.[1];
+      const start = data.classes.find((cls) => cls.name.toLowerCase() === className?.toLowerCase())?.startNode;
+
+      if (start !== undefined) {
+        starts.add(start);
+      }
+    }
+  }
+
+  return [...starts];
+}

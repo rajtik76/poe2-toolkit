@@ -19,6 +19,8 @@
 
 import type { AllocMode, BuildAllocation, TreeData, TreeNode, WeaponSet } from '../types.js';
 import { ascendancyNodeOwner } from './ascendancy.js';
+import { alternateClassStarts } from './variants.js';
+import type { VariantChoices } from './variants.js';
 import { WEAPON_SETS } from './weaponSets.js';
 
 export type TreeGraph = Map<number, Set<number>>;
@@ -26,9 +28,17 @@ export type TreeGraph = Map<number, Set<number>>;
 export interface WeaponSetAllocation {
   allocated: number[];
   weaponSets: Record<number, WeaponSet>;
+  /** Picks of the allocated variant nodes, see {@link BuildAllocation.variantChoices}. Kept only for allocated nodes. */
+  variantChoices?: Record<number, number>;
 }
 
 type WeaponSets = Readonly<Record<number, WeaponSet>>;
+
+/** What pruning reads besides the allocated ids: the weapon-set tags and the variant picks (a Pathfinder path roots). */
+interface Picks {
+  weaponSets: WeaponSets;
+  variantChoices?: VariantChoices;
+}
 
 /** Shared empty set, so the common (unblocked) path avoids an allocation. */
 const EMPTY_SET: ReadonlySet<number> = new Set();
@@ -353,9 +363,11 @@ function ascendancyKept(data: TreeData, allocated: ReadonlySet<number>): Set<num
 }
 
 /** The allocated nodes still connected to a start under PoB's rules (see the module doc). Locks play no part. */
-function connected(data: TreeData, graph: TreeGraph, startNode: number, allocated: ReadonlySet<number>, weaponSets: WeaponSets): Set<number> {
+function connected(data: TreeData, graph: TreeGraph, startNode: number, allocated: ReadonlySet<number>, picks: Picks): Set<number> {
+  const { weaponSets } = picks;
   const kept = ascendancyKept(data, allocated);
-  const gates = [...kept].filter((id) => indexOf(data).gateways.has(id));
+  // Main-tree roots an allocated ascendancy node opens: a node linked into the main tree, or another class's start.
+  const gates = [...[...kept].filter((id) => indexOf(data).gateways.has(id)), ...alternateClassStarts(data, kept, picks.variantChoices)];
   const conditionals = [...allocated].filter((id) => {
     const node = data.nodes[id];
 
@@ -403,14 +415,14 @@ function settle(
   graph: TreeGraph,
   startNode: number,
   allocated: ReadonlySet<number>,
-  weaponSets: WeaponSets,
+  picks: Picks,
   removed: Iterable<number> = [],
 ): Set<number> {
   const gone = new Set(removed);
   let keep = new Set([...allocated].filter((id) => !gone.has(id)));
 
   for (;;) {
-    const kept = connected(data, graph, startNode, keep, weaponSets);
+    const kept = connected(data, graph, startNode, keep, picks);
     const dropped = [...keep].filter((id) => !kept.has(id));
 
     for (const id of dropped) {
@@ -432,17 +444,26 @@ function settle(
   }
 }
 
-/** `alloc` cut down to `keep`, its weapon-set tags included. */
+/** `alloc` cut down to `keep`, its weapon-set tags and variant picks included. */
 function keepOnly(alloc: WeaponSetAllocation, keep: ReadonlySet<number>): WeaponSetAllocation {
   const weaponSets: Record<number, WeaponSet> = {};
+  const variantChoices: Record<number, number> = {};
 
   for (const id of alloc.allocated) {
     if (keep.has(id) && alloc.weaponSets[id] !== undefined) {
       weaponSets[id] = alloc.weaponSets[id]!;
     }
+
+    if (keep.has(id) && alloc.variantChoices?.[id] !== undefined) {
+      variantChoices[id] = alloc.variantChoices[id]!;
+    }
   }
 
-  return { allocated: alloc.allocated.filter((id) => keep.has(id)), weaponSets };
+  return {
+    allocated: alloc.allocated.filter((id) => keep.has(id)),
+    weaponSets,
+    ...(alloc.variantChoices ? { variantChoices } : {}),
+  };
 }
 
 interface Plan {
@@ -464,7 +485,7 @@ function plan(
   mode: AllocMode,
 ): Plan | null {
   const node = data.nodes[target];
-  const kept = settle(data, graph, startNode, new Set(current.allocated), current.weaponSets);
+  const kept = settle(data, graph, startNode, new Set(current.allocated), current);
   const base = keepOnly(current, kept);
   const locked = lockedNodes(data, kept);
 
@@ -484,7 +505,7 @@ function plan(
   }
 
   const index = indexOf(data);
-  const gates = open.filter((id) => index.gateways.has(id));
+  const gates = [...open.filter((id) => index.gateways.has(id)), ...alternateClassStarts(data, open, base.variantChoices)];
   const unlocked = index.conditionals.filter((cond) => !locked.has(cond.skill) && isWalkable(cond, startNode)).map((cond) => cond.skill);
   const walk = withNodes(graph, data, [...unlocked, ...gates]);
   const main = open.filter((id) => !data.nodes[id]?.ascendancyName);
@@ -527,14 +548,14 @@ function apply(data: TreeData, graph: TreeGraph, startNode: number, p: Plan, mod
     delete weaponSets[id];
   }
 
-  const next = { allocated: [...p.base.allocated, ...p.add], weaponSets };
+  const next: WeaponSetAllocation = { ...p.base, allocated: [...p.base.allocated, ...p.add], weaponSets };
   const ids = new Set(next.allocated);
   const siblings = p.add
     .filter((id) => data.nodes[id]?.isMultipleChoiceOption)
     .flatMap((id) => choiceSiblings(data, id))
     .filter((id) => ids.has(id));
 
-  return keepOnly(next, settle(data, graph, startNode, ids, weaponSets, siblings));
+  return keepOnly(next, settle(data, graph, startNode, ids, next, siblings));
 }
 
 /** The other options of every multiple-choice parent `option` hangs off. */
@@ -635,7 +656,8 @@ function outcomeOf(current: WeaponSetAllocation, next: WeaponSetAllocation, prom
  * What a click on the allocated main-tree `target` removes under weapon-set rules, given the main-tree `graph` and the
  * class start as `startNode`: the target, the conditional nodes it helps
  * unlock, and every node then left unconnected (PoB prunes those after any change, so a stale import goes too).
- * Exposed so the hover preview shows exactly what a click removes.
+ * Exposed so the hover preview shows exactly what a click removes. Pass the build's `variantChoices` when a variant
+ * pick roots main-tree nodes (a Pathfinder path); without them an allocated variant node counts as its first pick.
  */
 export function weaponSetRemovalSet(
   graph: TreeGraph,
@@ -644,12 +666,13 @@ export function weaponSetRemovalSet(
   weaponSets: WeaponSets,
   target: number,
   data: TreeData,
+  variantChoices?: VariantChoices,
 ): Set<number> {
   if (!allocated.has(target) || isStart(data, startNode, target) || data.nodes[target]?.ascendancyName) {
     return new Set();
   }
 
-  const keep = settle(data, graph, startNode, allocated, weaponSets, [target]);
+  const keep = settle(data, graph, startNode, allocated, { weaponSets, ...(variantChoices ? { variantChoices } : {}) }, [target]);
 
   return new Set([...allocated].filter((id) => !keep.has(id)));
 }
@@ -684,7 +707,7 @@ function toggle(
 
   if (editable && !isStart(data, startNode, target)) {
     if (allocated.has(target)) {
-      return keepOnly(current, settle(data, graph, startNode, allocated, current.weaponSets, [target]));
+      return keepOnly(current, settle(data, graph, startNode, allocated, current, [target]));
     }
 
     const p = plan(data, graph, startNode, current, target, mode);
@@ -694,7 +717,7 @@ function toggle(
     }
   }
 
-  const kept = settle(data, graph, startNode, allocated, current.weaponSets);
+  const kept = settle(data, graph, startNode, allocated, current);
 
   return kept.size === allocated.size ? current : keepOnly(current, kept);
 }
@@ -760,5 +783,34 @@ export function clearAscendancyAllocation(
   const allocated = new Set(current.allocated);
   const removed = current.allocated.filter((id) => data.nodes[id]?.ascendancyName === owner);
 
-  return keepOnly(current, settle(data, buildTreeGraph(data, mainStart, allocated), mainStart, allocated, current.weaponSets, removed));
+  return keepOnly(current, settle(data, buildTreeGraph(data, mainStart, allocated), mainStart, allocated, current, removed));
+}
+
+/**
+ * Picks `effect` (one of its `options`) for the variant node `node`, then prunes what the old pick rooted: a Pathfinder
+ * path's main-tree nodes go when another path is picked, as PoB's `SwitchVariantNode` + rebuild does. `node` must be
+ * allocated (it starts on its first pick); anything else changes nothing. `mainStart` and `graph` as for
+ * {@link toggleAllocationInMode}.
+ */
+export function chooseVariant(
+  data: TreeData,
+  current: WeaponSetAllocation,
+  node: number,
+  effect: number,
+  mainStart: number,
+  graph: TreeGraph = buildTreeGraph(data, mainStart, new Set(current.allocated)),
+): WeaponSetAllocation {
+  const variant = data.nodes[node];
+
+  if (
+    !variant?.isMultipleChoiceVariant ||
+    !variant.options?.some((option) => option.id === effect) ||
+    !current.allocated.includes(node)
+  ) {
+    return current;
+  }
+
+  const next = { ...current, variantChoices: { ...current.variantChoices, [node]: effect } };
+
+  return keepOnly(next, settle(data, graph, mainStart, new Set(next.allocated), next));
 }
