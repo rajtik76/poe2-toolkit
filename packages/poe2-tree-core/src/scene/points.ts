@@ -16,7 +16,7 @@ export interface PointUsage {
   main: number;
   /** Ascendancy nodes that cost an ascendancy point: neither the ascendancy start nor a multiple-choice option. */
   ascendancy: number;
-  /** Allocated nodes tagged with each weapon set. */
+  /** The nodes counted in `main` that are tagged with each weapon set. */
   weaponSets: Record<WeaponSet, number>;
 }
 
@@ -30,20 +30,22 @@ export function pointUsage(data: TreeData, allocation: { allocated: readonly num
 
   for (const id of new Set(allocation.allocated)) {
     const node = data.nodes[id];
-    const set = allocation.weaponSets?.[id];
-
-    if (set !== undefined) {
-      usage.weaponSets[set]++;
-    }
 
     if (!node || node.classesStart?.length || node.isAscendancyStart || node.isFreeAllocate) {
       continue;
     }
 
-    if (!node.ascendancyName) {
-      usage.main++;
-    } else if (!node.isMultipleChoiceOption) {
-      usage.ascendancy++;
+    if (node.ascendancyName) {
+      usage.ascendancy += node.isMultipleChoiceOption ? 0 : 1;
+      continue;
+    }
+
+    usage.main++;
+    const set = allocation.weaponSets?.[id];
+
+    // Only a node that costs a point counts towards its set, so `main` less the sets never goes below what was spent.
+    if (set !== undefined) {
+      usage.weaponSets[set]++;
     }
   }
 

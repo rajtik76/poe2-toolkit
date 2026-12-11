@@ -34,9 +34,9 @@ export function effectiveStats(node: TreeNode, choices: VariantChoices | undefin
   return chosenVariantOption(node, choices, true)?.stats ?? node.stats;
 }
 
-/** The effective stat lines of the allocated nodes, a multi-line stat split into its lines and trimmed. */
-export function effectiveStatLines(data: TreeData, allocated: Iterable<number>, choices: VariantChoices | undefined): string[] {
-  return [...allocated]
+/** The effective stat lines of the allocated nodes (each counted once), a multi-line stat split into its lines and trimmed. */
+export function effectiveStatLines(data: TreeData, allocated: Iterable<number>, choices?: VariantChoices): string[] {
+  return [...new Set(allocated)]
     .flatMap((id) => {
       const node = data.nodes[id];
 

@@ -42,11 +42,20 @@ describe('pointUsage', () => {
   it('counts each node once', () => {
     expect(pointUsage(data, { allocated: [1, 1] }).main).toBe(1);
   });
+
+  it('counts a set tag only on a node that costs a point', () => {
+    const usage = pointUsage(data, { allocated: [1, 3, 999], weaponSets: { 1: 1, 3: 1, 999: 1 } });
+    expect(usage).toEqual({ main: 1, ascendancy: 0, weaponSets: { 1: 1, 2: 0, 3: 0 } });
+  });
 });
 
 describe('passivePointBonus', () => {
   it('sums "Grants N Passive Skill Point(s)" of the allocated nodes', () => {
     expect(passivePointBonus(data, [1, 2, 101])).toBe(3);
+  });
+
+  it('counts a repeated node once', () => {
+    expect(passivePointBonus(data, [2, 2])).toBe(2);
   });
 
   it('reads a variant node through its pick, the first one by default', () => {
