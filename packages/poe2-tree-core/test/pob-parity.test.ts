@@ -12,6 +12,7 @@ import {
   allocationPath,
   ascendancyOutcome,
   buildTreeGraph,
+  chooseVariant,
   clearAscendancyAllocation,
   toggleAllocationInMode,
   toggleAscendancyAllocation,
@@ -22,6 +23,7 @@ import { tree, treeDataAvailable } from './treeData.js';
 interface State {
   allocated: number[];
   weaponSets: Record<number, WeaponSet>;
+  variantChoices?: Record<number, number>;
 }
 
 const RANGER = 50459; // also the Huntress start
@@ -97,15 +99,12 @@ describe.runIf(treeDataAvailable())('allocation matches Path of Building', () =>
     });
   });
 
-  describe('jewel socket on a weapon-set path (PoB headless)', () => {
+  describe('jewel socket on a weapon-set path (PoB headless, 1_0)', () => {
     const SOCKET = 60735;
 
-    it('a set path ending at the socket keeps the path, not the socket', () => {
-      const state = toggleAllocationInMode(data, RANGER, empty, SOCKET, 1);
-      expect(state.allocated).not.toContain(SOCKET);
-      expect(state.allocated).toHaveLength(9); // PoB: 9 set I nodes
-      expect(Object.keys(state.weaponSets)).toHaveLength(9);
-      expect(allocationPath(data, RANGER, empty, SOCKET, 1)).toEqual(state.allocated);
+    it('a set click on the socket allocates nothing (PoB #2624)', () => {
+      expect(toggleAllocationInMode(data, RANGER, empty, SOCKET, 1)).toEqual(empty);
+      expect(allocationPath(data, RANGER, empty, SOCKET, 1)).toBeNull();
     });
 
     it('clicking the socket in set mode next to the set branch changes nothing', () => {
@@ -113,23 +112,45 @@ describe.runIf(treeDataAvailable())('allocation matches Path of Building', () =>
       expect(toggleAllocationInMode(data, RANGER, branch, SOCKET, 1)).toEqual(branch);
     });
 
-    it('clicking the socket in basic mode promotes the whole branch', () => {
+    // The set branch to 35901 has two equally short routes; PoB's pick depends on hash order, so only the shape is pinned.
+    it('clicking the socket in basic mode promotes the branch back to the basic tree, the tip past it stays in the set', () => {
       const branch = toggleAllocationInMode(data, RANGER, empty, 35901, 1);
       const state = toggleAllocationInMode(data, RANGER, branch, SOCKET, 0);
-      expect(state.allocated).toHaveLength(10);
-      expect(state.weaponSets).toEqual({});
+      expect(state.allocated).toContain(SOCKET);
+      expect(state.allocated).toHaveLength(14); // PoB: 14 nodes
+      expect(state.weaponSets).toEqual({ 35901: 1 });
     });
 
-    it('a basic click past the socket roots at the nearer set branch and promotes it', () => {
+    it('a basic click past the socket roots at the set branch and promotes it', () => {
       let state = alloc(RANGER, empty, 56651, 0);
       state = toggleAllocationInMode(data, RANGER, state, 35901, 1);
       const outcome = allocationOutcome(data, RANGER, state, 11825, 0);
-      expect(outcome?.add).toEqual([60735, 11825]);
+      expect(outcome?.add).toEqual([27500, 11825]);
       expect(outcome?.promote.length).toBe(8);
       state = toggleAllocationInMode(data, RANGER, state, 11825, 0);
       expect(modes(state)).toEqual(
-        [6772, 11825, 16460, 28050, 35901, 38143, 43746, 56651, 60505, 60735, 63888].map((id) => `${id}:0`),
+        [6772, 11825, 16460, 27500, 28050, 35901, 38143, 43746, 56651, 60505, 63888].map((id) => `${id}:0`),
       );
+    });
+
+    // PoB's own spec ("weapon-set allocation paths around jewel sockets"), with what PoB allocates.
+    it('a set path detours around an unallocated socket', () => {
+      let state = alloc(RANGER, empty, 3775, 0);
+      state = alloc(RANGER, state, 11153, 1);
+      expect(state.allocated).not.toContain(23788);
+      expect(modes(state)).toEqual([
+        '1140:0', '3775:0', '5049:1', '10909:0', '11153:1', '13828:0', '15507:0', '16484:0', '16489:0', '17702:0',
+        '18923:0', '20952:0', '23343:0', '24922:0', '26786:0', '34201:0', '42250:0', '45244:0', '48401:0', '48568:0',
+        '49231:1', '51048:1', '58388:0',
+      ]);
+    });
+  });
+
+  describe('weapon set III (PoB headless, 1_0)', () => {
+    it('paths and keeps set III nodes like any set', () => {
+      let state = alloc(RANGER, empty, 35660, 3);
+      state = alloc(RANGER, state, 18548, 3);
+      expect(modes(state)).toEqual(['18548:3', '35234:3', '35660:3', '56651:3']);
     });
   });
 
@@ -165,17 +186,20 @@ describe.runIf(treeDataAvailable())('allocation matches Path of Building', () =>
     });
   });
 
-  describe("Pathfinder's paths (PoB headless)", () => {
-    it('roots main-tree nodes at the chosen path and drops them when the choice changes', () => {
-      let state = asc(RANGER, 'Pathfinder', empty, 57253); // Path of the Warrior
-      expect(modes(state)).toEqual(['12183:0', '16433:0', '57253:0']);
+  describe("Pathfinder's paths (PoB headless, 1_0)", () => {
+    const SEEKER = 16433;
+    const SORCERESS_PATH = 12795;
+    const WARRIOR_PATH = 57253;
+
+    it("roots main-tree nodes at the picked path's class start and drops them when the pick changes", () => {
+      let state = asc(RANGER, 'Pathfinder', empty, SEEKER); // PoB picks the first path, the Sorceress's
+      expect(modes(state)).toEqual(['12183:0', '16433:0']); // PoB also lists the ascendancy start, 1583
+      state = chooseVariant(data, state, SEEKER, WARRIOR_PATH, RANGER);
       state = alloc(RANGER, state, 3936, 0); // Melee Damage, next to the Warrior's start
-      expect(state.allocated).toContain(3936);
-      const outcome = ascendancyOutcome(data, 'Pathfinder', state, 12795, RANGER);
-      expect(outcome?.add).toEqual([12795]);
-      expect([...(outcome?.remove ?? [])].sort((a, b) => a - b)).toEqual([3936, 57253]);
-      state = asc(RANGER, 'Pathfinder', state, 12795); // Path of the Sorceress
-      expect(modes(state)).toEqual(['12183:0', '12795:0', '16433:0']);
+      expect(modes(state)).toEqual(['3936:0', '12183:0', '16433:0']);
+      state = chooseVariant(data, state, SEEKER, SORCERESS_PATH, RANGER);
+      expect(modes(state)).toEqual(['12183:0', '16433:0']);
+      expect(state.variantChoices).toEqual({ [SEEKER]: SORCERESS_PATH });
     });
   });
 
