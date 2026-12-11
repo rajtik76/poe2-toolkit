@@ -139,7 +139,7 @@ export function grantedStats(row: PassiveSkillRow, skillGems: SkillGemRow[], bas
   }
 
   if (row.SkillPointsGranted && row.SkillPointsGranted > 0) {
-    lines.push(`Grants ${row.SkillPointsGranted} Passive Skill Point`);
+    lines.push(`Grants ${row.SkillPointsGranted} Passive Skill Point${row.SkillPointsGranted === 1 ? '' : 's'}`);
   }
 
   if (row.WeaponPointsGranted && row.WeaponPointsGranted > 0) {

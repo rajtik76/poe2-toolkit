@@ -151,11 +151,11 @@ describe('buildTree', async () => {
   it('exports a variant node with its picks in game order, and each pick as a skill override', () => {
     expect(tree.nodes[70]).toMatchObject({
       isMultipleChoiceVariant: true,
-      variantEffects: [{ effect: 71, stats: ['4% more Armour'] }, { effect: 72, stats: ['Grants 4 Passive Skill Point'] }],
+      variantEffects: [{ effect: 71, stats: ['4% more Armour'] }, { effect: 72, stats: ['Grants 4 Passive Skill Points'] }],
     });
     expect(tree.skillOverrides[72]).toEqual({
       id: 'seeker_2', skill: 72, name: 'Path of the Warrior', icon: 'Art/War.dds', isNotable: true, ascendancyId: 'Witch3',
-      stats: ['Grants 4 Passive Skill Point'],
+      stats: ['Grants 4 Passive Skill Points'],
     });
     expect(tree.nodes[71]).toBeUndefined();
   });

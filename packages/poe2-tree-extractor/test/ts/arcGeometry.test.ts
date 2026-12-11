@@ -90,6 +90,7 @@ describe('grantedStats - descriptions for granted-skill / passive-point nodes', 
 
   it('describes granted passive points', () => {
     expect(grantedStats({ SkillPointsGranted: 1 }, skillGems, baseItemTypes)).toEqual(['Grants 1 Passive Skill Point']);
+    expect(grantedStats({ SkillPointsGranted: 4 }, skillGems, baseItemTypes)).toEqual(['Grants 4 Passive Skill Points']);
   });
 
   it('returns nothing when the node grants neither', () => {
