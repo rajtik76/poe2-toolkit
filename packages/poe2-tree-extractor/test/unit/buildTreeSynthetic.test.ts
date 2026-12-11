@@ -109,6 +109,8 @@ const PASSIVES: TableRow[] = [
   // 1.0's unnamed bleeding mastery is kept; an unnamed plain node is not.
   { Id: 'mastery_bleeding81', PassiveSkillGraphId: 80, Name: '', Icon_DDSFile: 'Art/BloodMastery.dds', MasteryGroup: 0 },
   { Id: 'unnamed', PassiveSkillGraphId: 81, Name: '', Stats: [0], Stat1Value: 1 },
+  // An unreleased pick under the seeker's variant type.
+  { Id: 'seeker_dnt', PassiveSkillGraphId: 73, Name: '[DNT] Path of Nothing', Icon_DDSFile: 'Art/Dnt.dds', Ascendancy: 0 },
 ];
 
 const TABLES: Record<string, TableRow[]> = {
@@ -134,7 +136,7 @@ const TABLES: Record<string, TableRow[]> = {
   BlightCraftingRecipes: [{ BlightCraftingResult: 0, BlightCraftingItems: [0, 1, 0] }],
   BlightCraftingItems: [{ NameShort: 'Fear' }, { NameShort: 'Guilt' }],
   // Type 0 is the seeker's; type 1 the generic attribute type, which a node with IsAttribute ignores.
-  PassiveSkillVariants: [{ Type: 0, Variant: 14 }, { Type: 0, Variant: 15 }, { Type: 1, Variant: 14 }],
+  PassiveSkillVariants: [{ Type: 0, Variant: 14 }, { Type: 0, Variant: 15 }, { Type: 1, Variant: 14 }, { Type: 0, Variant: 18 }],
 };
 
 const FILES: Record<string, Uint8Array> = {
@@ -169,6 +171,11 @@ describe('buildTree', async () => {
       stats: ['Grants 4 Passive Skill Points'], flavourText: 'Walk\nfar',
     });
     expect(tree.nodes[71]).toBeUndefined();
+  });
+
+  it('leaves an unreleased pick out of a variant node', () => {
+    expect(tree.nodes[70]!.variantEffects!.map((variant) => variant.effect)).toEqual([71, 72]);
+    expect(tree.skillOverrides[73]).toBeUndefined();
   });
 
   it('keeps an unnamed mastery, with its pattern, but no other unnamed node', () => {

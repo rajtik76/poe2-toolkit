@@ -367,21 +367,6 @@ export async function buildTree(source: GgpkSource): Promise<TreeExport> {
     }
   }
 
-  const variantsByType = new Map<number, PassiveSkillRow[]>();
-
-  for (const variant of Variants) {
-    const row = variant.Variant != null ? PassiveSkills[variant.Variant] : undefined;
-
-    if (variant.Type != null && row?.PassiveSkillGraphId != null) {
-      variantsByType.set(variant.Type, [...(variantsByType.get(variant.Type) ?? []), row]);
-    }
-  }
-
-  /** A variant node's picks. Generic attribute nodes carry a VariantType too, but keep their own Str/Dex/Int choice. */
-  function variantsOf(row: PassiveSkillRow): PassiveSkillRow[] {
-    return row.VariantType != null && !row.IsAttribute ? variantsByType.get(row.VariantType) ?? [] : [];
-  }
-
   /** The flavour text, if any. GGG writes line breaks as CRLF; keep plain newlines like PoB does. */
   function flavourOf(row: PassiveSkillRow): string | undefined {
     return typeof row.FlavourText === 'string' && row.FlavourText ? row.FlavourText.replace(/\r/g, '') : undefined;
@@ -428,6 +413,22 @@ export async function buildTree(source: GgpkSource): Promise<TreeExport> {
     return !ascendancy || isReleasedAscendancy(ascendancy);
   };
   const released = new Set(psg.nodes.filter((node) => isReleasedNode(byGraphId.get(node.skillId))).map((node) => node.skillId));
+
+  const variantsByType = new Map<number, PassiveSkillRow[]>();
+
+  for (const variant of Variants) {
+    const row = variant.Variant != null ? PassiveSkills[variant.Variant] : undefined;
+
+    // A pick obeys the node rules: no [DNT ...] placeholder, no disabled ascendancy.
+    if (variant.Type != null && row?.PassiveSkillGraphId != null && isReleasedNode(row)) {
+      variantsByType.set(variant.Type, [...(variantsByType.get(variant.Type) ?? []), row]);
+    }
+  }
+
+  /** A variant node's picks. Generic attribute nodes carry a VariantType too, but keep their own Str/Dex/Int choice. */
+  function variantsOf(row: PassiveSkillRow): PassiveSkillRow[] {
+    return row.VariantType != null && !row.IsAttribute ? variantsByType.get(row.VariantType) ?? [] : [];
+  }
 
   const recipes = new Map<number, string[]>();
 
