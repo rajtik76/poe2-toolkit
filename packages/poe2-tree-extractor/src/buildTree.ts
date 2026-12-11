@@ -118,6 +118,8 @@ interface PassiveSkillRow {
   IsAnointmentOnly?: boolean;
   IsFree?: boolean;
   ApplyToArmour?: boolean;
+  /** Key into `BaseItemTypes`: an item the node grants (1.0's "Maligaro's Perfection"). */
+  GrantedItem?: number | null;
   /** Key into `PassiveSkillVariantTypes`: the node is a pick among that type's `PassiveSkillVariants`. */
   VariantType?: number | null;
 }
@@ -135,6 +137,14 @@ export function grantedStats(row: PassiveSkillRow, skillGems: SkillGemRow[], bas
 
     if (name) {
       lines.push(`Grants Skill: ${name}`);
+    }
+  }
+
+  if (row.GrantedItem != null) {
+    const name = baseItemTypes[row.GrantedItem]?.Name;
+
+    if (name) {
+      lines.push(`Grants Item: ${name}`);
     }
   }
 
@@ -372,7 +382,12 @@ export async function buildTree(source: GgpkSource): Promise<TreeExport> {
     return row.VariantType != null && !row.IsAttribute ? variantsByType.get(row.VariantType) ?? [] : [];
   }
 
-  /** Stat lines, then what the node grants (a skill, passive points) as PoB's export words it. */
+  /** The flavour text, if any. GGG writes line breaks as CRLF; keep plain newlines like PoB does. */
+  function flavourOf(row: PassiveSkillRow): string | undefined {
+    return typeof row.FlavourText === 'string' && row.FlavourText ? row.FlavourText.replace(/\r/g, '') : undefined;
+  }
+
+  /** Stat lines, then what the node grants (a skill, an item, passive points) as PoB's export words it. */
   function allStats(row: PassiveSkillRow): string[] {
     return [...renderStats(row), ...grantedStats(row, SkillGems, BaseItemTypes)];
   }
@@ -586,8 +601,7 @@ export async function buildTree(source: GgpkSource): Promise<TreeExport> {
       ...(ascendancy ? { ascendancyId: ascendancy.Id } : {}),
       ...(unlockConstraint ? { unlockConstraint } : {}),
       ...(classStart.length ? { classStartIndex: classStart } : {}),
-      // GGG writes line breaks as CRLF; keep plain newlines like PoB does.
-      ...(typeof row.FlavourText === 'string' && row.FlavourText ? { flavourText: row.FlavourText.replace(/\r/g, '') } : {}),
+      ...(flavourOf(row) ? { flavourText: flavourOf(row) } : {}),
       ...(recipe ? { recipe } : {}),
     };
   }
@@ -769,6 +783,7 @@ export async function buildTree(source: GgpkSource): Promise<TreeExport> {
         ...(variant.IsNotable ? { isNotable: true } : {}),
         ...(ascendancy ? { ascendancyId: ascendancy.Id } : {}),
         stats: allStats(variant),
+        ...(flavourOf(variant) ? { flavourText: flavourOf(variant) } : {}),
       };
     }
   }

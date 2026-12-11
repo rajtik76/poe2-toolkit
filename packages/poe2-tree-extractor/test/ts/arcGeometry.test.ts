@@ -88,6 +88,10 @@ describe('grantedStats - descriptions for granted-skill / passive-point nodes', 
     expect(grantedStats({ GrantedSkill: 1 }, skillGems, baseItemTypes)).toEqual(['Grants Skill: Moment of Vulnerability']);
   });
 
+  it('names a granted item straight from BaseItemTypes', () => {
+    expect(grantedStats({ GrantedItem: 5 }, skillGems, baseItemTypes)).toEqual(['Grants Item: Moment of Vulnerability']);
+  });
+
   it('describes granted passive points', () => {
     expect(grantedStats({ SkillPointsGranted: 1 }, skillGems, baseItemTypes)).toEqual(['Grants 1 Passive Skill Point']);
     expect(grantedStats({ SkillPointsGranted: 4 }, skillGems, baseItemTypes)).toEqual(['Grants 4 Passive Skill Points']);

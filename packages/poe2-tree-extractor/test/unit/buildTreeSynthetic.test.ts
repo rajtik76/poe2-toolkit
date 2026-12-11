@@ -97,7 +97,10 @@ const PASSIVES: TableRow[] = [
   // A 1.0 variant node and its two picks, which the .psg does not place.
   { Id: 'seeker', PassiveSkillGraphId: 70, Name: 'Path Seeker', Icon_DDSFile: 'Art/Seeker.dds', Ascendancy: 0, IsNotable: true, VariantType: 0 },
   { Id: 'seeker_1', PassiveSkillGraphId: 71, Name: 'Path of the Sorceress', Icon_DDSFile: 'Art/Sorc.dds', Ascendancy: 0, IsNotable: true, Stats: [0], Stat1Value: 4 },
-  { Id: 'seeker_2', PassiveSkillGraphId: 72, Name: 'Path of the Warrior', Icon_DDSFile: 'Art/War.dds', Ascendancy: 0, IsNotable: true, SkillPointsGranted: 4 },
+  {
+    Id: 'seeker_2', PassiveSkillGraphId: 72, Name: 'Path of the Warrior', Icon_DDSFile: 'Art/War.dds', Ascendancy: 0, IsNotable: true,
+    SkillPointsGranted: 4, FlavourText: 'Walk\r\nfar',
+  },
 ];
 
 const TABLES: Record<string, TableRow[]> = {
@@ -155,7 +158,7 @@ describe('buildTree', async () => {
     });
     expect(tree.skillOverrides[72]).toEqual({
       id: 'seeker_2', skill: 72, name: 'Path of the Warrior', icon: 'Art/War.dds', isNotable: true, ascendancyId: 'Witch3',
-      stats: ['Grants 4 Passive Skill Points'],
+      stats: ['Grants 4 Passive Skill Points'], flavourText: 'Walk\nfar',
     });
     expect(tree.nodes[71]).toBeUndefined();
   });

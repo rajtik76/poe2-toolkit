@@ -178,7 +178,7 @@ publish step left to you.
   `@poe2-toolkit/ggpk`'s stat-description engine and listed in description-file
   order. Nodes that describe themselves through a granted skill or passive points
   instead of a stat line (resolved `SkillGems` -> `BaseItemTypes` for the name)
-  read as "Grants Skill: ...", "Grants N Passive Skill Points" or "N Passive Skill
+  read as "Grants Skill: ...", "Grants Item: ...", "Grants N Passive Skill Points" or "N Passive Skill
   Points become Weapon Set Skill Points", matching Path of Building's export. Each node
   also carries an `unlockConstraint` when GGG gates it behind another allocated
   passive, and each directed `.psg` edge becomes an arc with its world centre
