@@ -63,6 +63,7 @@ export {
   toggleAscendancyAllocation,
   weaponSetRemovalSet,
 } from './scene/allocate.js';
+export { WEAPON_SETS, weaponSetCount, weaponSetPointBonus } from './scene/weaponSets.js';
 export type { AllocationOutcome, TreeGraph, WeaponSetAllocation } from './scene/allocate.js';
 export { placeConnection } from './scene/connections.js';
 export { classifyNode, nodeTargetSize } from './scene/nodeSize.js';

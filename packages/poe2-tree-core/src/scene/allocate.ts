@@ -19,6 +19,7 @@
 
 import type { AllocMode, BuildAllocation, TreeData, TreeNode, WeaponSet } from '../types.js';
 import { ascendancyNodeOwner } from './ascendancy.js';
+import { WEAPON_SETS } from './weaponSets.js';
 
 export type TreeGraph = Map<number, Set<number>>;
 
@@ -363,7 +364,7 @@ function connected(data: TreeData, graph: TreeGraph, startNode: number, allocate
   const walk = withNodes(graph, data, [...conditionals, ...gates]);
   const roots = [startNode, ...gates];
   const basic = new Set<number>();
-  const sets: Record<WeaponSet, Set<number>> = { 1: new Set(), 2: new Set() };
+  const sets = new Map(WEAPON_SETS.map((set) => [set, new Set<number>()]));
 
   for (const id of allocated) {
     if (data.nodes[id]?.ascendancyName) {
@@ -371,7 +372,7 @@ function connected(data: TreeData, graph: TreeGraph, startNode: number, allocate
     }
 
     const mode = modeOf(weaponSets, id);
-    (mode === 0 ? basic : sets[mode]).add(id);
+    (mode === 0 ? basic : sets.get(mode)!).add(id);
   }
 
   const viaBasic = reachable(walk, roots, basic);
@@ -380,8 +381,8 @@ function connected(data: TreeData, graph: TreeGraph, startNode: number, allocate
     kept.add(id);
   }
 
-  for (const set of [1, 2] as const) {
-    for (const id of reachable(walk, roots, new Set([...viaBasic, ...sets[set]]))) {
+  for (const own of sets.values()) {
+    for (const id of reachable(walk, roots, new Set([...viaBasic, ...own]))) {
       kept.add(id);
     }
   }
@@ -491,7 +492,7 @@ function plan(
   const basicRoots = [startNode, ...gates, ...inMode(0)];
   // A basic path may root anywhere, preferring the basic tree on a tie (PoB's preferNormalRoot); a set path roots at the
   // basic tree or its own set only.
-  const sources = mode === 0 ? [...basicRoots, ...inMode(1), ...inMode(2)] : [...basicRoots, ...inMode(mode)];
+  const sources = mode === 0 ? [...basicRoots, ...WEAPON_SETS.flatMap(inMode)] : [...basicRoots, ...inMode(mode)];
   const found = search(walk, sources, target, canEnter);
 
   if (!found) {
@@ -699,7 +700,7 @@ function toggle(
 }
 
 /**
- * Toggles a main-tree node in a paint mode (0 basic, 1 weapon set I, 2 weapon set II): removes an allocated one (see
+ * Toggles a main-tree node in a paint mode (0 basic, 1-3 weapon set I-III): removes an allocated one (see
  * {@link weaponSetRemovalSet}) or allocates the path to it (see {@link allocationOutcome}), tagging the new nodes with
  * the mode. Ascendancy nodes go through {@link toggleAscendancyAllocation}, which knows the active ascendancy. Pass the
  * class start as `startNode`, and a prebuilt `graph` to avoid recomputing it. The caller owns the point budget.

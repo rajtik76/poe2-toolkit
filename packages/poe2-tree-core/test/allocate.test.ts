@@ -202,6 +202,21 @@ describe('toggleAllocationInMode', () => {
     expect(next).toBe(setTwo);
   });
 
+  it('tags a set III branch and keeps it through a later basic click', () => {
+    const basic = { allocated: [1, 2], weaponSets: {} };
+    const setThree = toggleAllocationInMode(data, 0, basic, 4, 3, graph);
+    expect(setThree.weaponSets).toEqual({ 3: 3, 4: 3 });
+
+    const next = toggleAllocationInMode(data, 0, setThree, 5, 0, graph);
+    expect(next.allocated.sort()).toEqual([1, 2, 3, 4, 5]);
+    expect(next.weaponSets).toEqual({ 3: 3, 4: 3 });
+  });
+
+  it('cannot path set II through set III nodes', () => {
+    const setThree = { allocated: [1, 2, 3], weaponSets: { 3: 3 as const } };
+    expect(toggleAllocationInMode(data, 0, setThree, 4, 2, graph)).toBe(setThree);
+  });
+
   it('removes the clicked node and the weapon-set branch that depended on it', () => {
     // basic 1,2; set I branch 3,4 hangs off 2. Clicking 2 removes 2 and the
     // branch it carried (Path of Building semantics: a node depends on itself).

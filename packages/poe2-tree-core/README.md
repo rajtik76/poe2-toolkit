@@ -265,8 +265,8 @@ and are deliberately absent.
 interface BuildAllocation {
   classId?: number;                // matches ClassDef.id; only the editable planner needs it (to find the class start node for pathing)
   ascendId?: string;               // matches AscendancyDef.id, e.g. "Lich"
-  allocated: number[];             // allocated skill ids (basic + both weapon sets)
-  weaponSets?: Record<number, 1 | 2>; // node id -> weapon set; absent = basic/shared
+  allocated: number[];             // allocated skill ids (basic + every weapon set)
+  weaponSets?: Record<number, 1 | 2 | 3>; // node id -> weapon set; absent = basic/shared
   attributeChoices?: Record<number, 'str' | 'dex' | 'int'>;
   jewels?: Record<number, JewelInfo>; // display-only, keyed by socket node id
   treeVersion?: string;
@@ -280,11 +280,20 @@ nodes (PoE2 jewels grant global stats). Each entry is a `JewelInfo` - `name`,
 `rarity`, `baseType`, `mods` and an optional `icon` - enough to render a socket
 tooltip; see the type for field detail.
 
-`weaponSets` carries PoE2's two weapon sets: a node tagged `1` or `2` is active
-only when that set is equipped, while an untagged (basic) node is active in both.
-Keystones, jewel sockets and ascendancy nodes are always basic. `buildScene`
-stamps each placed node and active rail with its `weaponSet` so a renderer can
-tint the two sets apart from the shared tree.
+`weaponSets` carries PoE2's weapon sets: a node tagged `1`, `2` or `3` is active
+only when that set is equipped, while an untagged (basic) node is active in all
+of them. Keystones, jewel sockets and ascendancy nodes are always basic.
+`buildScene` stamps each placed node and active rail with its `weaponSet` so a
+renderer can tint the sets apart from the shared tree.
+
+Set III exists only while a node granting an additional weapon set is allocated
+(Master at Arms' "Manifold Master" in 1.0). `weaponSetCount(data, allocated)`
+says whether it does (2 or 3), as PoB's `GetWeaponSetCount`. The engine never
+prunes set III nodes when the count drops, PoB doesn't either, so offering the
+set III paint mode is up to the caller. `weaponSetPointBonus(data, allocated)`
+sums the "N Passive Skill Points become Weapon Set Skill Points" lines of the
+allocated nodes: as in PoB, each set may hold `maxWeaponSetPoints` plus that
+many nodes. `WEAPON_SETS` lists the sets in order.
 
 ## Interactive editing
 
@@ -331,9 +340,9 @@ The model follows Path of Building's `PassiveSpec`, rule for rule, and
 - **Multiple choice:** allocating an option drops its allocated siblings.
 
 For **weapon sets**, `toggleAllocationInMode` is the mode-aware counterpart: it
-takes a `{ allocated, weaponSets }` state and a paint mode (`0` basic, `1`/`2`
+takes a `{ allocated, weaponSets }` state and a paint mode (`0` basic, `1`-`3`
 for the sets) and returns the next state. A set path roots at the basic tree or
-its own set and never crosses the other set. A basic path may root on a set's
+its own set and never crosses another set. A basic path may root on a set's
 branch, which is then promoted to basic back to the basic tree. Keystones,
 jewel sockets and ascendancy nodes are always basic, so one at the end of a set
 branch has no basic connection and is pruned at once, as in PoB.
@@ -481,7 +490,7 @@ These are skipped in the scene; the data still contains them.
 | `buildTreeGraph` | Walkable adjacency graph of the main tree (plus the conditional nodes an allocation unlocks). |
 | `isUnlocked` | Whether a conditional node's unlock nodes are all allocated. |
 | `toggleAllocation` | Allocate the path to a node, or remove the node and its dependents. |
-| `toggleAllocationInMode` | Weapon-set-aware `toggleAllocation` (basic / set I / set II paint mode). |
+| `toggleAllocationInMode` | Weapon-set-aware `toggleAllocation` (basic / set I-III paint mode). |
 | `allocationOutcome` | Everything an allocation click changes (added, dropped and promoted nodes), for a hover preview. |
 | `allocationPath` | The nodes an allocation click adds. |
 | `ascendancyOutcome` | Everything a click on an ascendancy node changes, main-tree nodes included, for a hover preview. |
@@ -489,6 +498,9 @@ These are skipped in the scene; the data still contains them.
 | `reachable` | Nodes still connected to a set of roots. |
 | `removalSet` | Exactly which nodes a removal click drops. |
 | `weaponSetRemovalSet` | Set-aware `removalSet`, respecting each set's connectivity. |
+| `weaponSetCount` | How many weapon sets an allocation gives (3 with a node granting an additional set). |
+| `weaponSetPointBonus` | Passive points the allocated nodes turn into weapon-set points. |
+| `WEAPON_SETS` | Every weapon set, in order. |
 | `buildAscendancyGraph` | Adjacency graph of one ascendancy. |
 | `ascendancyStartNode` | An ascendancy's pathing root. |
 | `ascendancyNodeOwner` | The ascendancy whose nodes an ascendancy plays on (the one it replaces, or itself). |

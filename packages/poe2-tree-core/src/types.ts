@@ -67,7 +67,7 @@ export interface TreeNode {
   isMultipleChoiceOption?: boolean;
   /** Costs no passive point. */
   isFreeAllocate?: boolean;
-  /** Holds a jewel socket, so it is always basic (shared by both weapon sets). */
+  /** Holds a jewel socket, so it is always basic (shared by every weapon set). */
   containJewelSocket?: boolean;
   /** Its stats apply to the equipped body armour (Smith of Kitava). */
   applyToArmour?: boolean;
@@ -237,7 +237,7 @@ export interface PlacedNode {
   /** Hit-test radius: half the larger of icon/frame. */
   radius: number;
   allocated: boolean;
-  /** Absent = shared/basic node, active in both weapon sets. */
+  /** Absent = shared/basic node, active in every weapon set. */
   weaponSet?: WeaponSet;
   /** Owning ascendancy id. */
   ascendancy?: string;
@@ -341,10 +341,10 @@ export interface BuildAllocation {
   classId?: number;
   /** Matches `AscendancyDef.id`. */
   ascendId?: string;
-  /** Allocated skill ids (basic + both weapon sets). */
+  /** Allocated skill ids (basic + every weapon set). */
   allocated: number[];
   /**
-   * Node id -> weapon set 1 or 2. Absent = shared/basic node. Keystones, jewel
+   * Node id -> weapon set 1, 2 or 3. Absent = shared/basic node. Keystones, jewel
    * sockets and ascendancy nodes are always basic and never appear here.
    */
   weaponSets?: Record<number, WeaponSet>;
@@ -358,10 +358,13 @@ export interface BuildAllocation {
 
 export type AttributeChoice = 'str' | 'dex' | 'int';
 
-/** A node tagged 1 or 2 is active only when that weapon set is equipped; untagged nodes are active in both. */
-export type WeaponSet = 1 | 2;
+/**
+ * A node tagged with a set is active only when that weapon set is equipped; untagged nodes are active in all of them.
+ * Set III exists only while a node granting an additional weapon set is allocated (Master at Arms' Manifold Master).
+ */
+export type WeaponSet = 1 | 2 | 3;
 
-/** Allocation paint mode: 0 = basic/shared, 1 = weapon set I, 2 = weapon set II. */
+/** Allocation paint mode: 0 = basic/shared, 1-3 = weapon set I-III. */
 export type AllocMode = 0 | WeaponSet;
 
 export interface SceneOptions {
