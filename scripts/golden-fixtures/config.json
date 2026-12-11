@@ -40,7 +40,21 @@
         "WeaponPointsGranted",
         "IsFree",
         "ApplyToArmour",
-        "VisibleForAscendancy"
+        "VisibleForAscendancy",
+        "VariantType"
+      ]
+    },
+    {
+      "name": "PassiveSkillVariants",
+      "columns": [
+        "Type",
+        "Variant"
+      ]
+    },
+    {
+      "name": "PassiveSkillVariantTypes",
+      "columns": [
+        "Id"
       ]
     },
     {
