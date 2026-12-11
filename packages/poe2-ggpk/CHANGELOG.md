@@ -4,6 +4,15 @@ All notable changes to `@poe2-toolkit/ggpk` are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.4.1] - 2026-12-11
+
+### Changed
+
+- Files are looked up in the bundle index by path hash. `pathofexile-dat`'s
+  loader scanned the whole files table for every lookup, a miss above all:
+  extracting the gems of Path of Exile 2 1.0 took 55 s and now takes under a
+  second. The API is unchanged.
+
 ## [1.4.0] - 2026-12-01
 
 ### Added

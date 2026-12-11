@@ -4,6 +4,23 @@ All notable changes to `@poe2-toolkit/tree-react` are documented here. Format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [2.0.0] - 2026-12-11
+
+Path of Exile 2 1.0.
+
+### Changed
+
+- **Breaking:** requires `@poe2-toolkit/tree-core` 3. Weapon sets are
+  `1 | 2 | 3`, so `ResolvedTreeColors.weaponSet` and
+  `DEFAULT_TREE_COLORS.weaponSet` carry a third key, and
+  `AllocationPreview.weaponSet` takes 3.
+
+### Added
+
+- Weapon set III tint: `TreeColors.weaponSet3`, default `0x40a0ff` (light blue,
+  as in PoB), on node frames, active rails and the add preview. Set III rails
+  draw over set II.
+
 ## [1.2.1] - 2026-12-01
 
 ### Fixed

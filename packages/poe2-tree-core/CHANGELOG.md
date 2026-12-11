@@ -4,6 +4,49 @@ All notable changes to `@poe2-toolkit/tree-core` are documented here. Format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [3.0.0] - 2026-12-11
+
+Path of Exile 2 1.0.
+
+### Changed
+
+- **Breaking:** `WeaponSet` is `1 | 2 | 3` and `AllocMode` is `0 | 1 | 2 | 3`:
+  1.0's Master at Arms ("Manifold Master") grants a third weapon set. A
+  `Record<WeaponSet, ...>` needs a key for set III.
+- **Breaking:** a weapon-set path never steps on an unallocated keystone, jewel
+  socket or socket holder, nor ends on one, as Path of Building does since its
+  #2624. It detours around them, and a click on one in set mode allocates
+  nothing. Basic mode is unchanged.
+- The Path of Building parity suite is re-measured on the 1.0 tree.
+
+### Added
+
+- Weapon set III: `WEAPON_SETS`; `weaponSetCount(data, allocated,
+  variantChoices?)`, 3 while a node granting an additional set is allocated;
+  `weaponSetPointBonus(data, allocated, variantChoices?)`, the passive points
+  the allocated nodes turn into weapon-set points. As in PoB, each set may hold
+  `maxWeaponSetPoints` plus that many nodes.
+- 1.0 variant nodes (Pathfinder's "Path Seeker", Infernal Covenant, Lessons in
+  War, ...): `TreeNode.isMultipleChoiceVariant` with the picks in `options`,
+  and `variantChoices` on `BuildAllocation` and `WeaponSetAllocation` (node id
+  to the picked effect's skill id). An allocated variant node without a pick
+  takes its first option, as in PoB. `chooseVariant` picks one and prunes what
+  the old pick held; `chosenVariantOption`, `allocatedVariantOption`,
+  `effectivePick`, `effectiveStats` and `withVariantPicks` resolve picks.
+  `normalizeGggTree` reads them from `variantEffects` and `skillOverrides`, and
+  `buildScene` draws the picked icon.
+- A pick that opens another class's start ("Can Allocate Passive Skills from
+  the Warrior's starting point") roots main-tree paths there, as PoB's
+  `AlternateClassStart`; `alternateClassStarts` lists those starts.
+- Nodes that unlock on a variant pick (Lessons in War's conduits) open on it and
+  go when the pick changes or the variant node goes.
+- `toggleAllocation`, `removalSet` and `weaponSetRemovalSet` take the build's
+  variant picks as an optional last argument.
+
+### Fixed
+
+- `normalizeGggTree` strips GGG's `<tag>{text}` markup from stat lines.
+
 ## [2.0.0] - 2026-11-30
 
 ### Changed

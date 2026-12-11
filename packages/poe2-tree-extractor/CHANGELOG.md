@@ -4,6 +4,36 @@ All notable changes to `@poe2-toolkit/tree-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [2.0.0] - 2026-12-11
+
+Path of Exile 2 1.0.
+
+### Changed
+
+- **Breaking:** the tables directory must hold `PassiveSkillVariants`, and
+  `PassiveSkills` must carry `VariantType`; without `PassiveSkillVariants` the
+  export fails. `PassiveSkills.GrantedItem` is read when present: it is unnamed
+  upstream (index 72), so name it in a schema correction as
+  `scripts/golden-fixtures/run-pathofexile-dat.mjs` does.
+- Quest-reward "Boon" nodes (free, with no icon) are left out, as GGG's own
+  export leaves them out.
+- A node granting more than one passive point reads "Grants N Passive Skill
+  Points", as GGG and PoB word it.
+
+### Added
+
+- 1.0 variant nodes: `isMultipleChoiceVariant` and `variantEffects: [{ effect,
+  stats }]` in game order, with each pick's name, icon, stats and flavour text
+  in `skillOverrides`, the shape of GGG's own export. Unreleased picks are left
+  out.
+- "Grants Item: ..." for a node that grants an item (1.0's "Maligaro's
+  Perfection").
+
+### Fixed
+
+- An unnamed mastery (1.0's bleeding pattern by "Rivers of Blood") is kept, as
+  GGG's export keeps it.
+
 ## [1.2.0] - 2026-12-01
 
 ### Added
