@@ -29,6 +29,15 @@ const ORDER = [
 
 const selected = values.package && values.package !== 'all' ? `poe2-${values.package}` : null;
 
+// npm signs provenance into Sigstore's transparency log (Rekor) before it uploads anything, and Rekor goes through spells
+// of answering 500. Such a failure uploads nothing, so the publish is retried after each of these pauses.
+const TLOG_FAILURE = /TLOG_CREATE_ENTRY_ERROR|error creating tlog entry/i;
+const RETRY_DELAYS_MS = (process.env.RELEASE_RETRY_DELAYS_MS ?? '30000,60000,120000').split(',').map(Number);
+
+function sleep(ms) {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+}
+
 if (selected && !ORDER.includes(selected)) {
   throw new Error(`Unknown release package: ${values.package}`);
 }
@@ -92,12 +101,27 @@ for (const dir of ORDER) {
   // stderr is captured (and echoed) so a failed publish can be told apart below. stdin stays the terminal's: npm only
   // waits for a 2FA confirmation when stdin and stdout are both a TTY, which a manual publish-all.sh run needs and CI
   // never has.
-  const result = spawnSync('npm', args, {
-    cwd: fileURLToPath(new URL('..', import.meta.url)),
-    stdio: ['inherit', 'inherit', 'pipe'],
-  });
-  const stderr = result.stderr?.toString() ?? '';
-  process.stderr.write(stderr);
+  const publish = () => {
+    const run = spawnSync('npm', args, {
+      cwd: fileURLToPath(new URL('..', import.meta.url)),
+      stdio: ['inherit', 'inherit', 'pipe'],
+    });
+    const text = run.stderr?.toString() ?? '';
+    process.stderr.write(text);
+
+    return { run, text };
+  };
+  let { run: result, text: stderr } = publish();
+
+  for (const delay of RETRY_DELAYS_MS) {
+    if (result.status === 0 || !TLOG_FAILURE.test(stderr)) {
+      break;
+    }
+
+    console.log(`retry  ${name}@${version} in ${delay / 1000} s (Sigstore transparency log failed, nothing was uploaded)`);
+    sleep(delay);
+    ({ run: result, text: stderr } = publish());
+  }
 
   if (result.status === 0) {
     published++;

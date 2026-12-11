@@ -35,6 +35,12 @@ if (args[0] === 'view') {
   }
   console.log(JSON.stringify(scenario.scalarVersion ? version : [version]));
 } else if (args[0] === 'publish') {
+  const tries = previous.filter(call => call[0] === 'publish' && call[1] === args[1]).length;
+  if (tries < (scenario.tlogFailures || 0)) {
+    console.error('npm error code TLOG_CREATE_ENTRY_ERROR');
+    console.error('npm error error creating tlog entry - (500) unexpected result from transparency log');
+    process.exit(1);
+  }
   if (scenario.publishError) {
     console.error('npm error code ' + scenario.publishError);
     if (scenario.publishMessage) {
@@ -56,6 +62,7 @@ if (args[0] === 'view') {
       PATH: `${dir}:${process.env.PATH}`,
       RELEASE_TEST_SCENARIO: JSON.stringify(scenario),
       RELEASE_TEST_CALLS: callsFile,
+      RELEASE_RETRY_DELAYS_MS: '0,0,0',
     },
   });
   const calls = readFileSync(callsFile, 'utf8').trim().split('\n').filter(Boolean).map(JSON.parse);
@@ -130,6 +137,26 @@ test('a concurrent publish npm reports as a staged version is still skipped', (t
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.publishes.length, 1);
   assert.match(result.stdout, /published concurrently/);
+});
+
+test('a Sigstore transparency-log failure is retried until it goes through', (t) => {
+  const result = runRelease(t, { tlogFailures: 2 }, ['--package', 'ggpk']);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.publishes.length, 3);
+  assert.match(result.stdout, /retry {2}@poe2-toolkit\/ggpk@/);
+  assert.match(result.stdout, /Published 1 package\(s\)/);
+});
+
+test('a transparency log that keeps failing stops the release after the retries', (t) => {
+  const result = runRelease(t, { tlogFailures: 9 }, ['--package', 'ggpk']);
+  assert.notEqual(result.status, 0);
+  assert.equal(result.publishes.length, 4);
+});
+
+test('any other publish failure is not retried', (t) => {
+  const result = runRelease(t, { publishError: 'E401' }, ['--package', 'ggpk']);
+  assert.notEqual(result.status, 0);
+  assert.equal(result.publishes.length, 1);
 });
 
 test('a single-package dry run never requests a real publish', (t) => {
