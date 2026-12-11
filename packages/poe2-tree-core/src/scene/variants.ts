@@ -29,6 +29,31 @@ export function chosenVariantOption(
   return node.options.find((option) => option.id === choice) ?? (allocated ? node.options[0] : undefined);
 }
 
+/** The skill id an allocated variant node counts as: its pick, else its first option. Undefined for any other node. */
+export function effectivePick(data: TreeData, id: number, choices: VariantChoices | undefined): number | undefined {
+  const node = data.nodes[id];
+
+  return node ? chosenVariantOption(node, choices, true)?.id : undefined;
+}
+
+/**
+ * `allocated` plus the effective pick of each of its variant nodes: what an unlock constraint checks, since 1.0 gates
+ * nodes behind a pick (Lessons in War's conduits unlock on Redblade, Mutewind or Brinerot, not on the node itself).
+ */
+export function withVariantPicks(data: TreeData, allocated: Iterable<number>, choices: VariantChoices | undefined): Set<number> {
+  const ids = new Set(allocated);
+
+  for (const id of [...ids]) {
+    const pick = effectivePick(data, id, choices);
+
+    if (pick !== undefined) {
+      ids.add(pick);
+    }
+  }
+
+  return ids;
+}
+
 /** {@link chosenVariantOption} for a node of `allocation`. */
 export function allocatedVariantOption(node: TreeNode, allocation: BuildAllocation | undefined): NodeOption | undefined {
   return chosenVariantOption(node, allocation?.variantChoices, !!allocation?.allocated.includes(node.skill));

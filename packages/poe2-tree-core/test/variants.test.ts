@@ -8,6 +8,7 @@ import {
   chosenVariantOption,
   toggleAllocationInMode,
   toggleAscendancyAllocation,
+  withVariantPicks,
 } from '../src/index.js';
 import type { ClassDef, TreeData, TreeNode } from '../src/index.js';
 
@@ -19,8 +20,9 @@ const SORCERESS_PATH = 900;
 const WARRIOR_PATH = 901;
 
 /**
- * Ranger start (0) - 1; the Warrior's start (10) - 11 - 12, out of the Ranger's reach. Pathfinder: start (100) -
- * Path Seeker (101), a variant node whose picks open the Sorceress's or the Warrior's start, as in 1.0.
+ * Ranger start (0) - 1 - 2, where 2 unlocks only on the Warrior path (as Lessons in War's conduits unlock on a pick); the
+ * Warrior's start (10) - 11 - 12, out of the Ranger's reach. Pathfinder: start (100) - Path Seeker (101), a variant node
+ * whose picks open the Sorceress's or the Warrior's start, as in 1.0.
  */
 function pathfinderData(): TreeData {
   const asc = (skill: number, connections: number[], extra: Partial<TreeNode> = {}): TreeNode =>
@@ -32,7 +34,8 @@ function pathfinderData(): TreeData {
     groups: { 0: { x: 0, y: 0, orbits: [0], nodes: [] } },
     nodes: {
       0: node(0, [1], { classesStart: ['Ranger'] }),
-      1: node(1, [0]),
+      1: node(1, [0, 2]),
+      2: node(2, [1], { conditional: true, unlockNodes: [WARRIOR_PATH] }),
       10: node(10, [11], { classesStart: ['Warrior'] }),
       11: node(11, [10, 12]),
       12: node(12, [11]),
@@ -161,5 +164,36 @@ describe('normalizeGggTree variant nodes', () => {
         stats: ["Can Allocate Passive Skills from the Warrior's starting point", 'Grants Skill: Into The Shadows'],
       },
     ]);
+  });
+});
+
+describe('nodes a variant pick unlocks', () => {
+  const data = pathfinderData();
+  const seeker = toggleAscendancyAllocation(data, 'Pathfinder', { allocated: [1], weaponSets: {} }, 101, 0);
+  const warrior = chooseVariant(data, seeker, 101, WARRIOR_PATH, 0);
+  const sceneOf = (allocation: { allocated: number[]; variantChoices?: Record<number, number> }) =>
+    buildScene({ ...data, classes: [] }, { allocation });
+
+  it('counts the effective pick of an allocated variant node', () => {
+    expect([...withVariantPicks(data, [1, 101], undefined)]).toEqual([1, 101, SORCERESS_PATH]);
+    expect([...withVariantPicks(data, [1, 101], { 101: WARRIOR_PATH })]).toEqual([1, 101, WARRIOR_PATH]);
+  });
+
+  it('opens the node only on that pick', () => {
+    expect(toggleAllocationInMode(data, 0, seeker, 2, 0)).toBe(seeker);
+    expect(toggleAllocationInMode(data, 0, warrior, 2, 0).allocated).toContain(2);
+    expect(sceneOf(seeker).nodes.some((placed) => placed.skill === 2)).toBe(false);
+    expect(sceneOf(warrior).nodes.some((placed) => placed.skill === 2)).toBe(true);
+  });
+
+  it('drops the node when the pick changes or the variant node goes', () => {
+    const opened = toggleAllocationInMode(data, 0, warrior, 2, 0);
+    expect(chooseVariant(data, opened, 101, SORCERESS_PATH, 0).allocated).not.toContain(2);
+    expect(toggleAscendancyAllocation(data, 'Pathfinder', opened, 101, 0).allocated).toEqual([1]);
+  });
+
+  it('keeps it when the pick is made again', () => {
+    const opened = toggleAllocationInMode(data, 0, warrior, 2, 0);
+    expect(chooseVariant(data, opened, 101, WARRIOR_PATH, 0).allocated).toContain(2);
   });
 });

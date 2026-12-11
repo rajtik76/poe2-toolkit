@@ -21,7 +21,7 @@
 
 import type { AllocMode, BuildAllocation, TreeData, TreeNode, WeaponSet } from '../types.js';
 import { ascendancyNodeOwner } from './ascendancy.js';
-import { alternateClassStarts } from './variants.js';
+import { alternateClassStarts, effectivePick, withVariantPicks } from './variants.js';
 import type { VariantChoices } from './variants.js';
 import { WEAPON_SETS } from './weaponSets.js';
 
@@ -52,7 +52,8 @@ export function freshAllocation(classId: number): BuildAllocation {
 
 /**
  * Whether a conditional node (GGG `unlockConstraint`) is open: ALL its unlock nodes are allocated, as in PoB's
- * checkUnlockConstraints. One without unlock nodes never opens. Every other node is always open.
+ * checkUnlockConstraints. One without unlock nodes never opens. Every other node is always open. Some 1.0 nodes unlock
+ * on a variant pick rather than a node: pass `allocated` through {@link withVariantPicks} for those.
  */
 export function isUnlocked(node: TreeNode, allocated: ReadonlySet<number>): boolean {
   return !node.conditional || (node.unlockNodes !== undefined && node.unlockNodes.every((id) => allocated.has(id)));
@@ -425,14 +426,21 @@ function settle(
   picks: Picks,
   removed: Iterable<number> = [],
 ): Set<number> {
-  const gone = new Set(removed);
+  // A variant node that goes takes its pick with it: the nodes that pick unlocked go too.
+  const picksOf = (ids: Iterable<number>): number[] =>
+    [...ids].flatMap((id) => {
+      const pick = effectivePick(data, id, picks.variantChoices);
+
+      return pick === undefined ? [] : [pick];
+    });
+  const gone = new Set([...removed, ...picksOf(removed)]);
   let keep = new Set([...allocated].filter((id) => !gone.has(id)));
 
   for (;;) {
     const kept = connected(data, graph, startNode, keep, picks);
     const dropped = [...keep].filter((id) => !kept.has(id));
 
-    for (const id of dropped) {
+    for (const id of [...dropped, ...picksOf(dropped)]) {
       gone.add(id);
     }
 
@@ -494,7 +502,7 @@ function plan(
   const node = data.nodes[target];
   const kept = settle(data, graph, startNode, new Set(current.allocated), current);
   const base = keepOnly(current, kept);
-  const locked = lockedNodes(data, kept);
+  const locked = lockedNodes(data, withVariantPicks(data, kept, base.variantChoices));
 
   if (!node || target === startNode || node.isAscendancyStart || kept.has(target) || locked.has(target)) {
     return null;
@@ -819,6 +827,8 @@ export function chooseVariant(
   }
 
   const next = { ...current, variantChoices: { ...current.variantChoices, [node]: effect } };
+  // The old pick goes, so do the nodes it unlocked.
+  const old = effectivePick(data, node, current.variantChoices);
 
-  return keepOnly(next, settle(data, graph, mainStart, new Set(next.allocated), next));
+  return keepOnly(next, settle(data, graph, mainStart, new Set(next.allocated), next, old !== effect && old !== undefined ? [old] : []));
 }

@@ -278,7 +278,11 @@ interface BuildAllocation {
 Pathfinder's "Path Seeker", Infernal Covenant, ...), whose `options` list the
 picks in game order. As in PoB, an allocated variant node without an entry takes
 its first option; `chosenVariantOption` / `allocatedVariantOption` resolve which
-one shows, and `buildScene` draws its icon.
+one shows, and `buildScene` draws its icon. Some nodes unlock on a pick rather
+than on a node (Lessons in War's conduits open on Redblade, Mutewind or
+Brinerot): the engine counts each allocated variant node's pick as allocated
+for unlock constraints (`withVariantPicks`), and picking another one, or
+removing the variant node, drops what the old pick unlocked.
 
 `attributeChoices` lets a generic `+attribute` node render its chosen Str/Dex/Int
 icon and stat instead of the generic "any". `jewels` is display-only metadata
@@ -524,6 +528,8 @@ These are skipped in the scene; the data still contains them.
 | `chosenVariantOption` | The option a variant node shows, given the picks and whether it is allocated. |
 | `allocatedVariantOption` | `chosenVariantOption` for a node of a `BuildAllocation`. |
 | `alternateClassStarts` | Class starts the allocated nodes open to pathing ("Can Allocate Passive Skills from the Warrior's starting point"). |
+| `effectivePick` | The skill id an allocated variant node counts as: its pick, else its first option. |
+| `withVariantPicks` | The allocated ids plus each variant node's pick, as unlock constraints read them. |
 
 All types are exported from the main entry as well (`TreeData`, `TreeNode`,
 `Scene`, `PlacedNode`, `BuildAllocation`, `WeaponSet`, `AllocMode`,

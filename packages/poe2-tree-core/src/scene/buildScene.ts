@@ -19,7 +19,7 @@ import { ascendancyStartNode, isUnlocked } from './allocate.js';
 import { activeOverrides } from './ascendancy.js';
 import { placeConnection } from './connections.js';
 import { classifyNode, nodeTargetSize } from './nodeSize.js';
-import { allocatedVariantOption } from './variants.js';
+import { allocatedVariantOption, withVariantPicks } from './variants.js';
 
 export function buildScene(data: TreeData, opts: SceneOptions = {}): Scene {
   const allocated = new Set(opts.allocation?.allocated ?? []);
@@ -55,7 +55,9 @@ export function buildScene(data: TreeData, opts: SceneOptions = {}): Scene {
   // A conditional node (GGG `unlockConstraint`) shows only once ALL its unlock nodes are allocated (PoB's checkUnlockConstraints); one without unlock nodes stays hidden.
   // Like PoB, this reads the allocation as given. Pathing opens it only through unlock nodes connected to the start, so in a
   // broken import (an unlock node cut off) it shows but can't be allocated.
-  const isRevealed = (node: TreeNode): boolean => isUnlocked(node, allocated);
+  // A variant node's pick counts too: some 1.0 nodes unlock on a pick (Lessons in War's conduits).
+  const unlocking = withVariantPicks(data, allocated, opts.allocation?.variantChoices);
+  const isRevealed = (node: TreeNode): boolean => isUnlocked(node, unlocking);
 
   // Active class's and ascendancy's per-node display overrides.
   const overrideOf = activeOverrides(data, opts.allocation?.classId, ascId);
