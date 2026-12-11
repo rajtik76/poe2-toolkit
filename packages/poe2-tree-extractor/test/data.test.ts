@@ -68,20 +68,23 @@ describe.skipIf(!goldenDataAvailable())('data.json golden contract', () => {
 
   it('pins the population counts of the last extraction', () => {
     expect(data().tree).toBe('Default');
-    expect(Object.keys(data().nodes)).toHaveLength(4986);
-    expect(Object.keys(data().groups)).toHaveLength(1609);
-    expect(data().classes).toHaveLength(8);
-    expect(data().jewelSlots).toHaveLength(31);
-    expect(Object.keys(data().skillOverrides)).toHaveLength(3);
-    expect(data().classes.reduce((sum, cls) => sum + cls.ascendancies.length, 0)).toBe(23);
-    expect(data().edges).toHaveLength(2791);
+    expect(Object.keys(data().nodes)).toHaveLength(5688);
+    expect(Object.keys(data().groups)).toHaveLength(2015);
+    expect(data().classes).toHaveLength(10);
+    expect(data().jewelSlots).toHaveLength(68);
+    // 3 attribute choices + the 47 picks of the 15 variant nodes.
+    expect(Object.keys(data().skillOverrides)).toHaveLength(50);
+    expect(data().classes.reduce((sum, cls) => sum + cls.ascendancies.length, 0)).toBe(27);
+    expect(data().edges).toHaveLength(3021);
     expect(data().roots.length).toBeGreaterThan(0);
   });
 
-  it('lists the eight released classes in extraction order', () => {
+  it('lists the ten released classes in extraction order', () => {
     expect(data().classes.map((cls) => cls.name)).toEqual([
       'Witch',
       'Ranger',
+      'Duelist',
+      'Shadow',
       'Warrior',
       'Sorceress',
       'Huntress',

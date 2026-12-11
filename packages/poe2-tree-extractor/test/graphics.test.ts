@@ -13,9 +13,9 @@ interface AtlasJson {
 }
 
 const ATLASES: { name: string; frames: number }[] = [
-  { name: 'skills', frames: 668 },
+  { name: 'skills', frames: 807 },
   { name: 'frame', frames: 17 },
-  { name: 'mastery-effect-active', frames: 60 },
+  { name: 'mastery-effect-active', frames: 68 },
 ];
 
 describe.skipIf(!goldenArtAvailable())('graphics golden contract', () => {
@@ -42,10 +42,10 @@ describe.skipIf(!goldenArtAvailable())('graphics golden contract', () => {
     }
   });
 
-  it('pins the full set of rendered PNGs (3 atlases + 33 centre)', () => {
-    expect(manifest()).toHaveLength(36);
+  it('pins the full set of rendered PNGs (3 atlases + 39 centre)', () => {
+    expect(manifest()).toHaveLength(42);
     expect(manifest().filter((entry) => entry.path.startsWith('assets/'))).toHaveLength(3);
-    expect(manifest().filter((entry) => entry.path.startsWith('centre/'))).toHaveLength(33);
+    expect(manifest().filter((entry) => entry.path.startsWith('centre/'))).toHaveLength(39);
   });
 
   it('records a SHA-256 for every PNG', () => {
