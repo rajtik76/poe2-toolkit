@@ -7,13 +7,15 @@
  * - Connectivity (`FindStartFromNode`, `CanPathThroughAllocMode`): a basic node reaches a start through basic nodes
  *   alone, a weapon-set node through basic nodes and its own set. Unlock constraints don't matter here.
  * - Starts: the class start; for ascendancy nodes their ascendancy's start; for the main tree also an allocated
- *   ascendancy node that links into it (Pathfinder's "Path of the Warrior"). Free nodes (`isFreeAllocate`) always stay.
+ *   ascendancy node that links into it (0.5's "Path of the Warrior") or opens another class's start (1.0's picked
+ *   Pathfinder path, PoB's `AlternateClassStart`). Free nodes (`isFreeAllocate`) always stay.
  * - Pruning (`BuildAllDependsAndPaths`): every allocated node that is not connected goes, after every change.
  * - Removal (`DeallocNode`): the node, the conditional nodes it helps unlock, then the pruning above.
  * - Allocation (`BuildNodePathsToRootNodes`, `GetEffectiveAllocationPath`): the shortest path from any allocated node
  *   the paint mode may root at, never entering a locked conditional node. A basic path may root at a weapon-set node:
  *   that set's branch back to the basic tree is promoted to basic. Keystones, jewel sockets and ascendancy nodes are
- *   always basic, so one on a weapon-set branch is pruned right away, as in PoB.
+ *   always basic: a set path never steps on an unallocated keystone or socket nor ends on one, so a set click on a
+ *   socket allocates nothing (PoB's `isUnallocGlobalNode`, since its #2624).
  * - Multiple choice (`AllocNode`): allocating an option drops its allocated siblings.
  */
 
@@ -224,9 +226,14 @@ function search(
   return null;
 }
 
+/** Keystones, jewel sockets and socket holders: shared by every weapon set, so a set path cannot go through them. */
+function isGlobalNode(node: TreeNode | undefined): boolean {
+  return !!(node && (node.isKeystone || node.isJewelSocket || node.containJewelSocket));
+}
+
 /** Keystones, jewel sockets, socket holders and ascendancy nodes are always shared (mode 0), as in PoB. */
 function isForcedBasic(node: TreeNode | undefined): boolean {
-  return !!(node && (node.isKeystone || node.isJewelSocket || node.containJewelSocket || node.ascendancyName));
+  return isGlobalNode(node) || !!node?.ascendancyName;
 }
 
 function modeOf(weaponSets: WeaponSets, id: number): AllocMode {
@@ -494,7 +501,8 @@ function plan(
   }
 
   const open = base.allocated.filter((id) => !locked.has(id));
-  const canEnter = (id: number): boolean => !kept.has(id) && !locked.has(id);
+  // A set path never steps on an unallocated keystone or socket, nor ends on one (PoB's isUnallocGlobalNode).
+  const canEnter = (id: number): boolean => !kept.has(id) && !locked.has(id) && !(mode > 0 && isGlobalNode(data.nodes[id]));
 
   if (node.ascendancyName) {
     const { graph: ascGraph, start } = ascendancyOf(data, node.ascendancyName);

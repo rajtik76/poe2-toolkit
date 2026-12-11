@@ -81,7 +81,7 @@ describe('multiple-choice ascendancy nodes', () => {
 });
 
 describe('socket holders', () => {
-  it('stay basic whatever the weapon-set mode', () => {
+  it('stay basic: a set click leaves them be, a basic click allocates them basic', () => {
     const data: TreeData = {
       ...choiceData(),
       nodes: {
@@ -91,8 +91,10 @@ describe('socket holders', () => {
       },
     };
 
-    const next = toggleAllocationInMode(data, 0, { allocated: [1], weaponSets: {} }, 2, 1, buildTreeGraph(data));
+    const current = { allocated: [1], weaponSets: {} };
+    expect(toggleAllocationInMode(data, 0, current, 2, 1, buildTreeGraph(data))).toBe(current);
 
+    const next = toggleAllocationInMode(data, 0, current, 2, 0, buildTreeGraph(data));
     expect(next.allocated).toContain(2);
     expect(next.weaponSets[2]).toBeUndefined();
   });

@@ -240,12 +240,14 @@ describe('toggleAllocationInMode', () => {
     expect(next.allocated.sort()).toEqual([1, 2, 3]); // only 4 (the tip) goes
   });
 
-  it('keeps a keystone basic even when painting a weapon set', () => {
-    // 6 is a keystone: forced shared, never tagged, even in set I mode.
+  it('allocates a keystone only in basic mode, as PoB since its #2624', () => {
+    // 6 is a keystone: shared by every set, so a set click leaves it be.
     const basic = { allocated: [1, 2, 3], weaponSets: {} };
-    const next = toggleAllocationInMode(data, 0, basic, 6, 1, graph);
+    expect(toggleAllocationInMode(data, 0, basic, 6, 1, graph)).toBe(basic);
+
+    const next = toggleAllocationInMode(data, 0, basic, 6, 0, graph);
     expect(next.allocated.sort()).toEqual([1, 2, 3, 6]);
-    expect(next.weaponSets).toEqual({}); // keystone stays basic
+    expect(next.weaponSets).toEqual({});
   });
 
   describe('a forced-basic node on a weapon-set path', () => {
@@ -263,10 +265,19 @@ describe('toggleAllocationInMode', () => {
     const socketGraph = buildTreeGraph(socketData);
     const setOne = { allocated: [1], weaponSets: { 1: 1 as const } };
 
-    // PoB tags the socket basic, finds no basic path from it to the start, and prunes it with what hung off it.
-    it('keeps no socket on a set path, nor what lies past it', () => {
-      expect(toggleAllocationInMode(socketData, 0, blank, 3, 1, socketGraph)).toEqual({ allocated: [1], weaponSets: { 1: 1 } });
-      expect(allocationPath(socketData, 0, blank, 3, 1, socketGraph)).toEqual([1]);
+    // PoB's isUnallocGlobalNode: a set path never steps on an unallocated socket.
+    it('never paths a set through an unallocated socket', () => {
+      expect(toggleAllocationInMode(socketData, 0, blank, 3, 1, socketGraph)).toEqual(blank);
+      expect(allocationPath(socketData, 0, blank, 3, 1, socketGraph)).toBeNull();
+    });
+
+    it('takes a set path around the socket when there is one', () => {
+      const detour: TreeData = {
+        ...socketData,
+        nodes: { ...socketData.nodes, 3: node(3, [2, 5]), 4: node(4, [0, 5]), 5: node(5, [4, 3]) },
+      };
+      const next = toggleAllocationInMode(detour, 0, blank, 3, 1, buildTreeGraph(detour));
+      expect(next).toEqual({ allocated: [4, 5, 3], weaponSets: { 3: 1, 4: 1, 5: 1 } });
     });
 
     it('leaves a socket clicked in set mode next to the set branch unallocated', () => {
