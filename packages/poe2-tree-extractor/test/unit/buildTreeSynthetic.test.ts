@@ -11,13 +11,14 @@ const LINE = 2147483647;
 
 /**
  * Group 0: a jewel socket (10), a notable (11) linked to a node of a disabled ascendancy (12), and a Sinister socket (13).
- * Group 4 holds only a quest-reward boon (60), group 5 a variant node (70) whose picks (71, 72) live off the graph.
+ * Group 4 holds only a quest-reward boon (60), group 5 a variant node (70) whose picks (71, 72) live off the graph,
+ * group 6 an unnamed mastery (80) and an unnamed plain node (81).
  */
 function graph(): Uint8Array {
   const w = new PsgWriter();
   w.u8(3).u8(1).u8(2).u8(1).u8(12); // version, graphType, 2 orbit rings: 1 and 12 slots
   w.u32(0); // no roots
-  w.u32(6); // six groups
+  w.u32(7); // seven groups
 
   w.f32(0).f32(0).u32(0).u32(0).u8(0).u32(3);
   w.u32(10).u32(0).u32(0).u32(1).u32(11).i32(LINE);
@@ -40,6 +41,10 @@ function graph(): Uint8Array {
 
   w.f32(2500).f32(0).u32(0).u32(0).u8(0).u32(1);
   w.u32(70).u32(0).u32(0).u32(0);
+
+  w.f32(3000).f32(0).u32(0).u32(0).u8(0).u32(2);
+  w.u32(80).u32(0).u32(0).u32(0);
+  w.u32(81).u32(1).u32(0).u32(0);
 
   return w.build();
 }
@@ -101,6 +106,9 @@ const PASSIVES: TableRow[] = [
     Id: 'seeker_2', PassiveSkillGraphId: 72, Name: 'Path of the Warrior', Icon_DDSFile: 'Art/War.dds', Ascendancy: 0, IsNotable: true,
     SkillPointsGranted: 4, FlavourText: 'Walk\r\nfar',
   },
+  // 1.0's unnamed bleeding mastery is kept; an unnamed plain node is not.
+  { Id: 'mastery_bleeding81', PassiveSkillGraphId: 80, Name: '', Icon_DDSFile: 'Art/BloodMastery.dds', MasteryGroup: 0 },
+  { Id: 'unnamed', PassiveSkillGraphId: 81, Name: '', Stats: [0], Stat1Value: 1 },
 ];
 
 const TABLES: Record<string, TableRow[]> = {
@@ -161,6 +169,11 @@ describe('buildTree', async () => {
       stats: ['Grants 4 Passive Skill Points'], flavourText: 'Walk\nfar',
     });
     expect(tree.nodes[71]).toBeUndefined();
+  });
+
+  it('keeps an unnamed mastery, with its pattern, but no other unnamed node', () => {
+    expect(tree.nodes[80]).toMatchObject({ name: '', isMastery: true, activeEffectImage: 'Art/MasteryPattern' });
+    expect(tree.nodes[81]).toBeUndefined();
   });
 
   it('keeps a generic attribute node out of the variants even with a VariantType', () => {

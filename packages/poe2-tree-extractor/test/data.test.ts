@@ -68,8 +68,8 @@ describe.skipIf(!goldenDataAvailable())('data.json golden contract', () => {
 
   it('pins the population counts of the last extraction', () => {
     expect(data().tree).toBe('Default');
-    expect(Object.keys(data().nodes)).toHaveLength(5688);
-    expect(Object.keys(data().groups)).toHaveLength(2015);
+    expect(Object.keys(data().nodes)).toHaveLength(5689);
+    expect(Object.keys(data().groups)).toHaveLength(2016);
     expect(data().classes).toHaveLength(10);
     expect(data().jewelSlots).toHaveLength(68);
     // 3 attribute choices + the 47 picks of the 15 variant nodes.

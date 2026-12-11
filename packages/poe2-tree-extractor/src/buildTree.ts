@@ -414,11 +414,12 @@ export async function buildTree(source: GgpkSource): Promise<TreeExport> {
   // Released content only, as PoB's passivetree export keeps it: nodes with a name
   // that isn't a [DNT ...] placeholder, outside disabled or [DNT ...] ascendancies.
   // Free nodes without an icon are quest rewards (1.0's "Boon" nodes) that the .psg
-  // places but GGG's own tree export leaves out.
+  // places but GGG's own tree export leaves out. A mastery needs no name: 1.0 ships
+  // one unnamed (the bleeding pattern by "Rivers of Blood"), and GGG's export keeps it.
   const DNT = (s: unknown): boolean => typeof s === 'string' && s.startsWith('[DNT');
   const isReleasedAscendancy = (a: AscendancyRow): boolean => Boolean(a.Name) && !DNT(a.Name) && !a.Disabled;
   const isReleasedNode = (row: PassiveSkillRow | undefined): row is PassiveSkillRow => {
-    if (!row?.Name || DNT(row.Name) || (row.IsFree && !row.Icon_DDSFile)) {
+    if (!row || (!row.Name && !isMasteryNode(row)) || DNT(row.Name) || (row.IsFree && !row.Icon_DDSFile)) {
       return false;
     }
 
