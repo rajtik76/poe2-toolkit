@@ -253,9 +253,9 @@ function joinFlavour(flavour: string[] | string): string {
   return Array.isArray(flavour) ? flavour.join('\n') : flavour;
 }
 
-/** Strips inline reference tags to the player-facing text: `[ref|display]` -> `display`, `[ref]` -> `ref`. */
+/** Strips markup to the player-facing text: `[ref|display]` -> `display`, `[ref]` -> `ref`, `<tag>{text}` -> `text`. */
 function cleanStatText(line: string): string {
-  return line.replace(/\[(?:[^|\]]*\|)?([^\]]+)\]/g, '$1');
+  return line.replace(/<[^>]+>\{([^}]+)\}/g, '$1').replace(/\[(?:[^|\]]*\|)?([^\]]+)\]/g, '$1');
 }
 
 function cleanStats(stats: string[] | undefined): string[] {
