@@ -30,10 +30,11 @@ the source serves, and it never writes to disk.
 
 ```ts
 import { createCdnSource } from '@poe2-toolkit/ggpk';
+import { currentPatch } from '@poe2-toolkit/patch-version';
 import { extractGems } from '@poe2-toolkit/gem-extractor';
 
 const source = await createCdnSource({
-  patch: '4.5.4.1',
+  patch: await currentPatch(),
   tablesDir: './tables/English',
   cacheDir: './.cache',
 });
@@ -41,8 +42,8 @@ const source = await createCdnSource({
 const { data, icons } = await extractGems(source);
 ```
 
-> `patch` is whatever version the patch server currently serves; a stale version
-> 404s, so pass the one you actually want to extract.
+> `currentPatch()` asks the patch server which version is live. The CDN serves
+> only that one, so a pinned version 404s as soon as GGG ships an update.
 
 `extractGems(source)` resolves to a `GemBundle` - the gem `data` plus decoded
 `icons`:
@@ -114,10 +115,12 @@ The rules the shape alone doesn't tell you:
   `level`.** Support gems and zero-weight attributes require nothing, so a
   support gem's per-level curve values are all `0` (see the requirement formula
   in [How it works](#how-it-works)).
-- **`requirements` omits gems with no per-level curve.** Many supports have
-  none, so they appear in `gems` but not in `requirements`.
+- **`requirements` omits a gem with no per-level row.** In 1.0 every gem has
+  one: a support has a single level-1 row, so its curve is one entry of zeros.
 - **Icons come from different tables by kind.** Active and spirit gems take their
-  icon from the active skill; supports take theirs from `SupportGems.Icon`.
+  icon from the active skill; supports take theirs from `SupportGems.Icon`. In
+  1.0, 39 supports have no icon (`icon: null`): 5 have no `SupportGems` row and
+  34 have an empty `Icon`.
 - **`description` is `null` when the source text is empty**, otherwise the
   skill / support text with bbcode stripped.
 - **`hoverImage` is `SkillGems.UI_Image`, raw as the table holds it, `null` when
@@ -129,12 +132,10 @@ The rules the shape alone doesn't tell you:
   switches form again.
   Only active/spirit (skill) gems carry one - **no support gem has hover art in
   the game**, confirmed, so `null` there is the correct, permanent state, not a
-  gap. Among active/spirit gems, coverage is genuinely sparse: **531 `SkillGems`
-  rows resolve to a real, named, player-facing `ActiveSkill`** (e.g. `Temporal
-  Chains`, `Enfeeble`, `Discipline`, `Incinerate`, `Purity of Fire`, `Herald of
-  Ice`, `Wither`), and only 98 of those have `UI_Image` set - checked
-  individually, not a duplicate-row or monster-variant artifact. On patch
-  4.5.4.3 the art for the other ~433 skill gems simply isn't in the data yet.
+  gap. Among active/spirit gems, coverage is genuinely sparse: in 1.0.0.1 there
+  are **641 released active and spirit gems, and only 99 of them have `UI_Image`
+  set** - checked individually, not a duplicate-row or monster-variant artifact.
+  The art for the other 542 simply isn't in the data.
   This is the game's own data, not a bug in this extractor - a consumer should
   treat a missing `hoverImage` as "no background art for this gem (yet)," not as
   an extraction failure, and should expect this to fill in over future patches.

@@ -35,10 +35,11 @@ the source serves, and it never writes to disk.
 
 ```ts
 import { createCdnSource } from '@poe2-toolkit/ggpk';
+import { currentPatch } from '@poe2-toolkit/patch-version';
 import { extractMods } from '@poe2-toolkit/mod-extractor';
 
 const source = await createCdnSource({
-  patch: '4.5.4.1',
+  patch: await currentPatch(),
   tablesDir: './tables/English',
   cacheDir: './.cache',
 });
@@ -46,8 +47,8 @@ const source = await createCdnSource({
 const { data } = await extractMods(source);
 ```
 
-> `patch` is whatever version the patch server currently serves; a stale version
-> 404s, so pass the one you actually want to extract.
+> `currentPatch()` asks the patch server which version is live. The CDN serves
+> only that one, so a pinned version 404s as soon as GGG ships an update.
 
 `extractMods(source)` resolves to a `ModBundle`. Mods carry no art, so unlike the
 item, gem and rune bundles it has only `data` (there is no `icons`):
@@ -106,8 +107,11 @@ name. Each value is a `Mod`:
   it is a list, not a map.
 - **`domain` and `generationType`** are resolved from GGG's `ModDomains` /
   `ModGenerationType` enums. The rollable equipment affix pool is `domain: "Item"`
-  with `generationType: "Prefix"` or `"Suffix"`; other values cover uniques,
-  corruptions, monsters and so on.
+  with `generationType: "Prefix"` or `"Suffix"`. `"Unique"` is a catch-all, not
+  only uniques' rolls: it also holds implicits and map, monster and league mods.
+  The names come from dat-schema's list, which PoE1 and PoE2 share; past the
+  first five domains they do not always describe PoE2's content, see
+  [DATA.md](https://github.com/rajtik76/poe2-toolkit/blob/main/packages/poe2-mod-extractor/DATA.md#domain-and-generationtype).
 - **`families`** are mutual-exclusion group ids: two mods sharing a family cannot
   both roll on one item.
 

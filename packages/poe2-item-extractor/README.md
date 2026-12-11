@@ -31,10 +31,11 @@ the source serves, and it never writes to disk.
 
 ```ts
 import { createCdnSource } from '@poe2-toolkit/ggpk';
+import { currentPatch } from '@poe2-toolkit/patch-version';
 import { extractItems } from '@poe2-toolkit/item-extractor';
 
 const source = await createCdnSource({
-  patch: '4.5.4.1',
+  patch: await currentPatch(),
   tablesDir: './tables/English',
   cacheDir: './.cache',
 });
@@ -42,8 +43,8 @@ const source = await createCdnSource({
 const { data, icons } = await extractItems(source);
 ```
 
-> `patch` is whatever version the patch server currently serves; a stale version
-> 404s, so pass the one you actually want to extract.
+> `currentPatch()` asks the patch server which version is live. The CDN serves
+> only that one, so a pinned version 404s as soon as GGG ships an update.
 
 `extractItems(source)` resolves to an `ItemBundle` - the item `data` plus decoded
 `icons`:
@@ -77,7 +78,7 @@ Each value is an `Item`. A normal base and a unique:
   "category": null,
   "twoHanded": false,
   "req": { "str": 60, "dex": 0, "int": 0 },
-  "armour": { "armour": 145, "evasion": 0, "energyShield": 0, "ward": 0, "block": 0 },
+  "armour": { "armour": 298, "evasion": 0, "energyShield": 0, "ward": 0, "block": 0 },
   "weapon": null,
   "spirit": 0,
   "dropLevel": 37,
@@ -111,7 +112,7 @@ Every field is present on every entry, but which ones carry a value follows from
   (`UniqueStashTypes.Id`, the stash slot) and `itemClass: null`. .dat has no
   unique-to-base-type link (see [How it works](#how-it-works)), so a unique's
   closest-to-a-class is its stash category. The two vocabularies differ -
-  `SwordTwoHand` vs `Two Hand Sword`, `Warstaff` vs `Quarterstaff`. **Unique flasks**
+  `SwordTwoHand` vs `Two Hand Sword`, `Focii` vs `Focus`. **Unique flasks**
   are the one exception: the stash lumps them all under `Flask`, but each is refined
   to `Life Flask` or `Mana Flask`, read from the base flask model its
   `ItemVisualIdentity.AOFile` points at (the only unique-to-base signal .dat leaks;

@@ -24,7 +24,7 @@ Node 18+. ESM only. TypeScript types are included.
 ## CLI
 
 ```sh
-npx @poe2-toolkit/patch-version   # -> 4.5.4.10
+npx @poe2-toolkit/patch-version   # -> 1.0.0.1
 ```
 
 Installed as a dependency, the same command is `poe2-patch-version`.
@@ -44,11 +44,11 @@ echo "New PoE2 patch: $latest"               # notify however you like
 ```ts
 import { currentPatch, resolvePatch } from '@poe2-toolkit/patch-version';
 
-await currentPatch(); // "4.5.4.10"
+await currentPatch(); // "1.0.0.1"
 
 // A CLI flag that takes a version or "latest":
-await resolvePatch('latest'); // "4.5.4.10", asks the server
-await resolvePatch('4.5.4.1'); // "4.5.4.1", no network
+await resolvePatch('latest'); // "1.0.0.1", asks the server
+await resolvePatch('1.0.0.1'); // "1.0.0.1", no network
 ```
 
 | Export | What it does |
@@ -57,7 +57,7 @@ await resolvePatch('4.5.4.1'); // "4.5.4.1", no network
 | `resolvePatch(patch, options?)` | `patch` as given, or `currentPatch()` when it is `"latest"`. |
 | `LATEST_PATCH` | The string `"latest"`. |
 | `readCdnUrl(reply)` | The CDN base URL from a raw reply buffer, or `null` while it is incomplete. For a transport of your own. |
-| `versionFromCdnUrl(url)` | `"https://patch-poe2.poecdn.com/4.5.4.10/"` -> `"4.5.4.10"`. |
+| `versionFromCdnUrl(url)` | `"https://patch-poe2.poecdn.com/1.0.0.1/"` -> `"1.0.0.1"`. |
 
 `options` is `{ host?, port?, timeoutMs? }`, defaulting to
 `patch.pathofexile2.com`, `13060` and 8000 ms for the whole exchange.
@@ -70,7 +70,7 @@ Every extractor CLI in this toolkit takes `--patch latest` through it.
 
 Connect to the patch server, send the two-byte handshake `[0x01, 0x07]`, and the
 reply carries the CDN base URL in UTF-16LE, preceded by its length in UTF-16 code
-units: `https://patch-poe2.poecdn.com/4.5.4.10/`. The version is the URL's last
+units: `https://patch-poe2.poecdn.com/1.0.0.1/`. The version is the URL's last
 path segment.
 
 The CDN keeps only the live patch. Once GGG ships an update, every older version

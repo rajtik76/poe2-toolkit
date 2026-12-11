@@ -33,10 +33,11 @@ the result.
 
 ```ts
 import { createCdnSource } from '@poe2-toolkit/ggpk';
+import { currentPatch } from '@poe2-toolkit/patch-version';
 import { extractTree } from '@poe2-toolkit/tree-extractor';
 
 const source = await createCdnSource({
-  patch: '4.5.4.1',
+  patch: await currentPatch(),
   tablesDir: './tables/English',
   cacheDir: './.cache',
 });
@@ -44,9 +45,8 @@ const source = await createCdnSource({
 const { data, graphics, centre } = await extractTree(source);
 ```
 
-> `patch` is whatever version the patch server currently serves — the value above
-> is only illustrative and will age. The CDN serves just the current patch, so a
-> stale version 404s; pass the one you actually want to extract.
+> `currentPatch()` asks the patch server which version is live. The CDN serves
+> only that one, so a pinned version 404s as soon as GGG ships an update.
 
 `extractTree(source)` resolves to a `TreeBundle` - the tree `data`, the sprite
 `graphics`, and the decoded `centre` art:

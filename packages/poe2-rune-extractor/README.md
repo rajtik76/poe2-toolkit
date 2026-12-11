@@ -33,10 +33,11 @@ the source serves, and it never writes to disk.
 
 ```ts
 import { createCdnSource } from '@poe2-toolkit/ggpk';
+import { currentPatch } from '@poe2-toolkit/patch-version';
 import { extractRunes } from '@poe2-toolkit/rune-extractor';
 
 const source = await createCdnSource({
-  patch: '4.5.4.1',
+  patch: await currentPatch(),
   tablesDir: './tables/English',
   cacheDir: './.cache',
 });
@@ -44,8 +45,8 @@ const source = await createCdnSource({
 const { data, icons } = await extractRunes(source);
 ```
 
-> `patch` is whatever version the patch server currently serves; a stale version
-> 404s, so pass the one you actually want to extract.
+> `currentPatch()` asks the patch server which version is live. The CDN serves
+> only that one, so a pinned version 404s as soon as GGG ships an update.
 
 `extractRunes(source)` resolves to a `RuneBundle` - the rune `data` plus decoded
 `icons`:

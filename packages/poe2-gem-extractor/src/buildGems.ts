@@ -85,7 +85,7 @@ export interface GemScaling {
 export interface GemData {
   /** Last segment wins on collision, matching the consumer's lookup. */
   gems: Record<string, Gem>;
-  /** A gem with no per-level curve (e.g. many supports) is omitted. */
+  /** A gem with no per-level row is omitted (none in 1.0: a support has a single level-1 row). */
   requirements: Record<string, GemRequirement>;
   /** Omitted for a gem whose `GrantedEffects` row has no `StatSet`. */
   scaling: Record<string, GemScaling>;
@@ -126,7 +126,6 @@ interface SupportGemRow { SkillGem?: number | null; Icon?: string }
 interface GrantedEffectPerLevelRow {
   GrantedEffect?: number | null;
   Level?: number | null;
-  ActorLevel?: number | null;
   CostAmounts?: number[];
   AttackTime?: number;
   Cooldown?: number;
@@ -319,7 +318,8 @@ export async function buildGems(source: GgpkSource): Promise<GemData> {
     });
   }
 
-  // GrantedEffect index -> its per-level rows (ActorLevel = required char level).
+  // GrantedEffect index -> its per-level rows. The required character level comes from ItemExperiencePerLevel.
+  // ActorLevel is a float the curve does not use.
   const perLevelByGrantedEffect = new Map<number, GrantedEffectPerLevelRow[]>();
 
   for (const row of GrantedEffectsPerLevel) {
