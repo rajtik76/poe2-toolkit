@@ -4,6 +4,17 @@ All notable changes to `@poe2-toolkit/item-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.1.1] - 2026-12-11
+
+### Fixed
+
+- A unique that shares its name with a skill gem is no longer dropped: Requiem,
+  Briarpatch and Idle Hands, uniques and gems in 1.0, now come out as uniques.
+  An equipment base still wins a name clash; a skill gem gives the name up,
+  since gems are `@poe2-toolkit/gem-extractor`'s items.
+- Dev placeholders marked other than `[DNT]` are dropped too: 1.0 ships 91
+  bases named `[DNT-UNUSED] ...` that used to reach the output.
+
 ## [1.1.0] - 2026-12-01
 
 ### Added
