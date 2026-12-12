@@ -25,7 +25,7 @@ decoded result; it never bundles or redistributes anything from the game.
 npm install @poe2-toolkit/ggpk
 ```
 
-Node 18+. ESM only. TypeScript types are included.
+Node 22+. ESM only. TypeScript types are included.
 
 ## The contract
 

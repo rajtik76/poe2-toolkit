@@ -4,6 +4,13 @@ All notable changes to `@poe2-toolkit/mod-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- Requires Node 22 or newer; `engines.node` said `>=18`. Node 18 and 20 are
+  past end of life, and the toolkit is built and tested on Node 22.
+
 ## [1.1.0] - 2026-12-01
 
 ### Added

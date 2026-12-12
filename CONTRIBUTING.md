@@ -17,7 +17,7 @@ that commits extracted output, however small or convenient, cannot be merged.
 
 ## Getting set up
 
-Node 18 or newer. The packages are ESM only.
+Node 22 or newer. The packages are ESM only.
 
 ```sh
 npm install        # links all workspaces

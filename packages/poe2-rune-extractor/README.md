@@ -24,7 +24,7 @@ is read from the patch server at run time and handed back to you.
 npm install @poe2-toolkit/rune-extractor @poe2-toolkit/ggpk
 ```
 
-Node 18+. ESM only. TypeScript types are included.
+Node 22+. ESM only. TypeScript types are included.
 
 ## The contract
 

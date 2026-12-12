@@ -19,7 +19,7 @@ you saw last time: when it changes, a patch is out.
 npm install @poe2-toolkit/patch-version
 ```
 
-Node 18+. ESM only. TypeScript types are included.
+Node 22+. ESM only. TypeScript types are included.
 
 ## CLI
 

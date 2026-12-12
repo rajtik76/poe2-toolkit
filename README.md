@@ -46,7 +46,7 @@ This toolkit fills that gap as **libraries, not an app**:
 
 Two steps: pull the tree data out of the patch server once, then render it.
 
-Every package is **ESM only** and needs **Node 18+**; TypeScript types ship with them.
+Every package is **ESM only** and needs **Node 22+**; TypeScript types ship with them.
 
 ### 1. Extract the data
 

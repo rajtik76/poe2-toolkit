@@ -76,7 +76,7 @@ anywhere:
 npm install @poe2-toolkit/tree-core
 ```
 
-ESM only. Node 18+. Ships its own `.d.ts`.
+ESM only. Node 22+. Ships its own `.d.ts`.
 
 ## How it works
 

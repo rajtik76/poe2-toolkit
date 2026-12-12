@@ -35,6 +35,6 @@
     "typescript-eslint": "^8.23.0"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=22"
   }
 }
