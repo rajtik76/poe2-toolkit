@@ -1,6 +1,6 @@
-import { buildScene, nodeBounds, shownNode } from '@poe2-toolkit/tree-core';
+import { buildScene, hubArt, nodeBounds, shownNode } from '@poe2-toolkit/tree-core';
 import type { BuildAllocation, NodeKind, WorldRect } from '@poe2-toolkit/tree-core';
-import { TreeView } from '@poe2-toolkit/tree-react';
+import { centreSprites, TreeView } from '@poe2-toolkit/tree-react';
 import type { HighlightStyle, RenderResources } from '@poe2-toolkit/tree-react';
 import { useCallback, useMemo, useState } from 'react';
 import type { TreeSource } from '../data/treeBundle';
@@ -25,6 +25,8 @@ const SEARCH_DEBOUNCE_MS = 200;
 
 export interface TreeScreenProps {
   source: TreeSource;
+  /** Where the tree bundle is served from; the hub art sits in its `centre/`. */
+  base: string;
   resources: RenderResources | null;
   /** Selection from the URL on first render. */
   initialNode: number | null;
@@ -32,7 +34,7 @@ export interface TreeScreenProps {
   onSelect: (skill: number | null) => void;
 }
 
-export function TreeScreen({ source, resources, initialNode, onSelect }: TreeScreenProps) {
+export function TreeScreen({ source, base, resources, initialNode, onSelect }: TreeScreenProps) {
   const { raw, data, patch } = source;
   const [classId, setClassId] = useState(() => data.classes[0]?.id ?? 0);
   const [ascendId, setAscendId] = useState<string | undefined>(undefined);
@@ -50,6 +52,11 @@ export function TreeScreen({ source, resources, initialNode, onSelect }: TreeScr
     [classId, ascendId],
   );
   const scene = useMemo(() => buildScene(data, { allocation }), [data, allocation]);
+  const hub = useMemo(() => {
+    const art = hubArt(data, classId, ascendId);
+
+    return art && centreSprites(art, (name) => `${base}/centre/${name}.png`);
+  }, [data, classId, ascendId, base]);
   const placed = useMemo(() => new Map(scene.nodes.map((node) => [node.skill, node])), [scene]);
   const effects = useMemo(() => new Map(scene.masteryEffects.map((effect) => [effect.skill, effect])), [scene]);
   // A new set of found masteries rebuilds the whole tree scene, too costly to do on every keystroke.
@@ -163,6 +170,7 @@ export function TreeScreen({ source, resources, initialNode, onSelect }: TreeScr
           <TreeView
             scene={drawnScene}
             {...(art && resources !== null && { resources })}
+            {...(art && resources !== null && hub && { centreSprites: hub })}
             activeClassId={classId}
             {...(ascendId !== undefined && { activeAscendancy: ascendId })}
             highlight={rings}

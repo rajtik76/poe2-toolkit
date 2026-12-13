@@ -1,4 +1,4 @@
-import type { TreeViewProps } from '@poe2-toolkit/tree-react';
+import type { centreSprites as realCentreSprites, TreeViewProps } from '@poe2-toolkit/tree-react';
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App';
@@ -10,7 +10,11 @@ import { rawTree } from './fixture';
 // Pixi needs WebGL; the screen only hands TreeView its props, so the tests read those.
 const view: { props: TreeViewProps | null } = { props: null };
 
-vi.mock('@poe2-toolkit/tree-react', () => ({
+vi.mock('@poe2-toolkit/tree-react', async () => ({
+  // The real helper: only TreeView itself needs WebGL.
+  centreSprites: (
+    await vi.importActual<{ centreSprites: typeof realCentreSprites }>('../../../packages/poe2-tree-react/src/centreSprites')
+  ).centreSprites,
   TreeView: (props: TreeViewProps) => {
     view.props = props;
 
@@ -205,6 +209,24 @@ describe('TreeScreen', () => {
     expect(rows(host)).toHaveLength(3);
   });
 
+  it('hands TreeView the hub art of the class, then of its ascendancy', async () => {
+    const host = await open();
+
+    expect(view.props?.centreSprites).toEqual({
+      portrait: { url: '/d/centre/portrait-ranger.png' },
+      ringStatic: { url: '/d/centre/ring-static.png' },
+      ringActive: { url: '/d/centre/ring-active.png' },
+    });
+    change(selects(host)[1], 'Pathfinder');
+    expect(view.props?.centreSprites?.portrait).toEqual({ url: '/d/centre/ascendancy-pathfinder.png' });
+  });
+
+  it('draws the hub without art when the atlases are missing', async () => {
+    await open('', files(false));
+
+    expect(view.props?.centreSprites).toBeUndefined();
+  });
+
   it('switches ascendancy and class, resetting the ascendancy', async () => {
     const host = await open();
 
@@ -229,6 +251,7 @@ describe('TreeScreen', () => {
 
     click(toggle(host, 'Vector'));
     expect(view.props?.resources).toBeUndefined();
+    expect(view.props?.centreSprites).toBeUndefined();
     click(toggle(host, 'Art'));
     expect(view.props?.resources).toBeDefined();
     click(idsSwitch(host));

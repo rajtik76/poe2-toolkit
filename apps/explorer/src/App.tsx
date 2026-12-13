@@ -28,6 +28,7 @@ export function App({ base, fetchers }: { base: string; fetchers: Fetchers }) {
     content = (
       <TreeScreen
         source={source}
+        base={base}
         resources={resources}
         initialNode={readSelectedNode(window.location.search)}
         onSelect={keepInUrl}
