@@ -6,7 +6,38 @@
 #
 set -euo pipefail
 
-# ── Full CI gate, run locally so a lint/typecheck/test failure never reaches
-# the actual CI workflow (see .github/workflows/ci.yml, which runs the same
-# `npm run ci`) ─────────────────────────────────────────────────────────────
-npm run ci
+# ── CI gate, run locally so a lint/typecheck/test failure never reaches the
+# actual CI workflow (see .github/workflows/ci.yml, which runs the full
+# `npm run ci` on every push anyway) ────────────────────────────────────────
+#
+# A push that touches only apps/explorer/ runs the explorer's own checks: it
+# reads the packages from their source, so nothing else can break from it.
+# Anything else, a new branch included, runs the full gate.
+
+zero=0000000000000000000000000000000000000000
+changed=""
+full=false
+pushed=false
+
+# stdin: one "<local ref> <local sha> <remote ref> <remote sha>" line per ref.
+while read -r _ local_sha _ remote_sha; do
+  [ "$local_sha" = "$zero" ] && continue   # deleting a ref: nothing to check
+  pushed=true
+
+  if [ "$remote_sha" = "$zero" ]; then
+    full=true
+  else
+    changed+="$(git diff --name-only "$remote_sha" "$local_sha")"$'\n'
+  fi
+done
+
+[ "$pushed" = false ] && exit 0
+
+if [ "$full" = false ] && [ -n "${changed//$'\n'/}" ] && ! grep -v -e '^$' -e '^apps/explorer/' <<<"$changed" >/dev/null; then
+  echo "pre-push: only apps/explorer/ changed, running the explorer's checks"
+  npm run typecheck -w @poe2-toolkit/explorer
+  npx eslint apps/explorer
+  npm run test -w @poe2-toolkit/explorer -- --coverage
+else
+  npm run ci
+fi
