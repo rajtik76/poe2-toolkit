@@ -101,7 +101,7 @@ export function ClassPanel(props: ClassPanelProps) {
   return (
     <DetailPanel drawing="classes" patch={props.source.patch}>
       <DetailHead badges={badges} title={title} onHide={props.onHide} />
-      <StageTabs key={badges.join('/')} stages={stages} />
+      <StageTabs stages={stages} />
     </DetailPanel>
   );
 }

@@ -465,6 +465,7 @@ describe('ClassesScreen', () => {
     expect(badges(host)).toEqual(['ascendancy', 'Ranger3']);
     expect(view.props?.activeAscendancy).toBe('Pathfinder');
     expect(view.props?.centreSprites?.portrait).toEqual({ url: '/d/centre/ascendancy-pathfinder.png' });
+    click(tab(host, 'Extractor'));
     expect(host.querySelector('.detail pre')?.textContent).toContain('Ranger3');
     click(tab(host, 'Core'));
     expect(caption(host)).toContain('AscendancyDef');
@@ -477,6 +478,18 @@ describe('ClassesScreen', () => {
     expect(window.location.search).toBe('?sheet=classes');
     expect(view.props?.activeClassId).toBe(0);
     expect(view.props?.activeAscendancy).toBeUndefined();
+  });
+
+  it('keeps the open tab while another class or ascendancy is picked, as the tree sheet does', async () => {
+    const host = await open('?sheet=classes');
+
+    click(byText(host, '.node-row', 'Ranger'));
+    click(tab(host, 'Scene'));
+    click(byText(host, '.node-row', 'Pathfinder'));
+    expect(tab(host, 'Scene')?.getAttribute('aria-selected')).toBe('true');
+    expect(caption(host)).toContain('Disc placement');
+    click(byText(host, '.node-row', 'Hub'));
+    expect(caption(host)).toContain('CentreLayout');
   });
 
   it('opens the pick from the URL, falling back for one the catalog does not have', async () => {
