@@ -565,6 +565,7 @@ These are skipped in the scene; the data still contains them.
 | `searchNodes` | Nodes whose shown name or stat text passes a predicate, under the tree's rules for what is on screen. |
 | `allocatedBounds` | World bounds of the allocated nodes. |
 | `allocatedBoundsWithCentre` | Allocated bounds grown to include the centre hub (for framing a fresh import). |
+| `hubBounds` | World bounds of the centre hub, its ring art included. |
 | `classBounds` | World bounds of a class's tree sector. |
 | `nodeBounds` | World bounds of any picked nodes, with optional padding (for focusing a search hit). |
 | `ascendancyDiscOwner` | The ascendancy whose nodes the active disc shows. |

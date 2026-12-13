@@ -53,15 +53,22 @@ export function allocatedBoundsWithCentre(scene: Scene): WorldRect | null {
     return null;
   }
 
+  const hub = hubBounds(scene);
+
+  return {
+    minX: Math.min(bounds.minX, hub.minX),
+    minY: Math.min(bounds.minY, hub.minY),
+    maxX: Math.max(bounds.maxX, hub.maxX),
+    maxY: Math.max(bounds.maxY, hub.maxY),
+  };
+}
+
+/** World bounds of the centre hub, its ring art included. */
+export function hubBounds(scene: Scene): WorldRect {
   const { centre, ring } = scene.centre;
   const reach = ring.frameRadius;
 
-  return {
-    minX: Math.min(bounds.minX, centre.x - reach),
-    minY: Math.min(bounds.minY, centre.y - reach),
-    maxX: Math.max(bounds.maxX, centre.x + reach),
-    maxY: Math.max(bounds.maxY, centre.y + reach),
-  };
+  return { minX: centre.x - reach, minY: centre.y - reach, maxX: centre.x + reach, maxY: centre.y + reach };
 }
 
 function angleDelta(a: number, b: number): number {

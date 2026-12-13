@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allocatedBounds, allocatedBoundsWithCentre, buildScene, classBounds, nodeBounds } from '../src/index.js';
+import { allocatedBounds, allocatedBoundsWithCentre, buildScene, classBounds, hubBounds, nodeBounds } from '../src/index.js';
 import type { Scene, TreeData } from '../src/index.js';
 
 function data(): TreeData {
@@ -61,6 +61,20 @@ describe('allocatedBoundsWithCentre', () => {
     expect(tight.minX).toBeGreaterThan(0);
     expect(framed.minX).toBeLessThanOrEqual(-scene.centre.ring.frameRadius);
     expect(framed.maxX).toBe(tight.maxX);
+  });
+});
+
+describe('hubBounds', () => {
+  it('frames the centre hub with its ring art', () => {
+    const scene = buildScene(data());
+    const { centre, ring } = scene.centre;
+
+    expect(hubBounds(scene)).toEqual({
+      minX: centre.x - ring.frameRadius,
+      minY: centre.y - ring.frameRadius,
+      maxX: centre.x + ring.frameRadius,
+      maxY: centre.y + ring.frameRadius,
+    });
   });
 });
 
