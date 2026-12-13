@@ -10,7 +10,13 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 - Renders a roll's range through `renderRange` from `@poe2-toolkit/ggpk`
   (now `^1.7.0`), where the merge of the min and max lines moved so the gem
-  extractor can share it. The output is unchanged.
+  extractor can share it.
+
+### Fixed
+
+- Four map mods read one less, as Path of Building shows them: their
+  description marks the value `subtract_one`, which `@poe2-toolkit/ggpk` 1.7.0
+  now applies ("Area contains 1 Reactivation Runes" for a value of 2) (#37).
 
 ## [1.2.0] - 2026-12-12
 

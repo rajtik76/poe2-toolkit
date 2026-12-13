@@ -43,4 +43,12 @@ describe.skipIf(!available())('mods 1:1 against the deployed golden', () => {
   it('reproduces every mod exactly', () => {
     expect(built).toEqual(golden);
   });
+
+  it('takes one off a value the description marks subtract_one, as Path of Building does', () => {
+    // map_num_extra_stone_circles 2 is "1 Reactivation Runes" (mod stat text keeps GGG's literal \n).
+    expect(built.EndgamePlayerHideoutStoneCircleAdditionalStoneCircles?.rolls).toEqual([{ stat: 'map_num_extra_stone_circles', min: 2, max: 2 }]);
+    expect(built.EndgamePlayerHideoutStoneCircleAdditionalStoneCircles?.stats[0]).toBe(
+      'Area contains a Summoning Circle\\nArea contains 1 Reactivation Runes',
+    );
+  });
 });
