@@ -336,33 +336,33 @@ describe('TreeScreen', () => {
     const key = (name: string) => act(() => grip.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true })));
 
     grip.setPointerCapture = vi.fn();
-    expect(panel().style.flexBasis).toBe('440px');
+    expect(panel().style.getPropertyValue('--panel-width')).toBe('440px');
 
     pointer('pointermove', 0);
-    expect(panel().style.flexBasis).toBe('440px');
+    expect(panel().style.getPropertyValue('--panel-width')).toBe('440px');
     pointer('pointerdown', 1000);
     pointer('pointermove', 900);
-    expect(panel().style.flexBasis).toBe('540px');
+    expect(panel().style.getPropertyValue('--panel-width')).toBe('540px');
     expect(grip.setPointerCapture).toHaveBeenCalledWith(1);
     pointer('pointerup', 900);
     pointer('pointermove', 0);
-    expect(panel().style.flexBasis).toBe('540px');
+    expect(panel().style.getPropertyValue('--panel-width')).toBe('540px');
 
     // A drag the browser cancels, or whose capture is lost, ends as well.
     for (const end of ['pointercancel', 'lostpointercapture']) {
       pointer('pointerdown', 1000);
       pointer(end, 1000);
       pointer('pointermove', 0);
-      expect(panel().style.flexBasis).toBe('540px');
+      expect(panel().style.getPropertyValue('--panel-width')).toBe('540px');
     }
 
     key('ArrowLeft');
-    expect(panel().style.flexBasis).toBe('564px');
+    expect(panel().style.getPropertyValue('--panel-width')).toBe('564px');
     key('ArrowRight');
     key('ArrowRight');
-    expect(panel().style.flexBasis).toBe('516px');
+    expect(panel().style.getPropertyValue('--panel-width')).toBe('516px');
     key('Enter');
-    expect(panel().style.flexBasis).toBe('516px');
+    expect(panel().style.getPropertyValue('--panel-width')).toBe('516px');
   });
 
   it('drops a picked kind whose chip goes away, so the list never empties for good', async () => {

@@ -3,7 +3,7 @@
 .page {
   display: flex;
   flex-direction: column;
-  height: 100vh;
+  height: 100dvh;
   padding: 20px;
   background-color: var(--ink);
   background-image:
@@ -95,6 +95,7 @@
 
 .sheet-tab {
   display: flex;
+  flex: none;
   gap: 10px;
   align-items: center;
   min-height: 44px;
@@ -104,7 +105,8 @@
   border-left: 1px solid var(--line);
 }
 
-.sheet-tab:last-of-type {
+.sheet-tabs {
+  display: flex;
   border-right: 1px solid var(--line);
 }
 
@@ -469,4 +471,135 @@
   flex-wrap: wrap;
   gap: 16px;
   font: 400 12px var(--mono);
+}
+
+/* Narrow screens (the same breakpoint as in ui.css): the page scrolls, and list, canvas and detail stack in that
+   order instead of sitting side by side. */
+
+@media (max-width: 900px) {
+  .page {
+    height: auto;
+    min-height: 100dvh;
+    padding: 8px;
+  }
+
+  .sheet {
+    flex: none;
+  }
+
+  /* Product and patch share the first row; the sheet tabs get their own, scrolling sideways when they overflow. */
+  .sheet-nav {
+    flex-wrap: wrap;
+  }
+
+  .product {
+    min-height: 44px;
+    padding: 0 14px;
+  }
+
+  .sheet-tabs {
+    order: 1;
+    width: 100%;
+    overflow-x: auto;
+    border-top: 1px solid var(--line);
+    border-right: 0;
+  }
+
+  .sheet-tab {
+    padding: 0 14px;
+    white-space: nowrap;
+  }
+
+  .sheet-tab:first-child {
+    border-left: 0;
+  }
+
+  .patch {
+    padding: 0 14px;
+  }
+
+  /* Out of sight, so product and patch fit one row, but still read out with the value. */
+  .patch .ui-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  /* Header: the title across the top with the stat in its corner, then the controls two to a row. */
+  .top-bar {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .top-bar .cell {
+    padding: 10px 14px;
+    border-right: 0;
+    border-bottom: 1px solid var(--line-faint);
+  }
+
+  .top-bar .cell:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .top-bar .cell:nth-child(even) {
+    border-right: 1px solid var(--line-faint);
+  }
+
+  /* A control left alone in the last row takes the whole row. */
+  .top-bar .cell:nth-child(even):nth-last-child(2) {
+    grid-column: 1 / -1;
+    border-right: 0;
+  }
+
+  .top-bar .cell.stats {
+    position: absolute;
+    top: 0;
+    right: 0;
+    padding: 12px 14px;
+    border-right: 0;
+    border-bottom: 0;
+  }
+
+  .top-bar h1 {
+    font-size: 20px;
+  }
+
+  .workspace {
+    flex: none;
+    flex-direction: column;
+  }
+
+  /* A fixed height, so the virtual list inside still knows how much of it to draw. */
+  .sidebar {
+    flex: none;
+    height: 60dvh;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .canvas {
+    flex: none;
+    height: 65dvh;
+  }
+
+  .detail-head {
+    padding: 14px;
+  }
+
+  .detail-title h2 {
+    font-size: 22px;
+  }
+
+  :is(.caption, .how-it-works, .toolkit-intro) {
+    margin-right: 14px;
+    margin-left: 14px;
+  }
+
+  :is(.art-strip, .ui-code) {
+    margin-right: 14px;
+    margin-left: 14px;
+  }
 }

@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import type { KeyboardEvent, PointerEvent, ReactNode } from 'react';
+import type { CSSProperties, KeyboardEvent, PointerEvent, ReactNode } from 'react';
 import { IconButton } from './IconButton';
 import { clampWidth, PANEL_WIDTH } from './panelWidth';
 
@@ -10,7 +10,7 @@ const KEY_DELTAS: Record<string, number> = { ArrowLeft: PANEL_WIDTH.step, ArrowR
 
 function Chevron({ pointsTo }: { pointsTo: Side }) {
   return (
-    <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+    <svg className="ui-chevron" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
       <path d={pointsTo === 'left' ? 'M8 2 L4 6 L8 10' : 'M4 2 L8 6 L4 10'} fill="none" stroke="currentColor" strokeWidth="1.5" />
     </svg>
   );
@@ -81,9 +81,10 @@ export function ResizeGrip({ width, onResize }: { width: number; onResize: (widt
   );
 }
 
+/** The width goes through a CSS variable, so a narrow screen can stack the panel and ignore it. */
 export function SidePanel({ side, width, children }: { side: Side; width: number; children: ReactNode }) {
   return (
-    <section className={`ui-side-panel ui-side-panel-${side}`} style={{ flexBasis: width }}>
+    <section className={`ui-side-panel ui-side-panel-${side}`} style={{ '--panel-width': `${width}px` } as CSSProperties}>
       {children}
     </section>
   );

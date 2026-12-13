@@ -300,8 +300,7 @@
 .ui-side-panel {
   position: relative;
   display: flex;
-  flex-grow: 0;
-  flex-shrink: 0;
+  flex: 0 0 var(--panel-width);
   flex-direction: column;
   max-width: 70%;
   min-width: 0;
@@ -416,4 +415,60 @@
 .ui-title-block img {
   display: block;
   padding: 6px;
+}
+
+/* Narrow screens (the same breakpoint as in styles.css): panels stack, so the detail takes the full width with no
+   grip, a hidden panel leaves a bar across the sheet instead of a rail down its side, and the chevrons turn to
+   point up and down. */
+
+@media (max-width: 900px) {
+  .ui-side-panel {
+    flex: none;
+    max-width: none;
+  }
+
+  .ui-side-panel-right {
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
+
+  .ui-grip {
+    display: none;
+  }
+
+  .ui-rail {
+    flex: none;
+    flex-direction: row;
+    min-height: 44px;
+    padding: 0 16px;
+  }
+
+  .ui-rail span {
+    writing-mode: horizontal-tb;
+  }
+
+  .ui-rail-left {
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .ui-rail-right {
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
+
+  .ui-chevron {
+    rotate: 90deg;
+  }
+
+  /* The stage tabs keep one line and scroll sideways once they no longer fit. */
+  .ui-tabs [role='tablist'] {
+    overflow-x: auto;
+  }
+
+  .ui-tabs [role='tab'] {
+    flex: 1 0 auto;
+    padding: 0 12px;
+    white-space: nowrap;
+  }
 }

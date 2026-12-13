@@ -14,17 +14,19 @@ export function SheetNav({ patch, current }: { patch: string | null; current: Sh
         </ExternalLink>
         <span className="product-app">Explorer</span>
       </div>
-      {SHEETS.map((sheet) =>
-        'href' in sheet ? (
-          <a key={sheet.number} href={sheet.href} className="sheet-tab" {...(sheet.key === current && { 'aria-current': 'page' as const })}>
-            <Numbered number={sheet.number}>{sheet.label}</Numbered>
-          </a>
-        ) : (
-          <span key={sheet.number} className="sheet-tab" aria-disabled="true" title="Not built yet">
-            <Numbered number={sheet.number}>{sheet.label}</Numbered>
-          </span>
-        ),
-      )}
+      <div className="sheet-tabs">
+        {SHEETS.map((sheet) =>
+          'href' in sheet ? (
+            <a key={sheet.number} href={sheet.href} className="sheet-tab" {...(sheet.key === current && { 'aria-current': 'page' as const })}>
+              <Numbered number={sheet.number}>{sheet.label}</Numbered>
+            </a>
+          ) : (
+            <span key={sheet.number} className="sheet-tab" aria-disabled="true" title="Not built yet">
+              <Numbered number={sheet.number}>{sheet.label}</Numbered>
+            </span>
+          ),
+        )}
+      </div>
       {patch !== null && (
         <div className="patch">
           <Label>Patch</Label>
