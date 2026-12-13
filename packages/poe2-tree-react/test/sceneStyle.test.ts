@@ -210,7 +210,6 @@ describe('highlight style and pulse', () => {
 
     expect(pulse.glowAlpha).toBe(DEFAULT_HIGHLIGHT.glowAlpha[1]);
     expect(pulse.coreAlpha).toBe(DEFAULT_HIGHLIGHT.coreAlpha[1]);
-    expect(pulse.grow).toBe(DEFAULT_HIGHLIGHT.pulseGrow);
   });
 
   it('sweeps alphas across their ranges over a period', () => {
@@ -221,7 +220,7 @@ describe('highlight style and pulse', () => {
 
     expect(peak.glowAlpha).toBeCloseTo(DEFAULT_HIGHLIGHT.glowAlpha[1]);
     expect(trough.glowAlpha).toBeCloseTo(DEFAULT_HIGHLIGHT.glowAlpha[0]);
-    expect(trough.grow).toBeCloseTo(0);
+    expect(trough.coreAlpha).toBeCloseTo(DEFAULT_HIGHLIGHT.coreAlpha[0]);
   });
 });
 

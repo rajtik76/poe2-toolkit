@@ -228,7 +228,6 @@ export function previewLayers(preview: AllocationPreview, scale: number, colors:
 export interface HighlightPulse {
   glowAlpha: number;
   coreAlpha: number;
-  grow: number;
 }
 
 /** Pulse state at time `now` (ms). `pulseMs` 0 freezes it at the peak. */
@@ -239,7 +238,6 @@ export function highlightPulse(style: ResolvedHighlightStyle, now: number): High
   return {
     glowAlpha: lerp(style.glowAlpha),
     coreAlpha: lerp(style.coreAlpha),
-    grow: pulse * style.pulseGrow,
   };
 }
 

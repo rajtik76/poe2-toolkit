@@ -10,6 +10,7 @@ import {
   fitScale,
   hitTest,
   nodeScreenPoint,
+  nodeWorldPoint,
   viewportForRect,
   worldToScreen,
 } from '../src/viewport.js';
@@ -276,5 +277,11 @@ describe('nodeScreenPoint', () => {
 
   it('leaves an inactive ascendancy node at its world position', () => {
     expect(nodeScreenPoint(scene, viewport, asc, undefined)).toEqual(worldToScreen(viewport, 5100, 4900));
+  });
+
+  it('gives the same placement in world units', () => {
+    expect(nodeWorldPoint(scene, node({ skill: 1, x: 100, y: 100 }), 'Deadeye')).toEqual({ x: 100, y: 100 });
+    expect(nodeWorldPoint(scene, asc, 'Deadeye')).toEqual({ x: 100, y: -100 });
+    expect(nodeWorldPoint(scene, asc, undefined)).toEqual({ x: 5100, y: 4900 });
   });
 });

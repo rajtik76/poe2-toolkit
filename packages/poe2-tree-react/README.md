@@ -171,8 +171,9 @@ where two share an edge.
 `highlightStyle` tunes the look of the `highlight` rings, each field optional:
 `glowColor` / `coreColor` (the soft outer and bright inner ring), `glowWidth` /
 `coreWidth`, `radius` (gap from the node frame), `pulseMs` (period; 0 for a still
-ring), `pulseGrow` (extra radius at the peak), and `glowAlpha` / `coreAlpha`
-(`[trough, peak]`). Omit the prop for the standing teal pulse.
+ring), and `glowAlpha` / `coreAlpha` (`[trough, peak]`). The ring pulses through
+alpha only, at a fixed size. `pulseGrow` is deprecated: it no longer animates and
+only adds to `radius`. Omit the prop for the standing teal pulse.
 
 `zoom` tunes the view extents, each field optional: `maxScale` caps zoom-in,
 `minFitFactor` is the zoom-out floor as a multiple of the fit-the-whole-tree

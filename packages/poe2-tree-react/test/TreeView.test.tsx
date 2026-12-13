@@ -20,6 +20,10 @@ Object.defineProperty(HTMLElement.prototype, 'clientHeight', { configurable: tru
 // pixi.js needs a real WebGL context, which jsdom doesn't provide.
 class FakeContainer {
   children: FakeContainer[] = [];
+  isRenderGroup: boolean;
+  constructor(options: { isRenderGroup?: boolean } = {}) {
+    this.isRenderGroup = options.isRenderGroup ?? false;
+  }
   visible = true;
   position = { set: vi.fn() };
   scale = { set: vi.fn() };
@@ -37,7 +41,27 @@ class FakeContainer {
   destroy = vi.fn();
 }
 
+class FakeGraphicsContext {
+  circles: number[][] = [];
+  clear(): this {
+    this.circles = [];
+
+    return this;
+  }
+  circle(...args: number[]): this {
+    this.circles.push(args);
+
+    return this;
+  }
+  stroke(): this {
+    return this;
+  }
+  destroy = vi.fn();
+}
+
 class FakeGraphics extends FakeContainer {
+  alpha = 1;
+  context = new FakeGraphicsContext();
   clear(): this {
     return this;
   }
@@ -136,6 +160,11 @@ function makeScene(over: { nodes?: PlacedNode[] } = {}): Scene {
   };
 }
 
+/** A scene with node 1, which a highlight rings. */
+function ringable(): Scene {
+  return makeScene({ nodes: [{ skill: 1, x: 0, y: 0, kind: 'normal', icon: '', iconSize: 40, frameSize: 0, radius: 20, allocated: false }] });
+}
+
 // Flush the microtask queue so `app.init(...).then(...)` (unawaited by
 // TreeView itself) settles before assertions run.
 async function flush(): Promise<void> {
@@ -168,6 +197,53 @@ describe('TreeView render-on-demand', () => {
     await flush();
 
     expect(latestApp()?.initOptions).toMatchObject({ autoStart: false });
+  });
+
+  it('turns off pixi pointer events, since TreeView hit-tests on its own', async () => {
+    await act(async () => {
+      root.render(<TreeView scene={makeScene()} />);
+    });
+    await flush();
+
+    expect(latestApp()?.initOptions).toMatchObject({ eventFeatures: { move: false, globalMove: false, click: false, wheel: false } });
+  });
+
+  it('keeps the rings and the overlay in their own render group, so the pulse never rebuilds the node layers', async () => {
+    await act(async () => {
+      root.render(<TreeView scene={makeScene()} />);
+    });
+    await flush();
+
+    const world = latestApp()?.stage.children[0];
+    const groups = world?.children.filter((child) => child.isRenderGroup) ?? [];
+
+    expect(groups).toHaveLength(1);
+    expect(groups[0]?.children).toHaveLength(2);
+    expect(groups[0]?.children[1]).toBeInstanceOf(FakeGraphics);
+  });
+
+  it('pulses the rings from the ticker through alpha alone, never redrawing them', async () => {
+    const node: PlacedNode = { skill: 7, x: 500, y: 250, kind: 'normal', icon: '', iconSize: 40, frameSize: 0, radius: 20, allocated: false };
+    // The default pulse (320 ms) peaks a quarter cycle in and troughs three quarters in.
+    const peak = 320 * (Math.PI / 2);
+    const now = vi.spyOn(performance, 'now').mockReturnValue(peak);
+
+    await act(async () => {
+      root.render(<TreeView scene={makeScene({ nodes: [node] })} highlight={new Set([7])} />);
+    });
+    await flush();
+
+    const glow = latestApp()?.stage.children[0]?.children.find((child) => child.isRenderGroup)?.children[0]?.children[0] as FakeGraphics;
+    const tick = latestApp()?.ticker.add.mock.calls[0]?.[0] as () => void;
+    const drawn = glow.context.circles;
+
+    expect(drawn).toHaveLength(1);
+    expect(glow.alpha).toBeCloseTo(0.65);
+    now.mockReturnValue(peak * 3);
+    tick();
+    expect(glow.alpha).toBeCloseTo(0.2);
+    expect(glow.context.circles).toBe(drawn);
+    now.mockRestore();
   });
 
   it('renders one frame after the initial scene build, with the ticker left stopped', async () => {
@@ -211,7 +287,7 @@ describe('TreeView render-on-demand', () => {
     // start()/stop() - the toggle used to run while `appRef.current` was
     // still null, silently no-op'ing and leaving the pulse un-started.
     await act(async () => {
-      root.render(<TreeView scene={makeScene()} highlight={new Set([1])} />);
+      root.render(<TreeView scene={ringable()} highlight={new Set([1])} />);
     });
     await flush();
 
@@ -220,25 +296,36 @@ describe('TreeView render-on-demand', () => {
 
   it('starts the ticker only while a pulsing highlight is active, and stops it once cleared', async () => {
     await act(async () => {
-      root.render(<TreeView scene={makeScene()} />);
+      root.render(<TreeView scene={ringable()} />);
     });
     await flush();
 
     expect(latestApp()?.start).not.toHaveBeenCalled();
 
     await act(async () => {
-      root.render(<TreeView scene={makeScene()} highlight={new Set([1])} />);
+      root.render(<TreeView scene={ringable()} highlight={new Set([1])} />);
     });
     await flush();
 
     expect(latestApp()?.start).toHaveBeenCalledTimes(1);
 
     await act(async () => {
-      root.render(<TreeView scene={makeScene()} highlight={null} />);
+      root.render(<TreeView scene={ringable()} highlight={null} />);
     });
     await flush();
 
     expect(latestApp()?.stop).toHaveBeenCalled();
+  });
+
+  it('leaves the ticker stopped for a highlight that rings nothing, such as a lone mastery', async () => {
+    const mastery: PlacedNode = { skill: 2, x: 0, y: 0, kind: 'mastery', icon: '', iconSize: 40, frameSize: 0, radius: 20, allocated: false };
+
+    await act(async () => {
+      root.render(<TreeView scene={makeScene({ nodes: [mastery] })} highlight={new Set([2, 99])} />);
+    });
+    await flush();
+
+    expect(latestApp()?.start).not.toHaveBeenCalled();
   });
 
   it('tears down without releasing pixi global pools another live tree still uses', async () => {

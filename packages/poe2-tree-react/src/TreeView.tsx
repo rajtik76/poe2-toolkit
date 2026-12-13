@@ -4,13 +4,13 @@ import { Application, BitmapText, Container, Graphics, ImageSource, Rectangle, S
 import { useCallback, useEffect, useImperativeHandle, useMemo, useRef } from 'react';
 import type { CSSProperties, MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent, Ref } from 'react';
 import { isDragMotion, pinchSpread, resolveZoomLimits, wheelZoomFactor, ZOOM_STEP, zoomedViewport } from './interaction.js';
+import { PulseRings, ringedNodes } from './pulseRings.js';
 import type { RenderResources } from './resources.js';
 import {
   DEFAULT_HIGHLIGHT,
   DEFAULT_TREE_COLORS,
   EDGE_OVERLAY_CORE_WIDTH,
   EDGE_OVERLAY_GLOW_WIDTH,
-  highlightPulse,
   LABEL_MIN_SCALE,
   nodeVisual,
   outlineBase,
@@ -102,6 +102,7 @@ export function TreeView({
   const nodeLayerRef = useRef<Container | null>(null);
   const ascLayerRef = useRef<Container | null>(null);
   const overlayRef = useRef<Graphics | null>(null);
+  const pulseRingsRef = useRef<PulseRings | null>(null);
   const labelLayerRef = useRef<Container | null>(null);
 
   const viewportRef = useRef<Viewport | null>(null);
@@ -159,6 +160,26 @@ export function TreeView({
   );
   const colorsRef = useRef<ResolvedTreeColors>(DEFAULT_TREE_COLORS);
 
+  // Stable (reads refs). Cheap while the rings stay the same: the pulse then only changes their alpha.
+  const paintRings = useCallback(() => {
+    const viewport = viewportRef.current;
+
+    if (!viewport) {
+      return;
+    }
+
+    pulseRingsRef.current?.show(
+      {
+        scene: sceneRef.current,
+        highlight: highlightRef.current,
+        activeAscendancy: activeAscendancyRef.current,
+        scale: viewport.scale,
+        style: highlightStyleRef.current,
+      },
+      performance.now(),
+    );
+  }, []);
+
   // O(1), stable (reads refs), so panning/zooming never rebuilds the scene graph.
   const sync = useCallback(() => {
     const world = worldRef.current;
@@ -175,13 +196,12 @@ export function TreeView({
       sceneRef.current,
       viewport,
       hoverRef.current,
-      highlightRef.current,
       previewRef.current,
       activeAscendancyRef.current,
-      highlightStyleRef.current,
       colorsRef.current,
       edgeOverlaysRef.current,
     );
+    paintRings();
 
     // Debug labels are heavy: shown only once zoomed in far enough, otherwise the layer is skipped.
     if (labelLayerRef.current) {
@@ -190,7 +210,7 @@ export function TreeView({
 
     // The ticker is stopped while idle (render-on-demand), so every state change reaching here must paint its own frame.
     appRef.current?.render();
-  }, []);
+  }, [paintRings]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -215,6 +235,8 @@ export function TreeView({
         height: container.clientHeight || 600,
         // Render-on-demand: the ticker runs only while the highlight pulse animates, every other change paints via `sync()`.
         autoStart: false,
+        // Pointer input is ours (DOM handlers + `hitTest`). Left on, pixi would hit-test the whole scene graph on every move.
+        eventFeatures: { move: false, globalMove: false, click: false, wheel: false },
       })
       .then(() => {
         // StrictMode runs this twice in dev: abandon a stale instance, its teardown is owned by the cleanup's `destroy`.
@@ -237,9 +259,14 @@ export function TreeView({
         const nodeLayer = new Container();
         const ascLayer = new Container();
         const overlay = new Graphics();
+        const pulseRings = new PulseRings();
+        // Redrawing a Graphics makes pixi rebuild the instructions of its whole render group. Their own group
+        // keeps the per-frame highlight pulse and the hover ring from rebuilding every node sprite and label with them.
+        const overlayGroup = new Container({ isRenderGroup: true });
+        overlayGroup.addChild(pulseRings.view, overlay);
         const labelLayer = new Container();
         labelLayer.visible = false;
-        world.addChild(centreLayer, effectLayer, connLayer, nodeLayer, ascLayer, overlay, labelLayer);
+        world.addChild(centreLayer, effectLayer, connLayer, nodeLayer, ascLayer, overlayGroup, labelLayer);
         app.stage.addChild(world);
 
         appRef.current = app;
@@ -250,23 +277,14 @@ export function TreeView({
         nodeLayerRef.current = nodeLayer;
         ascLayerRef.current = ascLayer;
         overlayRef.current = overlay;
+        pulseRingsRef.current = pulseRings;
         labelLayerRef.current = labelLayer;
         readyRef.current = true;
 
+        // Only the rings pulse: the rest of the overlay changes through `sync()` alone.
         app.ticker.add(() => {
           if (highlightActiveRef.current) {
-            drawOverlay(
-              overlayRef.current,
-              sceneRef.current,
-              viewportRef.current,
-              hoverRef.current,
-              highlightRef.current,
-              previewRef.current,
-              activeAscendancyRef.current,
-              highlightStyleRef.current,
-              colorsRef.current,
-              edgeOverlaysRef.current,
-            );
+            paintRings();
           }
         });
 
@@ -292,7 +310,7 @@ export function TreeView({
       // TreeView (or the StrictMode remount) may still be rendering with.
       void ready.then(() => app.destroy({ removeView: true }, { children: true }));
     };
-  }, []);
+  }, [paintRings]);
 
   useEffect(() => {
     sceneRef.current = scene;
@@ -300,8 +318,9 @@ export function TreeView({
     previewRef.current = preview ?? null;
     edgeOverlaysRef.current = edgeOverlays ?? null;
     highlightStyleRef.current = resolvedHighlightStyle;
-    // Per-frame pulse redraw only for a non-empty, animating set; a still ring is drawn once by `sync()`.
-    highlightActiveRef.current = Boolean(highlight && highlight.size > 0 && resolvedHighlightStyle.pulseMs > 0);
+    // The ticker runs only for an animating pulse with a ring to show: a set of masteries alone draws none, and a still
+    // ring is drawn once by `sync()`.
+    highlightActiveRef.current = resolvedHighlightStyle.pulseMs > 0 && ringedNodes(scene, highlight ?? null, activeAscendancy).length > 0;
     activeAscendancyRef.current = activeAscendancy;
     colorsRef.current = resolvedColors;
     limitsRef.current = resolveZoomLimits(zoom);
@@ -1046,10 +1065,8 @@ function drawOverlay(
   scene: Scene,
   viewport: Viewport | null,
   hover: number | null,
-  highlight: Set<number> | null,
   preview: AllocationPreview | null,
   activeAscendancy: string | undefined,
-  highlightStyle: ResolvedHighlightStyle,
   colors: ResolvedTreeColors,
   edgeOverlays: EdgeOverlay[] | null = null,
 ): void {
@@ -1118,22 +1135,6 @@ function drawOverlay(
         g.circle(node.x + ox, node.y + oy, node.radius * 0.92);
         g.stroke({ width: stroke.coreWidth, color: stroke.color, alpha: stroke.coreAlpha });
       }
-    }
-  }
-
-  if (highlight && highlight.size > 0) {
-    const hs = highlightStyle;
-    const pulse = highlightPulse(hs, performance.now());
-
-    for (const node of scene.nodes) {
-      if (!highlight.has(node.skill) || node.kind === 'mastery') {
-        continue;
-      }
-
-      const [ox, oy] = offsetFor(node.ascendancy);
-      const outline = outlineBase(node) + px(hs.radius + pulse.grow);
-      g.circle(node.x + ox, node.y + oy, outline).stroke({ width: px(hs.glowWidth), color: hs.glowColor, alpha: pulse.glowAlpha });
-      g.circle(node.x + ox, node.y + oy, outline).stroke({ width: px(hs.coreWidth), color: hs.coreColor, alpha: pulse.coreAlpha });
     }
   }
 

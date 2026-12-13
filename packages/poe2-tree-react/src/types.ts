@@ -42,7 +42,11 @@ export interface HighlightStyle {
   radius?: number;
   /** Pulse period divisor in ms (larger = slower). Default 320. 0 gives a still ring, drawn once. */
   pulseMs?: number;
-  /** Extra radius added at the pulse peak, on-screen px. Default 5. */
+  /**
+   * Extra gap added to `radius`, on-screen px. Default 5. The ring once grew by this much at each pulse peak; it now
+   * sits at that peak size and pulses through alpha alone, since redrawing it at every size cost too much.
+   * @deprecated Fold it into `radius`.
+   */
   pulseGrow?: number;
   /** Outer ring alpha range `[trough, peak]` over the pulse. Default `[0.2, 0.65]`. */
   glowAlpha?: [number, number];

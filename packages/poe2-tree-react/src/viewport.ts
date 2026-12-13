@@ -19,19 +19,26 @@ export function worldToScreen(viewport: Viewport, x: number, y: number): { x: nu
   return { x: x * viewport.scale + viewport.tx, y: y * viewport.scale + viewport.ty };
 }
 
-/** Where `node` is drawn on screen: a node of the active ascendancy disc sits in the hub, shifted like its disc. */
+/** Where `node` is drawn in the world: a node of the active ascendancy disc sits in the hub, shifted like its disc. */
+export function nodeWorldPoint(scene: Scene, node: PlacedNode, activeAscendancy: string | undefined): { x: number; y: number } {
+  const offset =
+    node.ascendancy && node.ascendancy === ascendancyDiscOwner(scene, activeAscendancy)
+      ? ascendancyOffset(scene, activeAscendancy)
+      : null;
+
+  return { x: node.x + (offset?.x ?? 0), y: node.y + (offset?.y ?? 0) };
+}
+
+/** Where `node` is drawn on screen (see `nodeWorldPoint`). */
 export function nodeScreenPoint(
   scene: Scene,
   viewport: Viewport,
   node: PlacedNode,
   activeAscendancy: string | undefined,
 ): { x: number; y: number } {
-  const offset =
-    node.ascendancy && node.ascendancy === ascendancyDiscOwner(scene, activeAscendancy)
-      ? ascendancyOffset(scene, activeAscendancy)
-      : null;
+  const { x, y } = nodeWorldPoint(scene, node, activeAscendancy);
 
-  return worldToScreen(viewport, node.x + (offset?.x ?? 0), node.y + (offset?.y ?? 0));
+  return worldToScreen(viewport, x, y);
 }
 
 export function fitScale(scene: Scene, width: number, height: number): number {
