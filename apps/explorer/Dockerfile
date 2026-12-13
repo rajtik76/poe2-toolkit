@@ -7,14 +7,20 @@
 #   docker build -f apps/explorer/Dockerfile .
 #
 # A new patch needs a build without the layer cache (Coolify: force deploy), or the extract layer is reused. That
-# build downloads the game files afresh. Any other rebuild, as after a push, finds them in a build cache that
-# outlives the image: it extracts again but downloads nothing.
+# build downloads the game files afresh. A push that changes the packages or the extract scripts extracts again, from
+# game files kept in a build cache that outlives the image. A push that changes only the app's own files skips the
+# extract: it is copied in after it, so the extract layer stays cached.
 
 FROM node:22-bookworm-slim AS build
 
 WORKDIR /repo
 
-COPY . .
+# Only what the install, the package builds and the extract read. The rest of the app comes after the extract.
+COPY package.json package-lock.json ./
+COPY packages packages
+COPY scripts/golden-fixtures scripts/golden-fixtures
+COPY apps/explorer/package.json apps/explorer/package.json
+COPY apps/explorer/scripts apps/explorer/scripts
 
 RUN npm ci --no-audit --no-fund
 
@@ -29,6 +35,9 @@ RUN npm run build:tree && npm run build -w @poe2-toolkit/gem-extractor && npm re
 RUN --mount=type=cache,id=poe2-explorer-ggpk,target=/repo/.ggpk-extract,sharing=locked \
     node scripts/golden-fixtures/setup.mjs --tables-from @poe2-toolkit/tree-extractor,@poe2-toolkit/gem-extractor \
     && npm run data -w @poe2-toolkit/explorer -- --allow-cache-reset
+
+# public/data/ is in .dockerignore, so this keeps the data the extract wrote.
+COPY apps/explorer apps/explorer
 
 RUN npm run build -w @poe2-toolkit/explorer
 
