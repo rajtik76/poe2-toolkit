@@ -61,7 +61,8 @@ an older version's files, falls back to `GEM_TOOLTIP_ART`). The ported helpers
 `gemStatRequirement` and `stripBbcode` are exported for reuse, and so are
 `GEM_TOOLTIP_ART`, the sprite names in `data.tooltipArt`, and
 `skillDisplayOrder`, which resolves a gem's `GrantedEffectDisplayOrder` into
-`displayOrder`.
+`displayOrder`, and `flavourLines`, which turns the game's flavour text into
+`flavourText`.
 
 Field-level docs live on the exported types themselves - `Gem`, `GemReq`,
 `GemFamily`, `WeaponRequirement`, `GemLevel`, `GemRequirement`, `GemScaling`,
@@ -168,6 +169,16 @@ The rules the shape alone doesn't tell you:
 - **`lineage` marks a lineage support** (`SupportGems.IsLineage`), whose
   tooltip takes `tooltipArt.titleLineage`. Use it rather than the `Lineage` tag,
   which three lineage supports lack.
+- **`tier` is the tier the tooltip shows**, "Tier: 5" for Arc: the column
+  Path of Building reads as `Tier`, which dat-schema names
+  `SkillGems.CraftingLevel` (its own `Tier` column is another, 0 to 3). It
+  matches Path of Building for every gem it has. `null` for a gem with none;
+  Path of Building does not show it on a lineage gem, which has none in 1.0.
+- **`flavourText` is a support's flavour text** (`SupportGems.FlavourText`),
+  shown at the foot of its tooltip: the game's lines, each trimmed, joined by
+  `\n`. Every lineage support has one, and so does Ahuana's Aid, which
+  poe2db shows though Path of Building takes only a lineage gem's. `null` for
+  a gem with none.
 - **`families` are a support's families** (`SupportGems.Family`), each by id and
   the name the game shows: `{ id: 'IncreasedAreaOfEffect', name: 'Increased
   Area of Effect' }`. Supports that share a family do not stack on one skill:
@@ -305,16 +316,14 @@ The rules the shape alone doesn't tell you:
   `GemEffects.GrantedEffectDisplayOrder` as Path of Building does, the listed
   skills first and the rest after them, every skill once: Black Powder Blitz is
   `[1, 0]`. A gem with no order of its own has `[0, 1, ...]`.
+- **`storedUses` is how many uses of its cooldown a skill stores**
+  (`GrantedEffectsPerLevel.StoredUses`): the grenades store 3. The game shows
+  it after the cooldown when above 1, "Cooldown Time: 5 sec (3 uses)". `null`
+  where the level has none.
 - **`data.scaling` omits a gem whose `GrantedEffects` row has no `StatSet`.**
   On a live extract every real gem resolved one, so in practice this only
   matters for malformed rows.
 
-One field intentionally isn't here yet: **a gem's display `Tier`** (the number
-poe2db shows, e.g. `5` for Arc). `SkillGems.Tier` exists in the schema but only
-ranges 0-3 on a live extract and doesn't match the displayed value; the
-`UncutGemTiers` table turned out to be a 1-20 ladder for the *Uncut Gem currency
-items themselves*, not a per-gem lookup. Where the tooltip's `Tier` actually
-comes from is unresolved - flagged here rather than guessed at.
 
 ### `icons`: the decoded PNGs (`GemIconsResult`)
 
@@ -386,7 +395,7 @@ they join is mapped in
 `GrantedEffectQualityStats`, `GrantedEffectLabels`, `ItemExperiencePerLevel`,
 `ItemVisualIdentity`, `CostTypes`, `Stats`, `SupportGemFamily`,
 `ActiveSkillWeaponRequirement`, `WieldableClasses`, `ItemClasses`,
-`ItemClassCategories` and `ClientStrings` are required - a source whose
+`ItemClassCategories`, `ClientStrings` and `FlavourText` are required - a source whose
 config doesn't export them will throw reading the missing table file. Beyond the
 gem build's own columns this reads
 `GrantedEffects.Id`/`CastTime`/`IsSupport`/`AdditionalStatSets`/`CostTypes`,
@@ -398,6 +407,8 @@ gem build's own columns this reads
 `ActiveSkillWeaponRequirement.Id`/`WieldableClasses`/`String`,
 `WieldableClasses.ItemClass`, `ItemClasses.Id`/`ItemClassCategory`,
 `ItemClassCategories.Text`, `ClientStrings.Text`,
+`GrantedEffectsPerLevel.StoredUses`, `SkillGems.CraftingLevel`,
+`SupportGems.FlavourText`, `FlavourText.Text`,
 `GemTags.Id`, `SkillGems.ItemExperienceType`,
 `GrantedEffectStatSets.Label`/`ImplicitStats`/`IgnoredStats`,
 `GrantedEffectStatSetsPerLevel.AdditionalFlags`/`BaseMultiplier` and

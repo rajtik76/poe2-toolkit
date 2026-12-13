@@ -8,7 +8,7 @@ import type { GgpkSource } from '@poe2-toolkit/ggpk';
 
 import { createDescriptions } from './descriptions.js';
 import type {
-  ActiveSkillRow, ActiveSkillWeaponRequirementRow, BaseItemTypeRow, ClientStringRow, CostTypeRow, GemEffectRow, GemTagRow,
+  ActiveSkillRow, ActiveSkillWeaponRequirementRow, BaseItemTypeRow, ClientStringRow, CostTypeRow, FlavourTextRow, GemEffectRow, GemTagRow,
   GrantedEffectLabelRow, GrantedEffectPerLevelRow, GrantedEffectQualityStatRow, GrantedEffectRow, GrantedEffectStatSetPerLevelRow,
   GrantedEffectStatSetRow, ItemClassCategoryRow, ItemClassRow, ItemExperiencePerLevelRow, ItemVisualIdentityRow, SkillGemRow,
   StatRow, SupportGemFamilyRow, SupportGemRow, WieldableClassRow,
@@ -77,6 +77,13 @@ export interface Gem {
   families: GemFamily[];
   /** The weapons the gem's skill needs, shown in its tooltip as "Requires: ...". Null for a skill any weapon can use. */
   weaponRequirement: WeaponRequirement | null;
+  /**
+   * The tier the tooltip shows, "Tier: 5" (`SkillGems.CraftingLevel`, which Path of Building reads as `Tier`). Null for a
+   * gem with none. Path of Building does not show it on a lineage gem.
+   */
+  tier: number | null;
+  /** A support's flavour text (`SupportGems.FlavourText`), shown at the foot of its tooltip: the game's lines, each trimmed, joined by `\n`. Null for a gem with none. */
+  flavourText: string | null;
 }
 
 /** A support gem family (`SupportGemFamily`). */
@@ -202,6 +209,13 @@ export function gemStatRequirement(level: number, percent: number, isSupport: bo
   return req < 8 ? 0 : req;
 }
 
+/** The game's flavour text as its lines, each trimmed, blank ones dropped (Path of Building's `cleanAndSplit`); null when none is left. */
+export function flavourLines(text: string): string | null {
+  const lines = text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+
+  return lines.length ? lines.join('\n') : null;
+}
+
 /** `GrantedEffectDisplayOrder` resolved as Path of Building's `Data.lua` does: listed skills first, each once, then the rest in order. */
 export function skillDisplayOrder(order: readonly number[], count: number): number[] {
   const listed = order.filter((index, i) => index >= 0 && index < count && order.indexOf(index) === i);
@@ -222,6 +236,7 @@ export async function buildGems(source: GgpkSource): Promise<GemData> {
   const SupportGemFamily = await table<SupportGemFamilyRow>('SupportGemFamily');
   const ItemExperiencePerLevel = await table<ItemExperiencePerLevelRow>('ItemExperiencePerLevel');
   const ItemVisualIdentity = await table<ItemVisualIdentityRow>('ItemVisualIdentity');
+  const FlavourText = await table<FlavourTextRow>('FlavourText');
 
   const scaleSkill = createSkillScaler({
     GrantedEffects,
@@ -348,6 +363,8 @@ export async function buildGems(source: GgpkSource): Promise<GemData> {
         return family?.Id ? [{ id: family.Id, name: family.Text || family.Id }] : [];
       }),
       weaponRequirement: weaponRequirement(active),
+      tier: gem.CraftingLevel || null,
+      flavourText: flavourLines(support?.FlavourText != null ? FlavourText[support.FlavourText]?.Text ?? '' : ''),
     };
 
     // Character level never drops below the previous level; supports impose no attribute requirement.

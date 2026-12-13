@@ -39,6 +39,8 @@ export interface GemLevelScaling {
   /** Spells read `GrantedEffects.CastTime`; attack skills read the per-level `AttackTime` when nonzero. */
   castTime: number | null;
   cooldown: number | null;
+  /** The uses of its cooldown the skill stores, "Cooldown Time: 4 sec (2 uses)": the game shows it above 1. Null where the level has none. */
+  storedUses: number | null;
   /** A flat Spirit reservation (`GrantedEffectsPerLevel.Reservation`), Path of Building's "Reservation: X Spirit". */
   reservation: number | null;
   /** `CostMultiplier` in percent where it is not 100: a support's "Cost Multiplier: 120%". */
@@ -265,6 +267,7 @@ export function createSkillScaler(tables: SkillTables, descriptions: Description
         costs: costsOf(granted.CostTypes ?? [], costRow?.CostAmounts ?? []),
         castTime: castTimeMs > 0 ? castTimeMs / 1000 : null,
         cooldown: cooldownMs > 0 ? cooldownMs / 1000 : null,
+        storedUses: costRow?.StoredUses || null,
         reservation: reservation > 0 ? reservation : null,
         costMultiplier: multiplier(costRow?.CostMultiplier),
         reservationMultiplier: multiplier(costRow?.ReservationMultiplier),

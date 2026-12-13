@@ -3,7 +3,7 @@
 import type { GgpkSource, RgbaImage, TableRow } from '@poe2-toolkit/ggpk';
 import { describe, expect, it, vi } from 'vitest';
 
-import { buildGems, GEM_TOOLTIP_ART, gemName, gemStatRequirement, isPlaceholderGem, skillDisplayOrder, stripBbcode } from '../src/buildGems';
+import { buildGems, flavourLines, GEM_TOOLTIP_ART, gemName, gemStatRequirement, isPlaceholderGem, skillDisplayOrder, stripBbcode } from '../src/buildGems';
 import type { GemData } from '../src/buildGems';
 import { buildGemIcons } from '../src/buildIcons';
 import type { GemIconSource } from '../src/buildIcons';
@@ -97,7 +97,7 @@ const TABLES: Record<string, TableRow[]> = {
   SkillGems: [
     {
       BaseItemType: 0, GemType: 0, GemColour: 1, MinLevelReq: 1, GemEffects: [0], IntelligenceRequirementPercent: 100,
-      UI_Image: 'Art/2DArt/SkillIcons/fireball_hover.dds', ItemExperienceType: 0,
+      UI_Image: 'Art/2DArt/SkillIcons/fireball_hover.dds', ItemExperienceType: 0, CraftingLevel: 5,
     },
     { BaseItemType: 1, GemType: 1, GemColour: 1, GemEffects: [1], StrengthRequirementPercent: 100 },
     { BaseItemType: 2, GemType: 0, GemEffects: [] },
@@ -114,8 +114,9 @@ const TABLES: Record<string, TableRow[]> = {
   // Added Fire is a lineage support; Faster Casting (row 5) is not.
   // Added Fire is a lineage support in two families (the third index has no row); Faster Casting is in none.
   SupportGems: [
-    { SkillGem: 1, Icon: 'Art/2DArt/SkillIcons/support.dds', IsLineage: true, Family: [0, 1, 99] },
-    { SkillGem: 5, IsLineage: false },
+    { SkillGem: 1, Icon: 'Art/2DArt/SkillIcons/support.dds', IsLineage: true, Family: [0, 1, 99], FlavourText: 0 },
+    // A flavour text the table does not have.
+    { SkillGem: 5, IsLineage: false, FlavourText: 9 },
     // No SkillGem: skipped.
     { Icon: 'Art/2DArt/SkillIcons/orphan.dds' },
   ],
@@ -139,6 +140,8 @@ const TABLES: Record<string, TableRow[]> = {
   ],
   ItemClassCategories: [{ Text: '[Mace|One Hand Mace]' }, { Text: '[Mace|Two Hand Mace]' }],
   ClientStrings: [{ Text: 'Any [Shield]' }],
+  // The game's lines, with its stray spaces and a blank line.
+  FlavourText: [{ Text: '  Fire remembers.\r\n\r\nAnd so do I.  ' }],
   // Gem level -> required character level, per level progression. IceBolt's
   // progression dips at level 2, which the curve never follows.
   ItemExperiencePerLevel: [
@@ -151,7 +154,7 @@ const TABLES: Record<string, TableRow[]> = {
   ],
   GrantedEffectsPerLevel: [
     { GrantedEffect: 0, Level: 1, ActorLevel: 1, CostAmounts: [8, 270, 5, 0], AttackTime: 0, CostMultiplier: 100, ReservationMultiplier: 100, AttackSpeedMultiplier: -20 },
-    { GrantedEffect: 0, Level: 2, ActorLevel: 10.5, CostAmounts: [10], AttackTime: 0, Cooldown: 4000, CostMultiplier: 120, ReservationMultiplier: 90 },
+    { GrantedEffect: 0, Level: 2, ActorLevel: 10.5, CostAmounts: [10], AttackTime: 0, Cooldown: 4000, StoredUses: 2, CostMultiplier: 120, ReservationMultiplier: 90 },
     { GrantedEffect: 2, Level: 1, ActorLevel: 1, AttackTime: 900, Reservation: 50 },
     { GrantedEffect: 2, Level: 2, ActorLevel: 5, AttackTime: 0, Cooldown: 0, Reservation: 0 },
     // No GrantedEffect: skipped by the per-level index build (map-build guard).
@@ -246,6 +249,17 @@ describe('gemStatRequirement', () => {
 describe('stripBbcode', () => {
   it('keeps plain tags and the display half of piped tags', () => {
     expect(stripBbcode('[Fire] and [AoESkill|AoE]')).toBe('Fire and AoE');
+  });
+});
+
+describe('flavourLines', () => {
+  it("keeps the game's lines, each trimmed, and drops blank ones", () => {
+    expect(flavourLines(' One. \r\n\r\nTwo.\nThree. ')).toBe('One.\nTwo.\nThree.');
+  });
+
+  it('gives null for no text', () => {
+    expect(flavourLines('')).toBeNull();
+    expect(flavourLines(' \r\n ')).toBeNull();
   });
 });
 
@@ -437,6 +451,29 @@ describe('buildGems', () => {
     const { requirements } = await buildGems(fakeSource());
 
     expect(requirements.AddedFire).toBeUndefined();
+  });
+});
+
+describe('buildGems tier, flavour text and stored uses', () => {
+  it('gives a gem its tier, null for none', async () => {
+    const { gems } = await buildGems(fakeSource());
+
+    expect(gems.Fireball?.tier).toBe(5);
+    expect(gems.IceBolt?.tier).toBeNull();
+  });
+
+  it("gives a support its flavour text, the game's lines trimmed, null for none", async () => {
+    const { gems } = await buildGems(fakeSource());
+
+    expect(gems.AddedFire?.flavourText).toBe('Fire remembers.\nAnd so do I.');
+    expect(gems.FasterCasting?.flavourText).toBeNull();
+    expect(gems.Fireball?.flavourText).toBeNull();
+  });
+
+  it('gives a level the uses of its cooldown it stores, null for none', async () => {
+    const { scaling } = await buildGems(fakeSource());
+
+    expect(scaling.Fireball?.levels.map((level) => level.storedUses)).toEqual([null, 2]);
   });
 });
 

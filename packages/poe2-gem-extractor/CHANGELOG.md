@@ -39,6 +39,13 @@ versions follow [Semantic Versioning](https://semver.org/).
   Building reads them (#29). `castTime` keeps its meaning.
 - Exported types `GemFamily`, `WeaponRequirement`, `GrantedSkill`,
   `SkillScaling` and `GemStatSet`.
+- `Gem.tier`: the tier the tooltip shows, from the column dat-schema names
+  `SkillGems.CraftingLevel` and Path of Building reads as `Tier`; it matches
+  Path of Building for every gem it has (#36). The README's old doubt came
+  from dat-schema's `Tier`, another column.
+- `Gem.flavourText`: a support's flavour text, the game's lines trimmed (#31).
+- `GemLevelScaling.storedUses`: the uses of its cooldown a skill stores (#30).
+- `flavourLines`: the flavour text helper, exported.
 
 ### Changed
 
@@ -49,7 +56,8 @@ versions follow [Semantic Versioning](https://semver.org/).
   `ItemClasses`, `ItemClassCategories` and `ClientStrings`, and the columns
   `GrantedEffects.Id`, `ActiveSkills.WeaponRequirements`,
   `GemEffects.AdditionalGrantedEffects`/`GrantedEffectDisplayOrder`,
-  `GrantedEffectsPerLevel.AttackSpeedMultiplier` and
+  `GrantedEffectsPerLevel.AttackSpeedMultiplier`/`StoredUses`,
+  `SkillGems.CraftingLevel`, `SupportGems.FlavourText`, the `FlavourText` table and
   `GrantedEffectStatSetsPerLevel.BaseMultiplier`.
 - `Gem.description` is trimmed: 29 of the game's texts end in a space, one
   starts with one (#33).

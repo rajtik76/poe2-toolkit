@@ -42,6 +42,8 @@ function withoutNewGemFields(gems: Record<string, Gem>): Record<string, Partial<
 
     delete rest.families;
     delete rest.weaponRequirement;
+    delete rest.tier;
+    delete rest.flavourText;
 
     return [key, rest];
   }));
@@ -60,6 +62,7 @@ function withoutNewScalingFields(scaling: Record<string, GemScaling>): Record<st
       delete older.attackSpeed;
       delete older.attackTime;
       delete older.attackDamage;
+      delete older.storedUses;
 
       if (level.additionalStatSets) {
         older.additionalStatSets = level.additionalStatSets.map(({ label, stats }) => ({ label, stats }));
@@ -88,6 +91,31 @@ describe.skipIf(!available())('gems 1:1 against the deployed golden', () => {
 
   it('reproduces every gem', () => {
     expect(withoutNewGemFields(built.gems)).toEqual(goldenGems);
+  });
+
+  it("gives a gem the tier Path of Building shows, from the column dat-schema calls CraftingLevel", () => {
+    // PoB 1.0 export: Arc Tier 5, Blade Vortex Tier 11; it hides the tier of a lineage gem, which has none here.
+    expect(built.gems.SkillGemArc?.tier).toBe(5);
+    expect(built.gems.SkillGemBladeVortex?.tier).toBe(11);
+    expect(Object.values(built.gems).filter((gem) => gem.lineage && gem.tier !== null)).toEqual([]);
+  });
+
+  it('gives every lineage support its flavour text, and the one other support that has one', () => {
+    const lineage = Object.values(built.gems).filter((gem) => gem.lineage);
+
+    expect(lineage.filter((gem) => gem.flavourText === null)).toEqual([]);
+    // poe2db shows it on Ahuana's Aid too, though Path of Building takes only a lineage gem's.
+    expect(Object.values(built.gems).filter((gem) => !gem.lineage && gem.flavourText).map((gem) => gem.name)).toEqual(["Ahuana's Aid"]);
+    expect(Object.values(built.gems).find((gem) => gem.name === "Ahuana's Aid")?.flavourText).toBe(
+      'There is no battle you must face alone.\nThe greatest feats of strength are made\nwhen we rise to the challenge, together.',
+    );
+  });
+
+  it('gives a cooldown skill the uses it stores', () => {
+    const uses = Object.entries(built.scaling).filter(([, entry]) => entry.levels.some((level) => (level.storedUses ?? 0) > 1));
+
+    expect(built.scaling.SkillGemExplosiveGrenade?.levels[0]).toMatchObject({ storedUses: 3, cooldown: 5 });
+    expect(uses.length).toBeGreaterThan(20);
   });
 
   it('gives a support its families and a skill gem none', () => {

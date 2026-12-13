@@ -7,7 +7,7 @@ import type { GemData } from './buildGems.js';
 import { buildGemIcons } from './buildIcons.js';
 import type { GemIconsResult } from './buildIcons.js';
 
-export { buildGems, GEM_TOOLTIP_ART, gemStatRequirement, skillDisplayOrder, stripBbcode } from './buildGems.js';
+export { buildGems, flavourLines, GEM_TOOLTIP_ART, gemStatRequirement, skillDisplayOrder, stripBbcode } from './buildGems.js';
 export type {
   GemData, Gem, GemReq, GemLevel, GemRequirement, GemKind, GemColor, GemFamily,
   GemCost, GemStatLine, GemStatSet, GemLevelScaling, GemScaling, GemStatRange, GemTooltipArt,

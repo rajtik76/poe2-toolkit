@@ -8,6 +8,7 @@ export const GGPK_TABLES = [
   'BaseItemTypes',
   'ClientStrings',
   'CostTypes',
+  'FlavourText',
   'GemEffects',
   'GemTags',
   'GrantedEffectLabels',

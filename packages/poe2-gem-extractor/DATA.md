@@ -65,6 +65,7 @@ ids. The extractor keys its output by the last segment of
 | `GrantedEffects` | table, 9 963 rows | the skill or support behind a gem: cast time, stat sets |
 | `ActiveSkills` | table, 1 430 rows | skill name, description, icon, stat description file |
 | `SupportGems` | table, 734 rows | a support gem's icon, lineage flag and families |
+| `FlavourText` | table | a support's flavour text, by `SupportGems.FlavourText` |
 | `SupportGemFamily` | table, 451 rows | support families: id and the name the game shows |
 | `ActiveSkillWeaponRequirement` | table, 64 rows | the weapons a skill needs: classes, and the game's text for some |
 | `WieldableClasses` | table, 31 rows | a weapon class, pointing at its item class |
@@ -113,7 +114,8 @@ flowchart LR
 | `GemEffects` | list of `GemEffects` rows. Every row holds exactly one, so the extractor reads the first |
 | `ItemExperienceType` | which `ItemExperiencePerLevel` ladder the gem levels on, see [Requirements](#requirements-and-the-level-curve) |
 | `UI_Image` | hover background art, see [Art](#art) |
-| `Tier` | `0` to `3` in 1.0.0.2, does not match the tier a tooltip shows. Not used |
+| `CraftingLevel` | the tier the tooltip shows ("Tier: 5" for Arc), which Path of Building reads as `Tier`: dat-schema's name for the column is off. 0 for none |
+| `Tier` | `0` to `3`: dat-schema's name, but not the tier a tooltip shows (Path of Building reads it as `SupportTier`). Not used |
 
 `GemEffects`, the columns that matter:
 
@@ -200,6 +202,7 @@ resource side:
 | `AttackTime` | milliseconds. Nonzero for attack skills, 0 for spells |
 | `AttackSpeedMultiplier` | an attack's speed against its weapon, in percent over 100: -20 is 80% of base, 0 for none |
 | `Cooldown` | milliseconds, 0 for none |
+| `StoredUses` | how many uses of its cooldown a skill stores, 0 for none. 24 live gems store more than one (the grenades 3) |
 | `Reservation` | a flat Spirit reservation, 0 for none. A percentage (a Companion's) comes from the bound monster, not from here |
 | `ActorLevel` | a float (Arc level 2 is 3.452), not the character level a player needs. Not used |
 
@@ -523,6 +526,13 @@ Path of Building reads (it further asks for a flavour text, which every live
 lineage gem has). The `Lineage` gem tag is not a reliable stand-in: three live
 lineage supports lack it (Zarokh's Revolt, Bhatair's Vengeance, Lundara's Gale).
 
+A support's flavour text is `SupportGems.FlavourText`, a row of `FlavourText`
+whose `Text` breaks its lines with `\r\n`. Path of Building splits it into
+lines and trims each (`cleanAndSplit` in `Export/Scripts/skills.lua`), and so
+does the extractor, joining them with `\n`. In 1.0.0.3.3 all 93 live lineage
+supports have one, and one support more, Ahuana's Aid, which poe2db shows with
+its flavour text though it is no lineage gem.
+
 ## Pitfalls
 
 - **The name is not in the effect.** `GemEffects.Name` is empty on every row
@@ -561,9 +571,12 @@ lineage supports lack it (Zarokh's Revolt, Bhatair's Vengeance, Lundara's Gale).
   `GrantedEffectStatSets`) grew wider than dat-schema describes; the columns
   read here still decode correctly. See
   [Tables](../poe2-ggpk/DATA.md#tables) in the shared basics.
-- **Not here: the displayed tier.** The tier a tooltip shows is not
-  `SkillGems.Tier` (0 to 3) and not the `UncutGemTiers` ladder (which describes
-  the currency item). Where it comes from is unresolved.
+- **The tier is not `SkillGems.Tier`.** The tier a tooltip shows is the
+  column dat-schema calls `CraftingLevel`, which Path of Building's own table
+  spec (`Export/spec.lua`) names `Tier`; dat-schema's `Tier` is the column Path
+  of Building calls `SupportTier`, 0 to 3. On 1.0.0.3.3 `CraftingLevel` matches
+  Path of Building's tier for all 1 248 gems it exports (Arc 5, Blade Vortex
+  11). The `UncutGemTiers` ladder describes the currency item, not a gem.
 
 ## How this was verified
 

@@ -11,6 +11,8 @@ export interface SkillGemRow {
   GemEffects?: number[];
   ItemExperienceType?: number | null;
   UI_Image?: string;
+  /** The tier the tooltip shows ("Tier: 5"). dat-schema names it `CraftingLevel`; its `Tier` column is another. */
+  CraftingLevel?: number;
 }
 
 export interface BaseItemTypeRow { Id?: string; Name?: string; ItemVisualIdentity?: number | null }
@@ -46,7 +48,8 @@ export interface ActiveSkillRow {
 
 export interface GemTagRow { Id?: string; Name?: string }
 export interface GrantedEffectLabelRow { Id?: string; Text?: string }
-export interface SupportGemRow { SkillGem?: number | null; Icon?: string; IsLineage?: boolean; Family?: number[] }
+export interface SupportGemRow { SkillGem?: number | null; Icon?: string; IsLineage?: boolean; Family?: number[]; FlavourText?: number | null }
+export interface FlavourTextRow { Text?: string }
 export interface SupportGemFamilyRow { Id?: string; Text?: string }
 
 export interface GrantedEffectPerLevelRow {
@@ -56,6 +59,8 @@ export interface GrantedEffectPerLevelRow {
   AttackTime?: number;
   AttackSpeedMultiplier?: number;
   Cooldown?: number;
+  /** How many uses of a cooldown the skill stores. */
+  StoredUses?: number;
   Reservation?: number;
   CostMultiplier?: number;
   ReservationMultiplier?: number;
