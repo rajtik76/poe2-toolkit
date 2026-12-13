@@ -193,8 +193,11 @@ describe('TreeScreen', () => {
     click(byText(host, '[role=tab]', 'Code'));
     expect(pres()[0]).toContain('scene.connections.filter');
     click(byText(host, '[role=tab]', 'Docs'));
-    expect([...host.querySelectorAll('.how-it-works a')].map((link) => link.getAttribute('href'))).toContain(
-      'https://github.com/rajtik76/poe2-toolkit/tree/main/packages/poe2-tree-core#connections',
+    const hrefs = [...host.querySelectorAll('.how-it-works a')].map((link) => link.getAttribute('href'));
+
+    expect(hrefs).toContain('https://github.com/rajtik76/poe2-toolkit/tree/main/packages/poe2-tree-core#connections');
+    expect(hrefs).toContain(
+      'https://github.com/rajtik76/poe2-toolkit/blob/main/packages/poe2-tree-extractor/DATA.md#the-graph-metadatapassiveskillgraphpsg',
     );
     // The same edge from its other end.
     click(byText(host, '.node-row', 'Life'));

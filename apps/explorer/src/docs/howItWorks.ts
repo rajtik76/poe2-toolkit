@@ -13,6 +13,8 @@ export interface HowItWorks {
   readme: string;
   /** The file under tree-core's src/ that computes it. */
   source: string;
+  /** Further reading elsewhere in the repo: a path from its root, with an anchor if any. */
+  also?: readonly { label: string; path: string }[];
 }
 
 const README = `${TOOLKIT_REPO}/tree/main/packages/poe2-tree-core`;
@@ -24,6 +26,11 @@ export function readmeUrl(note: HowItWorks): string {
 
 export function sourceUrl(note: HowItWorks): string {
   return `${SOURCE}/${note.source}`;
+}
+
+/** A further-reading link's page on GitHub. */
+export function repoUrl(path: string): string {
+  return `${TOOLKIT_REPO}/blob/main/${path}`;
 }
 
 const NODE_KINDS: Record<NodeKind, HowItWorks> = {
@@ -88,6 +95,12 @@ export const CONNECTIONS_HOW_IT_WORKS: HowItWorks = {
   text: "Its edges: straight, or an arc where the export's edges table gives the point it bows around and its orbit. buildScene places each edge once, active when both ends are allocated; tree-react draws it as a twin rail.",
   readme: 'connections',
   source: 'scene/connections.ts',
+  also: [
+    {
+      label: 'where an arc comes from in the .psg',
+      path: 'packages/poe2-tree-extractor/DATA.md#the-graph-metadatapassiveskillgraphpsg',
+    },
+  ],
 };
 
 export const HUB_HOW_IT_WORKS: HowItWorks = {

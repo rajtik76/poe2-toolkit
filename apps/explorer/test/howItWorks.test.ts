@@ -3,7 +3,16 @@ import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { NodeKind } from '@poe2-toolkit/tree-core';
 import { describe, expect, it } from 'vitest';
-import { ASCENDANCY_HOW_IT_WORKS, CLASS_HOW_IT_WORKS, CONNECTIONS_HOW_IT_WORKS, HUB_HOW_IT_WORKS, nodeHowItWorks, readmeUrl, sourceUrl } from '../src/docs/howItWorks';
+import {
+  ASCENDANCY_HOW_IT_WORKS,
+  CLASS_HOW_IT_WORKS,
+  CONNECTIONS_HOW_IT_WORKS,
+  HUB_HOW_IT_WORKS,
+  nodeHowItWorks,
+  readmeUrl,
+  repoUrl,
+  sourceUrl,
+} from '../src/docs/howItWorks';
 import type { HowItWorks } from '../src/docs/howItWorks';
 
 const TREE_CORE = fileURLToPath(new URL('../../../packages/poe2-tree-core/', import.meta.url));
@@ -53,6 +62,23 @@ describe('the notes of the classes sheet', () => {
     for (const note of notes) {
       expect(README_ANCHORS).toContain(note.readme);
       expect(existsSync(`${TREE_CORE}src/${note.source}`)).toBe(true);
+    }
+  });
+});
+
+describe('further reading', () => {
+  it('points at a heading that exists in the file it names', () => {
+    const REPO = fileURLToPath(new URL('../../../', import.meta.url));
+
+    for (const link of CONNECTIONS_HOW_IT_WORKS.also ?? []) {
+      const [file, anchor] = link.path.split('#');
+      const anchors = readFileSync(`${REPO}${file}`, 'utf8')
+        .split('\n')
+        .filter((line) => line.startsWith('#'))
+        .map((line) => anchorOf(line.replace(/^#+\s*/, '')));
+
+      expect(anchors).toContain(anchor);
+      expect(repoUrl(link.path)).toBe(`https://github.com/rajtik76/poe2-toolkit/blob/main/${link.path}`);
     }
   });
 });
