@@ -69,6 +69,14 @@ export const RANGE_NOTE: HowItWorks = {
   source: 'buildGems.ts',
 };
 
+export const COSTS_NOTE: HowItWorks = {
+  pkg: PKG,
+  text: "costs pairs each amount with its cost type (CostTypes): the resource, the game's text, and a divisor that turns a per-minute cost into per second. reservation is flat Spirit; a support's multipliers come with it. qualityRange renders the quality bonus from 0 to 20 quality.",
+  readme: 'data-the-gems-gemdata',
+  source: 'buildGems.ts',
+  also: [{ label: 'DATA.md: per-level data', path: `${DATA}#per-level-data` }],
+};
+
 export const STAT_SETS_NOTE: HowItWorks = {
   pkg: PKG,
   text: "The skill has further stat sets, each under its label. A set starts from the first set's stats and drops the ones it ignores.",
@@ -100,6 +108,7 @@ export function gemNotes(gem: Gem, scaling: GemScaling | undefined): HowItWorks[
     ...(gem.nameTemplate === undefined ? [] : [TEMPLATE_NOTE]),
     REQUIREMENTS_NOTE,
     SCALING_NOTE,
+    COSTS_NOTE,
     ...(scaling?.range ? [RANGE_NOTE] : []),
     ...(scaling?.levels.some((level) => level.additionalStatSets) ? [STAT_SETS_NOTE] : []),
     ICONS_NOTE,

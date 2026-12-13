@@ -14,6 +14,8 @@ export interface GemCardProps {
   requirement: GemLevel | undefined;
   scaling: GemLevelScaling | undefined;
   qualityStats: readonly GemStatLine[];
+  /** The quality bonus from 0 to 20 quality. */
+  qualityRange: readonly string[];
   /** The stat lines over the gem's natural level range, when it has more than one level. */
   range: GemStatRange | undefined;
   /** The art every gem tooltip is drawn with. */
@@ -46,9 +48,12 @@ const lines = (stats: readonly GemStatLine[]) => stats.map((stat) => stat.text);
  * The gem as one card: its art, its words and its numbers at the picked level, drawn with the game's tooltip art.
  * Every value comes straight from the extractor's output; the card only lays it out.
  */
-export function GemCard({ gem, level, requirement, scaling, qualityStats, range, tooltipArt, artUrl, onClose }: GemCardProps) {
+export function GemCard({ gem, level, requirement, scaling, qualityStats, qualityRange, range, tooltipArt, artUrl, onClose }: GemCardProps) {
   const numbers = scaling && {
     cost: scaling.cost,
+    costs: scaling.costs.map((cost) => cost.text).join(', ') || null,
+    costMultiplier: scaling.costMultiplier,
+    reservationMultiplier: scaling.reservationMultiplier,
     castTime: scaling.castTime,
     cooldown: scaling.cooldown,
     reservation: scaling.reservation,
@@ -96,6 +101,7 @@ export function GemCard({ gem, level, requirement, scaling, qualityStats, range,
         <StatBlock key={set.label} label={`${set.label} · game text`} stats={lines(set.stats)} />
       ))}
       <StatBlock label="Quality · at 20 · game text" stats={lines(qualityStats)} />
+      <StatBlock label="Quality · 0-20 · game text" stats={qualityRange} />
       {range && (
         <>
           <StatBlock label={`Range · levels ${range.from}-${range.to} · game text`} stats={range.stats} />

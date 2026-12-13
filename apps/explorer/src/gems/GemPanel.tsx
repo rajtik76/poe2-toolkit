@@ -89,6 +89,7 @@ function GemBody({ source, gemKey, level, hasRequirement, artUrl, onHide }: GemP
             extra: (
               <>
                 <CaptionedJson caption="qualityStats · the quality bonus, at 20 quality" value={scaling?.qualityStats} />
+                <CaptionedJson caption="qualityRange · the quality bonus from 0 to 20 quality" value={scaling?.qualityRange} />
                 <CaptionedJson caption="range · the stat lines from the first level to maxLevel, each change as (low-high)" value={scaling?.range} />
               </>
             ),

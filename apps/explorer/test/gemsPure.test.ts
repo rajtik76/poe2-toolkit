@@ -73,7 +73,7 @@ describe('gemQuery', () => {
   it("takes a gem's levels from its scaling and its requirement curve together, in order", () => {
     expect(levelsOf(scalingJson().SkillGemIceNova, requirementsJson().SkillGemIceNova)).toEqual([1, 20]);
     expect(levelsOf(scalingJson().SupportGemFire, requirementsJson().SupportGemFire)).toEqual([1, 2]);
-    expect(levelsOf({ name: 'x', levels: [{ ...scalingJson().SupportGemFire!.levels[0]!, level: 1 }], qualityStats: [] }, {
+    expect(levelsOf({ name: 'x', levels: [{ ...scalingJson().SupportGemFire!.levels[0]!, level: 1 }], qualityStats: [], qualityRange: [] }, {
       name: 'x',
       levels: { 8: { requiredLevel: 1, str: 0, dex: 0, int: 0 } },
     })).toEqual([1, 8]);

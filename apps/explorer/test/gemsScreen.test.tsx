@@ -154,8 +154,9 @@ describe('GemsScreen', () => {
     expect(card().textContent).toContain('Cold-Infused · game text');
     expect([...card().querySelectorAll('.gem-fields')].map((fields) => fields.className)).toEqual(['gem-fields compact', 'gem-fields']);
     expect([...card().querySelectorAll('.gem-fields dd')].map((dd) => dd.textContent)).toEqual(
-      ['90', '0', '0', '157', '74', '1', 'null', 'null', '12', '0'],
+      ['90', '0', '0', '157', '74', '74 Mana', 'null', 'null', '1', 'null', 'null', '12', '0'],
     );
+    expect(card().textContent).toContain('(0-20)% more Damage with Hits against Enemies that are Chilled');
 
     click(tab(host, 'Requirements'));
     expect(caption(host)).toContain('GemRequirement');
@@ -164,7 +165,8 @@ describe('GemsScreen', () => {
     expect(caption(host)).toContain('at level 20');
     expect(pre(host)).toContain('Cold-Infused');
     expect(host.querySelectorAll('.detail pre')[1]?.textContent).toContain('Chilled');
-    expect(host.querySelectorAll('.detail pre')[2]?.textContent).toContain('Deals (6-131) to (8-196) Cold Damage');
+    expect(host.querySelectorAll('.detail pre')[2]?.textContent).toContain('(0-20)% more Damage');
+    expect(host.querySelectorAll('.detail pre')[3]?.textContent).toContain('Deals (6-131) to (8-196) Cold Damage');
     click(tab(host, 'Code'));
     expect(pre(host)).toContain('requirement?.levels[20]');
     click(tab(host, 'Docs'));
@@ -180,6 +182,7 @@ describe('GemsScreen', () => {
     expect(level(host)?.value).toBe('2');
     expect(host.querySelector('.gem-card')?.textContent).toContain('Requires · level 2');
     expect(host.querySelector('.gem-card')?.textContent).not.toContain('Numbers');
+    expect(host.querySelector('.gem-card')?.textContent).not.toContain('Quality · 0-20');
     // No skill icon: the card shows its item art.
     expect(host.querySelector('.gem-card .gem-icon')?.getAttribute('src')).toBe('/d/gems/icons/Art/2DItems/Gems/Support/Fire.png');
     // No hover art of its own: the tooltip's fallback, and the lineage title bar.
@@ -212,6 +215,15 @@ describe('GemsScreen', () => {
     expect(level(host)).toBeNull();
     expect(host.querySelector('.gem-card .gem-fields')).toBeNull();
     expect(host.querySelector('.gem-card .gem-tags')).toBeNull();
+  });
+
+  it("shows a support's multiplier, and no costs for a level that costs nothing", async () => {
+    const host = await open('&gem=SupportGemFire');
+    const fields = Object.fromEntries(
+      [...host.querySelectorAll('.gem-card .gem-fields dl > div')].map((field) => [field.querySelector('dt')?.textContent, field.querySelector('dd')?.textContent]),
+    );
+
+    expect(fields).toMatchObject({ costs: 'null', costMultiplier: '120' });
   });
 
   it('says so for a key the extract does not have', async () => {

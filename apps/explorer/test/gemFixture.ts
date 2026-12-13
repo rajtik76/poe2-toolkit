@@ -70,7 +70,17 @@ export function requirementsJson(): Record<string, GemRequirement> {
 const line = (text: string, min: number, max = min) => ({ text, min, max });
 
 export function scalingJson(): Record<string, GemScaling> {
-  const level = { cost: 7, castTime: 1, cooldown: null, reservation: null, spellCritChance: 12, attackCritChance: 0 };
+  const level = {
+    cost: 7,
+    costs: [{ resource: 'Mana', amount: 7, text: '7 Mana' }],
+    castTime: 1,
+    cooldown: null,
+    reservation: null,
+    costMultiplier: null,
+    reservationMultiplier: null,
+    spellCritChance: 12,
+    attackCritChance: 0,
+  };
 
   return {
     SkillGemIceNova: {
@@ -81,6 +91,7 @@ export function scalingJson(): Record<string, GemScaling> {
           level: 20,
           ...level,
           cost: 74,
+          costs: [{ resource: 'Mana', amount: 74, text: '74 Mana' }],
           stats: [line('Deals 131 to 196 Cold Damage', 131, 196)],
           additionalStatSets: [{ label: 'Cold-Infused', stats: [line('Deals 448 to 672 Cold Damage', 448, 672)] }],
         },
@@ -92,11 +103,23 @@ export function scalingJson(): Record<string, GemScaling> {
         additionalStatSets: [{ label: 'Cold-Infused', stats: ['Deals (15-448) to (22-672) Cold Damage'] }],
       },
       qualityStats: [line('20% more Damage with Hits against Enemies that are Chilled', 0, 20)],
+      qualityRange: ['(0-20)% more Damage with Hits against Enemies that are Chilled'],
     },
     SupportGemFire: {
       name: 'Fire Attunement',
-      levels: [{ level: 1, ...level, cost: null, castTime: null, stats: [line('Supported Skills deal Fire Damage', 1)] }],
+      levels: [
+        {
+          level: 1,
+          ...level,
+          cost: null,
+          costs: [],
+          castTime: null,
+          costMultiplier: 120,
+          stats: [line('Supported Skills deal Fire Damage', 1)],
+        },
+      ],
       qualityStats: [],
+      qualityRange: [],
     },
   };
 }

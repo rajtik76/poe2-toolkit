@@ -107,6 +107,7 @@ export function GemsScreen({ source, base, initialPick, onPick }: GemsScreenProp
               requirement={requirementAt}
               scaling={scaling?.levels.find((entry) => entry.level === level)}
               qualityStats={scaling?.qualityStats ?? []}
+              qualityRange={scaling?.qualityRange ?? []}
               range={scaling?.range}
               tooltipArt={source.tooltipArt}
               artUrl={artUrl}
