@@ -42,8 +42,8 @@ const ICE_BOLT_HOVER_SPRITE = 'Art/2DArt/UIImages/InGame/SmartHover/GemHoverImag
 /** Minimal in-memory tables: one active gem with a hidden and an inheriting extra stat set, one support without and one with a stat set, two placeholders, IceBolt and FrostBolt for scaling edge cases, plus a gem whose name is a template. */
 const TABLES: Record<string, TableRow[]> = {
   BaseItemTypes: [
-    { Id: 'Metadata/Items/Gems/Fireball', Name: 'Fireball' },
-    { Id: 'Metadata/Items/Gems/AddedFire', Name: 'Added Fire' },
+    { Id: 'Metadata/Items/Gems/Fireball', Name: 'Fireball', ItemVisualIdentity: 0 },
+    { Id: 'Metadata/Items/Gems/AddedFire', Name: 'Added Fire', ItemVisualIdentity: 1 },
     { Id: 'Metadata/Items/Gems/Placeholder', Name: '[DNT-UNUSED] Placeholder' },
     { Id: 'Metadata/Items/Gems/IceBolt', Name: 'Ice Bolt' },
     { Id: 'Metadata/Items/Gems/FrostBolt', Name: 'Frost Bolt' },
@@ -72,6 +72,8 @@ const TABLES: Record<string, TableRow[]> = {
     { GrantedEffect: 4, SupportText: 'Supports spells', GemTags: [] },
   ],
   GemTags: [{ Name: 'Fire' }, { Name: '[AoESkill|AoE]' }],
+  // Fireball's item texture, and an empty one for Added Fire.
+  ItemVisualIdentity: [{ DDSFile: 'Art/2DItems/Gems/Fireball.dds' }, { DDSFile: '' }],
   SkillGems: [
     {
       BaseItemType: 0, GemType: 0, GemColour: 1, MinLevelReq: 1, GemEffects: [0], IntelligenceRequirementPercent: 100,
@@ -227,8 +229,16 @@ describe('buildGems', () => {
       description: 'Fire damage',
       icon: 'Art/2DArt/SkillIcons/fireball.dds',
       hoverImage: 'Art/2DArt/SkillIcons/fireball_hover.dds',
+      itemArt: 'Art/2DItems/Gems/Fireball.dds',
       req: { str: 0, dex: 0, int: 100, level: 1 },
     });
+  });
+
+  it('leaves itemArt null for a gem whose base item has no texture, or no visual identity at all', async () => {
+    const { gems } = await buildGems(fakeSource());
+
+    expect(gems.AddedFire?.itemArt).toBeNull();
+    expect(gems.IceBolt?.itemArt).toBeNull();
   });
 
   it('maps a support gem, keyed by id segment, with its SupportGems icon and SupportText', async () => {
@@ -444,9 +454,16 @@ describe('buildGemIcons', () => {
     expect(Object.keys(icons)).toContain('Art/2DArt/SkillIcons/fireball.png');
     expect(Object.keys(icons)).toContain('Art/2DArt/SkillIcons/fireball_hover.png');
     expect(report.packed).toBe(2);
-    // The support icon, IceBolt's icon, IceBolt's hover sprite and FrostBolt's icon
+    // The support icon, IceBolt's icon, IceBolt's hover sprite, FrostBolt's icon and Fireball's item art
     // have no decoded image in this source, so they count missing.
-    expect(report.missing).toBe(4);
+    expect(report.missing).toBe(5);
+  });
+
+  it('decodes the item art beside the icon, keyed the same way', async () => {
+    const source = fakeSource({ 'Art/2DItems/Gems/Fireball.dds': px() });
+    const { icons } = await buildGemIcons(source, await buildGems(source));
+
+    expect(Object.keys(icons)).toEqual(['Art/2DItems/Gems/Fireball.png']);
   });
 
   it('decodes sprite-name hover art through the sprite index, keyed by the name plus .png', async () => {
@@ -479,7 +496,7 @@ describe('buildGemIcons', () => {
     const { icons, report } = await buildGemIcons(source, data);
 
     expect(Object.keys(icons)).toEqual(['Art/2DArt/SkillIcons/fireball.png']);
-    expect(report.missing).toBe(5); // fireball_hover, the support icon, both remaining gem icons, IceBolt's hover sprite.
+    expect(report.missing).toBe(6); // fireball_hover, the support icon, both remaining gem icons, IceBolt's hover sprite, Fireball's item art.
   });
 });
 

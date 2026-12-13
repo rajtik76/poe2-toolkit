@@ -80,7 +80,8 @@ segment wins on a collision, matching how a consumer looks gems up.
   "tags": ["Spell", "AoE", "Cold", "Duration", "Nova", "Repeatable"],
   "description": "Conjure a wave of ice in all directions, Knocking Back enemies based on how close they are to you...",
   "req": { "str": 0, "dex": 0, "int": 100, "level": 1 },
-  "icon": "Art/2DArt/SkillIcons/SorceressIceNova.dds"
+  "icon": "Art/2DArt/SkillIcons/SorceressIceNova.dds",
+  "itemArt": "Art/2DItems/Gems/New/IceNovaSkillGem.dds"
 }
 
 "SupportGemFireInfusion": {
@@ -89,7 +90,8 @@ segment wins on a collision, matching how a consumer looks gems up.
   "color": "r",
   "tags": ["Support", "Fire"],
   "req": { "str": 100, "dex": 0, "int": 0, "level": 1 },
-  "icon": "Art/2DArt/SkillIcons/Support/AddedFireDamageSupport.dds"
+  "icon": "Art/2DArt/SkillIcons/Support/AddedFireDamageSupport.dds",
+  "itemArt": "Art/2DItems/Gems/New/NewSupport/AddedFireDamageSupportGem.dds"
 }
 ```
 
@@ -128,6 +130,11 @@ The rules the shape alone doesn't tell you:
   icon from the active skill; supports take theirs from `SupportGems.Icon`. In
   1.0, 39 supports have no icon (`icon: null`): 5 have no `SupportGems` row and
   34 have an empty `Icon`.
+- **`itemArt` is the gem as an item**: the texture of its base item
+  (`BaseItemTypes.ItemVisualIdentity` -> `ItemVisualIdentity.DDSFile`), a DDS
+  path under `Art/2DItems/Gems/`, `null` when the base item has none. Every gem
+  has one in 1.0, including the 39 with no `icon`, so `icon ?? itemArt` gives an
+  image for every gem. `icon` stays the skill icon.
 - **`description` is `null` when the source text is empty**, otherwise the
   skill / support text with bbcode stripped.
 - **`hoverImage` is `SkillGems.UI_Image`, raw as the table holds it, `null` when
@@ -223,12 +230,15 @@ comes from is unresolved - flagged here rather than guessed at.
 
 ### `icons`: the decoded PNGs (`GemIconsResult`)
 
-`icons.icons` is PNG bytes keyed by output path - each gem's `icon` and
+`icons.icons` is PNG bytes keyed by output path - each gem's `icon`, `itemArt` and
 `hoverImage` reference plus `.png` (a DDS path has its extension swapped, a
 sprite name simply gains one), which the CLI writes as files under `icons/`.
 References are deduplicated, so it's one PNG per distinct reference across all
 gems. A sprite name is decoded through the UIImages index, so the PNG carries
 the sub-rect the client draws rather than the whole backing sheet.
+`iconFile(reference)` from `@poe2-toolkit/ggpk` (or its browser-safe subpath
+`@poe2-toolkit/ggpk/icon-file`) turns a reference into its key, so a consumer
+never copies the rule.
 `icons.report` counts what happened: `packed` decoded successfully, `missing`
 could not be served, resolved or decoded (skipped, never substituted from a
 vendored asset).
@@ -280,15 +290,19 @@ they join is mapped in
 ### Tables and columns this needs
 
 `GrantedEffectStatSets`, `GrantedEffectStatSetsPerLevel`,
-`GrantedEffectQualityStats`, `GrantedEffectLabels`, `ItemExperiencePerLevel`
-and `Stats` are required - a source whose config doesn't export them will throw
-reading the missing table file. Beyond the gem build's own columns this reads
+`GrantedEffectQualityStats`, `GrantedEffectLabels`, `ItemExperiencePerLevel`,
+`ItemVisualIdentity` and `Stats` are required - a source whose config doesn't
+export them will throw reading the missing table file. Beyond the gem build's
+own columns this reads
 `GrantedEffects.CastTime`/`IsSupport`/`AdditionalStatSets`,
 `ActiveSkills.StatDescription`, `GemTags.Id`, `SkillGems.ItemExperienceType`,
 `GrantedEffectStatSets.Label`/`ImplicitStats`/`IgnoredStats`,
 `GrantedEffectStatSetsPerLevel.AdditionalFlags` and
-`GrantedEffectQualityStats.ApplyToStatSets`. The description files are read
-from the source as the scopes name them.
+`GrantedEffectQualityStats.ApplyToStatSets`, and for `itemArt`
+`BaseItemTypes.ItemVisualIdentity` and `ItemVisualIdentity.DDSFile`. The
+description files are read from the source as the scopes name them.
+`GGPK_TABLES` lists every table the extractor reads, for a caller that decodes
+the tables itself.
 
 ## Attributions and legal
 

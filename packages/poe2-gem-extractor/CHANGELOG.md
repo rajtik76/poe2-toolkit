@@ -4,6 +4,24 @@ All notable changes to `@poe2-toolkit/gem-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `GGPK_TABLES`: the GGPK tables the extractor reads, for a caller that decodes
+  the tables itself and wants only these.
+- `Gem.itemArt`: the DDS path of the gem as an item (its base item's
+  `ItemVisualIdentity`), which `buildGemIcons` decodes beside the icon. Every
+  gem has one, including the 39 supports whose `icon` is null (#20). `icon` is
+  unchanged.
+
+### Changed
+
+- The source must now serve the `ItemVisualIdentity` table and the
+  `BaseItemTypes.ItemVisualIdentity` column, which `itemArt` is read from. A
+  source that decodes its own tables needs to add them (`GGPK_TABLES` lists
+  every table); one that lacks them throws reading the missing file.
+
 ## [2.3.0] - 2026-12-13
 
 ### Added

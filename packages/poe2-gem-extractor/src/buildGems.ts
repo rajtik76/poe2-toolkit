@@ -40,6 +40,11 @@ export interface Gem {
    * sprite name (no extension) from 4.5.5 on. Sparse in the source: no support gem has one.
    */
   hoverImage: string | null;
+  /**
+   * Raw DDS path of the gem as an item (`BaseItemTypes.ItemVisualIdentity` -> `ItemVisualIdentity.DDSFile`), the texture
+   * the game draws for the gem item. Set for every gem in 1.0, and the only image of a support whose `icon` is null.
+   */
+  itemArt: string | null;
 }
 
 export interface GemLevel {
@@ -110,7 +115,8 @@ interface SkillGemRow {
   UI_Image?: string;
 }
 
-interface BaseItemTypeRow { Id?: string; Name?: string }
+interface BaseItemTypeRow { Id?: string; Name?: string; ItemVisualIdentity?: number | null }
+interface ItemVisualIdentityRow { DDSFile?: string }
 interface GemEffectRow { GrantedEffect?: number | null; SupportText?: string; GemTags?: number[] }
 interface GrantedEffectRow {
   ActiveSkill?: number | null;
@@ -250,6 +256,7 @@ export async function buildGems(source: GgpkSource): Promise<GemData> {
   const GrantedEffectLabels = (await source.table('GrantedEffectLabels')) as GrantedEffectLabelRow[];
   const Stats = (await source.table('Stats')) as StatRow[];
   const ItemExperiencePerLevel = (await source.table('ItemExperiencePerLevel')) as ItemExperiencePerLevelRow[];
+  const ItemVisualIdentity = (await source.table('ItemVisualIdentity')) as ItemVisualIdentityRow[];
   const statId = (index: number): string => Stats[index]?.Id ?? '';
 
   // Level progression -> gem level -> the character level it requires.
@@ -440,6 +447,7 @@ export async function buildGems(source: GgpkSource): Promise<GemData> {
       },
       icon,
       hoverImage: gem.UI_Image || null,
+      itemArt: (base.ItemVisualIdentity != null ? ItemVisualIdentity[base.ItemVisualIdentity]?.DDSFile : undefined) || null,
     };
 
     // Character level never drops below the previous level; supports impose no attribute requirement.

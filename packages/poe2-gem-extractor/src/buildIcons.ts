@@ -1,5 +1,5 @@
 /**
- * Decodes the gem icons and hover-art backgrounds referenced by {@link GemData} to PNGs. No vendored fallback: an
+ * Decodes the gem icons, item art and hover-art backgrounds referenced by {@link GemData} to PNGs. No vendored fallback: an
  * unservable icon is skipped and reported. `SkillGems.UI_Image` switched in patch 4.5.5 from a DDS path to a UIImages
  * name (resolved via the sprite index); both decode here, keyed as the reference plus `.png`.
  */
@@ -23,8 +23,10 @@ export async function buildGemIcons(source: GemIconSource, data: GemData): Promi
   const spriteNames: string[] = [];
 
   for (const gem of Object.values(data.gems)) {
-    if (gem.icon && isDdsPath(gem.icon)) {
-      ddsPaths.push(gem.icon);
+    for (const path of [gem.icon, gem.itemArt]) {
+      if (path && isDdsPath(path)) {
+        ddsPaths.push(path);
+      }
     }
 
     if (gem.hoverImage) {

@@ -343,6 +343,7 @@ tables.
 | active and spirit gem icon | `ActiveSkills.Icon_DDSFile`, a direct DDS path (`Art/2DArt/SkillIcons/SorceressArc.dds`) |
 | support gem icon | `SupportGems.Icon` via `SupportGems.SkillGem` = the `SkillGems` row index |
 | hover background | `SkillGems.UI_Image`, a sprite name |
+| gem item texture | `ItemVisualIdentity.DDSFile` via `BaseItemTypes.ItemVisualIdentity` |
 
 ```mermaid
 flowchart LR
@@ -351,17 +352,22 @@ flowchart LR
     sup["SupportGems.Icon"]
     ui["SkillGems.UI_Image"]
     index["art/uiimages1.txt"]
+    base["BaseItemTypes"]
+    ivi["ItemVisualIdentity.DDSFile"]
 
     gem -- "active, spirit" --> asi
     gem -- "support, SkillGem" --> sup
     gem --> ui
     ui -- sprite name --> index
+    gem -- BaseItemType --> base
+    base -- ItemVisualIdentity --> ivi
 ```
 
-**The icon is the skill's, not the item's.** The art of the gem item itself
-(the `ItemVisualIdentity` of its base item) is not used; what a build planner
-shows is the skill icon from `ActiveSkills`, or for a support the icon in
-`SupportGems`. Almost all of them sit under `Art/2DArt/SkillIcons/` (supports
+**The icon is the skill's, not the item's.** What a build planner shows is the
+skill icon from `ActiveSkills`, or for a support the icon in `SupportGems`. The
+art of the gem item itself (the `ItemVisualIdentity` of its base item) is
+returned apart, as `itemArt`: every live gem has one, a DDS path under
+`Art/2DItems/Gems/`, and it is the only image of the 39 supports below. Almost all of them sit under `Art/2DArt/SkillIcons/` (supports
 under `.../SkillIcons/Support/`). Exceptions in 1.0.0.2: four skills use a buff
 icon under `Art/2DArt/BuffIcons/` (Consecrate, Beetle Swarm, Batwing Brume,
 Engulf in Darkness), and one lineage support (Oisín's Oath) a gem item texture

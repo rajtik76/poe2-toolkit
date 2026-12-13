@@ -16,6 +16,8 @@ export type {
 export { buildGemIcons } from './buildIcons.js';
 export type { GemIconsResult, GemIconSource } from './buildIcons.js';
 
+export { GGPK_TABLES } from './tables.js';
+
 export interface GemBundle {
   data: GemData;
   icons: GemIconsResult;
