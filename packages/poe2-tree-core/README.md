@@ -422,6 +422,17 @@ interface SpriteManifest {
 }
 ```
 
+The extractor writes each atlas as its own frame map
+(`frames[key] = { frame: { x, y, w, h } }`). `spriteManifest` merges those maps
+into one manifest, keyed by atlas name:
+
+```ts
+const manifest = spriteManifest({ skills: skillsJson, frame: frameJson, 'mastery-effect-active': effectsJson });
+```
+
+Fetching the JSON and decoding the bitmaps stays with you: that part needs a
+browser, and every app caches it its own way.
+
 This keeps the engine atlas-agnostic and lets the consumer ship whatever
 graphics it has rights to. Art is never bundled with the package.
 
@@ -510,6 +521,7 @@ These are skipped in the scene; the data still contains them.
 | `allocatedBounds` | World bounds of the allocated nodes. |
 | `allocatedBoundsWithCentre` | Allocated bounds grown to include the centre hub (for framing a fresh import). |
 | `classBounds` | World bounds of a class's tree sector. |
+| `spriteManifest` | A `SpriteManifest` from the extractor's atlas frame maps. |
 
 **Interactive editing**
 

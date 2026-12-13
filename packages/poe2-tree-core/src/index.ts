@@ -43,6 +43,9 @@ export { project, projectPoint, screenToWorld, nodeAt } from './geometry/project
 
 export { allocatedBounds, allocatedBoundsWithCentre, classBounds } from './geometry/framing.js';
 
+export { spriteManifest } from './sprites.js';
+export type { AtlasFrameMap } from './sprites.js';
+
 export { buildScene, chosenAttributeOption, classOverrideNode } from './scene/buildScene.js';
 export { ascendancyNodeOwner, findAscendancy } from './scene/ascendancy.js';
 export {
