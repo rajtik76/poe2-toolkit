@@ -131,6 +131,14 @@ function GrantedSkillBlock({ skill, level }: { skill: GrantedSkill; level: numbe
 }
 
 /**
+ * A url() for a CSS variable. A relative url() in a custom property resolves against the stylesheet that reads it
+ * (assets/index.css in the build), not the page, so the href is made absolute against the page first.
+ */
+function cssUrl(href: string): string {
+  return `url("${new URL(href, document.baseURI).href}")`;
+}
+
+/**
  * The gem as one card: its art, its words and its numbers at the picked level, drawn with the game's tooltip art.
  * Every value comes straight from the extractor's output; the card only lays it out.
  */
@@ -141,8 +149,8 @@ export function GemCard(props: GemCardProps) {
   // lineage gem), the fallback behind a gem with no hover image, the frame round the icon, the band behind every
   // other stat line. The stat band is a CSS variable, since the lines are the shared StatBlock's.
   const art = {
-    '--gem-title': `url("${artUrl(gem.lineage ? tooltipArt.titleLineage : tooltipArt.title)}")`,
-    '--gem-line-bg': `url("${artUrl(tooltipArt.statLineBg)}")`,
+    '--gem-title': cssUrl(artUrl(gem.lineage ? tooltipArt.titleLineage : tooltipArt.title)),
+    '--gem-line-bg': cssUrl(artUrl(tooltipArt.statLineBg)),
   } as CSSProperties;
 
   return (

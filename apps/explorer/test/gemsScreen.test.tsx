@@ -31,6 +31,8 @@ const tab = (host: HTMLElement, label: string) => byText(host, '[role=tab]', lab
 const caption = (host: HTMLElement) => host.querySelector('.detail .caption')?.textContent;
 const pre = (host: HTMLElement) => host.querySelector('.detail pre')?.textContent;
 const level = (host: HTMLElement) => host.querySelector<HTMLSelectElement>('.top-bar select');
+/** The card's CSS-variable art: absolute against the page, so the stylesheet reading it does not re-base it. */
+const cssUrl = (path: string) => `url("${new URL(path, document.baseURI).href}")`;
 const chip = (host: HTMLElement, text: string) => [...host.querySelectorAll('.ui-chip')].find((c) => c.textContent === text);
 
 afterEach(() => window.history.replaceState(null, '', '/'));
@@ -115,6 +117,17 @@ describe('GemsScreen', () => {
     expect([...host.querySelectorAll('.gem-grid button')].map((button) => button.getAttribute('aria-label'))).toEqual(['Bare', 'Ice Nova']);
   });
 
+  it('gives the card art in CSS variables an absolute URL, so a relative base is not re-based on the stylesheet', async () => {
+    window.history.replaceState(null, '', '/explorer/?sheet=gems&gem=SkillGemIceNova');
+    const host = render(<App base="./data" fetchers={fetchers(gemFiles('./data/gems'))} />);
+    await flush();
+
+    const card = host.querySelector<HTMLElement>('.gem-card')!;
+
+    expect(card.style.getPropertyValue('--gem-title')).toBe(`url("${window.location.origin}/explorer/data/gems/icons/UI/Title.png")`);
+    expect(card.style.getPropertyValue('--gem-line-bg')).toBe(`url("${window.location.origin}/explorer/data/gems/icons/UI/LineBg.png")`);
+  });
+
   it('shows a gem on its card and at each tab, at the level picked, and keeps both in the URL', async () => {
     const host = await open();
 
@@ -126,8 +139,8 @@ describe('GemsScreen', () => {
       '/d/gems/icons/Art/2DArt/UIImages/InGame/SmartHover/GemHoverImage/GemHoverImageIceNova.png',
     );
     expect(card().querySelector('.gem-tags')?.textContent).toBe('Spell, Cold');
-    expect((card() as HTMLElement).style.getPropertyValue('--gem-title')).toBe('url("/d/gems/icons/UI/Title.png")');
-    expect((card() as HTMLElement).style.getPropertyValue('--gem-line-bg')).toBe('url("/d/gems/icons/UI/LineBg.png")');
+    expect((card() as HTMLElement).style.getPropertyValue('--gem-title')).toBe(cssUrl('/d/gems/icons/UI/Title.png'));
+    expect((card() as HTMLElement).style.getPropertyValue('--gem-line-bg')).toBe(cssUrl('/d/gems/icons/UI/LineBg.png'));
     expect(card().querySelector('.gem-icon-frame')?.getAttribute('src')).toBe('/d/gems/icons/UI/IconFrame.png');
     expect(card().querySelector('.gem-separator')?.getAttribute('src')).toBe('/d/gems/icons/UI/Separator.png');
     expect(card().textContent).toContain('Deals 6 to 8 Cold Damage');
@@ -212,7 +225,7 @@ describe('GemsScreen', () => {
     expect(host.querySelector('.gem-card .gem-icon')?.getAttribute('src')).toBe('/d/gems/icons/Art/2DItems/Gems/Support/Fire.png');
     // No hover art of its own: the tooltip's fallback, and the lineage title bar.
     expect(host.querySelector('.gem-card .gem-hover')?.getAttribute('src')).toBe('/d/gems/icons/UI/HoverEmpty.png');
-    expect(host.querySelector<HTMLElement>('.gem-card')?.style.getPropertyValue('--gem-title')).toBe('url("/d/gems/icons/UI/TitleLineage.png")');
+    expect(host.querySelector<HTMLElement>('.gem-card')?.style.getPropertyValue('--gem-title')).toBe(cssUrl('/d/gems/icons/UI/TitleLineage.png'));
     expect(host.querySelector('.gem-card .gem-description')).toBeNull();
     expect(host.querySelector('.gem-card .gem-families')?.textContent).toBe('Category: Fire Damage, Ignite');
     expect(host.querySelector('.gem-card .gem-flavour')?.textContent).toBe('Fire remembers.\nAnd so do I.');
