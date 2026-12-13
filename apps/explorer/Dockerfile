@@ -48,5 +48,7 @@ COPY --from=build /repo/apps/explorer/dist /usr/share/nginx/html
 
 EXPOSE 80
 
-HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
+# Coolify reads these: it waits the start period, then checks up to `retries` times, `interval` apart. nginx is up in
+# a second, so a short interval lets a rolling update finish in seconds instead of waiting out a 30s one.
+HEALTHCHECK --interval=5s --timeout=3s --start-period=2s --start-interval=1s --retries=5 \
   CMD wget -qO- http://127.0.0.1/ >/dev/null 2>&1 || exit 1
