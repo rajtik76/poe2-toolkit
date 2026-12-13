@@ -570,6 +570,7 @@ These are skipped in the scene; the data still contains them.
 | `ascendancyDiscOwner` | The ascendancy whose nodes the active disc shows. |
 | `ascendancyOffset` | World shift that moves the active ascendancy disc into the hub. |
 | `spriteManifest` | A `SpriteManifest` from the extractor's atlas frame maps. |
+| `classCatalog` | The playable classes with their ascendancies (display id, name, internal id, what an ascendancy replaces) and portrait names: what a picker, a label or a gallery needs. tree-extractor writes the same as `classes.json`. `isPlayableClass` is the rule that drops PoE1 placeholder classes. |
 | `hubArt` | Names of the hub images a build shows in the extractor's `centre/`: its ascendancy's portrait (else its class's) and both rings. `classPortraitArt`, `ascendancyPortraitArt` and `HUB_RING_ART` are the naming rule the extractor writes by. |
 
 **Interactive editing**

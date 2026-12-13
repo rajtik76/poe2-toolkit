@@ -3,6 +3,7 @@
  * from the class start node's direction: `ringRotation = π/2 + atan2(start.y - centre.y, start.x - centre.x)`.
  */
 
+import { isPlayableClass } from '../classCatalog.js';
 import type { CentreLayout, ClassAnchor, HubRim, TreeData } from '../types.js';
 import { nodePosition } from './orbit.js';
 
@@ -34,8 +35,7 @@ export function computeCentreLayout(data: TreeData): CentreLayout {
       continue;
     }
 
-    // Skip PoE1 placeholder classes (Marauder and Templar in 1.0): they share a start node with a real class but have no ascendancies.
-    if (cls.ascendancies.length === 0) {
+    if (!isPlayableClass(cls)) {
       continue;
     }
 

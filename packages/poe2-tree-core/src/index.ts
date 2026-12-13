@@ -50,6 +50,8 @@ export { ascendancyDiscOwner, ascendancyOffset } from './geometry/ascendancyDisc
 export { spriteManifest } from './sprites.js';
 export { HUB_RING_ART, ascendancyPortraitArt, classPortraitArt, hubArt } from './hubArt.js';
 export type { HubArt } from './hubArt.js';
+export { classCatalog, isPlayableClass } from './classCatalog.js';
+export type { CatalogAscendancy, CatalogClass } from './classCatalog.js';
 export type { AtlasFrameMap } from './sprites.js';
 
 export { buildScene } from './scene/buildScene.js';
