@@ -52,7 +52,7 @@ export const REQUIREMENTS_NOTE: HowItWorks = {
 
 export const SCALING_NOTE: HowItWorks = {
   pkg: PKG,
-  text: "Each level's stats rendered through the skill's own description files, the way Path of Building builds the tooltip. Quality lines are resolved at 20 quality.",
+  text: "Each level's stats rendered through the skill's own description files, the way Path of Building builds the tooltip. Quality lines are resolved at 20 quality, each through the file that words the stat: another set's when the first set's does not.",
   readme: 'how-it-works',
   source: 'buildGems.ts',
   also: [
