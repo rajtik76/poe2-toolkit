@@ -368,7 +368,8 @@
         "GrantedEffect",
         "ActiveSkillTypes",
         "WebsiteDescription",
-        "StatDescription"
+        "StatDescription",
+        "WeaponRequirements"
       ]
     },
     {
@@ -396,7 +397,8 @@
         "AttackTime",
         "Cooldown",
         "Reservation",
-        "ReservationMultiplier"
+        "ReservationMultiplier",
+        "AttackSpeedMultiplier"
       ]
     },
     {
@@ -429,7 +431,8 @@
         "SupportName",
         "GemTags",
         "ItemColor",
-        "AdditionalGrantedEffects"
+        "AdditionalGrantedEffects",
+        "GrantedEffectDisplayOrder"
       ]
     },
     {
@@ -475,7 +478,8 @@
         "StatInterpolations",
         "FloatStatsValues",
         "InterpolationBases",
-        "ActorLevel"
+        "ActorLevel",
+        "BaseMultiplier"
       ]
     },
     {
@@ -524,6 +528,41 @@
       "name": "QuestFlags",
       "columns": [
         "Id"
+      ]
+    },
+    {
+      "name": "SupportGemFamily",
+      "columns": [
+        "Id",
+        "Text"
+      ]
+    },
+    {
+      "name": "ActiveSkillWeaponRequirement",
+      "columns": [
+        "Id",
+        "WieldableClasses",
+        "String"
+      ]
+    },
+    {
+      "name": "WieldableClasses",
+      "columns": [
+        "ItemClass"
+      ]
+    },
+    {
+      "name": "ClientStrings",
+      "columns": [
+        "Id",
+        "Text"
+      ]
+    },
+    {
+      "name": "ItemClassCategories",
+      "columns": [
+        "Id",
+        "Text"
       ]
     }
   ]
