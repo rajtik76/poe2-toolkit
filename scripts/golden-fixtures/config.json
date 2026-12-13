@@ -381,7 +381,8 @@
         "StatSet",
         "CastTime",
         "AllowedActiveSkillTypes",
-        "AdditionalStatSets"
+        "AdditionalStatSets",
+        "CostTypes"
       ]
     },
     {
@@ -394,7 +395,17 @@
         "CostMultiplier",
         "AttackTime",
         "Cooldown",
-        "Reservation"
+        "Reservation",
+        "ReservationMultiplier"
+      ]
+    },
+    {
+      "name": "CostTypes",
+      "columns": [
+        "Id",
+        "FormatText",
+        "Divisor",
+        "PerMinute"
       ]
     },
     {
