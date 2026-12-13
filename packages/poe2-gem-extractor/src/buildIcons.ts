@@ -1,5 +1,5 @@
 /**
- * Decodes the gem icons, item art and hover-art backgrounds referenced by {@link GemData} to PNGs. No vendored fallback: an
+ * Decodes the gem icons, item art, hover-art backgrounds and tooltip art referenced by {@link GemData} to PNGs. No vendored fallback: an
  * unservable icon is skipped and reported. `SkillGems.UI_Image` switched in patch 4.5.5 from a DDS path to a UIImages
  * name (resolved via the sprite index); both decode here, keyed as the reference plus `.png`.
  */
@@ -7,7 +7,8 @@
 import { decodeDdsIcons, decodeSpriteIcons } from '@poe2-toolkit/ggpk';
 import type { DdsIconsResult, DdsSource, SpriteSource } from '@poe2-toolkit/ggpk';
 
-import type { GemData } from './buildGems.js';
+import { GEM_TOOLTIP_ART } from './buildGems.js';
+import type { GemData, GemTooltipArt } from './buildGems.js';
 
 export type GemIconsResult = DdsIconsResult;
 
@@ -18,9 +19,16 @@ function isDdsPath(reference: string): boolean {
 }
 
 /** The source is responsible for path casing; keys keep the original case. */
-export async function buildGemIcons(source: GemIconSource, data: GemData): Promise<GemIconsResult> {
+/**
+ * What {@link buildGemIcons} reads: gem data, where `tooltipArt` may be missing, as in data put together from the files
+ * of an older version; {@link GEM_TOOLTIP_ART} stands in for it then.
+ */
+export type GemIconInput = Omit<GemData, 'tooltipArt'> & { tooltipArt?: GemTooltipArt };
+
+export async function buildGemIcons(source: GemIconSource, data: GemIconInput): Promise<GemIconsResult> {
   const ddsPaths: string[] = [];
-  const spriteNames: string[] = [];
+  // The tooltip art is a set of sprite names, drawn for every gem.
+  const spriteNames: string[] = Object.values(data.tooltipArt ?? GEM_TOOLTIP_ART);
 
   for (const gem of Object.values(data.gems)) {
     for (const path of [gem.icon, gem.itemArt]) {

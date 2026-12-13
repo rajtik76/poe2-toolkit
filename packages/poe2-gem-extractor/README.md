@@ -50,19 +50,21 @@ const { data, icons } = await extractGems(source);
 
 ```ts
 interface GemBundle {
-  data: GemData;         // gems + per-level requirement curves + tooltip scaling
+  data: GemData;         // gems + per-level requirement curves + tooltip scaling + tooltip art
   icons: GemIconsResult; // decoded icon PNGs + hover art + a pack/skip report
 }
 ```
 
 The two steps are exported separately too: `buildGems(source)` for the data and
-`buildGemIcons(source, data)` for the PNGs. The ported helpers
-`gemStatRequirement` and `stripBbcode` are exported for reuse.
+`buildGemIcons(source, data)` for the PNGs (data without `tooltipArt`, as from
+an older version's files, falls back to `GEM_TOOLTIP_ART`). The ported helpers
+`gemStatRequirement` and `stripBbcode` are exported for reuse, and so is
+`GEM_TOOLTIP_ART`, the sprite names in `data.tooltipArt`.
 
 Field-level docs live on the exported types themselves - `Gem`, `GemReq`,
-`GemLevel`, `GemRequirement`, `GemIconsResult` - so your editor shows each
-field's meaning on hover and they ship in the `.d.ts`. The rest of this section
-is the shape and the rules that the types alone don't tell you.
+`GemLevel`, `GemRequirement`, `GemTooltipArt`, `GemIconsResult` - so your editor
+shows each field's meaning on hover and they ship in the `.d.ts`. The rest of
+this section is the shape and the rules that the types alone don't tell you.
 
 ### `data`: the gems (`GemData`)
 
@@ -153,6 +155,19 @@ The rules the shape alone doesn't tell you:
   This is the game's own data, not a bug in this extractor - a consumer should
   treat a missing `hoverImage` as "no background art for this gem (yet)," not as
   an extraction failure, and should expect this to fill in over future patches.
+  The game paints `tooltipArt.hoverFallback` behind those gems (below).
+- **`lineage` marks a lineage support** (`SupportGems.IsLineage`), whose
+  tooltip takes `tooltipArt.titleLineage`. Use it rather than the `Lineage` tag,
+  which three lineage supports lack.
+
+`data.tooltipArt` is the art the game draws every gem tooltip with, as
+UIImages sprite names: the title bar (`title`, `titleLineage`), the background
+for a gem with no `hoverImage` (`hoverFallback`), the band behind every other
+stat line (`statLineBg`), the section line (`separator`) and the icon's frame
+(`iconFrame`). No table points to any of it, so the names are fixed
+(`GEM_TOOLTIP_ART`), the set Path of Building's gem tooltip uses.
+`buildGemIcons` decodes them with the rest, so a missing one shows in the
+report.
 
 `data.scaling` maps the same key to a `GemScaling` - the resolved tooltip
 scaling per gem level, plus quality bonus lines:
@@ -230,18 +245,17 @@ comes from is unresolved - flagged here rather than guessed at.
 
 ### `icons`: the decoded PNGs (`GemIconsResult`)
 
-`icons.icons` is PNG bytes keyed by output path - each gem's `icon`, `itemArt` and
-`hoverImage` reference plus `.png` (a DDS path has its extension swapped, a
-sprite name simply gains one), which the CLI writes as files under `icons/`.
-References are deduplicated, so it's one PNG per distinct reference across all
-gems. A sprite name is decoded through the UIImages index, so the PNG carries
-the sub-rect the client draws rather than the whole backing sheet.
-`iconFile(reference)` from `@poe2-toolkit/ggpk` (or its browser-safe subpath
-`@poe2-toolkit/ggpk/icon-file`) turns a reference into its key, so a consumer
-never copies the rule.
-`icons.report` counts what happened: `packed` decoded successfully, `missing`
-could not be served, resolved or decoded (skipped, never substituted from a
-vendored asset).
+`icons.icons` is PNG bytes keyed by output path - the tooltip art and each gem's
+`icon`, `itemArt` and `hoverImage` reference plus `.png` (a DDS path has its
+extension swapped, a sprite name simply gains one), which the CLI writes as
+files under `icons/`. References are deduplicated, so it's one PNG per distinct
+reference across all gems. A sprite name is decoded through the UIImages index,
+so the PNG carries the sub-rect the client draws rather than the whole backing
+sheet. `iconFile(reference)` from `@poe2-toolkit/ggpk` (or its browser-safe
+subpath `@poe2-toolkit/ggpk/icon-file`) turns a reference into its key, so a
+consumer never copies the rule. `icons.report` counts what happened: `packed`
+decoded successfully, `missing` could not be served, resolved or decoded
+(skipped, never substituted from a vendored asset).
 
 ## CLI: write the bundle to disk
 
@@ -254,7 +268,8 @@ poe2-gem-extract \
 ```
 
 All four flags are required. It writes `gems.json`, `gem_requirements.json`,
-`gem_scaling.json`, and the icon PNG tree under `icons/`. Output is PNG + JSON;
+`gem_scaling.json`, `gem_tooltip_art.json` (`data.tooltipArt`), and the icon
+PNG tree under `icons/`. Output is PNG + JSON;
 converting to WebP for the web is a separate publish step left to you.
 
 `--patch latest` asks the patch server for the version it serves now, the

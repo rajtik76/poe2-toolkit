@@ -45,7 +45,37 @@ export interface Gem {
    * the game draws for the gem item. Set for every gem in 1.0, and the only image of a support whose `icon` is null.
    */
   itemArt: string | null;
+  /** `SupportGems.IsLineage`: a lineage support, whose tooltip takes the lineage title (`GemTooltipArt.titleLineage`). */
+  lineage: boolean;
 }
+
+/**
+ * The art a gem tooltip is drawn with, as UIImages sprite names. No table points to any of it: the client draws it for
+ * every gem, so these are fixed names from `art/uiimages1.txt`, the set Path of Building's gem tooltip uses.
+ */
+export interface GemTooltipArt {
+  /** The title bar behind the gem's name. */
+  title: string;
+  /** The title bar of a lineage gem (`Gem.lineage`). */
+  titleLineage: string;
+  /** The background of a gem with no `hoverImage` of its own, which is most of them. */
+  hoverFallback: string;
+  /** The band behind every other stat line. */
+  statLineBg: string;
+  /** The line between the tooltip's sections. */
+  separator: string;
+  /** The frame around the gem's icon. */
+  iconFrame: string;
+}
+
+export const GEM_TOOLTIP_ART: GemTooltipArt = {
+  title: 'Art/2DArt/UIImages/InGame/SmartHover/GemHoverTitle',
+  titleLineage: 'Art/2DArt/UIImages/InGame/SmartHover/GemHoverTitleUnique',
+  hoverFallback: 'Art/2DArt/UIImages/InGame/SmartHover/GemHoverImage/GemHoverImageEmpty',
+  statLineBg: 'Art/2DArt/UIImages/InGame/SmartHover/GemHoverModBg',
+  separator: 'Art/2DArt/UIImages/InGame/ItemsSeparatorGem',
+  iconFrame: 'Art/2DArt/UIImages/InGame/SkillPanel/SkillPanelSkillIconFrame',
+};
 
 export interface GemLevel {
   /** From the gem's level progression (`ItemExperiencePerLevel.Level`), never lower than the previous level, at least 1. */
@@ -100,6 +130,8 @@ export interface GemData {
   requirements: Record<string, GemRequirement>;
   /** Omitted for a gem whose `GrantedEffects` row has no `StatSet`. */
   scaling: Record<string, GemScaling>;
+  /** The art every gem tooltip is drawn with: {@link GEM_TOOLTIP_ART}. */
+  tooltipArt: GemTooltipArt;
 }
 
 interface SkillGemRow {
@@ -133,7 +165,7 @@ interface ActiveSkillRow {
 }
 interface GemTagRow { Id?: string; Name?: string }
 interface GrantedEffectLabelRow { Id?: string; Text?: string }
-interface SupportGemRow { SkillGem?: number | null; Icon?: string }
+interface SupportGemRow { SkillGem?: number | null; Icon?: string; IsLineage?: boolean }
 
 interface GrantedEffectPerLevelRow {
   GrantedEffect?: number | null;
@@ -383,10 +415,15 @@ export async function buildGems(source: GgpkSource): Promise<GemData> {
 
   // Support gems carry their own icon in SupportGems, keyed by SkillGems row index.
   const supportIconByGemIndex = new Map<number, string>();
+  const lineageGemIndexes = new Set<number>();
 
   for (const row of SupportGems) {
     if (row.SkillGem != null && row.Icon) {
       supportIconByGemIndex.set(row.SkillGem, row.Icon);
+    }
+
+    if (row.SkillGem != null && row.IsLineage) {
+      lineageGemIndexes.add(row.SkillGem);
     }
   }
 
@@ -448,6 +485,7 @@ export async function buildGems(source: GgpkSource): Promise<GemData> {
       icon,
       hoverImage: gem.UI_Image || null,
       itemArt: (base.ItemVisualIdentity != null ? ItemVisualIdentity[base.ItemVisualIdentity]?.DDSFile : undefined) || null,
+      lineage: lineageGemIndexes.has(gemIndex),
     };
 
     // Character level never drops below the previous level; supports impose no attribute requirement.
@@ -599,5 +637,5 @@ export async function buildGems(source: GgpkSource): Promise<GemData> {
     }
   }
 
-  return { gems, requirements, scaling };
+  return { gems, requirements, scaling, tooltipArt: { ...GEM_TOOLTIP_ART } };
 }

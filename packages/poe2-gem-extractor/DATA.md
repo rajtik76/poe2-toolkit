@@ -367,8 +367,9 @@ flowchart LR
 skill icon from `ActiveSkills`, or for a support the icon in `SupportGems`. The
 art of the gem item itself (the `ItemVisualIdentity` of its base item) is
 returned apart, as `itemArt`: every live gem has one, a DDS path under
-`Art/2DItems/Gems/`, and it is the only image of the 39 supports below. Almost all of them sit under `Art/2DArt/SkillIcons/` (supports
-under `.../SkillIcons/Support/`). Exceptions in 1.0.0.2: four skills use a buff
+`Art/2DItems/Gems/`, and it is the only image of the 39 supports below. The
+skill icons almost all sit under `Art/2DArt/SkillIcons/` (supports under
+`.../SkillIcons/Support/`). Exceptions in 1.0.0.2: four skills use a buff
 icon under `Art/2DArt/BuffIcons/` (Consecrate, Beetle Swarm, Batwing Brume,
 Engulf in Darkness), and one lineage support (Oisín's Oath) a gem item texture
 under `Art/2DItems/Gems/`.
@@ -385,6 +386,25 @@ extension. It is resolved through `art/uiimages1.txt` to a DDS and a rectangle
 (see [`../poe2-ggpk/DATA.md`](../poe2-ggpk/DATA.md)). Older patches stored a DDS
 path here, and the extractor accepts both by looking at the extension. 99 of
 1 349 live gems have one, none of them supports.
+
+**The tooltip's own art is in no table.** The client draws it for every gem, so
+nothing points to it; it is found by name in `art/uiimages1.txt`, next to the
+per-gem hover images. The extractor returns the set Path of Building's gem
+tooltip draws (`Classes/Tooltip.lua`, `Classes/GemTooltip.lua`):
+
+| Sprite under `Art/2DArt/UIImages/InGame/` | What it is |
+|---|---|
+| `SmartHover/GemHoverTitle` | the title bar behind the gem's name |
+| `SmartHover/GemHoverTitleUnique` | the same for a lineage gem |
+| `SmartHover/GemHoverImage/GemHoverImageEmpty` | the background of a gem with no `UI_Image` |
+| `SmartHover/GemHoverModBg` | the band behind every other stat line |
+| `ItemsSeparatorGem` | the line between sections |
+| `SkillPanel/SkillPanelSkillIconFrame` | the frame around the icon |
+
+A lineage gem is one whose `SupportGems.IsLineage` is set, which is also what
+Path of Building reads (it further asks for a flavour text, which every live
+lineage gem has). The `Lineage` gem tag is not a reliable stand-in: three live
+lineage supports lack it (Zarokh's Revolt, Bhatair's Vengeance, Lundara's Gale).
 
 ## Pitfalls
 

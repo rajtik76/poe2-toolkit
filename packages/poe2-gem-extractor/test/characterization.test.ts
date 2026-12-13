@@ -44,14 +44,16 @@ function normalizeGoldenIcons(gems: Record<string, Gem>): Record<string, Gem> {
   return Object.fromEntries(Object.entries(gems).map(([key, gem]) => [key, { ...gem, icon: toBaseIcon(gem.icon) }]));
 }
 
-function withoutItemArt(gems: Record<string, Gem>): Record<string, Omit<Gem, 'itemArt'>> {
+/** A gem without the fields the deployed golden predates. */
+function withoutNewFields(gems: Record<string, Gem>): Record<string, Omit<Gem, 'itemArt' | 'lineage'>> {
   return Object.fromEntries(
     Object.entries(gems).map(([key, gem]) => {
       const rest: Partial<Gem> = { ...gem };
 
       delete rest.itemArt;
+      delete rest.lineage;
 
-      return [key, rest as Omit<Gem, 'itemArt'>];
+      return [key, rest as Omit<Gem, 'itemArt' | 'lineage'>];
     }),
   );
 }
@@ -71,12 +73,19 @@ describe.skipIf(!available())('gems 1:1 against the deployed golden', () => {
   }, BUILD_TIMEOUT_MS);
 
   it('reproduces every gem (icon paths normalized to GGPK base)', () => {
-    // itemArt is newer than the deployed golden: compared on its own below.
-    expect(withoutItemArt(built.gems)).toEqual(withoutItemArt(normalizeGoldenIcons(goldenGems)));
+    // itemArt and lineage are newer than the deployed golden: checked on their own below.
+    expect(withoutNewFields(built.gems)).toEqual(withoutNewFields(normalizeGoldenIcons(goldenGems)));
   });
 
   it('gives every gem its item art', () => {
     expect(Object.values(built.gems).filter((gem) => !gem.itemArt?.startsWith('Art/2DItems/'))).toEqual([]);
+  });
+
+  it('marks lineage gems, all of them supports', () => {
+    const lineage = Object.values(built.gems).filter((gem) => gem.lineage);
+
+    expect(lineage.length).toBeGreaterThan(50);
+    expect(lineage.every((gem) => gem.kind === 'support')).toBe(true);
   });
 
   it('reproduces the per-level requirement curves exactly', () => {

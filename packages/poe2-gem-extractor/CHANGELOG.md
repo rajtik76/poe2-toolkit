@@ -4,6 +4,22 @@ All notable changes to `@poe2-toolkit/gem-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `GemData.tooltipArt` and `GEM_TOOLTIP_ART`: the art the game draws every gem
+  tooltip with (title bar, lineage title bar, the background of a gem with no
+  hover image, the stat line band, the separator, the icon frame), as UIImages
+  sprite names. No table points to it; the set is the one Path of Building's
+  gem tooltip uses. `buildGemIcons` decodes it with the rest, and the CLI writes
+  the names to `gem_tooltip_art.json` (#19). Data without `tooltipArt` (from an
+  older version's files) still works: `buildGemIcons` falls back to
+  `GEM_TOOLTIP_ART`.
+- `Gem.lineage`: whether the gem is a lineage support (`SupportGems.IsLineage`),
+  whose tooltip takes the lineage title bar. The `Lineage` tag misses three of
+  them.
+
 ## [2.4.0] - 2026-12-13
 
 ### Added

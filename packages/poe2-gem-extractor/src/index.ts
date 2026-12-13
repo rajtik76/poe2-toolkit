@@ -7,14 +7,14 @@ import type { GemData } from './buildGems.js';
 import { buildGemIcons } from './buildIcons.js';
 import type { GemIconsResult } from './buildIcons.js';
 
-export { buildGems, gemStatRequirement, stripBbcode } from './buildGems.js';
+export { buildGems, GEM_TOOLTIP_ART, gemStatRequirement, stripBbcode } from './buildGems.js';
 export type {
   GemData, Gem, GemReq, GemLevel, GemRequirement, GemKind, GemColor,
-  GemStatLine, GemLevelScaling, GemScaling,
+  GemStatLine, GemLevelScaling, GemScaling, GemTooltipArt,
 } from './buildGems.js';
 
 export { buildGemIcons } from './buildIcons.js';
-export type { GemIconsResult, GemIconSource } from './buildIcons.js';
+export type { GemIconInput, GemIconsResult, GemIconSource } from './buildIcons.js';
 
 export { GGPK_TABLES } from './tables.js';
 

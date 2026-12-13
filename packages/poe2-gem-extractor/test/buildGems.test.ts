@@ -3,7 +3,8 @@
 import type { GgpkSource, RgbaImage, TableRow } from '@poe2-toolkit/ggpk';
 import { describe, expect, it, vi } from 'vitest';
 
-import { buildGems, gemName, gemStatRequirement, isPlaceholderGem, stripBbcode } from '../src/buildGems';
+import { buildGems, GEM_TOOLTIP_ART, gemName, gemStatRequirement, isPlaceholderGem, stripBbcode } from '../src/buildGems';
+import type { GemData } from '../src/buildGems';
 import { buildGemIcons } from '../src/buildIcons';
 import type { GemIconSource } from '../src/buildIcons';
 import { extractGems } from '../src/index';
@@ -91,7 +92,8 @@ const TABLES: Record<string, TableRow[]> = {
     // BaseItemType doesn't resolve to a row: skipped before any join is attempted.
     { BaseItemType: 999, GemType: 0, GemEffects: [] },
   ],
-  SupportGems: [{ SkillGem: 1, Icon: 'Art/2DArt/SkillIcons/support.dds' }],
+  // Added Fire is a lineage support; Faster Casting (row 5) is not.
+  SupportGems: [{ SkillGem: 1, Icon: 'Art/2DArt/SkillIcons/support.dds', IsLineage: true }, { SkillGem: 5, IsLineage: false }],
   // Gem level -> required character level, per level progression. IceBolt's
   // progression dips at level 2, which the curve never follows.
   ItemExperiencePerLevel: [
@@ -232,6 +234,21 @@ describe('buildGems', () => {
       itemArt: 'Art/2DItems/Gems/Fireball.dds',
       req: { str: 0, dex: 0, int: 100, level: 1 },
     });
+  });
+
+  it('marks a lineage support, and no other gem', async () => {
+    const { gems } = await buildGems(fakeSource());
+
+    expect(gems.AddedFire?.lineage).toBe(true);
+    expect(gems.FasterCasting?.lineage).toBe(false);
+    expect(gems.Fireball?.lineage).toBe(false);
+  });
+
+  it('names the tooltip art every gem is drawn with, as a copy of GEM_TOOLTIP_ART', async () => {
+    const { tooltipArt } = await buildGems(fakeSource());
+
+    expect(tooltipArt).toEqual(GEM_TOOLTIP_ART);
+    expect(tooltipArt).not.toBe(GEM_TOOLTIP_ART);
   });
 
   it('leaves itemArt null for a gem whose base item has no texture, or no visual identity at all', async () => {
@@ -454,9 +471,27 @@ describe('buildGemIcons', () => {
     expect(Object.keys(icons)).toContain('Art/2DArt/SkillIcons/fireball.png');
     expect(Object.keys(icons)).toContain('Art/2DArt/SkillIcons/fireball_hover.png');
     expect(report.packed).toBe(2);
-    // The support icon, IceBolt's icon, IceBolt's hover sprite, FrostBolt's icon and Fireball's item art
-    // have no decoded image in this source, so they count missing.
-    expect(report.missing).toBe(5);
+    // The support icon, IceBolt's icon, IceBolt's hover sprite, FrostBolt's icon, Fireball's item art and the six
+    // tooltip sprites have no decoded image in this source, so they count missing.
+    expect(report.missing).toBe(11);
+  });
+
+  it('decodes the tooltip art through the sprite index, keyed by the name plus .png', async () => {
+    const source = fakeSource({ [GEM_TOOLTIP_ART.hoverFallback]: px(), [GEM_TOOLTIP_ART.title]: px() });
+    const { icons } = await buildGemIcons(source, await buildGems(source));
+
+    expect(Object.keys(icons).sort()).toEqual([`${GEM_TOOLTIP_ART.hoverFallback}.png`, `${GEM_TOOLTIP_ART.title}.png`].sort());
+  });
+
+  it('decodes the tooltip art even for data without tooltipArt, as from an older version', async () => {
+    const source = fakeSource({ [GEM_TOOLTIP_ART.separator]: px() });
+    const older: Partial<GemData> = await buildGems(source);
+
+    delete older.tooltipArt;
+
+    const { icons } = await buildGemIcons(source, older as Omit<GemData, 'tooltipArt'>);
+
+    expect(Object.keys(icons)).toEqual([`${GEM_TOOLTIP_ART.separator}.png`]);
   });
 
   it('decodes the item art beside the icon, keyed the same way', async () => {
@@ -487,7 +522,7 @@ describe('buildGemIcons', () => {
     await buildGemIcons({ ...source, dds, uiSprite }, data);
 
     expect(dds.mock.calls.flat()).not.toContain(ICE_BOLT_HOVER_SPRITE);
-    expect(uiSprite.mock.calls.flat()).toEqual([ICE_BOLT_HOVER_SPRITE]);
+    expect(new Set(uiSprite.mock.calls.flat())).toEqual(new Set([...Object.values(GEM_TOOLTIP_ART), ICE_BOLT_HOVER_SPRITE]));
   });
 
   it('counts a sprite name the index cannot resolve as missing, never substituted', async () => {
@@ -496,7 +531,8 @@ describe('buildGemIcons', () => {
     const { icons, report } = await buildGemIcons(source, data);
 
     expect(Object.keys(icons)).toEqual(['Art/2DArt/SkillIcons/fireball.png']);
-    expect(report.missing).toBe(6); // fireball_hover, the support icon, both remaining gem icons, IceBolt's hover sprite, Fireball's item art.
+    // fireball_hover, the support icon, both remaining gem icons, IceBolt's hover sprite, Fireball's item art, the tooltip art.
+    expect(report.missing).toBe(12);
   });
 });
 
