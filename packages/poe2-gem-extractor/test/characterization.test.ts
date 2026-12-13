@@ -40,8 +40,11 @@ function toBaseIcon(icon: string | null): string | null {
   return icon ? icon.replace('/4k/', '/') : icon;
 }
 
-function normalizeGoldenIcons(gems: Record<string, Gem>): Record<string, Gem> {
-  return Object.fromEntries(Object.entries(gems).map(([key, gem]) => [key, { ...gem, icon: toBaseIcon(gem.icon) }]));
+/** The golden with GGPK base icon paths, and descriptions without the spaces the deployed golden still keeps. */
+function normalizeGolden(gems: Record<string, Gem>): Record<string, Gem> {
+  return Object.fromEntries(
+    Object.entries(gems).map(([key, gem]) => [key, { ...gem, icon: toBaseIcon(gem.icon), description: gem.description?.trim() || null }]),
+  );
 }
 
 /** A gem without the fields the deployed golden predates. */
@@ -73,13 +76,17 @@ describe.skipIf(!available())('gems 1:1 against the deployed golden', () => {
     goldenScaling = JSON.parse(readFileSync(GOLDEN_SCALING, 'utf8')) as GemData['scaling'];
   }, BUILD_TIMEOUT_MS);
 
-  it('reproduces every gem (icon paths normalized to GGPK base)', () => {
+  it('reproduces every gem (icon paths normalized to GGPK base, descriptions trimmed)', () => {
     // itemArt, lineage and maxLevel are newer than the deployed golden: checked on their own below.
-    expect(withoutNewFields(built.gems)).toEqual(withoutNewFields(normalizeGoldenIcons(goldenGems)));
+    expect(withoutNewFields(built.gems)).toEqual(withoutNewFields(normalizeGolden(goldenGems)));
   });
 
   it('gives every gem its item art', () => {
     expect(Object.values(built.gems).filter((gem) => !gem.itemArt?.startsWith('Art/2DItems/'))).toEqual([]);
+  });
+
+  it('trims every description, which the game sometimes ends in a space', () => {
+    expect(Object.values(built.gems).filter((gem) => gem.description !== null && gem.description !== gem.description.trim())).toEqual([]);
   });
 
   it('marks lineage gems, all of them supports', () => {
@@ -94,13 +101,14 @@ describe.skipIf(!available())('gems 1:1 against the deployed golden', () => {
   });
 
   it('reproduces the tooltip scaling exactly', () => {
-    // The level range, the quality range, costs by resource and the multipliers are newer than the deployed golden:
-    // checked on their own below.
+    // The level range, the quality range, costs by resource and the multipliers are newer than the deployed golden, and
+    // the quality lines now include those another set's file describes: checked on their own below.
     const withoutRange = Object.fromEntries(
       Object.entries(built.scaling).map(([key, entry]) => {
         const rest: Partial<GemScaling> = { ...entry };
 
         delete rest.range;
+        delete rest.qualityStats;
         delete rest.qualityRange;
         rest.levels = entry.levels.map((level) => {
           const older: Partial<GemLevelScaling> = { ...level };
@@ -116,7 +124,38 @@ describe.skipIf(!available())('gems 1:1 against the deployed golden', () => {
       }),
     );
 
-    expect(withoutRange).toEqual(goldenScaling);
+    expect(withoutRange).toEqual(Object.fromEntries(
+      Object.entries(goldenScaling).map(([key, entry]) => {
+        const rest: Partial<GemScaling> = { ...entry };
+
+        delete rest.qualityStats;
+
+        return [key, rest];
+      }),
+    ));
+  });
+
+  it('keeps every quality line of the golden, and adds the ones only another set of the gem describes', () => {
+    // Each golden line is still there, in its order; the gems that gained a line are exactly the ones the golden lost.
+    const kept = Object.fromEntries(Object.entries(built.scaling).map(([key, entry]) => {
+      const golden = new Set(goldenScaling[key]?.qualityStats.map((line) => line.text));
+
+      return [key, entry.qualityStats.filter((line) => golden.has(line.text))];
+    }));
+    const gained = Object.entries(built.scaling)
+      .filter(([key, entry]) => entry.qualityStats.length > (goldenScaling[key]?.qualityStats.length ?? 0))
+      .map(([key]) => key)
+      .sort();
+
+    expect(kept).toEqual(Object.fromEntries(Object.entries(goldenScaling).map(([key, entry]) => [key, entry.qualityStats])));
+    expect(gained).toEqual([
+      'SkillGemBladeVortex', 'SkillGemBlazingVortex', 'SkillGemChayulasGrasp', 'SkillGemCracklingPalm',
+      'SkillGemMidnightStar', 'SkillGemMountedCharge', 'SkillGemStormLance', 'SkillGemTasaliosCharge',
+    ]);
+    // As poe2db shows it in the Blades set. Arcane Parry's leech is worded only by the skill it grants, which PoB gives no
+    // quality: it stays out.
+    expect(built.scaling.SkillGemBladeVortex?.qualityRange).toEqual(['+(0-2) Hits before disintegrating']);
+    expect(built.scaling.SkillGemArcaneParry?.qualityRange).toEqual([]);
   });
 
   it('gives skill gems their natural max level of 20, supports 1, as Path of Building does', () => {

@@ -429,6 +429,11 @@ export async function buildGems(source: GgpkSource): Promise<GemData> {
     return (await scopeChain(path.replace('statset_0', `statset_${setIndex}`))) ?? scopeChain(path);
   }
 
+  /** The first scope that knows the stat, even one that hides it (`no_description`). Undefined when none does. */
+  function describingScope(id: string, candidates: (StatIndex[] | null | undefined)[]): StatIndex[] | undefined {
+    return candidates.find((scope): scope is StatIndex[] => scope != null && renderBlock(scope, [id], [1]).unresolved.length === 0);
+  }
+
   function renderStats(chain: StatIndex[], stats: Map<string, number>, quality = false): GemStatLine[] {
     const ids = [...stats.keys()];
     const { lines, lineStatIds } = renderBlock(chain, ids, ids.map((id) => stats.get(id)!), {
@@ -522,9 +527,8 @@ export async function buildGems(source: GgpkSource): Promise<GemData> {
       .map((index) => stripBbcode(GemTags[index]?.Name ?? ''))
       .filter(Boolean);
 
-    const description = isSupport
-      ? stripBbcode(effect?.SupportText ?? '')
-      : stripBbcode(active?.Description ?? '');
+    // Some of the game's texts end in a space ("... additional Remnants. "), one starts with one: trimmed.
+    const description = stripBbcode((isSupport ? effect?.SupportText : active?.Description) ?? '').trim();
 
     // Raw GGPK DDS path - no resolution-variant fixup; decoding is buildGemIcons'.
     const icon = isSupport
@@ -692,24 +696,30 @@ export async function buildGems(source: GgpkSource): Promise<GemData> {
         });
       }
 
-      // Quality bonus at MAX_QUALITY. PoB gives supports none and renders each bonus through the scope of the first set it applies to.
+      // Quality bonus at MAX_QUALITY. PoB gives supports none. Each bonus renders through the scope of the first set it applies
+      // to, then of the gem's other shown sets: some stats only another set's file describes (Blade Vortex's hits per blade, in
+      // its Blades set). PoB adds the bonus to every set's stats (CalcTools' buildSkillInstanceStats), so its 20-quality
+      // tooltip shows that line in the Blades set, while its 0-20 range (GemTooltip's addQualityRangeInfo) drops it.
       const quality = !granted.IsSupport && grantedIndex != null ? qualityStatsByGrantedEffect.get(grantedIndex) : undefined;
-      const qualityScope = scopes[quality?.ApplyToStatSets?.[0] ?? 0] ?? scopes[0];
-      // Stat values are whole numbers: a bonus keeps the integer part (PoB's math.modf).
-      const qualityBonuses = quality && qualityScope
-        ? (quality.Stats ?? []).map((index, i) => ({
-            id: statId(index),
-            value: Math.trunc(((quality.StatsValuesPermille?.[i] ?? 0) * MAX_QUALITY) / 1000),
-          }))
-        : [];
-      const qualityStats = qualityBonuses.flatMap(({ id, value }) =>
-        renderStats(qualityScope!, new Map([[id, value]]), true).map((line) => ({ ...line, min: 0 })),
-      );
+      const appliedTo = quality?.ApplyToStatSets?.length ? quality.ApplyToStatSets : [0];
+      // A hidden set's file is never a fallback: its wording is not on the tooltip.
+      const candidateScopes = [...appliedTo, ...shown].map((k) => scopes[k]);
+      const qualityStats: GemStatLine[] = [];
       // The same bonuses from 0 to 20 quality, as Path of Building shows them. Quality 0 is a value like a roll's, so a
       // 0 end takes the other end's line and the range reads low to high: "Chains +(0-2) times".
-      const qualityRange = qualityBonuses.flatMap(({ id, value }) =>
-        renderRange(qualityScope!, [id], [0], [value], { quality: true }).lines.map(multiline),
-      );
+      const qualityRange: string[] = [];
+
+      for (const [i, index] of (quality?.Stats ?? []).entries()) {
+        const id = statId(index);
+        // Stat values are whole numbers: a bonus keeps the integer part (PoB's math.modf).
+        const value = Math.trunc(((quality?.StatsValuesPermille?.[i] ?? 0) * MAX_QUALITY) / 1000);
+        const scope = describingScope(id, candidateScopes);
+
+        if (scope) {
+          qualityStats.push(...renderStats(scope, new Map([[id, value]]), true).map((line) => ({ ...line, min: 0 })));
+          qualityRange.push(...renderRange(scope, [id], [0], [value], { quality: true }).lines.map(multiline));
+        }
+      }
 
       // Path of Building's level range: each set's stats at the first level and at the natural max, rendered as one range.
       // A line the game shows at one level only stays as that level shows it.

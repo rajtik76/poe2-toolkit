@@ -17,6 +17,7 @@ const GENERAL = 'Data/StatDescriptions/stat_descriptions.csd';
 const SKILL = 'Data/StatDescriptions/skill_stat_descriptions.csd';
 const GEM = 'Data/StatDescriptions/gem_stat_descriptions.csd';
 const FIREBALL = 'Data/StatDescriptions/specific_skill_stat_descriptions/fireball/statset_0.csd';
+const FIREBALL_SET_1 = 'Data/StatDescriptions/specific_skill_stat_descriptions/fireball/statset_1.csd';
 const FIREBALL_SET_2 = 'Data/StatDescriptions/specific_skill_stat_descriptions/fireball/statset_2.csd';
 
 /** The description files: Fireball's own files fall back to the skill file, which falls back to the general one; supports read the gem file. */
@@ -33,6 +34,9 @@ const FILES: Record<string, string> = {
   ),
   // Fireball's own file: hides a flag the skill file describes, describes the flat stat.
   [FIREBALL.toLowerCase()]: csd(SKILL, ['no_description hidden_flag_test'], block('test_flat_stat', 'Test Flat +{0}%')),
+  // The file of Fireball's hidden second set: the only one describing a stat. It includes a file the source lacks, where
+  // the chain ends.
+  [FIREBALL_SET_1.toLowerCase()]: csd('Data/StatDescriptions/missing.csd', block('hidden_set_only_test', 'Hidden Set Only +{0}')),
   // The file of Fireball's third stat set (GGG numbers files by set position).
   [FIREBALL_SET_2.toLowerCase()]: csd(SKILL, ['no_description hidden_flag_test'], block('explosion_radius_test', 'Explosion radius is {0}')),
   [GEM.toLowerCase()]: csd(GENERAL, block('support_stat_test', 'Support Stat +{0}%')),
@@ -53,7 +57,8 @@ const TABLES: Record<string, TableRow[]> = {
     { Id: 'Metadata/Items/Gems/SkillGemSummonSpectre', Name: 'Spectre: {0}' },
   ],
   ActiveSkills: [
-    { Description: '[Fire] damage', Icon_DDSFile: 'Art/2DArt/SkillIcons/fireball.dds', StatDescription: FIREBALL },
+    // The game's trailing space, trimmed.
+    { Description: '[Fire] damage ', Icon_DDSFile: 'Art/2DArt/SkillIcons/fireball.dds', StatDescription: FIREBALL },
     { Description: '[Cold] bolt', Icon_DDSFile: 'Art/2DArt/SkillIcons/icebolt.dds', StatDescription: SKILL },
     { Description: '[Cold] shard', Icon_DDSFile: 'Art/2DArt/SkillIcons/frostbolt.dds', StatDescription: SKILL },
   ],
@@ -68,7 +73,7 @@ const TABLES: Record<string, TableRow[]> = {
   ],
   GemEffects: [
     { GrantedEffect: 0, GemTags: [0, 1] },
-    { GrantedEffect: 1, SupportText: 'Supports [Fire] skills' },
+    { GrantedEffect: 1, SupportText: 'Supports [Fire] skills ' },
     { GrantedEffect: 2, GemTags: [] },
     { GrantedEffect: 3, GemTags: [] },
     { GrantedEffect: 4, SupportText: 'Supports spells', GemTags: [] },
@@ -127,6 +132,7 @@ const TABLES: Record<string, TableRow[]> = {
     { Id: 'hidden_flag_test' },
     { Id: 'explosion_radius_test' },
     { Id: 'support_stat_test' },
+    { Id: 'hidden_set_only_test' },
   ],
   GrantedEffectLabels: [{ Id: 'Hidden', Text: 'Hidden' }, { Id: 'Explosion', Text: 'Explosion' }],
   GrantedEffectStatSets: [
@@ -157,9 +163,13 @@ const TABLES: Record<string, TableRow[]> = {
     { GemLevel: 1, SpellCritChance: 0 },
   ],
   GrantedEffectQualityStats: [
-    { GrantedEffect: 0, Stats: [4], StatsValuesPermille: [50], AltStats: [], AltStatValuesPermille: [] },
-    // An unresolved Stats line (dropped), a fractional bonus (2.5 -> 2) and an AltStats line (left out).
-    { GrantedEffect: 2, Stats: [5, 4], StatsValuesPermille: [50, 125], AltStats: [7], AltStatValuesPermille: [100] },
+    // Besides its own bonus: one only the Explosion set's file describes, one no file describes (dropped), a flag its own
+    // file hides (left out, though the skill file it includes would show it) and one only the hidden set's file describes
+    // (left out: that set is not on the tooltip).
+    { GrantedEffect: 0, Stats: [4, 10, 5, 9, 12], StatsValuesPermille: [50, 100, 50, 50, 50], AltStats: [], AltStatValuesPermille: [] },
+    // An unresolved Stats line (dropped), a fractional bonus (2.5 -> 2) and an AltStats line (left out). Applies to a set
+    // IceBolt does not have, so its own set renders it.
+    { GrantedEffect: 2, Stats: [5, 4], StatsValuesPermille: [50, 125], AltStats: [7], AltStatValuesPermille: [100], ApplyToStatSets: [3] },
     // A support's quality row: supports get no quality lines.
     { GrantedEffect: 4, Stats: [4], StatsValuesPermille: [50] },
     // No GrantedEffect: skipped by the quality-stats index build (map-build guard).
@@ -295,7 +305,7 @@ describe('buildGems', () => {
   it('gives the quality bonus as a range from 0 to 20 quality, beside its 20-quality lines', async () => {
     const { scaling } = await buildGems(fakeSource());
 
-    expect(scaling.Fireball?.qualityRange).toEqual(['Quality Stat Test +(0-1)']);
+    expect(scaling.Fireball?.qualityRange).toEqual(['Quality Stat Test +(0-1)', 'Explosion radius is (0-2)']);
     expect(scaling.AddedFire?.qualityRange ?? []).toEqual([]);
   });
 
@@ -433,11 +443,14 @@ describe('buildGems scaling', () => {
     expect(scaling.FasterCasting?.qualityStats).toEqual([]);
   });
 
-  it('resolves quality bonus lines at max quality (20), min pinned to 0', async () => {
+  it('resolves quality bonus lines at max quality (20), min pinned to 0, each through the file that describes it', async () => {
     const { scaling } = await buildGems(fakeSource());
 
+    // The Explosion set's file describes what Fireball's own file does not; the flag that file hides and the stat only the
+    // hidden set words stay out.
     expect(scaling.Fireball?.qualityStats).toEqual([
       { text: 'Quality Stat Test +1', min: 0, max: 1 },
+      { text: 'Explosion radius is 2', min: 0, max: 2 },
     ]);
   });
 

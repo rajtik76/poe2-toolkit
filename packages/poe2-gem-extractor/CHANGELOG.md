@@ -29,6 +29,17 @@ versions follow [Semantic Versioning](https://semver.org/).
 - The source must now serve the `CostTypes` table and the
   `GrantedEffects.CostTypes` and `GrantedEffectsPerLevel.ReservationMultiplier`
   columns (`GGPK_TABLES` lists every table).
+- `Gem.description` is trimmed: 29 of the game's texts end in a space, one
+  starts with one (#33).
+
+### Fixed
+
+- A quality bonus whose stat the set it applies to does not describe is looked
+  up in the description files of the gem's other shown sets (never a `Hidden`
+  one). Eight gems gain their quality
+  line in `qualityStats` and `qualityRange` (Blade Vortex, Storm Lance, ...). A
+  stat a file hides (`no_description`) stays hidden, and one no file of the gem
+  describes stays out as before (#32).
 
 ## [2.5.0] - 2026-12-13
 

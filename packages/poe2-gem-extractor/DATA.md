@@ -158,7 +158,8 @@ last id segments are unique, so keying by it loses nothing today.
 `GemEffects.SupportText` (728 rows non-empty); an active or spirit gem's is
 `ActiveSkills.Description`. 15 live gems have none and come out with a null
 description (for example "Spinning Inferno", "Cast on Death", "Chance to
-Freeze").
+Freeze"). 29 texts end in a space and one starts with one; the extractor trims
+them (Path of Building keeps the space in its data).
 
 **Spirit gems.** `GemType 2` is the persistent-buff kind (Blasphemy, Demon
 Magus) and also holds the meta gems (Cast on Critical, Cast on Shock). A meta
@@ -287,6 +288,25 @@ At quality 20 the bonus is `trunc(permille × 20 / 1000)`: Arc gets 2 chains
 enemies). Each bonus stat is rendered on its own with the quality flag set, in
 the scope of the first set it applies to. Supports have no quality bonus in
 the extractor even if a row exists.
+
+That scope does not always describe the stat. In 1.0.0.2, 33 skill gems have a
+bonus their first set's file never words:
+
+| Where the wording is | Gems | Example |
+|---|---|---|
+| another set's `statset_N` file | 8 | Blade Vortex: `blade_vortex_maximum_number_of_hits_per_blade` only in `statset_1.csd` (the Blades set) |
+| only the file of a skill the gem grants (`GemEffects.AdditionalGrantedEffects`) | 1 | Arcane Parry: the mana leech only in `arcane_parry_explosion.csd` |
+| nowhere, or hidden by `no_description` | 24 | `dummy_stat_display_nothing` on most; Molten Crash hides `base_skill_effect_duration` |
+
+The extractor tries the applied sets first, then the gem's other sets in order,
+leaving out sets labelled `Hidden` (not on the tooltip), and takes the first
+scope that knows the stat, even one that hides it. The
+eight gain their line; it is the one poe2db shows in that set, and Path of
+Building, which adds a quality bonus to every set's stats
+(`calcLib.buildSkillInstanceStats`), shows it there at 20 quality. Its 0-20
+range (`GemTooltip.lua`, `addQualityRangeInfo`) looks only at the first set
+and drops it. Arcane Parry's bonus stays out: Path of Building gives the
+granted explosion no quality, and poe2db shows the bonus as a bare stat id.
 
 ## Requirements and the level curve
 

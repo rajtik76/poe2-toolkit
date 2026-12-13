@@ -138,7 +138,8 @@ The rules the shape alone doesn't tell you:
   has one in 1.0, including the 39 with no `icon`, so `icon ?? itemArt` gives an
   image for every gem. `icon` stays the skill icon.
 - **`description` is `null` when the source text is empty**, otherwise the
-  skill / support text with bbcode stripped.
+  skill / support text with bbcode stripped and trimmed (the game ends some
+  texts in a space; Path of Building keeps it).
 - **`hoverImage` is `SkillGems.UI_Image`, raw as the table holds it, `null` when
   absent.** The reference form follows the patch: a DDS path
   (`Art/Textures/.../GemHoverImageIceNova.dds`) up to 4.5.4, a UIImages sprite
@@ -260,6 +261,15 @@ The rules the shape alone doesn't tell you:
   stat on its own, kept whole as the game's integer stat holds it; `min` is
   always `0`. Support gems carry none, and the alternate quality (`AltStats`,
   only active with Gemling) is left out.
+- **A quality bonus renders through the first stat set it applies to**
+  (`ApplyToStatSets`, the first set when empty). When that set's file does not
+  describe the stat, the gem's other shown sets are tried in order (never a
+  `Hidden` one): Blade Vortex's
+  `+(0-2) Hits before disintegrating` is worded only in its Blades set. Path of
+  Building adds the bonus to every set, so its 20-quality tooltip shows the
+  line there, but its 0-20 range drops it. A stat a file hides
+  (`no_description`) stays hidden, and one no file of the gem describes gives
+  no line.
 - **`data.scaling` omits a gem whose `GrantedEffects` row has no `StatSet`.**
   On a live extract every real gem resolved one, so in practice this only
   matters for malformed rows.
