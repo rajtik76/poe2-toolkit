@@ -178,6 +178,14 @@ describe('TreeScreen', () => {
     expect(view.props?.focus).toBeNull();
   });
 
+  it('explains the picked node by its kind, and says nothing for one the scene does not draw', async () => {
+    const host = await open('?node=300');
+
+    expect(host.querySelector('.how-it-works a')?.getAttribute('href')).toContain('#node-kinds');
+    click(byText(host, '.node-row', 'Swift Hunter'));
+    expect(host.querySelector('.how-it-works')).not.toBeNull();
+  });
+
   it('searches, rings the hits and filters by kind', async () => {
     const host = await open();
     vi.useFakeTimers();
@@ -478,6 +486,21 @@ describe('ClassesScreen', () => {
     expect(window.location.search).toBe('?sheet=classes');
     expect(view.props?.activeClassId).toBe(0);
     expect(view.props?.activeAscendancy).toBeUndefined();
+  });
+
+  it('explains the hub, a class and an ascendancy, linking the README section and the source', async () => {
+    const host = await open('?sheet=classes');
+    const links = () => [...host.querySelectorAll('.how-it-works a')].map((link) => link.getAttribute('href'));
+
+    expect(host.querySelector('.how-it-works p')?.textContent).toContain('Three images');
+    expect(links()).toEqual([
+      'https://github.com/rajtik76/poe2-toolkit/tree/main/packages/poe2-tree-core#hub-layers',
+      'https://github.com/rajtik76/poe2-toolkit/blob/main/packages/poe2-tree-core/src/geometry/centre.ts',
+    ]);
+    click(byText(host, '.node-row', 'Ranger'));
+    expect(links()[0]).toContain('#class-anchors');
+    click(byText(host, '.node-row', 'Pathfinder'));
+    expect(links()[0]).toContain('#ascendancy-discs');
   });
 
   it('keeps the open tab while another class or ascendancy is picked, as the tree sheet does', async () => {

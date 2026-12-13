@@ -408,3 +408,26 @@
 .canvas.frozen {
   pointer-events: none;
 }
+
+/* How it works: a few sentences on the object, with links to the README and the source. */
+
+.how-it-works {
+  margin-top: 12px;
+  padding: 8px 12px 10px;
+  border: 1px solid var(--line-faint);
+  border-left: 3px solid var(--orange);
+}
+
+.how-it-works p {
+  margin: 6px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--soft);
+}
+
+.how-it-works .how-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  font: 400 12px var(--mono);
+}

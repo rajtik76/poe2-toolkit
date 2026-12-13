@@ -2,6 +2,9 @@ import { ascendancyDiscOwner, ascendancyOffset, hubArt } from '@poe2-toolkit/tre
 import type { Scene } from '@poe2-toolkit/tree-core';
 import type { ReactNode } from 'react';
 import type { TreeSource } from '../data/treeBundle';
+import { ASCENDANCY_HOW_IT_WORKS, CLASS_HOW_IT_WORKS, HUB_HOW_IT_WORKS } from '../docs/howItWorks';
+import type { HowItWorks } from '../docs/howItWorks';
+import { HowItWorksBlock } from '../docs/HowItWorksBlock';
 import { JsonView } from '../inspector/JsonView';
 import { DetailHead, DetailPanel, StageTabs } from '../inspector/StagePanel';
 import type { Stages } from '../inspector/StagePanel';
@@ -20,7 +23,12 @@ export interface ClassPanelProps {
   onHide: () => void;
 }
 
-function stagesFor({ pick, classId, source, scene, artUrl }: ClassPanelProps): { badges: string[]; title: string; stages: Stages } {
+function stagesFor({ pick, classId, source, scene, artUrl }: ClassPanelProps): {
+  badges: string[];
+  title: string;
+  note: HowItWorks;
+  stages: Stages;
+} {
   const { raw, data, patch, classes } = source;
   const cls = data.classes.find((candidate) => candidate.id === classId)!;
   const code = classCode(pick, classId, patch);
@@ -29,6 +37,7 @@ function stagesFor({ pick, classId, source, scene, artUrl }: ClassPanelProps): {
     return {
       badges: ['hub'],
       title: 'Hub',
+      note: HUB_HOW_IT_WORKS,
       stages: {
         extractor: {
           caption: "CatalogClass[] · tree-extractor's classes.json, one entry per playable class",
@@ -49,6 +58,7 @@ function stagesFor({ pick, classId, source, scene, artUrl }: ClassPanelProps): {
     return {
       badges: ['class', String(classId)],
       title: cls.name,
+      note: CLASS_HOW_IT_WORKS,
       stages: {
         extractor: { caption: "ExportClass · tree-extractor's data.json classes[]", value: raw.classes[classId], extra: artStrip },
         core: { caption: 'ClassDef · after normalizeGggTree', value: cls },
@@ -67,6 +77,7 @@ function stagesFor({ pick, classId, source, scene, artUrl }: ClassPanelProps): {
   return {
     badges: ['ascendancy', asc.internalId],
     title: asc.name,
+    note: ASCENDANCY_HOW_IT_WORKS,
     stages: {
       extractor: {
         caption: "ExportClass ascendancy · tree-extractor's data.json classes[].ascendancies[]",
@@ -96,11 +107,13 @@ function Extra({ caption, value }: { caption: string; value: unknown }): ReactNo
 
 /** The detail of the hub, a class or an ascendancy, at each stage. */
 export function ClassPanel(props: ClassPanelProps) {
-  const { badges, title, stages } = stagesFor(props);
+  const { badges, title, note, stages } = stagesFor(props);
 
   return (
     <DetailPanel drawing="classes" patch={props.source.patch}>
-      <DetailHead badges={badges} title={title} onHide={props.onHide} />
+      <DetailHead badges={badges} title={title} onHide={props.onHide}>
+        <HowItWorksBlock note={note} />
+      </DetailHead>
       <StageTabs stages={stages} />
     </DetailPanel>
   );

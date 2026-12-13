@@ -1,6 +1,8 @@
 import type { BuildAllocation, PlacedEffect, PlacedNode, TreeNode } from '@poe2-toolkit/tree-core';
 import type { GggTreeJson } from '@poe2-toolkit/tree-core/ggg';
 import type { ReactNode } from 'react';
+import { nodeHowItWorks } from '../docs/howItWorks';
+import { HowItWorksBlock } from '../docs/HowItWorksBlock';
 import { JsonView } from '../inspector/JsonView';
 import { DetailHead, DetailPanel, StageTabs } from '../inspector/StagePanel';
 import { Label } from '../ui/Label';
@@ -66,6 +68,7 @@ export function NodePanel({ stages, patch, allocation, onHide }: NodePanelProps)
           onHide={onHide}
         >
           <StatBlock stats={stages.shown?.stats ?? []} />
+          {stages.placed !== undefined && <HowItWorksBlock note={nodeHowItWorks(stages.placed.kind)} />}
         </DetailHead>
         <StageTabs
           stages={{
