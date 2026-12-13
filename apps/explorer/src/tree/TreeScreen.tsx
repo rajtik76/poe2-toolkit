@@ -1,0 +1,175 @@
+import { buildScene, nodeBounds, shownNode } from '@poe2-toolkit/tree-core';
+import type { BuildAllocation, NodeKind, WorldRect } from '@poe2-toolkit/tree-core';
+import { TreeView } from '@poe2-toolkit/tree-react';
+import type { HighlightStyle, RenderResources } from '@poe2-toolkit/tree-react';
+import { useCallback, useMemo, useState } from 'react';
+import type { TreeSource } from '../data/treeBundle';
+import { PanelRail, ResizeGrip, SidePanel } from '../ui/Panel';
+import { PANEL_WIDTH } from '../ui/panelWidth';
+import { NodePanel } from './NodePanel';
+import type { NodeStages } from './NodePanel';
+import { findNodes, listNodes, nodeKinds } from './nodeQuery';
+import { NodeSidebar } from './NodeSidebar';
+import { TopBar } from './TopBar';
+
+/** Rings in the brand's orange (--orange in tokens.css), a lighter core over a soft glow. */
+const RING_STYLE: HighlightStyle = { glowColor: 0xff6a00, coreColor: 0xff8a33 };
+
+/** World units of margin around a node the view pans to. */
+const FOCUS_PADDING = 1200;
+
+export interface TreeScreenProps {
+  source: TreeSource;
+  resources: RenderResources | null;
+  /** Selection from the URL on first render. */
+  initialNode: number | null;
+  /** Reports the selection, to keep it in the URL. */
+  onSelect: (skill: number | null) => void;
+}
+
+export function TreeScreen({ source, resources, initialNode, onSelect }: TreeScreenProps) {
+  const { raw, data, patch } = source;
+  const [classId, setClassId] = useState(() => data.classes[0]?.id ?? 0);
+  const [ascendId, setAscendId] = useState<string | undefined>(undefined);
+  const [art, setArt] = useState(true);
+  const [ids, setIds] = useState(false);
+  const [query, setQuery] = useState('');
+  const [kinds, setKinds] = useState<ReadonlySet<NodeKind>>(new Set());
+  const [selected, setSelected] = useState(initialNode);
+  const [leftOpen, setLeftOpen] = useState(true);
+  const [rightOpen, setRightOpen] = useState(true);
+  const [panelWidth, setPanelWidth] = useState<number>(PANEL_WIDTH.initial);
+
+  const allocation = useMemo<BuildAllocation>(
+    () => ({ classId, ...(ascendId !== undefined && { ascendId }), allocated: [] }),
+    [classId, ascendId],
+  );
+  const scene = useMemo(() => buildScene(data, { allocation }), [data, allocation]);
+  const placed = useMemo(() => new Map(scene.nodes.map((node) => [node.skill, node])), [scene]);
+  const hits = useMemo(() => findNodes(data, allocation, query), [data, allocation, query]);
+  // Kinds of the nodes the list can show at all, so no chip filters down to nothing.
+  const kindOptions = useMemo(
+    () => nodeKinds(listNodes(findNodes(data, allocation, ''), placed, new Set())),
+    [data, allocation, placed],
+  );
+  // A picked kind whose chip went away (its nodes left with the ascendancy) stops filtering, or the list could empty
+  // with no chip left to turn it off.
+  const activeKinds = useMemo<ReadonlySet<NodeKind>>(
+    () => new Set(kindOptions.filter((kind) => kinds.has(kind))),
+    [kindOptions, kinds],
+  );
+  const listed = useMemo(() => listNodes(hits, placed, activeKinds), [hits, placed, activeKinds]);
+  const boundsOf = (skill: number) =>
+    nodeBounds(scene, [skill], { padding: FOCUS_PADDING, ...(ascendId !== undefined && { ascendancy: ascendId }) });
+  // Set only by a pick (and the URL's node on load), so a class or ascendancy switch never moves the view.
+  const [focus, setFocus] = useState<WorldRect | null>(() => (initialNode === null ? null : boundsOf(initialNode)));
+  // The search hits get a ring, and so does the picked node, which also sits in the middle of the view after a pick.
+  const rings = useMemo(() => {
+    const ringed = new Set(query.trim() === '' ? [] : hits);
+
+    if (selected !== null) {
+      ringed.add(selected);
+    }
+
+    return ringed.size === 0 ? null : ringed;
+  }, [query, hits, selected]);
+  // Every listed id comes from searchNodes over this tree, so the node is always there.
+  const nameOf = useCallback((skill: number) => shownNode(data, skill, allocation)!.name, [data, allocation]);
+
+  const stages = useMemo<NodeStages | null>(
+    () =>
+      selected === null
+        ? null
+        : {
+            skill: selected,
+            exported: raw.nodes[selected],
+            core: data.nodes[selected],
+            placed: placed.get(selected),
+            shown: shownNode(data, selected, allocation),
+          },
+    [selected, raw, data, placed, allocation],
+  );
+
+  const select = (skill: number) => {
+    setSelected(skill);
+    onSelect(skill);
+  };
+
+  const pick = (skill: number) => {
+    select(skill);
+    setFocus(boundsOf(skill));
+  };
+
+  const toggleKind = (kind: NodeKind) => {
+    const next = new Set(activeKinds);
+
+    if (!next.delete(kind)) {
+      next.add(kind);
+    }
+
+    setKinds(next);
+  };
+
+  const changeClass = (next: number) => {
+    setClassId(next);
+    setAscendId(undefined);
+  };
+
+  return (
+    <div className="tree-screen">
+      <TopBar
+        classes={data.classes}
+        classId={classId}
+        ascendId={ascendId}
+        nodeCount={Object.keys(raw.nodes).length}
+        art={art}
+        artReady={resources !== null}
+        ids={ids}
+        onClass={changeClass}
+        onAscendancy={setAscendId}
+        onArt={setArt}
+        onIds={setIds}
+      />
+      <div className="workspace">
+        {leftOpen ? (
+          <NodeSidebar
+            query={query}
+            onQuery={setQuery}
+            kinds={kindOptions}
+            picked={activeKinds}
+            onToggleKind={toggleKind}
+            nodes={listed}
+            selected={selected}
+            nameOf={nameOf}
+            onPick={pick}
+            onHide={() => setLeftOpen(false)}
+          />
+        ) : (
+          <PanelRail side="left" label="parts list" onOpen={() => setLeftOpen(true)} />
+        )}
+        <main className="canvas">
+          <TreeView
+            scene={scene}
+            {...(art && resources !== null && { resources })}
+            activeClassId={classId}
+            {...(ascendId !== undefined && { activeAscendancy: ascendId })}
+            highlight={rings}
+            highlightStyle={RING_STYLE}
+            focus={focus}
+            debugIds={ids}
+            wheelZoom
+            onNodeClick={select}
+          />
+        </main>
+        {rightOpen ? (
+          <SidePanel side="right" width={panelWidth}>
+            <ResizeGrip width={panelWidth} onResize={setPanelWidth} />
+            <NodePanel stages={stages} patch={patch} allocation={allocation} onHide={() => setRightOpen(false)} />
+          </SidePanel>
+        ) : (
+          <PanelRail side="right" label="detail panel" onOpen={() => setRightOpen(true)} />
+        )}
+      </div>
+    </div>
+  );
+}

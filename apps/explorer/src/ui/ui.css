@@ -1,0 +1,402 @@
+/* Shared controls. Every screen builds from these; screens add layout only (styles.css). */
+
+.ui-label {
+  font: 500 11px var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* Badge: paper text on an orange fill. The fill takes the deeper orange, as paper on the brand one is too faint. */
+.ui-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  font: 600 11px var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--paper);
+  background: var(--orange-deep);
+}
+
+/* External link: orange, underlined on hover, with an outward arrow. */
+.ui-external {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  color: var(--orange);
+  text-decoration: none;
+}
+
+.ui-external:hover {
+  text-decoration: underline;
+}
+
+.ui-external:focus-visible {
+  outline: 2px solid var(--orange);
+  outline-offset: 2px;
+}
+
+.ui-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+:is(.ui-select, .ui-segmented button, .ui-chip, .ui-icon-button, .ui-switch input, .ui-rail, .ui-grip):focus-visible {
+  outline: 2px solid var(--orange);
+  outline-offset: 2px;
+}
+
+/* Select */
+
+.ui-select {
+  min-height: 32px;
+  padding: 4px 8px;
+  font: 500 13px var(--mono);
+  background: var(--ink);
+  border: 1px solid var(--muted);
+}
+
+/* Segmented control: one box split in two or more, the picked part filled. */
+
+.ui-segmented {
+  display: flex;
+  width: fit-content;
+  border: 1px solid var(--muted);
+}
+
+.ui-segmented button {
+  min-width: 72px;
+  min-height: 32px;
+  padding: 0 12px;
+  font: 500 12px var(--mono);
+  text-transform: uppercase;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+}
+
+.ui-segmented button + button {
+  border-left: 1px solid var(--muted);
+}
+
+.ui-segmented button[aria-checked='true'] {
+  color: var(--ink);
+  background: var(--paper);
+}
+
+.ui-segmented button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+/* Switch: a square thumb slides right and turns orange when on. */
+
+.ui-switch {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 32px;
+  cursor: pointer;
+}
+
+.ui-switch input {
+  position: relative;
+  width: 44px;
+  height: 22px;
+  margin: 0;
+  cursor: pointer;
+  appearance: none;
+  border: 1px solid var(--muted);
+}
+
+.ui-switch input::before {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 14px;
+  height: 14px;
+  content: '';
+  background: var(--muted);
+  transition: transform 0.15s;
+}
+
+.ui-switch input:checked {
+  border-color: var(--orange);
+}
+
+.ui-switch input:checked::before {
+  background: var(--orange);
+  transform: translateX(22px);
+}
+
+.ui-switch-state {
+  font: 500 12px var(--mono);
+  text-transform: uppercase;
+}
+
+/* Toggle chip: picked ones get the light fill and an orange square. Dark text on the saturated orange measured
+   fine (6:1) but read poorly at this size, so orange stays an accent and never sits under text. */
+
+.ui-chip {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  padding: 4px 8px;
+  font: 500 11px var(--mono);
+  text-transform: uppercase;
+  background: transparent;
+  border: 1px solid var(--muted);
+}
+
+.ui-chip[aria-pressed='true'] {
+  color: var(--ink);
+  background: var(--paper);
+  border-color: var(--paper);
+}
+
+.ui-chip[aria-pressed='true']::before {
+  width: 6px;
+  height: 6px;
+  content: '';
+  background: var(--orange);
+}
+
+/* Icon button */
+
+.ui-icon-button {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  background: transparent;
+  border: 1px solid var(--line-faint);
+}
+
+.ui-icon-button:hover {
+  border-color: var(--orange);
+}
+
+/* Search input: a dashed baseline, as on a drawing. */
+
+.ui-search {
+  width: 100%;
+  padding: 6px 0;
+  font: 500 14px var(--mono);
+  color: var(--paper);
+  background: transparent;
+  border: 0;
+  border-bottom: 1px dashed var(--line);
+  outline: none;
+}
+
+.ui-search:focus {
+  border-bottom-color: var(--orange);
+}
+
+/* Tabs */
+
+.ui-tabs [role='tablist'] {
+  display: flex;
+  border-bottom: 1px solid var(--line-faint);
+}
+
+.ui-tabs [role='tab'] {
+  flex: 1;
+  min-height: 44px;
+  font: 500 12px var(--mono);
+  text-transform: uppercase;
+  background: transparent;
+  border: 0;
+}
+
+.ui-tabs [role='tab'] + [role='tab'] {
+  border-left: 1px solid var(--line-faint);
+}
+
+.ui-tabs [role='tab'][aria-selected='true'] {
+  color: var(--ink);
+  background: var(--paper);
+}
+
+/* Code: a classic editor scheme on an opaque ground, apart from the brand colours, so data reads as code. */
+
+.ui-code {
+  position: relative;
+  margin: 10px 20px 20px;
+}
+
+.ui-code pre {
+  margin: 0;
+  padding: 38px 14px 14px;
+  overflow-x: auto;
+  font: 12px/1.6 var(--mono);
+  font-variant-ligatures: none;
+  color: #d4d4d4;
+  background: #0d1117;
+  border: 1px solid #30363d;
+  border-radius: 4px;
+}
+
+.ui-copy {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 2px 8px;
+  font: 500 11px var(--mono);
+  text-transform: uppercase;
+  color: #d4d4d4;
+  background: #21262d;
+  border: 1px solid #30363d;
+  border-radius: 4px;
+}
+
+.tok-key { color: #9cdcfe; }
+.tok-string { color: #ce9178; }
+.tok-number { color: #b5cea8; }
+.tok-literal { color: #569cd6; }
+.tok-keyword { color: #c586c0; }
+.tok-call { color: #dcdcaa; }
+.tok-comment { font-style: italic; color: #6a9955; }
+
+/* Virtual list */
+
+.ui-virtual-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.ui-virtual-list-header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--ink);
+  border-bottom: 1px solid var(--line-faint);
+}
+
+/* Side panels: a right-hand one resizes from its left edge; a hidden one leaves a rail. */
+
+.ui-side-panel {
+  position: relative;
+  display: flex;
+  flex-grow: 0;
+  flex-shrink: 0;
+  flex-direction: column;
+  max-width: 70%;
+  min-width: 0;
+  min-height: 0;
+}
+
+.ui-side-panel-right {
+  border-left: 1px solid var(--line);
+}
+
+.ui-grip {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -7px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 13px;
+  padding: 0;
+  cursor: col-resize;
+  touch-action: none;
+  background: transparent;
+  border: 0;
+}
+
+.ui-grip span {
+  display: block;
+  width: 3px;
+  height: 56px;
+  background: var(--muted);
+}
+
+.ui-grip:hover span,
+.ui-grip:focus-visible span {
+  background: var(--orange);
+}
+
+.ui-rail {
+  display: flex;
+  flex: 0 0 44px;
+  flex-direction: column;
+  gap: 14px;
+  align-items: center;
+  padding-top: 14px;
+  font: 500 11px var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+}
+
+.ui-rail:hover {
+  background: rgb(238 241 247 / 8%);
+}
+
+.ui-rail span {
+  writing-mode: vertical-rl;
+}
+
+.ui-rail-left {
+  border-right: 1px solid var(--line);
+}
+
+.ui-rail-right {
+  border-left: 1px solid var(--line);
+}
+
+.ui-rail-right span {
+  color: var(--orange);
+}
+
+/* Title block: the drawing's stamp in the bottom-right corner of a sheet. */
+
+.ui-title-block {
+  display: flex;
+  border-top: 1px solid var(--line);
+}
+
+.ui-title-block dl {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+  font: 11px var(--mono);
+}
+
+.ui-title-block dl > div {
+  padding: 8px 12px;
+  border-right: 1px solid var(--line-faint);
+}
+
+.ui-title-block dl > div:nth-child(-n + 2) {
+  border-bottom: 1px solid var(--line-faint);
+}
+
+.ui-title-block dl > div:nth-child(2n) {
+  border-right-color: var(--line);
+}
+
+.ui-title-block dt {
+  color: var(--muted);
+  text-transform: uppercase;
+}
+
+.ui-title-block dd {
+  margin: 0;
+}
+
+.ui-title-block img {
+  display: block;
+  padding: 6px;
+}

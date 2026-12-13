@@ -1,0 +1,25 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
+    "types": ["vite/client"],
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "exactOptionalPropertyTypes": true,
+    "verbatimModuleSyntax": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "baseUrl": ".",
+    "paths": {
+      "@poe2-toolkit/tree-core/ggg": ["../../packages/poe2-tree-core/src/ggg/normalize.ts"],
+      "@poe2-toolkit/tree-core": ["../../packages/poe2-tree-core/src/index.ts"],
+      "@poe2-toolkit/tree-react": ["../../packages/poe2-tree-react/src/index.ts"]
+    }
+  },
+  "include": ["src", "test", "vite.config.ts"]
+}

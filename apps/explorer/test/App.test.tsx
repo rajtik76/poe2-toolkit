@@ -1,0 +1,315 @@
+import type { TreeViewProps } from '@poe2-toolkit/tree-react';
+import { act } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { App } from '../src/App';
+import { ATLAS_NAMES } from '../src/data/treeBundle';
+import type { Fetchers } from '../src/data/treeBundle';
+import { byText, change, click, flush, render, unmountAll } from './dom';
+import { rawTree } from './fixture';
+
+// Pixi needs WebGL; the screen only hands TreeView its props, so the tests read those.
+const view: { props: TreeViewProps | null } = { props: null };
+
+vi.mock('@poe2-toolkit/tree-react', () => ({
+  TreeView: (props: TreeViewProps) => {
+    view.props = props;
+
+    return <div className="tree-view" />;
+  },
+}));
+
+function files(atlases = true): Record<string, unknown> {
+  return {
+    '/d/meta.json': { patch: '1.0.0.2' },
+    '/d/data.json': rawTree(),
+    ...(atlases && Object.fromEntries(ATLAS_NAMES.map((name) => [`/d/assets/${name}.json`, { frames: {} }]))),
+  };
+}
+
+function fetchers(served: Record<string, unknown>): Fetchers {
+  return {
+    json: async (url) => {
+      if (!(url in served)) {
+        throw new Error(`missing ${url}`);
+      }
+
+      return served[url];
+    },
+    image: async () => ({}) as CanvasImageSource,
+  };
+}
+
+async function open(search = '', served = files()): Promise<HTMLElement> {
+  window.history.replaceState(null, '', `/${search}`);
+  const host = render(<App base="/d" fetchers={fetchers(served)} />);
+  await flush();
+
+  return host;
+}
+
+const rows = (host: HTMLElement) => [...host.querySelectorAll('.node-row')].map((row) => row.textContent);
+const heading = (host: HTMLElement) => host.querySelector('.detail h2')?.textContent;
+const badges = (host: HTMLElement) => [...host.querySelectorAll('.detail-head .ui-badge')].map((badge) => badge.textContent);
+const toggle = (host: HTMLElement, text: string) => byText(host, '[role=radio]', text) as HTMLButtonElement;
+const idsSwitch = (host: HTMLElement) => host.querySelector<HTMLInputElement>('input[role=switch]')!;
+const selects = (host: HTMLElement) => host.querySelectorAll('select');
+
+beforeEach(() => {
+  view.props = null;
+});
+
+describe('App', () => {
+  it('shows a loading notice, then the tree with its legal notice', async () => {
+    window.history.replaceState(null, '', '/');
+    const host = render(<App base="/d" fetchers={fetchers(files())} />);
+
+    expect(host.textContent).toContain('Loading the tree');
+    await flush();
+    expect(host.querySelector('.site-footer')?.textContent).toContain('Grinding Gear Games');
+    expect(host.querySelector('.made-by')?.getAttribute('href')).toBe('https://rajtik.com');
+    expect(host.querySelector('.footer-notes a')?.getAttribute('href')).toBe('https://github.com/rajtik76/poe2-toolkit');
+    expect(host.querySelector('.product-name')?.getAttribute('href')).toBe('https://github.com/rajtik76/poe2-toolkit');
+    expect(host.querySelector('.patch .value')?.textContent).toBe('1.0.0.2');
+    expect(host.querySelector('.sheet-tab[aria-current=page]')?.textContent).toBe('01 Tree');
+    expect(host.querySelectorAll('.sheet-tab[aria-disabled=true]')).toHaveLength(3);
+  });
+
+  it('says how to generate the data when it does not load', async () => {
+    const host = await open('', {});
+
+    expect(host.textContent).toContain('missing /d/meta.json');
+    expect(host.textContent).toContain('npm run data');
+    expect(host.querySelector('.patch')).toBeNull();
+  });
+
+  it('draws vectors when the atlases fail', async () => {
+    const host = await open('', files(false));
+    expect(toggle(host, 'Art').disabled).toBe(true);
+    expect(toggle(host, 'Art').title).toBe('Atlases not loaded');
+    expect(toggle(host, 'Vector').getAttribute('aria-checked')).toBe('true');
+    expect(view.props?.resources).toBeUndefined();
+  });
+
+  it('ignores whatever settles after it unmounts', async () => {
+    window.history.replaceState(null, '', '/');
+    render(<App base="/d" fetchers={fetchers(files())} />);
+    unmountAll();
+    await flush();
+    render(<App base="/d" fetchers={fetchers({})} />);
+    unmountAll();
+    await flush();
+    expect(view.props).toBeNull();
+  });
+});
+
+describe('TreeScreen', () => {
+  afterEach(() => window.history.replaceState(null, '', '/'));
+
+  it('lists the drawn nodes and asks for a pick', async () => {
+    const host = await open();
+
+    expect(rows(host)).toEqual(['Swift Hunter200', 'Life300', 'Iron Will400']);
+    expect(host.querySelector('.ui-virtual-list-header')?.textContent).toBe('NameId');
+    expect(host.querySelector('.panel-bar .ui-label')?.textContent).toBe('Parts list · 3 items');
+    expect(host.querySelector('.stats .ui-label')?.textContent).toBe('6 nodes');
+    expect(heading(host)).toBe('No node picked');
+    expect(badges(host)).toEqual(['No selection']);
+    expect(toggle(host, 'Art').getAttribute('aria-checked')).toBe('true');
+    expect(host.querySelector('.ui-switch-state')?.textContent).toBe('Off');
+    expect(view.props?.focus).toBeNull();
+    expect(view.props?.resources).toBeDefined();
+  });
+
+  it('opens and focuses the node in the URL', async () => {
+    const host = await open('?node=300');
+
+    expect(heading(host)).toBe('Life');
+    expect(host.querySelector('.stat-block li')?.textContent).toBe('+10 to maximum Life');
+    expect(badges(host)).toEqual(['normal', '300']);
+    expect(host.querySelector('.ui-title-block')?.textContent).toContain('1.0.0.2');
+    expect(byText(host, '.ui-title-block a', 'poe2-toolkit')?.getAttribute('href')).toBe('https://github.com/rajtik76/poe2-toolkit');
+    expect(byText(host, '.ui-title-block dd', 'explorer / tree')?.querySelector('a')).toBeNull();
+    expect(view.props?.focus).not.toBeNull();
+  });
+
+  it('says so for an id the tree does not have, and for a node the scene does not draw', async () => {
+    const missing = await open('?node=999');
+
+    expect(heading(missing)).toBe('No node 999');
+    expect(badges(missing)).toEqual(['999']);
+    unmountAll();
+    expect(badges(await open('?node=50459'))).toEqual(['not in the scene', '50459']);
+  });
+
+  it('selects from the list, pans to it and keeps it in the URL', async () => {
+    const host = await open();
+
+    click(byText(host, '.node-row', 'Iron Will'));
+    expect(heading(host)).toBe('Iron Will');
+    expect(window.location.search).toBe('?node=400');
+    expect(byText(host, '.node-row', 'Iron Will')?.getAttribute('aria-current')).toBe('true');
+    const first = view.props?.focus;
+
+    expect(first).not.toBeNull();
+    click(byText(host, '.node-row', 'Iron Will'));
+    expect(view.props?.focus).not.toBe(first);
+  });
+
+  it('selects a node clicked in the tree, without panning', async () => {
+    await open();
+
+    act(() => view.props?.onNodeClick?.(200, { x: 0, y: 0 }));
+    expect(window.location.search).toBe('?node=200');
+    expect(view.props?.focus).toBeNull();
+  });
+
+  it('searches, rings the hits and filters by kind', async () => {
+    const host = await open();
+
+    change(host.querySelector('input[type=search]'), 'movement');
+    expect(rows(host)).toEqual(['Swift Hunter200']);
+    expect([...(view.props?.highlight ?? [])]).toEqual([200]);
+
+    change(host.querySelector('input[type=search]'), '');
+    expect(view.props?.highlight).toBeNull();
+
+    click(byText(host, '.node-row', 'Life'));
+    expect([...(view.props?.highlight ?? [])]).toEqual([300]);
+    expect(view.props?.highlightStyle?.glowColor).toBe(0xff6a00);
+    change(host.querySelector('input[type=search]'), 'movement');
+    expect([...(view.props?.highlight ?? [])]).toEqual([200, 300]);
+    change(host.querySelector('input[type=search]'), '');
+
+    const keystone = byText(host, '.kinds button', 'keystone');
+
+    click(keystone);
+    expect(rows(host)).toEqual(['Iron Will400']);
+    expect(keystone?.getAttribute('aria-pressed')).toBe('true');
+    click(keystone);
+    expect(rows(host)).toHaveLength(3);
+  });
+
+  it('switches ascendancy and class, resetting the ascendancy', async () => {
+    const host = await open();
+
+    change(selects(host)[1], 'Pathfinder');
+    expect(view.props?.activeAscendancy).toBe('Pathfinder');
+    expect(rows(host)).toContain('Running Assault17');
+    click(byText(host, '.node-row', 'Running Assault'));
+    expect(view.props?.focus).not.toBeNull();
+
+    change(selects(host)[1], '');
+    expect(view.props?.activeAscendancy).toBeUndefined();
+
+    change(selects(host)[1], 'Pathfinder');
+    change(selects(host)[0], '1');
+    expect(view.props?.activeClassId).toBe(1);
+    expect(view.props?.activeAscendancy).toBeUndefined();
+    expect(selects(host)[1]?.querySelectorAll('option')).toHaveLength(1);
+  });
+
+  it('toggles the art and the node ids', async () => {
+    const host = await open();
+
+    click(toggle(host, 'Vector'));
+    expect(view.props?.resources).toBeUndefined();
+    click(toggle(host, 'Art'));
+    expect(view.props?.resources).toBeDefined();
+    click(idsSwitch(host));
+    expect(view.props?.debugIds).toBe(true);
+    expect(idsSwitch(host).checked).toBe(true);
+    expect(host.querySelector('.ui-switch-state')?.textContent).toBe('On');
+    click(idsSwitch(host));
+    expect(view.props?.debugIds).toBe(false);
+  });
+
+  it('hides and shows both panels', async () => {
+    const host = await open();
+
+    click(host.querySelector('[aria-label="Hide the parts list"]'));
+    expect(host.querySelector('.sidebar')).toBeNull();
+    click(host.querySelector('[aria-label="Hide the detail panel"]'));
+    expect(host.querySelector('.detail')).toBeNull();
+    expect(host.querySelector('.ui-rail-right')?.textContent).toBe('detail panel');
+
+    click(host.querySelector('[aria-label="Show the parts list"]'));
+    click(host.querySelector('[aria-label="Show the detail panel"]'));
+    expect(host.querySelector('.sidebar')).not.toBeNull();
+    expect(host.querySelector('.detail')).not.toBeNull();
+  });
+
+  it('resizes the detail panel by dragging its grip or with the arrow keys', async () => {
+    const host = await open();
+    const panel = () => host.querySelector<HTMLElement>('.ui-side-panel')!;
+    const grip = host.querySelector<HTMLButtonElement>('.ui-grip')!;
+    const pointer = (type: string, clientX: number) => {
+      const event = new MouseEvent(type, { bubbles: true, clientX });
+
+      Object.defineProperty(event, 'pointerId', { value: 1 });
+      act(() => grip.dispatchEvent(event));
+    };
+    const key = (name: string) => act(() => grip.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true })));
+
+    grip.setPointerCapture = vi.fn();
+    expect(panel().style.flexBasis).toBe('440px');
+
+    pointer('pointermove', 0);
+    expect(panel().style.flexBasis).toBe('440px');
+    pointer('pointerdown', 1000);
+    pointer('pointermove', 900);
+    expect(panel().style.flexBasis).toBe('540px');
+    expect(grip.setPointerCapture).toHaveBeenCalledWith(1);
+    pointer('pointerup', 900);
+    pointer('pointermove', 0);
+    expect(panel().style.flexBasis).toBe('540px');
+
+    // A drag the browser cancels, or whose capture is lost, ends as well.
+    for (const end of ['pointercancel', 'lostpointercapture']) {
+      pointer('pointerdown', 1000);
+      pointer(end, 1000);
+      pointer('pointermove', 0);
+      expect(panel().style.flexBasis).toBe('540px');
+    }
+
+    key('ArrowLeft');
+    expect(panel().style.flexBasis).toBe('564px');
+    key('ArrowRight');
+    key('ArrowRight');
+    expect(panel().style.flexBasis).toBe('516px');
+    key('Enter');
+    expect(panel().style.flexBasis).toBe('516px');
+  });
+
+  it('drops a picked kind whose chip goes away, so the list never empties for good', async () => {
+    const host = await open();
+
+    change(selects(host)[1], 'Pathfinder');
+    click(byText(host, '.ui-chip', 'ascendancyNotable'));
+    expect(rows(host)).toEqual(['Running Assault17']);
+
+    change(selects(host)[1], '');
+    expect(byText(host, '.ui-chip', 'ascendancyNotable')).toBeUndefined();
+    expect(rows(host)).toHaveLength(3);
+
+    click(byText(host, '.ui-chip', 'keystone'));
+    expect(rows(host)).toEqual(['Iron Will400']);
+  });
+
+  it('keeps the view where it is on a class or ascendancy switch', async () => {
+    const host = await open('?node=300');
+    const fromUrl = view.props?.focus;
+
+    expect(fromUrl).not.toBeNull();
+    change(selects(host)[1], 'Pathfinder');
+    change(selects(host)[0], '1');
+    expect(view.props?.focus).toBe(fromUrl);
+  });
+
+  it('copes with a tree that has no classes', async () => {
+    const tree = { ...rawTree(), classes: [] };
+    const host = await open('', { ...files(), '/d/data.json': tree });
+
+    expect(selects(host)[0]?.querySelectorAll('option')).toHaveLength(0);
+    expect(selects(host)[1]?.querySelectorAll('option')).toHaveLength(1);
+  });
+});

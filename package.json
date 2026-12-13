@@ -6,14 +6,15 @@
   "license": "MIT",
   "type": "module",
   "workspaces": [
-    "packages/*"
+    "packages/*",
+    "apps/*"
   ],
   "scripts": {
     "build": "npm run build -w @poe2-toolkit/patch-version && npm run build -w @poe2-toolkit/ggpk && npm run build -w @poe2-toolkit/tree-core && npm run build -w @poe2-toolkit/tree-react && npm run build -w @poe2-toolkit/tree-extractor && npm run build -w @poe2-toolkit/item-extractor && npm run build -w @poe2-toolkit/gem-extractor && npm run build -w @poe2-toolkit/rune-extractor && npm run build -w @poe2-toolkit/mod-extractor",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "node --test scripts/publish-changed.test.mjs && npm run test --workspaces --if-present",
     "test:coverage": "node --test scripts/publish-changed.test.mjs && npm run test --workspaces --if-present -- --coverage",
-    "lint": "eslint packages scripts",
+    "lint": "eslint packages apps scripts",
     "check:readme": "node scripts/check-readme-packages.mjs",
     "ci": "npm run build && npm run typecheck && npm run lint && npm run check:readme && npm run test:coverage",
     "fixtures:extract": "node scripts/golden-fixtures/setup.mjs",

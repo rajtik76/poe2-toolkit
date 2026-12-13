@@ -44,7 +44,7 @@ export default [
             'import/resolver': {
                 typescript: {
                     alwaysTryTypes: true,
-                    project: ['packages/*/tsconfig.json'],
+                    project: ['packages/*/tsconfig.json', 'apps/*/tsconfig.json'],
                 },
                 node: true,
             },
@@ -80,7 +80,7 @@ export default [
     },
     {
         // Repo tooling runs on Node, not in the browser.
-        files: ['scripts/**/*.{js,mjs}'],
+        files: ['scripts/**/*.{js,mjs}', 'apps/*/scripts/**/*.{js,mjs}'],
         languageOptions: {
             globals: {
                 ...globals.node,

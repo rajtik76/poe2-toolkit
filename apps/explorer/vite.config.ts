@@ -1,0 +1,31 @@
+import { fileURLToPath } from 'node:url';
+import react from '@vitejs/plugin-react';
+import { defineConfig } from 'vitest/config';
+
+const packageSource = (path: string): string => fileURLToPath(new URL(`../../packages/${path}`, import.meta.url));
+
+// The toolkit packages resolve straight from their source, so a library change shows here at once, with no build or
+// release in between. The longer specifier comes first: aliases match by prefix.
+export default defineConfig({
+  root: fileURLToPath(new URL('.', import.meta.url)),
+  base: './',
+  plugins: [react()],
+  resolve: {
+    alias: [
+      { find: '@poe2-toolkit/tree-core/ggg', replacement: packageSource('poe2-tree-core/src/ggg/normalize.ts') },
+      { find: '@poe2-toolkit/tree-core', replacement: packageSource('poe2-tree-core/src/index.ts') },
+      { find: '@poe2-toolkit/tree-react', replacement: packageSource('poe2-tree-react/src/index.ts') },
+    ],
+  },
+  test: {
+    include: ['test/**/*.test.ts', 'test/**/*.test.tsx'],
+    environment: 'jsdom',
+    coverage: {
+      provider: 'v8',
+      include: ['src/**'],
+      // main.tsx only mounts <App> into the page.
+      exclude: ['src/main.tsx'],
+      thresholds: { statements: 100, branches: 100, functions: 100, lines: 100 },
+    },
+  },
+});

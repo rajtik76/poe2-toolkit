@@ -11,6 +11,7 @@ coverage
 # docs/GOLDEN_FIXTURES.md.
 /.ggpk-extract/
 /.golden-fixtures/
+/apps/explorer/public/data/
 
 # Defensive ignores in case anything is ever regenerated elsewhere in the tree:
 **/test/golden/

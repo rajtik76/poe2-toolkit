@@ -1,0 +1,361 @@
+/* Page: the grid, a framed sheet on it, and the footer under the frame. */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  padding: 20px;
+  background-color: var(--ink);
+  background-image:
+    linear-gradient(rgb(238 241 247 / 7%) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(238 241 247 / 7%) 1px, transparent 1px),
+    linear-gradient(rgb(238 241 247 / 3%) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(238 241 247 / 3%) 1px, transparent 1px);
+  background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
+}
+
+.sheet {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  border: 2px solid var(--line);
+}
+
+.notice {
+  padding: 2rem;
+}
+
+.notice code {
+  font-family: var(--mono);
+}
+
+.site-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 12px;
+  font: 11px var(--mono);
+  color: var(--muted);
+}
+
+.footer-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.made-by {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.site-footer img {
+  display: block;
+  width: auto;
+}
+
+/* Sheet nav: product name, the sheets as tabs, the patch on the right. */
+
+.sheet-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  border-bottom: 1px solid var(--line);
+  font: 12px var(--mono);
+  text-transform: uppercase;
+}
+
+.product {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  align-self: center;
+  padding: 0 20px;
+  text-transform: none;
+}
+
+.product-name {
+  gap: 6px;
+  font: 900 20px var(--display);
+  color: var(--paper);
+  font-stretch: 62%;
+  letter-spacing: 0.04em;
+}
+
+.product-app {
+  font: 600 15px var(--sans);
+  color: var(--muted);
+}
+
+.sheet-tab {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 18px;
+  color: var(--paper);
+  text-decoration: none;
+  border-left: 1px solid var(--line);
+}
+
+.sheet-tab:last-of-type {
+  border-right: 1px solid var(--line);
+}
+
+.sheet-tab[aria-current='page'] {
+  font-weight: 500;
+  color: var(--ink);
+  background: var(--paper);
+}
+
+.sheet-tab[aria-disabled='true'] {
+  color: var(--muted);
+  cursor: default;
+}
+
+.sheet-number {
+  color: var(--muted);
+}
+
+.sheet-tab[aria-current='page'] .sheet-number {
+  color: var(--orange);
+}
+
+.patch {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 44px;
+  margin-left: auto;
+  padding: 0 20px;
+  border-left: 1px solid var(--line);
+}
+
+.patch .value {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.patch .dot {
+  width: 8px;
+  height: 8px;
+  background: var(--orange);
+}
+
+/* Tree screen: header row, then list | tree | detail. */
+
+.tree-screen {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.top-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  border-bottom: 1px solid var(--line);
+}
+
+.top-bar .cell {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 14px 20px;
+  border-right: 1px solid var(--line);
+}
+
+.top-bar h1 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.top-bar .stats {
+  flex: 1;
+  align-items: flex-end;
+  border-right: 0;
+}
+
+.workspace {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+/* Left: the parts list. */
+
+.sidebar {
+  display: flex;
+  flex: 0 0 280px;
+  flex-direction: column;
+  min-height: 0;
+  border-right: 1px solid var(--line);
+}
+
+.panel-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  padding: 0 8px 0 16px;
+  border-bottom: 1px solid var(--line-faint);
+}
+
+.filters {
+  padding: 16px;
+  border-bottom: 1px solid var(--line-faint);
+}
+
+.kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 14px;
+}
+
+.node-columns {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 16px;
+}
+
+.node-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 0 16px;
+  text-align: left;
+  background: none;
+  border: 0;
+}
+
+.node-row:hover {
+  background: rgb(238 241 247 / 6%);
+}
+
+.node-row[aria-current='true'] {
+  font-weight: 600;
+  background: rgb(255 106 0 / 14%);
+  box-shadow: inset 3px 0 var(--orange);
+}
+
+.node-row .name {
+  flex: 1;
+  overflow: hidden;
+  font-size: 14px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.node-row .id {
+  font: 12px var(--mono);
+  color: var(--muted);
+}
+
+.node-row[aria-current='true'] .id {
+  color: var(--orange);
+}
+
+/* Middle: the tree, on black that covers the sheet's grid. */
+
+.canvas {
+  position: relative;
+  background: #000;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.canvas > * {
+  position: absolute;
+  inset: 0;
+}
+
+/* Right: the detail panel, resized from its left edge. */
+
+.detail {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* Scrolls on its own, so the title block stays on the sheet's bottom edge. */
+.detail-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.detail-head {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--line-faint);
+}
+
+.detail-title {
+  flex: 1;
+  min-width: 0;
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.detail-title h2 {
+  margin: 8px 0 0;
+  font-size: 26px;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+}
+
+.detail-title p {
+  margin: 0;
+  color: var(--soft);
+}
+
+/* The game's own words: framed, on an opaque ground, in the blue PoE uses for stat text. */
+.stat-block {
+  margin-top: 12px;
+  padding: 8px 12px 10px;
+  background: var(--ink-deep);
+  border: 1px solid var(--line-faint);
+}
+
+.stat-block ul {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stat-block li {
+  font-size: 14px;
+  line-height: 1.4;
+  color: #8888ff;
+  white-space: pre-line;
+}
+
+.caption {
+  margin: 12px 20px 0;
+  font: 11px var(--mono);
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}

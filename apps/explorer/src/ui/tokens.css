@@ -1,0 +1,45 @@
+/* Brand tokens from vladislav-rajtmajer-brand: navy ink, paper, orange accent; Instrument Sans, JetBrains Mono,
+   Archivo condensed for display. */
+:root {
+  --ink: #0e1830;
+  --ink-deep: #0b1428;
+  --paper: #eef1f7;
+  --muted: #8f9bb1;
+  --soft: #c9d0dd;
+  --orange: #ff6a00;
+  /* The brand orange darkened to pair with --paper text: #ff6a00 behind paper is 2.5:1, this is 5.4:1. */
+  --orange-deep: #a84300;
+  --line: #eef1f7;
+  --line-faint: rgb(238 241 247 / 40%);
+  --sans: 'Instrument Sans', system-ui, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+  --display: 'Archivo', 'Instrument Sans', sans-serif;
+
+  color-scheme: dark;
+  font: 14px/1.45 var(--sans);
+  color: var(--paper);
+  background: var(--ink-deep);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+a {
+  color: var(--orange);
+}
