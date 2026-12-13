@@ -43,6 +43,9 @@ describe('NodePanel', () => {
     expect(host.querySelector('.caption')?.textContent).toContain('The calls');
     expect(host.querySelector('pre')?.textContent).toContain('raw.nodes[7]');
     expect(host.querySelector('pre .tok-keyword')?.textContent).toBe('import');
+    // Only the raw export knows this node, so nothing says what kind it is.
+    click(byText(host, '[role=tab]', 'Docs'));
+    expect(host.querySelectorAll('.caption')[1]?.textContent).toContain('Nothing to explain');
   });
 });
 

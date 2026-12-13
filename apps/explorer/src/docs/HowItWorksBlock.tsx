@@ -1,5 +1,4 @@
 import { ExternalLink } from '../ui/ExternalLink';
-import { Label } from '../ui/Label';
 import { readmeUrl, sourceUrl } from './howItWorks';
 import type { HowItWorks } from './howItWorks';
 
@@ -7,7 +6,6 @@ import type { HowItWorks } from './howItWorks';
 export function HowItWorksBlock({ note }: { note: HowItWorks }) {
   return (
     <div className="how-it-works">
-      <Label>How it works</Label>
       <p>{note.text}</p>
       <p className="how-links">
         <ExternalLink href={readmeUrl(note)}>README</ExternalLink>

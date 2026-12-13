@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
+import type { HowItWorks } from '../docs/howItWorks';
+import { HowItWorksBlock } from '../docs/HowItWorksBlock';
 import { TOOLKIT_REPO } from '../shell/links';
 import { Badge } from '../ui/Badge';
 import { HideButton } from '../ui/Panel';
@@ -13,6 +15,7 @@ export const STAGE_TABS = [
   { key: 'core', number: '02', label: 'Core' },
   { key: 'scene', number: '03', label: 'Scene' },
   { key: 'code', number: '04', label: 'Code' },
+  { key: 'docs', number: '05', label: 'Docs' },
 ] as const;
 
 export type StageKey = (typeof STAGE_TABS)[number]['key'];
@@ -30,6 +33,8 @@ export interface Stages {
   scene: Stage;
   /** The calls that produce the other stages. */
   code: string;
+  /** How the toolkit gets the object, with the README section and the source behind it; none for an object with no kind. */
+  docs?: HowItWorks;
 }
 
 /** What the detail shows on top: badges, a title and whatever describes the object in the game's words. */
@@ -66,12 +71,19 @@ export function StageTabs({ stages }: { stages: Stages }) {
 
   return (
     <Tabs tabs={STAGE_TABS} active={tab} onChange={setTab}>
-      {tab === 'code' ? (
+      {tab === 'code' && (
         <>
           <p className="caption">The calls that produce each stage</p>
           <CodeView code={stages.code} />
         </>
-      ) : (
+      )}
+      {tab === 'docs' && (
+        <>
+          <p className="caption">How it works · in short, the full story in tree-core&apos;s README</p>
+          {stages.docs === undefined ? <p className="caption">Nothing to explain: the toolkit does not know what this is.</p> : <HowItWorksBlock note={stages.docs} />}
+        </>
+      )}
+      {tab !== 'code' && tab !== 'docs' && (
         <>
           <p className="caption">{stages[tab].caption}</p>
           <JsonView value={stages[tab].value} />

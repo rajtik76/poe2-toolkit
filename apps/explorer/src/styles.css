@@ -409,12 +409,11 @@
   pointer-events: none;
 }
 
-/* How it works: a few sentences on the object, with links to the README and the source. */
+/* The Docs tab: a few sentences on the object, with links to the README and the source. */
 
 .how-it-works {
-  margin-top: 12px;
-  padding: 8px 12px 10px;
-  border: 1px solid var(--line-faint);
+  margin: 12px 20px 16px;
+  padding: 4px 12px 10px;
   border-left: 3px solid var(--orange);
 }
 

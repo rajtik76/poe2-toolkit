@@ -1,8 +1,8 @@
+import { classifyNode } from '@poe2-toolkit/tree-core';
 import type { BuildAllocation, PlacedEffect, PlacedNode, TreeNode } from '@poe2-toolkit/tree-core';
 import type { GggTreeJson } from '@poe2-toolkit/tree-core/ggg';
 import type { ReactNode } from 'react';
 import { nodeHowItWorks } from '../docs/howItWorks';
-import { HowItWorksBlock } from '../docs/HowItWorksBlock';
 import { JsonView } from '../inspector/JsonView';
 import { DetailHead, DetailPanel, StageTabs } from '../inspector/StagePanel';
 import { Label } from '../ui/Label';
@@ -60,6 +60,8 @@ export function NodePanel({ stages, patch, allocation, onHide }: NodePanelProps)
       </DetailHead>
     );
   } else {
+    const kind = stages.placed?.kind ?? (stages.core && classifyNode(stages.core));
+
     body = (
       <>
         <DetailHead
@@ -68,7 +70,6 @@ export function NodePanel({ stages, patch, allocation, onHide }: NodePanelProps)
           onHide={onHide}
         >
           <StatBlock stats={stages.shown?.stats ?? []} />
-          {stages.placed !== undefined && <HowItWorksBlock note={nodeHowItWorks(stages.placed.kind)} />}
         </DetailHead>
         <StageTabs
           stages={{
@@ -90,6 +91,8 @@ export function NodePanel({ stages, patch, allocation, onHide }: NodePanelProps)
               }),
             },
             code: codeSample(stages.skill, patch, allocation, stages.effect !== undefined),
+            // A node the scene does not draw (a class start) still has a kind, from its core data.
+            ...(kind !== undefined && { docs: nodeHowItWorks(kind) }),
           }}
         />
       </>

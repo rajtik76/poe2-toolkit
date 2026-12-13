@@ -178,9 +178,10 @@ describe('TreeScreen', () => {
     expect(view.props?.focus).toBeNull();
   });
 
-  it('explains the picked node by its kind, and says nothing for one the scene does not draw', async () => {
+  it('explains the picked node by its kind on the Docs tab, one the scene does not draw too', async () => {
     const host = await open('?node=300');
 
+    click(byText(host, '[role=tab]', 'Docs'));
     expect(host.querySelector('.how-it-works a')?.getAttribute('href')).toContain('#node-kinds');
     click(byText(host, '.node-row', 'Swift Hunter'));
     expect(host.querySelector('.how-it-works')).not.toBeNull();
@@ -488,10 +489,12 @@ describe('ClassesScreen', () => {
     expect(view.props?.activeAscendancy).toBeUndefined();
   });
 
-  it('explains the hub, a class and an ascendancy, linking the README section and the source', async () => {
+  it('explains the hub, a class and an ascendancy on the Docs tab, linking the README section and the source', async () => {
     const host = await open('?sheet=classes');
     const links = () => [...host.querySelectorAll('.how-it-works a')].map((link) => link.getAttribute('href'));
 
+    expect(host.querySelector('.how-it-works')).toBeNull();
+    click(tab(host, 'Docs'));
     expect(host.querySelector('.how-it-works p')?.textContent).toContain('Three images');
     expect(links()).toEqual([
       'https://github.com/rajtik76/poe2-toolkit/tree/main/packages/poe2-tree-core#hub-layers',
