@@ -86,7 +86,12 @@ function GemBody({ source, gemKey, level, hasRequirement, artUrl, onHide }: GemP
           scaling: {
             caption: `GemLevelScaling · gem_scaling.json levels[], at level ${level}`,
             value: scaling?.levels.find((entry) => entry.level === level),
-            extra: <CaptionedJson caption="qualityStats · the quality bonus, at 20 quality" value={scaling?.qualityStats} />,
+            extra: (
+              <>
+                <CaptionedJson caption="qualityStats · the quality bonus, at 20 quality" value={scaling?.qualityStats} />
+                <CaptionedJson caption="range · the stat lines from the first level to maxLevel, each change as (low-high)" value={scaling?.range} />
+              </>
+            ),
           },
           code: gemCode(gemKey, gem, level ?? FIRST_LEVEL, hasRequirement, source.patch),
           docs: gemNotes(gem, scaling),

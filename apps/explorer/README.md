@@ -105,17 +105,23 @@ another object. Each sheet loads only its own data: the tree sheets
      export, `AscendancyDef`, where its disc lands), each with the images
      `hubArt` names. The pick is in the URL (`?sheet=classes&class=0&ascendancy=Lich`).
 3. **Gems and skills.** Everything gem-extractor returns: the three maps it
-   files each gem in under one key, and the icons.
-   - Left, the bundle, then every gem by name with its icon and key: search by
-     name, name template, key or tag, filter by kind and colour.
-   - Middle, the bundle as every listed gem's icon; a picked gem as one card:
-     its hover art, icon, tags, what the picked level requires, the level's
-     numbers and stat lines (each further stat set under its label), the
-     quality bonus and the description, each value as the data has it.
-   - Right, the bundle (the icon report, which the CLI only prints, and the
-     calls behind it all) or a gem: `Gem` with its PNGs, `GemRequirement`,
-     `GemLevelScaling` at the picked level with the quality bonus, the code and
-     the notes. The bar picks the gem level; gem and level are in the URL
+   files each gem in under one key, the tooltip art, and the icons.
+   - Left, the bundle, then every gem by name with its picture and key: search
+     by name, name template, key or tag, filter by kind and by colour (the
+     colour chips and badges in the gem's own colour).
+   - Middle, the bundle as every listed gem's picture; a picked gem as one card
+     drawn with the game's tooltip art (title bar, lineage title bar, hover
+     art or its fallback, icon frame, separator, stat line bands): its tags,
+     max level, what the picked level requires, the level's numbers and stat
+     lines (each further stat set under its label), the quality bonus, the
+     stat lines over its whole level range and the description, each value as
+     the data has it. The picture is the icon, or the item art for a gem with
+     none. A close button goes back to the bundle, filters kept.
+   - Right, the bundle (the tooltip art, the icon report, which the CLI only
+     prints, and the calls behind it all) or a gem: `Gem` with its PNGs,
+     `GemRequirement`, `GemLevelScaling` at the picked level with the quality
+     bonus and the level range, the code and the notes. The bar picks the gem
+     level; gem and level are in the URL
      (`?sheet=gems&gem=SkillGemIceNova&level=20`).
 4. Items, 5. Search across everything: next.
 

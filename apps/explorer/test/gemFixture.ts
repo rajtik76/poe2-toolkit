@@ -8,6 +8,7 @@ const gem = (fields: Partial<Gem> & Pick<Gem, 'name' | 'kind' | 'color'>): Gem =
   hoverImage: null,
   itemArt: null,
   lineage: false,
+  maxLevel: 1,
   ...fields,
 });
 
@@ -24,6 +25,7 @@ export function gemsJson(): Record<string, Gem> {
       icon: 'Art/2DArt/SkillIcons/IceNova.dds',
       hoverImage: 'Art/2DArt/UIImages/InGame/SmartHover/GemHoverImage/GemHoverImageIceNova',
       itemArt: 'Art/2DItems/Gems/IceNova.dds',
+      maxLevel: 20,
     }),
     // No skill icon, as for a lineage support: its item art is its only picture.
     SupportGemFire: gem({
@@ -83,6 +85,12 @@ export function scalingJson(): Record<string, GemScaling> {
           additionalStatSets: [{ label: 'Cold-Infused', stats: [line('Deals 448 to 672 Cold Damage', 448, 672)] }],
         },
       ],
+      range: {
+        from: 1,
+        to: 20,
+        stats: ['Deals (6-131) to (8-196) Cold Damage'],
+        additionalStatSets: [{ label: 'Cold-Infused', stats: ['Deals (15-448) to (22-672) Cold Damage'] }],
+      },
       qualityStats: [line('20% more Damage with Hits against Enemies that are Chilled', 0, 20)],
     },
     SupportGemFire: {

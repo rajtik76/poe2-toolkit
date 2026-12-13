@@ -133,6 +133,10 @@ describe('GemsScreen', () => {
     expect(card().textContent).toContain('Deals 6 to 8 Cold Damage');
     expect(card().textContent).toContain('20% more Damage');
     expect(card().querySelector('.gem-description')?.textContent).toBe('Conjure a wave of ice.');
+    expect(card().textContent).toContain('max level 20');
+    expect(card().textContent).toContain('Range · levels 1-20 · game text');
+    expect(card().textContent).toContain('Deals (6-131) to (8-196) Cold Damage');
+    expect(card().textContent).toContain('Cold-Infused · levels 1-20 · game text');
     expect(host.querySelector('.detail .gem-key')?.textContent).toBe('SkillGemIceNova');
     // The colour shows in its own colour, on the card and in the panel alike.
     expect([...host.querySelectorAll('.ui-badge.gem-color-b')].map((badge) => badge.textContent)).toEqual(['color b', 'color b']);
@@ -160,6 +164,7 @@ describe('GemsScreen', () => {
     expect(caption(host)).toContain('at level 20');
     expect(pre(host)).toContain('Cold-Infused');
     expect(host.querySelectorAll('.detail pre')[1]?.textContent).toContain('Chilled');
+    expect(host.querySelectorAll('.detail pre')[2]?.textContent).toContain('Deals (6-131) to (8-196) Cold Damage');
     click(tab(host, 'Code'));
     expect(pre(host)).toContain('requirement?.levels[20]');
     click(tab(host, 'Docs'));

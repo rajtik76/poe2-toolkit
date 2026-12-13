@@ -62,6 +62,13 @@ export const SCALING_NOTE: HowItWorks = {
   ],
 };
 
+export const RANGE_NOTE: HowItWorks = {
+  pkg: PKG,
+  text: "maxLevel is the level the gem reaches without +level bonuses, as Path of Building counts it. range renders each stat set at the first level and at maxLevel and merges them through ggpk's renderRange, so the numbers pair by stat, not by their place in the text.",
+  readme: 'data-the-gems-gemdata',
+  source: 'buildGems.ts',
+};
+
 export const STAT_SETS_NOTE: HowItWorks = {
   pkg: PKG,
   text: "The skill has further stat sets, each under its label. A set starts from the first set's stats and drops the ones it ignores.",
@@ -93,6 +100,7 @@ export function gemNotes(gem: Gem, scaling: GemScaling | undefined): HowItWorks[
     ...(gem.nameTemplate === undefined ? [] : [TEMPLATE_NOTE]),
     REQUIREMENTS_NOTE,
     SCALING_NOTE,
+    ...(scaling?.range ? [RANGE_NOTE] : []),
     ...(scaling?.levels.some((level) => level.additionalStatSets) ? [STAT_SETS_NOTE] : []),
     ICONS_NOTE,
     TOOLTIP_ART_NOTE,

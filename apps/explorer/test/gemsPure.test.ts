@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Fetchers } from '../src/data/fetchers';
 import { gemArtUrl, loadGemSource } from '../src/data/gemBundle';
-import { gemNotes, ICONS_NOTE, STAT_SETS_NOTE, SUPPORT_NOTE, TEMPLATE_NOTE, TOOLTIP_ART_NOTE } from '../src/docs/gemNotes';
+import { gemNotes, ICONS_NOTE, RANGE_NOTE, STAT_SETS_NOTE, SUPPORT_NOTE, TEMPLATE_NOTE, TOOLTIP_ART_NOTE } from '../src/docs/gemNotes';
 import { bundleCode, gemCode } from '../src/gems/gemCode';
 import { findGems, gemEntries, levelsOf, shownLevel, valuesOf } from '../src/gems/gemQuery';
 import { readGemPick, withGemPick } from '../src/gems/urlState';
@@ -115,6 +115,7 @@ describe('gemCode', () => {
     expect(code).toContain('iconFile(data.tooltipArt.title)');
     expect(gemCode('SupportGemFire', gemsJson().SupportGemFire!, 1, true, 'p')).toContain('iconFile(data.tooltipArt.titleLineage)');
     expect(code).toContain('gem.req.int');
+    expect(code).toContain('gem.maxLevel (20)');
 
     const bare = gemCode('SkillGemBare', gemsJson().SkillGemBare!, 1, true, 'p');
 
@@ -143,6 +144,8 @@ describe('gemNotes', () => {
     const scaling = scalingJson();
 
     expect(gemNotes(gems.SkillGemIceNova!, scaling.SkillGemIceNova)).toContain(STAT_SETS_NOTE);
+    expect(gemNotes(gems.SkillGemIceNova!, scaling.SkillGemIceNova)).toContain(RANGE_NOTE);
+    expect(gemNotes(gems.SupportGemFire!, scaling.SupportGemFire)).not.toContain(RANGE_NOTE);
     expect(gemNotes(gems.SupportGemFire!, scaling.SupportGemFire)).toContain(SUPPORT_NOTE);
     expect(gemNotes(gems.SupportGemFire!, scaling.SupportGemFire)).not.toContain(STAT_SETS_NOTE);
     expect(gemNotes(gems.SkillGemSummonSpectre!, undefined)).toContain(TEMPLATE_NOTE);

@@ -1,4 +1,4 @@
-import type { Gem, GemLevel, GemLevelScaling, GemStatLine, GemTooltipArt } from '@poe2-toolkit/gem-extractor';
+import type { Gem, GemLevel, GemLevelScaling, GemStatLine, GemStatRange, GemTooltipArt } from '@poe2-toolkit/gem-extractor';
 import type { CSSProperties } from 'react';
 import { StatBlock } from '../inspector/StatBlock';
 import { Badge } from '../ui/Badge';
@@ -14,6 +14,8 @@ export interface GemCardProps {
   requirement: GemLevel | undefined;
   scaling: GemLevelScaling | undefined;
   qualityStats: readonly GemStatLine[];
+  /** The stat lines over the gem's natural level range, when it has more than one level. */
+  range: GemStatRange | undefined;
   /** The art every gem tooltip is drawn with. */
   tooltipArt: GemTooltipArt;
   artUrl: (reference: string) => string;
@@ -44,7 +46,7 @@ const lines = (stats: readonly GemStatLine[]) => stats.map((stat) => stat.text);
  * The gem as one card: its art, its words and its numbers at the picked level, drawn with the game's tooltip art.
  * Every value comes straight from the extractor's output; the card only lays it out.
  */
-export function GemCard({ gem, level, requirement, scaling, qualityStats, tooltipArt, artUrl, onClose }: GemCardProps) {
+export function GemCard({ gem, level, requirement, scaling, qualityStats, range, tooltipArt, artUrl, onClose }: GemCardProps) {
   const numbers = scaling && {
     cost: scaling.cost,
     castTime: scaling.castTime,
@@ -75,6 +77,7 @@ export function GemCard({ gem, level, requirement, scaling, qualityStats, toolti
             <Badge>{gem.kind}</Badge>
             <GemColorBadge color={gem.color} />
             {level !== undefined && <Badge>level {level}</Badge>}
+            <Badge>max level {gem.maxLevel}</Badge>
           </div>
           <h2>{gem.name}</h2>
           {gem.tags.length > 0 && <p className="gem-tags">{gem.tags.join(', ')}</p>}
@@ -93,6 +96,14 @@ export function GemCard({ gem, level, requirement, scaling, qualityStats, toolti
         <StatBlock key={set.label} label={`${set.label} · game text`} stats={lines(set.stats)} />
       ))}
       <StatBlock label="Quality · at 20 · game text" stats={lines(qualityStats)} />
+      {range && (
+        <>
+          <StatBlock label={`Range · levels ${range.from}-${range.to} · game text`} stats={range.stats} />
+          {range.additionalStatSets?.map((set) => (
+            <StatBlock key={set.label} label={`${set.label} · levels ${range.from}-${range.to} · game text`} stats={set.stats} />
+          ))}
+        </>
+      )}
       {gem.description !== null && <p className="gem-description">{gem.description}</p>}
     </article>
   );
