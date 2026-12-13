@@ -1,7 +1,6 @@
 import { buildScene, hubArt, hubBounds } from '@poe2-toolkit/tree-core';
 import type { BuildAllocation } from '@poe2-toolkit/tree-core';
 import { centreSprites, TreeView } from '@poe2-toolkit/tree-react';
-import type { RenderResources } from '@poe2-toolkit/tree-react';
 import { useMemo, useState } from 'react';
 import { defaultClassId, findClass, hasAscendancy } from '../data/classes';
 import { centreArtUrl } from '../data/treeBundle';
@@ -18,7 +17,6 @@ export interface ClassesScreenProps {
   source: TreeSource;
   /** Where the tree bundle is served from; the hub art sits in its `centre/`. */
   base: string;
-  resources: RenderResources | null;
   /** The pick from the URL on first render. */
   initialPick: ClassPick;
   /** Reports the pick, to keep it in the URL. */
@@ -39,7 +37,7 @@ function knownPick(source: TreeSource, pick: ClassPick): ClassPick {
 }
 
 /** The hub, the classes and their ascendancies: how the centre is put together and where each class starts. */
-export function ClassesScreen({ source, base, resources, initialPick, onPick }: ClassesScreenProps) {
+export function ClassesScreen({ source, base, initialPick, onPick }: ClassesScreenProps) {
   const { data, classes } = source;
   const [pick, setPick] = useState(() => knownPick(source, initialPick));
   // The hub shows the class picked last, so picking the hub keeps the view where it was.
@@ -76,7 +74,7 @@ export function ClassesScreen({ source, base, resources, initialPick, onPick }: 
     <SheetScreen
       bar={
         <SheetBar sheet="classes" stats={`${classes.length} classes`}>
-          <RenderField art={art} artReady={resources !== null} onArt={setArt} />
+          <RenderField art={art} artReady onArt={setArt} />
         </SheetBar>
       }
       left={{
@@ -86,7 +84,8 @@ export function ClassesScreen({ source, base, resources, initialPick, onPick }: 
       canvas={
         <TreeView
           scene={drawn}
-          {...(art && resources !== null && { resources })}
+          // No atlases: a disc's nodes stay plain placeholders, so nothing here looks like it wants a click. The
+          // render switch applies to the hub art alone.
           {...(art && hub && { centreSprites: hub })}
           activeClassId={classId}
           {...(ascendancy !== undefined && { activeAscendancy: ascendancy })}

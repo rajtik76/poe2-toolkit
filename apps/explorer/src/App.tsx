@@ -37,7 +37,6 @@ export function App({ base, fetchers }: { base: string; fetchers: Fetchers }) {
       <ClassesScreen
         source={source}
         base={base}
-        resources={resources}
         initialPick={readPick(window.location.search)}
         onPick={keepPickInUrl}
       />

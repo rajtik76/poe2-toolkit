@@ -521,11 +521,12 @@ describe('ClassesScreen', () => {
     expect(host.querySelector('.detail pre')?.textContent).toContain('"classes"');
   });
 
-  it('draws vectors on request, and without the hub art', async () => {
+  it('draws the disc nodes as plain placeholders, and the hub without its art on request', async () => {
     const host = await open('?sheet=classes');
 
-    click(toggle(host, 'Vector'));
     expect(view.props?.resources).toBeUndefined();
+    expect(view.props?.centreSprites).toBeDefined();
+    click(toggle(host, 'Vector'));
     expect(view.props?.centreSprites).toBeUndefined();
   });
 
