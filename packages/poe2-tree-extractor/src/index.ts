@@ -1,6 +1,10 @@
 /** Builds passive-tree data and sprite atlases from a {@link GgpkSource}, in the shape `@poe2-toolkit/tree-core` consumes. Source-agnostic: it downloads nothing itself. */
 
 import type { GgpkSource } from '@poe2-toolkit/ggpk';
+import { classCatalog } from '@poe2-toolkit/tree-core';
+import type { CatalogClass } from '@poe2-toolkit/tree-core';
+import { normalizeGggTree } from '@poe2-toolkit/tree-core/ggg';
+import type { GggTreeJson } from '@poe2-toolkit/tree-core/ggg';
 
 import { buildCentre  } from './buildCentre.js';
 import type {CentreSource} from './buildCentre.js';
@@ -36,6 +40,8 @@ export interface TreeBundle {
   data: TreeExport;
   graphics: GraphicsResult;
   centre: Record<string, Buffer>;
+  /** The playable classes and their ascendancies (tree-core's `classCatalog` of `data`), small enough to load alone. */
+  classes: CatalogClass[];
 }
 
 export type TreeSource = GgpkSource & GraphicsSource & CentreSource;
@@ -45,6 +51,8 @@ export async function extractTree(source: TreeSource): Promise<TreeBundle> {
   const data = await buildTree(source);
   const graphics = await buildGraphics(source, data);
   const centre = await buildCentre(source);
+  // The export is the data.json tree-core's GGG adapter reads; the types differ only in how loosely they spell fields.
+  const classes = classCatalog(normalizeGggTree(data as unknown as GggTreeJson, data.tree));
 
-  return { data, graphics, centre };
+  return { data, graphics, centre, classes };
 }

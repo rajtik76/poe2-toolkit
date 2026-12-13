@@ -42,20 +42,21 @@ const source = await createCdnSource({
   cacheDir: './.cache',
 });
 
-const { data, graphics, centre } = await extractTree(source);
+const { data, graphics, centre, classes } = await extractTree(source);
 ```
 
 > `currentPatch()` asks the patch server which version is live. The CDN serves
 > only that one, so a pinned version 404s as soon as GGG ships an update.
 
 `extractTree(source)` resolves to a `TreeBundle` - the tree `data`, the sprite
-`graphics`, and the decoded `centre` art:
+`graphics`, the decoded `centre` art and the class catalog:
 
 ```ts
 interface TreeBundle {
   data: TreeExport;               // the data.json payload (tree-core's normalize input)
   graphics: GraphicsResult;       // three packed sprite atlases + a pack/skip report
   centre: Record<string, Buffer>; // centre art PNGs keyed by output name
+  classes: CatalogClass[];        // playable classes + their ascendancies (tree-core's classCatalog)
 }
 ```
 
@@ -167,7 +168,10 @@ poe2-tree-extract \
 All four flags are required. `--patch latest` asks the patch server for the
 version it serves now, the only one the CDN still has; `--tables` must be
 decoded from that same patch. It writes `data.json`, the three atlases as
-`assets/<name>.png` + `<name>.json`, and the centre art as `centre/<name>.png`.
+`assets/<name>.png` + `<name>.json`, the centre art as `centre/<name>.png`, and
+`classes.json`: the playable classes with their ascendancies and portrait names,
+a few KB, for class pickers, labels and galleries that should not load the tree
+(and for servers in other languages).
 Output is PNG + JSON; converting the PNGs to WebP for the web is a separate
 publish step left to you.
 
