@@ -1,13 +1,16 @@
-/** World-space bounding boxes to frame the view on a build's allocation or a single class's region. */
+/** World-space bounding boxes to frame the view on a build's allocation, a single class's region or a set of nodes. */
 
-import type { PlacedNode, Scene, WorldRect } from '../types.js';
+import type { PlacedNode, Point, Scene, WorldRect } from '../types.js';
+import { ascendancyDiscOwner, ascendancyOffset } from './ascendancyDisc.js';
 
-function extend(rect: MutableRect, node: PlacedNode): void {
+function extend(rect: MutableRect, node: PlacedNode, shift: Point = { x: 0, y: 0 }): void {
   const reach = node.radius > 0 ? node.radius : 1;
-  rect.minX = Math.min(rect.minX, node.x - reach);
-  rect.minY = Math.min(rect.minY, node.y - reach);
-  rect.maxX = Math.max(rect.maxX, node.x + reach);
-  rect.maxY = Math.max(rect.maxY, node.y + reach);
+  const x = node.x + shift.x;
+  const y = node.y + shift.y;
+  rect.minX = Math.min(rect.minX, x - reach);
+  rect.minY = Math.min(rect.minY, y - reach);
+  rect.maxX = Math.max(rect.maxX, x + reach);
+  rect.maxY = Math.max(rect.maxY, y + reach);
 }
 
 interface MutableRect {
@@ -110,4 +113,48 @@ export function classBounds(scene: Scene, classId: number): WorldRect | null {
   }
 
   return finalize(rect);
+}
+
+export interface NodeBoundsOptions {
+  /** World units added on every side. Default 0. */
+  padding?: number;
+  /** Active ascendancy id: its disc's nodes count at their relocated hub position. Other ascendancy nodes never count. */
+  ascendancy?: string;
+}
+
+/**
+ * Box around the given nodes, e.g. to focus the view on a search hit or a selection. Ascendancy nodes count only on
+ * the active disc, shifted into the hub as the renderer draws it. `null` when none of the ids is in the scene.
+ */
+export function nodeBounds(scene: Scene, skills: Iterable<number>, options: NodeBoundsOptions = {}): WorldRect | null {
+  const wanted = new Set(skills);
+  const discOwner = ascendancyDiscOwner(scene, options.ascendancy);
+  const discShift = ascendancyOffset(scene, options.ascendancy);
+  const rect = emptyRect();
+
+  for (const node of scene.nodes) {
+    if (!wanted.has(node.skill)) {
+      continue;
+    }
+
+    if (!node.ascendancy) {
+      extend(rect, node);
+    } else if (discShift && node.ascendancy === discOwner) {
+      extend(rect, node, discShift);
+    }
+  }
+
+  const bounds = finalize(rect);
+  const padding = options.padding ?? 0;
+
+  if (!bounds || padding === 0) {
+    return bounds;
+  }
+
+  return {
+    minX: bounds.minX - padding,
+    minY: bounds.minY - padding,
+    maxX: bounds.maxX + padding,
+    maxY: bounds.maxY + padding,
+  };
 }

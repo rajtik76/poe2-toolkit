@@ -1,3 +1,4 @@
+import { ascendancyDiscOwner, ascendancyOffset } from '@poe2-toolkit/tree-core';
 import type { Scene, Viewport, WorldRect } from '@poe2-toolkit/tree-core';
 import { Application, BitmapText, Container, Graphics, ImageSource, Rectangle, Sprite, Texture } from 'pixi.js';
 import { useCallback, useEffect, useImperativeHandle, useMemo, useRef } from 'react';
@@ -5,8 +6,6 @@ import type { CSSProperties, MouseEvent as ReactMouseEvent, PointerEvent as Reac
 import { isDragMotion, pinchSpread, resolveZoomLimits, wheelZoomFactor, ZOOM_STEP, zoomedViewport } from './interaction.js';
 import type { RenderResources } from './resources.js';
 import {
-  ascendancyDiscOwner,
-  ascendancyOffset,
   DEFAULT_HIGHLIGHT,
   DEFAULT_TREE_COLORS,
   EDGE_OVERLAY_CORE_WIDTH,

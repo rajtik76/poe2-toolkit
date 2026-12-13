@@ -10,6 +10,10 @@ follow [Semantic Versioning](https://semver.org/).
 
 - `spriteManifest` builds a `SpriteManifest` from tree-extractor's atlas frame
   maps, so a consumer no longer flattens them by hand.
+- `nodeBounds(scene, skills, options)` frames any set of nodes, with optional
+  padding. Ascendancy nodes count only on the active disc, at its hub position.
+- `ascendancyDiscOwner` and `ascendancyOffset`, moved here from tree-react's
+  internals: where the active ascendancy disc is drawn is geometry.
 
 ## [3.2.0] - 2026-12-12
 

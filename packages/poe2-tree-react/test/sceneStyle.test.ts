@@ -1,11 +1,9 @@
-/** Behavioural coverage for the pure visual decisions extracted from the renderer: node visuals, rail layering, overlay strokes, pulse math and the ascendancy relocation offset. */
+/** Behavioural coverage for the pure visual decisions extracted from the renderer: node visuals, rail layering, overlay strokes and pulse math. */
 
 import type { Scene, WeaponSet } from '@poe2-toolkit/tree-core';
 import { describe, expect, it } from 'vitest';
 
 import {
-  ascendancyDiscOwner,
-  ascendancyOffset,
   DEFAULT_HIGHLIGHT,
   DEFAULT_TREE_COLORS,
   highlightPulse,
@@ -224,45 +222,6 @@ describe('highlight style and pulse', () => {
     expect(peak.glowAlpha).toBeCloseTo(DEFAULT_HIGHLIGHT.glowAlpha[1]);
     expect(trough.glowAlpha).toBeCloseTo(DEFAULT_HIGHLIGHT.glowAlpha[0]);
     expect(trough.grow).toBeCloseTo(0);
-  });
-});
-
-describe('ascendancyOffset', () => {
-  const scene = {
-    centre: {
-      centre: { x: 100, y: 200 },
-      ascendancies: [{ id: 'Titan', worldAnchor: { x: 5000, y: 7000 } }],
-    },
-  } as unknown as Scene;
-
-  it('relocates the active disc onto the hub', () => {
-    expect(ascendancyOffset(scene, 'Titan')).toEqual({ x: 100 - 5000, y: 200 - 7000 });
-  });
-
-  it('returns null with no active disc or an unknown id', () => {
-    expect(ascendancyOffset(scene, undefined)).toBeNull();
-    expect(ascendancyOffset(scene, 'Nope')).toBeNull();
-  });
-});
-
-describe('ascendancyDiscOwner', () => {
-  const scene = {
-    centre: {
-      ascendancies: [
-        { id: 'Lich' },
-        { id: 'Abyssal Lich', replaces: 'Lich' },
-      ],
-    },
-  } as unknown as Scene;
-
-  it('maps a replacing ascendancy onto the nodes it plays on', () => {
-    expect(ascendancyDiscOwner(scene, 'Abyssal Lich')).toBe('Lich');
-    expect(ascendancyDiscOwner(scene, 'Lich')).toBe('Lich');
-  });
-
-  it('keeps an unknown id and returns undefined with no active disc', () => {
-    expect(ascendancyDiscOwner(scene, 'Nope')).toBe('Nope');
-    expect(ascendancyDiscOwner(scene, undefined)).toBeUndefined();
   });
 });
 

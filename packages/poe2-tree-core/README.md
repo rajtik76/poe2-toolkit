@@ -407,7 +407,10 @@ class's on the same node, and only an ascendancy of the active class counts.
 For framing the view, `allocatedBounds(scene)` returns the world bounds of the
 allocated nodes (handy to zoom to a freshly imported build), and
 `classBounds(scene, classId)` returns the bounds of one class's sector of the
-tree.
+tree. `nodeBounds(scene, skills, { padding?, ascendancy? })` returns the bounds
+of any nodes you pick, e.g. to focus a search hit. Ascendancy nodes count only
+when `ascendancy` names their disc, and then at the hub position the renderer
+draws them at (`ascendancyOffset`).
 
 ## Graphics: the sprite manifest
 
@@ -521,6 +524,9 @@ These are skipped in the scene; the data still contains them.
 | `allocatedBounds` | World bounds of the allocated nodes. |
 | `allocatedBoundsWithCentre` | Allocated bounds grown to include the centre hub (for framing a fresh import). |
 | `classBounds` | World bounds of a class's tree sector. |
+| `nodeBounds` | World bounds of any picked nodes, with optional padding (for focusing a search hit). |
+| `ascendancyDiscOwner` | The ascendancy whose nodes the active disc shows. |
+| `ascendancyOffset` | World shift that moves the active ascendancy disc into the hub. |
 | `spriteManifest` | A `SpriteManifest` from the extractor's atlas frame maps. |
 
 **Interactive editing**

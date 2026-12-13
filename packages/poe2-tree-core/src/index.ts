@@ -41,7 +41,9 @@ export { computeCentreLayout } from './geometry/centre.js';
 
 export { project, projectPoint, screenToWorld, nodeAt } from './geometry/project.js';
 
-export { allocatedBounds, allocatedBoundsWithCentre, classBounds } from './geometry/framing.js';
+export { allocatedBounds, allocatedBoundsWithCentre, classBounds, nodeBounds } from './geometry/framing.js';
+export type { NodeBoundsOptions } from './geometry/framing.js';
+export { ascendancyDiscOwner, ascendancyOffset } from './geometry/ascendancyDisc.js';
 
 export { spriteManifest } from './sprites.js';
 export type { AtlasFrameMap } from './sprites.js';

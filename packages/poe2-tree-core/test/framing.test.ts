@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allocatedBounds, allocatedBoundsWithCentre, buildScene, classBounds } from '../src/index.js';
+import { allocatedBounds, allocatedBoundsWithCentre, buildScene, classBounds, nodeBounds } from '../src/index.js';
 import type { Scene, TreeData } from '../src/index.js';
 
 function data(): TreeData {
@@ -68,5 +68,60 @@ describe('classBounds', () => {
   it('returns null when the tree has no class anchors', () => {
     const scene: Scene = buildScene(data());
     expect(classBounds(scene, 0)).toBeNull();
+  });
+});
+
+describe('nodeBounds', () => {
+  it('returns null when none of the ids is in the scene', () => {
+    expect(nodeBounds(buildScene(data()), [999])).toBeNull();
+    expect(nodeBounds(buildScene(data()), [])).toBeNull();
+  });
+
+  it('hugs only the picked nodes, radius included', () => {
+    const scene = buildScene(data());
+    const node = scene.nodes.find((n) => n.skill === 3)!;
+
+    expect(nodeBounds(scene, [3])).toEqual({
+      minX: node.x - node.radius,
+      minY: node.y - node.radius,
+      maxX: node.x + node.radius,
+      maxY: node.y + node.radius,
+    });
+  });
+
+  it('grows the box by the padding on every side', () => {
+    const scene = buildScene(data());
+    const tight = nodeBounds(scene, [1, 2])!;
+
+    expect(nodeBounds(scene, new Set([1, 2]), { padding: 50 })).toEqual({
+      minX: tight.minX - 50,
+      minY: tight.minY - 50,
+      maxX: tight.maxX + 50,
+      maxY: tight.maxY + 50,
+    });
+  });
+
+  it('counts the active disc at its hub position and skips every other ascendancy node', () => {
+    const scene = buildScene(data());
+    const asc = (skill: number, ascendancy: string) => ({ ...scene.nodes.find((n) => n.skill === skill)!, ascendancy });
+    const withDiscs: Scene = {
+      ...scene,
+      nodes: [...scene.nodes.filter((n) => n.skill !== 2 && n.skill !== 3), asc(2, 'Lich'), asc(3, 'Titan')],
+      centre: {
+        ...scene.centre,
+        centre: { x: 0, y: 0 },
+        ascendancies: [
+          { id: 'Lich', name: 'Lich', internalId: 'Witch1', image: '', worldAnchor: { x: 82, y: 0 }, size: { width: 1500, height: 1500 } },
+          { id: 'Titan', name: 'Titan', internalId: 'Warrior1', image: '', worldAnchor: { x: 1000, y: -82 }, size: { width: 1500, height: 1500 } },
+        ],
+      },
+    };
+
+    // Node 2 (Lich, anchored on itself) lands on the hub centre; Titan's node 3 is not active and stays out.
+    const bounds = nodeBounds(withDiscs, [2, 3], { ascendancy: 'Lich' })!;
+    const reach = withDiscs.nodes.find((n) => n.skill === 2)!.radius;
+    expect(bounds).toEqual({ minX: -reach, minY: -reach, maxX: reach, maxY: reach });
+
+    expect(nodeBounds(withDiscs, [2, 3])).toBeNull();
   });
 });
