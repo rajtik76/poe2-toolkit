@@ -8,7 +8,7 @@ import { createCdnSource } from '@poe2-toolkit/ggpk';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { buildGems } from '../src/buildGems';
-import type { Gem, GemData, GemLevelScaling, GemScaling, SkillScaling } from '../src/buildGems';
+import type { Gem, GemData, GemLevelScaling } from '../src/buildGems';
 
 const REPO_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 
@@ -33,27 +33,6 @@ function readPatch(): string {
 
 function available(): boolean {
   return existsSync(join(TABLES_DIR, 'SkillGems.json')) && existsSync(GOLDEN_GEMS) && existsSync(GOLDEN_REQS) && existsSync(GOLDEN_SCALING);
-}
-
-/** The range's numbers are newer than the golden: a skill's range without them, checked on their own below. */
-function rangeLinesOnly<T extends SkillScaling>(skill: T): T {
-  if (!skill.range) {
-    return skill;
-  }
-
-  const { from, to, stats, additionalStatSets } = skill.range;
-
-  return {
-    ...skill,
-    range: { from, to, stats, ...(additionalStatSets ? { additionalStatSets: additionalStatSets.map(({ label, stats: lines }) => ({ label, stats: lines })) } : {}) },
-  };
-}
-
-function withoutRangeNumbers(scaling: Record<string, GemScaling>): Record<string, GemScaling> {
-  return Object.fromEntries(Object.entries(scaling).map(([key, entry]) => [
-    key,
-    { ...rangeLinesOnly(entry), grantedSkills: entry.grantedSkills.map(rangeLinesOnly) },
-  ]));
 }
 
 describe.skipIf(!available())('gems 1:1 against the deployed golden', () => {
@@ -137,7 +116,7 @@ describe.skipIf(!available())('gems 1:1 against the deployed golden', () => {
   });
 
   it('reproduces the tooltip scaling exactly', () => {
-    expect(withoutRangeNumbers(built.scaling)).toEqual(goldenScaling);
+    expect(built.scaling).toEqual(goldenScaling);
   });
 
   it('gives the further skills a gem grants, in the order the game lists them', () => {
