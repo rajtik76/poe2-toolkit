@@ -500,6 +500,9 @@ describe('ClassesScreen', () => {
       'https://github.com/rajtik76/poe2-toolkit/tree/main/packages/poe2-tree-core#hub-layers',
       'https://github.com/rajtik76/poe2-toolkit/blob/main/packages/poe2-tree-core/src/geometry/centre.ts',
     ]);
+    // Out of the site, into a new tab.
+    expect(host.querySelector('.how-it-works a')?.getAttribute('target')).toBe('_blank');
+    expect(host.querySelector('.how-it-works a')?.getAttribute('rel')).toBe('noopener noreferrer');
     click(byText(host, '.node-row', 'Ranger'));
     expect(links()[0]).toContain('#class-anchors');
     click(byText(host, '.node-row', 'Pathfinder'));
