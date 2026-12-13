@@ -4,6 +4,7 @@
  */
 
 import type { TreeData, WeaponSet } from '../types.js';
+import { ascendancyNodeOwner } from './ascendancy.js';
 import { effectiveStatLines } from './variants.js';
 import type { VariantChoices } from './variants.js';
 import { WEAPON_SETS } from './weaponSets.js';
@@ -11,23 +12,39 @@ import { WEAPON_SETS } from './weaponSets.js';
 /** PoB's `ExtraPoints` mod: "Grants 4 Passive Skill Points" (Pathfinder's paths, ascendancy point nodes). */
 const GRANTS_PASSIVE_POINTS = /^grants (\d+) passive skill points?$/i;
 
+/** Ascendancy points a character can earn. Not in the game data; PoB hardcodes it too. */
+export const ASCENDANCY_POINT_LIMIT = 8;
+
 export interface PointUsage {
   /** Main-tree nodes that cost a point: weapon-set nodes included, the class start and free nodes not. */
   main: number;
-  /** Ascendancy nodes that cost an ascendancy point: neither the ascendancy start nor a multiple-choice option. */
+  /**
+   * Basic points spent, PoB's `normalPassives`. A weapon-set point is spent once for a node in every set, so only the
+   * most used set is paid from the basic budget: `main` less every set's count but the largest. Compare it with
+   * `TreeData.points.basic` plus {@link passivePointBonus}.
+   */
+  basic: number;
+  /**
+   * Ascendancy nodes that cost an ascendancy point: neither the ascendancy start nor a multiple-choice option. With
+   * `ascendId`, only that ascendancy's nodes (a replacing one counts the nodes it plays on). Compare it with
+   * {@link ASCENDANCY_POINT_LIMIT}.
+   */
   ascendancy: number;
   /** The nodes counted in `main` that are tagged with each weapon set. */
   weaponSets: Record<WeaponSet, number>;
 }
 
 /**
- * Counts an allocation's points as PoB's `CountAllocNodes` does. Budget rules sit on top: a node allocated in several
- * weapon sets is paid once, so the basic points spent are `main` less every set's count but the largest. Compare `main`
- * with `TreeData.points.basic` plus {@link passivePointBonus}, and each set with `TreeData.points.weaponSet` plus
- * `weaponSetPointBonus`.
+ * Counts an allocation's points as PoB's `CountAllocNodes` and `EstimatePlayerProgress` do. Compare `basic` with
+ * `TreeData.points.basic` plus {@link passivePointBonus}, each set with `TreeData.points.weaponSet` plus
+ * `weaponSetPointBonus`, and `ascendancy` with {@link ASCENDANCY_POINT_LIMIT}.
  */
-export function pointUsage(data: TreeData, allocation: { allocated: readonly number[]; weaponSets?: Readonly<Record<number, WeaponSet>> }): PointUsage {
-  const usage: PointUsage = { main: 0, ascendancy: 0, weaponSets: Object.fromEntries(WEAPON_SETS.map((set) => [set, 0])) as Record<WeaponSet, number> };
+export function pointUsage(
+  data: TreeData,
+  allocation: { allocated: readonly number[]; weaponSets?: Readonly<Record<number, WeaponSet>>; ascendId?: string },
+): PointUsage {
+  const usage: PointUsage = { main: 0, basic: 0, ascendancy: 0, weaponSets: Object.fromEntries(WEAPON_SETS.map((set) => [set, 0])) as Record<WeaponSet, number> };
+  const ascendancyOwner = allocation.ascendId ? ascendancyNodeOwner(data, allocation.ascendId) : undefined;
 
   for (const id of new Set(allocation.allocated)) {
     const node = data.nodes[id];
@@ -37,7 +54,8 @@ export function pointUsage(data: TreeData, allocation: { allocated: readonly num
     }
 
     if (node.ascendancyName) {
-      usage.ascendancy += node.isMultipleChoiceOption ? 0 : 1;
+      const counted = !node.isMultipleChoiceOption && (ascendancyOwner === undefined || node.ascendancyName === ascendancyOwner);
+      usage.ascendancy += counted ? 1 : 0;
       continue;
     }
 
@@ -49,6 +67,9 @@ export function pointUsage(data: TreeData, allocation: { allocated: readonly num
       usage.weaponSets[set]++;
     }
   }
+
+  const setCounts = Object.values(usage.weaponSets);
+  usage.basic = usage.main - setCounts.reduce((sum, used) => sum + used, 0) + Math.max(...setCounts);
 
   return usage;
 }

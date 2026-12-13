@@ -14,6 +14,7 @@ import {
   buildTreeGraph,
   chooseVariant,
   clearAscendancyAllocation,
+  pointUsage,
   toggleAllocationInMode,
   toggleAscendancyAllocation,
 } from '../src/index.js';
@@ -220,5 +221,76 @@ describe.runIf(treeDataAvailable())('allocation matches Path of Building', () =>
       state = asc(RANGER, 'Spirit Walker', state, 62743);
       expect(modes(state)).toEqual(['26294:0', '37769:0', '41401:0', '46070:0', '62424:0']);
     });
+  });
+});
+
+/**
+ * Point counts on allocations PoB built itself, headless: its `CountAllocNodes` and the basic points `EstimatePlayerProgress`
+ * shows (`normalPassives`). Both weapon-set cases are paths PoB took from the Ranger start; the ascendancy ones allocate
+ * an ascendancy's lowest-id nodes, Smith of Kitava's free nodes among them.
+ */
+describe.runIf(treeDataAvailable())('point usage matches Path of Building', () => {
+  const data: TreeData = treeDataAvailable() ? tree().data : ({} as TreeData);
+  const cases: {
+    name: string;
+    ascendId?: string;
+    allocated: number[];
+    weaponSets: Record<number, WeaponSet>;
+    expected: ReturnType<typeof pointUsage>;
+  }[] = [
+    {
+      name: 'sets-1-2',
+      allocated: [
+        5314, 5702, 8569, 8616, 11672, 13411, 14543, 16460, 18548, 23091,
+        24647, 24825, 28992, 29009, 29479, 31950, 34136, 34290, 35234, 35324,
+        35660, 38143, 40783, 43746, 45885, 46300, 46819, 47177, 50459, 56045,
+        56651, 57710, 57832, 58329, 59362, 61196, 63021,
+      ],
+      weaponSets: { 18548: 1, 28992: 2, 35234: 1, 35660: 1 },
+      expected: { main: 36, basic: 35, ascendancy: 0, weaponSets: { 1: 3, 2: 1, 3: 0 } },
+    },
+    {
+      name: 'sets-1-2-3',
+      allocated: [
+        1140, 3775, 5314, 5702, 8569, 8616, 10909, 11672, 13411, 13828,
+        14543, 15507, 16460, 16484, 16489, 17702, 18548, 18923, 19104, 20952,
+        23091, 23343, 24647, 24825, 24922, 26786, 28992, 29009, 29479, 29582,
+        31950, 34136, 34201, 34290, 35234, 35324, 35660, 35987, 38143, 40783,
+        42250, 43746, 43923, 45244, 45885, 46300, 46819, 47177, 48401, 48568,
+        50459, 56045, 56651, 57710, 57832, 58329, 58388, 59362, 61196, 63021,
+      ],
+      weaponSets: {
+        1140: 3, 3775: 3, 10909: 3, 13828: 3, 15507: 3, 16484: 3, 16489: 3, 17702: 3, 18548: 1, 18923: 3,
+        19104: 3, 20952: 3, 23343: 3, 24922: 3, 26786: 3, 28992: 2, 29582: 3, 34201: 3, 35234: 1, 35660: 1,
+        35987: 3, 42250: 3, 43923: 3, 45244: 3, 48401: 3, 48568: 3, 58388: 3,
+      },
+      expected: { main: 59, basic: 55, ascendancy: 0, weaponSets: { 1: 3, 2: 1, 3: 23 } },
+    },
+    {
+      name: 'pathfinder', ascendId: 'Pathfinder',
+      allocated: [16, 40, 1583, 9798, 12183, 39292, 50459],
+      weaponSets: {},
+      expected: { main: 0, basic: 0, ascendancy: 5, weaponSets: { 1: 0, 2: 0, 3: 0 } },
+    },
+    {
+      name: 'abyssal-lich', ascendId: 'Abyssal Lich',
+      allocated: [
+        59, 2516, 2877, 2995, 8611, 17788, 20772, 23352, 23710, 26085,
+        51142, 54447, 58751, 62797,
+      ],
+      weaponSets: {},
+      expected: { main: 0, basic: 0, ascendancy: 12, weaponSets: { 1: 0, 2: 0, 3: 0 } },
+    },
+    {
+      name: 'smith', ascendId: 'Smith of Kitava',
+      allocated: [110, 5386, 5852, 8525, 9988, 9997, 13772, 14960, 47175],
+      weaponSets: {},
+      expected: { main: 0, basic: 0, ascendancy: 6, weaponSets: { 1: 0, 2: 0, 3: 0 } },
+    },
+
+  ];
+
+  it.each(cases)('$name', ({ allocated, weaponSets, ascendId, expected }) => {
+    expect(pointUsage(data, { allocated, weaponSets, ...(ascendId ? { ascendId } : {}) })).toEqual(expected);
   });
 });

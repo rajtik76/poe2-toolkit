@@ -22,6 +22,11 @@ follow [Semantic Versioning](https://semver.org/).
   `overrideTargetIds(data)`: the nodes that only appear as an override.
 - `searchNodes(data, matches, allocation)`: nodes whose shown name or stat text
   passes a predicate. Only nodes on screen can match.
+- `PointUsage.basic`: the basic points spent, as PoB shows them (only the most
+  used weapon set is paid from the basic budget).
+- `pointUsage` takes an optional `ascendId` and then counts only that
+  ascendancy's points.
+- `ASCENDANCY_POINT_LIMIT` (8), the cap PoB hardcodes too.
 
 ## [3.2.0] - 2026-12-12
 

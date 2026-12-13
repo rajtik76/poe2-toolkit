@@ -74,7 +74,7 @@ export {
   weaponSetRemovalSet,
 } from './scene/allocate.js';
 export { WEAPON_SETS, weaponSetCount, weaponSetPointBonus } from './scene/weaponSets.js';
-export { passivePointBonus, pointUsage } from './scene/points.js';
+export { ASCENDANCY_POINT_LIMIT, passivePointBonus, pointUsage } from './scene/points.js';
 export type { PointUsage } from './scene/points.js';
 export {
   allocatedVariantOption,

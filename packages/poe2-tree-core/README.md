@@ -311,12 +311,23 @@ many nodes. `WEAPON_SETS` lists the sets in order.
 For the main budget, `pointUsage(data, allocation)` counts the allocation as
 PoB's `CountAllocNodes` does: main-tree nodes without the class start and free
 nodes, ascendancy nodes without the ascendancy start and multiple-choice
-options, and the nodes of each weapon set. `passivePointBonus(data, allocated,
-variantChoices?)` sums the "Grants N Passive Skill Points" lines of the
-allocated nodes (Pathfinder's paths, an ascendancy's "Passive Points"), PoB's
-`ExtraPoints`: the main tree may hold `data.points.basic` plus that many. A node
-allocated in several weapon sets is paid once, so the basic points spent are
-`main` less every set's count but the largest.
+options, and the nodes of each weapon set. A node allocated in several weapon
+sets is paid once, so only the most used set costs basic points: `basic` is
+`main` less every set's count but the largest, the number PoB shows. With
+`ascendId` in the allocation, `ascendancy` counts only that ascendancy's nodes
+(the Abyssal Lich counts the Lich's).
+
+`passivePointBonus(data, allocated, variantChoices?)` sums the "Grants N Passive
+Skill Points" lines of the allocated nodes (Pathfinder's paths, an ascendancy's
+"Passive Points"), PoB's `ExtraPoints`. So the checks are:
+
+```ts
+const usage = pointUsage(data, allocation);
+
+usage.basic <= data.points.basic + passivePointBonus(data, allocation.allocated, allocation.variantChoices);
+usage.weaponSets[1] <= data.points.weaponSet + weaponSetPointBonus(data, allocation.allocated, allocation.variantChoices);
+usage.ascendancy <= ASCENDANCY_POINT_LIMIT; // 8, not in the game data
+```
 
 `data.points` is the budget at the level cap. The GGG adapter fills it from
 `maxBasicPoints` and `maxWeaponSetPoints`, which tree-extractor writes into its
@@ -581,7 +592,8 @@ These are skipped in the scene; the data still contains them.
 | `clearAscendancyAllocation` | Drop one ascendancy's allocated nodes (on ascendancy switch). |
 | `freshAllocation` | A blank allocation for a class (on class switch). |
 | `pruneAllocation` | An allocation cut down to what stays connected under PoB's rules, a picked Pathfinder path's start included (checking a build outside the editor). |
-| `pointUsage` | Points an allocation spends, counted as PoB does: main tree, ascendancy, each weapon set. |
+| `pointUsage` | Points an allocation spends, counted as PoB does: main tree, basic points, ascendancy, each weapon set. |
+| `ASCENDANCY_POINT_LIMIT` | The ascendancy point cap (8). |
 | `passivePointBonus` | Extra passive points the allocated nodes grant ("Grants N Passive Skill Points"). |
 | `effectiveStatLines` | The allocated nodes' stat lines, each variant node's from its pick, one line each. |
 | `chooseVariant` | Pick a variant node's effect, pruning what the old pick rooted (a Pathfinder path's nodes). |
