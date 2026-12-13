@@ -4,6 +4,16 @@ All notable changes to `@poe2-toolkit/ggpk` are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `iconFile(reference)`: the PNG file a decoded icon is keyed by, a DDS path
+  with `.dds` swapped for `.png`, a sprite name with `.png` added.
+  `decodeDdsIcons` and `decodeSpriteIcons` key by it, so a consumer that serves
+  the PNGs finds the file for a reference without copying the rule. Also on its
+  own subpath, `@poe2-toolkit/ggpk/icon-file`, which a browser can import (#17).
+
 ## [1.5.0] - 2026-12-12
 
 ### Changed

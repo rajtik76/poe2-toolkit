@@ -108,6 +108,7 @@ one place rather than being reimplemented per extractor:
 | `renderBlock(index, statIds, vals, options?)` | Render numeric `(stat, value)` pairs into human-readable lines, through one index or a chain of them. |
 | `decodeDdsIcons(source, ddsPaths, transform?, concurrency?)` | Decode a set of distinct DDS paths to PNG, skipping and reporting what the source can't serve. |
 | `decodeSpriteIcons(source, spriteNames, concurrency?)` | Decode a set of distinct UIImages sprite names to PNG, cropped to each name's rect. |
+| `iconFile(reference)` | The PNG file both decoders key a reference by: a DDS path with `.dds` swapped for `.png`, a sprite name with `.png` added. |
 | `mapConcurrent(items, concurrency, fn)` | Run `fn` over `items` with at most `concurrency` calls in flight, preserving output order. |
 
 `buildStatIndex` returns a `StatIndex`; pass it to `renderBlock` along with
@@ -160,6 +161,17 @@ carrying the rect the client draws rather than the whole backing sheet, and keye
 by name rather than by sheet since several names can share one. A column can move
 between the two forms across patches (`SkillGems.UI_Image` did, in 4.5.5), so an
 extractor that ships art usually wants both loops.
+
+Both loops key a PNG by `iconFile(reference)`, so the reference the game data
+holds (`Gem.icon`, an item's icon) leads to its file through the same function.
+It is also exported alone from `@poe2-toolkit/ggpk/icon-file`, with nothing
+node-only behind it, for a page that serves the PNGs:
+
+```ts
+import { iconFile } from '@poe2-toolkit/ggpk/icon-file';
+
+iconFile('Art/2DArt/SkillIcons/SorceressIceNova.dds'); // 'Art/2DArt/SkillIcons/SorceressIceNova.png'
+```
 
 `mapConcurrent` is the general-purpose version of that
 same worker-pool loop, for any other independent-awaits-in-a-loop case (e.g.

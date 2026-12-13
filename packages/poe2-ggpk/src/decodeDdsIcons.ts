@@ -1,6 +1,7 @@
 /** Shared loop of the item, gem and rune extractors: decode distinct DDS paths to PNG, skip and report what the source can't serve. */
 
 import type { GgpkImageSource } from './cdnSource.js';
+import { iconFile } from './iconFile/index.js';
 import { encodePng } from './image/png.js';
 import type { RgbaImage } from './image/types.js';
 import { mapConcurrent } from './mapConcurrent.js';
@@ -13,10 +14,6 @@ export interface DdsIconsResult {
     packed: number;
     missing: number;
   };
-}
-
-function toPngPath(ddsPath: string): string {
-  return `${ddsPath.slice(0, -4)}.png`;
 }
 
 const DEFAULT_CONCURRENCY = 16;
@@ -48,7 +45,7 @@ export async function decodeDdsIcons(
 
     const img = transform ? transform(decoded, ddsPath) : decoded;
 
-    icons[toPngPath(ddsPath)] = encodePng(img.width, img.height, img.rgba);
+    icons[iconFile(ddsPath)] = encodePng(img.width, img.height, img.rgba);
   });
 
   return { icons, report: { packed: Object.keys(icons).length, missing } };

@@ -5,6 +5,7 @@
 
 import type { GgpkImageSource } from './cdnSource.js';
 import type { DdsIconsResult } from './decodeDdsIcons.js';
+import { iconFile } from './iconFile/index.js';
 import { encodePng } from './image/png.js';
 import { mapConcurrent } from './mapConcurrent.js';
 
@@ -35,7 +36,7 @@ export async function decodeSpriteIcons(
       return;
     }
 
-    icons[`${name}.png`] = encodePng(img.width, img.height, img.rgba);
+    icons[iconFile(name)] = encodePng(img.width, img.height, img.rgba);
   });
 
   return { icons, report: { packed: Object.keys(icons).length, missing } };

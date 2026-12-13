@@ -22,4 +22,6 @@ export type { DdsSource, DdsIconsResult } from './decodeDdsIcons.js';
 export { decodeSpriteIcons } from './decodeSpriteIcons.js';
 export type { SpriteSource } from './decodeSpriteIcons.js';
 
+export { iconFile } from './iconFile/index.js';
+
 export { mapConcurrent } from './mapConcurrent.js';
