@@ -4,13 +4,13 @@ All notable changes to `@poe2-toolkit/tree-react` are documented here. Format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions
 follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [2.1.1] - 2026-12-13
 
 ### Changed
 
-- The ascendancy disc offset comes from `@poe2-toolkit/tree-core`
-  (`ascendancyDiscOwner`, `ascendancyOffset`). Needs tree-core with those
-  exports: raise the dependency range when releasing.
+- Requires `@poe2-toolkit/tree-core` 3.3 or newer. The ascendancy disc offset
+  (`ascendancyDiscOwner`, `ascendancyOffset`) moved there, so the renderer
+  imports it instead of computing it.
 
 ## [2.1.0] - 2026-12-12
 
