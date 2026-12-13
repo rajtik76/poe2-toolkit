@@ -44,8 +44,24 @@ Other scripts, all with `-w @poe2-toolkit/explorer`:
 | `npm run typecheck` | `tsc --noEmit`. |
 
 The site is static: no backend, no database. It is served from
-`https://poe2-toolkit.rajtik.com/`. A new game patch means a new `npm run data`
-and a rebuild.
+`https://poe2-toolkit.rajtik.com/`.
+
+## Deploy
+
+`Dockerfile` builds the whole thing from the repo root: it installs the
+workspace, builds the packages, extracts the passive tree for the patch that is
+live at that moment straight from GGG's CDN, builds the site and serves it with
+nginx (`nginx.conf`). Nothing from the game is in the repo or the image source.
+
+```sh
+docker build -f apps/explorer/Dockerfile .
+```
+
+It runs on a self-hosted Coolify server. A push to `main` rebuilds it. A new
+game patch does too: `.github/workflows/explorer-patch.yml` compares the live
+patch with the deployed `data/tree/meta.json` every half hour and, when they
+differ, asks Coolify for one deploy without the build cache. A failed build
+leaves the last good site up and is not retried until the next push or patch.
 
 ## Screens
 
@@ -76,6 +92,7 @@ built.
 | `src/shell/` | The sheet navigation, the footer and the outbound links. |
 | `src/ui/` | Shared controls and their styles, used by every screen. |
 | `scripts/extract-tree.mjs` | Writes `public/data/tree/` from the GGPK extract. |
+| `Dockerfile`, `nginx.conf` | The production image: extraction at build time, static nginx. |
 
 ## UI
 
