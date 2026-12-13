@@ -428,12 +428,24 @@ export function renderBlock(
   };
 }
 
+/** How {@link renderRange} reads the two ends of a range. */
+export interface RangeOptions extends Omit<RenderOptions, 'selectBy'> {
+  /**
+   * Whether a zero end takes the line of the other end. True for a roll, where 0 is a value like any other ("+(0-2)
+   * Charm Slots"); false for a skill from one gem level to another, where 0 means the game shows no line at that level
+   * (no level limit on a curse, no bonus yet). Default true.
+   */
+  zeroTakesOtherEnd?: boolean;
+  /** Whether each range reads low to high whatever end holds which value (a roll), or first end to second (levels). Default true. */
+  ascending?: boolean;
+}
+
 /**
- * Merges a line rendered at a range's low end with the same line at its high end, showing each number that differs as
- * `(low-high)`. Lines whose wording differs (a value-dependent variant, "reduced" at one end and "increased" at the
- * other) cannot share a template, so the high end's line is kept whole.
+ * Merges a line rendered at a range's first end with the same line at its second, showing each number that differs as
+ * `(first-second)`, or low to high when `ascending`. Lines whose wording differs (a value-dependent variant, "reduced"
+ * at one end and "increased" at the other) cannot share a template, so the second end's line is kept whole.
  */
-export function mergeRangeLine(minLine: string, maxLine: string): string {
+export function mergeRangeLine(minLine: string, maxLine: string, ascending = true): string {
   // A minus sign only where no digit or bracket stands before it: the hyphen of a template's own "{0}-{1}" is text.
   const number = /(?<![\d)])-?\d+(?:\.\d+)?/g;
   const minSegments = minLine.split(number);
@@ -455,8 +467,7 @@ export function mergeRangeLine(minLine: string, maxLine: string): string {
     if (lo === hi) {
       out += lo;
     } else {
-      // Ascending, so a range always reads low to high.
-      out += Number(lo) <= Number(hi) ? `(${lo}-${hi})` : `(${hi}-${lo})`;
+      out += !ascending || Number(lo) <= Number(hi) ? `(${lo}-${hi})` : `(${hi}-${lo})`;
     }
 
     out += minSegments[i + 1]!;
@@ -468,37 +479,54 @@ export function mergeRangeLine(minLine: string, maxLine: string): string {
 /**
  * Renders stats that span a range, one line per block with each changing number as `(low-high)`: a mod's roll, or a
  * skill's stats from one gem level to another. Each end is rendered on its own and the two merged
- * ({@link mergeRangeLine}). A zero end has no line of its own (`1|#`, `#|-1` leave 0 out), so it takes the line of the
- * other end: `(0-2)` picks as 2, keeping "+(0-2) Charm Slots" on one template. The two ends pair by the stats each
- * line renders, not by position: a line only one end draws (a value no condition of the other end accepts) stays as
- * that end renders it, the high end's lines first, in their order.
+ * ({@link mergeRangeLine}). For a roll, a zero end has no line of its own (`1|#`, `#|-1` leave 0 out), so it takes the
+ * line of the other end: `(0-2)` picks as 2, keeping "+(0-2) Charm Slots" on one template; `zeroTakesOtherEnd: false`
+ * turns that off for level ranges. The two ends pair by the stats each line renders, not by position: a line only one
+ * end draws stays as that end renders it, in its place among the others.
  */
 export function renderRange(
   index: StatIndex | StatIndex[],
   statIds: string[],
   mins: number[],
   maxs: number[],
-  options: Omit<RenderOptions, 'selectBy'> = {},
+  options: RangeOptions = {},
 ): RenderedBlock {
-  const pickAt = (end: number, other: number): number => (end !== 0 ? end : other);
-  const low = renderBlock(index, statIds, mins, { ...options, selectBy: mins.map((min, i) => pickAt(min, maxs[i]!)) });
-  const high = renderBlock(index, statIds, maxs, { ...options, selectBy: maxs.map((max, i) => pickAt(max, mins[i]!)) });
+  const { zeroTakesOtherEnd = true, ascending = true, ...renderOptions } = options;
+  const pickAt = (end: number, other: number): number => (end !== 0 || !zeroTakesOtherEnd ? end : other);
+  const low = renderBlock(index, statIds, mins, { ...renderOptions, selectBy: mins.map((min, i) => pickAt(min, maxs[i]!)) });
+  const high = renderBlock(index, statIds, maxs, { ...renderOptions, selectBy: maxs.map((max, i) => pickAt(max, mins[i]!)) });
 
   const key = (stats: string[]): string => stats.join('\u0000');
-  const lowByStats = new Map(low.lines.map((line, i) => [key(low.lineStatIds[i]!), line]));
-  const highKeys = new Set(high.lineStatIds.map(key));
-  const lowOnly = low.lines.flatMap((line, i) => (highKeys.has(key(low.lineStatIds[i]!)) ? [] : [{ line, stats: low.lineStatIds[i]! }]));
-
-  return {
-    lines: [
-      ...high.lines.map((line, i) => {
-        const lowLine = lowByStats.get(key(high.lineStatIds[i]!));
-
-        return lowLine === undefined ? line : mergeRangeLine(lowLine, line);
-      }),
-      ...lowOnly.map((entry) => entry.line),
-    ],
-    lineStatIds: [...high.lineStatIds, ...lowOnly.map((entry) => entry.stats)],
-    unresolved: high.unresolved,
+  const lowIndex = new Map(low.lineStatIds.map((stats, i) => [key(stats), i]));
+  const paired = new Set(high.lineStatIds.flatMap((stats) => lowIndex.get(key(stats)) ?? []));
+  const lines: string[] = [];
+  const lineStatIds: string[][] = [];
+  let nextLow = 0;
+  // Both ends list their lines in the same order (the description files' when asked), so a line only the first end
+  // draws goes in before the second end's next line that comes after it there.
+  const takeLowUpTo = (end: number): void => {
+    for (; nextLow < end; nextLow += 1) {
+      if (!paired.has(nextLow)) {
+        lines.push(low.lines[nextLow]!);
+        lineStatIds.push(low.lineStatIds[nextLow]!);
+      }
+    }
   };
+
+  high.lines.forEach((line, i) => {
+    const at = lowIndex.get(key(high.lineStatIds[i]!));
+
+    if (at === undefined) {
+      lines.push(line);
+    } else {
+      takeLowUpTo(at);
+      nextLow = Math.max(nextLow, at + 1);
+      lines.push(mergeRangeLine(low.lines[at]!, line, ascending));
+    }
+
+    lineStatIds.push(high.lineStatIds[i]!);
+  });
+  takeLowUpTo(low.lines.length);
+
+  return { lines, lineStatIds, unresolved: high.unresolved };
 }

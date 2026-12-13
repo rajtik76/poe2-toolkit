@@ -148,7 +148,11 @@ picking the line of the other, pairs the two ends' lines by the stats each one
 renders, and merges each pair number by number
 (`Adds (1-2) to (4-5) Physical Damage`). The hyphen of a template's own
 `{0}-{1}` stays text, so `Fires 2-4` and `Fires 3-6` become `Fires (2-3)-(4-6)`.
-A line only one end draws keeps that end's text. A line whose wording differs between
+A line only one end draws keeps that end's text, in its place. Two options
+fit a skill's level range rather than a roll: `zeroTakesOtherEnd: false`
+(a 0 at one level means the game shows no line there, a curse with no level
+limit) and `ascending: false` (the range reads from the first level to the
+last, `(1.25-0.73)` for a time that shrinks). A line whose wording differs between
 the ends ("reduced" at one, "increased" at the other) cannot share a template
 and keeps the high end's text. The mod extractor renders rolls through it, the
 gem extractor a skill's level range.

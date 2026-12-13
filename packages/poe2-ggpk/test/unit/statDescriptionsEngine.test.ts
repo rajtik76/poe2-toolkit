@@ -398,8 +398,27 @@ describe('renderRange', () => {
 
     const reversed = renderRange(both, ['only_positive', 'base_curse_duration_+%'], [5, 10], [-2, 20]);
 
-    expect(reversed.lines).toEqual(['(10-20)% increased Curse Duration', '5 only positive']);
-    expect(reversed.lineStatIds).toEqual([['base_curse_duration_+%'], ['only_positive']]);
+    // The line only the first end draws keeps its place, ahead of the line that follows it there.
+    expect(reversed.lines).toEqual(['5 only positive', '(10-20)% increased Curse Duration']);
+    expect(reversed.lineStatIds).toEqual([['only_positive'], ['base_curse_duration_+%']]);
+  });
+
+  it('reads a level range as the game shows each level: a zero end draws no line, and the order is kept', () => {
+    const level = { zeroTakesOtherEnd: false, ascending: false };
+    // A curse's level limit: 20 at the first level, 0 (no limit, no line) at the last.
+    const limit = buildStatIndex(['description', '\t1 curse_limit', '\t1', '\t\t1|# "Curse does not apply above level {0}"'].join('\n'));
+
+    expect(renderRange(limit, ['curse_limit'], [20], [0], level).lines).toEqual(['Curse does not apply above level 20']);
+    expect(renderRange(limit, ['curse_limit'], [20], [0]).lines).toEqual(['Curse does not apply above level (0-20)']);
+    expect(renderRange(index, ['base_curse_duration_+%'], [-16], [-90], level).lines).toEqual(['(-16--90)% increased Curse Duration']);
+    expect(mergeRangeLine('-16 x', '-90 x', false)).toBe('(-16--90) x');
+  });
+
+  it('never repeats a line when the two ends list their lines in a different order', () => {
+    // descriptionOrder off: each end lists its lines in input order, and the inputs differ here only by value.
+    const { lines } = renderRange(index, ['base_curse_duration_+%', 'maximum_life'], [10, 5], [20, 6]);
+
+    expect(lines).toEqual(['(10-20)% increased Curse Duration', '+(5-6) to maximum Life']);
   });
 
   it('shows a value that does not change as it is, and passes the other options through', () => {

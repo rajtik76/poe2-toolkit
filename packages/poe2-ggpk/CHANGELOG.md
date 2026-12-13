@@ -11,7 +11,10 @@ All notable changes to `@poe2-toolkit/ggpk` are documented here. Format follows
 - `renderRange(index, statIds, mins, maxs, options?)`: renders stats that span
   a range as one line per block, each changing number as `(low-high)`, and
   `mergeRangeLine`, its merge step. Moved here from the mod extractor so the gem
-  extractor can render a skill's level range the same way (#23).
+  extractor can render a skill's level range the same way (#23). The two ends
+  pair by the stats each line renders. For a level range,
+  `zeroTakesOtherEnd: false` keeps a 0 end without a line (the game shows none)
+  and `ascending: false` keeps the first end first.
 
 ### Changed
 

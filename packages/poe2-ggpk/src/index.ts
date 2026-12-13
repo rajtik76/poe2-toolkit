@@ -14,7 +14,7 @@ export { decodeDds } from './image/dds.js';
 export { encodePng, decodePng } from './image/png.js';
 
 export { buildStatIndex, csdInclude, mergeRangeLine, renderBlock, renderRange } from './statDescriptions.js';
-export type { StatIndex, RenderedBlock, RenderOptions } from './statDescriptions.js';
+export type { StatIndex, RenderedBlock, RenderOptions, RangeOptions } from './statDescriptions.js';
 
 export { decodeDdsIcons } from './decodeDdsIcons.js';
 export type { DdsSource, DdsIconsResult } from './decodeDdsIcons.js';
