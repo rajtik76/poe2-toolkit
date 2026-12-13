@@ -91,6 +91,8 @@ export function scalingJson(): Record<string, GemScaling> {
     storedUses: null,
     reservation: null,
     costMultiplier: null,
+    qualityStats: [],
+    qualityRange: [],
     reservationMultiplier: null,
     attackSpeed: null,
     attackTime: null,
@@ -99,14 +101,21 @@ export function scalingJson(): Record<string, GemScaling> {
     attackCritChance: 0,
   };
 
+  // Ice Nova's quality bonus, the same at every level.
+  const chilled = {
+    qualityStats: [line('20% more Damage with Hits against Enemies that are Chilled', 0, 20)],
+    qualityRange: ['(0-20)% more Damage with Hits against Enemies that are Chilled'],
+  };
+
   return {
     SkillGemIceNova: {
       name: 'Ice Nova',
       levels: [
-        { level: 1, ...level, stats: [line('Deals 6 to 8 Cold Damage', 6, 8)] },
+        { level: 1, ...level, ...chilled, stats: [line('Deals 6 to 8 Cold Damage', 6, 8)] },
         {
           level: 20,
           ...level,
+          ...chilled,
           cost: 74,
           costs: [{ resource: 'Mana', amount: 74, text: '74 Mana' }],
           attackDamage: 150,
@@ -146,6 +155,8 @@ export function scalingJson(): Record<string, GemScaling> {
             cost: null,
             costs: [],
             stats: [line('Bursts for 50 Cold Damage', 50)],
+            qualityStats: [line('Bursts 1 more time', 0, 1)],
+            qualityRange: ['Bursts (0-1) more time'],
             // A further set with no attack damage of its own.
             additionalStatSets: [{ label: 'Shards', stats: [line('Fires 3 Shards', 3)], attackDamage: null }],
           }],

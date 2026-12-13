@@ -12,10 +12,8 @@ export interface GemCardProps {
   /** The level shown; absent for a gem the data has no levels for. */
   level: number | undefined;
   requirement: GemLevel | undefined;
+  /** The level's numbers, stat lines and quality bonus. */
   scaling: GemLevelScaling | undefined;
-  qualityStats: readonly GemStatLine[];
-  /** The quality bonus from 0 to 20 quality. */
-  qualityRange: readonly string[];
   /** The stat lines over the gem's natural level range, when it has more than one level. */
   range: GemStatRange | undefined;
   /** The further skills the gem grants. */
@@ -109,6 +107,16 @@ function SkillLevel({ scaling, level }: { scaling: GemLevelScaling | undefined; 
   );
 }
 
+/** A level's quality bonus, at 20 quality and from 0 to 20. */
+function QualityAt({ scaling }: { scaling: GemLevelScaling | undefined }) {
+  return (
+    <>
+      <StatBlock label="Quality · at 20 · game text" stats={lines(scaling?.qualityStats ?? [])} />
+      <StatBlock label="Quality · 0-20 · game text" stats={scaling?.qualityRange ?? []} />
+    </>
+  );
+}
+
 /** A further skill the gem grants, at the level picked: its name (a granted support has none), weapons, numbers and text. */
 function GrantedSkillBlock({ skill, level }: { skill: GrantedSkill; level: number | undefined }) {
   return (
@@ -116,6 +124,7 @@ function GrantedSkillBlock({ skill, level }: { skill: GrantedSkill; level: numbe
       <Label>{`${skill.name ?? 'Support'} · granted skill · ${skill.id}`}</Label>
       {skill.weaponRequirement && <p className="gem-weapon">Requires: {skill.weaponRequirement.text}</p>}
       <SkillLevel scaling={skill.levels.find((entry) => entry.level === level)} level={level} />
+      <QualityAt scaling={skill.levels.find((entry) => entry.level === level)} />
       {skill.description !== null && <p className="gem-description">{skill.description}</p>}
     </section>
   );
@@ -126,7 +135,7 @@ function GrantedSkillBlock({ skill, level }: { skill: GrantedSkill; level: numbe
  * Every value comes straight from the extractor's output; the card only lays it out.
  */
 export function GemCard(props: GemCardProps) {
-  const { gem, level, requirement, scaling, qualityStats, qualityRange, range, grantedSkills, displayOrder, tooltipArt, artUrl, onClose } = props;
+  const { gem, level, requirement, scaling, range, grantedSkills, displayOrder, tooltipArt, artUrl, onClose } = props;
 
   // The tooltip's own art goes where Path of Building draws it: the title bar behind the name (the lineage one for a
   // lineage gem), the fallback behind a gem with no hover image, the frame round the icon, the band behind every
@@ -170,8 +179,7 @@ export function GemCard(props: GemCardProps) {
 
         return skill ? <GrantedSkillBlock key={index} skill={skill} level={level} /> : <SkillLevel key={index} scaling={scaling} level={level} />;
       })}
-      <StatBlock label="Quality · at 20 · game text" stats={lines(qualityStats)} />
-      <StatBlock label="Quality · 0-20 · game text" stats={qualityRange} />
+      <QualityAt scaling={scaling} />
       {range && (
         <>
           <Fields label={`Numbers · levels ${range.from}-${range.to}`} fields={rangeNumbersOf(range)} />

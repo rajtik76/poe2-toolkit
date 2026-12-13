@@ -38,8 +38,8 @@ const scaling = data.scaling[${id}]; // GemScaling
 // Level ${level}, as the sheet shows it
 const at = requirement?.levels[${level}]; // GemLevel, if the curve has this level
 scaling?.levels.find((l) => l.level === ${level}); // GemLevelScaling, if the scaling has it
-scaling?.qualityStats; // GemStatLine[], at 20 quality
-scaling?.qualityRange; // string[]: the same from 0 to 20 quality, "(0-x)"
+scaling?.levels.find((l) => l.level === ${level})?.qualityStats; // GemStatLine[]: the quality bonus at 20 quality, at this level
+scaling?.levels.find((l) => l.level === ${level})?.qualityRange; // string[]: the same from 0 to 20 quality, "(0-x)"
 scaling?.levels.find((l) => l.level === ${level})?.costs; // GemCost[]: what the level costs, resource by resource
 scaling?.range; // GemStatRange: the stat lines from level 1 to gem.maxLevel (${gem.maxLevel}), as one range
 scaling?.levels.find((l) => l.level === ${level})?.attackDamage; // an attack's "Attack Damage: X% of base", or null

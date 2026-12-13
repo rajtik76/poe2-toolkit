@@ -174,6 +174,8 @@ describe('GemsScreen', () => {
       ['90', '0', '0', '157', '74', '74 Mana', 'null', 'null', '1', 'null', '2', 'null', 'null', 'null', '150', '12', '0'],
     );
     expect(card().textContent).toContain('Bursts for 50 Cold Damage');
+    // The granted skill's own quality bonus at this level.
+    expect(card().querySelector('.gem-granted')?.textContent).toContain('Bursts (0-1) more time');
     expect(card().textContent).toContain('Shards · game text');
     expect(card().textContent).not.toContain('Echoes once');
     expect(card().textContent).toContain('(0-20)% more Damage with Hits against Enemies that are Chilled');

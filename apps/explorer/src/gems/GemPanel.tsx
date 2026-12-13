@@ -88,8 +88,8 @@ function GemBody({ source, gemKey, level, hasRequirement, artUrl, onHide }: GemP
             value: scaling?.levels.find((entry) => entry.level === level),
             extra: (
               <>
-                <CaptionedJson caption="qualityStats · the quality bonus, at 20 quality" value={scaling?.qualityStats} />
-                <CaptionedJson caption="qualityRange · the quality bonus from 0 to 20 quality" value={scaling?.qualityRange} />
+                <CaptionedJson caption="qualityStats · the quality bonus at 20 quality, at maxLevel (each level has its own)" value={scaling?.qualityStats} />
+                <CaptionedJson caption="qualityRange · the same from 0 to 20 quality, at maxLevel" value={scaling?.qualityRange} />
                 <CaptionedJson caption="range · the stat lines from the first level to maxLevel, each change as (low-high)" value={scaling?.range} />
                 <CaptionedJson caption="grantedSkills · the further skills the gem grants, each scaled as the main one" value={scaling?.grantedSkills} />
                 <CaptionedJson caption="displayOrder · the order the game lists the skills in: 0 the main skill, k grantedSkills[k - 1]" value={scaling?.displayOrder} />

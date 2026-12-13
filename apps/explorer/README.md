@@ -117,10 +117,10 @@ another object. Each sheet loads only its own data: the tree sheets
      damage and a cooldown's stored uses among them) and stat lines (each
      further stat set under its label and attack damage), the further skills the
      gem grants, each with its own numbers and lines, all in the order the game
-     lists them, the quality bonus, the numbers and stat lines over its whole
-     level range, the description and a support's flavour text, each value as
-     the data has it. The picture is the icon, or the item art for a gem with
-     none. A close button goes back to the bundle, filters kept.
+     lists them, the quality bonus at that level, the numbers and stat lines
+     over its whole level range, the description and a support's flavour text,
+     each value as the data has it. The picture is the icon, or the item art for
+     a gem with none. A close button goes back to the bundle, filters kept.
    - Right, the bundle (the tooltip art, the icon report, which the CLI only
      prints, and the calls behind it all) or a gem: `Gem` with its PNGs,
      `GemRequirement`, `GemLevelScaling` at the picked level with the quality
