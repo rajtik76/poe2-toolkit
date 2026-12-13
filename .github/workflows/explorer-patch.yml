@@ -1,0 +1,68 @@
+name: Explorer patch watch
+
+# Rebuilds the explorer (https://poe2-toolkit.rajtik.com) when GGG ships a new Path of Exile 2 patch. The site extracts
+# its data while the image builds, so a new patch only needs a fresh build without the layer cache.
+#
+# GGG announces nothing, so this polls. Once exile2exile can dispatch a patch event to subscribed repositories
+# (rajtik76/exile2exile#6), the schedule gives way to that event.
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: explorer-patch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version: 22
+
+      - name: Compare the live patch with the deployed one
+        id: patch
+        run: |
+          if ! live=$(npx --yes @poe2-toolkit/patch-version@1); then
+            echo "Patch server unreachable, the next run tries again."
+            exit 0
+          fi
+          deployed=$(curl -fsS https://poe2-toolkit.rajtik.com/data/tree/meta.json | jq -r '.patch // empty' || true)
+          echo "Live patch: $live, deployed: ${deployed:-unknown}"
+          echo "live=$live" >> "$GITHUB_OUTPUT"
+          if [ "$live" != "$deployed" ]; then
+            echo "stale=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # One deploy per patch. If the build fails (a patch can break the extractors), the site keeps the last good
+      # image and this does not retry every half hour; a push or a manual deploy does.
+      - name: Check whether this patch was already deployed
+        if: steps.patch.outputs.stale == 'true'
+        id: seen
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .deployed-patch
+          key: explorer-deploy-${{ steps.patch.outputs.live }}
+
+      - name: Deploy without the build cache
+        if: steps.patch.outputs.stale == 'true' && steps.seen.outputs.cache-hit != 'true'
+        env:
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_DEPLOY_TOKEN }}
+          APP_UUID: ${{ vars.EXPLORER_COOLIFY_UUID }}
+        run: |
+          curl -fsS -X POST -H "Authorization: Bearer $COOLIFY_TOKEN" \
+            "https://coolify2.rajtik.com/api/v1/deploy?uuid=$APP_UUID&force=true"
+          echo "${{ steps.patch.outputs.live }}" > .deployed-patch
+
+      - name: Remember the deploy
+        if: steps.patch.outputs.stale == 'true' && steps.seen.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .deployed-patch
+          key: explorer-deploy-${{ steps.patch.outputs.live }}
