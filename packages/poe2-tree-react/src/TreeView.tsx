@@ -758,7 +758,7 @@ function buildScene(
   labelLayer.removeChildren().forEach((child) => child.destroy());
   connLayer.clear();
 
-  buildCentre(centreLayer, scene, centreSprites, activeClassId, tex);
+  const { portraitDrawn } = buildCentre(centreLayer, scene, centreSprites, activeClassId, tex);
 
   if (resources) {
     for (const effect of scene.masteryEffects) {
@@ -794,7 +794,7 @@ function buildScene(
     ascLayer.position.set(offset.x, offset.y);
     const ascConns = scene.connections.filter((conn) => conn.ascendancy === discOwner);
     const ascGraphics = new Graphics();
-    buildConnections(ascGraphics, ascConns, true, colors, Boolean(centreSprites?.portrait));
+    buildConnections(ascGraphics, ascConns, true, colors, portraitDrawn);
     ascLayer.addChild(ascGraphics);
 
     for (const node of scene.nodes) {
@@ -895,14 +895,13 @@ function buildCentre(
   centreSprites: TreeViewProps['centreSprites'],
   activeClassId: number | undefined,
   tex: TexCtx,
-): void {
+): { portraitDrawn: boolean } {
   const { centre, ring, classes } = scene.centre;
   const active = classes.find((cls) => cls.classId === activeClassId);
 
   const portrait = centreSprites?.portrait;
   const ringStatic = centreSprites?.ringStatic;
   const ringActive = centreSprites?.ringActive;
-  const haveArt = Boolean(portrait || ringStatic || ringActive);
 
   const portraitSprite = portrait ? centreSprite(portrait, centre.x, centre.y, ring.artRadius, 0, tex) : null;
   const activeSprite = ringActive && active ? centreSprite(ringActive, centre.x, centre.y, ring.activeRadius, active.ringRotation, tex) : null;
@@ -920,8 +919,9 @@ function buildCentre(
     layer.addChild(staticSprite);
   }
 
-  if (haveArt) {
-    return;
+  // Art counts once its images have loaded: until then, or when one is missing, the outline stands in.
+  if (portraitSprite || activeSprite || staticSprite) {
+    return { portraitDrawn: Boolean(portraitSprite) };
   }
 
   // Without the art, outline the ornate frame as it shows: its band, and a socket at each class start, the active
@@ -945,6 +945,8 @@ function buildCentre(
   for (const cls of sockets.values()) {
     layer.addChild(hubSocket(scene.centre.centre, rim, cls.startAngle, cls === active));
   }
+
+  return { portraitDrawn: false };
 }
 
 const HUB_LINE = 0xd9b86a;

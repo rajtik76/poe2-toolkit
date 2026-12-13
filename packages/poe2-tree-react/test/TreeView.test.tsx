@@ -541,4 +541,19 @@ describe('TreeView hub without centre art', () => {
     expect(sockets).toHaveLength(1);
     expect(sockets[0]?.strokes[0]).toMatchObject({ width: 2 });
   });
+
+  it('keeps the outline while the hub art has not loaded', async () => {
+    const ranger = { classId: 1, name: 'Ranger', startNode: 8, startAngle: 0.5, ringRotation: Math.PI / 2 + 0.5 };
+    // jsdom never loads an image, the same as a slow network or a missing file.
+    const sprites = { portrait: { url: '/centre/portrait-ranger.png' }, ringStatic: { url: '/centre/ring-static.png' } };
+
+    await act(async () => {
+      root.render(<TreeView scene={makeScene({ classes: [ranger] })} activeClassId={1} centreSprites={sprites} />);
+    });
+    await flush();
+
+    const [band] = latestApp()?.stage.children[0]?.children[0]?.children as FakeGraphics[];
+
+    expect(band?.drawn[0]).toEqual(['circle', 0, 0, 900]);
+  });
 });
