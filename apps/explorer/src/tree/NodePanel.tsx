@@ -3,6 +3,7 @@ import type { BuildAllocation, PlacedConnection, PlacedEffect, PlacedNode, TreeN
 import type { GggTreeJson } from '@poe2-toolkit/tree-core/ggg';
 import type { ReactNode } from 'react';
 import { CONNECTIONS_HOW_IT_WORKS, nodeHowItWorks } from '../docs/howItWorks';
+import { ToolkitIntroBlock } from '../docs/ToolkitIntroBlock';
 import { CaptionedJson } from '../inspector/CaptionedJson';
 import { ImageStrip } from '../inspector/ImageStrip';
 import type { StripImage } from '../inspector/ImageStrip';
@@ -57,9 +58,12 @@ export function NodePanel({ stages, sprites, patch, allocation, onHide }: NodePa
 
   if (stages === null) {
     body = (
-      <DetailHead badges={['No selection']} title="No node picked" onHide={onHide}>
-        <p>Pick a node in the tree or the list.</p>
-      </DetailHead>
+      <>
+        <DetailHead badges={['No selection']} title="No node picked" onHide={onHide}>
+          <p>Pick a node in the tree or the list.</p>
+        </DetailHead>
+        <ToolkitIntroBlock />
+      </>
     );
   } else if (stages.exported === undefined && stages.core === undefined) {
     body = (

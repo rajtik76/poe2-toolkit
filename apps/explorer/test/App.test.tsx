@@ -131,6 +131,13 @@ describe('TreeScreen', () => {
     expect(host.querySelector('.stats .ui-label')?.textContent).toBe('6 nodes');
     expect(heading(host)).toBe('No node picked');
     expect(badges(host)).toEqual(['No selection']);
+    expect([...host.querySelectorAll('.toolkit-intro li strong')].map((tab) => tab.textContent)).toEqual([
+      '01 Extractor',
+      '02 Core',
+      '03 Scene',
+      '04 Code',
+      '05 Docs',
+    ]);
     expect(toggle(host, 'Art').getAttribute('aria-checked')).toBe('true');
     expect(host.querySelector('.ui-switch-state')?.textContent).toBe('Off');
     expect(view.props?.focus).toBeNull();

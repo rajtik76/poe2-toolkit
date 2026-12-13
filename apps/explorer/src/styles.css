@@ -425,7 +425,46 @@
   color: var(--soft);
 }
 
-.how-it-works .how-links {
+/* The tour of the toolkit while nothing is picked: the stage tabs in order, one line each. */
+
+.toolkit-intro {
+  margin: 16px 20px;
+  padding: 4px 12px 10px;
+  border-left: 3px solid var(--orange);
+}
+
+.toolkit-intro p {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--soft);
+}
+
+.toolkit-intro ol {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.toolkit-intro li {
+  display: grid;
+  grid-template-columns: 7.5em 1fr;
+  gap: 10px;
+  padding: 6px 0;
+  font-size: 13px;
+  line-height: 1.45;
+  border-top: 1px solid var(--line-faint);
+}
+
+.toolkit-intro li strong {
+  font: 500 12px var(--mono);
+}
+
+.toolkit-intro li span {
+  color: var(--soft);
+}
+
+:is(.how-it-works, .toolkit-intro) .how-links {
   display: flex;
   flex-wrap: wrap;
   gap: 16px;

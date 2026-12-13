@@ -14,18 +14,25 @@ import {
   sourceUrl,
 } from '../src/docs/howItWorks';
 import type { HowItWorks } from '../src/docs/howItWorks';
+import { INTRO_README, introReadmeUrl } from '../src/docs/toolkitIntro';
 
-const TREE_CORE = fileURLToPath(new URL('../../../packages/poe2-tree-core/', import.meta.url));
+const REPO = fileURLToPath(new URL('../../../', import.meta.url));
+const TREE_CORE = `${REPO}packages/poe2-tree-core/`;
 
 /** GitHub's anchor for a heading: lower case, punctuation dropped, spaces to hyphens. */
 function anchorOf(heading: string): string {
   return heading.toLowerCase().replace(/[^a-z0-9 -]/g, '').replace(/ /g, '-');
 }
 
-const README_ANCHORS = readFileSync(`${TREE_CORE}README.md`, 'utf8')
-  .split('\n')
-  .filter((line) => line.startsWith('#'))
-  .map((line) => anchorOf(line.replace(/^#+\s*/, '')));
+/** The anchors of every heading in a Markdown file under the repo root. */
+function anchorsIn(file: string): string[] {
+  return readFileSync(`${REPO}${file}`, 'utf8')
+    .split('\n')
+    .filter((line) => line.startsWith('#'))
+    .map((line) => anchorOf(line.replace(/^#+\s*/, '')));
+}
+
+const README_ANCHORS = anchorsIn('packages/poe2-tree-core/README.md');
 
 const KINDS: NodeKind[] = [
   'normal',
@@ -68,17 +75,17 @@ describe('the notes of the classes sheet', () => {
 
 describe('further reading', () => {
   it('points at a heading that exists in the file it names', () => {
-    const REPO = fileURLToPath(new URL('../../../', import.meta.url));
-
     for (const link of CONNECTIONS_HOW_IT_WORKS.also ?? []) {
-      const [file, anchor] = link.path.split('#');
-      const anchors = readFileSync(`${REPO}${file}`, 'utf8')
-        .split('\n')
-        .filter((line) => line.startsWith('#'))
-        .map((line) => anchorOf(line.replace(/^#+\s*/, '')));
-
-      expect(anchors).toContain(anchor);
+      const [file = '', anchor] = link.path.split('#');
+      expect(anchorsIn(file)).toContain(anchor);
       expect(repoUrl(link.path)).toBe(`https://github.com/rajtik76/poe2-toolkit/blob/main/${link.path}`);
     }
+  });
+});
+
+describe('the tour of the toolkit', () => {
+  it('points at a heading that exists in the root README', () => {
+    expect(anchorsIn('README.md')).toContain(INTRO_README.anchor);
+    expect(introReadmeUrl()).toBe('https://github.com/rajtik76/poe2-toolkit#how-it-fits-together');
   });
 });
