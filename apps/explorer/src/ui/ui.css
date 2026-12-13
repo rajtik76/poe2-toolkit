@@ -205,7 +205,11 @@
 }
 
 .ui-tabs [role='tab'] {
+  display: flex;
   flex: 1;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
   min-height: 44px;
   font: 500 12px var(--mono);
   text-transform: uppercase;
@@ -220,6 +224,15 @@
 .ui-tabs [role='tab'][aria-selected='true'] {
   color: var(--ink);
   background: var(--paper);
+}
+
+/* The number in front of a tab's label: grey, orange on the picked tab. Shared by the sheet tabs and the stage tabs. */
+.ui-number {
+  color: var(--muted);
+}
+
+:is([aria-selected='true'], [aria-current='page']) > .ui-number {
+  color: var(--orange);
 }
 
 /* Code: a classic editor scheme on an opaque ground, apart from the brand colours, so data reads as code. */

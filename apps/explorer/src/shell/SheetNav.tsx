@@ -1,5 +1,6 @@
 import { ExternalLink } from '../ui/ExternalLink';
 import { Label } from '../ui/Label';
+import { Numbered } from '../ui/Numbered';
 import { AUTHOR_SITE, TOOLKIT_REPO } from './links';
 
 /** The screens of the explorer, numbered like the sheets of a drawing set. Only the tree is built so far. */
@@ -22,11 +23,11 @@ export function SheetNav({ patch }: { patch: string | null }) {
       {SHEETS.map((sheet) =>
         sheet.ready ? (
           <a key={sheet.number} href="./" className="sheet-tab" aria-current="page">
-            <span className="sheet-number">{sheet.number}</span> {sheet.label}
+            <Numbered number={sheet.number}>{sheet.label}</Numbered>
           </a>
         ) : (
           <span key={sheet.number} className="sheet-tab" aria-disabled="true" title="Not built yet">
-            <span className="sheet-number">{sheet.number}</span> {sheet.label}
+            <Numbered number={sheet.number}>{sheet.label}</Numbered>
           </span>
         ),
       )}

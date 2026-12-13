@@ -23,10 +23,10 @@ export interface NodeStages {
 }
 
 const TABS = [
-  { key: 'extractor', label: '01 Extractor' },
-  { key: 'core', label: '02 Core' },
-  { key: 'scene', label: '03 Scene' },
-  { key: 'code', label: 'Code' },
+  { key: 'extractor', number: '01', label: 'Extractor' },
+  { key: 'core', number: '02', label: 'Core' },
+  { key: 'scene', number: '03', label: 'Scene' },
+  { key: 'code', number: '04', label: 'Code' },
 ] as const;
 
 type TabKey = (typeof TABS)[number]['key'];

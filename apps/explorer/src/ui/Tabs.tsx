@@ -1,8 +1,11 @@
 import type { ReactNode } from 'react';
+import { Numbered } from './Numbered';
 
 export interface Tab<K extends string> {
   key: K;
   label: string;
+  /** Shown in front of the label, as on the sheet tabs. */
+  number: string;
 }
 
 export function Tabs<K extends string>({
@@ -27,7 +30,7 @@ export function Tabs<K extends string>({
             aria-selected={tab.key === active}
             onClick={() => onChange(tab.key)}
           >
-            {tab.label}
+            <Numbered number={tab.number}>{tab.label}</Numbered>
           </button>
         ))}
       </div>

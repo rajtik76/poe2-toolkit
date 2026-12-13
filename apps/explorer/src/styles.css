@@ -119,14 +119,6 @@
   cursor: default;
 }
 
-.sheet-number {
-  color: var(--muted);
-}
-
-.sheet-tab[aria-current='page'] .sheet-number {
-  color: var(--orange);
-}
-
 .patch {
   display: flex;
   gap: 10px;
