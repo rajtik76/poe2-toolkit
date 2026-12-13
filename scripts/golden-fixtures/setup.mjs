@@ -4,6 +4,7 @@
 //   node scripts/golden-fixtures/setup.mjs             # fetch/reuse the extract
 //   node scripts/golden-fixtures/setup.mjs --bless      # + (re)generate golden fixtures
 //   node scripts/golden-fixtures/setup.mjs --patch 4.5.5.1 --bless
+//   node scripts/golden-fixtures/setup.mjs --tables-from @poe2-toolkit/tree-extractor   # only the tables it reads
 //
 // Env paths the suites read (defaults already match, see docs/GOLDEN_FIXTURES.md):
 //   POE2_GGPK_EXTRACT, POE2_DATA_GOLDEN, POE2_TREE_GOLDEN, POE2_TREE_DATA
@@ -29,6 +30,15 @@ const patchOverride = patchFlagIndex >= 0 ? args[patchFlagIndex + 1] : undefined
 
 const manifest = JSON.parse(readFileSync(join(SCRIPT_DIR, 'config.json'), 'utf8'));
 const pinned = patchOverride || manifest.patch || 'latest';
+const tablesFromIndex = args.indexOf('--tables-from');
+const tablesFrom = tablesFromIndex >= 0 ? args[tablesFromIndex + 1] : undefined;
+
+if (tablesFrom && bless) {
+  throw new Error('--bless runs every extractor, so it needs every table: drop --tables-from');
+}
+
+// An extractor package names the tables it reads (GGPK_TABLES); decoding only those spares a build that needs one.
+const tables = tablesFrom ? await tablesOf(tablesFrom) : manifest.tables;
 
 // "latest" (default) asks the patch server what it serves now. A literal pin 404s as soon as GGG ships an update, so it is opt-in.
 const patch = pinned === 'latest' ? await livePatch() : pinned;
@@ -53,6 +63,19 @@ async function livePatch() {
   return version;
 }
 
+/** The manifest's entries for the tables a package reads. Its dist/ must be built, like patch-version's above. */
+async function tablesOf(pkg) {
+  const { GGPK_TABLES } = await import(pkg);
+  const picked = manifest.tables.filter((table) => GGPK_TABLES.includes(table.name));
+  const missing = GGPK_TABLES.filter((name) => !picked.some((table) => table.name === name));
+
+  if (missing.length > 0) {
+    throw new Error(`config.json lists no columns for ${missing.join(', ')}, which ${pkg} reads`);
+  }
+
+  return picked;
+}
+
 function step(label, command, cmdArgs, options = {}) {
   console.log(`\n▶ ${label}`);
   execFileSync(command, cmdArgs, { stdio: 'inherit', ...options });
@@ -63,7 +86,7 @@ function tablesReady() {
 
   const extractPatch = JSON.parse(readFileSync(join(EXTRACT_DIR, 'config.json'), 'utf8')).patch;
 
-  return extractPatch === patch && existsSync(join(EXTRACT_DIR, 'tables/English/PassiveSkills.json'));
+  return extractPatch === patch && tables.every((table) => existsSync(join(EXTRACT_DIR, `tables/English/${table.name}.json`)));
 }
 
 if (tablesReady()) {
@@ -72,7 +95,7 @@ if (tablesReady()) {
   mkdirSync(EXTRACT_DIR, { recursive: true });
   writeFileSync(
     join(EXTRACT_DIR, 'config.json'),
-    JSON.stringify({ patch, translations: manifest.translations, files: manifest.files, tables: manifest.tables }, null, 2),
+    JSON.stringify({ patch, translations: manifest.translations, files: manifest.files, tables }, null, 2),
   );
   step(`export GGPK tables for patch ${patch}`, 'node', [join(SCRIPT_DIR, 'run-pathofexile-dat.mjs')], {
     cwd: EXTRACT_DIR,

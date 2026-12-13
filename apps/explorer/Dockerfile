@@ -1,10 +1,14 @@
+# syntax=docker/dockerfile:1
+
 # The explorer as a static site, with the passive tree extracted while the image builds. The data comes from GGG's
 # patch CDN for the patch live at build time, so nothing from the game is ever committed. Build from the repo root
 # (the workspace and the extractors live there):
 #
 #   docker build -f apps/explorer/Dockerfile .
 #
-# A new patch needs a build without the layer cache (Coolify: force deploy), or the extract layer is reused.
+# A new patch needs a build without the layer cache (Coolify: force deploy), or the extract layer is reused. That
+# build downloads the game files afresh. Any other rebuild, as after a push, finds them in a build cache that
+# outlives the image: it extracts again but downloads nothing.
 
 FROM node:22-bookworm-slim AS build
 
@@ -14,13 +18,16 @@ COPY . .
 
 RUN npm ci --no-audit --no-fund
 
-# The extractors' CLIs and the patch-version client run from their dist/. npm ci links a workspace bin only when its
-# target exists, so the bins are linked again once dist/ is there.
-RUN npm run build && npm rebuild --ignore-scripts
+# Only the packages the tree needs: the extractor's CLI and the patch-version client run from their dist/. npm ci links
+# a workspace bin only when its target exists, so the bins are linked again once dist/ is there.
+RUN npm run build:tree && npm rebuild --ignore-scripts
 
-# Decoded GGPK tables for the live patch into .ggpk-extract/, then the tree with its art into public/data/tree/.
-# The bundle cache starts empty here, so letting the extract reset it costs nothing.
-RUN node scripts/golden-fixtures/setup.mjs \
+# The GGPK tables the tree extractor reads, decoded for the live patch into .ggpk-extract/, then the tree with its art
+# into public/data/tree/.
+# setup.mjs keeps the tables when they are already for the live patch; the extract reads the bundles it has and
+# resets the cache only for a new patch, which the flag allows. The cache is locked, so two builds never share it.
+RUN --mount=type=cache,id=poe2-explorer-ggpk,target=/repo/.ggpk-extract,sharing=locked \
+    node scripts/golden-fixtures/setup.mjs --tables-from @poe2-toolkit/tree-extractor \
     && npm run data -w @poe2-toolkit/explorer -- --allow-cache-reset
 
 RUN npm run build -w @poe2-toolkit/explorer
