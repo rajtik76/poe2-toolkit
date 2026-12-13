@@ -78,8 +78,17 @@ describe('GemsScreen', () => {
       '04 Code',
       '05 Docs',
     ]);
-    expect(pre(host)).toContain('"packed": 2');
-    expect(host.querySelectorAll('.detail pre')[1]?.textContent).toContain('extractGems(source)');
+    expect(pre(host)).toContain('"hoverFallback": "UI/HoverEmpty"');
+    expect([...host.querySelectorAll('.detail .art-strip span')].map((span) => span.textContent)).toEqual([
+      'UI/Title.png',
+      'UI/TitleLineage.png',
+      'UI/HoverEmpty.png',
+      'UI/LineBg.png',
+      'UI/Separator.png',
+      'UI/IconFrame.png',
+    ]);
+    expect(host.querySelectorAll('.detail pre')[1]?.textContent).toContain('"packed": 2');
+    expect(host.querySelectorAll('.detail pre')[2]?.textContent).toContain('extractGems(source)');
     expect(host.querySelectorAll('.gem-grid li')).toHaveLength(4);
     expect(host.querySelector('.gem-grid .gem-icon')?.tagName).toBe('SPAN');
     expect(host.querySelector('.gem-grid [aria-label="Ice Nova"] img')?.getAttribute('src')).toBe(
@@ -117,6 +126,10 @@ describe('GemsScreen', () => {
       '/d/gems/icons/Art/2DArt/UIImages/InGame/SmartHover/GemHoverImage/GemHoverImageIceNova.png',
     );
     expect(card().querySelector('.gem-tags')?.textContent).toBe('Spell, Cold');
+    expect((card() as HTMLElement).style.getPropertyValue('--gem-title')).toBe('url("/d/gems/icons/UI/Title.png")');
+    expect((card() as HTMLElement).style.getPropertyValue('--gem-line-bg')).toBe('url("/d/gems/icons/UI/LineBg.png")');
+    expect(card().querySelector('.gem-icon-frame')?.getAttribute('src')).toBe('/d/gems/icons/UI/IconFrame.png');
+    expect(card().querySelector('.gem-separator')?.getAttribute('src')).toBe('/d/gems/icons/UI/Separator.png');
     expect(card().textContent).toContain('Deals 6 to 8 Cold Damage');
     expect(card().textContent).toContain('20% more Damage');
     expect(card().querySelector('.gem-description')?.textContent).toBe('Conjure a wave of ice.');
@@ -164,7 +177,9 @@ describe('GemsScreen', () => {
     expect(host.querySelector('.gem-card')?.textContent).not.toContain('Numbers');
     // No skill icon: the card shows its item art.
     expect(host.querySelector('.gem-card .gem-icon')?.getAttribute('src')).toBe('/d/gems/icons/Art/2DItems/Gems/Support/Fire.png');
-    expect(host.querySelector('.gem-card .gem-hover')).toBeNull();
+    // No hover art of its own: the tooltip's fallback, and the lineage title bar.
+    expect(host.querySelector('.gem-card .gem-hover')?.getAttribute('src')).toBe('/d/gems/icons/UI/HoverEmpty.png');
+    expect(host.querySelector<HTMLElement>('.gem-card')?.style.getPropertyValue('--gem-title')).toBe('url("/d/gems/icons/UI/TitleLineage.png")');
     expect(host.querySelector('.gem-card .gem-description')).toBeNull();
     expect([...host.querySelectorAll('.art-strip span')].map((span) => span.textContent)).toEqual(['Art/2DItems/Gems/Support/Fire.png']);
     click(tab(host, 'Code'));

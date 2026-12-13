@@ -1,4 +1,4 @@
-import type { Gem, GemRequirement, GemScaling } from '@poe2-toolkit/gem-extractor';
+import type { Gem, GemRequirement, GemScaling, GemTooltipArt } from '@poe2-toolkit/gem-extractor';
 
 const gem = (fields: Partial<Gem> & Pick<Gem, 'name' | 'kind' | 'color'>): Gem => ({
   tags: [],
@@ -7,6 +7,7 @@ const gem = (fields: Partial<Gem> & Pick<Gem, 'name' | 'kind' | 'color'>): Gem =
   icon: null,
   hoverImage: null,
   itemArt: null,
+  lineage: false,
   ...fields,
 });
 
@@ -31,6 +32,7 @@ export function gemsJson(): Record<string, Gem> {
       color: 'r',
       tags: ['Support', 'Fire'],
       itemArt: 'Art/2DItems/Gems/Support/Fire.dds',
+      lineage: true,
     }),
     // Its icon is its item art, one file under both fields.
     SkillGemSummonSpectre: gem({
@@ -91,6 +93,18 @@ export function scalingJson(): Record<string, GemScaling> {
   };
 }
 
+/** gem_tooltip_art.json: short stand-ins for the sprite names. */
+export function tooltipArtJson(): GemTooltipArt {
+  return {
+    title: 'UI/Title',
+    titleLineage: 'UI/TitleLineage',
+    hoverFallback: 'UI/HoverEmpty',
+    statLineBg: 'UI/LineBg',
+    separator: 'UI/Separator',
+    iconFrame: 'UI/IconFrame',
+  };
+}
+
 /** The gems folder scripts/extract-data.mjs writes, by URL under `base`. */
 export function gemFiles(base = '/d/gems'): Record<string, unknown> {
   return {
@@ -98,6 +112,7 @@ export function gemFiles(base = '/d/gems'): Record<string, unknown> {
     [`${base}/gems.json`]: gemsJson(),
     [`${base}/gem_requirements.json`]: requirementsJson(),
     [`${base}/gem_scaling.json`]: scalingJson(),
+    [`${base}/gem_tooltip_art.json`]: tooltipArtJson(),
     [`${base}/report.json`]: { packed: 2, missing: 0 },
   };
 }

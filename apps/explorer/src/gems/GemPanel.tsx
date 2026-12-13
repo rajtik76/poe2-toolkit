@@ -6,6 +6,7 @@ import { GEMS_INTRO } from '../docs/toolkitIntro';
 import { ToolkitIntroBlock } from '../docs/ToolkitIntroBlock';
 import { CaptionedJson } from '../inspector/CaptionedJson';
 import { ImageStrip } from '../inspector/ImageStrip';
+import type { StripImage } from '../inspector/ImageStrip';
 import { CodeView } from '../inspector/JsonView';
 import { DetailHead, DetailPanel, StageTabs } from '../inspector/StagePanel';
 import { bundleCode, gemCode } from './gemCode';
@@ -25,14 +26,23 @@ export interface GemPanelProps {
   onHide: () => void;
 }
 
-/** The bundle before any gem is picked: the tour of the tabs, the icon report and the calls behind it all. */
-function BundleBody({ source, onHide }: Pick<GemPanelProps, 'source' | 'onHide'>) {
+/** The art of one or more references, each file once, under the name iconFile gives it. */
+function stripOf(references: readonly (string | null)[], artUrl: (reference: string) => string): StripImage[] {
+  return [...new Set(references)].flatMap((reference) =>
+    reference === null ? [] : [{ name: iconFile(reference), src: artUrl(reference) }],
+  );
+}
+
+/** The bundle before any gem is picked: the tour of the tabs, the tooltip art, the icon report and the calls behind it. */
+function BundleBody({ source, artUrl, onHide }: Pick<GemPanelProps, 'source' | 'artUrl' | 'onHide'>) {
   return (
     <>
       <DetailHead badges={['bundle']} title="Gem bundle" onHide={onHide}>
         <p>Pick a gem in the list or by its icon.</p>
       </DetailHead>
       <ToolkitIntroBlock intro={GEMS_INTRO} />
+      <CaptionedJson caption="GemTooltipArt · gem_tooltip_art.json: the art every gem tooltip is drawn with" value={source.tooltipArt} />
+      <ImageStrip caption="icons/ · the tooltip art as buildGemIcons decoded it" images={stripOf(Object.values(source.tooltipArt), artUrl)} />
       <CaptionedJson caption="GemIconsResult.report · what buildGemIcons decoded and what it skipped" value={source.report} />
       <p className="caption">The calls behind the whole bundle</p>
       <CodeView code={bundleCode(source.patch)} />
@@ -55,9 +65,7 @@ function GemBody({ source, gemKey, level, hasRequirement, artUrl, onHide }: GemP
   const requirement = source.requirements[gemKey];
   const scaling = source.scaling[gemKey];
   // A gem can use one file twice (Oisín's Oath: its icon is its item art), so each file shows once.
-  const art = [...new Set([gem.icon, gem.hoverImage, gem.itemArt])].flatMap((reference) =>
-    reference === null ? [] : [{ name: iconFile(reference), src: artUrl(reference) }],
-  );
+  const art = stripOf([gem.icon, gem.hoverImage, gem.itemArt], artUrl);
 
   return (
     <>
@@ -92,7 +100,7 @@ export function GemPanel(props: GemPanelProps) {
   let body: ReactNode;
 
   if (props.gemKey === null) {
-    body = <BundleBody source={props.source} onHide={props.onHide} />;
+    body = <BundleBody source={props.source} artUrl={props.artUrl} onHide={props.onHide} />;
   } else {
     body = <GemBody {...props} gemKey={props.gemKey} />;
   }

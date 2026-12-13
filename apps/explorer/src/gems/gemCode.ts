@@ -43,7 +43,10 @@ scaling?.qualityStats; // GemStatLine[], at 20 quality
 // Its PNGs, under the file name the decoders key them by
 ${artLine('icon', gem.icon)}
 ${artLine('hoverImage', gem.hoverImage)}
-${artLine('itemArt', gem.itemArt)}${formula}`;
+${artLine('itemArt', gem.itemArt)}
+
+// The tooltip's title bar: the lineage one for a lineage gem
+icons.icons[iconFile(data.tooltipArt.${gem.lineage ? 'titleLineage' : 'title'})]; // gem.lineage is ${gem.lineage}${formula}`;
 }
 
 /** The calls behind the whole bundle: the extract, its two steps, the CLI and the tables it reads. */
@@ -53,16 +56,18 @@ export function bundleCode(patch: string): string {
 data.gems; // Record<string, Gem>
 data.requirements; // Record<string, GemRequirement>
 data.scaling; // Record<string, GemScaling>
+data.tooltipArt; // GemTooltipArt: sprite names of the art every gem tooltip is drawn with
 icons.report; // { packed, missing }: what buildGemIcons decoded and what it skipped
 
 // The same in two steps
-import { buildGemIcons, buildGems, GGPK_TABLES, stripBbcode } from '@poe2-toolkit/gem-extractor';
+import { buildGemIcons, buildGems, GEM_TOOLTIP_ART, GGPK_TABLES, stripBbcode } from '@poe2-toolkit/gem-extractor';
 const gems = await buildGems(source); // GemData
 const pngs = await buildGemIcons(source, gems); // GemIconsResult
 
 GGPK_TABLES; // the tables it reads, for a caller that decodes them itself
+GEM_TOOLTIP_ART; // the same names as data.tooltipArt, without an extract
 stripBbcode('[Cold|Cold Damage]'); // 'Cold Damage', the markup the descriptions lose
 
-// Or the CLI: gems.json, gem_requirements.json, gem_scaling.json and icons/
+// Or the CLI: gems.json, gem_requirements.json, gem_scaling.json, gem_tooltip_art.json and icons/
 // poe2-gem-extract --patch latest --tables ./tables/English --cache ./.cache --out ./out/gems`;
 }

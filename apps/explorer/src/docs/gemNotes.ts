@@ -77,6 +77,14 @@ export const ICONS_NOTE: HowItWorks = {
   also: [ART],
 };
 
+export const TOOLTIP_ART_NOTE: HowItWorks = {
+  pkg: PKG,
+  text: "The tooltip's own art (title bar, the background of a gem with no hover image, the stat line band, separator, icon frame) is in no table. tooltipArt names the sprites Path of Building's tooltip draws; lineage picks the title bar.",
+  readme: 'data-the-gems-gemdata',
+  source: 'buildGems.ts',
+  also: [ART],
+};
+
 /** The notes that apply to a gem, in the order of its tabs. */
 export function gemNotes(gem: Gem, scaling: GemScaling | undefined): HowItWorks[] {
   return [
@@ -87,5 +95,6 @@ export function gemNotes(gem: Gem, scaling: GemScaling | undefined): HowItWorks[
     SCALING_NOTE,
     ...(scaling?.levels.some((level) => level.additionalStatSets) ? [STAT_SETS_NOTE] : []),
     ICONS_NOTE,
+    TOOLTIP_ART_NOTE,
   ];
 }

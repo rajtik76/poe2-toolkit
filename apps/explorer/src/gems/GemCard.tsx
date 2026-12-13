@@ -1,4 +1,5 @@
-import type { Gem, GemLevel, GemLevelScaling, GemStatLine } from '@poe2-toolkit/gem-extractor';
+import type { Gem, GemLevel, GemLevelScaling, GemStatLine, GemTooltipArt } from '@poe2-toolkit/gem-extractor';
+import type { CSSProperties } from 'react';
 import { StatBlock } from '../inspector/StatBlock';
 import { Badge } from '../ui/Badge';
 import { IconButton } from '../ui/IconButton';
@@ -13,6 +14,8 @@ export interface GemCardProps {
   requirement: GemLevel | undefined;
   scaling: GemLevelScaling | undefined;
   qualityStats: readonly GemStatLine[];
+  /** The art every gem tooltip is drawn with. */
+  tooltipArt: GemTooltipArt;
   artUrl: (reference: string) => string;
   /** Closes the card, back to every listed gem: the same as picking the bundle. */
   onClose: () => void;
@@ -38,10 +41,10 @@ function Fields({ label, fields, compact = false }: { label: string; fields: Rec
 const lines = (stats: readonly GemStatLine[]) => stats.map((stat) => stat.text);
 
 /**
- * The gem as one card: its art, its words and its numbers at the picked level. Every value comes straight from the
- * extractor's three maps; the card only lays them out.
+ * The gem as one card: its art, its words and its numbers at the picked level, drawn with the game's tooltip art.
+ * Every value comes straight from the extractor's output; the card only lays it out.
  */
-export function GemCard({ gem, level, requirement, scaling, qualityStats, artUrl, onClose }: GemCardProps) {
+export function GemCard({ gem, level, requirement, scaling, qualityStats, tooltipArt, artUrl, onClose }: GemCardProps) {
   const numbers = scaling && {
     cost: scaling.cost,
     castTime: scaling.castTime,
@@ -51,11 +54,22 @@ export function GemCard({ gem, level, requirement, scaling, qualityStats, artUrl
     attackCritChance: scaling.attackCritChance,
   };
 
+  // The tooltip's own art goes where Path of Building draws it: the title bar behind the name (the lineage one for a
+  // lineage gem), the fallback behind a gem with no hover image, the frame round the icon, the band behind every
+  // other stat line. The stat band is a CSS variable, since the lines are the shared StatBlock's.
+  const art = {
+    '--gem-title': `url("${artUrl(gem.lineage ? tooltipArt.titleLineage : tooltipArt.title)}")`,
+    '--gem-line-bg': `url("${artUrl(tooltipArt.statLineBg)}")`,
+  } as CSSProperties;
+
   return (
-    <article className="gem-card">
-      {gem.hoverImage !== null && <img className="gem-hover" src={artUrl(gem.hoverImage)} alt="" />}
+    <article className="gem-card" style={art}>
+      <img className="gem-hover" src={artUrl(gem.hoverImage ?? tooltipArt.hoverFallback)} alt="" />
       <header className="gem-card-head">
-        <GemIcon gem={gem} url={artUrl} />
+        <span className="gem-icon-framed">
+          <GemIcon gem={gem} url={artUrl} />
+          <img className="gem-icon-frame" src={artUrl(tooltipArt.iconFrame)} alt="" />
+        </span>
         <div>
           <div className="badges">
             <Badge>{gem.kind}</Badge>
@@ -71,6 +85,7 @@ export function GemCard({ gem, level, requirement, scaling, qualityStats, artUrl
           </svg>
         </IconButton>
       </header>
+      <img className="gem-separator" src={artUrl(tooltipArt.separator)} alt="" />
       {requirement && <Fields label={`Requires · level ${level}`} fields={{ ...requirement }} compact />}
       {numbers && <Fields label={`Numbers · level ${level}`} fields={numbers} />}
       {scaling && <StatBlock label="Stats · game text" stats={lines(scaling.stats)} />}

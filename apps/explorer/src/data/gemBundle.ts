@@ -1,4 +1,4 @@
-import type { Gem, GemIconsResult, GemRequirement, GemScaling } from '@poe2-toolkit/gem-extractor';
+import type { Gem, GemIconsResult, GemRequirement, GemScaling, GemTooltipArt } from '@poe2-toolkit/gem-extractor';
 import { iconFile } from '@poe2-toolkit/ggpk/icon-file';
 import { isRecord } from './fetchers';
 import type { Fetchers } from './fetchers';
@@ -13,20 +13,30 @@ export interface GemSource {
   requirements: Record<string, GemRequirement>;
   /** gem_scaling.json: `GemData.scaling`. */
   scaling: Record<string, GemScaling>;
+  /** gem_tooltip_art.json: `GemData.tooltipArt`, the art every gem tooltip is drawn with. */
+  tooltipArt: GemTooltipArt;
   /** report.json: `GemIconsResult.report`, which the CLI only prints. */
   report: GemIconsResult['report'];
 }
 
-const FILES = ['meta', 'gems', 'gem_requirements', 'gem_scaling', 'report'] as const;
+const FILES = ['meta', 'gems', 'gem_requirements', 'gem_scaling', 'gem_tooltip_art', 'report'] as const;
 
 export async function loadGemSource(base: string, fetchers: Fetchers): Promise<GemSource> {
-  const [meta, gems, requirements, scaling, report] = await Promise.all(FILES.map((name) => fetchers.json(`${base}/${name}.json`)));
+  const [meta, gems, requirements, scaling, tooltipArt, report] = await Promise.all(FILES.map((name) => fetchers.json(`${base}/${name}.json`)));
 
   if (!isRecord(meta) || typeof meta.patch !== 'string') {
     throw new Error('meta.json has no patch');
   }
 
-  for (const [name, value] of [['gems', gems], ['gem_requirements', requirements], ['gem_scaling', scaling], ['report', report]] as const) {
+  const files = [
+    ['gems', gems],
+    ['gem_requirements', requirements],
+    ['gem_scaling', scaling],
+    ['gem_tooltip_art', tooltipArt],
+    ['report', report],
+  ] as const;
+
+  for (const [name, value] of files) {
     if (!isRecord(value)) {
       throw new Error(`${name}.json is not an object`);
     }
@@ -37,6 +47,7 @@ export async function loadGemSource(base: string, fetchers: Fetchers): Promise<G
     gems: gems as GemSource['gems'],
     requirements: requirements as GemSource['requirements'],
     scaling: scaling as GemSource['scaling'],
+    tooltipArt: tooltipArt as GemSource['tooltipArt'],
     report: report as GemSource['report'],
   };
 }

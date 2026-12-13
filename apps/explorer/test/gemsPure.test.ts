@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Fetchers } from '../src/data/fetchers';
 import { gemArtUrl, loadGemSource } from '../src/data/gemBundle';
-import { gemNotes, ICONS_NOTE, STAT_SETS_NOTE, SUPPORT_NOTE, TEMPLATE_NOTE } from '../src/docs/gemNotes';
+import { gemNotes, ICONS_NOTE, STAT_SETS_NOTE, SUPPORT_NOTE, TEMPLATE_NOTE, TOOLTIP_ART_NOTE } from '../src/docs/gemNotes';
 import { bundleCode, gemCode } from '../src/gems/gemCode';
 import { findGems, gemEntries, levelsOf, shownLevel, valuesOf } from '../src/gems/gemQuery';
 import { readGemPick, withGemPick } from '../src/gems/urlState';
@@ -19,6 +19,7 @@ describe('loadGemSource', () => {
     expect(source.patch).toBe('1.0.0.2');
     expect(Object.keys(source.gems)).toHaveLength(4);
     expect(source.report).toEqual({ packed: 2, missing: 0 });
+    expect(source.tooltipArt.title).toBe('UI/Title');
   });
 
   it('refuses a meta.json without a patch, or a file that is no object', async () => {
@@ -111,6 +112,8 @@ describe('gemCode', () => {
     expect(code).toContain('requirement?.levels[20]');
     expect(code).toContain('icons.icons[iconFile(gem.hoverImage)]');
     expect(code).toContain('icons.icons[iconFile(gem.itemArt)]');
+    expect(code).toContain('iconFile(data.tooltipArt.title)');
+    expect(gemCode('SupportGemFire', gemsJson().SupportGemFire!, 1, true, 'p')).toContain('iconFile(data.tooltipArt.titleLineage)');
     expect(code).toContain('gem.req.int');
 
     const bare = gemCode('SkillGemBare', gemsJson().SkillGemBare!, 1, true, 'p');
@@ -128,6 +131,8 @@ describe('gemCode', () => {
     expect(code).toContain('buildGemIcons(source, gems)');
     expect(code).toContain('GGPK_TABLES');
     expect(code).toContain('stripBbcode');
+    expect(code).toContain('data.tooltipArt');
+    expect(code).toContain('gem_tooltip_art.json');
     expect(code).toContain('poe2-gem-extract');
   });
 });
@@ -141,6 +146,6 @@ describe('gemNotes', () => {
     expect(gemNotes(gems.SupportGemFire!, scaling.SupportGemFire)).toContain(SUPPORT_NOTE);
     expect(gemNotes(gems.SupportGemFire!, scaling.SupportGemFire)).not.toContain(STAT_SETS_NOTE);
     expect(gemNotes(gems.SkillGemSummonSpectre!, undefined)).toContain(TEMPLATE_NOTE);
-    expect(gemNotes(gems.SkillGemBare!, undefined).at(-1)).toBe(ICONS_NOTE);
+    expect(gemNotes(gems.SkillGemBare!, undefined).slice(-2)).toEqual([ICONS_NOTE, TOOLTIP_ART_NOTE]);
   });
 });
