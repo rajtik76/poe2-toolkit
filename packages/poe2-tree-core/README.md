@@ -524,7 +524,13 @@ adapter puts those on the connection as `arcCentre` and `arcOrbit`.
 - `kind: 'line'` from `a` to `b`, or `kind: 'arc'`: the minor arc around
   `arc.cx`/`arc.cy`, its radius taken from the endpoints, from `startAngle` to
   `endAngle`, with `clockwise` saying which way is the short one. No centre is
-  guessed: an edge the table gives none is a line.
+  guessed: an edge the table gives none is a line. `arc.orbit` is the orbit it
+  follows.
+- The arc's angles are `atan2(y − cy, x − cx)` in radians: 0 points along +x
+  and they grow toward +y, which is down in world and screen space. That is not
+  the node convention above (0 up). `clockwise` is true when the short way runs
+  toward smaller angles: clockwise with y up, counter-clockwise on screen. It is
+  the `anticlockwise` flag of a canvas or Pixi `arc()` call as it stands.
 - `active` once both ends are allocated. An active edge carries the
   `weaponSet` its ends share; an edge between two different sets is active in
   neither.

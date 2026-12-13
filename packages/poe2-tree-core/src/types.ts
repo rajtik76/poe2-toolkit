@@ -299,7 +299,12 @@ export interface PlacedConnection {
   /** Absent = basic/shared. */
   weaponSet?: WeaponSet;
   ascendancy?: string;
-  /** Arc only: centre, radius, signed sweep (radians), and the orbit it follows. */
+  /**
+   * Arc only: centre, radius, the orbit it follows, and the sweep from `startAngle` to `endAngle`. Angles are
+   * `atan2(y - cy, x - cx)` in radians, growing toward +y (down on screen). `clockwise` is true when the short way runs
+   * toward smaller angles: clockwise with y up, counter-clockwise on screen, so it is the `anticlockwise` flag of a
+   * canvas or Pixi `arc()` call as it stands.
+   */
   arc?: { cx: number; cy: number; radius: number; startAngle: number; endAngle: number; clockwise: boolean; orbit: number };
 }
 
