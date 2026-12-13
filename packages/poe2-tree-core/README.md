@@ -49,6 +49,8 @@ the main input, the main output, and the key concepts - not every field of the
 - [Interactive editing](#interactive-editing)
 - [Graphics: the sprite manifest](#graphics-the-sprite-manifest)
 - [Geometry rules](#geometry-rules)
+- [Node kinds](#node-kinds)
+- [The hub and the classes](#the-hub-and-the-classes)
 - [What gets filtered out](#what-gets-filtered-out)
 - [API reference](#api-reference)
 - [Design principles](#design-principles)
@@ -507,6 +509,76 @@ Everything the engine computes is derived from the data. The rules worth knowing
   far-flung cluster. The engine exposes the disc's `worldAnchor` so the renderer
   can translate it into the hub (how the game shows it) or leave it where the
   export put it.
+
+## Node kinds
+
+`classifyNode` gives each node one `kind`, the first that matches in this order;
+the kind picks its frame, its size in the `nodeTargetSize` table and how the
+renderer draws it.
+
+| Kind | What it is | Drawn as |
+| --- | --- | --- |
+| `ascendancyStart` | Root of an ascendancy disc, where the disc's paths begin. | A small diamond; it never costs a point. |
+| `ascendancyNormal`, `ascendancyNotable` | The nodes of an ascendancy disc (`ascendancyName` set). | Their own frames, on the disc wherever it is drawn (see [ascendancy discs](#ascendancy-discs)). |
+| `jewel` | A jewel socket. | A socket frame; a socketed jewel comes from `allocation.jewels` and is display only. |
+| `notable` | A notable passive. | A larger frame, often with a background pattern (`masteryEffects`). |
+| `mastery` | A mastery: the art behind a cluster of nodes. | No node: only its background pattern, lit (`active`) once any node linked to it is allocated. Its edges are dropped. |
+| `keystone` | A keystone. | The largest frame. |
+| `classStart` | A class's launch point on the hub rim. | Nothing: `buildScene` filters it out (see below). |
+| `attribute` | A generic +attribute node. | Its pick from `allocation.attributeChoices` (Str, Dex or Int), the generic "any" without one. |
+| `normal` | Any other passive. | The small frame. |
+
+A node's position is baked into the data; its size comes from the kind (see
+[Geometry rules](#geometry-rules)). What a build shows on a node (a class's
+override, an attribute pick, a variant's option) comes from `shownNode`.
+
+## The hub and the classes
+
+### Hub layers
+
+The hub is three images stacked at the centre, each drawn at its native size
+(the 2× rule is folded into the radii): the class portrait (`ring.artRadius`),
+the gold ring of the active class (`ring.activeRadius`), and the static ornate
+frame on top (`ring.frameRadius`). Those radii are half the extent of each
+sprite, transparent margin included, so no edge on screen sits there. The frame
+as it shows is `centre.rim`: its band (`inner`, `outer`) and the six sockets the
+class starts sit in (`socketReach`, `socketHalfAngle`), measured on GGG's art
+since the data does not carry them. A renderer without the art draws `rim`.
+`hubBounds(scene)` frames the hub.
+
+Which images a build shows comes from `hubArt(data, classId, ascendancy?)`: the
+ascendancy's portrait, or the class's, and both rings, by the names
+tree-extractor writes them under in `centre/`. tree-react's `centreSprites`
+turns those names into its `centreSprites` prop.
+
+### Class anchors
+
+`centre.classes` has one `ClassAnchor` per playable class. `startAngle` is the
+direction from the hub centre to the class's start node, which is where the
+class sits on the rim and where its socket is. The gold ring turns onto the
+class by `ringRotation = π/2 + startAngle`: the quarter turn lines the ring
+art's own orientation up with that direction.
+
+### Ascendancy discs
+
+GGG bakes each ascendancy's nodes at a cluster thousands of units out from the
+tree. `AscendancyDef.worldAnchor` is the point of that cluster that lands on the
+hub centre when the disc is moved in, which puts its start on the class's
+socket axis. The game shows the active ascendancy inside the hub, so
+`ascendancyOffset(scene, ascendancy)` gives the shift that moves the disc there
+and `ascendancyDiscOwner` says whose disc and nodes it is: a replacing
+ascendancy (the Abyssal Lich) plays on the one it replaces (the Lich). A
+renderer draws only that disc; the others stay out of the main tree's bounds
+(`mainBounds`).
+
+### Class catalog
+
+`classCatalog(data)` lists the playable classes with their released
+ascendancies: display id (the build key, as Path of Building writes it), name,
+GGG internal id, what an ascendancy replaces, and the portrait names.
+`isPlayableClass` drops the PoE1 placeholder classes GGG still ships.
+tree-extractor writes the same list as `classes.json`, a few KB, so a picker, a
+label or a server in another language reads it without the tree.
 
 ## What gets filtered out
 
