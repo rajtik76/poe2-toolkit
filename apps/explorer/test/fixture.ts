@@ -1,3 +1,6 @@
+import { classCatalog } from '@poe2-toolkit/tree-core';
+import type { CatalogClass } from '@poe2-toolkit/tree-core';
+import { normalizeGggTree } from '@poe2-toolkit/tree-core/ggg';
 import type { GggTreeJson } from '@poe2-toolkit/tree-core/ggg';
 
 /** A miniature tree-extractor export: a Ranger start, three main-tree nodes and a Pathfinder disc. */
@@ -112,4 +115,9 @@ export function rawTree(): GggTreeJson {
     max_x: 16000,
     max_y: 2000,
   };
+}
+
+/** The classes.json tree-extractor writes for {@link rawTree}. */
+export function classesJson(): CatalogClass[] {
+  return classCatalog(normalizeGggTree(rawTree(), 'fixture'));
 }

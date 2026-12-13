@@ -1,14 +1,9 @@
 import type { BuildAllocation, PlacedEffect, PlacedNode, TreeNode } from '@poe2-toolkit/tree-core';
 import type { GggTreeJson } from '@poe2-toolkit/tree-core/ggg';
-import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { CodeView, JsonView } from '../inspector/JsonView';
-import { TOOLKIT_REPO } from '../shell/links';
-import { Badge } from '../ui/Badge';
+import { JsonView } from '../inspector/JsonView';
+import { DetailHead, DetailPanel, StageTabs } from '../inspector/StagePanel';
 import { Label } from '../ui/Label';
-import { HideButton } from '../ui/Panel';
-import { Tabs } from '../ui/Tabs';
-import { TitleBlock } from '../ui/TitleBlock';
 import { codeSample } from './codeSample';
 
 /** One node at each stage it passes through. */
@@ -21,22 +16,6 @@ export interface NodeStages {
   effect: PlacedEffect | undefined;
   shown: TreeNode | undefined;
 }
-
-const TABS = [
-  { key: 'extractor', number: '01', label: 'Extractor' },
-  { key: 'core', number: '02', label: 'Core' },
-  { key: 'scene', number: '03', label: 'Scene' },
-  { key: 'code', number: '04', label: 'Code' },
-] as const;
-
-type TabKey = (typeof TABS)[number]['key'];
-
-const CAPTIONS: Record<TabKey, string> = {
-  extractor: "ExportNode · tree-extractor's data.json",
-  core: 'TreeNode · after normalizeGggTree',
-  scene: 'PlacedNode · placed and sized by buildScene',
-  code: 'The calls that produce each stage',
-};
 
 export interface NodePanelProps {
   stages: NodeStages | null;
@@ -63,85 +42,60 @@ function StatBlock({ stats }: { stats: readonly string[] }) {
   );
 }
 
-function Head({
-  badges,
-  title,
-  onHide,
-  children,
-}: {
-  badges: readonly string[];
-  title: string;
-  onHide: () => void;
-  children?: ReactNode;
-}) {
-  return (
-    <div className="detail-head">
-      <div className="detail-title">
-        <div className="badges">
-          {badges.map((badge) => (
-            <Badge key={badge}>{badge}</Badge>
-          ))}
-        </div>
-        <h2>{title}</h2>
-        {children}
-      </div>
-      <HideButton side="right" label="detail panel" onClick={onHide} />
-    </div>
-  );
-}
-
 export function NodePanel({ stages, patch, allocation, onHide }: NodePanelProps) {
-  const [tab, setTab] = useState<TabKey>('extractor');
   let body: ReactNode;
 
   if (stages === null) {
-    body = <Head badges={['No selection']} title="No node picked" onHide={onHide}><p>Pick a node in the tree or the list.</p></Head>;
+    body = (
+      <DetailHead badges={['No selection']} title="No node picked" onHide={onHide}>
+        <p>Pick a node in the tree or the list.</p>
+      </DetailHead>
+    );
   } else if (stages.exported === undefined && stages.core === undefined) {
-    body = <Head badges={[String(stages.skill)]} title={`No node ${stages.skill}`} onHide={onHide}><p>This tree has no node with that id.</p></Head>;
+    body = (
+      <DetailHead badges={[String(stages.skill)]} title={`No node ${stages.skill}`} onHide={onHide}>
+        <p>This tree has no node with that id.</p>
+      </DetailHead>
+    );
   } else {
-    const value = { extractor: stages.exported, core: stages.core, scene: stages.placed };
-
     body = (
       <>
-        <Head
+        <DetailHead
           badges={[stages.placed?.kind ?? 'not in the scene', String(stages.skill)]}
           title={stages.shown?.name ?? `Node ${stages.skill}`}
           onHide={onHide}
         >
           <StatBlock stats={stages.shown?.stats ?? []} />
-        </Head>
-        <Tabs tabs={TABS} active={tab} onChange={setTab}>
-          <p className="caption">{CAPTIONS[tab]}</p>
-          {tab === 'code' ? (
-            <CodeView code={codeSample(stages.skill, patch, allocation, stages.effect !== undefined)} />
-          ) : (
-            <JsonView value={value[tab]} />
-          )}
-          {tab === 'scene' && stages.effect !== undefined && (
-            <>
-              <p className="caption">
-                PlacedEffect · the background pattern, from scene.masteryEffects. It lights up (active) once any node
-                connected to this one is allocated.
-              </p>
-              <JsonView value={stages.effect} />
-            </>
-          )}
-        </Tabs>
+        </DetailHead>
+        <StageTabs
+          stages={{
+            extractor: { caption: "ExportNode · tree-extractor's data.json", value: stages.exported },
+            core: { caption: 'TreeNode · after normalizeGggTree', value: stages.core },
+            scene: {
+              caption: 'PlacedNode · placed and sized by buildScene',
+              value: stages.placed,
+              ...(stages.effect !== undefined && {
+                extra: (
+                  <>
+                    <p className="caption">
+                      PlacedEffect · the background pattern, from scene.masteryEffects. It lights up (active) once any
+                      node connected to this one is allocated.
+                    </p>
+                    <JsonView value={stages.effect} />
+                  </>
+                ),
+              }),
+            },
+            code: codeSample(stages.skill, patch, allocation, stages.effect !== undefined),
+          }}
+        />
       </>
     );
   }
 
   return (
-    <div className="detail">
-      <div className="detail-body">{body}</div>
-      <TitleBlock
-        entries={[
-          { term: 'Project', value: 'poe2-toolkit', href: TOOLKIT_REPO },
-          { term: 'Drawing', value: 'explorer / tree' },
-          { term: 'Source', value: 'GGPK patch CDN' },
-          { term: 'Rev', value: patch },
-        ]}
-      />
-    </div>
+    <DetailPanel drawing="tree" patch={patch}>
+      {body}
+    </DetailPanel>
   );
 }

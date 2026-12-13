@@ -140,9 +140,9 @@
   background: var(--orange);
 }
 
-/* Tree screen: header row, then list | tree | detail. */
+/* Every sheet: header row, then list | canvas | detail. */
 
-.tree-screen {
+.sheet-screen {
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -350,4 +350,57 @@
   font: 11px var(--mono);
   letter-spacing: 0.06em;
   color: var(--muted);
+}
+
+/* Classes sheet: the hub, then each class with its ascendancies under it. */
+
+.class-list,
+.class-list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.class-list {
+  overflow-y: auto;
+}
+
+.node-row.nested {
+  padding-left: 36px;
+}
+
+.art-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 8px 20px 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.art-strip li {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.art-strip img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: contain;
+  background: #000;
+  border: 1px solid var(--line-faint);
+}
+
+.art-strip span {
+  overflow: hidden;
+  font: 400 11px var(--mono);
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.class-list .node-row {
+  height: 34px;
 }

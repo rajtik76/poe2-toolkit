@@ -2,16 +2,10 @@ import { ExternalLink } from '../ui/ExternalLink';
 import { Label } from '../ui/Label';
 import { Numbered } from '../ui/Numbered';
 import { AUTHOR_SITE, TOOLKIT_REPO } from './links';
+import { SHEETS } from './sheets';
+import type { SheetKey } from './sheets';
 
-/** The screens of the explorer, numbered like the sheets of a drawing set. Only the tree is built so far. */
-export const SHEETS = [
-  { number: '01', label: 'Tree', ready: true },
-  { number: '02', label: 'Gems', ready: false },
-  { number: '03', label: 'Items', ready: false },
-  { number: '04', label: 'Search', ready: false },
-] as const;
-
-export function SheetNav({ patch }: { patch: string | null }) {
+export function SheetNav({ patch, current }: { patch: string | null; current: SheetKey }) {
   return (
     <nav className="sheet-nav" aria-label="Sheets">
       <div className="product">
@@ -21,8 +15,8 @@ export function SheetNav({ patch }: { patch: string | null }) {
         <span className="product-app">Explorer</span>
       </div>
       {SHEETS.map((sheet) =>
-        sheet.ready ? (
-          <a key={sheet.number} href="./" className="sheet-tab" aria-current="page">
+        'href' in sheet ? (
+          <a key={sheet.number} href={sheet.href} className="sheet-tab" {...(sheet.key === current && { 'aria-current': 'page' as const })}>
             <Numbered number={sheet.number}>{sheet.label}</Numbered>
           </a>
         ) : (

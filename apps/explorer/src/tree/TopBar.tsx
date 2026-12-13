@@ -1,13 +1,13 @@
-import type { ClassDef } from '@poe2-toolkit/tree-core';
-import { SHEETS } from '../shell/SheetNav';
+import type { CatalogClass } from '@poe2-toolkit/tree-core';
+import { ascendanciesOf } from '../data/classes';
+import { BarCell, RenderField, SheetBar } from '../shell/SheetBar';
 import { Field } from '../ui/Field';
-import { Label } from '../ui/Label';
-import { SegmentedControl } from '../ui/SegmentedControl';
 import { Select } from '../ui/Select';
 import { Switch } from '../ui/Switch';
 
 export interface TopBarProps {
-  classes: readonly ClassDef[];
+  /** tree-extractor's class catalog: the pickers follow the data, a new class or ascendancy needs no edit here. */
+  classes: readonly CatalogClass[];
   classId: number;
   ascendId: string | undefined;
   nodeCount: number;
@@ -21,18 +21,10 @@ export interface TopBarProps {
 }
 
 export function TopBar(props: TopBarProps) {
-  const active = props.classes.find((cls) => cls.id === props.classId);
-  const art = props.art && props.artReady;
 
   return (
-    <header className="top-bar">
-      <div className="cell">
-        <Label>
-          Sheet {SHEETS[0].number} / {String(SHEETS.length).padStart(2, '0')}
-        </Label>
-        <h1>Passive tree</h1>
-      </div>
-      <div className="cell">
+    <SheetBar sheet="tree" stats={`${props.nodeCount} nodes`}>
+      <BarCell>
         <Field label="Class">
           {(id) => (
             <Select
@@ -43,43 +35,26 @@ export function TopBar(props: TopBarProps) {
             />
           )}
         </Field>
-      </div>
-      <div className="cell">
+      </BarCell>
+      <BarCell>
         <Field label="Ascendancy">
           {(id) => (
             <Select
               value={props.ascendId ?? ''}
               options={[
                 { value: '', label: 'none' },
-                ...(active?.ascendancies ?? []).map((asc) => ({ value: asc.id, label: asc.name })),
+                ...ascendanciesOf(props.classes, props.classId).map((asc) => ({ value: asc.id, label: asc.name })),
               ]}
               onChange={(value) => props.onAscendancy(value || undefined)}
               labelledBy={id}
             />
           )}
         </Field>
-      </div>
-      <div className="cell">
-        <Field label="Render">
-          {(id) => (
-            <SegmentedControl
-              value={art ? 'art' : 'vector'}
-              segments={[
-                { value: 'art', label: 'Art', ...(!props.artReady && { unavailable: 'Atlases not loaded' }) },
-                { value: 'vector', label: 'Vector' },
-              ]}
-              onChange={(value) => props.onArt(value === 'art')}
-              labelledBy={id}
-            />
-          )}
-        </Field>
-      </div>
-      <div className="cell">
+      </BarCell>
+      <RenderField art={props.art} artReady={props.artReady} onArt={props.onArt} />
+      <BarCell>
         <Field label="Node ids">{(id) => <Switch checked={props.ids} onChange={props.onIds} labelledBy={id} />}</Field>
-      </div>
-      <div className="cell stats">
-        <Label>{props.nodeCount} nodes</Label>
-      </div>
-    </header>
+      </BarCell>
+    </SheetBar>
   );
 }

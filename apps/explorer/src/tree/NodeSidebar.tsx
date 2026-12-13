@@ -1,8 +1,8 @@
 import type { NodeKind, PlacedNode } from '@poe2-toolkit/tree-core';
 import { Field } from '../ui/Field';
 import { Label } from '../ui/Label';
-import { HideButton } from '../ui/Panel';
 import { SearchInput } from '../ui/SearchInput';
+import { Sidebar } from '../ui/Sidebar';
 import { ToggleChip } from '../ui/ToggleChip';
 import { VirtualList } from '../ui/VirtualList';
 
@@ -23,11 +23,7 @@ const ROW_HEIGHT = 34;
 
 export function NodeSidebar(props: NodeSidebarProps) {
   return (
-    <aside className="sidebar">
-      <div className="panel-bar">
-        <Label>Parts list · {props.nodes.length} items</Label>
-        <HideButton side="left" label="parts list" onClick={props.onHide} />
-      </div>
+    <Sidebar title={`Parts list · ${props.nodes.length} items`} label="parts list" onHide={props.onHide}>
       <div className="filters">
         <Field label="Search name / stat / id">
           {(id) => <SearchInput value={props.query} onChange={props.onQuery} labelledBy={id} />}
@@ -62,6 +58,6 @@ export function NodeSidebar(props: NodeSidebarProps) {
           </button>
         )}
       />
-    </aside>
+    </Sidebar>
   );
 }

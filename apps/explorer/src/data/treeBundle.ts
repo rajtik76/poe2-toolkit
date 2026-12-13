@@ -1,5 +1,5 @@
 import { spriteManifest } from '@poe2-toolkit/tree-core';
-import type { AtlasFrameMap, TreeData } from '@poe2-toolkit/tree-core';
+import type { AtlasFrameMap, CatalogClass, TreeData } from '@poe2-toolkit/tree-core';
 import { normalizeGggTree } from '@poe2-toolkit/tree-core/ggg';
 import type { GggTreeJson } from '@poe2-toolkit/tree-core/ggg';
 import type { RenderResources } from '@poe2-toolkit/tree-react';
@@ -12,6 +12,8 @@ export interface TreeSource {
   raw: GggTreeJson;
   /** The same tree after tree-core's GGG adapter. */
   data: TreeData;
+  /** tree-extractor's classes.json, untouched: the playable classes and their ascendancies. */
+  classes: CatalogClass[];
 }
 
 /** How the bundle reaches the network; injected so the loaders run without a browser. */
@@ -28,7 +30,11 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 export async function loadTreeSource(base: string, fetchers: Fetchers): Promise<TreeSource> {
-  const [meta, raw] = await Promise.all([fetchers.json(`${base}/meta.json`), fetchers.json(`${base}/data.json`)]);
+  const [meta, raw, classes] = await Promise.all([
+    fetchers.json(`${base}/meta.json`),
+    fetchers.json(`${base}/data.json`),
+    fetchers.json(`${base}/classes.json`),
+  ]);
 
   if (!isRecord(meta) || typeof meta.patch !== 'string') {
     throw new Error('meta.json has no patch');
@@ -38,9 +44,18 @@ export async function loadTreeSource(base: string, fetchers: Fetchers): Promise<
     throw new Error('data.json has no nodes');
   }
 
+  if (!Array.isArray(classes)) {
+    throw new Error('classes.json is not a list');
+  }
+
   const tree = raw as unknown as GggTreeJson;
 
-  return { patch: meta.patch, raw: tree, data: normalizeGggTree(tree, meta.patch) };
+  return { patch: meta.patch, raw: tree, data: normalizeGggTree(tree, meta.patch), classes: classes as CatalogClass[] };
+}
+
+/** Where a hub image, named in tree-extractor's `centre/`, is served from. */
+export function centreArtUrl(base: string): (name: string) => string {
+  return (name) => `${base}/centre/${name}.png`;
 }
 
 export async function loadTreeResources(base: string, fetchers: Fetchers): Promise<RenderResources> {

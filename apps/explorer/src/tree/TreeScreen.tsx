@@ -3,9 +3,10 @@ import type { BuildAllocation, NodeKind, WorldRect } from '@poe2-toolkit/tree-co
 import { centreSprites, TreeView } from '@poe2-toolkit/tree-react';
 import type { HighlightStyle, RenderResources } from '@poe2-toolkit/tree-react';
 import { useCallback, useMemo, useState } from 'react';
+import { defaultClassId } from '../data/classes';
+import { centreArtUrl } from '../data/treeBundle';
 import type { TreeSource } from '../data/treeBundle';
-import { PanelRail, ResizeGrip, SidePanel } from '../ui/Panel';
-import { PANEL_WIDTH } from '../ui/panelWidth';
+import { SheetScreen } from '../shell/SheetScreen';
 import { useDebounced } from '../ui/useDebounced';
 import { masteryKey, withLitMasteries } from './litMasteries';
 import { NodePanel } from './NodePanel';
@@ -35,17 +36,14 @@ export interface TreeScreenProps {
 }
 
 export function TreeScreen({ source, base, resources, initialNode, onSelect }: TreeScreenProps) {
-  const { raw, data, patch } = source;
-  const [classId, setClassId] = useState(() => data.classes[0]?.id ?? 0);
+  const { raw, data, patch, classes } = source;
+  const [classId, setClassId] = useState(() => defaultClassId(classes));
   const [ascendId, setAscendId] = useState<string | undefined>(undefined);
   const [art, setArt] = useState(true);
   const [ids, setIds] = useState(false);
   const [query, setQuery] = useState('');
   const [kinds, setKinds] = useState<ReadonlySet<NodeKind>>(new Set());
   const [selected, setSelected] = useState(initialNode);
-  const [leftOpen, setLeftOpen] = useState(true);
-  const [rightOpen, setRightOpen] = useState(true);
-  const [panelWidth, setPanelWidth] = useState<number>(PANEL_WIDTH.initial);
 
   const allocation = useMemo<BuildAllocation>(
     () => ({ classId, ...(ascendId !== undefined && { ascendId }), allocated: [] }),
@@ -55,7 +53,7 @@ export function TreeScreen({ source, base, resources, initialNode, onSelect }: T
   const hub = useMemo(() => {
     const art = hubArt(data, classId, ascendId);
 
-    return art && centreSprites(art, (name) => `${base}/centre/${name}.png`);
+    return art && centreSprites(art, centreArtUrl(base));
   }, [data, classId, ascendId, base]);
   const placed = useMemo(() => new Map(scene.nodes.map((node) => [node.skill, node])), [scene]);
   const effects = useMemo(() => new Map(scene.masteryEffects.map((effect) => [effect.skill, effect])), [scene]);
@@ -135,22 +133,25 @@ export function TreeScreen({ source, base, resources, initialNode, onSelect }: T
   };
 
   return (
-    <div className="tree-screen">
-      <TopBar
-        classes={data.classes}
-        classId={classId}
-        ascendId={ascendId}
-        nodeCount={Object.keys(raw.nodes).length}
-        art={art}
-        artReady={resources !== null}
-        ids={ids}
-        onClass={changeClass}
-        onAscendancy={setAscendId}
-        onArt={setArt}
-        onIds={setIds}
-      />
-      <div className="workspace">
-        {leftOpen ? (
+    <SheetScreen
+      bar={
+        <TopBar
+          classes={classes}
+          classId={classId}
+          ascendId={ascendId}
+          nodeCount={Object.keys(raw.nodes).length}
+          art={art}
+          artReady={resources !== null}
+          ids={ids}
+          onClass={changeClass}
+          onAscendancy={setAscendId}
+          onArt={setArt}
+          onIds={setIds}
+        />
+      }
+      left={{
+        label: 'parts list',
+        content: (hide) => (
           <NodeSidebar
             query={query}
             onQuery={setQuery}
@@ -161,35 +162,29 @@ export function TreeScreen({ source, base, resources, initialNode, onSelect }: T
             selected={selected}
             nameOf={nameOf}
             onPick={pick}
-            onHide={() => setLeftOpen(false)}
+            onHide={hide}
           />
-        ) : (
-          <PanelRail side="left" label="parts list" onOpen={() => setLeftOpen(true)} />
-        )}
-        <main className="canvas">
-          <TreeView
-            scene={drawnScene}
-            {...(art && resources !== null && { resources })}
-            {...(art && resources !== null && hub && { centreSprites: hub })}
-            activeClassId={classId}
-            {...(ascendId !== undefined && { activeAscendancy: ascendId })}
-            highlight={rings}
-            highlightStyle={RING_STYLE}
-            focus={focus}
-            debugIds={ids}
-            wheelZoom
-            onNodeClick={select}
-          />
-        </main>
-        {rightOpen ? (
-          <SidePanel side="right" width={panelWidth}>
-            <ResizeGrip width={panelWidth} onResize={setPanelWidth} />
-            <NodePanel stages={stages} patch={patch} allocation={allocation} onHide={() => setRightOpen(false)} />
-          </SidePanel>
-        ) : (
-          <PanelRail side="right" label="detail panel" onOpen={() => setRightOpen(true)} />
-        )}
-      </div>
-    </div>
+        ),
+      }}
+      canvas={
+        <TreeView
+          scene={drawnScene}
+          {...(art && resources !== null && { resources })}
+          {...(art && resources !== null && hub && { centreSprites: hub })}
+          activeClassId={classId}
+          {...(ascendId !== undefined && { activeAscendancy: ascendId })}
+          highlight={rings}
+          highlightStyle={RING_STYLE}
+          focus={focus}
+          debugIds={ids}
+          wheelZoom
+          onNodeClick={select}
+        />
+      }
+      right={{
+        label: 'detail panel',
+        content: (hide) => <NodePanel stages={stages} patch={patch} allocation={allocation} onHide={hide} />,
+      }}
+    />
   );
 }

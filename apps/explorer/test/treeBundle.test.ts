@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ATLAS_NAMES, browserFetchers, loadTreeResources, loadTreeSource } from '../src/data/treeBundle';
+import { ATLAS_NAMES, browserFetchers, centreArtUrl, loadTreeResources, loadTreeSource } from '../src/data/treeBundle';
 import type { Fetchers } from '../src/data/treeBundle';
-import { rawTree } from './fixture';
+import { classesJson, rawTree } from './fixture';
 
 function fetchers(files: Record<string, unknown>): Fetchers & { image: ReturnType<typeof vi.fn> } {
   return {
@@ -21,19 +21,30 @@ const frameMap = (key: string) => ({ frames: { [key]: { frame: { x: 1, y: 2, w: 
 describe('loadTreeSource', () => {
   it('reads the patch and normalizes data.json, keeping the raw export', async () => {
     const raw = rawTree();
-    const source = await loadTreeSource('/d', fetchers({ '/d/meta.json': { patch: '1.0.0.2' }, '/d/data.json': raw }));
+    const classes = classesJson();
+    const source = await loadTreeSource('/d', fetchers({ '/d/meta.json': { patch: '1.0.0.2' }, '/d/data.json': raw, '/d/classes.json': classes }));
 
     expect(source.patch).toBe('1.0.0.2');
+    expect(source.classes).toBe(classes);
     expect(source.raw).toBe(raw);
     expect(source.data.version).toBe('1.0.0.2');
     expect(source.data.nodes[300]?.name).toBe('Life');
   });
 
-  it('refuses a meta.json without a patch or a data.json without nodes', async () => {
-    await expect(loadTreeSource('/d', fetchers({ '/d/meta.json': {}, '/d/data.json': rawTree() }))).rejects.toThrow('no patch');
-    await expect(loadTreeSource('/d', fetchers({ '/d/meta.json': null, '/d/data.json': rawTree() }))).rejects.toThrow('no patch');
-    await expect(loadTreeSource('/d', fetchers({ '/d/meta.json': { patch: 'p' }, '/d/data.json': [] }))).rejects.toThrow('no nodes');
-    await expect(loadTreeSource('/d', fetchers({ '/d/meta.json': { patch: 'p' }, '/d/data.json': {} }))).rejects.toThrow('no nodes');
+  it('refuses a meta.json without a patch, a data.json without nodes or a classes.json that is no list', async () => {
+    const classes = { '/d/classes.json': classesJson() };
+
+    await expect(loadTreeSource('/d', fetchers({ '/d/meta.json': {}, '/d/data.json': rawTree(), ...classes }))).rejects.toThrow('no patch');
+    await expect(loadTreeSource('/d', fetchers({ '/d/meta.json': null, '/d/data.json': rawTree(), ...classes }))).rejects.toThrow('no patch');
+    await expect(loadTreeSource('/d', fetchers({ '/d/meta.json': { patch: 'p' }, '/d/data.json': [], ...classes }))).rejects.toThrow('no nodes');
+    await expect(loadTreeSource('/d', fetchers({ '/d/meta.json': { patch: 'p' }, '/d/data.json': {}, ...classes }))).rejects.toThrow('no nodes');
+    await expect(
+      loadTreeSource('/d', fetchers({ '/d/meta.json': { patch: 'p' }, '/d/data.json': rawTree(), '/d/classes.json': {} })),
+    ).rejects.toThrow('classes.json is not a list');
+  });
+
+  it('names where a hub image is served from', () => {
+    expect(centreArtUrl('/d')('ring-static')).toBe('/d/centre/ring-static.png');
   });
 });
 

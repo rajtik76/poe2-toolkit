@@ -5,7 +5,7 @@ import { App } from '../src/App';
 import { ATLAS_NAMES } from '../src/data/treeBundle';
 import type { Fetchers } from '../src/data/treeBundle';
 import { byText, change, click, flush, render, unmountAll } from './dom';
-import { rawTree } from './fixture';
+import { classesJson, rawTree } from './fixture';
 
 // Pixi needs WebGL; the screen only hands TreeView its props, so the tests read those.
 const view: { props: TreeViewProps | null } = { props: null };
@@ -26,6 +26,7 @@ function files(atlases = true): Record<string, unknown> {
   return {
     '/d/meta.json': { patch: '1.0.0.2' },
     '/d/data.json': rawTree(),
+    '/d/classes.json': classesJson(),
     ...(atlases && Object.fromEntries(ATLAS_NAMES.map((name) => [`/d/assets/${name}.json`, { frames: {} }]))),
   };
 }
@@ -228,7 +229,9 @@ describe('TreeScreen', () => {
   });
 
   it('switches ascendancy and class, resetting the ascendancy', async () => {
-    const host = await open();
+    // The pickers follow classes.json: a second playable class to switch to.
+    const witch = { id: 1, name: 'Witch', portrait: 'portrait-witch', ascendancies: [{ id: 'Lich', name: 'Lich', internalId: 'Witch3', portrait: 'ascendancy-lich' }] };
+    const host = await open('', { ...files(), '/d/classes.json': [...classesJson(), witch] });
 
     change(selects(host)[1], 'Pathfinder');
     expect(view.props?.activeAscendancy).toBe('Pathfinder');
@@ -243,7 +246,7 @@ describe('TreeScreen', () => {
     change(selects(host)[0], '1');
     expect(view.props?.activeClassId).toBe(1);
     expect(view.props?.activeAscendancy).toBeUndefined();
-    expect(selects(host)[1]?.querySelectorAll('option')).toHaveLength(1);
+    expect([...(selects(host)[1]?.querySelectorAll('option') ?? [])].map((option) => option.textContent)).toEqual(['none', 'Lich']);
   });
 
   it('toggles the art and the node ids', async () => {
@@ -406,9 +409,103 @@ describe('TreeScreen', () => {
 
   it('copes with a tree that has no classes', async () => {
     const tree = { ...rawTree(), classes: [] };
-    const host = await open('', { ...files(), '/d/data.json': tree });
+    const host = await open('', { ...files(), '/d/data.json': tree, '/d/classes.json': [] });
 
     expect(selects(host)[0]?.querySelectorAll('option')).toHaveLength(0);
     expect(selects(host)[1]?.querySelectorAll('option')).toHaveLength(1);
+  });
+});
+
+describe('ClassesScreen', () => {
+  afterEach(() => window.history.replaceState(null, '', '/'));
+
+  const tab = (host: HTMLElement, label: string) => byText(host, '[role=tab]', label);
+  const caption = (host: HTMLElement) => host.querySelector('.detail .caption')?.textContent;
+
+  it('opens on the hub, framed, with the first class drawn and the sheet marked in the nav', async () => {
+    const host = await open('?sheet=classes');
+
+    expect(host.querySelector('.top-bar h1')?.textContent).toBe('Classes and the hub');
+    expect(host.querySelector('.sheet-tab[aria-current="page"]')?.textContent).toContain('Classes');
+    expect(rows(host)).toEqual(['Hubcentre', 'Ranger0', 'PathfinderRanger3']);
+    expect(heading(host)).toBe('Hub');
+    expect(badges(host)).toEqual(['hub']);
+    expect(view.props?.activeClassId).toBe(0);
+    expect(view.props?.focus).not.toBeNull();
+    expect(view.props?.centreSprites?.portrait).toEqual({ url: '/d/centre/portrait-ranger.png' });
+    expect(caption(host)).toContain('classes.json');
+    expect([...host.querySelectorAll('.art-strip img')].map((img) => img.getAttribute('src'))).toEqual([
+      '/d/centre/portrait-ranger.png',
+      '/d/centre/ring-static.png',
+      '/d/centre/ring-active.png',
+    ]);
+
+    click(tab(host, 'Core'));
+    expect(caption(host)).toContain('CentreArt');
+    click(tab(host, 'Scene'));
+    expect(caption(host)).toContain('CentreLayout');
+    click(tab(host, 'Code'));
+    expect(host.querySelector('.detail pre')?.textContent).toContain('hubBounds(scene)');
+  });
+
+  it('shows a class and an ascendancy at each stage, and keeps the pick in the URL', async () => {
+    const host = await open('?sheet=classes');
+
+    click(byText(host, '.node-row', 'Ranger'));
+    expect(window.location.search).toBe('?sheet=classes&class=0');
+    expect(heading(host)).toBe('Ranger');
+    expect(badges(host)).toEqual(['class', '0']);
+    expect(caption(host)).toContain('ExportClass');
+    click(tab(host, 'Scene'));
+    expect(caption(host)).toContain('ClassAnchor');
+    expect(host.querySelectorAll('.detail pre')[1]?.textContent).toContain('portrait-ranger');
+
+    click(byText(host, '.node-row', 'Pathfinder'));
+    expect(window.location.search).toBe('?sheet=classes&class=0&ascendancy=Pathfinder');
+    expect(badges(host)).toEqual(['ascendancy', 'Ranger3']);
+    expect(view.props?.activeAscendancy).toBe('Pathfinder');
+    expect(view.props?.centreSprites?.portrait).toEqual({ url: '/d/centre/ascendancy-pathfinder.png' });
+    expect(host.querySelector('.detail pre')?.textContent).toContain('Ranger3');
+    click(tab(host, 'Core'));
+    expect(caption(host)).toContain('AscendancyDef');
+    click(tab(host, 'Scene'));
+    expect(host.querySelector('.detail pre')?.textContent).toContain('discOwner');
+    click(tab(host, 'Code'));
+    expect(host.querySelector('.detail pre')?.textContent).toContain('ascendancyOffset(scene, "Pathfinder")');
+
+    click(byText(host, '.node-row', 'Hub'));
+    expect(window.location.search).toBe('?sheet=classes');
+    expect(view.props?.activeClassId).toBe(0);
+    expect(view.props?.activeAscendancy).toBeUndefined();
+  });
+
+  it('opens the pick from the URL, falling back for one the catalog does not have', async () => {
+    let host = await open('?sheet=classes&class=0&ascendancy=Pathfinder');
+    expect(heading(host)).toBe('Pathfinder');
+    unmountAll();
+
+    host = await open('?sheet=classes&class=0&ascendancy=Nope');
+    expect(heading(host)).toBe('Ranger');
+    unmountAll();
+
+    host = await open('?sheet=classes&class=9');
+    expect(heading(host)).toBe('Hub');
+  });
+
+  it('draws vectors on request, and without the hub art', async () => {
+    const host = await open('?sheet=classes');
+
+    click(toggle(host, 'Vector'));
+    expect(view.props?.resources).toBeUndefined();
+    expect(view.props?.centreSprites).toBeUndefined();
+  });
+
+  it('hides and shows the class list', async () => {
+    const host = await open('?sheet=classes');
+
+    click(host.querySelector('[aria-label="Hide the class list"]'));
+    expect(host.querySelector('.class-list')).toBeNull();
+    click(host.querySelector('[aria-label="Show the class list"]'));
+    expect(host.querySelector('.class-list')).not.toBeNull();
   });
 });
