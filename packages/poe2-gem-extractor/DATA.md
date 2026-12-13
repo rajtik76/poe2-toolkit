@@ -349,6 +349,23 @@ range (`GemTooltip.lua`, `addQualityRangeInfo`) looks only at the first set
 and drops it. Arcane Parry's bonus stays out: Path of Building gives the
 granted explosion no quality, and poe2db shows the bonus as a bare stat id.
 
+A bonus's line is the one its description block gives for the bonus alone, the
+block's other stats at 0, which is how GGG writes many quality lines: Detonate
+Dead's block lists its radius with a flag,
+`quality_display_active_skill_base_area_of_effect_radius_is_gem`, and words the
+radius `"{0:+d} metres to explosion radius"` when the flag is 0, `"Explosion
+radius is {0} metres"` when it is set (49 skills have such a wording, poe2db
+shows it). A few blocks have no line for the bonus alone and still show the
+other stat: Arctic Armour's `"Gains a Stage every {0} seconds, up to a maximum
+of {1} Stages"` pairs the seconds of the skill's level with the stages quality
+adds. There the extractor fills the other stat with its value at the level
+(four skills in 1.0.0.3.3: Arctic Armour, Self Sacrifice, Plague Bearer, Stone
+Ward); Path of Building renders the bonus alone and prints 0. So the quality
+lines are given per level, and the gem's own are those of its natural max
+level. `blockStats` from `@poe2-toolkit/ggpk` gives the block's other stats,
+and `renderBlock`'s `selectBy` keeps the game's pick while the values are
+filled.
+
 ## Further granted skills
 
 A gem can grant more than its main skill: `GemEffects.AdditionalGrantedEffects`

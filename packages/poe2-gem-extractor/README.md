@@ -296,13 +296,24 @@ The rules the shape alone doesn't tell you:
   amount is left out. `cost` stays the first raw amount. `reservation` is a
   flat Spirit reservation. `costMultiplier` and `reservationMultiplier` are a
   support's multipliers in percent, `null` at 100.
-- **`qualityRange` is the quality bonus from 0 to 20 quality** as Path of
-  Building shows it, `"Chains +(0-2) times"`, rendered through `renderRange`
-  (quality 0 is a real value, so the range reads low to high).
-- **`qualityStats` are resolved at 20 quality** (the normal cap), each bonus
-  stat on its own, kept whole as the game's integer stat holds it; `min` is
-  always `0`. Support gems carry none, and the alternate quality (`AltStats`,
-  only active with Gemling) is left out.
+- **The quality bonus is given at every level** (`levels[].qualityStats` and
+  `levels[].qualityRange`), and once for the gem (`qualityStats`,
+  `qualityRange`): those of the level `range` ends at, the gem's natural max.
+  `qualityRange` is the bonus from 0 to 20 quality as Path of Building shows
+  it, `"Chains +(0-2) times"` (quality 0 is a real value, so the range reads
+  low to high). `qualityStats` are resolved at 20 quality (the normal cap),
+  each bonus kept whole as the game's integer stat holds it; `min` is always
+  `0`. Support gems carry none, and the alternate quality (`AltStats`, only
+  active with Gemling) is left out.
+- **A quality line is the one the game picks for the bonus alone**, the other
+  stats of its description block at 0. GGG words many bonuses that way on
+  purpose: Detonate Dead's `"+(0-0.4) metres to explosion radius"`, where the
+  skill's own line reads `"Explosion radius is ..."`, as poe2db shows it.
+  Where the picked line still shows another stat of the skill, that stat has
+  its value at the level: Arctic Armour's `"Gains a Stage every 0.73 seconds,
+  up to a maximum of (0-1) Stages"` at level 20, `"every 1.25 seconds"` at
+  level 1. Path of Building prints 0 there (#35). No gem is handled by name:
+  the description files decide.
 - **A quality bonus renders through the first stat set it applies to**
   (`ApplyToStatSets`, the first set when empty). When that set's file does not
   describe the stat, the gem's other shown sets are tried in order (never a

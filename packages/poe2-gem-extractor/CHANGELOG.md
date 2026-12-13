@@ -51,6 +51,8 @@ versions follow [Semantic Versioning](https://semver.org/).
   `reservation`, `attackSpeed`, `attackTime`, `attackDamage` and the crit
   chances, each `{ from, to }`, and each further set's `attackDamage` (#38).
   Types `GemRangeNumber`, `GemRangeCost` and `GemRangeStatSet` exported.
+- `GemLevelScaling.qualityStats` and `qualityRange`: the quality bonus at each
+  level (#35).
 
 ### Changed
 
@@ -77,6 +79,13 @@ versions follow [Semantic Versioning](https://semver.org/).
   describes stays out as before (#32).
 - Blade Vortex's "Blades orbit you every 540 seconds" reads "every 0.67
   seconds", through `@poe2-toolkit/ggpk` 1.7.0's turn-rate handler (#37).
+- A quality line that shares its description with a stat of the skill shows
+  that stat's value, where it showed 0 as Path of Building does: Arctic
+  Armour's "Gains a Stage every 0.73 seconds, up to a maximum of (0-1)
+  Stages", and Self Sacrifice, Plague Bearer and Stone Ward. The game's own
+  wording for a bonus alone is kept, and two bonuses one line words together
+  make that one line (Pounce's Predator's Mark, which had none) (#35). `GemScaling.qualityStats` and
+  `qualityRange` are those of the gem's natural max level.
 
 ## [2.5.0] - 2026-12-13
 

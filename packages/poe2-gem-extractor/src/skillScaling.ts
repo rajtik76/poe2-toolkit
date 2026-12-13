@@ -4,7 +4,7 @@
  * and tooltip (`Classes/GemTooltip.lua`) so the numbers match the game.
  */
 
-import { renderRange } from '@poe2-toolkit/ggpk';
+import { blockStats, mergeRangeLine, renderBlock, renderRange } from '@poe2-toolkit/ggpk';
 
 import type { Descriptions, GemStatLine } from './descriptions.js';
 import type {
@@ -57,6 +57,14 @@ export interface GemLevelScaling {
   stats: GemStatLine[];
   /** `GrantedEffects.AdditionalStatSets` (e.g. Ice Nova's "Cold-Infused"); each inherits the first set's stats. */
   additionalStatSets?: GemStatSet[];
+  /**
+   * The quality bonus at this level, resolved at quality 20 (`min` 0, `max` the bonus). A line the game words together
+   * with a stat of the skill shows that stat's value at this level: Arctic Armour's "Gains a Stage every 0.73 seconds,
+   * up to a maximum of 1 Stages" at level 20.
+   */
+  qualityStats: GemStatLine[];
+  /** The same bonus from 0 to 20 quality, each as `(0-x)`: "Chains +(0-2) times". */
+  qualityRange: string[];
 }
 
 /** A tooltip number over a span of gem levels: its value at the first level and at the last, null where that level has none. */
@@ -114,9 +122,9 @@ export interface SkillScaling {
    * granted skill's: each end through the stat descriptions, merged. Absent when the skill has a single level.
    */
   range?: GemStatRange;
-  /** Bonus lines per point of quality, resolved at quality 20 (`min` is the value at quality 0). */
+  /** The quality bonus at 20 quality as at the gem's natural max level (`range.to`, the first level if it has one): `levels[].qualityStats` of that level. */
   qualityStats: GemStatLine[];
-  /** The same bonuses as a range from 0 to 20 quality, each as `(0-x)`: "Chains +(0-2) times". */
+  /** The same from 0 to 20 quality: `levels[].qualityRange` of that level. */
   qualityRange: string[];
 }
 
@@ -298,6 +306,76 @@ export function createSkillScaler(tables: SkillTables, descriptions: Description
       return stats;
     };
 
+    // Quality bonus at MAX_QUALITY. PoB gives supports none. Each bonus renders through the scope of the first set it applies
+    // to, then of the skill's other shown sets: some stats only another set's file describes (Blade Vortex's hits per blade,
+    // in its Blades set). PoB adds the bonus to every set's stats (CalcTools' buildSkillInstanceStats), so its 20-quality
+    // tooltip shows that line in the Blades set, while its 0-20 range (GemTooltip's addQualityRangeInfo) drops it.
+    const quality = !granted.IsSupport ? qualityByGrantedEffect.get(grantedIndex) : undefined;
+    const appliedTo = quality?.ApplyToStatSets?.length ? quality.ApplyToStatSets : [0];
+    // A hidden set's file is never a fallback: its wording is not on the tooltip.
+    const candidateSets = [...appliedTo, ...shown];
+    const bonuses = (quality?.Stats ?? []).flatMap((index, i) => {
+      const id = statId(index);
+      const k = candidateSets.find((set) => descriptions.describingScope(id, [scopes[set]]) !== undefined);
+
+      // Stat values are whole numbers: a bonus keeps the integer part (PoB's math.modf).
+      return k === undefined ? [] : [{ id, k, value: Math.trunc(((quality?.StatsValuesPermille?.[i] ?? 0) * MAX_QUALITY) / 1000) }];
+    });
+
+    // Bonuses one block describes together ("Adds {0} to {1}" with both quality stats) render as one line, once.
+    const bonusBlocks: { k: number; bonus: Map<string, number> }[] = [];
+
+    for (const { id, k, value } of bonuses) {
+      const block = blockStats(scopes[k]!, id);
+      const shared = bonusBlocks.find((group) => group.k === k && block.some((stat) => group.bonus.has(stat.replace(/^base_/, '')) || group.bonus.has(stat)));
+
+      if (shared) {
+        shared.bonus.set(id, value);
+      } else {
+        bonusBlocks.push({ k, bonus: new Map([[id, value]]) });
+      }
+    }
+
+    /**
+     * The quality lines at a level. The line is the one the game picks for the bonus alone, the block's other stats at
+     * 0: GGG words many bonuses that way on purpose ("+0.4 metres to explosion radius", where the skill's own line reads
+     * "Explosion radius is ..."). Where that line still shows another stat of the skill (Arctic Armour's seconds between
+     * stages), it shows the stat's value at this level, not the 0 Path of Building prints.
+     */
+    const qualityAt = (level: number): Pick<GemLevelScaling, 'qualityStats' | 'qualityRange'> => {
+      const qualityStats: GemStatLine[] = [];
+      // From 0 to 20 quality, as Path of Building shows it. Quality 0 is a value like a roll's, so a 0 end takes the
+      // other end's line and the range reads low to high: "Chains +(0-2) times".
+      const qualityRange: string[] = [];
+
+      for (const { k, bonus } of bonusBlocks) {
+        const scope = scopes[k]!;
+        const stats = statsAt(k, level);
+        // The block's stats as the file names them, maybe base_-prefixed: its bonuses take their value, the rest the level's.
+        const [first] = bonus.keys();
+        const ids = [first!, ...blockStats(scope, first!).filter((stat) => stat !== first && stat !== `base_${first}`)];
+        const bonusOf = (stat: string): number | undefined => bonus.get(stat) ?? bonus.get(stat.replace(/^base_/, ''));
+        const levelValue = (stat: string): number => stats.get(stat) ?? stats.get(stat.replace(/^base_/, '')) ?? 0;
+        // The game's pick: the bonuses alone. Quality 0 is a value like a roll's, so both ends pick the 20-quality line.
+        const selectBy = ids.map((stat) => bonusOf(stat) ?? 0);
+        const linesAt = (scale: number): string[] =>
+          renderBlock(scope, ids, ids.map((stat) => {
+            const value = bonusOf(stat);
+
+            return value === undefined ? levelValue(stat) : value * scale;
+          }), { quality: true, selectBy }).lines;
+        const high = linesAt(1);
+        const low = linesAt(0);
+        const max = [...bonus.values()].at(-1)!;
+
+        qualityStats.push(...high.map((text) => ({ text, min: 0, max })));
+        // The range reads low to high: "Chains +(0-2) times".
+        qualityRange.push(...high.map((line, i) => mergeRangeLine(low[i] ?? line, line)));
+      }
+
+      return { qualityStats, qualityRange };
+    };
+
     const levels: GemLevelScaling[] = [];
 
     for (const level of [...levelRows[0]!.keys()].sort((a, b) => a - b)) {
@@ -332,36 +410,12 @@ export function createSkillScaler(tables: SkillTables, descriptions: Description
         attackCritChance: (row.AttackCritChance ?? 0) / 100,
         stats: rendered[0]?.stats ?? [],
         ...(additionalStatSets.length ? { additionalStatSets } : {}),
+        ...qualityAt(level),
       });
     }
 
     if (levels.length === 0) {
       return undefined;
-    }
-
-    // Quality bonus at MAX_QUALITY. PoB gives supports none. Each bonus renders through the scope of the first set it applies
-    // to, then of the skill's other shown sets: some stats only another set's file describes (Blade Vortex's hits per blade,
-    // in its Blades set). PoB adds the bonus to every set's stats (CalcTools' buildSkillInstanceStats), so its 20-quality
-    // tooltip shows that line in the Blades set, while its 0-20 range (GemTooltip's addQualityRangeInfo) drops it.
-    const quality = !granted.IsSupport ? qualityByGrantedEffect.get(grantedIndex) : undefined;
-    const appliedTo = quality?.ApplyToStatSets?.length ? quality.ApplyToStatSets : [0];
-    // A hidden set's file is never a fallback: its wording is not on the tooltip.
-    const candidateScopes = [...appliedTo, ...shown].map((k) => scopes[k]);
-    const qualityStats: GemStatLine[] = [];
-    // The same bonuses from 0 to 20 quality, as Path of Building shows them. Quality 0 is a value like a roll's, so a
-    // 0 end takes the other end's line and the range reads low to high: "Chains +(0-2) times".
-    const qualityRange: string[] = [];
-
-    for (const [i, index] of (quality?.Stats ?? []).entries()) {
-      const id = statId(index);
-      // Stat values are whole numbers: a bonus keeps the integer part (PoB's math.modf).
-      const value = Math.trunc(((quality?.StatsValuesPermille?.[i] ?? 0) * MAX_QUALITY) / 1000);
-      const scope = descriptions.describingScope(id, candidateScopes);
-
-      if (scope) {
-        qualityStats.push(...descriptions.renderStats(scope, new Map([[id, value]]), true).map((line) => ({ ...line, min: 0 })));
-        qualityRange.push(...renderRange(scope, [id], [0], [value], { quality: true }).lines);
-      }
     }
 
     // Path of Building's level range: each set's stats at the first level and at the natural max, rendered as one range.
@@ -420,6 +474,9 @@ export function createSkillScaler(tables: SkillTables, descriptions: Description
         attackCritChance: ends('attackCritChance'),
       };
     }
+
+    // The gem-wide quality lines are those of the level the range ends at.
+    const { qualityStats, qualityRange } = levels.find((entry) => entry.level === (to ?? from))!;
 
     return { levels, ...(range && { range }), qualityStats, qualityRange };
   };

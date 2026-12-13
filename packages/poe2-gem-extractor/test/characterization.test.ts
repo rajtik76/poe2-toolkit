@@ -158,6 +158,26 @@ describe.skipIf(!available())('gems 1:1 against the deployed golden', () => {
     expect(built.scaling.SkillGemExplosiveGrenade?.range).toMatchObject({ cooldown: { from: 5, to: 5 }, storedUses: { from: 3, to: 3 } });
   });
 
+  it("words a quality bonus as the game picks it, with the level's value where the line shows a stat of the skill", () => {
+    const at = (key: string, level: number): GemLevelScaling | undefined => built.scaling[key]?.levels.find((entry) => entry.level === level);
+
+    // The seconds between stages are the skill's, by level; Path of Building prints 0 there.
+    expect(at('SkillGemArcticArmour', 1)?.qualityRange).toEqual(['Gains a Stage every 1.25 seconds, up to a maximum of (0-1) Stages']);
+    expect(at('SkillGemArcticArmour', 20)?.qualityRange).toEqual(['Gains a Stage every 0.73 seconds, up to a maximum of (0-1) Stages']);
+    expect(built.scaling.SkillGemArcticArmour?.qualityRange).toEqual(['Gains a Stage every 0.73 seconds, up to a maximum of (0-1) Stages']);
+    // GGG's own wording for a bonus alone stays, as poe2db shows it.
+    expect(built.scaling.SkillGemDetonateDead?.qualityRange).toEqual(['+(0-0.4) metres to explosion radius']);
+    expect(built.scaling.SkillGemEarthquake?.qualityRange[0]).toBe('+(0-2) to Jagged Ground patch Limit');
+    // Two bonuses one line words together make that one line, as poe2db shows Pounce's Predator's Mark.
+    expect(built.scaling.SkillGemWolfPounce?.grantedSkills.find((skill) => skill.id === 'WolfPounceMarkPlayer')?.qualityRange).toEqual([
+      'Marked target takes (0-1)% increased damage for each of its enemies within 6 metres of it, up to (0-15)%',
+    ]);
+    // No quality line keeps a stat of the skill at 0.
+    const lines = Object.values(built.scaling).flatMap((entry) => [entry, ...entry.grantedSkills]).flatMap((skill) => skill.qualityRange);
+
+    expect(lines.filter((line) => / 0 seconds|up to 0\b/.test(line))).toEqual([]);
+  });
+
   it("renders a turn rate as the seconds a turn takes, as PyPoE's handler does", () => {
     // blade_vortex_blade_rotation_degrees_per_second 540, through degrees_per_second_to_degrees_2dp_if_required: 360 / 540.
     expect(built.scaling.SkillGemBladeVortex?.levels[0]?.additionalStatSets?.[0]?.stats.map((line) => line.text))

@@ -22,7 +22,14 @@ const FIREBALL_SET_2 = 'Data/StatDescriptions/specific_skill_stat_descriptions/f
 
 /** The description files: Fireball's own files fall back to the skill file, which falls back to the general one; supports read the gem file. */
 const FILES: Record<string, string> = {
-  [GENERAL.toLowerCase()]: csd(null, block('general_only_stat', 'General Only Stat +{0}')),
+  // Two blocks a quality bonus shares with a stat of the skill. The first words the bonus its own way when the skill's
+  // stat is 0, as GGG does ("+0.4 metres to explosion radius"); the second has no such line, so the quality line shows
+  // the skill's stat (Arctic Armour's seconds), and shows nothing at a level without the bonus.
+  [GENERAL.toLowerCase()]: csd(
+    null,
+    ['description', '\t2 general_only_stat quality_general_test', '\t3', '\t\t0 # "{1:+d} to General Quality"', '\t\t# 0 "General Only Stat +{0}"', '\t\t# # "General {0} and {1}"'],
+    ['description', '\t2 stage_seconds_test quality_stage_test', '\t2', '\t\t# 0 ""', '\t\t# # "Every {0} ms, up to {1} stages"'],
+  ),
   [SKILL.toLowerCase()]: csd(
     GENERAL,
     block('chain_count_test', 'Chain Count Test {0}'),
@@ -176,11 +183,15 @@ const TABLES: Record<string, TableRow[]> = {
     { Id: 'explosion_radius_test' },
     { Id: 'support_stat_test' },
     { Id: 'hidden_set_only_test' },
+    { Id: 'quality_general_test' },
+    { Id: 'stage_seconds_test' },
+    { Id: 'quality_stage_test' },
   ],
   GrantedEffectLabels: [{ Id: 'Hidden', Text: 'Hidden' }, { Id: 'Explosion', Text: 'Explosion' }],
   GrantedEffectStatSets: [
     { ConstantStats: [0], ConstantStatsValues: [50], ImplicitStats: [8, 9] },
-    { ConstantStats: [6], ConstantStatsValues: [42] }, // general_only_stat: resolves only in the general file.
+    // general_only_stat resolves only in the general file; stage_seconds_test shares its block with a quality bonus.
+    { ConstantStats: [6, 14], ConstantStatsValues: [42, 3000] },
     // A hidden set: internal mechanics, never shown, but it still holds position 1.
     { Label: 0, ConstantStats: [0], ConstantStatsValues: [99] },
     // Inherits set 0's stats except the flat one it ignores.
@@ -212,7 +223,8 @@ const TABLES: Record<string, TableRow[]> = {
     { GrantedEffect: 0, Stats: [4, 10, 5, 9, 12], StatsValuesPermille: [50, 100, 50, 50, 50], AltStats: [], AltStatValuesPermille: [] },
     // An unresolved Stats line (dropped), a fractional bonus (2.5 -> 2) and an AltStats line (left out). Applies to a set
     // IceBolt does not have, so its own set renders it.
-    { GrantedEffect: 2, Stats: [5, 4], StatsValuesPermille: [50, 125], AltStats: [7], AltStatValuesPermille: [100], ApplyToStatSets: [3] },
+    // ...and two bonuses one block words together, which make one line.
+    { GrantedEffect: 2, Stats: [5, 4, 13, 15, 2, 3], StatsValuesPermille: [50, 125, 100, 100, 100, 150], AltStats: [7], AltStatValuesPermille: [100], ApplyToStatSets: [3] },
     // A support's quality row: supports get no quality lines.
     { GrantedEffect: 4, Stats: [4], StatsValuesPermille: [50] },
     // No GrantedEffect: skipped by the quality-stats index build (map-build guard).
@@ -469,6 +481,28 @@ describe('buildGems', () => {
   });
 });
 
+describe('buildGems quality lines at each level', () => {
+  it("picks the game's line for the bonus alone, and fills a stat of the skill it still shows with the level's value", async () => {
+    const { scaling } = await buildGems(fakeSource());
+    const iceBolt = scaling.IceBolt!;
+
+    // GGG's own wording for the bonus is kept; the shared line shows the skill's 3000, not 0.
+    expect(iceBolt.levels[0]?.qualityStats).toEqual([
+      { text: 'Quality Stat Test +2', min: 0, max: 2 },
+      { text: '+2 to General Quality', min: 0, max: 2 },
+      { text: 'Every 3000 ms, up to 2 stages', min: 0, max: 2 },
+      { text: 'Deals 2 to 3 Test Damage', min: 0, max: 3 },
+    ]);
+    expect(iceBolt.levels[0]?.qualityRange).toEqual([
+      'Quality Stat Test +(0-2)', '+(0-2) to General Quality', 'Every 3000 ms, up to (0-2) stages', 'Deals (0-2) to (0-3) Test Damage',
+    ]);
+    // The skill's own lines do not change: no stage line where the level has no bonus.
+    expect(iceBolt.levels[0]?.stats.map((line) => line.text)).toEqual(['General Only Stat +42', 'Deals 5 to 15 Test Damage']);
+    // The gem-wide lines are those of the level the range ends at (max level 2).
+    expect(iceBolt.qualityRange).toEqual(iceBolt.levels.find((level) => level.level === 2)?.qualityRange);
+  });
+});
+
 describe('buildGems tier, flavour text and stored uses', () => {
   it('gives a gem its tier, null for none', async () => {
     const { gems } = await buildGems(fakeSource());
@@ -664,9 +698,7 @@ describe('buildGems scaling', () => {
     const { scaling } = await buildGems(fakeSource());
 
     // 125 permille at 20 quality is 2.5, kept as the whole 2 the game's stat holds.
-    expect(scaling.IceBolt?.qualityStats).toEqual([
-      { text: 'Quality Stat Test +2', min: 0, max: 2 },
-    ]);
+    expect(scaling.IceBolt?.qualityStats[0]).toEqual({ text: 'Quality Stat Test +2', min: 0, max: 2 });
   });
 
   it('resolves an empty qualityStats array for a gem with no GrantedEffectQualityStats row', async () => {
