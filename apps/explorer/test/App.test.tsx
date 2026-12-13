@@ -324,6 +324,46 @@ describe('TreeScreen', () => {
     expect(host.querySelectorAll('.detail pre')).toHaveLength(1);
   });
 
+  it('lights a picked or found mastery on the tree, and keeps the real data in the panel', async () => {
+    const tree = rawTree();
+
+    tree.nodes['240'] = {
+      skill: 240,
+      group: 3,
+      orbit: 0,
+      orbitIndex: 0,
+      x: 0,
+      y: 0,
+      out: [300],
+      name: 'Life Mastery',
+      icon: 'Art/mastery.png',
+      stats: [],
+      isMastery: true,
+      activeEffectImage: 'Art/life-pattern',
+    };
+    const host = await open('', { ...files(), '/d/data.json': tree });
+    const lit = () => view.props?.scene.masteryEffects.find((effect) => effect.skill === 240)?.active;
+
+    expect(lit()).toBe(false);
+    const unlit = view.props?.scene;
+
+    change(host.querySelector('input[type=search]'), 'life');
+    expect(lit()).toBe(true);
+    change(host.querySelector('input[type=search]'), 'life ');
+    const sameMasteries = view.props?.scene;
+
+    change(host.querySelector('input[type=search]'), 'lif');
+    expect(view.props?.scene).toBe(sameMasteries);
+
+    change(host.querySelector('input[type=search]'), '');
+    expect(view.props?.scene).toBe(unlit);
+
+    click(byText(host, '.node-row', 'Life Mastery'));
+    expect(lit()).toBe(true);
+    click(byText(host, '[role=tab]', 'Scene'));
+    expect(host.querySelectorAll('.detail pre')[1]?.textContent).toContain('"active": false');
+  });
+
   it('copes with a tree that has no classes', async () => {
     const tree = { ...rawTree(), classes: [] };
     const host = await open('', { ...files(), '/d/data.json': tree });

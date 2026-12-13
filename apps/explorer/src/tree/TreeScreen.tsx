@@ -6,6 +6,7 @@ import { useCallback, useMemo, useState } from 'react';
 import type { TreeSource } from '../data/treeBundle';
 import { PanelRail, ResizeGrip, SidePanel } from '../ui/Panel';
 import { PANEL_WIDTH } from '../ui/panelWidth';
+import { masteryKey, withLitMasteries } from './litMasteries';
 import { NodePanel } from './NodePanel';
 import type { NodeStages } from './NodePanel';
 import { findNodes, listNodes, nodeKinds } from './nodeQuery';
@@ -74,6 +75,9 @@ export function TreeScreen({ source, resources, initialNode, onSelect }: TreeScr
 
     return ringed.size === 0 ? null : ringed;
   }, [query, hits, selected]);
+  // A mastery gets no ring, so a marked one shows by its lit pattern instead (see withLitMasteries).
+  const litKey = useMemo(() => masteryKey(rings, placed), [rings, placed]);
+  const drawnScene = useMemo(() => withLitMasteries(scene, litKey), [scene, litKey]);
   // Every listed id comes from searchNodes over this tree, so the node is always there.
   const nameOf = useCallback((skill: number) => shownNode(data, skill, allocation)!.name, [data, allocation]);
 
@@ -151,7 +155,7 @@ export function TreeScreen({ source, resources, initialNode, onSelect }: TreeScr
         )}
         <main className="canvas">
           <TreeView
-            scene={scene}
+            scene={drawnScene}
             {...(art && resources !== null && { resources })}
             activeClassId={classId}
             {...(ascendId !== undefined && { activeAscendancy: ascendId })}
