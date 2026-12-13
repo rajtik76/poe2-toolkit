@@ -96,8 +96,15 @@ export interface RailPass {
  * active per weapon set (basic gold, then the sets over it).
  *
  * @param ascendancyOnly - `false` renders the main map, `true` a relocated ascendancy disc's own edges.
+ * @param overArt - Whether a disc's edges lie on the hub's portrait art. Black rails read only there; on the bare
+ *   canvas they take the main map's bronze.
  */
-export function railPasses(connections: Scene['connections'], ascendancyOnly: boolean | null, colors: ResolvedTreeColors = DEFAULT_TREE_COLORS): RailPass[] {
+export function railPasses(
+  connections: Scene['connections'],
+  ascendancyOnly: boolean | null,
+  colors: ResolvedTreeColors = DEFAULT_TREE_COLORS,
+  overArt = true,
+): RailPass[] {
   const visible = (conn: Scene['connections'][number]): boolean =>
     !(ascendancyOnly === false && conn.ascendancy);
 
@@ -105,7 +112,7 @@ export function railPasses(connections: Scene['connections'], ascendancyOnly: bo
   const inactive = connections.filter((conn) => visible(conn) && !conn.active);
 
   if (inactive.length > 0) {
-    passes.push({ connections: inactive, width: RAIL_GAP + RAIL_WIDTH * 2, color: ascendancyOnly ? RAIL_GAP_INACTIVE : RAIL_COLOR });
+    passes.push({ connections: inactive, width: RAIL_GAP + RAIL_WIDTH * 2, color: ascendancyOnly && overArt ? RAIL_GAP_INACTIVE : RAIL_COLOR });
 
     if (!ascendancyOnly) {
       passes.push({ connections: inactive, width: RAIL_GAP, color: RAIL_GAP_INACTIVE });

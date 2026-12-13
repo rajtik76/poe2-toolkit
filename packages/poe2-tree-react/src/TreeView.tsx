@@ -1,5 +1,5 @@
 import { ascendancyDiscOwner, ascendancyOffset } from '@poe2-toolkit/tree-core';
-import type { Scene, Viewport, WorldRect } from '@poe2-toolkit/tree-core';
+import type { ClassAnchor, HubRim, Point, Scene, Viewport, WorldRect } from '@poe2-toolkit/tree-core';
 import { Application, BitmapText, Container, Graphics, ImageSource, Rectangle, Sprite, Texture } from 'pixi.js';
 import { useCallback, useEffect, useImperativeHandle, useMemo, useRef } from 'react';
 import type { CSSProperties, MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent, Ref } from 'react';
@@ -798,7 +798,7 @@ function buildScene(
     ascLayer.position.set(offset.x, offset.y);
     const ascConns = scene.connections.filter((conn) => conn.ascendancy === discOwner);
     const ascGraphics = new Graphics();
-    buildConnections(ascGraphics, ascConns, true, colors);
+    buildConnections(ascGraphics, ascConns, true, colors, Boolean(centreSprites?.portrait));
     ascLayer.addChild(ascGraphics);
 
     for (const node of scene.nodes) {
@@ -813,8 +813,14 @@ function buildScene(
   }
 }
 
-function buildConnections(g: Graphics, connections: Scene['connections'], ascendancyOnly: boolean | null, colors: ResolvedTreeColors): void {
-  for (const pass of railPasses(connections, ascendancyOnly, colors)) {
+function buildConnections(
+  g: Graphics,
+  connections: Scene['connections'],
+  ascendancyOnly: boolean | null,
+  colors: ResolvedTreeColors,
+  overArt = true,
+): void {
+  for (const pass of railPasses(connections, ascendancyOnly, colors, overArt)) {
     addConnPaths(g, pass.connections);
     g.stroke({ width: pass.width, color: pass.color, cap: 'round' });
   }
@@ -922,27 +928,48 @@ function buildCentre(
     return;
   }
 
-  // Without the art, outline the portrait's edge: the class start nodes sit on it. The ring layers' radii are the
-  // half extent of their sprites, ornaments and transparent margin included, so no edge the game shows is there.
+  // Without the art, outline the ornate frame as it shows: its band, and a socket at each class start, the active
+  // class's in gold. The ring layers' radii are their sprites' half extent, so no edge the game shows sits there.
+  const { rim } = scene.centre;
   const g = new Graphics();
-  g.circle(centre.x, centre.y, ring.artRadius).stroke({ width: 3, color: 0xd9b86a, alpha: 0.35 });
-  g.circle(centre.x, centre.y, scene.centre.innerRadius).stroke({ width: 1.5, color: 0xd9b86a, alpha: 0.6 });
+  g.circle(centre.x, centre.y, rim.inner).stroke({ width: 2, color: HUB_LINE, alpha: 0.35 });
+  g.circle(centre.x, centre.y, rim.outer).stroke({ width: 2, color: HUB_LINE, alpha: 0.35 });
+  g.circle(centre.x, centre.y, scene.centre.innerRadius).stroke({ width: 1.5, color: HUB_LINE, alpha: 0.6 });
   layer.addChild(g);
 
-  if (active) {
-    // The active class's mark on that edge, drawn around angle 0 and turned onto the class's start direction.
-    const mark = new Graphics()
-      .moveTo(ring.artRadius, 0)
-      .arc(0, 0, ring.artRadius, 0, 2 * HUB_MARK_HALF_SPAN)
-      .stroke({ width: 9, color: 0xd9b86a, cap: 'round' });
-    mark.position.set(centre.x, centre.y);
-    mark.rotation = active.startAngle - HUB_MARK_HALF_SPAN;
-    layer.addChild(mark);
+  // Two classes can share a start node (and so a socket); the active one decides its colour.
+  const sockets = new Map<number, ClassAnchor>();
+
+  for (const cls of classes) {
+    if (!sockets.has(cls.startNode) || cls === active) {
+      sockets.set(cls.startNode, cls);
+    }
+  }
+
+  for (const cls of sockets.values()) {
+    layer.addChild(hubSocket(scene.centre.centre, rim, cls.startAngle, cls === active));
   }
 }
 
-/** Half the angle the active class's mark covers on the hub edge, short enough to leave the neighbouring classes clear. */
-const HUB_MARK_HALF_SPAN = Math.PI / 12;
+const HUB_LINE = 0xd9b86a;
+
+/**
+ * A socket's outline from the band out to its reach, drawn around angle 0 and turned onto `startAngle`. The inner
+ * arc starts away from the pen, so pixi draws the socket's second side on its way there.
+ */
+function hubSocket(centre: Point, rim: HubRim, startAngle: number, active: boolean): Graphics {
+  const span = 2 * rim.socketHalfAngle;
+  const socket = new Graphics()
+    .moveTo(rim.outer, 0)
+    .lineTo(rim.socketReach, 0)
+    .arc(0, 0, rim.socketReach, 0, span)
+    .arc(0, 0, rim.outer, span, 0, true)
+    .stroke(active ? { width: 6, color: HUB_LINE } : { width: 2, color: HUB_LINE, alpha: 0.35 });
+  socket.position.set(centre.x, centre.y);
+  socket.rotation = startAngle - rim.socketHalfAngle;
+
+  return socket;
+}
 
 /** Texture-building context: atlas bitmaps arrive loaded, centre-art and jewel URLs load lazily into `images`. */
 interface TexCtx {

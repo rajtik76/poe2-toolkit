@@ -61,6 +61,7 @@ const scene: Scene = {
     centre: { x: 0, y: 0 },
     innerRadius: 100,
     ring: { artRadius: 1000, activeRadius: 1100, frameRadius: 1200 },
+    rim: { inner: 900, outer: 1050, socketReach: 1150, socketHalfAngle: 0.15 },
     classes: [],
     ascendancies: [
       {

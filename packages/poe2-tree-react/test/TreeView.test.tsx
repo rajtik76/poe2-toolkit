@@ -86,10 +86,15 @@ class FakeGraphics extends FakeContainer {
 
     return this;
   }
-  lineTo(): this {
+  lineTo(...args: number[]): this {
+    this.drawn.push(['lineTo', ...args]);
+
     return this;
   }
-  stroke(): this {
+  strokes: Record<string, unknown>[] = [];
+  stroke(style: Record<string, unknown> = {}): this {
+    this.strokes.push(style);
+
     return this;
   }
   fill(): this {
@@ -163,6 +168,7 @@ function makeScene(over: { nodes?: PlacedNode[]; classes?: Scene['centre']['clas
       centre: { x: 0, y: 0 },
       innerRadius: 100,
       ring: { artRadius: 1000, activeRadius: 1100, frameRadius: 1200 },
+      rim: { inner: 900, outer: 1050, socketReach: 1150, socketHalfAngle: 0.15 },
       classes: over.classes ?? [],
       ascendancies: [],
     },
@@ -489,33 +495,50 @@ describe('TreeView hub without centre art', () => {
     container.remove();
   });
 
-  it('outlines the portrait edge the class start nodes sit on, and marks the active class there', async () => {
+  it('outlines the frame band and a socket at each class start, the active class\'s in gold', async () => {
     const witch = { classId: 3, name: 'Witch', startNode: 7, startAngle: -2, ringRotation: Math.PI / 2 - 2 };
+    const ranger = { classId: 1, name: 'Ranger', startNode: 8, startAngle: 0.5, ringRotation: Math.PI / 2 + 0.5 };
+    // A PoE1 leftover sharing the Witch's start node: one socket between them.
+    const sharer = { classId: 9, name: 'Templar', startNode: 7, startAngle: -2, ringRotation: Math.PI / 2 - 2 };
 
     await act(async () => {
-      root.render(<TreeView scene={makeScene({ classes: [witch] })} activeClassId={3} />);
+      root.render(<TreeView scene={makeScene({ classes: [sharer, witch, ranger] })} activeClassId={3} />);
     });
     await flush();
 
-    const [outline, mark] = latestApp()?.stage.children[0]?.children[0]?.children as FakeGraphics[];
+    const [band, ...sockets] = latestApp()?.stage.children[0]?.children[0]?.children as FakeGraphics[];
 
-    // The ring layers' radii (1100, 1200) are their sprites' half extent, not an edge on screen.
-    expect(outline?.drawn).toEqual([
-      ['circle', 0, 0, 1000],
+    // The ring layers' radii (1000-1200) are their sprites' half extent; the visible frame is the rim.
+    expect(band?.drawn).toEqual([
+      ['circle', 0, 0, 900],
+      ['circle', 0, 0, 1050],
       ['circle', 0, 0, 100],
     ]);
-    // Drawn from its own start point, so no stray line runs in from the origin.
-    expect(mark?.drawn[0]).toEqual(['moveTo', 1000, 0]);
-    expect(mark?.drawn[1]).toEqual(['arc', 0, 0, 1000, 0, Math.PI / 6]);
-    expect(mark?.rotation).toBeCloseTo(-2 - Math.PI / 12);
+    expect(sockets).toHaveLength(2);
+    // Each socket is drawn around angle 0 from its own start point, so no stray line runs in from the origin.
+    expect(sockets[0]?.drawn).toEqual([
+      ['moveTo', 1050, 0],
+      ['lineTo', 1150, 0],
+      ['arc', 0, 0, 1150, 0, 0.3],
+      ['arc', 0, 0, 1050, 0.3, 0, true],
+    ]);
+    expect(sockets[0]?.rotation).toBeCloseTo(-2 - 0.15);
+    expect(sockets[1]?.rotation).toBeCloseTo(0.5 - 0.15);
+    expect(sockets[0]?.strokes[0]).toMatchObject({ width: 6 });
+    expect(sockets[1]?.strokes[0]).toMatchObject({ width: 2 });
   });
 
-  it('draws no class mark without an active class', async () => {
+  it('draws every socket plain without an active class', async () => {
+    const ranger = { classId: 1, name: 'Ranger', startNode: 8, startAngle: 0.5, ringRotation: Math.PI / 2 + 0.5 };
+
     await act(async () => {
-      root.render(<TreeView scene={makeScene()} />);
+      root.render(<TreeView scene={makeScene({ classes: [ranger] })} />);
     });
     await flush();
 
-    expect(latestApp()?.stage.children[0]?.children[0]?.children).toHaveLength(1);
+    const sockets = (latestApp()?.stage.children[0]?.children[0]?.children as FakeGraphics[]).slice(1);
+
+    expect(sockets).toHaveLength(1);
+    expect(sockets[0]?.strokes[0]).toMatchObject({ width: 2 });
   });
 });

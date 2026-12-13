@@ -129,6 +129,13 @@ describe('railPasses', () => {
     expect(passes[0]!.color).toBe(0x000000);
   });
 
+  it('paints a disc\'s inactive rails bronze when no portrait art lies under them', () => {
+    const passes = railPasses([ascendancyConn], true, undefined, false);
+
+    expect(passes).toHaveLength(1);
+    expect(passes[0]!.color).toBe(0x7d6836);
+  });
+
   it('returns nothing for no connections', () => {
     expect(railPasses([], false)).toEqual([]);
   });
