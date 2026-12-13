@@ -33,6 +33,11 @@ jobs:
             echo "Patch server unreachable, the next run tries again."
             exit 0
           fi
+          # The value comes from outside the repo and goes into outputs and a cache key: a version number and nothing else.
+          if ! [[ "$live" =~ ^[0-9]+(\.[0-9]+)*$ ]]; then
+            echo "Not a patch version: refusing to use it." >&2
+            exit 1
+          fi
           deployed=$(curl -fsS https://poe2-toolkit.rajtik.com/data/tree/meta.json | jq -r '.patch // empty' || true)
           echo "Live patch: $live, deployed: ${deployed:-unknown}"
           echo "live=$live" >> "$GITHUB_OUTPUT"
@@ -55,10 +60,11 @@ jobs:
         env:
           COOLIFY_TOKEN: ${{ secrets.COOLIFY_DEPLOY_TOKEN }}
           APP_UUID: ${{ vars.EXPLORER_COOLIFY_UUID }}
+          LIVE_PATCH: ${{ steps.patch.outputs.live }}
         run: |
           curl -fsS -X POST -H "Authorization: Bearer $COOLIFY_TOKEN" \
             "https://coolify2.rajtik.com/api/v1/deploy?uuid=$APP_UUID&force=true"
-          echo "${{ steps.patch.outputs.live }}" > .deployed-patch
+          printf '%s\n' "$LIVE_PATCH" > .deployed-patch
 
       - name: Remember the deploy
         if: steps.patch.outputs.stale == 'true' && steps.seen.outputs.cache-hit != 'true'
