@@ -280,6 +280,14 @@ The rules the shape alone doesn't tell you:
   (no limit, 0, at level 20). Further stat sets come under
   `range.additionalStatSets`. A gem with a single level in reach (every
   support) has no `range`.
+- **`range` also carries the tooltip's numbers at both ends**, as Path of
+  Building shows a level range: `cooldown`, `storedUses`, `reservation`,
+  `attackSpeed`, `attackTime`, `attackDamage` and the crit chances, each
+  `{ from, to }` (null where that level has none), and each further set's own
+  `attackDamage`. `costs` pairs each cost type's amount at both ends by its
+  place in `CostTypes` and fills the game's text: `"(8-81) Mana"` for Arc,
+  one amount where the two agree. Shield Charge deals `{ from: 30, to: 94 }`
+  percent of base, its Collision set `{ from: 70, to: 254 }`.
 - **`costs` says what a level costs, resource by resource**
   (`GrantedEffects.CostTypes` against `CostAmounts`): `{ resource: 'Mana',
   amount: 81, text: '81 Mana' }`, the amount divided by the cost type's divisor

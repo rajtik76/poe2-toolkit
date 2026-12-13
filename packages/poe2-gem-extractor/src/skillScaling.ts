@@ -60,7 +60,32 @@ export interface GemLevelScaling {
   additionalStatSets?: GemStatSet[];
 }
 
-/** Stat lines over a span of gem levels, each number that changes shown as `(low-high)`. */
+/** A tooltip number over a span of gem levels: its value at the first level and at the last, null where that level has none. */
+export interface GemRangeNumber {
+  from: number | null;
+  to: number | null;
+}
+
+/** One resource a skill costs over a span of gem levels. */
+export interface GemRangeCost extends GemRangeNumber {
+  /** `CostTypes.Id`, as `GemCost.resource`. */
+  resource: string;
+  /** The game's text with the amount filled in, `(from-to)` where the two differ: "(8-81) Mana". */
+  text: string;
+}
+
+/** A further stat set over a span of gem levels. */
+export interface GemRangeStatSet {
+  label: string;
+  stats: string[];
+  /** The set's own attack damage at both ends, as `GemStatSet.attackDamage`. */
+  attackDamage: GemRangeNumber;
+}
+
+/**
+ * Stat lines over a span of gem levels, each number that changes shown as `(low-high)`, and the tooltip's numbers at
+ * both ends, as Path of Building shows a level range (`Classes/GemTooltip.lua`, `valueOrRange`).
+ */
 export interface GemStatRange {
   /** The first gem level of the span. */
   from: number;
@@ -69,7 +94,17 @@ export interface GemStatRange {
   /** The first stat set's lines. */
   stats: string[];
   /** The further stat sets, each under its label, as in `GemLevelScaling.additionalStatSets`. */
-  additionalStatSets?: { label: string; stats: string[] }[];
+  additionalStatSets?: GemRangeStatSet[];
+  /** What the skill costs, resource by resource, in the game's order. */
+  costs: GemRangeCost[];
+  cooldown: GemRangeNumber;
+  storedUses: GemRangeNumber;
+  reservation: GemRangeNumber;
+  attackSpeed: GemRangeNumber;
+  attackTime: GemRangeNumber;
+  attackDamage: GemRangeNumber;
+  spellCritChance: GemRangeNumber;
+  attackCritChance: GemRangeNumber;
 }
 
 /** What a skill's tooltip shows over the gem's levels. */
@@ -139,20 +174,40 @@ export function createSkillScaler(tables: SkillTables, descriptions: Description
   const statId = (index: number): string => Stats[index]?.Id ?? '';
   const multiplier = (value: number | undefined): number | null => (value === undefined || value === 100 ? null : value);
 
+  /** An amount as the game shows it: divided by its cost type's divisor, to 2 decimals as Path of Building rounds it. */
+  const amountOf = (type: CostTypeRow, raw: number | undefined): number | null =>
+    // A zero amount costs nothing (Shield Block and Parry list Mana at 0), and the game shows no cost for it.
+    raw ? Math.round((raw / (type.Divisor || 1)) * 100) / 100 : null;
+  const costText = (type: CostTypeRow, amount: string): string => (type.FormatText ?? '{0}').replace('{0}', amount).trim();
+
   /** A level's costs, each amount against its cost type (the two lists run in parallel), as Path of Building pairs them. */
   const costsOf = (types: readonly number[], amounts: readonly number[]): GemCost[] =>
     types.flatMap((typeIndex, i) => {
       const type = CostTypes[typeIndex];
-      const raw = amounts[i];
+      const amount = type?.Id ? amountOf(type, amounts[i]) : null;
 
-      // A zero amount costs nothing (Shield Block and Parry list Mana at 0), and the game shows no cost for it.
-      if (!type?.Id || !raw) {
+      return amount === null ? [] : [{ resource: type!.Id!, amount, text: costText(type!, String(amount)) }];
+    });
+
+  /** The same over a level range: each cost type's amount at both ends, paired by its place in the list. */
+  const rangeCostsOf = (types: readonly number[], first: readonly number[], last: readonly number[]): GemRangeCost[] =>
+    types.flatMap((typeIndex, i) => {
+      const type = CostTypes[typeIndex];
+
+      if (!type?.Id) {
         return [];
       }
 
-      const amount = Math.round((raw / (type.Divisor || 1)) * 100) / 100;
+      const from = amountOf(type, first[i]);
+      const to = amountOf(type, last[i]);
 
-      return [{ resource: type.Id, amount, text: (type.FormatText ?? '{0}').replace('{0}', String(amount)).trim() }];
+      if (from === null && to === null) {
+        return [];
+      }
+
+      const amount = from !== null && to !== null && from !== to ? `(${from}-${to})` : String(from ?? to);
+
+      return [{ resource: type.Id, from, to, text: costText(type, amount) }];
     });
 
   const perLevelByGrantedEffect = groupBy(tables.GrantedEffectsPerLevel, (row) => row.GrantedEffect);
@@ -332,10 +387,39 @@ export function createSkillScaler(tables: SkillTables, descriptions: Description
           }).lines.map(multiline)
           : [];
       };
-      const rangeSets = shown.map((k) => ({ label: label(statSets[k]!), stats: rangeLines(k) }));
+      const rangeSets = shown.map((k): GemRangeStatSet => ({
+        label: label(statSets[k]!),
+        stats: rangeLines(k),
+        attackDamage: {
+          from: percentOfBase(levelRows[k]!.get(from)?.BaseMultiplier),
+          to: percentOfBase(levelRows[k]!.get(to)?.BaseMultiplier),
+        },
+      }));
       const additional = rangeSets.slice(1);
+      const first = levels[0]!;
+      const last = levels.find((entry) => entry.level === to)!;
+      const ends = (key: 'cooldown' | 'storedUses' | 'reservation' | 'attackSpeed' | 'attackTime' | 'attackDamage' | 'spellCritChance' | 'attackCritChance'): GemRangeNumber =>
+        ({ from: first[key], to: last[key] });
 
-      range = { from, to, stats: rangeSets[0]?.stats ?? [], ...(additional.length ? { additionalStatSets: additional } : {}) };
+      range = {
+        from,
+        to,
+        stats: rangeSets[0]?.stats ?? [],
+        ...(additional.length ? { additionalStatSets: additional } : {}),
+        costs: rangeCostsOf(
+          granted.CostTypes ?? [],
+          perLevel.find((row) => row.Level === from)?.CostAmounts ?? [],
+          perLevel.find((row) => row.Level === to)?.CostAmounts ?? [],
+        ),
+        cooldown: ends('cooldown'),
+        storedUses: ends('storedUses'),
+        reservation: ends('reservation'),
+        attackSpeed: ends('attackSpeed'),
+        attackTime: ends('attackTime'),
+        attackDamage: ends('attackDamage'),
+        spellCritChance: ends('spellCritChance'),
+        attackCritChance: ends('attackCritChance'),
+      };
     }
 
     return { levels, ...(range && { range }), qualityStats, qualityRange };

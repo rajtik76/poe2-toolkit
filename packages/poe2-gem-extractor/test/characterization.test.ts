@@ -8,7 +8,7 @@ import { createCdnSource } from '@poe2-toolkit/ggpk';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { buildGems } from '../src/buildGems';
-import type { Gem, GemData, GemLevelScaling, GemScaling } from '../src/buildGems';
+import type { Gem, GemData, GemLevelScaling, GemScaling, SkillScaling } from '../src/buildGems';
 
 const REPO_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 
@@ -35,44 +35,25 @@ function available(): boolean {
   return existsSync(join(TABLES_DIR, 'SkillGems.json')) && existsSync(GOLDEN_GEMS) && existsSync(GOLDEN_REQS) && existsSync(GOLDEN_SCALING);
 }
 
-/** A gem without the fields newer than the golden: checked on their own below. */
-function withoutNewGemFields(gems: Record<string, Gem>): Record<string, Partial<Gem>> {
-  return Object.fromEntries(Object.entries(gems).map(([key, gem]) => {
-    const rest: Partial<Gem> = { ...gem };
+/** The range's numbers are newer than the golden: a skill's range without them, checked on their own below. */
+function rangeLinesOnly<T extends SkillScaling>(skill: T): T {
+  if (!skill.range) {
+    return skill;
+  }
 
-    delete rest.families;
-    delete rest.weaponRequirement;
-    delete rest.tier;
-    delete rest.flavourText;
+  const { from, to, stats, additionalStatSets } = skill.range;
 
-    return [key, rest];
-  }));
+  return {
+    ...skill,
+    range: { from, to, stats, ...(additionalStatSets ? { additionalStatSets: additionalStatSets.map(({ label, stats: lines }) => ({ label, stats: lines })) } : {}) },
+  };
 }
 
-/** A gem's scaling without the fields newer than the golden (granted skills, the skills' order, attack data). */
-function withoutNewScalingFields(scaling: Record<string, GemScaling>): Record<string, Partial<GemScaling>> {
-  return Object.fromEntries(Object.entries(scaling).map(([key, entry]) => {
-    const rest: Partial<GemScaling> = { ...entry };
-
-    delete rest.grantedSkills;
-    delete rest.displayOrder;
-    rest.levels = entry.levels.map((level) => {
-      const older: Record<string, unknown> = { ...level };
-
-      delete older.attackSpeed;
-      delete older.attackTime;
-      delete older.attackDamage;
-      delete older.storedUses;
-
-      if (level.additionalStatSets) {
-        older.additionalStatSets = level.additionalStatSets.map(({ label, stats }) => ({ label, stats }));
-      }
-
-      return older as unknown as GemLevelScaling;
-    });
-
-    return [key, rest];
-  }));
+function withoutRangeNumbers(scaling: Record<string, GemScaling>): Record<string, GemScaling> {
+  return Object.fromEntries(Object.entries(scaling).map(([key, entry]) => [
+    key,
+    { ...rangeLinesOnly(entry), grantedSkills: entry.grantedSkills.map(rangeLinesOnly) },
+  ]));
 }
 
 describe.skipIf(!available())('gems 1:1 against the deployed golden', () => {
@@ -90,7 +71,7 @@ describe.skipIf(!available())('gems 1:1 against the deployed golden', () => {
   }, BUILD_TIMEOUT_MS);
 
   it('reproduces every gem', () => {
-    expect(withoutNewGemFields(built.gems)).toEqual(goldenGems);
+    expect(built.gems).toEqual(goldenGems);
   });
 
   it("gives a gem the tier Path of Building shows, from the column dat-schema calls CraftingLevel", () => {
@@ -156,7 +137,7 @@ describe.skipIf(!available())('gems 1:1 against the deployed golden', () => {
   });
 
   it('reproduces the tooltip scaling exactly', () => {
-    expect(withoutNewScalingFields(built.scaling)).toEqual(goldenScaling);
+    expect(withoutRangeNumbers(built.scaling)).toEqual(goldenScaling);
   });
 
   it('gives the further skills a gem grants, in the order the game lists them', () => {
@@ -186,6 +167,22 @@ describe.skipIf(!available())('gems 1:1 against the deployed golden', () => {
     expect(level('SkillGemForgeHammer', 9)?.attackDamage).toBe(337);
     expect(level('SkillGemForgeHammer', 9)?.additionalStatSets?.map((set) => set.attackDamage)).toEqual([132]);
     expect(Object.values(built.scaling).filter((entry) => entry.levels.some((gemLevel) => gemLevel.attackSpeed)).length).toBeGreaterThan(100);
+  });
+
+  it('gives the tooltip numbers over the level range, as Path of Building shows them', () => {
+    const charge = built.scaling.SkillGemShieldCharge?.range;
+
+    expect(built.scaling.SkillGemArc?.range?.costs).toEqual([{ resource: 'Mana', from: 8, to: 81, text: '(8-81) Mana' }]);
+    expect(charge).toMatchObject({ attackDamage: { from: 30, to: 94 }, attackTime: { from: 0.6, to: 0.6 } });
+    expect(charge?.additionalStatSets?.map((set) => [set.label, set.attackDamage])).toEqual([['Collision', { from: 70, to: 254 }]]);
+    expect(built.scaling.SkillGemArcaneParry?.grantedSkills[0]?.range?.attackDamage).toEqual({ from: 110, to: 398 });
+    expect(built.scaling.SkillGemExplosiveGrenade?.range).toMatchObject({ cooldown: { from: 5, to: 5 }, storedUses: { from: 3, to: 3 } });
+  });
+
+  it("renders a turn rate as the seconds a turn takes, as PyPoE's handler does", () => {
+    // blade_vortex_blade_rotation_degrees_per_second 540, through degrees_per_second_to_degrees_2dp_if_required: 360 / 540.
+    expect(built.scaling.SkillGemBladeVortex?.levels[0]?.additionalStatSets?.[0]?.stats.map((line) => line.text))
+      .toContain('Blades orbit you every 0.67 seconds');
   });
 
   it('words a quality bonus through another set of the gem when the first does not describe it', () => {

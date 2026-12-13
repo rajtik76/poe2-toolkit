@@ -331,7 +331,7 @@ describe('buildGems', () => {
     expect(gems.AddedFire?.maxLevel).toBe(1);
   });
 
-  it('renders the stat lines from the first level to the max level as one range, extra sets included', async () => {
+  it('renders the stat lines and the numbers from the first level to the max level as one range, extra sets included', async () => {
     const { scaling } = await buildGems(fakeSource());
 
     expect(scaling.Fireball?.range).toEqual({
@@ -342,8 +342,23 @@ describe('buildGems', () => {
         {
           label: 'Explosion',
           stats: ['Chain Count Test (2-4)', 'Deals (1-3) to (10-20) Test Damage', 'Flag Test', 'Explosion radius is (18-20)'],
+          attackDamage: { from: 120.5, to: null },
         },
       ],
+      // Paired by place in CostTypes: Mana at both ends, Mana per second at the first only; a type with no row and a
+      // zero amount are left out.
+      costs: [
+        { resource: 'Mana', from: 8, to: 10, text: '(8-10) Mana' },
+        { resource: 'ManaPerMinute', from: 4.5, to: null, text: '4.5 Mana per second' },
+      ],
+      cooldown: { from: null, to: 4 },
+      storedUses: { from: null, to: 2 },
+      reservation: { from: null, to: null },
+      attackSpeed: { from: 80, to: null },
+      attackTime: { from: null, to: null },
+      attackDamage: { from: 150, to: null },
+      spellCritChance: { from: 5, to: 5 },
+      attackCritChance: { from: 0, to: 0 },
     });
     // IceBolt's data runs to level 3, past its max level of 2: the range stops at 2.
     expect(scaling.IceBolt?.range?.to).toBe(2);

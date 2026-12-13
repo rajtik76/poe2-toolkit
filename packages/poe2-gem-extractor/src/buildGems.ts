@@ -21,7 +21,9 @@ import type { WeaponRequirement } from './weaponRequirement.js';
 
 export { stripBbcode } from './text.js';
 export type { GemStatLine } from './descriptions.js';
-export type { GemCost, GemLevelScaling, GemStatRange, GemStatSet, SkillScaling } from './skillScaling.js';
+export type {
+  GemCost, GemLevelScaling, GemRangeCost, GemRangeNumber, GemRangeStatSet, GemStatRange, GemStatSet, SkillScaling,
+} from './skillScaling.js';
 export type { WeaponRequirement } from './weaponRequirement.js';
 
 export type GemKind = 'active' | 'support' | 'spirit';

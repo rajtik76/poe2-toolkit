@@ -271,6 +271,11 @@ attack time and 22 458 of 60 229 stat-set rows a base multiplier. Leap Slam at
 level 9: `BaseMultiplier` 11200, 212% of base; Shield Charge at level 9: 55%,
 an attack time of 0.6 s, and its Collision set 131%.
 
+Over a level range Path of Building shows each of these as `(first-last)`
+(`valueOrRange` in `Classes/GemTooltip.lua`, with cooldown, stored uses,
+Spirit reservation, crit chance and costs), and the extractor gives them on
+`range`, each from the first level and the last.
+
 A later stat set has a `BaseMultiplier` of its own, and so its own attack
 damage. `GrantedEffectStatSets.UseSetAttackMulti` reads as if it chose between
 that value and the sum of the first set's and the set's (Path of Building's

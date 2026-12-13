@@ -46,6 +46,11 @@ versions follow [Semantic Versioning](https://semver.org/).
 - `Gem.flavourText`: a support's flavour text, the game's lines trimmed (#31).
 - `GemLevelScaling.storedUses`: the uses of its cooldown a skill stores (#30).
 - `flavourLines`: the flavour text helper, exported.
+- `GemStatRange` carries the tooltip's numbers at both ends of the range:
+  `costs` with the game's text ("(8-81) Mana"), `cooldown`, `storedUses`,
+  `reservation`, `attackSpeed`, `attackTime`, `attackDamage` and the crit
+  chances, each `{ from, to }`, and each further set's `attackDamage` (#38).
+  Types `GemRangeNumber`, `GemRangeCost` and `GemRangeStatSet` exported.
 
 ### Changed
 
@@ -70,6 +75,8 @@ versions follow [Semantic Versioning](https://semver.org/).
   line in `qualityStats` and `qualityRange` (Blade Vortex, Storm Lance, ...). A
   stat a file hides (`no_description`) stays hidden, and one no file of the gem
   describes stays out as before (#32).
+- Blade Vortex's "Blades orbit you every 540 seconds" reads "every 0.67
+  seconds", through `@poe2-toolkit/ggpk` 1.7.0's turn-rate handler (#37).
 
 ## [2.5.0] - 2026-12-13
 
