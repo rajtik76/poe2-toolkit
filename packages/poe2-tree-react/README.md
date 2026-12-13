@@ -112,9 +112,21 @@ rather than replace them.
 
 The hub artwork (class portrait and ornate ring) comes in through the optional
 `centreSprites` prop, holding up to three `CentreSprite`s (`portrait`,
-`ringStatic`, `ringActive`). Each is a source image `url` plus the sub-rect to
-crop (`sx`, `sy`, `sw`, `sh`). Skip the prop and the hub falls back to a vector
-placeholder.
+`ringStatic`, `ringActive`). Each is a source image `url`, optionally with the
+sub-rect to crop (`sx`, `sy`, `sw`, `sh`); without one the whole image is used.
+`centreSprites(art, url)` builds the prop from tree-core's `hubArt`, so no app
+keeps its own table of classes, ascendancies or file names:
+
+```tsx
+import { hubArt } from '@poe2-toolkit/tree-core';
+import { centreSprites } from '@poe2-toolkit/tree-react';
+
+const art = hubArt(data, classId, ascendancy); // the build's portrait + both rings, by name
+const sprites = art && centreSprites(art, (name) => `/tree/centre/${name}.png`);
+```
+
+Skip the prop and the hub falls back to a vector outline of the frame (its band
+and a socket at each class start, from `scene.centre.rim`).
 
 ## Component props
 

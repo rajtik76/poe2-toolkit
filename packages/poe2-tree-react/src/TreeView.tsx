@@ -20,11 +20,11 @@ import {
   resolveTreeColors,
 } from './sceneStyle.js';
 import { effectKeyFor } from './spriteKeys.js';
-import type { AllocationPreview, CentreSprite, EdgeOverlay, HighlightStyle, ResolvedHighlightStyle, ResolvedTreeColors, TreeColors, ZoomLimits } from './types.js';
+import type { AllocationPreview, CentreSprite, CentreSprites, EdgeOverlay, HighlightStyle, ResolvedHighlightStyle, ResolvedTreeColors, TreeColors, ZoomLimits } from './types.js';
 import type { ResolvedZoom } from './viewport.js';
 import { centreViewport, clampViewport, edgeKey, hitTest, nodeScreenPoint, viewportForRect } from './viewport.js';
 
-export type { AllocationPreview, CentreSprite, EdgeOverlay, HighlightStyle, TreeColors, ZoomLimits } from './types.js';
+export type { AllocationPreview, CentreSprite, CentreSprites, EdgeOverlay, HighlightStyle, TreeColors, ZoomLimits } from './types.js';
 
 export interface TreeViewProps {
   scene: Scene;
@@ -32,11 +32,7 @@ export interface TreeViewProps {
   activeClassId?: number;
   activeAscendancy?: string;
   /** Centre artwork (URL + source sub-rect each): `portrait` -> `ring.artRadius`, `ringStatic` -> `ring.frameRadius`, `ringActive` -> `ring.activeRadius`, rotated by the active class's `ringRotation`. */
-  centreSprites?: {
-    portrait?: CentreSprite;
-    ringStatic?: CentreSprite;
-    ringActive?: CentreSprite;
-  };
+  centreSprites?: CentreSprites;
   onNodeClick?: (skill: number, screen: { x: number; y: number }) => void;
   onNodeDoubleClick?: (skill: number) => void;
   onInteractStart?: () => void;
@@ -1033,11 +1029,16 @@ function centreSprite(rect: CentreSprite, cx: number, cy: number, radius: number
     return null;
   }
 
-  const key = `${rect.url}#${rect.sx},${rect.sy},${rect.sw},${rect.sh}`;
+  // Without a frame the whole image is the sprite.
+  const sx = rect.sx ?? 0;
+  const sy = rect.sy ?? 0;
+  const sw = rect.sw ?? image.naturalWidth;
+  const sh = rect.sh ?? image.naturalHeight;
+  const key = `${rect.url}#${sx},${sy},${sw},${sh}`;
   let texture = tex.textures.get(key);
 
   if (!texture) {
-    texture = new Texture({ source: sourceFor(rect.url, image, tex), frame: new Rectangle(rect.sx, rect.sy, rect.sw, rect.sh) });
+    texture = new Texture({ source: sourceFor(rect.url, image, tex), frame: new Rectangle(sx, sy, sw, sh) });
     tex.textures.set(key, texture);
   }
 

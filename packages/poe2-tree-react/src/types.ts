@@ -91,10 +91,18 @@ export interface EdgeOverlay {
   includeInactive?: boolean;
 }
 
+/** One hub image: a whole file, or a frame of a sheet when `sx`/`sy`/`sw`/`sh` are given (source pixels). */
 export interface CentreSprite {
   url: string;
-  sx: number;
-  sy: number;
-  sw: number;
-  sh: number;
+  sx?: number;
+  sy?: number;
+  sw?: number;
+  sh?: number;
+}
+
+/** The hub's three images; see {@link centreSprites} to build them from tree-core's `hubArt`. */
+export interface CentreSprites {
+  portrait?: CentreSprite;
+  ringStatic?: CentreSprite;
+  ringActive?: CentreSprite;
 }
