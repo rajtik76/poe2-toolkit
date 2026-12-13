@@ -1,4 +1,4 @@
-import { ExternalLink } from '../ui/ExternalLink';
+import { ExternalLink, NEW_TAB } from '../ui/ExternalLink';
 import { Label } from '../ui/Label';
 import { Numbered } from '../ui/Numbered';
 import { AUTHOR_SITE, TOOLKIT_REPO } from './links';
@@ -45,7 +45,7 @@ export function Footer() {
         </span>
         <span>Game data and art belong to Grinding Gear Games. Not affiliated with or endorsed by Grinding Gear Games.</span>
       </div>
-      <a href={AUTHOR_SITE} className="made-by">
+      <a href={AUTHOR_SITE} className="made-by" {...NEW_TAB}>
         Made by <img src="brand/rajtmajer-wordmark-white.svg" alt="Vladislav Rajtmajer" height={20} />
       </a>
     </footer>

@@ -1,13 +1,15 @@
 import type { ReactNode } from 'react';
 
-/** A link that leaves the site, marked with an outward arrow, opening in a new tab so the explorer stays where it was. */
+/** What makes a link open in a new tab, so the explorer stays where it was. */
+export const NEW_TAB = { target: '_blank', rel: 'noopener noreferrer' } as const;
+
+/** A link that leaves the site, marked with an outward arrow, opening in a new tab. */
 export function ExternalLink({ href, className, children }: { href: string; className?: string; children: ReactNode }) {
   return (
     <a
       href={href}
       className={className === undefined ? 'ui-external' : `ui-external ${className}`}
-      target="_blank"
-      rel="noopener noreferrer"
+      {...NEW_TAB}
     >
       {children}
       <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">

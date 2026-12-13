@@ -82,6 +82,7 @@ describe('App', () => {
     await flush();
     expect(host.querySelector('.site-footer')?.textContent).toContain('Grinding Gear Games');
     expect(host.querySelector('.made-by')?.getAttribute('href')).toBe('https://rajtik.com');
+    expect(host.querySelector('.made-by')?.getAttribute('target')).toBe('_blank');
     expect(host.querySelector('.footer-notes a')?.getAttribute('href')).toBe('https://github.com/rajtik76/poe2-toolkit');
     expect(host.querySelector('.product-name')?.getAttribute('href')).toBe('https://github.com/rajtik76/poe2-toolkit');
     expect(host.querySelector('.patch .value')?.textContent).toBe('1.0.0.2');
