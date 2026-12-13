@@ -4,7 +4,7 @@
  * `spawnWeights` use the `Tags.Id` vocabulary of `item-extractor`'s item `tags`, so the datasets join on tags.
  */
 
-import { buildStatIndex, renderBlock } from '@poe2-toolkit/ggpk';
+import { buildStatIndex, renderRange } from '@poe2-toolkit/ggpk';
 import type { GgpkSource, StatIndex } from '@poe2-toolkit/ggpk';
 
 export interface ModRoll {
@@ -114,40 +114,6 @@ async function readCsd(source: GgpkSource, path: string): Promise<string> {
   return Buffer.from(bytes).toString('utf16le');
 }
 
-/** Merges a min line and a max line, showing each differing number as `(min-max)`. If their structure differs the max line is kept unchanged. */
-function mergeRange(minLine: string, maxLine: string): string {
-  const number = /-?\d+(?:\.\d+)?/g;
-  const minSegments = minLine.split(number);
-  const maxSegments = maxLine.split(number);
-  const minNumbers = minLine.match(number) ?? [];
-  const maxNumbers = maxLine.match(number) ?? [];
-
-  // A value-dependent variant ("reduced" at one end, "increased" at the other) breaks the shared template: keep the max line whole.
-  if (minSegments.length !== maxSegments.length || minSegments.some((seg, i) => seg !== maxSegments[i])) {
-    return maxLine;
-  }
-
-  // `split` always yields one more segment than there are numbers, so every
-  // segment index below is present.
-  let out = minSegments[0]!;
-
-  for (let i = 0; i < minNumbers.length; i += 1) {
-    const lo = minNumbers[i]!;
-    const hi = maxNumbers[i]!;
-
-    if (lo === hi) {
-      out += lo;
-    } else {
-      // Order ascending so a range always reads low-to-high.
-      out += Number(lo) <= Number(hi) ? `(${lo}-${hi})` : `(${hi}-${lo})`;
-    }
-
-    out += minSegments[i + 1]!;
-  }
-
-  return out;
-}
-
 function readRolls(mod: ModRow, Stats: StatRow[]): ModRoll[] {
   const rolls: ModRoll[] = [];
 
@@ -177,18 +143,12 @@ function renderStats(statIndex: StatIndex, rolls: ModRoll[]): string[] {
     return [];
   }
 
-  const statIds = rolls.map((roll) => roll.stat);
-  // A zero end has no line of its own (`1|#`, `#|-1` leave 0 out), so it takes the line of the range's other end:
-  // (0-2) picks as 2, keeping "+(0-2) Charm Slots" on one template.
-  const pickAt = (end: number, other: number): number => (end !== 0 ? end : other);
-  const minLines = renderBlock(statIndex, statIds, rolls.map((roll) => roll.min), {
-    selectBy: rolls.map((roll) => pickAt(roll.min, roll.max)),
-  }).lines;
-  const maxLines = renderBlock(statIndex, statIds, rolls.map((roll) => roll.max), {
-    selectBy: rolls.map((roll) => pickAt(roll.max, roll.min)),
-  }).lines;
-
-  return minLines.map((line, i) => mergeRange(line, maxLines[i] ?? line));
+  return renderRange(
+    statIndex,
+    rolls.map((roll) => roll.stat),
+    rolls.map((roll) => roll.min),
+    rolls.map((roll) => roll.max),
+  ).lines;
 }
 
 function readSpawnWeights(mod: ModRow, Tags: TagRow[]): ModSpawnWeight[] {

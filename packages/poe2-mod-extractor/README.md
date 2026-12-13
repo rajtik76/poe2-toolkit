@@ -165,7 +165,8 @@ they join is mapped in
 - Each mod carries its roll as a numeric `(stat id, [min, max])` range per stat.
   The stat-description engine from `@poe2-toolkit/ggpk` (GGG's own
   `stat_descriptions.csd`, read straight from the GGPK) renders each stat to text;
-  the min-value and max-value passes are then merged into one ranged line. A
+  the min-value and max-value passes are then merged into one ranged line
+  (`renderRange` from `@poe2-toolkit/ggpk`). A
   value-dependent variant (different text at the two ends of a range) keeps the
   max-value line whole rather than producing a malformed range.
 - **Tiers** are ranked within `(group, domain, generationType)` by ascending level,

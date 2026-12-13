@@ -4,6 +4,14 @@ All notable changes to `@poe2-toolkit/mod-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- Renders a roll's range through `renderRange` from `@poe2-toolkit/ggpk`
+  (now `^1.7.0`), where the merge of the min and max lines moved so the gem
+  extractor can share it. The output is unchanged.
+
 ## [1.2.0] - 2026-12-12
 
 ### Changed
