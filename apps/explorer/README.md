@@ -112,15 +112,19 @@ another object. Each sheet loads only its own data: the tree sheets
    - Middle, the bundle as every listed gem's picture; a picked gem as one card
      drawn with the game's tooltip art (title bar, lineage title bar, hover
      art or its fallback, icon frame, separator, stat line bands): its tags,
-     max level, what the picked level requires, the level's numbers and stat
-     lines (each further stat set under its label), the quality bonus, the
-     stat lines over its whole level range and the description, each value as
-     the data has it. The picture is the icon, or the item art for a gem with
+     a support's families, the weapons its skill needs, max level, what the
+     picked level requires, the level's numbers (an attack's speed, time and
+     damage among them) and stat lines (each further stat set under its label
+     and attack damage), the further skills the gem grants, each with its own
+     numbers and lines, all in the order the game lists them, the quality
+     bonus, the stat lines over its whole level range and the description,
+     each value as the data has it. The picture is the icon, or the item art for a gem with
      none. A close button goes back to the bundle, filters kept.
    - Right, the bundle (the tooltip art, the icon report, which the CLI only
      prints, and the calls behind it all) or a gem: `Gem` with its PNGs,
      `GemRequirement`, `GemLevelScaling` at the picked level with the quality
-     bonus and the level range, the code and the notes. The bar picks the gem
+     bonus, the level range, the granted skills and their display order, the
+     code and the notes. The bar picks the gem
      level; gem and level are in the URL
      (`?sheet=gems&gem=SkillGemIceNova&level=20`).
 4. Items, 5. Search across everything: next.

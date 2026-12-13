@@ -1,4 +1,4 @@
-import type { Gem, GemLevel, GemLevelScaling, GemStatLine, GemStatRange, GemTooltipArt } from '@poe2-toolkit/gem-extractor';
+import type { Gem, GemLevel, GemLevelScaling, GemStatLine, GemStatRange, GemTooltipArt, GrantedSkill } from '@poe2-toolkit/gem-extractor';
 import type { CSSProperties } from 'react';
 import { StatBlock } from '../inspector/StatBlock';
 import { Badge } from '../ui/Badge';
@@ -18,6 +18,10 @@ export interface GemCardProps {
   qualityRange: readonly string[];
   /** The stat lines over the gem's natural level range, when it has more than one level. */
   range: GemStatRange | undefined;
+  /** The further skills the gem grants. */
+  grantedSkills: readonly GrantedSkill[];
+  /** The order the game lists the skills in: 0 the main skill, k `grantedSkills[k - 1]`. */
+  displayOrder: readonly number[];
   /** The art every gem tooltip is drawn with. */
   tooltipArt: GemTooltipArt;
   artUrl: (reference: string) => string;
@@ -44,12 +48,9 @@ function Fields({ label, fields, compact = false }: { label: string; fields: Rec
 
 const lines = (stats: readonly GemStatLine[]) => stats.map((stat) => stat.text);
 
-/**
- * The gem as one card: its art, its words and its numbers at the picked level, drawn with the game's tooltip art.
- * Every value comes straight from the extractor's output; the card only lays it out.
- */
-export function GemCard({ gem, level, requirement, scaling, qualityStats, qualityRange, range, tooltipArt, artUrl, onClose }: GemCardProps) {
-  const numbers = scaling && {
+/** A level's numbers as the data names them. */
+function numbersOf(scaling: GemLevelScaling): Record<string, unknown> {
+  return {
     cost: scaling.cost,
     costs: scaling.costs.map((cost) => cost.text).join(', ') || null,
     costMultiplier: scaling.costMultiplier,
@@ -57,9 +58,53 @@ export function GemCard({ gem, level, requirement, scaling, qualityStats, qualit
     castTime: scaling.castTime,
     cooldown: scaling.cooldown,
     reservation: scaling.reservation,
+    attackSpeed: scaling.attackSpeed,
+    attackTime: scaling.attackTime,
+    attackDamage: scaling.attackDamage,
     spellCritChance: scaling.spellCritChance,
     attackCritChance: scaling.attackCritChance,
   };
+}
+
+/** One skill's numbers and stat lines at a level, each further stat set under its label and its own attack damage. */
+function SkillLevel({ scaling, level }: { scaling: GemLevelScaling | undefined; level: number | undefined }) {
+  if (!scaling) {
+    return null;
+  }
+
+  return (
+    <>
+      <Fields label={`Numbers · level ${level}`} fields={numbersOf(scaling)} />
+      <StatBlock label="Stats · game text" stats={lines(scaling.stats)} />
+      {scaling.additionalStatSets?.map((set) => (
+        <StatBlock
+          key={set.label}
+          label={`${set.label}${set.attackDamage === null ? '' : ` · attackDamage ${set.attackDamage}`} · game text`}
+          stats={lines(set.stats)}
+        />
+      ))}
+    </>
+  );
+}
+
+/** A further skill the gem grants, at the level picked: its name (a granted support has none), weapons, numbers and text. */
+function GrantedSkillBlock({ skill, level }: { skill: GrantedSkill; level: number | undefined }) {
+  return (
+    <section className="gem-granted">
+      <Label>{`${skill.name ?? 'Support'} · granted skill · ${skill.id}`}</Label>
+      {skill.weaponRequirement && <p className="gem-weapon">Requires: {skill.weaponRequirement.text}</p>}
+      <SkillLevel scaling={skill.levels.find((entry) => entry.level === level)} level={level} />
+      {skill.description !== null && <p className="gem-description">{skill.description}</p>}
+    </section>
+  );
+}
+
+/**
+ * The gem as one card: its art, its words and its numbers at the picked level, drawn with the game's tooltip art.
+ * Every value comes straight from the extractor's output; the card only lays it out.
+ */
+export function GemCard(props: GemCardProps) {
+  const { gem, level, requirement, scaling, qualityStats, qualityRange, range, grantedSkills, displayOrder, tooltipArt, artUrl, onClose } = props;
 
   // The tooltip's own art goes where Path of Building draws it: the title bar behind the name (the lineage one for a
   // lineage gem), the fallback behind a gem with no hover image, the frame round the icon, the band behind every
@@ -86,6 +131,8 @@ export function GemCard({ gem, level, requirement, scaling, qualityStats, qualit
           </div>
           <h2>{gem.name}</h2>
           {gem.tags.length > 0 && <p className="gem-tags">{gem.tags.join(', ')}</p>}
+          {gem.families.length > 0 && <p className="gem-families">Category: {gem.families.map((family) => family.name).join(', ')}</p>}
+          {gem.weaponRequirement && <p className="gem-weapon">Requires: {gem.weaponRequirement.text}</p>}
         </div>
         <IconButton label="Close the gem, back to all gems" onClick={onClose}>
           <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
@@ -95,11 +142,11 @@ export function GemCard({ gem, level, requirement, scaling, qualityStats, qualit
       </header>
       <img className="gem-separator" src={artUrl(tooltipArt.separator)} alt="" />
       {requirement && <Fields label={`Requires · level ${level}`} fields={{ ...requirement }} compact />}
-      {numbers && <Fields label={`Numbers · level ${level}`} fields={numbers} />}
-      {scaling && <StatBlock label="Stats · game text" stats={lines(scaling.stats)} />}
-      {scaling?.additionalStatSets?.map((set) => (
-        <StatBlock key={set.label} label={`${set.label} · game text`} stats={lines(set.stats)} />
-      ))}
+      {displayOrder.map((index) => {
+        const skill = grantedSkills[index - 1];
+
+        return skill ? <GrantedSkillBlock key={index} skill={skill} level={level} /> : <SkillLevel key={index} scaling={scaling} level={level} />;
+      })}
       <StatBlock label="Quality · at 20 · game text" stats={lines(qualityStats)} />
       <StatBlock label="Quality · 0-20 · game text" stats={qualityRange} />
       {range && (

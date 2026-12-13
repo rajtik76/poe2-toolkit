@@ -132,7 +132,15 @@ describe('GemsScreen', () => {
     expect(card().querySelector('.gem-separator')?.getAttribute('src')).toBe('/d/gems/icons/UI/Separator.png');
     expect(card().textContent).toContain('Deals 6 to 8 Cold Damage');
     expect(card().textContent).toContain('20% more Damage');
-    expect(card().querySelector('.gem-description')?.textContent).toBe('Conjure a wave of ice.');
+    expect(card().querySelector(':scope > .gem-description')?.textContent).toBe('Conjure a wave of ice.');
+    // The skills in the game's order: the granted Frost Burst first, the main skill, then the granted support, unnamed.
+    expect([...card().querySelectorAll('.gem-granted')].map((block) => block.firstElementChild?.textContent)).toEqual([
+      'Frost Burst · granted skill · IceNovaFrostBurst',
+      'Support · granted skill · SupportIceNovaEcho',
+    ]);
+    expect(card().querySelector('.gem-granted .gem-weapon')?.textContent).toBe('Requires: Unarmed');
+    expect(card().querySelector('.gem-granted .gem-description')?.textContent).toBe('A burst of frost.');
+    expect(card().textContent).toContain('Echoes once');
     expect(card().textContent).toContain('max level 20');
     expect(card().textContent).toContain('Range · levels 1-20 · game text');
     expect(card().textContent).toContain('Deals (6-131) to (8-196) Cold Damage');
@@ -151,11 +159,15 @@ describe('GemsScreen', () => {
     change(level(host), '20');
     expect(window.location.search).toBe('?sheet=gems&gem=SkillGemIceNova&level=20');
     expect(card().textContent).toContain('Deals 131 to 196 Cold Damage');
-    expect(card().textContent).toContain('Cold-Infused · game text');
-    expect([...card().querySelectorAll('.gem-fields')].map((fields) => fields.className)).toEqual(['gem-fields compact', 'gem-fields']);
-    expect([...card().querySelectorAll('.gem-fields dd')].map((dd) => dd.textContent)).toEqual(
-      ['90', '0', '0', '157', '74', '74 Mana', 'null', 'null', '1', 'null', 'null', '12', '0'],
+    expect(card().textContent).toContain('Cold-Infused · attackDamage 130 · game text');
+    // The requirement, Frost Burst's numbers (listed first), then the main skill's; the support has no level 20.
+    expect([...card().querySelectorAll('.gem-fields')].map((fields) => fields.className)).toEqual(['gem-fields compact', 'gem-fields', 'gem-fields']);
+    expect([...card().querySelectorAll(':scope > .gem-fields dd')].map((dd) => dd.textContent)).toEqual(
+      ['90', '0', '0', '157', '74', '74 Mana', 'null', 'null', '1', 'null', 'null', 'null', 'null', '150', '12', '0'],
     );
+    expect(card().textContent).toContain('Bursts for 50 Cold Damage');
+    expect(card().textContent).toContain('Shards · game text');
+    expect(card().textContent).not.toContain('Echoes once');
     expect(card().textContent).toContain('(0-20)% more Damage with Hits against Enemies that are Chilled');
 
     click(tab(host, 'Requirements'));
@@ -167,8 +179,11 @@ describe('GemsScreen', () => {
     expect(host.querySelectorAll('.detail pre')[1]?.textContent).toContain('Chilled');
     expect(host.querySelectorAll('.detail pre')[2]?.textContent).toContain('(0-20)% more Damage');
     expect(host.querySelectorAll('.detail pre')[3]?.textContent).toContain('Deals (6-131) to (8-196) Cold Damage');
+    expect(host.querySelectorAll('.detail pre')[4]?.textContent).toContain('IceNovaFrostBurst');
+    expect(host.querySelectorAll('.detail pre')[5]?.textContent?.replace(/\s/g, '')).toBe('[1,0,2]');
     click(tab(host, 'Code'));
     expect(pre(host)).toContain('requirement?.levels[20]');
+    expect(pre(host)).toContain('scaling?.grantedSkills');
     click(tab(host, 'Docs'));
     expect(host.querySelectorAll('.how-it-works').length).toBeGreaterThan(5);
     expect(host.querySelector('.how-it-works a')?.getAttribute('href')).toContain('packages/poe2-gem-extractor#');
@@ -189,6 +204,7 @@ describe('GemsScreen', () => {
     expect(host.querySelector('.gem-card .gem-hover')?.getAttribute('src')).toBe('/d/gems/icons/UI/HoverEmpty.png');
     expect(host.querySelector<HTMLElement>('.gem-card')?.style.getPropertyValue('--gem-title')).toBe('url("/d/gems/icons/UI/TitleLineage.png")');
     expect(host.querySelector('.gem-card .gem-description')).toBeNull();
+    expect(host.querySelector('.gem-card .gem-families')?.textContent).toBe('Category: Fire Damage, Ignite');
     expect([...host.querySelectorAll('.art-strip span')].map((span) => span.textContent)).toEqual(['Art/2DItems/Gems/Support/Fire.png']);
     click(tab(host, 'Code'));
     expect(pre(host)).toContain('gemStatRequirement(at');
@@ -214,6 +230,7 @@ describe('GemsScreen', () => {
     click(byText(host, '.gem-row', 'Bare'));
     expect(level(host)).toBeNull();
     expect(host.querySelector('.gem-card .gem-fields')).toBeNull();
+    expect(host.querySelector('.gem-card .gem-weapon')?.textContent).toBe('Requires: One Hand Mace, Two Hand Mace');
     expect(host.querySelector('.gem-card .gem-tags')).toBeNull();
   });
 

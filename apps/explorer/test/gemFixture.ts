@@ -9,6 +9,8 @@ const gem = (fields: Partial<Gem> & Pick<Gem, 'name' | 'kind' | 'color'>): Gem =
   itemArt: null,
   lineage: false,
   maxLevel: 1,
+  families: [],
+  weaponRequirement: null,
   ...fields,
 });
 
@@ -35,6 +37,7 @@ export function gemsJson(): Record<string, Gem> {
       tags: ['Support', 'Fire'],
       itemArt: 'Art/2DItems/Gems/Support/Fire.dds',
       lineage: true,
+      families: [{ id: 'FireDamage', name: 'Fire Damage' }, { id: 'Ignite', name: 'Ignite' }],
     }),
     // Its icon is its item art, one file under both fields.
     SkillGemSummonSpectre: gem({
@@ -45,7 +48,13 @@ export function gemsJson(): Record<string, Gem> {
       icon: 'Art/2DItems/Gems/Spectre.dds',
       itemArt: 'Art/2DItems/Gems/Spectre.dds',
     }),
-    SkillGemBare: gem({ name: 'Bare', kind: 'active', color: 'g' }),
+    // Needs a mace, and has no levels.
+    SkillGemBare: gem({
+      name: 'Bare',
+      kind: 'active',
+      color: 'g',
+      weaponRequirement: { id: 'Any Mace', itemClasses: ['One Hand Mace', 'Two Hand Mace'], text: 'One Hand Mace, Two Hand Mace' },
+    }),
   };
 }
 
@@ -78,6 +87,9 @@ export function scalingJson(): Record<string, GemScaling> {
     reservation: null,
     costMultiplier: null,
     reservationMultiplier: null,
+    attackSpeed: null,
+    attackTime: null,
+    attackDamage: null,
     spellCritChance: 12,
     attackCritChance: 0,
   };
@@ -92,8 +104,9 @@ export function scalingJson(): Record<string, GemScaling> {
           ...level,
           cost: 74,
           costs: [{ resource: 'Mana', amount: 74, text: '74 Mana' }],
+          attackDamage: 150,
           stats: [line('Deals 131 to 196 Cold Damage', 131, 196)],
-          additionalStatSets: [{ label: 'Cold-Infused', stats: [line('Deals 448 to 672 Cold Damage', 448, 672)] }],
+          additionalStatSets: [{ label: 'Cold-Infused', stats: [line('Deals 448 to 672 Cold Damage', 448, 672)], attackDamage: 130 }],
         },
       ],
       range: {
@@ -104,6 +117,38 @@ export function scalingJson(): Record<string, GemScaling> {
       },
       qualityStats: [line('20% more Damage with Hits against Enemies that are Chilled', 0, 20)],
       qualityRange: ['(0-20)% more Damage with Hits against Enemies that are Chilled'],
+      // A further skill the game lists first, and a support it applies to itself, listed last.
+      grantedSkills: [
+        {
+          id: 'IceNovaFrostBurst',
+          name: 'Frost Burst',
+          description: 'A burst of frost.',
+          support: false,
+          weaponRequirement: { id: 'Unarmed', itemClasses: ['Unarmed'], text: 'Unarmed' },
+          levels: [{
+            level: 20,
+            ...level,
+            cost: null,
+            costs: [],
+            stats: [line('Bursts for 50 Cold Damage', 50)],
+            // A further set with no attack damage of its own.
+            additionalStatSets: [{ label: 'Shards', stats: [line('Fires 3 Shards', 3)], attackDamage: null }],
+          }],
+          qualityStats: [],
+          qualityRange: [],
+        },
+        {
+          id: 'SupportIceNovaEcho',
+          name: null,
+          description: null,
+          support: true,
+          weaponRequirement: null,
+          levels: [{ level: 1, ...level, cost: null, costs: [], stats: [line('Echoes once', 1)] }],
+          qualityStats: [],
+          qualityRange: [],
+        },
+      ],
+      displayOrder: [1, 0, 2],
     },
     SupportGemFire: {
       name: 'Fire Attunement',
@@ -120,6 +165,8 @@ export function scalingJson(): Record<string, GemScaling> {
       ],
       qualityStats: [],
       qualityRange: [],
+      grantedSkills: [],
+      displayOrder: [0],
     },
   };
 }

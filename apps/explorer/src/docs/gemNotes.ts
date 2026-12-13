@@ -54,7 +54,7 @@ export const SCALING_NOTE: HowItWorks = {
   pkg: PKG,
   text: "Each level's stats rendered through the skill's own description files, the way Path of Building builds the tooltip. Quality lines are resolved at 20 quality, each through the file that words the stat: another set's when the first set's does not.",
   readme: 'how-it-works',
-  source: 'buildGems.ts',
+  source: 'skillScaling.ts',
   also: [
     { label: 'DATA.md: per-level data', path: `${DATA}#per-level-data` },
     { label: 'DATA.md: stat text', path: `${DATA}#stat-text-which-csd-file-a-gem-uses` },
@@ -66,14 +66,14 @@ export const RANGE_NOTE: HowItWorks = {
   pkg: PKG,
   text: "maxLevel is the level the gem reaches without +level bonuses, as Path of Building counts it. range renders each stat set at the first level and at maxLevel and merges them through ggpk's renderRange, so the numbers pair by stat, not by their place in the text.",
   readme: 'data-the-gems-gemdata',
-  source: 'buildGems.ts',
+  source: 'skillScaling.ts',
 };
 
 export const COSTS_NOTE: HowItWorks = {
   pkg: PKG,
   text: "costs pairs each amount with its cost type (CostTypes): the resource, the game's text, and a divisor that turns a per-minute cost into per second. reservation is flat Spirit; a support's multipliers come with it. qualityRange renders the quality bonus from 0 to 20 quality.",
   readme: 'data-the-gems-gemdata',
-  source: 'buildGems.ts',
+  source: 'skillScaling.ts',
   also: [{ label: 'DATA.md: per-level data', path: `${DATA}#per-level-data` }],
 };
 
@@ -81,7 +81,39 @@ export const STAT_SETS_NOTE: HowItWorks = {
   pkg: PKG,
   text: "The skill has further stat sets, each under its label. A set starts from the first set's stats and drops the ones it ignores.",
   readme: 'how-it-works',
+  source: 'skillScaling.ts',
+};
+
+export const ATTACK_NOTE: HowItWorks = {
+  pkg: PKG,
+  text: "An attack's numbers against its weapon, as Path of Building reads them: attackSpeed is 100 plus AttackSpeedMultiplier, attackDamage 100 plus BaseMultiplier / 100, attackTime the fixed AttackTime in seconds. A further stat set has its own attackDamage.",
+  readme: 'data-the-gems-gemdata',
+  source: 'skillScaling.ts',
+  also: [{ label: 'DATA.md: attack data', path: `${DATA}#attack-data` }],
+};
+
+export const GRANTED_NOTE: HowItWorks = {
+  pkg: PKG,
+  text: "The gem grants further skills (GemEffects.AdditionalGrantedEffects), each scaled like the main one. displayOrder is the order the game lists them in, GrantedEffectDisplayOrder resolved as Path of Building does.",
+  readme: 'data-the-gems-gemdata',
   source: 'buildGems.ts',
+  also: [{ label: 'DATA.md: further granted skills', path: `${DATA}#further-granted-skills` }],
+};
+
+export const FAMILIES_NOTE: HowItWorks = {
+  pkg: PKG,
+  text: "A support's families come from SupportGems.Family. Two supports that share a family do not stack on one skill: only one applies.",
+  readme: 'data-the-gems-gemdata',
+  source: 'buildGems.ts',
+  also: [{ label: 'DATA.md: support families', path: `${DATA}#support-families` }],
+};
+
+export const WEAPON_NOTE: HowItWorks = {
+  pkg: PKG,
+  text: "The weapons the skill needs: ActiveSkills.WeaponRequirements, its item classes, and the game's own text or the classes' category names. Every class the data lists is kept, where Path of Building drops the ones its own map lacks.",
+  readme: 'data-the-gems-gemdata',
+  source: 'weaponRequirement.ts',
+  also: [{ label: 'DATA.md: weapon requirements', path: `${DATA}#weapon-requirements` }],
 };
 
 export const ICONS_NOTE: HowItWorks = {
@@ -111,6 +143,10 @@ export function gemNotes(gem: Gem, scaling: GemScaling | undefined): HowItWorks[
     COSTS_NOTE,
     ...(scaling?.range ? [RANGE_NOTE] : []),
     ...(scaling?.levels.some((level) => level.additionalStatSets) ? [STAT_SETS_NOTE] : []),
+    ...(scaling?.levels.some((level) => level.attackDamage !== null || level.attackSpeed !== null || level.attackTime !== null) ? [ATTACK_NOTE] : []),
+    ...(scaling?.grantedSkills.length ? [GRANTED_NOTE] : []),
+    ...(gem.families.length ? [FAMILIES_NOTE] : []),
+    ...(gem.weaponRequirement ? [WEAPON_NOTE] : []),
     ICONS_NOTE,
     TOOLTIP_ART_NOTE,
   ];

@@ -42,6 +42,11 @@ scaling?.qualityStats; // GemStatLine[], at 20 quality
 scaling?.qualityRange; // string[]: the same from 0 to 20 quality, "(0-x)"
 scaling?.levels.find((l) => l.level === ${level})?.costs; // GemCost[]: what the level costs, resource by resource
 scaling?.range; // GemStatRange: the stat lines from level 1 to gem.maxLevel (${gem.maxLevel}), as one range
+scaling?.levels.find((l) => l.level === ${level})?.attackDamage; // an attack's "Attack Damage: X% of base", or null
+scaling?.grantedSkills; // GrantedSkill[]: the further skills the gem grants, each scaled as the main one
+scaling?.displayOrder; // number[]: the order the game lists the skills in, 0 the main skill
+gem.families; // GemFamily[]: a support's families; supports sharing one do not stack
+gem.weaponRequirement; // WeaponRequirement | null: the weapons the skill needs, "Requires: ..."
 
 // Its PNGs, under the file name the decoders key them by
 ${artLine('icon', gem.icon)}
