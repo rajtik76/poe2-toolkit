@@ -1,10 +1,16 @@
-# explorer
+# poe2-toolkit EXPLORER
 
 A reference viewer for what the toolkit produces, raw: each object at every stage
 it passes through, with the code that gets it. It reads like technical
 documentation, not a game portal. Private, never published to npm.
 
 Live at **[poe2-toolkit.rajtik.com](https://poe2-toolkit.rajtik.com)**.
+
+<p align="center">
+  <a href="https://poe2-toolkit.rajtik.com">
+    <img src="https://github.com/rajtik76/poe2-toolkit/releases/download/tree-react-v2.3.0/explorer-demo.gif" alt="poe2-toolkit Explorer: the passive tree and the class hub, each object at every stage with the code that gets it" width="720">
+  </a>
+</p>
 
 The plan and the decisions behind it are in
 [issue #13](https://github.com/rajtik76/poe2-toolkit/issues/13).
