@@ -28,6 +28,12 @@ describe.skipIf(!inputsAvailable() || !goldenDataAvailable())('buildTree reprodu
     expect(JSON.parse(JSON.stringify(tree))).toEqual(JSON.parse(readFileSync(GOLDEN_DATA, 'utf8')));
   });
 
+  it('adds one to a value the description marks add_one, as poe2db shows it', () => {
+    // The Mhacha's Gift: owl_feather_max_bonus_to_stack 2, "up to 3 Owl Feathers" on poe2db; Path of Building, which has
+    // no add_one, shows 2.
+    expect(tree.nodes['4367']?.stats[0]).toMatch(/^Dodging can expend up to 3 Owl Feathers/);
+  });
+
   it('serializes to the golden bytes exactly (1:1)', () => {
     expect(sha(JSON.stringify(tree))).toBe(sha(readFileSync(GOLDEN_DATA, 'utf8')));
   });
