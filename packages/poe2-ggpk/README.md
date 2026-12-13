@@ -106,6 +106,8 @@ one place rather than being reimplemented per extractor:
 | `buildStatIndex(csd)` | Parse a `stat_descriptions.csd` (UTF-16 text) into a per-stat index. |
 | `csdInclude(csd)` | The `include "..."` path a `.csd` file falls back to, or `null`. |
 | `renderBlock(index, statIds, vals, options?)` | Render numeric `(stat, value)` pairs into human-readable lines, through one index or a chain of them. |
+| `renderRange(index, statIds, mins, maxs, options?)` | Render stats that span a range (a mod's roll, a skill from one gem level to another) as one line per block, each changing number as `(low-high)`. |
+| `mergeRangeLine(minLine, maxLine)` | Merge one line rendered at a range's two ends into `(low-high)` form, the step `renderRange` takes. |
 | `decodeDdsIcons(source, ddsPaths, transform?, concurrency?)` | Decode a set of distinct DDS paths to PNG, skipping and reporting what the source can't serve. |
 | `decodeSpriteIcons(source, spriteNames, concurrency?)` | Decode a set of distinct UIImages sprite names to PNG, cropped to each name's rect. |
 | `iconFile(reference)` | The PNG file both decoders key a reference by: a DDS path with `.dds` swapped for `.png`, a sprite name with `.png` added. |
@@ -141,6 +143,15 @@ reads them:
 
 `options.selectBy` picks lines by other values than it renders, for a range
 renderer that gives a zero end of a range (`0-10`) the line of its other end.
+`renderRange` is that renderer: it renders each end on its own, a zero end
+picking the line of the other, pairs the two ends' lines by the stats each one
+renders, and merges each pair number by number
+(`Adds (1-2) to (4-5) Physical Damage`). The hyphen of a template's own
+`{0}-{1}` stays text, so `Fires 2-4` and `Fires 3-6` become `Fires (2-3)-(4-6)`.
+A line only one end draws keeps that end's text. A line whose wording differs between
+the ends ("reduced" at one, "increased" at the other) cannot share a template
+and keeps the high end's text. The mod extractor renders rolls through it, the
+gem extractor a skill's level range.
 
 `decodeDdsIcons` is the icon-decode loop every icon-shipping extractor (item,
 gem, rune) runs: given a `DdsSource` (anything with a `dds(path)` method) and an
@@ -172,6 +183,9 @@ import { iconFile } from '@poe2-toolkit/ggpk/icon-file';
 
 iconFile('Art/2DArt/SkillIcons/SorceressIceNova.dds'); // 'Art/2DArt/SkillIcons/SorceressIceNova.png'
 ```
+
+A name that already ends in `.png` comes back unchanged, so running data
+through it twice is safe.
 
 `mapConcurrent` is the general-purpose version of that
 same worker-pool loop, for any other independent-awaits-in-a-loop case (e.g.

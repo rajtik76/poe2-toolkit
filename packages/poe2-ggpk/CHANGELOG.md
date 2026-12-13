@@ -4,6 +4,21 @@ All notable changes to `@poe2-toolkit/ggpk` are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `renderRange(index, statIds, mins, maxs, options?)`: renders stats that span
+  a range as one line per block, each changing number as `(low-high)`, and
+  `mergeRangeLine`, its merge step. Moved here from the mod extractor so the gem
+  extractor can render a skill's level range the same way (#23).
+
+### Changed
+
+- `iconFile` leaves a name that already ends in `.png` as it is, so applying it
+  twice is safe; it used to add a second `.png` (#21). No name the toolkit
+  produces ends in `.png`, so its own output is unchanged.
+
 ## [1.6.0] - 2026-12-13
 
 ### Added

@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { buildStatIndex, csdInclude, renderBlock } from '../../src/statDescriptions';
+import { buildStatIndex, csdInclude, mergeRangeLine, renderBlock, renderRange } from '../../src/statDescriptions';
 
 const SAMPLE = [
   'description',
@@ -341,5 +341,68 @@ describe('renderBlock', () => {
 
     expect(out.unresolved).toEqual(['no_such_stat']);
     expect(out.lines).toEqual(['+10 to maximum Life']);
+  });
+});
+
+describe('mergeRangeLine', () => {
+  it('shows each differing number as (low-high), ascending, and keeps the equal ones', () => {
+    expect(mergeRangeLine('Deals 1 to 13 Damage, 5 times', 'Deals 20 to 386 Damage, 5 times')).toBe('Deals (1-20) to (13-386) Damage, 5 times');
+    expect(mergeRangeLine('-3 to x', '-9 to x')).toBe('(-9--3) to x');
+    expect(mergeRangeLine('0.5 per second', '1.25 per second')).toBe('(0.5-1.25) per second');
+  });
+
+  it("reads the hyphen of a template's own range as text, not as a minus sign", () => {
+    expect(mergeRangeLine('Fires 2-4 Projectiles', 'Fires 3-6 Projectiles')).toBe('Fires (2-3)-(4-6) Projectiles');
+    expect(mergeRangeLine('(1-2) and -3', '(1-2) and -5')).toBe('(1-2) and (-5--3)');
+  });
+
+  it('keeps the high line whole when the wording differs', () => {
+    expect(mergeRangeLine('5% reduced Speed', '5% increased Speed')).toBe('5% increased Speed');
+    expect(mergeRangeLine('1 and 2', '1 or 2 and 3')).toBe('1 or 2 and 3');
+  });
+});
+
+describe('renderRange', () => {
+  const index = buildStatIndex(SAMPLE);
+
+  it('renders both ends and merges them, one line per block', () => {
+    const { lines, lineStatIds } = renderRange(
+      index,
+      ['minimum_added_fire_damage', 'maximum_added_fire_damage'],
+      [1, 13],
+      [20, 386],
+    );
+
+    expect(lines).toEqual(['Adds (1-20) to (13-386) Fire Damage']);
+    expect(lineStatIds).toEqual([['minimum_added_fire_damage', 'maximum_added_fire_damage']]);
+  });
+
+  it('gives a zero end the line of its other end, so the range keeps one template', () => {
+    expect(renderRange(index, ['maximum_life'], [0], [2]).lines).toEqual(['+(0-2) to maximum Life']);
+    expect(renderRange(index, ['maximum_life'], [2], [0]).lines).toEqual(['+(0-2) to maximum Life']);
+  });
+
+  it('pairs the ends by the stats each line renders, keeping a line only one end draws', () => {
+    // only_positive has no line for a negative value, so the end that holds -2 draws nothing for it.
+    const only = buildStatIndex(['description', '\t1 only_positive', '\t1', '\t\t1|# "{0} only positive"'].join('\n'));
+    const both = [only, index];
+    const { lines, lineStatIds } = renderRange(
+      both,
+      ['only_positive', 'base_curse_duration_+%'],
+      [-2, 10],
+      [5, 20],
+    );
+
+    expect(lines).toEqual(['5 only positive', '(10-20)% increased Curse Duration']);
+    expect(lineStatIds).toEqual([['only_positive'], ['base_curse_duration_+%']]);
+
+    const reversed = renderRange(both, ['only_positive', 'base_curse_duration_+%'], [5, 10], [-2, 20]);
+
+    expect(reversed.lines).toEqual(['(10-20)% increased Curse Duration', '5 only positive']);
+    expect(reversed.lineStatIds).toEqual([['base_curse_duration_+%'], ['only_positive']]);
+  });
+
+  it('shows a value that does not change as it is, and passes the other options through', () => {
+    expect(renderRange(index, ['base_curse_duration_+%'], [10], [10], { descriptionOrder: true }).lines).toEqual(['10% increased Curse Duration']);
   });
 });

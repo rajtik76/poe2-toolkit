@@ -427,3 +427,78 @@ export function renderBlock(
     unresolved,
   };
 }
+
+/**
+ * Merges a line rendered at a range's low end with the same line at its high end, showing each number that differs as
+ * `(low-high)`. Lines whose wording differs (a value-dependent variant, "reduced" at one end and "increased" at the
+ * other) cannot share a template, so the high end's line is kept whole.
+ */
+export function mergeRangeLine(minLine: string, maxLine: string): string {
+  // A minus sign only where no digit or bracket stands before it: the hyphen of a template's own "{0}-{1}" is text.
+  const number = /(?<![\d)])-?\d+(?:\.\d+)?/g;
+  const minSegments = minLine.split(number);
+  const maxSegments = maxLine.split(number);
+  const minNumbers = minLine.match(number) ?? [];
+  const maxNumbers = maxLine.match(number) ?? [];
+
+  if (minSegments.length !== maxSegments.length || minSegments.some((seg, i) => seg !== maxSegments[i])) {
+    return maxLine;
+  }
+
+  // `split` always yields one more segment than there are numbers, so every segment index below is present.
+  let out = minSegments[0]!;
+
+  for (let i = 0; i < minNumbers.length; i += 1) {
+    const lo = minNumbers[i]!;
+    const hi = maxNumbers[i]!;
+
+    if (lo === hi) {
+      out += lo;
+    } else {
+      // Ascending, so a range always reads low to high.
+      out += Number(lo) <= Number(hi) ? `(${lo}-${hi})` : `(${hi}-${lo})`;
+    }
+
+    out += minSegments[i + 1]!;
+  }
+
+  return out;
+}
+
+/**
+ * Renders stats that span a range, one line per block with each changing number as `(low-high)`: a mod's roll, or a
+ * skill's stats from one gem level to another. Each end is rendered on its own and the two merged
+ * ({@link mergeRangeLine}). A zero end has no line of its own (`1|#`, `#|-1` leave 0 out), so it takes the line of the
+ * other end: `(0-2)` picks as 2, keeping "+(0-2) Charm Slots" on one template. The two ends pair by the stats each
+ * line renders, not by position: a line only one end draws (a value no condition of the other end accepts) stays as
+ * that end renders it, the high end's lines first, in their order.
+ */
+export function renderRange(
+  index: StatIndex | StatIndex[],
+  statIds: string[],
+  mins: number[],
+  maxs: number[],
+  options: Omit<RenderOptions, 'selectBy'> = {},
+): RenderedBlock {
+  const pickAt = (end: number, other: number): number => (end !== 0 ? end : other);
+  const low = renderBlock(index, statIds, mins, { ...options, selectBy: mins.map((min, i) => pickAt(min, maxs[i]!)) });
+  const high = renderBlock(index, statIds, maxs, { ...options, selectBy: maxs.map((max, i) => pickAt(max, mins[i]!)) });
+
+  const key = (stats: string[]): string => stats.join('\u0000');
+  const lowByStats = new Map(low.lines.map((line, i) => [key(low.lineStatIds[i]!), line]));
+  const highKeys = new Set(high.lineStatIds.map(key));
+  const lowOnly = low.lines.flatMap((line, i) => (highKeys.has(key(low.lineStatIds[i]!)) ? [] : [{ line, stats: low.lineStatIds[i]! }]));
+
+  return {
+    lines: [
+      ...high.lines.map((line, i) => {
+        const lowLine = lowByStats.get(key(high.lineStatIds[i]!));
+
+        return lowLine === undefined ? line : mergeRangeLine(lowLine, line);
+      }),
+      ...lowOnly.map((entry) => entry.line),
+    ],
+    lineStatIds: [...high.lineStatIds, ...lowOnly.map((entry) => entry.stats)],
+    unresolved: high.unresolved,
+  };
+}
