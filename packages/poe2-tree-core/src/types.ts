@@ -322,8 +322,25 @@ export interface CentreLayout {
   innerRadius: number;
   /** World radii of the three hub layers (equal to native width, the 2x draw rule is folded in). */
   ring: { artRadius: number; activeRadius: number; frameRadius: number };
+  /**
+   * The ornate frame as it shows, for drawing the hub without its art. The `ring` radii are the half extent of the
+   * layer sprites, transparent margin included, so no edge on screen sits there.
+   */
+  rim: HubRim;
   classes: ClassAnchor[];
   ascendancies: AscendancyDef[];
+}
+
+/** The visible ornate frame around the class portrait. */
+export interface HubRim {
+  /** Inner edge of the frame's band. */
+  inner: number;
+  /** Outer edge of the band. Between the class starts, the tree begins past it. */
+  outer: number;
+  /** How far the socket at each class start ({@link ClassAnchor.startAngle}) reaches out. */
+  socketReach: number;
+  /** Half the angle a socket covers, radians. */
+  socketHalfAngle: number;
 }
 
 /** Where a class sits on the hub rim and how its gold ring rotates onto it. */

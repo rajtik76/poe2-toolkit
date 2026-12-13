@@ -25,6 +25,7 @@ export type {
   PlacedEffect,
   CentreLayout,
   ClassAnchor,
+  HubRim,
   BuildAllocation,
   WeaponSet,
   AllocMode,

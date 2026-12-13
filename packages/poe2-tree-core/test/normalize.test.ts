@@ -219,6 +219,16 @@ describe('computeCentreLayout', () => {
     expect(layout.ring.artRadius).toBe(1500);
   });
 
+  it('gives the visible frame inside the ring sprites, the portrait edge within its band', () => {
+    const { rim, ring } = layout;
+
+    expect(rim.inner).toBeLessThan(ring.artRadius);
+    expect(rim.outer).toBeGreaterThan(ring.artRadius);
+    expect(rim.socketReach).toBeGreaterThan(rim.outer);
+    expect(rim.socketReach).toBeLessThan(ring.frameRadius);
+    expect(rim.socketHalfAngle).toBeGreaterThan(0);
+  });
+
   it('derives the Ranger ring rotation as the verified 21.7°', () => {
     const ranger = layout.classes.find((c) => c.name === 'Ranger');
     expect(ranger).toBeDefined();

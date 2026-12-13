@@ -21,7 +21,7 @@ function scene(): Scene {
     ],
     connections: [{ from: 1, to: 2, kind: 'line', a: { x: 0, y: 0 }, b: { x: 100000, y: 100000 }, active: false }],
     masteryEffects: [{ skill: 1, x: 0, y: 0, size: 380, patternKey: 'p', active: true }],
-    centre: { centre: { x: 0, y: 0 }, innerRadius: 130, ring: { artRadius: 0, activeRadius: 0, frameRadius: 0 }, classes: [], ascendancies: [] },
+    centre: { centre: { x: 0, y: 0 }, innerRadius: 130, ring: { artRadius: 0, activeRadius: 0, frameRadius: 0 }, rim: { inner: 0, outer: 0, socketReach: 0, socketHalfAngle: 0 }, classes: [], ascendancies: [] },
     bounds: { minX: -1000, minY: -1000, maxX: 1000, maxY: 1000 },
     mainBounds: { minX: -1000, minY: -1000, maxX: 1000, maxY: 1000 },
   };

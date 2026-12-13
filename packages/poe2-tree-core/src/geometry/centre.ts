@@ -3,10 +3,17 @@
  * from the class start node's direction: `ringRotation = π/2 + atan2(start.y - centre.y, start.x - centre.x)`.
  */
 
-import type { CentreLayout, ClassAnchor, TreeData } from '../types.js';
+import type { CentreLayout, ClassAnchor, HubRim, TreeData } from '../types.js';
 import { nodePosition } from './orbit.js';
 
 const HALF_PI = Math.PI / 2;
+
+/**
+ * The ornate frame as it shows, which the data does not carry. Measured on GGG's static ring sprite (1.0) at its
+ * native scale, where a pixel is a world unit: the band's alpha edges, and the extent of the six sockets the class
+ * start nodes sit in, along their centre line and at radius 1600.
+ */
+const HUB_RIM: HubRim = { inner: 1440, outer: 1580, socketReach: 1790, socketHalfAngle: 0.15 };
 
 export function computeCentreLayout(data: TreeData): CentreLayout {
   const first = data.classes[0];
@@ -48,6 +55,7 @@ export function computeCentreLayout(data: TreeData): CentreLayout {
     centre,
     innerRadius: data.constants.centreInnerRadius,
     ring,
+    rim: { ...HUB_RIM },
     classes,
     ascendancies: data.classes.flatMap((cls) => cls.ascendancies),
   };
