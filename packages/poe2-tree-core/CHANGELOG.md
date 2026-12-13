@@ -4,6 +4,15 @@ All notable changes to `@poe2-toolkit/tree-core` are documented here. Format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [3.5.1] - 2026-12-13
+
+### Changed
+
+- Documents the arc's angles (`atan2`, growing toward +y, which is down on
+  screen) and what `clockwise` means there: counter-clockwise on screen, the
+  `anticlockwise` flag of a canvas or Pixi `arc()` call as it stands. In the
+  `PlacedConnection` type and the README's Connections section; no code changes.
+
 ## [3.5.0] - 2026-12-13
 
 ### Added
