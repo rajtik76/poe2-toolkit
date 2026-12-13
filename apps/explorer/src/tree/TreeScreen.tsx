@@ -4,7 +4,7 @@ import { centreSprites, TreeView } from '@poe2-toolkit/tree-react';
 import type { HighlightStyle, RenderResources } from '@poe2-toolkit/tree-react';
 import { useCallback, useMemo, useState } from 'react';
 import { defaultClassId } from '../data/classes';
-import { centreArtUrl } from '../data/treeBundle';
+import { atlasUrl, centreArtUrl } from '../data/treeBundle';
 import type { TreeSource } from '../data/treeBundle';
 import { SheetScreen } from '../shell/SheetScreen';
 import { useDebounced } from '../ui/useDebounced';
@@ -13,6 +13,7 @@ import { NodePanel } from './NodePanel';
 import type { NodeStages } from './NodePanel';
 import { findNodes, listNodes, nodeKinds } from './nodeQuery';
 import { NodeSidebar } from './NodeSidebar';
+import { nodeSprites } from './nodeSprites';
 import { TopBar } from './TopBar';
 
 /** Rings in the brand's orange (--orange in tokens.css), a lighter core over a soft glow. */
@@ -107,6 +108,12 @@ export function TreeScreen({ source, base, resources, initialNode, onSelect }: T
     [selected, raw, data, placed, effects, allocation],
   );
 
+  const sprites = useMemo(() => {
+    const node = selected === null ? undefined : placed.get(selected);
+
+    return node && resources ? nodeSprites(node, effects.get(node.skill), resources, atlasUrl(base)) : [];
+  }, [selected, placed, effects, resources, base]);
+
   const select = (skill: number) => {
     setSelected(skill);
     onSelect(skill);
@@ -183,7 +190,7 @@ export function TreeScreen({ source, base, resources, initialNode, onSelect }: T
       }
       right={{
         label: 'detail panel',
-        content: (hide) => <NodePanel stages={stages} patch={patch} allocation={allocation} onHide={hide} />,
+        content: (hide) => <NodePanel stages={stages} sprites={sprites} patch={patch} allocation={allocation} onHide={hide} />,
       }}
     />
   );

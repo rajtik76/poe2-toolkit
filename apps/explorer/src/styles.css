@@ -385,7 +385,8 @@
   min-width: 0;
 }
 
-.art-strip img {
+.art-strip img,
+.art-strip svg {
   width: 100%;
   aspect-ratio: 1;
   object-fit: contain;

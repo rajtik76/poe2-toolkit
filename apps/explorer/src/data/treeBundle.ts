@@ -53,6 +53,11 @@ export async function loadTreeSource(base: string, fetchers: Fetchers): Promise<
   return { patch: meta.patch, raw: tree, data: normalizeGggTree(tree, meta.patch), classes: classes as CatalogClass[] };
 }
 
+/** Where an atlas tree-extractor packed (`assets/<name>.png`) is served from. */
+export function atlasUrl(base: string): (atlas: string) => string {
+  return (atlas) => `${base}/assets/${atlas}.png`;
+}
+
 /** Where a hub image, named in tree-extractor's `centre/`, is served from. */
 export function centreArtUrl(base: string): (name: string) => string {
   return (name) => `${base}/centre/${name}.png`;
@@ -63,7 +68,7 @@ export async function loadTreeResources(base: string, fetchers: Fetchers): Promi
     ATLAS_NAMES.map(async (name) => {
       const [map, image] = await Promise.all([
         fetchers.json(`${base}/assets/${name}.json`),
-        fetchers.image(`${base}/assets/${name}.png`),
+        fetchers.image(atlasUrl(base)(name)),
       ]);
 
       if (!isRecord(map) || !isRecord(map.frames)) {

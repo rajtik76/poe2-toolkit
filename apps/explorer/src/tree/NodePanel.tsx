@@ -3,6 +3,8 @@ import type { BuildAllocation, PlacedEffect, PlacedNode, TreeNode } from '@poe2-
 import type { GggTreeJson } from '@poe2-toolkit/tree-core/ggg';
 import type { ReactNode } from 'react';
 import { nodeHowItWorks } from '../docs/howItWorks';
+import { ImageStrip } from '../inspector/ImageStrip';
+import type { StripImage } from '../inspector/ImageStrip';
 import { JsonView } from '../inspector/JsonView';
 import { DetailHead, DetailPanel, StageTabs } from '../inspector/StagePanel';
 import { Label } from '../ui/Label';
@@ -21,6 +23,8 @@ export interface NodeStages {
 
 export interface NodePanelProps {
   stages: NodeStages | null;
+  /** The node's sprites, cut from the atlases; none while they load or when the node draws none. */
+  sprites: readonly StripImage[];
   patch: string;
   allocation: BuildAllocation;
   onHide: () => void;
@@ -44,7 +48,7 @@ function StatBlock({ stats }: { stats: readonly string[] }) {
   );
 }
 
-export function NodePanel({ stages, patch, allocation, onHide }: NodePanelProps) {
+export function NodePanel({ stages, sprites, patch, allocation, onHide }: NodePanelProps) {
   let body: ReactNode;
 
   if (stages === null) {
@@ -73,7 +77,18 @@ export function NodePanel({ stages, patch, allocation, onHide }: NodePanelProps)
         </DetailHead>
         <StageTabs
           stages={{
-            extractor: { caption: "ExportNode · tree-extractor's data.json", value: stages.exported },
+            extractor: {
+              caption: "ExportNode · tree-extractor's data.json",
+              value: stages.exported,
+              ...(sprites.length > 0 && {
+                extra: (
+                  <ImageStrip
+                    caption="assets/ · the sprites tree-extractor packed, under the keys tree-react draws the node by"
+                    images={sprites}
+                  />
+                ),
+              }),
+            },
             core: { caption: 'TreeNode · after normalizeGggTree', value: stages.core },
             scene: {
               caption: 'PlacedNode · placed and sized by buildScene',

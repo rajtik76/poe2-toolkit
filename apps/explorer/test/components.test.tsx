@@ -19,6 +19,7 @@ describe('NodePanel', () => {
           effect: undefined,
           shown: undefined,
         }}
+        sprites={[]}
         patch="1.0.0.2"
         allocation={allocation}
         onHide={() => undefined}
@@ -26,6 +27,7 @@ describe('NodePanel', () => {
     );
 
     expect(host.querySelector('h2')?.textContent).toBe('Node 7');
+    expect(host.querySelector('.art-strip')).toBeNull();
     expect(host.querySelector('.caption')?.textContent).toContain('ExportNode');
     expect(host.querySelector('pre')?.textContent).toContain('"name": "Raw"');
     expect(host.querySelector('pre .tok-key')?.textContent).toBe('"skill"');
@@ -46,6 +48,27 @@ describe('NodePanel', () => {
     // Only the raw export knows this node, so nothing says what kind it is.
     click(byText(host, '[role=tab]', 'Docs'));
     expect(host.querySelectorAll('.caption')[1]?.textContent).toContain('Nothing to explain');
+  });
+});
+
+describe('NodePanel sprites', () => {
+  it('shows the sprites under the export, each cut from its atlas', () => {
+    const placed = { skill: 7, x: 0, y: 0, kind: 'notable' as const, icon: 'Art/a.dds', iconSize: 40, frameSize: 60, radius: 30, allocated: false };
+    const host = render(
+      <NodePanel
+        stages={{ skill: 7, exported: { skill: 7, name: 'Raw', icon: 'Art/a.dds', stats: [] }, core: undefined, placed, effect: undefined, shown: undefined }}
+        sprites={[{ name: 'notableActive:Art/a.dds', src: '/d/assets/skills.png', crop: { x: 10, y: 20, w: 30, h: 40, width: 512, height: 256 } }]}
+        patch="1.0.0.2"
+        allocation={{ classId: 0, allocated: [] }}
+        onHide={() => undefined}
+      />,
+    );
+
+    expect(host.querySelectorAll('.caption')[1]?.textContent).toContain('assets/');
+    expect(host.querySelector('.art-strip svg')?.getAttribute('viewBox')).toBe('10 20 30 40');
+    expect(host.querySelector('.art-strip image')?.getAttribute('href')).toBe('/d/assets/skills.png');
+    expect(host.querySelector('.art-strip image')?.getAttribute('width')).toBe('512');
+    expect(host.querySelector('.art-strip span')?.textContent).toBe('notableActive:Art/a.dds');
   });
 });
 

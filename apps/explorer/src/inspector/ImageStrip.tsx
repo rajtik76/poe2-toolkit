@@ -1,0 +1,40 @@
+/** One image of a strip: a whole file, or a sprite cut from an atlas. */
+export interface StripImage {
+  /** Its caption: a file name or a sprite key. */
+  name: string;
+  src: string;
+  /** The sprite's rect in its atlas (source pixels) and the atlas size; absent for a whole file. */
+  crop?: { x: number; y: number; w: number; h: number; width: number; height: number };
+}
+
+function Thumb({ image }: { image: StripImage }) {
+  if (image.crop === undefined) {
+    return <img src={image.src} alt={image.name} loading="lazy" />;
+  }
+
+  const { x, y, w, h, width, height } = image.crop;
+
+  // The atlas drawn at its own size inside a viewBox on the sprite's rect: only the sprite shows, scaled to fit.
+  return (
+    <svg viewBox={`${x} ${y} ${w} ${h}`} role="img" aria-label={image.name}>
+      <image href={image.src} width={width} height={height} />
+    </svg>
+  );
+}
+
+/** Images under the stage they come from, each with its name. */
+export function ImageStrip({ caption, images }: { caption: string; images: readonly StripImage[] }) {
+  return (
+    <>
+      <p className="caption">{caption}</p>
+      <ul className="art-strip">
+        {images.map((image) => (
+          <li key={image.name}>
+            <Thumb image={image} />
+            <span title={image.name}>{image.name}</span>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}

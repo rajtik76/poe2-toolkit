@@ -11,10 +11,11 @@ import { classesJson, rawTree } from './fixture';
 const view: { props: TreeViewProps | null } = { props: null };
 
 vi.mock('@poe2-toolkit/tree-react', async () => ({
-  // The real helper: only TreeView itself needs WebGL.
+  // The real helpers: only TreeView itself needs WebGL.
   centreSprites: (
     await vi.importActual<{ centreSprites: typeof realCentreSprites }>('../../../packages/poe2-tree-react/src/centreSprites')
   ).centreSprites,
+  ...(await vi.importActual<object>('../../../packages/poe2-tree-react/src/spriteKeys')),
   TreeView: (props: TreeViewProps) => {
     view.props = props;
 
