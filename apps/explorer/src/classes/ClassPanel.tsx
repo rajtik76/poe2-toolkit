@@ -1,9 +1,8 @@
 import { ascendancyDiscOwner, ascendancyOffset, hubArt } from '@poe2-toolkit/tree-core';
 import type { Scene } from '@poe2-toolkit/tree-core';
-import type { ReactNode } from 'react';
 import type { TreeSource } from '../data/treeBundle';
 import { ASCENDANCY_HOW_IT_WORKS, CLASS_HOW_IT_WORKS, HUB_HOW_IT_WORKS } from '../docs/howItWorks';
-import { JsonView } from '../inspector/JsonView';
+import { CaptionedJson } from '../inspector/CaptionedJson';
 import { DetailHead, DetailPanel, StageTabs } from '../inspector/StagePanel';
 import type { Stages } from '../inspector/StagePanel';
 import { ArtStrip } from './ArtStrip';
@@ -43,7 +42,7 @@ function stagesFor({ pick, classId, source, scene, artUrl }: ClassPanelProps): {
         core: { caption: `CentreArt · ${cls.name}'s centre: the hub's layers at native size`, value: cls.centre },
         scene: { caption: 'CentreLayout · scene.centre: ring layer radii, the visible frame (rim) and each class anchor', value: scene.centre },
         code,
-        docs: HUB_HOW_IT_WORKS,
+        docs: [HUB_HOW_IT_WORKS],
       },
     };
   }
@@ -61,10 +60,10 @@ function stagesFor({ pick, classId, source, scene, artUrl }: ClassPanelProps): {
         scene: {
           caption: 'ClassAnchor · scene.centre.classes: where the class starts on the rim and how its ring turns',
           value: scene.centre.classes.find((anchor) => anchor.classId === classId),
-          extra: <Extra caption="HubArt · hubArt(data, classId): its portrait and both rings" value={art} />,
+          extra: <CaptionedJson caption="HubArt · hubArt(data, classId): its portrait and both rings" value={art} />,
         },
         code,
-        docs: CLASS_HOW_IT_WORKS,
+        docs: [CLASS_HOW_IT_WORKS],
       },
     };
   }
@@ -85,21 +84,12 @@ function stagesFor({ pick, classId, source, scene, artUrl }: ClassPanelProps): {
       scene: {
         caption: 'Disc placement · ascendancyDiscOwner and ascendancyOffset for this build',
         value: { discOwner: ascendancyDiscOwner(scene, asc.id), offset: ascendancyOffset(scene, asc.id) },
-        extra: <Extra caption="HubArt · hubArt(data, classId, ascendancy): its portrait and both rings" value={art} />,
+        extra: <CaptionedJson caption="HubArt · hubArt(data, classId, ascendancy): its portrait and both rings" value={art} />,
       },
       code,
-      docs: ASCENDANCY_HOW_IT_WORKS,
+      docs: [ASCENDANCY_HOW_IT_WORKS],
     },
   };
-}
-
-function Extra({ caption, value }: { caption: string; value: unknown }): ReactNode {
-  return (
-    <>
-      <p className="caption">{caption}</p>
-      <JsonView value={value} />
-    </>
-  );
 }
 
 /** The detail of the hub, a class or an ascendancy, at each stage. */

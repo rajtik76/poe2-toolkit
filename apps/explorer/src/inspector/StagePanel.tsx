@@ -33,8 +33,8 @@ export interface Stages {
   scene: Stage;
   /** The calls that produce the other stages. */
   code: string;
-  /** How the toolkit gets the object, with the README section and the source behind it; none for an object with no kind. */
-  docs?: HowItWorks;
+  /** How the toolkit gets the object, with the README sections and the source behind it; none for an object with no kind. */
+  docs: readonly HowItWorks[];
 }
 
 /** What the detail shows on top: badges, a title and whatever describes the object in the game's words. */
@@ -80,7 +80,11 @@ export function StageTabs({ stages }: { stages: Stages }) {
       {tab === 'docs' && (
         <>
           <p className="caption">How it works · in short, the full story in tree-core&apos;s README</p>
-          {stages.docs === undefined ? <p className="caption">Nothing to explain: the toolkit does not know what this is.</p> : <HowItWorksBlock note={stages.docs} />}
+          {stages.docs.length === 0 ? (
+            <p className="caption">Nothing to explain: the toolkit does not know what this is.</p>
+          ) : (
+            stages.docs.map((note) => <HowItWorksBlock key={note.readme} note={note} />)
+          )}
         </>
       )}
       {tab !== 'code' && tab !== 'docs' && (

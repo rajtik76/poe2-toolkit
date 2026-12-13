@@ -103,9 +103,11 @@ export function TreeScreen({ source, base, resources, initialNode, onSelect }: T
             core: data.nodes[selected],
             placed: placed.get(selected),
             effect: effects.get(selected),
+            edges: (raw.edges ?? []).filter((edge) => Number(edge.from) === selected || Number(edge.to) === selected),
+            connections: scene.connections.filter((conn) => conn.from === selected || conn.to === selected),
             shown: shownNode(data, selected, allocation),
           },
-    [selected, raw, data, placed, effects, allocation],
+    [selected, raw, data, scene, placed, effects, allocation],
   );
 
   const sprites = useMemo(() => {

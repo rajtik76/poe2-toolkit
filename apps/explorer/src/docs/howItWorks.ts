@@ -83,6 +83,13 @@ export function nodeHowItWorks(kind: NodeKind): HowItWorks {
   return NODE_KINDS[kind];
 }
 
+/** The node's edges, which every node has. */
+export const CONNECTIONS_HOW_IT_WORKS: HowItWorks = {
+  text: "Its edges: straight, or an arc where the export's edges table gives the point it bows around and its orbit. buildScene places each edge once, active when both ends are allocated; tree-react draws it as a twin rail.",
+  readme: 'connections',
+  source: 'scene/connections.ts',
+};
+
 export const HUB_HOW_IT_WORKS: HowItWorks = {
   text: "Three images stacked at the centre: the class portrait, the active class's gold ring and the ornate frame on top. Their radii are the sprites' half extent; the frame as it shows is centre.rim. hubArt names the images a build shows.",
   readme: 'hub-layers',

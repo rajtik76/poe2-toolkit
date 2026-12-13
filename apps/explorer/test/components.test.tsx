@@ -18,6 +18,8 @@ describe('NodePanel', () => {
           placed: undefined,
           effect: undefined,
           shown: undefined,
+          edges: [],
+          connections: [],
         }}
         sprites={[]}
         patch="1.0.0.2"
@@ -56,7 +58,7 @@ describe('NodePanel sprites', () => {
     const placed = { skill: 7, x: 0, y: 0, kind: 'notable' as const, icon: 'Art/a.dds', iconSize: 40, frameSize: 60, radius: 30, allocated: false };
     const host = render(
       <NodePanel
-        stages={{ skill: 7, exported: { skill: 7, name: 'Raw', icon: 'Art/a.dds', stats: [] }, core: undefined, placed, effect: undefined, shown: undefined }}
+        stages={{ skill: 7, exported: { skill: 7, name: 'Raw', icon: 'Art/a.dds', stats: [] }, core: undefined, placed, effect: undefined, shown: undefined, edges: [], connections: [] }}
         sprites={[{ name: 'notableActive:Art/a.dds', src: '/d/assets/skills.png', crop: { x: 10, y: 20, w: 30, h: 40, width: 512, height: 256 } }]}
         patch="1.0.0.2"
         allocation={{ classId: 0, allocated: [] }}
@@ -64,7 +66,7 @@ describe('NodePanel sprites', () => {
       />,
     );
 
-    expect(host.querySelectorAll('.caption')[1]?.textContent).toContain('assets/');
+    expect(host.querySelectorAll('.caption')[2]?.textContent).toContain('assets/');
     expect(host.querySelector('.art-strip svg')?.getAttribute('viewBox')).toBe('10 20 30 40');
     expect(host.querySelector('.art-strip image')?.getAttribute('href')).toBe('/d/assets/skills.png');
     expect(host.querySelector('.art-strip image')?.getAttribute('width')).toBe('512');

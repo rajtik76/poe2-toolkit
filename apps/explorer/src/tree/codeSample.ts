@@ -25,6 +25,10 @@ const allocation = ${JSON.stringify(allocation)};
 const scene = buildScene(data, { allocation });
 const placed = scene.nodes.find((n) => n.skill === ${skill}); // PlacedNode${effect}
 
+// Its edges: the ones that bow in the export's arc table, and all of them as placed
+const bowing = raw.edges?.filter((e) => e.from === ${skill} || e.to === ${skill});
+const connections = scene.connections.filter((c) => c.from === ${skill} || c.to === ${skill}); // PlacedConnection[]
+
 // What the build shows on that node (class overrides, attribute picks)
 const shown = shownNode(data, ${skill}, allocation);`;
 }

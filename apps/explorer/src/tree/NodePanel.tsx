@@ -1,11 +1,11 @@
 import { classifyNode } from '@poe2-toolkit/tree-core';
-import type { BuildAllocation, PlacedEffect, PlacedNode, TreeNode } from '@poe2-toolkit/tree-core';
+import type { BuildAllocation, PlacedConnection, PlacedEffect, PlacedNode, TreeNode } from '@poe2-toolkit/tree-core';
 import type { GggTreeJson } from '@poe2-toolkit/tree-core/ggg';
 import type { ReactNode } from 'react';
-import { nodeHowItWorks } from '../docs/howItWorks';
+import { CONNECTIONS_HOW_IT_WORKS, nodeHowItWorks } from '../docs/howItWorks';
+import { CaptionedJson } from '../inspector/CaptionedJson';
 import { ImageStrip } from '../inspector/ImageStrip';
 import type { StripImage } from '../inspector/ImageStrip';
-import { JsonView } from '../inspector/JsonView';
 import { DetailHead, DetailPanel, StageTabs } from '../inspector/StagePanel';
 import { Label } from '../ui/Label';
 import { codeSample } from './codeSample';
@@ -18,6 +18,10 @@ export interface NodeStages {
   placed: PlacedNode | undefined;
   /** The background pattern behind a mastery or a notable, when the node has one. */
   effect: PlacedEffect | undefined;
+  /** The node's entries in the export's arc table: the edges that bow. */
+  edges: readonly unknown[];
+  /** The node's edges as the scene places them. */
+  connections: readonly PlacedConnection[];
   shown: TreeNode | undefined;
 }
 
@@ -80,34 +84,43 @@ export function NodePanel({ stages, sprites, patch, allocation, onHide }: NodePa
             extractor: {
               caption: "ExportNode · tree-extractor's data.json",
               value: stages.exported,
-              ...(sprites.length > 0 && {
-                extra: (
-                  <ImageStrip
-                    caption="assets/ · the sprites tree-extractor packed, under the keys tree-react draws the node by"
-                    images={sprites}
+              extra: (
+                <>
+                  <CaptionedJson
+                    caption="edges[] · data.json's arc table: this node's edges that bow; the others, from out and in, are straight"
+                    value={stages.edges}
                   />
-                ),
-              }),
+                  {sprites.length > 0 && (
+                    <ImageStrip
+                      caption="assets/ · the sprites tree-extractor packed, under the keys tree-react draws the node by"
+                      images={sprites}
+                    />
+                  )}
+                </>
+              ),
             },
             core: { caption: 'TreeNode · after normalizeGggTree', value: stages.core },
             scene: {
               caption: 'PlacedNode · placed and sized by buildScene',
               value: stages.placed,
-              ...(stages.effect !== undefined && {
-                extra: (
-                  <>
-                    <p className="caption">
-                      PlacedEffect · the background pattern, from scene.masteryEffects. It lights up (active) once any
-                      node connected to this one is allocated.
-                    </p>
-                    <JsonView value={stages.effect} />
-                  </>
-                ),
-              }),
+              extra: (
+                <>
+                  {stages.effect !== undefined && (
+                    <CaptionedJson
+                      caption="PlacedEffect · the background pattern, from scene.masteryEffects. It lights up (active) once any node connected to this one is allocated."
+                      value={stages.effect}
+                    />
+                  )}
+                  <CaptionedJson
+                    caption="PlacedConnection[] · scene.connections: this node's edges, each a line or an arc"
+                    value={stages.connections}
+                  />
+                </>
+              ),
             },
             code: codeSample(stages.skill, patch, allocation, stages.effect !== undefined),
             // A node the scene does not draw (a class start) still has a kind, from its core data.
-            ...(kind !== undefined && { docs: nodeHowItWorks(kind) }),
+            docs: kind === undefined ? [] : [nodeHowItWorks(kind), CONNECTIONS_HOW_IT_WORKS],
           }}
         />
       </>

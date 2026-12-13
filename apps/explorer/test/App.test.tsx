@@ -180,6 +180,28 @@ describe('TreeScreen', () => {
     expect(view.props?.focus).toBeNull();
   });
 
+  it('shows the node\'s edges: the bowing ones from the export, all of them as the scene places them', async () => {
+    // 200 links the class start (filtered from the scene) and 300; the edge to 300 bows.
+    const tree = { ...rawTree(), edges: [{ from: 200, to: 300, orbit: 2, orbitX: 5, orbitY: 6 }] };
+    const host = await open('?node=200', { ...files(), '/d/data.json': tree });
+    const pres = () => [...host.querySelectorAll('.detail pre')].map((pre) => pre.textContent ?? '');
+
+    expect(pres()[1]).toContain('"orbitX": 5');
+    click(byText(host, '[role=tab]', 'Scene'));
+    expect(byText(host, '.detail .caption', 'PlacedConnection[]')).toBeDefined();
+    expect(pres().at(-1)).toContain('"kind": "arc"');
+    click(byText(host, '[role=tab]', 'Code'));
+    expect(pres()[0]).toContain('scene.connections.filter');
+    click(byText(host, '[role=tab]', 'Docs'));
+    expect([...host.querySelectorAll('.how-it-works a')].map((link) => link.getAttribute('href'))).toContain(
+      'https://github.com/rajtik76/poe2-toolkit/tree/main/packages/poe2-tree-core#connections',
+    );
+    // The same edge from its other end.
+    click(byText(host, '.node-row', 'Life'));
+    click(byText(host, '[role=tab]', 'Extractor'));
+    expect(pres()[1]).toContain('"orbitX": 5');
+  });
+
   it('explains the picked node by its kind on the Docs tab, one the scene does not draw too', async () => {
     const host = await open('?node=300');
 
@@ -364,7 +386,8 @@ describe('TreeScreen', () => {
     click(byText(host, '[role=tab]', 'Scene'));
     const blocks = [...host.querySelectorAll('.detail pre')].map((pre) => pre.textContent);
 
-    expect(blocks).toHaveLength(2);
+    // The placed node, its pattern, then its edges.
+    expect(blocks).toHaveLength(3);
     expect(blocks[1]).toContain('"patternKey": "Art/notable-pattern"');
     expect(blocks[1]).toContain('"active": false');
     expect(byText(host, '.caption', 'PlacedEffect')).toBeDefined();
@@ -372,9 +395,10 @@ describe('TreeScreen', () => {
     click(byText(host, '[role=tab]', 'Code'));
     expect(host.querySelector('.detail pre')?.textContent).toContain('scene.masteryEffects');
 
+    // No pattern on Life: the placed node and its edges.
     click(byText(host, '.node-row', 'Life'));
     click(byText(host, '[role=tab]', 'Scene'));
-    expect(host.querySelectorAll('.detail pre')).toHaveLength(1);
+    expect(host.querySelectorAll('.detail pre')).toHaveLength(2);
   });
 
   it('lights a picked or found mastery on the tree, and keeps the real data in the panel', async () => {

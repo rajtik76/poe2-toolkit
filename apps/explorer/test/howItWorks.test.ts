@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { NodeKind } from '@poe2-toolkit/tree-core';
 import { describe, expect, it } from 'vitest';
-import { ASCENDANCY_HOW_IT_WORKS, CLASS_HOW_IT_WORKS, HUB_HOW_IT_WORKS, nodeHowItWorks, readmeUrl, sourceUrl } from '../src/docs/howItWorks';
+import { ASCENDANCY_HOW_IT_WORKS, CLASS_HOW_IT_WORKS, CONNECTIONS_HOW_IT_WORKS, HUB_HOW_IT_WORKS, nodeHowItWorks, readmeUrl, sourceUrl } from '../src/docs/howItWorks';
 import type { HowItWorks } from '../src/docs/howItWorks';
 
 const TREE_CORE = fileURLToPath(new URL('../../../packages/poe2-tree-core/', import.meta.url));
@@ -48,7 +48,7 @@ describe('nodeHowItWorks', () => {
 
 describe('the notes of the classes sheet', () => {
   it('point at a README heading and a source file that exist', () => {
-    const notes: HowItWorks[] = [HUB_HOW_IT_WORKS, CLASS_HOW_IT_WORKS, ASCENDANCY_HOW_IT_WORKS];
+    const notes: HowItWorks[] = [HUB_HOW_IT_WORKS, CLASS_HOW_IT_WORKS, ASCENDANCY_HOW_IT_WORKS, CONNECTIONS_HOW_IT_WORKS];
 
     for (const note of notes) {
       expect(README_ANCHORS).toContain(note.readme);
