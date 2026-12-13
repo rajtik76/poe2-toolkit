@@ -530,6 +530,18 @@ describe('ClassesScreen', () => {
     expect(view.props?.centreSprites).toBeUndefined();
   });
 
+  it('freezes the hub drawing: no wheel zoom and no pointer, unlike the tree sheet', async () => {
+    let host = await open('?sheet=classes');
+
+    expect(view.props?.wheelZoom).toBeUndefined();
+    expect(host.querySelector('.canvas')?.classList.contains('frozen')).toBe(true);
+    unmountAll();
+
+    host = await open();
+    expect(view.props?.wheelZoom).toBe(true);
+    expect(host.querySelector('.canvas')?.classList.contains('frozen')).toBe(false);
+  });
+
   it('hides and shows the class list', async () => {
     const host = await open('?sheet=classes');
 

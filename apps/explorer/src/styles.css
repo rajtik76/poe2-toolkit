@@ -404,3 +404,7 @@
 .class-list .node-row {
   height: 34px;
 }
+
+.canvas.frozen {
+  pointer-events: none;
+}

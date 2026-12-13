@@ -9,8 +9,23 @@ export interface SheetPanel {
   content: (hide: () => void) => ReactNode;
 }
 
-/** Every sheet's layout: its bar on top, then list | canvas | detail. Both side panels hide; the detail resizes. */
-export function SheetScreen({ bar, left, canvas, right }: { bar: ReactNode; left: SheetPanel; canvas: ReactNode; right: SheetPanel }) {
+/**
+ * Every sheet's layout: its bar on top, then list | canvas | detail. Both side panels hide; the detail resizes. A
+ * frozen canvas ignores the pointer, for a sheet whose drawing is a picture to look at, not to pan or click.
+ */
+export function SheetScreen({
+  bar,
+  left,
+  canvas,
+  right,
+  frozen = false,
+}: {
+  bar: ReactNode;
+  left: SheetPanel;
+  canvas: ReactNode;
+  right: SheetPanel;
+  frozen?: boolean;
+}) {
   const [leftOpen, setLeftOpen] = useState(true);
   const [rightOpen, setRightOpen] = useState(true);
   const [panelWidth, setPanelWidth] = useState<number>(PANEL_WIDTH.initial);
@@ -20,7 +35,7 @@ export function SheetScreen({ bar, left, canvas, right }: { bar: ReactNode; left
       {bar}
       <div className="workspace">
         {leftOpen ? left.content(() => setLeftOpen(false)) : <PanelRail side="left" label={left.label} onOpen={() => setLeftOpen(true)} />}
-        <main className="canvas">{canvas}</main>
+        <main className={frozen ? 'canvas frozen' : 'canvas'}>{canvas}</main>
         {rightOpen ? (
           <SidePanel side="right" width={panelWidth}>
             <ResizeGrip width={panelWidth} onResize={setPanelWidth} />

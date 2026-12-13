@@ -90,9 +90,10 @@ export function ClassesScreen({ source, base, initialPick, onPick }: ClassesScre
           activeClassId={classId}
           {...(ascendancy !== undefined && { activeAscendancy: ascendancy })}
           focus={focus}
-          wheelZoom
         />
       }
+      // The hub is a picture here: framed once, with no pan, zoom or hover.
+      frozen
       right={{
         label: 'detail panel',
         content: (hide) => <ClassPanel pick={pick} classId={classId} source={source} scene={scene} artUrl={artUrl} onHide={hide} />,
