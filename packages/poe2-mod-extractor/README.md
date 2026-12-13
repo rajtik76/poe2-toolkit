@@ -92,7 +92,9 @@ name. Each value is a `Mod`:
 
 - **`stats` are the rendered roll**, each stat line with its range shown as
   `(min-max)` (`+(9-16) to Armour`, `Adds (1-2) to (4-5) Physical Damage`). A fixed
-  roll (min equal to max) renders as a plain number. `rolls` carries the same rolls
+  roll (min equal to max) renders as a plain number. A stat the game shows on two
+  lines stays one entry with a real line break (`"Area contains a Summoning
+  Circle\nArea contains 1 Reactivation Runes"`). `rolls` carries the same rolls
   structured - `{ stat, min, max }` per stat - so you can do your own math; a
   two-stat line yields two rolls.
 - **`tier` is the affix ladder position**, 1-based by ascending `level`: tier 1 is

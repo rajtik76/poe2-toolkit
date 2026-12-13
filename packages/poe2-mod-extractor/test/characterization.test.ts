@@ -45,10 +45,17 @@ describe.skipIf(!available())('mods 1:1 against the deployed golden', () => {
   });
 
   it('takes one off a value the description marks subtract_one, as Path of Building does', () => {
-    // map_num_extra_stone_circles 2 is "1 Reactivation Runes" (mod stat text keeps GGG's literal \n).
+    // map_num_extra_stone_circles 2 is "1 Reactivation Runes", the second line of a two-line stat.
     expect(built.EndgamePlayerHideoutStoneCircleAdditionalStoneCircles?.rolls).toEqual([{ stat: 'map_num_extra_stone_circles', min: 2, max: 2 }]);
     expect(built.EndgamePlayerHideoutStoneCircleAdditionalStoneCircles?.stats[0]).toBe(
-      'Area contains a Summoning Circle\\nArea contains 1 Reactivation Runes',
+      'Area contains a Summoning Circle\nArea contains 1 Reactivation Runes',
     );
+  });
+
+  it("breaks a two-line stat where the game does, leaving no literal \\n", () => {
+    expect(Object.keys(built).filter((id) => built[id]!.stats.some((line) => line.includes('\\n')))).toEqual([]);
+    expect(built.JewelRadiusIncLightningColdToFire?.stats).toEqual([
+      'Increases and Reductions to\n Cold and Lightning Damage in Radius are transformed to apply to Fire Damage',
+    ]);
   });
 });

@@ -17,6 +17,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 - Four map mods read one less, as Path of Building shows them: their
   description marks the value `subtract_one`, which `@poe2-toolkit/ggpk` 1.7.0
   now applies ("Area contains 1 Reactivation Runes" for a value of 2) (#37).
+- A stat the game shows on two lines has a real line break where it had a
+  literal `\n` (backslash, n): 169 mods in 1.0.0.3.3. It stays one entry in
+  `stats`, as gem-extractor has it (#39). Comes with `@poe2-toolkit/ggpk` 1.7.0.
 
 ## [1.2.0] - 2026-12-12
 
