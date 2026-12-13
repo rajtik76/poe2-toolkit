@@ -28,6 +28,10 @@ follow [Semantic Versioning](https://semver.org/).
   ascendancy's points.
 - `ASCENDANCY_POINT_LIMIT` (8), the cap PoB hardcodes too.
 
+Point counts match PoB except for free nodes in a weapon set (Master at Arms'
+Weapon Mastery): PoB counts them towards the set, tree-core doesn't, as the
+game doesn't.
+
 ## [3.2.0] - 2026-12-12
 
 ### Changed

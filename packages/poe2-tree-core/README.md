@@ -317,6 +317,11 @@ sets is paid once, so only the most used set costs basic points: `basic` is
 `ascendId` in the allocation, `ascendancy` counts only that ascendancy's nodes
 (the Abyssal Lich counts the Lich's).
 
+One deliberate difference from PoB: a set counts only nodes that cost a point.
+PoB also counts free nodes that carry a set, such as Master at Arms' Weapon
+Mastery nodes, so on such a build its set counts run one higher and its basic
+points lower than the game shows. tree-core matches the game (and poe.ninja).
+
 `passivePointBonus(data, allocated, variantChoices?)` sums the "Grants N Passive
 Skill Points" lines of the allocated nodes (Pathfinder's paths, an ascendancy's
 "Passive Points"), PoB's `ExtraPoints`. So the checks are:

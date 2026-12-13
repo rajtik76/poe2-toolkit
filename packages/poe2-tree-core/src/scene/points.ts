@@ -30,7 +30,10 @@ export interface PointUsage {
    * {@link ASCENDANCY_POINT_LIMIT}.
    */
   ascendancy: number;
-  /** The nodes counted in `main` that are tagged with each weapon set. */
+  /**
+   * The nodes counted in `main` that are tagged with each weapon set. PoB also counts free nodes that carry a set
+   * (Master at Arms' Weapon Mastery); the game doesn't, and neither does this.
+   */
   weaponSets: Record<WeaponSet, number>;
 }
 
