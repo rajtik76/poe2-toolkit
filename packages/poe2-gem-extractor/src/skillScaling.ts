@@ -6,7 +6,6 @@
 
 import { renderRange } from '@poe2-toolkit/ggpk';
 
-import { multiline } from './descriptions.js';
 import type { Descriptions, GemStatLine } from './descriptions.js';
 import type {
   ActiveSkillRow, CostTypeRow, GrantedEffectLabelRow, GrantedEffectPerLevelRow, GrantedEffectQualityStatRow,
@@ -361,7 +360,7 @@ export function createSkillScaler(tables: SkillTables, descriptions: Description
 
       if (scope) {
         qualityStats.push(...descriptions.renderStats(scope, new Map([[id, value]]), true).map((line) => ({ ...line, min: 0 })));
-        qualityRange.push(...renderRange(scope, [id], [0], [value], { quality: true }).lines.map(multiline));
+        qualityRange.push(...renderRange(scope, [id], [0], [value], { quality: true }).lines);
       }
     }
 
@@ -384,7 +383,7 @@ export function createSkillScaler(tables: SkillTables, descriptions: Description
             // and the range reads from the first level to the last.
             zeroTakesOtherEnd: false,
             ascending: false,
-          }).lines.map(multiline)
+          }).lines
           : [];
       };
       const rangeSets = shown.map((k): GemRangeStatSet => ({

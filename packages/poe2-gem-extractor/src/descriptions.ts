@@ -24,11 +24,6 @@ export interface Descriptions {
 const GEM_SCOPE = 'Data/StatDescriptions/gem_stat_descriptions.csd';
 const META_GEM_SCOPE = 'Data/StatDescriptions/meta_gem_stat_descriptions.csd';
 
-/** GGG templates carry literal "\n" for multi-line stats; make it a real newline. */
-export function multiline(text: string): string {
-  return text.replace(/\\n/g, '\n');
-}
-
 async function readCsd(source: GgpkSource, path: string): Promise<string | null> {
   const bytes = await source.file(path);
 
@@ -101,7 +96,7 @@ export function createDescriptions(source: GgpkSource): Descriptions {
       return lines.map((text, i) => {
         const used = lineStatIds[i]!;
 
-        return { text: multiline(text), min: stats.get(used[0]!) ?? 0, max: stats.get(used[used.length - 1]!) ?? 0 };
+        return { text, min: stats.get(used[0]!) ?? 0, max: stats.get(used[used.length - 1]!) ?? 0 };
       });
     },
   };
