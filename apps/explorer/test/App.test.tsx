@@ -305,6 +305,25 @@ describe('TreeScreen', () => {
     expect(view.props?.focus).toBe(fromUrl);
   });
 
+  it('shows the background pattern of a node that has one on the Scene tab', async () => {
+    const host = await open('?node=200');
+
+    click(byText(host, '[role=tab]', 'Scene'));
+    const blocks = [...host.querySelectorAll('.detail pre')].map((pre) => pre.textContent);
+
+    expect(blocks).toHaveLength(2);
+    expect(blocks[1]).toContain('"patternKey": "Art/notable-pattern"');
+    expect(blocks[1]).toContain('"active": false');
+    expect(byText(host, '.caption', 'PlacedEffect')).toBeDefined();
+
+    click(byText(host, '[role=tab]', 'Code'));
+    expect(host.querySelector('.detail pre')?.textContent).toContain('scene.masteryEffects');
+
+    click(byText(host, '.node-row', 'Life'));
+    click(byText(host, '[role=tab]', 'Scene'));
+    expect(host.querySelectorAll('.detail pre')).toHaveLength(1);
+  });
+
   it('copes with a tree that has no classes', async () => {
     const tree = { ...rawTree(), classes: [] };
     const host = await open('', { ...files(), '/d/data.json': tree });

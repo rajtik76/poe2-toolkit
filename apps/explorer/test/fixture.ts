@@ -34,6 +34,7 @@ export function rawTree(): GggTreeJson {
         icon: 'Art/notable.png',
         stats: ['10% increased Movement Speed'],
         isNotable: true,
+        activeEffectImage: 'Art/notable-pattern',
       },
       '300': {
         skill: 300,

@@ -16,6 +16,7 @@ describe('NodePanel', () => {
           exported: { skill: 7, name: 'Raw', icon: 'i', stats: [] },
           core: undefined,
           placed: undefined,
+          effect: undefined,
           shown: undefined,
         }}
         patch="1.0.0.2"

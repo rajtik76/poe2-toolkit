@@ -1,4 +1,4 @@
-import type { BuildAllocation, PlacedNode, TreeNode } from '@poe2-toolkit/tree-core';
+import type { BuildAllocation, PlacedEffect, PlacedNode, TreeNode } from '@poe2-toolkit/tree-core';
 import type { GggTreeJson } from '@poe2-toolkit/tree-core/ggg';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
@@ -17,6 +17,8 @@ export interface NodeStages {
   exported: GggTreeJson['nodes'][string] | undefined;
   core: TreeNode | undefined;
   placed: PlacedNode | undefined;
+  /** The background pattern behind a mastery or a notable, when the node has one. */
+  effect: PlacedEffect | undefined;
   shown: TreeNode | undefined;
 }
 
@@ -110,7 +112,20 @@ export function NodePanel({ stages, patch, allocation, onHide }: NodePanelProps)
         </Head>
         <Tabs tabs={TABS} active={tab} onChange={setTab}>
           <p className="caption">{CAPTIONS[tab]}</p>
-          {tab === 'code' ? <CodeView code={codeSample(stages.skill, patch, allocation)} /> : <JsonView value={value[tab]} />}
+          {tab === 'code' ? (
+            <CodeView code={codeSample(stages.skill, patch, allocation, stages.effect !== undefined)} />
+          ) : (
+            <JsonView value={value[tab]} />
+          )}
+          {tab === 'scene' && stages.effect !== undefined && (
+            <>
+              <p className="caption">
+                PlacedEffect · the background pattern, from scene.masteryEffects. It lights up (active) once any node
+                connected to this one is allocated.
+              </p>
+              <JsonView value={stages.effect} />
+            </>
+          )}
         </Tabs>
       </>
     );

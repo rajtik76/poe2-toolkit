@@ -1,7 +1,11 @@
 import type { BuildAllocation } from '@poe2-toolkit/tree-core';
 
-/** The imports and calls that produce the three stages the panel shows, for one node. */
-export function codeSample(skill: number, patch: string, allocation: BuildAllocation): string {
+/** The imports and calls that produce the three stages the panel shows, for one node, and its background pattern. */
+export function codeSample(skill: number, patch: string, allocation: BuildAllocation, hasEffect = false): string {
+  const effect = hasEffect
+    ? `\nconst effect = scene.masteryEffects.find((e) => e.skill === ${skill}); // PlacedEffect, lit once a neighbour is allocated`
+    : '';
+
   return `import { createCdnSource } from '@poe2-toolkit/ggpk';
 import { extractTree } from '@poe2-toolkit/tree-extractor';
 import { buildScene, shownNode } from '@poe2-toolkit/tree-core';
@@ -19,7 +23,7 @@ const node = data.nodes[${skill}]; // TreeNode
 // Scene: placed and sized for a build
 const allocation = ${JSON.stringify(allocation)};
 const scene = buildScene(data, { allocation });
-const placed = scene.nodes.find((n) => n.skill === ${skill}); // PlacedNode
+const placed = scene.nodes.find((n) => n.skill === ${skill}); // PlacedNode${effect}
 
 // What the build shows on that node (class overrides, attribute picks)
 const shown = shownNode(data, ${skill}, allocation);`;

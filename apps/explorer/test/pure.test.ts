@@ -76,5 +76,9 @@ describe('codeSample', () => {
     expect(code).toContain('raw.nodes[300]');
     expect(code).toContain('shownNode(data, 300, allocation)');
     expect(code).toContain('{"classId":0,"allocated":[]}');
+    expect(code).not.toContain('masteryEffects');
+    expect(codeSample(300, '1.0.0.2', { classId: 0, allocated: [] }, true)).toContain(
+      'scene.masteryEffects.find((e) => e.skill === 300)',
+    );
   });
 });

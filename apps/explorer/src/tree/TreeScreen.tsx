@@ -46,6 +46,7 @@ export function TreeScreen({ source, resources, initialNode, onSelect }: TreeScr
   );
   const scene = useMemo(() => buildScene(data, { allocation }), [data, allocation]);
   const placed = useMemo(() => new Map(scene.nodes.map((node) => [node.skill, node])), [scene]);
+  const effects = useMemo(() => new Map(scene.masteryEffects.map((effect) => [effect.skill, effect])), [scene]);
   const hits = useMemo(() => findNodes(data, allocation, query), [data, allocation, query]);
   // Kinds of the nodes the list can show at all, so no chip filters down to nothing.
   const kindOptions = useMemo(
@@ -85,9 +86,10 @@ export function TreeScreen({ source, resources, initialNode, onSelect }: TreeScr
             exported: raw.nodes[selected],
             core: data.nodes[selected],
             placed: placed.get(selected),
+            effect: effects.get(selected),
             shown: shownNode(data, selected, allocation),
           },
-    [selected, raw, data, placed, allocation],
+    [selected, raw, data, placed, effects, allocation],
   );
 
   const select = (skill: number) => {
