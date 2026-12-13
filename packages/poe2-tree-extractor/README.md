@@ -141,7 +141,9 @@ asymmetry with `skills`/`masteryEffects` is intentional.
 
 `centre` is PNG bytes keyed by output name (`portrait-ranger`,
 `ascendancy-deadeye`, `ring-static`, ...), which the CLI writes as files under
-`centre/`.
+`centre/`. The names come from `@poe2-toolkit/tree-core` (`classPortraitArt`,
+`ascendancyPortraitArt`, `HUB_RING_ART`), whose `hubArt` picks the ones a build
+shows.
 
 Unlike `graphics`, this is all-or-nothing: a class/ascendancy row or hub ring
 sprite the source cannot serve throws rather than being skipped. Centre art has

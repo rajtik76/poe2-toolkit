@@ -2,6 +2,7 @@
 
 import { encodePng   } from '@poe2-toolkit/ggpk';
 import type {GgpkImageSource, GgpkSource} from '@poe2-toolkit/ggpk';
+import { HUB_RING_ART, ascendancyPortraitArt, classPortraitArt } from '@poe2-toolkit/tree-core';
 
 import { assertRequiredRows } from './assertRequiredRows.js';
 
@@ -10,9 +11,10 @@ interface AscendancyRow { Name?: string; Character?: number | null; Disabled?: b
 
 export type CentreSource = GgpkSource & GgpkImageSource;
 
+// Output names come from tree-core, so the renderer side finds the files by the same names.
 const RING: { out: string; name: string }[] = [
-  { out: 'ring-static', name: 'Art/2DArt/UIImages/InGame/PassiveTree/PassiveTreeMainCircle' },
-  { out: 'ring-active', name: 'Art/2DArt/UIImages/InGame/PassiveTree/PassiveTreeMainCircleActive2' },
+  { out: HUB_RING_ART.static, name: 'Art/2DArt/UIImages/InGame/PassiveTree/PassiveTreeMainCircle' },
+  { out: HUB_RING_ART.active, name: 'Art/2DArt/UIImages/InGame/PassiveTree/PassiveTreeMainCircleActive2' },
 ];
 
 function isReleased(asc: AscendancyRow): boolean {
@@ -60,7 +62,7 @@ export async function buildCentre(source: CentreSource): Promise<Record<string, 
     const png = await emit(source, character.PassiveTreeImage);
 
     if (png) {
-      out[`portrait-${character.Name.toLowerCase()}`] = png;
+      out[classPortraitArt(character.Name)] = png;
     }
   }
 
@@ -69,11 +71,10 @@ export async function buildCentre(source: CentreSource): Promise<Record<string, 
       continue;
     }
 
-    const slug = asc.Name!.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
     const png = await emit(source, asc.PassiveTreeImage);
 
     if (png) {
-      out[`ascendancy-${slug}`] = png;
+      out[ascendancyPortraitArt(asc.Name!)] = png;
     }
   }
 
