@@ -22,6 +22,16 @@ All notable changes to `@poe2-toolkit/ggpk` are documented here. Format follows
   twice is safe; it used to add a second `.png` (#21). No name the toolkit
   produces ends in `.png`, so its own output is unchanged.
 
+### Fixed
+
+- `renderBlock` knows the three numeric value handlers it ignored (#37):
+  `add_one`, `subtract_one`, and `degrees_per_second_to_degrees_2dp_if_required`,
+  the seconds one turn takes, `360 / value` to 2 decimals as PyPoE has it
+  (Blade Vortex: "Blades orbit you every 0.67 seconds", not 540). A line using
+  one of them reads differently: four map mods ("Area contains 1 Reactivation
+  Runes"), The Mhacha's Gift ("up to 3 Owl Feathers", as poe2db shows it) and
+  Blade Vortex's orbit line.
+
 ## [1.6.0] - 2026-12-13
 
 ### Added

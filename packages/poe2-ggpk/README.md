@@ -125,7 +125,12 @@ reads them:
 
 - **Value handlers** (`per_minute_to_per_second`, `milliseconds_to_seconds_2dp`,
   `divide_by_ten_1dp_if_required`, `negate_and_double`, ...) transform a value
-  before it is printed, keeping the decimals the handler asks for.
+  before it is printed, keeping the decimals the handler asks for. Every
+  numeric handler the game's files use is known; three Path of Building lacks
+  follow PyPoE: `add_one`, and `degrees_per_second_to_degrees_2dp_if_required`,
+  the seconds a full turn takes (`360 / value`: Blade Vortex's 540 is "every
+  0.67 seconds"). Handlers that look a value up in another table
+  (`passive_hash`, `display_indexable_support`, ...) leave it as it is.
 - **A line is chosen by its conditions** (`#`, `a|b`, `n`, `!n`). A value no
   line accepts renders nothing, and a block whose values are all zero is hidden.
   `table_only` lines (the in-game skill table) never render; `gem_quality` lines

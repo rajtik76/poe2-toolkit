@@ -89,6 +89,8 @@ const HANDLER_CASES: [handler: string, raw: number, printed: string][] = [
   ['times_twenty', 3, '60'],
   ['multiply_by_one_hundred', 3, '300'],
   ['plus_two_hundred', 5, '205'],
+  ['add_one', 2, '3'],
+  ['subtract_one', 3, '2'],
   ['30%_of_value', 10, '3'],
   ['60%_of_value', 10, '6'],
   ['multiplicative_damage_modifier', 50, '150'],
@@ -127,6 +129,8 @@ const HANDLER_CASES: [handler: string, raw: number, printed: string][] = [
   ['milliseconds_to_seconds_2dp', 1234, '1.23'],
   ['milliseconds_to_seconds_2dp_if_required', 1000, '1'],
   ['deciseconds_to_seconds', 15, '1.50'],
+  ['degrees_per_second_to_degrees_2dp_if_required', 540, '0.67'],
+  ['degrees_per_second_to_degrees_2dp_if_required', 360, '1'],
 ];
 
 const handlerIndex = buildStatIndex(
@@ -136,6 +140,14 @@ const handlerIndex = buildStatIndex(
 describe('value handlers', () => {
   it.each(HANDLER_CASES)('%s turns %d into %s', (handler, raw, printed) => {
     expect(renderBlock(handlerIndex, [`stat_${handler}`], [raw]).lines).toEqual([printed]);
+  });
+
+  it('turns no turn rate into 0 rather than dividing by it, where another stat shows the line', () => {
+    const index = buildStatIndex(
+      ['description', '\t2 blade_count blade_turn_rate', '\t1', '\t\t# # "{0} blades, a turn every {1} seconds" degrees_per_second_to_degrees_2dp_if_required 2'].join('\n'),
+    );
+
+    expect(renderBlock(index, ['blade_count', 'blade_turn_rate'], [3, 0]).lines).toEqual(['3 blades, a turn every 0 seconds']);
   });
 });
 

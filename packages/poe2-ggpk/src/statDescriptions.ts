@@ -220,6 +220,8 @@ const VALUE_HANDLERS: Record<string, ValueHandler> = {
   times_twenty: { apply: (v) => v * 20 },
   multiply_by_one_hundred: { apply: (v) => v * 100 },
   plus_two_hundred: { apply: (v) => v + 200 },
+  add_one: { apply: (v) => v + 1 },
+  subtract_one: { apply: (v) => v - 1 },
   '30%_of_value': { apply: (v) => v * 0.3 },
   '60%_of_value': { apply: (v) => v * 0.6 },
   multiplicative_damage_modifier: { apply: (v) => 100 + v },
@@ -259,6 +261,9 @@ const VALUE_HANDLERS: Record<string, ValueHandler> = {
   milliseconds_to_seconds_2dp: divideRounded(1000, 2),
   milliseconds_to_seconds_2dp_if_required: divideRounded(1000, 2),
   deciseconds_to_seconds: { apply: (v) => v / 10, format: '.2f' },
+  // A turn rate as the seconds one full turn takes, 360 / degrees per second (PyPoE's TQNumberFormat: multiplier 360,
+  // exponent -1): Blade Vortex's 540 is "orbit you every 0.67 seconds". Neither Path of Building nor poe2db converts it.
+  degrees_per_second_to_degrees_2dp_if_required: { apply: (v) => (v ? roundTo(360 / v, 2) : 0), format: 'g' },
 };
 
 /** Runs a line's handlers in order. They come as `name argument` pairs, except the bare marker `canonical_line`. */

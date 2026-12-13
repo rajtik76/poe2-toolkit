@@ -144,7 +144,12 @@ description
   for a signed value, then **handlers** as `name stat-number` pairs:
   `negate 1`, `per_minute_to_per_second 1`, `milliseconds_to_seconds 1`,
   `divide_by_one_hundred 1` and about fifty more. `_0dp`, `_1dp`, `_2dp`
-  suffixes round.
+  suffixes round. A few are not arithmetic on the value alone:
+  `degrees_per_second_to_degrees_2dp_if_required` turns a turn rate into the
+  seconds one turn takes (360 / value, as PyPoE's `TQNumberFormat` with
+  multiplier 360 and exponent -1 has it; Path of Building and poe2db print the
+  raw rate), and the lookup handlers (`passive_hash`, `affliction_reward_type`,
+  `display_indexable_support`, ...) name a row of another table.
 - English comes first; other languages follow as `lang "..."` blocks.
 - `no_description <stat>` hides a stat on purpose.
 - Templates carry the same markup as names: `[ref|display]` shows `display`.
