@@ -88,13 +88,13 @@ interface RenderResources {
 ```
 
 To draw a node, the renderer turns it into a sprite key with the helpers in
-[`spriteKeys`](src/spriteKeys.ts) (`iconKeyFor`, `frameKeyFor`, `effectKeyFor`,
-`arcConnectorKeyFor`, `lineConnectorKeyFor`), looks that key up in your
-`manifest`, and blits the rect from the
+[`spriteKeys`](src/spriteKeys.ts) (`iconKeyFor`, `frameKeyFor`, `effectKeyFor`),
+looks that key up in your `manifest`, and blits the rect from the
 matching atlas. The keys follow GGG's atlas naming, so pointing the renderer at a
 different atlas set comes down to swapping that one file. Leave `resources` out
 and you get a plain vector render of discs and rails, which is handy for
-debugging without art.
+debugging without art. Connections are vectors either way (see
+[Connections](#connections) below).
 
 A node has one colour icon. Unallocated nodes draw that same icon dimmed with a
 50% grey multiply tint at draw time, the game's own look, so you supply a single
@@ -127,6 +127,20 @@ const sprites = art && centreSprites(art, (name) => `/tree/centre/${name}.png`);
 
 Skip the prop and the hub falls back to a vector outline of the frame (its band
 and a socket at each class start, from `scene.centre.rim`).
+
+## Connections
+
+Edges are drawn as vector strokes, not sprites. Each `PlacedConnection` in the
+scene becomes a twin rail: a wide stroke with a narrower one on top, a line
+from `a` to `b` or an arc around the centre the core gives
+([`railPasses`](src/sceneStyle.ts) decides the passes). Inactive rails are
+bronze with a black gap; active ones gold, or the tint of their weapon set,
+which draw over the basic ones. Inside a relocated ascendancy disc the inactive
+rails are black when the hub portrait lies under them, bronze on the bare
+canvas.
+
+`arcConnectorKeyFor` and `lineConnectorKeyFor` name GGG's own connector sprites,
+for a renderer that wants to draw those instead; `TreeView` does not use them.
 
 ## Component props
 
