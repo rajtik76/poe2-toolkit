@@ -4,6 +4,18 @@ All notable changes to `@poe2-toolkit/gem-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `Gem.maxLevel`: the level the gem reaches without `+level` bonuses, as Path
+  of Building's `naturalMaxLevel` (its progression's `ItemExperiencePerLevel`
+  rows, 1 for a support), 20 for a skill gem in 1.0 (#22).
+- `GemScaling.range`: the stat lines from the first level to `maxLevel` as one
+  range, each changing number as `(low-high)`, for the first stat set and the
+  further ones, rendered as Path of Building renders a granted skill (#23).
+  Needs `@poe2-toolkit/ggpk` `^1.7.0` for `renderRange`.
+
 ## [2.5.0] - 2026-12-13
 
 ### Added

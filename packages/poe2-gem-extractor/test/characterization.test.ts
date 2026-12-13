@@ -8,7 +8,7 @@ import { createCdnSource } from '@poe2-toolkit/ggpk';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { buildGems } from '../src/buildGems';
-import type { Gem, GemData } from '../src/buildGems';
+import type { Gem, GemData, GemScaling } from '../src/buildGems';
 
 const REPO_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 
@@ -45,15 +45,16 @@ function normalizeGoldenIcons(gems: Record<string, Gem>): Record<string, Gem> {
 }
 
 /** A gem without the fields the deployed golden predates. */
-function withoutNewFields(gems: Record<string, Gem>): Record<string, Omit<Gem, 'itemArt' | 'lineage'>> {
+function withoutNewFields(gems: Record<string, Gem>): Record<string, Omit<Gem, 'itemArt' | 'lineage' | 'maxLevel'>> {
   return Object.fromEntries(
     Object.entries(gems).map(([key, gem]) => {
       const rest: Partial<Gem> = { ...gem };
 
       delete rest.itemArt;
       delete rest.lineage;
+      delete rest.maxLevel;
 
-      return [key, rest as Omit<Gem, 'itemArt' | 'lineage'>];
+      return [key, rest as Omit<Gem, 'itemArt' | 'lineage' | 'maxLevel'>];
     }),
   );
 }
@@ -73,7 +74,7 @@ describe.skipIf(!available())('gems 1:1 against the deployed golden', () => {
   }, BUILD_TIMEOUT_MS);
 
   it('reproduces every gem (icon paths normalized to GGPK base)', () => {
-    // itemArt and lineage are newer than the deployed golden: checked on their own below.
+    // itemArt, lineage and maxLevel are newer than the deployed golden: checked on their own below.
     expect(withoutNewFields(built.gems)).toEqual(withoutNewFields(normalizeGoldenIcons(goldenGems)));
   });
 
@@ -93,6 +94,31 @@ describe.skipIf(!available())('gems 1:1 against the deployed golden', () => {
   });
 
   it('reproduces the tooltip scaling exactly', () => {
-    expect(built.scaling).toEqual(goldenScaling);
+    // The level range is newer than the deployed golden: checked on its own below.
+    const withoutRange = Object.fromEntries(
+      Object.entries(built.scaling).map(([key, entry]) => {
+        const rest: Partial<GemScaling> = { ...entry };
+
+        delete rest.range;
+
+        return [key, rest];
+      }),
+    );
+
+    expect(withoutRange).toEqual(goldenScaling);
+  });
+
+  it('gives skill gems their natural max level of 20, supports 1, as Path of Building does', () => {
+    const gems = Object.values(built.gems);
+
+    expect(gems.filter((gem) => gem.kind === 'support').every((gem) => gem.maxLevel === 1)).toBe(true);
+    expect(built.gems.SkillGemArc?.maxLevel).toBe(20);
+  });
+
+  it("renders a skill's stats over its level range as Path of Building does", () => {
+    const range = built.scaling.SkillGemArc?.range;
+
+    expect(range).toMatchObject({ from: 1, to: 20 });
+    expect(range?.stats[0]).toMatch(/^Deals \(\d+-\d+\) to \(\d+-\d+\) Lightning Damage$/);
   });
 });

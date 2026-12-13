@@ -4,7 +4,7 @@
  * (decoded by {@link buildGemIcons}). Requirements and tooltip scaling follow PoB's formulas so the numbers match the game.
  */
 
-import { buildStatIndex, csdInclude, renderBlock } from '@poe2-toolkit/ggpk';
+import { buildStatIndex, csdInclude, renderBlock, renderRange } from '@poe2-toolkit/ggpk';
 import type { GgpkSource, StatIndex } from '@poe2-toolkit/ggpk';
 
 export type GemKind = 'active' | 'support' | 'spirit';
@@ -47,6 +47,12 @@ export interface Gem {
   itemArt: string | null;
   /** `SupportGems.IsLineage`: a lineage support, whose tooltip takes the lineage title (`GemTooltipArt.titleLineage`). */
   lineage: boolean;
+  /**
+   * The highest level the gem reaches without `+level` bonuses, as Path of Building's `naturalMaxLevel`: the number of
+   * `ItemExperiencePerLevel` rows for its level progression (20 for a skill gem in 1.0), and 1 for a support, whose
+   * progression the data gets wrong. The per-level data runs further.
+   */
+  maxLevel: number;
 }
 
 /**
@@ -116,9 +122,26 @@ export interface GemStatSet {
   stats: GemStatLine[];
 }
 
+/** Stat lines over a span of gem levels, each number that changes shown as `(low-high)`. */
+export interface GemStatRange {
+  /** The first gem level of the span. */
+  from: number;
+  /** The last: the gem's `maxLevel`, or the highest level below it the data has. */
+  to: number;
+  /** The first stat set's lines. */
+  stats: string[];
+  /** The further stat sets, each under its label, as in `GemLevelScaling.additionalStatSets`. */
+  additionalStatSets?: { label: string; stats: string[] }[];
+}
+
 export interface GemScaling {
   name: string;
   levels: GemLevelScaling[];
+  /**
+   * The stat lines from the first level to the gem's `maxLevel` as one range, rendered as Path of Building renders a
+   * granted skill's: each end through the stat descriptions, merged. Absent when the gem has a single level.
+   */
+  range?: GemStatRange;
   /** Bonus lines per point of quality, resolved at quality 20 (`min` is the value at quality 0). */
   qualityStats: GemStatLine[];
 }
@@ -465,6 +488,9 @@ export async function buildGems(source: GgpkSource): Promise<GemData> {
       ? supportIconByGemIndex.get(gemIndex) ?? null
       : active?.Icon_DDSFile ?? null;
 
+    // Path of Building's naturalMaxLevel: supports stay at 1, whatever their progression says.
+    const maxLevel = isSupport ? 1 : Math.max(1, progression.get(gem.ItemExperienceType ?? -1)?.size ?? 0);
+
     const segment = lastSegment(base.Id);
     const named = gemName(base.Name ?? '');
     const { name } = named;
@@ -486,6 +512,7 @@ export async function buildGems(source: GgpkSource): Promise<GemData> {
       hoverImage: gem.UI_Image || null,
       itemArt: (base.ItemVisualIdentity != null ? ItemVisualIdentity[base.ItemVisualIdentity]?.DDSFile : undefined) || null,
       lineage: lineageGemIndexes.has(gemIndex),
+      maxLevel,
     };
 
     // Character level never drops below the previous level; supports impose no attribute requirement.
@@ -631,8 +658,31 @@ export async function buildGems(source: GgpkSource): Promise<GemData> {
           })
         : [];
 
+      // Path of Building's level range: each set's stats at the first level and at the natural max, rendered as one range.
+      const from = gemLevels[0]?.level;
+      const to = gemLevels.map((entry) => entry.level).filter((level) => level <= maxLevel).at(-1);
+      let range: GemStatRange | undefined;
+
+      if (from !== undefined && to !== undefined && to > from) {
+        const rangeLines = (k: number): string[] => {
+          const low = statsAt(k, from);
+          const high = statsAt(k, to);
+          const ids = [...new Set([...low.keys(), ...high.keys()])];
+
+          return scopes[k]
+            ? renderRange(scopes[k]!, ids, ids.map((id) => low.get(id) ?? 0), ids.map((id) => high.get(id) ?? 0), {
+              descriptionOrder: true,
+            }).lines.map(multiline)
+            : [];
+        };
+        const sets = shown.map((k) => ({ label: label(statSets[k]!), stats: rangeLines(k) }));
+        const additional = sets.slice(1);
+
+        range = { from, to, stats: sets[0]?.stats ?? [], ...(additional.length ? { additionalStatSets: additional } : {}) };
+      }
+
       if (gemLevels.length > 0) {
-        scaling[segment] = { name, levels: gemLevels, qualityStats };
+        scaling[segment] = { name, levels: gemLevels, ...(range && { range }), qualityStats };
       }
     }
   }

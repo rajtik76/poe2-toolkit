@@ -244,6 +244,37 @@ describe('buildGems', () => {
     expect(gems.Fireball?.lineage).toBe(false);
   });
 
+  it('gives a gem its natural max level as Path of Building does: its progression rows, 1 for a support', async () => {
+    const { gems } = await buildGems(fakeSource());
+
+    expect(gems.Fireball?.maxLevel).toBe(2);
+    expect(gems.IceBolt?.maxLevel).toBe(2);
+    // No progression at all, and a support whatever its progression: 1.
+    expect(gems.FrostBolt?.maxLevel).toBe(1);
+    expect(gems.AddedFire?.maxLevel).toBe(1);
+  });
+
+  it('renders the stat lines from the first level to the max level as one range, extra sets included', async () => {
+    const { scaling } = await buildGems(fakeSource());
+
+    expect(scaling.Fireball?.range).toEqual({
+      from: 1,
+      to: 2,
+      stats: ['Chain Count Test (2-4)', 'Deals (1-3) to (10-20) Test Damage', 'Flag Test', 'Test Flat +50%'],
+      additionalStatSets: [
+        {
+          label: 'Explosion',
+          stats: ['Chain Count Test (2-4)', 'Deals (1-3) to (10-20) Test Damage', 'Flag Test', 'Explosion radius is (18-20)'],
+        },
+      ],
+    });
+    // IceBolt's data runs to level 3, past its max level of 2: the range stops at 2.
+    expect(scaling.IceBolt?.range?.to).toBe(2);
+    // A single level in reach: no range.
+    expect(scaling.FrostBolt).toBeDefined();
+    expect(scaling.FrostBolt?.range).toBeUndefined();
+  });
+
   it('names the tooltip art every gem is drawn with, as a copy of GEM_TOOLTIP_ART', async () => {
     const { tooltipArt } = await buildGems(fakeSource());
 

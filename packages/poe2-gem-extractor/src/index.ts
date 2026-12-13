@@ -10,7 +10,7 @@ import type { GemIconsResult } from './buildIcons.js';
 export { buildGems, GEM_TOOLTIP_ART, gemStatRequirement, stripBbcode } from './buildGems.js';
 export type {
   GemData, Gem, GemReq, GemLevel, GemRequirement, GemKind, GemColor,
-  GemStatLine, GemLevelScaling, GemScaling, GemTooltipArt,
+  GemStatLine, GemLevelScaling, GemScaling, GemStatRange, GemTooltipArt,
 } from './buildGems.js';
 
 export { buildGemIcons } from './buildIcons.js';

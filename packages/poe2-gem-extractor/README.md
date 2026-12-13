@@ -156,6 +156,11 @@ The rules the shape alone doesn't tell you:
   treat a missing `hoverImage` as "no background art for this gem (yet)," not as
   an extraction failure, and should expect this to fill in over future patches.
   The game paints `tooltipArt.hoverFallback` behind those gems (below).
+- **`maxLevel` is the level a gem reaches without `+level` bonuses**, as Path
+  of Building's `naturalMaxLevel`: the number of `ItemExperiencePerLevel` rows
+  for the gem's level progression (20 for a skill gem in 1.0), and 1 for every
+  support, whose progression Path of Building notes the data gets wrong. The
+  per-level data in `requirements` and `scaling` runs past it (to 40).
 - **`lineage` marks a lineage support** (`SupportGems.IsLineage`), whose
   tooltip takes `tooltipArt.titleLineage`. Use it rather than the `Lineage` tag,
   which three lineage supports lack.
@@ -228,6 +233,14 @@ The rules the shape alone doesn't tell you:
   (`GrantedEffects.AdditionalStatSets`, e.g. Ice Nova's "Cold-Infused"), each
   with its label and full lines: it inherits the first set's stats, minus its
   `IgnoredStats`. Sets labelled "Hidden" are internal and left out.
+- **`range` is the stat lines over the gem's natural level range**, from the
+  first level to `maxLevel` (1 to 20 for a skill gem in 1.0), each number that
+  changes as `(low-high)`: `"Deals (1-31) to (20-585) Lightning Damage"`. Each
+  stat set is built at both ends and rendered through `renderRange` from
+  `@poe2-toolkit/ggpk`, the way Path of Building renders a skill the passive
+  tree grants, so the numbers pair by stat, not by their place in the text.
+  Further stat sets come under `range.additionalStatSets`. A gem with a single
+  level in reach (every support) has no `range`.
 - **`qualityStats` are resolved at 20 quality** (the normal cap), each bonus
   stat on its own, kept whole as the game's integer stat holds it; `min` is
   always `0`. Support gems carry none, and the alternate quality (`AltStats`,
