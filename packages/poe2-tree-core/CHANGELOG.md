@@ -20,6 +20,8 @@ follow [Semantic Versioning](https://semver.org/).
 - `shownNode(data, skill, allocation)`: the node a build shows, with the class
   or ascendancy override and the attribute or variant pick applied.
   `overrideTargetIds(data)`: the nodes that only appear as an override.
+- `searchNodes(data, matches, allocation)`: nodes whose shown name or stat text
+  passes a predicate. Only nodes on screen can match.
 
 ## [3.2.0] - 2026-12-12
 

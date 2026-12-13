@@ -415,6 +415,18 @@ allocated variant node. Geometry and kind flags stay the base node's.
 `overrideTargetIds(data)` lists the nodes that only ever appear as an override
 of another node; they are never drawn themselves.
 
+`searchNodes(data, matches, allocation)` returns the nodes whose shown name or
+stat line passes `matches`. You compile the query into that predicate yourself
+(substring, regex, minimum length), core applies the tree's rules: a node
+matches on what it shows, override targets and nodes the scene doesn't draw
+never match, and of the ascendancy nodes only the active disc's do. The result
+feeds `TreeView`'s `highlight` as it is:
+
+```ts
+const needle = query.toLowerCase();
+const hits = searchNodes(data, (text) => text.toLowerCase().includes(needle), allocation);
+```
+
 For framing the view, `allocatedBounds(scene)` returns the world bounds of the
 allocated nodes (handy to zoom to a freshly imported build), and
 `classBounds(scene, classId)` returns the bounds of one class's sector of the
@@ -534,6 +546,7 @@ These are skipped in the scene; the data still contains them.
 | `classOverrideNode` | The node shown at a position: the name/stats/icon override of the active class, or of the active ascendancy (optional `ascendId`). |
 | `shownNode` | The node a build shows: the class or ascendancy override, then an attribute or variant pick. |
 | `overrideTargetIds` | Nodes that only appear as another node's override, never drawn themselves. |
+| `searchNodes` | Nodes whose shown name or stat text passes a predicate, under the tree's rules for what is on screen. |
 | `allocatedBounds` | World bounds of the allocated nodes. |
 | `allocatedBoundsWithCentre` | Allocated bounds grown to include the centre hub (for framing a fresh import). |
 | `classBounds` | World bounds of a class's tree sector. |

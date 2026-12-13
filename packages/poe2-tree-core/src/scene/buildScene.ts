@@ -9,18 +9,16 @@ import type {
   Scene,
   SceneOptions,
   TreeData,
-  TreeNode,
   WeaponSet,
   WorldRect,
 } from '../types.js';
-import { ascendancyStartNode, isUnlocked } from './allocate.js';
 import { placeConnection } from './connections.js';
 import { classifyNode, nodeTargetSize } from './nodeSize.js';
 import { nodeShower } from './shownNode.js';
-import { withVariantPicks } from './variants.js';
+import { sceneVisibility } from './visibility.js';
 
 export function buildScene(data: TreeData, opts: SceneOptions = {}): Scene {
-  const allocated = new Set(opts.allocation?.allocated ?? []);
+  const { allocated, isDrawn } = sceneVisibility(data, opts.allocation);
 
   const weaponSets = opts.allocation?.weaponSets ?? {};
   const weaponSetOf = (id: number): WeaponSet | undefined => weaponSets[id];
@@ -41,22 +39,6 @@ export function buildScene(data: TreeData, opts: SceneOptions = {}): Scene {
     return undefined;
   };
 
-  // The active ascendancy's start node is implicitly allocated, so its rails into the first allocated nodes render active.
-  // A replacing ascendancy (Abyssal Lich) starts from the disc it plays on.
-  const ascId = opts.allocation?.ascendId;
-  const ascStart = ascId ? ascendancyStartNode(data, ascId) : undefined;
-
-  if (ascStart !== undefined) {
-    allocated.add(ascStart);
-  }
-
-  // A conditional node (GGG `unlockConstraint`) shows only once ALL its unlock nodes are allocated (PoB's checkUnlockConstraints); one without unlock nodes stays hidden.
-  // Like PoB, this reads the allocation as given. Pathing opens it only through unlock nodes connected to the start, so in a
-  // broken import (an unlock node cut off) it shows but can't be allocated.
-  // A variant node's pick counts too: some 1.0 nodes unlock on a pick (Lessons in War's conduits).
-  const unlocking = withVariantPicks(data, allocated, opts.allocation?.variantChoices);
-  const isRevealed = (node: TreeNode): boolean => isUnlocked(node, unlocking);
-
   const show = nodeShower(data, opts.allocation);
 
   const nodes: PlacedNode[] = [];
@@ -66,32 +48,11 @@ export function buildScene(data: TreeData, opts: SceneOptions = {}): Scene {
   const mainExtent = new Extent();
 
   for (const node of Object.values(data.nodes)) {
-    // Skip nodes we can't place (missing/holed group, unknown orbit).
-    if (!data.groups[node.group]) {
+    if (!isDrawn(node)) {
       continue;
     }
 
-    // Class-start nodes are invisible launch points: keep them out of the scene (the centre layout reads them from the data).
-    if (isClassStart(node)) {
-      continue;
-    }
-
-    // Hidden Sinister sockets are not part of the base tree.
-    if (isHiddenSocket(node)) {
-      continue;
-    }
-
-    if (!isRevealed(node)) {
-      continue;
-    }
-
-    let position;
-
-    try {
-      position = nodePosition(data, node.skill);
-    } catch {
-      continue;
-    }
+    const position = nodePosition(data, node.skill);
 
     const size = nodeTargetSize(node);
     const isAllocated = allocated.has(node.skill);
@@ -139,9 +100,7 @@ export function buildScene(data: TreeData, opts: SceneOptions = {}): Scene {
       // Drop edges to/from class-start and mastery nodes (they would dangle, as they don't on the live tree).
       if (
         !target ||
-        isClassStart(target) ||
-        isHiddenSocket(target) ||
-        !isRevealed(target) ||
+        !isDrawn(target) ||
         node.isMastery ||
         target.isMastery
       ) {
@@ -196,14 +155,6 @@ export function buildScene(data: TreeData, opts: SceneOptions = {}): Scene {
     bounds: data.bounds,
     mainBounds: mainExtent.toRect(data.bounds),
   };
-}
-
-function isClassStart(node: TreeNode): boolean {
-  return (node.classesStart?.length ?? 0) > 0;
-}
-
-function isHiddenSocket(node: TreeNode): boolean {
-  return node.noRadius === true && node.isJewelSocket === true;
 }
 
 class Extent {

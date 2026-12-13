@@ -1,7 +1,7 @@
-/** What a node shows under a build ({@link shownNode}). */
+/** What a node shows under a build ({@link shownNode}) and the search built on it ({@link searchNodes}). */
 
 import { describe, expect, it } from 'vitest';
-import { overrideTargetIds, shownNode } from '../src/index.js';
+import { overrideTargetIds, searchNodes, shownNode } from '../src/index.js';
 import type { AscendancyDef, ClassDef, TreeData, TreeNode } from '../src/index.js';
 
 function node(skill: number, extra: Partial<TreeNode> = {}): TreeNode {
@@ -70,6 +70,8 @@ function data(): TreeData {
   };
 }
 
+const contains = (needle: string) => (text: string) => text.toLowerCase().includes(needle.toLowerCase());
+
 describe('shownNode', () => {
   const tree = data();
 
@@ -115,5 +117,43 @@ describe('shownNode', () => {
 describe('overrideTargetIds', () => {
   it('collects every class and ascendancy override target', () => {
     expect(overrideTargetIds(data())).toEqual(new Set([900, 901, 902]));
+  });
+});
+
+describe('searchNodes', () => {
+  const tree = data();
+
+  it('matches name and stat text through the predicate', () => {
+    expect(searchNodes(tree, contains('heavy'))).toEqual(new Set([2]));
+    expect(searchNodes(tree, contains('melee damage'))).toEqual(new Set([2]));
+  });
+
+  it('matches what the build shows, not the base row', () => {
+    const witch = { classId: 0, allocated: [] };
+    expect(searchNodes(tree, contains('witch power'), witch)).toEqual(new Set([3]));
+    expect(searchNodes(tree, contains('raw power'), witch)).toEqual(new Set());
+    expect(searchNodes(tree, contains('raw power'))).toEqual(new Set([3]));
+  });
+
+  it('matches an allocated attribute or variant node on its pick', () => {
+    expect(searchNodes(tree, contains('intelligence'), { allocated: [4], attributeChoices: { 4: 'int' } })).toEqual(new Set([4]));
+    expect(searchNodes(tree, contains('warrior start'), { allocated: [5], variantChoices: { 5: 52 } })).toEqual(new Set([5]));
+  });
+
+  it('never matches an override target, a class start, a hidden socket or a locked node', () => {
+    expect(searchNodes(tree, contains('steward'))).toEqual(new Set());
+    expect(searchNodes(tree, contains('witch'))).toEqual(new Set());
+    expect(searchNodes(tree, contains('hidden socket'))).toEqual(new Set());
+    expect(searchNodes(tree, contains('locked conduit'))).toEqual(new Set());
+    expect(searchNodes(tree, contains('smash'))).toEqual(new Set());
+    expect(searchNodes(tree, contains('locked conduit'), { allocated: [2] })).toEqual(new Set([7]));
+  });
+
+  it('matches only the active disc among ascendancy nodes, a replacing ascendancy resolved to the disc it plays on', () => {
+    const power = contains('power');
+    expect(searchNodes(tree, power)).toEqual(new Set([3]));
+    expect(searchNodes(tree, power, { classId: 1, ascendId: 'Titan', allocated: [] })).toEqual(new Set([3, 200]));
+    expect(searchNodes(tree, contains('price of power'), { classId: 0, ascendId: 'Lich', allocated: [] })).toEqual(new Set([101]));
+    expect(searchNodes(tree, contains('steward'), { classId: 0, ascendId: 'Abyssal Lich', allocated: [] })).toEqual(new Set([101]));
   });
 });
