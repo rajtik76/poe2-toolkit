@@ -4,6 +4,13 @@ All notable changes to `@poe2-toolkit/tree-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `GGPK_TABLES`: the GGPK tables the extractor reads, for a caller that decodes
+  the tables itself and wants only these.
+
 ## [2.2.0] - 2026-12-13
 
 ### Added
