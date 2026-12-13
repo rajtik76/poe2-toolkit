@@ -4,6 +4,22 @@ All notable changes to `@poe2-toolkit/gem-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `Gem.nameTemplate`: the game's own name of a gem whose name has a `{0}` slot
+  (`"Spectre: {0}"`), set only on those gems. The game fills the slot per gem
+  instance with the bound monster, so a consumer that knows the monster can
+  fill it the same way.
+
+### Changed
+
+- `name` of such a gem no longer carries the slot: `"Spectre: {0}"`,
+  `"Companion: {0}"` and `"Soul Crystal: {0}"` are now `"Spectre"`,
+  `"Companion"` and `"Soul Crystal"`, in `gems`, `requirements` and `scaling`.
+  Every other name is unchanged.
+
 ## [2.2.0] - 2026-12-12
 
 ### Changed

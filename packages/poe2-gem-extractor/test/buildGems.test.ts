@@ -3,7 +3,7 @@
 import type { GgpkSource, RgbaImage, TableRow } from '@poe2-toolkit/ggpk';
 import { describe, expect, it, vi } from 'vitest';
 
-import { buildGems, gemStatRequirement, isPlaceholderGem, stripBbcode } from '../src/buildGems';
+import { buildGems, gemName, gemStatRequirement, isPlaceholderGem, stripBbcode } from '../src/buildGems';
 import { buildGemIcons } from '../src/buildIcons';
 import type { GemIconSource } from '../src/buildIcons';
 import { extractGems } from '../src/index';
@@ -39,7 +39,7 @@ const FILES: Record<string, string> = {
 
 const ICE_BOLT_HOVER_SPRITE = 'Art/2DArt/UIImages/InGame/SmartHover/GemHoverImage/GemHoverImageIceBolt';
 
-/** Minimal in-memory tables: one active gem with a hidden and an inheriting extra stat set, one support without and one with a stat set, two placeholders, plus IceBolt and FrostBolt for scaling edge cases. */
+/** Minimal in-memory tables: one active gem with a hidden and an inheriting extra stat set, one support without and one with a stat set, two placeholders, IceBolt and FrostBolt for scaling edge cases, plus a gem whose name is a template. */
 const TABLES: Record<string, TableRow[]> = {
   BaseItemTypes: [
     { Id: 'Metadata/Items/Gems/Fireball', Name: 'Fireball' },
@@ -49,6 +49,7 @@ const TABLES: Record<string, TableRow[]> = {
     { Id: 'Metadata/Items/Gems/FrostBolt', Name: 'Frost Bolt' },
     { Id: 'Metadata/Items/Gems/FasterCasting', Name: 'Faster Casting' },
     { Id: 'Metadata/Items/Gems/SkillGemUnknown1', Name: 'Coming Soon' },
+    { Id: 'Metadata/Items/Gems/SkillGemSummonSpectre', Name: 'Spectre: {0}' },
   ],
   ActiveSkills: [
     { Description: '[Fire] damage', Icon_DDSFile: 'Art/2DArt/SkillIcons/fireball.dds', StatDescription: FIREBALL },
@@ -83,6 +84,8 @@ const TABLES: Record<string, TableRow[]> = {
     { BaseItemType: 4, GemType: 0, GemColour: 1, MinLevelReq: 1, GemEffects: [3] },
     { BaseItemType: 5, GemType: 1, GemColour: 3, GemEffects: [4] },
     { BaseItemType: 6, GemType: 0, GemEffects: [0] },
+    // A templated name; shares Fireball's effect so it gets a requirement curve and scaling too.
+    { BaseItemType: 7, GemType: 0, GemColour: 3, MinLevelReq: 1, GemEffects: [0], ItemExperienceType: 0 },
     // BaseItemType doesn't resolve to a row: skipped before any join is attempted.
     { BaseItemType: 999, GemType: 0, GemEffects: [] },
   ],
@@ -198,6 +201,19 @@ describe('isPlaceholderGem', () => {
   });
 });
 
+describe('gemName', () => {
+  it('leaves an ordinary name as is, with no template', () => {
+    expect(gemName('Ice Nova')).toEqual({ name: 'Ice Nova' });
+    expect(gemName('Curse: Despair')).toEqual({ name: 'Curse: Despair' });
+  });
+
+  it('drops the slot and its separator from the name and keeps the trimmed template', () => {
+    expect(gemName('Spectre: {0}')).toEqual({ name: 'Spectre', nameTemplate: 'Spectre: {0}' });
+    expect(gemName('Soul Crystal: {0} ')).toEqual({ name: 'Soul Crystal', nameTemplate: 'Soul Crystal: {0}' });
+    expect(gemName('{0} of {1}')).toEqual({ name: 'of', nameTemplate: '{0} of {1}' });
+  });
+});
+
 describe('buildGems', () => {
   it('maps an active gem, joining the SkillGems -> ActiveSkills chain', async () => {
     const { gems } = await buildGems(fakeSource());
@@ -229,6 +245,20 @@ describe('buildGems', () => {
     });
   });
 
+  it('gives a templated gem a clean name everywhere and the template on the gem', async () => {
+    const { gems, requirements, scaling } = await buildGems(fakeSource());
+
+    expect(gems.SkillGemSummonSpectre).toMatchObject({ name: 'Spectre', nameTemplate: 'Spectre: {0}' });
+    expect(requirements.SkillGemSummonSpectre?.name).toBe('Spectre');
+    expect(scaling.SkillGemSummonSpectre?.name).toBe('Spectre');
+  });
+
+  it('gives an ordinary gem no template', async () => {
+    const { gems } = await buildGems(fakeSource());
+
+    expect(gems.Fireball).not.toHaveProperty('nameTemplate');
+  });
+
   it('skips placeholder gems', async () => {
     const { gems } = await buildGems(fakeSource());
 
@@ -240,8 +270,8 @@ describe('buildGems', () => {
     const { gems } = await buildGems(fakeSource());
 
     expect(Object.keys(gems)).not.toContain(undefined);
-    // Fireball, AddedFire, IceBolt, FrostBolt, FasterCasting (the placeholders and the unresolved row are skipped).
-    expect(Object.values(gems)).toHaveLength(5);
+    // Fireball, AddedFire, IceBolt, FrostBolt, FasterCasting, SkillGemSummonSpectre (the placeholders and the unresolved row are skipped).
+    expect(Object.values(gems)).toHaveLength(6);
   });
 
   it('builds a per-level requirement curve from the gem level progression', async () => {

@@ -385,6 +385,13 @@ path here, and the extractor accepts both by looking at the extension. 99 of
 - **The name is not in the effect.** `GemEffects.Name` is empty on every row
   and `SupportName` on all but three; use `BaseItemTypes.Name`. `ActiveSkills.DisplayedName` is
   usually the same but belongs to the skill, not the item.
+- **Three names are templates.** `BaseItemTypes.Name` of `SkillGemSummonSpectre`,
+  `SkillGemSummonBeast` and `SkillGemSoulCrystal` is `Spectre: {0}`,
+  `Companion: {0}` and `Soul Crystal: {0}`. The game fills `{0}` with the monster
+  bound to that gem instance, which no table holds, and
+  `ActiveSkills.DisplayedName` has the same slot (twice with a trailing space).
+  The extractor puts the name without the slot in `name` and the raw string in
+  `nameTemplate`; Path of Building keeps the template as the gem's name.
 - **Three different level keys.** `GrantedEffectsPerLevel` uses `Level` and a
   granted-effect row; `GrantedEffectStatSetsPerLevel` uses `GemLevel` and a
   stat-set row. `GrantedEffects.StatSet` is a row index of its own, not the

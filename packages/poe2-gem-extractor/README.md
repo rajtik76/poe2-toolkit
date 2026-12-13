@@ -109,6 +109,13 @@ attribute/level curve, keyed by gem level:
 
 The rules the shape alone doesn't tell you:
 
+- **A gem named after its monster has a `nameTemplate`.** The game names three
+  gems with a slot it fills per gem instance: `"Spectre: {0}"`,
+  `"Companion: {0}"`, `"Soul Crystal: {0}"`. For those `name` is the part
+  without the slot (`"Spectre"`) and `nameTemplate` is the game's string, so
+  you can put the monster in yourself. No other gem has the field.
+  `@poe2-toolkit/item-extractor` keys items by the game's own item name, so
+  look such a gem's item up by `nameTemplate ?? name`.
 - **`kind` is `active`, `support` or `spirit`** (a persistent buff), and
   **`color` is `r` (str), `g` (dex), `b` (int) or `w` (any)**.
 - **`req` on a `Gem` is percent-of-attribute weights plus a minimum character

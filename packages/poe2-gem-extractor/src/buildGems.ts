@@ -22,7 +22,13 @@ export interface GemReq {
 }
 
 export interface Gem {
+  /** Display name. For a gem whose game name is a template, the template without its slot: "Spectre", not "Spectre: {0}". */
   name: string;
+  /**
+   * `BaseItemTypes.Name` as the game holds it ("Spectre: {0}"), only on a gem whose name has a `{0}` slot. The game fills
+   * the slot per gem instance (the bound monster), so the value is not in gem data.
+   */
+  nameTemplate?: string;
   kind: GemKind;
   color: GemColor;
   tags: string[];
@@ -181,6 +187,20 @@ const PLACEHOLDER_GEM = /\[DNT|^Coming Soon$|^Playtest |^Removed Skill$/;
 
 export function isPlaceholderGem(name: string): boolean {
   return PLACEHOLDER_GEM.test(name);
+}
+
+/** A slot the game fills per gem instance: the bound monster of "Spectre: {0}". */
+const NAME_SLOT = /\{\d+\}/;
+/** A slot with the separator before it, as in ": {0}". */
+const NAME_SLOT_WITH_SEPARATOR = /\s*:?\s*\{\d+\}/g;
+
+/** Splits a templated item name into a display name and the template; an ordinary name comes back as is. */
+export function gemName(raw: string): Pick<Gem, 'name' | 'nameTemplate'> {
+  if (!NAME_SLOT.test(raw)) {
+    return { name: raw };
+  }
+
+  return { name: raw.replace(NAME_SLOT_WITH_SEPARATOR, '').trim(), nameTemplate: raw.trim() };
 }
 
 /** Last `/`-separated segment of a game id (the build's gem key). */
@@ -402,10 +422,12 @@ export async function buildGems(source: GgpkSource): Promise<GemData> {
       : active?.Icon_DDSFile ?? null;
 
     const segment = lastSegment(base.Id);
+    const named = gemName(base.Name ?? '');
+    const { name } = named;
 
     // Last segment wins on collision - matches the consumer's lookup behaviour.
     gems[segment] = {
-      name: base.Name ?? '',
+      ...named,
       kind,
       color: GEM_COLOR[gem.GemColour ?? -1] ?? 'w',
       tags,
@@ -444,7 +466,7 @@ export async function buildGems(source: GgpkSource): Promise<GemData> {
     }
 
     if (Object.keys(levels).length > 0) {
-      requirements[segment] = { name: base.Name ?? '', levels };
+      requirements[segment] = { name, levels };
     }
 
     // Independent of the requirement curve: a support with no level curve can still have flat level-1 scaling.
@@ -564,7 +586,7 @@ export async function buildGems(source: GgpkSource): Promise<GemData> {
         : [];
 
       if (gemLevels.length > 0) {
-        scaling[segment] = { name: base.Name ?? '', levels: gemLevels, qualityStats };
+        scaling[segment] = { name, levels: gemLevels, qualityStats };
       }
     }
   }
