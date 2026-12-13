@@ -6,6 +6,7 @@ import { useCallback, useMemo, useState } from 'react';
 import type { TreeSource } from '../data/treeBundle';
 import { PanelRail, ResizeGrip, SidePanel } from '../ui/Panel';
 import { PANEL_WIDTH } from '../ui/panelWidth';
+import { useDebounced } from '../ui/useDebounced';
 import { masteryKey, withLitMasteries } from './litMasteries';
 import { NodePanel } from './NodePanel';
 import type { NodeStages } from './NodePanel';
@@ -18,6 +19,9 @@ const RING_STYLE: HighlightStyle = { glowColor: 0xff6a00, coreColor: 0xff8a33 };
 
 /** World units of margin around a node the view pans to. */
 const FOCUS_PADDING = 1200;
+
+/** How long the search box must sit still before the list and the tree follow it. */
+const SEARCH_DEBOUNCE_MS = 200;
 
 export interface TreeScreenProps {
   source: TreeSource;
@@ -48,7 +52,9 @@ export function TreeScreen({ source, resources, initialNode, onSelect }: TreeScr
   const scene = useMemo(() => buildScene(data, { allocation }), [data, allocation]);
   const placed = useMemo(() => new Map(scene.nodes.map((node) => [node.skill, node])), [scene]);
   const effects = useMemo(() => new Map(scene.masteryEffects.map((effect) => [effect.skill, effect])), [scene]);
-  const hits = useMemo(() => findNodes(data, allocation, query), [data, allocation, query]);
+  // A new set of found masteries rebuilds the whole tree scene, too costly to do on every keystroke.
+  const settledQuery = useDebounced(query, SEARCH_DEBOUNCE_MS);
+  const hits = useMemo(() => findNodes(data, allocation, settledQuery), [data, allocation, settledQuery]);
   // Kinds of the nodes the list can show at all, so no chip filters down to nothing.
   const kindOptions = useMemo(
     () => nodeKinds(listNodes(findNodes(data, allocation, ''), placed, new Set())),
@@ -67,14 +73,14 @@ export function TreeScreen({ source, resources, initialNode, onSelect }: TreeScr
   const [focus, setFocus] = useState<WorldRect | null>(() => (initialNode === null ? null : boundsOf(initialNode)));
   // The search hits get a ring, and so does the picked node, which also sits in the middle of the view after a pick.
   const rings = useMemo(() => {
-    const ringed = new Set(query.trim() === '' ? [] : hits);
+    const ringed = new Set(settledQuery.trim() === '' ? [] : hits);
 
     if (selected !== null) {
       ringed.add(selected);
     }
 
     return ringed.size === 0 ? null : ringed;
-  }, [query, hits, selected]);
+  }, [settledQuery, hits, selected]);
   // A mastery gets no ring, so a marked one shows by its lit pattern instead (see withLitMasteries).
   const litKey = useMemo(() => masteryKey(rings, placed), [rings, placed]);
   const drawnScene = useMemo(() => withLitMasteries(scene, litKey), [scene, litKey]);

@@ -54,8 +54,18 @@ const toggle = (host: HTMLElement, text: string) => byText(host, '[role=radio]',
 const idsSwitch = (host: HTMLElement) => host.querySelector<HTMLInputElement>('input[role=switch]')!;
 const selects = (host: HTMLElement) => host.querySelectorAll('select');
 
+/** Types into the search box and lets its debounce run out. Needs fake timers. */
+function search(host: HTMLElement, query: string): void {
+  change(host.querySelector('input[type=search]'), query);
+  act(() => vi.runOnlyPendingTimers());
+}
+
 beforeEach(() => {
   view.props = null;
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe('App', () => {
@@ -165,20 +175,26 @@ describe('TreeScreen', () => {
 
   it('searches, rings the hits and filters by kind', async () => {
     const host = await open();
+    vi.useFakeTimers();
 
+    // The box shows each keystroke at once, the list and the tree wait for the typing to stop.
     change(host.querySelector('input[type=search]'), 'movement');
+    expect(host.querySelector<HTMLInputElement>('input[type=search]')?.value).toBe('movement');
+    expect(rows(host)).toHaveLength(3);
+    expect(view.props?.highlight).toBeNull();
+    act(() => vi.runOnlyPendingTimers());
     expect(rows(host)).toEqual(['Swift Hunter200']);
     expect([...(view.props?.highlight ?? [])]).toEqual([200]);
 
-    change(host.querySelector('input[type=search]'), '');
+    search(host, '');
     expect(view.props?.highlight).toBeNull();
 
     click(byText(host, '.node-row', 'Life'));
     expect([...(view.props?.highlight ?? [])]).toEqual([300]);
     expect(view.props?.highlightStyle?.glowColor).toBe(0xff6a00);
-    change(host.querySelector('input[type=search]'), 'movement');
+    search(host, 'movement');
     expect([...(view.props?.highlight ?? [])]).toEqual([200, 300]);
-    change(host.querySelector('input[type=search]'), '');
+    search(host, '');
 
     const keystone = byText(host, '.kinds button', 'keystone');
 
@@ -342,20 +358,21 @@ describe('TreeScreen', () => {
       activeEffectImage: 'Art/life-pattern',
     };
     const host = await open('', { ...files(), '/d/data.json': tree });
+    vi.useFakeTimers();
     const lit = () => view.props?.scene.masteryEffects.find((effect) => effect.skill === 240)?.active;
 
     expect(lit()).toBe(false);
     const unlit = view.props?.scene;
 
-    change(host.querySelector('input[type=search]'), 'life');
+    search(host, 'life');
     expect(lit()).toBe(true);
-    change(host.querySelector('input[type=search]'), 'life ');
+    search(host, 'life ');
     const sameMasteries = view.props?.scene;
 
-    change(host.querySelector('input[type=search]'), 'lif');
+    search(host, 'lif');
     expect(view.props?.scene).toBe(sameMasteries);
 
-    change(host.querySelector('input[type=search]'), '');
+    search(host, '');
     expect(view.props?.scene).toBe(unlit);
 
     click(byText(host, '.node-row', 'Life Mastery'));
