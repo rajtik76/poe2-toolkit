@@ -4,6 +4,31 @@ All notable changes to `@poe2-toolkit/tree-react` are documented here. Format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [2.2.0] - 2026-12-13
+
+### Changed
+
+- The highlight pulse no longer rebuilds the scene. The overlay sits in its own
+  render group, and the rings are drawn once per change of highlight, zoom,
+  ascendancy or style, then pulse through alpha alone. A pulsing search costs a
+  fraction of a millisecond per frame instead of rebuilding every node.
+- Rings keep a fixed size, the one they used to reach at the pulse peak. They
+  no longer grow and shrink.
+- Pixi's own pointer events are off. TreeView hit-tests the pointer itself, and
+  Pixi walked the whole scene on every move for nothing.
+
+### Deprecated
+
+- `HighlightStyle.pulseGrow`. It no longer animates and only adds to `radius`;
+  fold it into `radius`.
+
+### Fixed
+
+- No ring on a highlighted ascendancy node off the active disc. The tree does
+  not draw such a node, so its ring hung over empty space.
+- A highlight that rings nothing, such as masteries alone, no longer keeps the
+  ticker rendering every frame.
+
 ## [2.1.1] - 2026-12-13
 
 ### Changed
