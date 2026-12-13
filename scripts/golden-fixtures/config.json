@@ -346,7 +346,8 @@
         "UI_Image",
         "Tier",
         "BaseSkillGem",
-        "ItemExperienceType"
+        "ItemExperienceType",
+        "CraftingLevel"
       ]
     },
     {
@@ -398,7 +399,8 @@
         "Cooldown",
         "Reservation",
         "ReservationMultiplier",
-        "AttackSpeedMultiplier"
+        "AttackSpeedMultiplier",
+        "StoredUses"
       ]
     },
     {
