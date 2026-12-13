@@ -22,7 +22,7 @@ Everything here is **code**. None of it bundles game data or art.
   </a>
   <br>
   The <b>Explorer</b> shows every node, class and ascendancy as the extractor, the core and the scene see it,
-  with the code that gets it. The same renderer in a real app: <a href="https://poe2.rajtik.com/tree">poe2.rajtik.com/tree</a>
+  with the code that gets it. Used in production by <a href="#used-by">exile2exile</a>: <a href="https://poe2.rajtik.com/tree">poe2.rajtik.com/tree</a>
 </p>
 
 ## Why this exists
@@ -132,7 +132,17 @@ and reports clicks.** Add atlas `resources` for real art - see
 
 **[exile2exile](https://github.com/rajtik76/exile2exile)** is a free, open-source
 Path of Exile 2 companion - build planner, passive tree, loot filter generator,
-and shareable builds - built on top of this toolkit's packages.
+and shareable builds - built on top of this toolkit's packages. It is the
+toolkit's main consumer: its passive tree is `tree-core` and `tree-react`, fed by
+the extractors.
+
+<p align="center">
+  <a href="https://poe2.rajtik.com/tree">
+    <img src="https://github.com/rajtik76/poe2-toolkit/releases/download/tree-react-v1.2.0/demo-v2.gif" alt="The passive tree in exile2exile, drawn by tree-core and tree-react" width="720">
+  </a>
+  <br>
+  <a href="https://poe2.rajtik.com/tree"><b>&#9654; Try it in exile2exile</b></a>
+</p>
 
 ## Live demos and patch webhook
 
