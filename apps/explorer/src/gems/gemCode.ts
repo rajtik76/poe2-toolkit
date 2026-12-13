@@ -47,6 +47,9 @@ scaling?.grantedSkills; // GrantedSkill[]: the further skills the gem grants, ea
 scaling?.displayOrder; // number[]: the order the game lists the skills in, 0 the main skill
 gem.families; // GemFamily[]: a support's families; supports sharing one do not stack
 gem.weaponRequirement; // WeaponRequirement | null: the weapons the skill needs, "Requires: ..."
+gem.tier; // number | null: "Tier: N", from the column dat-schema names CraftingLevel
+gem.flavourText; // string | null: a support's flavour text, its lines joined by \n
+scaling?.levels.find((l) => l.level === ${level})?.storedUses; // number | null: the cooldown's stored uses
 
 // Its PNGs, under the file name the decoders key them by
 ${artLine('icon', gem.icon)}

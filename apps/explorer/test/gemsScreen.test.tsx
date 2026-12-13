@@ -142,6 +142,8 @@ describe('GemsScreen', () => {
     expect(card().querySelector('.gem-granted .gem-description')?.textContent).toBe('A burst of frost.');
     expect(card().textContent).toContain('Echoes once');
     expect(card().textContent).toContain('max level 20');
+    expect(card().textContent).toContain('tier 1');
+    expect(card().querySelector('.gem-flavour')).toBeNull();
     expect(card().textContent).toContain('Range · levels 1-20 · game text');
     expect(card().textContent).toContain('Deals (6-131) to (8-196) Cold Damage');
     expect(card().textContent).toContain('Cold-Infused · levels 1-20 · game text');
@@ -163,7 +165,7 @@ describe('GemsScreen', () => {
     // The requirement, Frost Burst's numbers (listed first), then the main skill's; the support has no level 20.
     expect([...card().querySelectorAll('.gem-fields')].map((fields) => fields.className)).toEqual(['gem-fields compact', 'gem-fields', 'gem-fields']);
     expect([...card().querySelectorAll(':scope > .gem-fields dd')].map((dd) => dd.textContent)).toEqual(
-      ['90', '0', '0', '157', '74', '74 Mana', 'null', 'null', '1', 'null', 'null', 'null', 'null', '150', '12', '0'],
+      ['90', '0', '0', '157', '74', '74 Mana', 'null', 'null', '1', 'null', '2', 'null', 'null', 'null', '150', '12', '0'],
     );
     expect(card().textContent).toContain('Bursts for 50 Cold Damage');
     expect(card().textContent).toContain('Shards · game text');
@@ -205,6 +207,8 @@ describe('GemsScreen', () => {
     expect(host.querySelector<HTMLElement>('.gem-card')?.style.getPropertyValue('--gem-title')).toBe('url("/d/gems/icons/UI/TitleLineage.png")');
     expect(host.querySelector('.gem-card .gem-description')).toBeNull();
     expect(host.querySelector('.gem-card .gem-families')?.textContent).toBe('Category: Fire Damage, Ignite');
+    expect(host.querySelector('.gem-card .gem-flavour')?.textContent).toBe('Fire remembers.\nAnd so do I.');
+    expect(host.querySelector('.gem-card')?.textContent).not.toContain('tier');
     expect([...host.querySelectorAll('.art-strip span')].map((span) => span.textContent)).toEqual(['Art/2DItems/Gems/Support/Fire.png']);
     click(tab(host, 'Code'));
     expect(pre(host)).toContain('gemStatRequirement(at');

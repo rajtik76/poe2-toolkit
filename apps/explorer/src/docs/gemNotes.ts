@@ -108,6 +108,22 @@ export const FAMILIES_NOTE: HowItWorks = {
   also: [{ label: 'DATA.md: support families', path: `${DATA}#support-families` }],
 };
 
+export const TIER_NOTE: HowItWorks = {
+  pkg: PKG,
+  text: "tier is the tier the tooltip shows. It is the column dat-schema names SkillGems.CraftingLevel, which Path of Building reads as Tier; dat-schema's own Tier column is another.",
+  readme: 'data-the-gems-gemdata',
+  source: 'buildGems.ts',
+  also: [{ label: 'DATA.md: pitfalls', path: `${DATA}#pitfalls` }],
+};
+
+export const FLAVOUR_NOTE: HowItWorks = {
+  pkg: PKG,
+  text: "flavourText is SupportGems.FlavourText, the game's lines each trimmed, as Path of Building splits them. Every lineage support has one.",
+  readme: 'data-the-gems-gemdata',
+  source: 'buildGems.ts',
+  also: [ART],
+};
+
 export const WEAPON_NOTE: HowItWorks = {
   pkg: PKG,
   text: "The weapons the skill needs: ActiveSkills.WeaponRequirements, its item classes, and the game's own text or the classes' category names. Every class the data lists is kept, where Path of Building drops the ones its own map lacks.",
@@ -147,6 +163,8 @@ export function gemNotes(gem: Gem, scaling: GemScaling | undefined): HowItWorks[
     ...(scaling?.grantedSkills.length ? [GRANTED_NOTE] : []),
     ...(gem.families.length ? [FAMILIES_NOTE] : []),
     ...(gem.weaponRequirement ? [WEAPON_NOTE] : []),
+    ...(gem.tier === null ? [] : [TIER_NOTE]),
+    ...(gem.flavourText === null ? [] : [FLAVOUR_NOTE]),
     ICONS_NOTE,
     TOOLTIP_ART_NOTE,
   ];

@@ -744,6 +744,15 @@
   background: #000;
 }
 
+.gem-flavour {
+  margin: 12px 0 0;
+  font-size: 13px;
+  font-style: italic;
+  line-height: 1.5;
+  white-space: pre-line;
+  color: var(--soft);
+}
+
 .gem-description {
   margin: 16px 0 0;
   font-size: 13px;

@@ -57,6 +57,7 @@ function numbersOf(scaling: GemLevelScaling): Record<string, unknown> {
     reservationMultiplier: scaling.reservationMultiplier,
     castTime: scaling.castTime,
     cooldown: scaling.cooldown,
+    storedUses: scaling.storedUses,
     reservation: scaling.reservation,
     attackSpeed: scaling.attackSpeed,
     attackTime: scaling.attackTime,
@@ -128,6 +129,7 @@ export function GemCard(props: GemCardProps) {
             <GemColorBadge color={gem.color} />
             {level !== undefined && <Badge>level {level}</Badge>}
             <Badge>max level {gem.maxLevel}</Badge>
+            {gem.tier !== null && <Badge>tier {gem.tier}</Badge>}
           </div>
           <h2>{gem.name}</h2>
           {gem.tags.length > 0 && <p className="gem-tags">{gem.tags.join(', ')}</p>}
@@ -158,6 +160,7 @@ export function GemCard(props: GemCardProps) {
         </>
       )}
       {gem.description !== null && <p className="gem-description">{gem.description}</p>}
+      {gem.flavourText !== null && <p className="gem-flavour">{gem.flavourText}</p>}
     </article>
   );
 }

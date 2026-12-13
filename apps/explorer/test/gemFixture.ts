@@ -11,6 +11,8 @@ const gem = (fields: Partial<Gem> & Pick<Gem, 'name' | 'kind' | 'color'>): Gem =
   maxLevel: 1,
   families: [],
   weaponRequirement: null,
+  tier: null,
+  flavourText: null,
   ...fields,
 });
 
@@ -28,6 +30,7 @@ export function gemsJson(): Record<string, Gem> {
       hoverImage: 'Art/2DArt/UIImages/InGame/SmartHover/GemHoverImage/GemHoverImageIceNova',
       itemArt: 'Art/2DItems/Gems/IceNova.dds',
       maxLevel: 20,
+      tier: 1,
     }),
     // No skill icon, as for a lineage support: its item art is its only picture.
     SupportGemFire: gem({
@@ -38,6 +41,7 @@ export function gemsJson(): Record<string, Gem> {
       itemArt: 'Art/2DItems/Gems/Support/Fire.dds',
       lineage: true,
       families: [{ id: 'FireDamage', name: 'Fire Damage' }, { id: 'Ignite', name: 'Ignite' }],
+      flavourText: 'Fire remembers.\nAnd so do I.',
     }),
     // Its icon is its item art, one file under both fields.
     SkillGemSummonSpectre: gem({
@@ -84,6 +88,7 @@ export function scalingJson(): Record<string, GemScaling> {
     costs: [{ resource: 'Mana', amount: 7, text: '7 Mana' }],
     castTime: 1,
     cooldown: null,
+    storedUses: null,
     reservation: null,
     costMultiplier: null,
     reservationMultiplier: null,
@@ -105,6 +110,7 @@ export function scalingJson(): Record<string, GemScaling> {
           cost: 74,
           costs: [{ resource: 'Mana', amount: 74, text: '74 Mana' }],
           attackDamage: 150,
+          storedUses: 2,
           stats: [line('Deals 131 to 196 Cold Damage', 131, 196)],
           additionalStatSets: [{ label: 'Cold-Infused', stats: [line('Deals 448 to 672 Cold Damage', 448, 672)], attackDamage: 130 }],
         },
