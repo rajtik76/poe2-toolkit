@@ -4,6 +4,21 @@ All notable changes to `@poe2-toolkit/tree-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [2.2.0] - 2026-12-13
+
+### Added
+
+- `classes.json` next to `data.json`, and `classes` on `TreeBundle`: the
+  playable classes with their ascendancies and portrait names (tree-core's
+  `classCatalog`), a few KB, for pickers and labels that should not load the
+  tree, and for servers in other languages.
+
+### Changed
+
+- Requires `@poe2-toolkit/tree-core` 3.4 or newer. The centre art is named
+  through tree-core's naming rule (`classPortraitArt`, `ascendancyPortraitArt`,
+  `HUB_RING_ART`); the file names are the same as before.
+
 ## [2.1.0] - 2026-12-12
 
 ### Changed

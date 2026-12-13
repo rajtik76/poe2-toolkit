@@ -4,6 +4,28 @@ All notable changes to `@poe2-toolkit/tree-core` are documented here. Format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [3.4.0] - 2026-12-13
+
+### Added
+
+- `centre.rim` on the hub layout: the ornate frame as it shows (its band and
+  the socket at each class start), for drawing the hub without its art. The
+  ring radii are the sprites' half extent, transparent margin included, so no
+  edge on screen sits there. Measured on GGG's art; the data does not carry it.
+- `hubArt(data, classId, ascendancy?)`: the names of the hub images a build
+  shows (its ascendancy's portrait, else its class's, and both rings), as
+  tree-extractor writes them in `centre/`. `classPortraitArt`,
+  `ascendancyPortraitArt` and `HUB_RING_ART` are that naming rule; the
+  extractor now names its files with them.
+- `classCatalog(data)`: the playable classes with their ascendancies (display
+  id, name, internal id, what an ascendancy replaces, portrait names), for
+  pickers, labels and galleries. `isPlayableClass` drops the PoE1 placeholder
+  classes. tree-extractor writes the same list as `classes.json`.
+- `hubBounds(scene)`: the world bounds of the hub, split out of
+  `allocatedBoundsWithCentre`, which behaves as before.
+- README: node kinds, and how the hub, the class anchors and the ascendancy
+  discs fit together.
+
 ## [3.3.0] - 2026-12-13
 
 ### Added

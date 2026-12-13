@@ -4,6 +4,30 @@ All notable changes to `@poe2-toolkit/tree-react` are documented here. Format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [2.3.0] - 2026-12-13
+
+### Added
+
+- `centreSprites(art, url)` builds the `centreSprites` prop from tree-core's
+  `hubArt`, so an app keeps no table of classes, ascendancies or file names.
+- `CentreSprite` takes `sx`/`sy`/`sw`/`sh` as optional: without them the whole
+  image is used. The old shape still works. `CentreSprites` is exported.
+
+### Changed
+
+- Requires `@poe2-toolkit/tree-core` 3.4 or newer (`centre.rim`).
+- Without the hub art, the hub is drawn as the frame shows: its band and a
+  socket at each class start, the active class's in gold. It used to draw the
+  ring sprites' bounds, which put the class starts inside the circle, and a
+  stray line ran into the centre.
+- The hub falls back to that outline until its art has loaded, or for good
+  when an image is missing; it used to stay empty.
+
+### Fixed
+
+- An ascendancy disc's inactive rails were black on the bare canvas when no
+  portrait lay under them. They are drawn bronze unless the portrait is drawn.
+
 ## [2.2.0] - 2026-12-13
 
 ### Changed
