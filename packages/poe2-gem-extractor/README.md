@@ -58,11 +58,14 @@ interface GemBundle {
 The two steps are exported separately too: `buildGems(source)` for the data and
 `buildGemIcons(source, data)` for the PNGs (data without `tooltipArt`, as from
 an older version's files, falls back to `GEM_TOOLTIP_ART`). The ported helpers
-`gemStatRequirement` and `stripBbcode` are exported for reuse, and so is
-`GEM_TOOLTIP_ART`, the sprite names in `data.tooltipArt`.
+`gemStatRequirement` and `stripBbcode` are exported for reuse, and so are
+`GEM_TOOLTIP_ART`, the sprite names in `data.tooltipArt`, and
+`skillDisplayOrder`, which resolves a gem's `GrantedEffectDisplayOrder` into
+`displayOrder`.
 
 Field-level docs live on the exported types themselves - `Gem`, `GemReq`,
-`GemLevel`, `GemRequirement`, `GemTooltipArt`, `GemIconsResult` - so your editor
+`GemFamily`, `WeaponRequirement`, `GemLevel`, `GemRequirement`, `GemScaling`,
+`GrantedSkill`, `GemLevelScaling`, `GemTooltipArt`, `GemIconsResult` - so your editor
 shows each field's meaning on hover and they ship in the `.d.ts`. The rest of
 this section is the shape and the rules that the types alone don't tell you.
 
@@ -165,6 +168,18 @@ The rules the shape alone doesn't tell you:
 - **`lineage` marks a lineage support** (`SupportGems.IsLineage`), whose
   tooltip takes `tooltipArt.titleLineage`. Use it rather than the `Lineage` tag,
   which three lineage supports lack.
+- **`families` are a support's families** (`SupportGems.Family`), each by id and
+  the name the game shows: `{ id: 'IncreasedAreaOfEffect', name: 'Increased
+  Area of Effect' }`. Supports that share a family do not stack on one skill:
+  only one applies, and Path of Building keeps the one socketed later. A skill
+  gem has none (`[]`); 8 supports have two.
+- **`weaponRequirement` is what the skill needs to be used**, shown as
+  "Requires: ...": the requirement's id, its item classes (`ItemClasses.Id`)
+  and `text`, the game's own wording where the requirement has one ("Any Melee
+  Martial Weapon"), otherwise the classes' category names ("One Hand Mace, Two
+  Hand Mace"). `null` for a skill any weapon can use. Every class the data lists
+  is kept; Path of Building drops the ones its own map lacks (wands, staves,
+  shields, traps).
 
 `data.tooltipArt` is the art the game draws every gem tooltip with, as
 UIImages sprite names: the title bar (`title`, `titleLineage`), the background
@@ -218,6 +233,14 @@ The rules the shape alone doesn't tell you:
 - **`castTime` prefers the per-level `AttackTime`** (for attack skills, which can
   vary with weapon speed) **and falls back to the flat `GrantedEffects.CastTime`**
   (for spells, which don't scale by level) when `AttackTime` is `0`.
+- **An attack's numbers against its weapon** are their own fields, as Path of
+  Building reads them: `attackSpeed` is `100 + AttackSpeedMultiplier`
+  ("Attack Speed: 80% of base"), `attackTime` the fixed `AttackTime` in seconds
+  ("Attack Time: 0.60 sec"), `attackDamage` `100 + BaseMultiplier / 100` of the
+  first set ("Attack Damage: 212% of base"). Each is `null` where the level has
+  none. The game shows them on a gem tagged Attack. A further stat set has its
+  own `attackDamage` (Forge Hammer's Fissures: 132% at level 9), not added to
+  the first set's, as Path of Building and poe2db show it.
 - **`stats` sums a stat set's stats at the level and renders them together**:
   `GrantedEffectStatSetsPerLevel` `FloatStats` (with `BaseResolvedValues`) and
   `AdditionalStats` (with their values), flag stats at 1 (`AdditionalFlags`,
@@ -270,6 +293,18 @@ The rules the shape alone doesn't tell you:
   line there, but its 0-20 range drops it. A stat a file hides
   (`no_description`) stays hidden, and one no file of the gem describes gives
   no line.
+- **`grantedSkills` are the further skills the gem grants**
+  (`GemEffects.AdditionalGrantedEffects`): Arcane Parry's Arcane Wave, Pounce's
+  Predator's Mark. Each has its `GrantedEffects.Id`, name, description and
+  `weaponRequirement`, and the same `levels`, `range`, `qualityStats` and
+  `qualityRange` as the main skill, built the same way. A granted support (one
+  the gem applies to its own skills) has `support: true` and no name: the game
+  shows its lines with no heading. `[]` for most gems.
+- **`displayOrder` is the order the game lists the skills in**: `0` is the main
+  skill, `k` is `grantedSkills[k - 1]`. It resolves
+  `GemEffects.GrantedEffectDisplayOrder` as Path of Building does, the listed
+  skills first and the rest after them, every skill once: Black Powder Blitz is
+  `[1, 0]`. A gem with no order of its own has `[0, 1, ...]`.
 - **`data.scaling` omits a gem whose `GrantedEffects` row has no `StatSet`.**
   On a live extract every real gem resolved one, so in practice this only
   matters for malformed rows.
@@ -336,6 +371,11 @@ they join is mapped in
   `GrantedEffectQualityStats` for quality bonuses. Stat text is rendered via
   `@poe2-toolkit/ggpk`'s `buildStatIndex`/`renderBlock` through each set's
   description scope, the include chain read with `csdInclude`.
+- **Further granted skills** go through the same scaling as the main skill
+  (`skillScaling.ts`), one per `GemEffects.AdditionalGrantedEffects` row.
+  **Weapon requirements** join `ActiveSkills.WeaponRequirements` ->
+  `ActiveSkillWeaponRequirement` -> `WieldableClasses` -> `ItemClasses` ->
+  `ItemClassCategories`, with `ClientStrings` for the game's own wording.
 - **Icons and hover art** are kept as their raw GGPK DDS paths in the data and
   decoded to PNG by `buildGemIcons`. A path the source cannot serve is skipped
   and reported, never pulled from a vendored asset.
@@ -344,15 +384,23 @@ they join is mapped in
 
 `GrantedEffectStatSets`, `GrantedEffectStatSetsPerLevel`,
 `GrantedEffectQualityStats`, `GrantedEffectLabels`, `ItemExperiencePerLevel`,
-`ItemVisualIdentity`, `CostTypes` and `Stats` are required - a source whose
+`ItemVisualIdentity`, `CostTypes`, `Stats`, `SupportGemFamily`,
+`ActiveSkillWeaponRequirement`, `WieldableClasses`, `ItemClasses`,
+`ItemClassCategories` and `ClientStrings` are required - a source whose
 config doesn't export them will throw reading the missing table file. Beyond the
 gem build's own columns this reads
-`GrantedEffects.CastTime`/`IsSupport`/`AdditionalStatSets`/`CostTypes`,
-`GrantedEffectsPerLevel.CostMultiplier`/`ReservationMultiplier`,
-`CostTypes.Id`/`FormatText`/`Divisor`, `ActiveSkills.StatDescription`,
+`GrantedEffects.Id`/`CastTime`/`IsSupport`/`AdditionalStatSets`/`CostTypes`,
+`GrantedEffectsPerLevel.CostMultiplier`/`ReservationMultiplier`/`AttackSpeedMultiplier`,
+`CostTypes.Id`/`FormatText`/`Divisor`,
+`ActiveSkills.StatDescription`/`WeaponRequirements`,
+`GemEffects.AdditionalGrantedEffects`/`GrantedEffectDisplayOrder`,
+`SupportGems.Family`, `SupportGemFamily.Id`/`Text`,
+`ActiveSkillWeaponRequirement.Id`/`WieldableClasses`/`String`,
+`WieldableClasses.ItemClass`, `ItemClasses.Id`/`ItemClassCategory`,
+`ItemClassCategories.Text`, `ClientStrings.Text`,
 `GemTags.Id`, `SkillGems.ItemExperienceType`,
 `GrantedEffectStatSets.Label`/`ImplicitStats`/`IgnoredStats`,
-`GrantedEffectStatSetsPerLevel.AdditionalFlags` and
+`GrantedEffectStatSetsPerLevel.AdditionalFlags`/`BaseMultiplier` and
 `GrantedEffectQualityStats.ApplyToStatSets`, and for `itemArt`
 `BaseItemTypes.ItemVisualIdentity` and `ItemVisualIdentity.DDSFile`. The
 description files are read from the source as the scopes name them.

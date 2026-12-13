@@ -7,10 +7,11 @@ import type { GemData } from './buildGems.js';
 import { buildGemIcons } from './buildIcons.js';
 import type { GemIconsResult } from './buildIcons.js';
 
-export { buildGems, GEM_TOOLTIP_ART, gemStatRequirement, stripBbcode } from './buildGems.js';
+export { buildGems, GEM_TOOLTIP_ART, gemStatRequirement, skillDisplayOrder, stripBbcode } from './buildGems.js';
 export type {
-  GemData, Gem, GemReq, GemLevel, GemRequirement, GemKind, GemColor,
-  GemCost, GemStatLine, GemLevelScaling, GemScaling, GemStatRange, GemTooltipArt,
+  GemData, Gem, GemReq, GemLevel, GemRequirement, GemKind, GemColor, GemFamily,
+  GemCost, GemStatLine, GemStatSet, GemLevelScaling, GemScaling, GemStatRange, GemTooltipArt,
+  GrantedSkill, SkillScaling, WeaponRequirement,
 } from './buildGems.js';
 
 export { buildGemIcons } from './buildIcons.js';

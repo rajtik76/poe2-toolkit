@@ -23,12 +23,34 @@ versions follow [Semantic Versioning](https://semver.org/).
   as a flat Spirit reservation (#24).
 - `GemScaling.qualityRange`: the quality bonus from 0 to 20 quality,
   `"Chains +(0-2) times"`, as Path of Building shows it (#25).
+- `GemScaling.grantedSkills`: the further skills a gem grants
+  (`GemEffects.AdditionalGrantedEffects`), each with its id, name, description,
+  weapon requirement and the same levels, range and quality as the main skill;
+  `GemScaling.displayOrder`, the order the game lists them in, and
+  `skillDisplayOrder`, which resolves it (#27). 263 gems grant 297 skills in
+  1.0.0.3.3.
+- `Gem.families`: a support's families (`SupportGemFamily`), by id and name.
+  Supports that share one do not stack (#26).
+- `Gem.weaponRequirement`: the weapons a skill needs, its item classes and the
+  text the game shows after "Requires:" (#28). Every class the data lists is
+  kept, where Path of Building drops the ones its own map lacks.
+- `GemLevelScaling.attackSpeed`, `attackTime` and `attackDamage`, and
+  `GemStatSet.attackDamage`: an attack's numbers against its weapon, as Path of
+  Building reads them (#29). `castTime` keeps its meaning.
+- Exported types `GemFamily`, `WeaponRequirement`, `GrantedSkill`,
+  `SkillScaling` and `GemStatSet`.
 
 ### Changed
 
 - The source must now serve the `CostTypes` table and the
   `GrantedEffects.CostTypes` and `GrantedEffectsPerLevel.ReservationMultiplier`
-  columns (`GGPK_TABLES` lists every table).
+  columns (`GGPK_TABLES` lists every table). It must also serve
+  `SupportGemFamily`, `ActiveSkillWeaponRequirement`, `WieldableClasses`,
+  `ItemClasses`, `ItemClassCategories` and `ClientStrings`, and the columns
+  `GrantedEffects.Id`, `ActiveSkills.WeaponRequirements`,
+  `GemEffects.AdditionalGrantedEffects`/`GrantedEffectDisplayOrder`,
+  `GrantedEffectsPerLevel.AttackSpeedMultiplier` and
+  `GrantedEffectStatSetsPerLevel.BaseMultiplier`.
 - `Gem.description` is trimmed: 29 of the game's texts end in a space, one
   starts with one (#33).
 

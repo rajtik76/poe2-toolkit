@@ -3,7 +3,7 @@
 import type { GgpkSource, RgbaImage, TableRow } from '@poe2-toolkit/ggpk';
 import { describe, expect, it, vi } from 'vitest';
 
-import { buildGems, GEM_TOOLTIP_ART, gemName, gemStatRequirement, isPlaceholderGem, stripBbcode } from '../src/buildGems';
+import { buildGems, GEM_TOOLTIP_ART, gemName, gemStatRequirement, isPlaceholderGem, skillDisplayOrder, stripBbcode } from '../src/buildGems';
 import type { GemData } from '../src/buildGems';
 import { buildGemIcons } from '../src/buildIcons';
 import type { GemIconSource } from '../src/buildIcons';
@@ -58,9 +58,12 @@ const TABLES: Record<string, TableRow[]> = {
   ],
   ActiveSkills: [
     // The game's trailing space, trimmed.
-    { Description: '[Fire] damage ', Icon_DDSFile: 'Art/2DArt/SkillIcons/fireball.dds', StatDescription: FIREBALL },
-    { Description: '[Cold] bolt', Icon_DDSFile: 'Art/2DArt/SkillIcons/icebolt.dds', StatDescription: SKILL },
-    { Description: '[Cold] shard', Icon_DDSFile: 'Art/2DArt/SkillIcons/frostbolt.dds', StatDescription: SKILL },
+    { Description: '[Fire] damage ', Icon_DDSFile: 'Art/2DArt/SkillIcons/fireball.dds', StatDescription: FIREBALL, WeaponRequirements: 0 },
+    { Description: '[Cold] bolt', Icon_DDSFile: 'Art/2DArt/SkillIcons/icebolt.dds', StatDescription: SKILL, WeaponRequirements: 1 },
+    // A requirement row with no id, and one past the table: neither is a requirement.
+    { Description: '[Cold] shard', Icon_DDSFile: 'Art/2DArt/SkillIcons/frostbolt.dds', StatDescription: SKILL, WeaponRequirements: 2 },
+    // The burst Fireball grants besides itself.
+    { DisplayedName: 'Fireball Burst', Description: '[Fire] burst ', StatDescription: FIREBALL, WeaponRequirements: 9 },
   ],
   GrantedEffects: [
     // Fireball costs Mana and Mana per minute (paid per second); the third type has no row, the zero amount is dropped.
@@ -70,9 +73,18 @@ const TABLES: Record<string, TableRow[]> = {
     // Reuses StatSet 0 but has no GrantedEffectQualityStats row of its own.
     { ActiveSkill: 2, StatSet: 0, CastTime: 800 },
     { ActiveSkill: null, IsSupport: true, StatSet: 4 },
+    // Fireball's further skills: a burst, a support it applies to itself, a skill with no description file (no stat
+    // lines), one with no stat set and one whose set has no level (neither has scaling).
+    { Id: 'FireballBurst', ActiveSkill: 3, StatSet: 0 },
+    { Id: 'SupportFireballEcho', ActiveSkill: null, IsSupport: true, StatSet: 4 },
+    { Id: 'FireballMute', ActiveSkill: null, StatSet: 1 },
+    { ActiveSkill: null },
+    { Id: 'FireballNoLevels', ActiveSkill: null, StatSet: 2 },
   ],
   GemEffects: [
-    { GrantedEffect: 0, GemTags: [0, 1] },
+    // Grants five further skills (the last index has no row) and lists the support first: a repeated and an
+    // out-of-range index are dropped, the rest follow in order.
+    { GrantedEffect: 0, GemTags: [0, 1], AdditionalGrantedEffects: [5, 6, 7, 8, 9, 99], GrantedEffectDisplayOrder: [2, 2, 9, 0] },
     { GrantedEffect: 1, SupportText: 'Supports [Fire] skills ' },
     { GrantedEffect: 2, GemTags: [] },
     { GrantedEffect: 3, GemTags: [] },
@@ -100,7 +112,33 @@ const TABLES: Record<string, TableRow[]> = {
     { BaseItemType: 999, GemType: 0, GemEffects: [] },
   ],
   // Added Fire is a lineage support; Faster Casting (row 5) is not.
-  SupportGems: [{ SkillGem: 1, Icon: 'Art/2DArt/SkillIcons/support.dds', IsLineage: true }, { SkillGem: 5, IsLineage: false }],
+  // Added Fire is a lineage support in two families (the third index has no row); Faster Casting is in none.
+  SupportGems: [
+    { SkillGem: 1, Icon: 'Art/2DArt/SkillIcons/support.dds', IsLineage: true, Family: [0, 1, 99] },
+    { SkillGem: 5, IsLineage: false },
+    // No SkillGem: skipped.
+    { Icon: 'Art/2DArt/SkillIcons/orphan.dds' },
+  ],
+  // A family with no name of its own takes its id; one with no id is no family.
+  SupportGemFamily: [{ Id: 'FireDamage', Text: 'Fire Damage' }, { Id: 'Spells', Text: '' }, { Text: 'Nameless' }],
+  // Fireball needs a mace: its classes' categories, each once. Ice Bolt needs a shield: the requirement's own text.
+  ActiveSkillWeaponRequirement: [
+    { Id: 'Any Mace', WieldableClasses: [0, 1, 2, 3, 4, 5], String: null },
+    { Id: 'Any Shield', WieldableClasses: [3], String: 0 },
+    { Id: '' },
+  ],
+  // The third has no item class, the fifth one past the table: both dropped.
+  WieldableClasses: [{ ItemClass: 0 }, { ItemClass: 1 }, { ItemClass: null }, { ItemClass: 2 }, { ItemClass: 9 }, { ItemClass: 3 }],
+  // A buckler has no category, so it is in the classes but not in the text; the last has no id but shares the
+  // one-hand category, which the text names once.
+  ItemClasses: [
+    { Id: 'One Hand Mace', ItemClassCategory: 0 },
+    { Id: 'Two Hand Mace', ItemClassCategory: 1 },
+    { Id: 'Buckler', ItemClassCategory: null },
+    { ItemClassCategory: 0 },
+  ],
+  ItemClassCategories: [{ Text: '[Mace|One Hand Mace]' }, { Text: '[Mace|Two Hand Mace]' }],
+  ClientStrings: [{ Text: 'Any [Shield]' }],
   // Gem level -> required character level, per level progression. IceBolt's
   // progression dips at level 2, which the curve never follows.
   ItemExperiencePerLevel: [
@@ -108,9 +146,11 @@ const TABLES: Record<string, TableRow[]> = {
     { ItemExperienceType: 0, ItemCurrentLevel: 2, Level: 10 },
     { ItemExperienceType: 1, ItemCurrentLevel: 1, Level: 5 },
     { ItemExperienceType: 1, ItemCurrentLevel: 2, Level: 3 },
+    // No progression: skipped.
+    { ItemCurrentLevel: 3, Level: 1 },
   ],
   GrantedEffectsPerLevel: [
-    { GrantedEffect: 0, Level: 1, ActorLevel: 1, CostAmounts: [8, 270, 5, 0], AttackTime: 0, CostMultiplier: 100, ReservationMultiplier: 100 },
+    { GrantedEffect: 0, Level: 1, ActorLevel: 1, CostAmounts: [8, 270, 5, 0], AttackTime: 0, CostMultiplier: 100, ReservationMultiplier: 100, AttackSpeedMultiplier: -20 },
     { GrantedEffect: 0, Level: 2, ActorLevel: 10.5, CostAmounts: [10], AttackTime: 0, Cooldown: 4000, CostMultiplier: 120, ReservationMultiplier: 90 },
     { GrantedEffect: 2, Level: 1, ActorLevel: 1, AttackTime: 900, Reservation: 50 },
     { GrantedEffect: 2, Level: 2, ActorLevel: 5, AttackTime: 0, Cooldown: 0, Reservation: 0 },
@@ -145,9 +185,9 @@ const TABLES: Record<string, TableRow[]> = {
     { ConstantStats: [11], ConstantStatsValues: [10] },
   ],
   GrantedEffectStatSetsPerLevel: [
-    { StatSet: 0, GemLevel: 1, SpellCritChance: 500, AttackCritChance: 0, BaseResolvedValues: [1, 10], AdditionalStatsValues: [2], FloatStats: [2, 3], AdditionalStats: [1] },
+    { StatSet: 0, GemLevel: 1, SpellCritChance: 500, AttackCritChance: 0, BaseResolvedValues: [1, 10], AdditionalStatsValues: [2], FloatStats: [2, 3], AdditionalStats: [1], BaseMultiplier: 5000 },
     { StatSet: 0, GemLevel: 2, SpellCritChance: 500, AttackCritChance: 0, BaseResolvedValues: [3, 20], AdditionalStatsValues: [4], FloatStats: [2, 3], AdditionalStats: [1] },
-    { StatSet: 3, GemLevel: 1, AdditionalStats: [10], AdditionalStatsValues: [18] },
+    { StatSet: 3, GemLevel: 1, AdditionalStats: [10], AdditionalStatsValues: [18], BaseMultiplier: 2050 },
     { StatSet: 3, GemLevel: 2, AdditionalStats: [10], AdditionalStatsValues: [20] },
     // GemLevel1: attack time from GrantedEffectsPerLevel wins, no matching cost row -> cost null,
     // a trailing odd stat id with no description block (dropped, not fabricated).
@@ -206,6 +246,17 @@ describe('gemStatRequirement', () => {
 describe('stripBbcode', () => {
   it('keeps plain tags and the display half of piped tags', () => {
     expect(stripBbcode('[Fire] and [AoESkill|AoE]')).toBe('Fire and AoE');
+  });
+});
+
+describe('skillDisplayOrder', () => {
+  it('lists the skills as they come when the gem has no order', () => {
+    expect(skillDisplayOrder([], 3)).toEqual([0, 1, 2]);
+  });
+
+  it('puts the listed skills first, each once, then the rest', () => {
+    expect(skillDisplayOrder([1, 0], 2)).toEqual([1, 0]);
+    expect(skillDisplayOrder([2, 2, 9, -1, 0], 4)).toEqual([2, 0, 1, 3]);
   });
 });
 
@@ -389,7 +440,67 @@ describe('buildGems', () => {
   });
 });
 
+describe('buildGems families and weapons', () => {
+  it("gives a support its families, by id and the game's name, and a skill gem none", async () => {
+    const { gems } = await buildGems(fakeSource());
+
+    expect(gems.AddedFire?.families).toEqual([{ id: 'FireDamage', name: 'Fire Damage' }, { id: 'Spells', name: 'Spells' }]);
+    expect(gems.FasterCasting?.families).toEqual([]);
+    expect(gems.Fireball?.families).toEqual([]);
+  });
+
+  it("gives a skill its weapon requirement: the classes, and the game's text or their categories", async () => {
+    const { gems } = await buildGems(fakeSource());
+
+    expect(gems.Fireball?.weaponRequirement).toEqual({
+      id: 'Any Mace',
+      itemClasses: ['One Hand Mace', 'Two Hand Mace', 'Buckler'],
+      text: 'One Hand Mace, Two Hand Mace',
+    });
+    expect(gems.IceBolt?.weaponRequirement).toEqual({ id: 'Any Shield', itemClasses: ['Buckler'], text: 'Any Shield' });
+    expect(gems.FrostBolt?.weaponRequirement).toBeNull();
+    expect(gems.AddedFire?.weaponRequirement).toBeNull();
+  });
+});
+
+describe('buildGems granted skills', () => {
+  it('scales every further skill a gem grants, a support with no name, one with no stat set or level with no levels', async () => {
+    const { scaling } = await buildGems(fakeSource());
+    const [burst, echo, mute, bare, noLevels] = scaling.Fireball!.grantedSkills;
+
+    expect(scaling.Fireball?.grantedSkills).toHaveLength(5);
+    expect(burst).toMatchObject({ id: 'FireballBurst', name: 'Fireball Burst', description: 'Fire burst', support: false, weaponRequirement: null });
+    expect(burst?.levels.map((level) => level.level)).toEqual([1, 2]);
+    expect(burst?.levels[0]?.stats.map((line) => line.text)).toContain('Test Flat +50%');
+    expect(echo).toMatchObject({ id: 'SupportFireballEcho', name: null, description: null, support: true });
+    expect(echo?.levels[0]?.stats).toEqual([{ text: 'Support Stat +10%', min: 10, max: 10 }]);
+    // No description file to render through: its levels carry no stat lines.
+    expect(mute?.levels.map((level) => level.stats)).toEqual([[], [], []]);
+    expect(bare).toEqual({
+      id: '', name: null, description: null, support: false, weaponRequirement: null, levels: [], qualityStats: [], qualityRange: [],
+    });
+    expect(noLevels?.levels).toEqual([]);
+  });
+
+  it('lists the skills in the order the game shows them', async () => {
+    const { scaling } = await buildGems(fakeSource());
+
+    expect(scaling.Fireball?.displayOrder).toEqual([2, 0, 1, 3, 4, 5]);
+    expect(scaling.IceBolt?.grantedSkills).toEqual([]);
+    expect(scaling.IceBolt?.displayOrder).toEqual([0]);
+  });
+});
+
 describe('buildGems scaling', () => {
+  it("gives an attack's speed, time and damage against its weapon, null where a level has none", async () => {
+    const { scaling } = await buildGems(fakeSource());
+    const [level1, level2] = scaling.Fireball!.levels;
+
+    expect(level1).toMatchObject({ attackSpeed: 80, attackTime: null, attackDamage: 150 });
+    expect(level2).toMatchObject({ attackSpeed: null, attackTime: null, attackDamage: null });
+    expect(scaling.IceBolt?.levels[0]).toMatchObject({ attackTime: 0.9, attackSpeed: null });
+  });
+
   it('builds per-level cost, cast time, crit and translated stat lines', async () => {
     const { scaling } = await buildGems(fakeSource());
     const [level1, level2] = scaling.Fireball!.levels;
@@ -432,6 +543,7 @@ describe('buildGems scaling', () => {
           { text: 'Flag Test', min: 1, max: 1 },
           { text: 'Explosion radius is 18', min: 18, max: 18 },
         ],
+        attackDamage: 120.5,
       },
     ]);
   });

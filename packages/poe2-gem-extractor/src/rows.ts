@@ -1,0 +1,107 @@
+/** The GGPK table rows the gem build reads, each with only the columns it uses. Internal: not exported from the package. */
+
+export interface SkillGemRow {
+  BaseItemType?: number | null;
+  StrengthRequirementPercent?: number;
+  DexterityRequirementPercent?: number;
+  IntelligenceRequirementPercent?: number;
+  GemType?: number;
+  GemColour?: number;
+  MinLevelReq?: number;
+  GemEffects?: number[];
+  ItemExperienceType?: number | null;
+  UI_Image?: string;
+}
+
+export interface BaseItemTypeRow { Id?: string; Name?: string; ItemVisualIdentity?: number | null }
+export interface ItemVisualIdentityRow { DDSFile?: string }
+
+export interface GemEffectRow {
+  GrantedEffect?: number | null;
+  SupportText?: string;
+  GemTags?: number[];
+  /** Further skills the gem grants besides `GrantedEffect`. */
+  AdditionalGrantedEffects?: number[];
+  /** The order the game lists the gem's skills in: indexes into `GrantedEffect` (0) then `AdditionalGrantedEffects`. */
+  GrantedEffectDisplayOrder?: number[];
+}
+
+export interface GrantedEffectRow {
+  Id?: string;
+  ActiveSkill?: number | null;
+  CostTypes?: number[];
+  IsSupport?: boolean;
+  StatSet?: number | null;
+  AdditionalStatSets?: number[];
+  CastTime?: number;
+}
+
+export interface ActiveSkillRow {
+  DisplayedName?: string;
+  Description?: string;
+  Icon_DDSFile?: string;
+  StatDescription?: string;
+  WeaponRequirements?: number | null;
+}
+
+export interface GemTagRow { Id?: string; Name?: string }
+export interface GrantedEffectLabelRow { Id?: string; Text?: string }
+export interface SupportGemRow { SkillGem?: number | null; Icon?: string; IsLineage?: boolean; Family?: number[] }
+export interface SupportGemFamilyRow { Id?: string; Text?: string }
+
+export interface GrantedEffectPerLevelRow {
+  GrantedEffect?: number | null;
+  Level?: number | null;
+  CostAmounts?: number[];
+  AttackTime?: number;
+  AttackSpeedMultiplier?: number;
+  Cooldown?: number;
+  Reservation?: number;
+  CostMultiplier?: number;
+  ReservationMultiplier?: number;
+}
+
+export interface CostTypeRow { Id?: string; FormatText?: string; Divisor?: number }
+
+export interface GrantedEffectStatSetRow {
+  Label?: number | null;
+  /** Flag stats that hold for the whole set (value 1). */
+  ImplicitStats?: number[];
+  ConstantStats?: number[];
+  ConstantStatsValues?: number[];
+  /** Stats a later set drops from those it inherits from the first set. */
+  IgnoredStats?: number[];
+}
+
+export interface GrantedEffectStatSetPerLevelRow {
+  StatSet?: number | null;
+  GemLevel?: number | null;
+  SpellCritChance?: number;
+  AttackCritChance?: number;
+  /** An attack's damage against its weapon, in hundredths of a percent over 100%. */
+  BaseMultiplier?: number;
+  BaseResolvedValues?: number[];
+  AdditionalStatsValues?: number[];
+  FloatStats?: number[];
+  AdditionalStats?: number[];
+  AdditionalFlags?: number[];
+}
+
+export interface GrantedEffectQualityStatRow {
+  GrantedEffect?: number | null;
+  Stats?: number[];
+  StatsValuesPermille?: number[];
+  AltStats?: number[];
+  AltStatValuesPermille?: number[];
+  ApplyToStatSets?: number[];
+}
+
+export interface StatRow { Id?: string }
+
+export interface ItemExperiencePerLevelRow { ItemExperienceType?: number | null; ItemCurrentLevel?: number; Level?: number }
+
+export interface ActiveSkillWeaponRequirementRow { Id?: string; WieldableClasses?: number[]; String?: number | null }
+export interface WieldableClassRow { ItemClass?: number | null }
+export interface ItemClassRow { Id?: string; ItemClassCategory?: number | null }
+export interface ItemClassCategoryRow { Text?: string }
+export interface ClientStringRow { Text?: string }

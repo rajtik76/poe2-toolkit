@@ -35,31 +35,41 @@ function available(): boolean {
   return existsSync(join(TABLES_DIR, 'SkillGems.json')) && existsSync(GOLDEN_GEMS) && existsSync(GOLDEN_REQS) && existsSync(GOLDEN_SCALING);
 }
 
-/** Map the app's icon paths back to the GGPK base paths. */
-function toBaseIcon(icon: string | null): string | null {
-  return icon ? icon.replace('/4k/', '/') : icon;
+/** A gem without the fields newer than the golden: checked on their own below. */
+function withoutNewGemFields(gems: Record<string, Gem>): Record<string, Partial<Gem>> {
+  return Object.fromEntries(Object.entries(gems).map(([key, gem]) => {
+    const rest: Partial<Gem> = { ...gem };
+
+    delete rest.families;
+    delete rest.weaponRequirement;
+
+    return [key, rest];
+  }));
 }
 
-/** The golden with GGPK base icon paths, and descriptions without the spaces the deployed golden still keeps. */
-function normalizeGolden(gems: Record<string, Gem>): Record<string, Gem> {
-  return Object.fromEntries(
-    Object.entries(gems).map(([key, gem]) => [key, { ...gem, icon: toBaseIcon(gem.icon), description: gem.description?.trim() || null }]),
-  );
-}
+/** A gem's scaling without the fields newer than the golden (granted skills, the skills' order, attack data). */
+function withoutNewScalingFields(scaling: Record<string, GemScaling>): Record<string, Partial<GemScaling>> {
+  return Object.fromEntries(Object.entries(scaling).map(([key, entry]) => {
+    const rest: Partial<GemScaling> = { ...entry };
 
-/** A gem without the fields the deployed golden predates. */
-function withoutNewFields(gems: Record<string, Gem>): Record<string, Omit<Gem, 'itemArt' | 'lineage' | 'maxLevel'>> {
-  return Object.fromEntries(
-    Object.entries(gems).map(([key, gem]) => {
-      const rest: Partial<Gem> = { ...gem };
+    delete rest.grantedSkills;
+    delete rest.displayOrder;
+    rest.levels = entry.levels.map((level) => {
+      const older: Record<string, unknown> = { ...level };
 
-      delete rest.itemArt;
-      delete rest.lineage;
-      delete rest.maxLevel;
+      delete older.attackSpeed;
+      delete older.attackTime;
+      delete older.attackDamage;
 
-      return [key, rest as Omit<Gem, 'itemArt' | 'lineage' | 'maxLevel'>];
-    }),
-  );
+      if (level.additionalStatSets) {
+        older.additionalStatSets = level.additionalStatSets.map(({ label, stats }) => ({ label, stats }));
+      }
+
+      return older as unknown as GemLevelScaling;
+    });
+
+    return [key, rest];
+  }));
 }
 
 describe.skipIf(!available())('gems 1:1 against the deployed golden', () => {
@@ -76,9 +86,26 @@ describe.skipIf(!available())('gems 1:1 against the deployed golden', () => {
     goldenScaling = JSON.parse(readFileSync(GOLDEN_SCALING, 'utf8')) as GemData['scaling'];
   }, BUILD_TIMEOUT_MS);
 
-  it('reproduces every gem (icon paths normalized to GGPK base, descriptions trimmed)', () => {
-    // itemArt, lineage and maxLevel are newer than the deployed golden: checked on their own below.
-    expect(withoutNewFields(built.gems)).toEqual(withoutNewFields(normalizeGolden(goldenGems)));
+  it('reproduces every gem', () => {
+    expect(withoutNewGemFields(built.gems)).toEqual(goldenGems);
+  });
+
+  it('gives a support its families and a skill gem none', () => {
+    expect(built.gems.SupportGemExpand?.families).toEqual([
+      { id: 'Seal', name: 'Seal' },
+      { id: 'IncreasedAreaOfEffect', name: 'Increased Area of Effect' },
+    ]);
+    expect(Object.values(built.gems).filter((gem) => gem.kind !== 'support' && gem.families.length)).toEqual([]);
+  });
+
+  it("gives a skill its weapon requirement, the game's own text or the classes' categories", () => {
+    expect(built.gems.SkillGemLeapSlam?.weaponRequirement).toEqual({
+      id: 'Any Mace', itemClasses: ['One Hand Mace', 'Two Hand Mace'], text: 'One Hand Mace, Two Hand Mace',
+    });
+    expect(built.gems.SkillGemShieldCharge?.weaponRequirement).toEqual({
+      id: 'Any ArmouredShield', itemClasses: ['TowerShield', 'Targe', 'CrestShield'], text: 'Armoured Shield',
+    });
+    expect(Object.values(built.gems).filter((gem) => gem.weaponRequirement && !gem.weaponRequirement.text)).toEqual([]);
   });
 
   it('gives every gem its item art', () => {
@@ -101,57 +128,39 @@ describe.skipIf(!available())('gems 1:1 against the deployed golden', () => {
   });
 
   it('reproduces the tooltip scaling exactly', () => {
-    // The level range, the quality range, costs by resource and the multipliers are newer than the deployed golden, and
-    // the quality lines now include those another set's file describes: checked on their own below.
-    const withoutRange = Object.fromEntries(
-      Object.entries(built.scaling).map(([key, entry]) => {
-        const rest: Partial<GemScaling> = { ...entry };
-
-        delete rest.range;
-        delete rest.qualityStats;
-        delete rest.qualityRange;
-        rest.levels = entry.levels.map((level) => {
-          const older: Partial<GemLevelScaling> = { ...level };
-
-          delete older.costs;
-          delete older.costMultiplier;
-          delete older.reservationMultiplier;
-
-          return older as GemLevelScaling;
-        });
-
-        return [key, rest];
-      }),
-    );
-
-    expect(withoutRange).toEqual(Object.fromEntries(
-      Object.entries(goldenScaling).map(([key, entry]) => {
-        const rest: Partial<GemScaling> = { ...entry };
-
-        delete rest.qualityStats;
-
-        return [key, rest];
-      }),
-    ));
+    expect(withoutNewScalingFields(built.scaling)).toEqual(goldenScaling);
   });
 
-  it('keeps every quality line of the golden, and adds the ones only another set of the gem describes', () => {
-    // Each golden line is still there, in its order; the gems that gained a line are exactly the ones the golden lost.
-    const kept = Object.fromEntries(Object.entries(built.scaling).map(([key, entry]) => {
-      const golden = new Set(goldenScaling[key]?.qualityStats.map((line) => line.text));
+  it('gives the further skills a gem grants, in the order the game lists them', () => {
+    const parry = built.scaling.SkillGemArcaneParry!;
+    const pounce = built.scaling.SkillGemWolfPounce!;
 
-      return [key, entry.qualityStats.filter((line) => golden.has(line.text))];
-    }));
-    const gained = Object.entries(built.scaling)
-      .filter(([key, entry]) => entry.qualityStats.length > (goldenScaling[key]?.qualityStats.length ?? 0))
-      .map(([key]) => key)
-      .sort();
-
-    expect(kept).toEqual(Object.fromEntries(Object.entries(goldenScaling).map(([key, entry]) => [key, entry.qualityStats])));
-    expect(gained).toEqual([
-      'SkillGemBladeVortex', 'SkillGemBlazingVortex', 'SkillGemChayulasGrasp', 'SkillGemCracklingPalm',
-      'SkillGemMidnightStar', 'SkillGemMountedCharge', 'SkillGemStormLance', 'SkillGemTasaliosCharge',
+    expect(parry.grantedSkills.map(({ id, name, support }) => ({ id, name, support }))).toEqual([
+      { id: 'ArcaneParryExplosionPlayer', name: 'Arcane Wave', support: false },
     ]);
+    expect(parry.grantedSkills[0]?.levels.length).toBeGreaterThan(20);
+    // A granted support has no name of its own; Pounce lists it last.
+    expect(pounce.grantedSkills.map((skill) => skill.name)).toEqual([null, "Predator's Mark", 'Summon Wolf']);
+    expect(pounce.displayOrder).toEqual([0, 2, 3, 1]);
+    expect(built.scaling.SkillGemBlackPowderBlitz?.displayOrder).toEqual([1, 0]);
+    expect(Object.values(built.scaling).flatMap((entry) => entry.grantedSkills).filter((skill) => !skill.levels.length)).toEqual([]);
+  });
+
+  it("gives an attack's speed, time and damage against its weapon, as Path of Building's skill data", () => {
+    const level = (key: string, gemLevel: number): GemLevelScaling | undefined =>
+      built.scaling[key]?.levels.find((entry) => entry.level === gemLevel);
+
+    // PoB: LeapSlamPlayer [9] baseMultiplier 2.12; ShieldChargePlayer [9] attackTime 600, baseMultiplier 0.55, Collision 1.31.
+    expect(level('SkillGemLeapSlam', 9)).toMatchObject({ attackDamage: 212, attackTime: null });
+    expect(level('SkillGemShieldCharge', 9)).toMatchObject({ attackDamage: 55, attackTime: 0.6 });
+    expect(level('SkillGemShieldCharge', 9)?.additionalStatSets?.map((set) => [set.label, set.attackDamage])).toEqual([['Collision', 131]]);
+    // poe2db: Forge Hammer's Fissures deal 132% of base at level 9, their own multiplier, not added to Impact's 337%.
+    expect(level('SkillGemForgeHammer', 9)?.attackDamage).toBe(337);
+    expect(level('SkillGemForgeHammer', 9)?.additionalStatSets?.map((set) => set.attackDamage)).toEqual([132]);
+    expect(Object.values(built.scaling).filter((entry) => entry.levels.some((gemLevel) => gemLevel.attackSpeed)).length).toBeGreaterThan(100);
+  });
+
+  it('words a quality bonus through another set of the gem when the first does not describe it', () => {
     // As poe2db shows it in the Blades set. Arcane Parry's leech is worded only by the skill it grants, which PoB gives no
     // quality: it stays out.
     expect(built.scaling.SkillGemBladeVortex?.qualityRange).toEqual(['+(0-2) Hits before disintegrating']);

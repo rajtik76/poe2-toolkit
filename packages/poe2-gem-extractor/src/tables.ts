@@ -4,7 +4,9 @@
  */
 export const GGPK_TABLES = [
   'ActiveSkills',
+  'ActiveSkillWeaponRequirement',
   'BaseItemTypes',
+  'ClientStrings',
   'CostTypes',
   'GemEffects',
   'GemTags',
@@ -14,9 +16,13 @@ export const GGPK_TABLES = [
   'GrantedEffectsPerLevel',
   'GrantedEffectStatSets',
   'GrantedEffectStatSetsPerLevel',
+  'ItemClassCategories',
+  'ItemClasses',
   'ItemExperiencePerLevel',
   'ItemVisualIdentity',
   'SkillGems',
   'Stats',
+  'SupportGemFamily',
   'SupportGems',
+  'WieldableClasses',
 ] as const;

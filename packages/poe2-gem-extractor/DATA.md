@@ -64,7 +64,12 @@ ids. The extractor keys its output by the last segment of
 | `GemTags` | table, 72 rows | tag ids and display names |
 | `GrantedEffects` | table, 9 963 rows | the skill or support behind a gem: cast time, stat sets |
 | `ActiveSkills` | table, 1 430 rows | skill name, description, icon, stat description file |
-| `SupportGems` | table, 734 rows | a support gem's icon |
+| `SupportGems` | table, 734 rows | a support gem's icon, lineage flag and families |
+| `SupportGemFamily` | table, 451 rows | support families: id and the name the game shows |
+| `ActiveSkillWeaponRequirement` | table, 64 rows | the weapons a skill needs: classes, and the game's text for some |
+| `WieldableClasses` | table, 31 rows | a weapon class, pointing at its item class |
+| `ItemClasses`, `ItemClassCategories` | tables, 124 and 78 rows | an item class's id and the category name a requirement shows |
+| `ClientStrings` | table, 9 932 rows | the game's own text of a weapon requirement ("Any Melee Martial Weapon") |
 | `GrantedEffectsPerLevel` | table, 50 012 rows | cost, attack time, cooldown, reservation per gem level |
 | `GrantedEffectStatSets` | table, 9 970 rows | a stat set's constant stats, flags, label |
 | `GrantedEffectStatSetsPerLevel` | table, 60 229 rows | a stat set's values per gem level, crit chances |
@@ -193,6 +198,7 @@ resource side:
 | `CostAmounts` | the costs, one per entry of `GrantedEffects.CostTypes`, in the same order (Arc: 8 Mana at level 1, 494 at level 40) |
 | `CostMultiplier`, `ReservationMultiplier` | a support's multipliers in percent, 100 for none (Acceleration: cost 120) |
 | `AttackTime` | milliseconds. Nonzero for attack skills, 0 for spells |
+| `AttackSpeedMultiplier` | an attack's speed against its weapon, in percent over 100: -20 is 80% of base, 0 for none |
 | `Cooldown` | milliseconds, 0 for none |
 | `Reservation` | a flat Spirit reservation, 0 for none. A percentage (a Companion's) comes from the bound monster, not from here |
 | `ActorLevel` | a float (Arc level 2 is 3.452), not the character level a player needs. Not used |
@@ -215,6 +221,7 @@ list Mana at 0, which the game shows as no cost.
 | `FloatStats` + `BaseResolvedValues` | stat rows and their values at this level, paired by position. Arc level 1: `spell_minimum_base_lightning_damage` and `..._maximum_...` with 1 and 20 |
 | `AdditionalStats` + `AdditionalStatsValues` | more stat rows and values, same pairing (Arc: `number_of_chains`, 5) |
 | `AdditionalFlags` | stats that are on at this level, value 1 |
+| `BaseMultiplier` | an attack's damage against its weapon, in hundredths of a percent over 100%: 11200 is 212% of base, 0 for none |
 
 `GrantedEffectStatSets` holds what does not change with level:
 
@@ -243,6 +250,32 @@ already holds the resolved numbers.
 
 `GrantedEffects.CastTime` is a flat value for spells; `AttackTime` per level
 overrides it when nonzero. Both are milliseconds.
+
+### Attack data
+
+An attack's tooltip shows how it scales its weapon. Path of Building reads three
+columns for it (`Export/Scripts/skills.lua`) and shows them on a gem tagged
+`attack` (`Classes/GemTooltip.lua`):
+
+| Field | Column | Shown as |
+|---|---|---|
+| `attackSpeed` | `GrantedEffectsPerLevel.AttackSpeedMultiplier` | "Attack Speed: (100 + value)% of base" |
+| `attackTime` | `GrantedEffectsPerLevel.AttackTime` | "Attack Time: value / 1000 sec" |
+| `attackDamage` | `GrantedEffectStatSetsPerLevel.BaseMultiplier` | "Attack Damage: (100 + value / 100)% of base" |
+
+In 1.0.0.3.3, 5 963 of 50 012 per-level rows have an attack speed, 804 an
+attack time and 22 458 of 60 229 stat-set rows a base multiplier. Leap Slam at
+level 9: `BaseMultiplier` 11200, 212% of base; Shield Charge at level 9: 55%,
+an attack time of 0.6 s, and its Collision set 131%.
+
+A later stat set has a `BaseMultiplier` of its own, and so its own attack
+damage. `GrantedEffectStatSets.UseSetAttackMulti` reads as if it chose between
+that value and the sum of the first set's and the set's (Path of Building's
+comment says so), but Path of Building's code ends up with the set's value either
+way, and poe2db shows the same: Forge Hammer at level 9 deals 337% with its
+Impact and 132% with its Fissures (`UseSetAttackMulti` on) and its hidden set
+154% (off), each the set's own value. The extractor gives every later set its
+own value and does not read the flag.
 
 ## Stat text: which `.csd` file a gem uses
 
@@ -307,6 +340,61 @@ Building, which adds a quality bonus to every set's stats
 range (`GemTooltip.lua`, `addQualityRangeInfo`) looks only at the first set
 and drops it. Arcane Parry's bonus stays out: Path of Building gives the
 granted explosion no quality, and poe2db shows the bonus as a bare stat id.
+
+## Further granted skills
+
+A gem can grant more than its main skill: `GemEffects.AdditionalGrantedEffects`
+lists further `GrantedEffects` rows. In 1.0.0.3.3, 263 gems grant 297 of them:
+Arcane Parry its Arcane Wave, Pounce a support it applies to itself, Predator's
+Mark and Summon Wolf. Each is a granted effect like the main one, with its own
+stat sets, per-level rows and quality, so the extractor scales it the same way.
+A granted support (45 of the 297) has no `ActiveSkill`: no name, no description, and
+its stats render through `gem_stat_descriptions.csd`.
+
+`GemEffects.GrantedEffectDisplayOrder` (39 rows; 36 live gems list their skills
+in another order than they come) is the order the game lists the
+skills in, as indexes into the main skill (0) followed by the further ones.
+Path of Building (`Modules/Data.lua`) takes the listed skills first and the
+rest after them in order: Black Powder Blitz lists `[1]`, its Black Powder Blitz
+skill before the reservation buff that is the main effect; Pounce lists
+`[0, 2, 3]`, so its support comes last. The extractor resolves it the same way
+into `displayOrder`, every skill once.
+
+Path of Building adds two fixes of its own: the Barbs supports grant a skill no
+table links, and a "Command" skill's name is replaced. Both are hand-kept, so
+the extractor has neither.
+
+## Support families
+
+`SupportGems.Family` is a list into `SupportGemFamily` (`Id`, and `Text`, the
+name the game shows). In 1.0.0.3.3, 700 of 708 live supports have at least one
+family and 8 have two (Expand: Seal and Increased Area of Effect). No skill gem
+has one.
+
+Supports of one family do not stack on a skill: the game applies one. Path of
+Building (`Modules/CalcSetup.lua`, `addBestSupport`) treats two supports as
+rivals when they share any family and keeps the one socketed later. Its tooltip
+shows the families' names as "Category: ...".
+
+## Weapon requirements
+
+`ActiveSkills.WeaponRequirements` points at an `ActiveSkillWeaponRequirement`
+row (64 in 1.0.0.3.3). Its `WieldableClasses` lists `WieldableClasses` rows,
+each pointing at an `ItemClasses` row: the item classes the skill works with.
+16 rows also point at a `ClientStrings` row, the game's own wording ("Any Melee
+[MartialWeapon|Martial Weapon]").
+
+The text after "Requires:" is that wording where there is one, otherwise the
+category names of the classes (`ItemClasses.ItemClassCategory` ->
+`ItemClassCategories.Text`, "[Mace|One Hand Mace]"), joined: "One Hand Mace,
+Two Hand Mace". A few classes have no category (`Nothing`, the thrown axes and
+shield, `Any`), and are left out of the text.
+
+Path of Building keeps a map of its own (`weaponClassMap` in
+`Export/Scripts/skills.lua`) from item class to its weapon types and drops every
+class not in it: wands, staves, sceptres, foci, quivers, shields and traps. The
+extractor keeps every class the data lists, so 277 gems carry a requirement where
+Path of Building has 249.
 
 ## Requirements and the level curve
 
@@ -478,6 +566,11 @@ lineage supports lack it (Zarokh's Revolt, Bhatair's Vengeance, Lundara's Gale).
   the currency item). Where it comes from is unresolved.
 
 ## How this was verified
+
+- The sections on attack data, further granted skills, support families and
+  weapon requirements were checked on the 1.0.0.3.3 tables, against Path of
+  Building's skill data (upstream dev 868135a) and, where the two could differ,
+  poe2db.
 
 - Every claim above was checked against the decoded 1.0.0.2 tables (row counts,
   column values, joins), following real gems through the chain: Arc and Ice
