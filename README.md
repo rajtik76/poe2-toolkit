@@ -172,6 +172,15 @@ and every extractor CLI takes `--patch latest`.
 | [`@poe2-toolkit/rune-extractor`](./packages/poe2-rune-extractor) | Builds rune / soul-core data and icons from a GGPK source. | Ready |
 | [`@poe2-toolkit/mod-extractor`](./packages/poe2-mod-extractor) | Builds item-mod data - affix ranges, tiers and spawn tags - from a GGPK source (data only). | Ready |
 
+### Apps
+
+Apps live in `apps/`, use the packages straight from source and are never
+published to npm.
+
+| App | What it does | Status |
+| --- | --- | --- |
+| [`explorer`](./apps/explorer) | Reference viewer: shows what the packages produce, raw, stage by stage, with the code that gets it. Hosted at [poe2-toolkit.rajtik.com](https://poe2-toolkit.rajtik.com) (not live yet). | Tree screen built; gems, items and search next |
+
 ## How it fits together
 
 ```
