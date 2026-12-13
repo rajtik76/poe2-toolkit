@@ -48,6 +48,8 @@ export type { NodeBoundsOptions } from './geometry/framing.js';
 export { ascendancyDiscOwner, ascendancyOffset } from './geometry/ascendancyDisc.js';
 
 export { spriteManifest } from './sprites.js';
+export { HUB_RING_ART, ascendancyPortraitArt, classPortraitArt, hubArt } from './hubArt.js';
+export type { HubArt } from './hubArt.js';
 export type { AtlasFrameMap } from './sprites.js';
 
 export { buildScene } from './scene/buildScene.js';

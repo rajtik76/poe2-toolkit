@@ -211,7 +211,7 @@ interface Scene {
   nodes: PlacedNode[];             // positioned + sized + allocation state
   connections: PlacedConnection[]; // each resolved to a line or an arc
   masteryEffects: PlacedEffect[];  // background patterns (notables + masteries)
-  centre: CentreLayout;            // hub geometry + per-class ring rotation
+  centre: CentreLayout;            // hub geometry, visible frame (rim) + per-class ring rotation
   bounds: WorldRect;               // whole tree, including far ascendancy discs
   mainBounds: WorldRect;           // main tree only (use this to fit the view)
 }
@@ -570,6 +570,7 @@ These are skipped in the scene; the data still contains them.
 | `ascendancyDiscOwner` | The ascendancy whose nodes the active disc shows. |
 | `ascendancyOffset` | World shift that moves the active ascendancy disc into the hub. |
 | `spriteManifest` | A `SpriteManifest` from the extractor's atlas frame maps. |
+| `hubArt` | Names of the hub images a build shows in the extractor's `centre/`: its ascendancy's portrait (else its class's) and both rings. `classPortraitArt`, `ascendancyPortraitArt` and `HUB_RING_ART` are the naming rule the extractor writes by. |
 
 **Interactive editing**
 
