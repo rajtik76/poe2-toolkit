@@ -49,6 +49,7 @@ the main input, the main output, and the key concepts - not every field of the
 - [Interactive editing](#interactive-editing)
 - [Graphics: the sprite manifest](#graphics-the-sprite-manifest)
 - [Geometry rules](#geometry-rules)
+- [Connections](#connections)
 - [Node kinds](#node-kinds)
 - [The hub and the classes](#the-hub-and-the-classes)
 - [What gets filtered out](#what-gets-filtered-out)
@@ -509,6 +510,31 @@ Everything the engine computes is derived from the data. The rules worth knowing
   far-flung cluster. The engine exposes the disc's `worldAnchor` so the renderer
   can translate it into the hub (how the game shows it) or leave it where the
   export put it.
+
+## Connections
+
+GGG splits a node's neighbours across `out` and `in`; the adapter merges them
+into `TreeNode.connections`, one entry per neighbour. Most edges are straight.
+The ones that bow are listed in the export's top-level `edges` table with the
+point they bow around (`orbitX`, `orbitY`) and the orbit they follow; the
+adapter puts those on the connection as `arcCentre` and `arcOrbit`.
+
+`buildScene` places each edge once, as a `PlacedConnection`:
+
+- `kind: 'line'` from `a` to `b`, or `kind: 'arc'`: the minor arc around
+  `arc.cx`/`arc.cy`, its radius taken from the endpoints, from `startAngle` to
+  `endAngle`, with `clockwise` saying which way is the short one. No centre is
+  guessed: an edge the table gives none is a line.
+- `active` once both ends are allocated. An active edge carries the
+  `weaponSet` its ends share; an edge between two different sets is active in
+  neither.
+- `ascendancy` on an edge inside a disc, which moves with the disc (see
+  [ascendancy discs](#ascendancy-discs)).
+
+Edges to masteries and class starts, to hidden nodes, and across the line
+between the main tree and an ascendancy are not placed (see
+[What gets filtered out](#what-gets-filtered-out)). How they are drawn is the
+renderer's choice: tree-react draws each as a twin rail (see its README).
 
 ## Node kinds
 
