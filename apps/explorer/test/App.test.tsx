@@ -505,6 +505,22 @@ describe('ClassesScreen', () => {
     expect(heading(host)).toBe('Hub');
   });
 
+  it('draws the hub alone, and the picked ascendancy\'s disc, while the panel keeps the whole scene', async () => {
+    const host = await open('?sheet=classes');
+
+    expect(view.props?.scene.nodes).toEqual([]);
+    expect(view.props?.scene.connections).toEqual([]);
+    expect(view.props?.scene.masteryEffects).toEqual([]);
+
+    click(byText(host, '.node-row', 'Pathfinder'));
+    expect(view.props?.scene.nodes.map((node) => node.skill)).toEqual([16, 17]);
+    expect(view.props?.scene.nodes.every((node) => node.ascendancy === 'Pathfinder')).toBe(true);
+
+    click(byText(host, '.node-row', 'Hub'));
+    click(tab(host, 'Scene'));
+    expect(host.querySelector('.detail pre')?.textContent).toContain('"classes"');
+  });
+
   it('draws vectors on request, and without the hub art', async () => {
     const host = await open('?sheet=classes');
 

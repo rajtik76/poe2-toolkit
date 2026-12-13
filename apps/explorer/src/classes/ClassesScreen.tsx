@@ -10,6 +10,7 @@ import { RenderField, SheetBar } from '../shell/SheetBar';
 import { SheetScreen } from '../shell/SheetScreen';
 import { ClassList } from './ClassList';
 import { ClassPanel } from './ClassPanel';
+import { hubScene } from './hubScene';
 import { HUB } from './pick';
 import type { ClassPick } from './pick';
 
@@ -51,6 +52,7 @@ export function ClassesScreen({ source, base, resources, initialPick, onPick }: 
     [classId, ascendancy],
   );
   const scene = useMemo(() => buildScene(data, { allocation }), [data, allocation]);
+  const drawn = useMemo(() => hubScene(scene, ascendancy), [scene, ascendancy]);
   // The hub never moves, so the view is framed on it once.
   const [focus] = useState(() => hubBounds(scene));
   const artUrl = useMemo(() => centreArtUrl(base), [base]);
@@ -83,7 +85,7 @@ export function ClassesScreen({ source, base, resources, initialPick, onPick }: 
       }}
       canvas={
         <TreeView
-          scene={scene}
+          scene={drawn}
           {...(art && resources !== null && { resources })}
           {...(art && hub && { centreSprites: hub })}
           activeClassId={classId}
