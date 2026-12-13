@@ -402,14 +402,20 @@ export async function buildGems(source: GgpkSource): Promise<GemData> {
       continue;
     }
 
+    const additional = effect?.AdditionalGrantedEffects ?? [];
     const grantedSkills: GrantedSkill[] = [];
+    // The display order counts every further skill the row lists; one with no row is left out, so the order is mapped
+    // from those positions (0 the main skill) to the skills kept.
+    const kept = new Map<number, number>([[0, 0]]);
 
-    for (const index of effect?.AdditionalGrantedEffects ?? []) {
+    for (const [position, index] of additional.entries()) {
       const further = GrantedEffects[index];
 
       if (!further) {
         continue;
       }
+
+      kept.set(position + 1, grantedSkills.length + 1);
 
       const furtherActive = activeOf(further);
       const skillName = furtherActive?.DisplayedName || null;
@@ -429,7 +435,8 @@ export async function buildGems(source: GgpkSource): Promise<GemData> {
       name,
       ...main,
       grantedSkills,
-      displayOrder: skillDisplayOrder(effect?.GrantedEffectDisplayOrder ?? [], 1 + grantedSkills.length),
+      displayOrder: skillDisplayOrder(effect?.GrantedEffectDisplayOrder ?? [], 1 + additional.length)
+        .flatMap((position) => (kept.has(position) ? [kept.get(position)!] : [])),
     };
   }
 

@@ -82,9 +82,9 @@ const TABLES: Record<string, TableRow[]> = {
     { Id: 'FireballNoLevels', ActiveSkill: null, StatSet: 2 },
   ],
   GemEffects: [
-    // Grants five further skills (the last index has no row) and lists the support first: a repeated and an
-    // out-of-range index are dropped, the rest follow in order.
-    { GrantedEffect: 0, GemTags: [0, 1], AdditionalGrantedEffects: [5, 6, 7, 8, 9, 99], GrantedEffectDisplayOrder: [2, 2, 9, 0] },
+    // Grants five further skills; the second index has no row, so the order, which counts it, is mapped past it. It
+    // lists the support first: a repeated and an out-of-range index are dropped, the rest follow in order.
+    { GrantedEffect: 0, GemTags: [0, 1], AdditionalGrantedEffects: [5, 99, 6, 7, 8, 9], GrantedEffectDisplayOrder: [3, 3, 9, 0] },
     { GrantedEffect: 1, SupportText: 'Supports [Fire] skills ' },
     { GrantedEffect: 2, GemTags: [] },
     { GrantedEffect: 3, GemTags: [] },
