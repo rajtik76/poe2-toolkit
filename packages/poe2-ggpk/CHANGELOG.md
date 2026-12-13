@@ -15,6 +15,10 @@ All notable changes to `@poe2-toolkit/ggpk` are documented here. Format follows
   pair by the stats each line renders. For a level range,
   `zeroTakesOtherEnd: false` keeps a 0 end without a line (the game shows none)
   and `ascending: false` keeps the first end first.
+- `blockStats(index, statId)`: the stats the block describing a stat renders
+  together, as `renderBlock` finds it. With `renderBlock`'s `selectBy`, a gem's
+  quality bonus renders as the game picks it with the skill's own values
+  filled in (#35).
 
 ### Changed
 

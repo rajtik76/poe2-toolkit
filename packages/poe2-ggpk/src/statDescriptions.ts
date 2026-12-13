@@ -357,6 +357,26 @@ function findRecord(index: StatIndex, statId: string): StatRecord | undefined {
 }
 
 /**
+ * The stats the block describing `statId` renders together, as {@link renderBlock} finds it (the most specific index of a
+ * chain first), in the block's order and as the file names them (a stat may carry a `base_` prefix there). Empty when
+ * no index describes it. Lets a caller render one stat with the others its line needs: a gem's quality bonus with the
+ * skill's own values ("Gains a Stage every 0.73 seconds, up to a maximum of 1 Stages").
+ */
+export function blockStats(index: StatIndex | StatIndex[], statId: string): string[] {
+  const chain = Array.isArray(index) ? index : [index];
+
+  for (const scope of chain) {
+    const record = findRecord(scope, statId);
+
+    if (record) {
+      return [...record.statIds];
+    }
+  }
+
+  return [];
+}
+
+/**
  * Renders a full stat block. A block may render several stats together (e.g. min/max added damage): its placeholders
  * come from whichever of them it provides (others 0) and all are marked consumed. No line when all values are zero or
  * no variant accepts them.

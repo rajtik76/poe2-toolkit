@@ -131,6 +131,8 @@ reads them:
   the seconds a full turn takes (`360 / value`: Blade Vortex's 540 is "every
   0.67 seconds"). Handlers that look a value up in another table
   (`passive_hash`, `display_indexable_support`, ...) leave it as it is.
+- **`blockStats(index, statId)`** gives the stats one block renders together,
+  so a caller can render a stat with the others its line needs.
 - **A two-line stat** has a literal `\n` in its template; the rendered line has
   a real line break there.
 - **A line is chosen by its conditions** (`#`, `a|b`, `n`, `!n`). A value no

@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { buildStatIndex, csdInclude, mergeRangeLine, renderBlock, renderRange } from '../../src/statDescriptions';
+import { blockStats, buildStatIndex, csdInclude, mergeRangeLine, renderBlock, renderRange } from '../../src/statDescriptions';
 
 const SAMPLE = [
   'description',
@@ -148,6 +148,23 @@ describe('value handlers', () => {
     );
 
     expect(renderBlock(index, ['blade_count', 'blade_turn_rate'], [3, 0]).lines).toEqual(['3 blades, a turn every 0 seconds']);
+  });
+});
+
+describe('blockStats', () => {
+  const general = buildStatIndex(['description', '\t2 stage_seconds base_max_stages', '\t1', '\t\t# # "Every {0}s, up to {1}"'].join('\n'));
+  const specific = buildStatIndex(['description', '\t1 alone_stat', '\t1', '\t\t# "Alone {0}"'].join('\n'));
+
+  it('gives the stats the block describing a stat renders together, as the file names them', () => {
+    expect(blockStats(general, 'stage_seconds')).toEqual(['stage_seconds', 'base_max_stages']);
+    // Found through its base_ name, as renderBlock finds it.
+    expect(blockStats(general, 'max_stages')).toEqual(['stage_seconds', 'base_max_stages']);
+  });
+
+  it('looks through a chain, most specific first, and gives none for a stat no index describes', () => {
+    expect(blockStats([specific, general], 'alone_stat')).toEqual(['alone_stat']);
+    expect(blockStats([specific, general], 'stage_seconds')).toEqual(['stage_seconds', 'base_max_stages']);
+    expect(blockStats([specific, general], 'unknown')).toEqual([]);
   });
 });
 
