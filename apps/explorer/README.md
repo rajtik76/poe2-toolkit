@@ -64,8 +64,12 @@ leaves the last good site up and is not retried until the next push or patch.
 
 ## Screens
 
-The screens are numbered like the sheets of a drawing set. Only the first is
-built.
+The screens are numbered like the sheets of a drawing set; `?sheet=classes`
+picks the second. Both built sheets share one layout (`SheetScreen`): the bar on
+top, then a list, the drawing and the detail panel. The detail panel shows the
+picked object at each stage, the calls that produce it, and a Docs tab: a few
+sentences on how the toolkit gets it, linked to the section of tree-core's
+README and to the source file. The open tab stays as you pick another object.
 
 1. **Passive tree.** One node at its three stages: the extractor's
    `ExportNode`, the `TreeNode` after `normalizeGggTree`, and the `PlacedNode`
@@ -75,20 +79,35 @@ built.
    - Middle, `TreeView`: search hits and the picked node get a ring; picking
      from the list pans to the node.
    - Right, the detail panel: the node's kind and id, its stat lines as game
-     text, the three JSON tabs and the code. It resizes from its left edge
+     text, the stage tabs, the code and the docs. It resizes from its left edge
      (drag, or the arrow keys); both side panels can be hidden.
-   - The top bar switches class, ascendancy, art or vector render, and node
-     ids. The picked node is in the URL (`?node=52`), so it can be linked.
-2. Gems, 3. Items, 4. Search across everything: next.
+   - The top bar switches class, ascendancy (both from tree-extractor's
+     `classes.json`), art or vector render, and node ids. The picked node is in
+     the URL (`?node=52`), so it can be linked.
+2. **Classes and the hub.** How the centre of the tree is put together and
+   where each class starts.
+   - Left, the hub, then every class with its ascendancies, from
+     `classes.json`.
+   - Middle, the hub alone as a still picture: the class portrait in its frame,
+     the gold ring turned onto the picked class, and the picked ascendancy's
+     disc moved into the hub, its nodes as plain placeholders. Vector render
+     shows the frame the core describes (`centre.rim`).
+   - Right, the hub (`classes.json`, `CentreArt`, `scene.centre`), a class
+     (`ExportClass`, `ClassDef`, its `ClassAnchor`) or an ascendancy (its
+     export, `AscendancyDef`, where its disc lands), each with the images
+     `hubArt` names. The pick is in the URL (`?sheet=classes&class=0&ascendancy=Lich`).
+3. Gems, 4. Items, 5. Search across everything: next.
 
 ## Code layout
 
 | Path | What |
 | --- | --- |
-| `src/data/` | Loading the extractor's output (`meta.json`, `data.json`, atlases) and normalising it with tree-core. |
+| `src/data/` | Loading the extractor's output (`meta.json`, `data.json`, `classes.json`, atlases) and normalising it with tree-core. `classes.ts` is the one way the screens read the classes. |
 | `src/tree/` | The tree screen: search and filter helpers, the URL state, the code sample, its components. |
-| `src/inspector/` | The JSON and code views, and the tokenizer that colours them. |
-| `src/shell/` | The sheet navigation, the footer and the outbound links. |
+| `src/classes/` | The classes screen: the pick and its URL state, the class list, the detail panel, the code sample. |
+| `src/inspector/` | The JSON and code views, the tokenizer that colours them, and the stage panel both screens use. |
+| `src/docs/` | The Docs tab: the notes per kind of object and their links into tree-core's README and source. |
+| `src/shell/` | The sheets, their shared layout and bar, the navigation, the footer and the outbound links. |
 | `src/ui/` | Shared controls and their styles, used by every screen. |
 | `scripts/extract-tree.mjs` | Writes `public/data/tree/` from the GGPK extract. |
 | `Dockerfile`, `nginx.conf` | The production image: extraction at build time, static nginx. |
@@ -99,7 +118,7 @@ Plain CSS, no framework. `src/ui/tokens.css` holds the brand's colours and
 fonts as CSS variables. `src/ui/` holds the shared controls: `Field`, `Label`,
 `Select`, `SegmentedControl`, `Switch`, `ToggleChip`, `Badge`, `IconButton`,
 `SearchInput`, `ExternalLink`, `Tabs`, `CopyButton`, `VirtualList`,
-`TitleBlock` and the side panels, with their styles in `src/ui/ui.css` under a
+`TitleBlock`, `Sidebar` and the side panels, with their styles in `src/ui/ui.css` under a
 `ui-` prefix. A screen builds from those and adds only its layout to
 `src/styles.css`.
 

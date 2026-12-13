@@ -15,11 +15,14 @@ Everything here is **code**. None of it bundles game data or art.
 > feed them. You extract the data at run time; nothing about the game is bundled.
 
 <p align="center">
-  <a href="https://poe2.rajtik.com/tree">
-    <img src="https://github.com/rajtik76/poe2-toolkit/releases/download/tree-react-v1.2.0/demo-v2.gif" alt="Path of Exile 2 passive tree renderer" width="720">
+  <a href="https://poe2-toolkit.rajtik.com"><b>&#9654; Explore what the packages produce, live: poe2-toolkit.rajtik.com</b></a>
+  <br><br>
+  <a href="https://poe2-toolkit.rajtik.com">
+    <img src="https://github.com/rajtik76/poe2-toolkit/releases/download/tree-react-v2.3.0/explorer-demo.gif" alt="poe2-toolkit Explorer: the passive tree and the class hub, each object at every stage with the code that gets it" width="720">
   </a>
   <br>
-  <a href="https://poe2.rajtik.com/tree"><b>&#9654; Try the live, interactive demo</b></a>
+  The <b>Explorer</b> shows every node, class and ascendancy as the extractor, the core and the scene see it,
+  with the code that gets it. The same renderer in a real app: <a href="https://poe2.rajtik.com/tree">poe2.rajtik.com/tree</a>
 </p>
 
 ## Why this exists
@@ -131,9 +134,16 @@ and reports clicks.** Add atlas `resources` for real art - see
 Path of Exile 2 companion - build planner, passive tree, loot filter generator,
 and shareable builds - built on top of this toolkit's packages.
 
-## Live demo and patch webhook
+## Live demos and patch webhook
 
-A running instance of the passive tree built from these packages is live at
+**[poe2-toolkit.rajtik.com](https://poe2-toolkit.rajtik.com)** is the toolkit's
+own reference viewer, the [`explorer`](./apps/explorer) app. It shows what the
+packages produce, raw: every passive node, class and ascendancy at each stage
+(the extractor's export, the core's data, the placed scene), the calls that get
+it, and how it works, with links into the docs and the source. It is rebuilt from
+this repository on every push and for every new game patch.
+
+A running instance of the passive tree built from these packages is also live at
 **[poe2.rajtik.com/tree](https://poe2.rajtik.com/tree)**, the same `@poe2-toolkit/*`
 core and React renderer in a real app.
 
@@ -179,7 +189,7 @@ published to npm.
 
 | App | What it does | Status |
 | --- | --- | --- |
-| [`explorer`](./apps/explorer) | Reference viewer: shows what the packages produce, raw, stage by stage, with the code that gets it. Live at [poe2-toolkit.rajtik.com](https://poe2-toolkit.rajtik.com). | Tree screen built; gems, items and search next |
+| [`explorer`](./apps/explorer) | Reference viewer: shows what the packages produce, raw, stage by stage, with the code that gets it. Live at [poe2-toolkit.rajtik.com](https://poe2-toolkit.rajtik.com). | Passive tree and Classes sheets built; gems, items and search next |
 
 ## How it fits together
 
