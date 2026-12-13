@@ -1,0 +1,14 @@
+# Docker build context: the repo root, for apps/explorer/Dockerfile. The image builds and extracts everything itself.
+.git
+.github
+.githooks
+.idea
+.claude
+.playwright-mcp
+**/node_modules
+**/dist
+**/coverage
+**/*.tsbuildinfo
+.ggpk-extract
+.golden-fixtures
+apps/explorer/public/data
