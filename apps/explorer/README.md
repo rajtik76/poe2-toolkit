@@ -4,8 +4,7 @@ A reference viewer for what the toolkit produces, raw: each object at every stag
 it passes through, with the code that gets it. It reads like technical
 documentation, not a game portal. Private, never published to npm.
 
-Hosted at **[poe2-toolkit.rajtik.com](https://poe2-toolkit.rajtik.com)** (not
-live yet).
+Live at **[poe2-toolkit.rajtik.com](https://poe2-toolkit.rajtik.com)**.
 
 The plan and the decisions behind it are in
 [issue #13](https://github.com/rajtik76/poe2-toolkit/issues/13).

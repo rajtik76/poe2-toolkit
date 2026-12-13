@@ -179,7 +179,7 @@ published to npm.
 
 | App | What it does | Status |
 | --- | --- | --- |
-| [`explorer`](./apps/explorer) | Reference viewer: shows what the packages produce, raw, stage by stage, with the code that gets it. Hosted at [poe2-toolkit.rajtik.com](https://poe2-toolkit.rajtik.com) (not live yet). | Tree screen built; gems, items and search next |
+| [`explorer`](./apps/explorer) | Reference viewer: shows what the packages produce, raw, stage by stage, with the code that gets it. Live at [poe2-toolkit.rajtik.com](https://poe2-toolkit.rajtik.com). | Tree screen built; gems, items and search next |
 
 ## How it fits together
 
