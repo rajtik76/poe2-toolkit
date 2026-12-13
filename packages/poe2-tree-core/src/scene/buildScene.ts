@@ -3,8 +3,6 @@
 import { computeCentreLayout } from '../geometry/centre.js';
 import { nodePosition } from '../geometry/orbit.js';
 import type {
-  BuildAllocation,
-  NodeOption,
   PlacedConnection,
   PlacedEffect,
   PlacedNode,
@@ -16,10 +14,10 @@ import type {
   WorldRect,
 } from '../types.js';
 import { ascendancyStartNode, isUnlocked } from './allocate.js';
-import { activeOverrides } from './ascendancy.js';
 import { placeConnection } from './connections.js';
 import { classifyNode, nodeTargetSize } from './nodeSize.js';
-import { allocatedVariantOption, withVariantPicks } from './variants.js';
+import { nodeShower } from './shownNode.js';
+import { withVariantPicks } from './variants.js';
 
 export function buildScene(data: TreeData, opts: SceneOptions = {}): Scene {
   const allocated = new Set(opts.allocation?.allocated ?? []);
@@ -59,8 +57,7 @@ export function buildScene(data: TreeData, opts: SceneOptions = {}): Scene {
   const unlocking = withVariantPicks(data, allocated, opts.allocation?.variantChoices);
   const isRevealed = (node: TreeNode): boolean => isUnlocked(node, unlocking);
 
-  // Active class's and ascendancy's per-node display overrides.
-  const overrideOf = activeOverrides(data, opts.allocation?.classId, ascId);
+  const show = nodeShower(data, opts.allocation);
 
   const nodes: PlacedNode[] = [];
   const masteryEffects: PlacedEffect[] = [];
@@ -97,8 +94,6 @@ export function buildScene(data: TreeData, opts: SceneOptions = {}): Scene {
     }
 
     const size = nodeTargetSize(node);
-    const overrideTarget = overrideOf(node.skill);
-    const overrideIcon = overrideTarget !== undefined ? data.nodes[overrideTarget]?.icon : undefined;
     const isAllocated = allocated.has(node.skill);
     const weaponSet = weaponSetOf(node.skill);
 
@@ -108,11 +103,7 @@ export function buildScene(data: TreeData, opts: SceneOptions = {}): Scene {
       y: position.y,
       kind: classifyNode(node),
       // An attribute or variant pick wins, then the class override, then the base icon.
-      icon:
-        chosenAttributeOption(node, opts.allocation)?.icon ||
-        allocatedVariantOption(node, opts.allocation)?.icon ||
-        overrideIcon ||
-        node.icon,
+      icon: show(node).icon,
       // The game draws each sprite at 2*width centred on the node, so the world diameter is twice the target width.
       iconSize: size.icon * 2,
       frameSize: size.overlay * 2,
@@ -209,42 +200,6 @@ export function buildScene(data: TreeData, opts: SceneOptions = {}): Scene {
 
 function isClassStart(node: TreeNode): boolean {
   return (node.classesStart?.length ?? 0) > 0;
-}
-
-const ATTRIBUTE_OPTION_NAME = { str: 'Strength', dex: 'Dexterity', int: 'Intelligence' } as const;
-
-/** The attribute option a build assigned to a generic +attribute node, if any. */
-export function chosenAttributeOption(node: TreeNode, allocation: BuildAllocation | undefined): NodeOption | undefined {
-  if (!node.isAttribute || !node.options) {
-    return undefined;
-  }
-
-  const choice = allocation?.attributeChoices?.[node.skill];
-
-  if (!choice) {
-    return undefined;
-  }
-
-  const wanted = ATTRIBUTE_OPTION_NAME[choice];
-
-  return node.options.find((option) => option.name === wanted);
-}
-
-/** The node a class (or the active ascendancy over the nodes it plays on) shows at this position: the override's name/stats/icon replace the base's, geometry and kind flags stay. */
-export function classOverrideNode(
-  data: TreeData,
-  classId: number | null | undefined,
-  node: TreeNode,
-  ascendId?: string | null,
-): TreeNode {
-  const target = activeOverrides(data, classId, ascendId)(node.skill);
-  const override = target !== undefined ? data.nodes[target] : undefined;
-
-  if (!override) {
-    return node;
-  }
-
-  return { ...node, name: override.name, stats: override.stats, icon: override.icon };
 }
 
 function isHiddenSocket(node: TreeNode): boolean {

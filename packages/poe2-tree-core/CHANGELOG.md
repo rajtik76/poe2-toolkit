@@ -17,6 +17,9 @@ follow [Semantic Versioning](https://semver.org/).
 - `TreeData.points` (`{ basic, weaponSet }`): the passive-point budget. The
   GGG adapter fills it when the export carries `maxBasicPoints` and
   `maxWeaponSetPoints`, as tree-extractor's does.
+- `shownNode(data, skill, allocation)`: the node a build shows, with the class
+  or ascendancy override and the attribute or variant pick applied.
+  `overrideTargetIds(data)`: the nodes that only appear as an override.
 
 ## [3.2.0] - 2026-12-12
 

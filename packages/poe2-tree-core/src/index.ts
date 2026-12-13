@@ -49,7 +49,8 @@ export { ascendancyDiscOwner, ascendancyOffset } from './geometry/ascendancyDisc
 export { spriteManifest } from './sprites.js';
 export type { AtlasFrameMap } from './sprites.js';
 
-export { buildScene, chosenAttributeOption, classOverrideNode } from './scene/buildScene.js';
+export { buildScene } from './scene/buildScene.js';
+export { chosenAttributeOption, classOverrideNode, overrideTargetIds, shownNode } from './scene/shownNode.js';
 export { ascendancyNodeOwner, findAscendancy } from './scene/ascendancy.js';
 export {
   allocationOutcome,

@@ -1,0 +1,119 @@
+/** What a node shows under a build ({@link shownNode}). */
+
+import { describe, expect, it } from 'vitest';
+import { overrideTargetIds, shownNode } from '../src/index.js';
+import type { AscendancyDef, ClassDef, TreeData, TreeNode } from '../src/index.js';
+
+function node(skill: number, extra: Partial<TreeNode> = {}): TreeNode {
+  return { skill, group: 1, orbit: 0, orbitIndex: 0, x: 0, y: 0, connections: [], name: `Node ${skill}`, icon: `Art/${skill}.png`, stats: [], ...extra };
+}
+
+function ascendancy(id: string, extra: Partial<AscendancyDef> = {}): AscendancyDef {
+  return { id, name: id, internalId: id, image: '', worldAnchor: { x: 0, y: 0 }, size: { width: 1500, height: 1500 }, ...extra };
+}
+
+function data(): TreeData {
+  return {
+    version: '1_0',
+    constants: { centreInnerRadius: 130 },
+    groups: { 1: { x: 0, y: 0, orbits: [0], nodes: [] } },
+    nodes: {
+      1: node(1, { name: 'WITCH', classesStart: ['Witch'] }),
+      2: node(2, { name: 'Heavy Blow', stats: ['20% increased Melee Damage'] }),
+      // Shown as node 900 by the Witch.
+      3: node(3, { name: 'Raw Power', stats: ['10% increased Spell Damage'] }),
+      // Generic attribute node.
+      4: node(4, {
+        name: 'Attribute',
+        isAttribute: true,
+        stats: ['+5 to any Attribute'],
+        options: [
+          { id: 41, name: 'Strength', stats: ['+5 to Strength'], icon: 'Art/str.png' },
+          { id: 42, name: 'Intelligence', stats: ['+5 to Intelligence'], icon: 'Art/int.png' },
+        ],
+      }),
+      // Variant node.
+      5: node(5, {
+        name: 'Path Seeker',
+        isMultipleChoiceVariant: true,
+        options: [
+          { id: 51, name: 'Path of the Sorceress', stats: ['Sorceress start'], icon: 'Art/sorc.png' },
+          { id: 52, name: 'Path of the Warrior', stats: ['Warrior start'], icon: 'Art/war.png' },
+        ],
+      }),
+      6: node(6, { name: 'Hidden Socket', isJewelSocket: true, noRadius: true }),
+      7: node(7, { name: 'Locked Conduit', conditional: true, unlockNodes: [2] }),
+      // GGG keeps a few nodes outside any group: nothing places them, so the tree never draws them.
+      8: node(8, { name: 'Groupless Smash', group: -1 }),
+      // Shown as node 902, which has no icon of its own.
+      9: node(9, { name: 'Iconic', icon: 'Art/iconic.png' }),
+      100: node(100, { name: 'Lich', isAscendancyStart: true, ascendancyName: 'Lich' }),
+      101: node(101, { name: 'Price of Power', stats: ['a'], ascendancyName: 'Lich', isNotable: true }),
+      200: node(200, { name: 'Titan Power', ascendancyName: 'Titan' }),
+      // Override targets: off the tree, only lend their text.
+      900: node(900, { name: 'Witch Power', stats: ['Witch stat'], icon: 'Art/witch.png' }),
+      901: node(901, { name: 'Steward of Kulemak', stats: ['b'], icon: 'Art/steward.png' }),
+      902: node(902, { name: 'Iconless', icon: '' }),
+    },
+    classes: [
+      {
+        name: 'Witch',
+        id: 0,
+        startNode: 1,
+        overridePairs: { 3: 900, 9: 902 },
+        ascendancies: [ascendancy('Lich'), ascendancy('Abyssal Lich', { replaces: 'Lich', overridePairs: { 101: 901 } })],
+      } as unknown as ClassDef,
+      { name: 'Warrior', id: 1, startNode: 10, ascendancies: [ascendancy('Titan')] } as unknown as ClassDef,
+    ],
+    jewelSlots: [],
+    bounds: { minX: 0, minY: 0, maxX: 1, maxY: 1 },
+  };
+}
+
+describe('shownNode', () => {
+  const tree = data();
+
+  it('returns undefined for an unknown id and the base node without a build', () => {
+    expect(shownNode(tree, 999)).toBeUndefined();
+    expect(shownNode(tree, 3)).toBe(tree.nodes[3]);
+  });
+
+  it('applies the class and the active ascendancy override, keeping geometry and kind flags', () => {
+    expect(shownNode(tree, 3, { classId: 0, allocated: [] })?.name).toBe('Witch Power');
+    expect(shownNode(tree, 3, { classId: 1, allocated: [] })?.name).toBe('Raw Power');
+
+    const steward = shownNode(tree, 101, { classId: 0, ascendId: 'Abyssal Lich', allocated: [] })!;
+    expect(steward).toMatchObject({ skill: 101, name: 'Steward of Kulemak', stats: ['b'], icon: 'Art/steward.png', isNotable: true, ascendancyName: 'Lich' });
+  });
+
+  it('keeps the base icon when the override has none', () => {
+    expect(shownNode(tree, 9, { classId: 0, allocated: [] })).toMatchObject({ name: 'Iconless', icon: 'Art/iconic.png' });
+  });
+
+  it('shows the Str/Dex/Int pick of an attribute node', () => {
+    expect(shownNode(tree, 4, { allocated: [4], attributeChoices: { 4: 'int' } })).toMatchObject({
+      name: 'Intelligence',
+      stats: ['+5 to Intelligence'],
+      icon: 'Art/int.png',
+      isAttribute: true,
+    });
+  });
+
+  it('keeps the shown icon when the pick has none', () => {
+    const tree = data();
+    tree.nodes[4]!.options![0]!.icon = '';
+    expect(shownNode(tree, 4, { allocated: [4], attributeChoices: { 4: 'str' } })).toMatchObject({ name: 'Strength', icon: 'Art/4.png' });
+  });
+
+  it('shows the pick of an allocated variant node, its first option until one is picked', () => {
+    expect(shownNode(tree, 5, { allocated: [] })?.name).toBe('Path Seeker');
+    expect(shownNode(tree, 5, { allocated: [5] })?.name).toBe('Path of the Sorceress');
+    expect(shownNode(tree, 5, { allocated: [5], variantChoices: { 5: 52 } })?.stats).toEqual(['Warrior start']);
+  });
+});
+
+describe('overrideTargetIds', () => {
+  it('collects every class and ascendancy override target', () => {
+    expect(overrideTargetIds(data())).toEqual(new Set([900, 901, 902]));
+  });
+});
