@@ -4,6 +4,18 @@ All notable changes to `@poe2-toolkit/tree-core` are documented here. Format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `NodeConnection.arcOrbit`: the orbit an arc follows (GGG's `orbit` in the
+  `edges` table), next to `arcCentre`.
+
+### Fixed
+
+- `PlacedConnection.arc.orbit` was always 0; it now carries the orbit the arc
+  follows.
+
 ## [3.4.0] - 2026-12-13
 
 ### Added

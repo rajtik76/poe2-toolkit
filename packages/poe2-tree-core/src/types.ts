@@ -114,6 +114,8 @@ export interface NodeConnection {
   id: number;
   /** World centre of the arc this edge follows (GGG `orbitX`/`orbitY`). */
   arcCentre?: Point;
+  /** The orbit that arc follows (GGG `orbit`), with `arcCentre`. */
+  arcOrbit?: number;
 }
 
 /** Native pixel/world dimensions of a sprite or hub layer. */

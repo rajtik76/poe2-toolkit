@@ -83,6 +83,11 @@ describe('placeConnection', () => {
     expect(c.b).toEqual({ x: 82, y: 0 });
   });
 
+  it('carries the orbit the arc follows', () => {
+    expect(placeConnection(data, 1, 2, { x: 0, y: 0 }, false, 3).arc?.orbit).toBe(3);
+    expect(placeConnection(data, 1, 2, { x: 0, y: 0 }).arc?.orbit).toBe(0);
+  });
+
   it('draws a straight line when no arc centre is supplied (same group + orbit)', () => {
     expect(placeConnection(data, 1, 2).kind).toBe('line');
   });

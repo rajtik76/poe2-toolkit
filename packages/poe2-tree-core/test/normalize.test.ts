@@ -206,6 +206,23 @@ describe('normalizeGggTree', () => {
   });
 });
 
+describe('edge arcs', () => {
+  it('keeps the centre and the orbit of an edge GGG bows, and leaves the rest straight', () => {
+    const raw = { ...fixture(), edges: [{ from: 50459, to: 200, orbit: 4, orbitX: 10, orbitY: 20 }] };
+    const data = normalizeGggTree(raw, '0_5');
+
+    expect(data.nodes[50459]?.connections.find((conn) => conn.id === 200)).toEqual({ id: 200, arcCentre: { x: 10, y: 20 }, arcOrbit: 4 });
+    expect(data.nodes[200]?.connections.find((conn) => conn.id === 50459)).toEqual({ id: 50459, arcCentre: { x: 10, y: 20 }, arcOrbit: 4 });
+    expect(data.nodes[200]?.connections.filter((conn) => conn.id !== 50459).every((conn) => conn.arcCentre === undefined)).toBe(true);
+  });
+
+  it('takes orbit 0 for an arc the table gives no orbit', () => {
+    const raw = { ...fixture(), edges: [{ from: 50459, to: 200, orbitX: 10, orbitY: 20 }] };
+
+    expect(normalizeGggTree(raw, '0_5').nodes[50459]?.connections.find((conn) => conn.id === 200)?.arcOrbit).toBe(0);
+  });
+});
+
 describe('computeCentreLayout', () => {
   const data = normalizeGggTree(fixture(), '0_5');
   const layout = computeCentreLayout(data);

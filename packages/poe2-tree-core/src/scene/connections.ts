@@ -14,6 +14,7 @@ export function placeConnection(
   toSkill: number,
   arcCentre: Point | undefined = undefined,
   active = false,
+  arcOrbit = 0,
 ): PlacedConnection {
   const a = nodePosition(data, fromSkill);
   const b = nodePosition(data, toSkill);
@@ -24,7 +25,7 @@ export function placeConnection(
     const radius = Math.hypot(a.x - arcCentre.x, a.y - arcCentre.y);
 
     if (radius > 0) {
-      return toArc(fromSkill, toSkill, a, b, arcCentre, radius, 0, active);
+      return toArc(fromSkill, toSkill, a, b, arcCentre, radius, arcOrbit, active);
     }
   }
 

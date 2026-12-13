@@ -126,7 +126,7 @@ export function buildScene(data: TreeData, opts: SceneOptions = {}): Scene {
         const setB = weaponSetOf(conn.id);
         const crossSet = setA !== undefined && setB !== undefined && setA !== setB;
         const active = allocated.has(node.skill) && allocated.has(conn.id) && !crossSet;
-        const placed = placeConnection(data, node.skill, conn.id, conn.arcCentre, active);
+        const placed = placeConnection(data, node.skill, conn.id, conn.arcCentre, active, conn.arcOrbit);
 
         if (active) {
           const set = edgeWeaponSet(node.skill, conn.id);

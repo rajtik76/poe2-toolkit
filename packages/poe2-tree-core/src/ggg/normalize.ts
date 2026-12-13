@@ -177,18 +177,24 @@ function normalizeGroups(raw: Record<string, GggGroup>): Record<number, Group> {
   return groups;
 }
 
+/** An arc from GGG's `edges` table: the centre it bows around and the orbit it follows. */
+interface EdgeArc {
+  centre: Point;
+  orbit: number;
+}
+
 /** Undirected key for an edge between two skill ids. */
 function edgeKey(a: number, b: number): string {
   return a < b ? `${a}|${b}` : `${b}|${a}`;
 }
 
-/** Arcs by undirected edge key; only entries with a centre are kept (the rest draw straight). */
-function mapEdgeArcs(edges: GggEdge[] | undefined): Map<string, Point> {
-  const arcs = new Map<string, Point>();
+/** Arcs by undirected edge key, with the orbit each follows; only entries with a centre are kept (the rest draw straight). */
+function mapEdgeArcs(edges: GggEdge[] | undefined): Map<string, EdgeArc> {
+  const arcs = new Map<string, EdgeArc>();
 
   for (const edge of edges ?? []) {
     if (edge.orbitX !== undefined && edge.orbitY !== undefined) {
-      arcs.set(edgeKey(Number(edge.from), Number(edge.to)), { x: edge.orbitX, y: edge.orbitY });
+      arcs.set(edgeKey(Number(edge.from), Number(edge.to)), { centre: { x: edge.orbitX, y: edge.orbitY }, orbit: edge.orbit ?? 0 });
     }
   }
 
@@ -200,7 +206,7 @@ function normalizeNodes(
   ascendancyNames: Map<string, string>,
   attributeOptions: NodeOption[],
   classNames: string[],
-  edgeArcs: Map<string, Point>,
+  edgeArcs: Map<string, EdgeArc>,
 ): Record<number, TreeNode> {
   const nodes: Record<number, TreeNode> = {};
 
@@ -218,7 +224,7 @@ function normalizeNode(
   ascendancyNames: Map<string, string>,
   attributeOptions: NodeOption[],
   classNames: string[],
-  edgeArcs: Map<string, Point>,
+  edgeArcs: Map<string, EdgeArc>,
 ): TreeNode {
   const name = raw.name ?? '';
   // GGG ships edges split across `in` and `out`; merge + dedupe into one set.
@@ -238,9 +244,9 @@ function normalizeNode(
     x: raw.x ?? 0,
     y: raw.y ?? 0,
     connections: [...neighbours].map((id) => {
-      const arcCentre = edgeArcs.get(edgeKey(skill, id));
+      const arc = edgeArcs.get(edgeKey(skill, id));
 
-      return arcCentre ? { id, arcCentre } : { id };
+      return arc ? { id, arcCentre: arc.centre, arcOrbit: arc.orbit } : { id };
     }),
     name,
     icon: raw.icon ?? '',
