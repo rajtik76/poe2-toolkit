@@ -1,0 +1,146 @@
+import { describe, expect, it } from 'vitest';
+import type { Fetchers } from '../src/data/fetchers';
+import { gemArtUrl, loadGemSource } from '../src/data/gemBundle';
+import { gemNotes, ICONS_NOTE, STAT_SETS_NOTE, SUPPORT_NOTE, TEMPLATE_NOTE } from '../src/docs/gemNotes';
+import { bundleCode, gemCode } from '../src/gems/gemCode';
+import { findGems, gemEntries, levelsOf, shownLevel, valuesOf } from '../src/gems/gemQuery';
+import { readGemPick, withGemPick } from '../src/gems/urlState';
+import { gemFiles, gemsJson, requirementsJson, scalingJson } from './gemFixture';
+
+const served = (files: Record<string, unknown>): Fetchers => ({
+  json: async (url) => files[url],
+  image: async () => ({}) as CanvasImageSource,
+});
+
+describe('loadGemSource', () => {
+  it("reads the gem extractor's files as they are", async () => {
+    const source = await loadGemSource('/d/gems', served(gemFiles()));
+
+    expect(source.patch).toBe('1.0.0.2');
+    expect(Object.keys(source.gems)).toHaveLength(4);
+    expect(source.report).toEqual({ packed: 2, missing: 0 });
+  });
+
+  it('refuses a meta.json without a patch, or a file that is no object', async () => {
+    await expect(loadGemSource('/d/gems', served({ ...gemFiles(), '/d/gems/meta.json': {} }))).rejects.toThrow('no patch');
+    await expect(loadGemSource('/d/gems', served({ ...gemFiles(), '/d/gems/meta.json': null }))).rejects.toThrow('no patch');
+    await expect(loadGemSource('/d/gems', served({ ...gemFiles(), '/d/gems/gem_scaling.json': [] }))).rejects.toThrow(
+      'gem_scaling.json is not an object',
+    );
+  });
+});
+
+describe('gemArtUrl', () => {
+  it('serves a reference from icons/, under the file name the toolkit gives', () => {
+    const url = gemArtUrl('/d/gems');
+
+    expect(url('Art/2DArt/SkillIcons/IceNova.dds')).toBe('/d/gems/icons/Art/2DArt/SkillIcons/IceNova.png');
+    expect(url('Art/2DArt/UIImages/Hover Image')).toBe('/d/gems/icons/Art/2DArt/UIImages/Hover%20Image.png');
+  });
+});
+
+describe('gemQuery', () => {
+  const entries = gemEntries(gemsJson());
+
+  it('lists the gems by name', () => {
+    expect(entries.map((entry) => entry.key)).toEqual(['SkillGemBare', 'SupportGemFire', 'SkillGemIceNova', 'SkillGemSummonSpectre']);
+  });
+
+  it('keeps two gems of one name in key order', () => {
+    const twins = gemEntries({ B: gemsJson().SkillGemBare!, A: gemsJson().SkillGemBare! });
+
+    expect(twins.map((entry) => entry.key)).toEqual(['A', 'B']);
+  });
+
+  it('gives the values of a field in the order they appear', () => {
+    expect(valuesOf(entries, (gem) => gem.kind)).toEqual(['active', 'support', 'spirit']);
+  });
+
+  it('searches the name, the template, the key and the tags, and filters by kind and colour', () => {
+    const keys = (query: string, kinds: string[] = [], colors: string[] = []) =>
+      findGems(entries, query, new Set(kinds) as never, new Set(colors) as never).map((entry) => entry.key);
+
+    expect(keys('  ')).toHaveLength(4);
+    expect(keys('ICE')).toEqual(['SkillGemIceNova']);
+    expect(keys('{0}')).toEqual(['SkillGemSummonSpectre']);
+    expect(keys('supportgem')).toEqual(['SupportGemFire']);
+    expect(keys('cold')).toEqual(['SkillGemIceNova']);
+    expect(keys('', ['active'])).toEqual(['SkillGemBare', 'SkillGemIceNova']);
+    expect(keys('', ['active'], ['g'])).toEqual(['SkillGemBare']);
+  });
+
+  it("takes a gem's levels from its scaling and its requirement curve together, in order", () => {
+    expect(levelsOf(scalingJson().SkillGemIceNova, requirementsJson().SkillGemIceNova)).toEqual([1, 20]);
+    expect(levelsOf(scalingJson().SupportGemFire, requirementsJson().SupportGemFire)).toEqual([1, 2]);
+    expect(levelsOf({ name: 'x', levels: [{ ...scalingJson().SupportGemFire!.levels[0]!, level: 1 }], qualityStats: [] }, {
+      name: 'x',
+      levels: { 8: { requiredLevel: 1, str: 0, dex: 0, int: 0 } },
+    })).toEqual([1, 8]);
+    expect(levelsOf(undefined, requirementsJson().SkillGemSummonSpectre)).toEqual([1, 2]);
+    expect(levelsOf(undefined, undefined)).toEqual([]);
+  });
+
+  it('shows the wanted level, else the highest below it, else the first', () => {
+    expect(shownLevel([1, 20], 20)).toBe(20);
+    expect(shownLevel([1, 20], 19)).toBe(1);
+    expect(shownLevel([5, 6], 1)).toBe(5);
+    expect(shownLevel([], 1)).toBeUndefined();
+  });
+});
+
+describe('gem url state', () => {
+  it('reads the gem and a positive level, and nothing else', () => {
+    expect(readGemPick('?gem=SkillGemIceNova&level=20')).toEqual({ gem: 'SkillGemIceNova', level: 20 });
+    expect(readGemPick('?gem=&level=0')).toEqual({ gem: null, level: 1 });
+    expect(readGemPick('?level=x')).toEqual({ gem: null, level: 1 });
+  });
+
+  it('sets the pick, drops level 1 and both for no gem, and keeps other parameters', () => {
+    expect(withGemPick('http://x/?sheet=gems', { gem: 'A', level: 20 })).toBe('http://x/?sheet=gems&gem=A&level=20');
+    expect(withGemPick('http://x/?sheet=gems&level=3', { gem: 'A', level: 1 })).toBe('http://x/?sheet=gems&gem=A');
+    expect(withGemPick('http://x/?sheet=gems&gem=A', { gem: null, level: 20 })).toBe('http://x/?sheet=gems');
+  });
+});
+
+describe('gemCode', () => {
+  it('names the gem, the level, the patch and its art, or says the data has none', () => {
+    const code = gemCode('SkillGemIceNova', gemsJson().SkillGemIceNova!, 20, true, '1.0.0.2');
+
+    expect(code).toContain("patch: '1.0.0.2'");
+    expect(code).toContain('data.gems["SkillGemIceNova"]');
+    expect(code).toContain('requirement?.levels[20]');
+    expect(code).toContain('icons.icons[iconFile(gem.hoverImage)]');
+    expect(code).toContain('icons.icons[iconFile(gem.itemArt)]');
+    expect(code).toContain('gem.req.int');
+
+    const bare = gemCode('SkillGemBare', gemsJson().SkillGemBare!, 1, true, 'p');
+
+    expect(bare).toContain('gem.icon; // null');
+    expect(bare).toContain('gem.itemArt; // null');
+    expect(bare).toContain('gem.req.str');
+    // No formula for a level the requirement curve does not have.
+    expect(gemCode('SkillGemBare', gemsJson().SkillGemBare!, 1, false, 'p')).not.toContain('gemStatRequirement(at');
+  });
+
+  it('shows the whole bundle: both steps, the tables, the helper and the CLI', () => {
+    const code = bundleCode('1.0.0.2');
+
+    expect(code).toContain('buildGemIcons(source, gems)');
+    expect(code).toContain('GGPK_TABLES');
+    expect(code).toContain('stripBbcode');
+    expect(code).toContain('poe2-gem-extract');
+  });
+});
+
+describe('gemNotes', () => {
+  it('picks the notes that apply to a gem', () => {
+    const gems = gemsJson();
+    const scaling = scalingJson();
+
+    expect(gemNotes(gems.SkillGemIceNova!, scaling.SkillGemIceNova)).toContain(STAT_SETS_NOTE);
+    expect(gemNotes(gems.SupportGemFire!, scaling.SupportGemFire)).toContain(SUPPORT_NOTE);
+    expect(gemNotes(gems.SupportGemFire!, scaling.SupportGemFire)).not.toContain(STAT_SETS_NOTE);
+    expect(gemNotes(gems.SkillGemSummonSpectre!, undefined)).toContain(TEMPLATE_NOTE);
+    expect(gemNotes(gems.SkillGemBare!, undefined).at(-1)).toBe(ICONS_NOTE);
+  });
+});

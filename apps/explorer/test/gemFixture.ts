@@ -1,0 +1,103 @@
+import type { Gem, GemRequirement, GemScaling } from '@poe2-toolkit/gem-extractor';
+
+const gem = (fields: Partial<Gem> & Pick<Gem, 'name' | 'kind' | 'color'>): Gem => ({
+  tags: [],
+  description: null,
+  req: { str: 0, dex: 0, int: 0, level: 1 },
+  icon: null,
+  hoverImage: null,
+  itemArt: null,
+  ...fields,
+});
+
+/** A miniature gems.json: an active gem with every field set, a support with item art only, a templated spirit gem, one with no levels. */
+export function gemsJson(): Record<string, Gem> {
+  return {
+    SkillGemIceNova: gem({
+      name: 'Ice Nova',
+      kind: 'active',
+      color: 'b',
+      tags: ['Spell', 'Cold'],
+      description: 'Conjure a wave of ice.',
+      req: { str: 0, dex: 0, int: 100, level: 1 },
+      icon: 'Art/2DArt/SkillIcons/IceNova.dds',
+      hoverImage: 'Art/2DArt/UIImages/InGame/SmartHover/GemHoverImage/GemHoverImageIceNova',
+      itemArt: 'Art/2DItems/Gems/IceNova.dds',
+    }),
+    // No skill icon, as for a lineage support: its item art is its only picture.
+    SupportGemFire: gem({
+      name: 'Fire Attunement',
+      kind: 'support',
+      color: 'r',
+      tags: ['Support', 'Fire'],
+      itemArt: 'Art/2DItems/Gems/Support/Fire.dds',
+    }),
+    // Its icon is its item art, one file under both fields.
+    SkillGemSummonSpectre: gem({
+      name: 'Spectre',
+      nameTemplate: 'Spectre: {0}',
+      kind: 'spirit',
+      color: 'w',
+      icon: 'Art/2DItems/Gems/Spectre.dds',
+      itemArt: 'Art/2DItems/Gems/Spectre.dds',
+    }),
+    SkillGemBare: gem({ name: 'Bare', kind: 'active', color: 'g' }),
+  };
+}
+
+export function requirementsJson(): Record<string, GemRequirement> {
+  return {
+    SkillGemIceNova: {
+      name: 'Ice Nova',
+      levels: { 1: { requiredLevel: 1, str: 0, dex: 0, int: 0 }, 20: { requiredLevel: 90, str: 0, dex: 0, int: 157 } },
+    },
+    // More requirement levels than scaling levels, as for a support with flat bonuses.
+    SupportGemFire: {
+      name: 'Fire Attunement',
+      levels: { 1: { requiredLevel: 1, str: 0, dex: 0, int: 0 }, 2: { requiredLevel: 10, str: 0, dex: 0, int: 0 } },
+    },
+    SkillGemSummonSpectre: {
+      name: 'Spectre',
+      levels: { 1: { requiredLevel: 1, str: 0, dex: 0, int: 0 }, 2: { requiredLevel: 3, str: 0, dex: 0, int: 0 } },
+    },
+  };
+}
+
+const line = (text: string, min: number, max = min) => ({ text, min, max });
+
+export function scalingJson(): Record<string, GemScaling> {
+  const level = { cost: 7, castTime: 1, cooldown: null, reservation: null, spellCritChance: 12, attackCritChance: 0 };
+
+  return {
+    SkillGemIceNova: {
+      name: 'Ice Nova',
+      levels: [
+        { level: 1, ...level, stats: [line('Deals 6 to 8 Cold Damage', 6, 8)] },
+        {
+          level: 20,
+          ...level,
+          cost: 74,
+          stats: [line('Deals 131 to 196 Cold Damage', 131, 196)],
+          additionalStatSets: [{ label: 'Cold-Infused', stats: [line('Deals 448 to 672 Cold Damage', 448, 672)] }],
+        },
+      ],
+      qualityStats: [line('20% more Damage with Hits against Enemies that are Chilled', 0, 20)],
+    },
+    SupportGemFire: {
+      name: 'Fire Attunement',
+      levels: [{ level: 1, ...level, cost: null, castTime: null, stats: [line('Supported Skills deal Fire Damage', 1)] }],
+      qualityStats: [],
+    },
+  };
+}
+
+/** The gems folder scripts/extract-data.mjs writes, by URL under `base`. */
+export function gemFiles(base = '/d/gems'): Record<string, unknown> {
+  return {
+    [`${base}/meta.json`]: { patch: '1.0.0.2' },
+    [`${base}/gems.json`]: gemsJson(),
+    [`${base}/gem_requirements.json`]: requirementsJson(),
+    [`${base}/gem_scaling.json`]: scalingJson(),
+    [`${base}/report.json`]: { packed: 2, missing: 0 },
+  };
+}

@@ -2,8 +2,8 @@ import type { centreSprites as realCentreSprites, TreeViewProps } from '@poe2-to
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App';
+import type { Fetchers } from '../src/data/fetchers';
 import { ATLAS_NAMES } from '../src/data/treeBundle';
-import type { Fetchers } from '../src/data/treeBundle';
 import { byText, change, click, flush, render, unmountAll } from './dom';
 import { classesJson, rawTree } from './fixture';
 
@@ -25,10 +25,10 @@ vi.mock('@poe2-toolkit/tree-react', async () => ({
 
 function files(atlases = true): Record<string, unknown> {
   return {
-    '/d/meta.json': { patch: '1.0.0.2' },
-    '/d/data.json': rawTree(),
-    '/d/classes.json': classesJson(),
-    ...(atlases && Object.fromEntries(ATLAS_NAMES.map((name) => [`/d/assets/${name}.json`, { frames: {} }]))),
+    '/d/tree/meta.json': { patch: '1.0.0.2' },
+    '/d/tree/data.json': rawTree(),
+    '/d/tree/classes.json': classesJson(),
+    ...(atlases && Object.fromEntries(ATLAS_NAMES.map((name) => [`/d/tree/assets/${name}.json`, { frames: {} }]))),
   };
 }
 
@@ -88,13 +88,13 @@ describe('App', () => {
     expect(host.querySelector('.product-name')?.getAttribute('href')).toBe('https://github.com/rajtik76/poe2-toolkit');
     expect(host.querySelector('.patch .value')?.textContent).toBe('1.0.0.2');
     expect(host.querySelector('.sheet-tab[aria-current=page]')?.textContent).toBe('01 Tree');
-    expect(host.querySelectorAll('.sheet-tab[aria-disabled=true]')).toHaveLength(3);
+    expect(host.querySelectorAll('.sheet-tab[aria-disabled=true]')).toHaveLength(2);
   });
 
   it('says how to generate the data when it does not load', async () => {
     const host = await open('', {});
 
-    expect(host.textContent).toContain('missing /d/meta.json');
+    expect(host.textContent).toContain('missing /d/tree/meta.json');
     expect(host.textContent).toContain('npm run data');
     expect(host.querySelector('.patch')).toBeNull();
   });
@@ -190,7 +190,7 @@ describe('TreeScreen', () => {
   it('shows the node\'s edges: the bowing ones from the export, all of them as the scene places them', async () => {
     // 200 links the class start (filtered from the scene) and 300; the edge to 300 bows.
     const tree = { ...rawTree(), edges: [{ from: 200, to: 300, orbit: 2, orbitX: 5, orbitY: 6 }] };
-    const host = await open('?node=200', { ...files(), '/d/data.json': tree });
+    const host = await open('?node=200', { ...files(), '/d/tree/data.json': tree });
     const pres = () => [...host.querySelectorAll('.detail pre')].map((pre) => pre.textContent ?? '');
 
     expect(pres()[1]).toContain('"orbitX": 5');
@@ -257,12 +257,12 @@ describe('TreeScreen', () => {
     const host = await open();
 
     expect(view.props?.centreSprites).toEqual({
-      portrait: { url: '/d/centre/portrait-ranger.png' },
-      ringStatic: { url: '/d/centre/ring-static.png' },
-      ringActive: { url: '/d/centre/ring-active.png' },
+      portrait: { url: '/d/tree/centre/portrait-ranger.png' },
+      ringStatic: { url: '/d/tree/centre/ring-static.png' },
+      ringActive: { url: '/d/tree/centre/ring-active.png' },
     });
     change(selects(host)[1], 'Pathfinder');
-    expect(view.props?.centreSprites?.portrait).toEqual({ url: '/d/centre/ascendancy-pathfinder.png' });
+    expect(view.props?.centreSprites?.portrait).toEqual({ url: '/d/tree/centre/ascendancy-pathfinder.png' });
   });
 
   it('draws the hub without art when the atlases are missing', async () => {
@@ -274,7 +274,7 @@ describe('TreeScreen', () => {
   it('switches ascendancy and class, resetting the ascendancy', async () => {
     // The pickers follow classes.json: a second playable class to switch to.
     const witch = { id: 1, name: 'Witch', portrait: 'portrait-witch', ascendancies: [{ id: 'Lich', name: 'Lich', internalId: 'Witch3', portrait: 'ascendancy-lich' }] };
-    const host = await open('', { ...files(), '/d/classes.json': [...classesJson(), witch] });
+    const host = await open('', { ...files(), '/d/tree/classes.json': [...classesJson(), witch] });
 
     change(selects(host)[1], 'Pathfinder');
     expect(view.props?.activeAscendancy).toBe('Pathfinder');
@@ -428,7 +428,7 @@ describe('TreeScreen', () => {
       isMastery: true,
       activeEffectImage: 'Art/life-pattern',
     };
-    const host = await open('', { ...files(), '/d/data.json': tree });
+    const host = await open('', { ...files(), '/d/tree/data.json': tree });
     vi.useFakeTimers();
     const lit = () => view.props?.scene.masteryEffects.find((effect) => effect.skill === 240)?.active;
 
@@ -454,7 +454,7 @@ describe('TreeScreen', () => {
 
   it('copes with a tree that has no classes', async () => {
     const tree = { ...rawTree(), classes: [] };
-    const host = await open('', { ...files(), '/d/data.json': tree, '/d/classes.json': [] });
+    const host = await open('', { ...files(), '/d/tree/data.json': tree, '/d/tree/classes.json': [] });
 
     expect(selects(host)[0]?.querySelectorAll('option')).toHaveLength(0);
     expect(selects(host)[1]?.querySelectorAll('option')).toHaveLength(1);
@@ -477,12 +477,12 @@ describe('ClassesScreen', () => {
     expect(badges(host)).toEqual(['hub']);
     expect(view.props?.activeClassId).toBe(0);
     expect(view.props?.focus).not.toBeNull();
-    expect(view.props?.centreSprites?.portrait).toEqual({ url: '/d/centre/portrait-ranger.png' });
+    expect(view.props?.centreSprites?.portrait).toEqual({ url: '/d/tree/centre/portrait-ranger.png' });
     expect(caption(host)).toContain('classes.json');
     expect([...host.querySelectorAll('.art-strip img')].map((img) => img.getAttribute('src'))).toEqual([
-      '/d/centre/portrait-ranger.png',
-      '/d/centre/ring-static.png',
-      '/d/centre/ring-active.png',
+      '/d/tree/centre/portrait-ranger.png',
+      '/d/tree/centre/ring-static.png',
+      '/d/tree/centre/ring-active.png',
     ]);
 
     click(tab(host, 'Core'));
@@ -509,7 +509,7 @@ describe('ClassesScreen', () => {
     expect(window.location.search).toBe('?sheet=classes&class=0&ascendancy=Pathfinder');
     expect(badges(host)).toEqual(['ascendancy', 'Ranger3']);
     expect(view.props?.activeAscendancy).toBe('Pathfinder');
-    expect(view.props?.centreSprites?.portrait).toEqual({ url: '/d/centre/ascendancy-pathfinder.png' });
+    expect(view.props?.centreSprites?.portrait).toEqual({ url: '/d/tree/centre/ascendancy-pathfinder.png' });
     click(tab(host, 'Extractor'));
     expect(host.querySelector('.detail pre')?.textContent).toContain('Ranger3');
     click(tab(host, 'Core'));

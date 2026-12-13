@@ -3,12 +3,13 @@ import type { BuildAllocation, PlacedConnection, PlacedEffect, PlacedNode, TreeN
 import type { GggTreeJson } from '@poe2-toolkit/tree-core/ggg';
 import type { ReactNode } from 'react';
 import { CONNECTIONS_HOW_IT_WORKS, nodeHowItWorks } from '../docs/howItWorks';
+import { TREE_INTRO } from '../docs/toolkitIntro';
 import { ToolkitIntroBlock } from '../docs/ToolkitIntroBlock';
 import { CaptionedJson } from '../inspector/CaptionedJson';
 import { ImageStrip } from '../inspector/ImageStrip';
 import type { StripImage } from '../inspector/ImageStrip';
-import { DetailHead, DetailPanel, StageTabs } from '../inspector/StagePanel';
-import { Label } from '../ui/Label';
+import { DetailHead, DetailPanel, STAGE_TABS, StageTabs } from '../inspector/StagePanel';
+import { StatBlock } from '../inspector/StatBlock';
 import { codeSample } from './codeSample';
 
 /** One node at each stage it passes through. */
@@ -35,24 +36,6 @@ export interface NodePanelProps {
   onHide: () => void;
 }
 
-/** The node's stat lines as the game words them, set apart so they read as game text, not as the explorer's. */
-function StatBlock({ stats }: { stats: readonly string[] }) {
-  if (stats.length === 0) {
-    return null;
-  }
-
-  return (
-    <div className="stat-block">
-      <Label>Stats · game text</Label>
-      <ul>
-        {stats.map((stat, i) => (
-          <li key={i}>{stat}</li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
 export function NodePanel({ stages, sprites, patch, allocation, onHide }: NodePanelProps) {
   let body: ReactNode;
 
@@ -62,7 +45,7 @@ export function NodePanel({ stages, sprites, patch, allocation, onHide }: NodePa
         <DetailHead badges={['No selection']} title="No node picked" onHide={onHide}>
           <p>Pick a node in the tree or the list.</p>
         </DetailHead>
-        <ToolkitIntroBlock />
+        <ToolkitIntroBlock intro={TREE_INTRO} />
       </>
     );
   } else if (stages.exported === undefined && stages.core === undefined) {
@@ -81,9 +64,10 @@ export function NodePanel({ stages, sprites, patch, allocation, onHide }: NodePa
           title={stages.shown?.name ?? `Node ${stages.skill}`}
           onHide={onHide}
         >
-          <StatBlock stats={stages.shown?.stats ?? []} />
+          <StatBlock label="Stats · game text" stats={stages.shown?.stats ?? []} />
         </DetailHead>
         <StageTabs
+          tabs={STAGE_TABS}
           stages={{
             extractor: {
               caption: "ExportNode · tree-extractor's data.json",

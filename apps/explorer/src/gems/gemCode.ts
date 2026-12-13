@@ -1,0 +1,68 @@
+import type { Gem } from '@poe2-toolkit/gem-extractor';
+
+const HEAD = (patch: string) => `import { createCdnSource } from '@poe2-toolkit/ggpk';
+import { iconFile } from '@poe2-toolkit/ggpk/icon-file';
+import { extractGems, gemStatRequirement } from '@poe2-toolkit/gem-extractor';
+
+// The gem data and its icons, straight from the game files
+const source = await createCdnSource({ patch: '${patch}', tablesDir, cacheDir });
+const { data, icons } = await extractGems(source);`;
+
+/** One of a gem's art references, and the PNG it decodes to, or a note that the data has none. */
+function artLine(field: 'icon' | 'hoverImage' | 'itemArt', reference: string | null): string {
+  return reference === null ? `gem.${field}; // null: none in the game data` : `icons.icons[iconFile(gem.${field})]; // PNG bytes`;
+}
+
+/** The attribute the formula below is shown for: the first the gem needs, or str when it needs none. */
+function shownAttribute(gem: Gem): 'str' | 'dex' | 'int' {
+  return (['str', 'dex', 'int'] as const).find((attribute) => gem.req[attribute] > 0) ?? 'str';
+}
+
+/** The calls that produce what the sheet shows for one gem at one level; the formula only where the curve has the level. */
+export function gemCode(key: string, gem: Gem, level: number, hasRequirement: boolean, patch: string): string {
+  const id = JSON.stringify(key);
+  const attribute = shownAttribute(gem);
+  const formula = hasRequirement
+    ? `
+
+// Path of Building's requirement formula, which the curve comes from
+gemStatRequirement(at.requiredLevel, gem.req.${attribute}, gem.kind === 'support'); // at.${attribute}`
+    : '';
+
+  return `${HEAD(patch)}
+
+const gem = data.gems[${id}]; // Gem
+const requirement = data.requirements[${id}]; // GemRequirement
+const scaling = data.scaling[${id}]; // GemScaling
+
+// Level ${level}, as the sheet shows it
+const at = requirement?.levels[${level}]; // GemLevel, if the curve has this level
+scaling?.levels.find((l) => l.level === ${level}); // GemLevelScaling, if the scaling has it
+scaling?.qualityStats; // GemStatLine[], at 20 quality
+
+// Its PNGs, under the file name the decoders key them by
+${artLine('icon', gem.icon)}
+${artLine('hoverImage', gem.hoverImage)}
+${artLine('itemArt', gem.itemArt)}${formula}`;
+}
+
+/** The calls behind the whole bundle: the extract, its two steps, the CLI and the tables it reads. */
+export function bundleCode(patch: string): string {
+  return `${HEAD(patch)}
+
+data.gems; // Record<string, Gem>
+data.requirements; // Record<string, GemRequirement>
+data.scaling; // Record<string, GemScaling>
+icons.report; // { packed, missing }: what buildGemIcons decoded and what it skipped
+
+// The same in two steps
+import { buildGemIcons, buildGems, GGPK_TABLES, stripBbcode } from '@poe2-toolkit/gem-extractor';
+const gems = await buildGems(source); // GemData
+const pngs = await buildGemIcons(source, gems); // GemIconsResult
+
+GGPK_TABLES; // the tables it reads, for a caller that decodes them itself
+stripBbcode('[Cold|Cold Damage]'); // 'Cold Damage', the markup the descriptions lose
+
+// Or the CLI: gems.json, gem_requirements.json, gem_scaling.json and icons/
+// poe2-gem-extract --patch latest --tables ./tables/English --cache ./.cache --out ./out/gems`;
+}

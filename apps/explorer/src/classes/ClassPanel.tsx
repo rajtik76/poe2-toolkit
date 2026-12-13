@@ -3,7 +3,7 @@ import type { Scene } from '@poe2-toolkit/tree-core';
 import type { TreeSource } from '../data/treeBundle';
 import { ASCENDANCY_HOW_IT_WORKS, CLASS_HOW_IT_WORKS, HUB_HOW_IT_WORKS } from '../docs/howItWorks';
 import { CaptionedJson } from '../inspector/CaptionedJson';
-import { DetailHead, DetailPanel, StageTabs } from '../inspector/StagePanel';
+import { DetailHead, DetailPanel, STAGE_TABS, StageTabs } from '../inspector/StagePanel';
 import type { Stages } from '../inspector/StagePanel';
 import { ArtStrip } from './ArtStrip';
 import { classCode } from './classCode';
@@ -99,7 +99,7 @@ export function ClassPanel(props: ClassPanelProps) {
   return (
     <DetailPanel drawing="classes" patch={props.source.patch}>
       <DetailHead badges={badges} title={title} onHide={props.onHide} />
-      <StageTabs stages={stages} />
+      <StageTabs tabs={STAGE_TABS} stages={stages} />
     </DetailPanel>
   );
 }

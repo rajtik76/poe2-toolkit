@@ -1,0 +1,230 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { App } from '../src/App';
+import type { Fetchers } from '../src/data/fetchers';
+import { byText, change, click, flush, render, unmountAll } from './dom';
+import { gemFiles } from './gemFixture';
+
+function fetchers(served: Record<string, unknown>): Fetchers {
+  return {
+    json: async (url) => {
+      if (!(url in served)) {
+        throw new Error(`missing ${url}`);
+      }
+
+      return served[url];
+    },
+    image: async () => ({}) as CanvasImageSource,
+  };
+}
+
+async function open(search = '', served = gemFiles()): Promise<HTMLElement> {
+  window.history.replaceState(null, '', `/?sheet=gems${search}`);
+  const host = render(<App base="/d" fetchers={fetchers(served)} />);
+  await flush();
+
+  return host;
+}
+
+const rows = (host: HTMLElement) => [...host.querySelectorAll('.gem-row .name')].map((row) => row.textContent);
+const heading = (host: HTMLElement) => host.querySelector('.detail h2')?.textContent;
+const tab = (host: HTMLElement, label: string) => byText(host, '[role=tab]', label);
+const caption = (host: HTMLElement) => host.querySelector('.detail .caption')?.textContent;
+const pre = (host: HTMLElement) => host.querySelector('.detail pre')?.textContent;
+const level = (host: HTMLElement) => host.querySelector<HTMLSelectElement>('.top-bar select');
+const chip = (host: HTMLElement, text: string) => [...host.querySelectorAll('.ui-chip')].find((c) => c.textContent === text);
+
+afterEach(() => window.history.replaceState(null, '', '/'));
+
+describe('GemsSheet', () => {
+  it('loads only the gems, marks the sheet and shows the patch', async () => {
+    window.history.replaceState(null, '', '/?sheet=gems');
+    const host = render(<App base="/d" fetchers={fetchers(gemFiles())} />);
+
+    expect(host.textContent).toContain('Loading the gems');
+    await flush();
+    expect(host.querySelector('.sheet-tab[aria-current=page]')?.textContent).toBe('03 Gems');
+    expect(host.querySelector('.patch .value')?.textContent).toBe('1.0.0.2');
+    expect(host.querySelector('.top-bar h1')?.textContent).toBe('Gems and skills');
+  });
+
+  it('says how to generate the data when it does not load, and ignores what settles after it unmounts', async () => {
+    const host = await open('', {});
+
+    expect(host.textContent).toContain('The gems data did not load: Error: missing /d/gems/meta.json');
+    expect(host.textContent).toContain('npm run data');
+    unmountAll();
+
+    window.history.replaceState(null, '', '/?sheet=gems');
+    render(<App base="/d" fetchers={fetchers(gemFiles())} />);
+    unmountAll();
+    await flush();
+  });
+});
+
+describe('GemsScreen', () => {
+  it('opens on the bundle: every gem by icon, the tour, the icon report and the code behind it', async () => {
+    const host = await open();
+
+    expect(rows(host)).toEqual(['Bare', 'Fire Attunement', 'Ice Nova', 'Spectre']);
+    expect(host.querySelector('.stats .ui-label')?.textContent).toBe('4 gems');
+    expect(host.querySelector('.panel-bar .ui-label')?.textContent).toBe('Gems · 4');
+    expect(heading(host)).toBe('Gem bundle');
+    expect(host.querySelector('.bundle-row')?.getAttribute('aria-current')).toBe('true');
+    expect(level(host)).toBeNull();
+    expect([...host.querySelectorAll('.toolkit-intro li strong')].map((li) => li.textContent)).toEqual([
+      '01 Gem',
+      '02 Requirements',
+      '03 Scaling',
+      '04 Code',
+      '05 Docs',
+    ]);
+    expect(pre(host)).toContain('"packed": 2');
+    expect(host.querySelectorAll('.detail pre')[1]?.textContent).toContain('extractGems(source)');
+    expect(host.querySelectorAll('.gem-grid li')).toHaveLength(4);
+    expect(host.querySelector('.gem-grid .gem-icon')?.tagName).toBe('SPAN');
+    expect(host.querySelector('.gem-grid [aria-label="Ice Nova"] img')?.getAttribute('src')).toBe(
+      '/d/gems/icons/Art/2DArt/SkillIcons/IceNova.png',
+    );
+  });
+
+  it('picks a gem by its icon, and goes back to the bundle from the list or the card', async () => {
+    const host = await open();
+
+    click(host.querySelector('.gem-grid [aria-label="Ice Nova"]'));
+    expect(heading(host)).toBe('Ice Nova');
+    expect(window.location.search).toBe('?sheet=gems&gem=SkillGemIceNova');
+    click(host.querySelector('.bundle-row'));
+    expect(heading(host)).toBe('Gem bundle');
+    expect(window.location.search).toBe('?sheet=gems');
+
+    // Closing the card keeps the search and the filters, as the bundle row does.
+    click(chip(host, 'active'));
+    click(host.querySelector('.gem-grid [aria-label="Ice Nova"]'));
+    click(host.querySelector('[aria-label="Close the gem, back to all gems"]'));
+    expect(heading(host)).toBe('Gem bundle');
+    expect(window.location.search).toBe('?sheet=gems');
+    expect([...host.querySelectorAll('.gem-grid button')].map((button) => button.getAttribute('aria-label'))).toEqual(['Bare', 'Ice Nova']);
+  });
+
+  it('shows a gem on its card and at each tab, at the level picked, and keeps both in the URL', async () => {
+    const host = await open();
+
+    click(byText(host, '.gem-row', 'Ice Nova'));
+    const card = () => host.querySelector('.gem-card')!;
+
+    expect(card().querySelector('h2')?.textContent).toBe('Ice Nova');
+    expect(card().querySelector('.gem-hover')?.getAttribute('src')).toBe(
+      '/d/gems/icons/Art/2DArt/UIImages/InGame/SmartHover/GemHoverImage/GemHoverImageIceNova.png',
+    );
+    expect(card().querySelector('.gem-tags')?.textContent).toBe('Spell, Cold');
+    expect(card().textContent).toContain('Deals 6 to 8 Cold Damage');
+    expect(card().textContent).toContain('20% more Damage');
+    expect(card().querySelector('.gem-description')?.textContent).toBe('Conjure a wave of ice.');
+    expect(host.querySelector('.detail .gem-key')?.textContent).toBe('SkillGemIceNova');
+    // The colour shows in its own colour, on the card and in the panel alike.
+    expect([...host.querySelectorAll('.ui-badge.gem-color-b')].map((badge) => badge.textContent)).toEqual(['color b', 'color b']);
+    expect([...host.querySelectorAll('.detail-head .ui-badge')].map((badge) => badge.textContent)).toEqual(['active', 'color b']);
+    expect(caption(host)).toContain('gems.json');
+    expect([...host.querySelectorAll('.art-strip span')].map((span) => span.textContent)).toEqual([
+      'Art/2DArt/SkillIcons/IceNova.png',
+      'Art/2DArt/UIImages/InGame/SmartHover/GemHoverImage/GemHoverImageIceNova.png',
+      'Art/2DItems/Gems/IceNova.png',
+    ]);
+
+    change(level(host), '20');
+    expect(window.location.search).toBe('?sheet=gems&gem=SkillGemIceNova&level=20');
+    expect(card().textContent).toContain('Deals 131 to 196 Cold Damage');
+    expect(card().textContent).toContain('Cold-Infused · game text');
+    expect([...card().querySelectorAll('.gem-fields')].map((fields) => fields.className)).toEqual(['gem-fields compact', 'gem-fields']);
+    expect([...card().querySelectorAll('.gem-fields dd')].map((dd) => dd.textContent)).toEqual(
+      ['90', '0', '0', '157', '74', '1', 'null', 'null', '12', '0'],
+    );
+
+    click(tab(host, 'Requirements'));
+    expect(caption(host)).toContain('GemRequirement');
+    expect(pre(host)).toContain('"requiredLevel": 90');
+    click(tab(host, 'Scaling'));
+    expect(caption(host)).toContain('at level 20');
+    expect(pre(host)).toContain('Cold-Infused');
+    expect(host.querySelectorAll('.detail pre')[1]?.textContent).toContain('Chilled');
+    click(tab(host, 'Code'));
+    expect(pre(host)).toContain('requirement?.levels[20]');
+    click(tab(host, 'Docs'));
+    expect(host.querySelectorAll('.how-it-works').length).toBeGreaterThan(5);
+    expect(host.querySelector('.how-it-works a')?.getAttribute('href')).toContain('packages/poe2-gem-extractor#');
+  });
+
+  it('keeps the asked level and shows the nearest one a gem has', async () => {
+    const host = await open('&gem=SkillGemIceNova&level=20');
+
+    click(byText(host, '.gem-row', 'Fire Attunement'));
+    // Its requirement curve reaches level 2, its scaling only level 1: the asked 20 shows as 2.
+    expect(level(host)?.value).toBe('2');
+    expect(host.querySelector('.gem-card')?.textContent).toContain('Requires · level 2');
+    expect(host.querySelector('.gem-card')?.textContent).not.toContain('Numbers');
+    // No skill icon: the card shows its item art.
+    expect(host.querySelector('.gem-card .gem-icon')?.getAttribute('src')).toBe('/d/gems/icons/Art/2DItems/Gems/Support/Fire.png');
+    expect(host.querySelector('.gem-card .gem-hover')).toBeNull();
+    expect(host.querySelector('.gem-card .gem-description')).toBeNull();
+    expect([...host.querySelectorAll('.art-strip span')].map((span) => span.textContent)).toEqual(['Art/2DItems/Gems/Support/Fire.png']);
+    click(tab(host, 'Code'));
+    expect(pre(host)).toContain('gemStatRequirement(at');
+    click(byText(host, '.gem-row', 'Bare'));
+    // A gem with no levels at all: no formula to show.
+    expect(pre(host)).not.toContain('gemStatRequirement(at');
+    click(tab(host, 'Gem'));
+    expect(host.querySelector('.art-strip')).toBeNull();
+    click(byText(host, '.gem-row', 'Ice Nova'));
+    expect(level(host)?.value).toBe('20');
+  });
+
+  it('shows a gem with no scaling from its requirement curve, and one with no levels at all', async () => {
+    const host = await open('&gem=SkillGemSummonSpectre');
+
+    expect([...level(host)!.options].map((option) => option.value)).toEqual(['1', '2']);
+    // One file under icon and itemArt shows once.
+    expect([...host.querySelectorAll('.art-strip span')].map((span) => span.textContent)).toEqual(['Art/2DItems/Gems/Spectre.png']);
+    expect(host.querySelector('.gem-card')?.textContent).not.toContain('Numbers');
+    click(tab(host, 'Scaling'));
+    expect(pre(host)).toBe('undefined');
+
+    click(byText(host, '.gem-row', 'Bare'));
+    expect(level(host)).toBeNull();
+    expect(host.querySelector('.gem-card .gem-fields')).toBeNull();
+    expect(host.querySelector('.gem-card .gem-tags')).toBeNull();
+  });
+
+  it('says so for a key the extract does not have', async () => {
+    const host = await open('&gem=Nope');
+
+    expect(heading(host)).toBe('No gem Nope');
+    expect(host.querySelector('.gem-grid')).not.toBeNull();
+  });
+
+  it('searches and filters by kind and colour, a chip toggling off again', async () => {
+    const host = await open();
+
+    change(host.querySelector('input[type=search]'), 'fire');
+    expect(rows(host)).toEqual(['Fire Attunement']);
+    change(host.querySelector('input[type=search]'), '');
+    click(chip(host, 'active'));
+    expect(rows(host)).toEqual(['Bare', 'Ice Nova']);
+    click(chip(host, 'g'));
+    expect(rows(host)).toEqual(['Bare']);
+    expect(chip(host, 'g')?.className).toBe('ui-chip gem-color gem-color-g');
+    expect(chip(host, 'active')?.className).toBe('ui-chip');
+    expect(host.querySelectorAll('.gem-grid li')).toHaveLength(1);
+    click(chip(host, 'active'));
+    click(chip(host, 'g'));
+    expect(rows(host)).toHaveLength(4);
+  });
+
+  it('hides and shows the gem list', async () => {
+    const host = await open();
+
+    click(host.querySelector('[aria-label="Hide the gem list"]'));
+    expect(host.querySelector('.gem-row')).toBeNull();
+    click(host.querySelector('[aria-label="Show the gem list"]'));
+    expect(host.querySelector('.gem-row')).not.toBeNull();
+  });
+});

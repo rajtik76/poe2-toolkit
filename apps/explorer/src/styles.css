@@ -473,6 +473,250 @@
   font: 400 12px var(--mono);
 }
 
+/* Gems sheet: the list with each gem's icon, the card or the icon grid on the canvas. */
+
+.gem-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.gem-filters .kinds {
+  margin-top: 0;
+}
+
+/* A gem's colour on its badge and its filter chip: the game's socket colours, deepened like --orange-deep so paper
+   text stays readable on them (5:1 and up); white takes ink text. */
+.gem-color-r {
+  --gem-tone: #a8322d;
+  --gem-text: var(--paper);
+}
+
+.gem-color-g {
+  --gem-tone: #2a6b37;
+  --gem-text: var(--paper);
+}
+
+.gem-color-b {
+  --gem-tone: #2d5fb0;
+  --gem-text: var(--paper);
+}
+
+.gem-color-w {
+  --gem-tone: var(--paper);
+  --gem-text: var(--ink);
+}
+
+.ui-badge.gem-color {
+  color: var(--gem-text);
+  background: var(--gem-tone);
+}
+
+.ui-chip.gem-color {
+  border-color: var(--gem-tone);
+}
+
+.ui-chip.gem-color::before {
+  width: 6px;
+  height: 6px;
+  content: '';
+  background: var(--gem-tone);
+}
+
+.ui-chip.gem-color[aria-pressed='true'] {
+  color: var(--gem-text);
+  background: var(--gem-tone);
+  border-color: var(--gem-tone);
+}
+
+.ui-chip.gem-color[aria-pressed='true']::before {
+  background: var(--orange);
+}
+
+.bundle-row {
+  flex: none;
+  height: 40px;
+  border-bottom: 1px solid var(--line-faint);
+}
+
+.gem-icon {
+  display: block;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  background: var(--ink-deep);
+  border: 1px solid var(--line-faint);
+}
+
+.gem-names {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.gem-names .id {
+  overflow: hidden;
+  font-size: 11px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.detail-title .gem-key {
+  margin-top: 4px;
+  font: 12px var(--mono);
+  overflow-wrap: anywhere;
+}
+
+/* The canvas scrolls on its own, like the tree pans: the bar and the panels stay put. */
+.gem-stage {
+  overflow-y: auto;
+  padding: 24px;
+}
+
+.gem-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gem-grid button {
+  display: block;
+  width: 100%;
+  padding: 0;
+  background: none;
+  border: 0;
+}
+
+.gem-grid .gem-icon {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}
+
+.gem-grid button:hover .gem-icon,
+.gem-grid button:focus-visible .gem-icon {
+  border-color: var(--orange);
+  outline: none;
+}
+
+.gem-card {
+  position: relative;
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 20px;
+  overflow: hidden;
+  background: var(--ink-deep);
+  border: 1px solid var(--line-faint);
+}
+
+/* Where the game paints it: behind the top right of the tooltip, fading out toward the text. The Gem tab shows the
+   file as it is. */
+.gem-hover {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 70%;
+  pointer-events: none;
+  opacity: 0.9;
+  mask-image: linear-gradient(to left, #000 50%, transparent), linear-gradient(to top, transparent, #000 50%);
+  mask-composite: intersect;
+}
+
+.gem-card > :not(.gem-hover) {
+  position: relative;
+}
+
+.gem-card-head {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.gem-card-head .gem-icon {
+  width: 72px;
+  height: 72px;
+}
+
+.gem-card-head > div {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Opaque, so it reads over the hover art behind it. */
+.gem-card-head .ui-icon-button {
+  background: var(--ink-deep);
+}
+
+.gem-card h2 {
+  margin: 8px 0 0;
+  font-size: 26px;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+}
+
+.gem-tags {
+  margin: 6px 0 0;
+  font: 12px var(--mono);
+  color: var(--soft);
+}
+
+.gem-fields {
+  margin-top: 16px;
+}
+
+.gem-fields dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px;
+  margin: 6px 0 0;
+  background: var(--line-faint);
+  border: 1px solid var(--line-faint);
+}
+
+.gem-fields dl > div {
+  flex: 1 1 140px;
+  padding: 6px 10px;
+  background: var(--ink-deep);
+}
+
+/* A few small numbers, as the requirements: one row, each as wide as it needs. */
+.gem-fields.compact dl {
+  flex-wrap: nowrap;
+}
+
+.gem-fields.compact dl > div {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.gem-fields dt {
+  font: 11px var(--mono);
+  color: var(--muted);
+}
+
+.gem-fields dd {
+  margin: 2px 0 0;
+  font: 500 14px var(--mono);
+}
+
+.gem-card .stat-block {
+  margin-top: 16px;
+  background: #000;
+}
+
+.gem-description {
+  margin: 16px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--soft);
+}
+
 /* Narrow screens (the same breakpoint as in ui.css): the page scrolls, and list, canvas and detail stack in that
    order instead of sitting side by side. */
 
@@ -601,5 +845,22 @@
   :is(.art-strip, .ui-code) {
     margin-right: 14px;
     margin-left: 14px;
+  }
+
+  .gem-stage {
+    padding: 12px;
+  }
+
+  .gem-card {
+    padding: 14px;
+  }
+
+  .gem-card-head .gem-icon {
+    width: 56px;
+    height: 56px;
+  }
+
+  .gem-card h2 {
+    font-size: 22px;
   }
 }

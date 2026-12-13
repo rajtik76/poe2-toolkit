@@ -149,8 +149,9 @@ the extractors.
 **[poe2-toolkit.rajtik.com](https://poe2-toolkit.rajtik.com)** is the toolkit's
 own reference viewer, the [`explorer`](./apps/explorer) app. It shows what the
 packages produce, raw: every passive node, class and ascendancy at each stage
-(the extractor's export, the core's data, the placed scene), the calls that get
-it, and how it works, with links into the docs and the source. It is rebuilt from
+(the extractor's export, the core's data, the placed scene), every gem with its
+requirements, per-level scaling and icons, the calls that get it, and how it
+works, with links into the docs and the source. It is rebuilt from
 this repository on every push and for every new game patch.
 
 A running instance of the passive tree built from these packages is also live at
@@ -199,7 +200,7 @@ published to npm.
 
 | App | What it does | Status |
 | --- | --- | --- |
-| [`explorer`](./apps/explorer) | Reference viewer: shows what the packages produce, raw, stage by stage, with the code that gets it. Live at [poe2-toolkit.rajtik.com](https://poe2-toolkit.rajtik.com). | Passive tree and Classes sheets built; gems, items and search next |
+| [`explorer`](./apps/explorer) | Reference viewer: shows what the packages produce, raw, stage by stage, with the code that gets it. Live at [poe2-toolkit.rajtik.com](https://poe2-toolkit.rajtik.com). | Passive tree, Classes and Gems sheets built; items and search next |
 
 ## How it fits together
 

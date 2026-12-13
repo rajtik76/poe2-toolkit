@@ -18,7 +18,9 @@
     "paths": {
       "@poe2-toolkit/tree-core/ggg": ["../../packages/poe2-tree-core/src/ggg/normalize.ts"],
       "@poe2-toolkit/tree-core": ["../../packages/poe2-tree-core/src/index.ts"],
-      "@poe2-toolkit/tree-react": ["../../packages/poe2-tree-react/src/index.ts"]
+      "@poe2-toolkit/tree-react": ["../../packages/poe2-tree-react/src/index.ts"],
+      "@poe2-toolkit/gem-extractor": ["../../packages/poe2-gem-extractor/src/index.ts"],
+      "@poe2-toolkit/ggpk/icon-file": ["../../packages/poe2-ggpk/src/iconFile/index.ts"]
     }
   },
   "include": ["src", "test", "vite.config.ts"]

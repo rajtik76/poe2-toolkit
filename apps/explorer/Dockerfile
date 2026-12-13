@@ -1,8 +1,8 @@
 # syntax=docker/dockerfile:1
 
-# The explorer as a static site, with the passive tree extracted while the image builds. The data comes from GGG's
-# patch CDN for the patch live at build time, so nothing from the game is ever committed. Build from the repo root
-# (the workspace and the extractors live there):
+# The explorer as a static site, with the passive tree and the gems extracted while the image builds. The data comes
+# from GGG's patch CDN for the patch live at build time, so nothing from the game is ever committed. Build from the repo
+# root (the workspace and the extractors live there):
 #
 #   docker build -f apps/explorer/Dockerfile .
 #
@@ -18,16 +18,16 @@ COPY . .
 
 RUN npm ci --no-audit --no-fund
 
-# Only the packages the tree needs: the extractor's CLI and the patch-version client run from their dist/. npm ci links
-# a workspace bin only when its target exists, so the bins are linked again once dist/ is there.
-RUN npm run build:tree && npm rebuild --ignore-scripts
+# Only the packages the sheets need: the extractors and the patch-version client run from their dist/. npm ci links a
+# workspace bin only when its target exists, so the bins are linked again once dist/ is there.
+RUN npm run build:tree && npm run build -w @poe2-toolkit/gem-extractor && npm rebuild --ignore-scripts
 
-# The GGPK tables the tree extractor reads, decoded for the live patch into .ggpk-extract/, then the tree with its art
-# into public/data/tree/.
+# The GGPK tables the tree and gem extractors read, decoded for the live patch into .ggpk-extract/, then the tree and the
+# gems with their art into public/data/.
 # setup.mjs keeps the tables when they are already for the live patch; the extract reads the bundles it has and
 # resets the cache only for a new patch, which the flag allows. The cache is locked, so two builds never share it.
 RUN --mount=type=cache,id=poe2-explorer-ggpk,target=/repo/.ggpk-extract,sharing=locked \
-    node scripts/golden-fixtures/setup.mjs --tables-from @poe2-toolkit/tree-extractor \
+    node scripts/golden-fixtures/setup.mjs --tables-from @poe2-toolkit/tree-extractor,@poe2-toolkit/gem-extractor \
     && npm run data -w @poe2-toolkit/explorer -- --allow-cache-reset
 
 RUN npm run build -w @poe2-toolkit/explorer

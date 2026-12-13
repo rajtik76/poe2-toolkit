@@ -15,6 +15,8 @@ export default defineConfig({
       { find: '@poe2-toolkit/tree-core/ggg', replacement: packageSource('poe2-tree-core/src/ggg/normalize.ts') },
       { find: '@poe2-toolkit/tree-core', replacement: packageSource('poe2-tree-core/src/index.ts') },
       { find: '@poe2-toolkit/tree-react', replacement: packageSource('poe2-tree-react/src/index.ts') },
+      // The gem sheet reads only types from the gem extractor, and from ggpk only the one browser-safe subpath.
+      { find: '@poe2-toolkit/ggpk/icon-file', replacement: packageSource('poe2-ggpk/src/iconFile/index.ts') },
     ],
   },
   test: {

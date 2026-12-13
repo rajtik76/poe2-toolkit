@@ -1,22 +1,21 @@
 /**
- * The short tour of the toolkit the detail panel shows before anything is picked. It walks the stage tabs in order,
- * since they are the chain of packages a node passes through, and points to the README's overview for the rest.
+ * The short tours the detail panel shows before anything is picked. Each walks its sheet's tabs in order, one line a
+ * tab, and points to the README section with the rest, so the depth stays in the toolkit's own docs.
  */
 
-import type { StageKey } from '../inspector/StagePanel';
+import { GEM_TABS } from '../gems/gemTabs';
+import type { GemTabKey } from '../gems/gemTabs';
+import { STAGE_TABS } from '../inspector/StagePanel';
 import { TOOLKIT_REPO } from '../shell/links';
+import type { Tab } from '../ui/Tabs';
 
-export const INTRO_TEXT =
-  "The toolkit reads the game straight from GGG's patch server and ships none of its data. Pick a node and its tabs follow it down the chain of packages:";
-
-/** What each stage tab shows, one line per tab. */
-export const STAGE_INTRO: Record<StageKey, string> = {
-  extractor: 'tree-extractor pulls the passive tree and its sprite atlases out of the game files, through ggpk.',
-  core: "normalizeGggTree turns that export into tree-core's typed model.",
-  scene: 'buildScene places and sizes every node, edge and background pattern. tree-react only draws this scene.',
-  code: 'The calls that produce each stage.',
-  docs: 'How the toolkit gets the object, with the README section and the source file behind it.',
-};
+export interface Intro {
+  text: string;
+  /** The sheet's tabs, each with the line that says what it shows. */
+  tabs: readonly (Tab<string> & { line: string })[];
+  /** The README section with the full story: its URL and its title. */
+  link: { href: string; label: string };
+}
 
 /** The root README's section that draws the whole toolkit. */
 export const INTRO_README = { anchor: 'how-it-fits-together', label: 'How it fits together' } as const;
@@ -24,3 +23,35 @@ export const INTRO_README = { anchor: 'how-it-fits-together', label: 'How it fit
 export function introReadmeUrl(): string {
   return `${TOOLKIT_REPO}#${INTRO_README.anchor}`;
 }
+
+/** What each stage tab shows, one line per tab. */
+const STAGE_LINES: Record<(typeof STAGE_TABS)[number]['key'], string> = {
+  extractor: 'tree-extractor pulls the passive tree and its sprite atlases out of the game files, through ggpk.',
+  core: "normalizeGggTree turns that export into tree-core's typed model.",
+  scene: 'buildScene places and sizes every node, edge and background pattern. tree-react only draws this scene.',
+  code: 'The calls that produce each stage.',
+  docs: 'How the toolkit gets the object, with the README section and the source file behind it.',
+};
+
+/** The tree sheet's tour: the stage tabs are the chain of packages a node passes through. */
+export const TREE_INTRO: Intro = {
+  text: "The toolkit reads the game straight from GGG's patch server and ships none of its data. Pick a node and its tabs follow it down the chain of packages:",
+  tabs: STAGE_TABS.map((tab) => ({ ...tab, line: STAGE_LINES[tab.key] })),
+  link: { href: introReadmeUrl(), label: INTRO_README.label },
+};
+
+/** What each gem tab shows, one line per tab. */
+const GEM_LINES: Record<GemTabKey, string> = {
+  gem: 'gems.json: the gem as one flat record, its text, tags, weights and art references.',
+  requirements: 'gem_requirements.json: what each gem level requires.',
+  scaling: "gem_scaling.json: the tooltip's numbers and stat lines at each gem level, quality at 20.",
+  code: 'The calls that produce each tab, and the icons.',
+  docs: 'How the extractor gets it, with the README section and DATA.md behind it.',
+};
+
+/** The gems sheet's tour: one extractor, three maps under one key per gem, and the icons. */
+export const GEMS_INTRO: Intro = {
+  text: "gem-extractor reads every gem from GGG's patch server and returns three maps under the same key per gem, plus the icons. Pick a gem and its tabs show each:",
+  tabs: GEM_TABS.map((tab) => ({ ...tab, line: GEM_LINES[tab.key] })),
+  link: { href: `${TOOLKIT_REPO}/tree/main/packages/poe2-gem-extractor#the-contract`, label: "gem-extractor's README" },
+};

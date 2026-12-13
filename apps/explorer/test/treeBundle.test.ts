@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ATLAS_NAMES, browserFetchers, centreArtUrl, loadTreeResources, loadTreeSource } from '../src/data/treeBundle';
-import type { Fetchers } from '../src/data/treeBundle';
+import { browserFetchers } from '../src/data/fetchers';
+import type { Fetchers } from '../src/data/fetchers';
+import { ATLAS_NAMES, centreArtUrl, loadTreeResources, loadTreeSource } from '../src/data/treeBundle';
 import { classesJson, rawTree } from './fixture';
 
 function fetchers(files: Record<string, unknown>): Fetchers & { image: ReturnType<typeof vi.fn> } {

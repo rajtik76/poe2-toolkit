@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { NodeKind } from '@poe2-toolkit/tree-core';
 import { describe, expect, it } from 'vitest';
+import * as GEM_NOTES from '../src/docs/gemNotes';
 import {
   ASCENDANCY_HOW_IT_WORKS,
   CLASS_HOW_IT_WORKS,
@@ -14,7 +15,7 @@ import {
   sourceUrl,
 } from '../src/docs/howItWorks';
 import type { HowItWorks } from '../src/docs/howItWorks';
-import { INTRO_README, introReadmeUrl } from '../src/docs/toolkitIntro';
+import { GEMS_INTRO, INTRO_README, introReadmeUrl } from '../src/docs/toolkitIntro';
 
 const REPO = fileURLToPath(new URL('../../../', import.meta.url));
 const TREE_CORE = `${REPO}packages/poe2-tree-core/`;
@@ -87,5 +88,29 @@ describe('the tour of the toolkit', () => {
   it('points at a heading that exists in the root README', () => {
     expect(anchorsIn('README.md')).toContain(INTRO_README.anchor);
     expect(introReadmeUrl()).toBe('https://github.com/rajtik76/poe2-toolkit#how-it-fits-together');
+  });
+});
+
+describe('the notes of the gems sheet', () => {
+  const notes = Object.values(GEM_NOTES).filter((value): value is HowItWorks => typeof value === 'object');
+  const gemReadme = anchorsIn('packages/poe2-gem-extractor/README.md');
+
+  it("point at a heading of gem-extractor's README, a source file and further reading that exist", () => {
+    expect(notes.length).toBeGreaterThan(5);
+
+    for (const note of notes) {
+      expect(gemReadme).toContain(note.readme);
+      expect(readmeUrl(note)).toBe(`https://github.com/rajtik76/poe2-toolkit/tree/main/packages/poe2-gem-extractor#${note.readme}`);
+      expect(existsSync(`${REPO}packages/poe2-gem-extractor/src/${note.source}`)).toBe(true);
+
+      for (const link of note.also ?? []) {
+        const [file = '', anchor] = link.path.split('#');
+        expect(anchorsIn(file)).toContain(anchor);
+      }
+    }
+  });
+
+  it('point the tour at a heading of the README', () => {
+    expect(gemReadme).toContain(GEMS_INTRO.link.href.split('#')[1]);
   });
 });

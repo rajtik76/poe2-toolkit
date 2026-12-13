@@ -1,27 +1,26 @@
-import { STAGE_TABS } from '../inspector/StagePanel';
 import { ExternalLink } from '../ui/ExternalLink';
 import { Label } from '../ui/Label';
 import { Numbered } from '../ui/Numbered';
-import { INTRO_README, INTRO_TEXT, STAGE_INTRO, introReadmeUrl } from './toolkitIntro';
+import type { Intro } from './toolkitIntro';
 
-/** The tour of the toolkit, for the detail panel while nothing is picked. */
-export function ToolkitIntroBlock() {
+/** A sheet's tour of the toolkit, for the detail panel while nothing is picked. */
+export function ToolkitIntroBlock({ intro }: { intro: Intro }) {
   return (
     <section className="toolkit-intro" aria-label="How the toolkit works">
       <Label>How the toolkit works</Label>
-      <p>{INTRO_TEXT}</p>
+      <p>{intro.text}</p>
       <ol>
-        {STAGE_TABS.map((tab) => (
+        {intro.tabs.map((tab) => (
           <li key={tab.key}>
             <strong>
               <Numbered number={tab.number}>{tab.label}</Numbered>
             </strong>
-            <span>{STAGE_INTRO[tab.key]}</span>
+            <span>{tab.line}</span>
           </li>
         ))}
       </ol>
       <p className="how-links">
-        <ExternalLink href={introReadmeUrl()}>{INTRO_README.label}</ExternalLink>
+        <ExternalLink href={intro.link.href}>{intro.link.label}</ExternalLink>
       </p>
     </section>
   );

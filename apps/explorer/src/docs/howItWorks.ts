@@ -9,23 +9,24 @@ import { TOOLKIT_REPO } from '../shell/links';
 
 export interface HowItWorks {
   text: string;
-  /** The README section, by its anchor in tree-core's README. */
+  /** The package the note is about, by its folder under packages/; tree-core when absent. */
+  pkg?: string;
+  /** The README section, by its anchor in the package's README. */
   readme: string;
-  /** The file under tree-core's src/ that computes it. */
+  /** The file under the package's src/ that computes it. */
   source: string;
   /** Further reading elsewhere in the repo: a path from its root, with an anchor if any. */
   also?: readonly { label: string; path: string }[];
 }
 
-const README = `${TOOLKIT_REPO}/tree/main/packages/poe2-tree-core`;
-const SOURCE = `${TOOLKIT_REPO}/blob/main/packages/poe2-tree-core/src`;
+const TREE_CORE = 'poe2-tree-core';
 
 export function readmeUrl(note: HowItWorks): string {
-  return `${README}#${note.readme}`;
+  return `${TOOLKIT_REPO}/tree/main/packages/${note.pkg ?? TREE_CORE}#${note.readme}`;
 }
 
 export function sourceUrl(note: HowItWorks): string {
-  return `${SOURCE}/${note.source}`;
+  return `${TOOLKIT_REPO}/blob/main/packages/${note.pkg ?? TREE_CORE}/src/${note.source}`;
 }
 
 /** A further-reading link's page on GitHub. */

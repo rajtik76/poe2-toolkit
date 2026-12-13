@@ -1,0 +1,100 @@
+#!/usr/bin/env node
+// Writes the data the explorer serves into public/data/ (gitignored): each extractor's own output, as is, plus
+// meta.json with the patch it came from. Nothing from the game is committed.
+//
+//   public/data/tree/  tree-extractor's CLI output: data.json, classes.json, the atlases and the centre art
+//   public/data/gems/  extractGems: gems.json, gem_requirements.json, gem_scaling.json, icons/, and report.json
+//                      with the icon report the CLI only prints
+//
+//   npm run data -w @poe2-toolkit/explorer
+//
+// It reuses the decoded GGPK tables and the bundle cache in .ggpk-extract/ (POE2_GGPK_EXTRACT overrides the path),
+// so run "node scripts/golden-fixtures/setup.mjs" from the repo root first on a fresh machine, and "npm run build"
+// for the extractors.
+
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const APP_DIR = fileURLToPath(new URL('../', import.meta.url));
+const REPO_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
+const EXTRACT_DIR = process.env.POE2_GGPK_EXTRACT ?? join(REPO_ROOT, '.ggpk-extract');
+const DATA_DIR = join(APP_DIR, 'public/data');
+const TREE_CLI = join(REPO_ROOT, 'node_modules/.bin/poe2-tree-extract');
+
+const allowCacheReset = process.argv.includes('--allow-cache-reset');
+
+function fail(message) {
+  console.error(message);
+  process.exit(1);
+}
+
+const configPath = join(EXTRACT_DIR, 'config.json');
+
+if (!existsSync(configPath)) {
+  fail(`No GGPK extract at ${EXTRACT_DIR}. Run "node scripts/golden-fixtures/setup.mjs" from the repo root first.`);
+}
+
+// The tables were decoded from this patch, so the bundles must come from the same one.
+const { patch } = JSON.parse(readFileSync(configPath, 'utf8'));
+const tablesDir = join(EXTRACT_DIR, 'tables/English');
+const cacheDir = join(EXTRACT_DIR, '.cache');
+
+// The bundle loader deletes the whole cache when it has no folder for the requested patch. Refuse rather than throw
+// away hundreds of MB that would have to come back from the CDN; a build server with a fresh cache passes the flag.
+const cached = existsSync(cacheDir) ? readdirSync(cacheDir) : [];
+
+if (cached.length > 0 && !cached.includes(patch) && !allowCacheReset) {
+  fail(
+    `The bundle cache holds ${cached.join(', ')}, not ${patch}. Opening it would wipe it.\n` +
+      'Re-run setup.mjs for the live patch, or pass --allow-cache-reset to download it again.',
+  );
+}
+
+if (!existsSync(TREE_CLI)) {
+  fail('poe2-tree-extract not found. Run "npm run build" from the repo root first.');
+}
+
+/** An empty output folder for one sheet's data. */
+function freshDir(name) {
+  const dir = join(DATA_DIR, name);
+
+  rmSync(dir, { recursive: true, force: true });
+  mkdirSync(dir, { recursive: true });
+
+  return dir;
+}
+
+function writeJson(dir, name, value) {
+  writeFileSync(join(dir, name), `${JSON.stringify(value)}\n`);
+}
+
+const treeDir = freshDir('tree');
+
+execFileSync(
+  'node',
+  [TREE_CLI, '--patch', patch, '--tables', tablesDir, '--cache', cacheDir, '--out', treeDir],
+  { stdio: 'inherit' },
+);
+writeJson(treeDir, 'meta.json', { patch });
+
+// Imported here, not on top: they resolve to dist/, and the check above says how to get it when it is missing.
+const { createCdnSource } = await import('@poe2-toolkit/ggpk');
+const { writeIconTree } = await import('@poe2-toolkit/ggpk/cli');
+const { extractGems } = await import('@poe2-toolkit/gem-extractor');
+
+const gemsDir = freshDir('gems');
+const { data, icons } = await extractGems(await createCdnSource({ patch, tablesDir, cacheDir }));
+
+writeJson(gemsDir, 'gems.json', data.gems);
+writeJson(gemsDir, 'gem_requirements.json', data.requirements);
+writeJson(gemsDir, 'gem_scaling.json', data.scaling);
+writeJson(gemsDir, 'report.json', icons.report);
+writeJson(gemsDir, 'meta.json', { patch });
+writeIconTree(join(gemsDir, 'icons'), icons.icons);
+
+console.log(
+  `\nPatch ${patch} written to ${DATA_DIR}: the tree, ${Object.keys(data.gems).length} gems, ` +
+    `${icons.report.packed} gem icons (${icons.report.missing} missing)`,
+);

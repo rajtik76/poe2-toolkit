@@ -23,8 +23,8 @@ same gap in its own code.
 ## Run it
 
 ```sh
-npm run build                            # once, for the extractor's CLI
-npm run data -w @poe2-toolkit/explorer   # writes public/data/tree/ (gitignored)
+npm run build                            # once, for the extractors
+npm run data -w @poe2-toolkit/explorer   # writes public/data/tree/ and public/data/gems/ (gitignored)
 npm run dev -w @poe2-toolkit/explorer
 ```
 
@@ -71,11 +71,13 @@ leaves the last good site up and is not retried until the next push or patch.
 ## Screens
 
 The screens are numbered like the sheets of a drawing set; `?sheet=classes`
-picks the second. Both built sheets share one layout (`SheetScreen`): the bar on
+picks the second. Every built sheet shares one layout (`SheetScreen`): the bar on
 top, then a list, the drawing and the detail panel. The detail panel shows the
 picked object at each stage, the calls that produce it, and a Docs tab: a few
-sentences on how the toolkit gets it, linked to the section of tree-core's
-README and to the source file. The open tab stays as you pick another object.
+sentences on how the toolkit gets it, linked to the section of the package's
+README (and DATA.md) and to the source file. The open tab stays as you pick
+another object. Each sheet loads only its own data: the tree sheets
+`data/tree/`, the gems sheet `data/gems/`.
 
 1. **Passive tree.** One node at its three stages: the extractor's
    `ExportNode`, the `TreeNode` after `normalizeGggTree`, and the `PlacedNode`
@@ -102,20 +104,34 @@ README and to the source file. The open tab stays as you pick another object.
      (`ExportClass`, `ClassDef`, its `ClassAnchor`) or an ascendancy (its
      export, `AscendancyDef`, where its disc lands), each with the images
      `hubArt` names. The pick is in the URL (`?sheet=classes&class=0&ascendancy=Lich`).
-3. Gems, 4. Items, 5. Search across everything: next.
+3. **Gems and skills.** Everything gem-extractor returns: the three maps it
+   files each gem in under one key, and the icons.
+   - Left, the bundle, then every gem by name with its icon and key: search by
+     name, name template, key or tag, filter by kind and colour.
+   - Middle, the bundle as every listed gem's icon; a picked gem as one card:
+     its hover art, icon, tags, what the picked level requires, the level's
+     numbers and stat lines (each further stat set under its label), the
+     quality bonus and the description, each value as the data has it.
+   - Right, the bundle (the icon report, which the CLI only prints, and the
+     calls behind it all) or a gem: `Gem` with its PNGs, `GemRequirement`,
+     `GemLevelScaling` at the picked level with the quality bonus, the code and
+     the notes. The bar picks the gem level; gem and level are in the URL
+     (`?sheet=gems&gem=SkillGemIceNova&level=20`).
+4. Items, 5. Search across everything: next.
 
 ## Code layout
 
 | Path | What |
 | --- | --- |
-| `src/data/` | Loading the extractor's output (`meta.json`, `data.json`, `classes.json`, atlases) and normalising it with tree-core. `classes.ts` is the one way the screens read the classes. |
+| `src/data/` | Loading the extractors' output (the tree's `meta.json`, `data.json`, `classes.json` and atlases, normalised with tree-core; the gems' three maps and icon report) and where their images are served. `classes.ts` is the one way the screens read the classes. |
 | `src/tree/` | The tree screen: search and filter helpers, the URL state, the code sample, its components. |
+| `src/gems/` | The gems screen: search and filters, the pick and its URL state, the card, the icon grid, the detail panel, the code sample. |
 | `src/classes/` | The classes screen: the pick and its URL state, the class list, the detail panel, the code sample. |
 | `src/inspector/` | The JSON and code views, the tokenizer that colours them, and the stage panel both screens use. |
-| `src/docs/` | The Docs tab: the notes per kind of object and their links into tree-core's README and source. |
+| `src/docs/` | The Docs tab: the notes per kind of object and their links into each package's README, DATA.md and source, and the tours shown before a pick. |
 | `src/shell/` | The sheets, their shared layout and bar, the navigation, the footer and the outbound links. |
 | `src/ui/` | Shared controls and their styles, used by every screen. |
-| `scripts/extract-tree.mjs` | Writes `public/data/tree/` from the GGPK extract. |
+| `scripts/extract-data.mjs` | Writes `public/data/tree/` and `public/data/gems/` from the GGPK extract. |
 | `Dockerfile`, `nginx.conf` | The production image: extraction at build time, static nginx. |
 
 ## UI
@@ -128,10 +144,12 @@ fonts as CSS variables. `src/ui/` holds the shared controls: `Field`, `Label`,
 `ui-` prefix. A screen builds from those and adds only its layout to
 `src/styles.css`.
 
-Two colour rules worth keeping:
+Three colour rules worth keeping:
 
 - Small text never sits on the saturated brand orange `#FF6A00`; it reads
   poorly there. A filled badge uses the deeper `--orange-deep` instead.
+- A gem's colour (`r`, `g`, `b`, `w`) shows in that colour, on its badge and
+  its filter chip, deepened the same way so paper text stays readable.
 - JSON and code use a classic editor colour scheme on an opaque ground, apart
   from the brand colours, so data reads as code.
 

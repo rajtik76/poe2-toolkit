@@ -1,7 +1,8 @@
 import type { RenderResources } from '@poe2-toolkit/tree-react';
 import { useEffect, useState } from 'react';
+import type { Fetchers } from './fetchers';
 import { loadTreeResources, loadTreeSource } from './treeBundle';
-import type { Fetchers, TreeSource } from './treeBundle';
+import type { TreeSource } from './treeBundle';
 
 export interface TreeState {
   source: TreeSource | null;
