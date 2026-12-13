@@ -4,8 +4,12 @@
  */
 
 const DDS = /\.dds$/i;
+const PNG = /\.png$/i;
 
-/** A DDS path with its extension swapped for `.png`; a UIImages sprite name, which has none, with `.png` added. */
+/**
+ * A DDS path with its extension swapped for `.png`; a UIImages sprite name, which has none, with `.png` added. A name
+ * that already ends in `.png` comes back as it is, so applying it twice is safe.
+ */
 export function iconFile(reference: string): string {
-  return `${reference.replace(DDS, '')}.png`;
+  return PNG.test(reference) ? reference : `${reference.replace(DDS, '')}.png`;
 }

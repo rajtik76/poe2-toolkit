@@ -14,6 +14,12 @@ describe('iconFile', () => {
     );
   });
 
+  it('leaves a name that already ends in .png as it is, so applying it twice is safe', () => {
+    expect(iconFile('Art/a.png')).toBe('Art/a.png');
+    expect(iconFile('Art/a.PNG')).toBe('Art/a.PNG');
+    expect(iconFile(iconFile('Art/a.dds'))).toBe('Art/a.png');
+  });
+
   it('touches .dds only at the very end', () => {
     expect(iconFile('Art/a.dds/b')).toBe('Art/a.dds/b.png');
   });
