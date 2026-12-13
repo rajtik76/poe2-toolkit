@@ -12,9 +12,23 @@ versions follow [Semantic Versioning](https://semver.org/).
   of Building's `naturalMaxLevel` (its progression's `ItemExperiencePerLevel`
   rows, 1 for a support), 20 for a skill gem in 1.0 (#22).
 - `GemScaling.range`: the stat lines from the first level to `maxLevel` as one
-  range, each changing number as `(low-high)`, for the first stat set and the
-  further ones, rendered as Path of Building renders a granted skill (#23).
-  Needs `@poe2-toolkit/ggpk` `^1.7.0` for `renderRange`.
+  range, each changing number as `(first-last)`, for the first stat set and the
+  further ones, rendered as Path of Building renders a granted skill (#23). A
+  line the game shows at one level only keeps that level's text. Needs
+  `@poe2-toolkit/ggpk` `^1.7.0` for `renderRange`.
+- `GemLevelScaling.costs`: what a level costs, resource by resource
+  (`CostTypes`), each amount divided as the game divides it and with the game's
+  text ("81 Mana", "6 Mana per second"); `costMultiplier` and
+  `reservationMultiplier`, a support's multipliers. `reservation` is documented
+  as a flat Spirit reservation (#24).
+- `GemScaling.qualityRange`: the quality bonus from 0 to 20 quality,
+  `"Chains +(0-2) times"`, as Path of Building shows it (#25).
+
+### Changed
+
+- The source must now serve the `CostTypes` table and the
+  `GrantedEffects.CostTypes` and `GrantedEffectsPerLevel.ReservationMultiplier`
+  columns (`GGPK_TABLES` lists every table).
 
 ## [2.5.0] - 2026-12-13
 

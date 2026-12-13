@@ -189,11 +189,20 @@ resource side:
 | Column | Meaning |
 |---|---|
 | `GrantedEffect`, `Level` | the effect row and the gem level (1 to 40 for 644 live gems, one row for 696) |
-| `CostAmounts` | list of costs; the first is the mana (or other) cost shown (Arc: 8 at level 1, 494 at level 40) |
+| `CostAmounts` | the costs, one per entry of `GrantedEffects.CostTypes`, in the same order (Arc: 8 Mana at level 1, 494 at level 40) |
+| `CostMultiplier`, `ReservationMultiplier` | a support's multipliers in percent, 100 for none (Acceleration: cost 120) |
 | `AttackTime` | milliseconds. Nonzero for attack skills, 0 for spells |
 | `Cooldown` | milliseconds, 0 for none |
-| `Reservation` | spirit reserved, 0 for none |
+| `Reservation` | a flat Spirit reservation, 0 for none. A percentage (a Companion's) comes from the bound monster, not from here |
 | `ActorLevel` | a float (Arc level 2 is 3.452), not the character level a player needs. Not used |
+
+What each cost is paid in comes from `GrantedEffects.CostTypes`, a list into
+`CostTypes`: its `Id` (`Mana`, `Life`, `Rage`, `ManaPercent`,
+`ManaPerMinute`, ...), the game's `FormatText` (`{0} Mana`,
+`{0} Mana per second`) and a `Divisor` the amount is divided by (60 for a
+per-minute cost, which the text shows per second). 14 skills in 1.0.0.2 pay two
+resources at once (Volcano: Mana and Mana per second). Shield Block and Parry
+list Mana at 0, which the game shows as no cost.
 
 `GrantedEffectStatSetsPerLevel` is keyed by the **stat set** and the column
 `GemLevel`:

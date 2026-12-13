@@ -58,7 +58,8 @@ const TABLES: Record<string, TableRow[]> = {
     { Description: '[Cold] shard', Icon_DDSFile: 'Art/2DArt/SkillIcons/frostbolt.dds', StatDescription: SKILL },
   ],
   GrantedEffects: [
-    { ActiveSkill: 0, StatSet: 0, AdditionalStatSets: [2, 3], CastTime: 800 },
+    // Fireball costs Mana and Mana per minute (paid per second); the third type has no row, the zero amount is dropped.
+    { ActiveSkill: 0, StatSet: 0, AdditionalStatSets: [2, 3], CastTime: 800, CostTypes: [0, 1, 9, 0] },
     { ActiveSkill: null, IsSupport: true },
     { ActiveSkill: 1, StatSet: 1, CastTime: 0 },
     // Reuses StatSet 0 but has no GrantedEffectQualityStats row of its own.
@@ -73,6 +74,7 @@ const TABLES: Record<string, TableRow[]> = {
     { GrantedEffect: 4, SupportText: 'Supports spells', GemTags: [] },
   ],
   GemTags: [{ Name: 'Fire' }, { Name: '[AoESkill|AoE]' }],
+  CostTypes: [{ Id: 'Mana', FormatText: '{0} Mana', Divisor: 1 }, { Id: 'ManaPerMinute', FormatText: '{0} Mana per second ', Divisor: 60 }],
   // Fireball's item texture, and an empty one for Added Fire.
   ItemVisualIdentity: [{ DDSFile: 'Art/2DItems/Gems/Fireball.dds' }, { DDSFile: '' }],
   SkillGems: [
@@ -103,8 +105,8 @@ const TABLES: Record<string, TableRow[]> = {
     { ItemExperienceType: 1, ItemCurrentLevel: 2, Level: 3 },
   ],
   GrantedEffectsPerLevel: [
-    { GrantedEffect: 0, Level: 1, ActorLevel: 1, CostAmounts: [8], AttackTime: 0 },
-    { GrantedEffect: 0, Level: 2, ActorLevel: 10.5, CostAmounts: [10], AttackTime: 0, Cooldown: 4000 },
+    { GrantedEffect: 0, Level: 1, ActorLevel: 1, CostAmounts: [8, 270, 5, 0], AttackTime: 0, CostMultiplier: 100, ReservationMultiplier: 100 },
+    { GrantedEffect: 0, Level: 2, ActorLevel: 10.5, CostAmounts: [10], AttackTime: 0, Cooldown: 4000, CostMultiplier: 120, ReservationMultiplier: 90 },
     { GrantedEffect: 2, Level: 1, ActorLevel: 1, AttackTime: 900, Reservation: 50 },
     { GrantedEffect: 2, Level: 2, ActorLevel: 5, AttackTime: 0, Cooldown: 0, Reservation: 0 },
     // No GrantedEffect: skipped by the per-level index build (map-build guard).
@@ -273,6 +275,28 @@ describe('buildGems', () => {
     // A single level in reach: no range.
     expect(scaling.FrostBolt).toBeDefined();
     expect(scaling.FrostBolt?.range).toBeUndefined();
+  });
+
+  it('gives each level its costs by resource, divided and worded as the game does, and the multipliers', async () => {
+    const { scaling } = await buildGems(fakeSource());
+    const [first, second] = scaling.Fireball!.levels;
+
+    expect(first?.costs).toEqual([
+      { resource: 'Mana', amount: 8, text: '8 Mana' },
+      { resource: 'ManaPerMinute', amount: 4.5, text: '4.5 Mana per second' },
+    ]);
+    expect(first).toMatchObject({ cost: 8, costMultiplier: null, reservationMultiplier: null });
+    expect(second?.costs).toEqual([{ resource: 'Mana', amount: 10, text: '10 Mana' }]);
+    expect(second).toMatchObject({ costMultiplier: 120, reservationMultiplier: 90 });
+    // No per-level row at all: no costs, no multipliers.
+    expect(scaling.IceBolt!.levels.find((level) => level.level === 3)).toMatchObject({ costs: [], costMultiplier: null });
+  });
+
+  it('gives the quality bonus as a range from 0 to 20 quality, beside its 20-quality lines', async () => {
+    const { scaling } = await buildGems(fakeSource());
+
+    expect(scaling.Fireball?.qualityRange).toEqual(['Quality Stat Test +(0-1)']);
+    expect(scaling.AddedFire?.qualityRange ?? []).toEqual([]);
   });
 
   it('names the tooltip art every gem is drawn with, as a copy of GEM_TOOLTIP_ART', async () => {

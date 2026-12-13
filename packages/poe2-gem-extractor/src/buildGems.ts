@@ -103,13 +103,31 @@ export interface GemStatLine {
   max: number;
 }
 
+/** One resource a skill costs at a level, as `GrantedEffects.CostTypes` and `CostAmounts` hold it pairwise. */
+export interface GemCost {
+  /** `CostTypes.Id`: `Mana`, `Life`, `ES`, `Rage`, `Ward`, a `...Percent`, or a `...PerMinute` paid every second. */
+  resource: string;
+  /** The amount divided by `CostTypes.Divisor` (60 for a per-minute cost, giving it per second), to 2 decimals as Path of Building rounds it. */
+  amount: number;
+  /** `CostTypes.FormatText` with the amount filled in: "7 Mana", "4.5 Mana per second". */
+  text: string;
+}
+
 export interface GemLevelScaling {
   level: number;
+  /** The first amount of `CostAmounts`, as the table holds it. `costs` says what each amount is paid in. */
   cost: number | null;
+  /** Every resource the skill costs at this level, in the game's order; a zero amount left out, so empty for a skill that costs nothing. */
+  costs: GemCost[];
   /** Spells read `GrantedEffects.CastTime`; attack skills read the per-level `AttackTime` when nonzero. */
   castTime: number | null;
   cooldown: number | null;
+  /** A flat Spirit reservation (`GrantedEffectsPerLevel.Reservation`), Path of Building's "Reservation: X Spirit". */
   reservation: number | null;
+  /** `CostMultiplier` in percent where it is not 100: a support's "Cost Multiplier: 120%". */
+  costMultiplier: number | null;
+  /** `ReservationMultiplier` in percent where it is not 100: a support's "Reservation Multiplier: 120%". */
+  reservationMultiplier: number | null;
   spellCritChance: number;
   attackCritChance: number;
   stats: GemStatLine[];
@@ -144,6 +162,8 @@ export interface GemScaling {
   range?: GemStatRange;
   /** Bonus lines per point of quality, resolved at quality 20 (`min` is the value at quality 0). */
   qualityStats: GemStatLine[];
+  /** The same bonuses as a range from 0 to 20 quality, each as `(0-x)`: "Chains +(0-2) times". */
+  qualityRange: string[];
 }
 
 export interface GemData {
@@ -175,6 +195,7 @@ interface ItemVisualIdentityRow { DDSFile?: string }
 interface GemEffectRow { GrantedEffect?: number | null; SupportText?: string; GemTags?: number[] }
 interface GrantedEffectRow {
   ActiveSkill?: number | null;
+  CostTypes?: number[];
   IsSupport?: boolean;
   StatSet?: number | null;
   AdditionalStatSets?: number[];
@@ -197,7 +218,11 @@ interface GrantedEffectPerLevelRow {
   AttackTime?: number;
   Cooldown?: number;
   Reservation?: number;
+  CostMultiplier?: number;
+  ReservationMultiplier?: number;
 }
+
+interface CostTypeRow { Id?: string; FormatText?: string; Divisor?: number }
 
 interface GrantedEffectStatSetRow {
   Label?: number | null;
@@ -312,6 +337,24 @@ export async function buildGems(source: GgpkSource): Promise<GemData> {
   const Stats = (await source.table('Stats')) as StatRow[];
   const ItemExperiencePerLevel = (await source.table('ItemExperiencePerLevel')) as ItemExperiencePerLevelRow[];
   const ItemVisualIdentity = (await source.table('ItemVisualIdentity')) as ItemVisualIdentityRow[];
+  const CostTypes = (await source.table('CostTypes')) as CostTypeRow[];
+
+  /** A level's costs, each amount against its cost type (the two lists run in parallel), as Path of Building pairs them. */
+  const costsOf = (types: readonly number[], amounts: readonly number[]): GemCost[] =>
+    types.flatMap((typeIndex, i) => {
+      const type = CostTypes[typeIndex];
+      const raw = amounts[i];
+
+      // A zero amount costs nothing (Shield Block and Parry list Mana at 0), and the game shows no cost for it.
+      if (!type?.Id || !raw) {
+        return [];
+      }
+
+      const amount = Math.round((raw / (type.Divisor || 1)) * 100) / 100;
+
+      return [{ resource: type.Id, amount, text: (type.FormatText ?? '{0}').replace('{0}', String(amount)).trim() }];
+    });
+  const multiplier = (value: number | undefined): number | null => (value === undefined || value === 100 ? null : value);
   const statId = (index: number): string => Stats[index]?.Id ?? '';
 
   // Level progression -> gem level -> the character level it requires.
@@ -636,9 +679,12 @@ export async function buildGems(source: GgpkSource): Promise<GemData> {
         gemLevels.push({
           level,
           cost: costRow?.CostAmounts?.[0] ?? null,
+          costs: costsOf(granted.CostTypes ?? [], costRow?.CostAmounts ?? []),
           castTime: castTimeMs > 0 ? castTimeMs / 1000 : null,
           cooldown: cooldownMs > 0 ? cooldownMs / 1000 : null,
           reservation: reservation > 0 ? reservation : null,
+          costMultiplier: multiplier(costRow?.CostMultiplier),
+          reservationMultiplier: multiplier(costRow?.ReservationMultiplier),
           spellCritChance: (row.SpellCritChance ?? 0) / 100,
           attackCritChance: (row.AttackCritChance ?? 0) / 100,
           stats: rendered[0]?.stats ?? [],
@@ -649,16 +695,24 @@ export async function buildGems(source: GgpkSource): Promise<GemData> {
       // Quality bonus at MAX_QUALITY. PoB gives supports none and renders each bonus through the scope of the first set it applies to.
       const quality = !granted.IsSupport && grantedIndex != null ? qualityStatsByGrantedEffect.get(grantedIndex) : undefined;
       const qualityScope = scopes[quality?.ApplyToStatSets?.[0] ?? 0] ?? scopes[0];
-      const qualityStats = quality && qualityScope
-        ? (quality.Stats ?? []).flatMap((index, i) => {
-            // Stat values are whole numbers: the bonus keeps the integer part (PoB's math.modf).
-            const value = Math.trunc(((quality.StatsValuesPermille?.[i] ?? 0) * MAX_QUALITY) / 1000);
-
-            return renderStats(qualityScope, new Map([[statId(index), value]]), true).map((line) => ({ ...line, min: 0 }));
-          })
+      // Stat values are whole numbers: a bonus keeps the integer part (PoB's math.modf).
+      const qualityBonuses = quality && qualityScope
+        ? (quality.Stats ?? []).map((index, i) => ({
+            id: statId(index),
+            value: Math.trunc(((quality.StatsValuesPermille?.[i] ?? 0) * MAX_QUALITY) / 1000),
+          }))
         : [];
+      const qualityStats = qualityBonuses.flatMap(({ id, value }) =>
+        renderStats(qualityScope!, new Map([[id, value]]), true).map((line) => ({ ...line, min: 0 })),
+      );
+      // The same bonuses from 0 to 20 quality, as Path of Building shows them. Quality 0 is a value like a roll's, so a
+      // 0 end takes the other end's line and the range reads low to high: "Chains +(0-2) times".
+      const qualityRange = qualityBonuses.flatMap(({ id, value }) =>
+        renderRange(qualityScope!, [id], [0], [value], { quality: true }).lines.map(multiline),
+      );
 
       // Path of Building's level range: each set's stats at the first level and at the natural max, rendered as one range.
+      // A line the game shows at one level only stays as that level shows it.
       const from = gemLevels[0]?.level;
       const to = gemLevels.map((entry) => entry.level).filter((level) => level <= maxLevel).at(-1);
       let range: GemStatRange | undefined;
@@ -672,6 +726,10 @@ export async function buildGems(source: GgpkSource): Promise<GemData> {
           return scopes[k]
             ? renderRange(scopes[k]!, ids, ids.map((id) => low.get(id) ?? 0), ids.map((id) => high.get(id) ?? 0), {
               descriptionOrder: true,
+              // As Path of Building and the game: a 0 at one level means no line there (a curse with no level limit),
+              // and the range reads from the first level to the last.
+              zeroTakesOtherEnd: false,
+              ascending: false,
             }).lines.map(multiline)
             : [];
         };
@@ -682,7 +740,7 @@ export async function buildGems(source: GgpkSource): Promise<GemData> {
       }
 
       if (gemLevels.length > 0) {
-        scaling[segment] = { name, levels: gemLevels, ...(range && { range }), qualityStats };
+        scaling[segment] = { name, levels: gemLevels, ...(range && { range }), qualityStats, qualityRange };
       }
     }
   }

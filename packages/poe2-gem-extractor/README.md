@@ -235,12 +235,27 @@ The rules the shape alone doesn't tell you:
   `IgnoredStats`. Sets labelled "Hidden" are internal and left out.
 - **`range` is the stat lines over the gem's natural level range**, from the
   first level to `maxLevel` (1 to 20 for a skill gem in 1.0), each number that
-  changes as `(low-high)`: `"Deals (1-31) to (20-585) Lightning Damage"`. Each
-  stat set is built at both ends and rendered through `renderRange` from
-  `@poe2-toolkit/ggpk`, the way Path of Building renders a skill the passive
-  tree grants, so the numbers pair by stat, not by their place in the text.
-  Further stat sets come under `range.additionalStatSets`. A gem with a single
-  level in reach (every support) has no `range`.
+  changes as `(first-last)`: `"Deals (1-31) to (20-585) Lightning Damage"`,
+  `"Gains a Stage every (1.25-0.73) seconds"`. Each stat set is built at both
+  ends and rendered through `renderRange` from `@poe2-toolkit/ggpk`, the way
+  Path of Building renders a skill the passive tree grants, so the numbers pair
+  by stat, not by their place in the text. A 0 at one end means the game shows
+  no line at that level, so a line shown at one end only keeps that end's text
+  in its place: a curse's `"Curse does not apply to enemies above level 20"`
+  (no limit, 0, at level 20). Further stat sets come under
+  `range.additionalStatSets`. A gem with a single level in reach (every
+  support) has no `range`.
+- **`costs` says what a level costs, resource by resource**
+  (`GrantedEffects.CostTypes` against `CostAmounts`): `{ resource: 'Mana',
+  amount: 81, text: '81 Mana' }`, the amount divided by the cost type's divisor
+  (a per-minute cost becomes per second) and the game's text filled in. A skill
+  can pay two at once (Volcano: `"7 Mana"` and `"6 Mana per second"`); a zero
+  amount is left out. `cost` stays the first raw amount. `reservation` is a
+  flat Spirit reservation. `costMultiplier` and `reservationMultiplier` are a
+  support's multipliers in percent, `null` at 100.
+- **`qualityRange` is the quality bonus from 0 to 20 quality** as Path of
+  Building shows it, `"Chains +(0-2) times"`, rendered through `renderRange`
+  (quality 0 is a real value, so the range reads low to high).
 - **`qualityStats` are resolved at 20 quality** (the normal cap), each bonus
   stat on its own, kept whole as the game's integer stat holds it; `min` is
   always `0`. Support gems carry none, and the alternate quality (`AltStats`,
@@ -319,11 +334,13 @@ they join is mapped in
 
 `GrantedEffectStatSets`, `GrantedEffectStatSetsPerLevel`,
 `GrantedEffectQualityStats`, `GrantedEffectLabels`, `ItemExperiencePerLevel`,
-`ItemVisualIdentity` and `Stats` are required - a source whose config doesn't
-export them will throw reading the missing table file. Beyond the gem build's
-own columns this reads
-`GrantedEffects.CastTime`/`IsSupport`/`AdditionalStatSets`,
-`ActiveSkills.StatDescription`, `GemTags.Id`, `SkillGems.ItemExperienceType`,
+`ItemVisualIdentity`, `CostTypes` and `Stats` are required - a source whose
+config doesn't export them will throw reading the missing table file. Beyond the
+gem build's own columns this reads
+`GrantedEffects.CastTime`/`IsSupport`/`AdditionalStatSets`/`CostTypes`,
+`GrantedEffectsPerLevel.CostMultiplier`/`ReservationMultiplier`,
+`CostTypes.Id`/`FormatText`/`Divisor`, `ActiveSkills.StatDescription`,
+`GemTags.Id`, `SkillGems.ItemExperienceType`,
 `GrantedEffectStatSets.Label`/`ImplicitStats`/`IgnoredStats`,
 `GrantedEffectStatSetsPerLevel.AdditionalFlags` and
 `GrantedEffectQualityStats.ApplyToStatSets`, and for `itemArt`

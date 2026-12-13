@@ -5,6 +5,7 @@
 export const GGPK_TABLES = [
   'ActiveSkills',
   'BaseItemTypes',
+  'CostTypes',
   'GemEffects',
   'GemTags',
   'GrantedEffectLabels',

@@ -8,7 +8,7 @@ import { createCdnSource } from '@poe2-toolkit/ggpk';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { buildGems } from '../src/buildGems';
-import type { Gem, GemData, GemScaling } from '../src/buildGems';
+import type { Gem, GemData, GemLevelScaling, GemScaling } from '../src/buildGems';
 
 const REPO_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 
@@ -94,12 +94,23 @@ describe.skipIf(!available())('gems 1:1 against the deployed golden', () => {
   });
 
   it('reproduces the tooltip scaling exactly', () => {
-    // The level range is newer than the deployed golden: checked on its own below.
+    // The level range, the quality range, costs by resource and the multipliers are newer than the deployed golden:
+    // checked on their own below.
     const withoutRange = Object.fromEntries(
       Object.entries(built.scaling).map(([key, entry]) => {
         const rest: Partial<GemScaling> = { ...entry };
 
         delete rest.range;
+        delete rest.qualityRange;
+        rest.levels = entry.levels.map((level) => {
+          const older: Partial<GemLevelScaling> = { ...level };
+
+          delete older.costs;
+          delete older.costMultiplier;
+          delete older.reservationMultiplier;
+
+          return older as GemLevelScaling;
+        });
 
         return [key, rest];
       }),
@@ -113,6 +124,15 @@ describe.skipIf(!available())('gems 1:1 against the deployed golden', () => {
 
     expect(gems.filter((gem) => gem.kind === 'support').every((gem) => gem.maxLevel === 1)).toBe(true);
     expect(built.gems.SkillGemArc?.maxLevel).toBe(20);
+  });
+
+  it('gives costs by resource and the quality bonus as a range, as Path of Building shows them', () => {
+    const arc = built.scaling.SkillGemArc!;
+
+    expect(arc.levels.find((level) => level.level === 20)?.costs).toEqual([{ resource: 'Mana', amount: 81, text: '81 Mana' }]);
+    expect(arc.qualityRange).toEqual(['Chains +(0-2) times']);
+    expect(built.scaling.SkillGemVolcano?.levels[0]?.costs.map((cost) => cost.resource)).toEqual(['Mana', 'ManaPerMinute']);
+    expect(built.scaling.SupportGemAcceleration?.levels[0]?.costMultiplier).toBe(120);
   });
 
   it("renders a skill's stats over its level range as Path of Building does", () => {
