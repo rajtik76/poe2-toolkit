@@ -1,4 +1,4 @@
-import type { Gem, GemLevel, GemLevelScaling, GemStatLine, GemStatRange, GemTooltipArt, GrantedSkill } from '@poe2-toolkit/gem-extractor';
+import type { Gem, GemLevel, GemLevelScaling, GemRangeNumber, GemStatLine, GemStatRange, GemTooltipArt, GrantedSkill } from '@poe2-toolkit/gem-extractor';
 import type { CSSProperties } from 'react';
 import { StatBlock } from '../inspector/StatBlock';
 import { Badge } from '../ui/Badge';
@@ -48,11 +48,14 @@ function Fields({ label, fields, compact = false }: { label: string; fields: Rec
 
 const lines = (stats: readonly GemStatLine[]) => stats.map((stat) => stat.text);
 
+/** Costs as the game words them, joined; null for none. */
+const costTexts = (costs: readonly { text: string }[]): string | null => costs.map((cost) => cost.text).join(', ') || null;
+
 /** A level's numbers as the data names them. */
 function numbersOf(scaling: GemLevelScaling): Record<string, unknown> {
   return {
     cost: scaling.cost,
-    costs: scaling.costs.map((cost) => cost.text).join(', ') || null,
+    costs: costTexts(scaling.costs),
     costMultiplier: scaling.costMultiplier,
     reservationMultiplier: scaling.reservationMultiplier,
     castTime: scaling.castTime,
@@ -64,6 +67,24 @@ function numbersOf(scaling: GemLevelScaling): Record<string, unknown> {
     attackDamage: scaling.attackDamage,
     spellCritChance: scaling.spellCritChance,
     attackCritChance: scaling.attackCritChance,
+  };
+}
+
+/** A number over the range as the data has it: one value where both ends agree, else `from-to`. */
+const ends = ({ from, to }: GemRangeNumber): string => (from === to ? String(from) : `${from}-${to}`);
+
+/** The range's numbers as the data names them. */
+function rangeNumbersOf(range: GemStatRange): Record<string, unknown> {
+  return {
+    costs: costTexts(range.costs),
+    cooldown: ends(range.cooldown),
+    storedUses: ends(range.storedUses),
+    reservation: ends(range.reservation),
+    attackSpeed: ends(range.attackSpeed),
+    attackTime: ends(range.attackTime),
+    attackDamage: ends(range.attackDamage),
+    spellCritChance: ends(range.spellCritChance),
+    attackCritChance: ends(range.attackCritChance),
   };
 }
 
@@ -153,9 +174,14 @@ export function GemCard(props: GemCardProps) {
       <StatBlock label="Quality · 0-20 · game text" stats={qualityRange} />
       {range && (
         <>
+          <Fields label={`Numbers · levels ${range.from}-${range.to}`} fields={rangeNumbersOf(range)} />
           <StatBlock label={`Range · levels ${range.from}-${range.to} · game text`} stats={range.stats} />
           {range.additionalStatSets?.map((set) => (
-            <StatBlock key={set.label} label={`${set.label} · levels ${range.from}-${range.to} · game text`} stats={set.stats} />
+            <StatBlock
+              key={set.label}
+              label={`${set.label} · levels ${range.from}-${range.to} · attackDamage ${ends(set.attackDamage)} · game text`}
+              stats={set.stats}
+            />
           ))}
         </>
       )}

@@ -146,7 +146,12 @@ describe('GemsScreen', () => {
     expect(card().querySelector('.gem-flavour')).toBeNull();
     expect(card().textContent).toContain('Range · levels 1-20 · game text');
     expect(card().textContent).toContain('Deals (6-131) to (8-196) Cold Damage');
-    expect(card().textContent).toContain('Cold-Infused · levels 1-20 · game text');
+    expect(card().textContent).toContain('Cold-Infused · levels 1-20 · attackDamage null-130 · game text');
+    // The range's numbers: one value where both ends agree.
+    const rangeFields = Object.fromEntries([...[...card().querySelectorAll(':scope > .gem-fields')].at(-1)!.querySelectorAll('dl > div')]
+      .map((field) => [field.querySelector('dt')?.textContent, field.querySelector('dd')?.textContent]));
+
+    expect(rangeFields).toMatchObject({ costs: '(7-74) Mana', storedUses: 'null-2', spellCritChance: '12', attackDamage: 'null-150' });
     expect(host.querySelector('.detail .gem-key')?.textContent).toBe('SkillGemIceNova');
     // The colour shows in its own colour, on the card and in the panel alike.
     expect([...host.querySelectorAll('.ui-badge.gem-color-b')].map((badge) => badge.textContent)).toEqual(['color b', 'color b']);
@@ -163,8 +168,9 @@ describe('GemsScreen', () => {
     expect(card().textContent).toContain('Deals 131 to 196 Cold Damage');
     expect(card().textContent).toContain('Cold-Infused · attackDamage 130 · game text');
     // The requirement, Frost Burst's numbers (listed first), then the main skill's; the support has no level 20.
-    expect([...card().querySelectorAll('.gem-fields')].map((fields) => fields.className)).toEqual(['gem-fields compact', 'gem-fields', 'gem-fields']);
-    expect([...card().querySelectorAll(':scope > .gem-fields dd')].map((dd) => dd.textContent)).toEqual(
+    // ...and the range's numbers, last.
+    expect([...card().querySelectorAll('.gem-fields')].map((fields) => fields.className)).toEqual(['gem-fields compact', 'gem-fields', 'gem-fields', 'gem-fields']);
+    expect([...card().querySelectorAll(':scope > .gem-fields')].slice(0, 2).flatMap((fields) => [...fields.querySelectorAll('dd')]).map((dd) => dd.textContent)).toEqual(
       ['90', '0', '0', '157', '74', '74 Mana', 'null', 'null', '1', 'null', '2', 'null', 'null', 'null', '150', '12', '0'],
     );
     expect(card().textContent).toContain('Bursts for 50 Cold Damage');
