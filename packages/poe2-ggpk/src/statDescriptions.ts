@@ -410,7 +410,8 @@ export function renderBlock(
 
     if (variant?.text) {
       rendered.push({
-        line: stripBbcode(fillTemplate(variant.text, applyHandlers(rawValues, variant.handlers))),
+        // GGG writes a two-line stat with a literal "\n" in the template: the line comes out with a real line break.
+        line: stripBbcode(fillTemplate(variant.text, applyHandlers(rawValues, variant.handlers))).replace(/\\n/g, '\n'),
         stats: supplied,
         depth,
         order: record.order,

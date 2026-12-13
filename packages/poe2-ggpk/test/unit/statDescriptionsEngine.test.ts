@@ -151,6 +151,14 @@ describe('value handlers', () => {
   });
 });
 
+describe('a two-line stat', () => {
+  it('comes out with a real line break where the template has a literal \\n', () => {
+    const index = buildStatIndex(['description', '\t1 two_line_stat', '\t1', '\t\t# "First line {0}\\nSecond line"'].join('\n'));
+
+    expect(renderBlock(index, ['two_line_stat'], [3]).lines).toEqual(['First line 3\nSecond line']);
+  });
+});
+
 describe('csdInclude', () => {
   it('reads the file a description file includes', () => {
     expect(csdInclude('\uFEFFinclude "Data/StatDescriptions/skill_stat_descriptions.csd"\ndescription')).toBe(

@@ -31,6 +31,10 @@ All notable changes to `@poe2-toolkit/ggpk` are documented here. Format follows
   one of them reads differently: four map mods ("Area contains 1 Reactivation
   Runes"), The Mhacha's Gift ("up to 3 Owl Feathers", as poe2db shows it) and
   Blade Vortex's orbit line.
+- `renderBlock` (and so `renderRange`) breaks a two-line stat with a real line
+  break where the template has a literal `\n`; it used to hand the two
+  characters on, and each extractor replaced them itself, mod-extractor not at
+  all (#39).
 
 ## [1.6.0] - 2026-12-13
 

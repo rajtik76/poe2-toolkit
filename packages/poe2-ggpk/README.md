@@ -131,6 +131,8 @@ reads them:
   the seconds a full turn takes (`360 / value`: Blade Vortex's 540 is "every
   0.67 seconds"). Handlers that look a value up in another table
   (`passive_hash`, `display_indexable_support`, ...) leave it as it is.
+- **A two-line stat** has a literal `\n` in its template; the rendered line has
+  a real line break there.
 - **A line is chosen by its conditions** (`#`, `a|b`, `n`, `!n`). A value no
   line accepts renders nothing, and a block whose values are all zero is hidden.
   `table_only` lines (the in-game skill table) never render; `gem_quality` lines
