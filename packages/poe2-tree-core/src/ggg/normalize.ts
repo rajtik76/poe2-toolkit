@@ -30,6 +30,9 @@ export interface GggTreeJson {
   min_y: number;
   max_x: number;
   max_y: number;
+  /** Not in GGG's own export; tree-extractor derives both from GGPK. */
+  maxBasicPoints?: number;
+  maxWeaponSetPoints?: number;
 }
 
 interface GggEdge {
@@ -145,7 +148,17 @@ export function normalizeGggTree(raw: GggTreeJson, version: string): TreeData {
     ),
     jewelSlots: (raw.jewelSlots ?? []).map(Number),
     bounds: { minX: raw.min_x, minY: raw.min_y, maxX: raw.max_x, maxY: raw.max_y },
+    ...pointBudget(raw),
   };
+}
+
+/** Both budget fields or neither: half a budget would read as zero points somewhere. */
+function pointBudget(raw: GggTreeJson): Pick<TreeData, 'points'> {
+  if (typeof raw.maxBasicPoints !== 'number' || typeof raw.maxWeaponSetPoints !== 'number') {
+    return {};
+  }
+
+  return { points: { basic: raw.maxBasicPoints, weaponSet: raw.maxWeaponSetPoints } };
 }
 
 /** GGG `groups` is keyed by group id (1-based numeric strings) with no holes. */

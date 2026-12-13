@@ -23,7 +23,8 @@ export interface PointUsage {
 /**
  * Counts an allocation's points as PoB's `CountAllocNodes` does. Budget rules sit on top: a node allocated in several
  * weapon sets is paid once, so the basic points spent are `main` less every set's count but the largest. Compare `main`
- * with `maxBasicPoints` plus {@link passivePointBonus}, and each set with `maxWeaponSetPoints` plus `weaponSetPointBonus`.
+ * with `TreeData.points.basic` plus {@link passivePointBonus}, and each set with `TreeData.points.weaponSet` plus
+ * `weaponSetPointBonus`.
  */
 export function pointUsage(data: TreeData, allocation: { allocated: readonly number[]; weaponSets?: Readonly<Record<number, WeaponSet>> }): PointUsage {
   const usage: PointUsage = { main: 0, ascendancy: 0, weaponSets: Object.fromEntries(WEAPON_SETS.map((set) => [set, 0])) as Record<WeaponSet, number> };

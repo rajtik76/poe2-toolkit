@@ -305,7 +305,7 @@ says whether it does (2 or 3), as PoB's `GetWeaponSetCount`. The engine never
 prunes set III nodes when the count drops, PoB doesn't either, so offering the
 set III paint mode is up to the caller. `weaponSetPointBonus(data, allocated, variantChoices?)`
 sums the "N Passive Skill Points become Weapon Set Skill Points" lines of the
-allocated nodes: as in PoB, each set may hold `maxWeaponSetPoints` plus that
+allocated nodes: as in PoB, each set may hold `data.points.weaponSet` plus that
 many nodes. `WEAPON_SETS` lists the sets in order.
 
 For the main budget, `pointUsage(data, allocation)` counts the allocation as
@@ -314,9 +314,13 @@ nodes, ascendancy nodes without the ascendancy start and multiple-choice
 options, and the nodes of each weapon set. `passivePointBonus(data, allocated,
 variantChoices?)` sums the "Grants N Passive Skill Points" lines of the
 allocated nodes (Pathfinder's paths, an ascendancy's "Passive Points"), PoB's
-`ExtraPoints`: the main tree may hold `maxBasicPoints` plus that many. A node
+`ExtraPoints`: the main tree may hold `data.points.basic` plus that many. A node
 allocated in several weapon sets is paid once, so the basic points spent are
 `main` less every set's count but the largest.
+
+`data.points` is the budget at the level cap. The GGG adapter fills it from
+`maxBasicPoints` and `maxWeaponSetPoints`, which tree-extractor writes into its
+export; GGG's own `data.json` has neither, so there it stays `undefined`.
 
 ## Interactive editing
 

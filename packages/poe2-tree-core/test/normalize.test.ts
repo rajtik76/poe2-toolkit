@@ -120,6 +120,12 @@ describe('normalizeGggTree', () => {
     expect(data.bounds).toEqual({ minX: -100, minY: -200, maxX: 300, maxY: 400 });
   });
 
+  it('carries the point budget when the export has both fields, and leaves it out otherwise', () => {
+    expect(data.points).toBeUndefined();
+    expect(normalizeGggTree({ ...fixture(), maxBasicPoints: 123, maxWeaponSetPoints: 24 }, '0_5').points).toEqual({ basic: 123, weaponSet: 24 });
+    expect(normalizeGggTree({ ...fixture(), maxBasicPoints: 123 }, '0_5').points).toBeUndefined();
+  });
+
   it('keys groups by their id directly (no 1-based offset)', () => {
     expect(Object.keys(data.groups).sort()).toEqual(['1', '3']);
     expect(data.groups[1]).toEqual({ x: 1308.1, y: -3294.7, orbits: [0], nodes: [50459] });

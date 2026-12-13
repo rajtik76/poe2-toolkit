@@ -18,6 +18,15 @@ export interface TreeData {
   /** Skill ids that are jewel sockets. */
   jewelSlots: number[];
   bounds: WorldRect;
+  /** Passive-point budget at the level cap, when the source carries it. Compare {@link pointUsage} against it. */
+  points?: PointBudget;
+}
+
+export interface PointBudget {
+  /** Points spendable on the main tree, weapon-set points included. */
+  basic: number;
+  /** Points each weapon set can diverge by. */
+  weaponSet: number;
 }
 
 export interface TreeConstants {

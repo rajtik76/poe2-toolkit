@@ -17,6 +17,7 @@ export type {
   SpriteManifest,
   Point,
   WorldRect,
+  PointBudget,
   Scene,
   PlacedNode,
   NodeKind,

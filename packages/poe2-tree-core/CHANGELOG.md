@@ -14,6 +14,9 @@ follow [Semantic Versioning](https://semver.org/).
   padding. Ascendancy nodes count only on the active disc, at its hub position.
 - `ascendancyDiscOwner` and `ascendancyOffset`, moved here from tree-react's
   internals: where the active ascendancy disc is drawn is geometry.
+- `TreeData.points` (`{ basic, weaponSet }`): the passive-point budget. The
+  GGG adapter fills it when the export carries `maxBasicPoints` and
+  `maxWeaponSetPoints`, as tree-extractor's does.
 
 ## [3.2.0] - 2026-12-12
 
