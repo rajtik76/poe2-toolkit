@@ -13,7 +13,7 @@
 // so run "node scripts/golden-fixtures/setup.mjs" from the repo root first on a fresh machine, and "npm run build"
 // for the extractors.
 
-import { execFileSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -71,14 +71,30 @@ function writeJson(dir, name, value) {
   writeFileSync(join(dir, name), `${JSON.stringify(value)}\n`);
 }
 
-const treeDir = freshDir('tree');
+/** Runs a node script in its own process, its output passed through; resolves when it exits cleanly. */
+function runNode(args) {
+  return new Promise((resolve, reject) => {
+    const child = spawn('node', args, { stdio: 'inherit' });
 
-execFileSync(
-  'node',
-  [TREE_CLI, '--patch', patch, '--tables', tablesDir, '--cache', cacheDir, '--out', treeDir],
-  { stdio: 'inherit' },
+    child.on('error', reject);
+    child.on('exit', (code, signal) =>
+      code === 0 ? resolve() : reject(new Error(`node ${args[0]} exited with ${signal ?? code}`)),
+    );
+  });
+}
+
+// The tree runs in its own process while this one extracts the gems: both are CPU-bound, so on more than one core
+// they overlap instead of queueing. Sharing the bundle cache is safe: its writes are atomic, it never deletes.
+const treeDir = freshDir('tree');
+// Settled to an error or null at once, so a failed tree is reported after the gems, not as an unhandled rejection.
+const treeResult = runNode([TREE_CLI, '--patch', patch, '--tables', tablesDir, '--cache', cacheDir, '--out', treeDir]).then(
+  () => {
+    writeJson(treeDir, 'meta.json', { patch });
+
+    return null;
+  },
+  (error) => error,
 );
-writeJson(treeDir, 'meta.json', { patch });
 
 // Imported here, not on top: they resolve to dist/, and the check above says how to get it when it is missing.
 const { createCdnSource } = await import('@poe2-toolkit/ggpk');
@@ -95,6 +111,12 @@ writeJson(gemsDir, 'gem_tooltip_art.json', data.tooltipArt);
 writeJson(gemsDir, 'report.json', icons.report);
 writeJson(gemsDir, 'meta.json', { patch });
 writeIconTree(join(gemsDir, 'icons'), icons.icons);
+
+const treeError = await treeResult;
+
+if (treeError) {
+  fail(treeError.message);
+}
 
 console.log(
   `\nPatch ${patch} written to ${DATA_DIR}: the tree, ${Object.keys(data.gems).length} gems, ` +

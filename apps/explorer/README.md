@@ -62,6 +62,12 @@ nginx (`nginx.conf`). Nothing from the game is in the repo or the image source.
 docker build -f apps/explorer/Dockerfile .
 ```
 
+The image copies the app's own files in after the extract, so a push that
+changes only the app reuses the extracted data from the layer cache and builds
+in seconds. A change to the packages or the extract scripts extracts again, from game
+files kept in a build cache. The extract runs the tree and the gems side by
+side, in two processes.
+
 It runs on a self-hosted Coolify server. A push to `main` rebuilds it. A new
 game patch does too: `.github/workflows/explorer-patch.yml` compares the live
 patch with the deployed `data/tree/meta.json` every half hour and, when they
