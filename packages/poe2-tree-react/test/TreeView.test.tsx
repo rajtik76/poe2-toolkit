@@ -61,20 +61,29 @@ class FakeGraphicsContext {
 
 class FakeGraphics extends FakeContainer {
   alpha = 1;
+  rotation = 0;
   context = new FakeGraphicsContext();
+  /** Shapes drawn straight on the Graphics, in order: [method, ...args]. */
+  drawn: (string | number)[][] = [];
   clear(): this {
     return this;
   }
-  circle(): this {
+  circle(...args: number[]): this {
+    this.drawn.push(['circle', ...args]);
+
     return this;
   }
   rect(): this {
     return this;
   }
-  arc(): this {
+  arc(...args: number[]): this {
+    this.drawn.push(['arc', ...args]);
+
     return this;
   }
-  moveTo(): this {
+  moveTo(...args: number[]): this {
+    this.drawn.push(['moveTo', ...args]);
+
     return this;
   }
   lineTo(): this {
@@ -141,7 +150,7 @@ vi.mock('pixi.js', () => ({
 
 const { TreeView } = await import('../src/TreeView.js');
 
-function makeScene(over: { nodes?: PlacedNode[] } = {}): Scene {
+function makeScene(over: { nodes?: PlacedNode[]; classes?: Scene['centre']['classes'] } = {}): Scene {
   const mainBounds = { minX: 0, minY: 0, maxX: 1000, maxY: 500 };
 
   return {
@@ -154,7 +163,7 @@ function makeScene(over: { nodes?: PlacedNode[] } = {}): Scene {
       centre: { x: 0, y: 0 },
       innerRadius: 100,
       ring: { artRadius: 1000, activeRadius: 1100, frameRadius: 1200 },
-      classes: [],
+      classes: over.classes ?? [],
       ascendancies: [],
     },
   };
@@ -461,5 +470,52 @@ describe('TreeView node click', () => {
     pointer(stage, 'pointermove', 420, 300);
     expect(onNodeHover).toHaveBeenLastCalledWith(null);
     expect(onNodeHover).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('TreeView hub without centre art', () => {
+  let container: HTMLDivElement;
+  let root: ReturnType<typeof createRoot>;
+
+  beforeEach(() => {
+    appInstances.length = 0;
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    root = createRoot(container);
+  });
+
+  afterEach(() => {
+    act(() => root.unmount());
+    container.remove();
+  });
+
+  it('outlines the portrait edge the class start nodes sit on, and marks the active class there', async () => {
+    const witch = { classId: 3, name: 'Witch', startNode: 7, startAngle: -2, ringRotation: Math.PI / 2 - 2 };
+
+    await act(async () => {
+      root.render(<TreeView scene={makeScene({ classes: [witch] })} activeClassId={3} />);
+    });
+    await flush();
+
+    const [outline, mark] = latestApp()?.stage.children[0]?.children[0]?.children as FakeGraphics[];
+
+    // The ring layers' radii (1100, 1200) are their sprites' half extent, not an edge on screen.
+    expect(outline?.drawn).toEqual([
+      ['circle', 0, 0, 1000],
+      ['circle', 0, 0, 100],
+    ]);
+    // Drawn from its own start point, so no stray line runs in from the origin.
+    expect(mark?.drawn[0]).toEqual(['moveTo', 1000, 0]);
+    expect(mark?.drawn[1]).toEqual(['arc', 0, 0, 1000, 0, Math.PI / 6]);
+    expect(mark?.rotation).toBeCloseTo(-2 - Math.PI / 12);
+  });
+
+  it('draws no class mark without an active class', async () => {
+    await act(async () => {
+      root.render(<TreeView scene={makeScene()} />);
+    });
+    await flush();
+
+    expect(latestApp()?.stage.children[0]?.children[0]?.children).toHaveLength(1);
   });
 });

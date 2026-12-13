@@ -922,21 +922,27 @@ function buildCentre(
     return;
   }
 
+  // Without the art, outline the portrait's edge: the class start nodes sit on it. The ring layers' radii are the
+  // half extent of their sprites, ornaments and transparent margin included, so no edge the game shows is there.
   const g = new Graphics();
-  g.circle(centre.x, centre.y, ring.frameRadius).stroke({ width: 3, color: 0xd9b86a, alpha: 0.22 });
-
-  if (active) {
-    const span = Math.PI / 5;
-    g.arc(centre.x, centre.y, ring.activeRadius, active.startAngle - span, active.startAngle + span).stroke({
-      width: 9,
-      color: 0xd9b86a,
-      cap: 'round',
-    });
-  }
-
+  g.circle(centre.x, centre.y, ring.artRadius).stroke({ width: 3, color: 0xd9b86a, alpha: 0.35 });
   g.circle(centre.x, centre.y, scene.centre.innerRadius).stroke({ width: 1.5, color: 0xd9b86a, alpha: 0.6 });
   layer.addChild(g);
+
+  if (active) {
+    // The active class's mark on that edge, drawn around angle 0 and turned onto the class's start direction.
+    const mark = new Graphics()
+      .moveTo(ring.artRadius, 0)
+      .arc(0, 0, ring.artRadius, 0, 2 * HUB_MARK_HALF_SPAN)
+      .stroke({ width: 9, color: 0xd9b86a, cap: 'round' });
+    mark.position.set(centre.x, centre.y);
+    mark.rotation = active.startAngle - HUB_MARK_HALF_SPAN;
+    layer.addChild(mark);
+  }
 }
+
+/** Half the angle the active class's mark covers on the hub edge, short enough to leave the neighbouring classes clear. */
+const HUB_MARK_HALF_SPAN = Math.PI / 12;
 
 /** Texture-building context: atlas bitmaps arrive loaded, centre-art and jewel URLs load lazily into `images`. */
 interface TexCtx {
