@@ -291,15 +291,18 @@ GitHub's private advisories, not a public issue: see [SECURITY.md](./SECURITY.md
 
 ## Release
 
-Before tagging a release for a package, fill in `packages/<pkg>/CHANGELOG.md`
-with the changes since that package's last release tag. The tag's commit
-should carry an up-to-date changelog, since the tag/release snapshot is
-frozen the moment it's pushed.
+To release a package, bump its version in `packages/<pkg>/package.json` and
+write the changes since its last release under `## [<version>]` in
+`packages/<pkg>/CHANGELOG.md`, in the same commit. Push it to `main`.
 
-Publishing a GitHub Release runs `.github/workflows/release.yml`. It builds and
-tests the workspaces, then publishes versions missing from npm in dependency
-order. Existing versions are skipped, so rerunning a partial release is safe.
-The Actions tab also allows publishing a single package or a dry run.
+A push that changes a package version runs `.github/workflows/release.yml`,
+once however many packages it bumps. It builds and tests the workspaces,
+publishes the versions missing from npm in dependency order, then tags each one
+`<package>-v<version>` and publishes its GitHub Release with that changelog
+section as the notes. A version without changelog notes stops the run before
+anything is published. Versions already on npm and already released are skipped,
+so rerunning a partial release is safe. The Actions tab also allows releasing a
+single package or a dry run.
 
 Each npm package needs its own saved **Trusted Publisher** connection in its
 Settings tab: GitHub Actions, owner `rajtik76`, repository `poe2-toolkit`, workflow

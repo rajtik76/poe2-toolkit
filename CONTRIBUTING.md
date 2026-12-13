@@ -77,12 +77,12 @@ Each package has its own README describing its contract in detail.
 Commit messages follow Conventional Commits, scoped by package where it makes
 sense: `fix(ggpk): ...`, `feat(item-extractor): ...`, `docs: ...`.
 
-Releases are per package, not repo wide. Before tagging one, write up the changes
-since that package's last release tag in `packages/<pkg>/CHANGELOG.md` and commit
-it together with the version bump. The tag has to point at a commit that already
-carries the finished changelog, because the release snapshot freezes the moment
-the tag is pushed. Tags are named `<package>-v<version>`, for example
-`tree-react-v1.0.0`.
+Releases are per package, not repo wide. To release one, write up the changes
+since that package's last release in `packages/<pkg>/CHANGELOG.md` under
+`## [<version>]` and commit it together with the version bump, then push to
+`main`. Nobody tags by hand: the Release workflow publishes to npm, then tags the
+pushed commit `<package>-v<version>` (for example `tree-react-v1.0.0`) and
+publishes the GitHub Release with that changelog section as its notes.
 
 ## License
 

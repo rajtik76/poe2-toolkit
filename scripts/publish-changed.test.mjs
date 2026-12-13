@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 
-function runRelease(t, scenario = {}, args = []) {
+function runRelease(t, scenario = {}, args = [], env = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'poe2-release-'));
   const callsFile = join(dir, 'calls.jsonl');
   t.after(() => rmSync(dir, { recursive: true, force: true }));
@@ -29,6 +29,14 @@ if (args[0] === 'view') {
   const slug = name.slice(name.indexOf('/') + 1);
   const published = scenario.allPublished || (scenario.published || []).includes(slug)
     || (scenario.concurrent && previous.some(call => call[0] === 'publish' && call[1].endsWith('poe2-' + slug)));
+  if (scenario.lookupOdd) {
+    console.log(JSON.stringify([{ version: 1 }]));
+    process.exit(0);
+  }
+  if (scenario.lookupGarbage) {
+    console.log('<html>proxy error</html>');
+    process.exit(1);
+  }
   if (scenario.lookupError || !published) {
     console.log(JSON.stringify({ error: { code: scenario.lookupError || 'E404' } }));
     process.exit(1);
@@ -59,6 +67,7 @@ if (args[0] === 'view') {
     encoding: 'utf8',
     env: {
       ...process.env,
+      ...env,
       PATH: `${dir}:${process.env.PATH}`,
       RELEASE_TEST_SCENARIO: JSON.stringify(scenario),
       RELEASE_TEST_CALLS: callsFile,
@@ -100,6 +109,20 @@ test('older npm scalar versions also skip already published versions', (t) => {
 
 test('a registry failure is not mistaken for an unpublished version', (t) => {
   const result = runRelease(t, { lookupError: 'E503' });
+  assert.notEqual(result.status, 0);
+  assert.equal(result.publishes.length, 0);
+  assert.match(result.stderr, /Could not check @poe2-toolkit\/patch-version@/);
+});
+
+test('a lookup answer that is not npm JSON fails the release', (t) => {
+  const result = runRelease(t, { lookupGarbage: true });
+  assert.notEqual(result.status, 0);
+  assert.equal(result.publishes.length, 0);
+  assert.match(result.stderr, /Could not check @poe2-toolkit\/patch-version@/);
+});
+
+test('a lookup answer that is not a version list fails the release', (t) => {
+  const result = runRelease(t, { lookupOdd: true });
   assert.notEqual(result.status, 0);
   assert.equal(result.publishes.length, 0);
   assert.match(result.stderr, /Could not check @poe2-toolkit\/patch-version@/);
@@ -172,4 +195,35 @@ test('an unknown package is rejected before any npm command', (t) => {
   const result = runRelease(t, {}, ['--package', 'unknown']);
   assert.notEqual(result.status, 0);
   assert.equal(result.calls.length, 0);
+});
+
+test('--pending lists the unpublished versions and publishes nothing', (t) => {
+  const result = runRelease(t, { published: ['tree-react', 'item-extractor'] }, ['--pending']);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.publishes.length, 0);
+  assert.equal(result.stdout.match(/^pending /gm).length, 7);
+  assert.match(result.stdout, /7 package\(s\) to publish/);
+});
+
+test('--pending sets the GitHub Actions output', (t) => {
+  for (const [scenario, expected] of [[{}, 'pending=true'], [{ allPublished: true }, 'pending=false']]) {
+    const output = join(mkdtempSync(join(tmpdir(), 'poe2-output-')), 'out');
+    t.after(() => rmSync(output, { force: true }));
+    writeFileSync(output, '');
+    const result = runRelease(t, scenario, ['--pending'], { GITHUB_OUTPUT: output });
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(readFileSync(output, 'utf8'), `${expected}\n`);
+  }
+});
+
+test('--pending without GitHub Actions only prints', (t) => {
+  const result = runRelease(t, { allPublished: true }, ['--pending'], { GITHUB_OUTPUT: '' });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /Nothing to publish/);
+});
+
+test('--pending still fails on a registry outage', (t) => {
+  const result = runRelease(t, { lookupError: 'E503' }, ['--pending']);
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /Could not check/);
 });

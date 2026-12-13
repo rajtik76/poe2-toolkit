@@ -1,33 +1,23 @@
 #!/usr/bin/env node
 // Publishes every package whose current version is not yet on npm, in dependency order. Run by the Release workflow after
 // `npm run build`; assumes npm trusted publishing (OIDC) is set up for each package.
+//
+// `--pending` publishes nothing: it lists the versions npm does not have yet and, in GitHub Actions, sets the step output
+// `pending` to true or false, so the workflow can skip the build when a push changed no version.
 import { execFileSync, spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { appendFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { ROOT, selectPackages } from './lib/release-packages.mjs';
 
 const REGISTRY = 'https://registry.npmjs.org';
 const { values } = parseArgs({
   options: {
     package: { type: 'string' },
     'dry-run': { type: 'boolean', default: false },
+    pending: { type: 'boolean', default: false },
   },
 });
-
-// Dependency order: a package is published only after everything it depends on.
-const ORDER = [
-  'poe2-patch-version', // no internal deps
-  'poe2-ggpk', // -> patch-version
-  'poe2-tree-core', // no internal deps
-  'poe2-tree-react', // -> tree-core
-  'poe2-tree-extractor', // -> ggpk
-  'poe2-item-extractor', // -> ggpk
-  'poe2-gem-extractor', // -> ggpk
-  'poe2-rune-extractor', // -> ggpk
-  'poe2-mod-extractor', // -> ggpk
-];
-
-const selected = values.package && values.package !== 'all' ? `poe2-${values.package}` : null;
 
 // npm signs provenance into Sigstore's transparency log (Rekor) before it uploads anything, and Rekor goes through spells
 // of answering 500. Such a failure uploads nothing, so the publish is retried after each of these pauses.
@@ -38,9 +28,7 @@ function sleep(ms) {
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 }
 
-if (selected && !ORDER.includes(selected)) {
-  throw new Error(`Unknown release package: ${values.package}`);
-}
+const packages = selectPackages(values.package);
 
 function publishedVersion(name, version) {
   try {
@@ -75,16 +63,25 @@ function publishedVersion(name, version) {
   }
 }
 
-let published = 0;
+if (values.pending) {
+  const pending = packages.filter(({ name, version }) => publishedVersion(name, version) !== version);
 
-for (const dir of ORDER) {
-  if (selected && dir !== selected) {
-    continue;
+  for (const { name, version } of pending) {
+    console.log(`pending ${name}@${version}`);
   }
 
-  const manifestUrl = new URL(`../packages/${dir}/package.json`, import.meta.url);
-  const { name, version } = JSON.parse(readFileSync(manifestUrl, 'utf8'));
+  console.log(pending.length === 0 ? 'Nothing to publish - all versions current.' : `${pending.length} package(s) to publish.`);
 
+  if (process.env.GITHUB_OUTPUT) {
+    appendFileSync(process.env.GITHUB_OUTPUT, `pending=${pending.length > 0}\n`);
+  }
+
+  process.exit(0);
+}
+
+let published = 0;
+
+for (const { dir, name, version } of packages) {
   if (publishedVersion(name, version) === version) {
     console.log(`skip   ${name}@${version} (already on npm)`);
     continue;
@@ -103,7 +100,7 @@ for (const dir of ORDER) {
   // never has.
   const publish = () => {
     const run = spawnSync('npm', args, {
-      cwd: fileURLToPath(new URL('..', import.meta.url)),
+      cwd: fileURLToPath(ROOT),
       stdio: ['inherit', 'inherit', 'pipe'],
     });
     const text = run.stderr?.toString() ?? '';

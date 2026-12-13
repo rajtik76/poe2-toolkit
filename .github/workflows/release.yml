@@ -1,9 +1,10 @@
 name: Release
 
-# Publishes the @poe2-toolkit packages to npm when a GitHub Release is published.
-# Bump the version(s) you want to ship, then cut a Release (or push a tag and
-# publish a release from it). Only packages whose version is not yet on npm are
-# published, so partial releases are safe.
+# Publishes the @poe2-toolkit packages to npm when a push to main bumps a package version, then tags each new version
+# (`<package>-v<version>`) and publishes its GitHub Release with the notes from the package's CHANGELOG.md. One push is one
+# run, however many packages it releases. Commit the version bump with its changelog section and push; nothing is tagged
+# by hand. Only versions not yet on npm are published and only versions without a Release are released, so a rerun
+# finishes what a failed run left.
 #
 # Publishes directly through npm trusted publishing (OIDC), without an npm
 # token. Each package must have a saved GitHub Actions Trusted Publisher:
@@ -11,8 +12,10 @@ name: Release
 # Allow npm publish enabled. Publishing access can continue to require 2FA and
 # disallow bypass tokens; that setting does not block trusted publishers.
 on:
-  release:
-    types: [published]
+  push:
+    branches: [main]
+    paths:
+      - 'packages/*/package.json'
   # Manual recovery can publish one package while its siblings are configured.
   workflow_dispatch:
     inputs:
@@ -38,19 +41,39 @@ on:
 
 permissions:
   contents: read
-  id-token: write # the OIDC token npm exchanges for a short-lived publish credential
 
-# Releases publish to npm. Serialize them so several tags published together
-# don't race to publish a shared dependency package (which 403s on the version a
-# sibling run just shipped). Never cancel an in-flight release mid-publish — let
-# them queue and run one at a time.
+# Never cancel an in-flight release mid-publish: a second push queues behind it. GitHub keeps one queued run per group and
+# drops an older one, which loses nothing, since every run releases all versions that are still new.
 concurrency:
   group: release-npm
   cancel-in-progress: false
 
 jobs:
-  publish:
+  # A push that only touched a dependency range changes no version: answer that from npm before paying for a build.
+  plan:
     runs-on: ubuntu-latest
+    outputs:
+      pending: ${{ steps.pending.outputs.pending }}
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - id: pending
+        run: node scripts/publish-changed.mjs --pending
+
+  publish:
+    needs: plan
+    # A manual run always goes ahead: it can finish the Releases of versions already on npm.
+    if: github.event_name == 'workflow_dispatch' || needs.plan.outputs.pending == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # create the tag and the GitHub Release
+      id-token: write # the OIDC token npm exchanges for a short-lived publish credential
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE_PACKAGE: ${{ inputs.package || 'all' }}
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
       - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
@@ -66,17 +89,18 @@ jobs:
       - run: npm run build
       - run: npm run typecheck
       - run: npm test
+      - name: Check every new version has its changelog notes
+        run: node scripts/github-release.mjs --check --package "$RELEASE_PACKAGE"
       - name: Publish new versions to npm
         run: |
-          args=()
-          if [[ "$RELEASE_PACKAGE" != "all" ]]; then
-            args+=(--package "$RELEASE_PACKAGE")
-          fi
+          args=(--package "$RELEASE_PACKAGE")
           if [[ "$RELEASE_DRY_RUN" == "true" ]]; then
             args+=(--dry-run)
           fi
           node scripts/publish-changed.mjs "${args[@]}"
         env:
-          RELEASE_PACKAGE: ${{ inputs.package || 'all' }}
           RELEASE_DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
           NPM_CONFIG_LOGLEVEL: verbose
+      - name: Tag and release new versions on GitHub
+        if: inputs.dry_run != true
+        run: node scripts/github-release.mjs --package "$RELEASE_PACKAGE"
