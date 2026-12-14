@@ -736,7 +736,15 @@ export async function buildTree(source: GgpkSource): Promise<TreeExport> {
         continue;
       }
 
-      nodes[target] = { skill: target, name: row.Name ?? '', icon: row.Icon_DDSFile ?? '', stats: renderStats(row) };
+      const recipe = recipes.get(rowIndex.get(row)!);
+
+      nodes[target] = {
+        skill: target,
+        name: row.Name ?? '',
+        icon: row.Icon_DDSFile ?? '',
+        stats: renderStats(row),
+        ...(recipe ? { recipe } : {}),
+      };
     }
   }
 
