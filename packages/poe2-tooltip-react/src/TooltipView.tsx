@@ -10,8 +10,14 @@
 
 import { buildTooltip } from '@poe2-toolkit/tooltip-core';
 import type { Line, Span, Tooltip, TooltipData } from '@poe2-toolkit/tooltip-core';
-import { useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, FocusEvent, ReactNode } from 'react';
+
+import { placePopup } from './popupPlacement.js';
+import type { PopupPlacement } from './popupPlacement.js';
+
+/** How long a popup stays after the pointer leaves its word, so a slanted path onto the popup's own links keeps it. */
+export const POPUP_CLOSE_DELAY = 200;
 
 export interface TooltipViewProps {
   tooltip: Tooltip;
@@ -144,8 +150,24 @@ function LineView({ line, data, artUrl }: { line: Line; data: TooltipData; artUr
 /** A linked word: underlined, and its popup open while the pointer or the focus is on it, or on the popup. */
 function KeywordLink({ span, keyword, data, artUrl }: { span: Span; keyword: string; data: TooltipData; artUrl: TooltipViewProps['artUrl'] }) {
   const [open, setOpen] = useState(false);
-  const show = (): void => setOpen(true);
-  const hide = (): void => setOpen(false);
+  const [placement, setPlacement] = useState<PopupPlacement>(BELOW);
+  const word = useRef<HTMLSpanElement>(null);
+  const popup = useRef<HTMLSpanElement>(null);
+  const closing = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  const show = (): void => {
+    clearTimeout(closing.current);
+    setOpen(true);
+  };
+  const hide = (): void => {
+    clearTimeout(closing.current);
+    setOpen(false);
+    setPlacement(BELOW);
+  };
+  const hideSoon = (): void => {
+    clearTimeout(closing.current);
+    closing.current = setTimeout(hide, POPUP_CLOSE_DELAY);
+  };
   // Focus moving into the popup (to a link of its own) keeps it open.
   const blur = (event: FocusEvent<HTMLSpanElement>): void => {
     if (!event.currentTarget.contains(event.relatedTarget)) {
@@ -153,19 +175,42 @@ function KeywordLink({ span, keyword, data, artUrl }: { span: Span; keyword: str
     }
   };
 
+  // Measured once as it opens below the word, then moved to stay on screen.
+  useLayoutEffect(() => {
+    if (open && popup.current && word.current) {
+      setPlacement(
+        placePopup(popup.current.getBoundingClientRect(), word.current.getBoundingClientRect(), {
+          width: window.innerWidth,
+          height: window.innerHeight,
+        }),
+      );
+    }
+  }, [open]);
+
+  useEffect(() => () => clearTimeout(closing.current), []);
+
   return (
     <span
+      ref={word}
       className="poe2-tooltip__keyword"
       tabIndex={0}
       style={KEYWORD}
       onMouseEnter={show}
-      onMouseLeave={hide}
+      onMouseLeave={hideSoon}
       onFocus={show}
       onBlur={blur}
     >
       <span style={{ ...spanStyle(span, data), textDecoration: 'underline' }}>{span.text}</span>
       {open && (
-        <span className="poe2-tooltip__popup" style={POPUP}>
+        <span
+          ref={popup}
+          className="poe2-tooltip__popup"
+          style={{
+            ...POPUP,
+            left: placement.shiftX,
+            ...(placement.above ? { top: 'auto', bottom: '100%' } : {}),
+          }}
+        >
           <TooltipView tooltip={buildTooltip({ kind: 'keyword', id: keyword }, data)} data={data} artUrl={artUrl} />
         </span>
       )}
@@ -222,12 +267,14 @@ const MIDDLE: CSSProperties = {
   backgroundRepeat: 'no-repeat',
 };
 
+const BELOW: PopupPlacement = { shiftX: 0, above: false };
+
 const TITLE: CSSProperties = {
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
   gap: '0.6em',
-  fontSize: '1.2em',
+  fontSize: 'var(--poe2-tooltip-title-size, 1.2em)',
   whiteSpace: 'nowrap',
 };
 

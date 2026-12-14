@@ -3,9 +3,10 @@ import type { Tooltip, TooltipData } from '@poe2-toolkit/tooltip-core';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Root } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { spanColour, TooltipView } from '../src/index.js';
+import { POPUP_CLOSE_DELAY } from '../src/TooltipView.js';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -75,6 +76,7 @@ describe('TooltipView', () => {
     ]);
     expect(q('.poe2-tooltip__header div').style.backgroundImage).toBe('url("/art/notable-middle.png")');
     expect(q('.poe2-tooltip__title').textContent).toBe('Heavy Blow');
+    expect(q('.poe2-tooltip__title').style.fontSize).toBe('var(--poe2-tooltip-title-size, 1.2em)');
   });
 
   it('shows the anointment items by the title, named on hover', () => {
@@ -114,13 +116,50 @@ describe('TooltipView', () => {
     act(() => link.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })));
     expect(q('.poe2-tooltip__popup .poe2-tooltip__title').textContent).toBe('Hit Damage');
 
+    vi.useFakeTimers();
     act(() => link.dispatchEvent(new MouseEvent('mouseout', { bubbles: true, relatedTarget: document.body })));
+    // It stays a moment, so the pointer can reach it on a slanted path.
+    expect(q('.poe2-tooltip__popup')).not.toBeNull();
+    act(() => vi.advanceTimersByTime(POPUP_CLOSE_DELAY));
     expect(q('.poe2-tooltip__popup')).toBeNull();
+    vi.useRealTimers();
 
     act(() => link.focus());
     expect(q('.poe2-tooltip__popup')).not.toBeNull();
     act(() => link.blur());
     expect(q('.poe2-tooltip__popup')).toBeNull();
+  });
+
+  it('keeps a popup open when the pointer comes back before it closes', () => {
+    render(NODE);
+    const link = q('.poe2-tooltip__keyword');
+
+    vi.useFakeTimers();
+    act(() => link.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })));
+    act(() => link.dispatchEvent(new MouseEvent('mouseout', { bubbles: true, relatedTarget: document.body })));
+    act(() => link.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, relatedTarget: document.body })));
+    act(() => vi.advanceTimersByTime(POPUP_CLOSE_DELAY * 2));
+    vi.useRealTimers();
+
+    expect(q('.poe2-tooltip__popup')).not.toBeNull();
+  });
+
+  it('moves a popup left and above its word when it would leave the window', () => {
+    const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      return this.classList.contains('poe2-tooltip__popup')
+        ? ({ left: 900, right: 1300, top: 700, bottom: 900, height: 200 } as DOMRect)
+        : ({ left: 900, right: 950, top: 680, bottom: 700, height: 20 } as DOMRect);
+    });
+    Object.assign(window, { innerWidth: 1024, innerHeight: 768 });
+
+    render(NODE);
+    act(() => q('.poe2-tooltip__keyword').dispatchEvent(new MouseEvent('mouseover', { bubbles: true })));
+    rect.mockRestore();
+
+    const popup = q('.poe2-tooltip__popup');
+    expect(popup.style.left).toBe('-284px');
+    expect(popup.style.bottom).toBe('100%');
+    expect(popup.style.top).toBe('auto');
   });
 
   it('keeps a popup open while the focus moves into it, to a link of its own', () => {

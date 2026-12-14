@@ -15,6 +15,9 @@ versions follow [Semantic Versioning](https://semver.org/).
   font, background and sizes are CSS variables; the app's own content goes in
   as children.
 - `spanColour`: the CSS colour a span is drawn in.
+- A keyword popup stays inside the window (moved left, or above its word) and
+  stays 200 ms after the pointer leaves the word. `--poe2-tooltip-title-size`
+  sizes the title.
 - `useTooltipPin` and `TooltipView`'s `pin` prop: the game's way to keep a
   tooltip open. Alt (Option) holds it still so the pointer can reach it; the pin
   button keeps it open and turns into a cross that closes it, as Escape does.

@@ -88,8 +88,10 @@ focus to the menu bar on Windows and Linux.
 ## Keyword popups
 
 A keyword's popup is a `TooltipView` of its own, built with
-`buildTooltip({ kind: 'keyword', id })` when it opens and drawn below the word; its
-own links open further popups the same way. The pointer has to reach the word,
+`buildTooltip({ kind: 'keyword', id })` when it opens and drawn below the word,
+moved left or above it when it would leave the window. Its own links open further
+popups the same way. It stays a moment (`POPUP_CLOSE_DELAY`, 200 ms) after the
+pointer leaves the word, so a slanted path onto the popup's links keeps it. The pointer has to reach the word,
 so the tooltip must take pointer events (`pointer-events: none` on it or a parent
 turns the links off): hold it with `useTooltipPin` above.
 
@@ -106,6 +108,7 @@ from its own stylesheet, without a prop:
 | `--poe2-tooltip-header-height` | `44px`, half the art's 88 |
 | `--poe2-tooltip-popup-width` | `28em`, the widest a keyword popup gets |
 | `--poe2-tooltip-pin-size` | `24px`, the pin button |
+| `--poe2-tooltip-title-size` | `1.2em`; set it per `[data-frame]` to size a notable's title as the game does |
 
 The root carries `data-frame` (`normal`, `notable`, `keystone`, `jewel`), so a
 stylesheet can size a notable's title as the game does. The parts have class
