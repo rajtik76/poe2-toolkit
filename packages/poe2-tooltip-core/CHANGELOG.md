@@ -1,0 +1,19 @@
+# Changelog
+
+All notable changes to `@poe2-toolkit/tooltip-core` are documented here.
+Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+versions follow [Semantic Versioning](https://semver.org/).
+
+## [0.1.0] - Unreleased
+
+### Added
+
+- `buildTooltip(input, data)`: the tooltip of a passive tree node or a keyword
+  popup, ready to draw (#40). The title, the stat lines with their keyword links
+  and the flavour text, each run of text in the game's colour, the header art of
+  the node's kind and the separator between sections. A linked word carries the
+  key of its popup, which the same call builds.
+- `markupLines`: reads the game's text markup (`[Key|Shown]`, `<tag>{...}`,
+  `<rgb(...)>{...}`) into lines of styled spans.
+- `NODE_FRAMES` and `TOOLTIP_COLOURS`: the header each node kind draws and the
+  colour of each part.
