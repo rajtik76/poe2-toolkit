@@ -331,6 +331,15 @@ describe('buildTooltip for a gem', () => {
     expect(tooltip.tabsAt).toBe(0);
   });
 
+  it("shows a further skill's rows by its own kind, not the gem's: a spell gem's attack, an attack gem's spell", () => {
+    const rows = (tags: string[], skill: Parameters<typeof level>[1]) =>
+      tabText(gemTip({ gem: gem({ tags }), scaling: scaling({ levels: [level(1)], grantedSkills: [granted({ name: 'Granted', levels: [level(1, skill)] })], displayOrder: [0, 1] }) }).tabs![1]!).sections[0];
+
+    expect(rows(['Spell'], { castTime: 1, attackDamage: 45, attackSpeed: 80 })).toEqual(['Attack Speed: {80}{% of base}', 'Attack Damage: {45}{%}']);
+    expect(rows(['Attack'], { castTime: 0.5 })).toEqual(['Cast Time: {0.50}{s}']);
+    expect(rows(['Spell'], { castTime: 1, attackTime: 0.6 })).toEqual(['Attack Time: {0.60}{s}']);
+  });
+
   it("centres a further skill's rows under its tab, as the game does", () => {
     const tooltip = gemTip({
       gem: gem({ tags: ['Attack'] }),

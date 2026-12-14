@@ -280,8 +280,10 @@ function skillTab(view: SkillView, name: string, firstLabel: string, band: strin
  * A further skill's tab: its rows, its weapon where the gem's rows do not already say it, its description, then its
  * stat sets.
  */
-function grantedTab(skill: TooltipGrantedSkill, gem: TooltipGem, level: number | undefined, attack: boolean, data: TooltipData): Tab {
+function grantedTab(skill: TooltipGrantedSkill, gem: TooltipGem, level: number | undefined, data: TooltipData): Tab {
   const view = viewOf(skill, level);
+  // The skill's own kind, not the gem's: a spell gem can grant an attack, and an attack gem a spell or a mark.
+  const attack = skill.levels.some((entry) => entry.attackSpeed !== null || entry.attackTime !== null || entry.attackDamage !== null);
   const name = skill.nameMarkup ?? skill.name ?? gem.name;
   const tab = skillTab(view, name, skill.labelMarkup ?? skill.label ?? name, data.art.gem.statLine, data);
   const weapon = skill.weaponRequirement?.text === gem.weaponRequirement?.text ? null : skill.weaponRequirement;
@@ -357,7 +359,7 @@ export function gemTooltip({ gem, scaling, requirement, level }: GemTooltipInput
       return [skillTab(main, gem.name, scaling?.labelMarkup ?? scaling?.label ?? gem.name, art.statLine, data)];
     }
 
-    return skill && !skill.support ? [grantedTab(skill, gem, level, attack, data)] : [];
+    return skill && !skill.support ? [grantedTab(skill, gem, level, data)] : [];
   });
   const supportLines = order.flatMap((index) => {
     const skill = index === 0 ? undefined : granted[index - 1];
