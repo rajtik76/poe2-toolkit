@@ -29,5 +29,12 @@ export const REACT_STAGE = {
     '--poe2-tooltip-popup-gap': '4px',
     '--poe2-tooltip-popup-background': '#000',
     '--poe2-tooltip-pin-size': '24px',
+    '--poe2-tooltip-max-width': '32em',
+    '--poe2-tooltip-background-size': '80% auto',
+    '--poe2-tooltip-separator-height': '13px',
+    '--poe2-tooltip-icon-size': '3em',
+    '--poe2-tooltip-tab-height': '1.6em',
+    '--poe2-tooltip-tab-line-height': '3px',
+    '--poe2-tooltip-tab-closed-opacity': '0.65',
   },
 } as const;

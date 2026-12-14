@@ -1,3 +1,4 @@
+import type { Gem } from '@poe2-toolkit/gem-extractor';
 import type { TooltipData } from '@poe2-toolkit/tooltip-core';
 import { classifyNode, overrideTargetIds } from '@poe2-toolkit/tree-core';
 import type { NodeKind, TreeData } from '@poe2-toolkit/tree-core';
@@ -6,9 +7,9 @@ import type { NodeKind, TreeData } from '@poe2-toolkit/tree-core';
 export interface TooltipRow {
   key: string;
   name: string;
-  /** The node's kind or "keyword". */
-  kind: NodeKind | 'keyword';
-  /** The skill id, or the keyword's id. */
+  /** The node's kind, "keyword" or "gem". */
+  kind: NodeKind | 'keyword' | 'gem';
+  /** The skill id, the keyword's id, or the gem's key. */
   id: string;
 }
 
@@ -51,4 +52,29 @@ export function keywordRows(tooltips: TooltipData, query: string): TooltipRow[] 
     .filter(([id, keyword]) => needle === '' || keyword.term.toLowerCase().includes(needle) || id.toLowerCase().includes(needle))
     .map(([id, keyword]): TooltipRow => ({ key: `keyword-${id}`, name: keyword.term, kind: 'keyword', id }))
     .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** The chip that keeps lineage gems (`Gem.lineage`), beside one per `Gem.kind`. */
+export const LINEAGE_CHIP = 'lineage';
+
+/** The gem list's chips: each `Gem.kind` the gems have, in the order they first appear, then lineage when any is. */
+export function gemChips(gems: Record<string, Gem>): string[] {
+  const values = Object.values(gems);
+
+  return [...new Set(values.map((gem) => gem.kind)), ...(values.some((gem) => gem.lineage) ? [LINEAGE_CHIP] : [])];
+}
+
+/**
+ * The gems whose name or key holds the search, case-insensitive, by name. Picked kinds keep a gem of any of them; the
+ * lineage chip keeps lineage gems only. No chip keeps every gem.
+ */
+export function gemRows(gems: Record<string, Gem>, query: string, chips: ReadonlySet<string> = new Set()): TooltipRow[] {
+  const needle = query.trim().toLowerCase();
+  const kinds = [...chips].filter((chip) => chip !== LINEAGE_CHIP);
+
+  return Object.entries(gems)
+    .filter(([, gem]) => (kinds.length === 0 || kinds.includes(gem.kind)) && (!chips.has(LINEAGE_CHIP) || gem.lineage))
+    .filter(([key, gem]) => needle === '' || gem.name.toLowerCase().includes(needle) || key.toLowerCase().includes(needle))
+    .map(([key, gem]): TooltipRow => ({ key: `gem-${key}`, name: gem.name, kind: 'gem', id: key }))
+    .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
 }

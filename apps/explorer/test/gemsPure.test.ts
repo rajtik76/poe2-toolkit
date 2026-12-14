@@ -74,7 +74,7 @@ describe('gemQuery', () => {
     expect(levelsOf(scalingJson().SkillGemIceNova, requirementsJson().SkillGemIceNova)).toEqual([1, 20]);
     expect(levelsOf(scalingJson().SupportGemFire, requirementsJson().SupportGemFire)).toEqual([1, 2]);
     expect(levelsOf({
-      name: 'x', levels: [{ ...scalingJson().SupportGemFire!.levels[0]!, level: 1 }], qualityStats: [], qualityRange: [], grantedSkills: [], displayOrder: [0],
+      name: 'x', label: 'x', levels: [{ ...scalingJson().SupportGemFire!.levels[0]!, level: 1 }], qualityStats: [], qualityRange: [], grantedSkills: [], displayOrder: [0],
     }, {
       name: 'x',
       levels: { 8: { requiredLevel: 1, str: 0, dex: 0, int: 0 } },

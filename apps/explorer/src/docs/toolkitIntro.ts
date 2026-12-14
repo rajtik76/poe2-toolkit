@@ -47,6 +47,7 @@ const GEM_LINES: Record<GemTabKey, string> = {
   gem: 'gems.json: the gem as one flat record, its text, tags, weights and art references.',
   requirements: 'gem_requirements.json: what each gem level requires.',
   scaling: "gem_scaling.json: the tooltip's numbers and stat lines at each gem level, quality at 20.",
+  tooltip: "The gem's tooltip as tooltip-core builds it and tooltip-react draws it, at the level picked and over the gem's levels.",
   code: 'The calls that produce each tab, and the icons.',
   docs: 'How the extractor gets it, with the README section and DATA.md behind it.',
 };
@@ -60,8 +61,8 @@ export const GEMS_INTRO: Intro = {
 
 /** What each tooltip tab shows, one line per tab. */
 const TOOLTIP_LINES: Record<TooltipTabKey, string> = {
-  extractor: "tooltip-extractor reads the game's text colours, keyword popups and tooltip art: the parts one tooltip uses.",
-  core: "buildTooltip turns a node or a keyword into the tooltip as data: runs of text, each with its colour and keyword.",
+  extractor: "tooltip-extractor reads the game's text colours, keyword popups, tooltip art and UI texts: the parts one tooltip uses.",
+  core: 'buildTooltip turns a node, a gem or a keyword into the tooltip as data: runs of text, each with its colour and keyword, and a gem\'s tabs.',
   react: 'TooltipView draws that data, restyled through CSS variables. The drawing in the middle is it.',
   code: 'The calls from the game files to the drawn tooltip.',
   docs: 'How each package does its part, with the README sections and DATA.md behind it.',

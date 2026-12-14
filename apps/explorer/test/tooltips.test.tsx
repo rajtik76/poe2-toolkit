@@ -4,14 +4,17 @@ import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App';
 import type { Fetchers } from '../src/data/fetchers';
+import { loadGemSource } from '../src/data/gemBundle';
+import { gemTooltipArtUrl, gemTooltipInput } from '../src/data/gemTooltip';
 import { loadTooltipSource, tooltipArtUrl } from '../src/data/tooltipBundle';
 import { tooltipCode } from '../src/tooltips/tooltipCode';
-import { keywordRows, nodeRows } from '../src/tooltips/tooltipQuery';
+import { gemChips, gemRows, keywordRows, nodeRows } from '../src/tooltips/tooltipQuery';
 import { tooltipNode, tooltipStages } from '../src/tooltips/tooltipStages';
-import { nodeTooltipHref, readTooltipPick, withTooltipPick } from '../src/tooltips/urlState';
+import { nodeTooltipHref, pickId, readTooltipPick, withTooltipPick } from '../src/tooltips/urlState';
 import { placeHoverTooltip } from '../src/tree/hoverPlacement';
 import { byText, change, click, flush, render } from './dom';
 import { classesJson, rawTree } from './fixture';
+import { gemFiles, gemsJson } from './gemFixture';
 import { tooltipsJson } from './tooltipFixture';
 
 const view: { props: TreeViewProps | null } = { props: null };
@@ -43,9 +46,18 @@ function files(tooltips = true): Record<string, unknown> {
   };
 }
 
-function fetchers(served: Record<string, unknown>): Fetchers {
+/** Every URL asked for, to see what a sheet loads and when. */
+const asked: string[] = [];
+
+function fetchers(served: Record<string, unknown>, hold?: Promise<void>): Fetchers {
   return {
     json: async (url) => {
+      asked.push(url);
+
+      if (hold && url.startsWith('/d/gems/')) {
+        await hold;
+      }
+
       if (!(url in served)) {
         throw new Error(`missing ${url}`);
       }
@@ -58,9 +70,9 @@ function fetchers(served: Record<string, unknown>): Fetchers {
   };
 }
 
-async function open(search: string, served = files()): Promise<HTMLElement> {
+async function open(search: string, served = files(), hold?: Promise<void>): Promise<HTMLElement> {
   window.history.replaceState(null, '', `/${search}`);
-  const host = render(<App base="/d" fetchers={fetchers(served)} />);
+  const host = render(<App base="/d" fetchers={fetchers(served, hold)} />);
   await flush();
 
   return host;
@@ -71,6 +83,7 @@ const tab = (host: HTMLElement, label: string) => click(byText(host, '[role=tab]
 
 beforeEach(() => {
   view.props = null;
+  asked.length = 0;
 });
 
 afterEach(() => {
@@ -91,6 +104,16 @@ describe('tooltip URL state', () => {
     expect(withTooltipPick('https://x.dev/?keyword=Hit', { kind: 'node', skill: 7 })).toBe('https://x.dev/?node=7');
     expect(withTooltipPick('https://x.dev/?keyword=Hit&node=7', null)).toBe('https://x.dev/');
     expect(nodeTooltipHref(52)).toBe('./?sheet=tooltips&node=52');
+  });
+
+  it("reads and writes a gem's pick, at a level or over its levels", () => {
+    expect(readTooltipPick('?gem=SkillGemArc&level=5')).toEqual({ kind: 'gem', key: 'SkillGemArc', level: 5 });
+    expect(readTooltipPick('?gem=SkillGemArc&level=x')).toEqual({ kind: 'gem', key: 'SkillGemArc', level: null });
+    expect(readTooltipPick('?gem=SkillGemArc')).toEqual({ kind: 'gem', key: 'SkillGemArc', level: null });
+    expect(withTooltipPick('https://x.dev/?node=4', { kind: 'gem', key: 'SkillGemArc', level: 5 })).toBe('https://x.dev/?gem=SkillGemArc&level=5');
+    expect(withTooltipPick('https://x.dev/?gem=A&level=5', { kind: 'gem', key: 'B', level: null })).toBe('https://x.dev/?gem=B');
+    expect(withTooltipPick('https://x.dev/?gem=A&level=5', { kind: 'keyword', id: 'Hit' })).toBe('https://x.dev/?keyword=Hit');
+    expect([pickId({ kind: 'node', skill: 4 }), pickId({ kind: 'keyword', id: 'Hit' }), pickId({ kind: 'gem', key: 'A', level: null })]).toEqual(['4', 'Hit', 'A']);
   });
 });
 
@@ -139,6 +162,48 @@ describe('tooltip queries and stages', () => {
     expect(stages.used.colours).toEqual({ skillpopuptitle: '#f9e6ca' });
     expect(tooltipStages({ kind: 'keyword', id: 'Nope' }, tree(), tooltipsJson())).toBeNull();
     expect(tooltipStages({ kind: 'node', skill: 999 }, tree(), tooltipsJson())).toBeNull();
+  });
+
+  it('lists the gems by name, found by name or key', () => {
+    expect(gemRows(gemsJson(), '').map((row) => row.name)).toEqual(['Bare', 'Fire Attunement', 'Ice Nova', 'Spectre']);
+    expect(gemRows(gemsJson(), 'nova').map((row) => [row.id, row.kind])).toEqual([['SkillGemIceNova', 'gem']]);
+    expect(gemRows(gemsJson(), 'supportgem').map((row) => row.name)).toEqual(['Fire Attunement']);
+    expect(gemRows({ B: { ...gemsJson()['SkillGemBare']!, name: 'Same' }, A: { ...gemsJson()['SkillGemBare']!, name: 'Same' } }, '').map((row) => row.id)).toEqual(['A', 'B']);
+  });
+
+  it("gives a gem's tooltip, its three entries and the art it draws with; none for a key the data lacks or before the gems load", async () => {
+    const gems = await loadGemSource('/d/gems', fetchers(gemFiles()));
+    const stages = tooltipStages({ kind: 'gem', key: 'SkillGemIceNova', level: 20 }, tree(), tooltipsJson(), gems)!;
+
+    expect(stages.title).toBe('Ice Nova');
+    expect(stages.badges).toEqual(['gem', 'SkillGemIceNova', 'level 20']);
+    expect(stages.input).toEqual(gemTooltipInput(gems, 'SkillGemIceNova', 20));
+    expect(stages.used.art).toEqual([
+      'Art/GemTitle',
+      'Art/2DArt/SkillIcons/IceNova.dds',
+      'Art/GemFrame',
+      'Art/2DArt/UIImages/InGame/SmartHover/GemHoverImage/GemHoverImageIceNova',
+      'Art/GemSep',
+      'Art/GemBand',
+    ]);
+    expect(tooltipStages({ kind: 'gem', key: 'SkillGemIceNova', level: null }, tree(), tooltipsJson(), gems)!.badges).toContain('level range');
+    expect(tooltipStages({ kind: 'gem', key: 'Nope', level: null }, tree(), tooltipsJson(), gems)).toBeNull();
+    expect(tooltipStages({ kind: 'gem', key: 'SkillGemIceNova', level: null }, tree(), tooltipsJson())).toBeNull();
+  });
+
+  it("gives buildTooltip a gem's entries under its key, and serves the gem's own art from the gems' icons", async () => {
+    const gems = await loadGemSource('/d/gems', fetchers(gemFiles()));
+
+    expect(gemTooltipInput(gems, 'SkillGemBare')).toEqual({ kind: 'gem', gem: gems.gems['SkillGemBare'] });
+    expect(gemTooltipInput(gems, 'constructor')).toBeNull();
+
+    const url = gemTooltipArtUrl('/d/gems', '/d/tooltips', { hoverImage: 'Art/Hover', icon: 'Art/Icon.dds', itemArt: null });
+
+    expect([url('Art/Hover'), url('Art/Icon.dds'), url('Art/GemTitle')]).toEqual([
+      '/d/gems/icons/Art/Hover.png',
+      '/d/gems/icons/Art/Icon.png',
+      '/d/tooltips/icons/Art/GemTitle.png',
+    ]);
   });
 
   it('keeps only the fields of a node a tooltip reads', () => {
@@ -226,15 +291,15 @@ describe('Tooltips sheet', () => {
     expect(host.querySelector('.kinds')).toBeNull();
   });
 
-  it('lists the keywords, with gems and items there but not yet to pick', async () => {
+  it('lists the keywords, with items there but not yet to pick', async () => {
     const host = await open('?sheet=tooltips');
     vi.useFakeTimers();
-    const gems = byText(host, '[role=radio]', 'Gems') as HTMLButtonElement;
+    const items = byText(host, '[role=radio]', 'Items') as HTMLButtonElement;
 
-    expect(gems.disabled).toBe(true);
-    expect(gems.title).toContain('Coming later');
-    expect((byText(host, '[role=radio]', 'Items') as HTMLButtonElement).disabled).toBe(true);
-    expect(host.querySelector('.list-note')?.textContent).toContain('next releases');
+    expect(items.disabled).toBe(true);
+    expect(items.title).toContain('Coming later');
+    expect((byText(host, '[role=radio]', 'Gems') as HTMLButtonElement).disabled).toBe(false);
+    expect(host.querySelector('.list-note')?.textContent).toContain('next release');
 
     click(byText(host, '[role=radio]', 'Keywords'));
     change(host.querySelector('input[type=search]'), 'speed');
@@ -245,6 +310,100 @@ describe('Tooltips sheet', () => {
     expect(window.location.search).toBe('?sheet=tooltips&keyword=Movement');
     expect(host.querySelector('.tooltip-stage .poe2-tooltip__title')?.textContent).toBe('Movement Speed');
     expect(host.querySelector('.art-strip')).toBeNull();
+  });
+
+  it('loads the gems only when their list opens, then draws a picked gem over its levels or at one', async () => {
+    const host = await open('?sheet=tooltips', { ...files(), ...gemFiles() });
+
+    expect(asked.some((url) => url.startsWith('/d/gems/'))).toBe(false);
+    click(byText(host, '[role=radio]', 'Gems'));
+    await flush();
+    expect(asked).toContain('/d/gems/gems.json');
+    expect([...host.querySelectorAll('.node-row .name')].map((row) => row.textContent)).toEqual(['Bare', 'Fire Attunement', 'Ice Nova', 'Spectre']);
+
+    click(byText(host, '.node-row .name', 'Ice Nova')?.closest('button'));
+    expect(window.location.search).toBe('?sheet=tooltips&gem=SkillGemIceNova');
+    expect(host.querySelector('.tooltip-stage .poe2-tooltip__title')?.textContent).toBe('Ice Nova');
+    expect(host.querySelector('.tooltip-stage .poe2-tooltip')?.getAttribute('data-frame')).toBe('gem');
+    expect(host.querySelector('.detail h2')?.textContent).toBe('Ice Nova');
+
+    const select = () => host.querySelector<HTMLSelectElement>('.top-bar select')!;
+
+    expect(select().value).toBe('range');
+    expect([...select().options].map((option) => option.textContent)).toEqual(['Range', '1', '20']);
+    change(select(), '20');
+    expect(window.location.search).toBe('?sheet=tooltips&gem=SkillGemIceNova&level=20');
+    expect(host.querySelector('.detail .badges')?.textContent).toContain('level 20');
+    change(select(), 'range');
+    expect(window.location.search).toBe('?sheet=tooltips&gem=SkillGemIceNova');
+
+    // Another gem keeps the level asked for as near as it has one, and none for a gem with no levels.
+    change(select(), '20');
+    click(byText(host, '.node-row .name', 'Fire Attunement')?.closest('button'));
+    expect(window.location.search).toBe('?sheet=tooltips&gem=SupportGemFire&level=2');
+    expect(select().value).toBe('2');
+    click(byText(host, '.node-row .name', 'Bare')?.closest('button'));
+    expect(window.location.search).toBe('?sheet=tooltips&gem=SkillGemBare');
+    tab(host, 'Code');
+    expect(host.querySelector('.detail pre')?.textContent).toContain("extractGems(source)");
+  });
+
+  it("says why a gem's tooltip did not build, and keeps the sheet", async () => {
+    const served = { ...files(), ...gemFiles(), '/d/tooltips/tooltips.json': { ...tooltipsJson(), strings: {} } };
+    const host = await open('?sheet=tooltips&gem=SkillGemIceNova', served);
+
+    expect(host.querySelector('.tooltip-stage .caption')?.textContent).toContain('The tooltip did not build: Error: no client string');
+    expect(host.querySelector('.detail h2')?.textContent).toBe('The tooltip did not build');
+    expect(host.querySelector('.detail .badges')?.textContent).toBe('SkillGemIceNova');
+  });
+
+  it('lists the lineage chip only when a gem is one', () => {
+    expect(gemChips({ A: { ...gemsJson()['SkillGemBare']! } })).toEqual(['active']);
+  });
+
+  it('filters the gem list by kind, one or more, and to lineage gems', async () => {
+    const host = await open('?sheet=tooltips', { ...files(), ...gemFiles() });
+
+    click(byText(host, '[role=radio]', 'Gems'));
+    await flush();
+
+    const names = () => [...host.querySelectorAll('.node-row .name')].map((row) => row.textContent);
+    const chip = (text: string) => [...host.querySelectorAll('.ui-chip')].find((item) => item.textContent === text);
+
+    expect([...host.querySelectorAll('.ui-chip')].map((item) => item.textContent)).toEqual(['active', 'support', 'spirit', 'lineage']);
+    click(chip('support'));
+    expect(names()).toEqual(['Fire Attunement']);
+    click(chip('spirit'));
+    expect(names()).toEqual(['Fire Attunement', 'Spectre']);
+    click(chip('support'));
+    click(chip('spirit'));
+    click(chip('lineage'));
+    expect(names()).toEqual(['Fire Attunement']);
+    // The tree list keeps its own chips.
+    click(byText(host, '[role=radio]', 'Tree'));
+    expect(host.querySelector('.ui-chip[aria-pressed=true]')).toBeNull();
+    click(byText(host, '[role=radio]', 'Keywords'));
+    expect(host.querySelector('.ui-chip')).toBeNull();
+  });
+
+  it('opens a gem from the URL on the gems list, waiting for the gems, and says when they do not load', async () => {
+    let release = () => {};
+    const hold = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const host = await open('?sheet=tooltips&gem=SkillGemIceNova&level=20', { ...files(), ...gemFiles() }, hold);
+
+    expect(byText(host, '[role=radio]', 'Gems')?.getAttribute('aria-checked')).toBe('true');
+    expect(host.querySelector('.tooltip-stage .caption')?.textContent).toBe('Loading the gems...');
+    expect(host.querySelector('.detail h2')?.textContent).toBe('No tooltip picked');
+    release();
+    await flush();
+    expect(host.querySelector('.tooltip-stage .poe2-tooltip__title')?.textContent).toBe('Ice Nova');
+    expect(host.querySelector('.node-row[aria-current=true] .name')?.textContent).toBe('Ice Nova');
+
+    const failed = await open('?sheet=tooltips&gem=SkillGemIceNova', files());
+
+    expect(failed.querySelector('.tooltip-stage .caption')?.textContent).toContain('missing /d/gems/meta.json');
   });
 
   it('opens a keyword from the URL on the keywords list, and says when the data has no such pick', async () => {

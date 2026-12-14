@@ -3,6 +3,7 @@ import { App } from '../src/App';
 import type { Fetchers } from '../src/data/fetchers';
 import { byText, change, click, flush, render, unmountAll } from './dom';
 import { gemFiles } from './gemFixture';
+import { tooltipsJson } from './tooltipFixture';
 
 function fetchers(served: Record<string, unknown>): Fetchers {
   return {
@@ -77,8 +78,9 @@ describe('GemsScreen', () => {
       '01 Gem',
       '02 Requirements',
       '03 Scaling',
-      '04 Code',
-      '05 Docs',
+      '04 Tooltip',
+      '05 Code',
+      '06 Docs',
     ]);
     expect(pre(host)).toContain('"hoverFallback": "UI/HoverEmpty"');
     expect([...host.querySelectorAll('.detail .art-strip span')].map((span) => span.textContent)).toEqual([
@@ -300,5 +302,39 @@ describe('GemsScreen', () => {
     expect(host.querySelector('.gem-row')).toBeNull();
     click(host.querySelector('[aria-label="Show the gem list"]'));
     expect(host.querySelector('.gem-row')).not.toBeNull();
+  });
+
+  it("draws the gem's tooltip at the level shown and over its levels, once the tooltip data loads", async () => {
+    const served = { ...gemFiles(), '/d/tooltips/meta.json': { patch: '1.0.0.2' }, '/d/tooltips/tooltips.json': tooltipsJson() };
+    const host = await open('&gem=SkillGemIceNova&level=20', served);
+
+    click(tab(host, 'Tooltip'));
+    expect(caption(host)).toBe("Tooltip · buildTooltip({ kind: 'gem', gem, scaling, requirement, level: 20 }, tooltipData)");
+    expect(pre(host)).toContain('"frame": "gem"');
+
+    const views = [...host.querySelectorAll<HTMLElement>('.gem-tooltips .poe2-tooltip')];
+
+    expect(views).toHaveLength(2);
+    expect(views.map((view) => view.querySelector('.poe2-tooltip__title')?.textContent)).toEqual(['Ice Nova', 'Ice Nova']);
+    // The hover image is gem-extractor's, the title bar tooltip-extractor's.
+    expect(views[0]!.style.backgroundImage).toContain('/d/gems/icons/Art/2DArt/UIImages/InGame/SmartHover/GemHoverImage/GemHoverImageIceNova.png');
+    expect(views[0]!.querySelector<HTMLElement>('.poe2-tooltip__header')!.style.backgroundImage).toContain('/d/tooltips/icons/Art/GemTitle.png');
+  });
+
+  it("says why the gem's tooltip did not build, as with tooltip data from before gem tooltips", async () => {
+    const served = { ...gemFiles(), '/d/tooltips/meta.json': { patch: '1.0.0.2' }, '/d/tooltips/tooltips.json': { ...tooltipsJson(), strings: {} } };
+    const host = await open('&gem=SkillGemIceNova&level=20', served);
+
+    click(tab(host, 'Tooltip'));
+    expect(caption(host)).toContain('Tooltip · buildTooltip failed: Error: no client string');
+    expect(host.querySelector('.gem-tooltips')).toBeNull();
+  });
+
+  it("says the gem's tooltip waits for the tooltip data", async () => {
+    const host = await open('&gem=SkillGemIceNova');
+
+    click(tab(host, 'Tooltip'));
+    expect(caption(host)).toBe("Tooltip · waiting for tooltip-extractor's tooltips.json");
+    expect(host.querySelector('.gem-tooltips')).toBeNull();
   });
 });

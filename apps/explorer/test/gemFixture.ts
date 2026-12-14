@@ -110,6 +110,7 @@ export function scalingJson(): Record<string, GemScaling> {
   return {
     SkillGemIceNova: {
       name: 'Ice Nova',
+      label: 'Ice Nova',
       levels: [
         { level: 1, ...level, ...chilled, stats: [line('Deals 6 to 8 Cold Damage', 6, 8)] },
         {
@@ -146,6 +147,7 @@ export function scalingJson(): Record<string, GemScaling> {
         {
           id: 'IceNovaFrostBurst',
           name: 'Frost Burst',
+          label: 'Burst',
           description: 'A burst of frost.',
           support: false,
           weaponRequirement: { id: 'Unarmed', itemClasses: ['Unarmed'], text: 'Unarmed' },
@@ -166,6 +168,7 @@ export function scalingJson(): Record<string, GemScaling> {
         {
           id: 'SupportIceNovaEcho',
           name: null,
+          label: 'Ice Nova',
           description: null,
           support: true,
           weaponRequirement: null,
@@ -178,6 +181,7 @@ export function scalingJson(): Record<string, GemScaling> {
     },
     SupportGemFire: {
       name: 'Fire Attunement',
+      label: 'Fire Attunement',
       levels: [
         {
           level: 1,

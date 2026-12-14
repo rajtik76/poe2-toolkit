@@ -245,7 +245,9 @@
 }
 
 .node-row .name {
-  flex: 1;
+  flex: 1 1 auto;
+  /* The name keeps its room: a long key gives way first. */
+  min-width: 45%;
   overflow: hidden;
   font-size: 14px;
   white-space: nowrap;
@@ -253,8 +255,13 @@
 }
 
 .node-row .id {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
   font: 12px var(--mono);
   color: var(--muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .node-row[aria-current='true'] .id {

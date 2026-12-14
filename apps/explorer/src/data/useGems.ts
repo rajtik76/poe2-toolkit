@@ -8,11 +8,15 @@ export interface GemsState {
   error: string | null;
 }
 
-/** Loads the gem extractor's output once. */
-export function useGems(base: string, fetchers: Fetchers): GemsState {
+/** Loads the gem extractor's output once, when `enabled` (the tooltips sheet waits until its gem list is opened). */
+export function useGems(base: string, fetchers: Fetchers, enabled = true): GemsState {
   const [state, setState] = useState<GemsState>({ source: null, error: null });
 
   useEffect(() => {
+    if (!enabled) {
+      return undefined;
+    }
+
     let live = true;
 
     loadGemSource(base, fetchers).then(
@@ -23,7 +27,7 @@ export function useGems(base: string, fetchers: Fetchers): GemsState {
     return () => {
       live = false;
     };
-  }, [base, fetchers]);
+  }, [base, fetchers, enabled]);
 
   return state;
 }

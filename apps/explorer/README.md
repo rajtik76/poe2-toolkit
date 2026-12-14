@@ -138,24 +138,30 @@ another object. Each sheet loads only its own data: the tree sheets
      prints, and the calls behind it all) or a gem: `Gem` with its PNGs,
      `GemRequirement`, `GemLevelScaling` at the picked level with the quality
      bonus, the level range, the granted skills and their display order, the
-     code and the notes. The bar picks the gem
+     gem's tooltip as `tooltip-react` draws it (at the picked level and over the
+     gem's levels, with `buildTooltip`'s output; it loads the tooltip data under
+     `tooltips/`), the code and the notes. The bar picks the gem
      level; gem and level are in the URL
      (`?sheet=gems&gem=SkillGemIceNova&level=20`).
 4. **Tooltips.** The game's tooltips and the three packages that draw them:
    `tooltip-extractor`, `tooltip-core` and `tooltip-react`. Built to take the
-   gem and item tooltips when the toolkit has them.
+   item tooltips when the toolkit has them.
    - Left, the tooltip list: Tree, the passive nodes (every class and ascendancy,
      search by name, stat text or id, filter by node kind, each drawing its own
-     header or none), or Keywords, the popups (search by title or key). Gems and items are there, not yet to pick, with a note that they come
-     later.
+     header or none), Gems (search by name or key, filter by kind and to lineage
+     gems; the gems load the first time the list opens), or Keywords, the popups (search by title or key). Items
+     are there, not yet to pick, with a note that they come later. With a gem
+     picked, the bar picks its level, or Range for its whole level range.
    - Middle, the picked tooltip as `TooltipView` draws it: keyword popups on
-     hover, the pin.
+     hover, the pin, a gem's tabs (its skills and their stat sets, one at a
+     time, as the game shows them).
    - Right, its tabs: Extractor (the parts of `tooltips.json` it draws with: the
      colours as swatches, the keyword popups, the header art and the oils as
      PNGs), Core (`buildTooltip`'s output and the input it was given), React
      (what `TooltipView` is handed and the CSS variables that restyle it), the
      code and the docs of all three packages. The pick is in the URL
-     (`?sheet=tooltips&node=53294`, `?sheet=tooltips&keyword=Ignite`).
+     (`?sheet=tooltips&node=53294`, `?sheet=tooltips&keyword=Ignite`,
+     `?sheet=tooltips&gem=SkillGemFreezingTrap&level=2`).
 5. Items, 6. Search across everything: next.
 
 ## Code layout
@@ -165,7 +171,7 @@ another object. Each sheet loads only its own data: the tree sheets
 | `src/data/` | Loading the extractors' output (the tree's `meta.json`, `data.json`, `classes.json` and atlases, normalised with tree-core; the gems' three maps and icon report) and where their images are served. `classes.ts` is the one way the screens read the classes. |
 | `src/tree/` | The tree screen: search and filter helpers, the URL state, the code sample, the hover tooltip, its components. |
 | `src/gems/` | The gems screen: search and filters, the pick and its URL state, the card, the icon grid, the detail panel, the code sample. |
-| `src/tooltips/` | The tooltips screen: the node and keyword lists, the pick and its URL state, the stages of a tooltip, the detail panel, the code sample. |
+| `src/tooltips/` | The tooltips screen: the node, gem and keyword lists, the pick and its URL state, the stages of a tooltip, the detail panel, the code sample. |
 | `src/classes/` | The classes screen: the pick and its URL state, the class list, the detail panel, the code sample. |
 | `src/inspector/` | The JSON and code views, the tokenizer that colours them, and the stage panel both screens use. |
 | `src/docs/` | The Docs tab: the notes per kind of object and their links into each package's README, DATA.md and source, and the tours shown before a pick. |

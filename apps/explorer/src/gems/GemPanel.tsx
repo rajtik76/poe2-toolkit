@@ -1,6 +1,11 @@
+import type { Gem } from '@poe2-toolkit/gem-extractor';
 import { iconFile } from '@poe2-toolkit/ggpk/icon-file';
+import { buildTooltip } from '@poe2-toolkit/tooltip-core';
+import type { Tooltip, TooltipData } from '@poe2-toolkit/tooltip-core';
+import { TooltipView } from '@poe2-toolkit/tooltip-react';
 import type { ReactNode } from 'react';
 import type { GemSource } from '../data/gemBundle';
+import { gemTooltipInput } from '../data/gemTooltip';
 import { gemNotes } from '../docs/gemNotes';
 import { GEMS_INTRO } from '../docs/toolkitIntro';
 import { ToolkitIntroBlock } from '../docs/ToolkitIntroBlock';
@@ -23,7 +28,14 @@ export interface GemPanelProps {
   /** Whether the requirement curve has that level. */
   hasRequirement: boolean;
   artUrl: (reference: string) => string;
+  /** tooltip-extractor's data, and where a gem tooltip's images are, given the gem; null until it loads. */
+  tooltips: GemTooltipKit | null;
   onHide: () => void;
+}
+
+export interface GemTooltipKit {
+  data: TooltipData;
+  artUrl: (gem: Pick<Gem, 'hoverImage' | 'icon' | 'itemArt'>) => (reference: string) => string;
 }
 
 /** The art of one or more references, each file once, under the name iconFile gives it. */
@@ -51,7 +63,46 @@ function BundleBody({ source, artUrl, onHide }: Pick<GemPanelProps, 'source' | '
 }
 
 /** A gem's three entries, its art and code, and the notes on how the extractor gets them. */
-function GemBody({ source, gemKey, level, hasRequirement, artUrl, onHide }: GemPanelProps & { gemKey: string }) {
+/** The gem's tooltip as data at the level shown, drawn there and over the gem's levels. */
+function tooltipStage(source: GemSource, gemKey: string, level: number | undefined, tooltips: GemTooltipKit | null) {
+  const atLevel = gemTooltipInput(source, gemKey, level);
+  const overRange = gemTooltipInput(source, gemKey);
+
+  if (tooltips === null || atLevel === null || overRange === null) {
+    return { caption: 'Tooltip · waiting for tooltip-extractor\'s tooltips.json', value: null };
+  }
+
+  const artUrl = tooltips.artUrl(atLevel.gem);
+  let tooltip: Tooltip;
+  let overRangeTooltip: Tooltip;
+
+  // Tooltip data from before gem tooltips lacks the game texts: say so instead of losing the panel.
+  try {
+    tooltip = buildTooltip(atLevel, tooltips.data);
+    overRangeTooltip = buildTooltip(overRange, tooltips.data);
+  } catch (error) {
+    return { caption: `Tooltip · buildTooltip failed: ${String(error)}`, value: null };
+  }
+
+  return {
+    caption: `Tooltip · buildTooltip({ kind: 'gem', gem, scaling, requirement, level: ${level} }, tooltipData)`,
+    value: tooltip,
+    extra: (
+      <div className="gem-tooltips">
+        <p className="caption">TooltipView · at level {level}</p>
+        <div className="tooltip-frame">
+          <TooltipView tooltip={tooltip} data={tooltips.data} artUrl={artUrl} />
+        </div>
+        <p className="caption">TooltipView · over the gem's levels, without a level</p>
+        <div className="tooltip-frame">
+          <TooltipView tooltip={overRangeTooltip} data={tooltips.data} artUrl={artUrl} />
+        </div>
+      </div>
+    ),
+  };
+}
+
+function GemBody({ source, gemKey, level, hasRequirement, artUrl, tooltips, onHide }: GemPanelProps & { gemKey: string }) {
   const gem = source.gems[gemKey];
 
   if (gem === undefined) {
@@ -96,6 +147,7 @@ function GemBody({ source, gemKey, level, hasRequirement, artUrl, onHide }: GemP
               </>
             ),
           },
+          tooltip: tooltipStage(source, gemKey, level, tooltips),
           code: gemCode(gemKey, gem, level ?? FIRST_LEVEL, hasRequirement, source.patch),
           docs: gemNotes(gem, scaling),
         }}

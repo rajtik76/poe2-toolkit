@@ -1,8 +1,10 @@
-import { useCallback, useMemo } from 'react';
+import type { Gem } from '@poe2-toolkit/gem-extractor';
+import { useCallback, useMemo, useState } from 'react';
 import { ClassesScreen } from './classes/ClassesScreen';
 import { readPick, withPick } from './classes/pick';
 import type { ClassPick } from './classes/pick';
 import type { Fetchers } from './data/fetchers';
+import { gemTooltipArtUrl } from './data/gemTooltip';
 import { tooltipArtUrl } from './data/tooltipBundle';
 import { useGems } from './data/useGems';
 import { useTooltips } from './data/useTooltips';
@@ -71,9 +73,18 @@ function TreeSheets({
   );
 }
 
-/** The gems sheet, which needs none of the tree. */
-function GemsSheet({ base, fetchers }: { base: string; fetchers: Fetchers }) {
+/** The gems sheet, which needs none of the tree: the gems under `gems/`, the tooltip data under `tooltips/`. */
+function GemsSheet({ root, fetchers }: { root: string; fetchers: Fetchers }) {
+  const base = `${root}/gems`;
   const { source, error } = useGems(base, fetchers);
+  const tooltips = useTooltips(`${root}/tooltips`, fetchers);
+  const kit = useMemo(
+    () =>
+      tooltips.source === null
+        ? null
+        : { data: tooltips.source.data, artUrl: (gem: Pick<Gem, 'hoverImage' | 'icon' | 'itemArt'>) => gemTooltipArtUrl(base, `${root}/tooltips`, gem) },
+    [tooltips.source, base, root],
+  );
   const keepPick = useUrlKeeper<GemPick>(withGemPick);
 
   return (
@@ -81,17 +92,21 @@ function GemsSheet({ base, fetchers }: { base: string; fetchers: Fetchers }) {
       {source === null ? (
         <LoadNotice what="gems" error={error} />
       ) : (
-        <GemsScreen source={source} base={base} initialPick={readGemPick(window.location.search)} onPick={keepPick} />
+        <GemsScreen source={source} base={base} initialPick={readGemPick(window.location.search)} onPick={keepPick} tooltips={kit} />
       )}
     </Page>
   );
 }
 
-/** The tooltips sheet: the tree's nodes (no atlases, it draws no tree) and the tooltip data. */
+/** The tooltips sheet: the tree's nodes (no atlases, it draws no tree), the tooltip data, and the gems once asked for. */
 function TooltipsSheet({ base, fetchers }: { base: string; fetchers: Fetchers }) {
+  const initialPick = useMemo(() => readTooltipPick(window.location.search), []);
+  const [wantGems, setWantGems] = useState(initialPick?.kind === 'gem');
   const tree = useTree(`${base}/tree`, fetchers, { atlases: false });
   const tooltips = useTooltips(`${base}/tooltips`, fetchers);
+  const gems = useGems(`${base}/gems`, fetchers, wantGems);
   const keepPick = useUrlKeeper<TooltipPick>(withTooltipPick);
+  const onWantGems = useCallback(() => setWantGems(true), []);
 
   return (
     <Page sheet="tooltips" patch={tooltips.source?.patch ?? null}>
@@ -101,8 +116,10 @@ function TooltipsSheet({ base, fetchers }: { base: string; fetchers: Fetchers })
         <TooltipsScreen
           tree={tree.source.data}
           tooltips={tooltips.source}
-          base={`${base}/tooltips`}
-          initialPick={readTooltipPick(window.location.search)}
+          base={base}
+          gems={gems}
+          onWantGems={onWantGems}
+          initialPick={initialPick}
           onPick={keepPick}
         />
       )}
@@ -115,7 +132,7 @@ export function App({ base, fetchers }: { base: string; fetchers: Fetchers }) {
   const sheet = readSheet(window.location.search);
 
   if (sheet === 'gems') {
-    return <GemsSheet base={`${base}/gems`} fetchers={fetchers} />;
+    return <GemsSheet root={base} fetchers={fetchers} />;
   }
 
   if (sheet === 'tooltips') {

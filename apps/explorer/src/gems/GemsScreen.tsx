@@ -9,6 +9,7 @@ import { Select } from '../ui/Select';
 import { GemCard } from './GemCard';
 import { GemGrid } from './GemGrid';
 import { GemPanel } from './GemPanel';
+import type { GemTooltipKit } from './GemPanel';
 import { findGems, gemEntries, levelsOf, shownLevel, valuesOf } from './gemQuery';
 import { GemSidebar } from './GemSidebar';
 import type { GemPick } from './urlState';
@@ -21,6 +22,8 @@ export interface GemsScreenProps {
   initialPick: GemPick;
   /** Reports the pick, to keep it in the URL. */
   onPick: (pick: GemPick) => void;
+  /** What the gem's tooltip is drawn with; null until tooltip-extractor's data loads. */
+  tooltips: GemTooltipKit | null;
 }
 
 /** A set with the value added, or taken out when it was in. */
@@ -35,7 +38,7 @@ function toggled<T>(set: ReadonlySet<T>, value: T): Set<T> {
 }
 
 /** Every gem the extractor returns: the three maps under one key, and the icons. */
-export function GemsScreen({ source, base, initialPick, onPick }: GemsScreenProps) {
+export function GemsScreen({ source, base, initialPick, onPick, tooltips }: GemsScreenProps) {
   const [pick, setPick] = useState(initialPick);
   const [query, setQuery] = useState('');
   const [kinds, setKinds] = useState<ReadonlySet<GemKind>>(new Set());
@@ -120,7 +123,7 @@ export function GemsScreen({ source, base, initialPick, onPick }: GemsScreenProp
       }
       right={{
         label: 'detail panel',
-        content: (hide) => <GemPanel source={source} gemKey={pick.gem} level={level} hasRequirement={requirementAt !== undefined} artUrl={artUrl} onHide={hide} />,
+        content: (hide) => <GemPanel source={source} gemKey={pick.gem} level={level} hasRequirement={requirementAt !== undefined} artUrl={artUrl} tooltips={tooltips} onHide={hide} />,
       }}
     />
   );

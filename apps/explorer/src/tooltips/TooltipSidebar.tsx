@@ -1,4 +1,3 @@
-import type { NodeKind } from '@poe2-toolkit/tree-core';
 import { Field } from '../ui/Field';
 import { Label } from '../ui/Label';
 import { SearchInput } from '../ui/SearchInput';
@@ -9,15 +8,15 @@ import { ToggleChip } from '../ui/ToggleChip';
 import { VirtualList } from '../ui/VirtualList';
 import type { TooltipRow } from './tooltipQuery';
 
-/** Where the listed tooltips come from. Gems and items have no tooltips in the toolkit yet. */
+/** Where the listed tooltips come from. Items have no tooltips in the toolkit yet. */
 export type TooltipList = 'tree' | 'keywords' | 'gems' | 'items';
 
-const LATER = 'Coming later: the toolkit draws no tooltips for these yet';
+const LATER = 'Coming later: the toolkit draws no item tooltips yet';
 
 export const TOOLTIP_LISTS: readonly Segment<TooltipList>[] = [
   { value: 'tree', label: 'Tree' },
   { value: 'keywords', label: 'Keywords' },
-  { value: 'gems', label: 'Gems', unavailable: LATER },
+  { value: 'gems', label: 'Gems' },
   { value: 'items', label: 'Items', unavailable: LATER },
 ];
 
@@ -26,10 +25,10 @@ export interface TooltipSidebarProps {
   onList: (list: TooltipList) => void;
   query: string;
   onQuery: (query: string) => void;
-  /** The node kinds to filter by, on the tree list: each draws its own tooltip header or none. */
-  kinds: readonly NodeKind[];
-  picked: ReadonlySet<NodeKind>;
-  onToggleKind: (kind: NodeKind) => void;
+  /** The chips to filter the list by: node kinds on the tree list (each draws its own header or none), a gem's kind and lineage on the gem list. */
+  chips: readonly string[];
+  picked: ReadonlySet<string>;
+  onToggleChip: (chip: string) => void;
   rows: readonly TooltipRow[];
   /** The picked row's key. */
   selected: string | null;
@@ -39,6 +38,13 @@ export interface TooltipSidebarProps {
 
 const ROW_HEIGHT = 34;
 
+const SEARCH_LABELS: Record<TooltipList, string> = {
+  tree: 'Search name / stat / id',
+  keywords: 'Search keyword',
+  gems: 'Search name / key',
+  items: 'Search',
+};
+
 export function TooltipSidebar(props: TooltipSidebarProps) {
   return (
     <Sidebar title={`Tooltip list · ${props.rows.length} items`} label="tooltip list" onHide={props.onHide}>
@@ -46,14 +52,14 @@ export function TooltipSidebar(props: TooltipSidebarProps) {
         <Field label="Tooltips of">
           {(id) => <SegmentedControl value={props.list} segments={TOOLTIP_LISTS} onChange={props.onList} labelledBy={id} />}
         </Field>
-        <p className="list-note">Gems and items: their tooltips come with the toolkit's next releases.</p>
-        <Field label={props.list === 'tree' ? 'Search name / stat / id' : 'Search keyword'}>
+        <p className="list-note">Items: their tooltips come with the toolkit's next release.</p>
+        <Field label={SEARCH_LABELS[props.list]}>
           {(id) => <SearchInput value={props.query} onChange={props.onQuery} labelledBy={id} />}
         </Field>
-        {props.list === 'tree' && (
+        {props.chips.length > 0 && (
           <div className="kinds">
-            {props.kinds.map((kind) => (
-              <ToggleChip key={kind} pressed={props.picked.has(kind)} onClick={() => props.onToggleKind(kind)}>
+            {props.chips.map((kind) => (
+              <ToggleChip key={kind} pressed={props.picked.has(kind)} onClick={() => props.onToggleChip(kind)}>
                 {kind}
               </ToggleChip>
             ))}

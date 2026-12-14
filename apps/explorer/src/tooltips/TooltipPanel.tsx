@@ -8,31 +8,44 @@ import { Swatches } from './Swatches';
 import { tooltipCode } from './tooltipCode';
 import type { TooltipStages } from './tooltipStages';
 import { REACT_STAGE, TOOLTIP_TABS } from './tooltipTabs';
+import { pickId } from './urlState';
 import type { TooltipPick } from './urlState';
 
 export interface TooltipPanelProps {
   pick: TooltipPick | null;
-  /** The pick's stages; null with a pick means the data has no such node or keyword. */
+  /** The pick's stages; null with a pick means the data has no such node, gem or keyword, or the tooltip did not build. */
   stages: TooltipStages | null;
+  /** Why the pick's tooltip did not build, null when it did. */
+  error: string | null;
   artUrl: (reference: string) => string;
   patch: string;
   onHide: () => void;
 }
 
-export function TooltipPanel({ pick, stages, artUrl, patch, onHide }: TooltipPanelProps) {
+export function TooltipPanel({ pick, stages, error, artUrl, patch, onHide }: TooltipPanelProps) {
   if (pick === null) {
     return (
       <DetailPanel drawing="tooltips" patch={patch}>
         <DetailHead badges={['No selection']} title="No tooltip picked" onHide={onHide}>
-          <p>Pick a node or a keyword in the list.</p>
+          <p>Pick a node, a gem or a keyword in the list.</p>
         </DetailHead>
         <ToolkitIntroBlock intro={TOOLTIPS_INTRO} />
       </DetailPanel>
     );
   }
 
+  if (error !== null) {
+    return (
+      <DetailPanel drawing="tooltips" patch={patch}>
+        <DetailHead badges={[pickId(pick)]} title="The tooltip did not build" onHide={onHide}>
+          <p>{error}</p>
+        </DetailHead>
+      </DetailPanel>
+    );
+  }
+
   if (stages === null) {
-    const id = pick.kind === 'node' ? String(pick.skill) : pick.id;
+    const id = pickId(pick);
 
     return (
       <DetailPanel drawing="tooltips" patch={patch}>
