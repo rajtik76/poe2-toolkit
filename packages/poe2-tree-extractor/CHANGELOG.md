@@ -4,7 +4,7 @@ All notable changes to `@poe2-toolkit/tree-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
-## [2.4.0] - Unreleased
+## [2.4.0] - 2026-12-14
 
 ### Added
 
