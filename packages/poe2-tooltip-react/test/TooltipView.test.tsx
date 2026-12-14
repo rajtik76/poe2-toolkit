@@ -115,6 +115,9 @@ describe('TooltipView', () => {
 
     act(() => link.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })));
     expect(q('.poe2-tooltip__popup .poe2-tooltip__title').textContent).toBe('Hit Damage');
+    const popup = q('.poe2-tooltip__popup');
+    expect(popup.style.maxWidth).toBe('min(var(--poe2-tooltip-popup-width, 28em), calc(100vw - 16px))');
+    expect(popup.style.getPropertyValue('--poe2-tooltip-background')).toBe('var(--poe2-tooltip-popup-background, rgba(0, 0, 0, 0.95))');
 
     vi.useFakeTimers();
     act(() => link.dispatchEvent(new MouseEvent('mouseout', { bubbles: true, relatedTarget: document.body })));
@@ -160,6 +163,7 @@ describe('TooltipView', () => {
     expect(popup.style.left).toBe('-284px');
     expect(popup.style.bottom).toBe('100%');
     expect(popup.style.top).toBe('auto');
+    expect(popup.style.marginBottom).toBe('var(--poe2-tooltip-popup-gap, 4px)');
   });
 
   it('keeps a popup open while the focus moves into it, to a link of its own', () => {

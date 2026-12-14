@@ -13,7 +13,7 @@ import type { Line, Span, Tooltip, TooltipData } from '@poe2-toolkit/tooltip-cor
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, FocusEvent, ReactNode } from 'react';
 
-import { placePopup } from './popupPlacement.js';
+import { EDGE_MARGIN, placePopup } from './popupPlacement.js';
 import type { PopupPlacement } from './popupPlacement.js';
 
 /** How long a popup stays after the pointer leaves its word, so a slanted path onto the popup's own links keeps it. */
@@ -208,7 +208,7 @@ function KeywordLink({ span, keyword, data, artUrl }: { span: Span; keyword: str
           style={{
             ...POPUP,
             left: placement.shiftX,
-            ...(placement.above ? { top: 'auto', bottom: '100%' } : {}),
+            ...(placement.above ? POPUP_ABOVE : {}),
           }}
         >
           <TooltipView tooltip={buildTooltip({ kind: 'keyword', id: keyword }, data)} data={data} artUrl={artUrl} />
@@ -294,6 +294,18 @@ const POPUP: CSSProperties = {
   top: '100%',
   zIndex: 1,
   width: 'max-content',
-  maxWidth: 'var(--poe2-tooltip-popup-width, 28em)',
+  // Never wider than the window, less a margin each side: on a phone 28em is.
+  maxWidth: `min(var(--poe2-tooltip-popup-width, 28em), calc(100vw - ${2 * EDGE_MARGIN}px))`,
   whiteSpace: 'normal',
+  // A gap from the word, so a tap on the text beside it does not land on the popup.
+  marginTop: 'var(--poe2-tooltip-popup-gap, 4px)',
+  // The popup covers the tooltip's own text: its background is nearly opaque, unless the app sets one.
+  ['--poe2-tooltip-background' as string]: 'var(--poe2-tooltip-popup-background, rgba(0, 0, 0, 0.95))',
+};
+
+const POPUP_ABOVE: CSSProperties = {
+  top: 'auto',
+  bottom: '100%',
+  marginTop: 0,
+  marginBottom: 'var(--poe2-tooltip-popup-gap, 4px)',
 };
