@@ -4,6 +4,13 @@ All notable changes to `@poe2-toolkit/tooltip-core` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.1.1] - 2026-12-14
+
+### Changed
+
+- No change to the code. The first release through the Release workflow, which
+  validates the package's npm trusted publishing.
+
 ## [0.1.0] - 2026-12-14
 
 ### Added
