@@ -58,6 +58,19 @@ describe('markupLines', () => {
     ]);
   });
 
+  it('reads through a font tag and leaves out an inline icon', () => {
+    expect(markupLines("<<ExpedRuneFire>><font:'fontin'>{<italic>{<rgb(110,87,66)>{Monsters gain:}}} more", 'magic', DATA)).toEqual([
+      [
+        { text: 'Monsters gain:', colour: 'rgb(110,87,66)', italic: true },
+        { text: ' more', colour: 'magic' },
+      ],
+    ]);
+  });
+
+  it('ignores an rgb tag with no colour to spell out', () => {
+    expect(markupLines('<rgb>{x}', 'magic', DATA)).toEqual([[{ text: 'x', colour: 'magic' }]]);
+  });
+
   it('ends an unclosed tag at the end of the line', () => {
     expect(markupLines('<fire>{burn', 'magic', DATA)).toEqual([[{ text: 'burn', colour: 'fire' }]]);
   });

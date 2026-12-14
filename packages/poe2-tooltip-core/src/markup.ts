@@ -1,6 +1,8 @@
 /**
  * Reads the game's text markup into styled runs: `[Key|Shown]` and `[Key]` link a keyword popup, `<tag>{text}` colours
- * or styles the text inside (tags nest), `<rgb(r,g,b)>{text}` spells the colour out.
+ * or styles the text inside (tags nest), `<rgb(r,g,b)>{text}` spells the colour out. A font tag (`<font:'fontin'>{...}`)
+ * leaves the text as it is, the font is the renderer's. An inline icon (`<<ExpedRuneFire>>`) is left out: no tooltip
+ * the toolkit builds draws one yet.
  */
 
 import type { Line, Span, TooltipData } from './types.js';
@@ -16,7 +18,10 @@ const STYLE_TAGS: Readonly<Record<string, 'underline' | 'italic' | 'bold'>> = {
   b: 'bold',
 };
 
-const OPEN_TAG = /^<([A-Za-z_]+)(?:\(([^)]*)\))?>\{/;
+/** `<name>{`, `<rgb(1,2,3)>{`, `<font:'fontin'>{`: the name, then whatever follows it up to the `>`. */
+const OPEN_TAG = /^<([A-Za-z_]+)([^<>{}]*)>\{/;
+
+const INLINE_ICON = /^<<[A-Za-z_]+>>/;
 
 /** Splits on line breaks (a CRLF counts as one) and reads each line in `colour`, plus any `style` flags. */
 export function markupLines(text: string, colour: string, data: TooltipData, style: Omit<Style, 'colour'> = {}): Line[] {
@@ -56,11 +61,18 @@ function read(text: string, start: number, style: Style, data: TooltipData, inTa
       continue;
     }
 
+    const icon = char === '<' ? INLINE_ICON.exec(text.slice(i)) : null;
+
+    if (icon) {
+      i += icon[0].length;
+      continue;
+    }
+
     const tag = char === '<' ? OPEN_TAG.exec(text.slice(i)) : null;
 
     if (tag) {
       flush();
-      const inner = read(text, i + tag[0].length, tagStyle(style, tag[1]!, tag[2], data), data, true);
+      const inner = read(text, i + tag[0].length, tagStyle(style, tag[1]!, tag[2]!, data), data, true);
       spans.push(...inner.spans);
       i = inner.end;
       continue;
@@ -84,15 +96,17 @@ function linkSpan(inner: string, style: Style, data: TooltipData): Span {
   return key in data.keywords ? { ...style, text: shown, keyword: key } : { ...style, text: shown };
 }
 
-function tagStyle(style: Style, tag: string, args: string | undefined, data: TooltipData): Style {
+function tagStyle(style: Style, tag: string, args: string, data: TooltipData): Style {
   const flag = STYLE_TAGS[tag];
 
   if (flag) {
     return { ...style, [flag]: true };
   }
 
-  if (tag === 'rgb' && args !== undefined) {
-    return { ...style, colour: `rgb(${args})` };
+  const rgb = tag === 'rgb' ? /^\(([^)]*)\)$/.exec(args) : null;
+
+  if (rgb) {
+    return { ...style, colour: `rgb(${rgb[1]})` };
   }
 
   // A tag that is neither a style nor a colour the data knows leaves the text as it was.
