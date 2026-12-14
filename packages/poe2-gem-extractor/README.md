@@ -191,6 +191,13 @@ The rules the shape alone doesn't tell you:
   Hand Mace"). `null` for a skill any weapon can use. Every class the data lists
   is kept; Path of Building drops the ones its own map lacks (wands, staves,
   shields, traps).
+- **Every text the player reads also comes with the game's keyword links**, in
+  a field of its own beside it, only where the text carries one: `tagsMarkup`
+  (`[Spell]`), `descriptionMarkup` (`[Hit|Hits]`), `weaponRequirement.textMarkup`
+  (`[Mace|One Hand Mace]`), and in `scaling` a stat line's `markup`,
+  `range.statsMarkup`, a further set's `statsMarkup` and `qualityRangeMarkup`.
+  The plain field stays as it was. `@poe2-toolkit/tooltip-core` reads the links
+  to underline a word and open its popup (`KeywordPopups`).
 
 `data.tooltipArt` is the art the game draws every gem tooltip with, as
 UIImages sprite names: the title bar (`title`, `titleLineage`), the background
@@ -288,6 +295,24 @@ The rules the shape alone doesn't tell you:
   place in `CostTypes` and fills the game's text: `"(8-81) Mana"` for Arc,
   one amount where the two agree. Shield Charge deals `{ from: 30, to: 94 }`
   percent of base, its Collision set `{ from: 70, to: 254 }`.
+- **`tierRange` is the same range from the gem's tier**, as poe2db shows it:
+  the game makes a gem from an uncut gem at the level of its tier
+  (`SkillGems.CraftingLevel`), never below. Essence Drain, Tier 3: `from: 3`,
+  `"(7-57) Mana"`, `"Deals (8-138) to (16-257) Chaos Damage"`. Only on a gem
+  whose tier is above its first level; `range` stays from the first level.
+- **`label` names a skill by its first stat set**, as `additionalStatSets[].label`
+  does the further ones: `GrantedEffectLabels.Text`, else the skill's name, else
+  the gem's. The game names a skill's tab in the gem tooltip by it: Freezing
+  Trap's own skill is `"Throw"`, the one it grants `"Primary Explosion"` beside
+  its `"Small Explosions"` set. It reads plain; a label with a keyword link
+  keeps it in `labelMarkup`: Malignant Growth's `"Malignant Growth (S)"`,
+  `"Malignant Growth ([Matching|S])"`.
+- **A further skill's `name` reads as the player reads it.** The game words
+  some with an inline image of the support's context
+  (`"Accelerated Growth (<<support_context_spell>>)"`, a sprite of
+  `MarkupImages` in `uisettings.xml`): `name` gives its word, `"Accelerated
+  Growth (Spell)"`, and `nameMarkup` the name as written, which tooltip-core
+  draws with the game's image.
 - **`costs` says what a level costs, resource by resource**
   (`GrantedEffects.CostTypes` against `CostAmounts`): `{ resource: 'Mana',
   amount: 81, text: '81 Mana' }`, the amount divided by the cost type's divisor

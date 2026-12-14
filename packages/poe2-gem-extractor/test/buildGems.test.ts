@@ -542,8 +542,9 @@ describe('buildGems families and weapons', () => {
       id: 'Any Mace',
       itemClasses: ['One Hand Mace', 'Two Hand Mace', 'Buckler'],
       text: 'One Hand Mace, Two Hand Mace',
+      textMarkup: '[Mace|One Hand Mace], [Mace|Two Hand Mace]',
     });
-    expect(gems.IceBolt?.weaponRequirement).toEqual({ id: 'Any Shield', itemClasses: ['Buckler'], text: 'Any Shield' });
+    expect(gems.IceBolt?.weaponRequirement).toEqual({ id: 'Any Shield', itemClasses: ['Buckler'], text: 'Any Shield', textMarkup: 'Any [Shield]' });
     expect(gems.FrostBolt?.weaponRequirement).toBeNull();
     expect(gems.AddedFire?.weaponRequirement).toBeNull();
   });
@@ -563,7 +564,7 @@ describe('buildGems granted skills', () => {
     // No description file to render through: its levels carry no stat lines.
     expect(mute?.levels.map((level) => level.stats)).toEqual([[], [], []]);
     expect(bare).toEqual({
-      id: '', name: null, description: null, support: false, weaponRequirement: null, levels: [], qualityStats: [], qualityRange: [],
+      id: '', name: null, label: 'Fireball', description: null, support: false, weaponRequirement: null, levels: [], qualityStats: [], qualityRange: [],
     });
     expect(noLevels?.levels).toEqual([]);
   });

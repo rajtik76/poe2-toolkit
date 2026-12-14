@@ -7,8 +7,9 @@ import { fileURLToPath } from 'node:url';
 import { createCdnSource } from '@poe2-toolkit/ggpk';
 import { beforeAll, describe, expect, it } from 'vitest';
 
-import { buildGems } from '../src/buildGems';
+import { buildGems, stripBbcode } from '../src/buildGems';
 import type { Gem, GemData, GemLevelScaling } from '../src/buildGems';
+import { plainText } from '../src/text';
 
 const REPO_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 
@@ -31,6 +32,20 @@ function readPatch(): string {
   }
 }
 
+/**
+ * Fields newer than the golden data, compared on their own: the ones that keep the game's keyword links, a skill's
+ * first stat set label, and the level range from the gem's tier.
+ */
+function withoutMarkup<T>(value: T): T {
+  return JSON.parse(
+    JSON.stringify(value, function (this: Record<string, unknown>, key, field: unknown) {
+      const newer = key === 'markup' || key.endsWith('Markup') || key === 'tierRange' || (key === 'label' && 'levels' in this);
+
+      return newer ? undefined : field;
+    }),
+  ) as T;
+}
+
 function available(): boolean {
   return existsSync(join(TABLES_DIR, 'SkillGems.json')) && existsSync(GOLDEN_GEMS) && existsSync(GOLDEN_REQS) && existsSync(GOLDEN_SCALING);
 }
@@ -50,7 +65,7 @@ describe.skipIf(!available())('gems 1:1 against the deployed golden', () => {
   }, BUILD_TIMEOUT_MS);
 
   it('reproduces every gem', () => {
-    expect(built.gems).toEqual(goldenGems);
+    expect(withoutMarkup(built.gems)).toEqual(goldenGems);
   });
 
   it("gives a gem the tier Path of Building shows, from the column dat-schema calls CraftingLevel", () => {
@@ -88,10 +103,16 @@ describe.skipIf(!available())('gems 1:1 against the deployed golden', () => {
 
   it("gives a skill its weapon requirement, the game's own text or the classes' categories", () => {
     expect(built.gems.SkillGemLeapSlam?.weaponRequirement).toEqual({
-      id: 'Any Mace', itemClasses: ['One Hand Mace', 'Two Hand Mace'], text: 'One Hand Mace, Two Hand Mace',
+      id: 'Any Mace',
+      itemClasses: ['One Hand Mace', 'Two Hand Mace'],
+      text: 'One Hand Mace, Two Hand Mace',
+      textMarkup: '[Mace|One Hand Mace], [Mace|Two Hand Mace]',
     });
     expect(built.gems.SkillGemShieldCharge?.weaponRequirement).toEqual({
-      id: 'Any ArmouredShield', itemClasses: ['TowerShield', 'Targe', 'CrestShield'], text: 'Armoured Shield',
+      id: 'Any ArmouredShield',
+      itemClasses: ['TowerShield', 'Targe', 'CrestShield'],
+      text: 'Armoured Shield',
+      textMarkup: '[ArmouredShield|Armoured Shield]',
     });
     expect(Object.values(built.gems).filter((gem) => gem.weaponRequirement && !gem.weaponRequirement.text)).toEqual([]);
   });
@@ -116,7 +137,95 @@ describe.skipIf(!available())('gems 1:1 against the deployed golden', () => {
   });
 
   it('reproduces the tooltip scaling exactly', () => {
-    expect(built.scaling).toEqual(goldenScaling);
+    // The golden data predates the fix of a further skill's name, which carried the game's marks: compared as fixed.
+    const fixed = Object.fromEntries(Object.entries(goldenScaling).map(([key, entry]) => [
+      key,
+      { ...entry, grantedSkills: entry.grantedSkills.map((skill) => ({ ...skill, name: skill.name === null ? null : plainText(skill.name) })) },
+    ]));
+
+    expect(withoutMarkup(built.scaling)).toEqual(fixed);
+  });
+
+  it('gives the level range from the gem\'s tier, as poe2db shows it', () => {
+    // poe2db: Essence Drain, Tier 3, "Level: (3-20)", "Cost: (7-57) Mana", "Deals (8-138) to (16-257) Chaos Damage".
+    const drain = built.scaling.SkillGemEssenceDrain!.tierRange!;
+
+    expect([drain.from, drain.to]).toEqual([3, 20]);
+    expect(drain.costs.map((cost) => cost.text)).toEqual(['(7-57) Mana']);
+    expect(drain.stats[0]).toBe('Deals (8-138) to (16-257) Chaos Damage');
+    expect(built.scaling.SkillGemArc?.tierRange?.from).toBe(5);
+    // A gem whose tier is its first level, or with none, has the range from level 1 only.
+    const firstTier = Object.entries(built.gems).find(([, gem]) => gem.tier === 1)![0];
+
+    expect(built.scaling[firstTier]?.tierRange).toBeUndefined();
+    expect(Object.entries(built.scaling).filter(([key, entry]) => entry.tierRange && !built.gems[key]?.tier)).toEqual([]);
+  });
+
+  it('reads the image of a support\'s context as its word in a name, the image kept apart', () => {
+    const growth = built.scaling.SupportGemExplosiveGrowthTwo ?? Object.values(built.scaling).find((entry) => entry.grantedSkills.some((skill) => skill.nameMarkup));
+    const marked = Object.values(built.scaling).flatMap((entry) => entry.grantedSkills).filter((skill) => skill.nameMarkup);
+
+    expect(growth).toBeDefined();
+    expect(marked.filter((skill) => skill.nameMarkup!.includes('<<support_context_')).length).toBe(28);
+    expect(marked.filter((skill) => skill.name?.includes('<<'))).toEqual([]);
+    expect(marked.map((skill) => [skill.name, skill.nameMarkup])).toContainEqual([
+      'Accelerated Growth (Spell)',
+      'Accelerated Growth (<<support_context_spell>>)',
+    ]);
+    expect(marked.map((skill) => skill.name)).toContain('Mana Flare(Attack)');
+  });
+
+  it("names each skill by its first stat set's label, as the game names its tab", () => {
+    const trap = built.scaling.SkillGemFreezingTrap!;
+
+    // The game's tabs: "Throw" (the gem's own skill), "Freezing Trap" (sets "Primary Explosion", "Small Explosions").
+    expect(trap.label).toBe('Throw');
+    expect(trap.grantedSkills.map((skill) => [skill.name, skill.label])).toEqual([
+      ['Freezing Trap', 'Primary Explosion'],
+      ['Ice Fragments', expect.any(String)],
+    ]);
+    expect(built.scaling.SkillGemEssenceDrain?.label).toBe('Projectile');
+    // A label with a keyword link reads plain, the link kept apart.
+    const skills = Object.values(built.scaling).flatMap((entry) => [entry, ...entry.grantedSkills]);
+
+    expect(skills.filter((skill) => skill.label.includes('['))).toEqual([]);
+    expect(skills.filter((skill) => skill.labelMarkup).map((skill) => [skill.label, skill.labelMarkup])).toContainEqual([
+      'Malignant Growth (S)',
+      'Malignant Growth ([Matching|S])',
+    ]);
+    expect(Object.values(built.scaling).filter((entry) => !entry.label)).toEqual([]);
+    // A set labelled Hidden is not on the tooltip, nor names its tab.
+    expect(skills.filter((skill) => skill.label === 'Hidden')).toEqual([]);
+  });
+
+  it("keeps the game's keyword links beside every text the player reads, each only where it has one", () => {
+    const arc = built.gems.SkillGemArc!;
+    const leap = built.gems.SkillGemLeapSlam!;
+    const scaling = built.scaling.SkillGemArc!;
+
+    expect(arc.tagsMarkup).toContain('[Spell]');
+    expect(arc.descriptionMarkup).toMatch(/\[[^\]]+\]/);
+    expect(leap.weaponRequirement?.textMarkup).toMatch(/\[Mace\|One Hand Mace\]/);
+    expect(scaling.range?.statsMarkup?.some((line) => /\[[^\]]+\]/.test(line))).toBe(true);
+    expect(scaling.levels[0]?.stats.some((line) => line.markup !== undefined)).toBe(true);
+    // No text shows its links: each markup field reads as its plain one once the links are dropped.
+    const gems = Object.values(built.gems);
+    const skills = Object.values(built.scaling).flatMap((entry) => [entry, ...entry.grantedSkills]);
+    const pairs: [string | null | undefined, string | undefined][] = [
+      ...gems.flatMap((gem) => [
+        [gem.description, gem.descriptionMarkup],
+        [gem.weaponRequirement?.text, gem.weaponRequirement?.textMarkup],
+        ...gem.tags.map((tag, i) => [tag, gem.tagsMarkup?.[i]] as [string, string | undefined]),
+      ] as [string | null | undefined, string | undefined][]),
+      ...skills.flatMap((skill) => [
+        ...skill.levels.flatMap((level) => [...level.stats, ...level.qualityStats].map((line) => [line.text, line.markup] as [string, string | undefined])),
+        ...(skill.range?.stats ?? []).map((line, i) => [line, skill.range?.statsMarkup?.[i]] as [string, string | undefined]),
+        ...skill.qualityRange.map((line, i) => [line, skill.qualityRangeMarkup?.[i]] as [string, string | undefined]),
+      ]),
+    ];
+
+    expect(pairs.filter(([plain, markup]) => markup !== undefined && stripBbcode(markup) !== plain)).toEqual([]);
+    expect(pairs.filter(([, markup]) => markup !== undefined && !/\[[^\]]+\]/.test(markup)).length).toBeLessThan(pairs.length);
   });
 
   it('gives the further skills a gem grants, in the order the game lists them', () => {

@@ -11,6 +11,7 @@ import type {
   ActiveSkillRow, CostTypeRow, GrantedEffectLabelRow, GrantedEffectPerLevelRow, GrantedEffectQualityStatRow,
   GrantedEffectRow, GrantedEffectStatSetPerLevelRow, GrantedEffectStatSetRow, StatRow,
 } from './rows.js';
+import { markedLines, markupOf, plainText } from './text.js';
 
 /** One resource a skill costs at a level, as `GrantedEffects.CostTypes` and `CostAmounts` hold it pairwise. */
 export interface GemCost {
@@ -65,6 +66,8 @@ export interface GemLevelScaling {
   qualityStats: GemStatLine[];
   /** The same bonus from 0 to 20 quality, each as `(0-x)`: "Chains +(0-2) times". */
   qualityRange: string[];
+  /** `qualityRange` with the game's keyword links, only when a line carries one. */
+  qualityRangeMarkup?: string[];
 }
 
 /** A tooltip number over a span of gem levels: its value at the first level and at the last, null where that level has none. */
@@ -85,6 +88,8 @@ export interface GemRangeCost extends GemRangeNumber {
 export interface GemRangeStatSet {
   label: string;
   stats: string[];
+  /** `stats` with the game's keyword links, only when a line carries one. */
+  statsMarkup?: string[];
   /** The set's own attack damage at both ends, as `GemStatSet.attackDamage`. */
   attackDamage: GemRangeNumber;
 }
@@ -100,6 +105,8 @@ export interface GemStatRange {
   to: number;
   /** The first stat set's lines. */
   stats: string[];
+  /** `stats` with the game's keyword links, only when a line carries one. */
+  statsMarkup?: string[];
   /** The further stat sets, each under its label, as in `GemLevelScaling.additionalStatSets`. */
   additionalStatSets?: GemRangeStatSet[];
   /** What the skill costs, resource by resource, in the game's order. */
@@ -116,16 +123,31 @@ export interface GemStatRange {
 
 /** What a skill's tooltip shows over the gem's levels. */
 export interface SkillScaling {
+  /**
+   * The label of the skill's first stat set, as `additionalStatSets[].label`: `GrantedEffectLabels.Text`, else the
+   * skill's name, else the gem's. The game names a skill's tab by it ("Throw", Freezing Trap's own skill) and, beside
+   * further sets, the first set's tab. Its keyword links are in `labelMarkup`.
+   */
+  label: string;
+  /** `label` with the game's keyword links, only when it carries one: "Malignant Growth ([Matching|S])". */
+  labelMarkup?: string;
   levels: GemLevelScaling[];
   /**
    * The stat lines from the first level to the gem's `maxLevel` as one range, rendered as Path of Building renders a
    * granted skill's: each end through the stat descriptions, merged. Absent when the skill has a single level.
    */
   range?: GemStatRange;
+  /**
+   * The same range from the gem's tier to its `maxLevel`, as poe2db shows it: a gem comes from an uncut gem at the level of
+   * its tier (`SkillGems.CraftingLevel`), never below. Absent for a gem with no tier, or one whose tier is its first level.
+   */
+  tierRange?: GemStatRange;
   /** The quality bonus at 20 quality as at the gem's natural max level (`range.to`, the first level if it has one): `levels[].qualityStats` of that level. */
   qualityStats: GemStatLine[];
   /** The same from 0 to 20 quality: `levels[].qualityRange` of that level. */
   qualityRange: string[];
+  /** `qualityRange` with the game's keyword links, only when a line carries one. */
+  qualityRangeMarkup?: string[];
 }
 
 /** The tables a skill's scaling reads. */
@@ -148,6 +170,8 @@ export interface ScaleOptions {
   maxLevel: number;
   /** A stat set's label when it has none and the skill has no name: the gem's name. */
   fallbackLabel: string;
+  /** The gem's tier, the level it comes at from an uncut gem (`Gem.tier`); null or absent for a gem with none. */
+  tier?: number | null;
 }
 
 const MAX_QUALITY = 20;
@@ -342,7 +366,7 @@ export function createSkillScaler(tables: SkillTables, descriptions: Description
      * "Explosion radius is ..."). Where that line still shows another stat of the skill (Arctic Armour's seconds between
      * stages), it shows the stat's value at this level, not the 0 Path of Building prints.
      */
-    const qualityAt = (level: number): Pick<GemLevelScaling, 'qualityStats' | 'qualityRange'> => {
+    const qualityAt = (level: number): Pick<GemLevelScaling, 'qualityStats' | 'qualityRange' | 'qualityRangeMarkup'> => {
       const qualityStats: GemStatLine[] = [];
       // From 0 to 20 quality, as Path of Building shows it. Quality 0 is a value like a roll's, so a 0 end takes the
       // other end's line and the range reads low to high: "Chains +(0-2) times".
@@ -363,17 +387,21 @@ export function createSkillScaler(tables: SkillTables, descriptions: Description
             const value = bonusOf(stat);
 
             return value === undefined ? levelValue(stat) : value * scale;
-          }), { quality: true, selectBy }).lines;
+          }), { quality: true, selectBy, markup: true }).lines;
         const high = linesAt(1);
         const low = linesAt(0);
         const max = [...bonus.values()].at(-1)!;
 
-        qualityStats.push(...high.map((text) => ({ text, min: 0, max })));
+        qualityStats.push(...high.map((written) => {
+          const markup = markupOf(written);
+
+          return { text: plainText(written), ...(markup !== undefined && { markup }), min: 0, max };
+        }));
         // The range reads low to high: "Chains +(0-2) times".
         qualityRange.push(...high.map((line, i) => mergeRangeLine(low[i] ?? line, line)));
       }
 
-      return { qualityStats, qualityRange };
+      return { qualityStats, ...markedLines('qualityRange', qualityRange) };
     };
 
     const levels: GemLevelScaling[] = [];
@@ -420,11 +448,8 @@ export function createSkillScaler(tables: SkillTables, descriptions: Description
 
     // Path of Building's level range: each set's stats at the first level and at the natural max, rendered as one range.
     // A line the game shows at one level only stays as that level shows it.
-    const from = levels[0]!.level;
     const to = levels.map((entry) => entry.level).filter((level) => level <= options.maxLevel).at(-1);
-    let range: GemStatRange | undefined;
-
-    if (to !== undefined && to > from) {
+    const rangeOver = (from: number, to: number): GemStatRange => {
       const rangeLines = (k: number): string[] => {
         const low = statsAt(k, from);
         const high = statsAt(k, to);
@@ -437,27 +462,29 @@ export function createSkillScaler(tables: SkillTables, descriptions: Description
             // and the range reads from the first level to the last.
             zeroTakesOtherEnd: false,
             ascending: false,
+            markup: true,
           }).lines
           : [];
       };
       const rangeSets = shown.map((k): GemRangeStatSet => ({
         label: label(statSets[k]!),
-        stats: rangeLines(k),
+        ...markedLines('stats', rangeLines(k)),
         attackDamage: {
           from: percentOfBase(levelRows[k]!.get(from)?.BaseMultiplier),
           to: percentOfBase(levelRows[k]!.get(to)?.BaseMultiplier),
         },
       }));
       const additional = rangeSets.slice(1);
-      const first = levels[0]!;
+      const first = levels.find((entry) => entry.level === from)!;
       const last = levels.find((entry) => entry.level === to)!;
       const ends = (key: 'cooldown' | 'storedUses' | 'reservation' | 'attackSpeed' | 'attackTime' | 'attackDamage' | 'spellCritChance' | 'attackCritChance'): GemRangeNumber =>
         ({ from: first[key], to: last[key] });
 
-      range = {
+      return {
         from,
         to,
         stats: rangeSets[0]?.stats ?? [],
+        ...(rangeSets[0]?.statsMarkup && { statsMarkup: rangeSets[0].statsMarkup }),
         ...(additional.length ? { additionalStatSets: additional } : {}),
         costs: rangeCostsOf(
           granted.CostTypes ?? [],
@@ -473,11 +500,32 @@ export function createSkillScaler(tables: SkillTables, descriptions: Description
         spellCritChance: ends('spellCritChance'),
         attackCritChance: ends('attackCritChance'),
       };
-    }
+    };
+    const from = levels[0]!.level;
+    const range = to !== undefined && to > from ? rangeOver(from, to) : undefined;
+    // poe2db's level range starts where the gem comes from an uncut gem: its tier (SkillGems.CraftingLevel).
+    const tier = options.tier;
+    const tierRange =
+      range && tier !== null && tier !== undefined && tier > from && tier < to! && levels.some((entry) => entry.level === tier)
+        ? rangeOver(tier, to!)
+        : undefined;
 
     // The gem-wide quality lines are those of the level the range ends at.
-    const { qualityStats, qualityRange } = levels.find((entry) => entry.level === (to ?? from))!;
+    const { qualityStats, qualityRange, qualityRangeMarkup } = levels.find((entry) => entry.level === (to ?? from))!;
 
-    return { levels, ...(range && { range }), qualityStats, qualityRange };
+    // The first set the tooltip shows: a set labelled Hidden is never a tab's name.
+    const firstLabel = shown.length ? label(statSets[shown[0]!]!) : active?.DisplayedName || options.fallbackLabel;
+    const labelMarkup = markupOf(firstLabel);
+
+    return {
+      label: plainText(firstLabel),
+      ...(labelMarkup !== undefined && { labelMarkup }),
+      levels,
+      ...(range && { range }),
+      ...(tierRange && { tierRange }),
+      qualityStats,
+      qualityRange,
+      ...(qualityRangeMarkup && { qualityRangeMarkup }),
+    };
   };
 }

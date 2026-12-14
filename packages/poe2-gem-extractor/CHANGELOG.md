@@ -4,6 +4,32 @@ All notable changes to `@poe2-toolkit/gem-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- The game's keyword links beside every text the player reads, each only where
+  the text carries one (#40): `Gem.tagsMarkup`, `Gem.descriptionMarkup`,
+  `GrantedSkill.descriptionMarkup`, `WeaponRequirement.textMarkup`,
+  `GemStatLine.markup`, `GemStatRange.statsMarkup`,
+  `GemRangeStatSet.statsMarkup` and `qualityRangeMarkup` on a level and a
+  skill. The plain fields are unchanged. Stat lines are rendered through
+  `renderBlock`'s `markup` option, so it needs `@poe2-toolkit/ggpk` `^1.8.0`.
+- `SkillScaling.tierRange`: the level range from the gem's tier
+  (`SkillGems.CraftingLevel`), where the game makes the gem, as poe2db shows
+  it; `range` is unchanged (#40).
+- `SkillScaling.label`: the label of a skill's first stat set, which names its
+  tab in the game's gem tooltip (#40); `labelMarkup` keeps its keyword links.
+- `GrantedSkill.nameMarkup`: a further skill's name as the game writes it, with
+  its inline image mark (`<<support_context_spell>>`).
+
+### Fixed
+
+- `GrantedSkill.name` kept the game's inline image mark of a support's context:
+  "Accelerated Growth (<<support_context_spell>>)" now reads "Accelerated
+  Growth (Spell)", the mark kept in `nameMarkup` (28 skills in 1.0.0.3.3). A
+  name's keyword links are read as their shown text too.
+
 ## [2.6.0] - 2026-12-13
 
 ### Added

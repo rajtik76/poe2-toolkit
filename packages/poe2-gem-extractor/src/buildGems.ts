@@ -15,7 +15,7 @@ import type {
 } from './rows.js';
 import { createSkillScaler } from './skillScaling.js';
 import type { SkillScaling } from './skillScaling.js';
-import { stripBbcode } from './text.js';
+import { markedLines, markupOf, plainText, stripBbcode } from './text.js';
 import { createWeaponRequirements } from './weaponRequirement.js';
 import type { WeaponRequirement } from './weaponRequirement.js';
 
@@ -51,7 +51,11 @@ export interface Gem {
   kind: GemKind;
   color: GemColor;
   tags: string[];
+  /** `tags` with the game's keyword links (`[Spell]`), only when a tag carries one. */
+  tagsMarkup?: string[];
   description: string | null;
+  /** `description` with the game's keyword links (`[Hit|Hits]`), only when it carries one. */
+  descriptionMarkup?: string;
   req: GemReq;
   icon: string | null;
   /**
@@ -141,10 +145,17 @@ export interface GemRequirement {
 export interface GrantedSkill extends SkillScaling {
   /** `GrantedEffects.Id`: "ArcaneParryExplosionPlayer". */
   id: string;
-  /** `ActiveSkills.DisplayedName`, null for a granted support, which has no skill of its own. */
+  /**
+   * `ActiveSkills.DisplayedName` as the player reads it, null for a granted support, which has no skill of its own. The
+   * game's image of a support's context reads as its word: "Accelerated Growth (Spell)".
+   */
   name: string | null;
+  /** `name` as the game writes it, only where it differs: "Accelerated Growth (<<support_context_spell>>)". */
+  nameMarkup?: string;
   /** The skill's text with bbcode stripped, null when it has none. */
   description: string | null;
+  /** `description` with the game's keyword links, only when it carries one. */
+  descriptionMarkup?: string;
   /** A support the gem applies to its own skills: the game shows its stat lines with no heading. */
   support: boolean;
   /** As `Gem.weaponRequirement`, for this skill. */
@@ -193,6 +204,20 @@ export function gemName(raw: string): Pick<Gem, 'name' | 'nameTemplate'> {
   }
 
   return { name: raw.replace(NAME_SLOT_WITH_SEPARATOR, '').trim(), nameTemplate: raw.trim() };
+}
+
+/**
+ * A text as the player reads it under `key` (trimmed, null when empty), and as the game writes it under `keyMarkup`
+ * when it carries a link.
+ */
+function marked<K extends string>(key: K, written: string): Record<K, string | null> & Partial<Record<`${K}Markup`, string>> {
+  const trimmed = written.trim();
+  const markup = markupOf(trimmed);
+
+  return {
+    [key]: plainText(trimmed) || null,
+    ...(markup !== undefined && { [`${key}Markup`]: markup }),
+  } as Record<K, string | null> & Partial<Record<`${K}Markup`, string>>;
 }
 
 /** Last `/`-separated segment of a game id (the build's gem key). */
@@ -324,12 +349,12 @@ export async function buildGems(source: GgpkSource): Promise<GemData> {
     const kind = GEM_KIND[gem.GemType ?? -1] ?? 'active';
     const isSupport = kind === 'support';
 
-    const tags = (effect?.GemTags ?? [])
-      .map((index) => stripBbcode(GemTags[index]?.Name ?? ''))
-      .filter(Boolean);
+    const tags = markedLines('tags', (effect?.GemTags ?? [])
+      .map((index) => GemTags[index]?.Name ?? '')
+      .filter((tag) => stripBbcode(tag) !== ''));
 
     // Some of the game's texts end in a space ("... additional Remnants. "), one starts with one: trimmed.
-    const description = stripBbcode((isSupport ? effect?.SupportText : active?.Description) ?? '').trim();
+    const description = marked('description', (isSupport ? effect?.SupportText : active?.Description) ?? '');
 
     // Raw GGPK DDS path - no resolution-variant fixup; decoding is buildGemIcons'.
     const icon = isSupport ? support?.Icon || null : active?.Icon_DDSFile ?? null;
@@ -346,8 +371,8 @@ export async function buildGems(source: GgpkSource): Promise<GemData> {
       ...named,
       kind,
       color: GEM_COLOR[gem.GemColour ?? -1] ?? 'w',
-      tags,
-      description: description || null,
+      ...tags,
+      ...description,
       req: {
         str: gem.StrengthRequirementPercent ?? 0,
         dex: gem.DexterityRequirementPercent ?? 0,
@@ -398,7 +423,7 @@ export async function buildGems(source: GgpkSource): Promise<GemData> {
 
     // Independent of the requirement curve: a support with no level curve can still have flat level-1 scaling.
     const isMeta = (effect?.GemTags ?? []).some((index) => GemTags[index]?.Id === 'meta');
-    const main = grantedIndex != null ? await scaleSkill(grantedIndex, { isMeta, maxLevel, fallbackLabel: base.Name ?? '' }) : undefined;
+    const main = grantedIndex != null ? await scaleSkill(grantedIndex, { isMeta, maxLevel, fallbackLabel: base.Name ?? '', tier: gem.CraftingLevel || null }) : undefined;
 
     if (!main) {
       continue;
@@ -421,15 +446,16 @@ export async function buildGems(source: GgpkSource): Promise<GemData> {
 
       const furtherActive = activeOf(further);
       const skillName = furtherActive?.DisplayedName || null;
-      const skillScaling = await scaleSkill(index, { isMeta, maxLevel, fallbackLabel: skillName ?? base.Name ?? '' });
+      const skillScaling = await scaleSkill(index, { isMeta, maxLevel, fallbackLabel: skillName ?? base.Name ?? '', tier: gem.CraftingLevel || null });
 
       grantedSkills.push({
         id: further.Id ?? '',
-        name: skillName,
-        description: stripBbcode(furtherActive?.Description ?? '').trim() || null,
+        name: skillName === null ? null : plainText(skillName),
+        ...(skillName !== null && markupOf(skillName) !== undefined && { nameMarkup: skillName }),
+        ...marked('description', furtherActive?.Description ?? ''),
         support: Boolean(further.IsSupport),
         weaponRequirement: weaponRequirement(furtherActive),
-        ...(skillScaling ?? { levels: [], qualityStats: [], qualityRange: [] }),
+        ...(skillScaling ?? { label: plainText(skillName ?? base.Name ?? ''), levels: [], qualityStats: [], qualityRange: [] }),
       });
     }
 

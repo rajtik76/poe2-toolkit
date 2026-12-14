@@ -4,10 +4,14 @@ import { buildStatIndex, csdInclude, renderBlock } from '@poe2-toolkit/ggpk';
 import type { GgpkSource, StatIndex } from '@poe2-toolkit/ggpk';
 
 import type { ActiveSkillRow, GrantedEffectRow } from './rows.js';
+import { markupOf, plainText } from './text.js';
 
 /** A rendered stat line with the values it was rendered from. */
 export interface GemStatLine {
+  /** As the player reads it. */
   text: string;
+  /** With the game's keyword links (`[Hit|Hits]`), only when the line carries one. */
+  markup?: string;
   /** Sole value for a single-value stat, or the first of a min/max pair. */
   min: number;
   max: number;
@@ -91,12 +95,19 @@ export function createDescriptions(source: GgpkSource): Descriptions {
       const { lines, lineStatIds } = renderBlock(chain, ids, ids.map((id) => stats.get(id)!), {
         descriptionOrder: true,
         quality,
+        markup: true,
       });
 
-      return lines.map((text, i) => {
+      return lines.map((written, i) => {
         const used = lineStatIds[i]!;
+        const markup = markupOf(written);
 
-        return { text, min: stats.get(used[0]!) ?? 0, max: stats.get(used[used.length - 1]!) ?? 0 };
+        return {
+          text: plainText(written),
+          ...(markup !== undefined && { markup }),
+          min: stats.get(used[0]!) ?? 0,
+          max: stats.get(used[used.length - 1]!) ?? 0,
+        };
       });
     },
   };

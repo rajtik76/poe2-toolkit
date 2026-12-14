@@ -7,7 +7,7 @@
 import type {
   ActiveSkillRow, ActiveSkillWeaponRequirementRow, ClientStringRow, ItemClassCategoryRow, ItemClassRow, WieldableClassRow,
 } from './rows.js';
-import { stripBbcode } from './text.js';
+import { markupOf, plainText, stripBbcode } from './text.js';
 
 export interface WeaponRequirement {
   /** `ActiveSkillWeaponRequirement.Id`: "One Hand Mace", "Any Melee Weapon". */
@@ -19,6 +19,8 @@ export interface WeaponRequirement {
    * otherwise its classes' category names, each once: "One Hand Mace, Two Hand Mace". A class with no category is left out.
    */
   text: string;
+  /** `text` with the game's keyword links (`[Mace|One Hand Mace]`), only when it carries one. */
+  textMarkup?: string;
 }
 
 export interface WeaponTables {
@@ -41,14 +43,26 @@ export function createWeaponRequirements(tables: WeaponTables): (active: ActiveS
       .map((index) => tables.WieldableClasses[index]?.ItemClass)
       .flatMap((index) => (index != null && tables.ItemClasses[index] ? [tables.ItemClasses[index]] : []));
     const own = requirement.String != null ? tables.ClientStrings[requirement.String]?.Text : undefined;
-    const categories = classes
-      .map((itemClass) => stripBbcode(itemClass.ItemClassCategory != null ? tables.ItemClassCategories[itemClass.ItemClassCategory]?.Text ?? '' : ''))
-      .filter(Boolean);
+    // Each category once, by what the player reads: two written apart would still show twice.
+    const categories = new Map<string, string>();
+
+    for (const itemClass of classes) {
+      const written = itemClass.ItemClassCategory != null ? tables.ItemClassCategories[itemClass.ItemClassCategory]?.Text ?? '' : '';
+      const shown = stripBbcode(written);
+
+      if (shown && !categories.has(shown)) {
+        categories.set(shown, written);
+      }
+    }
+
+    const written = own || [...categories.values()].join(', ');
+    const textMarkup = markupOf(written);
 
     return {
       id: requirement.Id,
       itemClasses: classes.map((itemClass) => itemClass.Id ?? '').filter(Boolean),
-      text: own ? stripBbcode(own) : [...new Set(categories)].join(', '),
+      text: plainText(written),
+      ...(textMarkup !== undefined && { textMarkup }),
     };
   };
 }
