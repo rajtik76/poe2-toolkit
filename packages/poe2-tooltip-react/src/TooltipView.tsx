@@ -1,15 +1,18 @@
 /**
- * Draws a {@link Tooltip} from `@poe2-toolkit/tooltip-core`: the header art with the title over it, the sections with
- * a gap between them, every run of text in its colour, and a keyword's popup while the pointer or the
- * focus is on the word. It places nothing: where the tooltip sits on the page is the app's.
+ * Draws a {@link Tooltip} from `@poe2-toolkit/tooltip-core`: the header art with the title over it (a gem's one-image
+ * title bar with its subtitle), the art behind a gem's tooltip, the sections with a gap or the separator art between
+ * them and a gem's stat lines on their band, every run of text in its colour, and a keyword's popup while the pointer or
+ * the focus is on the word. It places nothing: where the tooltip sits on the page is the app's.
  *
  * Every visual choice reads a CSS variable first, so an app restyles it from its own stylesheet:
  * `--poe2-tooltip-colour-<tag>` (one per colour of `TooltipData.colours`), `--poe2-tooltip-font`,
- * `--poe2-tooltip-background`, `--poe2-tooltip-header-height`, `--poe2-tooltip-popup-width`.
+ * `--poe2-tooltip-background`, `--poe2-tooltip-background-size`, `--poe2-tooltip-header-height`,
+ * `--poe2-tooltip-separator-height`, `--poe2-tooltip-max-width`, `--poe2-tooltip-icon-size`, `--poe2-tooltip-tab-height`,
+ * `--poe2-tooltip-tab-line-height`, `--poe2-tooltip-tab-closed-opacity`, `--poe2-tooltip-popup-width`.
  */
 
 import { buildTooltip } from '@poe2-toolkit/tooltip-core';
-import type { AnointmentItem, Line, Span, Tooltip, TooltipData } from '@poe2-toolkit/tooltip-core';
+import type { AnointmentItem, Line, SectionStyle, Span, Tooltip, TooltipData, TooltipTab } from '@poe2-toolkit/tooltip-core';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, FocusEvent, ReactNode } from 'react';
 
@@ -46,24 +49,45 @@ export function spanColour(colour: string, data: TooltipData): string {
 }
 
 export function TooltipView({ tooltip, data, artUrl, children, className, pin }: TooltipViewProps) {
-  const sections = tooltip.sections.map((section, index) => (
-    <div key={index} className="poe2-tooltip__section">
-      {index > 0 && <div className="poe2-tooltip__gap" style={GAP} />}
-      {section.map((line, lineIndex) => (
-        <LineView key={lineIndex} line={line} data={data} artUrl={artUrl} />
-      ))}
-    </div>
-  ));
+  const at = tooltip.tabs ? (tooltip.tabsAt ?? tooltip.sections.length) : tooltip.sections.length;
+  const list = (from: number, to: number) => (
+    <Sections
+      sections={tooltip.sections.slice(from, to)}
+      styles={tooltip.sectionStyles?.slice(from, to)}
+      first={from}
+      separator={tooltip.separator}
+      data={data}
+      artUrl={artUrl}
+    />
+  );
+  const sections = (
+    <>
+      {list(0, at)}
+      {/* Keyed by the tooltip's title and tabs: another gem's tooltip opens on its first tab. */}
+      {tooltip.tabs && tooltip.tabs.length > 0 && (
+        <Tabs key={tabsKey(tooltip.title, tooltip.tabs)} tabs={tooltip.tabs} art={tooltip.tabArt} separator={tooltip.separator} data={data} artUrl={artUrl} />
+      )}
+      {list(at, tooltip.sections.length)}
+    </>
+  );
 
   return (
     <div
       className={className ? `poe2-tooltip ${className}` : 'poe2-tooltip'}
       data-frame={tooltip.frame ?? undefined}
-      style={ROOT}
+      style={{
+        ...ROOT,
+        ...(tooltip.banner ? BANNER_WIDTH : {}),
+        ...(tooltip.background ? { ...BACKGROUND, backgroundImage: `url("${artUrl(tooltip.background)}")` } : {}),
+      }}
     >
-      <Header tooltip={tooltip} data={data} artUrl={artUrl} />
+      {tooltip.banner ? (
+        <Banner tooltip={tooltip} banner={tooltip.banner} data={data} artUrl={artUrl} />
+      ) : (
+        <Header tooltip={tooltip} data={data} artUrl={artUrl} />
+      )}
       {pin && <PinButton pinned={pin.pinned} onToggle={pin.onToggle} art={data.art.pin} artUrl={artUrl} />}
-      {(sections.length > 0 || children) && (
+      {(tooltip.sections.length > 0 || (tooltip.tabs?.length ?? 0) > 0 || children) && (
         <div className="poe2-tooltip__body" style={{ ...BODY, textAlign: tooltip.align }}>
           {sections}
           {children}
@@ -71,6 +95,128 @@ export function TooltipView({ tooltip, data, artUrl, children, className, pin }:
       )}
     </div>
   );
+}
+
+/**
+ * Sections in a row. The first section of a tooltip opens its body and takes no break before it; every other one takes
+ * what its style says.
+ */
+function Sections({
+  sections,
+  styles,
+  first,
+  separator,
+  data,
+  artUrl,
+}: {
+  sections: Line[][];
+  styles: SectionStyle[] | undefined;
+  /** The index of the first of them in their tooltip; a tab's content passes 1, so its first section takes its break. */
+  first: number;
+  separator: string | undefined;
+  data: TooltipData;
+  artUrl: TooltipViewProps['artUrl'];
+}) {
+  return sections.map((section, index) => {
+    const style = styles?.[index];
+
+    return (
+      <div key={index} className="poe2-tooltip__section" style={style ? { textAlign: style.align } : undefined}>
+        {first + index > 0 && <SectionBreak before={style?.before} separator={separator} artUrl={artUrl} />}
+        {section.map((line, lineIndex) => (
+          <LineView key={lineIndex} line={line} data={data} artUrl={artUrl} band={lineBand(style, lineIndex, artUrl)} />
+        ))}
+      </div>
+    );
+  });
+}
+
+type TabArt = NonNullable<Tooltip['tabArt']>;
+
+/** What tells one tooltip's tabs from another's: its title and its tabs' labels. */
+function tabsKey(title: Line, tabs: readonly TooltipTab[]): string {
+  const text = (line: Line): string => line.map((span) => span.text).join('');
+
+  return [text(title), ...tabs.map((tab) => text(tab.label))].join('\u0000');
+}
+
+/**
+ * Tabs the game shows one at a time, the first open: a gem's skills, or a skill's stat sets, each with its own tabs.
+ * With the game's art, each tab is its left corner, a strip stretched to its label and its right corner, the row on the
+ * game's line.
+ */
+function Tabs({
+  tabs,
+  art,
+  separator,
+  data,
+  artUrl,
+}: {
+  tabs: TooltipTab[];
+  art: TabArt | undefined;
+  separator: string | undefined;
+  data: TooltipData;
+  artUrl: TooltipViewProps['artUrl'];
+}) {
+  const [open, setOpen] = useState(0);
+  // A tooltip rebuilt with fewer tabs (another gem) keeps one open.
+  const shown = Math.min(open, tabs.length - 1);
+  const tab = tabs[shown]!;
+
+  return (
+    <div className="poe2-tooltip__tabs">
+      <div
+        role="tablist"
+        className="poe2-tooltip__tablist"
+        style={art ? { ...TABLIST, backgroundImage: `url("${artUrl(art.divider)}")` } : TABLIST}
+      >
+        {tabs.map((item, index) => {
+          const frame = art && (index === shown ? art.active : art.inactive);
+
+          return (
+            <button
+              key={index}
+              type="button"
+              role="tab"
+              aria-selected={index === shown}
+              className="poe2-tooltip__tab"
+              style={index === shown ? TAB : { ...TAB, ...TAB_CLOSED }}
+              onClick={() => setOpen(index)}
+            >
+              {frame && <img aria-hidden alt="" src={artUrl(frame.left)} style={TAB_CAP} />}
+              <span style={frame ? { ...TAB_LABEL, backgroundImage: `url("${artUrl(frame.middle)}")` } : TAB_LABEL}>
+                <LineView line={item.label} data={data} artUrl={artUrl} />
+              </span>
+              {frame && <img aria-hidden alt="" src={artUrl(frame.right)} style={TAB_CAP} />}
+            </button>
+          );
+        })}
+      </div>
+      <div role="tabpanel" className="poe2-tooltip__tabpanel">
+        <Sections sections={tab.sections} styles={tab.sectionStyles} first={1} separator={separator} data={data} artUrl={artUrl} />
+        {/* Keyed by the open tab: another skill's sets open on their first. */}
+        {tab.tabs && tab.tabs.length > 0 && <Tabs key={shown} tabs={tab.tabs} art={art} separator={separator} data={data} artUrl={artUrl} />}
+      </div>
+    </div>
+  );
+}
+
+/** What comes before a section: the tooltip's separator art (a gap without one), a gap, or nothing. */
+function SectionBreak({ before, separator, artUrl }: { before: SectionStyle['before']; separator: string | undefined; artUrl: TooltipViewProps['artUrl'] }) {
+  if (before === 'none') {
+    return null;
+  }
+
+  if (before === 'gap' || !separator) {
+    return <div className="poe2-tooltip__gap" style={GAP} />;
+  }
+
+  return <div aria-hidden className="poe2-tooltip__separator" style={{ ...SEPARATOR, backgroundImage: `url("${artUrl(separator)}")` }} />;
+}
+
+/** The band behind a line: every other line of a section that has one, the second first. */
+function lineBand(style: SectionStyle | undefined, index: number, artUrl: TooltipViewProps['artUrl']): string | undefined {
+  return style?.band && index % 2 === 1 ? artUrl(style.band) : undefined;
 }
 
 function PinButton({
@@ -144,6 +290,29 @@ function Anointment({ items, artUrl }: { items: AnointmentItem[]; artUrl: Toolti
   );
 }
 
+/** A header drawn as one image: the title on its left, the subtitle under it (a gem's). */
+function Banner({ tooltip, banner, data, artUrl }: { tooltip: Tooltip; banner: string; data: TooltipData; artUrl: TooltipViewProps['artUrl'] }) {
+  return (
+    <div className="poe2-tooltip__header" style={{ ...BANNER, backgroundImage: `url("${artUrl(banner)}")` }}>
+      {tooltip.icon && (
+        <span className="poe2-tooltip__icon" style={{ ...ICON, backgroundImage: `url("${artUrl(tooltip.icon.frame)}")` }}>
+          <img aria-hidden alt="" src={artUrl(tooltip.icon.image)} style={ICON_IMAGE} />
+        </span>
+      )}
+      <div>
+        <div className="poe2-tooltip__title" style={{ ...TITLE, justifyContent: 'flex-start' }}>
+          <LineView line={tooltip.title} data={data} artUrl={artUrl} />
+        </div>
+        {tooltip.subtitle && (
+          <div className="poe2-tooltip__subtitle">
+            <LineView line={tooltip.subtitle} data={data} artUrl={artUrl} />
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function Header({ tooltip, data, artUrl }: { tooltip: Tooltip; data: TooltipData; artUrl: TooltipViewProps['artUrl'] }) {
   const title = (
     <div className="poe2-tooltip__title" style={TITLE}>
@@ -167,15 +336,17 @@ function Header({ tooltip, data, artUrl }: { tooltip: Tooltip; data: TooltipData
   );
 }
 
-function LineView({ line, data, artUrl }: { line: Line; data: TooltipData; artUrl: TooltipViewProps['artUrl'] }) {
+function LineView({ line, data, artUrl, band }: { line: Line; data: TooltipData; artUrl: TooltipViewProps['artUrl']; band?: string | undefined }) {
   if (line.length === 0) {
     return <div className="poe2-tooltip__line" style={GAP} />;
   }
 
   return (
-    <div className="poe2-tooltip__line">
+    <div className="poe2-tooltip__line" style={band ? { ...LINE, ...BAND, backgroundImage: `url("${band}")` } : LINE}>
       {line.map((span, index) =>
-        span.keyword ? (
+        span.image ? (
+          <img key={index} aria-hidden alt="" className="poe2-tooltip__image" src={artUrl(span.image)} style={INLINE_IMAGE} />
+        ) : span.keyword ? (
           <KeywordLink key={index} span={span} keyword={span.keyword} data={data} artUrl={artUrl} />
         ) : (
           <span key={index} style={spanStyle(span, data)}>
@@ -338,6 +509,95 @@ const ANOINTMENT: CSSProperties = { display: 'inline-flex', gap: '0.15em' };
 const ANOINTMENT_ICON: CSSProperties = { height: '1.3em', width: 'auto', cursor: 'pointer' };
 
 const BODY: CSSProperties = { padding: '0.5em 1em 0.75em' };
+
+/** The game's inline image in a line (`<<support_context_spell>>`), as tall as the text. */
+const INLINE_IMAGE: CSSProperties = { height: '1em', width: 'auto', verticalAlign: '-0.1em' };
+
+/** A line keeps a line break in its text: a stat the game words over two lines. */
+const LINE: CSSProperties = { whiteSpace: 'pre-line' };
+
+const BAND: CSSProperties = { backgroundSize: '100% 100%', backgroundRepeat: 'no-repeat' };
+
+/** A tooltip with a one-image header (a gem's) is as wide as its text up to this; its lines wrap after. */
+const BANNER_WIDTH: CSSProperties = { maxWidth: 'var(--poe2-tooltip-max-width, 32em)' };
+
+/** The art behind a gem's tooltip, from its top right corner, as the game and Path of Building draw it. */
+const BACKGROUND: CSSProperties = {
+  backgroundPosition: 'right top',
+  backgroundSize: 'var(--poe2-tooltip-background-size, 80% auto)',
+  backgroundRepeat: 'no-repeat',
+};
+
+/** A one-image header: the art at its own proportions from the left, the icon, title and subtitle on it. */
+const BANNER: CSSProperties = {
+  display: 'flex',
+  alignItems: 'center',
+  gap: '0.5em',
+  minHeight: 'var(--poe2-tooltip-header-height, 44px)',
+  padding: '0.25em 1em 0.25em 0.25em',
+  backgroundPosition: 'left top',
+  backgroundSize: 'auto 100%',
+  backgroundRepeat: 'no-repeat',
+};
+
+/** The icon left of a one-image header's title, in its frame. */
+const ICON: CSSProperties = {
+  display: 'grid',
+  placeItems: 'center',
+  flexShrink: 0,
+  width: 'var(--poe2-tooltip-icon-size, 3em)',
+  height: 'var(--poe2-tooltip-icon-size, 3em)',
+  backgroundSize: '100% 100%',
+};
+
+const ICON_IMAGE: CSSProperties = { width: '80%', height: '80%', objectFit: 'contain' };
+
+/** A row of tabs, centred and wrapping, standing on the game's line (stretched across the row, at its foot). */
+const TABLIST: CSSProperties = {
+  display: 'flex',
+  flexWrap: 'wrap',
+  justifyContent: 'center',
+  alignItems: 'flex-end',
+  gap: '0.2em',
+  marginTop: '0.25em',
+  backgroundPosition: 'center bottom',
+  backgroundSize: '100% var(--poe2-tooltip-tab-line-height, 3px)',
+  backgroundRepeat: 'no-repeat',
+};
+
+/** A tab: the game's corners and strip around its label, as tall as `--poe2-tooltip-tab-height`. */
+const TAB: CSSProperties = {
+  display: 'inline-flex',
+  alignItems: 'stretch',
+  height: 'var(--poe2-tooltip-tab-height, 1.6em)',
+  padding: 0,
+  border: 0,
+  font: 'inherit',
+  background: 'none',
+  cursor: 'pointer',
+};
+
+/** A closed tab's label, dimmed as the game dims it. */
+const TAB_CLOSED: CSSProperties = { opacity: 'var(--poe2-tooltip-tab-closed-opacity, 0.65)' as unknown as number };
+
+/** The left and right corner, as tall as the tab at their own proportions. */
+const TAB_CAP: CSSProperties = { height: '100%', width: 'auto', flexShrink: 0 };
+
+const TAB_LABEL: CSSProperties = {
+  display: 'flex',
+  alignItems: 'center',
+  padding: '0 0.15em',
+  backgroundSize: '100% 100%',
+  backgroundRepeat: 'no-repeat',
+};
+
+const SEPARATOR: CSSProperties = {
+  height: 'var(--poe2-tooltip-separator-height, 13px)',
+  margin: '0.4em 0',
+  backgroundSize: 'contain',
+  backgroundPosition: 'center',
+  backgroundRepeat: 'no-repeat',
+};
 
 const GAP: CSSProperties = { height: '0.6em' };
 

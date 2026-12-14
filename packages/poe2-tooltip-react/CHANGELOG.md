@@ -4,6 +4,19 @@ All notable changes to `@poe2-toolkit/tooltip-react` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- A gem's tooltip from tooltip-core (#40): the one-image title bar with the
+  gem's icon and first tag, the art behind the tooltip, the separator art
+  between sections, the stat line band, line breaks inside a line, and the tabs
+  the game shows one at a time (a gem's skills, a skill's stat sets), drawn with
+  the game's tab art on its line, and the game's inline images in a line
+  (`<<support_context_spell>>`). CSS variables for each
+  (`--poe2-tooltip-max-width`, `--poe2-tooltip-tab-height`, ...). A node's and
+  a keyword's tooltip draw as before.
+
 ## [0.1.3] - 2026-12-14
 
 ### Fixed

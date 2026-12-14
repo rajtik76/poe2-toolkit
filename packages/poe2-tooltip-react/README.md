@@ -7,9 +7,11 @@
 
 A React component that draws a **Path of Exile 2 tooltip** built by
 [`@poe2-toolkit/tooltip-core`](../poe2-tooltip-core): the game's header art with
-the title over it, a gap between sections, every run of text in the
-game's colour, and a keyword's popup while the pointer or the focus is on the
-underlined word.
+the title over it (a gem's title bar with its icon and first tag), a gap or the
+separator art between sections, a gem's stat lines on their band and its art
+behind it, the tabs the game shows one at a time (a gem's skills and stat sets),
+every run of text in the game's colour, and a keyword's popup while the pointer
+or the focus is on the underlined word.
 
 It draws and does nothing else. What the tooltip says is `tooltip-core`'s; where
 it sits on the page (following the pointer, kept inside the screen) is the app's.
@@ -87,6 +89,16 @@ The `pin` prop draws the button in the top-right corner with the game's art
 button. Alt keeps its keydown from the browser, which would otherwise move the
 focus to the menu bar on Windows and Linux.
 
+## Tabs
+
+A gem with several skills, or a skill with several stat sets, comes with
+`tooltip.tabs`, drawn after the first `tooltip.tabsAt` sections: a row of tabs
+(`role="tablist"`) drawn with the game's art (`tooltip.tabArt`: each tab its
+left corner, a strip stretched to its label and its right corner, the row on the
+game's line), the first open, and the open tab's content under it, which
+may hold a row of its own (Freezing Trap's skills, then the open skill's stat
+sets). A click opens another tab; another skill's sets open on their first.
+
 ## Keyword popups
 
 A keyword's popup is a `TooltipView` of its own, built with
@@ -114,11 +126,22 @@ from its own stylesheet, without a prop:
 | `--poe2-tooltip-popup-background` | `#000`: a popup covers the tooltip's own text, and a nested one another popup's, so it is opaque |
 | `--poe2-tooltip-pin-size` | `24px`, the pin button |
 | `--poe2-tooltip-title-size` | `1.2em`; set it per `[data-frame]` to size a notable's title as the game does |
+| `--poe2-tooltip-max-width` | `32em`, the widest a tooltip with a one-image header (a gem's) gets before its lines wrap |
+| `--poe2-tooltip-background-size` | `80% auto`, the art behind a gem's tooltip, from its top right corner |
+| `--poe2-tooltip-separator-height` | `13px`, the separator art between sections |
+| `--poe2-tooltip-icon-size` | `3em`, a gem's icon by its title |
+| `--poe2-tooltip-tab-height` | `1.6em`, a tab drawn with the game's corners and strip |
+| `--poe2-tooltip-tab-line-height` | `3px`, the game's line a row of tabs stands on |
+| `--poe2-tooltip-tab-closed-opacity` | `0.65`, a closed tab |
 
-The root carries `data-frame` (`normal`, `notable`, `keystone`, `jewel`), so a
-stylesheet can size a notable's title as the game does. The parts have class
-names: `poe2-tooltip__header`, `__title`, `__anointment`, `__pin`, `__body`,
-`__section`, `__line`, `__gap`, `__keyword`, `__popup`, `__anointment-name`.
+The root carries `data-frame` (`normal`, `notable`, `keystone`, `jewel`, `gem`),
+so a stylesheet can size a notable's title as the game does. The parts have class
+names: `poe2-tooltip__header`, `__title`, `__subtitle`, `__icon`, `__anointment`,
+`__pin`, `__body`, `__section`, `__line`, `__gap`, `__separator`, `__tabs`,
+`__tablist`, `__tab`, `__tabpanel`, `__image` (an inline image in a line),
+`__keyword`, `__popup`, `__anointment-name`.
+The game sets a gem's tooltip in Fontin SmallCaps throughout; set
+`--poe2-tooltip-font` for `[data-frame=gem]` to match it.
 
 ## License
 

@@ -22,12 +22,39 @@ const DATA: TooltipData = {
     passive: {
       headers: { normal: header('normal'), notable: header('notable'), keystone: header('keystone'), jewel: header('jewel') },
     },
+    gem: { title: 'gem-title', titleLineage: 'gem-title-lineage', background: 'gem-bg', statLine: 'gem-band', separator: 'gem-sep', iconFrame: 'gem-frame', tabActive: header('tab-on'), tabInactive: header('tab-off'), tabDivider: 'tab-line' },
     pin: { pin: 'pin', close: 'close', background: 'pin-bg' },
   },
   anointments: {
     Ire: { name: 'Diluted Liquid Ire', icon: 'Art/Ire.dds' },
     Fear: { name: 'Concentrated Liquid Fear', icon: 'Art/Fear.dds' },
   },
+  strings: {},
+  images: {},
+};
+
+const line = (text: string) => [{ text, colour: 'magic' }];
+
+/** A gem's tooltip as tooltip-core lays it out: a one-image header, art behind it, sections apart by art, gap or nothing. */
+const GEM: Tooltip = {
+  frame: 'gem',
+  header: null,
+  banner: 'gem-title',
+  title: [{ text: 'Arc', colour: 'gem' }],
+  subtitle: [{ text: 'Spell', colour: '#6e9a97' }],
+  icon: { image: 'Art/Arc.dds', frame: 'gem-frame' },
+  background: 'Art/GemHoverImageArc',
+  separator: 'gem-sep',
+  sections: [[line('Level: 1')], [line('One'), line('Two\nlines'), line('Three')], [line('Quality:')], [line('Chains')], [line('Footer')]],
+  sectionStyles: [
+    { align: 'left' },
+    { align: 'center', band: 'gem-band' },
+    { align: 'center', before: 'gap' },
+    { align: 'center', band: 'gem-band', before: 'none' },
+    { align: 'center', before: 'gap' },
+  ],
+  anointment: [],
+  align: 'left',
 };
 
 const artUrl = (sprite: string): string => `/art/${sprite}.png`;
@@ -67,6 +94,139 @@ function render(tooltip: Tooltip, extra: { className?: string; children?: React.
 }
 
 const q = (selector: string): HTMLElement => host.querySelector(selector) as HTMLElement;
+
+describe('TooltipView for a gem', () => {
+  it('draws the one-image header with the title and subtitle on it, and the art behind the tooltip', () => {
+    render(GEM);
+
+    expect(q('.poe2-tooltip').dataset['frame']).toBe('gem');
+    expect(q('.poe2-tooltip').style.backgroundImage).toBe('url("/art/Art/GemHoverImageArc.png")');
+    expect(q('.poe2-tooltip').style.maxWidth).toBe('var(--poe2-tooltip-max-width, 32em)');
+    expect(q('.poe2-tooltip__header').style.backgroundImage).toBe('url("/art/gem-title.png")');
+    expect(q('.poe2-tooltip__header > img')).toBeNull();
+    expect(q('.poe2-tooltip__title').textContent).toBe('Arc');
+    expect(q('.poe2-tooltip__subtitle').textContent).toBe('Spell');
+    expect(q('.poe2-tooltip__icon').style.backgroundImage).toBe('url("/art/gem-frame.png")');
+    expect(q('.poe2-tooltip__icon img').getAttribute('src')).toBe('/art/Art/Arc.dds.png');
+  });
+
+  it('draws the tabs after their sections, the first open, each with its own tabs, and opens another on a click', () => {
+    const tab = (label: string, text: string, tabs?: Tooltip['tabs']) => ({
+      label: line(label),
+      sections: [[line(text)]],
+      sectionStyles: [{ align: 'center' as const, before: 'gap' as const }],
+      ...(tabs && { tabs }),
+    });
+    render({
+      ...GEM,
+      tabs: [tab('Trap', 'Trap lines', [tab('Primary', 'Primary lines'), tab('Small', 'Small lines')]), tab('Fragments', 'Fragment lines')],
+      tabsAt: 2,
+      tabArt: { active: header('tab-on'), inactive: header('tab-off'), divider: 'tab-line' },
+    });
+
+    // The game's art: each row on its line, the open tab in the active corners and strip, a closed one in the others.
+    const rows = [...host.querySelectorAll<HTMLElement>('[role=tablist]')];
+    const parts = (item: Element) => [...item.querySelectorAll('img')].map((img) => img.getAttribute('src'));
+
+    expect(rows.map((row) => row.style.backgroundImage)).toEqual(['url("/art/tab-line.png")', 'url("/art/tab-line.png")']);
+    expect(parts(rows[0]!.children[0]!)).toEqual(['/art/tab-on-left.png', '/art/tab-on-right.png']);
+    expect((rows[0]!.children[0]!.querySelector('span') as HTMLElement).style.backgroundImage).toBe('url("/art/tab-on-middle.png")');
+    expect(parts(rows[0]!.children[1]!)).toEqual(['/art/tab-off-left.png', '/art/tab-off-right.png']);
+
+    const body = q('.poe2-tooltip__body');
+    const lists = () => [...host.querySelectorAll('[role=tablist]')].map((list) => [...list.querySelectorAll('[role=tab]')].map((item) => `${item.textContent}${item.getAttribute('aria-selected') === 'true' ? '*' : ''}`));
+
+    expect([...body.children].map((child) => child.className)).toEqual([
+      'poe2-tooltip__section',
+      'poe2-tooltip__section',
+      'poe2-tooltip__tabs',
+      'poe2-tooltip__section',
+      'poe2-tooltip__section',
+      'poe2-tooltip__section',
+    ]);
+    expect(lists()).toEqual([['Trap*', 'Fragments'], ['Primary*', 'Small']]);
+    expect(q('[role=tabpanel]').textContent).toBe('Trap linesPrimarySmallPrimary lines');
+    // A tab's first section takes the break its style says.
+    expect(q('[role=tabpanel] .poe2-tooltip__section').firstElementChild?.className).toBe('poe2-tooltip__gap');
+
+    act(() => host.querySelectorAll<HTMLElement>('[role=tablist]')[1]!.querySelectorAll<HTMLElement>('[role=tab]')[1]!.click());
+    expect(lists()).toEqual([['Trap*', 'Fragments'], ['Primary', 'Small*']]);
+    expect(q('[role=tabpanel]').textContent).toBe('Trap linesPrimarySmallSmall lines');
+
+    act(() => q('[role=tab]:nth-child(2)').click());
+    expect(lists()).toEqual([['Trap', 'Fragments*']]);
+    expect(q('[role=tabpanel]').textContent).toBe('Fragment lines');
+
+    // Rebuilt with fewer tabs, the last one stays open.
+    render({ ...GEM, tabs: [tab('Only', 'Only lines')], tabsAt: 2 });
+    expect(lists()).toEqual([['Only*']]);
+  });
+
+  it("opens another tooltip's tabs on the first, and draws no tabs for an empty list", () => {
+    const tab = (label: string) => ({ label: line(label), sections: [[line(`${label} lines`)]], sectionStyles: [{ align: 'center' as const }] });
+    const open = () => [...host.querySelectorAll('[role=tab]')].find((item) => item.getAttribute('aria-selected') === 'true')?.textContent;
+
+    render({ ...GEM, tabs: [tab('One'), tab('Two'), tab('Three')], tabsAt: 1 });
+    act(() => host.querySelectorAll<HTMLElement>('[role=tab]')[2]!.click());
+    expect(open()).toBe('Three');
+    render({ ...GEM, title: line('Other'), tabs: [tab('A'), tab('B'), tab('C')], tabsAt: 1 });
+    expect(open()).toBe('A');
+
+    render({ ...GEM, sections: [], tabs: [{ label: line('Nested'), sections: [], sectionStyles: [], tabs: [] }] });
+    expect(host.querySelectorAll('[role=tablist]')).toHaveLength(1);
+    render({ ...GEM, sections: [], tabs: [] });
+    expect(q('[role=tablist]')).toBeNull();
+    expect(q('.poe2-tooltip__body')).toBeNull();
+  });
+
+  it('draws the tabs after every section without tabsAt', () => {
+    render({ ...GEM, tabs: [{ label: line('Only'), sections: [], sectionStyles: [] }] });
+
+    expect(q('.poe2-tooltip__body').lastElementChild?.className).toBe('poe2-tooltip__tabs');
+    // Without the game's art, a tab is its label alone.
+    expect(q('[role=tab] img')).toBeNull();
+    expect(q('[role=tablist]').style.backgroundImage).toBe('');
+  });
+
+  it("draws the game's inline image in a line, as tall as the text", () => {
+    render({ ...GEM, sections: [[[{ text: 'Growth (', colour: 'magic' }, { text: '', colour: 'magic', image: 'Art/Spell' }, { text: ')', colour: 'magic' }]]] });
+
+    expect(q('.poe2-tooltip__image').getAttribute('src')).toBe('/art/Art/Spell.png');
+    expect(q('.poe2-tooltip__body .poe2-tooltip__line').textContent).toBe('Growth ()');
+  });
+
+  it('draws no subtitle without one', () => {
+    render({ ...GEM, subtitle: undefined, icon: undefined } as unknown as Tooltip);
+
+    expect(q('.poe2-tooltip__subtitle')).toBeNull();
+    expect(q('.poe2-tooltip__icon')).toBeNull();
+  });
+
+  it("aligns each section as its style says and puts the separator art, a gap or nothing before it", () => {
+    render(GEM);
+
+    const sections = [...host.querySelectorAll<HTMLElement>('.poe2-tooltip__section')];
+
+    expect(sections.map((section) => section.style.textAlign)).toEqual(['left', 'center', 'center', 'center', 'center']);
+    expect(sections.map((section) => (section.firstElementChild as HTMLElement).className)).toEqual([
+      'poe2-tooltip__line',
+      'poe2-tooltip__separator',
+      'poe2-tooltip__gap',
+      'poe2-tooltip__line',
+      'poe2-tooltip__gap',
+    ]);
+    expect(q('.poe2-tooltip__separator').style.backgroundImage).toBe('url("/art/gem-sep.png")');
+  });
+
+  it('puts every other line of a banded section on the band, and keeps a line break in a line', () => {
+    render(GEM);
+
+    const lines = [...host.querySelectorAll<HTMLElement>('.poe2-tooltip__section')[1]!.querySelectorAll<HTMLElement>('.poe2-tooltip__line')];
+
+    expect(lines.map((element) => element.style.backgroundImage)).toEqual(['', 'url("/art/gem-band.png")', '']);
+    expect(lines[1]!.style.whiteSpace).toBe('pre-line');
+  });
+});
 
 describe('TooltipView', () => {
   it('draws the header art around the title and marks the frame', () => {
