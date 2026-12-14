@@ -1027,14 +1027,16 @@
   max-width: 440px;
 }
 
+/* Flex, not a centring grid: a grid track sizes to the unwrapped text and the tooltip drifts off the canvas. Auto
+   margins centre it and, unlike centring, never push a tall one past the top. */
 .tooltip-stage {
-  display: grid;
-  place-items: center;
+  display: flex;
   overflow: auto;
   padding: 32px;
 }
 
 .tooltip-frame {
+  margin: auto;
   width: max-content;
   max-width: min(560px, 100%);
 }
