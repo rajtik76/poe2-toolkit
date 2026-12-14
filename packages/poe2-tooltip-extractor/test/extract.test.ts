@@ -87,8 +87,9 @@ describe('buildTooltipIcons', () => {
     const anointments = { Ire: { name: 'Diluted Liquid Ire', icon: 'Art/Ire.dds' }, Fear: { name: 'Fear', icon: 'Art/Fear.dds' } };
     const result = await buildTooltipIcons(source([TOOLTIP_ART.passive.headers.jewel.left, 'Art/Fear.dds']), anointments);
 
-    expect(result.report).toEqual({ packed: 12, missing: 2 });
+    expect(result.report).toEqual({ packed: 15, missing: 2 });
     expect(Object.keys(result.icons)).toContain(iconFile(TOOLTIP_ART.passive.headers.notable.left));
+    expect(Object.keys(result.icons)).toContain(iconFile(TOOLTIP_ART.pin.close));
     expect(Object.keys(result.icons)).toContain('Art/Ire.png');
   });
 });
@@ -101,7 +102,7 @@ describe('extractTooltips', () => {
     expect(Object.keys(data.keywords)).toEqual(['Totem', 'Bare']);
     expect(data.art).toBe(TOOLTIP_ART);
     expect(Object.keys(data.anointments)).toEqual(['Ire', 'Fear']);
-    expect(icons.report).toEqual({ packed: 14, missing: 0 });
+    expect(icons.report).toEqual({ packed: 17, missing: 0 });
   });
 
   it('throws when the patch has no uisettings.xml', async () => {

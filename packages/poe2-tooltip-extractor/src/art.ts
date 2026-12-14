@@ -5,6 +5,7 @@ import type { DdsIconsResult, DdsSource, SpriteSource } from '@poe2-toolkit/ggpk
 import type { AnointmentItem, HeaderArt, TooltipArt } from '@poe2-toolkit/tooltip-core';
 
 const IN_GAME = 'Art/2DArt/UIImages/InGame';
+const COMMON = 'Art/2DArt/UIImages/Common';
 
 function passiveHeader(kind: string): HeaderArt {
   return {
@@ -24,6 +25,11 @@ export const TOOLTIP_ART: TooltipArt = {
       jewel: passiveHeader('Jewel'),
     },
   },
+  pin: {
+    pin: `${COMMON}/FourButtonPinFlat`,
+    close: `${COMMON}/FourButtonCloseFlat`,
+    background: `${COMMON}/FourButtonPinFlatBg`,
+  },
 };
 
 export type TooltipIconsResult = DdsIconsResult;
@@ -37,7 +43,12 @@ export async function buildTooltipIcons(
   anointments: Record<string, AnointmentItem>,
   art: TooltipArt = TOOLTIP_ART,
 ): Promise<TooltipIconsResult> {
-  const names = Object.values(art.passive.headers).flatMap((header) => [header.left, header.middle, header.right]);
+  const names = [
+    ...Object.values(art.passive.headers).flatMap((header) => [header.left, header.middle, header.right]),
+    art.pin.pin,
+    art.pin.close,
+    art.pin.background,
+  ];
   const [sprites, items] = await Promise.all([
     decodeSpriteIcons(source, names),
     decodeDdsIcons(source, Object.values(anointments).map((item) => item.icon)),

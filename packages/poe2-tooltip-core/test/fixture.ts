@@ -15,6 +15,7 @@ export const DATA: TooltipData = {
     passive: {
       headers: { normal: header('normal'), notable: header('notable'), keystone: header('keystone'), jewel: header('jewel') },
     },
+    pin: { pin: 'pin', close: 'close', background: 'pin-bg' },
   },
   anointments: {
     Ire: { name: 'Diluted Liquid Ire', icon: 'Art/Ire.dds' },

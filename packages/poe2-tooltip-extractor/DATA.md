@@ -70,6 +70,14 @@ of a texture, and the index gives it. A passive header has three sprites per kin
 Art/2DArt/UIImages/InGame/{Normal,Notable,Keystone,Jewel}PassiveHeader{Left,Middle,Right}
 ```
 
+The pin button in a tooltip's corner, as GGG's web tree draws it:
+
+```
+Art/2DArt/UIImages/Common/FourButtonPinFlat     the pin
+Art/2DArt/UIImages/Common/FourButtonCloseFlat   the cross, once pinned
+Art/2DArt/UIImages/Common/FourButtonPinFlatBg   the square under either
+```
+
 The index also has a `PassiveSkillScreenPassivePopupSeparator`. GGG's own web tree
 draws no line between a keystone's stats and its flavour text, only a gap, so the
 toolkit leaves it out.

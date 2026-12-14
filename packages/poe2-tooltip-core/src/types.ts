@@ -46,6 +46,12 @@ export interface TooltipArt {
   passive: {
     headers: Record<PassiveFrame, HeaderArt>;
   };
+  /** The button in a tooltip's corner: a pin while it can be pinned open, a cross while it is, on a square background. */
+  pin: {
+    pin: string;
+    close: string;
+    background: string;
+  };
 }
 
 /** A run of text in one style. */

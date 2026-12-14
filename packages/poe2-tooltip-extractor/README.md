@@ -69,7 +69,8 @@ interface TooltipData {
   tooltips.
 - **`art`** names UI sprites, as gem-extractor's `tooltipArt` does: the passive
   tree headers (normal, notable, keystone, jewel socket; each a left cap, a
-  middle strip and a right cap). `icons` holds each as a PNG keyed by `iconFile(name)` from
+  middle strip and a right cap), and the pin button (`art.pin`: the pin, the
+  cross and their square background). `icons` holds each as a PNG keyed by `iconFile(name)` from
   `@poe2-toolkit/ggpk`: `Art/2DArt/UIImages/InGame/NotablePassiveHeaderLeft.png`.
   A sprite the patch cannot serve is skipped and counted in `report.missing`.
 

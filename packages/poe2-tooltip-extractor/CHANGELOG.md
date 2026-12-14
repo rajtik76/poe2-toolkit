@@ -12,7 +12,7 @@ versions follow [Semantic Versioning](https://semver.org/).
   from (#40). The game's text colours by markup tag (`MarkupColours` in
   `metadata/ui/uisettings.xml`), its keyword popups by id (`KeywordPopups`,
   released ones with a title of their own), and the passive tree's tooltip art
-  (normal, notable, keystone and jewel socket headers)
+  (normal, notable, keystone and jewel socket headers, the pin button)
   as UI sprite names and PNGs, and the anointment items (`BlightCraftingItems`)
   with their names and icons.
 - `poe2-tooltip-extract` CLI: writes `tooltips.json` and the PNGs.
