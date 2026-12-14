@@ -4,6 +4,14 @@ All notable changes to `@poe2-toolkit/ggpk` are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `renderBlock` option `markup`: keeps the game's keyword links in the line
+  (`[Hit|Hits]`, `[Armour]`) instead of reducing them to the text they show,
+  for a tooltip that underlines the word and opens its popup (#40).
+
 ## [1.7.0] - 2026-12-13
 
 ### Added

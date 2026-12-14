@@ -43,6 +43,11 @@ export interface RenderOptions {
   selectBy?: number[];
   quality?: boolean;
   descriptionOrder?: boolean;
+  /**
+   * Keep the game's keyword links in the line (`[Hit|Hits]`, `[Totem]`) instead of reducing them to the text they show.
+   * A tooltip renderer reads the key to underline the word and open its popup.
+   */
+  markup?: boolean;
 }
 
 export interface RenderedBlock {
@@ -347,6 +352,10 @@ function stripBbcode(text: string): string {
   });
 }
 
+function keepOrStrip(text: string, markup: boolean | undefined): string {
+  return markup ? text : stripBbcode(text);
+}
+
 export function csdInclude(csd: string): string | null {
   return csd.match(/^\uFEFF?\s*include "([^"]+)"/m)?.[1] ?? null;
 }
@@ -431,7 +440,10 @@ export function renderBlock(
     if (variant?.text) {
       rendered.push({
         // GGG writes a two-line stat with a literal "\n" in the template: the line comes out with a real line break.
-        line: stripBbcode(fillTemplate(variant.text, applyHandlers(rawValues, variant.handlers))).replace(/\\n/g, '\n'),
+        line: keepOrStrip(fillTemplate(variant.text, applyHandlers(rawValues, variant.handlers)), options.markup).replace(
+          /\\n/g,
+          '\n',
+        ),
         stats: supplied,
         depth,
         order: record.order,

@@ -135,6 +135,9 @@ reads them:
   so a caller can render a stat with the others its line needs.
 - **A two-line stat** has a literal `\n` in its template; the rendered line has
   a real line break there.
+- **Keyword links** (`[Hit|Hits]`, `[Armour]`) are reduced to the text they
+  show. With `options.markup` they stay as the game writes them, for a tooltip
+  that underlines the word and opens its popup.
 - **A line is chosen by its conditions** (`#`, `a|b`, `n`, `!n`). A value no
   line accepts renders nothing, and a block whose values are all zero is hidden.
   `table_only` lines (the in-game skill table) never render; `gem_quality` lines

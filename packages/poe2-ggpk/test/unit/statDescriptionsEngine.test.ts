@@ -246,6 +246,14 @@ describe('renderBlock', () => {
     expect(out.lines[0]).not.toContain('[');
   });
 
+  it('keeps the keyword links with markup', () => {
+    expect(renderBlock(index, ['minimum_added_fire_damage', 'maximum_added_fire_damage'], [3, 7], { markup: true }).lines)
+      .toEqual(['Adds 3 to 7 [Fire|Fire] Damage']);
+    expect(renderBlock(index, ['body_armour_+%'], [40], { markup: true }).lines).toEqual([
+      '40% increased [Armour] from Equipped Body Armour',
+    ]);
+  });
+
   it('falls back to the base_-prefixed block for an unprefixed stat', () => {
     expect(renderBlock(index, ['curse_duration_+%'], [25]).lines).toEqual(['25% increased Curse Duration']);
   });
