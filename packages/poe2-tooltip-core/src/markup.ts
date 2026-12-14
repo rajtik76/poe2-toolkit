@@ -1,8 +1,8 @@
 /**
  * Reads the game's text markup into styled runs: `[Key|Shown]` and `[Key]` link a keyword popup, `<tag>{text}` colours
  * or styles the text inside (tags nest), `<rgb(r,g,b)>{text}` spells the colour out. A font tag (`<font:'fontin'>{...}`)
- * leaves the text as it is, the font is the renderer's. An inline icon (`<<ExpedRuneFire>>`) is left out: no tooltip
- * the toolkit builds draws one yet.
+ * leaves the text as it is, the font is the renderer's. An inline image (`<<support_context_spell>>`) becomes a run with
+ * the image's sprite, or is left out when the data has no image for it.
  */
 
 import type { Line, Span, TooltipData } from './types.js';
@@ -21,7 +21,7 @@ const STYLE_TAGS: Readonly<Record<string, 'underline' | 'italic' | 'bold'>> = {
 /** `<name>{`, `<rgb(1,2,3)>{`, `<font:'fontin'>{`: the name, then whatever follows it up to the `>`. */
 const OPEN_TAG = /^<([A-Za-z_]+)([^<>{}]*)>\{/;
 
-const INLINE_ICON = /^<<[A-Za-z_]+>>/;
+const INLINE_ICON = /^<<([A-Za-z_]+)>>/;
 
 /** Splits on line breaks (a CRLF counts as one) and reads each line in `colour`, plus any `style` flags. */
 export function markupLines(text: string, colour: string, data: TooltipData, style: Omit<Style, 'colour'> = {}): Line[] {
@@ -64,6 +64,14 @@ function read(text: string, start: number, style: Style, data: TooltipData, inTa
     const icon = char === '<' ? INLINE_ICON.exec(text.slice(i)) : null;
 
     if (icon) {
+      flush();
+      // Own keys only; tooltip data from before inline images has none, and the mark is left out.
+      const images = data.images ?? {};
+
+      if (Object.hasOwn(images, icon[1]!)) {
+        spans.push({ ...style, text: '', image: images[icon[1]!]! });
+      }
+
       i += icon[0].length;
       continue;
     }
@@ -120,7 +128,7 @@ function merge(spans: Span[]): Span[] {
   for (const span of spans) {
     const last = merged.at(-1);
 
-    if (last && !last.keyword && !span.keyword && sameStyle(last, span)) {
+    if (last && !last.keyword && !span.keyword && !last.image && !span.image && sameStyle(last, span)) {
       last.text += span.text;
     } else {
       merged.push({ ...span });

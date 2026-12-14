@@ -4,6 +4,26 @@ All notable changes to `@poe2-toolkit/tooltip-core` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- A gem's tooltip (#40): `buildTooltip({ kind: 'gem', gem, scaling, requirement, level? })`,
+  over the gem's level range or at one level, laid out as the game lays it out.
+  The labels and value templates are the game's `ClientStrings`
+  (`TOOLTIP_STRINGS`, `clientString`); the colours are in `TOOLTIP_COLOURS`.
+- `Tooltip` gains optional fields a gem's tooltip fills: `banner`, `subtitle`,
+  `icon`, `background`, `separator`, `sectionStyles` (alignment, the stat line
+  band, the break before a section), and `tabs` with `tabsAt` for the skills
+  and stat sets the game shows one at a time. A span's text may hold a line
+  break. A node's and a keyword's tooltip are unchanged.
+- `TooltipData.strings`, `TooltipData.images` and `TooltipArt.gem`, from
+  tooltip-extractor; `Tooltip.tabArt`, the game's art of a gem's tabs.
+- `markupLines` reads an inline image (`<<support_context_spell>>`) into a run
+  with its sprite (`Span.image`) where it used to leave it out.
+- Types for the gem input (`TooltipGem`, `TooltipGemScaling`,
+  `TooltipGemRequirement`, ...) and `TooltipTab`, `SectionStyle`, `GemArt`.
+
 ## [0.1.2] - 2026-12-14
 
 ### Fixed

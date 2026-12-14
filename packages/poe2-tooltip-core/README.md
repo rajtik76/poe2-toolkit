@@ -5,8 +5,8 @@
 [![ESM only](https://img.shields.io/badge/module-ESM-f7df1e.svg)](#)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 
-The **Path of Exile 2 tooltips** as data. Give it a passive tree node and get the
-tooltip the game draws for it: the text, the colour of every run of it, the
+The **Path of Exile 2 tooltips** as data. Give it a passive tree node or a gem
+and get the tooltip the game draws for it: the text, the colour of every run of it, the
 underlined words and the popups they open, and the art. Framework-agnostic: no
 DOM, no React. [`@poe2-toolkit/tooltip-react`](../poe2-tooltip-react) draws it.
 
@@ -14,7 +14,7 @@ DOM, no React. [`@poe2-toolkit/tooltip-react`](../poe2-tooltip-react) draws it.
 [`@poe2-toolkit/tooltip-extractor`](../poe2-tooltip-extractor), read from the
 game's files at run time.
 
-This first version covers the passive tree. Gems and items come next (#40).
+It covers the passive tree and gems. Items come next (#40).
 
 ## Install
 
@@ -48,6 +48,23 @@ interface Tooltip {
   sections: Line[][];        // a gap between two of them
   anointment: { name: string; icon: string }[]; // a notable's anointment items, shown by the title
   align: 'left' | 'center';  // the sections: a node's stats left, a keyword popup centred
+  // A gem's tooltip fills these too:
+  banner?: string;           // the one-image title bar
+  subtitle?: Line;           // the first tag, under the title
+  icon?: { image: string; frame: string };
+  background?: string;       // the art behind the tooltip
+  separator?: string;        // the art between sections
+  sectionStyles?: { align: 'left' | 'center'; band?: string; before?: 'gap' | 'none' }[];
+  tabs?: TooltipTab[];       // shown one at a time, after the first tabsAt sections
+  tabsAt?: number;
+  tabArt?: { active: HeaderArt; inactive: HeaderArt; divider: string }; // the game's tab corners, strip and line
+}
+
+interface TooltipTab {
+  label: Line;
+  sections: Line[][];
+  sectionStyles: SectionStyle[];
+  tabs?: TooltipTab[];       // a skill's stat sets
 }
 
 type Line = Span[];          // an empty line is a gap between paragraphs
@@ -64,6 +81,48 @@ interface Span {
 
 The art is UI sprite names, an anointment item's icon a DDS path. The extractor
 writes each as a PNG named by `iconFile(reference)` from `@poe2-toolkit/ggpk`.
+
+### A gem
+
+```ts
+import { buildTooltip } from '@poe2-toolkit/tooltip-core';
+
+// gem-extractor's three entries under the gem's key
+const input = { kind: 'gem', gem: gems[key], scaling: scaling[key], requirement: requirements[key] } as const;
+
+buildTooltip(input, tooltipData);                  // over the gem's levels, from its tier to 20
+buildTooltip({ ...input, level: 7 }, tooltipData); // the gem at level 7
+```
+
+A gem's tooltip follows the game's own, checked against screenshots of it:
+
+- the header: the gem's icon in its frame, its name, its first tag under it, on
+  the gem title bar (`banner`, `icon`, `subtitle`); its hover image behind the
+  tooltip (`background`), the common one for a gem without;
+- the rows: further tags, category (a support's families), tier, level, cost,
+  reservation, cooldown with stored uses, attack speed, time and damage (cast
+  time for a spell), crit chance, the level and attributes it requires, the
+  weapon it needs. The labels and value templates are the game's
+  (`ClientStrings`, `TOOLTIP_STRINGS`): `"Cast Time"`, `"{0}s"`,
+  `"{0}% of base"`;
+- the separator, then the description;
+- the stat lines, every other one on the band (`SectionStyle.band`). A gem with
+  several skills (Freezing Trap's own and the two it grants) or a skill with
+  several stat sets shows them as **tabs**, one at a time as the game does
+  (`tabs`, drawn after the first `tabsAt` sections): a skill's tab is named by
+  its stat set when it has one ("Throw"), by the skill when its sets get tabs of
+  their own ("Freezing Trap": "Primary Explosion | Small Explosions"), each
+  set's attack damage under its tab;
+- the quality bonus from 0 to 20 quality, the flavour text, and the game's line
+  on how the gem is used.
+
+Over the level range a number that changes reads `(3-20)`, its dash drawn as
+an em dash; the range starts at the gem's tier where gem-extractor gives
+`tierRange`, as poe2db shows it. The game shows one level at a time.
+
+The gem input is spelled out in this package's own types (`TooltipGem`,
+`TooltipGemScaling`, `TooltipGemRequirement`) so the package needs no
+extractor; gem-extractor's output fits them (a test keeps it so).
 
 ### Keyword popups
 
@@ -98,6 +157,14 @@ draws, is the game client's decision, not its data's. The package sets it, in
 | its flavour text, in italics | `unique` |
 | a keyword popup's title | `skillpopuptitle` |
 | its text | `#baad86`, not a markup colour of the game's: measured from GGG's own web tree |
+| a gem's name | `#74cabf`, measured from the game (`gem` and `ItemFrameType` give a darker teal) |
+| a gem row's label, its subtitle, a tab | `#6f9a98`, measured from the game |
+| a gem's further tags, "Requires: " | `#a19e9d`, measured from the game |
+| a gem row's value and every number | `valuedefault` |
+| a gem's description, in italics | `#baad86`, as a keyword popup's text |
+| a gem's stat lines and quality bonus | `magic` |
+| a gem's flavour text, in italics | `unique` |
+| a range's dash, the line on how a gem is used | `default` |
 
 | Node kind | Header |
 | --- | --- |
@@ -118,7 +185,9 @@ spans; `buildTooltip` uses it for every text it shows.
   reads as plain text.
 - `<rgb(r,g,b)>{...}` spells the colour out; `<font:'fontin'>{...}` leaves the
   font to the renderer.
-- An inline icon (`<<ExpedRuneFire>>`) is left out for now.
+- An inline image (`<<support_context_spell>>`) becomes a run with the image's
+  sprite (`Span.image`, its `text` empty), from `tooltipData.images`; one the
+  data has no image for is left out.
 
 ## What a node tooltip shows
 

@@ -1,0 +1,442 @@
+import { describe, expect, it } from 'vitest';
+
+import { buildTooltip, clientString, TOOLTIP_COLOURS } from '../src/index.js';
+import type { Line, Tooltip, TooltipData, TooltipInput, TooltipTab } from '../src/index.js';
+import { DATA, gem, granted, level, range, scaling } from './fixture.js';
+
+/** A line as text, each value in braces and each link in brackets, so a test reads the way the tooltip looks. */
+function text(line: Line): string {
+  return line
+    .map((span) => (span.keyword ? `[${span.text}]` : span.colour === TOOLTIP_COLOURS.gemValue ? `{${span.text}}` : span.text))
+    .join('');
+}
+
+function sections(tooltip: Pick<Tooltip, 'sections'>): string[][] {
+  return tooltip.sections.map((section) => section.map(text));
+}
+
+interface TabText {
+  label: string;
+  sections: string[][];
+  tabs?: TabText[];
+}
+
+function tabText(tab: TooltipTab): TabText {
+  return { label: text(tab.label), sections: sections(tab), ...(tab.tabs && { tabs: tab.tabs.map(tabText) }) };
+}
+
+function gemTip(input: Omit<Extract<TooltipInput, { kind: 'gem' }>, 'kind'>, data: TooltipData = DATA): Tooltip {
+  return buildTooltip({ kind: 'gem', ...input }, data);
+}
+
+const ARC = gem({
+  name: 'Arc',
+  tags: ['Spell', 'Lightning', 'Chaining'],
+  tagsMarkup: ['[Spell]', 'Lightning', 'Chaining'],
+  description: 'Hits enemies.',
+  descriptionMarkup: '[Hit|Hits] enemies.',
+  hoverImage: 'Art/GemHoverImageArc',
+  tier: 5,
+  flavourText: 'Old\nwords',
+});
+
+const ARC_SCALING = scaling({
+  levels: [
+    level(1, {
+      costs: [{ text: '8 Mana' }],
+      castTime: 1.1,
+      spellCritChance: 9,
+      stats: [{ text: 'Deals 1 to 20 Lightning Damage' }, { text: 'Chains 5 times', markup: '[Hit|Chains] 5 times' }],
+      qualityRange: ['Chains +(0-2) times'],
+    }),
+    level(5, {
+      costs: [{ text: '14 Mana' }],
+      castTime: 1.1,
+      spellCritChance: 9,
+      stats: [{ text: 'Deals 3 to 59 Lightning Damage' }],
+      qualityRange: ['Chains +(0-2) times'],
+      qualityRangeMarkup: ['[Hit|Chains] +(0-2) times'],
+    }),
+  ],
+  range: range({
+    stats: ['Deals (1-31) to (20-585) Lightning Damage', 'Two\nlines'],
+    costs: [{ text: '(8-81) Mana' }],
+    spellCritChance: { from: 9, to: 9 },
+  }),
+  qualityRange: ['Chains +(0-2) times'],
+});
+
+const ARC_REQUIREMENT = {
+  levels: { 1: { requiredLevel: 1, str: 0, dex: 0, int: 0 }, 5: { requiredLevel: 14, str: 0, dex: 0, int: 28 }, 20: { requiredLevel: 90, str: 0, dex: 0, int: 157 } },
+};
+
+describe('buildTooltip for a gem', () => {
+  it("shows the gem over its level range: the game's labels, its description, stat lines and quality", () => {
+    const tooltip = gemTip({ gem: ARC, scaling: ARC_SCALING, requirement: ARC_REQUIREMENT });
+
+    expect(tooltip).toMatchObject({
+      frame: 'gem',
+      header: null,
+      banner: 'gem-title',
+      background: 'Art/GemHoverImageArc',
+      separator: 'gem-sep',
+      anointment: [],
+      align: 'left',
+    });
+    expect(text(tooltip.title)).toBe('Arc');
+    expect(tooltip.subtitle).toEqual([{ text: 'Spell', colour: TOOLTIP_COLOURS.gemLabel, keyword: 'Spell' }]);
+    expect(sections(tooltip)).toEqual([
+      [
+        'Lightning, Chaining',
+        'Tier: {5}',
+        'Level: {(1}\u2014{20)}',
+        'Cost: {(8}\u2014{81)}{ Mana}',
+        'Cast Time: {1.10}{s}',
+        '[Critical Hit] Chance: {9.00}{%}',
+        'Requires: {Level }{(1}\u2014{90)}{, }{(0}\u2014{157)}{ Int}',
+      ],
+      ['[Hits] enemies.'],
+      ['Deals {(1}\u2014{31)} to {(20}\u2014{585)} Lightning Damage', 'Two\nlines'],
+      ['{Additional Effects From Quality:}'],
+      ['Chains +{(0}\u2014{2)} times'],
+      ['Old', 'words'],
+      ['Skills can be managed in the Skills Panel.'],
+    ]);
+    expect(tooltip.sectionStyles).toEqual([
+      { align: 'left' },
+      { align: 'center' },
+      { align: 'center', band: 'gem-band', before: 'gap' },
+      { align: 'center', before: 'gap' },
+      { align: 'center', band: 'gem-band', before: 'none' },
+      { align: 'center' },
+      { align: 'center', before: 'gap' },
+    ]);
+    expect(tooltip.sections[6]).toEqual([[{ text: 'Skills can be managed in the Skills Panel.', colour: TOOLTIP_COLOURS.gemMuted, italic: true }]]);
+  });
+
+  it('colours each part: a label, its value, a range\'s dash, a stat line, the description and the flavour', () => {
+    const tooltip = gemTip({ gem: ARC, scaling: ARC_SCALING, requirement: ARC_REQUIREMENT });
+
+    expect(tooltip.sections[0]![2]).toEqual([
+      { text: 'Level: ', colour: TOOLTIP_COLOURS.gemLabel },
+      { text: '(1', colour: TOOLTIP_COLOURS.gemValue },
+      { text: '\u2014', colour: TOOLTIP_COLOURS.gemMuted },
+      { text: '20)', colour: TOOLTIP_COLOURS.gemValue },
+    ]);
+    expect(tooltip.sections[0]![0]).toEqual([{ text: 'Lightning, Chaining', colour: TOOLTIP_COLOURS.gemTags }]);
+    expect(tooltip.sections[0]![6]![0]).toEqual({ text: 'Requires: ', colour: TOOLTIP_COLOURS.gemTags });
+    expect(tooltip.sections[1]).toEqual([[{ text: 'Hits', colour: TOOLTIP_COLOURS.gemDescription, italic: true, keyword: 'Hit' }, { text: ' enemies.', colour: TOOLTIP_COLOURS.gemDescription, italic: true }]]);
+    expect(tooltip.sections[2]![1]).toEqual([
+      { text: 'Two', colour: 'magic' },
+      { text: '\n', colour: 'magic' },
+      { text: 'lines', colour: 'magic' },
+    ]);
+    expect(tooltip.sections[5]![0]).toEqual([{ text: 'Old', colour: 'unique', italic: true }]);
+  });
+
+  it('shows the gem at a level: its own rows, lines and quality, and the highest level below one it lacks', () => {
+    const at5 = gemTip({ gem: ARC, scaling: ARC_SCALING, requirement: ARC_REQUIREMENT, level: 5 });
+
+    expect(sections(at5).slice(0, 3)).toEqual([
+      ['Lightning, Chaining', 'Tier: {5}', 'Level: {5}', 'Cost: {14}{ Mana}', 'Cast Time: {1.10}{s}', '[Critical Hit] Chance: {9.00}{%}', 'Requires: {Level }{14}{, }{28}{ Int}'],
+      ['[Hits] enemies.'],
+      ['Deals {3} to {59} Lightning Damage'],
+    ]);
+    expect(sections(at5)[4]).toEqual(['[Chains] +{(0}\u2014{2)} times']);
+    expect(sections(gemTip({ gem: ARC, scaling: ARC_SCALING, level: 3 }))[2]).toEqual(['Deals {1} to {20} Lightning Damage', '[Chains] {5} times']);
+    expect(sections(gemTip({ gem: ARC, scaling: ARC_SCALING, level: 0 }))[0]).toContain('Level: {1}');
+  });
+
+  it('shows a skill with one level and no range at that level, with no level row', () => {
+    const tooltip = gemTip({ gem: gem({ name: 'One', description: 'Plain.' }), scaling: scaling({ levels: [level(1, { castTime: 0.5 })], qualityRange: ['+(0-10)% more'] }) });
+
+    expect(sections(tooltip)).toEqual([['Cast Time: {0.50}{s}'], ['Plain.'], ['{Additional Effects From Quality:}'], ['+{(0}\u2014{10)}% more'], ['Skills can be managed in the Skills Panel.']]);
+  });
+
+  it('shows a gem with no scaling by its own fields alone, and a level asked for', () => {
+    expect(sections(gemTip({ gem: gem({ tags: ['Spell'] }) }))).toEqual([['Skills can be managed in the Skills Panel.']]);
+    expect(sections(gemTip({ gem: gem(), level: 3 }))).toEqual([['Level: {3}'], ['Skills can be managed in the Skills Panel.']]);
+    expect(gemTip({ gem: gem() }).subtitle).toBeUndefined();
+    expect(gemTip({ gem: ARC, scaling: scaling({ levels: [] }), level: 2 }).sections).toEqual([
+      [[{ text: 'Lightning, Chaining', colour: TOOLTIP_COLOURS.gemTags }], [{ text: 'Tier: ', colour: TOOLTIP_COLOURS.gemLabel }, { text: '5', colour: TOOLTIP_COLOURS.gemValue }]],
+      expect.anything(),
+      expect.anything(),
+      expect.anything(),
+    ]);
+  });
+
+  it("draws a lineage gem's title bar, and the common art behind a gem with no hover image", () => {
+    const tooltip = gemTip({ gem: gem({ lineage: true }) });
+
+    expect(tooltip.banner).toBe('gem-title-lineage');
+    expect(tooltip.background).toBe('gem-bg');
+  });
+
+  it('draws the skill icon in its frame by the title, the item art for a gem without one, and none without either', () => {
+    expect(gemTip({ gem: gem({ icon: 'Art/Icon.dds', itemArt: 'Art/Item.dds' }) }).icon).toEqual({ image: 'Art/Icon.dds', frame: 'gem-frame' });
+    expect(gemTip({ gem: gem({ itemArt: 'Art/Item.dds' }) }).icon).toEqual({ image: 'Art/Item.dds', frame: 'gem-frame' });
+    expect(gemTip({ gem: gem() }).icon).toBeUndefined();
+  });
+
+  it("ends with the game's line on how the gem is used: a support's, a meta gem's or a skill's", () => {
+    const last = (tooltip: Tooltip) => sections(tooltip).at(-1);
+
+    expect(last(gemTip({ gem: gem({ kind: 'support' }) }))).toEqual(["Place into a Skill's Support Gem socket."]);
+    expect(last(gemTip({ gem: gem({ kind: 'spirit', tags: ['Meta'] }) }))).toEqual(["Place Skill Gems into this Meta Gem's sockets."]);
+  });
+
+  it("shows a support's families, multipliers and additional reservation", () => {
+    const support = gem({ kind: 'support', tags: ['Support'], families: [{ name: 'Seal' }, { name: 'Area' }] });
+    const rows = (extra: Parameters<typeof level>[1]): string[] =>
+      sections(gemTip({ gem: support, scaling: scaling({ levels: [level(1, extra)] }) }))[0]!;
+
+    expect(rows({ costMultiplier: 120, reservationMultiplier: 120 })).toEqual(['Category: {Seal, Area}', 'Cost & Reservation Multiplier: {120}{%}']);
+    expect(rows({ costMultiplier: 120, reservationMultiplier: 110 })).toEqual(['Category: {Seal, Area}', 'Reservation Multiplier: {110}{%}']);
+    expect(rows({ costMultiplier: 120 })).toEqual(['Category: {Seal, Area}', 'Cost Multiplier: {120}{%}']);
+    expect(rows({ reservation: 15 })).toEqual(['Category: {Seal, Area}', 'Additional Reservation: {15}{ }[Spirit]']);
+  });
+
+  it("shows an attack's speed, time and damage, its cooldown with the uses it stores, and an attack's crit chance", () => {
+    const attack = gem({ tags: ['Attack'], weaponRequirement: { text: 'One Hand Mace', textMarkup: '[Mace|One Hand Mace]' } });
+    const tooltip = gemTip({
+      gem: attack,
+      scaling: scaling({
+        levels: [level(1, { castTime: 1 })],
+        range: range({
+          cooldown: { from: 5, to: 4.5 },
+          storedUses: { from: 2, to: 3 },
+          attackSpeed: { from: 80, to: 80 },
+          attackTime: { from: 0.6, to: 0.6 },
+          attackDamage: { from: 30, to: 94 },
+          spellCritChance: { from: 0, to: 0 },
+          attackCritChance: { from: 5, to: 5 },
+          reservation: { from: 30, to: 30 },
+        }),
+      }),
+      requirement: { levels: { 1: { requiredLevel: 1, str: 0, dex: 0, int: 0 }, 20: { requiredLevel: 90, str: 98, dex: 50, int: 0 } } },
+    });
+
+    expect(sections(tooltip)[0]).toEqual([
+      'Level: {(1}\u2014{20)}',
+      'Reservation: {30}{ }[Spirit]',
+      'Cooldown Time: {(5.00}\u2014{4.50)}{s (}{(2}\u2014{3)}{ uses)}',
+      'Attack Speed: {80}{% of base}',
+      'Attack Time: {0.60}{s}',
+      'Attack Damage: {(30}\u2014{94)}{%}',
+      '[Critical Hit] Chance: {5.00}{%}',
+      'Requires: {Level }{(1}\u2014{90)}{, }{(0}\u2014{98)}{ Str, }{(0}\u2014{50)}{ Dex}',
+      'Requires: {One Hand Mace}',
+    ]);
+    expect(tooltip.sections[0]![8]).toEqual([
+      { text: 'Requires: ', colour: TOOLTIP_COLOURS.gemTags },
+      { text: 'One Hand Mace', colour: TOOLTIP_COLOURS.gemValue },
+    ]);
+  });
+
+  it('shows a cooldown that stores one use without the uses, and no crit chance at 0', () => {
+    const rows = sections(gemTip({ gem: gem(), scaling: scaling({ levels: [level(1, { cooldown: 4, storedUses: 1 })] }) }))[0];
+
+    expect(rows).toEqual(['Cooldown Time: {4.00}{s}']);
+    expect(sections(gemTip({ gem: gem(), scaling: scaling({ levels: [level(1, { cooldown: 4 })] }) }))[0]).toEqual(['Cooldown Time: {4.00}{s}']);
+  });
+
+  it('leaves out the requirement of a level the curve lacks, and an attribute the gem never needs', () => {
+    expect(sections(gemTip({ gem: gem(), scaling: ARC_SCALING, requirement: { levels: { 1: ARC_REQUIREMENT.levels[1] } } }))[0]).not.toContainEqual(
+      expect.stringMatching(/^Requires/),
+    );
+    expect(sections(gemTip({ gem: gem(), level: 1, requirement: { levels: { 1: ARC_REQUIREMENT.levels[1] } } }))[0]).toEqual([
+      'Level: {1}',
+      'Requires: {Level }{1}',
+    ]);
+  });
+
+  it('shows the stat sets of one skill as tabs: each its attack damage, then its lines on the band', () => {
+    const tooltip = gemTip({
+      gem: gem({ tags: ['Attack'] }),
+      scaling: scaling({
+        label: 'Main',
+        levels: [level(1)],
+        range: range({
+          stats: ['First'],
+          statsMarkup: ['[Fire|First]'],
+          attackDamage: { from: 30, to: 94 },
+          additionalStatSets: [
+            { label: 'Collision', stats: ['Hit'], statsMarkup: ['[Hit]'], attackDamage: { from: 70, to: 254 } },
+            { label: 'Bare', stats: ['Plain'], attackDamage: { from: null, to: null } },
+          ],
+        }),
+      }),
+    });
+
+    // The attack damage moves from the rows to each set's tab.
+    expect(sections(tooltip)[0]).toEqual(['Level: {(1}\u2014{20)}']);
+    expect(tooltip.tabsAt).toBe(1);
+    expect(tooltip.tabArt).toEqual({ active: DATA.art.gem.tabActive, inactive: DATA.art.gem.tabInactive, divider: 'tab-line' });
+    expect(tooltip.tabs?.map(tabText)).toEqual([
+      { label: 'Main', sections: [['Attack Damage: {(30}\u2014{94)}{%}'], ['[First]']] },
+      { label: 'Collision', sections: [['Attack Damage: {(70}\u2014{254)}{%}'], ['[Hit]']] },
+      { label: 'Bare', sections: [['Plain']] },
+    ]);
+    expect(tooltip.tabs![0]!.sectionStyles).toEqual([
+      { align: 'center', before: 'none' },
+      { align: 'center', band: 'gem-band', before: 'none' },
+    ]);
+    expect(tooltip.tabs![2]!.sectionStyles).toEqual([{ align: 'center', band: 'gem-band', before: 'gap' }]);
+    expect(tooltip.tabs![0]!.label).toEqual([{ text: 'Main', colour: TOOLTIP_COLOURS.gemLabel }]);
+    // A level's sets, the first named after the gem when the data names it not.
+    expect(gemTip({
+      gem: gem({ name: 'Own' }),
+      scaling: scaling({ levels: [level(1, { stats: [{ text: 'Line', markup: '[Hit|Line]' }], additionalStatSets: [{ label: 'Set', stats: [], attackDamage: 40 }] })] }),
+    }).tabs?.map(tabText)).toEqual([
+      { label: 'Own', sections: [['[Line]']] },
+      { label: 'Set', sections: [['Attack Damage: {40}{%}']] },
+    ]);
+  });
+
+  it("shows several skills as a tab each, in the game's order: a further one with its rows, weapon and description", () => {
+    const wave = granted({
+      name: 'Arcane Wave',
+      description: 'Waves.',
+      descriptionMarkup: '[Hit|Waves].',
+      weaponRequirement: { text: 'Any Weapon' },
+      levels: [level(1, { attackDamage: 110, stats: [{ text: 'Wave' }], qualityRange: ['Wave +(0-1)'] })],
+      qualityRange: ['Wave +(0-1)'],
+    });
+    const supportSkill = granted({
+      support: true,
+      levels: [level(1, { stats: [{ text: 'Supported' }], additionalStatSets: [{ label: 'X', stats: [{ text: 'Set line' }], attackDamage: null }] })],
+    });
+    const unnamed = granted({ levels: [level(1, { stats: [{ text: 'Unnamed' }], additionalStatSets: [{ label: 'Second', stats: [{ text: 'Two' }], attackDamage: null }] })] });
+    const tooltip = gemTip({
+      gem: gem({ name: 'Parry', tags: ['Attack'] }),
+      scaling: scaling({
+        levels: [level(1, { stats: [{ text: 'Main' }] })],
+        grantedSkills: [wave, supportSkill, unnamed],
+        displayOrder: [1, 0, 2, 3, 4],
+      }),
+    });
+
+    expect(tooltip.tabs?.map(tabText)).toEqual([
+      { label: 'Arcane Wave', sections: [['Attack Damage: {110}{%}', 'Requires: {Any Weapon}'], ['[Waves].'], ['Wave']] },
+      { label: 'Parry', sections: [['Main']] },
+      { label: 'Parry', sections: [], tabs: [{ label: 'Parry', sections: [['Unnamed']] }, { label: 'Second', sections: [['Two']] }] },
+    ]);
+    // A granted support has no tab: its lines come after the tabs, then the quality of every skill.
+    expect(sections(tooltip)).toEqual([
+      ['Supported', 'Set line'],
+      ['{Additional Effects From Quality:}'],
+      ['Wave +{(0}\u2014{1)}'],
+      ['Skills can be managed in the Skills Panel.'],
+    ]);
+    expect(tooltip.tabsAt).toBe(0);
+  });
+
+  it("centres a further skill's rows under its tab, as the game does", () => {
+    const tooltip = gemTip({
+      gem: gem({ tags: ['Attack'] }),
+      scaling: scaling({ levels: [level(1)], grantedSkills: [granted({ name: 'Fragments', levels: [level(1, { attackDamage: 45 })] })], displayOrder: [0, 1] }),
+    });
+
+    expect(tooltip.tabs![1]!.sectionStyles[0]).toEqual({ align: 'center', before: 'none' });
+  });
+
+  it("names a one-set skill's tab by its set, and leaves out a further skill's weapon the gem's rows already say", () => {
+    const tooltip = gemTip({
+      gem: gem({ name: 'Freezing Trap', weaponRequirement: { text: 'Trap' } }),
+      scaling: scaling({
+        label: 'Throw',
+        levels: [level(1)],
+        grantedSkills: [granted({ name: 'Ice Fragments', label: 'Fragments', labelMarkup: '[Hit|Fragments]', weaponRequirement: { text: 'Trap' }, levels: [level(1, { stats: [{ text: 'Cold' }] })] })],
+        displayOrder: [1, 0],
+      }),
+    });
+
+    // A label's keyword link is kept.
+    expect(tooltip.tabs?.map(tabText)).toEqual([{ label: '[Fragments]', sections: [['Cold']] }, { label: 'Throw', sections: [] }]);
+  });
+
+  it("draws the game's inline image in a further skill's name", () => {
+    const tooltip = gemTip({
+      gem: gem({ name: 'Malignant Growth', kind: 'support' }),
+      scaling: scaling({
+        levels: [level(1)],
+        grantedSkills: [granted({
+          name: 'Accelerated Growth (Spell)',
+          nameMarkup: 'Accelerated Growth (<<support_context_spell>>)',
+          levels: [level(1, { stats: [{ text: 'One' }], additionalStatSets: [{ label: 'Two', stats: [], attackDamage: null }] })],
+        })],
+        displayOrder: [0, 1],
+      }),
+    });
+
+    expect(tooltip.tabs![1]!.label).toEqual([
+      { text: 'Accelerated Growth (', colour: TOOLTIP_COLOURS.gemLabel },
+      { text: '', colour: TOOLTIP_COLOURS.gemLabel, image: 'Art/SupportContextTriggerSpell' },
+      { text: ')', colour: TOOLTIP_COLOURS.gemLabel },
+    ]);
+  });
+
+  it('shows the further skills at the level asked for', () => {
+    const tooltip = gemTip({
+      gem: gem(),
+      scaling: scaling({ levels: [level(1)], grantedSkills: [granted({ name: 'Wave', levels: [level(1, { cooldown: 2 }), level(2, { cooldown: 1 })] })], displayOrder: [0, 1] }),
+      level: 2,
+    });
+
+    expect(tooltip.tabs?.map(tabText)).toEqual([{ label: 'Gem', sections: [] }, { label: 'Wave', sections: [['Cooldown Time: {1.00}{s}']] }]);
+  });
+
+  it("spans the levels from the gem's tier where the data gives that range", () => {
+    const tooltip = gemTip({
+      gem: gem(),
+      scaling: scaling({ levels: [level(1, { castTime: 1 }), level(3, { castTime: 0.5 })], range: range({ stats: ['One'] }), tierRange: range({ from: 3, stats: ['Three'] }) }),
+    });
+
+    // The cast time is the range's first level's, the tier's.
+    expect(sections(tooltip).slice(0, 2)).toEqual([['Level: {(3}\u2014{20)}', 'Cast Time: {0.50}{s}'], ['Three']]);
+    // A range whose first level the data lacks reads the skill's first.
+    expect(sections(gemTip({ gem: gem(), scaling: scaling({ levels: [level(1, { castTime: 1 })], range: range({ from: 2 }) }) }))[0]).toEqual([
+      'Level: {(2}\u2014{20)}',
+      'Cast Time: {1.00}{s}',
+    ]);
+  });
+
+  it('keeps an inline image in a stat line whole', () => {
+    const tooltip = gemTip({ gem: gem(), scaling: scaling({ levels: [level(1, { stats: [{ text: 'Grows (Spell) 2', markup: 'Grows (<<support_context_spell>>) 2' }] })] }) });
+
+    expect(tooltip.sections[0]![0]).toEqual([
+      { text: 'Grows (', colour: 'magic' },
+      { text: '', colour: 'magic', image: 'Art/SupportContextTriggerSpell' },
+      { text: ') ', colour: 'magic' },
+      { text: '2', colour: TOOLTIP_COLOURS.gemValue },
+    ]);
+  });
+
+  it('picks out negative ranges and signed numbers, and leaves a linked word whole', () => {
+    const tooltip = gemTip({ gem: gem(), scaling: scaling({ levels: [level(1, { stats: [{ text: '(-49--35)% to +2 Hit 3', markup: '(-49--35)% to +2 [Hit|Hit 3]' }] })] }) });
+
+    expect(tooltip.sections[0]![0]).toEqual([
+      { text: '(-49', colour: TOOLTIP_COLOURS.gemValue },
+      { text: '\u2014', colour: TOOLTIP_COLOURS.gemMuted },
+      { text: '-35)', colour: TOOLTIP_COLOURS.gemValue },
+      { text: '% to ', colour: 'magic' },
+      { text: '+2', colour: TOOLTIP_COLOURS.gemValue },
+      { text: ' ', colour: 'magic' },
+      { text: 'Hit 3', colour: 'magic', keyword: 'Hit' },
+    ]);
+  });
+
+  it('throws for a game text the data lacks, as tooltip data from before gem tooltips does', () => {
+    const old = { ...DATA, strings: undefined } as unknown as TooltipData;
+
+    expect(() => gemTip({ gem: gem({ tier: 1 }) }, old)).toThrow('no client string "Tier"');
+    expect(() => gemTip({ gem: gem({ tier: 1 }) }, { ...DATA, strings: {} })).toThrow('no client string "Tier"');
+  });
+});
+
+describe('clientString', () => {
+  it("fills the game's slots, and leaves one with no value as it is", () => {
+    expect(clientString('cooldownUses', DATA, '4.00', '2')).toBe('4.00s (2 uses)');
+    expect(clientString('cooldownUses', DATA, '4.00')).toBe('4.00s ({1} uses)');
+  });
+});

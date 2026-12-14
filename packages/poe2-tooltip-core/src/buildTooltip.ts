@@ -6,6 +6,8 @@
 import { classifyNode } from '@poe2-toolkit/tree-core';
 import type { NodeKind } from '@poe2-toolkit/tree-core';
 
+import { TOOLTIP_COLOURS } from './colours.js';
+import { gemTooltip } from './gemTooltip.js';
 import { markupLines } from './markup.js';
 import type { PassiveFrame, Tooltip, TooltipData, TooltipInput, TooltipNode } from './types.js';
 
@@ -26,31 +28,22 @@ export const NODE_FRAMES: Readonly<Record<NodeKind, PassiveFrame>> = {
   ascendancyNotable: 'notable',
 };
 
-/** The colours of a tooltip's parts, as keys of {@link TooltipData.colours}. */
-export const TOOLTIP_COLOURS = {
-  /** A passive node's name. */
-  nodeTitle: 'skillpopuptitle',
-  /** A passive node's stat lines. */
-  nodeStats: 'magic',
-  /** A passive node's flavour text, in italics. */
-  nodeFlavour: 'unique',
-  /** A keyword popup's title. */
-  keywordTitle: 'skillpopuptitle',
-  /**
-   * A keyword popup's text. No markup colour of the game's is this one: it is measured from GGG's own web passive tree,
-   * and it is the colour of a gem's description too.
-   */
-  keywordText: '#baad86',
-} as const;
 
 /**
- * The tooltip for a passive tree node or a keyword popup. A linked word in it carries the key of its popup
+ * The tooltip for a passive tree node, a gem or a keyword popup. A linked word in it carries the key of its popup
  * ({@link Span.keyword}): `buildTooltip({ kind: 'keyword', id })` builds that one the same way.
  *
- * @throws when a keyword id is not in `data.keywords`.
+ * @throws when a keyword id is not in `data.keywords`, or when a gem's tooltip needs a game text `data.strings` lacks.
  */
 export function buildTooltip(input: TooltipInput, data: TooltipData): Tooltip {
-  return input.kind === 'node' ? nodeTooltip(input.node, data) : keywordTooltip(input.id, data);
+  switch (input.kind) {
+    case 'node':
+      return nodeTooltip(input.node, data);
+    case 'gem':
+      return gemTooltip(input, data);
+    default:
+      return keywordTooltip(input.id, data);
+  }
 }
 
 function nodeTooltip(node: TooltipNode, data: TooltipData): Tooltip {

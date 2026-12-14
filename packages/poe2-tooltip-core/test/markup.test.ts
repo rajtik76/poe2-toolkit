@@ -60,6 +60,20 @@ describe('markupLines', () => {
     ]);
   });
 
+  it('draws an inline image the data knows, a run of its own, and leaves out one it does not', () => {
+    expect(markupLines('Growth (<<support_context_spell>>)<<unknown>><<constructor>>', 'magic', DATA)).toEqual([
+      [
+        { text: 'Growth (', colour: 'magic' },
+        { text: '', colour: 'magic', image: 'Art/SupportContextTriggerSpell' },
+        { text: ')', colour: 'magic' },
+      ],
+    ]);
+    // Tooltip data from before inline images has none.
+    expect(markupLines('a<<support_context_spell>>b', 'magic', { ...DATA, images: undefined } as unknown as typeof DATA)).toEqual([
+      [{ text: 'ab', colour: 'magic' }],
+    ]);
+  });
+
   it('reads through a font tag and leaves out an inline icon', () => {
     expect(markupLines("<<ExpedRuneFire>><font:'fontin'>{<italic>{<rgb(110,87,66)>{Monsters gain:}}} more", 'magic', DATA)).toEqual([
       [
