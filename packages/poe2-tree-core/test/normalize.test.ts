@@ -151,9 +151,9 @@ describe('normalizeGggTree', () => {
   it('fills generic-attribute nodes with the three global choices', () => {
     expect(data.nodes[777]?.isAttribute).toBe(true);
     expect(data.nodes[777]?.options).toEqual([
-      { id: 26297, name: 'Strength', stats: ['+5 to Strength'], icon: 'Art/plusstrength.png' },
-      { id: 14927, name: 'Dexterity', stats: ['+5 to Dexterity'], icon: 'Art/plusdexterity.png' },
-      { id: 57022, name: 'Intelligence', stats: ['+5 to Intelligence'], icon: 'Art/plusintelligence.png' },
+      { id: 26297, name: 'Strength', stats: ['+5 to Strength'], statsMarkup: ['+5 to [Strength]'], icon: 'Art/plusstrength.png' },
+      { id: 14927, name: 'Dexterity', stats: ['+5 to Dexterity'], statsMarkup: ['+5 to [Dexterity]'], icon: 'Art/plusdexterity.png' },
+      { id: 57022, name: 'Intelligence', stats: ['+5 to Intelligence'], statsMarkup: ['+5 to [Intelligence]'], icon: 'Art/plusintelligence.png' },
     ]);
     expect(data.nodes[200]?.options).toBeUndefined();
   });

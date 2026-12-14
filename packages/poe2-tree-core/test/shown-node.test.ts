@@ -112,6 +112,17 @@ describe('shownNode', () => {
     expect(shownNode(tree, 5, { allocated: [5] })?.name).toBe('Path of the Sorceress');
     expect(shownNode(tree, 5, { allocated: [5], variantChoices: { 5: 52 } })?.stats).toEqual(['Warrior start']);
   });
+
+  it('takes the marked-up lines with the stats it shows, and drops the base node\'s when the shown ones have none', () => {
+    const marked = data();
+    marked.nodes[3] = { ...marked.nodes[3]!, stats: ['10% increased Spell Damage'], statsMarkup: ['10% increased [Spell] Damage'] };
+    marked.nodes[900] = { ...marked.nodes[900]!, stats: ['Witch Hit'], statsMarkup: ['Witch [Hit]'] };
+    marked.nodes[4] = { ...marked.nodes[4]!, statsMarkup: ['+5 to any [Attributes|Attribute]'] };
+
+    expect(shownNode(marked, 3)?.statsMarkup).toEqual(['10% increased [Spell] Damage']);
+    expect(shownNode(marked, 3, { classId: 0, allocated: [] })).toMatchObject({ stats: ['Witch Hit'], statsMarkup: ['Witch [Hit]'] });
+    expect(shownNode(marked, 4, { allocated: [4], attributeChoices: { 4: 'int' } })).not.toHaveProperty('statsMarkup');
+  });
 });
 
 describe('overrideTargetIds', () => {

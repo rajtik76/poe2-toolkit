@@ -4,6 +4,16 @@ All notable changes to `@poe2-toolkit/tree-core` are documented here. Format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `TreeNode.statsMarkup` and `NodeOption.statsMarkup`: the stat lines with the
+  game's keyword links kept (`[Spell] Damage`, `[Hit|Hits]`), present only when
+  a line carries one, for a tooltip that underlines the word and opens its
+  popup (#40). `stats` stays the shown text. `shownNode` and
+  `classOverrideNode` hand on the lines of the override or pick they show.
+
 ## [3.5.1] - 2026-12-13
 
 ### Changed

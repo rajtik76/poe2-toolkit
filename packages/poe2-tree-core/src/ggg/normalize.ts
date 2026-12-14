@@ -250,7 +250,7 @@ function normalizeNode(
     }),
     name,
     icon: raw.icon ?? '',
-    stats: cleanStats(raw.stats),
+    ...statLines(raw.stats),
     ...(raw.isNotable ? { isNotable: true } : {}),
     ...(raw.isKeystone ? { isKeystone: true } : {}),
     ...(raw.isJewelSocket ? { isJewelSocket: true } : {}),
@@ -289,8 +289,12 @@ function cleanStatText(line: string): string {
   return line.replace(/<[^>]+>\{([^}]+)\}/g, '$1').replace(/\[(?:[^|\]]*\|)?([^\]]+)\]/g, '$1');
 }
 
-function cleanStats(stats: string[] | undefined): string[] {
-  return (stats ?? []).map(cleanStatText);
+/** The shown text in `stats`; the lines as written in `statsMarkup`, only when one of them carries markup. */
+function statLines(raw: string[] | undefined): { stats: string[]; statsMarkup?: string[] } {
+  const lines = raw ?? [];
+  const stats = lines.map(cleanStatText);
+
+  return stats.some((line, i) => line !== lines[i]) ? { stats, statsMarkup: [...lines] } : { stats };
 }
 
 /** Internal ascendancy ids ("Ranger1") to display names ("Deadeye"), which is what a build keys by. Unnamed (unreleased) ones are skipped. */
@@ -321,7 +325,7 @@ function mapAttributeOptions(overrides: Record<string, GggSkillOverride> | undef
     .map(([key, override]) => ({
       id: override.skill ?? Number(key),
       name: override.name ?? '',
-      stats: cleanStats(override.stats),
+      ...statLines(override.stats),
       icon: override.icon ?? '',
     }))
     .sort((a, b) => orderIndex(a.name) - orderIndex(b.name));
@@ -340,7 +344,7 @@ function variantOptions(node: GggNode, overrides: Record<string, GggSkillOverrid
     return {
       id,
       name: override?.name ?? '',
-      stats: cleanStats(override?.stats ?? variant.stats),
+      ...statLines(override?.stats ?? variant.stats),
       icon: override?.icon ?? '',
     };
   });

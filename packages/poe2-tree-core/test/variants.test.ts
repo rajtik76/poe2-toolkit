@@ -166,6 +166,7 @@ describe('normalizeGggTree variant nodes', () => {
       {
         id: 57253, name: 'Path of the Warrior', icon: 'Art/War.png',
         stats: ["Can Allocate Passive Skills from the Warrior's starting point", 'Grants Skill: Into The Shadows'],
+        statsMarkup: ["Can Allocate Passive Skills from the Warrior's starting point", 'Grants Skill: <underline>{Into The Shadows}'],
       },
     ]);
   });

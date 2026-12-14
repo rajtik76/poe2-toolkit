@@ -56,7 +56,13 @@ export interface TreeNode {
   name: string;
   /** Atlas key into the {@link SpriteManifest}. */
   icon: string;
+  /** The stat lines as the player reads them. */
   stats: string[];
+  /**
+   * The same lines with the game's keyword links kept (`[Hit|Hits]`, `[Armour]`), for a tooltip that underlines the
+   * word and opens its popup. Present only when a line carries one.
+   */
+  statsMarkup?: string[];
 
   // Kind flags; absence = plain small node.
   isNotable?: boolean;
@@ -106,6 +112,8 @@ export interface NodeOption {
   id: number;
   name: string;
   stats: string[];
+  /** As {@link TreeNode.statsMarkup}. */
+  statsMarkup?: string[];
   icon: string;
 }
 
