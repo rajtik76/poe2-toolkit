@@ -13,7 +13,7 @@ export type TooltipList = 'tree' | 'keywords' | 'gems' | 'items';
 const LATER = 'Coming later: the toolkit draws no tooltips for these yet';
 
 export const TOOLTIP_LISTS: readonly Segment<TooltipList>[] = [
-  { value: 'tree', label: 'Passive tree' },
+  { value: 'tree', label: 'Tree' },
   { value: 'keywords', label: 'Keywords' },
   { value: 'gems', label: 'Gems', unavailable: LATER },
   { value: 'items', label: 'Items', unavailable: LATER },

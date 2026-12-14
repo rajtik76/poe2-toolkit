@@ -142,9 +142,9 @@ another object. Each sheet loads only its own data: the tree sheets
 4. **Tooltips.** The game's tooltips and the three packages that draw them:
    `tooltip-extractor`, `tooltip-core` and `tooltip-react`. Built to take the
    gem and item tooltips when the toolkit has them.
-   - Left, the tooltip list: passive tree nodes (every class and ascendancy,
-     search by name, stat text or id) or the keyword popups (search by title or
-     key). Gems and items are there, not yet to pick, with a note that they come
+   - Left, the tooltip list: Tree, the passive nodes (every class and ascendancy,
+     search by name, stat text or id), or Keywords, the popups (search by title
+     or key). Gems and items are there, not yet to pick, with a note that they come
      later.
    - Middle, the picked tooltip as `TooltipView` draws it: keyword popups on
      hover, the pin.
