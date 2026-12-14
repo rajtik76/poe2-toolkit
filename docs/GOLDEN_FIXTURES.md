@@ -68,8 +68,9 @@ Both npm scripts are the same entry point: `fixtures:extract` is
    demand.
 4. With `--bless`, also runs every extractor's own CLI (`poe2-item-extract`,
    `poe2-gem-extract`, `poe2-rune-extract`, `poe2-mod-extract`,
-   `poe2-tree-extract`) against that extract and writes their output into
-   `.golden-fixtures/` - `data/` for the item/gem/rune/mod JSON, `tree/` for
+   `poe2-tooltip-extract`, `poe2-tree-extract`) against that extract and writes
+   their output into `.golden-fixtures/` - `data/` for the item/gem/rune/mod/tooltip
+   JSON, `tree/` for
    the passive tree's `data.json` and rendered art. For the art, only a
    SHA-256 per PNG (`tree/png.sha256`) is what the tests actually pin; the
    pixels themselves never need to leave your machine.
@@ -93,7 +94,7 @@ them elsewhere:
 | Variable | Points at | Used by |
 |---|---|---|
 | `POE2_GGPK_EXTRACT` | a GGPK extract (decoded tables + bundle cache) | regeneration tests in every extractor package |
-| `POE2_DATA_GOLDEN` | a directory of golden `items.json` / `gems.json` / `runes.json` / `mods.json` | characterization tests in item/gem/rune/mod extractors |
+| `POE2_DATA_GOLDEN` | a directory of golden `items.json` / `gems.json` / `runes.json` / `mods.json` / `tooltips.json` | characterization tests in item/gem/rune/mod/tooltip extractors |
 | `POE2_TREE_GOLDEN` | a directory of blessed tree-extractor output | golden-contract and 1:1 art tests in `poe2-tree-extractor` |
 | `POE2_TREE_DATA` | a tree `data.json` | geometry tests in `poe2-tree-core` |
 
