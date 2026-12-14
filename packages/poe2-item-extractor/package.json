@@ -25,7 +25,7 @@
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "bin": {
-    "poe2-item-extract": "./dist/cli.js"
+    "poe2-item-extract": "dist/cli.js"
   },
   "files": [
     "dist",

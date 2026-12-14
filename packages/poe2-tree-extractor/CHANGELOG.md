@@ -4,6 +4,13 @@ All notable changes to `@poe2-toolkit/tree-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [2.4.1] - 2026-12-14
+
+### Fixed
+
+- The `poe2-tree-extract` command is back. 2.4.0 went out without it: npm 12
+  drops a `bin` path that starts with `./` when it publishes.
+
 ## [2.4.0] - 2026-12-14
 
 ### Added

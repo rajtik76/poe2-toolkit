@@ -168,3 +168,15 @@ test('the manual release run offers every package', () => {
   const options = [...workflow.matchAll(/^ {10}- ([a-z-]+)$/gm)].map(match => match[1]).filter(option => option !== 'all');
   assert.deepEqual(options, ORDER.map(dir => readPackage(dir).short));
 });
+
+// npm 12 drops a `bin` entry whose path starts with "./" when it publishes ("script name ... was invalid and removed"):
+// tree-extractor 2.4.0 went out without its CLI that way.
+test('no package names its CLI with a leading ./', () => {
+  for (const dir of ORDER) {
+    const { bin = {} } = JSON.parse(readFileSync(join(root, `packages/${dir}/package.json`), 'utf8'));
+
+    for (const [command, path] of Object.entries(bin)) {
+      assert.ok(!path.startsWith('./'), `${dir}: bin ${command} is ${path}`);
+    }
+  }
+});
