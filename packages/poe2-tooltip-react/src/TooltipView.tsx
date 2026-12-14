@@ -9,7 +9,7 @@
  */
 
 import { buildTooltip } from '@poe2-toolkit/tooltip-core';
-import type { Line, Span, Tooltip, TooltipData } from '@poe2-toolkit/tooltip-core';
+import type { AnointmentItem, Line, Span, Tooltip, TooltipData } from '@poe2-toolkit/tooltip-core';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, FocusEvent, ReactNode } from 'react';
 
@@ -98,6 +98,28 @@ function PinButton({
   );
 }
 
+/** An anointment item's icon: its name on hover (`title`), and in a small box on a tap, for a touch screen. */
+function AnointmentIcon({ item, artUrl }: { item: AnointmentItem; artUrl: TooltipViewProps['artUrl'] }) {
+  const [named, setNamed] = useState(false);
+
+  return (
+    <span style={ANOINTMENT_ITEM}>
+      <img
+        alt={item.name}
+        title={item.name}
+        src={artUrl(item.icon)}
+        style={ANOINTMENT_ICON}
+        onClick={() => setNamed((value) => !value)}
+      />
+      {named && (
+        <span className="poe2-tooltip__anointment-name" style={ANOINTMENT_NAME}>
+          {item.name}
+        </span>
+      )}
+    </span>
+  );
+}
+
 function Header({ tooltip, data, artUrl }: { tooltip: Tooltip; data: TooltipData; artUrl: TooltipViewProps['artUrl'] }) {
   const title = (
     <div className="poe2-tooltip__title" style={TITLE}>
@@ -105,7 +127,7 @@ function Header({ tooltip, data, artUrl }: { tooltip: Tooltip; data: TooltipData
       {tooltip.anointment.length > 0 && (
         <span className="poe2-tooltip__anointment" style={ANOINTMENT}>
           {tooltip.anointment.map((item, index) => (
-            <img key={index} alt={item.name} title={item.name} src={artUrl(item.icon)} style={ANOINTMENT_ICON} />
+            <AnointmentIcon key={index} item={item} artUrl={artUrl} />
           ))}
         </span>
       )}
@@ -231,7 +253,26 @@ const ROOT: CSSProperties = {
   position: 'relative',
   background: 'var(--poe2-tooltip-background, rgba(0, 0, 0, 0.85))',
   fontFamily: 'var(--poe2-tooltip-font, serif)',
+  // Unset, the size is inherited from the page, as for any element.
+  fontSize: 'var(--poe2-tooltip-font-size)',
   lineHeight: 1.3,
+};
+
+const ANOINTMENT_ITEM: CSSProperties = { position: 'relative', display: 'inline-flex' };
+
+const ANOINTMENT_NAME: CSSProperties = {
+  position: 'absolute',
+  top: '100%',
+  left: '50%',
+  transform: 'translateX(-50%)',
+  zIndex: 3,
+  marginTop: '2px',
+  padding: '0.15em 0.4em',
+  fontSize: 'var(--poe2-tooltip-font-size, 1rem)',
+  whiteSpace: 'nowrap',
+  color: 'var(--poe2-tooltip-colour-valuedefault, #dbd9ce)',
+  background: 'rgba(0, 0, 0, 0.95)',
+  border: '1px solid rgba(255, 255, 255, 0.25)',
 };
 
 const PIN: CSSProperties = {
@@ -280,7 +321,7 @@ const TITLE: CSSProperties = {
 
 const ANOINTMENT: CSSProperties = { display: 'inline-flex', gap: '0.15em' };
 
-const ANOINTMENT_ICON: CSSProperties = { height: '1.3em', width: 'auto' };
+const ANOINTMENT_ICON: CSSProperties = { height: '1.3em', width: 'auto', cursor: 'pointer' };
 
 const BODY: CSSProperties = { padding: '0.5em 1em 0.75em' };
 
@@ -292,8 +333,11 @@ const POPUP: CSSProperties = {
   position: 'absolute',
   left: 0,
   top: '100%',
-  zIndex: 1,
+  // Above the pin button (1), which comes later in the tooltip.
+  zIndex: 2,
   width: 'max-content',
+  // A popup opened from the title would take the title's larger size: back to the tooltip's own.
+  fontSize: 'var(--poe2-tooltip-font-size, 1rem)',
   // Never wider than the window, less a margin each side: on a phone 28em is.
   maxWidth: `min(var(--poe2-tooltip-popup-width, 28em), calc(100vw - ${2 * EDGE_MARGIN}px))`,
   whiteSpace: 'normal',

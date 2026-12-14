@@ -18,7 +18,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 - A keyword popup stays inside the window (moved left, or above its word, never
   wider than the window), keeps a gap from its word, has a nearly opaque
   background, and stays 200 ms after the pointer leaves the word. `--poe2-tooltip-title-size`
-  sizes the title.
+  sizes the title, `--poe2-tooltip-font-size` the tooltip and its popups (a popup
+  opened from the title no longer takes the title's size).
+- An anointment item's name shows in a small box on a tap, for a touch screen.
 - `useTooltipPin` and `TooltipView`'s `pin` prop: the game's way to keep a
   tooltip open. Alt (Option) holds it still so the pointer can reach it; the pin
   button keeps it open and turns into a cross that closes it, as Escape does.

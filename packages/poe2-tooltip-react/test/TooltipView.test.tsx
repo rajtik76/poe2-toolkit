@@ -88,6 +88,17 @@ describe('TooltipView', () => {
     expect(host.querySelectorAll('.poe2-tooltip__anointment img')).toHaveLength(1);
   });
 
+  it('names an anointment item in a box on a tap, for a touch screen, and hides it on the next', () => {
+    render(NODE);
+    const icon = q('.poe2-tooltip__anointment img');
+
+    expect(q('.poe2-tooltip__anointment-name')).toBeNull();
+    act(() => icon.click());
+    expect(q('.poe2-tooltip__anointment-name').textContent).toBe('Diluted Liquid Ire');
+    act(() => icon.click());
+    expect(q('.poe2-tooltip__anointment-name')).toBeNull();
+  });
+
   it('colours each run through its CSS variable and styles the flavour text', () => {
     render(NODE);
 
@@ -117,6 +128,8 @@ describe('TooltipView', () => {
     expect(q('.poe2-tooltip__popup .poe2-tooltip__title').textContent).toBe('Hit Damage');
     const popup = q('.poe2-tooltip__popup');
     expect(popup.style.maxWidth).toBe('min(var(--poe2-tooltip-popup-width, 28em), calc(100vw - 16px))');
+    expect(popup.style.fontSize).toBe('var(--poe2-tooltip-font-size, 1rem)');
+    expect(popup.style.zIndex).toBe('2');
     expect(popup.style.getPropertyValue('--poe2-tooltip-background')).toBe('var(--poe2-tooltip-popup-background, rgba(0, 0, 0, 0.95))');
 
     vi.useFakeTimers();

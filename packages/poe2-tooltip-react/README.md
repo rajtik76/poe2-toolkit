@@ -49,7 +49,8 @@ const tooltip = buildTooltip({ kind: 'node', node }, tooltipData);
 | `className` | added to the root's `poe2-tooltip` |
 | `pin` | `{ pinned, onToggle }`: draws the pin button, see below |
 
-A notable's anointment items show as icons by the title, each named on hover.
+A notable's anointment items show as icons by the title, each named on hover,
+and on a tap in a small box, for a touch screen.
 The sections align as the tooltip says (`align`): a node's stats to the left, a
 keyword popup's text centred.
 
@@ -103,6 +104,7 @@ from its own stylesheet, without a prop:
 | Variable | Default |
 | --- | --- |
 | `--poe2-tooltip-colour-<tag>` | the game's colour of that tag, from `data.colours` (`--poe2-tooltip-colour-magic`: `#8888ff`) |
+| `--poe2-tooltip-font-size` | the page's; set it so keyword popups (`1rem` otherwise) match the tooltip |
 | `--poe2-tooltip-font` | `serif`. The game's face is Fontin (titles in Fontin SmallCaps); its files are licensed, so the toolkit names it and never ships it |
 | `--poe2-tooltip-background` | `rgba(0, 0, 0, 0.85)` |
 | `--poe2-tooltip-header-height` | `44px`, half the art's 88 |
@@ -115,7 +117,7 @@ from its own stylesheet, without a prop:
 The root carries `data-frame` (`normal`, `notable`, `keystone`, `jewel`), so a
 stylesheet can size a notable's title as the game does. The parts have class
 names: `poe2-tooltip__header`, `__title`, `__anointment`, `__pin`, `__body`,
-`__section`, `__line`, `__gap`, `__keyword`, `__popup`.
+`__section`, `__line`, `__gap`, `__keyword`, `__popup`, `__anointment-name`.
 
 ## License
 
