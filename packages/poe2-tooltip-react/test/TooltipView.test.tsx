@@ -1,0 +1,147 @@
+import { buildTooltip } from '@poe2-toolkit/tooltip-core';
+import type { Tooltip, TooltipData } from '@poe2-toolkit/tooltip-core';
+import { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import type { Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
+import { spanColour, TooltipView } from '../src/index.js';
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+const header = (kind: string) => ({ left: `${kind}-left`, middle: `${kind}-middle`, right: `${kind}-right` });
+
+const DATA: TooltipData = {
+  colours: { magic: '#8888ff', unique: '#af6025', skillpopuptitle: '#f9e6ca', title: '#e7b478', valuedefault: '#dbd9ce' },
+  keywords: {
+    Hit: { term: 'Hit Damage', definition: 'Damage that is not over time.\n\nSee [Ailment].' },
+    Ailment: { term: 'Ailments', definition: 'Bad things.' },
+  },
+  art: {
+    passive: {
+      headers: { normal: header('normal'), notable: header('notable'), keystone: header('keystone'), jewel: header('jewel') },
+      separator: 'separator',
+    },
+  },
+};
+
+const artUrl = (sprite: string): string => `/art/${sprite}.png`;
+
+const NODE: Tooltip = buildTooltip(
+  {
+    kind: 'node',
+    node: {
+      skill: 1, group: 1, orbit: 0, orbitIndex: 0, x: 0, y: 0, connections: [], icon: '',
+      name: 'Heavy Blow',
+      isNotable: true,
+      stats: ['20% increased Damage with Hits'],
+      statsMarkup: ['20% increased Damage with [Hit|Hits]'],
+      flavourText: 'Old words',
+    },
+  },
+  DATA,
+);
+
+let host: HTMLDivElement;
+let root: Root;
+
+beforeEach(() => {
+  host = document.createElement('div');
+  document.body.append(host);
+  root = createRoot(host);
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  host.remove();
+});
+
+function render(tooltip: Tooltip, extra: { className?: string; children?: React.ReactNode } = {}): void {
+  act(() => root.render(<TooltipView tooltip={tooltip} data={DATA} artUrl={artUrl} {...extra} />));
+}
+
+const q = (selector: string): HTMLElement => host.querySelector(selector) as HTMLElement;
+
+describe('TooltipView', () => {
+  it('draws the header art around the title and marks the frame', () => {
+    render(NODE);
+
+    expect(q('.poe2-tooltip').dataset['frame']).toBe('notable');
+    expect([...host.querySelectorAll('.poe2-tooltip__header img')].map((img) => img.getAttribute('src'))).toEqual([
+      '/art/notable-left.png',
+      '/art/notable-right.png',
+    ]);
+    expect(q('.poe2-tooltip__header div').style.backgroundImage).toBe('url("/art/notable-middle.png")');
+    expect(q('.poe2-tooltip__title').textContent).toBe('Heavy Blow');
+  });
+
+  it('colours each run through its CSS variable and styles the flavour text', () => {
+    render(NODE);
+
+    const flavour = [...host.querySelectorAll('span')].find((span) => span.textContent === 'Old words')!;
+
+    expect(flavour.style.color).toBe('var(--poe2-tooltip-colour-unique, #af6025)');
+    expect(flavour.style.fontStyle).toBe('italic');
+  });
+
+  it('draws the separator art between sections and the app\'s content after them', () => {
+    render(NODE, { className: 'mine', children: <p id="extra">Jewel</p> });
+
+    expect(q('.poe2-tooltip').className).toBe('poe2-tooltip mine');
+    expect(host.querySelectorAll('.poe2-tooltip__separator')).toHaveLength(1);
+    expect(q('.poe2-tooltip__separator').getAttribute('src')).toBe('/art/separator.png');
+    expect(q('.poe2-tooltip__body').lastElementChild?.id).toBe('extra');
+  });
+
+  it('opens a keyword\'s popup on hover and focus, and closes it again', () => {
+    render(NODE);
+    const link = q('.poe2-tooltip__keyword');
+
+    expect(link.textContent).toBe('Hits');
+    expect(link.firstElementChild && (link.firstElementChild as HTMLElement).style.textDecoration).toBe('underline');
+    expect(q('.poe2-tooltip__popup')).toBeNull();
+
+    act(() => link.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })));
+    expect(q('.poe2-tooltip__popup .poe2-tooltip__title').textContent).toBe('Hit Damage');
+
+    act(() => link.dispatchEvent(new MouseEvent('mouseout', { bubbles: true, relatedTarget: document.body })));
+    expect(q('.poe2-tooltip__popup')).toBeNull();
+
+    act(() => link.focus());
+    expect(q('.poe2-tooltip__popup')).not.toBeNull();
+    act(() => link.blur());
+    expect(q('.poe2-tooltip__popup')).toBeNull();
+  });
+
+  it('draws a popup with a plain header, a gap for an empty line, and its own links', () => {
+    render(buildTooltip({ kind: 'keyword', id: 'Hit' }, DATA));
+
+    expect(q('.poe2-tooltip').dataset['frame']).toBeUndefined();
+    expect(host.querySelectorAll('.poe2-tooltip__header img')).toHaveLength(0);
+    expect(q('.poe2-tooltip__line:empty')).not.toBeNull();
+    expect(q('.poe2-tooltip__keyword').textContent).toBe('Ailment');
+  });
+
+  it('draws a plain gap between sections without separator art, and bold and underlined runs', () => {
+    render({
+      frame: null,
+      header: null,
+      title: [{ text: 'T', colour: 'title' }],
+      sections: [[[{ text: 'a', colour: 'magic', bold: true, underline: true }]], [[{ text: 'b', colour: 'rgb(1, 2, 3)' }]]],
+      separator: null,
+    });
+
+    expect(q('div.poe2-tooltip__separator')).not.toBeNull();
+    const bold = [...host.querySelectorAll('span')].find((span) => span.textContent === 'a')!;
+    expect(bold.style.fontWeight).toBe('bold');
+    expect(bold.style.textDecoration).toBe('underline');
+    expect([...host.querySelectorAll('span')].find((span) => span.textContent === 'b')!.style.color).toBe('rgb(1, 2, 3)');
+  });
+});
+
+describe('spanColour', () => {
+  it('reads a tag through its CSS variable and keeps a spelled-out colour', () => {
+    expect(spanColour('magic', DATA)).toBe('var(--poe2-tooltip-colour-magic, #8888ff)');
+    expect(spanColour('rgb(1,2,3)', DATA)).toBe('rgb(1,2,3)');
+  });
+});

@@ -1,0 +1,16 @@
+# Changelog
+
+All notable changes to `@poe2-toolkit/tooltip-react` are documented here.
+Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+versions follow [Semantic Versioning](https://semver.org/).
+
+## [0.1.0] - Unreleased
+
+### Added
+
+- `TooltipView`: draws a tooltip from `@poe2-toolkit/tooltip-core` with the
+  game's header and separator art, each run of text in the game's colour, and a
+  keyword's popup while the pointer or the focus is on the word (#40). Colours,
+  font, background and sizes are CSS variables; the app's own content goes in
+  as children.
+- `spanColour`: the CSS colour a span is drawn in.

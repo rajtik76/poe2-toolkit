@@ -1,0 +1,4 @@
+/** `@poe2-toolkit/tooltip-react`: draws what `@poe2-toolkit/tooltip-core` built. No layout of its own beyond the tooltip. */
+
+export { spanColour, TooltipView } from './TooltipView.js';
+export type { TooltipViewProps } from './TooltipView.js';

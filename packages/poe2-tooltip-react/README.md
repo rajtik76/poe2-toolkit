@@ -1,0 +1,77 @@
+# @poe2-toolkit/tooltip-react
+
+[![npm](https://img.shields.io/npm/v/@poe2-toolkit/tooltip-react.svg)](https://www.npmjs.com/package/@poe2-toolkit/tooltip-react)
+[![types included](https://img.shields.io/badge/types-included-blue.svg)](#)
+[![ESM only](https://img.shields.io/badge/module-ESM-f7df1e.svg)](#)
+[![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
+
+A React component that draws a **Path of Exile 2 tooltip** built by
+[`@poe2-toolkit/tooltip-core`](../poe2-tooltip-core): the game's header art with
+the title over it, the separator art between sections, every run of text in the
+game's colour, and a keyword's popup while the pointer or the focus is on the
+underlined word.
+
+It draws and does nothing else. What the tooltip says is `tooltip-core`'s; where
+it sits on the page (following the pointer, kept inside the screen) is the app's.
+
+## Install
+
+```sh
+npm install @poe2-toolkit/tooltip-react @poe2-toolkit/tooltip-core
+```
+
+React 18+. ESM only. TypeScript types are included.
+
+## Usage
+
+```tsx
+import { iconFile } from '@poe2-toolkit/ggpk';
+import { buildTooltip } from '@poe2-toolkit/tooltip-core';
+import { TooltipView } from '@poe2-toolkit/tooltip-react';
+
+const tooltip = buildTooltip({ kind: 'node', node }, tooltipData);
+
+<TooltipView
+  tooltip={tooltip}
+  data={tooltipData}
+  artUrl={(sprite) => `/icons/${iconFile(sprite)}`}
+>
+  {/* optional: the app's own content below the sections */}
+</TooltipView>
+```
+
+| Prop | |
+| --- | --- |
+| `tooltip` | what `buildTooltip` returned |
+| `data` | the tooltip data it was built from: the colours, and the keyword popups a linked word opens |
+| `artUrl` | the URL of a sprite's PNG. `tooltip-extractor` writes each as `iconFile(sprite)` |
+| `children` | the app's own content, drawn after the sections: a socketed jewel, a picker |
+| `className` | added to the root's `poe2-tooltip` |
+
+A keyword's popup is a `TooltipView` of its own, built with
+`buildTooltip({ kind: 'keyword', id })` when it opens and drawn below the word; its
+own links open further popups the same way. The pointer has to reach the word,
+so the tooltip must take pointer events (`pointer-events: none` on it or a parent
+turns the links off).
+
+## Styling
+
+Every visual choice reads a CSS variable first, so an app restyles the tooltip
+from its own stylesheet, without a prop:
+
+| Variable | Default |
+| --- | --- |
+| `--poe2-tooltip-colour-<tag>` | the game's colour of that tag, from `data.colours` (`--poe2-tooltip-colour-magic`: `#8888ff`) |
+| `--poe2-tooltip-font` | `serif`. The game's face is Fontin (titles in Fontin SmallCaps); its files are licensed, so the toolkit names it and never ships it |
+| `--poe2-tooltip-background` | `rgba(0, 0, 0, 0.85)` |
+| `--poe2-tooltip-header-height` | `44px`, half the art's 88 |
+| `--poe2-tooltip-popup-width` | `28em`, the widest a keyword popup gets |
+
+The root carries `data-frame` (`normal`, `notable`, `keystone`, `jewel`), so a
+stylesheet can size a notable's title as the game does. The parts have class
+names: `poe2-tooltip__header`, `__title`, `__body`, `__section`, `__line`,
+`__separator`, `__keyword`, `__popup`.
+
+## License
+
+MIT - see [LICENSE](./LICENSE).
