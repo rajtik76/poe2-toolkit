@@ -4,17 +4,15 @@ All notable changes to `@poe2-toolkit/tree-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
-## [3.0.0] - Unreleased
+## [2.4.0] - Unreleased
 
-### Changed
+### Added
 
-- **Breaking for a consumer that reads `data.json` itself.** Names and stat lines keep the game's keyword links (`[Jewel] Socket`,
-  `[Hit|Hits]`), as GGG's own tree export does, so a tooltip can underline the
-  word and open its popup (#40). `tree-core` reduces them to the shown text, so a
-  node's `name` and `stats` there read as before (needs tree-core 3.6.0 for the
-  names). A consumer reading `data.json` directly gets the links in `name` and
-  `stats` and has to reduce them to the shown text itself: `[Hit|Hits]` shows
-  `Hits`, `[Armour]` shows `Armour`, `<tag>{text}` shows `text`. Needs
+- `nameMarkup` and `statsMarkup` on a node, a `skillOverrides` entry and a
+  `variantEffects` pick: the name and stat lines with the game's keyword links
+  (`[Jewel] Socket`, `[Hit|Hits]`), present only when they carry one, so a
+  tooltip can underline the word and open its popup (#40). `name` and `stats`
+  stay the text the player reads, as before. Needs tree-core 3.6.0 and
   `@poe2-toolkit/ggpk` with `renderBlock`'s `markup` option.
 - A class or ascendancy override node carries its own anointment `recipe`, as
   a node on the tree does.

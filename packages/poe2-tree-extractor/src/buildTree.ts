@@ -2,6 +2,7 @@
 
 import { buildStatIndex, renderBlock   } from '@poe2-toolkit/ggpk';
 import type {GgpkSource, StatIndex} from '@poe2-toolkit/ggpk';
+import { markedName, markedStats } from '@poe2-toolkit/tree-core';
 
 import { assertRequiredRows } from './assertRequiredRows.js';
 import { parsePsg } from './psg.js';
@@ -184,9 +185,15 @@ interface PassiveSkillVariantRow { Type?: number | null; Variant?: number | null
 /** A graph node, or a data-only class override (skill/name/icon/stats only). Boolean flags are present-only `true`, never `false`. */
 export interface ExportNode {
   skill: number;
+  /** As the player reads it: "Jewel Socket". */
   name: string;
+  /** With the game's keyword links (`[Jewel] Socket`), only when it carries one. */
+  nameMarkup?: string;
   icon: string;
+  /** As the player reads them. */
   stats: string[];
+  /** With the game's keyword links (`[Hit|Hits]`), only when a line carries one. */
+  statsMarkup?: string[];
   group?: number;
   orbit?: number;
   orbitIndex?: number;
@@ -210,7 +217,7 @@ export interface ExportNode {
   /** 1.0: one node whose effect is picked among {@link ExportNode.variantEffects}, as in GGG's export. */
   isMultipleChoiceVariant?: true;
   /** The picks, in game order; each `effect` is a `skillOverrides` key carrying its name, icon and stats. */
-  variantEffects?: { effect: number; stats: string[] }[];
+  variantEffects?: { effect: number; stats: string[]; statsMarkup?: string[] }[];
   isFreeAllocate?: true;
   applyToArmour?: true;
   recipe?: string[];
@@ -562,9 +569,9 @@ export async function buildTree(source: GgpkSource): Promise<TreeExport> {
     nodes[pnode.skillId] = {
       skill: pnode.skillId,
       // An ascendancy's start node carries an internal name; it shows as the ascendancy.
-      name: row.IsAscendancyStartingNode && ascendancy?.Name ? ascendancy.Name : row.Name ?? '',
+      ...markedName(row.IsAscendancyStartingNode && ascendancy?.Name ? ascendancy.Name : row.Name ?? ''),
       icon: row.Icon_DDSFile ?? '',
-      stats: allStats(row),
+      ...markedStats(allStats(row)),
       group: pnode.group,
       orbit: pnode.orbit,
       orbitIndex: pnode.orbitIndex,
@@ -586,7 +593,7 @@ export async function buildTree(source: GgpkSource): Promise<TreeExport> {
       ...(variants.length
         ? {
           isMultipleChoiceVariant: true,
-          variantEffects: variants.map((variant) => ({ effect: variant.PassiveSkillGraphId!, stats: allStats(variant) })),
+          variantEffects: variants.map((variant) => ({ effect: variant.PassiveSkillGraphId!, ...markedStats(allStats(variant)) })),
         }
         : {}),
       ...(row.IsFree ? { isFreeAllocate: true } : {}),
@@ -740,9 +747,9 @@ export async function buildTree(source: GgpkSource): Promise<TreeExport> {
 
       nodes[target] = {
         skill: target,
-        name: row.Name ?? '',
+        ...markedName(row.Name ?? ''),
         icon: row.Icon_DDSFile ?? '',
-        stats: renderStats(row),
+        ...markedStats(renderStats(row)),
         ...(recipe ? { recipe } : {}),
       };
     }
@@ -780,11 +787,11 @@ export async function buildTree(source: GgpkSource): Promise<TreeExport> {
       skillOverrides[variant.PassiveSkillGraphId!] = {
         ...(variant.Id ? { id: variant.Id } : {}),
         skill: variant.PassiveSkillGraphId,
-        name: variant.Name ?? '',
+        ...markedName(variant.Name ?? ''),
         icon: variant.Icon_DDSFile ?? '',
         ...(variant.IsNotable ? { isNotable: true } : {}),
         ...(ascendancy ? { ascendancyId: ascendancy.Id } : {}),
-        stats: allStats(variant),
+        ...markedStats(allStats(variant)),
         ...(flavourOf(variant) ? { flavourText: flavourOf(variant) } : {}),
       };
     }

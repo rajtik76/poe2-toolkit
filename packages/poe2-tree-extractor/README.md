@@ -107,11 +107,13 @@ coordinates and stat text vary per extract. The rules the types don't spell out:
   `isGenericAttribute`, `isAscendancyStart`, `isMultipleChoice`,
   `isMultipleChoiceOption`, `isFreeAllocate` and `applyToArmour` appear only when
   true - a plain node carries none of them, they are never serialized as `false`.
-- **Names and stat lines keep the game's keyword links**, as GGG's export
-  does: `"[Jewel] Socket"`, `"20% increased [Armour]"`. The word shown is the
-  text after the `|`, or the key when there is none. `tree-core` gives both the
-  shown text (`name`, `stats`) and the marked-up forms (`nameMarkup`,
-  `statsMarkup`); a tooltip underlines the word and opens its popup.
+- **Names and stat lines come twice when they carry keyword links.** `name` and
+  `stats` are the text the player reads (`"Jewel Socket"`); `nameMarkup` and
+  `statsMarkup` keep the game's links (`"[Jewel] Socket"`,
+  `"20% increased [Armour]"`), for a tooltip that underlines the word and opens
+  its popup. Each is there only when it carries a link, on a node, a
+  `skillOverrides` entry and a `variantEffects` pick. GGG's own export writes
+  the links straight into `name` and `stats`; `tree-core` reads both forms.
 - **Released content only.** Unnamed and `[DNT ...]` nodes and every node of a
   disabled or `[DNT ...]` ascendancy are left out, together with their edges and
   any group they leave empty.

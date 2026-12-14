@@ -192,9 +192,10 @@ describe('buildTree', async () => {
     expect(tree.groups[4]).toBeUndefined();
   });
 
-  it('keeps the keyword links in names, as GGG\'s export does, and names an ascendancy start after its ascendancy', () => {
-    expect(tree.nodes[10]!.name).toBe('[Jewel] Socket');
-    expect(tree.nodes[13]!.name).toBe('[SinisterJewelSockets|Sinister] [Jewel] Socket');
+  it('gives a name as the player reads it, its keyword links apart, and names an ascendancy start after its ascendancy', () => {
+    expect(tree.nodes[10]).toMatchObject({ name: 'Jewel Socket', nameMarkup: '[Jewel] Socket' });
+    expect(tree.nodes[13]).toMatchObject({ name: 'Sinister Jewel Socket', nameMarkup: '[SinisterJewelSockets|Sinister] [Jewel] Socket' });
+    expect(tree.nodes[11]).not.toHaveProperty('nameMarkup');
     expect(tree.nodes[30]!.name).toBe('Lich');
   });
 
@@ -228,7 +229,7 @@ describe('buildTree', async () => {
       expect.objectContaining({ id: 'Witch3', name: 'Lich' }),
       expect.objectContaining({ id: 'Witch3b', name: 'Abyssal Lich', replaces: 'Witch3', overridePairs: { 32: 33 } }),
     ]);
-    expect(tree.nodes[33]).toEqual({ skill: 33, name: '[Abyss|Abyssal] Life', icon: '', stats: ['5% more Armour'] });
+    expect(tree.nodes[33]).toEqual({ skill: 33, name: 'Abyssal Life', nameMarkup: '[Abyss|Abyssal] Life', icon: '', stats: ['5% more Armour'] });
   });
 });
 

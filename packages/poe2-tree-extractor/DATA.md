@@ -181,10 +181,10 @@ export:
 `display`, `[ref]` shows `ref`, `<tag>{text}` shows `text`. An ascendancy start
 node's `Name` is internal ("Necromancer" for the Lich); GGG's export keeps it,
 Path of Building and this package show the ascendancy's name instead.
-Names and stat lines keep their keyword links (`[Jewel] Socket`, `[Hit|Hits]`),
-as GGG's export does: a tooltip underlines the word and opens its popup from
-`KeywordPopups`. `tree-core` reduces them to the shown text in `name` and
-`stats` and keeps the marked-up forms in `nameMarkup` and `statsMarkup`.
+The extractor gives a name and stat lines as the text they show (`name`,
+`stats`) and, when they carry a link, as written (`nameMarkup`, `statsMarkup`):
+a tooltip underlines the word and opens its popup from `KeywordPopups`. GGG's
+own export writes the links in `name` and `stats` themselves.
 
 **Masteries.** A mastery node has a `MasteryGroup`, no stats, and is neither
 notable nor keystone. Its pattern is
