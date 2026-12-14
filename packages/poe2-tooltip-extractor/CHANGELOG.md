@@ -13,6 +13,7 @@ versions follow [Semantic Versioning](https://semver.org/).
   `metadata/ui/uisettings.xml`), its keyword popups by id (`KeywordPopups`,
   released ones with a title of their own), and the passive tree's tooltip art
   (normal, notable, keystone and jewel socket headers, the section separator)
-  as UI sprite names and PNGs.
+  as UI sprite names and PNGs, and the anointment items (`BlightCraftingItems`)
+  with their names and icons.
 - `poe2-tooltip-extract` CLI: writes `tooltips.json` and the PNGs.
 - `GGPK_TABLES`: the tables it reads.

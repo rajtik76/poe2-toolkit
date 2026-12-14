@@ -8,7 +8,7 @@ import { createCdnSource } from '@poe2-toolkit/ggpk';
 import type { TooltipData } from '@poe2-toolkit/tooltip-core';
 import { beforeAll, describe, expect, it } from 'vitest';
 
-import { buildKeywords, readMarkupColours, TOOLTIP_ART } from '../src/index.js';
+import { buildAnointments, buildKeywords, readMarkupColours, TOOLTIP_ART } from '../src/index.js';
 
 const REPO_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 
@@ -36,11 +36,16 @@ describe.skipIf(!available())('tooltips 1:1 against the golden', () => {
 
   beforeAll(async () => {
     const source = await createCdnSource({ patch: readPatch(), cacheDir: CACHE_DIR, tablesDir: TABLES_DIR });
-    built = { colours: await readMarkupColours(source), keywords: await buildKeywords(source), art: TOOLTIP_ART };
+    built = {
+      colours: await readMarkupColours(source),
+      keywords: await buildKeywords(source),
+      art: TOOLTIP_ART,
+      anointments: await buildAnointments(source),
+    };
     golden = JSON.parse(readFileSync(GOLDEN_TOOLTIPS, 'utf8')) as TooltipData;
   });
 
-  it('reproduces the colours, keywords and art exactly', () => {
+  it('reproduces the colours, keywords, art and anointment items exactly', () => {
     expect(built).toEqual(golden);
   });
 });

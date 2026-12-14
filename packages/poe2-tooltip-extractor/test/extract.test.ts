@@ -3,7 +3,7 @@ import { iconFile } from '@poe2-toolkit/ggpk';
 import type { RgbaImage } from '@poe2-toolkit/ggpk';
 import { describe, expect, it } from 'vitest';
 
-import { buildKeywords, buildTooltipIcons, extractTooltips, parseMarkupColours, TOOLTIP_ART, UI_SETTINGS_PATH } from '../src/index.js';
+import { buildAnointments, buildKeywords, buildTooltipIcons, extractTooltips, parseMarkupColours, TOOLTIP_ART, UI_SETTINGS_PATH } from '../src/index.js';
 import type { TooltipSource } from '../src/index.js';
 
 const XML = [
@@ -26,13 +26,29 @@ const KEYWORDS = [
   { Term: 'No id' },
 ];
 
+const TABLES: Record<string, unknown[]> = {
+  KeywordPopups: KEYWORDS,
+  BlightCraftingItems: [
+    { BaseItemType: 0, NameShort: 'Ire' },
+    { BaseItemType: 1, NameShort: 'Fear' },
+    { BaseItemType: 2, NameShort: 'Iconless' },
+    { BaseItemType: null, NameShort: 'Baseless' },
+  ],
+  BaseItemTypes: [
+    { Name: 'Diluted Liquid Ire', ItemVisualIdentity: 0 },
+    { Name: 'Concentrated Liquid Fear', ItemVisualIdentity: 1 },
+    { Name: 'Iconless', ItemVisualIdentity: null },
+  ],
+  ItemVisualIdentity: [{ DDSFile: 'Art/Ire.dds' }, { DDSFile: 'Art/Fear.dds' }],
+};
+
 const PIXEL: RgbaImage = { width: 1, height: 1, rgba: new Uint8Array([1, 2, 3, 255]) };
 
 function source(missing: string[] = [], files: Record<string, string> = { [UI_SETTINGS_PATH]: XML }): TooltipSource {
   return {
-    table: async (name) => (name === 'KeywordPopups' ? KEYWORDS : []),
+    table: async (name) => (TABLES[name] ?? []) as Record<string, unknown>[],
     file: async (path) => (path in files ? new Uint8Array(Buffer.from(files[path]!, 'utf16le')) : null),
-    dds: async () => null,
+    dds: async (path) => (missing.includes(path) ? null : PIXEL),
     resolveSprite: async () => null,
     uiSprite: async (name) => (missing.includes(name) ? null : PIXEL),
   };
@@ -57,12 +73,23 @@ describe('buildKeywords', () => {
   });
 });
 
-describe('buildTooltipIcons', () => {
-  it('decodes every header and the separator, keyed by iconFile, and counts a missing one', async () => {
-    const result = await buildTooltipIcons(source([TOOLTIP_ART.passive.headers.jewel.left]));
+describe('buildAnointments', () => {
+  it('names each item by its base and gives its icon, keyed by the short name, leaving out one without an icon', async () => {
+    expect(await buildAnointments(source())).toEqual({
+      Ire: { name: 'Diluted Liquid Ire', icon: 'Art/Ire.dds' },
+      Fear: { name: 'Concentrated Liquid Fear', icon: 'Art/Fear.dds' },
+    });
+  });
+});
 
-    expect(result.report).toEqual({ packed: 12, missing: 1 });
+describe('buildTooltipIcons', () => {
+  it('decodes every header, the separator and the anointment icons, keyed by iconFile, and counts a missing one', async () => {
+    const anointments = { Ire: { name: 'Diluted Liquid Ire', icon: 'Art/Ire.dds' }, Fear: { name: 'Fear', icon: 'Art/Fear.dds' } };
+    const result = await buildTooltipIcons(source([TOOLTIP_ART.passive.headers.jewel.left, 'Art/Fear.dds']), anointments);
+
+    expect(result.report).toEqual({ packed: 13, missing: 2 });
     expect(Object.keys(result.icons)).toContain(iconFile(TOOLTIP_ART.passive.separator));
+    expect(Object.keys(result.icons)).toContain('Art/Ire.png');
   });
 });
 
@@ -73,7 +100,8 @@ describe('extractTooltips', () => {
     expect(data.colours.magic).toBe('#8888ff');
     expect(Object.keys(data.keywords)).toEqual(['Totem', 'Bare']);
     expect(data.art).toBe(TOOLTIP_ART);
-    expect(icons.report).toEqual({ packed: 13, missing: 0 });
+    expect(Object.keys(data.anointments)).toEqual(['Ire', 'Fear']);
+    expect(icons.report).toEqual({ packed: 15, missing: 0 });
   });
 
   it('throws when the patch has no uisettings.xml', async () => {

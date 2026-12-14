@@ -1,8 +1,8 @@
 /** The art the tooltips are drawn with, by UI sprite name, and its decode to PNG. */
 
-import { decodeSpriteIcons } from '@poe2-toolkit/ggpk';
-import type { DdsIconsResult, SpriteSource } from '@poe2-toolkit/ggpk';
-import type { HeaderArt, TooltipArt } from '@poe2-toolkit/tooltip-core';
+import { decodeDdsIcons, decodeSpriteIcons } from '@poe2-toolkit/ggpk';
+import type { DdsIconsResult, DdsSource, SpriteSource } from '@poe2-toolkit/ggpk';
+import type { AnointmentItem, HeaderArt, TooltipArt } from '@poe2-toolkit/tooltip-core';
 
 const IN_GAME = 'Art/2DArt/UIImages/InGame';
 
@@ -29,12 +29,26 @@ export const TOOLTIP_ART: TooltipArt = {
 
 export type TooltipIconsResult = DdsIconsResult;
 
-/** Every sprite of {@link TOOLTIP_ART} as a PNG, keyed by `iconFile(name)`. A sprite the patch lacks is skipped and counted. */
-export async function buildTooltipIcons(source: SpriteSource, art: TooltipArt = TOOLTIP_ART): Promise<TooltipIconsResult> {
+/**
+ * Every sprite of `art` and every anointment item's icon as a PNG, keyed by `iconFile` of its name or path. An image the
+ * patch lacks is skipped and counted.
+ */
+export async function buildTooltipIcons(
+  source: SpriteSource & DdsSource,
+  anointments: Record<string, AnointmentItem>,
+  art: TooltipArt = TOOLTIP_ART,
+): Promise<TooltipIconsResult> {
   const names = [
     ...Object.values(art.passive.headers).flatMap((header) => [header.left, header.middle, header.right]),
     art.passive.separator,
   ];
+  const [sprites, items] = await Promise.all([
+    decodeSpriteIcons(source, names),
+    decodeDdsIcons(source, Object.values(anointments).map((item) => item.icon)),
+  ]);
 
-  return decodeSpriteIcons(source, names);
+  return {
+    icons: { ...sprites.icons, ...items.icons },
+    report: { packed: sprites.report.packed + items.report.packed, missing: sprites.report.missing + items.report.missing },
+  };
 }

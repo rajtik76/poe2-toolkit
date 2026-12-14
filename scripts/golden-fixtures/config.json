@@ -174,6 +174,7 @@
     {
       "name": "BlightCraftingItems",
       "columns": [
+        "BaseItemType",
         "NameShort"
       ]
     },

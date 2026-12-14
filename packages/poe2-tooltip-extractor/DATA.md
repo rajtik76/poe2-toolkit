@@ -6,6 +6,8 @@ What `@poe2-toolkit/tooltip-extractor` reads, and how. Patch 1.0.0.3.3.
 | --- | --- | --- |
 | `metadata/ui/uisettings.xml` | file, UTF-16LE XML | the game's UI settings; its `MarkupColours` block maps each markup tag to a colour |
 | `KeywordPopups` | table, 1171 rows | the popup an underlined word opens |
+| `BlightCraftingItems` | table, 13 rows | the items that anoint a notable |
+| `BaseItemTypes`, `ItemVisualIdentity` | tables | an anointment item's name and icon |
 | `art/uiimages1.txt` | UI image index | sprite name -> texture and rectangle, read by `@poe2-toolkit/ggpk`'s `uiSprite` |
 
 ## Colours
@@ -44,6 +46,20 @@ A definition links others, and densely: following the links from `Ignite` or
 `Totem` reaches 126 of the 1171 popups. A link can name an id with no row (`Hits`,
 `DNT`); it reads as plain text. Rows whose `Term` starts with `[DNT` are not in the
 game.
+
+## Anointment items
+
+A notable's tooltip shows the items that anoint it onto an amulet, by icon. The
+tree extractor gives a node's `recipe` as the items' `NameShort` (`Ire`, `Fear`).
+An item's name and icon are its base's:
+
+```
+BlightCraftingItems.BaseItemType -> BaseItemTypes.Name ("Diluted Liquid Ire")
+                                 -> BaseItemTypes.ItemVisualIdentity -> ItemVisualIdentity.DDSFile
+                                    ("Art/2DItems/Currency/DistilledEmotions/DilutedDistilledIre.dds")
+```
+
+`Tier` (1-13) orders them, from the diluted ones to the potent ones.
 
 ## Art
 

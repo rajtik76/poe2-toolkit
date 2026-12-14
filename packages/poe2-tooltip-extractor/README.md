@@ -7,7 +7,8 @@
 
 Builds what [`@poe2-toolkit/tooltip-core`](../poe2-tooltip-core) draws **Path of
 Exile 2 tooltips** from, straight from the official GGPK / patch server: the
-game's text colours, its keyword popups and the tooltip art.
+game's text colours, its keyword popups, the tooltip art and the anointment
+items a notable's tooltip shows.
 
 It works like the other extractors: source-agnostic, built on a
 [`@poe2-toolkit/ggpk`](../poe2-ggpk) source, returning data and decoded PNGs
@@ -52,6 +53,7 @@ interface TooltipData {
   colours: Record<string, string>;   // markup tag -> CSS colour: { magic: '#8888ff', ... }
   keywords: Record<string, Keyword>; // popup id -> { term, definition }
   art: TooltipArt;                   // UI sprite names of the art
+  anointments: Record<string, AnointmentItem>; // 'Ire' -> { name, icon }
 }
 ```
 
@@ -72,14 +74,21 @@ interface TooltipData {
   `@poe2-toolkit/ggpk`: `Art/2DArt/UIImages/InGame/NotablePassiveHeaderLeft.png`.
   A sprite the patch cannot serve is skipped and counted in `report.missing`.
 
-`buildKeywords`, `readMarkupColours`, `parseMarkupColours` and
-`buildTooltipIcons` are exported for a caller that needs one part.
+- **`anointments`** are the items that anoint a notable onto an amulet
+  (`BlightCraftingItems`), keyed by the short name a tree node's `recipe` lists
+  (`Ire`): the base's name (`Diluted Liquid Ire`) and its icon, a DDS path.
+  `icons` holds each icon as a PNG keyed by `iconFile(icon)`.
+
+`buildKeywords`, `buildAnointments`, `readMarkupColours`, `parseMarkupColours`
+and `buildTooltipIcons` are exported for a caller that needs one part.
 
 ### Tables and columns this needs
 
-`KeywordPopups`: `Id`, `Term`, `Definition` (`GGPK_TABLES` lists the tables). The
-colours come from a file, not a table: `metadata/ui/uisettings.xml`, fetched
-through the source.
+`KeywordPopups`: `Id`, `Term`, `Definition`. `BlightCraftingItems`:
+`BaseItemType`, `NameShort`. `BaseItemTypes`: `Name`, `ItemVisualIdentity`.
+`ItemVisualIdentity`: `DDSFile`. `GGPK_TABLES` lists the tables. The colours come
+from a file, not a table: `metadata/ui/uisettings.xml`, fetched through the
+source.
 
 ## CLI: write the bundle to disk
 

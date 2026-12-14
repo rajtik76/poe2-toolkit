@@ -30,6 +30,7 @@ async function main(): Promise<void> {
   process.stdout.write(
     `colours: ${Object.keys(data.colours).length}\n` +
       `keywords: ${Object.keys(data.keywords).length}\n` +
+      `anointment items: ${Object.keys(data.anointments).length}\n` +
       `icons: ${icons.report.packed} packed (${icons.report.missing} missing)\n` +
       `written to ${outDir}\n`,
   );
