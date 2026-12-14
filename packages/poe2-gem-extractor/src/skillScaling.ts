@@ -505,10 +505,9 @@ export function createSkillScaler(tables: SkillTables, descriptions: Description
     const range = to !== undefined && to > from ? rangeOver(from, to) : undefined;
     // poe2db's level range starts where the gem comes from an uncut gem: its tier (SkillGems.CraftingLevel).
     const tier = options.tier;
+    const levelNumbers = new Set(levels.map((entry) => entry.level));
     const tierRange =
-      range && tier !== null && tier !== undefined && tier > from && tier < to! && levels.some((entry) => entry.level === tier)
-        ? rangeOver(tier, to!)
-        : undefined;
+      range && tier !== null && tier !== undefined && tier > from && tier < to! && levelNumbers.has(tier) ? rangeOver(tier, to!) : undefined;
 
     // The gem-wide quality lines are those of the level the range ends at.
     const { qualityStats, qualityRange, qualityRangeMarkup } = levels.find((entry) => entry.level === (to ?? from))!;
