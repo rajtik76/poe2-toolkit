@@ -91,7 +91,7 @@ focus to the menu bar on Windows and Linux.
 
 A keyword's popup is a `TooltipView` of its own, built with
 `buildTooltip({ kind: 'keyword', id })` when it opens and drawn below the word,
-moved left or above it when it would leave the window. Its own links open further
+moved left, narrowed or opened above it when it would leave the area it is seen in: the window, cut down by any ancestor that clips its content (a scrolling panel). Its own links open further
 popups the same way. It stays a moment (`POPUP_CLOSE_DELAY`, 200 ms) after the
 pointer leaves the word, so a slanted path onto the popup's links keeps it. The pointer has to reach the word,
 so the tooltip must take pointer events (`pointer-events: none` on it or a parent

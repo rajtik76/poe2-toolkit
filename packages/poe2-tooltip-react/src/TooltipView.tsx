@@ -13,7 +13,7 @@ import type { AnointmentItem, Line, Span, Tooltip, TooltipData } from '@poe2-too
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, FocusEvent, ReactNode } from 'react';
 
-import { EDGE_MARGIN, placePopup } from './popupPlacement.js';
+import { clipBounds, EDGE_MARGIN, placePopup } from './popupPlacement.js';
 import type { PopupPlacement } from './popupPlacement.js';
 
 /** How long a popup stays after the pointer leaves its word, so a slanted path onto the popup's own links keeps it. */
@@ -215,15 +215,10 @@ function KeywordLink({ span, keyword, data, artUrl }: { span: Span; keyword: str
     }
   };
 
-  // Measured once as it opens below the word, then moved to stay on screen.
+  // Measured once as it opens below the word, then moved to stay in the part of the window the tooltip is seen in.
   useLayoutEffect(() => {
     if (open && popup.current && word.current) {
-      setPlacement(
-        placePopup(popup.current.getBoundingClientRect(), word.current.getBoundingClientRect(), {
-          width: window.innerWidth,
-          height: window.innerHeight,
-        }),
-      );
+      setPlacement(placePopup(popup.current.getBoundingClientRect(), word.current.getBoundingClientRect(), clipBounds(word.current)));
     }
   }, [open]);
 
@@ -249,6 +244,7 @@ function KeywordLink({ span, keyword, data, artUrl }: { span: Span; keyword: str
             ...POPUP,
             left: placement.shiftX,
             ...(placement.above ? POPUP_ABOVE : {}),
+            ...(placement.maxWidth !== undefined ? { maxWidth: placement.maxWidth } : {}),
           }}
         >
           <TooltipView tooltip={buildTooltip({ kind: 'keyword', id: keyword }, data)} data={data} artUrl={artUrl} />

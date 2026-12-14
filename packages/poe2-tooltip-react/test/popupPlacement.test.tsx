@@ -1,25 +1,71 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { EDGE_MARGIN, placePopup } from '../src/popupPlacement.js';
+import { clipBounds, EDGE_MARGIN, placePopup } from '../src/popupPlacement.js';
 
-const viewport = { width: 1000, height: 800 };
+const window1000 = { left: 0, top: 0, right: 1000, bottom: 800 };
 
 describe('placePopup', () => {
   it('leaves a popup that fits below its word where it is', () => {
-    expect(placePopup({ left: 100, right: 400, top: 120, bottom: 300, height: 180 }, { top: 100 }, viewport)).toEqual({ shiftX: 0, above: false });
+    expect(placePopup({ left: 100, right: 400, top: 120, bottom: 300, height: 180 }, { top: 100 }, window1000)).toEqual({
+      shiftX: 0,
+      above: false,
+    });
   });
 
-  it('moves it left by what overflows the right edge', () => {
-    expect(placePopup({ left: 800, right: 1100, top: 120, bottom: 300, height: 180 }, { top: 100 }, viewport).shiftX).toBe(-(100 + EDGE_MARGIN));
+  it('moves it left by what overflows the right edge, never past the left one', () => {
+    expect(placePopup({ left: 800, right: 1100, top: 120, bottom: 300, height: 180 }, { top: 100 }, window1000).shiftX).toBe(
+      -(100 + EDGE_MARGIN),
+    );
+    // A panel from 400 to 900: a popup at its left edge that overflows by more than the room left of it.
+    expect(placePopup({ left: 410, right: 900, top: 120, bottom: 300, height: 180 }, { top: 100 }, { ...window1000, left: 400, right: 900 }).shiftX).toBe(
+      -2,
+    );
   });
 
-  it('never moves it past the left edge', () => {
-    expect(placePopup({ left: 50, right: 1100, top: 120, bottom: 300, height: 180 }, { top: 100 }, viewport).shiftX).toBe(-(50 - EDGE_MARGIN));
-    expect(placePopup({ left: 2, right: 1100, top: 120, bottom: 300, height: 180 }, { top: 100 }, viewport).shiftX).toBe(-0);
+  it('holds a popup wider than the area to its width, at its left edge', () => {
+    expect(placePopup({ left: 500, right: 900, top: 120, bottom: 300, height: 180 }, { top: 100 }, { left: 400, top: 0, right: 700, bottom: 800 })).toEqual({
+      shiftX: -(100 - EDGE_MARGIN),
+      above: false,
+      maxWidth: 300 - 2 * EDGE_MARGIN,
+    });
+    expect(placePopup({ left: 0, right: 100, top: 0, bottom: 10, height: 10 }, { top: 0 }, { left: 0, top: 0, right: 10, bottom: 800 }).maxWidth).toBe(0);
   });
 
-  it('opens above when it overflows the bottom and fits above, not otherwise', () => {
-    expect(placePopup({ left: 0, right: 100, top: 700, bottom: 900, height: 200 }, { top: 680 }, viewport).above).toBe(true);
-    expect(placePopup({ left: 0, right: 100, top: 150, bottom: 900, height: 750 }, { top: 130 }, viewport).above).toBe(false);
+  it('opens above when it overflows the bottom and fits above, inside the area', () => {
+    expect(placePopup({ left: 0, right: 100, top: 700, bottom: 900, height: 200 }, { top: 680 }, window1000).above).toBe(true);
+    expect(placePopup({ left: 0, right: 100, top: 150, bottom: 900, height: 750 }, { top: 130 }, window1000).above).toBe(false);
+    expect(placePopup({ left: 0, right: 100, top: 400, bottom: 600, height: 200 }, { top: 380 }, { ...window1000, top: 300, bottom: 550 }).above).toBe(false);
+  });
+});
+
+describe('clipBounds', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('is the window, cut down by every ancestor that clips its content', () => {
+    Object.assign(window, { innerWidth: 1200, innerHeight: 900 });
+    const outer = document.createElement('div');
+    const panel = document.createElement('div');
+    const plain = document.createElement('div');
+    const word = document.createElement('span');
+    outer.append(panel);
+    panel.append(plain);
+    plain.append(word);
+    document.body.append(outer);
+
+    const styles = new Map<Element, Partial<CSSStyleDeclaration>>([
+      [outer, { overflowX: 'hidden', overflowY: 'visible' }],
+      [panel, { overflowX: 'visible', overflowY: 'auto' }],
+    ]);
+    vi.spyOn(window, 'getComputedStyle').mockImplementation(
+      (element) => (styles.get(element) ?? { overflowX: 'visible', overflowY: 'visible' }) as CSSStyleDeclaration,
+    );
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      return (this === outer ? { left: 100, top: 0, right: 1300, bottom: 700 } : { left: 300, top: 50, right: 900, bottom: 1000 }) as DOMRect;
+    });
+
+    expect(clipBounds(word)).toEqual({ left: 300, top: 50, right: 900, bottom: 700 });
+    outer.remove();
   });
 });

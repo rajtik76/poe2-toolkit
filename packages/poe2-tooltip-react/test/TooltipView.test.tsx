@@ -204,6 +204,23 @@ describe('TooltipView', () => {
     expect(popup.style.marginBottom).toBe('var(--poe2-tooltip-popup-gap, 4px)');
   });
 
+  it('holds a popup to the width of a narrower area, at its left edge', () => {
+    const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      return this.classList.contains('poe2-tooltip__popup')
+        ? ({ left: 50, right: 450, top: 120, bottom: 300, height: 180 } as DOMRect)
+        : ({ left: 50, right: 90, top: 100, bottom: 118, height: 18 } as DOMRect);
+    });
+    Object.assign(window, { innerWidth: 320, innerHeight: 768 });
+
+    render(NODE);
+    act(() => q('.poe2-tooltip__keyword').dispatchEvent(new MouseEvent('mouseover', { bubbles: true })));
+    rect.mockRestore();
+
+    const popup = q('.poe2-tooltip__popup');
+    expect(popup.style.maxWidth).toBe('304px');
+    expect(popup.style.left).toBe('-42px');
+  });
+
   it('keeps a popup open while the focus moves into it, to a link of its own', () => {
     render(NODE);
     const link = q('.poe2-tooltip__keyword');

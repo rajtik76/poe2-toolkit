@@ -4,6 +4,16 @@ All notable changes to `@poe2-toolkit/tooltip-react` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.1.3] - 2026-12-14
+
+### Fixed
+
+- A keyword popup stays inside the part of the window its tooltip is seen in:
+  the window, cut down by every ancestor that clips its content (a scrolling
+  panel). It used to keep only to the window, so a tooltip in a panel had its
+  popups covered by the panel's neighbours. A popup wider than that area is
+  held to its width.
+
 ## [0.1.2] - 2026-12-14
 
 ### Fixed
