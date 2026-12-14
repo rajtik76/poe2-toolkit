@@ -24,7 +24,7 @@ same gap in its own code.
 
 ```sh
 npm run build                            # once, for the extractors
-npm run data -w @poe2-toolkit/explorer   # writes public/data/tree/ and public/data/gems/ (gitignored)
+npm run data -w @poe2-toolkit/explorer   # writes public/data/tree/, gems/ and tooltips/ (gitignored)
 npm run dev -w @poe2-toolkit/explorer
 ```
 
@@ -92,9 +92,14 @@ another object. Each sheet loads only its own data: the tree sheets
      kind, every node in a virtualised list with a sticky Name / Id header.
    - Middle, `TreeView`: search hits and the picked node get a ring; picking
      from the list pans to the node.
-   - Right, the detail panel: the node's kind and id, its stat lines as game
-     text, the stage tabs, the code and the docs. It resizes from its left edge
-     (drag, or the arrow keys); both side panels can be hidden.
+   - Right, the detail panel: the node's kind and id, its tooltip as
+     `tooltip-react` draws it (with a link to the Tooltips sheet; its plain
+     stat lines until the tooltip data loads), the stage tabs, the code and the
+     docs. It resizes from its left edge (drag, or the arrow keys); both side
+     panels can be hidden.
+   - Over the tree, the hovered node's tooltip beside the pointer, as an app
+     shows it. Holding Alt (Option) keeps it still so the pointer can reach its
+     keyword popups and its pin; pinned, it stays until its cross closes it.
    - The top bar switches class, ascendancy (both from tree-extractor's
      `classes.json`), art or vector render, and node ids. The picked node is in
      the URL (`?node=52`), so it can be linked.
@@ -134,21 +139,37 @@ another object. Each sheet loads only its own data: the tree sheets
      code and the notes. The bar picks the gem
      level; gem and level are in the URL
      (`?sheet=gems&gem=SkillGemIceNova&level=20`).
-4. Items, 5. Search across everything: next.
+4. **Tooltips.** The game's tooltips and the three packages that draw them:
+   `tooltip-extractor`, `tooltip-core` and `tooltip-react`. Built to take the
+   gem and item tooltips when the toolkit has them.
+   - Left, the tooltip list: passive tree nodes (every class and ascendancy,
+     search by name, stat text or id) or the keyword popups (search by title or
+     key). Gems and items are there, not yet to pick, with a note that they come
+     later.
+   - Middle, the picked tooltip as `TooltipView` draws it: keyword popups on
+     hover, the pin.
+   - Right, its tabs: Extractor (the parts of `tooltips.json` it draws with: the
+     colours as swatches, the keyword popups, the header art and the oils as
+     PNGs), Core (`buildTooltip`'s output and the input it was given), React
+     (what `TooltipView` is handed and the CSS variables that restyle it), the
+     code and the docs of all three packages. The pick is in the URL
+     (`?sheet=tooltips&node=53294`, `?sheet=tooltips&keyword=Ignite`).
+5. Items, 6. Search across everything: next.
 
 ## Code layout
 
 | Path | What |
 | --- | --- |
 | `src/data/` | Loading the extractors' output (the tree's `meta.json`, `data.json`, `classes.json` and atlases, normalised with tree-core; the gems' three maps and icon report) and where their images are served. `classes.ts` is the one way the screens read the classes. |
-| `src/tree/` | The tree screen: search and filter helpers, the URL state, the code sample, its components. |
+| `src/tree/` | The tree screen: search and filter helpers, the URL state, the code sample, the hover tooltip, its components. |
 | `src/gems/` | The gems screen: search and filters, the pick and its URL state, the card, the icon grid, the detail panel, the code sample. |
+| `src/tooltips/` | The tooltips screen: the node and keyword lists, the pick and its URL state, the stages of a tooltip, the detail panel, the code sample. |
 | `src/classes/` | The classes screen: the pick and its URL state, the class list, the detail panel, the code sample. |
 | `src/inspector/` | The JSON and code views, the tokenizer that colours them, and the stage panel both screens use. |
 | `src/docs/` | The Docs tab: the notes per kind of object and their links into each package's README, DATA.md and source, and the tours shown before a pick. |
 | `src/shell/` | The sheets, their shared layout and bar, the navigation, the footer and the outbound links. |
 | `src/ui/` | Shared controls and their styles, used by every screen. |
-| `scripts/extract-data.mjs` | Writes `public/data/tree/` and `public/data/gems/` from the GGPK extract. |
+| `scripts/extract-data.mjs` | Writes `public/data/tree/`, `gems/` and `tooltips/` from the GGPK extract. |
 | `Dockerfile`, `nginx.conf` | The production image: extraction at build time, static nginx. |
 
 ## UI
