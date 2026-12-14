@@ -7,11 +7,14 @@ export const TOOLTIP_EXTRACTOR_HOW_IT_WORKS: HowItWorks = {
   pkg: 'poe2-tooltip-extractor',
   readme: 'the-contract',
   source: 'index.ts',
-  also: [{ label: 'Where the data lives (DATA.md)', path: 'packages/poe2-tooltip-extractor/DATA.md' }],
+  also: [
+    { label: 'Where the data lives (DATA.md)', path: 'packages/poe2-tooltip-extractor/DATA.md' },
+    { label: 'Anointment oils (DATA.md)', path: 'packages/poe2-tooltip-extractor/DATA.md#anointment-items' },
+  ],
 };
 
 export const TOOLTIP_CORE_HOW_IT_WORKS: HowItWorks = {
-  text: "buildTooltip reads a node's name and stat lines with the game's markup into runs of text, each with the colour of its part and, for an underlined word, the key of its popup. It picks the header by the node's kind; a popup is built the same way, when it opens.",
+  text: "buildTooltip reads a node's name and stat lines with the game's markup into runs of text, each with the colour of its part and, for an underlined word, the key of its popup. It picks the header by the node's kind and the oils shown by the title from the node's anointment recipe; a popup is built the same way, when it opens.",
   pkg: 'poe2-tooltip-core',
   readme: 'usage',
   source: 'buildTooltip.ts',

@@ -61,7 +61,7 @@ export function TooltipPanel({ pick, stages, artUrl, patch, onHide }: TooltipPan
             extra: (
               <>
                 <Swatches caption="colours · MarkupColours from uisettings.xml, by markup tag" colours={stages.used.colours} />
-                {images.length > 0 && <ImageStrip caption="icons/ · the header art and the anointment oils, as PNGs" images={images} />}
+                {images.length > 0 && <ImageStrip caption="icons/ · the header art and the anointment oils (BlightCraftingItems, the node's recipe), as PNGs" images={images} />}
               </>
             ),
           },
