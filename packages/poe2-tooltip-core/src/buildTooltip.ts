@@ -61,6 +61,7 @@ function nodeTooltip(node: TreeNode, data: TooltipData): Tooltip {
     title: markupLines(node.nameMarkup ?? node.name, TOOLTIP_COLOURS.nodeTitle, data).flat(),
     sections: [stats, flavour].filter((section) => section.length > 0),
     separator: data.art.passive.separator,
+    anointment: (node.recipe ?? []).flatMap((name) => data.anointments[name] ?? []),
   };
 }
 
@@ -77,5 +78,6 @@ function keywordTooltip(id: string, data: TooltipData): Tooltip {
     title: [{ text: keyword.term, colour: TOOLTIP_COLOURS.keywordTitle }],
     sections: [markupLines(keyword.definition, TOOLTIP_COLOURS.keywordText, data)],
     separator: null,
+    anointment: [],
   };
 }

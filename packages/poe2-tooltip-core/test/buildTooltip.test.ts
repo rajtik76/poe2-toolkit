@@ -14,6 +14,7 @@ describe('buildTooltip for a passive node', () => {
           stats: ['20% increased Damage with Hits', 'Two\nlines'],
           statsMarkup: ['20% increased Damage with [Hit|Hits]', 'Two\nlines'],
           flavourText: 'Old words',
+          recipe: ['Fear', 'Ire', 'Unknown'],
         }),
       },
       DATA,
@@ -35,6 +36,8 @@ describe('buildTooltip for a passive node', () => {
         [[{ text: 'Old words', colour: 'unique', italic: true }]],
       ],
       separator: 'separator',
+      // An item the data does not know is left out.
+      anointment: [DATA.anointments['Fear'], DATA.anointments['Ire']],
     });
   });
 
@@ -76,6 +79,7 @@ describe('buildTooltip for a keyword popup', () => {
         ],
       ],
       separator: null,
+      anointment: [],
     });
   });
 

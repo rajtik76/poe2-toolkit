@@ -44,6 +44,7 @@ interface Tooltip {
   title: Line;
   sections: Line[][];        // draw `separator` between two of them
   separator: string | null;  // its art
+  anointment: { name: string; icon: string }[]; // a notable's anointment items, shown by the title
 }
 
 type Line = Span[];          // an empty line is a gap between paragraphs
@@ -58,8 +59,8 @@ interface Span {
 }
 ```
 
-The art is UI sprite names. The extractor writes each as a PNG named by
-`iconFile(name)` from `@poe2-toolkit/ggpk`.
+The art is UI sprite names, an anointment item's icon a DDS path. The extractor
+writes each as a PNG named by `iconFile(reference)` from `@poe2-toolkit/ggpk`.
 
 ### Keyword popups
 
@@ -118,9 +119,10 @@ spans; `buildTooltip` uses it for every text it shows.
 
 ## What a node tooltip shows
 
-The node's name, its stat lines, and its flavour text. A node's stat lines are
-its `statsMarkup` from `tree-core` when it has them (the lines with links), its
-`stats` otherwise. Pass the node `shownNode` gives, and the tooltip shows the
+The node's name, its stat lines, its flavour text, and the items that anoint it
+(the node's `recipe`, each with its name and icon, as the game shows them by
+the title). The name and stat lines are `nameMarkup` and `statsMarkup` from
+`tree-core` when the node has them (with links), `name` and `stats` otherwise. Pass the node `shownNode` gives, and the tooltip shows the
 class override or the attribute or variant pick the build shows.
 
 What else a planner shows in a node's tooltip (a socketed jewel, a picker) is the

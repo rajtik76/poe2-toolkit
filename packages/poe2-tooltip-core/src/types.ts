@@ -11,6 +11,18 @@ export interface TooltipData {
   keywords: Record<string, Keyword>;
   /** UI sprite names of the tooltip art. The extractor decodes each to a PNG named by `iconFile` from `@poe2-toolkit/ggpk`. */
   art: TooltipArt;
+  /**
+   * The items a notable's anointment takes, by the short name a tree node's `recipe` lists them by (`Ire`). From
+   * `BlightCraftingItems`.
+   */
+  anointments: Record<string, AnointmentItem>;
+}
+
+export interface AnointmentItem {
+  /** The item's name: "Diluted Liquid Ire". */
+  name: string;
+  /** Its icon, a DDS path; the extractor decodes it to a PNG named by `iconFile`. */
+  icon: string;
 }
 
 export interface Keyword {
@@ -67,6 +79,8 @@ export interface Tooltip {
   sections: Line[][];
   /** Sprite name of the line between sections, `null` for a plain gap. */
   separator: string | null;
+  /** The items that anoint a notable onto an amulet, in the recipe's order: the game shows their icons by the title. */
+  anointment: AnointmentItem[];
 }
 
 /** What {@link buildTooltip} is given. */

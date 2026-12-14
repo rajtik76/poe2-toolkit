@@ -17,6 +17,10 @@ export const DATA: TooltipData = {
       separator: 'separator',
     },
   },
+  anointments: {
+    Ire: { name: 'Diluted Liquid Ire', icon: 'Art/Ire.dds' },
+    Fear: { name: 'Concentrated Liquid Fear', icon: 'Art/Fear.dds' },
+  },
 };
 
 export function node(extra: Partial<TreeNode> = {}): TreeNode {
