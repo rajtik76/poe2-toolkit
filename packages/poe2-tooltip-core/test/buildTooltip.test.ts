@@ -48,6 +48,10 @@ describe('buildTooltip for a passive node', () => {
 
   it('gives a jewel socket and a keystone their own header and an ascendancy notable the notable one', () => {
     expect(buildTooltip({ kind: 'node', node: node({ isJewelSocket: true }) }, DATA).header).toBe(DATA.art.passive.headers.jewel);
+    expect(buildTooltip({ kind: 'node', node: node({ isJewelSocket: true, name: 'Hit Socket', nameMarkup: '[Hit] Socket' }) }, DATA).title).toEqual([
+      { text: 'Hit', colour: 'skillpopuptitle', keyword: 'Hit' },
+      { text: ' Socket', colour: 'skillpopuptitle' },
+    ]);
     expect(buildTooltip({ kind: 'node', node: node({ isKeystone: true }) }, DATA).frame).toBe('keystone');
     expect(buildTooltip({ kind: 'node', node: node({ isNotable: true, ascendancyName: 'Lich' }) }, DATA).frame).toBe('notable');
     expect(NODE_FRAMES.ascendancyNormal).toBe('normal');

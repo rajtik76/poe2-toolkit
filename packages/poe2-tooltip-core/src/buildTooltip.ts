@@ -58,7 +58,7 @@ function nodeTooltip(node: TreeNode, data: TooltipData): Tooltip {
   return {
     frame,
     header: data.art.passive.headers[frame],
-    title: [{ text: node.name, colour: TOOLTIP_COLOURS.nodeTitle }],
+    title: markupLines(node.nameMarkup ?? node.name, TOOLTIP_COLOURS.nodeTitle, data).flat(),
     sections: [stats, flavour].filter((section) => section.length > 0),
     separator: data.art.passive.separator,
   };
