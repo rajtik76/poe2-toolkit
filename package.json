@@ -10,7 +10,7 @@
     "apps/*"
   ],
   "scripts": {
-    "build": "npm run build:tree && npm run build -w @poe2-toolkit/item-extractor && npm run build -w @poe2-toolkit/gem-extractor && npm run build -w @poe2-toolkit/rune-extractor && npm run build -w @poe2-toolkit/mod-extractor",
+    "build": "npm run build:tree && npm run build:tooltip && npm run build -w @poe2-toolkit/item-extractor && npm run build -w @poe2-toolkit/gem-extractor && npm run build -w @poe2-toolkit/rune-extractor && npm run build -w @poe2-toolkit/mod-extractor",
     "build:tree": "npm run build -w @poe2-toolkit/patch-version && npm run build -w @poe2-toolkit/ggpk && npm run build -w @poe2-toolkit/tree-core && npm run build -w @poe2-toolkit/tree-react && npm run build -w @poe2-toolkit/tree-extractor",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "node --test 'scripts/*.test.mjs' && npm run test --workspaces --if-present",
@@ -19,7 +19,8 @@
     "check:readme": "node scripts/check-readme-packages.mjs",
     "ci": "npm run build && npm run typecheck && npm run lint && npm run check:readme && npm run test:coverage",
     "fixtures:extract": "node scripts/golden-fixtures/setup.mjs",
-    "fixtures:bless": "node scripts/golden-fixtures/setup.mjs --bless"
+    "fixtures:bless": "node scripts/golden-fixtures/setup.mjs --bless",
+    "build:tooltip": "npm run build -w @poe2-toolkit/tooltip-core && npm run build -w @poe2-toolkit/tooltip-extractor"
   },
   "devDependencies": {
     "@eslint/js": "^9.17.0",

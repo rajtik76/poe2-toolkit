@@ -1,0 +1,18 @@
+# Changelog
+
+All notable changes to `@poe2-toolkit/tooltip-extractor` are documented here.
+Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+versions follow [Semantic Versioning](https://semver.org/).
+
+## [0.1.0] - Unreleased
+
+### Added
+
+- `extractTooltips(source)`: what `@poe2-toolkit/tooltip-core` draws tooltips
+  from (#40). The game's text colours by markup tag (`MarkupColours` in
+  `metadata/ui/uisettings.xml`), its keyword popups by id (`KeywordPopups`,
+  released ones with a title of their own), and the passive tree's tooltip art
+  (normal, notable, keystone and jewel socket headers, the section separator)
+  as UI sprite names and PNGs.
+- `poe2-tooltip-extract` CLI: writes `tooltips.json` and the PNGs.
+- `GGPK_TABLES`: the tables it reads.

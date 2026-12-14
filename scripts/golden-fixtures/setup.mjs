@@ -153,6 +153,7 @@ blessData('items', 'poe2-item-extract');
 blessData('gems', 'poe2-gem-extract');
 blessData('runes', 'poe2-rune-extract');
 blessData('mods', 'poe2-mod-extract');
+blessData('tooltips', 'poe2-tooltip-extract');
 
 rmSync(TREE_GOLDEN_DIR, { recursive: true, force: true });
 step('bless tree data + art', 'node', [
