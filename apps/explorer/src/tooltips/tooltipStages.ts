@@ -45,7 +45,8 @@ export function tooltipNode(node: TooltipNode): TooltipNode {
 /** The stages of a pick, or null when the tree or the data has no such node or keyword. */
 export function tooltipStages(pick: TooltipPick, tree: TreeData, tooltips: TooltipData): TooltipStages | null {
   if (pick.kind === 'keyword') {
-    const keyword = tooltips.keywords[pick.id];
+    // Own keys only: "?keyword=constructor" must not find the object's prototype.
+    const keyword = Object.hasOwn(tooltips.keywords, pick.id) ? tooltips.keywords[pick.id] : undefined;
 
     if (!keyword) {
       return null;

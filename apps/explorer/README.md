@@ -99,7 +99,9 @@ another object. Each sheet loads only its own data: the tree sheets
      panels can be hidden.
    - Over the tree, the hovered node's tooltip beside the pointer, as an app
      shows it. Holding Alt (Option) keeps it still so the pointer can reach its
-     keyword popups and its pin; pinned, it stays until its cross closes it.
+     keyword popups and its pin; pinned, it stays until its cross or Escape
+     closes it. A touch screen gets none, since a tap never reports leaving the
+     node: the panel shows the tapped node's tooltip.
    - The top bar switches class, ascendancy (both from tree-extractor's
      `classes.json`), art or vector render, and node ids. The picked node is in
      the URL (`?node=52`), so it can be linked.

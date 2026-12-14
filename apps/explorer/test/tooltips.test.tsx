@@ -258,6 +258,10 @@ describe('Tooltips sheet', () => {
 
     const unknown = await open('?sheet=tooltips&keyword=Nope');
     expect(unknown.querySelector('.detail h2')?.textContent).toBe('No keyword Nope');
+
+    // A name of the object prototype is no keyword either.
+    const proto = await open('?sheet=tooltips&keyword=constructor');
+    expect(proto.querySelector('.detail h2')?.textContent).toBe('No keyword constructor');
     expect(missing.querySelector('.tooltip-stage')?.textContent).toContain('Pick a tooltip');
   });
 
@@ -312,6 +316,45 @@ describe('Tree sheet tooltips', () => {
 
     click(host.querySelector('.hover-tooltip .poe2-tooltip__pin'));
     expect(host.querySelector('.hover-tooltip')).toBeNull();
+  });
+
+  it('lets the tooltip go when Alt comes up over it, and when Escape unpins it', async () => {
+    const host = await open('');
+    const key = (type: string, name: string) => act(() => window.dispatchEvent(new KeyboardEvent(type, { key: name })));
+
+    act(() => view.props?.onNodeHover?.(300, { x: 40, y: 50 }));
+    key('keydown', 'Alt');
+    // The pointer leaves the node for the tooltip: the tree reports it, the held tooltip stays.
+    act(() => view.props?.onNodeHover?.(null));
+    expect(host.querySelector('.hover-tooltip')).not.toBeNull();
+    key('keyup', 'Alt');
+    expect(host.querySelector('.hover-tooltip')).toBeNull();
+
+    act(() => view.props?.onNodeHover?.(300, { x: 40, y: 50 }));
+    key('keydown', 'Alt');
+    click(host.querySelector('.hover-tooltip .poe2-tooltip__pin'));
+    key('keyup', 'Alt');
+    act(() => view.props?.onNodeHover?.(null));
+    expect(host.querySelector('.hover-tooltip')).not.toBeNull();
+    key('keydown', 'Escape');
+    expect(host.querySelector('.hover-tooltip')).toBeNull();
+  });
+
+  it('shows no hover tooltip for a touch, which never reports leaving the node', async () => {
+    const host = await open('');
+    const pointer = (type: string, pointerType: string) => {
+      const event = new MouseEvent(type, { bubbles: true });
+      Object.defineProperty(event, 'pointerType', { value: pointerType });
+      act(() => host.querySelector('.tree-area')!.dispatchEvent(event));
+    };
+
+    pointer('pointerdown', 'touch');
+    act(() => view.props?.onNodeHover?.(300, { x: 40, y: 50 }));
+    expect(host.querySelector('.hover-tooltip')).toBeNull();
+
+    pointer('pointermove', 'mouse');
+    act(() => view.props?.onNodeHover?.(300, { x: 40, y: 50 }));
+    expect(host.querySelector('.hover-tooltip')).not.toBeNull();
   });
 
   it('draws no hover tooltip until the tooltip data is there', async () => {

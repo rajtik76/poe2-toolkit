@@ -22,15 +22,12 @@ export function HoverTooltip({
   area,
   kit,
   pin,
-  onPin,
 }: {
   node: TreeNode;
   pointer: { x: number; y: number };
   area: { w: number; h: number };
   kit: TooltipKit;
   pin: TooltipPin;
-  /** The pin button: pins, or closes a pinned tooltip. */
-  onPin: () => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
@@ -56,7 +53,7 @@ export function HoverTooltip({
 
   return (
     <div ref={box} className="hover-tooltip" style={{ left, top, pointerEvents: pin.held ? 'auto' : 'none' }}>
-      <TooltipView tooltip={buildTooltip({ kind: 'node', node }, kit.data)} data={kit.data} artUrl={kit.artUrl} pin={{ pinned: pin.pinned, onToggle: onPin }} />
+      <TooltipView tooltip={buildTooltip({ kind: 'node', node }, kit.data)} data={kit.data} artUrl={kit.artUrl} pin={{ pinned: pin.pinned, onToggle: pin.toggle }} />
     </div>
   );
 }

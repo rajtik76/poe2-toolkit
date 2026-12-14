@@ -57,9 +57,17 @@ export function TreeScreen({ source, base, resources, initialNode, onSelect, too
   const [query, setQuery] = useState('');
   const [kinds, setKinds] = useState<ReadonlySet<NodeKind>>(new Set());
   const [selected, setSelected] = useState(initialNode);
+  // The latest report from the tree, and what the tooltip shows: the same, except while the pin holds it.
   const [hover, setHover] = useState<Hover | null>(null);
+  const [shown, setShown] = useState<Hover | null>(null);
   const pin = useTooltipPin();
   const area = useRef<HTMLDivElement>(null);
+  const pointerType = useRef('mouse');
+
+  // Not held, the tooltip follows the latest report, the one that came in while it was held too.
+  if (!pin.held && shown !== hover) {
+    setShown(hover);
+  }
 
   const allocation = useMemo<BuildAllocation>(
     () => ({ classId, ...(ascendId !== undefined && { ascendId }), allocated: [] }),
@@ -131,27 +139,23 @@ export function TreeScreen({ source, base, resources, initialNode, onSelect, too
     return node && resources ? nodeSprites(node, effects.get(node.skill), resources, atlasUrl(base)) : [];
   }, [selected, placed, effects, resources, base]);
 
-  // While held, the tooltip stays put whatever the pointer passes over; let go, it follows the next node again.
+  // A touch reports no leave, so a tooltip opened by a tap would stay: on touch the panel shows the node instead.
   const hovered = (skill: number | null, screen?: { x: number; y: number }) => {
-    if (pin.held) {
-      return;
-    }
-
-    setHover(
-      skill === null || screen === undefined
+    const next =
+      skill === null || screen === undefined || pointerType.current === 'touch'
         ? null
-        : { skill, pointer: screen, area: { w: area.current!.clientWidth, h: area.current!.clientHeight } },
-    );
-  };
-  const hoveredNode = hover === null ? undefined : shownNode(data, hover.skill, allocation);
-  // The cross closes a pinned tooltip at once, rather than at the pointer's next node.
-  const togglePin = () => {
-    if (pin.pinned) {
-      setHover(null);
-    }
+        : { skill, pointer: screen, area: { w: area.current!.clientWidth, h: area.current!.clientHeight } };
 
-    pin.toggle();
+    setHover(next);
+
+    if (!pin.held) {
+      setShown(next);
+    }
   };
+  const notePointer = (event: { pointerType: string }) => {
+    pointerType.current = event.pointerType;
+  };
+  const hoveredNode = shown === null ? undefined : shownNode(data, shown.skill, allocation);
 
   const select = (skill: number) => {
     setSelected(skill);
@@ -213,7 +217,7 @@ export function TreeScreen({ source, base, resources, initialNode, onSelect, too
         ),
       }}
       canvas={
-        <div ref={area} className="tree-area">
+        <div ref={area} className="tree-area" onPointerDown={notePointer} onPointerMove={notePointer}>
         <TreeView
           scene={drawnScene}
           {...(art && resources !== null && { resources })}
@@ -228,8 +232,8 @@ export function TreeScreen({ source, base, resources, initialNode, onSelect, too
           onNodeClick={select}
           onNodeHover={hovered}
         />
-        {hover !== null && hoveredNode !== undefined && tooltips !== null && (
-          <HoverTooltip node={hoveredNode} pointer={hover.pointer} area={hover.area} kit={tooltips} pin={pin} onPin={togglePin} />
+        {shown !== null && hoveredNode !== undefined && tooltips !== null && (
+          <HoverTooltip node={hoveredNode} pointer={shown.pointer} area={shown.area} kit={tooltips} pin={pin} />
         )}
         </div>
       }
