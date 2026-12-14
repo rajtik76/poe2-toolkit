@@ -1,5 +1,5 @@
 import { TooltipView, useTooltipPin } from '@poe2-toolkit/tooltip-react';
-import type { TreeData } from '@poe2-toolkit/tree-core';
+import type { NodeKind, TreeData } from '@poe2-toolkit/tree-core';
 import { useMemo, useState } from 'react';
 import { tooltipArtUrl } from '../data/tooltipBundle';
 import type { TooltipSource } from '../data/tooltipBundle';
@@ -7,7 +7,7 @@ import { SheetBar } from '../shell/SheetBar';
 import { SheetScreen } from '../shell/SheetScreen';
 import { useDebounced } from '../ui/useDebounced';
 import { TooltipPanel } from './TooltipPanel';
-import { keywordRows, nodeRows } from './tooltipQuery';
+import { keywordRows, nodeRows, ofKinds, rowKinds } from './tooltipQuery';
 import type { TooltipRow } from './tooltipQuery';
 import { TooltipSidebar } from './TooltipSidebar';
 import type { TooltipList } from './TooltipSidebar';
@@ -40,12 +40,25 @@ export function TooltipsScreen({ tree, tooltips, base, initialPick, onPick }: To
   const [pick, setPick] = useState(initialPick);
   const [list, setList] = useState<TooltipList>(initialPick?.kind === 'keyword' ? 'keywords' : 'tree');
   const [query, setQuery] = useState('');
+  const [kinds, setKinds] = useState<ReadonlySet<NodeKind>>(new Set());
   const settledQuery = useDebounced(query, SEARCH_DEBOUNCE_MS);
   const artUrl = useMemo(() => tooltipArtUrl(base), [base]);
+  // Every kind the tree has, whatever the search: a chip never disappears under the pointer.
+  const kindOptions = useMemo(() => rowKinds(nodeRows(tree, '')), [tree]);
   const rows = useMemo(
-    () => (list === 'tree' ? nodeRows(tree, settledQuery) : keywordRows(tooltips.data, settledQuery)),
-    [list, tree, tooltips, settledQuery],
+    () => (list === 'tree' ? ofKinds(nodeRows(tree, settledQuery), kinds) : keywordRows(tooltips.data, settledQuery)),
+    [list, tree, tooltips, settledQuery, kinds],
   );
+
+  const toggleKind = (kind: NodeKind) => {
+    const next = new Set(kinds);
+
+    if (!next.delete(kind)) {
+      next.add(kind);
+    }
+
+    setKinds(next);
+  };
   const stages = useMemo(() => (pick === null ? null : tooltipStages(pick, tree, tooltips.data)), [pick, tree, tooltips]);
 
   const select = (row: TooltipRow) => {
@@ -73,6 +86,9 @@ export function TooltipsScreen({ tree, tooltips, base, initialPick, onPick }: To
             onList={setList}
             query={query}
             onQuery={setQuery}
+            kinds={kindOptions}
+            picked={kinds}
+            onToggleKind={toggleKind}
             rows={rows}
             selected={rowKey(pick)}
             onPick={select}

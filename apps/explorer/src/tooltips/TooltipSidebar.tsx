@@ -1,9 +1,11 @@
+import type { NodeKind } from '@poe2-toolkit/tree-core';
 import { Field } from '../ui/Field';
 import { Label } from '../ui/Label';
 import { SearchInput } from '../ui/SearchInput';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import type { Segment } from '../ui/SegmentedControl';
 import { Sidebar } from '../ui/Sidebar';
+import { ToggleChip } from '../ui/ToggleChip';
 import { VirtualList } from '../ui/VirtualList';
 import type { TooltipRow } from './tooltipQuery';
 
@@ -24,6 +26,10 @@ export interface TooltipSidebarProps {
   onList: (list: TooltipList) => void;
   query: string;
   onQuery: (query: string) => void;
+  /** The node kinds to filter by, on the tree list: each draws its own tooltip header or none. */
+  kinds: readonly NodeKind[];
+  picked: ReadonlySet<NodeKind>;
+  onToggleKind: (kind: NodeKind) => void;
   rows: readonly TooltipRow[];
   /** The picked row's key. */
   selected: string | null;
@@ -44,6 +50,15 @@ export function TooltipSidebar(props: TooltipSidebarProps) {
         <Field label={props.list === 'tree' ? 'Search name / stat / id' : 'Search keyword'}>
           {(id) => <SearchInput value={props.query} onChange={props.onQuery} labelledBy={id} />}
         </Field>
+        {props.list === 'tree' && (
+          <div className="kinds">
+            {props.kinds.map((kind) => (
+              <ToggleChip key={kind} pressed={props.picked.has(kind)} onClick={() => props.onToggleKind(kind)}>
+                {kind}
+              </ToggleChip>
+            ))}
+          </div>
+        )}
       </div>
       <VirtualList
         items={props.rows}

@@ -207,6 +207,25 @@ describe('Tooltips sheet', () => {
     expect(host.querySelectorAll('.how-it-works')).toHaveLength(3);
   });
 
+  it('filters the tree list by node kind, one or more, and drops the chips on the keywords list', async () => {
+    const host = await open('?sheet=tooltips');
+    const names = () => [...host.querySelectorAll('.node-row .name')].map((row) => row.textContent);
+    const chips = () => [...host.querySelectorAll('.kinds button')].map((chip) => chip.textContent);
+
+    expect(chips()).toContain('notable');
+    expect(chips()).toContain('ascendancyNotable');
+
+    click(byText(host, '.kinds button', 'notable'));
+    expect(names()).toEqual(['Swift Hunter']);
+    click(byText(host, '.kinds button', 'ascendancyNotable'));
+    expect(names()).toEqual(['Running Assault', 'Swift Hunter']);
+    click(byText(host, '.kinds button', 'notable'));
+    expect(names()).toEqual(['Running Assault']);
+
+    click(byText(host, '[role=radio]', 'Keywords'));
+    expect(host.querySelector('.kinds')).toBeNull();
+  });
+
   it('lists the keywords, with gems and items there but not yet to pick', async () => {
     const host = await open('?sheet=tooltips');
     vi.useFakeTimers();
