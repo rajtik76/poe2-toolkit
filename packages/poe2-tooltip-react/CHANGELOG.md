@@ -4,6 +4,14 @@ All notable changes to `@poe2-toolkit/tooltip-react` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.1.2] - 2026-12-14
+
+### Fixed
+
+- An anointment item's name, shown on a tap, closes again: a tap anywhere else
+  closes it, a tap on another icon moves it there, and only one shows at a time.
+  It used to stay until the same icon was tapped again, one per icon.
+
 ## [0.1.1] - 2026-12-14
 
 ### Changed

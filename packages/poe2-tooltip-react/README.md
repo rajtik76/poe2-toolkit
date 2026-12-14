@@ -50,7 +50,8 @@ const tooltip = buildTooltip({ kind: 'node', node }, tooltipData);
 | `pin` | `{ pinned, onToggle }`: draws the pin button, see below |
 
 A notable's anointment items show as icons by the title, each named on hover,
-and on a tap in a small box, for a touch screen.
+and on a tap in a small box, for a touch screen: one name at a time, closed by a
+tap anywhere else or on the same icon again.
 The sections align as the tooltip says (`align`): a node's stats to the left, a
 keyword popup's text centred.
 

@@ -24,7 +24,10 @@ const DATA: TooltipData = {
     },
     pin: { pin: 'pin', close: 'close', background: 'pin-bg' },
   },
-  anointments: { Ire: { name: 'Diluted Liquid Ire', icon: 'Art/Ire.dds' } },
+  anointments: {
+    Ire: { name: 'Diluted Liquid Ire', icon: 'Art/Ire.dds' },
+    Fear: { name: 'Concentrated Liquid Fear', icon: 'Art/Fear.dds' },
+  },
 };
 
 const artUrl = (sprite: string): string => `/art/${sprite}.png`;
@@ -39,7 +42,7 @@ const NODE: Tooltip = buildTooltip(
       stats: ['20% increased Damage with Hits'],
       statsMarkup: ['20% increased Damage with [Hit|Hits]'],
       flavourText: 'Old words',
-      recipe: ['Ire'],
+      recipe: ['Ire', 'Fear'],
     },
   },
   DATA,
@@ -85,17 +88,39 @@ describe('TooltipView', () => {
     const icon = q('.poe2-tooltip__anointment img');
     expect(icon.getAttribute('src')).toBe('/art/Art/Ire.dds.png');
     expect(icon.getAttribute('title')).toBe('Diluted Liquid Ire');
-    expect(host.querySelectorAll('.poe2-tooltip__anointment img')).toHaveLength(1);
+    expect(host.querySelectorAll('.poe2-tooltip__anointment img')).toHaveLength(2);
   });
 
-  it('names an anointment item in a box on a tap, for a touch screen, and hides it on the next', () => {
+  it('names one anointment item at a time on a tap: another icon moves the name, the same icon hides it', () => {
     render(NODE);
-    const icon = q('.poe2-tooltip__anointment img');
+    const [ire, fear] = [...host.querySelectorAll<HTMLElement>('.poe2-tooltip__anointment img')];
+    const names = (): string[] => [...host.querySelectorAll('.poe2-tooltip__anointment-name')].map((name) => name.textContent ?? '');
 
+    expect(names()).toEqual([]);
+    act(() => ire!.click());
+    expect(names()).toEqual(['Diluted Liquid Ire']);
+    act(() => fear!.click());
+    expect(names()).toEqual(['Concentrated Liquid Fear']);
+    act(() => fear!.click());
+    expect(names()).toEqual([]);
+  });
+
+  it('hides the name on a tap anywhere else, in the tooltip or outside it, but not on the icons', () => {
+    render(NODE);
+    const ire = q('.poe2-tooltip__anointment img');
+    const press = (target: Element): void => {
+      act(() => target.dispatchEvent(new Event('pointerdown', { bubbles: true })));
+    };
+
+    act(() => ire.click());
+    press(ire);
+    expect(q('.poe2-tooltip__anointment-name')).not.toBeNull();
+
+    press(q('.poe2-tooltip__body'));
     expect(q('.poe2-tooltip__anointment-name')).toBeNull();
-    act(() => icon.click());
-    expect(q('.poe2-tooltip__anointment-name').textContent).toBe('Diluted Liquid Ire');
-    act(() => icon.click());
+
+    act(() => ire.click());
+    press(document.body);
     expect(q('.poe2-tooltip__anointment-name')).toBeNull();
   });
 

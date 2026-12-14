@@ -98,24 +98,48 @@ function PinButton({
   );
 }
 
-/** An anointment item's icon: its name on hover (`title`), and in a small box on a tap, for a touch screen. */
-function AnointmentIcon({ item, artUrl }: { item: AnointmentItem; artUrl: TooltipViewProps['artUrl'] }) {
-  const [named, setNamed] = useState(false);
+/**
+ * The anointment items' icons: each named on hover (`title`), and in a small box on a tap, for a touch screen. One name
+ * shows at a time: a tap on another icon moves it there, a tap on the same icon or anywhere else closes it.
+ */
+function Anointment({ items, artUrl }: { items: AnointmentItem[]; artUrl: TooltipViewProps['artUrl'] }) {
+  const [named, setNamed] = useState<number | null>(null);
+  const row = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    if (named === null) {
+      return undefined;
+    }
+
+    const outside = (event: PointerEvent): void => {
+      if (!row.current?.contains(event.target as Node)) {
+        setNamed(null);
+      }
+    };
+
+    document.addEventListener('pointerdown', outside);
+
+    return () => document.removeEventListener('pointerdown', outside);
+  }, [named]);
 
   return (
-    <span style={ANOINTMENT_ITEM}>
-      <img
-        alt={item.name}
-        title={item.name}
-        src={artUrl(item.icon)}
-        style={ANOINTMENT_ICON}
-        onClick={() => setNamed((value) => !value)}
-      />
-      {named && (
-        <span className="poe2-tooltip__anointment-name" style={ANOINTMENT_NAME}>
-          {item.name}
+    <span ref={row} className="poe2-tooltip__anointment" style={ANOINTMENT}>
+      {items.map((item, index) => (
+        <span key={index} style={ANOINTMENT_ITEM}>
+          <img
+            alt={item.name}
+            title={item.name}
+            src={artUrl(item.icon)}
+            style={ANOINTMENT_ICON}
+            onClick={() => setNamed((value) => (value === index ? null : index))}
+          />
+          {named === index && (
+            <span className="poe2-tooltip__anointment-name" style={ANOINTMENT_NAME}>
+              {item.name}
+            </span>
+          )}
         </span>
-      )}
+      ))}
     </span>
   );
 }
@@ -124,13 +148,7 @@ function Header({ tooltip, data, artUrl }: { tooltip: Tooltip; data: TooltipData
   const title = (
     <div className="poe2-tooltip__title" style={TITLE}>
       <LineView line={tooltip.title} data={data} artUrl={artUrl} />
-      {tooltip.anointment.length > 0 && (
-        <span className="poe2-tooltip__anointment" style={ANOINTMENT}>
-          {tooltip.anointment.map((item, index) => (
-            <AnointmentIcon key={index} item={item} artUrl={artUrl} />
-          ))}
-        </span>
-      )}
+      {tooltip.anointment.length > 0 && <Anointment items={tooltip.anointment} artUrl={artUrl} />}
     </div>
   );
 
