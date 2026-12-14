@@ -8,11 +8,12 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
-- Stat lines keep the game's keyword links (`[Hit|Hits]`, `[Armour]`), as
-  GGG's own tree export does, so a tooltip can underline the word and open its
-  popup (#40). `tree-core` already reduced them to the shown text, so a node's
-  `stats` there read as before. A consumer reading `data.json` directly sees
-  the links. Needs `@poe2-toolkit/ggpk` with `renderBlock`'s `markup` option.
+- Names and stat lines keep the game's keyword links (`[Jewel] Socket`,
+  `[Hit|Hits]`), as GGG's own tree export does, so a tooltip can underline the
+  word and open its popup (#40). `tree-core` reduces them to the shown text, so a
+  node's `name` and `stats` there read as before (needs tree-core 3.6.0 for the
+  names). A consumer reading `data.json` directly sees the links. Needs
+  `@poe2-toolkit/ggpk` with `renderBlock`'s `markup` option.
 
 ## [2.3.0] - 2026-12-13
 

@@ -3,7 +3,7 @@
 import type { GgpkSource, TableRow } from '@poe2-toolkit/ggpk';
 import { describe, expect, it } from 'vitest';
 
-import { buildTree, grantedStats, plainName } from '../../src/buildTree';
+import { buildTree, grantedStats } from '../../src/buildTree';
 
 import { PsgWriter } from './psgWriter';
 
@@ -192,9 +192,9 @@ describe('buildTree', async () => {
     expect(tree.groups[4]).toBeUndefined();
   });
 
-  it('strips markup from names and names an ascendancy start after its ascendancy', () => {
-    expect(tree.nodes[10]!.name).toBe('Jewel Socket');
-    expect(tree.nodes[13]!.name).toBe('Sinister Jewel Socket');
+  it('keeps the keyword links in names, as GGG\'s export does, and names an ascendancy start after its ascendancy', () => {
+    expect(tree.nodes[10]!.name).toBe('[Jewel] Socket');
+    expect(tree.nodes[13]!.name).toBe('[SinisterJewelSockets|Sinister] [Jewel] Socket');
     expect(tree.nodes[30]!.name).toBe('Lich');
   });
 
@@ -228,7 +228,7 @@ describe('buildTree', async () => {
       expect.objectContaining({ id: 'Witch3', name: 'Lich' }),
       expect.objectContaining({ id: 'Witch3b', name: 'Abyssal Lich', replaces: 'Witch3', overridePairs: { 32: 33 } }),
     ]);
-    expect(tree.nodes[33]).toEqual({ skill: 33, name: 'Abyssal Life', icon: '', stats: ['5% more Armour'] });
+    expect(tree.nodes[33]).toEqual({ skill: 33, name: '[Abyss|Abyssal] Life', icon: '', stats: ['5% more Armour'] });
   });
 });
 
@@ -263,12 +263,5 @@ describe('grantedStats', () => {
     expect(grantedStats({ WeaponPointsGranted: 100 }, [], [])).toEqual([
       '100 Passive Skill Points become Weapon Set Skill Points',
     ]);
-  });
-});
-
-describe('plainName', () => {
-  it('keeps the display side of bbcode and the text of a markup tag', () => {
-    expect(plainName('[SinisterJewelSockets|Sinister] [Jewel] Socket')).toBe('Sinister Jewel Socket');
-    expect(plainName('Ritual of the <i>{barya}')).toBe('Ritual of the barya');
   });
 });

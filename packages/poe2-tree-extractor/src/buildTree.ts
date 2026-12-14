@@ -159,14 +159,6 @@ export function grantedStats(row: PassiveSkillRow, skillGems: SkillGemRow[], bas
   return lines;
 }
 
-/** Strip GGG markup as PoB's `escapeGGGString` does: `<tag>{text}` -> text, `[ref|display]` -> display. */
-export function plainName(text: string): string {
-  return text
-    .replace(/<[^>]+>\{([^}]+)\}/g, '$1')
-    .replace(/\[([^|\]]+)\]/g, '$1')
-    .replace(/\[[^|\]]+\|([^\]]+)\]/g, '$1');
-}
-
 interface StatRow { Id?: string }
 interface MasteryGroupRow { Art?: number | null }
 interface MasteryArtRow { ActiveEffectImage?: string }
@@ -570,7 +562,7 @@ export async function buildTree(source: GgpkSource): Promise<TreeExport> {
     nodes[pnode.skillId] = {
       skill: pnode.skillId,
       // An ascendancy's start node carries an internal name; it shows as the ascendancy.
-      name: row.IsAscendancyStartingNode && ascendancy?.Name ? ascendancy.Name : plainName(row.Name ?? ''),
+      name: row.IsAscendancyStartingNode && ascendancy?.Name ? ascendancy.Name : row.Name ?? '',
       icon: row.Icon_DDSFile ?? '',
       stats: allStats(row),
       group: pnode.group,
@@ -744,7 +736,7 @@ export async function buildTree(source: GgpkSource): Promise<TreeExport> {
         continue;
       }
 
-      nodes[target] = { skill: target, name: plainName(row.Name ?? ''), icon: row.Icon_DDSFile ?? '', stats: renderStats(row) };
+      nodes[target] = { skill: target, name: row.Name ?? '', icon: row.Icon_DDSFile ?? '', stats: renderStats(row) };
     }
   }
 
@@ -780,7 +772,7 @@ export async function buildTree(source: GgpkSource): Promise<TreeExport> {
       skillOverrides[variant.PassiveSkillGraphId!] = {
         ...(variant.Id ? { id: variant.Id } : {}),
         skill: variant.PassiveSkillGraphId,
-        name: plainName(variant.Name ?? ''),
+        name: variant.Name ?? '',
         icon: variant.Icon_DDSFile ?? '',
         ...(variant.IsNotable ? { isNotable: true } : {}),
         ...(ascendancy ? { ascendancyId: ascendancy.Id } : {}),
