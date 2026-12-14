@@ -11,8 +11,11 @@ export interface TreeState {
   error: string | null;
 }
 
-/** Loads the tree data first and the atlases beside it, since they are the heavy half. */
-export function useTree(base: string, fetchers: Fetchers): TreeState {
+/**
+ * Loads the tree data first and the atlases beside it, since they are the heavy half. A sheet that draws no tree passes
+ * `atlases: false` and skips them.
+ */
+export function useTree(base: string, fetchers: Fetchers, { atlases = true }: { atlases?: boolean } = {}): TreeState {
   const [state, setState] = useState<TreeState>({ source: null, resources: null, error: null });
 
   useEffect(() => {
@@ -22,15 +25,18 @@ export function useTree(base: string, fetchers: Fetchers): TreeState {
       (source) => live && setState((prev) => ({ ...prev, source })),
       (error: unknown) => live && setState((prev) => ({ ...prev, error: String(error) })),
     );
-    loadTreeResources(base, fetchers).then(
-      (resources) => live && setState((prev) => ({ ...prev, resources })),
-      () => undefined,
-    );
+
+    if (atlases) {
+      loadTreeResources(base, fetchers).then(
+        (resources) => live && setState((prev) => ({ ...prev, resources })),
+        () => undefined,
+      );
+    }
 
     return () => {
       live = false;
     };
-  }, [base, fetchers]);
+  }, [base, fetchers, atlases]);
 
   return state;
 }

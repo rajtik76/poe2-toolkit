@@ -6,6 +6,7 @@
 //   public/data/gems/  extractGems: gems.json, gem_requirements.json, gem_scaling.json, gem_tooltip_art.json, icons/,
 //                      and report.json
 //                      with the icon report the CLI only prints
+//   public/data/tooltips/  extractTooltips: tooltips.json and icons/, what a tooltip is drawn with
 //
 //   npm run data -w @poe2-toolkit/explorer
 //
@@ -100,9 +101,11 @@ const treeResult = runNode([TREE_CLI, '--patch', patch, '--tables', tablesDir, '
 const { createCdnSource } = await import('@poe2-toolkit/ggpk');
 const { writeIconTree } = await import('@poe2-toolkit/ggpk/cli');
 const { extractGems } = await import('@poe2-toolkit/gem-extractor');
+const { extractTooltips } = await import('@poe2-toolkit/tooltip-extractor');
 
+const source = await createCdnSource({ patch, tablesDir, cacheDir });
 const gemsDir = freshDir('gems');
-const { data, icons } = await extractGems(await createCdnSource({ patch, tablesDir, cacheDir }));
+const { data, icons } = await extractGems(source);
 
 writeJson(gemsDir, 'gems.json', data.gems);
 writeJson(gemsDir, 'gem_requirements.json', data.requirements);
@@ -112,6 +115,13 @@ writeJson(gemsDir, 'report.json', icons.report);
 writeJson(gemsDir, 'meta.json', { patch });
 writeIconTree(join(gemsDir, 'icons'), icons.icons);
 
+const tooltipsDir = freshDir('tooltips');
+const tooltips = await extractTooltips(source);
+
+writeJson(tooltipsDir, 'tooltips.json', tooltips.data);
+writeJson(tooltipsDir, 'meta.json', { patch });
+writeIconTree(join(tooltipsDir, 'icons'), tooltips.icons.icons);
+
 const treeError = await treeResult;
 
 if (treeError) {
@@ -120,5 +130,6 @@ if (treeError) {
 
 console.log(
   `\nPatch ${patch} written to ${DATA_DIR}: the tree, ${Object.keys(data.gems).length} gems, ` +
-    `${icons.report.packed} gem icons (${icons.report.missing} missing)`,
+    `${icons.report.packed} gem icons (${icons.report.missing} missing), ` +
+    `${Object.keys(tooltips.data.keywords).length} keyword popups and ${tooltips.icons.report.packed} tooltip images`,
 );
