@@ -14,6 +14,8 @@ versions follow [Semantic Versioning](https://semver.org/).
   node's `name` and `stats` there read as before (needs tree-core 3.6.0 for the
   names). A consumer reading `data.json` directly sees the links. Needs
   `@poe2-toolkit/ggpk` with `renderBlock`'s `markup` option.
+- A class or ascendancy override node carries its own anointment `recipe`, as
+  a node on the tree does.
 
 ## [2.3.0] - 2026-12-13
 

@@ -206,7 +206,8 @@ understanding the shape:
   them as written, for a tooltip that underlines the word and opens its popup
   (`@poe2-toolkit/tooltip-core`); each is there only when it has a link, and an
   option's stats likewise. `shownNode` hands on the name and lines of whatever
-  it shows: an override's or a pick's.
+  it shows, an override's or a pick's, and its anointment `recipe` (a pick has
+  none).
 
 - **Positions are baked.** GGG ships each node's world `x`/`y` directly and omits
   the orbit-radius constants needed to recompute them, so the engine reads the

@@ -14,7 +14,8 @@ follow [Semantic Versioning](https://semver.org/).
   popup (#40). `stats` stays the shown text.
 - `TreeNode.nameMarkup`: the name with its links (`[Jewel] Socket`), present
   only when it carries one. `shownNode` and `classOverrideNode` hand on the name
-  and lines of the override or pick they show.
+  and lines of the override or pick they show, and its anointment `recipe`: an
+  override no longer shows the base node's recipe.
 
 ### Fixed
 
