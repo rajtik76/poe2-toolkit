@@ -34,6 +34,9 @@ on:
           - gem-extractor
           - rune-extractor
           - mod-extractor
+          - tooltip-core
+          - tooltip-extractor
+          - tooltip-react
       dry_run:
         description: Validate packaging without publishing
         type: boolean

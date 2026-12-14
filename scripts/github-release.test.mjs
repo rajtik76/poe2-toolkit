@@ -162,3 +162,9 @@ test('every package under packages/ is released, after the packages it depends o
     }
   });
 });
+
+test('the manual release run offers every package', () => {
+  const workflow = readFileSync(join(root, '.github/workflows/release.yml'), 'utf8');
+  const options = [...workflow.matchAll(/^ {10}- ([a-z-]+)$/gm)].map(match => match[1]).filter(option => option !== 'all');
+  assert.deepEqual(options, ORDER.map(dir => readPackage(dir).short));
+});
