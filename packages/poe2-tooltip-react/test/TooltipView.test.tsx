@@ -33,7 +33,7 @@ const NODE: Tooltip = buildTooltip(
   {
     kind: 'node',
     node: {
-      skill: 1, group: 1, orbit: 0, orbitIndex: 0, x: 0, y: 0, connections: [], icon: '',
+
       name: 'Heavy Blow',
       isNotable: true,
       stats: ['20% increased Damage with Hits'],

@@ -12,7 +12,8 @@ versions follow [Semantic Versioning](https://semver.org/).
   popup, ready to draw (#40). The title and the stat lines with their keyword
   links, the flavour text, the items that anoint the node, each run of text in the game's colour, the header art of
   the node's kind. A linked word carries the
-  key of its popup, which the same call builds.
+  key of its popup, which the same call builds. A node is a `TreeNode` or only
+  the fields the tooltip reads (`TooltipNode`), for a node known outside the tree.
 - `markupLines`: reads the game's text markup (`[Key|Shown]`, `<tag>{...}`,
   `<rgb(...)>{...}`) into lines of styled spans.
 - `NODE_FRAMES` and `TOOLTIP_COLOURS`: the header each node kind draws and the

@@ -1,4 +1,4 @@
-import type { TreeNode } from '@poe2-toolkit/tree-core';
+import type { NodeKindFlags, TreeNode } from '@poe2-toolkit/tree-core';
 
 /** What every tooltip is built from: the output of `@poe2-toolkit/tooltip-extractor`. */
 export interface TooltipData {
@@ -87,9 +87,16 @@ export interface Tooltip {
   align: 'left' | 'center';
 }
 
+/**
+ * What a node's tooltip reads: a whole `TreeNode`, or only these fields, for a node known outside the tree (a planner's
+ * reference to a notable carries its name, stats and kind, not its place on the tree).
+ */
+export type TooltipNode = NodeKindFlags &
+  Pick<TreeNode, 'name' | 'nameMarkup' | 'stats' | 'statsMarkup' | 'flavourText' | 'recipe'>;
+
 /** What {@link buildTooltip} is given. */
 export type TooltipInput =
   /** A passive tree node, as `tree-core`'s `shownNode` gives it (the override or pick a build shows). */
-  | { kind: 'node'; node: TreeNode }
+  | { kind: 'node'; node: TooltipNode }
   /** A keyword popup, by the key a {@link Span.keyword} carries. */
   | { kind: 'keyword'; id: string };

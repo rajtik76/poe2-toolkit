@@ -11,6 +11,7 @@ export type {
   TooltipArt,
   TooltipData,
   TooltipInput,
+  TooltipNode,
 } from './types.js';
 
 export { buildTooltip, NODE_FRAMES, TOOLTIP_COLOURS } from './buildTooltip.js';

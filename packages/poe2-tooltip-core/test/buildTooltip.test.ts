@@ -59,6 +59,16 @@ describe('buildTooltip for a passive node', () => {
     expect(buildTooltip({ kind: 'node', node: node({ isNotable: true, ascendancyName: 'Lich' }) }, DATA).frame).toBe('notable');
     expect(NODE_FRAMES.ascendancyNormal).toBe('normal');
   });
+
+  it('builds from a node known outside the tree: its name, stats and kind', () => {
+    const reference = { name: 'Heavy Blow', stats: ['20% increased Damage'], isNotable: true, recipe: ['Ire'] };
+
+    expect(buildTooltip({ kind: 'node', node: reference }, DATA)).toMatchObject({
+      frame: 'notable',
+      title: [{ text: 'Heavy Blow', colour: 'skillpopuptitle' }],
+      anointment: [DATA.anointments['Ire']],
+    });
+  });
 });
 
 describe('buildTooltip for a keyword popup', () => {

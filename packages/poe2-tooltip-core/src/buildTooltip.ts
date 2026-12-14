@@ -4,10 +4,10 @@
  */
 
 import { classifyNode } from '@poe2-toolkit/tree-core';
-import type { NodeKind, TreeNode } from '@poe2-toolkit/tree-core';
+import type { NodeKind } from '@poe2-toolkit/tree-core';
 
 import { markupLines } from './markup.js';
-import type { PassiveFrame, Tooltip, TooltipData, TooltipInput } from './types.js';
+import type { PassiveFrame, Tooltip, TooltipData, TooltipInput, TooltipNode } from './types.js';
 
 /**
  * The header each node kind draws. Normal, notable, keystone and jewel sockets have art of their own; an ascendancy node
@@ -53,7 +53,7 @@ export function buildTooltip(input: TooltipInput, data: TooltipData): Tooltip {
   return input.kind === 'node' ? nodeTooltip(input.node, data) : keywordTooltip(input.id, data);
 }
 
-function nodeTooltip(node: TreeNode, data: TooltipData): Tooltip {
+function nodeTooltip(node: TooltipNode, data: TooltipData): Tooltip {
   const frame = NODE_FRAMES[classifyNode(node)];
   const stats = (node.statsMarkup ?? node.stats).flatMap((stat) => markupLines(stat, TOOLTIP_COLOURS.nodeStats, data));
   const flavour = node.flavourText ? markupLines(node.flavourText, TOOLTIP_COLOURS.nodeFlavour, data, { italic: true }) : [];

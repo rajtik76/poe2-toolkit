@@ -32,6 +32,9 @@ import { shownNode } from '@poe2-toolkit/tree-core';
 
 const node = shownNode(tree, 52847, allocation);            // the node as the build shows it
 const tooltip = buildTooltip({ kind: 'node', node }, tooltipData);
+
+// A node known outside the tree (a planner's reference) needs only what the tooltip reads:
+buildTooltip({ kind: 'node', node: { name, nameMarkup, stats, statsMarkup, isNotable: true, recipe } }, tooltipData);
 ```
 
 `tooltipData` is the `data` of `extractTooltips` from the extractor. One call
