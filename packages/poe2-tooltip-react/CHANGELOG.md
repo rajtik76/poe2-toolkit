@@ -4,6 +4,14 @@ All notable changes to `@poe2-toolkit/tooltip-react` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.1.1] - 2026-12-14
+
+### Changed
+
+- A keyword popup's background is opaque (`#000`), so a nested popup on a phone
+  no longer shows the text under it. `--poe2-tooltip-popup-background` still
+  sets another.
+
 ## [0.1.0] - 2026-12-14
 
 ### Added

@@ -343,8 +343,8 @@ const POPUP: CSSProperties = {
   whiteSpace: 'normal',
   // A gap from the word, so a tap on the text beside it does not land on the popup.
   marginTop: 'var(--poe2-tooltip-popup-gap, 4px)',
-  // The popup covers the tooltip's own text: its background is nearly opaque, unless the app sets one.
-  ['--poe2-tooltip-background' as string]: 'var(--poe2-tooltip-popup-background, rgba(0, 0, 0, 0.95))',
+  // The popup covers the tooltip's own text, a nested one another popup's: its background is opaque, unless the app sets one.
+  ['--poe2-tooltip-background' as string]: 'var(--poe2-tooltip-popup-background, #000)',
 };
 
 const POPUP_ABOVE: CSSProperties = {

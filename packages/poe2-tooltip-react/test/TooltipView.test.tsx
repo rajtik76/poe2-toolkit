@@ -130,7 +130,7 @@ describe('TooltipView', () => {
     expect(popup.style.maxWidth).toBe('min(var(--poe2-tooltip-popup-width, 28em), calc(100vw - 16px))');
     expect(popup.style.fontSize).toBe('var(--poe2-tooltip-font-size, 1rem)');
     expect(popup.style.zIndex).toBe('2');
-    expect(popup.style.getPropertyValue('--poe2-tooltip-background')).toBe('var(--poe2-tooltip-popup-background, rgba(0, 0, 0, 0.95))');
+    expect(popup.style.getPropertyValue('--poe2-tooltip-background')).toBe('var(--poe2-tooltip-popup-background, #000)');
 
     vi.useFakeTimers();
     act(() => link.dispatchEvent(new MouseEvent('mouseout', { bubbles: true, relatedTarget: document.body })));

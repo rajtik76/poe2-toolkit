@@ -110,7 +110,7 @@ from its own stylesheet, without a prop:
 | `--poe2-tooltip-header-height` | `44px`, half the art's 88 |
 | `--poe2-tooltip-popup-width` | `28em`, the widest a keyword popup gets; never wider than the window, less 8px each side |
 | `--poe2-tooltip-popup-gap` | `4px` between a keyword popup and its word |
-| `--poe2-tooltip-popup-background` | `rgba(0, 0, 0, 0.95)`: a popup covers the tooltip's own text, so it is nearly opaque |
+| `--poe2-tooltip-popup-background` | `#000`: a popup covers the tooltip's own text, and a nested one another popup's, so it is opaque |
 | `--poe2-tooltip-pin-size` | `24px`, the pin button |
 | `--poe2-tooltip-title-size` | `1.2em`; set it per `[data-frame]` to size a notable's title as the game does |
 
