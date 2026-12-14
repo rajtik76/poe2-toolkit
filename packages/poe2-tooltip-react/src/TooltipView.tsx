@@ -11,7 +11,7 @@
 import { buildTooltip } from '@poe2-toolkit/tooltip-core';
 import type { Line, Span, Tooltip, TooltipData } from '@poe2-toolkit/tooltip-core';
 import { useState } from 'react';
-import type { CSSProperties, ReactNode } from 'react';
+import type { CSSProperties, FocusEvent, ReactNode } from 'react';
 
 export interface TooltipViewProps {
   tooltip: Tooltip;
@@ -113,6 +113,12 @@ function KeywordLink({ span, keyword, data, artUrl }: { span: Span; keyword: str
   const [open, setOpen] = useState(false);
   const show = (): void => setOpen(true);
   const hide = (): void => setOpen(false);
+  // Focus moving into the popup (to a link of its own) keeps it open.
+  const blur = (event: FocusEvent<HTMLSpanElement>): void => {
+    if (!event.currentTarget.contains(event.relatedTarget)) {
+      hide();
+    }
+  };
 
   return (
     <span
@@ -122,7 +128,7 @@ function KeywordLink({ span, keyword, data, artUrl }: { span: Span; keyword: str
       onMouseEnter={show}
       onMouseLeave={hide}
       onFocus={show}
-      onBlur={hide}
+      onBlur={blur}
     >
       <span style={{ ...spanStyle(span, data), textDecoration: 'underline' }}>{span.text}</span>
       {open && (

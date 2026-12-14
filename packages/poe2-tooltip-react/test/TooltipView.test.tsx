@@ -113,6 +113,19 @@ describe('TooltipView', () => {
     expect(q('.poe2-tooltip__popup')).toBeNull();
   });
 
+  it('keeps a popup open while the focus moves into it, to a link of its own', () => {
+    render(NODE);
+    const link = q('.poe2-tooltip__keyword');
+
+    act(() => link.focus());
+    const inner = q('.poe2-tooltip__popup .poe2-tooltip__keyword');
+    expect(inner.textContent).toBe('Ailment');
+
+    act(() => inner.focus());
+    expect(q('.poe2-tooltip__popup .poe2-tooltip__popup .poe2-tooltip__title').textContent).toBe('Ailments');
+    expect(document.activeElement).toBe(inner);
+  });
+
   it('draws a popup with a plain header, a gap for an empty line, and its own links', () => {
     render(buildTooltip({ kind: 'keyword', id: 'Hit' }, DATA));
 
