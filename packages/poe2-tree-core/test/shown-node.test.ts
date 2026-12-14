@@ -118,6 +118,13 @@ describe('shownNode', () => {
     marked.nodes[3] = { ...marked.nodes[3]!, stats: ['10% increased Spell Damage'], statsMarkup: ['10% increased [Spell] Damage'], recipe: ['Ire'] };
     marked.nodes[9] = { ...marked.nodes[9]!, recipe: ['Fear'] };
     marked.nodes[902] = { ...marked.nodes[902]!, recipe: ['Greed'] };
+    marked.nodes[3] = { ...marked.nodes[3]!, flavourText: 'Base lore' };
+    marked.nodes[900] = { ...marked.nodes[900]!, flavourText: 'Witch lore' };
+    marked.nodes[5] = {
+      ...marked.nodes[5]!,
+      flavourText: 'Seeker lore',
+      options: [marked.nodes[5]!.options![0]!, { ...marked.nodes[5]!.options![1]!, flavourText: 'Warrior lore' }],
+    };
     marked.nodes[900] = { ...marked.nodes[900]!, nameMarkup: '[Witch] Power', stats: ['Witch Hit'], statsMarkup: ['Witch [Hit]'] };
     marked.nodes[4] = { ...marked.nodes[4]!, statsMarkup: ['+5 to any [Attributes|Attribute]'] };
 
@@ -125,6 +132,10 @@ describe('shownNode', () => {
     // An override shows its own anointment, or none: never the base node's.
     expect(shownNode(marked, 3, { classId: 0, allocated: [] })).not.toHaveProperty('recipe');
     expect(shownNode(marked, 9, { classId: 0, allocated: [] })?.recipe).toEqual(['Greed']);
+    // Its flavour text too: the override's, a pick's, or none.
+    expect(shownNode(marked, 3, { classId: 0, allocated: [] })?.flavourText).toBe('Witch lore');
+    expect(shownNode(marked, 5, { allocated: [5], variantChoices: { 5: 52 } })?.flavourText).toBe('Warrior lore');
+    expect(shownNode(marked, 5, { allocated: [5] })).not.toHaveProperty('flavourText');
     expect(shownNode(marked, 3, { classId: 0, allocated: [] })).toMatchObject({
       name: 'Witch Power',
       nameMarkup: '[Witch] Power',

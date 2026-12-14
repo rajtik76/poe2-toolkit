@@ -185,6 +185,14 @@ describe('normalizeGggTree', () => {
     expect(sockets.nodes[200]).not.toHaveProperty('nameMarkup');
   });
 
+  it('takes the marked-up name and stats tree-extractor gives apart', () => {
+    const raw = fixture();
+    raw.nodes['777'] = { ...raw.nodes['777'], name: 'Jewel Socket', nameMarkup: '[Jewel] Socket', stats: ['Hits'], statsMarkup: ['[Hit|Hits]'] };
+    const node = normalizeGggTree(raw, '1_0').nodes[777]!;
+
+    expect(node).toMatchObject({ name: 'Jewel Socket', nameMarkup: '[Jewel] Socket', stats: ['Hits'], statsMarkup: ['[Hit|Hits]'] });
+  });
+
   it('translates ascendancyId to its display name', () => {
     expect(data.nodes[16]?.ascendancyName).toBe('Pathfinder');
   });

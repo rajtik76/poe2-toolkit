@@ -9,6 +9,7 @@
  *  - centre/ring dimensions are absent, filled from atlas frame sizes.
  */
 
+import { markedName, markedStats, plainText } from '../markup.js';
 import type {
   AscendancyDef,
   ClassDef,
@@ -53,8 +54,11 @@ interface GggGroup {
 interface GggNode {
   skill?: number;
   name?: string;
+  /** tree-extractor gives the marked-up name apart; GGG's export writes the markup in `name`. */
+  nameMarkup?: string;
   icon?: string;
   stats?: string[];
+  statsMarkup?: string[];
   x?: number;
   y?: number;
   group?: number;
@@ -72,7 +76,7 @@ interface GggNode {
   isMultipleChoice?: boolean;
   isMultipleChoiceOption?: boolean;
   isMultipleChoiceVariant?: boolean;
-  variantEffects?: { effect: number | string; stats?: string[] }[];
+  variantEffects?: { effect: number | string; stats?: string[]; statsMarkup?: string[] }[];
   isFreeAllocate?: boolean;
   containJewelSocket?: boolean;
   applyToArmour?: boolean;
@@ -88,8 +92,11 @@ interface GggSkillOverride {
   id?: string;
   skill?: number;
   name?: string;
+  nameMarkup?: string;
   icon?: string;
   stats?: string[];
+  statsMarkup?: string[];
+  flavourText?: string[] | string;
 }
 
 interface GggAscendancy {
@@ -226,8 +233,8 @@ function normalizeNode(
   classNames: string[],
   edgeArcs: Map<string, EdgeArc>,
 ): TreeNode {
-  const rawName = raw.name ?? '';
-  const name = cleanStatText(rawName);
+  const rawName = raw.nameMarkup ?? raw.name ?? '';
+  const { name, nameMarkup } = markedName(raw.name ?? '', raw.nameMarkup);
   // GGG ships edges split across `in` and `out`; merge + dedupe into one set.
   const neighbours = new Set<number>([
     ...(raw.in ?? []).map(Number),
@@ -250,9 +257,9 @@ function normalizeNode(
       return arc ? { id, arcCentre: arc.centre, arcOrbit: arc.orbit } : { id };
     }),
     name,
-    ...(name !== rawName ? { nameMarkup: rawName } : {}),
+    ...(nameMarkup !== undefined ? { nameMarkup } : {}),
     icon: raw.icon ?? '',
-    ...statLines(raw.stats),
+    ...markedStats(raw.stats, raw.statsMarkup),
     ...(raw.isNotable ? { isNotable: true } : {}),
     ...(raw.isKeystone ? { isKeystone: true } : {}),
     ...(raw.isJewelSocket ? { isJewelSocket: true } : {}),
@@ -286,18 +293,6 @@ function joinFlavour(flavour: string[] | string): string {
   return Array.isArray(flavour) ? flavour.join('\n') : flavour;
 }
 
-/** Strips markup (in a stat line or a name) to the player-facing text: `[ref|display]` -> `display`, `[ref]` -> `ref`, `<tag>{text}` -> `text`. */
-function cleanStatText(line: string): string {
-  return line.replace(/<[^>]+>\{([^}]+)\}/g, '$1').replace(/\[(?:[^|\]]*\|)?([^\]]+)\]/g, '$1');
-}
-
-/** The shown text in `stats`; the lines as written in `statsMarkup`, only when one of them carries markup. */
-function statLines(raw: string[] | undefined): { stats: string[]; statsMarkup?: string[] } {
-  const lines = raw ?? [];
-  const stats = lines.map(cleanStatText);
-
-  return stats.some((line, i) => line !== lines[i]) ? { stats, statsMarkup: [...lines] } : { stats };
-}
 
 /** Internal ascendancy ids ("Ranger1") to display names ("Deadeye"), which is what a build keys by. Unnamed (unreleased) ones are skipped. */
 function mapAscendancyNames(classes: GggClass[]): Map<string, string> {
@@ -326,8 +321,8 @@ function mapAttributeOptions(overrides: Record<string, GggSkillOverride> | undef
     .filter(([, override]) => override.id?.startsWith('generic_attribute'))
     .map(([key, override]) => ({
       id: override.skill ?? Number(key),
-      name: cleanStatText(override.name ?? ''),
-      ...statLines(override.stats),
+      name: plainText(override.nameMarkup ?? override.name ?? ''),
+      ...markedStats(override.stats, override.statsMarkup),
       icon: override.icon ?? '',
     }))
     .sort((a, b) => orderIndex(a.name) - orderIndex(b.name));
@@ -345,8 +340,9 @@ function variantOptions(node: GggNode, overrides: Record<string, GggSkillOverrid
 
     return {
       id,
-      name: cleanStatText(override?.name ?? ''),
-      ...statLines(override?.stats ?? variant.stats),
+      name: plainText(override?.nameMarkup ?? override?.name ?? ''),
+      ...(override?.stats ? markedStats(override.stats, override.statsMarkup) : markedStats(variant.stats, variant.statsMarkup)),
+      ...(override?.flavourText !== undefined ? { flavourText: joinFlavour(override.flavourText) } : {}),
       icon: override?.icon ?? '',
     };
   });

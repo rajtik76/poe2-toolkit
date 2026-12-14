@@ -117,6 +117,8 @@ export interface NodeOption {
   stats: string[];
   /** As {@link TreeNode.statsMarkup}. */
   statsMarkup?: string[];
+  /** A variant pick's own flavour text, when it has one. */
+  flavourText?: string;
   icon: string;
 }
 

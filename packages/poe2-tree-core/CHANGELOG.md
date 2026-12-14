@@ -21,8 +21,17 @@ follow [Semantic Versioning](https://semver.org/).
   outside the tree (a planner's reference to a notable) is classified too. A
   `TreeNode` still fits.
 
+- `NodeOption.flavourText`: a variant pick's own flavour text.
+- `plainText`, `markedName` and `markedStats`: the text a player reads from GGG's
+  markup, and the shown and written forms of a name or stat lines.
+- `normalizeGggTree` reads the marked-up name and stats either from `name` and
+  `stats` themselves (GGG's export) or from `nameMarkup` and `statsMarkup` given
+  apart (tree-extractor 2.4.0).
+
 ### Fixed
 
+- `shownNode` gives the flavour text of the override or pick it shows, or none;
+  it used to keep the base node's.
 - A name with GGG markup (`[Jewel] Socket`, as GGG's own export writes it) is
   read as the text it shows; it used to come through with its brackets. Option
   names likewise.
