@@ -7,7 +7,7 @@
 
 A React component that draws a **Path of Exile 2 tooltip** built by
 [`@poe2-toolkit/tooltip-core`](../poe2-tooltip-core): the game's header art with
-the title over it, the separator art between sections, every run of text in the
+the title over it, a gap between sections, every run of text in the
 game's colour, and a keyword's popup while the pointer or the focus is on the
 underlined word.
 
@@ -74,7 +74,7 @@ from its own stylesheet, without a prop:
 The root carries `data-frame` (`normal`, `notable`, `keystone`, `jewel`), so a
 stylesheet can size a notable's title as the game does. The parts have class
 names: `poe2-tooltip__header`, `__title`, `__anointment`, `__body`, `__section`,
-`__line`, `__separator`, `__keyword`, `__popup`.
+`__line`, `__gap`, `__keyword`, `__popup`.
 
 ## License
 

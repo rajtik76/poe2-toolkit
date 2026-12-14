@@ -23,7 +23,6 @@ export const TOOLTIP_ART: TooltipArt = {
       keystone: passiveHeader('Keystone'),
       jewel: passiveHeader('Jewel'),
     },
-    separator: `${IN_GAME}/PassiveSkillScreenPassivePopupSeparator`,
   },
 };
 
@@ -38,10 +37,7 @@ export async function buildTooltipIcons(
   anointments: Record<string, AnointmentItem>,
   art: TooltipArt = TOOLTIP_ART,
 ): Promise<TooltipIconsResult> {
-  const names = [
-    ...Object.values(art.passive.headers).flatMap((header) => [header.left, header.middle, header.right]),
-    art.passive.separator,
-  ];
+  const names = Object.values(art.passive.headers).flatMap((header) => [header.left, header.middle, header.right]);
   const [sprites, items] = await Promise.all([
     decodeSpriteIcons(source, names),
     decodeDdsIcons(source, Object.values(anointments).map((item) => item.icon)),

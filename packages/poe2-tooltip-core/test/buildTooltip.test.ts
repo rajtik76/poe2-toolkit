@@ -35,7 +35,6 @@ describe('buildTooltip for a passive node', () => {
         ],
         [[{ text: 'Old words', colour: 'unique', italic: true }]],
       ],
-      separator: 'separator',
       // An item the data does not know is left out.
       anointment: [DATA.anointments['Fear'], DATA.anointments['Ire']],
       align: 'left',
@@ -79,7 +78,6 @@ describe('buildTooltip for a keyword popup', () => {
           [{ text: 'It lasts 4 seconds.', colour: '#baad86' }],
         ],
       ],
-      separator: null,
       anointment: [],
       align: 'center',
     });

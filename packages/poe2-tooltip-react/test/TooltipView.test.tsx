@@ -20,7 +20,6 @@ const DATA: TooltipData = {
   art: {
     passive: {
       headers: { normal: header('normal'), notable: header('notable'), keystone: header('keystone'), jewel: header('jewel') },
-      separator: 'separator',
     },
   },
   anointments: { Ire: { name: 'Diluted Liquid Ire', icon: 'Art/Ire.dds' } },
@@ -95,12 +94,11 @@ describe('TooltipView', () => {
     expect(flavour.style.fontStyle).toBe('italic');
   });
 
-  it('draws the separator art between sections and the app\'s content after them', () => {
+  it('draws a gap between sections and the app\'s content after them', () => {
     render(NODE, { className: 'mine', children: <p id="extra">Jewel</p> });
 
     expect(q('.poe2-tooltip').className).toBe('poe2-tooltip mine');
-    expect(host.querySelectorAll('.poe2-tooltip__separator')).toHaveLength(1);
-    expect(q('.poe2-tooltip__separator').getAttribute('src')).toBe('/art/separator.png');
+    expect(host.querySelectorAll('.poe2-tooltip__gap')).toHaveLength(1);
     expect(q('.poe2-tooltip__body').lastElementChild?.id).toBe('extra');
   });
 
@@ -147,18 +145,16 @@ describe('TooltipView', () => {
     expect(q('.poe2-tooltip__keyword').textContent).toBe('Ailment');
   });
 
-  it('draws a plain gap between sections without separator art, and bold and underlined runs', () => {
+  it('draws bold, underlined and spelled-out colour runs', () => {
     render({
       frame: null,
       header: null,
       title: [{ text: 'T', colour: 'title' }],
       sections: [[[{ text: 'a', colour: 'magic', bold: true, underline: true }]], [[{ text: 'b', colour: 'rgb(1, 2, 3)' }]]],
-      separator: null,
       anointment: [],
       align: 'center',
     });
 
-    expect(q('div.poe2-tooltip__separator')).not.toBeNull();
     const bold = [...host.querySelectorAll('span')].find((span) => span.textContent === 'a')!;
     expect(bold.style.fontWeight).toBe('bold');
     expect(bold.style.textDecoration).toBe('underline');
@@ -168,7 +164,7 @@ describe('TooltipView', () => {
 
 describe('TooltipView without sections', () => {
   it('draws no body for a node with nothing to say, unless the app adds content', () => {
-    const socket = { frame: 'jewel' as const, header: DATA.art.passive.headers.jewel, title: [{ text: 'Jewel Socket', colour: 'skillpopuptitle' }], sections: [], separator: 'separator', anointment: [], align: 'left' as const };
+    const socket = { frame: 'jewel' as const, header: DATA.art.passive.headers.jewel, title: [{ text: 'Jewel Socket', colour: 'skillpopuptitle' }], sections: [], anointment: [], align: 'left' as const };
 
     render(socket);
     expect(q('.poe2-tooltip__body')).toBeNull();

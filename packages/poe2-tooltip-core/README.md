@@ -42,8 +42,7 @@ interface Tooltip {
   frame: 'normal' | 'notable' | 'keystone' | 'jewel' | null; // the header's kind
   header: { left: string; middle: string; right: string } | null; // its art
   title: Line;
-  sections: Line[][];        // draw `separator` between two of them
-  separator: string | null;  // its art
+  sections: Line[][];        // a gap between two of them
   anointment: { name: string; icon: string }[]; // a notable's anointment items, shown by the title
   align: 'left' | 'center';  // the sections: a node's stats left, a keyword popup centred
 }

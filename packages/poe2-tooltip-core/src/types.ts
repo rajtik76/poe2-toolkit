@@ -45,8 +45,6 @@ export interface HeaderArt {
 export interface TooltipArt {
   passive: {
     headers: Record<PassiveFrame, HeaderArt>;
-    /** The line between the sections of a passive tooltip. */
-    separator: string;
   };
 }
 
@@ -75,10 +73,8 @@ export interface Tooltip {
   /** The header art, `null` without one. */
   header: HeaderArt | null;
   title: Line;
-  /** Groups of lines; a renderer draws {@link Tooltip.separator} between two of them. */
+  /** Groups of lines, a gap between two of them (GGG's tree draws no line there). */
   sections: Line[][];
-  /** Sprite name of the line between sections, `null` for a plain gap. */
-  separator: string | null;
   /** The items that anoint a notable onto an amulet, in the recipe's order: the game shows their icons by the title. */
   anointment: AnointmentItem[];
   /** How the sections align: a passive's stats to the left, a keyword popup's text centred. The title is always centred. */

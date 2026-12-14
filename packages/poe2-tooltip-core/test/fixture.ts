@@ -14,7 +14,6 @@ export const DATA: TooltipData = {
   art: {
     passive: {
       headers: { normal: header('normal'), notable: header('notable'), keystone: header('keystone'), jewel: header('jewel') },
-      separator: 'separator',
     },
   },
   anointments: {

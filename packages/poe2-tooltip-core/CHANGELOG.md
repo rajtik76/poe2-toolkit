@@ -11,7 +11,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 - `buildTooltip(input, data)`: the tooltip of a passive tree node or a keyword
   popup, ready to draw (#40). The title and the stat lines with their keyword
   links, the flavour text, the items that anoint the node, each run of text in the game's colour, the header art of
-  the node's kind and the separator between sections. A linked word carries the
+  the node's kind. A linked word carries the
   key of its popup, which the same call builds.
 - `markupLines`: reads the game's text markup (`[Key|Shown]`, `<tag>{...}`,
   `<rgb(...)>{...}`) into lines of styled spans.

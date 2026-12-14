@@ -1,6 +1,6 @@
 /**
  * Draws a {@link Tooltip} from `@poe2-toolkit/tooltip-core`: the header art with the title over it, the sections with
- * the separator art between them, every run of text in its colour, and a keyword's popup while the pointer or the
+ * a gap between them, every run of text in its colour, and a keyword's popup while the pointer or the
  * focus is on the word. It places nothing: where the tooltip sits on the page is the app's.
  *
  * Every visual choice reads a CSS variable first, so an app restyles it from its own stylesheet:
@@ -18,7 +18,7 @@ export interface TooltipViewProps {
   /** What the tooltip was built from: its colours, and the keyword popups a linked word opens. */
   data: TooltipData;
   /**
-   * The URL of an image's PNG, given a UI sprite name (the header, the separator) or a DDS path (an anointment item's
+   * The URL of an image's PNG, given a UI sprite name (the header) or a DDS path (an anointment item's
    * icon). The extractor names each file `iconFile(reference)` from `@poe2-toolkit/ggpk`.
    */
   artUrl: (sprite: string) => string;
@@ -37,7 +37,7 @@ export function spanColour(colour: string, data: TooltipData): string {
 export function TooltipView({ tooltip, data, artUrl, children, className }: TooltipViewProps) {
   const sections = tooltip.sections.map((section, index) => (
     <div key={index} className="poe2-tooltip__section">
-      {index > 0 && <Separator sprite={tooltip.separator} artUrl={artUrl} />}
+      {index > 0 && <div className="poe2-tooltip__gap" style={GAP} />}
       {section.map((line, lineIndex) => (
         <LineView key={lineIndex} line={line} data={data} artUrl={artUrl} />
       ))}
@@ -87,14 +87,6 @@ function Header({ tooltip, data, artUrl }: { tooltip: Tooltip; data: TooltipData
       <div style={{ ...MIDDLE, backgroundImage: `url("${artUrl(middle)}")` }}>{title}</div>
       <img aria-hidden alt="" src={artUrl(right)} style={CAP} />
     </div>
-  );
-}
-
-function Separator({ sprite, artUrl }: { sprite: string | null; artUrl: TooltipViewProps['artUrl'] }) {
-  return sprite ? (
-    <img className="poe2-tooltip__separator" aria-hidden alt="" src={artUrl(sprite)} style={SEPARATOR} />
-  ) : (
-    <div className="poe2-tooltip__separator" style={GAP} />
   );
 }
 
@@ -195,8 +187,6 @@ const ANOINTMENT: CSSProperties = { display: 'inline-flex', gap: '0.15em' };
 const ANOINTMENT_ICON: CSSProperties = { height: '1.3em', width: 'auto' };
 
 const BODY: CSSProperties = { padding: '0.5em 1em 0.75em' };
-
-const SEPARATOR: CSSProperties = { display: 'block', width: '100%', height: 'auto', margin: '0.4em 0' };
 
 const GAP: CSSProperties = { height: '0.6em' };
 

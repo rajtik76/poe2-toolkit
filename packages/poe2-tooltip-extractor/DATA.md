@@ -68,8 +68,11 @@ of a texture, and the index gives it. A passive header has three sprites per kin
 
 ```
 Art/2DArt/UIImages/InGame/{Normal,Notable,Keystone,Jewel}PassiveHeader{Left,Middle,Right}
-Art/2DArt/UIImages/InGame/PassiveSkillScreenPassivePopupSeparator
 ```
+
+The index also has a `PassiveSkillScreenPassivePopupSeparator`. GGG's own web tree
+draws no line between a keystone's stats and its flavour text, only a gap, so the
+toolkit leaves it out.
 
 The index has more passive headers the toolkit does not use: `Ascendancy`, `Oracle*`,
 `Mastery` (PoE1's), `BreachTree*`, and 4K copies of each. Which header a node
