@@ -1,3 +1,5 @@
+import { buildTooltip } from '@poe2-toolkit/tooltip-core';
+import { TooltipView } from '@poe2-toolkit/tooltip-react';
 import { classifyNode } from '@poe2-toolkit/tree-core';
 import type { BuildAllocation, PlacedConnection, PlacedEffect, PlacedNode, TreeNode } from '@poe2-toolkit/tree-core';
 import type { GggTreeJson } from '@poe2-toolkit/tree-core/ggg';
@@ -10,7 +12,9 @@ import { ImageStrip } from '../inspector/ImageStrip';
 import type { StripImage } from '../inspector/ImageStrip';
 import { DetailHead, DetailPanel, STAGE_TABS, StageTabs } from '../inspector/StagePanel';
 import { StatBlock } from '../inspector/StatBlock';
+import { nodeTooltipHref } from '../tooltips/urlState';
 import { codeSample } from './codeSample';
+import type { TooltipKit } from './HoverTooltip';
 
 /** One node at each stage it passes through. */
 export interface NodeStages {
@@ -33,10 +37,12 @@ export interface NodePanelProps {
   sprites: readonly StripImage[];
   patch: string;
   allocation: BuildAllocation;
+  /** The tooltip data; without it the panel lists the stat lines as plain text. */
+  tooltips: TooltipKit | null;
   onHide: () => void;
 }
 
-export function NodePanel({ stages, sprites, patch, allocation, onHide }: NodePanelProps) {
+export function NodePanel({ stages, sprites, patch, allocation, tooltips, onHide }: NodePanelProps) {
   let body: ReactNode;
 
   if (stages === null) {
@@ -64,7 +70,16 @@ export function NodePanel({ stages, sprites, patch, allocation, onHide }: NodePa
           title={stages.shown?.name ?? `Node ${stages.skill}`}
           onHide={onHide}
         >
-          <StatBlock label="Stats · game text" stats={stages.shown?.stats ?? []} />
+          {tooltips !== null && stages.shown !== undefined ? (
+            <div className="panel-tooltip">
+              <TooltipView tooltip={buildTooltip({ kind: 'node', node: stages.shown }, tooltips.data)} data={tooltips.data} artUrl={tooltips.artUrl} />
+              <a className="panel-tooltip-link" href={nodeTooltipHref(stages.skill)}>
+                Open in Tooltips
+              </a>
+            </div>
+          ) : (
+            <StatBlock label="Stats · game text" stats={stages.shown?.stats ?? []} />
+          )}
         </DetailHead>
         <StageTabs
           tabs={STAGE_TABS}

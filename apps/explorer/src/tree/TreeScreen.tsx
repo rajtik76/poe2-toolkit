@@ -1,13 +1,16 @@
+import { useTooltipPin } from '@poe2-toolkit/tooltip-react';
 import { buildScene, hubArt, nodeBounds, shownNode } from '@poe2-toolkit/tree-core';
 import type { BuildAllocation, NodeKind, WorldRect } from '@poe2-toolkit/tree-core';
 import { centreSprites, TreeView } from '@poe2-toolkit/tree-react';
 import type { HighlightStyle, RenderResources } from '@poe2-toolkit/tree-react';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { defaultClassId } from '../data/classes';
 import { atlasUrl, centreArtUrl } from '../data/treeBundle';
 import type { TreeSource } from '../data/treeBundle';
 import { SheetScreen } from '../shell/SheetScreen';
 import { useDebounced } from '../ui/useDebounced';
+import { HoverTooltip } from './HoverTooltip';
+import type { TooltipKit } from './HoverTooltip';
 import { masteryKey, withLitMasteries } from './litMasteries';
 import { NodePanel } from './NodePanel';
 import type { NodeStages } from './NodePanel';
@@ -34,9 +37,18 @@ export interface TreeScreenProps {
   initialNode: number | null;
   /** Reports the selection, to keep it in the URL. */
   onSelect: (skill: number | null) => void;
+  /** The tooltip data, once loaded: the hover tooltip and the panel's tooltip need it, and draw nothing without it. */
+  tooltips: TooltipKit | null;
 }
 
-export function TreeScreen({ source, base, resources, initialNode, onSelect }: TreeScreenProps) {
+/** The node under the pointer, where the pointer is and the size of the area it is in. */
+interface Hover {
+  skill: number;
+  pointer: { x: number; y: number };
+  area: { w: number; h: number };
+}
+
+export function TreeScreen({ source, base, resources, initialNode, onSelect, tooltips }: TreeScreenProps) {
   const { raw, data, patch, classes } = source;
   const [classId, setClassId] = useState(() => defaultClassId(classes));
   const [ascendId, setAscendId] = useState<string | undefined>(undefined);
@@ -45,6 +57,9 @@ export function TreeScreen({ source, base, resources, initialNode, onSelect }: T
   const [query, setQuery] = useState('');
   const [kinds, setKinds] = useState<ReadonlySet<NodeKind>>(new Set());
   const [selected, setSelected] = useState(initialNode);
+  const [hover, setHover] = useState<Hover | null>(null);
+  const pin = useTooltipPin();
+  const area = useRef<HTMLDivElement>(null);
 
   const allocation = useMemo<BuildAllocation>(
     () => ({ classId, ...(ascendId !== undefined && { ascendId }), allocated: [] }),
@@ -116,6 +131,28 @@ export function TreeScreen({ source, base, resources, initialNode, onSelect }: T
     return node && resources ? nodeSprites(node, effects.get(node.skill), resources, atlasUrl(base)) : [];
   }, [selected, placed, effects, resources, base]);
 
+  // While held, the tooltip stays put whatever the pointer passes over; let go, it follows the next node again.
+  const hovered = (skill: number | null, screen?: { x: number; y: number }) => {
+    if (pin.held) {
+      return;
+    }
+
+    setHover(
+      skill === null || screen === undefined
+        ? null
+        : { skill, pointer: screen, area: { w: area.current!.clientWidth, h: area.current!.clientHeight } },
+    );
+  };
+  const hoveredNode = hover === null ? undefined : shownNode(data, hover.skill, allocation);
+  // The cross closes a pinned tooltip at once, rather than at the pointer's next node.
+  const togglePin = () => {
+    if (pin.pinned) {
+      setHover(null);
+    }
+
+    pin.toggle();
+  };
+
   const select = (skill: number) => {
     setSelected(skill);
     onSelect(skill);
@@ -176,6 +213,7 @@ export function TreeScreen({ source, base, resources, initialNode, onSelect }: T
         ),
       }}
       canvas={
+        <div ref={area} className="tree-area">
         <TreeView
           scene={drawnScene}
           {...(art && resources !== null && { resources })}
@@ -188,11 +226,18 @@ export function TreeScreen({ source, base, resources, initialNode, onSelect }: T
           debugIds={ids}
           wheelZoom
           onNodeClick={select}
+          onNodeHover={hovered}
         />
+        {hover !== null && hoveredNode !== undefined && tooltips !== null && (
+          <HoverTooltip node={hoveredNode} pointer={hover.pointer} area={hover.area} kit={tooltips} pin={pin} onPin={togglePin} />
+        )}
+        </div>
       }
       right={{
         label: 'detail panel',
-        content: (hide) => <NodePanel stages={stages} sprites={sprites} patch={patch} allocation={allocation} onHide={hide} />,
+        content: (hide) => (
+          <NodePanel stages={stages} sprites={sprites} patch={patch} allocation={allocation} tooltips={tooltips} onHide={hide} />
+        ),
       }}
     />
   );

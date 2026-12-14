@@ -25,6 +25,7 @@ describe('NodePanel', () => {
         patch="1.0.0.2"
         allocation={allocation}
         onHide={() => undefined}
+        tooltips={null}
       />,
     );
 
@@ -62,6 +63,7 @@ describe('NodePanel sprites', () => {
         sprites={[{ name: 'notableActive:Art/a.dds', src: '/d/assets/skills.png', crop: { x: 10, y: 20, w: 30, h: 40, width: 512, height: 256 } }]}
         patch="1.0.0.2"
         allocation={{ classId: 0, allocated: [] }}
+        tooltips={null}
         onHide={() => undefined}
       />,
     );
