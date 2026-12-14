@@ -3,7 +3,7 @@ import { Footer, SheetNav } from './SheetNav';
 import type { SheetKey } from './sheets';
 
 /** The page around every sheet: the grid, the framed sheet with its nav on top, and the footer under the frame. */
-export function Page({ sheet, patch, children }: { sheet: SheetKey; patch: string | null; children: ReactNode }) {
+export function Page({ sheet, patch, children }: { sheet: SheetKey | null; patch: string | null; children: ReactNode }) {
   return (
     <div className="page">
       <div className="sheet">

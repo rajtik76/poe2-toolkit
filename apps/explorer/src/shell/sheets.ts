@@ -21,6 +21,11 @@ export function sheetOf(key: SheetKey): BuiltSheet {
   return SHEETS.find((sheet): sheet is BuiltSheet => sheet.key === key)!;
 }
 
+/** Whether a query string asks for the legal page (`?sheet=legal`), which is no sheet of the set. */
+export function isLegal(search: string): boolean {
+  return new URLSearchParams(search).get(SHEET_PARAM) === 'legal';
+}
+
 /** The sheet a query string asks for (`?sheet=gems`); the tree when it names none or one not built. */
 export function readSheet(search: string): SheetKey {
   const value = new URLSearchParams(search).get(SHEET_PARAM);

@@ -12,6 +12,8 @@ coverage
 /.ggpk-extract/
 /.golden-fixtures/
 /apps/explorer/public/data/
+# Fontin's licence allows embedding it in a web page, not handing out its files: they stay out of the repo.
+/apps/explorer/public/fonts/
 
 # Defensive ignores in case anything is ever regenerated elsewhere in the tree:
 **/test/golden/

@@ -12,8 +12,9 @@ import { useTree } from './data/useTree';
 import { GemsScreen } from './gems/GemsScreen';
 import { readGemPick, withGemPick } from './gems/urlState';
 import type { GemPick } from './gems/urlState';
+import { LegalScreen } from './shell/LegalScreen';
 import { LoadNotice, Page } from './shell/Page';
-import { readSheet } from './shell/sheets';
+import { isLegal, readSheet } from './shell/sheets';
 import type { SheetKey } from './shell/sheets';
 import { TooltipsScreen } from './tooltips/TooltipsScreen';
 import { readTooltipPick, withTooltipPick } from './tooltips/urlState';
@@ -129,6 +130,14 @@ function TooltipsSheet({ base, fetchers }: { base: string; fetchers: Fetchers })
 
 /** The explorer: each sheet loads only the data it shows, from its own folder under `base`. */
 export function App({ base, fetchers }: { base: string; fetchers: Fetchers }) {
+  if (isLegal(window.location.search)) {
+    return (
+      <Page sheet={null} patch={null}>
+        <LegalScreen />
+      </Page>
+    );
+  }
+
   const sheet = readSheet(window.location.search);
 
   if (sheet === 'gems') {

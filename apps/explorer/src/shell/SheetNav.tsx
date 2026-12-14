@@ -1,11 +1,12 @@
 import { ExternalLink, NEW_TAB } from '../ui/ExternalLink';
 import { Label } from '../ui/Label';
 import { Numbered } from '../ui/Numbered';
-import { AUTHOR_SITE, TOOLKIT_REPO } from './links';
+import { AUTHOR_SITE, LEGAL_HREF, TOOLKIT_REPO } from './links';
 import { SHEETS } from './sheets';
 import type { SheetKey } from './sheets';
 
-export function SheetNav({ patch, current }: { patch: string | null; current: SheetKey }) {
+/** The nav on top: the product, the sheets (none current on a page that is no sheet), the patch. */
+export function SheetNav({ patch, current }: { patch: string | null; current: SheetKey | null }) {
   return (
     <nav className="sheet-nav" aria-label="Sheets">
       <div className="product">
@@ -45,7 +46,10 @@ export function Footer() {
         <span>
           Source: <ExternalLink href={TOOLKIT_REPO}>poe2-toolkit on GitHub</ExternalLink>
         </span>
-        <span>Game data and art belong to Grinding Gear Games. Not affiliated with or endorsed by Grinding Gear Games.</span>
+        <span>
+          Game data and art belong to Grinding Gear Games. Not affiliated with or endorsed by Grinding Gear Games.{' '}
+          <a href={LEGAL_HREF}>Legal</a>
+        </span>
       </div>
       <a href={AUTHOR_SITE} className="made-by" {...NEW_TAB}>
         Made by <img src="brand/rajtmajer-wordmark-white.svg" alt="Vladislav Rajtmajer" height={20} />

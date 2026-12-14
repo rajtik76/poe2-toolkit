@@ -89,6 +89,20 @@ describe('App', () => {
     expect(host.querySelector('.patch .value')?.textContent).toBe('1.0.0.2');
     expect(host.querySelector('.sheet-tab[aria-current=page]')?.textContent).toBe('01 Tree');
     expect(host.querySelectorAll('.sheet-tab[aria-disabled=true]')).toHaveLength(2);
+    expect(host.querySelector('.site-footer a[href="./?sheet=legal"]')?.textContent).toBe('Legal');
+  });
+
+  it('shows the legal page, no sheet current: the game content, the fonts with their licence and author, the code', () => {
+    window.history.replaceState(null, '', '/?sheet=legal');
+    const host = render(<App base="/d" fetchers={fetchers({})} />);
+    const links = [...host.querySelectorAll('.legal a')].map((link) => link.getAttribute('href'));
+
+    expect(host.querySelector('.legal h1')?.textContent).toBe('Legal');
+    expect([...host.querySelectorAll('.legal h2')].map((heading) => heading.textContent)).toEqual(['Path of Exile 2 content', 'Fonts', 'The toolkit']);
+    expect(links).toEqual(['https://www.exljbris.nl', 'https://www.exljbris.com/eula.html', 'https://www.exljbris.com/fontin.html', 'https://github.com/rajtik76/poe2-toolkit']);
+    expect(host.querySelector('.sheet-tab[aria-current=page]')).toBeNull();
+    expect(host.querySelector('.patch')).toBeNull();
+    expect(host.querySelector('.site-footer')).not.toBeNull();
   });
 
   it('says how to generate the data when it does not load', async () => {

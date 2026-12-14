@@ -26,6 +26,33 @@
   padding: 2rem;
 }
 
+/* The legal page: plain prose on the sheet. */
+.legal {
+  overflow: auto;
+  max-width: 72ch;
+  padding: 2rem;
+  font: 14px/1.6 var(--sans);
+  color: var(--soft);
+}
+
+.legal h1 {
+  margin: 0 0 1.5rem;
+  font: 600 28px var(--display);
+  color: var(--paper);
+}
+
+.legal h2 {
+  margin: 1.5rem 0 0.5rem;
+  font: 11px var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.legal a {
+  color: var(--orange);
+}
+
 .notice code {
   font-family: var(--mono);
 }
@@ -915,17 +942,75 @@
   }
 }
 
-/* Tooltips: what tooltip-react draws, sized to the explorer. The game's Fontin is licensed, so a serif stands in. */
+/*
+ * Fontin by Jos Buivenga (exljbris), the Path of Exile UI typeface, free for commercial use under the exljbris Free Font
+ * License Agreement, which asks for the notice below beside the Font-Face embedding. The legal page links its author.
+ * Its files may not be handed out, so they are not in the repo: scripts/fetch-fonts.mjs downloads them before a build.
+ */
+/* A font by Jos Buivenga (exljbris) -> www.exljbris.com */
+@font-face {
+  font-family: Fontin;
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/fontin/Fontin-Regular.ttf') format('truetype');
+}
+
+@font-face {
+  font-family: Fontin;
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/fontin/Fontin-Italic.ttf') format('truetype');
+}
+
+@font-face {
+  font-family: Fontin;
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/fontin/Fontin-Bold.ttf') format('truetype');
+}
+
+@font-face {
+  font-family: 'Fontin SmallCaps';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/fontin/Fontin-SmallCaps.ttf') format('truetype');
+}
+
+/* Tooltips: what tooltip-react draws, in the game's Fontin, sized to the explorer. */
 .tree-area,
 .tooltip-stage,
-.panel-tooltip {
-  --poe2-tooltip-font: 'Georgia', serif;
+.panel-tooltip,
+.gem-tooltips {
+  --poe2-tooltip-font: Fontin, Georgia, serif;
   --poe2-tooltip-font-size: 14px;
+}
+
+.poe2-tooltip__title {
+  font-family: 'Fontin SmallCaps', Fontin, Georgia, serif;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 90%);
 }
 
 .poe2-tooltip[data-frame='notable'],
 .poe2-tooltip[data-frame='keystone'] {
   --poe2-tooltip-title-size: 19px;
+}
+
+/* A notable's and a keystone's title in the larger regular cut, as in game. */
+.poe2-tooltip:is([data-frame='notable'], [data-frame='keystone']) > .poe2-tooltip__header .poe2-tooltip__title {
+  font-family: Fontin, Georgia, serif;
+}
+
+/* The game sets a gem's tooltip in Fontin SmallCaps throughout, its italic text (the description) in Fontin's italic. */
+.poe2-tooltip[data-frame='gem'] {
+  --poe2-tooltip-font: 'Fontin SmallCaps', Fontin, Georgia, serif;
+}
+
+.poe2-tooltip[data-frame='gem'] .poe2-tooltip__line span[style*='italic'] {
+  font-family: Fontin, Georgia, serif;
 }
 
 .tree-area > .tree-view,
