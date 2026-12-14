@@ -34,7 +34,7 @@ const tooltip = buildTooltip({ kind: 'node', node }, tooltipData);
 <TooltipView
   tooltip={tooltip}
   data={tooltipData}
-  artUrl={(sprite) => `/icons/${iconFile(sprite)}`}
+  artUrl={(reference) => `/icons/${iconFile(reference)}`}
 >
   {/* optional: the app's own content below the sections */}
 </TooltipView>
@@ -44,9 +44,11 @@ const tooltip = buildTooltip({ kind: 'node', node }, tooltipData);
 | --- | --- |
 | `tooltip` | what `buildTooltip` returned |
 | `data` | the tooltip data it was built from: the colours, and the keyword popups a linked word opens |
-| `artUrl` | the URL of a sprite's PNG. `tooltip-extractor` writes each as `iconFile(sprite)` |
+| `artUrl` | the URL of an image's PNG, given a UI sprite name or an anointment item's DDS path. `tooltip-extractor` writes each as `iconFile(reference)` |
 | `children` | the app's own content, drawn after the sections: a socketed jewel, a picker |
 | `className` | added to the root's `poe2-tooltip` |
+
+A notable's anointment items show as icons by the title, each named on hover.
 
 A keyword's popup is a `TooltipView` of its own, built with
 `buildTooltip({ kind: 'keyword', id })` when it opens and drawn below the word; its
@@ -69,8 +71,8 @@ from its own stylesheet, without a prop:
 
 The root carries `data-frame` (`normal`, `notable`, `keystone`, `jewel`), so a
 stylesheet can size a notable's title as the game does. The parts have class
-names: `poe2-tooltip__header`, `__title`, `__body`, `__section`, `__line`,
-`__separator`, `__keyword`, `__popup`.
+names: `poe2-tooltip__header`, `__title`, `__anointment`, `__body`, `__section`,
+`__line`, `__separator`, `__keyword`, `__popup`.
 
 ## License
 

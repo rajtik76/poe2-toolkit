@@ -9,7 +9,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 ### Added
 
 - `TooltipView`: draws a tooltip from `@poe2-toolkit/tooltip-core` with the
-  game's header and separator art, each run of text in the game's colour, and a
+  game's header and separator art, a notable's anointment items by the title,
+  each run of text in the game's colour, and a
   keyword's popup while the pointer or the focus is on the word (#40). Colours,
   font, background and sizes are CSS variables; the app's own content goes in
   as children.

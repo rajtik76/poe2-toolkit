@@ -23,6 +23,7 @@ const DATA: TooltipData = {
       separator: 'separator',
     },
   },
+  anointments: { Ire: { name: 'Diluted Liquid Ire', icon: 'Art/Ire.dds' } },
 };
 
 const artUrl = (sprite: string): string => `/art/${sprite}.png`;
@@ -37,6 +38,7 @@ const NODE: Tooltip = buildTooltip(
       stats: ['20% increased Damage with Hits'],
       statsMarkup: ['20% increased Damage with [Hit|Hits]'],
       flavourText: 'Old words',
+      recipe: ['Ire'],
     },
   },
   DATA,
@@ -67,12 +69,21 @@ describe('TooltipView', () => {
     render(NODE);
 
     expect(q('.poe2-tooltip').dataset['frame']).toBe('notable');
-    expect([...host.querySelectorAll('.poe2-tooltip__header img')].map((img) => img.getAttribute('src'))).toEqual([
+    expect([...host.querySelectorAll('.poe2-tooltip__header > img')].map((img) => img.getAttribute('src'))).toEqual([
       '/art/notable-left.png',
       '/art/notable-right.png',
     ]);
     expect(q('.poe2-tooltip__header div').style.backgroundImage).toBe('url("/art/notable-middle.png")');
     expect(q('.poe2-tooltip__title').textContent).toBe('Heavy Blow');
+  });
+
+  it('shows the anointment items by the title, named on hover', () => {
+    render(NODE);
+
+    const icon = q('.poe2-tooltip__anointment img');
+    expect(icon.getAttribute('src')).toBe('/art/Art/Ire.dds.png');
+    expect(icon.getAttribute('title')).toBe('Diluted Liquid Ire');
+    expect(host.querySelectorAll('.poe2-tooltip__anointment img')).toHaveLength(1);
   });
 
   it('colours each run through its CSS variable and styles the flavour text', () => {
@@ -142,6 +153,7 @@ describe('TooltipView', () => {
       title: [{ text: 'T', colour: 'title' }],
       sections: [[[{ text: 'a', colour: 'magic', bold: true, underline: true }]], [[{ text: 'b', colour: 'rgb(1, 2, 3)' }]]],
       separator: null,
+      anointment: [],
     });
 
     expect(q('div.poe2-tooltip__separator')).not.toBeNull();
@@ -154,7 +166,7 @@ describe('TooltipView', () => {
 
 describe('TooltipView without sections', () => {
   it('draws no body for a node with nothing to say, unless the app adds content', () => {
-    const socket = { frame: 'jewel' as const, header: DATA.art.passive.headers.jewel, title: [{ text: 'Jewel Socket', colour: 'skillpopuptitle' }], sections: [], separator: 'separator' };
+    const socket = { frame: 'jewel' as const, header: DATA.art.passive.headers.jewel, title: [{ text: 'Jewel Socket', colour: 'skillpopuptitle' }], sections: [], separator: 'separator', anointment: [] };
 
     render(socket);
     expect(q('.poe2-tooltip__body')).toBeNull();

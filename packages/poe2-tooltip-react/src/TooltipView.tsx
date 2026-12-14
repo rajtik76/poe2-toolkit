@@ -17,7 +17,10 @@ export interface TooltipViewProps {
   tooltip: Tooltip;
   /** What the tooltip was built from: its colours, and the keyword popups a linked word opens. */
   data: TooltipData;
-  /** The URL of a sprite's PNG. The extractor names each file `iconFile(sprite)` from `@poe2-toolkit/ggpk`. */
+  /**
+   * The URL of an image's PNG, given a UI sprite name (the header, the separator) or a DDS path (an anointment item's
+   * icon). The extractor names each file `iconFile(reference)` from `@poe2-toolkit/ggpk`.
+   */
   artUrl: (sprite: string) => string;
   /** The app's own content, drawn below the sections: a socketed jewel, a picker. */
   children?: ReactNode;
@@ -62,6 +65,13 @@ function Header({ tooltip, data, artUrl }: { tooltip: Tooltip; data: TooltipData
   const title = (
     <div className="poe2-tooltip__title" style={TITLE}>
       <LineView line={tooltip.title} data={data} artUrl={artUrl} />
+      {tooltip.anointment.length > 0 && (
+        <span className="poe2-tooltip__anointment" style={ANOINTMENT}>
+          {tooltip.anointment.map((item, index) => (
+            <img key={index} alt={item.name} title={item.name} src={artUrl(item.icon)} style={ANOINTMENT_ICON} />
+          ))}
+        </span>
+      )}
     </div>
   );
 
@@ -171,7 +181,18 @@ const MIDDLE: CSSProperties = {
   backgroundRepeat: 'no-repeat',
 };
 
-const TITLE: CSSProperties = { textAlign: 'center', fontSize: '1.2em', whiteSpace: 'nowrap' };
+const TITLE: CSSProperties = {
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  gap: '0.6em',
+  fontSize: '1.2em',
+  whiteSpace: 'nowrap',
+};
+
+const ANOINTMENT: CSSProperties = { display: 'inline-flex', gap: '0.15em' };
+
+const ANOINTMENT_ICON: CSSProperties = { height: '1.3em', width: 'auto' };
 
 const BODY: CSSProperties = { padding: '0.5em 1em 0.75em' };
 
