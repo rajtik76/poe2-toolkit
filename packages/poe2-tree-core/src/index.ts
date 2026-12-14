@@ -94,6 +94,7 @@ export type { VariantChoices } from './scene/variants.js';
 export type { AllocationOutcome, TreeGraph, WeaponSetAllocation } from './scene/allocate.js';
 export { placeConnection } from './scene/connections.js';
 export { classifyNode, nodeTargetSize } from './scene/nodeSize.js';
+export type { NodeKindFlags } from './scene/nodeSize.js';
 export type { NodeSize } from './scene/nodeSize.js';
 
 // Source adapters live in subpaths (e.g. `@poe2-toolkit/tree-core/ggg`) to keep this entry point source-agnostic.

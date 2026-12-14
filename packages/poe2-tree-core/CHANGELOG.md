@@ -17,6 +17,10 @@ follow [Semantic Versioning](https://semver.org/).
   and lines of the override or pick they show, and its anointment `recipe`: an
   override no longer shows the base node's recipe.
 
+- `classifyNode` takes only the flags it reads (`NodeKindFlags`), so a node known
+  outside the tree (a planner's reference to a notable) is classified too. A
+  `TreeNode` still fits.
+
 ### Fixed
 
 - A name with GGG markup (`[Jewel] Socket`, as GGG's own export writes it) is

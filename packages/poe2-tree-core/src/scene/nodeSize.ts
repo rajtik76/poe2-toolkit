@@ -8,7 +8,13 @@ export interface NodeSize {
   effect: number;
 }
 
-export function classifyNode(node: TreeNode): NodeKind {
+/** The flags {@link classifyNode} reads: a whole {@link TreeNode}, or only these, for a node known outside the tree. */
+export type NodeKindFlags = Pick<
+  TreeNode,
+  'isAscendancyStart' | 'ascendancyName' | 'isJewelSocket' | 'isNotable' | 'isMastery' | 'isKeystone' | 'classesStart' | 'isAttribute'
+>;
+
+export function classifyNode(node: NodeKindFlags): NodeKind {
   if (node.isAscendancyStart) {
     return 'ascendancyStart';
   }
