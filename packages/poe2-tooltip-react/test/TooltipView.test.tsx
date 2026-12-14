@@ -139,6 +139,18 @@ describe('TooltipView', () => {
   });
 });
 
+describe('TooltipView without sections', () => {
+  it('draws no body for a node with nothing to say, unless the app adds content', () => {
+    const socket = { frame: 'jewel' as const, header: DATA.art.passive.headers.jewel, title: [{ text: 'Jewel Socket', colour: 'skillpopuptitle' }], sections: [], separator: 'separator' };
+
+    render(socket);
+    expect(q('.poe2-tooltip__body')).toBeNull();
+
+    render(socket, { children: <p>Empty</p> });
+    expect(q('.poe2-tooltip__body').textContent).toBe('Empty');
+  });
+});
+
 describe('spanColour', () => {
   it('reads a tag through its CSS variable and keeps a spelled-out colour', () => {
     expect(spanColour('magic', DATA)).toBe('var(--poe2-tooltip-colour-magic, #8888ff)');

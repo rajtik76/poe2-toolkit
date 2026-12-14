@@ -48,10 +48,12 @@ export function TooltipView({ tooltip, data, artUrl, children, className }: Tool
       style={ROOT}
     >
       <Header tooltip={tooltip} data={data} artUrl={artUrl} />
-      <div className="poe2-tooltip__body" style={BODY}>
-        {sections}
-        {children}
-      </div>
+      {(sections.length > 0 || children) && (
+        <div className="poe2-tooltip__body" style={BODY}>
+          {sections}
+          {children}
+        </div>
+      )}
     </div>
   );
 }
