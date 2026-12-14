@@ -4,8 +4,8 @@ import type { RgbaImage } from '@poe2-toolkit/ggpk';
 import { describe, expect, it } from 'vitest';
 
 import {
-  buildAnointments, buildKeywords, buildStrings, buildTooltipIcons, extractTooltips, parseMarkupColours, parseMarkupImages, TOOLTIP_ART,
-  UI_SETTINGS_PATH,
+  buildAnointments, buildKeywords, buildStrings, buildTooltipIcons, extractTooltips, parseMarkupColours, parseMarkupImages, readMarkupColours,
+  TOOLTIP_ART, UI_SETTINGS_PATH,
 } from '../src/index.js';
 import type { TooltipSource } from '../src/index.js';
 
@@ -78,6 +78,12 @@ describe('parseMarkupColours', () => {
 
   it('throws without the block', () => {
     expect(() => parseMarkupColours('<Props id="PathOfExile"/>')).toThrow('no MarkupColours block');
+  });
+});
+
+describe('readMarkupColours', () => {
+  it("reads the colours from the patch's uisettings.xml", async () => {
+    expect(await readMarkupColours(source())).toEqual(parseMarkupColours(XML));
   });
 });
 
