@@ -1,0 +1,64 @@
+import { describe, expect, it } from 'vitest';
+
+import { markupLines } from '../src/index.js';
+import { DATA } from './fixture.js';
+
+describe('markupLines', () => {
+  it('reads plain text as one run in the given colour', () => {
+    expect(markupLines('20% increased maximum Life', 'magic', DATA)).toEqual([[{ text: '20% increased maximum Life', colour: 'magic' }]]);
+  });
+
+  it('links a keyword the data has a popup for, by its key, showing the text after the pipe', () => {
+    expect(markupLines('Ignite on [Hit|Hits], [Fire] and [Shock|Shocks]', 'magic', DATA)).toEqual([
+      [
+        { text: 'Ignite on ', colour: 'magic' },
+        { text: 'Hits', colour: 'magic', keyword: 'Hit' },
+        { text: ', ', colour: 'magic' },
+        { text: 'Fire', colour: 'magic', keyword: 'Fire' },
+        // No popup for Shock in the data: plain text, joined with its neighbours.
+        { text: ' and Shocks', colour: 'magic' },
+      ],
+    ]);
+  });
+
+  it('colours and styles the text inside a tag, nested tags included', () => {
+    expect(markupLines('Grants Skill: <underline>{Into <fire>{the [Fire]}}', 'magic', DATA)).toEqual([
+      [
+        { text: 'Grants Skill: ', colour: 'magic' },
+        { text: 'Into ', colour: 'magic', underline: true },
+        { text: 'the ', colour: 'fire', underline: true },
+        { text: 'Fire', colour: 'fire', underline: true, keyword: 'Fire' },
+      ],
+    ]);
+  });
+
+  it('knows the italic and bold tags and a spelled-out rgb colour', () => {
+    expect(markupLines('<i>{a}<b>{b}<rgb(1,2,3)>{c}', 'magic', DATA)).toEqual([
+      [
+        { text: 'a', colour: 'magic', italic: true },
+        { text: 'b', colour: 'magic', bold: true },
+        { text: 'c', colour: 'rgb(1,2,3)' },
+      ],
+    ]);
+  });
+
+  it('leaves a tag it does not know as plain text in the surrounding style', () => {
+    expect(markupLines('<smaller>{x} y', 'magic', DATA)).toEqual([[{ text: 'x y', colour: 'magic' }]]);
+  });
+
+  it('keeps a bracket or angle bracket that opens no markup', () => {
+    expect(markupLines('a < b [c', 'magic', DATA)).toEqual([[{ text: 'a < b [c', colour: 'magic' }]]);
+  });
+
+  it('splits lines, a CRLF as one break, and gives an empty line no runs', () => {
+    expect(markupLines('one\r\n\r\ntwo', 'valuedefault', DATA, { italic: true })).toEqual([
+      [{ text: 'one', colour: 'valuedefault', italic: true }],
+      [],
+      [{ text: 'two', colour: 'valuedefault', italic: true }],
+    ]);
+  });
+
+  it('ends an unclosed tag at the end of the line', () => {
+    expect(markupLines('<fire>{burn', 'magic', DATA)).toEqual([[{ text: 'burn', colour: 'fire' }]]);
+  });
+});

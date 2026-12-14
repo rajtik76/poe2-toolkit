@@ -1,0 +1,77 @@
+import type { TreeNode } from '@poe2-toolkit/tree-core';
+
+/** What every tooltip is built from: the output of `@poe2-toolkit/tooltip-extractor`. */
+export interface TooltipData {
+  /**
+   * The game's text colours by markup tag (`magic`, `default`, `skillpopuptitle`, ...), as CSS colours. From
+   * `<Props id="MarkupColours">` in `metadata/ui/uisettings.xml`.
+   */
+  colours: Record<string, string>;
+  /** The game's keyword popups (`KeywordPopups`) by `Id`, the key a link in the text names (`[Hit|Hits]` -> `Hit`). */
+  keywords: Record<string, Keyword>;
+  /** UI sprite names of the tooltip art. The extractor decodes each to a PNG named by `iconFile` from `@poe2-toolkit/ggpk`. */
+  art: TooltipArt;
+}
+
+export interface Keyword {
+  /** The popup's title: "Totems". */
+  term: string;
+  /** The popup's text, with the game's markup kept: it links further keywords. Paragraphs are split by a blank line. */
+  definition: string;
+}
+
+/** The passive tree headers: one per kind of node that has art of its own. */
+export type PassiveFrame = 'normal' | 'notable' | 'keystone' | 'jewel';
+
+/** A header drawn as a left cap, a middle strip stretched to the tooltip's width, and a right cap. */
+export interface HeaderArt {
+  left: string;
+  middle: string;
+  right: string;
+}
+
+export interface TooltipArt {
+  passive: {
+    headers: Record<PassiveFrame, HeaderArt>;
+    /** The line between the sections of a passive tooltip. */
+    separator: string;
+  };
+}
+
+/** A run of text in one style. */
+export interface Span {
+  text: string;
+  /**
+   * A key of {@link TooltipData.colours}, or a CSS colour the markup spells out itself (`<rgb(255,0,0)>{...}`). A renderer
+   * looks the key up and uses the value as it is when it is not one.
+   */
+  colour: string;
+  /** The word links this keyword popup: underline it and open `buildTooltip({ kind: 'keyword', id })`. */
+  keyword?: string;
+  underline?: true;
+  italic?: true;
+  bold?: true;
+}
+
+/** One line of a tooltip. An empty line is a gap between paragraphs. */
+export type Line = Span[];
+
+/** A tooltip, ready to draw: what it says, in which colours, and with which art. */
+export interface Tooltip {
+  /** The header's kind (`'notable'`), so a renderer can size the title by it; `null` when the tooltip has no header art. */
+  frame: PassiveFrame | null;
+  /** The header art, `null` without one. */
+  header: HeaderArt | null;
+  title: Line;
+  /** Groups of lines; a renderer draws {@link Tooltip.separator} between two of them. */
+  sections: Line[][];
+  /** Sprite name of the line between sections, `null` for a plain gap. */
+  separator: string | null;
+}
+
+/** What {@link buildTooltip} is given. */
+export type TooltipInput =
+  /** A passive tree node, as `tree-core`'s `shownNode` gives it (the override or pick a build shows). */
+  | { kind: 'node'; node: TreeNode }
+  /** A keyword popup, by the key a {@link Span.keyword} carries. */
+  | { kind: 'keyword'; id: string };

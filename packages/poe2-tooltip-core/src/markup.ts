@@ -1,0 +1,121 @@
+/**
+ * Reads the game's text markup into styled runs: `[Key|Shown]` and `[Key]` link a keyword popup, `<tag>{text}` colours
+ * or styles the text inside (tags nest), `<rgb(r,g,b)>{text}` spells the colour out.
+ */
+
+import type { Line, Span, TooltipData } from './types.js';
+
+type Style = Omit<Span, 'text' | 'keyword'>;
+
+const STYLE_TAGS: Readonly<Record<string, 'underline' | 'italic' | 'bold'>> = {
+  underline: 'underline',
+  italic: 'italic',
+  i: 'italic',
+  I: 'italic',
+  bold: 'bold',
+  b: 'bold',
+};
+
+const OPEN_TAG = /^<([A-Za-z_]+)(?:\(([^)]*)\))?>\{/;
+
+/** Splits on line breaks (a CRLF counts as one) and reads each line in `colour`, plus any `style` flags. */
+export function markupLines(text: string, colour: string, data: TooltipData, style: Omit<Style, 'colour'> = {}): Line[] {
+  return text.replace(/\r/g, '').split('\n').map((line) => markupLine(line, { ...style, colour }, data));
+}
+
+function markupLine(text: string, style: Style, data: TooltipData): Line {
+  return merge(read(text, 0, style, data, false).spans);
+}
+
+function read(text: string, start: number, style: Style, data: TooltipData, inTag: boolean): { spans: Span[]; end: number } {
+  const spans: Span[] = [];
+  let i = start;
+  let plain = '';
+  const flush = (): void => {
+    if (plain) {
+      spans.push({ ...style, text: plain });
+      plain = '';
+    }
+  };
+
+  while (i < text.length) {
+    const char = text[i]!;
+
+    if (inTag && char === '}') {
+      flush();
+
+      return { spans, end: i + 1 };
+    }
+
+    const link = char === '[' ? text.indexOf(']', i) : -1;
+
+    if (link > i) {
+      flush();
+      spans.push(linkSpan(text.slice(i + 1, link), style, data));
+      i = link + 1;
+      continue;
+    }
+
+    const tag = char === '<' ? OPEN_TAG.exec(text.slice(i)) : null;
+
+    if (tag) {
+      flush();
+      const inner = read(text, i + tag[0].length, tagStyle(style, tag[1]!, tag[2], data), data, true);
+      spans.push(...inner.spans);
+      i = inner.end;
+      continue;
+    }
+
+    plain += char;
+    i += 1;
+  }
+
+  flush();
+
+  return { spans, end: i };
+}
+
+function linkSpan(inner: string, style: Style, data: TooltipData): Span {
+  const pipe = inner.indexOf('|');
+  const key = pipe === -1 ? inner : inner.slice(0, pipe);
+  const shown = pipe === -1 ? inner : inner.slice(pipe + 1);
+
+  // A link the data has no popup for reads as plain text: nothing would open.
+  return key in data.keywords ? { ...style, text: shown, keyword: key } : { ...style, text: shown };
+}
+
+function tagStyle(style: Style, tag: string, args: string | undefined, data: TooltipData): Style {
+  const flag = STYLE_TAGS[tag];
+
+  if (flag) {
+    return { ...style, [flag]: true };
+  }
+
+  if (tag === 'rgb' && args !== undefined) {
+    return { ...style, colour: `rgb(${args})` };
+  }
+
+  // A tag that is neither a style nor a colour the data knows leaves the text as it was.
+  return tag in data.colours ? { ...style, colour: tag } : style;
+}
+
+/** Joins neighbouring runs of one style, which a tag around plain text leaves split. */
+function merge(spans: Span[]): Span[] {
+  const merged: Span[] = [];
+
+  for (const span of spans) {
+    const last = merged.at(-1);
+
+    if (last && !last.keyword && !span.keyword && sameStyle(last, span)) {
+      last.text += span.text;
+    } else {
+      merged.push({ ...span });
+    }
+  }
+
+  return merged;
+}
+
+function sameStyle(a: Span, b: Span): boolean {
+  return a.colour === b.colour && a.underline === b.underline && a.italic === b.italic && a.bold === b.bold;
+}
