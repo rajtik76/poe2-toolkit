@@ -2,3 +2,5 @@
 
 export { spanColour, TooltipView } from './TooltipView.js';
 export type { TooltipViewProps } from './TooltipView.js';
+export { useTooltipPin } from './useTooltipPin.js';
+export type { TooltipPin } from './useTooltipPin.js';

@@ -47,16 +47,51 @@ const tooltip = buildTooltip({ kind: 'node', node }, tooltipData);
 | `artUrl` | the URL of an image's PNG, given a UI sprite name or an anointment item's DDS path. `tooltip-extractor` writes each as `iconFile(reference)` |
 | `children` | the app's own content, drawn after the sections: a socketed jewel, a picker |
 | `className` | added to the root's `poe2-tooltip` |
+| `pin` | `{ pinned, onToggle }`: draws the pin button, see below |
 
 A notable's anointment items show as icons by the title, each named on hover.
 The sections align as the tooltip says (`align`): a node's stats to the left, a
 keyword popup's text centred.
 
+## Keeping a tooltip open
+
+The game's way, also on GGG's web tree: while **Alt** is held (Option on a Mac)
+the tooltip holds still and takes the pointer, so its links and its pin can be
+reached. The pin keeps it open; once pinned it shows a cross, which closes it, as
+Escape does. `useTooltipPin()` keeps that state; the app moves the tooltip.
+
+```tsx
+import { TooltipView, useTooltipPin } from '@poe2-toolkit/tooltip-react';
+
+const pin = useTooltipPin();
+
+// pin.held: Alt is down or the tooltip is pinned. Stop moving it with the
+// pointer, keep it when the pointer leaves the node, and let the pointer onto it.
+<div style={{ pointerEvents: pin.held ? 'auto' : 'none', ...position }}>
+  <TooltipView tooltip={tooltip} data={tooltipData} artUrl={artUrl} pin={{ pinned: pin.pinned, onToggle: pin.toggle }} />
+</div>
+```
+
+| `useTooltipPin()` | |
+| --- | --- |
+| `frozen` | Alt is down; it lets go when Alt comes up or the window loses focus |
+| `pinned` | the pin was clicked |
+| `held` | `frozen` or `pinned` |
+| `toggle` | for the pin button: pins, or closes a pinned tooltip |
+| `unpin` | closes a pinned tooltip; Escape does too |
+
+The `pin` prop draws the button in the top-right corner with the game's art
+(`data.art.pin`): a pin, and a cross once pinned. Without the prop there is no
+button. Alt keeps its keydown from the browser, which would otherwise move the
+focus to the menu bar on Windows and Linux.
+
+## Keyword popups
+
 A keyword's popup is a `TooltipView` of its own, built with
 `buildTooltip({ kind: 'keyword', id })` when it opens and drawn below the word; its
 own links open further popups the same way. The pointer has to reach the word,
 so the tooltip must take pointer events (`pointer-events: none` on it or a parent
-turns the links off).
+turns the links off): hold it with `useTooltipPin` above.
 
 ## Styling
 
@@ -70,11 +105,12 @@ from its own stylesheet, without a prop:
 | `--poe2-tooltip-background` | `rgba(0, 0, 0, 0.85)` |
 | `--poe2-tooltip-header-height` | `44px`, half the art's 88 |
 | `--poe2-tooltip-popup-width` | `28em`, the widest a keyword popup gets |
+| `--poe2-tooltip-pin-size` | `24px`, the pin button |
 
 The root carries `data-frame` (`normal`, `notable`, `keystone`, `jewel`), so a
 stylesheet can size a notable's title as the game does. The parts have class
-names: `poe2-tooltip__header`, `__title`, `__anointment`, `__body`, `__section`,
-`__line`, `__gap`, `__keyword`, `__popup`.
+names: `poe2-tooltip__header`, `__title`, `__anointment`, `__pin`, `__body`,
+`__section`, `__line`, `__gap`, `__keyword`, `__popup`.
 
 ## License
 

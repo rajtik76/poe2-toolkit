@@ -24,6 +24,11 @@ export interface TooltipViewProps {
   artUrl: (sprite: string) => string;
   /** The app's own content, drawn below the sections: a socketed jewel, a picker. */
   children?: ReactNode;
+  /**
+   * Draws the game's pin button in the corner: a pin while the tooltip is not pinned, a cross while it is. Pass
+   * `useTooltipPin()`'s `pinned` and `toggle`. Without it, no button.
+   */
+  pin?: { pinned: boolean; onToggle: () => void };
   className?: string;
 }
 
@@ -34,7 +39,7 @@ export function spanColour(colour: string, data: TooltipData): string {
   return value === undefined ? colour : `var(--poe2-tooltip-colour-${colour}, ${value})`;
 }
 
-export function TooltipView({ tooltip, data, artUrl, children, className }: TooltipViewProps) {
+export function TooltipView({ tooltip, data, artUrl, children, className, pin }: TooltipViewProps) {
   const sections = tooltip.sections.map((section, index) => (
     <div key={index} className="poe2-tooltip__section">
       {index > 0 && <div className="poe2-tooltip__gap" style={GAP} />}
@@ -51,6 +56,7 @@ export function TooltipView({ tooltip, data, artUrl, children, className }: Tool
       style={ROOT}
     >
       <Header tooltip={tooltip} data={data} artUrl={artUrl} />
+      {pin && <PinButton pinned={pin.pinned} onToggle={pin.onToggle} art={data.art.pin} artUrl={artUrl} />}
       {(sections.length > 0 || children) && (
         <div className="poe2-tooltip__body" style={{ ...BODY, textAlign: tooltip.align }}>
           {sections}
@@ -58,6 +64,31 @@ export function TooltipView({ tooltip, data, artUrl, children, className }: Tool
         </div>
       )}
     </div>
+  );
+}
+
+function PinButton({
+  pinned,
+  onToggle,
+  art,
+  artUrl,
+}: {
+  pinned: boolean;
+  onToggle: () => void;
+  art: TooltipData['art']['pin'];
+  artUrl: TooltipViewProps['artUrl'];
+}) {
+  return (
+    <button
+      type="button"
+      className="poe2-tooltip__pin"
+      aria-label={pinned ? 'Close' : 'Pin'}
+      aria-pressed={pinned}
+      onClick={onToggle}
+      style={{ ...PIN, backgroundImage: `url("${artUrl(art.background)}")` }}
+    >
+      <img aria-hidden alt="" src={artUrl(pinned ? art.close : art.pin)} style={PIN_ICON} />
+    </button>
   );
 }
 
@@ -157,6 +188,24 @@ const ROOT: CSSProperties = {
   fontFamily: 'var(--poe2-tooltip-font, serif)',
   lineHeight: 1.3,
 };
+
+const PIN: CSSProperties = {
+  position: 'absolute',
+  top: 0,
+  right: 0,
+  zIndex: 1,
+  width: 'var(--poe2-tooltip-pin-size, 24px)',
+  height: 'var(--poe2-tooltip-pin-size, 24px)',
+  padding: 0,
+  border: 0,
+  display: 'grid',
+  placeItems: 'center',
+  backgroundColor: 'transparent',
+  backgroundSize: '100% 100%',
+  cursor: 'pointer',
+};
+
+const PIN_ICON: CSSProperties = { width: '83%', height: '83%' };
 
 const HEADER: CSSProperties = { display: 'flex', height: 'var(--poe2-tooltip-header-height, 44px)' };
 

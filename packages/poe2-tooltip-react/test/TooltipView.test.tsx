@@ -21,6 +21,7 @@ const DATA: TooltipData = {
     passive: {
       headers: { normal: header('normal'), notable: header('notable'), keystone: header('keystone'), jewel: header('jewel') },
     },
+    pin: { pin: 'pin', close: 'close', background: 'pin-bg' },
   },
   anointments: { Ire: { name: 'Diluted Liquid Ire', icon: 'Art/Ire.dds' } },
 };
@@ -171,6 +172,34 @@ describe('TooltipView without sections', () => {
 
     render(socket, { children: <p>Empty</p> });
     expect(q('.poe2-tooltip__body').textContent).toBe('Empty');
+  });
+});
+
+describe('TooltipView pin button', () => {
+  it('draws the pin, a cross once pinned, and toggles on click', () => {
+    let pinned = false;
+    const toggle = (): void => {
+      pinned = !pinned;
+    };
+    const draw = (): void =>
+      act(() => root.render(<TooltipView tooltip={NODE} data={DATA} artUrl={artUrl} pin={{ pinned, onToggle: toggle }} />));
+
+    draw();
+    const button = q('.poe2-tooltip__pin');
+    expect(button.getAttribute('aria-label')).toBe('Pin');
+    expect(button.style.backgroundImage).toBe('url("/art/pin-bg.png")');
+    expect(q('.poe2-tooltip__pin img').getAttribute('src')).toBe('/art/pin.png');
+
+    act(() => button.click());
+    draw();
+    expect(q('.poe2-tooltip__pin').getAttribute('aria-label')).toBe('Close');
+    expect(q('.poe2-tooltip__pin img').getAttribute('src')).toBe('/art/close.png');
+  });
+
+  it('draws no button without the pin prop', () => {
+    render(NODE);
+
+    expect(q('.poe2-tooltip__pin')).toBeNull();
   });
 });
 

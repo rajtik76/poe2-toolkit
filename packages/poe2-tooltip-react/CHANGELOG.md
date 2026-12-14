@@ -15,3 +15,6 @@ versions follow [Semantic Versioning](https://semver.org/).
   font, background and sizes are CSS variables; the app's own content goes in
   as children.
 - `spanColour`: the CSS colour a span is drawn in.
+- `useTooltipPin` and `TooltipView`'s `pin` prop: the game's way to keep a
+  tooltip open. Alt (Option) holds it still so the pointer can reach it; the pin
+  button keeps it open and turns into a cross that closes it, as Escape does.
