@@ -4,6 +4,16 @@ All notable changes to `@poe2-toolkit/tree-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- Stat lines keep the game's keyword links (`[Hit|Hits]`, `[Armour]`), as
+  GGG's own tree export does, so a tooltip can underline the word and open its
+  popup (#40). `tree-core` already reduced them to the shown text, so a node's
+  `stats` there read as before. A consumer reading `data.json` directly sees
+  the links. Needs `@poe2-toolkit/ggpk` with `renderBlock`'s `markup` option.
+
 ## [2.3.0] - 2026-12-13
 
 ### Added

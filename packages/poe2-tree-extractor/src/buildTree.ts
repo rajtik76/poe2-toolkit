@@ -392,7 +392,7 @@ export async function buildTree(source: GgpkSource): Promise<TreeExport> {
     }
 
     // GGG templates carry literal "\n" for multi-line stats; make it a real newline.
-    return renderBlock(statIdx, pairs.map((pair) => pair.id), pairs.map((pair) => pair.value), { descriptionOrder: true })
+    return renderBlock(statIdx, pairs.map((pair) => pair.id), pairs.map((pair) => pair.value), { descriptionOrder: true, markup: true })
       .lines.map((line) => line.replace(/\\n/g, '\n'));
   }
 

@@ -107,6 +107,11 @@ coordinates and stat text vary per extract. The rules the types don't spell out:
   `isGenericAttribute`, `isAscendancyStart`, `isMultipleChoice`,
   `isMultipleChoiceOption`, `isFreeAllocate` and `applyToArmour` appear only when
   true - a plain node carries none of them, they are never serialized as `false`.
+- **Stat lines keep the game's keyword links**, as GGG's export does:
+  `"[Spell|Spell] Damage"`, `"20% increased [Armour]"`. The word shown is the
+  text after the `|`, or the key when there is none. `tree-core` gives both the
+  shown text (`stats`) and the marked-up lines (`statsMarkup`); a tooltip
+  underlines the word and opens its popup. Names come out plain.
 - **Released content only.** Unnamed and `[DNT ...]` nodes and every node of a
   disabled or `[DNT ...]` ascendancy are left out, together with their edges and
   any group they leave empty.
