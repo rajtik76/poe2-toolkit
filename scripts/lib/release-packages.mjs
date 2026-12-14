@@ -10,11 +10,14 @@ export const ORDER = [
   'poe2-ggpk', // -> patch-version
   'poe2-tree-core', // no internal deps
   'poe2-tree-react', // -> tree-core
-  'poe2-tree-extractor', // -> ggpk
+  'poe2-tree-extractor', // -> ggpk, tree-core
   'poe2-item-extractor', // -> ggpk
   'poe2-gem-extractor', // -> ggpk
   'poe2-rune-extractor', // -> ggpk
   'poe2-mod-extractor', // -> ggpk
+  'poe2-tooltip-core', // -> tree-core
+  'poe2-tooltip-extractor', // -> ggpk, tooltip-core
+  'poe2-tooltip-react', // -> tooltip-core
 ];
 
 // `--package ggpk` or `all`/nothing; an unknown name throws before anything runs.

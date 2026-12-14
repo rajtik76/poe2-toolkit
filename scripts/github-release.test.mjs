@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -146,4 +146,19 @@ test('every package has notes for its current version', () => {
     const { version } = readPackage(dir);
     assert.doesNotThrow(() => changelogSection(readFileSync(join(root, `packages/${dir}/CHANGELOG.md`), 'utf8'), version), dir);
   }
+});
+
+test('every package under packages/ is released, after the packages it depends on', () => {
+  const dirs = readdirSync(join(root, 'packages'), { withFileTypes: true }).filter(entry => entry.isDirectory()).map(entry => entry.name);
+  assert.deepEqual([...ORDER].sort(), dirs.sort());
+
+  const nameToDir = new Map(ORDER.map(dir => [readPackage(dir).name, dir]));
+
+  ORDER.forEach((dir, index) => {
+    const { dependencies = {} } = JSON.parse(readFileSync(join(root, `packages/${dir}/package.json`), 'utf8'));
+
+    for (const name of Object.keys(dependencies).filter(name => nameToDir.has(name))) {
+      assert.ok(ORDER.indexOf(nameToDir.get(name)) < index, `${dir} comes before ${name}`);
+    }
+  });
 });
