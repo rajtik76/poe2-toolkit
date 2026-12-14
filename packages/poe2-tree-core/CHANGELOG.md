@@ -11,8 +11,16 @@ follow [Semantic Versioning](https://semver.org/).
 - `TreeNode.statsMarkup` and `NodeOption.statsMarkup`: the stat lines with the
   game's keyword links kept (`[Spell] Damage`, `[Hit|Hits]`), present only when
   a line carries one, for a tooltip that underlines the word and opens its
-  popup (#40). `stats` stays the shown text. `shownNode` and
-  `classOverrideNode` hand on the lines of the override or pick they show.
+  popup (#40). `stats` stays the shown text.
+- `TreeNode.nameMarkup`: the name with its links (`[Jewel] Socket`), present
+  only when it carries one. `shownNode` and `classOverrideNode` hand on the name
+  and lines of the override or pick they show.
+
+### Fixed
+
+- A name with GGG markup (`[Jewel] Socket`, as GGG's own export writes it) is
+  read as the text it shows; it used to come through with its brackets. Option
+  names likewise.
 
 ## [3.5.1] - 2026-12-13
 

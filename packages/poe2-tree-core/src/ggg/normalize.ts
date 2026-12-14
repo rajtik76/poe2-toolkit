@@ -226,7 +226,8 @@ function normalizeNode(
   classNames: string[],
   edgeArcs: Map<string, EdgeArc>,
 ): TreeNode {
-  const name = raw.name ?? '';
+  const rawName = raw.name ?? '';
+  const name = cleanStatText(rawName);
   // GGG ships edges split across `in` and `out`; merge + dedupe into one set.
   const neighbours = new Set<number>([
     ...(raw.in ?? []).map(Number),
@@ -249,13 +250,14 @@ function normalizeNode(
       return arc ? { id, arcCentre: arc.centre, arcOrbit: arc.orbit } : { id };
     }),
     name,
+    ...(name !== rawName ? { nameMarkup: rawName } : {}),
     icon: raw.icon ?? '',
     ...statLines(raw.stats),
     ...(raw.isNotable ? { isNotable: true } : {}),
     ...(raw.isKeystone ? { isKeystone: true } : {}),
     ...(raw.isJewelSocket ? { isJewelSocket: true } : {}),
     // Hidden Sinister sockets: the extractor flags `noRadius`; older exports only had the raw bbcode name.
-    ...(raw.noRadius || (raw.isJewelSocket && name.includes('SinisterJewelSocket')) ? { noRadius: true } : {}),
+    ...(raw.noRadius || (raw.isJewelSocket && rawName.includes('SinisterJewelSocket')) ? { noRadius: true } : {}),
     ...(raw.isMastery ? { isMastery: true } : {}),
     ...(raw.isAscendancyStart ? { isAscendancyStart: true } : {}),
     ...(raw.isGenericAttribute ? { isAttribute: true } : {}),
@@ -284,7 +286,7 @@ function joinFlavour(flavour: string[] | string): string {
   return Array.isArray(flavour) ? flavour.join('\n') : flavour;
 }
 
-/** Strips markup to the player-facing text: `[ref|display]` -> `display`, `[ref]` -> `ref`, `<tag>{text}` -> `text`. */
+/** Strips markup (in a stat line or a name) to the player-facing text: `[ref|display]` -> `display`, `[ref]` -> `ref`, `<tag>{text}` -> `text`. */
 function cleanStatText(line: string): string {
   return line.replace(/<[^>]+>\{([^}]+)\}/g, '$1').replace(/\[(?:[^|\]]*\|)?([^\]]+)\]/g, '$1');
 }
@@ -324,7 +326,7 @@ function mapAttributeOptions(overrides: Record<string, GggSkillOverride> | undef
     .filter(([, override]) => override.id?.startsWith('generic_attribute'))
     .map(([key, override]) => ({
       id: override.skill ?? Number(key),
-      name: override.name ?? '',
+      name: cleanStatText(override.name ?? ''),
       ...statLines(override.stats),
       icon: override.icon ?? '',
     }))
@@ -343,7 +345,7 @@ function variantOptions(node: GggNode, overrides: Record<string, GggSkillOverrid
 
     return {
       id,
-      name: override?.name ?? '',
+      name: cleanStatText(override?.name ?? ''),
       ...statLines(override?.stats ?? variant.stats),
       icon: override?.icon ?? '',
     };

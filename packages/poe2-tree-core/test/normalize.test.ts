@@ -176,6 +176,15 @@ describe('normalizeGggTree', () => {
     expect(sockets.nodes[16]?.noRadius).toBeUndefined();
   });
 
+  it('reads a name with keyword links as the shown text and keeps the links in nameMarkup', () => {
+    const raw = fixture();
+    raw.nodes['777'] = { ...raw.nodes['777'], isJewelSocket: true, name: '[SinisterJewelSockets|Sinister] [Jewel] Socket' };
+    const sockets = normalizeGggTree(raw, '1_0');
+
+    expect(sockets.nodes[777]).toMatchObject({ name: 'Sinister Jewel Socket', nameMarkup: '[SinisterJewelSockets|Sinister] [Jewel] Socket' });
+    expect(sockets.nodes[200]).not.toHaveProperty('nameMarkup');
+  });
+
   it('translates ascendancyId to its display name', () => {
     expect(data.nodes[16]?.ascendancyName).toBe('Pathfinder');
   });

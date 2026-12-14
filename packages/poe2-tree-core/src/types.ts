@@ -53,7 +53,10 @@ export interface TreeNode {
   y: number;
   /** GGG `in` + `out`, merged. */
   connections: NodeConnection[];
+  /** The name as the player reads it: "Jewel Socket". */
   name: string;
+  /** The name with the game's keyword links kept (`[Jewel] Socket`), present only when it carries one. */
+  nameMarkup?: string;
   /** Atlas key into the {@link SpriteManifest}. */
   icon: string;
   /** The stat lines as the player reads them. */

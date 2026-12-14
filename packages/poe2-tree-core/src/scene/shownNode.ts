@@ -26,9 +26,16 @@ export function chosenAttributeOption(node: TreeNode, allocation: BuildAllocatio
   return node.options.find((option) => option.name === wanted);
 }
 
-/** `node` showing `source`'s stat lines: its marked-up lines go with them, or none when it has none. */
-function withStats(node: TreeNode, source: TreeNode | NodeOption): TreeNode {
-  const shown: TreeNode = { ...node, stats: source.stats };
+/** `node` showing `source`'s name and stat lines: their marked-up forms go with them, or none when it has none. */
+function withText(node: TreeNode, source: TreeNode | NodeOption): TreeNode {
+  const shown: TreeNode = { ...node, name: source.name, stats: source.stats };
+  const nameMarkup = 'nameMarkup' in source ? source.nameMarkup : undefined;
+
+  if (nameMarkup) {
+    shown.nameMarkup = nameMarkup;
+  } else {
+    delete shown.nameMarkup;
+  }
 
   if (source.statsMarkup) {
     shown.statsMarkup = source.statsMarkup;
@@ -47,7 +54,7 @@ function withOverride(data: TreeData, node: TreeNode, target: number | undefined
   }
 
   // Normalisation fills a missing icon with '': keep the base node's then, or the renderer finds no sprite.
-  return { ...withStats(node, override), name: override.name, icon: override.icon || node.icon };
+  return { ...withText(node, override), icon: override.icon || node.icon };
 }
 
 /** The node a class (or the active ascendancy over the nodes it plays on) shows at this position: the override's name/stats/icon replace the base's, geometry and kind flags stay. */
@@ -69,7 +76,7 @@ export function nodeShower(data: TreeData, allocation: BuildAllocation | undefin
     // A pick wins over the override. A node is either an attribute node or a variant node, never both.
     const pick = chosenAttributeOption(node, allocation) ?? allocatedVariantOption(node, allocation);
 
-    return pick ? { ...withStats(shown, pick), name: pick.name, icon: pick.icon || shown.icon } : shown;
+    return pick ? { ...withText(shown, pick), icon: pick.icon || shown.icon } : shown;
   };
 }
 

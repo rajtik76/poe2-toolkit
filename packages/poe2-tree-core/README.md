@@ -168,7 +168,8 @@ interface TreeNode {
   orbitIndex: number;
   x: number; y: number;            // world position, baked by GGG's export
   connections: NodeConnection[];   // neighbours (in + out, merged)
-  name: string;
+  name: string;                    // as the player reads it: "Jewel Socket"
+  nameMarkup?: string;             // with keyword links: "[Jewel] Socket"
   icon: string;                    // atlas key into the sprite manifest
   stats: string[];                 // as the player reads them: "20% increased Spell Damage"
   statsMarkup?: string[];          // the same lines with keyword links: "20% increased [Spell] Damage"
@@ -198,13 +199,14 @@ interface TreeNode {
 The source of all this is GGG's official skill-tree export. Two things matter for
 understanding the shape:
 
-- **Stats come twice when they carry keyword links.** GGG writes a stat line
-  with links to the game's keyword popups (`[Spell] Damage`, `[Hit|Hits]`,
-  `<underline>{Into The Shadows}`). `stats` holds the text the player reads.
-  `statsMarkup` keeps the lines as written, for a tooltip that underlines the
-  word and opens its popup (`@poe2-toolkit/tooltip-core`); it is there only
-  when a line has a link, and so is an option's. `shownNode` hands on the
-  lines of whatever it shows: an override's or a pick's.
+- **Names and stats come twice when they carry keyword links.** GGG writes a
+  name or a stat line with links to the game's keyword popups (`[Jewel] Socket`,
+  `[Spell] Damage`, `[Hit|Hits]`, `<underline>{Into The Shadows}`). `name` and
+  `stats` hold the text the player reads. `nameMarkup` and `statsMarkup` keep
+  them as written, for a tooltip that underlines the word and opens its popup
+  (`@poe2-toolkit/tooltip-core`); each is there only when it has a link, and an
+  option's stats likewise. `shownNode` hands on the name and lines of whatever
+  it shows: an override's or a pick's.
 
 - **Positions are baked.** GGG ships each node's world `x`/`y` directly and omits
   the orbit-radius constants needed to recompute them, so the engine reads the
