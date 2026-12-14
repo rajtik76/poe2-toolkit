@@ -45,6 +45,7 @@ interface Tooltip {
   sections: Line[][];        // draw `separator` between two of them
   separator: string | null;  // its art
   anointment: { name: string; icon: string }[]; // a notable's anointment items, shown by the title
+  align: 'left' | 'center';  // the sections: a node's stats left, a keyword popup centred
 }
 
 type Line = Span[];          // an empty line is a gap between paragraphs
@@ -93,8 +94,8 @@ draws, is the game client's decision, not its data's. The package sets it, in
 | a passive node's name | `skillpopuptitle` |
 | its stat lines | `magic` |
 | its flavour text, in italics | `unique` |
-| a keyword popup's title | `title` |
-| its text | `valuedefault` |
+| a keyword popup's title | `skillpopuptitle` |
+| its text | `#baad86`, not a markup colour of the game's: measured from GGG's own web tree |
 
 | Node kind | Header |
 | --- | --- |

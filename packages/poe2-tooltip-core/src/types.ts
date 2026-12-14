@@ -81,6 +81,8 @@ export interface Tooltip {
   separator: string | null;
   /** The items that anoint a notable onto an amulet, in the recipe's order: the game shows their icons by the title. */
   anointment: AnointmentItem[];
+  /** How the sections align: a passive's stats to the left, a keyword popup's text centred. The title is always centred. */
+  align: 'left' | 'center';
 }
 
 /** What {@link buildTooltip} is given. */

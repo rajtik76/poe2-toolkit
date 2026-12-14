@@ -38,6 +38,7 @@ describe('buildTooltip for a passive node', () => {
       separator: 'separator',
       // An item the data does not know is left out.
       anointment: [DATA.anointments['Fear'], DATA.anointments['Ire']],
+      align: 'left',
     });
   });
 
@@ -66,20 +67,21 @@ describe('buildTooltip for a keyword popup', () => {
     expect(buildTooltip({ kind: 'keyword', id: 'Ignite' }, DATA)).toEqual({
       frame: null,
       header: null,
-      title: [{ text: 'Ignite', colour: 'title' }],
+      title: [{ text: 'Ignite', colour: 'skillpopuptitle' }],
       sections: [
         [
           [
-            { text: 'Ignite is an Ailment that deals ', colour: 'valuedefault' },
-            { text: 'Fire', colour: 'valuedefault', keyword: 'Fire' },
-            { text: ' damage.', colour: 'valuedefault' },
+            { text: 'Ignite is an Ailment that deals ', colour: '#baad86' },
+            { text: 'Fire', colour: '#baad86', keyword: 'Fire' },
+            { text: ' damage.', colour: '#baad86' },
           ],
           [],
-          [{ text: 'It lasts 4 seconds.', colour: 'valuedefault' }],
+          [{ text: 'It lasts 4 seconds.', colour: '#baad86' }],
         ],
       ],
       separator: null,
       anointment: [],
+      align: 'center',
     });
   });
 

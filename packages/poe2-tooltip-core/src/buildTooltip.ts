@@ -35,9 +35,12 @@ export const TOOLTIP_COLOURS = {
   /** A passive node's flavour text, in italics. */
   nodeFlavour: 'unique',
   /** A keyword popup's title. */
-  keywordTitle: 'title',
-  /** A keyword popup's text. */
-  keywordText: 'valuedefault',
+  keywordTitle: 'skillpopuptitle',
+  /**
+   * A keyword popup's text. No markup colour of the game's is this one: it is measured from GGG's own web passive tree,
+   * and it is the colour of a gem's description too.
+   */
+  keywordText: '#baad86',
 } as const;
 
 /**
@@ -62,6 +65,7 @@ function nodeTooltip(node: TreeNode, data: TooltipData): Tooltip {
     sections: [stats, flavour].filter((section) => section.length > 0),
     separator: data.art.passive.separator,
     anointment: (node.recipe ?? []).flatMap((name) => data.anointments[name] ?? []),
+    align: 'left',
   };
 }
 
@@ -79,5 +83,6 @@ function keywordTooltip(id: string, data: TooltipData): Tooltip {
     sections: [markupLines(keyword.definition, TOOLTIP_COLOURS.keywordText, data)],
     separator: null,
     anointment: [],
+    align: 'center',
   };
 }
