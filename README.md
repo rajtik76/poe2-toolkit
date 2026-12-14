@@ -194,6 +194,7 @@ and every extractor CLI takes `--patch latest`.
 | [`@poe2-toolkit/mod-extractor`](./packages/poe2-mod-extractor) | Builds item-mod data - affix ranges, tiers and spawn tags - from a GGPK source (data only). | Ready |
 | [`@poe2-toolkit/tooltip-extractor`](./packages/poe2-tooltip-extractor) | Builds what tooltips are drawn from: the game's text colours, keyword popups and tooltip art. | Passive tree only |
 | [`@poe2-toolkit/tooltip-core`](./packages/poe2-tooltip-core) | The game's tooltips as data: a node in, its text, colours, keyword links and art out. | Passive tree only |
+| [`@poe2-toolkit/tooltip-react`](./packages/poe2-tooltip-react) | React component that draws a tooltip with the game's art and colours, keyword popups on hover. | Passive tree only |
 
 ### Apps
 
@@ -209,13 +210,16 @@ published to npm.
 ```
                     @poe2-toolkit/ggpk          fetch + decode GGPK / patch server
                           |                     (GgpkSource: table() / file())
-        +-----------+-----------+-----------+-----------+
-        v           v           v           v           v
-     tree-       item-       gem-        rune-        mod-       extraction: data in, typed data out
-   extractor   extractor   extractor   extractor    extractor
-        |
-        v
-   tree-core  -->  tree-react                        rendering: scene in, pixels out
+        +-----------+-----------+-----------+-----------+-----------+
+        v           v           v           v           v           v
+     tree-       item-       gem-        rune-        mod-       tooltip-     extraction: data in, typed data out
+   extractor   extractor   extractor   extractor    extractor   extractor
+        |                                                           |
+        v                                                           v
+   tree-core  -->  tree-react                                  tooltip-core  -->  tooltip-react
+        |                                                           ^
+        +-----------------------------------------------------------+
+                         a node in, its tooltip out              rendering: data in, pixels out
 ```
 
 Acquisition happens once, in `@poe2-toolkit/ggpk`. Every extractor reads from the same
