@@ -93,7 +93,9 @@ describe('buildTooltip for a keyword popup', () => {
     });
   });
 
-  it('throws for a key the data has no popup for', () => {
+  it('throws for a key the data has no popup for, a name of the object prototype included', () => {
     expect(() => buildTooltip({ kind: 'keyword', id: 'Nope' }, DATA)).toThrow('no keyword popup "Nope"');
+    expect(() => buildTooltip({ kind: 'keyword', id: 'constructor' }, DATA)).toThrow('no keyword popup "constructor"');
+    expect(buildTooltip({ kind: 'node', node: node({ recipe: ['toString'] }) }, DATA).anointment).toEqual([]);
   });
 });

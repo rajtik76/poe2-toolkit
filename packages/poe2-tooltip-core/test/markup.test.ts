@@ -44,6 +44,8 @@ describe('markupLines', () => {
 
   it('leaves a tag it does not know as plain text in the surrounding style', () => {
     expect(markupLines('<smaller>{x} y', 'magic', DATA)).toEqual([[{ text: 'x y', colour: 'magic' }]]);
+    // A name of the object prototype is no colour and no popup.
+    expect(markupLines('<constructor>{a} [toString]', 'magic', DATA)).toEqual([[{ text: 'a toString', colour: 'magic' }]]);
   });
 
   it('keeps a bracket or angle bracket that opens no markup', () => {

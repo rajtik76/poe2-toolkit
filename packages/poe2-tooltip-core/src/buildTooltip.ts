@@ -63,13 +63,14 @@ function nodeTooltip(node: TooltipNode, data: TooltipData): Tooltip {
     header: data.art.passive.headers[frame],
     title: markupLines(node.nameMarkup ?? node.name, TOOLTIP_COLOURS.nodeTitle, data).flat(),
     sections: [stats, flavour].filter((section) => section.length > 0),
-    anointment: (node.recipe ?? []).flatMap((name) => data.anointments[name] ?? []),
+    anointment: (node.recipe ?? []).flatMap((name) => (Object.hasOwn(data.anointments, name) ? [data.anointments[name]!] : [])),
     align: 'left',
   };
 }
 
 function keywordTooltip(id: string, data: TooltipData): Tooltip {
-  const keyword = data.keywords[id];
+  // Own keys only: an id like "constructor" must not find the object's prototype.
+  const keyword = Object.hasOwn(data.keywords, id) ? data.keywords[id] : undefined;
 
   if (!keyword) {
     throw new Error(`no keyword popup "${id}"`);

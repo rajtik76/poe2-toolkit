@@ -93,11 +93,11 @@ function linkSpan(inner: string, style: Style, data: TooltipData): Span {
   const shown = pipe === -1 ? inner : inner.slice(pipe + 1);
 
   // A link the data has no popup for reads as plain text: nothing would open.
-  return key in data.keywords ? { ...style, text: shown, keyword: key } : { ...style, text: shown };
+  return Object.hasOwn(data.keywords, key) ? { ...style, text: shown, keyword: key } : { ...style, text: shown };
 }
 
 function tagStyle(style: Style, tag: string, args: string, data: TooltipData): Style {
-  const flag = STYLE_TAGS[tag];
+  const flag = Object.hasOwn(STYLE_TAGS, tag) ? STYLE_TAGS[tag] : undefined;
 
   if (flag) {
     return { ...style, [flag]: true };
@@ -110,7 +110,7 @@ function tagStyle(style: Style, tag: string, args: string, data: TooltipData): S
   }
 
   // A tag that is neither a style nor a colour the data knows leaves the text as it was.
-  return tag in data.colours ? { ...style, colour: tag } : style;
+  return Object.hasOwn(data.colours, tag) ? { ...style, colour: tag } : style;
 }
 
 /** Joins neighbouring runs of one style, which a tag around plain text leaves split. */
