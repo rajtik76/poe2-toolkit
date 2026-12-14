@@ -5,10 +5,13 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { createCdnSource } from '@poe2-toolkit/ggpk';
+import { TOOLTIP_STRINGS } from '@poe2-toolkit/tooltip-core';
 import type { TooltipData } from '@poe2-toolkit/tooltip-core';
 import { beforeAll, describe, expect, it } from 'vitest';
 
-import { buildAnointments, buildKeywords, readMarkupColours, TOOLTIP_ART } from '../src/index.js';
+import {
+  buildAnointments, buildKeywords, buildStrings, buildTooltipIcons, parseMarkupImages, readMarkupColours, readUiSettings, TOOLTIP_ART,
+} from '../src/index.js';
 
 const REPO_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 
@@ -41,11 +44,30 @@ describe.skipIf(!available())('tooltips 1:1 against the golden', () => {
       keywords: await buildKeywords(source),
       art: TOOLTIP_ART,
       anointments: await buildAnointments(source),
+      strings: await buildStrings(source),
+      images: parseMarkupImages(await readUiSettings(source)),
     };
     golden = JSON.parse(readFileSync(GOLDEN_TOOLTIPS, 'utf8')) as TooltipData;
   });
 
   it('reproduces the colours, keywords, art and anointment items exactly', () => {
-    expect(built).toEqual(golden);
+    // The gem art, the game texts and the inline images are newer than the golden data: compared on their own below.
+    expect({ ...built, strings: undefined, images: undefined, art: { ...built.art, gem: undefined } }).toEqual(golden);
+  });
+
+  it("reads the game's inline images, the support context marks among them, and decodes every one", async () => {
+    expect(built.images['support_context_spell']).toBe('Art/2DArt/UIImages/InGame/SupportContextTriggerSpell');
+    expect(Object.values(built.images).filter((image) => image.startsWith('Controller/'))).toEqual([]);
+    expect(Object.keys(built.images).length).toBeGreaterThan(150);
+
+    const source = await createCdnSource({ patch: readPatch(), cacheDir: CACHE_DIR, tablesDir: TABLES_DIR });
+
+    expect((await buildTooltipIcons(source, built.anointments, TOOLTIP_ART, built.images)).report.missing).toBe(0);
+  }, 60_000);
+
+  it('finds every game text a tooltip reads', () => {
+    expect(Object.keys(built.strings).sort()).toEqual(Object.values(TOOLTIP_STRINGS).sort());
+    expect(built.strings[TOOLTIP_STRINGS.castTime]).toBe('Cast Time');
+    expect(built.strings[TOOLTIP_STRINGS.critChance]).toBe('[Critical|Critical Hit] Chance');
   });
 });

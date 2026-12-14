@@ -7,8 +7,8 @@
 
 Builds what [`@poe2-toolkit/tooltip-core`](../poe2-tooltip-core) draws **Path of
 Exile 2 tooltips** from, straight from the official GGPK / patch server: the
-game's text colours, its keyword popups, the tooltip art and the anointment
-items a notable's tooltip shows.
+game's text colours, its keyword popups, the tooltip art, the anointment items a
+notable's tooltip shows and the UI texts a gem's tooltip reads.
 
 It works like the other extractors: source-agnostic, built on a
 [`@poe2-toolkit/ggpk`](../poe2-ggpk) source, returning data and decoded PNGs
@@ -54,6 +54,8 @@ interface TooltipData {
   keywords: Record<string, Keyword>; // popup id -> { term, definition }
   art: TooltipArt;                   // UI sprite names of the art
   anointments: Record<string, AnointmentItem>; // 'Ire' -> { name, icon }
+  strings: Record<string, string>;   // ClientStrings id -> text: { ItemDisplaySkillGemCastTime: 'Cast Time', ... }
+  images: Record<string, string>;    // inline mark -> UI sprite: { support_context_spell: 'Art/.../SupportContextTriggerSpell', ... }
 }
 ```
 
@@ -69,24 +71,38 @@ interface TooltipData {
   tooltips.
 - **`art`** names UI sprites, as gem-extractor's `tooltipArt` does: the passive
   tree headers (normal, notable, keystone, jewel socket; each a left cap, a
-  middle strip and a right cap), and the pin button (`art.pin`: the pin, the
-  cross and their square background). `icons` holds each as a PNG keyed by `iconFile(name)` from
+  middle strip and a right cap), the gem tooltip's art (`art.gem`: the title bar,
+  the lineage one, the common background, the stat line band, the separator and
+  the icon frame, the same sprites as gem-extractor's `tooltipArt`), and the pin
+  button (`art.pin`: the pin, the cross and their square background). `icons` holds each as a PNG keyed by `iconFile(name)` from
   `@poe2-toolkit/ggpk`: `Art/2DArt/UIImages/InGame/NotablePassiveHeaderLeft.png`.
   A sprite the patch cannot serve is skipped and counted in `report.missing`.
 
+- **`strings`** are the game's UI texts a gem's tooltip reads, from
+  `ClientStrings`, keyed by `Id`: only the rows `TOOLTIP_STRINGS` of
+  tooltip-core names (row labels such as `"Cooldown Time"`, value templates such
+  as `"{0}s ({1} uses)"`, the line on how a gem is used). Line breaks come out as
+  `\n`.
+- **`images`** are the game's inline images, the `MarkupImages` block of
+  `uisettings.xml`: the sprite a text's `<<mark>>` draws
+  (`<<support_context_spell>>` in a skill's name), a UI sprite or a DDS path.
+  A controller's buttons (`Controller/*`) are left out: the game draws them on
+  a console only. `icons` holds each as a PNG.
 - **`anointments`** are the items that anoint a notable onto an amulet
   (`BlightCraftingItems`), keyed by the short name a tree node's `recipe` lists
   (`Ire`): the base's name (`Diluted Liquid Ire`) and its icon, a DDS path.
   `icons` holds each icon as a PNG keyed by `iconFile(icon)`.
 
-`buildKeywords`, `buildAnointments`, `readMarkupColours`, `parseMarkupColours`
-and `buildTooltipIcons` are exported for a caller that needs one part.
+`buildKeywords`, `buildAnointments`, `buildStrings`, `readMarkupColours`,
+`parseMarkupColours` and `buildTooltipIcons` are exported for a caller that needs
+one part.
 
 ### Tables and columns this needs
 
 `KeywordPopups`: `Id`, `Term`, `Definition`. `BlightCraftingItems`:
 `BaseItemType`, `NameShort`. `BaseItemTypes`: `Name`, `ItemVisualIdentity`.
-`ItemVisualIdentity`: `DDSFile`. `GGPK_TABLES` lists the tables. The colours come
+`ItemVisualIdentity`: `DDSFile`. `ClientStrings`: `Id`, `Text`. `GGPK_TABLES`
+lists the tables. The colours come
 from a file, not a table: `metadata/ui/uisettings.xml`, fetched through the
 source.
 

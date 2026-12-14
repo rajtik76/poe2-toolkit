@@ -47,6 +47,29 @@ A definition links others, and densely: following the links from `Ignite` or
 `DNT`); it reads as plain text. Rows whose `Term` starts with `[DNT` are not in the
 game.
 
+## Game texts
+
+A gem's tooltip words its rows as the game does. The labels and the value
+templates are rows of `ClientStrings`, by `Id`, the only ones kept:
+
+```
+ItemDisplaySkillGemCastTime        "Cast Time"
+ItemDisplaySkillGemCastTimeValue   "{0}s"
+ItemDisplaySkillGemCooldownValueCount  "{0}s ({1} uses)"
+PercentageOfBase                   "{0}% of base"
+ItemDisplaySkillGemCriticalStrikeChance  "[Critical|Critical Hit] Chance"
+ItemRequirementsLabel              "Requires: "
+ItemDescriptionGemQualityStatDivider "\n<white>{Additional Effects From Quality:}"
+ItemDescriptionActiveSkillGem      "Skills can be managed in the Skills Panel."
+```
+
+`TOOLTIP_STRINGS` in tooltip-core lists them all. "Category" (a support's
+families) has no row; tooltip-core sets it.
+
+The gem tooltip's colours are not here, nor in `ItemFrameType` (its `Gem` row,
+`[27,162,155]`, is the `gem` markup colour) or the game's `metadata/ui/*.ui`
+files: tooltip-core measures the title, label and tag colours from the game.
+
 ## Anointment items
 
 A notable's tooltip shows the items that anoint it onto an amulet, by icon. The
@@ -77,6 +100,36 @@ Art/2DArt/UIImages/Common/FourButtonPinFlat     the pin
 Art/2DArt/UIImages/Common/FourButtonCloseFlat   the cross, once pinned
 Art/2DArt/UIImages/Common/FourButtonPinFlatBg   the square under either
 ```
+
+A gem's tooltip, the set Path of Building's gem tooltip draws and gem-extractor
+names in its `tooltipArt`:
+
+```
+Art/2DArt/UIImages/InGame/SmartHover/GemHoverTitle                      the title bar
+Art/2DArt/UIImages/InGame/SmartHover/GemHoverTitleUnique                a lineage gem's
+Art/2DArt/UIImages/InGame/SmartHover/GemHoverImage/GemHoverImageEmpty   behind a gem with no hover image
+Art/2DArt/UIImages/InGame/SmartHover/GemHoverModBg                      the band behind every other stat line
+Art/2DArt/UIImages/InGame/ItemsSeparatorGem                             the line between sections
+Art/2DArt/UIImages/InGame/SkillPanel/SkillPanelSkillIconFrame           the frame around the icon
+Art/2DArt/UIImages/InGame/SmartHover/GemHoverTab{Active,Inactive}{Left,Center,Right}   a tab, open and closed
+Art/2DArt/UIImages/InGame/SmartHover/GemHoverDividerGreenBig            the line a row of tabs stands on
+```
+
+## Inline images
+
+A text can carry an image in place of words: `<<support_context_spell>>` in a
+skill's name. `<Props id="MarkupImages">` in `metadata/ui/uisettings.xml` maps
+each mark to an image (195 of them): a UI sprite, or a DDS path
+(`Art/2DArt/SkillIcons/GamepadActions/*.dds`). The 21 controller buttons
+(`Controller/*`, not in the UI sprite index) are the console client's and are
+left out:
+
+```
+support_context_spell   Art/2DArt/UIImages/InGame/SupportContextTriggerSpell
+support_context_attack  Art/2DArt/UIImages/InGame/SupportContextTriggerAttack
+```
+
+A gem's own hover image stays gem-extractor's (`Gem.hoverImage`).
 
 The index also has a `PassiveSkillScreenPassivePopupSeparator`. GGG's own web tree
 draws no line between a keystone's stats and its flavour text, only a gap, so the

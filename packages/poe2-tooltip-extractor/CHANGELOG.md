@@ -4,6 +4,20 @@ All notable changes to `@poe2-toolkit/tooltip-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `strings`: the `ClientStrings` rows a gem's tooltip reads, keyed by `Id`
+  (`buildStrings`; `ClientStrings` joins `GGPK_TABLES`) (#40).
+- `art.gem`: the gem tooltip's art (title bars, background, stat line band,
+  separator, icon frame, the tabs' corners and strip and the line they stand
+  on), decoded with the rest.
+- `images`: the game's inline images by mark (`MarkupImages` in
+  `uisettings.xml`, `parseMarkupImages`), each decoded as a PNG, a UI sprite or
+  a DDS file; a controller's buttons, drawn on a console only, left out;
+  `readUiSettings` reads the file once for both blocks.
+
 ## [0.1.1] - 2026-12-14
 
 ### Changed

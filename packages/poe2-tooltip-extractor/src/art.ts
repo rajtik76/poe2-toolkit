@@ -5,7 +5,17 @@ import type { DdsIconsResult, DdsSource, SpriteSource } from '@poe2-toolkit/ggpk
 import type { AnointmentItem, HeaderArt, TooltipArt } from '@poe2-toolkit/tooltip-core';
 
 const IN_GAME = 'Art/2DArt/UIImages/InGame';
+const SMART_HOVER = `${IN_GAME}/SmartHover`;
 const COMMON = 'Art/2DArt/UIImages/Common';
+
+/** A gem tooltip's tab, open or closed: `GemHoverTab{Active,Inactive}{Left,Center,Right}`. */
+function gemTab(state: 'Active' | 'Inactive'): HeaderArt {
+  return {
+    left: `${SMART_HOVER}/GemHoverTab${state}Left`,
+    middle: `${SMART_HOVER}/GemHoverTab${state}Center`,
+    right: `${SMART_HOVER}/GemHoverTab${state}Right`,
+  };
+}
 
 function passiveHeader(kind: string): HeaderArt {
   return {
@@ -25,6 +35,19 @@ export const TOOLTIP_ART: TooltipArt = {
       jewel: passiveHeader('Jewel'),
     },
   },
+  // The set Path of Building's gem tooltip draws, as gem-extractor's GEM_TOOLTIP_ART names it.
+  gem: {
+    title: `${SMART_HOVER}/GemHoverTitle`,
+    titleLineage: `${SMART_HOVER}/GemHoverTitleUnique`,
+    background: `${SMART_HOVER}/GemHoverImage/GemHoverImageEmpty`,
+    statLine: `${SMART_HOVER}/GemHoverModBg`,
+    separator: `${IN_GAME}/ItemsSeparatorGem`,
+    iconFrame: `${IN_GAME}/SkillPanel/SkillPanelSkillIconFrame`,
+    tabActive: gemTab('Active'),
+    tabInactive: gemTab('Inactive'),
+    // The full-width line, fading at both ends, the game draws a row of tabs on.
+    tabDivider: `${SMART_HOVER}/GemHoverDividerGreenBig`,
+  },
   pin: {
     pin: `${COMMON}/FourButtonPinFlat`,
     close: `${COMMON}/FourButtonCloseFlat`,
@@ -35,23 +58,29 @@ export const TOOLTIP_ART: TooltipArt = {
 export type TooltipIconsResult = DdsIconsResult;
 
 /**
- * Every sprite of `art` and every anointment item's icon as a PNG, keyed by `iconFile` of its name or path. An image the
- * patch lacks is skipped and counted.
+ * Every sprite of `art`, every inline image (`images`) and every anointment item's icon as a PNG, keyed by `iconFile` of
+ * its name or path: a UI sprite through the sprite index, a DDS path (an item's icon, some inline images) decoded as it
+ * is. An image the patch lacks is skipped and counted.
  */
 export async function buildTooltipIcons(
   source: SpriteSource & DdsSource,
   anointments: Record<string, AnointmentItem>,
   art: TooltipArt = TOOLTIP_ART,
+  images: Record<string, string> = {},
 ): Promise<TooltipIconsResult> {
+  const inline = [...new Set(Object.values(images))];
+  const isDds = (reference: string): boolean => reference.toLowerCase().endsWith('.dds');
   const names = [
+    ...inline.filter((reference) => !isDds(reference)),
     ...Object.values(art.passive.headers).flatMap((header) => [header.left, header.middle, header.right]),
+    ...Object.values(art.gem).flatMap((sprite) => (typeof sprite === 'string' ? [sprite] : [sprite.left, sprite.middle, sprite.right])),
     art.pin.pin,
     art.pin.close,
     art.pin.background,
   ];
   const [sprites, items] = await Promise.all([
     decodeSpriteIcons(source, names),
-    decodeDdsIcons(source, Object.values(anointments).map((item) => item.icon)),
+    decodeDdsIcons(source, [...Object.values(anointments).map((item) => item.icon), ...inline.filter(isDds)]),
   ]);
 
   return {

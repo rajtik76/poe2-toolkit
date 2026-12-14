@@ -6,14 +6,16 @@ import type { TooltipData } from '@poe2-toolkit/tooltip-core';
 import { buildAnointments } from './anointments.js';
 import { buildTooltipIcons, TOOLTIP_ART } from './art.js';
 import type { TooltipIconsResult } from './art.js';
-import { readMarkupColours } from './colours.js';
+import { parseMarkupColours, parseMarkupImages, readUiSettings } from './colours.js';
 import { buildKeywords } from './keywords.js';
+import { buildStrings } from './strings.js';
 
 export { buildAnointments } from './anointments.js';
 export { buildTooltipIcons, TOOLTIP_ART } from './art.js';
 export type { TooltipIconsResult } from './art.js';
-export { parseMarkupColours, readMarkupColours, UI_SETTINGS_PATH } from './colours.js';
+export { parseMarkupColours, parseMarkupImages, readMarkupColours, readUiSettings, UI_SETTINGS_PATH } from './colours.js';
 export { buildKeywords } from './keywords.js';
+export { buildStrings } from './strings.js';
 export { GGPK_TABLES } from './tables.js';
 
 export interface TooltipBundle {
@@ -26,12 +28,15 @@ export type TooltipSource = GgpkSource & GgpkImageSource;
 
 /** The source is queried for everything; writing the result is the caller's concern. */
 export async function extractTooltips(source: TooltipSource): Promise<TooltipBundle> {
-  const [colours, keywords, anointments] = await Promise.all([
-    readMarkupColours(source),
+  const [uiSettings, keywords, anointments, strings] = await Promise.all([
+    readUiSettings(source),
     buildKeywords(source),
     buildAnointments(source),
+    buildStrings(source),
   ]);
-  const icons = await buildTooltipIcons(source, anointments);
+  const colours = parseMarkupColours(uiSettings);
+  const images = parseMarkupImages(uiSettings);
+  const icons = await buildTooltipIcons(source, anointments, TOOLTIP_ART, images);
 
-  return { data: { colours, keywords, art: TOOLTIP_ART, anointments }, icons };
+  return { data: { colours, keywords, art: TOOLTIP_ART, anointments, strings, images }, icons };
 }
