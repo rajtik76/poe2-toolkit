@@ -143,6 +143,7 @@ describe('TooltipView', () => {
     expect(q('.poe2-tooltip').dataset['frame']).toBeUndefined();
     expect(host.querySelectorAll('.poe2-tooltip__header img')).toHaveLength(0);
     expect(q('.poe2-tooltip__line:empty')).not.toBeNull();
+    expect(q('.poe2-tooltip__body').style.textAlign).toBe('center');
     expect(q('.poe2-tooltip__keyword').textContent).toBe('Ailment');
   });
 
@@ -154,6 +155,7 @@ describe('TooltipView', () => {
       sections: [[[{ text: 'a', colour: 'magic', bold: true, underline: true }]], [[{ text: 'b', colour: 'rgb(1, 2, 3)' }]]],
       separator: null,
       anointment: [],
+      align: 'center',
     });
 
     expect(q('div.poe2-tooltip__separator')).not.toBeNull();
@@ -166,7 +168,7 @@ describe('TooltipView', () => {
 
 describe('TooltipView without sections', () => {
   it('draws no body for a node with nothing to say, unless the app adds content', () => {
-    const socket = { frame: 'jewel' as const, header: DATA.art.passive.headers.jewel, title: [{ text: 'Jewel Socket', colour: 'skillpopuptitle' }], sections: [], separator: 'separator', anointment: [] };
+    const socket = { frame: 'jewel' as const, header: DATA.art.passive.headers.jewel, title: [{ text: 'Jewel Socket', colour: 'skillpopuptitle' }], sections: [], separator: 'separator', anointment: [], align: 'left' as const };
 
     render(socket);
     expect(q('.poe2-tooltip__body')).toBeNull();

@@ -49,6 +49,8 @@ const tooltip = buildTooltip({ kind: 'node', node }, tooltipData);
 | `className` | added to the root's `poe2-tooltip` |
 
 A notable's anointment items show as icons by the title, each named on hover.
+The sections align as the tooltip says (`align`): a node's stats to the left, a
+keyword popup's text centred.
 
 A keyword's popup is a `TooltipView` of its own, built with
 `buildTooltip({ kind: 'keyword', id })` when it opens and drawn below the word; its

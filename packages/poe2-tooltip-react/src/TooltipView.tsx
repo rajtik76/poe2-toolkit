@@ -52,7 +52,7 @@ export function TooltipView({ tooltip, data, artUrl, children, className }: Tool
     >
       <Header tooltip={tooltip} data={data} artUrl={artUrl} />
       {(sections.length > 0 || children) && (
-        <div className="poe2-tooltip__body" style={BODY}>
+        <div className="poe2-tooltip__body" style={{ ...BODY, textAlign: tooltip.align }}>
           {sections}
           {children}
         </div>
