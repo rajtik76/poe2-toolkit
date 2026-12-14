@@ -7,6 +7,8 @@ import { GEM_TABS } from '../gems/gemTabs';
 import type { GemTabKey } from '../gems/gemTabs';
 import { STAGE_TABS } from '../inspector/StagePanel';
 import { TOOLKIT_REPO } from '../shell/links';
+import { TOOLTIP_TABS } from '../tooltips/tooltipTabs';
+import type { TooltipTabKey } from '../tooltips/tooltipTabs';
 import type { Tab } from '../ui/Tabs';
 
 export interface Intro {
@@ -54,4 +56,20 @@ export const GEMS_INTRO: Intro = {
   text: "gem-extractor reads every gem from GGG's patch server and returns three maps under the same key per gem, plus the icons. Pick a gem and its tabs show each:",
   tabs: GEM_TABS.map((tab) => ({ ...tab, line: GEM_LINES[tab.key] })),
   link: { href: `${TOOLKIT_REPO}/tree/main/packages/poe2-gem-extractor#the-contract`, label: "gem-extractor's README" },
+};
+
+/** What each tooltip tab shows, one line per tab. */
+const TOOLTIP_LINES: Record<TooltipTabKey, string> = {
+  extractor: "tooltip-extractor reads the game's text colours, keyword popups and tooltip art: the parts one tooltip uses.",
+  core: "buildTooltip turns a node or a keyword into the tooltip as data: runs of text, each with its colour and keyword.",
+  react: 'TooltipView draws that data, restyled through CSS variables. The drawing in the middle is it.',
+  code: 'The calls from the game files to the drawn tooltip.',
+  docs: 'How each package does its part, with the README sections and DATA.md behind it.',
+};
+
+/** The tooltips sheet's tour: three packages, from the game files to a tooltip on the page. */
+export const TOOLTIPS_INTRO: Intro = {
+  text: 'Three packages draw the game\'s tooltips: the extractor reads what they share from the game files, the core builds one as data, the React package draws it. Pick a tooltip and its tabs follow it through them:',
+  tabs: TOOLTIP_TABS.map((tab) => ({ ...tab, line: TOOLTIP_LINES[tab.key] })),
+  link: { href: `${TOOLKIT_REPO}/tree/main/packages/poe2-tooltip-core#usage`, label: "tooltip-core's README" },
 };

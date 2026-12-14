@@ -1,9 +1,11 @@
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
 import { ClassesScreen } from './classes/ClassesScreen';
 import { readPick, withPick } from './classes/pick';
 import type { ClassPick } from './classes/pick';
 import type { Fetchers } from './data/fetchers';
+import { tooltipArtUrl } from './data/tooltipBundle';
 import { useGems } from './data/useGems';
+import { useTooltips } from './data/useTooltips';
 import { useTree } from './data/useTree';
 import { GemsScreen } from './gems/GemsScreen';
 import { readGemPick, withGemPick } from './gems/urlState';
@@ -11,6 +13,9 @@ import type { GemPick } from './gems/urlState';
 import { LoadNotice, Page } from './shell/Page';
 import { readSheet } from './shell/sheets';
 import type { SheetKey } from './shell/sheets';
+import { TooltipsScreen } from './tooltips/TooltipsScreen';
+import { readTooltipPick, withTooltipPick } from './tooltips/urlState';
+import type { TooltipPick } from './tooltips/urlState';
 import { TreeScreen } from './tree/TreeScreen';
 import { readSelectedNode, withSelectedNode } from './tree/urlState';
 
@@ -20,8 +25,23 @@ function useUrlKeeper<T>(withValue: (href: string, value: T) => string): (value:
 }
 
 /** The sheets drawn from the passive tree: the tree itself and the classes. */
-function TreeSheets({ sheet, base, fetchers }: { sheet: Exclude<SheetKey, 'gems'>; base: string; fetchers: Fetchers }) {
+function TreeSheets({
+  sheet,
+  root,
+  fetchers,
+}: {
+  sheet: Exclude<SheetKey, 'gems' | 'tooltips'>;
+  /** Where every sheet's data is served from: the tree under `tree/`, the tooltip data under `tooltips/`. */
+  root: string;
+  fetchers: Fetchers;
+}) {
+  const base = `${root}/tree`;
   const { source, resources, error } = useTree(base, fetchers);
+  const tooltips = useTooltips(`${root}/tooltips`, fetchers);
+  const kit = useMemo(
+    () => (tooltips.source === null ? null : { data: tooltips.source.data, artUrl: tooltipArtUrl(`${root}/tooltips`) }),
+    [tooltips.source, root],
+  );
   const keepNode = useUrlKeeper(withSelectedNode);
   const keepPick = useUrlKeeper<ClassPick>(withPick);
 
@@ -39,6 +59,7 @@ function TreeSheets({ sheet, base, fetchers }: { sheet: Exclude<SheetKey, 'gems'
         resources={resources}
         initialNode={readSelectedNode(window.location.search)}
         onSelect={keepNode}
+        tooltips={kit}
       />
     );
   }
@@ -66,13 +87,40 @@ function GemsSheet({ base, fetchers }: { base: string; fetchers: Fetchers }) {
   );
 }
 
+/** The tooltips sheet: the tree's nodes (no atlases, it draws no tree) and the tooltip data. */
+function TooltipsSheet({ base, fetchers }: { base: string; fetchers: Fetchers }) {
+  const tree = useTree(`${base}/tree`, fetchers, { atlases: false });
+  const tooltips = useTooltips(`${base}/tooltips`, fetchers);
+  const keepPick = useUrlKeeper<TooltipPick>(withTooltipPick);
+
+  return (
+    <Page sheet="tooltips" patch={tooltips.source?.patch ?? null}>
+      {tree.source === null || tooltips.source === null ? (
+        <LoadNotice what="tooltips" error={tree.error ?? tooltips.error} />
+      ) : (
+        <TooltipsScreen
+          tree={tree.source.data}
+          tooltips={tooltips.source}
+          base={`${base}/tooltips`}
+          initialPick={readTooltipPick(window.location.search)}
+          onPick={keepPick}
+        />
+      )}
+    </Page>
+  );
+}
+
 /** The explorer: each sheet loads only the data it shows, from its own folder under `base`. */
 export function App({ base, fetchers }: { base: string; fetchers: Fetchers }) {
   const sheet = readSheet(window.location.search);
 
-  return sheet === 'gems' ? (
-    <GemsSheet base={`${base}/gems`} fetchers={fetchers} />
-  ) : (
-    <TreeSheets sheet={sheet} base={`${base}/tree`} fetchers={fetchers} />
-  );
+  if (sheet === 'gems') {
+    return <GemsSheet base={`${base}/gems`} fetchers={fetchers} />;
+  }
+
+  if (sheet === 'tooltips') {
+    return <TooltipsSheet base={base} fetchers={fetchers} />;
+  }
+
+  return <TreeSheets sheet={sheet} root={base} fetchers={fetchers} />;
 }

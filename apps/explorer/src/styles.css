@@ -907,3 +907,87 @@
     font-size: 22px;
   }
 }
+
+/* Tooltips: what tooltip-react draws, sized to the explorer. The game's Fontin is licensed, so a serif stands in. */
+.tree-area,
+.tooltip-stage,
+.panel-tooltip {
+  --poe2-tooltip-font: 'Georgia', serif;
+  --poe2-tooltip-font-size: 14px;
+}
+
+.poe2-tooltip[data-frame='notable'],
+.poe2-tooltip[data-frame='keystone'] {
+  --poe2-tooltip-title-size: 19px;
+}
+
+.tree-area > .tree-view,
+.tree-area > canvas,
+.tree-area > div:first-child {
+  position: absolute;
+  inset: 0;
+}
+
+.hover-tooltip {
+  position: absolute;
+  z-index: 5;
+  width: max-content;
+  max-width: 440px;
+}
+
+.tooltip-stage {
+  display: grid;
+  place-items: center;
+  overflow: auto;
+  padding: 32px;
+}
+
+.tooltip-frame {
+  width: max-content;
+  max-width: min(560px, 100%);
+}
+
+.panel-tooltip {
+  margin-top: 12px;
+  max-width: 440px;
+}
+
+.panel-tooltip-link {
+  display: inline-block;
+  margin-top: 6px;
+  color: var(--orange);
+  font-size: 12px;
+}
+
+.list-note {
+  margin: 6px 0 10px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.swatches {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 6px 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.swatches li {
+  display: grid;
+  grid-template-columns: 16px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.swatches .swatch {
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--line-faint);
+}
+
+.swatches .value {
+  color: var(--muted);
+}
