@@ -26,15 +26,25 @@ export function chosenAttributeOption(node: TreeNode, allocation: BuildAllocatio
   return node.options.find((option) => option.name === wanted);
 }
 
-/** `node` showing `source`'s name and stat lines: their marked-up forms go with them, or none when it has none. */
+/**
+ * `node` showing `source`'s name and stat lines: their marked-up forms and its anointment recipe go with them, or none
+ * when it has none.
+ */
 function withText(node: TreeNode, source: TreeNode | NodeOption): TreeNode {
   const shown: TreeNode = { ...node, name: source.name, stats: source.stats };
   const nameMarkup = 'nameMarkup' in source ? source.nameMarkup : undefined;
+  const recipe = 'recipe' in source ? source.recipe : undefined;
 
   if (nameMarkup) {
     shown.nameMarkup = nameMarkup;
   } else {
     delete shown.nameMarkup;
+  }
+
+  if (recipe) {
+    shown.recipe = recipe;
+  } else {
+    delete shown.recipe;
   }
 
   if (source.statsMarkup) {

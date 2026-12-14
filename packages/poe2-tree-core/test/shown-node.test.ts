@@ -113,13 +113,18 @@ describe('shownNode', () => {
     expect(shownNode(tree, 5, { allocated: [5], variantChoices: { 5: 52 } })?.stats).toEqual(['Warrior start']);
   });
 
-  it('takes the marked-up name and lines with what it shows, and drops the base node\'s when the shown ones have none', () => {
+  it('takes the marked-up name and lines and the recipe with what it shows, and drops the base node\'s when the shown ones have none', () => {
     const marked = data();
-    marked.nodes[3] = { ...marked.nodes[3]!, stats: ['10% increased Spell Damage'], statsMarkup: ['10% increased [Spell] Damage'] };
+    marked.nodes[3] = { ...marked.nodes[3]!, stats: ['10% increased Spell Damage'], statsMarkup: ['10% increased [Spell] Damage'], recipe: ['Ire'] };
+    marked.nodes[9] = { ...marked.nodes[9]!, recipe: ['Fear'] };
+    marked.nodes[902] = { ...marked.nodes[902]!, recipe: ['Greed'] };
     marked.nodes[900] = { ...marked.nodes[900]!, nameMarkup: '[Witch] Power', stats: ['Witch Hit'], statsMarkup: ['Witch [Hit]'] };
     marked.nodes[4] = { ...marked.nodes[4]!, statsMarkup: ['+5 to any [Attributes|Attribute]'] };
 
     expect(shownNode(marked, 3)?.statsMarkup).toEqual(['10% increased [Spell] Damage']);
+    // An override shows its own anointment, or none: never the base node's.
+    expect(shownNode(marked, 3, { classId: 0, allocated: [] })).not.toHaveProperty('recipe');
+    expect(shownNode(marked, 9, { classId: 0, allocated: [] })?.recipe).toEqual(['Greed']);
     expect(shownNode(marked, 3, { classId: 0, allocated: [] })).toMatchObject({
       name: 'Witch Power',
       nameMarkup: '[Witch] Power',
