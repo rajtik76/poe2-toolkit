@@ -192,9 +192,9 @@ and every extractor CLI takes `--patch latest`.
 | [`@poe2-toolkit/gem-extractor`](./packages/poe2-gem-extractor) | Builds gem data and icons from a GGPK source. | Ready |
 | [`@poe2-toolkit/rune-extractor`](./packages/poe2-rune-extractor) | Builds rune / soul-core data and icons from a GGPK source. | Ready |
 | [`@poe2-toolkit/mod-extractor`](./packages/poe2-mod-extractor) | Builds item-mod data - affix ranges, tiers and spawn tags - from a GGPK source (data only). | Ready |
-| [`@poe2-toolkit/tooltip-extractor`](./packages/poe2-tooltip-extractor) | Builds what tooltips are drawn from: the game's text colours, keyword popups and tooltip art. | Passive tree only |
-| [`@poe2-toolkit/tooltip-core`](./packages/poe2-tooltip-core) | The game's tooltips as data: a node in, its text, colours, keyword links and art out. | Passive tree only |
-| [`@poe2-toolkit/tooltip-react`](./packages/poe2-tooltip-react) | React component that draws a tooltip with the game's art and colours, keyword popups on hover. | Passive tree only |
+| [`@poe2-toolkit/tooltip-extractor`](./packages/poe2-tooltip-extractor) | Builds what tooltips are drawn from: the game's text colours, keyword popups, tooltip art and UI texts. | Passive tree and gems |
+| [`@poe2-toolkit/tooltip-core`](./packages/poe2-tooltip-core) | The game's tooltips as data: a node or a gem in, its text, colours, keyword links, tabs and art out. | Passive tree and gems |
+| [`@poe2-toolkit/tooltip-react`](./packages/poe2-tooltip-react) | React component that draws a tooltip with the game's art and colours, its tabs, keyword popups on hover. | Passive tree and gems |
 
 ### Apps
 
