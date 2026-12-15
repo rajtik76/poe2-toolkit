@@ -4,6 +4,20 @@ All notable changes to `@poe2-toolkit/tooltip-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `frames`: the item tooltip frames of `ItemFrameType`, keyed by `Id`: header
+  art for a one-line and a two-line title, the separator and the colour
+  (`buildFrames`; `ItemFrameType` joins `GGPK_TABLES`) (#43). Their sprites
+  are decoded with the rest of the art. A frame whose art the patch lacks is
+  left out (PoE1's `DivinationCard` and `RunicSupporterFoil`), so no sprite of
+  a frame counts as missing.
+- `strings` also holds the texts an augment's tooltip reads: "Stack Size",
+  "Limited to", "Socket-bound", "Bonded:" and the game's generic augment
+  description.
+
 ## [0.2.0] - 2026-12-14
 
 ### Added

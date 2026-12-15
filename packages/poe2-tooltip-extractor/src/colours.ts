@@ -55,7 +55,8 @@ export function parseMarkupImages(xml: string): Record<string, string> {
   return images;
 }
 
-function toHex(values: number[]): string {
+/** Three values as `#rrggbb`; four, alpha first, as `#rrggbbaa`. */
+export function toHex(values: number[]): string {
   const [first, ...rest] = values;
   const ordered = values.length === 4 ? [...rest, first!] : values;
 

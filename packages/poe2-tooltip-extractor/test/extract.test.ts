@@ -4,7 +4,7 @@ import type { RgbaImage } from '@poe2-toolkit/ggpk';
 import { describe, expect, it } from 'vitest';
 
 import {
-  buildAnointments, buildKeywords, buildStrings, buildTooltipIcons, extractTooltips, parseMarkupColours, parseMarkupImages, readMarkupColours,
+  buildAnointments, buildFrames, buildKeywords, buildStrings, buildTooltipIcons, extractTooltips, parseMarkupColours, parseMarkupImages, readMarkupColours,
   TOOLTIP_ART, UI_SETTINGS_PATH,
 } from '../src/index.js';
 import type { TooltipSource } from '../src/index.js';
@@ -50,6 +50,24 @@ const TABLES: Record<string, unknown[]> = {
     { Name: 'Iconless', ItemVisualIdentity: null },
   ],
   ItemVisualIdentity: [{ DDSFile: 'Art/Ire.dds' }, { DDSFile: 'Art/Fear.dds' }],
+  ItemFrameType: [
+    {
+      Id: 'Currency', DoubleLine: false, HeaderSingle: 'ItemsHeaderCurrency', HeaderDouble: 'ItemsHeaderCurrency',
+      Color: [170, 158, 130], Separator: 'Art/2DArt/UIImages/InGame/ItemsSeparatorCurrency',
+    },
+    {
+      Id: 'Rare', DoubleLine: true, HeaderSingle: 'ItemsHeaderRareSingleLine', HeaderDouble: 'ItemsHeaderRare',
+      Color: [255, 225, 87], Separator: 'Art/2DArt/UIImages/InGame/ItemsSeparatorRare',
+    },
+    // No double header of its own: the single one stands in.
+    { Id: 'Bare', HeaderSingle: 'ItemsHeaderBare', Separator: 'Art/Sep', Color: [1, 2, 3] },
+    { Id: 'Headless', Separator: 'Art/Sep', Color: [1, 2, 3] },
+    { Id: 'Lineless', HeaderSingle: 'ItemsHeaderBare', Color: [1, 2, 3] },
+    { Id: 'Colourless', HeaderSingle: 'ItemsHeaderBare', Separator: 'Art/Sep' },
+    { HeaderSingle: 'ItemsHeaderBare', Separator: 'Art/Sep', Color: [1, 2, 3] },
+    // Header art the patch does not have (PoE1's divination card).
+    { Id: 'DivinationCard', HeaderSingle: 'ItemsHeaderDivinationCardFrame', Separator: 'Art/Sep', Color: [1, 2, 3] },
+  ],
   ClientStrings: [
     { Id: 'ItemDisplaySkillGemCastTime', Text: 'Cast Time' },
     { Id: 'ItemDescriptionGemQualityStatDivider', Text: '\r\n<white>{Additional Effects From Quality:}' },
@@ -66,7 +84,7 @@ function source(missing: string[] = [], files: Record<string, string> = { [UI_SE
     table: async (name) => (TABLES[name] ?? []) as Record<string, unknown>[],
     file: async (path) => (path in files ? new Uint8Array(Buffer.from(files[path]!, 'utf16le')) : null),
     dds: async (path) => (missing.includes(path) ? null : PIXEL),
-    resolveSprite: async () => null,
+    resolveSprite: async (name) => (missing.includes(name) ? null : { path: name, top: 0, left: 0, width: 1, height: 1 }),
     uiSprite: async (name) => (missing.includes(name) ? null : PIXEL),
   };
 }
@@ -125,6 +143,34 @@ describe('buildStrings', () => {
   });
 });
 
+const inGame = (stem: string) => ({
+  left: `Art/2DArt/UIImages/InGame/${stem}Left`,
+  middle: `Art/2DArt/UIImages/InGame/${stem}Middle`,
+  right: `Art/2DArt/UIImages/InGame/${stem}Right`,
+});
+
+describe('buildFrames', () => {
+  it("reads each frame's header art, separator and colour, keyed by id, leaving out one that lacks a part or its art", async () => {
+    expect(await buildFrames(source(['Art/2DArt/UIImages/InGame/ItemsHeaderDivinationCardFrameMiddle']))).toEqual({
+      Currency: {
+        header: inGame('ItemsHeaderCurrency'),
+        headerDouble: inGame('ItemsHeaderCurrency'),
+        doubleLine: false,
+        separator: 'Art/2DArt/UIImages/InGame/ItemsSeparatorCurrency',
+        colour: '#aa9e82',
+      },
+      Rare: {
+        header: inGame('ItemsHeaderRareSingleLine'),
+        headerDouble: inGame('ItemsHeaderRare'),
+        doubleLine: true,
+        separator: 'Art/2DArt/UIImages/InGame/ItemsSeparatorRare',
+        colour: '#ffe157',
+      },
+      Bare: { header: inGame('ItemsHeaderBare'), headerDouble: inGame('ItemsHeaderBare'), doubleLine: false, separator: 'Art/Sep', colour: '#010203' },
+    });
+  });
+});
+
 describe('buildTooltipIcons', () => {
   it('decodes every header and the anointment icons, keyed by iconFile, and counts a missing one', async () => {
     const anointments = { Ire: { name: 'Diluted Liquid Ire', icon: 'Art/Ire.dds' }, Fear: { name: 'Fear', icon: 'Art/Fear.dds' } };
@@ -140,7 +186,8 @@ describe('buildTooltipIcons', () => {
 
 describe('extractTooltips', () => {
   it('bundles the colours, keywords, art and game texts with the icons', async () => {
-    const { data, icons } = await extractTooltips(source());
+    // The divination card's header is not in the patch: its frame is left out, so none of its art is asked for.
+    const { data, icons } = await extractTooltips(source(['Art/2DArt/UIImages/InGame/ItemsHeaderDivinationCardFrameLeft']));
 
     expect(data.colours.magic).toBe('#8888ff');
     expect(Object.keys(data.keywords)).toEqual(['Totem', 'Bare']);
@@ -148,8 +195,11 @@ describe('extractTooltips', () => {
     expect(Object.keys(data.anointments)).toEqual(['Ire', 'Fear']);
     expect(Object.keys(data.strings)).toEqual(['ItemDisplaySkillGemCastTime', 'ItemDescriptionGemQualityStatDivider']);
     expect(Object.keys(data.images)).toEqual(['support_context_spell', 'support_context_attack', 'take']);
-    // The art, the three inline images (one a DDS file) and the two anointment icons.
-    expect(icons.report).toEqual({ packed: 33, missing: 0 });
+    expect(Object.keys(data.frames)).toEqual(['Currency', 'Rare', 'Bare']);
+    // The art, the three inline images (one a DDS file), the two anointment icons, and the frames' 3 + 6 + 3 header
+    // sprites and 3 separators.
+    expect(icons.report).toEqual({ packed: 33 + 12 + 3, missing: 0 });
+    expect(Object.keys(icons.icons)).toContain(iconFile('Art/2DArt/UIImages/InGame/ItemsHeaderCurrencyLeft'));
     expect(Object.keys(icons.icons)).toContain(iconFile('Art/Spell'));
     expect(Object.keys(icons.icons)).toContain(iconFile('Art/GamepadActions/Take.dds'));
   });

@@ -8,7 +8,8 @@
 Builds what [`@poe2-toolkit/tooltip-core`](../poe2-tooltip-core) draws **Path of
 Exile 2 tooltips** from, straight from the official GGPK / patch server: the
 game's text colours, its keyword popups, the tooltip art, the anointment items a
-notable's tooltip shows and the UI texts a gem's tooltip reads.
+notable's tooltip shows, the item frames an augment's tooltip is drawn in, and
+the UI texts a gem's and an augment's tooltip read.
 
 It works like the other extractors: source-agnostic, built on a
 [`@poe2-toolkit/ggpk`](../poe2-ggpk) source, returning data and decoded PNGs
@@ -56,6 +57,7 @@ interface TooltipData {
   anointments: Record<string, AnointmentItem>; // 'Ire' -> { name, icon }
   strings: Record<string, string>;   // ClientStrings id -> text: { ItemDisplaySkillGemCastTime: 'Cast Time', ... }
   images: Record<string, string>;    // inline mark -> UI sprite: { support_context_spell: 'Art/.../SupportContextTriggerSpell', ... }
+  frames: Record<string, ItemFrame>; // ItemFrameType id -> { header, headerDouble, doubleLine, separator, colour }
 }
 ```
 
@@ -78,7 +80,7 @@ interface TooltipData {
   `@poe2-toolkit/ggpk`: `Art/2DArt/UIImages/InGame/NotablePassiveHeaderLeft.png`.
   A sprite the patch cannot serve is skipped and counted in `report.missing`.
 
-- **`strings`** are the game's UI texts a gem's tooltip reads, from
+- **`strings`** are the game's UI texts a gem's and an augment's tooltip read, from
   `ClientStrings`, keyed by `Id`: only the rows `TOOLTIP_STRINGS` of
   tooltip-core names (row labels such as `"Cooldown Time"`, value templates such
   as `"{0}s ({1} uses)"`, the line on how a gem is used). Line breaks come out as
@@ -88,12 +90,23 @@ interface TooltipData {
   (`<<support_context_spell>>` in a skill's name), a UI sprite or a DDS path.
   A controller's buttons (`Controller/*`) are left out: the game draws them on
   a console only. `icons` holds each as a PNG.
+- **`frames`** are the frames an item's tooltip is drawn in, one per row of
+  `ItemFrameType`, keyed by its `Id` (`Currency`, `Gem`, `Normal`, `Magic`,
+  `Rare`, `Unique`, ...): the header art behind a one-line title (`header`) and
+  a two-line one (`headerDouble`, a rare's name over its base), whether the
+  title takes two lines (`doubleLine`), the line between sections
+  (`separator`) and the frame's colour (`colour`, `#rrggbb`, the item name's).
+  An augment's tooltip is drawn in `Currency`. `icons` holds every sprite as a
+  PNG. A frame whose art the patch's UI image index lacks is left out: two rows
+  name PoE1 headers PoE2 does not ship (`DivinationCard`,
+  `RunicSupporterFoil`), so `frames` has 15 of the 17 rows and no sprite of a
+  frame counts as missing.
 - **`anointments`** are the items that anoint a notable onto an amulet
   (`BlightCraftingItems`), keyed by the short name a tree node's `recipe` lists
   (`Ire`): the base's name (`Diluted Liquid Ire`) and its icon, a DDS path.
   `icons` holds each icon as a PNG keyed by `iconFile(icon)`.
 
-`buildKeywords`, `buildAnointments`, `buildStrings`, `readMarkupColours`,
+`buildKeywords`, `buildAnointments`, `buildStrings`, `buildFrames`, `readMarkupColours`,
 `parseMarkupColours` and `buildTooltipIcons` are exported for a caller that needs
 one part.
 
@@ -101,7 +114,9 @@ one part.
 
 `KeywordPopups`: `Id`, `Term`, `Definition`. `BlightCraftingItems`:
 `BaseItemType`, `NameShort`. `BaseItemTypes`: `Name`, `ItemVisualIdentity`.
-`ItemVisualIdentity`: `DDSFile`. `ClientStrings`: `Id`, `Text`. `GGPK_TABLES`
+`ItemVisualIdentity`: `DDSFile`. `ClientStrings`: `Id`, `Text`.
+`ItemFrameType`: `Id`, `DoubleLine`, `HeaderSingle`, `HeaderDouble`, `Color`,
+`Separator`. `GGPK_TABLES`
 lists the tables. The colours come
 from a file, not a table: `metadata/ui/uisettings.xml`, fetched through the
 source.

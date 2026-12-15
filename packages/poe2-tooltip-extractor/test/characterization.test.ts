@@ -10,7 +10,7 @@ import type { TooltipData } from '@poe2-toolkit/tooltip-core';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import {
-  buildAnointments, buildKeywords, buildStrings, buildTooltipIcons, parseMarkupImages, readMarkupColours, readUiSettings, TOOLTIP_ART,
+  buildAnointments, buildFrames, buildKeywords, buildStrings, buildTooltipIcons, parseMarkupImages, readMarkupColours, readUiSettings, TOOLTIP_ART,
 } from '../src/index.js';
 
 const REPO_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
@@ -46,13 +46,15 @@ describe.skipIf(!available())('tooltips 1:1 against the golden', () => {
       anointments: await buildAnointments(source),
       strings: await buildStrings(source),
       images: parseMarkupImages(await readUiSettings(source)),
+      frames: await buildFrames(source),
     };
     golden = JSON.parse(readFileSync(GOLDEN_TOOLTIPS, 'utf8')) as TooltipData;
   });
 
   it('reproduces the colours, keywords, art and anointment items exactly', () => {
-    // The gem art, the game texts and the inline images are newer than the golden data: compared on their own below.
-    expect({ ...built, strings: undefined, images: undefined, art: { ...built.art, gem: undefined } }).toEqual(golden);
+    // The gem art, the game texts, the inline images and the item frames are newer than the golden data: compared on
+    // their own below.
+    expect({ ...built, strings: undefined, images: undefined, frames: undefined, art: { ...built.art, gem: undefined } }).toEqual(golden);
   });
 
   it("reads the game's inline images, the support context marks among them, and decodes every one", async () => {
@@ -65,9 +67,40 @@ describe.skipIf(!available())('tooltips 1:1 against the golden', () => {
     expect((await buildTooltipIcons(source, built.anointments, TOOLTIP_ART, built.images)).report.missing).toBe(0);
   }, 60_000);
 
+  it('reads the item frames, leaving out the two whose art the patch lacks, and decodes the art of every one', async () => {
+    expect(built.frames['Currency']).toEqual({
+      header: {
+        left: 'Art/2DArt/UIImages/InGame/ItemsHeaderCurrencyLeft',
+        middle: 'Art/2DArt/UIImages/InGame/ItemsHeaderCurrencyMiddle',
+        right: 'Art/2DArt/UIImages/InGame/ItemsHeaderCurrencyRight',
+      },
+      headerDouble: {
+        left: 'Art/2DArt/UIImages/InGame/ItemsHeaderCurrencyLeft',
+        middle: 'Art/2DArt/UIImages/InGame/ItemsHeaderCurrencyMiddle',
+        right: 'Art/2DArt/UIImages/InGame/ItemsHeaderCurrencyRight',
+      },
+      doubleLine: false,
+      separator: 'Art/2DArt/UIImages/InGame/ItemsSeparatorCurrency',
+      colour: '#aa9e82',
+    });
+    expect(built.frames['Rare']).toMatchObject({ doubleLine: true, colour: '#ffe157' });
+    // 17 rows; PoE1's divination card and runic supporter foil name header art the patch does not have.
+    expect(Object.keys(built.frames)).toHaveLength(15);
+    expect(built.frames).not.toHaveProperty('DivinationCard');
+    expect(built.frames).not.toHaveProperty('RunicSupporterFoil');
+
+    const source = await createCdnSource({ patch: readPatch(), cacheDir: CACHE_DIR, tablesDir: TABLES_DIR });
+
+    expect((await buildTooltipIcons(source, {}, TOOLTIP_ART, {}, built.frames)).report.missing).toBe(0);
+  }, 60_000);
+
   it('finds every game text a tooltip reads', () => {
     expect(Object.keys(built.strings).sort()).toEqual(Object.values(TOOLTIP_STRINGS).sort());
     expect(built.strings[TOOLTIP_STRINGS.castTime]).toBe('Cast Time');
     expect(built.strings[TOOLTIP_STRINGS.critChance]).toBe('[Critical|Critical Hit] Chance');
+    expect(built.strings[TOOLTIP_STRINGS.stackSize]).toBe('Stack Size');
+    expect(built.strings[TOOLTIP_STRINGS.limitedTo]).toBe('Limited to');
+    expect(built.strings[TOOLTIP_STRINGS.socketBound]).toBe('[SocketBound|Socket-bound]');
+    expect(built.strings[TOOLTIP_STRINGS.bonded]).toBe('[ShamanOnlyMods|Bonded]:');
   });
 });

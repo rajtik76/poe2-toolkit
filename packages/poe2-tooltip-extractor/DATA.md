@@ -115,6 +115,36 @@ Art/2DArt/UIImages/InGame/SmartHover/GemHoverTab{Active,Inactive}{Left,Center,Ri
 Art/2DArt/UIImages/InGame/SmartHover/GemHoverDividerGreenBig            the line a row of tabs stands on
 ```
 
+## Item frames
+
+How an item's tooltip is framed is a table, `ItemFrameType` (17 rows in
+1.0.0.3.3), one row per frame:
+
+| Column | Meaning |
+|---|---|
+| `Id` | the frame: `Normal`, `Magic`, `Rare`, `Unique`, `Gem`, `Currency`, `Quest`, `Foil`, `Runic*`, ... |
+| `HeaderSingle`, `HeaderDouble` | the stem of the header art behind a one-line and a two-line title |
+| `DoubleLine` | whether the title takes two lines (rare, unique, foil) |
+| `Separator` | the line between sections, a whole sprite name |
+| `Color` | red, green, blue: the frame's colour, the item name's |
+| `ColorMarkup` | the same colour as markup, `<rgb(170,158,130)>{` |
+| `DisplayString` | a row in `ClientStrings`: the rarity's name |
+
+A header stem is not a sprite: its three sprites add `Left`, `Middle` and
+`Right` under `Art/2DArt/UIImages/InGame/`:
+
+```
+Art/2DArt/UIImages/InGame/ItemsHeaderCurrency{Left,Middle,Right}
+Art/2DArt/UIImages/InGame/ItemsSeparatorCurrency
+```
+
+`Currency` is the frame of every currency item, augments included; its colour,
+170,158,130, is the `currency` markup colour. Two rows name header art the
+patch does not have: `DivinationCard` and `RunicSupporterFoil`, both PoE1's.
+The package leaves out a frame any of whose sprites the UI image index lacks.
+The `Hardmode*` columns and the `4K` and `Mobile/Hovers` copies of the sprites
+are not read.
+
 ## Inline images
 
 A text can carry an image in place of words: `<<support_context_spell>>` in a

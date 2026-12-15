@@ -7,6 +7,7 @@ import { buildAnointments } from './anointments.js';
 import { buildTooltipIcons, TOOLTIP_ART } from './art.js';
 import type { TooltipIconsResult } from './art.js';
 import { parseMarkupColours, parseMarkupImages, readUiSettings } from './colours.js';
+import { buildFrames } from './frames.js';
 import { buildKeywords } from './keywords.js';
 import { buildStrings } from './strings.js';
 
@@ -14,13 +15,15 @@ export { buildAnointments } from './anointments.js';
 export { buildTooltipIcons, TOOLTIP_ART } from './art.js';
 export type { TooltipIconsResult } from './art.js';
 export { parseMarkupColours, parseMarkupImages, readMarkupColours, readUiSettings, UI_SETTINGS_PATH } from './colours.js';
+export { buildFrames } from './frames.js';
+export type { FrameSource } from './frames.js';
 export { buildKeywords } from './keywords.js';
 export { buildStrings } from './strings.js';
 export { GGPK_TABLES } from './tables.js';
 
 export interface TooltipBundle {
   data: TooltipData;
-  /** The tooltip art and the anointment items' icons as PNGs, keyed by `iconFile` of each sprite name or DDS path. */
+  /** The tooltip art, the item frames' art and the anointment items' icons as PNGs, keyed by `iconFile` of each sprite name or DDS path. */
   icons: TooltipIconsResult;
 }
 
@@ -28,15 +31,16 @@ export type TooltipSource = GgpkSource & GgpkImageSource;
 
 /** The source is queried for everything; writing the result is the caller's concern. */
 export async function extractTooltips(source: TooltipSource): Promise<TooltipBundle> {
-  const [uiSettings, keywords, anointments, strings] = await Promise.all([
+  const [uiSettings, keywords, anointments, strings, frames] = await Promise.all([
     readUiSettings(source),
     buildKeywords(source),
     buildAnointments(source),
     buildStrings(source),
+    buildFrames(source),
   ]);
   const colours = parseMarkupColours(uiSettings);
   const images = parseMarkupImages(uiSettings);
-  const icons = await buildTooltipIcons(source, anointments, TOOLTIP_ART, images);
+  const icons = await buildTooltipIcons(source, anointments, TOOLTIP_ART, images, frames);
 
-  return { data: { colours, keywords, art: TOOLTIP_ART, anointments, strings, images }, icons };
+  return { data: { colours, keywords, art: TOOLTIP_ART, anointments, strings, images, frames }, icons };
 }
