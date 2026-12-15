@@ -34,10 +34,11 @@ This toolkit fills that gap as **libraries, not an app**:
 - **Your data, your schedule.** You can update game data independently of
   package releases. When a patch lands, refresh your local tables and rerun the
   extractors.
-- **Headless core, thin view.** The dependency-free `tree-core` computes a
-  positioned scene. Use `tree-react` for drawing, pan, zoom and clicks, or draw
-  the same scene in your own framework: a framework-agnostic scene engine with a
-  React renderer on top.
+- **Headless core, any view.** The dependency-free `tree-core` computes a
+  positioned scene, and any framework can draw it: React, Vue, Svelte, Angular
+  or plain canvas. `tree-react` is the React renderer the project uses, and an
+  example of how little a view has to do. The same holds for tooltips:
+  `tooltip-core` is the data, `tooltip-react` one way to draw it.
 - **Typed and tested.** Real TypeScript types and golden / characterization tests
   against the live format, published to npm under semver.
 
