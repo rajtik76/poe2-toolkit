@@ -128,6 +128,27 @@ function latestApp(): FakeApplication | undefined {
   return appInstances.at(-1);
 }
 
+/** Every sprite TreeView made, with the texture it was given. */
+const sprites: { texture: FakeTexture }[] = [];
+
+class FakeTexture {
+  constructor(public options: { source: FakeImageSource | FakeCanvasSource }) {}
+}
+
+/** jsdom has no ImageBitmap: a stand-in Pixi's image test accepts as one. */
+class FakeBitmap {}
+
+// The two source kinds with the `test` Pixi decides by: images and bitmaps, then canvases.
+class FakeImageSource {
+  static test = (resource: unknown): boolean => resource instanceof HTMLImageElement || resource instanceof FakeBitmap;
+  constructor(public options: { resource: unknown }) {}
+}
+
+class FakeCanvasSource {
+  static test = (resource: unknown): boolean => resource instanceof HTMLCanvasElement;
+  constructor(public options: { resource: unknown }) {}
+}
+
 vi.mock('pixi.js', () => ({
   Application: FakeApplication,
   Container: FakeContainer,
@@ -135,14 +156,19 @@ vi.mock('pixi.js', () => ({
   Sprite: class extends FakeContainer {
     anchor = { set: vi.fn() };
     setSize = vi.fn();
+    constructor(public texture: FakeTexture) {
+      super();
+      sprites.push(this);
+    }
   },
   BitmapText: class extends FakeContainer {
     anchor = { set: vi.fn() };
     width = 0;
     height = 0;
   },
-  Texture: class {},
-  ImageSource: class {},
+  Texture: FakeTexture,
+  ImageSource: FakeImageSource,
+  CanvasSource: FakeCanvasSource,
   Rectangle: class {
     constructor(
       public x: number,
@@ -154,6 +180,7 @@ vi.mock('pixi.js', () => ({
 }));
 
 const { TreeView } = await import('../src/TreeView.js');
+const { iconKeyFor } = await import('../src/spriteKeys.js');
 
 function makeScene(over: { nodes?: PlacedNode[]; classes?: Scene['centre']['classes'] } = {}): Scene {
   const mainBounds = { minX: 0, minY: 0, maxX: 1000, maxY: 500 };
@@ -555,5 +582,78 @@ describe('TreeView hub without centre art', () => {
     const [band] = latestApp()?.stage.children[0]?.children[0]?.children as FakeGraphics[];
 
     expect(band?.drawn[0]).toEqual(['circle', 0, 0, 900]);
+  });
+});
+
+describe('TreeView atlases', () => {
+  const ICON = 'Art/2DArt/SkillIcons/passives/life.dds';
+  const KEY = iconKeyFor('normal', ICON)!;
+  const manifest = { frames: { [KEY]: { atlas: 'skills', x: 0, y: 0, w: 64, h: 64 } } };
+  let container: HTMLDivElement;
+  let root: ReturnType<typeof createRoot>;
+
+  /** Two nodes on the same icon, so one atlas serves both. */
+  function twoNodes(): Scene {
+    const node = (skill: number): PlacedNode => ({ skill, x: skill * 100, y: 0, kind: 'normal', icon: ICON, iconSize: 40, frameSize: 0, radius: 20, allocated: false });
+
+    return makeScene({ nodes: [node(1), node(2)] });
+  }
+
+  async function renderWith(atlas: CanvasImageSource | undefined): Promise<void> {
+    const atlases = atlas ? { skills: atlas } : {};
+
+    await act(async () => {
+      root.render(<TreeView scene={twoNodes()} resources={{ manifest, atlases }} />);
+    });
+    await flush();
+  }
+
+  beforeEach(() => {
+    appInstances.length = 0;
+    sprites.length = 0;
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    root = createRoot(container);
+  });
+
+  afterEach(() => {
+    act(() => root.unmount());
+    container.remove();
+    vi.restoreAllMocks();
+  });
+
+  it.each([
+    ['an <img>', () => document.createElement('img'), FakeImageSource],
+    ['an ImageBitmap', () => new FakeBitmap() as unknown as ImageBitmap, FakeImageSource],
+    ['a canvas', () => document.createElement('canvas'), FakeCanvasSource],
+  ])('draws the icons from %s, one source for the atlas', async (_, atlas, kind) => {
+    const image = atlas();
+
+    await renderWith(image);
+
+    expect(sprites).toHaveLength(2);
+    expect(sprites[0]!.texture.options.source).toBeInstanceOf(kind);
+    expect(sprites[0]!.texture.options.source.options.resource).toBe(image);
+    // The second node reuses the texture, and with it the one source.
+    expect(sprites[1]!.texture).toBe(sprites[0]!.texture);
+  });
+
+  it('says once which atlas it cannot draw from, and draws no sprite from it', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+    await renderWith(document.createElement('video'));
+
+    expect(sprites).toHaveLength(0);
+    expect(warn).toHaveBeenCalledOnce();
+    expect(warn.mock.calls[0]![0]).toContain('atlas "skills" is a HTMLVideoElement');
+  });
+
+  it('says nothing for an atlas that was not given at all', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+    await renderWith(undefined);
+
+    expect(sprites).toHaveLength(0);
+    expect(warn).not.toHaveBeenCalled();
   });
 });

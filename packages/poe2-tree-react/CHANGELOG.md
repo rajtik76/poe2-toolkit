@@ -4,6 +4,16 @@ All notable changes to `@poe2-toolkit/tree-react` are documented here. Format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- An atlas given as an `ImageBitmap`, an `HTMLCanvasElement` or an
+  `OffscreenCanvas` is drawn. `RenderResources.atlases` takes any
+  `CanvasImageSource`, but only an `HTMLImageElement` was drawn: any other
+  kind left the tree in its vector look with no word why. A video or an SVG
+  image, which Pixi cannot draw from, is now reported once in the console.
+
 ## [2.3.0] - 2026-12-13
 
 ### Added

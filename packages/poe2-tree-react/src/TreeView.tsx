@@ -1,6 +1,7 @@
 import { ascendancyDiscOwner, ascendancyOffset } from '@poe2-toolkit/tree-core';
 import type { ClassAnchor, HubRim, Point, Scene, Viewport, WorldRect } from '@poe2-toolkit/tree-core';
-import { Application, BitmapText, Container, Graphics, ImageSource, Rectangle, Sprite, Texture } from 'pixi.js';
+import { Application, BitmapText, CanvasSource, Container, Graphics, ImageSource, Rectangle, Sprite, Texture } from 'pixi.js';
+import type { TextureSource } from 'pixi.js';
 import { useCallback, useEffect, useImperativeHandle, useMemo, useRef } from 'react';
 import type { CSSProperties, MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent, Ref } from 'react';
 import { isDragMotion, pinchSpread, resolveZoomLimits, wheelZoomFactor, ZOOM_STEP, zoomedViewport } from './interaction.js';
@@ -112,7 +113,7 @@ export function TreeView({
   const pointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
   // Spread between the pinch pointers on the previous move.
   const pinchRef = useRef<number | null>(null);
-  const texRef = useRef<TexCtx>({ textures: new Map(), sources: new Map(), images: new Map() });
+  const texRef = useRef<TexCtx>({ textures: new Map(), sources: new Map(), images: new Map(), unsupported: new Set() });
   const readyRef = useRef(false);
 
   const sceneRef = useRef(scene);
@@ -972,19 +973,46 @@ function hubSocket(centre: Point, rim: HubRim, startAngle: number, active: boole
 /** Texture-building context: atlas bitmaps arrive loaded, centre-art and jewel URLs load lazily into `images`. */
 interface TexCtx {
   textures: Map<string, Texture>;
-  sources: Map<string, ImageSource>;
+  sources: Map<string, TextureSource>;
   images: Map<string, HTMLImageElement>;
+  /** Atlases of a kind Pixi cannot draw, each reported once. */
+  unsupported: Set<string>;
 }
 
-function sourceFor(id: string, image: HTMLImageElement, tex: TexCtx): ImageSource {
+/** The texture source of a picture, made by `make` the first time `id` is asked for. */
+function sourceFor(id: string, tex: TexCtx, make: () => TextureSource): TextureSource {
   let source = tex.sources.get(id);
 
   if (!source) {
-    source = new ImageSource({ resource: image });
+    source = make();
     tex.sources.set(id, source);
   }
 
   return source;
+}
+
+/**
+ * How Pixi reads an atlas: a canvas as a canvas, an `<img>`, an `ImageBitmap` or a `VideoFrame` as an image. Null for a
+ * kind it cannot draw from (an SVG image, a video), reported once per atlas instead of dropping its sprites unseen.
+ */
+function atlasSourceMaker(atlas: string, image: CanvasImageSource | undefined, tex: TexCtx): (() => TextureSource) | null {
+  if (CanvasSource.test(image)) {
+    return () => new CanvasSource({ resource: image });
+  }
+
+  if (ImageSource.test(image)) {
+    return () => new ImageSource({ resource: image });
+  }
+
+  if (image && !tex.unsupported.has(atlas)) {
+    tex.unsupported.add(atlas);
+    console.warn(
+      `TreeView: atlas "${atlas}" is a ${image.constructor.name}, which it cannot draw from; ` +
+        'pass an HTMLImageElement, an ImageBitmap or a canvas. Its sprites are left out.',
+    );
+  }
+
+  return null;
 }
 
 function atlasSprite(resources: RenderResources, key: string, x: number, y: number, size: number, tex: TexCtx): Sprite | null {
@@ -1010,13 +1038,13 @@ function atlasTexture(resources: RenderResources, key: string, tex: TexCtx): Tex
     return null;
   }
 
-  const image = resources.atlases[frame.atlas];
+  const make = atlasSourceMaker(frame.atlas, resources.atlases[frame.atlas], tex);
 
-  if (!(image instanceof HTMLImageElement)) {
+  if (!make) {
     return null;
   }
 
-  const source = sourceFor(frame.atlas, image, tex);
+  const source = sourceFor(frame.atlas, tex, make);
   const texture = new Texture({ source, frame: new Rectangle(frame.x, frame.y, frame.w, frame.h) });
   tex.textures.set(key, texture);
 
@@ -1040,7 +1068,7 @@ function centreSprite(rect: CentreSprite, cx: number, cy: number, radius: number
   let texture = tex.textures.get(key);
 
   if (!texture) {
-    texture = new Texture({ source: sourceFor(rect.url, image, tex), frame: new Rectangle(sx, sy, sw, sh) });
+    texture = new Texture({ source: sourceFor(rect.url, tex, () => new ImageSource({ resource: image })), frame: new Rectangle(sx, sy, sw, sh) });
     tex.textures.set(key, texture);
   }
 
@@ -1060,7 +1088,7 @@ function urlSprite(url: string, x: number, y: number, size: number, tex: TexCtx)
   let texture = tex.textures.get(url);
 
   if (!texture) {
-    texture = new Texture({ source: sourceFor(url, image, tex) });
+    texture = new Texture({ source: sourceFor(url, tex, () => new ImageSource({ resource: image })) });
     tex.textures.set(url, texture);
   }
 
