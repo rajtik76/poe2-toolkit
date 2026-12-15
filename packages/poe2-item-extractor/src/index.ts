@@ -13,6 +13,8 @@ export type { ItemData, Item, ItemReq, ItemArmour, ItemWeapon } from './buildIte
 export { buildItemIcons } from './buildIcons.js';
 export type { ItemIconsResult } from './buildIcons.js';
 
+export { GGPK_COLUMNS, GGPK_TABLES } from './tables.js';
+
 export interface ItemBundle {
   data: ItemData;
   icons: ItemIconsResult;

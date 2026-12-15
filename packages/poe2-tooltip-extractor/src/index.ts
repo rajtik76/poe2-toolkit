@@ -19,7 +19,7 @@ export { buildFrames } from './frames.js';
 export type { FrameSource } from './frames.js';
 export { buildKeywords } from './keywords.js';
 export { buildStrings } from './strings.js';
-export { GGPK_TABLES } from './tables.js';
+export { GGPK_COLUMNS, GGPK_TABLES } from './tables.js';
 
 export interface TooltipBundle {
   data: TooltipData;

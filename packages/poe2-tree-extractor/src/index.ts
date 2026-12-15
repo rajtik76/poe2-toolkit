@@ -33,7 +33,7 @@ export type {
 export { buildGraphics } from './buildGraphics.js';
 export type { TreeAtlases, GraphicsResult, GraphicsReport, GraphicsSource } from './buildGraphics.js';
 
-export { GGPK_TABLES } from './tables.js';
+export { GGPK_COLUMNS, GGPK_TABLES } from './tables.js';
 
 export { buildCentre } from './buildCentre.js';
 export type { CentreSource } from './buildCentre.js';

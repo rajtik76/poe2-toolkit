@@ -28,7 +28,7 @@ export type { PanelRow, PanelSkill, PanelSkillSource, SkillTypes, SupportOptions
 export { buildGemIcons } from './buildIcons.js';
 export type { GemIconInput, GemIconsResult, GemIconSource } from './buildIcons.js';
 
-export { GGPK_TABLES } from './tables.js';
+export { GGPK_COLUMNS, GGPK_TABLES } from './tables.js';
 
 export interface GemBundle {
   data: GemData;

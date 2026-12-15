@@ -16,3 +16,44 @@ export const GGPK_TABLES = [
   'SoulCoreTypes',
   'Stats',
 ] as const;
+
+/**
+ * The columns the extractor reads, per table of {@link GGPK_TABLES}. Give it to `@poe2-toolkit/ggpk`'s `exportTables` to
+ * decode these and nothing else: a column the extractor does not read cannot then fail the export. A test keeps it in
+ * step with the list above and the code.
+ */
+export const GGPK_COLUMNS: readonly { name: string; columns: readonly string[] }[] = [
+  { name: 'BaseItemTypes', columns: ['Id', 'Name', 'ItemVisualIdentity', 'FlavourText'] },
+  { name: 'ClientStrings2', columns: ['Id', 'Text'] },
+  { name: 'CurrencyItems', columns: ['BaseItemType', 'StackSize', 'Description'] },
+  { name: 'FlavourText', columns: ['Id', 'Text'] },
+  { name: 'ItemClasses', columns: ['Id', 'Name'] },
+  { name: 'ItemVisualIdentity', columns: ['Id', 'DDSFile'] },
+  { name: 'SoulCoreLimits', columns: ['Id', 'Limit', 'Text'] },
+  {
+    name: 'SoulCores',
+    columns: [
+      'BaseItemType',
+      'RequiredLevel',
+      'Limit',
+      'Description',
+      'ExtraDescription',
+      'Type',
+      'IsSocketBound',
+    ],
+  },
+  { name: 'SoulCoreStatCategories', columns: ['Id', 'Display', 'TargetItemClasses'] },
+  {
+    name: 'SoulCoreStats',
+    columns: [
+      'SoulCore',
+      'StatCategory',
+      'Stats',
+      'StatsValues',
+      'BondedStats',
+      'BondedStatsValues',
+    ],
+  },
+  { name: 'SoulCoreTypes', columns: ['Id', 'Name'] },
+  { name: 'Stats', columns: ['Id'] },
+];
