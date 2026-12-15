@@ -349,6 +349,13 @@ describe('buildGems', () => {
     expect([echo?.skillTypes, echo?.supportRule?.requires]).toEqual([null, []]);
   });
 
+  it('gives each gem the ways to get it', async () => {
+    const { gems } = await buildGems(fakeSource());
+
+    expect(gems.AddedFire?.origins).toEqual(['lineage']);
+    expect(gems.Fireball?.origins).toEqual([]);
+  });
+
   it('marks a lineage support, and no other gem', async () => {
     const { gems } = await buildGems(fakeSource());
 

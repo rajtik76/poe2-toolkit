@@ -4,6 +4,19 @@ All notable changes to `@poe2-toolkit/gem-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `Gem.origins`: the ways a player gets a gem (#34), in `GEM_ORIGINS` order:
+  cut from an uncut gem (`SkillGems.CraftingTypes`), a lineage support, a
+  passive (`PassiveSkills.GrantedSkill`), a mod (`ModGrantedSkills`), an item
+  base (`ItemInherentSkills`), a weapon's default attack
+  (`CharacterMeleeSkills`), a Remnant recipe (`Expedition2Recipes`), another
+  gem (`SkillGems.BaseSkillGem`). Empty for a gem the game no longer gives.
+  Reads the tables `PassiveSkills`, `ModGrantedSkills`, `ItemInherentSkills`,
+  `CharacterMeleeSkills` and `Expedition2Recipes`.
+
 ## [2.9.0] - 2026-12-15
 
 ### Added

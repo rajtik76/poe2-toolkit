@@ -34,14 +34,15 @@ function readPatch(): string {
 
 /**
  * Fields newer than the golden data, compared on their own: the ones that keep the game's keyword links, a skill's
- * first stat set label, the level range from the gem's tier, the skill types and support rules, and the support
- * requirement.
+ * first stat set label, the level range from the gem's tier, the skill types and support rules, the support
+ * requirement, and the ways to get a gem.
  */
 function withoutMarkup<T>(value: T): T {
   return JSON.parse(
     JSON.stringify(value, function (this: Record<string, unknown>, key, field: unknown) {
       const newer = key === 'markup' || key.endsWith('Markup') || key === 'tierRange' || (key === 'label' && 'levels' in this)
-        || key === 'skillTypes' || key === 'supportRule' || key === 'supportRequirement';
+        || key === 'skillTypes' || key === 'supportRule' || key === 'supportRequirement'
+        || key === 'origins';
 
       return newer ? undefined : field;
     }),
@@ -97,6 +98,28 @@ describe.skipIf(!available())('gems 1:1 against the deployed golden', () => {
       ['Enervation', { str: 0, dex: 5, int: 5 }],
       ['Chance to Freeze', { str: 0, dex: 5, int: 5 }],
     ]);
+  });
+
+  it('gives each gem the ways to get it, as the game showed them', () => {
+    const origins = (key: string): string[] | undefined => built.gems[key]?.origins;
+
+    // In the uncut support gem's list in the game, and not: Ballistics, Ancestral Aid and Daze are not, nor the old Fire,
+    // Cold and Lightning Penetration the game now names Elemental Penetration too.
+    expect(origins('SupportGemIceBite')).toEqual(['uncut']);
+    expect(origins('SupportGemElementalPenetration')).toEqual(['uncut']);
+    expect(['SupportGemAccelerationThree', 'SupportGemAncestralAid', 'SupportGemDiscombobulate', 'SupportGemFirePenetration'].map(origins))
+      .toEqual([[], [], [], []]);
+    // poe2db: "Bleed I, II, III, and IV: Can no longer be obtained" (1.0.0).
+    expect(origins('SupportGemLacerate')).toEqual([]);
+    expect(origins('SupportGemSeraphsHeart')).toEqual(['lineage']);
+    expect(origins('SkillGemAscendancyMeditate')).toEqual(['passive']);
+    expect(origins('SkillGemDarkPact')).toEqual(['itemBase']);
+    expect(origins('SkillGemPlayerDefault1HMace')).toEqual(['weapon']);
+    // A Kalguuran skill and support, crafted from Remnants since 0.5.0.
+    expect([origins('SkillGemFrostflameNova'), origins('SupportGemRunicInfusion')]).toEqual([['remnant'], ['remnant']]);
+    // Bind Spectre is cut; the gem binding a monster makes of it is not.
+    expect([origins('SkillGemBindSpectre'), origins('SkillGemSummonSpectre')]).toEqual([['uncut'], ['fromGem']]);
+    expect(Object.values(built.gems).filter((gem) => gem.origins.length === 0).length).toBeLessThan(200);
   });
 
   it('gives every lineage support its flavour text, and the one other support that has one', () => {

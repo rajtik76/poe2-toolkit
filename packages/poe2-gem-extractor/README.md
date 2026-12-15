@@ -250,6 +250,19 @@ The rules the shape alone doesn't tell you:
   as Seraph's Heart, the Kalguuran ones), which shows no such row. The number
   the game prints in brackets after it, "+5 Int (10)", depends on the
   character, so it is not on the gem: `supportBrackets` (below) gives it.
+- **`origins` are the ways a player gets the gem**, in `GEM_ORIGINS` order:
+  `uncut` (cut from an uncut gem), `lineage` (a dropped lineage support),
+  `passive` (a passive grants it), `itemMod` (a mod grants it, a unique's
+  among them), `itemBase` (an item base has it of its own), `weapon` (a
+  weapon's default attack), `remnant` (crafted from Remnants) and `fromGem`
+  (made from another gem: Spectre from Bind Spectre). Empty for a gem the game
+  no longer gives (Bleed I, Ballistics), though a character may still hold
+  one, or one a route the tables do not hold gives. No column marks a gem as
+  obtainable: each route is one table. A support with no route is not in the
+  uncut support gem's list, checked in the game. Path of Building's gem list is
+  no yardstick: it keeps retired gems so old builds load. A gem picker that
+  offers what a player can get filters on `origins.length > 0`; the extractor
+  drops nothing.
 - **`families` are a support's families** (`SupportGems.Family`), each by id and
   the name the game shows: `{ id: 'IncreasedAreaOfEffect', name: 'Increased
   Area of Effect' }`. Supports that share a family do not stack on one skill:
@@ -532,7 +545,8 @@ they join is mapped in
 `GrantedEffectQualityStats`, `GrantedEffectLabels`, `ItemExperiencePerLevel`,
 `ItemVisualIdentity`, `CostTypes`, `Stats`, `SupportGemFamily`,
 `ActiveSkillWeaponRequirement`, `WieldableClasses`, `ItemClasses`,
-`ItemClassCategories`, `ClientStrings`, `FlavourText` and `ActiveSkillType` are required - a source whose
+`ItemClassCategories`, `ClientStrings`, `FlavourText`, `ActiveSkillType`, `PassiveSkills`,
+`ModGrantedSkills`, `ItemInherentSkills`, `CharacterMeleeSkills` and `Expedition2Recipes` are required - a source whose
 config doesn't export them will throw reading the missing table file. Beyond the
 gem build's own columns this reads
 `GrantedEffects.Id`/`CastTime`/`IsSupport`/`AdditionalStatSets`/`CostTypes`,
@@ -552,7 +566,10 @@ gem build's own columns this reads
 `GemTags.Id`, `SkillGems.ItemExperienceType`,
 `GrantedEffectStatSets.Label`/`ImplicitStats`/`IgnoredStats`,
 `GrantedEffectStatSetsPerLevel.AdditionalFlags`/`BaseMultiplier` and
-`GrantedEffectQualityStats.ApplyToStatSets`, and for `itemArt`
+`GrantedEffectQualityStats.ApplyToStatSets`, for `origins`
+`SkillGems.CraftingTypes`/`BaseSkillGem`, `PassiveSkills.GrantedSkill`,
+`ModGrantedSkills.Skill`, `ItemInherentSkills.SkillsGranted`,
+`CharacterMeleeSkills.SkillGems` and `Expedition2Recipes.Reward`, and for `itemArt`
 `BaseItemTypes.ItemVisualIdentity` and `ItemVisualIdentity.DDSFile`. The
 description files are read from the source as the scopes name them.
 `GGPK_TABLES` lists every table the extractor reads, for a caller that decodes

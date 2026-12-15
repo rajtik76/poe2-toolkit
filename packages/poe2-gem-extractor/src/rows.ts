@@ -13,6 +13,10 @@ export interface SkillGemRow {
   UI_Image?: string;
   /** The tier the tooltip shows ("Tier: 5"). dat-schema names it `CraftingLevel`; its `Tier` column is another. */
   CraftingLevel?: number;
+  /** Non-empty for a gem the uncut gems cut into. */
+  CraftingTypes?: number[];
+  /** The gem this one is made from (Bind Spectre for "Spectre: {0}"). */
+  BaseSkillGem?: number | null;
 }
 
 export interface BaseItemTypeRow { Id?: string; Name?: string; ItemVisualIdentity?: number | null }
@@ -60,6 +64,14 @@ export interface ActiveSkillTypeRow { Id?: string }
 export interface GemTagRow { Id?: string; Name?: string }
 export interface GrantedEffectLabelRow { Id?: string; Text?: string }
 export interface SupportGemRow { SkillGem?: number | null; Icon?: string; IsLineage?: boolean; Family?: number[]; FlavourText?: number | null }
+
+/** Only the skill a passive grants: a `SkillGems` row. */
+export interface PassiveSkillRow { GrantedSkill?: number | null }
+export interface ModGrantedSkillRow { Mod?: number | null; Skill?: number | null }
+export interface ItemInherentSkillRow { BaseItemType?: number | null; SkillsGranted?: number[] }
+export interface CharacterMeleeSkillRow { SkillGems?: number[] }
+/** A Kalguuran recipe crafted from Remnants: its reward, a `BaseItemTypes` row. */
+export interface Expedition2RecipeRow { Reward?: number | null }
 export interface FlavourTextRow { Text?: string }
 export interface SupportGemFamilyRow { Id?: string; Text?: string }
 

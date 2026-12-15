@@ -1,0 +1,104 @@
+/**
+ * The ways a player gets a gem, read from the tables that lead to it. No single column says a gem can be obtained:
+ * Path of Building keeps a hand-made list, which also holds gems the game retired (it keeps old builds loading). Each
+ * route here is one table; a gem none of them reaches is one the game no longer gives (Bleed I, Ballistics), though a
+ * character may still hold one from before. Checked against the uncut support gem's list in the game: a support with
+ * `SkillGems.CraftingTypes` is in it, one without is not.
+ */
+
+import type {
+  CharacterMeleeSkillRow, Expedition2RecipeRow, ItemInherentSkillRow, ModGrantedSkillRow, PassiveSkillRow, SkillGemRow,
+  SupportGemRow,
+} from './rows.js';
+
+/**
+ * A way to get a gem:
+ * - `uncut`: cut from an uncut gem (`SkillGems.CraftingTypes`);
+ * - `lineage`: a lineage support, which drops (`SupportGems.IsLineage`);
+ * - `passive`: a passive skill grants it (`PassiveSkills.GrantedSkill`), an ascendancy's among them;
+ * - `itemMod`: a mod grants it, a unique item's among them (`ModGrantedSkills`);
+ * - `itemBase`: an item base has it of its own (`ItemInherentSkills`), a sceptre's or a talisman's;
+ * - `weapon`: a weapon's default attack (`CharacterMeleeSkills`);
+ * - `remnant`: a Kalguuran recipe crafts it from Remnants (`Expedition2Recipes`);
+ * - `fromGem`: made from another gem (`SkillGems.BaseSkillGem`): binding a monster turns Bind Spectre into "Spectre: {0}".
+ */
+export type GemOrigin = 'uncut' | 'lineage' | 'passive' | 'itemMod' | 'itemBase' | 'weapon' | 'remnant' | 'fromGem';
+
+/** The order `Gem.origins` lists them in. */
+export const GEM_ORIGINS: readonly GemOrigin[] = ['uncut', 'lineage', 'passive', 'itemMod', 'itemBase', 'weapon', 'remnant', 'fromGem'];
+
+export interface GemOriginTables {
+  SkillGems: SkillGemRow[];
+  SupportGems: SupportGemRow[];
+  PassiveSkills: PassiveSkillRow[];
+  ModGrantedSkills: ModGrantedSkillRow[];
+  ItemInherentSkills: ItemInherentSkillRow[];
+  CharacterMeleeSkills: CharacterMeleeSkillRow[];
+  Expedition2Recipes: Expedition2RecipeRow[];
+}
+
+/** A lookup from a `SkillGems` row index to the ways to get that gem, in {@link GEM_ORIGINS} order. */
+export function createGemOrigins(tables: GemOriginTables): (gemIndex: number) => GemOrigin[] {
+  const found = new Map<number, Set<GemOrigin>>();
+  const add = (gemIndex: number | null | undefined, origin: GemOrigin): void => {
+    if (gemIndex == null) {
+      return;
+    }
+
+    const set = found.get(gemIndex) ?? new Set<GemOrigin>();
+
+    set.add(origin);
+    found.set(gemIndex, set);
+  };
+  const gemOfBase = new Map<number, number>();
+
+  for (const [index, gem] of tables.SkillGems.entries()) {
+    if ((gem.CraftingTypes ?? []).length > 0) {
+      add(index, 'uncut');
+    }
+
+    if (gem.BaseSkillGem != null) {
+      add(index, 'fromGem');
+    }
+
+    if (gem.BaseItemType != null) {
+      gemOfBase.set(gem.BaseItemType, index);
+    }
+  }
+
+  for (const row of tables.SupportGems) {
+    if (row.IsLineage) {
+      add(row.SkillGem, 'lineage');
+    }
+  }
+
+  for (const row of tables.PassiveSkills) {
+    add(row.GrantedSkill, 'passive');
+  }
+
+  for (const row of tables.ModGrantedSkills) {
+    add(row.Skill, 'itemMod');
+  }
+
+  for (const row of tables.ItemInherentSkills) {
+    for (const gemIndex of row.SkillsGranted ?? []) {
+      add(gemIndex, 'itemBase');
+    }
+  }
+
+  for (const row of tables.CharacterMeleeSkills) {
+    for (const gemIndex of row.SkillGems ?? []) {
+      add(gemIndex, 'weapon');
+    }
+  }
+
+  for (const row of tables.Expedition2Recipes) {
+    add(row.Reward == null ? null : gemOfBase.get(row.Reward), 'remnant');
+  }
+
+  return (gemIndex) => {
+    const origins = found.get(gemIndex);
+
+    return origins ? GEM_ORIGINS.filter((origin) => origins.has(origin)) : [];
+  };
+}

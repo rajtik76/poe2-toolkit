@@ -82,6 +82,11 @@ ids. The extractor keys its output by the last segment of
 | `Data/StatDescriptions/skill_stat_descriptions.csd` | `.csd` text | the shared skill file the specific ones include |
 | `Data/StatDescriptions/gem_stat_descriptions.csd`, `meta_gem_stat_descriptions.csd` | `.csd` text | stat wording for supports and for meta gems |
 | `art/uiimages1.txt` | text | UI sprite name to DDS file and rectangle (hover art) |
+| `PassiveSkills` | table | `GrantedSkill`: a skill a passive grants, see [How a player gets a gem](#how-a-player-gets-a-gem) |
+| `ModGrantedSkills` | table, 162 rows | a mod and the skill it grants |
+| `ItemInherentSkills` | table, 58 rows | an item base and the skills it has of its own |
+| `CharacterMeleeSkills` | table, 44 rows | a weapon pair and its default attacks |
+| `Expedition2Recipes` | table, 324 rows | a Kalguuran Remnant recipe and its reward |
 
 Tables are `Data/Balance/<Name>.datc64`. The exact columns exported are listed
 in `scripts/golden-fixtures/config.json`.
@@ -462,6 +467,44 @@ Path of Building keeps a map of its own (`weaponClassMap` in
 class not in it: wands, staves, sceptres, foci, quivers, shields and traps. The
 extractor keeps every class the data lists, so 277 gems carry a requirement where
 Path of Building has 249.
+
+## How a player gets a gem
+
+No column says a gem can be obtained. Each way to get one is its own table,
+and a gem none of them reaches is one the game no longer gives. Counts from
+patch 1.0.0.3.3:
+
+| Route (`Gem.origins`) | Where | Joins to the gem by |
+|---|---|---|
+| `uncut` | `SkillGems.CraftingTypes` non-empty | the row itself |
+| `lineage` | `SupportGems.IsLineage` | `SupportGems.SkillGem` |
+| `passive` | `PassiveSkills.GrantedSkill` | a `SkillGems` row |
+| `itemMod` | `ModGrantedSkills` (162 rows): `Mod`, `Skill` | `Skill`, a `SkillGems` row |
+| `itemBase` | `ItemInherentSkills` (58 rows): `BaseItemType`, `SkillsGranted` | `SkillsGranted`, `SkillGems` rows |
+| `weapon` | `CharacterMeleeSkills` (44 rows): `MainHand`, `OffHand`, `SkillGems` | `SkillGems` |
+| `remnant` | `Expedition2Recipes.Reward` (324 recipes, 51 give a gem) | the reward's `BaseItemTypes` row = `SkillGems.BaseItemType` |
+| `fromGem` | `SkillGems.BaseSkillGem` | the row itself: "Spectre: {0}" points at Bind Spectre |
+
+`Mods.GrantedEffectsPerLevel` also points at skills, but reaches only 12; the
+skills unique items grant come through `ModGrantedSkills`.
+
+**Retired gems.** 1.0 retired a number of supports (poe2db: "Bleed I, II,
+III, and IV: Can no longer be obtained", the same for Armour Break and
+Upwelling) and renamed the old Fire, Cold and Lightning Penetration
+"Elemental Penetration" beside the new gem of that name. All of them keep
+their `SkillGems` row with an empty `CraftingTypes`. Checked against the uncut
+support gem's list in the game: Elemental Penetration
+(`SupportGemElementalPenetration`, `CraftingTypes` [7]) is in it; Ballistics,
+Ancestral Aid, Daze and the old penetration gems (`CraftingTypes` empty) are
+not. A character may still hold one from before (Ballistics was socketed on
+the character checked).
+
+**Path of Building is no yardstick here.** Its `Data/Gems.lua` keeps retired
+gems so old builds load: 92 of its 1 247 gems have no route, nearly all of them
+supports with an empty `CraftingTypes`. Thirteen skill and meta gems among them
+are unexplained (Parry for daggers and two-handed swords, Shield Throw,
+Grenade, Cast on Melee Kill and Stun, Dead Ringer, ...): retired, or a route
+not found yet.
 
 ## Requirements and the level curve
 

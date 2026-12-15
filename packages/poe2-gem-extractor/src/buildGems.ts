@@ -7,8 +7,11 @@
 import type { GgpkSource } from '@poe2-toolkit/ggpk';
 
 import { createDescriptions } from './descriptions.js';
+import { createGemOrigins } from './origins.js';
+import type { GemOrigin } from './origins.js';
 import type {
-  ActiveSkillRow, ActiveSkillTypeRow, ActiveSkillWeaponRequirementRow, BaseItemTypeRow, ClientStringRow, CostTypeRow, FlavourTextRow, GemEffectRow, GemTagRow,
+  ActiveSkillRow, ActiveSkillTypeRow, ActiveSkillWeaponRequirementRow, BaseItemTypeRow, CharacterMeleeSkillRow, ClientStringRow, CostTypeRow,
+  Expedition2RecipeRow, FlavourTextRow, GemEffectRow, GemTagRow, ItemInherentSkillRow, ModGrantedSkillRow, PassiveSkillRow,
   GrantedEffectLabelRow, GrantedEffectPerLevelRow, GrantedEffectQualityStatRow, GrantedEffectRow, GrantedEffectStatSetPerLevelRow,
   GrantedEffectStatSetRow, ItemClassCategoryRow, ItemClassRow, ItemExperiencePerLevelRow, ItemVisualIdentityRow, SkillGemRow,
   StatRow, SupportGemFamilyRow, SupportGemRow, WieldableClassRow,
@@ -106,6 +109,13 @@ export interface Gem {
    * prints in brackets after it is the character's: `supportBrackets`.
    */
   supportRequirement: SupportRequirement | null;
+  /**
+   * The ways a player gets the gem, in `GEM_ORIGINS` order: cut from an uncut gem, a dropped lineage support, granted by
+   * a passive, a mod or an item base, a weapon's default attack, crafted from Remnants, made from another gem. Empty for
+   * a gem the game no longer gives (Bleed I, Ballistics) or gives by a route the tables do not hold; a character may
+   * still have one. A gem picker that offers what a player can get filters on it.
+   */
+  origins: GemOrigin[];
 }
 
 /** A support gem family (`SupportGemFamily`). */
@@ -288,6 +298,15 @@ export async function buildGems(source: GgpkSource): Promise<GemData> {
   const ItemVisualIdentity = await table<ItemVisualIdentityRow>('ItemVisualIdentity');
   const FlavourText = await table<FlavourTextRow>('FlavourText');
   const { skillTypes, supportRule } = createSkillTypes(await table<ActiveSkillTypeRow>('ActiveSkillType'));
+  const originsOf = createGemOrigins({
+    SkillGems,
+    SupportGems,
+    PassiveSkills: await table<PassiveSkillRow>('PassiveSkills'),
+    ModGrantedSkills: await table<ModGrantedSkillRow>('ModGrantedSkills'),
+    ItemInherentSkills: await table<ItemInherentSkillRow>('ItemInherentSkills'),
+    CharacterMeleeSkills: await table<CharacterMeleeSkillRow>('CharacterMeleeSkills'),
+    Expedition2Recipes: await table<Expedition2RecipeRow>('Expedition2Recipes'),
+  });
 
   const scaleSkill = createSkillScaler({
     GrantedEffects,
@@ -421,6 +440,7 @@ export async function buildGems(source: GgpkSource): Promise<GemData> {
       skillTypes: skillTypes(granted, active),
       supportRule: supportRule(granted),
       supportRequirement: supportRequirement(req, isSupport),
+      origins: originsOf(gemIndex),
     };
 
     // Character level never drops below the previous level; supports impose no attribute requirement.

@@ -348,7 +348,8 @@
         "Tier",
         "BaseSkillGem",
         "ItemExperienceType",
-        "CraftingLevel"
+        "CraftingLevel",
+        "CraftingTypes"
       ]
     },
     {
@@ -632,6 +633,34 @@
         "Separator",
         "ColorMarkup",
         "DisplayString"
+      ]
+    },
+    {
+      "name": "ModGrantedSkills",
+      "columns": [
+        "Mod",
+        "Skill"
+      ]
+    },
+    {
+      "name": "ItemInherentSkills",
+      "columns": [
+        "BaseItemType",
+        "SkillsGranted"
+      ]
+    },
+    {
+      "name": "CharacterMeleeSkills",
+      "columns": [
+        "MainHand",
+        "OffHand",
+        "SkillGems"
+      ]
+    },
+    {
+      "name": "Expedition2Recipes",
+      "columns": [
+        "Reward"
       ]
     }
   ]
