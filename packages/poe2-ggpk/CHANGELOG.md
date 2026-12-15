@@ -4,6 +4,16 @@ All notable changes to `@poe2-toolkit/ggpk` are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- Worker threads that fetch the same bundle into one cache at once no longer
+  fail with `ENOENT` on the rename. The temp file was named by the process id
+  and a counter, and worker threads share the id and each count from 0 in its
+  own copy of the module: two of them wrote the same temp file, and the second
+  rename found it gone. The temp name now carries a random UUID.
+
 ## [1.8.0] - 2026-12-14
 
 ### Added

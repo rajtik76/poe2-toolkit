@@ -4,6 +4,7 @@
  * and cached on disk, via the toolkit's own {@link CdnCachingLoader} (a `BundleLoader`) behind {@link IndexedFileLoader}.
  */
 
+import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
@@ -59,9 +60,6 @@ const BUNDLES_DIR = 'Bundles2';
 export class CdnCachingLoader implements BundleLoader {
   private readonly inflight = new Map<string, Promise<Uint8Array>>();
 
-  /** Monotonic suffix so concurrent writes in one process never share a temp name. */
-  private static tmpSeq = 0;
-
   constructor(
     private readonly cdnHost: string,
     private readonly patch: string,
@@ -96,7 +94,8 @@ export class CdnCachingLoader implements BundleLoader {
 
     // `writeFile` is not atomic: a concurrent reader (another worker or process sharing the cache dir, which the
     // in-flight map can't cover) could get truncated bytes and fail to decompress. Write a unique temp file, then rename.
-    const tmp = `${cached}.${process.pid}.${CdnCachingLoader.tmpSeq++}.tmp`;
+    // Unique across worker threads too: they share the process id, and each has its own copy of this module.
+    const tmp = `${cached}.${process.pid}.${randomUUID()}.tmp`;
 
     try {
       await writeFile(tmp, buf);

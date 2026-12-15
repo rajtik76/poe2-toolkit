@@ -106,8 +106,27 @@ describe('CdnCachingLoader', () => {
     expect(await readdir(cacheDir)).toEqual([NAME.replace(/\//g, '@')]);
   });
 
+  it('lets two copies of the module (two worker threads) fetch the same bundle into one cache at once', async () => {
+    // Worker threads share the process id, and each loads its own copy of the module: their temp names must still differ.
+    stubFetch({ status: 200, body: new Uint8Array([1, 2, 3]) });
+    vi.resetModules();
+    const first = (await import('../../src/cdnSource')).CdnCachingLoader;
+    vi.resetModules();
+    const second = (await import('../../src/cdnSource')).CdnCachingLoader;
+
+    expect(first).not.toBe(second);
+
+    const results = await Promise.all([
+      new first(HOST, PATCH, cacheDir).fetchFile(NAME),
+      new second(HOST, PATCH, cacheDir).fetchFile(NAME),
+    ]);
+
+    expect(results).toEqual([new Uint8Array([1, 2, 3]), new Uint8Array([1, 2, 3])]);
+    expect(await readdir(cacheDir)).toEqual([NAME.replace(/\//g, '@')]);
+  });
+
   it('never serves a leftover temp file from an interrupted write', async () => {
-    // A crash mid-write leaves `<name>.<pid>.<seq>.tmp` behind; the loader
+    // A crash mid-write leaves `<name>.<pid>.<uuid>.tmp` behind; the loader
     // must ignore it (it reads only the exact final name) and fetch fresh.
     await writeFile(join(cacheDir, `${NAME.replace(/\//g, '@')}.99999.0.tmp`), Buffer.from([9, 9]));
     const bytes = new Uint8Array([1, 2, 3, 4]);
