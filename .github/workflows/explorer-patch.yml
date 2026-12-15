@@ -3,8 +3,9 @@ name: Explorer patch watch
 # Rebuilds the explorer (https://poe2-toolkit.rajtik.com) when GGG ships a new Path of Exile 2 patch. The site extracts
 # its data while the image builds, so a new patch only needs a fresh build without the layer cache.
 #
-# GGG announces nothing, so this polls. Once exile2exile can dispatch a patch event to subscribed repositories
-# (rajtik76/exile2exile#6), the schedule gives way to that event.
+# GGG announces nothing, so this polls. GitHub runs the schedule only a few times a day, so the Coolify host does the
+# same check from cron every 15 minutes (/root/bin/explorer-patch-watch.sh there) and this is the fallback. Once
+# exile2exile can dispatch a patch event to subscribed repositories (rajtik76/exile2exile#6), both give way to that event.
 on:
   schedule:
     - cron: '7,37 * * * *'
