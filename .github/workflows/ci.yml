@@ -1,9 +1,15 @@
 name: CI
 
+# A change to the other workflows alone tests nothing. This file still runs itself, the only way to try it.
 on:
   push:
     branches: [main]
+    paths: &code
+      - '**'
+      - '!.github/workflows/**'
+      - '.github/workflows/ci.yml'
   pull_request:
+    paths: *code
 
 permissions:
   contents: read
