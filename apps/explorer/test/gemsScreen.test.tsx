@@ -268,6 +268,11 @@ describe('GemsScreen', () => {
     expect(level(host)).toBeNull();
     expect(host.querySelector('.gem-card .gem-fields:not(.types)')).toBeNull();
     expect(host.querySelector('.gem-card .gem-fields.types')?.textContent).toBe('Skill typestypesAttackminionTypesnullcannotBeSupportedtrue');
+    // A default attack: its origin and the weapon pairs that tell it from its same-named variants.
+    expect([...host.querySelectorAll('.gem-card .gem-origins')].map((line) => line.textContent)).toEqual([
+      'origins: weapon',
+      'weapons: One Hand Mace + Any, Unarmed + One Hand Mace',
+    ]);
     // A skill gem has no list of skills it supports.
     expect(host.querySelector('.gem-card .gem-supportable')).toBeNull();
     expect(host.querySelector('.gem-card .gem-weapon')?.textContent).toBe('Requires: One Hand Mace, Two Hand Mace');

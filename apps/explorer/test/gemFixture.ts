@@ -17,6 +17,7 @@ const gem = (fields: Partial<Gem> & Pick<Gem, 'name' | 'kind' | 'color'>): Gem =
   supportRule: null,
   supportRequirement: null,
   origins: [],
+  weaponPairs: [],
   ...fields,
 });
 
@@ -84,6 +85,8 @@ export function gemsJson(): Record<string, Gem> {
       kind: 'active',
       color: 'g',
       weaponRequirement: { id: 'Any Mace', itemClasses: ['One Hand Mace', 'Two Hand Mace'], text: 'One Hand Mace, Two Hand Mace' },
+      origins: ['weapon'],
+      weaponPairs: [{ mainHand: 'One Hand Mace', offHand: 'Any' }, { mainHand: 'Unarmed', offHand: 'One Hand Mace' }],
       skillTypes: types(['Attack'], { cannotBeSupported: true }),
     }),
   };
