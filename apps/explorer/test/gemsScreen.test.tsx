@@ -259,6 +259,8 @@ describe('GemsScreen', () => {
     // One file under icon and itemArt shows once.
     expect([...host.querySelectorAll('.art-strip span')].map((span) => span.textContent)).toEqual(['Art/2DItems/Gems/Spectre.png']);
     expect(host.querySelector('.gem-card')?.textContent).not.toContain('Numbers');
+    // Gem data from before origins: no line, rather than a card that fails.
+    expect(host.querySelector('.gem-card .gem-origins')).toBeNull();
     click(tab(host, 'Scaling'));
     expect(pre(host)).toBe('undefined');
 

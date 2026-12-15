@@ -227,7 +227,8 @@ export function GemCard(props: GemCardProps) {
           {gem.tags.length > 0 && <p className="gem-tags">{gem.tags.join(', ')}</p>}
           {gem.families.length > 0 && <p className="gem-families">Category: {gem.families.map((family) => family.name).join(', ')}</p>}
           {gem.weaponRequirement && <p className="gem-weapon">Requires: {gem.weaponRequirement.text}</p>}
-          <p className="gem-origins">origins: {gem.origins.length > 0 ? gem.origins.join(', ') : 'none (no longer given)'}</p>
+          {/* Gem data from before gem-extractor 2.10 has no origins. */}
+          {gem.origins && <p className="gem-origins">origins: {gem.origins.length > 0 ? gem.origins.join(', ') : 'none (no longer given)'}</p>}
         </div>
         <IconButton label="Close the gem, back to all gems" onClick={onClose}>
           <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">

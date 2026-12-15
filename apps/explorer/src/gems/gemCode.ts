@@ -65,7 +65,7 @@ gem.families; // GemFamily[]: a support's families; supports sharing one do not 
 gem.weaponRequirement; // WeaponRequirement | null: the weapons the skill needs, "Requires: ..."
 gem.tier; // number | null: "Tier: N", from the column dat-schema names CraftingLevel
 gem.flavourText; // string | null: a support's flavour text, its lines joined by \n
-gem.origins; // GemOrigin[]: the ways a player gets it, ${JSON.stringify(gem.origins)}; empty for a gem the game no longer gives
+gem.origins; // GemOrigin[]: the ways a player gets it, ${gem.origins ? JSON.stringify(gem.origins) : 'absent from data before gem-extractor 2.10'}; empty for a gem the game no longer gives
 gem.supportRequirement; // SupportRequirement | null: what a support takes of the character's support gem capacity, "+5 Int"
 supportBrackets(gem, socketedSupports, { isSocketed: false }); // the "(10)" after it: what the character's socketed supports take, from '@poe2-toolkit/gem-extractor/support-requirement'
 scaling?.levels.find((l) => l.level === ${level})?.storedUses; // number | null: the cooldown's stored uses

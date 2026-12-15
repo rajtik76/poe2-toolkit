@@ -160,6 +160,7 @@ describe('gemCode', () => {
     expect(gemCode('SupportGemFire', gemsJson().SupportGemFire!, 1, true, 'p')).toContain('canSupport(gem.supportRule, other.skillTypes)');
     expect(gemCode('SupportGemFire', gemsJson().SupportGemFire!, 1, true, 'p')).toContain('supportBrackets(gem, socketedSupports');
     expect(gemCode('SkillGemIceNova', gemsJson().SkillGemIceNova!, 1, true, 'p')).toContain('gem.origins; // GemOrigin[]: the ways a player gets it, ["uncut"]');
+    expect(gemCode('SkillGemSummonSpectre', gemsJson().SkillGemSummonSpectre!, 1, true, 'p')).toContain('absent from data before gem-extractor 2.10');
     // No formula for a level the requirement curve does not have.
     expect(gemCode('SkillGemBare', gemsJson().SkillGemBare!, 1, false, 'p')).not.toContain('gemStatRequirement(at');
   });

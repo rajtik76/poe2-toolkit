@@ -20,6 +20,15 @@ const gem = (fields: Partial<Gem> & Pick<Gem, 'name' | 'kind' | 'color'>): Gem =
   ...fields,
 });
 
+/** A gem as gem-extractor wrote it before `origins`. */
+const withoutOrigins = (fields: Parameters<typeof gem>[0]): Gem => {
+  const older: Partial<Gem> = gem(fields);
+
+  delete older.origins;
+
+  return older as Gem;
+};
+
 const types = (list: string[], extra: Partial<NonNullable<Gem['skillTypes']>> = {}): NonNullable<Gem['skillTypes']> => ({
   types: list, minionTypes: [], cannotBeSupported: false, ...extra,
 });
@@ -58,8 +67,8 @@ export function gemsJson(): Record<string, Gem> {
       supportRequirement: { str: 5, dex: 0, int: 0 },
       supportRule: { requires: ['Attack'], excludes: ['Triggered', 'Vaal', 'AND'], adds: ['Fire'], addsMinion: [], gemsOnly: false, ignoreMinionTypes: false },
     }),
-    // Its icon is its item art, one file under both fields.
-    SkillGemSummonSpectre: gem({
+    // Its icon is its item art, one file under both fields. Gem data from before origins: the field is absent.
+    SkillGemSummonSpectre: withoutOrigins({
       name: 'Spectre',
       nameTemplate: 'Spectre: {0}',
       kind: 'spirit',
