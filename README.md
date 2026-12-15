@@ -84,7 +84,7 @@ reads them from there.
 
 ### 2. Render it
 
-Core works out the geometry, React draws it:
+Core works out the geometry, a view draws it. Here it is React:
 
 ```sh
 npm install @poe2-toolkit/tree-react @poe2-toolkit/tree-core
@@ -142,8 +142,9 @@ export function Tree() {
 }
 ```
 
-That's the whole loop: **the core computes where everything goes, React draws it
-and reports clicks.** Add atlas `resources` for real art - see
+That's the whole loop: **the core computes where everything goes, the view draws
+it and reports clicks.** In React that view is `tree-react`; in another framework
+it is yours. Add atlas `resources` for real art - see
 [`tree-react`](./packages/poe2-tree-react) for graphics and the full prop list.
 
 ## Used by

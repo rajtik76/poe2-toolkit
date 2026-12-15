@@ -8,7 +8,8 @@
 The **Path of Exile 2 tooltips** as data. Give it a passive tree node, a gem or
 an augment (a rune, soul core or idol) and get the tooltip the game draws for it: the text, the colour of every run of it, the
 underlined words and the popups they open, and the art. Framework-agnostic: no
-DOM, no React. [`@poe2-toolkit/tooltip-react`](../poe2-tooltip-react) draws it.
+DOM, no React. [`@poe2-toolkit/tooltip-react`](../poe2-tooltip-react) is one way to
+draw it; any framework can.
 
 **Code only.** This package contains no game data or art. The colours, popups
 and art come from
