@@ -133,17 +133,10 @@ the app's to know; gem-extractor's `supportPanel` splits them, and the split
 goes in as `supportPanel`:
 
 ```ts
-import { supportPanel } from '@poe2-toolkit/gem-extractor/skill-types';
+import { panelSkill, supportPanel } from '@poe2-toolkit/gem-extractor/skill-types';
 
-// The skills of the player's build, as gem-extractor gives them
-const skills = build.map(({ key, supports }) => ({
-  name: gems[key].name,
-  icon: gems[key].icon,
-  skillTypes: gems[key].skillTypes,
-  // the further skills its gem and its supports grant (Charged Mark's trigger)
-  grantedSkills: [key, ...supports].flatMap((owner) => scaling[owner].grantedSkills),
-  supports: supports.map((support) => gems[support].supportRule),
-}));
+// The skills of the player's build: each skill gem with the supports socketed in it
+const skills = build.map(({ key, supports }) => panelSkill({ gems, scaling }, key, supports)!);
 
 buildTooltip({ ...input, supportPanel: supportPanel(gems[key].supportRule, skills) }, tooltipData);
 ```
