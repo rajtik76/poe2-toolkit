@@ -13,7 +13,7 @@ import { augmentChips, augmentRows, augmentSlots, gemChips, gemRows, keywordRows
 import { tooltipNode, tooltipStages } from '../src/tooltips/tooltipStages';
 import { nodeTooltipHref, pickId, readTooltipPick, withTooltipPick } from '../src/tooltips/urlState';
 import { placeHoverTooltip } from '../src/tree/hoverPlacement';
-import { byText, change, click, flush, render } from './dom';
+import { byText, change, click, flush, layOutStage, render } from './dom';
 import { classesJson, rawTree } from './fixture';
 import { gemFiles, gemsJson } from './gemFixture';
 import { runeFiles, runesJson } from './runeFixture';
@@ -90,6 +90,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.restoreAllMocks();
 });
 
 describe('tooltip URL state', () => {
@@ -224,22 +225,22 @@ describe('augment tooltips', () => {
     tab(host, 'Code');
     expect(host.querySelector('.detail pre')?.textContent).toContain('buildRunes(source)');
 
-    // The bar's options: in a socket the stack size goes, bonded adds the bonded effects; another augment keeps them.
-    const option = (text: string) => [...host.querySelectorAll('.top-bar .ui-chip')].find((item) => item.textContent === text);
+    // The stage's options: in a socket the stack size goes, bonded adds the bonded effects; another augment keeps them.
+    const option = (text: string) => [...host.querySelectorAll('.stage-options .ui-chip')].find((item) => item.textContent === text);
 
     click(option('socketed'));
     expect(window.location.search).toBe('?sheet=tooltips&augment=Desert+Rune&socketed=1');
-    expect(host.querySelector('.tooltip-stage')?.textContent).not.toContain('Stack Size');
+    expect(host.querySelector('.tooltip-stage .poe2-tooltip')?.textContent).not.toContain('Stack Size');
     click(option('bonded'));
     expect(window.location.search).toBe('?sheet=tooltips&augment=Desert+Rune&socketed=1&bonded=1');
-    expect(host.querySelector('.tooltip-stage')?.textContent).toContain('Bonded: Armour: +20 to maximum Life');
+    expect(host.querySelector('.tooltip-stage .poe2-tooltip')?.textContent).toContain('Bonded: Armour: +20 to maximum Life');
     // In a socket, a slot keeps its lines only; an augment without lines for it drops the slot.
-    const slot = () => host.querySelector<HTMLSelectElement>('.top-bar select')!;
+    const slot = () => host.querySelector<HTMLSelectElement>('.stage-options select')!;
 
     expect([...slot().options].map((item) => item.textContent)).toEqual(['Every line', 'Martial Weapon', 'Armour', 'Boots']);
     change(slot(), 'Armour');
     expect(window.location.search).toBe('?sheet=tooltips&augment=Desert+Rune&socketed=1&bonded=1&slot=Armour');
-    expect(host.querySelector('.tooltip-stage')?.textContent).not.toContain('Martial Weapon');
+    expect(host.querySelector('.tooltip-stage .poe2-tooltip')?.textContent).not.toContain('Martial Weapon');
     click(byText(host, '.node-row .name', 'Desert Rune')?.closest('button'));
     expect(slot().value).toBe('Armour');
     click(byText(host, '.node-row .name', 'Idol of Maxarius')?.closest('button'));
@@ -248,7 +249,7 @@ describe('augment tooltips', () => {
     change(slot(), '');
     expect(window.location.search).toBe('?sheet=tooltips&augment=Idol+of+Maxarius&socketed=1&bonded=1');
     click(byText(host, '.node-row .name', 'Odd Core')?.closest('button'));
-    expect(host.querySelector('.top-bar select')).toBeNull();
+    expect(host.querySelector('.stage-options select')).toBeNull();
     click(option('bonded'));
     expect(option('bonded')?.getAttribute('aria-pressed')).toBe('false');
     click(option('socketed'));
@@ -484,7 +485,7 @@ describe('Tooltips sheet', () => {
     expect(host.querySelector('.tooltip-stage .poe2-tooltip')?.getAttribute('data-frame')).toBe('gem');
     expect(host.querySelector('.detail h2')?.textContent).toBe('Ice Nova');
 
-    const select = () => host.querySelector<HTMLSelectElement>('.top-bar select')!;
+    const select = () => host.querySelector<HTMLSelectElement>('.stage-options select')!;
 
     expect(select().value).toBe('range');
     expect([...select().options].map((option) => option.textContent)).toEqual(['Range', '1', '20']);
@@ -503,6 +504,48 @@ describe('Tooltips sheet', () => {
     expect(window.location.search).toBe('?sheet=tooltips&gem=SkillGemBare');
     tab(host, 'Code');
     expect(host.querySelector('.detail pre')?.textContent).toContain("extractGems(source)");
+  });
+
+  it('switches the list in the bar, and keeps the options of the shown pick in the stage whatever the list', async () => {
+    const host = await open('?sheet=tooltips', { ...files(), ...gemFiles() });
+
+    expect(host.querySelector('.top-bar [role=radiogroup]')).not.toBeNull();
+    expect(host.querySelector('.sidebar [role=radiogroup]')).toBeNull();
+
+    // A node has no options.
+    click(byText(host, '.node-row .name', 'Swift Hunter')!.closest('button'));
+    expect(host.querySelector('.stage-options')).toBeNull();
+
+    click(byText(host, '.top-bar [role=radio]', 'Gems'));
+    await flush();
+    click(byText(host, '.node-row .name', 'Ice Nova')?.closest('button'));
+    expect(host.querySelector('.stage-options')?.textContent).toContain('Gem level');
+
+    // The keyword list is shown, Ice Nova stays picked and its level can still change.
+    click(byText(host, '.top-bar [role=radio]', 'Keywords'));
+    expect(host.querySelector('.tooltip-stage .poe2-tooltip__title')?.textContent).toBe('Ice Nova');
+    change(host.querySelector('.stage-options select'), '20');
+    expect(window.location.search).toBe('?sheet=tooltips&gem=SkillGemIceNova&level=20');
+  });
+
+  it('starts another pick centred, and keeps where the tooltip was moved while its options change', async () => {
+    layOutStage();
+    const host = await open('?sheet=tooltips&gem=SkillGemIceNova', { ...files(), ...gemFiles() });
+    const frame = () => host.querySelector<HTMLElement>('.tooltip-frame')!;
+    const pan = () => {
+      act(() => {
+        host.querySelector('.tooltip-pan')!.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY: 40 }));
+      });
+    };
+
+    await flush();
+    pan();
+    expect(frame().style.transform).toBe('translate(0px, -40px)');
+    change(host.querySelector('.stage-options select'), '20');
+    expect(frame().style.transform).toBe('translate(0px, -40px)');
+
+    click(byText(host, '.node-row .name', 'Fire Attunement')?.closest('button'));
+    expect(frame().style.transform).toBe('translate(0px)');
   });
 
   it("says why a gem's tooltip did not build, and keeps the sheet", async () => {

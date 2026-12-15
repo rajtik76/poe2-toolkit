@@ -1,6 +1,7 @@
 import { TooltipView, useTooltipPin } from '@poe2-toolkit/tooltip-react';
 import type { NodeKind, TreeData } from '@poe2-toolkit/tree-core';
 import { useMemo, useState } from 'react';
+import type { ReactNode } from 'react';
 import { gemTooltipArtUrl } from '../data/gemTooltip';
 import { tooltipArtUrl } from '../data/tooltipBundle';
 import type { TooltipSource } from '../data/tooltipBundle';
@@ -10,13 +11,15 @@ import { levelsOf, shownLevel } from '../gems/gemQuery';
 import { BarCell, SheetBar } from '../shell/SheetBar';
 import { SheetScreen } from '../shell/SheetScreen';
 import { Field } from '../ui/Field';
+import { SegmentedControl } from '../ui/SegmentedControl';
 import { Select } from '../ui/Select';
 import { ToggleChip } from '../ui/ToggleChip';
 import { useDebounced } from '../ui/useDebounced';
+import { PanArea } from './PanArea';
 import { TooltipPanel } from './TooltipPanel';
 import { augmentChips, augmentRows, augmentSlots, gemChips, gemRows, keywordRows, nodeRows, ofKinds, rowKinds } from './tooltipQuery';
 import type { TooltipRow } from './tooltipQuery';
-import { TooltipSidebar } from './TooltipSidebar';
+import { TOOLTIP_LISTS, TooltipSidebar } from './TooltipSidebar';
 import type { TooltipList } from './TooltipSidebar';
 import { tooltipStages } from './tooltipStages';
 import type { TooltipStages } from './tooltipStages';
@@ -177,6 +180,53 @@ export function TooltipsScreen({ tree, tooltips, base, gems, onWantGems, runes, 
   const levels =
     pick?.kind === 'gem' && gems.source !== null ? levelsOf(gems.source.scaling[pick.key], gems.source.requirements[pick.key]) : [];
 
+  // What changes the shown tooltip, in the stage above it: an augment's options, a gem's level. A pick with none has none.
+  let options: ReactNode = null;
+
+  if (pick?.kind === 'augment') {
+    options = (
+      <>
+        <Field label="Augment">
+          {(id) => (
+            <div className="kinds" role="group" aria-labelledby={id}>
+              <ToggleChip pressed={pick.socketed} onClick={() => choose({ ...pick, socketed: !pick.socketed, slot: null })}>
+                socketed
+              </ToggleChip>
+              <ToggleChip pressed={pick.bonded} onClick={() => choose({ ...pick, bonded: !pick.bonded })}>
+                bonded
+              </ToggleChip>
+            </div>
+          )}
+        </Field>
+        {pick.socketed && slots.length > 0 && (
+          <Field label="In a slot">
+            {(id) => (
+              <Select
+                value={pick.slot ?? ANY_SLOT}
+                options={[{ value: ANY_SLOT, label: 'Every line' }, ...slots.map((value) => ({ value, label: value }))]}
+                onChange={(value) => choose({ ...pick, slot: value === ANY_SLOT ? null : value })}
+                labelledBy={id}
+              />
+            )}
+          </Field>
+        )}
+      </>
+    );
+  } else if (pick?.kind === 'gem' && levels.length > 0) {
+    options = (
+      <Field label="Gem level">
+        {(id) => (
+          <Select
+            value={pick.level === null ? RANGE : String(pick.level)}
+            options={[{ value: RANGE, label: 'Range' }, ...levels.map((value) => ({ value: String(value), label: String(value) }))]}
+            onChange={(value) => choose({ ...pick, level: value === RANGE ? null : Number(value) })}
+            labelledBy={id}
+          />
+        )}
+      </Field>
+    );
+  }
+
   return (
     <SheetScreen
       bar={
@@ -184,50 +234,11 @@ export function TooltipsScreen({ tree, tooltips, base, gems, onWantGems, runes, 
           sheet="tooltips"
           stats={`${Object.keys(tree.nodes).length} nodes · ${Object.keys(tooltips.data.keywords).length} keywords`}
         >
-          {pick?.kind === 'augment' && (
-            <BarCell>
-              <Field label="Augment">
-                {(id) => (
-                  <div className="kinds" role="group" aria-labelledby={id}>
-                    <ToggleChip pressed={pick.socketed} onClick={() => choose({ ...pick, socketed: !pick.socketed, slot: null })}>
-                      socketed
-                    </ToggleChip>
-                    <ToggleChip pressed={pick.bonded} onClick={() => choose({ ...pick, bonded: !pick.bonded })}>
-                      bonded
-                    </ToggleChip>
-                  </div>
-                )}
-              </Field>
-            </BarCell>
-          )}
-          {pick?.kind === 'augment' && pick.socketed && slots.length > 0 && (
-            <BarCell>
-              <Field label="In a slot">
-                {(id) => (
-                  <Select
-                    value={pick.slot ?? ANY_SLOT}
-                    options={[{ value: ANY_SLOT, label: 'Every line' }, ...slots.map((value) => ({ value, label: value }))]}
-                    onChange={(value) => choose({ ...pick, slot: value === ANY_SLOT ? null : value })}
-                    labelledBy={id}
-                  />
-                )}
-              </Field>
-            </BarCell>
-          )}
-          {pick?.kind === 'gem' && levels.length > 0 && (
-            <BarCell>
-              <Field label="Gem level">
-                {(id) => (
-                  <Select
-                    value={pick.level === null ? RANGE : String(pick.level)}
-                    options={[{ value: RANGE, label: 'Range' }, ...levels.map((value) => ({ value: String(value), label: String(value) }))]}
-                    onChange={(value) => choose({ ...pick, level: value === RANGE ? null : Number(value) })}
-                    labelledBy={id}
-                  />
-                )}
-              </Field>
-            </BarCell>
-          )}
+          <BarCell>
+            <Field label="Tooltips of">
+              {(id) => <SegmentedControl value={list} segments={TOOLTIP_LISTS} onChange={setList} labelledBy={id} />}
+            </Field>
+          </BarCell>
         </SheetBar>
       }
       left={{
@@ -235,7 +246,6 @@ export function TooltipsScreen({ tree, tooltips, base, gems, onWantGems, runes, 
         content: (hide) => (
           <TooltipSidebar
             list={list}
-            onList={setList}
             query={query}
             onQuery={setQuery}
             chips={chipOptions[list]}
@@ -250,6 +260,8 @@ export function TooltipsScreen({ tree, tooltips, base, gems, onWantGems, runes, 
       }}
       canvas={
         <TooltipStage
+          pickKey={rowKey(pick)}
+          options={options}
           stages={stages}
           data={tooltips}
           artUrl={artUrl}
@@ -266,13 +278,21 @@ export function TooltipsScreen({ tree, tooltips, base, gems, onWantGems, runes, 
   );
 }
 
-/** The picked tooltip as an app draws it, with the pin a reader can try. */
+/**
+ * The picked tooltip as an app draws it, with the pin a reader can try, moved around by dragging or the wheel (a large
+ * popup can outgrow the stage). The pick's options sit on top, over it.
+ */
 function TooltipStage({
+  pickKey,
+  options,
   stages,
   data,
   artUrl,
   waiting,
 }: {
+  /** The pick's row key: another pick starts centred. */
+  pickKey: string | null;
+  options: ReactNode;
   stages: TooltipStages | null;
   data: TooltipSource;
   artUrl: (reference: string) => string;
@@ -283,12 +303,13 @@ function TooltipStage({
 
   return (
     <div className="tooltip-stage">
+      {options !== null && <div className="stage-options">{options}</div>}
       {stages === null ? (
         <p className="caption">{waiting ?? 'Pick a tooltip in the list.'}</p>
       ) : (
-        <div className="tooltip-frame">
+        <PanArea key={pickKey}>
           <TooltipView tooltip={stages.tooltip} data={data.data} artUrl={artUrl} pin={{ pinned: pin.pinned, onToggle: pin.toggle }} />
-        </div>
+        </PanArea>
       )}
     </div>
   );

@@ -1030,12 +1030,47 @@
   max-width: 440px;
 }
 
-/* Flex, not a centring grid: a grid track sizes to the unwrapped text and the tooltip drifts off the canvas. Auto
-   margins centre it and, unlike centring, never push a tall one past the top. */
+/* A column: the pick's options on top, then what the stage says while it has no tooltip. */
 .tooltip-stage {
   display: flex;
-  overflow: auto;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  overflow: hidden;
   padding: 32px;
+}
+
+/* The pick's options (a gem's level, an augment's), over the tooltip that moves under them. */
+.stage-options {
+  position: relative;
+  z-index: 6;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  padding: 10px 14px;
+  border: 1px solid var(--line-faint);
+  background: rgb(11 20 40 / 92%);
+}
+
+/* Flex, not a centring grid: a grid track sizes to the unwrapped text and the tooltip drifts off the canvas. Auto
+   margins centre it and, unlike centring, never push a tall one past the top (below the options, when there are
+   some). The tooltip is dragged, not scrolled, and its text is not selected by a drag (the detail panel has it). */
+.tooltip-pan {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  padding: 32px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.stage-options ~ .tooltip-pan {
+  padding-top: 124px;
+}
+
+.tooltip-pan.dragging {
+  cursor: grabbing;
 }
 
 .tooltip-frame {

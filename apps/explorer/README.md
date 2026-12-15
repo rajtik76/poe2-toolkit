@@ -146,20 +146,26 @@ another object. Each sheet loads only its own data: the tree sheets
 4. **Tooltips.** The game's tooltips and the three packages that draw them:
    `tooltip-extractor`, `tooltip-core` and `tooltip-react`. Built to take the
    item tooltips when the toolkit has them.
-   - Left, the tooltip list: Tree, the passive nodes (every class and ascendancy,
-     search by name, stat text or id, filter by node kind, each drawing its own
-     header or none), Gems (search by name or key, filter by kind and to lineage
-     gems; the gems load the first time the list opens), Augments (the runes,
-     soul cores and idols of rune-extractor, search by name, filter by type;
-     they load the first time the list opens), or Keywords, the popups (search by title or key). Items
-     are there, not yet to pick, with a note that they come later. With a gem
-     picked, the bar picks its level, or Range for its whole level range; with
-     an augment, its options: socketed (as in an item's socket, and with a slot
-     picked only that slot's lines, as the game shows a socketed augment) and
-     bonded (its bonded effects added, as a planner's list shows them).
+   - The top bar switches the list: Tree, the passive nodes (every class and
+     ascendancy), Gems (they load the first time the list opens), Augments (the
+     runes, soul cores and idols of rune-extractor; they load the first time
+     the list opens) or Keywords, the popups. Items are there, not yet to pick,
+     with a note in the list that they come later.
+   - Left, the list with its own search and filters: nodes by name, stat text
+     or id, filtered by node kind (each drawing its own header or none); gems
+     by name or key, filtered by kind and to lineage gems; augments by name,
+     filtered by type; keywords by title or key. The picked tooltip stays
+     shown, whatever list is open, until another is picked.
    - Middle, the picked tooltip as `TooltipView` draws it: keyword popups on
      hover, the pin, a gem's tabs (its skills and their stat sets, one at a
-     time, as the game shows them).
+     time, as the game shows them). Above it, what changes it: a gem's level,
+     or Range for its whole level range; an augment's options, socketed (as in
+     an item's socket, and with a slot picked only that slot's lines, as the
+     game shows a socketed augment) and bonded (its bonded effects added, as a
+     planner's list shows them). The tooltip moves by dragging or with the
+     wheel, so a popup taller than the stage can be read whole; it is never
+     zoomed, since its text is drawn at the game's size. A double click on the
+     empty stage centres it again, and another pick starts centred.
    - Right, its tabs: Extractor (the parts of `tooltips.json` it draws with: the
      colours as swatches, the keyword popups, the header art and the oils as
      PNGs), Core (`buildTooltip`'s output and the input it was given), React
@@ -177,7 +183,7 @@ another object. Each sheet loads only its own data: the tree sheets
 | `src/data/` | Loading the extractors' output (the tree's `meta.json`, `data.json`, `classes.json` and atlases, normalised with tree-core; the gems' three maps and icon report) and where their images are served. `classes.ts` is the one way the screens read the classes. |
 | `src/tree/` | The tree screen: search and filter helpers, the URL state, the code sample, the hover tooltip, its components. |
 | `src/gems/` | The gems screen: search and filters, the pick and its URL state, the card, the icon grid, the detail panel, the code sample. |
-| `src/tooltips/` | The tooltips screen: the node, gem, augment and keyword lists, the pick and its URL state, the stages of a tooltip, the detail panel, the code sample. |
+| `src/tooltips/` | The tooltips screen: the node, gem, augment and keyword lists, the pick and its URL state, the stage the tooltip is moved around in, the stages of a tooltip, the detail panel, the code sample. |
 | `src/classes/` | The classes screen: the pick and its URL state, the class list, the detail panel, the code sample. |
 | `src/inspector/` | The JSON and code views, the tokenizer that colours them, and the stage panel both screens use. |
 | `src/docs/` | The Docs tab: the notes per kind of object and their links into each package's README, DATA.md and source, and the tours shown before a pick. |

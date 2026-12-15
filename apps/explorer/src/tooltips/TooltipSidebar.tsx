@@ -1,7 +1,6 @@
 import { Field } from '../ui/Field';
 import { Label } from '../ui/Label';
 import { SearchInput } from '../ui/SearchInput';
-import { SegmentedControl } from '../ui/SegmentedControl';
 import type { Segment } from '../ui/SegmentedControl';
 import { Sidebar } from '../ui/Sidebar';
 import { ToggleChip } from '../ui/ToggleChip';
@@ -22,8 +21,8 @@ export const TOOLTIP_LISTS: readonly Segment<TooltipList>[] = [
 ];
 
 export interface TooltipSidebarProps {
+  /** The list shown, switched in the sheet's bar. */
   list: TooltipList;
-  onList: (list: TooltipList) => void;
   query: string;
   onQuery: (query: string) => void;
   /**
@@ -63,9 +62,6 @@ export function TooltipSidebar(props: TooltipSidebarProps) {
   return (
     <Sidebar title={`Tooltip list · ${props.rows.length} items`} label="tooltip list" onHide={props.onHide}>
       <div className="filters">
-        <Field label="Tooltips of">
-          {(id) => <SegmentedControl value={props.list} segments={TOOLTIP_LISTS} onChange={props.onList} labelledBy={id} />}
-        </Field>
         <p className="list-note">Items: their tooltips come with the toolkit's next release.</p>
         <Field label={SEARCH_LABELS[props.list]}>
           {(id) => <SearchInput value={props.query} onChange={props.onQuery} labelledBy={id} />}

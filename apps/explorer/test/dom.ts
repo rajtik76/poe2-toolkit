@@ -2,7 +2,7 @@ import { act } from 'react';
 import type { ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Root } from 'react-dom/client';
-import { afterEach } from 'vitest';
+import { afterEach, vi } from 'vitest';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -65,5 +65,28 @@ export function byText(host: ParentNode, selector: string, text: string): HTMLEl
 export async function flush(): Promise<void> {
   await act(async () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+}
+
+/** An element's offset, as its transform says: jsdom writes `translate(5px, 0px)` as `translate(5px)`. */
+export function translation(element: HTMLElement): { x: number; y: number } {
+  const match = /translate\((-?[\d.]+)px(?:, (-?[\d.]+)px)?\)/.exec(element.style.transform)!;
+
+  return { x: Number(match[1]), y: Number(match[2] ?? 0) };
+}
+
+/**
+ * Lays out the tooltip stage, which jsdom cannot: every element is 800 x 600 at the origin but the tooltip's frame,
+ * 200 x 100 in the middle of it, moved by its offset. Undone by `vi.restoreAllMocks()`.
+ */
+export function layOutStage(): void {
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+    if (this.classList.contains('tooltip-frame')) {
+      const { x, y } = translation(this);
+
+      return new DOMRect(300 + x, 250 + y, 200, 100);
+    }
+
+    return new DOMRect(0, 0, 800, 600);
   });
 }
