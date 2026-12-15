@@ -10,9 +10,11 @@ set -euo pipefail
 # actual CI workflow (see .github/workflows/ci.yml, which runs the full
 # `npm run ci` on every push anyway) ────────────────────────────────────────
 #
-# A push that touches only apps/explorer/ runs the explorer's own checks: it
-# reads the packages from their source, so nothing else can break from it.
-# Anything else, a new branch included, runs the full gate.
+# A push that touches only .github/workflows/ runs actionlint: no package or
+# test reads those files. A push that touches only apps/explorer/ runs the
+# explorer's own checks: it reads the packages from their source, so nothing
+# else can break from it. Anything else, a new branch included, runs the full
+# gate.
 
 zero=0000000000000000000000000000000000000000
 changed=""
@@ -33,7 +35,18 @@ done
 
 [ "$pushed" = false ] && exit 0
 
-if [ "$full" = false ] && [ -n "${changed//$'\n'/}" ] && ! grep -v -e '^$' -e '^apps/explorer/' <<<"$changed" >/dev/null; then
+only() {
+  [ "$full" = false ] && [ -n "${changed//$'\n'/}" ] && ! grep -v -e '^$' -e "$1" <<<"$changed" >/dev/null
+}
+
+if only '^\.github/workflows/'; then
+  echo "pre-push: only workflows changed, linting them instead of the CI gate"
+  if command -v actionlint >/dev/null; then
+    actionlint
+  else
+    echo "pre-push: actionlint not installed, skipping"
+  fi
+elif only '^apps/explorer/'; then
   echo "pre-push: only apps/explorer/ changed, running the explorer's checks"
   npm run typecheck -w @poe2-toolkit/explorer
   npx eslint apps/explorer
