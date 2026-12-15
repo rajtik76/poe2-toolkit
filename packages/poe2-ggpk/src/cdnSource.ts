@@ -1,17 +1,17 @@
 /**
- * The default {@link GgpkSource}: the only layer that talks to the network. Tables come from a directory of
- * `pathofexile-dat`-decoded `<Name>.json` files; raw files and sprites are pulled from GGG's PoE2 patch CDN on demand
+ * The default {@link GgpkSource}: the only layer that talks to the network. Tables come from a directory of decoded
+ * `<Name>.json` files, which `exportTables` writes; raw files and sprites are pulled from GGG's PoE2 patch CDN on demand
  * and cached on disk, via the toolkit's own {@link CdnCachingLoader} (a `BundleLoader`) behind {@link IndexedFileLoader}.
  */
 
-import { randomUUID } from 'node:crypto';
-import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import type { BundleLoader } from 'pathofexile-dat/bundles.js';
 import { parseSpriteIndex } from 'pathofexile-dat/sprites.js';
 import type { SpriteImage } from 'pathofexile-dat/sprites.js';
 
+import { writeFileAtomic } from './atomicWrite.js';
 import { IndexedFileLoader } from './bundleIndex.js';
 import { decodeDds } from './image/dds.js';
 import type { RgbaImage } from './image/types.js';
@@ -92,19 +92,9 @@ export class CdnCachingLoader implements BundleLoader {
   private async fetchAndCache(name: string, cached: string): Promise<Uint8Array> {
     const buf = await this.download(name);
 
-    // `writeFile` is not atomic: a concurrent reader (another worker or process sharing the cache dir, which the
-    // in-flight map can't cover) could get truncated bytes and fail to decompress. Write a unique temp file, then rename.
-    // Unique across worker threads too: they share the process id, and each has its own copy of this module.
-    const tmp = `${cached}.${process.pid}.${randomUUID()}.tmp`;
-
-    try {
-      await writeFile(tmp, buf);
-      await rename(tmp, cached);
-    } catch (error) {
-      await rm(tmp, { force: true });
-
-      throw error;
-    }
+    // Atomic: another worker or process sharing the cache dir, which the in-flight map can't cover, would otherwise
+    // read truncated bytes and fail to decompress.
+    await writeFileAtomic(cached, buf);
 
     return new Uint8Array(buf);
   }
@@ -150,14 +140,20 @@ export class CdnCachingLoader implements BundleLoader {
   }
 }
 
-/** Creates a patch-CDN-backed {@link GgpkSource}. Creating the source loads the bundle index from the cache or the CDN; table reads use only `tablesDir`. */
-export async function createCdnSource(options: CdnSourceOptions): Promise<CdnSource> {
-  const { patch, cacheDir, tablesDir, cdnHost = DEFAULT_CDN_HOST } = options;
+/** The patch's files, read through the bundle cache in `<cacheDir>/<patch>/`. Loads the bundle index, from the cache or the CDN. */
+export async function openBundles(options: Pick<CdnSourceOptions, 'patch' | 'cacheDir' | 'cdnHost'>): Promise<IndexedFileLoader> {
+  const { patch, cacheDir, cdnHost = DEFAULT_CDN_HOST } = options;
 
   const bundleCacheDir = join(cacheDir, patch);
   await mkdir(bundleCacheDir, { recursive: true });
 
-  const loader = await IndexedFileLoader.create(new CdnCachingLoader(cdnHost, patch, bundleCacheDir));
+  return IndexedFileLoader.create(new CdnCachingLoader(cdnHost, patch, bundleCacheDir));
+}
+
+/** Creates a patch-CDN-backed {@link GgpkSource}. Creating the source loads the bundle index from the cache or the CDN; table reads use only `tablesDir`. */
+export async function createCdnSource(options: CdnSourceOptions): Promise<CdnSource> {
+  const { tablesDir } = options;
+  const loader = await openBundles(options);
 
   const ddsCache = new Map<string, RgbaImage | null>();
   // Memoize the in-flight build, not the map: a map assigned before its await is handed to concurrent callers while still empty.
