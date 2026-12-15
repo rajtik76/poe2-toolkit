@@ -126,7 +126,8 @@ another object. Each sheet loads only its own data: the tree sheets
      drawn with the game's tooltip art (title bar, lineage title bar, hover art
      or its fallback, icon frame, separator, stat line bands): its tags, a
      support's families, the weapons its skill needs, max level and tier, what
-     the picked level requires, a skill's types or a support's rule over them
+     the picked level requires, what a support takes of the character's
+     support gem capacity (`supportRequirement`), a skill's types or a support's rule over them
      (each further skill's too), a support's supportable skill gems (by
      `canSupport`, as the game's "Supportable Skills" lists them: a gem taken
      only through a skill it grants names that skill), the level's numbers (an attack's speed, time and

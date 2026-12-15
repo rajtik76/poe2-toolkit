@@ -15,6 +15,7 @@ const gem = (fields: Partial<Gem> & Pick<Gem, 'name' | 'kind' | 'color'>): Gem =
   flavourText: null,
   skillTypes: null,
   supportRule: null,
+  supportRequirement: null,
   ...fields,
 });
 
@@ -50,6 +51,8 @@ export function gemsJson(): Record<string, Gem> {
       lineage: true,
       families: [{ id: 'FireDamage', name: 'Fire Damage' }, { id: 'Ignite', name: 'Ignite' }],
       flavourText: 'Fire remembers.\nAnd so do I.',
+      req: { str: 100, dex: 0, int: 0, level: 1 },
+      supportRequirement: { str: 5, dex: 0, int: 0 },
       supportRule: { requires: ['Attack'], excludes: ['Triggered', 'Vaal', 'AND'], adds: ['Fire'], addsMinion: [], gemsOnly: false, ignoreMinionTypes: false },
     }),
     // Its icon is its item art, one file under both fields.

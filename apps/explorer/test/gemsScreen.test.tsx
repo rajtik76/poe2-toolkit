@@ -236,6 +236,7 @@ describe('GemsScreen', () => {
     expect(host.querySelector('.gem-card .gem-description')).toBeNull();
     expect(host.querySelector('.gem-card .gem-families')?.textContent).toBe('Category: Fire Damage, Ignite');
     expect(host.querySelector('.gem-card .gem-flavour')?.textContent).toBe('Fire remembers.\nAnd so do I.');
+    expect(host.querySelector('.gem-card')?.textContent).toContain('Support requirements · per socketed supportstr5dex0int0');
     expect(host.querySelector('.gem-card')?.textContent).not.toContain('tier');
     expect([...host.querySelectorAll('.art-strip span')].map((span) => span.textContent)).toEqual(['Art/2DItems/Gems/Support/Fire.png']);
     click(tab(host, 'Code'));

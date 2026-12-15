@@ -371,6 +371,8 @@ describe('tooltip queries and stages', () => {
 
     expect(stages.used.art).toEqual(expect.arrayContaining(['Art/BoxOn', 'Art/BoxOff', 'Art/Branch', 'Art/BranchLast']));
     expect(stages.tooltip.panels?.map((panel) => panel.rows.length)).toEqual([0, 0]);
+    // Its support requirement row, from gem-extractor's field; no brackets, as the explorer has no character.
+    expect(stages.tooltip.sections[0]?.map((line) => line.map((span) => span.text).join(''))).toContain('Support Requirements: +5 Str');
     // A sample skill the data has comes in a box; its colours are read like the rest of the tooltip's.
     const withSpark = { ...gems, gems: { ...gems.gems, SkillGemSpark: { ...gems.gems['SkillGemIceNova']!, name: 'Spark' } } };
     const spark = tooltipStages({ kind: 'gem', key: 'SupportGemFire', level: 1 }, tree(), tooltipsJson(), withSpark)!;

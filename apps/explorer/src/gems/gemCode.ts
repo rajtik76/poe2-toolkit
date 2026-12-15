@@ -65,6 +65,7 @@ gem.families; // GemFamily[]: a support's families; supports sharing one do not 
 gem.weaponRequirement; // WeaponRequirement | null: the weapons the skill needs, "Requires: ..."
 gem.tier; // number | null: "Tier: N", from the column dat-schema names CraftingLevel
 gem.flavourText; // string | null: a support's flavour text, its lines joined by \n
+gem.supportRequirement; // SupportRequirement | null: what a support takes of the character's support gem capacity, "+5 Int"
 scaling?.levels.find((l) => l.level === ${level})?.storedUses; // number | null: the cooldown's stored uses
 ${skillTypesCode(gem)}
 

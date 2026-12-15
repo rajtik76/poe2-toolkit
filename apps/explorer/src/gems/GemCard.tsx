@@ -236,6 +236,7 @@ export function GemCard(props: GemCardProps) {
       </header>
       <img className="gem-separator" src={artUrl(tooltipArt.separator)} alt="" />
       {requirement && <Fields label={`Requires · level ${level}`} fields={{ ...requirement }} compact />}
+      {gem.supportRequirement && <Fields label="Support requirements · per socketed support" fields={{ ...gem.supportRequirement }} compact />}
       <TypesOf skillTypes={gem.skillTypes} supportRule={gem.supportRule} />
       {supportable && <Supportable gems={supportable} />}
       {displayOrder.map((index) => {

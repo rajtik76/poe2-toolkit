@@ -21,7 +21,7 @@ export const GEM_RECORD_NOTE: HowItWorks = {
 
 export const SUPPORT_NOTE: HowItWorks = {
   pkg: PKG,
-  text: 'A support takes its text from GemEffects.SupportText and its icon from SupportGems. No support has hover art, and it requires no attributes at any level.',
+  text: "A support takes its text from GemEffects.SupportText and its icon from SupportGems. No support has hover art, and its level curve requires no attributes. supportRequirement is what it takes of the character's support gem capacity instead: 5 of each attribute it weighs, the number from the game's own text (ClientStrings.SupportGemCountInfoPopup), as no table holds it.",
   readme: 'data-the-gems-gemdata',
   source: 'buildGems.ts',
   also: [ART],

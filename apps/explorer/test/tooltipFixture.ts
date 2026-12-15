@@ -39,6 +39,7 @@ export function tooltipsJson(): TooltipData {
       Level: 'Level',
       Tier: 'Tier',
       ItemRequirementsLabel: 'Requires: ',
+      SupportGemRequirementsLabel: '[SupportGemRequirements|Support Requirements]: ',
       SupportGemCountShortStrength: 'Str',
       SupportGemCountShortDexterity: 'Dex',
       SupportGemCountShortIntelligence: 'Int',
