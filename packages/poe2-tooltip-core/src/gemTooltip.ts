@@ -22,7 +22,7 @@ export interface GemTooltipInput {
   requirement?: TooltipGemRequirement;
   level?: number;
   supportPanel?: TooltipSupportPanel;
-  supportBrackets?: Partial<TooltipSupportRequirement>;
+  supportBrackets?: Partial<TooltipSupportRequirement> | null;
 }
 
 /**
@@ -257,7 +257,7 @@ function supportRequiresRow(gem: TooltipGem, data: TooltipData): Line[] {
  */
 function supportRequirementRow(
   requirement: TooltipSupportRequirement | null | undefined,
-  brackets: Partial<TooltipSupportRequirement> | undefined,
+  brackets: Partial<TooltipSupportRequirement> | null | undefined,
   data: TooltipData,
 ): Line[] {
   if (!requirement || !hasClientString('supportRequirements', data)) {

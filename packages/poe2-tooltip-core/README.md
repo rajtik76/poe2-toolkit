@@ -138,17 +138,20 @@ against the game and poe2db.
 A support gem's tooltip shows what it takes of the character's support gem
 capacity, from gem-extractor's `supportRequirement`: "Support Requirements: +5
 Int", after the level it requires, as poe2db places it. The game follows each
-attribute with a number in brackets, "+5 Int (10)". That number belongs to the
-character, not to the gem, and no source confirms what it counts (the total
-taken, or the points still free), so the toolkit neither computes nor reads it.
-An app that knows it passes it as `supportBrackets`, per attribute, and the
-tooltip prints it as given:
+attribute with a number in brackets, "+5 Int (10)": the points of that
+attribute every socketed support takes together, this one included (one in the
+inventory counts as socketed). It belongs to the character, not to the gem, so
+it goes in as `supportBrackets`, per attribute, and the tooltip prints it as
+given; gem-extractor's `supportBrackets` computes it from the character's
+socketed supports:
 
 ```ts
-buildTooltip({ ...input, supportBrackets: { int: 10 } }, tooltipData);
+import { supportBrackets } from '@poe2-toolkit/gem-extractor/support-requirement';
+
+buildTooltip({ ...input, supportBrackets: supportBrackets(gem, socketed, { isSocketed: false }) }, tooltipData);
 ```
 
-Without it the row ends at "+5 Int". Gem data from before
+Without it (or with `null`) the row ends at "+5 Int". Gem data from before
 `supportRequirement`, and tooltip data from before the row's label
 (`TOOLTIP_STRINGS.supportRequirements`), show no row.
 

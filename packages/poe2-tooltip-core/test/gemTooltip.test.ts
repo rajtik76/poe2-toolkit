@@ -205,6 +205,7 @@ describe('buildTooltip for a gem', () => {
     expect(tooltip.sections[0]![2]![0]).toMatchObject({ text: 'Support Requirements', keyword: 'SupportGemRequirements', colour: TOOLTIP_COLOURS.gemTags });
     // Without brackets, and with two attributes, the brackets of the one given.
     expect(sections(gemTip({ gem: iceBite }))[0]).toEqual(['Category: {Ice Bite}', '[Support Requirements]: {+5}{ Int}']);
+    expect(sections(gemTip({ gem: iceBite, supportBrackets: null }))[0]).toEqual(sections(gemTip({ gem: iceBite }))[0]);
     expect(sections(gemTip({ gem: gem({ supportRequirement: { str: 0, dex: 5, int: 5 } }), supportBrackets: { dex: 15 } }))[0]).toEqual([
       '[Support Requirements]: {+5}{ Dex (}{15}{), }{+5}{ Int}',
     ]);

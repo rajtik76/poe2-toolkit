@@ -13,7 +13,9 @@ versions follow [Semantic Versioning](https://semver.org/).
   `supportRequirement`) and the label `TOOLTIP_STRINGS.supportRequirements`
   (`ClientStrings.SupportGemRequirementsLabel`). The gem input takes
   `supportBrackets`, the number the game prints in brackets after each
-  attribute, which belongs to the character and is printed as given. Gem or
+  attribute (the points every socketed support takes, this one included),
+  which belongs to the character and is printed as given; gem-extractor's
+  `supportBrackets` computes it. Gem or
   tooltip data from before it shows no row.
 - A support gem's "Requires: Level 65" row (#45), from the gem's own level:
   `TooltipGem.req` (gem-extractor's `req.level`), shown on a support with no
