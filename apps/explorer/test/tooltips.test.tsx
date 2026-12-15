@@ -332,7 +332,7 @@ describe('tooltip queries and stages', () => {
     const stages = tooltipStages({ kind: 'gem', key: 'SkillGemIceNova', level: 20 }, tree(), tooltipsJson(), gems)!;
 
     expect(stages.title).toBe('Ice Nova');
-    expect(stages.badges).toEqual(['gem', 'SkillGemIceNova', 'level 20']);
+    expect(stages.badges).toEqual(['gem', 'active', 'level 20']);
     expect(stages.input).toEqual(gemTooltipInput(gems, 'SkillGemIceNova', 20));
     expect(stages.used.art).toEqual([
       'Art/GemTitle',

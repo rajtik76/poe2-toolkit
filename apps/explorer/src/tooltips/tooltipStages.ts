@@ -66,7 +66,8 @@ export function tooltipStages(
       return null;
     }
 
-    const badges = ['gem', pick.key, pick.level === null ? 'level range' : `level ${pick.level}`];
+    // The gem's kind, not its key: the key is in the URL and the extractor's JSON, and the title names the gem.
+    const badges = ['gem', input.gem.kind, pick.level === null ? 'level range' : `level ${pick.level}`];
 
     return withUse({ title: input.gem.name, badges, input }, buildTooltip(input, tooltips), tooltips);
   }
