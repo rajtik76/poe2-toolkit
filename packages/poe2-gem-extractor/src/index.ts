@@ -14,8 +14,8 @@ export type {
   GrantedSkill, SkillScaling, WeaponRequirement, GemRangeNumber, GemRangeCost, GemRangeStatSet,
 } from './buildGems.js';
 
-export { canSupport, supportPanel, typeExpressionMatches, withSupportTypes } from './skillTypes.js';
-export type { PanelRow, PanelSkill, SkillTypes, SupportOptions, SupportPanel, SupportRule } from './skillTypes.js';
+export { canSupport, panelSkill, supportPanel, typeExpressionMatches, withSupportTypes } from './skillTypes.js';
+export type { PanelRow, PanelSkill, PanelSkillSource, SkillTypes, SupportOptions, SupportPanel, SupportRule } from './skillTypes.js';
 
 export { buildGemIcons } from './buildIcons.js';
 export type { GemIconInput, GemIconsResult, GemIconSource } from './buildIcons.js';

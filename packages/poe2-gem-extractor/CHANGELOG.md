@@ -20,7 +20,8 @@ versions follow [Semantic Versioning](https://semver.org/).
   `GrantedEffects`.
 - `supportPanel`: a player's skills split into the ones a support supports and
   the ones it does not, as the game's support tooltip lists them since
-  1.0.0.4.3 (#44), ready for tooltip-core's `supportPanel` input.
+  1.0.0.4.3 (#44), ready for tooltip-core's `supportPanel` input; `panelSkill`
+  reads a skill gem with its socketed supports into one of its skills.
 - `@poe2-toolkit/gem-extractor/skill-types`: the skill type functions alone,
   with nothing node-only behind them, for a page.
 

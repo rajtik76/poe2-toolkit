@@ -86,7 +86,19 @@ support tooltip lists them since 1.0.0.4.3, "Supportable Skills" and
 "Unsupportable Skills": a skill is supportable when it, or a further skill it
 has (its gem's, or one a socketed support grants), passes `canSupport`, and
 only then are those further skills named under it. Its result is
-`@poe2-toolkit/tooltip-core`'s `supportPanel` input. These functions are also
+`@poe2-toolkit/tooltip-core`'s `supportPanel` input. `panelSkill(data, gemKey,
+supportKeys)` reads one of the player's skill gems, with the supports socketed in
+it, the way `supportPanel` takes it: its types, the further skills it and its
+supports grant (Charged Mark's trigger) and its supports' rules:
+
+```ts
+import { panelSkill, supportPanel } from '@poe2-toolkit/gem-extractor/skill-types';
+
+const skills = build.map(({ gem, supports }) => panelSkill(data, gem, supports)!);
+supportPanel(data.gems.SupportGemStripAway.supportRule!, skills);
+```
+
+These functions are also
 exported alone from `@poe2-toolkit/gem-extractor/skill-types`, with nothing
 node-only behind them, for a page.
 

@@ -160,3 +160,33 @@ export function supportPanel(rule: SupportRule, skills: readonly PanelSkill[], o
 
   return panel;
 }
+
+/** What {@link panelSkill} reads of gem-extractor's data: a whole `GemData` fits. */
+export interface PanelSkillSource {
+  gems: Readonly<Record<string, { name: string; icon: string | null; skillTypes: SkillTypes | null; supportRule: SupportRule | null }>>;
+  scaling: Readonly<Record<string, { grantedSkills: readonly { name: string | null; skillTypes: SkillTypes | null }[] } | undefined>>;
+}
+
+/**
+ * A skill gem of the player's, with the supports socketed in it, as {@link supportPanel} reads it: its name, icon and
+ * types, the further skills it and its supports grant (Charged Mark's trigger), and its supports' rules. Null for a key
+ * the data does not have; a support key it does not have is left out.
+ */
+export function panelSkill(data: PanelSkillSource, gemKey: string, supportKeys: readonly string[] = []): PanelSkill | null {
+  // Own keys only: a key like "constructor" must not find the object's prototype.
+  const gem = Object.hasOwn(data.gems, gemKey) ? data.gems[gemKey] : undefined;
+
+  if (!gem) {
+    return null;
+  }
+
+  const supports = supportKeys.filter((key) => Object.hasOwn(data.gems, key));
+
+  return {
+    name: gem.name,
+    icon: gem.icon,
+    skillTypes: gem.skillTypes,
+    grantedSkills: [gemKey, ...supports].flatMap((key) => (Object.hasOwn(data.scaling, key) ? data.scaling[key]?.grantedSkills ?? [] : [])),
+    supports: supports.flatMap((key) => data.gems[key]!.supportRule ?? []),
+  };
+}
