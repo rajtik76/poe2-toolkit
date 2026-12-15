@@ -197,8 +197,22 @@ describe('readDatRows', () => {
     expect(() => readDatRows(dat(4_000_000_000, Buffer.alloc(0)), [])).toThrow('the file counts 4000000000 rows and holds none');
   });
 
-  it('rejects a column type whose width it does not know', () => {
-    expect(() => readDatRows(dat(1, Buffer.alloc(8)), [column('Huge', 'u64')])).toThrow('unsupported column type "u64"');
+  it('reads the columns before one of a type it does not know, and leaves that one and the rest out', () => {
+    // The u64's width is not known, so where C lies is not known either.
+    const columns = [column('A', 'i32'), column('Huge', 'u64'), column('C', 'i32')];
+    const bytes = dat(1, Buffer.concat([i32(7), Buffer.alloc(8), i32(9)]));
+
+    expect(readDatRows(bytes, columns)).toEqual([{ _index: 0, A: 7 }]);
+    expect(readDatRows(bytes, columns, ['A'])).toEqual([{ _index: 0, A: 7 }]);
+  });
+
+  it('rejects a listed column at or after one of a type it does not know', () => {
+    const columns = [column('A', 'i32'), column(null, 'u64'), column('C', 'i32'), column('D', 'i32')];
+    const bytes = dat(1, Buffer.concat([i32(7), Buffer.alloc(8), i32(9, 10)]));
+
+    expect(() => readDatRows(bytes, columns, ['C'])).toThrow('column "C" is at or after a column of type "u64", whose width this reader does not know');
+    expect(() => readDatRows(bytes, columns, ['D'])).toThrow('column "D" is at or after a column of type "u64"');
+    expect(() => readDatRows(dat(1, Buffer.alloc(8)), [column('Huge', 'u64')], ['Huge'])).toThrow('column "Huge" is at or after a column of type "u64"');
   });
 
   it('rejects a schema that is wider than the row', () => {

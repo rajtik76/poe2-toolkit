@@ -121,7 +121,7 @@ await exportTables({
 | Option | |
 | --- | --- |
 | `patch` | The patch to read, the same one you give `createCdnSource`. |
-| `tables` | The tables to decode. Every extractor exports the columns it reads per table as `GGPK_COLUMNS`. `{ name, columns }` decodes only those columns, so a column nobody reads cannot fail the export; a name alone decodes every column the schema names, except one of a type this reader does not know (the schema has none today). A table asked for more than once is decoded once, with every request's columns: `mergeTableRequests` does that merge on its own. |
+| `tables` | The tables to decode. Every extractor exports the columns it reads per table as `GGPK_COLUMNS`. `{ name, columns }` decodes only those columns, so a column nobody reads cannot fail the export; a name alone decodes every column the schema names, except one of a type this reader does not know and the columns after it (the schema has no such type today). A table asked for more than once is decoded once, with every request's columns: `mergeTableRequests` does that merge on its own. |
 | `tablesDir` | Where the files go, the `tablesDir` of `createCdnSource`. Created when missing. |
 | `cacheDir`, `cdnHost` | As for `createCdnSource`. |
 

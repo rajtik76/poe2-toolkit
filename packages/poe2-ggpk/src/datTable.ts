@@ -86,15 +86,22 @@ function scalarOf(column: DatColumn): Scalar {
   return scalar;
 }
 
-/** An array cell is as wide whatever it holds, so a column of arrays is measured even when its elements have no known type. */
-function columnWidth(column: DatColumn): number {
+/**
+ * A column's width in a row, or null for a type this reader does not know the width of. An array cell is as wide
+ * whatever it holds, so a column of arrays is measured even when its elements have no known type.
+ */
+function columnWidth(column: DatColumn): number | null {
   if (column.array) {
     return ARRAY_WIDTH;
   }
 
-  const { size } = scalarOf(column);
+  const scalar = SCALARS[column.type];
 
-  return column.interval ? size * 2 : size;
+  if (!scalar) {
+    return null;
+  }
+
+  return column.interval ? scalar.size * 2 : scalar.size;
 }
 
 interface DatFile {
@@ -173,34 +180,68 @@ interface PlacedColumn {
   name: string;
   column: DatColumn;
   offset: number;
+  width: number;
 }
 
-/** The named columns with their offset in a row. An unnamed column still takes its width, so every one is measured. */
-function placeColumns(columns: readonly DatColumn[]): PlacedColumn[] {
+interface Layout {
+  /** The named columns whose offset in a row is known. */
+  placed: PlacedColumn[];
+  /** The named columns from the first one of unknown width on, by name, with that column's type: where they lie is not known. */
+  unplaced: Map<string, string>;
+}
+
+/**
+ * The named columns with their offset in a row. An unnamed column still takes its width, so every one is measured, up to
+ * a column of a type this reader does not know the width of: from there on no offset is known.
+ */
+function placeColumns(columns: readonly DatColumn[]): Layout {
   const placed: PlacedColumn[] = [];
-  let offset = 0;
+  const unplaced = new Map<string, string>();
+  let offset: number | null = 0;
+  let blocker = '';
 
   for (const column of columns) {
-    if (column.name) {
-      placed.push({ name: column.name, column, offset });
+    const width = offset === null ? null : columnWidth(column);
+
+    if (offset === null || width === null) {
+      blocker ||= column.type;
+      offset = null;
+
+      if (column.name) {
+        unplaced.set(column.name, blocker);
+      }
+
+      continue;
     }
 
-    offset += columnWidth(column);
+    if (column.name) {
+      placed.push({ name: column.name, column, offset, width });
+    }
+
+    offset += width;
   }
 
-  return placed;
+  return { placed, unplaced };
 }
 
 /**
  * The table's rows, each with its `_index` and the named columns of `columns`, in schema order. `only` keeps the listed
- * columns and leaves out the rest. Without it, a column of a type this reader does not know is left out.
+ * columns and leaves out the rest, so a column nobody asked for never fails the read. Without it, a column of a type
+ * this reader does not know is left out, and so is every column after one whose width it does not know.
  *
- * @throws If the file is not a table, a column of `only` is not in `columns` or is of a type this reader does not know,
- * or a column lies outside the row: the schema is then for another version of the table.
+ * @throws If the file is not a table, a column of `only` is not in `columns`, is of a type this reader does not know or
+ * lies after a column of unknown width, or a column lies outside the row: the schema is then for another version of the
+ * table.
  */
 export function readDatRows(bytes: Uint8Array, columns: readonly DatColumn[], only?: readonly string[]): TableRow[] {
   const file = parseDat(bytes);
-  const named = placeColumns(columns);
+  const { placed: named, unplaced } = placeColumns(columns);
+  const hidden = only?.find((name) => unplaced.has(name));
+
+  if (hidden !== undefined) {
+    throw new Error(`column "${hidden}" is at or after a column of type "${unplaced.get(hidden)}", whose width this reader does not know`);
+  }
+
   const missing = only?.find((name) => !named.some((placed) => placed.name === name));
 
   if (missing !== undefined) {
@@ -208,7 +249,7 @@ export function readDatRows(bytes: Uint8Array, columns: readonly DatColumn[], on
   }
 
   const wanted = only ? named.filter((placed) => only.includes(placed.name)) : named.filter((placed) => placed.column.type in SCALARS);
-  const overflowing = file.rowCount > 0 ? wanted.find((placed) => placed.offset + columnWidth(placed.column) > file.rowLength) : undefined;
+  const overflowing = file.rowCount > 0 ? wanted.find((placed) => placed.offset + placed.width > file.rowLength) : undefined;
 
   if (overflowing) {
     throw new Error(`column "${overflowing.name}" lies outside the ${file.rowLength}-byte row: the schema does not match the table`);
