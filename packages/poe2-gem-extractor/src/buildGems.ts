@@ -8,13 +8,15 @@ import type { GgpkSource } from '@poe2-toolkit/ggpk';
 
 import { createDescriptions } from './descriptions.js';
 import type {
-  ActiveSkillRow, ActiveSkillWeaponRequirementRow, BaseItemTypeRow, ClientStringRow, CostTypeRow, FlavourTextRow, GemEffectRow, GemTagRow,
+  ActiveSkillRow, ActiveSkillTypeRow, ActiveSkillWeaponRequirementRow, BaseItemTypeRow, ClientStringRow, CostTypeRow, FlavourTextRow, GemEffectRow, GemTagRow,
   GrantedEffectLabelRow, GrantedEffectPerLevelRow, GrantedEffectQualityStatRow, GrantedEffectRow, GrantedEffectStatSetPerLevelRow,
   GrantedEffectStatSetRow, ItemClassCategoryRow, ItemClassRow, ItemExperiencePerLevelRow, ItemVisualIdentityRow, SkillGemRow,
   StatRow, SupportGemFamilyRow, SupportGemRow, WieldableClassRow,
 } from './rows.js';
 import { createSkillScaler } from './skillScaling.js';
 import type { SkillScaling } from './skillScaling.js';
+import { createSkillTypes } from './skillTypeRows.js';
+import type { SkillTypes, SupportRule } from './skillTypes.js';
 import { markedLines, markupOf, plainText, stripBbcode } from './text.js';
 import { createWeaponRequirements } from './weaponRequirement.js';
 import type { WeaponRequirement } from './weaponRequirement.js';
@@ -25,6 +27,7 @@ export type {
   GemCost, GemLevelScaling, GemRangeCost, GemRangeNumber, GemRangeStatSet, GemStatRange, GemStatSet, SkillScaling,
 } from './skillScaling.js';
 export type { WeaponRequirement } from './weaponRequirement.js';
+export type { SkillTypes, SupportRule } from './skillTypes.js';
 
 export type GemKind = 'active' | 'support' | 'spirit';
 
@@ -90,6 +93,10 @@ export interface Gem {
   tier: number | null;
   /** A support's flavour text (`SupportGems.FlavourText`), shown at the foot of its tooltip: the game's lines, each trimmed, joined by `\n`. Null for a gem with none. */
   flavourText: string | null;
+  /** The types of the gem's skill, which decide the supports it takes ({@link canSupport}). Null for a support gem. */
+  skillTypes: SkillTypes | null;
+  /** A support gem's rule over the skills it supports ({@link canSupport}). Null for a skill gem. */
+  supportRule: SupportRule | null;
 }
 
 /** A support gem family (`SupportGemFamily`). */
@@ -160,6 +167,13 @@ export interface GrantedSkill extends SkillScaling {
   support: boolean;
   /** As `Gem.weaponRequirement`, for this skill. */
   weaponRequirement: WeaponRequirement | null;
+  /**
+   * As `Gem.skillTypes`, for this skill; null for a granted support. A skill a support gem grants (Charged Mark's
+   * triggered skill) is supported in its own right: the game lists it under the skill the support is socketed into.
+   */
+  skillTypes: SkillTypes | null;
+  /** As `Gem.supportRule`, for a granted support; null for a skill. */
+  supportRule: SupportRule | null;
 }
 
 export interface GemScaling extends SkillScaling {
@@ -264,6 +278,7 @@ export async function buildGems(source: GgpkSource): Promise<GemData> {
   const ItemExperiencePerLevel = await table<ItemExperiencePerLevelRow>('ItemExperiencePerLevel');
   const ItemVisualIdentity = await table<ItemVisualIdentityRow>('ItemVisualIdentity');
   const FlavourText = await table<FlavourTextRow>('FlavourText');
+  const { skillTypes, supportRule } = createSkillTypes(await table<ActiveSkillTypeRow>('ActiveSkillType'));
 
   const scaleSkill = createSkillScaler({
     GrantedEffects,
@@ -392,6 +407,8 @@ export async function buildGems(source: GgpkSource): Promise<GemData> {
       weaponRequirement: weaponRequirement(active),
       tier: gem.CraftingLevel || null,
       flavourText: flavourLines(support?.FlavourText != null ? FlavourText[support.FlavourText]?.Text ?? '' : ''),
+      skillTypes: skillTypes(granted, active),
+      supportRule: supportRule(granted),
     };
 
     // Character level never drops below the previous level; supports impose no attribute requirement.
@@ -455,6 +472,8 @@ export async function buildGems(source: GgpkSource): Promise<GemData> {
         ...marked('description', furtherActive?.Description ?? ''),
         support: Boolean(further.IsSupport),
         weaponRequirement: weaponRequirement(furtherActive),
+        skillTypes: skillTypes(further, furtherActive),
+        supportRule: supportRule(further),
         ...(skillScaling ?? { label: plainText(skillName ?? base.Name ?? ''), levels: [], qualityStats: [], qualityRange: [] }),
       });
     }

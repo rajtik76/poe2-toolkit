@@ -401,6 +401,48 @@ Building (`Modules/CalcSetup.lua`, `addBestSupport`) treats two supports as
 rivals when they share any family and keeps the one socketed later. Its tooltip
 shows the families' names as "Category: ...".
 
+## Skill types and support rules
+
+Which skills a support can support is decided by skill types. `ActiveSkillType`
+is a list of them (320 rows in 1.0.0.3.3, named by `Id`: `Attack`, `Hit`,
+`Projectile`), and three of its rows are operators, `AND`, `OR` and `NOT`.
+
+A skill's types are `ActiveSkills.ActiveSkillTypes`, and the types of the
+minions it makes `ActiveSkills.MinionActiveSkillTypes` (69 skills). A support's
+rule is on its `GrantedEffects` row:
+
+| Column | What it is |
+| --- | --- |
+| `AllowedActiveSkillTypes` | the types the skill needs (747 of 785 supports; 203 use operators) |
+| `ExcludedActiveSkillTypes` | the types that rule a skill out (319; 69 use operators) |
+| `AddedActiveSkillTypes` | types the support gives the skill (157) |
+| `AddedMinionActiveSkillTypes` | types it gives the skill's minions (1) |
+| `SupportsGemsOnly` | no skill an item grants (none in 1.0.0.3.3) |
+| `IgnoreMinionTypes` | the needed types are read on the skill alone (196) |
+| `CannotBeSupported` | on a skill: no support applies (18 granted effects) |
+
+The two type lists are postfix expressions: a type pushes whether the skill has
+it, `AND` and `OR` combine the last two values, `NOT` turns the last one over,
+and the rule holds when any value left holds. Plain types side by side mean any
+of them. Prolonged Duration III excludes `Cooldown, SupportedByDurationThree,
+NOT, AND, UsedByProxy, ...`: a skill with a cooldown it did not add itself, or
+one used by a proxy, and so on. Path of Building evaluates them this way in
+`calcLib.doesTypeExpressionMatch` and checks a support in
+`calcLib.canGrantedEffectSupportActiveSkill` (`Modules/CalcTools.lua`): not a
+skill that cannot be supported, not an excluded one (its own types only), then
+the needed types on the skill and its minions unless `IgnoreMinionTypes`. Its
+export (`Export/Scripts/skills.lua`) reads the same columns, as
+`requireSkillTypes`, `excludeSkillTypes` and `addSkillTypes`.
+
+Two things widen the check beyond one gem's row, and the game's panel shows
+both (1.0.0.4.3, Potent Exposure): a further skill the gem grants is checked on
+its own (Wind Dancer is not supported, its Gale Force is), and so is a skill a
+socketed support grants (Charged Mark grants a triggered Spell Hit with an
+empty `DisplayedName`, which lists Freezing Mark as supportable through it).
+The types a socketed support adds can let another support apply; Path of
+Building retries the supports until none is left that applies
+(`Modules/CalcActiveSkill.lua`), so their order does not matter.
+
 ## Weapon requirements
 
 `ActiveSkills.WeaponRequirements` points at an `ActiveSkillWeaponRequirement`

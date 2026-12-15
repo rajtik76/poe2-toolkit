@@ -4,6 +4,26 @@ All notable changes to `@poe2-toolkit/gem-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- Which skills a support can support (#44): `Gem.skillTypes` and
+  `GrantedSkill.skillTypes`, a skill's types and its minions' types
+  (`ActiveSkills.ActiveSkillTypes`, `MinionActiveSkillTypes`) and
+  `cannotBeSupported`; `Gem.supportRule` and `GrantedSkill.supportRule`, a
+  support's required, excluded and added types and its flags
+  (`GrantedEffects.AllowedActiveSkillTypes` and its neighbours), named by
+  `ActiveSkillType.Id`. `canSupport`, `withSupportTypes` and
+  `typeExpressionMatches` evaluate them as Path of Building does. Reads the
+  `ActiveSkillType` table and new columns of `ActiveSkills` and
+  `GrantedEffects`.
+- `supportPanel`: a player's skills split into the ones a support supports and
+  the ones it does not, as the game's support tooltip lists them since
+  1.0.0.4.3 (#44), ready for tooltip-core's `supportPanel` input.
+- `@poe2-toolkit/gem-extractor/skill-types`: the skill type functions alone,
+  with nothing node-only behind them, for a page.
+
 ## [2.7.0] - 2026-12-14
 
 ### Added

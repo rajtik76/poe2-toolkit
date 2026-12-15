@@ -36,6 +36,13 @@ export interface GrantedEffectRow {
   StatSet?: number | null;
   AdditionalStatSets?: number[];
   CastTime?: number;
+  AllowedActiveSkillTypes?: number[];
+  ExcludedActiveSkillTypes?: number[];
+  AddedActiveSkillTypes?: number[];
+  AddedMinionActiveSkillTypes?: number[];
+  SupportsGemsOnly?: boolean;
+  IgnoreMinionTypes?: boolean;
+  CannotBeSupported?: boolean;
 }
 
 export interface ActiveSkillRow {
@@ -44,7 +51,11 @@ export interface ActiveSkillRow {
   Icon_DDSFile?: string;
   StatDescription?: string;
   WeaponRequirements?: number | null;
+  ActiveSkillTypes?: number[];
+  MinionActiveSkillTypes?: number[];
 }
+
+export interface ActiveSkillTypeRow { Id?: string }
 
 export interface GemTagRow { Id?: string; Name?: string }
 export interface GrantedEffectLabelRow { Id?: string; Text?: string }

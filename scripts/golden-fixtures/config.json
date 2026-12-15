@@ -371,7 +371,14 @@
         "ActiveSkillTypes",
         "WebsiteDescription",
         "StatDescription",
-        "WeaponRequirements"
+        "WeaponRequirements",
+        "MinionActiveSkillTypes"
+      ]
+    },
+    {
+      "name": "ActiveSkillType",
+      "columns": [
+        "Id"
       ]
     },
     {
@@ -385,7 +392,13 @@
         "CastTime",
         "AllowedActiveSkillTypes",
         "AdditionalStatSets",
-        "CostTypes"
+        "CostTypes",
+        "ExcludedActiveSkillTypes",
+        "AddedActiveSkillTypes",
+        "AddedMinionActiveSkillTypes",
+        "SupportsGemsOnly",
+        "IgnoreMinionTypes",
+        "CannotBeSupported"
       ]
     },
     {

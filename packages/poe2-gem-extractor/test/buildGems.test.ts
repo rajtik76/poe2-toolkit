@@ -65,7 +65,11 @@ const TABLES: Record<string, TableRow[]> = {
   ],
   ActiveSkills: [
     // The game's trailing space, trimmed.
-    { Description: '[Fire] damage ', Icon_DDSFile: 'Art/2DArt/SkillIcons/fireball.dds', StatDescription: FIREBALL, WeaponRequirements: 0 },
+    // Its types: a row with no id and one past the table keep their places by row index.
+    {
+      Description: '[Fire] damage ', Icon_DDSFile: 'Art/2DArt/SkillIcons/fireball.dds', StatDescription: FIREBALL, WeaponRequirements: 0,
+      ActiveSkillTypes: [0, 1, 4, 99], MinionActiveSkillTypes: [2],
+    },
     { Description: '[Cold] bolt', Icon_DDSFile: 'Art/2DArt/SkillIcons/icebolt.dds', StatDescription: SKILL, WeaponRequirements: 1 },
     // A requirement row with no id, and one past the table: neither is a requirement.
     { Description: '[Cold] shard', Icon_DDSFile: 'Art/2DArt/SkillIcons/frostbolt.dds', StatDescription: SKILL, WeaponRequirements: 2 },
@@ -75,8 +79,11 @@ const TABLES: Record<string, TableRow[]> = {
   GrantedEffects: [
     // Fireball costs Mana and Mana per minute (paid per second); the third type has no row, the zero amount is dropped.
     { ActiveSkill: 0, StatSet: 0, AdditionalStatSets: [2, 3], CastTime: 800, CostTypes: [0, 1, 9, 0] },
-    { ActiveSkill: null, IsSupport: true },
-    { ActiveSkill: 1, StatSet: 1, CastTime: 0 },
+    {
+      ActiveSkill: null, IsSupport: true, AllowedActiveSkillTypes: [0, 1, 3], ExcludedActiveSkillTypes: [2], AddedActiveSkillTypes: [5],
+      AddedMinionActiveSkillTypes: [5], SupportsGemsOnly: true, IgnoreMinionTypes: true,
+    },
+    { ActiveSkill: 1, StatSet: 1, CastTime: 0, CannotBeSupported: true },
     // Reuses StatSet 0 but has no GrantedEffectQualityStats row of its own.
     { ActiveSkill: 2, StatSet: 0, CastTime: 800 },
     { ActiveSkill: null, IsSupport: true, StatSet: 4 },
@@ -98,6 +105,7 @@ const TABLES: Record<string, TableRow[]> = {
     { GrantedEffect: 4, SupportText: 'Supports spells', GemTags: [] },
   ],
   GemTags: [{ Name: 'Fire' }, { Name: '[AoESkill|AoE]' }],
+  ActiveSkillType: [{ Id: 'Spell' }, { Id: 'Hit' }, { Id: 'Minion' }, { Id: 'AND' }, {}, { Id: 'Duration' }],
   CostTypes: [{ Id: 'Mana', FormatText: '{0} Mana', Divisor: 1 }, { Id: 'ManaPerMinute', FormatText: '{0} Mana per second ', Divisor: 60 }],
   // Fireball's item texture, and an empty one for Added Fire.
   ItemVisualIdentity: [{ DDSFile: 'Art/2DItems/Gems/Fireball.dds' }, { DDSFile: '' }],
@@ -323,6 +331,22 @@ describe('buildGems', () => {
       itemArt: 'Art/2DItems/Gems/Fireball.dds',
       req: { str: 0, dex: 0, int: 100, level: 1 },
     });
+  });
+
+  it("gives a skill its types and a support its rule, named by ActiveSkillType's ids", async () => {
+    const { gems, scaling } = await buildGems(fakeSource());
+
+    expect([gems.Fireball?.skillTypes, gems.Fireball?.supportRule]).toEqual([{ types: ['Spell', 'Hit', '#4', '#99'], minionTypes: ['Minion'], cannotBeSupported: false }, null]);
+    expect(gems.IceBolt?.skillTypes).toEqual({ types: [], minionTypes: [], cannotBeSupported: true });
+    expect([gems.AddedFire?.skillTypes, gems.AddedFire?.supportRule]).toEqual([null, {
+      requires: ['Spell', 'Hit', 'AND'], excludes: ['Minion'], adds: ['Duration'], addsMinion: ['Duration'], gemsOnly: true, ignoreMinionTypes: true,
+    }]);
+    expect(gems.FasterCasting?.supportRule).toEqual({ requires: [], excludes: [], adds: [], addsMinion: [], gemsOnly: false, ignoreMinionTypes: false });
+
+    const [burst, echo] = scaling.Fireball!.grantedSkills;
+
+    expect([burst?.skillTypes, burst?.supportRule]).toEqual([{ types: [], minionTypes: [], cannotBeSupported: false }, null]);
+    expect([echo?.skillTypes, echo?.supportRule?.requires]).toEqual([null, []]);
   });
 
   it('marks a lineage support, and no other gem', async () => {
@@ -565,6 +589,7 @@ describe('buildGems granted skills', () => {
     expect(mute?.levels.map((level) => level.stats)).toEqual([[], [], []]);
     expect(bare).toEqual({
       id: '', name: null, label: 'Fireball', description: null, support: false, weaponRequirement: null, levels: [], qualityStats: [], qualityRange: [],
+      skillTypes: { types: [], minionTypes: [], cannotBeSupported: false }, supportRule: null,
     });
     expect(noLevels?.levels).toEqual([]);
   });

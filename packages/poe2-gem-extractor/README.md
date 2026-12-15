@@ -62,10 +62,36 @@ an older version's files, falls back to `GEM_TOOLTIP_ART`). The ported helpers
 `GEM_TOOLTIP_ART`, the sprite names in `data.tooltipArt`, and
 `skillDisplayOrder`, which resolves a gem's `GrantedEffectDisplayOrder` into
 `displayOrder`, and `flavourLines`, which turns the game's flavour text into
-`flavourText`.
+`flavourText`. `canSupport`, `withSupportTypes` and `typeExpressionMatches`
+answer which skills a support can support, from `skillTypes` and `supportRule`
+(below).
+
+```ts
+import { canSupport, withSupportTypes } from '@poe2-toolkit/gem-extractor';
+
+const exposure = data.gems.SupportGemStripAway.supportRule!;    // Potent Exposure
+const mark = data.gems.SkillGemFreezingMark.skillTypes!;
+
+canSupport(exposure, mark);                                      // false
+// Charged Mark, socketed in Freezing Mark, grants a triggered Hit of its own:
+const trigger = data.scaling.SupportGemChargedMark.grantedSkills.find((skill) => skill.skillTypes)!;
+canSupport(exposure, trigger.skillTypes!);                       // true
+
+// The types the skill's other supports add count too:
+canSupport(exposure, withSupportTypes(mark, socketedSupports.map((gem) => gem.supportRule!)));
+```
+
+`supportPanel(rule, skills)` splits a player's skills the way the game's
+support tooltip lists them since 1.0.0.4.3, "Supportable Skills" and
+"Unsupportable Skills": a skill is supportable when it, or a further skill it
+has (its gem's, or one a socketed support grants), passes `canSupport`, and
+only then are those further skills named under it. Its result is
+`@poe2-toolkit/tooltip-core`'s `supportPanel` input. These functions are also
+exported alone from `@poe2-toolkit/gem-extractor/skill-types`, with nothing
+node-only behind them, for a page.
 
 Field-level docs live on the exported types themselves - `Gem`, `GemReq`,
-`GemFamily`, `WeaponRequirement`, `GemLevel`, `GemRequirement`, `GemScaling`,
+`GemFamily`, `WeaponRequirement`, `SkillTypes`, `SupportRule`, `GemLevel`, `GemRequirement`, `GemScaling`,
 `GrantedSkill`, `GemLevelScaling`, `GemTooltipArt`, `GemIconsResult` - so your editor
 shows each field's meaning on hover and they ship in the `.d.ts`. The rest of
 this section is the shape and the rules that the types alone don't tell you.
@@ -184,6 +210,25 @@ The rules the shape alone doesn't tell you:
   Area of Effect' }`. Supports that share a family do not stack on one skill:
   only one applies, and Path of Building keeps the one socketed later. A skill
   gem has none (`[]`); 8 supports have two.
+- **`skillTypes` and `supportRule` decide which skills a support supports.**
+  A skill (a skill gem, or a further skill that is not a support) has
+  `skillTypes`: its `types` and its minions' `minionTypes`, named by
+  `ActiveSkillType.Id` ("Attack", "Hit"), and `cannotBeSupported`. A support
+  (a support gem, or a granted support) has `supportRule`: the types it
+  `requires` and `excludes`, the ones it `adds` to the skill (and `addsMinion`
+  to its minions), `gemsOnly` and `ignoreMinionTypes`. The other field is
+  `null`. `requires` and `excludes` keep the game's form, a postfix expression
+  with `AND`, `OR` and `NOT` (`["Cooldown", "SupportedByDurationThree", "NOT",
+  "AND", ...]`), so read them with `typeExpressionMatches` or `canSupport`, not
+  as plain sets. The match is Path of Building's
+  `calcLib.canGrantedEffectSupportActiveSkill`, and the data matches its export
+  for every skill it has. The game shows the result since 1.0.0.4 as the
+  "Supportable Skills" panel of a support's tooltip. Two things it lists come
+  from beyond one gem: a skill the gem grants (Wind Dancer's Gale Force) is
+  checked on its own, and so is a skill a socketed support grants (Charged
+  Mark's triggered skill, which has no name); and the types a socketed support
+  `adds` can let another support apply, which `withSupportTypes` works out in
+  any order. Which skills the player has is the consumer's to know.
 - **`weaponRequirement` is what the skill needs to be used**, shown as
   "Requires: ...": the requirement's id, its item classes (`ItemClasses.Id`)
   and `text`, the game's own wording where the requirement has one ("Any Melee
@@ -429,6 +474,9 @@ they join is mapped in
   **Weapon requirements** join `ActiveSkills.WeaponRequirements` ->
   `ActiveSkillWeaponRequirement` -> `WieldableClasses` -> `ItemClasses` ->
   `ItemClassCategories`, with `ClientStrings` for the game's own wording.
+- **Skill types and support rules** come from `ActiveSkills.ActiveSkillTypes`
+  and `GrantedEffects.AllowedActiveSkillTypes` and its neighbours, each type an
+  `ActiveSkillType` row named by its `Id`.
 - **Icons and hover art** are kept as their raw GGPK DDS paths in the data and
   decoded to PNG by `buildGemIcons`. A path the source cannot serve is skipped
   and reported, never pulled from a vendored asset.
@@ -439,7 +487,7 @@ they join is mapped in
 `GrantedEffectQualityStats`, `GrantedEffectLabels`, `ItemExperiencePerLevel`,
 `ItemVisualIdentity`, `CostTypes`, `Stats`, `SupportGemFamily`,
 `ActiveSkillWeaponRequirement`, `WieldableClasses`, `ItemClasses`,
-`ItemClassCategories`, `ClientStrings` and `FlavourText` are required - a source whose
+`ItemClassCategories`, `ClientStrings`, `FlavourText` and `ActiveSkillType` are required - a source whose
 config doesn't export them will throw reading the missing table file. Beyond the
 gem build's own columns this reads
 `GrantedEffects.Id`/`CastTime`/`IsSupport`/`AdditionalStatSets`/`CostTypes`,
@@ -453,6 +501,9 @@ gem build's own columns this reads
 `ItemClassCategories.Text`, `ClientStrings.Text`,
 `GrantedEffectsPerLevel.StoredUses`, `SkillGems.CraftingLevel`,
 `SupportGems.FlavourText`, `FlavourText.Text`,
+`ActiveSkills.ActiveSkillTypes`/`MinionActiveSkillTypes`,
+`GrantedEffects.AllowedActiveSkillTypes`/`ExcludedActiveSkillTypes`/`AddedActiveSkillTypes`/`AddedMinionActiveSkillTypes`/`SupportsGemsOnly`/`IgnoreMinionTypes`/`CannotBeSupported`,
+`ActiveSkillType.Id`,
 `GemTags.Id`, `SkillGems.ItemExperienceType`,
 `GrantedEffectStatSets.Label`/`ImplicitStats`/`IgnoredStats`,
 `GrantedEffectStatSetsPerLevel.AdditionalFlags`/`BaseMultiplier` and

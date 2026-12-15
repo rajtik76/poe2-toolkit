@@ -34,12 +34,13 @@ function readPatch(): string {
 
 /**
  * Fields newer than the golden data, compared on their own: the ones that keep the game's keyword links, a skill's
- * first stat set label, and the level range from the gem's tier.
+ * first stat set label, the level range from the gem's tier, and the skill types and support rules.
  */
 function withoutMarkup<T>(value: T): T {
   return JSON.parse(
     JSON.stringify(value, function (this: Record<string, unknown>, key, field: unknown) {
-      const newer = key === 'markup' || key.endsWith('Markup') || key === 'tierRange' || (key === 'label' && 'levels' in this);
+      const newer = key === 'markup' || key.endsWith('Markup') || key === 'tierRange' || (key === 'label' && 'levels' in this)
+        || key === 'skillTypes' || key === 'supportRule';
 
       return newer ? undefined : field;
     }),
@@ -115,6 +116,33 @@ describe.skipIf(!available())('gems 1:1 against the deployed golden', () => {
       textMarkup: '[ArmouredShield|Armoured Shield]',
     });
     expect(Object.values(built.gems).filter((gem) => gem.weaponRequirement && !gem.weaponRequirement.text)).toEqual([]);
+  });
+
+  it('gives a skill its types and a support its rule, as Path of Building exports them', () => {
+    const gems = Object.values(built.gems);
+
+    expect(gems.filter((gem) => (gem.kind === 'support') !== (gem.supportRule !== null))).toEqual([]);
+    expect(gems.filter((gem) => (gem.kind === 'support') === (gem.skillTypes !== null))).toEqual([]);
+    expect(built.gems.SupportGemStripAway?.supportRule).toEqual({
+      requires: ['Hit', 'Spell', 'DamageOverTime', 'Attack'],
+      excludes: [],
+      adds: [],
+      addsMinion: [],
+      gemsOnly: false,
+      ignoreMinionTypes: false,
+    });
+    // An expression with operators, kept in the game's order: PoB's excludeSkillTypes for Prolonged Duration III.
+    const prolonged = built.gems.SupportGemPersistenceThree!.supportRule!;
+
+    expect(prolonged.excludes).toEqual(['Cooldown', 'SupportedByDurationThree', 'NOT', 'AND', 'UsedByProxy', 'Persistent', 'Vaal', 'Triggered', 'CannotHaveCooldown']);
+    expect(prolonged.adds).toEqual(['Cooldown', 'SupportedByDurationThree']);
+    expect(built.gems.SkillGemHeraldOfIce?.skillTypes?.types).toEqual(expect.arrayContaining(['Attack', 'Hit', 'Herald']));
+    // A skill a support grants has types of its own: Charged Mark's triggered skill, no name, a Spell and a Hit.
+    const triggered = built.scaling.SupportGemChargedMark!.grantedSkills.find((skill) => !skill.support)!;
+
+    expect([triggered.name, triggered.supportRule]).toEqual([null, null]);
+    expect(triggered.skillTypes?.types).toEqual(expect.arrayContaining(['Spell', 'Hit', 'Triggered']));
+    expect(Object.values(built.scaling).flatMap((entry) => entry.grantedSkills).filter((skill) => skill.support !== (skill.supportRule !== null))).toEqual([]);
   });
 
   it('gives every gem its item art', () => {

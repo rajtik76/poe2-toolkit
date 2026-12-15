@@ -4,6 +4,7 @@
  */
 export const GGPK_TABLES = [
   'ActiveSkills',
+  'ActiveSkillType',
   'ActiveSkillWeaponRequirement',
   'BaseItemTypes',
   'ClientStrings',
