@@ -22,7 +22,7 @@ CDN.
 ## Install
 
 ```sh
-npm install @poe2-toolkit/ggpk
+npm install @poe2-toolkit/ggpk @poe2-toolkit/patch-version
 ```
 
 Node 22+. ESM only. TypeScript types are included.
@@ -55,9 +55,10 @@ them on disk.
 
 ```ts
 import { createCdnSource } from '@poe2-toolkit/ggpk';
+import { currentPatch } from '@poe2-toolkit/patch-version';
 
 const source = await createCdnSource({
-  patch: '4.5.3.1.7',          // GGPK patch version
+  patch: await currentPatch(),   // the patch the CDN serves right now
   tablesDir: './tables/English', // pathofexile-dat's decoded <Name>.json output
   cacheDir: './.cache',          // where downloaded bundles are cached
 });
@@ -66,9 +67,10 @@ const characters = await source.table('Characters');
 const psg = await source.file('metadata/passiveskillgraph.psg');
 ```
 
-Producing the decoded tables is a one-time step with `pathofexile-dat`'s own CLI;
-point `tablesDir` at its output. Connecting to the network is deferred to the
-first file or sprite request, so table reads only touch local disk.
+Producing the decoded tables is a step you repeat for every patch, with
+`pathofexile-dat`'s own CLI; point `tablesDir` at its output. Creating the source
+loads the bundle index, from the cache or the CDN; table reads only touch local
+disk.
 
 `cdnHost` is optional and defaults to the PoE2 patch server
 (`https://patch-poe2.poecdn.com`); override it to point at a mirror. The bundle
@@ -79,7 +81,7 @@ extraction:
 
 ```ts
 interface GgpkImageSource {
-  /** Decode a DDS by its GGPK path (BC1/BC2/BC3/BC7), cached. */
+  /** Decode a DDS by its GGPK path (BC1/BC2/BC3/BC7, uncompressed RGBA8/BGRA8), cached. */
   dds(path: string): Promise<RgbaImage | null>;
   /** Resolve a UIImages logical name to its backing DDS and rect. */
   resolveSprite(name: string): Promise<SpriteRef | null>;
@@ -90,7 +92,7 @@ interface GgpkImageSource {
 
 `createCdnSource` takes `CdnSourceOptions` and returns a `CdnSource`
 (`GgpkSource & GgpkImageSource`); `resolveSprite` yields a `SpriteRef` (a backing
-DDS path plus a sub-rect). These, along with `TableRow`, are exported — see the
+DDS path plus a sub-rect). These, along with `TableRow`, are exported - see the
 exported types for full field docs.
 
 ## Shared decoders
@@ -100,7 +102,7 @@ one place rather than being reimplemented per extractor:
 
 | Export | What it does |
 | --- | --- |
-| `decodeDds(bytes)` | Decode a DDS buffer (BC1/BC2/BC3/BC7) to straight RGBA8. |
+| `decodeDds(bytes)` | Decode a DDS buffer (BC1/BC2/BC3/BC7, uncompressed RGBA8/BGRA8) to straight RGBA8. |
 | `encodePng(width, height, rgba)` | Encode RGBA8 to a PNG buffer (Node zlib, no native deps). |
 | `decodePng(bytes)` | Decode an 8-bit RGBA/RGB PNG to RGBA8. |
 | `buildStatIndex(csd)` | Parse a `stat_descriptions.csd` (UTF-16 text) into a per-stat index. |
@@ -245,9 +247,8 @@ data map.
 
 ## A note on `pathofexile-dat`
 
-The bundle loader and sprite-layout parser this package relies on live in
-`pathofexile-dat`'s internal `dist/` paths. The exact internal layout can change
-between major versions, so `pathofexile-dat` is pinned as a dependency. See
+The bundle decoding and the sprite-layout parser this package relies on come from
+`pathofexile-dat`'s `bundles.js` and `sprites.js` entry points. See
 [NOTICE](../../NOTICE.md) for attribution.
 
 ## License

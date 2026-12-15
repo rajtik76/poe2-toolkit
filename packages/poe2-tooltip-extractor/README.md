@@ -5,11 +5,11 @@
 [![ESM only](https://img.shields.io/badge/module-ESM-f7df1e.svg)](#)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 
-Builds what [`@poe2-toolkit/tooltip-core`](../poe2-tooltip-core) draws **Path of
-Exile 2 tooltips** from, straight from the official GGPK / patch server: the
-game's text colours, its keyword popups, the tooltip art, the anointment items a
-notable's tooltip shows, the item frames an augment's tooltip is drawn in, and
-the UI texts a gem's and an augment's tooltip read.
+Builds, from the official GGPK / patch server, what
+[`@poe2-toolkit/tooltip-core`](../poe2-tooltip-core) draws **Path of Exile 2
+tooltips** from: the game's text colours, its keyword popups, the tooltip art,
+the anointment items a notable's tooltip shows, the item frames an augment's
+tooltip is drawn in, and the UI texts a gem's and an augment's tooltip read.
 
 It works like the other extractors: source-agnostic, built on a
 [`@poe2-toolkit/ggpk`](../poe2-ggpk) source, returning data and decoded PNGs
@@ -20,7 +20,7 @@ rather than writing anything.
 ## Install
 
 ```sh
-npm install @poe2-toolkit/tooltip-extractor @poe2-toolkit/ggpk
+npm install @poe2-toolkit/tooltip-extractor @poe2-toolkit/ggpk @poe2-toolkit/patch-version
 ```
 
 Node 22+. ESM only. TypeScript types are included.

@@ -35,7 +35,7 @@ data and the image URLs.
 ## Install
 
 ```sh
-npm install @poe2-toolkit/tooltip-react @poe2-toolkit/tooltip-core
+npm install @poe2-toolkit/tooltip-react @poe2-toolkit/tooltip-core @poe2-toolkit/ggpk
 ```
 
 React 18+. ESM only. TypeScript types are included.
@@ -43,7 +43,7 @@ React 18+. ESM only. TypeScript types are included.
 ## Usage
 
 ```tsx
-import { iconFile } from '@poe2-toolkit/ggpk';
+import { iconFile } from '@poe2-toolkit/ggpk/icon-file'; // the browser-safe entry
 import { buildTooltip } from '@poe2-toolkit/tooltip-core';
 import { TooltipView } from '@poe2-toolkit/tooltip-react';
 

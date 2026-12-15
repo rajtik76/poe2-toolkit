@@ -5,7 +5,7 @@
 [![ESM only](https://img.shields.io/badge/module-ESM-f7df1e.svg)](#)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 
-Builds **Path of Exile 2 rune / soul-core** data and icons straight from the
+Builds **Path of Exile 2 rune / soul-core** data and icons from the
 official GGPK / patch server, in a flat shape a build front-end can consume.
 
 It mirrors [`@poe2-toolkit/item-extractor`](../poe2-item-extractor) and
@@ -20,7 +20,7 @@ package decodes it too, so it stands alone.
 ## Install
 
 ```sh
-npm install @poe2-toolkit/rune-extractor @poe2-toolkit/ggpk
+npm install @poe2-toolkit/rune-extractor @poe2-toolkit/ggpk @poe2-toolkit/patch-version
 ```
 
 Node 22+. ESM only. TypeScript types are included.

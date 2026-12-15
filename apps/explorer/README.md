@@ -32,9 +32,9 @@ npm run dev -w @poe2-toolkit/explorer
 (`POE2_GGPK_EXTRACT` overrides the path). On a fresh machine run
 `node scripts/golden-fixtures/setup.mjs` from the repo root first.
 
-The script refuses to run when the cache holds another patch than the tables,
-since the bundle loader would delete the whole cache. A build server with an
-empty or disposable cache passes `--allow-cache-reset`.
+The script refuses to run when the bundle cache is not empty and has no folder
+for the tables' patch. A build server with a disposable cache passes
+`--allow-cache-reset`.
 
 The toolkit packages resolve from their `src/`, so a library change shows here
 at once, without a build or a release.
@@ -54,8 +54,9 @@ The site is static: no backend, no database. It is served from
 ## Deploy
 
 `Dockerfile` builds the whole thing from the repo root: it installs the
-workspace, builds the packages, extracts the passive tree for the patch that is
-live at that moment straight from GGG's CDN, builds the site and serves it with
+workspace, builds the packages, extracts what the sheets show (the passive tree,
+gems, tooltips and augments) for the patch that is live at that moment from
+GGG's CDN, builds the site and serves it with
 nginx (`nginx.conf`). Nothing from the game is in the repo or the image source.
 
 ```sh

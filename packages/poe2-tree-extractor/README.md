@@ -6,7 +6,7 @@
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 
 Builds the **Path of Exile 2 passive tree**, both the node data and the sprite
-atlases, straight from the official GGPK / patch server, in the shape
+atlases, from the official GGPK / patch server, in the shape
 [`@poe2-toolkit/tree-core`](../poe2-tree-core) consumes.
 
 It is source-agnostic: it never downloads anything itself. You hand it a
@@ -18,7 +18,7 @@ write wherever you publish it.
 ## Install
 
 ```sh
-npm install @poe2-toolkit/tree-extractor @poe2-toolkit/ggpk
+npm install @poe2-toolkit/tree-extractor @poe2-toolkit/ggpk @poe2-toolkit/patch-version
 ```
 
 Node 22+. ESM only. TypeScript types are included.

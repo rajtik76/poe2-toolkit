@@ -31,6 +31,7 @@ import { buildTooltip } from '@poe2-toolkit/tooltip-core';
 import { shownNode } from '@poe2-toolkit/tree-core';
 
 const node = shownNode(tree, 52847, allocation);            // the node as the build shows it
+if (!node) throw new Error('the tree has no node 52847');
 const tooltip = buildTooltip({ kind: 'node', node }, tooltipData);
 
 // A node known outside the tree (a planner's reference) needs only what the tooltip reads:

@@ -17,7 +17,7 @@ or manual GGPK dump needed.
 
 ```sh
 npm run build                # the patch resolver and the CLIs the bless step runs
-npm run fixtures:extract     # fetch/decode GGPK tables for the pinned patch
+npm run fixtures:extract     # fetch/decode GGPK tables for the live patch
 npm run fixtures:bless       # regenerate golden fixtures from the extract
 npm run ci
 ```
@@ -60,8 +60,8 @@ Both npm scripts are the same entry point: `fixtures:extract` is
    `scripts/golden-fixtures/config.json`) it asks the patch server what is
    live right now; `--patch <version>` or a literal version in `config.json`
    overrides that. See [Why there is no fixed pin](#why-there-is-no-fixed-pin).
-2. If `.ggpk-extract/` already holds tables for that patch, skips straight to
-   step 4 - it never re-downloads for a patch it already has.
+2. If `.ggpk-extract/` already holds every table it needs for that patch, skips
+   straight to step 4 - it never re-downloads for a patch it already has.
 3. Otherwise runs `pathofexile-dat`'s exporter against the official patch
    server, decoding the tables every extractor in this repo reads
    (`.ggpk-extract/tables/English/*.json`) and priming the bundle cache
@@ -80,7 +80,7 @@ Re-run with `--bless` any time you want to update the fixtures to a new patch
 (pass `--patch`) or to re-baseline after an intentional pipeline change:
 
 ```sh
-node scripts/golden-fixtures/setup.mjs --patch 4.5.5.1 --bless
+node scripts/golden-fixtures/setup.mjs --patch latest --bless
 ```
 
 Since nothing under `.golden-fixtures/` is committed, "re-blessing" has no

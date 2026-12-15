@@ -5,8 +5,9 @@ write the changes since its last release under `## [<version>]` in
 `packages/<pkg>/CHANGELOG.md`, in the same commit. Push it to `main`. Do not tag
 by hand: the workflow creates the tags.
 
-A push that changes a package version runs `.github/workflows/release.yml`,
-once however many packages it bumps. It builds and tests the workspaces,
+A push to `main` that touches a `packages/*/package.json` runs
+`.github/workflows/release.yml`, once however many packages it bumps. It builds
+and tests the workspaces,
 publishes the versions missing from npm in dependency order, then tags each one
 `<package>-v<version>` and publishes its GitHub Release with that changelog
 section as the notes. A version without changelog notes stops the run before

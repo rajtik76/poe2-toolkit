@@ -176,7 +176,7 @@ for a renderer that wants to draw those instead; `TreeView` does not use them.
 Exported types: `TreeViewProps`, `TreeViewControls`, `AllocationPreview`,
 `EdgeOverlay`, `CentreSprite`, `ZoomLimits`, `HighlightStyle`, `RenderResources`.
 Every prop and every field on these types carries its own doc-comment, shown on
-hover in your editor and shipped in the package's `.d.ts` — so the per-field
+hover in your editor and shipped in the package's `.d.ts` - so the per-field
 detail lives there, not duplicated here.
 
 `preview` is an `AllocationPreview`: `kind` (`add` or `remove`), the `nodes`

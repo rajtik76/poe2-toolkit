@@ -19,7 +19,7 @@ within hours. There is no bug bounty.
 These packages parse binary data that arrives over the network from GGG's patch
 server, so the interesting surface is the decoding path:
 
-- The DDS decoders (BC1, BC2, BC3, BC7) and the PNG writer in `@poe2-toolkit/ggpk`.
+- The DDS decoders (BC1, BC2, BC3, BC7, uncompressed RGBA8 and BGRA8) and the PNG writer in `@poe2-toolkit/ggpk`.
   Malformed or hostile image data reaching a decoder is the most plausible way to
   cause out-of-bounds reads, unbounded allocation or a hang.
 - Bundle and table decoding, including the on-disk bundle cache in

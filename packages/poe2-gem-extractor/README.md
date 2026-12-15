@@ -5,7 +5,7 @@
 [![ESM only](https://img.shields.io/badge/module-ESM-f7df1e.svg)](#)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 
-Builds **Path of Exile 2 gem** data and icons straight from the official GGPK /
+Builds **Path of Exile 2 gem** data and icons from the official GGPK /
 patch server, in a flat shape a build front-end can consume.
 
 It mirrors [`@poe2-toolkit/tree-extractor`](../poe2-tree-extractor): source-agnostic,
@@ -17,7 +17,7 @@ rather than writing into the package.
 ## Install
 
 ```sh
-npm install @poe2-toolkit/gem-extractor @poe2-toolkit/ggpk
+npm install @poe2-toolkit/gem-extractor @poe2-toolkit/ggpk @poe2-toolkit/patch-version
 ```
 
 Node 22+. ESM only. TypeScript types are included.

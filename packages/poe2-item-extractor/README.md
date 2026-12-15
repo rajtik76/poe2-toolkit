@@ -6,7 +6,7 @@
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 
 Builds **Path of Exile 2 item** data - normal-rarity bases **and** uniques - plus
-their icons, straight from the official GGPK / patch server, in a flat shape a
+their icons, from the official GGPK / patch server, in a flat shape a
 build front-end can consume.
 
 It mirrors [`@poe2-toolkit/tree-extractor`](../poe2-tree-extractor): source-agnostic,
@@ -18,7 +18,7 @@ rather than writing into the package.
 ## Install
 
 ```sh
-npm install @poe2-toolkit/item-extractor @poe2-toolkit/ggpk
+npm install @poe2-toolkit/item-extractor @poe2-toolkit/ggpk @poe2-toolkit/patch-version
 ```
 
 Node 22+. ESM only. TypeScript types are included.

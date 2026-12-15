@@ -63,8 +63,8 @@ const source = await createCdnSource({
   // The CDN serves only the patch it is currently on, so a stale version 404s.
   // Ask the patch server which one that is.
   patch: await currentPatch(),
-  // pathofexile-dat's decoded <Name>.json output; producing it is a one-time
-  // step, see @poe2-toolkit/ggpk for the how.
+  // pathofexile-dat's decoded <Name>.json output; you produce it again for
+  // every patch, see @poe2-toolkit/ggpk for the how.
   tablesDir: './tables/English',
   cacheDir: './.cache',
 });
@@ -247,6 +247,8 @@ the live patch:
 - [Runes and soul cores](packages/poe2-rune-extractor/DATA.md): `SoulCores`,
   per-slot effects in `SoulCoreStats`, slot categories, type, limit, the
   description from `CurrencyItems`, and art.
+- [Tooltips](packages/poe2-tooltip-extractor/DATA.md): the markup colours in
+  `uisettings.xml`, `KeywordPopups`, the anointment items and the tooltip art.
 
 ## Develop
 

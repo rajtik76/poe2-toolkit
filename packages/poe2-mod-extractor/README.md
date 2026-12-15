@@ -6,7 +6,7 @@
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 
 Builds **Path of Exile 2 item-mod** data - affix roll ranges, tiers and the
-item-type tags that gate where each mod can roll - straight from the official
+item-type tags that gate where each mod can roll - from the official
 GGPK / patch server, in a flat shape a build front-end can consume.
 
 It mirrors [`@poe2-toolkit/item-extractor`](../poe2-item-extractor) and
@@ -22,7 +22,7 @@ item, only the mods that can roll on it.
 ## Install
 
 ```sh
-npm install @poe2-toolkit/mod-extractor @poe2-toolkit/ggpk
+npm install @poe2-toolkit/mod-extractor @poe2-toolkit/ggpk @poe2-toolkit/patch-version
 ```
 
 Node 22+. ESM only. TypeScript types are included.
