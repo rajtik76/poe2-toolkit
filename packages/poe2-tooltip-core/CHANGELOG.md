@@ -4,7 +4,7 @@ All notable changes to `@poe2-toolkit/tooltip-core` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.5.0] - 2026-12-15
 
 ### Added
 
@@ -15,8 +15,8 @@ versions follow [Semantic Versioning](https://semver.org/).
   `supportBrackets`, the number the game prints in brackets after each
   attribute (the points every socketed support takes, this one included),
   which belongs to the character and is printed as given; gem-extractor's
-  `supportBrackets` computes it. Gem or
-  tooltip data from before it shows no row.
+  `supportBrackets` computes it. Gem or tooltip data from before it shows no
+  row.
 - A support gem's "Requires: Level 65" row (#45), from the gem's own level:
   `TooltipGem.req` (gem-extractor's `req.level`), shown on a support with no
   tier and a level above 1, as the game does. A support no longer reads its

@@ -4,6 +4,14 @@ All notable changes to `@poe2-toolkit/tooltip-react` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.3.1] - 2026-12-15
+
+### Changed
+
+- Depends on tooltip-core 0.5.0, whose gem tooltips add a support's "Support
+  Requirements" and "Requires: Level" rows (#42, #45). Nothing changes in the
+  component.
+
 ## [0.3.0] - 2026-12-15
 
 ### Added
