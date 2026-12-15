@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { createGemOrigins, GEM_ORIGINS } from '../src/origins';
+import { createGemOrigins, createWeaponPairs, GEM_ORIGINS } from '../src/origins';
 import type { GemOriginTables } from '../src/origins';
 
 const empty: GemOriginTables = {
@@ -24,7 +24,7 @@ describe('createGemOrigins', () => {
       PassiveSkills: [{ GrantedSkill: 2 }, { GrantedSkill: null }, {}],
       ModGrantedSkills: [{ Mod: 5, Skill: 3 }, { Mod: 6, Skill: null }],
       ItemInherentSkills: [{ BaseItemType: 7, SkillsGranted: [3, 1] }, { BaseItemType: 8 }],
-      CharacterMeleeSkills: [{ SkillGems: [3] }, { SkillGems: [] }],
+      CharacterMeleeSkills: [{ MainHand: 0, OffHand: 0, SkillGems: [3] }, { MainHand: 0, OffHand: 0, SkillGems: [] }],
       // A reward that is no gem, and none at all.
       Expedition2Recipes: [{ Reward: 10 }, { Reward: 99 }, { Reward: null }, {}],
     });
@@ -45,5 +45,29 @@ describe('createGemOrigins', () => {
       "SkillGems was decoded without CraftingTypes: decode the columns gem-extractor's README lists",
     );
     expect(() => createGemOrigins({ ...empty, Expedition2Recipes: [{}] })).toThrow('Expedition2Recipes was decoded without Reward');
+  });
+});
+
+describe('createWeaponPairs', () => {
+  it("gives a default attack its weapon pairs, by item class id, in the table's order", () => {
+    const pairsOf = createWeaponPairs({
+      WieldableClasses: [{ ItemClass: 0 }, { ItemClass: 1 }, { ItemClass: 2 }, { ItemClass: null }, { ItemClass: 9 }],
+      ItemClasses: [{ Id: 'Claw' }, { Id: 'Any' }, { Id: 'Unarmed' }],
+      CharacterMeleeSkills: [
+        { MainHand: 0, OffHand: 1, SkillGems: [5] },
+        { MainHand: 2, OffHand: 0, SkillGems: [5] },
+        { MainHand: 0, OffHand: 0, SkillGems: [6] },
+        // A class with no row, no item class or no id, and no wieldable class at all: no pair.
+        { MainHand: 3, OffHand: 0, SkillGems: [7] },
+        { MainHand: 0, OffHand: 4, SkillGems: [7] },
+        { MainHand: null, OffHand: 0, SkillGems: [7] },
+        { MainHand: 0, OffHand: 99, SkillGems: [7] },
+        { MainHand: 0, OffHand: 1 },
+      ],
+    });
+
+    expect(pairsOf(5)).toEqual([{ mainHand: 'Claw', offHand: 'Any' }, { mainHand: 'Unarmed', offHand: 'Claw' }]);
+    expect(pairsOf(6)).toEqual([{ mainHand: 'Claw', offHand: 'Claw' }]);
+    expect(pairsOf(7)).toEqual([]);
   });
 });

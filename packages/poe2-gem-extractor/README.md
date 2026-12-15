@@ -263,6 +263,13 @@ The rules the shape alone doesn't tell you:
   no yardstick: it keeps retired gems so old builds load. A gem picker that
   offers what a player can get filters on `origins.length > 0`; the extractor
   drops nothing.
+- **`weaponPairs` tell a weapon's default attacks apart.** The game has several
+  gems of one name, one per weapon set: Claw Stab for a claw (`Claw` + `Any`,
+  `Unarmed` + `Claw`) and for two (`Claw` + `Claw`), Sword Slash with a free
+  off hand and with a shield. Each pair is the main and the off hand's item
+  class (`ItemClasses.Id`, from `CharacterMeleeSkills` through
+  `WieldableClasses`); `Any` is anything in that hand, `Unarmed` an empty one.
+  Empty for a gem that is no default attack.
 - **`families` are a support's families** (`SupportGems.Family`), each by id and
   the name the game shows: `{ id: 'IncreasedAreaOfEffect', name: 'Increased
   Area of Effect' }`. Supports that share a family do not stack on one skill:
@@ -569,7 +576,7 @@ gem build's own columns this reads
 `GrantedEffectQualityStats.ApplyToStatSets`, for `origins`
 `SkillGems.CraftingTypes`/`BaseSkillGem`, `PassiveSkills.GrantedSkill`,
 `ModGrantedSkills.Skill`, `ItemInherentSkills.SkillsGranted`,
-`CharacterMeleeSkills.SkillGems` and `Expedition2Recipes.Reward` (a table decoded
+`CharacterMeleeSkills.MainHand`/`OffHand`/`SkillGems` and `Expedition2Recipes.Reward` (a table decoded
 without one of these throws: a missing column would read as no route), and for `itemArt`
 `BaseItemTypes.ItemVisualIdentity` and `ItemVisualIdentity.DDSFile`. The
 description files are read from the source as the scopes name them.

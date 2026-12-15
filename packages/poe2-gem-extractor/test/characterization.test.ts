@@ -35,14 +35,14 @@ function readPatch(): string {
 /**
  * Fields newer than the golden data, compared on their own: the ones that keep the game's keyword links, a skill's
  * first stat set label, the level range from the gem's tier, the skill types and support rules, the support
- * requirement, and the ways to get a gem.
+ * requirement, and the ways to get a gem with a default attack's weapon pairs.
  */
 function withoutMarkup<T>(value: T): T {
   return JSON.parse(
     JSON.stringify(value, function (this: Record<string, unknown>, key, field: unknown) {
       const newer = key === 'markup' || key.endsWith('Markup') || key === 'tierRange' || (key === 'label' && 'levels' in this)
         || key === 'skillTypes' || key === 'supportRule' || key === 'supportRequirement'
-        || key === 'origins';
+        || key === 'origins' || key === 'weaponPairs';
 
       return newer ? undefined : field;
     }),
@@ -120,6 +120,19 @@ describe.skipIf(!available())('gems 1:1 against the deployed golden', () => {
     // Bind Spectre is cut; the gem binding a monster makes of it is not.
     expect([origins('SkillGemBindSpectre'), origins('SkillGemSummonSpectre')]).toEqual([['uncut'], ['fromGem']]);
     expect(Object.values(built.gems).filter((gem) => gem.origins.length === 0).length).toBeLessThan(200);
+  });
+
+  it("tells same-named default attacks apart by their weapon pairs", () => {
+    const pairs = (key: string): string[] | undefined => built.gems[key]?.weaponPairs.map((pair) => `${pair.mainHand} + ${pair.offHand}`);
+
+    expect([pairs('SkillGemPlayerDefaultClaw'), pairs('SkillGemPlayerDefaultClawClaw')]).toEqual([['Claw + Any', 'Unarmed + Claw'], ['Claw + Claw']]);
+    expect([pairs('SkillGemPlayerDefault1HSword'), pairs('SkillGemPlayerDefaultSwordShield')]).toEqual([
+      ['One Hand Sword + Unarmed', 'Unarmed + One Hand Sword', 'Unarmed + Two Hand Sword'],
+      ['One Hand Sword + Any'],
+    ]);
+    expect([pairs('SkillGemPlayerDefaultSpear'), pairs('SkillGemPlayerDefaultSpearOffHand')]).toEqual([['Spear + Unarmed'], ['Spear + Any']]);
+    // Every gem with weapon pairs is a weapon's default attack, and every default attack has them.
+    expect(Object.values(built.gems).filter((gem) => (gem.weaponPairs.length > 0) !== gem.origins.includes('weapon'))).toEqual([]);
   });
 
   it('gives every lineage support its flavour text, and the one other support that has one', () => {

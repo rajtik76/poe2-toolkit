@@ -7,8 +7,8 @@
  */
 
 import type {
-  CharacterMeleeSkillRow, Expedition2RecipeRow, ItemInherentSkillRow, ModGrantedSkillRow, PassiveSkillRow, SkillGemRow,
-  SupportGemRow,
+  CharacterMeleeSkillRow, Expedition2RecipeRow, ItemClassRow, ItemInherentSkillRow, ModGrantedSkillRow, PassiveSkillRow, SkillGemRow,
+  SupportGemRow, WieldableClassRow,
 } from './rows.js';
 
 /**
@@ -44,7 +44,7 @@ const COLUMNS: Record<keyof GemOriginTables, readonly string[]> = {
   PassiveSkills: ['GrantedSkill'],
   ModGrantedSkills: ['Skill'],
   ItemInherentSkills: ['SkillsGranted'],
-  CharacterMeleeSkills: ['SkillGems'],
+  CharacterMeleeSkills: ['MainHand', 'OffHand', 'SkillGems'],
   Expedition2Recipes: ['Reward'],
 };
 
@@ -133,4 +133,48 @@ export function createGemOrigins(tables: GemOriginTables): (gemIndex: number) =>
 
     return origins ? GEM_ORIGINS.filter((origin) => origins.has(origin)) : [];
   };
+}
+
+/**
+ * A pair of weapons a default attack is the attack of (`CharacterMeleeSkills`): the item class in the main hand and in
+ * the off hand, as `ItemClasses.Id`. Two ids are no weapon: `Any` stands for anything in that hand, `Unarmed` for an
+ * empty one. Claw Stab is `Claw` + `Any`, its dual wield variant `Claw` + `Claw`.
+ */
+export interface WeaponPair {
+  mainHand: string;
+  offHand: string;
+}
+
+export interface WeaponPairTables {
+  CharacterMeleeSkills: CharacterMeleeSkillRow[];
+  WieldableClasses: WieldableClassRow[];
+  ItemClasses: ItemClassRow[];
+}
+
+/**
+ * A lookup from a `SkillGems` row index to the weapon pairs the gem is the default attack of, in the table's order;
+ * empty for a gem that is no default attack. A pair whose class has no id is left out.
+ */
+export function createWeaponPairs(tables: WeaponPairTables): (gemIndex: number) => WeaponPair[] {
+  const classOf = (wieldable: number | null | undefined): string | undefined => {
+    const itemClass = wieldable == null ? undefined : tables.WieldableClasses[wieldable]?.ItemClass;
+
+    return itemClass == null ? undefined : tables.ItemClasses[itemClass]?.Id;
+  };
+  const pairs = new Map<number, WeaponPair[]>();
+
+  for (const row of tables.CharacterMeleeSkills) {
+    const mainHand = classOf(row.MainHand);
+    const offHand = classOf(row.OffHand);
+
+    if (mainHand === undefined || offHand === undefined) {
+      continue;
+    }
+
+    for (const gemIndex of row.SkillGems ?? []) {
+      pairs.set(gemIndex, [...pairs.get(gemIndex) ?? [], { mainHand, offHand }]);
+    }
+  }
+
+  return (gemIndex) => pairs.get(gemIndex) ?? [];
 }

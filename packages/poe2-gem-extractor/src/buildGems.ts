@@ -7,8 +7,8 @@
 import type { GgpkSource } from '@poe2-toolkit/ggpk';
 
 import { createDescriptions } from './descriptions.js';
-import { createGemOrigins } from './origins.js';
-import type { GemOrigin } from './origins.js';
+import { createGemOrigins, createWeaponPairs } from './origins.js';
+import type { GemOrigin, WeaponPair } from './origins.js';
 import type {
   ActiveSkillRow, ActiveSkillTypeRow, ActiveSkillWeaponRequirementRow, BaseItemTypeRow, CharacterMeleeSkillRow, ClientStringRow, CostTypeRow,
   Expedition2RecipeRow, FlavourTextRow, GemEffectRow, GemTagRow, ItemInherentSkillRow, ModGrantedSkillRow, PassiveSkillRow,
@@ -116,6 +116,13 @@ export interface Gem {
    * still have one. A gem picker that offers what a player can get filters on it.
    */
   origins: GemOrigin[];
+  /**
+   * For a weapon's default attack (`origins` has `weapon`), the weapon pairs it is the attack of, as `ItemClasses.Id`:
+   * main hand and off hand, `Any` for anything in that hand, `Unarmed` for an empty one. It tells same-named attacks
+   * apart: Claw Stab (`Claw` + `Any`, `Unarmed` + `Claw`) from its dual wield variant (`Claw` + `Claw`). Empty for
+   * every other gem.
+   */
+  weaponPairs: WeaponPair[];
 }
 
 /** A support gem family (`SupportGemFamily`). */
@@ -298,13 +305,17 @@ export async function buildGems(source: GgpkSource): Promise<GemData> {
   const ItemVisualIdentity = await table<ItemVisualIdentityRow>('ItemVisualIdentity');
   const FlavourText = await table<FlavourTextRow>('FlavourText');
   const { skillTypes, supportRule } = createSkillTypes(await table<ActiveSkillTypeRow>('ActiveSkillType'));
+  const CharacterMeleeSkills = await table<CharacterMeleeSkillRow>('CharacterMeleeSkills');
+  const WieldableClasses = await table<WieldableClassRow>('WieldableClasses');
+  const ItemClasses = await table<ItemClassRow>('ItemClasses');
+  const weaponPairsOf = createWeaponPairs({ CharacterMeleeSkills, WieldableClasses, ItemClasses });
   const originsOf = createGemOrigins({
     SkillGems,
     SupportGems,
     PassiveSkills: await table<PassiveSkillRow>('PassiveSkills'),
     ModGrantedSkills: await table<ModGrantedSkillRow>('ModGrantedSkills'),
     ItemInherentSkills: await table<ItemInherentSkillRow>('ItemInherentSkills'),
-    CharacterMeleeSkills: await table<CharacterMeleeSkillRow>('CharacterMeleeSkills'),
+    CharacterMeleeSkills,
     Expedition2Recipes: await table<Expedition2RecipeRow>('Expedition2Recipes'),
   });
 
@@ -321,8 +332,8 @@ export async function buildGems(source: GgpkSource): Promise<GemData> {
   }, createDescriptions(source));
   const weaponRequirement = createWeaponRequirements({
     ActiveSkillWeaponRequirement: await table<ActiveSkillWeaponRequirementRow>('ActiveSkillWeaponRequirement'),
-    WieldableClasses: await table<WieldableClassRow>('WieldableClasses'),
-    ItemClasses: await table<ItemClassRow>('ItemClasses'),
+    WieldableClasses,
+    ItemClasses,
     ItemClassCategories: await table<ItemClassCategoryRow>('ItemClassCategories'),
     ClientStrings: await table<ClientStringRow>('ClientStrings'),
   });
@@ -441,6 +452,7 @@ export async function buildGems(source: GgpkSource): Promise<GemData> {
       supportRule: supportRule(granted),
       supportRequirement: supportRequirement(req, isSupport),
       origins: originsOf(gemIndex),
+      weaponPairs: weaponPairsOf(gemIndex),
     };
 
     // Character level never drops below the previous level; supports impose no attribute requirement.

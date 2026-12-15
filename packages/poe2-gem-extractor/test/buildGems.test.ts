@@ -354,6 +354,7 @@ describe('buildGems', () => {
 
     expect(gems.AddedFire?.origins).toEqual(['lineage']);
     expect(gems.Fireball?.origins).toEqual([]);
+    expect(gems.Fireball?.weaponPairs).toEqual([]);
   });
 
   it('marks a lineage support, and no other gem', async () => {

@@ -485,6 +485,15 @@ patch 1.0.0.3.3:
 | `remnant` | `Expedition2Recipes.Reward` (324 recipes, 51 give a gem) | the reward's `BaseItemTypes` row = `SkillGems.BaseItemType` |
 | `fromGem` | `SkillGems.BaseSkillGem` | the row itself: "Spectre: {0}" points at Bind Spectre |
 
+`CharacterMeleeSkills` holds a weapon pair per row: `MainHand` and `OffHand`
+are `WieldableClasses` rows, each pointing at an `ItemClasses` row, where `Any`
+(anything in that hand) and `Unarmed` (an empty one) are rows of their own.
+One attack has one gem per weapon set, and only the pairs tell them apart:
+`SkillGemPlayerDefaultClaw` is `Claw` + `Any` and `Unarmed` + `Claw`,
+`SkillGemPlayerDefaultClawClaw` is `Claw` + `Claw`; `...1HSword` takes a free
+off hand (`One Hand Sword` + `Unarmed`), `...SwordShield` anything else
+(`One Hand Sword` + `Any`). `Gem.weaponPairs` lists them.
+
 `Mods.GrantedEffectsPerLevel` also points at skills, but reaches only 12; the
 skills unique items grant come through `ModGrantedSkills`.
 

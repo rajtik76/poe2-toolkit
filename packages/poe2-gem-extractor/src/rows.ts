@@ -69,7 +69,8 @@ export interface SupportGemRow { SkillGem?: number | null; Icon?: string; IsLine
 export interface PassiveSkillRow { GrantedSkill?: number | null }
 export interface ModGrantedSkillRow { Mod?: number | null; Skill?: number | null }
 export interface ItemInherentSkillRow { BaseItemType?: number | null; SkillsGranted?: number[] }
-export interface CharacterMeleeSkillRow { SkillGems?: number[] }
+/** A weapon pair and the default attacks it gives: `MainHand` and `OffHand` are `WieldableClasses` rows. */
+export interface CharacterMeleeSkillRow { MainHand?: number | null; OffHand?: number | null; SkillGems?: number[] }
 /** A Kalguuran recipe crafted from Remnants: its reward, a `BaseItemTypes` row. */
 export interface Expedition2RecipeRow { Reward?: number | null }
 export interface FlavourTextRow { Text?: string }
