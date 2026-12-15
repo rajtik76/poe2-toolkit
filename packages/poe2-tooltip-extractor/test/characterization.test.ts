@@ -102,5 +102,8 @@ describe.skipIf(!available())('tooltips 1:1 against the golden', () => {
     expect(built.strings[TOOLTIP_STRINGS.limitedTo]).toBe('Limited to');
     expect(built.strings[TOOLTIP_STRINGS.socketBound]).toBe('[SocketBound|Socket-bound]');
     expect(built.strings[TOOLTIP_STRINGS.bonded]).toBe('[ShamanOnlyMods|Bonded]:');
+    // The support requirement row links its popup, which the keywords hold.
+    expect(built.strings[TOOLTIP_STRINGS.supportRequirements]).toBe('[SupportGemRequirements|Support Requirements]: ');
+    expect(built.keywords.SupportGemRequirements?.term).toBe('Support Gem Requirements');
   });
 });
