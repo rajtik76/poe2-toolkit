@@ -4,6 +4,13 @@ All notable changes to `@poe2-toolkit/tooltip-core` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.5.1] - 2026-12-15
+
+### Changed
+
+- README: the node example takes the node's id from the caller instead of a
+  fixed id that the 1.0 tree no longer has, and handles an id the tree lacks.
+
 ## [0.5.0] - 2026-12-15
 
 ### Added

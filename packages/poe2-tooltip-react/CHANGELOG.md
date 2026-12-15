@@ -4,6 +4,14 @@ All notable changes to `@poe2-toolkit/tooltip-react` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.3.2] - 2026-12-15
+
+### Changed
+
+- README: the install line has `@poe2-toolkit/ggpk`, which the example
+  imports, and the example imports `iconFile` from the browser-safe
+  `@poe2-toolkit/ggpk/icon-file`.
+
 ## [0.3.1] - 2026-12-15
 
 ### Changed

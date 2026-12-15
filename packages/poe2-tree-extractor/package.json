@@ -1,6 +1,6 @@
 {
   "name": "@poe2-toolkit/tree-extractor",
-  "version": "2.4.1",
+  "version": "2.5.0",
   "description": "Builds the Path of Exile 2 passive-tree data and sprite atlases from the official GGPK / patch server, in the shape @poe2-toolkit/tree-core consumes. Code only - ships no game data or art.",
   "keywords": [
     "path-of-exile",
@@ -42,7 +42,7 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@poe2-toolkit/ggpk": "^1.8.0",
+    "@poe2-toolkit/ggpk": "^1.9.0",
     "@poe2-toolkit/tree-core": "^3.6.0"
   },
   "devDependencies": {

@@ -4,7 +4,7 @@ All notable changes to `@poe2-toolkit/rune-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.4.0] - 2026-12-15
 
 ### Added
 
@@ -12,6 +12,13 @@ versions follow [Semantic Versioning](https://semver.org/).
   `GGPK_TABLES`, to give to `@poe2-toolkit/ggpk`'s `exportTables`. Decoding
   only these, a column the extractor does not read cannot fail the export
   after a patch. A test keeps it in step with `GGPK_TABLES` and the code.
+
+### Changed
+
+- README: the example decodes the tables it needs with `@poe2-toolkit/ggpk`'s
+  `exportTables` first, the CLI section with `poe2-export-tables`, and the
+  install line has `@poe2-toolkit/patch-version`, which the example imports.
+- Needs `@poe2-toolkit/ggpk` `^1.9.0`, which has `exportTables`.
 
 ## [1.3.0] - 2026-12-15
 
