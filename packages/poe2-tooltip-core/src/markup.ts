@@ -28,6 +28,11 @@ export function markupLines(text: string, colour: string, data: TooltipData, sty
   return text.replace(/\r/g, '').split('\n').map((line) => markupLine(line, { ...style, colour }, data));
 }
 
+/** A whole text in one colour, its lines joined: a label, a value, a tag list. */
+export function markupInline(text: string, colour: string, data: TooltipData): Line {
+  return markupLines(text, colour, data).flat();
+}
+
 function markupLine(text: string, style: Style, data: TooltipData): Line {
   return merge(read(text, 0, style, data, false).spans);
 }

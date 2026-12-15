@@ -1,7 +1,7 @@
 import type { TreeNode } from '@poe2-toolkit/tree-core';
 
 import type {
-  TooltipData, TooltipGem, TooltipGemScaling, TooltipGrantedSkill, TooltipSkillLevel, TooltipSkillRange,
+  TooltipAugment, TooltipData, TooltipGem, TooltipGemScaling, TooltipGrantedSkill, TooltipSkillLevel, TooltipSkillRange,
 } from '../src/index.js';
 
 const header = (kind: string) => ({ left: `${kind}-left`, middle: `${kind}-middle`, right: `${kind}-right` });
@@ -15,6 +15,10 @@ export const DATA: TooltipData = {
     Spell: { term: 'Spells', definition: 'Skills you cast.' },
     Critical: { term: 'Critical Hit', definition: 'A stronger hit.' },
     Spirit: { term: 'Spirit', definition: 'Reserved by persistent skills.' },
+    Augment: { term: 'Augment', definition: 'Socketed into equipment.' },
+    Rune: { term: 'Runes', definition: 'An augment.' },
+    SocketBound: { term: 'Socket-bound', definition: 'Cannot be replaced.' },
+    ShamanOnlyMods: { term: 'Bonded Modifiers', definition: 'Active for a Shaman.' },
   },
   art: {
     passive: {
@@ -28,6 +32,15 @@ export const DATA: TooltipData = {
     Fear: { name: 'Concentrated Liquid Fear', icon: 'Art/Fear.dds' },
   },
   images: { support_context_spell: 'Art/SupportContextTriggerSpell' },
+  frames: {
+    Currency: {
+      header: header('currency'),
+      headerDouble: header('currency'),
+      doubleLine: false,
+      separator: 'currency-sep',
+      colour: '#aa9e82',
+    },
+  },
   // The rows of ClientStrings the gem tooltip reads, as the game words them.
   strings: {
     Level: 'Level',
@@ -57,8 +70,28 @@ export const DATA: TooltipData = {
     ItemDescriptionActiveSkillGem: 'Skills can be managed in the Skills Panel.',
     ItemDescriptionSupportSkillGem: 'Place into a Skill\'s Support Gem socket.',
     ItemDescriptionMetaSkillGem: 'Place Skill Gems into this Meta Gem\'s sockets.',
+    ItemDisplayStackSize: 'Stack Size',
+    JewelItemLimit: 'Limited to',
+    ItemDescriptionSoulCore: 'Place into an empty [Augment] Socket in a Weapon or Armour.',
+    SoulCoreCannotBeRemoved: '[SocketBound|Socket-bound]',
+    ItemDisplayShamanOnly: '[ShamanOnlyMods|Bonded]:',
   },
 };
+
+export function augment(extra: Partial<TooltipAugment> = {}): TooltipAugment {
+  return {
+    levelRequirement: null,
+    effects: [],
+    bonded: [],
+    type: null,
+    limit: null,
+    stackSize: null,
+    description: null,
+    flavourText: null,
+    socketBound: false,
+    ...extra,
+  };
+}
 
 export function node(extra: Partial<TreeNode> = {}): TreeNode {
   return { skill: 1, group: 1, orbit: 0, orbitIndex: 0, x: 0, y: 0, connections: [], name: 'Node', icon: '', stats: [], ...extra };

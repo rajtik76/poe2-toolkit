@@ -33,6 +33,11 @@ export const TOOLTIP_STRINGS = {
   activeGem: 'ItemDescriptionActiveSkillGem',
   supportGem: 'ItemDescriptionSupportSkillGem',
   metaGem: 'ItemDescriptionMetaSkillGem',
+  stackSize: 'ItemDisplayStackSize',
+  limitedTo: 'JewelItemLimit',
+  augmentDescription: 'ItemDescriptionSoulCore',
+  socketBound: 'SoulCoreCannotBeRemoved',
+  bonded: 'ItemDisplayShamanOnly',
 } as const;
 
 export type TooltipString = keyof typeof TOOLTIP_STRINGS;

@@ -6,7 +6,7 @@
  */
 
 import { TOOLTIP_COLOURS } from './colours.js';
-import { markupLines } from './markup.js';
+import { markupInline as inline, markupLines } from './markup.js';
 import { pickNumbers } from './numbers.js';
 import { clientString } from './strings.js';
 import type {
@@ -117,10 +117,6 @@ function viewOf(skill: TooltipSkill, level: number | undefined): SkillView {
   return range ? rangeView(skill, range) : levelView(skill.levels[0], null, skill.qualityRangeMarkup ?? skill.qualityRange);
 }
 
-/** A whole text in one colour, its lines joined: a label, a value, a tag list. */
-function inline(text: string, colour: string, data: TooltipData): Line {
-  return markupLines(text, colour, data).flat();
-}
 
 /** "Label: value", the label in `labelColour`, the value's numbers picked out. */
 function row(label: string, value: string, data: TooltipData, labelColour: string = TOOLTIP_COLOURS.gemLabel): Line {

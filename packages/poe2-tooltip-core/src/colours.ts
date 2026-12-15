@@ -34,4 +34,19 @@ export const TOOLTIP_COLOURS = {
   gemStats: 'magic',
   /** A gem's flavour text, in italics. */
   gemFlavour: 'unique',
+  /**
+   * An augment's row labels ("Stack Size: ", "Limited to: ", "Requires: "), its type and its description. The augment
+   * colours are measured from the game's tooltips of runes, soul cores and idols, each the markup colour it matches.
+   */
+  augmentLabel: 'default',
+  /** The value of an augment's row ("1/10", "1 Ancient Augment", "Level 60"). */
+  augmentValue: 'valuedefault',
+  /** An augment's "Socket-bound". */
+  augmentSocketBound: 'enchanted',
+  /** An augment's effect lines. */
+  augmentEffects: 'magic',
+  /** An augment's flavour text, in italics. */
+  augmentFlavour: 'unique',
+  /** An augment's description, in italics. */
+  augmentDescription: 'default',
 } as const;

@@ -26,6 +26,25 @@ export interface TooltipData {
    * `<<support_context_spell>>` draws. From `<Props id="MarkupImages">` in `metadata/ui/uisettings.xml`.
    */
   images: Record<string, string>;
+  /**
+   * The frames an item's tooltip is drawn in, by `ItemFrameType.Id` (`Currency`, `Gem`, `Rare`, ...): its header art, the
+   * line between its sections and its colour.
+   */
+  frames: Record<string, ItemFrame>;
+}
+
+/** One row of `ItemFrameType`: how the game frames an item's tooltip. */
+export interface ItemFrame {
+  /** The header behind a one-line title (`HeaderSingle`), as UIImages sprite names. */
+  header: HeaderArt;
+  /** The header behind a two-line title (`HeaderDouble`): a rare's name over its base. */
+  headerDouble: HeaderArt;
+  /** Whether the item's title takes two lines (`DoubleLine`): a rare's or a unique's. */
+  doubleLine: boolean;
+  /** The line between two sections (`Separator`), a UIImages sprite name. */
+  separator: string;
+  /** The frame's colour (`Color`), as a CSS colour: the item's name is drawn in it. */
+  colour: string;
 }
 
 export interface AnointmentItem {
@@ -124,7 +143,7 @@ export interface SectionStyle {
 /** A tooltip, ready to draw: what it says, in which colours, and with which art. */
 export interface Tooltip {
   /** The header's kind (`'notable'`, `'gem'`), so a renderer can size the title by it; `null` when the tooltip has no header art. */
-  frame: PassiveFrame | 'gem' | null;
+  frame: PassiveFrame | 'gem' | 'item' | null;
   /** The header art, `null` without one. */
   header: HeaderArt | null;
   title: Line;
@@ -184,8 +203,55 @@ export type TooltipInput =
    * a `level`, the tooltip shows the gem's level range; with one, the gem at that level.
    */
   | { kind: 'gem'; gem: TooltipGem; scaling?: TooltipGemScaling; requirement?: TooltipGemRequirement; level?: number }
+  /**
+   * An augment (a rune, soul core or idol), as `@poe2-toolkit/rune-extractor` gives it under its name. `socketed` shows
+   * it as the game does in an item's socket: without the stack size and the description, and given the item's slots
+   * (`{ slots: ['All Equipment', 'Armour', 'Boots'] }`), with the lines for that item only. `bonded` adds its bonded effects, which the
+   * game shows only on the item it is socketed in: for a planner's list of augments to pick from.
+   */
+  | { kind: 'augment'; name: string; augment: TooltipAugment; socketed?: boolean | AugmentSocket; bonded?: boolean }
   /** A keyword popup, by the key a {@link Span.keyword} carries. */
   | { kind: 'keyword'; id: string };
+
+/** The socket an augment is shown in: the slots of the item it is in. */
+export interface AugmentSocket {
+  /**
+   * The slots the item is, as the game's lines name them: `effectsMarkup` and `bondedMarkup` without their links, the
+   * keys of rune-extractor's `slotClasses` ("Helmets", not `effects`' "Helmet"). List the general ones too: boots are
+   * `['All Equipment', 'Armour', 'Boots']`. Only their lines show, as the game shows only the lines for the item an
+   * augment is socketed in. A line with no slot always shows.
+   */
+  slots: readonly string[];
+}
+
+/**
+ * What an augment's tooltip reads of `Rune` from `@poe2-toolkit/rune-extractor`: a whole `Rune` fits. The fields are
+ * spelled out here so this package needs no extractor to build with.
+ */
+export interface TooltipAugment {
+  /** The character level to socket it, `null` for none. */
+  levelRequirement: number | null;
+  /** `"<slot>: <stat>"`, one per line. */
+  effects: string[];
+  /** The lines as the game writes them: its slot names ("Helmets"), keyword links kept. Drawn in place of `effects`. */
+  effectsMarkup?: string[];
+  /** The bonded effects, `"<slot>: <stat>"`, one per line. */
+  bonded: string[];
+  /** As `effectsMarkup`, for `bonded`. */
+  bondedMarkup?: string[];
+  /** "Rune", "Soul Core", "Idol", ... */
+  type: string | null;
+  typeMarkup?: string;
+  /** What follows "Limited to: ", or `null` for no limit. */
+  limit: { label: string; labelMarkup?: string } | null;
+  /** The stack size, `null` for an augment that is no currency item. */
+  stackSize: number | null;
+  /** Its own description, `null` without one. */
+  description: string | null;
+  descriptionMarkup?: string;
+  flavourText: string | null;
+  socketBound: boolean;
+}
 
 /** A text the player reads, and the same with the game's keyword links when it carries one. */
 interface Marked {

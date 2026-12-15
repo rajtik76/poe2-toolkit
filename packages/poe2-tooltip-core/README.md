@@ -5,8 +5,8 @@
 [![ESM only](https://img.shields.io/badge/module-ESM-f7df1e.svg)](#)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 
-The **Path of Exile 2 tooltips** as data. Give it a passive tree node or a gem
-and get the tooltip the game draws for it: the text, the colour of every run of it, the
+The **Path of Exile 2 tooltips** as data. Give it a passive tree node, a gem or
+an augment (a rune, soul core or idol) and get the tooltip the game draws for it: the text, the colour of every run of it, the
 underlined words and the popups they open, and the art. Framework-agnostic: no
 DOM, no React. [`@poe2-toolkit/tooltip-react`](../poe2-tooltip-react) draws it.
 
@@ -14,7 +14,7 @@ DOM, no React. [`@poe2-toolkit/tooltip-react`](../poe2-tooltip-react) draws it.
 [`@poe2-toolkit/tooltip-extractor`](../poe2-tooltip-extractor), read from the
 game's files at run time.
 
-It covers the passive tree and gems. Items come next (#40).
+It covers the passive tree, gems and augments. Items come next (#40).
 
 ## Install
 
@@ -42,7 +42,7 @@ gives the whole tooltip:
 
 ```ts
 interface Tooltip {
-  frame: 'normal' | 'notable' | 'keystone' | 'jewel' | null; // the header's kind
+  frame: 'normal' | 'notable' | 'keystone' | 'jewel' | 'gem' | 'item' | null; // the header's kind
   header: { left: string; middle: string; right: string } | null; // its art
   title: Line;
   sections: Line[][];        // a gap between two of them
@@ -124,6 +124,61 @@ The gem input is spelled out in this package's own types (`TooltipGem`,
 `TooltipGemScaling`, `TooltipGemRequirement`) so the package needs no
 extractor; gem-extractor's output fits them (a test keeps it so).
 
+### An augment
+
+```ts
+import { buildTooltip } from '@poe2-toolkit/tooltip-core';
+
+// rune-extractor's entry under the augment's name
+buildTooltip({ kind: 'augment', name, augment: runes[name] }, tooltipData);
+buildTooltip({ kind: 'augment', name, augment: runes[name], socketed: true }, tooltipData); // in an item's socket
+buildTooltip({ kind: 'augment', name, augment: runes[name], socketed: { slots: ['All Equipment', 'Armour', 'Boots'] } }, tooltipData); // in boots
+buildTooltip({ kind: 'augment', name, augment: runes[name], bonded: true }, tooltipData);   // with its bonded effects
+```
+
+A rune's, soul core's or idol's tooltip follows the game's own, checked against
+screenshots of runes, soul cores, idols, a gaze, an Aldur rune and a
+socket-bound shard:
+
+- the header: the currency frame (`tooltipData.frames.Currency`: its header
+  art, separator and colour), the name in the frame's colour;
+- "Stack Size: 1/10", the type ("Rune", "Soul Core", "Idol", linked) and
+  "Limited to: 1" or "Limited to: 1 Ancient Augment";
+- "Requires: Level 60";
+- "Socket-bound";
+- the effects, one line per slot, with their links (and the bonded effects
+  with `bonded`);
+- the flavour text;
+- the description: the augment's own, or for a currency augment without one
+  (a Desert Rune) the game's generic text (`ClientStrings.ItemDescriptionSoulCore`);
+  an augment that is no currency item and has none (Legacy of Kingsguard) shows
+  none.
+
+A separator stands between the groups; one the augment has nothing for is left
+out. `socketed` shows the augment as the game does when its socket in an item
+is hovered: without the stack size and the description. Given the item's slots
+it shows only the lines for that item, as the game does (a Greater Iron Rune in
+boots shows its `Armour:` line, not its weapon lines); a line with no slot
+always shows. The slots are named as the game's lines name them, the keys of
+rune-extractor's `slotClasses` (`Helmets`, not `effects`' `Helmet`), and a slot
+matches exactly, so list the general ones an item is too: boots are
+`['All Equipment', 'Armour', 'Boots']`. Which general slots an item is, is the
+caller's: the game's data names no item classes for `All Equipment`, `Armour`
+or `Martial Weapon`; `slotClasses` gives the classes of the rest.
+
+An entry of a rune-extractor older than 1.3.0 lacks fields the tooltip reads:
+`buildTooltip` throws saying so, rather than on the first missing one.
+
+The game shows no bonded effects (`Rune.bonded`) on an augment's tooltip, only
+on the item it is socketed in, each line after the label "Bonded:"
+(`ClientStrings.ItemDisplayShamanOnly`, linked). `bonded` adds them the same way,
+under the effects: for a planner's list to pick an augment from, where the
+reader wants all it does. Their look on an item is the game's; on an augment's
+own tooltip it is the toolkit's, as the game never draws it there.
+
+The augment input is spelled out in this package's own type (`TooltipAugment`);
+rune-extractor's `Rune` fits it (a test keeps it so).
+
 ### Keyword popups
 
 An underlined word carries the key of its popup. The popup is a tooltip of its
@@ -165,6 +220,12 @@ draws, is the game client's decision, not its data's. The package sets it, in
 | a gem's stat lines and quality bonus | `magic` |
 | a gem's flavour text, in italics | `unique` |
 | a range's dash, the line on how a gem is used | `default` |
+| an augment's name | the frame's colour, `ItemFrameType.Color` of `Currency` (`#aa9e82`) |
+| an augment row's label, its type, its description in italics | `default` |
+| an augment row's value | `valuedefault` |
+| "Socket-bound" | `enchanted` (`#b8daf2`), measured from the game |
+| an augment's effects | `magic` |
+| an augment's flavour text, in italics | `unique` |
 
 | Node kind | Header |
 | --- | --- |
@@ -176,7 +237,8 @@ draws, is the game client's decision, not its data's. The package sets it, in
 ### The game's markup
 
 `markupLines(text, colour, data, style?)` reads the game's markup into lines of
-spans; `buildTooltip` uses it for every text it shows.
+spans; `buildTooltip` uses it for every text it shows. `markupInline(text,
+colour, data)` gives the same as one line, its lines joined.
 
 - `[Key|Shown]` and `[Key]` link the popup `Key`, showing the text after the pipe
   (or the key).

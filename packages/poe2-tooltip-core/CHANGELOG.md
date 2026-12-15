@@ -4,6 +4,32 @@ All notable changes to `@poe2-toolkit/tooltip-core` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `TooltipData.frames` and `ItemFrame`: the item tooltip frames from
+  `ItemFrameType` (header art for a one-line and a two-line title, separator,
+  colour), as tooltip-extractor gives them (#43).
+- Augment tooltips (#43): `buildTooltip({ kind: 'augment', name, augment,
+  socketed? })` lays out a rune's, soul core's or idol's tooltip as the game
+  does, in the currency frame: stack size, type and limit, the level it
+  requires, "Socket-bound", the effects, the flavour text and the description
+  (the game's generic one for a currency augment without its own). `socketed`
+  drops the stack size and the description, as the game does in a socket, and
+  `socketed: { slots }` (`AugmentSocket`) keeps only the lines for the item's
+  slots, as the game shows a socketed augment;
+  `bonded` adds the bonded effects under the effects, each after the game's
+  "Bonded:" label, for a planner's list to pick from. The input is
+  `TooltipAugment`, which rune-extractor's `Rune` fits; an entry of an older
+  rune-extractor throws saying so.
+- `TOOLTIP_STRINGS.stackSize`, `limitedTo`, `augmentDescription`,
+  `socketBound` and `bonded`: the game texts an augment's tooltip reads.
+- `TOOLTIP_COLOURS.augment*`: the colours of an augment's parts, measured from
+  the game and matched to its markup colours.
+- `Tooltip.frame` can be `'item'`: an item's header art, from `frames`.
+- `markupInline`: a text in one colour as one line, its lines joined.
+
 ## [0.2.0] - 2026-12-14
 
 ### Added

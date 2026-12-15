@@ -2,8 +2,10 @@
 
 export type {
   AnointmentItem,
+  AugmentSocket,
   GemArt,
   HeaderArt,
+  ItemFrame,
   Keyword,
   Line,
   PassiveFrame,
@@ -11,6 +13,7 @@ export type {
   Span,
   Tooltip,
   TooltipArt,
+  TooltipAugment,
   TooltipData,
   TooltipGem,
   TooltipGemRequirement,
@@ -29,5 +32,5 @@ export type { TooltipString } from './strings.js';
 
 export { buildTooltip, NODE_FRAMES } from './buildTooltip.js';
 export { TOOLTIP_COLOURS } from './colours.js';
-export { markupLines } from './markup.js';
+export { markupInline, markupLines } from './markup.js';
 export { clientString, TOOLTIP_STRINGS } from './strings.js';
