@@ -8,13 +8,16 @@ import { buildGemIcons } from './buildIcons.js';
 import type { GemIconsResult } from './buildIcons.js';
 
 export {
-  buildGems, flavourLines, GEM_TOOLTIP_ART, gemStatRequirement, skillDisplayOrder, stripBbcode, SUPPORT_ATTRIBUTE_POINTS, supportRequirement,
+  buildGems, flavourLines, GEM_TOOLTIP_ART, gemStatRequirement, skillDisplayOrder, stripBbcode,
 } from './buildGems.js';
 export type {
   GemData, Gem, GemReq, GemLevel, GemRequirement, GemKind, GemColor, GemFamily,
   GemCost, GemStatLine, GemStatSet, GemLevelScaling, GemScaling, GemStatRange, GemTooltipArt,
-  GrantedSkill, SkillScaling, SupportRequirement, WeaponRequirement, GemRangeNumber, GemRangeCost, GemRangeStatSet,
+  GrantedSkill, SkillScaling, WeaponRequirement, GemRangeNumber, GemRangeCost, GemRangeStatSet,
 } from './buildGems.js';
+
+export { SUPPORT_ATTRIBUTE_POINTS, supportBrackets, supportRequirement } from './supportRequirement.js';
+export type { SupportGemLike, SupportRequirement } from './supportRequirement.js';
 
 export { canSupport, panelSkill, supportPanel, typeExpressionMatches, withSupportTypes } from './skillTypes.js';
 export type { PanelRow, PanelSkill, PanelSkillSource, SkillTypes, SupportOptions, SupportPanel, SupportRule } from './skillTypes.js';

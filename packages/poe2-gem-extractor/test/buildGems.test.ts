@@ -3,10 +3,7 @@
 import type { GgpkSource, RgbaImage, TableRow } from '@poe2-toolkit/ggpk';
 import { describe, expect, it, vi } from 'vitest';
 
-import {
-  buildGems, flavourLines, GEM_TOOLTIP_ART, gemName, gemStatRequirement, isPlaceholderGem, skillDisplayOrder, stripBbcode, SUPPORT_ATTRIBUTE_POINTS,
-  supportRequirement,
-} from '../src/buildGems';
+import { buildGems, flavourLines, GEM_TOOLTIP_ART, gemName, gemStatRequirement, isPlaceholderGem, skillDisplayOrder, stripBbcode } from '../src/buildGems';
 import type { GemData } from '../src/buildGems';
 import { buildGemIcons } from '../src/buildIcons';
 import type { GemIconSource } from '../src/buildIcons';
@@ -266,21 +263,6 @@ describe('gemStatRequirement', () => {
 
   it('matches PoB CalcTools at higher levels', () => {
     expect(gemStatRequirement(10, 100, false)).toBe(21);
-  });
-});
-
-describe('supportRequirement', () => {
-  it('takes the fixed points of each attribute a support weighs, whatever the weight', () => {
-    expect(SUPPORT_ATTRIBUTE_POINTS).toBe(5);
-    expect(supportRequirement({ str: 0, dex: 0, int: 100 }, true)).toEqual({ str: 0, dex: 0, int: 5 });
-    // Greatwolf's Bane weighs 50% Strength and shows "+5 Str" on poe2db.
-    expect(supportRequirement({ str: 50, dex: 0, int: 0 }, true)).toEqual({ str: 5, dex: 0, int: 0 });
-    expect(supportRequirement({ str: 0, dex: 60, int: 40 }, true)).toEqual({ str: 0, dex: 5, int: 5 });
-  });
-
-  it('is null for a skill gem and for a support that weighs no attribute', () => {
-    expect(supportRequirement({ str: 0, dex: 0, int: 100 }, false)).toBeNull();
-    expect(supportRequirement({ str: 0, dex: 0, int: 0 }, true)).toBeNull();
   });
 });
 

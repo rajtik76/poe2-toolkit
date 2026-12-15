@@ -17,6 +17,8 @@ import { createSkillScaler } from './skillScaling.js';
 import type { SkillScaling } from './skillScaling.js';
 import { createSkillTypes } from './skillTypeRows.js';
 import type { SkillTypes, SupportRule } from './skillTypes.js';
+import { supportRequirement } from './supportRequirement.js';
+import type { SupportRequirement } from './supportRequirement.js';
 import { markedLines, markupOf, plainText, stripBbcode } from './text.js';
 import { createWeaponRequirements } from './weaponRequirement.js';
 import type { WeaponRequirement } from './weaponRequirement.js';
@@ -41,20 +43,6 @@ export interface GemReq {
   dex: number;
   int: number;
   level: number;
-}
-
-/**
- * The attribute points a socketed support takes from the character's support gem capacity. No table holds the number:
- * the game states it in `ClientStrings.SupportGemCountInfoPopup`, "You can socket one Support Gem per 5 points in the
- * corresponding Attribute." Path of Building does not model it.
- */
-export const SUPPORT_ATTRIBUTE_POINTS = 5;
-
-/** A support's "Support Requirements" row: the points it takes of each attribute, 0 for one it does not need. */
-export interface SupportRequirement {
-  str: number;
-  dex: number;
-  int: number;
 }
 
 export interface Gem {
@@ -112,9 +100,10 @@ export interface Gem {
   /** A support gem's rule over the skills it supports ({@link canSupport}). Null for a skill gem. */
   supportRule: SupportRule | null;
   /**
-   * What a support takes of the character's support gem capacity, shown as "Support Requirements: +5 Int":
-   * {@link SUPPORT_ATTRIBUTE_POINTS} of each attribute its `req` weighs. Null for a skill gem and for a support that
-   * weighs none (a lineage support such as Seraph's Heart, the Kalguuran ones), which shows no such row.
+   * What a support takes of the character's support gem capacity, shown as "Support Requirements: +5 Int": 5 points
+   * (`SUPPORT_ATTRIBUTE_POINTS`) of each attribute its `req` weighs. Null for a skill gem and for a support that weighs
+   * none (a lineage support such as Seraph's Heart, the Kalguuran ones), which shows no such row. The number the game
+   * prints in brackets after it is the character's: `supportBrackets`.
    */
   supportRequirement: SupportRequirement | null;
 }
@@ -268,17 +257,6 @@ export function gemStatRequirement(level: number, percent: number, isSupport: bo
   const req = Math.round((5 + (level - 3) * 1.7) * (percent / 100) ** 0.9) + 4;
 
   return req < 8 ? 0 : req;
-}
-
-/** {@link Gem.supportRequirement} from a gem's attribute weights: the fixed points for each weighed attribute. */
-export function supportRequirement(req: Pick<GemReq, 'str' | 'dex' | 'int'>, isSupport: boolean): SupportRequirement | null {
-  if (!isSupport || (req.str === 0 && req.dex === 0 && req.int === 0)) {
-    return null;
-  }
-
-  const points = (percent: number): number => (percent > 0 ? SUPPORT_ATTRIBUTE_POINTS : 0);
-
-  return { str: points(req.str), dex: points(req.dex), int: points(req.int) };
 }
 
 /** The game's flavour text as its lines, each trimmed, blank ones dropped (Path of Building's `cleanAndSplit`); null when none is left. */

@@ -14,6 +14,12 @@ versions follow [Semantic Versioning](https://semver.org/).
   (`ClientStrings.SupportGemCountInfoPopup`), exported as
   `SUPPORT_ATTRIBUTE_POINTS`; `null` for a skill gem and for a support that
   weighs no attribute. `supportRequirement` gives it from a gem's weights.
+- `supportBrackets`: the number the game prints in brackets after a support's
+  requirement, "+5 Dex (10)", from the character's socketed supports: the
+  points of the attribute they all take, the gem itself included, checked in
+  the game (#42). For tooltip-core's `supportBrackets`.
+- `@poe2-toolkit/gem-extractor/support-requirement`: `supportBrackets`,
+  `supportRequirement` and `SUPPORT_ATTRIBUTE_POINTS` alone, for a page.
 
 ## [2.8.0] - 2026-12-15
 

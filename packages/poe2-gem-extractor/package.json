@@ -24,6 +24,10 @@
     "./skill-types": {
       "types": "./dist/skillTypes.d.ts",
       "default": "./dist/skillTypes.js"
+    },
+    "./support-requirement": {
+      "types": "./dist/supportRequirement.d.ts",
+      "default": "./dist/supportRequirement.js"
     }
   },
   "main": "./dist/index.js",

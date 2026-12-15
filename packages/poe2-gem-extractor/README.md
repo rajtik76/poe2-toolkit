@@ -103,6 +103,24 @@ These functions are also
 exported alone from `@poe2-toolkit/gem-extractor/skill-types`, with nothing
 node-only behind them, for a page.
 
+`supportBrackets` gives the number the game prints in brackets after a
+support's requirement, "+5 Dex (10)": the points of that attribute every
+socketed support takes together, this one included; a gem that is not
+socketed (one in the inventory) counts as if it were. Checked in the game:
+with two Dex supports socketed both show 10 and one in the inventory 15; with
+a third socketed all show 15. The character's socketed supports are the app's
+to know, one entry per socket over all its skills:
+
+```ts
+import { supportBrackets } from '@poe2-toolkit/gem-extractor/support-requirement';
+
+const socketed = build.flatMap(({ supports }) => supports.map((key) => data.gems[key]!));
+supportBrackets(data.gems.SupportGemMomentum, socketed, { isSocketed: false }); // { dex: 20 }, for tooltip-core
+```
+
+It, `supportRequirement` and `SUPPORT_ATTRIBUTE_POINTS` are also exported
+alone from `@poe2-toolkit/gem-extractor/support-requirement`, for a page.
+
 Field-level docs live on the exported types themselves - `Gem`, `GemReq`,
 `GemFamily`, `WeaponRequirement`, `SkillTypes`, `SupportRule`, `GemLevel`, `GemRequirement`, `GemScaling`,
 `GrantedSkill`, `GemLevelScaling`, `GemTooltipArt`, `GemIconsResult` - so your editor
@@ -231,7 +249,7 @@ The rules the shape alone doesn't tell you:
   skill gem and for a support that weighs no attribute (lineage supports such
   as Seraph's Heart, the Kalguuran ones), which shows no such row. The number
   the game prints in brackets after it, "+5 Int (10)", depends on the
-  character, so it is not here.
+  character, so it is not on the gem: `supportBrackets` (below) gives it.
 - **`families` are a support's families** (`SupportGems.Family`), each by id and
   the name the game shows: `{ id: 'IncreasedAreaOfEffect', name: 'Increased
   Area of Effect' }`. Supports that share a family do not stack on one skill:
