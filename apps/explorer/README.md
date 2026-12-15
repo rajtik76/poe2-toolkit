@@ -149,8 +149,8 @@ another object. Each sheet loads only its own data: the tree sheets
    - The top bar switches the list: Tree, the passive nodes (every class and
      ascendancy), Gems (they load the first time the list opens), Augments (the
      runes, soul cores and idols of rune-extractor; they load the first time
-     the list opens) or Keywords, the popups. Items are there, not yet to pick,
-     with a note in the list that they come later.
+     the list opens) or Keywords, the popups. Items are there, not yet to pick: its
+     button says they come later.
    - Left, the list with its own search and filters: nodes by name, stat text
      or id, filtered by node kind (each drawing its own header or none); gems
      by name or key, filtered by kind and to lineage gems; augments by name,

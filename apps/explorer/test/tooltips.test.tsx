@@ -457,7 +457,6 @@ describe('Tooltips sheet', () => {
     expect(items.disabled).toBe(true);
     expect(items.title).toContain('Coming later');
     expect((byText(host, '[role=radio]', 'Gems') as HTMLButtonElement).disabled).toBe(false);
-    expect(host.querySelector('.list-note')?.textContent).toContain('next release');
 
     click(byText(host, '[role=radio]', 'Keywords'));
     change(host.querySelector('input[type=search]'), 'speed');

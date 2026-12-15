@@ -62,7 +62,6 @@ export function TooltipSidebar(props: TooltipSidebarProps) {
   return (
     <Sidebar title={`Tooltip list · ${props.rows.length} items`} label="tooltip list" onHide={props.onHide}>
       <div className="filters">
-        <p className="list-note">Items: their tooltips come with the toolkit's next release.</p>
         <Field label={SEARCH_LABELS[props.list]}>
           {(id) => <SearchInput value={props.query} onChange={props.onQuery} labelledBy={id} />}
         </Field>
