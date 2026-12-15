@@ -23,7 +23,7 @@ data and graphics.
 import { buildScene, project } from '@poe2-toolkit/tree-core';
 import { normalizeGggTree } from '@poe2-toolkit/tree-core/ggg'; // data adapter, opt-in
 
-const data = normalizeGggTree(rawDataJson, '0_5');
+const data = normalizeGggTree(rawDataJson, '1_0');
 const scene = buildScene(data, { allocation });
 const screen = project(scene, viewport, { width: 1280, height: 720 });
 // `screen` is pixel-space: walk the arrays and blit. No math left for the view.
@@ -123,7 +123,9 @@ import { buildScene, project, nodeAt, toggleAllocation } from '@poe2-toolkit/tre
 import { normalizeGggTree } from '@poe2-toolkit/tree-core/ggg';
 
 // 1. Normalize the official export once (cache the result per tree version).
-const data = normalizeGggTree(rawDataJson, '0_5');
+//    The second argument is your own label for the tree, kept on `data.version`:
+//    the patch number, or Path of Building's tag for it (`1_0` for the 1.0 tree).
+const data = normalizeGggTree(rawDataJson, '1_0');
 
 // 2. Build a scene for the current allocation. Omit `allocation` for an
 //    unallocated tree.
@@ -150,7 +152,7 @@ nothing downstream knows about GGG's raw field names.
 
 ```ts
 interface TreeData {
-  version: string;                 // tree/patch version, e.g. "0_5"
+  version: string;                 // the caller's label for the tree, e.g. "1_0"
   constants: { centreInnerRadius: number };
   groups: Record<number, Group>;   // orbit clusters, keyed by group id
   nodes: Record<number, TreeNode>; // every node, keyed by skill id

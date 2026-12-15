@@ -58,22 +58,30 @@ import { buildScene } from '@poe2-toolkit/tree-core';
 import { normalizeGggTree } from '@poe2-toolkit/tree-core/ggg';
 import { TreeView } from '@poe2-toolkit/tree-react';
 
-// Normalize GGG's data.json into the engine's TreeData (once per tree).
-const data = normalizeGggTree(rawGggExport, '0_5');
+// Normalize GGG's data.json into the engine's TreeData (once per tree). The
+// second argument is your own label for the tree, kept on `data.version`.
+const data = normalizeGggTree(rawGggExport, '1_0');
 
 // Build a render-ready scene for the current build (rebuild it on edits).
 const scene = buildScene(data, { allocation });
 
 // Draw it. `resources` (atlas bitmaps + manifest) is optional; leave it out
 // and you get the vector debug render.
-<TreeView
-  scene={scene}
-  resources={{ manifest, atlases }}
-  activeClassId={allocation.classId}
-  activeAscendancy={allocation.ascendId}
-  onNodeClick={(skill) => toggle(skill)}
-/>;
+<div style={{ height: '100vh' }}>
+  <TreeView
+    scene={scene}
+    resources={{ manifest, atlases }}
+    activeClassId={allocation.classId}
+    activeAscendancy={allocation.ascendId}
+    onNodeClick={(skill) => toggle(skill)}
+  />
+</div>;
 ```
+
+`TreeView` fills its parent: it is as wide and as tall as the element around it.
+Give that element a height (a fixed one, `100vh`, a flex or grid cell). In a
+parent whose height comes from its content the tree is 0 px tall and nothing
+shows, with no error.
 
 The pattern is state in, intent out. The `scene` already holds everything
 visual, so the component just reports what the user did (`onNodeClick`,
@@ -98,6 +106,64 @@ different atlas set comes down to swapping that one file. Leave `resources` out
 and you get a plain vector render of discs and rails, which is handy for
 debugging without art. Connections are vectors either way (see
 [Connections](#connections) below).
+
+[`@poe2-toolkit/tree-extractor`](../poe2-tree-extractor) makes the three atlases
+(`skills`, `frame`, `mastery-effect-active`), each a PNG and its frame map. Write
+them where your app serves static files. This goes after the extractor's own
+example, which leaves the atlases in `graphics`:
+
+```ts
+import { mkdir, writeFile } from 'node:fs/promises';
+
+await mkdir('./public/assets', { recursive: true });
+
+for (const [name, atlas] of Object.entries(graphics.atlases)) {
+  await writeFile(`./public/assets/${name}.png`, atlas.png);
+  await writeFile(`./public/assets/${name}.json`, JSON.stringify({ frames: atlas.frames }));
+}
+```
+
+The extractor's CLI writes the same files into `<out>/assets/`. In the browser,
+load them and merge the frame maps into one manifest with the core's
+`spriteManifest`. An atlas can be an `HTMLImageElement`, an `ImageBitmap` or a
+canvas. `TreeView` cannot draw from a video or an SVG image: it says so once in
+the console and leaves that atlas's sprites out.
+
+```ts
+import { spriteManifest } from '@poe2-toolkit/tree-core';
+import type { AtlasFrameMap } from '@poe2-toolkit/tree-core';
+import type { RenderResources } from '@poe2-toolkit/tree-react';
+
+const ATLASES = ['skills', 'frame', 'mastery-effect-active'];
+
+function loadImage(url: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+
+    image.onload = () => resolve(image);
+    image.onerror = () => reject(new Error(`Failed to load ${url}`));
+    image.src = url;
+  });
+}
+
+async function loadResources(base: string): Promise<RenderResources> {
+  const loaded = await Promise.all(
+    ATLASES.map(async (name) => {
+      const frames: AtlasFrameMap = await (await fetch(`${base}/${name}.json`)).json();
+      const image = await loadImage(`${base}/${name}.png`);
+
+      return { name, frames, image };
+    }),
+  );
+
+  return {
+    manifest: spriteManifest(Object.fromEntries(loaded.map(({ name, frames }) => [name, frames]))),
+    atlases: Object.fromEntries(loaded.map(({ name, image }) => [name, image])),
+  };
+}
+
+const resources = await loadResources('/assets');
+```
 
 A node has one colour icon. Unallocated nodes draw that same icon dimmed with a
 50% grey multiply tint at draw time, the game's own look, so you supply a single

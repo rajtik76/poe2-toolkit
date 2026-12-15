@@ -23,7 +23,8 @@ server, so the interesting surface is the decoding path:
   Malformed or hostile image data reaching a decoder is the most plausible way to
   cause out-of-bounds reads, unbounded allocation or a hang.
 - Bundle and table decoding, including the on-disk bundle cache in
-  `@poe2-toolkit/ggpk`, and the `.psg` graph parser in `@poe2-toolkit/tree-extractor`.
+  `@poe2-toolkit/ggpk` and its `.datc64` reader, which follows a schema fetched
+  from GitHub, and the `.psg` graph parser in `@poe2-toolkit/tree-extractor`.
 - The extractor CLIs, which write files to a caller-supplied output directory.
   Anything that lets crafted input escape that directory counts.
 

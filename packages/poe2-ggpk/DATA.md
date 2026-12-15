@@ -56,7 +56,8 @@ same one the game client updates from.
 Version numbers are not monotonic across eras: PoE2 builds were numbered
 `4.x` in early access, `0.5.x` later, and `1.0.0.1` at release. Tools that
 tell PoE1 from PoE2 by the `4.` prefix (the stock `pathofexile-dat` exporter
-does) need to be told explicitly.
+does) take a current PoE2 patch for PoE1 and fail; `exportTables` in this
+package reads PoE2 only.
 
 ### Finding a file in the index
 
@@ -90,12 +91,12 @@ Things that matter when reading them:
 - **One schema per game.** dat-schema holds a PoE1 and a PoE2 definition of
   many tables (`validFor`); pick the PoE2 one.
 - **Unnamed columns.** Some columns are known by position and type only. The
-  toolkit names the ones it needs in a schema correction before exporting
-  (`scripts/golden-fixtures/run-pathofexile-dat.mjs`); each extractor's
+  toolkit names the ones it needs in a schema correction before decoding
+  (`CORRECTIONS` in this package's `src/datSchema.ts`); each extractor's
   `DATA.md` lists its own.
 - **Renamed columns.** dat-schema renames a column once someone works out what
-  it is. An export config that still names the old column fails with "doesn't
-  have a column named ...". 1.0 renamed `Mods.IsEssenceOnlyModifier` to
+  it is. A column list that still names the old column fails with `no column
+  "..."`. 1.0 renamed `Mods.IsEssenceOnlyModifier` to
   `IsUnscalable` and `GrantedEffectsPerLevel.EffectOnPlayer` to
   `ReservationMultiplier`.
 - **Rows that grew.** After a patch, a table's real row width can exceed what
@@ -104,9 +105,9 @@ Things that matter when reading them:
   correctly; check the row width against the schema before trusting anything
   after them.
 
-The toolkit decodes tables with `pathofexile-dat`'s exporter into one JSON file
-per table (`<Name>.json`, an array of rows with an added `_index`), and
-`createCdnSource` serves them from that directory.
+`exportTables` decodes tables into one JSON file per table (`<Name>.json`, an
+array of rows with an added `_index`), and `createCdnSource` serves them from
+that directory.
 
 ## Stat text: `.csd` files
 
@@ -203,12 +204,12 @@ next, so check which one you have.
 
 ## Pitfalls
 
-- **Opening the bundle cache with the wrong patch deletes it.**
-  `pathofexile-dat`'s `CdnBundleLoader.create(root, patch)` removes the whole
-  cache root when `<root>/<patch>` does not exist yet, so one look at an older
-  patch throws away every bundle of the current one (about 850 MB on 1.0).
-  Use a separate cache directory for any other patch. `createCdnSource` in this
-  package does not delete anything.
+- **`pathofexile-dat`'s own loader empties the bundle cache.**
+  `CdnBundleLoader.create(root, patch)` removes the whole cache root when
+  `<root>/<patch>` does not exist yet, so one look at an older patch throws
+  away every bundle of the current one (about 850 MB on 1.0). Nothing in this
+  package uses it: `createCdnSource` and `exportTables` keep one folder per
+  patch and delete none, so an old patch's folder stays until you remove it.
 - **The live patch only.** A pinned patch version breaks the day GGG ships an
   update, because the CDN stops serving it. Ask the patch server.
 - **Missing art is real.** Some files a table names are not in the index at

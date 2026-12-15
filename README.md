@@ -54,27 +54,31 @@ npm install @poe2-toolkit/tree-extractor @poe2-toolkit/ggpk @poe2-toolkit/patch-
 ```
 
 ```ts
-import { writeFile } from 'node:fs/promises';
-import { createCdnSource } from '@poe2-toolkit/ggpk';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { createCdnSource, exportTables } from '@poe2-toolkit/ggpk';
 import { currentPatch } from '@poe2-toolkit/patch-version';
-import { extractTree } from '@poe2-toolkit/tree-extractor';
+import { GGPK_COLUMNS, extractTree } from '@poe2-toolkit/tree-extractor';
 
-const source = await createCdnSource({
-  // The CDN serves only the patch it is currently on, so a stale version 404s.
-  // Ask the patch server which one that is.
-  patch: await currentPatch(),
-  // pathofexile-dat's decoded <Name>.json output; you produce it again for
-  // every patch, see @poe2-toolkit/ggpk for the how.
-  tablesDir: './tables/English',
-  cacheDir: './.cache',
-});
+// The CDN serves only the patch it is currently on, so a stale version 404s.
+// Ask the patch server which one that is.
+const patch = await currentPatch();
+const tablesDir = './tables/English';
+const cacheDir = './.cache';
+
+// Decode the game tables the tree is built from, only the columns it reads, then
+// open them as a source.
+await exportTables({ patch, tables: GGPK_COLUMNS, tablesDir, cacheDir });
+const source = await createCdnSource({ patch, tablesDir, cacheDir });
 
 // `data` is the tree `data.json` payload - the input tree-core normalizes below.
 const { data } = await extractTree(source);
-await writeFile('./data.json', JSON.stringify(data));
+await mkdir('./public', { recursive: true });
+await writeFile('./public/data.json', JSON.stringify(data));
 ```
 
 Run this once per game patch and serve the result like any other static asset.
+The first run for a patch downloads the game files it reads into `cacheDir`,
+about 600 MB for the tree; a second run reads them from there.
 
 ### 2. Render it
 
@@ -85,36 +89,53 @@ npm install @poe2-toolkit/tree-react @poe2-toolkit/tree-core
 ```
 
 ```tsx
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { buildScene } from '@poe2-toolkit/tree-core';
+import type { TreeData } from '@poe2-toolkit/tree-core';
 import { normalizeGggTree } from '@poe2-toolkit/tree-core/ggg';
+import type { GggTreeJson } from '@poe2-toolkit/tree-core/ggg';
 import { TreeView } from '@poe2-toolkit/tree-react';
 
-import rawTreeJson from './data.json';   // the file step 1 wrote
-
-// GGG's shape -> the engine's TreeData. Once per tree version. The second
-// argument is Path of Building's `treeVersion` tag for this tree - GGG does not
-// store it in the file, and the engine only carries it through onto
-// `TreeData.version` so you can stamp saved builds with it.
-const data = normalizeGggTree(rawTreeJson, '0_5');
+// Your own label for this tree. GGG does not store one in the file, and the
+// engine only carries it through onto `TreeData.version`, so you can stamp
+// saved builds with it. Path of Building calls the 1.0 tree `1_0`; the patch
+// number works as well.
+const TREE_VERSION = '1_0';
 
 export function Tree() {
+  const [data, setData] = useState<TreeData | null>(null);
   const [allocated, setAllocated] = useState<number[]>([]);
 
+  // The file step 1 wrote, loaded from where it is served. GGG's shape -> the
+  // engine's TreeData, once per tree.
+  useEffect(() => {
+    fetch('/data.json')
+      .then((response) => response.json())
+      .then((raw: GggTreeJson) => setData(normalizeGggTree(raw, TREE_VERSION)));
+  }, []);
+
   // Geometry is the core's job: state in, a positioned Scene out. Rebuild on edits.
+  // `classId` is the class the build belongs to, a `ClassDef.id` of the tree.
   const scene = useMemo(
-    () => buildScene(data, { allocation: { classId: 0, allocated } }),
-    [allocated],
+    () => (data ? buildScene(data, { allocation: { classId: 0, allocated } }) : null),
+    [data, allocated],
   );
 
+  if (!scene) {
+    return null;
+  }
+
+  // TreeView fills its parent, so the parent needs a height of its own.
   // Omit `resources` and you get a vector render - a real tree, no art to load.
   return (
-    <TreeView
-      scene={scene}
-      onNodeClick={(skill) =>
-        setAllocated((a) => (a.includes(skill) ? a.filter((s) => s !== skill) : [...a, skill]))
-      }
-    />
+    <div style={{ height: '100vh' }}>
+      <TreeView
+        scene={scene}
+        onNodeClick={(skill) =>
+          setAllocated((a) => (a.includes(skill) ? a.filter((s) => s !== skill) : [...a, skill]))
+        }
+      />
+    </div>
   );
 }
 ```
@@ -179,7 +200,7 @@ and every extractor CLI takes `--patch latest`.
 | Package | What it does | Status |
 | --- | --- | --- |
 | [`@poe2-toolkit/patch-version`](./packages/poe2-patch-version) | Tells which patch the patch server serves right now. A function and a CLI, no dependencies. | Ready |
-| [`@poe2-toolkit/ggpk`](./packages/poe2-ggpk) | Shared GGPK / patch-server access and the format decoders (images, stat descriptions) every extractor reuses. With `patch-version`, the only package that touches the network. | Ready |
+| [`@poe2-toolkit/ggpk`](./packages/poe2-ggpk) | Shared GGPK / patch-server access, the table export and the format decoders (images, stat descriptions) every extractor reuses. With `patch-version`, the only package that touches the network. | Ready |
 | [`@poe2-toolkit/tree-extractor`](./packages/poe2-tree-extractor) | Builds the passive-tree data and sprite atlases from a GGPK source. | Ready |
 | [`@poe2-toolkit/tree-core`](./packages/poe2-tree-core) | Headless geometry engine: tree data in, a fully positioned scene out. | Ready |
 | [`@poe2-toolkit/tree-react`](./packages/poe2-tree-react) | React renderer that draws what the core computed and owns pan/zoom/interaction. | Ready |

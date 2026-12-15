@@ -29,21 +29,29 @@ The library **returns formatted data**. It performs no I/O of its own beyond wha
 the source serves, and it never writes to disk.
 
 ```ts
-import { createCdnSource } from '@poe2-toolkit/ggpk';
+import { createCdnSource, exportTables } from '@poe2-toolkit/ggpk';
 import { currentPatch } from '@poe2-toolkit/patch-version';
-import { extractItems } from '@poe2-toolkit/item-extractor';
+import { GGPK_COLUMNS, extractItems } from '@poe2-toolkit/item-extractor';
 
-const source = await createCdnSource({
-  patch: await currentPatch(),
-  tablesDir: './tables/English',
-  cacheDir: './.cache',
-});
+const patch = await currentPatch();
+const tablesDir = './tables/English';
+const cacheDir = './.cache';
+
+// Decode the game tables this extractor reads. Once per patch.
+await exportTables({ patch, tables: GGPK_COLUMNS, tablesDir, cacheDir });
+
+const source = await createCdnSource({ patch, tablesDir, cacheDir });
 
 const { data, icons } = await extractItems(source);
 ```
 
 > `currentPatch()` asks the patch server which version is live. The CDN serves
 > only that one, so a pinned version 404s as soon as GGG ships an update.
+
+`exportTables` decodes the tables into `tablesDir`. `GGPK_COLUMNS` lists the
+columns this extractor reads per table, so nothing else is decoded, and
+`GGPK_TABLES` the tables alone: see
+[Decoding the tables](../poe2-ggpk#decoding-the-tables).
 
 `extractItems(source)` resolves to an `ItemBundle` - the item `data` plus decoded
 `icons`:
@@ -213,7 +221,17 @@ All four flags are required. It writes `items.json` and the icon PNG tree under
 publish step left to you.
 
 `--patch latest` asks the patch server for the version it serves now, the
-only one the CDN still has; `--tables` must be decoded from that same patch.
+only one the CDN still has; `--tables` must be decoded from that same patch,
+with `poe2-export-tables` from `@poe2-toolkit/ggpk`:
+
+```sh
+poe2-export-tables \
+  --patch latest \
+  --tables-from @poe2-toolkit/item-extractor \
+  --tables ./tables/English \
+  --cache ./.cache
+```
+
 
 ## How it works
 
@@ -225,10 +243,10 @@ they join is mapped in
 > `BaseItemTypes`, `ItemClasses`, `ItemVisualIdentity`, `AttributeRequirements`,
 > `ArmourTypes`, `ShieldTypes`, `WeaponTypes`, `ItemSpirit`, `Tags`,
 > `UniqueStashLayout`, `Words`, `UniqueStashTypes`, `FlavourText`. A
-> `createCdnSource` reads each from `tablesDir` on demand, so your dat extract
-> must decode all of them - a missing table throws when the build reaches it.
-> `WeaponTypes` and `ItemSpirit` are new in 0.12; `ArmourTypes` and `ShieldTypes`
-> in 0.11 - add them to your extract config when upgrading.
+> `createCdnSource` reads each from `tablesDir` on demand, so all of them must
+> be decoded - a missing table throws when the build reaches it.
+> `GGPK_COLUMNS` lists them with the columns the extractor reads: give it to
+> `@poe2-toolkit/ggpk`'s `exportTables`.
 
 - **Normal bases** join `BaseItemTypes` to its `ItemClasses`, `ItemVisualIdentity`
   (icon), `AttributeRequirements` and `ArmourTypes` / `ShieldTypes` (defences).

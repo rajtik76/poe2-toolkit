@@ -41,10 +41,11 @@ So budget **~1 GB** of disk for the pair: ~845 MB in `.ggpk-extract/` and ~155 M
 in `.golden-fixtures/`. Most of it is the bundle cache the bless step fills, not
 the tables the extract step decodes.
 
-The cache lives in a `<patch>/` subdirectory, and the exporter drops the previous
-patch's cache when it extracts a new one, so the directory does not grow by a
-gigabyte with every game patch. Both directories are gitignored and throwaway:
-delete them and re-run to start over.
+The cache lives in a `<patch>/` subdirectory, and nothing removes the folder of
+an older patch on its own: run the script with `--prune-cache` to drop every
+other patch's, or the directory grows by most of a gigabyte with every game
+patch. Both directories are gitignored and throwaway: delete them and re-run to
+start over.
 
 Measured 2026-08-15 against patch 4.5.4.10, on an Apple Silicon Mac with a fast
 connection. The download figures are stable; the times are not, and a slower link
@@ -62,11 +63,13 @@ Both npm scripts are the same entry point: `fixtures:extract` is
    overrides that. See [Why there is no fixed pin](#why-there-is-no-fixed-pin).
 2. If `.ggpk-extract/` already holds every table it needs for that patch, skips
    straight to step 4 - it never re-downloads for a patch it already has.
-3. Otherwise runs `pathofexile-dat`'s exporter against the official patch
-   server, decoding the tables every extractor in this repo reads
-   (`.ggpk-extract/tables/English/*.json`) and priming the bundle cache
-   (`.ggpk-extract/.cache/`) that raw files and sprites are fetched into on
-   demand.
+3. Otherwise decodes the tables every extractor in this repo reads, only the
+   columns each lists in its `GGPK_COLUMNS`, with `@poe2-toolkit/ggpk`'s
+   `exportTables`, from the official patch server
+   (`.ggpk-extract/tables/English/*.json`). That primes the bundle cache
+   (`.ggpk-extract/.cache/`) raw files and sprites are fetched into on demand.
+   The cache keeps one folder per patch; `--prune-cache` removes the folders
+   of every other patch.
 4. With `--bless`, also runs every extractor's own CLI (`poe2-item-extract`,
    `poe2-gem-extract`, `poe2-rune-extract`, `poe2-mod-extract`,
    `poe2-tooltip-extract`, `poe2-tree-extract`) against that extract and writes
@@ -133,5 +136,3 @@ re-downloads only when it does not.
 - Blessing output you just generated proves reproducibility, not correctness.
   The fixtures earn their value the moment they are older than the change you
   are testing.
-
-[pathofexile-dat]: https://github.com/SnosMe/poe-dat-viewer

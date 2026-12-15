@@ -82,9 +82,8 @@ resolved.
 | `DropLevel` | the level the base starts dropping at |
 | `ModDomain` | 1-based index into the `ModDomains` enum, see [Mod domain](#mod-domain) |
 
-Two more columns are exported by `scripts/golden-fixtures/config.json` but the
-extractor does not read them: `FlavourText` (779 rows set, a base's own flavour
-line, not a unique's) and `Implicit_Mods`.
+The table has a `FlavourText` column too (779 rows set, a base's own flavour
+line, not a unique's), which the extractor does not read.
 
 A worked example, "Vaal Cuirass":
 

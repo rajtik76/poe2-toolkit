@@ -58,8 +58,8 @@ not read here.
 
 ## Mods
 
-One row per mod. Columns the extractor reads (the export list is in
-`scripts/golden-fixtures/config.json`):
+One row per mod. Columns the extractor reads (the package exports the list as
+`GGPK_COLUMNS`):
 
 | Column | Meaning |
 |---|---|

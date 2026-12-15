@@ -30,9 +30,9 @@ Node 22+ or any bundler. ESM only. TypeScript types are included.
 import { buildTooltip } from '@poe2-toolkit/tooltip-core';
 import { shownNode } from '@poe2-toolkit/tree-core';
 
-const node = shownNode(tree, 52847, allocation);            // the node as the build shows it
-if (!node) throw new Error('the tree has no node 52847');
-const tooltip = buildTooltip({ kind: 'node', node }, tooltipData);
+// `skill` is a node's id, for example the one under the pointer.
+const node = shownNode(tree, skill, allocation);            // the node as the build shows it
+const tooltip = node && buildTooltip({ kind: 'node', node }, tooltipData); // undefined for an id the tree does not have
 
 // A node known outside the tree (a planner's reference) needs only what the tooltip reads:
 buildTooltip({ kind: 'node', node: { name, nameMarkup, stats, statsMarkup, isNotable: true, recipe } }, tooltipData);

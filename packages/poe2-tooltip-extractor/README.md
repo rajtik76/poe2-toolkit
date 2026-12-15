@@ -28,18 +28,26 @@ Node 22+. ESM only. TypeScript types are included.
 ## The contract
 
 ```ts
-import { createCdnSource } from '@poe2-toolkit/ggpk';
+import { createCdnSource, exportTables } from '@poe2-toolkit/ggpk';
 import { currentPatch } from '@poe2-toolkit/patch-version';
-import { extractTooltips } from '@poe2-toolkit/tooltip-extractor';
+import { GGPK_COLUMNS, extractTooltips } from '@poe2-toolkit/tooltip-extractor';
 
-const source = await createCdnSource({
-  patch: await currentPatch(),
-  tablesDir: './tables/English',
-  cacheDir: './.cache',
-});
+const patch = await currentPatch();
+const tablesDir = './tables/English';
+const cacheDir = './.cache';
+
+// Decode the game tables this extractor reads. Once per patch.
+await exportTables({ patch, tables: GGPK_COLUMNS, tablesDir, cacheDir });
+
+const source = await createCdnSource({ patch, tablesDir, cacheDir });
 
 const { data, icons } = await extractTooltips(source);
 ```
+
+`exportTables` decodes the tables into `tablesDir`. `GGPK_COLUMNS` lists the
+columns this extractor reads per table, so nothing else is decoded, and
+`GGPK_TABLES` the tables alone: see
+[Decoding the tables](../poe2-ggpk#decoding-the-tables).
 
 `extractTooltips(source)` resolves to a `TooltipBundle`:
 
@@ -118,10 +126,9 @@ one part.
 `BaseItemType`, `NameShort`. `BaseItemTypes`: `Name`, `ItemVisualIdentity`.
 `ItemVisualIdentity`: `DDSFile`. `ClientStrings`: `Id`, `Text`.
 `ItemFrameType`: `Id`, `DoubleLine`, `HeaderSingle`, `HeaderDouble`, `Color`,
-`Separator`. `GGPK_TABLES`
-lists the tables. The colours come
-from a file, not a table: `metadata/ui/uisettings.xml`, fetched through the
-source.
+`Separator`. `GGPK_COLUMNS` lists them for `exportTables`. The colours come
+from a file, not a table:
+`metadata/ui/uisettings.xml`, fetched through the source.
 
 ## CLI: write the bundle to disk
 
@@ -133,8 +140,18 @@ poe2-tooltip-extract \
   --out ./out/tooltips
 ```
 
-All four flags are required. It writes `tooltips.json` and the PNG tree under
-`icons/`.
+All four flags are required; `--tables` must be decoded from the same patch,
+with `poe2-export-tables` from `@poe2-toolkit/ggpk`:
+
+```sh
+poe2-export-tables \
+  --patch latest \
+  --tables-from @poe2-toolkit/tooltip-extractor \
+  --tables ./tables/English \
+  --cache ./.cache
+```
+
+It writes `tooltips.json` and the PNG tree under `icons/`.
 
 ## How it works
 

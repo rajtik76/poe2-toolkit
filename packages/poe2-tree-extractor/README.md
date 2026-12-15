@@ -30,21 +30,29 @@ what the source serves, and it never writes to disk. You decide what to do with
 the result.
 
 ```ts
-import { createCdnSource } from '@poe2-toolkit/ggpk';
+import { createCdnSource, exportTables } from '@poe2-toolkit/ggpk';
 import { currentPatch } from '@poe2-toolkit/patch-version';
-import { extractTree } from '@poe2-toolkit/tree-extractor';
+import { GGPK_COLUMNS, extractTree } from '@poe2-toolkit/tree-extractor';
 
-const source = await createCdnSource({
-  patch: await currentPatch(),
-  tablesDir: './tables/English',
-  cacheDir: './.cache',
-});
+const patch = await currentPatch();
+const tablesDir = './tables/English';
+const cacheDir = './.cache';
+
+// Decode the game tables this extractor reads. Once per patch.
+await exportTables({ patch, tables: GGPK_COLUMNS, tablesDir, cacheDir });
+
+const source = await createCdnSource({ patch, tablesDir, cacheDir });
 
 const { data, graphics, centre, classes } = await extractTree(source);
 ```
 
 > `currentPatch()` asks the patch server which version is live. The CDN serves
 > only that one, so a pinned version 404s as soon as GGG ships an update.
+
+`exportTables` decodes the tables into `tablesDir`. `GGPK_COLUMNS` lists the
+columns this extractor reads per table, so nothing else is decoded, and
+`GGPK_TABLES` the tables alone: see
+[Decoding the tables](../poe2-ggpk#decoding-the-tables).
 
 `extractTree(source)` resolves to a `TreeBundle` - the tree `data`, the sprite
 `graphics`, the decoded `centre` art and the class catalog:
@@ -126,8 +134,8 @@ coordinates and stat text vary per extract. The rules the types don't spell out:
   icon and stats sit in `skillOverrides` under its skill id, the same shape as
   GGG's own export. The picks come from `PassiveSkillVariants`, joined through
   the `VariantType` column of `PassiveSkills`; generic +attribute nodes carry a
-  `VariantType` too but keep their Str/Dex/Int choice. The exporter config must
-  request both.
+  `VariantType` too but keep their Str/Dex/Int choice. Both tables are in
+  `GGPK_COLUMNS`.
 - **The passive-point budget is split.** `maxWeaponSetPoints` is every campaign
   weapon-set passive point; `maxBasicPoints` is the level-based budget **plus**
   `maxWeaponSetPoints` folded in, so it already covers spending those points on
@@ -172,7 +180,18 @@ poe2-tree-extract \
 
 All four flags are required. `--patch latest` asks the patch server for the
 version it serves now, the only one the CDN still has; `--tables` must be
-decoded from that same patch. It writes `data.json`, the three atlases as
+decoded from that same patch, with `poe2-export-tables` from
+`@poe2-toolkit/ggpk`:
+
+```sh
+poe2-export-tables \
+  --patch latest \
+  --tables-from @poe2-toolkit/tree-extractor \
+  --tables ./tables/English \
+  --cache ./.cache
+```
+
+It writes `data.json`, the three atlases as
 `assets/<name>.png` + `<name>.json`, the centre art as `centre/<name>.png`, and
 `classes.json`: the playable classes with their ascendancies and portrait names,
 a few KB, for class pickers, labels and galleries that should not load the tree
@@ -205,8 +224,8 @@ they join is mapped in
   id, as Path of Building also excludes them). `maxBasicPoints` adds one point
   per level above the first (the level cap from `ExperienceLevels`) **plus**
   `maxWeaponSetPoints`, since those points can also be spent on the shared tree.
-  The exporter config must request `QuestStaticRewards`, `QuestFlags` and
-  `ExperienceLevels`.
+  `QuestStaticRewards`, `QuestFlags` and `ExperienceLevels` are in
+  `GGPK_COLUMNS` for this.
 - **Sprites** are decoded from GGPK DDS art and packed into atlases keyed exactly
   as the renderer expects. Skill icons pack a single colour sprite per node; the
   unallocated/dimmed look is a render-time tint (a grey multiply, the game's own

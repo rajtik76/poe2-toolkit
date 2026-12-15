@@ -366,8 +366,8 @@ rectangle inside it; the format, the 4K variants and the DDS formats are in
   and must be named in a schema correction before exporting:
   `PassiveSkills` column 50 (`ApplyToArmour`, a bool), `PassiveSkills` column
   72 (`GrantedItem`, a key into `BaseItemTypes`) and `QuestStaticRewards`
-  column 1 (`WeaponPassives`, an i32). See
-  `scripts/golden-fixtures/run-pathofexile-dat.mjs`. Indexes move between
+  column 1 (`WeaponPassives`, an i32). `@poe2-toolkit/ggpk`'s `exportTables`
+  names them (`CORRECTIONS` in its `src/datSchema.ts`). Indexes move between
   patches: 1.0 removed `PassiveSkills.ReminderStrings`, which shifted
   `ApplyToArmour` from 51 to 50.
 - **Renamed columns and rows that grew.** See

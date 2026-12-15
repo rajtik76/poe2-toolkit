@@ -31,21 +31,29 @@ The library **returns formatted data**. It performs no I/O of its own beyond wha
 the source serves, and it never writes to disk.
 
 ```ts
-import { createCdnSource } from '@poe2-toolkit/ggpk';
+import { createCdnSource, exportTables } from '@poe2-toolkit/ggpk';
 import { currentPatch } from '@poe2-toolkit/patch-version';
-import { extractRunes } from '@poe2-toolkit/rune-extractor';
+import { GGPK_COLUMNS, extractRunes } from '@poe2-toolkit/rune-extractor';
 
-const source = await createCdnSource({
-  patch: await currentPatch(),
-  tablesDir: './tables/English',
-  cacheDir: './.cache',
-});
+const patch = await currentPatch();
+const tablesDir = './tables/English';
+const cacheDir = './.cache';
+
+// Decode the game tables this extractor reads. Once per patch.
+await exportTables({ patch, tables: GGPK_COLUMNS, tablesDir, cacheDir });
+
+const source = await createCdnSource({ patch, tablesDir, cacheDir });
 
 const { data, icons } = await extractRunes(source);
 ```
 
 > `currentPatch()` asks the patch server which version is live. The CDN serves
 > only that one, so a pinned version 404s as soon as GGG ships an update.
+
+`exportTables` decodes the tables into `tablesDir`. `GGPK_COLUMNS` lists the
+columns this extractor reads per table, so nothing else is decoded, and
+`GGPK_TABLES` the tables alone: see
+[Decoding the tables](../poe2-ggpk#decoding-the-tables).
 
 `extractRunes(source)` resolves to a `RuneBundle` - the rune `data` plus decoded
 `icons`:
@@ -191,7 +199,17 @@ All four flags are required. It writes `runes.json` and the icon PNG tree under
 `icons/`.
 
 `--patch latest` asks the patch server for the version it serves now, the
-only one the CDN still has; `--tables` must be decoded from that same patch.
+only one the CDN still has; `--tables` must be decoded from that same patch,
+with `poe2-export-tables` from `@poe2-toolkit/ggpk`:
+
+```sh
+poe2-export-tables \
+  --patch latest \
+  --tables-from @poe2-toolkit/rune-extractor \
+  --tables ./tables/English \
+  --cache ./.cache
+```
+
 
 ## How it works
 
@@ -231,9 +249,9 @@ they join is mapped in
 (`BaseItemType`, `StackSize`, `Description`), `BaseItemTypes` (`Name`,
 `ItemVisualIdentity`, `FlavourText`), `FlavourText` (`Text`), `ItemVisualIdentity`
 (`DDSFile`) and `Stats` (`Id`) are
-required - a source whose config doesn't export them will throw reading the
-missing table file. `GGPK_TABLES` lists every table the extractor reads, for a
-caller that decodes the tables itself.
+required - a source whose `tablesDir` lacks one will throw reading the
+missing table file. `GGPK_COLUMNS` lists these tables with the columns the
+extractor reads: give it to `@poe2-toolkit/ggpk`'s `exportTables`.
 
 ## Attributions and legal
 

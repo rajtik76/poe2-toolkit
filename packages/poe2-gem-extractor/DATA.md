@@ -88,8 +88,8 @@ ids. The extractor keys its output by the last segment of
 | `CharacterMeleeSkills` | table, 44 rows | a weapon pair and its default attacks |
 | `Expedition2Recipes` | table, 324 rows | a Kalguuran Remnant recipe and its reward |
 
-Tables are `Data/Balance/<Name>.datc64`. The exact columns exported are listed
-in `scripts/golden-fixtures/config.json`.
+Tables are `Data/Balance/<Name>.datc64`. The exact columns the extractor reads
+are its `GGPK_COLUMNS`.
 
 ## The join chain: from item to effect
 

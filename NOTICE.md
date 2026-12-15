@@ -7,7 +7,12 @@ License (see [LICENSE](./LICENSE)).
 
 This toolkit depends on **[pathofexile-dat](https://github.com/SnosMe/poe-dat-viewer)**,
 Copyright (c) SnosMe, licensed under the MIT License. `@poe2-toolkit/ggpk` uses it to
-fetch and decode the official Path of Exile 2 GGPK / patch-server bundles.
+decode the official Path of Exile 2 GGPK / patch-server bundles, and its `.datc64`
+table reader is a port of that package's reader.
+
+The column layout of the game's tables comes from
+**[dat-schema](https://github.com/poe-tool-dev/dat-schema)**, which
+`@poe2-toolkit/ggpk` fetches at run time. It is not included here.
 
 ## Path of Building Community
 

@@ -4,6 +4,31 @@ All notable changes to `@poe2-toolkit/ggpk` are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `exportTables({ patch, tables, tablesDir, cacheDir })`: decodes game tables
+  into the `<Name>.json` files `createCdnSource` serves, through the same
+  bundle cache. A table name decodes every column the schema names and the
+  reader knows the type of, `{ name, columns }` only those. Before this the
+  tables had to be decoded
+  with `pathofexile-dat`'s own CLI, which takes a Path of Exile 2 patch since
+  the renumbering to `0.x` and `1.x` for the first game and fails. The three
+  columns the toolkit reads that the schema leaves unnamed
+  (`PassiveSkills.ApplyToArmour`, `PassiveSkills.GrantedItem`,
+  `QuestStaticRewards.WeaponPassives`) are named here.
+- `mergeTableRequests(requests)`: one request per table, with the columns of
+  every request for it. `exportTables` merges its `tables` the same way, so
+  the lists of several extractors can be given together.
+- `poe2-export-tables` command: `exportTables` for the columns the packages
+  named in `--tables-from` read (their `GGPK_COLUMNS`, or every column of
+  their `GGPK_TABLES` for a release before those), with `--patch`, `--tables`
+  and `--cache` as the extractor CLIs take them.
+- `requiredFlags(argv, usage)` and `resolveReported(patch, note)` in
+  `@poe2-toolkit/ggpk/cli`, the flag lookup and the `latest` report the
+  extractor CLIs use, for a CLI with flags of its own.
+
 ## [1.8.1] - 2026-12-15
 
 ### Fixed

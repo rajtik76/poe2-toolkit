@@ -49,28 +49,28 @@ extractor that imports only the type pulls in none of the acquisition stack.
 ## The default source: the patch CDN
 
 `createCdnSource` is the batteries-included `GgpkSource`. It serves tables from a
-directory of [`pathofexile-dat`](https://github.com/SnosMe/poe-dat-viewer)-decoded
-JSON files and pulls raw files and sprites from the patch CDN on demand, caching
-them on disk.
+directory of decoded JSON files, which `exportTables` writes, and pulls raw
+files and sprites from the patch CDN on demand, caching them on disk.
 
 ```ts
-import { createCdnSource } from '@poe2-toolkit/ggpk';
+import { createCdnSource, exportTables } from '@poe2-toolkit/ggpk';
 import { currentPatch } from '@poe2-toolkit/patch-version';
 
-const source = await createCdnSource({
-  patch: await currentPatch(),   // the patch the CDN serves right now
-  tablesDir: './tables/English', // pathofexile-dat's decoded <Name>.json output
-  cacheDir: './.cache',          // where downloaded bundles are cached
-});
+const patch = await currentPatch();   // the patch the CDN serves right now
+const tablesDir = './tables/English'; // the decoded <Name>.json files
+const cacheDir = './.cache';          // where downloaded bundles are cached
+
+await exportTables({ patch, tables: ['Characters'], tablesDir, cacheDir });
+
+const source = await createCdnSource({ patch, tablesDir, cacheDir });
 
 const characters = await source.table('Characters');
 const psg = await source.file('metadata/passiveskillgraph.psg');
 ```
 
-Producing the decoded tables is a step you repeat for every patch, with
-`pathofexile-dat`'s own CLI; point `tablesDir` at its output. Creating the source
-loads the bundle index, from the cache or the CDN; table reads only touch local
-disk.
+The tables are decoded again for every patch: see
+[Decoding the tables](#decoding-the-tables). Creating the source loads the
+bundle index, from the cache or the CDN; table reads only touch local disk.
 
 `cdnHost` is optional and defaults to the PoE2 patch server
 (`https://patch-poe2.poecdn.com`); override it to point at a mirror. The bundle
@@ -94,6 +94,70 @@ interface GgpkImageSource {
 (`GgpkSource & GgpkImageSource`); `resolveSprite` yields a `SpriteRef` (a backing
 DDS path plus a sub-rect). These, along with `TableRow`, are exported - see the
 exported types for full field docs.
+
+## Decoding the tables
+
+`exportTables` decodes game tables into the `<Name>.json` files
+`createCdnSource` serves. It reads the same bundle cache through the same
+loader, so the tables and the files come from one patch and nothing is
+downloaded twice.
+
+The list of tables here is the tree extractor's, so this example needs
+`@poe2-toolkit/tree-extractor` installed as well:
+
+```ts
+import { exportTables } from '@poe2-toolkit/ggpk';
+import { currentPatch } from '@poe2-toolkit/patch-version';
+import { GGPK_COLUMNS } from '@poe2-toolkit/tree-extractor';
+
+await exportTables({
+  patch: await currentPatch(),
+  tables: GGPK_COLUMNS,
+  tablesDir: './tables/English',
+  cacheDir: './.cache',
+});
+```
+
+| Option | |
+| --- | --- |
+| `patch` | The patch to read, the same one you give `createCdnSource`. |
+| `tables` | The tables to decode. Every extractor exports the columns it reads per table as `GGPK_COLUMNS`. `{ name, columns }` decodes only those columns, so a column nobody reads cannot fail the export; a name alone decodes every column the schema names, except one of a type this reader does not know (the schema has none today). A table asked for more than once is decoded once, with every request's columns: `mergeTableRequests` does that merge on its own. |
+| `tablesDir` | Where the files go, the `tablesDir` of `createCdnSource`. Created when missing. |
+| `cacheDir`, `cdnHost` | As for `createCdnSource`. |
+
+- A file is an array of rows. Each row has `_index`, its position in the table
+  and what a key column of another table points at, and then the columns in
+  schema order.
+- Only the English tables are read (`Data/Balance/<Name>.datc64`).
+- The column layout comes from
+  [dat-schema](https://github.com/poe-tool-dev/dat-schema), fetched from GitHub
+  on every call. Three columns the toolkit reads have no name there and get one
+  here: `PassiveSkills.ApplyToArmour`, `PassiveSkills.GrantedItem` and
+  `QuestStaticRewards.WeaponPassives`.
+- A file is written whole or not at all, so a reader never finds half a table.
+- Files of tables you did not ask for are left alone. When the patch changes,
+  decode every table you use again, or start from an empty directory: a table
+  left from the patch before would be served as if it were current.
+- It throws when the patch or the schema has no such table, when a listed
+  column is missing, and when a column lies outside the table's rows, which
+  means the schema is not yet updated for that patch.
+
+From the command line, `poe2-export-tables` does the same for the tables the
+named extractor packages read, for their CLIs' `--tables`:
+
+```sh
+poe2-export-tables \
+  --patch latest \
+  --tables-from @poe2-toolkit/tree-extractor,@poe2-toolkit/gem-extractor \
+  --tables ./tables/English \
+  --cache ./.cache
+```
+
+All four flags are required. `--tables-from` names one or more packages, comma
+separated, installed where you run the command. It decodes the columns each
+exports as `GGPK_COLUMNS`, and every column of the tables of a package that
+only exports `GGPK_TABLES`. `--patch latest` asks the patch server for the live
+version and says on stderr which one it is.
 
 ## Shared decoders
 
@@ -231,6 +295,8 @@ it's a CLI-authoring concern rather than part of the GGPK access layer:
 | --- | --- |
 | `parseExtractorArgs(argv, usage)` | Parse `--patch/--tables/--cache/--out`; throws with `usage` on a missing flag. |
 | `resolveExtractorArgs(argv, usage)` | `parseExtractorArgs`, then turns `--patch latest` into the version the patch server serves now. Reports it on stderr, with a reminder that `--tables` must come from that patch. Async. |
+| `requiredFlags(argv, usage)` | The `--name value` flags of `argv` as a lookup that throws with `usage` on a missing one, for a CLI with flags of its own. |
+| `resolveReported(patch, note)` | Turns `latest` into the live version and reports it on stderr with `note(version)`. Async. |
 | `writeIconTree(iconsDir, icons)` | Write a `{ path: png }` icon map under `iconsDir`, creating subdirectories as needed. |
 | `runCli(main)` | Run a CLI `main`, printing its error to stderr and setting exit code 1 on failure. |
 
@@ -248,7 +314,9 @@ data map.
 ## A note on `pathofexile-dat`
 
 The bundle decoding and the sprite-layout parser this package relies on come from
-`pathofexile-dat`'s `bundles.js` and `sprites.js` entry points. See
+`pathofexile-dat`'s `bundles.js` and `sprites.js` entry points. The `.datc64`
+reader behind `exportTables` follows its reader too; it is ported here because
+that package's `dat.js` entry does not load under Node. See
 [NOTICE](../../NOTICE.md) for attribution.
 
 ## License

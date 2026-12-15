@@ -28,21 +28,29 @@ The library **returns formatted data**. It performs no I/O of its own beyond wha
 the source serves, and it never writes to disk.
 
 ```ts
-import { createCdnSource } from '@poe2-toolkit/ggpk';
+import { createCdnSource, exportTables } from '@poe2-toolkit/ggpk';
 import { currentPatch } from '@poe2-toolkit/patch-version';
-import { extractGems } from '@poe2-toolkit/gem-extractor';
+import { GGPK_COLUMNS, extractGems } from '@poe2-toolkit/gem-extractor';
 
-const source = await createCdnSource({
-  patch: await currentPatch(),
-  tablesDir: './tables/English',
-  cacheDir: './.cache',
-});
+const patch = await currentPatch();
+const tablesDir = './tables/English';
+const cacheDir = './.cache';
+
+// Decode the game tables this extractor reads. Once per patch.
+await exportTables({ patch, tables: GGPK_COLUMNS, tablesDir, cacheDir });
+
+const source = await createCdnSource({ patch, tablesDir, cacheDir });
 
 const { data, icons } = await extractGems(source);
 ```
 
 > `currentPatch()` asks the patch server which version is live. The CDN serves
 > only that one, so a pinned version 404s as soon as GGG ships an update.
+
+`exportTables` decodes the tables into `tablesDir`. `GGPK_COLUMNS` lists the
+columns this extractor reads per table, so nothing else is decoded, and
+`GGPK_TABLES` the tables alone: see
+[Decoding the tables](../poe2-ggpk#decoding-the-tables).
 
 `extractGems(source)` resolves to a `GemBundle` - the gem `data` plus decoded
 `icons`:
@@ -508,7 +516,17 @@ PNG tree under `icons/`. Output is PNG + JSON;
 converting to WebP for the web is a separate publish step left to you.
 
 `--patch latest` asks the patch server for the version it serves now, the
-only one the CDN still has; `--tables` must be decoded from that same patch.
+only one the CDN still has; `--tables` must be decoded from that same patch,
+with `poe2-export-tables` from `@poe2-toolkit/ggpk`:
+
+```sh
+poe2-export-tables \
+  --patch latest \
+  --tables-from @poe2-toolkit/gem-extractor \
+  --tables ./tables/English \
+  --cache ./.cache
+```
+
 
 ## How it works
 
@@ -553,7 +571,7 @@ they join is mapped in
 `ActiveSkillWeaponRequirement`, `WieldableClasses`, `ItemClasses`,
 `ItemClassCategories`, `ClientStrings`, `FlavourText`, `ActiveSkillType`, `PassiveSkills`,
 `ModGrantedSkills`, `ItemInherentSkills`, `CharacterMeleeSkills` and `Expedition2Recipes` are required - a source whose
-config doesn't export them will throw reading the missing table file. Beyond the
+`tablesDir` lacks one will throw reading the missing table file. Beyond the
 gem build's own columns this reads
 `GrantedEffects.Id`/`CastTime`/`IsSupport`/`AdditionalStatSets`/`CostTypes`,
 `GrantedEffectsPerLevel.CostMultiplier`/`ReservationMultiplier`/`AttackSpeedMultiplier`,
@@ -579,8 +597,8 @@ gem build's own columns this reads
 without one of these throws: a missing column would read as no route), and for `itemArt`
 `BaseItemTypes.ItemVisualIdentity` and `ItemVisualIdentity.DDSFile`. The
 description files are read from the source as the scopes name them.
-`GGPK_TABLES` lists every table the extractor reads, for a caller that decodes
-the tables itself.
+`GGPK_COLUMNS` lists these tables with the columns the extractor reads: give
+it to `@poe2-toolkit/ggpk`'s `exportTables`.
 
 ## Attributions and legal
 
