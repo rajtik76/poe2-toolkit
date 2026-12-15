@@ -4,6 +4,17 @@ All notable changes to `@poe2-toolkit/gem-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `Gem.supportRequirement`: what a support takes of the character's support
+  gem capacity, the tooltip row "Support Requirements: +5 Int" (#42). 5 points
+  of each attribute the gem weighs, the number from the game's text
+  (`ClientStrings.SupportGemCountInfoPopup`), exported as
+  `SUPPORT_ATTRIBUTE_POINTS`; `null` for a skill gem and for a support that
+  weighs no attribute. `supportRequirement` gives it from a gem's weights.
+
 ## [2.8.0] - 2026-12-15
 
 ### Added

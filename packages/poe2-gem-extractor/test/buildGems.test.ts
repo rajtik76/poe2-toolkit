@@ -3,7 +3,10 @@
 import type { GgpkSource, RgbaImage, TableRow } from '@poe2-toolkit/ggpk';
 import { describe, expect, it, vi } from 'vitest';
 
-import { buildGems, flavourLines, GEM_TOOLTIP_ART, gemName, gemStatRequirement, isPlaceholderGem, skillDisplayOrder, stripBbcode } from '../src/buildGems';
+import {
+  buildGems, flavourLines, GEM_TOOLTIP_ART, gemName, gemStatRequirement, isPlaceholderGem, skillDisplayOrder, stripBbcode, SUPPORT_ATTRIBUTE_POINTS,
+  supportRequirement,
+} from '../src/buildGems';
 import type { GemData } from '../src/buildGems';
 import { buildGemIcons } from '../src/buildIcons';
 import type { GemIconSource } from '../src/buildIcons';
@@ -266,6 +269,21 @@ describe('gemStatRequirement', () => {
   });
 });
 
+describe('supportRequirement', () => {
+  it('takes the fixed points of each attribute a support weighs, whatever the weight', () => {
+    expect(SUPPORT_ATTRIBUTE_POINTS).toBe(5);
+    expect(supportRequirement({ str: 0, dex: 0, int: 100 }, true)).toEqual({ str: 0, dex: 0, int: 5 });
+    // Greatwolf's Bane weighs 50% Strength and shows "+5 Str" on poe2db.
+    expect(supportRequirement({ str: 50, dex: 0, int: 0 }, true)).toEqual({ str: 5, dex: 0, int: 0 });
+    expect(supportRequirement({ str: 0, dex: 60, int: 40 }, true)).toEqual({ str: 0, dex: 5, int: 5 });
+  });
+
+  it('is null for a skill gem and for a support that weighs no attribute', () => {
+    expect(supportRequirement({ str: 0, dex: 0, int: 100 }, false)).toBeNull();
+    expect(supportRequirement({ str: 0, dex: 0, int: 0 }, true)).toBeNull();
+  });
+});
+
 describe('stripBbcode', () => {
   it('keeps plain tags and the display half of piped tags', () => {
     expect(stripBbcode('[Fire] and [AoESkill|AoE]')).toBe('Fire and AoE');
@@ -355,6 +373,14 @@ describe('buildGems', () => {
     expect(gems.AddedFire?.lineage).toBe(true);
     expect(gems.FasterCasting?.lineage).toBe(false);
     expect(gems.Fireball?.lineage).toBe(false);
+  });
+
+  it("gives a support that weighs an attribute its support requirement, and no other gem", async () => {
+    const { gems } = await buildGems(fakeSource());
+
+    expect(gems.AddedFire?.supportRequirement).toEqual({ str: 5, dex: 0, int: 0 });
+    expect(gems.FasterCasting?.supportRequirement).toBeNull();
+    expect(gems.Fireball?.supportRequirement).toBeNull();
   });
 
   it('gives a gem its natural max level as Path of Building does: its progression rows, 1 for a support', async () => {

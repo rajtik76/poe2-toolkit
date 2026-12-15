@@ -34,13 +34,14 @@ function readPatch(): string {
 
 /**
  * Fields newer than the golden data, compared on their own: the ones that keep the game's keyword links, a skill's
- * first stat set label, the level range from the gem's tier, and the skill types and support rules.
+ * first stat set label, the level range from the gem's tier, the skill types and support rules, and the support
+ * requirement.
  */
 function withoutMarkup<T>(value: T): T {
   return JSON.parse(
     JSON.stringify(value, function (this: Record<string, unknown>, key, field: unknown) {
       const newer = key === 'markup' || key.endsWith('Markup') || key === 'tierRange' || (key === 'label' && 'levels' in this)
-        || key === 'skillTypes' || key === 'supportRule';
+        || key === 'skillTypes' || key === 'supportRule' || key === 'supportRequirement';
 
       return newer ? undefined : field;
     }),
@@ -74,6 +75,28 @@ describe.skipIf(!available())('gems 1:1 against the deployed golden', () => {
     expect(built.gems.SkillGemArc?.tier).toBe(5);
     expect(built.gems.SkillGemBladeVortex?.tier).toBe(11);
     expect(Object.values(built.gems).filter((gem) => gem.lineage && gem.tier !== null)).toEqual([]);
+  });
+
+  it("gives a support the points it takes of the character's support gem capacity, as poe2db shows them", () => {
+    const byName = (name: string): Gem | undefined => Object.values(built.gems).find((gem) => gem.name === name);
+
+    expect(byName('Ice Bite I')?.supportRequirement).toEqual({ str: 0, dex: 0, int: 5 });
+    // A 50% Strength weight still takes 5.
+    expect(byName("Greatwolf's Bane")?.supportRequirement).toEqual({ str: 5, dex: 0, int: 0 });
+    // No row on poe2db: a lineage support that weighs no attribute, and a Kalguuran one.
+    expect(byName("Seraph's Heart")?.supportRequirement).toBeNull();
+    expect(byName('Runic Infusion')?.supportRequirement).toBeNull();
+    expect(Object.values(built.gems).filter((gem) => gem.kind !== 'support' && gem.supportRequirement !== null)).toEqual([]);
+    // Only two weigh two attributes, both without a SupportGems row (no icon, family or lineage flag), so nothing in the
+    // game shows their row to check against: they take 5 of each.
+    expect(Object.values(built.gems).filter((gem) => {
+      const taken = gem.supportRequirement;
+
+      return taken !== null && [taken.str, taken.dex, taken.int].filter(Boolean).length > 1;
+    }).map((gem) => [gem.name, gem.supportRequirement])).toEqual([
+      ['Enervation', { str: 0, dex: 5, int: 5 }],
+      ['Chance to Freeze', { str: 0, dex: 5, int: 5 }],
+    ]);
   });
 
   it('gives every lineage support its flavour text, and the one other support that has one', () => {

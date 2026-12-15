@@ -59,7 +59,8 @@ The two steps are exported separately too: `buildGems(source)` for the data and
 `buildGemIcons(source, data)` for the PNGs (data without `tooltipArt`, as from
 an older version's files, falls back to `GEM_TOOLTIP_ART`). The ported helpers
 `gemStatRequirement` and `stripBbcode` are exported for reuse, and so are
-`GEM_TOOLTIP_ART`, the sprite names in `data.tooltipArt`, and
+`supportRequirement` and `SUPPORT_ATTRIBUTE_POINTS`, which give
+`supportRequirement` (below) from a gem's weights, `GEM_TOOLTIP_ART`, the sprite names in `data.tooltipArt`, and
 `skillDisplayOrder`, which resolves a gem's `GrantedEffectDisplayOrder` into
 `displayOrder`, and `flavourLines`, which turns the game's flavour text into
 `flavourText`. `canSupport`, `withSupportTypes` and `typeExpressionMatches`
@@ -135,7 +136,8 @@ segment wins on a collision, matching how a consumer looks gems up.
   "tags": ["Support", "Fire"],
   "req": { "str": 100, "dex": 0, "int": 0, "level": 1 },
   "icon": "Art/2DArt/SkillIcons/Support/AddedFireDamageSupport.dds",
-  "itemArt": "Art/2DItems/Gems/New/NewSupport/AddedFireDamageSupportGem.dds"
+  "itemArt": "Art/2DItems/Gems/New/NewSupport/AddedFireDamageSupportGem.dds",
+  "supportRequirement": { "str": 5, "dex": 0, "int": 0 }
 }
 ```
 
@@ -217,6 +219,19 @@ The rules the shape alone doesn't tell you:
   `\n`. Every lineage support has one, and so does Ahuana's Aid, which
   poe2db shows though Path of Building takes only a lineage gem's. `null` for
   a gem with none.
+- **`supportRequirement` is what a support takes of the character's support
+  gem capacity**, the row "Support Requirements: +5 Int" in its tooltip: 5
+  points of each attribute its `req` weighs, whatever the weight (Greatwolf's
+  Bane weighs 50% Strength and takes 5). The capacity is the character's: one
+  support per 5 points of an attribute, counted over every socketed support.
+  No table holds the 5; the game states it in
+  `ClientStrings.SupportGemCountInfoPopup` ("You can socket one Support Gem per
+  5 points in the corresponding Attribute"), and it is
+  `SUPPORT_ATTRIBUTE_POINTS`. Path of Building does not model it. `null` for a
+  skill gem and for a support that weighs no attribute (lineage supports such
+  as Seraph's Heart, the Kalguuran ones), which shows no such row. The number
+  the game prints in brackets after it, "+5 Int (10)", depends on the
+  character, so it is not here.
 - **`families` are a support's families** (`SupportGems.Family`), each by id and
   the name the game shows: `{ id: 'IncreasedAreaOfEffect', name: 'Increased
   Area of Effect' }`. Supports that share a family do not stack on one skill:

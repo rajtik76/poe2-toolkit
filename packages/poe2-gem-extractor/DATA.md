@@ -520,6 +520,28 @@ level 90, 100% Intelligence) needs 157 Intelligence. The formula exists in
 Path of Building's `calcLib.getGemStatRequirement` and nowhere in the game
 tables.
 
+**A support's requirement** is neither of these. A support takes points of the
+character's support gem capacity, one support per 5 points of an attribute
+over every socketed support. Its tooltip shows the row as "Support
+Requirements: +5 Int". The attribute is the one the weights name; the 5 is in
+no table, only in the game's text:
+
+| `ClientStrings` row | Text |
+|---|---|
+| `SupportGemRequirementsLabel` | `[SupportGemRequirements\|Support Requirements]: ` |
+| `SupportGemCountInfoPopup` | "The number of Support Gems of each Attribute you can use. You can socket one Support Gem per 5 points in the corresponding Attribute." |
+| `SupportGemCountString` | "Support Gem Capacity:\n{0}, {1}, {2}" |
+
+`KeywordPopups.SupportGemRequirements` says "generally at a value of five".
+Every support with a weight takes 5, a 50% weight too (Greatwolf's Bane shows
+"+5 Str" on poe2db). One with no weight shows no row: lineage supports such
+as Seraph's Heart and the Kalguuran ones. The unnamed `SupportGems` column 1
+holds 50 on 717 rows and 0 on 17 (the Kalguuran supports and "Coming Soon"
+slots), but Seraph's Heart has 50 and no row, so it is not the source. Two
+supports weigh two attributes, Enervation and Chance to Freeze, both without a
+`SupportGems` row; the game shows neither. Path of Building does not model the
+requirement.
+
 ## Art
 
 | What | Where it comes from |

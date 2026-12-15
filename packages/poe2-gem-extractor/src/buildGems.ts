@@ -43,6 +43,20 @@ export interface GemReq {
   level: number;
 }
 
+/**
+ * The attribute points a socketed support takes from the character's support gem capacity. No table holds the number:
+ * the game states it in `ClientStrings.SupportGemCountInfoPopup`, "You can socket one Support Gem per 5 points in the
+ * corresponding Attribute." Path of Building does not model it.
+ */
+export const SUPPORT_ATTRIBUTE_POINTS = 5;
+
+/** A support's "Support Requirements" row: the points it takes of each attribute, 0 for one it does not need. */
+export interface SupportRequirement {
+  str: number;
+  dex: number;
+  int: number;
+}
+
 export interface Gem {
   /** Display name. For a gem whose game name is a template, the template without its slot: "Spectre", not "Spectre: {0}". */
   name: string;
@@ -97,6 +111,12 @@ export interface Gem {
   skillTypes: SkillTypes | null;
   /** A support gem's rule over the skills it supports ({@link canSupport}). Null for a skill gem. */
   supportRule: SupportRule | null;
+  /**
+   * What a support takes of the character's support gem capacity, shown as "Support Requirements: +5 Int":
+   * {@link SUPPORT_ATTRIBUTE_POINTS} of each attribute its `req` weighs. Null for a skill gem and for a support that
+   * weighs none (a lineage support such as Seraph's Heart, the Kalguuran ones), which shows no such row.
+   */
+  supportRequirement: SupportRequirement | null;
 }
 
 /** A support gem family (`SupportGemFamily`). */
@@ -250,6 +270,17 @@ export function gemStatRequirement(level: number, percent: number, isSupport: bo
   return req < 8 ? 0 : req;
 }
 
+/** {@link Gem.supportRequirement} from a gem's attribute weights: the fixed points for each weighed attribute. */
+export function supportRequirement(req: Pick<GemReq, 'str' | 'dex' | 'int'>, isSupport: boolean): SupportRequirement | null {
+  if (!isSupport || (req.str === 0 && req.dex === 0 && req.int === 0)) {
+    return null;
+  }
+
+  const points = (percent: number): number => (percent > 0 ? SUPPORT_ATTRIBUTE_POINTS : 0);
+
+  return { str: points(req.str), dex: points(req.dex), int: points(req.int) };
+}
+
 /** The game's flavour text as its lines, each trimmed, blank ones dropped (Path of Building's `cleanAndSplit`); null when none is left. */
 export function flavourLines(text: string): string | null {
   const lines = text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
@@ -381,6 +412,13 @@ export async function buildGems(source: GgpkSource): Promise<GemData> {
     const named = gemName(base.Name ?? '');
     const { name } = named;
 
+    const req: GemReq = {
+      str: gem.StrengthRequirementPercent ?? 0,
+      dex: gem.DexterityRequirementPercent ?? 0,
+      int: gem.IntelligenceRequirementPercent ?? 0,
+      level: gem.MinLevelReq ?? 0,
+    };
+
     // Last segment wins on collision - matches the consumer's lookup behaviour.
     gems[segment] = {
       ...named,
@@ -388,12 +426,7 @@ export async function buildGems(source: GgpkSource): Promise<GemData> {
       color: GEM_COLOR[gem.GemColour ?? -1] ?? 'w',
       ...tags,
       ...description,
-      req: {
-        str: gem.StrengthRequirementPercent ?? 0,
-        dex: gem.DexterityRequirementPercent ?? 0,
-        int: gem.IntelligenceRequirementPercent ?? 0,
-        level: gem.MinLevelReq ?? 0,
-      },
+      req,
       icon,
       hoverImage: gem.UI_Image || null,
       itemArt: (base.ItemVisualIdentity != null ? ItemVisualIdentity[base.ItemVisualIdentity]?.DDSFile : undefined) || null,
@@ -409,6 +442,7 @@ export async function buildGems(source: GgpkSource): Promise<GemData> {
       flavourText: flavourLines(support?.FlavourText != null ? FlavourText[support.FlavourText]?.Text ?? '' : ''),
       skillTypes: skillTypes(granted, active),
       supportRule: supportRule(granted),
+      supportRequirement: supportRequirement(req, isSupport),
     };
 
     // Character level never drops below the previous level; supports impose no attribute requirement.
