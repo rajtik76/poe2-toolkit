@@ -1117,7 +1117,8 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  margin: 6px 0 12px;
+  /* The panel's inset, as the captions, the JSON and the image strip have it. */
+  margin: 6px 20px 12px;
   padding: 0;
   list-style: none;
 }
