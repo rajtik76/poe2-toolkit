@@ -24,7 +24,10 @@ export const DATA: TooltipData = {
     passive: {
       headers: { normal: header('normal'), notable: header('notable'), keystone: header('keystone'), jewel: header('jewel') },
     },
-    gem: { title: 'gem-title', titleLineage: 'gem-title-lineage', background: 'gem-bg', statLine: 'gem-band', separator: 'gem-sep', iconFrame: 'gem-frame', tabActive: header('tab-on'), tabInactive: header('tab-off'), tabDivider: 'tab-line' },
+    gem: { title: 'gem-title', titleLineage: 'gem-title-lineage', background: 'gem-bg', statLine: 'gem-band', separator: 'gem-sep', iconFrame: 'gem-frame', tabActive: header('tab-on'), tabInactive: header('tab-off'), tabDivider: 'tab-line',
+      border: 'gem-border',
+      supportBox: { supportable: 'gem-box-supportable', unsupportable: 'gem-box-unsupportable', branch: 'gem-box-branch', lastBranch: 'gem-box-last' },
+    },
     pin: { pin: 'pin', close: 'close', background: 'pin-bg' },
   },
   anointments: {
@@ -75,6 +78,8 @@ export const DATA: TooltipData = {
     ItemDescriptionSoulCore: 'Place into an empty [Augment] Socket in a Weapon or Armour.',
     SoulCoreCannotBeRemoved: '[SocketBound|Socket-bound]',
     ItemDisplayShamanOnly: '[ShamanOnlyMods|Bonded]:',
+    SupportGemUtilityPopupTitle: 'Supportable Skills',
+    UnsupportableSkills: 'Unsupportable Skills',
   },
 };
 

@@ -8,10 +8,11 @@
 import { TOOLTIP_COLOURS } from './colours.js';
 import { markupInline as inline, markupLines } from './markup.js';
 import { pickNumbers } from './numbers.js';
-import { clientString } from './strings.js';
+import { clientString, hasClientString } from './strings.js';
 import type {
   Line, SectionStyle, Tooltip, TooltipData, TooltipGem, TooltipGemRequirement, TooltipGemScaling, TooltipGrantedSkill,
-  TooltipRangeNumber, TooltipSkill, TooltipSkillLevel, TooltipSkillRange, TooltipTab, TooltipWeaponRequirement,
+  TooltipPanel, TooltipRangeNumber, TooltipSkill, TooltipSkillLevel, TooltipSkillRange, TooltipSupportPanel, TooltipTab,
+  TooltipWeaponRequirement,
 } from './types.js';
 
 /** What {@link gemTooltip} is given: the `kind: 'gem'` input of `buildTooltip`. */
@@ -20,6 +21,27 @@ export interface GemTooltipInput {
   scaling?: TooltipGemScaling;
   requirement?: TooltipGemRequirement;
   level?: number;
+  supportPanel?: TooltipSupportPanel;
+}
+
+/**
+ * A support's skill boxes: "Supportable Skills" with a tick, "Unsupportable Skills" with a cross, both drawn, an empty
+ * one too, as the game does.
+ */
+function panels(panel: TooltipSupportPanel, data: TooltipData): TooltipPanel[] {
+  const art = data.art.gem.supportBox;
+  const box = (title: 'supportable' | 'unsupportable', rows: TooltipSupportPanel['supportable']): TooltipPanel => ({
+    title: inline(clientString(title, data), TOOLTIP_COLOURS.panelTitle, data),
+    supported: title === 'supportable',
+    rows: rows.map((row) => ({
+      name: inline(row.name, TOOLTIP_COLOURS.panelSkill, data),
+      icon: row.icon,
+      grantedSkills: row.grantedSkills.map((name) => (name === null ? [] : inline(name, TOOLTIP_COLOURS.panelSkill, data))),
+    })),
+    ...(art && { art: { box: art[title], branch: art.branch, lastBranch: art.lastBranch } }),
+  });
+
+  return [box('supportable', panel.supportable), box('unsupportable', panel.unsupportable)];
 }
 
 /** The label of a support's families. No `ClientStrings` row words it: it is Path of Building's. */
@@ -326,7 +348,7 @@ function tooltipTab(tab: Tab, data: TooltipData): TooltipTab {
   };
 }
 
-export function gemTooltip({ gem, scaling, requirement, level }: GemTooltipInput, data: TooltipData): Tooltip {
+export function gemTooltip({ gem, scaling, requirement, level, supportPanel }: GemTooltipInput, data: TooltipData): Tooltip {
   const art = data.art.gem;
   const icon = gem.icon ?? gem.itemArt;
   const tags = gem.tagsMarkup ?? gem.tags;
@@ -393,6 +415,7 @@ export function gemTooltip({ gem, scaling, requirement, level }: GemTooltipInput
     ...(tags.length > 0 ? { subtitle: inline(tags[0]!, TOOLTIP_COLOURS.gemLabel, data) } : {}),
     ...(icon ? { icon: { image: icon, frame: art.iconFrame } } : {}),
     background: gem.hoverImage ?? art.background,
+    ...(art.border && { border: art.border }),
     separator: art.separator,
     sections: sections.map((section) => section.lines),
     sectionStyles: sections.map((section) => section.style),
@@ -401,6 +424,9 @@ export function gemTooltip({ gem, scaling, requirement, level }: GemTooltipInput
       tabsAt: before.length,
       tabArt: { active: art.tabActive, inactive: art.tabInactive, divider: art.tabDivider },
     }),
+    // Only a support's: the game lists the player's skills under a support gem, not a skill gem. Tooltip data from
+    // before the boxes lacks their titles: the tooltip is built without them.
+    ...(support && supportPanel && hasClientString('supportable', data) && hasClientString('unsupportable', data) && { panels: panels(supportPanel, data) }),
     anointment: [],
     align: 'left',
   };

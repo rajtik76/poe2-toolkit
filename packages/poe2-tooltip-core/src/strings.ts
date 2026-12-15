@@ -38,9 +38,16 @@ export const TOOLTIP_STRINGS = {
   augmentDescription: 'ItemDescriptionSoulCore',
   socketBound: 'SoulCoreCannotBeRemoved',
   bonded: 'ItemDisplayShamanOnly',
+  supportable: 'SupportGemUtilityPopupTitle',
+  unsupportable: 'UnsupportableSkills',
 } as const;
 
 export type TooltipString = keyof typeof TOOLTIP_STRINGS;
+
+/** Whether the data has the game's text for `name`: tooltip data from before a text was added lacks it. */
+export function hasClientString(name: TooltipString, data: TooltipData): boolean {
+  return Object.hasOwn(data.strings ?? {}, TOOLTIP_STRINGS[name]);
+}
 
 /**
  * The game's text for `name`, its `{0}`, `{1}`, ... filled from `values`.
@@ -50,7 +57,7 @@ export type TooltipString = keyof typeof TOOLTIP_STRINGS;
 export function clientString(name: TooltipString, data: TooltipData, ...values: string[]): string {
   const id = TOOLTIP_STRINGS[name];
 
-  if (!Object.hasOwn(data.strings ?? {}, id)) {
+  if (!hasClientString(name, data)) {
     throw new Error(`no client string "${id}"`);
   }
 

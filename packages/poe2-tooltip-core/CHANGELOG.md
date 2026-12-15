@@ -4,6 +4,26 @@ All notable changes to `@poe2-toolkit/tooltip-core` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- A support gem's skill boxes, as the game's tooltip shows them since
+  1.0.0.4.3 (#44): the gem input takes `supportPanel` (the player's skills split
+  by gem-extractor's `supportPanel`), and the tooltip gets `panels`, one
+  `TooltipPanel` per non-empty list ("Supportable Skills", "Unsupportable
+  Skills"). New `TOOLTIP_STRINGS.supportable` and `unsupportable`
+  (`ClientStrings`), `TOOLTIP_COLOURS.panelTitle` and `panelSkill`. Types
+  `TooltipPanel`, `TooltipPanelRow`, `TooltipSupportPanel`, `TooltipSupportRow`.
+  Both boxes are drawn, an empty one too, as the game does; each carries its art
+  (`TooltipPanel.art`) from the new optional `GemArt.supportBox`
+  (`SupportBoxArt`).
+- `Tooltip.border`: the frame round a gem's tooltip, from the new optional
+  `GemArt.border`. Tooltip data from before either has neither, and the
+  tooltip is built without them.
+- `hasClientString`: whether tooltip data has a game text. A support's boxes
+  are left out, not thrown on, with tooltip data from before their titles.
+
 ## [0.3.0] - 2026-12-15
 
 ### Added

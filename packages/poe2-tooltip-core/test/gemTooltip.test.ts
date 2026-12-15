@@ -443,6 +443,67 @@ describe('buildTooltip for a gem', () => {
   });
 });
 
+describe("a support gem's skill boxes", () => {
+  const PANEL = {
+    supportable: [
+      { name: 'Herald of Ice', icon: 'Art/HeraldOfIce.dds', grantedSkills: [] },
+      { name: 'Wind Dancer', icon: null, grantedSkills: ['Gale Force'] },
+      { name: 'Freezing Mark', icon: null, grantedSkills: [null] },
+    ],
+    unsupportable: [{ name: 'Shard Scavenger', icon: null, grantedSkills: [] }],
+  };
+
+  it("draws the player's skills under a support in two boxes, the game's titles, a further skill under its own", () => {
+    const tooltip = gemTip({ gem: gem({ kind: 'support' }), supportPanel: PANEL });
+
+    expect(tooltip.panels?.map((panel) => ({
+      title: text(panel.title),
+      supported: panel.supported,
+      rows: panel.rows.map((row) => [text(row.name), row.icon, row.grantedSkills.map(text)]),
+    }))).toEqual([
+      {
+        title: 'Supportable Skills',
+        supported: true,
+        rows: [['Herald of Ice', 'Art/HeraldOfIce.dds', []], ['Wind Dancer', null, ['Gale Force']], ['Freezing Mark', null, ['']]],
+      },
+      { title: 'Unsupportable Skills', supported: false, rows: [['Shard Scavenger', null, []]] },
+    ]);
+    expect(tooltip.panels?.[0]?.title[0]?.colour).toBe(TOOLTIP_COLOURS.panelTitle);
+    expect(tooltip.panels?.[0]?.rows[0]?.name[0]?.colour).toBe(TOOLTIP_COLOURS.panelSkill);
+    // Each box its half of the game's texture, with the icon square and the branch lines.
+    expect(tooltip.panels?.map((panel) => panel.art)).toEqual([
+      { box: 'gem-box-supportable', branch: 'gem-box-branch', lastBranch: 'gem-box-last' },
+      { box: 'gem-box-unsupportable', branch: 'gem-box-branch', lastBranch: 'gem-box-last' },
+    ]);
+  });
+
+  it("frames a gem's tooltip, and draws neither frame nor box art with tooltip data from before them", () => {
+    expect(gemTip({ gem: gem() }).border).toBe('gem-border');
+
+    const { border, supportBox, ...gemArt } = DATA.art.gem;
+    const old = { ...DATA, art: { ...DATA.art, gem: gemArt } };
+    const tooltip = gemTip({ gem: gem({ kind: 'support' }), supportPanel: PANEL }, old);
+
+    expect([border, supportBox?.branch]).toEqual(['gem-border', 'gem-box-branch']);
+    expect(tooltip.border).toBeUndefined();
+    expect(tooltip.panels?.map((panel) => panel.art)).toEqual([undefined, undefined]);
+  });
+
+  it("draws no boxes with tooltip data from before their titles, where a gem's tooltip would otherwise throw", () => {
+    const strings = Object.fromEntries(Object.entries(DATA.strings).filter(([id]) => id !== 'UnsupportableSkills'));
+
+    expect(gemTip({ gem: gem({ kind: 'support' }), supportPanel: PANEL }, { ...DATA, strings }).panels).toBeUndefined();
+  });
+
+  it('draws an empty box too, as the game does, and no boxes for a skill gem or a support given no skills', () => {
+    const empty = gemTip({ gem: gem({ kind: 'support' }), supportPanel: { ...PANEL, unsupportable: [] } }).panels;
+
+    expect(empty?.map((panel) => [panel.supported, panel.rows.length])).toEqual([[true, 3], [false, 0]]);
+    expect(gemTip({ gem: gem({ kind: 'active' }), supportPanel: PANEL }).panels).toBeUndefined();
+    expect(gemTip({ gem: gem({ kind: 'support' }) }).panels).toBeUndefined();
+  });
+});
+
 describe('clientString', () => {
   it("fills the game's slots, and leaves one with no value as it is", () => {
     expect(clientString('cooldownUses', DATA, '4.00', '2')).toBe('4.00s (2 uses)');

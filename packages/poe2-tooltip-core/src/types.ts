@@ -105,6 +105,28 @@ export interface GemArt {
   tabInactive: HeaderArt;
   /** The line a row of tabs stands on. */
   tabDivider: string;
+  /**
+   * The frame round a gem's tooltip (`HoverFrameGem`), drawn in nine slices: its corners as they are, its edges
+   * stretched, its middle open. Absent in tooltip data from before it.
+   */
+  border?: string;
+  /** The art of a support's skill boxes. Absent in tooltip data from before it. */
+  supportBox?: SupportBoxArt;
+}
+
+/** The art of a support gem's skill boxes ({@link TooltipPanel}). */
+export interface SupportBoxArt {
+  /**
+   * The box of supported skills: its frame, its title bar with the tick, and its body, drawn in nine slices. The game
+   * keeps both boxes in one texture (`SupportableBg`); the extractor cuts it in two, this is its left half.
+   */
+  supportable: string;
+  /** The box of unsupported skills, with the cross: the texture's right half. */
+  unsupportable: string;
+  /** The line to a further skill with another after it, `├` (`SupportableSubSkillIconMid`). */
+  branch: string;
+  /** The line to the last further skill, `└` (`SupportableSubSkillIconBot`). */
+  lastBranch: string;
 }
 
 /** A run of text in one style. */
@@ -177,6 +199,50 @@ export interface Tooltip {
   tabsAt?: number;
   /** The art a row of tabs is drawn with: an open tab's, a closed tab's, and the line they stand on. */
   tabArt?: { active: HeaderArt; inactive: HeaderArt; divider: string };
+  /**
+   * Boxes side by side under the tooltip: a support gem's "Supportable Skills" and "Unsupportable Skills", when it was
+   * given the player's skills. Both are drawn, an empty one too, as the game does.
+   */
+  panels?: TooltipPanel[];
+  /** The frame round the whole tooltip, drawn in nine slices: a gem's `GemArt.border`. */
+  border?: string;
+}
+
+/** A box of rows under a tooltip, with its title: one of a support gem's skill lists. */
+export interface TooltipPanel {
+  title: Line;
+  /** Whether its rows are taken (a tick by the title) or not (a cross). */
+  supported: boolean;
+  rows: TooltipPanelRow[];
+  /**
+   * Its art: the box (frame, title bar with its tick or cross, body) and the lines to a further skill. Absent with
+   * tooltip data from before it: a renderer draws the box its own way.
+   */
+  art?: { box: string; branch: string; lastBranch: string };
+}
+
+/** A skill in a {@link TooltipPanel}: its name, its icon, and the further skills listed under it, each ticked. */
+export interface TooltipPanelRow {
+  name: Line;
+  /** A DDS path, as a gem's icon; `null` draws none. */
+  icon: string | null;
+  /** One line per further skill; an empty line for one with no name, as the game shows it. */
+  grantedSkills: Line[];
+}
+
+/**
+ * The player's skills split by what a support supports: what `supportPanel` from `@poe2-toolkit/gem-extractor` returns,
+ * spelled out here so this package needs no extractor to build with.
+ */
+export interface TooltipSupportPanel {
+  supportable: TooltipSupportRow[];
+  unsupportable: TooltipSupportRow[];
+}
+
+export interface TooltipSupportRow {
+  name: string;
+  icon: string | null;
+  grantedSkills: (string | null)[];
 }
 
 /** One tab: its label, what it shows, and the tabs under it (a skill's stat sets). */
@@ -202,7 +268,15 @@ export type TooltipInput =
    * A gem, its scaling and its requirement curve, as `@poe2-toolkit/gem-extractor` gives them under one key. Without
    * a `level`, the tooltip shows the gem's level range; with one, the gem at that level.
    */
-  | { kind: 'gem'; gem: TooltipGem; scaling?: TooltipGemScaling; requirement?: TooltipGemRequirement; level?: number }
+  | {
+    kind: 'gem';
+    gem: TooltipGem;
+    scaling?: TooltipGemScaling;
+    requirement?: TooltipGemRequirement;
+    level?: number;
+    /** For a support gem, the player's skills it does and does not support: the two boxes under its tooltip. */
+    supportPanel?: TooltipSupportPanel;
+  }
   /**
    * An augment (a rune, soul core or idol), as `@poe2-toolkit/rune-extractor` gives it under its name. `socketed` shows
    * it as the game does in an item's socket: without the stack size and the description, and given the item's slots

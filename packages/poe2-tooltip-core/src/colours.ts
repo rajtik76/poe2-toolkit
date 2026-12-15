@@ -49,4 +49,11 @@ export const TOOLTIP_COLOURS = {
   augmentFlavour: 'unique',
   /** An augment's description, in italics. */
   augmentDescription: 'default',
+  /** The title of a support gem's skill box ("Supportable Skills"): the gem's label colour. */
+  panelTitle: '#6f9a98',
+  /**
+   * A skill's name in a support gem's skill box, a further skill under it, and the frame round its icon: `#847b61` in
+   * the game's screenshots, the markup colour `bracketvalues`.
+   */
+  panelSkill: 'bracketvalues',
 } as const;

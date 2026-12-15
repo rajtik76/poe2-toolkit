@@ -124,6 +124,43 @@ The gem input is spelled out in this package's own types (`TooltipGem`,
 `TooltipGemScaling`, `TooltipGemRequirement`) so the package needs no
 extractor; gem-extractor's output fits them (a test keeps it so).
 
+#### A support's skill boxes
+
+Since 1.0.0.4.3 the game's tooltip of a support gem ends in two boxes: the
+player's skills it supports ("Supportable Skills", with a tick) and the ones it
+does not ("Unsupportable Skills", with a cross). Which skills the player has is
+the app's to know; gem-extractor's `supportPanel` splits them, and the split
+goes in as `supportPanel`:
+
+```ts
+import { supportPanel } from '@poe2-toolkit/gem-extractor/skill-types';
+
+// The skills of the player's build, as gem-extractor gives them
+const skills = build.map(({ key, supports }) => ({
+  name: gems[key].name,
+  icon: gems[key].icon,
+  skillTypes: gems[key].skillTypes,
+  // the further skills its gem and its supports grant (Charged Mark's trigger)
+  grantedSkills: [key, ...supports].flatMap((owner) => scaling[owner].grantedSkills),
+  supports: supports.map((support) => gems[support].supportRule),
+}));
+
+buildTooltip({ ...input, supportPanel: supportPanel(gems[key].supportRule, skills) }, tooltipData);
+```
+
+The tooltip gets `panels`: a box per non-empty list, its title the game's
+(`TOOLTIP_STRINGS.supportable`, `unsupportable`), a row per skill with its icon,
+and under a skill the support takes only through a further skill, that skill
+(Wind Dancer, then Gale Force; an empty line for one with no name, as the game
+shows Charged Mark's trigger). Both boxes are drawn, an empty one too, as the
+game does. Each carries its art (`art`: the box with its title bar and mark,
+the branch lines) from tooltip-extractor's
+`art.gem.supportBox`. A skill gem's tooltip has no boxes.
+
+Every gem's tooltip also carries `border`, the game's frame round it
+(`HoverFrameGem`), from `art.gem.border`. Tooltip data from before either has
+neither: the tooltip is built without them.
+
 ### An augment
 
 ```ts

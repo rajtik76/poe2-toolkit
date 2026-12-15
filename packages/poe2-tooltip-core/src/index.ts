@@ -11,6 +11,7 @@ export type {
   PassiveFrame,
   SectionStyle,
   Span,
+  SupportBoxArt,
   Tooltip,
   TooltipArt,
   TooltipAugment,
@@ -21,10 +22,14 @@ export type {
   TooltipGrantedSkill,
   TooltipInput,
   TooltipNode,
+  TooltipPanel,
+  TooltipPanelRow,
   TooltipRangeNumber,
   TooltipSkill,
   TooltipSkillLevel,
   TooltipSkillRange,
+  TooltipSupportPanel,
+  TooltipSupportRow,
   TooltipTab,
   TooltipWeaponRequirement,
 } from './types.js';
@@ -33,4 +38,4 @@ export type { TooltipString } from './strings.js';
 export { buildTooltip, NODE_FRAMES } from './buildTooltip.js';
 export { TOOLTIP_COLOURS } from './colours.js';
 export { markupInline, markupLines } from './markup.js';
-export { clientString, TOOLTIP_STRINGS } from './strings.js';
+export { clientString, hasClientString, TOOLTIP_STRINGS } from './strings.js';
