@@ -10,9 +10,9 @@ an augment (a rune, soul core or idol) and get the tooltip the game draws for it
 underlined words and the popups they open, and the art. Framework-agnostic: no
 DOM, no React. [`@poe2-toolkit/tooltip-react`](../poe2-tooltip-react) draws it.
 
-**Code only.** The colours, popups and art come from
-[`@poe2-toolkit/tooltip-extractor`](../poe2-tooltip-extractor), read from the
-game's files at run time.
+**Code only.** This package contains no game data or art. The colours, popups
+and art come from
+[`@poe2-toolkit/tooltip-extractor`](../poe2-tooltip-extractor).
 
 It covers the passive tree, gems and augments. Items come next (#40).
 

@@ -13,9 +13,7 @@ It is source-agnostic: it never downloads anything itself. You hand it a
 [`@poe2-toolkit/ggpk`](../poe2-ggpk) source and it returns the data, ready to use or to
 write wherever you publish it.
 
-**Code only.** This package ships no game data and no art. Everything it produces
-is read from the patch server at run time and handed back to you; nothing from
-the game is bundled or stored here.
+**Code only.** This package contains no game data or art.
 
 ## Install
 
@@ -222,9 +220,8 @@ classes are filtered out from the data.
 
 This is an unofficial, fan-made project, **not** affiliated with, endorsed by, or
 sponsored by Grinding Gear Games. "Path of Exile 2" is a trademark of Grinding
-Gear Games, and all game content, data, and art are their property. This package
-ships code only and stores nothing derived from the game. Thank you to Grinding
-Gear Games for making Path of Exile 2.
+Gear Games, and all game content, data, and art are their property. Thank you to
+Grinding Gear Games for making Path of Exile 2.
 
 GGPK access is provided by [`@poe2-toolkit/ggpk`](../poe2-ggpk), which builds on
 [`pathofexile-dat`](https://github.com/SnosMe/poe-dat-viewer) (MIT, © SnosMe).

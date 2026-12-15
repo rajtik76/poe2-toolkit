@@ -2,7 +2,8 @@
 
 To release a package, bump its version in `packages/<pkg>/package.json` and
 write the changes since its last release under `## [<version>]` in
-`packages/<pkg>/CHANGELOG.md`, in the same commit. Push it to `main`.
+`packages/<pkg>/CHANGELOG.md`, in the same commit. Push it to `main`. Do not tag
+by hand: the workflow creates the tags.
 
 A push that changes a package version runs `.github/workflows/release.yml`,
 once however many packages it bumps. It builds and tests the workspaces,

@@ -15,9 +15,9 @@ the only package that talks to the network (apart from
 `--patch latest`), so the extractors stay agnostic to
 where their bytes come from.
 
-**Code only.** This package ships no game data and no art. It reads from the
-official patch server (or your own game files) at run time and returns the
-decoded result; it never bundles or redistributes anything from the game.
+**Code only.** This package contains no game data or art. The built-in source
+reads decoded JSON tables from disk and fetches missing bundles from the patch
+CDN.
 
 ## Install
 

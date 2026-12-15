@@ -29,9 +29,7 @@ by, or sponsored by Grinding Gear Games.
 "Path of Exile" and "Path of Exile 2" are trademarks of Grinding Gear Games. All
 game content, data, and art are the property of Grinding Gear Games.
 
-This toolkit ships **code only**: it contains no game data and no art. It reads
-data at run time from the official patch server (or a user's own game files),
-decodes it, and hands it back to the caller. Nothing derived from the game is
-stored in this repository.
+This toolkit is **code only**: the repository and the npm packages contain no
+game data or art, not even as test fixtures.
 
 Thank you to Grinding Gear Games for making Path of Exile 2.

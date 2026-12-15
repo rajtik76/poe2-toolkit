@@ -230,10 +230,10 @@ The footer links the legal page (`?sheet=legal`, `src/shell/LegalScreen.tsx`):
 the game's content, the fonts and their licence, the toolkit's MIT licence.
 
 The tooltips are set in Fontin and Fontin SmallCaps by Jos Buivenga (exljbris),
-under the exljbris Free Font License Agreement: free for commercial use,
-`@font-face` embedding with the notice beside it in `styles.css` and the link to
-its author on the legal page, but no handing out of the files. So they are not
-in the repo: `scripts/fetch-fonts.mjs` downloads the official archive before
+under the exljbris Free Font License Agreement. Its notice sits beside the
+`@font-face` rule in `styles.css`, and the legal page links the licence and its
+author. The font files are not in the repo: `scripts/fetch-fonts.mjs` downloads
+the official archive before
 `npm run build` and `npm run dev` (or alone: `npm run fonts`), checks its pinned
 hash and unpacks the TTF cuts into `public/fonts/fontin/`, ignored by git, as
 exile2exile does. The toolkit's packages ship no font.

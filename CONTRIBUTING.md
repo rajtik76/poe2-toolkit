@@ -7,13 +7,11 @@ a pull request.
 ## The one hard rule: no game data
 
 Nothing derived from Path of Exile 2 belongs in this repository. Not data, not
-art, not test fixtures, not hashes of either. Every extractor reads from the
-official patch server at run time and hands the result back to the caller.
+art, not test fixtures, not hashes of either.
 
-That is deliberate and it is the whole reason the project can exist as a set of
-libraries rather than yet another app shipping a stale snapshot. A pull request
-that commits extracted output, however small or convenient, cannot be merged.
-`.ggpk-extract/` and `.golden-fixtures/` are gitignored for this reason.
+A pull request that commits extracted output, however small or convenient,
+cannot be merged. `.ggpk-extract/` and `.golden-fixtures/` are gitignored for
+this reason.
 
 ## Getting set up
 
@@ -77,8 +75,8 @@ Each package has its own README describing its contract in detail.
 Commit messages follow Conventional Commits, scoped by package where it makes
 sense: `fix(ggpk): ...`, `feat(item-extractor): ...`, `docs: ...`.
 
-Releases are per package, not repo wide, and nobody tags by hand.
-[docs/RELEASING.md](./docs/RELEASING.md) has the steps.
+Releases are per package, not repo wide: see
+[docs/RELEASING.md](./docs/RELEASING.md).
 
 ## License
 

@@ -16,6 +16,9 @@ or the focus is on the underlined word.
 It draws and does nothing else. What the tooltip says is `tooltip-core`'s; where
 it sits on the page (following the pointer, kept inside the screen) is the app's.
 
+**Code only.** This package contains no game data or art. You supply the tooltip
+data and the image URLs.
+
 <p align="center">
   <a href="https://poe2-toolkit.rajtik.com/?sheet=tooltips">
     <img src="https://github.com/rajtik76/poe2-toolkit/releases/download/tooltip-react-v0.3.0/tooltips-demo.gif" alt="The Explorer's Tooltips sheet: a passive node's tooltip and a keyword popup, a support gem with its skill boxes, an augment with its bonded lines" width="720">

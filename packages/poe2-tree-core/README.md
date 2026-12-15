@@ -12,6 +12,9 @@ positioned, correctly sized `Scene` that any renderer can draw.
 
 Pure TypeScript, zero runtime dependencies, no DOM, no canvas, no framework.
 
+**Code only.** This package contains no game data or art. You supply the tree
+data and graphics.
+
 > **Live demo:** this engine drives the passive tree at
 > [poe2.rajtik.com/tree](https://poe2.rajtik.com/tree) (rendered via
 > [`@poe2-toolkit/tree-react`](../poe2-tree-react)).
@@ -490,8 +493,7 @@ const manifest = spriteManifest({ skills: skillsJson, frame: frameJson, 'mastery
 Fetching the JSON and decoding the bitmaps stays with you: that part needs a
 browser, and every app caches it its own way.
 
-This keeps the engine atlas-agnostic and lets the consumer ship whatever
-graphics it has rights to. Art is never bundled with the package.
+This keeps the engine atlas-agnostic.
 
 ## Geometry rules
 
@@ -753,10 +755,8 @@ All types are exported from the main entry as well (`TreeData`, `TreeNode`,
 
 MIT.
 
-Path of Exile 2 and its passive-tree data are © Grinding Gear Games. This package
-ships **no game art or data**, only code. Consumers supply the tree data and
-graphics themselves and are responsible for their own use of GGG's assets. This
-project is not affiliated with or endorsed by Grinding Gear Games.
+Path of Exile 2 and its passive-tree data are © Grinding Gear Games. This project
+is not affiliated with or endorsed by Grinding Gear Games.
 
 The derived node sizes and the central-hub rendering rules follow the conventions
 established by [Path of Building Community](https://github.com/PathOfBuildingCommunity),

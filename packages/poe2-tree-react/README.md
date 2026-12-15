@@ -10,6 +10,9 @@ top of [`@poe2-toolkit/tree-core`](../poe2-tree-core): the core works out where
 everything goes, and this package draws it on a **WebGL canvas (via PixiJS)** and
 runs panning, zooming, hovering, and clicking.
 
+**Code only.** This package contains no game data or art. You supply the scene
+and the atlas bitmaps.
+
 The whole tree is built once as a Pixi scene graph in world space; pan and zoom
 only move the world container's transform, so the GPU recomposites without
 re-rasterising any sprites. That keeps a full-tree pan/zoom smooth even where a
@@ -228,9 +231,9 @@ This package won't:
 
 This is an unofficial, fan-made project, **not** affiliated with, endorsed by, or
 sponsored by Grinding Gear Games. "Path of Exile 2" is a trademark of Grinding
-Gear Games, and all game content, data, and art are their property. This package
-ships code only and stores nothing derived from the game. Thank you to Grinding
-Gear Games for making Path of Exile 2. See the repository [NOTICE](../../NOTICE.md).
+Gear Games, and all game content, data, and art are their property. Thank you to
+Grinding Gear Games for making Path of Exile 2. See the repository
+[NOTICE](../../NOTICE.md).
 
 ## License
 

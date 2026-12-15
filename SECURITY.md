@@ -36,13 +36,12 @@ in scope; please say how they are reached.
   problems there to Grinding Gear Games.
 - Denial of service against the patch CDN, or anything that involves sending
   traffic to GGG's infrastructure.
-- The demo application at poe.rajtik.com, which is a separate project and not
+- The demo application at poe2.rajtik.com, which is a separate project and not
   part of this repository.
 - Reports that require an attacker to already control the machine running the
   extraction, or to have replaced the packages themselves.
 
 ## Supported versions
 
-Only the current release line of each package receives fixes. All packages are
-on 1.x, and fixes land in a new patch release rather than being backported to
-older versions.
+Only the current release line of each package receives fixes. They land in a new
+release rather than being backported to older versions.
