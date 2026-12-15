@@ -4,6 +4,22 @@ All notable changes to `@poe2-toolkit/tooltip-react` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `TooltipView` draws a support gem's skill boxes (`tooltip.panels`, #44) side
+  by side under the body, of one height, with the game's art (the box with its
+  title bar and mark, the branch lines), each icon framed in its name's colour,
+  every other row a shade lighter; without the art, a plain border and the marks as text.
+  Laid out in the game's unit, a pixel of its art, 1/22.6 of the font size
+  (measured from its screenshots: capitals 16 units tall), the spacing
+  measured the same way. Restyled by `--poe2-tooltip-panel-border` and
+  `--poe2-tooltip-panel-stripe`.
+- The frame round a gem's tooltip (`tooltip.border`), drawn in nine slices over
+  its edge (`--poe2-tooltip-border-outset`).
+- Both need `@poe2-toolkit/tooltip-core` with `panels` and `border`.
+
 ## [0.2.1] - 2026-12-15
 
 ### Fixed

@@ -116,6 +116,29 @@ game's line), the first open, and the open tab's content under it, which
 may hold a row of its own (Freezing Trap's skills, then the open skill's stat
 sets). A click opens another tab; another skill's sets open on their first.
 
+## A support's skill boxes
+
+A support gem's `tooltip.panels` (see tooltip-core) are drawn side by side under
+the body, as tall as each other: each box drawn with the game's art (its frame,
+its title bar with the tick or cross, its body, in nine slices), a row per skill
+with its icon through `artUrl` (a DDS path), framed in its name's colour 2
+units in as the game frames it, every other
+row a shade lighter, and under a row each further skill the support takes, on
+the game's branch line, ticked. Without the art (tooltip data from before it)
+a box gets a plain border and its marks as text. A box carries
+`data-supported`.
+
+A gem's `tooltip.border` is the game's frame round the tooltip, drawn over its
+edge in nine slices, its soft shadow outside.
+
+The boxes are laid out in the game's own unit, a pixel of its UI art, 1/22.6
+of the font size: in the game's screenshots the box text's capitals are 16
+units tall, 0.714 of a Fontin SmallCaps font size, so the art keeps its size
+against the text at any font size. (The layout file's font size, `NormalSC` at
+33 in `metadata/ui/uisettings.xml`, is not in these units.) The spacing (the title 42 units in, a row 34 units tall round
+the 30-unit icon square, the name 7 units after it) is in no file, the client
+lays the tooltip out itself: it is measured from the game's screenshots.
+
 ## Keyword popups
 
 A keyword's popup is a `TooltipView` of its own, built with
@@ -150,13 +173,17 @@ from its own stylesheet, without a prop:
 | `--poe2-tooltip-tab-height` | `1.6em`, a tab drawn with the game's corners and strip |
 | `--poe2-tooltip-tab-line-height` | `3px`, the game's line a row of tabs stands on |
 | `--poe2-tooltip-tab-closed-opacity` | `0.65`, a closed tab |
+| `--poe2-tooltip-panel-border` | `1px solid rgba(111, 154, 152, 0.45)`, a support's skill box without the game's art, and the line under its title |
+| `--poe2-tooltip-panel-stripe` | `#161616`, every other row of a box, as the game shades it |
+| `--poe2-tooltip-border-outset` | `13px`, how far a gem tooltip's frame (its shadow) reaches past the tooltip |
 
 The root carries `data-frame` (`normal`, `notable`, `keystone`, `jewel`, `gem`),
 so a stylesheet can size a notable's title as the game does. The parts have class
 names: `poe2-tooltip__header`, `__title`, `__subtitle`, `__icon`, `__anointment`,
 `__pin`, `__body`, `__section`, `__line`, `__gap`, `__separator`, `__tabs`,
 `__tablist`, `__tab`, `__tabpanel`, `__image` (an inline image in a line),
-`__keyword`, `__popup`, `__anointment-name`.
+`__keyword`, `__popup`, `__anointment-name`, `__panels`, `__panel`,
+`__panel-box`, `__panel-title`, `__panel-row`, `__panel-granted`, `__border`.
 The game sets a gem's and an item's tooltip (an augment's, `data-frame=item`)
 in Fontin SmallCaps throughout; set `--poe2-tooltip-font` for `[data-frame=gem]`
 and `[data-frame=item]` to match it.

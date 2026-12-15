@@ -229,6 +229,88 @@ describe('TooltipView for a gem', () => {
   });
 });
 
+describe("TooltipView for a support gem's skill boxes", () => {
+  const ART = { box: 'box-on', branch: 'branch-mid', lastBranch: 'branch-last' };
+  const PANELS: Tooltip = {
+    ...GEM,
+    border: 'gem-border',
+    panels: [
+      {
+        title: [{ text: 'Supportable Skills', colour: 'magic' }],
+        supported: true,
+        rows: [
+          { name: line('Herald of Ice'), icon: 'Art/HeraldOfIce.dds', grantedSkills: [] },
+          { name: line('Wind Dancer'), icon: null, grantedSkills: [line('Gale Force'), []] },
+        ],
+        art: ART,
+      },
+      {
+        title: [{ text: 'Unsupportable Skills', colour: '#ff0000' }],
+        supported: false,
+        rows: [{ name: line('Shard Scavenger'), icon: null, grantedSkills: [] }],
+        art: { ...ART, box: 'box-off' },
+      },
+    ],
+  };
+  const boxes = () => [...host.querySelectorAll<HTMLElement>('.poe2-tooltip__panel')];
+
+  it("draws the boxes side by side with the game's art: its box behind the title, a row per skill on its icon square, every other row lighter", () => {
+    render(PANELS);
+
+    expect(boxes().map((box) => box.dataset['supported'])).toEqual(['true', 'false']);
+    // The art carries the tick and the cross: the titles are text alone.
+    expect(boxes().map((box) => box.querySelector('.poe2-tooltip__panel-title')?.textContent)).toEqual(['Supportable Skills', 'Unsupportable Skills']);
+    expect(boxes().map((box) => (box.querySelector('.poe2-tooltip__panel-box') as HTMLElement).style.borderImageSource)).toEqual([
+      'url("/art/box-on.png")',
+      'url("/art/box-off.png")',
+    ]);
+    const rows = [...boxes()[0]!.querySelectorAll<HTMLElement>('.poe2-tooltip__panel-row')];
+
+    expect(rows.map((row) => row.style.background)).toEqual(['', 'var(--poe2-tooltip-panel-stripe, #161616)']);
+    // The icon's frame on its edge, in its name's colour, as the game draws it.
+    expect((rows[0]!.querySelector('.poe2-tooltip__panel-icon-frame') as HTMLElement).style.borderColor).toBe('var(--poe2-tooltip-colour-magic, #8888ff)');
+    expect((rows[1]!.querySelector('.poe2-tooltip__panel-icon-frame') as HTMLElement).style.borderColor).toBe('var(--poe2-tooltip-colour-magic, #8888ff)');
+    expect(rows[0]!.querySelector('img')?.getAttribute('src')).toBe('/art/Art/HeraldOfIce.dds.png');
+    // A further skill on its branch line, the last on the closing one, ticked in the title's colour; a nameless one empty.
+    const granted = [...rows[1]!.querySelectorAll('.poe2-tooltip__panel-granted')];
+
+    expect(granted.map((item) => item.querySelector('img')?.getAttribute('src'))).toEqual(['/art/branch-mid.png', '/art/branch-last.png']);
+    expect(granted.map((item) => item.textContent)).toEqual(['\u2714Gale Force', '\u2714']);
+    expect((granted[0]!.querySelector('span') as HTMLElement).style.color).toBe('var(--poe2-tooltip-colour-magic, #8888ff)');
+    expect(rows[1]!.querySelector(':scope > div:first-child img')).toBeNull();
+  });
+
+  it("frames the tooltip with the game's frame, drawn over it", () => {
+    render(PANELS);
+
+    expect(q('.poe2-tooltip__border').style.borderImageSource).toBe('url("/art/gem-border.png")');
+    expect(q('.poe2-tooltip').lastElementChild?.className).toBe('poe2-tooltip__border');
+    render(GEM);
+    expect(q('.poe2-tooltip__border')).toBeNull();
+  });
+
+  it('draws a plain box, its mark and branch lines as text, without the art', () => {
+    render({ ...PANELS, panels: PANELS.panels!.map(({ title, supported, rows }) => ({ title, supported, rows })) });
+
+    expect(boxes().map((box) => box.querySelector('.poe2-tooltip__panel-title')?.textContent)).toEqual(['\u2714Supportable Skills', '\u2715Unsupportable Skills']);
+    expect(q('.poe2-tooltip__panel-box')).toBeNull();
+    expect([...host.querySelectorAll('.poe2-tooltip__panel-granted')].map((item) => item.textContent)).toEqual(['\u251c\u2714Gale Force', '\u2514\u2714']);
+  });
+
+  it('draws no boxes for none, or an empty list, and a mark without a colour for a title with no run', () => {
+    render(GEM);
+    expect(q('.poe2-tooltip__panels')).toBeNull();
+    render({ ...GEM, panels: [] });
+    expect(q('.poe2-tooltip__panels')).toBeNull();
+    render({ ...GEM, panels: [{ title: [], supported: true, rows: [{ name: line('Spark'), icon: null, grantedSkills: [line('Echo')] }] }] });
+    expect((q('.poe2-tooltip__panel-title > span')).style.color).toBe('');
+    expect((q('.poe2-tooltip__panel-granted > span:nth-child(2)')).style.color).toBe('');
+    // An icon framed with no name to take the colour from: no colour of its own.
+    render({ ...GEM, panels: [{ title: [], supported: true, rows: [{ name: [], icon: 'Art/Spark.dds', grantedSkills: [] }], art: ART }] });
+    expect((q('.poe2-tooltip__panel-icon-frame')).style.borderColor).toBe('');
+  });
+});
+
 describe('TooltipView', () => {
   it('draws the header art around the title and marks the frame', () => {
     render(NODE);

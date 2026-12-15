@@ -8,11 +8,12 @@
  * `--poe2-tooltip-colour-<tag>` (one per colour of `TooltipData.colours`), `--poe2-tooltip-font`,
  * `--poe2-tooltip-background`, `--poe2-tooltip-background-size`, `--poe2-tooltip-header-height`,
  * `--poe2-tooltip-separator-height`, `--poe2-tooltip-max-width`, `--poe2-tooltip-icon-size`, `--poe2-tooltip-tab-height`,
- * `--poe2-tooltip-tab-line-height`, `--poe2-tooltip-tab-closed-opacity`, `--poe2-tooltip-popup-width`.
+ * `--poe2-tooltip-tab-line-height`, `--poe2-tooltip-tab-closed-opacity`, `--poe2-tooltip-popup-width`,
+ * `--poe2-tooltip-panel-border`, `--poe2-tooltip-panel-stripe`, `--poe2-tooltip-border-outset`.
  */
 
 import { buildTooltip } from '@poe2-toolkit/tooltip-core';
-import type { AnointmentItem, Line, SectionStyle, Span, Tooltip, TooltipData, TooltipTab } from '@poe2-toolkit/tooltip-core';
+import type { AnointmentItem, Line, SectionStyle, Span, Tooltip, TooltipData, TooltipPanel, TooltipTab } from '@poe2-toolkit/tooltip-core';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, FocusEvent, ReactNode } from 'react';
 
@@ -96,6 +97,71 @@ export function TooltipView({ tooltip, data, artUrl, children, className, pin }:
           {children}
         </div>
       )}
+      {tooltip.panels && tooltip.panels.length > 0 && <Panels panels={tooltip.panels} data={data} artUrl={artUrl} />}
+      {tooltip.border && <div aria-hidden className="poe2-tooltip__border" style={{ ...BORDER, borderImageSource: `url("${artUrl(tooltip.border)}")` }} />}
+    </div>
+  );
+}
+
+/** The tick by a supported box's title (where no box art draws it) and by a further skill under a row; the cross by an unsupported box's. */
+const TICK = '\u2714';
+const CROSS = '\u2715';
+
+/**
+ * A support gem's skill boxes side by side and of one height, as the game draws them under its tooltip: each box's title
+ * with its tick or cross, a row per skill with its icon on its square, every other row a shade lighter, and under a row
+ * each further skill the support takes, on its branch line. With the game's art (`panel.art`) the box, its title bar and
+ * its mark are the game's; without it, a plain border and the marks as text.
+ */
+function Panels({ panels, data, artUrl }: { panels: readonly TooltipPanel[]; data: TooltipData; artUrl: TooltipViewProps['artUrl'] }) {
+  return (
+    <div className="poe2-tooltip__panels" style={PANELS}>
+      {panels.map((panel, index) => {
+        const art = panel.art;
+        const mark = (
+          <span aria-hidden style={{ color: spanColour(panel.title[0]?.colour ?? '', data) }}>
+            {panel.supported ? TICK : CROSS}
+          </span>
+        );
+
+        return (
+          <section key={index} className="poe2-tooltip__panel" data-supported={panel.supported} style={art ? PANEL_ART : PANEL}>
+            {art && <div aria-hidden className="poe2-tooltip__panel-box" style={{ ...BOX, borderImageSource: `url("${artUrl(art.box)}")` }} />}
+            <div className="poe2-tooltip__panel-title" style={art ? PANEL_TITLE_ART : PANEL_TITLE}>
+              {!art && mark}
+              <LineView line={panel.title} data={data} artUrl={artUrl} />
+            </div>
+            <ul style={PANEL_ROWS}>
+              {panel.rows.map((row, rowIndex) => (
+                <li key={rowIndex} className="poe2-tooltip__panel-row" style={rowIndex % 2 === 1 ? { ...PANEL_ROW_ITEM, ...STRIPE } : PANEL_ROW_ITEM}>
+                  <div style={PANEL_ROW}>
+                    <span aria-hidden style={PANEL_ICON}>
+                      {row.icon && <img alt="" src={artUrl(row.icon)} style={art ? PANEL_ICON_IMAGE : PANEL_ICON_IMAGE_PLAIN} />}
+                      {art && <span className="poe2-tooltip__panel-icon-frame" style={{ ...ICON_FRAME, borderColor: spanColour(row.name[0]?.colour ?? '', data) }} />}
+                    </span>
+                    <LineView line={row.name} data={data} artUrl={artUrl} />
+                  </div>
+                  {row.grantedSkills.map((skill, skillIndex) => {
+                    const last = skillIndex === row.grantedSkills.length - 1;
+
+                    return (
+                      <div key={skillIndex} className="poe2-tooltip__panel-granted" style={PANEL_GRANTED}>
+                        {art ? (
+                          <img aria-hidden alt="" src={artUrl(last ? art.lastBranch : art.branch)} style={PANEL_ICON} />
+                        ) : (
+                          <span aria-hidden>{last ? '\u2514' : '\u251c'}</span>
+                        )}
+                        <span aria-hidden style={{ color: spanColour(panel.title[0]?.colour ?? '', data) }}>{TICK}</span>
+                        <LineView line={skill} data={data} artUrl={artUrl} />
+                      </div>
+                    );
+                  })}
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })}
     </div>
   );
 }
@@ -512,6 +578,110 @@ const ANOINTMENT: CSSProperties = { display: 'inline-flex', gap: '0.15em' };
 const ANOINTMENT_ICON: CSSProperties = { height: '1.3em', width: 'auto', cursor: 'pointer' };
 
 const BODY: CSSProperties = { padding: '0.5em 1em 0.75em' };
+
+/**
+ * A length of the game's UI art, a pixel of it, in the tooltip's own units. The game draws the art of a box a pixel a
+ * unit (its title bar and its cross come out to the pixel at one scale in its screenshots), and its text there, Fontin
+ * SmallCaps, with capitals 16 units tall: 0.714 of the font size, so a unit is 1/22.6 of it. The boxes keep the game's
+ * proportions at any size. The layout file's font size (`NormalSC`, 33 in `metadata/ui/uisettings.xml`) is not in
+ * these units. The spacing, which no file holds (the client lays the tooltip out itself), is measured from the game's
+ * screenshots in this unit.
+ */
+function unit(units: number): string {
+  return `${+(units / 22.6).toFixed(4)}em`;
+}
+
+/** The boxes side by side, both as tall as the taller one, 20 units apart, as the game draws them. */
+const PANELS: CSSProperties = { display: 'flex', gap: unit(20), padding: `${unit(6)} 1em 1em`, alignItems: 'stretch' };
+
+const PANEL: CSSProperties = {
+  flex: '1 1 0',
+  minWidth: 0,
+  border: 'var(--poe2-tooltip-panel-border, 1px solid rgba(111, 154, 152, 0.45))',
+  fontVariant: 'small-caps',
+  textAlign: 'left',
+};
+
+/** A box drawn with the game's art. */
+const PANEL_ART: CSSProperties = { position: 'relative', isolation: 'isolate', flex: '1 1 0', minWidth: 0, fontVariant: 'small-caps', textAlign: 'left' };
+
+/**
+ * The box's art behind its content, in nine slices of the extractor's cut (480 x 80): its corners as they are (the
+ * left ones with the tick or cross), the title bar and the frame stretched, the body filled. The art's soft shadow, 10
+ * units round its frame line, lies outside the box (`border-image-outset`), so the box's edge is the frame's line.
+ */
+const BOX: CSSProperties = {
+  position: 'absolute',
+  inset: 0,
+  zIndex: -1,
+  pointerEvents: 'none',
+  borderStyle: 'solid',
+  borderWidth: 0,
+  borderImageSlice: '40 11 10 42 fill',
+  borderImageWidth: [40, 11, 10, 42].map(unit).join(' '),
+  borderImageOutset: [10, 10, 9, 10].map(unit).join(' '),
+  borderImageRepeat: 'stretch',
+};
+
+const PANEL_TITLE: CSSProperties = { display: 'flex', gap: '0.4em', padding: '0.2em 0.5em', borderBottom: 'var(--poe2-tooltip-panel-border, 1px solid rgba(111, 154, 152, 0.45))' };
+
+/** The title on the art's title bar, the 30 units from its top line to its bottom one, 42 units in, past the mark. */
+const PANEL_TITLE_ART: CSSProperties = { display: 'flex', alignItems: 'center', minHeight: unit(30), paddingLeft: unit(42), lineHeight: 1 };
+
+/** The rows, 5 units under the title bar and 7 above the box's bottom. */
+const PANEL_ROWS: CSSProperties = { listStyle: 'none', margin: 0, padding: `${unit(5)} 0 ${unit(7)}` };
+
+/** A row 34 units tall: the 30-unit icon square, 2 units over and under it, 4 units in from the box's line. */
+const PANEL_ROW_ITEM: CSSProperties = { padding: `${unit(2)} ${unit(4)}`, lineHeight: 1 };
+
+/** Every other row a shade lighter: #161616 in the game's screenshots, the other rows its box's body (#0a0a0a). */
+const STRIPE: CSSProperties = { background: 'var(--poe2-tooltip-panel-stripe, #161616)' };
+
+/** The icon square (or a further skill's branch line) and the name, 7 units apart. */
+const PANEL_ROW: CSSProperties = { display: 'flex', alignItems: 'center', gap: unit(7) };
+
+/** A further skill under its row, on its branch line where the icon square would be, as one more row. */
+const PANEL_GRANTED: CSSProperties = { ...PANEL_ROW, paddingTop: unit(4) };
+
+/** The 30-unit place of a skill's icon. */
+const PANEL_ICON: CSSProperties = {
+  position: 'relative',
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  width: unit(30),
+  height: unit(30),
+  flexShrink: 0,
+};
+
+/** The icon out to the square's line, the 26 units from its second to its twenty-eighth. */
+const PANEL_ICON_IMAGE: CSSProperties = { width: unit(26), height: unit(26), objectFit: 'cover' };
+
+/**
+ * The frame round the icon, on its edge pixel, where the game's square (`SupportableSkillIconBg`) has its line, 2 units
+ * in. The game draws it in the colour of the skill's name (its screenshots: both `#847b61`), not the square's own dark
+ * gold, so it takes the name's colour.
+ */
+const ICON_FRAME: CSSProperties = { position: 'absolute', inset: unit(2), border: `${unit(1)} solid`, pointerEvents: 'none' };
+
+/** Without the game's square, the icon takes it all. */
+const PANEL_ICON_IMAGE_PLAIN: CSSProperties = { width: '100%', height: '100%', objectFit: 'cover' };
+
+/**
+ * The frame round the whole tooltip (`HoverFrameGem`, 60 x 60) in nine slices of 17 units: its soft shadow outside the
+ * tooltip, its line on the tooltip's edge, its middle open.
+ */
+const BORDER: CSSProperties = {
+  position: 'absolute',
+  inset: 0,
+  pointerEvents: 'none',
+  borderStyle: 'solid',
+  borderWidth: 0,
+  borderImageSlice: 17,
+  borderImageWidth: unit(17),
+  borderImageOutset: `var(--poe2-tooltip-border-outset, ${unit(13)})`,
+  borderImageRepeat: 'stretch',
+};
 
 /** The game's inline image in a line (`<<support_context_spell>>`), as tall as the text. */
 const INLINE_IMAGE: CSSProperties = { height: '1em', width: 'auto', verticalAlign: '-0.1em' };
