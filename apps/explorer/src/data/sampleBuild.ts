@@ -1,3 +1,4 @@
+import { panelSkill } from '@poe2-toolkit/gem-extractor/skill-types';
 import type { PanelSkill } from '@poe2-toolkit/gem-extractor/skill-types';
 import type { GemSource } from './gemBundle';
 
@@ -25,26 +26,7 @@ export const SAMPLE_SKILLS: readonly { gem: string; supports?: readonly string[]
   { gem: 'SkillGemContagion' },
 ];
 
-/**
- * The sample skills as gem-extractor's `supportPanel` reads them: each gem's types, the further skills it and its
- * supports grant, and its supports' rules. A key the data does not have is left out.
- */
+/** The sample skills as gem-extractor's `supportPanel` reads them, each read by its `panelSkill`. A key the data does not have is left out. */
 export function samplePanelSkills(source: GemSource, skills = SAMPLE_SKILLS): PanelSkill[] {
-  return skills.flatMap(({ gem: key, supports = [] }) => {
-    const gem = Object.hasOwn(source.gems, key) ? source.gems[key]! : undefined;
-
-    if (!gem) {
-      return [];
-    }
-
-    const socketed = supports.filter((support) => Object.hasOwn(source.gems, support));
-
-    return [{
-      name: gem.name,
-      icon: gem.icon,
-      skillTypes: gem.skillTypes,
-      grantedSkills: [key, ...socketed].flatMap((owner) => source.scaling[owner]?.grantedSkills ?? []),
-      supports: socketed.flatMap((support) => source.gems[support]!.supportRule ?? []),
-    }];
-  });
+  return skills.flatMap(({ gem, supports = [] }) => panelSkill(source, gem, supports) ?? []);
 }
