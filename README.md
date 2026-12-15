@@ -16,7 +16,7 @@ not even as test fixtures.
     <img src="https://github.com/rajtik76/poe2-toolkit/releases/download/tree-react-v2.3.0/explorer-demo.gif" alt="poe2-toolkit Explorer: the passive tree and the class hub, each object at every stage with the code that gets it" width="720">
   </a>
   <br>
-  The <b>Explorer</b> shows every node, class and ascendancy as the extractor, the core and the scene see it,
+  The <b>Explorer</b> shows what the packages produce for the passive tree, classes, gems and tooltips, stage by stage,
   with the code that gets it. Used in production by <a href="#used-by">exile2exile</a>: <a href="https://poe2.rajtik.com/tree">poe2.rajtik.com/tree</a>
 </p>
 
@@ -36,8 +36,8 @@ This toolkit fills that gap as **libraries, not an app**:
   extractors.
 - **Headless core, thin view.** The dependency-free `tree-core` computes a
   positioned scene. Use `tree-react` for drawing, pan, zoom and clicks, or draw
-  the same scene in your own framework. The toolkit includes the only
-  framework-agnostic Path of Exile 2 passive tree renderer on npm.
+  the same scene in your own framework: a framework-agnostic scene engine with a
+  React renderer on top.
 - **Typed and tested.** Real TypeScript types and golden / characterization tests
   against the live format, published to npm under semver.
 
@@ -78,7 +78,8 @@ await writeFile('./public/data.json', JSON.stringify(data));
 
 Run this once per game patch and serve the result like any other static asset.
 The first run for a patch downloads the game files it reads into `cacheDir`,
-about 600 MB for the tree; a second run reads them from there.
+several hundred MB for the tree (about 600 MB on patch 1.0.0.4.3); a second run
+reads them from there.
 
 ### 2. Render it
 
@@ -166,13 +167,10 @@ the extractors.
 own reference viewer, the [`explorer`](./apps/explorer) app. It shows what the
 packages produce, raw: every passive node, class and ascendancy at each stage
 (the extractor's export, the core's data, the placed scene), every gem with its
-requirements, per-level scaling and icons, the calls that get it, and how it
-works, with links into the docs and the source. It is rebuilt from
+requirements, per-level scaling and icons, every tooltip the game draws for a
+node, a gem or an augment, the calls that get it, and how it works, with links
+into the docs and the source. It is rebuilt from
 this repository on every push and for every new game patch.
-
-A running instance of the passive tree built from these packages is also live at
-**[poe2.rajtik.com/tree](https://poe2.rajtik.com/tree)**, the same `@poe2-toolkit/*`
-core and React renderer in a real app.
 
 The same site also runs a **public patch webhook**: subscribe a URL and you get a
 signed `POST` the moment a new Path of Exile 2 client version is detected on GGG's
@@ -224,18 +222,24 @@ published to npm.
 ## How it fits together
 
 ```
-                    @poe2-toolkit/ggpk          fetch + decode GGPK / patch server
-                          |                     (GgpkSource: table() / file())
+                    @poe2-toolkit/patch-version     the patch the CDN serves now
+                          |
+                          v
+                    @poe2-toolkit/ggpk              fetch + decode GGPK / patch server
+                          |                         (GgpkSource: table() / file(), exportTables)
         +-----------+-----------+-----------+-----------+-----------+
         v           v           v           v           v           v
      tree-       item-       gem-        rune-        mod-       tooltip-     extraction: data in, typed data out
    extractor   extractor   extractor   extractor    extractor   extractor
-        |                                                           |
-        v                                                           v
-   tree-core  -->  tree-react                                  tooltip-core  -->  tooltip-react
-        |                                                           ^
-        +-----------------------------------------------------------+
-                         a node in, its tooltip out              rendering: data in, pixels out
+        |                       |           |                       |
+        v                       |           |                       |
+   tree-core  -->  tree-react   |           |                       |      rendering: data in, pixels out
+        |                       |           |                       |
+        |  a node               |  a gem    |  an augment           |  colours, popups, art
+        +-----------------------+-----------+-----------------------+
+                                            |
+                                            v
+                                      tooltip-core  -->  tooltip-react
 ```
 
 Acquisition happens once, in `@poe2-toolkit/ggpk`. Every extractor reads from the same
