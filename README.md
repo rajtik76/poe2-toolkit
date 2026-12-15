@@ -35,9 +35,10 @@ This toolkit fills that gap as **libraries, not an app**:
   package releases. When a patch lands, refresh your local tables and rerun the
   extractors.
 - **Headless core, any view.** The dependency-free `tree-core` computes a
-  positioned scene, and any framework can draw it: React, Vue, Svelte, Angular
-  or plain canvas. `tree-react` is the React renderer the project uses, and an
-  example of how little a view has to do. The same holds for tooltips:
+  positioned scene, and any framework can draw it (React, Vue, Svelte, Angular,
+  plain canvas...): nothing in the core is React-specific. `tree-react` is the
+  React renderer the project uses, and an example of how little a view has to
+  do. The same holds for tooltips:
   `tooltip-core` is the data, `tooltip-react` one way to draw it.
 - **Typed and tested.** Real TypeScript types and golden / characterization tests
   against the live format, published to npm under semver.
@@ -171,8 +172,8 @@ packages produce, raw: every passive node, class and ascendancy at each stage
 (the extractor's export, the core's data, the placed scene), every gem with its
 requirements, per-level scaling and icons, every tooltip the game draws for a
 node, a gem or an augment, the calls that get it, and how it works, with links
-into the docs and the source. It is rebuilt from
-this repository on every push and for every new game patch.
+into the docs and the source. It is rebuilt from this repository on every push
+and for every new game patch.
 
 The same site also runs a **public patch webhook**: subscribe a URL and you get a
 signed `POST` the moment a new Path of Exile 2 client version is detected on GGG's
@@ -228,7 +229,7 @@ published to npm.
                           |
                           v
                     @poe2-toolkit/ggpk              fetch + decode GGPK / patch server
-                          |                         (GgpkSource: table() / file(), exportTables)
+                          |                         (exportTables; GgpkSource: table() / file())
         +-----------+-----------+-----------+-----------+-----------+
         v           v           v           v           v           v
      tree-       item-       gem-        rune-        mod-       tooltip-     extraction: data in, typed data out
