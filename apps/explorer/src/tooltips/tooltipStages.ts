@@ -1,5 +1,5 @@
 import { buildTooltip } from '@poe2-toolkit/tooltip-core';
-import type { AnointmentItem, Keyword, Line, SectionStyle, Tooltip, TooltipData, TooltipInput, TooltipNode, TooltipTab } from '@poe2-toolkit/tooltip-core';
+import type { AnointmentItem, Keyword, Line, SectionStyle, Tooltip, TooltipData, TooltipInput, TooltipTab } from '@poe2-toolkit/tooltip-core';
 import { classifyNode, shownNode } from '@poe2-toolkit/tree-core';
 import type { TreeData } from '@poe2-toolkit/tree-core';
 import type { GemSource } from '../data/gemBundle';
@@ -11,7 +11,7 @@ import type { TooltipPick } from './urlState';
 export interface TooltipStages {
   title: string;
   badges: string[];
-  /** What buildTooltip is given: the fields of a node it reads, or a keyword id. */
+  /** What buildTooltip is given: the node as a build shows it, a gem's entries, an augment, or a keyword id. */
   input: TooltipInput;
   tooltip: Tooltip;
   /** The parts of tooltips.json the tooltip draws with. */
@@ -21,28 +21,6 @@ export interface TooltipStages {
     art: string[];
     anointments: AnointmentItem[];
   };
-}
-
-/** The fields of a node a tooltip reads (TooltipNode), the ones it has, in a stable order. */
-const NODE_FIELDS = [
-  'name',
-  'nameMarkup',
-  'stats',
-  'statsMarkup',
-  'flavourText',
-  'recipe',
-  'isNotable',
-  'isKeystone',
-  'isJewelSocket',
-  'isMastery',
-  'isAttribute',
-  'isAscendancyStart',
-  'ascendancyName',
-  'classesStart',
-] as const satisfies readonly (keyof TooltipNode)[];
-
-export function tooltipNode(node: TooltipNode): TooltipNode {
-  return Object.fromEntries(NODE_FIELDS.flatMap((field) => (node[field] === undefined ? [] : [[field, node[field]]]))) as unknown as TooltipNode;
 }
 
 /**
@@ -112,7 +90,7 @@ export function tooltipStages(
     return null;
   }
 
-  const input: TooltipInput = { kind: 'node', node: tooltipNode(node) };
+  const input: TooltipInput = { kind: 'node', node };
   const tooltip = buildTooltip(input, tooltips);
 
   return withUse({ title: node.name, badges: [classifyNode(node), String(pick.skill)], input }, tooltip, tooltips);

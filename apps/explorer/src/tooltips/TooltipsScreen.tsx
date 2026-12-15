@@ -17,7 +17,7 @@ import { ToggleChip } from '../ui/ToggleChip';
 import { useDebounced } from '../ui/useDebounced';
 import { PanArea } from './PanArea';
 import { TooltipPanel } from './TooltipPanel';
-import { augmentChips, augmentRows, augmentSlots, gemChips, gemRows, keywordRows, nodeRows, ofKinds, rowKinds } from './tooltipQuery';
+import { augmentChips, augmentRows, gemChips, gemRows, keywordRows, nodeRows, ofKinds, rowKinds } from './tooltipQuery';
 import type { TooltipRow } from './tooltipQuery';
 import { TOOLTIP_LISTS, TooltipSidebar } from './TooltipSidebar';
 import type { TooltipList } from './TooltipSidebar';
@@ -161,7 +161,7 @@ export function TooltipsScreen({ tree, tooltips, base, gems, onWantGems, runes, 
     } else if (row.kind === 'augment') {
       // Another augment keeps the options picked, and the slot where it has lines for it.
       const was = pick?.kind === 'augment' ? pick : null;
-      const slot = was?.slot != null && augmentSlots(runes.source!.runes[row.id]!).includes(was.slot) ? was.slot : null;
+      const slot = was?.slot != null && Object.hasOwn(runes.source!.runes[row.id]!.slotClasses, was.slot) ? was.slot : null;
 
       choose({ kind: 'augment', name: row.id, socketed: was?.socketed ?? false, bonded: was?.bonded ?? false, slot });
     } else if (row.kind === 'gem') {
@@ -176,7 +176,8 @@ export function TooltipsScreen({ tree, tooltips, base, gems, onWantGems, runes, 
     }
   };
   const augment = pick?.kind === 'augment' && runes.source !== null && Object.hasOwn(runes.source.runes, pick.name) ? runes.source.runes[pick.name] : undefined;
-  const slots = augment ? augmentSlots(augment) : [];
+  // The slots the augment's lines name, as the player reads them: what tooltip-core's socketed.slots takes.
+  const slots = augment ? Object.keys(augment.slotClasses) : [];
   const levels =
     pick?.kind === 'gem' && gems.source !== null ? levelsOf(gems.source.scaling[pick.key], gems.source.requirements[pick.key]) : [];
 

@@ -9,8 +9,8 @@ import { gemTooltipArtUrl, gemTooltipInput } from '../src/data/gemTooltip';
 import { loadRuneSource } from '../src/data/runeBundle';
 import { loadTooltipSource, tooltipArtUrl } from '../src/data/tooltipBundle';
 import { tooltipCode } from '../src/tooltips/tooltipCode';
-import { augmentChips, augmentRows, augmentSlots, gemChips, gemRows, keywordRows, nodeRows } from '../src/tooltips/tooltipQuery';
-import { tooltipNode, tooltipStages } from '../src/tooltips/tooltipStages';
+import { augmentChips, augmentRows, gemChips, gemRows, keywordRows, nodeRows } from '../src/tooltips/tooltipQuery';
+import { tooltipStages } from '../src/tooltips/tooltipStages';
 import { nodeTooltipHref, pickId, readTooltipPick, withTooltipPick } from '../src/tooltips/urlState';
 import { placeHoverTooltip } from '../src/tree/hoverPlacement';
 import { byText, change, click, flush, layOutStage, render } from './dom';
@@ -146,9 +146,6 @@ describe('augment tooltips', () => {
     const runes = runesJson();
 
     expect(augmentChips(runes)).toEqual(['Rune', 'Soul Core', 'Idol']);
-    // A slot only a bonded line names is one too.
-    expect(augmentSlots(runes['Desert Rune']!)).toEqual(['Martial Weapon', 'Armour', 'Boots']);
-    expect(augmentSlots(runes['Idol of Maxarius']!)).toEqual(['Sceptres']);
     expect(augmentRows(runes, '').map((row) => [row.name, row.detail])).toEqual([
       ["Atmohua's Soul Core of Retreat", 'Soul Core'],
       ['Desert Rune', 'Rune'],
@@ -301,7 +298,7 @@ describe('tooltip queries and stages', () => {
     expect(stages.badges).toEqual(['notable', '200']);
     expect(stages.input).toEqual({
       kind: 'node',
-      node: tooltipNode(data.nodes[200]!),
+      node: data.nodes[200],
     });
     expect(Object.keys(stages.used.colours)).toEqual(['skillpopuptitle', 'magic']);
     expect(Object.keys(stages.used.keywords)).toEqual(['Movement']);
@@ -362,10 +359,6 @@ describe('tooltip queries and stages', () => {
       '/d/gems/icons/Art/Icon.png',
       '/d/tooltips/icons/Art/GemTitle.png',
     ]);
-  });
-
-  it('keeps only the fields of a node a tooltip reads', () => {
-    expect(tooltipNode(tree().nodes[300]!)).toEqual({ name: 'Life', stats: ['+10 to maximum Life'] });
   });
 
   it('writes the calls for a node and for a keyword', () => {

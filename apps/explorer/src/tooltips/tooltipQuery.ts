@@ -1,5 +1,5 @@
 import type { Gem } from '@poe2-toolkit/gem-extractor';
-import type { Rune, RuneData } from '@poe2-toolkit/rune-extractor';
+import type { RuneData } from '@poe2-toolkit/rune-extractor';
 import type { TooltipData } from '@poe2-toolkit/tooltip-core';
 import { classifyNode, overrideTargetIds } from '@poe2-toolkit/tree-core';
 import type { NodeKind, TreeData } from '@poe2-toolkit/tree-core';
@@ -80,13 +80,6 @@ export function gemRows(gems: Record<string, Gem>, query: string, chips: Readonl
     .filter(([key, gem]) => needle === '' || gem.name.toLowerCase().includes(needle) || key.toLowerCase().includes(needle))
     .map(([key, gem]): TooltipRow => ({ key: `gem-${key}`, name: gem.name, kind: 'gem', id: key }))
     .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
-}
-
-/** The slots an augment's lines name, its bonded ones too, as the player reads them ("Martial Weapon", "Helmets"), in their order. */
-export function augmentSlots(rune: Rune): string[] {
-  const shown = [...rune.effectsMarkup, ...rune.bondedMarkup].map((line) => line.replace(/\[([^\]|]*\|)?([^\]]*)\]/g, '$2'));
-
-  return [...new Set(shown.flatMap((line) => (line.includes(': ') ? [line.slice(0, line.indexOf(': '))] : [])))];
 }
 
 /** The augment list's chips: each type the augments have ("Rune", "Soul Core", "Idol", ...), in the order they first appear. */
