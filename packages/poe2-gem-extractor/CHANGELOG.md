@@ -4,7 +4,7 @@ All notable changes to `@poe2-toolkit/gem-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [2.10.0] - 2026-12-15
 
 ### Added
 
@@ -24,12 +24,11 @@ versions follow [Semantic Versioning](https://semver.org/).
 - `buildGems` needs five more tables and two more `SkillGems` columns. A
   caller that decodes the tables itself must add them: the tables
   `PassiveSkills` (`GrantedSkill`), `ModGrantedSkills` (`Skill`),
-  `ItemInherentSkills` (`SkillsGranted`), `CharacterMeleeSkills` (`MainHand`, `OffHand`,
-  `SkillGems`)
-  and `Expedition2Recipes` (`Reward`), now in `GGPK_TABLES`, and
-  `SkillGems.CraftingTypes` and `BaseSkillGem`. Without a table the source
-  throws reading it; without a column `buildGems` throws, rather than mark every
-  gem as one the game no longer gives.
+  `ItemInherentSkills` (`SkillsGranted`), `CharacterMeleeSkills` (`MainHand`,
+  `OffHand`, `SkillGems`) and `Expedition2Recipes` (`Reward`), now in
+  `GGPK_TABLES`, and `SkillGems.CraftingTypes` and `BaseSkillGem`. Without a
+  table the source throws reading it; without a column `buildGems` throws,
+  rather than mark every gem as one the game no longer gives.
 
 ## [2.9.0] - 2026-12-15
 
