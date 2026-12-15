@@ -31,6 +31,7 @@ const DATA: TooltipData = {
   },
   strings: {},
   images: {},
+  frames: {},
 };
 
 const line = (text: string) => [{ text, colour: 'magic' }];
@@ -452,6 +453,21 @@ describe('TooltipView pin button', () => {
     draw();
     expect(q('.poe2-tooltip__pin').getAttribute('aria-label')).toBe('Close');
     expect(q('.poe2-tooltip__pin img').getAttribute('src')).toBe('/art/close.png');
+  });
+
+  it('keeps a click inside the tooltip from reaching what it sits in', () => {
+    const outer = vi.fn();
+
+    act(() =>
+      root.render(
+        <div onClick={outer}>
+          <TooltipView tooltip={NODE} data={DATA} artUrl={artUrl} pin={{ pinned: false, onToggle: () => {} }} />
+        </div>,
+      ),
+    );
+    act(() => q('.poe2-tooltip__pin').click());
+
+    expect(outer).not.toHaveBeenCalled();
   });
 
   it('draws no button without the pin prop', () => {

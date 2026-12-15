@@ -75,6 +75,9 @@ export function TooltipView({ tooltip, data, artUrl, children, className, pin }:
     <div
       className={className ? `poe2-tooltip ${className}` : 'poe2-tooltip'}
       data-frame={tooltip.frame ?? undefined}
+      // A click on the pin, a tab or a linked word is the tooltip's own: it must not reach what the tooltip sits in (an
+      // item tile that opens on click), through a portal too, where React still bubbles it to the component's parents.
+      onClick={(event) => event.stopPropagation()}
       style={{
         ...ROOT,
         ...(tooltip.banner ? BANNER_WIDTH : {}),

@@ -89,6 +89,10 @@ The `pin` prop draws the button in the top-right corner with the game's art
 button. Alt keeps its keydown from the browser, which would otherwise move the
 focus to the menu bar on Windows and Linux.
 
+A click inside the tooltip (the pin, a tab, a linked word) stops there: it does
+not bubble to what the tooltip sits in, an item tile that opens on click, even
+through a React portal.
+
 ## Tabs
 
 A gem with several skills, or a skill with several stat sets, comes with
@@ -140,8 +144,9 @@ names: `poe2-tooltip__header`, `__title`, `__subtitle`, `__icon`, `__anointment`
 `__pin`, `__body`, `__section`, `__line`, `__gap`, `__separator`, `__tabs`,
 `__tablist`, `__tab`, `__tabpanel`, `__image` (an inline image in a line),
 `__keyword`, `__popup`, `__anointment-name`.
-The game sets a gem's tooltip in Fontin SmallCaps throughout; set
-`--poe2-tooltip-font` for `[data-frame=gem]` to match it.
+The game sets a gem's and an item's tooltip (an augment's, `data-frame=item`)
+in Fontin SmallCaps throughout; set `--poe2-tooltip-font` for `[data-frame=gem]`
+and `[data-frame=item]` to match it.
 
 ## License
 

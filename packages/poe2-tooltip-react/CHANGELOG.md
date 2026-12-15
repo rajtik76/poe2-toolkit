@@ -4,6 +4,14 @@ All notable changes to `@poe2-toolkit/tooltip-react` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- A click inside the tooltip (the pin, a tab, a linked word) no longer bubbles
+  to what the tooltip sits in: in a planner it opened the item tile under it,
+  through a portal too, as React bubbles events to the component's parents.
+
 ## [0.2.0] - 2026-12-14
 
 ### Added
