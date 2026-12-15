@@ -16,7 +16,7 @@
 // for the extractors.
 
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -25,8 +25,6 @@ const REPO_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 const EXTRACT_DIR = process.env.POE2_GGPK_EXTRACT ?? join(REPO_ROOT, '.ggpk-extract');
 const DATA_DIR = join(APP_DIR, 'public/data');
 const TREE_CLI = join(REPO_ROOT, 'node_modules/.bin/poe2-tree-extract');
-
-const allowCacheReset = process.argv.includes('--allow-cache-reset');
 
 function fail(message) {
   console.error(message);
@@ -43,17 +41,6 @@ if (!existsSync(configPath)) {
 const { patch } = JSON.parse(readFileSync(configPath, 'utf8'));
 const tablesDir = join(EXTRACT_DIR, 'tables/English');
 const cacheDir = join(EXTRACT_DIR, '.cache');
-
-// The bundle loader deletes the whole cache when it has no folder for the requested patch. Refuse rather than throw
-// away hundreds of MB that would have to come back from the CDN; a build server with a fresh cache passes the flag.
-const cached = existsSync(cacheDir) ? readdirSync(cacheDir) : [];
-
-if (cached.length > 0 && !cached.includes(patch) && !allowCacheReset) {
-  fail(
-    `The bundle cache holds ${cached.join(', ')}, not ${patch}. Opening it would wipe it.\n` +
-      'Re-run setup.mjs for the live patch, or pass --allow-cache-reset to download it again.',
-  );
-}
 
 if (!existsSync(TREE_CLI)) {
   fail('poe2-tree-extract not found. Run "npm run build" from the repo root first.');

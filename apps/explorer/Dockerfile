@@ -33,11 +33,12 @@ RUN npm run build:tree && npm run build -w @poe2-toolkit/gem-extractor \
 
 # The GGPK tables the tree, gem, tooltip and rune extractors read, decoded for the live patch into .ggpk-extract/, then
 # the tree, the gems, the tooltip data with their art and the augments into public/data/.
-# setup.mjs keeps the tables when they are already for the live patch; the extract reads the bundles it has and
-# resets the cache only for a new patch, which the flag allows. The cache is locked, so two builds never share it.
+# setup.mjs keeps the tables when they are already for the live patch. For a new patch its table export starts the
+# bundle cache over; the extract then reads the bundles that are there and downloads only the ones it is missing. The
+# cache is locked, so two builds never share it.
 RUN --mount=type=cache,id=poe2-explorer-ggpk,target=/repo/.ggpk-extract,sharing=locked \
     node scripts/golden-fixtures/setup.mjs --tables-from @poe2-toolkit/tree-extractor,@poe2-toolkit/gem-extractor,@poe2-toolkit/tooltip-extractor,@poe2-toolkit/rune-extractor \
-    && npm run data -w @poe2-toolkit/explorer -- --allow-cache-reset
+    && npm run data -w @poe2-toolkit/explorer
 
 # public/data/ is in .dockerignore, so this keeps the data the extract wrote.
 COPY apps/explorer apps/explorer

@@ -32,10 +32,6 @@ npm run dev -w @poe2-toolkit/explorer
 (`POE2_GGPK_EXTRACT` overrides the path). On a fresh machine run
 `node scripts/golden-fixtures/setup.mjs` from the repo root first.
 
-The script refuses to run when the bundle cache is not empty and has no folder
-for the tables' patch. A build server with a disposable cache passes
-`--allow-cache-reset`.
-
 The toolkit packages resolve from their `src/`, so a library change shows here
 at once, without a build or a release.
 
