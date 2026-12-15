@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { MouseEvent, PointerEvent, ReactNode } from 'react';
+import type { MouseEvent, PointerEvent as ReactPointerEvent, ReactNode } from 'react';
 
 export interface Offset {
   x: number;
@@ -43,7 +43,8 @@ export function PanArea({ children }: { children: ReactNode }) {
   const [offset, setOffset] = useState(CENTRE);
   const [dragging, setDragging] = useState(false);
   const offsetRef = useRef(CENTRE);
-  const drag = useRef<{ pointer: number; x: number; y: number; from: Offset; moved: boolean } | null>(null);
+  // Stops following the press in progress, if there is one.
+  const release = useRef<(() => void) | null>(null);
   // A drag ends in a click on whatever it let go over: that click is swallowed.
   const swallowClick = useRef(false);
 
@@ -75,41 +76,57 @@ export function PanArea({ children }: { children: ReactNode }) {
     return () => area.removeEventListener('wheel', onWheel);
   }, [panTo]);
 
-  const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
+  useEffect(() => () => release.current?.(), []);
+
+  // A press is followed on the window, not by capturing the pointer: the word under the pointer keeps its hover (and its
+  // open popup) while the tooltip moves along with it, and a drag goes on past the stage's edge.
+  const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     swallowClick.current = false;
 
     if (event.button !== 0) {
       return;
     }
 
-    drag.current = { pointer: event.pointerId, x: event.clientX, y: event.clientY, from: offsetRef.current, moved: false };
-  };
-  const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
-    const press = drag.current;
-
-    if (press === null || press.pointer !== event.pointerId) {
-      return;
-    }
-
-    const dx = event.clientX - press.x;
-    const dy = event.clientY - press.y;
-
-    if (!press.moved) {
-      if (Math.hypot(dx, dy) < DRAG_THRESHOLD) {
+    release.current?.();
+    const press = { pointer: event.pointerId, x: event.clientX, y: event.clientY, from: offsetRef.current, moved: false };
+    const move = (moved: PointerEvent) => {
+      if (moved.pointerId !== press.pointer) {
         return;
       }
 
-      press.moved = true;
-      setDragging(true);
-      event.currentTarget.setPointerCapture(event.pointerId);
-    }
+      const dx = moved.clientX - press.x;
+      const dy = moved.clientY - press.y;
 
-    panTo({ x: press.from.x + dx, y: press.from.y + dy });
-  };
-  const onPointerEnd = () => {
-    swallowClick.current = drag.current?.moved ?? false;
-    drag.current = null;
-    setDragging(false);
+      if (!press.moved) {
+        if (Math.hypot(dx, dy) < DRAG_THRESHOLD) {
+          return;
+        }
+
+        press.moved = true;
+        setDragging(true);
+      }
+
+      panTo({ x: press.from.x + dx, y: press.from.y + dy });
+    };
+    const end = (ended: PointerEvent) => {
+      if (ended.pointerId !== press.pointer) {
+        return;
+      }
+
+      swallowClick.current = press.moved;
+      setDragging(false);
+      release.current!();
+    };
+
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', end);
+    window.addEventListener('pointercancel', end);
+    release.current = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', end);
+      window.removeEventListener('pointercancel', end);
+      release.current = null;
+    };
   };
   const onClickCapture = (event: MouseEvent) => {
     if (swallowClick.current) {
@@ -129,9 +146,6 @@ export function PanArea({ children }: { children: ReactNode }) {
       ref={areaRef}
       className={dragging ? 'tooltip-pan dragging' : 'tooltip-pan'}
       onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
-      onPointerUp={onPointerEnd}
-      onPointerCancel={onPointerEnd}
       onClickCapture={onClickCapture}
       onDoubleClick={onDoubleClick}
     >

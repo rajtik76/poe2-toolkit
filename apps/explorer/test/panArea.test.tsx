@@ -2,7 +2,7 @@ import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PanArea, clampOffset } from '../src/tooltips/PanArea';
 import type { Offset } from '../src/tooltips/PanArea';
-import { layOutStage, render, translation } from './dom';
+import { layOutStage, render, translation, unmountAll } from './dom';
 
 const rect = (left: number, top: number, width: number, height: number) => new DOMRect(left, top, width, height);
 
@@ -10,7 +10,6 @@ const offsetOf = (host: HTMLElement): Offset => translation(host.querySelector<H
 
 beforeEach(() => {
   layOutStage();
-  Element.prototype.setPointerCapture = vi.fn();
 });
 
 afterEach(() => {
@@ -74,9 +73,8 @@ describe('PanArea', () => {
     pointer(button, 'pointermove', 160, 130);
     expect(offsetOf(host)).toEqual({ x: 60, y: 30 });
     expect(area.classList.contains('dragging')).toBe(true);
-    expect(Element.prototype.setPointerCapture).toHaveBeenCalledWith(1);
-    // Past the stage, it stops with the frame's edge still in.
-    pointer(button, 'pointermove', 5000, 130);
+    // Past the stage, followed on the window, it stops with the frame's edge still in.
+    pointer(document.body, 'pointermove', 5000, 130);
     expect(offsetOf(host)).toEqual({ x: 452, y: 30 });
 
     pointer(button, 'pointerup', 5000, 130);
@@ -107,7 +105,10 @@ describe('PanArea', () => {
 
     pointer(button, 'pointerdown', 100, 100);
     pointer(button, 'pointermove', 200, 200, { pointerId: 2 });
+    pointer(button, 'pointerup', 200, 200, { pointerId: 2 });
     expect(offsetOf(host)).toEqual({ x: 0, y: 0 });
+    // The press is still followed: a second one replaces it.
+    pointer(button, 'pointerdown', 100, 100);
     pointer(button, 'pointercancel', 100, 100);
     pointer(button, 'pointermove', 200, 200);
     expect(offsetOf(host)).toEqual({ x: 0, y: 0 });
@@ -156,4 +157,14 @@ describe('PanArea', () => {
     expect(offsetOf(host)).toEqual({ x: 0, y: 0 });
   });
 
+
+  it('stops following a press when it goes mid-drag', () => {
+    const { button } = mount();
+    const removed = vi.spyOn(window, 'removeEventListener');
+
+    pointer(button, 'pointerdown', 100, 100);
+    pointer(button, 'pointermove', 200, 100);
+    unmountAll();
+    expect(removed.mock.calls.map(([type]) => type)).toEqual(expect.arrayContaining(['pointermove', 'pointerup', 'pointercancel']));
+  });
 });
