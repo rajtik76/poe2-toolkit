@@ -51,7 +51,8 @@ export function gemsJson(): Record<string, Gem> {
       lineage: true,
       families: [{ id: 'FireDamage', name: 'Fire Damage' }, { id: 'Ignite', name: 'Ignite' }],
       flavourText: 'Fire remembers.\nAnd so do I.',
-      req: { str: 100, dex: 0, int: 0, level: 1 },
+      // A lineage support: its own level, which its tooltip shows.
+      req: { str: 100, dex: 0, int: 0, level: 65 },
       supportRequirement: { str: 5, dex: 0, int: 0 },
       supportRule: { requires: ['Attack'], excludes: ['Triggered', 'Vaal', 'AND'], adds: ['Fire'], addsMinion: [], gemsOnly: false, ignoreMinionTypes: false },
     }),
