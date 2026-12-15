@@ -84,7 +84,15 @@ The rest of this section is the shape and the rules the types alone don't tell y
     "Armour: +20 to maximum Life",
     "Armour: +20 to maximum Mana"
   ],
-  "icon": "Art/2DItems/Currency/Runes/FireRune.dds"
+  "icon": "Art/2DItems/Currency/Runes/FireRune.dds",
+  "type": "Rune",
+  "typeMarkup": "[Rune|Rune]",
+  "limit": null,
+  "stackSize": 10,
+  "description": null,
+  "extraDescription": null,
+  "flavourText": null,
+  "socketBound": false
 }
 ```
 
@@ -101,6 +109,50 @@ The rest of this section is the shape and the rules the types alone don't tell y
   `"<slot>: <rendered stat>"` form; empty when the rune has none.
 - **`icon`** is the raw GGPK DDS path of the soul core base's art (`null` if none),
   decoded to PNG by `buildRuneIcons`.
+- **`effectsMarkup`** and **`bondedMarkup`** are the lines as the game's own
+  tooltip writes them: keyword links kept (`All Equipment: +6 to
+  [Dexterity|Dexterity]`, the slot's links too), and the slot named as the game
+  names it. Where a category has no display, the game names it by the item
+  classes it targets, not by its id: `Helmets: ...` where `effects` reads
+  `Helmet: ...` (checked against the game). A tooltip reads a link's key to
+  underline the word and open its popup.
+- **`slotClasses`** maps each slot the lines name, as `effectsMarkup` writes it
+  without its links (`Helmets`, `Wand or Staff`), to the item classes it
+  applies to: `ItemClasses.Id`, the same as item-extractor's `itemClass`
+  (`{ "Wand or Staff": ["Wand", "Staff"], "Helmets": ["Helmet"] }`), from
+  `SoulCoreStatCategories.TargetItemClasses`. The game's data names no classes
+  for `All Equipment`, `Armour` and `Martial Weapon`: their lists are empty,
+  and which items they cover is the caller's call. With it a planner picks the
+  slots of an item an augment is socketed in (tooltip-core's
+  `socketed: { slots }`).
+- **`slotIds`** maps the same keys to the category's `SoulCoreStatCategories.Id`
+  (`"Weapon": "Martial Or Caster Weapon"`, `"Helmets": "Helmet"`): a key that
+  does not change with the shown text, for a caller that keeps its own rules for
+  the slots the data maps to no classes.
+- **`type`** is the augment's kind as the player reads it: `Rune`, `Soul Core`,
+  `Idol`, `Abyssal Eye` (the gazes) or `Congealed Mist` (`Raven-Touched Shard`).
+  `typeMarkup` keeps the link. Go by this field, not the name: 18 idols have a
+  `Talisman` base id, and the unique augments name no kind at all.
+- **`limit`** is how many of the augment an item may hold, or `null` when there
+  is no limit: `count`, and `label`, what the game writes after "Limited to"
+  (`1`, or `1 Ancient Augment` for the unique augments; `labelMarkup` keeps its
+  link).
+- **`stackSize`** is the base's stack size (10 or 1), or `null` for the unique
+  augments, which are no currency items.
+- **`description`** is the augment's own text, worded for the slots it fits:
+  `Place into an empty Augment Socket in a Body Armour or a Focus to apply its
+  effect to that item. ...`. It comes from `SoulCores.Description`, else from
+  the base's `CurrencyItems.Description`, and is `null` when neither has one
+  (80 augments in 1.0.0.3.3, such as `Desert Rune`). The game's generic text,
+  `ClientStrings.ItemDescriptionSoulCore`, is not filled in here.
+  `descriptionMarkup` keeps the `[Augment]` links.
+- **`extraDescription`** is a further line a few augments carry (`Forged by the
+  Passion of Aldur`), or `null`; `extraDescriptionMarkup` keeps its links. The
+  game does not show it on the augment's own tooltip.
+- **`flavourText`** is the base's flavour text (104 augments: the gazes, the
+  Aldur runes, `Raven-Touched Shard`, ...), lines split by `\n`, or `null`.
+- **`socketBound`** is `true` for an augment that, once socketed, cannot be
+  replaced (91 in 1.0.0.3.3); its tooltip says "Socket-bound".
 
 ### `icons`: the decoded PNGs (`RuneIconsResult`)
 
@@ -162,9 +214,27 @@ they join is mapped in
 - The three item-socket UI textures are decoded by `buildSocketIcons` from fixed
   GGG paths under `art/textures/interface/2d/2dart/uiimages/ingame/` into the same
   stable-named, skip-and-report contract.
+- The type, the limit and the description join `SoulCores` to `SoulCoreTypes`,
+  `SoulCoreLimits` and `ClientStrings2`; the stack size and most descriptions
+  come from the base's `CurrencyItems` row.
 - Cores whose name contains `DNT` (`[DNT]`, `[DNT-Unused]`) are dropped, names
   are trimmed, and a `RequiredLevel` of 0 becomes `null`. These rules follow Path
   of Building's soul-core export.
+
+### Tables and columns this needs
+
+`SoulCores` (`BaseItemType`, `RequiredLevel`, `Limit`, `Description`,
+`ExtraDescription`, `Type`, `IsSocketBound`), `SoulCoreStats` (`SoulCore`, `StatCategory`,
+`Stats`, `StatsValues`, `BondedStats`, `BondedStatsValues`),
+`SoulCoreStatCategories` (`Id`, `Display`, `TargetItemClasses`), `ItemClasses`
+(`Id`, `Name`), `SoulCoreTypes` (`Name`),
+`SoulCoreLimits` (`Limit`, `Text`), `ClientStrings2` (`Text`), `CurrencyItems`
+(`BaseItemType`, `StackSize`, `Description`), `BaseItemTypes` (`Name`,
+`ItemVisualIdentity`, `FlavourText`), `FlavourText` (`Text`), `ItemVisualIdentity`
+(`DDSFile`) and `Stats` (`Id`) are
+required - a source whose config doesn't export them will throw reading the
+missing table file. `GGPK_TABLES` lists every table the extractor reads, for a
+caller that decodes the tables itself.
 
 ## Attributions and legal
 

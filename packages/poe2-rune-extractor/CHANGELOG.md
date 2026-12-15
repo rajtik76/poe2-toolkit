@@ -4,6 +4,38 @@ All notable changes to `@poe2-toolkit/rune-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- What the game's augment tooltip shows besides the effects (#43), each in a
+  new field; the existing fields are unchanged:
+  - `type`: the augment's kind, `SoulCoreTypes.Name` ("Rune", "Soul Core",
+    "Idol", "Abyssal Eye", "Congealed Mist"); `typeMarkup` keeps its link.
+  - `limit`: `{ count, label, labelMarkup? }` from `SoulCoreLimits`, the text
+    after "Limited to" ("1", "1 Ancient Augment"); `null` when there is none.
+  - `stackSize`: `CurrencyItems.StackSize`, `null` for the unique augments.
+  - `description`: `SoulCores.Description`, else `CurrencyItems.Description`
+    ("Place into an empty Augment Socket in a Body Armour or a Focus ...");
+    `extraDescription`: `SoulCores.ExtraDescription`. Both with `*Markup`.
+  - `slotClasses`: each slot the lines name to the item classes it applies
+    to (`SoulCoreStatCategories.TargetItemClasses` -> `ItemClasses.Id`, as
+    item-extractor's `itemClass`); empty for "All Equipment", "Armour" and
+    "Martial Weapon", which the data maps to no classes.
+  - `slotIds`: each of those slots to its category's
+    `SoulCoreStatCategories.Id`, a key that does not change with the label.
+  - `flavourText`: the base's flavour text (`FlavourText`).
+  - `socketBound`: `SoulCores.IsSocketBound`.
+  - `effectsMarkup`, `bondedMarkup`: the effect lines as the game's tooltip
+    writes them, keyword links kept, the slot named as the game names it: by
+    the item classes a category targets where it has no display ("Helmets",
+    where `effects` keeps "Helmet"). Stat lines are rendered through
+    `renderBlock`'s `markup` option, so it needs `@poe2-toolkit/ggpk` `^1.8.0`.
+- `GGPK_TABLES`: the tables the extractor reads, for a caller that decodes
+  only those. It now also reads `SoulCoreTypes`, `SoulCoreLimits`,
+  `ClientStrings2`, `CurrencyItems`, `FlavourText` and `ItemClasses`, and
+  `SoulCoreStatCategories.TargetItemClasses`.
+
 ## [1.2.0] - 2026-12-12
 
 ### Changed

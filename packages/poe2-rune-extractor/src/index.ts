@@ -9,7 +9,9 @@ import type { RuneData } from './buildRunes.js';
 import { buildSocketIcons } from './buildSockets.js';
 
 export { buildRunes } from './buildRunes.js';
-export type { RuneData, Rune } from './buildRunes.js';
+export type { RuneData, Rune, RuneLimit } from './buildRunes.js';
+
+export { GGPK_TABLES } from './tables.js';
 
 export { buildRuneIcons } from './buildIcons.js';
 export type { RuneIconsResult } from './buildIcons.js';

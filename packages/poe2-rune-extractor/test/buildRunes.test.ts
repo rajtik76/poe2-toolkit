@@ -17,12 +17,14 @@ const SOCKET_DDS = {
 /** Minimal tables: a levelled core, a level-0 core, a [DNT] placeholder, an art-less core, a helmet rune with a bonded effect, and an unused [DNT-Unused] rune. */
 const TABLES: Record<string, TableRow[]> = {
   BaseItemTypes: [
-    { Name: 'Iron Soul Core', ItemVisualIdentity: 0 },
-    { Name: 'Body Soul Core', ItemVisualIdentity: 1 },
+    { Name: 'Iron Soul Core', ItemVisualIdentity: 0, FlavourText: 0 },
+    { Name: 'Body Soul Core', ItemVisualIdentity: 1, FlavourText: 9 },
     { Name: 'Dev Core [DNT]', ItemVisualIdentity: 2 },
     { Name: 'Dual Soul Core', ItemVisualIdentity: null },
     { Name: 'Rune of Memory ', ItemVisualIdentity: null },
     { Name: '[DNT-Unused] Rune of Chance', ItemVisualIdentity: null },
+    { Name: 'Bare Rune', ItemVisualIdentity: 9, FlavourText: 1 },
+    { Name: 'Odd Rune', ItemVisualIdentity: null },
   ],
   ItemVisualIdentity: [
     { DDSFile: 'Art/2DItems/SoulCores/iron.dds' },
@@ -30,19 +32,45 @@ const TABLES: Record<string, TableRow[]> = {
     { DDSFile: 'Art/2DItems/SoulCores/dev.dds' },
   ],
   SoulCores: [
-    { BaseItemType: 0, RequiredLevel: 12 },
-    { BaseItemType: 1, RequiredLevel: 0 },
+    { BaseItemType: 0, RequiredLevel: 12, Type: 0, Limit: 0 },
+    { BaseItemType: 1, RequiredLevel: 0, Type: 0, Limit: null, IsSocketBound: true },
     { BaseItemType: 2, RequiredLevel: 5 },
-    { BaseItemType: 3, RequiredLevel: 20 },
+    // A unique augment: its own description (ClientStrings2), a limit with a text, no currency row.
+    { BaseItemType: 3, RequiredLevel: 20, Type: 1, Limit: 1, Description: 0, ExtraDescription: 1 },
     { BaseItemType: 4, RequiredLevel: 50 },
     { BaseItemType: 5, RequiredLevel: 1 },
+    { BaseItemType: null },
+    // No stat rows, no level, and art that does not resolve.
+    { BaseItemType: 6 },
+    { BaseItemType: 7 },
+  ],
+  FlavourText: [{ Text: 'It reached out a long, horrific limb,\r\nand touched it. ' }, { Text: '' }],
+  SoulCoreTypes: [{ Name: '[SoulCore|Soul Core]' }, { Name: 'Rune' }],
+  SoulCoreLimits: [
+    { Limit: 1, Text: '' },
+    { Limit: 2, Text: '{0} [Ancient|Ancient Augment]' },
+  ],
+  ClientStrings2: [
+    { Text: 'Place into an empty [Augment] Socket in an Armour. ' },
+    { Text: 'Forged by the Passion of Aldur' },
+  ],
+  CurrencyItems: [
+    { BaseItemType: 0, StackSize: 10, Description: 'Place into an empty [Augment] Socket in any Equipment.' },
+    // No description of its own: the field stays null, the game's generic text is the tooltip's call.
+    { BaseItemType: 1, StackSize: 10, Description: '' },
+    { BaseItemType: 4, StackSize: 1, Description: 'Place into a Helmet.' },
+    { BaseItemType: null, StackSize: 5 },
   ],
   SoulCoreStatCategories: [
     { Id: 'All', Display: 'All Equipment' },
     { Id: 'Martial Weapon', Display: '[Martial|Martial Weapon]' },
-    // GGG leaves some displays empty; the slot then reads as the category id.
-    { Id: 'Helmet', Display: '' },
+    // GGG leaves some displays empty; the slot then reads as the category id, and in the game as its item classes.
+    { Id: 'Helmet', Display: '', TargetItemClasses: [0, 1, 9] },
+    // No display and no item classes: the id in both.
+    { Id: 'Trap', Display: '' },
   ],
+  // A class with neither id nor name is left out of both.
+  ItemClasses: [{ Id: 'Helmet', Name: 'Helmets' }, {}],
   Stats: [{ Id: 'additional_dexterity' }, { Id: 'experience_gain_+%' }, { Id: 'infusion_chance_%' }],
   SoulCoreStats: [
     { SoulCore: 0, StatCategory: 0, Stats: [0], StatsValues: [9] },
@@ -54,6 +82,10 @@ const TABLES: Record<string, TableRow[]> = {
     // Dexterity is described after experience, so the lines come out experience first.
     { SoulCore: 4, StatCategory: 2, Stats: [0, 1], StatsValues: [1, 2], BondedStats: [2], BondedStatsValues: [12] },
     { SoulCore: 5, StatCategory: 0, Stats: [0], StatsValues: [1] },
+    { SoulCore: null, StatCategory: 0, Stats: [0], StatsValues: [7] },
+    // No category, a stat that does not resolve and a value missing: the line has no slot.
+    { SoulCore: 8, StatCategory: null, Stats: [0, 99], StatsValues: [4] },
+    { SoulCore: 8, StatCategory: 3, Stats: [0], StatsValues: [2] },
   ],
 };
 
@@ -100,19 +132,43 @@ describe('buildRunes', () => {
     expect(runes['Iron Soul Core']).toEqual({
       levelRequirement: 12,
       effects: ['All Equipment: +9 to Dexterity'],
+      effectsMarkup: ['All Equipment: +9 to Dexterity'],
       bonded: [],
+      bondedMarkup: [],
+      slotClasses: { 'All Equipment': [] },
+      slotIds: { 'All Equipment': 'All' },
       icon: 'Art/2DItems/SoulCores/iron.dds',
+      type: 'Soul Core',
+      typeMarkup: '[SoulCore|Soul Core]',
+      limit: { count: 1, label: '1' },
+      stackSize: 10,
+      description: 'Place into an empty Augment Socket in any Equipment.',
+      descriptionMarkup: 'Place into an empty [Augment] Socket in any Equipment.',
+      extraDescription: null,
+      flavourText: 'It reached out a long, horrific limb,\nand touched it.',
+      socketBound: false,
     });
   });
 
-  it('labels a slot with no display by its category id, in description order, with bonded effects', async () => {
+  it("labels a slot with no display by its category id, and in the game's lines by its item classes, in description order, with bonded effects and no type", async () => {
     const runes = await buildRunes(fakeSource());
 
     expect(runes['Rune of Memory']).toEqual({
       levelRequirement: 50,
       effects: ['Helmet: 2% increased Experience gain', 'Helmet: +1 to Dexterity'],
+      effectsMarkup: ['Helmets: 2% increased Experience gain', 'Helmets: +1 to Dexterity'],
       bonded: ['Helmet: 12% chance to gain an\nadditional Infusion'],
+      bondedMarkup: ['Helmets: 12% chance to gain an\nadditional Infusion'],
+      slotClasses: { Helmets: ['Helmet'] },
+      slotIds: { Helmets: 'Helmet' },
       icon: null,
+      type: null,
+      limit: null,
+      stackSize: 1,
+      description: 'Place into a Helmet.',
+      extraDescription: null,
+      flavourText: null,
+      socketBound: false,
     });
   });
 
@@ -124,6 +180,37 @@ describe('buildRunes', () => {
       effects: ['Martial Weapon: +4 to Dexterity'],
     });
   });
+
+  it('keeps the keyword links of a slot in effectsMarkup', async () => {
+    const runes = await buildRunes(fakeSource());
+
+    expect(runes['Body Soul Core']).toMatchObject({
+      effectsMarkup: ['[Martial|Martial Weapon]: +4 to Dexterity'],
+      description: null,
+      stackSize: 10,
+      // Its flavour text row does not resolve.
+      flavourText: null,
+      socketBound: true,
+    });
+    expect(runes['Iron Soul Core']?.effectsMarkup).toEqual(runes['Iron Soul Core']?.effects);
+  });
+
+  it("reads a unique augment's own description, extra description and limit text", async () => {
+    const runes = await buildRunes(fakeSource());
+
+    expect(runes['Dual Soul Core']).toMatchObject({
+      type: 'Rune',
+      limit: { count: 2, label: '2 Ancient Augment', labelMarkup: '2 [Ancient|Ancient Augment]' },
+      stackSize: null,
+      description: 'Place into an empty Augment Socket in an Armour.',
+      descriptionMarkup: 'Place into an empty [Augment] Socket in an Armour.',
+      extraDescription: 'Forged by the Passion of Aldur',
+      effectsMarkup: ['All Equipment: +5 to Dexterity', '[Martial|Martial Weapon]: +2 to Dexterity'],
+    });
+    expect(runes['Dual Soul Core']).not.toHaveProperty('extraDescriptionMarkup');
+  });
+
+
 
   it('groups several stat categories on one core into separate prefixed lines', async () => {
     const runes = await buildRunes(fakeSource());
@@ -138,6 +225,19 @@ describe('buildRunes', () => {
     const runes = await buildRunes(fakeSource());
 
     expect(runes['Dual Soul Core']?.icon).toBeNull();
+  });
+
+  it('keeps a core with no stats, level or art, and a line with no slot', async () => {
+    const runes = await buildRunes(fakeSource());
+
+    expect(runes['Bare Rune']).toMatchObject({ levelRequirement: null, effects: [], bonded: [], icon: null, type: null, flavourText: null });
+    expect(runes['Odd Rune']).toMatchObject({
+      effects: ['+4 to Dexterity', 'Trap: +2 to Dexterity'],
+      effectsMarkup: ['+4 to Dexterity', 'Trap: +2 to Dexterity'],
+      // The line with no slot names none.
+      slotClasses: { Trap: [] },
+    });
+    expect(runes['Body Soul Core']).toMatchObject({ slotClasses: { 'Martial Weapon': [] }, slotIds: { 'Martial Weapon': 'Martial Weapon' } });
   });
 
   it('skips [DNT] placeholder cores', async () => {

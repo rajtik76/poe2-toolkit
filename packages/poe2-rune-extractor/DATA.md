@@ -8,7 +8,9 @@ builds from it.
 
 Checked against patch **1.0.0.2** (2026-12-11). The output was compared with the
 decoded tables row by row (see [How this was verified](#how-this-was-verified)).
-Row counts below are from that patch and will drift.
+Row counts below are from that patch and will drift. The type, limit and
+description sections were added on patch **1.0.0.3.3** (2026-12-15), and
+their counts are from that one.
 
 Three things are not repeated here because they are documented elsewhere:
 
@@ -31,9 +33,17 @@ flowchart LR
     cat["<b>SoulCoreStatCategories</b><br/>which item slot"]
     text["<b>Stat text</b><br/>Stats + stat_descriptions.csd"]
     art["<b>Art</b><br/>ItemVisualIdentity, socket textures"]
+    kind["<b>SoulCoreTypes</b><br/>Rune, Soul Core, Idol"]
+    limit["<b>SoulCoreLimits</b><br/>Limited to"]
+    cs2["<b>ClientStrings2</b><br/>own descriptions"]
+    cur["<b>CurrencyItems</b><br/>stack size, description"]
 
     stats -- SoulCore --> core
     core -- BaseItemType --> base
+    core -- Type --> kind
+    core -- Limit --> limit
+    core -- "Description, ExtraDescription" --> cs2
+    cur -- BaseItemType --> base
     stats -- StatCategory --> cat
     stats -- "Stats, BondedStats" --> text
     base -- ItemVisualIdentity --> art
@@ -54,6 +64,10 @@ keys between tables are row indexes, not ids.
 | `BaseItemTypes` | table, 5921 rows | the name and the link to the art |
 | `ItemVisualIdentity` | table, 17 661 rows | the icon's DDS path |
 | `Stats` | table, 30 149 rows | stat ids behind the stat columns |
+| `SoulCoreTypes` | table, 5 rows (1.0.0.3.3) | the kind's name: Rune, Soul Core, Idol, Abyssal Eye, Congealed Mist |
+| `SoulCoreLimits` | table, 4 rows (1.0.0.3.3) | the "Limited to" count and text |
+| `ClientStrings2` | table, 1443 rows (1.0.0.3.3) | the description of the unique augments and the Aldur runes' extra line |
+| `CurrencyItems` | table, 1591 rows (1.0.0.3.3) | stack size and the description worded for the augment's slots |
 | `data/statdescriptions/stat_descriptions.csd` | text | stat id + value to an English line |
 | `art/textures/interface/2d/2dart/uiimages/ingame/*.dds` | DDS | the three item-socket textures |
 
@@ -70,24 +84,69 @@ shard. In 1.0.0.2 all 318 rows have a base item and a unique name.
 |---|---|
 | `BaseItemType` | row in `BaseItemTypes`: the item itself, which gives the name, the icon and the item class |
 | `RequiredLevel` | character level to equip; `0` means none (62 rows), which the package turns into `null` |
-| `Type` | kind of socketable, see below |
-| `Limit` | how many of this core a character can have equipped; `0` and `null` both occur and the code does not read it |
-| `IsSocketBound` | `true` on 91 rows; not read |
-| `Description`, `ExtraDescription` | row keys into other tables; set on 16 and 4 rows, not read |
+| `Type` | row in `SoulCoreTypes`: the kind of socketable, see below |
+| `Limit` | row in `SoulCoreLimits`: how many an item may hold, see [Limit](#limit-soulcorelimits); `null` for none |
+| `IsSocketBound` | `true` on 91 rows: once socketed, the core cannot be replaced; read into `socketBound` |
+| `Description`, `ExtraDescription` | rows in `ClientStrings2`; set on 16 and 4 rows, see [Description](#description) |
 
-`Type` is a small integer. The code does not read it. From the names in the
-rows, the groups are:
+`Type` is a row in `SoulCoreTypes` (`Id`, `Name`, `EffectStat`,
+`SocketedStat`); the package reads `Name`, which carries a keyword link
+(`[SoulCore|Soul Core]`), into `type` and `typeMarkup`. The groups:
 
-| `Type` | Rows | Contents (by name) |
+| `Type` | `SoulCoreTypes.Id` | Shown | Rows | Contents (by name) |
+|---|---|---|---|---|
+| 0 | `Rune` | Rune | 226 | the elemental and utility runes, in tiers: Lesser, plain, Greater, Perfect (`Desert Rune` family) |
+| 1 | `SoulCore` | Soul Core | 52 | `Soul Core of ...` and the four `... Thesis` |
+| 2 | `Idol` | Idol | 35 | `... Idol`, `Idol of ...` and the four `Carved ...` |
+| 3 | `AbyssalEye` | Abyssal Eye | 4 | the `... Gaze` cores (level 60) |
+| 4 | `CongealedMist` | Congealed Mist | 1 | `Raven-Touched Shard` (level 60, the only socket-bound one) |
+
+Go by `Type`, not by the name or the base id: 18 idols have a base id under
+`Metadata/Items/SoulCores/Talisman*`, and the unique augments name no kind.
+
+### Limit: `SoulCoreLimits`
+
+| Row | `Id` | `Limit` | `Text` | Cores (1.0.0.3.3) |
+|---|---|---|---|---|
+| 0 | `GenericLimit1` | 1 | empty | 136 |
+| 1 | `GenericLimit2` | 2 | empty | 0 |
+| 2 | `AncientAugment` | 1 | `{0} [Ancient\|Ancient Augment]` | 16 |
+| 3 | `AldursLegacyLimit1` | 1 | `{0} [AldursLegacy\|Aldur's Legacy]` | 73 |
+
+`SoulCores.Limit` is a row index, so `0` is `GenericLimit1`, not "no limit";
+`null` (93 cores) is none. The package fills `{0}` with the count and keeps the
+rest as the `label` after "Limited to" (`1 Ancient Augment`), or the count
+alone where `Text` is empty. The label "Limited to" is
+`ClientStrings.JewelItemLimit`.
+
+### Description
+
+The text at the bottom of the tooltip, worded for the slots the augment fits,
+lives on the base's `CurrencyItems` row, not on `SoulCores`:
+
+| Source | Cores (1.0.0.3.3) | Example |
 |---|---|---|
-| 0 | 226 | the elemental and utility runes, in tiers: Lesser, plain, Greater, Perfect (`Desert Rune` family) |
-| 1 | 52 | `Soul Core of ...` |
-| 2 | 35 | `... Idol` |
-| 3 | 4 | the `... Gaze` cores (level 60) |
-| 4 | 1 | `Raven-Touched Shard` (level 60, the only socket-bound one) |
+| `SoulCores.Description` -> `ClientStrings2.Text` | 16 (the unique augments) | `ItemDescriptionAbyssGazeSocketable`: "... in an Armour ..." |
+| `CurrencyItems.Description`, by `BaseItemType` | 222 with a text | "Place into an empty [Augment] Socket in a Body Armour or a Focus to apply its effect to that item. ..." |
+| none | 80 (`CurrencyItems.Description` empty, e.g. `Desert Rune`, `Perfect Adept Rune`) | |
 
-The meaning of the numbers is inferred from those names, not documented by the
-game files.
+The 16 unique augments and `Legacy of Kingsguard` have no `CurrencyItems` row,
+so no stack size either. Some texts end in a space or hold a double space
+(`in a  Quarterstaff`); the package trims the ends only.
+`ClientStrings.ItemDescriptionSoulCore` holds the game's generic text ("... in
+a Weapon or Armour ..."); the package does not put it in place of a missing
+description.
+
+`SoulCores.ExtraDescription` is set on the four Aldur runes (`Passion of
+Aldur`: "Forged by the Passion of Aldur", `ClientStrings2`
+`ItemDescriptionRuneConvertFireEnhancementTextOverride`). The game does not
+show it on the rune's tooltip (checked on `Passion of Aldur`); the id suggests
+it replaces a text on the item the rune transforms.
+
+The flavour text is the base's: `BaseItemTypes.FlavourText` -> `FlavourText.Text`,
+set on 104 cores, with `\r\n` line breaks and no markup.
+
+`CurrencyItems.StackSize` is 10 on 229 cores and 1 on 72.
 
 Every `BaseItemTypes` row behind a core has item class 106, whose id is
 `SoulCore` and whose display name is `Augment` (`ItemClasses`, 124 rows). The
@@ -169,8 +228,18 @@ category.
 |---|---|
 | `Id` | the category's internal name, e.g. `Martial Weapon`, `Body Armour`, `Helmet` |
 | `Display` | the player-facing name; empty on 20 of the 37 rows |
+| `TargetItemClasses` | rows in `ItemClasses`: the item classes the category takes (empty on `All`, `Martial Weapon`, `Armour`) |
 
-How the package picks the label: `Display` if it is not empty, else `Id`. Both
+How the package picks the label for `effects` and `bonded`: `Display` if it is
+not empty, else `Id`, as Path of Building does. The game names a category with
+no display by its target item classes (`ItemClasses.Name`): `Helmets`, `Body
+Armours`, `Boots`, `Foci` (checked against the game's tooltips of `Raven-Touched
+Shard`, `Amanamu's Gaze` and `Legacy of Kingsguard`). Each of the 20 rows with
+no display targets exactly one class. `effectsMarkup` and `bondedMarkup` use
+the game's label, `Display`, else the classes, else `Id`. `slotClasses` gives,
+by that label, the classes' `ItemClasses.Id`; the data names none for `All`,
+`Martial Weapon` and `Armour`, so which items those three cover is not in the
+game's data. `slotIds` gives, by the same label, the category's `Id`. Both
 can carry GGG markup, and the code unwraps `[ref|text]` to `text` and `[ref]`
 to `ref`. On 4 rows the display text has it
 (`[MartialWeapon|Martial Weapon]`, `[CasterWeapon|Caster Weapon]`,
@@ -295,6 +364,10 @@ it. These paths are written in the code, not found in a table.
   patch.
 - **Stray spaces in names.** GGG sometimes leaves spaces around a name; trim
   before using it as a key.
+- **Limit 0 is a row.** `SoulCores.Limit` 0 is `GenericLimit1` ("Limited to:
+  1"); only `null` means no limit.
+- **The description is not on `SoulCores`.** For all but 16 cores it is the
+  base's `CurrencyItems.Description`, and 80 of those are empty.
 - **Cores share art.** 318 cores point at 243 DDS files, so decode each distinct
   path once.
 
@@ -308,3 +381,6 @@ it. These paths are written in the code, not found in a table.
   item to the DDS file, and match the example in the README.
 - The row counts, the `Type` groups and the art folders come from the table JSON
   files and from the package's own output (318 runes, 549 effect lines).
+- On 1.0.0.3.3 the type, limit, stack size and description of `Atmohua's Soul
+  Core of Retreat`, `Idol of Maxarius` and `Lesser Adept Rune` were compared
+  with screenshots from the game; the characterization test checks them.

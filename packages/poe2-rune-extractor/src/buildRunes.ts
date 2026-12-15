@@ -7,20 +7,84 @@
 import { buildStatIndex, renderBlock } from '@poe2-toolkit/ggpk';
 import type { GgpkSource, StatIndex } from '@poe2-toolkit/ggpk';
 
+/** How many augments of a kind an item may hold, from `SoulCoreLimits`. */
+export interface RuneLimit {
+  /** `SoulCoreLimits.Limit`. */
+  count: number;
+  /**
+   * What the tooltip shows after its "Limited to" label: the row's `Text` with `{0}` filled by the count ("1 Ancient
+   * Augment"), or the count alone where the row has no text ("1").
+   */
+  label: string;
+  /** `label` as the game writes it, keyword links kept; only when it carries one. */
+  labelMarkup?: string;
+}
+
 export interface Rune {
   /** `core.RequiredLevel || null`: 0 (no requirement) becomes `null`. */
   levelRequirement: number | null;
   /** `"<slot>: <stat>"`. The slot is `SoulCoreStatCategories.Display`, or its `Id` when the display is empty. */
   effects: string[];
+  /**
+   * The effects as the game's tooltip writes them: the slot as the game names it (`Display`, else the names of its
+   * `TargetItemClasses`: "Helmets", where `effects` reads "Helmet"), keyword links kept in slot and stat.
+   */
+  effectsMarkup: string[];
   bonded: string[];
+  /** `bonded` as the game writes them, as `effectsMarkup`. */
+  bondedMarkup: string[];
+  /**
+   * Each slot the lines name, as the player reads it in `effectsMarkup` ("Helmets", "Martial Weapon"), to the item
+   * classes it applies to (`ItemClasses.Id`, as item-extractor's `itemClass`: "Helmet"), from
+   * `SoulCoreStatCategories.TargetItemClasses`. Empty where the game's data names none: "All Equipment", "Armour",
+   * "Martial Weapon".
+   */
+  slotClasses: Record<string, string[]>;
+  /**
+   * Each slot the lines name, keyed as in `slotClasses`, to its category's `SoulCoreStatCategories.Id` ("Martial Or
+   * Caster Weapon" for "Weapon"): a key that stays when the shown label changes.
+   */
+  slotIds: Record<string, string>;
   icon: string | null;
+  /** The augment's kind as the player reads it, `SoulCoreTypes.Name`: "Rune", "Soul Core", "Idol", ... */
+  type: string | null;
+  /** `type` as the game writes it, keyword link kept (`[SoulCore|Soul Core]`); only when it carries one. */
+  typeMarkup?: string;
+  /** The socketing limit, or `null` when the augment has none. */
+  limit: RuneLimit | null;
+  /** `CurrencyItems.StackSize` of the augment's base, or `null` when the base is no currency item (the unique augments). */
+  stackSize: number | null;
+  /**
+   * The augment's own description: `SoulCores.Description` (a `ClientStrings2` row), else the base's
+   * `CurrencyItems.Description`; `null` when neither has one. The game's generic text for that case is
+   * `ClientStrings.ItemDescriptionSoulCore`, which this package does not fill in.
+   */
+  description: string | null;
+  /** `description` as the game writes it, keyword links kept; only when it carries one. */
+  descriptionMarkup?: string;
+  /** `SoulCores.ExtraDescription` (a `ClientStrings2` row), or `null`. */
+  extraDescription: string | null;
+  /** `extraDescription` as the game writes it, keyword links kept; only when it carries one. */
+  extraDescriptionMarkup?: string;
+  /** The base's flavour text (`BaseItemTypes.FlavourText` -> `FlavourText.Text`), lines split by `\n`; `null` without one. */
+  flavourText: string | null;
+  /** `SoulCores.IsSocketBound`: once socketed, the augment cannot be replaced. */
+  socketBound: boolean;
 }
 
 export type RuneData = Record<string, Rune>;
 
 const STAT_DESCRIPTIONS_PATH = 'data/statdescriptions/stat_descriptions.csd';
 
-interface SoulCoreRow { BaseItemType?: number | null; RequiredLevel?: number }
+interface SoulCoreRow {
+  BaseItemType?: number | null;
+  RequiredLevel?: number;
+  Limit?: number | null;
+  Description?: number | null;
+  ExtraDescription?: number | null;
+  Type?: number | null;
+  IsSocketBound?: boolean;
+}
 interface SoulCoreStatRow {
   SoulCore?: number | null;
   StatCategory?: number | null;
@@ -29,8 +93,14 @@ interface SoulCoreStatRow {
   BondedStats?: number[];
   BondedStatsValues?: number[];
 }
-interface SoulCoreStatCategoryRow { Id?: string; Display?: string }
-interface BaseItemTypeRow { Name?: string; ItemVisualIdentity?: number | null }
+interface SoulCoreStatCategoryRow { Id?: string; Display?: string; TargetItemClasses?: number[] }
+interface ItemClassRow { Id?: string; Name?: string }
+interface SoulCoreTypeRow { Name?: string }
+interface SoulCoreLimitRow { Limit: number; Text: string }
+interface ClientStringRow { Text?: string }
+interface CurrencyItemRow { BaseItemType?: number | null; StackSize?: number; Description?: string }
+interface BaseItemTypeRow { Name?: string; ItemVisualIdentity?: number | null; FlavourText?: number | null }
+interface FlavourTextRow { Text?: string }
 interface ItemVisualIdentityRow { DDSFile?: string }
 interface StatRow { Id?: string }
 
@@ -40,6 +110,36 @@ function stripBbcode(text: string): string {
 
     return pipe === -1 ? inner : inner.slice(pipe + 1);
   });
+}
+
+/**
+ * A text as the player reads it under `key` (trimmed, `null` when empty), and as the game writes it under `keyMarkup`
+ * when it carries a link.
+ */
+function marked<K extends string>(key: K, written: string | undefined): Record<K, string | null> & Partial<Record<`${K}Markup`, string>> {
+  const trimmed = (written ?? '').trim();
+  const plain = stripBbcode(trimmed);
+
+  return {
+    [key]: plain || null,
+    ...(plain !== trimmed && { [`${key}Markup`]: trimmed }),
+  } as Record<K, string | null> & Partial<Record<`${K}Markup`, string>>;
+}
+
+/** `"<slot>: <line>"`, or the line alone without a slot. */
+function withSlot(slot: string, line: string): string {
+  return slot ? `${slot}: ${line}` : line;
+}
+
+function runeLimit(row: SoulCoreLimitRow | undefined): RuneLimit | null {
+  if (!row) {
+    return null;
+  }
+
+  const written = (row.Text || '{0}').replace('{0}', String(row.Limit)).trim();
+  const label = stripBbcode(written);
+
+  return { count: row.Limit, label, ...(label !== written && { labelMarkup: written }) };
 }
 
 async function readCsd(source: GgpkSource, path: string): Promise<string> {
@@ -56,9 +156,16 @@ export async function buildRunes(source: GgpkSource): Promise<RuneData> {
   const SoulCores = (await source.table('SoulCores')) as SoulCoreRow[];
   const SoulCoreStats = (await source.table('SoulCoreStats')) as SoulCoreStatRow[];
   const SoulCoreStatCategories = (await source.table('SoulCoreStatCategories')) as SoulCoreStatCategoryRow[];
+  const ItemClasses = (await source.table('ItemClasses')) as ItemClassRow[];
+  const SoulCoreTypes = (await source.table('SoulCoreTypes')) as SoulCoreTypeRow[];
+  // Both columns are set on every row of the decoded table.
+  const SoulCoreLimits = (await source.table('SoulCoreLimits')) as unknown as SoulCoreLimitRow[];
+  const ClientStrings2 = (await source.table('ClientStrings2')) as ClientStringRow[];
+  const CurrencyItems = (await source.table('CurrencyItems')) as CurrencyItemRow[];
   const BaseItemTypes = (await source.table('BaseItemTypes')) as BaseItemTypeRow[];
   const ItemVisualIdentity = (await source.table('ItemVisualIdentity')) as ItemVisualIdentityRow[];
   const Stats = (await source.table('Stats')) as StatRow[];
+  const FlavourText = (await source.table('FlavourText')) as FlavourTextRow[];
 
   const statIndex: StatIndex = buildStatIndex(await readCsd(source, STAT_DESCRIPTIONS_PATH));
 
@@ -75,20 +182,32 @@ export async function buildRunes(source: GgpkSource): Promise<RuneData> {
     statRowsByCore.set(row.SoulCore, list);
   }
 
+  const currencyByBase = new Map<number, CurrencyItemRow>();
+
+  for (const row of CurrencyItems) {
+    if (row.BaseItemType != null) {
+      currencyByBase.set(row.BaseItemType, row);
+    }
+  }
+
   const runes: RuneData = {};
 
-  function slotLines(slot: string, stats: number[] | undefined, values: number[] | undefined): string[] {
+  /** A row's lines as the game writes them, keyword links kept, without the slot. */
+  function statLines(stats: number[] | undefined, values: number[] | undefined): string[] {
     // Pair each stat with its value before dropping unresolvable stat rows, so a gap never shifts values onto the wrong stats.
     const pairs = (stats ?? [])
       .map((index, slotIndex) => ({ id: Stats[index]?.Id, value: values?.[slotIndex] ?? 0 }))
       .filter((pair): pair is { id: string; value: number } => Boolean(pair.id));
     const { lines } = renderBlock(statIndex, pairs.map((pair) => pair.id), pairs.map((pair) => pair.value), {
       descriptionOrder: true,
+      markup: true,
     });
 
     // GGG templates carry literal "\n" for multi-line stats; make it a real newline.
-    return lines.map((line) => line.replace(/\\n/g, '\n')).map((line) => (slot ? `${slot}: ${line}` : line));
+    return lines.map((line) => line.replace(/\\n/g, '\n'));
   }
+
+  const clientString = (row: number | null | undefined): string | undefined => (row != null ? ClientStrings2[row]?.Text : undefined);
 
   SoulCores.forEach((core, coreIndex) => {
     const base = core.BaseItemType != null ? BaseItemTypes[core.BaseItemType] : undefined;
@@ -96,28 +215,54 @@ export async function buildRunes(source: GgpkSource): Promise<RuneData> {
     const name = base?.Name?.trim();
 
     // Unreleased cores carry DNT in the name ("[DNT-Unused] Rune of Chance").
-    if (!name || name.includes('DNT')) {
+    if (!base || !name || name.includes('DNT')) {
       return;
     }
 
-    const effects: string[] = [];
-    const bonded: string[] = [];
+    const lists = { effects: [] as string[], effectsMarkup: [] as string[], bonded: [] as string[], bondedMarkup: [] as string[] };
+    const slotClasses: Record<string, string[]> = {};
+    const slotIds: Record<string, string> = {};
 
     for (const row of statRowsByCore.get(coreIndex) ?? []) {
       const category = row.StatCategory != null ? SoulCoreStatCategories[row.StatCategory] : undefined;
+      const targets = (category?.TargetItemClasses ?? []).flatMap((index) => ItemClasses[index] ?? []);
+      const classes = targets.flatMap((target) => target.Name || []).join(', ');
+      // PoB's label (the display, else the id), and the game's (the display, else the item classes it targets).
       const slot = stripBbcode(category?.Display || category?.Id || '').trim();
+      const gameSlot = (category?.Display || classes || category?.Id || '').trim();
+      const effects = statLines(row.Stats, row.StatsValues);
+      const bonded = statLines(row.BondedStats, row.BondedStatsValues);
 
-      effects.push(...slotLines(slot, row.Stats, row.StatsValues));
-      bonded.push(...slotLines(slot, row.BondedStats, row.BondedStatsValues));
+      lists.effects.push(...effects.map((line) => withSlot(slot, stripBbcode(line))));
+      lists.effectsMarkup.push(...effects.map((line) => withSlot(gameSlot, line)));
+      lists.bonded.push(...bonded.map((line) => withSlot(slot, stripBbcode(line))));
+      lists.bondedMarkup.push(...bonded.map((line) => withSlot(gameSlot, line)));
+
+      if (gameSlot) {
+        slotClasses[stripBbcode(gameSlot)] = targets.flatMap((target) => target.Id || []);
+        // A label comes from a category, and every decoded category row has its Id.
+        slotIds[stripBbcode(gameSlot)] = category!.Id!;
+      }
     }
 
-    const ivi = base?.ItemVisualIdentity;
+    const ivi = base.ItemVisualIdentity;
+    // A core with a base has its row index.
+    const currency = currencyByBase.get(core.BaseItemType!);
+    const flavour = base.FlavourText != null ? FlavourText[base.FlavourText]?.Text : undefined;
 
     runes[name] = {
       levelRequirement: core.RequiredLevel || null,
-      effects,
-      bonded,
+      ...lists,
+      slotClasses,
+      slotIds,
       icon: ivi != null ? ItemVisualIdentity[ivi]?.DDSFile ?? null : null,
+      ...marked('type', core.Type != null ? SoulCoreTypes[core.Type]?.Name : undefined),
+      limit: runeLimit(core.Limit != null ? SoulCoreLimits[core.Limit] : undefined),
+      stackSize: currency?.StackSize ?? null,
+      ...marked('description', clientString(core.Description) || currency?.Description),
+      ...marked('extraDescription', clientString(core.ExtraDescription)),
+      flavourText: flavour?.replace(/\r/g, '').trim() || null,
+      socketBound: core.IsSocketBound === true,
     };
   });
 

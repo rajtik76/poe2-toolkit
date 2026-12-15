@@ -30,6 +30,30 @@ function available(): boolean {
   return existsSync(join(TABLES_DIR, 'SoulCores.json')) && existsSync(GOLDEN_RUNES);
 }
 
+/** Fields newer than the golden data, compared on their own: what the augment tooltip reads besides the effects. */
+const NEWER = new Set([
+  'effectsMarkup',
+  'bondedMarkup',
+  'type',
+  'typeMarkup',
+  'limit',
+  'stackSize',
+  'description',
+  'descriptionMarkup',
+  'extraDescription',
+  'extraDescriptionMarkup',
+  'flavourText',
+  'socketBound',
+  'slotClasses',
+  'slotIds',
+]);
+
+function withoutNewer(data: RuneData): RuneData {
+  return Object.fromEntries(
+    Object.entries(data).map(([name, rune]) => [name, Object.fromEntries(Object.entries(rune).filter(([key]) => !NEWER.has(key)))]),
+  ) as RuneData;
+}
+
 describe.skipIf(!available())('runes 1:1 against the deployed golden', () => {
   let built: RuneData;
   let golden: RuneData;
@@ -41,6 +65,71 @@ describe.skipIf(!available())('runes 1:1 against the deployed golden', () => {
   });
 
   it('reproduces every soul core exactly', () => {
-    expect(built).toEqual(golden);
+    expect(withoutNewer(built)).toEqual(golden);
+  });
+
+  it("gives an augment its type, limit, stack size and the game's description", () => {
+    expect(built["Atmohua's Soul Core of Retreat"]).toMatchObject({
+      type: 'Soul Core',
+      typeMarkup: '[SoulCore|Soul Core]',
+      limit: { count: 1, label: '1' },
+      stackSize: 10,
+      levelRequirement: 50,
+      descriptionMarkup:
+        'Place into an empty [Augment] Socket in a Body Armour or a Focus to apply its effect to that item. Once socketed it cannot be retrieved but can be replaced by other [Augment] items.',
+    });
+    expect(built['Idol of Maxarius']).toMatchObject({ type: 'Idol', limit: { count: 1 } });
+    expect(built['Lesser Adept Rune']).toMatchObject({ type: 'Rune', limit: null, stackSize: 10 });
+  });
+
+  it('keeps the keyword links of an effect line', () => {
+    expect(built['Lesser Adept Rune']?.effectsMarkup).toEqual(['All Equipment: +6 to [Dexterity|Dexterity]']);
+  });
+
+  it("names a slot in the game's lines as the game does: its item classes where it has no display", () => {
+    expect(built['Raven-Touched Shard']?.effects[0]).toMatch(/^Helmet: /);
+    expect(built['Raven-Touched Shard']?.effectsMarkup[0]).toMatch(/^Helmets: /);
+    expect(built["Amanamu's Gaze"]?.effectsMarkup.map((line) => line.slice(0, line.indexOf(':')))).toEqual([
+      'Helmets',
+      'Body Armours',
+      'Boots',
+    ]);
+  });
+
+  it("reads a unique augment's description and limit from SoulCores, and an Aldur rune's extra description", () => {
+    expect(built["Amanamu's Gaze"]).toMatchObject({
+      type: 'Abyssal Eye',
+      limit: { count: 1, label: '1 Ancient Augment', labelMarkup: '1 [Ancient|Ancient Augment]' },
+      stackSize: null,
+      description:
+        'Place into an empty Augment Socket in an Armour to apply its effect to that item. Once socketed it cannot be retrieved but can be replaced by other Augment items.',
+    });
+    expect(built['Passion of Aldur']?.extraDescription).toBe('Forged by the Passion of Aldur');
+  });
+
+  it('maps each slot its lines name to the item classes it applies to, none where the data names none', () => {
+    expect(built["Amanamu's Gaze"]?.slotClasses).toEqual({ Helmets: ['Helmet'], 'Body Armours': ['Body Armour'], Boots: ['Boots'] });
+    expect(built['Lesser Desert Rune']?.slotClasses).toEqual({ 'Martial Weapon': [], 'Wand or Staff': ['Wand', 'Staff'], Armour: [] });
+    expect(built["Amanamu's Gaze"]?.slotIds).toEqual({ Helmets: 'Helmet', 'Body Armours': 'Body Armour', Boots: 'Boots' });
+    const weapon = Object.values(built).find((rune) => 'Weapon' in rune.slotIds);
+    expect(weapon?.slotIds['Weapon']).toBe('Martial Or Caster Weapon');
+  });
+
+  it('gives an augment its flavour text and whether it is socket-bound', () => {
+    expect(built['Raven-Touched Shard']).toMatchObject({
+      type: 'Congealed Mist',
+      socketBound: true,
+      flavourText:
+        'It reached out a long, horrific limb, and touched it\nto my forehead. Awareness grew there. The truth.\nA window into limitless darkness... and loneliness.',
+    });
+    expect(built["Amanamu's Gaze"]).toMatchObject({
+      socketBound: false,
+      flavourText: 'The Liege of the Lightless seeks dominion for the authority it brings.',
+    });
+    expect(built['Lesser Desert Rune']).toMatchObject({ socketBound: false, flavourText: null });
+  });
+
+  it("leaves the description null where the game's data has none of its own", () => {
+    expect(built['Desert Rune']?.description).toBeNull();
   });
 });
