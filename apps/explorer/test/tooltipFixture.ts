@@ -18,6 +18,8 @@ export function tooltipsJson(): TooltipData {
         tabActive: header('TabOn'),
         tabInactive: header('TabOff'),
         tabDivider: 'Art/TabLine',
+        border: 'Art/GemBorder',
+        supportBox: { supportable: 'Art/BoxOn', unsupportable: 'Art/BoxOff', branch: 'Art/Branch', lastBranch: 'Art/BranchLast' },
       },
       pin: { pin: 'Art/Pin', close: 'Art/Close', background: 'Art/PinBg' },
     },
@@ -66,6 +68,8 @@ export function tooltipsJson(): TooltipData {
       ItemDescriptionSoulCore: 'Place into an empty [Augment] Socket in a Weapon or Armour.',
       SoulCoreCannotBeRemoved: '[SocketBound|Socket-bound]',
       ItemDisplayShamanOnly: '[ShamanOnlyMods|Bonded]:',
+      SupportGemUtilityPopupTitle: 'Supportable Skills',
+      UnsupportableSkills: 'Unsupportable Skills',
     },
   };
 }

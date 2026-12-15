@@ -1,4 +1,5 @@
-import type { Gem, GemColor, GemKind, GemRequirement, GemScaling } from '@poe2-toolkit/gem-extractor';
+import type { Gem, GemColor, GemKind, GemRequirement, GemScaling, SupportRule } from '@poe2-toolkit/gem-extractor';
+import { canSupport } from '@poe2-toolkit/gem-extractor/skill-types';
 
 /** A gem with the key the extractor files it under. */
 export interface GemEntry {
@@ -38,6 +39,35 @@ export function findGems(
       (colors.size === 0 || colors.has(entry.gem.color)) &&
       (needle === '' || matches(entry, needle)),
   );
+}
+
+/** A skill gem a support can support, by its own skill or only by further skills it grants, as the game lists it. */
+export interface SupportableGem extends GemEntry {
+  /** The gem's own skill takes the support. */
+  ownSkill: boolean;
+  /** The names (or ids, for a nameless one) of the further skills that take it: Wind Dancer's Gale Force. */
+  grantedSkills: string[];
+}
+
+/**
+ * The skill gems a support with `rule` can support, as the "Supportable Skills" panel of its tooltip lists them: each
+ * gem whose own skill or a further skill it grants passes `canSupport`, in the list's order.
+ */
+export function supportableGems(entries: readonly GemEntry[], scaling: Record<string, GemScaling>, rule: SupportRule): SupportableGem[] {
+  return entries.flatMap((entry) => {
+    // A support gem is no skill to support: a skill it grants (Charged Mark's trigger) is listed under the skill it is
+    // socketed into, which only a build knows.
+    if (entry.gem.skillTypes === null) {
+      return [];
+    }
+
+    const ownSkill = canSupport(rule, entry.gem.skillTypes);
+    const grantedSkills = (scaling[entry.key]?.grantedSkills ?? [])
+      .filter((skill) => skill.skillTypes !== null && canSupport(rule, skill.skillTypes))
+      .map((skill) => skill.name ?? skill.id);
+
+    return ownSkill || grantedSkills.length > 0 ? [{ ...entry, ownSkill, grantedSkills }] : [];
+  });
 }
 
 /**

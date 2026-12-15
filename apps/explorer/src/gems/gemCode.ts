@@ -13,6 +13,22 @@ function artLine(field: 'icon' | 'hoverImage' | 'itemArt', reference: string | n
   return reference === null ? `gem.${field}; // null: none in the game data` : `icons.icons[iconFile(gem.${field})]; // PNG bytes`;
 }
 
+/** How the gem's skill types or support rule are read: which skills a support supports, or which supports take a skill. */
+function skillTypesCode(gem: Gem): string {
+  const call = gem.supportRule
+    ? `// The skill gems it supports, as its tooltip's "Supportable Skills" lists them (a page imports the subpath)
+import { canSupport } from '@poe2-toolkit/gem-extractor/skill-types';
+Object.values(data.gems).filter((other) => other.skillTypes && canSupport(gem.supportRule, other.skillTypes));`
+    : `// The supports it takes; withSupportTypes adds the types the skill's other supports give it
+import { canSupport, withSupportTypes } from '@poe2-toolkit/gem-extractor/skill-types';
+Object.values(data.gems).filter((other) => other.supportRule && gem.skillTypes && canSupport(other.supportRule, gem.skillTypes));`;
+
+  return `gem.skillTypes; // SkillTypes | null: a skill's types, null for a support
+gem.supportRule; // SupportRule | null: a support's rule over them, null for a skill
+
+${call}`;
+}
+
 /** The attribute the formula below is shown for: the first the gem needs, or str when it needs none. */
 function shownAttribute(gem: Gem): 'str' | 'dex' | 'int' {
   return (['str', 'dex', 'int'] as const).find((attribute) => gem.req[attribute] > 0) ?? 'str';
@@ -50,6 +66,7 @@ gem.weaponRequirement; // WeaponRequirement | null: the weapons the skill needs,
 gem.tier; // number | null: "Tier: N", from the column dat-schema names CraftingLevel
 gem.flavourText; // string | null: a support's flavour text, its lines joined by \n
 scaling?.levels.find((l) => l.level === ${level})?.storedUses; // number | null: the cooldown's stored uses
+${skillTypesCode(gem)}
 
 // Its PNGs, under the file name the decoders key them by
 ${artLine('icon', gem.icon)}

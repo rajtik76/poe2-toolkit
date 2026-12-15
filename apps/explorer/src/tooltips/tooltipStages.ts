@@ -108,7 +108,9 @@ function tabParts(tabs: readonly TooltipTab[]): { lines: Line[]; styles: Section
 
 function withUse(head: Pick<TooltipStages, 'title' | 'badges' | 'input'>, tooltip: Tooltip, tooltips: TooltipData): TooltipStages {
   const tabs = tabParts(tooltip.tabs ?? []);
-  const spans = [tooltip.title, ...(tooltip.subtitle ? [tooltip.subtitle] : []), ...tooltip.sections.flat(), ...tabs.lines].flat();
+  const panels = tooltip.panels ?? [];
+  const panelLines = panels.flatMap((panel) => [panel.title, ...panel.rows.flatMap((row) => [row.name, ...row.grantedSkills])]);
+  const spans = [tooltip.title, ...(tooltip.subtitle ? [tooltip.subtitle] : []), ...tooltip.sections.flat(), ...tabs.lines, ...panelLines].flat();
   const colours = Object.fromEntries(
     [...new Set(spans.map((span) => span.colour))].flatMap((colour) => (colour in tooltips.colours ? [[colour, tooltips.colours[colour]!]] : [])),
   );
@@ -125,6 +127,9 @@ function withUse(head: Pick<TooltipStages, 'title' | 'badges' | 'input'>, toolti
         tooltip.icon?.frame,
         tooltip.background,
         tooltip.separator,
+        tooltip.border,
+        // A support's boxes: their own art, not the skills' icons, which are the gems'.
+        ...panels.flatMap((panel) => (panel.art ? [panel.art.box, panel.art.branch, panel.art.lastBranch] : [])),
         ...styles.map((style) => style.band),
         ...spans.map((span) => span.image),
       ].flatMap((sprite) => (sprite === undefined ? [] : [sprite])),

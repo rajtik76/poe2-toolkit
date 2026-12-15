@@ -1,3 +1,4 @@
+import type { Gem } from '@poe2-toolkit/gem-extractor';
 import { afterEach, describe, expect, it } from 'vitest';
 import { App } from '../src/App';
 import type { Fetchers } from '../src/data/fetchers';
@@ -184,8 +185,12 @@ describe('GemsScreen', () => {
     expect(card().textContent).toContain('Cold-Infused · attackDamage 130 · game text');
     // The requirement, Frost Burst's numbers (listed first), then the main skill's; the support has no level 20.
     // ...and the range's numbers, last.
-    expect([...card().querySelectorAll('.gem-fields')].map((fields) => fields.className)).toEqual(['gem-fields compact', 'gem-fields', 'gem-fields', 'gem-fields']);
-    expect([...card().querySelectorAll(':scope > .gem-fields')].slice(0, 2).flatMap((fields) => [...fields.querySelectorAll('dd')]).map((dd) => dd.textContent)).toEqual(
+    // Each skill's types sit before its numbers: the main skill's, Frost Burst's, and the rule of the support it grants.
+    expect([...card().querySelectorAll('.gem-fields')].map((fields) => fields.className)).toEqual(
+      ['gem-fields compact', 'gem-fields types', 'gem-fields types', 'gem-fields', 'gem-fields', 'gem-fields types', 'gem-fields'],
+    );
+    expect(card().querySelector('.gem-granted .gem-fields.types')?.textContent).toBe('Skill typestypesAttack HitminionTypesnullcannotBeSupportedfalse');
+    expect([...card().querySelectorAll(':scope > .gem-fields:not(.types)')].slice(0, 2).flatMap((fields) => [...fields.querySelectorAll('dd')]).map((dd) => dd.textContent)).toEqual(
       ['90', '0', '0', '157', '74', '74 Mana', 'null', 'null', '1', 'null', '2', 'null', 'null', 'null', '150', '12', '0'],
     );
     expect(card().textContent).toContain('Bursts for 50 Cold Damage');
@@ -256,7 +261,10 @@ describe('GemsScreen', () => {
 
     click(byText(host, '.gem-row', 'Bare'));
     expect(level(host)).toBeNull();
-    expect(host.querySelector('.gem-card .gem-fields')).toBeNull();
+    expect(host.querySelector('.gem-card .gem-fields:not(.types)')).toBeNull();
+    expect(host.querySelector('.gem-card .gem-fields.types')?.textContent).toBe('Skill typestypesAttackminionTypesnullcannotBeSupportedtrue');
+    // A skill gem has no list of skills it supports.
+    expect(host.querySelector('.gem-card .gem-supportable')).toBeNull();
     expect(host.querySelector('.gem-card .gem-weapon')?.textContent).toBe('Requires: One Hand Mace, Two Hand Mace');
     expect(host.querySelector('.gem-card .gem-tags')).toBeNull();
   });
@@ -268,6 +276,28 @@ describe('GemsScreen', () => {
     );
 
     expect(fields).toMatchObject({ costs: 'null', costMultiplier: '120' });
+  });
+
+  it("shows a support's rule and the skill gems it can support, one only through a skill it grants", async () => {
+    const host = await open('&gem=SupportGemFire');
+
+    expect(host.querySelector('.gem-card .gem-fields.types')?.textContent).toBe(
+      'Support rulerequiresAttackexcludesTriggered Vaal ANDaddsFireaddsMinionnullgemsOnlyfalseignoreMinionTypesfalse',
+    );
+    // Ice Nova through its Frost Burst, Spectre through its minions; Bare cannot be supported.
+    expect(host.querySelector('.gem-supportable .ui-label')?.textContent).toBe('Supportable skill gems · 2 · canSupport');
+    expect([...host.querySelectorAll('.gem-supportable li')].map((item) => item.textContent)).toEqual(['Ice Nova · through Frost Burst', 'Spectre']);
+  });
+
+  it('shows no types for a gem with neither, as in gem data from before them', async () => {
+    const served = gemFiles();
+    const gems = served['/d/gems/gems.json'] as Record<string, Gem>;
+
+    gems.SkillGemBare = { ...gems.SkillGemBare!, skillTypes: null };
+
+    const host = await open('&gem=SkillGemBare', served);
+
+    expect(host.querySelector('.gem-card .gem-fields.types')).toBeNull();
   });
 
   it('says so for a key the extract does not have', async () => {

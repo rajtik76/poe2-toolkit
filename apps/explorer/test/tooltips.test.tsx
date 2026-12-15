@@ -7,6 +7,7 @@ import type { Fetchers } from '../src/data/fetchers';
 import { loadGemSource } from '../src/data/gemBundle';
 import { gemTooltipArtUrl, gemTooltipInput } from '../src/data/gemTooltip';
 import { loadRuneSource } from '../src/data/runeBundle';
+import { SAMPLE_SKILLS, samplePanelSkills } from '../src/data/sampleBuild';
 import { loadTooltipSource, tooltipArtUrl } from '../src/data/tooltipBundle';
 import { tooltipCode } from '../src/tooltips/tooltipCode';
 import { augmentChips, augmentRows, gemChips, gemRows, keywordRows, nodeRows } from '../src/tooltips/tooltipQuery';
@@ -339,6 +340,7 @@ describe('tooltip queries and stages', () => {
       'Art/GemFrame',
       'Art/2DArt/UIImages/InGame/SmartHover/GemHoverImage/GemHoverImageIceNova',
       'Art/GemSep',
+      'Art/GemBorder',
       'Art/GemBand',
     ]);
     expect(tooltipStages({ kind: 'gem', key: 'SkillGemIceNova', level: null }, tree(), tooltipsJson(), gems)!.badges).toContain('level range');
@@ -352,13 +354,55 @@ describe('tooltip queries and stages', () => {
     expect(gemTooltipInput(gems, 'SkillGemBare')).toEqual({ kind: 'gem', gem: gems.gems['SkillGemBare'] });
     expect(gemTooltipInput(gems, 'constructor')).toBeNull();
 
-    const url = gemTooltipArtUrl('/d/gems', '/d/tooltips', { hoverImage: 'Art/Hover', icon: 'Art/Icon.dds', itemArt: null });
+    const url = gemTooltipArtUrl('/d/gems', '/d/tooltips', { gem: { hoverImage: 'Art/Hover', icon: 'Art/Icon.dds', itemArt: null } });
 
     expect([url('Art/Hover'), url('Art/Icon.dds'), url('Art/GemTitle')]).toEqual([
       '/d/gems/icons/Art/Hover.png',
       '/d/gems/icons/Art/Icon.png',
       '/d/tooltips/icons/Art/GemTitle.png',
     ]);
+  });
+
+  it("gives a support the sample character's skills, split by what it supports, and serves their icons from the gems' icons", async () => {
+    const gems = await loadGemSource('/d/gems', fetchers(gemFiles()));
+
+    // Its boxes' art and titles count as what the tooltip draws with; the skills' icons are the gems'.
+    const stages = tooltipStages({ kind: 'gem', key: 'SupportGemFire', level: 1 }, tree(), tooltipsJson(), gems)!;
+
+    expect(stages.used.art).toEqual(expect.arrayContaining(['Art/BoxOn', 'Art/BoxOff', 'Art/Branch', 'Art/BranchLast']));
+    expect(stages.tooltip.panels?.map((panel) => panel.rows.length)).toEqual([0, 0]);
+    // A sample skill the data has comes in a box; its colours are read like the rest of the tooltip's.
+    const withSpark = { ...gems, gems: { ...gems.gems, SkillGemSpark: { ...gems.gems['SkillGemIceNova']!, name: 'Spark' } } };
+    const spark = tooltipStages({ kind: 'gem', key: 'SupportGemFire', level: 1 }, tree(), tooltipsJson(), withSpark)!;
+
+    expect(spark.tooltip.panels?.map((panel) => panel.rows.map((row) => row.name[0]?.text))).toEqual([[], ['Spark']]);
+    expect(spark.used.colours).toEqual(stages.used.colours);
+    const plain = tooltipsJson();
+    const { supportBox, ...gemArt } = plain.art.gem;
+
+    expect(supportBox).toBeDefined();
+    expect(tooltipStages({ kind: 'gem', key: 'SupportGemFire', level: 1 }, tree(), { ...plain, art: { ...plain.art, gem: gemArt } }, gems)!.used.art).not.toContain('Art/BoxOn');
+
+    // The fixture has none of the sample's gems: the boxes are empty, and a skill gem gets none.
+    expect(gemTooltipInput(gems, 'SupportGemFire')?.supportPanel).toEqual({ supportable: [], unsupportable: [] });
+    expect(gemTooltipInput(gems, 'SkillGemIceNova')?.supportPanel).toBeUndefined();
+    // The skills' icons in its boxes are the gems'; any other DDS path (an inline image, `<<take>>`) is the tooltips'.
+    const panel = { supportable: [{ name: 'Spark', icon: 'Art/Spark.dds', grantedSkills: [] }], unsupportable: [{ name: 'Zap', icon: null, grantedSkills: [] }] };
+    const boxes = gemTooltipArtUrl('/d/gems', '/d/tooltips', { gem: { hoverImage: null, icon: null, itemArt: null }, supportPanel: panel });
+
+    expect([boxes('Art/Spark.dds'), boxes('Art/GamepadActions/Take.dds')]).toEqual(['/d/gems/icons/Art/Spark.png', '/d/tooltips/icons/Art/GamepadActions/Take.png']);
+  });
+
+  it('reads a sample skill as supportPanel does: its types, the skills it and its supports grant, their rules', async () => {
+    const gems = await loadGemSource('/d/gems', fetchers(gemFiles()));
+    const skills = samplePanelSkills(gems, [{ gem: 'SkillGemIceNova', supports: ['SupportGemFire', 'Missing'] }, { gem: 'Nope' }, { gem: 'SkillGemSummonSpectre', supports: ['SkillGemBare'] }]);
+
+    expect(skills.map((skill) => skill.name)).toEqual(['Ice Nova', 'Spectre']);
+    expect(skills[0]?.grantedSkills?.map((skill) => skill.name)).toEqual(['Frost Burst', null]);
+    expect(skills[0]?.supports).toEqual([gems.gems['SupportGemFire']!.supportRule]);
+    // A skill gem socketed as a support brings no rule.
+    expect(skills[1]).toMatchObject({ icon: 'Art/2DItems/Gems/Spectre.dds', grantedSkills: [], supports: [] });
+    expect(SAMPLE_SKILLS.length).toBeGreaterThan(10);
   });
 
   it('writes the calls for a node and for a keyword', () => {

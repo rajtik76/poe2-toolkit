@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { Fetchers } from '../src/data/fetchers';
 import { gemArtUrl, loadGemSource } from '../src/data/gemBundle';
-import { gemNotes, ICONS_NOTE, RANGE_NOTE, STAT_SETS_NOTE, SUPPORT_NOTE, TEMPLATE_NOTE, TOOLTIP_ART_NOTE } from '../src/docs/gemNotes';
+import { gemNotes, ICONS_NOTE, RANGE_NOTE, SKILL_TYPES_NOTE, STAT_SETS_NOTE, SUPPORT_NOTE, TEMPLATE_NOTE, TOOLTIP_ART_NOTE } from '../src/docs/gemNotes';
 import { bundleCode, gemCode } from '../src/gems/gemCode';
-import { findGems, gemEntries, levelsOf, shownLevel, valuesOf } from '../src/gems/gemQuery';
+import { findGems, gemEntries, levelsOf, shownLevel, supportableGems, valuesOf } from '../src/gems/gemQuery';
 import { readGemPick, withGemPick } from '../src/gems/urlState';
 import { gemFiles, gemsJson, requirementsJson, scalingJson } from './gemFixture';
 
@@ -91,6 +91,36 @@ describe('gemQuery', () => {
   });
 });
 
+describe('supportableGems', () => {
+  it("lists the skill gems a support's rule takes, by their own skill or only a granted one", () => {
+    const entries = gemEntries(gemsJson());
+    const rule = gemsJson().SupportGemFire!.supportRule!;
+
+    expect(supportableGems(entries, scalingJson(), rule).map(({ key, ownSkill, grantedSkills }) => ({ key, ownSkill, grantedSkills }))).toEqual([
+      { key: 'SkillGemIceNova', ownSkill: false, grantedSkills: ['Frost Burst'] },
+      { key: 'SkillGemSummonSpectre', ownSkill: true, grantedSkills: [] },
+    ]);
+  });
+
+  it('names a nameless granted skill by its id, and needs no scaling', () => {
+    const scaling = scalingJson();
+    const burst = scaling.SkillGemIceNova!.grantedSkills[0]!;
+
+    scaling.SkillGemIceNova!.grantedSkills[0] = { ...burst, name: null };
+
+    expect(supportableGems(gemEntries(gemsJson()), scaling, gemsJson().SupportGemFire!.supportRule!)[0]?.grantedSkills).toEqual(['IceNovaFrostBurst']);
+    expect(supportableGems(gemEntries(gemsJson()), {}, gemsJson().SupportGemFire!.supportRule!).map((entry) => entry.key)).toEqual(['SkillGemSummonSpectre']);
+  });
+
+  it('leaves out a support gem, even one that grants a skill the rule takes', () => {
+    const scaling = scalingJson();
+
+    scaling.SupportGemFire = { ...scaling.SupportGemFire!, grantedSkills: [scaling.SkillGemIceNova!.grantedSkills[0]!] };
+
+    expect(supportableGems(gemEntries(gemsJson()), scaling, gemsJson().SupportGemFire!.supportRule!).map((entry) => entry.key)).not.toContain('SupportGemFire');
+  });
+});
+
 describe('gem url state', () => {
   it('reads the gem and a positive level, and nothing else', () => {
     expect(readGemPick('?gem=SkillGemIceNova&level=20')).toEqual({ gem: 'SkillGemIceNova', level: 20 });
@@ -124,6 +154,10 @@ describe('gemCode', () => {
     expect(bare).toContain('gem.icon; // null');
     expect(bare).toContain('gem.itemArt; // null');
     expect(bare).toContain('gem.req.str');
+    // A skill gem is read for the supports it takes, a support for the skills it supports.
+    expect(code).toContain("gem.skillTypes; // SkillTypes | null");
+    expect(code).toContain('canSupport(other.supportRule, gem.skillTypes)');
+    expect(gemCode('SupportGemFire', gemsJson().SupportGemFire!, 1, true, 'p')).toContain('canSupport(gem.supportRule, other.skillTypes)');
     // No formula for a level the requirement curve does not have.
     expect(gemCode('SkillGemBare', gemsJson().SkillGemBare!, 1, false, 'p')).not.toContain('gemStatRequirement(at');
   });
@@ -151,6 +185,8 @@ describe('gemNotes', () => {
     expect(gemNotes(gems.SupportGemFire!, scaling.SupportGemFire)).toContain(SUPPORT_NOTE);
     expect(gemNotes(gems.SupportGemFire!, scaling.SupportGemFire)).not.toContain(STAT_SETS_NOTE);
     expect(gemNotes(gems.SkillGemSummonSpectre!, undefined)).toContain(TEMPLATE_NOTE);
-    expect(gemNotes(gems.SkillGemBare!, undefined).slice(-2)).toEqual([ICONS_NOTE, TOOLTIP_ART_NOTE]);
+    expect(gemNotes(gems.SkillGemBare!, undefined).slice(-3)).toEqual([SKILL_TYPES_NOTE, ICONS_NOTE, TOOLTIP_ART_NOTE]);
+    expect(gemNotes(gems.SupportGemFire!, scaling.SupportGemFire)).toContain(SKILL_TYPES_NOTE);
+    expect(gemNotes({ ...gems.SkillGemBare!, skillTypes: null }, undefined)).not.toContain(SKILL_TYPES_NOTE);
   });
 });

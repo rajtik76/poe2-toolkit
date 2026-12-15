@@ -16,7 +16,13 @@ const { data: gemData, icons: gemIcons } = await extractGems(source); // its hov
 const tooltip = buildTooltip(
   { kind: 'gem', gem: gemData.gems[${key}], scaling: gemData.scaling[${key}], requirement: gemData.requirements[${key}]${level} },
   tooltipData,
-); // Tooltip`;
+); // Tooltip
+
+// A support gem's boxes under it ("Supportable Skills"): the player's skills, split by gem-extractor
+// import { supportPanel } from '@poe2-toolkit/gem-extractor/skill-types';
+// const skills = build.skills.map((key) => ({ name: gemData.gems[key].name, icon: gemData.gems[key].icon,
+//   skillTypes: gemData.gems[key].skillTypes, grantedSkills: gemData.scaling[key].grantedSkills }));
+// buildTooltip({ kind: 'gem', gem, scaling, supportPanel: supportPanel(gem.supportRule, skills) }, tooltipData);`;
     }
     case 'augment': {
       const name = JSON.stringify(pick.name);

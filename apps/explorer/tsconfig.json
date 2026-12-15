@@ -21,6 +21,7 @@
       "@poe2-toolkit/tree-react": ["../../packages/poe2-tree-react/src/index.ts"],
       "@poe2-toolkit/tooltip-core": ["../../packages/poe2-tooltip-core/src/index.ts"],
       "@poe2-toolkit/tooltip-react": ["../../packages/poe2-tooltip-react/src/index.ts"],
+      "@poe2-toolkit/gem-extractor/skill-types": ["../../packages/poe2-gem-extractor/src/skillTypes.ts"],
       "@poe2-toolkit/gem-extractor": ["../../packages/poe2-gem-extractor/src/index.ts"],
       "@poe2-toolkit/ggpk/icon-file": ["../../packages/poe2-ggpk/src/iconFile/index.ts"]
     }

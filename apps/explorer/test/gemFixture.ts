@@ -13,7 +13,13 @@ const gem = (fields: Partial<Gem> & Pick<Gem, 'name' | 'kind' | 'color'>): Gem =
   weaponRequirement: null,
   tier: null,
   flavourText: null,
+  skillTypes: null,
+  supportRule: null,
   ...fields,
+});
+
+const types = (list: string[], extra: Partial<NonNullable<Gem['skillTypes']>> = {}): NonNullable<Gem['skillTypes']> => ({
+  types: list, minionTypes: [], cannotBeSupported: false, ...extra,
 });
 
 /** A miniature gems.json: an active gem with every field set, a support with item art only, a templated spirit gem, one with no levels. */
@@ -31,6 +37,8 @@ export function gemsJson(): Record<string, Gem> {
       itemArt: 'Art/2DItems/Gems/IceNova.dds',
       maxLevel: 20,
       tier: 1,
+      // Not an attack itself: Fire Attunement supports it through the Frost Burst it grants.
+      skillTypes: types(['Spell', 'Hit', 'Cold']),
     }),
     // No skill icon, as for a lineage support: its item art is its only picture.
     SupportGemFire: gem({
@@ -42,6 +50,7 @@ export function gemsJson(): Record<string, Gem> {
       lineage: true,
       families: [{ id: 'FireDamage', name: 'Fire Damage' }, { id: 'Ignite', name: 'Ignite' }],
       flavourText: 'Fire remembers.\nAnd so do I.',
+      supportRule: { requires: ['Attack'], excludes: ['Triggered', 'Vaal', 'AND'], adds: ['Fire'], addsMinion: [], gemsOnly: false, ignoreMinionTypes: false },
     }),
     // Its icon is its item art, one file under both fields.
     SkillGemSummonSpectre: gem({
@@ -51,6 +60,8 @@ export function gemsJson(): Record<string, Gem> {
       color: 'w',
       icon: 'Art/2DItems/Gems/Spectre.dds',
       itemArt: 'Art/2DItems/Gems/Spectre.dds',
+      // Its minions attack.
+      skillTypes: types(['Minion'], { minionTypes: ['Attack'] }),
     }),
     // Needs a mace, and has no levels.
     SkillGemBare: gem({
@@ -58,6 +69,7 @@ export function gemsJson(): Record<string, Gem> {
       kind: 'active',
       color: 'g',
       weaponRequirement: { id: 'Any Mace', itemClasses: ['One Hand Mace', 'Two Hand Mace'], text: 'One Hand Mace, Two Hand Mace' },
+      skillTypes: types(['Attack'], { cannotBeSupported: true }),
     }),
   };
 }
@@ -151,6 +163,8 @@ export function scalingJson(): Record<string, GemScaling> {
           description: 'A burst of frost.',
           support: false,
           weaponRequirement: { id: 'Unarmed', itemClasses: ['Unarmed'], text: 'Unarmed' },
+          skillTypes: types(['Attack', 'Hit']),
+          supportRule: null,
           levels: [{
             level: 20,
             ...level,
@@ -172,6 +186,8 @@ export function scalingJson(): Record<string, GemScaling> {
           description: null,
           support: true,
           weaponRequirement: null,
+          skillTypes: null,
+          supportRule: { requires: [], excludes: [], adds: [], addsMinion: [], gemsOnly: false, ignoreMinionTypes: false },
           levels: [{ level: 1, ...level, cost: null, costs: [], stats: [line('Echoes once', 1)] }],
           qualityStats: [],
           qualityRange: [],

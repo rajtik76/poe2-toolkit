@@ -1,10 +1,10 @@
-import type { Gem } from '@poe2-toolkit/gem-extractor';
 import { useCallback, useMemo, useState } from 'react';
 import { ClassesScreen } from './classes/ClassesScreen';
 import { readPick, withPick } from './classes/pick';
 import type { ClassPick } from './classes/pick';
 import type { Fetchers } from './data/fetchers';
 import { gemTooltipArtUrl } from './data/gemTooltip';
+import type { GemArtInput } from './data/gemTooltip';
 import { tooltipArtUrl } from './data/tooltipBundle';
 import { useGems } from './data/useGems';
 import { useRunes } from './data/useRunes';
@@ -84,7 +84,7 @@ function GemsSheet({ root, fetchers }: { root: string; fetchers: Fetchers }) {
     () =>
       tooltips.source === null
         ? null
-        : { data: tooltips.source.data, artUrl: (gem: Pick<Gem, 'hoverImage' | 'icon' | 'itemArt'>) => gemTooltipArtUrl(base, `${root}/tooltips`, gem) },
+        : { data: tooltips.source.data, artUrl: (input: GemArtInput) => gemTooltipArtUrl(base, `${root}/tooltips`, input) },
     [tooltips.source, base, root],
   );
   const keepPick = useUrlKeeper<GemPick>(withGemPick);

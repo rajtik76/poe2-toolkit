@@ -1,4 +1,3 @@
-import type { Gem } from '@poe2-toolkit/gem-extractor';
 import { iconFile } from '@poe2-toolkit/ggpk/icon-file';
 import { buildTooltip } from '@poe2-toolkit/tooltip-core';
 import type { Tooltip, TooltipData } from '@poe2-toolkit/tooltip-core';
@@ -6,6 +5,7 @@ import { TooltipView } from '@poe2-toolkit/tooltip-react';
 import type { ReactNode } from 'react';
 import type { GemSource } from '../data/gemBundle';
 import { gemTooltipInput } from '../data/gemTooltip';
+import type { GemArtInput } from '../data/gemTooltip';
 import { gemNotes } from '../docs/gemNotes';
 import { GEMS_INTRO } from '../docs/toolkitIntro';
 import { ToolkitIntroBlock } from '../docs/ToolkitIntroBlock';
@@ -35,7 +35,7 @@ export interface GemPanelProps {
 
 export interface GemTooltipKit {
   data: TooltipData;
-  artUrl: (gem: Pick<Gem, 'hoverImage' | 'icon' | 'itemArt'>) => (reference: string) => string;
+  artUrl: (input: GemArtInput) => (reference: string) => string;
 }
 
 /** The art of one or more references, each file once, under the name iconFile gives it. */
@@ -72,7 +72,7 @@ function tooltipStage(source: GemSource, gemKey: string, level: number | undefin
     return { caption: 'Tooltip · waiting for tooltip-extractor\'s tooltips.json', value: null };
   }
 
-  const artUrl = tooltips.artUrl(atLevel.gem);
+  const artUrl = tooltips.artUrl(atLevel);
   let tooltip: Tooltip;
   let overRangeTooltip: Tooltip;
 

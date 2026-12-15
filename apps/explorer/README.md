@@ -126,7 +126,10 @@ another object. Each sheet loads only its own data: the tree sheets
      drawn with the game's tooltip art (title bar, lineage title bar, hover art
      or its fallback, icon frame, separator, stat line bands): its tags, a
      support's families, the weapons its skill needs, max level and tier, what
-     the picked level requires, the level's numbers (an attack's speed, time and
+     the picked level requires, a skill's types or a support's rule over them
+     (each further skill's too), a support's supportable skill gems (by
+     `canSupport`, as the game's "Supportable Skills" lists them: a gem taken
+     only through a skill it grants names that skill), the level's numbers (an attack's speed, time and
      damage and a cooldown's stored uses among them) and stat lines (each
      further stat set under its label and attack damage), the further skills the
      gem grants, each with its own numbers and lines, all in the order the game
@@ -158,7 +161,11 @@ another object. Each sheet loads only its own data: the tree sheets
      shown, whatever list is open, until another is picked.
    - Middle, the picked tooltip as `TooltipView` draws it: keyword popups on
      hover, the pin, a gem's tabs (its skills and their stat sets, one at a
-     time, as the game shows them). Above it, what changes it: a gem's level,
+     time, as the game shows them), and under a support gem its boxes of the
+     skills it does and does not support, for a fixed sample character
+     (`src/data/sampleBuild.ts`: the skills of the in-game screenshot they were
+     checked against, and a few other kinds), since the explorer has no
+     player. Above it, what changes it: a gem's level,
      or Range for its whole level range; an augment's options, socketed (as in
      an item's socket, and with a slot picked only that slot's lines, as the
      game shows a socketed augment) and bonded (its bonded effects added, as a

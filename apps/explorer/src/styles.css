@@ -727,6 +727,28 @@
   color: var(--soft);
 }
 
+/* The skill gems a support can support: a long list, so it scrolls on its own. */
+.gem-supportable {
+  margin-top: 16px;
+}
+
+.gem-supportable ul {
+  max-height: 240px;
+  margin: 6px 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  font: 12px var(--mono);
+  color: var(--soft);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 16px;
+}
+
+.gem-supportable-via {
+  color: var(--muted);
+}
+
 /* A further skill the gem grants: its own block under a rule, as the game lists it. */
 .gem-granted {
   margin-top: 16px;

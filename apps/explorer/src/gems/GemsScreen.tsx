@@ -10,7 +10,7 @@ import { GemCard } from './GemCard';
 import { GemGrid } from './GemGrid';
 import { GemPanel } from './GemPanel';
 import type { GemTooltipKit } from './GemPanel';
-import { findGems, gemEntries, levelsOf, shownLevel, valuesOf } from './gemQuery';
+import { findGems, gemEntries, levelsOf, shownLevel, supportableGems, valuesOf } from './gemQuery';
 import { GemSidebar } from './GemSidebar';
 import type { GemPick } from './urlState';
 
@@ -55,6 +55,8 @@ export function GemsScreen({ source, base, initialPick, onPick, tooltips }: Gems
   // The level asked for stays put, so a gem with fewer levels shows its nearest and the next one the asked level again.
   const level = shownLevel(levels, pick.level);
   const requirementAt = level === undefined ? undefined : requirement?.levels[level];
+  const rule = gem?.supportRule ?? null;
+  const supportable = useMemo(() => (rule ? supportableGems(entries, source.scaling, rule) : undefined), [entries, source, rule]);
 
   const select = (next: GemPick) => {
     setPick(next);
@@ -115,6 +117,7 @@ export function GemsScreen({ source, base, initialPick, onPick, tooltips }: Gems
               tooltipArt={source.tooltipArt}
               artUrl={artUrl}
               onClose={() => select({ gem: null, level: pick.level })}
+              supportable={supportable}
             />
           ) : (
             <GemGrid gems={listed} artUrl={artUrl} onPick={(key) => select({ gem: key, level: pick.level })} />

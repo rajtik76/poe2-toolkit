@@ -14,7 +14,7 @@ export const TOOLTIP_EXTRACTOR_HOW_IT_WORKS: HowItWorks = {
 };
 
 export const TOOLTIP_CORE_HOW_IT_WORKS: HowItWorks = {
-  text: "buildTooltip reads a node's name and stat lines with the game's markup into runs of text, each with the colour of its part and, for an underlined word, the key of its popup. It picks the header by the node's kind and the oils shown by the title from the node's anointment recipe; a popup is built the same way, when it opens. A gem's tooltip takes gem-extractor's three entries under the gem's key: its rows worded with the game's ClientStrings, its stat lines on the band, and its skills and stat sets as the tabs the game shows one at a time. An augment's tooltip takes rune-extractor's entry under its name: in the currency frame, its stack size, type and limit, the level it requires, Socket-bound, its effects, its flavour text and its description, as the game lays them out; socketed drops what a socket's tooltip lacks (and given the item's slots, the other slots' lines), bonded adds the bonded effects the game shows only on the item.",
+  text: "buildTooltip reads a node's name and stat lines with the game's markup into runs of text, each with the colour of its part and, for an underlined word, the key of its popup. It picks the header by the node's kind and the oils shown by the title from the node's anointment recipe; a popup is built the same way, when it opens. A gem's tooltip takes gem-extractor's three entries under the gem's key: its rows worded with the game's ClientStrings, its stat lines on the band, and its skills and stat sets as the tabs the game shows one at a time. An augment's tooltip takes rune-extractor's entry under its name: in the currency frame, its stack size, type and limit, the level it requires, Socket-bound, its effects, its flavour text and its description, as the game lays them out; socketed drops what a socket's tooltip lacks (and given the item's slots, the other slots' lines), bonded adds the bonded effects the game shows only on the item. A support gem's tooltip ends in the boxes of the player's skills it does and does not support, split by gem-extractor's supportPanel: here a sample character's, since the explorer has no player.",
   pkg: 'poe2-tooltip-core',
   readme: 'usage',
   source: 'buildTooltip.ts',
@@ -22,6 +22,7 @@ export const TOOLTIP_CORE_HOW_IT_WORKS: HowItWorks = {
     { label: 'The game markup', path: 'packages/poe2-tooltip-core/README.md#the-games-markup' },
     { label: "A gem's tooltip", path: 'packages/poe2-tooltip-core/README.md#a-gem' },
     { label: "An augment's tooltip", path: 'packages/poe2-tooltip-core/README.md#an-augment' },
+    { label: "A support's skill boxes", path: 'packages/poe2-tooltip-core/README.md#a-supports-skill-boxes' },
   ],
 };
 

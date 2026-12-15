@@ -17,7 +17,8 @@ export default defineConfig({
       { find: '@poe2-toolkit/tree-react', replacement: packageSource('poe2-tree-react/src/index.ts') },
       { find: '@poe2-toolkit/tooltip-core', replacement: packageSource('poe2-tooltip-core/src/index.ts') },
       { find: '@poe2-toolkit/tooltip-react', replacement: packageSource('poe2-tooltip-react/src/index.ts') },
-      // The gem sheet reads only types from the gem extractor, and from ggpk only the one browser-safe subpath.
+      // The gem sheet reads types from the gem extractor and only its one browser-safe subpath, and from ggpk only its own.
+      { find: '@poe2-toolkit/gem-extractor/skill-types', replacement: packageSource('poe2-gem-extractor/src/skillTypes.ts') },
       { find: '@poe2-toolkit/ggpk/icon-file', replacement: packageSource('poe2-ggpk/src/iconFile/index.ts') },
     ],
   },

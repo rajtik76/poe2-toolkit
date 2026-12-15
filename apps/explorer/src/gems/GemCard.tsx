@@ -1,4 +1,6 @@
-import type { Gem, GemLevel, GemLevelScaling, GemRangeNumber, GemStatLine, GemStatRange, GemTooltipArt, GrantedSkill } from '@poe2-toolkit/gem-extractor';
+import type {
+  Gem, GemLevel, GemLevelScaling, GemRangeNumber, GemStatLine, GemStatRange, GemTooltipArt, GrantedSkill, SkillTypes, SupportRule,
+} from '@poe2-toolkit/gem-extractor';
 import type { CSSProperties } from 'react';
 import { StatBlock } from '../inspector/StatBlock';
 import { Badge } from '../ui/Badge';
@@ -6,6 +8,7 @@ import { IconButton } from '../ui/IconButton';
 import { Label } from '../ui/Label';
 import { GemColorBadge } from './gemColor';
 import { GemIcon } from './GemIcon';
+import type { SupportableGem } from './gemQuery';
 
 export interface GemCardProps {
   gem: Gem;
@@ -25,12 +28,14 @@ export interface GemCardProps {
   artUrl: (reference: string) => string;
   /** Closes the card, back to every listed gem: the same as picking the bundle. */
   onClose: () => void;
+  /** For a support, the skill gems it can support (`canSupport`); absent for a skill gem. */
+  supportable?: readonly SupportableGem[] | undefined;
 }
 
 /** Fields as the data names them, with their values as they are: null stays null. Compact ones share one row. */
-function Fields({ label, fields, compact = false }: { label: string; fields: Record<string, unknown>; compact?: boolean }) {
+function Fields({ label, fields, compact = false, types = false }: { label: string; fields: Record<string, unknown>; compact?: boolean; types?: boolean }) {
   return (
-    <div className={compact ? 'gem-fields compact' : 'gem-fields'}>
+    <div className={['gem-fields', ...(compact ? ['compact'] : []), ...(types ? ['types'] : [])].join(' ')}>
       <Label>{label}</Label>
       <dl>
         {Object.entries(fields).map(([name, value]) => (
@@ -86,6 +91,54 @@ function rangeNumbersOf(range: GemStatRange): Record<string, unknown> {
   };
 }
 
+/** A type list as the game writes it, an expression kept in its postfix order; null for none. */
+const typeList = (types: readonly string[]): string | null => types.join(' ') || null;
+
+/** A skill's types, or a support's rule over them, as the data names them; nothing when it has neither. */
+function TypesOf({ skillTypes, supportRule }: { skillTypes: SkillTypes | null; supportRule: SupportRule | null }) {
+  if (supportRule) {
+    return (
+      <Fields
+        label="Support rule"
+        types
+        fields={{
+          requires: typeList(supportRule.requires),
+          excludes: typeList(supportRule.excludes),
+          adds: typeList(supportRule.adds),
+          addsMinion: typeList(supportRule.addsMinion),
+          gemsOnly: supportRule.gemsOnly,
+          ignoreMinionTypes: supportRule.ignoreMinionTypes,
+        }}
+      />
+    );
+  }
+
+  return skillTypes ? (
+    <Fields
+      label="Skill types"
+      types
+      fields={{ types: typeList(skillTypes.types), minionTypes: typeList(skillTypes.minionTypes), cannotBeSupported: skillTypes.cannotBeSupported }}
+    />
+  ) : null;
+}
+
+/** The skill gems a support can support, as its tooltip's "Supportable Skills" lists them: a gem taken only through a further skill names it. */
+function Supportable({ gems }: { gems: readonly SupportableGem[] }) {
+  return (
+    <section className="gem-supportable">
+      <Label>{`Supportable skill gems · ${gems.length} · canSupport`}</Label>
+      <ul>
+        {gems.map((entry) => (
+          <li key={entry.key}>
+            {entry.gem.name}
+            {!entry.ownSkill && <span className="gem-supportable-via"> · through {entry.grantedSkills.join(', ')}</span>}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /** One skill's numbers and stat lines at a level, each further stat set under its label and its own attack damage. */
 function SkillLevel({ scaling, level }: { scaling: GemLevelScaling | undefined; level: number | undefined }) {
   if (!scaling) {
@@ -123,6 +176,7 @@ function GrantedSkillBlock({ skill, level }: { skill: GrantedSkill; level: numbe
     <section className="gem-granted">
       <Label>{`${skill.name ?? 'Support'} · granted skill · ${skill.id}`}</Label>
       {skill.weaponRequirement && <p className="gem-weapon">Requires: {skill.weaponRequirement.text}</p>}
+      <TypesOf skillTypes={skill.skillTypes} supportRule={skill.supportRule} />
       <SkillLevel scaling={skill.levels.find((entry) => entry.level === level)} level={level} />
       <QualityAt scaling={skill.levels.find((entry) => entry.level === level)} />
       {skill.description !== null && <p className="gem-description">{skill.description}</p>}
@@ -143,7 +197,7 @@ function cssUrl(href: string): string {
  * Every value comes straight from the extractor's output; the card only lays it out.
  */
 export function GemCard(props: GemCardProps) {
-  const { gem, level, requirement, scaling, range, grantedSkills, displayOrder, tooltipArt, artUrl, onClose } = props;
+  const { gem, level, requirement, scaling, range, grantedSkills, displayOrder, tooltipArt, artUrl, onClose, supportable } = props;
 
   // The tooltip's own art goes where Path of Building draws it: the title bar behind the name (the lineage one for a
   // lineage gem), the fallback behind a gem with no hover image, the frame round the icon, the band behind every
@@ -182,6 +236,8 @@ export function GemCard(props: GemCardProps) {
       </header>
       <img className="gem-separator" src={artUrl(tooltipArt.separator)} alt="" />
       {requirement && <Fields label={`Requires · level ${level}`} fields={{ ...requirement }} compact />}
+      <TypesOf skillTypes={gem.skillTypes} supportRule={gem.supportRule} />
+      {supportable && <Supportable gems={supportable} />}
       {displayOrder.map((index) => {
         const skill = grantedSkills[index - 1];
 

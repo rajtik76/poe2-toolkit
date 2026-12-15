@@ -132,6 +132,14 @@ export const WEAPON_NOTE: HowItWorks = {
   also: [{ label: 'DATA.md: weapon requirements', path: `${DATA}#weapon-requirements` }],
 };
 
+export const SKILL_TYPES_NOTE: HowItWorks = {
+  pkg: PKG,
+  text: "Which skills a support supports comes from skill types (ActiveSkillType): a skill's ActiveSkills.ActiveSkillTypes against a support's GrantedEffects.AllowedActiveSkillTypes and ExcludedActiveSkillTypes, postfix expressions with AND, OR and NOT. canSupport reads them as Path of Building does; a skill the gem grants is checked on its own, as the game's Supportable Skills panel shows.",
+  readme: 'data-the-gems-gemdata',
+  source: 'skillTypes.ts',
+  also: [{ label: 'DATA.md: skill types and support rules', path: `${DATA}#skill-types-and-support-rules` }],
+};
+
 export const ICONS_NOTE: HowItWorks = {
   pkg: PKG,
   text: "icon, hoverImage and itemArt (the gem as an item) stay game references in the data. buildGemIcons decodes them to PNG under the file name iconFile gives, and counts what it could not decode.",
@@ -165,6 +173,7 @@ export function gemNotes(gem: Gem, scaling: GemScaling | undefined): HowItWorks[
     ...(gem.weaponRequirement ? [WEAPON_NOTE] : []),
     ...(gem.tier === null ? [] : [TIER_NOTE]),
     ...(gem.flavourText === null ? [] : [FLAVOUR_NOTE]),
+    ...(gem.skillTypes || gem.supportRule ? [SKILL_TYPES_NOTE] : []),
     ICONS_NOTE,
     TOOLTIP_ART_NOTE,
   ];

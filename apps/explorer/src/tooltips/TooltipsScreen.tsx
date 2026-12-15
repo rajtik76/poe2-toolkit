@@ -137,7 +137,7 @@ export function TooltipsScreen({ tree, tooltips, base, gems, onWantGems, runes, 
   const artUrl = useMemo(
     () =>
       stages?.input.kind === 'gem'
-        ? gemTooltipArtUrl(`${base}/gems`, `${base}/tooltips`, stages.input.gem)
+        ? gemTooltipArtUrl(`${base}/gems`, `${base}/tooltips`, stages.input)
         : tooltipArtUrl(`${base}/tooltips`),
     [stages, base],
   );
