@@ -12,7 +12,7 @@ import { buildKeywords } from './keywords.js';
 import { buildStrings } from './strings.js';
 
 export { buildAnointments } from './anointments.js';
-export { buildTooltipIcons, TOOLTIP_ART } from './art.js';
+export { buildTooltipIcons, SUPPORT_BOXES_SPRITE, TOOLTIP_ART } from './art.js';
 export type { TooltipIconsResult } from './art.js';
 export { parseMarkupColours, parseMarkupImages, readMarkupColours, readUiSettings, UI_SETTINGS_PATH } from './colours.js';
 export { buildFrames } from './frames.js';

@@ -76,7 +76,10 @@ interface TooltipData {
   middle strip and a right cap), the gem tooltip's art (`art.gem`: the title bar,
   the lineage one, the common background, the stat line band, the separator and
   the icon frame, the same sprites as gem-extractor's `tooltipArt`), and the pin
-  button (`art.pin`: the pin, the cross and their square background). `icons` holds each as a PNG keyed by `iconFile(name)` from
+  button (`art.pin`: the pin, the cross and their square background). `art.gem`
+  also names the frame round a gem's tooltip (`border`) and a support's skill
+  boxes (`supportBox`): the two boxes are cut from the one texture that holds
+  both, see DATA.md. `icons` holds each as a PNG keyed by `iconFile(name)` from
   `@poe2-toolkit/ggpk`: `Art/2DArt/UIImages/InGame/NotablePassiveHeaderLeft.png`.
   A sprite the patch cannot serve is skipped and counted in `report.missing`.
 

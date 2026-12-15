@@ -113,7 +113,33 @@ Art/2DArt/UIImages/InGame/ItemsSeparatorGem                             the line
 Art/2DArt/UIImages/InGame/SkillPanel/SkillPanelSkillIconFrame           the frame around the icon
 Art/2DArt/UIImages/InGame/SmartHover/GemHoverTab{Active,Inactive}{Left,Center,Right}   a tab, open and closed
 Art/2DArt/UIImages/InGame/SmartHover/GemHoverDividerGreenBig            the line a row of tabs stands on
+Art/2DArt/UIImages/InGame/SmartHover/HoverFrameGem                      the frame round the tooltip, nine slices of 17px
 ```
+
+A support gem's skill boxes ("Supportable Skills", "Unsupportable Skills"),
+which the game draws under its tooltip since 1.0.0.4.3; the sprites are in
+1.0.0.3.3 already:
+
+```
+Art/2DArt/UIImages/InGame/SmartHover/SupportableBg                both boxes in one texture (1000 x 81)
+Art/2DArt/UIImages/InGame/SmartHover/SupportableSkillIconBg       the square of a skill's icon, its line 2px in
+Art/2DArt/UIImages/InGame/SmartHover/SupportableSubSkillIconMid   the line to a further skill, ├
+Art/2DArt/UIImages/InGame/SmartHover/SupportableSubSkillIconBot   the line to the last one, └
+```
+
+`SupportableBg` holds both boxes side by side: the supported one, its title
+bar with a tick, in the left half, the unsupported one with a cross in the
+right. They sit at different places in their halves (the left box 30px in, the
+right one 10px), so the extractor cuts each half to what is drawn in it, and
+both come out 480 x 80, alike: a 10px shadow round a one-pixel frame line, the
+title bar under the top line with the mark at x 24-37, a 30px body. They are
+written as `SupportableBgSupportable` and `SupportableBgUnsupportable`, names
+the game does not have (`art.gem.supportBox`). The rows of a box have no art:
+the game shades every other one #161616, the others the body's #0a0a0a, measured
+from its screenshots. The icon square is not extracted: the game draws its
+line in the colour of the skill's name (`#847b61`, the markup colour
+`bracketvalues`), not the sprite's own dark gold, so a renderer draws that
+line itself, 2px in, where the sprite has it.
 
 ## Item frames
 

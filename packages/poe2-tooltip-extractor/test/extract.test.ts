@@ -1,11 +1,11 @@
 
-import { iconFile } from '@poe2-toolkit/ggpk';
+import { decodePng, iconFile } from '@poe2-toolkit/ggpk';
 import type { RgbaImage } from '@poe2-toolkit/ggpk';
 import { describe, expect, it } from 'vitest';
 
 import {
   buildAnointments, buildFrames, buildKeywords, buildStrings, buildTooltipIcons, extractTooltips, parseMarkupColours, parseMarkupImages, readMarkupColours,
-  TOOLTIP_ART, UI_SETTINGS_PATH,
+  SUPPORT_BOXES_SPRITE, TOOLTIP_ART, UI_SETTINGS_PATH,
 } from '../src/index.js';
 import type { TooltipSource } from '../src/index.js';
 
@@ -176,11 +176,34 @@ describe('buildTooltipIcons', () => {
     const anointments = { Ire: { name: 'Diluted Liquid Ire', icon: 'Art/Ire.dds' }, Fear: { name: 'Fear', icon: 'Art/Fear.dds' } };
     const result = await buildTooltipIcons(source([TOOLTIP_ART.passive.headers.jewel.left, 'Art/Fear.dds']), anointments);
 
-    expect(result.report).toEqual({ packed: 28, missing: 2 });
+    // 29 sprites (the frame and the two branch lines among them), the two boxes cut from one, and one anointment icon.
+    expect(result.report).toEqual({ packed: 33, missing: 2 });
     expect(Object.keys(result.icons)).toContain(iconFile(TOOLTIP_ART.passive.headers.notable.left));
     expect(Object.keys(result.icons)).toContain(iconFile(TOOLTIP_ART.gem.statLine));
     expect(Object.keys(result.icons)).toContain(iconFile(TOOLTIP_ART.pin.close));
     expect(Object.keys(result.icons)).toContain('Art/Ire.png');
+    expect(Object.keys(result.icons)).toContain(iconFile(TOOLTIP_ART.gem.border!));
+  });
+
+  it("cuts the support boxes' texture into its two halves, the tick's box on the left", async () => {
+    // Four columns: red, green, blue, white.
+    const both = { width: 4, height: 1, rgba: new Uint8Array([255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 255, 255, 255, 255]) };
+    const boxes = { ...source(), uiSprite: async (name: string) => (name === SUPPORT_BOXES_SPRITE ? both : PIXEL) };
+    const { icons } = await buildTooltipIcons(boxes, {});
+    const box = TOOLTIP_ART.gem.supportBox!;
+
+    expect([...decodePng(icons[iconFile(box.supportable)]!).rgba]).toEqual([255, 0, 0, 255, 0, 255, 0, 255]);
+    expect([...decodePng(icons[iconFile(box.unsupportable)]!).rgba]).toEqual([0, 0, 255, 255, 255, 255, 255, 255]);
+  });
+
+  it('counts both boxes missing when the patch lacks their texture, and asks for none without box art', async () => {
+    expect((await buildTooltipIcons(source([SUPPORT_BOXES_SPRITE]), {})).report).toEqual({ packed: 31, missing: 2 });
+
+    const { supportBox, ...gem } = TOOLTIP_ART.gem;
+    const result = await buildTooltipIcons(source(), {}, { ...TOOLTIP_ART, gem });
+
+    expect(supportBox).toBeDefined();
+    expect(result.report).toEqual({ packed: 29, missing: 0 });
   });
 });
 
@@ -196,9 +219,9 @@ describe('extractTooltips', () => {
     expect(Object.keys(data.strings)).toEqual(['ItemDisplaySkillGemCastTime', 'ItemDescriptionGemQualityStatDivider']);
     expect(Object.keys(data.images)).toEqual(['support_context_spell', 'support_context_attack', 'take']);
     expect(Object.keys(data.frames)).toEqual(['Currency', 'Rare', 'Bare']);
-    // The art, the three inline images (one a DDS file), the two anointment icons, and the frames' 3 + 6 + 3 header
-    // sprites and 3 separators.
-    expect(icons.report).toEqual({ packed: 33 + 12 + 3, missing: 0 });
+    // The art, the three inline images (one a DDS file), the two anointment icons, the gem frame, the box art (the two
+    // branch lines and the two boxes cut from one sprite), and the frames' 3 + 6 + 3 header sprites and 3 separators.
+    expect(icons.report).toEqual({ packed: 33 + 5 + 12 + 3, missing: 0 });
     expect(Object.keys(icons.icons)).toContain(iconFile('Art/2DArt/UIImages/InGame/ItemsHeaderCurrencyLeft'));
     expect(Object.keys(icons.icons)).toContain(iconFile('Art/Spell'));
     expect(Object.keys(icons.icons)).toContain(iconFile('Art/GamepadActions/Take.dds'));

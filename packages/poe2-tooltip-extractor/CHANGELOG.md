@@ -4,6 +4,19 @@ All notable changes to `@poe2-toolkit/tooltip-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- The titles of a support gem's skill boxes (#44): `strings` keeps the
+  `ClientStrings` rows `SupportGemUtilityPopupTitle` ("Supportable Skills") and
+  `UnsupportableSkills`, as tooltip-core's `TOOLTIP_STRINGS` now names them.
+- The frame round a gem's tooltip (`art.gem.border`, `HoverFrameGem`) and the
+  art of a support's skill boxes (`art.gem.supportBox`): the branch lines and
+  the two boxes, cut from the texture that holds
+  both (`SupportableBg`) as `SupportableBgSupportable` and
+  `SupportableBgUnsupportable`. `SUPPORT_BOXES_SPRITE` names the texture.
+
 ## [0.3.0] - 2026-12-15
 
 ### Added

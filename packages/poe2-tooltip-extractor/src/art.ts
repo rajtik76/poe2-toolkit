@@ -1,8 +1,8 @@
 /** The art the tooltips are drawn with, by UI sprite name, and its decode to PNG. */
 
-import { decodeDdsIcons, decodeSpriteIcons } from '@poe2-toolkit/ggpk';
-import type { DdsIconsResult, DdsSource, SpriteSource } from '@poe2-toolkit/ggpk';
-import type { AnointmentItem, HeaderArt, ItemFrame, TooltipArt } from '@poe2-toolkit/tooltip-core';
+import { decodeDdsIcons, decodeSpriteIcons, encodePng, iconFile } from '@poe2-toolkit/ggpk';
+import type { DdsIconsResult, DdsSource, RgbaImage, SpriteSource } from '@poe2-toolkit/ggpk';
+import type { AnointmentItem, HeaderArt, ItemFrame, SupportBoxArt, TooltipArt } from '@poe2-toolkit/tooltip-core';
 
 const IN_GAME = 'Art/2DArt/UIImages/InGame';
 const SMART_HOVER = `${IN_GAME}/SmartHover`;
@@ -24,6 +24,20 @@ function passiveHeader(kind: string): HeaderArt {
     right: `${IN_GAME}/${kind}PassiveHeaderRight`,
   };
 }
+
+/**
+ * The texture both of a support's skill boxes are drawn from, side by side: the supported box with its tick on the left,
+ * the unsupported one with its cross on the right.
+ */
+export const SUPPORT_BOXES_SPRITE = `${SMART_HOVER}/SupportableBg`;
+
+/** The art of a support's skill boxes. The two boxes are the halves of {@link SUPPORT_BOXES_SPRITE}, cut by the extractor. */
+const SUPPORT_BOX: SupportBoxArt = {
+  supportable: `${SUPPORT_BOXES_SPRITE}Supportable`,
+  unsupportable: `${SUPPORT_BOXES_SPRITE}Unsupportable`,
+  branch: `${SMART_HOVER}/SupportableSubSkillIconMid`,
+  lastBranch: `${SMART_HOVER}/SupportableSubSkillIconBot`,
+};
 
 /** The game's own names: sprites of the UI image index, each a rectangle of a texture. */
 export const TOOLTIP_ART: TooltipArt = {
@@ -47,6 +61,8 @@ export const TOOLTIP_ART: TooltipArt = {
     tabInactive: gemTab('Inactive'),
     // The full-width line, fading at both ends, the game draws a row of tabs on.
     tabDivider: `${SMART_HOVER}/GemHoverDividerGreenBig`,
+    border: `${SMART_HOVER}/HoverFrameGem`,
+    supportBox: SUPPORT_BOX,
   },
   pin: {
     pin: `${COMMON}/FourButtonPinFlat`,
@@ -60,6 +76,50 @@ export type TooltipIconsResult = DdsIconsResult;
 /** A sprite's name, or a three-part header's three. */
 function spriteNames(sprite: string | HeaderArt): string[] {
   return typeof sprite === 'string' ? [sprite] : [sprite.left, sprite.middle, sprite.right];
+}
+
+/** The rectangle `left`, `top`, `width` x `height` of an image. */
+function crop(image: RgbaImage, left: number, top: number, width: number, height: number): RgbaImage {
+  const rgba = new Uint8Array(width * height * 4);
+
+  for (let y = 0; y < height; y += 1) {
+    const from = ((top + y) * image.width + left) * 4;
+
+    rgba.set(image.rgba.subarray(from, from + width * 4), y * width * 4);
+  }
+
+  return { width, height, rgba };
+}
+
+/**
+ * Columns `from` to `to` of an image, without the fully transparent rows and columns round what is drawn: the two boxes
+ * sit at different places in their halves of the texture, so each is cut to its own extent and both come out alike.
+ */
+function drawnPart(image: RgbaImage, from: number, to: number): RgbaImage {
+  const alpha = (x: number, y: number) => image.rgba[(y * image.width + x) * 4 + 3]!;
+  const columnDrawn = (x: number) => Array.from({ length: image.height }, (_, y) => y).some((y) => alpha(x, y) > 0);
+  const rowDrawn = (y: number) => Array.from({ length: to - from }, (_, x) => from + x).some((x) => alpha(x, y) > 0);
+  const xs = Array.from({ length: to - from }, (_, x) => from + x).filter(columnDrawn);
+  const ys = Array.from({ length: image.height }, (_, y) => y).filter(rowDrawn);
+
+  return xs.length === 0 ? crop(image, from, 0, 0, 0) : crop(image, xs[0]!, ys[0]!, xs.at(-1)! - xs[0]! + 1, ys.at(-1)! - ys[0]! + 1);
+}
+
+/** The two skill boxes cut from the texture that holds both, each as a PNG under its own name; none when the patch lacks it. */
+async function supportBoxes(source: SpriteSource, box: SupportBoxArt): Promise<Record<string, Buffer>> {
+  const both = await source.uiSprite(SUPPORT_BOXES_SPRITE);
+
+  if (!both) {
+    return {};
+  }
+
+  const half = Math.floor(both.width / 2);
+  const png = (image: RgbaImage) => encodePng(image.width, image.height, image.rgba);
+
+  return {
+    [iconFile(box.supportable)]: png(drawnPart(both, 0, half)),
+    [iconFile(box.unsupportable)]: png(drawnPart(both, half, both.width)),
+  };
 }
 
 /**
@@ -79,19 +139,24 @@ export async function buildTooltipIcons(
   const names = [
     ...inline.filter((reference) => !isDds(reference)),
     ...Object.values(art.passive.headers).flatMap(spriteNames),
-    ...Object.values(art.gem).flatMap(spriteNames),
+    ...Object.values({ ...art.gem, supportBox: undefined }).flatMap((sprite) => (sprite ? spriteNames(sprite) : [])),
+    ...(art.gem.supportBox ? [art.gem.supportBox.branch, art.gem.supportBox.lastBranch] : []),
     art.pin.pin,
     art.pin.close,
     art.pin.background,
     ...Object.values(frames).flatMap((frame) => [frame.header, frame.headerDouble, frame.separator].flatMap(spriteNames)),
   ];
-  const [sprites, items] = await Promise.all([
+  const [sprites, items, boxes] = await Promise.all([
     decodeSpriteIcons(source, names),
     decodeDdsIcons(source, [...Object.values(anointments).map((item) => item.icon), ...inline.filter(isDds)]),
+    art.gem.supportBox ? supportBoxes(source, art.gem.supportBox) : {},
   ]);
+  const cut = Object.keys(boxes).length;
+  // Two boxes when the texture is there, both missing when it is not.
+  const cutMissing = art.gem.supportBox && cut === 0 ? 2 : 0;
 
   return {
-    icons: { ...sprites.icons, ...items.icons },
-    report: { packed: sprites.report.packed + items.report.packed, missing: sprites.report.missing + items.report.missing },
+    icons: { ...sprites.icons, ...items.icons, ...boxes },
+    report: { packed: sprites.report.packed + items.report.packed + cut, missing: sprites.report.missing + items.report.missing + cutMissing },
   };
 }
