@@ -18,12 +18,12 @@ it sits on the page (following the pointer, kept inside the screen) is the app's
 
 <p align="center">
   <a href="https://poe2-toolkit.rajtik.com/?sheet=tooltips">
-    <img src="https://github.com/rajtik76/poe2-toolkit/releases/download/tooltip-react-v0.2.1/tooltips-demo.gif" alt="The Explorer's Tooltips sheet: a passive node's tooltip and a keyword popup, a gem at a picked level, an augment with its bonded lines" width="720">
+    <img src="https://github.com/rajtik76/poe2-toolkit/releases/download/tooltip-react-v0.3.0/tooltips-demo.gif" alt="The Explorer's Tooltips sheet: a passive node's tooltip and a keyword popup, a gem at a picked level, an augment with its bonded lines" width="720">
   </a>
   <br>
-  <img src="https://github.com/rajtik76/poe2-toolkit/releases/download/tooltip-react-v0.2.1/tooltip-passive.png" alt="A notable's tooltip with the Ignite keyword popup open" width="236">
-  <img src="https://github.com/rajtik76/poe2-toolkit/releases/download/tooltip-react-v0.2.1/tooltip-gem.png" alt="Arc's gem tooltip at level 20" width="236">
-  <img src="https://github.com/rajtik76/poe2-toolkit/releases/download/tooltip-react-v0.2.1/tooltip-augment.png" alt="Desert Rune's tooltip with its bonded lines" width="236">
+  <img src="https://github.com/rajtik76/poe2-toolkit/releases/download/tooltip-react-v0.3.0/tooltip-passive.png" alt="A notable's tooltip with the Ignite keyword popup open" width="236">
+  <img src="https://github.com/rajtik76/poe2-toolkit/releases/download/tooltip-react-v0.3.0/tooltip-gem.png" alt="Arc's gem tooltip at level 20" width="236">
+  <img src="https://github.com/rajtik76/poe2-toolkit/releases/download/tooltip-react-v0.3.0/tooltip-augment.png" alt="Desert Rune's tooltip with its bonded lines" width="236">
   <br>
   Every tooltip drawn by <code>TooltipView</code>, live in the
   <a href="https://poe2-toolkit.rajtik.com/?sheet=tooltips">Explorer's Tooltips sheet</a>.
