@@ -12,8 +12,8 @@ export interface ExtractorCliOptions {
   outDir: string;
 }
 
-/** Throws with `usage` on a missing required flag. */
-export function parseExtractorArgs(argv: string[], usage: string): ExtractorCliOptions {
+/** `--name value` pairs, read two tokens at a time; a token in a flag's place that is no flag is skipped with its value. */
+function parseFlags(argv: string[]): Map<string, string> {
   const flags = new Map<string, string>();
 
   for (let i = 0; i < argv.length; i += 2) {
@@ -25,7 +25,14 @@ export function parseExtractorArgs(argv: string[], usage: string): ExtractorCliO
     }
   }
 
-  const required = (name: string): string => {
+  return flags;
+}
+
+/** The flags of `argv`, as a lookup that throws with `usage` on a missing one. */
+export function requiredFlags(argv: string[], usage: string): (name: string) => string {
+  const flags = parseFlags(argv);
+
+  return (name) => {
     const value = flags.get(name);
 
     if (!value) {
@@ -34,6 +41,11 @@ export function parseExtractorArgs(argv: string[], usage: string): ExtractorCliO
 
     return value;
   };
+}
+
+/** Throws with `usage` on a missing required flag. */
+export function parseExtractorArgs(argv: string[], usage: string): ExtractorCliOptions {
+  const required = requiredFlags(argv, usage);
 
   return {
     patch: required('patch'),
@@ -49,14 +61,21 @@ export function parseExtractorArgs(argv: string[], usage: string): ExtractorCliO
  */
 export async function resolveExtractorArgs(argv: string[], usage: string): Promise<ExtractorCliOptions> {
   const options = parseExtractorArgs(argv, usage);
-  const patch = await resolvePatch(options.patch);
-
-  if (options.patch === LATEST_PATCH) {
-    // The CDN side follows the live patch, the tables don't: say which one they must match.
-    process.stderr.write(`patch: ${LATEST_PATCH} -> ${patch} (--tables must be decoded from ${patch})\n`);
-  }
+  // The CDN side follows the live patch, the tables don't: say which one they must match.
+  const patch = await resolveReported(options.patch, (live) => `--tables must be decoded from ${live}`);
 
   return { ...options, patch };
+}
+
+/** {@link resolvePatch}, reporting on stderr which version `latest` turned into, with `note` about it. */
+export async function resolveReported(requested: string, note: (patch: string) => string): Promise<string> {
+  const patch = await resolvePatch(requested);
+
+  if (requested === LATEST_PATCH) {
+    process.stderr.write(`patch: ${LATEST_PATCH} -> ${patch} (${note(patch)})\n`);
+  }
+
+  return patch;
 }
 
 export function writeIconTree(iconsDir: string, icons: Record<string, Uint8Array>): void {

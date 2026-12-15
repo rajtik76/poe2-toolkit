@@ -10,7 +10,8 @@ export default defineConfig({
       provider: 'v8',
       // The library surface, minus type-only modules and the re-export barrel.
       include: ['src/**'],
-      exclude: ['src/index.ts', 'src/source.ts', 'src/image/types.ts'],
+      // exportTablesBin.ts only hands process.argv to the tested command, as each extractor's cli.ts does.
+      exclude: ['src/index.ts', 'src/source.ts', 'src/image/types.ts', 'src/exportTablesBin.ts'],
       // Vitest 4+ counts every branch of a function no test runs (Vitest 3 counted the function as one), so the BC7
       // decoder, exercised only by the GGPK integration tests, weighs on branches far more than before.
       thresholds: { statements: 65, branches: 60, functions: 75, lines: 65 },

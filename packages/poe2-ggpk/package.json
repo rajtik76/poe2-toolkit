@@ -31,6 +31,9 @@
       "default": "./dist/iconFile/index.js"
     }
   },
+  "bin": {
+    "poe2-export-tables": "dist/exportTablesBin.js"
+  },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "files": [
