@@ -112,7 +112,7 @@ const TABLES: Record<string, TableRow[]> = {
   SkillGems: [
     {
       BaseItemType: 0, GemType: 0, GemColour: 1, MinLevelReq: 1, GemEffects: [0], IntelligenceRequirementPercent: 100,
-      UI_Image: 'Art/2DArt/SkillIcons/fireball_hover.dds', ItemExperienceType: 0, CraftingLevel: 5,
+      UI_Image: 'Art/2DArt/SkillIcons/fireball_hover.dds', ItemExperienceType: 0, CraftingLevel: 5, CraftingTypes: [], BaseSkillGem: null,
     },
     { BaseItemType: 1, GemType: 1, GemColour: 1, GemEffects: [1], StrengthRequirementPercent: 100 },
     { BaseItemType: 2, GemType: 0, GemEffects: [] },

@@ -569,7 +569,8 @@ gem build's own columns this reads
 `GrantedEffectQualityStats.ApplyToStatSets`, for `origins`
 `SkillGems.CraftingTypes`/`BaseSkillGem`, `PassiveSkills.GrantedSkill`,
 `ModGrantedSkills.Skill`, `ItemInherentSkills.SkillsGranted`,
-`CharacterMeleeSkills.SkillGems` and `Expedition2Recipes.Reward`, and for `itemArt`
+`CharacterMeleeSkills.SkillGems` and `Expedition2Recipes.Reward` (a table decoded
+without one of these throws: a missing column would read as no route), and for `itemArt`
 `BaseItemTypes.ItemVisualIdentity` and `ItemVisualIdentity.DDSFile`. The
 description files are read from the source as the scopes name them.
 `GGPK_TABLES` lists every table the extractor reads, for a caller that decodes

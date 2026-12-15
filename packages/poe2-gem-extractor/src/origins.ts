@@ -37,8 +37,40 @@ export interface GemOriginTables {
   Expedition2Recipes: Expedition2RecipeRow[];
 }
 
-/** A lookup from a `SkillGems` row index to the ways to get that gem, in {@link GEM_ORIGINS} order. */
+/** The columns the routes read, by table. A decoded table always carries a column it was asked for, empty or not. */
+const COLUMNS: Record<keyof GemOriginTables, readonly string[]> = {
+  SkillGems: ['CraftingTypes', 'BaseSkillGem'],
+  SupportGems: ['IsLineage'],
+  PassiveSkills: ['GrantedSkill'],
+  ModGrantedSkills: ['Skill'],
+  ItemInherentSkills: ['SkillsGranted'],
+  CharacterMeleeSkills: ['SkillGems'],
+  Expedition2Recipes: ['Reward'],
+};
+
+/**
+ * @throws when a table was decoded without a column a route reads: a missing column would read as "no route" and mark
+ * gems the game gives as retired, without a word.
+ */
+function requireColumns(tables: GemOriginTables): void {
+  for (const [name, columns] of Object.entries(COLUMNS) as [keyof GemOriginTables, readonly string[]][]) {
+    const row = tables[name][0];
+    const missing = row ? columns.filter((column) => !Object.hasOwn(row, column)) : [];
+
+    if (missing.length > 0) {
+      throw new Error(`${name} was decoded without ${missing.join(', ')}: decode the columns gem-extractor's README lists`);
+    }
+  }
+}
+
+/**
+ * A lookup from a `SkillGems` row index to the ways to get that gem, in {@link GEM_ORIGINS} order.
+ *
+ * @throws when a table lacks a column a route reads (`requireColumns`).
+ */
 export function createGemOrigins(tables: GemOriginTables): (gemIndex: number) => GemOrigin[] {
+  requireColumns(tables);
+
   const found = new Map<number, Set<GemOrigin>>();
   const add = (gemIndex: number | null | undefined, origin: GemOrigin): void => {
     if (gemIndex == null) {

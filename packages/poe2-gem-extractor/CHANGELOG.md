@@ -14,8 +14,17 @@ versions follow [Semantic Versioning](https://semver.org/).
   base (`ItemInherentSkills`), a weapon's default attack
   (`CharacterMeleeSkills`), a Remnant recipe (`Expedition2Recipes`), another
   gem (`SkillGems.BaseSkillGem`). Empty for a gem the game no longer gives.
-  Reads the tables `PassiveSkills`, `ModGrantedSkills`, `ItemInherentSkills`,
-  `CharacterMeleeSkills` and `Expedition2Recipes`.
+
+### Changed
+
+- `buildGems` needs five more tables and two more `SkillGems` columns. A
+  caller that decodes the tables itself must add them: the tables
+  `PassiveSkills` (`GrantedSkill`), `ModGrantedSkills` (`Skill`),
+  `ItemInherentSkills` (`SkillsGranted`), `CharacterMeleeSkills` (`SkillGems`)
+  and `Expedition2Recipes` (`Reward`), now in `GGPK_TABLES`, and
+  `SkillGems.CraftingTypes` and `BaseSkillGem`. Without a table the source
+  throws reading it; without a column `buildGems` throws, rather than mark every
+  gem as one the game no longer gives.
 
 ## [2.9.0] - 2026-12-15
 
