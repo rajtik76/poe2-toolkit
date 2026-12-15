@@ -4,7 +4,7 @@ All notable changes to `@poe2-toolkit/tooltip-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.3.0] - 2026-12-15
 
 ### Added
 
@@ -17,6 +17,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 - `strings` also holds the texts an augment's tooltip reads: "Stack Size",
   "Limited to", "Socket-bound", "Bonded:" and the game's generic augment
   description.
+
+### Changed
+
+- Requires `@poe2-toolkit/tooltip-core` `^0.3.0`.
 
 ## [0.2.0] - 2026-12-14
 
