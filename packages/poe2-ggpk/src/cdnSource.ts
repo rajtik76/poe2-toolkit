@@ -150,7 +150,7 @@ export class CdnCachingLoader implements BundleLoader {
   }
 }
 
-/** Creates a patch-CDN-backed {@link GgpkSource}. The network is touched on the first file/sprite request; table reads only use `tablesDir`. */
+/** Creates a patch-CDN-backed {@link GgpkSource}. Creating the source loads the bundle index from the cache or the CDN; table reads use only `tablesDir`. */
 export async function createCdnSource(options: CdnSourceOptions): Promise<CdnSource> {
   const { patch, cacheDir, tablesDir, cdnHost = DEFAULT_CDN_HOST } = options;
 
