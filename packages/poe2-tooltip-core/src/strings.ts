@@ -9,6 +9,7 @@ export const TOOLTIP_STRINGS = {
   level: 'Level',
   tier: 'Tier',
   requires: 'ItemRequirementsLabel',
+  supportRequirements: 'SupportGemRequirementsLabel',
   str: 'SupportGemCountShortStrength',
   dex: 'SupportGemCountShortDexterity',
   int: 'SupportGemCountShortIntelligence',

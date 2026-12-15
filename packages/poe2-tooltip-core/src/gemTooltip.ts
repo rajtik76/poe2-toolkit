@@ -11,8 +11,8 @@ import { pickNumbers } from './numbers.js';
 import { clientString, hasClientString } from './strings.js';
 import type {
   Line, SectionStyle, Tooltip, TooltipData, TooltipGem, TooltipGemRequirement, TooltipGemScaling, TooltipGrantedSkill,
-  TooltipPanel, TooltipRangeNumber, TooltipSkill, TooltipSkillLevel, TooltipSkillRange, TooltipSupportPanel, TooltipTab,
-  TooltipWeaponRequirement,
+  TooltipPanel, TooltipRangeNumber, TooltipSkill, TooltipSkillLevel, TooltipSkillRange, TooltipSupportPanel,
+  TooltipSupportRequirement, TooltipTab, TooltipWeaponRequirement,
 } from './types.js';
 
 /** What {@link gemTooltip} is given: the `kind: 'gem'` input of `buildTooltip`. */
@@ -22,6 +22,7 @@ export interface GemTooltipInput {
   requirement?: TooltipGemRequirement;
   level?: number;
   supportPanel?: TooltipSupportPanel;
+  supportBrackets?: Partial<TooltipSupportRequirement>;
 }
 
 /**
@@ -237,6 +238,30 @@ function requiresRow(requirement: TooltipGemRequirement | undefined, levels: End
   return [row(clientString('requires', data), parts.join(', '), data, TOOLTIP_COLOURS.gemTags)];
 }
 
+/**
+ * "Support Requirements: +5 Int (10)": what a support takes of the character's support gem capacity, each attribute's
+ * brackets as the consumer gives them. Tooltip data from before the row lacks its label: the tooltip is built without it.
+ */
+function supportRequirementRow(
+  requirement: TooltipSupportRequirement | null | undefined,
+  brackets: Partial<TooltipSupportRequirement> | undefined,
+  data: TooltipData,
+): Line[] {
+  if (!requirement || !hasClientString('supportRequirements', data)) {
+    return [];
+  }
+
+  const parts = (['str', 'dex', 'int'] as const)
+    .filter((attribute) => requirement[attribute] > 0)
+    .map((attribute) => {
+      const bracket = brackets?.[attribute];
+
+      return `+${requirement[attribute]} ${clientString(attribute, data)}${bracket === undefined ? '' : ` (${bracket})`}`;
+    });
+
+  return [row(clientString('supportRequirements', data), parts.join(', '), data, TOOLTIP_COLOURS.gemTags)];
+}
+
 function weaponRow(requirement: TooltipWeaponRequirement | null, data: TooltipData): Line[] {
   return requirement
     ? [row(clientString('requires', data), requirement.textMarkup ?? requirement.text, data, TOOLTIP_COLOURS.gemTags)]
@@ -348,7 +373,10 @@ function tooltipTab(tab: Tab, data: TooltipData): TooltipTab {
   };
 }
 
-export function gemTooltip({ gem, scaling, requirement, level, supportPanel }: GemTooltipInput, data: TooltipData): Tooltip {
+export function gemTooltip(
+  { gem, scaling, requirement, level, supportPanel, supportBrackets }: GemTooltipInput,
+  data: TooltipData,
+): Tooltip {
   const art = data.art.gem;
   const icon = gem.icon ?? gem.itemArt;
   const tags = gem.tagsMarkup ?? gem.tags;
@@ -365,6 +393,8 @@ export function gemTooltip({ gem, scaling, requirement, level, supportPanel }: G
     ...(main.levels ? [labelled(clientString('level', data), rangeText(main.levels), data)] : []),
     ...effectRows(main, { attack, support, attackDamage: main.sets.length === 0 }, data),
     ...requiresRow(requirement, main.levels, data),
+    // After "Requires", as poe2db places it on Greatwolf's Bane.
+    ...supportRequirementRow(gem.supportRequirement, supportBrackets, data),
     ...weaponRow(gem.weaponRequirement, data),
   ];
 

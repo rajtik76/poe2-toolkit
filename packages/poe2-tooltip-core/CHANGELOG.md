@@ -4,6 +4,18 @@ All notable changes to `@poe2-toolkit/tooltip-core` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- A support gem's "Support Requirements: +5 Int" row (#42), after the level it
+  requires: `TooltipGem.supportRequirement` (gem-extractor's
+  `supportRequirement`) and the label `TOOLTIP_STRINGS.supportRequirements`
+  (`ClientStrings.SupportGemRequirementsLabel`). The gem input takes
+  `supportBrackets`, the number the game prints in brackets after each
+  attribute, which belongs to the character and is printed as given. Gem or
+  tooltip data from before it shows no row.
+
 ## [0.4.0] - 2026-12-15
 
 ### Added

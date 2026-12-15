@@ -101,8 +101,9 @@ A gem's tooltip follows the game's own, checked against screenshots of it:
   tooltip (`background`), the common one for a gem without;
 - the rows: further tags, category (a support's families), tier, level, cost,
   reservation, cooldown with stored uses, attack speed, time and damage (cast
-  time for a spell), crit chance, the level and attributes it requires, the
-  weapon it needs. The labels and value templates are the game's
+  time for a spell), crit chance, the level and attributes it requires, a
+  support's requirement ("Support Requirements: +5 Int", below), the weapon it
+  needs. The labels and value templates are the game's
   (`ClientStrings`, `TOOLTIP_STRINGS`): `"Cast Time"`, `"{0}s"`,
   `"{0}% of base"`;
 - the separator, then the description;
@@ -123,6 +124,25 @@ an em dash; the range starts at the gem's tier where gem-extractor gives
 The gem input is spelled out in this package's own types (`TooltipGem`,
 `TooltipGemScaling`, `TooltipGemRequirement`) so the package needs no
 extractor; gem-extractor's output fits them (a test keeps it so).
+
+#### A support's requirement
+
+A support gem's tooltip shows what it takes of the character's support gem
+capacity, from gem-extractor's `supportRequirement`: "Support Requirements: +5
+Int", after the level it requires, as poe2db places it. The game follows each
+attribute with a number in brackets, "+5 Int (10)". That number belongs to the
+character, not to the gem, and no source confirms what it counts (the total
+taken, or the points still free), so the toolkit neither computes nor reads it.
+An app that knows it passes it as `supportBrackets`, per attribute, and the
+tooltip prints it as given:
+
+```ts
+buildTooltip({ ...input, supportBrackets: { int: 10 } }, tooltipData);
+```
+
+Without it the row ends at "+5 Int". Gem data from before
+`supportRequirement`, and tooltip data from before the row's label
+(`TOOLTIP_STRINGS.supportRequirements`), show no row.
 
 #### A support's skill boxes
 

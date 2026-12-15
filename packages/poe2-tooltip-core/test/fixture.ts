@@ -19,6 +19,7 @@ export const DATA: TooltipData = {
     Rune: { term: 'Runes', definition: 'An augment.' },
     SocketBound: { term: 'Socket-bound', definition: 'Cannot be replaced.' },
     ShamanOnlyMods: { term: 'Bonded Modifiers', definition: 'Active for a Shaman.' },
+    SupportGemRequirements: { term: 'Support Gem Requirements', definition: 'A cumulative Attribute requirement.' },
   },
   art: {
     passive: {
@@ -49,6 +50,7 @@ export const DATA: TooltipData = {
     Level: 'Level',
     Tier: 'Tier',
     ItemRequirementsLabel: 'Requires: ',
+    SupportGemRequirementsLabel: '[SupportGemRequirements|Support Requirements]: ',
     SupportGemCountShortStrength: 'Str',
     SupportGemCountShortDexterity: 'Dex',
     SupportGemCountShortIntelligence: 'Int',

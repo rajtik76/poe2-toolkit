@@ -29,6 +29,7 @@ export type {
   TooltipSkillLevel,
   TooltipSkillRange,
   TooltipSupportPanel,
+  TooltipSupportRequirement,
   TooltipSupportRow,
   TooltipTab,
   TooltipWeaponRequirement,

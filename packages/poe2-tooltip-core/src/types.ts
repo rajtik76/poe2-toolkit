@@ -276,6 +276,12 @@ export type TooltipInput =
     level?: number;
     /** For a support gem, the player's skills it does and does not support: the two boxes under its tooltip. */
     supportPanel?: TooltipSupportPanel;
+    /**
+     * For a support gem, the number the game prints in brackets after each attribute of its "Support Requirements" row,
+     * "+5 Int (10)". It is the character's state, not the gem's: the toolkit neither computes nor reads it, and prints
+     * what it is given. An attribute without one shows no brackets.
+     */
+    supportBrackets?: Partial<TooltipSupportRequirement>;
   }
   /**
    * An augment (a rune, soul core or idol), as `@poe2-toolkit/rune-extractor` gives it under its name. `socketed` shows
@@ -355,6 +361,15 @@ export interface TooltipGem {
   weaponRequirement: TooltipWeaponRequirement | null;
   tier: number | null;
   flavourText: string | null;
+  /** The support's "Support Requirements" row; null or absent shows none (gem data from before gem-extractor 2.9). */
+  supportRequirement?: TooltipSupportRequirement | null;
+}
+
+/** The attribute points a support takes: gem-extractor's `SupportRequirement`. */
+export interface TooltipSupportRequirement {
+  str: number;
+  dex: number;
+  int: number;
 }
 
 export interface TooltipWeaponRequirement {

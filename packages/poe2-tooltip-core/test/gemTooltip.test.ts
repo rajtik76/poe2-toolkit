@@ -196,6 +196,30 @@ describe('buildTooltip for a gem', () => {
     expect(rows({ reservation: 15 })).toEqual(['Category: {Seal, Area}', 'Additional Reservation: {15}{ }[Spirit]']);
   });
 
+  it("shows a support's requirement after its level requirement, with the brackets the consumer gives", () => {
+    const iceBite = gem({ kind: 'support', families: [{ name: 'Ice Bite' }], supportRequirement: { str: 0, dex: 0, int: 5 } });
+    const requirement = { levels: { 1: { requiredLevel: 65, str: 0, dex: 0, int: 0 } } };
+    const tooltip = gemTip({ gem: iceBite, level: 1, requirement, supportBrackets: { int: 10 } });
+
+    expect(sections(tooltip)[0]).toEqual([
+      'Category: {Ice Bite}', 'Level: {1}', 'Requires: {Level }{65}', '[Support Requirements]: {+5}{ Int (}{10}{)}',
+    ]);
+    expect(tooltip.sections[0]![3]![0]).toMatchObject({ text: 'Support Requirements', keyword: 'SupportGemRequirements', colour: TOOLTIP_COLOURS.gemTags });
+    // Without brackets, and with two attributes, the brackets of the one given.
+    expect(sections(gemTip({ gem: iceBite }))[0]).toEqual(['Category: {Ice Bite}', '[Support Requirements]: {+5}{ Int}']);
+    expect(sections(gemTip({ gem: gem({ supportRequirement: { str: 0, dex: 5, int: 5 } }), supportBrackets: { dex: 15 } }))[0]).toEqual([
+      '[Support Requirements]: {+5}{ Dex (}{15}{), }{+5}{ Int}',
+    ]);
+  });
+
+  it('shows no support requirement for a gem without one, or with tooltip data from before its label', () => {
+    const strings = Object.fromEntries(Object.entries(DATA.strings).filter(([id]) => id !== 'SupportGemRequirementsLabel'));
+    const iceBite = gem({ kind: 'support', supportRequirement: { str: 0, dex: 0, int: 5 } });
+
+    expect(gemTip({ gem: gem({ kind: 'support', supportRequirement: null }) }).sections).toEqual(gemTip({ gem: gem({ kind: 'support' }) }).sections);
+    expect(sections(gemTip({ gem: iceBite }, { ...DATA, strings }))[0]).not.toContainEqual(expect.stringMatching(/Support Requirements/));
+  });
+
   it("shows an attack's speed, time and damage, its cooldown with the uses it stores, and an attack's crit chance", () => {
     const attack = gem({ tags: ['Attack'], weaponRequirement: { text: 'One Hand Mace', textMarkup: '[Mace|One Hand Mace]' } });
     const tooltip = gemTip({
