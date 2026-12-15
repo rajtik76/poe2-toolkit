@@ -26,6 +26,7 @@
   "devDependencies": {
     "@poe2-toolkit/gem-extractor": "*",
     "@poe2-toolkit/ggpk": "*",
+    "@poe2-toolkit/rune-extractor": "*",
     "@poe2-toolkit/tree-extractor": "*",
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",

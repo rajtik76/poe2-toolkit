@@ -27,7 +27,7 @@ export function TooltipPanel({ pick, stages, error, artUrl, patch, onHide }: Too
     return (
       <DetailPanel drawing="tooltips" patch={patch}>
         <DetailHead badges={['No selection']} title="No tooltip picked" onHide={onHide}>
-          <p>Pick a node, a gem or a keyword in the list.</p>
+          <p>Pick a node, a gem, an augment or a keyword in the list.</p>
         </DetailHead>
         <ToolkitIntroBlock intro={TOOLTIPS_INTRO} />
       </DetailPanel>

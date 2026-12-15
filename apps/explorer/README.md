@@ -24,7 +24,7 @@ same gap in its own code.
 
 ```sh
 npm run build                            # once, for the extractors
-npm run data -w @poe2-toolkit/explorer   # writes public/data/tree/, gems/ and tooltips/ (gitignored)
+npm run data -w @poe2-toolkit/explorer   # writes public/data/tree/, gems/, tooltips/ and runes/ (gitignored)
 npm run dev -w @poe2-toolkit/explorer
 ```
 
@@ -149,9 +149,14 @@ another object. Each sheet loads only its own data: the tree sheets
    - Left, the tooltip list: Tree, the passive nodes (every class and ascendancy,
      search by name, stat text or id, filter by node kind, each drawing its own
      header or none), Gems (search by name or key, filter by kind and to lineage
-     gems; the gems load the first time the list opens), or Keywords, the popups (search by title or key). Items
+     gems; the gems load the first time the list opens), Augments (the runes,
+     soul cores and idols of rune-extractor, search by name, filter by type;
+     they load the first time the list opens), or Keywords, the popups (search by title or key). Items
      are there, not yet to pick, with a note that they come later. With a gem
-     picked, the bar picks its level, or Range for its whole level range.
+     picked, the bar picks its level, or Range for its whole level range; with
+     an augment, its options: socketed (as in an item's socket, and with a slot
+     picked only that slot's lines, as the game shows a socketed augment) and
+     bonded (its bonded effects added, as a planner's list shows them).
    - Middle, the picked tooltip as `TooltipView` draws it: keyword popups on
      hover, the pin, a gem's tabs (its skills and their stat sets, one at a
      time, as the game shows them).
@@ -161,7 +166,8 @@ another object. Each sheet loads only its own data: the tree sheets
      (what `TooltipView` is handed and the CSS variables that restyle it), the
      code and the docs of all three packages. The pick is in the URL
      (`?sheet=tooltips&node=53294`, `?sheet=tooltips&keyword=Ignite`,
-     `?sheet=tooltips&gem=SkillGemFreezingTrap&level=2`).
+     `?sheet=tooltips&gem=SkillGemFreezingTrap&level=2`,
+     `?sheet=tooltips&augment=Desert%20Rune&bonded=1`).
 5. Items, 6. Search across everything: next.
 
 ## Code layout
@@ -171,13 +177,13 @@ another object. Each sheet loads only its own data: the tree sheets
 | `src/data/` | Loading the extractors' output (the tree's `meta.json`, `data.json`, `classes.json` and atlases, normalised with tree-core; the gems' three maps and icon report) and where their images are served. `classes.ts` is the one way the screens read the classes. |
 | `src/tree/` | The tree screen: search and filter helpers, the URL state, the code sample, the hover tooltip, its components. |
 | `src/gems/` | The gems screen: search and filters, the pick and its URL state, the card, the icon grid, the detail panel, the code sample. |
-| `src/tooltips/` | The tooltips screen: the node, gem and keyword lists, the pick and its URL state, the stages of a tooltip, the detail panel, the code sample. |
+| `src/tooltips/` | The tooltips screen: the node, gem, augment and keyword lists, the pick and its URL state, the stages of a tooltip, the detail panel, the code sample. |
 | `src/classes/` | The classes screen: the pick and its URL state, the class list, the detail panel, the code sample. |
 | `src/inspector/` | The JSON and code views, the tokenizer that colours them, and the stage panel both screens use. |
 | `src/docs/` | The Docs tab: the notes per kind of object and their links into each package's README, DATA.md and source, and the tours shown before a pick. |
 | `src/shell/` | The sheets, their shared layout and bar, the navigation, the footer and the outbound links. |
 | `src/ui/` | Shared controls and their styles, used by every screen. |
-| `scripts/extract-data.mjs` | Writes `public/data/tree/`, `gems/` and `tooltips/` from the GGPK extract. |
+| `scripts/extract-data.mjs` | Writes `public/data/tree/`, `gems/`, `tooltips/` and `runes/` from the GGPK extract. |
 | `Dockerfile`, `nginx.conf` | The production image: extraction at build time, static nginx. |
 
 ## UI

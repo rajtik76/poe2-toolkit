@@ -7,6 +7,7 @@ import type { Fetchers } from './data/fetchers';
 import { gemTooltipArtUrl } from './data/gemTooltip';
 import { tooltipArtUrl } from './data/tooltipBundle';
 import { useGems } from './data/useGems';
+import { useRunes } from './data/useRunes';
 import { useTooltips } from './data/useTooltips';
 import { useTree } from './data/useTree';
 import { GemsScreen } from './gems/GemsScreen';
@@ -99,13 +100,19 @@ function GemsSheet({ root, fetchers }: { root: string; fetchers: Fetchers }) {
   );
 }
 
-/** The tooltips sheet: the tree's nodes (no atlases, it draws no tree), the tooltip data, and the gems once asked for. */
+/**
+ * The tooltips sheet: the tree's nodes (no atlases, it draws no tree), the tooltip data, and the gems and the augments
+ * once asked for.
+ */
 function TooltipsSheet({ base, fetchers }: { base: string; fetchers: Fetchers }) {
   const initialPick = useMemo(() => readTooltipPick(window.location.search), []);
   const [wantGems, setWantGems] = useState(initialPick?.kind === 'gem');
   const tree = useTree(`${base}/tree`, fetchers, { atlases: false });
   const tooltips = useTooltips(`${base}/tooltips`, fetchers);
   const gems = useGems(`${base}/gems`, fetchers, wantGems);
+  const [wantRunes, setWantRunes] = useState(initialPick?.kind === 'augment');
+  const runes = useRunes(`${base}/runes`, fetchers, wantRunes);
+  const onWantRunes = useCallback(() => setWantRunes(true), []);
   const keepPick = useUrlKeeper<TooltipPick>(withTooltipPick);
   const onWantGems = useCallback(() => setWantGems(true), []);
 
@@ -120,6 +127,8 @@ function TooltipsSheet({ base, fetchers }: { base: string; fetchers: Fetchers })
           base={base}
           gems={gems}
           onWantGems={onWantGems}
+          runes={runes}
+          onWantRunes={onWantRunes}
           initialPick={initialPick}
           onPick={keepPick}
         />

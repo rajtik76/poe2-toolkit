@@ -23,6 +23,15 @@ export function tooltipsJson(): TooltipData {
     },
     anointments: { Ire: { name: 'Diluted Liquid Ire', icon: 'Art/Ire.dds' } },
     images: { support_context_spell: 'Art/SupportContextTriggerSpell' },
+    frames: {
+      Currency: {
+        header: header('ItemsHeaderCurrency'),
+        headerDouble: header('ItemsHeaderCurrency'),
+        doubleLine: false,
+        separator: 'Art/ItemsSeparatorCurrency',
+        colour: '#aa9e82',
+      },
+    },
     // The rows of ClientStrings a gem's tooltip reads, as the game words them.
     strings: {
       Level: 'Level',
@@ -52,6 +61,11 @@ export function tooltipsJson(): TooltipData {
       ItemDescriptionActiveSkillGem: 'Skills can be managed in the Skills Panel.',
       ItemDescriptionSupportSkillGem: 'Place into a Skill\'s Support Gem socket.',
       ItemDescriptionMetaSkillGem: 'Place Skill Gems into this Meta Gem\'s sockets.',
+      ItemDisplayStackSize: 'Stack Size',
+      JewelItemLimit: 'Limited to',
+      ItemDescriptionSoulCore: 'Place into an empty [Augment] Socket in a Weapon or Armour.',
+      SoulCoreCannotBeRemoved: '[SocketBound|Socket-bound]',
+      ItemDisplayShamanOnly: '[ShamanOnlyMods|Bonded]:',
     },
   };
 }

@@ -7,6 +7,7 @@
 //                      and report.json
 //                      with the icon report the CLI only prints
 //   public/data/tooltips/  extractTooltips: tooltips.json and icons/, what a tooltip is drawn with
+//   public/data/runes/  buildRunes: runes.json, the augments (runes, soul cores, idols) an augment tooltip reads
 //
 //   npm run data -w @poe2-toolkit/explorer
 //
@@ -102,6 +103,7 @@ const { createCdnSource } = await import('@poe2-toolkit/ggpk');
 const { writeIconTree } = await import('@poe2-toolkit/ggpk/cli');
 const { extractGems } = await import('@poe2-toolkit/gem-extractor');
 const { extractTooltips } = await import('@poe2-toolkit/tooltip-extractor');
+const { buildRunes } = await import('@poe2-toolkit/rune-extractor');
 
 const source = await createCdnSource({ patch, tablesDir, cacheDir });
 const gemsDir = freshDir('gems');
@@ -122,6 +124,13 @@ writeJson(tooltipsDir, 'tooltips.json', tooltips.data);
 writeJson(tooltipsDir, 'meta.json', { patch });
 writeIconTree(join(tooltipsDir, 'icons'), tooltips.icons.icons);
 
+// The augment tooltip draws no icon of the augment, so only the data.
+const runesDir = freshDir('runes');
+const runes = await buildRunes(source);
+
+writeJson(runesDir, 'runes.json', runes);
+writeJson(runesDir, 'meta.json', { patch });
+
 const treeError = await treeResult;
 
 if (treeError) {
@@ -131,5 +140,6 @@ if (treeError) {
 console.log(
   `\nPatch ${patch} written to ${DATA_DIR}: the tree, ${Object.keys(data.gems).length} gems, ` +
     `${icons.report.packed} gem icons (${icons.report.missing} missing), ` +
-    `${Object.keys(tooltips.data.keywords).length} keyword popups and ${tooltips.icons.report.packed} tooltip images`,
+    `${Object.keys(tooltips.data.keywords).length} keyword popups, ${tooltips.icons.report.packed} tooltip images ` +
+    `and ${Object.keys(runes).length} augments`,
 );

@@ -1,0 +1,54 @@
+import type { Rune, RuneData } from '@poe2-toolkit/rune-extractor';
+
+function rune(extra: Partial<Rune>): Rune {
+  return {
+    levelRequirement: null,
+    effects: [],
+    effectsMarkup: [],
+    bonded: [],
+    bondedMarkup: [],
+    slotClasses: {},
+    slotIds: {},
+    icon: null,
+    type: 'Rune',
+    limit: null,
+    stackSize: 10,
+    description: null,
+    extraDescription: null,
+    flavourText: null,
+    socketBound: false,
+    ...extra,
+  };
+}
+
+/** rune-extractor's runes.json, small: a rune, a soul core, an idol, and an augment the data gives no type. */
+export function runesJson(): RuneData {
+  return {
+    'Desert Rune': rune({
+      levelRequirement: 15,
+      effects: ['Martial Weapon: Adds 7 to 11 Fire Damage', 'Armour: +14% to Fire Resistance'],
+      effectsMarkup: ['[MartialWeapon|Martial Weapon]: Adds 7 to 11 Fire Damage', 'Armour: +14% to Fire Resistance'],
+      bonded: ['Armour: +20 to maximum Life', 'Boots: +5% Movement Speed'],
+      bondedMarkup: ['Armour: +20 to maximum Life', 'Boots: +5% Movement Speed'],
+      typeMarkup: '[Rune|Rune]',
+    }),
+    "Atmohua's Soul Core of Retreat": rune({
+      type: 'Soul Core',
+      levelRequirement: 50,
+      limit: { count: 1, label: '1' },
+      effects: ['Body Armours: 40% increased Energy Shield'],
+      description: 'Place into an empty Augment Socket in a Body Armour or a Focus.',
+    }),
+    'Idol of Maxarius': rune({
+      type: 'Idol',
+      limit: { count: 1, label: '1' },
+      effects: ['Sceptre: Flasks gain 0.3 charges per Second'],
+      effectsMarkup: ['Sceptres: [Flask|Flasks] gain 0.3 charges per Second', 'no slot'],
+    }),
+    'Odd Core': rune({ type: null, stackSize: null }),
+  };
+}
+
+export function runeFiles(): Record<string, unknown> {
+  return { '/d/runes/meta.json': { patch: '1.0.0.3.3' }, '/d/runes/runes.json': runesJson() };
+}

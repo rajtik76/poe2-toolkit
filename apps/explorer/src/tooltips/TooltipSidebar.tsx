@@ -9,7 +9,7 @@ import { VirtualList } from '../ui/VirtualList';
 import type { TooltipRow } from './tooltipQuery';
 
 /** Where the listed tooltips come from. Items have no tooltips in the toolkit yet. */
-export type TooltipList = 'tree' | 'keywords' | 'gems' | 'items';
+export type TooltipList = 'tree' | 'keywords' | 'gems' | 'augments' | 'items';
 
 const LATER = 'Coming later: the toolkit draws no item tooltips yet';
 
@@ -17,6 +17,7 @@ export const TOOLTIP_LISTS: readonly Segment<TooltipList>[] = [
   { value: 'tree', label: 'Tree' },
   { value: 'keywords', label: 'Keywords' },
   { value: 'gems', label: 'Gems' },
+  { value: 'augments', label: 'Augments' },
   { value: 'items', label: 'Items', unavailable: LATER },
 ];
 
@@ -25,7 +26,10 @@ export interface TooltipSidebarProps {
   onList: (list: TooltipList) => void;
   query: string;
   onQuery: (query: string) => void;
-  /** The chips to filter the list by: node kinds on the tree list (each draws its own header or none), a gem's kind and lineage on the gem list. */
+  /**
+   * The chips to filter the list by: node kinds on the tree list (each draws its own header or none), a gem's kind and
+   * lineage on the gem list, an augment's type on the augment list.
+   */
   chips: readonly string[];
   picked: ReadonlySet<string>;
   onToggleChip: (chip: string) => void;
@@ -42,7 +46,17 @@ const SEARCH_LABELS: Record<TooltipList, string> = {
   tree: 'Search name / stat / id',
   keywords: 'Search keyword',
   gems: 'Search name / key',
+  augments: 'Search name',
   items: 'Search',
+};
+
+/** The heading of a row's second column: the id, the key, or an augment's type. */
+const COLUMN_LABELS: Record<TooltipList, string> = {
+  tree: 'Id',
+  keywords: 'Key',
+  gems: 'Key',
+  augments: 'Type',
+  items: 'Key',
 };
 
 export function TooltipSidebar(props: TooltipSidebarProps) {
@@ -72,7 +86,7 @@ export function TooltipSidebar(props: TooltipSidebarProps) {
         header={
           <div className="node-columns">
             <Label>Name</Label>
-            <Label>{props.list === 'tree' ? 'Id' : 'Key'}</Label>
+            <Label>{COLUMN_LABELS[props.list]}</Label>
           </div>
         }
         renderRow={(row) => (
@@ -84,7 +98,7 @@ export function TooltipSidebar(props: TooltipSidebarProps) {
             onClick={() => props.onPick(row)}
           >
             <span className="name">{row.name}</span>
-            <span className="id">{row.id}</span>
+            <span className="id">{row.detail ?? row.id}</span>
           </button>
         )}
       />

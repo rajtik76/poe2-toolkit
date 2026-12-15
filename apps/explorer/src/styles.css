@@ -1004,12 +1004,15 @@
   font-family: Fontin, Georgia, serif;
 }
 
-/* The game sets a gem's tooltip in Fontin SmallCaps throughout, its italic text (the description) in Fontin's italic. */
-.poe2-tooltip[data-frame='gem'] {
+/*
+ * The game sets a gem's and an item's tooltip (an augment's) in Fontin SmallCaps throughout, its italic text (the
+ * description, the flavour text) in Fontin's italic.
+ */
+.poe2-tooltip:is([data-frame='gem'], [data-frame='item']) {
   --poe2-tooltip-font: 'Fontin SmallCaps', Fontin, Georgia, serif;
 }
 
-.poe2-tooltip[data-frame='gem'] .poe2-tooltip__line span[style*='italic'] {
+.poe2-tooltip:is([data-frame='gem'], [data-frame='item']) .poe2-tooltip__line span[style*='italic'] {
   font-family: Fontin, Georgia, serif;
 }
 

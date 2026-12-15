@@ -18,6 +18,16 @@ const tooltip = buildTooltip(
   tooltipData,
 ); // Tooltip`;
     }
+    case 'augment': {
+      const name = JSON.stringify(pick.name);
+      const socket = pick.slot === null ? 'true' : `{ slots: [${JSON.stringify(pick.slot)}] }`;
+      const options = `${pick.socketed ? `, socketed: ${socket}` : ''}${pick.bonded ? ', bonded: true' : ''}`;
+
+      return `// The augment's entry under its name; socketed shows it as in an item's socket (with its slots, their lines only),
+// bonded adds its bonded effects
+const runes = await buildRunes(source);
+const tooltip = buildTooltip({ kind: 'augment', name: ${name}, augment: runes[${name}]${options} }, tooltipData); // Tooltip`;
+    }
     default:
       return `// A keyword popup, by the key an underlined word carries
 const tooltip = buildTooltip({ kind: 'keyword', id: ${JSON.stringify(pick.id)} }, tooltipData); // Tooltip`;
@@ -27,6 +37,7 @@ const tooltip = buildTooltip({ kind: 'keyword', id: ${JSON.stringify(pick.id)} }
 const EXTRA_IMPORTS: Record<TooltipPick['kind'], string> = {
   node: "\nimport { shownNode } from '@poe2-toolkit/tree-core';",
   gem: "\nimport { extractGems } from '@poe2-toolkit/gem-extractor';",
+  augment: "\nimport { buildRunes } from '@poe2-toolkit/rune-extractor';",
   keyword: '',
 };
 

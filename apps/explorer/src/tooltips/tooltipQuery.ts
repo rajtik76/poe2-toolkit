@@ -1,16 +1,19 @@
 import type { Gem } from '@poe2-toolkit/gem-extractor';
+import type { Rune, RuneData } from '@poe2-toolkit/rune-extractor';
 import type { TooltipData } from '@poe2-toolkit/tooltip-core';
 import { classifyNode, overrideTargetIds } from '@poe2-toolkit/tree-core';
 import type { NodeKind, TreeData } from '@poe2-toolkit/tree-core';
 
-/** A row of the list: a node or a keyword, with what the row shows. */
+/** A row of the list: a node, a keyword, a gem or an augment, with what the row shows. */
 export interface TooltipRow {
   key: string;
   name: string;
-  /** The node's kind, "keyword" or "gem". */
-  kind: NodeKind | 'keyword' | 'gem';
-  /** The skill id, the keyword's id, or the gem's key. */
+  /** The node's kind, "keyword", "gem" or "augment". */
+  kind: NodeKind | 'keyword' | 'gem' | 'augment';
+  /** The skill id, the keyword's id, the gem's key, or the augment's name. */
   id: string;
+  /** What the row's second column shows in place of the id: an augment's type. */
+  detail?: string;
 }
 
 /**
@@ -77,4 +80,30 @@ export function gemRows(gems: Record<string, Gem>, query: string, chips: Readonl
     .filter(([key, gem]) => needle === '' || gem.name.toLowerCase().includes(needle) || key.toLowerCase().includes(needle))
     .map(([key, gem]): TooltipRow => ({ key: `gem-${key}`, name: gem.name, kind: 'gem', id: key }))
     .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
+}
+
+/** The slots an augment's lines name, its bonded ones too, as the player reads them ("Martial Weapon", "Helmets"), in their order. */
+export function augmentSlots(rune: Rune): string[] {
+  const shown = [...rune.effectsMarkup, ...rune.bondedMarkup].map((line) => line.replace(/\[([^\]|]*\|)?([^\]]*)\]/g, '$2'));
+
+  return [...new Set(shown.flatMap((line) => (line.includes(': ') ? [line.slice(0, line.indexOf(': '))] : [])))];
+}
+
+/** The augment list's chips: each type the augments have ("Rune", "Soul Core", "Idol", ...), in the order they first appear. */
+export function augmentChips(runes: RuneData): string[] {
+  return [...new Set(Object.values(runes).flatMap((rune) => (rune.type === null ? [] : [rune.type])))];
+}
+
+/**
+ * The augments whose name holds the search, case-insensitive, by name. Picked types keep an augment of any of them; no
+ * chip keeps every augment.
+ */
+export function augmentRows(runes: RuneData, query: string, types: ReadonlySet<string> = new Set()): TooltipRow[] {
+  const needle = query.trim().toLowerCase();
+
+  return Object.entries(runes)
+    .filter(([, rune]) => types.size === 0 || (rune.type !== null && types.has(rune.type)))
+    .filter(([name]) => needle === '' || name.toLowerCase().includes(needle))
+    .map(([name, rune]): TooltipRow => ({ key: `augment-${name}`, name, kind: 'augment', id: name, ...(rune.type !== null && { detail: rune.type }) }))
+    .sort((a, b) => a.name.localeCompare(b.name));
 }

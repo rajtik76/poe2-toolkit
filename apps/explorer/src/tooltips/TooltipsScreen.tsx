@@ -5,14 +5,16 @@ import { gemTooltipArtUrl } from '../data/gemTooltip';
 import { tooltipArtUrl } from '../data/tooltipBundle';
 import type { TooltipSource } from '../data/tooltipBundle';
 import type { GemsState } from '../data/useGems';
+import type { RunesState } from '../data/useRunes';
 import { levelsOf, shownLevel } from '../gems/gemQuery';
 import { BarCell, SheetBar } from '../shell/SheetBar';
 import { SheetScreen } from '../shell/SheetScreen';
 import { Field } from '../ui/Field';
 import { Select } from '../ui/Select';
+import { ToggleChip } from '../ui/ToggleChip';
 import { useDebounced } from '../ui/useDebounced';
 import { TooltipPanel } from './TooltipPanel';
-import { gemChips, gemRows, keywordRows, nodeRows, ofKinds, rowKinds } from './tooltipQuery';
+import { augmentChips, augmentRows, augmentSlots, gemChips, gemRows, keywordRows, nodeRows, ofKinds, rowKinds } from './tooltipQuery';
 import type { TooltipRow } from './tooltipQuery';
 import { TooltipSidebar } from './TooltipSidebar';
 import type { TooltipList } from './TooltipSidebar';
@@ -30,6 +32,10 @@ export interface TooltipsScreenProps {
   gems: GemsState;
   /** Asks for the gems: the gem list opened. */
   onWantGems: () => void;
+  /** The augments, loaded once the augment list is asked for. */
+  runes: RunesState;
+  /** Asks for the augments: the augment list opened. */
+  onWantRunes: () => void;
   initialPick: TooltipPick | null;
   /** Reports the pick, to keep it in the URL. */
   onPick: (pick: TooltipPick) => void;
@@ -46,21 +52,37 @@ function rowKey(pick: TooltipPick | null): string | null {
 }
 
 /** Every tooltip the toolkit draws, one at a time: the list, the tooltip as an app shows it, and its packages' stages. */
-const INITIAL_LIST: Record<TooltipPick['kind'], TooltipList> = { node: 'tree', keyword: 'keywords', gem: 'gems' };
+const INITIAL_LIST: Record<TooltipPick['kind'], TooltipList> = { node: 'tree', keyword: 'keywords', gem: 'gems', augment: 'augments' };
+
+/** Each list's picked chips: the tree's node kinds, the gems' kinds, the augments' types; the keywords have none. */
+const NO_CHIPS: Record<TooltipList, ReadonlySet<string>> = {
+  tree: new Set(),
+  keywords: new Set(),
+  gems: new Set(),
+  augments: new Set(),
+  items: new Set(),
+};
 
 /** The level select's value for the whole range. */
 const RANGE = 'range';
 
-export function TooltipsScreen({ tree, tooltips, base, gems, onWantGems, initialPick, onPick }: TooltipsScreenProps) {
+/** The slot select's value for no slot: every line of a socketed augment. */
+const ANY_SLOT = '';
+
+export function TooltipsScreen({ tree, tooltips, base, gems, onWantGems, runes, onWantRunes, initialPick, onPick }: TooltipsScreenProps) {
   const [pick, setPick] = useState(initialPick);
   const [list, setListState] = useState<TooltipList>(initialPick === null ? 'tree' : INITIAL_LIST[initialPick.kind]);
   const [query, setQuery] = useState('');
-  const [kinds, setKinds] = useState<ReadonlySet<NodeKind>>(new Set());
-  const [gemPicked, setGemPicked] = useState<ReadonlySet<string>>(new Set());
+  const [chipsPicked, setChipsPicked] = useState(NO_CHIPS);
+  const kinds = chipsPicked.tree as ReadonlySet<NodeKind>;
   const settledQuery = useDebounced(query, SEARCH_DEBOUNCE_MS);
   const setList = (next: TooltipList) => {
     if (next === 'gems') {
       onWantGems();
+    }
+
+    if (next === 'augments') {
+      onWantRunes();
     }
 
     setListState(next);
@@ -69,12 +91,25 @@ export function TooltipsScreen({ tree, tooltips, base, gems, onWantGems, initial
   const kindOptions = useMemo(() => rowKinds(nodeRows(tree, '')), [tree]);
   const rows = useMemo(() => {
     if (list === 'gems') {
-      return gems.source === null ? [] : gemRows(gems.source.gems, settledQuery, gemPicked);
+      return gems.source === null ? [] : gemRows(gems.source.gems, settledQuery, chipsPicked.gems);
+    }
+
+    if (list === 'augments') {
+      return runes.source === null ? [] : augmentRows(runes.source.runes, settledQuery, chipsPicked.augments);
     }
 
     return list === 'tree' ? ofKinds(nodeRows(tree, settledQuery), kinds) : keywordRows(tooltips.data, settledQuery);
-  }, [list, tree, tooltips, gems.source, settledQuery, kinds, gemPicked]);
-  const gemChipOptions = useMemo(() => (gems.source === null ? [] : gemChips(gems.source.gems)), [gems.source]);
+  }, [list, tree, tooltips, gems.source, runes.source, settledQuery, kinds, chipsPicked]);
+  const chipOptions = useMemo(
+    (): Record<TooltipList, string[]> => ({
+      tree: kindOptions,
+      keywords: [],
+      gems: gems.source === null ? [] : gemChips(gems.source.gems),
+      augments: runes.source === null ? [] : augmentChips(runes.source.runes),
+      items: [],
+    }),
+    [kindOptions, gems.source, runes.source],
+  );
 
   const toggled = <T,>(set: ReadonlySet<T>, value: T): Set<T> => {
     const next = new Set(set);
@@ -85,23 +120,15 @@ export function TooltipsScreen({ tree, tooltips, base, gems, onWantGems, initial
 
     return next;
   };
-  const chips = list === 'tree' ? kindOptions : list === 'gems' ? gemChipOptions : [];
-  const picked: ReadonlySet<string> = list === 'tree' ? kinds : gemPicked;
-  const toggleChip = (chip: string) => {
-    if (list === 'tree') {
-      setKinds(toggled(kinds, chip as NodeKind));
-    } else {
-      setGemPicked(toggled(gemPicked, chip));
-    }
-  };
+  const toggleChip = (chip: string) => setChipsPicked({ ...chipsPicked, [list]: toggled(chipsPicked[list], chip) });
   // Tooltip data from before gem tooltips lacks the game texts a gem's tooltip reads: the error shows, the sheet stays.
   const built = useMemo((): { stages: TooltipStages | null; error: string | null } => {
     try {
-      return { stages: pick === null ? null : tooltipStages(pick, tree, tooltips.data, gems.source), error: null };
+      return { stages: pick === null ? null : tooltipStages(pick, tree, tooltips.data, gems.source, runes.source), error: null };
     } catch (error) {
       return { stages: null, error: String(error) };
     }
-  }, [pick, tree, tooltips, gems.source]);
+  }, [pick, tree, tooltips, gems.source, runes.source]);
   const { stages } = built;
   // A gem's own hover image is gem-extractor's; the rest of the art is tooltip-extractor's.
   const artUrl = useMemo(
@@ -111,7 +138,14 @@ export function TooltipsScreen({ tree, tooltips, base, gems, onWantGems, initial
         : tooltipArtUrl(`${base}/tooltips`),
     [stages, base],
   );
-  const waiting = pick?.kind === 'gem' && gems.source === null;
+  // What a gem's or an augment's tooltip waits for, while its list's data loads.
+  let waiting: string | null = null;
+
+  if (pick?.kind === 'gem' && gems.source === null) {
+    waiting = gems.error ?? 'Loading the gems...';
+  } else if (pick?.kind === 'augment' && runes.source === null) {
+    waiting = runes.error ?? 'Loading the augments...';
+  }
 
   const choose = (next: TooltipPick) => {
     setPick(next);
@@ -121,6 +155,12 @@ export function TooltipsScreen({ tree, tooltips, base, gems, onWantGems, initial
   const select = (row: TooltipRow) => {
     if (row.kind === 'keyword') {
       choose({ kind: 'keyword', id: row.id });
+    } else if (row.kind === 'augment') {
+      // Another augment keeps the options picked, and the slot where it has lines for it.
+      const was = pick?.kind === 'augment' ? pick : null;
+      const slot = was?.slot != null && augmentSlots(runes.source!.runes[row.id]!).includes(was.slot) ? was.slot : null;
+
+      choose({ kind: 'augment', name: row.id, socketed: was?.socketed ?? false, bonded: was?.bonded ?? false, slot });
     } else if (row.kind === 'gem') {
       // The level asked for, as near as the new gem has it (as the gems sheet keeps it); a gem row exists only with the gems.
       const wanted = pick?.kind === 'gem' ? pick.level : null;
@@ -132,6 +172,8 @@ export function TooltipsScreen({ tree, tooltips, base, gems, onWantGems, initial
       choose({ kind: 'node', skill: Number(row.id) });
     }
   };
+  const augment = pick?.kind === 'augment' && runes.source !== null && Object.hasOwn(runes.source.runes, pick.name) ? runes.source.runes[pick.name] : undefined;
+  const slots = augment ? augmentSlots(augment) : [];
   const levels =
     pick?.kind === 'gem' && gems.source !== null ? levelsOf(gems.source.scaling[pick.key], gems.source.requirements[pick.key]) : [];
 
@@ -142,6 +184,36 @@ export function TooltipsScreen({ tree, tooltips, base, gems, onWantGems, initial
           sheet="tooltips"
           stats={`${Object.keys(tree.nodes).length} nodes · ${Object.keys(tooltips.data.keywords).length} keywords`}
         >
+          {pick?.kind === 'augment' && (
+            <BarCell>
+              <Field label="Augment">
+                {(id) => (
+                  <div className="kinds" role="group" aria-labelledby={id}>
+                    <ToggleChip pressed={pick.socketed} onClick={() => choose({ ...pick, socketed: !pick.socketed, slot: null })}>
+                      socketed
+                    </ToggleChip>
+                    <ToggleChip pressed={pick.bonded} onClick={() => choose({ ...pick, bonded: !pick.bonded })}>
+                      bonded
+                    </ToggleChip>
+                  </div>
+                )}
+              </Field>
+            </BarCell>
+          )}
+          {pick?.kind === 'augment' && pick.socketed && slots.length > 0 && (
+            <BarCell>
+              <Field label="In a slot">
+                {(id) => (
+                  <Select
+                    value={pick.slot ?? ANY_SLOT}
+                    options={[{ value: ANY_SLOT, label: 'Every line' }, ...slots.map((value) => ({ value, label: value }))]}
+                    onChange={(value) => choose({ ...pick, slot: value === ANY_SLOT ? null : value })}
+                    labelledBy={id}
+                  />
+                )}
+              </Field>
+            </BarCell>
+          )}
           {pick?.kind === 'gem' && levels.length > 0 && (
             <BarCell>
               <Field label="Gem level">
@@ -166,8 +238,8 @@ export function TooltipsScreen({ tree, tooltips, base, gems, onWantGems, initial
             onList={setList}
             query={query}
             onQuery={setQuery}
-            chips={chips}
-            picked={picked}
+            chips={chipOptions[list]}
+            picked={chipsPicked[list]}
             onToggleChip={toggleChip}
             rows={rows}
             selected={rowKey(pick)}
@@ -181,13 +253,13 @@ export function TooltipsScreen({ tree, tooltips, base, gems, onWantGems, initial
           stages={stages}
           data={tooltips}
           artUrl={artUrl}
-          waiting={built.error === null ? (waiting ? gems.error ?? 'Loading the gems...' : null) : `The tooltip did not build: ${built.error}`}
+          waiting={built.error === null ? waiting : `The tooltip did not build: ${built.error}`}
         />
       }
       right={{
         label: 'detail panel',
         content: (hide) => (
-          <TooltipPanel pick={waiting ? null : pick} stages={stages} error={built.error} artUrl={artUrl} patch={tooltips.patch} onHide={hide} />
+          <TooltipPanel pick={waiting === null ? pick : null} stages={stages} error={built.error} artUrl={artUrl} patch={tooltips.patch} onHide={hide} />
         ),
       }}
     />
@@ -204,7 +276,7 @@ function TooltipStage({
   stages: TooltipStages | null;
   data: TooltipSource;
   artUrl: (reference: string) => string;
-  /** What the gems' load says while a gem's tooltip waits for it. */
+  /** What the gems' or the augments' load says while a tooltip waits for it. */
   waiting: string | null;
 }) {
   const pin = useTooltipPin();

@@ -4,6 +4,7 @@ import { classifyNode, shownNode } from '@poe2-toolkit/tree-core';
 import type { TreeData } from '@poe2-toolkit/tree-core';
 import type { GemSource } from '../data/gemBundle';
 import { gemTooltipInput } from '../data/gemTooltip';
+import type { RuneSource } from '../data/runeBundle';
 import type { TooltipPick } from './urlState';
 
 /** What the panel shows for a pick, each tab's value. */
@@ -44,8 +45,42 @@ export function tooltipNode(node: TooltipNode): TooltipNode {
   return Object.fromEntries(NODE_FIELDS.flatMap((field) => (node[field] === undefined ? [] : [[field, node[field]]]))) as unknown as TooltipNode;
 }
 
-/** The stages of a pick, or null when the tree or the data has no such node, gem or keyword (or the gems are not loaded). */
-export function tooltipStages(pick: TooltipPick, tree: TreeData, tooltips: TooltipData, gems: GemSource | null = null): TooltipStages | null {
+/**
+ * The stages of a pick, or null when the tree or the data has no such node, gem, augment or keyword (or the gems or the
+ * augments are not loaded).
+ */
+export function tooltipStages(
+  pick: TooltipPick,
+  tree: TreeData,
+  tooltips: TooltipData,
+  gems: GemSource | null = null,
+  runes: RuneSource | null = null,
+): TooltipStages | null {
+  if (pick.kind === 'augment') {
+    // Own keys only: "?augment=constructor" must not find the object's prototype.
+    const augment = runes !== null && Object.hasOwn(runes.runes, pick.name) ? runes.runes[pick.name] : undefined;
+
+    if (!augment) {
+      return null;
+    }
+
+    const input: TooltipInput = {
+      kind: 'augment',
+      name: pick.name,
+      augment,
+      ...(pick.socketed && { socketed: pick.slot === null ? true : { slots: [pick.slot] } }),
+      ...(pick.bonded && { bonded: true }),
+    };
+    const badges = [
+      'augment',
+      augment.type ?? 'no type',
+      ...(pick.socketed ? [pick.slot === null ? 'socketed' : `socketed in ${pick.slot}`] : []),
+      ...(pick.bonded ? ['bonded'] : []),
+    ];
+
+    return withUse({ title: pick.name, badges, input }, buildTooltip(input, tooltips), tooltips);
+  }
+
   if (pick.kind === 'gem') {
     const input = gems === null ? null : gemTooltipInput(gems, pick.key, pick.level ?? undefined);
 
