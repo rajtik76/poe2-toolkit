@@ -361,6 +361,11 @@ export interface TooltipGem {
   weaponRequirement: TooltipWeaponRequirement | null;
   tier: number | null;
   flavourText: string | null;
+  /**
+   * The gem's own level requirement, gem-extractor's `req.level`: a support's "Requires: Level 65". A skill gem's
+   * row reads its level curve instead. Absent shows a support none.
+   */
+  req?: { level: number };
   /** The support's "Support Requirements" row; null or absent shows none (gem data from before gem-extractor 2.9). */
   supportRequirement?: TooltipSupportRequirement | null;
 }

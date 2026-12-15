@@ -239,6 +239,19 @@ function requiresRow(requirement: TooltipGemRequirement | undefined, levels: End
 }
 
 /**
+ * A support's "Requires: Level 65": the gem's own level (`req.level`, `SkillGems.MinLevelReq`), not its level curve,
+ * which holds 1 for every support. The game shows it on a support with no tier only (a lineage support, Pinpoint
+ * Critical); a support with a tier has none, Momentum's 5 included, and neither has one at level 1.
+ */
+function supportRequiresRow(gem: TooltipGem, data: TooltipData): Line[] {
+  const level = gem.req?.level ?? 0;
+
+  return gem.tier === null && level > 1
+    ? [row(clientString('requires', data), `${clientString('level', data)} ${level}`, data, TOOLTIP_COLOURS.gemTags)]
+    : [];
+}
+
+/**
  * "Support Requirements: +5 Int (10)": what a support takes of the character's support gem capacity, each attribute's
  * brackets as the consumer gives them. Tooltip data from before the row lacks its label: the tooltip is built without it.
  */
@@ -392,7 +405,7 @@ export function gemTooltip(
     ...(gem.tier !== null ? [labelled(clientString('tier', data), String(gem.tier), data)] : []),
     ...(main.levels ? [labelled(clientString('level', data), rangeText(main.levels), data)] : []),
     ...effectRows(main, { attack, support, attackDamage: main.sets.length === 0 }, data),
-    ...requiresRow(requirement, main.levels, data),
+    ...(support ? supportRequiresRow(gem, data) : requiresRow(requirement, main.levels, data)),
     // After "Requires", as poe2db places it on Greatwolf's Bane.
     ...supportRequirementRow(gem.supportRequirement, supportBrackets, data),
     ...weaponRow(gem.weaponRequirement, data),

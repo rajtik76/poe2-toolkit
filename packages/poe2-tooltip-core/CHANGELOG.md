@@ -15,6 +15,10 @@ versions follow [Semantic Versioning](https://semver.org/).
   `supportBrackets`, the number the game prints in brackets after each
   attribute, which belongs to the character and is printed as given. Gem or
   tooltip data from before it shows no row.
+- A support gem's "Requires: Level 65" row (#45), from the gem's own level:
+  `TooltipGem.req` (gem-extractor's `req.level`), shown on a support with no
+  tier and a level above 1, as the game does. A support no longer reads its
+  level curve, which holds 1 throughout.
 
 ## [0.4.0] - 2026-12-15
 

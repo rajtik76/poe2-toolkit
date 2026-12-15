@@ -101,8 +101,8 @@ A gem's tooltip follows the game's own, checked against screenshots of it:
   tooltip (`background`), the common one for a gem without;
 - the rows: further tags, category (a support's families), tier, level, cost,
   reservation, cooldown with stored uses, attack speed, time and damage (cast
-  time for a spell), crit chance, the level and attributes it requires, a
-  support's requirement ("Support Requirements: +5 Int", below), the weapon it
+  time for a spell), crit chance, the level and attributes it requires (a
+  support's own level, below), a support's requirement ("Support Requirements: +5 Int", below), the weapon it
   needs. The labels and value templates are the game's
   (`ClientStrings`, `TOOLTIP_STRINGS`): `"Cast Time"`, `"{0}s"`,
   `"{0}% of base"`;
@@ -125,7 +125,15 @@ The gem input is spelled out in this package's own types (`TooltipGem`,
 `TooltipGemScaling`, `TooltipGemRequirement`) so the package needs no
 extractor; gem-extractor's output fits them (a test keeps it so).
 
-#### A support's requirement
+#### A support's level and requirement
+
+A skill gem's "Requires" row reads its level curve. A support's curve holds
+level 1 throughout, so a support's row reads the gem's own level instead,
+`req.level` (`SkillGems.MinLevelReq`): "Requires: Level 65" on a lineage
+support. The game shows it only on a support with no tier and a level above 1;
+a support with a tier has none (Momentum's level 5 does not show), checked
+against the game and poe2db.
+
 
 A support gem's tooltip shows what it takes of the character's support gem
 capacity, from gem-extractor's `supportRequirement`: "Support Requirements: +5

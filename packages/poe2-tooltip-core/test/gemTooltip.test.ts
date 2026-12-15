@@ -198,18 +198,32 @@ describe('buildTooltip for a gem', () => {
 
   it("shows a support's requirement after its level requirement, with the brackets the consumer gives", () => {
     const iceBite = gem({ kind: 'support', families: [{ name: 'Ice Bite' }], supportRequirement: { str: 0, dex: 0, int: 5 } });
-    const requirement = { levels: { 1: { requiredLevel: 65, str: 0, dex: 0, int: 0 } } };
-    const tooltip = gemTip({ gem: iceBite, level: 1, requirement, supportBrackets: { int: 10 } });
+    const lineage = gem({ kind: 'support', families: [{ name: 'Seal' }], req: { level: 65 }, supportRequirement: { str: 0, dex: 0, int: 5 } });
+    const tooltip = gemTip({ gem: lineage, supportBrackets: { int: 10 } });
 
-    expect(sections(tooltip)[0]).toEqual([
-      'Category: {Ice Bite}', 'Level: {1}', 'Requires: {Level }{65}', '[Support Requirements]: {+5}{ Int (}{10}{)}',
-    ]);
-    expect(tooltip.sections[0]![3]![0]).toMatchObject({ text: 'Support Requirements', keyword: 'SupportGemRequirements', colour: TOOLTIP_COLOURS.gemTags });
+    expect(sections(tooltip)[0]).toEqual(['Category: {Seal}', 'Requires: {Level }{65}', '[Support Requirements]: {+5}{ Int (}{10}{)}']);
+    expect(tooltip.sections[0]![2]![0]).toMatchObject({ text: 'Support Requirements', keyword: 'SupportGemRequirements', colour: TOOLTIP_COLOURS.gemTags });
     // Without brackets, and with two attributes, the brackets of the one given.
     expect(sections(gemTip({ gem: iceBite }))[0]).toEqual(['Category: {Ice Bite}', '[Support Requirements]: {+5}{ Int}']);
     expect(sections(gemTip({ gem: gem({ supportRequirement: { str: 0, dex: 5, int: 5 } }), supportBrackets: { dex: 15 } }))[0]).toEqual([
       '[Support Requirements]: {+5}{ Dex (}{15}{), }{+5}{ Int}',
     ]);
+  });
+
+  it("shows a support's own level requirement only without a tier and above level 1, never its level curve", () => {
+    const requires = (extra: Parameters<typeof gem>[0]): string[] => {
+      const support = gem({ kind: 'support', ...extra });
+      // A support's curve holds 1 for every level: never its row.
+      const requirement = { levels: { 1: { requiredLevel: 1, str: 0, dex: 0, int: 0 } } };
+
+      return sections(gemTip({ gem: support, level: 1, requirement }))[0]!.filter((line) => line.startsWith('Requires'));
+    };
+
+    expect(requires({ req: { level: 15 } })).toEqual(['Requires: {Level }{15}']);
+    // Momentum: tier 2, level 5, no row in the game.
+    expect(requires({ tier: 2, req: { level: 5 } })).toEqual([]);
+    expect(requires({ req: { level: 1 } })).toEqual([]);
+    expect(requires({})).toEqual([]);
   });
 
   it('shows no support requirement for a gem without one, or with tooltip data from before its label', () => {
