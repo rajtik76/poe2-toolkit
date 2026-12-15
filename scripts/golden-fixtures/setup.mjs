@@ -3,9 +3,10 @@
 //
 //   node scripts/golden-fixtures/setup.mjs             # fetch/reuse the extract
 //   node scripts/golden-fixtures/setup.mjs --bless      # + (re)generate golden fixtures
-//   node scripts/golden-fixtures/setup.mjs --patch 4.5.5.1 --bless
+//   node scripts/golden-fixtures/setup.mjs --patch latest --bless
 //   node scripts/golden-fixtures/setup.mjs --tables-from @poe2-toolkit/tree-extractor   # only the tables it reads
 //   node scripts/golden-fixtures/setup.mjs --tables-from @poe2-toolkit/tree-extractor,@poe2-toolkit/gem-extractor
+//   node scripts/golden-fixtures/setup.mjs --prune-cache   # drop the bundles of every other patch
 //
 // Env paths the suites read (defaults already match, see docs/GOLDEN_FIXTURES.md):
 //   POE2_GGPK_EXTRACT, POE2_DATA_GOLDEN, POE2_TREE_GOLDEN, POE2_TREE_DATA
@@ -24,6 +25,16 @@ const DATA_GOLDEN_DIR = join(GOLDEN_DIR, 'data');
 const TREE_GOLDEN_DIR = join(GOLDEN_DIR, 'tree');
 const BIN_DIR = join(REPO_ROOT, 'node_modules/.bin');
 
+/** The packages that read GGPK tables; --bless runs them all, so it needs the tables of every one. */
+const EXTRACTORS = [
+  '@poe2-toolkit/tree-extractor',
+  '@poe2-toolkit/item-extractor',
+  '@poe2-toolkit/gem-extractor',
+  '@poe2-toolkit/rune-extractor',
+  '@poe2-toolkit/mod-extractor',
+  '@poe2-toolkit/tooltip-extractor',
+];
+
 const args = process.argv.slice(2);
 const bless = args.includes('--bless');
 const patchFlagIndex = args.indexOf('--patch');
@@ -31,6 +42,7 @@ const patchOverride = patchFlagIndex >= 0 ? args[patchFlagIndex + 1] : undefined
 
 const manifest = JSON.parse(readFileSync(join(SCRIPT_DIR, 'config.json'), 'utf8'));
 const pinned = patchOverride || manifest.patch || 'latest';
+const pruneCache = args.includes('--prune-cache');
 const tablesFromIndex = args.indexOf('--tables-from');
 const tablesFrom = tablesFromIndex >= 0 ? args[tablesFromIndex + 1]?.split(',') : undefined;
 
@@ -38,25 +50,28 @@ if (tablesFrom && bless) {
   throw new Error('--bless runs every extractor, so it needs every table: drop --tables-from');
 }
 
-// An extractor package names the tables it reads (GGPK_TABLES); decoding only those spares a build that needs a few.
-const tables = tablesFrom ? await tablesOf(tablesFrom) : manifest.tables;
+// Every extractor names the columns it reads per table (GGPK_COLUMNS); decoding only those of a few packages spares a
+// build that needs a few, and a column no extractor reads can never fail the export.
+const tables = await tablesOf(tablesFrom ?? EXTRACTORS);
 
 // "latest" (default) asks the patch server what it serves now. A literal pin 404s as soon as GGG ships an update, so it is opt-in.
 const patch = pinned === 'latest' ? await livePatch() : pinned;
 
-/** Imported only when needed: the package resolves to its dist/, which exists only after a build. */
-async function livePatch() {
-  let currentPatch;
-
+/** A workspace package, imported only when needed: it resolves to its dist/, which exists only after a build. */
+async function built(pkg) {
   try {
-    ({ currentPatch } = await import('@poe2-toolkit/patch-version'));
+    return await import(pkg);
   } catch (error) {
     if (error?.code === 'ERR_MODULE_NOT_FOUND') {
-      throw new Error('@poe2-toolkit/patch-version is not built - run "npm run build" first', { cause: error });
+      throw new Error(`${pkg} is not built - run "npm run build" first`, { cause: error });
     }
 
     throw error;
   }
+}
+
+async function livePatch() {
+  const { currentPatch } = await built('@poe2-toolkit/patch-version');
 
   const version = await currentPatch();
   console.log(`Patch server is serving ${version}.`);
@@ -64,22 +79,16 @@ async function livePatch() {
   return version;
 }
 
-/** The manifest's entries for the tables the packages read. Their dist/ must be built, like patch-version's above. */
+/** The tables and columns the packages read, one entry per table. Their dist/ must be built, like patch-version's above. */
 async function tablesOf(pkgs) {
-  const read = new Set();
+  const { mergeTableRequests } = await built('@poe2-toolkit/ggpk');
+  const requested = [];
 
   for (const pkg of pkgs) {
-    const { GGPK_TABLES } = await import(pkg);
-    const missing = GGPK_TABLES.filter((name) => !manifest.tables.some((table) => table.name === name));
-
-    if (missing.length > 0) {
-      throw new Error(`config.json lists no columns for ${missing.join(', ')}, which ${pkg} reads`);
-    }
-
-    GGPK_TABLES.forEach((name) => read.add(name));
+    requested.push(...(await built(pkg)).GGPK_COLUMNS);
   }
 
-  return manifest.tables.filter((table) => read.has(table.name));
+  return mergeTableRequests(requested);
 }
 
 function step(label, command, cmdArgs, options = {}) {
@@ -90,22 +99,53 @@ function step(label, command, cmdArgs, options = {}) {
 function tablesReady() {
   if (!existsSync(join(EXTRACT_DIR, 'config.json'))) return false;
 
-  const extractPatch = JSON.parse(readFileSync(join(EXTRACT_DIR, 'config.json'), 'utf8')).patch;
+  // What the extract was decoded from and with: a table decoded without a column this run asks for is not ready.
+  const extract = JSON.parse(readFileSync(join(EXTRACT_DIR, 'config.json'), 'utf8'));
+  const decoded = new Map((extract.tables ?? []).map((table) => [table.name, table.columns]));
 
-  return extractPatch === patch && tables.every((table) => existsSync(join(EXTRACT_DIR, `tables/English/${table.name}.json`)));
+  return (
+    extract.patch === patch &&
+    tables.every(
+      (table) =>
+        table.columns.every((column) => decoded.get(table.name)?.includes(column)) &&
+        existsSync(join(EXTRACT_DIR, `tables/English/${table.name}.json`)),
+    )
+  );
 }
+
+const extractTablesDir = join(EXTRACT_DIR, 'tables/English');
+const extractCacheDir = join(EXTRACT_DIR, '.cache');
 
 if (tablesReady()) {
   console.log(`Extract already present for patch ${patch}, skipping table export.`);
 } else {
-  mkdirSync(EXTRACT_DIR, { recursive: true });
-  writeFileSync(
-    join(EXTRACT_DIR, 'config.json'),
-    JSON.stringify({ patch, translations: manifest.translations, files: manifest.files, tables }, null, 2),
-  );
-  step(`export GGPK tables for patch ${patch}`, 'node', [join(SCRIPT_DIR, 'run-pathofexile-dat.mjs')], {
-    cwd: EXTRACT_DIR,
-  });
+  const { exportTables } = await built('@poe2-toolkit/ggpk');
+
+  const configPath = join(EXTRACT_DIR, 'config.json');
+
+  console.log(`\n▶ export GGPK tables for patch ${patch}`);
+  // The config goes first and comes back last: while the tables are being replaced nothing says what they are, so a
+  // run that fails half way is never taken for a finished extract, of this patch or of the one before.
+  rmSync(configPath, { force: true });
+  // Tables of another patch must not stay beside the new ones either.
+  rmSync(extractTablesDir, { recursive: true, force: true });
+  await exportTables({ patch, tables, tablesDir: extractTablesDir, cacheDir: extractCacheDir });
+  writeFileSync(`${configPath}.tmp`, JSON.stringify({ patch, tables }, null, 2));
+  renameSync(`${configPath}.tmp`, configPath);
+}
+
+// The bundle cache keeps a folder per patch and nothing ever empties it. A build server that only ever needs the live
+// patch asks for the others to go; a developer's machine keeps them.
+if (pruneCache && existsSync(extractCacheDir)) {
+  // Only what the cache itself makes: a folder named by a patch version. Anything else in there is not ours to delete.
+  const others = readdirSync(extractCacheDir, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && /^\d+(\.\d+)+$/.test(entry.name) && entry.name !== patch)
+    .map((entry) => entry.name);
+
+  for (const cached of others) {
+    console.log(`Pruning the bundle cache of patch ${cached}`);
+    rmSync(join(extractCacheDir, cached), { recursive: true, force: true });
+  }
 }
 
 if (!bless) {
@@ -123,8 +163,8 @@ function requireBuilt(bin) {
   return path;
 }
 
-const tablesDir = join(EXTRACT_DIR, 'tables/English');
-const cacheDir = join(EXTRACT_DIR, '.cache');
+const tablesDir = extractTablesDir;
+const cacheDir = extractCacheDir;
 
 mkdirSync(DATA_GOLDEN_DIR, { recursive: true });
 
