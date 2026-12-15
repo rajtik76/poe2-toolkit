@@ -3,8 +3,9 @@
 The characterization and 1:1 verification tests compare the extractors' output
 against a blessed "golden" copy of that output. Those fixtures derive from GGG
 game data, so they are not part of this repository, nor are they ever
-committed or run in CI (see [Code only - no game
-data](../README.md#code-only)) - the tests locate them through environment
+committed or run in CI (see [the contribution
+rule](../CONTRIBUTING.md#the-one-hard-rule-no-game-data)) - the tests locate
+them through environment
 variables (or, absent those, gitignored default locations under the repo root)
 and skip when neither is present.
 

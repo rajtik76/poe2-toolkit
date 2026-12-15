@@ -77,12 +77,8 @@ Each package has its own README describing its contract in detail.
 Commit messages follow Conventional Commits, scoped by package where it makes
 sense: `fix(ggpk): ...`, `feat(item-extractor): ...`, `docs: ...`.
 
-Releases are per package, not repo wide. To release one, write up the changes
-since that package's last release in `packages/<pkg>/CHANGELOG.md` under
-`## [<version>]` and commit it together with the version bump, then push to
-`main`. Nobody tags by hand: the Release workflow publishes to npm, then tags the
-pushed commit `<package>-v<version>` (for example `tree-react-v1.0.0`) and
-publishes the GitHub Release with that changelog section as its notes.
+Releases are per package, not repo wide, and nobody tags by hand.
+[docs/RELEASING.md](./docs/RELEASING.md) has the steps.
 
 ## License
 

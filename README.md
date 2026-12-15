@@ -2,17 +2,12 @@
 
 [![CI](https://github.com/rajtik76/poe2-toolkit/actions/workflows/ci.yml/badge.svg)](https://github.com/rajtik76/poe2-toolkit/actions/workflows/ci.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
-[![code only](https://img.shields.io/badge/data-none%20bundled-brightgreen.svg)](#code-only)
 
-A framework-agnostic toolkit for **Path of Exile 2** data. One shared layer for
-reading the official GGPK / patch server, a set of extractors that turn that data
-into clean, typed output, and renderers for the passive tree.
+A TypeScript toolkit for **Path of Exile 2**. Extract typed data from the
+official patch server, then use it to render the passive tree and tooltips.
 
-Everything here is **code**. None of it bundles game data or art.
-
-> The only framework-agnostic, code-only **Path of Exile 2 passive tree renderer**
-> on npm - a headless geometry core plus a React view, with the extractors that
-> feed them. You extract the data at run time; nothing about the game is bundled.
+**Code only.** The repository and the npm packages contain no game data or art,
+not even as test fixtures.
 
 <p align="center">
   <a href="https://poe2-toolkit.rajtik.com"><b>&#9654; Explore what the packages produce, live: poe2-toolkit.rajtik.com</b></a>
@@ -36,12 +31,13 @@ but does not render.
 
 This toolkit fills that gap as **libraries, not an app**:
 
-- **Code only.** Nothing derived from the game is bundled - no data, no art, not
-  even test fixtures. You extract on your own machine from the official patch
-  server, so it stays current and legally clean.
-- **Headless core, thin view.** `tree-core` computes the geometry with zero
-  dependencies; `tree-react` only draws it and owns pan/zoom/clicks. Swap in your
-  own view layer without touching the engine.
+- **Your data, your schedule.** You can update game data independently of
+  package releases. When a patch lands, refresh your local tables and rerun the
+  extractors.
+- **Headless core, thin view.** The dependency-free `tree-core` computes a
+  positioned scene. Use `tree-react` for drawing, pan, zoom and clicks, or draw
+  the same scene in your own framework. The toolkit includes the only
+  framework-agnostic Path of Exile 2 passive tree renderer on npm.
 - **Typed and tested.** Real TypeScript types and golden / characterization tests
   against the live format, published to npm under semver.
 
@@ -79,7 +75,6 @@ await writeFile('./data.json', JSON.stringify(data));
 ```
 
 Run this once per game patch and serve the result like any other static asset.
-Nothing is bundled with the packages; the bytes come from GGG at run time.
 
 ### 2. Render it
 
@@ -226,6 +221,9 @@ Acquisition happens once, in `@poe2-toolkit/ggpk`. Every extractor reads from th
 source, so nothing is downloaded twice, and the extractors themselves stay
 agnostic to where the bytes come from.
 
+Each extractor returns typed data through its API or writes files to a directory
+you choose through its CLI.
+
 ## Game data map
 
 There is no published description of how Path of Exile 2 lays out its data:
@@ -249,14 +247,6 @@ the live patch:
 - [Runes and soul cores](packages/poe2-rune-extractor/DATA.md): `SoulCores`,
   per-slot effects in `SoulCoreStats`, slot categories, type, limit, the
   description from `CurrencyItems`, and art.
-
-## <a name="code-only"></a>Code only - no game data
-
-These packages ship code, not data. Each extractor either **returns formatted,
-typed data** to the caller or, via its CLI, **writes to a configurable output
-directory**. Nothing derived from the game is stored in this repository: not
-data, not art, not even test fixtures. The 1:1 verification fixtures live outside
-the repo and are located at test time through environment variables.
 
 ## Develop
 
@@ -287,38 +277,16 @@ only the current one, so there is nothing stable to pin to.
 to pin a specific patch anyway and how to point the tests at a fixture layout of
 your own instead.
 
+[Releasing a package to npm](./docs/RELEASING.md)
+
 **AI-assisted:** written with the help of AI coding tools. I review every change
 and take responsibility for all of it.
 
 ## Contributing and security
 
-[CONTRIBUTING.md](./CONTRIBUTING.md) covers the setup, the CI gate and the one
-hard rule (no game data in the repository, ever). Security issues go through
-GitHub's private advisories, not a public issue: see [SECURITY.md](./SECURITY.md).
-
-## Release
-
-To release a package, bump its version in `packages/<pkg>/package.json` and
-write the changes since its last release under `## [<version>]` in
-`packages/<pkg>/CHANGELOG.md`, in the same commit. Push it to `main`.
-
-A push that changes a package version runs `.github/workflows/release.yml`,
-once however many packages it bumps. It builds and tests the workspaces,
-publishes the versions missing from npm in dependency order, then tags each one
-`<package>-v<version>` and publishes its GitHub Release with that changelog
-section as the notes. A version without changelog notes stops the run before
-anything is published. Versions already on npm and already released are skipped,
-so rerunning a partial release is safe. The Actions tab also allows releasing a
-single package or a dry run.
-
-Each npm package needs its own saved **Trusted Publisher** connection in its
-Settings tab: GitHub Actions, owner `rajtik76`, repository `poe2-toolkit`, workflow
-filename `release.yml`, and an empty environment. Enable **Allow npm publish**
-for automatic publication. **Allow npm dist-tag** is not required. Publishing
-access can remain **Require two-factor authentication and disallow bypass 2fa
-tokens**. Use **Set up connection** in the Trusted Publisher form and complete
-2FA; **Update Package Settings** saves the separate publishing access settings.
-No npm token is needed in GitHub secrets.
+[CONTRIBUTING.md](./CONTRIBUTING.md) covers setup, CI checks and what you can
+commit. Security issues go through GitHub's private advisories, not a public
+issue: see [SECURITY.md](./SECURITY.md).
 
 ## Acknowledgements
 
@@ -340,9 +308,7 @@ This is an unofficial, fan-made project. It is **not** affiliated with, endorsed
 by, or sponsored by Grinding Gear Games.
 
 "Path of Exile" and "Path of Exile 2" are trademarks of Grinding Gear Games. All
-game content, data, and art are the property of Grinding Gear Games. This toolkit
-contains none of it; it reads data at run time from the official patch server
-(or your own game files) and hands back the decoded result.
+game content, data, and art are the property of Grinding Gear Games.
 
 GGPK access builds on [`pathofexile-dat`](https://github.com/SnosMe/poe-dat-viewer)
 (MIT, © SnosMe). Full attribution is in [NOTICE](./NOTICE.md).
