@@ -125,7 +125,8 @@ another object. Each sheet loads only its own data: the tree sheets
    - Middle, the bundle as every listed gem's picture; a picked gem as one card
      drawn with the game's tooltip art (title bar, lineage title bar, hover art
      or its fallback, icon frame, separator, stat line bands): its tags, a
-     support's families, the weapons its skill needs, max level and tier, what
+     support's families, the weapons its skill needs, how a player gets it
+     (`origins`, "none" for a gem the game no longer gives), max level and tier, what
      the picked level requires, what a support takes of the character's
      support gem capacity (`supportRequirement`), a skill's types or a support's rule over them
      (each further skill's too), a support's supportable skill gems (by

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Fetchers } from '../src/data/fetchers';
 import { gemArtUrl, loadGemSource } from '../src/data/gemBundle';
-import { gemNotes, ICONS_NOTE, RANGE_NOTE, SKILL_TYPES_NOTE, STAT_SETS_NOTE, SUPPORT_NOTE, TEMPLATE_NOTE, TOOLTIP_ART_NOTE } from '../src/docs/gemNotes';
+import { gemNotes, ICONS_NOTE, ORIGINS_NOTE, RANGE_NOTE, SKILL_TYPES_NOTE, STAT_SETS_NOTE, SUPPORT_NOTE, TEMPLATE_NOTE, TOOLTIP_ART_NOTE } from '../src/docs/gemNotes';
 import { bundleCode, gemCode } from '../src/gems/gemCode';
 import { findGems, gemEntries, levelsOf, shownLevel, supportableGems, valuesOf } from '../src/gems/gemQuery';
 import { readGemPick, withGemPick } from '../src/gems/urlState';
@@ -159,6 +159,7 @@ describe('gemCode', () => {
     expect(code).toContain('canSupport(other.supportRule, gem.skillTypes)');
     expect(gemCode('SupportGemFire', gemsJson().SupportGemFire!, 1, true, 'p')).toContain('canSupport(gem.supportRule, other.skillTypes)');
     expect(gemCode('SupportGemFire', gemsJson().SupportGemFire!, 1, true, 'p')).toContain('supportBrackets(gem, socketedSupports');
+    expect(gemCode('SkillGemIceNova', gemsJson().SkillGemIceNova!, 1, true, 'p')).toContain('gem.origins; // GemOrigin[]: the ways a player gets it, ["uncut"]');
     // No formula for a level the requirement curve does not have.
     expect(gemCode('SkillGemBare', gemsJson().SkillGemBare!, 1, false, 'p')).not.toContain('gemStatRequirement(at');
   });
@@ -184,6 +185,7 @@ describe('gemNotes', () => {
     expect(gemNotes(gems.SkillGemIceNova!, scaling.SkillGemIceNova)).toContain(RANGE_NOTE);
     expect(gemNotes(gems.SupportGemFire!, scaling.SupportGemFire)).not.toContain(RANGE_NOTE);
     expect(gemNotes(gems.SupportGemFire!, scaling.SupportGemFire)).toContain(SUPPORT_NOTE);
+    expect(gemNotes(gems.SupportGemFire!, scaling.SupportGemFire)).toContain(ORIGINS_NOTE);
     expect(gemNotes(gems.SupportGemFire!, scaling.SupportGemFire)).not.toContain(STAT_SETS_NOTE);
     expect(gemNotes(gems.SkillGemSummonSpectre!, undefined)).toContain(TEMPLATE_NOTE);
     expect(gemNotes(gems.SkillGemBare!, undefined).slice(-3)).toEqual([SKILL_TYPES_NOTE, ICONS_NOTE, TOOLTIP_ART_NOTE]);

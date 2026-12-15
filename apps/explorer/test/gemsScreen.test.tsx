@@ -235,6 +235,8 @@ describe('GemsScreen', () => {
     expect(host.querySelector<HTMLElement>('.gem-card')?.style.getPropertyValue('--gem-title')).toBe(cssUrl('/d/gems/icons/UI/TitleLineage.png'));
     expect(host.querySelector('.gem-card .gem-description')).toBeNull();
     expect(host.querySelector('.gem-card .gem-families')?.textContent).toBe('Category: Fire Damage, Ignite');
+    // A gem no table reaches: the game no longer gives it.
+    expect(host.querySelector('.gem-card .gem-origins')?.textContent).toBe('origins: none (no longer given)');
     expect(host.querySelector('.gem-card .gem-flavour')?.textContent).toBe('Fire remembers.\nAnd so do I.');
     expect(host.querySelector('.gem-card')?.textContent).toContain('Support requirements · per socketed supportstr5dex0int0');
     expect(host.querySelector('.gem-card')?.textContent).not.toContain('tier');

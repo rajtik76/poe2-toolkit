@@ -156,6 +156,14 @@ export const TOOLTIP_ART_NOTE: HowItWorks = {
   also: [ART],
 };
 
+export const ORIGINS_NOTE: HowItWorks = {
+  pkg: PKG,
+  text: "origins are the ways a player gets the gem, each read from the table that leads to it: cut from an uncut gem (SkillGems.CraftingTypes), a lineage drop, a passive, a mod or an item base that grants it, a weapon's default attack, a Remnant recipe, another gem. No column marks a gem obtainable; an empty list is a gem the game no longer gives, checked against the uncut gem's list in the game.",
+  readme: 'data-the-gems-gemdata',
+  source: 'origins.ts',
+  also: [{ label: 'DATA.md: how a player gets a gem', path: `${DATA}#how-a-player-gets-a-gem` }],
+};
+
 /** The notes that apply to a gem, in the order of its tabs. */
 export function gemNotes(gem: Gem, scaling: GemScaling | undefined): HowItWorks[] {
   return [
@@ -172,6 +180,7 @@ export function gemNotes(gem: Gem, scaling: GemScaling | undefined): HowItWorks[
     ...(gem.families.length ? [FAMILIES_NOTE] : []),
     ...(gem.weaponRequirement ? [WEAPON_NOTE] : []),
     ...(gem.tier === null ? [] : [TIER_NOTE]),
+    ORIGINS_NOTE,
     ...(gem.flavourText === null ? [] : [FLAVOUR_NOTE]),
     ...(gem.skillTypes || gem.supportRule ? [SKILL_TYPES_NOTE] : []),
     ICONS_NOTE,

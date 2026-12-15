@@ -721,7 +721,8 @@
 
 .gem-tags,
 .gem-families,
-.gem-weapon {
+.gem-weapon,
+.gem-origins {
   margin: 6px 0 0;
   font: 12px var(--mono);
   color: var(--soft);

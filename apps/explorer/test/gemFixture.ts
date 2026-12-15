@@ -16,6 +16,7 @@ const gem = (fields: Partial<Gem> & Pick<Gem, 'name' | 'kind' | 'color'>): Gem =
   skillTypes: null,
   supportRule: null,
   supportRequirement: null,
+  origins: [],
   ...fields,
 });
 
@@ -38,6 +39,7 @@ export function gemsJson(): Record<string, Gem> {
       itemArt: 'Art/2DItems/Gems/IceNova.dds',
       maxLevel: 20,
       tier: 1,
+      origins: ['uncut'],
       // Not an attack itself: Fire Attunement supports it through the Frost Burst it grants.
       skillTypes: types(['Spell', 'Hit', 'Cold']),
     }),
