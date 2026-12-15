@@ -38,8 +38,8 @@ This toolkit fills that gap as **libraries, not an app**:
   positioned scene, and any framework can draw it (React, Vue, Svelte, Angular,
   plain canvas...): nothing in the core is React-specific. `tree-react` is the
   React renderer the project uses, and an example of how little a view has to
-  do. The same holds for tooltips:
-  `tooltip-core` is the data, `tooltip-react` one way to draw it.
+  do. The same holds for tooltips: `tooltip-core` is the data, `tooltip-react`
+  one way to draw it.
 - **Typed and tested.** Real TypeScript types and golden / characterization tests
   against the live format, published to npm under semver.
 
