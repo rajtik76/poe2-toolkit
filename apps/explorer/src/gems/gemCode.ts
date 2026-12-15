@@ -66,6 +66,7 @@ gem.weaponRequirement; // WeaponRequirement | null: the weapons the skill needs,
 gem.tier; // number | null: "Tier: N", from the column dat-schema names CraftingLevel
 gem.flavourText; // string | null: a support's flavour text, its lines joined by \n
 gem.supportRequirement; // SupportRequirement | null: what a support takes of the character's support gem capacity, "+5 Int"
+supportBrackets(gem, socketedSupports, { isSocketed: false }); // the "(10)" after it: what the character's socketed supports take, from '@poe2-toolkit/gem-extractor/support-requirement'
 scaling?.levels.find((l) => l.level === ${level})?.storedUses; // number | null: the cooldown's stored uses
 ${skillTypesCode(gem)}
 

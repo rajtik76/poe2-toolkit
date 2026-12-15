@@ -1,3 +1,4 @@
+import type { Gem } from '@poe2-toolkit/gem-extractor';
 import { panelSkill } from '@poe2-toolkit/gem-extractor/skill-types';
 import type { PanelSkill } from '@poe2-toolkit/gem-extractor/skill-types';
 import type { GemSource } from './gemBundle';
@@ -29,4 +30,14 @@ export const SAMPLE_SKILLS: readonly { gem: string; supports?: readonly string[]
 /** The sample skills as gem-extractor's `supportPanel` reads them, each read by its `panelSkill`. A key the data does not have is left out. */
 export function samplePanelSkills(source: GemSource, skills = SAMPLE_SKILLS): PanelSkill[] {
   return skills.flatMap(({ gem, supports = [] }) => panelSkill(source, gem, supports) ?? []);
+}
+
+/** The supports socketed in the sample skills, one per socket, for the brackets of a support's requirement row. A key the data does not have is left out. */
+export function sampleSupports(source: GemSource, skills = SAMPLE_SKILLS): Gem[] {
+  return skills.flatMap(({ supports = [] }) => supports.flatMap((key) => (Object.hasOwn(source.gems, key) ? [source.gems[key]!] : [])));
+}
+
+/** Whether the sample character has the support socketed; one it has not counts as one in its inventory. */
+export function sampleSocketed(key: string, skills = SAMPLE_SKILLS): boolean {
+  return skills.some(({ supports = [] }) => supports.includes(key));
 }

@@ -158,6 +158,7 @@ describe('gemCode', () => {
     expect(code).toContain("gem.skillTypes; // SkillTypes | null");
     expect(code).toContain('canSupport(other.supportRule, gem.skillTypes)');
     expect(gemCode('SupportGemFire', gemsJson().SupportGemFire!, 1, true, 'p')).toContain('canSupport(gem.supportRule, other.skillTypes)');
+    expect(gemCode('SupportGemFire', gemsJson().SupportGemFire!, 1, true, 'p')).toContain('supportBrackets(gem, socketedSupports');
     // No formula for a level the requirement curve does not have.
     expect(gemCode('SkillGemBare', gemsJson().SkillGemBare!, 1, false, 'p')).not.toContain('gemStatRequirement(at');
   });

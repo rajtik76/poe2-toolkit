@@ -372,8 +372,9 @@ describe('tooltip queries and stages', () => {
     expect(stages.used.art).toEqual(expect.arrayContaining(['Art/BoxOn', 'Art/BoxOff', 'Art/Branch', 'Art/BranchLast']));
     expect(stages.tooltip.panels?.map((panel) => panel.rows.length)).toEqual([0, 0]);
     // Its support requirement row, from gem-extractor's field; no brackets, as the explorer has no character.
-    // Its own level before it, from req.level, as the game shows a lineage support's.
-    expect(stages.tooltip.sections[0]?.map((line) => line.map((span) => span.text).join('')).slice(-2)).toEqual(['Requires: Level 65', 'Support Requirements: +5 Str']);
+    // Its own level before it, from req.level, as the game shows a lineage support's. The sample skills have no Str
+    // support the fixture knows: the gem counts as one in the inventory, its own 5 in brackets.
+    expect(stages.tooltip.sections[0]?.map((line) => line.map((span) => span.text).join('')).slice(-2)).toEqual(['Requires: Level 65', 'Support Requirements: +5 Str (5)']);
     // A sample skill the data has comes in a box; its colours are read like the rest of the tooltip's.
     const withSpark = { ...gems, gems: { ...gems.gems, SkillGemSpark: { ...gems.gems['SkillGemIceNova']!, name: 'Spark' } } };
     const spark = tooltipStages({ kind: 'gem', key: 'SupportGemFire', level: 1 }, tree(), tooltipsJson(), withSpark)!;
@@ -389,6 +390,12 @@ describe('tooltip queries and stages', () => {
     // The fixture has none of the sample's gems: the boxes are empty, and a skill gem gets none.
     expect(gemTooltipInput(gems, 'SupportGemFire')?.supportPanel).toEqual({ supportable: [], unsupportable: [] });
     expect(gemTooltipInput(gems, 'SkillGemIceNova')?.supportPanel).toBeUndefined();
+    // The brackets: the supports socketed in the sample skills, this one counted once whether socketed or not.
+    const socketed = [{ gem: 'SkillGemIceNova', supports: ['SupportGemFire', 'Missing'] }, { gem: 'SkillGemBare', supports: ['SupportGemFire'] }];
+
+    expect(gemTooltipInput(gems, 'SupportGemFire', undefined, socketed)?.supportBrackets).toEqual({ str: 10 });
+    expect(gemTooltipInput(gems, 'SupportGemFire')?.supportBrackets).toEqual({ str: 5 });
+    expect(gemTooltipInput(gems, 'SkillGemIceNova')?.supportBrackets).toBeUndefined();
     // The skills' icons in its boxes are the gems'; any other DDS path (an inline image, `<<take>>`) is the tooltips'.
     const panel = { supportable: [{ name: 'Spark', icon: 'Art/Spark.dds', grantedSkills: [] }], unsupportable: [{ name: 'Zap', icon: null, grantedSkills: [] }] };
     const boxes = gemTooltipArtUrl('/d/gems', '/d/tooltips', { gem: { hoverImage: null, icon: null, itemArt: null }, supportPanel: panel });

@@ -166,7 +166,8 @@ another object. Each sheet loads only its own data: the tree sheets
      skills it does and does not support, for a fixed sample character
      (`src/data/sampleBuild.ts`: the skills of the in-game screenshot they were
      checked against, and a few other kinds), since the explorer has no
-     player. Above it, what changes it: a gem's level,
+     player; a support's requirement row counts its brackets from the same
+     character's socketed supports (`supportBrackets`). Above it, what changes it: a gem's level,
      or Range for its whole level range; an augment's options, socketed (as in
      an item's socket, and with a slot picked only that slot's lines, as the
      game shows a socketed augment) and bonded (its bonded effects added, as a

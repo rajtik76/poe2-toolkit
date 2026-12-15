@@ -1,17 +1,24 @@
 import type { Gem } from '@poe2-toolkit/gem-extractor';
 import { supportPanel } from '@poe2-toolkit/gem-extractor/skill-types';
+import { supportBrackets } from '@poe2-toolkit/gem-extractor/support-requirement';
 import type { TooltipInput } from '@poe2-toolkit/tooltip-core';
 import { gemArtUrl } from './gemBundle';
 import type { GemSource } from './gemBundle';
-import { samplePanelSkills } from './sampleBuild';
+import { SAMPLE_SKILLS, samplePanelSkills, sampleSocketed, sampleSupports } from './sampleBuild';
 import { tooltipArtUrl } from './tooltipBundle';
 
 /**
  * What buildTooltip is given for a gem: its entries in the three maps, under the gem's key, as gem-extractor writes
- * them, and for a support the sample character's skills split by `supportPanel`. No level: the tooltip spans the gem's
- * levels. Null for a key the data does not have.
+ * them, and for a support the sample character's skills split by `supportPanel` and the brackets of its requirement
+ * row from the supports socketed in them (`supportBrackets`). No level: the tooltip spans the gem's levels. Null for a
+ * key the data does not have.
  */
-export function gemTooltipInput(source: GemSource, key: string, level?: number): Extract<TooltipInput, { kind: 'gem' }> | null {
+export function gemTooltipInput(
+  source: GemSource,
+  key: string,
+  level?: number,
+  skills = SAMPLE_SKILLS,
+): Extract<TooltipInput, { kind: 'gem' }> | null {
   const gem = Object.hasOwn(source.gems, key) ? source.gems[key] : undefined;
 
   if (!gem) {
@@ -20,6 +27,7 @@ export function gemTooltipInput(source: GemSource, key: string, level?: number):
 
   const scaling = source.scaling[key];
   const requirement = source.requirements[key];
+  const brackets = supportBrackets(gem, sampleSupports(source, skills), { isSocketed: sampleSocketed(key, skills) });
 
   return {
     kind: 'gem',
@@ -27,7 +35,8 @@ export function gemTooltipInput(source: GemSource, key: string, level?: number):
     ...(scaling && { scaling }),
     ...(requirement && { requirement }),
     ...(level !== undefined && { level }),
-    ...(gem.supportRule && { supportPanel: supportPanel(gem.supportRule, samplePanelSkills(source)) }),
+    ...(gem.supportRule && { supportPanel: supportPanel(gem.supportRule, samplePanelSkills(source, skills)) }),
+    ...(brackets && { supportBrackets: brackets }),
   };
 }
 
