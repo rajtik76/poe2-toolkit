@@ -505,7 +505,9 @@ looks each up in its ladder. Three consequences:
   character level 90 from gem level 20 to 40;
 - the result never drops below 1 (`Level` 0 for gem level 1);
 - `SkillGems.MinLevelReq` (Arc: 15) is a different number and is not part of
-  this curve.
+  this curve. For a support it is the level the game shows, "Requires: Level
+  65" on a lineage support, where the curve holds 1 (type `17`). It shows only
+  on a support with no tier: Momentum (tier 2) has 5 and shows none.
 
 The attribute points per level come from Path of Building's formula, not from
 a table:
