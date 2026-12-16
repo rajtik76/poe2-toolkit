@@ -1,18 +1,14 @@
-/** Integration check for the CDN source against the local GGPK extract: it must serve tables and raw files, and decode DDS art identically to the legacy `.mjs` decoder. */
+/**
+ * Integration check for the CDN source against the local GGPK extract: it must serve tables, raw files and sprites. Its
+ * DDS decoding is pinned by the tree extractor's golden PNG hashes, the portraits (BC7) and the icon atlas (BC1/BC3).
+ */
 
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
-import { createCdnSource  } from '../../src/cdnSource';
-import type {CdnSource} from '../../src/cdnSource';
-import type { RgbaImage } from '../../src/image/types';
-import { CACHE_DIR, PATCH, TABLES_DIR, TOOLS_DIR, extractAvailable, legacy } from '../paths';
-
-interface LegacyImageModule {
-  decodeDds(buf: Uint8Array): RgbaImage;
-}
+import { createCdnSource } from '../../src/cdnSource';
+import { CACHE_DIR, PATCH, TABLES_DIR, TOOLS_DIR, extractAvailable } from '../paths';
 
 const PSG_FILE = join(TOOLS_DIR, 'files/metadata@passiveskillgraph.psg');
 
@@ -38,45 +34,6 @@ describe.skipIf(!extractAvailable())('createCdnSource', () => {
     expect(bytes!.length).toBe(readFileSync(PSG_FILE).length);
   });
 
-  async function compareDecodes(paths: string[], limit: number): Promise<number> {
-    const src = await source();
-    const mod = (await import(pathToFileURL(legacy('tree/image.mjs')).href)) as LegacyImageModule;
-
-    let compared = 0;
-
-    for (const path of paths) {
-      const bytes = await src.file(path);
-
-      if (!bytes) {
-        continue; // not in the local cache - keep the test offline
-      }
-
-      const ours = await src.dds(path);
-      const theirs = mod.decodeDds(bytes);
-
-      expect(ours, path).not.toBeNull();
-      expect(ours!.width, path).toBe(theirs.width);
-      expect(ours!.height, path).toBe(theirs.height);
-      expect(Buffer.from(ours!.rgba).equals(Buffer.from(theirs.rgba)), path).toBe(true);
-
-      if ((compared += 1) >= limit) {
-        break;
-      }
-    }
-
-    return compared;
-  }
-
-  const ddsPaths = (rows: Awaited<ReturnType<CdnSource['table']>>, column: string): string[] =>
-    rows.map((row) => row[column]).filter((p): p is string => typeof p === 'string' && p.toLowerCase().endsWith('.dds'));
-
-  it('decodes BC1/BC3 passive icons identically to the legacy decoder', async () => {
-    const src = await source();
-    const compared = await compareDecodes(ddsPaths(await src.table('PassiveSkills'), 'Icon_DDSFile'), 8);
-
-    expect(compared).toBeGreaterThan(0);
-  });
-
   /** The sprite index is fetched once and shared, so lookups that arrive during that fetch have to wait for it. */
   it('answers concurrent sprite lookups from a single index build', async () => {
     const name = 'Art/2DArt/UIImages/InGame/SmartHover/GemHoverTitle';
@@ -95,13 +52,5 @@ describe.skipIf(!extractAvailable())('createCdnSource', () => {
     expect(first).toEqual(known);
     expect(second).toEqual(known);
     expect(image).not.toBeNull();
-  });
-
-  it('decodes BC7 class portraits identically to the legacy decoder', async () => {
-    // Portraits exercise the BC7 path specifically - icons alone would miss it.
-    const src = await source();
-    const compared = await compareDecodes(ddsPaths(await src.table('Characters'), 'PassiveTreeImage'), 4);
-
-    expect(compared).toBeGreaterThan(0);
   });
 });
