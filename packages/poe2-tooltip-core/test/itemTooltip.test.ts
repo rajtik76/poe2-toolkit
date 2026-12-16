@@ -233,6 +233,10 @@ describe('an item tooltip', () => {
     });
 
     expect(lines(build({ item: shield }))).toEqual([['Grants Skill: Raise Shield']]);
+    // A one hand sword's Parry, granted only in the off hand: the game's tooltip shows no line, unless the caller asks.
+    const sword = item({ grantedSkills: [{ gem: 'SkillGemParrySword', name: 'Parry', icon: null, maxLevel: 20, source: 'implicit', offHandOnly: true }] });
+    expect(lines(build({ item: sword }))).toEqual([]);
+    expect(lines(build({ item: sword, grantedSkills: [{ gem: 'SkillGemParrySword' }] }))).toEqual([['Grants Skill: Parry']]);
     expect(lines(build({ item: trap }))).toEqual([['Grants Skill: Level (1-20) Urn Trap', 'Grants Skill: Shrapnel Trap']]);
     expect(lines(build({ item: several }))).toEqual([['Grants Skill: Raise Shield']]);
     expect(lines(build({ item: shield, grantedSkills: [{ gem: 'SkillGemShieldBlock', level: 3 }] }))).toEqual([['Grants Skill: Level 3 Raise Shield']]);

@@ -203,14 +203,16 @@ function augmentLines(input: ItemTooltipInput, index: StatIndex | null, data: To
 
 /**
  * "Grants Skill: Level 5 Skeletal Warrior Minion", the skill's icon before it, one line per skill the item grants: the
- * ones `grantedSkills` gives, else the base's skills of its implicits and its one inherent skill over its level range. A
- * base that lists several inherent skills grants one of them: without `grantedSkills` naming it, none of those shows.
+ * ones `grantedSkills` gives, else the base's skills of its implicits (not one granted only in the off hand) and its one
+ * inherent skill over its level range. A base that lists several inherent skills grants one of them: without
+ * `grantedSkills` naming it, none of those shows.
  */
 function grantedSkillLines(input: ItemTooltipInput, data: TooltipData): Line[] {
   const base = input.item.grantedSkills ?? [];
   const inherent = base.filter((skill) => skill.source !== 'implicit');
   const given: readonly TooltipItemGrantedSkill[] = input.grantedSkills ?? base
-    .filter((skill) => skill.source === 'implicit' || inherent.length === 1)
+    // The game's tooltip leaves out a skill granted only in the off hand (a one hand sword's Parry).
+    .filter((skill) => (skill.source === 'implicit' && !skill.offHandOnly) || (skill.source !== 'implicit' && inherent.length === 1))
     .map(({ gem }) => ({ gem }));
 
   return given.flatMap(({ gem, name, level, maxLevel }) => {
