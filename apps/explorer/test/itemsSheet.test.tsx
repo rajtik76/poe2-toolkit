@@ -6,7 +6,7 @@ import { loadGemSource } from '../src/data/gemBundle';
 import { gemPopupOf } from '../src/data/gemTooltip';
 import { loadItemSource } from '../src/data/itemBundle';
 import type { ItemSource } from '../src/data/itemBundle';
-import { craftable, itemInput, knownMods, modOptions, raritiesOf, rolledMod, rollMods, topMod } from '../src/items/itemBuild';
+import { craftable, fittingMods, itemInput, knownMods, modOptions, raritiesOf, rolledMod, rollMods, topMod } from '../src/items/itemBuild';
 import { itemCode } from '../src/items/itemCode';
 import { findItems, gearCategories, itemEntries } from '../src/items/itemQuery';
 import { DEFAULT_ITEM_LEVEL, NO_ITEM, readItemsPick, withItemsPick } from '../src/items/urlState';
@@ -143,11 +143,12 @@ describe('making an item', () => {
     expect(modOptions(data, wand, pickOf({ rarity: 'rare' }), 'Prefix').map(({ id, label }) => [id, label])).toEqual([
       ['IncreasedMana2', 'T1 · +(15-24) to maximum Mana'],
       ['IncreasedMana1', 'T2 · +(10-14) to maximum Mana'],
+      ['Rarity1', 'T1 · (6-10)% increased Rarity of Items found'],
       ['Hybrid1', 'T1 · (5-9)% increased Spell Damage / +(5-8) to maximum Mana'],
     ]);
     // The item level keeps a higher mod out, the family a sibling, the slots of a magic item the rest.
-    expect(modOptions(data, wand, pickOf({ rarity: 'rare', itemLevel: 5 }), 'Prefix').map(({ id }) => id)).toEqual(['IncreasedMana1']);
-    expect(modOptions(data, wand, pickOf({ rarity: 'rare', mods: [{ id: 'IncreasedMana1', values: [11] }] }), 'Prefix')).toEqual([]);
+    expect(modOptions(data, wand, pickOf({ rarity: 'rare', itemLevel: 5 }), 'Prefix').map(({ id }) => id)).toEqual(['IncreasedMana1', 'Rarity1']);
+    expect(modOptions(data, wand, pickOf({ rarity: 'rare', mods: [{ id: 'IncreasedMana1', values: [11] }] }), 'Prefix').map(({ id }) => id)).toEqual(['Rarity1']);
     expect(modOptions(data, wand, pickOf({ rarity: 'magic', mods: [{ id: 'CastSpeed1', values: [9] }] }), 'Suffix')).toEqual([]);
     expect(modOptions(data, wand, pickOf({}), 'Prefix')).toEqual([]);
   });
@@ -176,9 +177,26 @@ describe('making an item', () => {
     // The mods on it stay; a random number at the very top lands on the last option.
     expect(rollMods(data, wand, pickOf({ rarity: 'magic', mods: [{ id: 'CastSpeed1', values: [9] }] }), sequence(1, 0))).toEqual([
       { id: 'CastSpeed1', values: [9] },
-      { id: 'Hybrid1', values: [5, 5] },
+      { id: 'Rarity1', values: [6] },
     ]);
     expect(rollMods(data, wand, pickOf({ mods: [{ id: 'CastSpeed1', values: [9] }] }), Math.random)).toEqual([{ id: 'CastSpeed1', values: [9] }]);
+  });
+
+  it('keeps the mods that still go on the item at its rarity and item level, each in turn', async () => {
+    const data = await source();
+    const wand = data.items['Withered Wand']!;
+    const mods = [
+      { id: 'IncreasedMana2', values: [20] },
+      { id: 'Rarity1', values: [8] },
+      { id: 'CastSpeed1', values: [10] },
+    ];
+
+    expect(fittingMods(data, wand, pickOf({ rarity: 'rare', mods }))).toEqual(mods);
+    // Magic: its first prefix and its first suffix.
+    expect(fittingMods(data, wand, pickOf({ rarity: 'magic', mods })).map(({ id }) => id)).toEqual(['IncreasedMana2', 'CastSpeed1']);
+    // A lower item level drops a mod above it; normal keeps none.
+    expect(fittingMods(data, wand, pickOf({ rarity: 'rare', mods, itemLevel: 5 })).map(({ id }) => id)).toEqual(['Rarity1', 'CastSpeed1']);
+    expect(fittingMods(data, wand, pickOf({ mods }))).toEqual([]);
   });
 
   it('writes the calls for the pick: the extractors, the options with their tiers, and the tooltip', () => {
@@ -269,6 +287,7 @@ describe('Items sheet', () => {
       'Pick a prefix',
       'T1 · +(15-24) to maximum Mana',
       'T2 · +(10-14) to maximum Mana',
+      'T1 · (6-10)% increased Rarity of Items found',
       'T1 · (5-9)% increased Spell Damage / +(5-8) to maximum Mana',
     ]);
     change(select('Add a prefix'), 'IncreasedMana1');
@@ -286,21 +305,21 @@ describe('Items sheet', () => {
     expect(value().value).toBe('11');
 
     click(chip(host, 'roll the rest'));
-    expect(window.location.search).toBe('?sheet=items&item=Withered+Wand&rarity=rare&mod=IncreasedMana1%3A11&mod=CastSpeed1%3A9');
-    // One mod's value changes, the other's stays.
+    expect(window.location.search).toBe('?sheet=items&item=Withered+Wand&rarity=rare&mod=IncreasedMana1%3A11&mod=CastSpeed1%3A9&mod=Rarity1%3A6');
+    // One mod's value changes, the others' stay.
     change(host.querySelectorAll<HTMLInputElement>('.item-mod-list input')[1]!, '10');
-    expect(window.location.search).toBe('?sheet=items&item=Withered+Wand&rarity=rare&mod=IncreasedMana1%3A11&mod=CastSpeed1%3A10');
+    expect(window.location.search).toBe('?sheet=items&item=Withered+Wand&rarity=rare&mod=IncreasedMana1%3A11&mod=CastSpeed1%3A10&mod=Rarity1%3A6');
     expect(select('Add a suffix').options[0]!.textContent).toBe('None left');
     // Full: the button rolls the item again, every mod anew.
     vi.spyOn(Math, 'random').mockReturnValue(0.99);
     click(chip(host, 're-roll'));
-    expect(window.location.search).toBe('?sheet=items&item=Withered+Wand&rarity=rare&mod=CastSpeed1%3A12&mod=Hybrid1%3A9%2F8');
+    expect(window.location.search).toBe('?sheet=items&item=Withered+Wand&rarity=rare&mod=Rarity1%3A10&mod=CastSpeed1%3A12&mod=Hybrid1%3A9%2F8');
     vi.spyOn(Math, 'random').mockReturnValue(0);
     click(chip(host, 're-roll'));
-    expect(window.location.search).toBe('?sheet=items&item=Withered+Wand&rarity=rare&mod=IncreasedMana1%3A10&mod=CastSpeed1%3A9');
+    expect(window.location.search).toBe('?sheet=items&item=Withered+Wand&rarity=rare&mod=IncreasedMana1%3A10&mod=CastSpeed1%3A9&mod=Rarity1%3A6');
     change(host.querySelectorAll<HTMLInputElement>('.item-mod-list input')[0]!, '11');
     click(host.querySelector('[aria-label="Remove CastSpeed1"]'));
-    expect(window.location.search).toBe('?sheet=items&item=Withered+Wand&rarity=rare&mod=IncreasedMana1%3A11');
+    expect(window.location.search).toBe('?sheet=items&item=Withered+Wand&rarity=rare&mod=IncreasedMana1%3A11&mod=Rarity1%3A6');
     click(chip(host, 'clear'));
     expect(window.location.search).toBe('?sheet=items&item=Withered+Wand&rarity=rare');
     change(select('Add a suffix'), 'CastSpeed1');
@@ -342,6 +361,15 @@ describe('Items sheet', () => {
     expect([...orb.querySelectorAll('.detail .badges > *')].map((badge) => badge.textContent)).toEqual(['normal', 'not gear']);
   });
 
+  it('drops the mods that no longer go on when the item is made magic, or its item level lowered', async () => {
+    const host = await open('&item=Withered%20Wand&rarity=rare&mod=IncreasedMana2:20&mod=Rarity1:8&mod=CastSpeed1:10');
+
+    click(byText(host, '.item-crafter [role=radio]', 'Magic'));
+    expect(window.location.search).toBe('?sheet=items&item=Withered+Wand&rarity=magic&mod=IncreasedMana2%3A20&mod=CastSpeed1%3A10');
+    change(host.querySelector<HTMLInputElement>('.item-crafter input[type=number]')!, '5');
+    expect(window.location.search).toBe('?sheet=items&item=Withered+Wand&rarity=magic&mod=CastSpeed1%3A10&ilvl=5');
+  });
+
   it("keeps a rarity the next item can have, and drops one it cannot", async () => {
     const host = await open('&item=Withered%20Wand&rarity=magic&mod=IncreasedMana1:11');
 
@@ -366,7 +394,7 @@ describe('Items sheet', () => {
     tab('Mods');
     expect(pre()).toBe('{}');
     tab('Tooltip');
-    expect(host.querySelector('.detail')?.textContent).toContain('"modLadders": "7 rungs: mod-ladders.json"');
+    expect(host.querySelector('.detail')?.textContent).toContain('"modLadders": "8 rungs: mod-ladders.json"');
     tab('Code');
     expect(pre()).toContain('extractItems(source)');
     tab('Docs');

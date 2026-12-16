@@ -4,7 +4,7 @@ import { Field } from '../ui/Field';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { Select } from '../ui/Select';
 import { ToggleChip } from '../ui/ToggleChip';
-import { knownMods, modOptions, raritiesOf, topMod } from './itemBuild';
+import { fittingMods, knownMods, modOptions, raritiesOf, topMod } from './itemBuild';
 import type { ItemRarity, ItemsPick } from './urlState';
 
 export interface ItemCrafterProps {
@@ -56,7 +56,7 @@ export function ItemCrafter({ source, item, pick, onChange, onRoll }: ItemCrafte
             <SegmentedControl
               value={pick.rarity}
               segments={rarities.map((value) => ({ value, label: RARITY_LABELS[value] }))}
-              onChange={(rarity) => onChange({ ...pick, rarity, mods: rarity === 'normal' ? [] : mods })}
+              onChange={(rarity) => onChange({ ...pick, rarity, mods: fittingMods(source, item, { ...pick, rarity }) })}
               labelledBy={id}
             />
           )}
@@ -71,7 +71,11 @@ export function ItemCrafter({ source, item, pick, onChange, onRoll }: ItemCrafte
             max={100}
             value={pick.itemLevel}
             aria-labelledby={id}
-            onChange={(event) => onChange({ ...pick, itemLevel: clamped(event.target.value, 1, 100, pick.itemLevel) })}
+            onChange={(event) => {
+              const itemLevel = clamped(event.target.value, 1, 100, pick.itemLevel);
+
+              onChange({ ...pick, itemLevel, mods: fittingMods(source, item, { ...pick, itemLevel }) });
+            }}
           />
         )}
       </Field>

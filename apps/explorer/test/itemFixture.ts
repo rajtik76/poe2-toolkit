@@ -144,6 +144,7 @@ export function itemSheetFiles(): Record<string, unknown> {
     IncreasedMana2: affix('Prefix', 'IncreasedMana', 6, 2, [['base_maximum_mana', 15, 24]], ['+(15-24) to maximum Mana']),
     Hybrid1: affix('Prefix', 'SpellAndMana', 10, 1, [['spell_damage_+%', 5, 9], ['base_maximum_mana', 5, 8]], ['(5-9)% increased Spell Damage', '+(5-8) to maximum Mana'], ['IncreasedMana', 'SpellDamage']),
     CastSpeed1: affix('Suffix', 'CastSpeed', 1, 1, [['cast_speed_+%', 9, 12]], ['(9-12)% increased Cast Speed']),
+    Rarity1: affix('Prefix', 'ItemFoundRarity', 1, 1, [['item_found_rarity_+%', 6, 10]], ['(6-10)% increased Rarity of Items found']),
   };
   const descriptions = modDescriptionsJson();
 
@@ -151,8 +152,9 @@ export function itemSheetFiles(): Record<string, unknown> {
     { stats: ['base_maximum_mana'], lines: ['# "{0:+d} to maximum Mana"'], order: 5 },
     { stats: ['spell_damage_+%'], lines: ['# "{0}% increased Spell Damage"'], order: 6 },
     { stats: ['cast_speed_+%'], lines: ['# "{0}% increased Cast Speed"'], order: 40 },
+    { stats: ['item_found_rarity_+%'], lines: ['# "{0}% increased Rarity of Items found"'], order: 45 },
   );
-  Object.assign(descriptions.stats, { base_maximum_mana: 3, 'spell_damage_+%': 4, 'cast_speed_+%': 5 });
+  Object.assign(descriptions.stats, { base_maximum_mana: 3, 'spell_damage_+%': 4, 'cast_speed_+%': 5, 'item_found_rarity_+%': 6 });
 
   return { ...itemFiles(), '/d/items/items.json': items, '/d/mods/mods.json': mods, '/d/mods/stat-descriptions.json': descriptions, '/d/mods/mod-ladders.json': mods };
 }

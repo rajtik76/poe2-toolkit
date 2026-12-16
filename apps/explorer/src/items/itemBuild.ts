@@ -132,3 +132,24 @@ export function rollMods(source: ItemSource, item: Item, pick: ItemsPick, random
     rolled.push(rolledMod(id, source.mods[id]!, random));
   }
 }
+
+/**
+ * The picked mods that still go on the item at its rarity and item level, by the game's rules (mod-extractor's
+ * `addableMods`), each in turn and in order: a rare made magic keeps its first prefix and its first suffix, a lower
+ * item level drops the mods above it, a normal item none.
+ */
+export function fittingMods(source: ItemSource, item: Item, pick: ItemsPick): PickedMod[] {
+  const kept: PickedMod[] = [];
+
+  if (pick.rarity === 'normal') {
+    return kept;
+  }
+
+  for (const mod of knownMods(source, pick.mods)) {
+    if (addableMods(item, source.mods, kept.map(({ id }) => id), { rarity: pick.rarity, itemLevel: pick.itemLevel }).includes(mod.id)) {
+      kept.push(mod);
+    }
+  }
+
+  return kept;
+}
