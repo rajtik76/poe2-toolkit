@@ -4,6 +4,14 @@ All notable changes to `@poe2-toolkit/tree-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- `ExportNode.flavourText` is typed `string`, what the extractor writes,
+  instead of `unknown`: `extractTree`'s `data` now type-checks as the input of
+  tree-core's `normalizeGggTree` without a cast.
+
 ## [2.5.0] - 2026-12-15
 
 ### Added

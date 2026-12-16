@@ -228,7 +228,8 @@ export interface ExportNode {
   activeEffectImage?: string;
   ascendancyId?: string;
   classStartIndex?: number[];
-  flavourText?: unknown;
+  /** A keystone's lore, its lines joined by a line break. */
+  flavourText?: string;
   /** Hidden until an unlocking passive is taken: `nodes` unlock it, `ascendancy` owns them. */
   unlockConstraint?: { ascendancy?: string; nodes: number[] };
 }
@@ -367,8 +368,9 @@ export async function buildTree(source: GgpkSource): Promise<TreeExport> {
   }
 
   /** The flavour text, if any. GGG writes line breaks as CRLF; keep plain newlines like PoB does. */
-  function flavourOf(row: PassiveSkillRow): string | undefined {
-    return typeof row.FlavourText === 'string' && row.FlavourText ? row.FlavourText.replace(/\r/g, '') : undefined;
+  /** The row's lore as the export's `flavourText`, or nothing when it has none. */
+  function flavourOf(row: PassiveSkillRow): { flavourText?: string } {
+    return typeof row.FlavourText === 'string' && row.FlavourText ? { flavourText: row.FlavourText.replace(/\r/g, '') } : {};
   }
 
   /** Stat lines, then what the node grants (a skill, an item, passive points) as PoB's export words it. */
@@ -602,7 +604,7 @@ export async function buildTree(source: GgpkSource): Promise<TreeExport> {
       ...(ascendancy ? { ascendancyId: ascendancy.Id } : {}),
       ...(unlockConstraint ? { unlockConstraint } : {}),
       ...(classStart.length ? { classStartIndex: classStart } : {}),
-      ...(flavourOf(row) ? { flavourText: flavourOf(row) } : {}),
+      ...flavourOf(row),
       ...(recipe ? { recipe } : {}),
     };
   }
@@ -792,7 +794,7 @@ export async function buildTree(source: GgpkSource): Promise<TreeExport> {
         ...(variant.IsNotable ? { isNotable: true } : {}),
         ...(ascendancy ? { ascendancyId: ascendancy.Id } : {}),
         ...markedStats(allStats(variant)),
-        ...(flavourOf(variant) ? { flavourText: flavourOf(variant) } : {}),
+        ...flavourOf(variant),
       };
     }
   }
