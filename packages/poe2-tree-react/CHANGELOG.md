@@ -4,6 +4,15 @@ All notable changes to `@poe2-toolkit/tree-react` are documented here. Format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [2.3.2] - 2026-12-16
+
+### Changed
+
+- `TreeView` is split into modules that are tested on their own: the scene
+  graph, the overlay, the textures with image loading, and the pan, zoom and
+  pointer input. The whole package is now covered at 100%, `TreeView`
+  included. Nothing changes in the public API or in what is drawn.
+
 ## [2.3.1] - 2026-12-15
 
 ### Fixed
