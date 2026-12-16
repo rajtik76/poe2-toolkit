@@ -289,7 +289,9 @@ vocabulary: no table links `ItemClasses` to `UniqueStashTypes` (the client of
 PoE2 has no `TradeMarketCategory`, which dat-schema lists from PoE1, and tags do
 not do it: a wand has no `weapon` tag, a crest shield no `armour` one). The
 extractor maps each gear class to its stash category (`GEAR_CATEGORY_BY_CLASS`:
-`One Hand Sword` to `Sword`, `Two Hand Sword` to `SwordTwoHand`, `Focus` to
+`One Hand Sword` and `Two Hand Sword` to `Sword` (the stash files two-handed
+uniques under `Sword`, `Mace` and `Axe`: no unique is a `SwordTwoHand`, a
+`MaceTwoHand` or an `AxeTwoHand`, though the table has them), `Focus` to
 `Focii`, the shields to `Shield`, `TrapTool` to `Trap`, `LifeFlask` and
 `ManaFlask` to the uniques' refined `Life Flask` and `Mana Flask`,
 `UtilityFlask` to `Charm`), as exile2exile and Path of Building keep such a

@@ -16,9 +16,11 @@ versions follow [Semantic Versioning](https://semver.org/).
   Armour"), the keyword link kept in `classLabelMarkup` where it has one.
   `null` on a unique.
 - `Item.gearCategory` (#56): the slot of a piece of gear in the uniques'
-  `category` vocabulary ("Body Armour", "Shield", "SwordTwoHand", "Charm"),
-  for a base from its item class by a hand list, as no table links the two;
-  `null` for what is not gear.
+  `category` vocabulary ("Body Armour", "Shield", "Sword", "Charm"), for a
+  base from its item class by a hand list, as no table links the two; a
+  two-handed base under its one-handed category, as the stash files
+  two-handed uniques (`twoHanded` tells them apart); `null` for what is not
+  gear.
 - `Item.flask` (`ItemFlask`, #54): a flask's or a charm's recovery, duration,
   charges and a charm's effect (`ItemFlaskBuff`: its stats and the lines the
   game writes for them), from `Flasks`, `ComponentCharges`,

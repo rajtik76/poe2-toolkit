@@ -146,7 +146,8 @@ describe('buildItems', () => {
       classLabel: 'Two Hand Sword',
       classLabelMarkup: '[Sword|Two Hand Sword]',
       category: null,
-      gearCategory: 'SwordTwoHand',
+      // Two-handed, filed as the stash files a two-handed unique: under its one-handed category.
+      gearCategory: 'Sword',
       twoHanded: true,
       req: { str: 40, dex: 10, int: 0 },
       armour: null, // a weapon has no ArmourTypes/ShieldTypes row

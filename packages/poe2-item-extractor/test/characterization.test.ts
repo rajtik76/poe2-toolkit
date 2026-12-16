@@ -124,7 +124,7 @@ describe.skipIf(!available())('items 1:1 against the deployed golden', () => {
     const gear = (name: string) => built[name]?.gearCategory;
 
     expect(['Heavy Belt', 'Sigil Crest Shield', 'Arced Blade', 'Withered Wand', 'Ultimate Life Flask', 'Stone Charm', "Meginord's Girdle"].map(gear)).toEqual([
-      'Belt', 'Shield', 'SwordTwoHand', 'Wand', 'Life Flask', 'Charm', 'Belt',
+      'Belt', 'Shield', 'Sword', 'Wand', 'Life Flask', 'Charm', 'Belt',
     ]);
     // Every category a unique of gear has, some base has too: the two vocabularies meet.
     const ofBases = new Set(Object.values(built).filter((item) => item.rarity === 'normal').map((item) => item.gearCategory));
@@ -132,6 +132,9 @@ describe.skipIf(!available())('items 1:1 against the deployed golden', () => {
 
     expect([...ofUniques].filter((category) => category !== null && !ofBases.has(category))).toEqual([]);
     expect(Object.values(built).filter((item) => item.itemClass === 'StackableCurrency' && item.gearCategory !== null)).toEqual([]);
+    // A two-handed base meets the two-handed uniques: the stash files those under the one-handed category.
+    expect([built['Brain Rattler']?.gearCategory, built['Hrimnor\'s Hymn']?.gearCategory]).toEqual(['Mace', 'Mace']);
+    expect(Object.values(built).filter((item) => item.rarity === 'normal' && item.itemClass === 'Two Hand Mace').every((item) => item.gearCategory === 'Mace')).toBe(true);
   });
 
   it('gives a base its implicit mods, a unique none', () => {

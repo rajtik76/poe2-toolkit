@@ -136,12 +136,15 @@ Every field is present on every entry, but which ones carry a value follows from
   unique equipment has a bespoke model, so no base is recoverable there).
 - **`gearCategory` is the slot of a piece of gear, for bases and uniques
   alike**, in the uniques' vocabulary: "Body Armour", "Ring", "Focii",
-  "SwordTwoHand", "Life Flask", "Charm". A unique's is its `category`; a base's
+  "Sword", "Life Flask", "Charm". A unique's is its `category`; a base's
   comes from its item class by a hand list (`CrestShield`, `Buckler` and the
   other shields are `Shield`, `UtilityFlask` is `Charm`), as no table links the
   two: PoE2's client has no `TradeMarketCategory`, and `UniqueStashTypes` names
   no class. `null` for what is not gear: currency, gems, quest items, maps,
-  heist items. Filter gear by it, and group it by slot.
+  heist items. A two-handed base is filed under its one-handed category
+  (`Mace` for a Two Hand Mace), as the stash files the two-handed uniques
+  (Brain Rattler is a `Mace`; no unique is a `MaceTwoHand`): `twoHanded` tells
+  them apart. Filter gear by it, and group it by slot.
 - **`classLabel` is the class as the game's item tooltip names it**, singular
   (`ItemClassCategories.Text` of the class): `Quarterstaff`, `One Hand Mace`,
   `Body Armour`. Where the game links it to a keyword popup, `classLabelMarkup`

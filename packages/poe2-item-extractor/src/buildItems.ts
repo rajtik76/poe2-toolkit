@@ -48,7 +48,7 @@ export interface Item {
   category: string | null;
   /**
    * The slot of a piece of gear, in the uniques' `category` vocabulary (`UniqueStashTypes.Id`, a flask's split into
-   * `Life Flask` and `Mana Flask`): "Body Armour", "Ring", "Focii", "SwordTwoHand", "Charm". A base's comes from its item
+   * `Life Flask` and `Mana Flask`): "Body Armour", "Ring", "Focii", "Sword", "Charm". A base's comes from its item
    * class by {@link GEAR_CATEGORY_BY_CLASS}, as no table links the two; a unique's is its `category`. `null` for what is
    * not gear: currency, gems, quest items, maps, heist items.
    */
@@ -122,11 +122,13 @@ const GEAR_CATEGORY_BY_CLASS: Readonly<Record<string, string>> = {
   Ring: 'Ring',
   Belt: 'Belt',
   'One Hand Sword': 'Sword',
-  'Two Hand Sword': 'SwordTwoHand',
+  // The stash files a two-handed unique under its one-handed category (Brain Rattler is a Mace; no unique is a
+  // SwordTwoHand, MaceTwoHand or AxeTwoHand): a two-handed base takes it too, `twoHanded` telling them apart.
+  'Two Hand Sword': 'Sword',
   'One Hand Axe': 'Axe',
-  'Two Hand Axe': 'AxeTwoHand',
+  'Two Hand Axe': 'Axe',
   'One Hand Mace': 'Mace',
-  'Two Hand Mace': 'MaceTwoHand',
+  'Two Hand Mace': 'Mace',
   Claw: 'Claw',
   Dagger: 'Dagger',
   Flail: 'Flail',
