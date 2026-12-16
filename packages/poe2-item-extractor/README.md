@@ -84,6 +84,7 @@ Each value is an `Item`. A normal base and a unique:
   "itemClass": "Body Armour",
   "classLabel": "Body Armour",
   "category": null,
+  "gearCategory": "Body Armour",
   "twoHanded": false,
   "req": { "str": 60, "dex": 0, "int": 0 },
   "armour": { "armour": 298, "evasion": 0, "energyShield": 0, "ward": 0, "block": 0 },
@@ -104,6 +105,7 @@ Each value is an `Item`. A normal base and a unique:
   "itemClass": null,
   "classLabel": null,
   "category": "Body Armour",
+  "gearCategory": "Body Armour",
   "twoHanded": false,
   "req": { "str": 0, "dex": 0, "int": 0 },
   "armour": null,
@@ -132,6 +134,14 @@ Every field is present on every entry, but which ones carry a value follows from
   to `Life Flask` or `Mana Flask`, read from the base flask model its
   `ItemVisualIdentity.AOFile` points at (the only unique-to-base signal .dat leaks;
   unique equipment has a bespoke model, so no base is recoverable there).
+- **`gearCategory` is the slot of a piece of gear, for bases and uniques
+  alike**, in the uniques' vocabulary: "Body Armour", "Ring", "Focii",
+  "SwordTwoHand", "Life Flask", "Charm". A unique's is its `category`; a base's
+  comes from its item class by a hand list (`CrestShield`, `Buckler` and the
+  other shields are `Shield`, `UtilityFlask` is `Charm`), as no table links the
+  two: PoE2's client has no `TradeMarketCategory`, and `UniqueStashTypes` names
+  no class. `null` for what is not gear: currency, gems, quest items, maps,
+  heist items. Filter gear by it, and group it by slot.
 - **`classLabel` is the class as the game's item tooltip names it**, singular
   (`ItemClassCategories.Text` of the class): `Quarterstaff`, `One Hand Mace`,
   `Body Armour`. Where the game links it to a keyword popup, `classLabelMarkup`

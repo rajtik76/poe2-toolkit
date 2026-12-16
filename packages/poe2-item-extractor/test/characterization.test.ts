@@ -36,6 +36,7 @@ function withoutNewer(item: ItemData[string]): object {
   delete older.implicits;
   delete older.flask;
   delete older.grantedSkills;
+  delete older.gearCategory;
 
   return older;
 }
@@ -117,6 +118,20 @@ describe.skipIf(!available())('items 1:1 against the deployed golden', () => {
     expect(skill('Wooden Buckler')).toEqual([{ shown: 'Parry', source: 'implicit', offHandOnly: false }]);
     expect(skill('Shortsword')).toEqual([{ shown: 'Parry', source: 'implicit', offHandOnly: true }]);
     expect(skill('Hunting Spear')).toEqual([{ shown: 'Spear Throw', source: 'implicit', offHandOnly: false }]);
+  });
+
+  it('gives gear its category, a base by its class in the uniques\' vocabulary, and nothing else one', () => {
+    const gear = (name: string) => built[name]?.gearCategory;
+
+    expect(['Heavy Belt', 'Sigil Crest Shield', 'Arced Blade', 'Withered Wand', 'Ultimate Life Flask', 'Stone Charm', "Meginord's Girdle"].map(gear)).toEqual([
+      'Belt', 'Shield', 'SwordTwoHand', 'Wand', 'Life Flask', 'Charm', 'Belt',
+    ]);
+    // Every category a unique of gear has, some base has too: the two vocabularies meet.
+    const ofBases = new Set(Object.values(built).filter((item) => item.rarity === 'normal').map((item) => item.gearCategory));
+    const ofUniques = new Set(Object.values(built).filter((item) => item.rarity === 'unique').map((item) => item.gearCategory));
+
+    expect([...ofUniques].filter((category) => category !== null && !ofBases.has(category))).toEqual([]);
+    expect(Object.values(built).filter((item) => item.itemClass === 'StackableCurrency' && item.gearCategory !== null)).toEqual([]);
   });
 
   it('gives a base its implicit mods, a unique none', () => {

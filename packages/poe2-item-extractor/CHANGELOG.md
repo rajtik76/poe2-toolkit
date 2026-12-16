@@ -15,6 +15,10 @@ versions follow [Semantic Versioning](https://semver.org/).
   tooltip names it (`ItemClassCategories.Text`: "Quarterstaff", "Body
   Armour"), the keyword link kept in `classLabelMarkup` where it has one.
   `null` on a unique.
+- `Item.gearCategory` (#56): the slot of a piece of gear in the uniques'
+  `category` vocabulary ("Body Armour", "Shield", "SwordTwoHand", "Charm"),
+  for a base from its item class by a hand list, as no table links the two;
+  `null` for what is not gear.
 - `Item.flask` (`ItemFlask`, #54): a flask's or a charm's recovery, duration,
   charges and a charm's effect (`ItemFlaskBuff`: its stats and the lines the
   game writes for them), from `Flasks`, `ComponentCharges`,

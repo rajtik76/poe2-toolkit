@@ -146,6 +146,7 @@ describe('buildItems', () => {
       classLabel: 'Two Hand Sword',
       classLabelMarkup: '[Sword|Two Hand Sword]',
       category: null,
+      gearCategory: 'SwordTwoHand',
       twoHanded: true,
       req: { str: 40, dex: 10, int: 0 },
       armour: null, // a weapon has no ArmourTypes/ShieldTypes row
@@ -159,6 +160,34 @@ describe('buildItems', () => {
       tags: ['default', 'ezomyte_basetype', 'sword', 'two_hand_weapon', 'twohand', 'weapon'],
       implicits: ['TwoHandSwordImplicit2', 'TwoHandSwordImplicit1'],
     });
+  });
+
+  it('gives a gear base the gear category of its class, in the uniques\' vocabulary, and anything else none', async () => {
+    const items = await buildItems(fakeSource());
+
+    expect(items.Rapier?.gearCategory).toBe('Sword');
+    expect(Object.values(items).filter((item) => item.itemClass === 'Buckler').map((item) => item.gearCategory)).toEqual(['Shield']);
+  });
+
+  it('gives no gear category to currency, nor to a unique of a stash category that is not gear (a map)', async () => {
+    const firstClass = TABLES.ItemClasses!.length;
+    const tables: Record<string, TableRow[]> = {
+      ...TABLES,
+      ItemClasses: [...TABLES.ItemClasses!, { Id: 'StackableCurrency' }],
+      BaseItemTypes: [...TABLES.BaseItemTypes!, { Name: 'Orb', ItemClass: firstClass, ItemVisualIdentity: 0, Tags: [] }],
+      UniqueStashTypes: [...TABLES.UniqueStashTypes!, { Id: 'Map' }],
+      UniqueStashLayout: [
+        ...TABLES.UniqueStashLayout!,
+        { WordsKey: TABLES.Words!.length, ItemVisualIdentityKey: 4, UniqueStashTypesKey: TABLES.UniqueStashTypes!.length },
+      ],
+      Words: [...TABLES.Words!, { Text: 'Unique Map' }],
+    };
+    const items = await buildItems({ table: (name: string) => Promise.resolve(tables[name] ?? []), file: () => Promise.resolve(null) });
+
+    expect([items.Orb, items['Unique Map']].map((item) => [item?.category, item?.gearCategory])).toEqual([
+      [null, null],
+      ['Map', null],
+    ]);
   });
 
   it('labels a base by its class category, link kept only where the text has one', async () => {
@@ -331,6 +360,7 @@ describe('buildItems - uniques', () => {
       itemClass: null,
       classLabel: null,
       category: 'Sword',
+      gearCategory: 'Sword',
       twoHanded: false,
       req: { str: 0, dex: 0, int: 0 },
       armour: null, // uniques carry no base link, so no defensive stats
@@ -396,6 +426,8 @@ describe('buildItems - uniques', () => {
     expect(items['Sanguine Vial']?.category).toBe('Life Flask'); // FlaskLife7Drop.ao
     expect(items['Azure Vial']?.category).toBe('Mana Flask'); //    FlaskMana9Drop.ao
     expect(items['Mystery Vial']?.category).toBe('Flask'); //       no AOFile -> unrefined
+    // Gear, whether split or not.
+    expect([items['Sanguine Vial'], items['Azure Vial'], items['Mystery Vial']].map((item) => item?.gearCategory)).toEqual(['Life Flask', 'Mana Flask', 'Flask']);
     expect(items['Diamond Vial']?.category).toBe('Flask'); //       AOFile neither Life nor Mana
   });
 

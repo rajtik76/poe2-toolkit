@@ -9,6 +9,7 @@ function item(extra: Partial<Item>): Item {
     itemClass: null,
     classLabel: null,
     category: null,
+    gearCategory: null,
     twoHanded: false,
     req: { str: 0, dex: 0, int: 0 },
     armour: null,
@@ -30,6 +31,7 @@ export function itemsJson(): ItemData {
   return {
     'Heavy Belt': item({
       itemClass: 'Belt',
+      gearCategory: 'Belt',
       classLabel: 'Belt',
       dropLevel: 50,
       tags: ['belt', 'default'],
@@ -37,6 +39,7 @@ export function itemsJson(): ItemData {
     }),
     'Crest Shield': item({
       itemClass: 'Shield',
+      gearCategory: 'Shield',
       classLabel: 'Shield',
       armour: { armour: 30, evasion: 0, energyShield: 0, ward: 0, block: 25 },
       grantedSkills: [
@@ -44,7 +47,7 @@ export function itemsJson(): ItemData {
       ],
     }),
     // No class line: the base of a unique the data does not link.
-    "Meginord's Girdle": item({ rarity: 'unique', category: 'Belt', flavourText: ["Kaom's strength was rivaled only by"] }),
+    "Meginord's Girdle": item({ rarity: 'unique', category: 'Belt', gearCategory: 'Belt', flavourText: ["Kaom's strength was rivaled only by"] }),
   };
 }
 

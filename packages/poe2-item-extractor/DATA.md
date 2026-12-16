@@ -284,6 +284,17 @@ different vocabulary from `ItemClasses.Id`: 34 values, e.g. `Sword` and
 `itemClass`, and why `req`, `armour`, `weapon`, `spirit`, `dropLevel` and `tags`
 are empty for uniques: they all live on the base type.
 
+**A base's gear category is a hand list.** `gearCategory` puts a base in the same
+vocabulary: no table links `ItemClasses` to `UniqueStashTypes` (the client of
+PoE2 has no `TradeMarketCategory`, which dat-schema lists from PoE1, and tags do
+not do it: a wand has no `weapon` tag, a crest shield no `armour` one). The
+extractor maps each gear class to its stash category (`GEAR_CATEGORY_BY_CLASS`:
+`One Hand Sword` to `Sword`, `Two Hand Sword` to `SwordTwoHand`, `Focus` to
+`Focii`, the shields to `Shield`, `TrapTool` to `Trap`, `LifeFlask` and
+`ManaFlask` to the uniques' refined `Life Flask` and `Mana Flask`,
+`UtilityFlask` to `Charm`), as exile2exile and Path of Building keep such a
+list; a class absent from it is not gear.
+
 **Flasks leak a base.** The stash lumps every unique flask under `Flask`, but a
 unique flask reuses the model of an ordinary flask, and the `ItemVisualIdentity`
 row's `AOFile` names it: `Metadata/Items/Flasks/Basetypes/FlaskLife7Drop.ao`.

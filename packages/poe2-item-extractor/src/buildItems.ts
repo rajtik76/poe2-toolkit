@@ -46,6 +46,13 @@ export interface Item {
   /** `classLabel` as the game writes it, keyword link kept (`[Mace|One Hand Mace]`); only when it carries one. */
   classLabelMarkup?: string;
   category: string | null;
+  /**
+   * The slot of a piece of gear, in the uniques' `category` vocabulary (`UniqueStashTypes.Id`, a flask's split into
+   * `Life Flask` and `Mana Flask`): "Body Armour", "Ring", "Focii", "SwordTwoHand", "Charm". A base's comes from its item
+   * class by {@link GEAR_CATEGORY_BY_CLASS}, as no table links the two; a unique's is its `category`. `null` for what is
+   * not gear: currency, gems, quest items, maps, heist items.
+   */
+  gearCategory: string | null;
   twoHanded: boolean;
   /** Always `{ str: 0, dex: 0, int: 0 }` on a unique: read as *not populated*, not "no requirement". */
   req: ItemReq;
@@ -93,6 +100,53 @@ function isPlaceholder(name: string): boolean {
  * unique of the same name takes the name from it: in 1.0, Requiem, Briarpatch and Idle Hands are both.
  */
 const SKILL_GEM_CLASS = /Skill Gem$/;
+
+/**
+ * The gear category of each item class that is gear, in `UniqueStashTypes.Id` vocabulary, so a base and a unique of
+ * the same slot share it. No table links the two (PoE2's client has no `TradeMarketCategory`, and `UniqueStashTypes`
+ * names no class), so this is a hand list, as exile2exile and Path of Building keep one. A class absent here is not gear.
+ */
+const GEAR_CATEGORY_BY_CLASS: Readonly<Record<string, string>> = {
+  'Body Armour': 'Body Armour',
+  Helmet: 'Helmet',
+  Gloves: 'Gloves',
+  Boots: 'Boots',
+  Shield: 'Shield',
+  TowerShield: 'Shield',
+  CrestShield: 'Shield',
+  Targe: 'Shield',
+  Buckler: 'Shield',
+  Focus: 'Focii',
+  Quiver: 'Quiver',
+  Amulet: 'Amulet',
+  Ring: 'Ring',
+  Belt: 'Belt',
+  'One Hand Sword': 'Sword',
+  'Two Hand Sword': 'SwordTwoHand',
+  'One Hand Axe': 'Axe',
+  'Two Hand Axe': 'AxeTwoHand',
+  'One Hand Mace': 'Mace',
+  'Two Hand Mace': 'MaceTwoHand',
+  Claw: 'Claw',
+  Dagger: 'Dagger',
+  Flail: 'Flail',
+  Spear: 'Spear',
+  Wand: 'Wand',
+  Sceptre: 'Sceptre',
+  Staff: 'Staff',
+  Warstaff: 'Warstaff',
+  Bow: 'Bow',
+  Crossbow: 'Crossbow',
+  Talisman: 'Talisman',
+  TrapTool: 'Trap',
+  LifeFlask: 'Life Flask',
+  ManaFlask: 'Mana Flask',
+  UtilityFlask: 'Charm',
+  Jewel: 'Jewel',
+};
+
+/** Every gear category: a unique's `category` among them is its gear category too, a flask not split as well. */
+const GEAR_CATEGORIES = new Set([...Object.values(GEAR_CATEGORY_BY_CLASS), 'Flask']);
 
 /** Two-handed categories in `UniqueStashTypes.Id` vocabulary, so a unique's handedness is derivable without a base. */
 const TWO_HANDED_CATEGORIES = new Set([
@@ -400,6 +454,8 @@ export async function buildItems(source: GgpkSource): Promise<ItemData> {
       itemClass: classId,
       ...classLabelOf(itemClass, ItemClassCategories),
       category: null,
+      // Own keys only: a class named like an Object member must not find the prototype.
+      gearCategory: classId != null && Object.hasOwn(GEAR_CATEGORY_BY_CLASS, classId) ? GEAR_CATEGORY_BY_CLASS[classId]! : null,
       twoHanded: classId != null && TWO_HANDED_CLASSES.has(classId),
       req: {
         str: req?.ReqStr ?? 0,
@@ -476,6 +532,7 @@ async function addUniques(
       itemClass: null,
       classLabel: null,
       category,
+      gearCategory: category != null && GEAR_CATEGORIES.has(category) ? category : null,
       twoHanded: category != null && TWO_HANDED_CATEGORIES.has(category),
       req: { str: 0, dex: 0, int: 0 },
       armour: null,
