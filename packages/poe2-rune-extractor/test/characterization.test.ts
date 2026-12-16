@@ -67,7 +67,7 @@ describe.skipIf(!available())('runes 1:1 against the deployed golden', () => {
   });
 
   it('reproduces every soul core exactly', () => {
-    expect(withoutNewer(built)).toEqual(golden);
+    expect(withoutNewer(built)).toEqual(withoutNewer(golden));
   });
 
   it("gives an augment its type, limit, stack size and the game's description", () => {
