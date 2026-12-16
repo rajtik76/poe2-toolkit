@@ -24,9 +24,11 @@ COPY apps/explorer/scripts apps/explorer/scripts
 
 RUN npm ci --no-audit --no-fund
 
-# Only the packages the sheets need: the extractors and the patch-version client run from their dist/. npm ci links a
-# workspace bin only when its target exists, so the bins are linked again once dist/ is there.
+# Only the packages the sheets need: the extractors and the patch-version client run from their dist/, mod-extractor's
+# for tooltip-core, which imports its rolls. npm ci links a workspace bin only when its target exists, so the bins are
+# linked again once dist/ is there.
 RUN npm run build:tree && npm run build -w @poe2-toolkit/gem-extractor \
+    && npm run build -w @poe2-toolkit/mod-extractor \
     && npm run build -w @poe2-toolkit/tooltip-core && npm run build -w @poe2-toolkit/tooltip-extractor \
     && npm run build -w @poe2-toolkit/rune-extractor \
     && npm rebuild --ignore-scripts
