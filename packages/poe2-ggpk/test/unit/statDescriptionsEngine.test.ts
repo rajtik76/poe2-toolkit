@@ -417,6 +417,39 @@ describe('mergeRangeLine', () => {
 });
 
 describe('renderRange', () => {
+  it('keeps a range where the file words one end apart, picking the line that shows both ends', () => {
+    const worded = buildStatIndex(
+      [
+        'description', '\t1 rage_loss_delay_ms_+', '\t2',
+        '\t\t1000 "Rage loss starts 1 second later"',
+        '\t\t# "Rage loss starts {0} seconds later" milliseconds_to_seconds 1',
+        'description', '\t1 empower', '\t2', '\t\t1 "Empower an additional Attack"', '\t\t# "Empower {0} additional Attacks"',
+      ].join('\n'),
+    );
+
+    expect(renderRange(worded, ['rage_loss_delay_ms_+'], [1000], [2000]).lines).toEqual(['Rage loss starts (1-2) seconds later']);
+    expect(renderRange(worded, ['empower'], [1], [2]).lines).toEqual(['Empower (1-2) additional Attacks']);
+    // A value alone still reads its own line.
+    expect(renderBlock(worded, ['empower'], [1]).lines).toEqual(['Empower an additional Attack']);
+    expect(renderRange(worded, ['empower'], [1], [1]).lines).toEqual(['Empower an additional Attack']);
+    // An end at 0 with no line of its own leaves the other end its own wording.
+    expect(renderRange(worded, ['empower'], [0], [1], { zeroTakesOtherEnd: false }).lines).toEqual(['Empower an additional Attack']);
+  });
+
+  it("words a range through the other end's line where the file keeps a line for one value alone", () => {
+    const slots = buildStatIndex(['description', '\t1 charm_slots', '\t2', '\t\t1 "Has {0} Charm Slot"', '\t\t2|# "Has {0} Charm Slots"'].join('\n'));
+    const reduced = buildStatIndex(['description', '\t1 foo', '\t2', '\t\t1|# "{0}% increased Foo"', '\t\t#|-1 "{0}% reduced Foo" negate 1'].join('\n'));
+
+    expect(renderRange(slots, ['charm_slots'], [1], [3]).lines).toEqual(['Has (1-3) Charm Slots']);
+    expect(renderBlock(slots, ['charm_slots'], [1]).lines).toEqual(['Has 1 Charm Slot']);
+    // No line for one value alone: the high end's line as before.
+    expect(renderRange(reduced, ['foo'], [-5], [10]).lines).toEqual(['10% increased Foo']);
+    // A line for every value: no line words the range, the high end's as before.
+    const lure = buildStatIndex(['description', '\t1 lure', '\t2', '\t\t1 "Feather Lure"', '\t\t2 "Wood Lure"'].join('\n'));
+
+    expect(renderRange(lure, ['lure'], [1], [2]).lines).toEqual(['Wood Lure']);
+  });
+
   const index = buildStatIndex(SAMPLE);
 
   it('renders both ends and merges them, one line per block', () => {

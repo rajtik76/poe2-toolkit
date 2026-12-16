@@ -22,6 +22,19 @@ All notable changes to `@poe2-toolkit/ggpk` are documented here. Format follows
   `buildStatIndex`, `csdInclude`) and the two above, with nothing node-only
   behind it.
 
+### Fixed
+
+- `renderRange` lost a range where the description file words one value
+  apart ("1 second" beside "{0} seconds", "an additional Attack" beside "{0}
+  additional Attacks"): it kept the high end alone ("2 seconds"). Each end now
+  prefers a line that shows the other end too, so the range stays ("(1-2)
+  seconds"); where the file keeps a line for one value alone ("Has 1 Charm
+  Slot" beside "Has {0} Charm Slots"), that end takes the other's general
+  line ("Has (1-3) Charm Slots"). A real change of wording ("reduced" and
+  "increased") and a line for every value (a lure's name) keep the high end
+  as before; an end at 0 with no line of its own leaves the other its own
+  (#53). `RenderOptions.selectWith` carries the other end's values.
+
 ## [1.10.0] - 2026-12-16
 
 ### Changed

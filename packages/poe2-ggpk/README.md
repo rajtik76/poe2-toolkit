@@ -300,9 +300,14 @@ A line only one end draws keeps that end's text, in its place. Two options
 fit a skill's level range rather than a roll: `zeroTakesOtherEnd: false`
 (a 0 at one level means the game shows no line there, a curse with no level
 limit) and `ascending: false` (the range reads from the first level to the
-last, `(1.25-0.73)` for a time that shrinks). A line whose wording differs between
-the ends ("reduced" at one, "increased" at the other) cannot share a template
-and keeps the high end's text. The mod extractor renders rolls through it, the
+last, `(1.25-0.73)` for a time that shrinks). Each end prefers a line that shows the other end too: where the file words one
+value apart ("1 second" beside "{0} seconds"), both ends take the general line
+and the range stays (`Inherent Rage loss starts (1-2) seconds later`); an end
+the file words alone ("Has 1 Charm Slot") takes the other end's general line
+(`Has (1-3) Charm Slots`). A line
+whose wording differs between the ends with no line for both ("reduced" at one,
+"increased" at the other) cannot share a template and keeps the high end's text
+(`selectWith`, the other end's values, is the option behind it). The mod extractor renders rolls through it, the
 gem extractor a skill's level range.
 
 ### Rendering stats in a browser

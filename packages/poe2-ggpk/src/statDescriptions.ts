@@ -43,6 +43,12 @@ export interface StatIndex {
 export interface RenderOptions {
   /** Values (parallel to `statIds`) that pick each block's line and whether it shows, instead of the rendered values. Lets a range renderer give a zero end the line of its other end. */
   selectBy?: number[];
+  /**
+   * Values of a range's other end (parallel to `statIds`): a line that shows both ends is picked over one that shows
+   * these values alone, so both ends read one template. Lets a range renderer keep "(1-2) seconds" where the file words
+   * 1 apart ("1 second").
+   */
+  selectWith?: number[];
   quality?: boolean;
   descriptionOrder?: boolean;
   /**
@@ -317,17 +323,36 @@ function formatValue({ value, format }: DisplayValue): string {
  * Variant whose per-stat conditions all accept the values, or `null`: a value with no line is not displayed (`1|#`
  * and `#|-1` leave 0 out on purpose). `gem_quality` lines count only for a gem's quality bonus, `table_only` never (PoB drops them).
  */
-function selectVariant(variants: Variant[], rawValues: number[], options: RenderOptions): Variant | null {
-  const accepts = (variant: Variant): boolean =>
+function selectVariant(variants: Variant[], rawValues: number[], options: RenderOptions, otherEnd?: number[]): Variant | null {
+  const accepts = (variant: Variant, values: number[]): boolean =>
     !variant.tableOnly &&
     (!variant.gemQuality || options.quality === true) &&
     variant.conditions.every((cond, i) => {
-      const value = rawValues[i] ?? 0;
+      const value = values[i] ?? 0;
 
       return value >= cond.min && value <= cond.max && value !== cond.except;
     });
+  const own = variants.find((variant) => accepts(variant, rawValues)) ?? null;
 
-  return variants.find(accepts) ?? null;
+  if (!otherEnd) {
+    return own;
+  }
+
+  // A line with text that shows the other end of the range too, so both ends merge into one line.
+  const shared = variants.find((variant) => variant.text !== '' && accepts(variant, rawValues) && accepts(variant, otherEnd));
+
+  if (shared) {
+    return shared;
+  }
+
+  // A line the file keeps for one value alone ("Has 1 Charm Slot" beside "2|#"): the other end's general line words the
+  // range. Where every value has a line of its own (a lure's name, a ring's size), no line words a range: each end its own.
+  const forOne = (variant: Variant): boolean => variant.conditions.length > 0 && variant.conditions.every((cond) => cond.min === cond.max);
+  const others = own !== null && forOne(own)
+    ? variants.find((variant) => variant.text !== '' && !forOne(variant) && accepts(variant, otherEnd))
+    : undefined;
+
+  return others ?? own;
 }
 
 /** Fills `{0}`, `{0:+d}`, `{0:d}` and the bare `{}` (implicit next index). */
@@ -572,6 +597,8 @@ export function renderBlock(
   const chain = Array.isArray(index) ? index : [index];
   const valueByStat = new Map(statIds.map((id, i) => [id, vals[i]!]));
   const selectByStat = new Map(statIds.map((id, i) => [id, (options.selectBy ?? vals)[i]!]));
+  const selectWith = options.selectWith;
+  const otherEndByStat = selectWith ? new Map(statIds.map((id, i) => [id, selectWith[i]!])) : null;
   const consumed = new Set<string>();
   const rendered: { line: string; stats: string[]; depth: number; order: number }[] = [];
   const unresolved: string[] = [];
@@ -600,7 +627,8 @@ export function renderBlock(
       values.get(id) ?? values.get(id.replace(/^base_/, '')) ?? 0;
     const rawValues = record.statIds.map((id) => lookup(valueByStat, id));
     const selectValues = record.statIds.map((id) => lookup(selectByStat, id));
-    const variant = selectValues.some((value) => value !== 0) ? selectVariant(record.variants, selectValues, options) : null;
+    const otherEnd = otherEndByStat ? record.statIds.map((id) => lookup(otherEndByStat, id)) : undefined;
+    const variant = selectValues.some((value) => value !== 0) ? selectVariant(record.variants, selectValues, options, otherEnd) : null;
 
     if (variant?.text) {
       rendered.push({
@@ -632,7 +660,7 @@ export function renderBlock(
 }
 
 /** How {@link renderRange} reads the two ends of a range. */
-export interface RangeOptions extends Omit<RenderOptions, 'selectBy'> {
+export interface RangeOptions extends Omit<RenderOptions, 'selectBy' | 'selectWith'> {
   /**
    * Whether a zero end takes the line of the other end. True for a roll, where 0 is a value like any other ("+(0-2)
    * Charm Slots"); false for a skill from one gem level to another, where 0 means the game shows no line at that level
@@ -696,8 +724,14 @@ export function renderRange(
 ): RenderedBlock {
   const { zeroTakesOtherEnd = true, ascending = true, ...renderOptions } = options;
   const pickAt = (end: number, other: number): number => (end !== 0 || !zeroTakesOtherEnd ? end : other);
-  const low = renderBlock(index, statIds, mins, { ...renderOptions, selectBy: mins.map((min, i) => pickAt(min, maxs[i]!)) });
-  const high = renderBlock(index, statIds, maxs, { ...renderOptions, selectBy: maxs.map((max, i) => pickAt(max, mins[i]!)) });
+  const lowSelect = mins.map((min, i) => pickAt(min, maxs[i]!));
+  const highSelect = maxs.map((max, i) => pickAt(max, mins[i]!));
+  // Each end prefers a line that shows the other end too: "Inherent Rage loss starts (1-2) seconds later", where the file
+  // words 1 apart, keeps the range.
+  // An end with no line of its own (a 0 the other end does not stand in for) asks nothing of the other end's line.
+  const withOther = (own: number[], other: number[]): number[] => other.map((value, i) => (value === 0 ? own[i]! : value));
+  const low = renderBlock(index, statIds, mins, { ...renderOptions, selectBy: lowSelect, selectWith: withOther(lowSelect, highSelect) });
+  const high = renderBlock(index, statIds, maxs, { ...renderOptions, selectBy: highSelect, selectWith: withOther(highSelect, lowSelect) });
 
   const key = (stats: string[]): string => stats.join('\u0000');
   const lowIndex = new Map(low.lineStatIds.map((stats, i) => [key(stats), i]));
