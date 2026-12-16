@@ -54,7 +54,9 @@ describe.skipIf(!available())('tooltips 1:1 against the golden', () => {
   it('reproduces the colours, keywords, art and anointment items exactly', () => {
     // The gem art, the game texts, the inline images and the item frames are newer than the golden data: compared on
     // their own below.
-    expect({ ...built, strings: undefined, images: undefined, frames: undefined, art: { ...built.art, gem: undefined } }).toEqual(golden);
+    const older = (data: TooltipData): object => ({ ...data, strings: undefined, images: undefined, frames: undefined, art: { ...data.art, gem: undefined } });
+
+    expect(older(built)).toEqual(older(golden));
   });
 
   it("reads the game's inline images, the support context marks among them, and decodes every one", async () => {
@@ -103,6 +105,7 @@ describe.skipIf(!available())('tooltips 1:1 against the golden', () => {
     expect(built.strings[TOOLTIP_STRINGS.socketBound]).toBe('[SocketBound|Socket-bound]');
     expect(built.strings[TOOLTIP_STRINGS.bonded]).toBe('[ShamanOnlyMods|Bonded]:');
     expect(built.strings[TOOLTIP_STRINGS.coldDamage]).toBe('Cold Damage');
+    expect(built.strings[TOOLTIP_STRINGS.grantedSkillMaxLevel]).toBe('Level {1} {0} (Max Level {2})');
     expect(built.strings[TOOLTIP_STRINGS.ward]).toBe('[Ward|Runic Ward]');
     expect(built.strings[TOOLTIP_STRINGS.corrupted]).toBe('[Corrupted]');
     // The support requirement row links its popup, which the keywords hold.

@@ -75,6 +75,11 @@ const TABLES: Record<string, unknown[]> = {
     { Id: 'Unrelated', Text: 'Not read' },
     { Text: 'No id' },
   ],
+  // The second table holds a granted skill's text; an id the first has keeps the first's.
+  ClientStrings2: [
+    { Id: 'ItemDisplayGrantsSkillModified', Text: 'Level {1} {0} (Max Level {2})' },
+    { Id: 'ItemDisplaySkillGemCastTime', Text: 'Shadowed' },
+  ],
 };
 
 const PIXEL: RgbaImage = { width: 1, height: 1, rgba: new Uint8Array([1, 2, 3, 255]) };
@@ -135,10 +140,11 @@ describe('buildAnointments', () => {
 });
 
 describe('buildStrings', () => {
-  it('keeps the rows TOOLTIP_STRINGS names, keyed by id, line breaks as \\n', async () => {
+  it('keeps the rows TOOLTIP_STRINGS names from both tables, keyed by id, line breaks as \\n', async () => {
     expect(await buildStrings(source())).toEqual({
       ItemDisplaySkillGemCastTime: 'Cast Time',
       ItemDescriptionGemQualityStatDivider: '\n<white>{Additional Effects From Quality:}',
+      ItemDisplayGrantsSkillModified: 'Level {1} {0} (Max Level {2})',
     });
   });
 });
@@ -216,7 +222,7 @@ describe('extractTooltips', () => {
     expect(Object.keys(data.keywords)).toEqual(['Totem', 'Bare']);
     expect(data.art).toBe(TOOLTIP_ART);
     expect(Object.keys(data.anointments)).toEqual(['Ire', 'Fear']);
-    expect(Object.keys(data.strings)).toEqual(['ItemDisplaySkillGemCastTime', 'ItemDescriptionGemQualityStatDivider']);
+    expect(Object.keys(data.strings)).toEqual(['ItemDisplaySkillGemCastTime', 'ItemDescriptionGemQualityStatDivider', 'ItemDisplayGrantsSkillModified']);
     expect(Object.keys(data.images)).toEqual(['support_context_spell', 'support_context_attack', 'take']);
     expect(Object.keys(data.frames)).toEqual(['Currency', 'Rare', 'Bare']);
     // The art, the three inline images (one a DDS file), the two anointment icons, the gem frame, the box art (the two

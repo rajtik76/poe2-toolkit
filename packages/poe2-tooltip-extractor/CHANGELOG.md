@@ -13,6 +13,8 @@ versions follow [Semantic Versioning](https://semver.org/).
   ...), the damage range and percentage templates, the short
   attribute names and "[Corrupted]", as tooltip-core's `TOOLTIP_STRINGS`
   names them.
+- `strings` read `ClientStrings2` too, where a granted skill's "Level {1} {0}
+  (Max Level {2})" is; `GGPK_TABLES` and `GGPK_COLUMNS` add it.
 
 ## [0.6.0] - 2026-12-15
 

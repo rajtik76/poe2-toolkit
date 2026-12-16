@@ -12,7 +12,7 @@ function tablesRead(): string[] {
   const names = new Set<string>();
 
   for (const file of readdirSync(SRC).filter((name) => name.endsWith('.ts'))) {
-    for (const match of readFileSync(join(SRC, file), 'utf8').matchAll(/\btable(?:<[^>]*>)?\('([A-Za-z]+)'\)/g)) {
+    for (const match of readFileSync(join(SRC, file), 'utf8').matchAll(/\btable(?:<[^>]*>)?\('([A-Za-z0-9]+)'\)/g)) {
       names.add(match[1]!);
     }
   }

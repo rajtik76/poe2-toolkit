@@ -91,7 +91,7 @@ interface TooltipData {
   A sprite the patch cannot serve is skipped and counted in `report.missing`.
 
 - **`strings`** are the game's UI texts a gem's, an augment's and an item's tooltip read, from
-  `ClientStrings`, keyed by `Id`: only the rows `TOOLTIP_STRINGS` of
+  `ClientStrings` and `ClientStrings2`, keyed by `Id`: only the rows `TOOLTIP_STRINGS` of
   tooltip-core names (row labels such as `"Cooldown Time"`, value templates such
   as `"{0}s ({1} uses)"`, the line on how a gem is used, an item's
   `"[Evasion|Evasion Rating]"` and `"Cold Damage"`). Line breaks come out as
