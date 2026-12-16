@@ -1,7 +1,7 @@
-/** Every visual decision of the renderer as pure data (sprite keys, tints, rail layering, stroke looks). `TreeView.tsx` only executes them against PixiJS, so all of it is unit-testable. */
+/** Every visual decision of the renderer as pure data (sprite keys, tints, rail layering, stroke looks). `sceneGraph.ts` and `overlay.ts` only execute them against PixiJS, so all of it is unit-testable. */
 
 import { WEAPON_SETS } from '@poe2-toolkit/tree-core';
-import type { Scene } from '@poe2-toolkit/tree-core';
+import type { NodeKind, Scene } from '@poe2-toolkit/tree-core';
 import { frameKeyFor, iconKeyFor } from './spriteKeys.js';
 import type { AllocationPreview, HighlightStyle, ResolvedHighlightStyle, ResolvedTreeColors, TreeColors } from './types.js';
 
@@ -51,7 +51,7 @@ export function resolveTreeColors(colors: TreeColors | undefined): ResolvedTreeC
 /** Multiply tint for unallocated node icons: 50% grey = half brightness, hue kept. */
 const ICON_DIM = 0x808080;
 
-const KIND_COLOR: Record<string, number> = {
+const KIND_COLOR: Record<NodeKind, number> = {
   normal: 0x3a5b54,
   notable: 0x6fe0d0,
   keystone: 0xd9b86a,
@@ -143,6 +143,10 @@ export interface NodeVisual {
   jewel: { iconUrl: string | null; spriteSize: number; gemRadius: number; gemColor: number } | null;
 }
 
+function spriteLook(key: string | null, tint: number | null): NodeVisual['icon'] {
+  return key ? { key, tint } : null;
+}
+
 /** Null for mastery nodes: they are drawn as their effect pattern. */
 export function nodeVisual(node: Scene['nodes'][number], colors: ResolvedTreeColors = DEFAULT_TREE_COLORS): NodeVisual | null {
   if (node.kind === 'mastery') {
@@ -153,11 +157,11 @@ export function nodeVisual(node: Scene['nodes'][number], colors: ResolvedTreeCol
   const frameKey = frameKeyFor(node.kind, node.allocated);
   // Unallocated nodes draw the icon dimmed as the game does (50% grey multiply keeps hue). A weapon-set node's frame is tinted.
   const visual: NodeVisual = {
-    icon: iconKey ? { key: iconKey, tint: node.allocated ? null : ICON_DIM } : null,
-    frame: frameKey ? { key: frameKey, tint: node.allocated && node.weaponSet ? colors.weaponSet[node.weaponSet] : null } : null,
+    icon: spriteLook(iconKey, node.allocated ? null : ICON_DIM),
+    frame: spriteLook(frameKey, node.allocated && node.weaponSet ? colors.weaponSet[node.weaponSet] : null),
     fallback: {
       radius: Math.max(1.2, node.radius),
-      color: KIND_COLOR[node.kind] ?? 0xffffff,
+      color: KIND_COLOR[node.kind],
       alpha: node.allocated ? 1 : 0.4,
     },
     jewel: null,

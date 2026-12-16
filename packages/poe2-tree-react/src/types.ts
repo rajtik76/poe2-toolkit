@@ -1,4 +1,4 @@
-/** Prop-level types shared by `TreeView.tsx` and the pure style/interaction modules. Type-only, so those stay free of React and PixiJS imports. */
+/** Prop-level types shared by `TreeView.tsx` and the modules it is built from. Type-only, so the pure ones (`sceneStyle.ts`, `interaction.ts`, `viewport.ts`) stay free of React and PixiJS imports. */
 
 import type { WeaponSet } from '@poe2-toolkit/tree-core';
 

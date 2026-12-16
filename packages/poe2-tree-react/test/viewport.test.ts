@@ -175,6 +175,11 @@ describe('hitTest', () => {
     expect(hitTest(scene, identity, 200, 200, undefined)).toBeNull();
   });
 
+  it('falls back to the main tree for an active ascendancy the scene has no disc for', () => {
+    const scene = makeScene({ nodes: [node({ skill: 1, x: 100, y: 100 })] });
+    expect(hitTest(scene, identity, 100, 100, 'Deadeye')).toBe(1);
+  });
+
   it('hit-tests an active ascendancy disc at its relocated (hub) position', () => {
     // Disc anchored far out at (5000,5000); the renderer relocates it onto the
     // hub centre (0,0), so its node draws near the origin and is hit there.

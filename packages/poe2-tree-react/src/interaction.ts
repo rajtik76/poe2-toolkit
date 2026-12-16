@@ -1,4 +1,4 @@
-/** Pure pan/zoom/pinch arithmetic; `TreeView.tsx` feeds it events and applies the returned viewports. */
+/** Pure pan/zoom/pinch arithmetic; `viewController.ts` feeds it events and applies the returned viewports. */
 
 import type { Viewport } from '@poe2-toolkit/tree-core';
 import type { ZoomLimits } from './types.js';

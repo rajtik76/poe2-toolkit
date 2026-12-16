@@ -8,10 +8,9 @@ export default defineConfig({
     environment: 'jsdom',
     coverage: {
       provider: 'v8',
-      // The visual decisions and pan/zoom arithmetic live in sceneStyle.ts and interaction.ts (both fully covered).
       include: ['src/**'],
-      exclude: ['src/index.ts', 'src/types.ts', 'src/resources.ts', 'src/TreeView.tsx'],
-      thresholds: { statements: 90, branches: 90, functions: 90, lines: 90 },
+      exclude: ['src/index.ts', 'src/types.ts', 'src/resources.ts'],
+      thresholds: { statements: 100, branches: 100, functions: 100, lines: 100 },
     },
   },
 });
