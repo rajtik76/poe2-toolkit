@@ -1,6 +1,6 @@
 /**
  * Integration check for the table export against the local GGPK extract: decoded again from the bundle cache, a table
- * must come out as the extract has it. Needs the network for the table schema.
+ * must come out as the extract has it. Needs the network the first time, for the table schema the patch then keeps.
  */
 
 import { existsSync, mkdtempSync, readFileSync } from 'node:fs';

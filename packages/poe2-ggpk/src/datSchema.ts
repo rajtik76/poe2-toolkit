@@ -3,9 +3,13 @@
  * toolkit reads but the schema leaves unnamed given their names.
  */
 
+import { mkdir, readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+
+import { writeFileAtomic } from './atomicWrite.js';
 import type { DatColumn } from './datTable.js';
 
-/** The schema's latest build, the file `pathofexile-dat` reads too. */
+/** The schema's latest build, the file `pathofexile-dat` reads too. A patch keeps the build it was first decoded with. */
 const SCHEMA_URL = 'https://github.com/poe-tool-dev/dat-schema/releases/download/latest/schema.min.json';
 
 /** The schema format this reader understands; the schema raises it on a breaking change. */
@@ -16,6 +20,9 @@ const POE2 = 2;
 
 const FETCH_TIMEOUT_MS = 30_000;
 
+/** The schema a patch's tables are decoded with, kept beside that patch's bundles. */
+const SCHEMA_FILE = 'schema.json';
+
 export interface SchemaTable {
   name: string;
   validFor: number;
@@ -24,6 +31,8 @@ export interface SchemaTable {
 
 export interface TableSchema {
   version: number;
+  /** When dat-schema built this file, in seconds since 1970. */
+  createdAt: number;
   tables: SchemaTable[];
 }
 
@@ -44,21 +53,77 @@ const CORRECTIONS: readonly Correction[] = [
   { table: 'PassiveSkills', index: 72, name: 'GrantedItem', type: 'foreignrow' },
 ];
 
-/** @throws If the schema cannot be fetched or is of another format version. */
-export async function loadSchema(): Promise<TableSchema> {
+/** @throws If the schema is of another format version, saying how to get one of this format. */
+function checkVersion(schema: TableSchema, fix: string): TableSchema {
+  if (schema.version !== SCHEMA_VERSION) {
+    throw new Error(`table schema is format ${schema.version}, this package reads format ${SCHEMA_VERSION}: ${fix}`);
+  }
+
+  return schema;
+}
+
+/** The schema's latest build, as text. @throws If it cannot be fetched. */
+async function fetchSchema(): Promise<string> {
   const response = await fetch(SCHEMA_URL, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
 
   if (!response.ok) {
     throw new Error(`table schema: HTTP ${response.status} from ${SCHEMA_URL}`);
   }
 
-  const schema = (await response.json()) as TableSchema;
+  return response.text();
+}
 
-  if (schema.version !== SCHEMA_VERSION) {
-    throw new Error(`table schema is format ${schema.version}, this package reads format ${SCHEMA_VERSION}: update @poe2-toolkit/ggpk`);
+/** The file at `path`, or null when there is none. */
+async function readIfThere(path: string): Promise<string | null> {
+  try {
+    return await readFile(path, 'utf8');
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+      return null;
+    }
+
+    throw error;
+  }
+}
+
+/** The schema a patch's tables are decoded with, and where it is kept. */
+export interface PatchSchema {
+  schema: TableSchema;
+  /** `<dir>/schema.json`. */
+  path: string;
+  /** True when it was read from `path`, false when fetched just now and not kept yet. */
+  kept: boolean;
+  /** Keeps a schema fetched just now as the patch's, in place of the one before. Does nothing for one read from `path`. */
+  keep(): Promise<void>;
+}
+
+/**
+ * The schema of one patch, kept as `<dir>/schema.json`: read from there when it is there, so a patch's tables always
+ * decode with the schema they were first decoded with, offline too. Otherwise, or with `refresh`, the latest build is
+ * fetched; it takes the place of the file only on {@link PatchSchema.keep}, which the caller does once the tables decode
+ * with it, so a build that does not fit the patch never replaces one that does.
+ *
+ * @throws If the schema cannot be fetched, or it or the kept file is of another format version.
+ */
+export async function patchSchema(dir: string, refresh = false): Promise<PatchSchema> {
+  const path = join(dir, SCHEMA_FILE);
+  const kept = refresh ? null : await readIfThere(path);
+
+  if (kept !== null) {
+    const schema = checkVersion(JSON.parse(kept) as TableSchema, `export again with refreshSchema to replace ${path}`);
+
+    return { schema, path, kept: true, keep: async () => undefined };
   }
 
-  return schema;
+  const text = await fetchSchema();
+  const schema = checkVersion(JSON.parse(text) as TableSchema, 'update @poe2-toolkit/ggpk');
+
+  async function keep(): Promise<void> {
+    await mkdir(dir, { recursive: true });
+    await writeFileAtomic(path, text);
+  }
+
+  return { schema, path, kept: false, keep };
 }
 
 /**

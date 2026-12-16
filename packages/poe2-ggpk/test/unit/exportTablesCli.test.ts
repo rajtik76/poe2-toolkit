@@ -11,7 +11,7 @@ import { exportTables } from '../../src/exportTables';
 // The real merge, a stand-in for the export itself.
 vi.mock('../../src/exportTables', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
-  exportTables: vi.fn(async () => undefined),
+  exportTables: vi.fn(async () => ({ schemaCreatedAt: 1_797_289_730 })),
 }));
 
 // Never reach the real patch server from a unit test: "latest" resolves to a fixed version.
@@ -59,7 +59,9 @@ describe('exportTablesCli', () => {
     });
     const argv = ['--patch', '1.0.0.4.3', '--tables-from', '@poe2-toolkit/a-extractor,@poe2-toolkit/b-extractor', ...FLAGS];
 
-    await expect(exportTablesCli(argv, cwd)).resolves.toBe('3 tables of patch 1.0.0.4.3 written to ./tables/English\n');
+    await expect(exportTablesCli(argv, cwd)).resolves.toBe(
+      '3 tables of patch 1.0.0.4.3 written to ./tables/English (table schema of 2026-12-14T23:08:50.000Z)\n',
+    );
     expect(exportTables).toHaveBeenCalledWith({
       patch: '1.0.0.4.3',
       tables: [
@@ -69,8 +71,19 @@ describe('exportTablesCli', () => {
       ],
       tablesDir: './tables/English',
       cacheDir: './.cache',
+      refreshSchema: false,
     });
     expect(stderr).not.toHaveBeenCalled();
+  });
+
+  it('fetches the table schema again on --refresh-schema, wherever it stands', async () => {
+    const cwd = project({ '@poe2-toolkit/a-extractor': "export const GGPK_COLUMNS = [{ name: 'Stats', columns: ['Id'] }];" });
+
+    await exportTablesCli(['--refresh-schema', '--patch', '1.0.0.4.3', '--tables-from', '@poe2-toolkit/a-extractor', ...FLAGS], cwd);
+
+    expect(exportTables).toHaveBeenCalledWith(
+      expect.objectContaining({ patch: '1.0.0.4.3', tablesDir: './tables/English', cacheDir: './.cache', refreshSchema: true }),
+    );
   });
 
   it('takes every column of each table from a package that only has GGPK_TABLES', async () => {

@@ -123,15 +123,29 @@ await exportTables({
 | `patch` | The patch to read, the same one you give `createCdnSource`. |
 | `tables` | The tables to decode. Every extractor exports the columns it reads per table as `GGPK_COLUMNS`. `{ name, columns }` decodes only those columns, so a column nobody reads cannot fail the export; a name alone decodes every column the schema names, except one of a type this reader does not know and the columns after it (the schema has no such type today). A table asked for more than once is decoded once, with every request's columns: `mergeTableRequests` does that merge on its own. |
 | `tablesDir` | Where the files go, the `tablesDir` of `createCdnSource`. Created when missing. |
-| `cacheDir`, `cdnHost` | As for `createCdnSource`. |
+| `cacheDir`, `cdnHost` | As for `createCdnSource`. The table schema a patch is first decoded with is kept there too. |
+| `refreshSchema` | Fetch the latest table schema again and keep it in place of the patch's. Off by default. |
+
+It resolves to `{ schemaCreatedAt }`: when dat-schema built the schema the
+tables were decoded with, in seconds since 1970, as the schema file has it.
+Keep it with the tables to know which schema made them.
 
 - A file is an array of rows. Each row has `_index`, its position in the table
   and what a key column of another table points at, and then the columns in
   schema order.
 - Only the English tables are read (`Data/Balance/<Name>.datc64`).
 - The column layout comes from
-  [dat-schema](https://github.com/poe-tool-dev/dat-schema), fetched from GitHub
-  on every call. Three columns the toolkit reads have no name there and get one
+  [dat-schema](https://github.com/poe-tool-dev/dat-schema). The first export
+  of a patch fetches its latest build from GitHub and keeps it as
+  `<cacheDir>/<patch>/schema.json`; later exports of that patch read it from
+  there, so they give the same tables and need no network. A new dat-schema
+  release does not change a patch you have already decoded. When dat-schema
+  fixes a column of that patch, or names one you start to read later, decode
+  again with `refreshSchema: true`. A schema fetched then takes the place of
+  the kept one only once every table has decoded with it, so a build that
+  does not fit the patch never replaces one that does. When a table fails to
+  decode with the kept schema, the error gives its date and says to refresh.
+  Three columns the toolkit reads have no name there and get one
   here: `PassiveSkills.ApplyToArmour`, `PassiveSkills.GrantedItem` and
   `QuestStaticRewards.WeaponPassives`.
 - A file is written whole or not at all, so a reader never finds half a table.
@@ -153,11 +167,12 @@ poe2-export-tables \
   --cache ./.cache
 ```
 
-All four flags are required. `--tables-from` names one or more packages, comma
+All four flags are required. `--refresh-schema` adds `refreshSchema: true`. `--tables-from` names one or more packages, comma
 separated, installed where you run the command. It decodes the columns each
 exports as `GGPK_COLUMNS`, and every column of the tables of a package that
 only exports `GGPK_TABLES`. `--patch latest` asks the patch server for the live
-version and says on stderr which one it is.
+version and says on stderr which one it is. The line it prints ends with the
+date of the table schema it decoded with.
 
 ## Shared decoders
 

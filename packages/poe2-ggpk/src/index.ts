@@ -11,7 +11,7 @@ export { createCdnSource } from './cdnSource.js';
 export type { CdnSource, CdnSourceOptions, GgpkImageSource, SpriteRef } from './cdnSource.js';
 
 export { exportTables, mergeTableRequests } from './exportTables.js';
-export type { ExportTablesOptions, TableRequest } from './exportTables.js';
+export type { ExportTablesOptions, ExportTablesResult, TableRequest } from './exportTables.js';
 
 export { decodeDds } from './image/dds.js';
 export { encodePng, decodePng } from './image/png.js';

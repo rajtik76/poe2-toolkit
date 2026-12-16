@@ -109,6 +109,16 @@ Things that matter when reading them:
 array of rows with an added `_index`), and `createCdnSource` serves them from
 that directory.
 
+dat-schema has no build per patch: its `latest` release changes whenever the
+community fixes a column. `exportTables` therefore keeps the build a patch was
+first decoded with beside that patch's bundles, as
+`<cacheDir>/<patch>/schema.json`, and reuses it. The file's `createdAt`
+(seconds since 1970) says which build it is; `exportTables` returns it as
+`schemaCreatedAt`. The corrections are tied to column indexes, so a later
+build that inserts a column before one of them would make the export fail on
+a patch that decoded fine before. A build fetched with `refreshSchema`
+replaces the kept one only after every table has decoded with it.
+
 ## Stat text: `.csd` files
 
 Game data stores stats as numbers: a stat id such as

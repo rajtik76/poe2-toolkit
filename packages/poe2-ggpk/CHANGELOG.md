@@ -4,6 +4,28 @@ All notable changes to `@poe2-toolkit/ggpk` are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- `exportTables` keeps the table schema a patch is first decoded with as
+  `<cacheDir>/<patch>/schema.json` and reads it from there later, instead of
+  fetching dat-schema's latest build on every call. A new dat-schema release
+  no longer changes or breaks the tables of a patch already decoded, and a
+  cached patch decodes again offline.
+
+### Added
+
+- `exportTables` resolves to `{ schemaCreatedAt }`, when dat-schema built the
+  schema the tables were decoded with (type `ExportTablesResult`).
+- `refreshSchema: true` on `exportTables` and `--refresh-schema` on
+  `poe2-export-tables`: fetch the latest schema again in place of the
+  patch's, for when dat-schema fixes one of its columns. The new schema is
+  kept only once every table has decoded with it.
+- A table that fails to decode with the schema a patch keeps says so in the
+  error, with the schema's date and the refresh to try.
+- `poe2-export-tables` prints the date of the schema it decoded with.
+
 ## [1.9.0] - 2026-12-15
 
 ### Added

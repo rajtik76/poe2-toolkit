@@ -9,7 +9,10 @@ import type { TableRequest } from '../exportTables.js';
 import { requiredFlags, resolveReported } from './index.js';
 
 export const EXPORT_TABLES_USAGE =
-  'poe2-export-tables --patch <version|latest> --tables-from <package,...> --tables <dir> --cache <dir>';
+  'poe2-export-tables --patch <version|latest> --tables-from <package,...> --tables <dir> --cache <dir> [--refresh-schema]';
+
+/** A flag with no value: fetch the latest table schema again in place of the one the patch keeps. */
+const REFRESH_SCHEMA = '--refresh-schema';
 
 interface ExtractorTables {
   GGPK_COLUMNS?: readonly TableRequest[];
@@ -35,7 +38,9 @@ async function tablesOf(pkg: string, cwd: string): Promise<readonly (string | Ta
 
 /** Runs the command on `argv` (the arguments after the command name) and returns the line it reports. */
 export async function exportTablesCli(argv: string[], cwd: string = process.cwd()): Promise<string> {
-  const required = requiredFlags(argv, EXPORT_TABLES_USAGE);
+  const refreshSchema = argv.includes(REFRESH_SCHEMA);
+  // Taken out before the flags are read in pairs, where a flag without a value would shift every one after it.
+  const required = requiredFlags(argv.filter((arg) => arg !== REFRESH_SCHEMA), EXPORT_TABLES_USAGE);
   const packages = required('tables-from').split(',').filter(Boolean);
   const tablesDir = required('tables');
   const cacheDir = required('cache');
@@ -48,7 +53,8 @@ export async function exportTablesCli(argv: string[], cwd: string = process.cwd(
 
   const tables = mergeTableRequests(requested);
 
-  await exportTables({ patch, tables, tablesDir, cacheDir });
+  const { schemaCreatedAt } = await exportTables({ patch, tables, tablesDir, cacheDir, refreshSchema });
+  const schemaDate = new Date(schemaCreatedAt * 1000).toISOString();
 
-  return `${tables.length} tables of patch ${patch} written to ${tablesDir}\n`;
+  return `${tables.length} tables of patch ${patch} written to ${tablesDir} (table schema of ${schemaDate})\n`;
 }

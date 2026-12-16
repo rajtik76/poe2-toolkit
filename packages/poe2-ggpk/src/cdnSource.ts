@@ -140,11 +140,16 @@ export class CdnCachingLoader implements BundleLoader {
   }
 }
 
+/** Where one patch's bundles are kept, and the table schema its tables are decoded with. */
+export function patchCacheDir(cacheDir: string, patch: string): string {
+  return join(cacheDir, patch);
+}
+
 /** The patch's files, read through the bundle cache in `<cacheDir>/<patch>/`. Loads the bundle index, from the cache or the CDN. */
 export async function openBundles(options: Pick<CdnSourceOptions, 'patch' | 'cacheDir' | 'cdnHost'>): Promise<IndexedFileLoader> {
   const { patch, cacheDir, cdnHost = DEFAULT_CDN_HOST } = options;
 
-  const bundleCacheDir = join(cacheDir, patch);
+  const bundleCacheDir = patchCacheDir(cacheDir, patch);
   await mkdir(bundleCacheDir, { recursive: true });
 
   return IndexedFileLoader.create(new CdnCachingLoader(cdnHost, patch, bundleCacheDir));
