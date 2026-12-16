@@ -4,6 +4,20 @@ All notable changes to `@poe2-toolkit/item-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `Item.implicits` (#9): the base's implicit mods (`BaseItemTypes.Implicit_Mods`)
+  as `Mods.Id`, the key of mod-extractor's data, in the game's order. Empty on
+  a base without any and on a unique.
+- `Item.classLabel` and `classLabelMarkup`: the class as the game's item
+  tooltip names it (`ItemClassCategories.Text`: "Quarterstaff", "Body
+  Armour"), the keyword link kept in `classLabelMarkup` where it has one.
+  `null` on a unique.
+- `GGPK_TABLES` and `GGPK_COLUMNS` add `ItemClassCategories` (`Text`), `Mods`
+  (`Id`), `ItemClasses.ItemClassCategory` and `BaseItemTypes.Implicit_Mods`.
+
 ## [1.3.0] - 2026-12-15
 
 ### Added

@@ -12,7 +12,8 @@ const TABLES: Record<string, TableRow[]> = {
   BaseItemTypes: [
     // Base tags [0] union the class tags; the out-of-range index 99 is dropped.
     // ModDomain 1 -> the `Item` domain.
-    { Name: 'Greatsword', ItemClass: 0, ItemVisualIdentity: 0, ModDomain: 1, DropLevel: 12, Tags: [0, 99] },
+    // Implicit_Mods index 9 is past the Mods table: dropped.
+    { Name: 'Greatsword', ItemClass: 0, ItemVisualIdentity: 0, ModDomain: 1, DropLevel: 12, Tags: [0, 99], Implicit_Mods: [1, 9, 0] },
     // No ModDomain -> modDomain is null.
     { Name: 'Rapier', ItemClass: 1, ItemVisualIdentity: 1 },
     { Name: 'Greatsword', ItemClass: 0, ItemVisualIdentity: 2 },
@@ -37,12 +38,17 @@ const TABLES: Record<string, TableRow[]> = {
     { Name: 'Requiem', ItemClass: 10, ItemVisualIdentity: 0 },
     { Name: '[DNT-UNUSED] Axe Chop', ItemClass: 0, ItemVisualIdentity: 0 },
   ],
+  // A class's category gives its label: linked (Two Hand Sword), plain (Helmet), empty (Jewel), past the table (One
+  // Hand Sword) or none (the rest).
   ItemClasses: [
-    { Id: 'Two Hand Sword' }, { Id: 'One Hand Sword' }, { Id: 'Jewel' }, { Id: 'Helmet' },
+    { Id: 'Two Hand Sword', ItemClassCategory: 0 }, { Id: 'One Hand Sword', ItemClassCategory: 9 },
+    { Id: 'Jewel', ItemClassCategory: 2 }, { Id: 'Helmet', ItemClassCategory: 1 },
     { Id: 'Shield' }, { Id: 'Focus' }, { Id: 'Buckler' }, { Id: 'Bow' }, { Id: 'Crossbow' }, { Id: 'Sceptre' },
     { Id: 'Active Skill Gem' },
   ],
   Tags: [{ Id: 'ezomyte_basetype' }, { Id: 'abyss_jewel' }],
+  ItemClassCategories: [{ Text: '[Sword|Two Hand Sword]' }, { Text: 'Helmet' }, { Text: '' }],
+  Mods: [{ Id: 'TwoHandSwordImplicit1' }, { Id: 'TwoHandSwordImplicit2' }],
   ItemVisualIdentity: [
     { Id: 'Greatsword', DDSFile: 'Art/2DItems/Weapons/greatsword.dds' },
     { Id: 'Rapier', DDSFile: 'Art/2DItems/Weapons/rapier.dds' },
@@ -137,6 +143,8 @@ describe('buildItems', () => {
       rarity: 'normal',
       icon: 'Art/2DItems/Weapons/greatsword.dds',
       itemClass: 'Two Hand Sword',
+      classLabel: 'Two Hand Sword',
+      classLabelMarkup: '[Sword|Two Hand Sword]',
       category: null,
       twoHanded: true,
       req: { str: 40, dex: 10, int: 0 },
@@ -147,7 +155,24 @@ describe('buildItems', () => {
       flavourText: null,
       modDomain: 'Item',
       tags: ['default', 'ezomyte_basetype', 'sword', 'two_hand_weapon', 'twohand', 'weapon'],
+      implicits: ['TwoHandSwordImplicit2', 'TwoHandSwordImplicit1'],
     });
+  });
+
+  it('labels a base by its class category, link kept only where the text has one', async () => {
+    const items = await buildItems(fakeSource());
+
+    expect(items['Viper Cap']).toMatchObject({ classLabel: 'Helmet' });
+    expect(items['Viper Cap']).not.toHaveProperty('classLabelMarkup');
+    expect(items['Cobalt Jewel']?.classLabel).toBeNull(); // empty text
+    expect(items.Rapier?.classLabel).toBeNull(); // category past the table
+    expect(items['Crude Bow']?.classLabel).toBeNull(); // no category
+  });
+
+  it('gives a base without implicit mods an empty list', async () => {
+    const items = await buildItems(fakeSource());
+
+    expect(items.Rapier?.implicits).toEqual([]);
   });
 
   it('maps a base ModDomain to its name and yields null for a missing or nameless one', async () => {
@@ -302,6 +327,7 @@ describe('buildItems - uniques', () => {
       rarity: 'unique',
       icon: 'Art/2DItems/Weapons/oro.dds',
       itemClass: null,
+      classLabel: null,
       category: 'Sword',
       twoHanded: false,
       req: { str: 0, dex: 0, int: 0 },
@@ -314,6 +340,7 @@ describe('buildItems - uniques', () => {
       // Uniques carry no base link, so neither a mod domain nor tags.
       modDomain: null,
       tags: [],
+      implicits: [],
     });
   });
 

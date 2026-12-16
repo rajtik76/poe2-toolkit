@@ -33,6 +33,13 @@ export interface Item {
   rarity: 'normal' | 'unique';
   icon: string | null;
   itemClass: string | null;
+  /**
+   * The item class as the game's item tooltip names it, singular (`ItemClassCategories.Text` of the class): "Quarterstaff",
+   * "One Hand Mace", "Body Armour". `null` on a unique and where the class has none.
+   */
+  classLabel: string | null;
+  /** `classLabel` as the game writes it, keyword link kept (`[Mace|One Hand Mace]`); only when it carries one. */
+  classLabelMarkup?: string;
   category: string | null;
   twoHanded: boolean;
   /** Always `{ str: 0, dex: 0, int: 0 }` on a unique: read as *not populated*, not "no requirement". */
@@ -50,6 +57,11 @@ export interface Item {
    */
   modDomain: string | null;
   tags: string[];
+  /**
+   * The base's implicit mods (`BaseItemTypes.Implicit_Mods`), as `Mods.Id`, the key of `@poe2-toolkit/mod-extractor`'s
+   * data, in the game's order. Empty when the base has none, and on a unique, which has no base link.
+   */
+  implicits: string[];
 }
 
 /** Bases are added first (first base per name wins); a unique overwrites only a skill gem base of its name. */
@@ -131,6 +143,27 @@ function modDomainName(domain: number | null | undefined): string | null {
   return domain != null ? MOD_DOMAINS[domain - 1] ?? null : null;
 }
 
+/** A text with the game's keyword links (`[Key|Shown]`, `[Key]`) reduced to what they show. */
+function shownText(markup: string): string {
+  return markup.replace(/\[([^\]|]+)(?:\|([^\]]+))?\]/g, (_, key: string, shown?: string) => shown ?? key);
+}
+
+/** The class's `ItemClassCategories.Text`, plain and with its link when it carries one; `null` when it has none. */
+function classLabelOf(
+  itemClass: ItemClassRow | undefined,
+  ItemClassCategories: ItemClassCategoryRow[],
+): Pick<Item, 'classLabel' | 'classLabelMarkup'> {
+  const text = itemClass?.ItemClassCategory != null ? ItemClassCategories[itemClass.ItemClassCategory]?.Text : undefined;
+
+  if (typeof text !== 'string' || text === '') {
+    return { classLabel: null };
+  }
+
+  const label = shownText(text);
+
+  return label === text ? { classLabel: label } : { classLabel: label, classLabelMarkup: text };
+}
+
 /** Effective mod-matching tags: own `Tags`, the item class's ({@link CLASS_TAGS}) and `default`, sorted. */
 function effectiveTags(tagIndices: number[], classId: string | null, Tags: TagRow[]): string[] {
   const tags = new Set<string>(['default']);
@@ -153,13 +186,16 @@ function effectiveTags(tagIndices: number[], classId: string | null, Tags: TagRo
 interface BaseItemTypeRow {
   Name?: string;
   ItemClass?: number | null;
+  Implicit_Mods?: number[];
   ItemVisualIdentity?: number | null;
   ModDomain?: number | null;
   DropLevel?: number;
   Tags?: number[];
 }
 
-interface ItemClassRow { Id?: string }
+interface ItemClassRow { Id?: string; ItemClassCategory?: number | null }
+interface ItemClassCategoryRow { Text?: string }
+interface ModRow { Id?: string }
 interface TagRow { Id?: string }
 interface ItemVisualIdentityRow { Id?: string; DDSFile?: string; AOFile?: string }
 interface AttributeRequirementRow { BaseItemType?: number | null; ReqStr?: number; ReqDex?: number; ReqInt?: number }
@@ -286,6 +322,8 @@ export async function buildItems(source: GgpkSource): Promise<ItemData> {
   const WeaponTypes = (await source.table('WeaponTypes')) as WeaponTypeRow[];
   const ItemSpirit = (await source.table('ItemSpirit')) as ItemSpiritRow[];
   const Tags = (await source.table('Tags')) as TagRow[];
+  const ItemClassCategories = (await source.table('ItemClassCategories')) as ItemClassCategoryRow[];
+  const Mods = (await source.table('Mods')) as ModRow[];
 
   const reqByBaseIndex = new Map<number, AttributeRequirementRow>();
 
@@ -325,6 +363,7 @@ export async function buildItems(source: GgpkSource): Promise<ItemData> {
       rarity: 'normal',
       icon: ItemVisualIdentity[base.ItemVisualIdentity]?.DDSFile ?? null,
       itemClass: classId,
+      ...classLabelOf(itemClass, ItemClassCategories),
       category: null,
       twoHanded: classId != null && TWO_HANDED_CLASSES.has(classId),
       req: {
@@ -339,6 +378,11 @@ export async function buildItems(source: GgpkSource): Promise<ItemData> {
       flavourText: null,
       modDomain: modDomainName(base.ModDomain),
       tags: effectiveTags(base.Tags ?? [], classId, Tags),
+      implicits: (base.Implicit_Mods ?? []).flatMap((index) => {
+        const id = Mods[index]?.Id;
+
+        return typeof id === 'string' ? [id] : [];
+      }),
     };
   });
 
@@ -397,6 +441,7 @@ async function addUniques(
       rarity: 'unique',
       icon: visual?.DDSFile ?? null,
       itemClass: null,
+      classLabel: null,
       category,
       twoHanded: category != null && TWO_HANDED_CATEGORIES.has(category),
       req: { str: 0, dex: 0, int: 0 },
@@ -407,6 +452,7 @@ async function addUniques(
       flavourText,
       modDomain: null,
       tags: [],
+      implicits: [],
     };
   }
 }

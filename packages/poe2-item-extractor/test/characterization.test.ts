@@ -3,6 +3,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isDeepStrictEqual } from 'node:util';
 
 import { createCdnSource } from '@poe2-toolkit/ggpk';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -26,6 +27,17 @@ function readPatch(): string {
   }
 }
 
+/** Fields newer than the golden data, compared on their own: the class label and the implicit mods. */
+function withoutNewer(item: ItemData[string]): object {
+  const older: Partial<ItemData[string]> = { ...item };
+
+  delete older.classLabel;
+  delete older.classLabelMarkup;
+  delete older.implicits;
+
+  return older;
+}
+
 function available(): boolean {
   return existsSync(join(TABLES_DIR, 'BaseItemTypes.json')) && existsSync(GOLDEN_ITEMS);
 }
@@ -41,6 +53,21 @@ describe.skipIf(!available())('items 1:1 against the deployed golden', () => {
   });
 
   it('reproduces every base exactly', () => {
-    expect(built).toEqual(golden);
+    // Compared item by item, naming the ones that differ: a diff of the whole map would not fit in memory.
+    expect(Object.keys(built)).toEqual(Object.keys(golden));
+    expect(Object.keys(built).filter((name) => !isDeepStrictEqual(withoutNewer(built[name]!), golden[name]))).toEqual([]);
+  });
+
+  it("labels a base by its class as the game's item tooltip does", () => {
+    expect(built['Crude Bow']).toMatchObject({ classLabel: 'Bow', classLabelMarkup: '[Bow]' });
+    expect(built['Wrapped Quarterstaff']).toMatchObject({ classLabel: 'Quarterstaff', classLabelMarkup: '[Quarterstaff]' });
+    expect(built['Rusted Cuirass']).toMatchObject({ classLabel: 'Body Armour' });
+    expect(Object.values(built).filter((item) => item.rarity === 'unique' && item.classLabel !== null)).toEqual([]);
+  });
+
+  it('gives a base its implicit mods, a unique none', () => {
+    expect(built['Iron Ring']?.implicits).toEqual(['RingImplicitPhysicalDamage1']);
+    expect(built['Crude Bow']?.implicits).toEqual([]);
+    expect(Object.values(built).filter((item) => item.rarity === 'unique' && item.implicits.length > 0)).toEqual([]);
   });
 });

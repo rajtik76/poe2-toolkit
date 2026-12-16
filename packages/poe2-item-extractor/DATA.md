@@ -81,6 +81,7 @@ resolved.
 | `ItemVisualIdentity` | row in `ItemVisualIdentity`; set on every row in 1.0.0.2 |
 | `DropLevel` | the level the base starts dropping at |
 | `ModDomain` | 1-based index into the `ModDomains` enum, see [Mod domain](#mod-domain) |
+| `Implicit_Mods` | list of rows in `Mods`: the base's implicit mods, in the game's order |
 
 The table has a `FlavourText` column too (779 rows set, a base's own flavour
 line, not a unique's), which the extractor does not read.
@@ -117,12 +118,23 @@ apart.
 `ItemClasses.Id` is the class: `Body Armour`, `One Hand Sword`, `Two Hand Mace`,
 `Warstaff`, `Sceptre`, `TowerShield`, `Buckler`, `LifeFlask`, `UtilityFlask`,
 and so on. Other columns (`Name`, `ItemClassCategory`) are plural display names
-and a category row; the extractor ignores them. Many rows are leftovers
+and a category row. The extractor reads `ItemClassCategory`: a row of
+`ItemClassCategories`, whose `Text` is the singular name the item tooltip
+shows, with a keyword link where the game has one (`[Quarterstaff]`,
+`[Mace|One Hand Mace]`, plain `Body Armour`). It ignores `Name`. Many rows are leftovers
 (`DONOTUSE1` to `DONOTUSE11`, `Crossbow Attachment REMOVE`).
 
 Class ids are not tidy. Shields come in five classes: `TowerShield`, `Buckler`,
 `Targe`, `CrestShield` (all four have a `ShieldTypes` row) plus `Focus`
 (`ArmourTypes` only).
+
+### Implicit mods
+
+`BaseItemTypes.Implicit_Mods` lists rows of `Mods`: a ring's physical damage,
+a belt's charm slots, a quarterstaff's hidden base damage split. The extractor
+keeps each as its `Mods.Id`, the key `@poe2-toolkit/mod-extractor` files the
+mod under, so the lines come from there (811 bases have one or more in
+1.0.0.3.3). A unique has none here: it has no base link.
 
 ### Tags
 

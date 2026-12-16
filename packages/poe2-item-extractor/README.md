@@ -82,6 +82,7 @@ Each value is an `Item`. A normal base and a unique:
   "rarity": "normal",
   "icon": "Art/2DItems/Armours/BodyArmours/Basetypes/BodyStr08.dds",
   "itemClass": "Body Armour",
+  "classLabel": "Body Armour",
   "category": null,
   "twoHanded": false,
   "req": { "str": 60, "dex": 0, "int": 0 },
@@ -91,13 +92,15 @@ Each value is an `Item`. A normal base and a unique:
   "dropLevel": 37,
   "flavourText": null,
   "modDomain": "Item",
-  "tags": ["armour", "body_armour", "default", "str_armour", "vaal_basetype"]
+  "tags": ["armour", "body_armour", "default", "str_armour", "vaal_basetype"],
+  "implicits": []
 }
 
 "Kaom's Heart": {
   "rarity": "unique",
   "icon": "Art/2DItems/Armours/BodyArmours/Uniques/KaomsHeart.dds",
   "itemClass": null,
+  "classLabel": null,
   "category": "Body Armour",
   "twoHanded": false,
   "req": { "str": 0, "dex": 0, "int": 0 },
@@ -107,7 +110,8 @@ Each value is an `Item`. A normal base and a unique:
   "dropLevel": 0,
   "flavourText": ["The warrior who fears will fall."],
   "modDomain": null,
-  "tags": []
+  "tags": [],
+  "implicits": []
 }
 ```
 
@@ -124,6 +128,11 @@ Every field is present on every entry, but which ones carry a value follows from
   to `Life Flask` or `Mana Flask`, read from the base flask model its
   `ItemVisualIdentity.AOFile` points at (the only unique-to-base signal .dat leaks;
   unique equipment has a bespoke model, so no base is recoverable there).
+- **`classLabel` is the class as the game's item tooltip names it**, singular
+  (`ItemClassCategories.Text` of the class): `Quarterstaff`, `One Hand Mace`,
+  `Body Armour`. Where the game links it to a keyword popup, `classLabelMarkup`
+  keeps the link (`[Quarterstaff]`, `[Mace|One Hand Mace]`); a plain one has no
+  `classLabelMarkup`. `null` on a unique and where the class has no text.
 - **`req` on a unique is always `{ str: 0, dex: 0, int: 0 }`** - the requirement
   lives on the unique's (unknown) base type, so treat it as *not populated*, not
   as "no requirement". A base's `req` is the real str/dex/int to equip.
@@ -163,6 +172,11 @@ Every field is present on every entry, but which ones carry a value follows from
   matches a mod against *within a domain*, so together with `modDomain` it is how
   items join to [`@poe2-toolkit/mod-extractor`](../poe2-mod-extractor) (see below).
   Empty on uniques, whose base type - and thus its tags - is not in .dat.
+- **`implicits` are the base's implicit mods** (`BaseItemTypes.Implicit_Mods`),
+  as `Mods.Id`, the key of [`@poe2-toolkit/mod-extractor`](../poe2-mod-extractor)'s
+  data, in the game's order: `"Iron Ring"` has `["RingImplicitPhysicalDamage1"]`,
+  whose `stats` read `Adds 1 to 4 Physical Damage to Attacks`. Empty when
+  the base has none, and on a unique, which has no base link.
 - **Bases win name clashes, except skill gems.** Bases are added first (first
   displayable base for a name wins); uniques fold in after and never overwrite an
   equipment base of the same name. A skill gem base does give its name up to a
@@ -240,14 +254,20 @@ they join is mapped in
 [DATA.md](https://github.com/rajtik76/poe2-toolkit/blob/main/packages/poe2-item-extractor/DATA.md).
 
 > **Required tables.** `buildItems` reads these GGPK tables through the source:
-> `BaseItemTypes`, `ItemClasses`, `ItemVisualIdentity`, `AttributeRequirements`,
-> `ArmourTypes`, `ShieldTypes`, `WeaponTypes`, `ItemSpirit`, `Tags`,
-> `UniqueStashLayout`, `Words`, `UniqueStashTypes`, `FlavourText`. A
+> `BaseItemTypes`, `ItemClasses`, `ItemClassCategories`, `ItemVisualIdentity`,
+> `AttributeRequirements`, `ArmourTypes`, `ShieldTypes`, `WeaponTypes`,
+> `ItemSpirit`, `Tags`, `Mods`, `UniqueStashLayout`, `Words`,
+> `UniqueStashTypes`, `FlavourText`. A
 > `createCdnSource` reads each from `tablesDir` on demand, so all of them must
 > be decoded - a missing table throws when the build reaches it.
 > `GGPK_COLUMNS` lists them with the columns the extractor reads: give it to
 > `@poe2-toolkit/ggpk`'s `exportTables`.
 
+- **The class label** is `ItemClasses.ItemClassCategory` -> `ItemClassCategories.Text`,
+  the singular name the item tooltip's first line shows, with the game's keyword
+  link where it has one.
+- **Implicit mods** are `BaseItemTypes.Implicit_Mods`, rows of `Mods`, kept as
+  their `Mods.Id`: the item extractor names them, the mod extractor renders them.
 - **Normal bases** join `BaseItemTypes` to its `ItemClasses`, `ItemVisualIdentity`
   (icon), `AttributeRequirements` and `ArmourTypes` / `ShieldTypes` (defences).
   Every base with a name and a visual identity is kept, so the output also holds
