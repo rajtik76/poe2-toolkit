@@ -86,16 +86,19 @@ async function livePatch() {
   return version;
 }
 
-/** The tables and columns the packages read, one entry per table. Their dist/ must be built, like patch-version's above. */
+/**
+ * The tables and columns the packages read, every package's requests as they come: exportTables merges them itself,
+ * and checks the columns one package names for a table another reads whole only when it sees both. Their dist/ must be
+ * built, like patch-version's above.
+ */
 async function tablesOf(pkgs) {
-  const { mergeTableRequests } = await built('@poe2-toolkit/ggpk');
   const requested = [];
 
   for (const pkg of pkgs) {
     requested.push(...(await built(pkg)).GGPK_COLUMNS);
   }
 
-  return mergeTableRequests(requested);
+  return requested;
 }
 
 function step(label, command, cmdArgs, options = {}) {

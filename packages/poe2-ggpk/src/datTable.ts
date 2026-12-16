@@ -229,6 +229,11 @@ function readable(named: Layout['placed']): Layout['placed'] {
   return named.filter((placed) => placed.column.type in SCALARS);
 }
 
+/** The named columns whose place in a row is known: the ones {@link readDatRows} can give when asked for by name. */
+export function placedColumnNames(columns: readonly DatColumn[]): string[] {
+  return placeColumns(columns).placed.map((placed) => placed.name);
+}
+
 /** The columns {@link readDatRows} gives for a table read whole, with no `only`. */
 export function wholeTableColumns(columns: readonly DatColumn[]): string[] {
   return readable(placeColumns(columns).placed).map((placed) => placed.name);

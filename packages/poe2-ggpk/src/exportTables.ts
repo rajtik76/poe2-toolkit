@@ -10,7 +10,7 @@ import { writeFileAtomic } from './atomicWrite.js';
 import { openBundles, patchCacheDir } from './cdnSource.js';
 import { patchSchema, tableColumns } from './datSchema.js';
 import type { PatchSchema } from './datSchema.js';
-import { readDatRows, wholeTableColumns } from './datTable.js';
+import { placedColumnNames, readDatRows, wholeTableColumns } from './datTable.js';
 import { packageVersion } from './packageVersion.js';
 import type { TableRow } from './source.js';
 import { RECORD_FILE, holdsAll, mergeTableRequests, planExport, readTablesRecord } from './tablesRecord.js';
@@ -80,10 +80,13 @@ function decode(name: string, bytes: Uint8Array, schema: PatchSchema, only: read
   }
 }
 
-/** The columns the schema names for a table, or null when it has no such table. */
+/**
+ * The columns of a table the reader can give by name under the schema, or null when it has no such table. A column the
+ * schema names past one of a width the reader does not know is left out: asked for, it would fail the export.
+ */
 function knownColumns({ schema }: PatchSchema, name: string): string[] | null {
   try {
-    return tableColumns(schema, name).flatMap((column) => (column.name ? [column.name] : []));
+    return placedColumnNames(tableColumns(schema, name));
   } catch {
     return null;
   }

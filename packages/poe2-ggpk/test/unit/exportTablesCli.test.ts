@@ -54,7 +54,7 @@ describe('exportTablesCli', () => {
     vi.mocked(pruneCache).mockClear();
   });
 
-  it('decodes the columns the named packages read, a table they share once with the columns of both', async () => {
+  it('passes the requests of every package on as they come, and counts a table they share once', async () => {
     const cwd = project({
       '@poe2-toolkit/a-extractor':
         "export const GGPK_COLUMNS = [{ name: 'Stats', columns: ['Id'] }, { name: 'Mods', columns: ['Id', 'Domain'] }];",
@@ -68,10 +68,12 @@ describe('exportTablesCli', () => {
     );
     expect(exportTables).toHaveBeenCalledWith({
       patch: '1.0.0.4.3',
+      // Unmerged: exportTables merges them itself and checks the columns each names.
       tables: [
-        { name: 'Stats', columns: ['Id', 'Text'] },
+        { name: 'Stats', columns: ['Id'] },
         { name: 'Mods', columns: ['Id', 'Domain'] },
         { name: 'Tags', columns: ['Id'] },
+        { name: 'Stats', columns: ['Text'] },
       ],
       tablesDir: './tables/English',
       cacheDir: './.cache',
@@ -127,7 +129,7 @@ describe('exportTablesCli', () => {
 
     await exportTablesCli(['--patch', '1.0.0.4.3', '--tables-from', '@poe2-toolkit/old-extractor', ...FLAGS], cwd);
 
-    expect(exportTables).toHaveBeenCalledWith(expect.objectContaining({ tables: [{ name: 'Stats' }, { name: 'Mods' }] }));
+    expect(exportTables).toHaveBeenCalledWith(expect.objectContaining({ tables: ['Stats', 'Mods'] }));
   });
 
   it('turns "latest" into the live version and says so', async () => {

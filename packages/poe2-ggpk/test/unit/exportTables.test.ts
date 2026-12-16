@@ -191,6 +191,24 @@ describe('exportTables', () => {
     expect(JSON.parse(await readFile(join(tablesDir, 'Stats.json'), 'utf8'))).toEqual([{ _index: 0, A: 3 }]);
   });
 
+  it('drops, on decoding the folder again, a recorded column past one of a width the reader does not know', async () => {
+    const tablesDir = join(dir, 'tables');
+    stubBundles({ 'Data/Balance/Stats.datc64': twoColumnTable(3, 4) });
+    // The kept schema puts a column of an unknown type before C: C is named, but the reader cannot place it.
+    const kept = {
+      ...SCHEMA,
+      tables: [{ ...SCHEMA.tables[1]!, columns: [SCHEMA.tables[1]!.columns[0]!, { name: 'X', type: 'newtype', array: false, interval: false }, { name: 'C', type: 'i32', array: false, interval: false }] }],
+    };
+    await mkdir(join(dir, PATCH), { recursive: true });
+    await writeFile(join(dir, PATCH, 'schema.json'), JSON.stringify(kept));
+    await mkdir(tablesDir);
+    await writeFile(join(tablesDir, 'Stats.json'), '[]');
+    await writeFile(join(tablesDir, '_export.json'), JSON.stringify({ patch: PATCH, schemaCreatedAt: 1, version: '0.0.1', tables: [{ name: 'Stats', columns: ['A', 'C'] }] }));
+
+    await expect(exportTables({ patch: PATCH, tables: [], tablesDir, cacheDir: dir })).resolves.toMatchObject({ decoded: ['Stats'] });
+    expect(JSON.parse(await readFile(join(tablesDir, 'Stats.json'), 'utf8'))).toEqual([{ _index: 0, A: 3 }]);
+  });
+
   it('decodes the folder again on redecode, under an unchanged schema and version', async () => {
     const read = stubBundles({ 'Data/Balance/Stats.datc64': twoColumnTable(3, 4) });
     await exportTables({ patch: PATCH, tables: ['Stats'], tablesDir: dir, cacheDir: dir });

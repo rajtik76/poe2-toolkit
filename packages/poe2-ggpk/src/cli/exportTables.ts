@@ -63,9 +63,11 @@ export async function exportTablesCli(argv: string[], cwd: string = process.cwd(
     requested.push(...(await tablesOf(pkg, cwd)));
   }
 
+  // Merged here only to count the tables: the export gets every request as it came, so the columns a package names for a
+  // table another reads whole are still checked.
   const tables = mergeTableRequests(requested);
 
-  const { schemaCreatedAt, decoded, removed } = await exportTables({ patch, tables, tablesDir, cacheDir, refreshSchema, redecode });
+  const { schemaCreatedAt, decoded, removed } = await exportTables({ patch, tables: requested, tablesDir, cacheDir, refreshSchema, redecode });
   const schemaDate = new Date(schemaCreatedAt * 1000).toISOString();
   // Under a new schema the export decodes the folder's other tables too, so `decoded` may hold more than was asked for.
   const held = tables.filter(({ name }) => !decoded.includes(name)).length;
