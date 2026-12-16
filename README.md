@@ -205,10 +205,10 @@ and every extractor CLI takes `--patch latest`.
 | [`@poe2-toolkit/tree-extractor`](./packages/poe2-tree-extractor) | Builds the passive-tree data and sprite atlases from a GGPK source. | Ready |
 | [`@poe2-toolkit/tree-core`](./packages/poe2-tree-core) | Headless geometry engine: tree data in, a fully positioned scene out. | Ready |
 | [`@poe2-toolkit/tree-react`](./packages/poe2-tree-react) | React renderer that draws what the core computed and owns pan/zoom/interaction. | Ready |
-| [`@poe2-toolkit/item-extractor`](./packages/poe2-item-extractor) | Builds item data and icons from a GGPK source. | Ready |
+| [`@poe2-toolkit/item-extractor`](./packages/poe2-item-extractor) | Builds item data and icons from a GGPK source: bases and uniques, their implicits, flask values, the skills they grant and their gear slot. | Ready |
 | [`@poe2-toolkit/gem-extractor`](./packages/poe2-gem-extractor) | Builds gem data and icons from a GGPK source. | Ready |
 | [`@poe2-toolkit/rune-extractor`](./packages/poe2-rune-extractor) | Builds rune / soul-core data and icons from a GGPK source. | Ready |
-| [`@poe2-toolkit/mod-extractor`](./packages/poe2-mod-extractor) | Builds item-mod data - affix ranges, tiers and spawn tags, and the stat descriptions to write a mod at its roll - from a GGPK source (data only). | Ready |
+| [`@poe2-toolkit/mod-extractor`](./packages/poe2-mod-extractor) | Builds item-mod data - affix ranges, tiers and spawn tags, and the stat descriptions to write a mod at its roll - from a GGPK source (data only). Its browser-safe `rolls` says where a mod rolls, the tier the game shows and which mods a magic or rare item can still take. | Ready |
 | [`@poe2-toolkit/tooltip-extractor`](./packages/poe2-tooltip-extractor) | Builds what tooltips are drawn from: the game's text colours, keyword popups, tooltip art and UI texts. | Passive tree, gems, augments and items |
 | [`@poe2-toolkit/tooltip-core`](./packages/poe2-tooltip-core) | The game's tooltips as data: a node, a gem, an augment or an item in, its text, colours, keyword links, tabs and art out. | Passive tree, gems, augments and items |
 | [`@poe2-toolkit/tooltip-react`](./packages/poe2-tooltip-react) | React component that draws a tooltip with the game's art and colours, its tabs, keyword popups on hover. | Passive tree, gems, augments and items |
@@ -234,15 +234,14 @@ published to npm.
         v           v           v           v           v           v
      tree-       item-       gem-        rune-        mod-       tooltip-     extraction: data in, typed data out
    extractor   extractor   extractor   extractor    extractor   extractor
-        |                       |           |                       |
-        v                       |           |                       |
-   tree-core  -->  tree-react   |           |                       |      rendering: data in, pixels out
-        |                       |           |                       |
-        |  a node               |  a gem    |  an augment           |  colours, popups, art
-        +-----------------------+-----------+-----------------------+
-                                            |
-                                            v
-                                      tooltip-core  -->  tooltip-react
+        |           |           |           |           |           |
+        v           |  an item  |  a gem    | an augment| its mods  |  colours, popups, art
+    tree-core       +-----------+-----------+-----------+-----------+
+     |     |                                |
+     |     |  a node                        v
+     |     +---------------------->   tooltip-core  -->  tooltip-react     rendering: data in, pixels out
+     v
+   tree-react
 ```
 
 Acquisition happens once, in `@poe2-toolkit/ggpk`. Every extractor reads from the same
@@ -268,8 +267,8 @@ the live patch:
   `GemEffects` and `GrantedEffects` to `ActiveSkills`, per-level and stat-set
   tables, which description file a gem uses, quality and requirements.
 - [Items](packages/poe2-item-extractor/DATA.md): `BaseItemTypes`, the per-class
-  property tables, tags, uniques (which have no base in the data), flavour text
-  and icons.
+  property tables, tags, implicits, flasks and charms, the skills a base grants,
+  gear slots, uniques (which have no base in the data), flavour text and icons.
 - [Mods](packages/poe2-mod-extractor/DATA.md): `Mods`, stat roll ranges, mod
   domains and generation types, ladders, families, tiers and spawn weights.
 - [Runes and soul cores](packages/poe2-rune-extractor/DATA.md): `SoulCores`,
