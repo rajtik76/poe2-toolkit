@@ -109,7 +109,8 @@ In the game, Alt also turns an item's tooltip to its advanced view: each mod on
 its own with its range, "Prefix" and "Suffix" at the left edge, each mod's tier
 at the right. Build the item's tooltip with `advanced: pin.frozen` (tooltip-core)
 and it changes while Alt is held. The labels at a line's edge (`Span.edge`) are
-drawn in small type on a dark box in the body's margin.
+drawn in small type on a dark box in the body's margin; such a line keeps a
+margin on both sides, so a label never covers its text.
 
 A click inside the tooltip (the pin, a tab, a linked word) stops there: it does
 not bubble to what the tooltip sits in, an item tile that opens on click, even

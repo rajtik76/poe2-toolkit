@@ -214,13 +214,15 @@ describe('TooltipView for a gem', () => {
     const [edged, plain] = [...document.querySelectorAll<HTMLElement>('.poe2-tooltip__body .poe2-tooltip__line')];
 
     expect(edged!.style.position).toBe('relative');
+    // A margin kept on both sides: the labels never cover the text, which stays centred.
+    expect(edged!.style.paddingInline).toBe('3.5em');
     expect(q('.poe2-tooltip__edge--left').textContent).toBe('Prefix');
-    expect(q('.poe2-tooltip__edge--left').style.left).toBe('-1.4em');
+    expect(q('.poe2-tooltip__edge--left').style.left).toBe('-1.6em');
     // Both on the dark box, so a label reads over what shows through the tooltip.
     expect(q('.poe2-tooltip__edge--left').style.background).toBe(q('.poe2-tooltip__edge--right').style.background);
     expect(q('.poe2-tooltip__edge--left').style.background).toContain('--poe2-tooltip-edge-background');
     expect(q('.poe2-tooltip__edge--right').textContent).toBe('T1');
-    expect(q('.poe2-tooltip__edge--right').style.right).toBe('-1.4em');
+    expect(q('.poe2-tooltip__edge--right').style.right).toBe('-1.6em');
     expect(edged!.lastElementChild!.textContent).toBe('+11(10-14) to maximum Mana');
     expect(plain!.style.position).toBe('');
   });

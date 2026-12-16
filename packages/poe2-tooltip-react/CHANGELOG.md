@@ -12,7 +12,8 @@ versions follow [Semantic Versioning](https://semver.org/).
   item tooltips, #40) draws both lines in the header made for two: a rare's
   name over its base. `--poe2-tooltip-header-double-height` (`64px`) sizes it.
 - A span's `edge` (tooltip-core's advanced item view, #52) is drawn at its
-  line's left or right edge in small type, apart from the line's text: the
+  line's left or right edge in small type, apart from the line's text, in a
+  margin the line keeps on both sides (so it never covers the text): the
   game's "Prefix" label and a mod's tier, each on a dark box
   (`--poe2-tooltip-edge-background`, classes `poe2-tooltip__edge--left` and
   `--right`). Build the item's tooltip with `advanced: pin.frozen` to switch
