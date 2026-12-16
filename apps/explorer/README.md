@@ -198,8 +198,8 @@ another object. Each sheet loads only its own data: the tree sheets
      item-extractor gives a `gearCategory`; on at first), a slot (Helmet, Body
      Armour, Ring, ..., in the uniques' stash vocabulary, so a base and a
      unique of a slot meet) and the rarity (normal for a base, unique).
-   - Middle, every listed item by its icon; a pick shows its tooltip as
-     `TooltipView` draws it, with what the item is made of above it: a base of
+   - Middle, every listed item by its icon; a pick shows its art beside its
+     tooltip as `TooltipView` draws it, with what the item is made of above it: a base of
      gear can be made magic or rare (a flask or a charm magic only), its item
      level set, the advanced view (Alt, and while Alt is held) and 20%
      quality. On a magic or rare item, a prefix or a suffix is picked from

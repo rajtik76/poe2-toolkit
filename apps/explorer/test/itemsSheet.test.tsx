@@ -271,8 +271,12 @@ describe('Items sheet', () => {
     expect(window.location.search).toBe('?sheet=items&item=Heavy+Belt');
     expect(host.querySelector('.item-tooltip .poe2-tooltip__title')?.textContent).toBe('Heavy Belt');
     expect(host.querySelector('.detail h2')?.textContent).toBe('Heavy Belt');
+    expect(host.querySelector('.item-view .item-art')).toBeNull();
     click(byText(host, '.item-row .name', 'Withered Wand')?.closest('button'));
     expect(window.location.search).toBe('?sheet=items&item=Withered+Wand');
+    // Its art beside its tooltip, and in the panel, from the items' icons; the belt has none.
+    expect(host.querySelector('.item-view .item-art')?.getAttribute('src')).toBe('/d/items/icons/Art/Wand.png');
+    expect([...host.querySelectorAll('.detail .art-strip img')].map((img) => img.getAttribute('src'))).toEqual(['/d/items/icons/Art/Wand.png']);
     click(byText(host, '.node-row .name', 'All items')?.closest('button'));
     expect(window.location.search).toBe('?sheet=items');
     expect(host.querySelector('.item-grid')).not.toBeNull();

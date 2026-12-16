@@ -130,19 +130,23 @@ export function ItemsScreen({ source, tooltips, base, initialPick, onPick, gems,
           onChange={select}
           onRoll={(fresh) => select({ ...pick, mods: rollMods(source, item, fresh ? { ...pick, mods: [] } : pick, random) })}
         />
-        {built.tooltip === null ? (
-          <p className="caption">{built.error === null ? 'Loading the tooltip data...' : `The tooltip did not build: ${built.error}`}</p>
-        ) : (
-          <div className="item-tooltip">
-            <TooltipView
-              tooltip={built.tooltip}
-              data={tooltips!.data}
-              artUrl={artUrl}
-              pin={{ pinned: pin.pinned, onToggle: pin.toggle }}
-              gemTooltip={gemTooltip!}
-            />
-          </div>
-        )}
+        <div className="item-view">
+          {/* The item's own art, as the inventory shows it, beside its tooltip. */}
+          {item.icon !== null && <img className="item-art" src={iconUrl(item.icon)} alt={pick.item!} />}
+          {built.tooltip === null ? (
+            <p className="caption">{built.error === null ? 'Loading the tooltip data...' : `The tooltip did not build: ${built.error}`}</p>
+          ) : (
+            <div className="item-tooltip">
+              <TooltipView
+                tooltip={built.tooltip}
+                data={tooltips!.data}
+                artUrl={artUrl}
+                pin={{ pinned: pin.pinned, onToggle: pin.toggle }}
+                gemTooltip={gemTooltip!}
+              />
+            </div>
+          )}
+        </div>
         {!craftable(item) && item.rarity === 'unique' && (
           <p className="caption">A unique's mods are not in the game's data (they are the server's): it shows what the data has.</p>
         )}
@@ -178,7 +182,7 @@ export function ItemsScreen({ source, tooltips, base, initialPick, onPick, gems,
       canvas={<div className="item-stage">{stage}</div>}
       right={{
         label: 'detail panel',
-        content: (hide) => <ItemPanel source={source} pick={pick} input={input} tooltip={built.tooltip} error={built.error} artUrl={artUrl} onHide={hide} />,
+        content: (hide) => <ItemPanel source={source} pick={pick} input={input} tooltip={built.tooltip} error={built.error} iconUrl={iconUrl} onHide={hide} />,
       }}
     />
   );

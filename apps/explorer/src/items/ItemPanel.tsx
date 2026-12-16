@@ -21,7 +21,8 @@ export interface ItemPanelProps {
   tooltip: Tooltip | null;
   /** Why the tooltip did not build, null when it did or has not yet. */
   error: string | null;
-  artUrl: (reference: string) => string;
+  /** Where item-extractor's icons are served: the item's own and its granted skills'. */
+  iconUrl: (reference: string) => string;
   onHide: () => void;
 }
 
@@ -30,7 +31,7 @@ function shownInput(input: ItemInput): object {
   return { ...input, modLadders: `${Object.keys(input.modLadders!).length} rungs: mod-ladders.json` };
 }
 
-export function ItemPanel({ source, pick, input, tooltip, error, artUrl, onHide }: ItemPanelProps) {
+export function ItemPanel({ source, pick, input, tooltip, error, iconUrl, onHide }: ItemPanelProps) {
   if (pick.item === null) {
     return (
       <DetailPanel drawing="items" patch={source.patch}>
@@ -57,7 +58,7 @@ export function ItemPanel({ source, pick, input, tooltip, error, artUrl, onHide 
 
   // The entry as item-extractor wrote it: the input's is the same object, typed as what a tooltip reads of it.
   const item = source.items[pick.item]!;
-  const icons = [item.icon, ...item.grantedSkills.map((skill) => skill.icon)].flatMap((icon) => (icon ? [{ name: iconFile(icon), src: artUrl(icon) }] : []));
+  const icons = [item.icon, ...item.grantedSkills.map((skill) => skill.icon)].flatMap((icon) => (icon ? [{ name: iconFile(icon), src: iconUrl(icon) }] : []));
 
   return (
     <DetailPanel drawing="items" patch={source.patch}>

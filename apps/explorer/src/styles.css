@@ -736,6 +736,26 @@
   max-width: 100%;
 }
 
+/* The picked item: its art beside its tooltip, both at the top, wrapping on a narrow stage. */
+.item-view {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 24px;
+  max-width: 100%;
+}
+
+.item-art {
+  display: block;
+  flex: none;
+  max-width: 100%;
+  height: auto;
+  padding: 12px;
+  background: var(--ink-deep);
+  border: 1px solid var(--line-faint);
+}
+
 .item-tooltip {
   max-width: 100%;
 }
