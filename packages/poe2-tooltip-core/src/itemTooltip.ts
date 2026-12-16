@@ -193,16 +193,31 @@ function rolledLines(entry: ItemMod, rendered: boolean, index: StatIndex | null,
   return lines.flatMap((line) => markupLines(line, TOOLTIP_COLOURS.itemMods, data));
 }
 
+/** The mods of each mod data that have what a tier reads, kept per data: a mod without them is no rung of a ladder. */
+const RUNGS = new WeakMap<object, Readonly<Record<string, RollMod>>>();
+
+function rungsOf(mods: ItemTooltipInput['mods']): Readonly<Record<string, RollMod>> {
+  let rungs = RUNGS.get(mods);
+
+  if (rungs === undefined) {
+    rungs = Object.fromEntries(
+      Object.entries(mods).filter(([, mod]) => mod.spawnWeights !== undefined && mod.domain !== undefined && mod.group !== undefined),
+    ) as Record<string, RollMod>;
+    RUNGS.set(mods, rungs);
+  }
+
+  return rungs;
+}
+
 /** The mod's tier as the game's advanced view counts it, where the item and the mod data say enough. */
 function tierOf(input: ItemTooltipInput, id: string): number | null {
   const { item, mods } = input;
-  const mod = mods[id]!;
 
-  if (item.tags === undefined || item.modDomain === undefined || mod.spawnWeights === undefined || mod.domain === undefined || mod.group === undefined) {
+  if (item.tags === undefined || item.modDomain === undefined) {
     return null;
   }
 
-  return gameTier({ modDomain: item.modDomain, tags: item.tags }, mods as Readonly<Record<string, RollMod>>, id);
+  return gameTier({ modDomain: item.modDomain, tags: item.tags }, rungsOf(mods), id);
 }
 
 /** The generation types the advanced view labels, in its order. */

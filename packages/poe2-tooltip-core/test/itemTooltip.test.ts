@@ -610,6 +610,9 @@ describe("an item tooltip's advanced view (Alt)", () => {
       '',
     ]);
     expect(edged(advanced({ explicits: [{ id: 'Life', values: [12] }] }).sections.at(-1)![0]!)[2]).toBe('');
+    // A mod above it in its ladder without what a tier reads is no rung of it: the tier counts without it.
+    const partial = { ...TIERED, LifeBare: mod([['base_maximum_life', 40, 50]], { group: 'Life', domain: 'Item', level: 80 }) };
+    expect(edged(advanced({ mods: partial, explicits: [{ id: 'LifeTop', values: [25] }] }).sections.at(-1)![0]!)[2]).toBe('T1');
     // A mod with no line to show leaves no labelled line behind.
     expect(lines(advanced({ explicits: ['Hidden'] }))).toEqual([['Bow']]);
   });
