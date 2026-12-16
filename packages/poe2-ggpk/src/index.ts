@@ -20,8 +20,24 @@ export type { PruneCacheOptions } from './pruneCache.js';
 export { decodeDds } from './image/dds.js';
 export { encodePng, decodePng } from './image/png.js';
 
-export { blockStats, buildStatIndex, csdInclude, mergeRangeLine, renderBlock, renderRange } from './statDescriptions.js';
-export type { StatIndex, RenderedBlock, RenderOptions, RangeOptions } from './statDescriptions.js';
+export {
+  blockStats,
+  buildStatIndex,
+  csdInclude,
+  mergeRangeLine,
+  pickStatDescriptions,
+  renderBlock,
+  renderRange,
+  statIndexOf,
+} from './statDescriptions.js';
+export type {
+  RangeOptions,
+  RenderedBlock,
+  RenderOptions,
+  StatDescriptionBlock,
+  StatDescriptions,
+  StatIndex,
+} from './statDescriptions.js';
 
 export { decodeDdsIcons } from './decodeDdsIcons.js';
 export type { DdsSource, DdsIconsResult } from './decodeDdsIcons.js';

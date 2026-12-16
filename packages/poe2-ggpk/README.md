@@ -242,6 +242,8 @@ one place rather than being reimplemented per extractor:
 | `renderBlock(index, statIds, vals, options?)` | Render numeric `(stat, value)` pairs into human-readable lines, through one index or a chain of them. |
 | `renderRange(index, statIds, mins, maxs, options?)` | Render stats that span a range (a mod's roll, a skill from one gem level to another) as one line per block, each changing number as `(low-high)`. |
 | `mergeRangeLine(minLine, maxLine)` | Merge one line rendered at a range's two ends into `(low-high)` form, the step `renderRange` takes. |
+| `pickStatDescriptions(index, statIds)` | The description blocks a set of stats needs, as JSON (`StatDescriptions`), to render them later without the whole file. |
+| `statIndexOf(descriptions)` | An index of those blocks again, for `renderBlock` and `renderRange`. |
 | `decodeDdsIcons(source, ddsPaths, transform?, concurrency?)` | Decode a set of distinct DDS paths to PNG, skipping and reporting what the source can't serve. |
 | `decodeSpriteIcons(source, spriteNames, concurrency?)` | Decode a set of distinct UIImages sprite names to PNG, cropped to each name's rect. |
 | `iconFile(reference)` | The PNG file both decoders key a reference by: a DDS path with `.dds` swapped for `.png`, a sprite name with `.png` added. |
@@ -302,6 +304,40 @@ last, `(1.25-0.73)` for a time that shrinks). A line whose wording differs betwe
 the ends ("reduced" at one, "increased" at the other) cannot share a template
 and keeps the high end's text. The mod extractor renders rolls through it, the
 gem extractor a skill's level range.
+
+### Rendering stats in a browser
+
+The description file is large and only a Node extractor reads it from the
+game. `pickStatDescriptions(index, statIds)` keeps the blocks a set of stats
+needs, as plain JSON an extractor writes beside its data:
+
+```ts
+interface StatDescriptions {
+  blocks: { stats: string[]; lines: string[]; order: number }[]; // each line as the file writes it: 1|# "{0}% increased [Armour|Armour]"
+  stats: Record<string, number>;                                 // each stat to the block it resolves to
+}
+```
+
+`statIndexOf(descriptions)` turns it into a `StatIndex` again, and
+`renderBlock` and `renderRange` through it give the same lines as through the
+whole file: each stat keeps the block the file resolves it to, a stat described
+twice included, and a hidden one stays hidden. A chain comes out as one index;
+each block keeps its place in the file (`order`), an included file's first, so
+`descriptionOrder` lists the lines as before. The mod and rune extractors ship
+the blocks of their stats this way, so a tooltip renders a mod or a socketed
+rune at its values. Several sets picked from the same file make one index,
+`statIndexOf([mods, runes])`: a stat renders through the first set that has it,
+and the lines keep the file's order across them. The index of a set is kept, so
+a second call with the same set costs nothing. The renderer and these two are exported alone
+from `@poe2-toolkit/ggpk/stat-descriptions`, with nothing node-only behind it:
+
+```ts
+import { renderBlock, statIndexOf } from '@poe2-toolkit/ggpk/stat-descriptions';
+
+const index = statIndexOf(descriptions);
+renderBlock(index, ['local_physical_damage_reduction_rating_+%'], [42], { markup: true }).lines;
+// ['42% increased [Armour|Armour]']
+```
 
 `decodeDdsIcons` is the icon-decode loop every icon-shipping extractor (item,
 gem, rune) runs: given a `DdsSource` (anything with a `dds(path)` method) and an

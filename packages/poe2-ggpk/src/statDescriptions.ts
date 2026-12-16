@@ -20,6 +20,8 @@ interface Condition {
 }
 
 interface Variant {
+  /** The line as the file writes it, trimmed: what {@link pickStatDescriptions} hands on. */
+  source: string;
   conditions: Condition[];
   text: string;
   handlers: string[];
@@ -93,6 +95,7 @@ function parseDescriptionLine(line: string): Variant {
   const handlers = trimmed.slice(lastQuote + 1).trim().split(/\s+/).filter(Boolean);
 
   return {
+    source: trimmed,
     conditions,
     text,
     handlers,
@@ -383,6 +386,168 @@ export function blockStats(index: StatIndex | StatIndex[], statId: string): stri
   }
 
   return [];
+}
+
+/** One description block as plain data: the stats it renders together and its lines, as the file writes them. */
+export interface StatDescriptionBlock {
+  /** The stats the block renders together, as the file names them (a stat may carry a `base_` prefix there). */
+  stats: string[];
+  /**
+   * Its English lines as the file writes them, trimmed: the value ranges that pick a line, its text and its handlers
+   * (`1|# "{0}% increased [Armour|Armour]"`). Empty for a stat the game hides (`no_description`).
+   */
+  lines: string[];
+  /**
+   * Its place in the file (an included file's before the more specific one's, as `descriptionOrder` lists them): lines
+   * rendered with `descriptionOrder` come in this order, across sets picked apart from the same file too.
+   */
+  order: number;
+}
+
+/**
+ * The description blocks a set of stats needs, as JSON: what {@link pickStatDescriptions} gives and
+ * {@link statIndexOf} reads back. Lets a browser render those stats at any values without the whole description file.
+ */
+export interface StatDescriptions {
+  /** Each block once, in the order the file has them. */
+  blocks: StatDescriptionBlock[];
+  /**
+   * Each stat to the index in `blocks` of the block that renders it, keyed by the id a caller renders it by (and by the
+   * file's `base_` name too where that resolves the same). The file can describe a stat twice; the block it resolves to
+   * is the one kept here, not every block that names it.
+   */
+  stats: Record<string, number>;
+}
+
+/**
+ * The blocks that render `statIds`, each resolved as {@link renderBlock} resolves it, as plain data to store or send:
+ * {@link statIndexOf} makes an index of them again, and rendering through that index gives the same lines as through
+ * `index`. A stat no index describes is left out. A chain comes out as one index: a stat keeps the block it resolves
+ * to, and `descriptionOrder` still puts an included file's lines first.
+ */
+export function pickStatDescriptions(index: StatIndex | StatIndex[], statIds: Iterable<string>): StatDescriptions {
+  const chain = Array.isArray(index) ? index : [index];
+  // The block a stat resolves to, as renderBlock resolves it: the first scope that describes it, by the id or "base_" id.
+  const resolve = (statId: string): { record: StatRecord; depth: number; at: string } | null => {
+    for (const [depth, scope] of chain.entries()) {
+      const record = scope.byStat.get(statId) ?? scope.byStat.get(`base_${statId}`);
+
+      if (record) {
+        // By depth and order: the index holds a copy of a block under each stat it renders, so identity does not tell them apart.
+        return { record, depth, at: `${depth}:${record.order}` };
+      }
+    }
+
+    return null;
+  };
+  const picked = new Map<string, { record: StatRecord; depth: number }>();
+  const blockOf = new Map<string, string>();
+  const add = (statId: string, resolved: NonNullable<ReturnType<typeof resolve>>): void => {
+    picked.set(resolved.at, resolved);
+    blockOf.set(statId, resolved.at);
+  };
+
+  for (const statId of statIds) {
+    const resolved = resolve(statId);
+
+    if (!resolved) {
+      continue;
+    }
+
+    add(statId, resolved);
+
+    // The block's other stats, under the ids a caller passes, where the whole chain leads them to this block too: the
+    // block renders their values with the one asked for.
+    for (const member of resolved.record.statIds) {
+      for (const id of new Set([member, member.replace(/^base_/, '')])) {
+        const own = blockOf.has(id) ? null : resolve(id);
+
+        if (own?.at === resolved.at) {
+          add(id, own);
+        }
+      }
+    }
+  }
+
+  const ordered = [...picked.entries()].sort(([, a], [, b]) => a.depth - b.depth || a.record.order - b.record.order);
+  const indexAt = new Map(ordered.map(([at], blockIndex) => [at, blockIndex]));
+  const stats: Record<string, number> = {};
+
+  for (const [statId, at] of blockOf) {
+    stats[statId] = indexAt.get(at)!;
+  }
+
+  return {
+    blocks: ordered.map(([, { record, depth }]) => ({
+      stats: [...record.statIds],
+      lines: record.variants.map((variant) => variant.source),
+      // The order alone within a file; a file further down the chain (an included one) before every block of the one
+      // before it, as renderBlock's descriptionOrder lists them.
+      order: record.order - depth * CHAIN_STRIDE,
+    })),
+    stats,
+  };
+}
+
+/** Wider than any description file's count of blocks: the blocks of an included file of a chain come before it. */
+const CHAIN_STRIDE = 1_000_000;
+
+/** One index per set: parsing every line again on each call would cost a tooltip that is built on every change. */
+const indexes = new WeakMap<StatDescriptions, StatIndex>();
+
+/**
+ * An index of the blocks {@link pickStatDescriptions} picked, for {@link renderBlock} and {@link renderRange}. Given
+ * several sets picked from the same file (a mod extractor's and a rune extractor's), one index of them all: a stat
+ * renders through the first set that has it, and the lines keep the file's order across the sets. The index of a set is
+ * kept for the next call with the same set; treat it as read-only.
+ *
+ * @throws when `descriptions.stats` points at a block that is not there.
+ */
+export function statIndexOf(descriptions: StatDescriptions | readonly StatDescriptions[]): StatIndex {
+  if (!Array.isArray(descriptions)) {
+    return indexOfSet(descriptions as StatDescriptions);
+  }
+
+  const byStat = new Map<string, StatRecord>();
+
+  for (const set of descriptions as readonly StatDescriptions[]) {
+    for (const [statId, record] of indexOfSet(set).byStat) {
+      if (!byStat.has(statId)) {
+        byStat.set(statId, record);
+      }
+    }
+  }
+
+  return { byStat };
+}
+
+function indexOfSet(descriptions: StatDescriptions): StatIndex {
+  const known = indexes.get(descriptions);
+
+  if (known) {
+    return known;
+  }
+
+  const records = descriptions.blocks.map(
+    (block): StatRecord => ({ statIds: [...block.stats], variants: block.lines.map(parseDescriptionLine), order: block.order }),
+  );
+  const byStat = new Map<string, StatRecord>();
+
+  for (const [statId, blockIndex] of Object.entries(descriptions.stats)) {
+    const record = records[blockIndex];
+
+    if (!record) {
+      throw new Error(`stat descriptions: "${statId}" points at block ${blockIndex}, which is not there`);
+    }
+
+    byStat.set(statId, record);
+  }
+
+  const index = { byStat };
+
+  indexes.set(descriptions, index);
+
+  return index;
 }
 
 /**

@@ -2,7 +2,16 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { blockStats, buildStatIndex, csdInclude, mergeRangeLine, renderBlock, renderRange } from '../../src/statDescriptions';
+import {
+  blockStats,
+  buildStatIndex,
+  csdInclude,
+  mergeRangeLine,
+  pickStatDescriptions,
+  renderBlock,
+  renderRange,
+  statIndexOf,
+} from '../../src/statDescriptions';
 
 const SAMPLE = [
   'description',
@@ -468,5 +477,115 @@ describe('renderRange', () => {
 
   it('shows a value that does not change as it is, and passes the other options through', () => {
     expect(renderRange(index, ['base_curse_duration_+%'], [10], [10], { descriptionOrder: true }).lines).toEqual(['10% increased Curse Duration']);
+  });
+});
+
+describe('pickStatDescriptions and statIndexOf', () => {
+  it('keeps the blocks the stats need, lines as the file writes them, and renders the same through them', () => {
+    const picked = pickStatDescriptions(index, ['maximum_life', 'maximum_added_fire_damage', 'curse_duration_+%', 'unknown_stat']);
+
+    expect(picked.blocks).toEqual([
+      { stats: ['maximum_life'], lines: ['1|# "{0:+d} to maximum Life"', '#|-1 "{0} less maximum Life" negate 1'], order: 0 },
+      { stats: ['minimum_added_fire_damage', 'maximum_added_fire_damage'], lines: ['# # "Adds {0} to {1} [Fire|Fire] Damage"'], order: 1 },
+      { stats: ['base_curse_duration_+%'], lines: ['# "{0}% increased Curse Duration"'], order: 2 },
+    ]);
+    expect(picked.stats).toEqual({
+      maximum_life: 0,
+      minimum_added_fire_damage: 1,
+      maximum_added_fire_damage: 1,
+      'curse_duration_+%': 2,
+      'base_curse_duration_+%': 2,
+    });
+
+    const again = statIndexOf(JSON.parse(JSON.stringify(picked)));
+    const ids = ['maximum_life', 'minimum_added_fire_damage', 'maximum_added_fire_damage', 'curse_duration_+%'];
+
+    expect(renderBlock(again, ids, [-5, 3, 7, 20], { markup: true })).toEqual(renderBlock(index, ids, [-5, 3, 7, 20], { markup: true }));
+  });
+
+  it('picks one block once for every stat it renders', () => {
+    const picked = pickStatDescriptions(index, ['minimum_added_fire_damage', 'maximum_added_fire_damage']);
+
+    expect(picked.blocks).toHaveLength(1);
+    expect(picked.stats).toEqual({ minimum_added_fire_damage: 0, maximum_added_fire_damage: 0 });
+  });
+
+  it('keeps the block a stat resolves to when the file describes it again in another block', () => {
+    const twice = buildStatIndex(
+      [
+        'description',
+        '\t2 local_minimum_added_fire_damage local_maximum_added_fire_damage',
+        '\t1',
+        '\t\t# # "Adds {0} to {1} old"',
+        'description',
+        '\t1 local_maximum_added_fire_damage',
+        '\t1',
+        '\t\t# "{0} new"',
+      ].join('\n'),
+    );
+    const ids = ['local_minimum_added_fire_damage', 'local_maximum_added_fire_damage'];
+    const again = statIndexOf(pickStatDescriptions(twice, ids));
+
+    expect(renderBlock(again, ids, [2, 4]).lines).toEqual(renderBlock(twice, ids, [2, 4]).lines);
+  });
+
+  it("keeps a chain's resolution: a stat a more specific file describes alone stays out of an included block", () => {
+    const specific = buildStatIndex(['description', '\t1 b', '\t1', '\t\t# "B from specific {0}"'].join('\n'));
+    const included = buildStatIndex(['description', '\t2 a b', '\t1', '\t\t# # "A {0} and B {1} from include"'].join('\n'));
+    const chain = [specific, included];
+    const again = statIndexOf(pickStatDescriptions(chain, ['a', 'b']));
+
+    expect(renderBlock(again, ['b'], [5]).lines).toEqual(renderBlock(chain, ['b'], [5]).lines);
+    expect(renderBlock(again, ['a', 'b'], [2, 5]).lines).toEqual(renderBlock(chain, ['a', 'b'], [2, 5]).lines);
+    expect(renderBlock(again, ['b'], [5]).lines).toEqual(['B from specific 5']);
+  });
+
+  it('keeps a stat on its own resolution when the file names it with a base_ prefix in another scope', () => {
+    const specific = buildStatIndex(['description', '\t1 base_b', '\t1', '\t\t# "base B {0}"'].join('\n'));
+    const included = buildStatIndex(['description', '\t2 a b', '\t1', '\t\t# # "A {0} B {1}"'].join('\n'));
+    const chain = [specific, included];
+    const again = statIndexOf(pickStatDescriptions(chain, ['a']));
+
+    // b alone goes to the specific file's base_b, which was not asked for: it renders through no block here.
+    expect(renderBlock(again, ['a', 'b'], [2, 5]).lines).toEqual(renderBlock(chain, ['a', 'b'], [2, 5]).lines);
+  });
+
+  it('keeps a hidden stat hidden', () => {
+    const skill = buildStatIndex('no_description maximum_life');
+    const picked = pickStatDescriptions([skill, index], ['maximum_life', 'body_armour_+%']);
+
+    expect(picked.blocks).toEqual([
+      { stats: ['maximum_life'], lines: [], order: 0 },
+      // A block of the included file comes before every block of the file that includes it, as descriptionOrder lists them.
+      { stats: ['body_armour_+%'], lines: ['# "{}% increased [Armour] from Equipped Body Armour"'], order: -999_996 },
+    ]);
+    expect(renderBlock(statIndexOf(picked), ['maximum_life', 'body_armour_+%'], [10, 5]).lines).toEqual([
+      '5% increased Armour from Equipped Body Armour',
+    ]);
+    const chainIds = ['maximum_life', 'body_armour_+%'];
+    const specific = buildStatIndex(['description', '\t1 maximum_life', '\t1', '\t\t# "{0} life"'].join('\n'));
+
+    expect(renderBlock(statIndexOf(pickStatDescriptions([specific, index], chainIds)), chainIds, [10, 5], { descriptionOrder: true }).lines)
+      .toEqual(renderBlock([specific, index], chainIds, [10, 5], { descriptionOrder: true }).lines);
+  });
+
+  it('rejects a stat pointing at a block that is not there', () => {
+    expect(() => statIndexOf({ blocks: [], stats: { maximum_life: 0 } })).toThrow('"maximum_life" points at block 0');
+  });
+
+  it('makes one index of sets picked apart from one file: the first set that has a stat renders it, lines in file order', () => {
+    const lifeAndFire = pickStatDescriptions(index, ['maximum_life', 'maximum_added_fire_damage']);
+    const curseAndLife = pickStatDescriptions(index, ['curse_duration_+%', 'maximum_life']);
+    const both = statIndexOf([curseAndLife, lifeAndFire]);
+    const ids = ['curse_duration_+%', 'minimum_added_fire_damage', 'maximum_added_fire_damage', 'maximum_life'];
+
+    expect(renderBlock(both, ids, [20, 3, 7, 30], { descriptionOrder: true }).lines).toEqual(
+      renderBlock(index, ids, [20, 3, 7, 30], { descriptionOrder: true }).lines,
+    );
+    expect(renderBlock(both, ids, [20, 3, 7, 30], { descriptionOrder: true }).lines).toEqual([
+      '+30 to maximum Life', 'Adds 3 to 7 Fire Damage', '20% increased Curse Duration',
+    ]);
+    // The index of a set is kept: the same set gives the same index.
+    expect(statIndexOf(lifeAndFire)).toBe(statIndexOf(lifeAndFire));
   });
 });

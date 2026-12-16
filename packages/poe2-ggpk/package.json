@@ -29,6 +29,10 @@
     "./icon-file": {
       "types": "./dist/iconFile/index.d.ts",
       "default": "./dist/iconFile/index.js"
+    },
+    "./stat-descriptions": {
+      "types": "./dist/statDescriptions.d.ts",
+      "default": "./dist/statDescriptions.js"
     }
   },
   "bin": {

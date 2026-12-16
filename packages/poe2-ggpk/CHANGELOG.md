@@ -4,6 +4,24 @@ All notable changes to `@poe2-toolkit/ggpk` are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `pickStatDescriptions(index, statIds)`: the description blocks a set of
+  stats needs, as JSON (`StatDescriptions`: each block's stats and its lines
+  as the file writes them, and each stat to the block it resolves to).
+  `statIndexOf(descriptions)` makes an index of them again; rendering through
+  it gives the same lines as through the whole file. For a browser that
+  renders stats at values it is given, such as a mod at its roll. Each block
+  keeps its place in the file (`order`); `statIndexOf([a, b])` makes one
+  index of several sets picked from the same file, the lines in the file's
+  order across them, and keeps the index of each set for the next call.
+- `@poe2-toolkit/ggpk/stat-descriptions`: the stat renderer
+  (`renderBlock`, `renderRange`, `mergeRangeLine`, `blockStats`,
+  `buildStatIndex`, `csdInclude`) and the two above, with nothing node-only
+  behind it.
+
 ## [1.10.0] - 2026-12-16
 
 ### Changed
