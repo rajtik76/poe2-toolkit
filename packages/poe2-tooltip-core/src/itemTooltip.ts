@@ -20,7 +20,7 @@ import type { ItemDamage, ItemProperties, ItemValue } from './itemProperties.js'
 import { markupInline, markupLines } from './markup.js';
 import { clientString } from './strings.js';
 import type { TooltipString } from './strings.js';
-import type { ItemTooltipInput, Line, Span, Tooltip, TooltipData, TooltipRarity } from './types.js';
+import type { ItemTooltipInput, Line, Span, Tooltip, TooltipData, TooltipItemGrantedSkill, TooltipRarity } from './types.js';
 
 /** The `ItemFrameType` row each rarity is framed in. */
 export const RARITY_FRAMES: Readonly<Record<TooltipRarity, string>> = {
@@ -203,12 +203,15 @@ function augmentLines(input: ItemTooltipInput, index: StatIndex | null, data: To
 
 /**
  * "Grants Skill: Level 5 Skeletal Warrior Minion", the skill's icon before it, one line per skill the item grants: the
- * ones `grantedSkills` gives, else the base's one skill over its level range. A base that lists several skills grants
- * one of them: without `grantedSkills` naming it, none shows.
+ * ones `grantedSkills` gives, else the base's skills of its implicits and its one inherent skill over its level range. A
+ * base that lists several inherent skills grants one of them: without `grantedSkills` naming it, none of those shows.
  */
 function grantedSkillLines(input: ItemTooltipInput, data: TooltipData): Line[] {
   const base = input.item.grantedSkills ?? [];
-  const given = input.grantedSkills ?? (base.length === 1 ? [{ gem: base[0]!.gem }] : []);
+  const inherent = base.filter((skill) => skill.source !== 'implicit');
+  const given: readonly TooltipItemGrantedSkill[] = input.grantedSkills ?? base
+    .filter((skill) => skill.source === 'implicit' || inherent.length === 1)
+    .map(({ gem }) => ({ gem }));
 
   return given.flatMap(({ gem, name, level, maxLevel }) => {
     const skill = gem === undefined ? undefined : base.find((candidate) => candidate.gem === gem);
@@ -218,8 +221,8 @@ function grantedSkillLines(input: ItemTooltipInput, data: TooltipData): Line[] {
       return [];
     }
 
-    // A level, a base skill's range, or none for a skill known by its name alone.
-    const shown = level !== undefined ? String(level) : skill ? `(1-${skill.maxLevel})` : undefined;
+    // A level, an inherent skill's range, or none for an implicit one or a skill known by its name alone.
+    const shown = level !== undefined ? String(level) : skill && skill.source !== 'implicit' ? `(1-${skill.maxLevel})` : undefined;
     // The game words a skill with a highest level of the item's apart: "Level 12 Chaos Bolt (Max Level 17)".
     const text = shown === undefined
       ? clientString('grantedSkillNoLevel', data, shownName)

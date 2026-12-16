@@ -309,9 +309,10 @@ sceptre and belts, a separator between the groups:
   without `effectStats`, a stat the descriptions lack), each augment's own
   lines, without their slot;
 - "Grants Skill: Level 5 Skeletal Warrior Minion" with the skill's icon, in a
-  section of its own, one line per skill: the base's one skill
+  section of its own, one line per skill: the base's one inherent skill
   (item-extractor's `grantedSkills`) over the gem's levels ("Level (1-20)", as
-  Path of Building shows it), or the skills `grantedSkills` of the input gives
+  Path of Building shows it) and the skills of its implicits without a level
+  ("Grants Skill: Raise Shield", `source: 'implicit'`), or the skills `grantedSkills` of the input gives
   in place of the base's: an item's own level (`level`, a value of the item no
   table holds), the game's "Level 12 Chaos Bolt (Max Level 17)" (`maxLevel`),
   one of a base's several (three amulets list many, an item grants one; none
@@ -385,9 +386,10 @@ augment raises the level requirement to the level it requires.
 
 Not shown, as the game shows none of them in this view: the item level, the
 weapon range, a belt's charm slots as a row (they are its implicit "Has 2
-Charm Slots"). A shield's, a sword's or a spear's "Grants Skill" line waits on
-item-extractor, which reads it once dat-schema names its columns
-(poe-tool-dev/dat-schema#272).
+Charm Slots"). A skill granted only in the off hand (`offHandOnly`, a one hand
+sword's Parry) is written as any other: the game's wording of it
+(`ItemDisplayGrantsSkillInOffhand`, "Grants Skill if in off hand") is not
+placed yet.
 
 The inputs are spelled out in this package's own types (`TooltipItem`,
 `TooltipMod`); item-extractor's `Item`, mod-extractor's `Mod` and its

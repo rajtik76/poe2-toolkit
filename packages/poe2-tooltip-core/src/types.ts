@@ -331,8 +331,8 @@ export interface ItemTooltipInput {
   corrupted?: boolean;
   /**
    * The skills the item grants, one "Grants Skill" line each, in place of its base's (`item.grantedSkills`). Without it,
-   * the base's one skill shows over its level range; a base that lists several (Lament Amulet) grants one of them and
-   * shows none. Give it for an item's own level of a skill ("Level 5 Skeletal Warrior Minion"), which no table holds,
+   * the base's skills of its implicits show (Raise Shield), and its one inherent skill over its level range; a base that
+   * lists several inherent ones (Lament Amulet) grants one of them and shows none of those. Give it for an item's own level of a skill ("Level 5 Skeletal Warrior Minion"), which no table holds,
    * for one of a base's several, and for a unique's skills, which may differ from its base's.
    */
   grantedSkills?: readonly TooltipItemGrantedSkill[];
@@ -417,6 +417,9 @@ export interface TooltipGrantedItemSkill {
   name: string;
   icon: string | null;
   maxLevel: number;
+  /** `implicit` for a skill of the base's implicit display mod (Raise Shield), named without a level; `inherent` when unset. */
+  source?: 'inherent' | 'implicit';
+  offHandOnly?: boolean;
 }
 
 /**

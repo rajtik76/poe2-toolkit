@@ -44,7 +44,9 @@ versions follow [Semantic Versioning](https://semver.org/).
   their texts.
 - An item's "Grants Skill" line (#50): the skill its base grants
   (`TooltipItem.grantedSkills`, `TooltipGrantedItemSkill`) with its icon, in a
-  section of its own after the socketed augments, over the gem's levels, or
+  section of its own after the socketed augments, over the gem's levels, a
+  shield's, a sword's, a spear's skill of its implicits without a level
+  (`source: 'implicit'`), or
   the skills the input's `grantedSkills` (`TooltipItemGrantedSkill`) gives in
   place of the base's: an item's level, "(Max Level 17)", one of a base's
   several, a unique's own by name. `TOOLTIP_STRINGS.grantedSkill`,

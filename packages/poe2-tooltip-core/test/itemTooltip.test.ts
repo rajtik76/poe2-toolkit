@@ -216,6 +216,28 @@ describe('an item tooltip', () => {
     expect(lines(build({ item: several, grantedSkills: [{ gem: 'SkillGemNone' }] }))).toEqual([]);
   });
 
+  it("names a skill of the base's implicits without a level, beside its one inherent skill", () => {
+    const shield = item({ grantedSkills: [{ gem: 'SkillGemShieldBlock', name: 'Raise Shield', icon: null, maxLevel: 20, source: 'implicit', offHandOnly: false }] });
+    const trap = item({
+      grantedSkills: [
+        { gem: 'SkillGemUrnTrap', name: 'Urn Trap', icon: null, maxLevel: 20, source: 'inherent' },
+        { gem: 'SkillGemShrapnelTrap', name: 'Shrapnel Trap', icon: null, maxLevel: 20, source: 'implicit' },
+      ],
+    });
+    const several = item({
+      grantedSkills: [
+        { gem: 'SkillGemArcticArmour', name: 'Arctic Armour', icon: null, maxLevel: 20 },
+        { gem: 'SkillGemHeraldOfAsh', name: 'Herald of Ash', icon: null, maxLevel: 20 },
+        { gem: 'SkillGemShieldBlock', name: 'Raise Shield', icon: null, maxLevel: 20, source: 'implicit' },
+      ],
+    });
+
+    expect(lines(build({ item: shield }))).toEqual([['Grants Skill: Raise Shield']]);
+    expect(lines(build({ item: trap }))).toEqual([['Grants Skill: Level (1-20) Urn Trap', 'Grants Skill: Shrapnel Trap']]);
+    expect(lines(build({ item: several }))).toEqual([['Grants Skill: Raise Shield']]);
+    expect(lines(build({ item: shield, grantedSkills: [{ gem: 'SkillGemShieldBlock', level: 3 }] }))).toEqual([['Grants Skill: Level 3 Raise Shield']]);
+  });
+
   it('shows a mod with no rolls by its own text', () => {
     const textOnly = mod([], { stats: ['Has a strange glow'], generationType: 'Unique' });
 
