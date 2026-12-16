@@ -16,6 +16,15 @@ versions follow [Semantic Versioning](https://semver.org/).
   `@poe2-toolkit/ggpk/stat-descriptions`. The CLI writes them as
   `stat-descriptions.json`.
 
+### Fixed
+
+- 43 mods whose line the game words apart at one end of the roll showed the
+  high end alone; they show their range now, through ggpk's `renderRange`
+  (#53): `BerserkInfluenceRageLossDelay1` reads "Inherent Rage loss starts
+  (1-2) seconds later", `BeltImplicitCharmSlots3` "Has (1-3) Charm Slots",
+  the map boss and Vaal vessel mods "(1-2) additional Strongboxes", "(1-3)
+  additional Fossils".
+
 ## [1.3.0] - 2026-12-15
 
 ### Added

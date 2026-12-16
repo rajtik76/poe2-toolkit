@@ -58,7 +58,7 @@ describe.skipIf(!available())('mods 1:1 against the deployed golden', () => {
   it('reproduces every mod exactly', () => {
     // Compared mod by mod, naming the ones that differ: a diff of the whole map would not fit in memory.
     expect(Object.keys(built)).toEqual(Object.keys(golden));
-    expect(Object.keys(built).filter((id) => !isDeepStrictEqual(withoutNewer(built[id]!), golden[id]))).toEqual([]);
+    expect(Object.keys(built).filter((id) => !isDeepStrictEqual(withoutNewer(built[id]!), withoutNewer(golden[id]!)))).toEqual([]);
   });
 
   it('keeps the keyword links in statsMarkup, each line reading as its plain one without them', () => {
