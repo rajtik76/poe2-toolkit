@@ -4,7 +4,7 @@ All notable changes to `@poe2-toolkit/tooltip-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.7.0] - 2026-12-16
 
 ### Added
 
@@ -19,6 +19,11 @@ versions follow [Semantic Versioning](https://semver.org/).
   (`ItemDisplayStringItemLevel`), "Prefix", "Suffix", "Implicit"
   (`UnifiedCraftingCategoryPrefix`, `...Suffix`, `...Implicit`) and "Unique"
   (`ItemDisplayStringUnique`). Needs the tooltip-core that names them.
+
+### Changed
+
+- Depends on `@poe2-toolkit/tooltip-core` ^0.6.0, whose `TOOLTIP_STRINGS` name
+  the item texts.
 
 ## [0.6.0] - 2026-12-15
 

@@ -4,7 +4,7 @@ All notable changes to `@poe2-toolkit/tooltip-core` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.6.0] - 2026-12-16
 
 ### Added
 
@@ -87,6 +87,12 @@ versions follow [Semantic Versioning](https://semver.org/).
   `group`, `tier` and `spawnWeights`, what the tier reads. `TOOLTIP_STRINGS.itemLevel`, `prefix`, `suffix`, `implicit` and
   `unique`. Depends on `@poe2-toolkit/mod-extractor` now, its browser-safe
   `rolls` subpath only.
+
+### Changed
+
+- Depends on `@poe2-toolkit/ggpk` ^1.11.0
+  (`@poe2-toolkit/ggpk/stat-descriptions`: `renderRolled`, `statOrder`) and
+  `@poe2-toolkit/mod-extractor` ^1.4.0 (`@poe2-toolkit/mod-extractor/rolls`).
 
 ## [0.5.2] - 2026-12-16
 

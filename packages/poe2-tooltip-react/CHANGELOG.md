@@ -4,7 +4,7 @@ All notable changes to `@poe2-toolkit/tooltip-react` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.4.0] - 2026-12-16
 
 ### Added
 
@@ -35,6 +35,11 @@ versions follow [Semantic Versioning](https://semver.org/).
 - An inline image in a line (a granted skill's icon, a support context mark)
   stays in the line under a page's reset that makes every image a block
   (Tailwind's preflight): its style says `display: inline`.
+
+### Changed
+
+- Depends on `@poe2-toolkit/tooltip-core` ^0.6.0 (`Span.edge`, `Span.gem`,
+  `Tooltip.subtitle`).
 
 ## [0.3.2] - 2026-12-15
 

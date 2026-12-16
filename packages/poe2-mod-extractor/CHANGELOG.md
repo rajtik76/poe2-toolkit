@@ -4,7 +4,7 @@ All notable changes to `@poe2-toolkit/mod-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.4.0] - 2026-12-16
 
 ### Added
 
@@ -39,6 +39,11 @@ versions follow [Semantic Versioning](https://semver.org/).
   (1-2) seconds later", `BeltImplicitCharmSlots3` "Has (1-3) Charm Slots",
   the map boss and Vaal vessel mods "(1-2) additional Strongboxes", "(1-3)
   additional Fossils".
+
+### Changed
+
+- Depends on `@poe2-toolkit/ggpk` ^1.11.0 (`pickStatDescriptions`,
+  `renderRange` wording a range as the game does).
 
 ## [1.3.0] - 2026-12-15
 

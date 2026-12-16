@@ -4,7 +4,7 @@ All notable changes to `@poe2-toolkit/gem-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [2.11.2] - 2026-12-16
 
 ### Fixed
 
@@ -13,6 +13,10 @@ versions follow [Semantic Versioning](https://semver.org/).
   Volcanoes", "Limit (1-2) Totems", Chaos Bolt's "(1-3) Withered Debuffs",
   Vine Arrow's plants, Engage's and Disengage's Frenzy Charges (#53, through
   ggpk's `renderRange`).
+
+### Changed
+
+- Depends on `@poe2-toolkit/ggpk` ^1.11.0, which has the fix above.
 
 ## [2.11.1] - 2026-12-16
 

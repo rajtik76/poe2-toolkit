@@ -4,7 +4,7 @@ All notable changes to `@poe2-toolkit/item-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.4.0] - 2026-12-16
 
 ### Added
 
@@ -42,6 +42,11 @@ versions follow [Semantic Versioning](https://semver.org/).
   `BaseItemTypes.Implicit_Mods`, and the flask and granted skill tables,
   `CharacterSkillDisplayMods` among them (`Mod`, `SkillGem`, `OffHandOnly`;
   needs `@poe2-toolkit/ggpk` with its names for the first and the last).
+
+### Changed
+
+- Depends on `@poe2-toolkit/ggpk` ^1.11.0 (the names of
+  `CharacterSkillDisplayMods.Mod` and `OffHandOnly`, the stat renderer).
 
 ## [1.3.0] - 2026-12-15
 

@@ -4,7 +4,7 @@ All notable changes to `@poe2-toolkit/rune-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.5.0] - 2026-12-16
 
 ### Added
 
@@ -15,6 +15,10 @@ versions follow [Semantic Versioning](https://semver.org/).
   description blocks of every stat the augments grant (`StatDescriptions`
   from `@poe2-toolkit/ggpk`), to write an item's socketed augments summed by
   stat, as the game does. The CLI writes them as `stat-descriptions.json`.
+
+### Changed
+
+- Depends on `@poe2-toolkit/ggpk` ^1.11.0 (`pickStatDescriptions`).
 
 ## [1.4.1] - 2026-12-16
 
