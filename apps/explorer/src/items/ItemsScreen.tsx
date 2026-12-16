@@ -10,6 +10,7 @@ import type { TooltipSource } from '../data/tooltipBundle';
 import type { GemsState } from '../data/useGems';
 import { SheetBar } from '../shell/SheetBar';
 import { SheetScreen } from '../shell/SheetScreen';
+import { IconButton } from '../ui/IconButton';
 import { useDebounced } from '../ui/useDebounced';
 import { craftable, itemInput, raritiesOf, rollMods } from './itemBuild';
 import { ItemCrafter } from './ItemCrafter';
@@ -123,6 +124,14 @@ export function ItemsScreen({ source, tooltips, base, initialPick, onPick, gems,
   } else {
     stage = (
       <>
+        <header className="item-head">
+          <h2>{pick.item}</h2>
+          <IconButton label="Close the item, back to all items" onClick={() => choose(null)}>
+            <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+              <path d="M2 2 L10 10 M10 2 L2 10" fill="none" stroke="currentColor" strokeWidth="1.5" />
+            </svg>
+          </IconButton>
+        </header>
         <ItemCrafter
           source={source}
           item={item}

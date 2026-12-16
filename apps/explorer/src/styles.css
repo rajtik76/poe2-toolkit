@@ -693,6 +693,20 @@
   outline: none;
 }
 
+/* The picked item's name and the cross back to every listed item, as a gem's card has. */
+.item-head {
+  display: flex;
+  align-self: stretch;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.item-head h2 {
+  margin: 0;
+  font: 600 20px var(--display);
+}
+
 .item-crafter {
   align-self: stretch;
 }

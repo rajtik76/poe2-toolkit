@@ -280,6 +280,12 @@ describe('Items sheet', () => {
     click(byText(host, '.node-row .name', 'All items')?.closest('button'));
     expect(window.location.search).toBe('?sheet=items');
     expect(host.querySelector('.item-grid')).not.toBeNull();
+    // The cross by its name goes back to every listed item too.
+    click(host.querySelector('[aria-label="Heavy Belt"]'));
+    expect(host.querySelector('.item-head h2')?.textContent).toBe('Heavy Belt');
+    click(host.querySelector('[aria-label="Close the item, back to all items"]'));
+    expect(window.location.search).toBe('?sheet=items');
+    expect(host.querySelector('.item-grid')).not.toBeNull();
   });
 
   it('makes a base rare: a mod picked, its value set, rolled, taken off, cleared; normal again drops them', async () => {
