@@ -150,6 +150,19 @@ const GEAR_CATEGORY_BY_CLASS: Readonly<Record<string, string>> = {
 /** Every gear category: a unique's `category` among them is its gear category too, a flask not split as well. */
 const GEAR_CATEGORIES = new Set([...Object.values(GEAR_CATEGORY_BY_CLASS), 'Flask']);
 
+/**
+ * The stash's two-handed categories, which no unique of 1.0 is filed under, to the one-handed one a two-handed base
+ * takes: a unique filed there meets the bases of its slot all the same.
+ */
+const ONE_HANDED_CATEGORY: Readonly<Record<string, string>> = { SwordTwoHand: 'Sword', AxeTwoHand: 'Axe', MaceTwoHand: 'Mace' };
+
+/** A unique's gear category: its stash category, a two-handed one as a two-handed base takes it; null if not gear. */
+function uniqueGearCategory(category: string | null): string | null {
+  const shown = category !== null && Object.hasOwn(ONE_HANDED_CATEGORY, category) ? ONE_HANDED_CATEGORY[category]! : category;
+
+  return shown !== null && GEAR_CATEGORIES.has(shown) ? shown : null;
+}
+
 /** Two-handed categories in `UniqueStashTypes.Id` vocabulary, so a unique's handedness is derivable without a base. */
 const TWO_HANDED_CATEGORIES = new Set([
   'SwordTwoHand', 'AxeTwoHand', 'MaceTwoHand', 'Bow', 'Crossbow', 'Staff', 'Warstaff', 'Talisman', 'Trap',
@@ -534,7 +547,7 @@ async function addUniques(
       itemClass: null,
       classLabel: null,
       category,
-      gearCategory: category != null && GEAR_CATEGORIES.has(category) ? category : null,
+      gearCategory: uniqueGearCategory(category),
       twoHanded: category != null && TWO_HANDED_CATEGORIES.has(category),
       req: { str: 0, dex: 0, int: 0 },
       armour: null,

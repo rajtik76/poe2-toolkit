@@ -390,6 +390,8 @@ describe('buildItems - uniques', () => {
     const items = await buildItems(fakeSource());
 
     expect(items.Behemoth).toMatchObject({ category: 'SwordTwoHand', twoHanded: true });
+    // Gear of the slot a two-handed base takes too.
+    expect(items.Behemoth?.gearCategory).toBe('Sword');
   });
 
   it('counts talismans, trap tools and fishing rods as two-handed, bases and uniques alike', async () => {

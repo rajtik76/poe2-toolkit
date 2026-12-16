@@ -19,8 +19,8 @@ versions follow [Semantic Versioning](https://semver.org/).
   `category` vocabulary ("Body Armour", "Shield", "Sword", "Charm"), for a
   base from its item class by a hand list, as no table links the two; a
   two-handed base under its one-handed category, as the stash files
-  two-handed uniques (`twoHanded` tells them apart); `null` for what is not
-  gear.
+  two-handed uniques (`twoHanded` tells them apart), and a unique filed under
+  a two-handed category likewise; `null` for what is not gear.
 - `Item.flask` (`ItemFlask`, #54): a flask's or a charm's recovery, duration,
   charges and a charm's effect (`ItemFlaskBuff`: its stats and the lines the
   game writes for them), from `Flasks`, `ComponentCharges`,

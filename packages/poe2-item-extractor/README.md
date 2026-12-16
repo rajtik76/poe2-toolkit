@@ -144,7 +144,8 @@ Every field is present on every entry, but which ones carry a value follows from
   heist items. A two-handed base is filed under its one-handed category
   (`Mace` for a Two Hand Mace), as the stash files the two-handed uniques
   (Brain Rattler is a `Mace`; no unique is a `MaceTwoHand`): `twoHanded` tells
-  them apart. Filter gear by it, and group it by slot.
+  them apart. A unique the stash ever files under `SwordTwoHand`, `AxeTwoHand`
+  or `MaceTwoHand` gets the one-handed category too. Filter gear by it, and group it by slot.
 - **`classLabel` is the class as the game's item tooltip names it**, singular
   (`ItemClassCategories.Text` of the class): `Quarterstaff`, `One Hand Mace`,
   `Body Armour`. Where the game links it to a keyword popup, `classLabelMarkup`
