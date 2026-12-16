@@ -179,6 +179,22 @@ describe('buildRunes', () => {
     });
   });
 
+  it('gives a slot with bonded stats only no entry in effectStats', async () => {
+    // Rune of Memory with a second category that has bonded effects and no effects of its own.
+    const tables: Record<string, TableRow[]> = {
+      ...TABLES,
+      SoulCoreStats: [...TABLES.SoulCoreStats!, { SoulCore: 4, StatCategory: 1, Stats: [], StatsValues: [], BondedStats: [0], BondedStatsValues: [3] }],
+    };
+    const source = { ...fakeSource(), table: (name: string) => Promise.resolve(tables[name] ?? []) };
+    const rune = (await buildRunes(source))['Rune of Memory']!;
+
+    expect(rune.effectStats.map(({ slot }) => slot)).toEqual(['Helmets']);
+    expect(rune.bondedStats).toEqual([
+      { slot: 'Helmets', stats: [{ stat: 'infusion_chance_%', value: 12 }] },
+      { slot: 'Martial Weapon', stats: [{ stat: 'additional_dexterity', value: 3 }] },
+    ]);
+  });
+
   it('treats RequiredLevel 0 as null and strips bbcode from the slot', async () => {
     const runes = await buildRunes(fakeSource());
 
