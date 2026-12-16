@@ -15,6 +15,12 @@ versions follow [Semantic Versioning](https://semver.org/).
   `@poe2-toolkit/ggpk`), to render a mod at the values it rolled with
   `@poe2-toolkit/ggpk/stat-descriptions`. The CLI writes them as
   `stat-descriptions.json`.
+- `canRoll(item, mod)`: whether a mod rolls on an item (its domain and its
+  first matching spawn weight), the join the README showed as code.
+  `gameTier(item, mods, id)`: the tier the game's advanced tooltip (Alt)
+  shows, T1 the best, counted by level among the tiers of the mod's group
+  that roll on the item (#52). Both in the browser-safe subpath
+  `@poe2-toolkit/mod-extractor/rolls`, and in the main entry.
 
 ### Fixed
 

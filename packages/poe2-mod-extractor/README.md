@@ -139,24 +139,37 @@ two vocabularies - the domain (`mod.domain` / `item.modDomain`) and the spawn ta
 (`mod.spawnWeights[].tag` / `item.tags`) - so the compatible mods for an item are a
 pure filter: no lookup tables, no shared code. A mod rolls when it is in the item's
 **domain** *and* the **first** of its `spawnWeights` whose `tag` the item carries has
-a positive weight. Filter on the domain first - many mods carry a positive `default`
+a positive weight. The domain comes first: many mods carry a positive `default`
 weight, so tag-matching alone would let unrelated domains (Monster, Heist, Atlas, ...)
-leak onto every item:
+leak onto every item. `canRoll(item, mod)` is that filter, in the browser-safe
+subpath `@poe2-toolkit/mod-extractor/rolls` (and the main entry):
 
 ```ts
-function compatibleMods(item: { modDomain: string | null; tags: string[] }, mods: ModData): string[] {
-  return Object.entries(mods)
-    .filter(([, mod]) => {
-      if (mod.domain !== item.modDomain) return false;
-      const gate = mod.spawnWeights.find((sw) => sw.tag === 'default' || item.tags.includes(sw.tag));
-      return gate != null && gate.weight > 0;
-    })
-    .map(([id]) => id);
-}
+import { canRoll } from '@poe2-toolkit/mod-extractor/rolls';
+
+const compatible = Object.keys(mods).filter((id) => canRoll(item, mods[id]));
 ```
 
 Flasks and charms live in `domain: "Flask"`, ordinary equipment in `domain: "Item"`,
 so a flask never draws an equipment affix and vice versa.
+
+### The tier the game shows
+
+`tier` counts a mod's ladder from the lowest level, as the ids do
+(`IncreasedMana1` is tier 1). The game's advanced tooltip (Alt) counts the
+other way, T1 the best, and only among the tiers that can roll on the item:
+`gameTier(item, mods, id)` gives that number. It ranks by level, highest
+first, the mods of the same `group`, `domain` and `generationType` that
+`canRoll` on the item. "+11(10-14) to maximum Mana" (`IncreasedMana1`) is T11 on
+a Withered Wand, where eleven mana prefixes roll; "+74(74-80) to maximum
+Energy Shield" (`LocalIncreasedEnergyShield9`) is T3 on a Ceremonial Robe.
+`null` for a mod without a group or one that cannot roll on the item.
+
+```ts
+import { gameTier } from '@poe2-toolkit/mod-extractor/rolls';
+
+gameTier(item, mods, 'IncreasedMana1'); // 11 on a wand
+```
 
 ### `descriptions`: a mod at the values it rolled
 

@@ -10,6 +10,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 
 import { buildMods } from '../src/buildMods';
 import type { ModData } from '../src/buildMods';
+import { gameTier } from '../src/rolls';
 
 const REPO_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 
@@ -82,5 +83,15 @@ describe.skipIf(!available())('mods 1:1 against the deployed golden', () => {
     expect(built.JewelRadiusIncLightningColdToFire?.stats).toEqual([
       'Increases and Reductions to\n Cold and Lightning Damage in Radius are transformed to apply to Fire Damage',
     ]);
+  });
+
+  it("gives the tier the game's advanced tooltip shows, counted among the tiers that roll on the base", () => {
+    // Item-extractor's tags of a Withered Wand and a Ceremonial Robe; the tiers as the game shows them.
+    const wand = { modDomain: 'Item', tags: ['chaos_implicit_skill', 'default', 'no_cold_spell_mods', 'no_fire_spell_mods', 'no_lightning_spell_mods', 'no_physical_spell_mods', 'onehand', 'wand'] };
+    const robe = { modDomain: 'Item', tags: ['armour', 'body_armour', 'default', 'int_armour'] };
+
+    expect(gameTier(wand, built, 'IncreasedMana1')).toBe(11);
+    expect(gameTier(wand, built, 'IncreasedCastSpeed3')).toBe(5);
+    expect(gameTier(robe, built, 'LocalIncreasedEnergyShield9')).toBe(3);
   });
 });

@@ -11,6 +11,9 @@ import type { ModData } from './buildMods.js';
 export { buildModDescriptions, buildMods } from './buildMods.js';
 export type { ModData, Mod, ModRoll, ModSpawnWeight } from './buildMods.js';
 
+export { canRoll, gameTier } from './rolls.js';
+export type { RollItem, RollMod } from './rolls.js';
+
 export { GGPK_COLUMNS, GGPK_TABLES } from './tables.js';
 
 export interface ModBundle {
