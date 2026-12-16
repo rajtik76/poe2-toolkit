@@ -12,6 +12,12 @@ versions follow [Semantic Versioning](https://semver.org/).
   item tooltips, #40) draws both lines in the header made for two: a rare's
   name over its base. `--poe2-tooltip-header-double-height` (`64px`) sizes it.
 
+### Fixed
+
+- A header or tab drawn in three parts showed a thin dark line where a cap
+  meets the middle strip, at a zoom that leaves a cap's width at a part of a
+  pixel. The strip now runs a pixel under each cap, drawn over it.
+
 ## [0.3.2] - 2026-12-15
 
 ### Changed

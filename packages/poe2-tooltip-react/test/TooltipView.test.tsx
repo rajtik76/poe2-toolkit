@@ -321,6 +321,9 @@ describe('TooltipView', () => {
       '/art/notable-right.png',
     ]);
     expect(q('.poe2-tooltip__header div').style.backgroundImage).toBe('url("/art/notable-middle.png")');
+    // The strip runs a pixel under each cap, which is drawn over it: no seam at a scale that leaves a part of a pixel.
+    expect(q('.poe2-tooltip__header div').style.margin).toBe('0px -1px');
+    expect([...host.querySelectorAll<HTMLElement>('.poe2-tooltip__header > img')].map((img) => img.style.zIndex)).toEqual(['1', '1']);
     expect(q('.poe2-tooltip__title').textContent).toBe('Heavy Blow');
     expect(q('.poe2-tooltip__title').style.fontSize).toBe('var(--poe2-tooltip-title-size, 1.2em)');
   });

@@ -253,11 +253,11 @@ function Tabs({
               style={index === shown ? TAB : { ...TAB, ...TAB_CLOSED }}
               onClick={() => setOpen(index)}
             >
-              {frame && <img aria-hidden alt="" src={artUrl(frame.left)} style={TAB_CAP} />}
-              <span style={frame ? { ...TAB_LABEL, backgroundImage: `url("${artUrl(frame.middle)}")` } : TAB_LABEL}>
+              {frame && <img aria-hidden alt="" src={artUrl(frame.left)} style={CAP} />}
+              <span style={frame ? { ...TAB_LABEL, ...UNDER_CAPS, backgroundImage: `url("${artUrl(frame.middle)}")` } : TAB_LABEL}>
                 <LineView line={item.label} data={data} artUrl={artUrl} />
               </span>
-              {frame && <img aria-hidden alt="" src={artUrl(frame.right)} style={TAB_CAP} />}
+              {frame && <img aria-hidden alt="" src={artUrl(frame.right)} style={CAP} />}
             </button>
           );
         })}
@@ -566,9 +566,17 @@ const TWO_LINES: CSSProperties = { flexDirection: 'column', lineHeight: 1.15 };
 
 const PLAIN_HEADER: CSSProperties = { padding: '0.5em 1em 0' };
 
-const CAP: CSSProperties = { height: '100%', width: 'auto', flexShrink: 0 };
+/**
+ * A cap of a three-part header or tab, drawn over the strip between the caps: scaled, a cap's width comes out at a part of
+ * a pixel, and the seam would show the dark under it as a thin line.
+ */
+const CAP: CSSProperties = { height: '100%', width: 'auto', flexShrink: 0, position: 'relative', zIndex: 1 };
+
+/** The middle strip reaches a pixel under each cap, so no seam is left between them at any scale. */
+const UNDER_CAPS: CSSProperties = { margin: '0 -1px' };
 
 const MIDDLE: CSSProperties = {
+  ...UNDER_CAPS,
   flex: 1,
   display: 'flex',
   alignItems: 'center',
@@ -769,8 +777,6 @@ const TAB: CSSProperties = {
 const TAB_CLOSED: CSSProperties = { opacity: 'var(--poe2-tooltip-tab-closed-opacity, 0.65)' as unknown as number };
 
 /** The left and right corner, as tall as the tab at their own proportions. */
-
-const TAB_CAP: CSSProperties = { height: '100%', width: 'auto', flexShrink: 0 };
 
 const TAB_LABEL: CSSProperties = {
   display: 'flex',
