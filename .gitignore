@@ -21,3 +21,6 @@ coverage
 **/*.csd
 **/*.psg
 
+
+# The explorer test writes its Code tab samples here to type-check them, and removes them after.
+/apps/explorer/.code-samples/

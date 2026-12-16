@@ -16,15 +16,18 @@ const tooltip = buildTooltip({ kind: 'node', node }, tooltipData); // Tooltip`;
 
       return `// The gem's three entries under its key; no level spans the gem's levels
 const { data: gemData, icons: gemIcons } = await extractGems(source); // its hover image is in gemIcons
+const gem = gemData.gems[${key}]!; // undefined for a key the data lacks
+const scaling = gemData.scaling[${key}]; // a gem without levels has none
+const requirement = gemData.requirements[${key}];
 const tooltip = buildTooltip(
-  { kind: 'gem', gem: gemData.gems[${key}], scaling: gemData.scaling[${key}], requirement: gemData.requirements[${key}]${level} },
+  { kind: 'gem', gem, ...(scaling && { scaling }), ...(requirement && { requirement })${level} },
   tooltipData,
 ); // Tooltip
 
 // A support gem's boxes under it ("Supportable Skills"): the player's skills, split by gem-extractor
 // import { panelSkill, supportPanel } from '@poe2-toolkit/gem-extractor/skill-types';
 // const skills = build.map(({ gem, supports }) => panelSkill(gemData, gem, supports)!); // build: each skill gem's key and its supports' keys
-// buildTooltip({ kind: 'gem', gem: gemData.gems[${key}], scaling: gemData.scaling[${key}], supportPanel: supportPanel(gemData.gems[${key}].supportRule!, skills) }, tooltipData);`;
+// buildTooltip({ kind: 'gem', gem, ...(scaling && { scaling }), supportPanel: supportPanel(gem.supportRule!, skills) }, tooltipData);`;
     }
     case 'augment': {
       const name = JSON.stringify(pick.name);
@@ -34,7 +37,7 @@ const tooltip = buildTooltip(
       return `// The augment's entry under its name; socketed shows it as in an item's socket (with its slots, their lines only),
 // bonded adds its bonded effects
 const runes = await buildRunes(source);
-const tooltip = buildTooltip({ kind: 'augment', name: ${name}, augment: runes[${name}]${options} }, tooltipData); // Tooltip`;
+const tooltip = buildTooltip({ kind: 'augment', name: ${name}, augment: runes[${name}]!${options} }, tooltipData); // Tooltip`;
     }
     case 'item': {
       const name = JSON.stringify(pick.name);
@@ -43,7 +46,7 @@ const tooltip = buildTooltip({ kind: 'augment', name: ${name}, augment: runes[${
       return `// The item's entry under its name, and the mods to look its implicits up in; descriptions write a mod at its values
 const { data: items, icons: itemIcons } = await extractItems(source); // itemIcons: the items' and their granted skills'
 const { data: mods, descriptions, ladders } = await extractMods(source);
-const tooltip = buildTooltip({ kind: 'item', name: ${name}, item: items[${name}], mods, descriptions${options} }, tooltipData); // Tooltip
+const tooltip = buildTooltip({ kind: 'item', name: ${name}, item: items[${name}]!, mods, descriptions${options} }, tooltipData); // Tooltip
 
 // A rolled item: its mods with the values they rolled, the tiers of the advanced view counted over the ladders;
 // in the component, advanced: pin.frozen switches to it while Alt is held, as the game does

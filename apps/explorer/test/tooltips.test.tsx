@@ -187,10 +187,10 @@ describe('augment tooltips', () => {
     );
     expect(both.input).toMatchObject({ socketed: true, bonded: true });
     expect(tooltipCode({ kind: 'augment', name: 'Desert Rune', socketed: true, bonded: true, slot: null }, '1.0.0.3.3')).toContain(
-      'augment: runes["Desert Rune"], socketed: true, bonded: true }',
+      'augment: runes["Desert Rune"]!, socketed: true, bonded: true }',
     );
     expect(tooltipCode({ kind: 'augment', name: 'Desert Rune', socketed: false, bonded: false, slot: null }, '1.0.0.3.3')).toContain(
-      'buildTooltip({ kind: \'augment\', name: "Desert Rune", augment: runes["Desert Rune"] }, tooltipData)',
+      'buildTooltip({ kind: \'augment\', name: "Desert Rune", augment: runes["Desert Rune"]! }, tooltipData)',
     );
   });
 
@@ -356,8 +356,8 @@ describe('item tooltips', () => {
 
     expect(code).toContain("import { extractItems, GGPK_COLUMNS as ITEM_COLUMNS } from '@poe2-toolkit/item-extractor';");
     expect(code).toContain('[...TOOLTIP_COLUMNS, ...ITEM_COLUMNS, ...MOD_COLUMNS]');
-    expect(code).toContain('item: items["Heavy Belt"], mods, descriptions, advanced: true, quality: 20 }, tooltipData)');
-    expect(tooltipCode(pickOf('Heavy Belt'), '1.0.0.3.3')).toContain('item: items["Heavy Belt"], mods, descriptions }, tooltipData)');
+    expect(code).toContain('item: items["Heavy Belt"]!, mods, descriptions, advanced: true, quality: 20 }, tooltipData)');
+    expect(tooltipCode(pickOf('Heavy Belt'), '1.0.0.3.3')).toContain('item: items["Heavy Belt"]!, mods, descriptions }, tooltipData)');
   });
 
   it('refuses items or mods that are not what the extractors write', async () => {

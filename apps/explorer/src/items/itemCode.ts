@@ -25,11 +25,11 @@ ${sourceSetup(patch, '[...ITEM_COLUMNS, ...MOD_COLUMNS, ...TOOLTIP_COLUMNS]')}
 const { data: items } = await extractItems(source);
 const { data: mods, descriptions, ladders } = await extractMods(source);
 const { data: tooltipData } = await extractTooltips(source);
-const item = items[${name}]; // item.gearCategory: its slot, the sheet's filter
+const item = items[${name}]!; // undefined for a name the data lacks; item.gearCategory: its slot, the sheet's filter
 
 // The mods that can still go on it, by the game's rules, each with its tier and the weight it rolls with
 const options = addableMods(item, mods, [${pick.mods.map(({ id }) => JSON.stringify(id)).join(', ')}], { rarity: '${pick.rarity === 'normal' ? 'rare' : pick.rarity}', itemLevel: ${pick.itemLevel} });
-const offered = options.map((id) => ({ id, tier: gameTier(item, ladders, id), weight: spawnWeight(item, mods[id]) }));
+const offered = options.map((id) => ({ id, tier: gameTier(item, ladders, id), weight: spawnWeight(item, mods[id]!) }));
 
 // Core: the tooltip as data; advanced: pin.frozen in a component switches to the Alt view while Alt is held
 const tooltip = buildTooltip(

@@ -49,12 +49,12 @@ export function gemCode(key: string, gem: Gem, level: number, hasRequirement: bo
     ? `
 
 // Path of Building's requirement formula, which the curve comes from
-gemStatRequirement(at.requiredLevel, gem.req.${attribute}, gem.kind === 'support'); // at.${attribute}`
+gemStatRequirement(at!.requiredLevel, gem.req.${attribute}, gem.kind === 'support'); // at.${attribute}, the curve has this level`
     : '';
 
   return `${HEAD(patch)}
 
-const gem = data.gems[${id}]; // Gem
+const gem = data.gems[${id}]!; // Gem; undefined for a key the data lacks
 const requirement = data.requirements[${id}]; // GemRequirement
 const scaling = data.scaling[${id}]; // GemScaling
 

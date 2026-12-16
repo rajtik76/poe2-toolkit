@@ -1,0 +1,74 @@
+// @vitest-environment node
+/**
+ * The code each sheet's Code tab shows compiles as it stands, under the strictest settings an app has (indexed access
+ * that may be undefined, optional properties that take no undefined). Each sample is written next to the explorer, where
+ * the toolkit's packages resolve, and type-checked against their built declarations: `npm run build` first.
+ */
+
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import ts from 'typescript';
+import { afterAll, describe, expect, it } from 'vitest';
+import { classCode } from '../src/classes/classCode';
+import { bundleCode, gemCode } from '../src/gems/gemCode';
+import { itemCode } from '../src/items/itemCode';
+import { NO_ITEM } from '../src/items/urlState';
+import { tooltipCode } from '../src/tooltips/tooltipCode';
+import { codeSample } from '../src/tree/codeSample';
+import { gemsJson } from './gemFixture';
+
+const DIR = fileURLToPath(new URL('../.code-samples/', import.meta.url));
+const PATCH = '1.0.0.3.3';
+
+const SAMPLES: Record<string, string> = {
+  'tree-node.tsx': codeSample(53294, PATCH, { classId: 1, allocated: [53294] }, true),
+  'class-hub.tsx': classCode({ kind: 'hub' }, 1, PATCH),
+  'class-class.tsx': classCode({ kind: 'class', classId: 1 }, 1, PATCH),
+  'class-ascendancy.tsx': classCode({ kind: 'ascendancy', classId: 1, ascendancy: 'Deadeye' }, 1, PATCH),
+  'gem-bundle.tsx': bundleCode(PATCH),
+  ...Object.fromEntries(Object.entries(gemsJson()).flatMap(([key, gem], i) => [[`gem-${i}.tsx`, gemCode(key, gem, 1, i % 2 === 0, PATCH)]])),
+  'tooltip-node.tsx': tooltipCode({ kind: 'node', skill: 53294 }, PATCH),
+  'tooltip-keyword.tsx': tooltipCode({ kind: 'keyword', id: 'Ignite' }, PATCH),
+  'tooltip-gem.tsx': tooltipCode({ kind: 'gem', key: 'SkillGemFireball', level: 5 }, PATCH),
+  'tooltip-gem-range.tsx': tooltipCode({ kind: 'gem', key: 'SkillGemFireball', level: null }, PATCH),
+  'tooltip-augment.tsx': tooltipCode({ kind: 'augment', name: 'Desert Rune', socketed: true, bonded: true, slot: 'Armour' }, PATCH),
+  'tooltip-item.tsx': tooltipCode({ kind: 'item', name: 'Sigil Crest Shield', advanced: true, quality: 20 }, PATCH),
+  'item-normal.tsx': itemCode({ ...NO_ITEM, item: 'Heavy Belt' }, PATCH),
+  'item-rare.tsx': itemCode({ ...NO_ITEM, item: 'Withered Wand', rarity: 'rare', mods: [{ id: 'IncreasedMana1', values: [11] }], advanced: true, quality: 20 }, PATCH),
+};
+
+afterAll(() => rmSync(DIR, { recursive: true, force: true }));
+
+describe('the Code tab of every sheet', () => {
+  it('compiles as it stands, under strict settings', () => {
+    rmSync(DIR, { recursive: true, force: true });
+    mkdirSync(DIR, { recursive: true });
+    writeFileSync(join(DIR, 'package.json'), '{ "type": "module" }\n');
+
+    for (const [name, code] of Object.entries(SAMPLES)) {
+      writeFileSync(join(DIR, name), code);
+    }
+
+    const program = ts.createProgram(
+      Object.keys(SAMPLES).map((name) => join(DIR, name)),
+      {
+        target: ts.ScriptTarget.ES2022,
+        module: ts.ModuleKind.NodeNext,
+        moduleResolution: ts.ModuleResolutionKind.NodeNext,
+        jsx: ts.JsxEmit.ReactJSX,
+        strict: true,
+        noUncheckedIndexedAccess: true,
+        exactOptionalPropertyTypes: true,
+        skipLibCheck: true,
+        noEmit: true,
+        types: ['node'],
+      },
+    );
+    const errors = ts
+      .getPreEmitDiagnostics(program)
+      .map((diagnostic) => `${diagnostic.file?.fileName.split('/').at(-1)}: ${ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n')}`);
+
+    expect(errors).toEqual([]);
+  }, 60_000);
+});

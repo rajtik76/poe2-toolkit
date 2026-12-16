@@ -48,7 +48,7 @@ const scene = buildScene(data, { allocation: { classId: ${classId}, ascendId: ${
 
 const cls = data.classes.find((c) => c.id === ${classId})!;
 const asc = cls.ascendancies.find((a) => a.id === ${id})!; // AscendancyDef
-raw.classes[${classId}].ascendancies.find((a) => a.id === asc.internalId); // its ExportClass entry
+raw.classes[${classId}]!.ascendancies.find((a) => a.id === asc.internalId); // its ExportClass entry
 ascendancyDiscOwner(scene, ${id}); // whose disc and nodes it plays on
 ascendancyOffset(scene, ${id}); // the shift that moves that disc into the hub
 hubArt(data, ${classId}, ${id}); // HubArt: its portrait and both rings`;
