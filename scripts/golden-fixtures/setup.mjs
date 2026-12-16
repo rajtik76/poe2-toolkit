@@ -7,6 +7,7 @@
 //   node scripts/golden-fixtures/setup.mjs --tables-from @poe2-toolkit/tree-extractor   # only the tables it reads
 //   node scripts/golden-fixtures/setup.mjs --tables-from @poe2-toolkit/tree-extractor,@poe2-toolkit/gem-extractor
 //   node scripts/golden-fixtures/setup.mjs --prune-cache   # drop the bundles of every other patch
+//   node scripts/golden-fixtures/setup.mjs --refresh-schema   # decode again with the latest table schema
 //
 // Env paths the suites read (defaults already match, see docs/GOLDEN_FIXTURES.md):
 //   POE2_GGPK_EXTRACT, POE2_DATA_GOLDEN, POE2_TREE_GOLDEN, POE2_TREE_DATA
@@ -43,6 +44,8 @@ const patchOverride = patchFlagIndex >= 0 ? args[patchFlagIndex + 1] : undefined
 const manifest = JSON.parse(readFileSync(join(SCRIPT_DIR, 'config.json'), 'utf8'));
 const pinned = patchOverride || manifest.patch || 'latest';
 const pruneCache = args.includes('--prune-cache');
+// The schema a patch was first decoded with stays in its bundle cache; this replaces it and decodes the tables again.
+const refreshSchema = args.includes('--refresh-schema');
 const tablesFromIndex = args.indexOf('--tables-from');
 const tablesFrom = tablesFromIndex >= 0 ? args[tablesFromIndex + 1]?.split(',') : undefined;
 
@@ -116,7 +119,7 @@ function tablesReady() {
 const extractTablesDir = join(EXTRACT_DIR, 'tables/English');
 const extractCacheDir = join(EXTRACT_DIR, '.cache');
 
-if (tablesReady()) {
+if (!refreshSchema && tablesReady()) {
   console.log(`Extract already present for patch ${patch}, skipping table export.`);
 } else {
   const { exportTables } = await built('@poe2-toolkit/ggpk');
@@ -124,13 +127,18 @@ if (tablesReady()) {
   const configPath = join(EXTRACT_DIR, 'config.json');
 
   console.log(`\n▶ export GGPK tables for patch ${patch}`);
-  // The config goes first and comes back last: while the tables are being replaced nothing says what they are, so a
-  // run that fails half way is never taken for a finished extract, of this patch or of the one before.
+  // Decoded beside the extract first: a run that fails (no network for the schema, a column the schema lacks) leaves the
+  // extract there as it was, its config still saying what it is.
+  const freshTablesDir = `${extractTablesDir}.new`;
+  rmSync(freshTablesDir, { recursive: true, force: true });
+  const { schemaCreatedAt } = await exportTables({ patch, tables, tablesDir: freshTablesDir, cacheDir: extractCacheDir, refreshSchema });
+  // The config goes first and comes back last: while the tables are being swapped nothing says what they are, so a run
+  // stopped in between is never taken for a finished extract. Tables of another patch do not stay beside the new ones.
   rmSync(configPath, { force: true });
-  // Tables of another patch must not stay beside the new ones either.
   rmSync(extractTablesDir, { recursive: true, force: true });
-  await exportTables({ patch, tables, tablesDir: extractTablesDir, cacheDir: extractCacheDir });
-  writeFileSync(`${configPath}.tmp`, JSON.stringify({ patch, tables }, null, 2));
+  renameSync(freshTablesDir, extractTablesDir);
+  // Which dat-schema build decoded the tables: two exports of one patch differ only when this does.
+  writeFileSync(`${configPath}.tmp`, JSON.stringify({ patch, schemaCreatedAt, tables }, null, 2));
   renameSync(`${configPath}.tmp`, configPath);
 }
 
