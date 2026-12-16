@@ -392,6 +392,13 @@ augment raises the level requirement to the level it requires, a prefix or a
 suffix to four fifths of its level; an implicit or a unique's mod does not
 raise it, as Path of Building counts it.
 
+Give the item's slots (`augmentSlots`, as the augments' lines name them: the
+keys of rune-extractor's `slotClasses`). The game's data does not tie every slot
+to item classes ("Martial Weapon", "Armour" and "All Equipment" list none), so
+the tooltip cannot tell them from the item. Without them, each augment's lines
+show with their slot ("Martial Weapon: Adds 7 to 11 Fire Damage"), and only a
+line that names no slot applies to the properties.
+
 Not shown, as the game shows none of them in this view: the item level, the
 weapon range, a belt's charm slots as a row (they are its implicit "Has 2
 Charm Slots"), a skill granted only in the off hand (`offHandOnly`, a one hand

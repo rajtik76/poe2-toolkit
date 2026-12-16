@@ -306,13 +306,18 @@ function sumStats(stats: readonly { stat: string; value: number }[]): Map<string
 
 /**
  * The socketed augments' lines, as the game writes them on an item: without their slot, the stats of every augment
- * summed by stat (two Greater Iron Runes are one "36% increased Armour, Evasion and Energy Shield"), the bonded ones
- * after the game's "Bonded:" label. Where that cannot be written (no descriptions, an augment of an older rune-extractor,
- * a stat the descriptions lack), each augment's own lines without their slot.
+ * for the item's slots summed by stat (two Greater Iron Runes are one "36% increased Armour, Evasion and Energy
+ * Shield"), the bonded ones after the game's "Bonded:" label. Where that cannot be written (no descriptions, an augment
+ * of an older rune-extractor, a stat the descriptions lack), each augment's own lines without their slot. Without the
+ * item's slots (`augmentSlots`), each augment's lines with their slot, as nothing says which of them the item takes.
  */
 function augmentLines(input: ItemTooltipInput, index: StatIndex | null, data: TooltipData): string[] {
   const augments = input.augments ?? [];
   const slots = input.augmentSlots ?? null;
+
+  if (slots === null) {
+    return augments.flatMap(({ augment, bonded = false }) => socketedLines(augment, null, bonded, data));
+  }
 
   if (index !== null && augments.every(({ augment }) => augment.effectStats && augment.bondedStats)) {
     const effects = written(index, sumStats(augments.flatMap(({ augment }) => slotStats(augment.effectStats!, slots))));

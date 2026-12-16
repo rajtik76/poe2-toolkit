@@ -67,6 +67,10 @@ versions follow [Semantic Versioning](https://semver.org/).
   lines (the description file's), not after them: a base's "Has (1-3) Charm
   Slots" before its "(20-30)% increased Stun Threshold", as the game lists
   them. A range the descriptions do not know comes last.
+- Without `augmentSlots`, a socketed augment's lines show with their slot and
+  only a line that names no slot applies to the properties: nothing says
+  which of a rune's weapon and armour lines the item takes, and the game's
+  data ties "Martial Weapon", "Armour" and "All Equipment" to no item class.
 - The level requirement counts a prefix's and a suffix's level only, as Path
   of Building does: a base's implicit and a unique's mod do not raise it
   (Pearlescent Amulet requires level 8, not 30).

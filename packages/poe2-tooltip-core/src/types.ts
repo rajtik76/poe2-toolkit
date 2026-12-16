@@ -380,8 +380,9 @@ export interface ItemTooltipInput {
    */
   augments?: readonly TooltipItemAugment[];
   /**
-   * The item's slots as the augments' lines name them (`AugmentSocket.slots`): only their lines show. Without it, every
-   * line of a socketed augment shows.
+   * The item's slots as the augments' lines name them (`AugmentSocket.slots`): only their lines show, summed, and apply
+   * to the properties. Without it, nothing says which lines the item takes: each line shows with its slot, and only a
+   * line that names no slot applies.
    */
   augmentSlots?: readonly string[];
 }
