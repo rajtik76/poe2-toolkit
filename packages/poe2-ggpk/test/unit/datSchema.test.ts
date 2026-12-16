@@ -146,6 +146,11 @@ describe('tableColumns', () => {
     const schema = schemaOf(
       { name: 'PassiveSkills', validFor: POE2, columns: columns(73, { 50: column(null, 'bool'), 72: column(null, 'foreignrow') }) },
       { name: 'QuestStaticRewards', validFor: POE2, columns: columns(2, {}) },
+      {
+        name: 'CharacterSkillDisplayMods',
+        validFor: POE2,
+        columns: [column(null, 'foreignrow'), column('SkillGem', 'foreignrow'), column(null, 'bool')],
+      },
     );
     const passives = tableColumns(schema, 'PassiveSkills');
 
@@ -153,6 +158,11 @@ describe('tableColumns', () => {
     expect(passives[72]).toEqual(column('GrantedItem', 'foreignrow'));
     expect(passives.filter((entry) => entry.name)).toHaveLength(2);
     expect(tableColumns(schema, 'QuestStaticRewards')).toEqual([column(null, 'i32'), column('WeaponPassives', 'i32')]);
+    expect(tableColumns(schema, 'CharacterSkillDisplayMods')).toEqual([
+      column('Mod', 'foreignrow'),
+      column('SkillGem', 'foreignrow'),
+      column('OffHandOnly', 'bool'),
+    ]);
   });
 
   it('leaves a column alone once the schema names it, or when it is no longer the one meant', () => {

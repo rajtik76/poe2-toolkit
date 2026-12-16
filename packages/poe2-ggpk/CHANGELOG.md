@@ -21,6 +21,9 @@ All notable changes to `@poe2-toolkit/ggpk` are documented here. Format follows
   (`renderBlock`, `renderRange`, `mergeRangeLine`, `blockStats`,
   `buildStatIndex`, `csdInclude`) and the two above, with nothing node-only
   behind it.
+- `CharacterSkillDisplayMods.Mod` and `CharacterSkillDisplayMods.OffHandOnly`
+  named while dat-schema leaves them unnamed (poe-tool-dev/dat-schema#272):
+  the display mod of a shield, a sword or a spear and the skill it grants.
 
 ### Fixed
 

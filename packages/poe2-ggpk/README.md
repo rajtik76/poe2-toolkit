@@ -179,9 +179,10 @@ nothing the next one would take as current.
   the kept one only once every table has decoded with it, so a build that
   does not fit the patch never replaces one that does. When a table fails to
   decode with the kept schema, the error gives its date and says to refresh.
-  Three columns the toolkit reads have no name there and get one
-  here: `PassiveSkills.ApplyToArmour`, `PassiveSkills.GrantedItem` and
-  `QuestStaticRewards.WeaponPassives`.
+  Five columns the toolkit reads have no name there and get one
+  here: `PassiveSkills.ApplyToArmour`, `PassiveSkills.GrantedItem`,
+  `QuestStaticRewards.WeaponPassives`, `CharacterSkillDisplayMods.Mod` and
+  `CharacterSkillDisplayMods.OffHandOnly`.
 - A file is moved in whole or not at all, so a reader never finds half a table.
 - Two exports into one folder at the same time are not supported.
 - It throws when the patch or the schema has no such table, when a listed
