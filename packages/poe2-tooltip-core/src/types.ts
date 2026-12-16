@@ -439,7 +439,7 @@ export interface TooltipModRung {
   group: string | null;
   level: number;
   tier: number | null;
-  spawnWeights: { tag: string; weight: number }[];
+  spawnWeights: readonly { tag: string; weight: number }[];
 }
 
 /** A skill a base grants: item-extractor's `ItemGrantedSkill`. */
