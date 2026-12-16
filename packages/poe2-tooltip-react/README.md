@@ -164,6 +164,7 @@ from its own stylesheet, without a prop:
 | `--poe2-tooltip-font` | `serif`. The game's face is Fontin (titles in Fontin SmallCaps); its files are licensed, so the toolkit names it and never ships it |
 | `--poe2-tooltip-background` | `rgba(0, 0, 0, 0.85)` |
 | `--poe2-tooltip-header-height` | `44px`, half the art's 88 |
+| `--poe2-tooltip-header-double-height` | `64px`, the header of a two-line title: a rare item's name over its base |
 | `--poe2-tooltip-popup-width` | `28em`, the widest a keyword popup gets; never wider than the window, less 8px each side |
 | `--poe2-tooltip-popup-gap` | `4px` between a keyword popup and its word |
 | `--poe2-tooltip-popup-background` | `#000`: a popup covers the tooltip's own text, and a nested one another popup's, so it is opaque |
@@ -180,14 +181,15 @@ from its own stylesheet, without a prop:
 | `--poe2-tooltip-panel-stripe` | `#161616`, every other row of a box, as the game shades it |
 | `--poe2-tooltip-border-outset` | `13px`, how far a gem tooltip's frame (its shadow) reaches past the tooltip |
 
-The root carries `data-frame` (`normal`, `notable`, `keystone`, `jewel`, `gem`),
+The root carries `data-frame` (`normal`, `notable`, `keystone`, `jewel`, `gem`, `item`),
 so a stylesheet can size a notable's title as the game does. The parts have class
 names: `poe2-tooltip__header`, `__title`, `__subtitle`, `__icon`, `__anointment`,
 `__pin`, `__body`, `__section`, `__line`, `__gap`, `__separator`, `__tabs`,
 `__tablist`, `__tab`, `__tabpanel`, `__image` (an inline image in a line),
 `__keyword`, `__popup`, `__anointment-name`, `__panels`, `__panel`,
 `__panel-box`, `__panel-title`, `__panel-row`, `__panel-granted`, `__border`.
-The game sets a gem's and an item's tooltip (an augment's, `data-frame=item`)
+A rare's or a unique's name over its base is the title and the subtitle, both in the
+header art made for two lines. The game sets a gem's and an item's tooltip (`data-frame=item`, an augment's too)
 in Fontin SmallCaps throughout; set `--poe2-tooltip-font` for `[data-frame=gem]`
 and `[data-frame=item]` to match it.
 

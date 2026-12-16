@@ -325,6 +325,18 @@ describe('TooltipView', () => {
     expect(q('.poe2-tooltip__title').style.fontSize).toBe('var(--poe2-tooltip-title-size, 1.2em)');
   });
 
+  it("draws an item's two-line title in the header made for two: a rare's name over its base", () => {
+    render({ ...NODE, frame: 'item', anointment: [], header: header('rare'), title: [{ text: 'Doom Visage', colour: '#ffe157' }], subtitle: [{ text: 'Hooded Mask', colour: '#ffe157' }] });
+
+    expect(q('.poe2-tooltip__header').style.height).toBe('var(--poe2-tooltip-header-double-height, 64px)');
+    expect(q('.poe2-tooltip__header div').style.flexDirection).toBe('column');
+    expect([...host.querySelectorAll('.poe2-tooltip__header .poe2-tooltip__title')].map((title) => title.textContent)).toEqual([
+      'Doom Visage',
+      'Hooded Mask',
+    ]);
+    expect(q('.poe2-tooltip__subtitle').textContent).toBe('Hooded Mask');
+  });
+
   it('shows the anointment items by the title, named on hover', () => {
     render(NODE);
 

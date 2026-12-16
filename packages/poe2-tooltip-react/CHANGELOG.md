@@ -4,6 +4,14 @@ All notable changes to `@poe2-toolkit/tooltip-react` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- A tooltip with a `subtitle` and header art (an item's, from tooltip-core's
+  item tooltips, #40) draws both lines in the header made for two: a rare's
+  name over its base. `--poe2-tooltip-header-double-height` (`64px`) sizes it.
+
 ## [0.3.2] - 2026-12-15
 
 ### Changed

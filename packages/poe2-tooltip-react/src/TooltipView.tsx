@@ -7,6 +7,7 @@
  * Every visual choice reads a CSS variable first, so an app restyles it from its own stylesheet:
  * `--poe2-tooltip-colour-<tag>` (one per colour of `TooltipData.colours`), `--poe2-tooltip-font`,
  * `--poe2-tooltip-background`, `--poe2-tooltip-background-size`, `--poe2-tooltip-header-height`,
+ * `--poe2-tooltip-header-double-height`,
  * `--poe2-tooltip-separator-height`, `--poe2-tooltip-max-width`, `--poe2-tooltip-icon-size`, `--poe2-tooltip-tab-height`,
  * `--poe2-tooltip-tab-line-height`, `--poe2-tooltip-tab-closed-opacity`, `--poe2-tooltip-popup-width`,
  * `--poe2-tooltip-panel-border`, `--poe2-tooltip-panel-stripe`, `--poe2-tooltip-border-outset`.
@@ -395,11 +396,20 @@ function Header({ tooltip, data, artUrl }: { tooltip: Tooltip; data: TooltipData
   }
 
   const { left, middle, right } = tooltip.header;
+  // A second line under the title, in the header made for two: a rare item's base under its name.
+  const second = tooltip.subtitle && (
+    <div className="poe2-tooltip__title poe2-tooltip__subtitle" style={TITLE}>
+      <LineView line={tooltip.subtitle} data={data} artUrl={artUrl} />
+    </div>
+  );
 
   return (
-    <div className="poe2-tooltip__header" style={HEADER}>
+    <div className="poe2-tooltip__header" style={second ? DOUBLE_HEADER : HEADER}>
       <img aria-hidden alt="" src={artUrl(left)} style={CAP} />
-      <div style={{ ...MIDDLE, backgroundImage: `url("${artUrl(middle)}")` }}>{title}</div>
+      <div style={{ ...MIDDLE, ...(second && TWO_LINES), backgroundImage: `url("${artUrl(middle)}")` }}>
+        {title}
+        {second}
+      </div>
       <img aria-hidden alt="" src={artUrl(right)} style={CAP} />
     </div>
   );
@@ -548,6 +558,11 @@ const PIN: CSSProperties = {
 const PIN_ICON: CSSProperties = { width: '83%', height: '83%' };
 
 const HEADER: CSSProperties = { display: 'flex', height: 'var(--poe2-tooltip-header-height, 44px)' };
+
+/** The header made for a two-line title: a rare's or a unique's name over its base. */
+const DOUBLE_HEADER: CSSProperties = { display: 'flex', height: 'var(--poe2-tooltip-header-double-height, 64px)' };
+
+const TWO_LINES: CSSProperties = { flexDirection: 'column', lineHeight: 1.15 };
 
 const PLAIN_HEADER: CSSProperties = { padding: '0.5em 1em 0' };
 
@@ -754,6 +769,7 @@ const TAB: CSSProperties = {
 const TAB_CLOSED: CSSProperties = { opacity: 'var(--poe2-tooltip-tab-closed-opacity, 0.65)' as unknown as number };
 
 /** The left and right corner, as tall as the tab at their own proportions. */
+
 const TAB_CAP: CSSProperties = { height: '100%', width: 'auto', flexShrink: 0 };
 
 const TAB_LABEL: CSSProperties = {
