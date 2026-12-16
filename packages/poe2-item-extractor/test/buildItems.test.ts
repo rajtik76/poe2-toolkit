@@ -435,6 +435,18 @@ describe('buildItemIcons', () => {
     expect(report.missing).toBe(16);
   });
 
+  it("decodes the icon of each skill an item grants, as its tooltip draws it, once", async () => {
+    const skill = { gem: 'G', name: 'Raise Shield', icon: 'Art/2DArt/SkillIcons/Block.dds', maxLevel: 20, source: 'implicit', offHandOnly: false } as const;
+    const data = {
+      'Crest Shield': { icon: null, grantedSkills: [skill] },
+      'Other Shield': { icon: null, grantedSkills: [skill, { ...skill, icon: null }] },
+    } as unknown as Parameters<typeof buildItemIcons>[1];
+    const { icons, report } = await buildItemIcons(fakeSource({ 'Art/2DArt/SkillIcons/Block.dds': px() }), data);
+
+    expect(Object.keys(icons)).toEqual(['Art/2DArt/SkillIcons/Block.png']);
+    expect(report.packed).toBe(1);
+  });
+
   it('composites a flask sheet: fill (frame 2) over the glass-and-cap container (frame 0)', async () => {
     // A 3x2 "sheet" of three 1px-wide layer frames.
     const width = 3;
@@ -458,7 +470,7 @@ describe('buildItemIcons', () => {
       file: () => Promise.resolve(null),
       dds: () => Promise.resolve({ width, height, rgba }),
     };
-    const data = { 'Lesser Life Flask': { icon: flaskPath } } as unknown as Parameters<typeof buildItemIcons>[1];
+    const data = { 'Lesser Life Flask': { icon: flaskPath, grantedSkills: [] } } as unknown as Parameters<typeof buildItemIcons>[1];
 
     const { icons } = await buildItemIcons(source, data);
     const decoded = decodePng(icons['Art/2DItems/Flasks/Basetypes/FlaskLife01.png']!);
@@ -478,7 +490,7 @@ describe('buildItemIcons', () => {
       file: () => Promise.resolve(null),
       dds: () => Promise.resolve(charm()),
     };
-    const data = { 'Ruby Charm': { icon: 'Art/2DItems/Charms/Basetypes/RubyCharm.dds' } } as unknown as Parameters<typeof buildItemIcons>[1];
+    const data = { 'Ruby Charm': { icon: 'Art/2DItems/Charms/Basetypes/RubyCharm.dds', grantedSkills: [] } } as unknown as Parameters<typeof buildItemIcons>[1];
 
     const { icons } = await buildItemIcons(source, data);
     const decoded = decodePng(icons['Art/2DItems/Charms/Basetypes/RubyCharm.png']!);

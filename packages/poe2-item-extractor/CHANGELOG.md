@@ -25,7 +25,8 @@ versions follow [Semantic Versioning](https://semver.org/).
   `CharacterSkillDisplayMods`), named as the game's tooltip names them
   (`ActiveSkills.DisplayedName`), with the icon, the gem's levels, where the
   base gets it (`source`) and whether only in the off hand (`offHandOnly`).
-  `buildGrantedSkills` is exported too.
+  `buildGrantedSkills` is exported too. `icons` holds each granted skill's
+  icon beside the items' own.
 - A belt without a charm slot implicit gets `BeltImplicitCharmSlots3` in
   `implicits` (#51), last, after its own, as the game lists them: the game
   shows every belt's charm slots, its data names them for four belts only.

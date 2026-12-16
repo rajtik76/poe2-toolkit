@@ -246,9 +246,10 @@ flask's pool, and never a Monster affix.
 ### `icons`: the decoded PNGs (`ItemIconsResult`)
 
 `icons.icons` is PNG bytes keyed by output path - each item's `icon` DDS path with
-its extension swapped to `.png` (e.g. `Art/.../KaomsHeart.png`), which the CLI
+its extension swapped to `.png` (e.g. `Art/.../KaomsHeart.png`), and each granted
+skill's `icon`, which the tooltip draws by its "Grants Skill" line - which the CLI
 writes as files under `icons/`. Icons are deduplicated, so it's one PNG per
-distinct `icon` across all items. `icons.report` counts what happened:
+distinct icon across all items. `icons.report` counts what happened:
 `packed` decoded successfully, `missing` could not be served or decoded (skipped,
 never substituted from a vendored asset).
 
