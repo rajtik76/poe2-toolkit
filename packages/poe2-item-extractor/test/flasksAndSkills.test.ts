@@ -167,7 +167,7 @@ describe('buildItems: a belt', () => {
       ModType: [{ Name: 'StunThreshold' }, { Name: 'CharmSlots' }],
     }));
 
-    expect(items['Heavy Belt']?.implicits).toEqual(['BeltImplicitCharmSlots3', 'BeltImplicitStun1']);
+    expect(items['Heavy Belt']?.implicits).toEqual(['BeltImplicitStun1', 'BeltImplicitCharmSlots3']);
     expect(items['Stalking Belt']?.implicits).toEqual(['BeltImplicitCharmSlots1', 'BeltImplicitStun1']);
     expect(items['Iron Ring']?.implicits).toEqual(['BeltImplicitStun1']);
   });

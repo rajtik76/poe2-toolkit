@@ -141,9 +141,10 @@ implicits ("Has 2 Charm Slots" on a Heavy Belt, "Has 1 Charm Slot" on a
 Rawhide Belt), but only four belts list a charm slot mod
 (`BeltImplicitCharmSlots1`, Stalking Belt and three more); the others' rows,
 their `.it` files on the CDN and every table checked hold no count. The count
-rolls on the item. The extractor adds `BeltImplicitCharmSlots3` (1 to 3)
-first to a belt without a mod of `ModType` `CharmSlots`, as Path of Building
-does (`Export/Scripts/bases.lua`).
+rolls on the item. The extractor adds `BeltImplicitCharmSlots3` (1 to 3) to a
+belt without a mod of `ModType` `CharmSlots`, as Path of Building does
+(`Export/Scripts/bases.lua`), last, after the belt's own, as the game lists
+them.
 
 ### Flasks and charms
 

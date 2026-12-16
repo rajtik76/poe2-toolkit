@@ -217,13 +217,16 @@ const BELT_CHARM_SLOTS = 'BeltImplicitCharmSlots3';
 /** The `ModType` of a charm slot implicit, by which a belt that has one is told. */
 const CHARM_SLOTS_TYPE = 'CharmSlots';
 
-/** A base's implicit mods, as `Mods.Id`, a belt's charm slots added where its data has none ({@link BELT_CHARM_SLOTS}). */
+/**
+ * A base's implicit mods, as `Mods.Id`, a belt's charm slots added last where its data has none ({@link BELT_CHARM_SLOTS}):
+ * the game lists them after the belt's own ("26(20-30)% increased Stun Threshold", then "Has 2(1-3) Charm Slots").
+ */
 function implicitsOf(base: BaseItemTypeRow, classId: string | null, Mods: ModRow[], ModType: ModTypeRow[]): string[] {
   const rows = (base.Implicit_Mods ?? []).flatMap((index) => Mods[index] ?? []);
   const ids = rows.flatMap((mod) => (typeof mod.Id === 'string' ? [mod.Id] : []));
   const hasCharmSlots = rows.some((mod) => mod.ModType != null && ModType[mod.ModType]?.Name === CHARM_SLOTS_TYPE);
 
-  return classId === 'Belt' && !hasCharmSlots && Mods.some((mod) => mod.Id === BELT_CHARM_SLOTS) ? [BELT_CHARM_SLOTS, ...ids] : ids;
+  return classId === 'Belt' && !hasCharmSlots && Mods.some((mod) => mod.Id === BELT_CHARM_SLOTS) ? [...ids, BELT_CHARM_SLOTS] : ids;
 }
 interface TagRow { Id?: string }
 interface ItemVisualIdentityRow { Id?: string; DDSFile?: string; AOFile?: string }

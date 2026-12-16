@@ -184,9 +184,10 @@ Every field is present on every entry, but which ones carry a value follows from
   one addition to the data: the game shows every belt's charm slots as an
   implicit ("Has 2 Charm Slots"), but most belts' data name no such mod (the
   count rolls on the item). A belt without a charm slot implicit
-  (`ModType` `CharmSlots`) gets `BeltImplicitCharmSlots3` first, the widest
-  roll, "Has (1-3) Charm Slots", as Path of Building gives it
-  (`Export/Scripts/bases.lua`).
+  (`ModType` `CharmSlots`) gets `BeltImplicitCharmSlots3`, the widest roll,
+  "Has (1-3) Charm Slots", as Path of Building gives it
+  (`Export/Scripts/bases.lua`): last, after the belt's own, as the game lists
+  them.
 - **`flask` is what a flask or a charm does**, in GGPK units: `kind`
   (`life`, `mana`, `charm`), `recovery` (the life or mana one use recovers),
   `duration` (the recovery time, or how long a charm lasts, in tenths of a

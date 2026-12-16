@@ -26,9 +26,10 @@ versions follow [Semantic Versioning](https://semver.org/).
   (`ActiveSkills.DisplayedName`), with the icon, the gem's levels, where the
   base gets it (`source`) and whether only in the off hand (`offHandOnly`).
   `buildGrantedSkills` is exported too.
-- A belt without a charm slot implicit gets `BeltImplicitCharmSlots3` first in
-  `implicits` (#51): the game shows every belt's charm slots, its data names
-  them for four belts only. Path of Building's rule.
+- A belt without a charm slot implicit gets `BeltImplicitCharmSlots3` in
+  `implicits` (#51), last, after its own, as the game lists them: the game
+  shows every belt's charm slots, its data names them for four belts only.
+  Path of Building's rule.
 - `GGPK_TABLES` and `GGPK_COLUMNS` add `ItemClassCategories` (`Text`), `Mods`
   (`Id`, `ModType`), `ModType` (`Name`), `ItemClasses.ItemClassCategory`,
   `BaseItemTypes.Implicit_Mods`, and the flask and granted skill tables,

@@ -68,7 +68,7 @@ describe.skipIf(!available())('items 1:1 against the deployed golden', () => {
   });
 
   it("gives every belt its charm slots, as the game shows them, where its data has none (Path of Building's rule)", () => {
-    expect(built['Heavy Belt']?.implicits).toEqual(['BeltImplicitCharmSlots3', 'BeltImplicitIncreasedStunThreshold1']);
+    expect(built['Heavy Belt']?.implicits).toEqual(['BeltImplicitIncreasedStunThreshold1', 'BeltImplicitCharmSlots3']);
     // A belt with its own charm slot implicit keeps it alone.
     expect(built['Stalking Belt']?.implicits).toEqual(['BeltImplicitCharmSlots1', 'BeltImplicitBootsSocket1']);
     expect(Object.values(built).filter((item) => item.itemClass === 'Belt' && !item.implicits.some((id) => id.startsWith('BeltImplicitCharmSlots')))).toEqual([]);
