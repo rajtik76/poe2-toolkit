@@ -216,6 +216,9 @@ describe('TooltipView for a gem', () => {
     expect(edged!.style.position).toBe('relative');
     expect(q('.poe2-tooltip__edge--left').textContent).toBe('Prefix');
     expect(q('.poe2-tooltip__edge--left').style.left).toBe('-1.4em');
+    // Both on the dark box, so a label reads over what shows through the tooltip.
+    expect(q('.poe2-tooltip__edge--left').style.background).toBe(q('.poe2-tooltip__edge--right').style.background);
+    expect(q('.poe2-tooltip__edge--left').style.background).toContain('--poe2-tooltip-edge-background');
     expect(q('.poe2-tooltip__edge--right').textContent).toBe('T1');
     expect(q('.poe2-tooltip__edge--right').style.right).toBe('-1.4em');
     expect(edged!.lastElementChild!.textContent).toBe('+11(10-14) to maximum Mana');

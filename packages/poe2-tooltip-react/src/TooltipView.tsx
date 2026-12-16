@@ -730,20 +730,24 @@ const BAND: CSSProperties = { backgroundSize: '100% 100%', backgroundRepeat: 'no
 /** A line with labels at its edges (an item's advanced view): they are placed against it. */
 const EDGED: CSSProperties = { position: 'relative' };
 
-/** A label at a line's edge, out in the body's padding, in small type: "Prefix" over the line's top, as the game sets it. */
-const EDGE: CSSProperties = { position: 'absolute', fontSize: '0.6em', lineHeight: 1, whiteSpace: 'nowrap' };
-
-const EDGE_LEFT: CSSProperties = { ...EDGE, left: '-1.4em', top: 0 };
-
-/** A mod's tier ("T1"): in a dark box at the right edge, level with the line. */
-const EDGE_RIGHT: CSSProperties = {
-  ...EDGE,
-  right: '-1.4em',
-  top: '50%',
-  transform: 'translateY(-50%)',
+/**
+ * A label at a line's edge, out in the body's padding, in small type on a dark box, as the game sets "Prefix" at the
+ * left and a mod's tier ("T1") at the right: readable over whatever shows through the tooltip's background.
+ */
+const EDGE: CSSProperties = {
+  position: 'absolute',
+  fontSize: '0.6em',
+  lineHeight: 1,
+  whiteSpace: 'nowrap',
   padding: '0.2em 0.35em',
   background: 'var(--poe2-tooltip-edge-background, rgba(0, 0, 0, 0.6))',
 };
+
+/** "Prefix": level with the line's top, as the game sets it. */
+const EDGE_LEFT: CSSProperties = { ...EDGE, left: '-1.4em', top: 0 };
+
+/** A mod's tier: level with the line. */
+const EDGE_RIGHT: CSSProperties = { ...EDGE, right: '-1.4em', top: '50%', transform: 'translateY(-50%)' };
 
 /** A tooltip with a one-image header (a gem's) is as wide as its text up to this; its lines wrap after. */
 const BANNER_WIDTH: CSSProperties = { maxWidth: 'var(--poe2-tooltip-max-width, 32em)' };

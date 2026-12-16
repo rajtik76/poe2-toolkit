@@ -109,7 +109,7 @@ In the game, Alt also turns an item's tooltip to its advanced view: each mod on
 its own with its range, "Prefix" and "Suffix" at the left edge, each mod's tier
 at the right. Build the item's tooltip with `advanced: pin.frozen` (tooltip-core)
 and it changes while Alt is held. The labels at a line's edge (`Span.edge`) are
-drawn in small type in the body's margin, a tier in a dark box.
+drawn in small type on a dark box in the body's margin.
 
 A click inside the tooltip (the pin, a tab, a linked word) stops there: it does
 not bubble to what the tooltip sits in, an item tile that opens on click, even
@@ -185,7 +185,7 @@ from its own stylesheet, without a prop:
 | `--poe2-tooltip-tab-closed-opacity` | `0.65`, a closed tab |
 | `--poe2-tooltip-panel-border` | `1px solid rgba(111, 154, 152, 0.45)`, a support's skill box without the game's art, and the line under its title |
 | `--poe2-tooltip-panel-stripe` | `#161616`, every other row of a box, as the game shades it |
-| `--poe2-tooltip-edge-background` | `rgba(0, 0, 0, 0.6)`, the box of a mod's tier at a line's right edge |
+| `--poe2-tooltip-edge-background` | `rgba(0, 0, 0, 0.6)`, the box of a label at a line's edge: "Prefix" at the left, a mod's tier at the right |
 | `--poe2-tooltip-border-outset` | `13px`, how far a gem tooltip's frame (its shadow) reaches past the tooltip |
 
 The root carries `data-frame` (`normal`, `notable`, `keystone`, `jewel`, `gem`, `item`),
