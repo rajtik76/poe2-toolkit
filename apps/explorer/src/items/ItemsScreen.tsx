@@ -1,11 +1,13 @@
 import { buildTooltip } from '@poe2-toolkit/tooltip-core';
 import type { Tooltip } from '@poe2-toolkit/tooltip-core';
 import { TooltipView, useTooltipPin } from '@poe2-toolkit/tooltip-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { gemPopupOf } from '../data/gemTooltip';
 import { itemTooltipArtUrl } from '../data/itemBundle';
 import type { ItemSource } from '../data/itemBundle';
 import { tooltipArtUrl } from '../data/tooltipBundle';
 import type { TooltipSource } from '../data/tooltipBundle';
+import type { GemsState } from '../data/useGems';
 import { SheetBar } from '../shell/SheetBar';
 import { SheetScreen } from '../shell/SheetScreen';
 import { useDebounced } from '../ui/useDebounced';
@@ -26,6 +28,10 @@ export interface ItemsScreenProps {
   initialPick: ItemsPick;
   /** Reports the pick, to keep it in the URL. */
   onPick: (pick: ItemsPick) => void;
+  /** The gems, whose tooltip an item's skill opens; loaded once an item that grants one is shown. */
+  gems: GemsState;
+  /** Asks for the gems: an item that grants a skill is shown. */
+  onWantGems: () => void;
   /** Where a roll's chance comes from; Math.random unless a test fixes it. */
   random?: () => number;
 }
@@ -44,7 +50,7 @@ function toggled<T>(set: ReadonlySet<T>, value: T): Set<T> {
 }
 
 /** Every item the extractor returns, gear by its slot, each with its tooltip, and a base made magic or rare. */
-export function ItemsScreen({ source, tooltips, base, initialPick, onPick, random = Math.random }: ItemsScreenProps) {
+export function ItemsScreen({ source, tooltips, base, initialPick, onPick, gems, onWantGems, random = Math.random }: ItemsScreenProps) {
   const [pick, setPick] = useState(initialPick);
   const [query, setQuery] = useState('');
   const [gear, setGear] = useState(true);
@@ -68,6 +74,17 @@ export function ItemsScreen({ source, tooltips, base, initialPick, onPick, rando
   const artUrl = useMemo(
     () => itemTooltipArtUrl(`${base}/items`, `${base}/tooltips`, item === null ? [] : item.grantedSkills.map((skill) => skill.icon)),
     [base, item],
+  );
+  const grantsSkill = item !== null && item.grantedSkills.length > 0;
+  // The skill an item grants opens its gem's tooltip, from gem-extractor's data: loaded only for such an item.
+  useEffect(() => {
+    if (grantsSkill) {
+      onWantGems();
+    }
+  }, [grantsSkill, onWantGems]);
+  const gemTooltip = useMemo(
+    () => (tooltips === null ? undefined : gemPopupOf(gems.source, tooltips.data, `${base}/gems`, `${base}/tooltips`)),
+    [gems.source, tooltips, base],
   );
   const built = useMemo((): { tooltip: Tooltip | null; error: string | null } => {
     if (input === null || tooltips === null) {
@@ -111,13 +128,19 @@ export function ItemsScreen({ source, tooltips, base, initialPick, onPick, rando
           item={item}
           pick={pick}
           onChange={select}
-          onRoll={() => select({ ...pick, mods: rollMods(source, item, pick, random) })}
+          onRoll={(fresh) => select({ ...pick, mods: rollMods(source, item, fresh ? { ...pick, mods: [] } : pick, random) })}
         />
         {built.tooltip === null ? (
           <p className="caption">{built.error === null ? 'Loading the tooltip data...' : `The tooltip did not build: ${built.error}`}</p>
         ) : (
           <div className="item-tooltip">
-            <TooltipView tooltip={built.tooltip} data={tooltips!.data} artUrl={artUrl} pin={{ pinned: pin.pinned, onToggle: pin.toggle }} />
+            <TooltipView
+              tooltip={built.tooltip}
+              data={tooltips!.data}
+              artUrl={artUrl}
+              pin={{ pinned: pin.pinned, onToggle: pin.toggle }}
+              gemTooltip={gemTooltip!}
+            />
           </div>
         )}
         {!craftable(item) && item.rarity === 'unique' && (

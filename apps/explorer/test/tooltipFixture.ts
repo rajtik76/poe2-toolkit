@@ -81,6 +81,7 @@ export function tooltipsJson(): TooltipData {
       ItemDisplayShieldBlockChance: '[Block] chance',
       ItemDisplayArmourArmour: '[Armour]',
       ItemDisplayGrantedSkillNoScaling: 'Grants Skill: <underline>{{{0}}}',
+      ItemDisplayGrantedSkill: 'Grants Skill: <underline>{{Level {1} {0}}}',
       UnifiedCraftingCategoryImplicit: 'Implicit',
       UnifiedCraftingCategoryPrefix: 'Prefix',
       UnifiedCraftingCategorySuffix: 'Suffix',

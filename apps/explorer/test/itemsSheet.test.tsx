@@ -2,6 +2,8 @@ import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App';
 import type { Fetchers } from '../src/data/fetchers';
+import { loadGemSource } from '../src/data/gemBundle';
+import { gemPopupOf } from '../src/data/gemTooltip';
 import { loadItemSource } from '../src/data/itemBundle';
 import type { ItemSource } from '../src/data/itemBundle';
 import { craftable, itemInput, knownMods, modOptions, raritiesOf, rolledMod, rollMods, topMod } from '../src/items/itemBuild';
@@ -10,6 +12,7 @@ import { findItems, gearCategories, itemEntries } from '../src/items/itemQuery';
 import { DEFAULT_ITEM_LEVEL, NO_ITEM, readItemsPick, withItemsPick } from '../src/items/urlState';
 import type { ItemsPick } from '../src/items/urlState';
 import { byText, change, click, flush, render } from './dom';
+import { gemFiles } from './gemFixture';
 import { itemSheetFiles } from './itemFixture';
 import { tooltipsJson } from './tooltipFixture';
 
@@ -191,6 +194,20 @@ describe('making an item', () => {
   });
 });
 
+describe('the tooltip of the gem an item links', () => {
+  it("builds the gem's tooltip at the item's level or over its levels, and none without the gems, for a key they lack, or when it does not build", async () => {
+    const gems = await loadGemSource('/d/gems', fetchers(gemFiles()));
+    const popup = gemPopupOf(gems, tooltipsJson(), '/d/gems', '/d/tooltips');
+
+    expect(popup({ key: 'SkillGemIceNova', level: 1 })?.tooltip.title.map((span) => span.text).join('')).toBe('Ice Nova');
+    expect(popup({ key: 'SkillGemIceNova' })?.artUrl('Art/Other')).toBe('/d/tooltips/icons/Art/Other.png');
+    expect(popup({ key: 'Nope' })).toBeNull();
+    expect(gemPopupOf(null, tooltipsJson(), '/d/gems', '/d/tooltips')({ key: 'SkillGemIceNova' })).toBeNull();
+    // Tooltip data without a gem's art: no popup rather than an error.
+    expect(gemPopupOf(gems, { ...tooltipsJson(), art: {} } as never, '/d/gems', '/d/tooltips')({ key: 'SkillGemIceNova' })).toBeNull();
+  });
+});
+
 describe('Items sheet', () => {
   it('loads the items, marks the sheet, and lists the gear by icon and in the list', async () => {
     window.history.replaceState(null, '', '/?sheet=items');
@@ -274,6 +291,14 @@ describe('Items sheet', () => {
     change(host.querySelectorAll<HTMLInputElement>('.item-mod-list input')[1]!, '10');
     expect(window.location.search).toBe('?sheet=items&item=Withered+Wand&rarity=rare&mod=IncreasedMana1%3A11&mod=CastSpeed1%3A10');
     expect(select('Add a suffix').options[0]!.textContent).toBe('None left');
+    // Full: the button rolls the item again, every mod anew.
+    vi.spyOn(Math, 'random').mockReturnValue(0.99);
+    click(chip(host, 're-roll'));
+    expect(window.location.search).toBe('?sheet=items&item=Withered+Wand&rarity=rare&mod=CastSpeed1%3A12&mod=Hybrid1%3A9%2F8');
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    click(chip(host, 're-roll'));
+    expect(window.location.search).toBe('?sheet=items&item=Withered+Wand&rarity=rare&mod=IncreasedMana1%3A10&mod=CastSpeed1%3A9');
+    change(host.querySelectorAll<HTMLInputElement>('.item-mod-list input')[0]!, '11');
     click(host.querySelector('[aria-label="Remove CastSpeed1"]'));
     expect(window.location.search).toBe('?sheet=items&item=Withered+Wand&rarity=rare&mod=IncreasedMana1%3A11');
     click(chip(host, 'clear'));
@@ -375,6 +400,25 @@ describe('Items sheet', () => {
     expect(host.querySelector('.item-stage .caption')?.textContent).toBe('The tooltip did not build: Error: no item frame "Normal"');
     click(byText(host, '[role=tab]', 'Tooltip'));
     expect(host.querySelector('.detail .caption')?.textContent).toContain('buildTooltip failed');
+  });
+
+  it("opens the gem's tooltip on the skill an item grants, the gems loaded for such an item only", async () => {
+    const asked: string[] = [];
+    const files = { ...served(), ...gemFiles() };
+    const recording: Fetchers = { ...fetchers(files), json: (url) => (asked.push(url), fetchers(files).json(url)) };
+
+    window.history.replaceState(null, '', '/?sheet=items&item=Heavy%20Belt');
+    const host = render(<App base="/d" fetchers={recording} />);
+
+    await flush();
+    expect(asked.some((url) => url.startsWith('/d/gems/'))).toBe(false);
+    click(byText(host, '.item-row .name', 'Withered Wand')?.closest('button'));
+    await flush();
+    expect(asked).toContain('/d/gems/gems.json');
+    const link = byText(host, '.item-tooltip .poe2-tooltip__keyword', 'Level (1-20) Ice Nova')!;
+
+    act(() => link.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })));
+    expect(host.querySelector('.item-tooltip .poe2-tooltip__popup .poe2-tooltip__title')?.textContent).toBe('Ice Nova');
   });
 
   it('says how to generate the data when it does not load', async () => {

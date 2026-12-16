@@ -149,6 +149,9 @@ function TooltipsSheet({ base, fetchers }: { base: string; fetchers: Fetchers })
 /** The items sheet: the items and the mods, and the tooltip data their tooltips are drawn with. */
 function ItemsSheet({ base, fetchers }: { base: string; fetchers: Fetchers }) {
   const items = useItems(base, fetchers);
+  const [wantGems, setWantGems] = useState(false);
+  const gems = useGems(`${base}/gems`, fetchers, wantGems);
+  const onWantGems = useCallback(() => setWantGems(true), []);
   const tooltips = useTooltips(`${base}/tooltips`, fetchers);
   const keepPick = useUrlKeeper<ItemsPick>(withItemsPick);
   const initialPick = useMemo(() => readItemsPick(window.location.search), []);
@@ -158,7 +161,15 @@ function ItemsSheet({ base, fetchers }: { base: string; fetchers: Fetchers }) {
       {items.source === null ? (
         <LoadNotice what="items" error={items.error} />
       ) : (
-        <ItemsScreen source={items.source} tooltips={tooltips.source} base={base} initialPick={initialPick} onPick={keepPick} />
+        <ItemsScreen
+          source={items.source}
+          tooltips={tooltips.source}
+          base={base}
+          initialPick={initialPick}
+          onPick={keepPick}
+          gems={gems}
+          onWantGems={onWantGems}
+        />
       )}
     </Page>
   );

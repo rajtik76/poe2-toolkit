@@ -12,14 +12,16 @@ export interface ItemCrafterProps {
   item: Item;
   pick: ItemsPick;
   onChange: (pick: ItemsPick) => void;
-  /** Fills every slot left at random, as the game rolls. */
-  onRoll: () => void;
+  /** Rolls the item at random, as the game rolls: the slots left, or with `fresh` every mod again. */
+  onRoll: (fresh: boolean) => void;
 }
 
 const RARITY_LABELS: Record<ItemRarity, string> = { normal: 'Normal', magic: 'Magic', rare: 'Rare' };
 
 /** The quality the quality chip sets, the most currency raises an item's to. */
 export const QUALITY = 20;
+
+const TYPES = ['Prefix', 'Suffix'] as const;
 
 /** The select's value before a mod is picked. */
 const NONE = '';
@@ -40,6 +42,9 @@ export function ItemCrafter({ source, item, pick, onChange, onRoll }: ItemCrafte
   const rarities = raritiesOf(item);
   const mods = knownMods(source, pick.mods);
   const add = (id: string) => onChange({ ...pick, mods: [...mods, topMod(id, source.mods[id]!)] });
+  const offered = TYPES.map((type) => modOptions(source, item, pick, type));
+  // Every slot taken: the roll button rolls the item again, from no mods.
+  const full = mods.length > 0 && offered.every((options) => options.length === 0);
   const setValue = (at: number, roll: number, value: number) =>
     onChange({ ...pick, mods: mods.map((mod, i) => (i === at ? { ...mod, values: mod.values.map((old, j) => (j === roll ? value : old)) } : mod)) });
 
@@ -111,8 +116,8 @@ export function ItemCrafter({ source, item, pick, onChange, onRoll }: ItemCrafte
               );
             })}
           </ul>
-          {(['Prefix', 'Suffix'] as const).map((type) => {
-            const options = modOptions(source, item, pick, type);
+          {TYPES.map((type, i) => {
+            const options = offered[i]!;
 
             return (
               <Field key={type} label={`Add a ${type.toLowerCase()} · ${options.length}`}>
@@ -128,8 +133,8 @@ export function ItemCrafter({ source, item, pick, onChange, onRoll }: ItemCrafte
             );
           })}
           <div className="kinds">
-            <button type="button" className="ui-chip" onClick={onRoll}>
-              roll the rest
+            <button type="button" className="ui-chip" onClick={() => onRoll(full)}>
+              {full ? 're-roll' : 'roll the rest'}
             </button>
             <button type="button" className="ui-chip" onClick={() => onChange({ ...pick, mods: [] })}>
               clear

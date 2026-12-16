@@ -407,6 +407,9 @@ describe('item tooltips', () => {
     // Quality raises the shield's armour; another item keeps the options.
     click(byText(host, '.node-row .name', 'Crest Shield')?.closest('button'));
     expect(window.location.search).toBe('?sheet=tooltips&item=Crest+Shield&alt=1');
+    await flush();
+    // A shield grants a skill: the gems load, for its gem's tooltip on it.
+    expect(asked).toContain('/d/gems/gems.json');
     expect(stage()).toContain('Armour: 30');
     click(option('20% quality'));
     expect(window.location.search).toBe('?sheet=tooltips&item=Crest+Shield&alt=1&quality=20');

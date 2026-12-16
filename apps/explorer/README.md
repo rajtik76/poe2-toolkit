@@ -177,7 +177,9 @@ another object. Each sheet loads only its own data: the tree sheets
      quality (the properties it raises). Holding Alt turns an item's tooltip to
      the advanced view while held, as in the game, and holds it. A base shows
      its implicits at their range; a unique shows what the game's data has, as
-     its mods are not in it. The tooltip moves by dragging or with the
+     its mods are not in it. A skill an item grants opens its gem's tooltip on
+     hover (tooltip-react's `gemTooltip`, from gem-extractor's data, which loads
+     once such an item is shown). The tooltip moves by dragging or with the
      wheel, so a popup taller than the stage can be read whole; it is never
      zoomed, since its text is drawn at the game's size. A double click on the
      empty stage centres it again, and another pick starts centred.
@@ -205,7 +207,9 @@ another object. Each sheet loads only its own data: the tree sheets
      the base, no family taken, the item level), each with the tier
      `gameTier` gives, starting at the top of its range; each roll's value is
      set by hand, a mod taken off, or the slots left rolled at random by
-     `spawnWeight`, as the game rolls. A unique shows what the game's data has:
+     `spawnWeight`, as the game rolls (a full item rolled again from no mods).
+     A skill the item grants opens its gem's tooltip on hover, from
+     gem-extractor's data, which loads for such an item only. A unique shows what the game's data has:
      its mods are the server's.
    - Right, its tabs: Item (its entry in `items.json` and its icons), Mods
      (the mods it names and has), Tooltip (`buildTooltip`'s output and its

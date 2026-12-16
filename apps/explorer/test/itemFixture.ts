@@ -120,7 +120,15 @@ function affix(generationType: string, group: string, level: number, tier: numbe
 export function itemSheetFiles(): Record<string, unknown> {
   const items: ItemData = {
     ...itemsJson(),
-    'Withered Wand': item({ itemClass: 'Wand', classLabel: 'Wand', gearCategory: 'Wand', icon: 'Art/Wand.dds', tags: ['wand', 'default'] }),
+    // Its skill is a gem of the gems' fixture, whose tooltip it opens.
+    'Withered Wand': item({
+      itemClass: 'Wand',
+      classLabel: 'Wand',
+      gearCategory: 'Wand',
+      icon: 'Art/Wand.dds',
+      tags: ['wand', 'default'],
+      grantedSkills: [{ gem: 'SkillGemIceNova', name: 'Ice Nova', icon: null, maxLevel: 20, source: 'inherent', offHandOnly: false }],
+    }),
     'Life Flask': item({
       itemClass: 'LifeFlask',
       gearCategory: 'Life Flask',

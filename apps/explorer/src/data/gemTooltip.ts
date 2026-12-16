@@ -1,7 +1,9 @@
 import type { Gem } from '@poe2-toolkit/gem-extractor';
 import { supportPanel } from '@poe2-toolkit/gem-extractor/skill-types';
 import { supportBrackets } from '@poe2-toolkit/gem-extractor/support-requirement';
-import type { TooltipInput } from '@poe2-toolkit/tooltip-core';
+import { buildTooltip } from '@poe2-toolkit/tooltip-core';
+import type { GemLink, TooltipData, TooltipInput } from '@poe2-toolkit/tooltip-core';
+import type { GemPopup } from '@poe2-toolkit/tooltip-react';
 import { gemArtUrl } from './gemBundle';
 import type { GemSource } from './gemBundle';
 import { SAMPLE_SKILLS, samplePanelSkills, sampleSocketed, sampleSupports } from './sampleBuild';
@@ -58,4 +60,30 @@ export function gemTooltipArtUrl(gemBase: string, tooltipBase: string, { gem, su
   const own = new Set([gem.hoverImage, gem.icon, gem.itemArt, ...rows.map((row) => row.icon)]);
 
   return (reference) => (own.has(reference) ? gemArt(reference) : tooltipArt(reference));
+}
+
+/**
+ * The tooltip of a gem an item's skill links (tooltip-react's `gemTooltip`): the gem's, from gem-extractor's data, at
+ * the level the item gives or over its levels, with the gem's own images. None without the gems, for a key they lack,
+ * or when the tooltip data cannot build a gem's tooltip.
+ */
+export function gemPopupOf(
+  gems: GemSource | null,
+  tooltips: TooltipData,
+  gemBase: string,
+  tooltipBase: string,
+): (gem: GemLink) => GemPopup | null {
+  return ({ key, level }) => {
+    const input = gems === null ? null : gemTooltipInput(gems, key, level);
+
+    if (input === null) {
+      return null;
+    }
+
+    try {
+      return { tooltip: buildTooltip(input, tooltips), artUrl: gemTooltipArtUrl(gemBase, tooltipBase, input) };
+    } catch {
+      return null;
+    }
+  };
 }

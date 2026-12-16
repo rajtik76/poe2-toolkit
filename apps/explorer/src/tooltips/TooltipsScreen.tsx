@@ -1,9 +1,10 @@
+import type { GemLink } from '@poe2-toolkit/tooltip-core';
 import { TooltipView, useTooltipPin } from '@poe2-toolkit/tooltip-react';
-import type { TooltipPin } from '@poe2-toolkit/tooltip-react';
+import type { GemPopup, TooltipPin } from '@poe2-toolkit/tooltip-react';
 import type { NodeKind, TreeData } from '@poe2-toolkit/tree-core';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
-import { gemTooltipArtUrl } from '../data/gemTooltip';
+import { gemPopupOf, gemTooltipArtUrl } from '../data/gemTooltip';
 import { itemTooltipArtUrl } from '../data/itemBundle';
 import { tooltipArtUrl } from '../data/tooltipBundle';
 import type { TooltipSource } from '../data/tooltipBundle';
@@ -154,6 +155,15 @@ export function TooltipsScreen({ tree, tooltips, base, gems, onWantGems, runes, 
     }
   }, [shown, tree, tooltips, gems.source, runes.source, items.source]);
   const { stages } = built;
+  // An item's skill opens its gem's tooltip, from gem-extractor's data: the gems load once such an item is shown.
+  const grantsSkill = stages?.input.kind === 'item' && items.source!.items[stages.input.name]!.grantedSkills.length > 0;
+
+  useEffect(() => {
+    if (grantsSkill) {
+      onWantGems();
+    }
+  }, [grantsSkill, onWantGems]);
+  const gemTooltip = useMemo(() => gemPopupOf(gems.source, tooltips.data, `${base}/gems`, `${base}/tooltips`), [gems.source, tooltips, base]);
   // A gem's own hover image is gem-extractor's, an item's granted skills' icons item-extractor's; the rest of the art is
   // tooltip-extractor's.
   const artUrl = useMemo(() => {
@@ -311,6 +321,7 @@ export function TooltipsScreen({ tree, tooltips, base, gems, onWantGems, runes, 
       canvas={
         <TooltipStage
           pin={pin}
+          gemTooltip={gemTooltip}
           pickKey={rowKey(pick)}
           options={options}
           stages={stages}
@@ -335,6 +346,7 @@ export function TooltipsScreen({ tree, tooltips, base, gems, onWantGems, runes, 
  */
 function TooltipStage({
   pin,
+  gemTooltip,
   pickKey,
   options,
   stages,
@@ -344,6 +356,8 @@ function TooltipStage({
 }: {
   /** The sheet's pin: Alt holds the tooltip, the pin keeps it open. */
   pin: TooltipPin;
+  /** The tooltip of a gem an item's skill links. */
+  gemTooltip: (gem: GemLink) => GemPopup | null;
   /** The pick's row key: another pick starts centred. */
   pickKey: string | null;
   options: ReactNode;
@@ -360,7 +374,7 @@ function TooltipStage({
         <p className="caption">{waiting ?? 'Pick a tooltip in the list.'}</p>
       ) : (
         <PanArea key={pickKey}>
-          <TooltipView tooltip={stages.tooltip} data={data.data} artUrl={artUrl} pin={{ pinned: pin.pinned, onToggle: pin.toggle }} />
+          <TooltipView tooltip={stages.tooltip} data={data.data} artUrl={artUrl} pin={{ pinned: pin.pinned, onToggle: pin.toggle }} gemTooltip={gemTooltip} />
         </PanArea>
       )}
     </div>
