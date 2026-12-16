@@ -135,8 +135,8 @@ const AFFIX_TYPES = { Prefix: 'prefixes', Suffix: 'suffixes' } as const;
 
 /**
  * The ids of the mods that can still go on an item that has `current`, by the game's rules: a prefix or a suffix with
- * a slot of its kind left (1 + 1 on a magic item, 3 + 3 on a rare), that rolls on the item ({@link canRoll}), shares
- * no family with a mod it has (flat life and the life hybrid never roll together) and is of a level within the item
+ * a slot of its kind left (1 + 1 on a magic item, 3 + 3 on a rare), not on it already, that rolls on the item
+ * ({@link canRoll}), shares no family with a mod it has (flat life and the life hybrid never roll together) and is of a level within the item
  * level. In the order of `mods`. An id of `current` the data does not have takes no slot and no family.
  */
 export function addableMods(
@@ -146,6 +146,7 @@ export function addableMods(
   { rarity, itemLevel = Infinity, limits = AFFIX_LIMITS[rarity] }: AddableOptions,
 ): string[] {
   const have = current.flatMap((id) => (Object.hasOwn(mods, id) ? [mods[id]!] : []));
+  const on = new Set(current);
   const taken = new Set(have.flatMap((mod) => mod.families));
   const left = (type: keyof typeof AFFIX_TYPES): number =>
     limits[AFFIX_TYPES[type]] - have.filter((mod) => mod.generationType === type).length;
@@ -153,7 +154,8 @@ export function addableMods(
 
   return Object.entries(mods)
     .filter(
-      ([, mod]) =>
+      ([id, mod]) =>
+        !on.has(id) &&
         (mod.generationType === 'Prefix' || mod.generationType === 'Suffix') &&
         open[mod.generationType] &&
         mod.level <= itemLevel &&

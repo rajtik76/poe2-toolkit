@@ -17,8 +17,8 @@ versions follow [Semantic Versioning](https://semver.org/).
   `stat-descriptions.json`.
 - `addableMods(item, mods, current, { rarity, itemLevel, limits? })` (#57):
   the mods that can still go on an item, by the game's rules (a prefix or a
-  suffix with a slot left by `AFFIX_LIMITS`, rolling on the item, no family
-  taken, of a level within the item level); `spawnWeight(item, mod)`, the
+  suffix with a slot left by `AFFIX_LIMITS`, not on it already, rolling on
+  the item, no family taken, of a level within the item level); `spawnWeight(item, mod)`, the
   weight it rolls with there. In `@poe2-toolkit/mod-extractor/rolls` and the
   main entry, with the types `AffixMod`, `AffixRarity` and `AddableOptions`.
 - `canRoll(item, mod)`: whether a mod rolls on an item (its domain and its

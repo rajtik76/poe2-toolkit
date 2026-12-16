@@ -160,9 +160,9 @@ so a flask never draws an equipment affix and vice versa.
 `addableMods(item, mods, current, { rarity, itemLevel })` gives the ids of the
 mods that can still go on an item that has `current`, by the game's rules: a
 prefix or a suffix with a slot of its kind left (`AFFIX_LIMITS`: none on a
-normal item, 1 + 1 on a magic one, 3 + 3 on a rare; `limits` sets others), that
-`canRoll` on the item, shares no family with a mod it has (`families`: flat
-life and the life hybrid never roll together) and is of a level within the item
+normal item, 1 + 1 on a magic one, 3 + 3 on a rare; `limits` sets others), not
+on it already, that `canRoll` on the item, shares no family with a mod it has
+(`families`: flat life and the life hybrid never roll together) and is of a level within the item
 level. `spawnWeight(item, mod)` is the weight it rolls with there, the first of
 its spawn weights whose tag the item has: the game picks among the addable mods
 by it.

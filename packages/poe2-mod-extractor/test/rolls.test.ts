@@ -138,6 +138,10 @@ describe('addableMods', () => {
     // A rare item: the hybrid shares a family with each, so it and both go.
     expect(addableMods(WAND, AFFIXES, ['Life'], { rarity: 'rare', itemLevel: 50 })).toEqual(['Armour', 'Mana', 'Fire', 'Cold', 'Lightning', 'Chaos']);
     expect(addableMods(WAND, AFFIXES, ['Life', 'Armour', 'Mana', 'Fire', 'Cold', 'Lightning'], { rarity: 'rare', itemLevel: 50 })).toEqual([]);
+    // A mod of no family is not offered twice.
+    const loose = { ...AFFIXES, Loose: affix('Prefix', []) };
+
+    expect(addableMods(WAND, loose, ['Loose'], { rarity: 'rare', itemLevel: 50 })).not.toContain('Loose');
     // Limits of its own, and an id the data lacks takes nothing.
     expect(addableMods(WAND, AFFIXES, ['Gone', 'Fire'], { rarity: 'rare', itemLevel: 50, limits: { prefixes: 0, suffixes: 2 } })).toEqual(['Cold', 'Lightning', 'Chaos']);
   });
