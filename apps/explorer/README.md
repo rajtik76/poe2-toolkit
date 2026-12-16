@@ -24,7 +24,7 @@ same gap in its own code.
 
 ```sh
 npm run build                            # once, for the extractors
-npm run data -w @poe2-toolkit/explorer   # writes public/data/tree/, gems/, tooltips/ and runes/ (gitignored)
+npm run data -w @poe2-toolkit/explorer   # writes public/data/tree/, gems/, tooltips/, runes/, items/ and mods/ (gitignored)
 npm run dev -w @poe2-toolkit/explorer
 ```
 
@@ -147,17 +147,18 @@ another object. Each sheet loads only its own data: the tree sheets
      level; gem and level are in the URL
      (`?sheet=gems&gem=SkillGemIceNova&level=20`).
 4. **Tooltips.** The game's tooltips and the three packages that draw them:
-   `tooltip-extractor`, `tooltip-core` and `tooltip-react`. Built to take the
-   item tooltips when the toolkit has them.
+   `tooltip-extractor`, `tooltip-core` and `tooltip-react`.
    - The top bar switches the list: Tree, the passive nodes (every class and
      ascendancy), Gems (they load the first time the list opens), Augments (the
      runes, soul cores and idols of rune-extractor; they load the first time
-     the list opens) or Keywords, the popups. Items are there, not yet to pick: its
-     button says they come later.
+     the list opens), Items (every base and unique of item-extractor, with the
+     mods they name from mod-extractor; they load the first time the list
+     opens) or Keywords, the popups.
    - Left, the list with its own search and filters: nodes by name, stat text
      or id, filtered by node kind (each drawing its own header or none); gems
      by name or key, filtered by kind and to lineage gems; augments by name,
-     filtered by type; keywords by title or key. The picked tooltip stays
+     filtered by type; items by name or class, filtered by rarity (normal for a
+     base, unique); keywords by title or key. The picked tooltip stays
      shown, whatever list is open, until another is picked.
    - Middle, the picked tooltip as `TooltipView` draws it: keyword popups on
      hover, the pin, a gem's tabs (its skills and their stat sets, one at a
@@ -170,7 +171,13 @@ another object. Each sheet loads only its own data: the tree sheets
      or Range for its whole level range; an augment's options, socketed (as in
      an item's socket, and with a slot picked only that slot's lines, as the
      game shows a socketed augment) and bonded (its bonded effects added, as a
-     planner's list shows them). The tooltip moves by dragging or with the
+     planner's list shows them); an item's options, advanced (the game's Alt
+     view: each mod on its own with its range, Implicit, Prefix, Suffix or
+     Unique at the left edge, the mark or the tier at the right) and 20%
+     quality (the properties it raises). Holding Alt turns an item's tooltip to
+     the advanced view while held, as in the game, and holds it. A base shows
+     its implicits at their range; a unique shows what the game's data has, as
+     its mods are not in it. The tooltip moves by dragging or with the
      wheel, so a popup taller than the stage can be read whole; it is never
      zoomed, since its text is drawn at the game's size. A double click on the
      empty stage centres it again, and another pick starts centred.
@@ -181,7 +188,8 @@ another object. Each sheet loads only its own data: the tree sheets
      code and the docs of all three packages. The pick is in the URL
      (`?sheet=tooltips&node=53294`, `?sheet=tooltips&keyword=Ignite`,
      `?sheet=tooltips&gem=SkillGemFreezingTrap&level=2`,
-     `?sheet=tooltips&augment=Desert%20Rune&bonded=1`).
+     `?sheet=tooltips&augment=Desert%20Rune&bonded=1`,
+     `?sheet=tooltips&item=Heavy%20Belt&alt=1&quality=20`).
 5. Items, 6. Search across everything: next.
 
 ## Code layout
@@ -197,7 +205,7 @@ another object. Each sheet loads only its own data: the tree sheets
 | `src/docs/` | The Docs tab: the notes per kind of object and their links into each package's README, DATA.md and source, and the tours shown before a pick. |
 | `src/shell/` | The sheets, their shared layout and bar, the navigation, the footer and the outbound links. |
 | `src/ui/` | Shared controls and their styles, used by every screen. |
-| `scripts/extract-data.mjs` | Writes `public/data/tree/`, `gems/`, `tooltips/` and `runes/` from the GGPK extract. |
+| `scripts/extract-data.mjs` | Writes `public/data/tree/`, `gems/`, `tooltips/`, `runes/`, `items/` and `mods/` from the GGPK extract. |
 | `Dockerfile`, `nginx.conf` | The production image: extraction at build time, static nginx. |
 
 ## UI

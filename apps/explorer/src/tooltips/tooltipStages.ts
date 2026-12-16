@@ -1,9 +1,11 @@
+import { pickStatDescriptions, statIndexOf } from '@poe2-toolkit/ggpk/stat-descriptions';
 import { buildTooltip } from '@poe2-toolkit/tooltip-core';
 import type { AnointmentItem, Keyword, Line, SectionStyle, Tooltip, TooltipData, TooltipInput, TooltipTab } from '@poe2-toolkit/tooltip-core';
 import { classifyNode, shownNode } from '@poe2-toolkit/tree-core';
 import type { TreeData } from '@poe2-toolkit/tree-core';
 import type { GemSource } from '../data/gemBundle';
 import { gemTooltipInput } from '../data/gemTooltip';
+import type { ItemSource } from '../data/itemBundle';
 import type { RuneSource } from '../data/runeBundle';
 import type { TooltipPick } from './urlState';
 
@@ -11,7 +13,7 @@ import type { TooltipPick } from './urlState';
 export interface TooltipStages {
   title: string;
   badges: string[];
-  /** What buildTooltip is given: the node as a build shows it, a gem's entries, an augment, or a keyword id. */
+  /** What buildTooltip is given: the node as a build shows it, a gem's entries, an augment, an item, or a keyword id. */
   input: TooltipInput;
   tooltip: Tooltip;
   /** The parts of tooltips.json the tooltip draws with. */
@@ -24,8 +26,8 @@ export interface TooltipStages {
 }
 
 /**
- * The stages of a pick, or null when the tree or the data has no such node, gem, augment or keyword (or the gems or the
- * augments are not loaded).
+ * The stages of a pick, or null when the tree or the data has no such node, gem, augment, item or keyword (or the gems,
+ * the augments or the items are not loaded).
  */
 export function tooltipStages(
   pick: TooltipPick,
@@ -33,7 +35,26 @@ export function tooltipStages(
   tooltips: TooltipData,
   gems: GemSource | null = null,
   runes: RuneSource | null = null,
+  items: ItemSource | null = null,
 ): TooltipStages | null {
+  if (pick.kind === 'item') {
+    const input = items === null ? null : itemTooltipInput(items, pick);
+
+    if (input === null) {
+      return null;
+    }
+
+    const badges = [
+      'item',
+      input.item.rarity === 'unique' ? 'unique' : 'base',
+      ...(input.item.classLabel ? [input.item.classLabel] : []),
+      ...(pick.advanced ? ['advanced (Alt)'] : []),
+      ...(pick.quality > 0 ? [`${pick.quality}% quality`] : []),
+    ];
+
+    return withUse({ title: pick.name, badges, input }, buildTooltip(input, tooltips), tooltips);
+  }
+
   if (pick.kind === 'augment') {
     // Own keys only: "?augment=constructor" must not find the object's prototype.
     const augment = runes !== null && Object.hasOwn(runes.runes, pick.name) ? runes.runes[pick.name] : undefined;
@@ -95,6 +116,34 @@ export function tooltipStages(
   const tooltip = buildTooltip(input, tooltips);
 
   return withUse({ title: node.name, badges: [classifyNode(node), String(pick.skill)], input }, tooltip, tooltips);
+}
+
+/**
+ * What buildTooltip is given for an item: its entry under its name, as item-extractor writes it, the mods it names (its
+ * implicits) looked up in mod-extractor's data, and the description blocks those mods' stats need, picked from the
+ * mods' descriptions with ggpk's `pickStatDescriptions` (the whole file would fill the panel's JSON). Null for a name
+ * the data does not have.
+ */
+export function itemTooltipInput(source: ItemSource, pick: Extract<TooltipPick, { kind: 'item' }>): Extract<TooltipInput, { kind: 'item' }> | null {
+  // Own keys only: "?item=constructor" must not find the object's prototype.
+  const item = Object.hasOwn(source.items, pick.name) ? source.items[pick.name] : undefined;
+
+  if (!item) {
+    return null;
+  }
+
+  const mods = Object.fromEntries(item.implicits.flatMap((id) => (Object.hasOwn(source.mods, id) ? [[id, source.mods[id]!]] : [])));
+  const stats = Object.values(mods).flatMap((mod) => mod.rolls.map((roll) => roll.stat));
+
+  return {
+    kind: 'item',
+    name: pick.name,
+    item,
+    mods,
+    descriptions: pickStatDescriptions(statIndexOf(source.descriptions), stats),
+    ...(pick.advanced && { advanced: true }),
+    ...(pick.quality > 0 && { quality: pick.quality }),
+  };
 }
 
 /** Every line and section style of a tooltip's tabs, the tabs under them too. */

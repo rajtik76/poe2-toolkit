@@ -6,17 +6,19 @@ import { App } from '../src/App';
 import type { Fetchers } from '../src/data/fetchers';
 import { loadGemSource } from '../src/data/gemBundle';
 import { gemTooltipArtUrl, gemTooltipInput } from '../src/data/gemTooltip';
+import { itemTooltipArtUrl, loadItemSource } from '../src/data/itemBundle';
 import { loadRuneSource } from '../src/data/runeBundle';
 import { SAMPLE_SKILLS, samplePanelSkills } from '../src/data/sampleBuild';
 import { loadTooltipSource, tooltipArtUrl } from '../src/data/tooltipBundle';
 import { tooltipCode } from '../src/tooltips/tooltipCode';
-import { augmentChips, augmentRows, gemChips, gemRows, keywordRows, nodeRows } from '../src/tooltips/tooltipQuery';
+import { augmentChips, augmentRows, gemChips, gemRows, itemChips, itemRows, keywordRows, nodeRows } from '../src/tooltips/tooltipQuery';
 import { tooltipStages } from '../src/tooltips/tooltipStages';
 import { nodeTooltipHref, pickId, readTooltipPick, withTooltipPick } from '../src/tooltips/urlState';
 import { placeHoverTooltip } from '../src/tree/hoverPlacement';
 import { byText, change, click, flush, layOutStage, render } from './dom';
 import { classesJson, rawTree } from './fixture';
 import { gemFiles, gemsJson } from './gemFixture';
+import { itemFiles, itemsJson } from './itemFixture';
 import { runeFiles, runesJson } from './runeFixture';
 import { tooltipsJson } from './tooltipFixture';
 
@@ -57,7 +59,7 @@ function fetchers(served: Record<string, unknown>, hold?: Promise<void>): Fetche
     json: async (url) => {
       asked.push(url);
 
-      if (hold && (url.startsWith('/d/gems/') || url.startsWith('/d/runes/'))) {
+      if (hold && ['/d/gems/', '/d/runes/', '/d/items/', '/d/mods/'].some((prefix) => url.startsWith(prefix))) {
         await hold;
       }
 
@@ -270,6 +272,170 @@ describe('augment tooltips', () => {
     const failed = await open('?sheet=tooltips&augment=Desert%20Rune', files());
 
     expect(failed.querySelector('.tooltip-stage .caption')?.textContent).toContain('missing /d/runes/meta.json');
+  });
+});
+
+describe('item tooltips', () => {
+  const pickOf = (name: string, extra: Partial<{ advanced: boolean; quality: number }> = {}) => ({ kind: 'item' as const, name, advanced: false, quality: 0, ...extra });
+  const linesOf = (stages: ReturnType<typeof tooltipStages>) => stages!.tooltip.sections.map((section) => section.map((line) => line.map((span) => span.text).join('')));
+
+  it("reads and writes an item's pick by its name, with its view and quality", () => {
+    expect(readTooltipPick('?item=Heavy%20Belt&gem=X')).toEqual(pickOf('Heavy Belt'));
+    expect(readTooltipPick('?item=A&alt=1&quality=20')).toEqual(pickOf('A', { advanced: true, quality: 20 }));
+    // A quality that is no whole number above 0 is none.
+    expect(readTooltipPick('?item=A&quality=0')).toEqual(pickOf('A'));
+    expect(readTooltipPick('?item=A&quality=x')).toEqual(pickOf('A'));
+    expect(withTooltipPick('https://x.dev/?augment=A&bonded=1', pickOf('Heavy Belt', { advanced: true, quality: 20 }))).toBe(
+      'https://x.dev/?item=Heavy+Belt&alt=1&quality=20',
+    );
+    expect(withTooltipPick('https://x.dev/?item=A&alt=1&quality=20', pickOf('B'))).toBe('https://x.dev/?item=B');
+    expect(withTooltipPick('https://x.dev/?item=A&alt=1', { kind: 'keyword', id: 'Hit' })).toBe('https://x.dev/?keyword=Hit');
+    expect(pickId(pickOf('Heavy Belt'))).toBe('Heavy Belt');
+  });
+
+  it('lists the items by name with their class, found by name or class and kept to the picked rarities', () => {
+    const items = itemsJson();
+
+    expect(itemChips(items)).toEqual(['normal', 'unique']);
+    expect(itemRows(items, '').map((row) => [row.name, row.detail])).toEqual([
+      ['Crest Shield', 'Shield'],
+      ['Heavy Belt', 'Belt'],
+      ["Meginord's Girdle", undefined],
+    ]);
+    expect(itemRows(items, 'shield').map((row) => row.name)).toEqual(['Crest Shield']);
+    expect(itemRows(items, 'GIRDLE').map((row) => row.key)).toEqual(["item-Meginord's Girdle"]);
+    expect(itemRows(items, '', new Set(['unique'])).map((row) => row.name)).toEqual(["Meginord's Girdle"]);
+  });
+
+  it("gives an item's tooltip from its entry and the mods it names, in either view; none for a name the data lacks or before the items load", async () => {
+    const items = await loadItemSource('/d', fetchers(itemFiles()));
+    const stages = tooltipStages(pickOf('Heavy Belt'), tree(), tooltipsJson(), null, null, items)!;
+
+    expect(stages.title).toBe('Heavy Belt');
+    expect(stages.badges).toEqual(['item', 'base', 'Belt']);
+    // Only the mods the item names, and the description blocks of their stats.
+    expect(stages.input).toMatchObject({ kind: 'item', name: 'Heavy Belt', item: items.items['Heavy Belt'] });
+    expect(Object.keys((stages.input as { mods: object }).mods)).toEqual(['BeltImplicitIncreasedStunThreshold1', 'BeltImplicitCharmSlots3']);
+    expect(Object.keys((stages.input as { descriptions: { stats: object } }).descriptions.stats).sort()).toEqual(['charm_slots', 'stun_threshold_+%']);
+    expect(stages.input).not.toHaveProperty('advanced');
+    // The normal view writes the implicits in the game's order, the descriptions'; the advanced one in the item's.
+    expect(linesOf(stages)).toEqual([['Belt'], ['Requires: Level 50'], ['Has (1-3) Charm Slots', '(20-30)% increased Stun Threshold']]);
+
+    const advanced = tooltipStages(pickOf('Heavy Belt', { advanced: true, quality: 20 }), tree(), tooltipsJson(), null, null, items)!;
+
+    expect(advanced.badges).toEqual(['item', 'base', 'Belt', 'advanced (Alt)', '20% quality']);
+    expect(advanced.input).toMatchObject({ advanced: true, quality: 20 });
+    expect(linesOf(advanced).at(-1)).toEqual(['ImplicitI(20-30)% increased Stun Threshold', 'IHas (1-3) Charm Slots']);
+
+    const unique = tooltipStages(pickOf("Meginord's Girdle"), tree(), tooltipsJson(), null, null, items)!;
+
+    expect(unique.badges).toEqual(['item', 'unique']);
+    expect(unique.tooltip.header).toEqual(tooltipsJson().frames.Unique!.header);
+    expect(tooltipStages(pickOf('Nope'), tree(), tooltipsJson(), null, null, items)).toBeNull();
+    expect(tooltipStages(pickOf('constructor'), tree(), tooltipsJson(), null, null, items)).toBeNull();
+    expect(tooltipStages(pickOf('Heavy Belt'), tree(), tooltipsJson())).toBeNull();
+    // A mod the item names and the mods lack: the tooltip says which.
+    const gone = { ...items, items: { ...items.items, Odd: { ...items.items['Heavy Belt']!, implicits: ['Gone'] } } };
+
+    expect(() => tooltipStages(pickOf('Odd'), tree(), tooltipsJson(), null, null, gone)).toThrow('no mod "Gone"');
+  });
+
+  it("serves the icons of the skills an item grants from the items' icons, the rest from the tooltip data's", async () => {
+    const items = await loadItemSource('/d', fetchers(itemFiles()));
+    const shield = tooltipStages(pickOf('Crest Shield'), tree(), tooltipsJson(), null, null, items)!;
+    const artUrl = itemTooltipArtUrl('/d/items', '/d/tooltips', ['Art/2DArt/SkillIcons/Block.dds', null]);
+
+    expect(linesOf(shield)).toEqual([['Shield', 'Block chance: 25%', 'Armour: 30'], [' Grants Skill: Raise Shield']]);
+    expect(shield.used.art).toContain('Art/2DArt/SkillIcons/Block.dds');
+    expect(artUrl('Art/2DArt/SkillIcons/Block.dds')).toBe('/d/items/icons/Art/2DArt/SkillIcons/Block.png');
+    expect(artUrl('Art/ItemsSeparatorWhite')).toBe(`/d/tooltips/icons/${'Art/ItemsSeparatorWhite'}.png`);
+  });
+
+  it('writes the calls for an item, with its options', () => {
+    const code = tooltipCode(pickOf('Heavy Belt', { advanced: true, quality: 20 }), '1.0.0.3.3');
+
+    expect(code).toContain("import { extractItems, GGPK_COLUMNS as ITEM_COLUMNS } from '@poe2-toolkit/item-extractor';");
+    expect(code).toContain('[...TOOLTIP_COLUMNS, ...ITEM_COLUMNS, ...MOD_COLUMNS]');
+    expect(code).toContain('item: items["Heavy Belt"], mods, descriptions, advanced: true, quality: 20 }, tooltipData)');
+    expect(tooltipCode(pickOf('Heavy Belt'), '1.0.0.3.3')).toContain('item: items["Heavy Belt"], mods, descriptions }, tooltipData)');
+  });
+
+  it('refuses items or mods that are not what the extractors write', async () => {
+    const refused = (file: string, value: unknown) => loadItemSource('/d', fetchers({ ...itemFiles(), [file]: value }));
+
+    await expect(refused('/d/items/meta.json', {})).rejects.toThrow('items meta.json has no patch');
+    await expect(refused('/d/items/items.json', [])).rejects.toThrow('items.json is not an object');
+    await expect(refused('/d/mods/mods.json', null)).rejects.toThrow('mods.json is not an object');
+    await expect(refused('/d/mods/stat-descriptions.json', { blocks: {} })).rejects.toThrow('stat-descriptions.json is not stat descriptions');
+    await expect(refused('/d/mods/stat-descriptions.json', { blocks: [] })).rejects.toThrow('stat-descriptions.json is not stat descriptions');
+  });
+
+  it('loads the items only when their list opens, filters them by rarity, and draws a picked one with its options', async () => {
+    const host = await open('?sheet=tooltips', { ...files(), ...itemFiles() });
+    const names = () => [...host.querySelectorAll('.node-row .name')].map((row) => row.textContent);
+    const chip = (text: string) => [...host.querySelectorAll('.ui-chip')].find((item) => item.textContent === text);
+    const option = (text: string) => [...host.querySelectorAll('.stage-options .ui-chip')].find((item) => item.textContent === text);
+    const stage = () => host.querySelector('.tooltip-stage .poe2-tooltip')?.textContent;
+
+    expect(asked.some((url) => url.startsWith('/d/items/'))).toBe(false);
+    click(byText(host, '[role=radio]', 'Items'));
+    await flush();
+    expect(asked).toContain('/d/mods/mods.json');
+    expect(names()).toEqual(['Crest Shield', 'Heavy Belt', "Meginord's Girdle"]);
+    expect(host.querySelector('.node-columns')?.textContent).toContain('Class');
+    click(chip('unique'));
+    expect(names()).toEqual(["Meginord's Girdle"]);
+    click(chip('unique'));
+
+    click(byText(host, '.node-row .name', 'Heavy Belt')?.closest('button'));
+    expect(window.location.search).toBe('?sheet=tooltips&item=Heavy+Belt');
+    expect(host.querySelector('.tooltip-stage .poe2-tooltip__title')?.textContent).toBe('Heavy Belt');
+    expect(stage()).toContain('Has (1-3) Charm Slots');
+    expect(host.querySelector('.tooltip-stage .poe2-tooltip__edge--left')).toBeNull();
+
+    // Alt held turns it to the advanced view and back; the chip keeps it.
+    act(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Alt' })));
+    expect(host.querySelector('.tooltip-stage .poe2-tooltip__edge--left')?.textContent).toBe('Implicit');
+    expect(window.location.search).toBe('?sheet=tooltips&item=Heavy+Belt');
+    act(() => window.dispatchEvent(new KeyboardEvent('keyup', { key: 'Alt' })));
+    expect(host.querySelector('.tooltip-stage .poe2-tooltip__edge--left')).toBeNull();
+    click(option('advanced (Alt)'));
+    expect(window.location.search).toBe('?sheet=tooltips&item=Heavy+Belt&alt=1');
+    expect(host.querySelector('.tooltip-stage .poe2-tooltip__edge--left')?.textContent).toBe('Implicit');
+
+    // Quality raises the shield's armour; another item keeps the options.
+    click(byText(host, '.node-row .name', 'Crest Shield')?.closest('button'));
+    expect(window.location.search).toBe('?sheet=tooltips&item=Crest+Shield&alt=1');
+    expect(stage()).toContain('Armour: 30');
+    click(option('20% quality'));
+    expect(window.location.search).toBe('?sheet=tooltips&item=Crest+Shield&alt=1&quality=20');
+    expect(stage()).toContain('Armour: 36');
+    expect(host.querySelector('.tooltip-stage img.poe2-tooltip__image')?.getAttribute('src')).toBe('/d/items/icons/Art/2DArt/SkillIcons/Block.png');
+    click(option('20% quality'));
+    click(option('advanced (Alt)'));
+    expect(window.location.search).toBe('?sheet=tooltips&item=Crest+Shield');
+    expect(host.querySelector('.detail h2')?.textContent).toBe('Crest Shield');
+    tab(host, 'Code');
+    expect(host.querySelector('.detail pre')?.textContent).toContain('extractItems(source)');
+  });
+
+  it('opens an item from the URL, waiting for the items, and says when they do not load', async () => {
+    let release = () => {};
+    const hold = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const host = await open('?sheet=tooltips&item=Heavy%20Belt&alt=1', { ...files(), ...itemFiles() }, hold);
+
+    expect(byText(host, '[role=radio]', 'Items')?.getAttribute('aria-checked')).toBe('true');
+    expect(host.querySelector('.tooltip-stage .caption')?.textContent).toBe('Loading the items...');
+    release();
+    await flush();
+    expect(host.querySelector('.tooltip-stage .poe2-tooltip__title')?.textContent).toBe('Heavy Belt');
+    expect(host.querySelector('.tooltip-stage .poe2-tooltip__edge--left')?.textContent).toBe('Implicit');
+
+    const failed = await open('?sheet=tooltips&item=Heavy%20Belt', files());
+
+    expect(failed.querySelector('.tooltip-stage .caption')?.textContent).toContain('missing /d/items/meta.json');
   });
 });
 
@@ -509,14 +675,11 @@ describe('Tooltips sheet', () => {
     expect(host.querySelector('.kinds')).toBeNull();
   });
 
-  it('lists the keywords, with items there but not yet to pick', async () => {
+  it('lists the keywords, and every list is there to pick', async () => {
     const host = await open('?sheet=tooltips');
     vi.useFakeTimers();
-    const items = byText(host, '[role=radio]', 'Items') as HTMLButtonElement;
 
-    expect(items.disabled).toBe(true);
-    expect(items.title).toContain('Coming later');
-    expect((byText(host, '[role=radio]', 'Gems') as HTMLButtonElement).disabled).toBe(false);
+    expect([...host.querySelectorAll<HTMLButtonElement>('[role=radio]')].filter((button) => button.disabled)).toEqual([]);
 
     click(byText(host, '[role=radio]', 'Keywords'));
     change(host.querySelector('input[type=search]'), 'speed');

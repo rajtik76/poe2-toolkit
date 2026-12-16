@@ -1,11 +1,14 @@
 import { TooltipView, useTooltipPin } from '@poe2-toolkit/tooltip-react';
+import type { TooltipPin } from '@poe2-toolkit/tooltip-react';
 import type { NodeKind, TreeData } from '@poe2-toolkit/tree-core';
 import { useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { gemTooltipArtUrl } from '../data/gemTooltip';
+import { itemTooltipArtUrl } from '../data/itemBundle';
 import { tooltipArtUrl } from '../data/tooltipBundle';
 import type { TooltipSource } from '../data/tooltipBundle';
 import type { GemsState } from '../data/useGems';
+import type { ItemsState } from '../data/useItems';
 import type { RunesState } from '../data/useRunes';
 import { levelsOf, shownLevel } from '../gems/gemQuery';
 import { BarCell, SheetBar } from '../shell/SheetBar';
@@ -17,7 +20,7 @@ import { ToggleChip } from '../ui/ToggleChip';
 import { useDebounced } from '../ui/useDebounced';
 import { PanArea } from './PanArea';
 import { TooltipPanel } from './TooltipPanel';
-import { augmentChips, augmentRows, gemChips, gemRows, keywordRows, nodeRows, ofKinds, rowKinds } from './tooltipQuery';
+import { augmentChips, augmentRows, gemChips, gemRows, itemChips, itemRows, keywordRows, nodeRows, ofKinds, rowKinds } from './tooltipQuery';
 import type { TooltipRow } from './tooltipQuery';
 import { TOOLTIP_LISTS, TooltipSidebar } from './TooltipSidebar';
 import type { TooltipList } from './TooltipSidebar';
@@ -39,6 +42,10 @@ export interface TooltipsScreenProps {
   runes: RunesState;
   /** Asks for the augments: the augment list opened. */
   onWantRunes: () => void;
+  /** The items and the mods they name, loaded once the item list is asked for. */
+  items: ItemsState;
+  /** Asks for the items: the item list opened. */
+  onWantItems: () => void;
   initialPick: TooltipPick | null;
   /** Reports the pick, to keep it in the URL. */
   onPick: (pick: TooltipPick) => void;
@@ -55,9 +62,9 @@ function rowKey(pick: TooltipPick | null): string | null {
 }
 
 /** Every tooltip the toolkit draws, one at a time: the list, the tooltip as an app shows it, and its packages' stages. */
-const INITIAL_LIST: Record<TooltipPick['kind'], TooltipList> = { node: 'tree', keyword: 'keywords', gem: 'gems', augment: 'augments' };
+const INITIAL_LIST: Record<TooltipPick['kind'], TooltipList> = { node: 'tree', keyword: 'keywords', gem: 'gems', augment: 'augments', item: 'items' };
 
-/** Each list's picked chips: the tree's node kinds, the gems' kinds, the augments' types; the keywords have none. */
+/** Each list's picked chips: the tree's node kinds, the gems' kinds, the augments' types, the items' rarities; the keywords have none. */
 const NO_CHIPS: Record<TooltipList, ReadonlySet<string>> = {
   tree: new Set(),
   keywords: new Set(),
@@ -72,8 +79,14 @@ const RANGE = 'range';
 /** The slot select's value for no slot: every line of a socketed augment. */
 const ANY_SLOT = '';
 
-export function TooltipsScreen({ tree, tooltips, base, gems, onWantGems, runes, onWantRunes, initialPick, onPick }: TooltipsScreenProps) {
+/** The quality the item's quality chip sets, the most an item's quality is raised to by currency. */
+const QUALITY = 20;
+
+export function TooltipsScreen({ tree, tooltips, base, gems, onWantGems, runes, onWantRunes, items, onWantItems, initialPick, onPick }: TooltipsScreenProps) {
   const [pick, setPick] = useState(initialPick);
+  // Alt holds the tooltip, and turns an item's to the game's advanced view while held, as the game does.
+  const pin = useTooltipPin();
+  const shown = useMemo(() => (pick?.kind === 'item' && pin.frozen ? { ...pick, advanced: true } : pick), [pick, pin.frozen]);
   const [list, setListState] = useState<TooltipList>(initialPick === null ? 'tree' : INITIAL_LIST[initialPick.kind]);
   const [query, setQuery] = useState('');
   const [chipsPicked, setChipsPicked] = useState(NO_CHIPS);
@@ -86,6 +99,10 @@ export function TooltipsScreen({ tree, tooltips, base, gems, onWantGems, runes, 
 
     if (next === 'augments') {
       onWantRunes();
+    }
+
+    if (next === 'items') {
+      onWantItems();
     }
 
     setListState(next);
@@ -101,17 +118,21 @@ export function TooltipsScreen({ tree, tooltips, base, gems, onWantGems, runes, 
       return runes.source === null ? [] : augmentRows(runes.source.runes, settledQuery, chipsPicked.augments);
     }
 
+    if (list === 'items') {
+      return items.source === null ? [] : itemRows(items.source.items, settledQuery, chipsPicked.items);
+    }
+
     return list === 'tree' ? ofKinds(nodeRows(tree, settledQuery), kinds) : keywordRows(tooltips.data, settledQuery);
-  }, [list, tree, tooltips, gems.source, runes.source, settledQuery, kinds, chipsPicked]);
+  }, [list, tree, tooltips, gems.source, runes.source, items.source, settledQuery, kinds, chipsPicked]);
   const chipOptions = useMemo(
     (): Record<TooltipList, string[]> => ({
       tree: kindOptions,
       keywords: [],
       gems: gems.source === null ? [] : gemChips(gems.source.gems),
       augments: runes.source === null ? [] : augmentChips(runes.source.runes),
-      items: [],
+      items: items.source === null ? [] : itemChips(items.source.items),
     }),
-    [kindOptions, gems.source, runes.source],
+    [kindOptions, gems.source, runes.source, items.source],
   );
 
   const toggled = <T,>(set: ReadonlySet<T>, value: T): Set<T> => {
@@ -127,20 +148,26 @@ export function TooltipsScreen({ tree, tooltips, base, gems, onWantGems, runes, 
   // Tooltip data from before gem tooltips lacks the game texts a gem's tooltip reads: the error shows, the sheet stays.
   const built = useMemo((): { stages: TooltipStages | null; error: string | null } => {
     try {
-      return { stages: pick === null ? null : tooltipStages(pick, tree, tooltips.data, gems.source, runes.source), error: null };
+      return { stages: shown === null ? null : tooltipStages(shown, tree, tooltips.data, gems.source, runes.source, items.source), error: null };
     } catch (error) {
       return { stages: null, error: String(error) };
     }
-  }, [pick, tree, tooltips, gems.source, runes.source]);
+  }, [shown, tree, tooltips, gems.source, runes.source, items.source]);
   const { stages } = built;
-  // A gem's own hover image is gem-extractor's; the rest of the art is tooltip-extractor's.
-  const artUrl = useMemo(
-    () =>
-      stages?.input.kind === 'gem'
-        ? gemTooltipArtUrl(`${base}/gems`, `${base}/tooltips`, stages.input)
-        : tooltipArtUrl(`${base}/tooltips`),
-    [stages, base],
-  );
+  // A gem's own hover image is gem-extractor's, an item's granted skills' icons item-extractor's; the rest of the art is
+  // tooltip-extractor's.
+  const artUrl = useMemo(() => {
+    if (stages?.input.kind === 'gem') {
+      return gemTooltipArtUrl(`${base}/gems`, `${base}/tooltips`, stages.input);
+    }
+
+    // An item's stages are built only with the items there.
+    if (stages?.input.kind === 'item') {
+      return itemTooltipArtUrl(`${base}/items`, `${base}/tooltips`, items.source!.items[stages.input.name]!.grantedSkills.map((skill) => skill.icon));
+    }
+
+    return tooltipArtUrl(`${base}/tooltips`);
+  }, [stages, base, items.source]);
   // What a gem's or an augment's tooltip waits for, while its list's data loads.
   let waiting: string | null = null;
 
@@ -148,6 +175,8 @@ export function TooltipsScreen({ tree, tooltips, base, gems, onWantGems, runes, 
     waiting = gems.error ?? 'Loading the gems...';
   } else if (pick?.kind === 'augment' && runes.source === null) {
     waiting = runes.error ?? 'Loading the augments...';
+  } else if (pick?.kind === 'item' && items.source === null) {
+    waiting = items.error ?? 'Loading the items...';
   }
 
   const choose = (next: TooltipPick) => {
@@ -158,6 +187,11 @@ export function TooltipsScreen({ tree, tooltips, base, gems, onWantGems, runes, 
   const select = (row: TooltipRow) => {
     if (row.kind === 'keyword') {
       choose({ kind: 'keyword', id: row.id });
+    } else if (row.kind === 'item') {
+      // Another item keeps the view and the quality picked.
+      const was = pick?.kind === 'item' ? pick : null;
+
+      choose({ kind: 'item', name: row.id, advanced: was?.advanced ?? false, quality: was?.quality ?? 0 });
     } else if (row.kind === 'augment') {
       // Another augment keeps the options picked, and the slot where it has lines for it.
       const was = pick?.kind === 'augment' ? pick : null;
@@ -213,6 +247,21 @@ export function TooltipsScreen({ tree, tooltips, base, gems, onWantGems, runes, 
         )}
       </>
     );
+  } else if (pick?.kind === 'item') {
+    options = (
+      <Field label="Item">
+        {(id) => (
+          <div className="kinds" role="group" aria-labelledby={id}>
+            <ToggleChip pressed={pick.advanced} onClick={() => choose({ ...pick, advanced: !pick.advanced })}>
+              advanced (Alt)
+            </ToggleChip>
+            <ToggleChip pressed={pick.quality > 0} onClick={() => choose({ ...pick, quality: pick.quality > 0 ? 0 : QUALITY })}>
+              {QUALITY}% quality
+            </ToggleChip>
+          </div>
+        )}
+      </Field>
+    );
   } else if (pick?.kind === 'gem' && levels.length > 0) {
     options = (
       <Field label="Gem level">
@@ -261,6 +310,7 @@ export function TooltipsScreen({ tree, tooltips, base, gems, onWantGems, runes, 
       }}
       canvas={
         <TooltipStage
+          pin={pin}
           pickKey={rowKey(pick)}
           options={options}
           stages={stages}
@@ -284,6 +334,7 @@ export function TooltipsScreen({ tree, tooltips, base, gems, onWantGems, runes, 
  * popup can outgrow the stage). The pick's options sit on top, over it.
  */
 function TooltipStage({
+  pin,
   pickKey,
   options,
   stages,
@@ -291,6 +342,8 @@ function TooltipStage({
   artUrl,
   waiting,
 }: {
+  /** The sheet's pin: Alt holds the tooltip, the pin keeps it open. */
+  pin: TooltipPin;
   /** The pick's row key: another pick starts centred. */
   pickKey: string | null;
   options: ReactNode;
@@ -300,8 +353,6 @@ function TooltipStage({
   /** What the gems' or the augments' load says while a tooltip waits for it. */
   waiting: string | null;
 }) {
-  const pin = useTooltipPin();
-
   return (
     <div className="tooltip-stage">
       {options !== null && <div className="stage-options">{options}</div>}

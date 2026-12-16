@@ -8,6 +8,10 @@
 //                      with the icon report the CLI only prints
 //   public/data/tooltips/  extractTooltips: tooltips.json and icons/, what a tooltip is drawn with
 //   public/data/runes/  buildRunes: runes.json, the augments (runes, soul cores, idols) an augment tooltip reads
+//   public/data/items/  extractItems: items.json, the bases and uniques an item tooltip reads, and icons/ (the items'
+//                       own and the icons of the skills they grant)
+//   public/data/mods/   extractMods: mods.json, stat-descriptions.json (the bundle's descriptions) and
+//                       mod-ladders.json (its ladders), the mods an item's tooltip looks up and writes
 //
 //   npm run data -w @poe2-toolkit/explorer
 //
@@ -91,6 +95,8 @@ const { writeIconTree } = await import('@poe2-toolkit/ggpk/cli');
 const { extractGems } = await import('@poe2-toolkit/gem-extractor');
 const { extractTooltips } = await import('@poe2-toolkit/tooltip-extractor');
 const { buildRunes } = await import('@poe2-toolkit/rune-extractor');
+const { extractItems } = await import('@poe2-toolkit/item-extractor');
+const { extractMods } = await import('@poe2-toolkit/mod-extractor');
 
 const source = await createCdnSource({ patch, tablesDir, cacheDir });
 const gemsDir = freshDir('gems');
@@ -118,6 +124,21 @@ const runes = await buildRunes(source);
 writeJson(runesDir, 'runes.json', runes);
 writeJson(runesDir, 'meta.json', { patch });
 
+const itemsDir = freshDir('items');
+const items = await extractItems(source);
+
+writeJson(itemsDir, 'items.json', items.data);
+writeJson(itemsDir, 'meta.json', { patch });
+writeIconTree(join(itemsDir, 'icons'), items.icons.icons);
+
+const modsDir = freshDir('mods');
+const mods = await extractMods(source);
+
+writeJson(modsDir, 'mods.json', mods.data);
+writeJson(modsDir, 'stat-descriptions.json', mods.descriptions);
+writeJson(modsDir, 'mod-ladders.json', mods.ladders);
+writeJson(modsDir, 'meta.json', { patch });
+
 const treeError = await treeResult;
 
 if (treeError) {
@@ -127,6 +148,7 @@ if (treeError) {
 console.log(
   `\nPatch ${patch} written to ${DATA_DIR}: the tree, ${Object.keys(data.gems).length} gems, ` +
     `${icons.report.packed} gem icons (${icons.report.missing} missing), ` +
-    `${Object.keys(tooltips.data.keywords).length} keyword popups, ${tooltips.icons.report.packed} tooltip images ` +
-    `and ${Object.keys(runes).length} augments`,
+    `${Object.keys(tooltips.data.keywords).length} keyword popups, ${tooltips.icons.report.packed} tooltip images, ` +
+    `${Object.keys(runes).length} augments, ${Object.keys(items.data).length} items ` +
+    `(${items.icons.report.packed} icons, ${items.icons.report.missing} missing) and ${Object.keys(mods.data).length} mods`,
 );

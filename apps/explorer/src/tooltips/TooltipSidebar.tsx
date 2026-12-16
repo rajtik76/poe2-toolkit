@@ -7,17 +7,15 @@ import { ToggleChip } from '../ui/ToggleChip';
 import { VirtualList } from '../ui/VirtualList';
 import type { TooltipRow } from './tooltipQuery';
 
-/** Where the listed tooltips come from. Items have no tooltips in the toolkit yet. */
+/** Where the listed tooltips come from. */
 export type TooltipList = 'tree' | 'keywords' | 'gems' | 'augments' | 'items';
-
-const LATER = 'Coming later: the toolkit draws no item tooltips yet';
 
 export const TOOLTIP_LISTS: readonly Segment<TooltipList>[] = [
   { value: 'tree', label: 'Tree' },
   { value: 'keywords', label: 'Keywords' },
   { value: 'gems', label: 'Gems' },
   { value: 'augments', label: 'Augments' },
-  { value: 'items', label: 'Items', unavailable: LATER },
+  { value: 'items', label: 'Items' },
 ];
 
 export interface TooltipSidebarProps {
@@ -27,7 +25,7 @@ export interface TooltipSidebarProps {
   onQuery: (query: string) => void;
   /**
    * The chips to filter the list by: node kinds on the tree list (each draws its own header or none), a gem's kind and
-   * lineage on the gem list, an augment's type on the augment list.
+   * lineage on the gem list, an augment's type on the augment list, an item's rarity on the item list.
    */
   chips: readonly string[];
   picked: ReadonlySet<string>;
@@ -46,16 +44,16 @@ const SEARCH_LABELS: Record<TooltipList, string> = {
   keywords: 'Search keyword',
   gems: 'Search name / key',
   augments: 'Search name',
-  items: 'Search',
+  items: 'Search name / class',
 };
 
-/** The heading of a row's second column: the id, the key, or an augment's type. */
+/** The heading of a row's second column: the id, the key, an augment's type or an item's class. */
 const COLUMN_LABELS: Record<TooltipList, string> = {
   tree: 'Id',
   keywords: 'Key',
   gems: 'Key',
   augments: 'Type',
-  items: 'Key',
+  items: 'Class',
 };
 
 export function TooltipSidebar(props: TooltipSidebarProps) {

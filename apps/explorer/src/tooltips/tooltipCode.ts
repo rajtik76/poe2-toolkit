@@ -36,6 +36,20 @@ const tooltip = buildTooltip(
 const runes = await buildRunes(source);
 const tooltip = buildTooltip({ kind: 'augment', name: ${name}, augment: runes[${name}]${options} }, tooltipData); // Tooltip`;
     }
+    case 'item': {
+      const name = JSON.stringify(pick.name);
+      const options = `${pick.advanced ? ', advanced: true' : ''}${pick.quality > 0 ? `, quality: ${pick.quality}` : ''}`;
+
+      return `// The item's entry under its name, and the mods to look its implicits up in; descriptions write a mod at its values
+const { data: items, icons: itemIcons } = await extractItems(source); // itemIcons: the items' and their granted skills'
+const { data: mods, descriptions, ladders } = await extractMods(source);
+const tooltip = buildTooltip({ kind: 'item', name: ${name}, item: items[${name}], mods, descriptions${options} }, tooltipData); // Tooltip
+
+// A rolled item: its mods with the values they rolled, the tiers of the advanced view counted over the ladders;
+// in the component, advanced: pin.frozen switches to it while Alt is held, as the game does
+// buildTooltip({ kind: 'item', name, item, mods, descriptions, rarity: 'rare', title: 'Doom Visage',
+//   explicits: [{ id: 'IncreasedLife10', values: [174] }], advanced: true, modLadders: ladders, itemLevel: 81 }, tooltipData);`;
+    }
     default:
       return `// A keyword popup, by the key an underlined word carries
 const tooltip = buildTooltip({ kind: 'keyword', id: ${JSON.stringify(pick.id)} }, tooltipData); // Tooltip`;
@@ -58,6 +72,12 @@ import { normalizeGggTree } from '@poe2-toolkit/tree-core/ggg';`,
   augment: {
     imports: "\nimport { buildRunes, GGPK_COLUMNS as RUNE_COLUMNS } from '@poe2-toolkit/rune-extractor';",
     tables: '[...TOOLTIP_COLUMNS, ...RUNE_COLUMNS]',
+  },
+  item: {
+    imports: `
+import { extractItems, GGPK_COLUMNS as ITEM_COLUMNS } from '@poe2-toolkit/item-extractor';
+import { extractMods, GGPK_COLUMNS as MOD_COLUMNS } from '@poe2-toolkit/mod-extractor';`,
+    tables: '[...TOOLTIP_COLUMNS, ...ITEM_COLUMNS, ...MOD_COLUMNS]',
   },
   keyword: { imports: '', tables: 'TOOLTIP_COLUMNS' },
 };
