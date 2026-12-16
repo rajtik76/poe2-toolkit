@@ -4,6 +4,15 @@ All notable changes to `@poe2-toolkit/tree-core` are documented here. Format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [3.6.2] - 2026-12-16
+
+### Fixed
+
+- README: `TreeData` lists `points`, the passive-point budget the point
+  checks below it compare against, and `TreeNode` the six flags it left out
+  (`isMultipleChoice`, `isMultipleChoiceOption`, `isMultipleChoiceVariant`,
+  `isFreeAllocate`, `containJewelSocket`, `applyToArmour`).
+
 ## [3.6.1] - 2026-12-15
 
 ### Changed

@@ -4,6 +4,13 @@ All notable changes to `@poe2-toolkit/tooltip-core` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.5.2] - 2026-12-16
+
+### Fixed
+
+- README: `Tooltip` lists `border` and `panels`, `Span` lists `image`, as the
+  types have them. React is named as one view among others.
+
 ## [0.5.1] - 2026-12-15
 
 ### Changed
