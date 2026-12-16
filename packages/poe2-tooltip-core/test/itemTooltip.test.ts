@@ -71,15 +71,22 @@ describe('an item tooltip', () => {
     expect(text(build({ item: item(), title: 'Shown' }).title)).toBe('Shown');
   });
 
-  it('sums the rolled mods by stat and writes them through the stat descriptions, ranges after', () => {
+  it('sums the rolled mods by stat and writes them through the stat descriptions, ranges among them in the same order', () => {
     const tooltip = build({
       item: item(),
       explicits: [{ id: 'Speed', values: [6] }, { id: 'Life', values: [15] }, 'Phys', { id: 'LifeAgain', values: [35] }],
     });
 
-    // Description order: life comes before attack speed in the file.
-    expect(lines(tooltip).at(-1)).toEqual(['+50 to maximum Life', '6% increased Attack Speed', 'local_physical_damage_+% (40-49)']);
+    // Description order: life, then physical damage, then attack speed in the file; a range takes its place by its stat.
+    expect(lines(tooltip).at(-1)).toEqual(['+50 to maximum Life', 'local_physical_damage_+% (40-49)', '6% increased Attack Speed']);
     expect(tooltip.sections.at(-1)![0]![0]!.colour).toBe('magic');
+  });
+
+  it("puts a range the descriptions do not know, or a mod with no rolls, last, in the order given", () => {
+    const mods = { ...MODS, Odd: mod([['unknown_stat', 1, 2]]), Text: mod([], { stats: ['Has a strange glow'] }) };
+    const tooltip = build({ item: item(), mods, explicits: ['Text', 'Odd', 'Phys', { id: 'Life', values: [15] }] });
+
+    expect(lines(tooltip).at(-1)).toEqual(['+15 to maximum Life', 'local_physical_damage_+% (40-49)', 'Has a strange glow', 'unknown_stat (1-2)']);
   });
 
   it('writes the implicits apart from the explicits, a fixed one at its value', () => {
@@ -597,11 +604,11 @@ describe("an item tooltip's advanced view (Alt)", () => {
     ]);
   });
 
-  it('shows the implicits each on its own, without labels or tiers, and no tier where the item or the mods say too little', () => {
+  it("shows the implicits each on its own, labelled and marked as the game does, and no tier where the item or the mods say too little", () => {
     const tooltip = advanced({ implicits: [{ id: 'LifeTop', values: [22] }, { id: 'Life', values: [12] }], explicits: [{ id: 'LifeLow', values: [5] }] });
 
     expect(tooltip.sections.slice(-2).map((section) => section.map(edged))).toEqual([
-      [['', '+22(21-30) to maximum Life', ''], ['', '+12(10-20) to maximum Life', '']],
+      [['Implicit', '+22(21-30) to maximum Life', 'I'], ['', '+12(10-20) to maximum Life', 'I']],
       [['Prefix', '+5(1-9) to maximum Life', 'T3']],
     ]);
     expect(edged(build({ item: item(), mods: TIERED, advanced: true, explicits: [{ id: 'LifeLow', values: [5] }] }).sections.at(-1)![0]!)).toEqual([
@@ -615,6 +622,15 @@ describe("an item tooltip's advanced view (Alt)", () => {
     expect(edged(advanced({ mods: partial, explicits: [{ id: 'LifeTop', values: [25] }] }).sections.at(-1)![0]!)[2]).toBe('T1');
     // A mod with no line to show leaves no labelled line behind.
     expect(lines(advanced({ explicits: ['Hidden'] }))).toEqual([['Bow']]);
+  });
+
+  it("labels a unique's own mods and marks each with a U, after any prefix or suffix", () => {
+    const unique = { ...TIERED, Duration: mod([['local_attack_speed_+%', 10, 20]], { generationType: 'Unique' }) };
+
+    expect(advanced({ mods: unique, explicits: [{ id: 'Duration', values: [15] }, 'FixedLife'] }).sections.at(-1)!.map(edged)).toEqual([
+      ['Unique', '15(10-20)% increased Attack Speed', 'U'],
+      ['', '+7 to maximum Life', 'U'],
+    ]);
   });
 
   it('keeps a whole range for a mod without values and without descriptions', () => {

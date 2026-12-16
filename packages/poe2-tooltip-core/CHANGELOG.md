@@ -61,15 +61,21 @@ versions follow [Semantic Versioning](https://semver.org/).
 - `TOOLTIP_COLOURS.item*`: the colours of an item's parts.
 - Depends on `@poe2-toolkit/ggpk` for its browser-safe stat renderer
   (`@poe2-toolkit/ggpk/stat-descriptions`).
+- A mod given no values shows its range in the game's order among the rolled
+  lines (the description file's), not after them: a base's "Has (1-3) Charm
+  Slots" before its "(20-30)% increased Stun Threshold", as the game lists
+  them. A range the descriptions do not know comes last.
 - The advanced item view (Alt, #52): `advanced: true` of the item input
   shows the class line with the item level (`itemLevel`), each mod on its own
-  as `value(min-max)`, prefixes then suffixes with the game's "Prefix" and
-  "Suffix" at the left edge and each mod's tier, as the game counts it, at
-  the right ("T1", through mod-extractor's `gameTier`). `Span.edge` places a
+  as `value(min-max)`, in groups (implicits; prefixes, suffixes, a unique's
+  mods) with the game's "Implicit", "Prefix", "Suffix" or "Unique" at the left
+  edge and each mod's mark at the right: "I", "U", or its tier as the game
+  counts it ("T1", through mod-extractor's `gameTier`). `Span.edge` places a
   label at a line's edge. `TooltipItem.tags` and `modDomain`, and
   `TooltipMod.domain`, `group`, `tier` and `spawnWeights`, what the tier
-  reads. `TOOLTIP_STRINGS.itemLevel`, `prefix` and `suffix`. Depends on
-  `@poe2-toolkit/mod-extractor` now, its browser-safe `rolls` subpath only.
+  reads. `TOOLTIP_STRINGS.itemLevel`, `prefix`, `suffix`, `implicit` and
+  `unique`. Depends on `@poe2-toolkit/mod-extractor` now, its browser-safe
+  `rolls` subpath only.
 
 ## [0.5.2] - 2026-12-16
 

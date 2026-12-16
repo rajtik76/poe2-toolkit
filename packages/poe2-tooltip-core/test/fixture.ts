@@ -126,6 +126,8 @@ export const DATA: TooltipData = {
     ItemDisplayStringItemLevel: 'Item Level',
     UnifiedCraftingCategoryPrefix: 'Prefix',
     UnifiedCraftingCategorySuffix: 'Suffix',
+    UnifiedCraftingCategoryImplicit: 'Implicit',
+    ItemDisplayStringUnique: 'Unique',
   },
 };
 

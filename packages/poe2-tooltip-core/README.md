@@ -333,9 +333,10 @@ rolled, one per roll on the scale of mod-extractor's `rolls`. The rolled mods
 of a group are summed by stat and written through the game's stat descriptions,
 as the game writes an item's mods: two mods of maximum life make one line, and
 the lines come in the order the description file lists them. A mod given no
-values shows its whole range, mod-extractor's `statsMarkup`, after them; one
-with nothing to roll counts at its value; one with no rolls at all (a line of
-text) shows its own line. Values without `descriptions` throw: nothing could
+values shows its whole range, mod-extractor's `statsMarkup`, in its place
+among them by its first stat (a range the descriptions do not know comes
+last); one with nothing to roll counts at its value; one with no rolls at all
+(a line of text) shows its own line, last. Values without `descriptions` throw: nothing could
 write them.
 
 **Descriptions.** `descriptions` is mod-extractor's `descriptions`, or several
@@ -399,20 +400,22 @@ sword's Parry) unless `grantedSkills` of the input names it.
 - each mod on its own, not summed, at its values with each roll's range
   beside them (`renderRolled` of `@poe2-toolkit/ggpk`): "50(45-54)% increased
   Spell Damage", a fixed roll as its number;
-- the prefixes, then the suffixes, then any other explicit; the first line of
-  each group with the game's "Prefix" or "Suffix" at its left edge;
-- each prefix's and suffix's tier at the right edge of its first line, "T1"
+- the implicits, then the prefixes, the suffixes, a unique's own mods and any
+  other explicit; the first line of each group with the game's "Implicit",
+  "Prefix", "Suffix" or "Unique" at its left edge;
+- at the right edge of each mod's first line, "I" for an implicit, "U" for a
+  unique's mod, and a prefix's or a suffix's tier, "T1"
   the best, as the game counts it (`gameTier` of
   `@poe2-toolkit/mod-extractor/rolls`): among the tiers of its group that roll
   on this base, so "+11(10-14) to maximum Mana" is T11 on a wand. It needs the
   item's `tags` and `modDomain` (item-extractor's) and mod-extractor's whole
-  data in `mods`; without them no tier shows. The "T" is the game's own: no
-  text of its data holds it.
+  data in `mods`; without them no tier shows. "T", "I" and "U" are the
+  game's own: no text of its data holds them.
 
 The labels are spans with `edge: 'left'` or `edge: 'right'`: a renderer draws
-them at the line's edges in small type, apart from its centred text. The
-implicits show each on their own too, without labels. Everything else reads as
-in the normal view.
+them at the line's edges in small type, apart from its centred text. A value
+the file words apart keeps its words: "Has 1(1-3) Charm Slot". Everything
+else reads as in the normal view.
 
 The inputs are spelled out in this package's own types (`TooltipItem`,
 `TooltipMod`); item-extractor's `Item`, mod-extractor's `Mod` and its

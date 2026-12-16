@@ -80,6 +80,8 @@ export const TOOLTIP_STRINGS = {
   itemLevel: 'ItemDisplayStringItemLevel',
   prefix: 'UnifiedCraftingCategoryPrefix',
   suffix: 'UnifiedCraftingCategorySuffix',
+  implicit: 'UnifiedCraftingCategoryImplicit',
+  unique: 'ItemDisplayStringUnique',
 } as const;
 
 export type TooltipString = keyof typeof TOOLTIP_STRINGS;

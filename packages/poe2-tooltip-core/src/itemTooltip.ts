@@ -7,8 +7,8 @@
  * and summed by stat, as the game writes an item's mods.
  */
 
-import { renderBlock, renderRolled, statIndexOf } from '@poe2-toolkit/ggpk/stat-descriptions';
-import type { StatIndex } from '@poe2-toolkit/ggpk/stat-descriptions';
+import { renderBlock, renderRolled, statIndexOf, statOrder } from '@poe2-toolkit/ggpk/stat-descriptions';
+import type { RenderedBlock, StatIndex } from '@poe2-toolkit/ggpk/stat-descriptions';
 import { gameTier } from '@poe2-toolkit/mod-extractor/rolls';
 import type { RollMod } from '@poe2-toolkit/mod-extractor/rolls';
 
@@ -154,19 +154,26 @@ function requiresRow(requirements: ItemProperties['requirements'], character: It
 }
 
 /**
- * The mods' lines: those with values summed by stat and rendered through the stat descriptions, in the order the game
- * lists them; those without, their whole range as the mod extractor wrote it. Without the descriptions a mod that has
- * nothing to roll shows its own line.
+ * The mods' lines: those with values summed by stat and rendered through the stat descriptions; those without, their
+ * whole range as the mod extractor wrote it. With the descriptions, all of them in the order the game lists them (a
+ * base's "Has (1-3) Charm Slots" before its "(20-30)% increased Stun Threshold"), a range by its mod's first stat, one
+ * the descriptions do not know last. Without them a mod that has nothing to roll shows its own line.
  *
  * @throws when a mod was given values and the input has no descriptions to render them.
  */
 function modLines(mods: readonly ItemMod[], index: StatIndex | null, data: TooltipData): Line[] {
   const rendered = renderedMods(mods, index);
   const totals = statTotals(rendered);
-  const lines = totals.size > 0 ? written(index!, totals).lines : [];
-  const ranges = mods.filter((mod) => !rendered.includes(mod)).flatMap(({ mod }) => mod.statsMarkup ?? mod.stats);
+  const summed = totals.size > 0 ? written(index!, totals) : { lines: [], lineStatIds: [] };
+  const entries = [
+    ...summed.lines.map((line, i) => ({ line, stat: summed.lineStatIds[i]![0] })),
+    ...mods.filter((mod) => !rendered.includes(mod)).flatMap(({ mod }) => (mod.statsMarkup ?? mod.stats).map((line) => ({ line, stat: mod.rolls[0]?.stat }))),
+  ];
+  const place = ({ stat }: { stat: string | undefined }): number => (stat === undefined ? Infinity : (statOrder(index!, stat) ?? Infinity));
+  // A stable sort: lines of one place keep the order they came in (two unknown places give NaN, read as a tie).
+  const ordered = index === null ? entries : [...entries].sort((a, b) => place(a) - place(b) || 0);
 
-  return [...lines, ...ranges].flatMap((line) => markupLines(line, TOOLTIP_COLOURS.itemMods, data));
+  return ordered.flatMap(({ line }) => markupLines(line, TOOLTIP_COLOURS.itemMods, data));
 }
 
 /** The mods that render through the descriptions: those with values, unless only fixed ones and no descriptions. @throws as {@link modLines}. */
@@ -220,45 +227,65 @@ function tierOf(input: ItemTooltipInput, id: string): number | null {
   return gameTier({ modDomain: item.modDomain, tags: item.tags }, rungsOf(mods), id);
 }
 
-/** The generation types the advanced view labels, in its order. */
-const LABELLED = [['Prefix', 'prefix'], ['Suffix', 'suffix']] as const;
+/** A group of mods in the advanced view: the label by its first line, the mark at the right of each mod's first line. */
+interface ModGroup {
+  label: TooltipString | null;
+  mods: readonly ItemMod[];
+  mark: (entry: ItemMod) => string | null;
+}
+
+/** "T1": a prefix's or a suffix's tier, as the game counts it. The "T" is the game's own: no text of its data holds it. */
+const tierMark = (input: ItemTooltipInput) => (entry: ItemMod): string | null => {
+  const tier = tierOf(input, entry.id);
+
+  return tier === null ? null : `T${tier}`;
+};
+
+/** The explicit mods' groups, in the advanced view's order: prefixes, suffixes, a unique's own mods, then any other. */
+function explicitGroups(input: ItemTooltipInput, mods: readonly ItemMod[]): ModGroup[] {
+  const of = (type: string): ItemMod[] => mods.filter((entry) => entry.mod.generationType === type);
+
+  return [
+    { label: 'prefix', mods: of('Prefix'), mark: tierMark(input) },
+    { label: 'suffix', mods: of('Suffix'), mark: tierMark(input) },
+    // "U", as the game marks a unique's mod: no text of its data holds it.
+    { label: 'unique', mods: of('Unique'), mark: () => 'U' },
+    { label: null, mods: mods.filter((entry) => !['Prefix', 'Suffix', 'Unique'].includes(entry.mod.generationType)), mark: () => null },
+  ];
+}
 
 /**
- * The mods in the game's advanced view (Alt): each on its own, not summed, the prefixes, then the suffixes, then any
- * other; the first line of each labelled group with its label at the left edge, each mod's first line with its tier at
- * the right ("T1"). The "T" is the game's own: no text of its data holds it.
+ * The mods in the game's advanced view (Alt): each on its own, not summed, in groups (the implicits; or the prefixes,
+ * the suffixes, a unique's mods), the group's label ("Implicit", "Prefix") at the left edge of its first line and each
+ * mod's mark ("I", "T1", "U") at the right edge of its first line.
  *
  * @throws as {@link modLines}.
  */
-function advancedModLines(input: ItemTooltipInput, mods: readonly ItemMod[], index: StatIndex | null, data: TooltipData, labelled: boolean): Line[] {
+function advancedModLines(mods: readonly ItemMod[], groups: readonly ModGroup[], index: StatIndex | null, data: TooltipData): Line[] {
   const rendered = renderedMods(mods, index);
-  const groups = labelled
-    ? [
-      ...LABELLED.map(([type, label]) => ({ label: clientString(label, data), mods: mods.filter((mod) => mod.mod.generationType === type) })),
-      { label: null, mods: mods.filter((mod) => !LABELLED.some(([type]) => type === mod.mod.generationType)) },
-    ]
-    : [{ label: null, mods }];
 
-  return groups.flatMap(({ label, mods: group }) => {
+  return groups.flatMap(({ label, mods: group, mark }) => {
     const lines = group.flatMap((entry): Line[] => {
       const [first, ...rest] = rolledLines(entry, rendered.includes(entry), index, data);
-      const tier = labelled ? tierOf(input, entry.id) : null;
+      const shown = mark(entry);
 
-      // A mod with no line to show (a hidden stat) has no place for its tier.
+      // A mod with no line to show (a hidden stat) has no place for its mark.
       if (first === undefined) {
         return [];
       }
 
-      return [[...(tier !== null ? [{ text: `T${tier}`, colour: TOOLTIP_COLOURS.itemLabel, edge: 'right' as const }] : []), ...first], ...rest];
+      return [[...(shown !== null ? [{ text: shown, colour: TOOLTIP_COLOURS.itemLabel, edge: 'right' as const }] : []), ...first], ...rest];
     });
 
     // The group's label by its first line that shows.
-    return label !== null && lines.length > 0 ? [[{ text: label, colour: TOOLTIP_COLOURS.itemLabel, edge: 'left' as const }, ...lines[0]!], ...lines.slice(1)] : lines;
+    return label !== null && lines.length > 0
+      ? [[{ text: clientString(label, data), colour: TOOLTIP_COLOURS.itemLabel, edge: 'left' as const }, ...lines[0]!], ...lines.slice(1)]
+      : lines;
   });
 }
 
 /** Stats summed by stat, written through the descriptions in the order the game lists them, keyword links kept. */
-function written(index: StatIndex, totals: ReadonlyMap<string, number>): { lines: string[]; unresolved: string[] } {
+function written(index: StatIndex, totals: ReadonlyMap<string, number>): RenderedBlock {
   return renderBlock(index, [...totals.keys()], [...totals.values()], { markup: true, descriptionOrder: true });
 }
 
@@ -372,8 +399,9 @@ export function itemTooltip(input: ItemTooltipInput, data: TooltipData): Tooltip
     augmentLines(input, index, data).flatMap((line) => markupLines(line, TOOLTIP_COLOURS.itemAugments, data)),
     // A section of its own, after the socketed augments, as the game shows a sceptre's and a wand's.
     grantedSkillLines(input, data),
-    input.advanced ? advancedModLines(input, implicits, index, data, false) : modLines(implicits, index, data),
-    input.advanced ? advancedModLines(input, explicits, index, data, true) : modLines(explicits, index, data),
+    // "I", as the game marks an implicit: no text of its data holds it.
+    input.advanced ? advancedModLines(implicits, [{ label: 'implicit', mods: implicits, mark: () => 'I' }], index, data) : modLines(implicits, index, data),
+    input.advanced ? advancedModLines(explicits, explicitGroups(input, explicits), index, data) : modLines(explicits, index, data),
     input.corrupted ? [markupInline(clientString('corrupted', data), TOOLTIP_COLOURS.itemCorrupted, data)] : [],
     (flavour ?? []).flatMap((line) => markupLines(line, TOOLTIP_COLOURS.itemFlavour, data, { italic: true })),
     // A flask's or a charm's line on how it is used.
