@@ -532,6 +532,9 @@ const ROOT: CSSProperties = {
   // Unset, the size is inherited from the page, as for any element.
   fontSize: 'var(--poe2-tooltip-font-size)',
   lineHeight: 1.3,
+  // Fontin's Italic, Bold and SmallCaps cuts have no glyph for the "ffi" ligature a browser sets by default: "Suffix"
+  // would read "Su x". The game's text sets none.
+  fontVariantLigatures: 'no-common-ligatures',
 };
 
 const ANOINTMENT_ITEM: CSSProperties = { position: 'relative', display: 'inline-flex' };

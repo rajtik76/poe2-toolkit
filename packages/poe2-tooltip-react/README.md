@@ -167,7 +167,7 @@ from its own stylesheet, without a prop:
 | --- | --- |
 | `--poe2-tooltip-colour-<tag>` | the game's colour of that tag, from `data.colours` (`--poe2-tooltip-colour-magic`: `#8888ff`) |
 | `--poe2-tooltip-font-size` | the page's; set it so keyword popups (`1rem` otherwise) match the tooltip |
-| `--poe2-tooltip-font` | `serif`. The game's face is Fontin (titles in Fontin SmallCaps); its files are licensed, so the toolkit names it and never ships it |
+| `--poe2-tooltip-font` | `serif`. The game's face is Fontin (titles in Fontin SmallCaps); its files are licensed, so the toolkit names it and never ships it. The tooltip sets no common ligatures: Fontin's Italic, Bold and SmallCaps cuts lack the "ffi" one, which a browser would draw as a gap ("Su x" for "Suffix") |
 | `--poe2-tooltip-background` | `rgba(0, 0, 0, 0.85)` |
 | `--poe2-tooltip-header-height` | `44px`, half the art's 88 |
 | `--poe2-tooltip-header-double-height` | `64px`, the header of a two-line title: a rare item's name over its base |

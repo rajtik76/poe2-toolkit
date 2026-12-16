@@ -20,6 +20,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- A tooltip set in Fontin's Italic, Bold or SmallCaps showed a gap where a
+  word has "ffi" ("Su x" for "Suffix"): those cuts lack the ligature a
+  browser sets by default. The tooltip now sets no common ligatures, as the
+  game's text has none.
 - A header or tab drawn in three parts showed a thin dark line where a cap
   meets the middle strip, at a zoom that leaves a cap's width at a part of a
   pixel. The strip now runs a pixel under each cap, drawn over it.

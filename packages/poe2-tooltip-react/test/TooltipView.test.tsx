@@ -225,6 +225,12 @@ describe('TooltipView for a gem', () => {
     expect(plain!.style.position).toBe('');
   });
 
+  it('sets no common ligatures, which Fontin draws as a gap ("Su x")', () => {
+    render(GEM);
+
+    expect(q('.poe2-tooltip').getAttribute('style')).toContain('font-variant-ligatures: no-common-ligatures');
+  });
+
   it('draws no subtitle without one', () => {
     render({ ...GEM, subtitle: undefined, icon: undefined } as unknown as Tooltip);
 
