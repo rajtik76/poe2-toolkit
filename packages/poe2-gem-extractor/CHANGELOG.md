@@ -4,6 +4,16 @@ All notable changes to `@poe2-toolkit/gem-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- 14 stat lines over a gem's level range showed only the last level where the
+  game words the first one apart: "Limit (1-3) Volcanoes" in place of "Limit 3
+  Volcanoes", "Limit (1-2) Totems", Chaos Bolt's "(1-3) Withered Debuffs",
+  Vine Arrow's plants, Engage's and Disengage's Frenzy Charges (#53, through
+  ggpk's `renderRange`).
+
 ## [2.11.1] - 2026-12-16
 
 ### Fixed

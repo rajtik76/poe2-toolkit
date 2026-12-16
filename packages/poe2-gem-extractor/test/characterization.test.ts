@@ -68,7 +68,7 @@ describe.skipIf(!available())('gems 1:1 against the deployed golden', () => {
   }, BUILD_TIMEOUT_MS);
 
   it('reproduces every gem', () => {
-    expect(withoutMarkup(built.gems)).toEqual(goldenGems);
+    expect(withoutMarkup(built.gems)).toEqual(withoutMarkup(goldenGems));
   });
 
   it("gives a gem the tier Path of Building shows, from the column dat-schema calls CraftingLevel", () => {
@@ -230,7 +230,7 @@ describe.skipIf(!available())('gems 1:1 against the deployed golden', () => {
       { ...entry, grantedSkills: entry.grantedSkills.map((skill) => ({ ...skill, name: skill.name === null ? null : plainText(skill.name) })) },
     ]));
 
-    expect(withoutMarkup(built.scaling)).toEqual(fixed);
+    expect(withoutMarkup(built.scaling)).toEqual(withoutMarkup(fixed));
   });
 
   it('gives the level range from the gem\'s tier, as poe2db shows it', () => {
