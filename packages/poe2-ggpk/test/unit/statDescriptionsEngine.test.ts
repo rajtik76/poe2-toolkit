@@ -13,6 +13,7 @@ import {
   renderRange,
   renderRolled,
   statIndexOf,
+  statOrder,
 } from '../../src/statDescriptions';
 
 const SAMPLE = [
@@ -633,9 +634,9 @@ describe('mergeRolledLine', () => {
     expect(mergeRolledLine('+3 to Level of all Chaos Spell Skills', '+3 to Level of all Chaos Spell Skills')).toBe('+3 to Level of all Chaos Spell Skills');
   });
 
-  it('keeps the rolled line whole where the wording differs', () => {
-    expect(mergeRolledLine('5% reduced Foo', '(-5-10)% increased Foo')).toBe('5% reduced Foo');
-    expect(mergeRolledLine('Has 1 Charm Slot', 'Has (1-3) Charm Slots')).toBe('Has 1 Charm Slot');
+  it("keeps the rolled line's words where the file words a value apart, and the line whole where the numbers do not pair", () => {
+    expect(mergeRolledLine('Has 1 Charm Slot', 'Has (1-3) Charm Slots')).toBe('Has 1(1-3) Charm Slot');
+    expect(mergeRolledLine('Empower an additional Attack', 'Empower (1-2) additional Attacks')).toBe('Empower an additional Attack');
   });
 });
 
@@ -657,5 +658,16 @@ describe('renderRolled', () => {
 
     // The range's ends are both 0: it has no line, the rolled value has.
     expect(renderRolled(index, ['maximum_life'], [5], [0], [0]).lines).toEqual(['+5 to maximum Life']);
+  });
+});
+
+describe('statOrder', () => {
+  it("gives the place of a stat's block in the file, by its own or its base_ id, and none for a stat it does not describe", () => {
+    const index = buildStatIndex(SAMPLE);
+    const life = statOrder(index, 'maximum_life')!;
+
+    expect(statOrder(index, 'curse_duration_+%')!).toBeGreaterThan(life);
+    expect(statOrder(index, 'minimum_added_fire_damage')!).toBeGreaterThan(life);
+    expect(statOrder(index, 'nope')).toBeNull();
   });
 });

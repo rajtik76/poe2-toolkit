@@ -777,16 +777,16 @@ const RANGE_OR_NUMBER = /\((-?\d+(?:\.\d+)?)-(-?\d+(?:\.\d+)?)\)|(?<![\d)])-?\d+
 /**
  * Merges a line rendered at a mod's rolled values with the same line over its range, as the game's advanced tooltip
  * shows a roll: each number that spans a range as `value(low-high)` ("50(45-54)% increased Spell Damage"), a fixed one
- * as itself. Lines whose wording differs (a value-dependent variant) cannot share a template, so the rolled line is kept
- * whole.
+ * as itself. The words are the rolled line's, as the game keeps them where the file words a value apart: "Has 1(1-3)
+ * Charm Slot". The numbers pair by their place in the line; where the two lines have not as many, the rolled line is
+ * kept whole.
  */
 export function mergeRolledLine(valueLine: string, rangeLine: string): string {
   const valueSegments = valueLine.split(NUMBER);
-  const rangeSegments = rangeLine.replace(RANGE_OR_NUMBER, '\u0000').split('\u0000');
   const values = valueLine.match(NUMBER) ?? [];
   const ranges = [...rangeLine.matchAll(RANGE_OR_NUMBER)];
 
-  if (valueSegments.length !== rangeSegments.length || valueSegments.some((seg, i) => seg !== rangeSegments[i])) {
+  if (values.length !== ranges.length) {
     return valueLine;
   }
 
@@ -825,4 +825,13 @@ export function renderRolled(
       return other === undefined ? line : mergeRolledLine(line, other);
     }),
   };
+}
+
+/**
+ * The place of the block describing `statId` in its description file, the key `descriptionOrder` sorts lines by (an
+ * included file's blocks first): lets a caller put lines it writes itself, a mod's whole range, among rendered ones in
+ * the game's order. `null` when the index does not describe the stat.
+ */
+export function statOrder(index: StatIndex, statId: string): number | null {
+  return findRecord(index, statId)?.order ?? null;
 }

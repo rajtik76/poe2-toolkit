@@ -31,6 +31,7 @@ export {
   renderRange,
   renderRolled,
   statIndexOf,
+  statOrder,
 } from './statDescriptions.js';
 export type {
   RangeOptions,

@@ -244,7 +244,8 @@ one place rather than being reimplemented per extractor:
 | `renderRange(index, statIds, mins, maxs, options?)` | Render stats that span a range (a mod's roll, a skill from one gem level to another) as one line per block, each changing number as `(low-high)`. |
 | `mergeRangeLine(minLine, maxLine)` | Merge one line rendered at a range's two ends into `(low-high)` form, the step `renderRange` takes. |
 | `renderRolled(index, statIds, values, mins, maxs, options?)` | Render a mod at its rolled values with each roll's range beside it, as the game's advanced tooltip (Alt) shows it: `50(45-54)% increased Spell Damage`, a fixed roll as its number. |
-| `mergeRolledLine(valueLine, rangeLine)` | Merge a line rendered at the values with the same line from `renderRange` into `value(low-high)` form, the step `renderRolled` takes; a line worded apart stays as the values render it. |
+| `mergeRolledLine(valueLine, rangeLine)` | Merge a line rendered at the values with the same line from `renderRange` into `value(low-high)` form, the step `renderRolled` takes. The words are the values' line's, as the game keeps them: "Has 1(1-3) Charm Slot". |
+| `statOrder(index, statId)` | The place of a stat's block in the file, the key `descriptionOrder` sorts by: to put a line written elsewhere (a mod's whole range) among rendered ones in the game's order. |
 | `pickStatDescriptions(index, statIds)` | The description blocks a set of stats needs, as JSON (`StatDescriptions`), to render them later without the whole file. |
 | `statIndexOf(descriptions)` | An index of those blocks again, for `renderBlock` and `renderRange`. |
 | `decodeDdsIcons(source, ddsPaths, transform?, concurrency?)` | Decode a set of distinct DDS paths to PNG, skipping and reporting what the source can't serve. |
