@@ -7,9 +7,11 @@ import {
   buildStatIndex,
   csdInclude,
   mergeRangeLine,
+  mergeRolledLine,
   pickStatDescriptions,
   renderBlock,
   renderRange,
+  renderRolled,
   statIndexOf,
 } from '../../src/statDescriptions';
 
@@ -620,5 +622,40 @@ describe('pickStatDescriptions and statIndexOf', () => {
     ]);
     // The index of a set is kept: the same set gives the same index.
     expect(statIndexOf(lifeAndFire)).toBe(statIndexOf(lifeAndFire));
+  });
+});
+
+describe('mergeRolledLine', () => {
+  it('writes each ranged number as value(low-high) and a fixed one as itself', () => {
+    expect(mergeRolledLine('50% increased Spell Damage', '(45-54)% increased Spell Damage')).toBe('50(45-54)% increased Spell Damage');
+    expect(mergeRolledLine('Adds 3 to 11 Fire Damage', 'Adds (2-4) to 11 Fire Damage')).toBe('Adds 3(2-4) to 11 Fire Damage');
+    expect(mergeRolledLine('-7 to x', '(-9--3) to x')).toBe('-7(-9--3) to x');
+    expect(mergeRolledLine('+3 to Level of all Chaos Spell Skills', '+3 to Level of all Chaos Spell Skills')).toBe('+3 to Level of all Chaos Spell Skills');
+  });
+
+  it('keeps the rolled line whole where the wording differs', () => {
+    expect(mergeRolledLine('5% reduced Foo', '(-5-10)% increased Foo')).toBe('5% reduced Foo');
+    expect(mergeRolledLine('Has 1 Charm Slot', 'Has (1-3) Charm Slots')).toBe('Has 1 Charm Slot');
+  });
+});
+
+describe('renderRolled', () => {
+  it('renders a mod at its values with each range beside them, line by line', () => {
+    const index = buildStatIndex(SAMPLE);
+
+    expect(renderRolled(index, ['maximum_life', 'base_curse_duration_+%'], [11, 20], [10, 20], [14, 20], { descriptionOrder: true }).lines).toEqual([
+      '+11(10-14) to maximum Life',
+      '20% increased Curse Duration',
+    ]);
+    expect(
+      renderRolled(index, ['minimum_added_fire_damage', 'maximum_added_fire_damage'], [3, 11], [2, 9], [4, 12], { markup: true }).lines,
+    ).toEqual(['Adds 3(2-4) to 11(9-12) [Fire|Fire] Damage']);
+  });
+
+  it('keeps a line the range has not as the values render it', () => {
+    const index = buildStatIndex(SAMPLE);
+
+    // The range's ends are both 0: it has no line, the rolled value has.
+    expect(renderRolled(index, ['maximum_life'], [5], [0], [0]).lines).toEqual(['+5 to maximum Life']);
   });
 });

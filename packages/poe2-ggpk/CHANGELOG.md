@@ -21,6 +21,10 @@ All notable changes to `@poe2-toolkit/ggpk` are documented here. Format follows
   (`renderBlock`, `renderRange`, `mergeRangeLine`, `blockStats`,
   `buildStatIndex`, `csdInclude`) and the two above, with nothing node-only
   behind it.
+- `renderRolled(index, statIds, values, mins, maxs)` and its merge step
+  `mergeRolledLine`, in the browser subpath too: a mod at its rolled values
+  with each roll's range beside it, as the game's advanced tooltip (Alt)
+  writes it, "50(45-54)% increased Spell Damage" (#52).
 - `CharacterSkillDisplayMods.Mod` and `CharacterSkillDisplayMods.OffHandOnly`
   named while dat-schema leaves them unnamed (poe-tool-dev/dat-schema#272):
   the display mod of a shield, a sword or a spear and the skill it grants.

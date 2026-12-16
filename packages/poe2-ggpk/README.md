@@ -243,6 +243,8 @@ one place rather than being reimplemented per extractor:
 | `renderBlock(index, statIds, vals, options?)` | Render numeric `(stat, value)` pairs into human-readable lines, through one index or a chain of them. |
 | `renderRange(index, statIds, mins, maxs, options?)` | Render stats that span a range (a mod's roll, a skill from one gem level to another) as one line per block, each changing number as `(low-high)`. |
 | `mergeRangeLine(minLine, maxLine)` | Merge one line rendered at a range's two ends into `(low-high)` form, the step `renderRange` takes. |
+| `renderRolled(index, statIds, values, mins, maxs, options?)` | Render a mod at its rolled values with each roll's range beside it, as the game's advanced tooltip (Alt) shows it: `50(45-54)% increased Spell Damage`, a fixed roll as its number. |
+| `mergeRolledLine(valueLine, rangeLine)` | Merge a line rendered at the values with the same line from `renderRange` into `value(low-high)` form, the step `renderRolled` takes; a line worded apart stays as the values render it. |
 | `pickStatDescriptions(index, statIds)` | The description blocks a set of stats needs, as JSON (`StatDescriptions`), to render them later without the whole file. |
 | `statIndexOf(descriptions)` | An index of those blocks again, for `renderBlock` and `renderRange`. |
 | `decodeDdsIcons(source, ddsPaths, transform?, concurrency?)` | Decode a set of distinct DDS paths to PNG, skipping and reporting what the source can't serve. |

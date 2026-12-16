@@ -25,9 +25,11 @@ export {
   buildStatIndex,
   csdInclude,
   mergeRangeLine,
+  mergeRolledLine,
   pickStatDescriptions,
   renderBlock,
   renderRange,
+  renderRolled,
   statIndexOf,
 } from './statDescriptions.js';
 export type {

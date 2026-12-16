@@ -767,3 +767,62 @@ export function renderRange(
 
   return { lines, lineStatIds, unresolved: high.unresolved };
 }
+
+/** A number of a line, as {@link mergeRangeLine} reads one: a minus sign only where no digit or bracket stands before it. */
+const NUMBER = /(?<![\d)])-?\d+(?:\.\d+)?/g;
+
+/** A range of a line {@link renderRange} wrote, `(low-high)`, or a number it left alone. */
+const RANGE_OR_NUMBER = /\((-?\d+(?:\.\d+)?)-(-?\d+(?:\.\d+)?)\)|(?<![\d)])-?\d+(?:\.\d+)?/g;
+
+/**
+ * Merges a line rendered at a mod's rolled values with the same line over its range, as the game's advanced tooltip
+ * shows a roll: each number that spans a range as `value(low-high)` ("50(45-54)% increased Spell Damage"), a fixed one
+ * as itself. Lines whose wording differs (a value-dependent variant) cannot share a template, so the rolled line is kept
+ * whole.
+ */
+export function mergeRolledLine(valueLine: string, rangeLine: string): string {
+  const valueSegments = valueLine.split(NUMBER);
+  const rangeSegments = rangeLine.replace(RANGE_OR_NUMBER, '\u0000').split('\u0000');
+  const values = valueLine.match(NUMBER) ?? [];
+  const ranges = [...rangeLine.matchAll(RANGE_OR_NUMBER)];
+
+  if (valueSegments.length !== rangeSegments.length || valueSegments.some((seg, i) => seg !== rangeSegments[i])) {
+    return valueLine;
+  }
+
+  // `split` always yields one more segment than there are numbers, so every index below is present.
+  return values.reduce((out, value, i) => {
+    const [, low, high] = ranges[i]!;
+
+    return `${out}${low === undefined ? value : `${value}(${low}-${high})`}${valueSegments[i + 1]!}`;
+  }, valueSegments[0]!);
+}
+
+/**
+ * Renders a mod at its rolled values with each roll's range beside it, as the game's advanced tooltip (Alt) shows a
+ * mod: "50(45-54)% increased Spell Damage", "+3 to Level of all Chaos Spell Skills" for a fixed roll. Renders the values
+ * ({@link renderBlock}) and the range ({@link renderRange}) and merges each line with the range line of the same stats
+ * ({@link mergeRolledLine}); a line the range has not stays as the values render it.
+ */
+export function renderRolled(
+  index: StatIndex | StatIndex[],
+  statIds: string[],
+  values: number[],
+  mins: number[],
+  maxs: number[],
+  options: Omit<RenderOptions, 'selectBy' | 'selectWith'> = {},
+): RenderedBlock {
+  const rolled = renderBlock(index, statIds, values, options);
+  const range = renderRange(index, statIds, mins, maxs, options);
+  const key = (stats: string[]): string => stats.join('\u0000');
+  const rangeLines = new Map(range.lineStatIds.map((stats, i) => [key(stats), range.lines[i]!]));
+
+  return {
+    ...rolled,
+    lines: rolled.lines.map((line, i) => {
+      const other = rangeLines.get(key(rolled.lineStatIds[i]!));
+
+      return other === undefined ? line : mergeRolledLine(line, other);
+    }),
+  };
+}
