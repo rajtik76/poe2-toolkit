@@ -12,6 +12,7 @@ import type { StatIndex } from '@poe2-toolkit/ggpk/stat-descriptions';
 
 import { slotStats, socketedLines } from './augmentTooltip.js';
 import { TOOLTIP_COLOURS } from './colours.js';
+import type { ItemFlaskProperties } from './flaskProperties.js';
 import { itemMods, statTotals } from './itemMods.js';
 import type { ItemMod } from './itemMods.js';
 import { itemProperties } from './itemProperties.js';
@@ -66,6 +67,42 @@ function weaponRows(properties: ItemProperties, data: TooltipData): Line[] {
   ];
 }
 
+/** A value in a game text: in the value colour, or the augmented one where a mod or the quality changes it. */
+const marked = ({ value, modified }: ItemValue, text = String(value)): string =>
+  `<${modified ? TOOLTIP_COLOURS.itemAugmented : TOOLTIP_COLOURS.itemValue}>{${text}}`;
+
+/** Seconds as the game writes them: a whole number alone, else to two places ("3", "3.50"). */
+const seconds = (value: ItemValue): string => marked(value, Number.isInteger(value.value) ? String(value.value) : value.value.toFixed(2));
+
+/**
+ * A flask's "Recovers 50 Life over 3 Seconds", a charm's "Lasts 3 Seconds", then "Consumes 10 of 60 Charges on use" and
+ * a charm's effect, as Path of Building orders them. The singular text where the number is 1, as the game has both.
+ */
+function flaskRows(item: ItemTooltipInput['item'], flask: ItemFlaskProperties, charges: number | undefined, data: TooltipData): Line[] {
+  const one = (value: ItemValue): boolean => value.value === 1;
+  const line = (text: string): Line => markupInline(text, TOOLTIP_COLOURS.itemLabel, data);
+  // A flask that recovers all at once has no recovery over time to show.
+  const recovery = flask.recovery
+    ? flask.recovery.value === 0 ? [] : [line(clientString(
+      flask.kind === 'mana' ? (one(flask.duration) ? 'manaRecovery1' : 'manaRecoveryN') : (one(flask.duration) ? 'lifeRecovery1' : 'lifeRecoveryN'),
+      data,
+      marked(flask.recovery),
+      seconds(flask.duration),
+    ))]
+    : [line(clientString(one(flask.duration) ? 'lasts1' : 'lastsN', data, seconds(flask.duration)))];
+  // Flask properties come from the item's flask alone.
+  const buff = item.flask!.buff;
+
+  return [
+    ...recovery,
+    line(clientString(one(flask.chargesMax) ? 'chargesUsed1' : 'chargesUsedN', data, marked(flask.chargesUsed), marked(flask.chargesMax))),
+    ...(charges !== undefined
+      ? [line(clientString(charges === 1 ? 'charges1' : 'chargesN', data, marked({ value: charges, modified: false })))]
+      : []),
+    ...(buff ? (buff.linesMarkup ?? buff.lines).flatMap((text) => markupLines(text, TOOLTIP_COLOURS.itemMods, data)) : []),
+  ];
+}
+
 /** The class line, the quality, then the weapon's, the armour's and the spirit rows. */
 function propertyRows(input: ItemTooltipInput, properties: ItemProperties, data: TooltipData): Line[] {
   const { item, quality = 0 } = input;
@@ -82,6 +119,7 @@ function propertyRows(input: ItemTooltipInput, properties: ItemProperties, data:
     ...valueRow('energyShield', properties.energyShield, plain, data),
     ...valueRow('ward', properties.ward, plain, data),
     ...valueRow('spiritValue', properties.spirit, plain, data),
+    ...(properties.flask ? flaskRows(item, properties.flask, input.charges, data) : []),
   ];
 }
 
@@ -163,6 +201,37 @@ function augmentLines(input: ItemTooltipInput, index: StatIndex | null, data: To
   return augments.flatMap(({ augment, bonded = false }) => socketedLines(augment, slots, bonded, data, false));
 }
 
+/**
+ * "Grants Skill: Level 5 Skeletal Warrior Minion", the skill's icon before it, one line per skill the item grants: the
+ * ones `grantedSkills` gives, else the base's one skill over its level range. A base that lists several skills grants
+ * one of them: without `grantedSkills` naming it, none shows.
+ */
+function grantedSkillLines(input: ItemTooltipInput, data: TooltipData): Line[] {
+  const base = input.item.grantedSkills ?? [];
+  const given = input.grantedSkills ?? (base.length === 1 ? [{ gem: base[0]!.gem }] : []);
+
+  return given.flatMap(({ gem, name, level, maxLevel }) => {
+    const skill = gem === undefined ? undefined : base.find((candidate) => candidate.gem === gem);
+    const shownName = skill?.name ?? name;
+
+    if (shownName === undefined) {
+      return [];
+    }
+
+    // A level, a base skill's range, or none for a skill known by its name alone.
+    const shown = level !== undefined ? String(level) : skill ? `(1-${skill.maxLevel})` : undefined;
+    // The game words a skill with a highest level of the item's apart: "Level 12 Chaos Bolt (Max Level 17)".
+    const text = shown === undefined
+      ? clientString('grantedSkillNoLevel', data, shownName)
+      : maxLevel !== undefined
+        ? clientString('grantedSkillNoLevel', data, clientString('grantedSkillMaxLevel', data, shownName, shown, String(maxLevel)))
+        : clientString('grantedSkill', data, shownName, shown);
+    const icon: Span[] = skill?.icon ? [{ text: '', colour: TOOLTIP_COLOURS.itemMods, image: skill.icon }, { text: ' ', colour: TOOLTIP_COLOURS.itemMods }] : [];
+
+    return [[...icon, ...markupInline(text, TOOLTIP_COLOURS.itemMods, data)]];
+  });
+}
+
 /** The name lines: a rare's or a unique's name over its base, a magic item's from its affixes. */
 function titleLines(input: ItemTooltipInput, rarity: TooltipRarity, explicits: readonly ItemMod[]): string[] {
   const { name, title } = input;
@@ -203,10 +272,16 @@ export function itemTooltip(input: ItemTooltipInput, data: TooltipData): Tooltip
     propertyRows(input, properties, data),
     requiresRow(properties.requirements, input.character, data),
     augmentLines(input, index, data).flatMap((line) => markupLines(line, TOOLTIP_COLOURS.itemAugments, data)),
+    // A section of its own, after the socketed augments, as the game shows a sceptre's and a wand's.
+    grantedSkillLines(input, data),
     modLines(implicits, index, data),
     modLines(explicits, index, data),
     input.corrupted ? [markupInline(clientString('corrupted', data), TOOLTIP_COLOURS.itemCorrupted, data)] : [],
     (flavour ?? []).flatMap((line) => markupLines(line, TOOLTIP_COLOURS.itemFlavour, data, { italic: true })),
+    // A flask's or a charm's line on how it is used.
+    input.item.flask
+      ? markupLines(clientString(input.item.flask.kind === 'charm' ? 'charmDescription' : 'flaskDescription', data), TOOLTIP_COLOURS.itemDescription, data, { italic: true })
+      : [],
   ];
 
   return {

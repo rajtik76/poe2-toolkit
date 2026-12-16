@@ -62,6 +62,21 @@ export const TOOLTIP_STRINGS = {
   dexterity: 'DexterityShort',
   intelligence: 'IntelligenceShort',
   corrupted: 'ItemPopupCorrupted',
+  grantedSkill: 'ItemDisplayGrantedSkill',
+  grantedSkillNoLevel: 'ItemDisplayGrantedSkillNoScaling',
+  lifeRecovery1: 'ItemDisplayFlaskLifeRecovery1Second',
+  lifeRecoveryN: 'ItemDisplayFlaskLifeRecoveryNSeconds',
+  manaRecovery1: 'ItemDisplayFlaskManaRecovery1Second',
+  manaRecoveryN: 'ItemDisplayFlaskManaRecoveryNSeconds',
+  lasts1: 'ItemDisplayFlaskBuffDuration1Second',
+  lastsN: 'ItemDisplayFlaskBuffDurationNSeconds',
+  chargesUsed1: 'ItemDisplayChargesConsumptionOnUse1Charge',
+  chargesUsedN: 'ItemDisplayChargesConsumptionOnUseNCharges',
+  charges1: 'ItemDisplayCharges1Charge',
+  chargesN: 'ItemDisplayChargesNCharges',
+  flaskDescription: 'ItemDescriptionFlask',
+  charmDescription: 'ItemDescriptionFlaskUtility1',
+  grantedSkillMaxLevel: 'ItemDisplayGrantsSkillModified',
 } as const;
 
 export type TooltipString = keyof typeof TOOLTIP_STRINGS;
@@ -72,7 +87,8 @@ export function hasClientString(name: TooltipString, data: TooltipData): boolean
 }
 
 /**
- * The game's text for `name`, its `{0}`, `{1}`, ... filled from `values`.
+ * The game's text for `name`, its `{0}`, `{1}`, ... filled from `values`, and its doubled braces read as one: the game
+ * writes a literal brace as `{{`, so `<underline>{{Level {1} {0}}}` becomes `<underline>{Level 5 Firebolt}`.
  *
  * @throws when the data lacks the text: tooltip data from before gem tooltips.
  */
@@ -83,5 +99,6 @@ export function clientString(name: TooltipString, data: TooltipData, ...values: 
     throw new Error(`no client string "${id}"`);
   }
 
-  return data.strings[id]!.replace(/\{(\d+)\}/g, (slot, index: string) => values[Number(index)] ?? slot);
+  return data.strings[id]!.replace(/\{\{|\}\}|\{(\d+)\}/g, (slot, index: string | undefined) =>
+    index === undefined ? slot[0]! : values[Number(index)] ?? slot);
 }

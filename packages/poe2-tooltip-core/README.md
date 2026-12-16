@@ -291,8 +291,13 @@ sceptre and belts, a separator between the groups:
   then the properties: physical damage, a row per element in its colour
   ("Cold Damage: 101-142"), chaos damage, critical hit chance, attacks per
   second and a crossbow's reload time; block chance, armour, evasion rating,
-  energy shield and runic ward; spirit. A value a mod, an augment or the
-  quality changes is drawn in the game's `augmented` colour;
+  energy shield and runic ward; spirit; a flask's "Recovers 2164 Life over 3
+  Seconds" or a charm's "Lasts 4 Seconds" (seconds to two places where they
+  are no whole number, "3.50"), then "Consumes 10 of 93 Charges on use", the
+  charges it holds when `charges` gives them ("Currently has 93 Charges") and
+  a charm's effect ("Grants Immunity to Ignite"), from item-extractor's
+  `flask`, the game's singular text where the number is 1. A value a mod, an
+  augment or the quality changes is drawn in the game's `augmented` colour;
 - "Requires: Level 54, 68 Str, 20 Int": the label grey, the rest white, a
   number above the `character`'s in the game's red (`unmet`);
 - the socketed augments' lines for the item's slots (as an augment's
@@ -303,11 +308,23 @@ sceptre and belts, a separator between the groups:
   cannot be written (no descriptions, an augment of an older rune-extractor
   without `effectStats`, a stat the descriptions lack), each augment's own
   lines, without their slot;
+- "Grants Skill: Level 5 Skeletal Warrior Minion" with the skill's icon, in a
+  section of its own, one line per skill: the base's one skill
+  (item-extractor's `grantedSkills`) over the gem's levels ("Level (1-20)", as
+  Path of Building shows it), or the skills `grantedSkills` of the input gives
+  in place of the base's: an item's own level (`level`, a value of the item no
+  table holds), the game's "Level 12 Chaos Bolt (Max Level 17)" (`maxLevel`),
+  one of a base's several (three amulets list many, an item grants one; none
+  shows without it), or a unique's skills, which may differ from its base's
+  (`{ name: 'Purity of Ice' }`, without an icon where the base has not the
+  skill);
 - the implicit mods: the base's own (`item.implicits`) when the input names
   none;
 - the explicit mods;
 - "Corrupted";
-- a unique's flavour text.
+- a unique's flavour text;
+- a flask's or a charm's line on how it is used ("Right click to drink. ..."),
+  in italics.
 
 **Mods.** A mod is named by its key in `mods`, alone or with the values it
 rolled, one per roll on the scale of mod-extractor's `rolls`. The rolled mods
@@ -340,6 +357,15 @@ stats, as Path of Building does (`Classes/Item.lua`) and the game shows:
 - critical hit chance in percent, attacks per second and reload time, each to
   two decimals; attack speed speeds reloading too;
 - spirit: `round(base x (1 + increased / 100))`;
+- a flask's recovery: `round(base x (1 + quality / 100) x (1 + increased
+  amount / 100))`, less the part a mod recovers at once (a flask that
+  recovers all at once shows no recovery row); rounded as the game
+  shows it (an Ultimate Life Flask with 20% quality and 96% increased Life
+  Recovered: 920 x 1.2 x 1.96 = 2163.84, the game's 2164), where Path of
+  Building floors; its duration: `round(base /
+  (1 + increased recovery speed / 100), 1)` seconds, quality aside; a charm's
+  duration: `round(base x (1 + increased duration / 100) x (1 + quality /
+  100), 1)`; charges used and held: `floor(base x (1 + increased / 100))`;
 - the level requirement: the base's drop level, raised by each mod to four
   fifths of its level and by each socketed augment to its own; the attributes
   changed by the local requirement mods.
@@ -359,8 +385,9 @@ augment raises the level requirement to the level it requires.
 
 Not shown, as the game shows none of them in this view: the item level, the
 weapon range, a belt's charm slots as a row (they are its implicit "Has 2
-Charm Slots"). The game's "Grants Skill" line of a sceptre or a shield is not
-drawn yet.
+Charm Slots"). A shield's, a sword's or a spear's "Grants Skill" line waits on
+item-extractor, which reads it once dat-schema names its columns
+(poe-tool-dev/dat-schema#272).
 
 The inputs are spelled out in this package's own types (`TooltipItem`,
 `TooltipMod`); item-extractor's `Item`, mod-extractor's `Mod` and its

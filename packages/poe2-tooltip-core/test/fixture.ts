@@ -8,7 +8,7 @@ import type {
 const header = (kind: string) => ({ left: `${kind}-left`, middle: `${kind}-middle`, right: `${kind}-right` });
 
 export const DATA: TooltipData = {
-  colours: { magic: '#8888ff', unique: '#af6025', skillpopuptitle: '#f9e6ca', title: '#e7b478', valuedefault: '#dbd9ce', fire: '#d64119' },
+  colours: { augmented: '#8888ff', default: '#7f7f7f', magic: '#8888ff', unique: '#af6025', skillpopuptitle: '#f9e6ca', title: '#e7b478', valuedefault: '#dbd9ce', fire: '#d64119' },
   keywords: {
     Hit: { term: 'Hit Damage', definition: 'Any damage that isn\'t damage over time is [Hit] damage.' },
     Ignite: { term: 'Ignite', definition: 'Ignite is an [Ailments|Ailment] that deals [Fire] damage.\r\n\r\nIt lasts 4 seconds.' },
@@ -108,6 +108,21 @@ export const DATA: TooltipData = {
     DexterityShort: '[Dexterity|Dex]',
     IntelligenceShort: '[Intelligence|Int]',
     ItemPopupCorrupted: '[Corrupted]',
+    ItemDisplayGrantedSkill: 'Grants Skill: <underline>{{Level {1} {0}}}',
+    ItemDisplayFlaskLifeRecovery1Second: 'Recovers {0} Life over {1} Second',
+    ItemDisplayFlaskLifeRecoveryNSeconds: 'Recovers {0} Life over {1} Seconds',
+    ItemDisplayFlaskManaRecovery1Second: 'Recovers {0} Mana over {1} Second',
+    ItemDisplayFlaskManaRecoveryNSeconds: 'Recovers {0} Mana over {1} Seconds',
+    ItemDisplayFlaskBuffDuration1Second: 'Lasts {0} Second',
+    ItemDisplayFlaskBuffDurationNSeconds: 'Lasts {0} Seconds',
+    ItemDisplayChargesConsumptionOnUse1Charge: 'Consumes {0} of {1} Charge on use',
+    ItemDisplayChargesConsumptionOnUseNCharges: 'Consumes {0} of {1} Charges on use',
+    ItemDisplayCharges1Charge: 'Currently has {0} Charge',
+    ItemDisplayChargesNCharges: 'Currently has {0} Charges',
+    ItemDescriptionFlask: 'Right click to drink. Refill at [Wells|Wells].',
+    ItemDescriptionFlaskUtility1: 'Used automatically when condition is met.',
+    ItemDisplayGrantedSkillNoScaling: 'Grants Skill: <underline>{{{0}}}',
+    ItemDisplayGrantsSkillModified: 'Level {1} {0} (Max Level {2})',
   },
 };
 

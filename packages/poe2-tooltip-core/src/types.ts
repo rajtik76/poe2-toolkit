@@ -329,6 +329,15 @@ export interface ItemTooltipInput {
   /** The quality in percent: its line, and the defences or physical damage it raises. */
   quality?: number;
   corrupted?: boolean;
+  /**
+   * The skills the item grants, one "Grants Skill" line each, in place of its base's (`item.grantedSkills`). Without it,
+   * the base's one skill shows over its level range; a base that lists several (Lament Amulet) grants one of them and
+   * shows none. Give it for an item's own level of a skill ("Level 5 Skeletal Warrior Minion"), which no table holds,
+   * for one of a base's several, and for a unique's skills, which may differ from its base's.
+   */
+  grantedSkills?: readonly TooltipItemGrantedSkill[];
+  /** The charges a flask or a charm holds now, a value of the item: "Currently has 93 Charges". */
+  charges?: number;
   /** The character's level and attributes: a requirement above them is drawn in the game's red. */
   character?: { level: number; str: number; dex: number; int: number };
   /** The implicit mods; the base's own (`item.implicits`), at their whole range, when unset. */
@@ -372,6 +381,42 @@ export interface TooltipItem {
   dropLevel: number;
   flavourText: string[] | null;
   implicits?: string[];
+  /** A flask's or a charm's values, item-extractor's `flask`: its recovery, duration, charges and a charm's effect. */
+  flask?: TooltipFlask | null;
+  /** The skills the base grants, item-extractor's `grantedSkills`: its "Grants Skill" line. */
+  grantedSkills?: TooltipGrantedItemSkill[];
+}
+
+/** A flask's or a charm's values: item-extractor's `ItemFlask`. */
+export interface TooltipFlask {
+  kind: 'life' | 'mana' | 'charm';
+  recovery: number;
+  /** In tenths of a second. */
+  duration: number;
+  chargesUsed: number;
+  chargesMax: number;
+  buff: { linesMarkup?: string[]; lines: string[] } | null;
+}
+
+/**
+ * A skill an item grants. `gem` names one of its base's skills (gem-extractor's key), whose name, icon and levels it
+ * takes; without it, or for a skill the base has not, `name` is shown, without an icon.
+ */
+export interface TooltipItemGrantedSkill {
+  gem?: string;
+  name?: string;
+  /** The item's level of the skill; the skill's level range without it, or no level for a skill known by `name` alone. */
+  level?: number;
+  /** The highest level the item allows, where the game shows one: "Level 12 Chaos Bolt (Max Level 17)". */
+  maxLevel?: number;
+}
+
+/** A skill a base grants: item-extractor's `ItemGrantedSkill`. */
+export interface TooltipGrantedItemSkill {
+  gem: string;
+  name: string;
+  icon: string | null;
+  maxLevel: number;
 }
 
 /**

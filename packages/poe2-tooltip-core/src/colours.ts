@@ -72,6 +72,8 @@ export const TOOLTIP_COLOURS = {
   itemCorrupted: 'corrupted',
   /** A unique's flavour text, in italics. */
   itemFlavour: 'unique',
+  /** A flask's or a charm's line on how it is used, in italics. */
+  itemDescription: 'default',
   /** A weapon's fire, cold and lightning damage, each in its element's colour. */
   itemFire: 'fire',
   itemCold: 'cold',

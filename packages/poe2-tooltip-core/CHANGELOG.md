@@ -34,6 +34,23 @@ versions follow [Semantic Versioning](https://semver.org/).
   `corrupted`).
 - `TooltipAugment.effectStats` and `bondedStats`: what an item applies of a
   socketed augment, as rune-extractor gives them.
+- A flask's and a charm's rows (#54): "Recovers 2164 Life over 3 Seconds",
+  "Lasts 4 Seconds", "Consumes 10 of 93 Charges on use", "Currently has 93
+  Charges" (`charges`) and a charm's effect, the line on how it is used at the
+  foot, checked against the game's tooltips,
+  from `TooltipItem.flask` (`TooltipFlask`), with the local flask and charm
+  mods and the quality applied as Path of Building applies them
+  (`ItemProperties.flask`, `ItemFlaskProperties`). `TOOLTIP_STRINGS` adds
+  their texts.
+- An item's "Grants Skill" line (#50): the skill its base grants
+  (`TooltipItem.grantedSkills`, `TooltipGrantedItemSkill`) with its icon, in a
+  section of its own after the socketed augments, over the gem's levels, or
+  the skills the input's `grantedSkills` (`TooltipItemGrantedSkill`) gives in
+  place of the base's: an item's level, "(Max Level 17)", one of a base's
+  several, a unique's own by name. `TOOLTIP_STRINGS.grantedSkill`,
+  `grantedSkillNoLevel` and `grantedSkillMaxLevel`.
+- `clientString` reads a doubled brace of the game's text as one
+  (`<underline>{{Level {1} {0}}}`).
 - An item's socketed augments are written as the game writes them: without
   their slot, the stats of all of them summed by stat through the stat
   descriptions, the bonded ones after "Bonded:". `descriptions` takes several

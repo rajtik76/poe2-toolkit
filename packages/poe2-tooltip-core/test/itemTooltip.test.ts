@@ -159,6 +159,63 @@ describe('an item tooltip', () => {
     ]);
   });
 
+  it('shows the skill the base grants in a section of its own, its icon before it, at the level given or over its range', () => {
+    const minion = { gem: 'SkillGemSkeletalWarriorWeaponSkill', name: 'Skeletal Warrior Minion', icon: 'Art/Skeleton.dds', maxLevel: 20 };
+    const sceptre = item({ grantedSkills: [minion], implicits: ['FixedLife'] });
+
+    // The icon is an image run before a space: the line reads with the space first.
+    expect(lines(build({ item: sceptre }))).toEqual([[' Grants Skill: Level (1-20) Skeletal Warrior Minion'], ['+7 to maximum Life']]);
+    const line = build({ item: sceptre, grantedSkills: [{ gem: minion.gem, level: 5 }] }).sections[0]![0]!;
+
+    expect(line).toEqual([
+      { text: '', colour: 'magic', image: 'Art/Skeleton.dds' },
+      { text: ' ', colour: 'magic' },
+      { text: 'Grants Skill: ', colour: 'magic' },
+      { text: 'Level 5 Skeletal Warrior Minion', colour: 'magic', underline: true },
+    ]);
+    // No icon: the text alone.
+    expect(build({ item: item({ grantedSkills: [{ ...minion, icon: null }] }), grantedSkills: [{ gem: minion.gem, level: 1 }] }).sections[0]![0]![0]!.text).toBe('Grants Skill: ');
+  });
+
+  it("shows the item's highest level of the skill as the game words it, after the socketed augments", () => {
+    const wand = item({ grantedSkills: [{ gem: 'SkillGemChaosbolt', name: 'Chaos Bolt', icon: null, maxLevel: 20 }] });
+    const rune = augment({ effects: ['+1 to Life'] });
+
+    expect(lines(build({ item: wand, grantedSkills: [{ gem: 'SkillGemChaosbolt', level: 12, maxLevel: 17 }], augments: [{ augment: rune }] }))).toEqual([
+      ['+1 to Life'],
+      ['Grants Skill: Level 12 Chaos Bolt (Max Level 17)'],
+    ]);
+    expect(build({ item: wand, grantedSkills: [{ gem: 'SkillGemChaosbolt', maxLevel: 17 }] }).sections[0]![0]!.at(-1)).toEqual({
+      text: 'Level (1-20) Chaos Bolt (Max Level 17)',
+      colour: 'magic',
+      underline: true,
+    });
+  });
+
+  it("shows the skills the caller gives in place of the base's: a unique's, by name and without an icon where the base has none", () => {
+    const sceptre = item({ grantedSkills: [{ gem: 'SkillGemPurityOfFire', name: 'Purity of Fire', icon: 'Art/Fire.dds', maxLevel: 20 }] });
+
+    expect(lines(build({ item: sceptre, grantedSkills: [{ name: 'Purity of Ice', level: 15 }, { name: 'Impurity' }, {}] }))).toEqual([
+      ['Grants Skill: Level 15 Purity of Ice', 'Grants Skill: Impurity'],
+    ]);
+    expect(lines(build({ item: sceptre, grantedSkills: [] }))).toEqual([]);
+    // A gem the base has not, with a name: the name.
+    expect(lines(build({ item: sceptre, grantedSkills: [{ gem: 'SkillGemOther', name: 'Other', level: 3 }] }))).toEqual([['Grants Skill: Level 3 Other']]);
+  });
+
+  it("shows one of a base's several skills only when the caller names it", () => {
+    const several = item({
+      grantedSkills: [
+        { gem: 'SkillGemArcticArmour', name: 'Arctic Armour', icon: null, maxLevel: 20 },
+        { gem: 'SkillGemHeraldOfAsh', name: 'Herald of Ash', icon: null, maxLevel: 20 },
+      ],
+    });
+
+    expect(lines(build({ item: several }))).toEqual([]);
+    expect(lines(build({ item: several, grantedSkills: [{ gem: 'SkillGemHeraldOfAsh', level: 18 }] }))).toEqual([['Grants Skill: Level 18 Herald of Ash']]);
+    expect(lines(build({ item: several, grantedSkills: [{ gem: 'SkillGemNone' }] }))).toEqual([]);
+  });
+
   it('shows a mod with no rolls by its own text', () => {
     const textOnly = mod([], { stats: ['Has a strange glow'], generationType: 'Unique' });
 
@@ -233,6 +290,95 @@ describe('an item tooltip', () => {
       'no item frame "Normal"',
     );
     expect(() => buildTooltip({ kind: 'item', name: 'Base', item: item(), mods: {} }, { ...DATA, frames: undefined! })).toThrow('no item frame');
+  });
+});
+
+describe('a flask and a charm', () => {
+  const lifeFlask = item({ flask: { kind: 'life', recovery: 50, duration: 30, chargesUsed: 10, chargesMax: 60, buff: null } });
+  const manaFlask = item({ flask: { kind: 'mana', recovery: 90, duration: 10, chargesUsed: 10, chargesMax: 1, buff: null } });
+  const charm = item({
+    flask: { kind: 'charm', recovery: 0, duration: 40, chargesUsed: 20, chargesMax: 40, buff: { lines: ['+25% to Fire Resistance'], linesMarkup: ['+25% to [Fire] Resistance'] } },
+  });
+
+  it("shows a flask's recovery and charges, each number in the value colour, the text grey", () => {
+    const rows = build({ item: lifeFlask }).sections[0]!;
+
+    expect(rows.map(text)).toEqual(['Recovers 50 Life over 3 Seconds', 'Consumes 10 of 60 Charges on use']);
+    expect(rows[0]!.map(({ text: part, colour }) => [part, colour])).toEqual([
+      ['Recovers ', 'default'], ['50', 'valuedefault'], [' Life over ', 'default'], ['3', 'valuedefault'], [' Seconds', 'default'],
+    ]);
+    // The singular texts where the number is 1.
+    expect(build({ item: manaFlask }).sections[0]!.map(text)).toEqual(['Recovers 90 Mana over 1 Second', 'Consumes 10 of 1 Charge on use']);
+    expect(build({ item: manaFlask, explicits: [] }).sections[0]![0]![1]).toEqual({ text: '90', colour: 'valuedefault' });
+    expect(build({ item: item({ flask: { ...lifeFlask.flask!, duration: 10 } }) }).sections[0]!.map(text)[0]).toBe('Recovers 50 Life over 1 Second');
+    // Seconds to two places where they are no whole number, as the game writes them.
+    expect(build({ item: item({ flask: { ...manaFlask.flask!, duration: 25 } }) }).sections[0]!.map(text)[0]).toBe('Recovers 90 Mana over 2.50 Seconds');
+  });
+
+  it("shows the charges a flask holds when given them, and a flask's and a charm's line on how it is used", () => {
+    expect(lines(build({ item: lifeFlask, charges: 60 }))).toEqual([
+      ['Recovers 50 Life over 3 Seconds', 'Consumes 10 of 60 Charges on use', 'Currently has 60 Charges'],
+      ['Right click to drink. Refill at Wells.'],
+    ]);
+    expect(build({ item: lifeFlask, charges: 1 }).sections[0]!.map(text)[2]).toBe('Currently has 1 Charge');
+    expect(build({ item: lifeFlask }).sections.at(-1)![0]![0]).toEqual({ text: 'Right click to drink. Refill at Wells.', colour: 'default', italic: true });
+    expect(lines(build({ item: charm })).at(-1)).toEqual(['Used automatically when condition is met.']);
+  });
+
+  it("shows a charm's duration, charges and effect, and raises its duration by quality", () => {
+    expect(lines(build({ item: charm }))[0]).toEqual(['Lasts 4 Seconds', 'Consumes 20 of 40 Charges on use', '+25% to Fire Resistance']);
+    expect(lines(build({ item: item({ flask: { ...charm.flask!, duration: 10, buff: { lines: ['Immune to Freeze'] } } }) }))[0]).toEqual([
+      'Lasts 1 Second', 'Consumes 20 of 40 Charges on use', 'Immune to Freeze',
+    ]);
+    const quality = build({ item: charm, quality: 20 }).sections[0]!;
+
+    expect(quality.map(text)[1]).toBe('Lasts 4.80 Seconds');
+    expect(quality[1]![1]).toEqual({ text: '4.80', colour: 'augmented' });
+  });
+
+  it("applies a flask's and a charm's local mods as Path of Building does", () => {
+    const mods: Record<string, TooltipMod> = {
+      Amount: mod([['local_flask_amount_to_recover_+%', 40, 50], ['local_flask_life_to_recover_+%', 0, 50]]),
+      Speed: mod([['local_flask_recovery_speed_+%', 40, 50], ['local_flask_duration_+%', 0, 50]]),
+      Instant: mod([['local_flask_recovery_amount_%_to_recover_instantly', 20, 30]]),
+      Charges: mod([['local_charges_used_+%', -30, -15], ['local_max_charges_+%', 20, 70]]),
+      Final: mod([['local_flask_duration_+%_final', -50, -45]]),
+      Duration: mod([['local_charm_duration_+%', 16, 40]]),
+      Full: mod([['local_flask_recovers_instantly', 1, 1]]),
+      Mana: mod([['local_flask_mana_to_recover_+%', 50, 50]]),
+    };
+    const flask = itemProperties({
+      item: lifeFlask,
+      mods,
+      quality: 20,
+      explicits: [{ id: 'Amount', values: [45, 10] }, { id: 'Speed', values: [45, 0] }, { id: 'Instant', values: [20] }, { id: 'Charges', values: [-17, 25] }],
+    }).flask;
+
+    // 50 x 1.2 x 1.55 = 93, 80% of it over time: 74; 3 / 1.45 = 2.07 -> 2.1 seconds; 10 x 0.83 -> 8; 60 x 1.25 = 75.
+    expect(flask).toEqual({
+      kind: 'life',
+      recovery: { value: 74, modified: true },
+      duration: { value: 2.1, modified: true },
+      chargesUsed: { value: 8, modified: true },
+      chargesMax: { value: 75, modified: true },
+    });
+    expect(itemProperties({ item: manaFlask, mods, explicits: ['Mana', { id: 'Final', values: [-50] }] }).flask).toMatchObject({
+      recovery: { value: 135 },
+      duration: { value: 0.5 },
+    });
+    expect(itemProperties({ item: lifeFlask, mods, explicits: ['Full'] }).flask?.recovery).toEqual({ value: 0, modified: true });
+    // All at once: no recovery over time to show.
+    expect(buildTooltip({ kind: 'item', name: 'Flask', item: lifeFlask, mods, explicits: ['Full'] }, DATA).sections[0]!.map(text)).toEqual([
+      'Consumes 10 of 60 Charges on use',
+    ]);
+    expect(itemProperties({ item: charm, mods, explicits: [{ id: 'Duration', values: [20] }] }).flask).toEqual({
+      kind: 'charm',
+      recovery: null,
+      duration: { value: 4.8, modified: true },
+      chargesUsed: { value: 20, modified: false },
+      chargesMax: { value: 40, modified: false },
+    });
+    expect(itemProperties({ item: item(), mods }).flask).toBeNull();
   });
 });
 

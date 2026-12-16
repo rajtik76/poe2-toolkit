@@ -6,6 +6,8 @@
  */
 
 import { slotStats } from './augmentTooltip.js';
+import { flaskProperties } from './flaskProperties.js';
+import type { ItemFlaskProperties } from './flaskProperties.js';
 import { itemMods, statTotals } from './itemMods.js';
 import type { ItemModsInput } from './itemMods.js';
 import type { ItemTooltipInput, TooltipItem } from './types.js';
@@ -43,6 +45,8 @@ export interface ItemProperties {
   energyShield: ItemValue | null;
   ward: ItemValue | null;
   spirit: ItemValue | null;
+  /** A flask's or a charm's recovery, duration and charges; `null` on any other item. */
+  flask: ItemFlaskProperties | null;
   /** The character level and the attributes the item needs; 0 for none. */
   requirements: { level: number; str: number; dex: number; int: number };
 }
@@ -224,7 +228,8 @@ export function itemProperties(input: ItemPropertiesInput): ItemProperties {
   const quality = input.quality ?? 0;
   const item = values(input.item, totals, quality);
   // The base as it drops, its implicits on it: what the explicits and the quality change is drawn as modified.
-  const base = values(input.item, statTotals(implicits), 0);
+  const implicitTotals = statTotals(implicits);
+  const base = values(input.item, implicitTotals, 0);
 
   return {
     physical: damage(item.physical, base.physical),
@@ -243,6 +248,7 @@ export function itemProperties(input: ItemPropertiesInput): ItemProperties {
     energyShield: shown(item.energyShield, base.energyShield),
     ward: shown(item.ward, base.ward),
     spirit: shown(item.spirit, base.spirit),
+    flask: flaskProperties(input.item, totals, implicitTotals, quality),
     requirements: requirements(
       input.item,
       {
