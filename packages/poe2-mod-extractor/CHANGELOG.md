@@ -15,6 +15,12 @@ versions follow [Semantic Versioning](https://semver.org/).
   `@poe2-toolkit/ggpk`), to render a mod at the values it rolled with
   `@poe2-toolkit/ggpk/stat-descriptions`. The CLI writes them as
   `stat-descriptions.json`.
+- `addableMods(item, mods, current, { rarity, itemLevel, limits? })` (#57):
+  the mods that can still go on an item, by the game's rules (a prefix or a
+  suffix with a slot left by `AFFIX_LIMITS`, rolling on the item, no family
+  taken, of a level within the item level); `spawnWeight(item, mod)`, the
+  weight it rolls with there. In `@poe2-toolkit/mod-extractor/rolls` and the
+  main entry, with the types `AffixMod`, `AffixRarity` and `AddableOptions`.
 - `canRoll(item, mod)`: whether a mod rolls on an item (its domain and its
   first matching spawn weight), the join the README showed as code.
   `gameTier(item, mods, id)`: the tier the game's advanced tooltip (Alt)

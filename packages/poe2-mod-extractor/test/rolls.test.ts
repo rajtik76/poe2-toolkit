@@ -2,8 +2,8 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { canRoll, gameTier, modLadders } from '../src/rolls';
-import type { RollMod } from '../src/rolls';
+import { addableMods, canRoll, gameTier, modLadders, spawnWeight } from '../src/rolls';
+import type { AffixMod, RollMod } from '../src/rolls';
 
 const mod = (level: number, tier: number | null, over: Partial<RollMod> = {}): RollMod => ({
   domain: 'Item',
@@ -91,5 +91,54 @@ describe('modLadders', () => {
     for (const id of Object.keys(ladders)) {
       expect(gameTier(WAND, ladders, id)).toBe(gameTier(WAND, full, id));
     }
+  });
+});
+
+describe('spawnWeight', () => {
+  it("gives the weight of the first spawn weight whose tag the item has, 0 when none does", () => {
+    const weighted = mod(1, 1, { spawnWeights: [{ tag: 'ring', weight: 500 }, { tag: 'wand', weight: 800 }, { tag: 'default', weight: 100 }] });
+
+    expect(spawnWeight(WAND, weighted)).toBe(800);
+    expect(spawnWeight(RING, weighted)).toBe(500);
+    expect(spawnWeight({ tags: [] }, weighted)).toBe(100);
+    expect(spawnWeight({ tags: [] }, mod(1, 1, { spawnWeights: [{ tag: 'wand', weight: 5 }] }))).toBe(0);
+  });
+});
+
+describe('addableMods', () => {
+  const affix = (generationType: string, families: string[], level = 1, over: Partial<AffixMod> = {}): AffixMod => ({
+    ...mod(level, 1, { generationType, spawnWeights: [{ tag: 'default', weight: 100 }] }),
+    families,
+    ...over,
+  });
+  const AFFIXES: Record<string, AffixMod> = {
+    Life: affix('Prefix', ['Life']),
+    LifeHybrid: affix('Prefix', ['Life', 'Armour']),
+    Armour: affix('Prefix', ['Armour']),
+    Mana: affix('Prefix', ['Mana']),
+    Fire: affix('Suffix', ['FireResistance']),
+    Cold: affix('Suffix', ['ColdResistance']),
+    Lightning: affix('Suffix', ['LightningResistance']),
+    Chaos: affix('Suffix', ['ChaosResistance']),
+    High: affix('Suffix', ['High'], 80),
+    Implicit: affix('Unique', ['Implicit']),
+    Monster: affix('Prefix', ['Monster'], 1, { domain: 'Monster' }),
+    NoSpawn: affix('Prefix', ['NoSpawn'], 1, { spawnWeights: [{ tag: 'default', weight: 0 }] }),
+  };
+
+  it('offers the prefixes and suffixes that roll on the item, by level, none on a normal one', () => {
+    expect(addableMods(WAND, AFFIXES, [], { rarity: 'rare', itemLevel: 50 })).toEqual(['Life', 'LifeHybrid', 'Armour', 'Mana', 'Fire', 'Cold', 'Lightning', 'Chaos']);
+    expect(addableMods(WAND, AFFIXES, [], { rarity: 'rare' })).toContain('High');
+    expect(addableMods(WAND, AFFIXES, [], { rarity: 'normal' })).toEqual([]);
+  });
+
+  it('keeps a family to one mod and each kind to its slots', () => {
+    // A magic item with a prefix: no prefix left, and its family is taken.
+    expect(addableMods(WAND, AFFIXES, ['Life'], { rarity: 'magic', itemLevel: 50 })).toEqual(['Fire', 'Cold', 'Lightning', 'Chaos']);
+    // A rare item: the hybrid shares a family with each, so it and both go.
+    expect(addableMods(WAND, AFFIXES, ['Life'], { rarity: 'rare', itemLevel: 50 })).toEqual(['Armour', 'Mana', 'Fire', 'Cold', 'Lightning', 'Chaos']);
+    expect(addableMods(WAND, AFFIXES, ['Life', 'Armour', 'Mana', 'Fire', 'Cold', 'Lightning'], { rarity: 'rare', itemLevel: 50 })).toEqual([]);
+    // Limits of its own, and an id the data lacks takes nothing.
+    expect(addableMods(WAND, AFFIXES, ['Gone', 'Fire'], { rarity: 'rare', itemLevel: 50, limits: { prefixes: 0, suffixes: 2 } })).toEqual(['Cold', 'Lightning', 'Chaos']);
   });
 });

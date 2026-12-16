@@ -20,11 +20,18 @@ export interface RollMod {
   spawnWeights: readonly { tag: string; weight: number }[];
 }
 
-/** Whether the first of a mod's spawn weights whose tag the item has (`default` every item has) is above 0. */
-function spawnsOn(item: Pick<RollItem, 'tags'>, mod: RollMod): boolean {
-  const gate = mod.spawnWeights.find((weight) => weight.tag === 'default' || item.tags.includes(weight.tag));
+/**
+ * The weight a mod rolls with on an item: that of the first of its spawn weights whose tag the item has (`default`
+ * every item has), 0 when none matches. The game's chance of a mod is its weight over the sum of the weights of every
+ * mod that can roll there: a weighted pick among {@link addableMods}.
+ */
+export function spawnWeight(item: Pick<RollItem, 'tags'>, mod: RollMod): number {
+  return mod.spawnWeights.find((weight) => weight.tag === 'default' || item.tags.includes(weight.tag))?.weight ?? 0;
+}
 
-  return gate !== undefined && gate.weight > 0;
+/** Whether a mod's spawn weights let it roll on an item. */
+function spawnsOn(item: Pick<RollItem, 'tags'>, mod: RollMod): boolean {
+  return spawnWeight(item, mod) > 0;
 }
 
 /**
@@ -99,3 +106,60 @@ export function modLadders(mods: Readonly<Record<string, RollMod>>): ModLadders 
       .map(([id, { domain, generationType, group, level, tier, spawnWeights }]) => [id, { domain, generationType, group, level, tier, spawnWeights }]),
   );
 }
+
+/** An item's rarity, as far as its affixes go. */
+export type AffixRarity = 'normal' | 'magic' | 'rare';
+
+/** The most prefixes and the most suffixes an item of each rarity carries. */
+export const AFFIX_LIMITS: Readonly<Record<AffixRarity, { prefixes: number; suffixes: number }>> = {
+  normal: { prefixes: 0, suffixes: 0 },
+  magic: { prefixes: 1, suffixes: 1 },
+  rare: { prefixes: 3, suffixes: 3 },
+};
+
+/** What {@link addableMods} reads of a mod beyond {@link RollMod}: this package's `Mod` fits. */
+export interface AffixMod extends RollMod {
+  /** Mods sharing a family never roll together. */
+  families: readonly string[];
+}
+
+export interface AddableOptions {
+  rarity: AffixRarity;
+  /** The item level: a mod of a higher level does not roll. No limit without it. */
+  itemLevel?: number;
+  /** The most prefixes and suffixes, in place of {@link AFFIX_LIMITS} for the rarity. */
+  limits?: { prefixes: number; suffixes: number };
+}
+
+const AFFIX_TYPES = { Prefix: 'prefixes', Suffix: 'suffixes' } as const;
+
+/**
+ * The ids of the mods that can still go on an item that has `current`, by the game's rules: a prefix or a suffix with
+ * a slot of its kind left (1 + 1 on a magic item, 3 + 3 on a rare), that rolls on the item ({@link canRoll}), shares
+ * no family with a mod it has (flat life and the life hybrid never roll together) and is of a level within the item
+ * level. In the order of `mods`. An id of `current` the data does not have takes no slot and no family.
+ */
+export function addableMods(
+  item: RollItem,
+  mods: Readonly<Record<string, AffixMod>>,
+  current: readonly string[],
+  { rarity, itemLevel = Infinity, limits = AFFIX_LIMITS[rarity] }: AddableOptions,
+): string[] {
+  const have = current.flatMap((id) => (Object.hasOwn(mods, id) ? [mods[id]!] : []));
+  const taken = new Set(have.flatMap((mod) => mod.families));
+  const left = (type: keyof typeof AFFIX_TYPES): number =>
+    limits[AFFIX_TYPES[type]] - have.filter((mod) => mod.generationType === type).length;
+  const open = { Prefix: left('Prefix') > 0, Suffix: left('Suffix') > 0 };
+
+  return Object.entries(mods)
+    .filter(
+      ([, mod]) =>
+        (mod.generationType === 'Prefix' || mod.generationType === 'Suffix') &&
+        open[mod.generationType] &&
+        mod.level <= itemLevel &&
+        canRoll(item, mod) &&
+        !mod.families.some((family) => taken.has(family)),
+    )
+    .map(([id]) => id);
+}
+

@@ -10,7 +10,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 
 import { buildMods } from '../src/buildMods';
 import type { ModData } from '../src/buildMods';
-import { gameTier, modLadders } from '../src/rolls';
+import { addableMods, gameTier, modLadders } from '../src/rolls';
 
 const REPO_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 
@@ -110,5 +110,19 @@ describe.skipIf(!available())('mods 1:1 against the deployed golden', () => {
     for (const [id, tier] of Object.entries(tiers)) {
       expect([id, gameTier(cap, built, id), gameTier(cap, ladders, id)]).toEqual([id, tier, tier]);
     }
+  });
+
+  it('offers on a wand the affixes that roll there, a family to one mod, as the game builds a magic or rare item', () => {
+    const wand = { modDomain: 'Item', tags: ['chaos_implicit_skill', 'default', 'no_cold_spell_mods', 'no_fire_spell_mods', 'no_lightning_spell_mods', 'no_physical_spell_mods', 'onehand', 'wand'] };
+    const rare = addableMods(wand, built, [], { rarity: 'rare', itemLevel: 82 });
+    const withMana = addableMods(wand, built, ['IncreasedMana1'], { rarity: 'rare', itemLevel: 82 });
+
+    expect(rare).toContain('IncreasedMana1');
+    expect(rare.every((id) => ['Prefix', 'Suffix'].includes(built[id]!.generationType))).toBe(true);
+    // No other rung of the mana ladder once one is on it, and a magic item has no prefix left.
+    expect(withMana.filter((id) => built[id]!.group === 'IncreasedMana')).toEqual([]);
+    expect(addableMods(wand, built, ['IncreasedMana1'], { rarity: 'magic', itemLevel: 82 }).some((id) => built[id]!.generationType === 'Prefix')).toBe(false);
+    // An item level below a mod's level keeps it out.
+    expect(addableMods(wand, built, [], { rarity: 'rare', itemLevel: 1 }).every((id) => built[id]!.level <= 1)).toBe(true);
   });
 });
