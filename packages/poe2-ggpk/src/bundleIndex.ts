@@ -2,7 +2,8 @@
  * File lookup over the bundle index in constant time. `pathofexile-dat`'s `FileLoader` finds a file by scanning the whole
  * files table byte by byte for its path hash, so every lookup, a miss above all, costs a pass over hundreds of thousands
  * of records: an extractor probing many optional paths (gem stat-set descriptions) spent nearly a minute there. This
- * reads the same index once into a map keyed by the path hash.
+ * hashes the same records once into a table keyed by the path hash. The table is typed arrays, not a `Map`: an index
+ * holds about five million files, and an object and a `BigInt` each took over half a gigabyte to hold.
  */
 
 import { NoFileInfoError, decompressSliceInBundle, decompressedBundleSize, readIndexBundle } from 'pathofexile-dat/bundles.js';
@@ -68,20 +69,68 @@ function readBundleNames(bundlesInfo: Uint8Array): string[] {
   return names;
 }
 
-/** Every files-table record by path hash. */
-function readFileLocations(filesInfo: Uint8Array): Map<bigint, FileLocation> {
-  const view = new DataView(filesInfo.buffer, filesInfo.byteOffset, filesInfo.byteLength);
-  const locations = new Map<bigint, FileLocation>();
+/** The share of a {@link FileTable}'s slots in use at most: past about three in four, linear probing slows down. */
+const MAX_LOAD = 0.75;
 
-  for (let offset = 0; offset + FILE_RECORD_SIZE <= filesInfo.byteLength; offset += FILE_RECORD_SIZE) {
-    locations.set(view.getBigUint64(offset, true), {
-      bundle: view.getInt32(offset + 8, true),
-      offset: view.getInt32(offset + 12, true),
-      size: view.getInt32(offset + 16, true),
-    });
+/**
+ * Every files-table record by path hash, in two typed arrays: the records as the index has them (20 bytes each), and an
+ * open-addressing table of slots, each the record's position plus one (0 for none), found from the hash's low 32 bits.
+ * A path hash the index holds twice resolves to its last record, as a map filled in order would. Exported for unit
+ * testing only.
+ */
+export class FileTable {
+  private readonly records: DataView;
+  private readonly slots: Int32Array;
+  private readonly mask: number;
+
+  constructor(filesInfo: Uint8Array) {
+    // A copy of its own: the records are a slice of the whole decompressed index, which can go once this is built.
+    const records = filesInfo.slice(0, filesInfo.byteLength - (filesInfo.byteLength % FILE_RECORD_SIZE));
+    const count = records.byteLength / FILE_RECORD_SIZE;
+    let size = 1;
+
+    while (size * MAX_LOAD < count) {
+      size *= 2;
+    }
+
+    this.records = new DataView(records.buffer);
+    this.slots = new Int32Array(size);
+    this.mask = size - 1;
+
+    for (let record = 0; record < count; record++) {
+      const slot = this.slotOf(this.records.getBigUint64(record * FILE_RECORD_SIZE, true));
+
+      this.slots[slot] = record + 1;
+    }
   }
 
-  return locations;
+  /** The slot the hash's record is in, or the empty one it would go in. */
+  private slotOf(hash: bigint): number {
+    let slot = Number(hash & 0xffffffffn) & this.mask;
+
+    for (let entry = this.slots[slot]!; entry !== 0; entry = this.slots[slot]!) {
+      if (this.records.getBigUint64((entry - 1) * FILE_RECORD_SIZE, true) === hash) {
+        return slot;
+      }
+
+      slot = (slot + 1) & this.mask;
+    }
+
+    return slot;
+  }
+
+  /** Where the file of this path hash lies, or undefined when the index has no such file. */
+  get(hash: bigint): FileLocation | undefined {
+    const entry = this.slots[this.slotOf(hash)]!;
+
+    if (entry === 0) {
+      return undefined;
+    }
+
+    const at = (entry - 1) * FILE_RECORD_SIZE;
+
+    return { bundle: this.records.getInt32(at + 8, true), offset: this.records.getInt32(at + 12, true), size: this.records.getInt32(at + 16, true) };
+  }
 }
 
 /** A drop-in for the part of `pathofexile-dat`'s `FileLoader` the toolkit uses, with hashed lookups. */
@@ -89,7 +138,7 @@ export class IndexedFileLoader {
   private constructor(
     readonly bundleLoader: BundleLoader,
     private readonly bundles: string[],
-    private readonly files: Map<bigint, FileLocation>,
+    private readonly files: FileTable,
   ) {}
 
   static async create(bundleLoader: BundleLoader): Promise<IndexedFileLoader> {
@@ -98,7 +147,7 @@ export class IndexedFileLoader {
     decompressSliceInBundle(indexBin, 0, indexBundle);
     const { bundlesInfo, filesInfo } = readIndexBundle(indexBundle);
 
-    return new IndexedFileLoader(bundleLoader, readBundleNames(bundlesInfo), readFileLocations(filesInfo));
+    return new IndexedFileLoader(bundleLoader, readBundleNames(bundlesInfo), new FileTable(filesInfo));
   }
 
   /** The file's bytes; throws `NoFileInfoError`, as `FileLoader` does, when the index has no such path. */

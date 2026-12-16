@@ -8,6 +8,11 @@ All notable changes to `@poe2-toolkit/ggpk` are documented here. Format follows
 
 ### Changed
 
+- The bundle index holds its five million file records in typed arrays
+  instead of a `Map` of objects: about 130 MB in place of nearly 400 MB, and
+  built three times faster. Opening the patch's files, which every extractor
+  and export does, now peaks around 0.7 GB instead of 1.3 GB.
+
 - `exportTables` keeps the table schema a patch is first decoded with as
   `<cacheDir>/<patch>/schema.json` and reads it from there later, instead of
   fetching dat-schema's latest build on every call. A new dat-schema release

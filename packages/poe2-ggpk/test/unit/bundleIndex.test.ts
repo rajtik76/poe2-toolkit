@@ -2,7 +2,7 @@ import { NoFileInfoError, getFileInfo } from 'pathofexile-dat/bundles.js';
 import type { BundleLoader } from 'pathofexile-dat/bundles.js';
 import { describe, expect, it } from 'vitest';
 
-import { IndexedFileLoader, pathHash } from '../../src/bundleIndex';
+import { FileTable, IndexedFileLoader, pathHash } from '../../src/bundleIndex';
 
 /** A one-file bundle index as `readIndexBundle` slices it: `pathofexile-dat`'s own lookup finds the record only if our hash is theirs. */
 function indexWith(hash: bigint): { bundlesInfo: Uint8Array; filesInfo: Uint8Array } {
@@ -113,5 +113,57 @@ describe('IndexedFileLoader', () => {
     expect(await files.tryGetFileContents('data/three.txt')).toBeNull();
     await expect(files.getFileContents('data/three.txt')).rejects.toThrow(NoFileInfoError);
     await expect(files.getFileContents('data/three.txt')).rejects.toMatchObject({ path: 'data/three.txt' });
+  });
+});
+
+/** Files-table records as the index lays them out: hash, bundle, offset, size, with `tail` stray bytes after them. */
+function records(entries: [bigint, number, number, number][], tail = 0): Uint8Array {
+  const bytes = new Uint8Array(entries.length * 20 + tail);
+  const view = new DataView(bytes.buffer);
+
+  entries.forEach(([hash, bundle, offset, size], i) => {
+    view.setBigUint64(i * 20, hash, true);
+    view.setInt32(i * 20 + 8, bundle, true);
+    view.setInt32(i * 20 + 12, offset, true);
+    view.setInt32(i * 20 + 16, size, true);
+  });
+
+  return bytes;
+}
+
+describe('FileTable', () => {
+  it('finds each record by its hash, and misses a hash the index lacks', () => {
+    const table = new FileTable(records([[1n, 0, 10, 11], [2n, 1, 20, 21], [0xffffffffffffffffn, 2, 30, 31]]));
+
+    expect(table.get(2n)).toEqual({ bundle: 1, offset: 20, size: 21 });
+    expect(table.get(0xffffffffffffffffn)).toEqual({ bundle: 2, offset: 30, size: 31 });
+    expect(table.get(3n)).toBeUndefined();
+  });
+
+  it('tells apart hashes whose low 32 bits are the same, wrapping past the last slot', () => {
+    // Four records take an 8-slot table; all three hashes land in slot 7, so the probe wraps to slots 0 and 1.
+    const shared = [7n, (1n << 32n) | 7n, (2n << 32n) | 7n];
+    const table = new FileTable(records([...shared.map((hash, i): [bigint, number, number, number] => [hash, i, i, i]), [8n, 9, 9, 9]]));
+
+    shared.forEach((hash, i) => expect(table.get(hash)).toEqual({ bundle: i, offset: i, size: i }));
+    expect(table.get((3n << 32n) | 7n)).toBeUndefined();
+  });
+
+  it('resolves a hash the index holds twice to its last record, as a map filled in order would', () => {
+    expect(new FileTable(records([[5n, 0, 1, 2], [5n, 3, 4, 5]])).get(5n)).toEqual({ bundle: 3, offset: 4, size: 5 });
+  });
+
+  it('ignores bytes after the last whole record, and holds nothing for an empty index', () => {
+    expect(new FileTable(records([[1n, 0, 10, 11]], 7)).get(1n)).toEqual({ bundle: 0, offset: 10, size: 11 });
+    expect(new FileTable(new Uint8Array(0)).get(1n)).toBeUndefined();
+  });
+
+  it('holds its own copy of the records, so the index they came from can be let go', () => {
+    const bytes = records([[1n, 0, 10, 11]]);
+    const table = new FileTable(bytes);
+
+    bytes.fill(0);
+
+    expect(table.get(1n)).toEqual({ bundle: 0, offset: 10, size: 11 });
   });
 });

@@ -72,8 +72,11 @@ order.
 table for the hash, byte by byte, on every lookup. That is fine for a few
 files and ruinous for many: the gem extractor tries a description file for
 every stat set of every skill, falling back when one is missing, and spent 55 s
-there on 1.0. `@poe2-toolkit/ggpk` reads the table into a
-map once (`IndexedFileLoader`), which took the same run under a second.
+there on 1.0. `@poe2-toolkit/ggpk` hashes the table once (`IndexedFileLoader`),
+which took the same run under a second. The table is big: 1.0.0.3.3 lists
+4,929,511 files. The lookup keeps the 20-byte records as they are, in one
+buffer, beside a table of slots in an `Int32Array`, about 130 MB together; a
+`Map` with an object per file took nearly 400 MB.
 
 ## Tables
 
