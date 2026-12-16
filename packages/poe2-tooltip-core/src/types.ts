@@ -146,6 +146,11 @@ export interface Span {
   underline?: true;
   italic?: true;
   bold?: true;
+  /**
+   * Drawn at the line's left or right edge, apart from its text, in small type: the advanced item view's "Prefix" label
+   * and a mod's tier ("T1"). A renderer that does not know it draws it in the line.
+   */
+  edge?: 'left' | 'right';
 }
 
 /** One line of a tooltip. An empty line is a gap between paragraphs. */
@@ -336,6 +341,15 @@ export interface ItemTooltipInput {
    * for one of a base's several, and for a unique's skills, which may differ from its base's.
    */
   grantedSkills?: readonly TooltipItemGrantedSkill[];
+  /**
+   * The game's advanced view, shown while Alt is held: the class line with the item level ("Wand: Item Level 78"), each
+   * mod on its own as `value(min-max)` ("50(45-54)% increased Spell Damage"), the prefixes, then the suffixes, each group
+   * labelled at the left edge, each mod's tier at the right ("T1", counted as the game counts it: needs the item's
+   * `tags` and `modDomain` and mod-extractor's whole data in `mods`).
+   */
+  advanced?: boolean;
+  /** The item level, a value of the item: the advanced view's class line. */
+  itemLevel?: number;
   /** The charges a flask or a charm holds now, a value of the item: "Currently has 93 Charges". */
   charges?: number;
   /** The character's level and attributes: a requirement above them is drawn in the game's red. */
@@ -381,6 +395,9 @@ export interface TooltipItem {
   dropLevel: number;
   flavourText: string[] | null;
   implicits?: string[];
+  /** Where its mods roll (item-extractor's): what the advanced view's tier reads. */
+  modDomain?: string | null;
+  tags?: string[];
   /** A flask's or a charm's values, item-extractor's `flask`: its recovery, duration, charges and a charm's effect. */
   flask?: TooltipFlask | null;
   /** The skills the base grants, item-extractor's `grantedSkills`: its "Grants Skill" line. */
@@ -437,6 +454,11 @@ export interface TooltipMod {
   statsMarkup?: string[];
   /** One value per roll is what a rolled mod is given, on the scale of `min` and `max`. */
   rolls: { stat: string; min: number; max: number }[];
+  /** What the advanced view's tier reads: without them a mod shows no tier. */
+  domain?: string;
+  group?: string | null;
+  tier?: number | null;
+  spawnWeights?: { tag: string; weight: number }[];
 }
 
 /** The socket an augment is shown in: the slots of the item it is in. */

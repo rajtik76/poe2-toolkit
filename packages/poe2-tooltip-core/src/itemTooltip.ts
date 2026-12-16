@@ -7,8 +7,10 @@
  * and summed by stat, as the game writes an item's mods.
  */
 
-import { renderBlock, statIndexOf } from '@poe2-toolkit/ggpk/stat-descriptions';
+import { renderBlock, renderRolled, statIndexOf } from '@poe2-toolkit/ggpk/stat-descriptions';
 import type { StatIndex } from '@poe2-toolkit/ggpk/stat-descriptions';
+import { gameTier } from '@poe2-toolkit/mod-extractor/rolls';
+import type { RollMod } from '@poe2-toolkit/mod-extractor/rolls';
 
 import { slotStats, socketedLines } from './augmentTooltip.js';
 import { TOOLTIP_COLOURS } from './colours.js';
@@ -109,8 +111,16 @@ function propertyRows(input: ItemTooltipInput, properties: ItemProperties, data:
   const label = item.classLabelMarkup ?? item.classLabel ?? null;
   const plain = (value: number): string => String(value);
 
+  // The advanced view adds the item level: "Wand: Item Level 78".
+  const level: Span[] = input.advanced && input.itemLevel !== undefined
+    ? [
+      { text: `: ${clientString('itemLevel', data)} `, colour: TOOLTIP_COLOURS.itemLabel },
+      { text: String(input.itemLevel), colour: TOOLTIP_COLOURS.itemValue },
+    ]
+    : [];
+
   return [
-    ...(label !== null ? [markupInline(label, TOOLTIP_COLOURS.itemLabel, data)] : []),
+    ...(label !== null ? [[...markupInline(label, TOOLTIP_COLOURS.itemLabel, data), ...level]] : []),
     ...(quality > 0 ? [row('itemQuality', `+${clientString('percentage', data, String(quality))}`, data, TOOLTIP_COLOURS.itemAugmented)] : []),
     ...weaponRows(properties, data),
     ...valueRow('blockChance', properties.block, (value) => clientString('percentage', data, String(value)), data),
@@ -151,17 +161,85 @@ function requiresRow(requirements: ItemProperties['requirements'], character: It
  * @throws when a mod was given values and the input has no descriptions to render them.
  */
 function modLines(mods: readonly ItemMod[], index: StatIndex | null, data: TooltipData): Line[] {
+  const rendered = renderedMods(mods, index);
+  const totals = statTotals(rendered);
+  const lines = totals.size > 0 ? written(index!, totals).lines : [];
+  const ranges = mods.filter((mod) => !rendered.includes(mod)).flatMap(({ mod }) => mod.statsMarkup ?? mod.stats);
+
+  return [...lines, ...ranges].flatMap((line) => markupLines(line, TOOLTIP_COLOURS.itemMods, data));
+}
+
+/** The mods that render through the descriptions: those with values, unless only fixed ones and no descriptions. @throws as {@link modLines}. */
+function renderedMods(mods: readonly ItemMod[], index: StatIndex | null): ItemMod[] {
   const rendered = mods.filter((mod) => mod.values !== null && (index !== null || mod.rolled));
 
   if (rendered.length > 0 && index === null) {
     throw new Error(`mod "${rendered[0]!.id}" has values, and the input has no descriptions to render them`);
   }
 
-  const totals = statTotals(rendered);
-  const lines = totals.size > 0 ? written(index!, totals).lines : [];
-  const ranges = mods.filter((mod) => !rendered.includes(mod)).flatMap(({ mod }) => mod.statsMarkup ?? mod.stats);
+  return rendered;
+}
 
-  return [...lines, ...ranges].flatMap((line) => markupLines(line, TOOLTIP_COLOURS.itemMods, data));
+/** One mod's lines in the advanced view: at its values with each range beside them, or its whole range. */
+function rolledLines(entry: ItemMod, rendered: boolean, index: StatIndex | null, data: TooltipData): Line[] {
+  const { mod, values } = entry;
+  const lines = rendered
+    ? renderRolled(index!, mod.rolls.map((roll) => roll.stat), [...values!], mod.rolls.map((roll) => roll.min), mod.rolls.map((roll) => roll.max), {
+      markup: true,
+      descriptionOrder: true,
+    }).lines
+    : (mod.statsMarkup ?? mod.stats);
+
+  return lines.flatMap((line) => markupLines(line, TOOLTIP_COLOURS.itemMods, data));
+}
+
+/** The mod's tier as the game's advanced view counts it, where the item and the mod data say enough. */
+function tierOf(input: ItemTooltipInput, id: string): number | null {
+  const { item, mods } = input;
+  const mod = mods[id]!;
+
+  if (item.tags === undefined || item.modDomain === undefined || mod.spawnWeights === undefined || mod.domain === undefined || mod.group === undefined) {
+    return null;
+  }
+
+  return gameTier({ modDomain: item.modDomain, tags: item.tags }, mods as Readonly<Record<string, RollMod>>, id);
+}
+
+/** The generation types the advanced view labels, in its order. */
+const LABELLED = [['Prefix', 'prefix'], ['Suffix', 'suffix']] as const;
+
+/**
+ * The mods in the game's advanced view (Alt): each on its own, not summed, the prefixes, then the suffixes, then any
+ * other; the first line of each labelled group with its label at the left edge, each mod's first line with its tier at
+ * the right ("T1"). The "T" is the game's own: no text of its data holds it.
+ *
+ * @throws as {@link modLines}.
+ */
+function advancedModLines(input: ItemTooltipInput, mods: readonly ItemMod[], index: StatIndex | null, data: TooltipData, labelled: boolean): Line[] {
+  const rendered = renderedMods(mods, index);
+  const groups = labelled
+    ? [
+      ...LABELLED.map(([type, label]) => ({ label: clientString(label, data), mods: mods.filter((mod) => mod.mod.generationType === type) })),
+      { label: null, mods: mods.filter((mod) => !LABELLED.some(([type]) => type === mod.mod.generationType)) },
+    ]
+    : [{ label: null, mods }];
+
+  return groups.flatMap(({ label, mods: group }) => {
+    const lines = group.flatMap((entry): Line[] => {
+      const [first, ...rest] = rolledLines(entry, rendered.includes(entry), index, data);
+      const tier = labelled ? tierOf(input, entry.id) : null;
+
+      // A mod with no line to show (a hidden stat) has no place for its tier.
+      if (first === undefined) {
+        return [];
+      }
+
+      return [[...(tier !== null ? [{ text: `T${tier}`, colour: TOOLTIP_COLOURS.itemLabel, edge: 'right' as const }] : []), ...first], ...rest];
+    });
+
+    // The group's label by its first line that shows.
+    return label !== null && lines.length > 0 ? [[{ text: label, colour: TOOLTIP_COLOURS.itemLabel, edge: 'left' as const }, ...lines[0]!], ...lines.slice(1)] : lines;
+  });
 }
 
 /** Stats summed by stat, written through the descriptions in the order the game lists them, keyword links kept. */
@@ -279,8 +357,8 @@ export function itemTooltip(input: ItemTooltipInput, data: TooltipData): Tooltip
     augmentLines(input, index, data).flatMap((line) => markupLines(line, TOOLTIP_COLOURS.itemAugments, data)),
     // A section of its own, after the socketed augments, as the game shows a sceptre's and a wand's.
     grantedSkillLines(input, data),
-    modLines(implicits, index, data),
-    modLines(explicits, index, data),
+    input.advanced ? advancedModLines(input, implicits, index, data, false) : modLines(implicits, index, data),
+    input.advanced ? advancedModLines(input, explicits, index, data, true) : modLines(explicits, index, data),
     input.corrupted ? [markupInline(clientString('corrupted', data), TOOLTIP_COLOURS.itemCorrupted, data)] : [],
     (flavour ?? []).flatMap((line) => markupLines(line, TOOLTIP_COLOURS.itemFlavour, data, { italic: true })),
     // A flask's or a charm's line on how it is used.

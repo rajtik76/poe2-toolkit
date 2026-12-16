@@ -77,6 +77,9 @@ export const TOOLTIP_STRINGS = {
   flaskDescription: 'ItemDescriptionFlask',
   charmDescription: 'ItemDescriptionFlaskUtility1',
   grantedSkillMaxLevel: 'ItemDisplayGrantsSkillModified',
+  itemLevel: 'ItemDisplayStringItemLevel',
+  prefix: 'UnifiedCraftingCategoryPrefix',
+  suffix: 'UnifiedCraftingCategorySuffix',
 } as const;
 
 export type TooltipString = keyof typeof TOOLTIP_STRINGS;

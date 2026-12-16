@@ -541,3 +541,84 @@ describe('itemProperties', () => {
     expect(() => itemProperties({ item: item(), mods: MODS, explicits: [{ id: 'Fire', values: [1] }] })).toThrow('mod "Fire" has 2 rolls, given 1 values');
   });
 });
+
+describe("an item tooltip's advanced view (Alt)", () => {
+  /** A line's text with its edge labels apart: `[left, text, right]`. */
+  const edged = (line: Line): [string, string, string] => [
+    line.filter((span) => span.edge === 'left').map((span) => span.text).join(''),
+    text(line.filter((span) => span.edge === undefined)),
+    line.filter((span) => span.edge === 'right').map((span) => span.text).join(''),
+  ];
+  const ladder = { domain: 'Item', group: 'Life', spawnWeights: [{ tag: 'ring', weight: 0 }, { tag: 'default', weight: 100 }] };
+  const TIERED: Record<string, TooltipMod> = {
+    ...MODS,
+    LifeTop: mod([['base_maximum_life', 21, 30]], { ...ladder, level: 60, tier: 3 }),
+    LifeMid: mod([['base_maximum_life', 10, 20]], { ...ladder, level: 40, tier: 2 }),
+    LifeLow: mod([['base_maximum_life', 1, 9]], { ...ladder, level: 1, tier: 1 }),
+    Hybrid: mod([['base_maximum_life', 5, 9], ['local_attack_speed_+%', 1, 3]], { generationType: 'Suffix' }),
+    Hidden: mod([['local_weapon_implicit_hidden_%_base_damage_is_cold', 50, 50]]),
+    Essence: mod([['local_attack_speed_+%', 4, 4]], { generationType: 'Essence' }),
+  };
+  const BOW = item({ classLabel: 'Bow', classLabelMarkup: '[Bow]', tags: ['bow', 'default'], modDomain: 'Item' });
+  const advanced = (input: Partial<ItemTooltipInput>): Tooltip => build({ item: BOW, mods: TIERED, advanced: true, ...input });
+
+  it('names the item level by the class', () => {
+    expect(advanced({ itemLevel: 78 }).sections[0]![0]).toEqual([
+      { text: 'Bow', colour: 'default' },
+      { text: ': Item Level ', colour: 'default' },
+      { text: '78', colour: 'valuedefault' },
+    ]);
+    expect(lines(advanced({}))[0]).toEqual(['Bow']);
+    expect(lines(build({ item: BOW, itemLevel: 78 }))[0]).toEqual(['Bow']);
+  });
+
+  it('shows each mod on its own at value(range), prefixes then suffixes, each group labelled and each mod tiered', () => {
+    const tooltip = advanced({
+      explicits: [
+        { id: 'Speed', values: [6] },
+        { id: 'LifeMid', values: [15] },
+        'Phys',
+        { id: 'Hybrid', values: [7, 2] },
+        'Hidden',
+        { id: 'LifeTop', values: [25] },
+        'Essence',
+      ],
+    });
+
+    expect(tooltip.sections.at(-1)!.map(edged)).toEqual([
+      ['Prefix', '+15(10-20) to maximum Life', 'T2'],
+      // No values: its whole range, as mod-extractor wrote it.
+      ['', 'local_physical_damage_+% (40-49)', ''],
+      ['', '+25(21-30) to maximum Life', 'T1'],
+      ['Suffix', '6(5-7)% increased Attack Speed', ''],
+      ['', '+7(5-9) to maximum Life', ''],
+      ['', '2(1-3)% increased Attack Speed', ''],
+      ['', '4% increased Attack Speed', ''],
+    ]);
+  });
+
+  it('shows the implicits each on its own, without labels or tiers, and no tier where the item or the mods say too little', () => {
+    const tooltip = advanced({ implicits: [{ id: 'LifeTop', values: [22] }, { id: 'Life', values: [12] }], explicits: [{ id: 'LifeLow', values: [5] }] });
+
+    expect(tooltip.sections.slice(-2).map((section) => section.map(edged))).toEqual([
+      [['', '+22(21-30) to maximum Life', ''], ['', '+12(10-20) to maximum Life', '']],
+      [['Prefix', '+5(1-9) to maximum Life', 'T3']],
+    ]);
+    expect(edged(build({ item: item(), mods: TIERED, advanced: true, explicits: [{ id: 'LifeLow', values: [5] }] }).sections.at(-1)![0]!)).toEqual([
+      'Prefix',
+      '+5(1-9) to maximum Life',
+      '',
+    ]);
+    expect(edged(advanced({ explicits: [{ id: 'Life', values: [12] }] }).sections.at(-1)![0]!)[2]).toBe('');
+    // A mod with no line to show leaves no labelled line behind.
+    expect(lines(advanced({ explicits: ['Hidden'] }))).toEqual([['Bow']]);
+  });
+
+  it('keeps a whole range for a mod without values and without descriptions', () => {
+    const bare = (explicits: ItemTooltipInput['explicits']): Tooltip =>
+      buildTooltip({ kind: 'item', name: 'Base', item: BOW, mods: TIERED, advanced: true, ...(explicits && { explicits }) }, DATA);
+
+    expect(bare(['LifeMid']).sections.at(-1)!.map(edged)).toEqual([['Prefix', 'base_maximum_life (10-20)', 'T2']]);
+    expect(() => bare([{ id: 'LifeMid', values: [12] }])).toThrow('mod "LifeMid" has values');
+  });
+});

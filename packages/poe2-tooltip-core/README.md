@@ -390,6 +390,30 @@ weapon range, a belt's charm slots as a row (they are its implicit "Has 2
 Charm Slots"), a skill granted only in the off hand (`offHandOnly`, a one hand
 sword's Parry) unless `grantedSkills` of the input names it.
 
+#### The advanced view (Alt)
+
+`advanced: true` lays the item out as the game does while Alt is held:
+
+- the class line with the item level, `itemLevel` of the input: "Wand: Item
+  Level 78";
+- each mod on its own, not summed, at its values with each roll's range
+  beside them (`renderRolled` of `@poe2-toolkit/ggpk`): "50(45-54)% increased
+  Spell Damage", a fixed roll as its number;
+- the prefixes, then the suffixes, then any other explicit; the first line of
+  each group with the game's "Prefix" or "Suffix" at its left edge;
+- each prefix's and suffix's tier at the right edge of its first line, "T1"
+  the best, as the game counts it (`gameTier` of
+  `@poe2-toolkit/mod-extractor/rolls`): among the tiers of its group that roll
+  on this base, so "+11(10-14) to maximum Mana" is T11 on a wand. It needs the
+  item's `tags` and `modDomain` (item-extractor's) and mod-extractor's whole
+  data in `mods`; without them no tier shows. The "T" is the game's own: no
+  text of its data holds it.
+
+The labels are spans with `edge: 'left'` or `edge: 'right'`: a renderer draws
+them at the line's edges in small type, apart from its centred text. The
+implicits show each on their own too, without labels. Everything else reads as
+in the normal view.
+
 The inputs are spelled out in this package's own types (`TooltipItem`,
 `TooltipMod`); item-extractor's `Item`, mod-extractor's `Mod` and its
 `descriptions` fit them (a test keeps it so).

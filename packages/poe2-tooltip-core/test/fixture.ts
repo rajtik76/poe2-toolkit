@@ -123,6 +123,9 @@ export const DATA: TooltipData = {
     ItemDescriptionFlaskUtility1: 'Used automatically when condition is met.',
     ItemDisplayGrantedSkillNoScaling: 'Grants Skill: <underline>{{{0}}}',
     ItemDisplayGrantsSkillModified: 'Level {1} {0} (Max Level {2})',
+    ItemDisplayStringItemLevel: 'Item Level',
+    UnifiedCraftingCategoryPrefix: 'Prefix',
+    UnifiedCraftingCategorySuffix: 'Suffix',
   },
 };
 

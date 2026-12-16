@@ -39,12 +39,12 @@
   },
   "dependencies": {
     "@poe2-toolkit/ggpk": "^1.10.0",
+    "@poe2-toolkit/mod-extractor": "^1.3.0",
     "@poe2-toolkit/tree-core": "^3.6.0"
   },
   "devDependencies": {
     "@poe2-toolkit/gem-extractor": "^2.9.0",
     "@poe2-toolkit/item-extractor": "^1.3.0",
-    "@poe2-toolkit/mod-extractor": "^1.3.0",
     "@poe2-toolkit/rune-extractor": "^1.3.0",
     "typescript": "^5.7.0",
     "vitest": "^5.1.2"
