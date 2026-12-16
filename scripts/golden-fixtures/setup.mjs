@@ -7,7 +7,8 @@
 //   node scripts/golden-fixtures/setup.mjs --tables-from @poe2-toolkit/tree-extractor   # only the tables it reads
 //   node scripts/golden-fixtures/setup.mjs --tables-from @poe2-toolkit/tree-extractor,@poe2-toolkit/gem-extractor
 //   node scripts/golden-fixtures/setup.mjs --prune-cache   # drop the bundles of every other patch
-//   node scripts/golden-fixtures/setup.mjs --refresh-schema   # decode again with the latest table schema
+//   node scripts/golden-fixtures/setup.mjs --refresh-schema   # decode with the latest table schema
+//   node scripts/golden-fixtures/setup.mjs --redecode   # decode every table again, after a change to the decoder
 //
 // Env paths the suites read (defaults already match, see docs/GOLDEN_FIXTURES.md):
 //   POE2_GGPK_EXTRACT, POE2_DATA_GOLDEN, POE2_TREE_GOLDEN, POE2_TREE_DATA
@@ -43,9 +44,12 @@ const patchOverride = patchFlagIndex >= 0 ? args[patchFlagIndex + 1] : undefined
 
 const manifest = JSON.parse(readFileSync(join(SCRIPT_DIR, 'config.json'), 'utf8'));
 const pinned = patchOverride || manifest.patch || 'latest';
-const pruneCache = args.includes('--prune-cache');
-// The schema a patch was first decoded with stays in its bundle cache; this replaces it and decodes the tables again.
+const pruneCacheFlag = args.includes('--prune-cache');
+// The schema a patch was first decoded with stays in its bundle cache; this fetches the latest in its place, and a build
+// other than the one the extract was decoded with decodes every table again.
 const refreshSchema = args.includes('--refresh-schema');
+// Decodes every table again, as after a change to the decoder in this working copy.
+const redecode = args.includes('--redecode');
 const tablesFromIndex = args.indexOf('--tables-from');
 const tablesFrom = tablesFromIndex >= 0 ? args[tablesFromIndex + 1]?.split(',') : undefined;
 
@@ -103,72 +107,61 @@ const extractTablesDir = join(EXTRACT_DIR, 'tables/English');
 const extractCacheDir = join(EXTRACT_DIR, '.cache');
 const configPath = join(EXTRACT_DIR, 'config.json');
 
-// What the extract on disk was decoded from and with, if there is one.
-const previous = existsSync(configPath) ? JSON.parse(readFileSync(configPath, 'utf8')) : null;
-const { configAfter, planExport } = await import('./extract-plan.mjs');
-const hasFile = (name) => existsSync(join(extractTablesDir, `${name}.json`));
-// The schema the patch keeps beside its bundles (see @poe2-toolkit/ggpk's README): when it is not the one the extract
-// was decoded with, every table is decoded again with it.
-const keptSchemaPath = join(extractCacheDir, patch, 'schema.json');
-const keptSchemaCreatedAt = existsSync(keptSchemaPath) ? JSON.parse(readFileSync(keptSchemaPath, 'utf8')).createdAt : null;
-const plan = planExport(previous, tables, { patch, refreshSchema, keptSchemaCreatedAt, hasFile });
+const { exportTables, pruneCache, readTablesRecord } = await built('@poe2-toolkit/ggpk');
 
-if (plan.decode.length === 0) {
-  console.log(`Extract already present for patch ${patch}, skipping table export.`);
-} else {
-  const { exportTables } = await built('@poe2-toolkit/ggpk');
+const hadRecord = (await readTablesRecord(extractTablesDir)) !== null;
+const previousConfig = existsSync(configPath) ? readFileSync(configPath, 'utf8') : null;
 
-  console.log(`\n▶ export ${plan.decode.length} GGPK tables for patch ${patch}`);
-  // Decoded beside the extract first: a run that fails (no network for the schema, a column the schema lacks) leaves the
-  // extract there as it was, its config still saying what it is.
-  const freshTablesDir = `${extractTablesDir}.new`;
+// The config goes first and comes back last: while the tables change nothing says what they are, so a run stopped in
+// between is never taken for a finished extract. A run that fails puts back what the record then says, or the old config
+// if the extract has no record yet.
+rmSync(configPath, { force: true });
 
-  rmSync(freshTablesDir, { recursive: true, force: true });
-  // One export: a schema fetched now is kept only once every table of it has decoded.
-  const { schemaCreatedAt } = await exportTables({
-    patch,
-    tables: plan.decode,
-    tablesDir: freshTablesDir,
-    cacheDir: extractCacheDir,
-    refreshSchema,
-  });
+let result;
 
-  // The config goes first and comes back last: while the tables are being moved nothing says what they are, so a run
-  // stopped in between is never taken for a finished extract.
-  rmSync(configPath, { force: true });
+try {
+  // The package decodes only what the extract lacks and keeps the tables of the other extractors; it decodes the whole
+  // extract again under another table schema or version of the package (or --redecode), starts it again for another
+  // patch, and a table that fails leaves it as it was.
+  result = await exportTables({ patch, tables, tablesDir: extractTablesDir, cacheDir: extractCacheDir, refreshSchema, redecode });
+} finally {
+  const record = await readTablesRecord(extractTablesDir);
+  // A record that matches no patch is the one an export stopped half way leaves: no config for it.
+  const config = record === null ? previousConfig : record.patch ? JSON.stringify(record, null, 2) : null;
 
-  if (plan.keep) {
-    // The same patch: the new files take the place of their old ones, every other table stays.
-    mkdirSync(extractTablesDir, { recursive: true });
-
-    for (const file of readdirSync(freshTablesDir)) {
-      renameSync(join(freshTablesDir, file), join(extractTablesDir, file));
-    }
-
-    rmSync(freshTablesDir, { recursive: true, force: true });
-  } else {
-    // Another patch: no table of the one before may stay beside the new ones.
-    rmSync(extractTablesDir, { recursive: true, force: true });
-    renameSync(freshTablesDir, extractTablesDir);
+  if (config !== null) {
+    writeFileSync(`${configPath}.tmp`, config);
+    renameSync(`${configPath}.tmp`, configPath);
   }
-
-  // Which dat-schema build decoded the tables: two exports of one patch differ only when this does.
-  const config = configAfter(previous, { keep: plan.keep, decoded: plan.decode, patch, schemaCreatedAt });
-  writeFileSync(`${configPath}.tmp`, JSON.stringify(config, null, 2));
-  renameSync(`${configPath}.tmp`, configPath);
 }
+
+// An extract from before the package kept a record holds tables no record names, which the package never removes: once
+// the export has succeeded, those go, so every table of it comes from one patch, schema and decoder.
+if (!hadRecord) {
+  const recorded = new Set((await readTablesRecord(extractTablesDir)).tables.map(({ name }) => `${name}.json`));
+
+  for (const file of readdirSync(extractTablesDir)) {
+    if (file.endsWith('.json') && file !== '_export.json' && !recorded.has(file)) {
+      rmSync(join(extractTablesDir, file));
+    }
+  }
+}
+
+if (result.removed.length > 0) {
+  console.log(`Removed ${result.removed.length} tables no longer held.`);
+}
+
+console.log(
+  result.decoded.length > 0
+    ? `Decoded ${result.decoded.length} GGPK tables for patch ${patch}.`
+    : `Extract already present for patch ${patch}, skipping table export.`,
+);
 
 // The bundle cache keeps a folder per patch and nothing ever empties it. A build server that only ever needs the live
 // patch asks for the others to go; a developer's machine keeps them.
-if (pruneCache && existsSync(extractCacheDir)) {
-  // Only what the cache itself makes: a folder named by a patch version. Anything else in there is not ours to delete.
-  const others = readdirSync(extractCacheDir, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory() && /^\d+(\.\d+)+$/.test(entry.name) && entry.name !== patch)
-    .map((entry) => entry.name);
-
-  for (const cached of others) {
-    console.log(`Pruning the bundle cache of patch ${cached}`);
-    rmSync(join(extractCacheDir, cached), { recursive: true, force: true });
+if (pruneCacheFlag) {
+  for (const cached of await pruneCache({ cacheDir: extractCacheDir, keep: [patch] })) {
+    console.log(`Pruned the bundle cache of patch ${cached}`);
   }
 }
 

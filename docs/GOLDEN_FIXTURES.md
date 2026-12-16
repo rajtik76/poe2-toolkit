@@ -61,31 +61,33 @@ Both npm scripts are the same entry point: `fixtures:extract` is
    `scripts/golden-fixtures/config.json`) it asks the patch server what is
    live right now; `--patch <version>` or a literal version in `config.json`
    overrides that. See [Why there is no fixed pin](#why-there-is-no-fixed-pin).
-2. If `.ggpk-extract/` already holds every table it needs for that patch, skips
-   straight to step 4 - it never re-downloads for a patch it already has.
-3. Otherwise decodes the tables it lacks: those of every extractor in this
-   repo, or of the packages `--tables-from` names, only the columns each
-   lists in its `GGPK_COLUMNS`. For the same patch the tables already there
-   stay, so a run for a few extractors takes nothing from the others, and a
-   table that lacks a column is decoded with the ones it had and the new one.
-   A new patch empties the folder first, so no table of the old patch passes
-   for the new one. When the schema the patch keeps is not the one the
-   tables there were decoded with, every table is decoded again with it, in
-   the same export, so one schema stands behind the whole extract. It decodes with `@poe2-toolkit/ggpk`'s
-   `exportTables`, from the official patch server
-   (`.ggpk-extract/tables/English/*.json`). That primes the bundle cache
-   (`.ggpk-extract/.cache/`) raw files and sprites are fetched into on demand.
-   The cache keeps one folder per patch; `--prune-cache` removes the folders
-   of every other patch. Each folder also keeps the table schema the patch was
-   first decoded with (`schema.json`), so decoding it again needs no network
-   and gives the same tables. `--refresh-schema` fetches the latest schema in
-   its place and decodes the tables again, for when dat-schema fixes a column
-   of that patch, or names one an extractor starts to read only after the
-   patch was first decoded (the error of a table that fails with the kept
-   schema says so). The tables are decoded beside the extract first
-   (`tables/English.new`) and replace it only when every one decodes, so a run
-   that fails, offline or on a column the schema lacks, leaves the extract as
-   it was. The new schema is kept only then too.
+2. Decodes the tables of every extractor in this repo, or of the packages
+   `--tables-from` names, only the columns each lists in its `GGPK_COLUMNS`,
+   with `@poe2-toolkit/ggpk`'s `exportTables`, from the official patch server
+   (`.ggpk-extract/tables/English/*.json`). The package decodes only what the
+   extract lacks and records what it holds (`tables/English/_export.json`):
+   for the same patch the tables already there stay, so a run for a few
+   extractors takes nothing from the others, and a run with nothing missing
+   decodes nothing and needs no network. A new table schema or package
+   version decodes the whole extract again; a new patch starts it again, its
+   tables removed and only what this run asks for decoded. `--redecode`
+   decodes the whole extract again on demand, after a change to the decoder
+   in this working copy. A run that fails leaves the extract as it was.
+   An extract from before the package kept a record loses its unrecorded
+   tables once, after the first run that succeeds. See "Decoding the
+   tables" in the package's README for the rules.
+   `.ggpk-extract/config.json` gets a copy of that record (patch, schema,
+   tables) for the suites and the explorer.
+3. The bundle cache (`.ggpk-extract/.cache/`) is filled on the way; raw files
+   and sprites are fetched into it on demand. It keeps one folder per patch,
+   with the table schema the patch was first decoded with (`schema.json`), so
+   decoding it again gives the same tables. `--prune-cache` removes the
+   folders of every other patch (the package's `pruneCache`).
+   `--refresh-schema` fetches the latest schema in its place, for when
+   dat-schema fixes a column of that patch, or names one an extractor starts
+   to read only after the patch was first decoded (the error of a table that
+   fails with the kept schema says so); a newer build decodes the extract
+   again, and is kept only once every table of it decodes.
 4. With `--bless`, also runs every extractor's own CLI (`poe2-item-extract`,
    `poe2-gem-extract`, `poe2-rune-extract`, `poe2-mod-extract`,
    `poe2-tooltip-extract`, `poe2-tree-extract`) against that extract and writes
@@ -139,11 +141,11 @@ Resolve it yourself any time, after `npm run build`:
 node packages/poe2-patch-version/dist/cli.js   # -> 4.5.4.10
 ```
 
-The resolved version is recorded in `.ggpk-extract/config.json`, so a later run
-knows whether the extract on disk matches the patch now being asked for, and
-re-downloads only when it does not. Beside it, `schemaCreatedAt` says which
-dat-schema build decoded the tables (seconds since 1970, as the schema file
-has it).
+The resolved version is recorded beside the tables (`_export.json`, copied to
+`.ggpk-extract/config.json`), so a later run knows whether the extract on disk
+matches the patch now being asked for, and decodes again only when it does
+not. Beside it, `schemaCreatedAt` says which dat-schema build decoded the
+tables (seconds since 1970, as the schema file has it).
 
 ## Two caveats
 
