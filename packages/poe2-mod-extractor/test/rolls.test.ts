@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { canRoll, gameTier } from '../src/rolls';
+import { canRoll, gameTier, modLadders } from '../src/rolls';
 import type { RollMod } from '../src/rolls';
 
 const mod = (level: number, tier: number | null, over: Partial<RollMod> = {}): RollMod => ({
@@ -31,6 +31,8 @@ const MODS: Record<string, RollMod> = {
   Mana3b: mod(20, 7),
   NoTier: mod(20, null),
   Ungrouped: mod(1, null, { group: null }),
+  // No item rolls it.
+  Never: mod(5, 8, { spawnWeights: [{ tag: 'default', weight: 0 }] }),
 };
 
 describe('canRoll', () => {
@@ -53,6 +55,15 @@ describe('gameTier', () => {
     expect(gameTier(RING, MODS, 'ManaRing')).toBe(1);
   });
 
+  it("does not ask the item's domain: a desecrated mod is T1 of its own ladder", () => {
+    const mods = { ...MODS, Desecrated: mod(65, 1, { domain: 'Unveiled', generationType: 'Suffix', group: 'Marked', spawnWeights: [{ tag: 'wand', weight: 1 }] }) };
+
+    expect(canRoll(WAND, mods.Desecrated)).toBe(false);
+    expect(gameTier(WAND, mods, 'Desecrated')).toBe(1);
+    // Its spawn weights still have to let it onto the item.
+    expect(gameTier(RING, mods, 'Desecrated')).toBeNull();
+  });
+
   it('has none for a mod it cannot place', () => {
     expect(gameTier(WAND, MODS, 'Ungrouped')).toBeNull();
     expect(gameTier(WAND, MODS, 'ManaRing')).toBeNull();
@@ -65,5 +76,20 @@ describe('gameTier', () => {
 
     expect(gameTier(WAND, MODS, 'Mana1')).toBe(5);
     expect(gameTier(WAND, other, 'Mana1')).toBe(1);
+  });
+});
+
+describe('modLadders', () => {
+  it('keeps the mods some item can roll, with only what a tier reads, and the same tiers', () => {
+    const full = { ...MODS, Mana2: { ...MODS.Mana2!, stats: ['+(15-24) to maximum Mana'] } as RollMod };
+    const ladders = modLadders(full);
+
+    expect(Object.keys(ladders)).not.toContain('Ungrouped');
+    expect(Object.keys(ladders)).not.toContain('Never');
+    expect(ladders.Mana2).toEqual(mod(10, 2));
+
+    for (const id of Object.keys(ladders)) {
+      expect(gameTier(WAND, ladders, id)).toBe(gameTier(WAND, full, id));
+    }
   });
 });

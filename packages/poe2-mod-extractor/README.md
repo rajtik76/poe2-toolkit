@@ -64,11 +64,13 @@ item, gem and rune bundles it has no `icons`:
 interface ModBundle {
   data: ModData;                  // mods keyed by Mods.Id
   descriptions: StatDescriptions; // the description blocks of every stat the mods roll
+  ladders: ModLadders;            // the rungs of every tier ladder, for gameTier without every mod
 }
 ```
 
 `buildMods(source)` is exported too and returns the `ModData` directly;
-`buildModDescriptions(source, mods)` returns the `descriptions` for them.
+`buildModDescriptions(source, mods)` returns the `descriptions` for them,
+`modLadders(mods)` the `ladders`.
 
 Field-level docs live on the exported types themselves - `Mod`, `ModRoll`,
 `ModSpawnWeight` - so your editor shows each field's meaning on hover and they ship
@@ -159,16 +161,25 @@ so a flask never draws an equipment affix and vice versa.
 (`IncreasedMana1` is tier 1). The game's advanced tooltip (Alt) counts the
 other way, T1 the best, and only among the tiers that can roll on the item:
 `gameTier(item, mods, id)` gives that number. It ranks by level, highest
-first, the mods of the same `group`, `domain` and `generationType` that
-`canRoll` on the item. "+11(10-14) to maximum Mana" (`IncreasedMana1`) is T11 on
-a Withered Wand, where eleven mana prefixes roll; "+74(74-80) to maximum
-Energy Shield" (`LocalIncreasedEnergyShield9`) is T3 on a Ceremonial Robe.
-`null` for a mod without a group or one that cannot roll on the item.
+first, the mods of the same `group`, `domain` and `generationType` whose spawn
+weights let them roll on the item. "+11(10-14) to maximum Mana"
+(`IncreasedMana1`) is T11 on a Withered Wand, where eleven mana prefixes roll;
+"+74(74-80) to maximum Energy Shield" (`LocalIncreasedEnergyShield9`) is T3 on a
+Ceremonial Robe. The item's domain is not asked, as the mod is on the item
+already: a desecrated mod (domain `Unveiled`) on a helmet is T1 of its own
+ladder, as the game shows it. `null` for a mod without a group or one whose
+spawn weights keep it off the item.
+
+A page need not load every mod for it. `modLadders(mods)` (the bundle's
+`ladders`, `mod-ladders.json` from the CLI) keeps only the rungs: each mod
+with a group that some item rolls, with only what a tier reads. On patch
+1.0.0.3.3 that is 5805 of 18697 mods, 1.4 MB, 81 KB gzipped; `gameTier` over it
+gives the same tiers.
 
 ```ts
 import { gameTier } from '@poe2-toolkit/mod-extractor/rolls';
 
-gameTier(item, mods, 'IncreasedMana1'); // 11 on a wand
+gameTier(item, ladders, 'IncreasedMana1'); // 11 on a wand
 ```
 
 ### `descriptions`: a mod at the values it rolled
@@ -203,8 +214,8 @@ poe2-mod-extract \
   --out ./out/mods
 ```
 
-All four flags are required. It writes `mods.json` and
-`stat-descriptions.json` (the bundle's `descriptions`).
+All four flags are required. It writes `mods.json`, `stat-descriptions.json`
+(the bundle's `descriptions`) and `mod-ladders.json` (its `ladders`).
 
 `--patch latest` asks the patch server for the version it serves now, the
 only one the CDN still has; `--tables` must be decoded from that same patch,

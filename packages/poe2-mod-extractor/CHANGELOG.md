@@ -19,7 +19,10 @@ versions follow [Semantic Versioning](https://semver.org/).
   first matching spawn weight), the join the README showed as code.
   `gameTier(item, mods, id)`: the tier the game's advanced tooltip (Alt)
   shows, T1 the best, counted by level among the tiers of the mod's group
-  that roll on the item (#52). Both in the browser-safe subpath
+  whose spawn weights let them roll on the item, a desecrated mod's in its own
+  ladder (#52). `modLadders(mods)` (`ModLadders`): only the rungs a tier
+  reads, for a page that does not load every mod; the bundle's `ladders`, and
+  `mod-ladders.json` from the CLI. All three in the browser-safe subpath
   `@poe2-toolkit/mod-extractor/rolls`, and in the main entry.
 
 ### Fixed

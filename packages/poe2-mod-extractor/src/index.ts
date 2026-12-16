@@ -7,12 +7,14 @@ import type { GgpkSource, StatDescriptions } from '@poe2-toolkit/ggpk';
 
 import { buildModDescriptions, buildMods } from './buildMods.js';
 import type { ModData } from './buildMods.js';
+import { modLadders } from './rolls.js';
+import type { ModLadders } from './rolls.js';
 
 export { buildModDescriptions, buildMods } from './buildMods.js';
 export type { ModData, Mod, ModRoll, ModSpawnWeight } from './buildMods.js';
 
-export { canRoll, gameTier } from './rolls.js';
-export type { RollItem, RollMod } from './rolls.js';
+export { canRoll, gameTier, modLadders } from './rolls.js';
+export type { ModLadders, RollItem, RollMod } from './rolls.js';
 
 export { GGPK_COLUMNS, GGPK_TABLES } from './tables.js';
 
@@ -20,11 +22,13 @@ export interface ModBundle {
   data: ModData;
   /** The description blocks of every stat the mods roll, to render a mod at its values: see {@link buildModDescriptions}. */
   descriptions: StatDescriptions;
+  /** The rungs of every tier ladder, for `gameTier` in a page that does not load every mod: see {@link modLadders}. */
+  ladders: ModLadders;
 }
 
 /** The source is queried for everything; writing the result is the caller's concern. */
 export async function extractMods(source: GgpkSource): Promise<ModBundle> {
   const data = await buildMods(source);
 
-  return { data, descriptions: await buildModDescriptions(source, data) };
+  return { data, descriptions: await buildModDescriptions(source, data), ladders: modLadders(data) };
 }

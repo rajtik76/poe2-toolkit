@@ -20,18 +20,19 @@ export interface RollMod {
   spawnWeights: readonly { tag: string; weight: number }[];
 }
 
+/** Whether the first of a mod's spawn weights whose tag the item has (`default` every item has) is above 0. */
+function spawnsOn(item: Pick<RollItem, 'tags'>, mod: RollMod): boolean {
+  const gate = mod.spawnWeights.find((weight) => weight.tag === 'default' || item.tags.includes(weight.tag));
+
+  return gate !== undefined && gate.weight > 0;
+}
+
 /**
  * Whether a mod can roll on an item: it is in the item's domain, and the first of its spawn weights whose tag the item
  * has (`default` every item has) is above 0. GGG's own first-match gate.
  */
 export function canRoll(item: RollItem, mod: RollMod): boolean {
-  if (mod.domain !== item.modDomain) {
-    return false;
-  }
-
-  const gate = mod.spawnWeights.find((weight) => weight.tag === 'default' || item.tags.includes(weight.tag));
-
-  return gate !== undefined && gate.weight > 0;
+  return mod.domain === item.modDomain && spawnsOn(item, mod);
 }
 
 /** The ids of each `group, domain, generationType`, kept per mod data. */
@@ -65,17 +66,36 @@ const ranksAbove = (a: RollMod, b: RollMod): boolean => a.level > b.level || (a.
 
 /**
  * The tier the game's advanced tooltip (Alt) shows for a mod on an item, T1 the best: its place by level, highest
- * first, among the mods of its group, domain and generation type that can roll on this item. "+11(10-14) to maximum
- * Mana" is T11 on a wand, where eleven mana prefixes can roll; the same mod's {@link RollMod.tier} counts from the
- * lowest. `null` for a mod not in `mods`, without a group, or that cannot roll on the item.
+ * first, among the mods of its group, domain and generation type whose spawn weights let them roll on this item.
+ * "+11(10-14) to maximum Mana" is T11 on a wand, where eleven mana prefixes can roll; the same mod's
+ * {@link RollMod.tier} counts from the lowest. The item's domain is not asked: the mod is on the item already, and a
+ * desecrated one (domain `Unveiled`) sits on an item of the `Item` domain, T1 of its own ladder as the game shows it.
+ * `null` for a mod not in `mods`, without a group, or whose spawn weights keep it off the item.
  */
-export function gameTier(item: RollItem, mods: Readonly<Record<string, RollMod>>, id: string): number | null {
+export function gameTier(item: Pick<RollItem, 'tags'>, mods: Readonly<Record<string, RollMod>>, id: string): number | null {
   // Own keys only: an id like "constructor" must not find the object's prototype.
   const mod = Object.hasOwn(mods, id) ? mods[id]! : undefined;
 
-  if (mod === undefined || mod.group === null || !canRoll(item, mod)) {
+  if (mod === undefined || mod.group === null || !spawnsOn(item, mod)) {
     return null;
   }
 
-  return 1 + siblingsOf(mods, mod).filter((other) => ranksAbove(mods[other]!, mod) && canRoll(item, mods[other]!)).length;
+  return 1 + siblingsOf(mods, mod).filter((other) => ranksAbove(mods[other]!, mod) && spawnsOn(item, mods[other]!)).length;
+}
+
+/** The mods {@link gameTier} counts over, with only what it reads: see {@link modLadders}. */
+export type ModLadders = Record<string, RollMod>;
+
+/**
+ * The rungs of every ladder, for {@link gameTier} in place of the whole mod data: each mod with a group that some item
+ * can roll (a spawn weight above 0), with only its domain, generation type, group, level, tier and spawn weights. A
+ * sixth of the data's size (patch 1.0.0.3.3: 5805 of 18697 mods, 1.4 MB, 81 KB gzipped), for a page that shows tiers
+ * without loading every mod. A mod no item can roll has no tier anyway.
+ */
+export function modLadders(mods: Readonly<Record<string, RollMod>>): ModLadders {
+  return Object.fromEntries(
+    Object.entries(mods)
+      .filter(([, mod]) => mod.group !== null && mod.spawnWeights.some((weight) => weight.weight > 0))
+      .map(([id, { domain, generationType, group, level, tier, spawnWeights }]) => [id, { domain, generationType, group, level, tier, spawnWeights }]),
+  );
 }

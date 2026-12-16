@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 
 import { buildModDescriptions, buildMods } from '../src/buildMods';
-import { extractMods } from '../src/index';
+import { extractMods, modLadders } from '../src/index';
 
 /** A stat-description file the engine can parse. */
 const CSD = [
@@ -324,10 +324,11 @@ describe('buildModDescriptions', () => {
 });
 
 describe('extractMods', () => {
-  it('returns the mod data and the description blocks in a bundle', async () => {
-    const { data, descriptions } = await extractMods(fakeSource());
+  it('returns the mod data, the description blocks and the tier ladders in a bundle', async () => {
+    const { data, descriptions, ladders } = await extractMods(fakeSource());
 
     expect(Object.keys(data)).toContain('StrengthTier1');
     expect(descriptions.stats).toHaveProperty('add_str');
+    expect(ladders).toEqual(modLadders(data));
   });
 });

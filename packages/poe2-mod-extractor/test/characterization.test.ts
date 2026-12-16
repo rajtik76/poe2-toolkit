@@ -10,7 +10,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 
 import { buildMods } from '../src/buildMods';
 import type { ModData } from '../src/buildMods';
-import { gameTier } from '../src/rolls';
+import { gameTier, modLadders } from '../src/rolls';
 
 const REPO_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 
@@ -93,5 +93,22 @@ describe.skipIf(!available())('mods 1:1 against the deployed golden', () => {
     expect(gameTier(wand, built, 'IncreasedMana1')).toBe(11);
     expect(gameTier(wand, built, 'IncreasedCastSpeed3')).toBe(5);
     expect(gameTier(robe, built, 'LocalIncreasedEnergyShield9')).toBe(3);
+  });
+
+  it("gives a Woven Cap's tiers as the game's advanced tooltip does, a desecrated mod's too, through the ladders alone as well", () => {
+    const cap = { modDomain: 'Item', tags: ['armour', 'default', 'dex_armour', 'helmet'] };
+    const ladders = modLadders(built);
+    const tiers = {
+      IncreasedLife10: 1,
+      IncreasedMana10: 1,
+      LocalIncreasedEvasionRatingPercent5: 3,
+      ColdResist7: 2,
+      AbyssModHelmUlamanSuffixMarkedEnemyTakeIncreasedDamage: 1,
+      Intelligence3: 7,
+    };
+
+    for (const [id, tier] of Object.entries(tiers)) {
+      expect([id, gameTier(cap, built, id), gameTier(cap, ladders, id)]).toEqual([id, tier, tier]);
+    }
   });
 });

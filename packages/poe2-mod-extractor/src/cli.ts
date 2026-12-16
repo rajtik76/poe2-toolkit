@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Command-line entry: extract item-mod data from the patch CDN and write it to an
- * output directory (`mods.json`, `stat-descriptions.json`).
+ * output directory (`mods.json`, `stat-descriptions.json`, `mod-ladders.json`).
  *
  *   poe2-mod-extract --patch latest --tables ./tables/English \
  *                    --cache ./.cache --out ./out/mods
@@ -21,11 +21,12 @@ async function main(): Promise<void> {
   const { patch, tablesDir, cacheDir, outDir } = await resolveExtractorArgs(process.argv.slice(2), USAGE);
 
   const source = await createCdnSource({ patch, cacheDir, tablesDir });
-  const { data, descriptions } = await extractMods(source);
+  const { data, descriptions, ladders } = await extractMods(source);
 
   mkdirSync(outDir, { recursive: true });
   writeFileSync(join(outDir, 'mods.json'), JSON.stringify(data, null, 2));
   writeFileSync(join(outDir, 'stat-descriptions.json'), JSON.stringify(descriptions));
+  writeFileSync(join(outDir, 'mod-ladders.json'), JSON.stringify(ladders));
 
   const statLines = Object.values(data).reduce((sum, mod) => sum + mod.stats.length, 0);
   process.stdout.write(
