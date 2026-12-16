@@ -17,6 +17,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 - A header or tab drawn in three parts showed a thin dark line where a cap
   meets the middle strip, at a zoom that leaves a cap's width at a part of a
   pixel. The strip now runs a pixel under each cap, drawn over it.
+- An inline image in a line (a granted skill's icon, a support context mark)
+  stays in the line under a page's reset that makes every image a block
+  (Tailwind's preflight): its style says `display: inline`.
 
 ## [0.3.2] - 2026-12-15
 

@@ -193,6 +193,8 @@ describe('TooltipView for a gem', () => {
     render({ ...GEM, sections: [[[{ text: 'Growth (', colour: 'magic' }, { text: '', colour: 'magic', image: 'Art/Spell' }, { text: ')', colour: 'magic' }]]] });
 
     expect(q('.poe2-tooltip__image').getAttribute('src')).toBe('/art/Art/Spell.png');
+    // Inline under a page's reset that makes images blocks.
+    expect(q('.poe2-tooltip__image').style.display).toBe('inline');
     expect(q('.poe2-tooltip__body .poe2-tooltip__line').textContent).toBe('Growth ()');
   });
 

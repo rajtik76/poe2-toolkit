@@ -707,7 +707,8 @@ const BORDER: CSSProperties = {
 };
 
 /** The game's inline image in a line (`<<support_context_spell>>`), as tall as the text. */
-const INLINE_IMAGE: CSSProperties = { height: '1em', width: 'auto', verticalAlign: '-0.1em' };
+/** An image in a line of text: inline even under a page's reset that makes every image a block (Tailwind's preflight). */
+const INLINE_IMAGE: CSSProperties = { display: 'inline', height: '1em', width: 'auto', verticalAlign: '-0.1em' };
 
 /** A line keeps a line break in its text: a stat the game words over two lines. */
 const LINE: CSSProperties = { whiteSpace: 'pre-line' };
