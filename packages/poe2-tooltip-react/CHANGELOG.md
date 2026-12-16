@@ -18,6 +18,10 @@ versions follow [Semantic Versioning](https://semver.org/).
   (`--poe2-tooltip-edge-background`, classes `poe2-tooltip__edge--left` and
   `--right`). Build the item's tooltip with `advanced: pin.frozen` to switch
   it while Alt is held.
+- `gemTooltip` (`GemPopup`): the tooltip of a gem a span links (tooltip-core's
+  `Span.gem`, an item's "Grants Skill" line), which the app builds from its gem
+  data; opened on the skill as a keyword's popup is, none while it gives
+  `null`. Without it, the skill is only underlined.
 
 ### Fixed
 

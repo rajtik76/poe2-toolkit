@@ -14,8 +14,8 @@
  */
 
 import { buildTooltip } from '@poe2-toolkit/tooltip-core';
-import type { AnointmentItem, Line, SectionStyle, Span, Tooltip, TooltipData, TooltipPanel, TooltipTab } from '@poe2-toolkit/tooltip-core';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { AnointmentItem, GemLink, Line, SectionStyle, Span, Tooltip, TooltipData, TooltipPanel, TooltipTab } from '@poe2-toolkit/tooltip-core';
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, FocusEvent, ReactNode } from 'react';
 
 import { clipBounds, EDGE_MARGIN, placePopup } from './popupPlacement.js';
@@ -40,8 +40,23 @@ export interface TooltipViewProps {
    * `useTooltipPin()`'s `pinned` and `toggle`. Without it, no button.
    */
   pin?: { pinned: boolean; onToggle: () => void };
+  /**
+   * The tooltip of a gem a span links (`Span.gem`: an item's "Grants Skill" line), as the game shows it on the skill.
+   * The gem's data is the app's, so the app builds it (`buildTooltip({ kind: 'gem', ... })`) with where its images are;
+   * null when it has none to show (yet). Without it, a gem's words are only underlined. A popup's own links use it too.
+   */
+  gemTooltip?: (gem: GemLink) => GemPopup | null;
   className?: string;
 }
+
+/** A gem's tooltip as a popup shows it, and where its images are served. */
+export interface GemPopup {
+  tooltip: Tooltip;
+  artUrl: (reference: string) => string;
+}
+
+/** The gem tooltips of the outermost tooltip, for the lines of its popups too. */
+const GemTooltips = createContext<TooltipViewProps['gemTooltip']>(undefined);
 
 /** The colour of a span: the CSS variable of its tag, falling back to the game's value; a spelled-out colour as it is. */
 export function spanColour(colour: string, data: TooltipData): string {
@@ -50,7 +65,9 @@ export function spanColour(colour: string, data: TooltipData): string {
   return value === undefined ? colour : `var(--poe2-tooltip-colour-${colour}, ${value})`;
 }
 
-export function TooltipView({ tooltip, data, artUrl, children, className, pin }: TooltipViewProps) {
+export function TooltipView({ tooltip, data, artUrl, children, className, pin, gemTooltip }: TooltipViewProps) {
+  // A popup's tooltip has none of its own: the one it opens from gives its links theirs.
+  const inherited = useContext(GemTooltips);
   const at = tooltip.tabs ? (tooltip.tabsAt ?? tooltip.sections.length) : tooltip.sections.length;
   const list = (from: number, to: number) => (
     <Sections
@@ -74,6 +91,7 @@ export function TooltipView({ tooltip, data, artUrl, children, className, pin }:
   );
 
   return (
+    <GemTooltips.Provider value={gemTooltip ?? inherited}>
     <div
       className={className ? `poe2-tooltip ${className}` : 'poe2-tooltip'}
       data-frame={tooltip.frame ?? undefined}
@@ -101,6 +119,7 @@ export function TooltipView({ tooltip, data, artUrl, children, className, pin }:
       {tooltip.panels && tooltip.panels.length > 0 && <Panels panels={tooltip.panels} data={data} artUrl={artUrl} />}
       {tooltip.border && <div aria-hidden className="poe2-tooltip__border" style={{ ...BORDER, borderImageSource: `url("${artUrl(tooltip.border)}")` }} />}
     </div>
+    </GemTooltips.Provider>
   );
 }
 
@@ -416,6 +435,8 @@ function Header({ tooltip, data, artUrl }: { tooltip: Tooltip; data: TooltipData
 }
 
 function LineView({ line, data, artUrl, band }: { line: Line; data: TooltipData; artUrl: TooltipViewProps['artUrl']; band?: string | undefined }) {
+  const gemTooltip = useContext(GemTooltips);
+
   if (line.length === 0) {
     return <div className="poe2-tooltip__line" style={GAP} />;
   }
@@ -438,7 +459,14 @@ function LineView({ line, data, artUrl, band }: { line: Line; data: TooltipData;
         span.image ? (
           <img key={index} aria-hidden alt="" className="poe2-tooltip__image" src={artUrl(span.image)} style={INLINE_IMAGE} />
         ) : span.keyword ? (
-          <KeywordLink key={index} span={span} keyword={span.keyword} data={data} artUrl={artUrl} />
+          <PopupLink
+            key={index}
+            span={span}
+            data={data}
+            popup={() => <TooltipView tooltip={buildTooltip({ kind: 'keyword', id: span.keyword! }, data)} data={data} artUrl={artUrl} />}
+          />
+        ) : span.gem && gemTooltip ? (
+          <PopupLink key={index} span={span} data={data} popup={() => gemPopup(gemTooltip(span.gem!), data)} />
         ) : (
           <span key={index} style={spanStyle(span, data)}>
             {span.text}
@@ -449,8 +477,16 @@ function LineView({ line, data, artUrl, band }: { line: Line; data: TooltipData;
   );
 }
 
-/** A linked word: underlined, and its popup open while the pointer or the focus is on it, or on the popup. */
-function KeywordLink({ span, keyword, data, artUrl }: { span: Span; keyword: string; data: TooltipData; artUrl: TooltipViewProps['artUrl'] }) {
+/**
+ * A linked word (a keyword, a gem's skill): underlined, and its popup open while the pointer or the focus is on it, or
+ * on the popup. A popup with nothing to show (a gem the app has not loaded yet) is not drawn.
+ */
+/** A gem's tooltip as a popup draws it, or nothing while the app has none to show. */
+function gemPopup(popup: GemPopup | null, data: TooltipData): ReactNode {
+  return popup === null ? null : <TooltipView tooltip={popup.tooltip} data={data} artUrl={popup.artUrl} />;
+}
+
+function PopupLink({ span, data, popup: content }: { span: Span; data: TooltipData; popup: () => ReactNode }) {
   const [open, setOpen] = useState(false);
   const [placement, setPlacement] = useState<PopupPlacement>(BELOW);
   const word = useRef<HTMLSpanElement>(null);
@@ -477,12 +513,16 @@ function KeywordLink({ span, keyword, data, artUrl }: { span: Span; keyword: str
     }
   };
 
-  // Measured once as it opens below the word, then moved to stay in the part of the window the tooltip is seen in.
+  const shown = open ? content() : null;
+  const drawn = shown !== null;
+
+  // Measured once as it is drawn below the word (as it opens, or when what it shows arrives), then moved to stay in the
+  // part of the window the tooltip is seen in.
   useLayoutEffect(() => {
-    if (open && popup.current && word.current) {
+    if (drawn && popup.current && word.current) {
       setPlacement(placePopup(popup.current.getBoundingClientRect(), word.current.getBoundingClientRect(), clipBounds(word.current)));
     }
-  }, [open]);
+  }, [drawn]);
 
   useEffect(() => () => clearTimeout(closing.current), []);
 
@@ -498,7 +538,7 @@ function KeywordLink({ span, keyword, data, artUrl }: { span: Span; keyword: str
       onBlur={blur}
     >
       <span style={{ ...spanStyle(span, data), textDecoration: 'underline' }}>{span.text}</span>
-      {open && (
+      {drawn && (
         <span
           ref={popup}
           className="poe2-tooltip__popup"
@@ -509,7 +549,7 @@ function KeywordLink({ span, keyword, data, artUrl }: { span: Span; keyword: str
             ...(placement.maxWidth !== undefined ? { maxWidth: placement.maxWidth } : {}),
           }}
         >
-          <TooltipView tooltip={buildTooltip({ kind: 'keyword', id: keyword }, data)} data={data} artUrl={artUrl} />
+          {shown}
         </span>
       )}
     </span>

@@ -1,11 +1,12 @@
 import { buildTooltip } from '@poe2-toolkit/tooltip-core';
-import type { Tooltip, TooltipData } from '@poe2-toolkit/tooltip-core';
+import type { GemLink, Tooltip, TooltipData } from '@poe2-toolkit/tooltip-core';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { spanColour, TooltipView } from '../src/index.js';
+import type { GemPopup } from '../src/index.js';
 import { POPUP_CLOSE_DELAY } from '../src/TooltipView.js';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -90,7 +91,7 @@ afterEach(() => {
   host.remove();
 });
 
-function render(tooltip: Tooltip, extra: { className?: string; children?: React.ReactNode } = {}): void {
+function render(tooltip: Tooltip, extra: { className?: string; children?: React.ReactNode; gemTooltip?: (gem: GemLink) => GemPopup | null } = {}): void {
   act(() => root.render(<TooltipView tooltip={tooltip} data={DATA} artUrl={artUrl} {...extra} />));
 }
 
@@ -617,3 +618,66 @@ describe('spanColour', () => {
     expect(spanColour('rgb(1,2,3)', DATA)).toBe('rgb(1,2,3)');
   });
 });
+
+describe("TooltipView's links to a gem", () => {
+  /** An item's "Grants Skill" line, its skill linking its gem. */
+  const plain: Tooltip = { ...GEM };
+
+  delete plain.banner;
+  delete plain.background;
+  const ITEM: Tooltip = {
+    ...plain,
+    sections: [[[
+      { text: 'Grants Skill: ', colour: 'magic' },
+      { text: 'Level 5 Chaos Bolt', colour: 'magic', underline: true, gem: { key: 'SkillGemChaosbolt', level: 5 } },
+    ]]],
+  };
+  const POPUP: GemPopup = { tooltip: { ...GEM, title: [{ text: 'Chaos Bolt', colour: 'magic' }] }, artUrl: (reference) => `/gems/${reference}.png` };
+
+  it("opens the gem's tooltip the app gives on its skill, with the gem's own images", () => {
+    const asked: GemLink[] = [];
+
+    render(ITEM, { gemTooltip: (gem) => (asked.push(gem), POPUP) });
+    const link = q('.poe2-tooltip__keyword');
+
+    expect(link.textContent).toBe('Level 5 Chaos Bolt');
+    expect(asked).toEqual([]);
+    act(() => link.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })));
+    // Asked while it is open, for the gem the words link.
+    expect(asked.length).toBeGreaterThan(0);
+    expect(asked.every((gem) => gem.key === 'SkillGemChaosbolt' && gem.level === 5)).toBe(true);
+    expect(q('.poe2-tooltip__popup .poe2-tooltip__title').textContent).toBe('Chaos Bolt');
+    expect(q('.poe2-tooltip__popup .poe2-tooltip__header').style.backgroundImage).toBe('url("/gems/gem-title.png")');
+  });
+
+  it('draws no popup while the app has none to show, and draws it once the app has', () => {
+    let ready = false;
+    const gemTooltip = () => (ready ? POPUP : null);
+
+    render(ITEM, { gemTooltip });
+    act(() => q('.poe2-tooltip__keyword').dispatchEvent(new MouseEvent('mouseover', { bubbles: true })));
+    expect(q('.poe2-tooltip__popup')).toBeNull();
+    ready = true;
+    render(ITEM, { gemTooltip: () => gemTooltip() });
+    expect(q('.poe2-tooltip__popup .poe2-tooltip__title').textContent).toBe('Chaos Bolt');
+  });
+
+  it("leaves a gem's skill only underlined without the app's gem tooltips", () => {
+    render(ITEM);
+
+    expect(q('.poe2-tooltip__keyword')).toBeNull();
+    expect(q('.poe2-tooltip__body span[style*="underline"]')?.textContent).toBe('Level 5 Chaos Bolt');
+  });
+
+  it("gives a popup's own lines the gem tooltips of the tooltip it opens from", () => {
+    // A keyword popup over a tooltip with gem tooltips: a gem its text linked would open in it too.
+    const outer: Tooltip = { ...ITEM, sections: [[[{ text: 'Hits', colour: 'magic', keyword: 'Hit' }], ...ITEM.sections[0]!]] };
+
+    render(outer, { gemTooltip: () => POPUP });
+    act(() => q('.poe2-tooltip__keyword').dispatchEvent(new MouseEvent('mouseover', { bubbles: true })));
+    expect(q('.poe2-tooltip__popup .poe2-tooltip__title').textContent).toBe('Hit Damage');
+    // The gem's skill stays a link beside it.
+    expect([...host.querySelectorAll('.poe2-tooltip__keyword')].some((link) => link.textContent === 'Level 5 Chaos Bolt')).toBe(true);
+  });
+});
+

@@ -159,6 +159,29 @@ pointer leaves the word, so a slanted path onto the popup's links keeps it. The 
 so the tooltip must take pointer events (`pointer-events: none` on it or a parent
 turns the links off): hold it with `useTooltipPin` above.
 
+### A gem's tooltip on its skill
+
+An item's "Grants Skill: Level 5 Chaos Bolt" links its gem (`Span.gem`, tooltip-core's
+`GemLink`: gem-extractor's key and the level the item gives). The game shows the
+gem's tooltip on it; the gem's data is the app's, so the app gives it through
+`gemTooltip`, called while the popup is open:
+
+```tsx
+<TooltipView
+  tooltip={itemTooltip}
+  data={tooltipData}
+  artUrl={artUrl}
+  gemTooltip={({ key, level }) =>
+    gems[key] ? { tooltip: buildTooltip({ kind: 'gem', gem: gems[key], scaling: scaling[key], level }, tooltipData), artUrl: gemArtUrl } : null
+  }
+/>
+```
+
+It opens the same way a keyword's popup does. `null` draws no popup (a gem the app
+has not loaded yet: it shows once the app gives it). Without `gemTooltip` the skill
+is only underlined. A popup's own lines use the `gemTooltip` of the tooltip it
+opens from.
+
 ## Styling
 
 Every visual choice reads a CSS variable first, so an app restyles the tooltip
