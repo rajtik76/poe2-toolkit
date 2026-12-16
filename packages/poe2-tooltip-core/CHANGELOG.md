@@ -65,6 +65,11 @@ versions follow [Semantic Versioning](https://semver.org/).
   lines (the description file's), not after them: a base's "Has (1-3) Charm
   Slots" before its "(20-30)% increased Stun Threshold", as the game lists
   them. A range the descriptions do not know comes last.
+- The level requirement counts a prefix's and a suffix's level only, as Path
+  of Building does: a base's implicit and a unique's mod do not raise it
+  (Pearlescent Amulet requires level 8, not 30).
+- A mod with a stat the descriptions do not know shows its own line, its
+  range, rather than losing that stat without a word.
 - The advanced item view (Alt, #52): `advanced: true` of the item input
   shows the class line with the item level (`itemLevel`), each mod on its own
   as `value(min-max)`, in groups (implicits; prefixes, suffixes, a unique's

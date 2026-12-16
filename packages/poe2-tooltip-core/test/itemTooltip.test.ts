@@ -34,7 +34,17 @@ describe('an item tooltip', () => {
     expect(text(tooltip.title)).toBe('Base');
     expect(tooltip.title[0]!.colour).toBe('#c8c8c8');
     expect(tooltip).not.toHaveProperty('subtitle');
-    expect(lines(tooltip)).toEqual([['Ring'], ['Requires: Level 40'], ['base_maximum_life (10-20)']]);
+    // An implicit does not raise the level requirement, as Path of Building counts it.
+    expect(lines(tooltip)).toEqual([['Ring'], ['base_maximum_life (10-20)']]);
+  });
+
+  it("raises the level requirement by a prefix's or a suffix's level only, not an implicit's or a unique mod's", () => {
+    const level = (input: Partial<ItemTooltipInput>): number => properties({ item: item(), ...input }).requirements.level;
+
+    expect(level({ explicits: ['Life'] })).toBe(40);
+    expect(level({ explicits: ['LifeAgain'] })).toBe(8);
+    expect(level({ implicits: ['Life'] })).toBe(1);
+    expect(level({ mods: { ...MODS, High: mod([['base_maximum_life', 1, 2]], { generationType: 'Unique', level: 80 }) }, explicits: ['High'] })).toBe(1);
   });
 
   it('keeps the link of a class line, and shows none for a class without one', () => {
@@ -80,6 +90,14 @@ describe('an item tooltip', () => {
     // Description order: life, then physical damage, then attack speed in the file; a range takes its place by its stat.
     expect(lines(tooltip).at(-1)).toEqual(['+50 to maximum Life', 'local_physical_damage_+% (40-49)', '6% increased Attack Speed']);
     expect(tooltip.sections.at(-1)![0]![0]!.colour).toBe('magic');
+  });
+
+  it('shows a mod with a stat the descriptions do not know by its own line, in both views, rather than dropping it', () => {
+    const mods = { ...MODS, Odd: mod([['unknown_stat', 1, 2]], { statsMarkup: ['Odd (1-2)'] }) };
+    const input = { item: item(), mods, explicits: [{ id: 'Odd', values: [2] }, { id: 'Life', values: [15] }] };
+
+    expect(lines(build(input)).at(-1)).toEqual(['+15 to maximum Life', 'Odd (1-2)']);
+    expect(lines(build({ ...input, advanced: true })).at(-1)).toEqual(['PrefixOdd (1-2)', '+15(10-20) to maximum Life']);
   });
 
   it("puts a range the descriptions do not know, or a mod with no rolls, last, in the order given", () => {

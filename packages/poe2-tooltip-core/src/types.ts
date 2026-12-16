@@ -448,7 +448,7 @@ export interface TooltipMod {
   name: string | null;
   /** `Prefix` and `Suffix` name a magic item. */
   generationType: string;
-  /** Its level: a mod raises the item's level requirement to four fifths of it. */
+  /** Its level: a prefix or a suffix raises the item's level requirement to four fifths of it. */
   level: number;
   stats: string[];
   statsMarkup?: string[];

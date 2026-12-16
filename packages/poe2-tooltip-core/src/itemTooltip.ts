@@ -176,7 +176,13 @@ function modLines(mods: readonly ItemMod[], index: StatIndex | null, data: Toolt
   return ordered.flatMap(({ line }) => markupLines(line, TOOLTIP_COLOURS.itemMods, data));
 }
 
-/** The mods that render through the descriptions: those with values, unless only fixed ones and no descriptions. @throws as {@link modLines}. */
+/**
+ * The mods that render through the descriptions: those with values, unless only fixed ones and no descriptions. A mod
+ * with a stat the descriptions do not know (descriptions of another set, or older than the mod data) shows its own line
+ * instead, as a mod given no values does: rendering it would drop that stat without a word.
+ *
+ * @throws as {@link modLines}.
+ */
 function renderedMods(mods: readonly ItemMod[], index: StatIndex | null): ItemMod[] {
   const rendered = mods.filter((mod) => mod.values !== null && (index !== null || mod.rolled));
 
@@ -184,7 +190,7 @@ function renderedMods(mods: readonly ItemMod[], index: StatIndex | null): ItemMo
     throw new Error(`mod "${rendered[0]!.id}" has values, and the input has no descriptions to render them`);
   }
 
-  return rendered;
+  return rendered.filter(({ mod }) => mod.rolls.every((roll) => statOrder(index!, roll.stat) !== null));
 }
 
 /** One mod's lines in the advanced view: at its values with each range beside them, or its whole range. */

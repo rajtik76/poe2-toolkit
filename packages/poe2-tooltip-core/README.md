@@ -336,7 +336,9 @@ the lines come in the order the description file lists them. A mod given no
 values shows its whole range, mod-extractor's `statsMarkup`, in its place
 among them by its first stat (a range the descriptions do not know comes
 last); one with nothing to roll counts at its value; one with no rolls at all
-(a line of text) shows its own line, last. Values without `descriptions` throw: nothing could
+(a line of text) shows its own line, last. A mod with a stat the
+descriptions do not know (descriptions of another set, or older than the mod
+data) shows its own line too, its range, rather than losing that stat. Values without `descriptions` throw: nothing could
 write them.
 
 **Descriptions.** `descriptions` is mod-extractor's `descriptions`, or several
@@ -384,7 +386,9 @@ property, unless it has nothing to roll.
 A socketed augment's stats (rune-extractor's `effectStats`, and `bondedStats`
 with `bonded`) for the item's slots apply as the item's own: a rune's 40%
 increased physical damage is in the weapon's damage row, as in the game. An
-augment raises the level requirement to the level it requires.
+augment raises the level requirement to the level it requires, a prefix or a
+suffix to four fifths of its level; an implicit or a unique's mod does not
+raise it, as Path of Building counts it.
 
 Not shown, as the game shows none of them in this view: the item level, the
 weapon range, a belt's charm slots as a row (they are its implicit "Has 2

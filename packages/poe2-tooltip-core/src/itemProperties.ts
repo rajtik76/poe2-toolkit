@@ -196,8 +196,8 @@ interface Levels {
 }
 
 /**
- * The base's drop level, raised by each mod to four fifths of the mod's level and by each socketed augment to the level
- * it requires, as Path of Building raises it.
+ * The base's drop level, raised by each prefix and suffix to four fifths of its level and by each socketed augment to
+ * the level it requires, as Path of Building raises it (`Item.lua`): an implicit or a unique's mod does not raise it.
  */
 function levelOf(item: TooltipItem, { mods, augments }: Levels, totals: Totals): number {
   return Math.max(item.dropLevel, ...mods.map((level) => Math.floor(level * 0.8)), ...augments) + sum(totals, 'local_level_requirement_+');
@@ -252,7 +252,8 @@ export function itemProperties(input: ItemPropertiesInput): ItemProperties {
     requirements: requirements(
       input.item,
       {
-        mods: [...implicits, ...explicits].map(({ mod }) => mod.level),
+        // A prefix or a suffix only, as Path of Building counts them: a base's implicit does not raise it.
+        mods: explicits.filter(({ mod }) => mod.generationType === 'Prefix' || mod.generationType === 'Suffix').map(({ mod }) => mod.level),
         augments: (input.augments ?? []).flatMap(({ augment }) => augment.levelRequirement ?? []),
       },
       totals,
