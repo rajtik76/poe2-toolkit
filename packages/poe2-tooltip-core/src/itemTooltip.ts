@@ -222,15 +222,14 @@ function rungsOf(mods: ItemTooltipInput['mods']): Readonly<Record<string, RollMo
   return rungs;
 }
 
-/** The mod's tier as the game's advanced view counts it, where the item and the mod data say enough. */
+/**
+ * The mod's tier as the game's advanced view counts it, where the item's tags say enough: over `modLadders` when the
+ * input gives them, else over the mods of `mods` that have what a tier reads.
+ */
 function tierOf(input: ItemTooltipInput, id: string): number | null {
-  const { item, mods } = input;
+  const { item, mods, modLadders } = input;
 
-  if (item.tags === undefined || item.modDomain === undefined) {
-    return null;
-  }
-
-  return gameTier({ modDomain: item.modDomain, tags: item.tags }, rungsOf(mods), id);
+  return item.tags === undefined ? null : gameTier({ tags: item.tags }, modLadders ?? rungsOf(mods), id);
 }
 
 /** A group of mods in the advanced view: the label by its first line, the mark at the right of each mod's first line. */

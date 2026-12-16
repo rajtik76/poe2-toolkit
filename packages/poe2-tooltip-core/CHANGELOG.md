@@ -76,9 +76,9 @@ versions follow [Semantic Versioning](https://semver.org/).
   mods) with the game's "Implicit", "Prefix", "Suffix" or "Unique" at the left
   edge and each mod's mark at the right: "I", "U", or its tier as the game
   counts it ("T1", through mod-extractor's `gameTier`). `Span.edge` places a
-  label at a line's edge. `TooltipItem.tags` and `modDomain`, and
-  `TooltipMod.domain`, `group`, `tier` and `spawnWeights`, what the tier
-  reads. `TOOLTIP_STRINGS.itemLevel`, `prefix`, `suffix`, `implicit` and
+  label at a line's edge. `TooltipItem.tags`, the input's `modLadders`
+  (`TooltipModRung`, mod-extractor's `ladders`), and `TooltipMod.domain`,
+  `group`, `tier` and `spawnWeights`, what the tier reads. `TOOLTIP_STRINGS.itemLevel`, `prefix`, `suffix`, `implicit` and
   `unique`. Depends on `@poe2-toolkit/mod-extractor` now, its browser-safe
   `rolls` subpath only.
 

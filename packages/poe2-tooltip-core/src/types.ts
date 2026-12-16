@@ -345,9 +345,14 @@ export interface ItemTooltipInput {
    * The game's advanced view, shown while Alt is held: the class line with the item level ("Wand: Item Level 78"), each
    * mod on its own as `value(min-max)` ("50(45-54)% increased Spell Damage"), the prefixes, then the suffixes, each group
    * labelled at the left edge, each mod's tier at the right ("T1", counted as the game counts it: needs the item's
-   * `tags` and `modDomain` and mod-extractor's whole data in `mods`).
+   * `tags`, and mod-extractor's `ladders` in `modLadders` or its whole data in `mods`).
    */
   advanced?: boolean;
+  /**
+   * mod-extractor's `ladders` (`mod-ladders.json`): the rungs the advanced view counts a tier over, for a page that does
+   * not load every mod. Without it, the mods of `mods` that have what a tier reads.
+   */
+  modLadders?: Readonly<Record<string, TooltipModRung>>;
   /** The item level, a value of the item: the advanced view's class line. */
   itemLevel?: number;
   /** The charges a flask or a charm holds now, a value of the item: "Currently has 93 Charges". */
@@ -395,8 +400,7 @@ export interface TooltipItem {
   dropLevel: number;
   flavourText: string[] | null;
   implicits?: string[];
-  /** Where its mods roll (item-extractor's): what the advanced view's tier reads. */
-  modDomain?: string | null;
+  /** Its tags (item-extractor's): what the advanced view's tier reads. */
   tags?: string[];
   /** A flask's or a charm's values, item-extractor's `flask`: its recovery, duration, charges and a charm's effect. */
   flask?: TooltipFlask | null;
@@ -426,6 +430,16 @@ export interface TooltipItemGrantedSkill {
   level?: number;
   /** The highest level the item allows, where the game shows one: "Level 12 Chaos Bolt (Max Level 17)". */
   maxLevel?: number;
+}
+
+/** A rung of a tier ladder: mod-extractor's `ModLadders` entry, or its `Mod`. */
+export interface TooltipModRung {
+  domain: string;
+  generationType: string;
+  group: string | null;
+  level: number;
+  tier: number | null;
+  spawnWeights: { tag: string; weight: number }[];
 }
 
 /** A skill a base grants: item-extractor's `ItemGrantedSkill`. */

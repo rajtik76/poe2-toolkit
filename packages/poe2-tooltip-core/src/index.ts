@@ -22,6 +22,7 @@ export type {
   TooltipGemScaling,
   TooltipFlask,
   TooltipGrantedItemSkill,
+  TooltipModRung,
   TooltipItemGrantedSkill,
   TooltipGrantedSkill,
   TooltipInput,

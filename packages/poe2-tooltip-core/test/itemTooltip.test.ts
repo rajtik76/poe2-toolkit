@@ -584,7 +584,7 @@ describe("an item tooltip's advanced view (Alt)", () => {
     Hidden: mod([['local_weapon_implicit_hidden_%_base_damage_is_cold', 50, 50]]),
     Essence: mod([['local_attack_speed_+%', 4, 4]], { generationType: 'Essence' }),
   };
-  const BOW = item({ classLabel: 'Bow', classLabelMarkup: '[Bow]', tags: ['bow', 'default'], modDomain: 'Item' });
+  const BOW = item({ classLabel: 'Bow', classLabelMarkup: '[Bow]', tags: ['bow', 'default'] });
   const advanced = (input: Partial<ItemTooltipInput>): Tooltip => build({ item: BOW, mods: TIERED, advanced: true, ...input });
 
   it('names the item level by the class', () => {
@@ -649,6 +649,18 @@ describe("an item tooltip's advanced view (Alt)", () => {
       ['Unique', '15(10-20)% increased Attack Speed', 'U'],
       ['', '+7 to maximum Life', 'U'],
     ]);
+  });
+
+  it("counts the tiers over the ladders the input gives, in place of the mods' own", () => {
+    // The item's mods alone, and the ladders apart: LifeLow is T3 of the three rungs.
+    const rungs = Object.fromEntries(['LifeTop', 'LifeMid', 'LifeLow'].map((id) => {
+      const { domain, generationType, group, level, tier, spawnWeights } = TIERED[id]!;
+
+      return [id, { domain: domain!, generationType, group: group!, level, tier: tier!, spawnWeights: spawnWeights! }];
+    }));
+    const tooltip = advanced({ mods: { LifeLow: TIERED.LifeLow! }, modLadders: rungs, explicits: [{ id: 'LifeLow', values: [5] }] });
+
+    expect(edged(tooltip.sections.at(-1)![0]!)).toEqual(['Prefix', '+5(1-9) to maximum Life', 'T3']);
   });
 
   it('keeps a whole range for a mod without values and without descriptions', () => {

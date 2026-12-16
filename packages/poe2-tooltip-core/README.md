@@ -411,9 +411,10 @@ sword's Parry) unless `grantedSkills` of the input names it.
   unique's mod, and a prefix's or a suffix's tier, "T1"
   the best, as the game counts it (`gameTier` of
   `@poe2-toolkit/mod-extractor/rolls`): among the tiers of its group that roll
-  on this base, so "+11(10-14) to maximum Mana" is T11 on a wand. It needs the
-  item's `tags` and `modDomain` (item-extractor's) and mod-extractor's whole
-  data in `mods`; without them no tier shows. "T", "I" and "U" are the
+  on this base, so "+11(10-14) to maximum Mana" is T11 on a wand, a desecrated
+  mod's in its own ladder. It needs the item's `tags` (item-extractor's) and
+  the ladders: mod-extractor's `ladders` in `modLadders` (`mod-ladders.json`,
+  81 KB gzipped), or its whole data in `mods`; without them no tier shows. "T", "I" and "U" are the
   game's own: no text of its data holds them.
 
 The labels are spans with `edge: 'left'` or `edge: 'right'`: a renderer draws
