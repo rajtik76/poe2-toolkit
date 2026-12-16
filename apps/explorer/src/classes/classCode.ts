@@ -1,19 +1,21 @@
+import { sourceSetup } from '../inspector/sourceSetup';
 import type { ClassPick } from './pick';
 
 /** The imports and calls that produce what the classes sheet shows for a pick. */
 export function classCode(pick: ClassPick, classId: number, patch: string): string {
-  const head = `import { createCdnSource } from '@poe2-toolkit/ggpk';
-import { extractTree } from '@poe2-toolkit/tree-extractor';
+  const head = `import { createCdnSource, exportTables } from '@poe2-toolkit/ggpk';
+import { extractTree, GGPK_COLUMNS } from '@poe2-toolkit/tree-extractor';
 import { ascendancyDiscOwner, ascendancyOffset, buildScene, classCatalog, hubArt, hubBounds } from '@poe2-toolkit/tree-core';
 import { normalizeGggTree } from '@poe2-toolkit/tree-core/ggg';
 import { centreSprites } from '@poe2-toolkit/tree-react';
 
+${sourceSetup(patch, 'GGPK_COLUMNS')}
+
 // Extractor: data.json, the centre art and classes.json straight from the game files
-const source = await createCdnSource({ patch: '${patch}', tablesDir, cacheDir });
 const { data: raw, centre, classes } = await extractTree(source);
 
 // Core data and the scene for a build of the class
-const data = normalizeGggTree(raw, '${patch}');`;
+const data = normalizeGggTree(raw, patch);`;
 
   if (pick.kind === 'hub') {
     return `${head}

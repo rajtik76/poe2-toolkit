@@ -193,7 +193,7 @@ another object. Each sheet loads only its own data: the tree sheets
 | `src/gems/` | The gems screen: search and filters, the pick and its URL state, the card, the icon grid, the detail panel, the code sample. |
 | `src/tooltips/` | The tooltips screen: the node, gem, augment and keyword lists, the pick and its URL state, the stage the tooltip is moved around in, the stages of a tooltip, the detail panel, the code sample. |
 | `src/classes/` | The classes screen: the pick and its URL state, the class list, the detail panel, the code sample. |
-| `src/inspector/` | The JSON and code views, the tokenizer that colours them, and the stage panel both screens use. |
+| `src/inspector/` | The JSON and code views, the tokenizer that colours them, the stage panel both screens use, and the lines every code sample opens with (the tables decoded with `exportTables`, then the source). |
 | `src/docs/` | The Docs tab: the notes per kind of object and their links into each package's README, DATA.md and source, and the tours shown before a pick. |
 | `src/shell/` | The sheets, their shared layout and bar, the navigation, the footer and the outbound links. |
 | `src/ui/` | Shared controls and their styles, used by every screen. |

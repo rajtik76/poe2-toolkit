@@ -420,6 +420,19 @@ describe('tooltip queries and stages', () => {
     expect(tooltipCode({ kind: 'node', skill: 200 }, '1.0')).toContain("from '@poe2-toolkit/tree-core'");
     expect(tooltipCode({ kind: 'keyword', id: 'Hit' }, '1.0')).toContain('{ kind: \'keyword\', id: "Hit" }');
     expect(tooltipCode({ kind: 'keyword', id: 'Hit' }, '1.0')).not.toContain('tree-core');
+    // The node's tree is built in the sample itself, and the hook runs inside a component.
+    expect(tooltipCode({ kind: 'node', skill: 200 }, '1.0')).toContain('const data = normalizeGggTree(raw, patch);');
+    expect(tooltipCode({ kind: 'node', skill: 200 }, '1.0')).toContain('shownNode(data, 200)!');
+    expect(tooltipCode({ kind: 'keyword', id: 'Hit' }, '1.0')).toContain('export function PinnedTooltip() {\n  const pin = useTooltipPin();');
+  });
+
+  it('decodes the tables of each kind before the source', () => {
+    const tables = (pick: Parameters<typeof tooltipCode>[0]) => /tables: (.+), tablesDir/.exec(tooltipCode(pick, '1.0'))![1];
+
+    expect(tables({ kind: 'keyword', id: 'Hit' })).toBe('TOOLTIP_COLUMNS');
+    expect(tables({ kind: 'node', skill: 200 })).toBe('[...TOOLTIP_COLUMNS, ...TREE_COLUMNS]');
+    expect(tables({ kind: 'gem', key: 'SkillGemIceNova', level: null })).toBe('[...TOOLTIP_COLUMNS, ...GEM_COLUMNS]');
+    expect(tables({ kind: 'augment', name: 'Desert Rune', socketed: false, bonded: false, slot: null })).toBe('[...TOOLTIP_COLUMNS, ...RUNE_COLUMNS]');
   });
 });
 

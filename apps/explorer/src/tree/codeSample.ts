@@ -1,23 +1,26 @@
 import type { BuildAllocation } from '@poe2-toolkit/tree-core';
 
+import { sourceSetup } from '../inspector/sourceSetup';
+
 /** The imports and calls that produce the three stages the panel shows, for one node, and its background pattern. */
 export function codeSample(skill: number, patch: string, allocation: BuildAllocation, hasEffect = false): string {
   const effect = hasEffect
     ? `\nconst effect = scene.masteryEffects.find((e) => e.skill === ${skill}); // PlacedEffect, lit once a neighbour is allocated`
     : '';
 
-  return `import { createCdnSource } from '@poe2-toolkit/ggpk';
-import { extractTree } from '@poe2-toolkit/tree-extractor';
+  return `import { createCdnSource, exportTables } from '@poe2-toolkit/ggpk';
+import { extractTree, GGPK_COLUMNS } from '@poe2-toolkit/tree-extractor';
 import { buildScene, shownNode } from '@poe2-toolkit/tree-core';
 import { normalizeGggTree } from '@poe2-toolkit/tree-core/ggg';
 
+${sourceSetup(patch, 'GGPK_COLUMNS')}
+
 // Extractor: data.json straight from the game files
-const source = await createCdnSource({ patch: '${patch}', tablesDir, cacheDir });
 const { data: raw } = await extractTree(source);
 const exported = raw.nodes[${skill}]; // ExportNode
 
 // Core data: the same node after the GGG adapter
-const data = normalizeGggTree(raw, '${patch}');
+const data = normalizeGggTree(raw, patch);
 const node = data.nodes[${skill}]; // TreeNode
 
 // Scene: placed and sized for a build

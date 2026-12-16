@@ -72,7 +72,11 @@ describe('codeSample', () => {
   it('names the node, the patch and the allocation', () => {
     const code = codeSample(300, '1.0.0.2', { classId: 0, allocated: [] });
 
-    expect(code).toContain("patch: '1.0.0.2'");
+    expect(code).toContain("const patch = '1.0.0.2';");
+    // The tables first, decoded once per patch, then the source over them.
+    expect(code).toContain('await exportTables({ patch, tables: GGPK_COLUMNS, tablesDir, cacheDir });');
+    expect(code).toContain("import { extractTree, GGPK_COLUMNS } from '@poe2-toolkit/tree-extractor';");
+    expect(code).toContain('normalizeGggTree(raw, patch)');
     expect(code).toContain('raw.nodes[300]');
     expect(code).toContain('shownNode(data, 300, allocation)');
     expect(code).toContain('{"classId":0,"allocated":[]}');

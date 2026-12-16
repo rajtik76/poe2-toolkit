@@ -1,11 +1,14 @@
+import { sourceSetup } from '../inspector/sourceSetup';
 import type { TooltipPick } from './urlState';
 
 /** The Core step of a pick: what buildTooltip is given, and where that comes from. */
 function coreStep(pick: TooltipPick): string {
   switch (pick.kind) {
     case 'node':
-      return `// The node as a build shows it: a whole TreeNode, or only the fields a tooltip reads
-const node = shownNode(data, ${pick.skill}, allocation);
+      return `// The node as the tree shows it: a whole TreeNode, or only the fields a tooltip reads
+const { data: raw } = await extractTree(source);
+const data = normalizeGggTree(raw, patch);
+const node = shownNode(data, ${pick.skill})!; // undefined for an id the tree does not have
 const tooltip = buildTooltip({ kind: 'node', node }, tooltipData); // Tooltip`;
     case 'gem': {
       const key = JSON.stringify(pick.key);
@@ -20,8 +23,8 @@ const tooltip = buildTooltip(
 
 // A support gem's boxes under it ("Supportable Skills"): the player's skills, split by gem-extractor
 // import { panelSkill, supportPanel } from '@poe2-toolkit/gem-extractor/skill-types';
-// const skills = build.map(({ gem, supports }) => panelSkill(gemData, gem, supports));
-// buildTooltip({ kind: 'gem', gem, scaling, supportPanel: supportPanel(gem.supportRule, skills) }, tooltipData);`;
+// const skills = build.map(({ gem, supports }) => panelSkill(gemData, gem, supports)!); // build: each skill gem's key and its supports' keys
+// buildTooltip({ kind: 'gem', gem: gemData.gems[${key}], scaling: gemData.scaling[${key}], supportPanel: supportPanel(gemData.gems[${key}].supportRule!, skills) }, tooltipData);`;
     }
     case 'augment': {
       const name = JSON.stringify(pick.name);
@@ -39,33 +42,54 @@ const tooltip = buildTooltip({ kind: 'keyword', id: ${JSON.stringify(pick.id)} }
   }
 }
 
-const EXTRA_IMPORTS: Record<TooltipPick['kind'], string> = {
-  node: "\nimport { shownNode } from '@poe2-toolkit/tree-core';",
-  gem: "\nimport { extractGems } from '@poe2-toolkit/gem-extractor';",
-  augment: "\nimport { buildRunes } from '@poe2-toolkit/rune-extractor';",
-  keyword: '',
+/** Per kind, what else the sample imports, and the tables it decodes besides the tooltip extractor's. */
+const EXTRA: Record<TooltipPick['kind'], { imports: string; tables: string }> = {
+  node: {
+    imports: `
+import { extractTree, GGPK_COLUMNS as TREE_COLUMNS } from '@poe2-toolkit/tree-extractor';
+import { shownNode } from '@poe2-toolkit/tree-core';
+import { normalizeGggTree } from '@poe2-toolkit/tree-core/ggg';`,
+    tables: '[...TOOLTIP_COLUMNS, ...TREE_COLUMNS]',
+  },
+  gem: {
+    imports: "\nimport { extractGems, GGPK_COLUMNS as GEM_COLUMNS } from '@poe2-toolkit/gem-extractor';",
+    tables: '[...TOOLTIP_COLUMNS, ...GEM_COLUMNS]',
+  },
+  augment: {
+    imports: "\nimport { buildRunes, GGPK_COLUMNS as RUNE_COLUMNS } from '@poe2-toolkit/rune-extractor';",
+    tables: '[...TOOLTIP_COLUMNS, ...RUNE_COLUMNS]',
+  },
+  keyword: { imports: '', tables: 'TOOLTIP_COLUMNS' },
 };
 
 /** The calls that produce each tab of a pick: the data, the tooltip, and the component that draws it. */
 export function tooltipCode(pick: TooltipPick, patch: string): string {
-  return `import { createCdnSource, iconFile } from '@poe2-toolkit/ggpk';
-import { extractTooltips } from '@poe2-toolkit/tooltip-extractor';
+  const { imports, tables } = EXTRA[pick.kind];
+
+  return `import { createCdnSource, exportTables, iconFile } from '@poe2-toolkit/ggpk';
+import { extractTooltips, GGPK_COLUMNS as TOOLTIP_COLUMNS } from '@poe2-toolkit/tooltip-extractor';
 import { buildTooltip } from '@poe2-toolkit/tooltip-core';
-import { TooltipView, useTooltipPin } from '@poe2-toolkit/tooltip-react';${EXTRA_IMPORTS[pick.kind]}
+import { TooltipView, useTooltipPin } from '@poe2-toolkit/tooltip-react';${imports}
+
+${sourceSetup(patch, tables)}
 
 // Extractor: colours, keyword popups, art and the game's UI texts, once per patch
-const source = await createCdnSource({ patch: '${patch}', tablesDir, cacheDir });
 const { data: tooltipData, icons } = await extractTooltips(source); // TooltipData, PNGs by iconFile
 
 // Core: the tooltip as data
 ${coreStep(pick)}
 
-// React: draw it; Alt holds it, the pin keeps it open
-const pin = useTooltipPin();
-<TooltipView
-  tooltip={tooltip}
-  data={tooltipData}
-  artUrl={(reference) => \`/icons/\${iconFile(reference)}\`}
-  pin={{ pinned: pin.pinned, onToggle: pin.toggle }}
-/>;`;
+// React: draw it in a component, where a hook can run; Alt holds it, the pin keeps it open
+export function PinnedTooltip() {
+  const pin = useTooltipPin();
+
+  return (
+    <TooltipView
+      tooltip={tooltip}
+      data={tooltipData}
+      artUrl={(reference) => \`/icons/\${iconFile(reference)}\`}
+      pin={{ pinned: pin.pinned, onToggle: pin.toggle }}
+    />
+  );
+}`;
 }

@@ -139,11 +139,14 @@ describe('gemCode', () => {
   it('names the gem, the level, the patch and its art, or says the data has none', () => {
     const code = gemCode('SkillGemIceNova', gemsJson().SkillGemIceNova!, 20, true, '1.0.0.2');
 
-    expect(code).toContain("patch: '1.0.0.2'");
+    expect(code).toContain("const patch = '1.0.0.2';");
+    expect(code).toContain('await exportTables({ patch, tables: GGPK_COLUMNS, tablesDir, cacheDir });');
     expect(code).toContain('data.gems["SkillGemIceNova"]');
     expect(code).toContain('requirement?.levels[20]');
-    expect(code).toContain('icons.icons[iconFile(gem.hoverImage)]');
-    expect(code).toContain('icons.icons[iconFile(gem.itemArt)]');
+    expect(code).toContain('icons.icons[iconFile(gem.hoverImage!)]');
+    expect(code).toContain('icons.icons[iconFile(gem.itemArt!)]');
+    // A line break in a comment is written out, not broken: the line stays one line.
+    expect(code).toContain('its lines joined by \\n\n');
     expect(code).toContain('iconFile(data.tooltipArt.title)');
     expect(gemCode('SupportGemFire', gemsJson().SupportGemFire!, 1, true, 'p')).toContain('iconFile(data.tooltipArt.titleLineage)');
     expect(code).toContain('gem.req.int');
@@ -157,8 +160,12 @@ describe('gemCode', () => {
     // A skill gem is read for the supports it takes, a support for the skills it supports.
     expect(code).toContain("gem.skillTypes; // SkillTypes | null");
     expect(code).toContain('canSupport(other.supportRule, gem.skillTypes)');
-    expect(gemCode('SupportGemFire', gemsJson().SupportGemFire!, 1, true, 'p')).toContain('canSupport(gem.supportRule, other.skillTypes)');
-    expect(gemCode('SupportGemFire', gemsJson().SupportGemFire!, 1, true, 'p')).toContain('supportBrackets(gem, socketedSupports');
+    expect(gemCode('SupportGemFire', gemsJson().SupportGemFire!, 1, true, 'p')).toContain('canSupport(gem.supportRule!, other.skillTypes)');
+    // The brackets with what they need: the import, and the sample character's socketed supports.
+    expect(code).toContain("import { supportBrackets } from '@poe2-toolkit/gem-extractor/support-requirement';");
+    expect(code).toContain('const socketedSupports = ["SupportGemPersistenceTwo","SupportGemEternalMark","SupportGemLightningExposure","SupportGemChargedMark"]');
+    expect(code).toContain('supportBrackets(gem, socketedSupports, { isSocketed: false })');
+    expect(gemCode('SupportGemChargedMark', gemsJson().SupportGemFire!, 1, true, 'p')).toContain('{ isSocketed: true }');
     expect(gemCode('SkillGemIceNova', gemsJson().SkillGemIceNova!, 1, true, 'p')).toContain('gem.origins; // GemOrigin[]: the ways a player gets it, ["uncut"]');
     expect(gemCode('SkillGemSummonSpectre', gemsJson().SkillGemSummonSpectre!, 1, true, 'p')).toContain('absent from data before gem-extractor 2.10');
     // No formula for a level the requirement curve does not have.
@@ -169,7 +176,9 @@ describe('gemCode', () => {
     const code = bundleCode('1.0.0.2');
 
     expect(code).toContain('buildGemIcons(source, gems)');
-    expect(code).toContain('GGPK_TABLES');
+    expect(code).toContain('GGPK_COLUMNS; // the tables and columns it reads');
+    expect(code).not.toContain('GGPK_TABLES');
+    expect(code).toContain('poe2-export-tables --patch latest --tables-from @poe2-toolkit/gem-extractor');
     expect(code).toContain('stripBbcode');
     expect(code).toContain('data.tooltipArt');
     expect(code).toContain('gem_tooltip_art.json');
