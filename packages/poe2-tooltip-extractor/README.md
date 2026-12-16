@@ -125,7 +125,8 @@ one part.
 
 `KeywordPopups`: `Id`, `Term`, `Definition`. `BlightCraftingItems`:
 `BaseItemType`, `NameShort`. `BaseItemTypes`: `Name`, `ItemVisualIdentity`.
-`ItemVisualIdentity`: `DDSFile`. `ClientStrings`: `Id`, `Text`.
+`ItemVisualIdentity`: `DDSFile`. `ClientStrings` and `ClientStrings2`: `Id`,
+`Text`.
 `ItemFrameType`: `Id`, `DoubleLine`, `HeaderSingle`, `HeaderDouble`, `Color`,
 `Separator`. `GGPK_COLUMNS` lists them for `exportTables`. The colours come
 from a file, not a table:

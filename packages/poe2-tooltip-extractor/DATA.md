@@ -66,6 +66,17 @@ ItemDescriptionActiveSkillGem      "Skills can be managed in the Skills Panel."
 `TOOLTIP_STRINGS` in tooltip-core lists them all. "Category" (a support's
 families) has no row; tooltip-core sets it.
 
+Some texts are only in `ClientStrings2`, a second table of the same shape
+(`Id`, `Text`): a granted skill's "Level {1} {0} (Max Level {2})"
+(`ItemDisplayGrantsSkillModified`). The extractor reads both, `ClientStrings`
+first, so an id in both keeps its `ClientStrings` text. An item's tooltip reads
+the rest from `ClientStrings`: its row labels ("[Physical] Damage", "Item
+Level"), the flask and charm rows, "Grants Skill: ...", and the advanced view's
+"Prefix", "Suffix", "Implicit" (`UnifiedCraftingCategory*`) and "Unique"
+(`ItemDisplayStringUnique`). The "T1" of a tier, the "I" of an implicit and
+the "U" of a unique's mod are in neither: the game's client sets them, and so
+does tooltip-core.
+
 The gem tooltip's colours are not here, nor in `ItemFrameType` (its `Gem` row,
 `[27,162,155]`, is the `gem` markup colour) or the game's `metadata/ui/*.ui`
 files: tooltip-core measures the title, label and tag colours from the game.
