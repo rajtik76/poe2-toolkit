@@ -26,6 +26,8 @@ export function tooltipsJson(): TooltipData {
     anointments: { Ire: { name: 'Diluted Liquid Ire', icon: 'Art/Ire.dds' } },
     images: { support_context_spell: 'Art/SupportContextTriggerSpell' },
     frames: {
+      Rare: { header: header('ItemsHeaderRare'), headerDouble: header('ItemsHeaderRareDouble'), doubleLine: true, separator: 'Art/ItemsSeparatorRare', colour: '#ffff77' },
+      Magic: { header: header('ItemsHeaderMagic'), headerDouble: header('ItemsHeaderMagic'), doubleLine: false, separator: 'Art/ItemsSeparatorMagic', colour: '#8888ff' },
       Normal: { header: header('ItemsHeaderWhite'), headerDouble: header('ItemsHeaderWhite'), doubleLine: false, separator: 'Art/ItemsSeparatorWhite', colour: '#c8c8c8' },
       Unique: { header: header('ItemsHeaderUnique'), headerDouble: header('ItemsHeaderUniqueDouble'), doubleLine: true, separator: 'Art/ItemsSeparatorUnique', colour: '#af6025' },
       Currency: {
@@ -80,6 +82,10 @@ export function tooltipsJson(): TooltipData {
       ItemDisplayArmourArmour: '[Armour]',
       ItemDisplayGrantedSkillNoScaling: 'Grants Skill: <underline>{{{0}}}',
       UnifiedCraftingCategoryImplicit: 'Implicit',
+      UnifiedCraftingCategoryPrefix: 'Prefix',
+      UnifiedCraftingCategorySuffix: 'Suffix',
+      ItemDisplayStringItemLevel: 'Item Level',
+      ItemDisplayStringUnique: 'Unique',
     },
   };
 }

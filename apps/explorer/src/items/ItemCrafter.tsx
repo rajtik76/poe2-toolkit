@@ -1,0 +1,142 @@
+import type { Item } from '@poe2-toolkit/item-extractor';
+import type { ItemSource } from '../data/itemBundle';
+import { Field } from '../ui/Field';
+import { SegmentedControl } from '../ui/SegmentedControl';
+import { Select } from '../ui/Select';
+import { ToggleChip } from '../ui/ToggleChip';
+import { knownMods, modOptions, raritiesOf, topMod } from './itemBuild';
+import type { ItemRarity, ItemsPick } from './urlState';
+
+export interface ItemCrafterProps {
+  source: ItemSource;
+  item: Item;
+  pick: ItemsPick;
+  onChange: (pick: ItemsPick) => void;
+  /** Fills every slot left at random, as the game rolls. */
+  onRoll: () => void;
+}
+
+const RARITY_LABELS: Record<ItemRarity, string> = { normal: 'Normal', magic: 'Magic', rare: 'Rare' };
+
+/** The quality the quality chip sets, the most currency raises an item's to. */
+export const QUALITY = 20;
+
+/** The select's value before a mod is picked. */
+const NONE = '';
+
+/** A whole number of an input, kept to a range; the old value for anything else. */
+function clamped(text: string, min: number, max: number, old: number): number {
+  const value = Number.parseInt(text, 10);
+
+  return Number.isNaN(value) ? old : Math.min(max, Math.max(min, value));
+}
+
+/**
+ * What the shown item is made of: its rarity (a base can be made magic or rare), its item level, the game's advanced
+ * view and its quality, and on a magic or rare item its mods, each roll's value, and the prefixes and suffixes that can
+ * still go on, picked by hand or rolled.
+ */
+export function ItemCrafter({ source, item, pick, onChange, onRoll }: ItemCrafterProps) {
+  const rarities = raritiesOf(item);
+  const mods = knownMods(source, pick.mods);
+  const add = (id: string) => onChange({ ...pick, mods: [...mods, topMod(id, source.mods[id]!)] });
+  const setValue = (at: number, roll: number, value: number) =>
+    onChange({ ...pick, mods: mods.map((mod, i) => (i === at ? { ...mod, values: mod.values.map((old, j) => (j === roll ? value : old)) } : mod)) });
+
+  return (
+    <div className="stage-options item-crafter">
+      {rarities.length > 1 && (
+        <Field label="Rarity">
+          {(id) => (
+            <SegmentedControl
+              value={pick.rarity}
+              segments={rarities.map((value) => ({ value, label: RARITY_LABELS[value] }))}
+              onChange={(rarity) => onChange({ ...pick, rarity, mods: rarity === 'normal' ? [] : mods })}
+              labelledBy={id}
+            />
+          )}
+        </Field>
+      )}
+      <Field label="Item level">
+        {(id) => (
+          <input
+            className="ui-number-input"
+            type="number"
+            min={1}
+            max={100}
+            value={pick.itemLevel}
+            aria-labelledby={id}
+            onChange={(event) => onChange({ ...pick, itemLevel: clamped(event.target.value, 1, 100, pick.itemLevel) })}
+          />
+        )}
+      </Field>
+      <Field label="View">
+        {(id) => (
+          <div className="kinds" role="group" aria-labelledby={id}>
+            <ToggleChip pressed={pick.advanced} onClick={() => onChange({ ...pick, advanced: !pick.advanced })}>
+              advanced (Alt)
+            </ToggleChip>
+            <ToggleChip pressed={pick.quality > 0} onClick={() => onChange({ ...pick, quality: pick.quality > 0 ? 0 : QUALITY })}>
+              {QUALITY}% quality
+            </ToggleChip>
+          </div>
+        )}
+      </Field>
+      {pick.rarity !== 'normal' && (
+        <div className="item-mods">
+          <ul className="item-mod-list">
+            {mods.map(({ id, values }, at) => {
+              const mod = source.mods[id]!;
+
+              return (
+                <li key={id}>
+                  <span className="item-mod-type">{mod.generationType}</span>
+                  <span className="item-mod-id">{id}</span>
+                  {mod.rolls.map((roll, j) => (
+                    <input
+                      key={roll.stat}
+                      className="ui-number-input"
+                      type="number"
+                      min={roll.min}
+                      max={roll.max}
+                      value={values[j]}
+                      aria-label={`${id} ${roll.stat} (${roll.min}-${roll.max})`}
+                      onChange={(event) => setValue(at, j, clamped(event.target.value, roll.min, roll.max, values[j]!))}
+                    />
+                  ))}
+                  <button type="button" className="ui-chip" aria-label={`Remove ${id}`} onClick={() => onChange({ ...pick, mods: mods.filter((_, i) => i !== at) })}>
+                    ×
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+          {(['Prefix', 'Suffix'] as const).map((type) => {
+            const options = modOptions(source, item, pick, type);
+
+            return (
+              <Field key={type} label={`Add a ${type.toLowerCase()} · ${options.length}`}>
+                {(id) => (
+                  <Select
+                    value={NONE}
+                    options={[{ value: NONE, label: options.length === 0 ? 'None left' : `Pick a ${type.toLowerCase()}` }, ...options.map(({ id: value, label }) => ({ value, label }))]}
+                    onChange={(value) => value !== NONE && add(value)}
+                    labelledBy={id}
+                  />
+                )}
+              </Field>
+            );
+          })}
+          <div className="kinds">
+            <button type="button" className="ui-chip" onClick={onRoll}>
+              roll the rest
+            </button>
+            <button type="button" className="ui-chip" onClick={() => onChange({ ...pick, mods: [] })}>
+              clear
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

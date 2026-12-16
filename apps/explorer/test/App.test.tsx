@@ -88,7 +88,7 @@ describe('App', () => {
     expect(host.querySelector('.product-name')?.getAttribute('href')).toBe('https://github.com/rajtik76/poe2-toolkit');
     expect(host.querySelector('.patch .value')?.textContent).toBe('1.0.0.2');
     expect(host.querySelector('.sheet-tab[aria-current=page]')?.textContent).toBe('01 Tree');
-    expect(host.querySelectorAll('.sheet-tab[aria-disabled=true]')).toHaveLength(2);
+    expect(host.querySelectorAll('.sheet-tab[aria-disabled=true]')).toHaveLength(1);
     expect(host.querySelector('.site-footer a[href="./?sheet=legal"]')?.textContent).toBe('Legal');
   });
 

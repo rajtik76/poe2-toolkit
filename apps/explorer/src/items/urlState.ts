@@ -1,0 +1,107 @@
+/** An item's rarity in the items sheet: a base as it drops, or made magic or rare with the mods picked. */
+export type ItemRarity = 'normal' | 'magic' | 'rare';
+
+/** A mod put on the item, by its key in mods.json, with the value of each of its rolls. */
+export interface PickedMod {
+  id: string;
+  values: number[];
+}
+
+/**
+ * What the items sheet shows: an item by its name (none: the grid), and for a base the item made of it: its rarity, the
+ * mods put on it, its item level, the game's advanced view or not, and its quality.
+ */
+export interface ItemsPick {
+  item: string | null;
+  rarity: ItemRarity;
+  mods: PickedMod[];
+  itemLevel: number;
+  advanced: boolean;
+  quality: number;
+}
+
+/** The item level an item opens at: one every mod of the game's data rolls at. */
+export const DEFAULT_ITEM_LEVEL = 82;
+
+export const NO_ITEM: ItemsPick = { item: null, rarity: 'normal', mods: [], itemLevel: DEFAULT_ITEM_LEVEL, advanced: false, quality: 0 };
+
+const ITEM_PARAM = 'item';
+const RARITY_PARAM = 'rarity';
+/** One per mod: `IncreasedMana1:11`, a mod of two rolls `AddedFire3:5/9`. */
+const MOD_PARAM = 'mod';
+const LEVEL_PARAM = 'ilvl';
+const ALT_PARAM = 'alt';
+const QUALITY_PARAM = 'quality';
+const PARAMS = [ITEM_PARAM, RARITY_PARAM, MOD_PARAM, LEVEL_PARAM, ALT_PARAM, QUALITY_PARAM];
+
+const WHOLE = /^[1-9]\d*$/;
+
+/** A mod from its parameter: its key and its values, each a whole number (a negative one too); null for anything else. */
+function readMod(value: string): PickedMod | null {
+  const at = value.lastIndexOf(':');
+  const values = at > 0 ? value.slice(at + 1).split('/') : [];
+
+  if (at <= 0 || !values.every((entry) => /^-?\d+$/.test(entry))) {
+    return null;
+  }
+
+  return { id: value.slice(0, at), values: values.map(Number) };
+}
+
+/**
+ * The pick in a query string (`?item=Withered%20Wand&rarity=rare&mod=IncreasedMana1:11&ilvl=78&alt=1&quality=20`);
+ * no item for none. A normal item has no mods; a value that does not read is left out.
+ */
+export function readItemsPick(search: string): ItemsPick {
+  const params = new URLSearchParams(search);
+  const rarity = params.get(RARITY_PARAM);
+  const shownRarity: ItemRarity = rarity === 'magic' || rarity === 'rare' ? rarity : 'normal';
+  const level = params.get(LEVEL_PARAM);
+  const quality = params.get(QUALITY_PARAM);
+
+  return {
+    item: params.get(ITEM_PARAM) || null,
+    rarity: shownRarity,
+    mods: shownRarity === 'normal' ? [] : params.getAll(MOD_PARAM).flatMap((value) => readMod(value) ?? []),
+    itemLevel: level !== null && WHOLE.test(level) ? Number(level) : DEFAULT_ITEM_LEVEL,
+    advanced: params.get(ALT_PARAM) === '1',
+    quality: quality !== null && WHOLE.test(quality) ? Number(quality) : 0,
+  };
+}
+
+/** The URL with the pick set: no item drops every parameter of it, a default drops its own. Other parameters stay. */
+export function withItemsPick(href: string, pick: ItemsPick): string {
+  const url = new URL(href);
+
+  for (const param of PARAMS) {
+    url.searchParams.delete(param);
+  }
+
+  if (pick.item === null) {
+    return url.toString();
+  }
+
+  url.searchParams.set(ITEM_PARAM, pick.item);
+
+  if (pick.rarity !== 'normal') {
+    url.searchParams.set(RARITY_PARAM, pick.rarity);
+
+    for (const mod of pick.mods) {
+      url.searchParams.append(MOD_PARAM, `${mod.id}:${mod.values.join('/')}`);
+    }
+  }
+
+  if (pick.itemLevel !== DEFAULT_ITEM_LEVEL) {
+    url.searchParams.set(LEVEL_PARAM, String(pick.itemLevel));
+  }
+
+  if (pick.advanced) {
+    url.searchParams.set(ALT_PARAM, '1');
+  }
+
+  if (pick.quality > 0) {
+    url.searchParams.set(QUALITY_PARAM, String(pick.quality));
+  }
+
+  return url.toString();
+}

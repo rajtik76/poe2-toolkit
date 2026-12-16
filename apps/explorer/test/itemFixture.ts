@@ -51,7 +51,7 @@ export function itemsJson(): ItemData {
   };
 }
 
-function mod(stat: string, min: number, max: number, line: string): Mod {
+function mod(stat: string, min: number, max: number, line: string, extra: Partial<Mod> = {}): Mod {
   return {
     name: null,
     domain: 'Item',
@@ -64,6 +64,7 @@ function mod(stat: string, min: number, max: number, line: string): Mod {
     rolls: [{ stat, min, max }],
     families: [],
     spawnWeights: [{ tag: 'default', weight: 0 }],
+    ...extra,
   };
 }
 
@@ -94,5 +95,57 @@ export function itemFiles(): Record<string, unknown> {
     '/d/items/items.json': itemsJson(),
     '/d/mods/mods.json': modsJson(),
     '/d/mods/stat-descriptions.json': modDescriptionsJson(),
+    '/d/mods/mod-ladders.json': {},
   };
 }
+
+/** An affix of the wand's: a prefix or a suffix, rolling on wands only. */
+function affix(generationType: string, group: string, level: number, tier: number, rolls: [string, number, number][], lines: string[], families = [group]): Mod {
+  return {
+    name: `${group} ${tier}`,
+    domain: 'Item',
+    generationType,
+    group,
+    tier,
+    level,
+    stats: lines,
+    statsMarkup: lines,
+    rolls: rolls.map(([stat, min, max]) => ({ stat, min, max })),
+    families,
+    spawnWeights: [{ tag: 'wand', weight: 1000 }, { tag: 'default', weight: 0 }],
+  };
+}
+
+/** The items sheet's data: the tooltips sheet's, a wand with its affixes, a life flask, and currency. */
+export function itemSheetFiles(): Record<string, unknown> {
+  const items: ItemData = {
+    ...itemsJson(),
+    'Withered Wand': item({ itemClass: 'Wand', classLabel: 'Wand', gearCategory: 'Wand', icon: 'Art/Wand.dds', tags: ['wand', 'default'] }),
+    'Life Flask': item({
+      itemClass: 'LifeFlask',
+      gearCategory: 'Life Flask',
+      modDomain: 'Flask',
+      tags: ['flask', 'default'],
+      flask: { kind: 'life', recovery: 50, duration: 30, chargesUsed: 10, chargesMax: 60, buff: null },
+    }),
+    Orb: item({ itemClass: 'StackableCurrency', modDomain: null }),
+  };
+  const mods: ModData = {
+    ...modsJson(),
+    IncreasedMana1: affix('Prefix', 'IncreasedMana', 1, 1, [['base_maximum_mana', 10, 14]], ['+(10-14) to maximum Mana']),
+    IncreasedMana2: affix('Prefix', 'IncreasedMana', 6, 2, [['base_maximum_mana', 15, 24]], ['+(15-24) to maximum Mana']),
+    Hybrid1: affix('Prefix', 'SpellAndMana', 10, 1, [['spell_damage_+%', 5, 9], ['base_maximum_mana', 5, 8]], ['(5-9)% increased Spell Damage', '+(5-8) to maximum Mana'], ['IncreasedMana', 'SpellDamage']),
+    CastSpeed1: affix('Suffix', 'CastSpeed', 1, 1, [['cast_speed_+%', 9, 12]], ['(9-12)% increased Cast Speed']),
+  };
+  const descriptions = modDescriptionsJson();
+
+  descriptions.blocks.push(
+    { stats: ['base_maximum_mana'], lines: ['# "{0:+d} to maximum Mana"'], order: 5 },
+    { stats: ['spell_damage_+%'], lines: ['# "{0}% increased Spell Damage"'], order: 6 },
+    { stats: ['cast_speed_+%'], lines: ['# "{0}% increased Cast Speed"'], order: 40 },
+  );
+  Object.assign(descriptions.stats, { base_maximum_mana: 3, 'spell_damage_+%': 4, 'cast_speed_+%': 5 });
+
+  return { ...itemFiles(), '/d/items/items.json': items, '/d/mods/mods.json': mods, '/d/mods/stat-descriptions.json': descriptions, '/d/mods/mod-ladders.json': mods };
+}
+

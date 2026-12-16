@@ -1,0 +1,22 @@
+/** The items sheet's "How it works" notes: the item, the mods that go on it, and its tooltip. */
+
+import type { HowItWorks } from './howItWorks';
+import { TOOLTIP_CORE_HOW_IT_WORKS } from './tooltipNotes';
+
+export const ITEM_EXTRACTOR_HOW_IT_WORKS: HowItWorks = {
+  text: "item-extractor reads every base (BaseItemTypes, with its class, requirements, defences, weapon stats, flask values, the skills it grants and its implicits) and every unique (UniqueStashLayout: its name, art and stash category; the game's data has no unique's base or mods, they are the server's). gearCategory puts both in one vocabulary of slots, a base's from its class by a hand list, as no table links them: the sheet's slot filter. icons holds each item's PNG and each granted skill's.",
+  pkg: 'poe2-item-extractor',
+  readme: 'data-the-items-itemdata',
+  source: 'buildItems.ts',
+  also: [{ label: 'Where the data lives (DATA.md)', path: 'packages/poe2-item-extractor/DATA.md' }],
+};
+
+export const MOD_EXTRACTOR_HOW_IT_WORKS: HowItWorks = {
+  text: "mod-extractor reads every mod with its rolls, families and spawn weights. A base made magic or rare takes its mods by the game's rules, from addableMods: a prefix or a suffix with a slot left (1 + 1 magic, 3 + 3 rare), that rolls on the base (its domain and its first matching spawn weight), sharing no family with a mod it has, of a level within the item level. Rolling picks among them by spawnWeight, as the game does; gameTier gives the tier the game shows, counted over the ladders (mod-ladders.json).",
+  pkg: 'poe2-mod-extractor',
+  readme: 'building-a-magic-or-rare-item',
+  source: 'rolls.ts',
+  also: [{ label: 'The tier the game shows', path: 'packages/poe2-mod-extractor/README.md#the-tier-the-game-shows' }],
+};
+
+export const ITEM_HOW_IT_WORKS = [ITEM_EXTRACTOR_HOW_IT_WORKS, MOD_EXTRACTOR_HOW_IT_WORKS, TOOLTIP_CORE_HOW_IT_WORKS] as const;

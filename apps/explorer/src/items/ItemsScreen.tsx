@@ -1,0 +1,162 @@
+import { buildTooltip } from '@poe2-toolkit/tooltip-core';
+import type { Tooltip } from '@poe2-toolkit/tooltip-core';
+import { TooltipView, useTooltipPin } from '@poe2-toolkit/tooltip-react';
+import { useMemo, useState } from 'react';
+import { itemTooltipArtUrl } from '../data/itemBundle';
+import type { ItemSource } from '../data/itemBundle';
+import { tooltipArtUrl } from '../data/tooltipBundle';
+import type { TooltipSource } from '../data/tooltipBundle';
+import { SheetBar } from '../shell/SheetBar';
+import { SheetScreen } from '../shell/SheetScreen';
+import { useDebounced } from '../ui/useDebounced';
+import { craftable, itemInput, raritiesOf, rollMods } from './itemBuild';
+import { ItemCrafter } from './ItemCrafter';
+import { ItemGrid } from './ItemGrid';
+import { ItemPanel } from './ItemPanel';
+import { findItems, gearCategories, itemEntries } from './itemQuery';
+import { ItemSidebar } from './ItemSidebar';
+import type { ItemsPick } from './urlState';
+
+export interface ItemsScreenProps {
+  source: ItemSource;
+  /** tooltip-extractor's data, what an item's tooltip is drawn with; null until it loads. */
+  tooltips: TooltipSource | null;
+  /** Where the data is served from: the items under `items/` with their `icons/`, the tooltip art under `tooltips/`. */
+  base: string;
+  initialPick: ItemsPick;
+  /** Reports the pick, to keep it in the URL. */
+  onPick: (pick: ItemsPick) => void;
+  /** Where a roll's chance comes from; Math.random unless a test fixes it. */
+  random?: () => number;
+}
+
+const SEARCH_DEBOUNCE_MS = 200;
+
+/** A set with the value added, or taken out when it was in. */
+function toggled<T>(set: ReadonlySet<T>, value: T): Set<T> {
+  const next = new Set(set);
+
+  if (!next.delete(value)) {
+    next.add(value);
+  }
+
+  return next;
+}
+
+/** Every item the extractor returns, gear by its slot, each with its tooltip, and a base made magic or rare. */
+export function ItemsScreen({ source, tooltips, base, initialPick, onPick, random = Math.random }: ItemsScreenProps) {
+  const [pick, setPick] = useState(initialPick);
+  const [query, setQuery] = useState('');
+  const [gear, setGear] = useState(true);
+  const [categories, setCategories] = useState<ReadonlySet<string>>(new Set());
+  const [rarities, setRarities] = useState<ReadonlySet<string>>(new Set());
+  const settledQuery = useDebounced(query, SEARCH_DEBOUNCE_MS);
+  // Alt holds the tooltip, and turns it to the game's advanced view while held, as the game does.
+  const pin = useTooltipPin();
+
+  const entries = useMemo(() => itemEntries(source.items), [source]);
+  const slots = useMemo(() => gearCategories(entries), [entries]);
+  const rarityValues = useMemo(() => [...new Set(entries.map(({ item }) => item.rarity))], [entries]);
+  const listed = useMemo(
+    () => findItems(entries, { query: settledQuery, gear, categories, rarities }),
+    [entries, settledQuery, gear, categories, rarities],
+  );
+  const iconUrl = useMemo(() => tooltipArtUrl(`${base}/items`), [base]);
+  const item = pick.item !== null && Object.hasOwn(source.items, pick.item) ? source.items[pick.item]! : null;
+  const shown = useMemo(() => (pin.frozen ? { ...pick, advanced: true } : pick), [pick, pin.frozen]);
+  const input = useMemo(() => itemInput(source, shown), [source, shown]);
+  const artUrl = useMemo(
+    () => itemTooltipArtUrl(`${base}/items`, `${base}/tooltips`, item === null ? [] : item.grantedSkills.map((skill) => skill.icon)),
+    [base, item],
+  );
+  const built = useMemo((): { tooltip: Tooltip | null; error: string | null } => {
+    if (input === null || tooltips === null) {
+      return { tooltip: null, error: null };
+    }
+
+    // Tooltip data from before item tooltips lacks the game texts an item's reads: the error shows, the sheet stays.
+    try {
+      return { tooltip: buildTooltip(input, tooltips.data), error: null };
+    } catch (error) {
+      return { tooltip: null, error: String(error) };
+    }
+  }, [input, tooltips]);
+
+  const select = (next: ItemsPick) => {
+    setPick(next);
+    onPick(next);
+  };
+  // Another item keeps the rarity it can have, the item level and the view; the mods are the old base's.
+  const choose = (name: string | null) => {
+    const next = name === null ? null : source.items[name]!;
+    const rarity = next !== null && raritiesOf(next).includes(pick.rarity) ? pick.rarity : 'normal';
+
+    select({ ...pick, item: name, rarity, mods: [] });
+  };
+
+  let stage;
+
+  if (item === null) {
+    stage =
+      pick.item === null ? (
+        <ItemGrid items={listed} artUrl={iconUrl} onPick={choose} />
+      ) : (
+        <p className="caption">The data has no item {pick.item}.</p>
+      );
+  } else {
+    stage = (
+      <>
+        <ItemCrafter
+          source={source}
+          item={item}
+          pick={pick}
+          onChange={select}
+          onRoll={() => select({ ...pick, mods: rollMods(source, item, pick, random) })}
+        />
+        {built.tooltip === null ? (
+          <p className="caption">{built.error === null ? 'Loading the tooltip data...' : `The tooltip did not build: ${built.error}`}</p>
+        ) : (
+          <div className="item-tooltip">
+            <TooltipView tooltip={built.tooltip} data={tooltips!.data} artUrl={artUrl} pin={{ pinned: pin.pinned, onToggle: pin.toggle }} />
+          </div>
+        )}
+        {!craftable(item) && item.rarity === 'unique' && (
+          <p className="caption">A unique's mods are not in the game's data (they are the server's): it shows what the data has.</p>
+        )}
+      </>
+    );
+  }
+
+  return (
+    <SheetScreen
+      bar={<SheetBar sheet="items" stats={`${entries.length} items · ${entries.filter((entry) => entry.item.gearCategory !== null).length} gear`}>{null}</SheetBar>}
+      left={{
+        label: 'item list',
+        content: (hide) => (
+          <ItemSidebar
+            query={query}
+            onQuery={setQuery}
+            gear={gear}
+            onToggleGear={() => setGear(!gear)}
+            categories={slots}
+            pickedCategories={categories}
+            onToggleCategory={(category) => setCategories(toggled(categories, category))}
+            rarities={rarityValues}
+            pickedRarities={rarities}
+            onToggleRarity={(rarity) => setRarities(toggled(rarities, rarity))}
+            items={listed}
+            picked={pick.item}
+            onPick={choose}
+            artUrl={iconUrl}
+            onHide={hide}
+          />
+        ),
+      }}
+      canvas={<div className="item-stage">{stage}</div>}
+      right={{
+        label: 'detail panel',
+        content: (hide) => <ItemPanel source={source} pick={pick} input={input} tooltip={built.tooltip} error={built.error} artUrl={artUrl} onHide={hide} />,
+      }}
+    />
+  );
+}

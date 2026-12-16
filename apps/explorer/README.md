@@ -190,7 +190,28 @@ another object. Each sheet loads only its own data: the tree sheets
      `?sheet=tooltips&gem=SkillGemFreezingTrap&level=2`,
      `?sheet=tooltips&augment=Desert%20Rune&bonded=1`,
      `?sheet=tooltips&item=Heavy%20Belt&alt=1&quality=20`).
-5. Items, 6. Search across everything: next.
+5. **Items.** An item database: every base and unique of `item-extractor`,
+   with the mods of `mod-extractor` and the tooltip of `tooltip-core`.
+   - Left, the list with its icons: search by name or class, gear only (what
+     item-extractor gives a `gearCategory`; on at first), a slot (Helmet, Body
+     Armour, Ring, ..., in the uniques' stash vocabulary, so a base and a
+     unique of a slot meet) and the rarity (normal for a base, unique).
+   - Middle, every listed item by its icon; a pick shows its tooltip as
+     `TooltipView` draws it, with what the item is made of above it: a base of
+     gear can be made magic or rare (a flask or a charm magic only), its item
+     level set, the advanced view (Alt, and while Alt is held) and 20%
+     quality. On a magic or rare item, a prefix or a suffix is picked from
+     those `addableMods` offers by the game's rules (a slot left, rolling on
+     the base, no family taken, the item level), each with the tier
+     `gameTier` gives, starting at the top of its range; each roll's value is
+     set by hand, a mod taken off, or the slots left rolled at random by
+     `spawnWeight`, as the game rolls. A unique shows what the game's data has:
+     its mods are the server's.
+   - Right, its tabs: Item (its entry in `items.json` and its icons), Mods
+     (the mods it names and has), Tooltip (`buildTooltip`'s output and its
+     input, the ladders counted), the code and the docs. The pick is in the URL
+     (`?sheet=items&item=Withered%20Wand&rarity=rare&mod=IncreasedMana1:11&ilvl=78&alt=1`).
+6. Search across everything: next.
 
 ## Code layout
 

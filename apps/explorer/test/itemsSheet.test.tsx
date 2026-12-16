@@ -1,0 +1,385 @@
+import { act } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { App } from '../src/App';
+import type { Fetchers } from '../src/data/fetchers';
+import { loadItemSource } from '../src/data/itemBundle';
+import type { ItemSource } from '../src/data/itemBundle';
+import { craftable, itemInput, knownMods, modOptions, raritiesOf, rolledMod, rollMods, topMod } from '../src/items/itemBuild';
+import { itemCode } from '../src/items/itemCode';
+import { findItems, gearCategories, itemEntries } from '../src/items/itemQuery';
+import { DEFAULT_ITEM_LEVEL, NO_ITEM, readItemsPick, withItemsPick } from '../src/items/urlState';
+import type { ItemsPick } from '../src/items/urlState';
+import { byText, change, click, flush, render } from './dom';
+import { itemSheetFiles } from './itemFixture';
+import { tooltipsJson } from './tooltipFixture';
+
+function fetchers(served: Record<string, unknown>): Fetchers {
+  return {
+    json: async (url) => {
+      if (!(url in served)) {
+        throw new Error(`missing ${url}`);
+      }
+
+      return served[url];
+    },
+    image: async () => ({}) as CanvasImageSource,
+  };
+}
+
+const served = (tooltips = true): Record<string, unknown> => ({
+  ...itemSheetFiles(),
+  ...(tooltips && { '/d/tooltips/meta.json': { patch: '1.0.0.3.3' }, '/d/tooltips/tooltips.json': tooltipsJson() }),
+});
+
+async function open(search = '', files = served()): Promise<HTMLElement> {
+  window.history.replaceState(null, '', `/?sheet=items${search}`);
+  const host = render(<App base="/d" fetchers={fetchers(files)} />);
+  await flush();
+
+  return host;
+}
+
+const source = (): Promise<ItemSource> => loadItemSource('/d', fetchers(itemSheetFiles()));
+const pickOf = (extra: Partial<ItemsPick>): ItemsPick => ({ ...NO_ITEM, item: 'Withered Wand', ...extra });
+/** A random number that goes through the values given, then repeats the last. */
+const sequence = (...values: number[]) => () => (values.length > 1 ? values.shift()! : values[0]!);
+const rows = (host: HTMLElement) => [...host.querySelectorAll('.item-row .name')].map((row) => row.textContent);
+const chip = (host: HTMLElement, text: string) => [...host.querySelectorAll<HTMLElement>('.ui-chip')].find((item) => item.textContent === text);
+const tooltipText = (host: HTMLElement) => host.querySelector('.item-tooltip .poe2-tooltip')?.textContent;
+
+afterEach(() => {
+  window.history.replaceState(null, '', '/');
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
+describe('items sheet URL state', () => {
+  it('reads an item with its rarity, mods, item level, view and quality, and nothing for a value that does not read', () => {
+    expect(readItemsPick('')).toEqual(NO_ITEM);
+    expect(readItemsPick('?item=Withered%20Wand&rarity=rare&mod=IncreasedMana1:11&mod=Hybrid1:7/-6&ilvl=78&alt=1&quality=20')).toEqual({
+      item: 'Withered Wand',
+      rarity: 'rare',
+      mods: [
+        { id: 'IncreasedMana1', values: [11] },
+        { id: 'Hybrid1', values: [7, -6] },
+      ],
+      itemLevel: 78,
+      advanced: true,
+      quality: 20,
+    });
+    expect(readItemsPick('?item=A&rarity=odd&mod=IncreasedMana1:11&ilvl=0&quality=x')).toEqual({ ...NO_ITEM, item: 'A' });
+    expect(readItemsPick('?item=A&rarity=magic&mod=NoValues&mod=:4&mod=Bad:x&mod=Ok:3')).toMatchObject({ rarity: 'magic', mods: [{ id: 'Ok', values: [3] }] });
+  });
+
+  it('writes the pick, each default left out, and drops it all for no item', () => {
+    const pick = pickOf({ rarity: 'rare', mods: [{ id: 'Hybrid1', values: [7, 6] }], itemLevel: 78, advanced: true, quality: 20 });
+
+    expect(withItemsPick('https://x.dev/?sheet=items&item=Old&mod=X:1', pick)).toBe(
+      'https://x.dev/?sheet=items&item=Withered+Wand&rarity=rare&mod=Hybrid1%3A7%2F6&ilvl=78&alt=1&quality=20',
+    );
+    expect(withItemsPick('https://x.dev/?sheet=items', pickOf({ mods: [{ id: 'X', values: [1] }] }))).toBe('https://x.dev/?sheet=items&item=Withered+Wand');
+    expect(withItemsPick('https://x.dev/?sheet=items&item=A&alt=1', NO_ITEM)).toBe('https://x.dev/?sheet=items');
+  });
+});
+
+describe('item queries', () => {
+  it('lists the items by name, their slots, and keeps what the filter asks', async () => {
+    const entries = itemEntries((await source()).items);
+    const names = (filter: Partial<Parameters<typeof findItems>[1]>) =>
+      findItems(entries, { query: '', gear: false, categories: new Set(), rarities: new Set(), ...filter }).map(({ name }) => name);
+
+    expect(entries.map(({ name }) => name)).toEqual(['Crest Shield', 'Heavy Belt', 'Life Flask', "Meginord's Girdle", 'Orb', 'Withered Wand']);
+    expect(gearCategories(entries)).toEqual(['Belt', 'Life Flask', 'Shield', 'Wand']);
+    expect(names({ gear: true })).not.toContain('Orb');
+    expect(names({ categories: new Set(['Belt']) })).toEqual(['Heavy Belt', "Meginord's Girdle"]);
+    expect(names({ rarities: new Set(['unique']) })).toEqual(["Meginord's Girdle"]);
+    // By name or by class, the class label first, else the item class.
+    expect(names({ query: 'WAND' })).toEqual(['Withered Wand']);
+    expect(names({ query: 'lifeflask' })).toEqual(['Life Flask']);
+    expect(names({ query: 'stackable' })).toEqual(['Orb']);
+  });
+});
+
+describe('making an item', () => {
+  it('makes gear with a mod domain magic or rare, a flask magic only, and nothing else', async () => {
+    const { items } = await source();
+
+    expect(raritiesOf(items['Withered Wand']!)).toEqual(['normal', 'magic', 'rare']);
+    expect(raritiesOf(items['Life Flask']!)).toEqual(['normal', 'magic']);
+    expect([items.Orb!, items["Meginord's Girdle"]!].map((item) => [craftable(item), raritiesOf(item)])).toEqual([
+      [false, ['normal']],
+      [false, ['normal']],
+    ]);
+  });
+
+  it('gives buildTooltip the item, the mods it names and has, their description blocks and the ladders', async () => {
+    const data = await source();
+    const input = itemInput(data, pickOf({ rarity: 'rare', mods: [{ id: 'IncreasedMana1', values: [11] }, { id: 'Gone', values: [1] }], itemLevel: 78, advanced: true, quality: 20 }))!;
+
+    expect(input).toMatchObject({ kind: 'item', name: 'Withered Wand', rarity: 'rare', explicits: [{ id: 'IncreasedMana1', values: [11] }], itemLevel: 78, advanced: true, quality: 20 });
+    expect(Object.keys(input.mods)).toEqual(['IncreasedMana1']);
+    expect(Object.keys(input.descriptions!).length).toBe(2);
+    expect(Object.keys((input.descriptions as { stats: object }).stats)).toContain('base_maximum_mana');
+    expect(Object.keys((input.descriptions as { stats: object }).stats)).not.toContain('cast_speed_+%');
+    expect(input.modLadders).toBe(data.ladders);
+    // A normal item has no explicits whatever the URL holds; a name the data lacks has no input.
+    expect(itemInput(data, pickOf({ mods: [{ id: 'IncreasedMana1', values: [11] }] }))).not.toHaveProperty('explicits');
+    expect(itemInput(data, pickOf({ item: 'Nope' }))).toBeNull();
+    expect(itemInput(data, NO_ITEM)).toBeNull();
+    expect(knownMods(data, [{ id: 'Hybrid1', values: [1] }, { id: 'constructor', values: [] }])).toEqual([]);
+    // An implicit the mods lack is left out of them: the tooltip says which.
+    const odd = { ...data, items: { ...data.items, Odd: { ...data.items['Heavy Belt']!, implicits: ['Gone'] } } };
+
+    expect(itemInput(odd, pickOf({ item: 'Odd' }))!.mods).toEqual({});
+  });
+
+  it('offers the prefixes or suffixes that can still go on, tier first, none on a normal item', async () => {
+    const data = await source();
+    const wand = data.items['Withered Wand']!;
+
+    expect(modOptions(data, wand, pickOf({ rarity: 'rare' }), 'Prefix').map(({ id, label }) => [id, label])).toEqual([
+      ['IncreasedMana2', 'T1 · +(15-24) to maximum Mana'],
+      ['IncreasedMana1', 'T2 · +(10-14) to maximum Mana'],
+      ['Hybrid1', 'T1 · (5-9)% increased Spell Damage / +(5-8) to maximum Mana'],
+    ]);
+    // The item level keeps a higher mod out, the family a sibling, the slots of a magic item the rest.
+    expect(modOptions(data, wand, pickOf({ rarity: 'rare', itemLevel: 5 }), 'Prefix').map(({ id }) => id)).toEqual(['IncreasedMana1']);
+    expect(modOptions(data, wand, pickOf({ rarity: 'rare', mods: [{ id: 'IncreasedMana1', values: [11] }] }), 'Prefix')).toEqual([]);
+    expect(modOptions(data, wand, pickOf({ rarity: 'magic', mods: [{ id: 'CastSpeed1', values: [9] }] }), 'Suffix')).toEqual([]);
+    expect(modOptions(data, wand, pickOf({}), 'Prefix')).toEqual([]);
+  });
+
+  it('labels a mod without a ladder by its lines alone', async () => {
+    const data = await source();
+    const loose = { ...data, ladders: {}, mods: { ...data.mods, Loose: { ...data.mods.CastSpeed1!, group: null, families: ['Loose'] } } };
+
+    expect(modOptions(loose, data.items['Withered Wand']!, pickOf({ rarity: 'magic' }), 'Suffix').map(({ id, label }) => [id, label])).toEqual([
+      ['Loose', '(9-12)% increased Cast Speed'],
+      ['CastSpeed1', '(9-12)% increased Cast Speed'],
+    ]);
+  });
+
+  it('rolls a value within each range, starts a picked mod at the top, and fills the slots left by weight', async () => {
+    const data = await source();
+    const wand = data.items['Withered Wand']!;
+
+    expect(rolledMod('Hybrid1', data.mods.Hybrid1!, sequence(0, 0.999))).toEqual({ id: 'Hybrid1', values: [5, 8] });
+    expect(topMod('Hybrid1', data.mods.Hybrid1!)).toEqual({ id: 'Hybrid1', values: [9, 8] });
+    // A magic item: one prefix by weight (the first of three of equal weight), one suffix, each value rolled.
+    expect(rollMods(data, wand, pickOf({ rarity: 'magic' }), sequence(0, 0.5, 0.2, 0.9))).toEqual([
+      { id: 'IncreasedMana1', values: [12] },
+      { id: 'CastSpeed1', values: [12] },
+    ]);
+    // The mods on it stay; a random number at the very top lands on the last option.
+    expect(rollMods(data, wand, pickOf({ rarity: 'magic', mods: [{ id: 'CastSpeed1', values: [9] }] }), sequence(1, 0))).toEqual([
+      { id: 'CastSpeed1', values: [9] },
+      { id: 'Hybrid1', values: [5, 5] },
+    ]);
+    expect(rollMods(data, wand, pickOf({ mods: [{ id: 'CastSpeed1', values: [9] }] }), Math.random)).toEqual([{ id: 'CastSpeed1', values: [9] }]);
+  });
+
+  it('writes the calls for the pick: the extractors, the options with their tiers, and the tooltip', () => {
+    const rare = itemCode({ ...pickOf({ rarity: 'rare', mods: [{ id: 'Hybrid1', values: [7, 6] }], advanced: true, quality: 20 }), item: 'Withered Wand' }, '1.0.0.3.3');
+
+    expect(rare).toContain("addableMods(item, mods, [\"Hybrid1\"], { rarity: 'rare', itemLevel: 82 })");
+    expect(rare).toContain("rarity: 'rare', explicits: [{ id: \"Hybrid1\", values: [7, 6] }], advanced: true, quality: 20 }");
+    expect(itemCode({ ...pickOf({}), item: 'Withered Wand' }, '1.0.0.3.3')).toContain(`modLadders: ladders, itemLevel: ${DEFAULT_ITEM_LEVEL} },`);
+  });
+
+  it('refuses mod ladders that are not an object', async () => {
+    await expect(loadItemSource('/d', fetchers({ ...itemSheetFiles(), '/d/mods/mod-ladders.json': [] }))).rejects.toThrow('mod-ladders.json is not an object');
+  });
+});
+
+describe('Items sheet', () => {
+  it('loads the items, marks the sheet, and lists the gear by icon and in the list', async () => {
+    window.history.replaceState(null, '', '/?sheet=items');
+    const host = render(<App base="/d" fetchers={fetchers(served())} />);
+
+    expect(host.textContent).toContain('Loading the items');
+    await flush();
+    expect(host.querySelector('.sheet-tab[aria-current=page]')?.textContent).toBe('05 Items');
+    expect(host.querySelector('.top-bar h1')?.textContent).toBe('Item database');
+    expect(host.querySelector('.top-bar .stats')?.textContent).toContain('6 items · 5 gear');
+    // Gear only at first: no currency.
+    expect(rows(host)).toEqual(['Crest Shield', 'Heavy Belt', 'Life Flask', "Meginord's Girdle", 'Withered Wand']);
+    expect(host.querySelectorAll('.item-grid li')).toHaveLength(5);
+    // An item without an icon has an empty square.
+    expect(host.querySelector('[aria-label="Heavy Belt"] span.item-icon')).not.toBeNull();
+    expect(host.querySelector('[aria-label="Withered Wand"] img')?.getAttribute('src')).toBe('/d/items/icons/Art/Wand.png');
+    expect(host.querySelector('.detail h2')?.textContent).toBe('No item picked');
+  });
+
+  it('filters by gear, slot, rarity and search', async () => {
+    const host = await open();
+    vi.useFakeTimers();
+
+    click(chip(host, 'gear only'));
+    expect(rows(host)).toContain('Orb');
+    click(chip(host, 'Belt'));
+    expect(rows(host)).toEqual(['Heavy Belt', "Meginord's Girdle"]);
+    click(chip(host, 'unique'));
+    expect(rows(host)).toEqual(["Meginord's Girdle"]);
+    click(chip(host, 'unique'));
+    click(chip(host, 'Belt'));
+    change(host.querySelector('input[type=search]'), 'wand');
+    act(() => vi.runOnlyPendingTimers());
+    expect(rows(host)).toEqual(['Withered Wand']);
+  });
+
+  it('opens an item from the grid or the list, and back to the grid', async () => {
+    const host = await open();
+
+    click(host.querySelector('[aria-label="Heavy Belt"]'));
+    expect(window.location.search).toBe('?sheet=items&item=Heavy+Belt');
+    expect(host.querySelector('.item-tooltip .poe2-tooltip__title')?.textContent).toBe('Heavy Belt');
+    expect(host.querySelector('.detail h2')?.textContent).toBe('Heavy Belt');
+    click(byText(host, '.item-row .name', 'Withered Wand')?.closest('button'));
+    expect(window.location.search).toBe('?sheet=items&item=Withered+Wand');
+    click(byText(host, '.node-row .name', 'All items')?.closest('button'));
+    expect(window.location.search).toBe('?sheet=items');
+    expect(host.querySelector('.item-grid')).not.toBeNull();
+  });
+
+  it('makes a base rare: a mod picked, its value set, rolled, taken off, cleared; normal again drops them', async () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    const host = await open('&item=Withered%20Wand');
+    const select = (label: string) => [...host.querySelectorAll<HTMLSelectElement>('.item-crafter select')].find((item) => item.closest('.ui-field')?.textContent?.startsWith(label))!;
+
+    click(byText(host, '.item-crafter [role=radio]', 'Rare'));
+    expect(window.location.search).toBe('?sheet=items&item=Withered+Wand&rarity=rare');
+    expect([...select('Add a prefix').options].map((option) => option.textContent)).toEqual([
+      'Pick a prefix',
+      'T1 · +(15-24) to maximum Mana',
+      'T2 · +(10-14) to maximum Mana',
+      'T1 · (5-9)% increased Spell Damage / +(5-8) to maximum Mana',
+    ]);
+    change(select('Add a prefix'), 'IncreasedMana1');
+    expect(window.location.search).toBe('?sheet=items&item=Withered+Wand&rarity=rare&mod=IncreasedMana1%3A14');
+    expect(tooltipText(host)).toContain('+14 to maximum Mana');
+    // The picked option goes back to the prompt; the value is kept to its range, and a number that does not read keeps it.
+    change(select('Add a prefix'), '');
+    const value = () => host.querySelector<HTMLInputElement>('.item-mod-list input')!;
+
+    change(value(), '99');
+    expect(value().value).toBe('14');
+    change(value(), '11');
+    expect(tooltipText(host)).toContain('+11 to maximum Mana');
+    change(value(), 'x');
+    expect(value().value).toBe('11');
+
+    click(chip(host, 'roll the rest'));
+    expect(window.location.search).toBe('?sheet=items&item=Withered+Wand&rarity=rare&mod=IncreasedMana1%3A11&mod=CastSpeed1%3A9');
+    // One mod's value changes, the other's stays.
+    change(host.querySelectorAll<HTMLInputElement>('.item-mod-list input')[1]!, '10');
+    expect(window.location.search).toBe('?sheet=items&item=Withered+Wand&rarity=rare&mod=IncreasedMana1%3A11&mod=CastSpeed1%3A10');
+    expect(select('Add a suffix').options[0]!.textContent).toBe('None left');
+    click(host.querySelector('[aria-label="Remove CastSpeed1"]'));
+    expect(window.location.search).toBe('?sheet=items&item=Withered+Wand&rarity=rare&mod=IncreasedMana1%3A11');
+    click(chip(host, 'clear'));
+    expect(window.location.search).toBe('?sheet=items&item=Withered+Wand&rarity=rare');
+    change(select('Add a suffix'), 'CastSpeed1');
+    click(byText(host, '.item-crafter [role=radio]', 'Normal'));
+    expect(window.location.search).toBe('?sheet=items&item=Withered+Wand');
+  });
+
+  it('sets the item level, the view and the quality; Alt shows the advanced view while held', async () => {
+    const host = await open('&item=Withered%20Wand&rarity=magic&mod=IncreasedMana1:11');
+    const level = () => host.querySelector<HTMLInputElement>('.item-crafter input[type=number]')!;
+
+    change(level(), '75');
+    expect(window.location.search).toContain('ilvl=75');
+    change(level(), '0');
+    expect(level().value).toBe('1');
+    expect(host.querySelector('.item-tooltip .poe2-tooltip__edge--left')).toBeNull();
+    act(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Alt' })));
+    expect(host.querySelector('.item-tooltip .poe2-tooltip__edge--left')?.textContent).toBe('Prefix');
+    expect(host.querySelector('.item-tooltip .poe2-tooltip__edge--right')?.textContent).toBe('T2');
+    act(() => window.dispatchEvent(new KeyboardEvent('keyup', { key: 'Alt' })));
+    click(chip(host, 'advanced (Alt)'));
+    click(chip(host, '20% quality'));
+    expect(window.location.search).toContain('alt=1&quality=20');
+    expect(tooltipText(host)).toContain('Wand: Item Level 1');
+    click(chip(host, 'advanced (Alt)'));
+    click(chip(host, '20% quality'));
+    expect(window.location.search).not.toContain('alt=1');
+  });
+
+  it("sets one roll of a mod of two, the other kept, and names the rarity and the slot, or none, in the panel", async () => {
+    const host = await open('&item=Withered%20Wand&rarity=magic&mod=Hybrid1:7/6');
+
+    change(host.querySelectorAll<HTMLInputElement>('.item-mod-list input')[1]!, '5');
+    expect(window.location.search).toBe('?sheet=items&item=Withered+Wand&rarity=magic&mod=Hybrid1%3A7%2F5');
+    expect([...host.querySelectorAll('.detail .badges > *')].map((badge) => badge.textContent)).toEqual(['magic', 'Wand']);
+
+    const orb = await open('&item=Orb');
+
+    expect([...orb.querySelectorAll('.detail .badges > *')].map((badge) => badge.textContent)).toEqual(['normal', 'not gear']);
+  });
+
+  it("keeps a rarity the next item can have, and drops one it cannot", async () => {
+    const host = await open('&item=Withered%20Wand&rarity=magic&mod=IncreasedMana1:11');
+
+    click(byText(host, '.item-row .name', 'Life Flask')?.closest('button'));
+    expect(window.location.search).toBe('?sheet=items&item=Life+Flask&rarity=magic');
+    expect([...host.querySelectorAll('.item-crafter [role=radio]')].map((radio) => radio.textContent)).toEqual(['Normal', 'Magic']);
+    click(byText(host, '.item-row .name', 'Withered Wand')?.closest('button'));
+    click(byText(host, '.item-crafter [role=radio]', 'Rare'));
+    click(byText(host, '.item-row .name', 'Life Flask')?.closest('button'));
+    expect(window.location.search).toBe('?sheet=items&item=Life+Flask');
+  });
+
+  it("shows the item's tabs: its entry and icons, its mods, its tooltip with the input, the code and the docs", async () => {
+    const host = await open('&item=Crest%20Shield');
+    const tab = (label: string) => click(byText(host, '[role=tab]', label));
+    const pre = () => host.querySelector('.detail pre')?.textContent;
+
+    expect([...host.querySelectorAll('.detail .badges > *')].map((badge) => badge.textContent)).toEqual(['normal', 'Shield']);
+    expect(host.querySelector('.detail .gem-key')?.textContent).toBe('Shield');
+    expect(pre()).toContain('"gearCategory": "Shield"');
+    expect([...host.querySelectorAll('.detail .art-strip img')].map((img) => img.getAttribute('src'))).toEqual(['/d/items/icons/Art/2DArt/SkillIcons/Block.png']);
+    tab('Mods');
+    expect(pre()).toBe('{}');
+    tab('Tooltip');
+    expect(host.querySelector('.detail')?.textContent).toContain('"modLadders": "7 rungs: mod-ladders.json"');
+    tab('Code');
+    expect(pre()).toContain('extractItems(source)');
+    tab('Docs');
+    expect(host.querySelector('.detail')?.textContent).toContain('addableMods');
+  });
+
+  it("says when the item is not in the data, when a unique's mods are not, and while the tooltip data loads", async () => {
+    const missing = await open('&item=Nope');
+
+    expect(missing.querySelector('.item-stage .caption')?.textContent).toBe('The data has no item Nope.');
+    expect(missing.querySelector('.detail h2')?.textContent).toBe('No item Nope');
+
+    const unique = await open("&item=Meginord's%20Girdle");
+
+    expect(unique.querySelector('.item-stage')?.textContent).toContain("A unique's mods are not in the game's data");
+    expect(unique.querySelector('.detail .badges > *')?.textContent).toBe('unique');
+    // A unique takes no mods: no rarity to pick.
+    expect(unique.querySelector('.item-crafter [role=radiogroup]')).toBeNull();
+
+    const waiting = await open('&item=Heavy%20Belt', served(false));
+
+    expect(waiting.querySelector('.item-stage .caption')?.textContent).toBe('Loading the tooltip data...');
+  });
+
+  it('says why the tooltip did not build, and keeps the sheet', async () => {
+    const data = tooltipsJson();
+
+    delete (data.frames as Record<string, unknown>).Normal;
+    const host = await open('&item=Heavy%20Belt', { ...served(), '/d/tooltips/tooltips.json': data });
+
+    expect(host.querySelector('.item-stage .caption')?.textContent).toBe('The tooltip did not build: Error: no item frame "Normal"');
+    click(byText(host, '[role=tab]', 'Tooltip'));
+    expect(host.querySelector('.detail .caption')?.textContent).toContain('buildTooltip failed');
+  });
+
+  it('says how to generate the data when it does not load', async () => {
+    const host = await open('', {});
+
+    expect(host.textContent).toContain('The items data did not load: Error: missing /d/items/meta.json');
+  });
+});

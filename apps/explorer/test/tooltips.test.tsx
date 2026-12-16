@@ -368,6 +368,7 @@ describe('item tooltips', () => {
     await expect(refused('/d/mods/mods.json', null)).rejects.toThrow('mods.json is not an object');
     await expect(refused('/d/mods/stat-descriptions.json', { blocks: {} })).rejects.toThrow('stat-descriptions.json is not stat descriptions');
     await expect(refused('/d/mods/stat-descriptions.json', { blocks: [] })).rejects.toThrow('stat-descriptions.json is not stat descriptions');
+    await expect(refused('/d/mods/mod-ladders.json', [])).rejects.toThrow('mod-ladders.json is not an object');
   });
 
   it('loads the items only when their list opens, filters them by rarity, and draws a picked one with its options', async () => {

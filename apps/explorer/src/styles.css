@@ -639,6 +639,107 @@
   outline: none;
 }
 
+/* The items sheet: the grid of icons, or the picked item made of its base, over its tooltip. */
+.item-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  overflow-y: auto;
+  padding: 24px;
+}
+
+.item-stage > .caption {
+  align-self: flex-start;
+}
+
+.item-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+  gap: 8px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item-grid button {
+  display: block;
+  width: 100%;
+  padding: 0;
+  background: none;
+  border: 0;
+}
+
+.item-icon {
+  display: block;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  background: var(--ink-deep);
+  border: 1px solid var(--line-faint);
+}
+
+.item-grid .item-icon {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}
+
+.item-grid button:hover .item-icon,
+.item-grid button:focus-visible .item-icon {
+  border-color: var(--orange);
+  outline: none;
+}
+
+.item-crafter {
+  align-self: stretch;
+}
+
+/* A magic or rare item's mods, one a row: its kind, its key, each roll's value, the cross that takes it off. */
+.item-mods {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+}
+
+.item-mod-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item-mod-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 12px var(--mono);
+}
+
+.item-mod-type {
+  width: 5em;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+
+.item-mod-id {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.item-crafter .ui-select {
+  max-width: 100%;
+}
+
+.item-tooltip {
+  max-width: 100%;
+}
+
 .gem-card {
   position: relative;
   max-width: 600px;
@@ -947,7 +1048,8 @@
     margin-left: 14px;
   }
 
-  .gem-stage {
+  .gem-stage,
+  .item-stage {
     padding: 12px;
   }
 

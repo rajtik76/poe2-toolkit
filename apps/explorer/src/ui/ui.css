@@ -43,9 +43,21 @@
   gap: 6px;
 }
 
-:is(.ui-select, .ui-segmented button, .ui-chip, .ui-icon-button, .ui-switch input, .ui-rail, .ui-grip):focus-visible {
+:is(.ui-select, .ui-number-input, .ui-segmented button, .ui-chip, .ui-icon-button, .ui-switch input, .ui-rail, .ui-grip):focus-visible {
   outline: 2px solid var(--orange);
   outline-offset: 2px;
+}
+
+/* A number input: an item level, a roll's value. */
+
+.ui-number-input {
+  width: 5.5em;
+  min-height: 32px;
+  padding: 4px 8px;
+  font: 500 13px var(--mono);
+  color: var(--paper);
+  background: var(--ink);
+  border: 1px solid var(--line);
 }
 
 /* Select */

@@ -14,6 +14,9 @@ import { useTree } from './data/useTree';
 import { GemsScreen } from './gems/GemsScreen';
 import { readGemPick, withGemPick } from './gems/urlState';
 import type { GemPick } from './gems/urlState';
+import { ItemsScreen } from './items/ItemsScreen';
+import type { ItemsPick } from './items/urlState';
+import { readItemsPick, withItemsPick } from './items/urlState';
 import { LegalScreen } from './shell/LegalScreen';
 import { LoadNotice, Page } from './shell/Page';
 import { isLegal, readSheet } from './shell/sheets';
@@ -143,6 +146,24 @@ function TooltipsSheet({ base, fetchers }: { base: string; fetchers: Fetchers })
   );
 }
 
+/** The items sheet: the items and the mods, and the tooltip data their tooltips are drawn with. */
+function ItemsSheet({ base, fetchers }: { base: string; fetchers: Fetchers }) {
+  const items = useItems(base, fetchers);
+  const tooltips = useTooltips(`${base}/tooltips`, fetchers);
+  const keepPick = useUrlKeeper<ItemsPick>(withItemsPick);
+  const initialPick = useMemo(() => readItemsPick(window.location.search), []);
+
+  return (
+    <Page sheet="items" patch={items.source?.patch ?? null}>
+      {items.source === null ? (
+        <LoadNotice what="items" error={items.error} />
+      ) : (
+        <ItemsScreen source={items.source} tooltips={tooltips.source} base={base} initialPick={initialPick} onPick={keepPick} />
+      )}
+    </Page>
+  );
+}
+
 /** The explorer: each sheet loads only the data it shows, from its own folder under `base`. */
 export function App({ base, fetchers }: { base: string; fetchers: Fetchers }) {
   if (isLegal(window.location.search)) {
@@ -161,6 +182,10 @@ export function App({ base, fetchers }: { base: string; fetchers: Fetchers }) {
 
   if (sheet === 'tooltips') {
     return <TooltipsSheet base={base} fetchers={fetchers} />;
+  }
+
+  if (sheet === 'items') {
+    return <ItemsSheet base={base} fetchers={fetchers} />;
   }
 
   return <TreeSheets sheet={sheet} root={base} fetchers={fetchers} />;

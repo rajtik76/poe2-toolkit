@@ -1,6 +1,6 @@
 import type { StatDescriptions } from '@poe2-toolkit/ggpk/stat-descriptions';
 import type { ItemData } from '@poe2-toolkit/item-extractor';
-import type { ModData } from '@poe2-toolkit/mod-extractor';
+import type { ModData, ModLadders } from '@poe2-toolkit/mod-extractor';
 import { isRecord } from './fetchers';
 import type { Fetchers } from './fetchers';
 import { tooltipArtUrl } from './tooltipBundle';
@@ -15,15 +15,18 @@ export interface ItemSource {
   mods: ModData;
   /** stat-descriptions.json, untouched: the bundle's `descriptions`, what writes a mod at its values. */
   descriptions: StatDescriptions;
+  /** mod-ladders.json, untouched: the bundle's `ladders`, what the advanced view counts a mod's tier over. */
+  ladders: ModLadders;
 }
 
 /** Loads the items and the mods, `base` being the data root that holds `items/` and `mods/`. */
 export async function loadItemSource(base: string, fetchers: Fetchers): Promise<ItemSource> {
-  const [meta, items, mods, descriptions] = await Promise.all([
+  const [meta, items, mods, descriptions, ladders] = await Promise.all([
     fetchers.json(`${base}/items/meta.json`),
     fetchers.json(`${base}/items/items.json`),
     fetchers.json(`${base}/mods/mods.json`),
     fetchers.json(`${base}/mods/stat-descriptions.json`),
+    fetchers.json(`${base}/mods/mod-ladders.json`),
   ]);
 
   if (!isRecord(meta) || typeof meta.patch !== 'string') {
@@ -42,7 +45,17 @@ export async function loadItemSource(base: string, fetchers: Fetchers): Promise<
     throw new Error('stat-descriptions.json is not stat descriptions');
   }
 
-  return { patch: meta.patch, items: items as ItemData, mods: mods as ModData, descriptions: descriptions as unknown as StatDescriptions };
+  if (!isRecord(ladders)) {
+    throw new Error('mod-ladders.json is not an object');
+  }
+
+  return {
+    patch: meta.patch,
+    items: items as ItemData,
+    mods: mods as ModData,
+    descriptions: descriptions as unknown as StatDescriptions,
+    ladders: ladders as ModLadders,
+  };
 }
 
 /**

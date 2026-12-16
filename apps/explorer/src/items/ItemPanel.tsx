@@ -1,0 +1,84 @@
+import { iconFile } from '@poe2-toolkit/ggpk/icon-file';
+import type { Tooltip } from '@poe2-toolkit/tooltip-core';
+import type { ItemSource } from '../data/itemBundle';
+import { ITEM_HOW_IT_WORKS } from '../docs/itemNotes';
+import { CaptionedJson } from '../inspector/CaptionedJson';
+import { ImageStrip } from '../inspector/ImageStrip';
+import { DetailHead, DetailPanel, StageTabs } from '../inspector/StagePanel';
+import type { ItemInput } from './itemBuild';
+import { itemCode } from './itemCode';
+import { ITEM_TABS } from './itemTabs';
+import type { ItemsPick } from './urlState';
+
+export interface ItemPanelProps {
+  source: ItemSource;
+  pick: ItemsPick;
+  /** What buildTooltip was given for the pick, null without a pick or for a name the data lacks. */
+  input: ItemInput | null;
+  /** The pick's tooltip, null until the tooltip data loads or when it did not build. */
+  tooltip: Tooltip | null;
+  /** Why the tooltip did not build, null when it did or has not yet. */
+  error: string | null;
+  artUrl: (reference: string) => string;
+  onHide: () => void;
+}
+
+/** The input as the panel shows it: the ladders (itemInput always gives them), every rung of every mod, only counted, so the JSON stays readable. */
+function shownInput(input: ItemInput): object {
+  return { ...input, modLadders: `${Object.keys(input.modLadders!).length} rungs: mod-ladders.json` };
+}
+
+export function ItemPanel({ source, pick, input, tooltip, error, artUrl, onHide }: ItemPanelProps) {
+  if (pick.item === null) {
+    return (
+      <DetailPanel drawing="items" patch={source.patch}>
+        <DetailHead badges={['No selection']} title="No item picked" onHide={onHide}>
+          <p>
+            Pick an item in the list or by its icon. A base of gear can be made magic or rare: its mods are picked or rolled by the game's
+            rules, from mod-extractor.
+          </p>
+        </DetailHead>
+      </DetailPanel>
+    );
+  }
+
+  if (input === null) {
+    return (
+      <DetailPanel drawing="items" patch={source.patch}>
+        <DetailHead badges={['No item']} title={`No item ${pick.item}`} onHide={onHide}>
+          <p>This extract has no item of that name.</p>
+        </DetailHead>
+      </DetailPanel>
+    );
+  }
+
+  // The entry as item-extractor wrote it: the input's is the same object, typed as what a tooltip reads of it.
+  const item = source.items[pick.item]!;
+  const icons = [item.icon, ...item.grantedSkills.map((skill) => skill.icon)].flatMap((icon) => (icon ? [{ name: iconFile(icon), src: artUrl(icon) }] : []));
+
+  return (
+    <DetailPanel drawing="items" patch={source.patch}>
+      <DetailHead badges={[pick.rarity === 'normal' ? item.rarity : pick.rarity, item.gearCategory ?? 'not gear']} title={pick.item} onHide={onHide}>
+        {item.classLabel && <p className="gem-key">{item.classLabel}</p>}
+      </DetailHead>
+      <StageTabs
+        tabs={ITEM_TABS}
+        stages={{
+          item: {
+            caption: 'Item · items.json, under its name',
+            value: item,
+            extra: icons.length > 0 && <ImageStrip caption="icons/ · the item's and its granted skills' icons, as item-extractor decoded them" images={icons} />,
+          },
+          mods: { caption: "Mod · mods.json: the mods it names and the ones put on it, under their keys", value: input.mods },
+          tooltip: {
+            caption: error === null ? 'Tooltip · buildTooltip(input, tooltipData)' : `Tooltip · buildTooltip failed: ${error}`,
+            value: tooltip,
+            extra: <CaptionedJson caption="TooltipInput · what buildTooltip was given (the ladders counted)" value={shownInput(input)} />,
+          },
+          code: itemCode({ ...pick, item: pick.item }, source.patch),
+          docs: ITEM_HOW_IT_WORKS,
+        }}
+      />
+    </DetailPanel>
+  );
+}
