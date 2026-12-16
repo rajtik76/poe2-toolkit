@@ -15,8 +15,20 @@ versions follow [Semantic Versioning](https://semver.org/).
   tooltip names it (`ItemClassCategories.Text`: "Quarterstaff", "Body
   Armour"), the keyword link kept in `classLabelMarkup` where it has one.
   `null` on a unique.
+- `Item.flask` (`ItemFlask`, #54): a flask's or a charm's recovery, duration,
+  charges and a charm's effect (`ItemFlaskBuff`: its stats and the lines the
+  game writes for them), from `Flasks`, `ComponentCharges`,
+  `UtilityFlaskBuffs` and `BuffDefinitions`. `buildFlasks` is exported too.
+- `Item.grantedSkills` (`ItemGrantedSkill`, #50): the skills a sceptre, a
+  staff, a wand grants (`ItemInherentSkills`), named as the game's tooltip
+  names them (`ActiveSkills.DisplayedName`), with the icon and the gem's
+  levels. `buildGrantedSkills` is exported too.
+- A belt without a charm slot implicit gets `BeltImplicitCharmSlots3` first in
+  `implicits` (#51): the game shows every belt's charm slots, its data names
+  them for four belts only. Path of Building's rule.
 - `GGPK_TABLES` and `GGPK_COLUMNS` add `ItemClassCategories` (`Text`), `Mods`
-  (`Id`), `ItemClasses.ItemClassCategory` and `BaseItemTypes.Implicit_Mods`.
+  (`Id`, `ModType`), `ModType` (`Name`), `ItemClasses.ItemClassCategory`,
+  `BaseItemTypes.Implicit_Mods`, and the flask and granted skill tables.
 
 ## [1.3.0] - 2026-12-15
 

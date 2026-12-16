@@ -3,19 +3,31 @@
  * A test keeps the list in step with the code.
  */
 export const GGPK_TABLES = [
+  'ActiveSkills',
   'ArmourTypes',
   'AttributeRequirements',
   'BaseItemTypes',
+  'BuffDefinitions',
+  'ComponentCharges',
   'FlavourText',
+  'Flasks',
+  'GemEffects',
+  'GrantedEffects',
   'ItemClassCategories',
   'ItemClasses',
+  'ItemExperiencePerLevel',
+  'ItemInherentSkills',
   'ItemSpirit',
   'ItemVisualIdentity',
   'Mods',
+  'ModType',
   'ShieldTypes',
+  'SkillGems',
+  'Stats',
   'Tags',
   'UniqueStashLayout',
   'UniqueStashTypes',
+  'UtilityFlaskBuffs',
   'WeaponTypes',
   'Words',
 ] as const;
@@ -26,6 +38,7 @@ export const GGPK_TABLES = [
  * step with the list above and the code.
  */
 export const GGPK_COLUMNS: readonly { name: string; columns: readonly string[] }[] = [
+  { name: 'ActiveSkills', columns: ['DisplayedName', 'Icon_DDSFile'] },
   { name: 'ArmourTypes', columns: ['BaseItemType', 'Armour', 'Evasion', 'EnergyShield', 'Ward'] },
   { name: 'AttributeRequirements', columns: ['BaseItemType', 'ReqStr', 'ReqDex', 'ReqInt'] },
   {
@@ -41,16 +54,27 @@ export const GGPK_COLUMNS: readonly { name: string; columns: readonly string[] }
       'Implicit_Mods',
     ],
   },
+  { name: 'BuffDefinitions', columns: ['GrantedStats', 'GrantedFlags'] },
+  { name: 'ComponentCharges', columns: ['BaseItemTypesKey', 'PerCharge', 'MaxCharges'] },
   { name: 'FlavourText', columns: ['Id', 'Text'] },
+  { name: 'Flasks', columns: ['BaseItemType', 'Type', 'LifePerUse', 'ManaPerUse', 'RecoveryTime', 'UtilityBuff'] },
+  { name: 'GemEffects', columns: ['GrantedEffect'] },
+  { name: 'GrantedEffects', columns: ['ActiveSkill'] },
   { name: 'ItemClassCategories', columns: ['Text'] },
   { name: 'ItemClasses', columns: ['Id', 'Name', 'ItemClassCategory'] },
+  { name: 'ItemExperiencePerLevel', columns: ['ItemExperienceType'] },
+  { name: 'ItemInherentSkills', columns: ['BaseItemType', 'SkillsGranted'] },
   { name: 'ItemSpirit', columns: ['BaseItemType', 'SpiritGranted'] },
   { name: 'ItemVisualIdentity', columns: ['Id', 'DDSFile', 'AOFile'] },
-  { name: 'Mods', columns: ['Id'] },
+  { name: 'Mods', columns: ['Id', 'ModType'] },
+  { name: 'ModType', columns: ['Name'] },
   { name: 'ShieldTypes', columns: ['BaseItemType', 'Block'] },
+  { name: 'SkillGems', columns: ['BaseItemType', 'GemEffects', 'ItemExperienceType'] },
+  { name: 'Stats', columns: ['Id'] },
   { name: 'Tags', columns: ['Id'] },
   { name: 'UniqueStashLayout', columns: ['WordsKey', 'ItemVisualIdentityKey', 'UniqueStashTypesKey'] },
   { name: 'UniqueStashTypes', columns: ['Id'] },
+  { name: 'UtilityFlaskBuffs', columns: ['BuffDefinition', 'StatValues'] },
   {
     name: 'WeaponTypes',
     columns: [

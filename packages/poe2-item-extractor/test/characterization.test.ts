@@ -27,13 +27,15 @@ function readPatch(): string {
   }
 }
 
-/** Fields newer than the golden data, compared on their own: the class label and the implicit mods. */
+/** Fields newer than the golden data, compared on their own: the class label, the implicit mods, a flask's values, the granted skills. */
 function withoutNewer(item: ItemData[string]): object {
   const older: Partial<ItemData[string]> = { ...item };
 
   delete older.classLabel;
   delete older.classLabelMarkup;
   delete older.implicits;
+  delete older.flask;
+  delete older.grantedSkills;
 
   return older;
 }
@@ -55,7 +57,7 @@ describe.skipIf(!available())('items 1:1 against the deployed golden', () => {
   it('reproduces every base exactly', () => {
     // Compared item by item, naming the ones that differ: a diff of the whole map would not fit in memory.
     expect(Object.keys(built)).toEqual(Object.keys(golden));
-    expect(Object.keys(built).filter((name) => !isDeepStrictEqual(withoutNewer(built[name]!), golden[name]))).toEqual([]);
+    expect(Object.keys(built).filter((name) => !isDeepStrictEqual(withoutNewer(built[name]!), withoutNewer(golden[name]!)))).toEqual([]);
   });
 
   it("labels a base by its class as the game's item tooltip does", () => {
@@ -63,6 +65,42 @@ describe.skipIf(!available())('items 1:1 against the deployed golden', () => {
     expect(built['Wrapped Quarterstaff']).toMatchObject({ classLabel: 'Quarterstaff', classLabelMarkup: '[Quarterstaff]' });
     expect(built['Rusted Cuirass']).toMatchObject({ classLabel: 'Body Armour' });
     expect(Object.values(built).filter((item) => item.rarity === 'unique' && item.classLabel !== null)).toEqual([]);
+  });
+
+  it("gives every belt its charm slots, as the game shows them, where its data has none (Path of Building's rule)", () => {
+    expect(built['Heavy Belt']?.implicits).toEqual(['BeltImplicitCharmSlots3', 'BeltImplicitIncreasedStunThreshold1']);
+    // A belt with its own charm slot implicit keeps it alone.
+    expect(built['Stalking Belt']?.implicits).toEqual(['BeltImplicitCharmSlots1', 'BeltImplicitBootsSocket1']);
+    expect(Object.values(built).filter((item) => item.itemClass === 'Belt' && !item.implicits.some((id) => id.startsWith('BeltImplicitCharmSlots')))).toEqual([]);
+  });
+
+  it("gives a flask and a charm the game's values: recovery, duration, charges, a charm's effect", () => {
+    expect(built['Lesser Life Flask']?.flask).toEqual({ kind: 'life', recovery: 50, duration: 30, chargesUsed: 10, chargesMax: 60, buff: null });
+    expect(built['Greater Mana Flask']?.flask).toMatchObject({ kind: 'mana', recovery: 90, duration: 25 });
+    expect(built['Ruby Charm']?.flask).toEqual({
+      kind: 'charm',
+      recovery: 0,
+      duration: 40,
+      chargesUsed: 20,
+      chargesMax: 40,
+      buff: {
+        stats: [{ stat: 'base_fire_damage_resistance_%', value: 25 }],
+        lines: ['+25% to Fire Resistance'],
+        linesMarkup: ['+25% to [Resistances|Fire Resistance]'],
+      },
+    });
+    // As the game writes it, through the charms' own descriptions.
+    expect(built['Thawing Charm']?.flask?.buff?.lines).toEqual(['Grants Immunity to Freeze']);
+    expect(Object.values(built).filter((item) => item.flask !== null).length).toBe(32);
+  });
+
+  it('gives a sceptre, a staff and a wand the skill it grants, named as the game names it', () => {
+    expect(built['Rattling Sceptre']?.grantedSkills).toEqual([
+      { gem: 'SkillGemSkeletalWarriorWeaponSkill', name: 'Skeletal Warrior Minion', icon: 'Art/2DArt/SkillIcons/WitchWarriorSkeleton.dds', maxLevel: 20 },
+    ]);
+    expect(built['Ashen Staff']?.grantedSkills.map((skill) => skill.name)).toEqual(['Firebolt']);
+    expect(built['Lament Amulet']?.grantedSkills.length).toBeGreaterThan(1);
+    expect(built['Iron Ring']?.grantedSkills).toEqual([]);
   });
 
   it('gives a base its implicit mods, a unique none', () => {

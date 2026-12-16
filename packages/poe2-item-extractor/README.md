@@ -89,6 +89,8 @@ Each value is an `Item`. A normal base and a unique:
   "armour": { "armour": 298, "evasion": 0, "energyShield": 0, "ward": 0, "block": 0 },
   "weapon": null,
   "spirit": 0,
+  "flask": null,
+  "grantedSkills": [],
   "dropLevel": 37,
   "flavourText": null,
   "modDomain": "Item",
@@ -107,6 +109,8 @@ Each value is an `Item`. A normal base and a unique:
   "armour": null,
   "weapon": null,
   "spirit": 0,
+  "flask": null,
+  "grantedSkills": [],
   "dropLevel": 0,
   "flavourText": ["The warrior who fears will fall."],
   "modDomain": null,
@@ -176,7 +180,31 @@ Every field is present on every entry, but which ones carry a value follows from
   as `Mods.Id`, the key of [`@poe2-toolkit/mod-extractor`](../poe2-mod-extractor)'s
   data, in the game's order: `"Iron Ring"` has `["RingImplicitPhysicalDamage1"]`,
   whose `stats` read `Adds 1 to 4 Physical Damage to Attacks`. Empty when
-  the base has none, and on a unique, which has no base link.
+  the base has none, and on a unique, which has no base link. A belt is the
+  one addition to the data: the game shows every belt's charm slots as an
+  implicit ("Has 2 Charm Slots"), but most belts' data name no such mod (the
+  count rolls on the item). A belt without a charm slot implicit
+  (`ModType` `CharmSlots`) gets `BeltImplicitCharmSlots3` first, the widest
+  roll, "Has (1-3) Charm Slots", as Path of Building gives it
+  (`Export/Scripts/bases.lua`).
+- **`flask` is what a flask or a charm does**, in GGPK units: `kind`
+  (`life`, `mana`, `charm`), `recovery` (the life or mana one use recovers),
+  `duration` (the recovery time, or how long a charm lasts, in tenths of a
+  second: `30` is 3 seconds), `chargesUsed` and `chargesMax`, and a charm's
+  `buff`: its stats with their values and the lines the game writes for them
+  (`"Grants Immunity to Freeze"`, `"+25% to Fire Resistance"`, through the
+  charms' own `utility_flask_buff_stat_descriptions.csd` as the game writes
+  them, `linesMarkup` with the keyword links). `null` on any other base and on a unique.
+- **`grantedSkills` are the skills the base grants**, the "Grants Skill" line
+  of its tooltip: a sceptre's minion, a staff's or a wand's spell
+  (`ItemInherentSkills`). Each has its `gem` (gem-extractor's key), the `name`
+  the tooltip shows (the active skill's, "Skeletal Warrior Minion", where the
+  gem is "Skeletal Warrior"), its `icon` and the gem's `maxLevel`. The level
+  an item grants it at belongs to the item; no table holds it. Three amulets
+  list many skills, one of which an item grants. Empty on any other base and
+  on a unique. The shields', swords' and spears' skills come through
+  `CharacterSkillDisplayMods`, whose columns dat-schema names only from
+  poe-tool-dev/dat-schema#272.
 - **Bases win name clashes, except skill gems.** Bases are added first (first
   displayable base for a name wins); uniques fold in after and never overwrite an
   equipment base of the same name. A skill gem base does give its name up to a
@@ -256,8 +284,13 @@ they join is mapped in
 > **Required tables.** `buildItems` reads these GGPK tables through the source:
 > `BaseItemTypes`, `ItemClasses`, `ItemClassCategories`, `ItemVisualIdentity`,
 > `AttributeRequirements`, `ArmourTypes`, `ShieldTypes`, `WeaponTypes`,
-> `ItemSpirit`, `Tags`, `Mods`, `UniqueStashLayout`, `Words`,
-> `UniqueStashTypes`, `FlavourText`. A
+> `ItemSpirit`, `Tags`, `Mods`, `ModType`, `UniqueStashLayout`, `Words`,
+> `UniqueStashTypes`, `FlavourText`, `Flasks`, `ComponentCharges`,
+> `UtilityFlaskBuffs`, `BuffDefinitions`, `Stats`, `ItemInherentSkills`,
+> `SkillGems`, `GemEffects`, `GrantedEffects`, `ActiveSkills`,
+> `ItemExperiencePerLevel`, and the stat descriptions
+> (`data/statdescriptions/utility_flask_buff_stat_descriptions.csd` and the
+> `stat_descriptions.csd` it includes) for a charm's effect. A
 > `createCdnSource` reads each from `tablesDir` on demand, so all of them must
 > be decoded - a missing table throws when the build reaches it.
 > `GGPK_COLUMNS` lists them with the columns the extractor reads: give it to

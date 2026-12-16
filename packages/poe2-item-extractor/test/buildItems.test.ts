@@ -151,6 +151,8 @@ describe('buildItems', () => {
       armour: null, // a weapon has no ArmourTypes/ShieldTypes row
       weapon: { damageMin: 12, damageMax: 21, critical: 500, attackTime: 1450, rangeMax: 13, reloadTime: 0 },
       spirit: 0,
+      flask: null,
+      grantedSkills: [],
       dropLevel: 12,
       flavourText: null,
       modDomain: 'Item',
@@ -334,6 +336,8 @@ describe('buildItems - uniques', () => {
       armour: null, // uniques carry no base link, so no defensive stats
       weapon: null, // ... no weapon stats either
       spirit: 0,
+      flask: null,
+      grantedSkills: [],
       dropLevel: 0,
       // Joined via the `_a`-stripped ItemVisualIdentity id, split into lines.
       flavourText: ['A blade of fire.', 'Forged in endless war.'],

@@ -6,6 +6,11 @@
 
 import type { GgpkSource } from '@poe2-toolkit/ggpk';
 
+import { buildFlasks } from './buildFlasks.js';
+import type { ItemFlask } from './buildFlasks.js';
+import { buildGrantedSkills } from './buildGrantedSkills.js';
+import type { ItemGrantedSkill } from './buildGrantedSkills.js';
+
 export interface ItemReq {
   str: number;
   dex: number;
@@ -48,6 +53,10 @@ export interface Item {
   weapon: ItemWeapon | null;
   /** Non-zero only on sceptre bases; `0` on a unique means *not populated*. */
   spirit: number;
+  /** A flask's or a charm's recovery, duration, charges and a charm's effect; `null` on any other base and on a unique. */
+  flask: ItemFlask | null;
+  /** The skills the base grants (`ItemInherentSkills`): a sceptre's, a staff's, a wand's. Empty on any other and on a unique. */
+  grantedSkills: ItemGrantedSkill[];
   /** `0` on a unique means *not populated*, real bases start at 1. */
   dropLevel: number;
   flavourText: string[] | null;
@@ -195,7 +204,27 @@ interface BaseItemTypeRow {
 
 interface ItemClassRow { Id?: string; ItemClassCategory?: number | null }
 interface ItemClassCategoryRow { Text?: string }
-interface ModRow { Id?: string }
+interface ModRow { Id?: string; ModType?: number | null }
+interface ModTypeRow { Name?: string }
+
+/**
+ * The charm slots every belt has. The game's data gives most belts no charm slot implicit (`BaseItemTypes.Implicit_Mods`
+ * of a Heavy Belt lists only its stun threshold), though the game shows one ("Has 2 Charm Slots"): it rolls on the item.
+ * Path of Building gives every belt without one this mod, the widest roll (`Export/Scripts/bases.lua`); so does this.
+ */
+const BELT_CHARM_SLOTS = 'BeltImplicitCharmSlots3';
+
+/** The `ModType` of a charm slot implicit, by which a belt that has one is told. */
+const CHARM_SLOTS_TYPE = 'CharmSlots';
+
+/** A base's implicit mods, as `Mods.Id`, a belt's charm slots added where its data has none ({@link BELT_CHARM_SLOTS}). */
+function implicitsOf(base: BaseItemTypeRow, classId: string | null, Mods: ModRow[], ModType: ModTypeRow[]): string[] {
+  const rows = (base.Implicit_Mods ?? []).flatMap((index) => Mods[index] ?? []);
+  const ids = rows.flatMap((mod) => (typeof mod.Id === 'string' ? [mod.Id] : []));
+  const hasCharmSlots = rows.some((mod) => mod.ModType != null && ModType[mod.ModType]?.Name === CHARM_SLOTS_TYPE);
+
+  return classId === 'Belt' && !hasCharmSlots && Mods.some((mod) => mod.Id === BELT_CHARM_SLOTS) ? [BELT_CHARM_SLOTS, ...ids] : ids;
+}
 interface TagRow { Id?: string }
 interface ItemVisualIdentityRow { Id?: string; DDSFile?: string; AOFile?: string }
 interface AttributeRequirementRow { BaseItemType?: number | null; ReqStr?: number; ReqDex?: number; ReqInt?: number }
@@ -324,6 +353,7 @@ export async function buildItems(source: GgpkSource): Promise<ItemData> {
   const Tags = (await source.table('Tags')) as TagRow[];
   const ItemClassCategories = (await source.table('ItemClassCategories')) as ItemClassCategoryRow[];
   const Mods = (await source.table('Mods')) as ModRow[];
+  const ModType = (await source.table('ModType')) as ModTypeRow[];
 
   const reqByBaseIndex = new Map<number, AttributeRequirementRow>();
 
@@ -333,6 +363,8 @@ export async function buildItems(source: GgpkSource): Promise<ItemData> {
     }
   }
 
+  const flaskByBase = await buildFlasks(source);
+  const skillsByBase = await buildGrantedSkills(source);
   const armourByBase = armourByBaseIndex(ArmourTypes, ShieldTypes);
   const weaponByBase = weaponByBaseIndex(WeaponTypes);
   const spiritByBase = spiritByBaseIndex(ItemSpirit);
@@ -374,15 +406,13 @@ export async function buildItems(source: GgpkSource): Promise<ItemData> {
       armour: armourByBase.get(baseIndex) ?? null,
       weapon: weaponByBase.get(baseIndex) ?? null,
       spirit: spiritByBase.get(baseIndex) ?? 0,
+      flask: flaskByBase.get(baseIndex) ?? null,
+      grantedSkills: skillsByBase.get(baseIndex) ?? [],
       dropLevel: base.DropLevel ?? 0,
       flavourText: null,
       modDomain: modDomainName(base.ModDomain),
       tags: effectiveTags(base.Tags ?? [], classId, Tags),
-      implicits: (base.Implicit_Mods ?? []).flatMap((index) => {
-        const id = Mods[index]?.Id;
-
-        return typeof id === 'string' ? [id] : [];
-      }),
+      implicits: implicitsOf(base, classId, Mods, ModType),
     };
   });
 
@@ -448,6 +478,8 @@ async function addUniques(
       armour: null,
       weapon: null,
       spirit: 0,
+      flask: null,
+      grantedSkills: [],
       dropLevel: 0,
       flavourText,
       modDomain: null,

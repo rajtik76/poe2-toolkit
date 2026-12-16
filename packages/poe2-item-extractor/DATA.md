@@ -136,6 +136,49 @@ keeps each as its `Mods.Id`, the key `@poe2-toolkit/mod-extractor` files the
 mod under, so the lines come from there (811 bases have one or more in
 1.0.0.3.3). A unique has none here: it has no base link.
 
+A belt is the exception. The game shows every belt's charm slots among its
+implicits ("Has 2 Charm Slots" on a Heavy Belt, "Has 1 Charm Slot" on a
+Rawhide Belt), but only four belts list a charm slot mod
+(`BeltImplicitCharmSlots1`, Stalking Belt and three more); the others' rows,
+their `.it` files on the CDN and every table checked hold no count. The count
+rolls on the item. The extractor adds `BeltImplicitCharmSlots3` (1 to 3)
+first to a belt without a mod of `ModType` `CharmSlots`, as Path of Building
+does (`Export/Scripts/bases.lua`).
+
+### Flasks and charms
+
+`Flasks` has a row per flask and charm base (`BaseItemType`, a row index):
+`Type` 1 life, 2 mana, 3 charm; `LifePerUse`, `ManaPerUse`; `RecoveryTime`,
+the recovery time or a charm's duration in tenths of a second (`RecoveryTime2`
+is the same on every row); `UtilityBuff`, a charm's rows of
+`UtilityFlaskBuffs`. `ComponentCharges` joins by `BaseItemTypesKey`, the base's
+`Id` as a string, not a row index: `PerCharge` (charges a use takes) and
+`MaxCharges`. A charm's effect is `UtilityFlaskBuffs.BuffDefinition` ->
+`BuffDefinitions.GrantedStats`, valued by `UtilityFlaskBuffs.StatValues`, and
+its `GrantedFlags` at 1, written through
+`utility_flask_buff_stat_descriptions.csd`, which includes
+`stat_descriptions.csd`: "Grants Immunity to Freeze" (the common file words it
+"Immune to Freeze"; the game's charm tooltip shows the first), "+25% to Fire
+Resistance". `BuffDefinitions.Description` is not the
+tooltip's line. What sets a charm off ("Used when you become Frozen") is its
+implicit mod. Lesser Life Flask: 50 life, 3 seconds, 10 of 60 charges; Ruby
+Charm: 4 seconds, 20 of 40 charges, +25% to Fire Resistance.
+
+### Granted skills
+
+`ItemInherentSkills` (`BaseItemType`, `SkillsGranted` -> `SkillGems`): the
+skills of sceptres, staves, wands, trap tools and three amulets, which list
+many and grant one. The name a tooltip shows is the gem's first effect's
+active skill: `SkillGems.GemEffects[0]` -> `GemEffects.GrantedEffect` ->
+`GrantedEffects.ActiveSkill` -> `ActiveSkills.DisplayedName` ("Skeletal Warrior
+Minion"; the gem's own name is "Skeletal Warrior"), its icon
+`ActiveSkills.Icon_DDSFile`. The gem's levels are its `ItemExperiencePerLevel`
+rows. The level an item grants it at is in no table. A shield's, a buckler's,
+a sword's, a spear's and a trap's skill ("Grants Skill: Raise Shield") is an
+implicit mod without stats, linked to its skill by `CharacterSkillDisplayMods`
+(`Mod`, `SkillGem`, `OffHandOnly`), columns dat-schema leaves unnamed until
+poe-tool-dev/dat-schema#272.
+
 ### Tags
 
 `BaseItemTypes.Tags` holds only the tags *specific* to the base: `str_armour`,

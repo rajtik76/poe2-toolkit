@@ -9,6 +9,10 @@ import type { ItemData } from './buildItems.js';
 
 export { buildItems } from './buildItems.js';
 export type { ItemData, Item, ItemReq, ItemArmour, ItemWeapon } from './buildItems.js';
+export { buildFlasks } from './buildFlasks.js';
+export type { ItemFlask, ItemFlaskBuff } from './buildFlasks.js';
+export { buildGrantedSkills } from './buildGrantedSkills.js';
+export type { ItemGrantedSkill } from './buildGrantedSkills.js';
 
 export { buildItemIcons } from './buildIcons.js';
 export type { ItemIconsResult } from './buildIcons.js';
