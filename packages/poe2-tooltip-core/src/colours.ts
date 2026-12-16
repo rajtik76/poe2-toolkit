@@ -56,4 +56,26 @@ export const TOOLTIP_COLOURS = {
    * the game's screenshots, the markup colour `bracketvalues`.
    */
   panelSkill: 'bracketvalues',
+  /** An item's class line and the labels of its rows ("Armour: ", "Requires: "). */
+  itemLabel: 'default',
+  /** The value of an item's row that no mod or quality changes, and what follows "Requires: ". */
+  itemValue: 'valuedefault',
+  /** A requirement the character does not meet. */
+  itemUnmet: 'unmet',
+  /** The value of an item's row that a mod or its quality changes, and its quality. */
+  itemAugmented: 'augmented',
+  /** An item's implicit and explicit mod lines. */
+  itemMods: 'magic',
+  /** The lines of the augments socketed in an item. */
+  itemAugments: 'enchanted',
+  /** An item's "Corrupted". */
+  itemCorrupted: 'corrupted',
+  /** A unique's flavour text, in italics. */
+  itemFlavour: 'unique',
+  /** A weapon's fire, cold and lightning damage, each in its element's colour. */
+  itemFire: 'fire',
+  itemCold: 'cold',
+  itemLightning: 'lightning',
+  /** A weapon's chaos damage. */
+  itemChaos: 'chaos',
 } as const;

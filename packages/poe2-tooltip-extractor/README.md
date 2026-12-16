@@ -90,10 +90,11 @@ interface TooltipData {
   `@poe2-toolkit/ggpk`: `Art/2DArt/UIImages/InGame/NotablePassiveHeaderLeft.png`.
   A sprite the patch cannot serve is skipped and counted in `report.missing`.
 
-- **`strings`** are the game's UI texts a gem's and an augment's tooltip read, from
+- **`strings`** are the game's UI texts a gem's, an augment's and an item's tooltip read, from
   `ClientStrings`, keyed by `Id`: only the rows `TOOLTIP_STRINGS` of
   tooltip-core names (row labels such as `"Cooldown Time"`, value templates such
-  as `"{0}s ({1} uses)"`, the line on how a gem is used). Line breaks come out as
+  as `"{0}s ({1} uses)"`, the line on how a gem is used, an item's
+  `"[Evasion|Evasion Rating]"` and `"Cold Damage"`). Line breaks come out as
   `\n`.
 - **`images`** are the game's inline images, the `MarkupImages` block of
   `uisettings.xml`: the sprite a text's `<<mark>>` draws
@@ -106,7 +107,7 @@ interface TooltipData {
   a two-line one (`headerDouble`, a rare's name over its base), whether the
   title takes two lines (`doubleLine`), the line between sections
   (`separator`) and the frame's colour (`colour`, `#rrggbb`, the item name's).
-  An augment's tooltip is drawn in `Currency`. `icons` holds every sprite as a
+  An augment's tooltip is drawn in `Currency`, an item's in its rarity's. `icons` holds every sprite as a
   PNG. A frame whose art the patch's UI image index lacks is left out: two rows
   name PoE1 headers PoE2 does not ship (`DivinationCard`,
   `RunicSupporterFoil`), so `frames` has 15 of the 17 rows and no sprite of a

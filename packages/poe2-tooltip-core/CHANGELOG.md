@@ -4,6 +4,44 @@ All notable changes to `@poe2-toolkit/tooltip-core` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- Item tooltips (#40): `buildTooltip({ kind: 'item', name, item, mods,
+  descriptions?, rarity?, title?, flavourText?, quality?, corrupted?, character?,
+  implicits?, explicits?, augments?, augmentSlots? })` lays out an item's
+  tooltip as the game does (checked against its tooltips): the rarity's frame
+  (`RARITY_FRAMES`), a rare's or a unique's name over its base in the two-line
+  header (`Tooltip.subtitle`), a magic item named from its affixes; the class
+  line, the quality and the properties; the requirements, a number above the
+  character's in red; the socketed augments' lines; the implicits;
+  the explicits; "Corrupted"; a unique's flavour text. Rolled mods are summed
+  by stat and written through mod-extractor's stat descriptions, a mod without
+  values shows its range. The inputs are `ItemTooltipInput`, `TooltipItem`
+  (item-extractor's `Item` fits it), `TooltipMod` (mod-extractor's `Mod` fits
+  it), `TooltipItemMod`, `TooltipItemAugment` and `TooltipRarity`.
+- `itemProperties(input)`: an item's damage, critical hit chance, attack rate,
+  reload time, block, defences, spirit and requirements, with its local mods,
+  its socketed augments' stats and its quality applied as Path of Building
+  applies them, each marked where they change it (`ItemProperties`, `ItemValue`,
+  `ItemDamage`, `ItemElement`, `ItemPropertiesInput`).
+- `TOOLTIP_STRINGS`: the game texts an item's tooltip reads (`itemQuality`,
+  `physicalDamage`, `fireDamage`, `coldDamage`, `lightningDamage`,
+  `chaosDamage`, `damageRange`, `weaponCritChance`, `attacksPerSecond`,
+  `reloadTime`, `blockChance`, `armour`, `evasion`, `energyShield`, `ward`,
+  `spiritValue`, `percentage`, `strength`, `dexterity`, `intelligence`,
+  `corrupted`).
+- `TooltipAugment.effectStats` and `bondedStats`: what an item applies of a
+  socketed augment, as rune-extractor gives them.
+- An item's socketed augments are written as the game writes them: without
+  their slot, the stats of all of them summed by stat through the stat
+  descriptions, the bonded ones after "Bonded:". `descriptions` takes several
+  sets (`[mods, runes]`).
+- `TOOLTIP_COLOURS.item*`: the colours of an item's parts.
+- Depends on `@poe2-toolkit/ggpk` for its browser-safe stat renderer
+  (`@poe2-toolkit/ggpk/stat-descriptions`).
+
 ## [0.5.2] - 2026-12-16
 
 ### Fixed

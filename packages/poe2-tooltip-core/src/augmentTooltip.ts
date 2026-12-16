@@ -8,6 +8,7 @@
 
 import { TOOLTIP_COLOURS } from './colours.js';
 import { markupInline, markupLines } from './markup.js';
+import { labelledRow } from './rows.js';
 import { clientString } from './strings.js';
 import type { AugmentSocket, Line, Tooltip, TooltipAugment, TooltipData } from './types.js';
 
@@ -33,9 +34,48 @@ function slotOf(line: string, data: TooltipData): string | null {
   return colon === -1 ? null : shown.slice(0, colon);
 }
 
+/**
+ * An augment's lines in an item's socket: given the item's slots, those for the item only (a line with no slot always
+ * shows), every line without them; with `bonded`, the bonded lines under them, each after the game's "Bonded:" label,
+ * as an item shows its socketed augment's. Without `withSlot`, each line without its slot ("+14% to Fire Resistance").
+ */
+export function socketedLines(
+  augment: TooltipAugment,
+  slots: readonly string[] | null,
+  bonded: boolean,
+  data: TooltipData,
+  withSlot = true,
+): string[] {
+  const wanted = slots === null ? null : new Set(slots);
+  const shown = (lines: string[]): string[] =>
+    lines.flatMap((line) => {
+      const slot = slotOf(line, data);
+
+      if (slot !== null && wanted !== null && !wanted.has(slot)) {
+        return [];
+      }
+
+      // A slot has no ": " of its own, so the first one in the line ends it, links and all.
+      return [withSlot || slot === null ? line : line.slice(line.indexOf(': ') + 2)];
+    });
+
+  return [
+    ...shown(augment.effectsMarkup ?? augment.effects),
+    ...(bonded ? shown(augment.bondedMarkup ?? augment.bonded).map((line) => `${clientString('bonded', data)} ${line}`) : []),
+  ];
+}
+
+/** The stats of `entries` (an augment's `effectStats` or `bondedStats`) an item of `slots` takes, as {@link socketedLines} keeps the lines. */
+export function slotStats(
+  entries: readonly { slot: string; stats: { stat: string; value: number }[] }[],
+  slots: readonly string[] | null,
+): { stat: string; value: number }[] {
+  return entries.filter(({ slot }) => slot === '' || slots === null || slots.includes(slot)).flatMap((entry) => entry.stats);
+}
+
 /** "Label: value", the label in the label colour, the value in the value colour. */
 function labelled(label: string, value: string, data: TooltipData): Line {
-  return [...markupInline(label, TOOLTIP_COLOURS.augmentLabel, data), ...markupInline(value, TOOLTIP_COLOURS.augmentValue, data)];
+  return labelledRow(label, value, TOOLTIP_COLOURS.augmentLabel, TOOLTIP_COLOURS.augmentValue, data);
 }
 
 /**
@@ -69,14 +109,6 @@ export function augmentTooltip({ name, augment, socketed = false, bonded = false
     throw new Error(`augment "${name}" is from before rune-extractor 1.3.0: it has no ${lacking.join(', ')}`);
   }
 
-  const slots = typeof socketed === 'object' ? new Set(socketed.slots) : null;
-  // In a socket of an item whose slots are known, the lines for that item only.
-  const forItem = (line: string): boolean => {
-    const slot = slots === null ? null : slotOf(line, data);
-
-    return slot === null || slots!.has(slot);
-  };
-
   const type = augment.typeMarkup ?? augment.type;
   const description = socketed ? null : descriptionOf(augment, data);
   const italic = { italic: true } as const;
@@ -91,11 +123,8 @@ export function augmentTooltip({ name, augment, socketed = false, bonded = false
       ? [labelled(clientString('requires', data), `${clientString('level', data)} ${augment.levelRequirement}`, data)]
       : [],
     augment.socketBound ? [markupInline(clientString('socketBound', data), TOOLTIP_COLOURS.augmentSocketBound, data)] : [],
-    [
-      ...(augment.effectsMarkup ?? augment.effects).filter(forItem),
-      // Under the effects, each line after the game's label, as an item shows its socketed augment's.
-      ...(bonded ? (augment.bondedMarkup ?? augment.bonded).filter(forItem).map((line) => `${clientString('bonded', data)} ${line}`) : []),
-    ].flatMap((effect) => markupLines(effect, TOOLTIP_COLOURS.augmentEffects, data)),
+    socketedLines(augment, typeof socketed === 'object' ? socketed.slots : null, bonded, data)
+      .flatMap((effect) => markupLines(effect, TOOLTIP_COLOURS.augmentEffects, data)),
     augment.flavourText ? markupLines(augment.flavourText, TOOLTIP_COLOURS.augmentFlavour, data, italic) : [],
     description !== null ? markupLines(description, TOOLTIP_COLOURS.augmentDescription, data, italic) : [],
   ];

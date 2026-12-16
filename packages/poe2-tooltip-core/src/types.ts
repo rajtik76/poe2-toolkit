@@ -1,3 +1,4 @@
+import type { StatDescriptions } from '@poe2-toolkit/ggpk/stat-descriptions';
 import type { NodeKindFlags, TreeNode } from '@poe2-toolkit/tree-core';
 
 /** What every tooltip is built from: the output of `@poe2-toolkit/tooltip-extractor`. */
@@ -291,8 +292,104 @@ export type TooltipInput =
    * game shows only on the item it is socketed in: for a planner's list of augments to pick from.
    */
   | { kind: 'augment'; name: string; augment: TooltipAugment; socketed?: boolean | AugmentSocket; bonded?: boolean }
+  /** An item: a base or a unique from `@poe2-toolkit/item-extractor`, its rarity, its mods and their rolls. */
+  | ({ kind: 'item' } & ItemTooltipInput)
   /** A keyword popup, by the key a {@link Span.keyword} carries. */
   | { kind: 'keyword'; id: string };
+
+/** An item's rarity: the frame its tooltip is drawn in (`ItemFrameType` `Normal`, `Magic`, `Rare`, `Unique`). */
+export type TooltipRarity = 'normal' | 'magic' | 'rare' | 'unique';
+
+/**
+ * What an item's tooltip is built from: the `kind: 'item'` input of `buildTooltip`. The item comes from
+ * `@poe2-toolkit/item-extractor` by its key, its mods from `@poe2-toolkit/mod-extractor` by theirs.
+ */
+export interface ItemTooltipInput {
+  /** The item's key in item-extractor's data: a base's type line ("Iron Ring") or a unique's name. */
+  name: string;
+  item: TooltipItem;
+  /** mod-extractor's data: the mods `implicits` and `explicits` name are looked up here. */
+  mods: Readonly<Record<string, TooltipMod>>;
+  /**
+   * mod-extractor's `descriptions`, and rune-extractor's for the socketed augments (`[mods, runes]`): what renders a mod
+   * at the values it rolled, summed with the item's other mods of the
+   * same stat. Needed when a mod is given its values.
+   */
+  descriptions?: StatDescriptions | readonly StatDescriptions[];
+  /** The frame it is drawn in; the item's own (`normal` for a base, `unique`) when unset. */
+  rarity?: TooltipRarity;
+  /**
+   * The item's own name: a rare's or a unique's ("Doom Visage"), shown over its base; a magic item's full name. A magic
+   * item without one is named from its affixes, as the game names it ("Hale Iron Ring of the Fox"). For a unique whose
+   * base is known, give the base as `name` and `item` and the unique's name here; without one, give the unique's entry.
+   */
+  title?: string;
+  /** The flavour text; the item's own (`item.flavourText`) when unset: a unique's, for a unique given by its base. */
+  flavourText?: readonly string[] | null;
+  /** The quality in percent: its line, and the defences or physical damage it raises. */
+  quality?: number;
+  corrupted?: boolean;
+  /** The character's level and attributes: a requirement above them is drawn in the game's red. */
+  character?: { level: number; str: number; dex: number; int: number };
+  /** The implicit mods; the base's own (`item.implicits`), at their whole range, when unset. */
+  implicits?: readonly TooltipItemMod[];
+  explicits?: readonly TooltipItemMod[];
+  /**
+   * The augments socketed in it: their lines for the item's slots, under the requirements, and their stats (rune-extractor's
+   * `effectStats`) applied to its properties, as the game applies them.
+   */
+  augments?: readonly TooltipItemAugment[];
+  /**
+   * The item's slots as the augments' lines name them (`AugmentSocket.slots`): only their lines show. Without it, every
+   * line of a socketed augment shows.
+   */
+  augmentSlots?: readonly string[];
+}
+
+/** A mod on an item: its key in {@link ItemTooltipInput.mods}, alone (its whole range shows) or with its rolled values. */
+export type TooltipItemMod = string | { id: string; values?: readonly number[] };
+
+/** An augment in an item's socket; `bonded` adds its bonded lines, as the game shows them for a character who has them. */
+export interface TooltipItemAugment {
+  augment: TooltipAugment;
+  bonded?: boolean;
+}
+
+/**
+ * What an item's tooltip reads of `Item` from `@poe2-toolkit/item-extractor`: a whole `Item` fits. The fields are
+ * spelled out here so this package needs no extractor to build with.
+ */
+export interface TooltipItem {
+  rarity: 'normal' | 'unique';
+  /** The item class as the tooltip's first line names it; absent or `null` shows none. */
+  classLabel?: string | null;
+  classLabelMarkup?: string;
+  req: { str: number; dex: number; int: number };
+  armour: { armour: number; evasion: number; energyShield: number; ward: number; block: number } | null;
+  /** In GGPK units: crit chance x 100, attack and reload time in milliseconds. */
+  weapon: { damageMin: number; damageMax: number; critical: number; attackTime: number; reloadTime: number } | null;
+  spirit: number;
+  dropLevel: number;
+  flavourText: string[] | null;
+  implicits?: string[];
+}
+
+/**
+ * What an item's tooltip reads of `Mod` from `@poe2-toolkit/mod-extractor`: a whole `Mod` fits. The fields are spelled
+ * out here so this package needs no extractor to build with.
+ */
+export interface TooltipMod {
+  /** The affix's name ("Hale", "of the Fox"), which names a magic item. */
+  name: string | null;
+  /** `Prefix` and `Suffix` name a magic item. */
+  generationType: string;
+  /** Its level: a mod raises the item's level requirement to four fifths of it. */
+  level: number;
+  stats: string[];
+  statsMarkup?: string[];
+  /** One value per roll is what a rolled mod is given, on the scale of `min` and `max`. */
+  rolls: { stat: string; min: number; max: number }[];
+}
 
 /** The socket an augment is shown in: the slots of the item it is in. */
 export interface AugmentSocket {
@@ -320,6 +417,10 @@ export interface TooltipAugment {
   bonded: string[];
   /** As `effectsMarkup`, for `bonded`. */
   bondedMarkup?: string[];
+  /** The stats behind `effects`, one entry per slot, keyed as the lines name it: what an item applies of it. */
+  effectStats?: { slot: string; stats: { stat: string; value: number }[] }[];
+  /** The same behind `bonded`. */
+  bondedStats?: { slot: string; stats: { stat: string; value: number }[] }[];
   /** "Rune", "Soul Core", "Idol", ... */
   type: string | null;
   typeMarkup?: string;

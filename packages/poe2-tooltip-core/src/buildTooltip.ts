@@ -9,6 +9,7 @@ import type { NodeKind } from '@poe2-toolkit/tree-core';
 import { augmentTooltip } from './augmentTooltip.js';
 import { TOOLTIP_COLOURS } from './colours.js';
 import { gemTooltip } from './gemTooltip.js';
+import { itemTooltip } from './itemTooltip.js';
 import { markupLines } from './markup.js';
 import type { PassiveFrame, Tooltip, TooltipData, TooltipInput, TooltipNode } from './types.js';
 
@@ -31,11 +32,12 @@ export const NODE_FRAMES: Readonly<Record<NodeKind, PassiveFrame>> = {
 
 
 /**
- * The tooltip for a passive tree node, a gem, an augment or a keyword popup. A linked word in it carries the key of its popup
+ * The tooltip for a passive tree node, a gem, an augment, an item or a keyword popup. A linked word in it carries the key of its popup
  * ({@link Span.keyword}): `buildTooltip({ kind: 'keyword', id })` builds that one the same way.
  *
  * @throws when a keyword id is not in `data.keywords`, when a gem's or an augment's tooltip needs a game text
- * `data.strings` lacks, or when an augment's needs the currency frame `data.frames` lacks.
+ * `data.strings` lacks, when an augment's or an item's needs a frame `data.frames` lacks, or when an item names a mod
+ * its `mods` lack or gives one values without the `descriptions` to render them.
  */
 export function buildTooltip(input: TooltipInput, data: TooltipData): Tooltip {
   switch (input.kind) {
@@ -45,6 +47,8 @@ export function buildTooltip(input: TooltipInput, data: TooltipData): Tooltip {
       return gemTooltip(input, data);
     case 'augment':
       return augmentTooltip(input, data);
+    case 'item':
+      return itemTooltip(input, data);
     default:
       return keywordTooltip(input.id, data);
   }

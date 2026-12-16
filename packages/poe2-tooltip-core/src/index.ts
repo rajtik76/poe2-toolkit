@@ -6,6 +6,7 @@ export type {
   GemArt,
   HeaderArt,
   ItemFrame,
+  ItemTooltipInput,
   Keyword,
   Line,
   PassiveFrame,
@@ -21,10 +22,15 @@ export type {
   TooltipGemScaling,
   TooltipGrantedSkill,
   TooltipInput,
+  TooltipItem,
+  TooltipItemAugment,
+  TooltipItemMod,
+  TooltipMod,
   TooltipNode,
   TooltipPanel,
   TooltipPanelRow,
   TooltipRangeNumber,
+  TooltipRarity,
   TooltipSkill,
   TooltipSkillLevel,
   TooltipSkillRange,
@@ -37,6 +43,9 @@ export type {
 export type { TooltipString } from './strings.js';
 
 export { buildTooltip, NODE_FRAMES } from './buildTooltip.js';
+export { RARITY_FRAMES } from './itemTooltip.js';
+export { itemProperties } from './itemProperties.js';
+export type { ItemDamage, ItemElement, ItemProperties, ItemPropertiesInput, ItemValue } from './itemProperties.js';
 export { TOOLTIP_COLOURS } from './colours.js';
 export { markupInline, markupLines } from './markup.js';
 export { clientString, hasClientString, TOOLTIP_STRINGS } from './strings.js';

@@ -4,6 +4,16 @@ All notable changes to `@poe2-toolkit/tooltip-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `strings` hold the game texts an item's tooltip reads (#40): its row
+  labels ("[Physical] Damage", "Cold Damage", "[Evasion|Evasion Rating]",
+  ...), the damage range and percentage templates, the short
+  attribute names and "[Corrupted]", as tooltip-core's `TOOLTIP_STRINGS`
+  names them.
+
 ## [0.6.0] - 2026-12-15
 
 ### Added

@@ -1,7 +1,8 @@
 import type { TreeNode } from '@poe2-toolkit/tree-core';
 
 import type {
-  TooltipAugment, TooltipData, TooltipGem, TooltipGemScaling, TooltipGrantedSkill, TooltipSkillLevel, TooltipSkillRange,
+  TooltipAugment, TooltipData, TooltipGem, TooltipGemScaling, TooltipGrantedSkill, TooltipItem, TooltipMod, TooltipSkillLevel,
+  TooltipSkillRange,
 } from '../src/index.js';
 
 const header = (kind: string) => ({ left: `${kind}-left`, middle: `${kind}-middle`, right: `${kind}-right` });
@@ -44,6 +45,10 @@ export const DATA: TooltipData = {
       separator: 'currency-sep',
       colour: '#aa9e82',
     },
+    Normal: { header: header('normal'), headerDouble: header('normal'), doubleLine: false, separator: 'normal-sep', colour: '#c8c8c8' },
+    Magic: { header: header('magic'), headerDouble: header('magic'), doubleLine: false, separator: 'magic-sep', colour: '#7b97ff' },
+    Rare: { header: header('rare-single'), headerDouble: header('rare'), doubleLine: true, separator: 'rare-sep', colour: '#ffe157' },
+    Unique: { header: header('unique-single'), headerDouble: header('unique'), doubleLine: true, separator: 'unique-sep', colour: '#f16b22' },
   },
   // The rows of ClientStrings the gem tooltip reads, as the game words them.
   strings: {
@@ -82,8 +87,68 @@ export const DATA: TooltipData = {
     ItemDisplayShamanOnly: '[ShamanOnlyMods|Bonded]:',
     SupportGemUtilityPopupTitle: 'Supportable Skills',
     UnsupportableSkills: 'Unsupportable Skills',
+    Quality: '[Quality]',
+    ItemDisplayWeaponPhysicalDamage: '[Physical] Damage',
+    ItemDisplayWeaponFireDamage: 'Fire Damage',
+    ItemDisplayWeaponColdDamage: 'Cold Damage',
+    ItemDisplayWeaponLightningDamage: 'Lightning Damage',
+    ItemDisplayWeaponChaosDamage: '[Chaos] Damage',
+    ItemDisplayWeaponDamageRange: '{0}-{1}',
+    ItemDisplayWeaponCriticalStrikeChance: '[Critical|Critical Hit] Chance',
+    ItemDisplayWeaponAttacksPerSecond: 'Attacks per Second',
+    ItemDisplayWeaponReloadTime: '[Reload] Time',
+    ItemDisplayShieldBlockChance: '[Block] chance',
+    ItemDisplayArmourArmour: '[Armour]',
+    ItemDisplayArmourEvasionRating: '[Evasion|Evasion Rating]',
+    ItemDisplayArmourEnergyShield: '[EnergyShield|Energy Shield]',
+    ItemDisplayArmourWard: '[Ward|Runic Ward]',
+    ItemDisplaySpiritValue: '[Spirit]',
+    Percentage: '{0}%',
+    StrengthShort: '[Strength|Str]',
+    DexterityShort: '[Dexterity|Dex]',
+    IntelligenceShort: '[Intelligence|Int]',
+    ItemPopupCorrupted: '[Corrupted]',
   },
 };
+
+/** A stat description file for the item mods below, as mod-extractor's `descriptions` holds it. */
+export const DESCRIPTIONS = {
+  blocks: [
+    { stats: ['base_maximum_life'], lines: ['# "{0:+d} to maximum Life"'], order: 10 },
+    { stats: ['local_physical_damage_+%'], lines: ['# "{0}% increased [Physical] Damage"'], order: 20 },
+    { stats: ['local_minimum_added_fire_damage', 'local_maximum_added_fire_damage'], lines: ['# # "Adds {0} to {1} [Fire] Damage"'], order: 30 },
+    { stats: ['local_attack_speed_+%'], lines: ['# "{0}% increased Attack Speed"'], order: 40 },
+    { stats: ['local_weapon_implicit_hidden_%_base_damage_is_cold'], lines: [], order: 50 },
+  ],
+  stats: {
+    base_maximum_life: 0,
+    'local_physical_damage_+%': 1,
+    local_minimum_added_fire_damage: 2,
+    local_maximum_added_fire_damage: 2,
+    'local_attack_speed_+%': 3,
+    'local_weapon_implicit_hidden_%_base_damage_is_cold': 4,
+  },
+};
+
+/** rune-extractor's descriptions: stats no mod above rolls, picked from the same file. */
+export const RUNE_DESCRIPTIONS = {
+  blocks: [
+    { stats: ['base_fire_damage_resistance_%'], lines: ['# "{0:+d}% to [Fire] Resistance"'], order: 15 },
+    { stats: ['base_maximum_mana'], lines: ['# "{0:+d} to maximum Mana"'], order: 12 },
+  ],
+  stats: { 'base_fire_damage_resistance_%': 0, base_maximum_mana: 1 },
+};
+
+export function item(extra: Partial<TooltipItem> = {}): TooltipItem {
+  return { rarity: 'normal', req: { str: 0, dex: 0, int: 0 }, armour: null, weapon: null, spirit: 0, dropLevel: 1, flavourText: null, ...extra };
+}
+
+/** A mod rolling `rolls`: `[stat, min, max]`. */
+export function mod(rolls: [string, number, number][], extra: Partial<TooltipMod> = {}): TooltipMod {
+  const stats = rolls.map(([stat, min, max]) => `${stat} (${min}-${max})`);
+
+  return { name: null, generationType: 'Prefix', level: 1, stats, rolls: rolls.map(([stat, min, max]) => ({ stat, min, max })), ...extra };
+}
 
 export function augment(extra: Partial<TooltipAugment> = {}): TooltipAugment {
   return {

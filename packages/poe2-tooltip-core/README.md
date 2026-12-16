@@ -5,8 +5,8 @@
 [![ESM only](https://img.shields.io/badge/module-ESM-f7df1e.svg)](#)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 
-The **Path of Exile 2 tooltips** as data. Give it a passive tree node, a gem or
-an augment (a rune, soul core or idol) and get the tooltip the game draws for it: the text, the colour of every run of it, the
+The **Path of Exile 2 tooltips** as data. Give it a passive tree node, a gem,
+an augment (a rune, soul core or idol) or an item and get the tooltip the game draws for it: the text, the colour of every run of it, the
 underlined words and the popups they open, and the art. Framework-agnostic: no
 DOM, no React. [`@poe2-toolkit/tooltip-react`](../poe2-tooltip-react) is one way to
 draw it; any framework can.
@@ -15,7 +15,7 @@ draw it; any framework can.
 and art come from
 [`@poe2-toolkit/tooltip-extractor`](../poe2-tooltip-extractor).
 
-It covers the passive tree, gems and augments. Items come next (#40).
+It covers the passive tree, gems, augments and items.
 
 ## Install
 
@@ -52,7 +52,7 @@ interface Tooltip {
   align: 'left' | 'center';  // the sections: a node's stats left, a keyword popup centred
   // A gem's tooltip fills these too:
   banner?: string;           // the one-image title bar
-  subtitle?: Line;           // the first tag, under the title
+  subtitle?: Line;           // the first tag, under the title; a rare item's base, under its name
   icon?: { image: string; frame: string };
   background?: string;       // the art behind the tooltip
   border?: string;           // the frame round the whole tooltip, drawn in nine slices
@@ -244,6 +244,127 @@ own tooltip it is the toolkit's, as the game never draws it there.
 
 The augment input is spelled out in this package's own type (`TooltipAugment`);
 rune-extractor's `Rune` fits it (a test keeps it so).
+
+### An item
+
+```ts
+import { buildTooltip, itemProperties } from '@poe2-toolkit/tooltip-core';
+
+// item-extractor's data by the item's key; mod-extractor's data; the descriptions of mod- and rune-extractor
+const descriptions = [modBundle.descriptions, runeBundle.descriptions];
+
+buildTooltip({ kind: 'item', name: 'Iron Ring', item: items['Iron Ring'], mods, descriptions }, tooltipData);
+
+buildTooltip({
+  kind: 'item',
+  name: 'Hooded Mask',
+  item: items['Hooded Mask'],
+  mods,
+  descriptions,
+  rarity: 'rare',
+  title: 'Doom Visage',              // a rare's name, shown over its base
+  quality: 20,
+  character: { level: 60, str: 50, dex: 120, int: 40 }, // a requirement above it shows red
+  explicits: [
+    { id: 'LocalIncreasedEvasionRatingPercent1', values: [20] }, // a rolled mod: one value per roll
+    'Strength1',                                                 // a mod alone: its whole range
+  ],
+  augments: [{ augment: runes['Iron Rune'] }],
+  augmentSlots: ['All Equipment', 'Armour', 'Helmets'],
+  corrupted: true,
+}, tooltipData);
+```
+
+An item's tooltip follows the game's layout, checked against the game's
+tooltips of normal, magic, rare and unique weapons, armour, a shield, a
+sceptre and belts, a separator between the groups:
+
+- the header in the rarity's frame (`ItemFrameType` `Normal`, `Magic`, `Rare`,
+  `Unique`): a rare's or a unique's name (`title`) over its base in the
+  two-line header (`subtitle`); a magic item without a `title` is named from
+  its affixes, prefixes, the base, suffixes ("Hale Iron Ring of the Fox", from
+  mod-extractor's `name`), as the game names it. item-extractor has no base
+  for a unique: one whose base the caller knows is given by its base (`name`,
+  `item`), with its own name as `title` and its `flavourText`; without one,
+  by its own entry, its name alone;
+- the class line (item-extractor's `classLabel`, linked), "Quality: +20%",
+  then the properties: physical damage, a row per element in its colour
+  ("Cold Damage: 101-142"), chaos damage, critical hit chance, attacks per
+  second and a crossbow's reload time; block chance, armour, evasion rating,
+  energy shield and runic ward; spirit. A value a mod, an augment or the
+  quality changes is drawn in the game's `augmented` colour;
+- "Requires: Level 54, 68 Str, 20 Int": the label grey, the rest white, a
+  number above the `character`'s in the game's red (`unmet`);
+- the socketed augments' lines for the item's slots (as an augment's
+  `socketed: { slots }` keeps them), as the game writes them on an item:
+  without their slot, the stats of all of them summed by stat (two Greater
+  Iron Runes in a body armour are one "36% increased Armour, Evasion and
+  Energy Shield"), the bonded ones with `bonded` after "Bonded:". Where that
+  cannot be written (no descriptions, an augment of an older rune-extractor
+  without `effectStats`, a stat the descriptions lack), each augment's own
+  lines, without their slot;
+- the implicit mods: the base's own (`item.implicits`) when the input names
+  none;
+- the explicit mods;
+- "Corrupted";
+- a unique's flavour text.
+
+**Mods.** A mod is named by its key in `mods`, alone or with the values it
+rolled, one per roll on the scale of mod-extractor's `rolls`. The rolled mods
+of a group are summed by stat and written through the game's stat descriptions,
+as the game writes an item's mods: two mods of maximum life make one line, and
+the lines come in the order the description file lists them. A mod given no
+values shows its whole range, mod-extractor's `statsMarkup`, after them; one
+with nothing to roll counts at its value; one with no rolls at all (a line of
+text) shows its own line. Values without `descriptions` throw: nothing could
+write them.
+
+**Descriptions.** `descriptions` is mod-extractor's `descriptions`, or several
+sets: `[mods, runes]` with rune-extractor's for the socketed augments, a third
+of whose stats no mod rolls. The sets make one index (`statIndexOf` from
+`@poe2-toolkit/ggpk/stat-descriptions`), the lines in the file's order across
+them; the index of each set is kept, so a tooltip built again costs no parse.
+
+**Properties.** `itemProperties(input)` gives the numbers of those rows alone,
+for a planner that shows them its own way. They apply the item's `local_*`
+stats, as Path of Building does (`Classes/Item.lua`) and the game shows:
+
+- defences: `round((base + flat) x (1 + increased / 100) x (1 + quality / 100))`,
+  the hybrid increases ("Armour and Evasion") added to each defence they name;
+- block: `floor((base + added) x (1 + increased / 100))`, no quality;
+- physical damage: each end `round((base + added) x (1 + increased / 100) x
+  (1 + quality / 100))`; a weapon's hidden implicit gives part of its base
+  damage to an element (a quarterstaff's lightning) or adds to it, as the
+  base's own;
+- elemental and chaos damage: the added damage and the base's hidden share;
+- critical hit chance in percent, attacks per second and reload time, each to
+  two decimals; attack speed speeds reloading too;
+- spirit: `round(base x (1 + increased / 100))`;
+- the level requirement: the base's drop level, raised by each mod to four
+  fifths of its level and by each socketed augment to its own; the attributes
+  changed by the local requirement mods.
+
+Checked against the game: a rare Siege Crossbow with 23% quality, a rune's 40%
+and its mods' 116% increased physical damage and 41 to 67 added gives the
+game's 205-570.
+
+A value differs from the base's (`modified`) when the explicits or the quality
+change it; the implicits are the base's own. A mod given no values changes no
+property, unless it has nothing to roll.
+
+A socketed augment's stats (rune-extractor's `effectStats`, and `bondedStats`
+with `bonded`) for the item's slots apply as the item's own: a rune's 40%
+increased physical damage is in the weapon's damage row, as in the game. An
+augment raises the level requirement to the level it requires.
+
+Not shown, as the game shows none of them in this view: the item level, the
+weapon range, a belt's charm slots as a row (they are its implicit "Has 2
+Charm Slots"). The game's "Grants Skill" line of a sceptre or a shield is not
+drawn yet.
+
+The inputs are spelled out in this package's own types (`TooltipItem`,
+`TooltipMod`); item-extractor's `Item`, mod-extractor's `Mod` and its
+`descriptions` fit them (a test keeps it so).
 
 ### Keyword popups
 
