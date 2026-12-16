@@ -198,6 +198,30 @@ describe('TooltipView for a gem', () => {
     expect(q('.poe2-tooltip__body .poe2-tooltip__line').textContent).toBe('Growth ()');
   });
 
+  it("draws a line's edge labels at its edges, apart from its text", () => {
+    render({
+      ...GEM,
+      sections: [[
+        [
+          { text: 'Prefix', colour: 'default', edge: 'left' },
+          { text: 'T1', colour: 'default', edge: 'right' },
+          { text: '+11(10-14) to maximum Mana', colour: 'magic' },
+        ],
+        [{ text: 'plain', colour: 'magic' }],
+      ]],
+    });
+
+    const [edged, plain] = [...document.querySelectorAll<HTMLElement>('.poe2-tooltip__body .poe2-tooltip__line')];
+
+    expect(edged!.style.position).toBe('relative');
+    expect(q('.poe2-tooltip__edge--left').textContent).toBe('Prefix');
+    expect(q('.poe2-tooltip__edge--left').style.left).toBe('-1.4em');
+    expect(q('.poe2-tooltip__edge--right').textContent).toBe('T1');
+    expect(q('.poe2-tooltip__edge--right').style.right).toBe('-1.4em');
+    expect(edged!.lastElementChild!.textContent).toBe('+11(10-14) to maximum Mana');
+    expect(plain!.style.position).toBe('');
+  });
+
   it('draws no subtitle without one', () => {
     render({ ...GEM, subtitle: undefined, icon: undefined } as unknown as Tooltip);
 

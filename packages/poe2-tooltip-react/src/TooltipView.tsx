@@ -420,9 +420,21 @@ function LineView({ line, data, artUrl, band }: { line: Line; data: TooltipData;
     return <div className="poe2-tooltip__line" style={GAP} />;
   }
 
+  const edges = line.filter((span) => span.edge !== undefined);
+  const style = band ? { ...LINE, ...BAND, backgroundImage: `url("${band}")` } : LINE;
+
   return (
-    <div className="poe2-tooltip__line" style={band ? { ...LINE, ...BAND, backgroundImage: `url("${band}")` } : LINE}>
-      {line.map((span, index) =>
+    <div className="poe2-tooltip__line" style={edges.length > 0 ? { ...style, ...EDGED } : style}>
+      {edges.map((span, index) => (
+        <span
+          key={`edge${index}`}
+          className={`poe2-tooltip__edge poe2-tooltip__edge--${span.edge}`}
+          style={{ ...spanStyle(span, data), ...(span.edge === 'left' ? EDGE_LEFT : EDGE_RIGHT) }}
+        >
+          {span.text}
+        </span>
+      ))}
+      {line.filter((span) => span.edge === undefined).map((span, index) =>
         span.image ? (
           <img key={index} aria-hidden alt="" className="poe2-tooltip__image" src={artUrl(span.image)} style={INLINE_IMAGE} />
         ) : span.keyword ? (
@@ -714,6 +726,24 @@ const INLINE_IMAGE: CSSProperties = { display: 'inline', height: '1em', width: '
 const LINE: CSSProperties = { whiteSpace: 'pre-line' };
 
 const BAND: CSSProperties = { backgroundSize: '100% 100%', backgroundRepeat: 'no-repeat' };
+
+/** A line with labels at its edges (an item's advanced view): they are placed against it. */
+const EDGED: CSSProperties = { position: 'relative' };
+
+/** A label at a line's edge, out in the body's padding, in small type: "Prefix" over the line's top, as the game sets it. */
+const EDGE: CSSProperties = { position: 'absolute', fontSize: '0.6em', lineHeight: 1, whiteSpace: 'nowrap' };
+
+const EDGE_LEFT: CSSProperties = { ...EDGE, left: '-1.4em', top: 0 };
+
+/** A mod's tier ("T1"): in a dark box at the right edge, level with the line. */
+const EDGE_RIGHT: CSSProperties = {
+  ...EDGE,
+  right: '-1.4em',
+  top: '50%',
+  transform: 'translateY(-50%)',
+  padding: '0.2em 0.35em',
+  background: 'var(--poe2-tooltip-edge-background, rgba(0, 0, 0, 0.6))',
+};
 
 /** A tooltip with a one-image header (a gem's) is as wide as its text up to this; its lines wrap after. */
 const BANNER_WIDTH: CSSProperties = { maxWidth: 'var(--poe2-tooltip-max-width, 32em)' };
