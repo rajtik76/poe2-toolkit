@@ -196,7 +196,8 @@ describe('an item tooltip', () => {
       { text: '', colour: 'magic', image: 'Art/Skeleton.dds' },
       { text: ' ', colour: 'magic' },
       { text: 'Grants Skill: ', colour: 'magic' },
-      { text: 'Level 5 Skeletal Warrior Minion', colour: 'magic', underline: true },
+      // The skill links its gem, at the item's level: the game shows the gem's tooltip on it.
+      { text: 'Level 5 Skeletal Warrior Minion', colour: 'magic', underline: true, gem: { key: minion.gem, level: 5 } },
     ]);
     // No icon: the text alone.
     expect(build({ item: item({ grantedSkills: [{ ...minion, icon: null }] }), grantedSkills: [{ gem: minion.gem, level: 1 }] }).sections[0]![0]![0]!.text).toBe('Grants Skill: ');
@@ -214,6 +215,8 @@ describe('an item tooltip', () => {
       text: 'Level (1-20) Chaos Bolt (Max Level 17)',
       colour: 'magic',
       underline: true,
+      // No level: the gem over its levels.
+      gem: { key: 'SkillGemChaosbolt' },
     });
   });
 
@@ -226,6 +229,12 @@ describe('an item tooltip', () => {
     expect(lines(build({ item: sceptre, grantedSkills: [] }))).toEqual([]);
     // A gem the base has not, with a name: the name.
     expect(lines(build({ item: sceptre, grantedSkills: [{ gem: 'SkillGemOther', name: 'Other', level: 3 }] }))).toEqual([['Grants Skill: Level 3 Other']]);
+    // A skill named alone links no gem; one given by its gem links it, whether the base has it or not.
+    const linked = (skills: Parameters<typeof build>[0]['grantedSkills']) =>
+      build({ item: sceptre, grantedSkills: skills! }).sections[0]!.flat().flatMap((span) => (span.gem ? [span.gem] : []));
+
+    expect(linked([{ name: 'Impurity' }])).toEqual([]);
+    expect(linked([{ gem: 'SkillGemOther', name: 'Other', level: 3 }])).toEqual([{ key: 'SkillGemOther', level: 3 }]);
   });
 
   it("shows one of a base's several skills only when the caller names it", () => {

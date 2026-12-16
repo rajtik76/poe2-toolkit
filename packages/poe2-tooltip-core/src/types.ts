@@ -151,6 +151,18 @@ export interface Span {
    * and a mod's tier ("T1"). A renderer that does not know it draws it in the line.
    */
   edge?: 'left' | 'right';
+  /**
+   * The words name a gem's skill (an item's "Grants Skill: Level 5 Skeletal Warrior Minion"): its key in gem-extractor's
+   * data, and its level where the item gives one. The game shows the gem's tooltip on it; a renderer opens it, built
+   * from the gem's data, which only the app has.
+   */
+  gem?: GemLink;
+}
+
+/** A gem a span names: gem-extractor's key, and the level it is at, none for its whole level range. */
+export interface GemLink {
+  key: string;
+  level?: number;
 }
 
 /** One line of a tooltip. An empty line is a gap between paragraphs. */

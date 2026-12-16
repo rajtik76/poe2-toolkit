@@ -4,6 +4,7 @@ export type {
   AnointmentItem,
   AugmentSocket,
   GemArt,
+  GemLink,
   HeaderArt,
   ItemFrame,
   ItemTooltipInput,

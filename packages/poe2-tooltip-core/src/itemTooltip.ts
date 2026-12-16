@@ -357,8 +357,11 @@ function grantedSkillLines(input: ItemTooltipInput, data: TooltipData): Line[] {
         ? clientString('grantedSkillNoLevel', data, clientString('grantedSkillMaxLevel', data, shownName, shown, String(maxLevel)))
         : clientString('grantedSkill', data, shownName, shown);
     const icon: Span[] = skill?.icon ? [{ text: '', colour: TOOLTIP_COLOURS.itemMods, image: skill.icon }, { text: ' ', colour: TOOLTIP_COLOURS.itemMods }] : [];
+    // The underlined skill, as the game shows its gem's tooltip on it: the gem it names, at the item's level if known.
+    const link = gem === undefined ? undefined : { key: gem, ...(level !== undefined && { level }) };
+    const spans = markupInline(text, TOOLTIP_COLOURS.itemMods, data).map((span) => (span.underline && link ? { ...span, gem: link } : span));
 
-    return [[...icon, ...markupInline(text, TOOLTIP_COLOURS.itemMods, data)]];
+    return [[...icon, ...spans]];
   });
 }
 

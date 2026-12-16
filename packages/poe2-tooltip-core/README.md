@@ -319,7 +319,9 @@ sceptre and belts, a separator between the groups:
   one of a base's several (three amulets list many, an item grants one; none
   shows without it), or a unique's skills, which may differ from its base's
   (`{ name: 'Purity of Ice' }`, without an icon where the base has not the
-  skill);
+  skill). The skill's underlined words carry `gem` (`GemLink`: the gem's key
+  and the level given, none over its range), as the game shows the gem's
+  tooltip on them; a skill named alone links none;
 - the implicit mods: the base's own (`item.implicits`) when the input names
   none;
 - the explicit mods;

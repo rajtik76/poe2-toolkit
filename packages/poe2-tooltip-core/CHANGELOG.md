@@ -50,7 +50,9 @@ versions follow [Semantic Versioning](https://semver.org/).
   the game), or
   the skills the input's `grantedSkills` (`TooltipItemGrantedSkill`) gives in
   place of the base's: an item's level, "(Max Level 17)", one of a base's
-  several, a unique's own by name. `TOOLTIP_STRINGS.grantedSkill`,
+  several, a unique's own by name. The skill's words link its gem
+  (`Span.gem`, `GemLink`: its key and the level given), whose tooltip the
+  game shows on them. `TOOLTIP_STRINGS.grantedSkill`,
   `grantedSkillNoLevel` and `grantedSkillMaxLevel`.
 - `clientString` reads a doubled brace of the game's text as one
   (`<underline>{{Level {1} {0}}}`).
