@@ -99,46 +99,62 @@ function step(label, command, cmdArgs, options = {}) {
   execFileSync(command, cmdArgs, { stdio: 'inherit', ...options });
 }
 
-function tablesReady() {
-  if (!existsSync(join(EXTRACT_DIR, 'config.json'))) return false;
-
-  // What the extract was decoded from and with: a table decoded without a column this run asks for is not ready.
-  const extract = JSON.parse(readFileSync(join(EXTRACT_DIR, 'config.json'), 'utf8'));
-  const decoded = new Map((extract.tables ?? []).map((table) => [table.name, table.columns]));
-
-  return (
-    extract.patch === patch &&
-    tables.every(
-      (table) =>
-        table.columns.every((column) => decoded.get(table.name)?.includes(column)) &&
-        existsSync(join(EXTRACT_DIR, `tables/English/${table.name}.json`)),
-    )
-  );
-}
-
 const extractTablesDir = join(EXTRACT_DIR, 'tables/English');
 const extractCacheDir = join(EXTRACT_DIR, '.cache');
+const configPath = join(EXTRACT_DIR, 'config.json');
 
-if (!refreshSchema && tablesReady()) {
+// What the extract on disk was decoded from and with, if there is one.
+const previous = existsSync(configPath) ? JSON.parse(readFileSync(configPath, 'utf8')) : null;
+const { configAfter, planExport } = await import('./extract-plan.mjs');
+const hasFile = (name) => existsSync(join(extractTablesDir, `${name}.json`));
+// The schema the patch keeps beside its bundles (see @poe2-toolkit/ggpk's README): when it is not the one the extract
+// was decoded with, every table is decoded again with it.
+const keptSchemaPath = join(extractCacheDir, patch, 'schema.json');
+const keptSchemaCreatedAt = existsSync(keptSchemaPath) ? JSON.parse(readFileSync(keptSchemaPath, 'utf8')).createdAt : null;
+const plan = planExport(previous, tables, { patch, refreshSchema, keptSchemaCreatedAt, hasFile });
+
+if (plan.decode.length === 0) {
   console.log(`Extract already present for patch ${patch}, skipping table export.`);
 } else {
   const { exportTables } = await built('@poe2-toolkit/ggpk');
 
-  const configPath = join(EXTRACT_DIR, 'config.json');
-
-  console.log(`\n▶ export GGPK tables for patch ${patch}`);
+  console.log(`\n▶ export ${plan.decode.length} GGPK tables for patch ${patch}`);
   // Decoded beside the extract first: a run that fails (no network for the schema, a column the schema lacks) leaves the
   // extract there as it was, its config still saying what it is.
   const freshTablesDir = `${extractTablesDir}.new`;
+
   rmSync(freshTablesDir, { recursive: true, force: true });
-  const { schemaCreatedAt } = await exportTables({ patch, tables, tablesDir: freshTablesDir, cacheDir: extractCacheDir, refreshSchema });
-  // The config goes first and comes back last: while the tables are being swapped nothing says what they are, so a run
-  // stopped in between is never taken for a finished extract. Tables of another patch do not stay beside the new ones.
+  // One export: a schema fetched now is kept only once every table of it has decoded.
+  const { schemaCreatedAt } = await exportTables({
+    patch,
+    tables: plan.decode,
+    tablesDir: freshTablesDir,
+    cacheDir: extractCacheDir,
+    refreshSchema,
+  });
+
+  // The config goes first and comes back last: while the tables are being moved nothing says what they are, so a run
+  // stopped in between is never taken for a finished extract.
   rmSync(configPath, { force: true });
-  rmSync(extractTablesDir, { recursive: true, force: true });
-  renameSync(freshTablesDir, extractTablesDir);
+
+  if (plan.keep) {
+    // The same patch: the new files take the place of their old ones, every other table stays.
+    mkdirSync(extractTablesDir, { recursive: true });
+
+    for (const file of readdirSync(freshTablesDir)) {
+      renameSync(join(freshTablesDir, file), join(extractTablesDir, file));
+    }
+
+    rmSync(freshTablesDir, { recursive: true, force: true });
+  } else {
+    // Another patch: no table of the one before may stay beside the new ones.
+    rmSync(extractTablesDir, { recursive: true, force: true });
+    renameSync(freshTablesDir, extractTablesDir);
+  }
+
   // Which dat-schema build decoded the tables: two exports of one patch differ only when this does.
-  writeFileSync(`${configPath}.tmp`, JSON.stringify({ patch, schemaCreatedAt, tables }, null, 2));
+  const config = configAfter(previous, { keep: plan.keep, decoded: plan.decode, patch, schemaCreatedAt });
+  writeFileSync(`${configPath}.tmp`, JSON.stringify(config, null, 2));
   renameSync(`${configPath}.tmp`, configPath);
 }
 

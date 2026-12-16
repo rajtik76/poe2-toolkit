@@ -63,8 +63,15 @@ Both npm scripts are the same entry point: `fixtures:extract` is
    overrides that. See [Why there is no fixed pin](#why-there-is-no-fixed-pin).
 2. If `.ggpk-extract/` already holds every table it needs for that patch, skips
    straight to step 4 - it never re-downloads for a patch it already has.
-3. Otherwise decodes the tables every extractor in this repo reads, only the
-   columns each lists in its `GGPK_COLUMNS`, with `@poe2-toolkit/ggpk`'s
+3. Otherwise decodes the tables it lacks: those of every extractor in this
+   repo, or of the packages `--tables-from` names, only the columns each
+   lists in its `GGPK_COLUMNS`. For the same patch the tables already there
+   stay, so a run for a few extractors takes nothing from the others, and a
+   table that lacks a column is decoded with the ones it had and the new one.
+   A new patch empties the folder first, so no table of the old patch passes
+   for the new one. When the schema the patch keeps is not the one the
+   tables there were decoded with, every table is decoded again with it, in
+   the same export, so one schema stands behind the whole extract. It decodes with `@poe2-toolkit/ggpk`'s
    `exportTables`, from the official patch server
    (`.ggpk-extract/tables/English/*.json`). That primes the bundle cache
    (`.ggpk-extract/.cache/`) raw files and sprites are fetched into on demand.

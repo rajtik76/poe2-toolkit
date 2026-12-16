@@ -33,9 +33,9 @@ RUN npm run build:tree && npm run build -w @poe2-toolkit/gem-extractor \
 
 # The GGPK tables the tree, gem, tooltip and rune extractors read, decoded for the live patch into .ggpk-extract/, then
 # the tree, the gems, the tooltip data with their art and the augments into public/data/.
-# setup.mjs keeps the tables when they are already for the live patch, and with --prune-cache drops the bundles of
-# every other patch, so the cache holds one patch at a time. The extract then reads the bundles that are there and
-# downloads only the ones it is missing. The cache is locked, so two builds never share it.
+# setup.mjs keeps the tables of the live patch already there, those of the other extractors too, and with
+# --prune-cache drops the bundles of every other patch, so the cache holds one patch at a time. The extract then reads
+# the bundles that are there and downloads only the ones it is missing. The cache is locked, so two builds never share it.
 RUN --mount=type=cache,id=poe2-explorer-ggpk,target=/repo/.ggpk-extract,sharing=locked \
     node scripts/golden-fixtures/setup.mjs --tables-from @poe2-toolkit/tree-extractor,@poe2-toolkit/gem-extractor,@poe2-toolkit/tooltip-extractor,@poe2-toolkit/rune-extractor --prune-cache \
     && npm run data -w @poe2-toolkit/explorer
