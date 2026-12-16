@@ -3,11 +3,12 @@
  * toolkit reads but the schema leaves unnamed given their names.
  */
 
-import { mkdir, readFile } from 'node:fs/promises';
+import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { writeFileAtomic } from './atomicWrite.js';
 import type { DatColumn } from './datTable.js';
+import { readIfThere } from './readIfThere.js';
 
 /** The schema's latest build, the file `pathofexile-dat` reads too. A patch keeps the build it was first decoded with. */
 const SCHEMA_URL = 'https://github.com/poe-tool-dev/dat-schema/releases/download/latest/schema.min.json';
@@ -71,19 +72,6 @@ async function fetchSchema(): Promise<string> {
   }
 
   return response.text();
-}
-
-/** The file at `path`, or null when there is none. */
-async function readIfThere(path: string): Promise<string | null> {
-  try {
-    return await readFile(path, 'utf8');
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
-      return null;
-    }
-
-    throw error;
-  }
 }
 
 /** The schema a patch's tables are decoded with, and where it is kept. */

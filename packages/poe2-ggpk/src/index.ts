@@ -10,8 +10,12 @@ export type { RgbaImage } from './image/types.js';
 export { createCdnSource } from './cdnSource.js';
 export type { CdnSource, CdnSourceOptions, GgpkImageSource, SpriteRef } from './cdnSource.js';
 
-export { exportTables, mergeTableRequests } from './exportTables.js';
-export type { ExportTablesOptions, ExportTablesResult, TableRequest } from './exportTables.js';
+export { exportTables } from './exportTables.js';
+export type { ExportTablesOptions, ExportTablesResult } from './exportTables.js';
+export { mergeTableRequests, readTablesRecord } from './tablesRecord.js';
+export type { RecordedTable, TableRequest, TablesRecord } from './tablesRecord.js';
+export { pruneCache } from './pruneCache.js';
+export type { PruneCacheOptions } from './pruneCache.js';
 
 export { decodeDds } from './image/dds.js';
 export { encodePng, decodePng } from './image/png.js';

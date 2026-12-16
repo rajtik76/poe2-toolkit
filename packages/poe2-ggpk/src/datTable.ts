@@ -224,6 +224,16 @@ function placeColumns(columns: readonly DatColumn[]): Layout {
   return { placed, unplaced };
 }
 
+/** The placed columns a table read whole gives: those of a type this reader reads. */
+function readable(named: Layout['placed']): Layout['placed'] {
+  return named.filter((placed) => placed.column.type in SCALARS);
+}
+
+/** The columns {@link readDatRows} gives for a table read whole, with no `only`. */
+export function wholeTableColumns(columns: readonly DatColumn[]): string[] {
+  return readable(placeColumns(columns).placed).map((placed) => placed.name);
+}
+
 /**
  * The table's rows, each with its `_index` and the named columns of `columns`, in schema order. `only` keeps the listed
  * columns and leaves out the rest, so a column nobody asked for never fails the read. Without it, a column of a type
@@ -248,7 +258,7 @@ export function readDatRows(bytes: Uint8Array, columns: readonly DatColumn[], on
     throw new Error(`no column "${missing}"`);
   }
 
-  const wanted = only ? named.filter((placed) => only.includes(placed.name)) : named.filter((placed) => placed.column.type in SCALARS);
+  const wanted = only ? named.filter((placed) => only.includes(placed.name)) : readable(named);
   const overflowing = file.rowCount > 0 ? wanted.find((placed) => placed.offset + placed.width > file.rowLength) : undefined;
 
   if (overflowing) {

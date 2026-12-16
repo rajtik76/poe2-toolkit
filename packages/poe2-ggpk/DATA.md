@@ -119,6 +119,14 @@ build that inserts a column before one of them would make the export fail on
 a patch that decoded fine before. A build fetched with `refreshSchema`
 replaces the kept one only after every table has decoded with it.
 
+Beside the tables, `exportTables` records what the folder holds in
+`<tablesDir>/_export.json` (`TablesRecord`): the patch, the schema's
+`createdAt`, the version of this package, and each table with the columns it
+was decoded with (none listed: every column). A later export reads it to decode only what is missing, to
+add to the folder under the same patch, schema and package version, to decode
+it again whole under another schema or package version, and to start it
+again, its recorded tables removed, under another patch.
+
 ## Stat text: `.csd` files
 
 Game data stores stats as numbers: a stat id such as

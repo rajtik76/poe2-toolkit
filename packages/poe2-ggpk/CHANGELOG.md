@@ -24,6 +24,25 @@ All notable changes to `@poe2-toolkit/ggpk` are documented here. Format follows
   kept only once every table has decoded with it.
 - A table that fails to decode with the schema a patch keeps says so in the
   error, with the schema's date and the refresh to try.
+- `exportTables` records what `tablesDir` holds in `_export.json` (patch,
+  schema, package version, columns per table) and decodes only what is
+  missing. Under the same patch, schema and package version the folder is
+  added to: a table with its file and every column asked for is skipped, one
+  lacking a column is decoded with the columns it had too, and when nothing is
+  missing no schema is loaded and no bundle opened. Under another schema or
+  package version every recorded table is decoded again with what is asked
+  for, a column the schema no longer names dropped; under another patch the
+  recorded tables are removed. The tables are decoded apart and moved in only
+  once all of them have, so a failed export leaves the folder as it was. The
+  result adds `decoded` and `removed`.
+- `redecode: true` on `exportTables` and `--redecode` on `poe2-export-tables`:
+  decode every table of the folder again, after a change to the decoder.
+- `readTablesRecord(tablesDir)` and the `TablesRecord` and `RecordedTable`
+  types: what a tables folder holds, each table with the columns its file has.
+- `pruneCache({ cacheDir, keep })`: removes the bundle cache of every patch
+  not kept, only the folders this package made (named by a patch version,
+  holding its bundle index or table schema), and returns the patches
+  removed. `poe2-export-tables --prune-cache` calls it after the export.
 - `poe2-export-tables` prints the date of the schema it decoded with.
 
 ## [1.9.0] - 2026-12-15

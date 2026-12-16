@@ -3,21 +3,18 @@
  * bundle cache through the same loader, so the tables and the files an extractor asks for come from one patch.
  */
 
-import { mkdir } from 'node:fs/promises';
+import { mkdir, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { writeFileAtomic } from './atomicWrite.js';
 import { openBundles, patchCacheDir } from './cdnSource.js';
 import { patchSchema, tableColumns } from './datSchema.js';
 import type { PatchSchema } from './datSchema.js';
-import { readDatRows } from './datTable.js';
+import { readDatRows, wholeTableColumns } from './datTable.js';
+import { packageVersion } from './packageVersion.js';
 import type { TableRow } from './source.js';
-
-/** One table, with `columns` to decode only those. */
-export interface TableRequest {
-  name: string;
-  columns?: readonly string[];
-}
+import { RECORD_FILE, holdsAll, mergeTableRequests, planExport, readTablesRecord } from './tablesRecord.js';
+import type { RecordedTable, TableRequest } from './tablesRecord.js';
 
 export interface ExportTablesOptions {
   patch: string;
@@ -26,43 +23,34 @@ export interface ExportTablesOptions {
    * this reader knows the type of. A table asked for more than once is decoded once, with the columns of every request.
    */
   tables: readonly (string | TableRequest)[];
-  /** Where the `<Name>.json` files go: the `tablesDir` to give {@link createCdnSource}. Created when missing. */
+  /**
+   * Where the `<Name>.json` files go: the `tablesDir` to give {@link createCdnSource}. Created when missing. What it holds
+   * is recorded beside them, as `_export.json`, so a later export decodes only what is missing.
+   */
   tablesDir: string;
   /** The bundle cache. The table schema a patch is first decoded with is kept there too, as `<cacheDir>/<patch>/schema.json`. */
   cacheDir: string;
   cdnHost?: string;
   /** Fetch the latest table schema again and keep it in place of the patch's, for when dat-schema fixes one of its columns. */
   refreshSchema?: boolean;
+  /** Decode every table the folder holds again, with what is asked for: after a change to the decoder in a working copy. */
+  redecode?: boolean;
 }
 
 export interface ExportTablesResult {
   /** When dat-schema built the schema the tables were decoded with, in seconds since 1970, as the schema file has it. */
   schemaCreatedAt: number;
+  /** The tables this export decoded; any other asked for the folder already held. */
+  decoded: string[];
+  /** The tables whose files this export removed, decoded with another patch, schema or version of this package. */
+  removed: string[];
 }
 
 /** The English tables: the ones every extractor reads. */
 const TABLES_PATH = 'Data/Balance';
 
-/**
- * One request per table, in the order the tables first come: the columns of every request for a table together, or
- * every column when one of them names the table alone. For the lists of several extractors, which share tables.
- */
-export function mergeTableRequests(requests: readonly (string | TableRequest)[]): TableRequest[] {
-  const merged = new Map<string, Set<string> | null>();
-
-  for (const request of requests) {
-    const { name, columns } = typeof request === 'string' ? { name: request, columns: undefined } : request;
-    const known = merged.get(name);
-
-    if (!columns || known === null) {
-      merged.set(name, null);
-    } else {
-      merged.set(name, new Set([...(known ?? []), ...columns]));
-    }
-  }
-
-  return [...merged].map(([name, columns]) => (columns ? { name, columns: [...columns] } : { name }));
-}
+/** Where the tables are decoded before they move in: inside the folder, on its disk, and cleared at every start. */
+const STAGING_DIR = '.export-staging';
 
 /** What to do when a table does not decode with the schema a patch keeps: it may predate a fix in dat-schema. */
 function refreshHint({ schema, path }: PatchSchema): string {
@@ -82,34 +70,95 @@ function decode(name: string, bytes: Uint8Array, schema: PatchSchema, only: read
   }
 }
 
+/** The columns the schema names for a table, or null when it has no such table. */
+function knownColumns({ schema }: PatchSchema, name: string): string[] | null {
+  try {
+    return tableColumns(schema, name).flatMap((column) => (column.name ? [column.name] : []));
+  } catch {
+    return null;
+  }
+}
+
+/** Decodes `tables` into `dir`, one `<Name>.json` each, and returns them as the record names them. */
+async function decodeInto(dir: string, tables: readonly TableRequest[], schema: PatchSchema, options: ExportTablesOptions): Promise<RecordedTable[]> {
+  const bundles = await openBundles(options);
+  const decoded: RecordedTable[] = [];
+
+  for (const { name, columns } of tables) {
+    const bytes = await bundles.tryGetFileContents(`${TABLES_PATH}/${name}.datc64`);
+
+    if (!bytes) {
+      throw new Error(`patch ${options.patch} has no table "${name}"`);
+    }
+
+    await writeFile(join(dir, `${name}.json`), JSON.stringify(decode(name, bytes, schema, columns)));
+    // Decoded, so the schema has the table: a table read whole records the columns the reader gave.
+    decoded.push(columns ? { name, columns: [...columns] } : { name, columns: wholeTableColumns(tableColumns(schema.schema, name)), whole: true });
+  }
+
+  return decoded;
+}
+
 /**
- * Writes each table as `<tablesDir>/<Name>.json`: an array of rows, each with its `_index` and its columns. The schema
- * comes from the patch's cache, fetched only the first time (or with `refreshSchema`); one fetched is kept there only once
- * every table has decoded with it.
+ * Writes each table as `<tablesDir>/<Name>.json`: an array of rows, each with its `_index` and its columns, and records
+ * what the folder holds beside them. A folder that holds every table asked for is left alone, with no schema loaded and
+ * no bundle opened. Otherwise the folder is added to under its record's patch, schema and version of this package, decoded
+ * again whole under another schema or version (or with `redecode`), and emptied of its recorded tables under another patch
+ * (see {@link planExport}). The tables are decoded apart and moved in only once all of them have, so a failed export
+ * leaves the folder as it was. The schema comes from the patch's cache, fetched
+ * only the first time (or with `refreshSchema`), and one fetched is kept only once every table has decoded with it.
  *
  * @throws If the patch has no such table, the schema has no such table or column, or the schema does not fit the table.
  */
 export async function exportTables(options: ExportTablesOptions): Promise<ExportTablesResult> {
-  const { patch, tables, tablesDir, cacheDir, refreshSchema = false } = options;
-  // Before the bundle index: a schema that cannot be had fails the export at once, not after a download.
-  const schema = await patchSchema(patchCacheDir(cacheDir, patch), refreshSchema);
-  const bundles = await openBundles(options);
+  const { patch, tables, tablesDir, cacheDir, refreshSchema = false, redecode = false } = options;
+  const staging = join(tablesDir, STAGING_DIR);
 
+  // What an export stopped by force left: never moved in, so never vouched for.
+  await rm(staging, { recursive: true, force: true });
   await mkdir(tablesDir, { recursive: true });
 
-  for (const { name, columns } of mergeTableRequests(tables)) {
-    const bytes = await bundles.tryGetFileContents(`${TABLES_PATH}/${name}.datc64`);
+  const record = await readTablesRecord(tablesDir);
+  const files = new Set(await readdir(tablesDir));
+  const requested = mergeTableRequests(tables);
+  const state = { patch, version: packageVersion(), hasFile: (name: string) => files.has(`${name}.json`) };
 
-    if (!bytes) {
-      throw new Error(`patch ${patch} has no table "${name}"`);
-    }
-
-    const rows = decode(name, bytes, schema, columns);
-
-    await writeFileAtomic(join(tablesDir, `${name}.json`), JSON.stringify(rows));
+  if (record && !refreshSchema && !redecode && holdsAll(record, requested, state)) {
+    return { schemaCreatedAt: record.schemaCreatedAt, decoded: [], removed: [] };
   }
 
-  await schema.keep();
+  // Before the bundle index: a schema that cannot be had fails the export at once, not after a download.
+  const schema = await patchSchema(patchCacheDir(cacheDir, patch), refreshSchema);
+  const plan = planExport(record, requested, { ...state, schemaCreatedAt: schema.schema.createdAt, redecode, known: (name) => knownColumns(schema, name) });
 
-  return { schemaCreatedAt: schema.schema.createdAt };
+  await mkdir(staging);
+
+  try {
+    const decoded = plan.decode.length > 0 ? await decodeInto(staging, plan.decode, schema, options) : [];
+
+    // Kept before anything moves: an export stopped from here on finds this schema next time.
+    await schema.keep();
+
+    if (plan.reset) {
+      // Until the new record is written, one that matches no patch names every file the folder may hold, the old and the
+      // new: an export stopped in between leaves a record that the next export does not hold to, so it removes them all.
+      const names = [...new Set([...(record?.tables ?? []), ...plan.decode].map(({ name }) => name))].map((name) => ({ name, columns: [] }));
+
+      await writeFileAtomic(join(tablesDir, RECORD_FILE), JSON.stringify({ patch: '', schemaCreatedAt: 0, version: '', tables: names }));
+    }
+
+    for (const name of plan.remove) {
+      await rm(join(tablesDir, `${name}.json`), { force: true });
+    }
+
+    for (const { name } of plan.decode) {
+      await rename(join(staging, `${name}.json`), join(tablesDir, `${name}.json`));
+    }
+
+    await writeFileAtomic(join(tablesDir, RECORD_FILE), JSON.stringify({ patch, schemaCreatedAt: schema.schema.createdAt, version: state.version, tables: [...plan.keep, ...decoded] }));
+  } finally {
+    await rm(staging, { recursive: true, force: true });
+  }
+
+  return { schemaCreatedAt: schema.schema.createdAt, decoded: plan.decode.map(({ name }) => name), removed: plan.remove };
 }

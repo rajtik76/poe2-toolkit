@@ -7,12 +7,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { EXPORT_TABLES_USAGE, exportTablesCli } from '../../src/cli/exportTables';
 import { exportTables } from '../../src/exportTables';
+import { pruneCache } from '../../src/pruneCache';
 
 // The real merge, a stand-in for the export itself.
 vi.mock('../../src/exportTables', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
-  exportTables: vi.fn(async () => ({ schemaCreatedAt: 1_797_289_730 })),
+  exportTables: vi.fn(async () => ({ schemaCreatedAt: 1_797_289_730, decoded: ['Stats', 'Mods'], removed: [] })),
 }));
+
+vi.mock('../../src/pruneCache', () => ({ pruneCache: vi.fn(async () => ['1.0.0.3.3']) }));
 
 // Never reach the real patch server from a unit test: "latest" resolves to a fixed version.
 vi.mock('@poe2-toolkit/patch-version', () => ({
@@ -48,6 +51,7 @@ describe('exportTablesCli', () => {
   afterEach(() => {
     stderr.mockRestore();
     vi.mocked(exportTables).mockClear();
+    vi.mocked(pruneCache).mockClear();
   });
 
   it('decodes the columns the named packages read, a table they share once with the columns of both', async () => {
@@ -60,7 +64,7 @@ describe('exportTablesCli', () => {
     const argv = ['--patch', '1.0.0.4.3', '--tables-from', '@poe2-toolkit/a-extractor,@poe2-toolkit/b-extractor', ...FLAGS];
 
     await expect(exportTablesCli(argv, cwd)).resolves.toBe(
-      '3 tables of patch 1.0.0.4.3 written to ./tables/English (table schema of 2026-12-14T23:08:50.000Z)\n',
+      'patch 1.0.0.4.3: 2 tables decoded into ./tables/English, 1 of the 3 asked for already there (table schema of 2026-12-14T23:08:50.000Z)\n',
     );
     expect(exportTables).toHaveBeenCalledWith({
       patch: '1.0.0.4.3',
@@ -72,8 +76,40 @@ describe('exportTablesCli', () => {
       tablesDir: './tables/English',
       cacheDir: './.cache',
       refreshSchema: false,
+      redecode: false,
     });
     expect(stderr).not.toHaveBeenCalled();
+    expect(pruneCache).not.toHaveBeenCalled();
+  });
+
+  it('says how many tables it removed', async () => {
+    const cwd = project({ '@poe2-toolkit/a-extractor': "export const GGPK_COLUMNS = [{ name: 'Stats', columns: ['Id'] }];" });
+    vi.mocked(exportTables).mockResolvedValueOnce({ schemaCreatedAt: 1_797_289_730, decoded: ['Stats'], removed: ['Mods', 'Tags'] });
+
+    await expect(exportTablesCli(['--patch', '1.0.0.4.3', '--tables-from', '@poe2-toolkit/a-extractor', ...FLAGS], cwd)).resolves.toBe(
+      'patch 1.0.0.4.3: 1 tables decoded into ./tables/English, 0 of the 1 asked for already there (table schema of 2026-12-14T23:08:50.000Z)\n' +
+        'removed 2 tables no longer held\n',
+    );
+  });
+
+  it('removes the cache of every other patch on --prune-cache, and says which', async () => {
+    const cwd = project({ '@poe2-toolkit/a-extractor': "export const GGPK_COLUMNS = [{ name: 'Stats', columns: ['Id'] }];" });
+    const argv = ['--patch', '1.0.0.4.3', '--prune-cache', '--tables-from', '@poe2-toolkit/a-extractor', ...FLAGS];
+
+    await expect(exportTablesCli(argv, cwd)).resolves.toMatch(/\nremoved the cache of patch 1\.0\.0\.3\.3\n$/);
+    expect(pruneCache).toHaveBeenCalledWith({ cacheDir: './.cache', keep: ['1.0.0.4.3'] });
+
+    vi.mocked(pruneCache).mockResolvedValueOnce([]);
+
+    await expect(exportTablesCli(argv, cwd)).resolves.toMatch(/\nno cache of another patch to remove\n$/);
+  });
+
+  it('decodes the folder again on --redecode', async () => {
+    const cwd = project({ '@poe2-toolkit/a-extractor': "export const GGPK_COLUMNS = [{ name: 'Stats', columns: ['Id'] }];" });
+
+    await exportTablesCli(['--patch', '1.0.0.4.3', '--redecode', '--tables-from', '@poe2-toolkit/a-extractor', ...FLAGS], cwd);
+
+    expect(exportTables).toHaveBeenCalledWith(expect.objectContaining({ patch: '1.0.0.4.3', redecode: true, refreshSchema: false }));
   });
 
   it('fetches the table schema again on --refresh-schema, wherever it stands', async () => {

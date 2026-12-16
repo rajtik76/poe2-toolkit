@@ -122,13 +122,47 @@ await exportTables({
 | --- | --- |
 | `patch` | The patch to read, the same one you give `createCdnSource`. |
 | `tables` | The tables to decode. Every extractor exports the columns it reads per table as `GGPK_COLUMNS`. `{ name, columns }` decodes only those columns, so a column nobody reads cannot fail the export; a name alone decodes every column the schema names, except one of a type this reader does not know and the columns after it (the schema has no such type today). A table asked for more than once is decoded once, with every request's columns: `mergeTableRequests` does that merge on its own. |
-| `tablesDir` | Where the files go, the `tablesDir` of `createCdnSource`. Created when missing. |
+| `tablesDir` | Where the files go, the `tablesDir` of `createCdnSource`. Created when missing. What it holds is recorded there as `_export.json`. |
 | `cacheDir`, `cdnHost` | As for `createCdnSource`. The table schema a patch is first decoded with is kept there too. |
 | `refreshSchema` | Fetch the latest table schema again and keep it in place of the patch's. Off by default. |
+| `redecode` | Decode every table the folder holds again, as after a change to the decoder. Off by default. |
 
-It resolves to `{ schemaCreatedAt }`: when dat-schema built the schema the
-tables were decoded with, in seconds since 1970, as the schema file has it.
-Keep it with the tables to know which schema made them.
+It resolves to `{ schemaCreatedAt, decoded, removed }`: when dat-schema built
+the schema the tables were decoded with (seconds since 1970, as the schema
+file has it), the tables this export decoded, and the tables of another patch
+whose files it removed.
+
+Only what the folder lacks is decoded. `_export.json` records the patch, the
+schema, the version of this package and the columns of every table there, and
+`readTablesRecord(tablesDir)` reads it (`null` for a folder no export has
+recorded). Three rules:
+
+- **Same patch, schema and package version: the folder is added to.** A table
+  it holds, with its file and every column asked for, is not decoded again;
+  when it holds everything asked for, the export loads no schema and opens no
+  bundle, so it needs no network. A table that lacks a column is decoded with
+  the columns it had as well, so a request for a few columns takes none from
+  another caller's tables. A table decoded whole records the columns the
+  reader gave it, so a column asked for later that it lacks is decoded, and
+  one the schema does not name fails the export with its error.
+- **Another schema or package version: the folder is decoded again, whole.**
+  Every recorded table is decoded with the new schema or decoder, together
+  with what is asked for, so one schema stands behind every table, a fix in
+  the decoder reaches the tables an older version wrote, and no caller of the
+  folder loses its tables. A recorded column the new schema no longer names,
+  and nobody asks for now, is dropped rather than failing the export.
+  `redecode: true` does the same under an unchanged schema and version, after
+  a change to the decoder in a working copy.
+- **Another patch: the folder starts again.** Every recorded table goes and
+  only what is asked for is decoded, so no table of an old patch is served as
+  current.
+
+Files the record does not name are left alone. The tables are decoded apart,
+in `.export-staging` inside `tablesDir` (cleared at every start), and moved
+in only once every one of them has, so an export that fails leaves the folder
+and its record as they were. While they move in, the record names every file
+of the old and the new set under no patch, so an export stopped there leaves
+nothing the next one would take as current.
 
 - A file is an array of rows. Each row has `_index`, its position in the table
   and what a key column of another table points at, and then the columns in
@@ -148,10 +182,8 @@ Keep it with the tables to know which schema made them.
   Three columns the toolkit reads have no name there and get one
   here: `PassiveSkills.ApplyToArmour`, `PassiveSkills.GrantedItem` and
   `QuestStaticRewards.WeaponPassives`.
-- A file is written whole or not at all, so a reader never finds half a table.
-- Files of tables you did not ask for are left alone. When the patch changes,
-  decode every table you use again, or start from an empty directory: a table
-  left from the patch before would be served as if it were current.
+- A file is moved in whole or not at all, so a reader never finds half a table.
+- Two exports into one folder at the same time are not supported.
 - It throws when the patch or the schema has no such table, when a listed
   column is missing, and when a column lies outside the table's rows, which
   means the schema is not yet updated for that patch.
@@ -167,12 +199,33 @@ poe2-export-tables \
   --cache ./.cache
 ```
 
-All four flags are required. `--refresh-schema` adds `refreshSchema: true`. `--tables-from` names one or more packages, comma
+All four flags are required. `--refresh-schema` adds `refreshSchema: true`,
+`--redecode` adds `redecode: true`.
+`--prune-cache` removes the cache of every other patch afterwards (see
+below). `--tables-from` names one or more packages, comma
 separated, installed where you run the command. It decodes the columns each
 exports as `GGPK_COLUMNS`, and every column of the tables of a package that
 only exports `GGPK_TABLES`. `--patch latest` asks the patch server for the live
-version and says on stderr which one it is. The line it prints ends with the
-date of the table schema it decoded with.
+version and says on stderr which one it is. It prints how many tables it
+decoded and how many the folder already held, with the date of the table
+schema, and what it removed.
+
+### Clearing the cache of old patches
+
+The bundle cache keeps a folder per patch, about 850 MB for 1.0, and never
+empties itself. `pruneCache` removes it for every patch you do not keep:
+
+```ts
+import { pruneCache } from '@poe2-toolkit/ggpk';
+
+const removed = await pruneCache({ cacheDir: './.cache', keep: [patch] }); // ['1.0.0.2']
+```
+
+- Only the folders this package made for a patch go: named by a patch version
+  (`1.0.0.3.3`, not `1.0.0.3.3-backup`) and holding its bundle index or table
+  schema. Any other file or folder in `cacheDir` stays.
+- It runs only when you call it: a cache may be shared, or hold an older patch
+  on purpose, and a patch removed has to be downloaded again.
 
 ## Shared decoders
 

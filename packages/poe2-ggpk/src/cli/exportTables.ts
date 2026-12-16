@@ -4,15 +4,26 @@ import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-import { exportTables, mergeTableRequests } from '../exportTables.js';
-import type { TableRequest } from '../exportTables.js';
+import { exportTables } from '../exportTables.js';
+import { pruneCache } from '../pruneCache.js';
+import { mergeTableRequests } from '../tablesRecord.js';
+import type { TableRequest } from '../tablesRecord.js';
 import { requiredFlags, resolveReported } from './index.js';
 
 export const EXPORT_TABLES_USAGE =
-  'poe2-export-tables --patch <version|latest> --tables-from <package,...> --tables <dir> --cache <dir> [--refresh-schema]';
+  'poe2-export-tables --patch <version|latest> --tables-from <package,...> --tables <dir> --cache <dir> [--refresh-schema] [--redecode] [--prune-cache]';
 
-/** A flag with no value: fetch the latest table schema again in place of the one the patch keeps. */
+/** Fetch the latest table schema again in place of the one the patch keeps. */
 const REFRESH_SCHEMA = '--refresh-schema';
+
+/** Decode every table of the folder again, as after a change to the decoder. */
+const REDECODE = '--redecode';
+
+/** Remove the cache of every other patch once the tables are decoded. */
+const PRUNE_CACHE = '--prune-cache';
+
+/** The flags that take no value. */
+const SWITCHES = [REFRESH_SCHEMA, REDECODE, PRUNE_CACHE];
 
 interface ExtractorTables {
   GGPK_COLUMNS?: readonly TableRequest[];
@@ -39,8 +50,9 @@ async function tablesOf(pkg: string, cwd: string): Promise<readonly (string | Ta
 /** Runs the command on `argv` (the arguments after the command name) and returns the line it reports. */
 export async function exportTablesCli(argv: string[], cwd: string = process.cwd()): Promise<string> {
   const refreshSchema = argv.includes(REFRESH_SCHEMA);
+  const redecode = argv.includes(REDECODE);
   // Taken out before the flags are read in pairs, where a flag without a value would shift every one after it.
-  const required = requiredFlags(argv.filter((arg) => arg !== REFRESH_SCHEMA), EXPORT_TABLES_USAGE);
+  const required = requiredFlags(argv.filter((arg) => !SWITCHES.includes(arg)), EXPORT_TABLES_USAGE);
   const packages = required('tables-from').split(',').filter(Boolean);
   const tablesDir = required('tables');
   const cacheDir = required('cache');
@@ -53,8 +65,23 @@ export async function exportTablesCli(argv: string[], cwd: string = process.cwd(
 
   const tables = mergeTableRequests(requested);
 
-  const { schemaCreatedAt } = await exportTables({ patch, tables, tablesDir, cacheDir, refreshSchema });
+  const { schemaCreatedAt, decoded, removed } = await exportTables({ patch, tables, tablesDir, cacheDir, refreshSchema, redecode });
   const schemaDate = new Date(schemaCreatedAt * 1000).toISOString();
+  // Under a new schema the export decodes the folder's other tables too, so `decoded` may hold more than was asked for.
+  const held = tables.filter(({ name }) => !decoded.includes(name)).length;
+  const lines = [
+    `patch ${patch}: ${decoded.length} tables decoded into ${tablesDir}, ${held} of the ${tables.length} asked for already there (table schema of ${schemaDate})`,
+  ];
 
-  return `${tables.length} tables of patch ${patch} written to ${tablesDir} (table schema of ${schemaDate})\n`;
+  if (removed.length > 0) {
+    lines.push(`removed ${removed.length} tables no longer held`);
+  }
+
+  if (argv.includes(PRUNE_CACHE)) {
+    const pruned = await pruneCache({ cacheDir, keep: [patch] });
+
+    lines.push(pruned.length > 0 ? `removed the cache of patch ${pruned.join(', ')}` : 'no cache of another patch to remove');
+  }
+
+  return `${lines.join('\n')}\n`;
 }
