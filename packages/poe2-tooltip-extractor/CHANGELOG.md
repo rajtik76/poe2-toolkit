@@ -16,9 +16,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 - `strings` read `ClientStrings2` too, where a granted skill's "Level {1} {0}
   (Max Level {2})" is; `GGPK_TABLES` and `GGPK_COLUMNS` add it.
 - `strings` hold the texts of an item's advanced view (#52): "Item Level"
-  (`ItemDisplayStringItemLevel`), "Prefix" and "Suffix"
-  (`UnifiedCraftingCategoryPrefix`, `UnifiedCraftingCategorySuffix`). Needs
-  the tooltip-core that names them.
+  (`ItemDisplayStringItemLevel`), "Prefix", "Suffix", "Implicit"
+  (`UnifiedCraftingCategoryPrefix`, `...Suffix`, `...Implicit`) and "Unique"
+  (`ItemDisplayStringUnique`). Needs the tooltip-core that names them.
 
 ## [0.6.0] - 2026-12-15
 
