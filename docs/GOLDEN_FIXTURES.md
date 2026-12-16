@@ -138,7 +138,7 @@ a specific one, and it will work for exactly as long as the CDN still has it.
 Resolve it yourself any time, after `npm run build`:
 
 ```sh
-node packages/poe2-patch-version/dist/cli.js   # -> 4.5.4.10
+node packages/poe2-patch-version/dist/cli.js   # -> 1.0.0.4.3, the live patch
 ```
 
 The resolved version is recorded beside the tables (`_export.json`, copied to

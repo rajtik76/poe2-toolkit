@@ -159,6 +159,7 @@ interface TreeData {
   classes: ClassDef[];             // central art + ascendancy metadata per class
   jewelSlots: number[];            // skill ids that are jewel sockets
   bounds: WorldRect;               // world extent of the whole tree
+  points?: PointBudget;            // passive points at the level cap: { basic, weaponSet }, when the source carries it
 }
 ```
 
@@ -187,6 +188,12 @@ interface TreeNode {
   isAscendancyStart?: boolean;
   isAttribute?: boolean;
   noRadius?: boolean;              // hidden special socket (Sinister sockets)
+  isMultipleChoice?: boolean;      // parent of a pick-one set: at most one linked option is allocated
+  isMultipleChoiceOption?: boolean; // one pick of such a set; costs no ascendancy point
+  isMultipleChoiceVariant?: boolean; // one node whose effect is picked among its `options` (Path Seeker)
+  isFreeAllocate?: boolean;        // costs no passive point
+  containJewelSocket?: boolean;    // holds a jewel socket, so it is always basic (shared by every weapon set)
+  applyToArmour?: boolean;         // its stats apply to the equipped body armour (Smith of Kitava)
 
   // metadata
   activeEffectImage?: string;      // background pattern key (notables + masteries)

@@ -82,7 +82,7 @@ The rest of this section is the shape and the rules the types alone don't tell y
   "levelRequirement": 15,
   "effects": [
     "Martial Weapon: Adds 7 to 11 Fire Damage",
-    "Wand or Staff: Gain 8% of Damage as Extra Fire Damage",
+    "Wand or Staff: Gain 14% of Damage as Extra Fire Damage",
     "Armour: +14% to Fire Resistance"
   ],
   "bonded": [

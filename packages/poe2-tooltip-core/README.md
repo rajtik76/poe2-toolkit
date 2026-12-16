@@ -55,11 +55,13 @@ interface Tooltip {
   subtitle?: Line;           // the first tag, under the title
   icon?: { image: string; frame: string };
   background?: string;       // the art behind the tooltip
+  border?: string;           // the frame round the whole tooltip, drawn in nine slices
   separator?: string;        // the art between sections
   sectionStyles?: { align: 'left' | 'center'; band?: string; before?: 'gap' | 'none' }[];
   tabs?: TooltipTab[];       // shown one at a time, after the first tabsAt sections
   tabsAt?: number;
   tabArt?: { active: HeaderArt; inactive: HeaderArt; divider: string }; // the game's tab corners, strip and line
+  panels?: TooltipPanel[];   // a support's "Supportable Skills" and "Unsupportable Skills" boxes, given the player's skills
 }
 
 interface TooltipTab {
@@ -75,6 +77,7 @@ interface Span {
   text: string;
   colour: string;            // a key of tooltipData.colours, e.g. 'magic'
   keyword?: string;          // underline it; its popup is buildTooltip({ kind: 'keyword', id })
+  image?: string;            // an inline image in place of text (`text` is empty): a UI sprite name
   underline?: true;
   italic?: true;
   bold?: true;

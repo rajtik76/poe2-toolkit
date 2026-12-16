@@ -122,7 +122,7 @@ to know, one entry per socket over all its skills:
 import { supportBrackets } from '@poe2-toolkit/gem-extractor/support-requirement';
 
 const socketed = build.flatMap(({ supports }) => supports.map((key) => data.gems[key]!));
-supportBrackets(data.gems.SupportGemMomentum, socketed, { isSocketed: false }); // { dex: 20 }, for tooltip-core
+supportBrackets(data.gems.SupportGemMomentum, socketed, { isSocketed: false }); // { dex: 20 } with three Dex supports socketed, for tooltip-core
 ```
 
 It, `supportRequirement` and `SUPPORT_ATTRIBUTE_POINTS` are also exported

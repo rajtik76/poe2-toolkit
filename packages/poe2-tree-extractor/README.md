@@ -86,18 +86,19 @@ and `groups` keyed by numeric id, plus `classes`, arc `edges`, `roots`,
 consumer touches most is a node in `nodes`. A notable, keyed by its skill id:
 
 ```json
-"52847": {
-  "skill": 52847,
-  "name": "Constitution",
-  "icon": "Art/2DArt/SkillIcons/passives/life.dds",
-  "stats": ["20% increased maximum Life"],
-  "group": 42,
-  "orbit": 2,
+"7344": {
+  "skill": 7344,
+  "name": "Life from Death",
+  "icon": "Art/2DArt/SkillIcons/passives/HiredKiller2.dds",
+  "stats": ["Recover 3% of maximum Life on Kill"],
+  "group": 1300,
+  "orbit": 3,
   "orbitIndex": 4,
-  "x": 1734.482,
-  "y": -905.117,
-  "out": [48291, 11730],
+  "x": 3224.817,
+  "y": -1861.845,
+  "out": [58182, 26931],
   "in": [],
+  "stringId": "life_on_kill14",
   "isNotable": true
 }
 ```
