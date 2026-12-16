@@ -186,6 +186,23 @@ the whole group would count those too, which is why the domain and type are part
 of the key. In 1.0.0.2 there are 8 722 such groups, the largest with 93 mods,
 and 2 106 of them contain mods of equal level.
 
+**The game counts the other way, and per item.** Its advanced tooltip (Alt)
+shows T1 for the best: the place by `Level`, highest first, among the mods of
+the same `(ModType, Domain, GenerationType)` whose spawn weights let them roll
+on that item (`gameTier`). "+11(10-14) to maximum Mana" (`IncreasedMana1`) is
+T11 on a wand, where eleven mana prefixes roll, though it is `tier` 1. The
+item's own domain is not asked: a desecrated mod (domain 28, `Unveiled`) sits
+on an `Item` item and is T1 of its own one-rung ladder, as the game shows
+"Desecrated Suffix Modifier (Tier: 1)". Checked against the game's Ctrl+Alt+C
+text of a wand, a body armour, two rings, a belt and a helmet.
+
+**Neither the affix limits nor a mod's chance are columns.** A magic item
+carries at most 1 prefix and 1 suffix, a rare 3 and 3 (`AFFIX_LIMITS`, the
+game's rule, as Path of Building keeps it). Two mods sharing a `ModFamily`
+never roll together. The chance of a mod is its spawn weight on the item over
+the sum of the weights of every mod that can still go on it (`spawnWeight`,
+`addableMods`).
+
 ## Spawn weights
 
 `SpawnWeight_Tags` and `SpawnWeight_Values` are parallel lists of equal length (in

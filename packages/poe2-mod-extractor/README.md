@@ -14,8 +14,9 @@ It mirrors [`@poe2-toolkit/item-extractor`](../poe2-item-extractor) and
 a [`@poe2-toolkit/ggpk`](../poe2-ggpk) source, returning formatted data rather than
 writing into the package. Each mod's `spawnWeights` use the same `Tags.Id`
 vocabulary the item extractor puts on each item's `tags`, so **mod data and item
-data join on tags** with no shared code - the intended use is to show, for a given
-item, only the mods that can roll on it.
+data join on tags**, without either package importing the other - the intended use
+is to show, for a given item, only the mods that can roll on it (`canRoll`,
+`addableMods`).
 
 **Code only.** This package contains no game data or art.
 
@@ -139,7 +140,7 @@ name. Each value is a `Mod`:
 A mod and an item from [`@poe2-toolkit/item-extractor`](../poe2-item-extractor) share
 two vocabularies - the domain (`mod.domain` / `item.modDomain`) and the spawn tags
 (`mod.spawnWeights[].tag` / `item.tags`) - so the compatible mods for an item are a
-pure filter: no lookup tables, no shared code. A mod rolls when it is in the item's
+pure filter, with no lookup table. A mod rolls when it is in the item's
 **domain** *and* the **first** of its `spawnWeights` whose `tag` the item carries has
 a positive weight. The domain comes first: many mods carry a positive `default`
 weight, so tag-matching alone would let unrelated domains (Monster, Heist, Atlas, ...)

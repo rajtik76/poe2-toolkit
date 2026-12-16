@@ -4,6 +4,15 @@ All notable changes to `@poe2-toolkit/mod-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- DATA.md: how the game counts a tier (T1 the best, per item, a desecrated
+  mod in its own ladder), and that the affix limits and a mod's chance are
+  no columns. README: mods and items join without either package
+  importing the other, no longer "no shared code".
+
 ## [1.4.0] - 2026-12-16
 
 ### Added
