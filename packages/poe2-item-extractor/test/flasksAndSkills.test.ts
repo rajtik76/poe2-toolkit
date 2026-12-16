@@ -99,6 +99,15 @@ const SKILL_TABLES: Record<string, TableRow[]> = {
     { Id: 'Metadata/Items/Gems/SkillGemSkeletalWarriorWeaponSkill' },
     { Id: 'Metadata/Items/Gems/SkillGemFirebolt' },
     { Id: 'Amulets/Lament' },
+    { Id: 'Shields/Crest', Implicit_Mods: [0] },
+    { Id: 'Swords/Short', Implicit_Mods: [1, 7] },
+  ],
+  // A display mod names the skill of the bases it is an implicit of; a row without a mod or a skill names none.
+  CharacterSkillDisplayMods: [
+    { Mod: 0, SkillGem: 0, OffHandOnly: false },
+    { Mod: 1, SkillGem: 1, OffHandOnly: true },
+    { SkillGem: 0 },
+    { Mod: 2 },
   ],
   ItemInherentSkills: [
     { BaseItemType: 0, SkillsGranted: [0] },
@@ -125,10 +134,21 @@ describe('buildGrantedSkills', () => {
   it('names each skill as the game names it, with its icon and the levels of its gem', async () => {
     const skills = await buildGrantedSkills(source(SKILL_TABLES));
 
-    expect(skills.get(0)).toEqual([{ gem: 'SkillGemSkeletalWarriorWeaponSkill', name: 'Skeletal Warrior Minion', icon: 'Art/Skeleton.dds', maxLevel: 2 }]);
+    expect(skills.get(0)).toEqual([
+      { gem: 'SkillGemSkeletalWarriorWeaponSkill', name: 'Skeletal Warrior Minion', icon: 'Art/Skeleton.dds', maxLevel: 2, source: 'inherent', offHandOnly: false },
+    ]);
     // A gem without levels has one; one with no active skill, no base or no row is left out.
-    expect(skills.get(3)).toEqual([{ gem: 'SkillGemFirebolt', name: 'Firebolt', icon: null, maxLevel: 1 }]);
-    expect(skills.get(2)).toEqual([]);
+    expect(skills.get(3)).toEqual([{ gem: 'SkillGemFirebolt', name: 'Firebolt', icon: null, maxLevel: 1, source: 'inherent', offHandOnly: false }]);
+    expect(skills.has(2)).toBe(false);
+  });
+
+  it('gives a base the skill of its implicit display mod, off hand only where the table says so', async () => {
+    const skills = await buildGrantedSkills(source(SKILL_TABLES));
+
+    expect(skills.get(4)).toEqual([
+      { gem: 'SkillGemSkeletalWarriorWeaponSkill', name: 'Skeletal Warrior Minion', icon: 'Art/Skeleton.dds', maxLevel: 2, source: 'implicit', offHandOnly: false },
+    ]);
+    expect(skills.get(5)).toEqual([{ gem: 'SkillGemFirebolt', name: 'Firebolt', icon: null, maxLevel: 1, source: 'implicit', offHandOnly: true }]);
   });
 });
 

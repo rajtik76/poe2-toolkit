@@ -20,15 +20,20 @@ versions follow [Semantic Versioning](https://semver.org/).
   game writes for them), from `Flasks`, `ComponentCharges`,
   `UtilityFlaskBuffs` and `BuffDefinitions`. `buildFlasks` is exported too.
 - `Item.grantedSkills` (`ItemGrantedSkill`, #50): the skills a sceptre, a
-  staff, a wand grants (`ItemInherentSkills`), named as the game's tooltip
-  names them (`ActiveSkills.DisplayedName`), with the icon and the gem's
-  levels. `buildGrantedSkills` is exported too.
+  staff, a wand grants (`ItemInherentSkills`), and a shield's, a buckler's, a
+  sword's, a spear's and a trap's (its implicit display mod, through
+  `CharacterSkillDisplayMods`), named as the game's tooltip names them
+  (`ActiveSkills.DisplayedName`), with the icon, the gem's levels, where the
+  base gets it (`source`) and whether only in the off hand (`offHandOnly`).
+  `buildGrantedSkills` is exported too.
 - A belt without a charm slot implicit gets `BeltImplicitCharmSlots3` first in
   `implicits` (#51): the game shows every belt's charm slots, its data names
   them for four belts only. Path of Building's rule.
 - `GGPK_TABLES` and `GGPK_COLUMNS` add `ItemClassCategories` (`Text`), `Mods`
   (`Id`, `ModType`), `ModType` (`Name`), `ItemClasses.ItemClassCategory`,
-  `BaseItemTypes.Implicit_Mods`, and the flask and granted skill tables.
+  `BaseItemTypes.Implicit_Mods`, and the flask and granted skill tables,
+  `CharacterSkillDisplayMods` among them (`Mod`, `SkillGem`, `OffHandOnly`;
+  needs `@poe2-toolkit/ggpk` with its names for the first and the last).
 
 ## [1.3.0] - 2026-12-15
 

@@ -197,14 +197,17 @@ Every field is present on every entry, but which ones carry a value follows from
   them, `linesMarkup` with the keyword links). `null` on any other base and on a unique.
 - **`grantedSkills` are the skills the base grants**, the "Grants Skill" line
   of its tooltip: a sceptre's minion, a staff's or a wand's spell
-  (`ItemInherentSkills`). Each has its `gem` (gem-extractor's key), the `name`
+  (`ItemInherentSkills`, `source: 'inherent'`), and a shield's Raise Shield, a
+  buckler's or a sword's Parry, a spear's Spear Throw, a trap's Shrapnel Trap
+  (an implicit display mod linked to its skill by `CharacterSkillDisplayMods`,
+  `source: 'implicit'`). Each has its `gem` (gem-extractor's key), the `name`
   the tooltip shows (the active skill's, "Skeletal Warrior Minion", where the
-  gem is "Skeletal Warrior"), its `icon` and the gem's `maxLevel`. The level
-  an item grants it at belongs to the item; no table holds it. Three amulets
-  list many skills, one of which an item grants. Empty on any other base and
-  on a unique. The shields', swords' and spears' skills come through
-  `CharacterSkillDisplayMods`, whose columns dat-schema names only from
-  poe-tool-dev/dat-schema#272.
+  gem is "Skeletal Warrior"), its `icon`, the gem's `maxLevel`, and
+  `offHandOnly` for a skill granted only in the off hand (a one hand sword's
+  and the parrying dagger's Parry). The level an item grants an inherent skill
+  at belongs to the item; no table holds it. The game names an implicit one
+  without a level. Three amulets list many skills, one of which an item
+  grants. Empty on any other base and on a unique.
 - **Bases win name clashes, except skill gems.** Bases are added first (first
   displayable base for a name wins); uniques fold in after and never overwrite an
   equipment base of the same name. A skill gem base does give its name up to a
@@ -287,7 +290,7 @@ they join is mapped in
 > `ItemSpirit`, `Tags`, `Mods`, `ModType`, `UniqueStashLayout`, `Words`,
 > `UniqueStashTypes`, `FlavourText`, `Flasks`, `ComponentCharges`,
 > `UtilityFlaskBuffs`, `BuffDefinitions`, `Stats`, `ItemInherentSkills`,
-> `SkillGems`, `GemEffects`, `GrantedEffects`, `ActiveSkills`,
+> `CharacterSkillDisplayMods`, `SkillGems`, `GemEffects`, `GrantedEffects`, `ActiveSkills`,
 > `ItemExperiencePerLevel`, and the stat descriptions
 > (`data/statdescriptions/utility_flask_buff_stat_descriptions.csd` and the
 > `stat_descriptions.csd` it includes) for a charm's effect. A

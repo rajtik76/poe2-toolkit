@@ -175,9 +175,14 @@ Minion"; the gem's own name is "Skeletal Warrior"), its icon
 `ActiveSkills.Icon_DDSFile`. The gem's levels are its `ItemExperiencePerLevel`
 rows. The level an item grants it at is in no table. A shield's, a buckler's,
 a sword's, a spear's and a trap's skill ("Grants Skill: Raise Shield") is an
-implicit mod without stats, linked to its skill by `CharacterSkillDisplayMods`
-(`Mod`, `SkillGem`, `OffHandOnly`), columns dat-schema leaves unnamed until
-poe-tool-dev/dat-schema#272.
+implicit mod without stats (`BaseItemTypes.Implicit_Mods`), linked to its
+skill by `CharacterSkillDisplayMods` (`Mod` -> `Mods`, `SkillGem` -> `SkillGems`,
+`OffHandOnly`). dat-schema leaves `Mod` and `OffHandOnly` unnamed until
+poe-tool-dev/dat-schema#272; `@poe2-toolkit/ggpk` names them meanwhile. Seven
+rows on patch 1.0.0.3.3: Raise Shield (shields), Parry (bucklers; one hand
+swords and the parrying dagger off hand only; two longswords), Spear Throw
+(spears) and Shrapnel Trap (traps, which have an `ItemInherentSkills` skill
+too).
 
 ### Tags
 

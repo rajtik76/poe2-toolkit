@@ -96,11 +96,27 @@ describe.skipIf(!available())('items 1:1 against the deployed golden', () => {
 
   it('gives a sceptre, a staff and a wand the skill it grants, named as the game names it', () => {
     expect(built['Rattling Sceptre']?.grantedSkills).toEqual([
-      { gem: 'SkillGemSkeletalWarriorWeaponSkill', name: 'Skeletal Warrior Minion', icon: 'Art/2DArt/SkillIcons/WitchWarriorSkeleton.dds', maxLevel: 20 },
+      {
+        gem: 'SkillGemSkeletalWarriorWeaponSkill',
+        name: 'Skeletal Warrior Minion',
+        icon: 'Art/2DArt/SkillIcons/WitchWarriorSkeleton.dds',
+        maxLevel: 20,
+        source: 'inherent',
+        offHandOnly: false,
+      },
     ]);
     expect(built['Ashen Staff']?.grantedSkills.map((skill) => skill.name)).toEqual(['Firebolt']);
     expect(built['Lament Amulet']?.grantedSkills.length).toBeGreaterThan(1);
     expect(built['Iron Ring']?.grantedSkills).toEqual([]);
+  });
+
+  it("gives a shield, a buckler, a sword, a spear and a trap the skill of its implicit display mod", () => {
+    const skill = (name: string) => built[name]?.grantedSkills.map(({ name: shown, source, offHandOnly }) => ({ shown, source, offHandOnly }));
+
+    expect(skill('Sigil Crest Shield')).toEqual([{ shown: 'Raise Shield', source: 'implicit', offHandOnly: false }]);
+    expect(skill('Wooden Buckler')).toEqual([{ shown: 'Parry', source: 'implicit', offHandOnly: false }]);
+    expect(skill('Shortsword')).toEqual([{ shown: 'Parry', source: 'implicit', offHandOnly: true }]);
+    expect(skill('Hunting Spear')).toEqual([{ shown: 'Spear Throw', source: 'implicit', offHandOnly: false }]);
   });
 
   it('gives a base its implicit mods, a unique none', () => {
