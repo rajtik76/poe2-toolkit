@@ -59,10 +59,20 @@ function refreshHint({ schema, path }: PatchSchema): string {
   return `the table schema kept for this patch (${path}) is dat-schema's build of ${built}: decode with refreshSchema (--refresh-schema) to use the latest`;
 }
 
-/** {@link readDatRows} with the schema's columns of the table, its error naming the table and, for a kept schema, the refresh. */
-function decode(name: string, bytes: Uint8Array, schema: PatchSchema, only: readonly string[] | undefined): TableRow[] {
+/**
+ * {@link readDatRows} with the schema's columns of the table, its error naming the table and, for a kept schema, the
+ * refresh. A table read whole is checked for the columns some request named too (`named`): the reader checks only
+ * columns it is given, so one the schema lacks would otherwise go missing from the file without a word.
+ */
+function decode(name: string, bytes: Uint8Array, schema: PatchSchema, only: readonly string[] | undefined, named: readonly string[]): TableRow[] {
   try {
-    return readDatRows(bytes, tableColumns(schema.schema, name), only);
+    const columns = tableColumns(schema.schema, name);
+
+    if (!only && named.length > 0) {
+      readDatRows(bytes, columns, named);
+    }
+
+    return readDatRows(bytes, columns, only);
   } catch (error) {
     const hint = schema.kept ? `\n${refreshHint(schema)}` : '';
 
@@ -80,7 +90,13 @@ function knownColumns({ schema }: PatchSchema, name: string): string[] | null {
 }
 
 /** Decodes `tables` into `dir`, one `<Name>.json` each, and returns them as the record names them. */
-async function decodeInto(dir: string, tables: readonly TableRequest[], schema: PatchSchema, options: ExportTablesOptions): Promise<RecordedTable[]> {
+async function decodeInto(
+  dir: string,
+  tables: readonly TableRequest[],
+  schema: PatchSchema,
+  options: ExportTablesOptions,
+  named: ReadonlyMap<string, readonly string[]>,
+): Promise<RecordedTable[]> {
   const bundles = await openBundles(options);
   const decoded: RecordedTable[] = [];
 
@@ -91,7 +107,7 @@ async function decodeInto(dir: string, tables: readonly TableRequest[], schema: 
       throw new Error(`patch ${options.patch} has no table "${name}"`);
     }
 
-    await writeFile(join(dir, `${name}.json`), JSON.stringify(decode(name, bytes, schema, columns)));
+    await writeFile(join(dir, `${name}.json`), JSON.stringify(decode(name, bytes, schema, columns, named.get(name) ?? [])));
     // Decoded, so the schema has the table: a table read whole records the columns the reader gave.
     decoded.push(columns ? { name, columns: [...columns] } : { name, columns: wholeTableColumns(tableColumns(schema.schema, name)), whole: true });
   }
@@ -121,6 +137,14 @@ export async function exportTables(options: ExportTablesOptions): Promise<Export
   const record = await readTablesRecord(tablesDir);
   const files = new Set(await readdir(tablesDir));
   const requested = mergeTableRequests(tables);
+  // The columns asked for by name, each table's: merged with a request for the table whole they are not decoded on their
+  // own, yet must still be there.
+  const named = new Map<string, readonly string[]>();
+
+  for (const { name, columns } of mergeTableRequests(tables.filter((request) => typeof request !== 'string' && request.columns))) {
+    named.set(name, columns!);
+  }
+
   const state = { patch, version: packageVersion(), hasFile: (name: string) => files.has(`${name}.json`) };
 
   if (record && !refreshSchema && !redecode && holdsAll(record, requested, state)) {
@@ -134,7 +158,7 @@ export async function exportTables(options: ExportTablesOptions): Promise<Export
   await mkdir(staging);
 
   try {
-    const decoded = plan.decode.length > 0 ? await decodeInto(staging, plan.decode, schema, options) : [];
+    const decoded = plan.decode.length > 0 ? await decodeInto(staging, plan.decode, schema, options, named) : [];
 
     // Kept before anything moves: an export stopped from here on finds this schema next time.
     await schema.keep();

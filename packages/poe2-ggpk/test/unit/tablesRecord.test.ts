@@ -53,7 +53,7 @@ describe('planExport', () => {
     const plan = planExport(RECORD, [{ name: 'Mods', columns: ['Level'] }, { name: 'Stats', columns: ['Id'] }, { name: 'Tags', columns: ['New'] }], planned);
 
     expect(plan).toEqual({
-      decode: [{ name: 'Mods', columns: ['Id', 'Domain', 'Level'] }, { name: 'Tags', columns: ['Id', 'Name', 'New'] }],
+      decode: [{ name: 'Mods', columns: ['Id', 'Domain', 'Level'] }, { name: 'Tags' }],
       remove: [],
       reset: false,
       keep: [{ name: 'Stats', columns: ['Id'] }],

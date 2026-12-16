@@ -294,6 +294,18 @@ describe('exportTables', () => {
     );
   });
 
+  it('checks the columns one request names for a table another asks for whole', async () => {
+    stubBundles({ 'Data/Balance/Stats.datc64': twoColumnTable(3, 4) });
+
+    await expect(exportTables({ patch: PATCH, tables: ['Stats', { name: 'Stats', columns: ['C'] }], tablesDir: dir, cacheDir: dir })).rejects.toThrow(
+      /^table "Stats": no column "C"$/,
+    );
+    await expect(exportTables({ patch: PATCH, tables: ['Stats', { name: 'Stats', columns: ['A'] }], tablesDir: dir, cacheDir: dir })).resolves.toMatchObject({
+      decoded: ['Stats'],
+    });
+    expect(JSON.parse(await readFile(join(dir, 'Stats.json'), 'utf8'))).toEqual([{ _index: 0, A: 3, B: 4 }]);
+  });
+
   it('decodes a table asked for twice only once', async () => {
     const read = stubBundles({ 'Data/Balance/Stats.datc64': twoColumnTable(3, 4) });
 

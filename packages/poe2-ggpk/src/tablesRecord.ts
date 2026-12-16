@@ -183,13 +183,7 @@ export function planExport(
   const entries = new Map(record.tables.map((table) => [table.name, table]));
   const missing = requested.filter((request) => !holds(entries.get(request.name), request, hasFile));
   const names = new Set(missing.map((request) => request.name));
-  // A table held whole and missing an asked-for column is decoded with its columns named, not whole again: the reader
-  // checks only named columns, so one the schema lacks fails the export rather than going missing.
-  const asked = new Map(missing.map((request) => [request.name, request]));
-  const again = record.tables
-    .filter((table) => names.has(table.name))
-    .map((table) => (table.whole && asked.get(table.name)?.columns ? { name: table.name, columns: table.columns } : asRequest(table)));
-  const decode = mergeTableRequests([...again, ...missing]);
+  const decode = mergeTableRequests([...record.tables.filter((table) => names.has(table.name)).map(asRequest), ...missing]);
 
   return { decode, remove: [], reset: false, keep: record.tables.filter((table) => !names.has(table.name)) };
 }

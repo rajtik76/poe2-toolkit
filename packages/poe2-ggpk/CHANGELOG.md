@@ -35,6 +35,9 @@ All notable changes to `@poe2-toolkit/ggpk` are documented here. Format follows
   recorded tables are removed. The tables are decoded apart and moved in only
   once all of them have, so a failed export leaves the folder as it was. The
   result adds `decoded` and `removed`.
+- A table asked for whole by one request and by columns by another is
+  decoded whole and checked for the named columns: one the schema lacks
+  fails the export instead of going missing from the file.
 - `redecode: true` on `exportTables` and `--redecode` on `poe2-export-tables`:
   decode every table of the folder again, after a change to the decoder.
 - `readTablesRecord(tablesDir)` and the `TablesRecord` and `RecordedTable`
