@@ -366,8 +366,21 @@ describe('Items sheet', () => {
 
     click(byText(host, '.item-crafter [role=radio]', 'Magic'));
     expect(window.location.search).toBe('?sheet=items&item=Withered+Wand&rarity=magic&mod=IncreasedMana2%3A20&mod=CastSpeed1%3A10');
-    change(host.querySelector<HTMLInputElement>('.item-crafter input[type=number]')!, '5');
+    const level = host.querySelector<HTMLInputElement>('.item-crafter input[type=number]')!;
+
+    // While it is typed, the mods stay; set (Enter, or the field left), the ones above it go.
+    change(level, '5');
+    expect(window.location.search).toBe('?sheet=items&item=Withered+Wand&rarity=magic&mod=IncreasedMana2%3A20&mod=CastSpeed1%3A10&ilvl=5');
+    act(() => level.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true })));
+    expect(window.location.search).toContain('IncreasedMana2');
+    act(() => level.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })));
     expect(window.location.search).toBe('?sheet=items&item=Withered+Wand&rarity=magic&mod=CastSpeed1%3A10&ilvl=5');
+    // Left with nothing to drop, it changes nothing.
+    act(() => level.dispatchEvent(new FocusEvent('focusout', { bubbles: true })));
+    expect(window.location.search).toBe('?sheet=items&item=Withered+Wand&rarity=magic&mod=CastSpeed1%3A10&ilvl=5');
+    change(level, '1');
+    act(() => level.dispatchEvent(new FocusEvent('focusout', { bubbles: true })));
+    expect(window.location.search).toBe('?sheet=items&item=Withered+Wand&rarity=magic&mod=CastSpeed1%3A10&ilvl=1');
   });
 
   it("keeps a rarity the next item can have, and drops one it cannot", async () => {

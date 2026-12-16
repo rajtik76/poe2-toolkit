@@ -45,6 +45,13 @@ export function ItemCrafter({ source, item, pick, onChange, onRoll }: ItemCrafte
   const offered = TYPES.map((type) => modOptions(source, item, pick, type));
   // Every slot taken: the roll button rolls the item again, from no mods.
   const full = mods.length > 0 && offered.every((options) => options.length === 0);
+  const dropUnfitting = () => {
+    const fitting = fittingMods(source, item, pick);
+
+    if (fitting.length !== mods.length) {
+      onChange({ ...pick, mods: fitting });
+    }
+  };
   const setValue = (at: number, roll: number, value: number) =>
     onChange({ ...pick, mods: mods.map((mod, i) => (i === at ? { ...mod, values: mod.values.map((old, j) => (j === roll ? value : old)) } : mod)) });
 
@@ -71,11 +78,10 @@ export function ItemCrafter({ source, item, pick, onChange, onRoll }: ItemCrafte
             max={100}
             value={pick.itemLevel}
             aria-labelledby={id}
-            onChange={(event) => {
-              const itemLevel = clamped(event.target.value, 1, 100, pick.itemLevel);
-
-              onChange({ ...pick, itemLevel, mods: fittingMods(source, item, { ...pick, itemLevel }) });
-            }}
+            onChange={(event) => onChange({ ...pick, itemLevel: clamped(event.target.value, 1, 100, pick.itemLevel) })}
+            // The mods above it go once the level is set, not while it is typed: "75" passes through "7".
+            onBlur={dropUnfitting}
+            onKeyDown={(event) => event.key === 'Enter' && dropUnfitting()}
           />
         )}
       </Field>
