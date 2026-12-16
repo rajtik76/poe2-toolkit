@@ -2,6 +2,8 @@ import { iconFile } from '@poe2-toolkit/ggpk/icon-file';
 import type { Tooltip } from '@poe2-toolkit/tooltip-core';
 import type { ItemSource } from '../data/itemBundle';
 import { ITEM_HOW_IT_WORKS } from '../docs/itemNotes';
+import { ITEMS_INTRO } from '../docs/toolkitIntro';
+import { ToolkitIntroBlock } from '../docs/ToolkitIntroBlock';
 import { CaptionedJson } from '../inspector/CaptionedJson';
 import { ImageStrip } from '../inspector/ImageStrip';
 import { DetailHead, DetailPanel, StageTabs } from '../inspector/StagePanel';
@@ -38,6 +40,7 @@ export function ItemPanel({ source, pick, input, tooltip, error, artUrl, onHide 
             rules, from mod-extractor.
           </p>
         </DetailHead>
+        <ToolkitIntroBlock intro={ITEMS_INTRO} />
       </DetailPanel>
     );
   }

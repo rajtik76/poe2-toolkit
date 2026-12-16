@@ -6,6 +6,7 @@
 import { GEM_TABS } from '../gems/gemTabs';
 import type { GemTabKey } from '../gems/gemTabs';
 import { STAGE_TABS } from '../inspector/StagePanel';
+import { ITEM_TABS } from '../items/itemTabs';
 import { TOOLKIT_REPO } from '../shell/links';
 import { TOOLTIP_TABS } from '../tooltips/tooltipTabs';
 import type { TooltipTabKey } from '../tooltips/tooltipTabs';
@@ -57,6 +58,22 @@ export const GEMS_INTRO: Intro = {
   text: "gem-extractor reads every gem from GGG's patch server and returns three maps under the same key per gem, plus the icons. Pick a gem and its tabs show each:",
   tabs: GEM_TABS.map((tab) => ({ ...tab, line: GEM_LINES[tab.key] })),
   link: { href: `${TOOLKIT_REPO}/tree/main/packages/poe2-gem-extractor#the-contract`, label: "gem-extractor's README" },
+};
+
+/** What each item tab shows, one line per tab. */
+const ITEM_LINES: Record<(typeof ITEM_TABS)[number]['key'], string> = {
+  item: "items.json: the base or the unique as item-extractor writes it, its gear slot, implicits, flask values and granted skills, and its icons.",
+  mods: 'mods.json: the mods it names and the ones put on it, under their keys.',
+  tooltip: "buildTooltip's output for it, and the input it was given: rarity, mods and their values, the advanced view.",
+  code: 'The calls from the game files to the tooltip, with the mods that can still go on it and their tiers.',
+  docs: 'How item-extractor, mod-extractor and tooltip-core do their part, with the README sections behind it.',
+};
+
+/** The items sheet's tour: the items, the mods that go on them, and their tooltips. */
+export const ITEMS_INTRO: Intro = {
+  text: "item-extractor reads every base and unique, mod-extractor the mods and where they roll, tooltip-core draws the tooltip. Pick an item, make a base magic or rare, and its tabs follow it:",
+  tabs: ITEM_TABS.map((tab) => ({ ...tab, line: ITEM_LINES[tab.key] })),
+  link: { href: `${TOOLKIT_REPO}/tree/main/packages/poe2-item-extractor#the-contract`, label: "item-extractor's README" },
 };
 
 /** What each tooltip tab shows, one line per tab. */

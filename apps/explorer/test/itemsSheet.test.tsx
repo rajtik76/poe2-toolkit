@@ -243,6 +243,8 @@ describe('Items sheet', () => {
     expect(host.querySelector('[aria-label="Heavy Belt"] span.item-icon')).not.toBeNull();
     expect(host.querySelector('[aria-label="Withered Wand"] img')?.getAttribute('src')).toBe('/d/items/icons/Art/Wand.png');
     expect(host.querySelector('.detail h2')?.textContent).toBe('No item picked');
+    // The tour of the sheet's tabs.
+    expect(host.querySelector('.detail')?.textContent).toContain("item-extractor's README");
   });
 
   it('filters by gear, slot, rarity and search', async () => {

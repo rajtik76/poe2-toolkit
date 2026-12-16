@@ -214,7 +214,7 @@ another object. Each sheet loads only its own data: the tree sheets
      A skill the item grants opens its gem's tooltip on hover, from
      gem-extractor's data, which loads for such an item only. A unique shows what the game's data has:
      its mods are the server's.
-   - Right, its tabs: Item (its entry in `items.json` and its icons), Mods
+   - Right, before a pick, a tour of the tabs; then its tabs: Item (its entry in `items.json` and its icons), Mods
      (the mods it names and has), Tooltip (`buildTooltip`'s output and its
      input, the ladders counted), the code and the docs. The pick is in the URL
      (`?sheet=items&item=Withered%20Wand&rarity=rare&mod=IncreasedMana1:11&ilvl=78&alt=1`).

@@ -15,7 +15,8 @@ import {
   sourceUrl,
 } from '../src/docs/howItWorks';
 import type { HowItWorks } from '../src/docs/howItWorks';
-import { GEMS_INTRO, INTRO_README, introReadmeUrl } from '../src/docs/toolkitIntro';
+import { ITEM_HOW_IT_WORKS } from '../src/docs/itemNotes';
+import { GEMS_INTRO, INTRO_README, introReadmeUrl, ITEMS_INTRO } from '../src/docs/toolkitIntro';
 
 const REPO = fileURLToPath(new URL('../../../', import.meta.url));
 const TREE_CORE = `${REPO}packages/poe2-tree-core/`;
@@ -112,5 +113,27 @@ describe('the notes of the gems sheet', () => {
 
   it('point the tour at a heading of the README', () => {
     expect(gemReadme).toContain(GEMS_INTRO.link.href.split('#')[1]);
+  });
+});
+
+describe('the notes of the items sheet', () => {
+  it("point at a heading of each package's README, a source file and further reading that exist, and the tour at item-extractor's", () => {
+    for (const note of ITEM_HOW_IT_WORKS) {
+      expect(anchorsIn(`packages/${note.pkg}/README.md`)).toContain(note.readme);
+      expect(existsSync(`${REPO}packages/${note.pkg}/src/${note.source}`)).toBe(true);
+
+      for (const link of note.also ?? []) {
+        const [file = '', anchor] = link.path.split('#');
+
+        if (anchor !== undefined) {
+          expect(anchorsIn(file)).toContain(anchor);
+        }
+
+        expect(existsSync(`${REPO}${file}`)).toBe(true);
+      }
+    }
+
+    expect(anchorsIn('packages/poe2-item-extractor/README.md')).toContain(ITEMS_INTRO.link.href.split('#')[1]);
+    expect(ITEMS_INTRO.tabs.map((tab) => tab.key)).toEqual(['item', 'mods', 'tooltip', 'code', 'docs']);
   });
 });
