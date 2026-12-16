@@ -1,11 +1,13 @@
 /** Self-contained unit tests: the rune build is exercised against a small in-memory {@link GgpkSource} - tables plus a minimal UTF-16 `.csd` - so the suite needs no network or local GGPK extract. */
 
 import type { GgpkSource, RgbaImage, TableRow } from '@poe2-toolkit/ggpk';
+import { renderBlock, statIndexOf } from '@poe2-toolkit/ggpk/stat-descriptions';
 import { describe, expect, it } from 'vitest';
 
 import { buildRuneIcons } from '../src/buildIcons';
-import { buildRunes } from '../src/buildRunes';
+import { buildRuneDescriptions, buildRunes } from '../src/buildRunes';
 import { buildSocketIcons } from '../src/buildSockets';
+
 import { extractRunes } from '../src/index';
 
 const SOCKET_DDS = {
@@ -135,6 +137,8 @@ describe('buildRunes', () => {
       effectsMarkup: ['All Equipment: +9 to Dexterity'],
       bonded: [],
       bondedMarkup: [],
+      effectStats: [{ slot: 'All Equipment', stats: [{ stat: 'additional_dexterity', value: 9 }] }],
+      bondedStats: [],
       slotClasses: { 'All Equipment': [] },
       slotIds: { 'All Equipment': 'All' },
       icon: 'Art/2DItems/SoulCores/iron.dds',
@@ -159,6 +163,9 @@ describe('buildRunes', () => {
       effectsMarkup: ['Helmets: 2% increased Experience gain', 'Helmets: +1 to Dexterity'],
       bonded: ['Helmet: 12% chance to gain an\nadditional Infusion'],
       bondedMarkup: ['Helmets: 12% chance to gain an\nadditional Infusion'],
+      // The stats in the row's order, the lines in the description file's.
+      effectStats: [{ slot: 'Helmets', stats: [{ stat: 'additional_dexterity', value: 1 }, { stat: 'experience_gain_+%', value: 2 }] }],
+      bondedStats: [{ slot: 'Helmets', stats: [{ stat: 'infusion_chance_%', value: 12 }] }],
       slotClasses: { Helmets: ['Helmet'] },
       slotIds: { Helmets: 'Helmet' },
       icon: null,
@@ -247,8 +254,23 @@ describe('buildRunes', () => {
     expect(runes['[DNT-Unused] Rune of Chance']).toBeUndefined();
   });
 
-  it('throws when the stat-description file is absent', async () => {
-    await expect(buildRunes(fakeSource(null))).rejects.toThrow('stat descriptions not found');
+  it('throws when the stat-description file is absent, and reads it again on the next call', async () => {
+    let csd: string | null = null;
+    const source: GgpkSource = { ...fakeSource(), file: () => Promise.resolve(csd === null ? null : new Uint8Array(Buffer.from(csd, 'utf16le'))) };
+
+    await expect(buildRunes(source)).rejects.toThrow('stat descriptions not found');
+    csd = CSD;
+    await expect(buildRunes(source)).resolves.toHaveProperty('Iron Soul Core');
+  });
+});
+
+describe('buildRuneDescriptions', () => {
+  it('keeps the blocks of the stats the augments grant, so an item writes them at their sum', async () => {
+    const source = fakeSource();
+    const descriptions = await buildRuneDescriptions(source, await buildRunes(source));
+
+    expect(Object.keys(descriptions.stats)).toEqual(expect.arrayContaining(['additional_dexterity', 'infusion_chance_%']));
+    expect(renderBlock(statIndexOf(descriptions), ['additional_dexterity'], [18], { markup: true }).lines).toEqual(['+18 to Dexterity']);
   });
 });
 
@@ -308,5 +330,6 @@ describe('extractRunes', () => {
     expect(Object.keys(bundle.icons.icons)).toContain('ui/rune-socket.png');
     // 1 rune icon + 3 socket textures; body.dds still misses (Dual core has no icon).
     expect(bundle.icons.report).toEqual({ packed: 4, missing: 1 });
+    expect(bundle.descriptions.stats).toHaveProperty('additional_dexterity');
   });
 });

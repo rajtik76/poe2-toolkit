@@ -7,6 +7,8 @@ function rune(extra: Partial<Rune>): Rune {
     effectsMarkup: [],
     bonded: [],
     bondedMarkup: [],
+    effectStats: [],
+    bondedStats: [],
     slotClasses: {},
     slotIds: {},
     icon: null,

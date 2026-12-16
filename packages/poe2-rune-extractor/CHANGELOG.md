@@ -4,6 +4,18 @@ All notable changes to `@poe2-toolkit/rune-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `Rune.effectStats` and `bondedStats` (`RuneSlotStats`): the stats behind the
+  effects and the bonded effects, one entry per slot, with their raw values,
+  so an item applies a socketed augment to its properties (#40).
+- `RuneBundle.descriptions` and `buildRuneDescriptions(source, runes)`: the
+  description blocks of every stat the augments grant (`StatDescriptions`
+  from `@poe2-toolkit/ggpk`), to write an item's socketed augments summed by
+  stat, as the game does. The CLI writes them as `stat-descriptions.json`.
+
 ## [1.4.1] - 2026-12-16
 
 ### Fixed

@@ -62,11 +62,19 @@ columns this extractor reads per table, so nothing else is decoded, and
 interface RuneBundle {
   data: RuneData;         // runes keyed by display name
   icons: RuneIconsResult; // decoded icon PNGs + a pack/skip report
+  descriptions: StatDescriptions; // the description blocks of every stat the augments grant
 }
 ```
 
-The two steps are exported separately too: `buildRunes(source)` for the data and
-`buildRuneIcons(source, data)` for the PNGs.
+The steps are exported separately too: `buildRunes(source)` for the data,
+`buildRuneIcons(source, data)` for the PNGs and
+`buildRuneDescriptions(source, data)` for the descriptions. `descriptions` are
+the blocks of GGG's `stat_descriptions.csd` that write `effectStats` and
+`bondedStats` (`pickStatDescriptions` from `@poe2-toolkit/ggpk`): an item's
+tooltip sums the stats of its socketed augments and writes them through them,
+as the game does ("36% increased Armour, Evasion and Energy Shield" from two
+Greater Iron Runes). A third of them are stats no item mod rolls, so
+mod-extractor's `descriptions` do not cover them.
 
 Field-level docs live on the exported types themselves - `Rune`, `RuneIconsResult`
 - so your editor shows each field's meaning on hover and they ship in the `.d.ts`.
@@ -132,6 +140,12 @@ The rest of this section is the shape and the rules the types alone don't tell y
   and which items they cover is the caller's call. With it a planner picks the
   slots of an item an augment is socketed in (tooltip-core's
   `socketed: { slots }`).
+- **`effectStats`** and **`bondedStats`** are the stats behind the lines, one
+  entry per slot (`SoulCoreStats` row): `{ slot, stats: [{ stat, value }] }`,
+  the slot keyed as in `slotClasses` (empty for a line without one), the values
+  raw. An item applies them as it applies its own mods: an Iron Rune's
+  `local_physical_damage_+%` raises a weapon's physical damage, which
+  tooltip-core's item tooltip shows.
 - **`slotIds`** maps the same keys to the category's `SoulCoreStatCategories.Id`
   (`"Weapon": "Martial Or Caster Weapon"`, `"Helmets": "Helmet"`): a key that
   does not change with the shown text, for a caller that keeps its own rules for
@@ -195,8 +209,8 @@ poe2-rune-extract \
   --out ./out/runes
 ```
 
-All four flags are required. It writes `runes.json` and the icon PNG tree under
-`icons/`.
+All four flags are required. It writes `runes.json`, `stat-descriptions.json`
+(the bundle's `descriptions`) and the icon PNG tree under `icons/`.
 
 `--patch latest` asks the patch server for the version it serves now, the
 only one the CDN still has; `--tables` must be decoded from that same patch,

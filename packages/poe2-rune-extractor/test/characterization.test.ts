@@ -46,6 +46,8 @@ const NEWER = new Set([
   'socketBound',
   'slotClasses',
   'slotIds',
+  'effectStats',
+  'bondedStats',
 ]);
 
 function withoutNewer(data: RuneData): RuneData {
@@ -113,6 +115,15 @@ describe.skipIf(!available())('runes 1:1 against the deployed golden', () => {
     expect(built["Amanamu's Gaze"]?.slotIds).toEqual({ Helmets: 'Helmet', 'Body Armours': 'Body Armour', Boots: 'Boots' });
     const weapon = Object.values(built).find((rune) => 'Weapon' in rune.slotIds);
     expect(weapon?.slotIds['Weapon']).toBe('Martial Or Caster Weapon');
+  });
+
+  it('gives each slot of an effect its stats, the ones an item applies', () => {
+    const iron = Object.entries(built).find(([name]) => name === 'Iron Rune')?.[1];
+
+    expect(iron?.effectStats.map((entry) => entry.slot)).toEqual(iron?.effectsMarkup.map((line) => line.replace(/\[[^|\]]*\|?([^\]]*)\]/g, '$1').split(': ')[0]));
+    expect(iron?.effectStats.flatMap((entry) => entry.stats.map((stat) => stat.stat))).toContain('local_physical_damage_+%');
+    // Every rune with lines has stats behind each slot it names.
+    expect(Object.values(built).filter((rune) => rune.effects.length > 0 && rune.effectStats.length === 0)).toEqual([]);
   });
 
   it('gives an augment its flavour text and whether it is socket-bound', () => {

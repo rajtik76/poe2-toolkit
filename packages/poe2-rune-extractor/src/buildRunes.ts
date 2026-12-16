@@ -4,8 +4,8 @@
  * export. Bonded effects render the same way into their own list. The icon stays a raw DDS path (decoded by {@link buildRuneIcons}).
  */
 
-import { buildStatIndex, renderBlock } from '@poe2-toolkit/ggpk';
-import type { GgpkSource, StatIndex } from '@poe2-toolkit/ggpk';
+import { buildStatIndex, pickStatDescriptions, renderBlock } from '@poe2-toolkit/ggpk';
+import type { GgpkSource, StatDescriptions, StatIndex } from '@poe2-toolkit/ggpk';
 
 /** How many augments of a kind an item may hold, from `SoulCoreLimits`. */
 export interface RuneLimit {
@@ -33,6 +33,13 @@ export interface Rune {
   bonded: string[];
   /** `bonded` as the game writes them, as `effectsMarkup`. */
   bondedMarkup: string[];
+  /**
+   * The stats behind the effects, one entry per slot (`SoulCoreStats` row): what an item applies of a socketed augment,
+   * a rune's increase to its armour or physical damage. The values are the raw stat values.
+   */
+  effectStats: RuneSlotStats[];
+  /** The same behind the bonded effects. */
+  bondedStats: RuneSlotStats[];
   /**
    * Each slot the lines name, as the player reads it in `effectsMarkup` ("Helmets", "Martial Weapon"), to the item
    * classes it applies to (`ItemClasses.Id`, as item-extractor's `itemClass`: "Helmet"), from
@@ -70,6 +77,13 @@ export interface Rune {
   flavourText: string | null;
   /** `SoulCores.IsSocketBound`: once socketed, the augment cannot be replaced. */
   socketBound: boolean;
+}
+
+/** The stats an augment grants in one slot. */
+export interface RuneSlotStats {
+  /** The slot as the player reads it in `effectsMarkup`, a key of `slotClasses` ("Helmets"); empty for a line with none. */
+  slot: string;
+  stats: { stat: string; value: number }[];
 }
 
 export type RuneData = Record<string, Rune>;
@@ -152,6 +166,38 @@ async function readCsd(source: GgpkSource, path: string): Promise<string> {
   return Buffer.from(bytes).toString('utf16le');
 }
 
+/** One parse of the description file per source: {@link buildRunes} and {@link buildRuneDescriptions} share it. */
+const statIndexes = new WeakMap<GgpkSource, Promise<StatIndex>>();
+
+function statIndexOfSource(source: GgpkSource): Promise<StatIndex> {
+  const known = statIndexes.get(source);
+
+  if (known) {
+    return known;
+  }
+
+  const index = readCsd(source, STAT_DESCRIPTIONS_PATH).then(buildStatIndex);
+
+  // A failed read is not kept: the next call reads again.
+  index.catch(() => statIndexes.delete(source));
+  statIndexes.set(source, index);
+
+  return index;
+}
+
+/**
+ * The blocks of `stat_descriptions.csd` that render the stats of the augments' effects and bonded effects, as
+ * `@poe2-toolkit/ggpk`'s `pickStatDescriptions` gives them: what writes an item's socketed augments, their stats summed,
+ * as the game writes them (tooltip-core's item tooltip).
+ */
+export async function buildRuneDescriptions(source: GgpkSource, runes: RuneData): Promise<StatDescriptions> {
+  const stats = new Set(
+    Object.values(runes).flatMap((rune) => [...rune.effectStats, ...rune.bondedStats].flatMap((entry) => entry.stats.map(({ stat }) => stat))),
+  );
+
+  return pickStatDescriptions(await statIndexOfSource(source), stats);
+}
+
 export async function buildRunes(source: GgpkSource): Promise<RuneData> {
   const SoulCores = (await source.table('SoulCores')) as SoulCoreRow[];
   const SoulCoreStats = (await source.table('SoulCoreStats')) as SoulCoreStatRow[];
@@ -167,7 +213,7 @@ export async function buildRunes(source: GgpkSource): Promise<RuneData> {
   const Stats = (await source.table('Stats')) as StatRow[];
   const FlavourText = (await source.table('FlavourText')) as FlavourTextRow[];
 
-  const statIndex: StatIndex = buildStatIndex(await readCsd(source, STAT_DESCRIPTIONS_PATH));
+  const statIndex = await statIndexOfSource(source);
 
   // SoulCore index -> its stat rows (a core groups several stat categories).
   const statRowsByCore = new Map<number, SoulCoreStatRow[]>();
@@ -192,13 +238,17 @@ export async function buildRunes(source: GgpkSource): Promise<RuneData> {
 
   const runes: RuneData = {};
 
-  /** A row's lines as the game writes them, keyword links kept, without the slot. */
-  function statLines(stats: number[] | undefined, values: number[] | undefined): string[] {
+  /** A row's stats paired with their values, unresolvable ones dropped. */
+  function statPairs(stats: number[] | undefined, values: number[] | undefined): { stat: string; value: number }[] {
     // Pair each stat with its value before dropping unresolvable stat rows, so a gap never shifts values onto the wrong stats.
-    const pairs = (stats ?? [])
-      .map((index, slotIndex) => ({ id: Stats[index]?.Id, value: values?.[slotIndex] ?? 0 }))
-      .filter((pair): pair is { id: string; value: number } => Boolean(pair.id));
-    const { lines } = renderBlock(statIndex, pairs.map((pair) => pair.id), pairs.map((pair) => pair.value), {
+    return (stats ?? [])
+      .map((index, slotIndex) => ({ stat: Stats[index]?.Id, value: values?.[slotIndex] ?? 0 }))
+      .filter((pair): pair is { stat: string; value: number } => Boolean(pair.stat));
+  }
+
+  /** A row's lines as the game writes them, keyword links kept, without the slot. */
+  function statLines(pairs: { stat: string; value: number }[]): string[] {
+    const { lines } = renderBlock(statIndex, pairs.map((pair) => pair.stat), pairs.map((pair) => pair.value), {
       descriptionOrder: true,
       markup: true,
     });
@@ -219,7 +269,14 @@ export async function buildRunes(source: GgpkSource): Promise<RuneData> {
       return;
     }
 
-    const lists = { effects: [] as string[], effectsMarkup: [] as string[], bonded: [] as string[], bondedMarkup: [] as string[] };
+    const lists = {
+      effects: [] as string[],
+      effectsMarkup: [] as string[],
+      bonded: [] as string[],
+      bondedMarkup: [] as string[],
+      effectStats: [] as RuneSlotStats[],
+      bondedStats: [] as RuneSlotStats[],
+    };
     const slotClasses: Record<string, string[]> = {};
     const slotIds: Record<string, string> = {};
 
@@ -230,18 +287,29 @@ export async function buildRunes(source: GgpkSource): Promise<RuneData> {
       // PoB's label (the display, else the id), and the game's (the display, else the item classes it targets).
       const slot = stripBbcode(category?.Display || category?.Id || '').trim();
       const gameSlot = (category?.Display || classes || category?.Id || '').trim();
-      const effects = statLines(row.Stats, row.StatsValues);
-      const bonded = statLines(row.BondedStats, row.BondedStatsValues);
+      const effectPairs = statPairs(row.Stats, row.StatsValues);
+      const bondedPairs = statPairs(row.BondedStats, row.BondedStatsValues);
+      const effects = statLines(effectPairs);
+      const bonded = statLines(bondedPairs);
+      const slotKey = stripBbcode(gameSlot);
 
       lists.effects.push(...effects.map((line) => withSlot(slot, stripBbcode(line))));
       lists.effectsMarkup.push(...effects.map((line) => withSlot(gameSlot, line)));
       lists.bonded.push(...bonded.map((line) => withSlot(slot, stripBbcode(line))));
       lists.bondedMarkup.push(...bonded.map((line) => withSlot(gameSlot, line)));
 
+      if (effectPairs.length > 0) {
+        lists.effectStats.push({ slot: slotKey, stats: effectPairs });
+      }
+
+      if (bondedPairs.length > 0) {
+        lists.bondedStats.push({ slot: slotKey, stats: bondedPairs });
+      }
+
       if (gameSlot) {
-        slotClasses[stripBbcode(gameSlot)] = targets.flatMap((target) => target.Id || []);
+        slotClasses[slotKey] = targets.flatMap((target) => target.Id || []);
         // A label comes from a category, and every decoded category row has its Id.
-        slotIds[stripBbcode(gameSlot)] = category!.Id!;
+        slotIds[slotKey] = category!.Id!;
       }
     }
 
