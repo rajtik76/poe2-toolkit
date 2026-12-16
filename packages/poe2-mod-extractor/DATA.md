@@ -228,6 +228,11 @@ that one path as UTF-16 and builds a stat index with `buildStatIndex`, then
 renders with `renderBlock`. The format and its handlers are covered in
 [`../poe2-ggpk/DATA.md`](../poe2-ggpk/DATA.md).
 
+`statsMarkup` is the same render with the `markup` option, the game's keyword
+links (`[Armour|Armour]`) kept. `descriptions` are the blocks of that one file
+that describe a stat some mod rolls, as `pickStatDescriptions` picks them: the
+block each stat resolves to, every line as the file writes it.
+
 ## Pitfalls
 
 - **Enum names past the first few are not trustworthy.** The name lists come

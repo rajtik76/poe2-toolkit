@@ -3,6 +3,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isDeepStrictEqual } from 'node:util';
 
 import { createCdnSource } from '@poe2-toolkit/ggpk';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -26,6 +27,20 @@ function readPatch(): string {
   }
 }
 
+/** A mod without the fields newer than the golden data, compared on their own: the lines with keyword links kept. */
+function withoutNewer(mod: ModData[string]): object {
+  const older: Partial<ModData[string]> = { ...mod };
+
+  delete older.statsMarkup;
+
+  return older;
+}
+
+/** A line with its keyword links reduced to the text they show, as `stats` has it. */
+function shown(line: string): string {
+  return line.replace(/\[([^\]|]+)(?:\|([^\]]+))?\]/g, (_, key: string, text?: string) => text ?? key);
+}
+
 function available(): boolean {
   return existsSync(join(TABLES_DIR, 'Mods.json')) && existsSync(GOLDEN_MODS);
 }
@@ -41,7 +56,17 @@ describe.skipIf(!available())('mods 1:1 against the deployed golden', () => {
   });
 
   it('reproduces every mod exactly', () => {
-    expect(built).toEqual(golden);
+    // Compared mod by mod, naming the ones that differ: a diff of the whole map would not fit in memory.
+    expect(Object.keys(built)).toEqual(Object.keys(golden));
+    expect(Object.keys(built).filter((id) => !isDeepStrictEqual(withoutNewer(built[id]!), golden[id]))).toEqual([]);
+  });
+
+  it('keeps the keyword links in statsMarkup, each line reading as its plain one without them', () => {
+    const mods = Object.entries(built);
+
+    expect(mods.filter(([, mod]) => mod.statsMarkup.length !== mod.stats.length).map(([id]) => id)).toEqual([]);
+    expect(mods.filter(([, mod]) => mod.statsMarkup.some((line, i) => shown(line) !== mod.stats[i])).map(([id]) => id)).toEqual([]);
+    expect(built.LocalIncreasedPhysicalDamageReductionRatingPercent1?.statsMarkup).toEqual(['(15-26)% increased [Armour|Armour]']);
   });
 
   it('takes one off a value the description marks subtract_one, as Path of Building does', () => {

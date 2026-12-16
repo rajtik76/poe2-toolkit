@@ -4,6 +4,18 @@ All notable changes to `@poe2-toolkit/mod-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `Mod.statsMarkup`: the stat lines as the game writes them, keyword links
+  kept (`(15-26)% increased [Armour|Armour]`), one per line of `stats`.
+- `ModBundle.descriptions` and `buildModDescriptions(source, mods)`: the
+  description blocks of every stat the mods roll (`StatDescriptions` from
+  `@poe2-toolkit/ggpk`), to render a mod at the values it rolled with
+  `@poe2-toolkit/ggpk/stat-descriptions`. The CLI writes them as
+  `stat-descriptions.json`.
+
 ## [1.3.0] - 2026-12-15
 
 ### Added

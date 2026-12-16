@@ -4,8 +4,8 @@
  * `spawnWeights` use the `Tags.Id` vocabulary of `item-extractor`'s item `tags`, so the datasets join on tags.
  */
 
-import { buildStatIndex, renderRange } from '@poe2-toolkit/ggpk';
-import type { GgpkSource, StatIndex } from '@poe2-toolkit/ggpk';
+import { buildStatIndex, pickStatDescriptions, renderRange } from '@poe2-toolkit/ggpk';
+import type { GgpkSource, StatDescriptions, StatIndex } from '@poe2-toolkit/ggpk';
 
 export interface ModRoll {
   stat: string;
@@ -34,6 +34,11 @@ export interface Mod {
   tier: number | null;
   level: number;
   stats: string[];
+  /**
+   * {@link Mod.stats} as the game writes them, keyword links kept (`+(9-16) to [Armour]`), for a tooltip that underlines
+   * the word and opens its popup. One entry per line of `stats`.
+   */
+  statsMarkup: string[];
   /** Structured rolls backing {@link Mod.stats}; a two-stat line (added damage) yields two. */
   rolls: ModRoll[];
   /** From `ModFamily.Id`. Mods sharing a family cannot both roll on one item (e.g. flat and hybrid life). */
@@ -43,6 +48,7 @@ export interface Mod {
 }
 
 export type ModData = Record<string, Mod>;
+
 
 const STAT_DESCRIPTIONS_PATH = 'data/statdescriptions/stat_descriptions.csd';
 
@@ -114,6 +120,25 @@ async function readCsd(source: GgpkSource, path: string): Promise<string> {
   return Buffer.from(bytes).toString('utf16le');
 }
 
+/** One parse of the description file per source: {@link buildMods} and {@link buildModDescriptions} share it. */
+const statIndexes = new WeakMap<GgpkSource, Promise<StatIndex>>();
+
+function statIndexOfSource(source: GgpkSource): Promise<StatIndex> {
+  const known = statIndexes.get(source);
+
+  if (known) {
+    return known;
+  }
+
+  const index = readCsd(source, STAT_DESCRIPTIONS_PATH).then(buildStatIndex);
+
+  // A failed read is not kept: the next call reads again.
+  index.catch(() => statIndexes.delete(source));
+  statIndexes.set(source, index);
+
+  return index;
+}
+
 function readRolls(mod: ModRow, Stats: StatRow[]): ModRoll[] {
   const rolls: ModRoll[] = [];
 
@@ -138,7 +163,7 @@ function readRolls(mod: ModRow, Stats: StatRow[]): ModRoll[] {
   return rolls;
 }
 
-function renderStats(statIndex: StatIndex, rolls: ModRoll[]): string[] {
+function renderStats(statIndex: StatIndex, rolls: ModRoll[], markup: boolean): string[] {
   if (rolls.length === 0) {
     return [];
   }
@@ -148,6 +173,7 @@ function renderStats(statIndex: StatIndex, rolls: ModRoll[]): string[] {
     rolls.map((roll) => roll.stat),
     rolls.map((roll) => roll.min),
     rolls.map((roll) => roll.max),
+    { markup },
   ).lines;
 }
 
@@ -202,7 +228,7 @@ export async function buildMods(source: GgpkSource): Promise<ModData> {
   const Stats = (await source.table('Stats')) as StatRow[];
   const Tags = (await source.table('Tags')) as TagRow[];
 
-  const statIndex: StatIndex = buildStatIndex(await readCsd(source, STAT_DESCRIPTIONS_PATH));
+  const statIndex = await statIndexOfSource(source);
   const tierById = computeTiers(Mods);
 
   const mods: ModData = {};
@@ -225,7 +251,8 @@ export async function buildMods(source: GgpkSource): Promise<ModData> {
       // Tier is a position in the group ladder, only meaningful with a group.
       tier: group != null ? tierById.get(id)! : null,
       level: mod.Level ?? 0,
-      stats: renderStats(statIndex, rolls),
+      stats: renderStats(statIndex, rolls, false),
+      statsMarkup: renderStats(statIndex, rolls, true),
       rolls,
       families: (mod.Families ?? [])
         .map((index) => ModFamily[index]?.Id)
@@ -235,4 +262,15 @@ export async function buildMods(source: GgpkSource): Promise<ModData> {
   }
 
   return mods;
+}
+
+/**
+ * The blocks of `stat_descriptions.csd` that render the stats of the mods' rolls, as `@poe2-toolkit/ggpk`'s
+ * `pickStatDescriptions` gives them: `statIndexOf` from `@poe2-toolkit/ggpk/stat-descriptions` makes an index of them,
+ * and `renderBlock` through it renders a mod at the values it rolled.
+ */
+export async function buildModDescriptions(source: GgpkSource, mods: ModData): Promise<StatDescriptions> {
+  const stats = new Set(Object.values(mods).flatMap((mod) => mod.rolls.map((roll) => roll.stat)));
+
+  return pickStatDescriptions(await statIndexOfSource(source), stats);
 }

@@ -58,15 +58,17 @@ columns this extractor reads per table, so nothing else is decoded, and
 [Decoding the tables](../poe2-ggpk#decoding-the-tables).
 
 `extractMods(source)` resolves to a `ModBundle`. Mods carry no art, so unlike the
-item, gem and rune bundles it has only `data` (there is no `icons`):
+item, gem and rune bundles it has no `icons`:
 
 ```ts
 interface ModBundle {
-  data: ModData; // mods keyed by Mods.Id
+  data: ModData;                  // mods keyed by Mods.Id
+  descriptions: StatDescriptions; // the description blocks of every stat the mods roll
 }
 ```
 
-`buildMods(source)` is exported too and returns the `ModData` directly.
+`buildMods(source)` is exported too and returns the `ModData` directly;
+`buildModDescriptions(source, mods)` returns the `descriptions` for them.
 
 Field-level docs live on the exported types themselves - `Mod`, `ModRoll`,
 `ModSpawnWeight` - so your editor shows each field's meaning on hover and they ship
@@ -88,6 +90,7 @@ name. Each value is a `Mod`:
   "tier": 8,
   "level": 82,
   "stats": ["(170-179)% increased Physical Damage"],
+  "statsMarkup": ["(170-179)% increased [Physical] Damage"],
   "rolls": [{ "stat": "local_physical_damage_+%", "min": 170, "max": 179 }],
   "families": ["LocalPhysicalDamagePercent"],
   "spawnWeights": [
@@ -104,6 +107,11 @@ name. Each value is a `Mod`:
   Circle\nArea contains 1 Reactivation Runes"`). `rolls` carries the same rolls
   structured - `{ stat, min, max }` per stat - so you can do your own math; a
   two-stat line yields two rolls.
+- **`statsMarkup` are the same lines as the game writes them**, its keyword
+  links kept (`(15-26)% increased [Armour|Armour]`), one entry per line of
+  `stats`: for a tooltip that underlines the word and opens its popup, as
+  `@poe2-toolkit/tooltip-core` does. Without the links each reads as its
+  `stats` line.
 - **`tier` is the affix ladder position**, 1-based by ascending `level`: tier 1 is
   the weakest tier, tier 8 the strongest, matching the numeric suffix on the id.
   The ladder is scoped to `(group, domain, generationType)`, so an eight-tier item
@@ -150,6 +158,28 @@ function compatibleMods(item: { modDomain: string | null; tags: string[] }, mods
 Flasks and charms live in `domain: "Flask"`, ordinary equipment in `domain: "Item"`,
 so a flask never draws an equipment affix and vice versa.
 
+### `descriptions`: a mod at the values it rolled
+
+`stats` shows a mod's whole range. An item has one value per roll, and the
+game sums the values of one stat over the item's mods before it writes the
+line. `descriptions` holds what that takes: the blocks of GGG's
+`stat_descriptions.csd` that render every stat the mods roll, as
+`pickStatDescriptions` from `@poe2-toolkit/ggpk` gives them. Render through
+them with the browser-safe renderer of `@poe2-toolkit/ggpk/stat-descriptions`:
+
+```ts
+import { renderBlock, statIndexOf } from '@poe2-toolkit/ggpk/stat-descriptions';
+
+const index = statIndexOf(descriptions);
+const mod = data.LocalIncreasedPhysicalDamagePercent8;
+
+renderBlock(index, mod.rolls.map((roll) => roll.stat), [174], { markup: true }).lines;
+// ['174% increased [Physical] Damage']
+```
+
+The values are the raw stat values, on the scale of `rolls`.
+`@poe2-toolkit/tooltip-core` renders an item's mods this way.
+
 ## CLI: write the bundle to disk
 
 ```sh
@@ -160,7 +190,8 @@ poe2-mod-extract \
   --out ./out/mods
 ```
 
-All four flags are required. It writes `mods.json`.
+All four flags are required. It writes `mods.json` and
+`stat-descriptions.json` (the bundle's `descriptions`).
 
 `--patch latest` asks the patch server for the version it serves now, the
 only one the CDN still has; `--tables` must be decoded from that same patch,
@@ -195,6 +226,9 @@ they join is mapped in
 - **Spawn weights** are read from `SpawnWeight_Tags` / `SpawnWeight_Values` in
   order, mapping each tag index to its `Tags.Id`. This is GGG's own first-match gate
   for where a mod can roll.
+- **`descriptions`** are the blocks of the same description file that render the
+  stats any mod rolls, picked with `pickStatDescriptions`, so a consumer renders
+  a mod at its rolled values without the whole file.
 - Mods carry no icons, so there is nothing to decode; the bundle is data only.
 
 ## Attributions and legal

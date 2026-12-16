@@ -1,9 +1,11 @@
 /** Self-contained unit tests: the mod build is exercised against a small in-memory {@link GgpkSource} - tables plus a minimal UTF-16 `.csd` - so the suite needs no network or local GGPK extract. */
 
 import type { GgpkSource, TableRow } from '@poe2-toolkit/ggpk';
+import { statIndexOf, renderBlock } from '@poe2-toolkit/ggpk/stat-descriptions';
 import { describe, expect, it } from 'vitest';
 
-import { buildMods } from '../src/buildMods';
+
+import { buildModDescriptions, buildMods } from '../src/buildMods';
 import { extractMods } from '../src/index';
 
 /** A stat-description file the engine can parse. */
@@ -15,7 +17,7 @@ const CSD = [
   'description',
   '\t1 phys_pct',
   '\t1',
-  '\t\t# "{0}% increased Physical Damage"',
+  '\t\t# "{0}% increased [Physical] Damage"',
   'description',
   '\t2 add_min add_max',
   '\t1',
@@ -146,6 +148,7 @@ describe('buildMods', () => {
       tier: 1,
       level: 1,
       stats: ['+(5-8) to Strength'],
+      statsMarkup: ['+(5-8) to Strength'],
       rolls: [{ stat: 'add_str', min: 5, max: 8 }],
       families: ['Strength'],
       spawnWeights: [{ tag: 'ring', weight: 1 }, { tag: 'default', weight: 0 }],
@@ -228,6 +231,7 @@ describe('buildMods', () => {
     const mods = await buildMods(fakeSource());
 
     expect(mods.PhysPct?.stats).toEqual(['(170-179)% increased Physical Damage']);
+    expect(mods.PhysPct?.statsMarkup).toEqual(['(170-179)% increased [Physical] Damage']);
     expect(mods.PhysPct?.spawnWeights).toEqual([{ tag: 'weapon', weight: 1 }, { tag: 'default', weight: 0 }]);
   });
 
@@ -248,6 +252,7 @@ describe('buildMods', () => {
       tier: null,
       level: 1,
       stats: [],
+      statsMarkup: [],
       rolls: [],
       families: [],
       spawnWeights: [],
@@ -265,6 +270,7 @@ describe('buildMods', () => {
       tier: null,
       level: 0,
       stats: [],
+      statsMarkup: [],
       rolls: [],
       families: [],
       spawnWeights: [{ tag: 'ring', weight: 1 }, { tag: 'default', weight: 0 }],
@@ -289,10 +295,39 @@ describe('buildMods', () => {
   });
 });
 
+describe('buildModDescriptions', () => {
+  it('keeps the blocks of the stats the mods roll, so a mod renders at the values it rolled', async () => {
+    const source = fakeSource();
+    const descriptions = await buildModDescriptions(source, await buildMods(source));
+
+    // Every stat the mods roll, and no other: the fixture's file describes nothing else.
+    expect(Object.keys(descriptions.stats).sort()).toEqual(
+      ['add_max', 'add_min', 'add_str', 'cap', 'charm_slots', 'cond', 'fire_res', 'neg_stat', 'phys_pct'],
+    );
+    expect(renderBlock(statIndexOf(descriptions), ['add_min', 'add_max', 'phys_pct'], [2, 5, 172], { markup: true }).lines).toEqual([
+      'Adds 2 to 5 Fire Damage',
+      '172% increased [Physical] Damage',
+    ]);
+  });
+
+  it('reads the description file again after a failed read', async () => {
+    let csd: string | null = null;
+    const source: GgpkSource = {
+      table: (name: string) => Promise.resolve(TABLES[name] ?? []),
+      file: () => Promise.resolve(csd === null ? null : new Uint8Array(Buffer.from(csd, 'utf16le'))),
+    };
+
+    await expect(buildMods(source)).rejects.toThrow('stat descriptions not found');
+    csd = CSD;
+    await expect(buildMods(source)).resolves.toHaveProperty('StrengthTier1');
+  });
+});
+
 describe('extractMods', () => {
-  it('returns the mod data in a bundle', async () => {
-    const { data } = await extractMods(fakeSource());
+  it('returns the mod data and the description blocks in a bundle', async () => {
+    const { data, descriptions } = await extractMods(fakeSource());
 
     expect(Object.keys(data)).toContain('StrengthTier1');
+    expect(descriptions.stats).toHaveProperty('add_str');
   });
 });
