@@ -18,6 +18,13 @@ versions follow [Semantic Versioning](https://semver.org/).
   element can be seen in, the window cut down by every ancestor that clips its
   content, and the room kept from its edge. What the keyword popups are kept
   in; an app keeps its own tooltip there too (paperdoll-react does).
+- `--poe2-tooltip-title-white-space` (#63): `nowrap` keeps a long name on one
+  line, as the game does. Unset, it still breaks onto a second line.
+
+### Fixed
+
+- A header's title that breaks onto a second line is centred, each line under
+  the other: it was set at the left (#63).
 
 ## [0.4.0] - 2026-12-16
 

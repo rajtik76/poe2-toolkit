@@ -11,7 +11,8 @@
  * `--poe2-tooltip-separator-height`, `--poe2-tooltip-max-width`, `--poe2-tooltip-icon-size`, `--poe2-tooltip-tab-height`,
  * `--poe2-tooltip-tab-line-height`, `--poe2-tooltip-tab-closed-opacity`, `--poe2-tooltip-popup-width`,
  * `--poe2-tooltip-panel-border`, `--poe2-tooltip-panel-stripe`, `--poe2-tooltip-border-outset`,
- * `--poe2-tooltip-underline-offset`, `--poe2-tooltip-underline-thickness`, `--poe2-tooltip-title-padding`.
+ * `--poe2-tooltip-underline-offset`, `--poe2-tooltip-underline-thickness`, `--poe2-tooltip-title-padding`,
+ * `--poe2-tooltip-title-white-space`.
  */
 
 import { buildTooltip } from '@poe2-toolkit/tooltip-core';
@@ -392,7 +393,7 @@ function Banner({ tooltip, banner, data, artUrl }: { tooltip: Tooltip; banner: s
       )}
       <div>
         <div className="poe2-tooltip__title" style={{ ...TITLE, justifyContent: 'flex-start' }}>
-          <LineView line={tooltip.title} data={data} artUrl={artUrl} />
+          <LineView line={tooltip.title} data={data} artUrl={artUrl} style={TITLE_LINE} />
         </div>
         {tooltip.subtitle && (
           <div className="poe2-tooltip__subtitle">
@@ -407,7 +408,7 @@ function Banner({ tooltip, banner, data, artUrl }: { tooltip: Tooltip; banner: s
 function Header({ tooltip, data, artUrl }: { tooltip: Tooltip; data: TooltipData; artUrl: TooltipViewProps['artUrl'] }) {
   const title = (
     <div className="poe2-tooltip__title" style={TITLE}>
-      <LineView line={tooltip.title} data={data} artUrl={artUrl} />
+      <LineView line={tooltip.title} data={data} artUrl={artUrl} style={CENTRED_TITLE_LINE} />
       {tooltip.anointment.length > 0 && <Anointment items={tooltip.anointment} artUrl={artUrl} />}
     </div>
   );
@@ -420,7 +421,7 @@ function Header({ tooltip, data, artUrl }: { tooltip: Tooltip; data: TooltipData
   // A second line under the title, in the header made for two: a rare item's base under its name.
   const second = tooltip.subtitle && (
     <div className="poe2-tooltip__title poe2-tooltip__subtitle" style={TITLE}>
-      <LineView line={tooltip.subtitle} data={data} artUrl={artUrl} />
+      <LineView line={tooltip.subtitle} data={data} artUrl={artUrl} style={CENTRED_TITLE_LINE} />
     </div>
   );
 
@@ -436,7 +437,20 @@ function Header({ tooltip, data, artUrl }: { tooltip: Tooltip; data: TooltipData
   );
 }
 
-function LineView({ line, data, artUrl, band }: { line: Line; data: TooltipData; artUrl: TooltipViewProps['artUrl']; band?: string | undefined }) {
+function LineView({
+  line,
+  data,
+  artUrl,
+  band,
+  style: own,
+}: {
+  line: Line;
+  data: TooltipData;
+  artUrl: TooltipViewProps['artUrl'];
+  band?: string | undefined;
+  /** The line's own style over the body's: a title's. */
+  style?: CSSProperties;
+}) {
   const gemTooltip = useContext(GemTooltips);
 
   if (line.length === 0) {
@@ -444,7 +458,8 @@ function LineView({ line, data, artUrl, band }: { line: Line; data: TooltipData;
   }
 
   const edges = line.filter((span) => span.edge !== undefined);
-  const style = band ? { ...LINE, ...BAND, backgroundImage: `url("${band}")` } : LINE;
+  const base = own ? { ...LINE, ...own } : LINE;
+  const style = band ? { ...base, ...BAND, backgroundImage: `url("${band}")` } : base;
 
   return (
     <div className="poe2-tooltip__line" style={edges.length > 0 ? { ...style, ...EDGED } : style}>
@@ -662,8 +677,16 @@ const TITLE: CSSProperties = {
   justifyContent: 'center',
   gap: '0.6em',
   fontSize: 'var(--poe2-tooltip-title-size, 1.2em)',
-  whiteSpace: 'nowrap',
 };
+
+/**
+ * A title's text. A long name breaks onto a second line, each line centred under the other, so the tooltip keeps the
+ * width the app gives it; `--poe2-tooltip-title-white-space: nowrap` keeps it on one line, as the game does (its
+ * tooltip grows as wide as the name).
+ */
+const TITLE_LINE: CSSProperties = { whiteSpace: 'var(--poe2-tooltip-title-white-space, pre-line)' as CSSProperties['whiteSpace'] };
+
+const CENTRED_TITLE_LINE: CSSProperties = { ...TITLE_LINE, textAlign: 'center' };
 
 const ANOINTMENT: CSSProperties = { display: 'inline-flex', gap: '0.15em' };
 

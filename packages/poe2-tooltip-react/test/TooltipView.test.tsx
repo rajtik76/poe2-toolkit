@@ -378,6 +378,15 @@ describe('TooltipView', () => {
     expect(q('.poe2-tooltip__subtitle').textContent).toBe('Hooded Mask');
   });
 
+  it("centres a title too long for one line under itself, or keeps it on one line as the game does", () => {
+    render({ ...NODE, frame: 'item', anointment: [], header: header('magic'), title: [{ text: 'Mistbound Thawing Charm of the Doctor', colour: '#8888ff' }] });
+
+    const line = q('.poe2-tooltip__title .poe2-tooltip__line');
+
+    expect(line.style.textAlign).toBe('center');
+    expect(line.style.whiteSpace).toBe('var(--poe2-tooltip-title-white-space, pre-line)');
+  });
+
   it('shows the anointment items by the title, named on hover', () => {
     render(NODE);
 
