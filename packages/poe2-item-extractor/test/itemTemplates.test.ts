@@ -92,11 +92,13 @@ describe('loadItemTemplate', () => {
     });
   });
 
-  it('gives nothing for no template, and stops at a file the bundles lack or a template met twice', async () => {
+  it('gives nothing for no template, stops at a template met twice, and says so of a file the bundles lack', async () => {
     const none = { tags: [], maxSockets: 0, inventoryType: null, rarities: [], maxQuality: 0 };
 
     expect(await loadItemTemplate(source, '')).toEqual(none);
-    expect(await loadItemTemplate(source, 'Metadata/Items/Missing')).toEqual(none);
+    await expect(loadItemTemplate(source, 'Metadata/Items/Missing')).rejects.toThrow(
+      'item template not found: Metadata/Items/Missing.it, in the chain of Metadata/Items/Missing',
+    );
 
     const odd = sourceOf({
       'Metadata/Items/Loop': 'extends "Metadata/Items/Loop"\nBase\n{\n\ttag = "loop"\n}\nQuality\n{\n\tmax_quality = high\n}\nSockets\n{\n\tsocket_info = "x 3 2:k 1:5:100"\n}\n',
@@ -104,7 +106,8 @@ describe('loadItemTemplate', () => {
     });
 
     expect(await loadItemTemplate(odd, 'Metadata/Items/Loop')).toEqual({ ...none, tags: ['loop'], maxSockets: 1 });
-    expect((await loadItemTemplate(odd, 'Metadata/Items/Orphan')).tags).toEqual(['orphan']);
+    // A parent the bundles lack is as wrong as the base's own.
+    await expect(loadItemTemplate(odd, 'Metadata/Items/Orphan')).rejects.toThrow('item template not found: Metadata/Items/Gone.it, in the chain of Metadata/Items/Orphan');
   });
 
   it('reads each template file once across the bases that share it', async () => {

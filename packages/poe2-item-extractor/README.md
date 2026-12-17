@@ -454,7 +454,9 @@ they join is mapped in
   shield's `Sockets {}`) keeps the parent's. `socket_info` lists
   `sockets:item level:weight`, `9999` as the level for a count that never rolls.
   `loadItemTemplate(source, id)` reads one chain, `parseItemTemplate(text)` one
-  file.
+  file. A template the chain names that the bundles lack is an error
+  (`item template not found: <path>.it, in the chain of <id>`): read without it,
+  a base would lose its tags, sockets and slot with no word of it.
 - **Icons** are kept as their raw GGPK DDS paths in the data and decoded to PNG by
   `buildItemIcons`. An icon the source cannot serve is skipped and reported, never
   pulled from a vendored asset.

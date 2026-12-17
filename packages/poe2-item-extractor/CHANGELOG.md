@@ -4,6 +4,15 @@ All notable changes to `@poe2-toolkit/item-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- A template a base's chain names that the bundles lack is an error, no longer
+  the end of the chain: the base lost its tags, `maxSockets`, `inventoryType`
+  and quality with no word of it, and every mod and slot read against them
+  with it. No base of patch 1.0.0.5.2 lacks one.
+
 ## [1.5.0] - 2026-12-17
 
 ### Added

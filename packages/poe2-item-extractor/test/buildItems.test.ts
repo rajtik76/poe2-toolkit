@@ -263,7 +263,7 @@ describe('buildItems', () => {
       ],
       Words: [...TABLES.Words!, { Text: 'Unique Map' }],
     };
-    const items = await buildItems({ table: (name: string) => Promise.resolve(tables[name] ?? []), file: () => Promise.resolve(null) });
+    const items = await buildItems({ table: (name: string) => Promise.resolve(tables[name] ?? []), file: templateFile });
 
     expect([items.Orb, items['Unique Map']].map((item) => [item?.category, item?.gearCategory])).toEqual([
       [null, null],
@@ -510,7 +510,7 @@ describe('buildItems - uniques', () => {
       ],
       Words: [...TABLES.Words!, { Text: 'Unique Talisman' }, { Text: 'Unique Trap' }],
     };
-    const items = await buildItems({ table: (name: string) => Promise.resolve(tables[name] ?? []), file: () => Promise.resolve(null) });
+    const items = await buildItems({ table: (name: string) => Promise.resolve(tables[name] ?? []), file: templateFile });
 
     for (const id of classes) {
       expect(items[`Some ${id}`]).toMatchObject({ itemClass: id, twoHanded: true });

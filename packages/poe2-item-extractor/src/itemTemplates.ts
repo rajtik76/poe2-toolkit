@@ -91,7 +91,11 @@ function decodeTemplate(bytes: Uint8Array): string {
   return bytes[0] === 0xff && bytes[1] === 0xfe ? new TextDecoder('utf-16le').decode(bytes.subarray(2)) : new TextDecoder().decode(bytes);
 }
 
-/** The template files of a chain, root first. A file the bundles lack ends the chain. */
+/**
+ * The template files of a chain, root first.
+ * @throws When the bundles lack a template the chain names: a base read without it would lose its tags, sockets and slot
+ * with no word of it.
+ */
 async function chainOf(source: GgpkSource, id: string, files: Map<string, Promise<ItemTemplateFile | null>>): Promise<ItemTemplateFile[]> {
   const chain: ItemTemplateFile[] = [];
   const seen = new Set<string>();
@@ -109,7 +113,7 @@ async function chainOf(source: GgpkSource, id: string, files: Map<string, Promis
     const file: ItemTemplateFile | null = await files.get(key)!;
 
     if (file === null) {
-      break;
+      throw new Error(`item template not found: ${templatePath(next)}, in the chain of ${id}`);
     }
 
     chain.unshift(file);
