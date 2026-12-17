@@ -4,6 +4,13 @@ All notable changes to `@poe2-toolkit/tooltip-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.8.1] - 2026-12-17
+
+### Changed
+
+- Needs `@poe2-toolkit/tooltip-core` ^0.8.0: an app on its new version gets one
+  copy, not two.
+
 ## [0.8.0] - 2026-12-17
 
 ### Added

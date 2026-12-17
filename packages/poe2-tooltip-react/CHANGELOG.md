@@ -4,7 +4,7 @@ All notable changes to `@poe2-toolkit/tooltip-react` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.6.0] - 2026-12-17
 
 ### Added
 
@@ -15,7 +15,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 - `TooltipText`'s `numbers` (#68): its numbers picked out (tooltip-core's
   `pickNumbers`), coloured through `--poe2-tooltip-number-colour` and
   `--poe2-tooltip-number-dash-colour`, each its line's colour until an app sets
-  it. Needs the tooltip-core that exports `pickNumbers`.
+  it. Needs `@poe2-toolkit/tooltip-core` ^0.8.0 (`pickNumbers`).
 - `--poe2-tooltip-line-white-space` (#68): `nowrap` keeps each line on one
   line, for a list of mods. Unset, a line keeps its breaks and wraps as before.
 
