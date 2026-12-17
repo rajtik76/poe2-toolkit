@@ -233,8 +233,9 @@ So a node's picks are the `PassiveSkillVariants` rows whose `Type` equals its
 `VariantType`, in table order, which is the game's order. Each pick is a full
 `PassiveSkills` row with its own name, icon and stats. Things to know:
 
-- `VariantType` is column 65; the tail of `PassiveSkills` after it is
-  misaligned in dat-schema for 1.0, so do not trust columns past 72 there.
+- `VariantType` is column 65. dat-schema's `PassiveSkills` adds up to the
+  table's 500-byte row on 1.0.0.5.2, and column 72 is `GrantedItem` (a
+  `BaseItemTypes` row: Maligaro's Perfection), checked against the game.
 - The 305 generic attribute nodes carry a `VariantType` too (`GenericAttribute`,
   with Strength, Dexterity and Intelligence as picks). They are not variant
   nodes in GGG's export; keep them as attribute nodes.

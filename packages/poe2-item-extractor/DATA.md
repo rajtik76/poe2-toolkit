@@ -354,9 +354,9 @@ different vocabulary from `ItemClasses.Id`: 34 values, e.g. `Sword` and
 are empty for uniques: they all live on the base type.
 
 **A base's gear category is a hand list.** `gearCategory` puts a base in the same
-vocabulary: no table links `ItemClasses` to `UniqueStashTypes` (the client of
-PoE2 has no `TradeMarketCategory`, which dat-schema lists from PoE1, and tags do
-not do it: a wand has no `weapon` tag, a crest shield no `armour` one). The
+vocabulary: no table links `ItemClasses` to `UniqueStashTypes` (PoE2's
+`ItemClasses` has no `TradeMarketCategory` column, and tags do not do it: a
+wand has no `weapon` tag, a crest shield no `armour` one). The
 extractor maps each gear class to its stash category (`GEAR_CATEGORY_BY_CLASS`:
 `One Hand Sword` and `Two Hand Sword` to `Sword` (the stash files two-handed
 uniques under `Sword`, `Mace` and `Axe`: no unique is a `SwordTwoHand`, a
@@ -464,9 +464,10 @@ flask (see [Uniques](#uniques)).
 - **Row indexes shift.** Every `BaseItemType` and every `...Key` is a row index.
   Inserting a row in `BaseItemTypes` renumbers everything after it. Never store
   an index across patches, store the `Id`.
-- **Renamed columns and rows that grew.** In 1.0, `BaseItemTypes` and
-  `ItemVisualIdentity` grew wider than dat-schema describes; the columns read
-  here still decode correctly. See [Tables](../poe2-ggpk/DATA.md#tables) in the
+- **Renamed columns and rows that grew.** A table can grow wider than
+  dat-schema describes after a patch until dat-schema catches up; on 1.0.0.5.2
+  `Mods` is 693 bytes a row against the schema's 661, and the columns read here
+  still decode correctly. See [Tables](../poe2-ggpk/DATA.md#tables) in the
   shared basics.
 - **Placeholders are marked more than one way.** Filtering on `[DNT]` alone
   lets 91 `[DNT-UNUSED]` bases through; match the `[DNT` prefix.

@@ -705,11 +705,9 @@ its flavour text though it is no lineage gem.
   tooltip. Render through the description file and use its order.
 - **Hover art form changed once.** DDS path in older patches, sprite name now.
   Do not assume either.
-- **Column renames and rows that grew.** 1.0 renamed
-  `GrantedEffectsPerLevel.EffectOnPlayer` to `ReservationMultiplier`, and four
-  gem tables (`ActiveSkills`, `GrantedEffectsPerLevel`, `GemEffects`,
-  `GrantedEffectStatSets`) grew wider than dat-schema describes; the columns
-  read here still decode correctly. See
+- **Column renames.** 1.0 renamed `GrantedEffectsPerLevel.EffectOnPlayer` to
+  `ReservationMultiplier`. A table can also grow wider than dat-schema
+  describes after a patch until dat-schema catches up; see
   [Tables](../poe2-ggpk/DATA.md#tables) in the shared basics.
 - **The tier is not `SkillGems.Tier`.** The tier a tooltip shows is the
   column dat-schema calls `CraftingLevel`, which Path of Building's own table
