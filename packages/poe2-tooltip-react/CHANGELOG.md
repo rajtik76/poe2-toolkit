@@ -4,6 +4,15 @@ All notable changes to `@poe2-toolkit/tooltip-react` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `clipBounds(element)` and `EDGE_MARGIN` (#63): the part of the window an
+  element can be seen in, the window cut down by every ancestor that clips its
+  content, and the room kept from its edge. What the keyword popups are kept
+  in; an app keeps its own tooltip there too (paperdoll-react does).
+
 ## [0.4.0] - 2026-12-16
 
 ### Added

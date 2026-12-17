@@ -2,5 +2,7 @@
 
 export { POPUP_CLOSE_DELAY, spanColour, TooltipView } from './TooltipView.js';
 export type { GemPopup, TooltipViewProps } from './TooltipView.js';
+export { clipBounds, EDGE_MARGIN } from './popupPlacement.js';
+export type { Bounds } from './popupPlacement.js';
 export { useTooltipPin } from './useTooltipPin.js';
 export type { TooltipPin } from './useTooltipPin.js';

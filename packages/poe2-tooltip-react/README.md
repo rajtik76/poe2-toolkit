@@ -159,6 +159,10 @@ pointer leaves the word, so a slanted path onto the popup's links keeps it. The 
 so the tooltip must take pointer events (`pointer-events: none` on it or a parent
 turns the links off): hold it with `useTooltipPin` above.
 
+That area is `clipBounds(element)`, exported for an app that keeps its own
+tooltip in view the same way: `{ left, top, right, bottom }` in window
+coordinates, with `EDGE_MARGIN` (8 px) to keep from its edge.
+
 ### A gem's tooltip on its skill
 
 An item's "Grants Skill: Level 5 Chaos Bolt" links its gem (`Span.gem`, tooltip-core's
