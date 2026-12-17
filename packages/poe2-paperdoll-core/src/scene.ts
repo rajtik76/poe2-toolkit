@@ -11,6 +11,7 @@ import type {
   DollItem,
   DollLayoutSlot,
   Equipment,
+  OffHandRule,
   PaperdollCoreData,
   PaperdollScene,
   SceneItem,
@@ -19,6 +20,7 @@ import type {
   SceneSlot,
   SceneSocket,
   SlotProblem,
+  UnshownItem,
 } from './types.js';
 
 /** The stat of a belt's "Has N Charm Slots". */
@@ -51,9 +53,22 @@ function layoutSlot(data: PaperdollCoreData, slotId: string): DollLayoutSlot | u
  */
 const NO_OFF_HAND_CLASSES: readonly string[] = ['Spear'];
 
-/** Whether a slot takes a base: its `inventoryType` (and item class, for a flask or a charm), or a one-hand weapon in the off hand. */
-function fits(slot: DollLayoutSlot, base: DollItem): boolean {
-  if (slot.inventoryType === 'Offhand' && base.classFlags?.includes('ONE_HAND') === true && !NO_OFF_HAND_CLASSES.includes(base.itemClass ?? '')) {
+/** The two-handed classes Giant's Blood wields in one hand. */
+const GIANTS_BLOOD_CLASSES: readonly string[] = ['Two Hand Sword', 'Two Hand Axe', 'Two Hand Mace'];
+
+const has = (rules: readonly OffHandRule[], rule: OffHandRule): boolean => rules.includes(rule);
+const classOf = (base: DollItem): string => base.itemClass ?? '';
+
+/**
+ * Whether a slot takes a base: its `inventoryType` (and item class, for a flask or a charm), a one-hand weapon in the off
+ * hand, and with Giant's Blood a two-handed sword, axe or mace there too.
+ */
+function fits(slot: DollLayoutSlot, base: DollItem, rules: readonly OffHandRule[]): boolean {
+  if (slot.inventoryType === 'Offhand' && base.classFlags?.includes('ONE_HAND') === true && !NO_OFF_HAND_CLASSES.includes(classOf(base))) {
+    return true;
+  }
+
+  if (slot.inventoryType === 'Offhand' && has(rules, 'giantsBlood') && GIANTS_BLOOD_CLASSES.includes(classOf(base))) {
     return true;
   }
 
@@ -63,14 +78,40 @@ function fits(slot: DollLayoutSlot, base: DollItem): boolean {
 /**
  * Whether the slot takes the item, by the slot's `inventoryType` against the item's base's (item-extractor's, from its
  * template), the item class where the slot names some (a life flask, a charm), and a one-hand weapon (its class's
- * `ONE_HAND` flag) in an off hand slot too, but a spear. Whether the main hand allows it (a wand only beside a bow, by a
- * passive) is not checked. A unique goes where its base goes. `false` for a slot or an item the data does not have.
+ * `ONE_HAND` flag) in an off hand slot too, but a spear; with Giant's Blood among `rules`, a two-handed sword, axe or
+ * mace there too. What the main hand allows beside it (nothing beside a two-handed weapon) is `buildScene`'s. A unique
+ * goes where its base goes. `false` for a slot or an item the data does not have.
  */
-export function slotTakes(data: PaperdollCoreData, slotId: string, item: ItemInstance): boolean {
+export function slotTakes(data: PaperdollCoreData, slotId: string, item: ItemInstance, rules: readonly OffHandRule[] = []): boolean {
   const slot = layoutSlot(data, slotId);
   const resolved = resolve(data, item);
 
-  return slot !== undefined && resolved !== null && fits(slot, resolved.base);
+  return slot !== undefined && resolved !== null && fits(slot, resolved.base, rules);
+}
+
+/** Whether a two-handed main hand leaves its off hand slot to anything: a bow a quiver, and what a passive lets in. */
+function leavesOffHand(main: DollItem, rules: readonly OffHandRule[]): boolean {
+  const kind = classOf(main);
+
+  return (
+    kind === 'Bow' ||
+    (has(rules, 'giantsBlood') && GIANTS_BLOOD_CLASSES.includes(kind)) ||
+    (has(rules, 'lordOfTheWilds') && kind === 'Talisman') ||
+    (has(rules, 'instrumentsOfPower') && kind === 'Staff')
+  );
+}
+
+/** Whether an off hand may hold `off` beside a two-handed main hand, as Path of Building's `CalcSetup` allows it. */
+function allowedBeside(main: DollItem, off: DollItem, offItem: ItemInstance, rules: readonly OffHandRule[]): boolean {
+  const [kind, other] = [classOf(main), classOf(off)];
+
+  return (
+    (kind === 'Bow' && other === 'Quiver') ||
+    (has(rules, 'giantsBlood') && GIANTS_BLOOD_CLASSES.includes(kind) && other !== 'Quiver') ||
+    (has(rules, 'lordOfTheWilds') && kind === 'Talisman' && other === 'Sceptre' && offItem.rarity !== 'unique') ||
+    (has(rules, 'instrumentsOfPower') && kind === 'Staff' && other === 'Focus') ||
+    (has(rules, 'arcaneArchery') && kind === 'Bow' && other === 'Wand')
+  );
 }
 
 /** The value of each roll of a mod the item has, as rolled where given, else at the top of its range. */
@@ -138,6 +179,38 @@ function placed(data: PaperdollCoreData, resolved: Resolved, item: ItemInstance,
   return { item, image: resolved.image, ...art, sockets: sockets(data, art, item, scale) };
 }
 
+/** A set's main hand weapon, where its slot takes it: what its off hand sits beside. */
+interface MainHand {
+  resolved: Resolved;
+  item: ItemInstance;
+}
+
+function mainHand(data: PaperdollCoreData, equipment: Equipment, set: number, rules: readonly OffHandRule[]): MainHand | null {
+  const slot = layoutSlot(data, `Weapon${set}`);
+  const item = slot === undefined ? undefined : equipment[slot.id];
+  const resolved = item === undefined ? null : resolve(data, item);
+
+  return item !== undefined && resolved !== null && fits(slot!, resolved.base, rules) ? { resolved, item } : null;
+}
+
+/** What an off hand slot shows beside a two-handed main hand: whether its item is blocked, and the weapon's ghost. */
+function besideTwoHanded(
+  data: PaperdollCoreData,
+  main: MainHand | null,
+  off: { item: ItemInstance | undefined; resolved: Resolved | null },
+  frame: DollBox,
+  rules: readonly OffHandRule[],
+): { blocked: boolean; ghost: SceneItem | null } {
+  if (main === null || main.resolved.base.twoHanded !== true) {
+    return { blocked: false, ghost: null };
+  }
+
+  const blocked = off.item !== undefined && off.resolved !== null && !allowedBeside(main.resolved.base, off.resolved.base, off.item, rules);
+  const ghost = off.item === undefined && !leavesOffHand(main.resolved.base, rules) ? { ...placed(data, main.resolved, main.item, frame), sockets: [] } : null;
+
+  return { blocked, ghost };
+}
+
 /** The slot of the set a small slot shows: the sets not shown, in their order, one a place down the column. */
 function otherSetSlotId(side: 'weapon' | 'offhand', shown: number, sets: number, place: number): string {
   const others = [1, 2, 3].slice(0, sets).filter((set) => set !== shown);
@@ -155,21 +228,36 @@ export function buildScene(data: PaperdollCoreData, equipment: Equipment, weapon
   const sets = options.weaponSets ?? 2;
   // The third set shown on a panel of two: the first.
   const shownSet = weaponSet > sets ? 1 : weaponSet;
-  const has = (slot: DollLayoutSlot) => !slot.unlockable || (slot.weaponSet !== undefined ? sets === 3 : options.thirdRing === true);
+  const rules = options.offHandRules ?? [];
+  const owns = (slot: DollLayoutSlot) => !slot.unlockable || (slot.weaponSet !== undefined ? sets === 3 : options.thirdRing === true);
+  const offHand = (slot: DollLayoutSlot) => slot.inventoryType === 'Offhand' && slot.weaponSet !== undefined;
   const belt = equipment['Belt1'];
   const beltSlot = layoutSlot(data, 'Belt1');
-  const opened = belt !== undefined && beltSlot !== undefined && slotTakes(data, beltSlot.id, belt) ? charmSlots(data, belt) : 0;
+  const opened = belt !== undefined && beltSlot !== undefined && slotTakes(data, beltSlot.id, belt, rules) ? charmSlots(data, belt) : 0;
   const charms = layout.slots.filter((slot) => slot.locked !== undefined).map((slot) => slot.id);
 
   const slots = layout.slots
-    .filter((slot) => has(slot) && (slot.weaponSet === undefined || slot.weaponSet === shownSet))
+    .filter((slot) => owns(slot) && (slot.weaponSet === undefined || slot.weaponSet === shownSet))
     .map((slot): SceneSlot => {
       const { id, x, y, width, height } = slot;
       const locked = slot.locked !== undefined && charms.indexOf(id) >= opened ? slot.locked : null;
       const item = equipment[id];
       const resolved = item !== undefined ? resolve(data, item) : null;
+      const beside = offHand(slot)
+        ? besideTwoHanded(data, mainHand(data, equipment, slot.weaponSet!, rules), { item, resolved }, slot, rules)
+        : { blocked: false, ghost: null };
       const problem: SlotProblem | null =
-        item === undefined ? null : resolved === null ? 'unknown' : !fits(slot, resolved.base) ? 'slot' : locked !== null ? 'locked' : null;
+        item === undefined
+          ? null
+          : resolved === null
+            ? 'unknown'
+            : !fits(slot, resolved.base, rules)
+              ? 'slot'
+              : beside.blocked
+                ? 'blocked'
+                : locked !== null
+                  ? 'locked'
+                  : null;
 
       return {
         id,
@@ -181,6 +269,7 @@ export function buildScene(data: PaperdollCoreData, equipment: Equipment, weapon
         item: item !== undefined && resolved !== null && problem === null ? placed(data, resolved, item, slot) : null,
         locked,
         problem,
+        ghost: beside.ghost,
       };
     });
 
@@ -192,11 +281,20 @@ export function buildScene(data: PaperdollCoreData, equipment: Equipment, weapon
       const item = equipment[slot];
       const frame = layoutSlot(data, slot);
       const resolved = item !== undefined ? resolve(data, item) : null;
-      const shown = item !== undefined && resolved !== null && frame !== undefined && fits(frame, resolved.base);
+      const beside =
+        frame !== undefined && offHand(frame)
+          ? besideTwoHanded(data, mainHand(data, equipment, frame.weaponSet!, rules), { item, resolved }, inside ?? small, rules)
+          : { blocked: false, ghost: null };
+      const shown = item !== undefined && resolved !== null && frame !== undefined && fits(frame, resolved.base, rules) && !beside.blocked;
 
       // The item in the inside of the frame, its sockets with it, as the game draws it there.
-      return { ...small, slot, item: shown ? placed(data, resolved, item, inside ?? small) : null };
+      return { ...small, slot, item: shown ? placed(data, resolved, item, inside ?? small) : null, ghost: beside.ghost };
     });
+  const unshown = Object.entries(equipment).flatMap(([slot, item]): UnshownItem[] => {
+    const known = layoutSlot(data, slot);
+
+    return item === undefined || (known !== undefined && owns(known)) ? [] : [{ slot, item, reason: known === undefined ? 'no-slot' : 'not-unlocked' }];
+  });
 
   return {
     width: layout.width,
@@ -220,5 +318,6 @@ export function buildScene(data: PaperdollCoreData, equipment: Equipment, weapon
         art: set === shownSet ? active : inactive,
       })),
     otherSetSlots,
+    unshown,
   };
 }

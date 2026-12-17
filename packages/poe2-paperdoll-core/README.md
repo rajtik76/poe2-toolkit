@@ -73,8 +73,10 @@ character wears, each under the id of its slot (`Helm1`, `BodyArmour1`,
 **`weaponSets: 3`** the third weapon set (a Druid's; 2 by default), with its
 slots, its tabs and the panel's small slots for two sets not shown, and
 **`thirdRing: true`** the third ring (the Ritualist's Unfurled Finger). Without
-them their slots are left out, an item given for them too. A `weaponSet` the
-character does not have (3 of two sets) shows the first.
+them their slots are left out, an item given for them listed in `unshown`. A
+`weaponSet` the character does not have (3 of two sets) shows the first.
+**`offHandRules`** are the passives the character has that let an off hand
+beside a two-handed weapon (`OffHandRule`, below).
 
 - **`width`, `height`**: the panel, 980 x 764. Every box is `{ x, y, width,
   height }` in these reference pixels; draw the scene at any size by scaling
@@ -97,14 +99,40 @@ character does not have (3 of two sets) shows the first.
   art has none (the third ring's), else `null`.
   **`locked`** is the art over a charm slot the belt does not open, and
   **`problem`** says why an item given for the slot is not drawn: `unknown`
-  (no such base or unique), `slot` (the slot does not take it), `locked`.
+  (no such base or unique), `slot` (the slot does not take it), `blocked` (an
+  off hand beside a two-handed weapon, below), `locked`.
+  **`ghost`** is the main hand's two-handed weapon in its empty off hand slot,
+  as the game draws it there (dimmed: the view's to draw), without sockets;
+  `null` elsewhere.
 - **`tabs`**: the weapon set tabs, `active` for the set shown, with the `art`
   for it.
 - **`otherSetSlots`**: the small slots beside the weapon slots, each with the
   item of a set not shown (`slot`: `Weapon2`, `Offhand1`) scaled into the
-  inside of its frame, its sockets with it. Of three sets, two in a column, the
-  sets not shown in their order.
+  inside of its frame, its sockets with it, an off hand's `ghost` as in a big
+  slot. Of three sets, two in a column, the sets not shown in their order.
 - **`weaponSet`**, **`weaponSets`**: the set shown, and how many there are.
+- **`unshown`**: the items given for slots the scene does not draw, each with
+  its `slot` and why: `not-unlocked` (a third set's or the third ring's slot
+  the character has not), `no-slot` (the panel has no such slot). An app can
+  say a planned item is hidden, or keep the slot shown while it holds one.
+
+## Two-handed weapons
+
+A two-handed weapon (item-extractor's `twoHanded`: two-hand swords, axes and
+maces, bows, crossbows, staves, quarterstaves, talismans) leaves its set's off
+hand empty: an item given for it is `blocked`, and the empty slot shows the
+weapon's `ghost`. A bow takes a quiver there, so its off hand stays empty
+without a ghost. What some passives let in, as Path of Building's `CalcSetup`
+has it (`offHandRules`):
+
+| Rule | Beside | Off hand |
+|---|---|---|
+| `giantsBlood` | a two-hand sword, axe or mace | anything but a quiver, another of them too |
+| `lordOfTheWilds` | a talisman | a sceptre that is no unique |
+| `instrumentsOfPower` | a staff | a focus |
+| `arcaneArchery` | a bow | a wand |
+
+With a rule that leaves the off hand to something, no ghost.
 
 The sockets' places are the game's, measured: the empty socket's sprite at its
 size (62 px), a cell (78 px) from one socket's centre to the next, the row's
@@ -120,9 +148,10 @@ template), the item class where the slot names some (`LifeFlask`,
 one-hand weapon (its item class's `ONE_HAND` flag: a dagger, a claw, a
 one-hand sword, axe or mace, a flail, a sceptre, a wand), but a spear, which
 Path of Building keeps out of the off hand and the game's data does not say.
-A unique goes where its base goes. What the main hand allows beside it is not
-checked: a quiver with a bow, a wand beside a bow by a passive, a shield
-beside a two-hand weapon.
+With Giant's Blood among `rules` (`slotTakes(data, slotId, item, rules)`),
+a two-hand sword, axe or mace goes in the off hand too. A unique goes where
+its base goes. What the main hand allows beside it is the scene's (two-handed
+weapons, above).
 
 ## Charm slots
 
@@ -137,11 +166,13 @@ at the top of its range. No belt opens none. The scene counts the item in
 
 `PaperdollCoreData` is `{ layout, items, augments, mods }`: paperdoll-extractor's
 `PaperdollData`, item-extractor's items (`itemClass`, `inventoryType`,
-`classFlags`, `width`, `height`, `icon`, `implicits`), rune-extractor's
+`classFlags`, `twoHanded`, `width`, `height`, `icon`, `implicits`), rune-extractor's
 augments (`socketArtShown`) and mod-extractor's mods (`rolls`), each by its name or
 key. The shapes are spelled out in the package (`DollLayout`, `DollItem`,
 `DollAugment`, `DollMod`), so it depends on no extractor; a test keeps the
-extractors' types fitting them.
+extractors' types fitting them. To send a page only the records some
+equipment needs, tooltip-core's `instanceData(data, items)` picks them: what
+the scene reads is among what the items' tooltips read, the layout aside.
 
 ## License
 

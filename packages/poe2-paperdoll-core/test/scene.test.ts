@@ -4,7 +4,7 @@ import type { ItemInstance } from '@poe2-toolkit/item-core';
 import { describe, expect, it } from 'vitest';
 
 import { buildScene, charmSlots, slotTakes } from '../src/index';
-import type { DollArt, DollItem, DollLayout, PaperdollCoreData, SceneSlot } from '../src/index';
+import type { DollArt, DollItem, DollLayout, OffHandRule, PaperdollCoreData, SceneSlot } from '../src/index';
 
 const art = (name: string): DollArt => ({ image: `${name}.dds`, image4k: `4K/${name}.dds` });
 const LOCKED = art('CharmBlocker');
@@ -66,6 +66,15 @@ const DATA: PaperdollCoreData = {
     'Mana Flask': base('Flask', 1, 2, { itemClass: 'ManaFlask' }),
     'Plain Flask': base('Flask', 1, 2),
     'Thawing Charm': base('Flask', 1, 1, { itemClass: 'UtilityFlask', icon: 'Charm.dds' }),
+    // Two-handed weapons, and what goes beside them by a passive's leave.
+    Greatsword: base('Weapon', 2, 4, { itemClass: 'Two Hand Sword', classFlags: ['MELEE', 'WEAPON'], twoHanded: true, icon: 'Greatsword.dds' }),
+    'Long Bow': base('Weapon', 2, 4, { itemClass: 'Bow', classFlags: ['WEAPON'], twoHanded: true, icon: 'LongBow.dds' }),
+    Talisman: base('Weapon', 2, 4, { itemClass: 'Talisman', twoHanded: true }),
+    Staff: base('Weapon', 2, 4, { itemClass: 'Staff', twoHanded: true }),
+    Quiver: base('Offhand', 2, 3, { itemClass: 'Quiver', classFlags: ['OFF_HAND'] }),
+    Wand: base('Weapon', 1, 3, { itemClass: 'Wand', classFlags: ['ONE_HAND'] }),
+    Sceptre: base('Weapon', 1, 3, { itemClass: 'Sceptre', classFlags: ['ONE_HAND'] }),
+    Focus: base('Offhand', 2, 2, { itemClass: 'Focus', classFlags: ['OFF_HAND', 'ARMOUR'] }),
     // A unique: its own art, its base's size and slot.
     'Crown of Eyes': base(null, null, null, { classFlags: null, icon: 'Crown.dds' }),
   },
@@ -86,7 +95,7 @@ describe('buildScene', () => {
 
     expect([scene.width, scene.height, scene.weaponSet, scene.background, scene.pieces]).toEqual([980, 764, 1, LAYOUT.background, LAYOUT.pieces]);
     expect(scene.slots.map((slot) => slot.id)).toEqual(['Helm1', 'Weapon1', 'Offhand1', 'Belt1', 'LifeFlask', 'Charm1', 'Charm2', 'Charm3']);
-    expect(slotOf(scene.slots, 'Helm1')).toEqual({ id: 'Helm1', x: 408, y: 62, width: 156, height: 156, frame: null, item: null, locked: null, problem: null });
+    expect(slotOf(scene.slots, 'Helm1')).toEqual({ id: 'Helm1', x: 408, y: 62, width: 156, height: 156, frame: null, item: null, locked: null, problem: null, ghost: null });
     expect(scene.slots.filter((slot) => slot.locked !== null).map((slot) => slot.id)).toEqual(['Charm1', 'Charm2', 'Charm3']);
     expect(scene.tabs.map((tab) => [tab.set, tab.active, tab.art])).toEqual([[1, true, art('Tab1Active')], [2, false, art('Tab2')]]);
     expect(scene.otherSetSlots.map((slot) => [slot.slot, slot.item])).toEqual([['Weapon2', null], ['Offhand2', null]]);
@@ -187,7 +196,7 @@ describe('buildScene', () => {
   });
 
   it('gives a small slot its own box and art only', () => {
-    expect(Object.keys(buildScene(DATA, {}).otherSetSlots[0]!).sort()).toEqual(['height', 'image', 'image4k', 'item', 'side', 'slot', 'width', 'x', 'y']);
+    expect(Object.keys(buildScene(DATA, {}).otherSetSlots[0]!).sort()).toEqual(['ghost', 'height', 'image', 'image4k', 'item', 'side', 'slot', 'width', 'x', 'y']);
   });
 
   it('shows nothing in a small slot for an item the data does not have', () => {
@@ -248,6 +257,18 @@ describe('buildScene, what only some characters have', () => {
 
     expect(ring).toMatchObject({ frame: RING_FRAME, item: { item: { base: 'Iron Ring' } } });
   });
+
+  it('lists an item given for a slot the character has not, or one the panel lacks', () => {
+    const ring = item('Iron Hat');
+    const scene = buildScene({ ...data, layout: MORE }, { Ring3: ring, Weapon3: item('Dagger'), Nope: ring, Helm1: item('Iron Hat'), Weapon2: item('Dagger'), Ring1: undefined });
+
+    expect(scene.unshown).toEqual([
+      { slot: 'Ring3', item: ring, reason: 'not-unlocked' },
+      { slot: 'Weapon3', item: item('Dagger'), reason: 'not-unlocked' },
+      { slot: 'Nope', item: ring, reason: 'no-slot' },
+    ]);
+    expect(buildScene({ ...data, layout: MORE }, { Ring3: ring, Weapon3: item('Dagger') }, 1, { weaponSets: 3, thirdRing: true }).unshown).toEqual([]);
+  });
 });
 
 describe('charmSlots', () => {
@@ -287,5 +308,50 @@ describe('slotTakes', () => {
   it('takes nothing for a slot or an item the data does not have', () => {
     expect(slotTakes(DATA, 'Ring1', item('Iron Hat'))).toBe(false);
     expect(slotTakes(DATA, 'Helm1', item('Nothing'))).toBe(false);
+  });
+});
+
+describe('buildScene, a two-handed weapon', () => {
+  const offhand = (equipment: Parameters<typeof buildScene>[1], rules: OffHandRule[] = []) => slotOf(buildScene(DATA, equipment, 1, { offHandRules: rules }).slots, 'Offhand1');
+
+  it('leaves the off hand empty, its ghost in it without sockets, and an item given for it blocked', () => {
+    const empty = offhand({ Weapon1: item('Greatsword', [null, null]) });
+
+    expect(empty.ghost).toMatchObject({ image: 'Greatsword.dds', x: 714, y: 82, width: 156, height: 312, sockets: [] });
+    expect(offhand({ Weapon1: item('Greatsword'), Offhand1: item('Buckler') })).toMatchObject({ item: null, problem: 'blocked', ghost: null });
+    // A one-handed main hand, or none the main slot takes: no ghost, the off hand as it is.
+    expect(offhand({ Weapon1: item('Dagger'), Offhand1: item('Buckler') })).toMatchObject({ problem: null, ghost: null });
+    expect(offhand({ Weapon1: item('Nothing') }).ghost).toBeNull();
+    expect(offhand({ Weapon1: item('Focus') }).ghost).toBeNull();
+  });
+
+  it("leaves a bow's off hand to a quiver: no ghost", () => {
+    expect(offhand({ Weapon1: item('Long Bow') }).ghost).toBeNull();
+    expect(offhand({ Weapon1: item('Long Bow'), Offhand1: item('Quiver') }).problem).toBeNull();
+    expect(offhand({ Weapon1: item('Long Bow'), Offhand1: item('Wand') }).problem).toBe('blocked');
+  });
+
+  it('lets in what a passive lets in beside it', () => {
+    expect(offhand({ Weapon1: item('Long Bow'), Offhand1: item('Wand') }, ['arcaneArchery']).problem).toBeNull();
+    expect(offhand({ Weapon1: item('Staff'), Offhand1: item('Focus') }, ['instrumentsOfPower']).problem).toBeNull();
+    expect(offhand({ Weapon1: item('Staff') }, ['instrumentsOfPower']).ghost).toBeNull();
+    expect(offhand({ Weapon1: item('Talisman'), Offhand1: item('Sceptre') }, ['lordOfTheWilds']).problem).toBeNull();
+    expect(offhand({ Weapon1: item('Talisman') }, ['lordOfTheWilds']).ghost).toBeNull();
+    // Not a unique sceptre.
+    expect(offhand({ Weapon1: item('Talisman'), Offhand1: item('Sceptre', [], { rarity: 'unique' }) }, ['lordOfTheWilds']).problem).toBe('blocked');
+    // Giant's Blood: anything but a quiver, a two-handed sword in the off hand too.
+    expect(offhand({ Weapon1: item('Greatsword'), Offhand1: item('Greatsword') }, ['giantsBlood']).problem).toBeNull();
+    expect(offhand({ Weapon1: item('Greatsword'), Offhand1: item('Quiver') }, ['giantsBlood']).problem).toBe('blocked');
+    expect(offhand({ Weapon1: item('Greatsword') }, ['giantsBlood']).ghost).toBeNull();
+    expect(offhand({ Weapon1: item('Greatsword'), Offhand1: item('Greatsword') }).problem).toBe('slot');
+    expect(slotTakes(DATA, 'Offhand1', item('Greatsword'), ['giantsBlood'])).toBe(true);
+  });
+
+  it("does the same in the small slots of a set not shown", () => {
+    const small = (equipment: Parameters<typeof buildScene>[1]) => buildScene(DATA, equipment, 2).otherSetSlots[1]!;
+
+    expect(small({ Weapon1: item('Greatsword') }).ghost).toMatchObject({ image: 'Greatsword.dds', x: 867 + (84 - 70) / 2, width: 70, height: 140, sockets: [] });
+    expect(small({ Weapon1: item('Greatsword'), Offhand1: item('Buckler') })).toMatchObject({ item: null, ghost: null });
+    expect(buildScene(DATA, { Weapon1: item('Greatsword') }, 2).otherSetSlots[0]!.ghost).toBeNull();
   });
 });

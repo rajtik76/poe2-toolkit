@@ -92,6 +92,8 @@ export interface DollItem {
   inventoryType: string | null;
   /** `ONE_HAND` on a weapon that goes in the off hand too. `null` on a unique. */
   classFlags: readonly string[] | null;
+  /** A two-handed weapon: the off hand stays empty beside it, but for what a passive lets in. */
+  twoHanded?: boolean;
   /** Its size in cells. `null` on a unique. */
   width: number | null;
   height: number | null;
@@ -130,7 +132,9 @@ export type SlotProblem =
   /** The slot does not take the item. */
   | 'slot'
   /** A charm slot the belt does not open. */
-  | 'locked';
+  | 'locked'
+  /** An off hand slot beside a two-handed weapon, which leaves no off hand (a bow's quiver aside). */
+  | 'blocked';
 
 /** A socket on an item's art. */
 export interface SceneSocket extends DollBox {
@@ -163,6 +167,11 @@ export interface SceneSlot extends DollBox {
   locked: DollArt | null;
   /** Why the item given for the slot is not drawn, or `null`. */
   problem: SlotProblem | null;
+  /**
+   * The main hand's two-handed weapon, drawn dimmed in the empty off hand slot beside it as the game draws it, without
+   * its sockets; `null` elsewhere, and beside a bow, whose off hand takes a quiver.
+   */
+  ghost: SceneItem | null;
 }
 
 /** A weapon set tab as drawn: its art as its set is shown or not. */
@@ -179,6 +188,24 @@ export interface SceneOtherSetSlot extends DollBox, DollArt {
   /** The slot of the set it shows: `Weapon2`, `Offhand1`. */
   slot: string;
   item: SceneItem | null;
+  /** The set's two-handed weapon in its empty off hand, as in a big slot ({@link SceneSlot.ghost}). */
+  ghost: SceneItem | null;
+}
+
+/**
+ * A passive that lets an off hand beside a two-handed weapon: Giant's Blood (a two-handed sword, axe or mace in one
+ * hand, beside any off hand but a quiver, another of them too), Lord of the Wilds (a sceptre that is no unique beside a
+ * talisman), Instruments of Power (a focus beside a staff), Arcane Archery (a wand beside a bow). As Path of Building
+ * has them (`CalcSetup`).
+ */
+export type OffHandRule = 'giantsBlood' | 'lordOfTheWilds' | 'instrumentsOfPower' | 'arcaneArchery';
+
+/** An item given for a slot the scene does not draw. */
+export interface UnshownItem {
+  slot: string;
+  item: ItemInstance;
+  /** `not-unlocked`: a slot the character has not (a third set's, a third ring); `no-slot`: the panel has no such slot. */
+  reason: 'not-unlocked' | 'no-slot';
 }
 
 /** What a character has of what only some have: a third weapon set, a third ring. */
@@ -187,6 +214,8 @@ export interface SceneOptions {
   weaponSets?: 2 | 3;
   /** The third ring (the Ritualist's Unfurled Finger). */
   thirdRing?: boolean;
+  /** The passives the character has that let an off hand beside a two-handed weapon. */
+  offHandRules?: readonly OffHandRule[];
 }
 
 /** The paper doll, every box in the panel's reference pixels: draw it at any size by scaling every box alike. */
@@ -205,4 +234,6 @@ export interface PaperdollScene {
   slots: SceneSlot[];
   tabs: SceneTab[];
   otherSetSlots: SceneOtherSetSlot[];
+  /** The items given for slots it does not draw, so an app can say a planned item is hidden. */
+  unshown: UnshownItem[];
 }

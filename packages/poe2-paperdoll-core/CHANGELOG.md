@@ -24,3 +24,11 @@ versions follow [Semantic Versioning](https://semver.org/).
   `Offhand3`, its tabs, two small slots a side) and `thirdRing` for `Ring3`,
   drawn on its own `frame`. The scene's `view` is the panel from its top frame
   down; a small slot's item keeps its sockets.
+- A two-handed weapon leaves its off hand empty (#64): an item given for it
+  is `blocked`, the empty slot (big or small) shows the weapon's `ghost`, but
+  beside a bow, which takes a quiver. `SceneOptions.offHandRules`
+  (`OffHandRule`: Giant's Blood, Lord of the Wilds, Instruments of Power,
+  Arcane Archery) let in what those passives let in, as Path of Building has
+  it. `slotTakes` takes the rules too. `DollItem.twoHanded`.
+- `PaperdollScene.unshown` (#64): the items given for slots the scene does not
+  draw (`UnshownItem`: a slot the character has not, or none the panel has).

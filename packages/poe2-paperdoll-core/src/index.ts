@@ -12,6 +12,7 @@ export type {
   DollLayoutTab,
   DollMod,
   Equipment,
+  OffHandRule,
   PaperdollCoreData,
   PaperdollScene,
   SceneItem,
@@ -21,5 +22,6 @@ export type {
   SceneSocket,
   SceneTab,
   SlotProblem,
+  UnshownItem,
 } from './types.js';
 export { buildScene, charmSlots, slotTakes } from './scene.js';
