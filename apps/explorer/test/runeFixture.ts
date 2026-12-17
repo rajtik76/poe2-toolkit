@@ -10,6 +10,7 @@ function rune(extra: Partial<Rune>): Rune {
     effectStats: [],
     bondedStats: [],
     slotClasses: {},
+    slotFlags: {},
     slotIds: {},
     icon: null,
     type: 'Rune',
@@ -19,6 +20,9 @@ function rune(extra: Partial<Rune>): Rune {
     extraDescription: null,
     flavourText: null,
     socketBound: false,
+    canSocketInUniqueItems: true,
+    canSocketInJewellery: true,
+    canSocketInCorruptedSanctified: true,
     ...extra,
   };
 }
