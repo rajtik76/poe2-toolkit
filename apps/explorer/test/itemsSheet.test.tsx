@@ -160,6 +160,12 @@ describe('making an item', () => {
 
     expect([qualityOf(data.items['Withered Wand']!), qualityOf(data.items['Heavy Belt']!), qualityOf(data.items["Meginord's Girdle"]!)]).toEqual([20, 0, 0]);
     expect(itemInput(data, pickOf({ item: 'Heavy Belt', quality: 20 }))).not.toHaveProperty('quality');
+    // What takes no mods keeps the quality its base takes: a unique none, a base of no gear its own.
+    expect(itemInput(data, pickOf({ item: "Meginord's Girdle", quality: 20 }))).not.toHaveProperty('quality');
+    const tablet = { ...data, items: { ...data.items, Tablet: { ...data.items['Withered Wand']!, gearCategory: null, maxQuality: 20 } } };
+
+    expect(itemInput(tablet, pickOf({ item: 'Tablet', quality: 20 }))?.quality).toBe(20);
+    expect(itemInput(tablet, pickOf({ item: 'Tablet' }))).not.toHaveProperty('quality');
     // Kept to item-core's qualityLimit: a weapon's 30%, the Vaal Infuser's.
     expect(itemInput(data, pickOf({ quality: 50 }))?.quality).toBe(30);
   });

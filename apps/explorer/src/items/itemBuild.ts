@@ -86,7 +86,8 @@ export function itemInput(source: ItemSource, pick: ItemsPick, runes: RuneSource
   // description files.
   const made =
     instance === null
-      ? { kind: 'item' as const, name: pick.item!, item, mods, descriptions }
+      ? // What takes no mods (a unique, a base of no gear) still takes the quality its base does, as the chip sets it.
+        { kind: 'item' as const, name: pick.item!, item, mods, descriptions, ...(pick.quality > 0 && qualityOf(item) > 0 && { quality: pick.quality }) }
       : itemInstanceInput(
           instanceData(
             {
