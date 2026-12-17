@@ -79,10 +79,10 @@ wears, each under the id of its slot (`Helm1`, `BodyArmour1`, `Weapon1`,
   smaller to fit a slot it is bigger than, its sockets with it), and its
   **`sockets`** over it: one row, each socket a box with the empty socket's
   `ring` (a UIImages sprite, drawn first), the `augment` in it by name or
-  `null`, and the `art` drawn over the ring, the augment's `socketArt`
-  (rune-extractor), `null` for an empty socket or an augment the game's data
-  names no art for, and the augment's `icon`, its own art, which a view draws
-  in the ring in that case.
+  `null`, and the `art` drawn over the ring, the augment's `socketArtShown`
+  (rune-extractor: what the game shows, its kind's where no table names its
+  own), `null` for an empty socket or an augment whose art is not known (the
+  four Carved idols): the ring alone.
   **`locked`** is the art over a charm slot the belt does not open, and
   **`problem`** says why an item given for the slot is not drawn: `unknown`
   (no such base or unique), `slot` (the slot does not take it), `locked`.
@@ -125,7 +125,7 @@ at the top of its range. No belt opens none. The scene counts the item in
 `PaperdollCoreData` is `{ layout, items, augments, mods }`: paperdoll-extractor's
 `PaperdollData`, item-extractor's items (`itemClass`, `inventoryType`,
 `classFlags`, `width`, `height`, `icon`, `implicits`), rune-extractor's
-augments (`socketArt`, `icon`) and mod-extractor's mods (`rolls`), each by its name or
+augments (`socketArtShown`) and mod-extractor's mods (`rolls`), each by its name or
 key. The shapes are spelled out in the package (`DollLayout`, `DollItem`,
 `DollAugment`, `DollMod`), so it depends on no extractor; a test keeps the
 extractors' types fitting them.

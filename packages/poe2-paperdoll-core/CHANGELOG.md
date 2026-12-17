@@ -12,7 +12,7 @@ versions follow [Semantic Versioning](https://semver.org/).
   `buildScene(data, equipment, weaponSet)` places each item of item-core in
   its slot of paperdoll-extractor's panel: its art at its size in cells,
   centred, its sockets in a row over it with each augment's socket art
-  (rune-extractor's `socketArt`, and its `icon` where the game names none), the weapon set shown in the big slots and
+  (rune-extractor's `socketArtShown`), the weapon set shown in the big slots and
   the other set's items in the small ones, the tabs' art for the set shown,
   and the charm slots the belt opens. `slotTakes` says whether a slot takes
   an item (its `inventoryType`, a one-hand weapon but a spear in the off

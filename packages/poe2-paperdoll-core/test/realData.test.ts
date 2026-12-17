@@ -43,7 +43,7 @@ describe.skipIf(!available())('paperdoll-core on the real data', () => {
     expect(slot.item).toMatchObject({ x: 408, y: 238, width: 156, height: 234 });
     expect(slot.item?.sockets.map((each) => [each.x + each.width / 2, each.y + each.height / 2, each.art])).toEqual([
       [445, 350, 'Art/2DArt/UIImages/InGame/RuneSocketFilled'],
-      [523, 350, data.augments['Desert Rune']!.socketArt],
+      [523, 350, data.augments['Desert Rune']!.socketArtShown],
     ]);
   });
 

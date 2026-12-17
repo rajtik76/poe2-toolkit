@@ -121,8 +121,7 @@ function sockets(data: PaperdollCoreData, art: DollBox, item: ItemInstance, scal
       height,
       ring,
       augment,
-      art: known?.socketArt ?? null,
-      icon: known?.icon ?? null,
+      art: known?.socketArtShown ?? null,
     };
   });
 }
