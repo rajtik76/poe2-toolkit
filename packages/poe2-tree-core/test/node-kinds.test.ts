@@ -110,6 +110,7 @@ describe('normalizeGggTree node kinds', () => {
         '3': { skill: 3, group: 1, isFreeAllocate: true },
         '4': { skill: 4, group: 1, containJewelSocket: true },
         '5': { skill: 5, group: 1, applyToArmour: true },
+        '6': { skill: 6, group: 1, hideConnection: true },
       },
       classes: [],
       min_x: 0,
@@ -124,5 +125,9 @@ describe('normalizeGggTree node kinds', () => {
     expect(nodes[3]?.isFreeAllocate).toBe(true);
     expect(nodes[4]?.containJewelSocket).toBe(true);
     expect(nodes[5]?.applyToArmour).toBe(true);
+    // The old name stands for the new flag; GGG's export has the new one alone.
+    expect(nodes[5]?.hideConnection).toBe(true);
+    expect(nodes[6]?.hideConnection).toBe(true);
+    expect(nodes[6]?.applyToArmour).toBeUndefined();
   });
 });

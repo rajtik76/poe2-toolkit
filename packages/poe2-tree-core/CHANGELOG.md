@@ -4,6 +4,21 @@ All notable changes to `@poe2-toolkit/tree-core` are documented here. Format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `TreeNode.hideConnection`: the game draws no line to the node (the Smith
+  of Kitava notables, the Duelist's weapon masteries), read from GGG's export
+  (`hideConnection`) and from tree-extractor's data (`hideConnection`, or
+  `applyToArmour` in data from before it). The scene draws no connection to
+  such a node, as the game draws none: 19 lines it drew before.
+
+### Deprecated
+
+- `TreeNode.applyToArmour`: the same nodes under a wrong name, which says
+  nothing of armour. Read `hideConnection`.
+
 ## [3.7.0] - 2026-12-17
 
 ### Added

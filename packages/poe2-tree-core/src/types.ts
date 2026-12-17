@@ -89,7 +89,12 @@ export interface TreeNode {
   isFreeAllocate?: boolean;
   /** Holds a jewel socket, so it is always basic (shared by every weapon set). */
   containJewelSocket?: boolean;
-  /** Its stats apply to the equipped body armour (Smith of Kitava). */
+  /** The game draws no line to it (the Smith of Kitava notables, the Duelist's weapon masteries): the scene has none. */
+  hideConnection?: boolean;
+  /**
+   * @deprecated Misnamed: tree-extractor's name for {@link TreeNode.hideConnection}, set on the same nodes; it says
+   * nothing of armour. Read `hideConnection`.
+   */
   applyToArmour?: boolean;
 
   /** Background pattern key (masteries and notables). */

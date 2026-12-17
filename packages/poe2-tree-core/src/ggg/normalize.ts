@@ -79,6 +79,9 @@ interface GggNode {
   variantEffects?: { effect: number | string; stats?: string[]; statsMarkup?: string[] }[];
   isFreeAllocate?: boolean;
   containJewelSocket?: boolean;
+  /** GGG's export: the game draws no line to the node. */
+  hideConnection?: boolean;
+  /** tree-extractor before `hideConnection`: the same nodes under a wrong name. */
   applyToArmour?: boolean;
   activeEffectImage?: string;
   ascendancyId?: string;
@@ -273,6 +276,8 @@ function normalizeNode(
     ...(raw.isMultipleChoiceVariant ? { isMultipleChoiceVariant: true } : {}),
     ...(raw.isFreeAllocate ? { isFreeAllocate: true } : {}),
     ...(raw.containJewelSocket ? { containJewelSocket: true } : {}),
+    // tree-extractor's data before 2.6 marks these nodes `applyToArmour` alone.
+    ...(raw.hideConnection || raw.applyToArmour ? { hideConnection: true } : {}),
     ...(raw.applyToArmour ? { applyToArmour: true } : {}),
     ...(raw.activeEffectImage !== undefined ? { activeEffectImage: raw.activeEffectImage } : {}),
     ...(ascendancyName !== undefined ? { ascendancyName } : {}),

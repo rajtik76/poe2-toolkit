@@ -97,12 +97,15 @@ export function buildScene(data: TreeData, opts: SceneOptions = {}): Scene {
     for (const conn of node.connections) {
       const target = data.nodes[conn.id];
 
-      // Drop edges to/from class-start and mastery nodes (they would dangle, as they don't on the live tree).
+      // Drop edges to/from class-start and mastery nodes (they would dangle, as they don't on the live tree), and to a
+      // node the game draws no line to.
       if (
         !target ||
         !isDrawn(target) ||
         node.isMastery ||
-        target.isMastery
+        target.isMastery ||
+        node.hideConnection ||
+        target.hideConnection
       ) {
         continue;
       }

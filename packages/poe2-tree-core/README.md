@@ -193,7 +193,8 @@ interface TreeNode {
   isMultipleChoiceVariant?: boolean; // one node whose effect is picked among its `options` (Infernal Covenant)
   isFreeAllocate?: boolean;        // costs no passive point
   containJewelSocket?: boolean;    // holds a jewel socket, so it is always basic (shared by every weapon set)
-  applyToArmour?: boolean;         // its stats apply to the equipped body armour (Smith of Kitava)
+  hideConnection?: boolean;        // the game draws no line to it (Smith of Kitava notables, Duelist weapon masteries); the scene has none
+  applyToArmour?: boolean;         // deprecated: the same nodes as hideConnection under a wrong name
 
   // metadata
   activeEffectImage?: string;      // background pattern key (notables + masteries)

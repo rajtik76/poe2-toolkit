@@ -135,6 +135,18 @@ describe('buildScene', () => {
     expect(scene.connections).toHaveLength(0);
   });
 
+  it('draws no line to a node the game draws none to, the node still drawn', () => {
+    const hidden: TreeData = { ...data, nodes: { ...data.nodes, 3: { ...data.nodes[3]!, hideConnection: true } } };
+    const scene = buildScene(hidden);
+
+    expect(scene.nodes).toHaveLength(3);
+    // 2-3 is gone, 1-2 stays.
+    expect(scene.connections.map((edge) => [edge.from, edge.to])).toEqual([[1, 2]]);
+    // Hidden at either end: 1-2 to it and 2-3 from it.
+    const middle: TreeData = { ...data, nodes: { ...data.nodes, 2: { ...data.nodes[2]!, hideConnection: true } } };
+    expect(buildScene(middle).connections).toEqual([]);
+  });
+
   it('swaps an attribute node icon to the build-chosen attribute', () => {
     const withAttr: TreeData = {
       ...data,
