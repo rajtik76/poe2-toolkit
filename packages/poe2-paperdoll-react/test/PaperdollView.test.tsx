@@ -48,22 +48,23 @@ const SCENE: PaperdollScene = {
   weaponSets: 2,
   pieces: [{ id: 'LifeFlask', x: 232, y: 577, width: 128, height: 176, ...art('LifeFrame') }],
   slots: [
-    { id: 'Helm1', x: 408, y: 62, width: 156, height: 156, frame: null, item: HAT, locked: null, problem: null },
-    { id: 'Offhand1', x: 714, y: 82, width: 156, height: 312, frame: null, item: CROWN, locked: null, problem: null },
-    { id: 'Belt1', x: 408, y: 490, width: 156, height: 78, frame: null, item: null, locked: null, problem: null },
-    { id: 'Charm3', x: 528, y: 622, width: 78, height: 78, frame: null, item: null, locked: art('CharmBlocker'), problem: null },
+    { id: 'Helm1', x: 408, y: 62, width: 156, height: 156, frame: null, item: HAT, locked: null, problem: null, ghost: null },
+    { id: 'Offhand1', x: 714, y: 82, width: 156, height: 312, frame: null, item: CROWN, locked: null, problem: null, ghost: null },
+    { id: 'Belt1', x: 408, y: 490, width: 156, height: 78, frame: null, item: null, locked: null, problem: null, ghost: null },
+    { id: 'Charm3', x: 528, y: 622, width: 78, height: 78, frame: null, item: null, locked: art('CharmBlocker'), problem: null, ghost: null },
     // The third ring: its own frame, drawn where the panel's art has none.
-    { id: 'Ring3', x: 294, y: 218, width: 78, height: 78, frame: { x: 283, y: 207, width: 100, height: 100, ...art('RingFrame') }, item: null, locked: null, problem: null },
+    { id: 'Ring3', x: 294, y: 218, width: 78, height: 78, frame: { x: 283, y: 207, width: 100, height: 100, ...art('RingFrame') }, item: null, locked: null, problem: null, ghost: null },
   ],
   tabs: [
     { set: 1, side: 'weapon', x: 131, y: 48, width: 56, height: 48, active: true, art: art('Tab1Active') },
     { set: 2, side: 'weapon', x: 179, y: 48, width: 56, height: 48, active: false, art: art('Tab2') },
   ],
   otherSetSlots: [
-    { side: 'weapon', slot: 'Weapon2', x: 8, y: 73, width: 84, height: 140, ...art('Mini'), item: BOW },
-    { side: 'offhand', slot: 'Offhand2', x: 867, y: 73, width: 84, height: 140, ...art('Mini'), item: { ...BOW, image: null, sockets: [] } },
-    { side: 'offhand', slot: 'Offhand3', x: 867, y: 233, width: 84, height: 140, ...art('Mini'), item: null },
+    { side: 'weapon', slot: 'Weapon2', x: 8, y: 73, width: 84, height: 140, ...art('Mini'), item: BOW, ghost: null },
+    { side: 'offhand', slot: 'Offhand2', x: 867, y: 73, width: 84, height: 140, ...art('Mini'), item: { ...BOW, image: null, sockets: [] }, ghost: null },
+    { side: 'offhand', slot: 'Offhand3', x: 867, y: 233, width: 84, height: 140, ...art('Mini'), item: null, ghost: { ...BOW, x: 880, y: 240, sockets: [] } },
   ],
+  unshown: [],
 };
 
 const header = (kind: string) => ({ left: `${kind}-left`, middle: `${kind}-middle`, right: `${kind}-right` });
@@ -143,12 +144,13 @@ describe('PaperdollView', () => {
       '/art/RingFrame.dds.png',
       '/art/Tab1Active.dds.png',
       '/art/Tab2.dds.png',
-      // A small slot's item, its socket with it; one with no art, its frame alone; one with no item.
+      // A small slot's item, its socket with it; one with no art, its frame alone; one with a two-handed weapon's ghost.
       '/art/Mini.dds.png',
       '/art/Bow.dds.png',
       '/art/Ring.png',
       '/art/Mini.dds.png',
       '/art/Mini.dds.png',
+      '/art/Bow.dds.png',
     ]);
     // The item's button is its whole slot.
     expect([button('Iron Hat').style.left, button('Iron Hat').style.width]).toEqual(['408px', '156px']);
@@ -333,6 +335,51 @@ describe('PaperdollView', () => {
     expect(popup()).not.toBeNull();
     draw({ scene: { ...scene, slots: [{ ...scene.slots[0]!, item: null }, ...scene.slots.slice(1)] }, ...props });
     expect(popup()).toBeNull();
+  });
+
+  it("draws a two-handed weapon's ghost dimmed, without its sockets, in its empty off hand", () => {
+    const ghost = { ...HAT, x: 714, y: 82, image: 'Greatsword.dds', sockets: [] };
+    const scene: PaperdollScene = { ...SCENE, slots: [{ ...SCENE.slots[2]!, id: 'Offhand1', ghost }] };
+
+    draw({ scene });
+    const img = host.querySelector<HTMLImageElement>('[data-slot="Offhand1"] img.poe2-paperdoll-ghost')!;
+
+    expect([img.getAttribute('src'), img.style.left, img.style.opacity, img.style.pointerEvents]).toEqual([
+      '/art/Greatsword.dds.png',
+      '714px',
+      'var(--poe2-paperdoll-ghost-opacity, 0.35)',
+      'none',
+    ]);
+    // A ghost with no art: none drawn.
+    draw({ scene: { ...scene, slots: [{ ...scene.slots[0]!, ghost: { ...ghost, image: null } }] } });
+    expect(host.querySelector('[data-slot="Offhand1"] img.poe2-paperdoll-ghost')).toBeNull();
+  });
+
+  it('picks an empty slot with a handler, and has no button for it without one', () => {
+    const onSelect = vi.fn();
+
+    draw();
+    expect(host.querySelector('button.poe2-paperdoll-slot')).toBeNull();
+    draw({ onSelect });
+    act(() => button('Belt1').click());
+    expect(onSelect).toHaveBeenLastCalledWith({ kind: 'slot', slot: 'Belt1' });
+    // A locked charm slot is a slot to pick too; one with an item is the item's.
+    expect([...host.querySelectorAll('button.poe2-paperdoll-slot')].map((each) => each.getAttribute('aria-label'))).toEqual(['Belt1', 'Charm3', 'Ring3']);
+  });
+
+  it("draws the app's own overlay over each slot, and an outline over the highlighted ones", () => {
+    draw({ slotOverlay: (slot) => (slot.id === 'Helm1' ? <b className="badge">1</b> : null), highlighted: ['Belt1'] });
+
+    const overlays = [...host.querySelectorAll<HTMLElement>('.poe2-paperdoll-overlay')];
+
+    expect(overlays).toHaveLength(SCENE.slots.length);
+    expect(overlays[0]!.querySelector('.badge')!.textContent).toBe('1');
+    expect([overlays[0]!.style.left, overlays[0]!.style.pointerEvents]).toEqual(['408px', 'none']);
+    const outline = host.querySelectorAll<HTMLElement>('.poe2-paperdoll-highlight');
+
+    expect([outline.length, outline[0]!.style.left, outline[0]!.style.boxShadow]).toEqual([1, '408px', 'var(--poe2-paperdoll-highlight, inset 0 0 0 3px #e7b478)']);
+    draw();
+    expect(host.querySelector('.poe2-paperdoll-overlay')).toBeNull();
   });
 });
 

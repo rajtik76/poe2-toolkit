@@ -76,7 +76,9 @@ export function Doll({ data, tooltipData }: { data: PaperdollCoreData & ItemInst
 | `hiRes` | draws the panel's 4K art (`image4k`), for a panel drawn larger than the game's reference |
 | `onWeaponSet` | called with the set a tab picks: build the scene again with it |
 | `tooltips` | `{ data, artUrl, tooltip }`: tooltip-extractor's data, where the tooltip images are, and the tooltip of a target (an item in its slot, an augment in its socket) or `null`. Without it, no tooltips |
-| `onSelect` | called with the item or the socketed augment a click (or Enter, as they are buttons) picks |
+| `onSelect` | called with the item or the socketed augment a click (or Enter, as they are buttons) picks, or an empty slot (`{ kind: 'slot', slot }`, `PaperdollSelection`): with it, a slot with no item drawn is a button too (`.poe2-paperdoll-slot`) |
+| `slotOverlay` | the app's own drawing over a slot (a badge, a clear button), given the scene's slot, in a box of the slot's size (`.poe2-paperdoll-overlay`). The box takes no pointer: give what should `pointer-events: auto` |
+| `highlighted` | the ids of the slots to outline (`.poe2-paperdoll-highlight`, `--poe2-paperdoll-highlight`) |
 | `tooltipScale` | how big the tooltip is drawn against the page's text, 1 by default: give the doll's zoom to scale the tooltip with it, as the game scales both |
 | `itemLabel` | the name an item is read out by; its unique's or its base's by default |
 | `className` | added to the root's `poe2-paperdoll` |
@@ -94,6 +96,9 @@ export function Doll({ data, tooltipData }: { data: PaperdollCoreData & ItemInst
   augment takes it 8 reference pixels past its ring (`SOCKET_REACH`), so a rune
   is not lost by a pixel off it.
 - A charm slot the belt does not open: its locked art.
+- A two-handed weapon's `ghost` in its empty off hand (big or small slot): its
+  art dimmed (`.poe2-paperdoll-ghost`, `--poe2-paperdoll-ghost-opacity`, 0.35),
+  without sockets, taking no pointer.
 - The weapon set tabs, the shown set's in its active art (`aria-pressed`).
 - The small slots with the other sets' items scaled into them, their sockets
   with them.
@@ -114,7 +119,8 @@ tooltip-react), so its links and pin can be reached; let go, it goes to what
 the pointer is on, or closes.
 
 Restyle from the app's stylesheet: `.poe2-paperdoll` and its parts
-(`.poe2-paperdoll-view`, `-item`, `-socket`, `-tab`, `-other`, `-tooltip`). The
+(`.poe2-paperdoll-view`, `-item`, `-slot`, `-socket`, `-ghost`, `-tab`, `-other`,
+`-overlay`, `-highlight`, `-tooltip`). The
 tooltip reads tooltip-react's CSS variables.
 
 ## License

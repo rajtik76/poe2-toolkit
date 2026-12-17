@@ -21,3 +21,7 @@ versions follow [Semantic Versioning](https://semver.org/).
   goes beside what it is about, never over it (`placeTooltip`), scaled by
   `tooltipScale`, takes no pointer unless held, and closes a moment after the
   pointer leaves; a socket takes the pointer `SOCKET_REACH` past its ring.
+- For an app over the doll (#64): a two-handed weapon's `ghost` drawn dimmed
+  in its empty off hand; `onSelect` with an empty slot (`PaperdollSelection`,
+  `kind: 'slot'`); `slotOverlay`, the app's own drawing over each slot;
+  `highlighted`, the slots outlined.

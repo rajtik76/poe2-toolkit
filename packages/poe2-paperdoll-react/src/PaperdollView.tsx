@@ -10,7 +10,7 @@
  * `-item`, `-socket`, `-tab`, `-other` and `-tooltip` parts.
  */
 
-import type { DollArt, DollBox, PaperdollScene, SceneItem, SceneSocket } from '@poe2-toolkit/paperdoll-core';
+import type { DollArt, DollBox, PaperdollScene, SceneItem, SceneSlot, SceneSocket } from '@poe2-toolkit/paperdoll-core';
 import type { Tooltip, TooltipData } from '@poe2-toolkit/tooltip-core';
 import { clipBounds, EDGE_MARGIN, POPUP_CLOSE_DELAY, TooltipView, useTooltipPin } from '@poe2-toolkit/tooltip-react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -20,6 +20,9 @@ import type { CSSProperties, ReactNode } from 'react';
 export type PaperdollTarget =
   | { kind: 'item'; slot: string; item: SceneItem }
   | { kind: 'augment'; slot: string; item: SceneItem; socket: SceneSocket; index: number };
+
+/** What a click picks: an item, a socketed augment, or a slot with no item drawn in it (to put one there). */
+export type PaperdollSelection = PaperdollTarget | { kind: 'slot'; slot: string };
 
 export interface PaperdollTooltips {
   /** tooltip-extractor's data, what the tooltips are drawn with. */
@@ -42,8 +45,15 @@ export interface PaperdollViewProps {
   onWeaponSet?: (set: 1 | 2 | 3) => void;
   /** Without it, no tooltips. */
   tooltips?: PaperdollTooltips;
-  /** Called with the item or the socketed augment a click or Enter picks. */
-  onSelect?: (target: PaperdollTarget) => void;
+  /**
+   * Called with the item or the socketed augment a click or Enter picks, or an empty slot (`kind: 'slot'`): with it, a
+   * slot with no item drawn is a button too.
+   */
+  onSelect?: (target: PaperdollSelection) => void;
+  /** The app's own drawing over a slot (a badge, a clear button), in the slot's box; `null` for none. */
+  slotOverlay?: (slot: SceneSlot) => ReactNode;
+  /** The ids of the slots to highlight, an outline over each (`.poe2-paperdoll-highlight`). */
+  highlighted?: readonly string[];
   /**
    * How big the tooltip is drawn against the page's text: 1 by default. Give the doll's zoom to scale the tooltip with
    * the doll, as the game scales both alike.
@@ -162,6 +172,16 @@ function resolve(scene: PaperdollScene, pointed: Pointed): PaperdollTarget | nul
   return socket === undefined || socket.augment === null ? null : { kind: 'augment', slot: pointed.slot, item, socket, index: pointed.socket };
 }
 
+/** The outline over a highlighted slot, restyled by `--poe2-paperdoll-highlight`. */
+const HIGHLIGHT: CSSProperties = { pointerEvents: 'none', boxSizing: 'border-box', boxShadow: 'var(--poe2-paperdoll-highlight, inset 0 0 0 3px #e7b478)' };
+
+/** A two-handed weapon's ghost in its empty off hand: its art dimmed, as the game draws it (`--poe2-paperdoll-ghost-opacity`). */
+function Ghost({ ghost, artUrl }: { ghost: SceneItem; artUrl: (reference: string) => string }) {
+  return ghost.image === null ? null : (
+    <img className="poe2-paperdoll-ghost" src={artUrl(ghost.image)} alt="" draggable={false} style={{ ...placed(ghost), opacity: 'var(--poe2-paperdoll-ghost-opacity, 0.35)', pointerEvents: 'none' }} />
+  );
+}
+
 /** What a socket shows: the ring, and the augment's socket art over it. */
 function SocketArt({ socket, artUrl }: { socket: SceneSocket; artUrl: (reference: string) => string }) {
   const fill: CSSProperties = { position: 'absolute', inset: 0, width: '100%', height: '100%' };
@@ -174,7 +194,20 @@ function SocketArt({ socket, artUrl }: { socket: SceneSocket; artUrl: (reference
   );
 }
 
-export function PaperdollView({ scene, artUrl, width = scene.width, hiRes = false, onWeaponSet, tooltips, onSelect, tooltipScale = 1, itemLabel = nameOf, className }: PaperdollViewProps) {
+export function PaperdollView({
+  scene,
+  artUrl,
+  width = scene.width,
+  hiRes = false,
+  onWeaponSet,
+  tooltips,
+  onSelect,
+  slotOverlay,
+  highlighted = [],
+  tooltipScale = 1,
+  itemLabel = nameOf,
+  className,
+}: PaperdollViewProps) {
   const pin = useTooltipPin();
   // What the tooltip is on, and what the pointer or the focus is on now: while the tooltip is held they differ.
   const [shown, setShown] = useState<Pointed | null>(null);
@@ -234,7 +267,7 @@ export function PaperdollView({ scene, artUrl, width = scene.width, hiRes = fals
       placeIn(rootRef.current, popupRef.current, anchor, anchor.left + anchor.width / 2 < width / 2);
     }
   });
-  const hover = (pointed: Pointed, next: PaperdollTarget) => ({
+  const hover = (pointed: Pointed, next: PaperdollSelection) => ({
     onPointerEnter: enter(pointed),
     onPointerLeave: leave,
     onFocus: enter(pointed),
@@ -286,46 +319,58 @@ export function PaperdollView({ scene, artUrl, width = scene.width, hiRes = fals
           {scene.slots.map((slot) => {
             const item = slot.item;
 
-            const frame = slot.frame === null ? null : <Art art={slot.frame} hiRes={hiRes} artUrl={artUrl} box={slot.frame} />;
-
-            if (item === null) {
-              return (
-                <div key={slot.id} data-slot={slot.id}>
-                  {frame}
-                  {slot.locked !== null && <Art art={slot.locked} hiRes={hiRes} artUrl={artUrl} box={slot} />}
-                </div>
-              );
-            }
-
             return (
               <div key={slot.id} data-slot={slot.id}>
-                {frame}
-                {/* The whole slot is the item's: its frame too, as in the game. */}
-                <button type="button" className="poe2-paperdoll-item" aria-label={itemLabel(item)} style={{ ...placed(slot), padding: 0, border: 0, background: 'none' }} {...hover({ slot: slot.id, socket: null }, { kind: 'item', slot: slot.id, item })}>
-                  {item.image !== null && (
-                    <img src={artUrl(item.image)} alt="" draggable={false} style={placed({ ...item, x: item.x - slot.x, y: item.y - slot.y })} />
-                  )}
-                </button>
-                {item.sockets.map((socket, index) =>
-                  socket.augment === null ? (
-                    <span key={index} className="poe2-paperdoll-socket" style={{ ...placed(socket), pointerEvents: 'none' }}>
-                      <SocketArt socket={socket} artUrl={artUrl} />
-                    </span>
-                  ) : (
-                    <button
-                      key={index}
-                      type="button"
-                      className="poe2-paperdoll-socket"
-                      aria-label={socket.augment}
-                      style={{ ...placed(reach(socket)), padding: SOCKET_REACH, border: 0, background: 'none', boxSizing: 'border-box' }}
-                      {...hover({ slot: slot.id, socket: index }, { kind: 'augment', slot: slot.id, item, socket, index })}
-                    >
-                      <span style={{ position: 'relative', display: 'block', width: '100%', height: '100%' }}>
-                        <SocketArt socket={socket} artUrl={artUrl} />
-                      </span>
-                    </button>
-                  ),
+                {slot.frame !== null && <Art art={slot.frame} hiRes={hiRes} artUrl={artUrl} box={slot.frame} />}
+                {item === null && slot.locked !== null && <Art art={slot.locked} hiRes={hiRes} artUrl={artUrl} box={slot} />}
+                {slot.ghost !== null && <Ghost ghost={slot.ghost} artUrl={artUrl} />}
+                {item === null && onSelect !== undefined && (
+                  <button
+                    type="button"
+                    className="poe2-paperdoll-slot"
+                    aria-label={slot.id}
+                    style={{ ...placed(slot), padding: 0, border: 0, background: 'none' }}
+                    onClick={() => onSelect({ kind: 'slot', slot: slot.id })}
+                  />
                 )}
+                {item !== null && (
+                  <>
+                    {/* The whole slot is the item's: its frame too, as in the game. */}
+                    <button
+                      type="button"
+                      className="poe2-paperdoll-item"
+                      aria-label={itemLabel(item)}
+                      style={{ ...placed(slot), padding: 0, border: 0, background: 'none' }}
+                      {...hover({ slot: slot.id, socket: null }, { kind: 'item', slot: slot.id, item })}
+                    >
+                      {item.image !== null && (
+                        <img src={artUrl(item.image)} alt="" draggable={false} style={placed({ ...item, x: item.x - slot.x, y: item.y - slot.y })} />
+                      )}
+                    </button>
+                    {item.sockets.map((socket, index) =>
+                      socket.augment === null ? (
+                        <span key={index} className="poe2-paperdoll-socket" style={{ ...placed(socket), pointerEvents: 'none' }}>
+                          <SocketArt socket={socket} artUrl={artUrl} />
+                        </span>
+                      ) : (
+                        <button
+                          key={index}
+                          type="button"
+                          className="poe2-paperdoll-socket"
+                          aria-label={socket.augment}
+                          style={{ ...placed(reach(socket)), padding: SOCKET_REACH, border: 0, background: 'none', boxSizing: 'border-box' }}
+                          {...hover({ slot: slot.id, socket: index }, { kind: 'augment', slot: slot.id, item, socket, index })}
+                        >
+                          <span style={{ position: 'relative', display: 'block', width: '100%', height: '100%' }}>
+                            <SocketArt socket={socket} artUrl={artUrl} />
+                          </span>
+                        </button>
+                      ),
+                    )}
+                  </>
+                )}
+                {highlighted.includes(slot.id) && <span className="poe2-paperdoll-highlight" style={{ ...placed(slot), ...HIGHLIGHT }} />}
+                {slotOverlay !== undefined && <div className="poe2-paperdoll-overlay" style={{ ...placed(slot), pointerEvents: 'none' }}>{slotOverlay(slot)}</div>}
               </div>
             );
           })}
@@ -348,6 +393,7 @@ export function PaperdollView({ scene, artUrl, width = scene.width, hiRes = fals
               {small.item !== null && small.item.image !== null && (
                 <img className="poe2-paperdoll-other" src={artUrl(small.item.image)} alt={itemLabel(small.item)} draggable={false} style={placed(small.item)} />
               )}
+              {small.ghost !== null && <Ghost ghost={small.ghost} artUrl={artUrl} />}
               {/* Its sockets, small with it, as the game draws them there. */}
               {small.item?.sockets.map((socket, index) => (
                 <span key={index} className="poe2-paperdoll-socket" style={{ ...placed(socket), pointerEvents: 'none' }}>
