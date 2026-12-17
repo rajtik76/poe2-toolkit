@@ -76,6 +76,7 @@ interface ItemInstance {
   quality?: number;
   corrupted?: boolean;
   sanctified?: boolean;
+  implicits?: { id: string; values: number[] }[]; // the base's implicits as rolled, by mod-extractor's key
   explicits?: { id: string; values: number[] }[]; // mod-extractor's keys and one value per roll
   sockets: (string | null)[];   // each empty or an augment's name, a key of rune-extractor's data
 }

@@ -19,3 +19,5 @@ follow [Semantic Versioning](https://semver.org/).
   anew; `withAugments` puts a list of augments in, each where it goes, and
   `withQuality` keeps the quality to the base's most; `socketedAugments`
   gives tooltip-core's `augments` and `augmentSlots` of an item.
+- `ItemInstance.implicits` (#62): the base's implicit mods as rolled, by mod
+  id, as `explicits` (a belt's "Has (1-3) Charm Slots").

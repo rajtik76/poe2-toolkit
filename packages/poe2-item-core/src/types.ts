@@ -68,6 +68,11 @@ export interface ItemInstance {
   quality?: number;
   corrupted?: boolean;
   sanctified?: boolean;
+  /**
+   * The rolled values of the base's implicit mods (item-extractor's `implicits`), each by its mod id: a belt's "Has (1-3)
+   * Charm Slots" as rolled. An implicit not listed has no value given; what that stands for is the reader's rule.
+   */
+  implicits?: readonly ItemMod[];
   explicits?: readonly ItemMod[];
   /**
    * The item's sockets, each empty (`null`) or holding an augment by its name, a key of rune-extractor's data. As many as
