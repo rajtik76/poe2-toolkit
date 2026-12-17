@@ -151,6 +151,7 @@ describe('tableColumns', () => {
         validFor: POE2,
         columns: [column('Id', 'string'), column('TargetItemClasses', 'foreignrow', true), column('Display', 'string'), column(null, 'i32')],
       },
+      { name: 'ItemBoxPaperDollInventoryLayout', validFor: POE2, columns: [column('Inventory', 'foreignrow'), ...columns(7, {}), column(null, 'bool')] },
     );
     const passives = tableColumns(schema, 'PassiveSkills');
 
@@ -159,6 +160,9 @@ describe('tableColumns', () => {
     expect(passives.filter((entry) => entry.name)).toHaveLength(2);
     expect(tableColumns(schema, 'QuestStaticRewards')).toEqual([column(null, 'i32'), column('WeaponPassives', 'i32')]);
     expect(tableColumns(schema, 'SoulCoreStatCategories')[3]).toEqual(column('ItemClassFlag', 'i32'));
+    expect(tableColumns(schema, 'ItemBoxPaperDollInventoryLayout').map((entry) => entry.name)).toEqual([
+      'Inventory', null, null, 'Width', 'Height', 'X', 'Y', 'CellSize', null,
+    ]);
   });
 
   it('leaves a column alone once the schema names it, or when it is no longer the one meant', () => {

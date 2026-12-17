@@ -51,6 +51,12 @@ interface Correction {
 const CORRECTIONS: readonly Correction[] = [
   // The ItemClassFlags value an item class needs for the category to apply to it (0 WEAPON, 5 ARMOUR; 8 for none).
   { table: 'SoulCoreStatCategories', index: 3, name: 'ItemClassFlag', type: 'i32' },
+  // An equipment slot of the paper doll: its size in cells, its place in pixels at the 1600 px reference height, the cell.
+  { table: 'ItemBoxPaperDollInventoryLayout', index: 3, name: 'Width', type: 'i32' },
+  { table: 'ItemBoxPaperDollInventoryLayout', index: 4, name: 'Height', type: 'i32' },
+  { table: 'ItemBoxPaperDollInventoryLayout', index: 5, name: 'X', type: 'i32' },
+  { table: 'ItemBoxPaperDollInventoryLayout', index: 6, name: 'Y', type: 'i32' },
+  { table: 'ItemBoxPaperDollInventoryLayout', index: 7, name: 'CellSize', type: 'i32' },
   { table: 'QuestStaticRewards', index: 1, name: 'WeaponPassives', type: 'i32' },
   { table: 'PassiveSkills', index: 50, name: 'ApplyToArmour', type: 'bool' },
   { table: 'PassiveSkills', index: 72, name: 'GrantedItem', type: 'foreignrow' },

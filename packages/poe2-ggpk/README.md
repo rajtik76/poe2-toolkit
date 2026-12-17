@@ -179,12 +179,14 @@ nothing the next one would take as current.
   the kept one only once every table has decoded with it, so a build that
   does not fit the patch never replaces one that does. When a table fails to
   decode with the kept schema, the error gives its date and says to refresh.
-  Four columns the toolkit reads have no name there and get one
-  here: `PassiveSkills.ApplyToArmour`, `PassiveSkills.GrantedItem`,
-  `QuestStaticRewards.WeaponPassives` and
+  Columns the toolkit reads that have no name there get one here:
+  `PassiveSkills.ApplyToArmour`, `PassiveSkills.GrantedItem`,
+  `QuestStaticRewards.WeaponPassives`,
   `SoulCoreStatCategories.ItemClassFlag` (the `ItemClassFlags` value an item
   class needs for a rune's slot to apply to it: `0` `WEAPON`, `5` `ARMOUR`,
-  `8` none).
+  `8` none), and `ItemBoxPaperDollInventoryLayout`'s `Width`, `Height` (a
+  slot's size in cells), `X`, `Y` (its place in pixels at the 1600 px
+  reference height) and `CellSize` (78).
 - A file is moved in whole or not at all, so a reader never finds half a table.
 - Two exports into one folder at the same time are not supported.
 - It throws when the patch or the schema has no such table, when a listed

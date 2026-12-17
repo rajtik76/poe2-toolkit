@@ -12,6 +12,9 @@ All notable changes to `@poe2-toolkit/ggpk` are documented here. Format follows
   item class needs for a rune's slot to apply to it (`0` `WEAPON`, the martial
   weapons; `5` `ARMOUR`; `8` none), which dat-schema leaves unnamed. It is how
   the game puts "Martial Weapon" and "Armour" runes on their items.
+- `ItemBoxPaperDollInventoryLayout`'s `Width`, `Height`, `X`, `Y` and
+  `CellSize` named (#61): an equipment slot's size in cells and its place on
+  the paper doll, in pixels at the 1600 px reference height.
 - `ITEM_CLASS_FLAGS` and `itemClassFlag(index)`: the schema's `ItemClassFlags`
   enum, which `ItemClasses.ItemClassFlags` and that column hold by index, for
   the item and rune extractors to name the same flags.
