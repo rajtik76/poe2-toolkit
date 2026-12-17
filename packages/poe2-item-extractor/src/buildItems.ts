@@ -4,7 +4,7 @@
  * (e.g. `Body Armour`) instead of a base type. Icons stay raw DDS paths (decoded by {@link buildItemIcons}).
  */
 
-import { itemClassFlag } from '@poe2-toolkit/ggpk';
+import { itemClassFlag, mapConcurrent } from '@poe2-toolkit/ggpk';
 import type { GgpkSource, ItemClassFlag } from '@poe2-toolkit/ggpk';
 
 import { buildFlasks } from './buildFlasks.js';
@@ -114,6 +114,9 @@ export interface Item {
 
 /** Bases are added first (first base per name wins); a unique overwrites only a skill gem base of its name. */
 export type ItemData = Record<string, Item>;
+
+/** How many template chains are read at once: they share most files, which the cache reads once. */
+const TEMPLATE_CONCURRENCY = 8;
 
 /** Two-handedness is not on base-level Tags, so it's derived from the item class. */
 const TWO_HANDED_CLASSES = new Set([
@@ -434,9 +437,10 @@ export async function buildItems(source: GgpkSource): Promise<ItemData> {
   const templateFiles = new Map<string, Promise<ItemTemplateFile | null>>();
   const templates = new Map<string, ItemTemplate>();
 
-  for (const id of new Set(BaseItemTypes.map((base) => base.InheritsFrom ?? ''))) {
-    templates.set(id, await loadItemTemplate(source, id, templateFiles));
-  }
+  const templateIds = [...new Set(BaseItemTypes.map((base) => base.InheritsFrom ?? ''))];
+  const loaded = await mapConcurrent(templateIds, TEMPLATE_CONCURRENCY, (id) => loadItemTemplate(source, id, templateFiles));
+
+  templateIds.forEach((id, index) => templates.set(id, loaded[index]!));
 
   const flaskByBase = await buildFlasks(source);
   const skillsByBase = await buildGrantedSkills(source);

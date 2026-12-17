@@ -20,13 +20,19 @@ export interface ItemTemplateFile {
 
 /** What a base takes from its template chain. */
 export interface ItemTemplate {
-  /** `Base { tag }` of every template in the chain, root first, less those a `remove_tag` drops. */
+  /**
+   * `Base { tag }` of every template in the chain, root first, less those a `remove_tag` drops: a file's removals apply
+   * after its own tags, to every tag the chain has by then (a fishing rod's `remove_tag = "weapon"` drops its parent's).
+   */
   tags: string[];
   /** The most sockets `Sockets { socket_info }` rolls: its entries below the level `9999`, which never rolls. */
   maxSockets: number;
   /** `Mods { inventory_type }`: the slot the item goes in, `Weapon`, `Offhand`, `Helm`, `Ring`, `Flask`; `null` for none. */
   inventoryType: string | null;
-  /** `Mods { enable_rarity, disable_rarity }`, applied down the chain, in the game's order. */
+  /**
+   * `Mods { enable_rarity, disable_rarity }` applied down the chain, root first, a file's enables before its disables (no
+   * template of the game enables in the same file a rarity it disables); in the game's order.
+   */
   rarities: ItemRarity[];
   /** `Quality { max_quality }`; `0` without a `Quality` component, which rings, amulets and belts lack. */
   maxQuality: number;
@@ -132,7 +138,7 @@ function isRarity(value: string): value is ItemRarity {
   return (ITEM_RARITIES as readonly string[]).includes(value);
 }
 
-/** Rarities enabled and disabled down the chain, in the order each file writes them. */
+/** Rarities enabled and disabled down the chain, root first: a file's enables, then its disables. */
 function raritiesOf(chain: ItemTemplateFile[]): ItemRarity[] {
   const rarities = new Set<ItemRarity>();
 
