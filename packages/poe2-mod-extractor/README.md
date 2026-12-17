@@ -175,6 +175,27 @@ const options = addableMods(item, mods, ['IncreasedMana1'], { rarity: 'rare', it
 const weights = options.map((id) => spawnWeight(item, mods[id]));
 ```
 
+`rollMods(item, mods, current, { rarity, itemLevel }, random)` rolls the rest
+of an item as the game does: it keeps the mods of `current` (`{ id, values }`)
+and picks among the addable mods by their weight until no slot is left, each
+roll of a mod at a random value of its range (`rollValues`). `random` gives
+numbers in [0, 1), `Math.random` by default; a seeded one gives the same item
+each time.
+
+```ts
+import { readFileSync } from 'node:fs';
+import { rollMods } from '@poe2-toolkit/mod-extractor/rolls';
+
+const read = (path: string) => JSON.parse(readFileSync(path, 'utf8'));
+// item-extractor's and mod-extractor's data, as their CLIs write it.
+const items = read('./public/items/items.json');
+const mods = read('./public/mods/mods.json');
+
+const rolled = rollMods(items['Withered Wand'], mods, [{ id: 'IncreasedMana1', values: [11] }], { rarity: 'rare', itemLevel: 82 });
+
+console.log(rolled[0], rolled.length); // { id: 'IncreasedMana1', values: [ 11 ] } 6: three prefixes, three suffixes
+```
+
 ### The tier the game shows
 
 `tier` counts a mod's ladder from the lowest level, as the ids do

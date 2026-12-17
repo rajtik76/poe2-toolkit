@@ -2,8 +2,8 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { addableMods, canRoll, gameTier, modLadders, spawnWeight } from '../src/rolls';
-import type { AffixMod, RollMod } from '../src/rolls';
+import { addableMods, canRoll, gameTier, modLadders, rollMods, rollValues, spawnWeight } from '../src/rolls';
+import type { AffixMod, RollableMod, RollMod } from '../src/rolls';
 
 const mod = (level: number, tier: number | null, over: Partial<RollMod> = {}): RollMod => ({
   domain: 'Item',
@@ -144,5 +144,48 @@ describe('addableMods', () => {
     expect(addableMods(WAND, loose, ['Loose'], { rarity: 'rare', itemLevel: 50 })).not.toContain('Loose');
     // Limits of its own, and an id the data lacks takes nothing.
     expect(addableMods(WAND, AFFIXES, ['Gone', 'Fire'], { rarity: 'rare', itemLevel: 50, limits: { prefixes: 0, suffixes: 2 } })).toEqual(['Cold', 'Lightning', 'Chaos']);
+  });
+});
+
+describe('rollMods', () => {
+  const affix = (generationType: string, family: string, weight: number, rolls: [number, number][]): RollableMod => ({
+    ...mod(1, 1, { generationType, spawnWeights: [{ tag: 'default', weight }] }),
+    families: [family],
+    rolls: rolls.map(([min, max]) => ({ min, max })),
+  });
+  const MODS: Record<string, RollableMod> = {
+    Life: affix('Prefix', 'Life', 100, [[10, 19]]),
+    Mana: affix('Prefix', 'Mana', 300, [[5, 9]]),
+    Fire: affix('Suffix', 'Fire', 100, [[6, 10], [1, 1]]),
+  };
+  const ITEM = { modDomain: 'Item', tags: ['default'] };
+  /** Random numbers that go through the values given, then repeat the last. */
+  const sequence = (...values: number[]) => () => (values.length > 1 ? values.shift()! : values[0]!);
+
+  it('fills the slots of the rarity, each mod by its weight among those that can still go on, each roll in its range', () => {
+    // 0.3 of 500: Life (0-100), no, Mana (100-400); its roll 0.5 of 5-9: 7. Then the suffix: Fire, 6 + 0, and 1.
+    expect(rollMods(ITEM, MODS, [], { rarity: 'magic' }, sequence(0.3, 0.5, 0, 0, 0))).toEqual([
+      { id: 'Mana', values: [7] },
+      { id: 'Fire', values: [6, 1] },
+    ]);
+  });
+
+  it("keeps the mods it has, first, and rolls none on a normal item or one with no slot left", () => {
+    const life = { id: 'Life', values: [12] };
+
+    expect(rollMods(ITEM, MODS, [life], { rarity: 'magic' }, sequence(0))).toEqual([life, { id: 'Fire', values: [6, 1] }]);
+    expect(rollMods(ITEM, MODS, [life], { rarity: 'normal' }, sequence(0))).toEqual([life]);
+  });
+
+  it('takes the last mod for a random number that rounds past the last weight', () => {
+    expect(rollMods(ITEM, MODS, [], { rarity: 'magic', limits: { prefixes: 1, suffixes: 0 } }, () => 1)[0]!.id).toBe('Mana');
+  });
+
+  it('rolls with Math.random when given no random numbers', () => {
+    const rolled = rollMods(ITEM, MODS, [], { rarity: 'rare' });
+
+    expect(rolled.map(({ id }) => id).sort()).toEqual(['Fire', 'Life', 'Mana']);
+    expect(rollValues(MODS.Life!)[0]).toBeGreaterThanOrEqual(10);
+    expect(rollValues(MODS.Life!)[0]).toBeLessThanOrEqual(19);
   });
 });

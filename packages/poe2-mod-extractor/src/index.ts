@@ -13,8 +13,8 @@ import type { ModLadders } from './rolls.js';
 export { buildModDescriptions, buildMods } from './buildMods.js';
 export type { ModData, Mod, ModRoll, ModSpawnWeight } from './buildMods.js';
 
-export { addableMods, AFFIX_LIMITS, canRoll, gameTier, modLadders, spawnWeight } from './rolls.js';
-export type { AddableOptions, AffixMod, AffixRarity, ModLadders, RollItem, RollMod } from './rolls.js';
+export { addableMods, AFFIX_LIMITS, canRoll, gameTier, modLadders, rollMods, rollValues, spawnWeight } from './rolls.js';
+export type { AddableOptions, AffixMod, AffixRarity, ModLadders, RollableMod, RolledMod, RollItem, RollMod } from './rolls.js';
 
 export { GGPK_COLUMNS, GGPK_TABLES } from './tables.js';
 

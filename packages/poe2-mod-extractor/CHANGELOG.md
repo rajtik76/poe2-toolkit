@@ -6,6 +6,15 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `rollMods(item, mods, current, { rarity, itemLevel }, random)` and
+  `rollValues(mod, random)` in `/rolls` (#63): an item's slots filled at
+  random as the game rolls them, each mod picked among `addableMods` by its
+  `spawnWeight`, each roll at a random value of its range. A seeded `random`
+  gives the same item each time. The explorer rolled items with its own copy
+  of this.
+
 ### Fixed
 
 - DATA.md: how the game counts a tier (T1 the best, per item, a desecrated

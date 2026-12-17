@@ -165,3 +165,52 @@ export function addableMods(
     .map(([id]) => id);
 }
 
+
+/** What {@link rollMods} reads of a mod beyond {@link AffixMod}: the range of each stat it rolls. This package's `Mod` fits. */
+export interface RollableMod extends AffixMod {
+  rolls: readonly { min: number; max: number }[];
+}
+
+/** A mod on an item: its id and one value per roll. */
+export interface RolledMod {
+  id: string;
+  values: number[];
+}
+
+/** Each of a mod's rolls at a random whole value of its range, both ends in, from random numbers in [0, 1). */
+export function rollValues(mod: Pick<RollableMod, 'rolls'>, random: () => number = Math.random): number[] {
+  return mod.rolls.map(({ min, max }) => min + Math.floor(random() * (max - min + 1)));
+}
+
+/**
+ * The mods of an item that has `current`, its slots for the rarity filled at random as the game rolls them: each mod
+ * picked among those that can still go on ({@link addableMods}) by the weight it rolls with there ({@link spawnWeight}),
+ * each of its rolls at a random value ({@link rollValues}), until no mod can go on. The mods of `current` stay, first.
+ * A normal item takes none. `random` gives numbers in [0, 1): give a seeded one for the same item each time.
+ */
+export function rollMods(
+  item: RollItem,
+  mods: Readonly<Record<string, RollableMod>>,
+  current: readonly RolledMod[],
+  options: AddableOptions,
+  random: () => number = Math.random,
+): RolledMod[] {
+  const rolled = [...current];
+
+  for (;;) {
+    const ids = addableMods(item, mods, rolled.map(({ id }) => id), options);
+    const weights = ids.map((id) => spawnWeight(item, mods[id]!));
+    const total = weights.reduce((sum, weight) => sum + weight, 0);
+
+    if (total === 0) {
+      return rolled;
+    }
+
+    let at = random() * total;
+    const index = weights.findIndex((weight) => (at -= weight) < 0);
+    // A random number at the very top of [0, 1) can land past the last weight by rounding: the last mod then.
+    const id = ids[index === -1 ? ids.length - 1 : index]!;
+
+    rolled.push({ id, values: rollValues(mods[id]!, random) });
+  }
+}
