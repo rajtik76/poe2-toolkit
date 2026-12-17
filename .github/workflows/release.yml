@@ -37,6 +37,7 @@ on:
           - tooltip-core
           - tooltip-extractor
           - tooltip-react
+          - item-core
       dry_run:
         description: Validate packaging without publishing
         type: boolean

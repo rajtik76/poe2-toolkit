@@ -18,6 +18,7 @@ export const ORDER = [
   'poe2-tooltip-core', // -> tree-core
   'poe2-tooltip-extractor', // -> ggpk, tooltip-core
   'poe2-tooltip-react', // -> tooltip-core
+  'poe2-item-core', // no internal deps
 ];
 
 // `--package ggpk` or `all`/nothing; an unknown name throws before anything runs.
