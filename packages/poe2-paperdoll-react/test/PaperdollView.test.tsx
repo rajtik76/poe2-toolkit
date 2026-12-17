@@ -48,21 +48,21 @@ const SCENE: PaperdollScene = {
   weaponSets: 2,
   pieces: [{ id: 'LifeFlask', x: 232, y: 577, width: 128, height: 176, ...art('LifeFrame') }],
   slots: [
-    { id: 'Helm1', x: 408, y: 62, width: 156, height: 156, frame: null, item: HAT, locked: null, problem: null, ghost: null },
-    { id: 'Offhand1', x: 714, y: 82, width: 156, height: 312, frame: null, item: CROWN, locked: null, problem: null, ghost: null },
-    { id: 'Belt1', x: 408, y: 490, width: 156, height: 78, frame: null, item: null, locked: null, problem: null, ghost: null },
-    { id: 'Charm3', x: 528, y: 622, width: 78, height: 78, frame: null, item: null, locked: art('CharmBlocker'), problem: null, ghost: null },
+    { id: 'Helm1', x: 408, y: 62, width: 156, height: 156, frame: null, item: HAT, locked: null, problem: null, ghost: null, blocked: false },
+    { id: 'Offhand1', x: 714, y: 82, width: 156, height: 312, frame: null, item: CROWN, locked: null, problem: null, ghost: null, blocked: false },
+    { id: 'Belt1', x: 408, y: 490, width: 156, height: 78, frame: null, item: null, locked: null, problem: null, ghost: null, blocked: false },
+    { id: 'Charm3', x: 528, y: 622, width: 78, height: 78, frame: null, item: null, locked: art('CharmBlocker'), problem: null, ghost: null, blocked: false },
     // The third ring: its own frame, drawn where the panel's art has none.
-    { id: 'Ring3', x: 294, y: 218, width: 78, height: 78, frame: { x: 283, y: 207, width: 100, height: 100, ...art('RingFrame') }, item: null, locked: null, problem: null, ghost: null },
+    { id: 'Ring3', x: 294, y: 218, width: 78, height: 78, frame: { x: 283, y: 207, width: 100, height: 100, ...art('RingFrame') }, item: null, locked: null, problem: null, ghost: null, blocked: false },
   ],
   tabs: [
     { set: 1, side: 'weapon', x: 131, y: 48, width: 56, height: 48, active: true, art: art('Tab1Active') },
     { set: 2, side: 'weapon', x: 179, y: 48, width: 56, height: 48, active: false, art: art('Tab2') },
   ],
   otherSetSlots: [
-    { side: 'weapon', slot: 'Weapon2', x: 8, y: 73, width: 84, height: 140, ...art('Mini'), item: BOW, ghost: null },
-    { side: 'offhand', slot: 'Offhand2', x: 867, y: 73, width: 84, height: 140, ...art('Mini'), item: { ...BOW, image: null, sockets: [] }, ghost: null },
-    { side: 'offhand', slot: 'Offhand3', x: 867, y: 233, width: 84, height: 140, ...art('Mini'), item: null, ghost: { ...BOW, x: 880, y: 240, sockets: [] } },
+    { side: 'weapon', slot: 'Weapon2', x: 8, y: 73, width: 84, height: 140, ...art('Mini'), item: BOW, ghost: null, blocked: false },
+    { side: 'offhand', slot: 'Offhand2', x: 867, y: 73, width: 84, height: 140, ...art('Mini'), item: { ...BOW, image: null, sockets: [] }, ghost: null, blocked: false },
+    { side: 'offhand', slot: 'Offhand3', x: 867, y: 233, width: 84, height: 140, ...art('Mini'), item: null, ghost: { ...BOW, x: 880, y: 240, sockets: [] }, blocked: true },
   ],
   unshown: [],
 };
@@ -216,7 +216,7 @@ describe('PaperdollView', () => {
     expect(popup()!.textContent).toContain('Iron Hat');
     // The hat's middle is left of the panel's: its tooltip on its right, level with its top, in the view's pixels.
     expect([popup()!.style.left, popup()!.style.top]).toEqual([`${(408 + 156) / 2 + 4}px`, `${(62 - 30) / 2}px`]);
-    expect(tooltip).toHaveBeenLastCalledWith({ kind: 'item', slot: 'Helm1', item: HAT });
+    expect(tooltip).toHaveBeenLastCalledWith({ kind: 'item', slot: 'Helm1', item: HAT }, { held: false });
     // It takes no pointer: the pointer stays on the item under it.
     expect(popup()!.style.pointerEvents).toBe('none');
     expect(popup()!.style.transform).toBe('');
@@ -231,7 +231,7 @@ describe('PaperdollView', () => {
     enter(button('Idol of Silk'));
     expect(popup()!.textContent).toContain('Idol of Silk 2');
     expect([popup()!.style.left, popup()!.style.top]).toEqual([`${(520 - SOCKET_REACH) / 2 - 4}px`, `${(100 - SOCKET_REACH - 30) / 2}px`]);
-    expect(tooltip).toHaveBeenLastCalledWith({ kind: 'augment', slot: 'Helm1', item: HAT, socket: HAT.sockets[2], index: 2 });
+    expect(tooltip).toHaveBeenLastCalledWith({ kind: 'augment', slot: 'Helm1', item: HAT, socket: HAT.sockets[2], index: 2 }, { held: false });
   });
 
   it('places a tooltip that comes after the pointer, its data arriving later', () => {
@@ -279,6 +279,19 @@ describe('PaperdollView', () => {
     draw();
     enter(button('Iron Hat'));
     expect(popup()).toBeNull();
+  });
+
+  it("tells the tooltip it is held, for the game's advanced view, and passes the app's class and gem tooltips on", () => {
+    const tooltip = vi.fn((_target: PaperdollTarget, state: { held: boolean }) => TOOLTIP(state.held ? 'augment' : 'item'));
+    const gemTooltip = vi.fn(() => null);
+
+    draw({ tooltips: { data: DATA, artUrl: url, tooltip, className: 'game-tooltip', gemTooltip } });
+    enter(button('Iron Hat'));
+    expect(tooltip).toHaveBeenLastCalledWith(expect.objectContaining({ kind: 'item' }), { held: false });
+    expect(popup()!.querySelector('.poe2-tooltip')!.classList.contains('game-tooltip')).toBe(true);
+    alt('keydown');
+    expect(tooltip).toHaveBeenLastCalledWith(expect.objectContaining({ kind: 'item' }), { held: true });
+    expect(popup()!.textContent).toContain('augment');
   });
 
   it('keeps the tooltip while Alt holds it, as tooltip-react holds it, and then takes the pointer', () => {
@@ -330,7 +343,7 @@ describe('PaperdollView', () => {
 
     // The item itself is the new one; a slot with no item, or a socket past the item's, shows none.
     enter(button('Iron Hat'));
-    expect(tooltip).toHaveBeenLastCalledWith({ kind: 'item', slot: 'Helm1', item: hat });
+    expect(tooltip).toHaveBeenLastCalledWith({ kind: 'item', slot: 'Helm1', item: hat }, { held: false });
     draw({ scene: { ...scene, slots: [{ ...scene.slots[0]!, item: { ...hat, sockets: [] } }, ...scene.slots.slice(1)] }, ...props });
     expect(popup()).not.toBeNull();
     draw({ scene: { ...scene, slots: [{ ...scene.slots[0]!, item: null }, ...scene.slots.slice(1)] }, ...props });

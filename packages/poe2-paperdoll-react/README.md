@@ -50,12 +50,13 @@ export function Doll({ data, tooltipData }: { data: PaperdollCoreData & ItemInst
   const scene = buildScene(data, { BodyArmour1: armour }, weaponSet);
   const art = (reference: string) => `/art/${iconFile(reference)}`;
 
-  // An item's tooltip from item-core's item; an augment's as the game shows it in that item's socket.
-  const tooltip = (target: PaperdollTarget) => {
+  // An item's tooltip from item-core's item, its advanced view while held (Alt); an augment's as the game shows it in
+  // that item's socket.
+  const tooltip = (target: PaperdollTarget, { held }: { held: boolean }) => {
     if (target.kind === 'item') {
       const input = itemInstanceInput(data, target.item.item);
 
-      return input === null ? null : buildTooltip(input, tooltipData);
+      return input === null ? null : buildTooltip({ ...input, advanced: held }, tooltipData);
     }
 
     const augment = data.augments[target.socket.augment!]!;
@@ -75,7 +76,7 @@ export function Doll({ data, tooltipData }: { data: PaperdollCoreData & ItemInst
 | `width` | the panel's width on the page in CSS pixels: the width of the scene's `view`, 980 when unset. Every box scales alike |
 | `hiRes` | draws the panel's 4K art (`image4k`), for a panel drawn larger than the game's reference |
 | `onWeaponSet` | called with the set a tab picks: build the scene again with it |
-| `tooltips` | `{ data, artUrl, tooltip }`: tooltip-extractor's data, where the tooltip images are, and the tooltip of a target (an item in its slot, an augment in its socket) or `null`. Without it, no tooltips |
+| `tooltips` | `{ data, artUrl, tooltip, className?, gemTooltip? }`: tooltip-extractor's data, where the tooltip images are, and the tooltip of a target (an item in its slot, an augment in its socket) or `null`, given `{ held }`: true while Alt holds it or it is pinned, when the game shows its advanced view (build it with `advanced: true`). `className` goes on the tooltip (tooltip-react's `TooltipView`), `gemTooltip` opens a gem a line links ("Grants Skill"). Without it, no tooltips |
 | `onSelect` | called with the item or the socketed augment a click (or Enter, as they are buttons) picks, or an empty slot (`{ kind: 'slot', slot }`, `PaperdollSelection`): with it, a slot with no item drawn is a button too (`.poe2-paperdoll-slot`) |
 | `slotOverlay` | the app's own drawing over a slot (a badge, a clear button), given the scene's slot, in a box of the slot's size (`.poe2-paperdoll-overlay`). The box takes no pointer: give what should `pointer-events: auto` |
 | `highlighted` | the ids of the slots to outline (`.poe2-paperdoll-highlight`, `--poe2-paperdoll-highlight`) |

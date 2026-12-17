@@ -13,6 +13,7 @@
 import type { DollArt, DollBox, PaperdollScene, SceneItem, SceneSlot, SceneSocket } from '@poe2-toolkit/paperdoll-core';
 import type { Tooltip, TooltipData } from '@poe2-toolkit/tooltip-core';
 import { clipBounds, EDGE_MARGIN, POPUP_CLOSE_DELAY, TooltipView, useTooltipPin } from '@poe2-toolkit/tooltip-react';
+import type { TooltipViewProps } from '@poe2-toolkit/tooltip-react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 
@@ -29,8 +30,15 @@ export interface PaperdollTooltips {
   data: TooltipData;
   /** The URL of a tooltip image's PNG, given its reference (tooltip-react's `artUrl`). */
   artUrl: (reference: string) => string;
-  /** The tooltip of an item or of an augment in its socket (tooltip-core's `buildTooltip`), or null for none. */
-  tooltip: (target: PaperdollTarget) => Tooltip | null;
+  /**
+   * The tooltip of an item or of an augment in its socket (tooltip-core's `buildTooltip`), or null for none. `held`: the
+   * tooltip is held (Alt down, or pinned), as the game shows its advanced view then: build it with `advanced: true`.
+   */
+  tooltip: (target: PaperdollTarget, state: { held: boolean }) => Tooltip | null;
+  /** Added to the tooltip's own class (tooltip-react's `TooltipView`), for an app's own tooltip styles. */
+  className?: string;
+  /** The tooltip of a gem a line links ("Grants Skill"), as tooltip-react's `TooltipView` takes it. */
+  gemTooltip?: TooltipViewProps['gemTooltip'];
 }
 
 export interface PaperdollViewProps {
@@ -255,7 +263,7 @@ export function PaperdollView({
   useEffect(() => () => clearTimeout(closing.current), []);
   // Looked up in the scene as it is now: a scene built anew (another weapon set, another item) shows its own.
   const target = shown === null ? null : resolve(scene, shown);
-  const tooltip = target === null || tooltips === undefined ? null : tooltips.tooltip(target);
+  const tooltip = target === null || tooltips === undefined ? null : tooltips.tooltip(target, { held: pin.held });
 
   // What the tooltip is about, in the root's pixels: an item's whole slot, which its sockets are in, or a socket's reach.
   const anchor = target === null ? null : anchorOf(scene, target, scale);
@@ -292,7 +300,14 @@ export function PaperdollView({
           ...(tooltipScale !== 1 && { transform: `scale(${tooltipScale})`, transformOrigin: '0 0' }),
         }}
       >
-        <TooltipView tooltip={tooltip} data={tooltips!.data} artUrl={tooltips!.artUrl} pin={{ pinned: pin.pinned, onToggle: pin.toggle }} />
+        <TooltipView
+          tooltip={tooltip}
+          data={tooltips!.data}
+          artUrl={tooltips!.artUrl}
+          pin={{ pinned: pin.pinned, onToggle: pin.toggle }}
+          {...(tooltips!.className !== undefined && { className: tooltips!.className })}
+          {...(tooltips!.gemTooltip !== undefined && { gemTooltip: tooltips!.gemTooltip })}
+        />
       </div>
     );
   }
