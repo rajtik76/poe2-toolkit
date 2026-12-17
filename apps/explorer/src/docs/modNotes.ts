@@ -11,7 +11,7 @@ export const STAT_DESCRIPTIONS_HOW_IT_WORKS: HowItWorks = {
 };
 
 export const MOD_TEXT_HOW_IT_WORKS: HowItWorks = {
-  text: "A mod's lines are drawn in the game's text by tooltip-react's TooltipText: each line, its keyword links kept (statsMarkup, renderRange with markup), read by tooltip-core's markupLines in the colour of an item's mods, then drawn as a tooltip's body draws them, with no frame: the game's font, each word in its colour, a keyword underlined with its popup on hover.",
+  text: "A mod's lines are drawn in the game's text by tooltip-react's TooltipText: each line, its keyword links kept (statsMarkup, renderRange with markup), read by tooltip-core's markupLines in the colour of an item's mods, then drawn as a tooltip's body draws them, with no frame: the game's font, each word in its colour, a keyword underlined with its popup on hover. Its numbers option picks the numbers out (tooltip-core's pickNumbers) for the page's CSS to colour them apart (--poe2-tooltip-number-colour): a reading aid for a long list, not the game's look, which draws them in the line's colour.",
   pkg: 'poe2-tooltip-react',
   readme: 'the-games-text-outside-a-tooltip',
   source: 'TooltipView.tsx',

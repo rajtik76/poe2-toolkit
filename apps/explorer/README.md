@@ -293,7 +293,10 @@ the augments; the search sheet all of them.
      (mod-extractor's `tags`), its lines as the game writes their
      range, in the game's text (tooltip-react's `TooltipText`: the font, the
      mods' colour, a keyword underlined with its popup; plain until the
-     tooltip data loads), and its level and its tier in its ladder. A pick
+     tooltip data loads), its numbers in the light colour of a tooltip's
+     values (`TooltipText`'s `numbers`, coloured by the sheet's CSS through
+     `--poe2-tooltip-number-colour`: a reading aid, as poe2db has, not the
+     game's look), and its level and its tier in its ladder. A pick
      shows its lines over its range (`renderRange` over mod-extractor's
      `descriptions`), a value for each roll (the top of its range until set)
      and its lines there (`renderBlock`), both in the game's text, the numbers those

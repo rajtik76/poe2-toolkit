@@ -46,7 +46,8 @@ const lines = renderBlock(index, stats, values).lines;
 const shown = shownValues(index, stats, values);
 const raw = rawModValues(index, mod, shown, lines);${onBase}
 
-// React: its lines in the game's text, a keyword underlined with its popup (the range kept with its links: markup)
+// React: its lines in the game's text, a keyword underlined with its popup (the range kept with its links: markup);
+// numbers picks the numbers out for the page's CSS to colour (--poe2-tooltip-number-colour), the line's colour until set
 const markup = renderRange(index, stats, mod.rolls.map((roll) => roll.min), mod.rolls.map((roll) => roll.max), { markup: true }).lines;
 
 export function ModLines() {
@@ -54,6 +55,7 @@ export function ModLines() {
     <TooltipText
       lines={markup.flatMap((line) => markupLines(line, TOOLTIP_COLOURS.itemMods, tooltipData))}
       data={tooltipData}
+      numbers
       artUrl={(reference) => \`/icons/\${iconFile(reference)}\`}
     />
   );
