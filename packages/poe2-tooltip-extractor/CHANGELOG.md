@@ -15,6 +15,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `buildTooltipIcons` with an `art` that has no `pin4k` or `close4k` (both
+  optional): it asked for an undefined sprite.
 - README and DATA.md: `ClientStrings2` among the tables the extractor
   reads, and which texts an item's tooltip takes from where.
 

@@ -147,8 +147,8 @@ export async function buildTooltipIcons(
     art.pin.pin,
     art.pin.close,
     art.pin.background,
-    art.pin.pin4k!,
-    art.pin.close4k!,
+    // Optional in the type: an art written before the 4K sprites has none.
+    ...[art.pin.pin4k, art.pin.close4k].filter((name): name is string => name !== undefined),
     ...Object.values(frames).flatMap((frame) => [frame.header, frame.headerDouble, frame.separator].flatMap(spriteNames)),
   ];
   const [sprites, items, boxes] = await Promise.all([

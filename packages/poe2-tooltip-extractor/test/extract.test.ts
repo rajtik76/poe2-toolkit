@@ -211,6 +211,14 @@ describe('buildTooltipIcons', () => {
     expect(supportBox).toBeDefined();
     expect(result.report).toEqual({ packed: 31, missing: 0 });
   });
+
+  it("asks for no 4K pin of an art written before it had one", async () => {
+    const { pin4k, close4k, ...pin } = TOOLTIP_ART.pin;
+    const result = await buildTooltipIcons(source(), {}, { ...TOOLTIP_ART, pin });
+
+    expect([pin4k, close4k].every(Boolean)).toBe(true);
+    expect(result.report).toEqual({ packed: 33, missing: 0 });
+  });
 });
 
 describe('extractTooltips', () => {
