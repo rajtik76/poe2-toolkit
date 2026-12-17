@@ -4,6 +4,14 @@ All notable changes to `@poe2-toolkit/tree-react` are documented here. Format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- Needs `@poe2-toolkit/tree-core` ^3.8.0 (#64): the scene it draws leaves out
+  the lines the game does not draw (`hideConnection`), and an app on tree-core
+  3.8 gets one copy of it, not a second, older one under tree-react.
+
 ## [2.3.2] - 2026-12-16
 
 ### Changed
