@@ -3,8 +3,8 @@ import { Field } from './Field';
 
 /**
  * One filter of many values as a dropdown under its label: a box that says what is picked ("Any slot", one value, or
- * the values picked), and opens a list of them, each checked on and off. None picked keeps every value. Closes on
- * Escape or a click outside it.
+ * the values picked), and opens a list of them, each checked on and off, with a search over them on top. None picked
+ * keeps every value. Closes on Escape or a click outside it; the search starts empty each time it opens.
  */
 export function FilterSelect({
   label,
@@ -21,6 +21,7 @@ export function FilterSelect({
   onToggle: (value: string) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -42,17 +43,34 @@ export function FilterSelect({
 
   // In the values' order, so the box reads as the list does.
   const shown = values.filter((value) => picked.has(value));
+  const needle = query.trim().toLowerCase();
+  const listed = values.filter((value) => value.toLowerCase().includes(needle));
+  const toggleOpen = () => {
+    setQuery('');
+    setOpen(!open);
+  };
 
   return (
     <Field label={label}>
       {(id) => (
         <div ref={ref} className="ui-multi">
-          <button type="button" className="ui-select ui-multi-box" aria-labelledby={id} aria-expanded={open} onClick={() => setOpen(!open)}>
+          <button type="button" className="ui-select ui-multi-box" aria-labelledby={id} aria-expanded={open} onClick={toggleOpen}>
             {shown.length === 0 ? any : shown.join(', ')}
           </button>
           {open && (
             <div className="ui-multi-list" role="group" aria-labelledby={id}>
-              {values.map((value) => (
+              <input
+                type="search"
+                className="ui-search ui-multi-search"
+                value={query}
+                placeholder="Search"
+                aria-label={`Search ${label.toLowerCase()}`}
+                // Typing goes straight to it once the list opens.
+                autoFocus
+                onChange={(event) => setQuery(event.target.value)}
+              />
+              {listed.length === 0 && <p className="ui-multi-empty">None matches.</p>}
+              {listed.map((value) => (
                 <label key={value} className="ui-multi-option">
                   <input type="checkbox" checked={picked.has(value)} onChange={() => onToggle(value)} />
                   {value}

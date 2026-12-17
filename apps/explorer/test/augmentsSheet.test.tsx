@@ -6,7 +6,7 @@ import { augmentCode } from '../src/augments/augmentCode';
 import { augmentEntries, augmentKinds, augmentSlotNames, baseKinds, findAugments } from '../src/augments/augmentQuery';
 import { NO_AUGMENT, readAugmentsPick, withAugmentsPick } from '../src/augments/urlState';
 import type { Fetchers } from '../src/data/fetchers';
-import { byText, click, flush, render } from './dom';
+import { byText, change, click, flush, render } from './dom';
 import { item, itemSheetFiles } from './itemFixture';
 import { runesJson } from './runeFixture';
 import { tooltipsJson } from './tooltipFixture';
@@ -134,17 +134,27 @@ describe('augments sheet', () => {
     expect(box.getAttribute('aria-expanded')).toBe('true');
     click(option('Boots'));
     expect(rows(host)).toEqual(['Desert Rune']);
+    // The search narrows the list of slots, case-insensitive; one that matches nothing says so.
+    const search = host.querySelector('.ui-multi-search')!;
+
+    expect(document.activeElement).toBe(search);
+    change(search, 'SCEP');
+    expect([...host.querySelectorAll('.ui-multi-option')].map((each) => each.textContent)).toEqual(['Sceptres']);
     click(option('Sceptres'));
+    change(search, 'zzz');
+    expect(host.querySelector('.ui-multi-empty')!.textContent).toBe('None matches.');
     expect(rows(host)).toEqual(['Desert Rune', 'Idol of Maxarius']);
     expect(box.textContent).toBe('Boots, Sceptres');
     // A click inside keeps it open; Escape, or a click outside, closes it.
-    act(() => option('Boots')!.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })));
+    act(() => search.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })));
     expect(host.querySelector('.ui-multi-list')).not.toBeNull();
     act(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' })));
     expect(host.querySelector('.ui-multi-list')).not.toBeNull();
     act(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })));
     expect(host.querySelector('.ui-multi-list')).toBeNull();
+    // Opened again, the search starts empty.
     click(box);
+    expect((host.querySelector('.ui-multi-search') as HTMLInputElement).value).toBe('');
     act(() => document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })));
     expect(host.querySelector('.ui-multi-list')).toBeNull();
     click(box);

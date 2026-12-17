@@ -531,3 +531,18 @@
 .ui-multi-option input {
   accent-color: var(--orange);
 }
+
+/* The search over a dropdown's values, kept on top while the list scrolls under it. */
+.ui-multi-search {
+  position: sticky;
+  top: 0;
+  padding: 8px;
+  background: var(--ink);
+}
+
+.ui-multi-empty {
+  margin: 0;
+  padding: 6px 8px;
+  font: 500 13px var(--mono);
+  color: var(--muted);
+}
