@@ -39,3 +39,10 @@ jobs:
         run: node scripts/golden-fixtures/setup.mjs --bless --bless-release
       - name: Test this working copy against the last release
         run: npm test
+      # Path of Building lags a new patch by a few days, so a mismatch here marks the step and leaves the run green.
+      - name: Compare the item tags with Path of Building
+        continue-on-error: true
+        working-directory: packages/poe2-item-extractor
+        run: |
+          git clone --depth 1 https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2.git "$RUNNER_TEMP/pob"
+          POE2_POB_DIR="$RUNNER_TEMP/pob" npx vitest run test/pobTags.test.ts

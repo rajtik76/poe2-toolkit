@@ -126,6 +126,11 @@ to fail, so a red run is a change in data the release already had. That is a
 regression, or a change on purpose that the next release carries; either way it
 is worth reading before the release.
 
+A last step compares every base's item tags with a fresh clone of
+[Path of Building](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2)
+(`pobTags.test.ts` in `poe2-item-extractor`). Path of Building lags a new patch
+by a few days, so a mismatch there marks the step and leaves the run green.
+
 The game data stays on the runner, which GitHub throws away after the run: the
 workflow keeps no cache and uploads no artifact. The paths come from the env
 vars below, pointed at the runner's temporary folder.
@@ -154,6 +159,7 @@ and the golden data where the suites then look:
 | `POE2_DATA_GOLDEN` | a directory of golden `items.json` / `gems.json` / `runes.json` / `mods.json` / `tooltips.json` / `paperdoll.json` | characterization tests in item/gem/rune/mod/tooltip/paperdoll extractors |
 | `POE2_TREE_GOLDEN` | a directory of blessed tree-extractor output | golden-contract and 1:1 art tests in `poe2-tree-extractor` |
 | `POE2_TREE_DATA` | a tree `data.json` | geometry tests in `poe2-tree-core` |
+| `POE2_POB_DIR` | a clone of Path of Building PoE2 (only its `src/Data/Bases` is read) | the item tags check in `poe2-item-extractor` |
 
 ## Why there is no fixed pin
 
