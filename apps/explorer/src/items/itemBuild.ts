@@ -1,10 +1,11 @@
 import { pickStatDescriptions, statIndexOf } from '@poe2-toolkit/ggpk/stat-descriptions';
-import { newItem, socketedAugments, socketProblem, withAugments, withQuality } from '@poe2-toolkit/item-core';
+import { newItem, socketProblem, withAugments, withQuality } from '@poe2-toolkit/item-core';
 import type { ItemInstance } from '@poe2-toolkit/item-core';
 import type { Item } from '@poe2-toolkit/item-extractor';
 import type { Mod } from '@poe2-toolkit/mod-extractor';
 import { addableMods, gameTier, spawnWeight } from '@poe2-toolkit/mod-extractor/rolls';
 import type { RuneData } from '@poe2-toolkit/rune-extractor';
+import { itemInstanceInput } from '@poe2-toolkit/tooltip-core';
 import type { TooltipInput } from '@poe2-toolkit/tooltip-core';
 import type { ItemSource } from '../data/itemBundle';
 import type { ItemRarity, ItemsPick, PickedMod } from './urlState';
@@ -60,9 +61,11 @@ export function knownMods(source: ItemSource, mods: readonly PickedMod[]): Picke
 }
 
 /**
- * What buildTooltip is given for the pick: the item's entry, the mods it names and the ones put on it looked up in
- * mod-extractor's data, the description blocks their stats need (picked with ggpk's `pickStatDescriptions`, so the panel
- * shows them, not the whole file), and the ladders the advanced view counts tiers over. Null for a name the data lacks.
+ * What buildTooltip is given for the pick: item-core's item with the mods put on it, as tooltip-core's
+ * `itemInstanceInput` makes it (a unique or what takes no mods, its entry alone), with only the mods it names and has
+ * and the description blocks their stats need (picked with ggpk's `pickStatDescriptions`, so the panel shows them, not
+ * the whole files), the item level, the advanced view and the ladders it counts tiers over. Null for a name the data
+ * lacks.
  */
 export function itemInput(source: ItemSource, pick: ItemsPick, runes: RuneData | null = null): ItemInput | null {
   const item = pick.item !== null && Object.hasOwn(source.items, pick.item) ? source.items[pick.item]! : null;
@@ -75,24 +78,15 @@ export function itemInput(source: ItemSource, pick: ItemsPick, runes: RuneData |
   const ids = [...item.implicits, ...explicits.map(({ id }) => id)];
   const mods = Object.fromEntries(ids.flatMap((id) => (Object.hasOwn(source.mods, id) ? [[id, source.mods[id]!]] : [])));
   const stats = Object.values(mods).flatMap((mod) => mod.rolls.map((roll) => roll.stat));
+  const descriptions = pickStatDescriptions(statIndexOf(source.descriptions), stats);
+  // item-core's item: the quality it keeps to what the base takes, the augments in its sockets, the mods put on it.
   const instance = itemInstanceOf(source, pick, runes);
-  // The augments in its sockets and their slots that apply to it, by item-core: the tooltip shows their lines summed.
-  const socketed = instance === null || runes === null ? null : socketedAugments({ items: source.items, augments: runes }, instance);
+  const made =
+    instance === null
+      ? { kind: 'item' as const, name: pick.item!, item, mods, descriptions }
+      : itemInstanceInput({ items: source.items, augments: runes ?? {}, mods, descriptions }, { ...instance, explicits })!;
 
-  return {
-    kind: 'item',
-    name: pick.item!,
-    item,
-    mods,
-    descriptions: pickStatDescriptions(statIndexOf(source.descriptions), stats),
-    ...(pick.rarity !== 'normal' && { rarity: pick.rarity, explicits }),
-    modLadders: source.ladders,
-    itemLevel: pick.itemLevel,
-    ...(pick.advanced && { advanced: true }),
-    // The quality item-core keeps to what the base takes: none for a ring's from a link.
-    ...(instance?.quality !== undefined && { quality: instance.quality }),
-    ...(socketed !== null && socketed.augments.length > 0 && socketed),
-  };
+  return { ...made, modLadders: source.ladders, itemLevel: pick.itemLevel, ...(pick.advanced && { advanced: true }) };
 }
 
 /** A mod as an option to put on the item: its key and what the option reads, its tier as the game counts it first. */

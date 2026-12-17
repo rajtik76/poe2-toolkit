@@ -172,7 +172,7 @@ describe('making an item', () => {
     expect(Object.keys((input.descriptions as { stats: object }).stats)).not.toContain('cast_speed_+%');
     expect(input.modLadders).toBe(data.ladders);
     // A normal item has no explicits whatever the URL holds; a name the data lacks has no input.
-    expect(itemInput(data, pickOf({ mods: [{ id: 'IncreasedMana1', values: [11] }] }))).not.toHaveProperty('explicits');
+    expect(itemInput(data, pickOf({ mods: [{ id: 'IncreasedMana1', values: [11] }] }))?.explicits).toEqual([]);
     expect(itemInput(data, pickOf({ item: 'Nope' }))).toBeNull();
     expect(itemInput(data, NO_ITEM)).toBeNull();
     expect(knownMods(data, [{ id: 'Hybrid1', values: [1] }, { id: 'constructor', values: [] }])).toEqual([]);
