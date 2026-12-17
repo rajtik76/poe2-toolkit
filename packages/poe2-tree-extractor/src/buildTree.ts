@@ -118,7 +118,8 @@ interface PassiveSkillRow {
   IsMultipleChoiceOption?: boolean;
   IsAnointmentOnly?: boolean;
   IsFree?: boolean;
-  ApplyToArmour?: boolean;
+  /** The game draws no line to the node. */
+  HideConnection?: boolean;
   /** Key into `BaseItemTypes`: an item the node grants (1.0's "Maligaro's Perfection"). */
   GrantedItem?: number | null;
   /** Key into `PassiveSkillVariantTypes`: the node is a pick among that type's `PassiveSkillVariants`. */
@@ -219,6 +220,9 @@ export interface ExportNode {
   /** The picks, in game order; each `effect` is a `skillOverrides` key carrying its name, icon and stats. */
   variantEffects?: { effect: number; stats: string[]; statsMarkup?: string[] }[];
   isFreeAllocate?: true;
+  /** The game draws no line to the node, as in GGG's export. */
+  hideConnection?: true;
+  /** @deprecated Misnamed: the column says {@link ExportNode.hideConnection}, set on the same nodes. Kept for readers of it. */
   applyToArmour?: true;
   recipe?: string[];
   isMastery?: true;
@@ -599,7 +603,7 @@ export async function buildTree(source: GgpkSource): Promise<TreeExport> {
         }
         : {}),
       ...(row.IsFree ? { isFreeAllocate: true } : {}),
-      ...(row.ApplyToArmour ? { applyToArmour: true } : {}),
+      ...(row.HideConnection ? { hideConnection: true, applyToArmour: true } : {}),
       ...(effect ? { activeEffectImage: effect } : {}),
       ...(ascendancy ? { ascendancyId: ascendancy.Id } : {}),
       ...(unlockConstraint ? { unlockConstraint } : {}),

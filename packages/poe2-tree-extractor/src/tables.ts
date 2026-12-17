@@ -85,7 +85,7 @@ export const GGPK_COLUMNS: readonly { name: string; columns: readonly string[] }
       'IsAnointmentOnly',
       'WeaponPointsGranted',
       'IsFree',
-      'ApplyToArmour',
+      'HideConnection',
       'VisibleForAscendancy',
       'VariantType',
       'GrantedItem',

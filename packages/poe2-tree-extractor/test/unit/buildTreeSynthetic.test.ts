@@ -94,7 +94,7 @@ const PASSIVES: TableRow[] = [
   // Every optional flag set, revealed by the Lich once the first jewel socket is allocated.
   {
     Id: 'flagged', PassiveSkillGraphId: 50, Name: 'Flagged', Icon_DDSFile: 'Art/Flagged.dds', IsKeystone: true, IsAttribute: true,
-    IsMultipleChoice: true, IsMultipleChoiceOption: true, IsFree: true, ApplyToArmour: true,
+    IsMultipleChoice: true, IsMultipleChoiceOption: true, IsFree: true, HideConnection: true,
     Characters: [0], UnlockedBy: [0], VisibleForAscendancy: 0, VariantType: 1,
   },
   // A quest reward the .psg places but GGG never draws: free, with no icon.
@@ -243,6 +243,7 @@ describe('buildTree node flags', async () => {
       isMultipleChoice: true,
       isMultipleChoiceOption: true,
       isFreeAllocate: true,
+      hideConnection: true,
       applyToArmour: true,
       classStartIndex: [0],
       unlockConstraint: { ascendancy: 'Lich', nodes: [10] },

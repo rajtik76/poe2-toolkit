@@ -112,8 +112,9 @@ coordinates and stat text vary per extract. The rules the types don't spell out:
 - **Kind flags are present-only `true` literals.** `isNotable`, `isKeystone`,
   `isJewelSocket`, `containJewelSocket`, `sinister`, `noRadius`, `isMastery`,
   `isGenericAttribute`, `isAscendancyStart`, `isMultipleChoice`,
-  `isMultipleChoiceOption`, `isFreeAllocate` and `applyToArmour` appear only when
-  true - a plain node carries none of them, they are never serialized as `false`.
+  `isMultipleChoiceOption`, `isFreeAllocate`, `hideConnection` (the game draws
+  no line to the node) and `applyToArmour` (the same nodes under a wrong name,
+  kept for its readers) appear only when true - a plain node carries none of them, they are never serialized as `false`.
 - **Names and stat lines come twice when they carry keyword links.** `name` and
   `stats` are the text the player reads (`"Jewel Socket"`); `nameMarkup` and
   `statsMarkup` keep the game's links (`"[Jewel] Socket"`,

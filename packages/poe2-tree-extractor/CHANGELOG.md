@@ -4,6 +4,21 @@ All notable changes to `@poe2-toolkit/tree-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `hideConnection` on a node whose line the game does not draw (the Smith of
+  Kitava notables, the Duelist's weapon masteries), as GGG's export has it,
+  from `PassiveSkills.HideConnection` (column 50). Needs
+  `@poe2-toolkit/ggpk` ^1.12.0, which names the column so.
+
+### Deprecated
+
+- `applyToArmour`: the same column under a wrong name. It is set on the same
+  nodes as `hideConnection`, seven of them weapon masteries, and says nothing
+  of armour. Kept for its readers; read `hideConnection`.
+
 ## [2.5.1] - 2026-12-16
 
 ### Fixed
