@@ -64,7 +64,7 @@ const header = (kind: string) => ({ left: `${kind}-left`, middle: `${kind}-middl
 const term = (text: string) => ({ term: text, definition: 'A part of the doll.' });
 const DATA: TooltipData = {
   colours: { title: '#e7b478' },
-  keywords: { 'Iron Hat': term('Iron Hat'), 'Idol of Silk 2': term('Idol of Silk 2'), Hat: term('Hat'), item: term('item') },
+  keywords: { 'Iron Hat': term('Iron Hat'), 'Idol of Silk 2': term('Idol of Silk 2'), Hat: term('Hat'), item: term('item'), augment: term('augment') },
   art: {
     passive: { headers: { normal: header('normal'), notable: header('notable'), keystone: header('keystone'), jewel: header('jewel') } },
     gem: { title: 'gem-title', titleLineage: 'gem-title-lineage', background: 'gem-bg', statLine: 'gem-band', separator: 'gem-sep', iconFrame: 'gem-frame', tabActive: header('tab-on'), tabInactive: header('tab-off'), tabDivider: 'tab-line' },
@@ -230,6 +230,12 @@ describe('PaperdollView', () => {
     leave(button('Iron Hat'));
     enter(button('Fire Rune'));
     expect(host.querySelector<HTMLElement>('.poe2-paperdoll-tooltip')!.style.transform).toBe('');
+
+    // Over the left and the top edge: moved right and down.
+    Object.assign(at, { left: -50, right: 250, top: -20, bottom: 280 });
+    leave(button('Fire Rune'));
+    enter(button('Iron Hat'));
+    expect(host.querySelector<HTMLElement>('.poe2-paperdoll-tooltip')!.style.transform).toBe('translate(58px, 28px)');
     rect.mockRestore();
   });
 
@@ -240,8 +246,44 @@ describe('PaperdollView', () => {
     leave(button('Iron Hat'));
     enter(button('Fire Rune'));
     expect(host.querySelector('.poe2-paperdoll-tooltip')!.textContent).toContain('item');
+    // Let go, it goes to what the pointer is on.
     act(() => window.dispatchEvent(new KeyboardEvent('keyup', { key: 'Alt' })));
+    expect(host.querySelector('.poe2-paperdoll-tooltip')!.textContent).toContain('augment');
     leave(button('Fire Rune'));
+    expect(host.querySelector('.poe2-paperdoll-tooltip')).toBeNull();
+  });
+
+  it('closes the tooltip when it is let go with the pointer on nothing', () => {
+    draw({ tooltips: { data: DATA, artUrl: url, tooltip: (target) => TOOLTIP(target.kind) } });
+    enter(button('Iron Hat'));
+    act(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Alt' })));
+    leave(button('Iron Hat'));
+    expect(host.querySelector('.poe2-paperdoll-tooltip')).not.toBeNull();
+    act(() => window.dispatchEvent(new KeyboardEvent('keyup', { key: 'Alt' })));
+    expect(host.querySelector('.poe2-paperdoll-tooltip')).toBeNull();
+  });
+
+  it('shows the item of the scene as it is now, and none for one the scene no longer has', () => {
+    const tooltip = vi.fn((target: PaperdollTarget) => TOOLTIP(target.kind));
+    const props = { tooltips: { data: DATA, artUrl: url, tooltip } };
+
+    draw(props);
+    enter(button('Idol of Silk'));
+    // A scene built anew: the hat's idol taken out, its art moved.
+    const hat = { ...HAT, image: 'Hat2.dds', sockets: [HAT.sockets[0]!, HAT.sockets[1]!, { ...HAT.sockets[2]!, augment: null }] };
+    const scene = { ...SCENE, slots: [{ ...SCENE.slots[0]!, item: hat }, ...SCENE.slots.slice(1)] };
+
+    act(() => root.render(<PaperdollView scene={scene} artUrl={url} {...props} />));
+    expect(host.querySelector('.poe2-paperdoll-tooltip')).toBeNull();
+
+    // The item itself is the new one; a slot with no item, or a socket past the item's, shows none.
+    enter(button('Iron Hat'));
+    expect(tooltip).toHaveBeenLastCalledWith({ kind: 'item', slot: 'Helm1', item: hat });
+    const fewer = { ...scene, slots: [{ ...scene.slots[0]!, item: { ...hat, sockets: [] } }, ...scene.slots.slice(1)] };
+    act(() => root.render(<PaperdollView scene={fewer} artUrl={url} {...props} />));
+    expect(host.querySelector('.poe2-paperdoll-tooltip')).not.toBeNull();
+    const gone = { ...scene, slots: [{ ...scene.slots[0]!, item: null }, ...scene.slots.slice(1)] };
+    act(() => root.render(<PaperdollView scene={gone} artUrl={url} {...props} />));
     expect(host.querySelector('.poe2-paperdoll-tooltip')).toBeNull();
   });
 });

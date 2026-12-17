@@ -63,19 +63,26 @@ function Art({ art, hiRes, artUrl, box }: { art: DollArt; hiRes: boolean; artUrl
 }
 
 /**
- * Moves the tooltip by what it overflows the area it can be seen in (tooltip-react's `clipBounds`): left by what
- * overflows the right edge, up by what overflows the bottom, never past the left or the top.
+ * How far to move a box along one axis to keep it between `from` and `to`, an edge margin in from each: back by what it
+ * overflows the far edge, never past the near one; forward by what it overflows the near edge, never past the far one.
  */
+function shift(start: number, end: number, from: number, to: number): number {
+  const near = from + EDGE_MARGIN;
+  const far = to - EDGE_MARGIN;
+
+  if (end > far) {
+    return -Math.min(end - far, Math.max(0, start - near));
+  }
+
+  return start < near ? Math.min(near - start, Math.max(0, far - end)) : 0;
+}
+
+/** Moves the tooltip by what it overflows the area it can be seen in (tooltip-react's `clipBounds`), on either axis. */
 function keepInView(popup: HTMLElement): void {
   popup.style.transform = '';
 
   const box = popup.getBoundingClientRect();
   const bounds = clipBounds(popup);
-  const shift = (start: number, end: number, from: number, to: number) => {
-    const over = end - (to - EDGE_MARGIN);
-
-    return over > 0 ? -Math.min(over, Math.max(0, start - (from + EDGE_MARGIN))) : 0;
-  };
   const x = shift(box.left, box.right, bounds.left, bounds.right);
   const y = shift(box.top, box.bottom, bounds.top, bounds.bottom);
 
@@ -83,6 +90,29 @@ function keepInView(popup: HTMLElement): void {
 }
 
 /** What a socket shows: the ring, and the augment's socket art over it. */
+/** What the pointer or the focus is on: a slot's item, or one of its sockets by its index. */
+interface Pointed {
+  slot: string;
+  socket: number | null;
+}
+
+/** A pointed item or socket in the scene as it is: none where the scene no longer has it. */
+function resolve(scene: PaperdollScene, pointed: Pointed): PaperdollTarget | null {
+  const item = scene.slots.find((slot) => slot.id === pointed.slot)?.item ?? null;
+
+  if (item === null) {
+    return null;
+  }
+
+  if (pointed.socket === null) {
+    return { kind: 'item', slot: pointed.slot, item };
+  }
+
+  const socket = item.sockets[pointed.socket];
+
+  return socket === undefined || socket.augment === null ? null : { kind: 'augment', slot: pointed.slot, item, socket, index: pointed.socket };
+}
+
 function SocketArt({ socket, artUrl }: { socket: SceneSocket; artUrl: (reference: string) => string }) {
   const fill: CSSProperties = { position: 'absolute', inset: 0, width: '100%', height: '100%' };
 
@@ -95,29 +125,55 @@ function SocketArt({ socket, artUrl }: { socket: SceneSocket; artUrl: (reference
 }
 
 export function PaperdollView({ scene, artUrl, width = scene.width, hiRes = false, onWeaponSet, tooltips, onSelect, itemLabel = nameOf, className }: PaperdollViewProps) {
-  const [target, setTarget] = useState<PaperdollTarget | null>(null);
   const pin = useTooltipPin();
+  // What the tooltip is on, and what the pointer or the focus is on now: while the tooltip is held they differ.
+  const [shown, setShown] = useState<Pointed | null>(null);
+  const [under, setUnder] = useState<Pointed | null>(null);
+  const [wasHeld, setWasHeld] = useState(pin.held);
   const popupRef = useRef<HTMLDivElement>(null);
   const scale = width / scene.width;
-  const show = (next: PaperdollTarget) => () => {
-    if (!pin.held) {
-      setTarget(next);
-    }
-  };
-  const hide = () => {
-    if (!pin.held) {
-      setTarget(null);
-    }
-  };
-  const tooltip = target === null || tooltips === undefined ? null : tooltips.tooltip(target);
 
-  // Kept in view each time it opens on something else.
+  // Let go (Alt released, the pin's cross, Escape): the tooltip goes back to what the pointer is on, or closes.
+  if (wasHeld !== pin.held) {
+    setWasHeld(pin.held);
+
+    if (!pin.held) {
+      setShown(under);
+    }
+  }
+
+  const enter = (pointed: Pointed) => () => {
+    setUnder(pointed);
+
+    if (!pin.held) {
+      setShown(pointed);
+    }
+  };
+  const leave = () => {
+    setUnder(null);
+
+    if (!pin.held) {
+      setShown(null);
+    }
+  };
+  // Looked up in the scene as it is now: a scene built anew (another weapon set, another item) shows its own.
+  const target = shown === null ? null : resolve(scene, shown);
+  const tooltip = target === null || tooltips === undefined ? null : tooltips.tooltip(target);
+  const key = target === null ? '' : `${target.slot}/${target.kind === 'augment' ? target.index : ''}`;
+
+  // Kept in view each time it opens on something else, at another size, or pinned (its pin's popups move it).
   useLayoutEffect(() => {
     if (popupRef.current !== null) {
       keepInView(popupRef.current);
     }
-  }, [target, tooltip]);
-  const hover = (next: PaperdollTarget) => ({ onPointerEnter: show(next), onPointerLeave: hide, onFocus: show(next), onBlur: hide, onClick: () => onSelect?.(next) });
+  }, [key, scale, pin.pinned]);
+  const hover = (pointed: Pointed, next: PaperdollTarget) => ({
+    onPointerEnter: enter(pointed),
+    onPointerLeave: leave,
+    onFocus: enter(pointed),
+    onBlur: leave,
+    onClick: () => onSelect?.(next),
+  });
 
   let popup: ReactNode = null;
 
@@ -150,7 +206,7 @@ export function PaperdollView({ scene, artUrl, width = scene.width, hiRes = fals
 
           return (
             <div key={slot.id} data-slot={slot.id}>
-              <button type="button" className="poe2-paperdoll-item" aria-label={itemLabel(item)} style={{ ...placed(item), padding: 0, border: 0, background: 'none' }} {...hover({ kind: 'item', slot: slot.id, item })}>
+              <button type="button" className="poe2-paperdoll-item" aria-label={itemLabel(item)} style={{ ...placed(item), padding: 0, border: 0, background: 'none' }} {...hover({ slot: slot.id, socket: null }, { kind: 'item', slot: slot.id, item })}>
                 {item.image !== null && <img src={artUrl(item.image)} alt="" draggable={false} style={{ width: '100%', height: '100%' }} />}
               </button>
               {item.sockets.map((socket, index) =>
@@ -165,7 +221,7 @@ export function PaperdollView({ scene, artUrl, width = scene.width, hiRes = fals
                     className="poe2-paperdoll-socket"
                     aria-label={socket.augment}
                     style={{ ...placed(socket), padding: 0, border: 0, background: 'none' }}
-                    {...hover({ kind: 'augment', slot: slot.id, item, socket, index })}
+                    {...hover({ slot: slot.id, socket: index }, { kind: 'augment', slot: slot.id, item, socket, index })}
                   >
                     <SocketArt socket={socket} artUrl={artUrl} />
                   </button>

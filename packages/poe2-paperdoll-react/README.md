@@ -22,7 +22,7 @@ scene, the tooltips and the image URLs.
 ## Install
 
 ```sh
-npm install @poe2-toolkit/paperdoll-react @poe2-toolkit/paperdoll-core @poe2-toolkit/item-core @poe2-toolkit/tooltip-core
+npm install @poe2-toolkit/paperdoll-react @poe2-toolkit/paperdoll-core @poe2-toolkit/item-core @poe2-toolkit/tooltip-core @poe2-toolkit/ggpk
 ```
 
 React 18+. ESM only. TypeScript types are included.
@@ -91,12 +91,15 @@ export function Doll({ data, tooltipData }: { data: PaperdollCoreData & ItemInst
 - The weapon set tabs, the shown set's in its active art (`aria-pressed`).
 - The small slots with the other set's items, scaled into them.
 
-The tooltip shows while the pointer or the focus is on an item or a socket,
+The tooltip shows while the pointer or the focus is on an item or a socket
+(looked up in the scene each time it is drawn, so a scene built anew shows its
+own),
 beside it on the side of the panel with more room, at the page's text size,
 moved in where it would leave the area it can be seen in (tooltip-react's
 `clipBounds`: the window, cut down by any ancestor that clips its content).
 While **Alt** is held or the tooltip is pinned, it stays (`useTooltipPin` of
-tooltip-react), so its links and pin can be reached.
+tooltip-react), so its links and pin can be reached; let go, it goes to what
+the pointer is on, or closes.
 
 Restyle from the app's stylesheet: `.poe2-paperdoll` and its parts
 (`.poe2-paperdoll-item`, `-socket`, `-tab`, `-other`, `-tooltip`). The
