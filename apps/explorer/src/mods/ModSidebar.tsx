@@ -1,10 +1,10 @@
 import { Filters, SearchField } from '../ui/Filters';
 import { FilterSelect } from '../ui/FilterSelect';
 import { Sidebar } from '../ui/Sidebar';
+import { VirtualList } from '../ui/VirtualList';
+import type { ModEntry } from './modQuery';
 
 export interface ModSidebarProps {
-  /** How many mods the filters keep. */
-  count: number;
   query: string;
   onQuery: (query: string) => void;
   domains: readonly string[];
@@ -13,18 +13,41 @@ export interface ModSidebarProps {
   types: readonly string[];
   pickedTypes: ReadonlySet<string>;
   onTypes: (types: ReadonlySet<string>) => void;
+  /** The mods the search and the filters keep. */
+  mods: readonly ModEntry[];
+  /** The picked mod's key; null while the whole list is shown. */
+  picked: string | null;
+  onPick: (id: string | null) => void;
   onHide: () => void;
 }
 
-/** The mods' search and filters: the list itself is the canvas. */
+const ROW_HEIGHT = 44;
+
+/** The search and the filters, then every mod they keep, by name (its key for one without) with its key. */
 export function ModSidebar(props: ModSidebarProps) {
   return (
-    <Sidebar title={`Mods · ${props.count}`} label="mod filters" onHide={props.onHide}>
+    <Sidebar title={`Mods · ${props.mods.length}`} label="mod list" onHide={props.onHide}>
       <Filters>
         <SearchField label="Search name / key / stat line" value={props.query} onChange={props.onQuery} />
         <FilterSelect label="Domain" any="Any domain" values={props.domains} picked={props.pickedDomains} onChange={props.onDomains} />
         <FilterSelect label="Generation" any="Any generation" values={props.types} picked={props.pickedTypes} onChange={props.onTypes} />
       </Filters>
+      <button type="button" className="node-row bundle-row" aria-current={props.picked === null} onClick={() => props.onPick(null)}>
+        <span className="name">All mods</span>
+        <span className="id">list</span>
+      </button>
+      <VirtualList
+        items={props.mods}
+        rowHeight={ROW_HEIGHT}
+        renderRow={({ id, mod }) => (
+          <button type="button" className="node-row item-row" aria-current={id === props.picked} onClick={() => props.onPick(id)}>
+            <span className="gem-names">
+              <span className="name">{mod.name ?? id}</span>
+              <span className="id">{mod.name === null ? mod.generationType : `${mod.generationType} · ${id}`}</span>
+            </span>
+          </button>
+        )}
+      />
     </Sidebar>
   );
 }

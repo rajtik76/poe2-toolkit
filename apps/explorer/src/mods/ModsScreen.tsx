@@ -9,6 +9,7 @@ import { ModList } from './ModList';
 import { ModPanel } from './ModPanel';
 import { findMods, generationTypes, modDomains, modEntries } from './modQuery';
 import { ModSidebar } from './ModSidebar';
+import { NO_MOD } from './urlState';
 import type { ModsPick } from './urlState';
 
 export interface ModsScreenProps {
@@ -49,13 +50,15 @@ export function ModsScreen({ source, initialPick, onPick }: ModsScreenProps) {
     setPick(next);
     onPick(next);
   };
+  // Another mod opens at the top of its rolls, on the first base it rolls on.
+  const choose = (id: string | null) => select(id === null ? NO_MOD : { mod: id, base: null, roll: [] });
 
   let stage;
 
   if (mod === null) {
     stage =
       pick.mod === null ? (
-        <ModList mods={listed} onPick={(id) => select({ mod: id, base: null, roll: [] })} />
+        <ModList mods={listed} onPick={choose} />
       ) : (
         <div className="item-stage">
           <p className="caption">The data has no mod {pick.mod}.</p>
@@ -73,10 +76,9 @@ export function ModsScreen({ source, initialPick, onPick }: ModsScreenProps) {
     <SheetScreen
       bar={<SheetBar sheet="mods" stats={`${entries.length} mods`}>{null}</SheetBar>}
       left={{
-        label: 'mod filters',
+        label: 'mod list',
         content: (hide) => (
           <ModSidebar
-            count={listed.length}
             query={query}
             onQuery={setQuery}
             domains={domainValues}
@@ -85,6 +87,9 @@ export function ModsScreen({ source, initialPick, onPick }: ModsScreenProps) {
             types={typeValues}
             pickedTypes={types}
             onTypes={setTypes}
+            mods={listed}
+            picked={pick.mod}
+            onPick={choose}
             onHide={hide}
           />
         ),

@@ -285,7 +285,8 @@ the augments; the search sheet all of them.
    them to its raw values, and its weight and tier on a base.
    - Left, the search (a name, a key or a stat line), the domains (Item,
      Flask, Monster, ...) and the generation types (Prefix, Suffix, Unique,
-     Corrupted, ...), each in a dropdown of checkboxes.
+     Corrupted, ...), each in a dropdown of checkboxes, then every mod they
+     keep, by name with its key, the picked one marked.
    - Middle, every mod the filters keep: its name (its key where it has
      none), its generation type and key, and its lines as the game writes
      their range. A pick shows its lines over its range (`renderRange` over

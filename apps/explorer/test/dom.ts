@@ -40,6 +40,20 @@ export function click(element: Element | null | undefined): void {
   act(() => (element as HTMLElement).click());
 }
 
+/**
+ * Waits, a macrotask at a time, until `ready` holds: Headless UI opens a list or moves a tab after a frame of its own,
+ * which one turn of the event loop does not always cover.
+ */
+export async function until(ready: () => boolean, turns = 50): Promise<void> {
+  for (let turn = 0; turn < turns && !ready(); turn += 1) {
+    await flush();
+  }
+
+  if (!ready()) {
+    throw new Error('never ready');
+  }
+}
+
 /** Presses an element as a pointer does: Headless UI picks a list's option on the press, before any click. */
 export function press(element: Element | null | undefined): void {
   act(() => {

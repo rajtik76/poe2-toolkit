@@ -6,7 +6,7 @@ import { augmentCode } from '../src/augments/augmentCode';
 import { augmentEntries, augmentKinds, augmentSlotNames, baseKinds, findAugments } from '../src/augments/augmentQuery';
 import { NO_AUGMENT, readAugmentsPick, withAugmentsPick } from '../src/augments/urlState';
 import type { Fetchers } from '../src/data/fetchers';
-import { byText, change, click, flush, press, render } from './dom';
+import { byText, change, click, flush, press, render, until } from './dom';
 import { item, itemSheetFiles } from './itemFixture';
 import { runesJson } from './runeFixture';
 import { tooltipsJson } from './tooltipFixture';
@@ -132,7 +132,7 @@ describe('augments sheet', () => {
 
     expect(box.placeholder).toBe('Any slot');
     click(host.querySelector('.ui-multi-toggle'));
-    await flush();
+    await until(() => host.querySelector('.ui-multi-list') !== null);
     expect(options()).toEqual(['Armour', 'Boots', 'Martial Weapon', 'Sceptres']);
     press(byText(host, '.ui-multi-option', 'Boots'));
     await flush();
@@ -150,12 +150,12 @@ describe('augments sheet', () => {
     await flush();
     expect(host.querySelector('.ui-multi-empty')!.textContent).toBe('None matches.');
     key('Escape');
-    await flush();
+    await until(() => host.querySelector('.ui-multi-list') === null);
     expect(host.querySelector('.ui-multi-list')).toBeNull();
     expect(box.placeholder).toBe('Boots, Sceptres');
     // Opened again, the search is empty and the values picked head the list.
     click(host.querySelector('.ui-multi-toggle'));
-    await flush();
+    await until(() => host.querySelector('.ui-multi-list') !== null);
     expect(box.value).toBe('');
     expect(options()).toEqual(['Boots', 'Sceptres', 'Armour', 'Martial Weapon']);
     key('Escape');

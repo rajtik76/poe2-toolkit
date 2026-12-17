@@ -1,5 +1,5 @@
 import { act } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App';
 import type { Fetchers } from '../src/data/fetchers';
 import { loadItemSource } from '../src/data/itemBundle';
@@ -7,7 +7,7 @@ import { fittingBases, modLines, modOnBase, rollOf } from '../src/mods/modBuild'
 import { modCode } from '../src/mods/modCode';
 import { findMods, generationTypes, modDomains, modEntries } from '../src/mods/modQuery';
 import { NO_MOD, readModsPick, withModsPick } from '../src/mods/urlState';
-import { byText, change, click, flush, press, render } from './dom';
+import { byText, change, click, flush, press, render, until } from './dom';
 import { itemSheetFiles } from './itemFixture';
 
 function fetchers(served: Record<string, unknown>): Fetchers {
@@ -128,15 +128,15 @@ describe('mods sheet', () => {
     const [domain, generation] = host.querySelectorAll<HTMLElement>('.ui-multi-toggle');
 
     click(generation);
-    await flush();
+    await until(() => host.querySelector('.ui-multi-list') !== null);
     press(byText(host, '.ui-multi-option', 'Suffix'));
     await flush();
     expect([...host.querySelectorAll('.mod-row')]).toHaveLength(1);
     press(byText(host, '.ui-multi-option', 'Suffix'));
     act(() => host.querySelectorAll('.ui-multi-box')[1]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
-    await flush();
+    await until(() => host.querySelector('.ui-multi-list') === null);
     click(domain);
-    await flush();
+    await until(() => host.querySelector('.ui-multi-list') !== null);
     press(byText(host, '.ui-multi-option', 'Item'));
     await flush();
     expect([...host.querySelectorAll('.mod-row')]).toHaveLength(8);
@@ -166,6 +166,28 @@ describe('mods sheet', () => {
     click(host.querySelector('.item-head button'));
     expect(window.location.search).toBe('?sheet=mods');
     expect(host.querySelector('.mod-list')).not.toBeNull();
+  });
+
+  it('lists every mod in the sidebar, searched with a mod open, and picks another there', async () => {
+    const host = await open('&mod=Hybrid1');
+    const listed = () => [...host.querySelectorAll('.sidebar .item-row .name')].map((row) => row.textContent);
+
+    expect(listed()).toHaveLength(8);
+    expect(host.querySelector('.sidebar .item-row[aria-current=true]')!.textContent).toBe('SpellAndMana 1Prefix · Hybrid1');
+    vi.useFakeTimers();
+    change(host.querySelector('.ui-search'), 'cast');
+    act(() => vi.advanceTimersByTime(300));
+    vi.useRealTimers();
+    // The open mod stays open while the list follows the search.
+    expect(listed()).toEqual(['CastSpeed 1']);
+    expect(host.querySelector('.item-head h2')!.textContent).toBe('SpellAndMana 1');
+
+    click(byText(host, '.sidebar .item-row', 'CastSpeed 1'));
+    expect(window.location.search).toBe('?sheet=mods&mod=CastSpeed1');
+    expect(host.querySelector('.item-head h2')!.textContent).toBe('CastSpeed 1');
+    click(byText(host, '.bundle-row', 'All mods'));
+    expect(window.location.search).toBe('?sheet=mods');
+    expect([...host.querySelectorAll('.mod-row')].map((row) => row.querySelector('.name')!.textContent)).toEqual(['CastSpeed 1']);
   });
 
   it('says a mod rolls on no base, writes no line, or is not in the data', async () => {
