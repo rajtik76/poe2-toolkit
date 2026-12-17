@@ -1,0 +1,66 @@
+/** paperdoll-core on the real data: the extractors' output of a local GGPK extract. Skipped without one. */
+
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { createCdnSource } from '@poe2-toolkit/ggpk';
+import { newItem, socket } from '@poe2-toolkit/item-core';
+import { buildItems } from '@poe2-toolkit/item-extractor';
+import { buildMods } from '@poe2-toolkit/mod-extractor';
+import { buildPaperdoll } from '@poe2-toolkit/paperdoll-extractor';
+import { buildRunes } from '@poe2-toolkit/rune-extractor';
+import { beforeAll, describe, expect, it } from 'vitest';
+
+import { buildScene, charmSlots } from '../src/index';
+import type { PaperdollCoreData } from '../src/index';
+
+const REPO_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
+const EXTRACT = process.env.POE2_GGPK_EXTRACT ?? join(REPO_ROOT, '.ggpk-extract');
+const TABLES_DIR = join(EXTRACT, 'tables/English');
+
+function available(): boolean {
+  return existsSync(join(TABLES_DIR, 'CustomSocketArt.json')) && existsSync(join(TABLES_DIR, 'ItemBoxPaperDollInventoryLayout.json'));
+}
+
+describe.skipIf(!available())('paperdoll-core on the real data', () => {
+  let data: PaperdollCoreData;
+  let core: Parameters<typeof newItem>[0];
+
+  beforeAll(async () => {
+    const { patch } = JSON.parse(readFileSync(join(EXTRACT, 'config.json'), 'utf8')) as { patch: string };
+    const source = await createCdnSource({ patch, tablesDir: TABLES_DIR, cacheDir: join(EXTRACT, '.cache') });
+    const [layout, items, augments, mods] = await Promise.all([buildPaperdoll(source), buildItems(source), buildRunes(source), buildMods(source)]);
+
+    data = { layout, items, augments, mods };
+    core = { items, augments };
+  });
+
+  it("draws a body armour with two runes as the game does: the art filling the slot, each rune's own socket art", () => {
+    const armour = socket(core, socket(core, newItem(core, 'Vaal Cuirass', 'rare'), 0, 'Iron Rune'), 1, 'Desert Rune');
+    const slot = buildScene(data, { BodyArmour1: armour }).slots.find((each) => each.id === 'BodyArmour1')!;
+
+    expect(slot.item).toMatchObject({ x: 408, y: 238, width: 156, height: 234 });
+    expect(slot.item?.sockets.map((each) => [each.x + each.width / 2, each.y + each.height / 2, each.art])).toEqual([
+      [445, 350, 'Art/2DArt/UIImages/InGame/RuneSocketFilled'],
+      [523, 350, data.augments['Desert Rune']!.socketArt],
+    ]);
+  });
+
+  it("opens a base belt's charm slots by its implicit, at most three", () => {
+    expect(charmSlots(data, newItem(core, 'Rawhide Belt', 'rare'))).toBe(3);
+    expect(charmSlots(data, { ...newItem(core, 'Rawhide Belt', 'rare'), implicits: [{ id: 'BeltImplicitCharmSlots3', values: [1] }] })).toBe(1);
+  });
+
+  it('puts a crossbow in the main hand and a dagger in the off hand, a crossbow nowhere in the off hand', () => {
+    const scene = buildScene(data, {
+      Weapon1: newItem(core, 'Makeshift Crossbow', 'normal'),
+      Offhand1: newItem(core, 'Makeshift Crossbow', 'normal'),
+      Offhand2: newItem(core, 'Glass Shank', 'normal'),
+    });
+
+    expect(scene.slots.find((slot) => slot.id === 'Offhand1')?.problem).toBe('slot');
+    expect(scene.slots.find((slot) => slot.id === 'Weapon1')?.item?.image).toBe(data.items['Makeshift Crossbow']!.icon);
+    expect(scene.otherSetSlots.find((slot) => slot.side === 'offhand')?.item?.image).toBe(data.items['Glass Shank']!.icon);
+  });
+});

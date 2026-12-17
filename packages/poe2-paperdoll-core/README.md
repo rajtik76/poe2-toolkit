@@ -1,0 +1,131 @@
+# @poe2-toolkit/paperdoll-core
+
+[![npm](https://img.shields.io/npm/v/@poe2-toolkit/paperdoll-core.svg)](https://www.npmjs.com/package/@poe2-toolkit/paperdoll-core)
+[![types included](https://img.shields.io/badge/types-included-blue.svg)](#)
+[![ESM only](https://img.shields.io/badge/module-ESM-f7df1e.svg)](#)
+[![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
+
+The **Path of Exile 2 paper doll as a scene** any view can draw: the
+equipment panel with a character's items in it, each item's art in its slot,
+its rune sockets over the art with the runes in them, the weapon set shown and
+the other set in the small slots, the charm slots the belt opens.
+Framework-agnostic, no DOM: a canvas, SVG, React or a server draws the same
+scene.
+
+**Code only.** This package contains no game data. The panel comes from
+[`@poe2-toolkit/paperdoll-extractor`](../poe2-paperdoll-extractor), the items
+from [`@poe2-toolkit/item-extractor`](../poe2-item-extractor), the augments
+from [`@poe2-toolkit/rune-extractor`](../poe2-rune-extractor), the mods from
+[`@poe2-toolkit/mod-extractor`](../poe2-mod-extractor). An item is
+[`@poe2-toolkit/item-core`](../poe2-item-core)'s `ItemInstance`.
+
+## Install
+
+```sh
+npm install @poe2-toolkit/paperdoll-core
+```
+
+Node 22+ or any bundler. ESM only. TypeScript types are included.
+
+## Usage
+
+```ts
+import { readFileSync } from 'node:fs';
+import { newItem, socket } from '@poe2-toolkit/item-core';
+import { buildScene } from '@poe2-toolkit/paperdoll-core';
+
+const read = (path: string) => JSON.parse(readFileSync(path, 'utf8'));
+
+// The extractors' data, as their CLIs write it.
+const data = {
+  layout: read('./public/paperdoll/paperdoll.json'),
+  items: read('./public/items/items.json'),
+  augments: read('./public/runes/runes.json'),
+  mods: read('./public/mods/mods.json'),
+};
+
+// A body armour with two runes and a belt, as item-core makes them.
+let armour = newItem(data, 'Vaal Cuirass', 'rare');
+armour = socket(data, socket(data, armour, 0, 'Iron Rune'), 1, 'Lesser Desert Rune');
+const belt = { ...newItem(data, 'Rawhide Belt', 'rare'), implicits: [{ id: 'BeltImplicitCharmSlots3', values: [2] }] };
+
+const scene = buildScene(data, { BodyArmour1: armour, Belt1: belt });
+
+const body = scene.slots.find((slot) => slot.id === 'BodyArmour1');
+console.log(body.item.image, body.item.x, body.item.y, body.item.width, body.item.height);
+// Art/2DItems/Armours/BodyArmours/Basetypes/BodyStr08.dds 408 238 156 234
+console.log(body.item.sockets.map((each) => [each.x, each.y, each.augment, each.art]));
+// [ [ 414, 319, 'Iron Rune', 'Art/2DArt/UIImages/InGame/RuneSocketFilled' ],
+//   [ 492, 319, 'Lesser Desert Rune', 'Art/2DArt/UIImages/InGame/RuneSocketFilled' ] ]
+console.log(scene.slots.filter((slot) => slot.locked).map((slot) => slot.id)); // [ 'Charm3' ]
+```
+
+## The scene
+
+`buildScene(data, equipment, weaponSet = 1)` takes the items a character
+wears, each under the id of its slot (`Helm1`, `BodyArmour1`, `Weapon1`,
+`Offhand1`, `Weapon2` and `Offhand2` for the second weapon set, `Ring1`,
+`Ring2`, `Amulet1`, `Belt1`, `Gloves1`, `Boots1`, `LifeFlask`, `ManaFlask`,
+`Charm1` to `Charm3`), and gives `PaperdollScene`:
+
+- **`width`, `height`**: the panel, 980 x 764. Every box is `{ x, y, width,
+  height }` in these reference pixels; draw the scene at any size by scaling
+  every box alike.
+- **`background`** and **`pieces`** (the flask and charm frames): art drawn
+  first, `{ image, image4k }` DDS paths.
+- **`slots`**: each slot as drawn, the weapon slots of the set shown only. A
+  slot's **`item`** is the item's art, `image` (item-extractor's `icon`, a
+  unique's own) at its base's size in cells, centred in the slot, and its
+  **`sockets`** over it: one row, each socket a box with the empty socket's
+  `ring` (a UIImages sprite, drawn first), the `augment` in it by name or
+  `null`, and the `art` drawn over the ring, the augment's `socketArt`
+  (rune-extractor), `null` for an empty socket or an augment the game's data
+  names no art for.
+  **`locked`** is the art over a charm slot the belt does not open, and
+  **`problem`** says why an item given for the slot is not drawn: `unknown`
+  (no such base or unique), `slot` (the slot does not take it), `locked`.
+- **`tabs`**: the weapon set tabs, `active` for the set shown, with the `art`
+  for it.
+- **`otherSetSlots`**: the small slots beside the weapon slots, each with the
+  other set's item (`slot`: `Weapon2`, `Offhand1`) scaled into it, its
+  sockets left out.
+- **`weaponSet`**: the set shown.
+
+The sockets' places are the game's, measured: the empty socket's sprite at its
+size (62 px), a cell (78 px) from one socket's centre to the next, the row's
+centre 2 px left of the art's and 5 px above it (paperdoll-extractor's
+`sockets`).
+
+## Which slot takes which item
+
+`slotTakes(data, slotId, item)` says whether a slot takes an item: the slot's
+`inventoryType` against the item's base's (item-extractor's, from the base's
+template), the item class where the slot names some (`LifeFlask`,
+`ManaFlask`, `UtilityFlask` for a charm), and in an off hand slot also a
+one-hand weapon (its item class's `ONE_HAND` flag): two daggers, two wands. A
+unique goes where its base goes. What a build may hold together (a quiver
+with a bow, a shield beside a two-hand weapon) is not checked.
+
+## Charm slots
+
+`charmSlots(data, belt)` counts the charm slots a belt opens: the
+`local_charm_slots` of its base's implicits ("Has (1-3) Charm Slots") and of
+its explicits. A roll is the item's own (`implicits` and `explicits` of the
+`ItemInstance`, one value per roll); an implicit without a value given counts
+at the top of its range. No belt opens none. The scene locks the charm slots
+past the count.
+
+## What it reads of the data
+
+`PaperdollCoreData` is `{ layout, items, augments, mods }`: paperdoll-extractor's
+`PaperdollData`, item-extractor's items (`itemClass`, `inventoryType`,
+`classFlags`, `width`, `height`, `icon`, `implicits`), rune-extractor's
+augments (`socketArt`) and mod-extractor's mods (`rolls`), each by its name or
+key. The shapes are spelled out in the package (`DollLayout`, `DollItem`,
+`DollAugment`, `DollMod`), so it depends on no extractor; a test keeps the
+extractors' types fitting them.
+
+## License
+
+MIT for the code. Game data and art are Grinding Gear Games' property; see the
+repository [NOTICE](../../NOTICE.md).

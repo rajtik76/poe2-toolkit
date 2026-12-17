@@ -1,0 +1,207 @@
+/** The scene on a small panel: two weapon sets, a helmet, a belt, a life flask and three charm slots. */
+
+import type { ItemInstance } from '@poe2-toolkit/item-core';
+import { describe, expect, it } from 'vitest';
+
+import { buildScene, charmSlots, slotTakes } from '../src/index';
+import type { DollArt, DollItem, DollLayout, PaperdollCoreData, SceneSlot } from '../src/index';
+
+const art = (name: string): DollArt => ({ image: `${name}.dds`, image4k: `4K/${name}.dds` });
+const LOCKED = art('CharmBlocker');
+
+const LAYOUT: DollLayout = {
+  width: 980,
+  height: 764,
+  cell: 78,
+  background: art('Background'),
+  slots: [
+    { id: 'Helm1', inventoryType: 'Helm', x: 408, y: 62, width: 156, height: 156 },
+    { id: 'Weapon1', inventoryType: 'Weapon', x: 102, y: 82, width: 156, height: 312, weaponSet: 1 },
+    { id: 'Offhand1', inventoryType: 'Offhand', x: 714, y: 82, width: 156, height: 312, weaponSet: 1 },
+    { id: 'Belt1', inventoryType: 'Belt', x: 408, y: 490, width: 156, height: 78 },
+    { id: 'Weapon2', inventoryType: 'Weapon', x: 102, y: 82, width: 156, height: 312, weaponSet: 2 },
+    { id: 'Offhand2', inventoryType: 'Offhand', x: 714, y: 82, width: 156, height: 312, weaponSet: 2 },
+    { id: 'LifeFlask', inventoryType: 'Flask', itemClasses: ['LifeFlask'], x: 257, y: 587, width: 78, height: 156 },
+    { id: 'Charm1', inventoryType: 'Flask', itemClasses: ['UtilityFlask'], x: 372, y: 622, width: 78, height: 78, locked: LOCKED },
+    { id: 'Charm2', inventoryType: 'Flask', itemClasses: ['UtilityFlask'], x: 450, y: 622, width: 78, height: 78, locked: LOCKED },
+    { id: 'Charm3', inventoryType: 'Flask', itemClasses: ['UtilityFlask'], x: 528, y: 622, width: 78, height: 78, locked: LOCKED },
+  ],
+  pieces: [{ id: 'LifeFlask', x: 232, y: 577, width: 128, height: 176, ...art('LifeFrame') }],
+  weaponSetTabs: [
+    { set: 1, side: 'weapon', x: 131, y: 48, width: 56, height: 48, active: art('Tab1Active'), inactive: art('Tab1') },
+    { set: 2, side: 'weapon', x: 179, y: 48, width: 56, height: 48, active: art('Tab2Active'), inactive: art('Tab2') },
+  ],
+  otherSetSlots: [
+    { side: 'weapon', x: 8, y: 73, width: 84, height: 140, ...art('Mini') },
+    { side: 'offhand', x: 867, y: 73, width: 84, height: 140, ...art('Mini') },
+  ],
+  sockets: { ring: 'Ring', width: 62, height: 62, pitch: 78, offset: { x: -2, y: -5 } },
+};
+
+const base = (inventoryType: string | null, width: number | null, height: number | null, more: Partial<DollItem> = {}): DollItem => ({
+  itemClass: null,
+  inventoryType,
+  classFlags: [],
+  width,
+  height,
+  icon: null,
+  implicits: [],
+  ...more,
+});
+
+const DATA: PaperdollCoreData = {
+  layout: LAYOUT,
+  items: {
+    'Iron Hat': base('Helm', 2, 2, { icon: 'Hat.dds' }),
+    Dagger: base('Weapon', 1, 3, { classFlags: ['ONE_HAND', 'WEAPON'], icon: 'Dagger.dds' }),
+    Bow: base('Weapon', 2, 4, { classFlags: ['WEAPON'], icon: 'Bow.dds' }),
+    Buckler: base('Offhand', 2, 2, { icon: 'Buckler.dds' }),
+    // A base with no size of its own, and one with no class flags: one cell, a slot of its type only.
+    Odd: base('Weapon', null, null, { classFlags: null }),
+    'Rawhide Belt': base('Belt', 2, 1, { implicits: ['FlaskLife', 'CharmSlots3', 'Gone'] }),
+    'Life Flask': base('Flask', 1, 2, { itemClass: 'LifeFlask' }),
+    'Mana Flask': base('Flask', 1, 2, { itemClass: 'ManaFlask' }),
+    'Plain Flask': base('Flask', 1, 2),
+    'Thawing Charm': base('Flask', 1, 1, { itemClass: 'UtilityFlask', icon: 'Charm.dds' }),
+    // A unique: its own art, its base's size and slot.
+    'Crown of Eyes': base(null, null, null, { classFlags: null, icon: 'Crown.dds' }),
+  },
+  augments: { 'Fire Rune': { socketArt: 'RuneSocketFilledFire' }, 'Idol of Silk': { socketArt: null } },
+  mods: {
+    FlaskLife: { rolls: [{ stat: 'flask_life_recovery_+%', min: 10, max: 20 }] },
+    CharmSlots3: { rolls: [{ stat: 'local_charm_slots', min: 1, max: 3 }] },
+    MoreCharms: { rolls: [{ stat: 'base_life', min: 5, max: 9 }, { stat: 'local_charm_slots', min: 1, max: 1 }] },
+  },
+};
+
+const item = (name: string, sockets: (string | null)[] = [], more: Partial<ItemInstance> = {}): ItemInstance => ({ base: name, rarity: 'rare', sockets, ...more });
+const slotOf = (slots: SceneSlot[], id: string): SceneSlot => slots.find((slot) => slot.id === id)!;
+
+describe('buildScene', () => {
+  it('gives the empty panel: the first weapon set shown, its tab active, every charm slot locked without a belt', () => {
+    const scene = buildScene(DATA, {});
+
+    expect([scene.width, scene.height, scene.weaponSet, scene.background, scene.pieces]).toEqual([980, 764, 1, LAYOUT.background, LAYOUT.pieces]);
+    expect(scene.slots.map((slot) => slot.id)).toEqual(['Helm1', 'Weapon1', 'Offhand1', 'Belt1', 'LifeFlask', 'Charm1', 'Charm2', 'Charm3']);
+    expect(slotOf(scene.slots, 'Helm1')).toEqual({ id: 'Helm1', x: 408, y: 62, width: 156, height: 156, item: null, locked: null, problem: null });
+    expect(scene.slots.filter((slot) => slot.locked !== null).map((slot) => slot.id)).toEqual(['Charm1', 'Charm2', 'Charm3']);
+    expect(scene.tabs.map((tab) => [tab.set, tab.active, tab.art])).toEqual([[1, true, art('Tab1Active')], [2, false, art('Tab2')]]);
+    expect(scene.otherSetSlots.map((slot) => [slot.slot, slot.item])).toEqual([['Weapon2', null], ['Offhand2', null]]);
+  });
+
+  it("places an item's art at its size in cells, centred in its slot, and its sockets in a row over it", () => {
+    const scene = buildScene(DATA, { Helm1: item('Iron Hat', ['Fire Rune']), Weapon1: item('Bow', [null, 'Idol of Silk']), Offhand1: item('Dagger') });
+    const hat = slotOf(scene.slots, 'Helm1').item!;
+
+    expect(hat).toMatchObject({ image: 'Hat.dds', x: 408, y: 62, width: 156, height: 156 });
+    // The ring at its size, its centre the art's moved by the offset: (486 - 2, 140 - 5).
+    expect(hat.sockets).toEqual([{ x: 453, y: 104, width: 62, height: 62, ring: 'Ring', augment: 'Fire Rune', art: 'RuneSocketFilledFire' }]);
+
+    // Two sockets, a cell apart about the row's centre (178, 233); the empty one and the idol show no art over the ring.
+    const bow = slotOf(scene.slots, 'Weapon1').item!;
+    expect(bow.sockets.map(({ x, y, augment, art: over }) => [x, y, augment, over])).toEqual([
+      [108, 202, null, null],
+      [186, 202, 'Idol of Silk', null],
+    ]);
+
+    // A one-hand weapon in the off hand: 1x3 cells, centred in the 2x4 slot.
+    expect(slotOf(scene.slots, 'Offhand1').item).toMatchObject({ x: 753, y: 121, width: 78, height: 234, sockets: [] });
+  });
+
+  it("draws a unique with its own art at its base's size, where its base goes", () => {
+    const scene = buildScene(DATA, { Helm1: item('Iron Hat', [], { rarity: 'unique', unique: 'Crown of Eyes' }) });
+
+    expect(slotOf(scene.slots, 'Helm1').item).toMatchObject({ image: 'Crown.dds', width: 156, height: 156 });
+  });
+
+  it('draws an item of no size of its own in one cell', () => {
+    expect(slotOf(buildScene(DATA, { Weapon1: item('Odd') }).slots, 'Weapon1').item).toMatchObject({ image: null, x: 141, y: 199, width: 78, height: 78 });
+  });
+
+  it('says why an item is not drawn: no such base or unique, a slot that does not take it, a charm slot the belt keeps locked', () => {
+    const scene = buildScene(DATA, {
+      Helm1: item('Nothing'),
+      Belt1: item('Rawhide Belt', [], { implicits: [{ id: 'CharmSlots3', values: [1] }] }),
+      Weapon1: item('Iron Hat', [], { unique: 'Nowhere' }),
+      Offhand1: item('Bow'),
+      LifeFlask: item('Mana Flask'),
+      Charm1: item('Thawing Charm'),
+      Charm2: item('Thawing Charm'),
+    });
+
+    expect(scene.slots.map((slot) => [slot.id, slot.problem, slot.item !== null])).toEqual([
+      ['Helm1', 'unknown', false],
+      ['Weapon1', 'unknown', false],
+      ['Offhand1', 'slot', false],
+      ['Belt1', null, true],
+      ['LifeFlask', 'slot', false],
+      ['Charm1', null, true],
+      ['Charm2', 'locked', false],
+      ['Charm3', null, false],
+    ]);
+    expect(slotOf(scene.slots, 'Charm1').locked).toBeNull();
+    expect(slotOf(scene.slots, 'Charm3').locked).toEqual(LOCKED);
+  });
+
+  it("shows the second weapon set in the big slots and the first set's items, smaller, in the small ones", () => {
+    const scene = buildScene(DATA, { Weapon1: item('Bow', [null, null]), Offhand1: item('Iron Hat'), Weapon2: item('Dagger') }, 2);
+
+    expect(scene.slots.filter((slot) => slot.id.startsWith('Weapon') || slot.id.startsWith('Offhand')).map((slot) => slot.id)).toEqual(['Weapon2', 'Offhand2']);
+    expect(slotOf(scene.slots, 'Weapon2').item).toMatchObject({ image: 'Dagger.dds' });
+    expect(scene.tabs.map((tab) => [tab.set, tab.active])).toEqual([[1, false], [2, true]]);
+
+    const [weapon, offhand] = scene.otherSetSlots;
+
+    // The bow's 156 x 312 scaled to the small slot's 140 px height, centred, its sockets left out.
+    expect(weapon).toMatchObject({ slot: 'Weapon1', item: { image: 'Bow.dds', x: 15, y: 73, width: 70, height: 140, sockets: [] } });
+    // A helmet is no off hand item: not shown.
+    expect(offhand).toMatchObject({ slot: 'Offhand1', item: null });
+  });
+
+  it('shows nothing in a small slot for an item the data does not have', () => {
+    expect(buildScene(DATA, { Weapon2: item('Nothing') }).otherSetSlots[0]!.item).toBeNull();
+  });
+
+  it('shows nothing in a small slot whose set has no such slot in the data', () => {
+    const data = { ...DATA, layout: { ...LAYOUT, slots: LAYOUT.slots.filter((slot) => slot.id !== 'Weapon2') } };
+
+    expect(buildScene(data, { Weapon2: item('Dagger') }).otherSetSlots[0]!.item).toBeNull();
+  });
+});
+
+describe('charmSlots', () => {
+  it("counts a belt's charm slots: its implicit as rolled, else at the top of its range", () => {
+    expect(charmSlots(DATA, item('Rawhide Belt'))).toBe(3);
+    expect(charmSlots(DATA, item('Rawhide Belt', [], { implicits: [{ id: 'CharmSlots3', values: [2] }] }))).toBe(2);
+  });
+
+  it('adds the charm slots of its explicits, as rolled or at the top of their range', () => {
+    const belt = item('Rawhide Belt', [], { implicits: [{ id: 'CharmSlots3', values: [1] }], explicits: [{ id: 'MoreCharms', values: [7] }, { id: 'Unknown', values: [1] }] });
+
+    expect(charmSlots(DATA, belt)).toBe(2);
+    expect(charmSlots(DATA, { ...belt, explicits: [{ id: 'MoreCharms', values: [7, 1] }] })).toBe(2);
+  });
+
+  it('opens none without a belt, or for one the data does not have', () => {
+    expect(charmSlots(DATA, undefined)).toBe(0);
+    expect(charmSlots(DATA, item('Nothing'))).toBe(0);
+  });
+});
+
+describe('slotTakes', () => {
+  it("takes an item of the slot's type and class, and a one-hand weapon in the off hand", () => {
+    expect(slotTakes(DATA, 'Offhand1', item('Dagger'))).toBe(true);
+    expect(slotTakes(DATA, 'Offhand1', item('Buckler'))).toBe(true);
+    expect(slotTakes(DATA, 'Offhand1', item('Bow'))).toBe(false);
+    expect(slotTakes(DATA, 'LifeFlask', item('Life Flask'))).toBe(true);
+    expect(slotTakes(DATA, 'LifeFlask', item('Mana Flask'))).toBe(false);
+    // A flask of no class goes in no slot that names its classes.
+    expect(slotTakes(DATA, 'LifeFlask', item('Plain Flask'))).toBe(false);
+    expect(slotTakes(DATA, 'Charm1', item('Thawing Charm'))).toBe(true);
+  });
+
+  it('takes nothing for a slot or an item the data does not have', () => {
+    expect(slotTakes(DATA, 'Ring1', item('Iron Hat'))).toBe(false);
+    expect(slotTakes(DATA, 'Helm1', item('Nothing'))).toBe(false);
+  });
+});
