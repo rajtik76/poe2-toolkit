@@ -128,16 +128,24 @@ socket, or `null` when it does:
 
 `socket(data, item, index, name)` puts the augment in, in place of what was
 there, and throws, saying why, where it does not go. `unsocket(item, index)`
-empties a socket, `withSockets(item, count)` sets how many the item has (the
-first kept with what they hold), `newItem(data, base, rarity?)` makes one with
-its base's sockets, all empty.
+empties a socket: the game takes no augment out, it only puts another in its
+place, but a planner empties one freely. `withSockets(item, count)` sets how
+many the item has (the first kept with what they hold), `newItem(data, base,
+rarity?)` makes one with its base's sockets, all empty.
+
+`withAugments(data, item, names)` puts the augments of a list in the item's
+sockets, by socket, each where `socketProblem` lets it in and the rest left
+empty: for an item read back from a link or a store, which may name an
+augment that does not go there. `withQuality(data, item, quality)` keeps the
+quality to the most the base takes (item-extractor's `maxQuality`: 20 on
+weapons and armour, none on rings, amulets and belts).
 
 ## What it reads of the data
 
 The bases and augments are given by name, in any shape that has the fields
 item-core reads, spelled out as `CoreBase` and `CoreAugment`:
 item-extractor's `Item` and rune-extractor's `Rune` fit them, and a test keeps
-them so. `CoreBase` needs `itemClass`, `classFlags` and `maxSockets`
+them so. `CoreBase` needs `itemClass`, `classFlags`, `maxSockets` and `maxQuality`
 (item-extractor 1.5 on); `CoreAugment` needs `slotClasses`, `slotFlags`,
 `limit` (with `id` and `shared`), `socketBound` and the three
 `canSocketIn...` (rune-extractor 1.6 on).

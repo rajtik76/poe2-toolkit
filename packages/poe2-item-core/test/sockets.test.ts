@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { augmentSlots, newItem, socket, socketedAugments, socketProblem, unsocket, withSockets } from '../src/index';
+import { augmentSlots, newItem, socket, socketedAugments, socketProblem, unsocket, withAugments, withQuality, withSockets } from '../src/index';
 import type { CoreAugment, CoreBase, ItemCoreData, ItemInstance } from '../src/index';
 
 function augment(slots: Record<string, [string[], string | null]>, extra: Partial<CoreAugment> = {}): CoreAugment {
@@ -18,15 +18,20 @@ function augment(slots: Record<string, [string[], string | null]>, extra: Partia
   };
 }
 
-const base = (itemClass: string | null, classFlags: string[] | null, maxSockets: number | null): CoreBase => ({ itemClass, classFlags, maxSockets });
+const base = (itemClass: string | null, classFlags: string[] | null, maxSockets: number | null, maxQuality: number | null = 20): CoreBase => ({
+  itemClass,
+  classFlags,
+  maxSockets,
+  maxQuality,
+});
 
 const DATA: ItemCoreData = {
   items: {
     'Vaal Cuirass': base('Body Armour', ['ARMOUR'], 2),
     'Makeshift Crossbow': base('Crossbow', ['WEAPON'], 2),
     'Withered Wand': base('Wand', ['ONE_HAND'], 1),
-    'Iron Ring': base('Ring', ['JEWELLERY'], 0),
-    "Kaom's Heart": base(null, null, null),
+    'Iron Ring': base('Ring', ['JEWELLERY'], 0, 0),
+    "Kaom's Heart": base(null, null, null, null),
   },
   augments: {
     // A rune of the game's kind: a martial weapon by its flag, a wand or a staff by its classes, armour by its flag.
@@ -116,6 +121,22 @@ describe('socketProblem', () => {
     expect(socketProblem(jewelled, { base: 'Ring', rarity: 'rare', sockets: [null] }, 0, 'Passion of Aldur')).toBe('jewellery');
   });
 
+  it('counts a shared limit without an id as the augment alone', () => {
+    const nameless = { limit: { id: '', shared: true, count: 1, label: '1 Ancient Augment' } };
+    const data: ItemCoreData = { ...DATA, augments: { ...DATA.augments, A: augment({ Armour: [[], 'ARMOUR'] }, nameless), B: augment({ Armour: [[], 'ARMOUR'] }, nameless) } };
+
+    expect(socketProblem(data, { ...cuirass, sockets: ['A', null] }, 1, 'B')).toBeNull();
+    expect(socketProblem(data, { ...cuirass, sockets: ['A', null] }, 1, 'A')).toBe('limit');
+  });
+
+  it('finds no prototype member by its name', () => {
+    expect(socketProblem(DATA, cuirass, 0, 'constructor')).toBe('unknown');
+    expect(socketProblem(DATA, { ...cuirass, base: 'toString' }, 0, 'Iron Rune')).toBe('unknown');
+    expect(socketProblem(DATA, { ...cuirass, sockets: ['constructor', null] }, 1, 'Soul Core of Tacati')).toBeNull();
+    expect(newItem(DATA, 'constructor').sockets).toEqual([]);
+    expect(socketedAugments(DATA, { ...cuirass, base: 'toString', sockets: ['valueOf'] })).toEqual({ augments: [], augmentSlots: [] });
+  });
+
   it("counts a limit over the item's other sockets: the augment alone, or every augment of a shared limit", () => {
     expect(socketProblem(DATA, { ...cuirass, sockets: ['Soul Core of Tacati', null] }, 1, 'Soul Core of Tacati')).toBe('limit');
     expect(socketProblem(DATA, { ...cuirass, sockets: ['Soul Core of Tacati', null] }, 1, 'Soul Core of Atmohua')).toBeNull();
@@ -149,6 +170,23 @@ describe('socket and unsocket', () => {
     expect(() => socket(DATA, { ...cuirass, base: 'Withered Wand' }, 0, 'Soul Core of Tacati')).toThrow(
       'Soul Core of Tacati does not go in socket 0 of Withered Wand: slot',
     );
+  });
+});
+
+describe('withQuality and withAugments', () => {
+  it("keeps the quality to the base's most, none for a base that takes none or the data lacks", () => {
+    expect(withQuality(DATA, cuirass, 50)).toEqual({ ...cuirass, quality: 20 });
+    expect(withQuality(DATA, { ...cuirass, quality: 20 }, 0)).toEqual(cuirass);
+    expect(withQuality(DATA, { base: 'Iron Ring', rarity: 'rare', quality: 20, sockets: [] }, 20)).toEqual({ base: 'Iron Ring', rarity: 'rare', sockets: [] });
+    expect(withQuality(DATA, { ...cuirass, base: 'Nothing' }, 20)).not.toHaveProperty('quality');
+    expect(withQuality(DATA, cuirass, -5)).toEqual(cuirass);
+  });
+
+  it('puts each augment where it goes, by socket, and leaves the rest empty', () => {
+    const shield: ItemInstance = { ...cuirass, sockets: ['Iron Rune', 'Iron Rune'] };
+
+    expect(withAugments(DATA, shield, ['Soul Core of Tacati', 'Soul Core of Tacati']).sockets).toEqual(['Soul Core of Tacati', null]);
+    expect(withAugments(DATA, shield, [null, 'Nothing', 'Iron Rune']).sockets).toEqual([null, null]);
   });
 });
 

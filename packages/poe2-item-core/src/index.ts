@@ -10,5 +10,5 @@ export type {
   ItemRarity,
   SocketProblem,
 } from './types.js';
-export { augmentSlots, newItem, socket, socketedAugments, socketProblem, unsocket, withSockets } from './sockets.js';
+export { augmentSlots, newItem, socket, socketedAugments, socketProblem, unsocket, withAugments, withQuality, withSockets } from './sockets.js';
 export type { SocketData, SocketedAugments } from './sockets.js';

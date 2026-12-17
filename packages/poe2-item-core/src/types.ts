@@ -14,6 +14,8 @@ export interface CoreBase {
   classFlags: readonly string[] | null;
   /** The most augment sockets the base rolls. `null` on a unique. */
   maxSockets: number | null;
+  /** The most quality the base takes; `0` for none (rings, amulets, belts). `null` on a unique. */
+  maxQuality: number | null;
 }
 
 /** How many augments of a kind an item may hold, as rune-extractor gives it. */

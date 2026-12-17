@@ -16,5 +16,6 @@ follow [Semantic Versioning](https://semver.org/).
   augment does not go in a socket, or nothing when it does (the slot, a unique,
   jewellery, a corrupted item, its limit, a socket-bound augment in the
   socket); `socket`, `unsocket`, `withSockets` and `newItem` make the item
-  anew; `socketedAugments` gives tooltip-core's `augments` and
-  `augmentSlots` of an item.
+  anew; `withAugments` puts a list of augments in, each where it goes, and
+  `withQuality` keeps the quality to the base's most; `socketedAugments`
+  gives tooltip-core's `augments` and `augmentSlots` of an item.

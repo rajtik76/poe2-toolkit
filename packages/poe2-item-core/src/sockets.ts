@@ -35,7 +35,28 @@ export function augmentSlots(base: CoreBase, augment: CoreAugment): string[] {
 
 /** A new item of a base, its sockets as many as the base rolls at most, all empty. */
 export function newItem(data: SocketData, base: string, rarity: ItemRarity = 'normal'): ItemInstance {
-  return { base, rarity, sockets: Array.from({ length: data.items[base]?.maxSockets ?? 0 }, () => null) };
+  return { base, rarity, sockets: Array.from({ length: own(data.items, base)?.maxSockets ?? 0 }, () => null) };
+}
+
+/** The item with its quality kept to what the base takes (its `maxQuality`), none at all for a base that takes none. */
+export function withQuality(data: SocketData, item: ItemInstance, quality: number): ItemInstance {
+  const shown = Math.min(Math.max(0, quality), own(data.items, item.base)?.maxQuality ?? 0);
+  const rest = { ...item };
+
+  delete rest.quality;
+
+  return shown > 0 ? { ...rest, quality: shown } : rest;
+}
+
+/**
+ * The item with the augments of `sockets` in its sockets, by socket, each where it goes ({@link socketProblem}) and the
+ * rest left empty: an item read back from a link or a store, its sockets kept to the game's rules.
+ */
+export function withAugments(data: SocketData, item: ItemInstance, sockets: readonly (string | null)[]): ItemInstance {
+  return sockets.reduce<ItemInstance>(
+    (made, name, index) => (name !== null && socketProblem(data, made, index, name) === null ? socket(data, made, index, name) : made),
+    { ...item, sockets: item.sockets.map(() => null) },
+  );
 }
 
 /** The item with `count` sockets: the first ones kept with what they hold, the new ones empty. */
@@ -45,16 +66,26 @@ export function withSockets(item: ItemInstance, count: number): ItemInstance {
   return { ...item, sockets };
 }
 
+/** The entry of a name, own keys only: a name such as `constructor` must not find the prototype. */
+function own<T>(record: Readonly<Record<string, T>>, name: string): T | undefined {
+  return Object.hasOwn(record, name) ? record[name] : undefined;
+}
+
+/** Whether a limit counts a kind of augment together: a shared one that names its kind. */
+function sharedId(augment: CoreAugment | undefined): string | null {
+  return augment?.limit?.shared === true && augment.limit.id !== '' ? augment.limit.id : null;
+}
+
 /** How many augments the item's other sockets hold that count toward `augment`'s limit. */
 function held(data: SocketData, item: ItemInstance, index: number, name: string, augment: CoreAugment): number {
-  const limit = augment.limit!;
+  const kind = sharedId(augment);
 
   return item.sockets.filter((other, at) => {
     if (at === index || other === null) {
       return false;
     }
 
-    return limit.shared ? data.augments[other]?.limit?.shared === true && data.augments[other]?.limit?.id === limit.id : other === name;
+    return kind !== null ? sharedId(own(data.augments, other)) === kind : other === name;
   }).length;
 }
 
@@ -64,8 +95,8 @@ function held(data: SocketData, item: ItemInstance, index: number, name: string,
  * in a corrupted or sanctified item where the item is one, and the item's other sockets leave room under its limit.
  */
 export function socketProblem(data: SocketData, item: ItemInstance, index: number, name: string): SocketProblem | null {
-  const base = data.items[item.base];
-  const augment = data.augments[name];
+  const base = own(data.items, item.base);
+  const augment = own(data.augments, name);
 
   if (base === undefined || augment === undefined) {
     return 'unknown';
@@ -78,7 +109,7 @@ export function socketProblem(data: SocketData, item: ItemInstance, index: numbe
   // A socket within the item's.
   const current = item.sockets[index]!;
 
-  if (current !== null && current !== name && data.augments[current]?.socketBound === true) {
+  if (current !== null && current !== name && own(data.augments, current)?.socketBound === true) {
     return 'socket-bound';
   }
 
@@ -119,7 +150,10 @@ export function socket(data: SocketData, item: ItemInstance, index: number, name
   return { ...item, sockets: item.sockets.map((content, at) => (at === index ? name : content)) };
 }
 
-/** The item with its socket at `index` empty; the item itself when it has no such socket. */
+/**
+ * The item with its socket at `index` empty; the item itself when it has no such socket. The game takes no augment out
+ * of a socket, it only puts another in its place (never in place of a socket-bound one); a planner empties one freely.
+ */
 export function unsocket(item: ItemInstance, index: number): ItemInstance {
   if (index < 0 || index >= item.sockets.length) {
     return item;
@@ -141,8 +175,12 @@ export interface SocketedAugments<A extends CoreAugment> {
  * (`augments`, `augmentSlots`): its lines then show only the item's slots, summed. A name the data lacks is left out.
  */
 export function socketedAugments<A extends CoreAugment>(data: SocketData<A>, item: ItemInstance): SocketedAugments<A> {
-  const base = data.items[item.base];
-  const augments = item.sockets.flatMap((name) => (name !== null && Object.hasOwn(data.augments, name) ? [{ augment: data.augments[name]! }] : []));
+  const base = own(data.items, item.base);
+  const augments = item.sockets.flatMap((name) => {
+    const augment = name === null ? undefined : own(data.augments, name);
+
+    return augment === undefined ? [] : [{ augment }];
+  });
   const slots = base === undefined ? [] : augments.flatMap(({ augment }) => augmentSlots(base, augment));
 
   return { augments, augmentSlots: [...new Set(slots)] };
