@@ -104,9 +104,11 @@ Things that matter when reading them:
   `ReservationMultiplier`.
 - **Rows that grew.** After a patch, a table's real row width can exceed what
   the schema adds up to (six tables the toolkit reads did on 1.0.0.1, until
-  dat-schema caught up for 1.0.0.2; on 1.0.0.5.2 one does, `Mods`, 693 bytes a
-  row against 661). Columns before the new bytes still read correctly; check
-  the row width against the schema before trusting anything after them.
+  dat-schema caught up for 1.0.0.2; on 1.0.0.5.2 none does). Columns before
+  the new bytes still read correctly; check the row width against the schema
+  before trusting anything after them, and export again with `refreshSchema`
+  once dat-schema catches up. An `interval` column (`Mods.Stat1Value`) is a
+  min and a max, twice its type's width.
 
 `exportTables` decodes tables into one JSON file per table (`<Name>.json`, an
 array of rows with an added `_index`), and `createCdnSource` serves them from

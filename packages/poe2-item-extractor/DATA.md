@@ -465,10 +465,8 @@ flask (see [Uniques](#uniques)).
   Inserting a row in `BaseItemTypes` renumbers everything after it. Never store
   an index across patches, store the `Id`.
 - **Renamed columns and rows that grew.** A table can grow wider than
-  dat-schema describes after a patch until dat-schema catches up; on 1.0.0.5.2
-  `Mods` is 693 bytes a row against the schema's 661, and the columns read here
-  still decode correctly. See [Tables](../poe2-ggpk/DATA.md#tables) in the
-  shared basics.
+  dat-schema describes after a patch until dat-schema catches up. See
+  [Tables](../poe2-ggpk/DATA.md#tables) in the shared basics.
 - **Placeholders are marked more than one way.** Filtering on `[DNT]` alone
   lets 91 `[DNT-UNUSED]` bases through; match the `[DNT` prefix.
 
