@@ -40,6 +40,16 @@ describe('createGemOrigins', () => {
     expect(createGemOrigins({ ...empty, SkillGems: [{ BaseItemType: 1, CraftingTypes: [], BaseSkillGem: null }] })(0)).toEqual([]);
   });
 
+  it('reads a default attack row that lists no gems as a route to none', () => {
+    const originsOf = createGemOrigins({
+      ...empty,
+      SkillGems: [{ BaseItemType: 1, CraftingTypes: [], BaseSkillGem: null }],
+      CharacterMeleeSkills: [{ MainHand: 0, OffHand: 0, SkillGems: [0] }, { MainHand: 0, OffHand: 0 }],
+    });
+
+    expect(originsOf(0)).toEqual(['weapon']);
+  });
+
   it('refuses a table decoded without a column a route reads, which would read as no route', () => {
     expect(() => createGemOrigins({ ...empty, SkillGems: [{ BaseItemType: 1, BaseSkillGem: null }] })).toThrow(
       "SkillGems was decoded without CraftingTypes: decode the columns gem-extractor's README lists",
