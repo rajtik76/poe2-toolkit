@@ -190,5 +190,14 @@ describe('CdnCachingLoader', () => {
       await expect(loader.fetchFile(NAME)).rejects.toThrow(`CDN 404 ${NAME}`);
       expect(fetchMock).toHaveBeenCalledOnce();
     });
+
+    it('still reports the status when releasing the response body fails', async () => {
+      const cancel = vi.fn().mockRejectedValue(new Error('already closed'));
+      vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 404, body: { cancel } }) as unknown as Response));
+      const loader = new CdnCachingLoader(HOST, PATCH, cacheDir, [0, 0]);
+
+      await expect(loader.fetchFile(NAME)).rejects.toThrow(`CDN 404 ${NAME}`);
+      expect(cancel).toHaveBeenCalledOnce();
+    });
   });
 });

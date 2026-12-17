@@ -697,3 +697,71 @@ describe('shownValues', () => {
     expect(shownValues(index, ['nowhere', 'maximum_life'], [1, 0])).toEqual([null, null]);
   });
 });
+
+describe('malformed description files', () => {
+  it('rejects a "description" line that ends the file', () => {
+    expect(() => buildStatIndex('description')).toThrow('"description" at line 0 has no header line');
+  });
+
+  it.each([
+    ['a stat count that is not a number', 'many life'],
+    ['a negative stat count', '-1'],
+    ['fewer stat ids than the count says', '2 only_one'],
+  ])('rejects a header with %s', (_, header) => {
+    expect(() => buildStatIndex(['description', `\t${header}`].join('\n'))).toThrow(`bad stat-count header "\t${header}" at line 1`);
+  });
+
+  it('rejects a header that ends the file', () => {
+    expect(() => buildStatIndex(['description', '\t1 maximum_life'].join('\n'))).toThrow('header at line 1 has no line-count line');
+  });
+
+  it.each(['lots', '-2', '1.5'])('rejects the line count "%s"', (count) => {
+    expect(() => buildStatIndex(['description', '\t1 maximum_life', `\t${count}`].join('\n'))).toThrow(`bad line count "\t${count}" at line 2`);
+  });
+});
+
+describe('handlers the engine does not know', () => {
+  const odd = buildStatIndex(
+    [
+      'description',
+      '\t1 unknown_handler_stat',
+      '\t1',
+      '\t\t# "{0} unchanged" no_such_handler 1',
+      'description',
+      '\t1 handler_past_the_values',
+      '\t1',
+      '\t\t# "{0} unchanged" negate 2',
+      'description',
+      '\t1 handler_without_index',
+      '\t1',
+      '\t\t# "{0} unchanged" negate',
+      'description',
+      '\t1 handler_at_index_zero',
+      '\t1',
+      '\t\t# "{0} unchanged" negate 0',
+    ].join('\n'),
+  );
+
+  it.each(['unknown_handler_stat', 'handler_past_the_values', 'handler_without_index', 'handler_at_index_zero'])(
+    'leaves the value of %s as it is',
+    (stat) => {
+      expect(renderBlock(odd, [stat], [7]).lines).toEqual(['7 unchanged']);
+    },
+  );
+});
+
+describe('templates and conditions beyond the values given', () => {
+  it('prints nothing for a placeholder that has no value', () => {
+    const wide = buildStatIndex(['description', '\t1 lonely_stat', '\t1', '\t\t# "({0})({1})({})({})"'].join('\n'));
+
+    // {0} and the first bare {} both read value 0; the second bare {} and {1} have none.
+    expect(renderBlock(wide, ['lonely_stat'], [4]).lines).toEqual(['(4)()(4)()']);
+  });
+
+  it('reads a condition beyond the block\'s stats as a 0 value', () => {
+    // The line asks about a second stat the block does not have: that one is 0, which "# 0" accepts.
+    const short = buildStatIndex(['description', '\t1 first_stat', '\t1', '\t\t# 0 "first only: {0}"'].join('\n'));
+
+    expect(renderBlock(short, ['first_stat'], [5]).lines).toEqual(['first only: 5']);
+  });
+});

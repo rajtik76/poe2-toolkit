@@ -140,6 +140,27 @@ describe('decodeDds BC3', () => {
   });
 });
 
+describe('decodeDds through the DX10 header', () => {
+  it.each([[73], [74], [75]])('reads dxgi %d as BC2, explicit 4-bit alpha', (dxgi) => {
+    const block = [0x0f, ...Array<number>(7).fill(0xff), ...colorBlock(RED565, RED565, Array<number>(16).fill(0))];
+    const img = decodeDds(makeDx10(dxgi, 4, 4, block));
+
+    expect(px(img, 0, 0)).toEqual([255, 0, 0, 255]); // low nibble 0xf
+    expect(px(img, 1, 0)).toEqual([255, 0, 0, 0]); // high nibble 0x0 of byte 0x0f
+    expect(px(img, 2, 0)).toEqual([255, 0, 0, 255]); // next byte, 0xff
+  });
+
+  it.each([[76], [77], [78]])('reads dxgi %d as BC3, interpolated alpha', (dxgi) => {
+    // a0 > a1 and every 3-bit index 2 (bytes 0x92 0x24 0x49 twice): the first interpolated step, (6 * 224 + 1 * 0) / 7 = 192.
+    const alpha = [224, 0, 0x92, 0x24, 0x49, 0x92, 0x24, 0x49];
+    const block = [...alpha, ...colorBlock(RED565, RED565, Array<number>(16).fill(0))];
+    const img = decodeDds(makeDx10(dxgi, 4, 4, block));
+
+    expect(px(img, 0, 0)).toEqual([255, 0, 0, 192]);
+    expect(px(img, 3, 3)).toEqual([255, 0, 0, 192]);
+  });
+});
+
 describe('decodeDds errors', () => {
   it('rejects a buffer without the DDS magic', () => {
     expect(() => decodeDds(new Uint8Array(148))).toThrow('not a DDS');
@@ -151,5 +172,28 @@ describe('decodeDds errors', () => {
 
   it('rejects an unsupported DXGI format', () => {
     expect(() => decodeDds(makeDx10(999, 4, 4, Array<number>(8).fill(0)))).toThrow('unsupported DXGI format 999');
+  });
+
+  it('rejects a file shorter than the 128-byte DDS header', () => {
+    expect(() => decodeDds(new Uint8Array(127))).toThrow('truncated DDS header: need at least 128 bytes, have 127');
+  });
+
+  it('rejects a DX10 header cut off before its extension', () => {
+    const buf = makeLegacy('DX10', 4, 4, Array<number>(12).fill(0));
+
+    expect(() => decodeDds(buf)).toThrow('truncated DX10 DDS header: need at least 148 bytes, have 140');
+  });
+
+  it.each([
+    [0, 4],
+    [4, 0],
+    [8193, 4],
+    [4, 8193],
+  ])('rejects the dimensions %d x %d', (width, height) => {
+    expect(() => decodeDds(makeLegacy('DXT1', width, height, Array<number>(8).fill(0)))).toThrow(`implausible DDS dimensions ${width}x${height}`);
+  });
+
+  it('rejects a block-compressed surface cut short', () => {
+    expect(() => decodeDds(makeLegacy('DXT5', 8, 4, Array<number>(16).fill(0)))).toThrow('truncated DDS: need 160 bytes for 8x4 bc3, have 144');
   });
 });
