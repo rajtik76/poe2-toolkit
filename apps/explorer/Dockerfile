@@ -26,22 +26,24 @@ COPY apps/explorer/scripts apps/explorer/scripts
 RUN timeout 600 npm ci --no-audit --no-fund
 
 # Only the packages the sheets need: the extractors and the patch-version client run from their dist/, mod-extractor's
-# for tooltip-core, which imports its rolls. npm ci links a workspace bin only when its target exists, so the bins are
+# and item-core's for tooltip-core, which imports mod-extractor's rolls and item-core's sockets. npm ci links a workspace bin only when its target exists, so the bins are
 # linked again once dist/ is there.
 RUN npm run build:tree && npm run build -w @poe2-toolkit/gem-extractor \
     && npm run build -w @poe2-toolkit/mod-extractor \
+    && npm run build -w @poe2-toolkit/item-core \
     && npm run build -w @poe2-toolkit/tooltip-core && npm run build -w @poe2-toolkit/tooltip-extractor \
     && npm run build -w @poe2-toolkit/rune-extractor && npm run build -w @poe2-toolkit/item-extractor \
+    && npm run build -w @poe2-toolkit/paperdoll-extractor \
     && npm rebuild --ignore-scripts
 
-# The GGPK tables the tree, gem, tooltip, rune, item and mod extractors read, decoded for the live patch into
-# .ggpk-extract/, then the tree, the gems, the tooltip data with their art, the augments, the items and the mods into
-# public/data/.
+# The GGPK tables the tree, gem, tooltip, rune, item, mod and paper doll extractors read, decoded for the live patch
+# into .ggpk-extract/, then the tree, the gems, the tooltip data with their art, the augments, the items, the mods and
+# the paper doll into public/data/.
 # setup.mjs keeps the tables of the live patch already there, those of the other extractors too, and with
 # --prune-cache drops the bundles of every other patch, so the cache holds one patch at a time. The extract then reads
 # the bundles that are there and downloads only the ones it is missing. The cache is locked, so two builds never share it.
 RUN --mount=type=cache,id=poe2-explorer-ggpk,target=/repo/.ggpk-extract,sharing=locked \
-    node scripts/golden-fixtures/setup.mjs --tables-from @poe2-toolkit/tree-extractor,@poe2-toolkit/gem-extractor,@poe2-toolkit/tooltip-extractor,@poe2-toolkit/rune-extractor,@poe2-toolkit/item-extractor,@poe2-toolkit/mod-extractor --prune-cache \
+    node scripts/golden-fixtures/setup.mjs --tables-from @poe2-toolkit/tree-extractor,@poe2-toolkit/gem-extractor,@poe2-toolkit/tooltip-extractor,@poe2-toolkit/rune-extractor,@poe2-toolkit/item-extractor,@poe2-toolkit/mod-extractor,@poe2-toolkit/paperdoll-extractor --prune-cache \
     && npm run data -w @poe2-toolkit/explorer
 
 # public/data/ is in .dockerignore, so this keeps the data the extract wrote.

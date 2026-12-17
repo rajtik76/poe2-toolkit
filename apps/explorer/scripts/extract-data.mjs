@@ -7,11 +7,14 @@
 //                      and report.json
 //                      with the icon report the CLI only prints
 //   public/data/tooltips/  extractTooltips: tooltips.json and icons/, what a tooltip is drawn with
-//   public/data/runes/  buildRunes: runes.json, the augments (runes, soul cores, idols) an augment tooltip reads
+//   public/data/runes/  extractRunes: runes.json, the augments (runes, soul cores, idols) an augment tooltip reads,
+//                       stat-descriptions.json (what writes them on an item) and icons/ (their art, the art in a
+//                       socket holding one, the socket textures)
 //   public/data/items/  extractItems: items.json, the bases and uniques an item tooltip reads, and icons/ (the items'
 //                       own and the icons of the skills they grant)
 //   public/data/mods/   extractMods: mods.json, stat-descriptions.json (the bundle's descriptions) and
 //                       mod-ladders.json (its ladders), the mods an item's tooltip looks up and writes
+//   public/data/paperdoll/  extractPaperdoll: paperdoll.json, the equipment panel, and icons/ (its art)
 //
 //   npm run data -w @poe2-toolkit/explorer
 //
@@ -94,9 +97,10 @@ const { createCdnSource } = await import('@poe2-toolkit/ggpk');
 const { writeIconTree } = await import('@poe2-toolkit/ggpk/cli');
 const { extractGems } = await import('@poe2-toolkit/gem-extractor');
 const { extractTooltips } = await import('@poe2-toolkit/tooltip-extractor');
-const { buildRunes } = await import('@poe2-toolkit/rune-extractor');
+const { extractRunes } = await import('@poe2-toolkit/rune-extractor');
 const { extractItems } = await import('@poe2-toolkit/item-extractor');
 const { extractMods } = await import('@poe2-toolkit/mod-extractor');
+const { extractPaperdoll } = await import('@poe2-toolkit/paperdoll-extractor');
 
 const source = await createCdnSource({ patch, tablesDir, cacheDir });
 const gemsDir = freshDir('gems');
@@ -117,12 +121,15 @@ writeJson(tooltipsDir, 'tooltips.json', tooltips.data);
 writeJson(tooltipsDir, 'meta.json', { patch });
 writeIconTree(join(tooltipsDir, 'icons'), tooltips.icons.icons);
 
-// The augment tooltip draws no icon of the augment, so only the data.
+// The paper doll draws an augment in its socket: its socket art, else its own icon.
 const runesDir = freshDir('runes');
-const runes = await buildRunes(source);
+const runeBundle = await extractRunes(source);
+const runes = runeBundle.data;
 
 writeJson(runesDir, 'runes.json', runes);
+writeJson(runesDir, 'stat-descriptions.json', runeBundle.descriptions);
 writeJson(runesDir, 'meta.json', { patch });
+writeIconTree(join(runesDir, 'icons'), runeBundle.icons.icons);
 
 const itemsDir = freshDir('items');
 const items = await extractItems(source);
@@ -139,6 +146,13 @@ writeJson(modsDir, 'stat-descriptions.json', mods.descriptions);
 writeJson(modsDir, 'mod-ladders.json', mods.ladders);
 writeJson(modsDir, 'meta.json', { patch });
 
+const paperdollDir = freshDir('paperdoll');
+const paperdoll = await extractPaperdoll(source);
+
+writeJson(paperdollDir, 'paperdoll.json', paperdoll.data);
+writeJson(paperdollDir, 'meta.json', { patch });
+writeIconTree(join(paperdollDir, 'icons'), paperdoll.icons.icons);
+
 const treeError = await treeResult;
 
 if (treeError) {
@@ -150,5 +164,6 @@ console.log(
     `${icons.report.packed} gem icons (${icons.report.missing} missing), ` +
     `${Object.keys(tooltips.data.keywords).length} keyword popups, ${tooltips.icons.report.packed} tooltip images, ` +
     `${Object.keys(runes).length} augments, ${Object.keys(items.data).length} items ` +
-    `(${items.icons.report.packed} icons, ${items.icons.report.missing} missing) and ${Object.keys(mods.data).length} mods`,
+    `(${items.icons.report.packed} icons, ${items.icons.report.missing} missing), ${Object.keys(mods.data).length} mods ` +
+    `and the paper doll (${paperdoll.icons.report.packed} images, ${paperdoll.icons.report.missing} missing)`,
 );

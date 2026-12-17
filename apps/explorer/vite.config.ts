@@ -17,6 +17,9 @@ export default defineConfig({
       { find: '@poe2-toolkit/tree-react', replacement: packageSource('poe2-tree-react/src/index.ts') },
       { find: '@poe2-toolkit/tooltip-core', replacement: packageSource('poe2-tooltip-core/src/index.ts') },
       { find: '@poe2-toolkit/tooltip-react', replacement: packageSource('poe2-tooltip-react/src/index.ts') },
+      { find: '@poe2-toolkit/item-core', replacement: packageSource('poe2-item-core/src/index.ts') },
+      { find: '@poe2-toolkit/paperdoll-core', replacement: packageSource('poe2-paperdoll-core/src/index.ts') },
+      { find: '@poe2-toolkit/paperdoll-react', replacement: packageSource('poe2-paperdoll-react/src/index.ts') },
       // The gem sheet reads types from the gem extractor and only its browser-safe subpaths, and from ggpk only its own.
       { find: '@poe2-toolkit/gem-extractor/support-requirement', replacement: packageSource('poe2-gem-extractor/src/supportRequirement.ts') },
       { find: '@poe2-toolkit/gem-extractor/skill-types', replacement: packageSource('poe2-gem-extractor/src/skillTypes.ts') },
