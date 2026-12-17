@@ -1322,6 +1322,25 @@
   margin: auto;
 }
 
+/* Why an item given for a slot is not drawn, over the slot: the app's own drawing in PaperdollView's overlay. */
+.paperdoll-problem {
+  position: absolute;
+  left: 50%;
+  bottom: 6px;
+  transform: translateX(-50%);
+  padding: 2px 8px;
+  font: 600 22px/1.2 var(--font-mono, monospace);
+  color: #f0c27a;
+  background: rgb(0 0 0 / 75%);
+  border: 1px solid rgb(240 194 122 / 50%);
+}
+
+.sidebar .unshown {
+  margin: 8px 12px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
 .paperdoll-stage .poe2-paperdoll-tooltip {
   width: max-content;
   max-width: 32em;

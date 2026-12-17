@@ -17,6 +17,7 @@ import { SheetScreen } from '../shell/SheetScreen';
 import { PaperdollPanel } from './PaperdollPanel';
 import { PaperdollSidebar } from './PaperdollSidebar';
 import { SAMPLE_SEED, sampleEquipment, seededRandom } from './sampleEquipment';
+import { OFF_HAND_RULES } from './urlState';
 import type { PaperdollPick } from './urlState';
 import { useFitWidth } from './useFitWidth';
 
@@ -58,8 +59,8 @@ export function PaperdollScreen({ source, items, runes, tooltips, base, initialP
   );
   const equipment = useMemo(() => sampleEquipment(items, runes.runes, seededRandom(seed)), [items, runes, seed]);
   const scene = useMemo(
-    () => buildScene(data, equipment, pick.set, { weaponSets: pick.sets, thirdRing: pick.ring3 }),
-    [data, equipment, pick.set, pick.sets, pick.ring3],
+    () => buildScene(data, equipment, pick.set, { weaponSets: pick.sets, thirdRing: pick.ring3, offHandRules: pick.rules }),
+    [data, equipment, pick.set, pick.sets, pick.ring3, pick.rules],
   );
   const artUrl = useMemo(() => paperdollArtUrl(base, items.items, runes.runes), [base, items, runes]);
   // An item's tooltip from item-core's item; an augment's as the game shows it in that item's socket.
@@ -113,6 +114,10 @@ export function PaperdollScreen({ source, items, runes, tooltips, base, initialP
             ring3={pick.ring3}
             onToggleThirdSet={() => select({ ...pick, sets: pick.sets === 3 ? 2 : 3, set: pick.set === 3 ? 1 : pick.set })}
             onToggleThirdRing={() => select({ ...pick, ring3: !pick.ring3 })}
+            rules={pick.rules}
+            onToggleRule={(rule) =>
+              select({ ...pick, rules: OFF_HAND_RULES.filter((each) => (each === rule ? !pick.rules.includes(rule) : pick.rules.includes(each))) })
+            }
             onRoll={() => setSeed(seed + 1)}
             onHide={hide}
           />
@@ -129,6 +134,10 @@ export function PaperdollScreen({ source, items, runes, tooltips, base, initialP
             tooltipScale={zoom}
             onWeaponSet={(set) => select({ ...pick, set })}
             onSelect={(target) => select({ ...pick, slot: target.slot, socket: target.kind === 'augment' ? target.index : null })}
+            // The slot whose detail shows, outlined on the doll.
+            highlighted={pick.slot === null ? [] : [pick.slot]}
+            // Why an item given for a slot is not drawn, over the slot (the scene's problem).
+            slotOverlay={(slot) => (slot.problem === null ? null : <span className="paperdoll-problem">{slot.problem}</span>)}
             {...(tooltips !== null && { tooltips: { data: tooltips.data, artUrl: tooltipArtUrl(`${base}/tooltips`), tooltip: tooltipOf } })}
           />
         </div>

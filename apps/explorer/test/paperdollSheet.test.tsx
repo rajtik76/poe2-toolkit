@@ -58,6 +58,9 @@ describe('paper doll URL state', () => {
     expect(readPaperdollPick('?socket=1&set=3')).toEqual(NO_PICK);
     expect(readPaperdollPick('?slot=Helm1&socket=-1')).toEqual({ ...NO_PICK, slot: 'Helm1', socket: null, set: 1 });
     expect(readPaperdollPick('?set=3&sets=3&ring3=1')).toEqual({ ...NO_PICK, set: 3, sets: 3, ring3: true });
+    // Known passives only, in the sheet's order.
+    expect(readPaperdollPick('?rules=arcaneArchery,nope,giantsBlood').rules).toEqual(['giantsBlood', 'arcaneArchery']);
+    expect(withPaperdollPick('http://x/', { ...NO_PICK, rules: ['giantsBlood', 'arcaneArchery'] })).toBe('http://x/?rules=giantsBlood%2CarcaneArchery');
 
     const href = withPaperdollPick('http://x/?sheet=paperdoll', { ...NO_PICK, slot: 'Helm1', socket: 0, set: 3, sets: 3, ring3: true });
 
@@ -113,7 +116,7 @@ describe('paper doll data', () => {
       'Iron Ring',
     ]);
 
-    const slot = { id: 'Charm3', x: 0, y: 0, width: 78, height: 78, frame: null, item: null, locked: null, problem: null };
+    const slot = { id: 'Charm3', x: 0, y: 0, width: 78, height: 78, frame: null, item: null, locked: null, problem: null, ghost: null };
 
     expect([holds(slot), holds({ ...slot, locked: { image: 'a', image4k: 'b' } })]).toEqual(['empty', 'locked']);
   });
@@ -125,6 +128,9 @@ describe('paper doll data', () => {
       'const scene = buildScene(data, equipment, 3, { weaponSets: 3, thirdRing: true });',
     );
     expect(paperdollCode({ ...NO_PICK, ring3: true }, null, '1.0.0.5.2', {})).toContain('buildScene(data, equipment, 1, { thirdRing: true });');
+    expect(paperdollCode({ ...NO_PICK, rules: ['giantsBlood', 'arcaneArchery'] }, null, '1.0.0.5.2', {})).toContain(
+      "buildScene(data, equipment, 1, { offHandRules: ['giantsBlood', 'arcaneArchery'] });",
+    );
     expect(paperdollCode({ ...NO_PICK, slot: 'BodyArmour1', socket: null, set: 2 }, null, '1.0.0.5.2', {})).toContain('itemInstanceInput(data, picked.item)');
     expect(paperdollCode({ ...NO_PICK, slot: 'BodyArmour1', socket: 1, set: 1 }, 'Lesser Ward Rune', '1.0.0.5.2', {})).toContain(
       "buildTooltip({ kind: 'augment', name: \"Lesser Ward Rune\", augment, socketed: { slots } }, tooltipData)",
@@ -137,8 +143,8 @@ describe('paper doll sheet', () => {
     const host = await open();
 
     expect(doll(host)).not.toBeNull();
-    // Of the sample, the fixture has the body armour, the crossbow, the belt and the charm.
-    expect(host.textContent).toContain('12 slots · 4 items in the example');
+    // Of the sample, the fixture has the body armour, the crossbow, the belt, two charms and two rings.
+    expect(host.textContent).toContain('12 slots · 7 items in the example');
     expect(onDoll(host, 'Vaal Cuirass')).not.toBeNull();
     expect(onDoll(host, 'Lesser Ward Rune')).not.toBeNull();
     expect(onDoll(host, 'Thawing Charm')).not.toBeNull();
@@ -283,5 +289,40 @@ describe('paper doll sheet', () => {
     const host = await open('', files);
 
     expect(host.textContent).toContain('missing /d/paperdoll/paperdoll.json');
+  });
+
+  it("draws the two-handed crossbow's ghost in its empty off hand, and lets a passive's off hand in", async () => {
+    const host = await open();
+    const ghost = () => doll(host).querySelector('[data-slot="Offhand1"] img.poe2-paperdoll-ghost');
+    const chip = (label: string) => byText(host, '.sidebar .ui-chip', label)!;
+
+    expect(ghost()!.getAttribute('src')).toContain('Crossbow');
+    // No passive lets anything beside a crossbow: the ghost stays.
+    click(chip("Giant's Blood"));
+    click(chip('Arcane Archery'));
+    expect(window.location.search).toContain('rules=giantsBlood%2CarcaneArchery');
+    expect(ghost()).not.toBeNull();
+    click(chip("Giant's Blood"));
+    expect(window.location.search).toContain('rules=arcaneArchery');
+    expect(window.location.search).not.toContain('giantsBlood');
+  });
+
+  it('picks an empty slot on the doll, outlined, and says why a slot draws no item, over it', async () => {
+    const host = await open();
+
+    click(onDoll(host, 'Offhand1'));
+    expect(window.location.search).toContain('slot=Offhand1');
+    expect(doll(host).querySelector('[data-slot="Offhand1"] .poe2-paperdoll-highlight')).not.toBeNull();
+    // The charm the second charm slot does not take.
+    expect(doll(host).querySelector('[data-slot="Charm2"] .paperdoll-problem')!.textContent).toBe('slot');
+  });
+
+  it('lists the example\'s items the scene does not draw, until the character has the slot', async () => {
+    const host = await open();
+    const unshown = () => host.querySelector('.sidebar .unshown')?.textContent ?? null;
+
+    expect(unshown()).toBe('Not drawn: Ring3 (not unlocked), Ring1 (no such slot)');
+    click(byText(host, '.sidebar .ui-chip', 'a third ring')!);
+    expect(unshown()).toBe('Not drawn: Ring1 (no such slot)');
   });
 });

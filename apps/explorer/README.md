@@ -222,7 +222,9 @@ with the items and the augments.
      its mods are the server's.
    - Right, before a pick, a tour of the tabs; then the item's slot, sockets,
      size and quality (`inventoryType`, `maxSockets`, `width` and `height`,
-     `maxQuality`) under its name, and its tabs: Item (its entry in `items.json`, its icons and
+     `maxQuality`), and the most sockets and quality it can have by every route
+     the game has (`socketCap`, `qualityCap`: "1 socket, 3 at most") under its
+     name, and its tabs: Item (its entry in `items.json`, its icons and
      `item-core`'s `ItemInstance` for the pick), Mods
      (the mods it names and has), Tooltip (`buildTooltip`'s output and its
      input, the ladders counted), the code and the docs. The pick is in the URL
@@ -232,18 +234,25 @@ with the items and the augments.
    by `paperdoll-core`'s `buildScene`, drawn by `paperdoll-react`'s
    `PaperdollView`.
    - Left, what the character has of what only some have (a third weapon
-     set, a third ring: `buildScene`'s options), a button that rolls the
-     example's mods again, and every slot with what it holds, empty or locked
-     (a charm slot the belt does not open).
+     set, a third ring) and the passives that let an off hand beside a
+     two-handed weapon (Giant's Blood, Lord of the Wilds, Instruments of Power,
+     Arcane Archery): `buildScene`'s options. A button rolls the example's mods
+     again. Every slot with what it holds, empty or locked (a charm slot the
+     belt does not open), and the example's items the scene does not draw
+     (`unshown`: a slot the character has not, or none the panel has).
    - Middle, the doll, filling the stage: the wheel zooms it about the
      pointer (the tooltip with it, as in the game), a held pointer drags it, a
      double click fills the stage again. Each item's art in its slot, its runes
      in their sockets (each its socket art, `socketArtShown`: what the game
      shows, its kind's where no table names its own), the other weapon sets'
      items in the small slots, the charm slots past the belt's roll locked; the
-     panel's tabs pick the weapon set. An item's tooltip shows beside it
+     panel's tabs pick the weapon set. A two-handed weapon's ghost, dimmed, in
+     its empty off hand (`ghost`); why a slot draws no item given for it, over
+     the slot (`problem`, drawn through `slotOverlay`); the slot picked
+     outlined (`highlighted`). An item's tooltip shows beside it
      (tooltip-core's `itemInstanceInput`), a socketed rune's beside its
-     socket, shown as socketed in that item; a click picks either. The
+     socket, shown as socketed in that item; a click picks either, or an empty
+     slot. The
      example's items are of the highest rarity their bases take, their mods
      rolled by mod-extractor's `rollMods`, with the runes where the game's rules
      let them in (`withAugments`), a belt that rolled two charm slots.
@@ -251,7 +260,7 @@ with the items and the augments.
      (the slot in `paperdoll.json`, the item's entry in `items.json`, a rune's
      in `runes.json`), Core (the scene's slot or socket, the `ItemInstance` and
      the tooltip), React (what `PaperdollView` is handed), the code and the
-     docs. The pick is in the URL (`?sheet=paperdoll&slot=BodyArmour1&socket=1&set=3&sets=3&ring3=1`).
+     docs. The pick is in the URL (`?sheet=paperdoll&slot=BodyArmour1&socket=1&set=3&sets=3&ring3=1&rules=giantsBlood`).
 7. Search across everything: next.
 
 ## Code layout

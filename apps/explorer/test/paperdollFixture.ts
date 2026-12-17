@@ -81,8 +81,14 @@ export function paperdollSheetFiles(): Record<string, unknown> {
         width: 2,
         height: 3,
       }),
-      'Makeshift Crossbow': item({ itemClass: 'Crossbow', classFlags: ['WEAPON'], maxSockets: 2, width: 2, height: 4, icon: 'Art/Crossbow.dds' }),
+      // Two-handed: its ghost in the empty off hand.
+      'Makeshift Crossbow': item({ itemClass: 'Crossbow', classFlags: ['WEAPON'], twoHanded: true, maxSockets: 2, width: 2, height: 4, icon: 'Art/Crossbow.dds' }),
       'Thawing Charm': item({ itemClass: 'UtilityFlask', inventoryType: 'Flask', classFlags: [], maxSockets: 0, width: 1, height: 1, icon: 'Art/Charm.dds' }),
+      // A charm the fixture files as a life flask: the charm slot does not take it, and says so over the slot.
+      'Ruby Charm': item({ itemClass: 'LifeFlask', inventoryType: 'Flask', classFlags: [], maxSockets: 0, width: 1, height: 1, icon: 'Art/RubyCharm.dds' }),
+      // The third ring, which this character has not until the sheet says so, and a ring the small panel has no slot for.
+      'Sapphire Ring': item({ itemClass: 'Ring', inventoryType: 'Ring', classFlags: ['JEWELLERY'], maxSockets: 0, width: 1, height: 1, icon: 'Art/Sapphire.dds' }),
+      'Iron Ring': item({ itemClass: 'Ring', inventoryType: 'Ring', classFlags: ['JEWELLERY'], maxSockets: 0, width: 1, height: 1, icon: 'Art/Iron.dds' }),
     },
     // The belt's charm slots as the game's stat names them, the sheet counting them; a prefix the belt rolls, each roll
     // its own value.

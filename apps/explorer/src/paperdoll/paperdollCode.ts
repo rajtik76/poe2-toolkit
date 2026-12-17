@@ -30,7 +30,11 @@ const tooltip = buildTooltip({ kind: 'augment', name: ${name}, augment, socketed
 
 /** `buildScene`'s options for what the character has of what only some have; none for the common two sets and two rings. */
 function sceneOptions(pick: PaperdollPick): string {
-  const options = [...(pick.sets === 3 ? ['weaponSets: 3'] : []), ...(pick.ring3 ? ['thirdRing: true'] : [])];
+  const options = [
+    ...(pick.sets === 3 ? ['weaponSets: 3'] : []),
+    ...(pick.ring3 ? ['thirdRing: true'] : []),
+    ...(pick.rules.length > 0 ? [`offHandRules: [${pick.rules.map((rule) => `'${rule}'`).join(', ')}]`] : []),
+  ];
 
   return options.length === 0 ? '' : `, { ${options.join(', ')} }`;
 }
