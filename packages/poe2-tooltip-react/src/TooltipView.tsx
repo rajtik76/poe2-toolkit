@@ -12,7 +12,7 @@
  * `--poe2-tooltip-tab-line-height`, `--poe2-tooltip-tab-closed-opacity`, `--poe2-tooltip-popup-width`,
  * `--poe2-tooltip-panel-border`, `--poe2-tooltip-panel-stripe`, `--poe2-tooltip-border-outset`,
  * `--poe2-tooltip-underline-offset`, `--poe2-tooltip-underline-thickness`, `--poe2-tooltip-title-padding`,
- * `--poe2-tooltip-title-white-space`.
+ * `--poe2-tooltip-title-white-space`, `--poe2-tooltip-line-white-space`.
  */
 
 import { buildTooltip } from '@poe2-toolkit/tooltip-core';
@@ -121,6 +121,41 @@ export function TooltipView({ tooltip, data, artUrl, children, className, pin, g
       {tooltip.panels && tooltip.panels.length > 0 && <Panels panels={tooltip.panels} data={data} artUrl={artUrl} />}
       {tooltip.border && <div aria-hidden className="poe2-tooltip__border" style={{ ...BORDER, borderImageSource: `url("${artUrl(tooltip.border)}")` }} />}
     </div>
+    </GemTooltips.Provider>
+  );
+}
+
+export interface TooltipTextProps {
+  /**
+   * The lines to draw, as tooltip-core reads the game's markup: `markupLines(text, colour, data)` (a mod's
+   * `statsMarkup` line in `TOOLTIP_COLOURS.itemMods`), or a tooltip's own lines.
+   */
+  lines: readonly Line[];
+  /** The colours the spans name, and the keyword popups a linked word opens. */
+  data: TooltipData;
+  /** The URL of an image a line holds (the game's inline icons) and of a popup's art, as for `TooltipView`. */
+  artUrl: (sprite: string) => string;
+  /** A linked gem's tooltip, as for `TooltipView`. */
+  gemTooltip?: (gem: GemLink) => GemPopup | null;
+  className?: string;
+}
+
+/**
+ * Lines of the game's text outside a tooltip: a list of mods, a stat line beside a picker. Drawn as a tooltip's body
+ * draws them, through the same CSS variables (the font, the colours, the underline), with no frame, header or
+ * background: each span in its colour, a linked word underlined and its popup open while the pointer or the focus is on
+ * it.
+ */
+export function TooltipText({ lines, data, artUrl, gemTooltip, className }: TooltipTextProps) {
+  const inherited = useContext(GemTooltips);
+
+  return (
+    <GemTooltips.Provider value={gemTooltip ?? inherited}>
+      <div className={className ? `poe2-tooltip-text ${className}` : 'poe2-tooltip-text'} style={TEXT}>
+        {lines.map((line, index) => (
+          <LineView key={index} line={line} data={data} artUrl={artUrl} />
+        ))}
+      </div>
     </GemTooltips.Provider>
   );
 }
@@ -592,9 +627,8 @@ function spanStyle(span: Span, data: TooltipData): CSSProperties {
   };
 }
 
-const ROOT: CSSProperties = {
-  position: 'relative',
-  background: 'var(--poe2-tooltip-background, rgba(0, 0, 0, 0.85))',
+/** The game's text, as a tooltip and a TooltipText set it. */
+const TEXT: CSSProperties = {
   fontFamily: 'var(--poe2-tooltip-font, serif)',
   // Unset, the size is inherited from the page, as for any element.
   fontSize: 'var(--poe2-tooltip-font-size)',
@@ -602,6 +636,12 @@ const ROOT: CSSProperties = {
   // Fontin's Italic, Bold and SmallCaps cuts have no glyph for the "ffi" ligature a browser sets by default: "Suffix"
   // would read "Su x". The game's text sets none.
   fontVariantLigatures: 'no-common-ligatures',
+};
+
+const ROOT: CSSProperties = {
+  ...TEXT,
+  position: 'relative',
+  background: 'var(--poe2-tooltip-background, rgba(0, 0, 0, 0.85))',
 };
 
 const ANOINTMENT_ITEM: CSSProperties = { position: 'relative', display: 'inline-flex' };
@@ -803,7 +843,8 @@ const BORDER: CSSProperties = {
 const INLINE_IMAGE: CSSProperties = { display: 'inline', height: '1em', width: 'auto', verticalAlign: '-0.1em' };
 
 /** A line keeps a line break in its text: a stat the game words over two lines. */
-const LINE: CSSProperties = { whiteSpace: 'pre-line' };
+/** A line keeps its own breaks; `--poe2-tooltip-line-white-space: nowrap` keeps each on one line (a list of mods). */
+const LINE: CSSProperties = { whiteSpace: 'var(--poe2-tooltip-line-white-space, pre-line)' as CSSProperties['whiteSpace'] };
 
 const BAND: CSSProperties = { backgroundSize: '100% 100%', backgroundRepeat: 'no-repeat' };
 

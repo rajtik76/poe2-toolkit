@@ -4,6 +4,17 @@ All notable changes to `@poe2-toolkit/tooltip-react` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `TooltipText` (#68): lines of the game's text outside a tooltip, a list of
+  mods or a stat line beside a picker. Draws `markupLines`' output as a
+  tooltip's body does, through the same CSS variables, with keyword and gem
+  popups, and no frame, header or background.
+- `--poe2-tooltip-line-white-space` (#68): `nowrap` keeps each line on one
+  line, for a list of mods. Unset, a line keeps its breaks and wraps as before.
+
 ## [0.5.0] - 2026-12-17
 
 ### Added

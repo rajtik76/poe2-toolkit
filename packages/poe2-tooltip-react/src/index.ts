@@ -1,7 +1,7 @@
 /** `@poe2-toolkit/tooltip-react`: draws what `@poe2-toolkit/tooltip-core` built. No layout of its own beyond the tooltip. */
 
-export { POPUP_CLOSE_DELAY, spanColour, TooltipView } from './TooltipView.js';
-export type { GemPopup, TooltipViewProps } from './TooltipView.js';
+export { POPUP_CLOSE_DELAY, spanColour, TooltipText, TooltipView } from './TooltipView.js';
+export type { GemPopup, TooltipTextProps, TooltipViewProps } from './TooltipView.js';
 export { clipBounds, EDGE_MARGIN } from './popupPlacement.js';
 export type { Bounds } from './popupPlacement.js';
 export { useTooltipPin } from './useTooltipPin.js';

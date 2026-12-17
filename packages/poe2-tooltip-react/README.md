@@ -186,6 +186,33 @@ has not loaded yet: it shows once the app gives it). Without `gemTooltip` the sk
 is only underlined. A popup's own lines use the `gemTooltip` of the tooltip it
 opens from.
 
+## The game's text outside a tooltip
+
+`TooltipText` draws lines of the game's text with no tooltip around them: a list
+of mods, a stat line beside a picker. The lines are what tooltip-core reads the
+game's markup into (`markupLines`), drawn as a tooltip's body draws them, through
+the same CSS variables: the font, each span's colour, a linked word underlined
+with its popup on hover or focus, a gem's tooltip through `gemTooltip`. No frame,
+header or background: the page's own shows behind it.
+
+```tsx
+import { markupLines, TOOLTIP_COLOURS } from '@poe2-toolkit/tooltip-core';
+import { TooltipText } from '@poe2-toolkit/tooltip-react';
+
+// A mod's lines as an item's tooltip writes them: mod-extractor's statsMarkup, in the mods' colour.
+const lines = mod.statsMarkup.flatMap((line) => markupLines(line, TOOLTIP_COLOURS.itemMods, tooltipData));
+
+<TooltipText lines={lines} data={tooltipData} artUrl={artUrl} className="mod-lines" />
+```
+
+| Prop | |
+| --- | --- |
+| `lines` | the lines to draw, `markupLines`' output or a tooltip's own |
+| `data` | the colours the spans name, and the keyword popups a linked word opens |
+| `artUrl` | the URL of an inline image's PNG and of a popup's art, as for `TooltipView` |
+| `gemTooltip` | a linked gem's tooltip, as for `TooltipView` |
+| `className` | added to the root's `poe2-tooltip-text` |
+
 ## Styling
 
 Every visual choice reads a CSS variable first, so an app restyles the tooltip
@@ -216,6 +243,7 @@ from its own stylesheet, without a prop:
 | `--poe2-tooltip-edge-background` | `rgba(0, 0, 0, 0.6)`, the box of a label at a line's edge: "Prefix" at the left, a mod's tier at the right |
 | `--poe2-tooltip-border-outset` | `13px`, how far a gem tooltip's frame (its shadow) reaches past the tooltip |
 | `--poe2-tooltip-title-white-space` | `pre-line`: a name too long for the tooltip's width breaks onto a second line, each line centred; `nowrap` keeps it on one line, as the game does (its tooltip grows as wide as the name) |
+| `--poe2-tooltip-line-white-space` | `pre-line`: a line keeps the breaks of its text and wraps at the tooltip's width; `nowrap` keeps each on one line, for a list of mods in `TooltipText` |
 | `--poe2-tooltip-title-padding` | `1.5em`, the room between a header's title and its caps, so a short name never touches their ornament |
 | `--poe2-tooltip-underline-offset` | `0.16em`, how far a linked word's underline is below the letters: on the game's tooltips about a quarter of a capital's height below the baseline, further than a browser's own |
 | `--poe2-tooltip-underline-thickness` | `0.08em`, the underline's thickness, two pixels of the game's text |

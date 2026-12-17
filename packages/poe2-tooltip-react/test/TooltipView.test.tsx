@@ -1,12 +1,12 @@
-import { buildTooltip } from '@poe2-toolkit/tooltip-core';
+import { buildTooltip, markupLines } from '@poe2-toolkit/tooltip-core';
 import type { GemLink, Tooltip, TooltipData } from '@poe2-toolkit/tooltip-core';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { spanColour, TooltipView } from '../src/index.js';
-import type { GemPopup } from '../src/index.js';
+import { spanColour, TooltipText, TooltipView } from '../src/index.js';
+import type { GemPopup, TooltipTextProps } from '../src/index.js';
 import { POPUP_CLOSE_DELAY } from '../src/TooltipView.js';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -263,7 +263,7 @@ describe('TooltipView for a gem', () => {
     const lines = [...host.querySelectorAll<HTMLElement>('.poe2-tooltip__section')[1]!.querySelectorAll<HTMLElement>('.poe2-tooltip__line')];
 
     expect(lines.map((element) => element.style.backgroundImage)).toEqual(['', 'url("/art/gem-band.png")', '']);
-    expect(lines[1]!.style.whiteSpace).toBe('pre-line');
+    expect(lines[1]!.style.whiteSpace).toBe('var(--poe2-tooltip-line-white-space, pre-line)');
   });
 });
 
@@ -692,3 +692,43 @@ describe("TooltipView's links to a gem", () => {
   });
 });
 
+
+describe('TooltipText', () => {
+  const text = (extra: Partial<TooltipTextProps> = {}) =>
+    act(() => root.render(<TooltipText lines={markupLines('+(10-14) to maximum [Hit|Hits]\n20% increased Damage', 'magic', DATA)} data={DATA} artUrl={artUrl} {...extra} />));
+
+  it("draws the lines in the game's text and colours, with no frame, header or background", () => {
+    text();
+
+    const drawn = q('.poe2-tooltip-text');
+
+    expect([...drawn.querySelectorAll('.poe2-tooltip__line')].map((each) => each.textContent)).toEqual(['+(10-14) to maximum Hits', '20% increased Damage']);
+    expect(drawn.style.fontFamily).toBe('var(--poe2-tooltip-font, serif)');
+    expect(drawn.style.background).toBe('');
+    expect(q('.poe2-tooltip')).toBeNull();
+    expect(q('.poe2-tooltip__line span[style]')!.style.color).toBe(spanColour('magic', DATA));
+  });
+
+  it("opens a linked word's popup on hover, as a tooltip does, and takes a class of the app's", () => {
+    text({ className: 'mod-lines' });
+
+    expect(q('.poe2-tooltip-text').className).toBe('poe2-tooltip-text mod-lines');
+    act(() => q('.poe2-tooltip__keyword').dispatchEvent(new MouseEvent('mouseover', { bubbles: true })));
+    expect(q('.poe2-tooltip__popup .poe2-tooltip__title').textContent).toBe('Hit Damage');
+  });
+
+  it("opens a linked gem's tooltip with the app's gem tooltips", () => {
+    act(() =>
+      root.render(
+        <TooltipText
+          lines={[[{ text: 'Level 5 Chaos Bolt', colour: 'magic', gem: { key: 'SkillGemChaosBolt', level: 5 } }]]}
+          data={DATA}
+          artUrl={artUrl}
+          gemTooltip={() => ({ tooltip: { ...NODE, title: [{ text: 'Chaos Bolt', colour: 'magic' }] }, artUrl })}
+        />,
+      ),
+    );
+    act(() => q('.poe2-tooltip__keyword').dispatchEvent(new MouseEvent('mouseover', { bubbles: true })));
+    expect(q('.poe2-tooltip__popup .poe2-tooltip__title').textContent).toBe('Chaos Bolt');
+  });
+});
