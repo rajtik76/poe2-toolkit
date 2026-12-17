@@ -8,6 +8,11 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `Rune.socketArtShown` and `DEFAULT_SOCKET_ART` (#63): what the game shows in
+  a socket holding the augment, every augment's: its `socketArt`, else its
+  kind's (a rune's, a soul core's, an idol's by its colour tag), seen in the
+  game; `null` for the four Carved idols. `GGPK_COLUMNS` reads
+  `BaseItemTypes.Tags`, `Tags.Id` and `SoulCoreTypes.Id` for it.
 - `Rune.socketArt` (#62): what the game draws in a socket holding the augment,
   a UIImages sprite name from `CustomSocketArt` (each element, the Abyss eyes,
   the Azmeri runes their own); `null` where the table has no row.

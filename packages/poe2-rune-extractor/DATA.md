@@ -373,6 +373,19 @@ the Azmeri, Wardic, Ritual and endgame runes. The 39 cores without a row are the
 idols, the ward and charging runes, the Emergent runes, a few Warding and
 Ancient runes and one soul core; no table says what the game draws for those.
 
+What it draws, seen in the game (`socketArtShown`, `DEFAULT_SOCKET_ART`):
+
+| Kind (`SoulCoreTypes.Id`) | Without a row | Seen |
+|---|---|---|
+| `Rune` (24) | `RuneSocketFilled`, the plain rune's | a Lesser Ward Rune in a body armour |
+| `Idol` with a colour tag (10) | `AzmeriSocketFilled` of its `BaseItemTypes.Tags` colour: `primal_idol` Primal, `sacred_idol` Sacred, `vivid_idol` Vivid, `wild_idol` Wild | an Idol of Kraityn (`vivid_idol`) in gloves, the plain Vivid art |
+| `SoulCore` (1) | `SoulCoresSocketFilled` | not seen: by likeness to the runes |
+| `Idol` tagged `rune`, the four Carved idols | not known | none found |
+
+Every idol with a row has the Azmeri art of its tag (a named idol the `Special`
+variant, a corrupted one `RitualSocketFilled`), which is the rule the tag
+default follows.
+
 ## Pitfalls
 
 - **The table name misleads.** `SoulCores` is every socketable, runes and idols

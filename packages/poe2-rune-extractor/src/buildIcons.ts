@@ -21,9 +21,9 @@ export async function buildRuneIcons(source: DdsSource, data: RuneData): Promise
 }
 
 /**
- * Decodes the art drawn in a socket holding each augment ({@link RuneData}'s `socketArt`, a UIImages sprite name) to PNGs
- * keyed by the name plus `.png`.
+ * Decodes the art drawn in a socket holding each augment ({@link RuneData}'s `socketArtShown`, which takes in every
+ * `socketArt`, a UIImages sprite name) to PNGs keyed by the name plus `.png`.
  */
 export async function buildSocketArtIcons(source: SpriteSource, data: RuneData): Promise<RuneIconsResult> {
-  return decodeSpriteIcons(source, Object.values(data).flatMap((rune) => (rune.socketArt ? [rune.socketArt] : [])));
+  return decodeSpriteIcons(source, Object.values(data).flatMap((rune) => (rune.socketArtShown ? [rune.socketArtShown] : [])));
 }

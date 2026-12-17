@@ -5,7 +5,7 @@ import { renderBlock, statIndexOf } from '@poe2-toolkit/ggpk/stat-descriptions';
 import { describe, expect, it } from 'vitest';
 
 import { buildRuneIcons, buildSocketArtIcons } from '../src/buildIcons';
-import { buildRuneDescriptions, buildRunes } from '../src/buildRunes';
+import { buildRuneDescriptions, buildRunes, DEFAULT_SOCKET_ART } from '../src/buildRunes';
 import { buildSocketIcons } from '../src/buildSockets';
 
 import { extractRunes } from '../src/index';
@@ -27,6 +27,9 @@ const TABLES: Record<string, TableRow[]> = {
     { Name: '[DNT-Unused] Rune of Chance', ItemVisualIdentity: null },
     { Name: 'Bare Rune', ItemVisualIdentity: 9, FlavourText: 1 },
     { Name: 'Odd Rune', ItemVisualIdentity: null },
+    // Idols with no socket art of their own: one with its colour tag, one with none (a tag with no id is skipped).
+    { Name: 'Vivid Idol', Tags: [0, 1] },
+    { Name: 'Carved Idol', Tags: [0, 2] },
   ],
   ItemVisualIdentity: [
     { DDSFile: 'Art/2DItems/SoulCores/iron.dds' },
@@ -46,9 +49,12 @@ const TABLES: Record<string, TableRow[]> = {
     // No stat rows, no level, and art that does not resolve.
     { BaseItemType: 6 },
     { BaseItemType: 7 },
+    { BaseItemType: 8, Type: 2 },
+    { BaseItemType: 9, Type: 2 },
   ],
   FlavourText: [{ Text: 'It reached out a long, horrific limb,\r\nand touched it. ' }, { Text: '' }],
-  SoulCoreTypes: [{ Name: '[SoulCore|Soul Core]' }, { Name: 'Rune' }],
+  SoulCoreTypes: [{ Id: 'SoulCore', Name: '[SoulCore|Soul Core]' }, { Id: 'Rune', Name: 'Rune' }, { Id: 'Idol', Name: '[Idol]' }],
+  Tags: [{ Id: 'idol' }, { Id: 'vivid_idol' }, {}],
   SoulCoreLimits: [
     { Id: 'GenericLimit1', Limit: 1, Text: '' },
     // No Id: an empty one.
@@ -154,6 +160,7 @@ describe('buildRunes', () => {
       slotIds: { 'All Equipment': 'All' },
       icon: 'Art/2DItems/SoulCores/iron.dds',
       socketArt: 'Art/2DArt/UIImages/InGame/SoulCoresSocketFilled',
+      socketArtShown: 'Art/2DArt/UIImages/InGame/SoulCoresSocketFilled',
       type: 'Soul Core',
       typeMarkup: '[SoulCore|Soul Core]',
       limit: { id: 'GenericLimit1', shared: false, count: 1, label: '1' },
@@ -167,6 +174,19 @@ describe('buildRunes', () => {
       canSocketInJewellery: true,
       canSocketInCorruptedSanctified: true,
     });
+  });
+
+  it("shows in a socket its own art, else its kind's: a rune's, a soul core's, an idol's by its colour tag, or none", async () => {
+    const runes = await buildRunes(fakeSource());
+    const shown = (name: string) => runes[name]?.socketArtShown;
+
+    expect(shown('Iron Soul Core')).toBe('Art/2DArt/UIImages/InGame/SoulCoresSocketFilled');
+    // Its row has no art: the soul core's.
+    expect([runes['Body Soul Core']?.socketArt, shown('Body Soul Core')]).toEqual([null, DEFAULT_SOCKET_ART.SoulCore]);
+    expect(shown('Dual Soul Core')).toBe(DEFAULT_SOCKET_ART.Rune);
+    expect(shown('Vivid Idol')).toBe(DEFAULT_SOCKET_ART.vivid_idol);
+    // No kind, or an idol of no colour tag: none.
+    expect([shown('Bare Rune'), shown('Carved Idol')]).toEqual([null, null]);
   });
 
   it("labels a slot with no display by its category id, and in the game's lines by its item classes, in description order, with bonded effects and no type", async () => {
@@ -186,6 +206,7 @@ describe('buildRunes', () => {
       slotIds: { Helmets: 'Helmet' },
       icon: null,
       socketArt: null,
+      socketArtShown: null,
       type: null,
       limit: null,
       stackSize: 1,
@@ -330,7 +351,8 @@ describe('buildRuneIcons', () => {
     const { icons, report } = await buildSocketArtIcons(source, await buildRunes(source));
 
     expect(Object.keys(icons)).toEqual(['Art/2DArt/UIImages/InGame/SoulCoresSocketFilled.png']);
-    expect(report).toEqual({ packed: 1, missing: 0 });
+    // The rune's and the vivid idol's defaults have no image here; the soul core's is decoded once.
+    expect(report).toEqual({ packed: 1, missing: 2 });
   });
 });
 
@@ -376,8 +398,8 @@ describe('extractRunes', () => {
 
     expect(Object.keys(bundle.data)).toContain('Iron Soul Core');
     expect(Object.keys(bundle.icons.icons)).toContain('ui/rune-socket.png');
-    // 1 rune icon + 3 socket textures; body.dds and the iron core's socket art still miss (Dual core has no icon).
-    expect(bundle.icons.report).toEqual({ packed: 4, missing: 2 });
+    // 1 rune icon + 3 socket textures; body.dds and the three socket arts shown still miss (Dual core has no icon).
+    expect(bundle.icons.report).toEqual({ packed: 4, missing: 4 });
     expect(bundle.descriptions.stats).toHaveProperty('additional_dexterity');
   });
 });

@@ -74,6 +74,14 @@ export interface Rune {
    * charging runes, some others): no table names what the game draws for those.
    */
   socketArt: string | null;
+  /**
+   * What the game shows in a socket holding the augment, over the empty socket: `socketArt`, else the art of its kind
+   * ({@link DEFAULT_SOCKET_ART}): a rune's `RuneSocketFilled`, a soul core's `SoulCoresSocketFilled`, an idol's Azmeri art
+   * of its colour (its `primal_idol`, `sacred_idol`, `vivid_idol` or `wild_idol` tag). `null` where neither says: the
+   * four Carved idols, tagged `rune`. No table holds the defaults; they are the game's, seen in it (a Lesser Ward Rune, an
+   * Idol of Kraityn), the soul core's by likeness.
+   */
+  socketArtShown: string | null;
   /** The augment's kind as the player reads it, `SoulCoreTypes.Name`: "Rune", "Soul Core", "Idol", ... */
   type: string | null;
   /** `type` as the game writes it, keyword link kept (`[SoulCore|Soul Core]`); only when it carries one. */
@@ -115,6 +123,31 @@ export interface RuneSlotStats {
 
 export type RuneData = Record<string, Rune>;
 
+const IN_GAME = 'Art/2DArt/UIImages/InGame/';
+
+/**
+ * What the game shows in a socket holding an augment `CustomSocketArt` has no row for, as UIImages sprite names: by the
+ * augment's kind (`SoulCoreTypes.Id`), an idol by its colour tag. Seen in the game: a Lesser Ward Rune shows the rune's,
+ * an Idol of Kraityn (`vivid_idol`) the vivid Azmeri art; every idol with a row has the Azmeri art of its tag. The soul
+ * core's is by likeness: one soul core has no row.
+ */
+export const DEFAULT_SOCKET_ART = {
+  Rune: `${IN_GAME}RuneSocketFilled`,
+  SoulCore: `${IN_GAME}SoulCoresSocketFilled`,
+  primal_idol: `${IN_GAME}AzmeriSocketFilledPrimal`,
+  sacred_idol: `${IN_GAME}AzmeriSocketFilledSacred`,
+  vivid_idol: `${IN_GAME}AzmeriSocketFilledVivid`,
+  wild_idol: `${IN_GAME}AzmeriSocketFilledWild`,
+} as const;
+
+/** The default art of an augment's kind, an idol's by its colour tag; `null` for one neither names. */
+function defaultSocketArt(kind: string | undefined, tags: readonly string[]): string | null {
+  const defaults: Readonly<Record<string, string>> = DEFAULT_SOCKET_ART;
+  const key = kind === 'Idol' ? tags.find((tag) => Object.hasOwn(defaults, tag)) : kind;
+
+  return key !== undefined && Object.hasOwn(defaults, key) ? defaults[key]! : null;
+}
+
 const STAT_DESCRIPTIONS_PATH = 'data/statdescriptions/stat_descriptions.csd';
 
 interface SoulCoreRow {
@@ -139,11 +172,12 @@ interface SoulCoreStatRow {
 }
 interface SoulCoreStatCategoryRow { Id?: string; Display?: string; TargetItemClasses?: number[]; ItemClassFlag?: number }
 interface ItemClassRow { Id?: string; Name?: string }
-interface SoulCoreTypeRow { Name?: string }
+interface SoulCoreTypeRow { Id?: string; Name?: string }
 interface SoulCoreLimitRow { Id?: string; Limit: number; Text: string }
 interface ClientStringRow { Text?: string }
 interface CurrencyItemRow { BaseItemType?: number | null; StackSize?: number; Description?: string }
-interface BaseItemTypeRow { Name?: string; ItemVisualIdentity?: number | null; FlavourText?: number | null }
+interface BaseItemTypeRow { Name?: string; ItemVisualIdentity?: number | null; FlavourText?: number | null; Tags?: number[] }
+interface TagRow { Id?: string }
 interface FlavourTextRow { Text?: string }
 interface CustomSocketArtRow { BaseItemType?: number | null; Art?: string }
 interface ItemVisualIdentityRow { DDSFile?: string }
@@ -240,6 +274,7 @@ export async function buildRunes(source: GgpkSource): Promise<RuneData> {
   const ClientStrings2 = (await source.table('ClientStrings2')) as ClientStringRow[];
   const CurrencyItems = (await source.table('CurrencyItems')) as CurrencyItemRow[];
   const BaseItemTypes = (await source.table('BaseItemTypes')) as BaseItemTypeRow[];
+  const Tags = (await source.table('Tags')) as TagRow[];
   const ItemVisualIdentity = (await source.table('ItemVisualIdentity')) as ItemVisualIdentityRow[];
   const Stats = (await source.table('Stats')) as StatRow[];
   const FlavourText = (await source.table('FlavourText')) as FlavourTextRow[];
@@ -368,6 +403,9 @@ export async function buildRunes(source: GgpkSource): Promise<RuneData> {
       slotIds,
       icon: ivi != null ? ItemVisualIdentity[ivi]?.DDSFile ?? null : null,
       socketArt: socketArtByBase.get(core.BaseItemType!) ?? null,
+      socketArtShown:
+        socketArtByBase.get(core.BaseItemType!) ??
+        defaultSocketArt(core.Type != null ? SoulCoreTypes[core.Type]?.Id : undefined, (base.Tags ?? []).flatMap((tag) => Tags[tag]?.Id ?? [])),
       ...marked('type', core.Type != null ? SoulCoreTypes[core.Type]?.Name : undefined),
       limit: runeLimit(core.Limit != null ? SoulCoreLimits[core.Limit] : undefined),
       stackSize: currency?.StackSize ?? null,

@@ -132,7 +132,17 @@ The rest of this section is the shape and the rules the types alone don't tell y
   (`Art/2DArt/UIImages/InGame/RuneSocketFilledFire`), each augment its own
   (fire, cold, Abyss, Azmeri runes). `null` for an augment the table has no row
   for (idols, the ward and charging runes, a few others): no table names what
-  the game draws for those. `buildSocketArtIcons` decodes it to the name plus `.png`.
+  the game draws for those.
+- **`socketArtShown`** is what the game shows in the socket, every augment's:
+  its `socketArt`, else the art of its kind (`DEFAULT_SOCKET_ART`): a rune's
+  `RuneSocketFilled`, a soul core's `SoulCoresSocketFilled`, an idol's Azmeri
+  art of its colour tag (`primal_idol`, `sacred_idol`, `vivid_idol`,
+  `wild_idol`). No table holds these defaults; they were seen in the game (a
+  Lesser Ward Rune shows the rune's, an Idol of Kraityn the vivid Azmeri art,
+  and every idol with a row has the Azmeri art of its tag), the soul core's by
+  likeness (one soul core has no row). `null` for the four Carved idols, tagged
+  `rune` with no colour: what the game shows for them is not known.
+  `buildSocketArtIcons` decodes it to the name plus `.png`.
 - **`effectsMarkup`** and **`bondedMarkup`** are the lines as the game's own
   tooltip writes them: keyword links kept (`All Equipment: +6 to
   [Dexterity|Dexterity]`, the slot's links too), and the slot named as the game
@@ -283,11 +293,11 @@ they join is mapped in
 `SoulCoreStatCategories` (`Id`, `Display`, `TargetItemClasses`, and
 `ItemClassFlag`, which dat-schema leaves unnamed and `@poe2-toolkit/ggpk`
 1.12 names), `ItemClasses`
-(`Id`, `Name`), `SoulCoreTypes` (`Name`),
+(`Id`, `Name`), `SoulCoreTypes` (`Id`, `Name`),
 `SoulCoreLimits` (`Limit`, `Text`), `ClientStrings2` (`Text`), `CurrencyItems`
 (`BaseItemType`, `StackSize`, `Description`), `BaseItemTypes` (`Name`,
-`ItemVisualIdentity`, `FlavourText`), `FlavourText` (`Text`), `ItemVisualIdentity`
-(`DDSFile`), `CustomSocketArt` (`BaseItemType`, `Art`) and `Stats` (`Id`) are
+`ItemVisualIdentity`, `FlavourText`, `Tags`), `FlavourText` (`Text`), `ItemVisualIdentity`
+(`DDSFile`), `CustomSocketArt` (`BaseItemType`, `Art`), `Tags` (`Id`) and `Stats` (`Id`) are
 required - a source whose `tablesDir` lacks one will throw reading the
 missing table file. `GGPK_COLUMNS` lists these tables with the columns the
 extractor reads: give it to `@poe2-toolkit/ggpk`'s `exportTables`.

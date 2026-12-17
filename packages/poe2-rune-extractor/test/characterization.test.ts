@@ -33,6 +33,7 @@ function available(): boolean {
 /** Fields newer than the golden data, compared on their own: what the augment tooltip reads besides the effects. */
 const NEWER = new Set([
   'socketArt',
+  'socketArtShown',
   'slotFlags',
   'canSocketInUniqueItems',
   'canSocketInJewellery',
@@ -135,6 +136,19 @@ describe.skipIf(!available())('runes 1:1 against the deployed golden', () => {
     expect(built["Amanamu's Gaze"]?.socketArt).toBe('Art/2DArt/UIImages/InGame/AbyssSocketFilledAmanamu');
     // The table has no row for an idol.
     expect(built['Idol of Silk']?.socketArt).toBeNull();
+  });
+
+  it("shows the art of its kind where the table has no row: as the game shows a Lesser Ward Rune and an Idol of Kraityn", () => {
+    expect(built['Lesser Ward Rune']?.socketArtShown).toBe('Art/2DArt/UIImages/InGame/RuneSocketFilled');
+    expect(built['Idol of Kraityn']?.socketArtShown).toBe('Art/2DArt/UIImages/InGame/AzmeriSocketFilledVivid');
+    expect(built['Iron Rune']?.socketArtShown).toBe(built['Iron Rune']?.socketArt);
+    // The four Carved idols are tagged rune, with no colour: none.
+    expect(Object.entries(built).filter(([, rune]) => rune.socketArtShown === null).map(([name]) => name).sort()).toEqual([
+      'Carved Cunning',
+      'Carved Majesty',
+      'Carved Mischief',
+      'Carved Tenacity',
+    ]);
   });
 
   it("says where an augment goes: the Aldur runes in no unique, a rune of an ordinary kind anywhere", () => {

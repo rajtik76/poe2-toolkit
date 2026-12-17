@@ -16,6 +16,7 @@ export const GGPK_TABLES = [
   'SoulCoreStats',
   'SoulCoreTypes',
   'Stats',
+  'Tags',
 ] as const;
 
 /**
@@ -24,7 +25,7 @@ export const GGPK_TABLES = [
  * step with the list above and the code.
  */
 export const GGPK_COLUMNS: readonly { name: string; columns: readonly string[] }[] = [
-  { name: 'BaseItemTypes', columns: ['Id', 'Name', 'ItemVisualIdentity', 'FlavourText'] },
+  { name: 'BaseItemTypes', columns: ['Id', 'Name', 'ItemVisualIdentity', 'FlavourText', 'Tags'] },
   { name: 'ClientStrings2', columns: ['Id', 'Text'] },
   { name: 'CurrencyItems', columns: ['BaseItemType', 'StackSize', 'Description'] },
   { name: 'CustomSocketArt', columns: ['BaseItemType', 'Art'] },
@@ -61,4 +62,5 @@ export const GGPK_COLUMNS: readonly { name: string; columns: readonly string[] }
   },
   { name: 'SoulCoreTypes', columns: ['Id', 'Name'] },
   { name: 'Stats', columns: ['Id'] },
+  { name: 'Tags', columns: ['Id'] },
 ];
