@@ -207,6 +207,7 @@ and every extractor CLI takes `--patch latest`.
 | [`@poe2-toolkit/tree-react`](./packages/poe2-tree-react) | React renderer that draws what the core computed and owns pan/zoom/interaction. | Ready |
 | [`@poe2-toolkit/item-extractor`](./packages/poe2-item-extractor) | Builds item data and icons from a GGPK source: bases and uniques, their implicits, flask values, the skills they grant, their gear slot, sockets and quality. | Ready |
 | [`@poe2-toolkit/paperdoll-extractor`](./packages/poe2-paperdoll-extractor) | Builds the equipment panel (the paper doll) and its art from a GGPK source: where each slot sits, the flask and charm frames, the weapon set tabs. | Ready |
+| [`@poe2-toolkit/paperdoll-core`](./packages/poe2-paperdoll-core) | The paper doll as a scene any view draws: each item's art in its slot, its rune sockets with each rune's own art, the weapon set shown, the charm slots the belt opens. No DOM. | Ready |
 | [`@poe2-toolkit/item-core`](./packages/poe2-item-core) | An item as a player has it, its sockets and the augments in them: which rune, soul core or idol goes in which item, by the game's data. No dependencies. | Sockets |
 | [`@poe2-toolkit/gem-extractor`](./packages/poe2-gem-extractor) | Builds gem data and icons from a GGPK source. | Ready |
 | [`@poe2-toolkit/rune-extractor`](./packages/poe2-rune-extractor) | Builds rune / soul-core data and icons from a GGPK source. | Ready |

@@ -20,6 +20,7 @@ export const ORDER = [
   'poe2-tooltip-react', // -> tooltip-core
   'poe2-item-core', // no internal deps
   'poe2-paperdoll-extractor', // -> ggpk
+  'poe2-paperdoll-core', // -> item-core
 ];
 
 // `--package ggpk` or `all`/nothing; an unknown name throws before anything runs.

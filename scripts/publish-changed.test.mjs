@@ -95,9 +95,10 @@ test('publishes directly in dependency order and skips existing versions', (t) =
     './packages/poe2-tooltip-react',
     './packages/poe2-item-core',
     './packages/poe2-paperdoll-extractor',
+    './packages/poe2-paperdoll-core',
   ]);
   assert.ok(result.publishes.every(call => call.includes('public') && call.includes('https://registry.npmjs.org')));
-  assert.match(result.stdout, /Published 12 package\(s\)/);
+  assert.match(result.stdout, /Published 13 package\(s\)/);
 });
 
 test('npm 12 version arrays skip already published versions', (t) => {
@@ -206,8 +207,8 @@ test('--pending lists the unpublished versions and publishes nothing', (t) => {
   const result = runRelease(t, { published: ['tree-react', 'item-extractor'] }, ['--pending']);
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.publishes.length, 0);
-  assert.equal(result.stdout.match(/^pending /gm).length, 12);
-  assert.match(result.stdout, /12 package\(s\) to publish/);
+  assert.equal(result.stdout.match(/^pending /gm).length, 13);
+  assert.match(result.stdout, /13 package\(s\) to publish/);
 });
 
 test('--pending sets the GitHub Actions output', (t) => {
