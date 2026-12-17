@@ -45,6 +45,19 @@ This toolkit fills that gap as **libraries, not an app**:
 - **Typed and tested.** Real TypeScript types and golden / characterization tests
   against the live format, published to npm under semver.
 
+## Scope: the live game only
+
+The toolkit follows the version of Path of Exile 2 that is live now. It reads
+whatever the current patch holds and is tested against it, and nothing else:
+
+- **No older patches.** GGG's patch server keeps only the live one, so there is
+  nothing older to extract or test against.
+- **No mechanics the game has dropped.** When a league ends and its mechanic
+  leaves the game, the toolkit does not keep it alive: no handling for data the
+  live patch no longer has, no archive of what it used to give.
+- **A release fits the patch it was tested on.** An older release may still read
+  a newer patch, but only the latest is kept up with the game.
+
 ## Quick start
 
 Two steps: pull the tree data out of the patch server once, then render it.

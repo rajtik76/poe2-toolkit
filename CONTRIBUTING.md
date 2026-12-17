@@ -13,6 +13,12 @@ A pull request that commits extracted output, however small or convenient,
 cannot be merged. `.ggpk-extract/` and `.golden-fixtures/` are gitignored for
 this reason.
 
+## Only the live game
+
+The toolkit follows the live version of the game and nothing older (see
+[Scope](README.md#scope-the-live-game-only)). A change that keeps a mechanic the
+game has dropped, or that reads an older patch, will not be merged.
+
 ## Getting set up
 
 Node 22 or newer. The packages are ESM only.
