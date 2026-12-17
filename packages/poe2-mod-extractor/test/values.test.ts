@@ -22,6 +22,10 @@ const index = buildStatIndex(
     '\t1 critical_strike_chance_+%',
     '\t1',
     '\t\t# "{0}% increased Critical Hit Chance" divide_by_one_hundred_0dp 1',
+    'description',
+    '\t1 thing_count',
+    '\t1',
+    '\t\t# "{0} Things" times_one_point_five 1',
   ].join('\n'),
 );
 
@@ -42,6 +46,8 @@ describe('rawModValues', () => {
   });
 
   it('takes the lowest of the values a rounding handler shows alike', () => {
+    // 5 x 1.5 is 7.5, printed "8" under the integer format; 6 x 1.5 shows 9.
+    expect(rawModValues(index, mod(['thing_count', 1, 10]), [8])).toEqual([5]);
     expect(rawModValues(index, mod(['critical_strike_chance_+%', 100, 3000]), [10])).toEqual([950]);
   });
 

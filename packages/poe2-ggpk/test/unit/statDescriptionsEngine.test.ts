@@ -686,6 +686,13 @@ describe('shownValues', () => {
     expect(shownValues(index, ['curse_duration_+%'], [20])).toEqual([20]);
   });
 
+  it('gives a value as the line prints it: a fraction under the integer format rounded', () => {
+    const scaled = buildStatIndex(['description', '\t1 thing_count', '\t1', '\t\t# "{0} Things" times_one_point_five 1'].join('\n'));
+
+    expect(shownValues(scaled, ['thing_count'], [5])).toEqual([8]);
+    expect(renderBlock(scaled, ['thing_count'], [5]).lines).toEqual(['8 Things']);
+  });
+
   it('gives null for a stat no line shows: none describes it, or its value picks none', () => {
     expect(shownValues(index, ['nowhere', 'maximum_life'], [1, 0])).toEqual([null, null]);
   });

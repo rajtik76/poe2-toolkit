@@ -697,8 +697,11 @@ export function shownValues(index: StatIndex | StatIndex[], statIds: string[], v
       const values = applyHandlers(rawValues, variant.handlers);
 
       record.statIds.forEach((id, i) => {
-        shown.set(id, values[i]!.value);
-        shown.set(id.replace(/^base_/, ''), values[i]!.value);
+        // As printed: a fraction under the integer format reads rounded, as the line shows it ("8" for 7.5).
+        const printed = Number(formatValue(values[i]!));
+
+        shown.set(id, printed);
+        shown.set(id.replace(/^base_/, ''), printed);
       });
     }
   });
