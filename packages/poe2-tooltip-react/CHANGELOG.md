@@ -4,7 +4,7 @@ All notable changes to `@poe2-toolkit/tooltip-react` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.5.0] - 2026-12-17
 
 ### Added
 
@@ -25,6 +25,11 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 - A header's title that breaks onto a second line is centred, each line under
   the other: it was set at the left (#63).
+
+### Changed
+
+- Needs `@poe2-toolkit/tooltip-core` ^0.7.0: the pin draws its 4K sprites
+  (`art.pin.pin4k`, `close4k`).
 
 ## [0.4.0] - 2026-12-16
 

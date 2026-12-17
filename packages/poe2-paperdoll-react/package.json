@@ -40,7 +40,7 @@
   },
   "dependencies": {
     "@poe2-toolkit/paperdoll-core": "^0.1.0",
-    "@poe2-toolkit/tooltip-core": "^0.6.0",
+    "@poe2-toolkit/tooltip-core": "^0.7.0",
     "@poe2-toolkit/tooltip-react": "^0.5.0"
   },
   "peerDependencies": {

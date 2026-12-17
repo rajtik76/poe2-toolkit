@@ -1,6 +1,6 @@
 {
   "name": "@poe2-toolkit/tooltip-extractor",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "Builds what @poe2-toolkit/tooltip-core draws Path of Exile 2 tooltips from: the game's text colours, keyword popups and tooltip art, from the official GGPK / patch server. Code only - ships no game data or art.",
   "keywords": [
     "path-of-exile",
