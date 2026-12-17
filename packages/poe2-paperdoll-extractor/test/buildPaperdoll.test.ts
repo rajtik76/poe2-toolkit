@@ -80,18 +80,19 @@ describe('buildPaperdoll', () => {
       id: 'LifeFlask',
       inventoryType: 'Flask',
       itemClasses: ['LifeFlask'],
-      x: 257,
-      y: 587,
+      // Centred on the inside of the frame's border (22, 7, 76 x 152 in its art), not on the art.
+      x: 253,
+      y: 582,
       width: 78,
       height: 156,
       cells: { width: 1, height: 2 },
       source: 'measured',
     });
-    expect(slot('ManaFlask')).toMatchObject({ itemClasses: ['ManaFlask'], x: 644, y: 587 });
+    expect(slot('ManaFlask')).toMatchObject({ itemClasses: ['ManaFlask'], x: 640, y: 582 });
     expect(['Charm1', 'Charm2', 'Charm3'].map((id) => [slot(id).x, slot(id).y, slot(id).itemClasses])).toEqual([
-      [372, 622, ['UtilityFlask']],
-      [450, 622, ['UtilityFlask']],
-      [528, 622, ['UtilityFlask']],
+      [367, 618, ['UtilityFlask']],
+      [445, 618, ['UtilityFlask']],
+      [523, 618, ['UtilityFlask']],
     ]);
     expect(slot('Charm1').locked?.image).toBe(`${UI}InventoryPanel/InventoryPanelCharmBlocker.dds`);
     expect(data.pieces.map(({ id, x, y, width, height }) => [id, x, y, width, height])).toEqual([

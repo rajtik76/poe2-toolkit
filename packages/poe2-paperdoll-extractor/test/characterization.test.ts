@@ -28,12 +28,8 @@ describe.skipIf(!available())('the paper doll against the golden', () => {
     built = await buildPaperdoll(await createCdnSource({ patch, tablesDir: TABLES_DIR, cacheDir: join(EXTRACT, '.cache') }));
   });
 
-  // Newer than the golden data, compared on its own.
   it('reproduces it exactly', () => {
-    const older: Partial<PaperdollData> = { ...built };
-
-    delete older.sockets;
-    expect(older).toEqual(JSON.parse(readFileSync(GOLDEN, 'utf8')));
+    expect(built).toEqual(JSON.parse(readFileSync(GOLDEN, 'utf8')));
   });
 
   it("draws the sockets with the game's empty socket sprite, at its size", () => {

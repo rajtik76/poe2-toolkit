@@ -123,6 +123,8 @@ const BACKGROUND = art('InventoryPanel/InventoryPanelUpperBackground');
  * (0.9 of the reference), each piece at its least difference, to a pixel. `layoutOffset` is where the layout table's
  * coordinates fall on the art (they count from a panel origin 1 px right of and 74 px above it); the rest are boxes on
  * the art. The mana flask's is the life flask's mirrored about the panel's middle, which its frame's art matches.
+ * The flasks and the charms are centred on the inside of their frame's border (`flaskInside`, `charmsInside`, found
+ * in the frames' art), as the game's flasks are on the screenshot.
  * `sockets` from the sockets of a crossbow, a body armour and a helmet: the ring sprite drawn at its size, one cell from
  * one socket's centre to the next, the row's centre 2 px left of and 5 px above the art's (to a pixel of the shot).
  */
@@ -131,6 +133,10 @@ export const MEASURED = {
   lifeFlask: { x: 232, y: 577, width: 128, height: 176 },
   manaFlask: { x: 619, y: 577, width: 128, height: 176 },
   charms: { x: 361, y: 613, width: 256, height: 96 },
+  // The inside of a frame's border in its art, where the slot sits: the art has an ornament on one side and a
+  // transparent margin on the other, so its middle is not the frame's. The same in both flask frames.
+  flaskInside: { x: 22, y: 7, width: 76, height: 152 },
+  charmsInside: { x: 7, y: 7, width: 232, height: 74 },
   tabs: { weapon: [131, 179], offhand: [743, 790], y: 48, width: 56, height: 48 },
   otherSet: { weapon: 8, offhand: 867, y: 73, width: 84, height: 140 },
   sockets: { pitch: 78, offset: { x: -2, y: -5 } },
@@ -161,6 +167,11 @@ function inventoryTypeOf(id: string): string {
 /** A box of `width` x `height` cells centred in `frame`. */
 function centred(frame: PaperdollBox, width: number, height: number): PaperdollBox {
   return { x: frame.x + (frame.width - width) / 2, y: frame.y + (frame.height - height) / 2, width, height };
+}
+
+/** The inside of a frame's border on the panel: `inner` is where it is in the frame's art. */
+function inside(frame: PaperdollBox, inner: PaperdollBox): PaperdollBox {
+  return { ...inner, x: frame.x + inner.x, y: frame.y + inner.y };
 }
 
 /** The ten equipment slots of the layout table, set 1, and the second weapon set's at set 1's places. */
@@ -203,11 +214,11 @@ function beltSlots(cell: number): { slots: PaperdollSlot[]; pieces: PaperdollPie
     id,
     inventoryType: 'Flask',
     itemClasses: [itemClass],
-    ...centred(MEASURED[frame], cell, 2 * cell),
+    ...centred(inside(MEASURED[frame], MEASURED.flaskInside), cell, 2 * cell),
     cells: { width: 1, height: 2 },
     source: 'measured',
   }));
-  const row = centred(MEASURED.charms, CHARMS * cell, cell);
+  const row = centred(inside(MEASURED.charms, MEASURED.charmsInside), CHARMS * cell, cell);
   const locked = art('InventoryPanel/InventoryPanelCharmBlocker');
   const charms = Array.from({ length: CHARMS }, (_, index): PaperdollSlot => ({
     id: `Charm${index + 1}`,

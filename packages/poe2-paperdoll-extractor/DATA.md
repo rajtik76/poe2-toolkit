@@ -107,8 +107,19 @@ place on the art is its place on the screenshot less that, over 0.9:
 | set tabs over the off hand | 743 and 790, 48 | sharp |
 | other set's small slots | 8 and 867, 73 | sharp; not mirrored, as the art is not |
 
-A flask's slot (1 x 2 cells) and the charms' (3 x 1) are centred in their
-frames.
+A flask's slot (1 x 2 cells) and the charms' (3 x 1) are centred on the
+inside of their frame's border, not on the frame's art: the art carries an
+ornament on one side and a transparent margin on the other. The inside, from
+each column's and row's brightness in the art (the border is bright, the
+inside dark):
+
+| Frame art | size | inside the border | its middle |
+|---|---|---|---|
+| `InventoryPanelPotionLifeLeft`, `...ManaRight` | 128 x 176 | 22, 7, 76 x 152 | 60, 83 (the art's is 64, 88) |
+| `InventoryPanelCharmSlots3x1` | 256 x 96 | 7, 7, 232 x 74 | 123, 44 (the art's is 128, 48) |
+
+The life flask's middle falls at 292 on the panel, where the game's flask is
+on the screenshot (292); the mana flask's at 679 (the screenshot's 677).
 
 ### Sockets
 
