@@ -22,7 +22,8 @@ COPY scripts/golden-fixtures scripts/golden-fixtures
 COPY apps/explorer/package.json apps/explorer/package.json
 COPY apps/explorer/scripts apps/explorer/scripts
 
-RUN npm ci --no-audit --no-fund
+# npm never gives up on a stalled registry connection: one hung a build for an hour, so a stall fails it instead.
+RUN timeout 600 npm ci --no-audit --no-fund
 
 # Only the packages the sheets need: the extractors and the patch-version client run from their dist/, mod-extractor's
 # for tooltip-core, which imports its rolls. npm ci links a workspace bin only when its target exists, so the bins are
