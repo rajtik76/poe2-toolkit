@@ -69,7 +69,7 @@ const DATA: PaperdollCoreData = {
     // A unique: its own art, its base's size and slot.
     'Crown of Eyes': base(null, null, null, { classFlags: null, icon: 'Crown.dds' }),
   },
-  augments: { 'Fire Rune': { socketArt: 'RuneSocketFilledFire' }, 'Idol of Silk': { socketArt: null } },
+  augments: { 'Fire Rune': { socketArt: 'RuneSocketFilledFire', icon: 'FireRune.dds' }, 'Idol of Silk': { socketArt: null, icon: 'Silk.dds' } },
   mods: {
     FlaskLife: { rolls: [{ stat: 'flask_life_recovery_+%', min: 10, max: 20 }] },
     CharmSlots3: { rolls: [{ stat: 'local_charm_slots', min: 1, max: 3 }] },
@@ -98,13 +98,13 @@ describe('buildScene', () => {
 
     expect(hat).toMatchObject({ image: 'Hat.dds', x: 408, y: 62, width: 156, height: 156 });
     // The ring at its size, its centre the art's moved by the offset: (486 - 2, 140 - 5).
-    expect(hat.sockets).toEqual([{ x: 453, y: 104, width: 62, height: 62, ring: 'Ring', augment: 'Fire Rune', art: 'RuneSocketFilledFire' }]);
+    expect(hat.sockets).toEqual([{ x: 453, y: 104, width: 62, height: 62, ring: 'Ring', augment: 'Fire Rune', art: 'RuneSocketFilledFire', icon: 'FireRune.dds' }]);
 
     // Two sockets, a cell apart about the row's centre (178, 233); the empty one and the idol show no art over the ring.
     const bow = slotOf(scene.slots, 'Weapon1').item!;
-    expect(bow.sockets.map(({ x, y, augment, art: over }) => [x, y, augment, over])).toEqual([
-      [108, 202, null, null],
-      [186, 202, 'Idol of Silk', null],
+    expect(bow.sockets.map(({ x, y, augment, art: over, icon }) => [x, y, augment, over, icon])).toEqual([
+      [108, 202, null, null, null],
+      [186, 202, 'Idol of Silk', null, 'Silk.dds'],
     ]);
 
     // A one-hand weapon in the off hand: 1x3 cells, centred in the 2x4 slot.
@@ -126,6 +126,12 @@ describe('buildScene', () => {
       [450, 122, 31, 31],
       [489, 122, 31, 31],
     ]);
+  });
+
+  it('draws an augment the data does not have as its ring alone', () => {
+    const hat = slotOf(buildScene(DATA, { Helm1: item('Iron Hat', ['Nothing']) }).slots, 'Helm1').item!;
+
+    expect(hat.sockets[0]).toMatchObject({ augment: 'Nothing', art: null, icon: null });
   });
 
   it('draws an item of no size of its own in one cell', () => {

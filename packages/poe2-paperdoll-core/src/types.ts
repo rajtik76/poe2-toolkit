@@ -91,6 +91,8 @@ export interface DollItem {
 export interface DollAugment {
   /** What a socket holding it shows over the ring, a UIImages sprite name; `null` where the game's data names none. */
   socketArt: string | null;
+  /** Its own art, a DDS path. */
+  icon: string | null;
 }
 
 /** A mod, as mod-extractor gives it under its key: the range of each stat it rolls. */
@@ -126,6 +128,11 @@ export interface SceneSocket extends DollBox {
   augment: string | null;
   /** What the augment shows over the ring (rune-extractor's `socketArt`), or `null`. */
   art: string | null;
+  /**
+   * The augment's own art (rune-extractor's `icon`, a DDS path), or `null`: what a view can draw in the ring for an
+   * augment the game's data names no socket art for (`art` `null`).
+   */
+  icon: string | null;
 }
 
 /** An item drawn on the panel: its art's box, its sockets over it. */

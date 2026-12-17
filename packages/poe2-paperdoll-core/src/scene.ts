@@ -111,15 +111,20 @@ function sockets(data: PaperdollCoreData, art: DollBox, item: ItemInstance, scal
   const middle = (item.sockets.length - 1) / 2;
   const centre = { x: art.x + art.width / 2 + offset.x * scale, y: art.y + art.height / 2 + offset.y * scale };
 
-  return item.sockets.map((augment, index) => ({
-    x: centre.x + (index - middle) * pitch - width / 2,
-    y: centre.y - height / 2,
-    width,
-    height,
-    ring,
-    augment,
-    art: augment !== null ? (data.augments[augment]?.socketArt ?? null) : null,
-  }));
+  return item.sockets.map((augment, index) => {
+    const known = augment !== null && Object.hasOwn(data.augments, augment) ? data.augments[augment] : undefined;
+
+    return {
+      x: centre.x + (index - middle) * pitch - width / 2,
+      y: centre.y - height / 2,
+      width,
+      height,
+      ring,
+      augment,
+      art: known?.socketArt ?? null,
+      icon: known?.icon ?? null,
+    };
+  });
 }
 
 /** The item's art in a box: its size in cells, at the panel's scale, centred, made smaller to fit where it does not, its sockets with it. */
