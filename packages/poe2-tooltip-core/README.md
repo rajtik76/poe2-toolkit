@@ -280,7 +280,8 @@ tooltips of normal, magic, rare and unique weapons, armour, a shield, a
 sceptre and belts, a separator between the groups:
 
 - the header in the rarity's frame (`ItemFrameType` `Normal`, `Magic`, `Rare`,
-  `Unique`): a rare's or a unique's name (`title`) over its base in the
+  `Unique`; a runeforged base's, tagged `runeforged`, in the runic one,
+  `RunicNormal` to `RunicUnique`, the blue header): a rare's or a unique's name (`title`) over its base in the
   two-line header (`subtitle`); a magic item without a `title` is named from
   its affixes, prefixes, the base, suffixes ("Hale Iron Ring of the Fox", from
   mod-extractor's `name`), as the game names it. item-extractor has no base

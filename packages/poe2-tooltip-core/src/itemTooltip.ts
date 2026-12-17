@@ -32,6 +32,17 @@ export const RARITY_FRAMES: Readonly<Record<TooltipRarity, string>> = {
   unique: 'Unique',
 };
 
+/**
+ * The `ItemFrameType` row a runeforged item of each rarity is framed in (a base tagged `runeforged`): the runic header,
+ * blue where the others are gold.
+ */
+export const RUNIC_FRAMES: Readonly<Record<TooltipRarity, string>> = {
+  normal: 'RunicNormal',
+  magic: 'RunicMagic',
+  rare: 'RunicRare',
+  unique: 'RunicUnique',
+};
+
 /** "Label: value", the label as the game writes it, with the colon it leaves to the tooltip. */
 function row(label: TooltipString, value: string, data: TooltipData, colour: string = TOOLTIP_COLOURS.itemValue): Line {
   return [...markupInline(`${clientString(label, data)}: `, TOOLTIP_COLOURS.itemLabel, data), ...markupInline(value, colour, data)];
@@ -393,8 +404,11 @@ function titleLines(input: ItemTooltipInput, rarity: TooltipRarity, explicits: r
  */
 export function itemTooltip(input: ItemTooltipInput, data: TooltipData): Tooltip {
   const rarity = input.rarity ?? input.item.rarity;
-  const frameId = RARITY_FRAMES[rarity];
-  const frame = Object.hasOwn(data.frames ?? {}, frameId) ? data.frames[frameId] : undefined;
+  const frames = data.frames ?? {};
+  // A runeforged base's runic frame, where the data has it (tooltip data from before it has not).
+  const runic = input.item.tags?.includes('runeforged') === true && Object.hasOwn(frames, RUNIC_FRAMES[rarity]);
+  const frameId = runic ? RUNIC_FRAMES[rarity] : RARITY_FRAMES[rarity];
+  const frame = Object.hasOwn(frames, frameId) ? frames[frameId] : undefined;
 
   if (!frame) {
     throw new Error(`no item frame "${frameId}"`);

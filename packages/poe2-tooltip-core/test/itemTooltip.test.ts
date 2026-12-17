@@ -17,6 +17,8 @@ const MODS: Record<string, TooltipMod> = {
   ColdSplit: mod([['local_weapon_implicit_hidden_%_base_damage_is_cold', 50, 50]], { generationType: 'Unique' }),
 };
 
+const header = (kind: string) => ({ left: `${kind}-left`, middle: `${kind}-middle`, right: `${kind}-right` });
+
 const build = (input: Partial<ItemTooltipInput> & Pick<ItemTooltipInput, 'item'>): Tooltip =>
   buildTooltip({ kind: 'item', name: 'Base', mods: MODS, descriptions: DESCRIPTIONS, ...input }, DATA);
 
@@ -36,6 +38,16 @@ describe('an item tooltip', () => {
     expect(tooltip).not.toHaveProperty('subtitle');
     // An implicit does not raise the level requirement, as Path of Building counts it.
     expect(lines(tooltip)).toEqual([['Ring'], ['base_maximum_life (10-20)']]);
+  });
+
+  it('frames a runeforged base in the runic frame of its rarity, where the data has it', () => {
+    const runeforged = item({ tags: ['gloves', 'runeforged'] });
+    const runic = { ...DATA.frames.Rare!, header: header('runic-rare-single'), headerDouble: header('runic-rare') };
+    const withRunic = { ...DATA, frames: { ...DATA.frames, RunicRare: runic } };
+
+    expect(buildTooltip({ kind: 'item', name: 'Base', item: runeforged, mods: MODS, rarity: 'rare', title: 'Armageddon Talons' }, withRunic).header).toEqual(runic.headerDouble);
+    // Tooltip data from before the runic frames: the rarity's own.
+    expect(build({ item: runeforged, rarity: 'rare', title: 'Armageddon Talons' }).header).toEqual(DATA.frames.Rare!.headerDouble);
   });
 
   it("raises the level requirement by a prefix's or a suffix's level only, not an implicit's or a unique mod's", () => {

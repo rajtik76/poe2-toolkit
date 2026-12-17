@@ -8,6 +8,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- A runeforged item's tooltip in the runic frame of its rarity (#63): a base
+  tagged `runeforged` (item-extractor's `tags`) is drawn with `RunicNormal`,
+  `RunicMagic`, `RunicRare` or `RunicUnique` of `ItemFrameType`, the blue
+  header the game draws, where the tooltip data has them (`RUNIC_FRAMES`).
 - `TooltipData.art.pin.pin4k` and `close4k` (#63): the pin's and the cross's
   4K sprites, which tooltip-extractor gives and tooltip-react draws.
 - `itemInstanceInput(data, item)` (#63): the item input of an item as
