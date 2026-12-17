@@ -41,9 +41,10 @@ export const GGPK_COLUMNS: readonly { name: string; columns: readonly string[] }
       'Stat4Value',
       'Stat5Value',
       'Stat6Value',
+      'ImplicitTags',
     ],
   },
   { name: 'ModType', columns: ['Name'] },
   { name: 'Stats', columns: ['Id'] },
-  { name: 'Tags', columns: ['Id'] },
+  { name: 'Tags', columns: ['Id', 'DisplayString'] },
 ];

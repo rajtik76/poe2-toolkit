@@ -99,7 +99,8 @@ name. Each value is a `Mod`:
   "spawnWeights": [
     { "tag": "weapon", "weight": 1 },
     { "tag": "default", "weight": 0 }
-  ]
+  ],
+  "tags": ["Damage", "Physical", "Attack"]
 }
 ```
 
@@ -134,6 +135,12 @@ name. Each value is a `Mod`:
   [DATA.md](https://github.com/rajtik76/poe2-toolkit/blob/main/packages/poe2-mod-extractor/DATA.md#domain-and-generationtype).
 - **`families`** are mutual-exclusion group ids: two mods sharing a family cannot
   both roll on one item.
+- **`tags`** are the mod's tags as the game shows them beside it ("Life",
+  "Elemental", "Fire", "Attack"): `Mods.ImplicitTags` named by
+  `Tags.DisplayString`, in the table's order. A tag without a display string
+  (`elemental_damage`, `fire_resistance`) is left out, as the game shows none
+  for it. Not the spawn tags: those are `spawnWeights`' `tag`s. Over half the
+  mods have some (9 877 of 18 698 on 1.0.0.5.2).
 
 ### Joining mods to items
 
@@ -311,6 +318,8 @@ they join is mapped in
 - **Spawn weights** are read from `SpawnWeight_Tags` / `SpawnWeight_Values` in
   order, mapping each tag index to its `Tags.Id`. This is GGG's own first-match gate
   for where a mod can roll.
+- **Tags** are read from `ImplicitTags`, each tag row named by its
+  `Tags.DisplayString`; one without a display string is skipped.
 - **`descriptions`** are the blocks of the same description file that render the
   stats any mod rolls, picked with `pickStatDescriptions`, so a consumer renders
   a mod at its rolled values without the whole file.

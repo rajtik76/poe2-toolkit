@@ -45,6 +45,12 @@ export interface Mod {
   families: string[];
   /** From `SpawnWeight_Tags` / `SpawnWeight_Values`, in order. See {@link ModSpawnWeight}. */
   spawnWeights: ModSpawnWeight[];
+  /**
+   * The mod's tags as the game shows them beside it ("Life", "Elemental", "Fire", "Attack"): `Mods.ImplicitTags` to
+   * `Tags.DisplayString`, in the table's order. A tag without a display string (`elemental_damage`, `fire_resistance`)
+   * is the game's own and is left out, as the game shows none for it.
+   */
+  tags: string[];
 }
 
 export type ModData = Record<string, Mod>;
@@ -95,12 +101,13 @@ interface ModRow {
   Stat5Value?: [number, number];
   Stat6?: number | null;
   Stat6Value?: [number, number];
+  ImplicitTags?: number[];
 }
 
 interface ModTypeRow { Name?: string }
 interface ModFamilyRow { Id?: string }
 interface StatRow { Id?: string }
-interface TagRow { Id?: string }
+interface TagRow { Id?: string; DisplayString?: string }
 
 function enumName(table: readonly (string | null)[], value: number | null | undefined): string {
   if (value == null) {
@@ -193,6 +200,13 @@ function readSpawnWeights(mod: ModRow, Tags: TagRow[]): ModSpawnWeight[] {
   return weights;
 }
 
+/** The display strings of the mod's implicit tags, each once, those without one left out. */
+function readTags(mod: ModRow, Tags: TagRow[]): string[] {
+  const names = (mod.ImplicitTags ?? []).map((index) => Tags[index]?.DisplayString).filter((name): name is string => typeof name === 'string' && name !== '');
+
+  return [...new Set(names)];
+}
+
 /**
  * 1-based tier by ascending level (ties by id). Scoped to `(group, domain, generationType)`, not the group alone:
  * one `ModType` also holds fixed unique rolls beside the 8 item prefixes, which would inflate the tiers.
@@ -258,6 +272,7 @@ export async function buildMods(source: GgpkSource): Promise<ModData> {
         .map((index) => ModFamily[index]?.Id)
         .filter((familyId): familyId is string => typeof familyId === 'string'),
       spawnWeights: readSpawnWeights(mod, Tags),
+      tags: readTags(mod, Tags),
     };
   }
 

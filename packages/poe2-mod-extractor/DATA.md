@@ -28,12 +28,12 @@ flowchart LR
     stats["<b>Stats</b><br/>stat ids behind Stat1..Stat6"]
     text["<b>stat_descriptions.csd</b><br/>stat id + value to a line"]
     group["<b>ModType, ModFamily</b><br/>ladder group, exclusion group"]
-    tags["<b>Tags</b><br/>spawn weight vocabulary"]
+    tags["<b>Tags</b><br/>spawn weight vocabulary, shown tag names"]
 
     mods -- "Stat1..Stat6" --> stats
     stats --> text
     mods -- "ModType, Families" --> group
-    mods -- "SpawnWeight_Tags" --> tags
+    mods -- "SpawnWeight_Tags, ImplicitTags" --> tags
 ```
 
 Everything a mod is lives in one table, `Mods`. The other tables only name what
@@ -49,7 +49,7 @@ JSON is that row number.
 | `Stats` | table, 30 149 rows | stat ids behind `Mods.Stat1` ... `Stat6` |
 | `ModType` | table, 13 249 rows | the ladder group of a mod (`Mod.group`) |
 | `ModFamily` | table, 6 428 rows | mutual exclusion groups (`Mod.families`) |
-| `Tags` | table, 1 364 rows | tag ids that gate spawn weights |
+| `Tags` | table, 1 364 rows | tag ids that gate spawn weights, and the names the game shows for a mod's tags |
 | `data/statdescriptions/stat_descriptions.csd` | text | stat id + value to an English line |
 
 Tables are `Data/Balance/<Name>.datc64`. Only the base stat description file is
@@ -73,6 +73,7 @@ One row per mod. Columns the extractor reads (the package exports the list as
 | `Stat1` ... `Stat6` | `Stats` row or null: up to six stats the mod grants |
 | `Stat1Value` ... `Stat6Value` | `[min, max]` roll for the stat in the same slot |
 | `SpawnWeight_Tags`, `SpawnWeight_Values` | parallel lists: tag row and weight, see [Spawn weights](#spawn-weights) |
+| `ImplicitTags` | list of `Tags` rows: the mod's own tags, see [A mod's tags](#a-mods-tags) |
 | `CraftingItemClassRestrictions` | exported, not read; empty in every row of 1.0.0.2 |
 
 ### Stats and roll ranges
@@ -235,8 +236,25 @@ How the data looks in 1.0.0.2:
 Items carry tags too (`BaseItemTypes.Tags`, read by the item extractor), in the
 same `Tags.Id` vocabulary, which is what joins mods to items. The extractor
 resolves every tag to its `Tags.Id` and skips a list entry whose tag row has no
-id. `Tags.DisplayString` is exported but not read; only 24 of the 1 364 rows
-set it.
+id.
+
+## A mod's tags
+
+`Mods.ImplicitTags` lists the mod's own tags as `Tags` rows: what the game shows
+beside a mod (a crafting bench, the advanced tooltip's tag line) and what poe2db
+lists after each mod. They are not the spawn tags. `IncreasedLife5` has
+`resource` and `life`; `AddedFireDamage1` has `elemental_damage`, `damage`,
+`elemental`, `fire` and `attack`.
+
+Only 24 of the 1 364 `Tags` rows set `DisplayString` (patch 1.0.0.5.2): Armour,
+Gem, Caster, Fire, Cold, Lightning, Chaos, Physical, Life, Elemental, Attack,
+Minion, Aura, Mana, Speed, Critical, Evasion, Energy Shield, Damage,
+Resistance, Attribute, Ailment, Curse, Charm. The others (`resource`,
+`elemental_damage`, `fire_resistance`, 69 of those mods name) are the game's own
+grouping and have no name, so the game shows nothing for them. The extractor
+names each tag by its `DisplayString` and leaves out one without: `Mod.tags` is
+`["Life"]` for `IncreasedLife5` and `["Damage", "Elemental", "Fire", "Attack"]`
+for `AddedFireDamage1`. 9 877 of the 18 698 mods have at least one.
 
 ## Stat text
 

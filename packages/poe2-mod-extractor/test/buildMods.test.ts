@@ -54,7 +54,10 @@ const TABLES: Record<string, TableRow[]> = {
     { Id: 'add_str' }, { Id: 'phys_pct' }, { Id: 'add_min' }, { Id: 'add_max' },
     { Id: 'cond' }, { Id: 'neg_stat' }, { Id: 'cap' }, { Id: 'fire_res' }, { Id: 'charm_slots' },
   ],
-  Tags: [{ Id: 'ring' }, { Id: 'default' }, { Id: 'weapon' }],
+  Tags: [
+    { Id: 'ring' }, { Id: 'default' }, { Id: 'weapon' },
+    { Id: 'attribute', DisplayString: 'Attribute' }, { Id: 'strength_scaling', DisplayString: '' }, { Id: 'attack', DisplayString: 'Attack' },
+  ],
   ModFamily: [{ Id: 'Strength' }, { Id: 'PhysicalDamage' }],
   ModType: [
     { Name: 'Strength' }, { Name: 'PhysicalDamagePercent' }, { Name: 'FireDamage' },
@@ -65,6 +68,8 @@ const TABLES: Record<string, TableRow[]> = {
     {
       Id: 'StrengthTier1', Name: 'of the Brute', Domain: 1, GenerationType: 2, ModType: 0, Families: [0, 9], Level: 1,
       Stat1: 0, Stat1Value: [5, 8], SpawnWeight_Tags: [0, 1], SpawnWeight_Values: [1, 0],
+      // A tag without a display string is the game's own; a repeat and a bad index are left out.
+      ImplicitTags: [3, 4, 5, 3, 99],
     },
     {
       Id: 'StrengthTier2', Name: 'of the Wrestler', Domain: 1, GenerationType: 2, ModType: 0, Families: [0], Level: 11,
@@ -152,6 +157,7 @@ describe('buildMods', () => {
       rolls: [{ stat: 'add_str', min: 5, max: 8 }],
       families: ['Strength'],
       spawnWeights: [{ tag: 'ring', weight: 1 }, { tag: 'default', weight: 0 }],
+      tags: ['Attribute', 'Attack'],
     });
   });
 
@@ -256,6 +262,7 @@ describe('buildMods', () => {
       rolls: [],
       families: [],
       spawnWeights: [],
+      tags: [],
     });
   });
 
@@ -274,6 +281,7 @@ describe('buildMods', () => {
       rolls: [],
       families: [],
       spawnWeights: [{ tag: 'ring', weight: 1 }, { tag: 'default', weight: 0 }],
+      tags: [],
     });
   });
 

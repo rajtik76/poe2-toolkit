@@ -4,6 +4,15 @@ All notable changes to `@poe2-toolkit/mod-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `Mod.tags` (#69): the mod's tags as the game shows them beside it ("Life",
+  "Elemental", "Fire", "Attack"), `Mods.ImplicitTags` named by
+  `Tags.DisplayString`, those without one left out. Reads the new columns
+  `Mods.ImplicitTags` and `Tags.DisplayString` (`GGPK_COLUMNS`).
+
 ## [1.5.0] - 2026-12-17
 
 ### Added

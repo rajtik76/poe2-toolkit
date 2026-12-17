@@ -28,11 +28,12 @@ function readPatch(): string {
   }
 }
 
-/** A mod without the fields newer than the golden data, compared on their own: the lines with keyword links kept. */
+/** A mod without the fields newer than the golden data, compared on their own: the lines with keyword links kept, the tags. */
 function withoutNewer(mod: ModData[string]): object {
   const older: Partial<ModData[string]> = { ...mod };
 
   delete older.statsMarkup;
+  delete older.tags;
 
   return older;
 }
@@ -68,6 +69,16 @@ describe.skipIf(!available())('mods 1:1 against the deployed golden', () => {
     expect(mods.filter(([, mod]) => mod.statsMarkup.length !== mod.stats.length).map(([id]) => id)).toEqual([]);
     expect(mods.filter(([, mod]) => mod.statsMarkup.some((line, i) => shown(line) !== mod.stats[i])).map(([id]) => id)).toEqual([]);
     expect(built.LocalIncreasedPhysicalDamageReductionRatingPercent1?.statsMarkup).toEqual(['(15-26)% increased [Armour|Armour]']);
+  });
+
+  it("gives a mod's tags as the game shows them, the ones without a display string left out", () => {
+    const names = new Set(Object.values(built).flatMap((mod) => mod.tags));
+
+    expect(built.IncreasedLife5?.tags).toEqual(['Life']);
+    expect(built.AddedFireDamage1?.tags).toEqual(['Damage', 'Elemental', 'Fire', 'Attack']);
+    // Over half the mods have some (9877 of 18698 on 1.0.0.5.2); every name is a display string, none an id.
+    expect(Object.values(built).filter((mod) => mod.tags.length > 0).length).toBeGreaterThan(Object.keys(built).length / 2);
+    expect([...names].every((name) => /^[A-Z]/.test(name))).toBe(true);
   });
 
   it('takes one off a value the description marks subtract_one, as Path of Building does', () => {
