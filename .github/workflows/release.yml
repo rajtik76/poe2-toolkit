@@ -34,12 +34,13 @@ on:
           - gem-extractor
           - rune-extractor
           - mod-extractor
+          - item-core
           - tooltip-core
           - tooltip-extractor
           - tooltip-react
-          - item-core
           - paperdoll-extractor
           - paperdoll-core
+          - paperdoll-react
       dry_run:
         description: Validate packaging without publishing
         type: boolean
