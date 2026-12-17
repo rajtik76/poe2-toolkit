@@ -39,7 +39,7 @@ const { data, icons } = await extractPaperdoll(source);
 
 console.log(data.slots.find((slot) => slot.id === 'Helm1'));
 // { id: 'Helm1', inventoryType: 'Helm', x: 408, y: 62, width: 156, height: 156, cells: { width: 2, height: 2 }, source: 'data' }
-console.log(icons.report); // { packed: 20, missing: 0 }
+console.log(icons.report); // { packed: 21, missing: 0 }
 
 await mkdir('./public', { recursive: true });
 await writeFile('./public/paperdoll.json', JSON.stringify(data));
@@ -88,6 +88,12 @@ scaled by screen height / 1600 (0.9 at 1440p). The panel is its art,
   shown, each with its `active` art (its set is shown) and its `inactive` art.
 - **`otherSetSlots`** are the small slots beside the weapon slots that show the
   other set's weapon and off hand item.
+- **`sockets`** says how an item's augment sockets sit on its art: one row,
+  each socket the `ring` sprite (the empty socket, a UIImages name) at its
+  size, `width` x `height` (62 x 62), `pitch` (78, a cell) from one socket's
+  centre to the next, the row's centre `offset` from the art's centre
+  (2 px left, 5 px up). A filled socket draws the augment's `socketArt`
+  (rune-extractor) over the ring.
 
 **`source`** on each says where its place comes from: `data` for the layout
 table's slots, `measured` for the rest, which no table or file of the game
@@ -99,7 +105,8 @@ right of the art and 74 px above it; the slots are given on the art.
 ### `icons`: the decoded PNGs
 
 `icons.icons` is the PNG of every piece of art the data names, 1x and 4K,
-keyed by `iconFile(image)`; `icons.report` counts what was `packed` and what
+keyed by `iconFile(image)`, and of the socket ring, keyed by its name plus
+`.png`; `icons.report` counts what was `packed` and what
 the patch could not serve (`missing`, skipped).
 
 ## How it works
@@ -112,7 +119,8 @@ Where the data lives and how it was found and measured:
 `Inventories` (`Id`) and `ItemBoxPaperDollInventoryLayout` (`Inventory`,
 `Width`, `Height`, `X`, `Y`, `CellSize`; dat-schema names only `Inventory`,
 `@poe2-toolkit/ggpk` 1.12 names the rest). `GGPK_COLUMNS` lists them: give it
-to `exportTables`. The art is read as files of the source (`source.dds`).
+to `exportTables`. The art is read as files of the source (`source.dds`), the
+socket ring through the sprite index (`source.uiSprite`).
 
 ## License
 

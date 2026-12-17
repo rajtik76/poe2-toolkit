@@ -14,6 +14,7 @@ export type {
   PaperdollOtherSetSlot,
   PaperdollPiece,
   PaperdollSlot,
+  PaperdollSockets,
   PaperdollSource,
   PaperdollWeaponSetTab,
 } from './buildPaperdoll.js';

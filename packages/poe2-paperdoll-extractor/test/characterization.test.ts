@@ -28,8 +28,16 @@ describe.skipIf(!available())('the paper doll against the golden', () => {
     built = await buildPaperdoll(await createCdnSource({ patch, tablesDir: TABLES_DIR, cacheDir: join(EXTRACT, '.cache') }));
   });
 
+  // Newer than the golden data, compared on its own.
   it('reproduces it exactly', () => {
-    expect(built).toEqual(JSON.parse(readFileSync(GOLDEN, 'utf8')));
+    const older: Partial<PaperdollData> = { ...built };
+
+    delete older.sockets;
+    expect(older).toEqual(JSON.parse(readFileSync(GOLDEN, 'utf8')));
+  });
+
+  it("draws the sockets with the game's empty socket sprite, at its size", () => {
+    expect(built.sockets).toMatchObject({ ring: 'Art/2DArt/UIImages/InGame/SoulCoresSocketEmpty', width: 62, height: 62 });
   });
 
   it("places the game's ten equipment slots, the second weapon set and the belt's, on the PoE2 panel", () => {

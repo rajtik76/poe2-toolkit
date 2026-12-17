@@ -16,3 +16,5 @@ versions follow [Semantic Versioning](https://semver.org/).
   tabs and the small slots of the other set, which no data places and were
   measured on the game (`source: 'measured'`). The art, 1x and 4K, as PNGs.
   A CLI, `poe2-paperdoll-extract`.
+- `PaperdollData.sockets` (#62): how an item's augment sockets sit on its art,
+  the empty socket's sprite and its size, measured on the game.

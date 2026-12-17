@@ -109,3 +109,26 @@ place on the art is its place on the screenshot less that, over 0.9:
 
 A flask's slot (1 x 2 cells) and the charms' (3 x 1) are centred in their
 frames.
+
+### Sockets
+
+How the game draws an item's augment sockets is in its code too. The empty
+socket is the UIImages sprite `Art/2DArt/UIImages/InGame/SoulCoresSocketEmpty`:
+62 x 62 px at the top left of its 72 x 72 texture (`art/uiimages1.txt` gives
+the rect), the ring itself 60 px. rune-extractor's `ui/socket-empty.png` is the
+whole texture; the sprite is what the game draws.
+
+Matched on the same screenshot (the ring only, at scales 0.85 to 0.95 of the
+shot's 0.9): every ring fits best at 0.9, so the game draws the sprite at its
+own size. On a crossbow and a body armour with two sockets and a helmet with
+one:
+
+| Item | ring centres on the art | art centre |
+|---|---|---|
+| crossbow (Weapon1) | 139.4 and 217.2, 232.7 | 180, 238 |
+| body armour | 444.9 and 522.7, 350.5 | 486, 355 |
+| helmet | 483.8, 136.1 | 486, 140 |
+
+So the sockets sit in one row, 78 px (a cell) from centre to centre, the row's
+centre 2 px left of the art's and 5 px above it. Rows of three and more were
+not on the screenshot.

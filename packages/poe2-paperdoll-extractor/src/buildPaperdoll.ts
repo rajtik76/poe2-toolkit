@@ -9,8 +9,8 @@
 
 import type { GgpkImageSource, GgpkSource } from '@poe2-toolkit/ggpk';
 
-/** What the build reads: the layout tables, and the panel art's size. */
-export type PaperdollSource = GgpkSource & Pick<GgpkImageSource, 'dds'>;
+/** What the build reads: the layout tables, the panel art's size and the socket's. */
+export type PaperdollSource = GgpkSource & Pick<GgpkImageSource, 'dds' | 'uiSprite'>;
 
 /** A place on the panel, in reference pixels from its top left. */
 export interface PaperdollBox {
@@ -71,6 +71,23 @@ export interface PaperdollOtherSetSlot extends PaperdollBox, PaperdollArt {
   source: PaperdollOrigin;
 }
 
+/**
+ * How the game draws an item's augment sockets over its art: one row, each socket the ring sprite at its size, the row
+ * centred on the art.
+ */
+export interface PaperdollSockets {
+  /** The empty socket, drawn under every socket: a UIImages sprite name, decoded to the name plus `.png`. */
+  ring: string;
+  /** A socket's size: the ring sprite's. */
+  width: number;
+  height: number;
+  /** From one socket's centre to the next one's. */
+  pitch: number;
+  /** Where the row's centre falls from the centre of the item's art. */
+  offset: { x: number; y: number };
+  source: PaperdollOrigin;
+}
+
 export interface PaperdollData {
   /** The panel's size: its art's. */
   width: number;
@@ -83,6 +100,7 @@ export interface PaperdollData {
   pieces: PaperdollPiece[];
   weaponSetTabs: PaperdollWeaponSetTab[];
   otherSetSlots: PaperdollOtherSetSlot[];
+  sockets: PaperdollSockets;
 }
 
 const UI = 'Art/Textures/Interface/2D/2DArt/UIImages/InGame/';
@@ -105,6 +123,8 @@ const BACKGROUND = art('InventoryPanel/InventoryPanelUpperBackground');
  * (0.9 of the reference), each piece at its least difference, to a pixel. `layoutOffset` is where the layout table's
  * coordinates fall on the art (they count from a panel origin 1 px right of and 74 px above it); the rest are boxes on
  * the art. The mana flask's is the life flask's mirrored about the panel's middle, which its frame's art matches.
+ * `sockets` from the sockets of a crossbow, a body armour and a helmet: the ring sprite drawn at its size, one cell from
+ * one socket's centre to the next, the row's centre 2 px left of and 5 px above the art's (to a pixel of the shot).
  */
 export const MEASURED = {
   layoutOffset: { x: 1, y: -74 },
@@ -113,7 +133,14 @@ export const MEASURED = {
   charms: { x: 361, y: 613, width: 256, height: 96 },
   tabs: { weapon: [131, 179], offhand: [743, 790], y: 48, width: 56, height: 48 },
   otherSet: { weapon: 8, offhand: 867, y: 73, width: 84, height: 140 },
+  sockets: { pitch: 78, offset: { x: -2, y: -5 } },
 } as const;
+
+/**
+ * The empty socket: the ring the game draws under every socket, and over which rune-extractor's `socketArt` goes. The
+ * sprite is the ring's 62 px within its 72 px texture.
+ */
+const SOCKET_RING = 'Art/2DArt/UIImages/InGame/SoulCoresSocketEmpty';
 
 /** The flask slots: the item class each takes, the measured frame around it and the frame's art. */
 const FLASKS = [
@@ -254,6 +281,12 @@ export async function buildPaperdoll(source: PaperdollSource): Promise<Paperdoll
     throw new Error('ItemBoxPaperDollInventoryLayout has no slot with a cell size');
   }
 
+  const ring = await source.uiSprite(SOCKET_RING);
+
+  if (ring === null) {
+    throw new Error(`the socket art is not in the patch: ${SOCKET_RING}`);
+  }
+
   const belt = beltSlots(cell);
 
   return {
@@ -265,10 +298,11 @@ export async function buildPaperdoll(source: PaperdollSource): Promise<Paperdoll
     pieces: belt.pieces,
     weaponSetTabs: weaponSetTabs(),
     otherSetSlots: otherSetSlots(),
+    sockets: { ring: SOCKET_RING, width: ring.width, height: ring.height, ...MEASURED.sockets, source: 'measured' },
   };
 }
 
-/** Every DDS the data names: what {@link buildPaperdollIcons} decodes. */
+/** Every DDS the data names: what {@link buildPaperdollIcons} decodes, beside the socket ring's sprite. */
 export function paperdollArt(data: PaperdollData): string[] {
   const arts: PaperdollArt[] = [
     data.background,

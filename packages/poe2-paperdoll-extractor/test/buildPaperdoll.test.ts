@@ -25,11 +25,14 @@ const TABLES: Record<string, TableRow[]> = {
 
 const pixel = (width: number, height: number): RgbaImage => ({ width, height, rgba: new Uint8Array(width * height * 4) });
 
-function source(tables = TABLES, panel: RgbaImage | null = pixel(980, 764)): PaperdollSource {
+const RING = 'Art/2DArt/UIImages/InGame/SoulCoresSocketEmpty';
+
+function source(tables = TABLES, panel: RgbaImage | null = pixel(980, 764), ring: RgbaImage | null = pixel(62, 62)): PaperdollSource {
   return {
     table: (name: string) => Promise.resolve(tables[name] ?? []),
     file: () => Promise.resolve(null),
     dds: (path: string) => Promise.resolve(path === PANEL ? panel : pixel(2, 2)),
+    uiSprite: (name: string) => Promise.resolve(name === RING ? ring : null),
   };
 }
 
@@ -118,8 +121,15 @@ describe('buildPaperdoll', () => {
     ]);
   });
 
-  it('fails without the panel art or a cell size', async () => {
+  it("places a row of sockets on an item's art: the ring at its sprite's size, a cell apart", async () => {
+    const data = await buildPaperdoll(source());
+
+    expect(data.sockets).toEqual({ ring: RING, width: 62, height: 62, pitch: 78, offset: { x: -2, y: -5 }, source: 'measured' });
+  });
+
+  it('fails without the panel art, the socket art or a cell size', async () => {
     await expect(buildPaperdoll(source(TABLES, null))).rejects.toThrow('the panel art is not in the patch');
+    await expect(buildPaperdoll(source(TABLES, pixel(980, 764), null))).rejects.toThrow(`the socket art is not in the patch: ${RING}`);
     await expect(buildPaperdoll(source({ ...TABLES, ItemBoxPaperDollInventoryLayout: [{ Inventory: 1 }] }))).rejects.toThrow('no slot with a cell size');
   });
 
@@ -144,7 +154,9 @@ describe('paperdollArt and extractPaperdoll', () => {
     const bundle = await extractPaperdoll(source());
 
     expect(bundle.data).toEqual(data);
-    expect(Object.keys(bundle.icons.icons)).toHaveLength(20);
+    // And the socket ring's sprite.
+    expect(Object.keys(bundle.icons.icons)).toHaveLength(21);
     expect(bundle.icons.icons[PANEL.replace(/\.dds$/, '.png')]).toBeDefined();
+    expect(bundle.icons.icons[`${RING}.png`]).toBeDefined();
   });
 });
