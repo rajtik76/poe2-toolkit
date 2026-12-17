@@ -155,7 +155,7 @@ describe('tableColumns', () => {
     );
     const passives = tableColumns(schema, 'PassiveSkills');
 
-    expect(passives[50]).toEqual(column('ApplyToArmour', 'bool'));
+    expect(passives[50]).toEqual(column('HideConnection', 'bool'));
     expect(passives[72]).toEqual(column('GrantedItem', 'foreignrow'));
     expect(passives.filter((entry) => entry.name)).toHaveLength(2);
     expect(tableColumns(schema, 'QuestStaticRewards')).toEqual([column(null, 'i32'), column('WeaponPassives', 'i32')]);

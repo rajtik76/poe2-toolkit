@@ -180,7 +180,7 @@ nothing the next one would take as current.
   does not fit the patch never replaces one that does. When a table fails to
   decode with the kept schema, the error gives its date and says to refresh.
   Columns the toolkit reads that have no name there get one here:
-  `PassiveSkills.ApplyToArmour`, `PassiveSkills.GrantedItem`,
+  `PassiveSkills.HideConnection`, `PassiveSkills.GrantedItem`,
   `QuestStaticRewards.WeaponPassives`,
   `SoulCoreStatCategories.ItemClassFlag` (the `ItemClassFlags` value an item
   class needs for a rune's slot to apply to it: `0` `WEAPON`, `5` `ARMOUR`,

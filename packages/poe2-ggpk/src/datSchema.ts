@@ -58,7 +58,8 @@ const CORRECTIONS: readonly Correction[] = [
   { table: 'ItemBoxPaperDollInventoryLayout', index: 6, name: 'Y', type: 'i32' },
   { table: 'ItemBoxPaperDollInventoryLayout', index: 7, name: 'CellSize', type: 'i32' },
   { table: 'QuestStaticRewards', index: 1, name: 'WeaponPassives', type: 'i32' },
-  { table: 'PassiveSkills', index: 50, name: 'ApplyToArmour', type: 'bool' },
+  // The game draws no line to the node (GGG's tree export: `hideConnection`). dat-schema#273 names it so.
+  { table: 'PassiveSkills', index: 50, name: 'HideConnection', type: 'bool' },
   { table: 'PassiveSkills', index: 72, name: 'GrantedItem', type: 'foreignrow' },
 ];
 
