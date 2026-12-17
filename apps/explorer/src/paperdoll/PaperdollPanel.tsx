@@ -1,5 +1,5 @@
 import type { ItemData } from '@poe2-toolkit/item-extractor';
-import type { PaperdollScene } from '@poe2-toolkit/paperdoll-core';
+import type { Equipment, PaperdollScene } from '@poe2-toolkit/paperdoll-core';
 import type { RuneData } from '@poe2-toolkit/rune-extractor';
 import type { Tooltip } from '@poe2-toolkit/tooltip-core';
 import type { PaperdollSource } from '../data/paperdollBundle';
@@ -16,6 +16,8 @@ import type { PaperdollPick } from './urlState';
 export interface PaperdollPanelProps {
   source: PaperdollSource;
   scene: PaperdollScene;
+  /** The example's items, what the code builds the scene from. */
+  equipment: Equipment;
   items: ItemData;
   runes: RuneData;
   pick: PaperdollPick;
@@ -24,7 +26,7 @@ export interface PaperdollPanelProps {
   onHide: () => void;
 }
 
-export function PaperdollPanel({ source, scene, items, runes, pick, tooltip, onHide }: PaperdollPanelProps) {
+export function PaperdollPanel({ source, scene, equipment, items, runes, pick, tooltip, onHide }: PaperdollPanelProps) {
   const layoutSlot = pick.slot === null ? undefined : source.layout.slots.find((slot) => slot.id === pick.slot);
 
   if (pick.slot === null || layoutSlot === undefined) {
@@ -44,8 +46,15 @@ export function PaperdollPanel({ source, scene, items, runes, pick, tooltip, onH
   const augment = socket?.augment ?? null;
   const base = item === null ? null : items[item.item.base]!;
   const title = augment ?? (item === null ? pick.slot : itemName(item.item));
-  const shown = slot === null ? "Not in the scene: the other weapon set's, shown in its small slot." : null;
-  const badge = augment !== null ? 'augment' : slot === null ? 'other weapon set' : item !== null ? item.item.rarity : holds(slot);
+  // Not in the scene: a slot the character has not (turned off on the left), or a weapon set's not shown.
+  const missing = slot === null ? (layoutSlot.unlockable ? 'not unlocked' : 'other weapon set') : null;
+  const shown =
+    missing === 'not unlocked'
+      ? 'Not in the scene: a slot only some characters have, and this one has not. Turn it on in the list.'
+      : missing !== null
+        ? "Not in the scene: another weapon set's, shown in its small slot."
+        : null;
+  const badge = augment !== null ? 'augment' : (missing ?? (item !== null ? item.item.rarity : holds(slot!)));
 
   return (
     <DetailPanel drawing="paperdoll" patch={source.patch}>
@@ -68,7 +77,7 @@ export function PaperdollPanel({ source, scene, items, runes, pick, tooltip, onH
           core: {
             caption:
               socket !== null
-                ? "SceneSocket · buildScene's socket: its ring, the augment's socket art or its icon, placed"
+                ? "SceneSocket · buildScene's socket: its ring and the augment's socket art, placed"
                 : "SceneSlot · buildScene's slot: the item's art and its sockets placed, why an item is not drawn",
             value: socket ?? slot,
             extra: (
@@ -82,7 +91,7 @@ export function PaperdollPanel({ source, scene, items, runes, pick, tooltip, onH
             caption: 'PaperdollView · what it is handed, and the CSS an app restyles it with (the drawing shows it)',
             value: PAPERDOLL_REACT_STAGE,
           },
-          code: paperdollCode(pick, augment, source.patch),
+          code: paperdollCode(pick, augment, source.patch, equipment),
           docs: PAPERDOLL_HOW_IT_WORKS,
         }}
       />

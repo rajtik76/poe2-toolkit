@@ -1167,6 +1167,17 @@
   text-shadow: 0 1px 2px rgb(0 0 0 / 90%);
 }
 
+/* A name on one line, as the game sets it: the tooltip grows as wide as the name, past its usual width. */
+.poe2-tooltip {
+  --poe2-tooltip-title-white-space: nowrap;
+}
+
+.hover-tooltip,
+.tooltip-frame,
+.paperdoll-stage .poe2-paperdoll-tooltip {
+  min-width: min-content;
+}
+
 .poe2-tooltip[data-frame='notable'],
 .poe2-tooltip[data-frame='keystone'] {
   --poe2-tooltip-title-size: 19px;
@@ -1292,19 +1303,23 @@
   color: var(--muted);
 }
 
-/* The paper doll: the panel at its width, in the middle of the canvas; its tooltip over the canvas. */
+/*
+ * The paper doll: the panel fills the canvas, zoomed by the wheel; centred while it fits, scrolled to every edge once it
+ * does not (margin: auto centres without cutting the start off, as justify-content would).
+ */
 .paperdoll-stage {
   display: flex;
-  justify-content: center;
-  align-items: flex-start;
   height: 100%;
   overflow: auto;
+  cursor: grab;
+  user-select: none;
   padding: 24px;
   box-sizing: border-box;
 }
 
 .paperdoll-stage .poe2-paperdoll {
   flex: none;
+  margin: auto;
 }
 
 .paperdoll-stage .poe2-paperdoll-tooltip {

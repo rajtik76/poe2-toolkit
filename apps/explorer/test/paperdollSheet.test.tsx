@@ -1,11 +1,13 @@
+import type { RuneData } from '@poe2-toolkit/rune-extractor';
 import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App';
 import type { Fetchers } from '../src/data/fetchers';
+import { loadItemSource } from '../src/data/itemBundle';
 import { loadPaperdollSource, paperdollArtUrl } from '../src/data/paperdollBundle';
 import { holds, itemName } from '../src/paperdoll/names';
 import { paperdollCode } from '../src/paperdoll/paperdollCode';
-import { SAMPLE, sampleEquipment } from '../src/paperdoll/sampleEquipment';
+import { SAMPLE, SAMPLE_SEED, sampleEquipment, seededRandom } from '../src/paperdoll/sampleEquipment';
 import { NO_PICK, readPaperdollPick, withPaperdollPick } from '../src/paperdoll/urlState';
 import { byText, click, flush, render } from './dom';
 import { paperdollSheetFiles } from './paperdollFixture';
@@ -50,15 +52,16 @@ afterEach(() => {
 });
 
 describe('paper doll URL state', () => {
-  it('reads the slot, the socket and the weapon set, and writes them back', () => {
-    expect(readPaperdollPick('?slot=Helm1&socket=1&set=2')).toEqual({ slot: 'Helm1', socket: 1, set: 2 });
-    // A socket without a slot, or not a socket's index, is none; a set other than 2 is the first.
+  it('reads the slot, the socket, the weapon set and what the character has, and writes them back', () => {
+    expect(readPaperdollPick('?slot=Helm1&socket=1&set=2')).toEqual({ ...NO_PICK, slot: 'Helm1', socket: 1, set: 2 });
+    // A socket without a slot, or not a socket's index, is none; the third set of a character with two is the first.
     expect(readPaperdollPick('?socket=1&set=3')).toEqual(NO_PICK);
-    expect(readPaperdollPick('?slot=Helm1&socket=-1')).toEqual({ slot: 'Helm1', socket: null, set: 1 });
+    expect(readPaperdollPick('?slot=Helm1&socket=-1')).toEqual({ ...NO_PICK, slot: 'Helm1', socket: null, set: 1 });
+    expect(readPaperdollPick('?set=3&sets=3&ring3=1')).toEqual({ ...NO_PICK, set: 3, sets: 3, ring3: true });
 
-    const href = withPaperdollPick('http://x/?sheet=paperdoll', { slot: 'Helm1', socket: 0, set: 2 });
+    const href = withPaperdollPick('http://x/?sheet=paperdoll', { ...NO_PICK, slot: 'Helm1', socket: 0, set: 3, sets: 3, ring3: true });
 
-    expect(href).toBe('http://x/?sheet=paperdoll&slot=Helm1&socket=0&set=2');
+    expect(href).toBe('http://x/?sheet=paperdoll&slot=Helm1&socket=0&set=3&sets=3&ring3=1');
     expect(withPaperdollPick(href, NO_PICK)).toBe('http://x/?sheet=paperdoll');
   });
 });
@@ -84,14 +87,23 @@ describe('paper doll data', () => {
     ]);
   });
 
-  it("makes the sample item-core's items: the augments where they go, the implicits as rolled, a base the data lacks left out", () => {
-    const data = { items: { Hat: { itemClass: 'Helmet', classFlags: ['ARMOUR'], maxSockets: 1, maxQuality: 20 } }, augments: {} };
-    const equipment = sampleEquipment(data, [
-      { slot: 'Helm1', base: 'Hat', augments: ['Nothing'], implicits: [{ id: 'HatLife', values: [3] }] },
+  it("makes the sample item-core's items, rolled: the mods by the game's rules, the augments where they go, a base the data lacks left out", async () => {
+    const source = await loadItemSource('/d', fetchers(paperdollSheetFiles()));
+    const runes = paperdollSheetFiles()['/d/runes/runes.json'] as RuneData;
+    const sample = [
+      { slot: 'Weapon1', base: 'Withered Wand' },
+      { slot: 'BodyArmour1', base: 'Vaal Cuirass', augments: ['Nothing'], implicits: [{ id: 'HatLife', values: [3] }] },
       { slot: 'Gloves1', base: 'Nowhere' },
-    ]);
+    ];
+    const equipment = sampleEquipment(source, runes, seededRandom(SAMPLE_SEED), sample);
 
-    expect(equipment).toEqual({ Helm1: { base: 'Hat', rarity: 'rare', sockets: [null], implicits: [{ id: 'HatLife', values: [3] }] } });
+    // The wand rolls rare with the fixture's wand mods; the armour, whose class no mod rolls on, takes none.
+    expect(equipment['Weapon1']).toMatchObject({ base: 'Withered Wand', rarity: 'rare' });
+    expect(equipment['Weapon1']!.explicits!.length).toBeGreaterThan(0);
+    expect(equipment['BodyArmour1']).toEqual({ base: 'Vaal Cuirass', rarity: 'rare', sockets: [null, null], implicits: [{ id: 'HatLife', values: [3] }] });
+    expect(Object.keys(equipment)).toEqual(['Weapon1', 'BodyArmour1']);
+    // The same seed rolls the same items; the sample has a belt.
+    expect(sampleEquipment(source, runes, seededRandom(SAMPLE_SEED), sample)).toEqual(equipment);
     expect(SAMPLE.map((item) => item.slot)).toContain('Belt1');
   });
 
@@ -101,15 +113,20 @@ describe('paper doll data', () => {
       'Iron Ring',
     ]);
 
-    const slot = { id: 'Charm3', x: 0, y: 0, width: 78, height: 78, item: null, locked: null, problem: null };
+    const slot = { id: 'Charm3', x: 0, y: 0, width: 78, height: 78, frame: null, item: null, locked: null, problem: null };
 
     expect([holds(slot), holds({ ...slot, locked: { image: 'a', image4k: 'b' } })]).toEqual(['empty', 'locked']);
   });
 
   it('writes the code for the whole doll, an item and an augment in its socket', () => {
-    expect(paperdollCode(NO_PICK, null, '1.0.0.5.2')).toContain('const scene = buildScene(data, equipment, 1);');
-    expect(paperdollCode({ slot: 'BodyArmour1', socket: null, set: 2 }, null, '1.0.0.5.2')).toContain('itemInstanceInput(data, picked.item)');
-    expect(paperdollCode({ slot: 'BodyArmour1', socket: 1, set: 1 }, 'Lesser Ward Rune', '1.0.0.5.2')).toContain(
+    expect(paperdollCode(NO_PICK, null, '1.0.0.5.2', {})).toContain('const scene = buildScene(data, equipment, 1);');
+    // What only some characters have goes to buildScene, as the doll is built.
+    expect(paperdollCode({ ...NO_PICK, set: 3, sets: 3, ring3: true }, null, '1.0.0.5.2', {})).toContain(
+      'const scene = buildScene(data, equipment, 3, { weaponSets: 3, thirdRing: true });',
+    );
+    expect(paperdollCode({ ...NO_PICK, ring3: true }, null, '1.0.0.5.2', {})).toContain('buildScene(data, equipment, 1, { thirdRing: true });');
+    expect(paperdollCode({ ...NO_PICK, slot: 'BodyArmour1', socket: null, set: 2 }, null, '1.0.0.5.2', {})).toContain('itemInstanceInput(data, picked.item)');
+    expect(paperdollCode({ ...NO_PICK, slot: 'BodyArmour1', socket: 1, set: 1 }, 'Lesser Ward Rune', '1.0.0.5.2', {})).toContain(
       "buildTooltip({ kind: 'augment', name: \"Lesser Ward Rune\", augment, socketed: { slots } }, tooltipData)",
     );
   });
@@ -121,7 +138,7 @@ describe('paper doll sheet', () => {
 
     expect(doll(host)).not.toBeNull();
     // Of the sample, the fixture has the body armour, the crossbow, the belt and the charm.
-    expect(host.textContent).toContain('9 slots · 4 items in the example');
+    expect(host.textContent).toContain('12 slots · 4 items in the example');
     expect(onDoll(host, 'Vaal Cuirass')).not.toBeNull();
     expect(onDoll(host, 'Lesser Ward Rune')).not.toBeNull();
     expect(onDoll(host, 'Thawing Charm')).not.toBeNull();
@@ -186,21 +203,68 @@ describe('paper doll sheet', () => {
     expect(title(host)).toBe('Vaal Cuirass');
   });
 
-  it("switches the weapon set: the first set's crossbow goes to the small slot", async () => {
+  it("switches the weapon set on the doll's tabs: the first set's crossbow goes to the small slot", async () => {
     const host = await open();
 
-    click(byText(host, '.ui-segmented button', 'II'));
+    click(onDoll(host, 'Weapon set 2'));
     expect(window.location.search).toContain('set=2');
     expect(doll(host).querySelector('img.poe2-paperdoll-other')!.getAttribute('alt')).toBe('Makeshift Crossbow');
 
     click(onDoll(host, 'Weapon set 1'));
     expect(window.location.search).not.toContain('set=');
-    click(byText(host, '.ui-segmented button', 'I'));
   });
 
-  it("says a slot of the other weapon set is not in the scene, and a slot the panel lacks is none", async () => {
-    expect(title(await open('&slot=Weapon2'))).toBe('Weapon2');
-    expect(document.body.textContent).toContain("Not in the scene: the other weapon set's");
+  it('turns on the third weapon set and the third ring, and off again, the third set shown going back to the first', async () => {
+    const host = await open();
+    const toggle = (label: string) => byText(host, '.sidebar .ui-chip', label)!;
+
+    expect(onDoll(host, 'Weapon set 3')).toBeNull();
+    click(toggle('a third weapon set'));
+    click(toggle('a third ring'));
+    expect(window.location.search).toContain('sets=3');
+    expect(window.location.search).toContain('ring3=1');
+    expect(row(host, 'Ring3')).toBeDefined();
+    // The third ring's own frame; two small slots a side for the two sets not shown.
+    expect([...doll(host).querySelectorAll('img')].some((img) => img.getAttribute('src')!.includes('RingFrame'))).toBe(true);
+
+    click(onDoll(host, 'Weapon set 3'));
+    expect(window.location.search).toContain('set=3');
+    expect(doll(host).querySelector('img.poe2-paperdoll-other')!.getAttribute('alt')).toBe('Makeshift Crossbow');
+
+    click(toggle('a third weapon set'));
+    click(toggle('a third ring'));
+    expect(window.location.search).not.toContain('set');
+    expect(window.location.search).not.toContain('ring3');
+    // Off with the second set shown: it stays.
+    click(onDoll(host, 'Weapon set 2'));
+    click(toggle('a third weapon set'));
+    click(toggle('a third weapon set'));
+    expect(window.location.search).toContain('set=2');
+  });
+
+  it('rolls the mods again: other mods, the same items', async () => {
+    const host = await open('&slot=Belt1');
+
+    click(tab(host, 'Code'));
+    const before = host.querySelector('.detail')!.textContent;
+
+    click(byText(host, '.sidebar .ui-chip', 'Roll the mods again'));
+    expect(host.querySelector('.detail')!.textContent).not.toBe(before);
+    expect(title(host)).toBe('Heavy Belt');
+  });
+
+  it("says a slot of the other weapon set is not in the scene, one the character has not that it has not, and a slot the panel lacks is none", async () => {
+    const other = await open('&slot=Weapon2');
+
+    expect(title(other)).toBe('Weapon2');
+    expect(other.querySelector('.detail-head')!.textContent).toContain('other weapon set');
+    expect(other.querySelector('.detail-head')!.textContent).toContain("Not in the scene: another weapon set's");
+
+    const ring = await open('&slot=Ring3');
+
+    expect(title(ring)).toBe('Ring3');
+    expect(ring.querySelector('.detail-head')!.textContent).toContain('not unlocked');
+    expect(ring.querySelector('.detail-head')!.textContent).toContain('Not in the scene: a slot only some characters have');
 
     expect(title(await open('&slot=Nope'))).toBe('No slot Nope');
   });

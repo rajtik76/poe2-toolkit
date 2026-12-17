@@ -22,6 +22,14 @@ import { gemsJson } from './gemFixture';
 
 const DIR = fileURLToPath(new URL('../.code-samples/', import.meta.url));
 const PATCH = '1.0.0.3.3';
+/** An item as the paper doll's example makes it: rolled mods, an augment in a socket, an implicit as rolled. */
+const EXAMPLE_ARMOUR = {
+  base: 'Vaal Cuirass',
+  rarity: 'rare' as const,
+  sockets: ['Iron Rune', null],
+  explicits: [{ id: 'LocalIncreasedPhysicalDamageReductionRatingPercent1', values: [20] }],
+  implicits: [{ id: 'BeltImplicitCharmSlots3', values: [2] }],
+};
 
 const SAMPLES: Record<string, string> = {
   'tree-node.tsx': codeSample(53294, PATCH, { classId: 1, allocated: [53294] }, true),
@@ -38,9 +46,10 @@ const SAMPLES: Record<string, string> = {
   'tooltip-item.tsx': tooltipCode({ kind: 'item', name: 'Sigil Crest Shield', advanced: true, quality: 20 }, PATCH),
   'item-normal.tsx': itemCode({ ...NO_ITEM, item: 'Heavy Belt' }, PATCH),
   'item-sockets.tsx': itemCode({ ...NO_ITEM, item: 'Vaal Cuirass', rarity: 'rare', sockets: ['Iron Rune', null, 'Desert Rune'] }, PATCH),
-  'paperdoll-doll.tsx': paperdollCode(NO_PICK, null, PATCH),
-  'paperdoll-item.tsx': paperdollCode({ slot: 'BodyArmour1', socket: null, set: 2 }, null, PATCH),
-  'paperdoll-augment.tsx': paperdollCode({ slot: 'BodyArmour1', socket: 1, set: 1 }, 'Lesser Ward Rune', PATCH),
+  'paperdoll-doll.tsx': paperdollCode(NO_PICK, null, PATCH, {}),
+  'paperdoll-item.tsx': paperdollCode({ ...NO_PICK, slot: 'BodyArmour1', socket: null, set: 2 }, null, PATCH, { BodyArmour1: EXAMPLE_ARMOUR }),
+  'paperdoll-third.tsx': paperdollCode({ ...NO_PICK, set: 3, sets: 3, ring3: true }, null, PATCH, {}),
+  'paperdoll-augment.tsx': paperdollCode({ ...NO_PICK, slot: 'BodyArmour1', socket: 1, set: 1 }, 'Lesser Ward Rune', PATCH, { BodyArmour1: EXAMPLE_ARMOUR }),
   'item-rare.tsx': itemCode({ ...NO_ITEM, item: 'Withered Wand', rarity: 'rare', mods: [{ id: 'IncreasedMana1', values: [11] }], advanced: true, quality: 20 }, PATCH),
 };
 

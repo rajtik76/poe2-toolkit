@@ -1,7 +1,7 @@
 import type { PaperdollScene } from '@poe2-toolkit/paperdoll-core';
 import { Field } from '../ui/Field';
-import { SegmentedControl } from '../ui/SegmentedControl';
 import { Sidebar } from '../ui/Sidebar';
+import { ToggleChip } from '../ui/ToggleChip';
 import { holds } from './names';
 
 export interface PaperdollSidebarProps {
@@ -9,26 +9,38 @@ export interface PaperdollSidebarProps {
   /** The slot picked, null for none. */
   picked: string | null;
   onPick: (slot: string | null) => void;
-  onWeaponSet: (set: 1 | 2) => void;
+  /** How many weapon sets, and whether the third ring: the toggles' state. */
+  sets: 2 | 3;
+  ring3: boolean;
+  onToggleThirdSet: () => void;
+  onToggleThirdRing: () => void;
+  /** Rolls the example's mods again. */
+  onRoll: () => void;
   onHide: () => void;
 }
 
-/** The weapon set shown, then every slot of the panel with what it holds. */
-export function PaperdollSidebar({ scene, picked, onPick, onWeaponSet, onHide }: PaperdollSidebarProps) {
+/** What the character has (a third weapon set, a third ring), the example's rolls, then every slot with what it holds. */
+export function PaperdollSidebar({ scene, picked, onPick, sets, ring3, onToggleThirdSet, onToggleThirdRing, onRoll, onHide }: PaperdollSidebarProps) {
   return (
     <Sidebar title={`Slots · ${scene.slots.length}`} label="slot list" onHide={onHide}>
       <div className="filters">
-        <Field label="Weapon set">
+        <Field label="The character has">
           {(id) => (
-            <SegmentedControl
-              value={String(scene.weaponSet) as '1' | '2'}
-              segments={[
-                { value: '1', label: 'I' },
-                { value: '2', label: 'II' },
-              ]}
-              onChange={(value) => onWeaponSet(value === '2' ? 2 : 1)}
-              labelledBy={id}
-            />
+            <div className="kinds" role="group" aria-labelledby={id}>
+              <ToggleChip pressed={sets === 3} onClick={onToggleThirdSet}>
+                a third weapon set
+              </ToggleChip>
+              <ToggleChip pressed={ring3} onClick={onToggleThirdRing}>
+                a third ring
+              </ToggleChip>
+            </div>
+          )}
+        </Field>
+        <Field label="Example">
+          {() => (
+            <button type="button" className="ui-chip" onClick={onRoll}>
+              Roll the mods again
+            </button>
           )}
         </Field>
       </div>

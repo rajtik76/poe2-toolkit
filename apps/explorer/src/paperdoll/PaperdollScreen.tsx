@@ -5,7 +5,7 @@ import { PaperdollView } from '@poe2-toolkit/paperdoll-react';
 import type { PaperdollTarget } from '@poe2-toolkit/paperdoll-react';
 import { buildTooltip, itemInstanceInput } from '@poe2-toolkit/tooltip-core';
 import type { ItemInstanceData, Tooltip } from '@poe2-toolkit/tooltip-core';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import type { ItemSource } from '../data/itemBundle';
 import { paperdollArtUrl } from '../data/paperdollBundle';
 import type { PaperdollSource } from '../data/paperdollBundle';
@@ -16,8 +16,9 @@ import { SheetBar } from '../shell/SheetBar';
 import { SheetScreen } from '../shell/SheetScreen';
 import { PaperdollPanel } from './PaperdollPanel';
 import { PaperdollSidebar } from './PaperdollSidebar';
-import { sampleEquipment } from './sampleEquipment';
+import { SAMPLE_SEED, sampleEquipment, seededRandom } from './sampleEquipment';
 import type { PaperdollPick } from './urlState';
+import { useFitWidth } from './useFitWidth';
 
 export interface PaperdollScreenProps {
   source: PaperdollSource;
@@ -32,12 +33,18 @@ export interface PaperdollScreenProps {
   onPick: (pick: PaperdollPick) => void;
 }
 
-/** The panel's width on the page: half the game's reference, as the game shows it on a 800 px high screen. */
+/** The panel's width before the stage is measured: half the game's reference, as on an 800 px high screen. */
 const WIDTH = 490;
 
 /** The example character's items in the equipment panel, each item's and each rune's tooltip on hover. */
 export function PaperdollScreen({ source, items, runes, tooltips, base, initialPick, onPick }: PaperdollScreenProps) {
   const [pick, setPick] = useState(initialPick);
+  // The example's rolls: the same each time the sheet opens, others on a roll.
+  const [seed, setSeed] = useState(SAMPLE_SEED);
+  // The doll fills the stage, zoomed by the wheel; above the game's own size it draws the panel's 4K art.
+  const stage = useRef<HTMLDivElement>(null);
+  const { width, zoom } = useFitWidth(stage, source.layout.width / source.layout.height, WIDTH);
+  const hiRes = width * window.devicePixelRatio > source.layout.width;
   const data = useMemo(
     (): PaperdollCoreData & ItemInstanceData => ({
       layout: source.layout,
@@ -49,8 +56,11 @@ export function PaperdollScreen({ source, items, runes, tooltips, base, initialP
     }),
     [source, items, runes],
   );
-  const equipment = useMemo(() => sampleEquipment(data), [data]);
-  const scene = useMemo(() => buildScene(data, equipment, pick.set), [data, equipment, pick.set]);
+  const equipment = useMemo(() => sampleEquipment(items, runes.runes, seededRandom(seed)), [items, runes, seed]);
+  const scene = useMemo(
+    () => buildScene(data, equipment, pick.set, { weaponSets: pick.sets, thirdRing: pick.ring3 }),
+    [data, equipment, pick.set, pick.sets, pick.ring3],
+  );
   const artUrl = useMemo(() => paperdollArtUrl(base, items.items, runes.runes), [base, items, runes]);
   // An item's tooltip from item-core's item; an augment's as the game shows it in that item's socket.
   const tooltipOf = useMemo(
@@ -99,17 +109,24 @@ export function PaperdollScreen({ source, items, runes, tooltips, base, initialP
             scene={scene}
             picked={pick.slot}
             onPick={(next) => select({ ...pick, slot: next, socket: null })}
-            onWeaponSet={(set) => select({ ...pick, set })}
+            sets={pick.sets}
+            ring3={pick.ring3}
+            onToggleThirdSet={() => select({ ...pick, sets: pick.sets === 3 ? 2 : 3, set: pick.set === 3 ? 1 : pick.set })}
+            onToggleThirdRing={() => select({ ...pick, ring3: !pick.ring3 })}
+            onRoll={() => setSeed(seed + 1)}
             onHide={hide}
           />
         ),
       }}
       canvas={
-        <div className="paperdoll-stage">
+        <div className="paperdoll-stage" ref={stage}>
           <PaperdollView
             scene={scene}
             artUrl={artUrl}
-            width={WIDTH}
+            width={width}
+            hiRes={hiRes}
+            // The tooltip grows with the doll, as in the game.
+            tooltipScale={zoom}
             onWeaponSet={(set) => select({ ...pick, set })}
             onSelect={(target) => select({ ...pick, slot: target.slot, socket: target.kind === 'augment' ? target.index : null })}
             {...(tooltips !== null && { tooltips: { data: tooltips.data, artUrl: tooltipArtUrl(`${base}/tooltips`), tooltip: tooltipOf } })}
@@ -118,7 +135,7 @@ export function PaperdollScreen({ source, items, runes, tooltips, base, initialP
       }
       right={{
         label: 'detail panel',
-        content: (hide) => <PaperdollPanel source={source} scene={scene} items={items.items} runes={runes.runes} pick={pick} tooltip={tooltip} onHide={hide} />,
+        content: (hide) => <PaperdollPanel source={source} scene={scene} equipment={equipment} items={items.items} runes={runes.runes} pick={pick} tooltip={tooltip} onHide={hide} />,
       }}
     />
   );

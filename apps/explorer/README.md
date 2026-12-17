@@ -231,22 +231,27 @@ with the items and the augments.
    the game draws it: `paperdoll-extractor`'s panel, `item-core`'s items placed
    by `paperdoll-core`'s `buildScene`, drawn by `paperdoll-react`'s
    `PaperdollView`.
-   - Left, the weapon set shown (I or II, as the panel's tabs pick it too) and
-     every slot with what it holds, empty or locked (a charm slot the belt does
-     not open).
-   - Middle, the doll: each item's art in its slot, its runes in their sockets
-     (each its socket art, `socketArtShown`: what the game shows, its kind's
-     where no table names its own), the other weapon set's items in the small
-     slots, the charm slots past the belt's roll locked. An item's tooltip
-     shows on its art (tooltip-core's `itemInstanceInput`), a socketed rune's
-     on its socket, shown as socketed in that item; a click picks either. The
-     example's items are rares of their bases with the runes where the game's
-     rules let them in (`withAugments`), a belt that rolled two charm slots.
+   - Left, what the character has of what only some have (a third weapon
+     set, a third ring: `buildScene`'s options), a button that rolls the
+     example's mods again, and every slot with what it holds, empty or locked
+     (a charm slot the belt does not open).
+   - Middle, the doll, filling the stage: the wheel zooms it about the
+     pointer (the tooltip with it, as in the game), a held pointer drags it, a
+     double click fills the stage again. Each item's art in its slot, its runes
+     in their sockets (each its socket art, `socketArtShown`: what the game
+     shows, its kind's where no table names its own), the other weapon sets'
+     items in the small slots, the charm slots past the belt's roll locked; the
+     panel's tabs pick the weapon set. An item's tooltip shows beside it
+     (tooltip-core's `itemInstanceInput`), a socketed rune's beside its
+     socket, shown as socketed in that item; a click picks either. The
+     example's items are of the highest rarity their bases take, their mods
+     rolled by mod-extractor's `rollMods`, with the runes where the game's rules
+     let them in (`withAugments`), a belt that rolled two charm slots.
    - Right, before a pick, a tour of the tabs; then the slot's tabs: Extractor
      (the slot in `paperdoll.json`, the item's entry in `items.json`, a rune's
      in `runes.json`), Core (the scene's slot or socket, the `ItemInstance` and
      the tooltip), React (what `PaperdollView` is handed), the code and the
-     docs. The pick is in the URL (`?sheet=paperdoll&slot=BodyArmour1&socket=1&set=2`).
+     docs. The pick is in the URL (`?sheet=paperdoll&slot=BodyArmour1&socket=1&set=3&sets=3&ring3=1`).
 7. Search across everything: next.
 
 ## Code layout

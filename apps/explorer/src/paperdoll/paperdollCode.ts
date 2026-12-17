@@ -1,5 +1,5 @@
+import type { Equipment } from '@poe2-toolkit/paperdoll-core';
 import { sourceSetup } from '../inspector/sourceSetup';
-import { SAMPLE } from './sampleEquipment';
 import type { PaperdollPick } from './urlState';
 
 /** The tooltip lines of the sample for the pick: the item's, or the augment's in its socket; none without a pick. */
@@ -28,21 +28,26 @@ const slots = picked ? augmentSlots(items[picked.item.base]!, augment) : [];
 const tooltip = buildTooltip({ kind: 'augment', name: ${name}, augment, socketed: { slots } }, tooltipData); // Tooltip`;
 }
 
-/** The calls that produce each tab: the extractors' data, the example's items, the scene, a tooltip, the drawn doll. */
-export function paperdollCode(pick: PaperdollPick, augment: string | null, patch: string): string {
-  const equipment = SAMPLE.map(({ slot, base, augments = [], implicits }) => {
-    const made = `withAugments(data, newItem(data, ${JSON.stringify(base)}, 'rare'), ${JSON.stringify(augments)})`;
-    const rolled = implicits === undefined ? made : `{ ...${made}, implicits: ${JSON.stringify(implicits)} }`;
+/** `buildScene`'s options for what the character has of what only some have; none for the common two sets and two rings. */
+function sceneOptions(pick: PaperdollPick): string {
+  const options = [...(pick.sets === 3 ? ['weaponSets: 3'] : []), ...(pick.ring3 ? ['thirdRing: true'] : [])];
 
-    return `  ${slot}: ${rolled},`;
-  }).join('\n');
+  return options.length === 0 ? '' : `, { ${options.join(', ')} }`;
+}
+
+/** The calls that produce each tab: the extractors' data, the example's items, the scene, a tooltip, the drawn doll. */
+export function paperdollCode(pick: PaperdollPick, augment: string | null, patch: string, equipment: Equipment): string {
+  const items = Object.entries(equipment)
+    .map(([slot, item]) => `  ${slot}: ${JSON.stringify(item)},`)
+    .join('\n');
 
   return `import { createCdnSource, exportTables } from '@poe2-toolkit/ggpk';
 import { iconFile } from '@poe2-toolkit/ggpk/icon-file';
-import { augmentSlots, newItem, withAugments } from '@poe2-toolkit/item-core';
+import { augmentSlots } from '@poe2-toolkit/item-core';
 import { extractItems, GGPK_COLUMNS as ITEM_COLUMNS } from '@poe2-toolkit/item-extractor';
 import { extractMods, GGPK_COLUMNS as MOD_COLUMNS } from '@poe2-toolkit/mod-extractor';
 import { buildScene } from '@poe2-toolkit/paperdoll-core';
+import type { Equipment } from '@poe2-toolkit/paperdoll-core';
 import { extractPaperdoll, GGPK_COLUMNS as PAPERDOLL_COLUMNS } from '@poe2-toolkit/paperdoll-extractor';
 import { PaperdollView } from '@poe2-toolkit/paperdoll-react';
 import { extractRunes, GGPK_COLUMNS as RUNE_COLUMNS } from '@poe2-toolkit/rune-extractor';
@@ -59,13 +64,14 @@ const { data: augments, descriptions: augmentDescriptions } = await extractRunes
 const { data: tooltipData } = await extractTooltips(source);
 const data = { layout, items, augments, mods, descriptions: [descriptions, augmentDescriptions], modLadders: ladders };
 
-// item-core: the example's items, each a rare of its base, the augments where the game's rules let them in
-const equipment = {
-${equipment}
+// item-core's items, as the sheet's example made them: newItem and withAugments (each augment where the game's rules
+// let it in), the mods rolled by mod-extractor's rollMods (the slots of its rarity filled by spawn weight)
+const equipment: Equipment = {
+${items}
 };
 
 // Core: the panel with the items in it, weapon set ${pick.set} shown
-const scene = buildScene(data, equipment, ${pick.set});
+const scene = buildScene(data, equipment, ${pick.set}${sceneOptions(pick)});
 ${tooltipCode(pick, augment)}
 
 // React: the doll drawn (its tooltips prop shows an item's and an augment's tooltip on hover)

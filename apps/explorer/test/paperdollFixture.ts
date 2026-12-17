@@ -5,9 +5,22 @@ import { rune, runesJson } from './runeFixture';
 
 const art = (name: string): DollArt => ({ image: `Art/${name}.dds`, image4k: `Art/4K/${name}.dds` });
 
-/** paperdoll-extractor's paperdoll.json, small: a body armour slot, a belt, the two weapon sets, three charm slots. */
+/**
+ * paperdoll-extractor's paperdoll.json, small: a body armour slot, a belt, the weapon sets (the third a Druid's), three
+ * charm slots, the third ring (a Ritualist's).
+ */
 export function paperdollJson(): DollLayout {
-  const weapon = (id: string, x: number, set: 1 | 2) => ({ id, inventoryType: id.replace(/\d$/, ''), x, y: 82, width: 156, height: 312, weaponSet: set });
+  const weapon = (id: string, x: number, set: 1 | 2 | 3) => ({
+    id,
+    inventoryType: id.replace(/\d$/, ''),
+    x,
+    y: 82,
+    width: 156,
+    height: 312,
+    weaponSet: set,
+    ...(set === 3 && { unlockable: true as const }),
+  });
+  const tab = (set: 1 | 2 | 3, x: number, sets?: 3) => ({ set, side: 'weapon' as const, x, y: 48, width: 56, height: 48, active: art(`Tab${set}Active`), inactive: art(`Tab${set}`), ...(sets && { sets }) });
 
   return {
     width: 980,
@@ -21,18 +34,20 @@ export function paperdollJson(): DollLayout {
       { id: 'Belt1', inventoryType: 'Belt', x: 408, y: 490, width: 156, height: 78 },
       weapon('Weapon2', 102, 2),
       weapon('Offhand2', 714, 2),
+      weapon('Weapon3', 102, 3),
+      weapon('Offhand3', 714, 3),
+      { id: 'Ring3', inventoryType: 'Ring', x: 294, y: 218, width: 78, height: 78, unlockable: true, frame: { x: 283, y: 207, width: 100, height: 100, ...art('RingFrame') } },
       { id: 'Charm1', inventoryType: 'Flask', itemClasses: ['UtilityFlask'], x: 367, y: 618, width: 78, height: 78, locked: art('CharmBlocker') },
       { id: 'Charm2', inventoryType: 'Flask', itemClasses: ['UtilityFlask'], x: 445, y: 618, width: 78, height: 78, locked: art('CharmBlocker') },
       { id: 'Charm3', inventoryType: 'Flask', itemClasses: ['UtilityFlask'], x: 523, y: 618, width: 78, height: 78, locked: art('CharmBlocker') },
     ],
     pieces: [{ id: 'Charms', x: 361, y: 613, width: 256, height: 96, ...art('Charms') }],
-    weaponSetTabs: [
-      { set: 1, side: 'weapon', x: 131, y: 48, width: 56, height: 48, active: art('Tab1Active'), inactive: art('Tab1') },
-      { set: 2, side: 'weapon', x: 179, y: 48, width: 56, height: 48, active: art('Tab2Active'), inactive: art('Tab2') },
-    ],
+    weaponSetTabs: [tab(1, 131), tab(2, 179), tab(1, 110, 3), tab(2, 157, 3), tab(3, 204, 3)],
     otherSetSlots: [
       { side: 'weapon', x: 8, y: 73, width: 84, height: 140, ...art('Mini') },
       { side: 'offhand', x: 867, y: 73, width: 84, height: 140, ...art('Mini') },
+      { side: 'weapon', sets: 3, place: 1, x: 2, y: 70, width: 112, height: 188, inside: { x: 11, y: 77, width: 84, height: 161 }, ...art('Mini') },
+      { side: 'weapon', sets: 3, place: 2, x: 2, y: 233, width: 112, height: 188, inside: { x: 11, y: 240, width: 84, height: 161 }, ...art('Mini') },
     ],
     sockets: { ring: 'Art/2DArt/UIImages/InGame/SoulCoresSocketEmpty', width: 62, height: 62, pitch: 78, offset: { x: -2, y: -5 } },
   };
@@ -69,9 +84,20 @@ export function paperdollSheetFiles(): Record<string, unknown> {
       'Makeshift Crossbow': item({ itemClass: 'Crossbow', classFlags: ['WEAPON'], maxSockets: 2, width: 2, height: 4, icon: 'Art/Crossbow.dds' }),
       'Thawing Charm': item({ itemClass: 'UtilityFlask', inventoryType: 'Flask', classFlags: [], maxSockets: 0, width: 1, height: 1, icon: 'Art/Charm.dds' }),
     },
-    // The belt's charm slots as the game's stat names them, the sheet counting them.
+    // The belt's charm slots as the game's stat names them, the sheet counting them; a prefix the belt rolls, each roll
+    // its own value.
     '/d/mods/mods.json': {
       ...(files['/d/mods/mods.json'] as Record<string, unknown>),
+      BeltStunThreshold: {
+        ...(files['/d/mods/mods.json'] as Record<string, object>)['BeltImplicitIncreasedStunThreshold1'],
+        name: 'Steady',
+        generationType: 'Prefix',
+        group: 'BeltStunThreshold',
+        tier: 1,
+        rolls: [{ stat: 'stun_threshold_+%', min: 1, max: 1000 }],
+        families: ['BeltStunThreshold'],
+        spawnWeights: [{ tag: 'belt', weight: 1000 }, { tag: 'default', weight: 0 }],
+      },
       BeltImplicitCharmSlots3: { ...(files['/d/mods/mods.json'] as Record<string, { rolls: unknown[] }>)['BeltImplicitCharmSlots3'], rolls: [{ stat: 'local_charm_slots', min: 1, max: 3 }] },
     },
     '/d/runes/meta.json': { patch: '1.0.0.5.2' },
