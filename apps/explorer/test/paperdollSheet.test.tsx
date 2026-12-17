@@ -116,7 +116,7 @@ describe('paper doll data', () => {
       'Iron Ring',
     ]);
 
-    const slot = { id: 'Charm3', x: 0, y: 0, width: 78, height: 78, frame: null, item: null, locked: null, problem: null, ghost: null };
+    const slot = { id: 'Charm3', x: 0, y: 0, width: 78, height: 78, frame: null, item: null, locked: null, problem: null, ghost: null, blocked: false };
 
     expect([holds(slot), holds({ ...slot, locked: { image: 'a', image4k: 'b' } })]).toEqual(['empty', 'locked']);
   });
@@ -197,6 +197,12 @@ describe('paper doll sheet', () => {
 
     enter(onDoll(host, 'Vaal Cuirass'));
     expect(host.querySelector('.poe2-paperdoll-tooltip')!.textContent).toContain('Vaal Cuirass');
+    // Held by Alt: the advanced view, the belt's rolled prefix marked as one.
+    enter(onDoll(host, 'Heavy Belt'));
+    expect(host.querySelector('.poe2-paperdoll-tooltip .poe2-tooltip__edge')).toBeNull();
+    act(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Alt' })));
+    expect(host.querySelector('.poe2-paperdoll-tooltip .poe2-tooltip__edge')).not.toBeNull();
+    act(() => window.dispatchEvent(new KeyboardEvent('keyup', { key: 'Alt' })));
     enter(onDoll(host, 'Iron Rune'));
     expect(host.querySelector('.poe2-paperdoll-tooltip')!.textContent).toContain('Iron Rune');
   });
