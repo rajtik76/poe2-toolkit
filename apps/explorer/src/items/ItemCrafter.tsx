@@ -4,7 +4,7 @@ import { Field } from '../ui/Field';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { Select } from '../ui/Select';
 import { ToggleChip } from '../ui/ToggleChip';
-import { fittingMods, knownMods, modOptions, raritiesOf, topMod } from './itemBuild';
+import { fittingMods, knownMods, modOptions, qualityOf, raritiesOf, topMod } from './itemBuild';
 import type { ItemRarity, ItemsPick } from './urlState';
 
 export interface ItemCrafterProps {
@@ -17,9 +17,6 @@ export interface ItemCrafterProps {
 }
 
 const RARITY_LABELS: Record<ItemRarity, string> = { normal: 'Normal', magic: 'Magic', rare: 'Rare' };
-
-/** The quality the quality chip sets, the most currency raises an item's to. */
-export const QUALITY = 20;
 
 const TYPES = ['Prefix', 'Suffix'] as const;
 
@@ -40,6 +37,7 @@ function clamped(text: string, min: number, max: number, old: number): number {
  */
 export function ItemCrafter({ source, item, pick, onChange, onRoll }: ItemCrafterProps) {
   const rarities = raritiesOf(item);
+  const quality = qualityOf(item);
   const mods = knownMods(source, pick.mods);
   const add = (id: string) => onChange({ ...pick, mods: [...mods, topMod(id, source.mods[id]!)] });
   const offered = TYPES.map((type) => modOptions(source, item, pick, type));
@@ -91,9 +89,11 @@ export function ItemCrafter({ source, item, pick, onChange, onRoll }: ItemCrafte
             <ToggleChip pressed={pick.advanced} onClick={() => onChange({ ...pick, advanced: !pick.advanced })}>
               advanced (Alt)
             </ToggleChip>
-            <ToggleChip pressed={pick.quality > 0} onClick={() => onChange({ ...pick, quality: pick.quality > 0 ? 0 : QUALITY })}>
-              {QUALITY}% quality
-            </ToggleChip>
+            {quality > 0 && (
+              <ToggleChip pressed={pick.quality > 0} onClick={() => onChange({ ...pick, quality: pick.quality > 0 ? 0 : quality })}>
+                {quality}% quality
+              </ToggleChip>
+            )}
           </div>
         )}
       </Field>

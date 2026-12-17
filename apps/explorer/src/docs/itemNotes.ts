@@ -4,7 +4,7 @@ import type { HowItWorks } from './howItWorks';
 import { TOOLTIP_CORE_HOW_IT_WORKS } from './tooltipNotes';
 
 export const ITEM_EXTRACTOR_HOW_IT_WORKS: HowItWorks = {
-  text: "item-extractor reads every base (BaseItemTypes, with its class, requirements, defences, weapon stats, flask values, the skills it grants and its implicits) and every unique (UniqueStashLayout: its name, art and stash category; the game's data has no unique's base or mods, they are the server's). gearCategory puts both in one vocabulary of slots, a base's from its class by a hand list, as no table links them: the sheet's slot filter. icons holds each item's PNG and each granted skill's.",
+  text: "item-extractor reads every base (BaseItemTypes, with its class, requirements, defences, weapon stats, flask values, the skills it grants and its implicits) and every unique (UniqueStashLayout: its name, art and stash category; the game's data has no unique's base or mods, they are the server's). gearCategory puts both in one vocabulary of slots, a base's from its class by a hand list, as no table links them: the sheet's slot filter. A base's item templates (the .it chain BaseItemTypes.InheritsFrom names) give its tags, the sockets it rolls (maxSockets), the equipment slot it goes in (inventoryType), its rarities (no rare flask: the rarity control) and its quality (none on jewellery: the quality chip). icons holds each item's PNG and each granted skill's.",
   pkg: 'poe2-item-extractor',
   readme: 'data-the-items-itemdata',
   source: 'buildItems.ts',

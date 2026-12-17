@@ -31,6 +31,14 @@ function shownInput(input: ItemInput): object {
   return { ...input, modLadders: `${Object.keys(input.modLadders!).length} rungs: mod-ladders.json` };
 }
 
+/** Where the base goes and what it holds, from item-extractor's fields: "Helm slot · 1 socket · 2x2 cells · quality up to 20%". */
+function itemFacts(item: ItemSource['items'][string]): string {
+  const sockets = item.maxSockets === 1 ? '1 socket' : `${item.maxSockets} sockets`;
+  const quality = item.maxQuality ? `quality up to ${item.maxQuality}%` : 'no quality';
+
+  return [`${item.inventoryType} slot`, sockets, `${item.width}x${item.height} cells`, quality].join(' · ');
+}
+
 export function ItemPanel({ source, pick, input, tooltip, error, iconUrl, onHide }: ItemPanelProps) {
   if (pick.item === null) {
     return (
@@ -64,6 +72,7 @@ export function ItemPanel({ source, pick, input, tooltip, error, iconUrl, onHide
     <DetailPanel drawing="items" patch={source.patch}>
       <DetailHead badges={[pick.rarity === 'normal' ? item.rarity : pick.rarity, item.gearCategory ?? 'not gear']} title={pick.item} onHide={onHide}>
         {item.classLabel && <p className="gem-key">{item.classLabel}</p>}
+        {item.inventoryType !== null && <p className="item-facts">{itemFacts(item)}</p>}
       </DetailHead>
       <StageTabs
         tabs={ITEM_TABS}

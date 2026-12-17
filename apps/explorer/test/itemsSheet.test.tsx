@@ -6,7 +6,7 @@ import { loadGemSource } from '../src/data/gemBundle';
 import { gemPopupOf } from '../src/data/gemTooltip';
 import { loadItemSource } from '../src/data/itemBundle';
 import type { ItemSource } from '../src/data/itemBundle';
-import { craftable, fittingMods, itemInput, knownMods, modOptions, raritiesOf, rolledMod, rollMods, topMod } from '../src/items/itemBuild';
+import { craftable, fittingMods, itemInput, knownMods, modOptions, qualityOf, raritiesOf, rolledMod, rollMods, topMod } from '../src/items/itemBuild';
 import { itemCode } from '../src/items/itemCode';
 import { findItems, gearCategories, itemEntries } from '../src/items/itemQuery';
 import { DEFAULT_ITEM_LEVEL, NO_ITEM, readItemsPick, withItemsPick } from '../src/items/urlState';
@@ -104,15 +104,24 @@ describe('item queries', () => {
 });
 
 describe('making an item', () => {
-  it('makes gear with a mod domain magic or rare, a flask magic only, and nothing else', async () => {
+  it("makes gear with a mod domain magic or rare where item-extractor's rarities have them (a flask magic only), and nothing else", async () => {
     const { items } = await source();
 
     expect(raritiesOf(items['Withered Wand']!)).toEqual(['normal', 'magic', 'rare']);
     expect(raritiesOf(items['Life Flask']!)).toEqual(['normal', 'magic']);
+    expect(raritiesOf({ ...items['Withered Wand']!, rarities: null })).toEqual(['normal']);
     expect([items.Orb!, items["Meginord's Girdle"]!].map((item) => [craftable(item), raritiesOf(item)])).toEqual([
       [false, ['normal']],
       [false, ['normal']],
     ]);
+  });
+
+  it("sets the quality the item takes, and gives buildTooltip none for an item that takes none", async () => {
+    const data = await source();
+
+    expect([qualityOf(data.items['Withered Wand']!), qualityOf(data.items['Heavy Belt']!), qualityOf(data.items["Meginord's Girdle"]!)]).toEqual([20, 0, 0]);
+    expect(itemInput(data, pickOf({ item: 'Heavy Belt', quality: 20 }))).not.toHaveProperty('quality');
+    expect(itemInput(data, pickOf({ quality: 50 }))?.quality).toBe(20);
   });
 
   it('gives buildTooltip the item, the mods it names and has, their description blocks and the ladders', async () => {
@@ -359,6 +368,11 @@ describe('Items sheet', () => {
     click(chip(host, 'advanced (Alt)'));
     click(chip(host, '20% quality'));
     expect(window.location.search).not.toContain('alt=1');
+
+    // A belt takes no quality: no chip.
+    const belt = await open('&item=Heavy%20Belt');
+
+    expect([...belt.querySelectorAll('.item-crafter .kinds button')].map((button) => button.textContent)).toEqual(['advanced (Alt)']);
   });
 
   it("sets one roll of a mod of two, the other kept, and names the rarity and the slot, or none, in the panel", async () => {
@@ -371,6 +385,15 @@ describe('Items sheet', () => {
     const orb = await open('&item=Orb');
 
     expect([...orb.querySelectorAll('.detail .badges > *')].map((badge) => badge.textContent)).toEqual(['normal', 'not gear']);
+  });
+
+  it("states the slot a base goes in, its sockets, size and quality, and nothing for what goes in no slot", async () => {
+    const facts = async (item: string) => (await open(`&item=${encodeURIComponent(item)}`)).querySelector('.detail .item-facts')?.textContent ?? null;
+
+    expect(await facts('Withered Wand')).toBe('Weapon slot · 1 socket · 1x3 cells · quality up to 20%');
+    expect(await facts('Heavy Belt')).toBe('Belt slot · 0 sockets · 2x1 cells · no quality');
+    expect(await facts('Orb')).toBeNull();
+    expect(await facts("Meginord's Girdle")).toBeNull();
   });
 
   it('drops the mods that no longer go on when the item is made magic, or its item level lowered', async () => {

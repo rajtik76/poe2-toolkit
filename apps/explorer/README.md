@@ -200,9 +200,10 @@ another object. Each sheet loads only its own data: the tree sheets
      unique of a slot meet) and the rarity (normal for a base, unique).
    - Middle, every listed item by its icon; a pick shows its art beside its
      tooltip as `TooltipView` draws it, with what the item is made of above it: a base of
-     gear can be made magic or rare (a flask or a charm magic only), its item
-     level set, the advanced view (Alt, and while Alt is held) and 20%
-     quality. On a magic or rare item, a prefix or a suffix is picked from
+     gear can be made magic or rare as item-extractor's `rarities` allow (a
+     flask or a charm magic only), its item level set, the advanced view (Alt,
+     and while Alt is held) and the most quality it takes (`maxQuality`: 20%,
+     no chip on a belt, a ring or an amulet). On a magic or rare item, a prefix or a suffix is picked from
      those `addableMods` offers by the game's rules (a slot left, rolling on
      the base, no family taken, the item level), each with the tier
      `gameTier` gives, starting at the top of its range; each roll's value is
@@ -214,7 +215,9 @@ another object. Each sheet loads only its own data: the tree sheets
      A skill the item grants opens its gem's tooltip on hover, from
      gem-extractor's data, which loads for such an item only. A unique shows what the game's data has:
      its mods are the server's.
-   - Right, before a pick, a tour of the tabs; then its tabs: Item (its entry in `items.json` and its icons), Mods
+   - Right, before a pick, a tour of the tabs; then the item's slot, sockets,
+     size and quality (`inventoryType`, `maxSockets`, `width` and `height`,
+     `maxQuality`) under its name, and its tabs: Item (its entry in `items.json` and its icons), Mods
      (the mods it names and has), Tooltip (`buildTooltip`'s output and its
      input, the ladders counted), the code and the docs. The pick is in the URL
      (`?sheet=items&item=Withered%20Wand&rarity=rare&mod=IncreasedMana1:11&ilvl=78&alt=1`).

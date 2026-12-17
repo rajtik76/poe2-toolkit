@@ -14,13 +14,18 @@ export function craftable(item: Item): boolean {
   return item.rarity === 'normal' && item.gearCategory !== null && item.modDomain !== null;
 }
 
-/** The rarities a base can be shown at: magic and rare for gear, magic only for a flask or a charm, which is never rare. */
+/** The rarities a base can be made here: normal, and magic and rare where item-extractor's `rarities` has them (a flask or a charm is never rare). */
 export function raritiesOf(item: Item): ItemRarity[] {
   if (!craftable(item)) {
     return ['normal'];
   }
 
-  return item.flask === null ? ['normal', 'magic', 'rare'] : ['normal', 'magic'];
+  return ['normal', ...(['magic', 'rare'] as const).filter((rarity) => (item.rarities ?? []).includes(rarity))];
+}
+
+/** The quality the item's quality chip sets: the most it takes (item-extractor's `maxQuality`), 0 for none. */
+export function qualityOf(item: Item): number {
+  return item.maxQuality ?? 0;
 }
 
 /** The picked mods the data has: a key from an older extract, or a typo in the URL, is left out. */
@@ -55,7 +60,8 @@ export function itemInput(source: ItemSource, pick: ItemsPick): ItemInput | null
     modLadders: source.ladders,
     itemLevel: pick.itemLevel,
     ...(pick.advanced && { advanced: true }),
-    ...(pick.quality > 0 && { quality: pick.quality }),
+    // A quality the item does not take (a ring's, from a link) is left out, as the chip offers none.
+    ...(pick.quality > 0 && qualityOf(item) > 0 && { quality: Math.min(pick.quality, qualityOf(item)) }),
   };
 }
 

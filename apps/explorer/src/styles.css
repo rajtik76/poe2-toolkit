@@ -604,6 +604,13 @@
   overflow-wrap: anywhere;
 }
 
+/* An item's slot, sockets, size and quality: a quieter line under its class. */
+.detail-title .item-facts {
+  margin-top: 4px;
+  font: 11px var(--mono);
+  color: var(--muted);
+}
+
 /* The canvas scrolls on its own, like the tree pans: the bar and the panels stay put. */
 .gem-stage {
   overflow-y: auto;

@@ -21,6 +21,12 @@ function item(extra: Partial<Item>): Item {
     flavourText: null,
     modDomain: 'Item',
     tags: ['default'],
+    maxSockets: 1,
+    inventoryType: 'Weapon',
+    rarities: ['normal', 'magic', 'rare', 'unique'],
+    maxQuality: 20,
+    width: 1,
+    height: 3,
     implicits: [],
     ...extra,
   };
@@ -35,6 +41,12 @@ export function itemsJson(): ItemData {
       classLabel: 'Belt',
       dropLevel: 50,
       tags: ['belt', 'default'],
+      // A belt takes no socket and no quality.
+      maxSockets: 0,
+      inventoryType: 'Belt',
+      maxQuality: 0,
+      width: 2,
+      height: 1,
       implicits: ['BeltImplicitIncreasedStunThreshold1', 'BeltImplicitCharmSlots3'],
     }),
     'Crest Shield': item({
@@ -42,12 +54,26 @@ export function itemsJson(): ItemData {
       gearCategory: 'Shield',
       classLabel: 'Shield',
       armour: { armour: 30, evasion: 0, energyShield: 0, ward: 0, block: 25 },
+      inventoryType: 'Offhand',
+      width: 2,
+      height: 2,
       grantedSkills: [
         { gem: 'SkillGemShieldBlock', name: 'Raise Shield', icon: 'Art/2DArt/SkillIcons/Block.dds', maxLevel: 20, source: 'implicit', offHandOnly: false },
       ],
     }),
     // No class line: the base of a unique the data does not link.
-    "Meginord's Girdle": item({ rarity: 'unique', category: 'Belt', gearCategory: 'Belt', flavourText: ["Kaom's strength was rivaled only by"] }),
+    "Meginord's Girdle": item({
+      rarity: 'unique',
+      category: 'Belt',
+      gearCategory: 'Belt',
+      flavourText: ["Kaom's strength was rivaled only by"],
+      maxSockets: null,
+      inventoryType: null,
+      rarities: null,
+      maxQuality: null,
+      width: null,
+      height: null,
+    }),
   };
 }
 
@@ -134,9 +160,15 @@ export function itemSheetFiles(): Record<string, unknown> {
       gearCategory: 'Life Flask',
       modDomain: 'Flask',
       tags: ['flask', 'default'],
+      // Never rare, as its template says.
+      maxSockets: 0,
+      inventoryType: 'Flask',
+      rarities: ['normal', 'magic', 'unique'],
+      width: 1,
+      height: 2,
       flask: { kind: 'life', recovery: 50, duration: 30, chargesUsed: 10, chargesMax: 60, buff: null },
     }),
-    Orb: item({ itemClass: 'StackableCurrency', modDomain: null }),
+    Orb: item({ itemClass: 'StackableCurrency', modDomain: null, maxSockets: 0, inventoryType: null, rarities: [], maxQuality: 0, width: 1, height: 1 }),
   };
   const mods: ModData = {
     ...modsJson(),
