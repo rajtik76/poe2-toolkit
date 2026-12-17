@@ -24,6 +24,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 - For an app over the doll (#64): a two-handed weapon's `ghost` drawn dimmed
   in its empty off hand; `onSelect` with an empty slot (`PaperdollSelection`,
   `kind: 'slot'`); `slotOverlay`, the app's own drawing over each slot;
-  `highlighted`, the slots outlined. `tooltips.tooltip(target, { held })`: the
-  tooltip is told it is held, for the game's advanced view;
+  `highlighted`, the slots outlined. `tooltips.tooltip(target, { alt, held })`: the
+  tooltip is told Alt is down, for the game's advanced view, and whether it is
+  held (by Alt or its pin);
   `tooltips.className` and `tooltips.gemTooltip` go on to `TooltipView`.

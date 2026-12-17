@@ -31,10 +31,11 @@ export interface PaperdollTooltips {
   /** The URL of a tooltip image's PNG, given its reference (tooltip-react's `artUrl`). */
   artUrl: (reference: string) => string;
   /**
-   * The tooltip of an item or of an augment in its socket (tooltip-core's `buildTooltip`), or null for none. `held`: the
-   * tooltip is held (Alt down, or pinned), as the game shows its advanced view then: build it with `advanced: true`.
+   * The tooltip of an item or of an augment in its socket (tooltip-core's `buildTooltip`), or null for none. `alt`: Alt
+   * is down, which in the game both holds the tooltip and shows its advanced view: build it with `advanced: alt`.
+   * `held`: the tooltip is held, by Alt or by its pin.
    */
-  tooltip: (target: PaperdollTarget, state: { held: boolean }) => Tooltip | null;
+  tooltip: (target: PaperdollTarget, state: { held: boolean; alt: boolean }) => Tooltip | null;
   /** Added to the tooltip's own class (tooltip-react's `TooltipView`), for an app's own tooltip styles. */
   className?: string;
   /** The tooltip of a gem a line links ("Grants Skill"), as tooltip-react's `TooltipView` takes it. */
@@ -263,7 +264,7 @@ export function PaperdollView({
   useEffect(() => () => clearTimeout(closing.current), []);
   // Looked up in the scene as it is now: a scene built anew (another weapon set, another item) shows its own.
   const target = shown === null ? null : resolve(scene, shown);
-  const tooltip = target === null || tooltips === undefined ? null : tooltips.tooltip(target, { held: pin.held });
+  const tooltip = target === null || tooltips === undefined ? null : tooltips.tooltip(target, { held: pin.held, alt: pin.frozen });
 
   // What the tooltip is about, in the root's pixels: an item's whole slot, which its sockets are in, or a socket's reach.
   const anchor = target === null ? null : anchorOf(scene, target, scale);

@@ -216,7 +216,7 @@ describe('PaperdollView', () => {
     expect(popup()!.textContent).toContain('Iron Hat');
     // The hat's middle is left of the panel's: its tooltip on its right, level with its top, in the view's pixels.
     expect([popup()!.style.left, popup()!.style.top]).toEqual([`${(408 + 156) / 2 + 4}px`, `${(62 - 30) / 2}px`]);
-    expect(tooltip).toHaveBeenLastCalledWith({ kind: 'item', slot: 'Helm1', item: HAT }, { held: false });
+    expect(tooltip).toHaveBeenLastCalledWith({ kind: 'item', slot: 'Helm1', item: HAT }, { held: false, alt: false });
     // It takes no pointer: the pointer stays on the item under it.
     expect(popup()!.style.pointerEvents).toBe('none');
     expect(popup()!.style.transform).toBe('');
@@ -231,7 +231,7 @@ describe('PaperdollView', () => {
     enter(button('Idol of Silk'));
     expect(popup()!.textContent).toContain('Idol of Silk 2');
     expect([popup()!.style.left, popup()!.style.top]).toEqual([`${(520 - SOCKET_REACH) / 2 - 4}px`, `${(100 - SOCKET_REACH - 30) / 2}px`]);
-    expect(tooltip).toHaveBeenLastCalledWith({ kind: 'augment', slot: 'Helm1', item: HAT, socket: HAT.sockets[2], index: 2 }, { held: false });
+    expect(tooltip).toHaveBeenLastCalledWith({ kind: 'augment', slot: 'Helm1', item: HAT, socket: HAT.sockets[2], index: 2 }, { held: false, alt: false });
   });
 
   it('places a tooltip that comes after the pointer, its data arriving later', () => {
@@ -281,17 +281,21 @@ describe('PaperdollView', () => {
     expect(popup()).toBeNull();
   });
 
-  it("tells the tooltip it is held, for the game's advanced view, and passes the app's class and gem tooltips on", () => {
-    const tooltip = vi.fn((_target: PaperdollTarget, state: { held: boolean }) => TOOLTIP(state.held ? 'augment' : 'item'));
+  it("tells the tooltip Alt is down, for the game's advanced view, and passes the app's class and gem tooltips on", () => {
+    const tooltip = vi.fn((_target: PaperdollTarget, state: { held: boolean; alt: boolean }) => TOOLTIP(state.alt ? 'augment' : 'item'));
     const gemTooltip = vi.fn(() => null);
 
     draw({ tooltips: { data: DATA, artUrl: url, tooltip, className: 'game-tooltip', gemTooltip } });
     enter(button('Iron Hat'));
-    expect(tooltip).toHaveBeenLastCalledWith(expect.objectContaining({ kind: 'item' }), { held: false });
+    expect(tooltip).toHaveBeenLastCalledWith(expect.objectContaining({ kind: 'item' }), { held: false, alt: false });
     expect(popup()!.querySelector('.poe2-tooltip')!.classList.contains('game-tooltip')).toBe(true);
     alt('keydown');
-    expect(tooltip).toHaveBeenLastCalledWith(expect.objectContaining({ kind: 'item' }), { held: true });
+    expect(tooltip).toHaveBeenLastCalledWith(expect.objectContaining({ kind: 'item' }), { held: true, alt: true });
     expect(popup()!.textContent).toContain('augment');
+    // Let go and pinned by its pin: held, Alt up.
+    alt('keyup');
+    act(() => popup()!.querySelector<HTMLButtonElement>('.poe2-tooltip__pin')!.click());
+    expect(tooltip).toHaveBeenLastCalledWith(expect.objectContaining({ kind: 'item' }), { held: true, alt: false });
   });
 
   it('keeps the tooltip while Alt holds it, as tooltip-react holds it, and then takes the pointer', () => {
@@ -343,7 +347,7 @@ describe('PaperdollView', () => {
 
     // The item itself is the new one; a slot with no item, or a socket past the item's, shows none.
     enter(button('Iron Hat'));
-    expect(tooltip).toHaveBeenLastCalledWith({ kind: 'item', slot: 'Helm1', item: hat }, { held: false });
+    expect(tooltip).toHaveBeenLastCalledWith({ kind: 'item', slot: 'Helm1', item: hat }, { held: false, alt: false });
     draw({ scene: { ...scene, slots: [{ ...scene.slots[0]!, item: { ...hat, sockets: [] } }, ...scene.slots.slice(1)] }, ...props });
     expect(popup()).not.toBeNull();
     draw({ scene: { ...scene, slots: [{ ...scene.slots[0]!, item: null }, ...scene.slots.slice(1)] }, ...props });
