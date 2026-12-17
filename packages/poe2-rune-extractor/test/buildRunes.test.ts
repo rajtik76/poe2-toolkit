@@ -34,7 +34,8 @@ const TABLES: Record<string, TableRow[]> = {
     { DDSFile: 'Art/2DItems/SoulCores/dev.dds' },
   ],
   SoulCores: [
-    { BaseItemType: 0, RequiredLevel: 12, Type: 0, Limit: 0 },
+    // Goes in uniques, jewellery and corrupted items; the others go in none.
+    { BaseItemType: 0, RequiredLevel: 12, Type: 0, Limit: 0, CanSocketInUniqueItems: true, CanSocketInJewellery: true, CanSocketInCorruptedSanctified: true },
     { BaseItemType: 1, RequiredLevel: 0, Type: 0, Limit: null, IsSocketBound: true },
     { BaseItemType: 2, RequiredLevel: 5 },
     // A unique augment: its own description (ClientStrings2), a limit with a text, no currency row.
@@ -64,8 +65,9 @@ const TABLES: Record<string, TableRow[]> = {
     { BaseItemType: null, StackSize: 5 },
   ],
   SoulCoreStatCategories: [
-    { Id: 'All', Display: 'All Equipment' },
-    { Id: 'Martial Weapon', Display: '[Martial|Martial Weapon]' },
+    // A flag past the enum (8) names none; 0 is WEAPON, the martial weapons.
+    { Id: 'All', Display: 'All Equipment', ItemClassFlag: 8 },
+    { Id: 'Martial Weapon', Display: '[Martial|Martial Weapon]', ItemClassFlag: 0 },
     // GGG leaves some displays empty; the slot then reads as the category id, and in the game as its item classes.
     { Id: 'Helmet', Display: '', TargetItemClasses: [0, 1, 9] },
     // No display and no item classes: the id in both.
@@ -140,6 +142,7 @@ describe('buildRunes', () => {
       effectStats: [{ slot: 'All Equipment', stats: [{ stat: 'additional_dexterity', value: 9 }] }],
       bondedStats: [],
       slotClasses: { 'All Equipment': [] },
+      slotFlags: { 'All Equipment': null },
       slotIds: { 'All Equipment': 'All' },
       icon: 'Art/2DItems/SoulCores/iron.dds',
       type: 'Soul Core',
@@ -151,6 +154,9 @@ describe('buildRunes', () => {
       extraDescription: null,
       flavourText: 'It reached out a long, horrific limb,\nand touched it.',
       socketBound: false,
+      canSocketInUniqueItems: true,
+      canSocketInJewellery: true,
+      canSocketInCorruptedSanctified: true,
     });
   });
 
@@ -167,6 +173,7 @@ describe('buildRunes', () => {
       effectStats: [{ slot: 'Helmets', stats: [{ stat: 'additional_dexterity', value: 1 }, { stat: 'experience_gain_+%', value: 2 }] }],
       bondedStats: [{ slot: 'Helmets', stats: [{ stat: 'infusion_chance_%', value: 12 }] }],
       slotClasses: { Helmets: ['Helmet'] },
+      slotFlags: { Helmets: null },
       slotIds: { Helmets: 'Helmet' },
       icon: null,
       type: null,
@@ -176,6 +183,9 @@ describe('buildRunes', () => {
       extraDescription: null,
       flavourText: null,
       socketBound: false,
+      canSocketInUniqueItems: false,
+      canSocketInJewellery: false,
+      canSocketInCorruptedSanctified: false,
     });
   });
 
@@ -260,7 +270,11 @@ describe('buildRunes', () => {
       // The line with no slot names none.
       slotClasses: { Trap: [] },
     });
-    expect(runes['Body Soul Core']).toMatchObject({ slotClasses: { 'Martial Weapon': [] }, slotIds: { 'Martial Weapon': 'Martial Weapon' } });
+    expect(runes['Body Soul Core']).toMatchObject({
+      slotClasses: { 'Martial Weapon': [] },
+      slotFlags: { 'Martial Weapon': 'WEAPON' },
+      slotIds: { 'Martial Weapon': 'Martial Weapon' },
+    });
   });
 
   it('skips [DNT] placeholder cores', async () => {

@@ -4,8 +4,8 @@
  * export. Bonded effects render the same way into their own list. The icon stays a raw DDS path (decoded by {@link buildRuneIcons}).
  */
 
-import { buildStatIndex, pickStatDescriptions, renderBlock } from '@poe2-toolkit/ggpk';
-import type { GgpkSource, StatDescriptions, StatIndex } from '@poe2-toolkit/ggpk';
+import { buildStatIndex, itemClassFlag, pickStatDescriptions, renderBlock } from '@poe2-toolkit/ggpk';
+import type { GgpkSource, ItemClassFlag, StatDescriptions, StatIndex } from '@poe2-toolkit/ggpk';
 
 /** How many augments of a kind an item may hold, from `SoulCoreLimits`. */
 export interface RuneLimit {
@@ -48,6 +48,13 @@ export interface Rune {
    */
   slotClasses: Record<string, string[]>;
   /**
+   * Each slot the lines name, keyed as in `slotClasses`, to the `ItemClassFlags` flag an item class needs for the slot to
+   * apply to it (`SoulCoreStatCategories.ItemClassFlag`): "Martial Weapon" `WEAPON`, "Armour" `ARMOUR`, "Weapon"
+   * `WEAPON` beside its caster classes; `null` for a slot of its classes alone. A slot applies to an item whose class
+   * is in `slotClasses` or has the flag (item-extractor's `classFlags`); one with neither ("All Equipment") to any.
+   */
+  slotFlags: Record<string, ItemClassFlag | null>;
+  /**
    * Each slot the lines name, keyed as in `slotClasses`, to its category's `SoulCoreStatCategories.Id` ("Martial Or
    * Caster Weapon" for "Weapon"): a key that stays when the shown label changes.
    */
@@ -77,6 +84,12 @@ export interface Rune {
   flavourText: string | null;
   /** `SoulCores.IsSocketBound`: once socketed, the augment cannot be replaced. */
   socketBound: boolean;
+  /** `SoulCores.CanSocketInUniqueItems`: whether the augment goes in a unique item. */
+  canSocketInUniqueItems: boolean;
+  /** `SoulCores.CanSocketInJewellery`: whether it goes in a ring, an amulet or a belt that has a socket. */
+  canSocketInJewellery: boolean;
+  /** `SoulCores.CanSocketInCorruptedSanctified`: whether it goes in a corrupted or sanctified item. */
+  canSocketInCorruptedSanctified: boolean;
 }
 
 /** The stats an augment grants in one slot. */
@@ -98,6 +111,9 @@ interface SoulCoreRow {
   ExtraDescription?: number | null;
   Type?: number | null;
   IsSocketBound?: boolean;
+  CanSocketInUniqueItems?: boolean;
+  CanSocketInJewellery?: boolean;
+  CanSocketInCorruptedSanctified?: boolean;
 }
 interface SoulCoreStatRow {
   SoulCore?: number | null;
@@ -107,7 +123,7 @@ interface SoulCoreStatRow {
   BondedStats?: number[];
   BondedStatsValues?: number[];
 }
-interface SoulCoreStatCategoryRow { Id?: string; Display?: string; TargetItemClasses?: number[] }
+interface SoulCoreStatCategoryRow { Id?: string; Display?: string; TargetItemClasses?: number[]; ItemClassFlag?: number }
 interface ItemClassRow { Id?: string; Name?: string }
 interface SoulCoreTypeRow { Name?: string }
 interface SoulCoreLimitRow { Limit: number; Text: string }
@@ -278,6 +294,7 @@ export async function buildRunes(source: GgpkSource): Promise<RuneData> {
       bondedStats: [] as RuneSlotStats[],
     };
     const slotClasses: Record<string, string[]> = {};
+    const slotFlags: Record<string, ItemClassFlag | null> = {};
     const slotIds: Record<string, string> = {};
 
     for (const row of statRowsByCore.get(coreIndex) ?? []) {
@@ -308,6 +325,7 @@ export async function buildRunes(source: GgpkSource): Promise<RuneData> {
 
       if (gameSlot) {
         slotClasses[slotKey] = targets.flatMap((target) => target.Id || []);
+        slotFlags[slotKey] = itemClassFlag(category?.ItemClassFlag);
         // A label comes from a category, and every decoded category row has its Id.
         slotIds[slotKey] = category!.Id!;
       }
@@ -322,6 +340,7 @@ export async function buildRunes(source: GgpkSource): Promise<RuneData> {
       levelRequirement: core.RequiredLevel || null,
       ...lists,
       slotClasses,
+      slotFlags,
       slotIds,
       icon: ivi != null ? ItemVisualIdentity[ivi]?.DDSFile ?? null : null,
       ...marked('type', core.Type != null ? SoulCoreTypes[core.Type]?.Name : undefined),
@@ -331,6 +350,9 @@ export async function buildRunes(source: GgpkSource): Promise<RuneData> {
       ...marked('extraDescription', clientString(core.ExtraDescription)),
       flavourText: flavour?.replace(/\r/g, '').trim() || null,
       socketBound: core.IsSocketBound === true,
+      canSocketInUniqueItems: core.CanSocketInUniqueItems === true,
+      canSocketInJewellery: core.CanSocketInJewellery === true,
+      canSocketInCorruptedSanctified: core.CanSocketInCorruptedSanctified === true,
     };
   });
 

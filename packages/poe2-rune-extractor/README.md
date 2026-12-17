@@ -107,7 +107,10 @@ The rest of this section is the shape and the rules the types alone don't tell y
   "description": null,
   "extraDescription": null,
   "flavourText": null,
-  "socketBound": false
+  "socketBound": false,
+  "canSocketInUniqueItems": true,
+  "canSocketInJewellery": true,
+  "canSocketInCorruptedSanctified": true
 }
 ```
 
@@ -135,11 +138,17 @@ The rest of this section is the shape and the rules the types alone don't tell y
   without its links (`Helmets`, `Wand or Staff`), to the item classes it
   applies to: `ItemClasses.Id`, the same as item-extractor's `itemClass`
   (`{ "Wand or Staff": ["Wand", "Staff"], "Helmets": ["Helmet"] }`), from
-  `SoulCoreStatCategories.TargetItemClasses`. The game's data names no classes
-  for `All Equipment`, `Armour` and `Martial Weapon`: their lists are empty,
-  and which items they cover is the caller's call. With it a planner picks the
-  slots of an item an augment is socketed in (tooltip-core's
-  `socketed: { slots }`).
+  `SoulCoreStatCategories.TargetItemClasses`. The game names no classes for
+  `All Equipment`, `Armour` and `Martial Weapon`: their lists are empty, and
+  `slotFlags` says which items they cover. With both a planner picks the slots
+  of an item an augment is socketed in (tooltip-core's `socketed: { slots }`).
+- **`slotFlags`** maps the same keys to the item class flag a slot needs
+  (`SoulCoreStatCategories.ItemClassFlag`, by the schema's `ItemClassFlags`
+  names): `Martial Weapon` `WEAPON`, `Armour` `ARMOUR`, `Weapon` `WEAPON` beside
+  its caster classes, `null` for a slot of its classes alone. A slot applies to
+  an item whose class is in `slotClasses` or has the flag (item-extractor's
+  `classFlags`: a crossbow has `WEAPON`, a wand does not, a shield and a focus
+  have `ARMOUR`); one with neither, `All Equipment`, to any.
 - **`effectStats`** and **`bondedStats`** are the stats behind the lines, one
   entry per slot (`SoulCoreStats` row): `{ slot, stats: [{ stat, value }] }`,
   the slot keyed as in `slotClasses` (empty for a line without one), the values
@@ -148,8 +157,7 @@ The rest of this section is the shape and the rules the types alone don't tell y
   tooltip-core's item tooltip shows.
 - **`slotIds`** maps the same keys to the category's `SoulCoreStatCategories.Id`
   (`"Weapon": "Martial Or Caster Weapon"`, `"Helmets": "Helmet"`): a key that
-  does not change with the shown text, for a caller that keeps its own rules for
-  the slots the data maps to no classes.
+  does not change with the shown text.
 - **`type`** is the augment's kind as the player reads it: `Rune`, `Soul Core`,
   `Idol`, `Abyssal Eye` (the gazes) or `Congealed Mist` (`Raven-Touched Shard`).
   `typeMarkup` keeps the link. Go by this field, not the name: 18 idols have a
@@ -172,6 +180,10 @@ The rest of this section is the shape and the rules the types alone don't tell y
   game does not show it on the augment's own tooltip.
 - **`flavourText`** is the base's flavour text (104 augments: the gazes, the
   Aldur runes, `Raven-Touched Shard`, ...), lines split by `\n`, or `null`.
+- **`canSocketInUniqueItems`**, **`canSocketInJewellery`** and
+  **`canSocketInCorruptedSanctified`** say where the augment goes
+  (`SoulCores.CanSocketInUniqueItems`, ...): the Aldur runes go in no unique and
+  no jewellery, an Iron Rune anywhere.
 - **`socketBound`** is `true` for an augment that, once socketed, cannot be
   replaced (91 in 1.0.0.3.3); its tooltip says "Socket-bound".
 
@@ -255,9 +267,12 @@ they join is mapped in
 ### Tables and columns this needs
 
 `SoulCores` (`BaseItemType`, `RequiredLevel`, `Limit`, `Description`,
-`ExtraDescription`, `Type`, `IsSocketBound`), `SoulCoreStats` (`SoulCore`, `StatCategory`,
+`ExtraDescription`, `Type`, `IsSocketBound`, `CanSocketInUniqueItems`,
+`CanSocketInJewellery`, `CanSocketInCorruptedSanctified`), `SoulCoreStats` (`SoulCore`, `StatCategory`,
 `Stats`, `StatsValues`, `BondedStats`, `BondedStatsValues`),
-`SoulCoreStatCategories` (`Id`, `Display`, `TargetItemClasses`), `ItemClasses`
+`SoulCoreStatCategories` (`Id`, `Display`, `TargetItemClasses`, and
+`ItemClassFlag`, which dat-schema leaves unnamed and `@poe2-toolkit/ggpk`
+1.12 names), `ItemClasses`
 (`Id`, `Name`), `SoulCoreTypes` (`Name`),
 `SoulCoreLimits` (`Limit`, `Text`), `ClientStrings2` (`Text`), `CurrencyItems`
 (`BaseItemType`, `StackSize`, `Description`), `BaseItemTypes` (`Name`,

@@ -4,6 +4,20 @@ All notable changes to `@poe2-toolkit/rune-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `Rune.slotFlags` (#60): the item class flag each slot needs
+  (`SoulCoreStatCategories.ItemClassFlag`): `Martial Weapon` `WEAPON`,
+  `Armour` `ARMOUR`. With item-extractor's `classFlags` it says which items the
+  slots that name no class cover, which was the caller's call.
+- `Rune.canSocketInUniqueItems`, `canSocketInJewellery` and
+  `canSocketInCorruptedSanctified`: where the augment goes (`SoulCores`).
+- `GGPK_COLUMNS`: `SoulCoreStatCategories.ItemClassFlag` (named by ggpk
+  1.12.0) and the three `SoulCores` columns. Needs `@poe2-toolkit/ggpk`
+  ^1.12.0.
+
 ## [1.5.0] - 2026-12-16
 
 ### Added

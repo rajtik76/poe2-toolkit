@@ -32,6 +32,10 @@ function available(): boolean {
 
 /** Fields newer than the golden data, compared on their own: what the augment tooltip reads besides the effects. */
 const NEWER = new Set([
+  'slotFlags',
+  'canSocketInUniqueItems',
+  'canSocketInJewellery',
+  'canSocketInCorruptedSanctified',
   'effectsMarkup',
   'bondedMarkup',
   'type',
@@ -115,6 +119,19 @@ describe.skipIf(!available())('runes 1:1 against the deployed golden', () => {
     expect(built["Amanamu's Gaze"]?.slotIds).toEqual({ Helmets: 'Helmet', 'Body Armours': 'Body Armour', Boots: 'Boots' });
     const weapon = Object.values(built).find((rune) => 'Weapon' in rune.slotIds);
     expect(weapon?.slotIds['Weapon']).toBe('Martial Or Caster Weapon');
+  });
+
+  it('names the class flag a slot needs where its classes do not say it all: martial weapons and armour', () => {
+    expect(built['Lesser Desert Rune']?.slotFlags).toEqual({ 'Martial Weapon': 'WEAPON', 'Wand or Staff': null, Armour: 'ARMOUR' });
+    expect(built["Amanamu's Gaze"]?.slotFlags).toEqual({ Helmets: null, 'Body Armours': null, Boots: null });
+    // Every slot that names no class needs a flag, but All Equipment, which goes on any item.
+    const open = Object.values(built).flatMap((rune) => Object.keys(rune.slotClasses).filter((slot) => rune.slotClasses[slot]!.length === 0 && rune.slotFlags[slot] === null));
+    expect([...new Set(open)]).toEqual(['All Equipment']);
+  });
+
+  it("says where an augment goes: the Aldur runes in no unique, a rune of an ordinary kind anywhere", () => {
+    expect(built['Iron Rune']).toMatchObject({ canSocketInUniqueItems: true, canSocketInJewellery: true, canSocketInCorruptedSanctified: true });
+    expect(built['Passion of Aldur']).toMatchObject({ canSocketInUniqueItems: false, canSocketInJewellery: false });
   });
 
   it('gives each slot of an effect its stats, the ones an item applies', () => {

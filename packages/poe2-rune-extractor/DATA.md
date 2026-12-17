@@ -87,6 +87,8 @@ shard. In 1.0.0.2 all 318 rows have a base item and a unique name.
 | `Type` | row in `SoulCoreTypes`: the kind of socketable, see below |
 | `Limit` | row in `SoulCoreLimits`: how many an item may hold, see [Limit](#limit-soulcorelimits); `null` for none |
 | `IsSocketBound` | `true` on 91 rows: once socketed, the core cannot be replaced; read into `socketBound` |
+| `CanSocketInUniqueItems`, `CanSocketInJewellery`, `CanSocketInCorruptedSanctified` | where the core goes; `false` on 12, 86 and 15 of 318 rows in 1.0.0.5.2 (the Aldur runes and the unique augments among them); read into `canSocketIn...` |
+| `CanSocketInMartialArtistSlots` | not read: what a martial artist slot is the data does not say |
 | `Description`, `ExtraDescription` | rows in `ClientStrings2`; set on 16 and 4 rows, see [Description](#description) |
 
 `Type` is a row in `SoulCoreTypes` (`Id`, `Name`, `EffectStat`,
@@ -229,6 +231,7 @@ category.
 | `Id` | the category's internal name, e.g. `Martial Weapon`, `Body Armour`, `Helmet` |
 | `Display` | the player-facing name; empty on 20 of the 37 rows |
 | `TargetItemClasses` | rows in `ItemClasses`: the item classes the category takes (empty on `All`, `Martial Weapon`, `Armour`) |
+| 4th column, unnamed (`ItemClassFlag`) | the `ItemClassFlags` value a class needs to be taken too: `0` (`WEAPON`) on `Martial Weapon`, `Martial Or Caster Weapon` and `Martial Weapon Wand or Staff`, `5` (`ARMOUR`) on `Armour`, `8` (past the enum: none) on the rest. dat-schema leaves it unnamed; `@poe2-toolkit/ggpk` names it |
 
 How the package picks the label for `effects` and `bonded`: `Display` if it is
 not empty, else `Id`, as Path of Building does. The game names a category with
@@ -238,8 +241,13 @@ Shard`, `Amanamu's Gaze` and `Legacy of Kingsguard`). Each of the 20 rows with
 no display targets exactly one class. `effectsMarkup` and `bondedMarkup` use
 the game's label, `Display`, else the classes, else `Id`. `slotClasses` gives,
 by that label, the classes' `ItemClasses.Id`; the data names none for `All`,
-`Martial Weapon` and `Armour`, so which items those three cover is not in the
-game's data. `slotIds` gives, by the same label, the category's `Id`. Both
+`Martial Weapon` and `Armour`. Those take the classes with a flag instead:
+`ItemClasses.ItemClassFlags` lists each class's flags of the same enum
+(`WEAPON` on the bows, swords, maces, spears, crossbows and the rest of the
+martial weapons, not on wands, staves and sceptres; `ARMOUR` on the helmets,
+body armours, gloves, boots, shields and foci), and `slotFlags` gives the flag
+by label. `All` has neither and goes on any item. `slotIds` gives, by the same
+label, the category's `Id`. Both
 can carry GGG markup, and the code unwraps `[ref|text]` to `text` and `[ref]`
 to `ref`. On 4 rows the display text has it
 (`[MartialWeapon|Martial Weapon]`, `[CasterWeapon|Caster Weapon]`,
@@ -259,9 +267,8 @@ The 37 categories, grouped by what they cover:
 In 1.0.0.2, 35 of the 37 categories are used. The two unused rows are index 15
 (`Shield or Buckler`) and index 33 (`Two Handed Weapon`).
 
-The table gives names only. It does not say which base item types belong to a
-category, so the mapping from a category to equippable items is not in this
-data. The package uses the category as a label, nothing more.
+A category reaches the base item types through their class: a base's
+`ItemClass` is in its `TargetItemClasses`, or has its `ItemClassFlag`.
 
 ## Stat text
 

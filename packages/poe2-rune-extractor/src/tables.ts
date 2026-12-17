@@ -40,9 +40,12 @@ export const GGPK_COLUMNS: readonly { name: string; columns: readonly string[] }
       'ExtraDescription',
       'Type',
       'IsSocketBound',
+      'CanSocketInUniqueItems',
+      'CanSocketInJewellery',
+      'CanSocketInCorruptedSanctified',
     ],
   },
-  { name: 'SoulCoreStatCategories', columns: ['Id', 'Display', 'TargetItemClasses'] },
+  { name: 'SoulCoreStatCategories', columns: ['Id', 'Display', 'TargetItemClasses', 'ItemClassFlag'] },
   {
     name: 'SoulCoreStats',
     columns: [
