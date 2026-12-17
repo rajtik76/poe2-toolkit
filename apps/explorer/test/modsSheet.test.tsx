@@ -1,3 +1,4 @@
+import { act } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { App } from '../src/App';
 import type { Fetchers } from '../src/data/fetchers';
@@ -6,7 +7,7 @@ import { fittingBases, modLines, modOnBase, rollOf } from '../src/mods/modBuild'
 import { modCode } from '../src/mods/modCode';
 import { findMods, generationTypes, modDomains, modEntries } from '../src/mods/modQuery';
 import { NO_MOD, readModsPick, withModsPick } from '../src/mods/urlState';
-import { byText, change, click, flush, render } from './dom';
+import { byText, change, click, flush, press, render } from './dom';
 import { itemSheetFiles } from './itemFixture';
 
 function fetchers(served: Record<string, unknown>): Fetchers {
@@ -124,19 +125,21 @@ describe('mods sheet', () => {
     // A mod without a name: its key once, as its name.
     expect(byText(host, '.mod-row', 'Unused')!.textContent).toBe('UnusedUnique(1-2) unused');
 
-    const [domain, generation] = host.querySelectorAll<HTMLElement>('.ui-multi-box');
-    const option = (text: string) => byText(host, '.ui-multi-option', text)!.querySelector('input');
+    const [domain, generation] = host.querySelectorAll<HTMLElement>('.ui-multi-toggle');
 
     click(generation);
-    click(option('Suffix'));
+    await flush();
+    press(byText(host, '.ui-multi-option', 'Suffix'));
+    await flush();
     expect([...host.querySelectorAll('.mod-row')]).toHaveLength(1);
-    click(option('Suffix'));
-    click(generation);
+    press(byText(host, '.ui-multi-option', 'Suffix'));
+    act(() => host.querySelectorAll('.ui-multi-box')[1]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+    await flush();
     click(domain);
-    click(option('Item'));
+    await flush();
+    press(byText(host, '.ui-multi-option', 'Item'));
+    await flush();
     expect([...host.querySelectorAll('.mod-row')]).toHaveLength(8);
-    click(option('Item'));
-    click(domain);
 
     click(byText(host, '.mod-row', 'IncreasedMana1'));
     expect(window.location.search).toBe('?sheet=mods&mod=IncreasedMana1');

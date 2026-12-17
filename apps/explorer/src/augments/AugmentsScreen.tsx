@@ -129,7 +129,7 @@ export function AugmentsScreen({ source, items, tooltips, base, initialPick, onP
             onToggleKind={(kind) => setKinds(toggled(kinds, kind))}
             slots={slotValues}
             pickedSlots={slots}
-            onToggleSlot={(slot) => setSlots(toggled(slots, slot))}
+            onSlots={setSlots}
             augments={listed}
             picked={pick.augment}
             onPick={choose}

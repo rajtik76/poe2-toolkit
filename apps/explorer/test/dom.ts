@@ -40,6 +40,13 @@ export function click(element: Element | null | undefined): void {
   act(() => (element as HTMLElement).click());
 }
 
+/** Presses an element as a pointer does: Headless UI picks a list's option on the press, before any click. */
+export function press(element: Element | null | undefined): void {
+  act(() => {
+    (element as HTMLElement).dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0 }));
+  });
+}
+
 /** Sets a form control's value the way React notices it. */
 export function change(element: Element | null | undefined, value: string | boolean): void {
   const control = element as HTMLInputElement | HTMLSelectElement;

@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react';
 import type { ItemSource } from '../data/itemBundle';
 import { SheetBar } from '../shell/SheetBar';
 import { SheetScreen } from '../shell/SheetScreen';
-import { toggled } from '../ui/toggled';
 import { useDebounced } from '../ui/useDebounced';
 import { fittingBases, modLines, modOnBase, rollOf } from './modBuild';
 import { ModCard } from './ModCard';
@@ -82,10 +81,10 @@ export function ModsScreen({ source, initialPick, onPick }: ModsScreenProps) {
             onQuery={setQuery}
             domains={domainValues}
             pickedDomains={domains}
-            onToggleDomain={(domain) => setDomains(toggled(domains, domain))}
+            onDomains={setDomains}
             types={typeValues}
             pickedTypes={types}
-            onToggleType={(type) => setTypes(toggled(types, type))}
+            onTypes={setTypes}
             onHide={hide}
           />
         ),

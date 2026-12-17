@@ -485,7 +485,8 @@
   }
 }
 
-/* A filter of many values: a box like a select that opens a list of them, each checked on and off. */
+/* A filter of many values: a box like a select, typed in to search its values, over a list of them checked on and off.
+   The box shows what is picked as its placeholder, in the paper colour: it says the filter's state, not a hint. */
 
 .ui-multi {
   position: relative;
@@ -493,11 +494,28 @@
 
 .ui-multi-box {
   width: 100%;
-  overflow: hidden;
   color: var(--paper);
-  text-align: left;
-  white-space: nowrap;
   text-overflow: ellipsis;
+}
+
+.ui-multi-box::placeholder {
+  color: var(--paper);
+  opacity: 1;
+}
+
+.ui-multi-box[aria-expanded='true']::placeholder {
+  color: var(--muted);
+}
+
+/* The select's arrow is the box's background; this button over it opens the list by the pointer. */
+.ui-multi-toggle {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 32px;
+  background: none;
+  border: 0;
 }
 
 .ui-multi-list {
@@ -506,13 +524,15 @@
   right: 0;
   left: 0;
   z-index: 10;
-  display: flex;
-  flex-direction: column;
   max-height: 320px;
   overflow-y: auto;
   background: var(--ink);
   border: 1px solid var(--muted);
   border-top: 0;
+}
+
+.ui-multi-list:focus {
+  outline: none;
 }
 
 .ui-multi-option {
@@ -524,20 +544,23 @@
   cursor: pointer;
 }
 
-.ui-multi-option:hover {
-  background: rgb(238 241 247 / 6%);
+/* The option the arrows or the pointer are on. */
+.ui-multi-option[data-focus] {
+  background: rgb(238 241 247 / 10%);
 }
 
-.ui-multi-option input {
-  accent-color: var(--orange);
+.ui-multi-check {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--muted);
 }
 
-/* The search over a dropdown's values, kept on top while the list scrolls under it. */
-.ui-multi-search {
-  position: sticky;
-  top: 0;
-  padding: 8px;
-  background: var(--ink);
+.ui-multi-option[data-selected] .ui-multi-check {
+  background: var(--orange)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='8' viewBox='0 0 10 8'%3E%3Cpath d='M1 4l3 3 5-6' fill='none' stroke='%23fff' stroke-width='1.6'/%3E%3C/svg%3E")
+    no-repeat center;
+  border-color: var(--orange);
 }
 
 .ui-multi-empty {

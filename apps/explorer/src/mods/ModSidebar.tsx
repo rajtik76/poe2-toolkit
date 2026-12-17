@@ -9,10 +9,10 @@ export interface ModSidebarProps {
   onQuery: (query: string) => void;
   domains: readonly string[];
   pickedDomains: ReadonlySet<string>;
-  onToggleDomain: (domain: string) => void;
+  onDomains: (domains: ReadonlySet<string>) => void;
   types: readonly string[];
   pickedTypes: ReadonlySet<string>;
-  onToggleType: (type: string) => void;
+  onTypes: (types: ReadonlySet<string>) => void;
   onHide: () => void;
 }
 
@@ -22,8 +22,8 @@ export function ModSidebar(props: ModSidebarProps) {
     <Sidebar title={`Mods · ${props.count}`} label="mod filters" onHide={props.onHide}>
       <Filters>
         <SearchField label="Search name / key / stat line" value={props.query} onChange={props.onQuery} />
-        <FilterSelect label="Domain" any="Any domain" values={props.domains} picked={props.pickedDomains} onToggle={props.onToggleDomain} />
-        <FilterSelect label="Generation" any="Any generation" values={props.types} picked={props.pickedTypes} onToggle={props.onToggleType} />
+        <FilterSelect label="Domain" any="Any domain" values={props.domains} picked={props.pickedDomains} onChange={props.onDomains} />
+        <FilterSelect label="Generation" any="Any generation" values={props.types} picked={props.pickedTypes} onChange={props.onTypes} />
       </Filters>
     </Sidebar>
   );

@@ -16,7 +16,7 @@ export interface AugmentSidebarProps {
   /** The slots the augments' effects name, the slot select's options. */
   slots: readonly string[];
   pickedSlots: ReadonlySet<string>;
-  onToggleSlot: (slot: string) => void;
+  onSlots: (slots: ReadonlySet<string>) => void;
   augments: readonly AugmentEntry[];
   /** The picked augment's name; null while the grid is shown. */
   picked: string | null;
@@ -34,7 +34,7 @@ export function AugmentSidebar(props: AugmentSidebarProps) {
       <Filters>
         <SearchField label="Search name / effect" value={props.query} onChange={props.onQuery} />
         <Chips label="Kind" values={props.kinds} picked={props.pickedKinds} onToggle={props.onToggleKind} />
-        <FilterSelect label="Slot" any="Any slot" values={props.slots} picked={props.pickedSlots} onToggle={props.onToggleSlot} />
+        <FilterSelect label="Slot" any="Any slot" values={props.slots} picked={props.pickedSlots} onChange={props.onSlots} />
       </Filters>
       <button type="button" className="node-row bundle-row" aria-current={props.picked === null} onClick={() => props.onPick(null)}>
         <span className="name">All augments</span>

@@ -16,6 +16,7 @@
     "fonts": "node scripts/fetch-fonts.mjs"
   },
   "dependencies": {
+    "@headlessui/react": "^2.2.10",
     "@poe2-toolkit/item-core": "*",
     "@poe2-toolkit/paperdoll-core": "*",
     "@poe2-toolkit/paperdoll-react": "*",

@@ -6,7 +6,7 @@ import { augmentCode } from '../src/augments/augmentCode';
 import { augmentEntries, augmentKinds, augmentSlotNames, baseKinds, findAugments } from '../src/augments/augmentQuery';
 import { NO_AUGMENT, readAugmentsPick, withAugmentsPick } from '../src/augments/urlState';
 import type { Fetchers } from '../src/data/fetchers';
-import { byText, change, click, flush, render } from './dom';
+import { byText, change, click, flush, press, render } from './dom';
 import { item, itemSheetFiles } from './itemFixture';
 import { runesJson } from './runeFixture';
 import { tooltipsJson } from './tooltipFixture';
@@ -126,42 +126,41 @@ describe('augments sheet', () => {
     click(byText(host, '.ui-chip', 'Idol'));
     expect(rows(host)).toEqual(['Idol of Maxarius']);
     click(byText(host, '.ui-chip', 'Idol'));
-    const box = host.querySelector<HTMLElement>('.ui-multi-box')!;
-    const option = (text: string) => byText(host, '.ui-multi-option', text)!.querySelector('input');
+    const box = host.querySelector<HTMLInputElement>('.ui-multi-box')!;
+    const options = () => [...host.querySelectorAll('.ui-multi-option')].map((each) => each.textContent);
+    const key = (name: string) => act(() => box.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true })));
 
-    expect(box.textContent).toBe('Any slot');
-    click(box);
-    expect(box.getAttribute('aria-expanded')).toBe('true');
-    click(option('Boots'));
+    expect(box.placeholder).toBe('Any slot');
+    click(host.querySelector('.ui-multi-toggle'));
+    await flush();
+    expect(options()).toEqual(['Armour', 'Boots', 'Martial Weapon', 'Sceptres']);
+    press(byText(host, '.ui-multi-option', 'Boots'));
+    await flush();
     expect(rows(host)).toEqual(['Desert Rune']);
-    // The search narrows the list of slots, case-insensitive; one that matches nothing says so.
-    const search = host.querySelector('.ui-multi-search')!;
-
-    expect(document.activeElement).toBe(search);
-    change(search, 'SCEP');
-    expect([...host.querySelectorAll('.ui-multi-option')].map((each) => each.textContent)).toEqual(['Sceptres']);
-    click(option('Sceptres'));
-    change(search, 'zzz');
-    expect(host.querySelector('.ui-multi-empty')!.textContent).toBe('None matches.');
+    // Typed in, the box searches the values, case-insensitive; one that matches nothing says so.
+    change(box, 'SCEP');
+    await flush();
+    expect(options()).toEqual(['Sceptres']);
+    // The arrows and Enter check a value as the pointer does.
+    key('ArrowDown');
+    key('Enter');
+    await flush();
     expect(rows(host)).toEqual(['Desert Rune', 'Idol of Maxarius']);
-    expect(box.textContent).toBe('Boots, Sceptres');
-    // A click inside keeps it open; Escape, or a click outside, closes it.
-    act(() => search.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })));
-    expect(host.querySelector('.ui-multi-list')).not.toBeNull();
-    act(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' })));
-    expect(host.querySelector('.ui-multi-list')).not.toBeNull();
-    act(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })));
+    change(box, 'zzz');
+    await flush();
+    expect(host.querySelector('.ui-multi-empty')!.textContent).toBe('None matches.');
+    key('Escape');
+    await flush();
     expect(host.querySelector('.ui-multi-list')).toBeNull();
-    // Opened again, the search starts empty.
-    click(box);
-    expect((host.querySelector('.ui-multi-search') as HTMLInputElement).value).toBe('');
-    act(() => document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })));
-    expect(host.querySelector('.ui-multi-list')).toBeNull();
-    click(box);
-    click(option('Boots'));
-    click(option('Sceptres'));
-    click(box);
-    expect(host.querySelector('.ui-multi-list')).toBeNull();
+    expect(box.placeholder).toBe('Boots, Sceptres');
+    // Opened again, the search is empty and the values picked head the list.
+    click(host.querySelector('.ui-multi-toggle'));
+    await flush();
+    expect(box.value).toBe('');
+    expect(options()).toEqual(['Boots', 'Sceptres', 'Armour', 'Martial Weapon']);
+    press(byText(host, '.ui-multi-option', 'Boots'));
+    press(byText(host, '.ui-multi-option', 'Sceptres'));
+    await flush();
     expect(rows(host)).toHaveLength(4);
 
     click(host.querySelector('.item-grid button[aria-label="Desert Rune"]'));
