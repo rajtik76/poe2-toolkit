@@ -1,4 +1,4 @@
-/** Optional validation: the item-class tags that `buildItems` folds into each base's `tags` are checked 1:1 against Path of Building's `Data/Bases` tag sets. */
+/** Optional validation: each base's `tags` are checked 1:1 against Path of Building's `Data/Bases` tag sets. */
 
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -14,14 +14,11 @@ const TABLES_DIR = join(EXTRACT, 'tables/English');
 const CACHE_DIR = join(EXTRACT, '.cache');
 const BASES_DIR = join(POB, 'src/Data/Bases');
 
-const CLASS_VOCABULARY = new Set([
-  'default', 'amulet', 'belt', 'ring', 'quiver',
-  'armour', 'body_armour', 'boots', 'gloves', 'helmet', 'shield', 'buckler', 'focus',
-  'weapon', 'ranged', 'one_hand_weapon', 'onehand', 'two_hand_weapon', 'twohand',
-  'axe', 'mace', 'sword', 'bow', 'crossbow', 'claw', 'dagger', 'flail', 'spear',
-  'sceptre', 'wand', 'staff', 'warstaff', 'talisman', 'trap', 'fishing_rod',
-  'flask', 'life_flask', 'mana_flask', 'utility_flask',
-]);
+/**
+ * Tags Path of Building adds by hand to every belt and ring, which the game grants at runtime and no data holds
+ * (`Export/Scripts/bases.lua`): left out of the comparison.
+ */
+const POB_ONLY = new Set(['genesis_tree_caster', 'genesis_tree_minion']);
 
 function readPatch(): string {
   try {
@@ -37,18 +34,21 @@ function available(): boolean {
 
 function readPobTags(): Map<string, Set<string>> {
   const byName = new Map<string, Set<string>>();
+  // Keyed by the base's metadata id; its name is a field. The first base of a name wins, as in buildItems.
   const entry = /itemBases\["([^"]+)"\]\s*=\s*\{([\s\S]*?)\n\}/g;
+  const nameField = /\bname\s*=\s*"([^"]+)"/;
   const tagsBlock = /tags\s*=\s*\{([^}]*)\}/;
   const tagName = /(\w+)\s*=\s*true/g;
 
   for (const file of readdirSync(BASES_DIR).filter((name) => name.endsWith('.lua'))) {
     const text = readFileSync(join(BASES_DIR, file), 'utf8');
 
-    for (const [, name, body] of text.matchAll(entry)) {
+    for (const [, , body] of text.matchAll(entry)) {
+      const name = nameField.exec(body ?? '')?.[1];
       const block = tagsBlock.exec(body ?? '');
 
-      if (block) {
-        byName.set(name!, new Set([...(block[1] ?? '').matchAll(tagName)].map((m) => m[1]!)));
+      if (name !== undefined && block && !byName.has(name)) {
+        byName.set(name, new Set([...(block[1] ?? '').matchAll(tagName)].map((m) => m[1]!)));
       }
     }
   }
@@ -56,17 +56,18 @@ function readPobTags(): Map<string, Set<string>> {
   return byName;
 }
 
-function classTags(tags: Iterable<string>): string[] {
-  return [...tags].filter((tag) => CLASS_VOCABULARY.has(tag)).sort();
+function compared(tags: Iterable<string>): string {
+  return [...tags].filter((tag) => !POB_ONLY.has(tag)).sort().join(',');
 }
 
-describe.skipIf(!available())('item-class tags match Path of Building', () => {
-  it('agrees with PoB on the class-contributed tags of every base', async () => {
+describe.skipIf(!available())('item tags match Path of Building', () => {
+  it('agrees with PoB on the tags of every base', async () => {
     const source = await createCdnSource({ patch: readPatch(), cacheDir: CACHE_DIR, tablesDir: TABLES_DIR });
     const items = await buildItems(source);
     const pob = readPobTags();
 
     const mismatches: string[] = [];
+    let checked = 0;
 
     for (const [name, tags] of pob) {
       const item = items[name];
@@ -75,8 +76,9 @@ describe.skipIf(!available())('item-class tags match Path of Building', () => {
         continue; // uniques carry no tags; names PoB has but the extract does not are skipped
       }
 
-      const derived = classTags(item.tags).join(',');
-      const expected = classTags(tags).join(',');
+      checked += 1;
+      const derived = compared(item.tags);
+      const expected = compared(tags);
 
       if (derived !== expected) {
         mismatches.push(`${name}: got [${derived}] expected [${expected}]`);
@@ -84,5 +86,7 @@ describe.skipIf(!available())('item-class tags match Path of Building', () => {
     }
 
     expect(mismatches).toEqual([]);
+    // Names that match: a change of PoB's format must not leave nothing to compare.
+    expect(checked).toBeGreaterThan(1000);
   });
 });
