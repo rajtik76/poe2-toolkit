@@ -135,7 +135,9 @@ describe('mods sheet', () => {
     const row = byText(host, '.mod-row', 'BeltImplicitIncreasedStunThreshold1')!;
 
     // Each line through TooltipText, its keyword a link with its popup.
-    expect([...row.querySelectorAll('.poe2-tooltip__line')].map((line) => line.textContent)).toEqual(['(20-30)% increased Stun Threshold']);
+    // Its numbers picked out in the values' colour, a range's dash muted, as a reading aid.
+    expect([...row.querySelectorAll('.poe2-tooltip__line')].map((line) => line.textContent)).toEqual(['(20—30)% increased Stun Threshold']);
+    expect(byText(row, '.poe2-tooltip__line span', '(20')!.style.color).toContain('--poe2-tooltip-number-colour');
     expect(row.querySelector('.poe2-tooltip__keyword')).not.toBeNull();
     expect(row.querySelector('.mod-level')!.textContent).toBe('level 1');
     expect(byText(host, '.mod-row', 'Hybrid1')!.querySelector('.mod-level')!.textContent).toBe('level 10 · tier 1');
@@ -145,7 +147,7 @@ describe('mods sheet', () => {
 
     click(byText(host, '.mod-row', 'IncreasedMana1'));
     expect(host.querySelector('.mod-card .mod-tags')!.textContent).toBe('Mana');
-    expect([...host.querySelectorAll('.mod-card .poe2-tooltip-text')].map((text) => text.textContent)).toEqual(['+(10-14) to maximum Mana', '+14 to maximum Mana']);
+    expect([...host.querySelectorAll('.mod-card .poe2-tooltip-text')].map((text) => text.textContent)).toEqual(['+(10—14) to maximum Mana', '+14 to maximum Mana']);
   });
 
   it('lists the mods with their lines, filters them, and picks one', async () => {

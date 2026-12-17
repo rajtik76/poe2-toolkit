@@ -10,7 +10,8 @@ export interface ModTextKit {
 
 /**
  * A mod's lines as the game writes them on an item, through tooltip-react's TooltipText: each line read by tooltip-core's
- * `markupLines` in the mods' colour, a keyword underlined with its popup. Until the tooltip data loads, the same lines
+ * `markupLines` in the mods' colour, a keyword underlined with its popup, its numbers picked out (`numbers`) for the
+ * sheet's CSS to colour them apart: a reading aid for a long list, as poe2db has, not the game's look. Until the tooltip data loads, the same lines
  * as the toolkit gives them without their links (`stats`, a range's lines).
  */
 export function ModText({ markup, plain, kit }: { markup: readonly string[]; plain: readonly string[]; kit: ModTextKit | null }) {
@@ -28,6 +29,7 @@ export function ModText({ markup, plain, kit }: { markup: readonly string[]; pla
     <TooltipText
       className="mod-text"
       lines={markup.flatMap((line) => markupLines(line, TOOLTIP_COLOURS.itemMods, kit.data))}
+      numbers
       data={kit.data}
       artUrl={kit.artUrl}
     />

@@ -1460,10 +1460,14 @@
   font: 13px var(--mono);
 }
 
-/* A mod's lines in the game's text: Fontin SmallCaps, as an item's tooltip sets them, each on one line in a list. */
+/* A mod's lines in the game's text: Fontin SmallCaps, as an item's tooltip sets them, each on one line in a list. Its
+   numbers in the light colour of a tooltip's values and a range's dash in the plain text's, a reading aid the game
+   does not have: unset, both stay the mods' blue. */
 .mod-text {
   --poe2-tooltip-font: 'Fontin SmallCaps', Fontin, Georgia, serif;
   --poe2-tooltip-font-size: 15px;
+  --poe2-tooltip-number-colour: var(--poe2-tooltip-colour-valuedefault, #dbd9ce);
+  --poe2-tooltip-number-dash-colour: var(--poe2-tooltip-colour-default, #7f7f7f);
 
   line-height: 20px;
   text-align: left;
