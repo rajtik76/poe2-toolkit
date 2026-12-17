@@ -7,6 +7,8 @@ import { GEM_TABS } from '../gems/gemTabs';
 import type { GemTabKey } from '../gems/gemTabs';
 import { STAGE_TABS } from '../inspector/StagePanel';
 import { ITEM_TABS } from '../items/itemTabs';
+import { PAPERDOLL_TABS } from '../paperdoll/paperdollTabs';
+import type { PaperdollTabKey } from '../paperdoll/paperdollTabs';
 import { TOOLKIT_REPO } from '../shell/links';
 import { TOOLTIP_TABS } from '../tooltips/tooltipTabs';
 import type { TooltipTabKey } from '../tooltips/tooltipTabs';
@@ -90,4 +92,20 @@ export const TOOLTIPS_INTRO: Intro = {
   text: 'Three packages draw the game\'s tooltips: the extractor reads what they share from the game files, the core builds one as data, the React package draws it. Pick a tooltip and its tabs follow it through them:',
   tabs: TOOLTIP_TABS.map((tab) => ({ ...tab, line: TOOLTIP_LINES[tab.key] })),
   link: { href: `${TOOLKIT_REPO}/tree/main/packages/poe2-tooltip-core#usage`, label: "tooltip-core's README" },
+};
+
+/** What each paper doll tab shows, one line per tab. */
+const PAPERDOLL_LINES: Record<PaperdollTabKey, string> = {
+  extractor: "paperdoll.json: the slot as paperdoll-extractor places it on the panel, and the item and the augments in it from item- and rune-extractor.",
+  core: "buildScene's slot: the item's art and its sockets placed, with item-core's item; the socketed augment picked, its socket.",
+  react: 'PaperdollView: what it is handed and the CSS an app restyles it with. The drawing in the middle is it.',
+  code: 'The calls from the game files to the drawn doll and a tooltip.',
+  docs: 'How each package does its part, with the README sections and DATA.md behind it.',
+};
+
+/** The paper doll sheet's tour: the panel, the scene, the view, with an example character's items in it. */
+export const PAPERDOLL_INTRO: Intro = {
+  text: "The equipment panel with an example character's items, runes in their sockets. Three packages draw it: the extractor reads the panel from the game files, the core places the items and their sockets, the React package draws it with the tooltips. Pick an item or a rune and its tabs follow it through them:",
+  tabs: PAPERDOLL_TABS.map((tab) => ({ ...tab, line: PAPERDOLL_LINES[tab.key] })),
+  link: { href: `${TOOLKIT_REPO}/tree/main/packages/poe2-paperdoll-core#the-scene`, label: "paperdoll-core's README" },
 };

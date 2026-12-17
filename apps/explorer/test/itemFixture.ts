@@ -3,7 +3,7 @@ import type { Item, ItemData } from '@poe2-toolkit/item-extractor';
 import type { Mod, ModData } from '@poe2-toolkit/mod-extractor';
 import { runesJson } from './runeFixture';
 
-function item(extra: Partial<Item>): Item {
+export function item(extra: Partial<Item>): Item {
   return {
     rarity: 'normal',
     icon: null,

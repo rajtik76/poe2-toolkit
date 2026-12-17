@@ -1291,3 +1291,23 @@
 .swatches .value {
   color: var(--muted);
 }
+
+/* The paper doll: the panel at its width, in the middle of the canvas; its tooltip over the canvas. */
+.paperdoll-stage {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  height: 100%;
+  overflow: auto;
+  padding: 24px;
+  box-sizing: border-box;
+}
+
+.paperdoll-stage .poe2-paperdoll {
+  flex: none;
+}
+
+.paperdoll-stage .poe2-paperdoll-tooltip {
+  width: max-content;
+  max-width: 32em;
+}

@@ -80,7 +80,8 @@ picked object at each stage, the calls that produce it, and a Docs tab: a few
 sentences on how the toolkit gets it, linked to the section of the package's
 README (and DATA.md) and to the source file. The open tab stays as you pick
 another object. Each sheet loads only its own data: the tree sheets
-`data/tree/`, the gems sheet `data/gems/`.
+`data/tree/`, the gems sheet `data/gems/`, the paper doll `data/paperdoll/`
+with the items and the augments.
 
 1. **Passive tree.** One node at its three stages: the extractor's
    `ExportNode`, the `TreeNode` after `normalizeGggTree`, and the `PlacedNode`
@@ -226,7 +227,27 @@ another object. Each sheet loads only its own data: the tree sheets
      (the mods it names and has), Tooltip (`buildTooltip`'s output and its
      input, the ladders counted), the code and the docs. The pick is in the URL
      (`?sheet=items&item=Withered%20Wand&rarity=rare&mod=IncreasedMana1:11&ilvl=78&alt=1`).
-6. Search across everything: next.
+6. **Paper doll.** The equipment panel with an example character's items, as
+   the game draws it: `paperdoll-extractor`'s panel, `item-core`'s items placed
+   by `paperdoll-core`'s `buildScene`, drawn by `paperdoll-react`'s
+   `PaperdollView`.
+   - Left, the weapon set shown (I or II, as the panel's tabs pick it too) and
+     every slot with what it holds, empty or locked (a charm slot the belt does
+     not open).
+   - Middle, the doll: each item's art in its slot, its runes in their sockets
+     (each its socket art, `socketArtShown`: what the game shows, its kind's
+     where no table names its own), the other weapon set's items in the small
+     slots, the charm slots past the belt's roll locked. An item's tooltip
+     shows on its art (tooltip-core's `itemInstanceInput`), a socketed rune's
+     on its socket, shown as socketed in that item; a click picks either. The
+     example's items are rares of their bases with the runes where the game's
+     rules let them in (`withAugments`), a belt that rolled two charm slots.
+   - Right, before a pick, a tour of the tabs; then the slot's tabs: Extractor
+     (the slot in `paperdoll.json`, the item's entry in `items.json`, a rune's
+     in `runes.json`), Core (the scene's slot or socket, the `ItemInstance` and
+     the tooltip), React (what `PaperdollView` is handed), the code and the
+     docs. The pick is in the URL (`?sheet=paperdoll&slot=BodyArmour1&socket=1&set=2`).
+7. Search across everything: next.
 
 ## Code layout
 
@@ -236,12 +257,13 @@ another object. Each sheet loads only its own data: the tree sheets
 | `src/tree/` | The tree screen: search and filter helpers, the URL state, the code sample, the hover tooltip, its components. |
 | `src/gems/` | The gems screen: search and filters, the pick and its URL state, the card, the icon grid, the detail panel, the code sample. |
 | `src/tooltips/` | The tooltips screen: the node, gem, augment and keyword lists, the pick and its URL state, the stage the tooltip is moved around in, the stages of a tooltip, the detail panel, the code sample. |
+| `src/paperdoll/` | The paper doll screen: the example's items, the pick and its URL state, the slot list, the detail panel, the code sample. |
 | `src/classes/` | The classes screen: the pick and its URL state, the class list, the detail panel, the code sample. |
 | `src/inspector/` | The JSON and code views, the tokenizer that colours them, the stage panel both screens use, and the lines every code sample opens with (the tables decoded with `exportTables`, then the source). |
 | `src/docs/` | The Docs tab: the notes per kind of object and their links into each package's README, DATA.md and source, and the tours shown before a pick. |
 | `src/shell/` | The sheets, their shared layout and bar, the navigation, the footer and the outbound links. |
 | `src/ui/` | Shared controls and their styles, used by every screen. |
-| `scripts/extract-data.mjs` | Writes `public/data/tree/`, `gems/`, `tooltips/`, `runes/`, `items/` and `mods/` from the GGPK extract. |
+| `scripts/extract-data.mjs` | Writes `public/data/tree/`, `gems/`, `tooltips/`, `runes/` (with the augments' socket art), `items/`, `mods/` and `paperdoll/` from the GGPK extract. |
 | `Dockerfile`, `nginx.conf` | The production image: extraction at build time, static nginx. |
 
 ## UI

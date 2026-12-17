@@ -5,7 +5,8 @@ export const SHEETS = [
   { key: 'gems', number: '03', label: 'Gems', title: 'Gems and skills', href: './?sheet=gems' },
   { key: 'tooltips', number: '04', label: 'Tooltips', title: 'Tooltips', href: './?sheet=tooltips' },
   { key: 'items', number: '05', label: 'Items', title: 'Item database', href: './?sheet=items' },
-  { key: 'search', number: '06', label: 'Search' },
+  { key: 'paperdoll', number: '06', label: 'Paper doll', title: 'Paper doll', href: './?sheet=paperdoll' },
+  { key: 'search', number: '07', label: 'Search' },
 ] as const;
 
 type Sheet = (typeof SHEETS)[number];

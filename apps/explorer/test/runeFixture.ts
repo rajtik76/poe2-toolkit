@@ -1,6 +1,6 @@
 import type { Rune, RuneData } from '@poe2-toolkit/rune-extractor';
 
-function rune(extra: Partial<Rune>): Rune {
+export function rune(extra: Partial<Rune>): Rune {
   return {
     levelRequirement: null,
     effects: [],
@@ -14,6 +14,7 @@ function rune(extra: Partial<Rune>): Rune {
     slotIds: {},
     icon: null,
     socketArt: null,
+    socketArtShown: null,
     type: 'Rune',
     limit: null,
     stackSize: 10,

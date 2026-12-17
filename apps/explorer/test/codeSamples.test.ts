@@ -14,6 +14,8 @@ import { classCode } from '../src/classes/classCode';
 import { bundleCode, gemCode } from '../src/gems/gemCode';
 import { itemCode } from '../src/items/itemCode';
 import { NO_ITEM } from '../src/items/urlState';
+import { paperdollCode } from '../src/paperdoll/paperdollCode';
+import { NO_PICK } from '../src/paperdoll/urlState';
 import { tooltipCode } from '../src/tooltips/tooltipCode';
 import { codeSample } from '../src/tree/codeSample';
 import { gemsJson } from './gemFixture';
@@ -36,6 +38,9 @@ const SAMPLES: Record<string, string> = {
   'tooltip-item.tsx': tooltipCode({ kind: 'item', name: 'Sigil Crest Shield', advanced: true, quality: 20 }, PATCH),
   'item-normal.tsx': itemCode({ ...NO_ITEM, item: 'Heavy Belt' }, PATCH),
   'item-sockets.tsx': itemCode({ ...NO_ITEM, item: 'Vaal Cuirass', rarity: 'rare', sockets: ['Iron Rune', null, 'Desert Rune'] }, PATCH),
+  'paperdoll-doll.tsx': paperdollCode(NO_PICK, null, PATCH),
+  'paperdoll-item.tsx': paperdollCode({ slot: 'BodyArmour1', socket: null, set: 2 }, null, PATCH),
+  'paperdoll-augment.tsx': paperdollCode({ slot: 'BodyArmour1', socket: 1, set: 1 }, 'Lesser Ward Rune', PATCH),
   'item-rare.tsx': itemCode({ ...NO_ITEM, item: 'Withered Wand', rarity: 'rare', mods: [{ id: 'IncreasedMana1', values: [11] }], advanced: true, quality: 20 }, PATCH),
 };
 

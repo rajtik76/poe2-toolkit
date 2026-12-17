@@ -8,6 +8,7 @@ import type { GemArtInput } from './data/gemTooltip';
 import { tooltipArtUrl } from './data/tooltipBundle';
 import { useGems } from './data/useGems';
 import { useItems } from './data/useItems';
+import { usePaperdoll } from './data/usePaperdoll';
 import { useRunes } from './data/useRunes';
 import { useTooltips } from './data/useTooltips';
 import { useTree } from './data/useTree';
@@ -17,6 +18,9 @@ import type { GemPick } from './gems/urlState';
 import { ItemsScreen } from './items/ItemsScreen';
 import type { ItemsPick } from './items/urlState';
 import { readItemsPick, withItemsPick } from './items/urlState';
+import { PaperdollScreen } from './paperdoll/PaperdollScreen';
+import { readPaperdollPick, withPaperdollPick } from './paperdoll/urlState';
+import type { PaperdollPick } from './paperdoll/urlState';
 import { LegalScreen } from './shell/LegalScreen';
 import { LoadNotice, Page } from './shell/Page';
 import { isLegal, readSheet } from './shell/sheets';
@@ -38,7 +42,7 @@ function TreeSheets({
   root,
   fetchers,
 }: {
-  sheet: Exclude<SheetKey, 'gems' | 'tooltips'>;
+  sheet: Exclude<SheetKey, 'gems' | 'tooltips' | 'items' | 'paperdoll'>;
   /** Where every sheet's data is served from: the tree under `tree/`, the tooltip data under `tooltips/`. */
   root: string;
   fetchers: Fetchers;
@@ -180,6 +184,35 @@ function ItemsSheet({ base, fetchers }: { base: string; fetchers: Fetchers }) {
   );
 }
 
+/** The paper doll sheet: the panel, the items and the mods, the augments, and the tooltip data their tooltips are drawn with. */
+function PaperdollSheet({ base, fetchers }: { base: string; fetchers: Fetchers }) {
+  const paperdoll = usePaperdoll(base, fetchers);
+  const items = useItems(base, fetchers);
+  const runes = useRunes(`${base}/runes`, fetchers);
+  const tooltips = useTooltips(`${base}/tooltips`, fetchers);
+  const keepPick = useUrlKeeper<PaperdollPick>(withPaperdollPick);
+  const initialPick = useMemo(() => readPaperdollPick(window.location.search), []);
+  const error = paperdoll.error ?? items.error ?? runes.error;
+
+  return (
+    <Page sheet="paperdoll" patch={paperdoll.source?.patch ?? null}>
+      {paperdoll.source === null || items.source === null || runes.source === null ? (
+        <LoadNotice what="paper doll" error={error} />
+      ) : (
+        <PaperdollScreen
+          source={paperdoll.source}
+          items={items.source}
+          runes={runes.source}
+          tooltips={tooltips.source}
+          base={base}
+          initialPick={initialPick}
+          onPick={keepPick}
+        />
+      )}
+    </Page>
+  );
+}
+
 /** The explorer: each sheet loads only the data it shows, from its own folder under `base`. */
 export function App({ base, fetchers }: { base: string; fetchers: Fetchers }) {
   if (isLegal(window.location.search)) {
@@ -202,6 +235,10 @@ export function App({ base, fetchers }: { base: string; fetchers: Fetchers }) {
 
   if (sheet === 'items') {
     return <ItemsSheet base={base} fetchers={fetchers} />;
+  }
+
+  if (sheet === 'paperdoll') {
+    return <PaperdollSheet base={base} fetchers={fetchers} />;
   }
 
   return <TreeSheets sheet={sheet} root={base} fetchers={fetchers} />;

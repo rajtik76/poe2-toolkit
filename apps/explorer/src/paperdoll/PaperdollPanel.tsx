@@ -1,0 +1,91 @@
+import type { ItemData } from '@poe2-toolkit/item-extractor';
+import type { PaperdollScene } from '@poe2-toolkit/paperdoll-core';
+import type { RuneData } from '@poe2-toolkit/rune-extractor';
+import type { Tooltip } from '@poe2-toolkit/tooltip-core';
+import type { PaperdollSource } from '../data/paperdollBundle';
+import { PAPERDOLL_HOW_IT_WORKS } from '../docs/paperdollNotes';
+import { PAPERDOLL_INTRO } from '../docs/toolkitIntro';
+import { ToolkitIntroBlock } from '../docs/ToolkitIntroBlock';
+import { CaptionedJson } from '../inspector/CaptionedJson';
+import { DetailHead, DetailPanel, StageTabs } from '../inspector/StagePanel';
+import { holds, itemName } from './names';
+import { paperdollCode } from './paperdollCode';
+import { PAPERDOLL_REACT_STAGE, PAPERDOLL_TABS } from './paperdollTabs';
+import type { PaperdollPick } from './urlState';
+
+export interface PaperdollPanelProps {
+  source: PaperdollSource;
+  scene: PaperdollScene;
+  items: ItemData;
+  runes: RuneData;
+  pick: PaperdollPick;
+  /** The tooltip of the item or the augment picked, null for none or until the tooltip data loads. */
+  tooltip: Tooltip | null;
+  onHide: () => void;
+}
+
+export function PaperdollPanel({ source, scene, items, runes, pick, tooltip, onHide }: PaperdollPanelProps) {
+  const layoutSlot = pick.slot === null ? undefined : source.layout.slots.find((slot) => slot.id === pick.slot);
+
+  if (pick.slot === null || layoutSlot === undefined) {
+    return (
+      <DetailPanel drawing="paperdoll" patch={source.patch}>
+        <DetailHead badges={['No selection']} title={pick.slot === null ? 'No slot picked' : `No slot ${pick.slot}`} onHide={onHide}>
+          <p>{pick.slot === null ? 'Pick a slot in the list, or an item or a rune on the doll.' : 'The panel has no slot of that name.'}</p>
+        </DetailHead>
+        <ToolkitIntroBlock intro={PAPERDOLL_INTRO} />
+      </DetailPanel>
+    );
+  }
+
+  const slot = scene.slots.find((each) => each.id === pick.slot) ?? null;
+  const item = slot?.item ?? null;
+  const socket = item !== null && pick.socket !== null ? (item.sockets[pick.socket] ?? null) : null;
+  const augment = socket?.augment ?? null;
+  const base = item === null ? null : items[item.item.base]!;
+  const title = augment ?? (item === null ? pick.slot : itemName(item.item));
+  const shown = slot === null ? "Not in the scene: the other weapon set's, shown in its small slot." : null;
+  const badge = augment !== null ? 'augment' : slot === null ? 'other weapon set' : item !== null ? item.item.rarity : holds(slot);
+
+  return (
+    <DetailPanel drawing="paperdoll" patch={source.patch}>
+      <DetailHead badges={[pick.slot, badge]} title={title} onHide={onHide}>
+        {shown !== null && <p>{shown}</p>}
+      </DetailHead>
+      <StageTabs
+        tabs={PAPERDOLL_TABS}
+        stages={{
+          extractor: {
+            caption: 'PaperdollSlot · paperdoll.json: the slot, its place on the panel and the items it takes',
+            value: layoutSlot,
+            extra: (
+              <>
+                {base !== null && <CaptionedJson caption={`Item · items.json, under ${item!.item.base}`} value={base} />}
+                {augment !== null && <CaptionedJson caption={`Rune · runes.json, under ${augment}: socketArtShown, what its socket shows`} value={runes[augment]} />}
+              </>
+            ),
+          },
+          core: {
+            caption:
+              socket !== null
+                ? "SceneSocket · buildScene's socket: its ring, the augment's socket art or its icon, placed"
+                : "SceneSlot · buildScene's slot: the item's art and its sockets placed, why an item is not drawn",
+            value: socket ?? slot,
+            extra: (
+              <>
+                {item !== null && <CaptionedJson caption="ItemInstance · item-core's item in the slot" value={item.item} />}
+                {tooltip !== null && <CaptionedJson caption="Tooltip · buildTooltip of the item (itemInstanceInput) or of the augment in its socket" value={tooltip} />}
+              </>
+            ),
+          },
+          react: {
+            caption: 'PaperdollView · what it is handed, and the CSS an app restyles it with (the drawing shows it)',
+            value: PAPERDOLL_REACT_STAGE,
+          },
+          code: paperdollCode(pick, augment, source.patch),
+          docs: PAPERDOLL_HOW_IT_WORKS,
+        }}
+      />
+    </DetailPanel>
+  );
+}

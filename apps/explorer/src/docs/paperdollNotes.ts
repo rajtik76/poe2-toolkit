@@ -1,0 +1,30 @@
+/** The paper doll sheet's "How it works" notes: the panel, the scene, the view, and the items and tooltips in it. */
+
+import type { HowItWorks } from './howItWorks';
+import { ITEM_CORE_HOW_IT_WORKS } from './itemNotes';
+
+export const PAPERDOLL_EXTRACTOR_HOW_IT_WORKS: HowItWorks = {
+  text: "paperdoll-extractor reads the equipment panel: the ten equipment slots of ItemBoxPaperDollInventoryLayout (their size in cells and their place), the second weapon set at the first set's places, and the PoE2 panel's art. What no file places (the flasks, the charms, the weapon set tabs, the small slots of the other set, how sockets sit on an item's art) was measured on the game's panel to a pixel; each such box says so (source: 'measured').",
+  pkg: 'poe2-paperdoll-extractor',
+  readme: 'data-the-panel-paperdolldata',
+  source: 'buildPaperdoll.ts',
+  also: [{ label: 'Where the data lives and how it was measured (DATA.md)', path: 'packages/poe2-paperdoll-extractor/DATA.md' }],
+};
+
+export const PAPERDOLL_CORE_HOW_IT_WORKS: HowItWorks = {
+  text: "buildScene puts item-core's items in the panel: each item's art at its base's size in cells, centred in its slot, its sockets in a row over it (the ring, and the augment's socket art from rune-extractor's CustomSocketArt, else its icon), the weapon set shown in the big slots and the other set's items in the small ones, and the charm slots the belt opens (its Has (1-3) Charm Slots as rolled). slotTakes says whether a slot takes an item by its base's inventoryType, a one-hand weapon in the off hand too.",
+  pkg: 'poe2-paperdoll-core',
+  readme: 'the-scene',
+  source: 'scene.ts',
+  also: [{ label: 'Which slot takes which item', path: 'packages/poe2-paperdoll-core/README.md#which-slot-takes-which-item' }],
+};
+
+export const PAPERDOLL_REACT_HOW_IT_WORKS: HowItWorks = {
+  text: "PaperdollView draws the scene at any width and nothing else: the panel's art, the items, the sockets, the tabs. An item's tooltip shows on its art and a socketed augment's on its socket, through tooltip-react; tooltip-core's itemInstanceInput turns item-core's item into the item tooltip's input, an augment is shown socketed in that item (item-core's augmentSlots).",
+  pkg: 'poe2-paperdoll-react',
+  readme: 'what-it-draws',
+  source: 'PaperdollView.tsx',
+  also: [{ label: "An item as item-core holds it (tooltip-core)", path: 'packages/poe2-tooltip-core/README.md#an-item-as-item-core-holds-it' }],
+};
+
+export const PAPERDOLL_HOW_IT_WORKS = [PAPERDOLL_EXTRACTOR_HOW_IT_WORKS, PAPERDOLL_CORE_HOW_IT_WORKS, PAPERDOLL_REACT_HOW_IT_WORKS, ITEM_CORE_HOW_IT_WORKS] as const;
