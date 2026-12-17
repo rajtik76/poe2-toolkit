@@ -35,6 +35,7 @@ const EXTRACTORS = [
   '@poe2-toolkit/rune-extractor',
   '@poe2-toolkit/mod-extractor',
   '@poe2-toolkit/tooltip-extractor',
+  '@poe2-toolkit/paperdoll-extractor',
 ];
 
 const args = process.argv.slice(2);
@@ -214,6 +215,7 @@ blessData('gems', 'poe2-gem-extract');
 blessData('runes', 'poe2-rune-extract');
 blessData('mods', 'poe2-mod-extract');
 blessData('tooltips', 'poe2-tooltip-extract');
+blessData('paperdoll', 'poe2-paperdoll-extract');
 
 rmSync(TREE_GOLDEN_DIR, { recursive: true, force: true });
 step('bless tree data + art', 'node', [

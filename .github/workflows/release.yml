@@ -38,6 +38,7 @@ on:
           - tooltip-extractor
           - tooltip-react
           - item-core
+          - paperdoll-extractor
       dry_run:
         description: Validate packaging without publishing
         type: boolean
