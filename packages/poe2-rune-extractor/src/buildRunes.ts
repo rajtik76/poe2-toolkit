@@ -67,6 +67,13 @@ export interface Rune {
    */
   slotIds: Record<string, string>;
   icon: string | null;
+  /**
+   * What the game draws in a socket holding the augment, over the empty socket (`ui/socket-empty.png`): a UIImages
+   * sprite name from `CustomSocketArt.Art` ("Art/2DArt/UIImages/InGame/RuneSocketFilledFire"), decoded by
+   * {@link buildRuneIcons} to that name plus `.png`. `null` for an augment the table has no row for (idols, the ward and
+   * charging runes, some others): no table names what the game draws for those.
+   */
+  socketArt: string | null;
   /** The augment's kind as the player reads it, `SoulCoreTypes.Name`: "Rune", "Soul Core", "Idol", ... */
   type: string | null;
   /** `type` as the game writes it, keyword link kept (`[SoulCore|Soul Core]`); only when it carries one. */
@@ -138,6 +145,7 @@ interface ClientStringRow { Text?: string }
 interface CurrencyItemRow { BaseItemType?: number | null; StackSize?: number; Description?: string }
 interface BaseItemTypeRow { Name?: string; ItemVisualIdentity?: number | null; FlavourText?: number | null }
 interface FlavourTextRow { Text?: string }
+interface CustomSocketArtRow { BaseItemType?: number | null; Art?: string }
 interface ItemVisualIdentityRow { DDSFile?: string }
 interface StatRow { Id?: string }
 
@@ -235,6 +243,7 @@ export async function buildRunes(source: GgpkSource): Promise<RuneData> {
   const ItemVisualIdentity = (await source.table('ItemVisualIdentity')) as ItemVisualIdentityRow[];
   const Stats = (await source.table('Stats')) as StatRow[];
   const FlavourText = (await source.table('FlavourText')) as FlavourTextRow[];
+  const CustomSocketArt = (await source.table('CustomSocketArt')) as CustomSocketArtRow[];
 
   const statIndex = await statIndexOfSource(source);
 
@@ -249,6 +258,14 @@ export async function buildRunes(source: GgpkSource): Promise<RuneData> {
     const list = statRowsByCore.get(row.SoulCore) ?? [];
     list.push(row);
     statRowsByCore.set(row.SoulCore, list);
+  }
+
+  const socketArtByBase = new Map<number, string>();
+
+  for (const row of CustomSocketArt) {
+    if (row.BaseItemType != null && row.Art) {
+      socketArtByBase.set(row.BaseItemType, row.Art);
+    }
   }
 
   const currencyByBase = new Map<number, CurrencyItemRow>();
@@ -350,6 +367,7 @@ export async function buildRunes(source: GgpkSource): Promise<RuneData> {
       slotFlags,
       slotIds,
       icon: ivi != null ? ItemVisualIdentity[ivi]?.DDSFile ?? null : null,
+      socketArt: socketArtByBase.get(core.BaseItemType!) ?? null,
       ...marked('type', core.Type != null ? SoulCoreTypes[core.Type]?.Name : undefined),
       limit: runeLimit(core.Limit != null ? SoulCoreLimits[core.Limit] : undefined),
       stackSize: currency?.StackSize ?? null,

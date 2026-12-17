@@ -8,6 +8,11 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `Rune.socketArt` (#62): what the game draws in a socket holding the augment,
+  a UIImages sprite name from `CustomSocketArt` (each element, the Abyss eyes,
+  the Azmeri runes their own); `null` where the table has no row.
+  `buildSocketArtIcons(source, data)` decodes it; `extractRunes` adds it to
+  the bundle's icons.
 - `Rune.slotFlags` (#60): the item class flag each slot needs
   (`SoulCoreStatCategories.ItemClassFlag`): `Martial Weapon` `WEAPON`,
   `Armour` `ARMOUR`. With item-extractor's `classFlags` it says which items the
@@ -17,6 +22,7 @@ versions follow [Semantic Versioning](https://semver.org/).
   augment alone ("1").
 - `Rune.canSocketInUniqueItems`, `canSocketInJewellery` and
   `canSocketInCorruptedSanctified`: where the augment goes (`SoulCores`).
+- `GGPK_TABLES` and `GGPK_COLUMNS`: `CustomSocketArt` (`BaseItemType`, `Art`).
 - `GGPK_COLUMNS`: `SoulCoreStatCategories.ItemClassFlag` (named by ggpk
   1.12.0) and the three `SoulCores` columns. Needs `@poe2-toolkit/ggpk`
   ^1.12.0.

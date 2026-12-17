@@ -127,6 +127,12 @@ The rest of this section is the shape and the rules the types alone don't tell y
   `"<slot>: <rendered stat>"` form; empty when the rune has none.
 - **`icon`** is the raw GGPK DDS path of the soul core base's art (`null` if none),
   decoded to PNG by `buildRuneIcons`.
+- **`socketArt`** is what the game draws in a socket holding the augment, over
+  the empty ring: a UIImages sprite name from `CustomSocketArt.Art`
+  (`Art/2DArt/UIImages/InGame/RuneSocketFilledFire`), each augment its own
+  (fire, cold, Abyss, Azmeri runes). `null` for an augment the table has no row
+  for (idols, the ward and charging runes, a few others): no table names what
+  the game draws for those. `buildSocketArtIcons` decodes it to the name plus `.png`.
 - **`effectsMarkup`** and **`bondedMarkup`** are the lines as the game's own
   tooltip writes them: keyword links kept (`All Equipment: +6 to
   [Dexterity|Dexterity]`, the slot's links too), and the slot named as the game
@@ -194,7 +200,8 @@ The rest of this section is the shape and the rules the types alone don't tell y
 
 `icons.icons` is PNG bytes keyed by output path - each rune's `icon` DDS path with
 its extension swapped to `.png`, which the CLI writes as files under `icons/`.
-Icons are deduplicated, so it's one PNG per distinct `icon`. `icons.report` counts
+Each rune's `socketArt` sprite name is decoded too (`buildSocketArtIcons`), keyed
+by the name plus `.png`. Icons are deduplicated, so it's one PNG per distinct `icon`. `icons.report` counts
 what happened: `packed` decoded successfully, `missing` could not be served or
 decoded (skipped, never substituted). Rune art lives under `Art/2DItems/...` as
 uncompressed DX10 textures (dxgi 28); the patch CDN serves them and `decodeDds`
@@ -280,7 +287,7 @@ they join is mapped in
 `SoulCoreLimits` (`Limit`, `Text`), `ClientStrings2` (`Text`), `CurrencyItems`
 (`BaseItemType`, `StackSize`, `Description`), `BaseItemTypes` (`Name`,
 `ItemVisualIdentity`, `FlavourText`), `FlavourText` (`Text`), `ItemVisualIdentity`
-(`DDSFile`) and `Stats` (`Id`) are
+(`DDSFile`), `CustomSocketArt` (`BaseItemType`, `Art`) and `Stats` (`Id`) are
 required - a source whose `tablesDir` lacks one will throw reading the
 missing table file. `GGPK_COLUMNS` lists these tables with the columns the
 extractor reads: give it to `@poe2-toolkit/ggpk`'s `exportTables`.

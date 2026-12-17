@@ -32,6 +32,7 @@ function available(): boolean {
 
 /** Fields newer than the golden data, compared on their own: what the augment tooltip reads besides the effects. */
 const NEWER = new Set([
+  'socketArt',
   'slotFlags',
   'canSocketInUniqueItems',
   'canSocketInJewellery',
@@ -127,6 +128,13 @@ describe.skipIf(!available())('runes 1:1 against the deployed golden', () => {
     // Every slot that names no class needs a flag, but All Equipment, which goes on any item.
     const open = Object.values(built).flatMap((rune) => Object.keys(rune.slotClasses).filter((slot) => rune.slotClasses[slot]!.length === 0 && rune.slotFlags[slot] === null));
     expect([...new Set(open)]).toEqual(['All Equipment']);
+  });
+
+  it('names the art drawn in a socket holding an augment, from CustomSocketArt', () => {
+    expect(built['Iron Rune']?.socketArt).toBe('Art/2DArt/UIImages/InGame/RuneSocketFilled');
+    expect(built["Amanamu's Gaze"]?.socketArt).toBe('Art/2DArt/UIImages/InGame/AbyssSocketFilledAmanamu');
+    // The table has no row for an idol.
+    expect(built['Idol of Silk']?.socketArt).toBeNull();
   });
 
   it("says where an augment goes: the Aldur runes in no unique, a rune of an ordinary kind anywhere", () => {

@@ -1,7 +1,7 @@
 /** Decodes the rune icons referenced by {@link RuneData} to PNGs keyed by their DDS path with a `.png` extension. A soul core's icon is its base's visual identity. */
 
-import { decodeDdsIcons } from '@poe2-toolkit/ggpk';
-import type { DdsIconsResult, DdsSource } from '@poe2-toolkit/ggpk';
+import { decodeDdsIcons, decodeSpriteIcons } from '@poe2-toolkit/ggpk';
+import type { DdsIconsResult, DdsSource, SpriteSource } from '@poe2-toolkit/ggpk';
 
 import type { RuneData } from './buildRunes.js';
 
@@ -18,4 +18,12 @@ export async function buildRuneIcons(source: DdsSource, data: RuneData): Promise
   }
 
   return decodeDdsIcons(source, ddsPaths);
+}
+
+/**
+ * Decodes the art drawn in a socket holding each augment ({@link RuneData}'s `socketArt`, a UIImages sprite name) to PNGs
+ * keyed by the name plus `.png`.
+ */
+export async function buildSocketArtIcons(source: SpriteSource, data: RuneData): Promise<RuneIconsResult> {
+  return decodeSpriteIcons(source, Object.values(data).flatMap((rune) => (rune.socketArt ? [rune.socketArt] : [])));
 }

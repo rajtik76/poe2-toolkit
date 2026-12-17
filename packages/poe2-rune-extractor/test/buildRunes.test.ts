@@ -4,7 +4,7 @@ import type { GgpkSource, RgbaImage, TableRow } from '@poe2-toolkit/ggpk';
 import { renderBlock, statIndexOf } from '@poe2-toolkit/ggpk/stat-descriptions';
 import { describe, expect, it } from 'vitest';
 
-import { buildRuneIcons } from '../src/buildIcons';
+import { buildRuneIcons, buildSocketArtIcons } from '../src/buildIcons';
 import { buildRuneDescriptions, buildRunes } from '../src/buildRunes';
 import { buildSocketIcons } from '../src/buildSockets';
 
@@ -76,6 +76,12 @@ const TABLES: Record<string, TableRow[]> = {
   ],
   // A class with neither id nor name is left out of both.
   ItemClasses: [{ Id: 'Helmet', Name: 'Helmets' }, {}],
+  // The art in a socket holding the augment: the iron core's; a row without a base or art is skipped.
+  CustomSocketArt: [
+    { BaseItemType: 0, Art: 'Art/2DArt/UIImages/InGame/SoulCoresSocketFilled' },
+    { BaseItemType: null, Art: 'Art/2DArt/UIImages/InGame/RuneSocketFilled' },
+    { BaseItemType: 1, Art: '' },
+  ],
   Stats: [{ Id: 'additional_dexterity' }, { Id: 'experience_gain_+%' }, { Id: 'infusion_chance_%' }],
   SoulCoreStats: [
     { SoulCore: 0, StatCategory: 0, Stats: [0], StatsValues: [9] },
@@ -115,8 +121,9 @@ const CSD = [
 function fakeSource(
   csd: string | null = CSD,
   images: Record<string, RgbaImage | null> = {},
-): GgpkSource & { dds(path: string): Promise<RgbaImage | null> } {
+): GgpkSource & { dds(path: string): Promise<RgbaImage | null>; uiSprite(name: string): Promise<RgbaImage | null> } {
   return {
+    uiSprite: (name: string) => Promise.resolve(images[name] ?? null),
     table: (name: string) => Promise.resolve(TABLES[name] ?? []),
     file: (path: string) =>
       Promise.resolve(
@@ -146,6 +153,7 @@ describe('buildRunes', () => {
       slotFlags: { 'All Equipment': null },
       slotIds: { 'All Equipment': 'All' },
       icon: 'Art/2DItems/SoulCores/iron.dds',
+      socketArt: 'Art/2DArt/UIImages/InGame/SoulCoresSocketFilled',
       type: 'Soul Core',
       typeMarkup: '[SoulCore|Soul Core]',
       limit: { id: 'GenericLimit1', shared: false, count: 1, label: '1' },
@@ -177,6 +185,7 @@ describe('buildRunes', () => {
       slotFlags: { Helmets: null },
       slotIds: { Helmets: 'Helmet' },
       icon: null,
+      socketArt: null,
       type: null,
       limit: null,
       stackSize: 1,
@@ -315,6 +324,14 @@ describe('buildRuneIcons', () => {
     expect(report.packed).toBe(1);
     expect(report.missing).toBe(1); // body.dds has no decoded image here (Dual core has no icon)
   });
+
+  it('decodes the art drawn in a socket holding an augment, keyed by its sprite name', async () => {
+    const source = fakeSource(CSD, { 'Art/2DArt/UIImages/InGame/SoulCoresSocketFilled': px() });
+    const { icons, report } = await buildSocketArtIcons(source, await buildRunes(source));
+
+    expect(Object.keys(icons)).toEqual(['Art/2DArt/UIImages/InGame/SoulCoresSocketFilled.png']);
+    expect(report).toEqual({ packed: 1, missing: 0 });
+  });
 });
 
 describe('buildSocketIcons', () => {
@@ -359,8 +376,8 @@ describe('extractRunes', () => {
 
     expect(Object.keys(bundle.data)).toContain('Iron Soul Core');
     expect(Object.keys(bundle.icons.icons)).toContain('ui/rune-socket.png');
-    // 1 rune icon + 3 socket textures; body.dds still misses (Dual core has no icon).
-    expect(bundle.icons.report).toEqual({ packed: 4, missing: 1 });
+    // 1 rune icon + 3 socket textures; body.dds and the iron core's socket art still miss (Dual core has no icon).
+    expect(bundle.icons.report).toEqual({ packed: 4, missing: 2 });
     expect(bundle.descriptions.stats).toHaveProperty('additional_dexterity');
   });
 });

@@ -37,6 +37,7 @@ flowchart LR
     limit["<b>SoulCoreLimits</b><br/>Limited to"]
     cs2["<b>ClientStrings2</b><br/>own descriptions"]
     cur["<b>CurrencyItems</b><br/>stack size, description"]
+    sockart["<b>CustomSocketArt</b><br/>art in a socket"]
 
     stats -- SoulCore --> core
     core -- BaseItemType --> base
@@ -47,6 +48,7 @@ flowchart LR
     stats -- StatCategory --> cat
     stats -- "Stats, BondedStats" --> text
     base -- ItemVisualIdentity --> art
+    sockart -- BaseItemType --> base
 ```
 
 A rune, soul core or idol is one row in `SoulCores` that points at its base
@@ -68,6 +70,7 @@ keys between tables are row indexes, not ids.
 | `SoulCoreLimits` | table, 4 rows (1.0.0.3.3) | the "Limited to" count and text |
 | `ClientStrings2` | table, 1443 rows (1.0.0.3.3) | the description of the unique augments and the Aldur runes' extra line |
 | `CurrencyItems` | table, 1591 rows (1.0.0.3.3) | stack size and the description worded for the augment's slots |
+| `CustomSocketArt` | table, 279 rows (1.0.0.5.2) | the art drawn in a socket holding the augment |
 | `data/statdescriptions/stat_descriptions.csd` | text | stat id + value to an English line |
 | `art/textures/interface/2d/2dart/uiimages/ingame/*.dds` | DDS | the three item-socket textures |
 
@@ -351,6 +354,24 @@ code, all under `art/textures/interface/2d/2dart/uiimages/ingame/`:
 GGG ships no rune-specific empty socket, so the soul-core ring is the shared one.
 The filled textures carry content only; draw the ring first and layer them over
 it. These paths are written in the code, not found in a table.
+
+### Socketed art: `CustomSocketArt`
+
+What the game draws in a socket holding an augment is in a table, one row per
+augment:
+
+| Column | Meaning |
+|---|---|
+| `BaseItemType` | row in `BaseItemTypes`: the augment |
+| `Art` | a UIImages sprite name (`Art/2DArt/UIImages/InGame/RuneSocketFilledFire`), resolved through `art/uiimages1.txt` |
+
+On 1.0.0.5.2 it has 279 rows for 318 cores and 29 different pieces of art: the
+plain rune (`RuneSocketFilled`) and soul core (`SoulCoresSocketFilled`), a
+`Special` variant of each, one per element (`RuneSocketFilledFire`, `Cold`,
+`Lightning`, `Chaos`, `Physical`), the Abyss eyes (`AbyssSocketFilledAmanamu`),
+the Azmeri, Wardic, Ritual and endgame runes. The 39 cores without a row are the
+idols, the ward and charging runes, the Emergent runes, a few Warding and
+Ancient runes and one soul core; no table says what the game draws for those.
 
 ## Pitfalls
 
