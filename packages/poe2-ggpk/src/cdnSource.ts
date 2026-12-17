@@ -38,11 +38,17 @@ export interface CdnSourceOptions {
   cacheDir: string;
   tablesDir: string;
   cdnHost?: string;
+  /**
+   * How long a download may go without data, in milliseconds, before it is given up and tried again: waiting for the
+   * CDN to answer, or between two chunks of the body. Not a limit on the whole download, so a slow line still fetches
+   * the bundle index (over 100 MB). Default 30 000.
+   */
+  fetchTimeoutMs?: number;
 }
 
 const DEFAULT_CDN_HOST = 'https://patch-poe2.poecdn.com';
 
-/** Patch server can stall; give up rather than hang extraction forever. */
+/** The CDN can stall mid-download; give up on a silent connection rather than hang extraction forever. */
 const FETCH_TIMEOUT_MS = 30_000;
 
 /** Waits before each retry of a transient failure: three attempts in all. */
@@ -53,8 +59,8 @@ const BUNDLES_DIR = 'Bundles2';
 /**
  * A {@link BundleLoader} over the patch CDN, caching every bundle on disk. `pathofexile-dat`'s own loader calls
  * `process.exit(1)` on a 404, which would kill the caller's process: this throws instead, so the run fails with a
- * readable error (see {@link GgpkSource.file}). A transient failure (a dropped connection, a body cut short, the timeout,
- * a 5xx or 429) is retried after each of `retryDelaysMs`; any other status, a 404 above all, fails at once. Concurrent
+ * readable error (see {@link GgpkSource.file}). A transient failure (a dropped connection, a body cut short, no data for
+ * `fetchTimeoutMs`, a 5xx or 429) is retried after each of `retryDelaysMs`; any other status, a 404 above all, fails at once. Concurrent
  * callers for the same uncached bundle share one in-flight fetch. Exported for unit testing only.
  */
 export class CdnCachingLoader implements BundleLoader {
@@ -65,6 +71,7 @@ export class CdnCachingLoader implements BundleLoader {
     private readonly patch: string,
     private readonly bundleCacheDir: string,
     private readonly retryDelaysMs: readonly number[] = RETRY_DELAYS_MS,
+    private readonly fetchTimeoutMs: number = FETCH_TIMEOUT_MS,
   ) {}
 
   async fetchFile(name: string): Promise<Uint8Array> {
@@ -121,8 +128,21 @@ export class CdnCachingLoader implements BundleLoader {
   }
 
   private async tryDownload(url: string, name: string): Promise<{ bytes: Buffer } | { error: unknown; transient: boolean }> {
+    // An idle timeout, re-armed on every chunk: a deadline on the whole download would fail a large bundle on a slow line.
+    const controller = new AbortController();
+    let timer: NodeJS.Timeout | undefined;
+    const arm = (): void => {
+      clearTimeout(timer);
+      timer = setTimeout(
+        () => controller.abort(new Error(`CDN timeout ${name}: no data for ${this.fetchTimeoutMs} ms`)),
+        this.fetchTimeoutMs,
+      );
+    };
+
+    arm();
+
     try {
-      const res = await fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+      const res = await fetch(url, { signal: controller.signal });
 
       if (!res.ok) {
         // Release the connection: an unread body keeps it busy until garbage collection.
@@ -132,10 +152,21 @@ export class CdnCachingLoader implements BundleLoader {
         return { error: new Error(`CDN ${res.status} ${name}`), transient: res.status >= 500 || res.status === 429 };
       }
 
-      return { bytes: Buffer.from(await res.arrayBuffer()) };
+      const chunks: Uint8Array[] = [];
+
+      // A 200 from fetch always carries a body stream; only a HEAD request or a 204/304 has none.
+      for await (const chunk of res.body!) {
+        chunks.push(chunk);
+        arm();
+      }
+
+      return { bytes: Buffer.concat(chunks) };
     } catch (error) {
-      // fetch itself threw: the connection dropped, the body came short, or the timeout hit.
-      return { error, transient: true };
+      // fetch itself threw: the connection dropped, the body came short, or the timeout hit. The timeout's own error
+      // names the file; the bare AbortError fetch may throw in its place does not.
+      return { error: controller.signal.aborted ? controller.signal.reason : error, transient: true };
+    } finally {
+      clearTimeout(timer);
     }
   }
 }
@@ -146,13 +177,15 @@ export function patchCacheDir(cacheDir: string, patch: string): string {
 }
 
 /** The patch's files, read through the bundle cache in `<cacheDir>/<patch>/`. Loads the bundle index, from the cache or the CDN. */
-export async function openBundles(options: Pick<CdnSourceOptions, 'patch' | 'cacheDir' | 'cdnHost'>): Promise<IndexedFileLoader> {
-  const { patch, cacheDir, cdnHost = DEFAULT_CDN_HOST } = options;
+export async function openBundles(
+  options: Pick<CdnSourceOptions, 'patch' | 'cacheDir' | 'cdnHost' | 'fetchTimeoutMs'>,
+): Promise<IndexedFileLoader> {
+  const { patch, cacheDir, cdnHost = DEFAULT_CDN_HOST, fetchTimeoutMs = FETCH_TIMEOUT_MS } = options;
 
   const bundleCacheDir = patchCacheDir(cacheDir, patch);
   await mkdir(bundleCacheDir, { recursive: true });
 
-  return IndexedFileLoader.create(new CdnCachingLoader(cdnHost, patch, bundleCacheDir));
+  return IndexedFileLoader.create(new CdnCachingLoader(cdnHost, patch, bundleCacheDir, RETRY_DELAYS_MS, fetchTimeoutMs));
 }
 
 /** Creates a patch-CDN-backed {@link GgpkSource}. Creating the source loads the bundle index from the cache or the CDN; table reads use only `tablesDir`. */

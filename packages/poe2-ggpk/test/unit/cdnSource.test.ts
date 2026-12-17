@@ -87,7 +87,7 @@ describe('createCdnSource', () => {
   describe('openBundles', () => {
     it('creates the patch cache dir and loads the index through a loader on the default CDN host', async () => {
       installLoader({});
-      const fetchMock = vi.fn(async () => ({ ok: true, status: 200, arrayBuffer: async () => new Uint8Array([5]).buffer }) as Response);
+      const fetchMock = vi.fn(async () => new Response(new Uint8Array([5])));
       vi.stubGlobal('fetch', fetchMock);
 
       await openBundles({ patch: PATCH, cacheDir });
@@ -102,7 +102,7 @@ describe('createCdnSource', () => {
 
     it('takes a custom CDN host', async () => {
       installLoader({});
-      const fetchMock = vi.fn(async () => ({ ok: true, status: 200, arrayBuffer: async () => new Uint8Array([5]).buffer }) as Response);
+      const fetchMock = vi.fn(async () => new Response(new Uint8Array([5])));
       vi.stubGlobal('fetch', fetchMock);
 
       await openBundles({ patch: PATCH, cacheDir, cdnHost: 'https://mirror.example' });
@@ -110,6 +110,19 @@ describe('createCdnSource', () => {
 
       expect(fetchMock).toHaveBeenCalledExactlyOnceWith(`https://mirror.example/${PATCH}/Bundles2/b.bundle.bin`, expect.anything());
     });
+
+    it('gives up a download that sends no data for fetchTimeoutMs', async () => {
+      installLoader({});
+      // Like undici, the request rejects with the signal's reason when it is aborted.
+      const silent = (_url: string, init: RequestInit) =>
+        new Promise<Response>((_resolve, reject) => init.signal!.addEventListener('abort', () => reject(init.signal!.reason)));
+      vi.stubGlobal('fetch', vi.fn(silent));
+
+      await openBundles({ patch: PATCH, cacheDir, fetchTimeoutMs: 5 });
+      const loader = vi.mocked(IndexedFileLoader.create).mock.calls[0]![0];
+
+      await expect(loader.fetchFile('c.bundle.bin')).rejects.toThrow('CDN timeout c.bundle.bin: no data for 5 ms');
+    }, 15_000);
   });
 
   describe('table', () => {

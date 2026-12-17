@@ -31,6 +31,8 @@ export interface ExportTablesOptions {
   /** The bundle cache. The table schema a patch is first decoded with is kept there too, as `<cacheDir>/<patch>/schema.json`. */
   cacheDir: string;
   cdnHost?: string;
+  /** As for {@link createCdnSource}: how long a download may go without data. Default 30 000 ms. */
+  fetchTimeoutMs?: number;
   /** Fetch the latest table schema again and keep it in place of the patch's, for when dat-schema fixes one of its columns. */
   refreshSchema?: boolean;
   /** Decode every table the folder holds again, with what is asked for: after a change to the decoder in a working copy. */

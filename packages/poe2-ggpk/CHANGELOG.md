@@ -4,6 +4,23 @@ All notable changes to `@poe2-toolkit/ggpk` are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- A CDN download on a slow line no longer fails. The 30 s limit covered the
+  whole download, so the bundle index (over 100 MB) never came through under
+  about 36 Mbit/s, and every retry hit the same limit. It now only counts time
+  without data: waiting for the CDN to answer, or between two chunks.
+- A download that times out names the file
+  (`CDN timeout _.index.bin: no data for 30000 ms`) instead of a bare
+  `TimeoutError`.
+
+### Added
+
+- `fetchTimeoutMs` on `createCdnSource` and `exportTables`: how long a download
+  may go without data before it is given up. Default 30 000.
+
 ## [1.12.0] - 2026-12-17
 
 ### Changed

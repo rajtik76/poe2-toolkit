@@ -15,7 +15,7 @@ function stubFetch(answer: { status: number; body?: Uint8Array }) {
   const fetchMock = vi.fn(async () =>
     answer.status >= 400
       ? ({ ok: false, status: answer.status } as Response)
-      : ({ ok: true, status: 200, arrayBuffer: async () => Buffer.from(answer.body ?? new Uint8Array()) } as unknown as Response),
+      : new Response(answer.body ?? new Uint8Array()),
   );
 
   vi.stubGlobal('fetch', fetchMock);
@@ -149,7 +149,7 @@ describe('CdnCachingLoader', () => {
   });
 
   describe('retries', () => {
-    const ok = (bytes: Uint8Array) => ({ ok: true, status: 200, arrayBuffer: async () => Buffer.from(bytes) }) as unknown as Response;
+    const ok = (bytes: Uint8Array) => new Response(bytes);
     const status = (code: number) => ({ ok: false, status: code }) as Response;
 
     it('retries a dropped connection and a 5xx, then serves the bundle', async () => {
@@ -198,6 +198,72 @@ describe('CdnCachingLoader', () => {
 
       await expect(loader.fetchFile(NAME)).rejects.toThrow(`CDN 404 ${NAME}`);
       expect(cancel).toHaveBeenCalledOnce();
+    });
+  });
+
+  describe('timeout', () => {
+    /** A fetch that, like undici, fails the request and its body stream with the signal's reason once aborted. */
+    function stubStream(chunks: readonly Uint8Array[], gapMs: number, stallAfter = Infinity) {
+      const fetchMock = vi.fn(async (_url: string, init: RequestInit) => {
+        const signal = init.signal!;
+        const body = new ReadableStream<Uint8Array>({
+          async start(controller) {
+            signal.addEventListener('abort', () => controller.error(signal.reason));
+
+            for (const [i, chunk] of chunks.entries()) {
+              if (i >= stallAfter) {
+                return;
+              }
+
+              await new Promise((resolve) => setTimeout(resolve, gapMs));
+
+              if (signal.aborted) {
+                return;
+              }
+
+              controller.enqueue(chunk);
+            }
+
+            controller.close();
+          },
+        });
+
+        return new Response(body);
+      });
+
+      vi.stubGlobal('fetch', fetchMock);
+
+      return fetchMock;
+    }
+
+    it('serves a slow download that takes longer than the timeout in all, as data keeps coming', async () => {
+      const chunks = Array.from({ length: 6 }, (_, i) => new Uint8Array([i]));
+      stubStream(chunks, 20);
+      const loader = new CdnCachingLoader(HOST, PATCH, cacheDir, [], 60);
+
+      // Six chunks 20 ms apart take 120 ms, twice the timeout; no gap reaches it.
+      await expect(loader.fetchFile(NAME)).resolves.toEqual(new Uint8Array([0, 1, 2, 3, 4, 5]));
+    });
+
+    it('gives up a body that stops sending, naming the file, and retries it', async () => {
+      const fetchMock = stubStream([new Uint8Array([1]), new Uint8Array([2])], 1, 1);
+      const loader = new CdnCachingLoader(HOST, PATCH, cacheDir, [0], 30);
+
+      await expect(loader.fetchFile(NAME)).rejects.toThrow(`CDN timeout ${NAME}: no data for 30 ms`);
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+
+    it('gives up a CDN that never answers', async () => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(
+          (_url: string, init: RequestInit) =>
+            new Promise<Response>((_resolve, reject) => init.signal!.addEventListener('abort', () => reject(init.signal!.reason))),
+        ),
+      );
+      const loader = new CdnCachingLoader(HOST, PATCH, cacheDir, [], 10);
+
+      await expect(loader.fetchFile(NAME)).rejects.toThrow(`CDN timeout ${NAME}: no data for 10 ms`);
     });
   });
 });

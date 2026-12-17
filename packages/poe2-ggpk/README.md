@@ -76,6 +76,13 @@ bundle index, from the cache or the CDN; table reads only touch local disk.
 (`https://patch-poe2.poecdn.com`); override it to point at a mirror. The bundle
 cache lives in a `<patch>/` subdirectory of `cacheDir`.
 
+`fetchTimeoutMs` is optional too, 30 000 by default: how long a download may go
+without data, waiting for the CDN to answer or between two chunks of the body,
+before it is given up. It is not a limit on the whole download, so a slow line
+still fetches the bundle index (over 100 MB). A download that times out, drops
+its connection or gets a 5xx or 429 is tried three times in all; the error then
+names the file (`CDN timeout _.index.bin: no data for 30000 ms`).
+
 On top of `GgpkSource`, the CDN source adds image fetching for art-heavy
 extraction:
 
@@ -123,7 +130,7 @@ await exportTables({
 | `patch` | The patch to read, the same one you give `createCdnSource`. |
 | `tables` | The tables to decode. Every extractor exports the columns it reads per table as `GGPK_COLUMNS`. `{ name, columns }` decodes only those columns, so a column nobody reads cannot fail the export; a name alone decodes every column the schema names, except one of a type this reader does not know and the columns after it (the schema has no such type today). A table asked for more than once is decoded once, with every request's columns: `mergeTableRequests` does that merge on its own. Asked for whole by one request and by columns by another, it is decoded whole and the named columns must be there; pass the requests as they come, as a list merged beforehand no longer says which columns were named. |
 | `tablesDir` | Where the files go, the `tablesDir` of `createCdnSource`. Created when missing. What it holds is recorded there as `_export.json`. |
-| `cacheDir`, `cdnHost` | As for `createCdnSource`. The table schema a patch is first decoded with is kept there too. |
+| `cacheDir`, `cdnHost`, `fetchTimeoutMs` | As for `createCdnSource`. The table schema a patch is first decoded with is kept there too. |
 | `refreshSchema` | Fetch the latest table schema again and keep it in place of the patch's. Off by default. |
 | `redecode` | Decode every table the folder holds again, as after a change to the decoder. Off by default. |
 
