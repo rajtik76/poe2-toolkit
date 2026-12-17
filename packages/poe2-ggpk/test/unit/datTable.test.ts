@@ -100,6 +100,13 @@ describe('readDatRows', () => {
     ]);
   });
 
+  it('reads a column by an alias of its too, asked for by it or read whole', () => {
+    const columns = [{ ...column('Value', 'i32'), aliases: ['Old'] }];
+
+    expect(readDatRows(dat(1, i32(7)), columns, ['Old'])).toEqual([{ _index: 0, Old: 7 }]);
+    expect(readDatRows(dat(1, i32(7)), columns)).toEqual([{ _index: 0, Value: 7, Old: 7 }]);
+  });
+
   it('reads a string, also one whose last code unit ends in a zero byte', () => {
     // "A" is 41 00: with the terminator behind it, the first four zero bytes start one byte early.
     const first = utf16('A');

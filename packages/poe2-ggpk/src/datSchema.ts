@@ -63,6 +63,15 @@ const CORRECTIONS: readonly Correction[] = [
   { table: 'PassiveSkills', index: 72, name: 'GrantedItem', type: 'foreignrow' },
 ];
 
+/**
+ * Old names of columns, read by them still: a column a release of the toolkit named one way and the schema (or a
+ * correction) another. A column list naming the old name keeps decoding, its value the column's.
+ */
+const ALIASES: readonly { table: string; name: string; alias: string }[] = [
+  // tree-extractor 2.5 and before read it as ApplyToArmour: the same column, misnamed.
+  { table: 'PassiveSkills', name: 'HideConnection', alias: 'ApplyToArmour' },
+];
+
 /** @throws If the schema is of another format version, saying how to get one of this format. */
 function checkVersion(schema: TableSchema, fix: string): TableSchema {
   if (schema.version !== SCHEMA_VERSION) {
@@ -138,7 +147,9 @@ export function tableColumns(schema: TableSchema, name: string): DatColumn[] {
 
   return table.columns.map((column, index) => {
     const correction = CORRECTIONS.find((entry) => entry.table === name && entry.index === index);
+    const named = correction && !column.name && column.type === correction.type && !column.array ? { ...column, name: correction.name } : column;
+    const aliases = ALIASES.filter((entry) => entry.table === name && entry.name === named.name).map((entry) => entry.alias);
 
-    return correction && !column.name && column.type === correction.type && !column.array ? { ...column, name: correction.name } : column;
+    return aliases.length > 0 ? { ...named, aliases } : named;
   });
 }

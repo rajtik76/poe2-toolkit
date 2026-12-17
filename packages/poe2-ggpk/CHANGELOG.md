@@ -11,8 +11,10 @@ All notable changes to `@poe2-toolkit/ggpk` are documented here. Format follows
 - `PassiveSkills` column 50 is named `HideConnection`, not `ApplyToArmour`:
   the game draws no line to the node. It is set on the same 19 nodes as
   `hideConnection` in GGG's tree export, the Smith of Kitava notables and the
-  Duelist's weapon masteries, and dat-schema#273 names it so. A column list
-  naming `ApplyToArmour` names it `HideConnection` now.
+  Duelist's weapon masteries, and dat-schema#273 names it so. `ApplyToArmour`
+  stays an alias of it: a column list naming it (tree-extractor 2.5 and
+  before) decodes as before, the same value under the old name, also once
+  dat-schema names the column.
 
 ### Added
 

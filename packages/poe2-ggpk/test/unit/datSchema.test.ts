@@ -138,6 +138,12 @@ describe('tableColumns', () => {
     expect(tableColumns(schema, 'Tags')).toEqual([column('Id', 'string')]);
   });
 
+  it('reads a column the schema names itself by its old name too', () => {
+    const schema = schemaOf({ name: 'PassiveSkills', validFor: POE2, columns: [column('Id', 'string'), column('HideConnection', 'bool')] });
+
+    expect(tableColumns(schema, 'PassiveSkills')[1]).toEqual({ ...column('HideConnection', 'bool'), aliases: ['ApplyToArmour'] });
+  });
+
   it('rejects a table the schema does not have', () => {
     expect(() => tableColumns(schemaOf(), 'Nope')).toThrow('the schema has no table "Nope"');
   });
@@ -155,7 +161,8 @@ describe('tableColumns', () => {
     );
     const passives = tableColumns(schema, 'PassiveSkills');
 
-    expect(passives[50]).toEqual(column('HideConnection', 'bool'));
+    // Read by the name tree-extractor 2.5 gave it too.
+    expect(passives[50]).toEqual({ ...column('HideConnection', 'bool'), aliases: ['ApplyToArmour'] });
     expect(passives[72]).toEqual(column('GrantedItem', 'foreignrow'));
     expect(passives.filter((entry) => entry.name)).toHaveLength(2);
     expect(tableColumns(schema, 'QuestStaticRewards')).toEqual([column(null, 'i32'), column('WeaponPassives', 'i32')]);

@@ -12,6 +12,8 @@ export interface DatColumn {
   type: string;
   array: boolean;
   interval: boolean;
+  /** Other names the column is read by too: a name the toolkit gave it before the schema named it otherwise. */
+  aliases?: readonly string[];
 }
 
 type Read = (view: DataView, offset: number, variable: Buffer) => unknown;
@@ -216,6 +218,10 @@ function placeColumns(columns: readonly DatColumn[]): Layout {
 
     if (column.name) {
       placed.push({ name: column.name, column, offset, width });
+
+      for (const alias of column.aliases ?? []) {
+        placed.push({ name: alias, column, offset, width });
+      }
     }
 
     offset += width;
