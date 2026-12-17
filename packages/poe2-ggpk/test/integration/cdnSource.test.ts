@@ -3,14 +3,12 @@
  * DDS decoding is pinned by the tree extractor's golden PNG hashes, the portraits (BC7) and the icon atlas (BC1/BC3).
  */
 
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { createCdnSource } from '../../src/cdnSource';
-import { CACHE_DIR, PATCH, TABLES_DIR, TOOLS_DIR, extractAvailable } from '../paths';
-
-const PSG_FILE = join(TOOLS_DIR, 'files/metadata@passiveskillgraph.psg');
+import { CACHE_DIR, PATCH, TABLES_DIR, extractAvailable } from '../paths';
 
 async function source() {
   return createCdnSource({ patch: PATCH, cacheDir: CACHE_DIR, tablesDir: TABLES_DIR });
@@ -26,12 +24,12 @@ describe.skipIf(!extractAvailable())('createCdnSource', () => {
     expect(characters.length).toBeGreaterThan(0);
   });
 
-  it.skipIf(!existsSync(PSG_FILE))('serves a raw file by its GGPK path', async () => {
+  it('serves a raw file by its GGPK path, and null for a path the game does not hold', async () => {
     const src = await source();
     const bytes = await src.file('metadata/passiveskillgraph.psg');
 
-    expect(bytes).not.toBeNull();
-    expect(bytes!.length).toBe(readFileSync(PSG_FILE).length);
+    expect(bytes?.length).toBeGreaterThan(0);
+    expect(await src.file('metadata/no-such-file.psg')).toBeNull();
   });
 
   /** The sprite index is fetched once and shared, so lookups that arrive during that fetch have to wait for it. */

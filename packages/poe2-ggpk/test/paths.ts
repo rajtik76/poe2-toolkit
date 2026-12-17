@@ -20,14 +20,6 @@ function readPatch(): string {
 
 export const PATCH: string = readPatch();
 
-export function legacy(relative: string): string {
-  return join(TOOLS_DIR, relative);
-}
-
-export function toolsFile(relative: string): string {
-  return join(TOOLS_DIR, relative);
-}
-
 export function extractAvailable(): boolean {
   return existsSync(join(TABLES_DIR, 'Characters.json')) && existsSync(join(CACHE_DIR, PATCH));
 }

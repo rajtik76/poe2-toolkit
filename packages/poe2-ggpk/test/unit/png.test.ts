@@ -1,18 +1,8 @@
-/** Port verification for the PNG codec. */
+/** The PNG codec round-trips; its bytes are pinned by the tree extractor's golden PNG hashes. */
 
-import { existsSync } from 'node:fs';
-import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 import { decodePng, encodePng } from '../../src/image/png';
-import { legacy } from '../paths';
-
-const LEGACY = legacy('tree/image.mjs');
-
-interface LegacyImageModule {
-  encodePng(width: number, height: number, rgba: Uint8Array): Buffer;
-  decodePng(buf: Uint8Array): { width: number; height: number; rgba: Uint8Array };
-}
 
 function sampleImage(width: number, height: number, seed: number): Uint8Array {
   const rgba = new Uint8Array(width * height * 4);
@@ -36,23 +26,4 @@ describe('PNG codec', () => {
     expect([...decoded.rgba]).toEqual([...rgba]);
   });
 
-  describe.skipIf(!existsSync(LEGACY))('matches the legacy codec', () => {
-    it('encodes byte-identical PNGs', async () => {
-      const mod = (await import(pathToFileURL(LEGACY).href)) as LegacyImageModule;
-      const rgba = sampleImage(64, 48, 7);
-
-      const ours = encodePng(64, 48, rgba);
-      const theirs = mod.encodePng(64, 48, rgba);
-
-      expect(Buffer.from(ours).equals(Buffer.from(theirs))).toBe(true);
-    });
-
-    it('decodes a legacy-encoded PNG identically', async () => {
-      const mod = (await import(pathToFileURL(LEGACY).href)) as LegacyImageModule;
-      const rgba = sampleImage(50, 50, 3);
-      const png = mod.encodePng(50, 50, rgba);
-
-      expect([...decodePng(png).rgba]).toEqual([...rgba]);
-    });
-  });
 });
