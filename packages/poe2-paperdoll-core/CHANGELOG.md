@@ -4,6 +4,13 @@ All notable changes to `@poe2-toolkit/paperdoll-core` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.1.1] - 2026-12-17
+
+### Changed
+
+- Published by the Release workflow, with npm provenance (trusted
+  publishing); 0.1.0 was published by hand. No change to the code.
+
 ## [0.1.0] - 2026-12-17
 
 ### Added

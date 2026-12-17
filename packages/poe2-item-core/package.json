@@ -1,6 +1,6 @@
 {
   "name": "@poe2-toolkit/item-core",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "A Path of Exile 2 item as a player has it: its base, rarity, quality, mods and sockets with the augments in them, and which augment goes in which item, by the game's data. Framework-agnostic, no dependencies.",
   "keywords": [
     "path-of-exile",
