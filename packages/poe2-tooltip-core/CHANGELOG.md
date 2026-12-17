@@ -4,6 +4,16 @@ All notable changes to `@poe2-toolkit/tooltip-core` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `itemInstanceInput(data, item)` (#63): the item input of an item as
+  `@poe2-toolkit/item-core` holds it (`ItemInstance`): its base, a unique by
+  its base, its rarity, quality, corruption, implicits at their rolls,
+  explicits and the augments in its sockets with their slots. Depends on
+  `@poe2-toolkit/item-core` ^0.1.0.
+
 ## [0.6.0] - 2026-12-16
 
 ### Added

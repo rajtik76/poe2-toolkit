@@ -435,6 +435,42 @@ The inputs are spelled out in this package's own types (`TooltipItem`,
 `TooltipMod`); item-extractor's `Item`, mod-extractor's `Mod` and its
 `descriptions` fit them (a test keeps it so).
 
+#### An item as item-core holds it
+
+`itemInstanceInput(data, item)` gives the item input of an item as
+[`@poe2-toolkit/item-core`](../poe2-item-core) holds it (`ItemInstance`): its
+base by `name` and `item` (a unique by its base, its own name as `title`, its
+own flavour text), its rarity, quality and corruption, the base's implicits at
+the values the item rolled (`implicits`; one without a value at its whole
+range), its explicits, and the augments in its sockets with the slots of
+theirs that apply to it (item-core's `socketedAugments`). `null` for a base
+or a unique the data does not have. Spread it to add what the item does not
+hold: the item level, the advanced view, the character.
+
+```ts
+import { readFileSync } from 'node:fs';
+import { newItem, socket } from '@poe2-toolkit/item-core';
+import { buildTooltip, itemInstanceInput } from '@poe2-toolkit/tooltip-core';
+
+const read = (path: string) => JSON.parse(readFileSync(path, 'utf8'));
+
+// The extractors' data, as their CLIs write it.
+const data = {
+  items: read('./public/items/items.json'),
+  augments: read('./public/runes/runes.json'),
+  mods: read('./public/mods/mods.json'),
+  descriptions: [read('./public/mods/stat-descriptions.json'), read('./public/runes/stat-descriptions.json')],
+};
+
+const boots = socket(data, newItem(data, 'Rawhide Boots', 'magic'), 0, 'Iron Rune');
+const input = itemInstanceInput(data, { ...boots, quality: 20 })!;
+const tooltip = buildTooltip({ ...input, itemLevel: 40 }, read('./public/tooltips/tooltips.json'));
+
+console.log(tooltip.sections.flat().map((line) => line.map((span) => span.text).join('')));
+// [ 'Boots', 'Quality: +20%', 'Evasion Rating: 21', 'Requires: Level 15',
+//   '16% increased Armour, Evasion and Energy Shield' ]
+```
+
 ### Keyword popups
 
 An underlined word carries the key of its popup. The popup is a tooltip of its
