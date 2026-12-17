@@ -785,18 +785,16 @@ export function renderRange(
 
   const key = (stats: string[]): string => stats.join('\u0000');
   const lowIndex = new Map(low.lineStatIds.map((stats, i) => [key(stats), i]));
-  const paired = new Set(high.lineStatIds.flatMap((stats) => lowIndex.get(key(stats)) ?? []));
   const lines: string[] = [];
   const lineStatIds: string[][] = [];
   let nextLow = 0;
   // Both ends list their lines in the same order (the description files' when asked), so a line only the first end
   // draws goes in before the second end's next line that comes after it there.
   const takeLowUpTo = (end: number): void => {
+    // A paired line before end was taken with its high line already, so every line left here is the low end's own.
     for (; nextLow < end; nextLow += 1) {
-      if (!paired.has(nextLow)) {
-        lines.push(low.lines[nextLow]!);
-        lineStatIds.push(low.lineStatIds[nextLow]!);
-      }
+      lines.push(low.lines[nextLow]!);
+      lineStatIds.push(low.lineStatIds[nextLow]!);
     }
   };
 

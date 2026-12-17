@@ -398,7 +398,8 @@ export function createSkillScaler(tables: SkillTables, descriptions: Description
           return { text: plainText(written), ...(markup !== undefined && { markup }), min: 0, max };
         }));
         // The range reads low to high: "Chains +(0-2) times".
-        qualityRange.push(...high.map((line, i) => mergeRangeLine(low[i] ?? line, line)));
+        // Both ends render the same blocks with the same variant picks, so they give as many lines.
+        qualityRange.push(...high.map((line, i) => mergeRangeLine(low[i]!, line)));
       }
 
       return { qualityStats, ...markedLines('qualityRange', qualityRange) };

@@ -579,12 +579,13 @@ function choiceSiblings(data: TreeData, option: number): number[] {
   const { neighbours } = indexOf(data);
   const siblings = new Set<number>();
 
-  for (const parent of neighbours.get(option) ?? []) {
+  // An option comes from a found path, so it has edges, and indexOf registers every edge both ways.
+  for (const parent of neighbours.get(option)!) {
     if (!data.nodes[parent]?.isMultipleChoice) {
       continue;
     }
 
-    for (const id of neighbours.get(parent) ?? []) {
+    for (const id of neighbours.get(parent)!) {
       if (id !== option && data.nodes[id]?.isMultipleChoiceOption) {
         siblings.add(id);
       }

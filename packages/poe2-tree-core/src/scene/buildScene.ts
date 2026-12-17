@@ -24,20 +24,8 @@ export function buildScene(data: TreeData, opts: SceneOptions = {}): Scene {
   const weaponSetOf = (id: number): WeaponSet | undefined => weaponSets[id];
 
   // A set tints an edge when both endpoints sit in that set or the shared tree. An edge bridging set 1 and 2 stays basic.
-  const edgeWeaponSet = (a: number, b: number): WeaponSet | undefined => {
-    const ma = weaponSetOf(a);
-    const mb = weaponSetOf(b);
-
-    if (ma === undefined) {
-      return mb;
-    }
-
-    if (mb === undefined || mb === ma) {
-      return ma;
-    }
-
-    return undefined;
-  };
+  // Asked only for an active edge, which never bridges two sets: either end's set, if any, is the edge's.
+  const edgeWeaponSet = (a: number, b: number): WeaponSet | undefined => weaponSetOf(a) ?? weaponSetOf(b);
 
   const show = nodeShower(data, opts.allocation);
 

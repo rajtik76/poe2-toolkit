@@ -580,7 +580,7 @@ export async function buildTree(source: GgpkSource): Promise<TreeExport> {
     // A mastery's effect lights when any node sharing a `.psg` edge with it (either direction) is allocated.
     // Masteries nothing points into never light, so they get no activators.
     const connections = mastery
-      ? (incoming.has(pnode.skillId) ? [...(adjacency.get(pnode.skillId) ?? [])] : [])
+      ? (incoming.has(pnode.skillId) ? [...adjacency.get(pnode.skillId)!] : [])
       : [...(adjacency.get(pnode.skillId) ?? [])];
     const variants = variantsOf(row);
 
@@ -756,11 +756,8 @@ export async function buildTree(source: GgpkSource): Promise<TreeExport> {
         continue;
       }
 
-      const row = byGraphId.get(target);
-
-      if (!row) {
-        continue;
-      }
+      // A target is a PassiveSkills row's own graph id.
+      const row = byGraphId.get(target)!;
 
       const recipe = recipes.get(rowIndex.get(row)!);
 
@@ -799,9 +796,8 @@ export async function buildTree(source: GgpkSource): Promise<TreeExport> {
 
   // A variant node's picks, keyed by skill id the way GGG's export keys them.
   for (const node of Object.values(nodes)) {
-    const row = byGraphId.get(node.skill);
-
-    for (const variant of row ? variantsOf(row) : []) {
+    // Every node was made from its row.
+    for (const variant of variantsOf(byGraphId.get(node.skill)!)) {
       const ascendancy = variant.Ascendancy != null ? Ascendancy[variant.Ascendancy] : undefined;
 
       skillOverrides[variant.PassiveSkillGraphId!] = {

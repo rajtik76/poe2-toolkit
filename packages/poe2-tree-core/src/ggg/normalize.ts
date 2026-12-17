@@ -441,7 +441,8 @@ function normalizeAscendancy(
   ascendancyStarts: Map<string, Point>,
   ascendancyNames: Map<string, string>,
 ): AscendancyDef {
-  const start = ascendancyStarts.get(raw.replaces ?? raw.id) ?? { x: 0, y: 0 };
+  // normalizeClass passes only the ascendancies whose start it found.
+  const start = ascendancyStarts.get(raw.replaces ?? raw.id)!;
   // The renderer relocates each disc node by `centre - worldAnchor`. GGG's `offsetX/offsetY` is where the start diamond
   // must land on the class's quatrefoil axis, 1332u out (exact to ~10u vs the original PoB layout).
   const offsetX = raw.offsetX ?? 0;

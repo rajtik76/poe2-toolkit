@@ -105,8 +105,9 @@ export function createDescriptions(source: GgpkSource): Descriptions {
         return {
           text: plainText(written),
           ...(markup !== undefined && { markup }),
-          min: stats.get(used[0]!) ?? 0,
-          max: stats.get(used[used.length - 1]!) ?? 0,
+          // renderBlock supplies only ids of the stats passed in.
+          min: stats.get(used[0]!)!,
+          max: stats.get(used[used.length - 1]!)!,
         };
       });
     },
