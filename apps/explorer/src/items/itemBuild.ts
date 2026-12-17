@@ -3,7 +3,7 @@ import { newItem, socketProblem, withAugments, withQuality } from '@poe2-toolkit
 import type { ItemInstance } from '@poe2-toolkit/item-core';
 import type { Item } from '@poe2-toolkit/item-extractor';
 import type { Mod } from '@poe2-toolkit/mod-extractor';
-import { addableMods, gameTier, spawnWeight } from '@poe2-toolkit/mod-extractor/rolls';
+import { addableMods, gameTier } from '@poe2-toolkit/mod-extractor/rolls';
 import type { RuneData } from '@poe2-toolkit/rune-extractor';
 import { itemInstanceInput } from '@poe2-toolkit/tooltip-core';
 import type { TooltipInput } from '@poe2-toolkit/tooltip-core';
@@ -118,49 +118,9 @@ export function modOptions(source: ItemSource, item: Item, pick: ItemsPick, type
     .map(({ id, mod, tier }) => ({ id, label: `${tier === null ? '' : `T${tier} · `}${mod.stats.join(' / ')}` }));
 }
 
-/** A value within a roll's range, from a random number in [0, 1). */
-function rollOf(min: number, max: number, random: number): number {
-  return min + Math.floor(random * (max - min + 1));
-}
-
-/** The mod with each roll at a random value of its range. */
-export function rolledMod(id: string, mod: Mod, random: () => number): PickedMod {
-  return { id, values: mod.rolls.map(({ min, max }) => rollOf(min, max, random())) };
-}
-
 /** The mod with each roll at the top of its range: what a mod picked by hand starts at. */
 export function topMod(id: string, mod: Mod): PickedMod {
   return { id, values: mod.rolls.map(({ max }) => max) };
-}
-
-/**
- * The item with every slot its rarity has filled at random, as the game rolls: each mod picked among those that can
- * still go on (`addableMods`), by the weight it rolls with there (`spawnWeight`), each roll at a random value. The mods
- * already on it stay.
- */
-export function rollMods(source: ItemSource, item: Item, pick: ItemsPick, random: () => number): PickedMod[] {
-  const rolled = knownMods(source, pick.mods);
-
-  if (pick.rarity === 'normal') {
-    return rolled;
-  }
-
-  for (;;) {
-    const options = addableMods(item, source.mods, rolled.map(({ id }) => id), { rarity: pick.rarity, itemLevel: pick.itemLevel });
-    const weights = options.map((id) => spawnWeight(item, source.mods[id]!));
-    const total = weights.reduce((sum, weight) => sum + weight, 0);
-
-    if (total === 0) {
-      return rolled;
-    }
-
-    let at = random() * total;
-    const index = weights.findIndex((weight) => (at -= weight) < 0);
-    // A random number at the very top of [0, 1) can land past the last weight by rounding: the last option then.
-    const id = options[index === -1 ? options.length - 1 : index]!;
-
-    rolled.push(rolledMod(id, source.mods[id]!, random));
-  }
 }
 
 /**

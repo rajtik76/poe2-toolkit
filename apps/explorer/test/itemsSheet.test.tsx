@@ -6,7 +6,7 @@ import { loadGemSource } from '../src/data/gemBundle';
 import { gemPopupOf } from '../src/data/gemTooltip';
 import { loadItemSource } from '../src/data/itemBundle';
 import type { ItemSource } from '../src/data/itemBundle';
-import { craftable, fittingMods, itemInput, itemInstanceOf, knownMods, modOptions, qualityOf, raritiesOf, rolledMod, rollMods, socketOptions, topMod } from '../src/items/itemBuild';
+import { craftable, fittingMods, itemInput, itemInstanceOf, knownMods, modOptions, qualityOf, raritiesOf, socketOptions, topMod } from '../src/items/itemBuild';
 import { itemCode } from '../src/items/itemCode';
 import { findItems, gearCategories, itemEntries } from '../src/items/itemQuery';
 import { DEFAULT_ITEM_LEVEL, NO_ITEM, readItemsPick, withItemsPick } from '../src/items/urlState';
@@ -45,8 +45,6 @@ async function open(search = '', files = served()): Promise<HTMLElement> {
 
 const source = (): Promise<ItemSource> => loadItemSource('/d', fetchers(itemSheetFiles()));
 const pickOf = (extra: Partial<ItemsPick>): ItemsPick => ({ ...NO_ITEM, item: 'Withered Wand', ...extra });
-/** A random number that goes through the values given, then repeats the last. */
-const sequence = (...values: number[]) => () => (values.length > 1 ? values.shift()! : values[0]!);
 const rows = (host: HTMLElement) => [...host.querySelectorAll('.item-row .name')].map((row) => row.textContent);
 const chip = (host: HTMLElement, text: string) => [...host.querySelectorAll<HTMLElement>('.ui-chip')].find((item) => item.textContent === text);
 const tooltipText = (host: HTMLElement) => host.querySelector('.item-tooltip .poe2-tooltip')?.textContent;
@@ -209,23 +207,10 @@ describe('making an item', () => {
     ]);
   });
 
-  it('rolls a value within each range, starts a picked mod at the top, and fills the slots left by weight', async () => {
+  it('starts a picked mod at the top of its range', async () => {
     const data = await source();
-    const wand = data.items['Withered Wand']!;
 
-    expect(rolledMod('Hybrid1', data.mods.Hybrid1!, sequence(0, 0.999))).toEqual({ id: 'Hybrid1', values: [5, 8] });
     expect(topMod('Hybrid1', data.mods.Hybrid1!)).toEqual({ id: 'Hybrid1', values: [9, 8] });
-    // A magic item: one prefix by weight (the first of three of equal weight), one suffix, each value rolled.
-    expect(rollMods(data, wand, pickOf({ rarity: 'magic' }), sequence(0, 0.5, 0.2, 0.9))).toEqual([
-      { id: 'IncreasedMana1', values: [12] },
-      { id: 'CastSpeed1', values: [12] },
-    ]);
-    // The mods on it stay; a random number at the very top lands on the last option.
-    expect(rollMods(data, wand, pickOf({ rarity: 'magic', mods: [{ id: 'CastSpeed1', values: [9] }] }), sequence(1, 0))).toEqual([
-      { id: 'CastSpeed1', values: [9] },
-      { id: 'Rarity1', values: [6] },
-    ]);
-    expect(rollMods(data, wand, pickOf({ mods: [{ id: 'CastSpeed1', values: [9] }] }), Math.random)).toEqual([{ id: 'CastSpeed1', values: [9] }]);
   });
 
   it('keeps the mods that still go on the item at its rarity and item level, each in turn', async () => {

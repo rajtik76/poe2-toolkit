@@ -1,3 +1,4 @@
+import { rollMods } from '@poe2-toolkit/mod-extractor/rolls';
 import { buildTooltip } from '@poe2-toolkit/tooltip-core';
 import type { Tooltip } from '@poe2-toolkit/tooltip-core';
 import { TooltipView, useTooltipPin } from '@poe2-toolkit/tooltip-react';
@@ -13,7 +14,7 @@ import { SheetBar } from '../shell/SheetBar';
 import { SheetScreen } from '../shell/SheetScreen';
 import { IconButton } from '../ui/IconButton';
 import { useDebounced } from '../ui/useDebounced';
-import { craftable, itemInput, itemInstanceOf, raritiesOf, rollMods } from './itemBuild';
+import { craftable, itemInput, itemInstanceOf, knownMods, raritiesOf } from './itemBuild';
 import { ItemCrafter } from './ItemCrafter';
 import { ItemGrid } from './ItemGrid';
 import { ItemPanel } from './ItemPanel';
@@ -153,7 +154,10 @@ export function ItemsScreen({ source, tooltips, base, initialPick, onPick, gems,
           instance={instance}
           runes={augments}
           onChange={select}
-          onRoll={(fresh) => select({ ...pick, mods: rollMods(source, item, fresh ? { ...pick, mods: [] } : pick, random) })}
+          // Rolled as the game rolls (mod-extractor's rollMods): a fresh item from no mods, else the slots left.
+          onRoll={(fresh) =>
+            select({ ...pick, mods: rollMods(item, source.mods, fresh ? [] : knownMods(source, pick.mods), { rarity: pick.rarity, itemLevel: pick.itemLevel }, random) })
+          }
         />
         <div className="item-view">
           {/* The item's own art, as the inventory shows it, beside its tooltip. */}
