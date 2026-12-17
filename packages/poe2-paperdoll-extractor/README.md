@@ -39,7 +39,7 @@ const { data, icons } = await extractPaperdoll(source);
 
 console.log(data.slots.find((slot) => slot.id === 'Helm1'));
 // { id: 'Helm1', inventoryType: 'Helm', x: 408, y: 62, width: 156, height: 156, cells: { width: 2, height: 2 }, source: 'data' }
-console.log(icons.report); // { packed: 21, missing: 0 }
+console.log(icons.report); // { packed: 27, missing: 0 }
 
 await mkdir('./public', { recursive: true });
 await writeFile('./public/paperdoll.json', JSON.stringify(data));
@@ -77,7 +77,14 @@ scaled by screen height / 1600 (0.9 at 1440p). The panel is its art,
     (`Weapon1`, `Offhand1`, `Helm1`, `BodyArmour1`, `Gloves1`, `Boots1`,
     `Belt1`, `Amulet1`, `Ring1`, `Ring2`), the weapons with `weaponSet: 1`;
   - `Weapon2` and `Offhand2`, the second weapon set, at the first set's
-    places (`weaponSet: 2`): the panel shows one set at a time;
+    places (`weaponSet: 2`): the panel shows one set at a time; `Weapon3` and
+    `Offhand3`, the third set a character may have (`weaponSet: 3`,
+    `unlockable`);
+  - `Ring3`, the third ring a character has once something gives it (the
+    Ritualist's Unfurled Finger): `unlockable`, with its own `frame` (the
+    panel's art has none for it), over the left ring as the amulet is over the
+    right one (`source: 'inferred'`: no data places it, and only an older
+    panel was seen with it);
   - `LifeFlask`, `ManaFlask` and `Charm1` to `Charm3`, which take `Flask`
     items of one class each (`itemClasses`: `LifeFlask`, `ManaFlask`,
     `UtilityFlask`). A charm slot the belt does not open shows its `locked`
@@ -85,9 +92,17 @@ scaled by screen height / 1600 (0.9 at 1440p). The panel is its art,
 - **`pieces`** are art drawn over the background, under the items: the two
   flasks' frames and the charms' frame.
 - **`weaponSetTabs`** are the tabs over each weapon slot that swap the set
-  shown, each with its `active` art (its set is shown) and its `inactive` art.
+  shown, each with its `active` art (its set is shown) and its `inactive` art,
+  and `sets`, the panel it is on: of two weapon sets, or of three, whose tabs
+  sit further apart (still centred over the slot).
 - **`otherSetSlots`** are the small slots beside the weapon slots that show the
-  other set's weapon and off hand item.
+  other sets' weapon and off hand item: one a side on the panel of two sets,
+  two under each other on the panel of three (`sets`, `place`: 1 the top).
+  The game draws their art at its 4K size in the panel's pixels (112 x 188);
+  `inside` is the frame's inside, where the item goes.
+- **`view`** is the part of the panel to show: its art from its top frame
+  down. The art keeps above it the corners of the header the game draws over
+  the panel ("Inventory" and its tabs), which the panel does not need.
 - **`sockets`** says how an item's augment sockets sit on its art: one row,
   each socket the `ring` sprite (the empty socket, a UIImages name) at its
   size, `width` x `height` (62 x 62), `pitch` (78, a cell) from one socket's
@@ -96,7 +111,7 @@ scaled by screen height / 1600 (0.9 at 1440p). The panel is its art,
   (rune-extractor) over the ring.
 
 **`source`** on each says where its place comes from: `data` for the layout
-table's slots, `measured` for the rest, which no table or file of the game
+table's slots, `inferred` for the third ring, `measured` for the rest, which no table or file of the game
 places (the bundles hold no `.ui` file of the inventory). Those were measured
 on the game: its art matched against a screenshot of the panel, to a pixel
 (`MEASURED`). The layout table counts its coordinates from a panel origin 1 px

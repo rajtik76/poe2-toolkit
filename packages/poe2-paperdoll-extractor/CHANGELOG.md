@@ -16,5 +16,16 @@ versions follow [Semantic Versioning](https://semver.org/).
   tabs and the small slots of the other set, which no data places and were
   measured on the game (`source: 'measured'`). The art, 1x and 4K, as PNGs.
   A CLI, `poe2-paperdoll-extract`.
+- `PaperdollData.view` (#63): the panel from its top frame, the header's
+  corners over it left out.
+- The small slots at the size the game draws them (#63): their 4K art's,
+  112 x 188, with the frame's `inside` for the item; they sat too small, a gap
+  between the left one and the weapon slot.
+- The third weapon set (#63): `Weapon3` and `Offhand3` (`weaponSet: 3`,
+  `unlockable`), the panel of three sets' tabs and its two small slots a side
+  (`sets`, `place`), measured on a screenshot of the game.
+- The third ring (#63): `Ring3`, `unlockable`, in its own `frame`
+  (`InventoryPanelRingSlot`), over the left ring level with the amulet;
+  `source: 'inferred'`, a new origin.
 - `PaperdollData.sockets` (#62): how an item's augment sockets sit on its art,
   the empty socket's sprite and its size, measured on the game.

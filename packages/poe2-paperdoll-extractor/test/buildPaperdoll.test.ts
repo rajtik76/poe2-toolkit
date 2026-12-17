@@ -27,11 +27,13 @@ const pixel = (width: number, height: number): RgbaImage => ({ width, height, rg
 
 const RING = 'Art/2DArt/UIImages/InGame/SoulCoresSocketEmpty';
 
-function source(tables = TABLES, panel: RgbaImage | null = pixel(980, 764), ring: RgbaImage | null = pixel(62, 62)): PaperdollSource {
+const RING_FRAME = `${UI}InventoryPanel/InventoryPanelRingSlot.dds`;
+
+function source(tables = TABLES, panel: RgbaImage | null = pixel(980, 764), ring: RgbaImage | null = pixel(62, 62), ringFrame: RgbaImage | null = pixel(2, 2)): PaperdollSource {
   return {
     table: (name: string) => Promise.resolve(tables[name] ?? []),
     file: () => Promise.resolve(null),
-    dds: (path: string) => Promise.resolve(path === PANEL ? panel : pixel(2, 2)),
+    dds: (path: string) => Promise.resolve(path === PANEL ? panel : path === RING_FRAME ? ringFrame : pixel(2, 2)),
     uiSprite: (name: string) => Promise.resolve(name === RING ? ring : null),
   };
 }
@@ -60,6 +62,8 @@ describe('buildPaperdoll', () => {
       'Ring2',
       'Weapon2',
       'Offhand2',
+      'Weapon3',
+      'Offhand3',
     ]);
   });
 
@@ -70,6 +74,8 @@ describe('buildPaperdoll', () => {
     expect(weapon1).toMatchObject({ weaponSet: 1, inventoryType: 'Weapon' });
     expect(weapon2).toEqual({ ...weapon1, id: 'Weapon2', weaponSet: 2 });
     expect(data.slots.find((slot) => slot.id === 'Offhand2')).toMatchObject({ inventoryType: 'Offhand', weaponSet: 2 });
+    // The third set's too, a character's once something gives it.
+    expect(data.slots.find((slot) => slot.id === 'Weapon3')).toEqual({ ...weapon1, id: 'Weapon3', weaponSet: 3, unlockable: true });
   });
 
   it('puts the flasks and the charms in their measured frames, a cell each across, a charm locked under its art', async () => {
@@ -106,20 +112,55 @@ describe('buildPaperdoll', () => {
   it('places the weapon set tabs over both weapon slots and the small slots of the other set beside them', async () => {
     const data = await buildPaperdoll(source());
 
-    expect(data.weaponSetTabs.map(({ set, side, x, y }) => [set, side, x, y])).toEqual([
-      [1, 'weapon', 131, 48],
-      [2, 'weapon', 179, 48],
-      [1, 'offhand', 743, 48],
-      [2, 'offhand', 790, 48],
+    expect(data.weaponSetTabs.map(({ set, sets, side, x, y }) => [set, sets, side, x, y])).toEqual([
+      [1, 2, 'weapon', 131, 48],
+      [2, 2, 'weapon', 179, 48],
+      [1, 2, 'offhand', 743, 48],
+      [2, 2, 'offhand', 790, 48],
+      // The panel of three sets: its tabs further apart, still centred over the slot.
+      [1, 3, 'weapon', 110, 48],
+      [2, 3, 'weapon', 157, 48],
+      [3, 3, 'weapon', 204, 48],
+      [1, 3, 'offhand', 721, 48],
+      [2, 3, 'offhand', 769, 48],
+      [3, 3, 'offhand', 816, 48],
     ]);
     expect(data.weaponSetTabs[1]).toMatchObject({
       active: { image: `${UI}InventoryPanel/InventoryPanelWeaponSwap2Active.dds` },
       inactive: { image4k: `${UI}InventoryPanel/4K/InventoryPanelWeaponSwap2Inactive.dds` },
     });
+    // Drawn at the 4K art's size; the item goes in the frame's inside.
+    const mini = (x: number, y: number) => ({
+      x,
+      y,
+      width: 112,
+      height: 188,
+      inside: { x: x + 9, y: y + 7, width: 84, height: 161 },
+      image: `${UI}InventoryPanelWeaponSwapMini.dds`,
+      image4k: `${UI}4K/InventoryPanelWeaponSwapMini.dds`,
+      source: 'measured',
+    });
+
     expect(data.otherSetSlots).toEqual([
-      { side: 'weapon', x: 8, y: 73, width: 84, height: 140, image: `${UI}InventoryPanelWeaponSwapMini.dds`, image4k: `${UI}4K/InventoryPanelWeaponSwapMini.dds`, source: 'measured' },
-      { side: 'offhand', x: 867, y: 73, width: 84, height: 140, image: `${UI}InventoryPanelWeaponSwapMini.dds`, image4k: `${UI}4K/InventoryPanelWeaponSwapMini.dds`, source: 'measured' },
+      { side: 'weapon', sets: 2, place: 1, ...mini(2, 70) },
+      { side: 'offhand', sets: 2, place: 1, ...mini(864, 70) },
+      // The panel of three sets: two small slots a side, under each other.
+      { side: 'weapon', sets: 3, place: 1, ...mini(2, 70) },
+      { side: 'offhand', sets: 3, place: 1, ...mini(864, 70) },
+      { side: 'weapon', sets: 3, place: 2, ...mini(2, 233) },
+      { side: 'offhand', sets: 3, place: 2, ...mini(864, 233) },
     ]);
+  });
+
+  it('shows the panel from its top frame, the header corners over it left out', async () => {
+    // A panel art transparent over its first two rows but a few pixels: its frame starts on the third.
+    const panel = pixel(10, 6);
+
+    panel.rgba.fill(255, 2 * 10 * 4);
+    panel.rgba[3] = 255;
+    expect((await buildPaperdoll(source(TABLES, panel))).view).toEqual({ x: 0, y: 2, width: 10, height: 4 });
+    // An art with no opaque row: shown whole.
+    expect((await buildPaperdoll(source())).view).toEqual({ x: 0, y: 0, width: 980, height: 764 });
   });
 
   it("places a row of sockets on an item's art: the ring at its sprite's size, a cell apart", async () => {
@@ -128,9 +169,39 @@ describe('buildPaperdoll', () => {
     expect(data.sockets).toEqual({ ring: RING, width: 62, height: 62, pitch: 78, offset: { x: -2, y: -5 }, source: 'measured' });
   });
 
+  it('places the third ring over the left ring, level with the amulet, in its own frame, and none without both', async () => {
+    const withRings = {
+      Inventories: [...TABLES.Inventories!, { Id: 'Ring1' }, { Id: 'Amulet1' }],
+      ItemBoxPaperDollInventoryLayout: [
+        ...TABLES.ItemBoxPaperDollInventoryLayout!,
+        { Inventory: 6, Width: 1, Height: 1, X: 293, Y: 389, CellSize: 78 },
+        { Inventory: 7, Width: 1, Height: 1, X: 599, Y: 292, CellSize: 78 },
+      ],
+    };
+    const built = await buildPaperdoll(source(withRings));
+    const ring3 = built.slots.find((slot) => slot.id === 'Ring3');
+
+    // The frame's art is 2 x 2 here: centred on the slot.
+    expect(ring3).toEqual({
+      id: 'Ring3',
+      inventoryType: 'Ring',
+      x: 294,
+      y: 218,
+      width: 78,
+      height: 78,
+      cells: { width: 1, height: 1 },
+      unlockable: true,
+      frame: { x: 332, y: 256, width: 2, height: 2, image: `${UI}InventoryPanel/InventoryPanelRingSlot.dds`, image4k: `${UI}InventoryPanel/4K/InventoryPanelRingSlot.dds` },
+      source: 'inferred',
+    });
+    expect(paperdollArt(built)).toContain(`${UI}InventoryPanel/4K/InventoryPanelRingSlot.dds`);
+    expect((await buildPaperdoll(source())).slots.some((slot) => slot.id === 'Ring3')).toBe(false);
+  });
+
   it('fails without the panel art, the socket art or a cell size', async () => {
     await expect(buildPaperdoll(source(TABLES, null))).rejects.toThrow('the panel art is not in the patch');
     await expect(buildPaperdoll(source(TABLES, pixel(980, 764), null))).rejects.toThrow(`the socket art is not in the patch: ${RING}`);
+    await expect(buildPaperdoll(source(TABLES, pixel(980, 764), pixel(62, 62), null))).rejects.toThrow(`the ring frame's art is not in the patch: ${RING_FRAME}`);
     await expect(buildPaperdoll(source({ ...TABLES, ItemBoxPaperDollInventoryLayout: [{ Inventory: 1 }] }))).rejects.toThrow('no slot with a cell size');
   });
 
@@ -148,15 +219,15 @@ describe('paperdollArt and extractPaperdoll', () => {
     const data = await buildPaperdoll(source());
     const art = paperdollArt(data);
 
-    // The panel, three frames, the charm lock, four tab images and the small slot: ten, each in two sizes.
-    expect(art).toHaveLength(20);
-    expect(new Set(art).size).toBe(20);
+    // The panel, three frames, the charm lock, six tab images and the small slot: twelve, each in two sizes.
+    expect(art).toHaveLength(24);
+    expect(new Set(art).size).toBe(24);
 
     const bundle = await extractPaperdoll(source());
 
     expect(bundle.data).toEqual(data);
     // And the socket ring's sprite.
-    expect(Object.keys(bundle.icons.icons)).toHaveLength(21);
+    expect(Object.keys(bundle.icons.icons)).toHaveLength(25);
     expect(bundle.icons.icons[PANEL.replace(/\.dds$/, '.png')]).toBeDefined();
     expect(bundle.icons.icons[`${RING}.png`]).toBeDefined();
   });

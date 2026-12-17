@@ -105,7 +105,7 @@ place on the art is its place on the screenshot less that, over 0.9:
 | the charms' frame | 361, 616 | sharp, on its border alone |
 | set tabs over the weapon | 131 and 179, 48 | sharp; each tab's art has a transparent edge with its shadow, so the two 56 px boxes overlap by 8 px where the drawn tabs do not |
 | set tabs over the off hand | 743 and 790, 48 | sharp |
-| other set's small slots | 8 and 867, 73 | sharp; not mirrored, as the art is not |
+| other set's small slots | 2 and 864, 70, 112 x 188 | drawn at the 4K art's size (its texture, 112 x 188) in the panel's pixels, not the 1x art's (84 x 140): the 1x art matched at 8 and 867 but left a gap the game does not have; the 4K art matches on both sides, on both screenshots |
 
 A flask's slot (1 x 2 cells) and the charms' (3 x 1) are centred on the
 inside of their frame's border, not on the frame's art: the art carries an
@@ -121,6 +121,35 @@ inside dark):
 The flasks' art matched on the screenshot (an Ultimate Life Flask and
 Lavianga's Spirits, each at its 1 x 2 cells) sits at 253.3, 582.2 and 637.8,
 582.2: the slots are at 253, 582 and 638, 582.
+
+### The third weapon set
+
+`Inventories` has `Weapon3` and `Offhand3`, and the art a third tab
+(`InventoryPanelWeaponSwap3Active`, `...Inactive`). A screenshot of a
+character with three sets (859 x 648, the panel at 0.9, found by its art's
+bottom statues at -11, -36) shows the panel of three: the tabs further apart,
+still centred over the slots, and two small slots a side, under each other:
+
+| Piece | x, y on the art |
+|---|---|
+| tabs over the weapon | 110, 157, 204; 48 |
+| tabs over the off hand | 721, 769, 816; 48 |
+| small slots | 2 and 864; 70 and 233 |
+
+Matched on their art, the small slots' at the 4K texture's size as on the
+panel of two.
+
+### The third ring
+
+`Inventories` has `Ring3`, the ring the Ritualist's Unfurled Finger gives, and
+no layout row places it. The panel's art leaves an empty place over the left
+ring, mirroring the amulet over the right one, and a screenshot of an older
+panel (a Reddit post, "what is this slot for") shows the third ring's frame
+there: the same column as the left ring, the amulet's row. Its frame,
+`InventoryPanelRingSlot` (100 x 100, 132 x 132 at 4K), is drawn centred on the
+slot, as the panel's art draws the others'. The place is the left ring's x and
+the amulet's y of today's layout table (`source: 'inferred'`), not measured on
+the current panel.
 
 ### Sockets
 

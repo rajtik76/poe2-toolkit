@@ -26,8 +26,11 @@ export interface PaperdollArt {
   image4k: string;
 }
 
-/** Where a value comes from: the game's data, or a measurement of the game's panel where no data places it. */
-export type PaperdollOrigin = 'data' | 'measured';
+/**
+ * Where a value comes from: the game's data, a measurement of the game's panel where no data places it, or inferred
+ * from the data where neither places it and the game was not seen with it (the third ring, by the panel's symmetry).
+ */
+export type PaperdollOrigin = 'data' | 'measured' | 'inferred';
 
 /** Where an item goes. */
 export interface PaperdollSlot extends PaperdollBox {
@@ -42,10 +45,18 @@ export interface PaperdollSlot extends PaperdollBox {
   itemClasses?: string[];
   /** Its size in cells of {@link PaperdollData.cell}. */
   cells: { width: number; height: number };
-  /** The weapon set of a weapon slot: 1, or 2 for the set the panel swaps to. */
-  weaponSet?: 1 | 2;
+  /** The weapon set of a weapon slot: 1, 2 for the set the panel swaps to, 3 for the third a character may have. */
+  weaponSet?: 1 | 2 | 3;
   /** Drawn over an empty charm slot the belt does not open. */
   locked?: PaperdollArt;
+  /**
+   * A slot a character has only once something gives it: `Ring3` (the Ritualist's Unfurled Finger), the third weapon
+   * set's `Weapon3` and `Offhand3`. The panel shows it then (the ring with its {@link PaperdollSlot.frame}, which its art
+   * does not have).
+   */
+  unlockable?: true;
+  /** The slot's own frame, drawn under its item where the panel's art has none, centred on the slot. */
+  frame?: PaperdollBox & PaperdollArt;
   source: PaperdollOrigin;
 }
 
@@ -57,7 +68,9 @@ export interface PaperdollPiece extends PaperdollBox, PaperdollArt {
 
 /** The tab over a weapon slot that swaps to a weapon set: its art while the set is shown and while it is not. */
 export interface PaperdollWeaponSetTab extends PaperdollBox {
-  set: 1 | 2;
+  set: 1 | 2 | 3;
+  /** The panel it is on: the one of two weapon sets, or of three, whose tabs sit apart from the two's. */
+  sets: 2 | 3;
   /** Over the weapon slot or over the off hand slot. */
   side: 'weapon' | 'offhand';
   active: PaperdollArt;
@@ -65,9 +78,18 @@ export interface PaperdollWeaponSetTab extends PaperdollBox {
   source: PaperdollOrigin;
 }
 
-/** The small slot beside a weapon slot that shows the other weapon set's item. */
+/**
+ * A small slot beside a weapon slot that shows another weapon set's item: one a side on the panel of two weapon sets,
+ * two under each other on the panel of three.
+ */
 export interface PaperdollOtherSetSlot extends PaperdollBox, PaperdollArt {
   side: 'weapon' | 'offhand';
+  /** The panel it is on: of two weapon sets, or of three. */
+  sets: 2 | 3;
+  /** Its place in the column: 1 the top, 2 the one under it (the panel of three); the other sets show in their order. */
+  place: 1 | 2;
+  /** The inside of its frame, where the item is drawn: the art has a transparent margin round the frame. */
+  inside: PaperdollBox;
   source: PaperdollOrigin;
 }
 
@@ -92,6 +114,11 @@ export interface PaperdollData {
   /** The panel's size: its art's. */
   width: number;
   height: number;
+  /**
+   * The part of the panel to show: its art less the rows over its top frame, where the art keeps the corners of the
+   * header the game draws over the panel ("Inventory" and its tabs), which the panel does not need.
+   */
+  view: PaperdollBox;
   /** An inventory cell, `ItemBoxPaperDollInventoryLayout.CellSize`. */
   cell: number;
   /** The panel's art, the equipment slots' frames drawn in. */
@@ -138,7 +165,12 @@ export const MEASURED = {
   flaskInside: { x: 22, y: 7, width: 76, height: 152 },
   charmsInside: { x: 7, y: 7, width: 232, height: 74 },
   tabs: { weapon: [131, 179], offhand: [743, 790], y: 48, width: 56, height: 48 },
-  otherSet: { weapon: 8, offhand: 867, y: 73, width: 84, height: 140 },
+  // With a third weapon set the tabs sit further apart, still centred over the slot, and the small slots are two.
+  tabs3: { weapon: [110, 157, 204], offhand: [721, 769, 816] },
+  // The small slots: the game draws their art at its 4K texture's size (112 x 188) in the panel's pixels, larger than
+  // the 1x art; the frame's inside is the 1x art's opaque box (7, 5, 63 x 121 of 84 x 140) at that size.
+  otherSet: { weapon: 2, offhand: 864, y: 70, width: 112, height: 188, inside: { x: 9, y: 7, width: 84, height: 161 } },
+  otherSet3: { y: [70, 233] },
   sockets: { pitch: 78, offset: { x: -2, y: -5 } },
 } as const;
 
@@ -205,7 +237,44 @@ function equipmentSlots(rows: LayoutRow[], Inventories: InventoryRow[], cell: nu
     throw new Error(`ItemBoxPaperDollInventoryLayout has ${first.map((slot) => slot.id).join(', ') || 'no weapon slot'}, not Weapon1 and Offhand1`);
   }
 
-  return [...slots, ...first.map((slot) => ({ ...slot, id: slot.id.replace(/1$/, '2'), weaponSet: 2 as const }))];
+  // The other sets' weapon slots at the first set's places: the panel shows one set at a time. The third is a
+  // character's once something gives it.
+  return [
+    ...slots,
+    ...first.map((slot) => ({ ...slot, id: slot.id.replace(/1$/, '2'), weaponSet: 2 as const })),
+    ...first.map((slot) => ({ ...slot, id: slot.id.replace(/1$/, '3'), weaponSet: 3 as const, unlockable: true as const })),
+  ];
+}
+
+/** The third ring's frame, the panel's art drawing none for it. */
+const RING_FRAME = art('InventoryPanel/InventoryPanelRingSlot');
+
+/**
+ * The third ring (`Inventories` `Ring3`), which no layout row places: over the left ring as the amulet is over the right
+ * one, the panel's empty place there (seen so on a screenshot of an older panel), in its own frame. None without the
+ * left ring and the amulet.
+ */
+function thirdRing(slots: readonly PaperdollSlot[], frame: { width: number; height: number }): PaperdollSlot[] {
+  const ring = slots.find((slot) => slot.id === 'Ring1');
+  const amulet = slots.find((slot) => slot.id === 'Amulet1');
+
+  if (ring === undefined || amulet === undefined) {
+    return [];
+  }
+
+  const box = { x: ring.x, y: amulet.y, width: ring.width, height: ring.height };
+
+  return [
+    {
+      id: 'Ring3',
+      inventoryType: 'Ring',
+      ...box,
+      cells: ring.cells,
+      unlockable: true,
+      frame: { ...centred(box, frame.width, frame.height), ...RING_FRAME },
+      source: 'inferred',
+    },
+  ];
 }
 
 /** The two flasks and the three charms, in their frames. */
@@ -240,15 +309,21 @@ function beltSlots(cell: number): { slots: PaperdollSlot[]; pieces: PaperdollPie
   return { slots: [...flasks, ...charms], pieces };
 }
 
+/** The tabs of the panel of two weapon sets, then the panel of three's. */
 function weaponSetTabs(): PaperdollWeaponSetTab[] {
   const { y, width, height } = MEASURED.tabs;
+  const panels = [
+    { sets: 2 as const, at: { weapon: MEASURED.tabs.weapon, offhand: MEASURED.tabs.offhand } },
+    { sets: 3 as const, at: MEASURED.tabs3 },
+  ];
 
-  return (['weapon', 'offhand'] as const).flatMap((side) =>
-    MEASURED.tabs[side].map((x, index) => {
-      const set = (index + 1) as 1 | 2;
+  return panels.flatMap(({ sets, at }) => (['weapon', 'offhand'] as const).flatMap((side) =>
+    at[side].map((x, index) => {
+      const set = (index + 1) as 1 | 2 | 3;
 
       return {
         set,
+        sets,
         side,
         x,
         y,
@@ -259,21 +334,53 @@ function weaponSetTabs(): PaperdollWeaponSetTab[] {
         source: 'measured' as const,
       };
     }),
-  );
+  ));
 }
 
+/** The small slots of the panel of two weapon sets, then the panel of three's. */
 function otherSetSlots(): PaperdollOtherSetSlot[] {
-  const { y, width, height } = MEASURED.otherSet;
+  const { width, height } = MEASURED.otherSet;
+  const places = [
+    { sets: 2 as const, place: 1 as const, y: MEASURED.otherSet.y },
+    { sets: 3 as const, place: 1 as const, y: MEASURED.otherSet3.y[0] },
+    { sets: 3 as const, place: 2 as const, y: MEASURED.otherSet3.y[1] },
+  ];
 
-  return (['weapon', 'offhand'] as const).map((side) => ({
-    side,
-    x: MEASURED.otherSet[side],
-    y,
-    width,
-    height,
-    ...art('InventoryPanelWeaponSwapMini'),
-    source: 'measured' as const,
+  const { inside } = MEASURED.otherSet;
+
+  return places.flatMap(({ sets, place, y }) => (['weapon', 'offhand'] as const).map((side) => {
+    const x = MEASURED.otherSet[side];
+
+    return {
+      side,
+      sets,
+      place,
+      x,
+      y,
+      width,
+      height,
+      inside: { x: x + inside.x, y: y + inside.y, width: inside.width, height: inside.height },
+      ...art('InventoryPanelWeaponSwapMini'),
+      source: 'measured' as const,
+    };
   }));
+}
+
+/** The first row of the art opaque across nine tenths of its width: its top frame, under the header's corners. */
+function topFrameRow(art: { width: number; height: number; rgba: Uint8Array }): number {
+  for (let y = 0; y < art.height; y++) {
+    let opaque = 0;
+
+    for (let x = 0; x < art.width; x++) {
+      opaque += art.rgba[(y * art.width + x) * 4 + 3]! > 128 ? 1 : 0;
+    }
+
+    if (opaque >= art.width * 0.9) {
+      return y;
+    }
+  }
+
+  return 0;
 }
 
 /** The paper doll: the layout table's slots placed on the panel's art, and what the game's panel shows beside them. */
@@ -298,14 +405,23 @@ export async function buildPaperdoll(source: PaperdollSource): Promise<Paperdoll
     throw new Error(`the socket art is not in the patch: ${SOCKET_RING}`);
   }
 
+  const ringFrame = await source.dds(RING_FRAME.image);
+
+  if (ringFrame === null) {
+    throw new Error(`the ring frame's art is not in the patch: ${RING_FRAME.image}`);
+  }
+
   const belt = beltSlots(cell);
+  const equipment = equipmentSlots(rows, Inventories, cell);
+  const top = topFrameRow(panel);
 
   return {
     width: panel.width,
     height: panel.height,
+    view: { x: 0, y: top, width: panel.width, height: panel.height - top },
     cell,
     background: BACKGROUND,
-    slots: [...equipmentSlots(rows, Inventories, cell), ...belt.slots],
+    slots: [...equipment, ...thirdRing(equipment, ringFrame), ...belt.slots],
     pieces: belt.pieces,
     weaponSetTabs: weaponSetTabs(),
     otherSetSlots: otherSetSlots(),
@@ -319,6 +435,7 @@ export function paperdollArt(data: PaperdollData): string[] {
     data.background,
     ...data.pieces,
     ...data.slots.flatMap((slot) => (slot.locked ? [slot.locked] : [])),
+    ...data.slots.flatMap((slot) => (slot.frame ? [slot.frame] : [])),
     ...data.weaponSetTabs.flatMap((tab) => [tab.active, tab.inactive]),
     ...data.otherSetSlots,
   ];

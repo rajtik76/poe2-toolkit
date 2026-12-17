@@ -38,10 +38,14 @@ describe.skipIf(!available())('the paper doll against the golden', () => {
 
   it("places the game's ten equipment slots, the second weapon set and the belt's, on the PoE2 panel", () => {
     expect([built.width, built.height, built.cell]).toEqual([980, 764, 78]);
+    // Shown from its top frame, the header's corners over it left out.
+    expect(built.view).toEqual({ x: 0, y: 30, width: 980, height: 734 });
     expect(built.slots.map((slot) => slot.id)).toEqual([
       'BodyArmour1', 'Weapon1', 'Offhand1', 'Helm1', 'Amulet1', 'Ring1', 'Ring2', 'Belt1', 'Gloves1', 'Boots1',
-      'Weapon2', 'Offhand2', 'LifeFlask', 'ManaFlask', 'Charm1', 'Charm2', 'Charm3',
+      'Weapon2', 'Offhand2', 'Weapon3', 'Offhand3', 'Ring3', 'LifeFlask', 'ManaFlask', 'Charm1', 'Charm2', 'Charm3',
     ]);
+    // The third ring: over the left ring, level with the amulet, in its 100 px frame.
+    expect(built.slots.find((slot) => slot.id === 'Ring3')).toMatchObject({ x: 294, y: 218, unlockable: true, frame: { x: 283, y: 207, width: 100, height: 100 }, source: 'inferred' });
     // The helmet's frame on the art: 2x2 cells from the layout table, its place shifted onto the art.
     expect(built.slots.find((slot) => slot.id === 'Helm1')).toMatchObject({ x: 408, y: 62, width: 156, height: 156, inventoryType: 'Helm' });
   });
