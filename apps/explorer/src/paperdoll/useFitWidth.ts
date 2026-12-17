@@ -64,6 +64,13 @@ export function useFitWidth(stage: RefObject<HTMLElement | null>, aspect: number
         return;
       }
 
+      // No button held: it was let go where no pointerup reached the window (outside it). The drag is over.
+      if (event.buttons === 0) {
+        drag = null;
+
+        return;
+      }
+
       const dx = event.clientX - drag.x;
       const dy = event.clientY - drag.y;
 
@@ -93,6 +100,8 @@ export function useFitWidth(stage: RefObject<HTMLElement | null>, aspect: number
     element.addEventListener('pointerdown', down);
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
+    // A touch the browser takes over (a scroll, a pinch) ends the drag without a pointerup.
+    window.addEventListener('pointercancel', up);
     element.addEventListener('click', click, true);
 
     return () => {
@@ -102,6 +111,7 @@ export function useFitWidth(stage: RefObject<HTMLElement | null>, aspect: number
       element.removeEventListener('pointerdown', down);
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
       element.removeEventListener('click', click, true);
     };
   }, [stage, aspect, fallback]);

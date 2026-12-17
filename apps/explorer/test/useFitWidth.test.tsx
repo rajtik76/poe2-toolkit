@@ -30,9 +30,10 @@ const wheel = (host: HTMLElement, deltaY: number) =>
   act(() => {
     stage(host).dispatchEvent(new WheelEvent('wheel', { deltaY, clientX: 100, clientY: 50, bubbles: true, cancelable: true }));
   });
-const pointer = (target: EventTarget, type: string, clientX: number, button = 0) =>
+/** A pointer event; a move with the main button held unless `buttons` says otherwise. */
+const pointer = (target: EventTarget, type: string, clientX: number, button = 0, buttons = type === 'pointermove' ? 1 : 0) =>
   act(() => {
-    target.dispatchEvent(new PointerEvent(type, { clientX, clientY: 0, button, bubbles: true }));
+    target.dispatchEvent(new PointerEvent(type, { clientX, clientY: 0, button, buttons, bubbles: true }));
   });
 
 afterEach(() => {
@@ -117,5 +118,32 @@ describe('useFitWidth', () => {
     act(() => vi.runAllTimers());
     act(() => fit(host).click());
     expect(onChild).toHaveBeenCalledTimes(2);
+  });
+
+  it('ends a drag let go outside the window, or taken over by the browser, so a plain move then scrolls nothing', () => {
+    vi.useFakeTimers();
+    layOut(1000, 1000);
+    const host = render(<Stage />);
+
+    // Held, a drag scrolls the stage.
+    pointer(stage(host), 'pointerdown', 100);
+    pointer(window, 'pointermove', 40);
+    expect(stage(host).scrollLeft).toBe(60);
+    pointer(window, 'pointerup', 40);
+    act(() => vi.runAllTimers());
+    stage(host).scrollLeft = 0;
+
+    // Let go outside the window: no pointerup, and the next move has no button held.
+    pointer(stage(host), 'pointerdown', 100);
+    pointer(window, 'pointermove', 100, 0, 0);
+    pointer(window, 'pointermove', 40);
+    expect(stage(host).scrollLeft).toBe(0);
+
+    // A touch the browser takes over: pointercancel.
+    pointer(stage(host), 'pointerdown', 100);
+    pointer(window, 'pointercancel', 100);
+    act(() => vi.runAllTimers());
+    pointer(window, 'pointermove', 40);
+    expect(stage(host).scrollLeft).toBe(0);
   });
 });
