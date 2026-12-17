@@ -21,6 +21,11 @@ export interface CoreBase {
    * more than its cells. Without it, `maxSockets`.
    */
   socketCap?: number | null;
+  /**
+   * The item class jewellery takes augments as, where it gains bonuses from socketed items as though it was other gear
+   * (`Gloves` for a Grasping Ring). Its sockets take augments as that class's, armour.
+   */
+  socketsAs?: string | null;
   /** The most quality an item of the base can have by every route the game has (the Vaal Infuser, a Vaal Orb). */
   qualityCap?: number | null;
   /** The base's size in cells: an item never has more sockets than it takes. */

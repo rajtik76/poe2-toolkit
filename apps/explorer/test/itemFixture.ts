@@ -25,6 +25,7 @@ export function item(extra: Partial<Item>): Item {
     maxSockets: 1,
     // Up to its cells: one more Exceptional, one more corrupted; quality by the Vaal Infuser.
     socketCap: 3,
+    socketsAs: null,
     inventoryType: 'Weapon',
     rarities: ['normal', 'magic', 'rare', 'unique'],
     maxQuality: 20,

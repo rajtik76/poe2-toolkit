@@ -191,6 +191,7 @@ describe('buildItems', () => {
       maxSockets: 2,
       // Two more: an Exceptional base's and corruption's.
       socketCap: 4,
+      socketsAs: null,
       inventoryType: 'Weapon',
       rarities: ['normal', 'magic', 'rare', 'unique'],
       maxQuality: 20,
@@ -211,8 +212,9 @@ describe('buildItems', () => {
       return { maxSockets, socketCap, maxQuality, qualityCap };
     };
 
-    // The hidden socket, which neither an Exceptional base nor corruption adds to.
+    // The hidden socket, which neither an Exceptional base nor corruption adds to, taking augments as gloves do.
     expect(caps('Grasping Ring')).toEqual({ maxSockets: 1, socketCap: 1, maxQuality: 0, qualityCap: 0 });
+    expect([items['Grasping Ring']!.socketsAs, items['Iron Ring']!.socketsAs]).toEqual(['Gloves', null]);
     expect(caps('Iron Ring')).toEqual({ maxSockets: 0, socketCap: 0, maxQuality: 0, qualityCap: 0 });
     // A Vaal Orb's quality on a flask, up to 23%.
     expect(caps('Small Life Flask')).toEqual({ maxSockets: 0, socketCap: 0, maxQuality: 20, qualityCap: 23 });
@@ -462,6 +464,7 @@ describe('buildItems - uniques', () => {
       // Nor a template: no sockets, slot, rarities, quality or size.
       maxSockets: null,
       socketCap: null,
+      socketsAs: null,
       inventoryType: null,
       rarities: null,
       maxQuality: null,

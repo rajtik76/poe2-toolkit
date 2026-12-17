@@ -38,6 +38,7 @@ function withoutNewer(item: ItemData[string]): object {
   delete older.tags;
   delete older.maxSockets;
   delete older.socketCap;
+  delete older.socketsAs;
   delete older.qualityCap;
   delete older.inventoryType;
   delete older.rarities;
@@ -94,6 +95,7 @@ describe.skipIf(!available())('items 1:1 against the deployed golden', () => {
     expect(caps('Corona Amulet')).toMatchObject({ maxSockets: 1, socketCap: 1 });
     expect(caps('Stalking Belt')).toMatchObject({ maxSockets: 1, socketCap: 1 });
     expect(caps('Iron Ring')).toMatchObject({ maxSockets: 0, socketCap: 0 });
+    expect(['Grasping Ring', 'Corona Amulet', 'Stalking Belt', 'Iron Ring'].map((name) => built[name]!.socketsAs)).toEqual(['Gloves', 'Helmet', 'Boots', null]);
     // Body armour 2 x 3: two, one more Exceptional, one more corrupted. A helmet 2 x 2: one and two more.
     expect(caps('Vaal Cuirass')).toEqual({ maxSockets: 2, socketCap: 4, maxQuality: 20, qualityCap: 30 });
     expect(caps('Rusted Greathelm')).toEqual({ maxSockets: 1, socketCap: 3, maxQuality: 20, qualityCap: 30 });

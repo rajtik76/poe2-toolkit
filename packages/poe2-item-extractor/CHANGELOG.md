@@ -24,7 +24,8 @@ versions follow [Semantic Versioning](https://semver.org/).
   `Mods.Stat1` to `Stat6`.
 - `Item.maxSockets` is 1 on jewellery that gains bonuses from socketed items
   as though it was other gear (Corona Amulet, Grasping Ring, Stalking Belt):
-  its hidden socket (#64).
+  its hidden socket (#64), and `Item.socketsAs`, the item class its socket takes
+  augments as (`Gloves`, `Helmet`, `Boots`).
 - `Item.classFlags`: the base's `ItemClasses.ItemClassFlags` by name
   (`WEAPON` for a martial weapon, `ARMOUR`, `OFF_HAND`, ...), which says with
   rune-extractor's `slotFlags` which runes go in it. `null` on a unique.

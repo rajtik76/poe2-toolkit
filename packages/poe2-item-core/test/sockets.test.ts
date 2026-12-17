@@ -67,6 +67,15 @@ describe('augmentSlots', () => {
     expect(augmentSlots(DATA.items["Kaom's Heart"]!, DATA.augments['Lesser Rune of Leadership']!)).toEqual(['All Equipment']);
   });
 
+  it('takes augments in jewellery socketable as other gear as that gear: armour', () => {
+    const grasping: CoreBase = { ...DATA.items['Iron Ring']!, maxSockets: 1, socketsAs: 'Gloves' };
+    const gloves = augment({ Gloves: [['Gloves'], null], Helmets: [['Helmet'], null] });
+
+    expect(augmentSlots(grasping, DATA.augments['Iron Rune']!)).toEqual(['Armour']);
+    expect(augmentSlots(grasping, gloves)).toEqual(['Gloves']);
+    expect(augmentSlots({ ...grasping, socketsAs: null }, DATA.augments['Iron Rune']!)).toEqual([]);
+  });
+
   it('reads a slot the flags leave out as one of its classes alone', () => {
     const classesOnly = { ...augment({}), slotClasses: { Helmets: ['Helmet'] }, slotFlags: {} };
 

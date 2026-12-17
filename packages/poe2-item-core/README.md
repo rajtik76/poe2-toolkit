@@ -130,6 +130,10 @@ slots that apply to a base:
   helmets, body armours, gloves, boots, shields and foci have);
 - a slot that names neither, `All Equipment`, on any base.
 
+Jewellery that gains bonuses from socketed items as though it was other gear
+(item-extractor's `socketsAs`: a Grasping Ring as `Gloves`) takes augments as
+that gear: its class, and the `ARMOUR` flag.
+
 `socketProblem(data, item, index, name)` says why an augment does not go in a
 socket, or `null` when it does:
 

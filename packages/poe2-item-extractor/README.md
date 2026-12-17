@@ -98,6 +98,7 @@ Each value is an `Item`. A normal base and a unique:
   "tags": ["armour", "body_armour", "default", "str_armour", "vaal_basetype"],
   "maxSockets": 2,
   "socketCap": 4,
+  "socketsAs": null,
   "inventoryType": "BodyArmour",
   "rarities": ["normal", "magic", "rare", "unique"],
   "maxQuality": 20,
@@ -128,6 +129,7 @@ Each value is an `Item`. A normal base and a unique:
   "tags": [],
   "maxSockets": null,
   "socketCap": null,
+  "socketsAs": null,
   "inventoryType": null,
   "rarities": null,
   "maxQuality": null,
@@ -233,6 +235,12 @@ Every field is present on every entry, but which ones carry a value follows from
   ([Corrupted](https://www.poe2wiki.net/wiki/Corrupted),
   [Augment socket](https://www.poe2wiki.net/wiki/Augment_socket)) and the
   0.2.0g patch notes' (wands, staves and sceptres). `null` on a unique.
+- **`socketsAs` is the item class jewellery takes augments as**, where it gains
+  bonuses from socketed items as though it was other gear: `Gloves` (Grasping
+  Ring), `Helmet` (Corona Amulet), `Boots` (Stalking Belt), named from its
+  implicit's `local_item_benefit_socketable_as_if_*` stat. An augment's slots
+  apply to its socket as to that class (item-core's `augmentSlots`). `null` on
+  any other base and on a unique.
 - **`inventoryType` is the slot the base goes in**, its template's
   `Mods { inventory_type }`: `Weapon`, `Offhand` (shields, foci, quivers), `Helm`,
   `BodyArmour`, `Gloves`, `Boots`, `Belt`, `Amulet`, `Ring`, `Flask` (life and

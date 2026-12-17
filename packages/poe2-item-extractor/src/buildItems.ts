@@ -95,6 +95,13 @@ export interface Item {
    */
   socketCap: number | null;
   /**
+   * The item class jewellery takes augments as, where it gains bonuses from socketed items as though it was other gear:
+   * `Gloves` (Grasping Ring), `Helmet` (Corona Amulet), `Boots` (Stalking Belt), from its implicit's
+   * `local_item_benefit_socketable_as_if_*` stat. An augment's slots apply to it as to that class (item-core's
+   * `augmentSlots`). `null` on any other base and on a unique.
+   */
+  socketsAs: string | null;
+  /**
    * The most quality an item of the base can have by every route the game has: 30 on a weapon or armour (the Vaal
    * Infuser), 23 on a flask or a charm (a Vaal Orb's ±10%, up to 23%), else `maxQuality`. Mods that raise or set the
    * maximum come on top: item-core counts those. `null` on a unique.
@@ -327,15 +334,24 @@ function socketsAndQuality(
   template: ItemTemplate,
   Mods: ModRow[],
   Stats: StatRow[],
-): Pick<Item, 'maxSockets' | 'socketCap' | 'maxQuality' | 'qualityCap'> {
-  const hidden = (base.Implicit_Mods ?? []).some((index) => statsOf(Mods[index] ?? {}, Stats).some((stat) => SOCKETABLE_AS_IF.test(stat)));
-  const maxSockets = hidden ? Math.max(1, template.maxSockets) : template.maxSockets;
+): Pick<Item, 'maxSockets' | 'socketCap' | 'socketsAs' | 'maxQuality' | 'qualityCap'> {
+  const asIf = (base.Implicit_Mods ?? []).flatMap((index) => statsOf(Mods[index] ?? {}, Stats)).find((stat) => SOCKETABLE_AS_IF.test(stat));
+  const maxSockets = asIf !== undefined ? Math.max(1, template.maxSockets) : template.maxSockets;
   const gear = template.inventoryType !== null && GEAR_SLOTS.has(template.inventoryType) && template.maxSockets > 0;
   const cells = (base.Width ?? 1) * (base.Height ?? 1);
 
   return {
     maxSockets,
     socketCap: gear ? Math.min(cells, maxSockets + EXCEPTIONAL_SOCKETS + CORRUPTED_SOCKETS) : maxSockets,
+    // `..._as_if_gloves` -> "Gloves", `..._as_if_body_armour` -> "Body Armour": the item class's name.
+    socketsAs:
+      asIf === undefined
+        ? null
+        : asIf
+            .replace(SOCKETABLE_AS_IF, '')
+            .split('_')
+            .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+            .join(' '),
     maxQuality: template.maxQuality,
     qualityCap: gear ? INFUSED_QUALITY : template.inventoryType === 'Flask' ? CORRUPTED_FLASK_QUALITY : template.maxQuality,
   };
@@ -644,6 +660,7 @@ async function addUniques(
       tags: [],
       maxSockets: null,
       socketCap: null,
+      socketsAs: null,
       inventoryType: null,
       rarities: null,
       maxQuality: null,

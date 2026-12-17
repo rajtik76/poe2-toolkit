@@ -25,5 +25,7 @@ follow [Semantic Versioning](https://semver.org/).
   Quality is 40%", "+20% to Maximum Quality"), an Exceptional base, and
   corruption, never more sockets than its cells. `withQuality` keeps to
   `qualityLimit`. `ItemInstance.exceptional`, `CoreMod`, `LimitData`.
+- `augmentSlots` takes augments in jewellery socketable as other gear as that
+  gear (`CoreBase.socketsAs`: a Grasping Ring as gloves, armour) (#64).
 - `ItemInstance.implicits` (#62): the base's implicit mods as rolled, by mod
   id, as `explicits` (a belt's "Has (1-3) Charm Slots").
