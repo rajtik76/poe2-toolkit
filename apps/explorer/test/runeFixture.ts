@@ -1,3 +1,4 @@
+import type { StatDescriptions } from '@poe2-toolkit/ggpk/stat-descriptions';
 import type { Rune, RuneData } from '@poe2-toolkit/rune-extractor';
 
 export function rune(extra: Partial<Rune>): Rune {
@@ -65,6 +66,11 @@ export function runesJson(): RuneData {
   };
 }
 
+/** rune-extractor's stat-descriptions.json: what the augments' stats are written with. */
+export function runeDescriptionsJson(): StatDescriptions {
+  return { blocks: [], stats: {} };
+}
+
 export function runeFiles(): Record<string, unknown> {
-  return { '/d/runes/meta.json': { patch: '1.0.0.3.3' }, '/d/runes/runes.json': runesJson() };
+  return { '/d/runes/meta.json': { patch: '1.0.0.3.3' }, '/d/runes/runes.json': runesJson(), '/d/runes/stat-descriptions.json': runeDescriptionsJson() };
 }

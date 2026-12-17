@@ -1,7 +1,7 @@
 import type { StatDescriptions } from '@poe2-toolkit/ggpk/stat-descriptions';
 import type { Item, ItemData } from '@poe2-toolkit/item-extractor';
 import type { Mod, ModData } from '@poe2-toolkit/mod-extractor';
-import { runesJson } from './runeFixture';
+import { runeDescriptionsJson, runesJson } from './runeFixture';
 
 export function item(extra: Partial<Item>): Item {
   return {
@@ -208,6 +208,7 @@ export function itemSheetFiles(): Record<string, unknown> {
     '/d/mods/mod-ladders.json': mods,
     '/d/runes/meta.json': { patch: '1.0.0.3.3' },
     '/d/runes/runes.json': runesJson(),
+    '/d/runes/stat-descriptions.json': runeDescriptionsJson(),
   };
 }
 

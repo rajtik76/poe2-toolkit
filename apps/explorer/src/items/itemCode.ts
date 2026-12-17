@@ -11,7 +11,7 @@ function socketsCode(pick: ItemsPick & { item: string }, name: string) {
   const held = pick.sockets.flatMap((rune, at) => (rune === null ? [] : [[at, rune] as const]));
 
   if (held.length === 0) {
-    return { imports: '', columns: '', extract: '', make: '', input: '' };
+    return { imports: '', columns: '', extract: '', make: '', input: '', descriptions: 'descriptions' };
   }
 
   const puts = held.map(([at, rune]) => `made = socket({ items, augments: runes }, made, ${at}, ${JSON.stringify(rune)});`);
@@ -19,7 +19,7 @@ function socketsCode(pick: ItemsPick & { item: string }, name: string) {
   return {
     imports: "\nimport { extractRunes, GGPK_COLUMNS as RUNE_COLUMNS } from '@poe2-toolkit/rune-extractor';\nimport { newItem, socket, socketedAugments } from '@poe2-toolkit/item-core';",
     columns: ', ...RUNE_COLUMNS',
-    extract: '\nconst { data: runes } = await extractRunes(source);',
+    extract: '\nconst { data: runes, descriptions: runeDescriptions } = await extractRunes(source);',
     make: [
       '',
       "// item-core: the item with the augments in its sockets, each where the game's rules let it in",
@@ -29,6 +29,8 @@ function socketsCode(pick: ItemsPick & { item: string }, name: string) {
       '',
     ].join('\n'),
     input: ', augments, augmentSlots',
+    // The augments' lines, summed with the item's mods, are written by their own description file too.
+    descriptions: 'descriptions: [descriptions, runeDescriptions]',
   };
 }
 
@@ -60,7 +62,7 @@ const offered = options.map((id) => ({ id, tier: gameTier(item, ladders, id), we
 ${sockets.make}
 // Core: the tooltip as data; advanced: pin.frozen in a component switches to the Alt view while Alt is held
 const tooltip = buildTooltip(
-  { kind: 'item', name: ${name}, item, mods, descriptions, modLadders: ladders, itemLevel: ${pick.itemLevel}${made}${options}${sockets.input} },
+  { kind: 'item', name: ${name}, item, mods, ${sockets.descriptions}, modLadders: ladders, itemLevel: ${pick.itemLevel}${made}${options}${sockets.input} },
   tooltipData,
 ); // Tooltip`;
 }

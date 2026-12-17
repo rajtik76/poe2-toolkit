@@ -5,9 +5,10 @@ import type { Item } from '@poe2-toolkit/item-extractor';
 import type { Mod } from '@poe2-toolkit/mod-extractor';
 import { addableMods, gameTier } from '@poe2-toolkit/mod-extractor/rolls';
 import type { RuneData } from '@poe2-toolkit/rune-extractor';
-import { itemInstanceInput } from '@poe2-toolkit/tooltip-core';
+import { instanceData, itemInstanceInput } from '@poe2-toolkit/tooltip-core';
 import type { TooltipInput } from '@poe2-toolkit/tooltip-core';
 import type { ItemSource } from '../data/itemBundle';
+import type { RuneSource } from '../data/runeBundle';
 import type { ItemRarity, ItemsPick, PickedMod } from './urlState';
 
 /** What buildTooltip is given for an item. */
@@ -67,7 +68,7 @@ export function knownMods(source: ItemSource, mods: readonly PickedMod[]): Picke
  * the whole files), the item level, the advanced view and the ladders it counts tiers over. Null for a name the data
  * lacks.
  */
-export function itemInput(source: ItemSource, pick: ItemsPick, runes: RuneData | null = null): ItemInput | null {
+export function itemInput(source: ItemSource, pick: ItemsPick, runes: RuneSource | null = null): ItemInput | null {
   const item = pick.item !== null && Object.hasOwn(source.items, pick.item) ? source.items[pick.item]! : null;
 
   if (item === null) {
@@ -80,11 +81,24 @@ export function itemInput(source: ItemSource, pick: ItemsPick, runes: RuneData |
   const stats = Object.values(mods).flatMap((mod) => mod.rolls.map((roll) => roll.stat));
   const descriptions = pickStatDescriptions(statIndexOf(source.descriptions), stats);
   // item-core's item: the quality it keeps to what the base takes, the augments in its sockets, the mods put on it.
-  const instance = itemInstanceOf(source, pick, runes);
+  const instance = itemInstanceOf(source, pick, runes?.runes ?? null);
+  // An item: the records it reads, tooltip-core's instanceData, its augments' lines summed with its mods by both
+  // description files.
   const made =
     instance === null
       ? { kind: 'item' as const, name: pick.item!, item, mods, descriptions }
-      : itemInstanceInput({ items: source.items, augments: runes ?? {}, mods, descriptions }, { ...instance, explicits })!;
+      : itemInstanceInput(
+          instanceData(
+            {
+              items: source.items,
+              augments: runes?.runes ?? {},
+              mods: source.mods,
+              descriptions: runes === null ? source.descriptions : [source.descriptions, runes.descriptions],
+            },
+            [{ ...instance, explicits }],
+          ),
+          { ...instance, explicits },
+        )!;
 
   return { ...made, modLadders: source.ladders, itemLevel: pick.itemLevel, ...(pick.advanced && { advanced: true }) };
 }

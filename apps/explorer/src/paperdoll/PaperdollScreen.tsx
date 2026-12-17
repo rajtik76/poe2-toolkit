@@ -52,7 +52,7 @@ export function PaperdollScreen({ source, items, runes, tooltips, base, initialP
       items: items.items,
       augments: runes.runes,
       mods: items.mods,
-      descriptions: [items.descriptions, source.runeDescriptions],
+      descriptions: [items.descriptions, runes.descriptions],
       modLadders: items.ladders,
     }),
     [source, items, runes],
@@ -66,15 +66,15 @@ export function PaperdollScreen({ source, items, runes, tooltips, base, initialP
   // An item's tooltip from item-core's item; an augment's as the game shows it in that item's socket.
   const tooltipOf = useMemo(
     () =>
-      // Held (Alt down, or pinned), an item shows its advanced view, as in the game.
-      (target: PaperdollTarget, { held }: { held: boolean } = { held: false }): Tooltip | null => {
+      // While Alt is down, an item shows its advanced view, as in the game.
+      (target: PaperdollTarget, { alt }: { alt: boolean } = { alt: false }): Tooltip | null => {
         if (tooltips === null) {
           return null;
         }
 
         if (target.kind === 'item') {
           // The scene's items are all of the data's bases.
-          return buildTooltip({ ...itemInstanceInput(data, target.item.item)!, advanced: held }, tooltips.data);
+          return buildTooltip({ ...itemInstanceInput(data, target.item.item)!, advanced: alt }, tooltips.data);
         }
 
         const name = target.socket.augment!;

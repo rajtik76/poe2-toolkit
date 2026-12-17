@@ -14,7 +14,7 @@ import type { ItemsPick } from '../src/items/urlState';
 import { byText, change, click, flush, render } from './dom';
 import { gemFiles } from './gemFixture';
 import { itemSheetFiles } from './itemFixture';
-import { runesJson } from './runeFixture';
+import { runeDescriptionsJson, runesJson } from './runeFixture';
 import { tooltipsJson } from './tooltipFixture';
 
 function fetchers(served: Record<string, unknown>): Fetchers {
@@ -143,12 +143,16 @@ describe('making an item', () => {
     // Desert Rune goes in by its Armour slot; the others name slots of other items.
     expect(socketOptions(data, runes, shield, 0)).toEqual(['Desert Rune']);
     expect(socketOptions(data, runes, itemInstanceOf(data, pickOf({}))!, 0)).toEqual([]);
-    expect(itemInput(data, pickOf({ item: 'Crest Shield', sockets: ['Desert Rune'] }), runes)).toMatchObject({
+    const runeSource = { patch: '1.0.0.3.3', runes, descriptions: runeDescriptionsJson() };
+
+    expect(itemInput(data, pickOf({ item: 'Crest Shield', sockets: ['Desert Rune'] }), runeSource)).toMatchObject({
       augments: [{ augment: runes['Desert Rune'] }],
       augmentSlots: ['Armour'],
+      // The mods' descriptions and the augments', picked for what the item reads.
+      descriptions: { blocks: expect.any(Array) },
     });
     expect(itemInput(data, pickOf({ item: 'Crest Shield', sockets: ['Desert Rune'] }))).not.toHaveProperty('augments');
-    expect(itemInput(data, pickOf({ item: 'Crest Shield' }), runes)).not.toHaveProperty('augments');
+    expect(itemInput(data, pickOf({ item: 'Crest Shield' }), runeSource)).not.toHaveProperty('augments');
   });
 
   it("sets the quality the item takes, and gives buildTooltip none for an item that takes none", async () => {

@@ -1,7 +1,6 @@
-import type { StatDescriptions } from '@poe2-toolkit/ggpk/stat-descriptions';
 import type { DollArt, DollLayout } from '@poe2-toolkit/paperdoll-core';
 import { item, itemSheetFiles } from './itemFixture';
-import { rune, runesJson } from './runeFixture';
+import { rune, runeDescriptionsJson, runesJson } from './runeFixture';
 
 const art = (name: string): DollArt => ({ image: `Art/${name}.dds`, image4k: `Art/4K/${name}.dds` });
 
@@ -53,10 +52,6 @@ export function paperdollJson(): DollLayout {
   };
 }
 
-/** rune-extractor's stat-descriptions.json: what the augments' stats are written with. */
-export function runeDescriptionsJson(): StatDescriptions {
-  return { blocks: [], stats: {} };
-}
 
 /**
  * The paper doll sheet's data: the items sheet's, with the sample's body armour, crossbow and charm; the augments, with

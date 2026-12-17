@@ -5,6 +5,7 @@ import { App } from '../src/App';
 import type { Fetchers } from '../src/data/fetchers';
 import { loadItemSource } from '../src/data/itemBundle';
 import { loadPaperdollSource, paperdollArtUrl } from '../src/data/paperdollBundle';
+import { loadRuneSource } from '../src/data/runeBundle';
 import { holds, itemName } from '../src/paperdoll/names';
 import { paperdollCode } from '../src/paperdoll/paperdollCode';
 import { SAMPLE, SAMPLE_SEED, sampleEquipment, seededRandom } from '../src/paperdoll/sampleEquipment';
@@ -77,7 +78,9 @@ describe('paper doll data', () => {
     await expect(load({})).resolves.toMatchObject({ patch: '1.0.0.5.2', layout: { cell: 78 } });
     await expect(load({ '/d/paperdoll/meta.json': {} })).rejects.toThrow('paperdoll meta.json has no patch');
     await expect(load({ '/d/paperdoll/paperdoll.json': [] })).rejects.toThrow('paperdoll.json is not a panel');
-    await expect(load({ '/d/runes/stat-descriptions.json': null })).rejects.toThrow('runes stat-descriptions.json is not stat descriptions');
+    await expect(loadRuneSource('/d/runes', fetchers({ ...files, '/d/runes/stat-descriptions.json': null }))).rejects.toThrow(
+      'runes stat-descriptions.json is not stat descriptions',
+    );
   });
 
   it("serves an augment's socket art from the runes, an item's art from the items, the rest from the panel", () => {
