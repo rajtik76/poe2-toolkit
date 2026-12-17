@@ -76,6 +76,7 @@ export function Doll({ data, tooltipData }: { data: PaperdollCoreData & ItemInst
 | `hiRes` | draws the panel's 4K art (`image4k`), for a panel drawn larger than the game's reference |
 | `onWeaponSet` | called with the set a tab picks: build the scene again with it |
 | `tooltips` | `{ data, artUrl, tooltip }`: tooltip-extractor's data, where the tooltip images are, and the tooltip of a target (an item in its slot, an augment in its socket) or `null`. Without it, no tooltips |
+| `onSelect` | called with the item or the socketed augment a click (or Enter, as they are buttons) picks |
 | `itemLabel` | the name an item is read out by; its unique's or its base's by default |
 | `className` | added to the root's `poe2-paperdoll` |
 

@@ -145,6 +145,19 @@ describe('PaperdollView', () => {
     expect(button('item Iron Hat')).not.toBeNull();
   });
 
+  it('picks an item or a socketed augment on a click, and does nothing without a handler', () => {
+    const onSelect = vi.fn();
+
+    draw({ onSelect });
+    act(() => button('Iron Hat').click());
+    expect(onSelect).toHaveBeenLastCalledWith({ kind: 'item', slot: 'Helm1', item: HAT });
+    act(() => button('Fire Rune').click());
+    expect(onSelect).toHaveBeenLastCalledWith({ kind: 'augment', slot: 'Helm1', item: HAT, socket: HAT.sockets[0], index: 0 });
+
+    draw();
+    act(() => button('Iron Hat').click());
+  });
+
   it('picks a weapon set from its tab, and does nothing without a handler', () => {
     const onWeaponSet = vi.fn();
 

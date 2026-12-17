@@ -14,5 +14,6 @@ versions follow [Semantic Versioning](https://semver.org/).
   charm slots, the weapon set tabs (`onWeaponSet`) and the other set's items
   in the small slots. An item's tooltip on its art and a socketed augment's on
   its socket, by pointer or focus, through tooltip-react (`TooltipView`, held
-  with Alt or the pin as `useTooltipPin` holds it). Drawn at any `width`, the
+  with Alt or the pin as `useTooltipPin` holds it). `onSelect` for a click
+  on an item or a socket. Drawn at any `width`, the
   4K art with `hiRes`.

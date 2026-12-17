@@ -42,6 +42,8 @@ export interface PaperdollViewProps {
   onWeaponSet?: (set: 1 | 2) => void;
   /** Without it, no tooltips. */
   tooltips?: PaperdollTooltips;
+  /** Called with the item or the socketed augment a click or Enter picks. */
+  onSelect?: (target: PaperdollTarget) => void;
   /** The name an item is read out by (its `aria-label`): the item's unique or base by default. */
   itemLabel?: (item: SceneItem) => string;
   className?: string;
@@ -77,7 +79,7 @@ function SocketArt({ socket, artUrl }: { socket: SceneSocket; artUrl: (reference
   );
 }
 
-export function PaperdollView({ scene, artUrl, width = scene.width, hiRes = false, onWeaponSet, tooltips, itemLabel = nameOf, className }: PaperdollViewProps) {
+export function PaperdollView({ scene, artUrl, width = scene.width, hiRes = false, onWeaponSet, tooltips, onSelect, itemLabel = nameOf, className }: PaperdollViewProps) {
   const [target, setTarget] = useState<PaperdollTarget | null>(null);
   const pin = useTooltipPin();
   const scale = width / scene.width;
@@ -92,7 +94,7 @@ export function PaperdollView({ scene, artUrl, width = scene.width, hiRes = fals
     }
   };
   const tooltip = target === null || tooltips === undefined ? null : tooltips.tooltip(target);
-  const hover = (next: PaperdollTarget) => ({ onPointerEnter: show(next), onPointerLeave: hide, onFocus: show(next), onBlur: hide });
+  const hover = (next: PaperdollTarget) => ({ onPointerEnter: show(next), onPointerLeave: hide, onFocus: show(next), onBlur: hide, onClick: () => onSelect?.(next) });
 
   let popup: ReactNode = null;
 
