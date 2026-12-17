@@ -129,8 +129,8 @@ coordinates and stat text vary per extract. The rules the types don't spell out:
   that replaces another, like Abyssal Lich for Lich) carry only
   `skill`/`name`/`icon`/`stats`, no coordinates or edges. An override whose base
   node GGG has taken off the tree is left out.
-- **Variant nodes (1.0).** A node whose effect the player picks (Pathfinder's
-  "Path Seeker", Infernal Covenant, ...) carries `isMultipleChoiceVariant` and
+- **Variant nodes (1.0).** A node whose effect the player picks (Infernal
+  Covenant, Lessons in War, ...) carries `isMultipleChoiceVariant` and
   `variantEffects: [{ effect, stats }]` in game order, and each pick's name,
   icon and stats sit in `skillOverrides` under its skill id, the same shape as
   GGG's own export. The picks come from `PassiveSkillVariants`, joined through

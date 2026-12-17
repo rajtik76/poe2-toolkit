@@ -212,8 +212,10 @@ allocated variant node as allocated when you check these.
 ### Variant nodes (1.0)
 
 1.0 turned fifteen ascendancy nodes into one node with a picked effect:
-Pathfinder's "Path Seeker", Infernal Covenant, Lessons in War, Bannerlord and
-more. The picks are not in the `.psg`. The chain is:
+Infernal Covenant, Lessons in War, Bannerlord and more. 1.0.0.5 took one back:
+Pathfinder's "Path Seeker" is a pick-one set again (`IsMultipleChoice`), its
+two paths nodes of their own (`IsMultipleChoiceOption`), which leaves
+fourteen. The picks are not in the `.psg`. The chain is:
 
 ```mermaid
 flowchart LR
