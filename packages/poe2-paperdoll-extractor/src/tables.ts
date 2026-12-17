@@ -1,0 +1,14 @@
+/**
+ * The GGPK tables the paper doll extractor reads. A caller that decodes the tables itself decodes these and nothing else.
+ * A test keeps the list in step with the code.
+ */
+export const GGPK_TABLES = ['Inventories', 'ItemBoxPaperDollInventoryLayout'] as const;
+
+/**
+ * The columns the extractor reads, per table of {@link GGPK_TABLES}. Give it to `@poe2-toolkit/ggpk`'s `exportTables`.
+ * `ItemBoxPaperDollInventoryLayout`'s are named by `@poe2-toolkit/ggpk` 1.12 on: dat-schema names only `Inventory`.
+ */
+export const GGPK_COLUMNS: readonly { name: string; columns: readonly string[] }[] = [
+  { name: 'Inventories', columns: ['Id'] },
+  { name: 'ItemBoxPaperDollInventoryLayout', columns: ['Inventory', 'Width', 'Height', 'X', 'Y', 'CellSize'] },
+];

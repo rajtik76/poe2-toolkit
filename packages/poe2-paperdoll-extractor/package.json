@@ -1,0 +1,58 @@
+{
+  "name": "@poe2-toolkit/paperdoll-extractor",
+  "version": "0.1.0",
+  "description": "Builds the Path of Exile 2 equipment panel (the paper doll) from the official GGPK / patch server: where each slot sits, the panel's art, the flask and charm frames and the weapon set tabs. Code only - ships no game data or art.",
+  "keywords": [
+    "path-of-exile",
+    "poe2",
+    "paper-doll",
+    "inventory",
+    "ggpk",
+    "extractor"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rajtik76/poe2-toolkit.git",
+    "directory": "packages/poe2-paperdoll-extractor"
+  },
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "poe2-paperdoll-extract": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\"",
+    "build": "npm run clean && tsc -p tsconfig.build.json",
+    "prepack": "npm run build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@poe2-toolkit/ggpk": "^1.12.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.7.0",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

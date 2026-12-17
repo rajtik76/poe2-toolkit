@@ -1,0 +1,121 @@
+# @poe2-toolkit/paperdoll-extractor
+
+[![npm](https://img.shields.io/npm/v/@poe2-toolkit/paperdoll-extractor.svg)](https://www.npmjs.com/package/@poe2-toolkit/paperdoll-extractor)
+[![types included](https://img.shields.io/badge/types-included-blue.svg)](#)
+[![ESM only](https://img.shields.io/badge/module-ESM-f7df1e.svg)](#)
+[![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
+
+Builds the **Path of Exile 2 equipment panel** (the paper doll) from the
+official patch server: where each slot sits, the panel's art, the flask and
+charm frames, the weapon set tabs and the small slots of the other weapon set.
+
+**Code only.** This package contains no game data or art. It reads them from
+the patch server through [`@poe2-toolkit/ggpk`](../poe2-ggpk).
+
+## Install
+
+```sh
+npm install @poe2-toolkit/paperdoll-extractor @poe2-toolkit/ggpk @poe2-toolkit/patch-version
+```
+
+Node 22+. ESM only. TypeScript types are included.
+
+## The contract
+
+```ts
+import { mkdir, writeFile } from 'node:fs/promises';
+import { createCdnSource, exportTables } from '@poe2-toolkit/ggpk';
+import { currentPatch } from '@poe2-toolkit/patch-version';
+import { extractPaperdoll, GGPK_COLUMNS } from '@poe2-toolkit/paperdoll-extractor';
+
+const patch = await currentPatch();
+const tablesDir = './tables/English';
+const cacheDir = './.cache';
+
+await exportTables({ patch, tables: GGPK_COLUMNS, tablesDir, cacheDir });
+const source = await createCdnSource({ patch, tablesDir, cacheDir });
+
+const { data, icons } = await extractPaperdoll(source);
+
+console.log(data.slots.find((slot) => slot.id === 'Helm1'));
+// { id: 'Helm1', inventoryType: 'Helm', x: 408, y: 62, width: 156, height: 156, cells: { width: 2, height: 2 }, source: 'data' }
+console.log(icons.report); // { packed: 20, missing: 0 }
+
+await mkdir('./public', { recursive: true });
+await writeFile('./public/paperdoll.json', JSON.stringify(data));
+```
+
+`extractPaperdoll(source)` returns the same `Bundle{data, icons}` shape as the
+other extractors. The CLI writes both to disk:
+
+```sh
+npx poe2-paperdoll-extract --patch latest --tables ./tables/English --cache ./.cache --out ./out/paperdoll
+```
+
+It writes `paperdoll.json` and the art as PNGs under `icons/`, each under its
+DDS path with `.png` (ggpk's `iconFile`).
+
+### `data`: the panel (`PaperdollData`)
+
+Every box is `{ x, y, width, height }` in the panel art's pixels, which are
+the game's reference pixels: its UI is laid out for a 1600 px high screen and
+scaled by screen height / 1600 (0.9 at 1440p). The panel is its art,
+`width` x `height` (980 x 764). Draw it at any size by scaling every box alike.
+
+- **`cell`** is an inventory cell, 78. An item's art covers its base's
+  `width` x `height` cells (item-extractor): a body armour 156 x 234.
+- **`background`** is the panel's art, the frames of the ten equipment slots
+  drawn in. Each piece of art is `{ image, image4k }`: the DDS path and its 4K
+  variant's, for a screen above 1600 px. It is the PoE2 panel
+  (`InventoryPanel/InventoryPanelUpperBackground`); the bundles also hold
+  PoE1's (`InGame/4K/`, with five flask slots) and the console's.
+- **`slots`** are where items go, each with an `id`, the
+  **`inventoryType`** of the items it takes (item-extractor's `inventoryType`:
+  `Weapon`, `Offhand`, `Helm`, `BodyArmour`, `Gloves`, `Boots`, `Belt`,
+  `Amulet`, `Ring`, `Flask`) and its size in `cells`:
+  - the ten equipment slots of the layout table, `id` its `Inventories.Id`
+    (`Weapon1`, `Offhand1`, `Helm1`, `BodyArmour1`, `Gloves1`, `Boots1`,
+    `Belt1`, `Amulet1`, `Ring1`, `Ring2`), the weapons with `weaponSet: 1`;
+  - `Weapon2` and `Offhand2`, the second weapon set, at the first set's
+    places (`weaponSet: 2`): the panel shows one set at a time;
+  - `LifeFlask`, `ManaFlask` and `Charm1` to `Charm3`, which take `Flask`
+    items of one class each (`itemClasses`: `LifeFlask`, `ManaFlask`,
+    `UtilityFlask`). A charm slot the belt does not open shows its `locked`
+    art over it; how many it opens is the belt's "Has N Charm Slots".
+- **`pieces`** are art drawn over the background, under the items: the two
+  flasks' frames and the charms' frame.
+- **`weaponSetTabs`** are the tabs over each weapon slot that swap the set
+  shown, each with its `active` art (its set is shown) and its `inactive` art.
+- **`otherSetSlots`** are the small slots beside the weapon slots that show the
+  other set's weapon and off hand item.
+
+**`source`** on each says where its place comes from: `data` for the layout
+table's slots, `measured` for the rest, which no table or file of the game
+places (the bundles hold no `.ui` file of the inventory). Those were measured
+on the game: its art matched against a screenshot of the panel, to a pixel
+(`MEASURED`). The layout table counts its coordinates from a panel origin 1 px
+right of the art and 74 px above it; the slots are given on the art.
+
+### `icons`: the decoded PNGs
+
+`icons.icons` is the PNG of every piece of art the data names, 1x and 4K,
+keyed by `iconFile(image)`; `icons.report` counts what was `packed` and what
+the patch could not serve (`missing`, skipped).
+
+## How it works
+
+Where the data lives and how it was found and measured:
+[DATA.md](https://github.com/rajtik76/poe2-toolkit/blob/main/packages/poe2-paperdoll-extractor/DATA.md).
+
+### Tables and columns this needs
+
+`Inventories` (`Id`) and `ItemBoxPaperDollInventoryLayout` (`Inventory`,
+`Width`, `Height`, `X`, `Y`, `CellSize`; dat-schema names only `Inventory`,
+`@poe2-toolkit/ggpk` 1.12 names the rest). `GGPK_COLUMNS` lists them: give it
+to `exportTables`. The art is read as files of the source (`source.dds`).
+
+## License
+
+[MIT](./LICENSE). Path of Exile is a trademark of Grinding Gear Games; this
+package is not affiliated with or endorsed by Grinding Gear Games, and the data
+and art it reads are theirs.

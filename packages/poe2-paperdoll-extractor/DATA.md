@@ -1,0 +1,111 @@
+# The paper doll: where the data lives
+
+How the equipment panel is put together from the game's files, what is in
+them, what is not, and how the rest was measured. Checked on patches 1.0.0.4.3
+and 1.0.0.5.2.
+
+## At a glance
+
+```mermaid
+flowchart LR
+    layout["<b>ItemBoxPaperDollInventoryLayout</b><br/>10 equipment slots: size, place"]
+    inv["<b>Inventories</b><br/>slot ids"]
+    art["<b>InventoryPanel/*.dds</b><br/>panel, frames, tabs"]
+    measured["<b>measured</b><br/>flasks, charms, tabs, small slots"]
+
+    layout --> inv
+    layout -. "offset onto the art" .-> art
+    measured --> art
+```
+
+## Sources
+
+| Source | Kind | Used for |
+|---|---|---|
+| `ItemBoxPaperDollInventoryLayout` | table, 10 rows | the ten equipment slots: size in cells, place in pixels, the cell |
+| `Inventories` | table, 134 rows | the slot's id (`Helm1`) |
+| `Art/Textures/Interface/2D/2DArt/UIImages/InGame/InventoryPanel/` | files | the panel and its pieces, each with a `4K/` variant |
+| `.../InGame/InventoryPanelWeaponSwapMini.dds` | file | the small slot of the other weapon set |
+
+Not used: `BuildPlannerInventories` (the slots of the game's build planner,
+`Weapon1`-`3`, `Offhand1`-`3`, `Flask1`, `Trinket1`, `Ring3`, ..., without
+places) and `Data/Balance/*.datc64` of other inventories.
+
+## The layout table
+
+`ItemBoxPaperDollInventoryLayout` has one row per equipment slot. dat-schema
+names only its first column; the others were read by their values:
+
+| Column | Type | Meaning | Helm1 |
+|---|---|---|---|
+| 0 `Inventory` | row of `Inventories` | the slot | `Helm1` |
+| 1, 2 | i32 | a place in some grid of cells (not read) | 6, 0 |
+| 3 `Width`, 4 `Height` | i32 | size in cells | 2, 2 |
+| 5 `X`, 6 `Y` | i32 | place in pixels at the 1600 px reference height | 407, 136 |
+| 7 `CellSize` | i32 | a cell in pixels, 78 on every row | 78 |
+| 8 | bool | `true` on every row (not read) | true |
+
+`@poe2-toolkit/ggpk` names columns 3 to 7. The ten rows:
+
+| Inventory | Width x Height | X, Y |
+|---|---|---|
+| `BodyArmour1` | 2 x 3 | 407, 312 |
+| `Weapon1` | 2 x 4 | 101, 156 |
+| `Offhand1` | 2 x 4 | 713, 156 |
+| `Helm1` | 2 x 2 | 407, 136 |
+| `Amulet1` | 1 x 1 | 599, 292 |
+| `Ring1` | 1 x 1 | 293, 389 |
+| `Ring2` | 1 x 1 | 599, 389 |
+| `Belt1` | 2 x 1 | 407, 564 |
+| `Gloves1` | 2 x 2 | 215, 486 |
+| `Boots1` | 2 x 2 | 599, 486 |
+
+The same arrangement is the PoE1 panel's, and the table has nothing for the
+flasks, the charms, a third ring or the second weapon set.
+
+## The art
+
+`InventoryPanel/InventoryPanelUpperBackground.dds` (980 x 764, `4K/` 1320 x
+1028) is the PoE2 panel, the equipment slots' frames drawn in. Two others are
+not: `InGame/4K/InventoryPanelUpperBackground.dds` (1320 x 988) is PoE1's,
+with five flask slots, and `ConsoleNew/CharacterMenu/PaperdollInventoryBg.dds`
+the console's.
+
+The 1x art is at the reference scale: a cell of the table is 78 of its pixels.
+Item art is drawn at the 4K scale (about 105 px a cell), as the `4K/` panel is.
+
+| Piece | File | 1x size |
+|---|---|---|
+| life flask's frame | `InventoryPanelPotionLifeLeft` | 128 x 176 |
+| mana flask's frame | `InventoryPanelPotionManaRight` | 128 x 176 |
+| the charms' frame | `InventoryPanelCharmSlots3x1` (`3x2` for two rows) | 256 x 96 |
+| a locked charm | `InventoryPanelCharmBlocker` | 88 x 88 |
+| weapon set tabs | `InventoryPanelWeaponSwap1Active`, `1Inactive`, `2Active`, `2Inactive` (`3...` for a third set) | 56 x 48 |
+| other set's slot | `InGame/InventoryPanelWeaponSwapMini` | 84 x 140 |
+
+## What no file places
+
+The bundles hold 128 `.ui` files, none of the inventory panel (the bundle
+index lists every path: `pathRepsBundle`, read with `unpackPaths`). The
+inventory's layout is in the game's code. So these were measured on the game:
+
+- a screenshot of the panel at 3440 x 1440, where the UI is at 0.9 of the
+  reference;
+- each piece's art scaled to 0.9 and matched against it at its least squared
+  difference, its frame's edge only where an item covers its middle.
+
+The panel's top strip found the panel on the screenshot (7, 94); each piece's
+place on the art is its place on the screenshot less that, over 0.9:
+
+| Piece | x, y on the art | match |
+|---|---|---|
+| layout table's origin | 1 px left of the table's x, 74 px below its y | the ten frames' centres, within 1.5 px |
+| life flask's frame | 232, 577 | sharp |
+| mana flask's frame | 619, 577 | the life flask's mirrored about the panel's middle (489.5); the match agrees on x |
+| the charms' frame | 361, 613 | centred on the panel, as the screenshot shows |
+| set tabs over the weapon | 131 and 179, 48 | sharp |
+| set tabs over the off hand | 743 and 790, 48 | sharp |
+| other set's small slots | 8 and 867, 73 | sharp; not mirrored, as the art is not |
+
+A flask's slot (1 x 2 cells) and the charms' (3 x 1) are centred in their
+frames.
