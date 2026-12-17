@@ -59,6 +59,12 @@ function withText(node: TreeNode, source: TreeNode | NodeOption): TreeNode {
     delete shown.statsMarkup;
   }
 
+  if (source.statIds) {
+    shown.statIds = source.statIds;
+  } else {
+    delete shown.statIds;
+  }
+
   return shown;
 }
 

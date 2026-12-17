@@ -57,6 +57,8 @@ export type { AtlasFrameMap } from './sprites.js';
 export { buildScene } from './scene/buildScene.js';
 export { chosenAttributeOption, classOverrideNode, overrideTargetIds, shownNode } from './scene/shownNode.js';
 export { searchNodes } from './scene/search.js';
+export { equipmentOptions, EQUIPMENT_RULES } from './scene/equipment.js';
+export type { EquipmentOptions, EquipmentRule } from './scene/equipment.js';
 export { ascendancyNodeOwner, findAscendancy } from './scene/ascendancy.js';
 export {
   allocationOutcome,

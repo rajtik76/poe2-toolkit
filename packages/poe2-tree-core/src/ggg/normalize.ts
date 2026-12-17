@@ -59,6 +59,8 @@ interface GggNode {
   icon?: string;
   stats?: string[];
   statsMarkup?: string[];
+  /** tree-extractor: the stats behind the lines by id; GGG's export has none. */
+  statIds?: string[];
   x?: number;
   y?: number;
   group?: number;
@@ -76,7 +78,7 @@ interface GggNode {
   isMultipleChoice?: boolean;
   isMultipleChoiceOption?: boolean;
   isMultipleChoiceVariant?: boolean;
-  variantEffects?: { effect: number | string; stats?: string[]; statsMarkup?: string[] }[];
+  variantEffects?: { effect: number | string; stats?: string[]; statsMarkup?: string[]; statIds?: string[] }[];
   isFreeAllocate?: boolean;
   containJewelSocket?: boolean;
   /** GGG's export: the game draws no line to the node. */
@@ -99,6 +101,7 @@ interface GggSkillOverride {
   icon?: string;
   stats?: string[];
   statsMarkup?: string[];
+  statIds?: string[];
   flavourText?: string[] | string;
 }
 
@@ -263,6 +266,7 @@ function normalizeNode(
     ...(nameMarkup !== undefined ? { nameMarkup } : {}),
     icon: raw.icon ?? '',
     ...markedStats(raw.stats, raw.statsMarkup),
+    ...(raw.statIds?.length ? { statIds: raw.statIds } : {}),
     ...(raw.isNotable ? { isNotable: true } : {}),
     ...(raw.isKeystone ? { isKeystone: true } : {}),
     ...(raw.isJewelSocket ? { isJewelSocket: true } : {}),
@@ -347,6 +351,7 @@ function variantOptions(node: GggNode, overrides: Record<string, GggSkillOverrid
       id,
       name: plainText(override?.nameMarkup ?? override?.name ?? ''),
       ...(override?.stats ? markedStats(override.stats, override.statsMarkup) : markedStats(variant.stats, variant.statsMarkup)),
+      ...((override?.statIds ?? variant.statIds)?.length ? { statIds: (override?.statIds ?? variant.statIds)! } : {}),
       ...(override?.flavourText !== undefined ? { flavourText: joinFlavour(override.flavourText) } : {}),
       icon: override?.icon ?? '',
     };

@@ -505,6 +505,22 @@ const needle = query.toLowerCase();
 const hits = searchNodes(data, (text) => text.toLowerCase().includes(needle), allocation);
 ```
 
+`equipmentOptions(data, allocation)` says what the allocated passives let the
+character equip, read from their stats by id (`TreeNode.statIds`, which
+tree-extractor gives; GGG's export has none): `weaponSets` 3 with a third
+weapon set (`enable_third_weapon_set`, the Druid's Manifold Master),
+`thirdRing` (`enable_ring_slot_3`, the Ritualist's Unfurled Finger) and
+`offHandRules`, the passives that let an off hand beside a two-handed weapon
+(`EQUIPMENT_RULES`: Giant's Blood, Lord of the Wilds, Instruments of Power,
+Arcane Archery). A node counts as the build shows it, a variant node by its
+pick. It is the shape of paperdoll-core's `SceneOptions`:
+
+```ts
+import { buildScene } from '@poe2-toolkit/paperdoll-core';
+
+const scene = buildScene(dollData, equipment, 1, equipmentOptions(data, allocation));
+```
+
 For framing the view, `allocatedBounds(scene)` returns the world bounds of the
 allocated nodes (handy to zoom to a freshly imported build), and
 `classBounds(scene, classId)` returns the bounds of one class's sector of the
@@ -725,6 +741,7 @@ These are skipped in the scene; the data still contains them.
 | `shownNode` | The node a build shows: the class or ascendancy override, then an attribute or variant pick. |
 | `overrideTargetIds` | Nodes that only appear as another node's override, never drawn themselves. |
 | `searchNodes` | Nodes whose shown name or stat text passes a predicate, under the tree's rules for what is on screen. |
+| `equipmentOptions` | What the allocated passives let the character equip: the third weapon set, the third ring, an off hand beside a two-handed weapon (`EQUIPMENT_RULES`). |
 | `allocatedBounds` | World bounds of the allocated nodes. |
 | `allocatedBoundsWithCentre` | Allocated bounds grown to include the centre hub (for framing a fresh import). |
 | `hubBounds` | World bounds of the centre hub, its ring art included. |

@@ -66,6 +66,8 @@ export interface TreeNode {
    * word and opens its popup. Present only when a line carries one.
    */
   statsMarkup?: string[];
+  /** The stats behind the lines by id (`"keystone_giants_blood"`), present only when tree-extractor gives them. */
+  statIds?: string[];
 
   // Kind flags; absence = plain small node.
   isNotable?: boolean;
@@ -122,6 +124,8 @@ export interface NodeOption {
   stats: string[];
   /** As {@link TreeNode.statsMarkup}. */
   statsMarkup?: string[];
+  /** As {@link TreeNode.statIds}. */
+  statIds?: string[];
   /** A variant pick's own flavour text, when it has one. */
   flavourText?: string;
   icon: string;

@@ -13,6 +13,13 @@ follow [Semantic Versioning](https://semver.org/).
   (`hideConnection`) and from tree-extractor's data (`hideConnection`, or
   `applyToArmour` in data from before it). The scene draws no connection to
   such a node, as the game draws none: 19 lines it drew before.
+- `TreeNode.statIds` and `NodeOption.statIds` (#64): the stats behind the lines
+  by id, from tree-extractor; a node shown with a pick or an override takes
+  theirs.
+- `equipmentOptions(data, allocation)` and `EQUIPMENT_RULES` (#64): what the
+  allocated passives let the character equip, by their stats: the third weapon
+  set, the third ring, the passives that let an off hand beside a two-handed
+  weapon. The shape of paperdoll-core's `SceneOptions`.
 
 ### Deprecated
 

@@ -1,0 +1,95 @@
+import { describe, expect, it } from 'vitest';
+import { normalizeGggTree } from '../src/ggg/normalize.js';
+import type { GggTreeJson } from '../src/ggg/normalize.js';
+import { equipmentOptions, shownNode } from '../src/index.js';
+import type { ClassDef, TreeData, TreeNode } from '../src/index.js';
+
+function node(skill: number, extra: Partial<TreeNode> = {}): TreeNode {
+  return { skill, group: 0, orbit: 0, orbitIndex: 0, x: 0, y: 0, connections: [], name: '', icon: '', stats: [], ...extra };
+}
+
+/** Giant's Blood, Arcane Archery, Manifold Master, Unfurled Finger, a plain node, and a variant node whose pick gives Instruments of Power. */
+function data(): TreeData {
+  return {
+    version: '1_0',
+    constants: { centreInnerRadius: 130 },
+    groups: { 0: { x: 0, y: 0, orbits: [0], nodes: [] } },
+    nodes: {
+      1: node(1, { name: "Giant's Blood", statIds: ['keystone_giants_blood'] }),
+      2: node(2, { name: 'Arcane Archery', statIds: ['keystone_arcane_archery'] }),
+      3: node(3, { name: 'Manifold Master', statIds: ['enable_third_weapon_set', 'global_weapon_attribute_requirements_+%'] }),
+      4: node(4, { name: 'Unfurled Finger', statIds: ['enable_ring_slot_3'] }),
+      5: node(5, { name: 'Life' }),
+      6: node(6, {
+        name: 'Choice',
+        isMultipleChoiceVariant: true,
+        options: [
+          { id: 60, name: 'Staves', icon: '', stats: ['You can equip a Focus while wielding a Staff'], statIds: ['can_equip_staff_with_focus'] },
+          { id: 61, name: 'Sceptres', icon: '', stats: ['You can equip a non-Unique Sceptre while wielding a Talisman'], statIds: ['keystone_lord_of_the_wilds'] },
+        ],
+      }),
+    },
+    classes: [{ name: 'Ranger', startNode: 5, ascendancies: [] } as unknown as ClassDef],
+    jewelSlots: [],
+    bounds: { minX: 0, minY: 0, maxX: 0, maxY: 0 },
+  } as unknown as TreeData;
+}
+
+describe('equipmentOptions', () => {
+  it('gives two weapon sets, no third ring and no off hand rule for a tree of none', () => {
+    expect(equipmentOptions(data(), { allocated: [5, 99] })).toEqual({ weaponSets: 2, thirdRing: false, offHandRules: [] });
+  });
+
+  it('reads the allocated nodes by their stats: the third set, the third ring, the off hand rules in their order', () => {
+    expect(equipmentOptions(data(), { allocated: [2, 1, 3, 4] })).toEqual({ weaponSets: 3, thirdRing: true, offHandRules: ['giantsBlood', 'arcaneArchery'] });
+  });
+
+  it("counts a variant node's pick, its first without one", () => {
+    expect(equipmentOptions(data(), { allocated: [6] }).offHandRules).toEqual(['instrumentsOfPower']);
+    expect(equipmentOptions(data(), { allocated: [6], variantChoices: { 6: 61 } }).offHandRules).toEqual(['lordOfTheWilds']);
+  });
+
+  it('shows a pick with its stat ids, a pick of none without the node\'s', () => {
+    const tree = data();
+
+    expect(shownNode(tree, 6, { allocated: [6], variantChoices: { 6: 60 } })?.statIds).toEqual(['can_equip_staff_with_focus']);
+    tree.nodes[6] = { ...tree.nodes[6]!, statIds: ['stale'], options: [{ id: 62, name: 'Bare', icon: '', stats: [] }] };
+    expect(shownNode(tree, 6, { allocated: [6] })?.statIds).toBeUndefined();
+  });
+});
+
+describe('normalizeGggTree, stat ids', () => {
+  it("keeps tree-extractor's stat ids on a node and a variant pick, its override's first", () => {
+    const raw = {
+      tree: '1_0',
+      classes: [],
+      groups: { 1: { x: 0, y: 0, orbits: [0], nodes: ['1', '2'] } },
+      nodes: {
+        1: { skill: 1, name: "Giant's Blood", stats: ['You can wield Two-Handed Axes, Maces and Swords in one hand'], statIds: ['keystone_giants_blood'], group: 1, orbit: 0, orbitIndex: 0 },
+        2: {
+          skill: 2,
+          name: 'Choice',
+          group: 1,
+          orbit: 0,
+          orbitIndex: 0,
+          isMultipleChoiceVariant: true,
+          variantEffects: [
+            { effect: 20, stats: ['A'], statIds: ['from_variant'] },
+            { effect: 21, stats: ['B'], statIds: ['from_variant'] },
+            { effect: 22, stats: ['C'] },
+          ],
+        },
+      },
+      skillOverrides: { 21: { skill: 21, name: 'B', stats: ['B'], statIds: ['from_override'] } },
+      min_x: 0,
+      min_y: 0,
+      max_x: 0,
+      max_y: 0,
+    } as unknown as GggTreeJson;
+    const tree = normalizeGggTree(raw, '1.0');
+
+    expect(tree.nodes[1]?.statIds).toEqual(['keystone_giants_blood']);
+    expect(tree.nodes[2]?.statIds).toBeUndefined();
+    expect(tree.nodes[2]?.options?.map((option) => option.statIds)).toEqual([['from_variant'], ['from_override'], undefined]);
+  });
+});
