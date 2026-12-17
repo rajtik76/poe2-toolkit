@@ -16,4 +16,8 @@ versions follow [Semantic Versioning](https://semver.org/).
   its socket, by pointer or focus, through tooltip-react (`TooltipView`, held
   with Alt or the pin as `useTooltipPin` holds it). `onSelect` for a click
   on an item or a socket. Drawn at any `width`, the
-  4K art with `hiRes`.
+  4K art with `hiRes`, the scene's `view` of the panel, a slot's own `frame`
+  (the third ring's) and the sockets of the small slots' items. The tooltip
+  goes beside what it is about, never over it (`placeTooltip`), scaled by
+  `tooltipScale`, takes no pointer unless held, and closes a moment after the
+  pointer leaves; a socket takes the pointer `SOCKET_REACH` past its ring.

@@ -1,4 +1,4 @@
 /** `@poe2-toolkit/paperdoll-react`: draws what `@poe2-toolkit/paperdoll-core` built, the tooltips through `@poe2-toolkit/tooltip-react`. */
 
-export { PaperdollView } from './PaperdollView.js';
+export { PaperdollView, placeTooltip, SOCKET_REACH } from './PaperdollView.js';
 export type { PaperdollTarget, PaperdollTooltips, PaperdollViewProps } from './PaperdollView.js';

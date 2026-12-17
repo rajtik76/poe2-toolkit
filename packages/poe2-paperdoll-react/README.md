@@ -45,7 +45,7 @@ import { useState } from 'react';
  * `mods` and `descriptions`; `tooltipData`: tooltip-extractor's. Each extractor writes its PNGs as `iconFile(reference)`.
  */
 export function Doll({ data, tooltipData }: { data: PaperdollCoreData & ItemInstanceData; tooltipData: TooltipData }) {
-  const [weaponSet, setWeaponSet] = useState<1 | 2>(1);
+  const [weaponSet, setWeaponSet] = useState<1 | 2 | 3>(1);
   const armour = socket(data, newItem(data, 'Vaal Cuirass', 'rare'), 0, 'Iron Rune');
   const scene = buildScene(data, { BodyArmour1: armour }, weaponSet);
   const art = (reference: string) => `/art/${iconFile(reference)}`;
@@ -72,37 +72,49 @@ export function Doll({ data, tooltipData }: { data: PaperdollCoreData & ItemInst
 | --- | --- |
 | `scene` | what `buildScene` returned |
 | `artUrl` | the URL of an image's PNG, given a DDS path (the panel's art, an item's) or a UIImages sprite name (a socket's ring and art) |
-| `width` | the panel's width on the page in CSS pixels; the scene's own (980) when unset. Every box scales alike |
+| `width` | the panel's width on the page in CSS pixels: the width of the scene's `view`, 980 when unset. Every box scales alike |
 | `hiRes` | draws the panel's 4K art (`image4k`), for a panel drawn larger than the game's reference |
 | `onWeaponSet` | called with the set a tab picks: build the scene again with it |
 | `tooltips` | `{ data, artUrl, tooltip }`: tooltip-extractor's data, where the tooltip images are, and the tooltip of a target (an item in its slot, an augment in its socket) or `null`. Without it, no tooltips |
 | `onSelect` | called with the item or the socketed augment a click (or Enter, as they are buttons) picks |
+| `tooltipScale` | how big the tooltip is drawn against the page's text, 1 by default: give the doll's zoom to scale the tooltip with it, as the game scales both |
 | `itemLabel` | the name an item is read out by; its unique's or its base's by default |
 | `className` | added to the root's `poe2-paperdoll` |
 
 ## What it draws
 
-- The panel's art, the flask and charm frames, then each slot: an item's art
-  as a button (focusable, named by `itemLabel`), its sockets over it. A socket
+- The scene's `view` of the panel, its top frame down (`.poe2-paperdoll-view`
+  cuts it out; the tooltip is outside it, so it is not cut with it).
+- The panel's art, the flask and charm frames, then each slot: its own `frame`
+  where it has one (the third ring's), an item's art as a button over the whole
+  slot (focusable, named by `itemLabel`), its sockets over it. A socket
   is the empty ring with the augment's socket art over it (paperdoll-core's
   `art`: what the game shows); an augment whose art is not known shows the
-  ring alone. An empty socket is drawn and takes no pointer.
+  ring alone. An empty socket is drawn and takes no pointer; a socket with an
+  augment takes it 8 reference pixels past its ring (`SOCKET_REACH`), so a rune
+  is not lost by a pixel off it.
 - A charm slot the belt does not open: its locked art.
 - The weapon set tabs, the shown set's in its active art (`aria-pressed`).
-- The small slots with the other set's items, scaled into them.
+- The small slots with the other sets' items scaled into them, their sockets
+  with them.
 
 The tooltip shows while the pointer or the focus is on an item or a socket
 (looked up in the scene each time it is drawn, so a scene built anew shows its
 own),
-beside it on the side of the panel with more room, at the page's text size,
-moved in where it would leave the area it can be seen in (tooltip-react's
-`clipBounds`: the window, cut down by any ancestor that clips its content).
+beside it and never over it, as the game's: right or left (first the side of
+the panel with more room), else below or above, the first that fits in the
+area it can be seen in (tooltip-react's `clipBounds`: the window, cut down by
+any ancestor that clips its content), slid along that side to stay in it
+(`placeTooltip`, exported). It is drawn at the page's text size times
+`tooltipScale`, takes no pointer (the pointer stays on the item under it) and
+closes a moment after the pointer leaves (tooltip-react's `POPUP_CLOSE_DELAY`),
+so it does not blink between an item and its sockets.
 While **Alt** is held or the tooltip is pinned, it stays (`useTooltipPin` of
 tooltip-react), so its links and pin can be reached; let go, it goes to what
 the pointer is on, or closes.
 
 Restyle from the app's stylesheet: `.poe2-paperdoll` and its parts
-(`.poe2-paperdoll-item`, `-socket`, `-tab`, `-other`, `-tooltip`). The
+(`.poe2-paperdoll-view`, `-item`, `-socket`, `-tab`, `-other`, `-tooltip`). The
 tooltip reads tooltip-react's CSS variables.
 
 ## License
