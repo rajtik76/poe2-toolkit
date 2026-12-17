@@ -68,12 +68,12 @@ describe.skipIf(!goldenDataAvailable())('data.json golden contract', () => {
 
   it('pins the population counts of the last extraction', () => {
     expect(data().tree).toBe('Default');
-    expect(Object.keys(data().nodes)).toHaveLength(5689);
-    expect(Object.keys(data().groups)).toHaveLength(2016);
+    expect(Object.keys(data().nodes)).toHaveLength(5691);
+    expect(Object.keys(data().groups)).toHaveLength(2018);
     expect(data().classes).toHaveLength(10);
     expect(data().jewelSlots).toHaveLength(68);
-    // 3 attribute choices + the 47 picks of the 15 variant nodes.
-    expect(Object.keys(data().skillOverrides)).toHaveLength(50);
+    // 3 attribute choices + the 45 picks of the 14 variant nodes (1.0.0.5 made Pathfinder's two paths nodes of their own).
+    expect(Object.keys(data().skillOverrides)).toHaveLength(48);
     expect(data().classes.reduce((sum, cls) => sum + cls.ascendancies.length, 0)).toBe(27);
     expect(data().edges).toHaveLength(3021);
     expect(data().roots.length).toBeGreaterThan(0);
