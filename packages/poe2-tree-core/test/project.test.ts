@@ -68,3 +68,116 @@ describe('nodeAt', () => {
     expect(nodeAt(withMastery, viewport, 100, 50)).toBeNull();
   });
 });
+
+describe('project: what reaches the screen', () => {
+  const size = { width: 800, height: 600 };
+  const base = scene();
+  const jewel = { name: 'Ruby', rarity: 'RARE', baseType: 'Ruby', mods: ['+10 to Strength'] };
+
+  function projected(over: Partial<Scene>) {
+    return project({ ...base, nodes: [], connections: [], masteryEffects: [], ...over }, viewport, size);
+  }
+
+  it('leaves ascendancy nodes to the renderer', () => {
+    const screen = projected({ nodes: [{ ...base.nodes[0]!, ascendancy: 'Lich' }] });
+
+    expect(screen.nodes).toEqual([]);
+  });
+
+  it('drops a node that would be smaller than half a pixel', () => {
+    const screen = projected({
+      nodes: [
+        { ...base.nodes[0]!, skill: 1, radius: 0.1 },
+        { ...base.nodes[0]!, skill: 2, radius: 0.5 },
+      ],
+    });
+
+    expect(screen.nodes.map((n) => n.skill)).toEqual([2]);
+  });
+
+  it('carries the weapon set and the socketed jewel of a node', () => {
+    const screen = projected({
+      nodes: [
+        { ...base.nodes[0]!, skill: 1, weaponSet: 2 },
+        { ...base.nodes[0]!, skill: 2, kind: 'jewel', jewel },
+        { ...base.nodes[0]!, skill: 3 },
+      ],
+    });
+
+    expect(screen.nodes[0]).toMatchObject({ skill: 1, weaponSet: 2 });
+    expect(screen.nodes[0]).not.toHaveProperty('jewel');
+    expect(screen.nodes[1]).toMatchObject({ skill: 2, jewel });
+    expect(screen.nodes[1]).not.toHaveProperty('weaponSet');
+    expect(screen.nodes[2]).not.toHaveProperty('weaponSet');
+    expect(screen.nodes[2]).not.toHaveProperty('jewel');
+  });
+
+  it('skips ascendancy edges and edges that miss the viewport on either axis', () => {
+    const edge = base.connections[0]!;
+    const screen = projected({
+      connections: [
+        { ...edge, from: 1, to: 2, a: { x: 0, y: 0 }, b: { x: 10, y: 0 }, ascendancy: 'Lich' },
+        // entirely right of the view (world x -50..350)
+        { ...edge, from: 3, to: 4, a: { x: 1000, y: 0 }, b: { x: 1100, y: 0 } },
+        // entirely below the view (world y -25..275)
+        { ...edge, from: 5, to: 6, a: { x: 0, y: 1000 }, b: { x: 10, y: 1100 } },
+        { ...edge, from: 7, to: 8, a: { x: 0, y: 0 }, b: { x: 10, y: 10 } },
+      ],
+    });
+
+    expect(screen.connections.map((c) => c.from)).toEqual([7]);
+  });
+
+  it('projects a line edge with its weapon set', () => {
+    const edge = base.connections[0]!;
+    const screen = projected({
+      connections: [{ ...edge, a: { x: 0, y: 0 }, b: { x: 10, y: 10 }, weaponSet: 3, active: true }],
+    });
+
+    expect(screen.connections).toEqual([
+      { from: 1, to: 2, kind: 'line', a: { x: 100, y: 50 }, b: { x: 120, y: 70 }, active: true, weaponSet: 3 },
+    ]);
+  });
+
+  it('projects an arc edge: centre and radius by the viewport, angles untouched', () => {
+    const edge = base.connections[0]!;
+    const arc = { cx: 10, cy: 20, radius: 30, startAngle: 0.5, endAngle: 1.5, clockwise: true, orbit: 2 };
+    const screen = projected({
+      connections: [
+        { ...edge, kind: 'arc', a: { x: 0, y: 0 }, b: { x: 10, y: 10 }, arc, weaponSet: 1 },
+        { ...edge, from: 3, to: 4, kind: 'arc', a: { x: 0, y: 0 }, b: { x: 10, y: 10 }, arc },
+      ],
+    });
+
+    expect(screen.connections[0]).toEqual({
+      from: 1,
+      to: 2,
+      kind: 'arc',
+      a: { x: 100, y: 50 },
+      b: { x: 120, y: 70 },
+      active: false,
+      weaponSet: 1,
+      arc: { cx: 120, cy: 90, radius: 60, startAngle: 0.5, endAngle: 1.5, clockwise: true, orbit: 2 },
+    });
+    expect(screen.connections[1]).not.toHaveProperty('weaponSet');
+  });
+
+  it('draws an arc edge without arc data as a straight line', () => {
+    const edge = base.connections[0]!;
+    const screen = projected({ connections: [{ ...edge, kind: 'arc', a: { x: 0, y: 0 }, b: { x: 10, y: 10 } }] });
+
+    expect(screen.connections[0]).toMatchObject({ kind: 'line' });
+    expect(screen.connections[0]).not.toHaveProperty('arc');
+  });
+
+  it('drops a mastery effect that is outside the viewport', () => {
+    const screen = projected({
+      masteryEffects: [
+        { skill: 1, x: 0, y: 0, size: 380, patternKey: 'p', active: true },
+        { skill: 2, x: 50000, y: 0, size: 380, patternKey: 'p', active: false },
+      ],
+    });
+
+    expect(screen.masteryEffects.map((e) => e.skill)).toEqual([1]);
+  });
+});

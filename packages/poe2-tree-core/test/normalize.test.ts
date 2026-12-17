@@ -291,3 +291,173 @@ describe('ascendancy nodes', () => {
     expect(screen.nodes.some((n) => n.skill === 16)).toBe(false);
   });
 });
+
+/** An export with only the required fields, so every optional one falls back to its default. */
+function bare(over: Partial<GggTreeJson> = {}): GggTreeJson {
+  return { groups: {}, nodes: {}, classes: [], min_x: 0, min_y: 0, max_x: 0, max_y: 0, ...over };
+}
+
+describe('normalizeGggTree: tolerance for sparse exports', () => {
+  it('keys a node by its table key when it has no skill, and fills the missing fields', () => {
+    const data = normalizeGggTree(bare({ groups: { '2': { x: 10, y: 20 } }, nodes: { '5': {} } }), '0_5');
+
+    expect(data.groups[2]).toEqual({ x: 10, y: 20, orbits: [], nodes: [] });
+    expect(data.nodes[5]).toEqual({ skill: 5, group: -1, orbit: 0, orbitIndex: 0, x: 0, y: 0, connections: [], name: '', icon: '', stats: [] });
+    expect(data.jewelSlots).toEqual([]);
+  });
+
+  it('gives a class with no start node and no ascendancies the plain defaults', () => {
+    const raw = bare({ classes: [{ name: 'Witch', base_str: 7, base_dex: 7, base_int: 15 }] });
+    const witch = normalizeGggTree(raw, '0_5').classes[0]!;
+
+    expect(witch.startNode).toBe(-1);
+    expect(witch.ascendancies).toEqual([]);
+    expect(witch).not.toHaveProperty('overridePairs');
+  });
+
+  it('draws an edge straight when the table gives no centre for it', () => {
+    const raw = bare({
+      nodes: { '1': { skill: 1, out: [2] }, '2': { skill: 2 } },
+      edges: [{ from: 1, to: 2 }, { from: 1, to: 2, orbitX: 5 }],
+    });
+
+    expect(normalizeGggTree(raw, '0_5').nodes[1]?.connections).toEqual([{ id: 2 }]);
+  });
+});
+
+describe('normalizeGggTree: node details', () => {
+  const raw = bare({
+    nodes: {
+      '1': { skill: 1, isKeystone: true, flavourText: ['First line', 'Second line'], recipe: ['Ire', 'Guilt'] },
+      '2': { skill: 2, flavourText: 'One line' },
+      '3': { skill: 3, unlockConstraint: { ascendancy: 'Lich', nodes: [10, 11] } },
+      '4': { skill: 4, unlockConstraint: {} },
+      '5': { skill: 5, unlockConstraint: { nodes: [] } },
+    },
+  });
+  const nodes = normalizeGggTree(raw, '1_0').nodes;
+
+  it('keeps the keystone flag, the recipe and the flavour text, joining lines with a newline', () => {
+    expect(nodes[1]).toMatchObject({ isKeystone: true, flavourText: 'First line\nSecond line', recipe: ['Ire', 'Guilt'] });
+    expect(nodes[2]?.flavourText).toBe('One line');
+    expect(nodes[2]).not.toHaveProperty('recipe');
+    expect(nodes[2]).not.toHaveProperty('isKeystone');
+  });
+
+  it('turns an unlock constraint into the conditional flag with its ascendancy and nodes', () => {
+    expect(nodes[3]).toMatchObject({ conditional: true, unlockAscendancy: 'Lich', unlockNodes: [10, 11] });
+  });
+
+  it('leaves out the parts of an unlock constraint the export does not give', () => {
+    for (const skill of [4, 5]) {
+      expect(nodes[skill]).toHaveProperty('conditional', true);
+      expect(nodes[skill]).not.toHaveProperty('unlockAscendancy');
+      expect(nodes[skill]).not.toHaveProperty('unlockNodes');
+    }
+  });
+});
+
+describe('normalizeGggTree: class starts and ascendancy names', () => {
+  const raw = bare({
+    nodes: {
+      '10': { skill: 10, classStartIndex: [0, 7] },
+      '20': { skill: 20, classStartIndex: [0] },
+      '30': { skill: 30, ascendancyId: 'Ranger9' },
+      '31': { skill: 31, ascendancyId: 'Ranger1' },
+    },
+    classes: [{ name: 'Ranger', base_str: 7, base_dex: 15, base_int: 7, ascendancies: [{ id: 'Ranger1' }] }],
+  });
+  const data = normalizeGggTree(raw, '0_5');
+
+  it('names a start node after every class it serves, or by index when the class is unknown', () => {
+    expect(data.nodes[10]?.classesStart).toEqual(['Ranger', '7']);
+  });
+
+  it('gives a class the first start node that claims it', () => {
+    expect(data.classes[0]?.startNode).toBe(10);
+  });
+
+  it('shows the internal ascendancy id when it has no display name', () => {
+    expect(data.nodes[30]?.ascendancyName).toBe('Ranger9');
+    expect(data.nodes[31]?.ascendancyName).toBe('Ranger1');
+  });
+});
+
+describe('normalizeGggTree: ascendancies', () => {
+  const classes = [
+    {
+      name: 'Witch',
+      base_str: 7,
+      base_dex: 7,
+      base_int: 15,
+      ascendancies: [
+        { id: 'Witch3', name: 'Lich' },
+        // replaces an ascendancy the export names nowhere: the internal id stays
+        { id: 'Witch3b', name: 'Abyssal Lich', replaces: 'Witch3' },
+        { id: 'Witch4', name: 'Ghost', replaces: 'Witch9' },
+        { id: 'Witch5', name: 'Not released' },
+      ],
+    },
+  ];
+  const nodes = {
+    '1': { skill: 1, x: 100, y: 200, isAscendancyStart: true, ascendancyId: 'Witch3' },
+    '2': { skill: 2, x: 300, y: 400, isAscendancyStart: true, ascendancyId: 'Witch9' },
+  };
+  const witch = normalizeGggTree(bare({ classes, nodes }), '0_5').classes[0]!;
+
+  it('anchors a disc without offsets on its start node', () => {
+    expect(witch.ascendancies.find((a) => a.id === 'Lich')?.worldAnchor).toEqual({ x: 100, y: 200 });
+  });
+
+  it('plays a replacing ascendancy on the disc of the one it replaces', () => {
+    const abyssal = witch.ascendancies.find((a) => a.id === 'Abyssal Lich')!;
+
+    expect(abyssal.replaces).toBe('Lich');
+    expect(abyssal.worldAnchor).toEqual({ x: 100, y: 200 });
+  });
+
+  it('keeps the internal id of a replaced ascendancy that has no name', () => {
+    expect(witch.ascendancies.find((a) => a.id === 'Ghost')).toMatchObject({ replaces: 'Witch9', worldAnchor: { x: 300, y: 400 } });
+  });
+
+  it('drops an ascendancy that has no start node', () => {
+    expect(witch.ascendancies.map((a) => a.id)).toEqual(['Lich', 'Abyssal Lich', 'Ghost']);
+  });
+});
+
+describe('normalizeGggTree: attribute and variant picks', () => {
+  it('fills what a generic attribute override leaves out and sorts unknown names last', () => {
+    const raw = bare({
+      nodes: { '1': { skill: 1, isGenericAttribute: true } },
+      skillOverrides: {
+        '77': { id: 'generic_attribute_unnamed' },
+        '78': { id: 'generic_attribute_strength', skill: 78, name: 'Strength', icon: 'Art/str.png' },
+        '79': { skill: 79, name: 'Not an attribute' },
+      },
+    });
+
+    expect(normalizeGggTree(raw, '0_5').nodes[1]?.options).toEqual([
+      { id: 78, name: 'Strength', stats: [], icon: 'Art/str.png' },
+      { id: 77, name: '', stats: [], icon: '' },
+    ]);
+  });
+
+  it('builds the picks of a variant node from its effects, by table key when the node has no skill', () => {
+    const raw = bare({
+      nodes: {
+        '9': {
+          isMultipleChoiceVariant: true,
+          variantEffects: [{ effect: '900', stats: ['+1 to level'] }, { effect: 901 }],
+        },
+        '8': { skill: 8, isMultipleChoiceVariant: true },
+      },
+    });
+    const nodes = normalizeGggTree(raw, '1_0').nodes;
+
+    expect(nodes[9]?.options).toEqual([
+      { id: 900, name: '', stats: ['+1 to level'], icon: '' },
+      { id: 901, name: '', stats: [], icon: '' },
+    ]);
+    expect(nodes[8]).not.toHaveProperty('options');
+  });
+});

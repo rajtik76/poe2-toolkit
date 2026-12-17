@@ -17,6 +17,22 @@ function node(partial: Partial<TreeNode> & { skill: number }): TreeNode {
   };
 }
 
+describe('class start nodes', () => {
+  it('classifies a node that starts a class and gives it a normal icon under a hair-thin frame', () => {
+    const n = node({ skill: 1, classesStart: ['Ranger'] });
+
+    expect(classifyNode(n)).toBe('classStart');
+    expect(nodeTargetSize(n)).toEqual({ icon: 37, overlay: 1, effect: 0 });
+  });
+
+  it('treats an empty list of classes as a plain node', () => {
+    const n = node({ skill: 1, classesStart: [] });
+
+    expect(classifyNode(n)).toBe('normal');
+    expect(nodeTargetSize(n)).toEqual({ icon: 37, overlay: 54, effect: 0 });
+  });
+});
+
 describe('classifyNode + nodeTargetSize', () => {
   it('sizes a plain node', () => {
     const n = node({ skill: 1 });
@@ -104,6 +120,82 @@ describe('placeConnection', () => {
       nodes: { ...data.nodes, 2: { ...data.nodes[2]!, orbit: 2 } },
     };
     expect(placeConnection(mixed, 1, 2).kind).toBe('line');
+  });
+});
+
+describe('placeConnection: which way an arc turns', () => {
+  /** Two nodes on a circle of radius 100 around the origin, at the given angles (y down, as in world space). */
+  function onCircle(angleA: number, angleB: number): TreeData {
+    const at = (skill: number, angle: number) => ({
+      ...arcData().nodes[1]!,
+      skill,
+      x: 100 * Math.cos(angle),
+      y: 100 * Math.sin(angle),
+    });
+
+    return { ...arcData(), nodes: { 1: at(1, angleA), 2: at(2, angleB) } };
+  }
+
+  const origin = { x: 0, y: 0 };
+
+  it('turns clockwise when the short way runs toward smaller angles', () => {
+    expect(placeConnection(onCircle(1, 0), 1, 2, origin).arc?.clockwise).toBe(true);
+    expect(placeConnection(onCircle(0, 1), 1, 2, origin).arc?.clockwise).toBe(false);
+  });
+
+  it('takes the short way across the seam at 180 degrees, in either direction', () => {
+    // 3 rad to -3 rad is 0.28 rad onward through 180 degrees, not 6 rad back.
+    expect(placeConnection(onCircle(3, -3), 1, 2, origin).arc?.clockwise).toBe(false);
+    expect(placeConnection(onCircle(-3, 3), 1, 2, origin).arc?.clockwise).toBe(true);
+  });
+
+  it('draws a straight line when the arc centre sits on the first node', () => {
+    const data = arcData();
+
+    expect(placeConnection(data, 1, 2, { x: 0, y: -82 }).kind).toBe('line');
+  });
+});
+
+describe('buildScene: weapon sets and effects', () => {
+  const data = arcData();
+
+  it('tints an allocated node and an edge inside one weapon set, and leaves the rest basic', () => {
+    const scene = buildScene(data, { allocation: { classId: 0, allocated: [1, 2, 3], weaponSets: { 1: 1, 2: 1, 3: 2 } } });
+    const edge = (from: number, to: number) => scene.connections.find((c) => c.from === from && c.to === to)!;
+
+    expect(scene.nodes.map((n) => n.weaponSet)).toEqual([1, 1, 2]);
+    expect(edge(1, 2)).toMatchObject({ active: true, weaponSet: 1 });
+    // An edge bridging the two sets is active in neither.
+    expect(edge(2, 3).active).toBe(false);
+    expect(edge(2, 3)).not.toHaveProperty('weaponSet');
+  });
+
+  it('tints an edge between a set node and a shared node with the set, whichever end is shared', () => {
+    const fromSet = buildScene(data, { allocation: { classId: 0, allocated: [1, 2], weaponSets: { 1: 3 } } });
+    const toSet = buildScene(data, { allocation: { classId: 0, allocated: [1, 2], weaponSets: { 2: 3 } } });
+
+    expect(fromSet.connections[0]).toMatchObject({ from: 1, to: 2, active: true, weaponSet: 3 });
+    expect(toSet.connections[0]).toMatchObject({ from: 1, to: 2, active: true, weaponSet: 3 });
+  });
+
+  it('keeps a node unallocated in its set out of the set, and an edge to it inactive', () => {
+    const scene = buildScene(data, { allocation: { classId: 0, allocated: [1], weaponSets: { 1: 2, 2: 2 } } });
+
+    expect(scene.nodes.map((n) => n.weaponSet)).toEqual([2, undefined, undefined]);
+    expect(scene.connections[0]).toMatchObject({ from: 1, to: 2, active: false });
+    expect(scene.connections[0]).not.toHaveProperty('weaponSet');
+  });
+
+  it('sizes a notable effect by its own size, not the icon', () => {
+    const notable: TreeData = {
+      ...data,
+      nodes: { ...data.nodes, 1: { ...data.nodes[1]!, isNotable: true, activeEffectImage: 'Art/NotablePattern' } },
+    };
+    const scene = buildScene(notable);
+
+    // icon 54 * 2 for the sprite, effect 380 * 2 for the pattern behind it.
+    expect(scene.nodes.find((n) => n.skill === 1)?.iconSize).toBe(108);
+    expect(scene.masteryEffects[0]).toMatchObject({ skill: 1, size: 760, patternKey: 'Art/NotablePattern' });
   });
 });
 
