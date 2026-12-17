@@ -122,7 +122,7 @@ const BACKGROUND = art('InventoryPanel/InventoryPanelUpperBackground');
  * What no data places, measured on the game's panel: its art matched against a screenshot of the game at 3440x1440
  * (0.9 of the reference), each piece at its least difference, to a pixel. `layoutOffset` is where the layout table's
  * coordinates fall on the art (they count from a panel origin 1 px right of and 74 px above it); the rest are boxes on
- * the art. The mana flask's is the life flask's mirrored about the panel's middle, which its frame's art matches.
+ * the art. Each frame is matched on its border alone, where an item covers its inside.
  * The flasks and the charms are centred on the inside of their frame's border (`flaskInside`, `charmsInside`, found
  * in the frames' art), as the game's flasks are on the screenshot.
  * `sockets` from the sockets of a crossbow, a body armour and a helmet: the ring sprite drawn at its size, one cell from
@@ -131,8 +131,8 @@ const BACKGROUND = art('InventoryPanel/InventoryPanelUpperBackground');
 export const MEASURED = {
   layoutOffset: { x: 1, y: -74 },
   lifeFlask: { x: 232, y: 577, width: 128, height: 176 },
-  manaFlask: { x: 619, y: 577, width: 128, height: 176 },
-  charms: { x: 361, y: 613, width: 256, height: 96 },
+  manaFlask: { x: 617, y: 577, width: 128, height: 176 },
+  charms: { x: 361, y: 616, width: 256, height: 96 },
   // The inside of a frame's border in its art, where the slot sits: the art has an ornament on one side and a
   // transparent margin on the other, so its middle is not the frame's. The same in both flask frames.
   flaskInside: { x: 22, y: 7, width: 76, height: 152 },

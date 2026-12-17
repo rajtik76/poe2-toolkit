@@ -88,17 +88,17 @@ describe('buildPaperdoll', () => {
       cells: { width: 1, height: 2 },
       source: 'measured',
     });
-    expect(slot('ManaFlask')).toMatchObject({ itemClasses: ['ManaFlask'], x: 640, y: 582 });
+    expect(slot('ManaFlask')).toMatchObject({ itemClasses: ['ManaFlask'], x: 638, y: 582 });
     expect(['Charm1', 'Charm2', 'Charm3'].map((id) => [slot(id).x, slot(id).y, slot(id).itemClasses])).toEqual([
-      [367, 618, ['UtilityFlask']],
-      [445, 618, ['UtilityFlask']],
-      [523, 618, ['UtilityFlask']],
+      [367, 621, ['UtilityFlask']],
+      [445, 621, ['UtilityFlask']],
+      [523, 621, ['UtilityFlask']],
     ]);
     expect(slot('Charm1').locked?.image).toBe(`${UI}InventoryPanel/InventoryPanelCharmBlocker.dds`);
     expect(data.pieces.map(({ id, x, y, width, height }) => [id, x, y, width, height])).toEqual([
       ['LifeFlask', 232, 577, 128, 176],
-      ['ManaFlask', 619, 577, 128, 176],
-      ['Charms', 361, 613, 256, 96],
+      ['ManaFlask', 617, 577, 128, 176],
+      ['Charms', 361, 616, 256, 96],
     ]);
     expect(data.pieces[0]!.image4k).toBe(`${UI}InventoryPanel/4K/InventoryPanelPotionLifeLeft.dds`);
   });

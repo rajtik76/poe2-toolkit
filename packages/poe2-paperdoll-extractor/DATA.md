@@ -101,8 +101,8 @@ place on the art is its place on the screenshot less that, over 0.9:
 |---|---|---|
 | the layout table's slots | the table's x + 1, its y - 74 (Helm1: 407, 136 on the table, 408, 62 on the art) | the ten frames' centres, within 1.5 px |
 | life flask's frame | 232, 577 | sharp |
-| mana flask's frame | 619, 577 | the life flask's mirrored about the panel's middle (489.5); the match agrees on x |
-| the charms' frame | 361, 613 | centred on the panel, as the screenshot shows |
+| mana flask's frame | 617, 577 | sharp, on its border alone; not the life flask's mirrored about the panel's middle (619), 2 px off |
+| the charms' frame | 361, 616 | sharp, on its border alone |
 | set tabs over the weapon | 131 and 179, 48 | sharp; each tab's art has a transparent edge with its shadow, so the two 56 px boxes overlap by 8 px where the drawn tabs do not |
 | set tabs over the off hand | 743 and 790, 48 | sharp |
 | other set's small slots | 8 and 867, 73 | sharp; not mirrored, as the art is not |
@@ -118,8 +118,9 @@ inside dark):
 | `InventoryPanelPotionLifeLeft`, `...ManaRight` | 128 x 176 | 22, 7, 76 x 152 | 60, 83 (the art's is 64, 88) |
 | `InventoryPanelCharmSlots3x1` | 256 x 96 | 7, 7, 232 x 74 | 123, 44 (the art's is 128, 48) |
 
-The life flask's middle falls at 292 on the panel, where the game's flask is
-on the screenshot (292); the mana flask's at 679 (the screenshot's 677).
+The flasks' art matched on the screenshot (an Ultimate Life Flask and
+Lavianga's Spirits, each at its 1 x 2 cells) sits at 253.3, 582.2 and 637.8,
+582.2: the slots are at 253, 582 and 638, 582.
 
 ### Sockets
 
