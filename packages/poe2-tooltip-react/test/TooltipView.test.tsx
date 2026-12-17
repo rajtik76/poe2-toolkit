@@ -732,3 +732,31 @@ describe('TooltipText', () => {
     expect(q('.poe2-tooltip__popup .poe2-tooltip__title').textContent).toBe('Chaos Bolt');
   });
 });
+
+describe('TooltipText with numbers', () => {
+  const draw = (numbers?: boolean) =>
+    act(() => root.render(<TooltipText lines={markupLines('+(10-14) to maximum [Hit|Hits]', 'magic', DATA)} data={DATA} artUrl={artUrl} {...(numbers !== undefined && { numbers })} />));
+  const spans = () => [...host.querySelectorAll('.poe2-tooltip__line > span')].map((span) => [span.textContent, (span as HTMLElement).style.color]);
+
+  it('leaves the line as the game writes it without the option', () => {
+    draw();
+
+    expect(q('.poe2-tooltip__line').textContent).toBe('+(10-14) to maximum Hits');
+  });
+
+  it("picks out the numbers, each coloured through its CSS variable over its line's colour", () => {
+    draw(true);
+
+    const magic = spanColour('magic', DATA);
+
+    expect(q('.poe2-tooltip__line').textContent).toBe('+(10—14) to maximum Hits');
+    expect(spans().slice(0, 4)).toEqual([
+      ['+', magic],
+      ['(10', `var(--poe2-tooltip-number-colour, ${magic})`],
+      ['—', `var(--poe2-tooltip-number-dash-colour, ${magic})`],
+      ['14)', `var(--poe2-tooltip-number-colour, ${magic})`],
+    ]);
+    // A linked word stays a link.
+    expect(q('.poe2-tooltip__keyword').textContent).toBe('Hits');
+  });
+});

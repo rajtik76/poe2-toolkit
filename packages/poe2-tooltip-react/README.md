@@ -211,6 +211,7 @@ const lines = mod.statsMarkup.flatMap((line) => markupLines(line, TOOLTIP_COLOUR
 | `data` | the colours the spans name, and the keyword popups a linked word opens |
 | `artUrl` | the URL of an inline image's PNG and of a popup's art, as for `TooltipView` |
 | `gemTooltip` | a linked gem's tooltip, as for `TooltipView` |
+| `numbers` | picks out the numbers (tooltip-core's `pickNumbers`, a range's dash an em dash), so they take their own colour: `--poe2-tooltip-number-colour` and `--poe2-tooltip-number-dash-colour`, each the line's colour until set. A reading aid, not the game's look |
 | `className` | added to the root's `poe2-tooltip-text` |
 
 ## Styling
@@ -243,6 +244,7 @@ from its own stylesheet, without a prop:
 | `--poe2-tooltip-edge-background` | `rgba(0, 0, 0, 0.6)`, the box of a label at a line's edge: "Prefix" at the left, a mod's tier at the right |
 | `--poe2-tooltip-border-outset` | `13px`, how far a gem tooltip's frame (its shadow) reaches past the tooltip |
 | `--poe2-tooltip-title-white-space` | `pre-line`: a name too long for the tooltip's width breaks onto a second line, each line centred; `nowrap` keeps it on one line, as the game does (its tooltip grows as wide as the name) |
+| `--poe2-tooltip-number-colour`, `--poe2-tooltip-number-dash-colour` | `TooltipText` with `numbers`: the colour of a number and of a range's dash. Unset, each its line's colour, so the line reads as the game's but for the dash |
 | `--poe2-tooltip-line-white-space` | `pre-line`: a line keeps the breaks of its text and wraps at the tooltip's width; `nowrap` keeps each on one line, for a list of mods in `TooltipText` |
 | `--poe2-tooltip-title-padding` | `1.5em`, the room between a header's title and its caps, so a short name never touches their ornament |
 | `--poe2-tooltip-underline-offset` | `0.16em`, how far a linked word's underline is below the letters: on the game's tooltips about a quarter of a capital's height below the baseline, further than a browser's own |

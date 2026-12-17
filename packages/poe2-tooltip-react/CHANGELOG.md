@@ -12,6 +12,10 @@ versions follow [Semantic Versioning](https://semver.org/).
   mods or a stat line beside a picker. Draws `markupLines`' output as a
   tooltip's body does, through the same CSS variables, with keyword and gem
   popups, and no frame, header or background.
+- `TooltipText`'s `numbers` (#68): its numbers picked out (tooltip-core's
+  `pickNumbers`), coloured through `--poe2-tooltip-number-colour` and
+  `--poe2-tooltip-number-dash-colour`, each its line's colour until an app sets
+  it. Needs the tooltip-core that exports `pickNumbers`.
 - `--poe2-tooltip-line-white-space` (#68): `nowrap` keeps each line on one
   line, for a list of mods. Unset, a line keeps its breaks and wraps as before.
 

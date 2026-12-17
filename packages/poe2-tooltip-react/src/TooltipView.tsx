@@ -12,10 +12,11 @@
  * `--poe2-tooltip-tab-line-height`, `--poe2-tooltip-tab-closed-opacity`, `--poe2-tooltip-popup-width`,
  * `--poe2-tooltip-panel-border`, `--poe2-tooltip-panel-stripe`, `--poe2-tooltip-border-outset`,
  * `--poe2-tooltip-underline-offset`, `--poe2-tooltip-underline-thickness`, `--poe2-tooltip-title-padding`,
- * `--poe2-tooltip-title-white-space`, `--poe2-tooltip-line-white-space`.
+ * `--poe2-tooltip-title-white-space`, `--poe2-tooltip-line-white-space`, and TooltipText's `--poe2-tooltip-number-colour`,
+ * `--poe2-tooltip-number-dash-colour`.
  */
 
-import { buildTooltip } from '@poe2-toolkit/tooltip-core';
+import { buildTooltip, pickNumbers } from '@poe2-toolkit/tooltip-core';
 import type { AnointmentItem, GemLink, Line, SectionStyle, Span, Tooltip, TooltipData, TooltipPanel, TooltipTab } from '@poe2-toolkit/tooltip-core';
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, FocusEvent, ReactNode } from 'react';
@@ -137,7 +138,31 @@ export interface TooltipTextProps {
   artUrl: (sprite: string) => string;
   /** A linked gem's tooltip, as for `TooltipView`. */
   gemTooltip?: (gem: GemLink) => GemPopup | null;
+  /**
+   * Picks out the numbers (tooltip-core's `pickNumbers`, a range's dash drawn as an em dash) so an app colours them apart:
+   * `--poe2-tooltip-number-colour` and `--poe2-tooltip-number-dash-colour`, each the colour of its line until set. A
+   * reading aid of the app's, not the game's: the game draws a mod's numbers in its line's colour.
+   */
+  numbers?: boolean;
   className?: string;
+}
+
+/** The colours `pickNumbers` is given, then each made the CSS variable over the colour of the span it came from. */
+const NUMBER = '\u0000number';
+const NUMBER_DASH = '\u0000dash';
+
+function withNumbers(line: Line, data: TooltipData): Line {
+  return line.flatMap((span) => {
+    const own = spanColour(span.colour, data);
+
+    return pickNumbers([span], { value: NUMBER, dash: NUMBER_DASH }).map((part) =>
+      part.colour === NUMBER
+        ? { ...part, colour: `var(--poe2-tooltip-number-colour, ${own})` }
+        : part.colour === NUMBER_DASH
+          ? { ...part, colour: `var(--poe2-tooltip-number-dash-colour, ${own})` }
+          : part,
+    );
+  });
 }
 
 /**
@@ -146,13 +171,14 @@ export interface TooltipTextProps {
  * background: each span in its colour, a linked word underlined and its popup open while the pointer or the focus is on
  * it.
  */
-export function TooltipText({ lines, data, artUrl, gemTooltip, className }: TooltipTextProps) {
+export function TooltipText({ lines, data, artUrl, gemTooltip, numbers = false, className }: TooltipTextProps) {
   const inherited = useContext(GemTooltips);
+  const shown = numbers ? lines.map((line) => withNumbers(line, data)) : lines;
 
   return (
     <GemTooltips.Provider value={gemTooltip ?? inherited}>
       <div className={className ? `poe2-tooltip-text ${className}` : 'poe2-tooltip-text'} style={TEXT}>
-        {lines.map((line, index) => (
+        {shown.map((line, index) => (
           <LineView key={index} line={line} data={data} artUrl={artUrl} />
         ))}
       </div>
