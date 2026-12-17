@@ -15,6 +15,7 @@ versions follow [Semantic Versioning](https://semver.org/).
   (rune-extractor's `socketArt`), the weapon set shown in the big slots and
   the other set's items in the small ones, the tabs' art for the set shown,
   and the charm slots the belt opens. `slotTakes` says whether a slot takes
-  an item (its `inventoryType`, a one-hand weapon in the off hand too),
+  an item (its `inventoryType`, a one-hand weapon but a spear in the off
+  hand too),
   `charmSlots` how many charm slots a belt opens ("Has (1-3) Charm Slots" as
   rolled, at the top of its range where no roll is given).

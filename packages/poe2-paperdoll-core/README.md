@@ -51,10 +51,10 @@ const belt = { ...newItem(data, 'Rawhide Belt', 'rare'), implicits: [{ id: 'Belt
 
 const scene = buildScene(data, { BodyArmour1: armour, Belt1: belt });
 
-const body = scene.slots.find((slot) => slot.id === 'BodyArmour1');
-console.log(body.item.image, body.item.x, body.item.y, body.item.width, body.item.height);
+const body = scene.slots.find((slot) => slot.id === 'BodyArmour1')!.item!;
+console.log(body.image, body.x, body.y, body.width, body.height);
 // Art/2DItems/Armours/BodyArmours/Basetypes/BodyStr08.dds 408 238 156 234
-console.log(body.item.sockets.map((each) => [each.x, each.y, each.augment, each.art]));
+console.log(body.sockets.map((each) => [each.x, each.y, each.augment, each.art]));
 // [ [ 414, 319, 'Iron Rune', 'Art/2DArt/UIImages/InGame/RuneSocketFilled' ],
 //   [ 492, 319, 'Lesser Desert Rune', 'Art/2DArt/UIImages/InGame/RuneSocketFilled' ] ]
 console.log(scene.slots.filter((slot) => slot.locked).map((slot) => slot.id)); // [ 'Charm3' ]
@@ -75,7 +75,8 @@ wears, each under the id of its slot (`Helm1`, `BodyArmour1`, `Weapon1`,
   first, `{ image, image4k }` DDS paths.
 - **`slots`**: each slot as drawn, the weapon slots of the set shown only. A
   slot's **`item`** is the item's art, `image` (item-extractor's `icon`, a
-  unique's own) at its base's size in cells, centred in the slot, and its
+  unique's own) at its base's size in cells, centred in the slot (made
+  smaller to fit a slot it is bigger than, its sockets with it), and its
   **`sockets`** over it: one row, each socket a box with the empty socket's
   `ring` (a UIImages sprite, drawn first), the `augment` in it by name or
   `null`, and the `art` drawn over the ring, the augment's `socketArt`
@@ -102,9 +103,12 @@ centre 2 px left of the art's and 5 px above it (paperdoll-extractor's
 `inventoryType` against the item's base's (item-extractor's, from the base's
 template), the item class where the slot names some (`LifeFlask`,
 `ManaFlask`, `UtilityFlask` for a charm), and in an off hand slot also a
-one-hand weapon (its item class's `ONE_HAND` flag): two daggers, two wands. A
-unique goes where its base goes. What a build may hold together (a quiver
-with a bow, a shield beside a two-hand weapon) is not checked.
+one-hand weapon (its item class's `ONE_HAND` flag: a dagger, a claw, a
+one-hand sword, axe or mace, a flail, a sceptre, a wand), but a spear, which
+Path of Building keeps out of the off hand and the game's data does not say.
+A unique goes where its base goes. What the main hand allows beside it is not
+checked: a quiver with a bow, a wand beside a bow by a passive, a shield
+beside a two-hand weapon.
 
 ## Charm slots
 
@@ -112,8 +116,8 @@ with a bow, a shield beside a two-hand weapon) is not checked.
 `local_charm_slots` of its base's implicits ("Has (1-3) Charm Slots") and of
 its explicits. A roll is the item's own (`implicits` and `explicits` of the
 `ItemInstance`, one value per roll); an implicit without a value given counts
-at the top of its range. No belt opens none. The scene locks the charm slots
-past the count.
+at the top of its range. No belt opens none. The scene counts the item in
+`Belt1` only when it is a belt, and locks the charm slots past the count.
 
 ## What it reads of the data
 

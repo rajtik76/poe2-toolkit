@@ -44,9 +44,15 @@ function layoutSlot(data: PaperdollCoreData, slotId: string): DollLayoutSlot | u
   return data.layout.slots.find((slot) => slot.id === slotId);
 }
 
+/**
+ * A one-hand weapon class no off hand takes, beside any main hand: Path of Building's rule (`IsItemValidForSlot`), which
+ * the game's data does not hold. The class has the `ONE_HAND` flag as the others do.
+ */
+const NO_OFF_HAND_CLASSES: readonly string[] = ['Spear'];
+
 /** Whether a slot takes a base: its `inventoryType` (and item class, for a flask or a charm), or a one-hand weapon in the off hand. */
 function fits(slot: DollLayoutSlot, base: DollItem): boolean {
-  if (slot.inventoryType === 'Offhand' && base.classFlags?.includes('ONE_HAND') === true) {
+  if (slot.inventoryType === 'Offhand' && base.classFlags?.includes('ONE_HAND') === true && !NO_OFF_HAND_CLASSES.includes(base.itemClass ?? '')) {
     return true;
   }
 
@@ -56,8 +62,8 @@ function fits(slot: DollLayoutSlot, base: DollItem): boolean {
 /**
  * Whether the slot takes the item, by the slot's `inventoryType` against the item's base's (item-extractor's, from its
  * template), the item class where the slot names some (a life flask, a charm), and a one-hand weapon (its class's
- * `ONE_HAND` flag) in an off hand slot too. A unique goes where its base goes. `false` for a slot or an item the data
- * does not have.
+ * `ONE_HAND` flag) in an off hand slot too, but a spear. Whether the main hand allows it (a wand only beside a bow, by a
+ * passive) is not checked. A unique goes where its base goes. `false` for a slot or an item the data does not have.
  */
 export function slotTakes(data: PaperdollCoreData, slotId: string, item: ItemInstance): boolean {
   const slot = layoutSlot(data, slotId);
@@ -99,10 +105,11 @@ function centred(frame: DollBox, width: number, height: number): DollBox {
 }
 
 /** The item's sockets in a row over its art, as the game draws them. */
-function sockets(data: PaperdollCoreData, art: DollBox, item: ItemInstance): SceneSocket[] {
-  const { ring, width, height, pitch, offset } = data.layout.sockets;
+function sockets(data: PaperdollCoreData, art: DollBox, item: ItemInstance, scale: number): SceneSocket[] {
+  const { ring, offset } = data.layout.sockets;
+  const [width, height, pitch] = [data.layout.sockets.width * scale, data.layout.sockets.height * scale, data.layout.sockets.pitch * scale];
   const middle = (item.sockets.length - 1) / 2;
-  const centre = { x: art.x + art.width / 2 + offset.x, y: art.y + art.height / 2 + offset.y };
+  const centre = { x: art.x + art.width / 2 + offset.x * scale, y: art.y + art.height / 2 + offset.y * scale };
 
   return item.sockets.map((augment, index) => ({
     x: centre.x + (index - middle) * pitch - width / 2,
@@ -115,7 +122,7 @@ function sockets(data: PaperdollCoreData, art: DollBox, item: ItemInstance): Sce
   }));
 }
 
-/** The item's art in a box: its size in cells, at the panel's scale, centred, made smaller to fit where it does not. */
+/** The item's art in a box: its size in cells, at the panel's scale, centred, made smaller to fit where it does not, its sockets with it. */
 function placed(data: PaperdollCoreData, resolved: Resolved, item: ItemInstance, frame: DollBox, withSockets: boolean): SceneItem {
   const { cell } = data.layout;
   const width = (resolved.base.width ?? 1) * cell;
@@ -123,7 +130,7 @@ function placed(data: PaperdollCoreData, resolved: Resolved, item: ItemInstance,
   const scale = Math.min(1, frame.width / width, frame.height / height);
   const art = centred(frame, width * scale, height * scale);
 
-  return { item, image: resolved.image, ...art, sockets: withSockets ? sockets(data, art, item) : [] };
+  return { item, image: resolved.image, ...art, sockets: withSockets ? sockets(data, art, item, scale) : [] };
 }
 
 /** The other weapon set's slot a small slot shows. */
@@ -138,7 +145,9 @@ function otherSetSlotId(side: 'weapon' | 'offhand', shown: 1 | 2): string {
  */
 export function buildScene(data: PaperdollCoreData, equipment: Equipment, weaponSet: 1 | 2 = 1): PaperdollScene {
   const { layout } = data;
-  const opened = charmSlots(data, equipment['Belt1']);
+  const belt = equipment['Belt1'];
+  const beltSlot = layoutSlot(data, 'Belt1');
+  const opened = belt !== undefined && beltSlot !== undefined && slotTakes(data, beltSlot.id, belt) ? charmSlots(data, belt) : 0;
   const charms = layout.slots.filter((slot) => slot.locked !== undefined).map((slot) => slot.id);
 
   const slots = layout.slots
@@ -163,7 +172,8 @@ export function buildScene(data: PaperdollCoreData, equipment: Equipment, weapon
       };
     });
 
-  const otherSetSlots = layout.otherSetSlots.map((small): SceneOtherSetSlot => {
+  const otherSetSlots = layout.otherSetSlots.map(({ side, x, y, width, height, image, image4k }): SceneOtherSetSlot => {
+    const small = { side, x, y, width, height, image, image4k };
     const slot = otherSetSlotId(small.side, weaponSet);
     const item = equipment[slot];
     const frame = layoutSlot(data, slot);

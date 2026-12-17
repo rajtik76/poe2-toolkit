@@ -56,6 +56,9 @@ const DATA: PaperdollCoreData = {
     Dagger: base('Weapon', 1, 3, { classFlags: ['ONE_HAND', 'WEAPON'], icon: 'Dagger.dds' }),
     Bow: base('Weapon', 2, 4, { classFlags: ['WEAPON'], icon: 'Bow.dds' }),
     Buckler: base('Offhand', 2, 2, { icon: 'Buckler.dds' }),
+    Spear: base('Weapon', 1, 4, { itemClass: 'Spear', classFlags: ['ONE_HAND', 'MELEE', 'WEAPON'] }),
+    // A helmet bigger than its slot: its art and sockets drawn at half size.
+    'Tall Hat': base('Helm', 2, 4),
     // A base with no size of its own, and one with no class flags: one cell, a slot of its type only.
     Odd: base('Weapon', null, null, { classFlags: null }),
     'Rawhide Belt': base('Belt', 2, 1, { implicits: ['FlaskLife', 'CharmSlots3', 'Gone'] }),
@@ -114,6 +117,17 @@ describe('buildScene', () => {
     expect(slotOf(scene.slots, 'Helm1').item).toMatchObject({ image: 'Crown.dds', width: 156, height: 156 });
   });
 
+  it('makes an item bigger than its slot smaller to fit, its sockets with it', () => {
+    const hat = slotOf(buildScene(DATA, { Helm1: item('Tall Hat', [null, null]) }).slots, 'Helm1').item!;
+
+    expect(hat).toMatchObject({ x: 447, y: 62, width: 78, height: 156 });
+    // Half the ring, half the pitch, half the offset: the row's centre (485, 137.5).
+    expect(hat.sockets.map(({ x, y, width, height }) => [x, y, width, height])).toEqual([
+      [450, 122, 31, 31],
+      [489, 122, 31, 31],
+    ]);
+  });
+
   it('draws an item of no size of its own in one cell', () => {
     expect(slotOf(buildScene(DATA, { Weapon1: item('Odd') }).slots, 'Weapon1').item).toMatchObject({ image: null, x: 141, y: 199, width: 78, height: 78 });
   });
@@ -158,6 +172,17 @@ describe('buildScene', () => {
     expect(offhand).toMatchObject({ slot: 'Offhand1', item: null });
   });
 
+  it('opens no charm slot for an item in the belt slot that is no belt', () => {
+    const scene = buildScene(DATA, { Belt1: item('Iron Hat'), Charm1: item('Thawing Charm') });
+
+    expect(slotOf(scene.slots, 'Belt1').problem).toBe('slot');
+    expect(slotOf(scene.slots, 'Charm1').problem).toBe('locked');
+  });
+
+  it('gives a small slot its own box and art only', () => {
+    expect(Object.keys(buildScene(DATA, {}).otherSetSlots[0]!).sort()).toEqual(['height', 'image', 'image4k', 'item', 'side', 'slot', 'width', 'x', 'y']);
+  });
+
   it('shows nothing in a small slot for an item the data does not have', () => {
     expect(buildScene(DATA, { Weapon2: item('Nothing') }).otherSetSlots[0]!.item).toBeNull();
   });
@@ -193,6 +218,9 @@ describe('slotTakes', () => {
     expect(slotTakes(DATA, 'Offhand1', item('Dagger'))).toBe(true);
     expect(slotTakes(DATA, 'Offhand1', item('Buckler'))).toBe(true);
     expect(slotTakes(DATA, 'Offhand1', item('Bow'))).toBe(false);
+    // A spear is a one-hand weapon no off hand takes.
+    expect(slotTakes(DATA, 'Offhand1', item('Spear'))).toBe(false);
+    expect(slotTakes(DATA, 'Weapon1', item('Spear'))).toBe(true);
     expect(slotTakes(DATA, 'LifeFlask', item('Life Flask'))).toBe(true);
     expect(slotTakes(DATA, 'LifeFlask', item('Mana Flask'))).toBe(false);
     // A flask of no class goes in no slot that names its classes.
