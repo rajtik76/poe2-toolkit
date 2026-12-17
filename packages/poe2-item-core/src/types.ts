@@ -1,0 +1,94 @@
+/**
+ * What item-core reads of the extractors' data, spelled out here so the package depends on none of them:
+ * item-extractor's `Item` and rune-extractor's `Rune` fit these shapes (a test keeps them so).
+ */
+
+/** The rarities an item can have, in the game's order. */
+export type ItemRarity = 'normal' | 'magic' | 'rare' | 'unique';
+
+/** A base, as item-extractor gives it under its name. */
+export interface CoreBase {
+  /** `ItemClasses.Id`: "Body Armour", "Crossbow". `null` for a base without a class. */
+  itemClass: string | null;
+  /** The class's `ItemClassFlags` by name: `WEAPON` for a martial weapon, `ARMOUR`, `JEWELLERY`. `null` on a unique. */
+  classFlags: readonly string[] | null;
+  /** The most augment sockets the base rolls. `null` on a unique. */
+  maxSockets: number | null;
+}
+
+/** How many augments of a kind an item may hold, as rune-extractor gives it. */
+export interface CoreAugmentLimit {
+  /** The limit's row: augments of a `shared` limit with the same id are counted together. */
+  id: string;
+  /** Whether the limit counts a kind of augment together ("1 Ancient Augment"), else the augment alone ("1"). */
+  shared: boolean;
+  count: number;
+  /** What the game writes after "Limited to": "1", "1 Ancient Augment". */
+  label: string;
+}
+
+/** An augment (a rune, a soul core, an idol), as rune-extractor gives it under its name. */
+export interface CoreAugment {
+  /** Each slot its effects name ("Martial Weapon", "Helmets") to the item classes it applies to. */
+  slotClasses: Readonly<Record<string, readonly string[]>>;
+  /** Each slot to the item class flag it needs (`WEAPON`, `ARMOUR`), `null` for a slot of its classes alone. */
+  slotFlags: Readonly<Record<string, string | null>>;
+  limit: CoreAugmentLimit | null;
+  /** Once socketed, it cannot be replaced. */
+  socketBound: boolean;
+  canSocketInUniqueItems: boolean;
+  canSocketInJewellery: boolean;
+  canSocketInCorruptedSanctified: boolean;
+}
+
+/** The data an item is read against: item-extractor's items and rune-extractor's augments, each by its name. */
+export interface ItemCoreData {
+  items: Readonly<Record<string, CoreBase>>;
+  augments: Readonly<Record<string, CoreAugment>>;
+}
+
+/** A mod on the item: mod-extractor's key and one value per roll. */
+export interface ItemMod {
+  id: string;
+  values: readonly number[];
+}
+
+/**
+ * An item as a player has it. A plain object: keep it, send it, store it as JSON. A unique is given by its base, as
+ * item-extractor has no base for a unique: `base` is the base's name, `unique` the unique's.
+ */
+export interface ItemInstance {
+  /** The base's name, a key of item-extractor's data. */
+  base: string;
+  /** A unique's name, for a unique on that base. */
+  unique?: string;
+  rarity: ItemRarity;
+  quality?: number;
+  corrupted?: boolean;
+  sanctified?: boolean;
+  explicits?: readonly ItemMod[];
+  /**
+   * The item's sockets, each empty (`null`) or holding an augment by its name, a key of rune-extractor's data. As many as
+   * the item has: the base's `maxSockets` for a dropped one, more for a unique with sockets of its own or a corrupted one.
+   */
+  sockets: readonly (string | null)[];
+}
+
+/** Why an augment does not go in a socket of an item. */
+export type SocketProblem =
+  /** The item has no such socket. */
+  | 'no-socket'
+  /** The data has no such base or augment. */
+  | 'unknown'
+  /** None of the augment's slots applies to the item. */
+  | 'slot'
+  /** The augment does not go in a unique. */
+  | 'unique'
+  /** The augment does not go in a ring, an amulet or a belt. */
+  | 'jewellery'
+  /** The augment does not go in a corrupted or a sanctified item. */
+  | 'corrupted'
+  /** The item holds as many augments of its limit as it may. */
+  | 'limit'
+  /** The socket holds a socket-bound augment, which cannot be replaced. */
+  | 'socket-bound';
