@@ -135,7 +135,12 @@ has it (`offHandRules`):
 | `arcaneArchery` | a bow | a wand |
 
 With a rule that leaves the off hand to something, no ghost, and the slot is
-not `blocked`. tree-core's `equipmentOptions(data, allocation)` gives the
+not `blocked`.
+
+Beside a one-hand weapon or an empty main hand, the off hand takes no quiver
+(a bow's only), and no one-hand weapon beside a wand or a sceptre: an item
+given for it is `blocked` too, as Path of Building's `IsItemValidForSlot`
+has it. tree-core's `equipmentOptions(data, allocation)` gives the
 rules (and `weaponSets`, `thirdRing`) from the allocated passives.
 
 The sockets' places are the game's, measured: the empty socket's sprite at its

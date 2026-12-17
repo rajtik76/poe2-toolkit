@@ -32,9 +32,14 @@ interface Resolved {
   image: string | null;
 }
 
+/** The entry of a name, own keys only: a name such as `toString` must not find the prototype. */
+function own<T>(record: Readonly<Record<string, T>>, name: string): T | undefined {
+  return Object.hasOwn(record, name) ? record[name] : undefined;
+}
+
 function resolve(data: PaperdollCoreData, item: ItemInstance): Resolved | null {
-  const base = data.items[item.base];
-  const unique = item.unique !== undefined ? data.items[item.unique] : undefined;
+  const base = own(data.items, item.base);
+  const unique = item.unique !== undefined ? own(data.items, item.unique) : undefined;
 
   if (base === undefined || (item.unique !== undefined && unique === undefined)) {
     return null;
@@ -101,6 +106,21 @@ function leavesOffHand(main: DollItem, rules: readonly OffHandRule[]): boolean {
   );
 }
 
+/** The main hands beside which no one-hand weapon goes in the off hand (Path of Building's `IsItemValidForSlot`). */
+const NO_WEAPON_BESIDE: readonly string[] = ['Wand', 'Sceptre'];
+
+/**
+ * Whether an off hand may hold `off` beside a one-hand main hand or none, as Path of Building's `IsItemValidForSlot`
+ * allows it: no quiver (a bow's only), and no one-hand weapon beside a wand or a sceptre.
+ */
+function allowedBesideOneHand(main: DollItem | null, off: DollItem): boolean {
+  if (classOf(off) === 'Quiver') {
+    return false;
+  }
+
+  return !(off.inventoryType === 'Weapon' && main !== null && NO_WEAPON_BESIDE.includes(classOf(main)));
+}
+
 /** Whether an off hand may hold `off` beside a two-handed main hand, as Path of Building's `CalcSetup` allows it. */
 function allowedBeside(main: DollItem, off: DollItem, offItem: ItemInstance, rules: readonly OffHandRule[]): boolean {
   const [kind, other] = [classOf(main), classOf(off)];
@@ -116,7 +136,7 @@ function allowedBeside(main: DollItem, off: DollItem, offItem: ItemInstance, rul
 
 /** The value of each roll of a mod the item has, as rolled where given, else at the top of its range. */
 function charmSlotsOf(data: PaperdollCoreData, id: string, values: readonly number[] | undefined): number {
-  const rolls = data.mods[id]?.rolls ?? [];
+  const rolls = own(data.mods, id)?.rolls ?? [];
 
   return rolls.reduce((sum, roll, index) => (roll.stat === CHARM_SLOTS_STAT ? sum + (values?.[index] ?? roll.max) : sum), 0);
 }
@@ -193,8 +213,11 @@ function mainHand(data: PaperdollCoreData, equipment: Equipment, set: number, ru
   return item !== undefined && resolved !== null && fits(slot!, resolved.base, rules) ? { resolved, item } : null;
 }
 
-/** What an off hand slot shows beside a two-handed main hand: whether its item is blocked, and the weapon's ghost. */
-function besideTwoHanded(
+/**
+ * What an off hand slot shows beside its main hand: whether its item is blocked (by a two-handed weapon, or a quiver or a
+ * one-hand weapon where the main hand takes none), whether the slot takes nothing at all, and a two-handed weapon's ghost.
+ */
+function besideMainHand(
   data: PaperdollCoreData,
   main: MainHand | null,
   off: { item: ItemInstance | undefined; resolved: Resolved | null },
@@ -202,7 +225,9 @@ function besideTwoHanded(
   rules: readonly OffHandRule[],
 ): { blocked: boolean; slotBlocked: boolean; ghost: SceneItem | null } {
   if (main === null || main.resolved.base.twoHanded !== true) {
-    return { blocked: false, slotBlocked: false, ghost: null };
+    const blocked = off.item !== undefined && off.resolved !== null && !allowedBesideOneHand(main?.resolved.base ?? null, off.resolved.base);
+
+    return { blocked, slotBlocked: false, ghost: null };
   }
 
   const blocked = off.item !== undefined && off.resolved !== null && !allowedBeside(main.resolved.base, off.resolved.base, off.item, rules);
@@ -245,7 +270,7 @@ export function buildScene(data: PaperdollCoreData, equipment: Equipment, weapon
       const item = equipment[id];
       const resolved = item !== undefined ? resolve(data, item) : null;
       const beside = offHand(slot)
-        ? besideTwoHanded(data, mainHand(data, equipment, slot.weaponSet!, rules), { item, resolved }, slot, rules)
+        ? besideMainHand(data, mainHand(data, equipment, slot.weaponSet!, rules), { item, resolved }, slot, rules)
         : { blocked: false, slotBlocked: false, ghost: null };
       const problem: SlotProblem | null =
         item === undefined
@@ -285,7 +310,7 @@ export function buildScene(data: PaperdollCoreData, equipment: Equipment, weapon
       const resolved = item !== undefined ? resolve(data, item) : null;
       const beside =
         frame !== undefined && offHand(frame)
-          ? besideTwoHanded(data, mainHand(data, equipment, frame.weaponSet!, rules), { item, resolved }, inside ?? small, rules)
+          ? besideMainHand(data, mainHand(data, equipment, frame.weaponSet!, rules), { item, resolved }, inside ?? small, rules)
           : { blocked: false, slotBlocked: false, ghost: null };
       const shown = item !== undefined && resolved !== null && frame !== undefined && fits(frame, resolved.base, rules) && !beside.blocked;
 

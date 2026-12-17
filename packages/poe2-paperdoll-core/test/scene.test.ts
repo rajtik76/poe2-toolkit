@@ -287,6 +287,10 @@ describe('charmSlots', () => {
   it('opens none without a belt, or for one the data does not have', () => {
     expect(charmSlots(DATA, undefined)).toBe(0);
     expect(charmSlots(DATA, item('Nothing'))).toBe(0);
+    // A name of the prototype's is none, nor a mod of one.
+    expect(charmSlots(DATA, item('toString'))).toBe(0);
+    expect(charmSlots(DATA, item('Rawhide Belt', [], { explicits: [{ id: 'constructor', values: [1] }] }))).toBe(3);
+    expect(slotOf(buildScene(DATA, { Helm1: item('toString') }).slots, 'Helm1').problem).toBe('unknown');
   });
 });
 
@@ -347,6 +351,16 @@ describe('buildScene, a two-handed weapon', () => {
     expect(offhand({ Weapon1: item('Greatsword') }, ['giantsBlood'])).toMatchObject({ ghost: null, blocked: false });
     expect(offhand({ Weapon1: item('Greatsword'), Offhand1: item('Greatsword') }).problem).toBe('slot');
     expect(slotTakes(DATA, 'Offhand1', item('Greatsword'), ['giantsBlood'])).toBe(true);
+  });
+
+  it('keeps a quiver for a bow, and a one-hand weapon from beside a wand or a sceptre, as Path of Building does', () => {
+    expect(offhand({ Weapon1: item('Dagger'), Offhand1: item('Quiver') })).toMatchObject({ item: null, problem: 'blocked', blocked: false });
+    // An empty main hand takes no quiver either, but a shield.
+    expect(offhand({ Offhand1: item('Quiver') }).problem).toBe('blocked');
+    expect(offhand({ Offhand1: item('Buckler') }).problem).toBeNull();
+    expect(offhand({ Weapon1: item('Wand'), Offhand1: item('Dagger') }).problem).toBe('blocked');
+    expect(offhand({ Weapon1: item('Sceptre'), Offhand1: item('Focus') }).problem).toBeNull();
+    expect(offhand({ Weapon1: item('Dagger'), Offhand1: item('Dagger') }).problem).toBeNull();
   });
 
   it("does the same in the small slots of a set not shown", () => {
