@@ -245,6 +245,26 @@ renderBlock(index, mod.rolls.map((roll) => roll.stat), [174], { markup: true }).
 The values are the raw stat values, on the scale of `rolls`.
 `@poe2-toolkit/tooltip-core` renders an item's mods this way.
 
+### A mod's raw values from its tooltip
+
+A tooltip shows a value as its line's handlers make it: Life Regeneration is
+stored per minute and shown per second, a "reduced" line shows -10 as 10.
+`rawModValues(index, mod, shown, lines?)` in `/values` goes back: for each
+roll, the raw value of its range that its line shows as the number given,
+`null` where none does. Where two values show the same number, the mod's
+`lines` as the tooltip has them tell which ("10% reduced" from "10%
+increased"); else, or where a handler rounds, the lowest is taken.
+
+```ts
+import { statIndexOf } from '@poe2-toolkit/ggpk/stat-descriptions';
+import { rawModValues } from '@poe2-toolkit/mod-extractor/values';
+
+const index = statIndexOf(descriptions);
+
+rawModValues(index, data.LifeRegeneration2, [2.5]);
+// [150]: "2.5 Life Regeneration per second", 150 per minute
+```
+
 ## CLI: write the bundle to disk
 
 ```sh

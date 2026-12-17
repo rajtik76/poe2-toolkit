@@ -8,6 +8,12 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `rawModValues(index, mod, shown, lines?)` in `/values` (#64): a mod's raw
+  values from the numbers its lines show, each roll's range searched for the
+  value its line's handlers show as that number (per minute shown per second,
+  a "reduced" line's negated value, a rounded percentage). The mod's lines
+  tell apart values that show the same number. Needs `@poe2-toolkit/ggpk`
+  ^1.12.0 (`shownValues`).
 - `rollMods(item, mods, current, { rarity, itemLevel }, random)` and
   `rollValues(mod, random)` in `/rolls` (#63): an item's slots filled at
   random as the game rolls them, each mod picked among `addableMods` by its

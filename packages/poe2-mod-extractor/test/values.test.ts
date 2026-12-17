@@ -1,0 +1,54 @@
+import { buildStatIndex } from '@poe2-toolkit/ggpk/stat-descriptions';
+import { describe, expect, it } from 'vitest';
+
+import { rawModValues } from '../src/values';
+
+const index = buildStatIndex(
+  [
+    'description',
+    '\t1 life_regeneration_rate_per_minute',
+    '\t1',
+    '\t\t# "Regenerate {0} Life per second" per_minute_to_per_second 1',
+    'description',
+    '\t1 movement_speed_+%',
+    '\t2',
+    '\t\t1|# "{0}% increased Movement Speed"',
+    '\t\t#|-1 "{0}% reduced Movement Speed" negate 1',
+    'description',
+    '\t2 minimum_added_fire_damage maximum_added_fire_damage',
+    '\t1',
+    '\t\t# # "Adds {0} to {1} Fire Damage"',
+    'description',
+    '\t1 critical_strike_chance_+%',
+    '\t1',
+    '\t\t# "{0}% increased Critical Hit Chance" divide_by_one_hundred_0dp 1',
+  ].join('\n'),
+);
+
+const mod = (...rolls: [string, number, number][]) => ({ rolls: rolls.map(([stat, min, max]) => ({ stat, min, max })) });
+
+describe('rawModValues', () => {
+  it("finds each roll's raw value from the number its line shows, the line's handlers undone", () => {
+    // Stored per minute, shown per second.
+    expect(rawModValues(index, mod(['life_regeneration_rate_per_minute', 60, 600]), [1.5])).toEqual([90]);
+    // A "reduced" line shows a negative value as a positive number; its words tell which.
+    expect(rawModValues(index, mod(['movement_speed_+%', -20, 20]), [10], ['10% increased Movement Speed'])).toEqual([10]);
+    expect(rawModValues(index, mod(['movement_speed_+%', -20, 20]), [10], ['10% reduced Movement Speed'])).toEqual([-10]);
+    expect(rawModValues([index], mod(['movement_speed_+%', -20, -5]), [10])).toEqual([-10]);
+    // Without its words, or words of no such line, the lowest.
+    expect(rawModValues(index, mod(['movement_speed_+%', -20, 20]), [10], ['Something else'])).toEqual([-10]);
+    // Two rolls of one line.
+    expect(rawModValues(index, mod(['minimum_added_fire_damage', 1, 5], ['maximum_added_fire_damage', 6, 12]), [3, 9])).toEqual([3, 9]);
+  });
+
+  it('takes the lowest of the values a rounding handler shows alike', () => {
+    expect(rawModValues(index, mod(['critical_strike_chance_+%', 100, 3000]), [10])).toEqual([950]);
+  });
+
+  it('gives null for a roll with no number, or none its range shows so', () => {
+    expect(rawModValues(index, mod(['movement_speed_+%', 1, 20], ['nowhere', 1, 2]), [null, 1])).toEqual([null, null]);
+    expect(rawModValues(index, mod(['movement_speed_+%', 1, 20]), [25])).toEqual([null]);
+    // A range written high to low is searched all the same.
+    expect(rawModValues(index, mod(['movement_speed_+%', 20, 1]), [7])).toEqual([7]);
+  });
+});
