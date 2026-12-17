@@ -253,13 +253,21 @@ the extractor reads:
 | Component and field | Output | Notes |
 |---|---|---|
 | `Base { tag, remove_tag }` | `tags` | `remove_tag` drops one: a fishing rod is no `weapon` |
-| `Sockets { socket_info }` | `maxSockets` | `sockets:item level:weight` entries; `9999` never rolls. Armour `1:5:100`, body armour and two-hand weapons `1:5:100 2:5:100`, rings and amulets `0:1:1 1:9999:100 ...` |
+| `Sockets { socket_info }` | `maxSockets`, `socketCap` | `sockets:item level:weight` entries; `9999` never rolls. Armour `1:5:100`, body armour and two-hand weapons `1:5:100 2:5:100`, rings and amulets `0:1:1 1:9999:100 ...` |
 | `Mods { inventory_type }` | `inventoryType` | `Weapon`, `Offhand`, `Helm`, `BodyArmour`, `Gloves`, `Boots`, `Belt`, `Amulet`, `Ring`, `Flask`: `Inventories.Id` without its number |
 | `Mods { enable_rarity, disable_rarity }` | `rarities` | `Equipment` enables all four; `AbstractFlask` disables `rare` |
 | `Quality { max_quality }` | `maxQuality` | none on rings, amulets, belts, quivers |
 
 poe2db shows the same `Sockets.socket_info` on its base pages (`1:5:100` on a
 tower shield, a buckler, a focus and greaves).
+
+The hidden socket of jewellery that gains bonuses from socketed items as though
+it was other gear is in no template (a Grasping Ring's chain is any ring's, `0`
+sockets): its implicit (`BaseItemTypes.Implicit_Mods`, a row of `Mods`) names a
+`local_item_benefit_socketable_as_if_*` stat in `Mods.Stat1` to `Stat6`
+(`Stats.Id`), and such jewellery has one socket (poe2wiki, "Has 1 Augment Socket
+(Hidden)"). `socketCap` and `qualityCap` add what no table holds: the Exceptional
+base's socket, the corruption outcomes and the Vaal Infuser (see the README).
 
 Two blocks the extractor does not read: `Base { x_size, y_size }` repeats
 `BaseItemTypes.Width` and `Height`, and `Base { description_text }` names the

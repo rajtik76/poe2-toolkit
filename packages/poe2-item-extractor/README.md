@@ -97,9 +97,11 @@ Each value is an `Item`. A normal base and a unique:
   "modDomain": "Item",
   "tags": ["armour", "body_armour", "default", "str_armour", "vaal_basetype"],
   "maxSockets": 2,
+  "socketCap": 4,
   "inventoryType": "BodyArmour",
   "rarities": ["normal", "magic", "rare", "unique"],
   "maxQuality": 20,
+  "qualityCap": 30,
   "classFlags": ["ARMOUR"],
   "width": 2,
   "height": 3,
@@ -125,9 +127,11 @@ Each value is an `Item`. A normal base and a unique:
   "modDomain": null,
   "tags": [],
   "maxSockets": null,
+  "socketCap": null,
   "inventoryType": null,
   "rarities": null,
   "maxQuality": null,
+  "qualityCap": null,
   "classFlags": null,
   "width": null,
   "height": null,
@@ -214,8 +218,21 @@ Every field is present on every entry, but which ones carry a value follows from
   `Sockets { socket_info }`: 2 on body armour, two-hand weapons and staves, 1 on
   other armour (helmets, gloves, boots, shields, foci) and weapons, wands and
   sceptres, 0 on rings, amulets, belts, quivers, flasks and anything without
-  sockets. A skill gem's are its support gem sockets. A corruption can add one
-  more in the game; no data says so, so it is not counted. `null` on a unique.
+  sockets. Jewellery that "gains bonuses from Socketed Items as though it was"
+  other gear (Corona Amulet, Grasping Ring, Stalking Belt: an implicit with a
+  `local_item_benefit_socketable_as_if_*` stat) has its one hidden socket: 1.
+  It is the Artificer's Orb's limit. A skill gem's are its support gem sockets.
+  `null` on a unique.
+- **`socketCap` is the most sockets an item of the base can have**, by every
+  route the game has, never more than the cells it takes (`width` x `height`):
+  on a weapon (wands, staves and sceptres too) or armour (shields, foci),
+  `maxSockets`, one more for an Exceptional base, one more from corruption,
+  which ignores the limit; on any other base, `maxSockets`. A unique's own mods
+  can set more ("Has 3 Sockets"): `@poe2-toolkit/item-core` counts those. No
+  table holds the corruption outcomes; they are the poe2wiki's
+  ([Corrupted](https://www.poe2wiki.net/wiki/Corrupted),
+  [Augment socket](https://www.poe2wiki.net/wiki/Augment_socket)) and the
+  0.2.0g patch notes' (wands, staves and sceptres). `null` on a unique.
 - **`inventoryType` is the slot the base goes in**, its template's
   `Mods { inventory_type }`: `Weapon`, `Offhand` (shields, foci, quivers), `Helm`,
   `BodyArmour`, `Gloves`, `Boots`, `Belt`, `Amulet`, `Ring`, `Flask` (life and
@@ -230,6 +247,11 @@ Every field is present on every entry, but which ones carry a value follows from
 - **`maxQuality` is the most quality the base takes**, its template's
   `Quality { max_quality }`: 20 on weapons, armour, flasks and gems, `0` on rings,
   amulets, belts and quivers, which have no `Quality` at all. `null` on a unique.
+- **`qualityCap` is the most quality an item of the base can have**, by every
+  route the game has: 30 on a weapon or armour (the Vaal Infuser), 23 on a flask
+  or a charm (a Vaal Orb, ±10% up to 23%), else `maxQuality`. Mods that raise or
+  set the maximum come on top ("+20% to Maximum Quality"): item-core counts
+  those. `null` on a unique.
 - **`classFlags` are what the base's item class is**, its
   `ItemClasses.ItemClassFlags` by the names of the schema's enum (`ggpk`'s
   `ITEM_CLASS_FLAGS`): `WEAPON` (a martial weapon: bows, swords, crossbows,

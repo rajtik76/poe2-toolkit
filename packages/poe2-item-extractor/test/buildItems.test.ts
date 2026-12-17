@@ -51,6 +51,12 @@ const TABLES: Record<string, TableRow[]> = {
     { Name: '[DNT-UNUSED] Axe Chop', ItemClass: 0, ItemVisualIdentity: 0 },
     // An implicit mod that adds a tag ("Can roll Ring Modifiers"), and one past the Mods table.
     { Name: 'Grasping Mail', ItemClass: 3, ItemVisualIdentity: 9, Tags: [], Implicit_Mods: [2, 7] },
+    // Jewellery that gains bonuses from socketed items as though it was gloves, its one hidden socket; a ring without; a
+    // flask; a sword two cells big, its caps kept to them.
+    { Name: 'Grasping Ring', ItemClass: 11, ItemVisualIdentity: 0, Implicit_Mods: [3], InheritsFrom: 'Metadata/Items/Rings/AbstractRing', Width: 1, Height: 1 },
+    { Name: 'Iron Ring', ItemClass: 11, ItemVisualIdentity: 0, Implicit_Mods: [4], InheritsFrom: 'Metadata/Items/Rings/AbstractRing', Width: 1, Height: 1 },
+    { Name: 'Small Life Flask', ItemClass: 12, ItemVisualIdentity: 0, InheritsFrom: 'Metadata/Items/Flasks/AbstractLifeFlask', Width: 1, Height: 2 },
+    { Name: 'Stub Sword', ItemClass: 0, ItemVisualIdentity: 0, InheritsFrom: 'Metadata/Items/Weapons/TwoHandWeapons/TwoHandSwords/AbstractTwoHandSword', Width: 1, Height: 3 },
   ],
   // A class's category gives its label: linked (Two Hand Sword), plain (Helmet), empty (Jewel), past the table (One
   // Hand Sword) or none (the rest).
@@ -59,11 +65,19 @@ const TABLES: Record<string, TableRow[]> = {
     { Id: 'Two Hand Sword', ItemClassCategory: 0, ItemClassFlags: [2, 0, 99] }, { Id: 'One Hand Sword', ItemClassCategory: 9 },
     { Id: 'Jewel', ItemClassCategory: 2 }, { Id: 'Helmet', ItemClassCategory: 1 },
     { Id: 'Shield' }, { Id: 'Focus' }, { Id: 'Buckler' }, { Id: 'Bow' }, { Id: 'Crossbow' }, { Id: 'Sceptre' },
-    { Id: 'Active Skill Gem' },
+    { Id: 'Active Skill Gem' }, { Id: 'Ring' }, { Id: 'LifeFlask' },
   ],
   Tags: [{ Id: 'ezomyte_basetype' }, { Id: 'abyss_jewel' }, { Id: 'ring' }],
   ItemClassCategories: [{ Text: '[Sword|Two Hand Sword]' }, { Text: 'Helmet' }, { Text: '' }],
-  Mods: [{ Id: 'TwoHandSwordImplicit1' }, { Id: 'TwoHandSwordImplicit2' }, { Id: 'GraspingMailImplicit', Tags: [2] }],
+  Mods: [
+    { Id: 'TwoHandSwordImplicit1' },
+    { Id: 'TwoHandSwordImplicit2' },
+    { Id: 'GraspingMailImplicit', Tags: [2] },
+    { Id: 'RingImplicitGloveSocket', Stat1: 0 },
+    // A stat past the table: none.
+    { Id: 'RingImplicitLife', Stat1: 1, Stat2: 9 },
+  ],
+  Stats: [{ Id: 'local_item_benefit_socketable_as_if_gloves' }, { Id: 'base_maximum_life' }],
   ItemVisualIdentity: [
     { Id: 'Greatsword', DDSFile: 'Art/2DItems/Weapons/greatsword.dds' },
     { Id: 'Rapier', DDSFile: 'Art/2DItems/Weapons/rapier.dds' },
@@ -175,14 +189,36 @@ describe('buildItems', () => {
       modDomain: 'Item',
       tags: ['default', 'ezomyte_basetype', 'sword', 'two_hand_weapon', 'twohand', 'weapon'],
       maxSockets: 2,
+      // Two more: an Exceptional base's and corruption's.
+      socketCap: 4,
       inventoryType: 'Weapon',
       rarities: ['normal', 'magic', 'rare', 'unique'],
       maxQuality: 20,
+      // The Vaal Infuser's.
+      qualityCap: 30,
       classFlags: ['MELEE', 'WEAPON'],
       width: 2,
       height: 4,
       implicits: ['TwoHandSwordImplicit2', 'TwoHandSwordImplicit1'],
     });
+  });
+
+  it('gives jewellery socketable as other gear its hidden socket, and each base the most sockets and quality it can have', async () => {
+    const items = await buildItems(fakeSource());
+    const caps = (name: string) => {
+      const { maxSockets, socketCap, maxQuality, qualityCap } = items[name]!;
+
+      return { maxSockets, socketCap, maxQuality, qualityCap };
+    };
+
+    // The hidden socket, which neither an Exceptional base nor corruption adds to.
+    expect(caps('Grasping Ring')).toEqual({ maxSockets: 1, socketCap: 1, maxQuality: 0, qualityCap: 0 });
+    expect(caps('Iron Ring')).toEqual({ maxSockets: 0, socketCap: 0, maxQuality: 0, qualityCap: 0 });
+    // A Vaal Orb's quality on a flask, up to 23%.
+    expect(caps('Small Life Flask')).toEqual({ maxSockets: 0, socketCap: 0, maxQuality: 20, qualityCap: 23 });
+    // Never more sockets than cells; a base with no size counts one.
+    expect(caps('Stub Sword')).toMatchObject({ maxSockets: 2, socketCap: 3 });
+    expect(caps('Rapier')).toMatchObject({ maxSockets: 1, socketCap: 1, qualityCap: 30 });
   });
 
   it("takes from the base's template its sockets, its slot, its rarities and its quality", async () => {
@@ -425,9 +461,11 @@ describe('buildItems - uniques', () => {
       tags: [],
       // Nor a template: no sockets, slot, rarities, quality or size.
       maxSockets: null,
+      socketCap: null,
       inventoryType: null,
       rarities: null,
       maxQuality: null,
+      qualityCap: null,
       classFlags: null,
       width: null,
       height: null,

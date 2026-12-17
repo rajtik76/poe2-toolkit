@@ -37,6 +37,8 @@ function withoutNewer(item: ItemData[string]): object {
 
   delete older.tags;
   delete older.maxSockets;
+  delete older.socketCap;
+  delete older.qualityCap;
   delete older.inventoryType;
   delete older.rarities;
   delete older.maxQuality;
@@ -79,6 +81,29 @@ describe.skipIf(!available())('items 1:1 against the deployed golden', () => {
     expect(built['Wrapped Quarterstaff']).toMatchObject({ classLabel: 'Quarterstaff', classLabelMarkup: '[Quarterstaff]' });
     expect(built['Rusted Cuirass']).toMatchObject({ classLabel: 'Body Armour' });
     expect(Object.values(built).filter((item) => item.rarity === 'unique' && item.classLabel !== null)).toEqual([]);
+  });
+
+  it('gives jewellery socketable as other gear its hidden socket, and each base the most sockets and quality it can have', () => {
+    const caps = (name: string) => {
+      const { maxSockets, socketCap, maxQuality, qualityCap } = built[name]!;
+
+      return { maxSockets, socketCap, maxQuality, qualityCap };
+    };
+
+    expect(caps('Grasping Ring')).toEqual({ maxSockets: 1, socketCap: 1, maxQuality: 0, qualityCap: 0 });
+    expect(caps('Corona Amulet')).toMatchObject({ maxSockets: 1, socketCap: 1 });
+    expect(caps('Stalking Belt')).toMatchObject({ maxSockets: 1, socketCap: 1 });
+    expect(caps('Iron Ring')).toMatchObject({ maxSockets: 0, socketCap: 0 });
+    // Body armour 2 x 3: two, one more Exceptional, one more corrupted. A helmet 2 x 2: one and two more.
+    expect(caps('Vaal Cuirass')).toEqual({ maxSockets: 2, socketCap: 4, maxQuality: 20, qualityCap: 30 });
+    expect(caps('Rusted Greathelm')).toEqual({ maxSockets: 1, socketCap: 3, maxQuality: 20, qualityCap: 30 });
+    // Caster weapons take sockets from corruption too (0.2.0g).
+    expect(caps('Withered Wand')).toMatchObject({ maxSockets: 1, socketCap: 3, qualityCap: 30 });
+    expect(caps('Lesser Life Flask')).toEqual({ maxSockets: 0, socketCap: 0, maxQuality: 20, qualityCap: 23 });
+    // An item takes no more sockets than its cells; a gem's sockets are its supports', not an item's.
+    const gear = Object.values(built).filter((item) => item.socketCap !== null && item.itemClass !== null && !/Skill Gem$/.test(item.itemClass));
+
+    expect(gear.filter((item) => item.socketCap! > item.width! * item.height!).map((item) => item.itemClass)).toEqual([]);
   });
 
   it("gives every belt its charm slots, as the game shows them, where its data has none (Path of Building's rule)", () => {

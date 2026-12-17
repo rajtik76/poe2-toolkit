@@ -82,9 +82,24 @@ export interface Item {
   tags: string[];
   /**
    * The most augment sockets the base rolls, from its template's `Sockets { socket_info }`: 2 on body armour and
-   * two-hand weapons, 1 on other armour and weapons, 0 on jewellery. `null` on a unique, which has no base link.
+   * two-hand weapons, 1 on other armour and weapons, 0 on jewellery. Jewellery that gains bonuses from socketed items as
+   * though it was other gear (a Grasping Ring, as Gloves) has its one hidden socket: 1. The Artificer's Orb adds sockets
+   * up to it. `null` on a unique, which has no base link.
    */
   maxSockets: number | null;
+  /**
+   * The most sockets an item of the base can have by every route the game has, never more than the cells it takes
+   * (`width` x `height`): on a weapon (a wand, a staff, a sceptre too) or armour (a shield, a focus), `maxSockets`, one
+   * more for an Exceptional base and one more from corruption, which ignores the limit; on any other base, `maxSockets`.
+   * A unique's own mods can set more ("Has 3 Sockets"): item-core counts those. `null` on a unique.
+   */
+  socketCap: number | null;
+  /**
+   * The most quality an item of the base can have by every route the game has: 30 on a weapon or armour (the Vaal
+   * Infuser), 23 on a flask or a charm (a Vaal Orb's ±10%, up to 23%), else `maxQuality`. Mods that raise or set the
+   * maximum come on top: item-core counts those. `null` on a unique.
+   */
+  qualityCap: number | null;
   /**
    * The slot the base goes in, its template's `Mods { inventory_type }`, as `Inventories` names the slot less its number:
    * `Weapon`, `Offhand`, `Helm`, `BodyArmour`, `Gloves`, `Boots`, `Belt`, `Amulet`, `Ring`, `Flask` (flasks and charms
@@ -271,7 +286,60 @@ interface BaseItemTypeRow {
 
 interface ItemClassRow { Id?: string; ItemClassCategory?: number | null; ItemClassFlags?: number[] }
 interface ItemClassCategoryRow { Text?: string }
-interface ModRow { Id?: string; ModType?: number | null; Tags?: number[] }
+interface ModRow {
+  Id?: string;
+  ModType?: number | null;
+  Tags?: number[];
+  Stat1?: number | null;
+  Stat2?: number | null;
+  Stat3?: number | null;
+  Stat4?: number | null;
+  Stat5?: number | null;
+  Stat6?: number | null;
+}
+interface StatRow { Id?: string }
+
+/** The slots of weapons (martial and caster) and armour, where the Artificer's Orb, Exceptional bases and corruption add sockets. */
+const GEAR_SLOTS = new Set(['Weapon', 'Offhand', 'Helm', 'BodyArmour', 'Gloves', 'Boots']);
+
+/** A socket more on an Exceptional base, and one more from corruption, past the base's limit. */
+const EXCEPTIONAL_SOCKETS = 1;
+const CORRUPTED_SOCKETS = 1;
+
+/** The Vaal Infuser's quality on a weapon or armour, and a Vaal Orb's on a flask or a charm. */
+const INFUSED_QUALITY = 30;
+const CORRUPTED_FLASK_QUALITY = 23;
+
+/**
+ * A stat of jewellery that gains bonuses from socketed items as though it was other gear: such jewellery has one hidden
+ * socket (poe2wiki, "Augment socket": Corona Amulet, Grasping Ring, Stalking Belt, "Has 1 Augment Socket (Hidden)").
+ */
+const SOCKETABLE_AS_IF = /^local_item_benefit_socketable_as_if_/;
+
+/** The stats of a mod by `Stats.Id`. */
+function statsOf(mod: ModRow, Stats: StatRow[]): string[] {
+  return [mod.Stat1, mod.Stat2, mod.Stat3, mod.Stat4, mod.Stat5, mod.Stat6].flatMap((stat) => (stat != null && Stats[stat]?.Id ? [Stats[stat]!.Id!] : []));
+}
+
+/** The base's sockets and quality: its template's, the hidden socket of jewellery socketable as other gear, and their caps. */
+function socketsAndQuality(
+  base: BaseItemTypeRow,
+  template: ItemTemplate,
+  Mods: ModRow[],
+  Stats: StatRow[],
+): Pick<Item, 'maxSockets' | 'socketCap' | 'maxQuality' | 'qualityCap'> {
+  const hidden = (base.Implicit_Mods ?? []).some((index) => statsOf(Mods[index] ?? {}, Stats).some((stat) => SOCKETABLE_AS_IF.test(stat)));
+  const maxSockets = hidden ? Math.max(1, template.maxSockets) : template.maxSockets;
+  const gear = template.inventoryType !== null && GEAR_SLOTS.has(template.inventoryType) && template.maxSockets > 0;
+  const cells = (base.Width ?? 1) * (base.Height ?? 1);
+
+  return {
+    maxSockets,
+    socketCap: gear ? Math.min(cells, maxSockets + EXCEPTIONAL_SOCKETS + CORRUPTED_SOCKETS) : maxSockets,
+    maxQuality: template.maxQuality,
+    qualityCap: gear ? INFUSED_QUALITY : template.inventoryType === 'Flask' ? CORRUPTED_FLASK_QUALITY : template.maxQuality,
+  };
+}
 interface ModTypeRow { Name?: string }
 
 /**
@@ -423,6 +491,7 @@ export async function buildItems(source: GgpkSource): Promise<ItemData> {
   const Tags = (await source.table('Tags')) as TagRow[];
   const ItemClassCategories = (await source.table('ItemClassCategories')) as ItemClassCategoryRow[];
   const Mods = (await source.table('Mods')) as ModRow[];
+  const Stats = (await source.table('Stats')) as StatRow[];
   const ModType = (await source.table('ModType')) as ModTypeRow[];
 
   const reqByBaseIndex = new Map<number, AttributeRequirementRow>();
@@ -494,10 +563,9 @@ export async function buildItems(source: GgpkSource): Promise<ItemData> {
       flavourText: null,
       modDomain: modDomainName(base.ModDomain),
       tags: effectiveTags(base, template, Tags, Mods),
-      maxSockets: template.maxSockets,
+      ...socketsAndQuality(base, template, Mods, Stats),
       inventoryType: template.inventoryType,
       rarities: template.rarities,
-      maxQuality: template.maxQuality,
       classFlags: (itemClass?.ItemClassFlags ?? []).flatMap((flag) => itemClassFlag(flag) ?? []),
       width: base.Width ?? null,
       height: base.Height ?? null,
@@ -575,9 +643,11 @@ async function addUniques(
       modDomain: null,
       tags: [],
       maxSockets: null,
+      socketCap: null,
       inventoryType: null,
       rarities: null,
       maxQuality: null,
+      qualityCap: null,
       classFlags: null,
       width: null,
       height: null,

@@ -16,6 +16,15 @@ versions follow [Semantic Versioning](https://semver.org/).
   `Ring`, `Flask`, ...); `Item.rarities`, the rarities it can have (no rare
   flask or charm); `Item.maxQuality` (none on rings, amulets and belts). All
   four `null` on a unique.
+- `Item.socketCap` and `Item.qualityCap` (#64): the most sockets and quality
+  an item of the base can have by every route the game has. Sockets: never
+  more than its cells; on weapons and armour one more for an Exceptional base
+  and one more from corruption. Quality: 30 on weapons and armour (the Vaal
+  Infuser), 23 on flasks and charms (a Vaal Orb). `null` on a unique. Reads
+  `Mods.Stat1` to `Stat6`.
+- `Item.maxSockets` is 1 on jewellery that gains bonuses from socketed items
+  as though it was other gear (Corona Amulet, Grasping Ring, Stalking Belt):
+  its hidden socket (#64).
 - `Item.classFlags`: the base's `ItemClasses.ItemClassFlags` by name
   (`WEAPON` for a martial weapon, `ARMOUR`, `OFF_HAND`, ...), which says with
   rune-extractor's `slotFlags` which runes go in it. `null` on a unique.

@@ -71,7 +71,7 @@ export const GGPK_COLUMNS: readonly { name: string; columns: readonly string[] }
   { name: 'ItemInherentSkills', columns: ['BaseItemType', 'SkillsGranted'] },
   { name: 'ItemSpirit', columns: ['BaseItemType', 'SpiritGranted'] },
   { name: 'ItemVisualIdentity', columns: ['Id', 'DDSFile', 'AOFile'] },
-  { name: 'Mods', columns: ['Id', 'ModType', 'Tags'] },
+  { name: 'Mods', columns: ['Id', 'ModType', 'Tags', 'Stat1', 'Stat2', 'Stat3', 'Stat4', 'Stat5', 'Stat6'] },
   { name: 'ModType', columns: ['Name'] },
   { name: 'ShieldTypes', columns: ['BaseItemType', 'Block'] },
   { name: 'SkillGems', columns: ['BaseItemType', 'GemEffects', 'ItemExperienceType'] },
