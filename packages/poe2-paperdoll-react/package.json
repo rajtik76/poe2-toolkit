@@ -1,0 +1,64 @@
+{
+  "name": "@poe2-toolkit/paperdoll-react",
+  "version": "0.1.0",
+  "description": "React view of the Path of Exile 2 paper doll: draws paperdoll-core's scene, each item's art and its rune sockets, the weapon set tabs, with an item's and a socketed rune's tooltip through tooltip-react.",
+  "keywords": [
+    "path-of-exile",
+    "poe2",
+    "paper-doll",
+    "react",
+    "inventory"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rajtik76/poe2-toolkit.git",
+    "directory": "packages/poe2-paperdoll-react"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\"",
+    "build": "npm run clean && tsc -p tsconfig.build.json",
+    "prepack": "npm run build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@poe2-toolkit/paperdoll-core": "^0.1.0",
+    "@poe2-toolkit/tooltip-core": "^0.6.0",
+    "@poe2-toolkit/tooltip-react": "^0.4.0"
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "jsdom": "^31.0.1",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "typescript": "^5.7.0",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

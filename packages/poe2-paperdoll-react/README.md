@@ -1,0 +1,106 @@
+# @poe2-toolkit/paperdoll-react
+
+[![npm](https://img.shields.io/npm/v/@poe2-toolkit/paperdoll-react.svg)](https://www.npmjs.com/package/@poe2-toolkit/paperdoll-react)
+[![types included](https://img.shields.io/badge/types-included-blue.svg)](#)
+[![ESM only](https://img.shields.io/badge/module-ESM-f7df1e.svg)](#)
+[![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
+
+A React component that draws the **Path of Exile 2 paper doll** built by
+[`@poe2-toolkit/paperdoll-core`](../poe2-paperdoll-core): the equipment
+panel's art, each item's art in its slot, its rune sockets with the runes in
+them, the locked charm slots, the weapon set tabs and the other set's items in
+the small slots. An item's tooltip shows on its art and a socketed rune's on
+its socket, drawn by
+[`@poe2-toolkit/tooltip-react`](../poe2-tooltip-react).
+
+It draws and does nothing else: where everything sits is the scene's, what a
+tooltip says is `tooltip-core`'s.
+
+**Code only.** This package contains no game data or art. You supply the
+scene, the tooltips and the image URLs.
+
+## Install
+
+```sh
+npm install @poe2-toolkit/paperdoll-react @poe2-toolkit/paperdoll-core @poe2-toolkit/item-core @poe2-toolkit/tooltip-core
+```
+
+React 18+. ESM only. TypeScript types are included.
+
+## Usage
+
+```tsx
+import { iconFile } from '@poe2-toolkit/ggpk/icon-file'; // the browser-safe entry
+import { augmentSlots, newItem, socket } from '@poe2-toolkit/item-core';
+import { buildScene } from '@poe2-toolkit/paperdoll-core';
+import type { PaperdollCoreData } from '@poe2-toolkit/paperdoll-core';
+import { PaperdollView } from '@poe2-toolkit/paperdoll-react';
+import type { PaperdollTarget } from '@poe2-toolkit/paperdoll-react';
+import { buildTooltip, itemInstanceInput } from '@poe2-toolkit/tooltip-core';
+import type { ItemInstanceData, TooltipData } from '@poe2-toolkit/tooltip-core';
+import { useState } from 'react';
+
+/**
+ * `data`: paperdoll-extractor's panel as `layout`, item-extractor's `items`, rune-extractor's `augments`, mod-extractor's
+ * `mods` and `descriptions`; `tooltipData`: tooltip-extractor's. Each extractor writes its PNGs as `iconFile(reference)`.
+ */
+export function Doll({ data, tooltipData }: { data: PaperdollCoreData & ItemInstanceData; tooltipData: TooltipData }) {
+  const [weaponSet, setWeaponSet] = useState<1 | 2>(1);
+  const armour = socket(data, newItem(data, 'Vaal Cuirass', 'rare'), 0, 'Iron Rune');
+  const scene = buildScene(data, { BodyArmour1: armour }, weaponSet);
+  const art = (reference: string) => `/art/${iconFile(reference)}`;
+
+  // An item's tooltip from item-core's item; an augment's as the game shows it in that item's socket.
+  const tooltip = (target: PaperdollTarget) => {
+    if (target.kind === 'item') {
+      const input = itemInstanceInput(data, target.item.item);
+
+      return input === null ? null : buildTooltip(input, tooltipData);
+    }
+
+    const augment = data.augments[target.socket.augment!]!;
+    const slots = augmentSlots(data.items[target.item.item.base]!, augment);
+
+    return buildTooltip({ kind: 'augment', name: target.socket.augment!, augment, socketed: { slots } }, tooltipData);
+  };
+
+  return <PaperdollView scene={scene} artUrl={art} width={490} onWeaponSet={setWeaponSet} tooltips={{ data: tooltipData, artUrl: art, tooltip }} />;
+}
+```
+
+| Prop | |
+| --- | --- |
+| `scene` | what `buildScene` returned |
+| `artUrl` | the URL of an image's PNG, given a DDS path (the panel's art, an item's) or a UIImages sprite name (a socket's ring and art) |
+| `width` | the panel's width on the page in CSS pixels; the scene's own (980) when unset. Every box scales alike |
+| `hiRes` | draws the panel's 4K art (`image4k`), for a panel drawn larger than the game's reference |
+| `onWeaponSet` | called with the set a tab picks: build the scene again with it |
+| `tooltips` | `{ data, artUrl, tooltip }`: tooltip-extractor's data, where the tooltip images are, and the tooltip of a target (an item in its slot, an augment in its socket) or `null`. Without it, no tooltips |
+| `itemLabel` | the name an item is read out by; its unique's or its base's by default |
+| `className` | added to the root's `poe2-paperdoll` |
+
+## What it draws
+
+- The panel's art, the flask and charm frames, then each slot: an item's art
+  as a button (focusable, named by `itemLabel`), its sockets over it. A socket
+  is the empty ring with the augment's socket art over it; an augment the
+  game's data names no socket art for (idols, a few runes) shows its own art
+  inside the ring. An empty socket is drawn and takes no pointer.
+- A charm slot the belt does not open: its locked art.
+- The weapon set tabs, the shown set's in its active art (`aria-pressed`).
+- The small slots with the other set's items, scaled into them.
+
+The tooltip shows while the pointer or the focus is on an item or a socket,
+beside it on the side of the panel with more room, at the page's text size.
+While **Alt** is held or the tooltip is pinned, it stays (`useTooltipPin` of
+tooltip-react), so its links and pin can be reached.
+
+Restyle from the app's stylesheet: `.poe2-paperdoll` and its parts
+(`.poe2-paperdoll-item`, `-socket`, `-tab`, `-other`, `-tooltip`), and
+`--poe2-paperdoll-icon-inset`, how far in from the ring an augment's own art is
+drawn (18%). The tooltip reads tooltip-react's CSS variables.
+
+## License
+
+MIT for the code. Game data and art are Grinding Gear Games' property; see the
+repository [NOTICE](../../NOTICE.md).
