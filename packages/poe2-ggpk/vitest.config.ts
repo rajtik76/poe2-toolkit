@@ -14,7 +14,7 @@ export default defineConfig({
       exclude: ['src/index.ts', 'src/source.ts', 'src/image/types.ts', 'src/exportTablesBin.ts'],
       // Vitest 4+ counts every branch of a function no test runs (Vitest 3 counted the function as one), so the BC7
       // decoder, exercised only by the GGPK integration tests, weighs on branches far more than before.
-      thresholds: { statements: 65, branches: 60, functions: 75, lines: 65 },
+      thresholds: { statements: 84, branches: 79, functions: 93, lines: 84 },
     },
   },
 });

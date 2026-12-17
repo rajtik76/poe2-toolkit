@@ -13,7 +13,7 @@ export default defineConfig({
       exclude: ['src/index.ts', 'src/cli.ts'],
       // Vitest 4+ counts every branch of a function no test runs (Vitest 3 counted the function as one). Without the
       // GGPK fixtures (as in CI) buildGraphics is barely run, so branches sit lower than before.
-      thresholds: { statements: 25, branches: 75, functions: 55, lines: 25 },
+      thresholds: { statements: 84, branches: 76, functions: 84, lines: 84 },
     },
   },
 });
