@@ -195,6 +195,11 @@ export interface ExportNode {
   stats: string[];
   /** With the game's keyword links (`[Hit|Hits]`), only when a line carries one. */
   statsMarkup?: string[];
+  /**
+   * The stats behind the lines, `Stats.Id` of `PassiveSkills.Stats` in order ("keystone_giants_blood"), only when the
+   * node has some: what a rule reads instead of the words.
+   */
+  statIds?: string[];
   group?: number;
   orbit?: number;
   orbitIndex?: number;
@@ -218,7 +223,7 @@ export interface ExportNode {
   /** 1.0: one node whose effect is picked among {@link ExportNode.variantEffects}, as in GGG's export. */
   isMultipleChoiceVariant?: true;
   /** The picks, in game order; each `effect` is a `skillOverrides` key carrying its name, icon and stats. */
-  variantEffects?: { effect: number; stats: string[]; statsMarkup?: string[] }[];
+  variantEffects?: { effect: number; stats: string[]; statsMarkup?: string[]; statIds?: string[] }[];
   isFreeAllocate?: true;
   /** The game draws no line to the node, as in GGG's export. */
   hideConnection?: true;
@@ -378,6 +383,13 @@ export async function buildTree(source: GgpkSource): Promise<TreeExport> {
   }
 
   /** Stat lines, then what the node grants (a skill, an item, passive points) as PoB's export words it. */
+  /** The ids of the row's stats, in order, as `statIds` carries them: none for a row of none. */
+  function statIdsOf(row: PassiveSkillRow): { statIds?: string[] } {
+    const ids = (row.Stats ?? []).flatMap((index) => (Stats[index]?.Id ? [Stats[index]!.Id!] : []));
+
+    return ids.length > 0 ? { statIds: ids } : {};
+  }
+
   function allStats(row: PassiveSkillRow): string[] {
     return [...renderStats(row), ...grantedStats(row, SkillGems, BaseItemTypes)];
   }
@@ -578,6 +590,7 @@ export async function buildTree(source: GgpkSource): Promise<TreeExport> {
       ...markedName(row.IsAscendancyStartingNode && ascendancy?.Name ? ascendancy.Name : row.Name ?? ''),
       icon: row.Icon_DDSFile ?? '',
       ...markedStats(allStats(row)),
+      ...statIdsOf(row),
       group: pnode.group,
       orbit: pnode.orbit,
       orbitIndex: pnode.orbitIndex,
@@ -599,7 +612,7 @@ export async function buildTree(source: GgpkSource): Promise<TreeExport> {
       ...(variants.length
         ? {
           isMultipleChoiceVariant: true,
-          variantEffects: variants.map((variant) => ({ effect: variant.PassiveSkillGraphId!, ...markedStats(allStats(variant)) })),
+          variantEffects: variants.map((variant) => ({ effect: variant.PassiveSkillGraphId!, ...markedStats(allStats(variant)), ...statIdsOf(variant) })),
         }
         : {}),
       ...(row.IsFree ? { isFreeAllocate: true } : {}),
@@ -756,6 +769,7 @@ export async function buildTree(source: GgpkSource): Promise<TreeExport> {
         ...markedName(row.Name ?? ''),
         icon: row.Icon_DDSFile ?? '',
         ...markedStats(renderStats(row)),
+        ...statIdsOf(row),
         ...(recipe ? { recipe } : {}),
       };
     }
@@ -798,6 +812,7 @@ export async function buildTree(source: GgpkSource): Promise<TreeExport> {
         ...(variant.IsNotable ? { isNotable: true } : {}),
         ...(ascendancy ? { ascendancyId: ascendancy.Id } : {}),
         ...markedStats(allStats(variant)),
+        ...statIdsOf(variant),
         ...flavourOf(variant),
       };
     }

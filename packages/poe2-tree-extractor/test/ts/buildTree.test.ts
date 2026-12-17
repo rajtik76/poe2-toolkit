@@ -21,12 +21,32 @@ function older(tree: TreeExport): TreeExport {
       const rest = { ...node };
 
       delete rest.hideConnection;
+      delete rest.statIds;
+
+      if (rest.variantEffects) {
+        rest.variantEffects = rest.variantEffects.map((effect) => {
+          const plain = { ...effect };
+
+          delete plain.statIds;
+
+          return plain;
+        });
+      }
+
+      return [id, rest];
+    }),
+  );
+  const skillOverrides = Object.fromEntries(
+    Object.entries(tree.skillOverrides).map(([id, override]) => {
+      const rest = { ...override };
+
+      delete rest['statIds'];
 
       return [id, rest];
     }),
   );
 
-  return { ...tree, nodes } as TreeExport;
+  return { ...tree, nodes, skillOverrides } as TreeExport;
 }
 
 describe.skipIf(!inputsAvailable() || !goldenDataAvailable())('buildTree reproduces the golden data.json', () => {
@@ -51,6 +71,14 @@ describe.skipIf(!inputsAvailable() || !goldenDataAvailable())('buildTree reprodu
     expect(hidden).toEqual(Object.entries(tree.nodes).filter(([, node]) => node.applyToArmour).map(([id]) => id));
     expect(tree.nodes['13437']?.name).toBe('Weapon Mastery: Conviction');
     expect(hidden).toContain('13437');
+  });
+
+  it('gives the stats behind the lines by id, on a node and a variant pick', () => {
+    expect(tree.nodes['32349']).toMatchObject({ name: "Giant's Blood", statIds: ['keystone_giants_blood'] });
+    expect(tree.nodes['34785']).toMatchObject({ name: 'Unfurled Finger', statIds: ['enable_ring_slot_3'] });
+    expect(tree.nodes['50042']?.statIds).toEqual(['enable_third_weapon_set', 'global_weapon_attribute_requirements_+%']);
+    // A node of no stats has none.
+    expect(Object.values(tree.nodes).some((node) => node.statIds?.length === 0)).toBe(false);
   });
 
   it('adds one to a value the description marks add_one, as poe2db shows it', () => {

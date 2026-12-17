@@ -115,6 +115,12 @@ coordinates and stat text vary per extract. The rules the types don't spell out:
   `isMultipleChoiceOption`, `isFreeAllocate`, `hideConnection` (the game draws
   no line to the node) and `applyToArmour` (the same nodes under a wrong name,
   kept for its readers) appear only when true - a plain node carries none of them, they are never serialized as `false`.
+- **`statIds` are the stats behind the lines**, `Stats.Id` of the node's
+  `PassiveSkills.Stats` in order (`["keystone_giants_blood"]`), on a node, a
+  class override and a variant pick (`variantEffects`, `skillOverrides`), only
+  when it has some. A rule reads them, not the words: tree-core's
+  `equipmentOptions` finds the keystones that let an off hand beside a
+  two-handed weapon, the third weapon set and the third ring by them.
 - **Names and stat lines come twice when they carry keyword links.** `name` and
   `stats` are the text the player reads (`"Jewel Socket"`); `nameMarkup` and
   `statsMarkup` keep the game's links (`"[Jewel] Socket"`,

@@ -229,7 +229,7 @@ describe('buildTree', async () => {
       expect.objectContaining({ id: 'Witch3', name: 'Lich' }),
       expect.objectContaining({ id: 'Witch3b', name: 'Abyssal Lich', replaces: 'Witch3', overridePairs: { 32: 33 } }),
     ]);
-    expect(tree.nodes[33]).toEqual({ skill: 33, name: 'Abyssal Life', nameMarkup: '[Abyss|Abyssal] Life', icon: '', stats: ['5% more Armour'] });
+    expect(tree.nodes[33]).toEqual({ skill: 33, name: 'Abyssal Life', nameMarkup: '[Abyss|Abyssal] Life', icon: '', stats: ['5% more Armour'], statIds: ['armour_+%'] });
   });
 });
 

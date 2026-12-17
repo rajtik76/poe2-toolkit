@@ -12,6 +12,11 @@ versions follow [Semantic Versioning](https://semver.org/).
   Kitava notables, the Duelist's weapon masteries), as GGG's export has it,
   from `PassiveSkills.HideConnection` (column 50). Needs
   `@poe2-toolkit/ggpk` ^1.12.0, which names the column so.
+- `statIds` (#64): the stats behind a node's lines by id (`Stats.Id` of
+  `PassiveSkills.Stats`), on a node, a class override and a variant pick,
+  only when it has some. What a rule reads instead of the words: the
+  keystones that let an off hand beside a two-handed weapon, the third weapon
+  set, the third ring.
 
 ### Deprecated
 
