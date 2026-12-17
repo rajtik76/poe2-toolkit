@@ -260,7 +260,10 @@ stored per minute and shown per second, a "reduced" line shows -10 as 10.
 roll, the raw value of its range that its line shows as the number given,
 `null` where none does. Where two values show the same number, the mod's
 `lines` as the tooltip has them tell which ("10% reduced" from "10%
-increased"); else, or where a handler rounds, the lowest is taken.
+increased"); else, or where a handler rounds, the lowest is taken. A range of
+up to 2 001 values is searched value by value; a wider one (a timeless jewel's
+seed, 79-30977) near the value its ends point to on each side of zero, as a
+line's handlers show a value linearly there.
 
 ```ts
 import { statIndexOf } from '@poe2-toolkit/ggpk/stat-descriptions';

@@ -6,6 +6,13 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- `rawModValues` on a roll of a very wide range (a timeless jewel's seed,
+  79-30977) searches near the value the range's ends point to, no longer every
+  value of it: a page that read such a mod back froze for a moment. A range of
+  up to 2 001 values is searched as before, value by value.
+
 ### Added
 
 - `Mod.tags` (#69): the mod's tags as the game shows them beside it ("Life",

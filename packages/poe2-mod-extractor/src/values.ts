@@ -11,6 +11,43 @@ export interface ValueMod {
   rolls: readonly { stat: string; min: number; max: number }[];
 }
 
+/** The widest range searched value by value; a wider one (a timeless jewel's seed, 79-30977) is searched near a guess. */
+const SCAN_LIMIT = 2001;
+
+/**
+ * The values of a wide range worth trying for the number `wanted`, low to high. A line's handlers show a value as a
+ * linear function of it on each side of zero (divided, negated, per minute to per second; "reduced" against
+ * "increased" turns at zero), so each side's two ends give a guess, and the values around it, as wide as one shown step
+ * covers, are tried. A side whose ends show the same number is tried at its first value.
+ */
+function nearGuess(low: number, high: number, wanted: number, shownAt: (value: number) => number | null): number[] {
+  // A value of 0 shows no line, so no number: only the two sides of it.
+  const sides = [
+    [low, Math.min(high, -1)],
+    [Math.max(low, 1), high],
+  ].filter(([from, to]) => from! <= to!) as [number, number][];
+  const tried = new Set<number>();
+
+  for (const [from, to] of sides) {
+    const ends = [shownAt(from), shownAt(to)];
+
+    if (ends[0] == null || ends[1] == null) {
+      continue;
+    }
+
+    const span = ends[1] - ends[0];
+    const guess = span === 0 ? from : from + ((wanted - ends[0]) * (to - from)) / span;
+    // As many values as one step of the shown number covers, on both sides of the guess.
+    const reach = Math.ceil(span === 0 ? 1 : Math.abs((to - from) / span)) + 2;
+
+    for (let value = Math.max(from, Math.floor(guess) - reach); value <= Math.min(to, Math.ceil(guess) + reach); value += 1) {
+      tried.add(value);
+    }
+  }
+
+  return [...tried].sort((a, b) => a - b);
+}
+
 /** Shown numbers are printed to six significant digits at most: a value that rounds to the same reads as equal. */
 function same(a: number, b: number): boolean {
   return Number(a.toPrecision(6)) === Number(b.toPrecision(6));
@@ -53,15 +90,13 @@ export function rawModValues(
       const low = Math.ceil(Math.min(roll.min, roll.max));
       const high = Math.floor(Math.max(roll.min, roll.max));
 
-      const matches: number[] = [];
+      const shownAt = (value: number) => shownValues(index, stats, values.map((other, j) => (j === i ? value : other)))[i] ?? null;
+      const tried = high - low + 1 <= SCAN_LIMIT ? Array.from({ length: high - low + 1 }, (_, k) => low + k) : nearGuess(low, high, wanted, shownAt);
+      const matches = tried.filter((value) => {
+        const shownAs = shownAt(value);
 
-      for (let value = low; value <= high; value += 1) {
-        const shownAs = shownValues(index, stats, values.map((other, j) => (j === i ? value : other)))[i];
-
-        if (shownAs != null && same(shownAs, wanted)) {
-          matches.push(value);
-        }
-      }
+        return shownAs != null && same(shownAs, wanted);
+      });
 
       const worded = matches.find((value) => renderBlock(index, stats, values.map((other, j) => (j === i ? value : other))).lines.some((line) => lines.includes(line)));
 

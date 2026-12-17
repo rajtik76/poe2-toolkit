@@ -57,4 +57,16 @@ describe('rawModValues', () => {
     // A range written high to low is searched all the same.
     expect(rawModValues(index, mod(['movement_speed_+%', 20, 1]), [7])).toEqual([7]);
   });
+
+  it('searches a range too wide to try value by value near the value its ends point to', () => {
+    // 1000 shown is 99950 and up (rounded to whole), the lowest taken, as in a narrow range.
+    expect(rawModValues(index, mod(['critical_strike_chance_+%', 100, 300000]), [1000])).toEqual([99950]);
+    // Across zero, each side its own line: the words tell -10 from 10, as in a narrow range.
+    expect(rawModValues(index, mod(['movement_speed_+%', -5000, 5000]), [10], ['10% reduced Movement Speed'])).toEqual([-10]);
+    expect(rawModValues(index, mod(['movement_speed_+%', -5000, 5000]), [10], ['10% increased Movement Speed'])).toEqual([10]);
+    // A side whose ends show one number (-1 alone, shown 0) is tried at its first value; 0 itself shows no number.
+    expect(rawModValues(index, mod(['critical_strike_chance_+%', -1, 300000]), [0])).toEqual([-1]);
+    // A stat no line shows has nothing to point to.
+    expect(rawModValues(index, mod(['nowhere', 1, 5000]), [1])).toEqual([null]);
+  });
 });
