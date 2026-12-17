@@ -122,6 +122,14 @@ describe('buildPaperdoll', () => {
     await expect(buildPaperdoll(source(TABLES, null))).rejects.toThrow('the panel art is not in the patch');
     await expect(buildPaperdoll(source({ ...TABLES, ItemBoxPaperDollInventoryLayout: [{ Inventory: 1 }] }))).rejects.toThrow('no slot with a cell size');
   });
+
+  it("fails when the table lacks a weapon slot, which the second set's are made from", async () => {
+    const withoutOffhand = TABLES.ItemBoxPaperDollInventoryLayout!.filter((row) => row.Inventory !== 3);
+    const withoutWeapons = TABLES.ItemBoxPaperDollInventoryLayout!.filter((row) => row.Inventory !== 2 && row.Inventory !== 3);
+
+    await expect(buildPaperdoll(source({ ...TABLES, ItemBoxPaperDollInventoryLayout: withoutOffhand }))).rejects.toThrow('has Weapon1, not Weapon1 and Offhand1');
+    await expect(buildPaperdoll(source({ ...TABLES, ItemBoxPaperDollInventoryLayout: withoutWeapons }))).rejects.toThrow('has no weapon slot, not Weapon1 and Offhand1');
+  });
 });
 
 describe('paperdollArt and extractPaperdoll', () => {

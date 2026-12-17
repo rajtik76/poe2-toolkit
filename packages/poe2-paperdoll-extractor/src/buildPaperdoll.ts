@@ -161,9 +161,13 @@ function equipmentSlots(rows: LayoutRow[], Inventories: InventoryRow[], cell: nu
       },
     ];
   });
-  const second = slots.filter((slot) => slot.weaponSet === 1).map((slot) => ({ ...slot, id: slot.id.replace('1', '2'), weaponSet: 2 as const }));
+  const first = slots.filter((slot) => slot.weaponSet === 1);
 
-  return [...slots, ...second];
+  if (first.length !== 2) {
+    throw new Error(`ItemBoxPaperDollInventoryLayout has ${first.map((slot) => slot.id).join(', ') || 'no weapon slot'}, not Weapon1 and Offhand1`);
+  }
+
+  return [...slots, ...first.map((slot) => ({ ...slot, id: slot.id.replace(/1$/, '2'), weaponSet: 2 as const }))];
 }
 
 /** The two flasks and the three charms, in their frames. */

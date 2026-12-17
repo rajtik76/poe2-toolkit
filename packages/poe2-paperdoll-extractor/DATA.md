@@ -25,7 +25,7 @@ flowchart LR
 | `ItemBoxPaperDollInventoryLayout` | table, 10 rows | the ten equipment slots: size in cells, place in pixels, the cell |
 | `Inventories` | table, 134 rows | the slot's id (`Helm1`) |
 | `Art/Textures/Interface/2D/2DArt/UIImages/InGame/InventoryPanel/` | files | the panel and its pieces, each with a `4K/` variant |
-| `.../InGame/InventoryPanelWeaponSwapMini.dds` | file | the small slot of the other weapon set |
+| `.../InGame/InventoryPanelWeaponSwapMini.dds`, `.../InGame/4K/...` | files | the small slot of the other weapon set |
 
 Not used: `BuildPlannerInventories` (the slots of the game's build planner,
 `Weapon1`-`3`, `Offhand1`-`3`, `Flask1`, `Trinket1`, `Ring3`, ..., without
@@ -81,7 +81,7 @@ Item art is drawn at the 4K scale (about 105 px a cell), as the `4K/` panel is.
 | the charms' frame | `InventoryPanelCharmSlots3x1` (`3x2` for two rows) | 256 x 96 |
 | a locked charm | `InventoryPanelCharmBlocker` | 88 x 88 |
 | weapon set tabs | `InventoryPanelWeaponSwap1Active`, `1Inactive`, `2Active`, `2Inactive` (`3...` for a third set) | 56 x 48 |
-| other set's slot | `InGame/InventoryPanelWeaponSwapMini` | 84 x 140 |
+| other set's slot | `InGame/InventoryPanelWeaponSwapMini` (its 4K variant in `InGame/4K/`, 112 x 188) | 84 x 140 |
 
 ## What no file places
 
@@ -99,11 +99,11 @@ place on the art is its place on the screenshot less that, over 0.9:
 
 | Piece | x, y on the art | match |
 |---|---|---|
-| layout table's origin | 1 px left of the table's x, 74 px below its y | the ten frames' centres, within 1.5 px |
+| the layout table's slots | the table's x + 1, its y - 74 (Helm1: 407, 136 on the table, 408, 62 on the art) | the ten frames' centres, within 1.5 px |
 | life flask's frame | 232, 577 | sharp |
 | mana flask's frame | 619, 577 | the life flask's mirrored about the panel's middle (489.5); the match agrees on x |
 | the charms' frame | 361, 613 | centred on the panel, as the screenshot shows |
-| set tabs over the weapon | 131 and 179, 48 | sharp |
+| set tabs over the weapon | 131 and 179, 48 | sharp; each tab's art has a transparent edge with its shadow, so the two 56 px boxes overlap by 8 px where the drawn tabs do not |
 | set tabs over the off hand | 743 and 790, 48 | sharp |
 | other set's small slots | 8 and 867, 73 | sharp; not mirrored, as the art is not |
 
