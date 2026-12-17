@@ -51,7 +51,11 @@ npm run ci
 
 That covers build, typecheck, lint, the README package-table check and tests with
 coverage. Coverage thresholds are enforced per package, so a new file with no
-tests will fail the build rather than quietly lower the bar.
+tests will fail the build rather than quietly lower the bar. Each threshold sits
+at what the package reaches without game data; raise it when its coverage goes
+up. CI puts the coverage of every package in the run's summary, and on a pull
+request in a comment that each push updates (`npm run coverage:report` prints
+it locally after `npm run test:coverage`).
 
 ## How the packages fit together
 
