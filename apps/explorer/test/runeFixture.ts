@@ -13,6 +13,7 @@ function rune(extra: Partial<Rune>): Rune {
     slotFlags: {},
     slotIds: {},
     icon: null,
+    socketArt: null,
     type: 'Rune',
     limit: null,
     stackSize: 10,
