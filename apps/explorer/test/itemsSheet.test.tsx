@@ -6,7 +6,7 @@ import { loadGemSource } from '../src/data/gemBundle';
 import { gemPopupOf } from '../src/data/gemTooltip';
 import { loadItemSource } from '../src/data/itemBundle';
 import type { ItemSource } from '../src/data/itemBundle';
-import { craftable, fittingMods, itemInput, knownMods, modOptions, qualityOf, raritiesOf, rolledMod, rollMods, topMod } from '../src/items/itemBuild';
+import { craftable, fittingMods, itemInput, itemInstanceOf, knownMods, modOptions, qualityOf, raritiesOf, rolledMod, rollMods, socketOptions, topMod } from '../src/items/itemBuild';
 import { itemCode } from '../src/items/itemCode';
 import { findItems, gearCategories, itemEntries } from '../src/items/itemQuery';
 import { DEFAULT_ITEM_LEVEL, NO_ITEM, readItemsPick, withItemsPick } from '../src/items/urlState';
@@ -14,6 +14,7 @@ import type { ItemsPick } from '../src/items/urlState';
 import { byText, change, click, flush, render } from './dom';
 import { gemFiles } from './gemFixture';
 import { itemSheetFiles } from './itemFixture';
+import { runesJson } from './runeFixture';
 import { tooltipsJson } from './tooltipFixture';
 
 function fetchers(served: Record<string, unknown>): Fetchers {
@@ -69,7 +70,9 @@ describe('items sheet URL state', () => {
       itemLevel: 78,
       advanced: true,
       quality: 20,
+      sockets: [],
     });
+    expect(readItemsPick('?item=Crest%20Shield&socket=&socket=Desert%20Rune').sockets).toEqual([null, 'Desert Rune']);
     expect(readItemsPick('?item=A&rarity=odd&mod=IncreasedMana1:11&ilvl=0&quality=x')).toEqual({ ...NO_ITEM, item: 'A' });
     expect(readItemsPick('?item=A&rarity=magic&mod=NoValues&mod=:4&mod=Bad:x&mod=Ok:3')).toMatchObject({ rarity: 'magic', mods: [{ id: 'Ok', values: [3] }] });
   });
@@ -82,6 +85,9 @@ describe('items sheet URL state', () => {
     );
     expect(withItemsPick('https://x.dev/?sheet=items', pickOf({ mods: [{ id: 'X', values: [1] }] }))).toBe('https://x.dev/?sheet=items&item=Withered+Wand');
     expect(withItemsPick('https://x.dev/?sheet=items&item=A&alt=1', NO_ITEM)).toBe('https://x.dev/?sheet=items');
+    // The sockets in order, an empty one as nothing; empty sockets alone are left out.
+    expect(withItemsPick('https://x.dev/', pickOf({ sockets: [null, 'Desert Rune'] }))).toBe('https://x.dev/?item=Withered+Wand&socket=&socket=Desert+Rune');
+    expect(withItemsPick('https://x.dev/', pickOf({ sockets: [null] }))).toBe('https://x.dev/?item=Withered+Wand');
   });
 });
 
@@ -114,6 +120,35 @@ describe('making an item', () => {
       [false, ['normal']],
       [false, ['normal']],
     ]);
+  });
+
+  it("makes the pick item-core's item: the base's sockets holding the augments picked, none for what takes no mods", async () => {
+    const data = await source();
+
+    expect(itemInstanceOf(data, pickOf({ item: 'Crest Shield', rarity: 'rare', quality: 20, sockets: ['Desert Rune', 'Gone', 'More'] }))).toEqual({
+      base: 'Crest Shield',
+      rarity: 'rare',
+      quality: 20,
+      sockets: ['Desert Rune', 'Gone'],
+    });
+    expect(itemInstanceOf(data, pickOf({ item: 'Heavy Belt' }))?.sockets).toEqual([]);
+    expect([itemInstanceOf(data, pickOf({ item: "Meginord's Girdle" })), itemInstanceOf(data, pickOf({ item: 'Gone' })), itemInstanceOf(data, NO_ITEM)]).toEqual([null, null, null]);
+  });
+
+  it("offers in a socket what item-core lets in, and gives buildTooltip the augments in the item's sockets", async () => {
+    const data = await source();
+    const runes = runesJson();
+    const shield = itemInstanceOf(data, pickOf({ item: 'Crest Shield', sockets: ['Desert Rune'] }))!;
+
+    // Desert Rune goes in by its Armour slot; the others name slots of other items.
+    expect(socketOptions(data, runes, shield, 0)).toEqual(['Desert Rune']);
+    expect(socketOptions(data, runes, itemInstanceOf(data, pickOf({}))!, 0)).toEqual([]);
+    expect(itemInput(data, pickOf({ item: 'Crest Shield', sockets: ['Desert Rune'] }), runes)).toMatchObject({
+      augments: [{ augment: runes['Desert Rune'] }],
+      augmentSlots: ['Armour'],
+    });
+    expect(itemInput(data, pickOf({ item: 'Crest Shield', sockets: ['Desert Rune'] }))).not.toHaveProperty('augments');
+    expect(itemInput(data, pickOf({ item: 'Crest Shield' }), runes)).not.toHaveProperty('augments');
   });
 
   it("sets the quality the item takes, and gives buildTooltip none for an item that takes none", async () => {
@@ -385,6 +420,40 @@ describe('Items sheet', () => {
     const orb = await open('&item=Orb');
 
     expect([...orb.querySelectorAll('.detail .badges > *')].map((badge) => badge.textContent)).toEqual(['normal', 'not gear']);
+  });
+
+  it("puts an augment in a socket as item-core lets it, keeps it in the URL, and shows it in the tooltip and the panel", async () => {
+    const host = await open('&item=Crest%20Shield');
+    const socketSelect = () => host.querySelector<HTMLSelectElement>('.item-sockets select')!;
+
+    expect([...socketSelect().options].map((option) => option.textContent)).toEqual(['Socket 1: empty', 'Desert Rune']);
+    expect(host.querySelectorAll('.item-sockets select')).toHaveLength(2);
+    change(socketSelect(), 'Desert Rune');
+    await flush();
+    expect(window.location.search).toContain('socket=Desert+Rune&socket=');
+    expect(tooltipText(host)).toContain('+14% to Fire Resistance');
+    expect(byText(host, '.detail *', "ItemInstance · item-core's item for the pick")).toBeTruthy();
+
+    change(socketSelect(), '');
+    expect(window.location.search).not.toContain('socket=');
+
+    // Another item starts with empty sockets.
+    change(socketSelect(), 'Desert Rune');
+    click(host.querySelector<HTMLElement>('.item-head button')!);
+    expect(window.location.search).toBe('?sheet=items');
+  });
+
+  it('keeps a name a link puts in a socket among the options, and waits for the augments before offering any', async () => {
+    const linked = await open('&item=Crest%20Shield&socket=Odd%20Rune');
+
+    expect([...linked.querySelectorAll('.item-sockets select:first-child option')].map((option) => option.textContent)).toEqual(['Socket 1: empty', 'Odd Rune', 'Desert Rune']);
+
+    const files = served();
+
+    delete files['/d/runes/runes.json'];
+    const waiting = await open('&item=Crest%20Shield', files);
+
+    expect(waiting.querySelector('.item-crafter')?.textContent).toContain('Loading the augments...');
   });
 
   it("states the slot a base goes in, its sockets, size and quality, and nothing for what goes in no slot", async () => {

@@ -38,6 +38,11 @@ export function runesJson(): RuneData {
       bondedMarkup: ['Armour: +20 to maximum Life', 'Boots: +5% Movement Speed'],
       // A slot only a bonded line names is one too.
       slotClasses: { 'Martial Weapon': [], Armour: [], Boots: ['Boots'] },
+      slotFlags: { 'Martial Weapon': 'WEAPON', Armour: 'ARMOUR', Boots: null },
+      effectStats: [
+        { slot: 'Martial Weapon', stats: [{ stat: 'local_minimum_added_fire_damage', value: 7 }, { stat: 'local_maximum_added_fire_damage', value: 11 }] },
+        { slot: 'Armour', stats: [{ stat: 'base_fire_damage_resistance_%', value: 14 }] },
+      ],
       typeMarkup: '[Rune|Rune]',
     }),
     "Atmohua's Soul Core of Retreat": rune({

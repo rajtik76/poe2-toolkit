@@ -1,6 +1,7 @@
 import type { StatDescriptions } from '@poe2-toolkit/ggpk/stat-descriptions';
 import type { Item, ItemData } from '@poe2-toolkit/item-extractor';
 import type { Mod, ModData } from '@poe2-toolkit/mod-extractor';
+import { runesJson } from './runeFixture';
 
 function item(extra: Partial<Item>): Item {
   return {
@@ -56,6 +57,9 @@ export function itemsJson(): ItemData {
       classLabel: 'Shield',
       armour: { armour: 30, evasion: 0, energyShield: 0, ward: 0, block: 25 },
       inventoryType: 'Offhand',
+      // Armour in the off hand: an Armour rune goes in its sockets, two here.
+      classFlags: ['OFF_HAND', 'ARMOUR'],
+      maxSockets: 2,
       width: 2,
       height: 2,
       grantedSkills: [
@@ -190,6 +194,14 @@ export function itemSheetFiles(): Record<string, unknown> {
   );
   Object.assign(descriptions.stats, { base_maximum_mana: 3, 'spell_damage_+%': 4, 'cast_speed_+%': 5, 'item_found_rarity_+%': 6 });
 
-  return { ...itemFiles(), '/d/items/items.json': items, '/d/mods/mods.json': mods, '/d/mods/stat-descriptions.json': descriptions, '/d/mods/mod-ladders.json': mods };
+  return {
+    ...itemFiles(),
+    '/d/items/items.json': items,
+    '/d/mods/mods.json': mods,
+    '/d/mods/stat-descriptions.json': descriptions,
+    '/d/mods/mod-ladders.json': mods,
+    '/d/runes/meta.json': { patch: '1.0.0.3.3' },
+    '/d/runes/runes.json': runesJson(),
+  };
 }
 

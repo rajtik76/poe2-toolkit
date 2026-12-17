@@ -19,4 +19,11 @@ export const MOD_EXTRACTOR_HOW_IT_WORKS: HowItWorks = {
   also: [{ label: 'The tier the game shows', path: 'packages/poe2-mod-extractor/README.md#the-tier-the-game-shows' }],
 };
 
-export const ITEM_HOW_IT_WORKS = [ITEM_EXTRACTOR_HOW_IT_WORKS, MOD_EXTRACTOR_HOW_IT_WORKS, TOOLTIP_CORE_HOW_IT_WORKS] as const;
+export const ITEM_CORE_HOW_IT_WORKS: HowItWorks = {
+  text: "item-core makes the pick an item as a player has it (newItem: as many sockets as the base rolls) and says which augment goes in a socket: socketProblem checks the augment's slots against the base (rune-extractor's slotClasses and slotFlags, item-extractor's itemClass and classFlags: Martial Weapon on a martial weapon, Armour on armour, All Equipment anywhere), a unique, jewellery, a corrupted item and its limit. A socket's options are those it lets in; socketedAugments gives the tooltip the augments and their slots that apply, so it shows their lines summed.",
+  pkg: 'poe2-item-core',
+  readme: 'which-augment-goes-where',
+  source: 'sockets.ts',
+};
+
+export const ITEM_HOW_IT_WORKS = [ITEM_EXTRACTOR_HOW_IT_WORKS, MOD_EXTRACTOR_HOW_IT_WORKS, ITEM_CORE_HOW_IT_WORKS, TOOLTIP_CORE_HOW_IT_WORKS] as const;

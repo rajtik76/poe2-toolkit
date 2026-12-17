@@ -152,6 +152,9 @@ function ItemsSheet({ base, fetchers }: { base: string; fetchers: Fetchers }) {
   const [wantGems, setWantGems] = useState(false);
   const gems = useGems(`${base}/gems`, fetchers, wantGems);
   const onWantGems = useCallback(() => setWantGems(true), []);
+  const [wantRunes, setWantRunes] = useState(false);
+  const runes = useRunes(`${base}/runes`, fetchers, wantRunes);
+  const onWantRunes = useCallback(() => setWantRunes(true), []);
   const tooltips = useTooltips(`${base}/tooltips`, fetchers);
   const keepPick = useUrlKeeper<ItemsPick>(withItemsPick);
   const initialPick = useMemo(() => readItemsPick(window.location.search), []);
@@ -169,6 +172,8 @@ function ItemsSheet({ base, fetchers }: { base: string; fetchers: Fetchers }) {
           onPick={keepPick}
           gems={gems}
           onWantGems={onWantGems}
+          runes={runes}
+          onWantRunes={onWantRunes}
         />
       )}
     </Page>

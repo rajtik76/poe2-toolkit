@@ -18,12 +18,14 @@ export interface ItemsPick {
   itemLevel: number;
   advanced: boolean;
   quality: number;
+  /** The augments in the item's sockets by name, each socket in order, `null` for an empty one. */
+  sockets: (string | null)[];
 }
 
 /** The item level an item opens at: one every mod of the game's data rolls at. */
 export const DEFAULT_ITEM_LEVEL = 82;
 
-export const NO_ITEM: ItemsPick = { item: null, rarity: 'normal', mods: [], itemLevel: DEFAULT_ITEM_LEVEL, advanced: false, quality: 0 };
+export const NO_ITEM: ItemsPick = { item: null, rarity: 'normal', mods: [], itemLevel: DEFAULT_ITEM_LEVEL, advanced: false, quality: 0, sockets: [] };
 
 const ITEM_PARAM = 'item';
 const RARITY_PARAM = 'rarity';
@@ -32,7 +34,9 @@ const MOD_PARAM = 'mod';
 const LEVEL_PARAM = 'ilvl';
 const ALT_PARAM = 'alt';
 const QUALITY_PARAM = 'quality';
-const PARAMS = [ITEM_PARAM, RARITY_PARAM, MOD_PARAM, LEVEL_PARAM, ALT_PARAM, QUALITY_PARAM];
+/** One per socket, in order: an augment's name, or nothing for an empty one. */
+const SOCKET_PARAM = 'socket';
+const PARAMS = [ITEM_PARAM, RARITY_PARAM, MOD_PARAM, LEVEL_PARAM, ALT_PARAM, QUALITY_PARAM, SOCKET_PARAM];
 
 const WHOLE = /^[1-9]\d*$/;
 
@@ -66,6 +70,7 @@ export function readItemsPick(search: string): ItemsPick {
     itemLevel: level !== null && WHOLE.test(level) ? Number(level) : DEFAULT_ITEM_LEVEL,
     advanced: params.get(ALT_PARAM) === '1',
     quality: quality !== null && WHOLE.test(quality) ? Number(quality) : 0,
+    sockets: params.getAll(SOCKET_PARAM).map((name) => name || null),
   };
 }
 
@@ -101,6 +106,13 @@ export function withItemsPick(href: string, pick: ItemsPick): string {
 
   if (pick.quality > 0) {
     url.searchParams.set(QUALITY_PARAM, String(pick.quality));
+  }
+
+  // Empty sockets alone say nothing the item does not.
+  if (pick.sockets.some((name) => name !== null)) {
+    for (const name of pick.sockets) {
+      url.searchParams.append(SOCKET_PARAM, name ?? '');
+    }
   }
 
   return url.toString();

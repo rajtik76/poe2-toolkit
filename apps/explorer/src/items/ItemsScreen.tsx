@@ -8,11 +8,12 @@ import type { ItemSource } from '../data/itemBundle';
 import { tooltipArtUrl } from '../data/tooltipBundle';
 import type { TooltipSource } from '../data/tooltipBundle';
 import type { GemsState } from '../data/useGems';
+import type { RunesState } from '../data/useRunes';
 import { SheetBar } from '../shell/SheetBar';
 import { SheetScreen } from '../shell/SheetScreen';
 import { IconButton } from '../ui/IconButton';
 import { useDebounced } from '../ui/useDebounced';
-import { craftable, itemInput, raritiesOf, rollMods } from './itemBuild';
+import { craftable, itemInput, itemInstanceOf, raritiesOf, rollMods } from './itemBuild';
 import { ItemCrafter } from './ItemCrafter';
 import { ItemGrid } from './ItemGrid';
 import { ItemPanel } from './ItemPanel';
@@ -33,6 +34,10 @@ export interface ItemsScreenProps {
   gems: GemsState;
   /** Asks for the gems: an item that grants a skill is shown. */
   onWantGems: () => void;
+  /** The augments, which go in an item's sockets; loaded once an item with sockets is shown. */
+  runes: RunesState;
+  /** Asks for the augments: an item with sockets is shown. */
+  onWantRunes: () => void;
   /** Where a roll's chance comes from; Math.random unless a test fixes it. */
   random?: () => number;
 }
@@ -51,7 +56,7 @@ function toggled<T>(set: ReadonlySet<T>, value: T): Set<T> {
 }
 
 /** Every item the extractor returns, gear by its slot, each with its tooltip, and a base made magic or rare. */
-export function ItemsScreen({ source, tooltips, base, initialPick, onPick, gems, onWantGems, random = Math.random }: ItemsScreenProps) {
+export function ItemsScreen({ source, tooltips, base, initialPick, onPick, gems, onWantGems, runes, onWantRunes, random = Math.random }: ItemsScreenProps) {
   const [pick, setPick] = useState(initialPick);
   const [query, setQuery] = useState('');
   const [gear, setGear] = useState(true);
@@ -71,12 +76,21 @@ export function ItemsScreen({ source, tooltips, base, initialPick, onPick, gems,
   const iconUrl = useMemo(() => tooltipArtUrl(`${base}/items`), [base]);
   const item = pick.item !== null && Object.hasOwn(source.items, pick.item) ? source.items[pick.item]! : null;
   const shown = useMemo(() => (pin.frozen ? { ...pick, advanced: true } : pick), [pick, pin.frozen]);
-  const input = useMemo(() => itemInput(source, shown), [source, shown]);
+  const augments = runes.source?.runes ?? null;
+  const instance = useMemo(() => itemInstanceOf(source, pick), [source, pick]);
+  const input = useMemo(() => itemInput(source, shown, augments), [source, shown, augments]);
   const artUrl = useMemo(
     () => itemTooltipArtUrl(`${base}/items`, `${base}/tooltips`, item === null ? [] : item.grantedSkills.map((skill) => skill.icon)),
     [base, item],
   );
   const grantsSkill = item !== null && item.grantedSkills.length > 0;
+  const hasSockets = instance !== null && instance.sockets.length > 0;
+  // The augments, what goes in a socket, from rune-extractor's data: loaded only for an item with sockets.
+  useEffect(() => {
+    if (hasSockets) {
+      onWantRunes();
+    }
+  }, [hasSockets, onWantRunes]);
   // The skill an item grants opens its gem's tooltip, from gem-extractor's data: loaded only for such an item.
   useEffect(() => {
     if (grantsSkill) {
@@ -109,7 +123,7 @@ export function ItemsScreen({ source, tooltips, base, initialPick, onPick, gems,
     const next = name === null ? null : source.items[name]!;
     const rarity = next !== null && raritiesOf(next).includes(pick.rarity) ? pick.rarity : 'normal';
 
-    select({ ...pick, item: name, rarity, mods: [] });
+    select({ ...pick, item: name, rarity, mods: [], sockets: [] });
   };
 
   let stage;
@@ -136,6 +150,8 @@ export function ItemsScreen({ source, tooltips, base, initialPick, onPick, gems,
           source={source}
           item={item}
           pick={pick}
+          instance={instance}
+          runes={augments}
           onChange={select}
           onRoll={(fresh) => select({ ...pick, mods: rollMods(source, item, fresh ? { ...pick, mods: [] } : pick, random) })}
         />
@@ -191,7 +207,7 @@ export function ItemsScreen({ source, tooltips, base, initialPick, onPick, gems,
       canvas={<div className="item-stage">{stage}</div>}
       right={{
         label: 'detail panel',
-        content: (hide) => <ItemPanel source={source} pick={pick} input={input} tooltip={built.tooltip} error={built.error} iconUrl={iconUrl} onHide={hide} />,
+        content: (hide) => <ItemPanel source={source} pick={pick} input={input} instance={instance} tooltip={built.tooltip} error={built.error} iconUrl={iconUrl} onHide={hide} />,
       }}
     />
   );

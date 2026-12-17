@@ -604,6 +604,13 @@
   overflow-wrap: anywhere;
 }
 
+/* An item's sockets: one select each, side by side. */
+.item-sockets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 /* An item's slot, sockets, size and quality: a quieter line under its class. */
 .detail-title .item-facts {
   margin-top: 4px;

@@ -1,4 +1,5 @@
 import { iconFile } from '@poe2-toolkit/ggpk/icon-file';
+import type { ItemInstance } from '@poe2-toolkit/item-core';
 import type { Tooltip } from '@poe2-toolkit/tooltip-core';
 import type { ItemSource } from '../data/itemBundle';
 import { ITEM_HOW_IT_WORKS } from '../docs/itemNotes';
@@ -17,6 +18,8 @@ export interface ItemPanelProps {
   pick: ItemsPick;
   /** What buildTooltip was given for the pick, null without a pick or for a name the data lacks. */
   input: ItemInput | null;
+  /** The pick as item-core's item, null for what takes no mods. */
+  instance: ItemInstance | null;
   /** The pick's tooltip, null until the tooltip data loads or when it did not build. */
   tooltip: Tooltip | null;
   /** Why the tooltip did not build, null when it did or has not yet. */
@@ -26,9 +29,14 @@ export interface ItemPanelProps {
   onHide: () => void;
 }
 
-/** The input as the panel shows it: the ladders (itemInput always gives them), every rung of every mod, only counted, so the JSON stays readable. */
-function shownInput(input: ItemInput): object {
-  return { ...input, modLadders: `${Object.keys(input.modLadders!).length} rungs: mod-ladders.json` };
+/**
+ * The input as the panel shows it: the ladders (itemInput always gives them), every rung of every mod, only counted, and
+ * each socketed augment by its name (its entry is in runes.json), so the JSON stays readable.
+ */
+function shownInput(input: ItemInput, instance: ItemInstance | null): object {
+  const augments = input.augments && { augments: instance!.sockets.flatMap((name) => (name === null ? [] : [`${name}: runes.json`])) };
+
+  return { ...input, modLadders: `${Object.keys(input.modLadders!).length} rungs: mod-ladders.json`, ...augments };
 }
 
 /** Where the base goes and what it holds, from item-extractor's fields: "Helm slot · 1 socket · 2x2 cells · quality up to 20%". */
@@ -39,7 +47,7 @@ function itemFacts(item: ItemSource['items'][string]): string {
   return [`${item.inventoryType} slot`, sockets, `${item.width}x${item.height} cells`, quality].join(' · ');
 }
 
-export function ItemPanel({ source, pick, input, tooltip, error, iconUrl, onHide }: ItemPanelProps) {
+export function ItemPanel({ source, pick, input, instance, tooltip, error, iconUrl, onHide }: ItemPanelProps) {
   if (pick.item === null) {
     return (
       <DetailPanel drawing="items" patch={source.patch}>
@@ -80,13 +88,18 @@ export function ItemPanel({ source, pick, input, tooltip, error, iconUrl, onHide
           item: {
             caption: 'Item · items.json, under its name',
             value: item,
-            extra: icons.length > 0 && <ImageStrip caption="icons/ · the item's and its granted skills' icons, as item-extractor decoded them" images={icons} />,
+            extra: (
+              <>
+                {icons.length > 0 && <ImageStrip caption="icons/ · the item's and its granted skills' icons, as item-extractor decoded them" images={icons} />}
+                {instance !== null && <CaptionedJson caption="ItemInstance · item-core's item for the pick: its sockets and the augments in them" value={instance} />}
+              </>
+            ),
           },
           mods: { caption: "Mod · mods.json: the mods it names and the ones put on it, under their keys", value: input.mods },
           tooltip: {
             caption: error === null ? 'Tooltip · buildTooltip(input, tooltipData)' : `Tooltip · buildTooltip failed: ${error}`,
             value: tooltip,
-            extra: <CaptionedJson caption="TooltipInput · what buildTooltip was given (the ladders counted)" value={shownInput(input)} />,
+            extra: <CaptionedJson caption="TooltipInput · what buildTooltip was given (the ladders counted, the augments by name)" value={shownInput(input, instance)} />,
           },
           code: itemCode({ ...pick, item: pick.item }, source.patch),
           docs: ITEM_HOW_IT_WORKS,

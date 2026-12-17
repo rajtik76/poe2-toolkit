@@ -203,7 +203,11 @@ another object. Each sheet loads only its own data: the tree sheets
      gear can be made magic or rare as item-extractor's `rarities` allow (a
      flask or a charm magic only), its item level set, the advanced view (Alt,
      and while Alt is held) and the most quality it takes (`maxQuality`: 20%,
-     no chip on a belt, a ring or an amulet). On a magic or rare item, a prefix or a suffix is picked from
+     no chip on a belt, a ring or an amulet). Its sockets, as many as the base
+     rolls (`item-core`'s `newItem`), each take an augment from the ones
+     `socketProblem` lets in (the augment's slots against the base's class and
+     flags, a unique, jewellery, its limit); the tooltip shows them as
+     `socketedAugments` gives them. On a magic or rare item, a prefix or a suffix is picked from
      those `addableMods` offers by the game's rules (a slot left, rolling on
      the base, no family taken, the item level), each with the tier
      `gameTier` gives, starting at the top of its range; each roll's value is
@@ -217,7 +221,8 @@ another object. Each sheet loads only its own data: the tree sheets
      its mods are the server's.
    - Right, before a pick, a tour of the tabs; then the item's slot, sockets,
      size and quality (`inventoryType`, `maxSockets`, `width` and `height`,
-     `maxQuality`) under its name, and its tabs: Item (its entry in `items.json` and its icons), Mods
+     `maxQuality`) under its name, and its tabs: Item (its entry in `items.json`, its icons and
+     `item-core`'s `ItemInstance` for the pick), Mods
      (the mods it names and has), Tooltip (`buildTooltip`'s output and its
      input, the ladders counted), the code and the docs. The pick is in the URL
      (`?sheet=items&item=Withered%20Wand&rarity=rare&mod=IncreasedMana1:11&ilvl=78&alt=1`).

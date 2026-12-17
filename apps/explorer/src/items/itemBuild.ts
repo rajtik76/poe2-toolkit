@@ -1,7 +1,10 @@
 import { pickStatDescriptions, statIndexOf } from '@poe2-toolkit/ggpk/stat-descriptions';
+import { newItem, socketedAugments, socketProblem, withSockets } from '@poe2-toolkit/item-core';
+import type { ItemInstance } from '@poe2-toolkit/item-core';
 import type { Item } from '@poe2-toolkit/item-extractor';
 import type { Mod } from '@poe2-toolkit/mod-extractor';
 import { addableMods, gameTier, spawnWeight } from '@poe2-toolkit/mod-extractor/rolls';
+import type { RuneData } from '@poe2-toolkit/rune-extractor';
 import type { TooltipInput } from '@poe2-toolkit/tooltip-core';
 import type { ItemSource } from '../data/itemBundle';
 import type { ItemRarity, ItemsPick, PickedMod } from './urlState';
@@ -28,6 +31,27 @@ export function qualityOf(item: Item): number {
   return item.maxQuality ?? 0;
 }
 
+/**
+ * The pick as item-core's item: a base of gear, as many sockets as the base rolls (`newItem`), holding the augments the
+ * pick names, by socket. Null for no pick, a name the data lacks and what takes no mods (a unique: its base is unknown).
+ */
+export function itemInstanceOf(source: ItemSource, pick: ItemsPick): ItemInstance | null {
+  const item = pick.item !== null && Object.hasOwn(source.items, pick.item) ? source.items[pick.item]! : null;
+
+  if (item === null || !craftable(item)) {
+    return null;
+  }
+
+  const fresh = newItem({ items: source.items, augments: {} }, pick.item!, pick.rarity);
+
+  return { ...withSockets({ ...fresh, sockets: pick.sockets }, fresh.sockets.length), ...(pick.quality > 0 && { quality: pick.quality }) };
+}
+
+/** The augments that go in the item's socket at `index` by item-core's `socketProblem` (the game's rules), in runes.json's order. */
+export function socketOptions(source: ItemSource, runes: RuneData, item: ItemInstance, index: number): string[] {
+  return Object.keys(runes).filter((name) => socketProblem({ items: source.items, augments: runes }, item, index, name) === null);
+}
+
 /** The picked mods the data has: a key from an older extract, or a typo in the URL, is left out. */
 export function knownMods(source: ItemSource, mods: readonly PickedMod[]): PickedMod[] {
   return mods.filter(({ id, values }) => Object.hasOwn(source.mods, id) && source.mods[id]!.rolls.length === values.length);
@@ -38,7 +62,7 @@ export function knownMods(source: ItemSource, mods: readonly PickedMod[]): Picke
  * mod-extractor's data, the description blocks their stats need (picked with ggpk's `pickStatDescriptions`, so the panel
  * shows them, not the whole file), and the ladders the advanced view counts tiers over. Null for a name the data lacks.
  */
-export function itemInput(source: ItemSource, pick: ItemsPick): ItemInput | null {
+export function itemInput(source: ItemSource, pick: ItemsPick, runes: RuneData | null = null): ItemInput | null {
   const item = pick.item !== null && Object.hasOwn(source.items, pick.item) ? source.items[pick.item]! : null;
 
   if (item === null) {
@@ -49,6 +73,9 @@ export function itemInput(source: ItemSource, pick: ItemsPick): ItemInput | null
   const ids = [...item.implicits, ...explicits.map(({ id }) => id)];
   const mods = Object.fromEntries(ids.flatMap((id) => (Object.hasOwn(source.mods, id) ? [[id, source.mods[id]!]] : [])));
   const stats = Object.values(mods).flatMap((mod) => mod.rolls.map((roll) => roll.stat));
+  const instance = runes === null ? null : itemInstanceOf(source, pick);
+  // The augments in its sockets and their slots that apply to it, by item-core: the tooltip shows their lines summed.
+  const socketed = instance === null ? null : socketedAugments({ items: source.items, augments: runes! }, instance);
 
   return {
     kind: 'item',
@@ -62,6 +89,7 @@ export function itemInput(source: ItemSource, pick: ItemsPick): ItemInput | null
     ...(pick.advanced && { advanced: true }),
     // A quality the item does not take (a ring's, from a link) is left out, as the chip offers none.
     ...(pick.quality > 0 && qualityOf(item) > 0 && { quality: Math.min(pick.quality, qualityOf(item)) }),
+    ...(socketed !== null && socketed.augments.length > 0 && socketed),
   };
 }
 

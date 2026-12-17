@@ -1,16 +1,22 @@
+import type { ItemInstance } from '@poe2-toolkit/item-core';
 import type { Item } from '@poe2-toolkit/item-extractor';
+import type { RuneData } from '@poe2-toolkit/rune-extractor';
 import type { ItemSource } from '../data/itemBundle';
 import { Field } from '../ui/Field';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { Select } from '../ui/Select';
 import { ToggleChip } from '../ui/ToggleChip';
-import { fittingMods, knownMods, modOptions, qualityOf, raritiesOf, topMod } from './itemBuild';
+import { fittingMods, knownMods, modOptions, qualityOf, raritiesOf, socketOptions, topMod } from './itemBuild';
 import type { ItemRarity, ItemsPick } from './urlState';
 
 export interface ItemCrafterProps {
   source: ItemSource;
   item: Item;
   pick: ItemsPick;
+  /** The pick as item-core's item, null for what takes no mods: its sockets hold the augments picked. */
+  instance: ItemInstance | null;
+  /** rune-extractor's augments, null until they load: what goes in a socket. */
+  runes: RuneData | null;
   onChange: (pick: ItemsPick) => void;
   /** Rolls the item at random, as the game rolls: the slots left, or with `fresh` every mod again. */
   onRoll: (fresh: boolean) => void;
@@ -35,7 +41,7 @@ function clamped(text: string, min: number, max: number, old: number): number {
  * view and its quality, and on a magic or rare item its mods, each roll's value, and the prefixes and suffixes that can
  * still go on, picked by hand or rolled.
  */
-export function ItemCrafter({ source, item, pick, onChange, onRoll }: ItemCrafterProps) {
+export function ItemCrafter({ source, item, pick, instance, runes, onChange, onRoll }: ItemCrafterProps) {
   const rarities = raritiesOf(item);
   const quality = qualityOf(item);
   const mods = knownMods(source, pick.mods);
@@ -97,6 +103,32 @@ export function ItemCrafter({ source, item, pick, onChange, onRoll }: ItemCrafte
           </div>
         )}
       </Field>
+      {instance !== null && instance.sockets.length > 0 && (
+        <Field label={`Sockets · ${instance.sockets.length}`}>
+          {(id) =>
+            runes === null ? (
+              <p className="caption">Loading the augments...</p>
+            ) : (
+              <div className="item-sockets" role="group" aria-labelledby={id}>
+                {instance.sockets.map((held, at) => {
+                  // What goes in by item-core's rules, and what the socket holds now, a name from a link included.
+                  const options = [...new Set([...(held === null ? [] : [held]), ...socketOptions(source, runes, instance, at)])];
+
+                  return (
+                    <Select
+                      key={at}
+                      value={held ?? NONE}
+                      options={[{ value: NONE, label: `Socket ${at + 1}: empty` }, ...options.map((name) => ({ value: name, label: name }))]}
+                      onChange={(value) => onChange({ ...pick, sockets: instance.sockets.map((other, i) => (i === at ? value || null : other)) })}
+                      labelledBy={id}
+                    />
+                  );
+                })}
+              </div>
+            )
+          }
+        </Field>
+      )}
       {pick.rarity !== 'normal' && (
         <div className="item-mods">
           <ul className="item-mod-list">

@@ -16,6 +16,7 @@
     "fonts": "node scripts/fetch-fonts.mjs"
   },
   "dependencies": {
+    "@poe2-toolkit/item-core": "*",
     "@poe2-toolkit/tooltip-core": "*",
     "@poe2-toolkit/tooltip-react": "*",
     "@poe2-toolkit/tree-core": "*",
