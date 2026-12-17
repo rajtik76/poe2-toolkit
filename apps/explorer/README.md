@@ -288,10 +288,13 @@ the augments; the search sheet all of them.
      Corrupted, ...), each in a dropdown of checkboxes, then every mod they
      keep, by name with its key, the picked one marked.
    - Middle, every mod the filters keep: its name (its key where it has
-     none), its generation type and key, and its lines as the game writes
-     their range. A pick shows its lines over its range (`renderRange` over
-     mod-extractor's `descriptions`), a value for each roll (the top of its
-     range until set) and its lines there (`renderBlock`), the numbers those
+     none), its generation type and key, its lines as the game writes their
+     range, in the game's text (tooltip-react's `TooltipText`: the font, the
+     mods' colour, a keyword underlined with its popup; plain until the
+     tooltip data loads), and its level and its tier in its ladder. A pick
+     shows its lines over its range (`renderRange` over mod-extractor's
+     `descriptions`), a value for each roll (the top of its range until set)
+     and its lines there (`renderBlock`), both in the game's text, the numbers those
      lines show (`shownValues`) and the raw values `rawModValues` reads back
      from them; then a base it rolls on (`canRoll`), the weight it rolls with
      there (`spawnWeight`) and the tier the game's advanced tooltip shows

@@ -1,21 +1,35 @@
 import { VirtualList } from '../ui/VirtualList';
 import type { ModEntry } from './modQuery';
+import { ModText } from './ModText';
+import type { ModTextKit } from './ModText';
 
-const ROW_HEIGHT = 52;
+/** A row's name line and its padding, then a line of the game's text per stat line. */
+const HEAD = 34;
+const LINE = 20;
+const rowHeight = ({ mod }: ModEntry) => HEAD + LINE * Math.max(1, mod.stats.length);
 
-/** Every mod the filters keep: its name (its key for one without), its kind and key, and its lines as the game writes their range. */
-export function ModList({ mods, onPick }: { mods: readonly ModEntry[]; onPick: (id: string) => void }) {
+/**
+ * Every mod the filters keep: its name (its key for one without), its kind and key, its lines as the game writes their
+ * range (TooltipText), and beside them its level and its tier in its ladder (mod-extractor's `tier`, counted from the
+ * lowest; the game's own tier counts on an item, the card's `gameTier`).
+ */
+export function ModList({ mods, kit, onPick }: { mods: readonly ModEntry[]; kit: ModTextKit | null; onPick: (id: string) => void }) {
   return (
     <div className="mod-list">
       <VirtualList
         items={mods}
-        rowHeight={ROW_HEIGHT}
+        rowHeight={rowHeight}
         renderRow={({ id, mod }) => (
           <button type="button" className="node-row mod-row" onClick={() => onPick(id)}>
-            <span className="name">{mod.name ?? id}</span>
-            {/* A mod without a name shows its key as its name: the key again would say nothing. */}
-            <span className="id">{mod.name === null ? mod.generationType : `${mod.generationType} · ${id}`}</span>
-            <span className="line">{mod.stats.join(' / ')}</span>
+            <span className="mod-head">
+              <span className="name">{mod.name ?? id}</span>
+              {/* A mod without a name shows its key as its name: the key again would say nothing. */}
+              <span className="id">{mod.name === null ? mod.generationType : `${mod.generationType} · ${id}`}</span>
+            </span>
+            <ModText markup={mod.statsMarkup} plain={mod.stats} kit={kit} />
+            <span className="mod-level" title="The level the mod needs on an item, and its place in its ladder, counted from the lowest level">
+              {mod.tier === null ? `level ${mod.level}` : `level ${mod.level} · tier ${mod.tier}`}
+            </span>
           </button>
         )}
       />

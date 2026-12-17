@@ -4,6 +4,8 @@ import { IconButton } from '../ui/IconButton';
 import { NumberInput } from '../ui/NumberInput';
 import { Select } from '../ui/Select';
 import type { ModLines, ModOnBase } from './modBuild';
+import { ModText } from './ModText';
+import type { ModTextKit } from './ModText';
 import { NO_MOD } from './urlState';
 import type { ModsPick } from './urlState';
 
@@ -19,15 +21,23 @@ export interface ModCardProps {
   /** The mod on the base shown; null where it rolls on none. */
   onBase: ModOnBase | null;
   onChange: (pick: ModsPick) => void;
+  /** What its lines are drawn with in the game's text; null until the tooltip data loads. */
+  kit: ModTextKit | null;
 }
 
-/** A line list, or a dash for a mod that writes none. */
-function Lines({ lines }: { lines: readonly string[] }) {
-  return lines.length === 0 ? <p className="caption">No line: the stat descriptions write none.</p> : <ul className="mod-lines">{lines.map((line, i) => <li key={i}>{line}</li>)}</ul>;
+/** Its lines in the game's text, or a note for a mod that writes none. */
+function Lines({ markup, plain, kit }: { markup: readonly string[]; plain: readonly string[]; kit: ModTextKit | null }) {
+  return plain.length === 0 ? (
+    <p className="caption">No line: the stat descriptions write none.</p>
+  ) : (
+    <div className="mod-lines">
+      <ModText markup={markup} plain={plain} kit={kit} />
+    </div>
+  );
 }
 
 /** The picked mod: its lines over its range, a value for each roll and its lines there, and on a base its weight and tier. */
-export function ModCard({ id, mod, pick, values, lines, bases, onBase, onChange }: ModCardProps) {
+export function ModCard({ id, mod, pick, values, lines, bases, onBase, onChange, kit }: ModCardProps) {
   return (
     <>
       <header className="item-head">
@@ -41,7 +51,7 @@ export function ModCard({ id, mod, pick, values, lines, bases, onBase, onChange 
       <div className="mod-card">
         <p className="gem-key">{`${id} · ${mod.domain} · ${mod.generationType} · level ${mod.level}`}</p>
         <p className="caption">Over its range · renderRange</p>
-        <Lines lines={lines.range} />
+        <Lines markup={lines.rangeMarkup} plain={lines.range} kit={kit} />
         {mod.rolls.length > 0 && (
           <Field label="Roll">
             {(label) => (
@@ -61,7 +71,7 @@ export function ModCard({ id, mod, pick, values, lines, bases, onBase, onChange 
           </Field>
         )}
         <p className="caption">At the roll · renderBlock</p>
-        <Lines lines={lines.rolled} />
+        <Lines markup={lines.rolledMarkup} plain={lines.rolled} kit={kit} />
         <p className="caption">{`Shown ${JSON.stringify(lines.shown)} · back to raw values by rawModValues ${JSON.stringify(lines.raw)}`}</p>
         {onBase === null ? (
           <p className="caption">It rolls on no base of the data: its domain or its spawn weights keep it off every item.</p>

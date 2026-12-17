@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { ItemSource } from '../data/itemBundle';
+import { tooltipArtUrl } from '../data/tooltipBundle';
+import type { TooltipSource } from '../data/tooltipBundle';
 import { SheetBar } from '../shell/SheetBar';
 import { SheetScreen } from '../shell/SheetScreen';
 import { useDebounced } from '../ui/useDebounced';
@@ -15,6 +17,10 @@ import type { ModsPick } from './urlState';
 export interface ModsScreenProps {
   /** The items and the mods: the mods, the stat descriptions that write them, their ladders, and the bases they roll on. */
   source: ItemSource;
+  /** tooltip-extractor's data, what the mods' lines are drawn with in the game's text; null until it loads. */
+  tooltips: TooltipSource | null;
+  /** Where the data is served from: the tooltip art under `tooltips/`. */
+  base: string;
   initialPick: ModsPick;
   /** Reports the pick, to keep it in the URL. */
   onPick: (pick: ModsPick) => void;
@@ -23,7 +29,7 @@ export interface ModsScreenProps {
 const SEARCH_DEBOUNCE_MS = 200;
 
 /** Every mod mod-extractor reads, with its lines over its range and at a roll, and on a base its weight and tier. */
-export function ModsScreen({ source, initialPick, onPick }: ModsScreenProps) {
+export function ModsScreen({ source, tooltips, base: root, initialPick, onPick }: ModsScreenProps) {
   const [pick, setPick] = useState(initialPick);
   const [query, setQuery] = useState('');
   const [domains, setDomains] = useState<ReadonlySet<string>>(new Set());
@@ -31,6 +37,7 @@ export function ModsScreen({ source, initialPick, onPick }: ModsScreenProps) {
   const settledQuery = useDebounced(query, SEARCH_DEBOUNCE_MS);
 
   const entries = useMemo(() => modEntries(source.mods), [source]);
+  const kit = useMemo(() => (tooltips === null ? null : { data: tooltips.data, artUrl: tooltipArtUrl(`${root}/tooltips`) }), [tooltips, root]);
   const domainValues = useMemo(() => modDomains(entries), [entries]);
   const typeValues = useMemo(() => generationTypes(entries), [entries]);
   const listed = useMemo(() => findMods(entries, { query: settledQuery, domains, types }), [entries, settledQuery, domains, types]);
@@ -58,7 +65,7 @@ export function ModsScreen({ source, initialPick, onPick }: ModsScreenProps) {
   if (mod === null) {
     stage =
       pick.mod === null ? (
-        <ModList mods={listed} onPick={choose} />
+        <ModList mods={listed} kit={kit} onPick={choose} />
       ) : (
         <div className="item-stage">
           <p className="caption">The data has no mod {pick.mod}.</p>
@@ -67,7 +74,7 @@ export function ModsScreen({ source, initialPick, onPick }: ModsScreenProps) {
   } else {
     stage = (
       <div className="item-stage">
-        <ModCard id={pick.mod!} mod={mod} pick={pick} values={values} lines={lines!} bases={bases} onBase={onBase} onChange={select} />
+        <ModCard id={pick.mod!} mod={mod} pick={pick} values={values} lines={lines!} bases={bases} onBase={onBase} onChange={select} kit={kit} />
       </div>
     );
   }

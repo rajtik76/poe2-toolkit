@@ -4,7 +4,7 @@ import type { Token } from '../src/inspector/tokens';
 import { codeSample } from '../src/tree/codeSample';
 import { readSelectedNode, withSelectedNode } from '../src/tree/urlState';
 import { clampWidth, PANEL_WIDTH } from '../src/ui/panelWidth';
-import { visibleRange } from '../src/ui/virtualRange';
+import { rowOffsets, visibleRange, visibleRows } from '../src/ui/virtualRange';
 
 describe('tokenize', () => {
   const kinds = (tokens: Token[], kind: Token['kind']) => tokens.filter((token) => token.kind === kind).map((token) => token.text);
@@ -44,6 +44,18 @@ describe('clampWidth', () => {
     expect(clampWidth(100)).toBe(PANEL_WIDTH.min);
     expect(clampWidth(5000)).toBe(PANEL_WIDTH.max);
     expect(clampWidth(500.4)).toBe(500);
+  });
+});
+
+describe('visibleRows', () => {
+  it('finds the rows in view among rows of their own heights, with the overscan', () => {
+    const offsets = rowOffsets([20, 40, 20, 60, 20]);
+
+    expect(offsets).toEqual([0, 20, 60, 80, 140, 160]);
+    expect(visibleRows({ scrollTop: 0, height: 50, offsets, overscan: 0 })).toEqual({ start: 0, end: 2 });
+    expect(visibleRows({ scrollTop: 70, height: 20, offsets, overscan: 1 })).toEqual({ start: 1, end: 5 });
+    expect(visibleRows({ scrollTop: 150, height: 100, offsets, overscan: 0 })).toEqual({ start: 4, end: 5 });
+    expect(visibleRows({ scrollTop: 0, height: 100, offsets: rowOffsets([]), overscan: 2 })).toEqual({ start: 0, end: 0 });
   });
 });
 

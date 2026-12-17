@@ -242,15 +242,16 @@ function AugmentsSheet({ base, fetchers }: { base: string; fetchers: Fetchers })
   );
 }
 
-/** The mods sheet: the mods with their stat descriptions and ladders, and the bases they roll on. */
+/** The mods sheet: the mods with their stat descriptions and ladders, the bases they roll on, and the tooltip data their lines are drawn with. */
 function ModsSheet({ base, fetchers }: { base: string; fetchers: Fetchers }) {
   const items = useItems(base, fetchers);
+  const tooltips = useTooltips(`${base}/tooltips`, fetchers);
   const keepPick = useUrlKeeper<ModsPick>(withModsPick);
   const initialPick = useMemo(() => readModsPick(window.location.search), []);
 
   return (
     <Page sheet="mods" patch={items.source?.patch ?? null}>
-      {items.source === null ? <LoadNotice what="mods" error={items.error} /> : <ModsScreen source={items.source} initialPick={initialPick} onPick={keepPick} />}
+      {items.source === null ? <LoadNotice what="mods" error={items.error} /> : <ModsScreen source={items.source} tooltips={tooltips.source} base={base} initialPick={initialPick} onPick={keepPick} />}
     </Page>
   );
 }

@@ -9,6 +9,7 @@ import { findMods, generationTypes, modDomains, modEntries } from '../src/mods/m
 import { NO_MOD, readModsPick, withModsPick } from '../src/mods/urlState';
 import { byText, change, click, flush, press, render, until } from './dom';
 import { itemSheetFiles } from './itemFixture';
+import { tooltipsJson } from './tooltipFixture';
 
 function fetchers(served: Record<string, unknown>): Fetchers {
   return {
@@ -23,7 +24,7 @@ function fetchers(served: Record<string, unknown>): Fetchers {
   };
 }
 
-async function open(search = '', files = itemSheetFiles()): Promise<HTMLElement> {
+async function open(search = '', files: Record<string, unknown> = itemSheetFiles()): Promise<HTMLElement> {
   window.history.replaceState(null, '', `/?sheet=mods${search}`);
   const host = render(<App base="/d" fetchers={fetchers(files)} />);
 
@@ -93,6 +94,8 @@ describe('a mod computed', () => {
       rolled: ['+12 to maximum Mana'],
       shown: [12],
       raw: [12],
+      rangeMarkup: ['+(10-14) to maximum Mana'],
+      rolledMarkup: ['+12 to maximum Mana'],
     });
   });
 
@@ -116,14 +119,36 @@ describe('a mod computed', () => {
 });
 
 describe('mods sheet', () => {
+  it("draws the mods' lines in the game's text once the tooltip data loads, plain until then", async () => {
+    const plain = await open();
+
+    expect(plain.querySelector('.mod-row .poe2-tooltip-text')).toBeNull();
+    expect(byText(plain, '.mod-row', 'Hybrid1')!.querySelector('.mod-text')!.textContent).toBe('(5-9)% increased Spell Damage+(5-8) to maximum Mana');
+
+    const tooltips = tooltipsJson();
+
+    tooltips.keywords.StunThreshold = { term: 'Stun Threshold', definition: 'How hard you are to stun.' };
+    const host = await open('', { ...itemSheetFiles(), '/d/tooltips/meta.json': { patch: '1.0.0.3.3' }, '/d/tooltips/tooltips.json': tooltips });
+    const row = byText(host, '.mod-row', 'BeltImplicitIncreasedStunThreshold1')!;
+
+    // Each line through TooltipText, its keyword a link with its popup.
+    expect([...row.querySelectorAll('.poe2-tooltip__line')].map((line) => line.textContent)).toEqual(['(20-30)% increased Stun Threshold']);
+    expect(row.querySelector('.poe2-tooltip__keyword')).not.toBeNull();
+    expect(row.querySelector('.mod-level')!.textContent).toBe('level 1');
+    expect(byText(host, '.mod-row', 'Hybrid1')!.querySelector('.mod-level')!.textContent).toBe('level 10 · tier 1');
+
+    click(byText(host, '.mod-row', 'IncreasedMana1'));
+    expect([...host.querySelectorAll('.mod-card .poe2-tooltip-text')].map((text) => text.textContent)).toEqual(['+(10-14) to maximum Mana', '+14 to maximum Mana']);
+  });
+
   it('lists the mods with their lines, filters them, and picks one', async () => {
     const host = await open();
 
     expect(host.querySelector('.top-bar')!.textContent).toContain('8 mods');
     expect(host.querySelector('.detail')!.textContent).toContain('mod-extractor reads every mod');
-    expect(byText(host, '.mod-row', 'Hybrid1')!.textContent).toContain('(5-9)% increased Spell Damage / +(5-8) to maximum Mana');
+    expect(byText(host, '.mod-row', 'Hybrid1')!.querySelector('.mod-text')!.textContent).toBe('(5-9)% increased Spell Damage+(5-8) to maximum Mana');
     // A mod without a name: its key once, as its name.
-    expect(byText(host, '.mod-row', 'Unused')!.textContent).toBe('UnusedUnique(1-2) unused');
+    expect(byText(host, '.mod-row', 'Unused')!.querySelector('.mod-head')!.textContent).toBe('UnusedUnique');
 
     const [domain, generation] = host.querySelectorAll<HTMLElement>('.ui-multi-toggle');
 

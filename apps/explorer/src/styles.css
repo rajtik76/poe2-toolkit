@@ -1142,6 +1142,7 @@
 }
 
 /* Tooltips: what tooltip-react draws, in the game's Fontin, sized to the explorer. */
+.mod-text,
 .tree-area,
 .tooltip-stage,
 .panel-tooltip,
@@ -1353,14 +1354,41 @@
   height: 100%;
 }
 
-/* A hit is a link to its own sheet, drawn as a row. */
-a.search-row {
-  color: inherit;
-  text-decoration: none;
+/* A mod: its name and key, then its lines in the game's text, its level and tier at the right of them. */
+.mod-row {
+  grid-template-rows: auto 1fr;
+  column-gap: 16px;
+  align-content: start;
+  align-items: start;
+  padding-top: 6px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line-faint);
 }
 
-.search-row .line,
-.mod-row .line {
+.mod-head {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: 12px;
+  align-items: baseline;
+  min-width: 0;
+}
+
+.mod-head .name {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.mod-row .mod-text {
+  min-width: 0;
+}
+
+.mod-level {
+  font: 12px var(--mono);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.search-row .line {
   grid-column: 1 / -1;
   overflow: hidden;
   font-size: 12px;
@@ -1394,10 +1422,7 @@ a.search-row {
 }
 
 .mod-lines {
-  margin: 0;
   padding: 10px 14px;
-  font: 13px var(--mono);
-  list-style: none;
   background: var(--ink-deep);
   border: 1px solid var(--line-faint);
 }
@@ -1411,4 +1436,28 @@ a.search-row {
 .mod-on-base {
   margin: 0;
   font: 13px var(--mono);
+}
+
+/* A mod's lines in the game's text: Fontin SmallCaps, as an item's tooltip sets them, each on one line in a list. */
+.mod-text {
+  --poe2-tooltip-font: 'Fontin SmallCaps', Fontin, Georgia, serif;
+  --poe2-tooltip-font-size: 15px;
+
+  line-height: 20px;
+  text-align: left;
+}
+
+.mod-lines .mod-text {
+  --poe2-tooltip-font-size: 17px;
+
+  line-height: 24px;
+}
+
+.mod-row .mod-text {
+  --poe2-tooltip-line-white-space: nowrap;
+}
+
+.mod-row .mod-text .poe2-tooltip__line {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }

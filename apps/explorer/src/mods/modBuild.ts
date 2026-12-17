@@ -24,6 +24,10 @@ export interface ModLines {
   shown: (number | null)[];
   /** rawModValues from those numbers and lines: the roll again, as a tooltip read back stores it. */
   raw: (number | null)[];
+  /** `range` with the game's keyword links kept (`markup: true`), what the game's text is drawn from. */
+  rangeMarkup: string[];
+  /** `rolled` with the game's keyword links kept. */
+  rolledMarkup: string[];
 }
 
 export function modLines(descriptions: StatDescriptions, mod: Mod, values: readonly number[]): ModLines {
@@ -31,17 +35,22 @@ export function modLines(descriptions: StatDescriptions, mod: Mod, values: reado
   const stats = mod.rolls.map((roll) => roll.stat);
   const rolled = renderBlock(index, stats, [...values]).lines;
   const shown = shownValues(index, stats, [...values]);
-
-  return {
-    range: renderRange(
+  const range = (markup: boolean) =>
+    renderRange(
       index,
       stats,
       mod.rolls.map((roll) => roll.min),
       mod.rolls.map((roll) => roll.max),
-    ).lines,
+      { markup },
+    ).lines;
+
+  return {
+    range: range(false),
     rolled,
     shown,
     raw: rawModValues(index, mod, shown, rolled),
+    rangeMarkup: range(true),
+    rolledMarkup: renderBlock(index, stats, [...values], { markup: true }).lines,
   };
 }
 

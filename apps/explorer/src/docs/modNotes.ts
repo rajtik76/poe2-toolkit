@@ -10,4 +10,11 @@ export const STAT_DESCRIPTIONS_HOW_IT_WORKS: HowItWorks = {
   source: 'statDescriptions.ts',
 };
 
-export const MOD_HOW_IT_WORKS = [MOD_EXTRACTOR_HOW_IT_WORKS, STAT_DESCRIPTIONS_HOW_IT_WORKS] as const;
+export const MOD_TEXT_HOW_IT_WORKS: HowItWorks = {
+  text: "A mod's lines are drawn in the game's text by tooltip-react's TooltipText: each line, its keyword links kept (statsMarkup, renderRange with markup), read by tooltip-core's markupLines in the colour of an item's mods, then drawn as a tooltip's body draws them, with no frame: the game's font, each word in its colour, a keyword underlined with its popup on hover.",
+  pkg: 'poe2-tooltip-react',
+  readme: 'the-games-text-outside-a-tooltip',
+  source: 'TooltipView.tsx',
+};
+
+export const MOD_HOW_IT_WORKS = [MOD_EXTRACTOR_HOW_IT_WORKS, STAT_DESCRIPTIONS_HOW_IT_WORKS, MOD_TEXT_HOW_IT_WORKS] as const;
