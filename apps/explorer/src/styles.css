@@ -143,11 +143,6 @@
   background: var(--paper);
 }
 
-.sheet-tab[aria-disabled='true'] {
-  color: var(--muted);
-  cursor: default;
-}
-
 .patch {
   display: flex;
   gap: 10px;
@@ -1344,4 +1339,32 @@
 .paperdoll-stage .poe2-paperdoll-tooltip {
   width: max-content;
   max-width: 32em;
+}
+
+/* The search sheet: the hits as a list over the canvas, each with the line that matched under its name. */
+.search-results {
+  height: 100%;
+  overflow: hidden;
+}
+
+.search-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  height: 100%;
+}
+
+.search-row .line {
+  grid-column: 1 / -1;
+  overflow: hidden;
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.search-loading {
+  margin: 8px 12px;
+  font-size: 12px;
+  color: var(--muted);
 }

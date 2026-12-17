@@ -21,6 +21,10 @@ import { readItemsPick, withItemsPick } from './items/urlState';
 import { PaperdollScreen } from './paperdoll/PaperdollScreen';
 import { readPaperdollPick, withPaperdollPick } from './paperdoll/urlState';
 import type { PaperdollPick } from './paperdoll/urlState';
+import type { HitKind, SearchSources } from './search/searchQuery';
+import { SearchScreen } from './search/SearchScreen';
+import { readSearchPick, withSearchPick } from './search/urlState';
+import type { SearchPick } from './search/urlState';
 import { LegalScreen } from './shell/LegalScreen';
 import { LoadNotice, Page } from './shell/Page';
 import { isLegal, readSheet } from './shell/sheets';
@@ -42,7 +46,7 @@ function TreeSheets({
   root,
   fetchers,
 }: {
-  sheet: Exclude<SheetKey, 'gems' | 'tooltips' | 'items' | 'paperdoll'>;
+  sheet: Exclude<SheetKey, 'gems' | 'tooltips' | 'items' | 'paperdoll' | 'search'>;
   /** Where every sheet's data is served from: the tree under `tree/`, the tooltip data under `tooltips/`. */
   root: string;
   fetchers: Fetchers;
@@ -213,6 +217,47 @@ function PaperdollSheet({ base, fetchers }: { base: string; fetchers: Fetchers }
   );
 }
 
+/** The search sheet: every sheet's data, each searched as it loads (the tree without its atlases: it draws no tree). */
+function SearchSheet({ base, fetchers }: { base: string; fetchers: Fetchers }) {
+  const tree = useTree(`${base}/tree`, fetchers, { atlases: false });
+  const gems = useGems(`${base}/gems`, fetchers);
+  const items = useItems(base, fetchers);
+  const runes = useRunes(`${base}/runes`, fetchers);
+  const tooltips = useTooltips(`${base}/tooltips`, fetchers);
+  const keepPick = useUrlKeeper<SearchPick>(withSearchPick);
+  const initialPick = useMemo(() => readSearchPick(window.location.search), []);
+  const sources = useMemo(
+    (): SearchSources => ({
+      tree: tree.source?.data ?? null,
+      gems: gems.source?.gems ?? null,
+      items: items.source?.items ?? null,
+      mods: items.source?.mods ?? null,
+      runes: runes.source?.runes ?? null,
+      keywords: tooltips.source?.data.keywords ?? null,
+    }),
+    [tree.source, gems.source, items.source, runes.source, tooltips.source],
+  );
+  const loading: HitKind[] = [
+    ...(tree.source === null ? (['node'] as const) : []),
+    ...(gems.source === null ? (['gem'] as const) : []),
+    ...(items.source === null ? (['item', 'mod'] as const) : []),
+    ...(runes.source === null ? (['augment'] as const) : []),
+    ...(tooltips.source === null ? (['keyword'] as const) : []),
+  ];
+  const error = tree.error ?? gems.error ?? items.error ?? runes.error ?? tooltips.error;
+  const patch = tree.source?.patch ?? items.source?.patch ?? null;
+
+  return (
+    <Page sheet="search" patch={patch}>
+      {error !== null ? (
+        <LoadNotice what="search" error={error} />
+      ) : (
+        <SearchScreen sources={sources} loading={loading} patch={patch ?? ''} initialPick={initialPick} onPick={keepPick} />
+      )}
+    </Page>
+  );
+}
+
 /** The explorer: each sheet loads only the data it shows, from its own folder under `base`. */
 export function App({ base, fetchers }: { base: string; fetchers: Fetchers }) {
   if (isLegal(window.location.search)) {
@@ -239,6 +284,10 @@ export function App({ base, fetchers }: { base: string; fetchers: Fetchers }) {
 
   if (sheet === 'paperdoll') {
     return <PaperdollSheet base={base} fetchers={fetchers} />;
+  }
+
+  if (sheet === 'search') {
+    return <SearchSheet base={base} fetchers={fetchers} />;
   }
 
   return <TreeSheets sheet={sheet} root={base} fetchers={fetchers} />;

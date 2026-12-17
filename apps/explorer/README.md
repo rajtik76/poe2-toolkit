@@ -261,7 +261,18 @@ with the items and the augments.
      in `runes.json`), Core (the scene's slot or socket, the `ItemInstance` and
      the tooltip), React (what `PaperdollView` is handed), the code and the
      docs. The pick is in the URL (`?sheet=paperdoll&slot=BodyArmour1&socket=1&set=3&sets=3&ring3=1&rules=giantsBlood`).
-7. Search across everything: next.
+7. **Search.** Every sheet's data in one text search, each searched as it
+   loads: the passives the tree shows (tree-core's `searchNodes`, by name or a
+   stat line), gems (name, key), items (name), mods (name, key, a stat line),
+   augments (name, an effect) and tooltip keywords (term, key), two letters or
+   more, case-insensitive.
+   - Left, the query and the kinds to keep, each with its count of hits.
+   - Middle, the hits by kind and name, each with the line that matched where
+     its name did not.
+   - Right, the hit's record as its extractor wrote it, and a link that opens
+     it on its own sheet (a passive on the tree, a gem, an item, an augment or
+     a keyword on the tooltips sheet; a mod has no sheet of its own). The query
+     is in the URL (`?sheet=search&q=life&kinds=node,mod&hit=mod:IncreasedLife1`).
 
 ## Code layout
 
@@ -272,6 +283,7 @@ with the items and the augments.
 | `src/gems/` | The gems screen: search and filters, the pick and its URL state, the card, the icon grid, the detail panel, the code sample. |
 | `src/tooltips/` | The tooltips screen: the node, gem, augment and keyword lists, the pick and its URL state, the stage the tooltip is moved around in, the stages of a tooltip, the detail panel, the code sample. |
 | `src/paperdoll/` | The paper doll screen: the example's items, the pick and its URL state, the slot list, the detail panel, the code sample. |
+| `src/search/` | The search screen: the text search across every sheet's data, where each hit opens, the query and its URL state. |
 | `src/classes/` | The classes screen: the pick and its URL state, the class list, the detail panel, the code sample. |
 | `src/inspector/` | The JSON and code views, the tokenizer that colours them, the stage panel both screens use, and the lines every code sample opens with (the tables decoded with `exportTables`, then the source). |
 | `src/docs/` | The Docs tab: the notes per kind of object and their links into each package's README, DATA.md and source, and the tours shown before a pick. |
