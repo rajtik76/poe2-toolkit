@@ -89,8 +89,8 @@ describe('App', () => {
     expect(host.querySelector('.patch .value')?.textContent).toBe('1.0.0.2');
     expect(host.querySelector('.sheet-tab[aria-current=page]')?.textContent).toBe('01 Tree');
     // Every sheet is built: each tab a link.
-    expect([...host.querySelectorAll('.sheet-tab')].map((tab) => tab.getAttribute('href'))).toHaveLength(7);
-    expect(host.querySelectorAll('a.sheet-tab')).toHaveLength(7);
+    expect([...host.querySelectorAll('.sheet-tab')].map((tab) => tab.getAttribute('href'))).toHaveLength(9);
+    expect(host.querySelectorAll('a.sheet-tab')).toHaveLength(9);
     expect(host.querySelector('.site-footer a[href="./?sheet=legal"]')?.textContent).toBe('Legal');
   });
 

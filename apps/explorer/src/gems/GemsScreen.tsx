@@ -6,6 +6,7 @@ import { BarCell, SheetBar } from '../shell/SheetBar';
 import { SheetScreen } from '../shell/SheetScreen';
 import { Field } from '../ui/Field';
 import { Select } from '../ui/Select';
+import { toggled } from '../ui/toggled';
 import { GemCard } from './GemCard';
 import { GemGrid } from './GemGrid';
 import { GemPanel } from './GemPanel';
@@ -24,17 +25,6 @@ export interface GemsScreenProps {
   onPick: (pick: GemPick) => void;
   /** What the gem's tooltip is drawn with; null until tooltip-extractor's data loads. */
   tooltips: GemTooltipKit | null;
-}
-
-/** A set with the value added, or taken out when it was in. */
-function toggled<T>(set: ReadonlySet<T>, value: T): Set<T> {
-  const next = new Set(set);
-
-  if (!next.delete(value)) {
-    next.add(value);
-  }
-
-  return next;
 }
 
 /** Every gem the extractor returns: the three maps under one key, and the icons. */

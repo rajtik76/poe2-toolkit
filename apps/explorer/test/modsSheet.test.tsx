@@ -1,0 +1,203 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { App } from '../src/App';
+import type { Fetchers } from '../src/data/fetchers';
+import { loadItemSource } from '../src/data/itemBundle';
+import { fittingBases, modLines, modOnBase, rollOf } from '../src/mods/modBuild';
+import { modCode } from '../src/mods/modCode';
+import { findMods, generationTypes, modDomains, modEntries } from '../src/mods/modQuery';
+import { NO_MOD, readModsPick, withModsPick } from '../src/mods/urlState';
+import { byText, change, click, flush, render } from './dom';
+import { itemSheetFiles } from './itemFixture';
+
+function fetchers(served: Record<string, unknown>): Fetchers {
+  return {
+    json: async (url) => {
+      if (!(url in served)) {
+        throw new Error(`missing ${url}`);
+      }
+
+      return served[url];
+    },
+    image: async () => ({}) as CanvasImageSource,
+  };
+}
+
+async function open(search = '', files = itemSheetFiles()): Promise<HTMLElement> {
+  window.history.replaceState(null, '', `/?sheet=mods${search}`);
+  const host = render(<App base="/d" fetchers={fetchers(files)} />);
+
+  await flush();
+
+  return host;
+}
+
+const source = () => loadItemSource('/d', fetchers(itemSheetFiles()));
+const stage = (host: HTMLElement) => host.querySelector('.item-stage')!.textContent;
+
+afterEach(() => {
+  window.history.replaceState(null, '', '/');
+});
+
+describe('mods sheet URL state', () => {
+  it('reads the mod, the base and the roll, a roll that does not read left out', () => {
+    expect(readModsPick('?mod=Hybrid1&base=Withered%20Wand&roll=7/-6')).toEqual({ mod: 'Hybrid1', base: 'Withered Wand', roll: [7, -6] });
+    expect(readModsPick('?mod=Hybrid1&roll=7/x')).toEqual({ mod: 'Hybrid1', base: null, roll: [] });
+    expect(readModsPick('')).toEqual(NO_MOD);
+  });
+
+  it('writes the pick, and drops it all for no mod', () => {
+    const href = withModsPick('http://x/?sheet=mods', { mod: 'Hybrid1', base: 'Withered Wand', roll: [7, 6] });
+
+    expect(href).toBe('http://x/?sheet=mods&mod=Hybrid1&base=Withered+Wand&roll=7%2F6');
+    expect(withModsPick(href, { mod: 'Hybrid1', base: null, roll: [] })).toBe('http://x/?sheet=mods&mod=Hybrid1');
+    expect(withModsPick(href, NO_MOD)).toBe('http://x/?sheet=mods');
+  });
+});
+
+describe('mod list', () => {
+  it('lists every mod by key, with the domains and generation types for the chips', async () => {
+    const entries = modEntries((await source()).mods);
+
+    expect(entries[0]!.id).toBe('BeltImplicitCharmSlots3');
+    expect(modDomains(entries)).toEqual(['Item']);
+    expect(generationTypes(entries)).toEqual(['Prefix', 'Suffix', 'Unique']);
+  });
+
+  it('keeps the mods of the search (name, key, stat line), a picked domain and type', async () => {
+    const entries = modEntries((await source()).mods);
+    const none = new Set<string>();
+    const ids = (filter: Parameters<typeof findMods>[1]) => findMods(entries, filter).map(({ id }) => id);
+
+    expect(ids({ query: 'castspeed 1', domains: none, types: none })).toEqual(['CastSpeed1']);
+    expect(ids({ query: 'hybrid1', domains: none, types: none })).toEqual(['Hybrid1']);
+    expect(ids({ query: 'spell damage', domains: none, types: none })).toEqual(['Hybrid1']);
+    expect(ids({ query: '', domains: none, types: new Set(['Suffix']) })).toEqual(['CastSpeed1']);
+    expect(ids({ query: '', domains: new Set(['Monster']), types: none })).toEqual([]);
+  });
+});
+
+describe('a mod computed', () => {
+  it('rolls at the picked values within range, else at the top', async () => {
+    const { mods } = await source();
+
+    expect(rollOf(mods.Hybrid1!, [7])).toEqual([7, 8]);
+    expect(rollOf(mods.Hybrid1!, [99, 6])).toEqual([9, 6]);
+  });
+
+  it('renders its lines over its range and at a roll, and goes back to the raw values', async () => {
+    const { mods, descriptions } = await source();
+
+    expect(modLines(descriptions, mods.IncreasedMana1!, [12])).toEqual({
+      range: ['+(10-14) to maximum Mana'],
+      rolled: ['+12 to maximum Mana'],
+      shown: [12],
+      raw: [12],
+    });
+  });
+
+  it('gives the bases it rolls on, and on one its weight and tier', async () => {
+    const { items, mods, ladders } = await source();
+
+    expect(fittingBases(items, mods.IncreasedMana1!)).toEqual(['Withered Wand']);
+    expect(fittingBases(items, mods.Unused!)).toEqual([]);
+    expect(fittingBases({ B: items['Withered Wand']!, A: items['Withered Wand']! }, mods.IncreasedMana1!)).toEqual(['A', 'B']);
+    expect(modOnBase('Withered Wand', items['Withered Wand']!, ladders, 'IncreasedMana1', mods.IncreasedMana1!)).toEqual({
+      base: 'Withered Wand',
+      spawnWeight: 1000,
+      gameTier: 2,
+    });
+  });
+
+  it('writes the code with or without a base', () => {
+    expect(modCode('IncreasedMana1', [12], 'Withered Wand', '1.0.0.3.3')).toContain('gameTier(item, ladders, "IncreasedMana1")');
+    expect(modCode('Unused', [2], null, '1.0.0.3.3')).not.toContain('gameTier(item');
+  });
+});
+
+describe('mods sheet', () => {
+  it('lists the mods with their lines, filters them, and picks one', async () => {
+    const host = await open();
+
+    expect(host.querySelector('.top-bar')!.textContent).toContain('8 mods');
+    expect(host.querySelector('.detail')!.textContent).toContain('mod-extractor reads every mod');
+    expect(byText(host, '.mod-row', 'Hybrid1')!.textContent).toContain('(5-9)% increased Spell Damage / +(5-8) to maximum Mana');
+    // A mod without a name: its key once, as its name.
+    expect(byText(host, '.mod-row', 'Unused')!.textContent).toBe('UnusedUnique(1-2) unused');
+
+    const [domain, generation] = host.querySelectorAll<HTMLElement>('.ui-multi-box');
+    const option = (text: string) => byText(host, '.ui-multi-option', text)!.querySelector('input');
+
+    click(generation);
+    click(option('Suffix'));
+    expect([...host.querySelectorAll('.mod-row')]).toHaveLength(1);
+    click(option('Suffix'));
+    click(generation);
+    click(domain);
+    click(option('Item'));
+    expect([...host.querySelectorAll('.mod-row')]).toHaveLength(8);
+    click(option('Item'));
+    click(domain);
+
+    click(byText(host, '.mod-row', 'IncreasedMana1'));
+    expect(window.location.search).toBe('?sheet=mods&mod=IncreasedMana1');
+    expect(stage(host)).toContain('+(10-14) to maximum Mana');
+    expect(stage(host)).toContain('+14 to maximum Mana');
+    expect(stage(host)).toContain('spawnWeight 1000 · gameTier T2');
+  });
+
+  it('sets a roll and a base, and shows the tabs', async () => {
+    const host = await open('&mod=Hybrid1&roll=6/5');
+
+    expect(stage(host)).toContain('6% increased Spell Damage');
+    change(host.querySelector('.mod-rolls input'), '8');
+    expect(window.location.search).toContain('roll=8%2F5');
+    expect(stage(host)).toContain('8% increased Spell Damage');
+    change(host.querySelector('.mod-card .ui-select'), 'Withered Wand');
+    expect(window.location.search).toContain('base=Withered+Wand');
+
+    click(byText(host, '[role=tab]', 'Core'));
+    expect(host.querySelector('.detail')!.textContent).toContain('"spawnWeight": 1000');
+    click(byText(host, '[role=tab]', 'Code'));
+    expect(host.querySelector('.detail')!.textContent).toContain('const values = [8, 5];');
+
+    click(host.querySelector('.item-head button'));
+    expect(window.location.search).toBe('?sheet=mods');
+    expect(host.querySelector('.mod-list')).not.toBeNull();
+  });
+
+  it('says a mod rolls on no base, writes no line, or is not in the data', async () => {
+    const host = await open('&mod=Unused');
+
+    expect(stage(host)).toContain('It rolls on no base of the data');
+    click(byText(host, '[role=tab]', 'Core'));
+    expect(host.querySelector('.detail')!.textContent).toContain('It rolls on no base: no weight or tier to read.');
+
+    const files = itemSheetFiles();
+
+    (files['/d/mods/mods.json'] as Record<string, unknown>).Empty = { ...(files['/d/mods/mods.json'] as Record<string, object>).Unused, rolls: [], stats: [] };
+    const empty = await open('&mod=Empty', files);
+
+    expect(stage(empty)).toContain('No line: the stat descriptions write none.');
+
+    (files['/d/mods/mods.json'] as Record<string, unknown>).Loose = { ...(files['/d/mods/mods.json'] as Record<string, object>).IncreasedMana1, group: null };
+    const loose = await open('&mod=Loose', files);
+
+    // On the wand, but of no ladder: no tier.
+    expect(stage(loose)).toContain('gameTier none');
+    expect(empty.querySelector('.mod-rolls')).toBeNull();
+
+    const missing = await open('&mod=Nope');
+
+    expect(stage(missing)).toBe('The data has no mod Nope.');
+    expect(missing.querySelector('.detail-head h2')!.textContent).toBe('No mod Nope');
+  });
+
+  it('says what did not load', async () => {
+    const files = itemSheetFiles();
+
+    delete files['/d/mods/mods.json'];
+    const host = await open('', files);
+
+    expect(host.textContent).toContain('missing /d/mods/mods.json');
+  });
+});

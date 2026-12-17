@@ -3,10 +3,14 @@
  * tab, and points to the README section with the rest, so the depth stays in the toolkit's own docs.
  */
 
+import { AUGMENT_TABS } from '../augments/augmentTabs';
+import type { AugmentTabKey } from '../augments/augmentTabs';
 import { GEM_TABS } from '../gems/gemTabs';
 import type { GemTabKey } from '../gems/gemTabs';
 import { STAGE_TABS } from '../inspector/StagePanel';
 import { ITEM_TABS } from '../items/itemTabs';
+import { MOD_TABS } from '../mods/modTabs';
+import type { ModTabKey } from '../mods/modTabs';
 import { PAPERDOLL_TABS } from '../paperdoll/paperdollTabs';
 import type { PaperdollTabKey } from '../paperdoll/paperdollTabs';
 import { TOOLKIT_REPO } from '../shell/links';
@@ -108,4 +112,35 @@ export const PAPERDOLL_INTRO: Intro = {
   text: "The equipment panel with an example character's items, runes in their sockets. Three packages draw it: the extractor reads the panel from the game files, the core places the items and their sockets, the React package draws it with the tooltips. Pick an item or a rune and its tabs follow it through them:",
   tabs: PAPERDOLL_TABS.map((tab) => ({ ...tab, line: PAPERDOLL_LINES[tab.key] })),
   link: { href: `${TOOLKIT_REPO}/tree/main/packages/poe2-paperdoll-core#the-scene`, label: "paperdoll-core's README" },
+};
+
+/** What each augment tab shows, one line per tab. */
+const AUGMENT_LINES: Record<AugmentTabKey, string> = {
+  augment: 'runes.json: the augment as rune-extractor writes it, its effects, slots, limit and socket rules, and its icons.',
+  core: "item-core's augmentSlots: the slots of it each kind of base takes, and what socketProblem reads of it.",
+  tooltip: "buildTooltip's output for it, alone as in the stash and socketed as in an item.",
+  code: 'The calls from the game files to the tooltips and the slots.',
+  docs: 'How rune-extractor, item-core and tooltip-core do their part, with the README sections behind it.',
+};
+
+/** The augments sheet's tour: the runes, soul cores and idols, where they go, and their tooltips. */
+export const AUGMENTS_INTRO: Intro = {
+  text: 'rune-extractor reads every rune, soul core and idol, item-core says where each goes, tooltip-core draws its tooltip. Pick an augment and its tabs follow it:',
+  tabs: AUGMENT_TABS.map((tab) => ({ ...tab, line: AUGMENT_LINES[tab.key] })),
+  link: { href: `${TOOLKIT_REPO}/tree/main/packages/poe2-rune-extractor#the-contract`, label: "rune-extractor's README" },
+};
+
+/** What each mod tab shows, one line per tab. */
+const MOD_LINES: Record<ModTabKey, string> = {
+  mod: 'mods.json: the mod as mod-extractor writes it, its rolls, families and spawn weights.',
+  core: "Its lines rendered from descriptions over its range and at a roll, the way back to raw values, and on a base its weight and the tier the game shows.",
+  code: 'The calls from the game files to the lines, the tier and the weight.',
+  docs: 'How mod-extractor and the stat descriptions do their part, with the README sections behind it.',
+};
+
+/** The mods sheet's tour: every mod, its lines, its tier and where it rolls. */
+export const MODS_INTRO: Intro = {
+  text: 'mod-extractor reads every mod with its rolls, families and spawn weights, and the stat descriptions that write its lines. Pick a mod and its tabs follow it:',
+  tabs: MOD_TABS.map((tab) => ({ ...tab, line: MOD_LINES[tab.key] })),
+  link: { href: `${TOOLKIT_REPO}/tree/main/packages/poe2-mod-extractor#the-contract`, label: "mod-extractor's README" },
 };

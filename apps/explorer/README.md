@@ -51,7 +51,7 @@ The site is static: no backend, no database. It is served from
 
 `Dockerfile` builds the whole thing from the repo root: it installs the
 workspace, builds the packages, extracts what the sheets show (the passive tree,
-gems, tooltips and augments) for the patch that is live at that moment from
+gems, tooltips, augments, items, mods and the paper doll) for the patch that is live at that moment from
 GGG's CDN, builds the site and serves it with
 nginx (`nginx.conf`). Nothing from the game is in the repo or the image source.
 
@@ -80,8 +80,10 @@ picked object at each stage, the calls that produce it, and a Docs tab: a few
 sentences on how the toolkit gets it, linked to the section of the package's
 README (and DATA.md) and to the source file. The open tab stays as you pick
 another object. Each sheet loads only its own data: the tree sheets
-`data/tree/`, the gems sheet `data/gems/`, the paper doll `data/paperdoll/`
-with the items and the augments.
+`data/tree/`, the gems sheet `data/gems/`, the items and the mods sheets
+`data/items/` and `data/mods/`, the augments sheet `data/runes/` (with the
+items, for where they go), the paper doll `data/paperdoll/` with the items and
+the augments; the search sheet all of them.
 
 1. **Passive tree.** One node at its three stages: the extractor's
    `ExportNode`, the `TreeNode` after `normalizeGggTree`, and the `PlacedNode`
@@ -261,18 +263,55 @@ with the items and the augments.
      in `runes.json`), Core (the scene's slot or socket, the `ItemInstance` and
      the tooltip), React (what `PaperdollView` is handed), the code and the
      docs. The pick is in the URL (`?sheet=paperdoll&slot=BodyArmour1&socket=1&set=3&sets=3&ring3=1&rules=giantsBlood`).
-7. **Search.** Every sheet's data in one text search, each searched as it
+7. **Augments.** Every rune, soul core and idol rune-extractor reads, with
+   its icon, where it goes and its tooltips.
+   - Left, the search (a name or an effect), the kinds as chips (Rune, Soul
+     Core, Idol, ...) and the slots its effects name in a dropdown, each
+     checked on and off (Martial Weapon, Armour, Helmets, ...), then every
+     augment the filters keep.
+   - Middle, every listed augment by its icon; a pick shows its icon and the
+     art a socket holding it shows (`socketArtShown`: `CustomSocketArt`'s,
+     else its kind's), and its tooltip as `TooltipView` draws it, alone as in
+     the stash and socketed as in an item.
+   - Right, before a pick, a tour of the tabs; then its limit under its name,
+     and its tabs: Augment (its entry in `runes.json` and its images), Core
+     (`item-core`'s `augmentSlots` for one base of each class that has
+     sockets, jewellery by the class it takes augments as, and what
+     `socketProblem` reads of it past its slots: its limit, socket-bound,
+     where it does not go), Tooltip (`buildTooltip`'s output, alone and
+     socketed), the code and the docs. The pick is in the URL
+     (`?sheet=augments&augment=Desert%20Rune`).
+8. **Mods.** Every mod mod-extractor reads, with its lines, the way back from
+   them to its raw values, and its weight and tier on a base.
+   - Left, the search (a name, a key or a stat line), the domains (Item,
+     Flask, Monster, ...) and the generation types (Prefix, Suffix, Unique,
+     Corrupted, ...), each in a dropdown of checkboxes.
+   - Middle, every mod the filters keep: its name (its key where it has
+     none), its generation type and key, and its lines as the game writes
+     their range. A pick shows its lines over its range (`renderRange` over
+     mod-extractor's `descriptions`), a value for each roll (the top of its
+     range until set) and its lines there (`renderBlock`), the numbers those
+     lines show (`shownValues`) and the raw values `rawModValues` reads back
+     from them; then a base it rolls on (`canRoll`), the weight it rolls with
+     there (`spawnWeight`) and the tier the game's advanced tooltip shows
+     (`gameTier` over the ladders).
+   - Right, before a pick, a tour of the tabs; then its domain and generation
+     type, and its tabs: Mod (its entry in `mods.json`), Core (its lines, the
+     numbers shown and the raw values back, the mod on the base), the code
+     and the docs. The pick is in the URL
+     (`?sheet=mods&mod=IncreasedLife5&base=Absent%20Amulet&roll=72`).
+9. **Search.** Every sheet's data in one text search, each searched as it
    loads: the passives the tree shows (tree-core's `searchNodes`, by name or a
    stat line), gems (name, key), items (name), mods (name, key, a stat line),
    augments (name, an effect) and tooltip keywords (term, key), two letters or
    more, case-insensitive.
    - Left, the query and the kinds to keep, each with its count of hits.
    - Middle, the hits by kind and name, each with the line that matched where
-     its name did not.
-   - Right, the hit's record as its extractor wrote it, and a link that opens
-     it on its own sheet (a passive on the tree, a gem, an item, an augment or
-     a keyword on the tooltips sheet; a mod has no sheet of its own). The query
-     is in the URL (`?sheet=search&q=life&kinds=node,mod&hit=mod:IncreasedLife1`).
+     its name did not. A hit is a link that opens it picked on its own sheet:
+     a passive on the tree, a gem, an item, a mod, an augment, a keyword on
+     the tooltips sheet; the way back finds the search as it was.
+   - Right, what the search covers. The query is in the URL
+     (`?sheet=search&q=life&kinds=node,mod`).
 
 ## Code layout
 
@@ -281,6 +320,9 @@ with the items and the augments.
 | `src/data/` | Loading the extractors' output (the tree's `meta.json`, `data.json`, `classes.json` and atlases, normalised with tree-core; the gems' three maps and icon report) and where their images are served. `classes.ts` is the one way the screens read the classes. |
 | `src/tree/` | The tree screen: search and filter helpers, the URL state, the code sample, the hover tooltip, its components. |
 | `src/gems/` | The gems screen: search and filters, the pick and its URL state, the card, the icon grid, the detail panel, the code sample. |
+| `src/items/` | The items screen: search and filters, the item made of its base (rarity, mods, item level, quality, sockets) and its URL state, the icon grid, the detail panel, the code sample. |
+| `src/augments/` | The augments screen: search and filters, the kinds of base asked for their slots, the pick and its URL state, the icon grid, the detail panel, the code sample. |
+| `src/mods/` | The mods screen: search and filters, the mod's lines, roll and base and their URL state, the list, the detail panel, the code sample. |
 | `src/tooltips/` | The tooltips screen: the node, gem, augment and keyword lists, the pick and its URL state, the stage the tooltip is moved around in, the stages of a tooltip, the detail panel, the code sample. |
 | `src/paperdoll/` | The paper doll screen: the example's items, the pick and its URL state, the slot list, the detail panel, the code sample. |
 | `src/search/` | The search screen: the text search across every sheet's data, where each hit opens, the query and its URL state. |
@@ -298,7 +340,10 @@ Plain CSS, no framework. `src/ui/tokens.css` holds the brand's colours and
 fonts as CSS variables. `src/ui/` holds the shared controls: `Field`, `Label`,
 `Select`, `SegmentedControl`, `Switch`, `ToggleChip`, `Badge`, `IconButton`,
 `SearchInput`, `ExternalLink`, `Tabs`, `CopyButton`, `VirtualList`,
-`TitleBlock`, `Sidebar` and the side panels, with their styles in `src/ui/ui.css` under a
+`TitleBlock`, `Sidebar` and the side panels, and the filters every sidebar
+builds from, so each sheet's look the same: `Filters` (the block, its
+spacing), `SearchField`, `Chips` (a few values, any of them pressed) and
+`FilterSelect` (many values, a dropdown of checkboxes), with their styles in `src/ui/ui.css` under a
 `ui-` prefix. A screen builds from those and adds only its layout to
 `src/styles.css`.
 

@@ -1,0 +1,100 @@
+import { useMemo, useState } from 'react';
+import type { ItemSource } from '../data/itemBundle';
+import { SheetBar } from '../shell/SheetBar';
+import { SheetScreen } from '../shell/SheetScreen';
+import { toggled } from '../ui/toggled';
+import { useDebounced } from '../ui/useDebounced';
+import { fittingBases, modLines, modOnBase, rollOf } from './modBuild';
+import { ModCard } from './ModCard';
+import { ModList } from './ModList';
+import { ModPanel } from './ModPanel';
+import { findMods, generationTypes, modDomains, modEntries } from './modQuery';
+import { ModSidebar } from './ModSidebar';
+import type { ModsPick } from './urlState';
+
+export interface ModsScreenProps {
+  /** The items and the mods: the mods, the stat descriptions that write them, their ladders, and the bases they roll on. */
+  source: ItemSource;
+  initialPick: ModsPick;
+  /** Reports the pick, to keep it in the URL. */
+  onPick: (pick: ModsPick) => void;
+}
+
+const SEARCH_DEBOUNCE_MS = 200;
+
+/** Every mod mod-extractor reads, with its lines over its range and at a roll, and on a base its weight and tier. */
+export function ModsScreen({ source, initialPick, onPick }: ModsScreenProps) {
+  const [pick, setPick] = useState(initialPick);
+  const [query, setQuery] = useState('');
+  const [domains, setDomains] = useState<ReadonlySet<string>>(new Set());
+  const [types, setTypes] = useState<ReadonlySet<string>>(new Set());
+  const settledQuery = useDebounced(query, SEARCH_DEBOUNCE_MS);
+
+  const entries = useMemo(() => modEntries(source.mods), [source]);
+  const domainValues = useMemo(() => modDomains(entries), [entries]);
+  const typeValues = useMemo(() => generationTypes(entries), [entries]);
+  const listed = useMemo(() => findMods(entries, { query: settledQuery, domains, types }), [entries, settledQuery, domains, types]);
+  // Own keys only: "?mod=constructor" must not find the object's prototype.
+  const mod = pick.mod !== null && Object.hasOwn(source.mods, pick.mod) ? source.mods[pick.mod]! : null;
+  const values = useMemo(() => (mod === null ? [] : rollOf(mod, pick.roll)), [mod, pick.roll]);
+  const lines = useMemo(() => (mod === null ? null : modLines(source.descriptions, mod, values)), [source, mod, values]);
+  const bases = useMemo(() => (mod === null ? [] : fittingBases(source.items, mod)), [source, mod]);
+  // The base picked where the mod rolls on it, else the first it rolls on.
+  const base = pick.base !== null && bases.includes(pick.base) ? pick.base : (bases[0] ?? null);
+  const onBase = useMemo(
+    () => (mod === null || base === null ? null : modOnBase(base, source.items[base]!, source.ladders, pick.mod!, mod)),
+    [source, mod, base, pick.mod],
+  );
+
+  const select = (next: ModsPick) => {
+    setPick(next);
+    onPick(next);
+  };
+
+  let stage;
+
+  if (mod === null) {
+    stage =
+      pick.mod === null ? (
+        <ModList mods={listed} onPick={(id) => select({ mod: id, base: null, roll: [] })} />
+      ) : (
+        <div className="item-stage">
+          <p className="caption">The data has no mod {pick.mod}.</p>
+        </div>
+      );
+  } else {
+    stage = (
+      <div className="item-stage">
+        <ModCard id={pick.mod!} mod={mod} pick={pick} values={values} lines={lines!} bases={bases} onBase={onBase} onChange={select} />
+      </div>
+    );
+  }
+
+  return (
+    <SheetScreen
+      bar={<SheetBar sheet="mods" stats={`${entries.length} mods`}>{null}</SheetBar>}
+      left={{
+        label: 'mod filters',
+        content: (hide) => (
+          <ModSidebar
+            count={listed.length}
+            query={query}
+            onQuery={setQuery}
+            domains={domainValues}
+            pickedDomains={domains}
+            onToggleDomain={(domain) => setDomains(toggled(domains, domain))}
+            types={typeValues}
+            pickedTypes={types}
+            onToggleType={(type) => setTypes(toggled(types, type))}
+            onHide={hide}
+          />
+        ),
+      }}
+      canvas={stage}
+      right={{
+        label: 'detail panel',
+        content: (hide) => <ModPanel patch={source.patch} id={pick.mod} mod={mod} values={values} lines={lines} onBase={onBase} onHide={hide} />,
+      }}
+    />
+  );
+}

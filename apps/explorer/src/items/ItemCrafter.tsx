@@ -3,6 +3,7 @@ import type { ItemInstance } from '@poe2-toolkit/item-core';
 import type { Item } from '@poe2-toolkit/item-extractor';
 import type { RuneData } from '@poe2-toolkit/rune-extractor';
 import type { ItemSource } from '../data/itemBundle';
+import { clamped } from '../ui/clamped';
 import { Field } from '../ui/Field';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { Select } from '../ui/Select';
@@ -29,13 +30,6 @@ const TYPES = ['Prefix', 'Suffix'] as const;
 
 /** The select's value before a mod is picked. */
 const NONE = '';
-
-/** A whole number of an input, kept to a range; the old value for anything else. */
-function clamped(text: string, min: number, max: number, old: number): number {
-  const value = Number.parseInt(text, 10);
-
-  return Number.isNaN(value) ? old : Math.min(max, Math.max(min, value));
-}
 
 /**
  * What the shown item is made of: its rarity (a base can be made magic or rare), its item level, the game's advanced

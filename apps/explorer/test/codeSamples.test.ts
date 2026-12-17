@@ -10,10 +10,12 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 import { afterAll, describe, expect, it } from 'vitest';
+import { augmentCode } from '../src/augments/augmentCode';
 import { classCode } from '../src/classes/classCode';
 import { bundleCode, gemCode } from '../src/gems/gemCode';
 import { itemCode } from '../src/items/itemCode';
 import { NO_ITEM } from '../src/items/urlState';
+import { modCode } from '../src/mods/modCode';
 import { paperdollCode } from '../src/paperdoll/paperdollCode';
 import { NO_PICK } from '../src/paperdoll/urlState';
 import { tooltipCode } from '../src/tooltips/tooltipCode';
@@ -50,6 +52,10 @@ const SAMPLES: Record<string, string> = {
   'paperdoll-item.tsx': paperdollCode({ ...NO_PICK, slot: 'BodyArmour1', socket: null, set: 2 }, null, PATCH, { BodyArmour1: EXAMPLE_ARMOUR }),
   'paperdoll-third.tsx': paperdollCode({ ...NO_PICK, set: 3, sets: 3, ring3: true, rules: ['giantsBlood'] }, null, PATCH, {}),
   'paperdoll-augment.tsx': paperdollCode({ ...NO_PICK, slot: 'BodyArmour1', socket: 1, set: 1 }, 'Lesser Ward Rune', PATCH, { BodyArmour1: EXAMPLE_ARMOUR }),
+  'augment-base.tsx': augmentCode('Desert Rune', 'Vaal Cuirass', PATCH),
+  'augment-alone.tsx': augmentCode('Desert Rune', null, PATCH),
+  'mod-base.tsx': modCode('IncreasedMana1', [12], 'Withered Wand', PATCH),
+  'mod-alone.tsx': modCode('Hybrid1', [7, 6], null, PATCH),
   'item-rare.tsx': itemCode({ ...NO_ITEM, item: 'Withered Wand', rarity: 'rare', mods: [{ id: 'IncreasedMana1', values: [11] }], advanced: true, quality: 20 }, PATCH),
 };
 

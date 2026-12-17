@@ -1,9 +1,8 @@
-import { Field } from '../ui/Field';
+import { Chips } from '../ui/Chips';
+import { Filters, SearchField } from '../ui/Filters';
 import { Label } from '../ui/Label';
-import { SearchInput } from '../ui/SearchInput';
 import type { Segment } from '../ui/SegmentedControl';
 import { Sidebar } from '../ui/Sidebar';
-import { ToggleChip } from '../ui/ToggleChip';
 import { VirtualList } from '../ui/VirtualList';
 import type { TooltipRow } from './tooltipQuery';
 
@@ -59,20 +58,10 @@ const COLUMN_LABELS: Record<TooltipList, string> = {
 export function TooltipSidebar(props: TooltipSidebarProps) {
   return (
     <Sidebar title={`Tooltip list · ${props.rows.length} items`} label="tooltip list" onHide={props.onHide}>
-      <div className="filters">
-        <Field label={SEARCH_LABELS[props.list]}>
-          {(id) => <SearchInput value={props.query} onChange={props.onQuery} labelledBy={id} />}
-        </Field>
-        {props.chips.length > 0 && (
-          <div className="kinds">
-            {props.chips.map((kind) => (
-              <ToggleChip key={kind} pressed={props.picked.has(kind)} onClick={() => props.onToggleChip(kind)}>
-                {kind}
-              </ToggleChip>
-            ))}
-          </div>
-        )}
-      </div>
+      <Filters>
+        <SearchField label={SEARCH_LABELS[props.list]} value={props.query} onChange={props.onQuery} />
+        {props.chips.length > 0 && <Chips label="Show" values={props.chips} picked={props.picked} onToggle={props.onToggleChip} />}
+      </Filters>
       <VirtualList
         items={props.rows}
         rowHeight={ROW_HEIGHT}

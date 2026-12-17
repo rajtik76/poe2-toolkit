@@ -1,9 +1,8 @@
 import type { NodeKind, PlacedNode } from '@poe2-toolkit/tree-core';
-import { Field } from '../ui/Field';
+import { Chips } from '../ui/Chips';
+import { Filters, SearchField } from '../ui/Filters';
 import { Label } from '../ui/Label';
-import { SearchInput } from '../ui/SearchInput';
 import { Sidebar } from '../ui/Sidebar';
-import { ToggleChip } from '../ui/ToggleChip';
 import { VirtualList } from '../ui/VirtualList';
 
 export interface NodeSidebarProps {
@@ -24,18 +23,10 @@ const ROW_HEIGHT = 34;
 export function NodeSidebar(props: NodeSidebarProps) {
   return (
     <Sidebar title={`Parts list · ${props.nodes.length} items`} label="parts list" onHide={props.onHide}>
-      <div className="filters">
-        <Field label="Search name / stat / id">
-          {(id) => <SearchInput value={props.query} onChange={props.onQuery} labelledBy={id} />}
-        </Field>
-        <div className="kinds">
-          {props.kinds.map((kind) => (
-            <ToggleChip key={kind} pressed={props.picked.has(kind)} onClick={() => props.onToggleKind(kind)}>
-              {kind}
-            </ToggleChip>
-          ))}
-        </div>
-      </div>
+      <Filters>
+        <SearchField label="Search name / stat / id" value={props.query} onChange={props.onQuery} />
+        <Chips label="Kind" values={props.kinds} picked={props.picked} onToggle={props.onToggleKind} />
+      </Filters>
       <VirtualList
         items={props.nodes}
         rowHeight={ROW_HEIGHT}

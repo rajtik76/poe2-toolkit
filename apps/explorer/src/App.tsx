@@ -1,4 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
+import { AugmentsScreen } from './augments/AugmentsScreen';
+import { readAugmentsPick, withAugmentsPick } from './augments/urlState';
+import type { AugmentsPick } from './augments/urlState';
 import { ClassesScreen } from './classes/ClassesScreen';
 import { readPick, withPick } from './classes/pick';
 import type { ClassPick } from './classes/pick';
@@ -18,6 +21,9 @@ import type { GemPick } from './gems/urlState';
 import { ItemsScreen } from './items/ItemsScreen';
 import type { ItemsPick } from './items/urlState';
 import { readItemsPick, withItemsPick } from './items/urlState';
+import { ModsScreen } from './mods/ModsScreen';
+import { readModsPick, withModsPick } from './mods/urlState';
+import type { ModsPick } from './mods/urlState';
 import { PaperdollScreen } from './paperdoll/PaperdollScreen';
 import { readPaperdollPick, withPaperdollPick } from './paperdoll/urlState';
 import type { PaperdollPick } from './paperdoll/urlState';
@@ -46,7 +52,7 @@ function TreeSheets({
   root,
   fetchers,
 }: {
-  sheet: Exclude<SheetKey, 'gems' | 'tooltips' | 'items' | 'paperdoll' | 'search'>;
+  sheet: Exclude<SheetKey, 'gems' | 'tooltips' | 'items' | 'paperdoll' | 'augments' | 'mods' | 'search'>;
   /** Where every sheet's data is served from: the tree under `tree/`, the tooltip data under `tooltips/`. */
   root: string;
   fetchers: Fetchers;
@@ -217,6 +223,38 @@ function PaperdollSheet({ base, fetchers }: { base: string; fetchers: Fetchers }
   );
 }
 
+/** The augments sheet: the augments, the bases the Core tab asks of, and the tooltip data their tooltips are drawn with. */
+function AugmentsSheet({ base, fetchers }: { base: string; fetchers: Fetchers }) {
+  const runes = useRunes(`${base}/runes`, fetchers);
+  const items = useItems(base, fetchers);
+  const tooltips = useTooltips(`${base}/tooltips`, fetchers);
+  const keepPick = useUrlKeeper<AugmentsPick>(withAugmentsPick);
+  const initialPick = useMemo(() => readAugmentsPick(window.location.search), []);
+
+  return (
+    <Page sheet="augments" patch={runes.source?.patch ?? null}>
+      {runes.source === null ? (
+        <LoadNotice what="augments" error={runes.error} />
+      ) : (
+        <AugmentsScreen source={runes.source} items={items.source} tooltips={tooltips.source} base={base} initialPick={initialPick} onPick={keepPick} />
+      )}
+    </Page>
+  );
+}
+
+/** The mods sheet: the mods with their stat descriptions and ladders, and the bases they roll on. */
+function ModsSheet({ base, fetchers }: { base: string; fetchers: Fetchers }) {
+  const items = useItems(base, fetchers);
+  const keepPick = useUrlKeeper<ModsPick>(withModsPick);
+  const initialPick = useMemo(() => readModsPick(window.location.search), []);
+
+  return (
+    <Page sheet="mods" patch={items.source?.patch ?? null}>
+      {items.source === null ? <LoadNotice what="mods" error={items.error} /> : <ModsScreen source={items.source} initialPick={initialPick} onPick={keepPick} />}
+    </Page>
+  );
+}
+
 /** The search sheet: every sheet's data, each searched as it loads (the tree without its atlases: it draws no tree). */
 function SearchSheet({ base, fetchers }: { base: string; fetchers: Fetchers }) {
   const tree = useTree(`${base}/tree`, fetchers, { atlases: false });
@@ -284,6 +322,14 @@ export function App({ base, fetchers }: { base: string; fetchers: Fetchers }) {
 
   if (sheet === 'paperdoll') {
     return <PaperdollSheet base={base} fetchers={fetchers} />;
+  }
+
+  if (sheet === 'augments') {
+    return <AugmentsSheet base={base} fetchers={fetchers} />;
+  }
+
+  if (sheet === 'mods') {
+    return <ModsSheet base={base} fetchers={fetchers} />;
   }
 
   if (sheet === 'search') {

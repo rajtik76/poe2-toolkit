@@ -10,8 +10,10 @@ import type { RuneData } from '@poe2-toolkit/rune-extractor';
 import type { TooltipData } from '@poe2-toolkit/tooltip-core';
 import { searchNodes } from '@poe2-toolkit/tree-core';
 import type { TreeData } from '@poe2-toolkit/tree-core';
+import { withAugmentsPick } from '../augments/urlState';
 import { withGemPick } from '../gems/urlState';
 import { NO_ITEM, withItemsPick } from '../items/urlState';
+import { NO_MOD, withModsPick } from '../mods/urlState';
 import { withTooltipPick } from '../tooltips/urlState';
 import { withSelectedNode } from '../tree/urlState';
 
@@ -20,14 +22,14 @@ export const HIT_KINDS = ['node', 'gem', 'item', 'mod', 'augment', 'keyword'] as
 
 export type HitKind = (typeof HIT_KINDS)[number];
 
-/** Each kind as the sheet names it, and the file its records come from. */
-export const HIT_KIND_LABELS: Record<HitKind, { label: string; file: string }> = {
-  node: { label: 'Passive', file: 'tree/data.json, as tree-core reads it' },
-  gem: { label: 'Gem', file: 'gems/gems.json' },
-  item: { label: 'Item', file: 'items/items.json' },
-  mod: { label: 'Mod', file: 'mods/mods.json' },
-  augment: { label: 'Augment', file: 'runes/runes.json' },
-  keyword: { label: 'Keyword', file: 'tooltips/tooltips.json, keywords' },
+/** Each kind as the sheet names it, and the sheet a hit of it opens on. */
+export const HIT_KIND_LABELS: Record<HitKind, { label: string; sheet: string }> = {
+  node: { label: 'Passive', sheet: 'Tree' },
+  gem: { label: 'Gem', sheet: 'Gems' },
+  item: { label: 'Item', sheet: 'Items' },
+  mod: { label: 'Mod', sheet: 'Mods' },
+  augment: { label: 'Augment', sheet: 'Augments' },
+  keyword: { label: 'Keyword', sheet: 'Tooltips' },
 };
 
 /** The data searched, each sheet's as it loads: `null` until it has. */
@@ -102,28 +104,8 @@ export function search(sources: SearchSources, query: string): SearchHit[] {
   ];
 }
 
-/** The record a hit stands for, as its extractor wrote it: what the detail panel shows. `null` once its data is gone. */
-export function hitRecord(sources: SearchSources, hit: SearchHit): unknown {
-  const own = <T,>(record: Readonly<Record<string, T>> | null): T | null => (record !== null && Object.hasOwn(record, hit.id) ? record[hit.id]! : null);
-
-  switch (hit.kind) {
-    case 'node':
-      return sources.tree?.nodes[Number(hit.id)] ?? null;
-    case 'gem':
-      return own(sources.gems);
-    case 'item':
-      return own(sources.items);
-    case 'mod':
-      return own(sources.mods);
-    case 'augment':
-      return own(sources.runes);
-    case 'keyword':
-      return own(sources.keywords);
-  }
-}
-
-/** Where in the explorer a hit opens, on its own sheet with it picked; `null` for a mod, which no sheet shows alone. */
-export function hitHref(origin: string, hit: SearchHit): string | null {
+/** Where in the explorer a hit opens: on its own sheet with it picked. */
+export function hitHref(origin: string, hit: SearchHit): string {
   const sheet = (key: string) => `${origin}/?sheet=${key}`;
 
   switch (hit.kind) {
@@ -133,11 +115,11 @@ export function hitHref(origin: string, hit: SearchHit): string | null {
       return withGemPick(sheet('gems'), { gem: hit.id, level: 1 });
     case 'item':
       return withItemsPick(sheet('items'), { ...NO_ITEM, item: hit.id });
+    case 'mod':
+      return withModsPick(sheet('mods'), { ...NO_MOD, mod: hit.id });
     case 'augment':
-      return withTooltipPick(sheet('tooltips'), { kind: 'augment', name: hit.id, socketed: false, bonded: false, slot: null });
+      return withAugmentsPick(sheet('augments'), { augment: hit.id });
     case 'keyword':
       return withTooltipPick(sheet('tooltips'), { kind: 'keyword', id: hit.id });
-    case 'mod':
-      return null;
   }
 }

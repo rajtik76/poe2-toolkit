@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { NodeKind } from '@poe2-toolkit/tree-core';
 import { describe, expect, it } from 'vitest';
+import { AUGMENT_HOW_IT_WORKS } from '../src/docs/augmentNotes';
 import * as GEM_NOTES from '../src/docs/gemNotes';
 import {
   ASCENDANCY_HOW_IT_WORKS,
@@ -16,7 +17,8 @@ import {
 } from '../src/docs/howItWorks';
 import type { HowItWorks } from '../src/docs/howItWorks';
 import { ITEM_HOW_IT_WORKS } from '../src/docs/itemNotes';
-import { GEMS_INTRO, INTRO_README, introReadmeUrl, ITEMS_INTRO } from '../src/docs/toolkitIntro';
+import { MOD_HOW_IT_WORKS } from '../src/docs/modNotes';
+import { AUGMENTS_INTRO, GEMS_INTRO, INTRO_README, introReadmeUrl, ITEMS_INTRO, MODS_INTRO } from '../src/docs/toolkitIntro';
 
 const REPO = fileURLToPath(new URL('../../../', import.meta.url));
 const TREE_CORE = `${REPO}packages/poe2-tree-core/`;
@@ -135,5 +137,23 @@ describe('the notes of the items sheet', () => {
 
     expect(anchorsIn('packages/poe2-item-extractor/README.md')).toContain(ITEMS_INTRO.link.href.split('#')[1]);
     expect(ITEMS_INTRO.tabs.map((tab) => tab.key)).toEqual(['item', 'mods', 'tooltip', 'code', 'docs']);
+  });
+});
+
+describe('the notes of the augments and the mods sheets', () => {
+  it("point at a heading of each package's README, a source file and further reading that exist, and the tours at the extractors'", () => {
+    for (const note of [...AUGMENT_HOW_IT_WORKS, ...MOD_HOW_IT_WORKS]) {
+      expect(anchorsIn(`packages/${note.pkg}/README.md`)).toContain(note.readme);
+      expect(existsSync(`${REPO}packages/${note.pkg}/src/${note.source}`)).toBe(true);
+
+      for (const link of note.also ?? []) {
+        expect(existsSync(`${REPO}${link.path.split('#')[0]}`)).toBe(true);
+      }
+    }
+
+    expect(anchorsIn('packages/poe2-rune-extractor/README.md')).toContain(AUGMENTS_INTRO.link.href.split('#')[1]);
+    expect(anchorsIn('packages/poe2-mod-extractor/README.md')).toContain(MODS_INTRO.link.href.split('#')[1]);
+    expect(AUGMENTS_INTRO.tabs.map((tab) => tab.key)).toEqual(['augment', 'core', 'tooltip', 'code', 'docs']);
+    expect(MODS_INTRO.tabs.map((tab) => tab.key)).toEqual(['mod', 'core', 'code', 'docs']);
   });
 });

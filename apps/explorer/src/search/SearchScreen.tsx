@@ -1,15 +1,13 @@
 import { useMemo, useState } from 'react';
-import { CaptionedJson } from '../inspector/CaptionedJson';
 import { DetailHead, DetailPanel } from '../inspector/StagePanel';
 import { SheetBar } from '../shell/SheetBar';
 import { SheetScreen } from '../shell/SheetScreen';
-import { Field } from '../ui/Field';
-import { SearchInput } from '../ui/SearchInput';
+import { Chips } from '../ui/Chips';
+import { Filters, SearchField } from '../ui/Filters';
 import { Sidebar } from '../ui/Sidebar';
-import { ToggleChip } from '../ui/ToggleChip';
 import { VirtualList } from '../ui/VirtualList';
-import { HIT_KIND_LABELS, HIT_KINDS, hitHref, hitRecord, MIN_QUERY, search } from './searchQuery';
-import type { HitKind, SearchHit, SearchSources } from './searchQuery';
+import { HIT_KIND_LABELS, HIT_KINDS, hitHref, MIN_QUERY, search } from './searchQuery';
+import type { HitKind, SearchSources } from './searchQuery';
 import type { SearchPick } from './urlState';
 
 export interface SearchScreenProps {
@@ -25,13 +23,12 @@ export interface SearchScreenProps {
 
 const ROW_HEIGHT = 52;
 
-/** The search sheet: a query across every sheet's data, the hits by kind, a hit's record and where it opens. */
+/** The search sheet: a query across every sheet's data, the hits by kind, each a link that opens it on its own sheet. */
 export function SearchScreen({ sources, loading, patch, initialPick, onPick }: SearchScreenProps) {
   const [pick, setPick] = useState(initialPick);
   const hits = useMemo(() => search(sources, pick.query), [sources, pick.query]);
   const counts = useMemo(() => Object.fromEntries(HIT_KINDS.map((kind) => [kind, hits.filter((hit) => hit.kind === kind).length])), [hits]);
   const shown = pick.kinds.length === 0 ? hits : hits.filter((hit) => pick.kinds.includes(hit.kind));
-  const picked = pick.hit === null ? null : (hits.find((hit) => hit.kind === pick.hit!.kind && hit.id === pick.hit!.id) ?? null);
 
   const select = (next: SearchPick) => {
     setPick(next);
@@ -47,22 +44,10 @@ export function SearchScreen({ sources, loading, patch, initialPick, onPick }: S
         label: 'search',
         content: (hide) => (
           <Sidebar title="Search" label="search" onHide={hide}>
-            <div className="filters">
-              <Field label="Name, stat line or key">
-                {(id) => <SearchInput value={pick.query} onChange={(query) => select({ ...pick, query, hit: null })} labelledBy={id} />}
-              </Field>
-              <Field label="Kind">
-                {(id) => (
-                  <div className="kinds" role="group" aria-labelledby={id}>
-                    {HIT_KINDS.map((kind) => (
-                      <ToggleChip key={kind} pressed={pick.kinds.includes(kind)} onClick={() => toggle(kind)}>
-                        {`${HIT_KIND_LABELS[kind].label} · ${counts[kind]}`}
-                      </ToggleChip>
-                    ))}
-                  </div>
-                )}
-              </Field>
-            </div>
+            <Filters>
+              <SearchField label="Name, stat line or key" value={pick.query} onChange={(query) => select({ ...pick, query })} />
+              <Chips label="Kind" values={HIT_KINDS} picked={new Set(pick.kinds)} onToggle={toggle} name={(kind) => `${HIT_KIND_LABELS[kind].label} · ${counts[kind]}`} />
+            </Filters>
             {loading.length > 0 && <p className="search-loading">Loading: {loading.map((kind) => HIT_KIND_LABELS[kind].label).join(', ')}</p>}
           </Sidebar>
         ),
@@ -73,51 +58,29 @@ export function SearchScreen({ sources, loading, patch, initialPick, onPick }: S
             items={shown}
             rowHeight={ROW_HEIGHT}
             renderRow={(hit) => (
-              <button
-                type="button"
-                className="node-row search-row"
-                aria-current={picked === hit}
-                onClick={() => select({ ...pick, hit: { kind: hit.kind, id: hit.id } })}
-              >
+              <a className="node-row search-row" href={hitHref(window.location.origin, hit)} title={`Open on the ${HIT_KIND_LABELS[hit.kind].sheet} sheet`}>
                 <span className="name">{hit.name}</span>
                 <span className="id">{HIT_KIND_LABELS[hit.kind].label}</span>
                 {hit.line !== null && <span className="line">{hit.line}</span>}
-              </button>
+              </a>
             )}
           />
         </div>
       }
       right={{
         label: 'detail panel',
-        content: (hide) => <SearchPanel sources={sources} hit={picked} patch={patch} onHide={hide} />,
+        content: (hide) => (
+          <DetailPanel drawing="search" patch={patch}>
+            <DetailHead badges={['Search']} title="Search everything" onHide={hide}>
+              <p>
+                Every sheet's data in one search: the passives, the gems, the items, the mods, the augments and the tooltip keywords, by name, stat
+                line or key. A hit opens on its own sheet with it picked: a passive on the tree, a gem, an item, a mod, an augment, a keyword on
+                the tooltips sheet.
+              </p>
+            </DetailHead>
+          </DetailPanel>
+        ),
       }}
     />
-  );
-}
-
-function SearchPanel({ sources, hit, patch, onHide }: { sources: SearchSources; hit: SearchHit | null; patch: string; onHide: () => void }) {
-  if (hit === null) {
-    return (
-      <DetailPanel drawing="search" patch={patch}>
-        <DetailHead badges={['No selection']} title="Search everything" onHide={onHide}>
-          <p>
-            Every sheet's data in one search: the passives, the gems, the items, the mods, the augments and the tooltip keywords, by name, stat
-            line or key. A hit shows its record as its extractor wrote it, and opens on its own sheet.
-          </p>
-        </DetailHead>
-      </DetailPanel>
-    );
-  }
-
-  const { label, file } = HIT_KIND_LABELS[hit.kind];
-  const href = hitHref(window.location.origin, hit);
-
-  return (
-    <DetailPanel drawing="search" patch={patch}>
-      <DetailHead badges={[label, hit.id]} title={hit.name} onHide={onHide}>
-        {href === null ? <p>No sheet shows a mod alone: the items sheet shows the mods an item takes.</p> : <a href={href}>Open on its sheet</a>}
-      </DetailHead>
-      <CaptionedJson caption={file} value={hitRecord(sources, hit)} />
-    </DetailPanel>
   );
 }

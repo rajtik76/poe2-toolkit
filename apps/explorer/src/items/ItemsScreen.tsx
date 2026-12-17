@@ -13,6 +13,7 @@ import type { RunesState } from '../data/useRunes';
 import { SheetBar } from '../shell/SheetBar';
 import { SheetScreen } from '../shell/SheetScreen';
 import { IconButton } from '../ui/IconButton';
+import { toggled } from '../ui/toggled';
 import { useDebounced } from '../ui/useDebounced';
 import { craftable, itemInput, itemInstanceOf, knownMods, raritiesOf } from './itemBuild';
 import { ItemCrafter } from './ItemCrafter';
@@ -44,17 +45,6 @@ export interface ItemsScreenProps {
 }
 
 const SEARCH_DEBOUNCE_MS = 200;
-
-/** A set with the value added, or taken out when it was in. */
-function toggled<T>(set: ReadonlySet<T>, value: T): Set<T> {
-  const next = new Set(set);
-
-  if (!next.delete(value)) {
-    next.add(value);
-  }
-
-  return next;
-}
 
 /** Every item the extractor returns, gear by its slot, each with its tooltip, and a base made magic or rare. */
 export function ItemsScreen({ source, tooltips, base, initialPick, onPick, gems, onWantGems, runes, onWantRunes, random = Math.random }: ItemsScreenProps) {

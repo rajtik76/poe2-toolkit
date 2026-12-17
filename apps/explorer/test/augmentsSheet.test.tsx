@@ -1,0 +1,235 @@
+import { act } from 'react';
+import { afterEach, describe, expect, it } from 'vitest';
+import { App } from '../src/App';
+import { augmentInputs, slotsByBase, socketRules } from '../src/augments/augmentBuild';
+import { augmentCode } from '../src/augments/augmentCode';
+import { augmentEntries, augmentKinds, augmentSlotNames, baseKinds, findAugments } from '../src/augments/augmentQuery';
+import { NO_AUGMENT, readAugmentsPick, withAugmentsPick } from '../src/augments/urlState';
+import type { Fetchers } from '../src/data/fetchers';
+import { byText, click, flush, render } from './dom';
+import { item, itemSheetFiles } from './itemFixture';
+import { runesJson } from './runeFixture';
+import { tooltipsJson } from './tooltipFixture';
+
+function fetchers(served: Record<string, unknown>): Fetchers {
+  return {
+    json: async (url) => {
+      if (!(url in served)) {
+        throw new Error(`missing ${url}`);
+      }
+
+      return served[url];
+    },
+    image: async () => ({}) as CanvasImageSource,
+  };
+}
+
+const served = (): Record<string, unknown> => ({
+  ...itemSheetFiles(),
+  '/d/tooltips/meta.json': { patch: '1.0.0.3.3' },
+  '/d/tooltips/tooltips.json': tooltipsJson(),
+});
+
+async function open(search = '', files = served()): Promise<HTMLElement> {
+  window.history.replaceState(null, '', `/?sheet=augments${search}`);
+  const host = render(<App base="/d" fetchers={fetchers(files)} />);
+
+  await flush();
+
+  return host;
+}
+
+const rows = (host: HTMLElement) => [...host.querySelectorAll('.item-row .name')].map((row) => row.textContent);
+
+afterEach(() => {
+  window.history.replaceState(null, '', '/');
+});
+
+describe('augments sheet URL state', () => {
+  it('reads and writes the augment picked, and drops it for none', () => {
+    expect(readAugmentsPick('?augment=Desert%20Rune')).toEqual({ augment: 'Desert Rune' });
+    expect(readAugmentsPick('?augment=')).toEqual(NO_AUGMENT);
+
+    const href = withAugmentsPick('http://x/?sheet=augments', { augment: 'Desert Rune' });
+
+    expect(href).toBe('http://x/?sheet=augments&augment=Desert+Rune');
+    expect(withAugmentsPick(href, NO_AUGMENT)).toBe('http://x/?sheet=augments');
+  });
+});
+
+describe('augment list', () => {
+  const entries = augmentEntries(runesJson());
+
+  it('lists every augment by name, with its kinds and the slots its effects name', () => {
+    expect(entries.map(({ name }) => name)).toEqual(["Atmohua's Soul Core of Retreat", 'Desert Rune', 'Idol of Maxarius', 'Odd Core']);
+    expect(augmentKinds(entries)).toEqual(['Idol', 'Rune', 'Soul Core']);
+    expect(augmentSlotNames(entries)).toEqual(['Armour', 'Boots', 'Martial Weapon', 'Sceptres']);
+  });
+
+  it('keeps the augments of the search, a picked kind and a picked slot', () => {
+    const none = new Set<string>();
+    const names = (filter: Parameters<typeof findAugments>[1]) => findAugments(entries, filter).map(({ name }) => name);
+
+    expect(names({ query: 'DESERT', kinds: none, slots: none })).toEqual(['Desert Rune']);
+    // By an effect, where the name does not hold it.
+    expect(names({ query: 'energy shield', kinds: none, slots: none })).toEqual(["Atmohua's Soul Core of Retreat"]);
+    expect(names({ query: '', kinds: new Set(['Idol']), slots: none })).toEqual(['Idol of Maxarius']);
+    expect(names({ query: '', kinds: none, slots: new Set(['Boots']) })).toEqual(['Desert Rune']);
+  });
+
+  it('takes one base of each class with sockets, jewellery by the class it takes augments as', () => {
+    const kinds = baseKinds({
+      'Grasping Ring': item({ itemClass: 'Ring', maxSockets: 1, socketCap: 1, socketsAs: 'Gloves', classFlags: ['JEWELLERY'] }),
+      'Iron Ring': item({ itemClass: 'Ring', maxSockets: 0, socketCap: 0 }),
+      'B Wand': item({ itemClass: 'Wand' }),
+      'A Wand': item({ itemClass: 'Wand' }),
+      Old: item({ itemClass: 'Wand', socketCap: undefined as never, maxSockets: 1 }),
+      Unlinked: item({ itemClass: null }),
+      Nothing: item({ itemClass: 'Stone', socketCap: null, maxSockets: null }),
+    });
+
+    expect(kinds.map(({ label, name }) => [label, name])).toEqual([
+      ['Ring (as Gloves)', 'Grasping Ring'],
+      ['Wand', 'A Wand'],
+    ]);
+  });
+
+  it("gives the slots each kind of base takes, the socket rules, and the tooltip's inputs", () => {
+    const runes = runesJson();
+    const kinds = baseKinds({ Shield: item({ itemClass: 'Shield', classFlags: ['ARMOUR'] }), Wand: item({ itemClass: 'Wand' }) });
+
+    expect(slotsByBase(kinds, runes['Desert Rune']!)).toEqual({ Shield: ['Armour'] });
+    expect(socketRules(runes['Idol of Maxarius']!)).toEqual({
+      limit: { id: 'GenericLimit1', shared: false, count: 1, label: '1' },
+      socketBound: false,
+      canSocketInUniqueItems: true,
+      canSocketInJewellery: true,
+      canSocketInCorruptedSanctified: true,
+    });
+    expect(augmentInputs('Desert Rune', runes['Desert Rune']!).socketed).toMatchObject({ kind: 'augment', socketed: true });
+  });
+
+  it('writes the code with or without a base to ask the slots of', () => {
+    expect(augmentCode('Desert Rune', 'Crest Shield', '1.0.0.3.3')).toContain('augmentSlots(items["Crest Shield"]!, augment)');
+    expect(augmentCode('Odd Core', null, '1.0.0.3.3')).not.toContain('const slots');
+  });
+});
+
+describe('augments sheet', () => {
+  it('shows every augment by its icon, filters the list, and picks one by its icon', async () => {
+    const host = await open();
+
+    expect(host.querySelector('.top-bar')!.textContent).toContain('4 augments');
+    expect(host.querySelectorAll('.item-grid button')).toHaveLength(4);
+    expect(host.querySelector('.detail')!.textContent).toContain('rune-extractor reads every rune');
+
+    click(byText(host, '.ui-chip', 'Idol'));
+    expect(rows(host)).toEqual(['Idol of Maxarius']);
+    click(byText(host, '.ui-chip', 'Idol'));
+    const box = host.querySelector<HTMLElement>('.ui-multi-box')!;
+    const option = (text: string) => byText(host, '.ui-multi-option', text)!.querySelector('input');
+
+    expect(box.textContent).toBe('Any slot');
+    click(box);
+    expect(box.getAttribute('aria-expanded')).toBe('true');
+    click(option('Boots'));
+    expect(rows(host)).toEqual(['Desert Rune']);
+    click(option('Sceptres'));
+    expect(rows(host)).toEqual(['Desert Rune', 'Idol of Maxarius']);
+    expect(box.textContent).toBe('Boots, Sceptres');
+    // A click inside keeps it open; Escape, or a click outside, closes it.
+    act(() => option('Boots')!.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })));
+    expect(host.querySelector('.ui-multi-list')).not.toBeNull();
+    act(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' })));
+    expect(host.querySelector('.ui-multi-list')).not.toBeNull();
+    act(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })));
+    expect(host.querySelector('.ui-multi-list')).toBeNull();
+    click(box);
+    act(() => document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })));
+    expect(host.querySelector('.ui-multi-list')).toBeNull();
+    click(box);
+    click(option('Boots'));
+    click(option('Sceptres'));
+    click(box);
+    expect(host.querySelector('.ui-multi-list')).toBeNull();
+    expect(rows(host)).toHaveLength(4);
+
+    click(host.querySelector('.item-grid button[aria-label="Desert Rune"]'));
+    expect(window.location.search).toContain('augment=Desert+Rune');
+    expect(host.querySelector('.item-head h2')!.textContent).toBe('Desert Rune');
+  });
+
+  it("shows a picked augment's tooltips, alone and socketed, and its tabs", async () => {
+    const host = await open('&augment=Desert%20Rune');
+
+    expect(host.querySelectorAll('.augment-tooltip .poe2-tooltip')).toHaveLength(2);
+    expect(host.querySelector('.detail-head h2')!.textContent).toBe('Desert Rune');
+
+    click(byText(host, '[role=tab]', 'Core'));
+    expect(host.querySelector('.detail')!.textContent).toContain('"Shield": [');
+    click(byText(host, '[role=tab]', 'Tooltip'));
+    expect(host.querySelector('.detail')!.textContent).toContain('socketed: true');
+    click(byText(host, '[role=tab]', 'Code'));
+    expect(host.querySelector('.detail')!.textContent).toContain('augmentSlots(items["Crest Shield"]!, augment)');
+
+    click(host.querySelector('.item-head button'));
+    expect(window.location.search).not.toContain('augment=');
+    expect(host.querySelector('.item-grid')).not.toBeNull();
+
+    click(byText(host, '.item-row', 'Odd Core'));
+    // It applies to no base: the sample asks no slots.
+    click(byText(host, '[role=tab]', 'Code'));
+    expect(host.querySelector('.detail')!.textContent).not.toContain('const slots');
+    click(byText(host, '.item-row', 'Idol of Maxarius'));
+    expect(host.querySelector('.detail-head')!.textContent).toContain('Limited to 1');
+    click(byText(host, '.bundle-row', 'All augments'));
+    expect(host.querySelector('.item-grid')).not.toBeNull();
+  });
+
+  it('shows its icon and socket art, and the Core tab waits for the items', async () => {
+    const files = served();
+    const runes = runesJson();
+
+    runes['Desert Rune'] = { ...runes['Desert Rune']!, icon: 'Art/Rune.dds', socketArtShown: 'Art/RuneSocketFilled' };
+    files['/d/runes/runes.json'] = runes;
+    delete files['/d/items/items.json'];
+    const host = await open('&augment=Desert%20Rune', files);
+
+    expect(host.querySelectorAll('.item-view .item-art')).toHaveLength(2);
+    expect(host.querySelectorAll('.detail .art-strip li')).toHaveLength(2);
+    click(byText(host, '[role=tab]', 'Core'));
+    expect(host.querySelector('.detail')!.textContent).toContain('waiting for the items');
+  });
+
+  it('says what the data lacks, why a tooltip did not build, and while the tooltip data loads', async () => {
+    const missing = await open('&augment=Nope');
+
+    expect(missing.querySelector('.item-stage')!.textContent).toBe('The data has no augment Nope.');
+    expect(missing.querySelector('.detail-head h2')!.textContent).toBe('No augment Nope');
+
+    const data = tooltipsJson();
+
+    delete (data.frames as Record<string, unknown>).Currency;
+    const broken = await open('&augment=Desert%20Rune', { ...served(), '/d/tooltips/tooltips.json': data });
+
+    expect(broken.querySelector('.item-stage .caption')!.textContent).toContain('The tooltip did not build');
+    click(byText(broken, '[role=tab]', 'Tooltip'));
+    expect(broken.querySelector('.detail')!.textContent).toContain('buildTooltip failed');
+
+    const files = served();
+
+    delete files['/d/tooltips/tooltips.json'];
+    const waiting = await open('&augment=Desert%20Rune', files);
+
+    expect(waiting.querySelector('.item-stage .caption')!.textContent).toBe('Loading the tooltip data...');
+  });
+
+  it('says what did not load', async () => {
+    const files = served();
+
+    delete files['/d/runes/runes.json'];
+    const host = await open('', files);
+
+    expect(host.textContent).toContain('missing /d/runes/runes.json');
+  });
+});

@@ -1,7 +1,8 @@
 import type { OffHandRule, PaperdollScene } from '@poe2-toolkit/paperdoll-core';
+import { Chips } from '../ui/Chips';
 import { Field } from '../ui/Field';
+import { Filters } from '../ui/Filters';
 import { Sidebar } from '../ui/Sidebar';
-import { ToggleChip } from '../ui/ToggleChip';
 import { holds } from './names';
 import { OFF_HAND_RULES } from './urlState';
 
@@ -12,6 +13,10 @@ const RULE_NAMES: Record<OffHandRule, string> = {
   instrumentsOfPower: 'Instruments of Power',
   arcaneArchery: 'Arcane Archery',
 };
+
+/** What only some characters have, the chips of the first filter. */
+const THIRD_SET = 'a third weapon set';
+const HAS = [THIRD_SET, 'a third ring'] as const;
 
 export interface PaperdollSidebarProps {
   scene: PaperdollScene;
@@ -35,38 +40,20 @@ export interface PaperdollSidebarProps {
 export function PaperdollSidebar({ scene, picked, onPick, sets, ring3, onToggleThirdSet, onToggleThirdRing, rules, onToggleRule, onRoll, onHide }: PaperdollSidebarProps) {
   return (
     <Sidebar title={`Slots · ${scene.slots.length}`} label="slot list" onHide={onHide}>
-      <div className="filters">
-        <Field label="The character has">
-          {(id) => (
-            <div className="kinds" role="group" aria-labelledby={id}>
-              <ToggleChip pressed={sets === 3} onClick={onToggleThirdSet}>
-                a third weapon set
-              </ToggleChip>
-              <ToggleChip pressed={ring3} onClick={onToggleThirdRing}>
-                a third ring
-              </ToggleChip>
-            </div>
-          )}
-        </Field>
-        <Field label="Beside a two-handed weapon">
-          {(id) => (
-            <div className="kinds" role="group" aria-labelledby={id}>
-              {OFF_HAND_RULES.map((rule) => (
-                <ToggleChip key={rule} pressed={rules.includes(rule)} onClick={() => onToggleRule(rule)}>
-                  {RULE_NAMES[rule]}
-                </ToggleChip>
-              ))}
-            </div>
-          )}
-        </Field>
+      <Filters>
+        <Chips label="The character has" values={HAS} picked={new Set(HAS.filter((what) => (what === THIRD_SET ? sets === 3 : ring3)))} onToggle={(what) => (what === THIRD_SET ? onToggleThirdSet() : onToggleThirdRing())} />
+        <Chips label="Beside a two-handed weapon" values={OFF_HAND_RULES} picked={new Set(rules)} onToggle={onToggleRule} name={(rule) => RULE_NAMES[rule]} />
         <Field label="Example">
           {() => (
-            <button type="button" className="ui-chip" onClick={onRoll}>
-              Roll the mods again
-            </button>
+            // A row as the chips have, so the button keeps its own width.
+            <div className="kinds">
+              <button type="button" className="ui-chip" onClick={onRoll}>
+                Roll the mods again
+              </button>
+            </div>
           )}
         </Field>
-      </div>
+      </Filters>
       <button type="button" className="node-row bundle-row" aria-current={picked === null} onClick={() => onPick(null)}>
         <span className="name">The whole doll</span>
         <span className="id">scene</span>
