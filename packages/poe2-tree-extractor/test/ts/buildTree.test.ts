@@ -14,7 +14,13 @@ const GOLDEN_DATA = join(GOLDEN_DIR, 'data.json');
 
 const sha = (text: string): string => createHash('sha256').update(text).digest('hex');
 
-/** The tree less the fields newer than the golden data, which are compared on their own. */
+/** The golden data less the newer fields, serialized as the extractor writes it. */
+const golden = (): string => JSON.stringify(older(JSON.parse(readFileSync(GOLDEN_DATA, 'utf8')) as TreeExport));
+
+/**
+ * The tree less the fields newer than the oldest golden data, which are compared on their own. Both sides lose them, so
+ * golden data from before them and golden data from a release that has them compare the same.
+ */
 function older(tree: TreeExport): TreeExport {
   const nodes = Object.fromEntries(
     Object.entries(tree.nodes).map(([id, node]) => {
@@ -60,7 +66,7 @@ describe.skipIf(!inputsAvailable() || !goldenDataAvailable())('buildTree reprodu
   it('matches the golden structure', () => {
     // Serialize then reparse so the pinned NaN bounds normalize to null, exactly
     // as the written file does - an in-memory NaN would spuriously differ.
-    expect(JSON.parse(JSON.stringify(older(tree)))).toEqual(JSON.parse(readFileSync(GOLDEN_DATA, 'utf8')));
+    expect(JSON.parse(JSON.stringify(older(tree)))).toEqual(JSON.parse(golden()));
   });
 
   it("marks the nodes GGG's export draws no line to, where the older field marked them too", () => {
@@ -88,6 +94,6 @@ describe.skipIf(!inputsAvailable() || !goldenDataAvailable())('buildTree reprodu
   });
 
   it('serializes to the golden bytes exactly (1:1)', () => {
-    expect(sha(JSON.stringify(older(tree)))).toBe(sha(readFileSync(GOLDEN_DATA, 'utf8')));
+    expect(sha(JSON.stringify(older(tree)))).toBe(sha(golden()));
   });
 });
