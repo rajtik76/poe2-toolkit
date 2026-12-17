@@ -472,6 +472,48 @@ console.log(tooltip.sections.flat().map((line) => line.map((span) => span.text).
 //   '16% increased Armour, Evasion and Energy Shield' ]
 ```
 
+#### The data some items need
+
+`instanceData(data, items)` picks out of the extractors' data what the items'
+tooltips read, and what a paper doll of them reads (paperdoll-core's
+`buildScene`, beside its panel): for a page that gets only the records of the
+items it shows. Their tooltips come out the same as from the whole data (a
+test keeps it so). It picks:
+
+| Record | Keys | Fields read |
+|---|---|---|
+| `items` (item-extractor) | each item's `base` and its `unique` | `TooltipItem`: `rarity`, `classLabel`, `classLabelMarkup`, `req`, `armour`, `weapon`, `spirit`, `dropLevel`, `flavourText`, `implicits`, `tags`, `flask`, `grantedSkills`; item-core's `CoreBase`: `itemClass`, `classFlags`, `maxSockets`, `maxQuality`, `socketCap`, `qualityCap`, `width`, `height`; the paper doll's `DollItem`: `inventoryType`, `icon` |
+| `augments` (rune-extractor) | the augments in their sockets | `TooltipAugment` (all its fields); item-core's `CoreAugment`: `slotClasses`, `slotFlags`, `limit`, `socketBound`, `canSocketIn...`; the paper doll's `socketArtShown` |
+| `mods` (mod-extractor) | the base's `implicits`, the item's `implicits` and `explicits` | `TooltipMod`: `name`, `generationType`, `level`, `stats`, `statsMarkup`, `rolls`, `domain`, `group`, `tier`, `spawnWeights` |
+| `modLadders` (mod-extractor's `ladders`, else its `mods`) | every mod of those mods' `group`s | `domain`, `generationType`, `group`, `level`, `tier`, `spawnWeights`: the advanced view's tier |
+| `descriptions` (mod-extractor's and rune-extractor's) | the blocks of the mods' roll stats and the augments' `effectStats` and `bondedStats` | one description set, as `pickStatDescriptions` gives it |
+
+A key the data lacks is left out. An app that picks the records itself (on a
+server in another language) picks these, and can test its pick against
+`instanceData` on the same items.
+
+```ts
+import { readFileSync } from 'node:fs';
+import { newItem, socket } from '@poe2-toolkit/item-core';
+import { instanceData } from '@poe2-toolkit/tooltip-core';
+
+const read = (path: string) => JSON.parse(readFileSync(path, 'utf8'));
+
+const data = {
+  items: read('./public/items/items.json'),
+  augments: read('./public/runes/runes.json'),
+  mods: read('./public/mods/mods.json'),
+  descriptions: [read('./public/mods/stat-descriptions.json'), read('./public/runes/stat-descriptions.json')],
+  modLadders: read('./public/mods/mod-ladders.json'),
+};
+
+const boots = socket(data, newItem(data, 'Rawhide Boots', 'magic'), 0, 'Iron Rune');
+const part = instanceData(data, [boots]);
+
+console.log(Object.keys(part.items), Object.keys(part.augments));
+// [ 'Rawhide Boots' ] [ 'Iron Rune' ]
+```
+
 ### Keyword popups
 
 An underlined word carries the key of its popup. The popup is a tooltip of its

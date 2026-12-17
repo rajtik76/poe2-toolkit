@@ -1,0 +1,63 @@
+/**
+ * The part of the extractors' data some items need: what their tooltips (`itemInstanceInput`) and a paper doll of them
+ * (paperdoll-core's `buildScene`) read, and nothing else. For an app that sends a page only the records of the items it
+ * shows, not the whole of item-extractor's, rune-extractor's and mod-extractor's data.
+ */
+
+import { pickStatDescriptions, statIndexOf } from '@poe2-toolkit/ggpk/stat-descriptions';
+import type { ItemInstance } from '@poe2-toolkit/item-core';
+
+import type { ItemInstanceData } from './instanceInput.js';
+import type { TooltipModRung } from './types.js';
+
+/** The entries of a record under some keys, own keys only, in the order given, each once. */
+function pick<T>(record: Readonly<Record<string, T>>, keys: Iterable<string>): Record<string, T> {
+  return Object.fromEntries([...new Set(keys)].filter((key) => Object.hasOwn(record, key)).map((key) => [key, record[key]!]));
+}
+
+/**
+ * The records `items` read, from `data`, in its shape:
+ *
+ * - `items`: each item's base and its unique;
+ * - `augments`: the augments in their sockets;
+ * - `mods`: the base's implicits, and the item's implicits and explicits;
+ * - `descriptions`: the blocks that write those mods' stats and the augments' effects, one description set, where the
+ *   data has descriptions;
+ * - `modLadders`: the rungs of the ladders of those mods (each mod of the same group), where the data has ladders or its
+ *   mods have groups: the advanced view counts a tier over them.
+ *
+ * A key the data lacks is left out. What a paper doll reads beside these is its panel, paperdoll-extractor's layout.
+ */
+export function instanceData<D extends ItemInstanceData>(data: D, items: readonly ItemInstance[]): ItemInstanceData {
+  const names = items.flatMap((item) => (item.unique === undefined ? [item.base] : [item.base, item.unique]));
+  const bases = pick(data.items, names);
+  const augments = pick(
+    data.augments,
+    items.flatMap((item) => item.sockets.flatMap((augment) => (augment === null ? [] : [augment]))),
+  );
+  const mods = pick(
+    data.mods,
+    items.flatMap((item) => [
+      ...(Object.hasOwn(data.items, item.base) ? (data.items[item.base]!.implicits ?? []) : []),
+      ...(item.implicits ?? []).map((mod) => mod.id),
+      ...(item.explicits ?? []).map((mod) => mod.id),
+    ]),
+  );
+  const groups = new Set(Object.values(mods).flatMap((mod) => (mod.group == null ? [] : [mod.group])));
+  const rungs: Readonly<Record<string, TooltipModRung>> = data.modLadders ?? (data.mods as Readonly<Record<string, TooltipModRung>>);
+  const ladders = Object.fromEntries(Object.entries(rungs).filter(([, rung]) => rung.group != null && groups.has(rung.group)));
+  const stats = [
+    ...Object.values(mods).flatMap((mod) => mod.rolls.map((roll) => roll.stat)),
+    ...Object.values(augments).flatMap((augment) =>
+      [...(augment.effectStats ?? []), ...(augment.bondedStats ?? [])].flatMap((slot) => slot.stats.map((stat) => stat.stat)),
+    ),
+  ];
+
+  return {
+    items: bases,
+    augments,
+    mods,
+    ...(data.descriptions !== undefined && { descriptions: pickStatDescriptions(statIndexOf(data.descriptions), stats) }),
+    ...(groups.size > 0 && { modLadders: ladders }),
+  };
+}

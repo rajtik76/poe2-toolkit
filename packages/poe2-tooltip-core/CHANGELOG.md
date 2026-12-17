@@ -8,6 +8,12 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `instanceData(data, items)` (#64): the part of the extractors' data some
+  items need, the bases, uniques, augments, mods, their description blocks and
+  their tier ladders that their tooltips and a paper doll of them read. Their
+  tooltips come out the same. The README lists each record and the fields read,
+  for an app that picks them itself.
+
 - A runeforged item's tooltip in the runic frame of its rarity (#63): a base
   tagged `runeforged` (item-extractor's `tags`) is drawn with `RunicNormal`,
   `RunicMagic`, `RunicRare` or `RunicUnique` of `ItemFrameType`, the blue

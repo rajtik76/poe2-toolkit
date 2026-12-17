@@ -50,6 +50,7 @@ export type { TooltipString } from './strings.js';
 export { buildTooltip, NODE_FRAMES } from './buildTooltip.js';
 export { itemInstanceInput } from './instanceInput.js';
 export type { ItemInstanceData } from './instanceInput.js';
+export { instanceData } from './instanceData.js';
 export { RARITY_FRAMES, RUNIC_FRAMES } from './itemTooltip.js';
 export { itemProperties } from './itemProperties.js';
 export type { ItemDamage, ItemElement, ItemProperties, ItemPropertiesInput, ItemValue } from './itemProperties.js';
