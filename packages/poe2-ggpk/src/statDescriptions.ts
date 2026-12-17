@@ -594,13 +594,56 @@ export function renderBlock(
   vals: number[],
   options: RenderOptions = {},
 ): RenderedBlock {
+  const rendered: { line: string; stats: string[]; depth: number; order: number }[] = [];
+  const unresolved = eachBlock(index, statIds, vals, options, ({ record, variant, rawValues, supplied, depth }) => {
+    if (variant?.text) {
+      rendered.push({
+        // GGG writes a two-line stat with a literal "\n" in the template: the line comes out with a real line break.
+        line: keepOrStrip(fillTemplate(variant.text, applyHandlers(rawValues, variant.handlers)), options.markup).replace(
+          /\\n/g,
+          '\n',
+        ),
+        stats: supplied,
+        depth,
+        order: record.order,
+      });
+    }
+  });
+
+  if (options.descriptionOrder) {
+    rendered.sort((a, b) => b.depth - a.depth || a.order - b.order);
+  }
+
+  return {
+    lines: rendered.map((entry) => entry.line),
+    lineStatIds: rendered.map((entry) => entry.stats),
+    unresolved,
+  };
+}
+
+/** A block of the description file as {@link eachBlock} meets it: the line the values pick and the values it reads. */
+interface BlockVisit {
+  record: StatRecord;
+  /** The line the values pick, or `null` for none: the values are not shown. */
+  variant: Variant | null;
+  /** The raw values of the block's stats, in the block's order. */
+  rawValues: number[];
+  /** The block's stats among those given, as given. */
+  supplied: string[];
+  depth: number;
+}
+
+/**
+ * Walks the blocks that describe `statIds`, each once, in the order the stats are given: the line each block's values
+ * pick, as {@link renderBlock} reads it. Returns the stats no block describes.
+ */
+function eachBlock(index: StatIndex | StatIndex[], statIds: string[], vals: number[], options: RenderOptions, visit: (block: BlockVisit) => void): string[] {
   const chain = Array.isArray(index) ? index : [index];
   const valueByStat = new Map(statIds.map((id, i) => [id, vals[i]!]));
   const selectByStat = new Map(statIds.map((id, i) => [id, (options.selectBy ?? vals)[i]!]));
   const selectWith = options.selectWith;
   const otherEndByStat = selectWith ? new Map(statIds.map((id, i) => [id, selectWith[i]!])) : null;
   const consumed = new Set<string>();
-  const rendered: { line: string; stats: string[]; depth: number; order: number }[] = [];
   const unresolved: string[] = [];
 
   for (const statId of statIds) {
@@ -630,33 +673,37 @@ export function renderBlock(
     const otherEnd = otherEndByStat ? record.statIds.map((id) => lookup(otherEndByStat, id)) : undefined;
     const variant = selectValues.some((value) => value !== 0) ? selectVariant(record.variants, selectValues, options, otherEnd) : null;
 
-    if (variant?.text) {
-      rendered.push({
-        // GGG writes a two-line stat with a literal "\n" in the template: the line comes out with a real line break.
-        line: keepOrStrip(fillTemplate(variant.text, applyHandlers(rawValues, variant.handlers)), options.markup).replace(
-          /\\n/g,
-          '\n',
-        ),
-        stats: supplied,
-        depth,
-        order: record.order,
-      });
-    }
+    visit({ record, variant, rawValues, supplied, depth });
 
     for (const id of supplied) {
       consumed.add(id);
     }
   }
 
-  if (options.descriptionOrder) {
-    rendered.sort((a, b) => b.depth - a.depth || a.order - b.order);
-  }
+  return unresolved;
+}
 
-  return {
-    lines: rendered.map((entry) => entry.line),
-    lineStatIds: rendered.map((entry) => entry.stats),
-    unresolved,
-  };
+/**
+ * Each stat's value as its line shows it, its handlers applied (`per_minute_to_per_second`, `divide_by_one_hundred`,
+ * `negate`), parallel to `statIds`; `null` for a stat no line shows (no block describes it, or its values pick no
+ * line). What a tooltip prints, as numbers: the way back from a shown number to the raw value searches a roll's range
+ * for the value this shows as that number (mod-extractor's `rawModValues`).
+ */
+export function shownValues(index: StatIndex | StatIndex[], statIds: string[], vals: number[], options: Omit<RenderOptions, 'selectWith'> = {}): (number | null)[] {
+  const shown = new Map<string, number>();
+
+  eachBlock(index, statIds, vals, options, ({ record, variant, rawValues }) => {
+    if (variant?.text) {
+      const values = applyHandlers(rawValues, variant.handlers);
+
+      record.statIds.forEach((id, i) => {
+        shown.set(id, values[i]!.value);
+        shown.set(id.replace(/^base_/, ''), values[i]!.value);
+      });
+    }
+  });
+
+  return statIds.map((id) => shown.get(id) ?? null);
 }
 
 /** How {@link renderRange} reads the two ends of a range. */

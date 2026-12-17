@@ -12,6 +12,7 @@ import {
   renderBlock,
   renderRange,
   renderRolled,
+  shownValues,
   statIndexOf,
   statOrder,
 } from '../../src/statDescriptions';
@@ -669,5 +670,23 @@ describe('statOrder', () => {
     expect(statOrder(index, 'curse_duration_+%')!).toBeGreaterThan(life);
     expect(statOrder(index, 'minimum_added_fire_damage')!).toBeGreaterThan(life);
     expect(statOrder(index, 'nope')).toBeNull();
+  });
+});
+
+describe('shownValues', () => {
+  const index = buildStatIndex(SAMPLE);
+
+  it("gives each stat's value as its line shows it, its handlers applied, parallel to the stats", () => {
+    expect(shownValues(index, ['attack_speed_+%_per_minute'], [240])).toEqual([4]);
+    expect(shownValues(index, ['charges_gained_per_minute'], [100])).toEqual([1.67]);
+    // A negative value on the line that negates it; both stats of a block, given in any order.
+    expect(shownValues(index, ['maximum_life'], [-5])).toEqual([5]);
+    expect(shownValues(index, ['maximum_added_fire_damage', 'minimum_added_fire_damage'], [9, 3])).toEqual([9, 3]);
+    // A stat the file keys with a "base_" prefix.
+    expect(shownValues(index, ['curse_duration_+%'], [20])).toEqual([20]);
+  });
+
+  it('gives null for a stat no line shows: none describes it, or its value picks none', () => {
+    expect(shownValues(index, ['nowhere', 'maximum_life'], [1, 0])).toEqual([null, null]);
   });
 });

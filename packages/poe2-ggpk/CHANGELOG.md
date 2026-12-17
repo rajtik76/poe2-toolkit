@@ -18,6 +18,10 @@ All notable changes to `@poe2-toolkit/ggpk` are documented here. Format follows
 
 ### Added
 
+- `shownValues(index, statIds, values, options?)` (#64): each stat's value as
+  its line shows it, its handlers applied, parallel to the stats; `null` where
+  no line shows it. The way back from a shown number to a raw value
+  (mod-extractor's `rawModValues`) is built on it.
 - `SoulCoreStatCategories.ItemClassFlag` named: the `ItemClassFlags` value an
   item class needs for a rune's slot to apply to it (`0` `WEAPON`, the martial
   weapons; `5` `ARMOUR`; `8` none), which dat-schema leaves unnamed. It is how

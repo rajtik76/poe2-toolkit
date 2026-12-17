@@ -30,6 +30,7 @@ export {
   renderBlock,
   renderRange,
   renderRolled,
+  shownValues,
   statIndexOf,
   statOrder,
 } from './statDescriptions.js';
