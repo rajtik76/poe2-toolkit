@@ -217,6 +217,24 @@ describe('PaperdollView', () => {
     expect(host.querySelector('.poe2-paperdoll-tooltip')).toBeNull();
   });
 
+  it('moves the tooltip in by what it overflows the window, and leaves one in view as it is', () => {
+    const at = { left: 900, right: 1300, top: 600, bottom: 900 };
+    const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      return (this.classList.contains('poe2-paperdoll-tooltip') ? { ...at, width: at.right - at.left, height: at.bottom - at.top } : { left: 0, right: 0, top: 0, bottom: 0, width: 0, height: 0 }) as DOMRect;
+    });
+
+    draw({ tooltips: { data: DATA, artUrl: url, tooltip: () => TOOLTIP('item') } });
+    enter(button('Iron Hat'));
+    // jsdom's window is 1024 x 768: 1300 - (1024 - 8) to the left, 900 - (768 - 8) up.
+    expect(host.querySelector<HTMLElement>('.poe2-paperdoll-tooltip')!.style.transform).toBe('translate(-284px, -140px)');
+
+    Object.assign(at, { left: 10, right: 300, top: 10, bottom: 300 });
+    leave(button('Iron Hat'));
+    enter(button('Fire Rune'));
+    expect(host.querySelector<HTMLElement>('.poe2-paperdoll-tooltip')!.style.transform).toBe('');
+    rect.mockRestore();
+  });
+
   it('keeps the tooltip while Alt holds it, as tooltip-react holds it', () => {
     draw({ tooltips: { data: DATA, artUrl: url, tooltip: (target) => TOOLTIP(target.kind) } });
     enter(button('Iron Hat'));

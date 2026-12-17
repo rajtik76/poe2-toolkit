@@ -92,7 +92,9 @@ export function Doll({ data, tooltipData }: { data: PaperdollCoreData & ItemInst
 - The small slots with the other set's items, scaled into them.
 
 The tooltip shows while the pointer or the focus is on an item or a socket,
-beside it on the side of the panel with more room, at the page's text size.
+beside it on the side of the panel with more room, at the page's text size,
+moved in where it would leave the area it can be seen in (tooltip-react's
+`clipBounds`: the window, cut down by any ancestor that clips its content).
 While **Alt** is held or the tooltip is pinned, it stays (`useTooltipPin` of
 tooltip-react), so its links and pin can be reached.
 

@@ -5,15 +5,15 @@
  * socket, the augment's, both drawn by `@poe2-toolkit/tooltip-react`. It lays out nothing: every box is the scene's.
  *
  * Every box is in the scene's reference pixels; the panel is drawn `width` wide and every box scaled alike. The tooltip
- * is not scaled: its text keeps the page's size. Restyle from the app's stylesheet: `.poe2-paperdoll` and its
+ * is not scaled: its text keeps the page's size, and it is moved to stay in the area it can be seen in. Restyle from the app's stylesheet: `.poe2-paperdoll` and its
  * `-item`, `-socket`, `-tab`, `-other`, `-tooltip` parts, and `--poe2-paperdoll-icon-inset` (how far in from the ring
  * an augment's own art is drawn, 18%).
  */
 
 import type { DollArt, DollBox, PaperdollScene, SceneItem, SceneSocket } from '@poe2-toolkit/paperdoll-core';
 import type { Tooltip, TooltipData } from '@poe2-toolkit/tooltip-core';
-import { TooltipView, useTooltipPin } from '@poe2-toolkit/tooltip-react';
-import { useState } from 'react';
+import { clipBounds, EDGE_MARGIN, TooltipView, useTooltipPin } from '@poe2-toolkit/tooltip-react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 
 /** What a tooltip is asked for: an item in its slot, or an augment in one of its sockets. */
@@ -64,6 +64,26 @@ function Art({ art, hiRes, artUrl, box }: { art: DollArt; hiRes: boolean; artUrl
 }
 
 /** What a socket shows: the ring, then the augment's socket art over it, or its own art inside the ring where it has none. */
+/**
+ * Moves the tooltip by what it overflows the area it can be seen in (tooltip-react's `clipBounds`): left by what
+ * overflows the right edge, up by what overflows the bottom, never past the left or the top.
+ */
+function keepInView(popup: HTMLElement): void {
+  popup.style.transform = '';
+
+  const box = popup.getBoundingClientRect();
+  const bounds = clipBounds(popup);
+  const shift = (start: number, end: number, from: number, to: number) => {
+    const over = end - (to - EDGE_MARGIN);
+
+    return over > 0 ? -Math.min(over, Math.max(0, start - (from + EDGE_MARGIN))) : 0;
+  };
+  const x = shift(box.left, box.right, bounds.left, bounds.right);
+  const y = shift(box.top, box.bottom, bounds.top, bounds.bottom);
+
+  popup.style.transform = x === 0 && y === 0 ? '' : `translate(${x}px, ${y}px)`;
+}
+
 function SocketArt({ socket, artUrl }: { socket: SceneSocket; artUrl: (reference: string) => string }) {
   const fill: CSSProperties = { position: 'absolute', inset: 0, width: '100%', height: '100%' };
   const inset = 'var(--poe2-paperdoll-icon-inset, 18%)';
@@ -82,6 +102,7 @@ function SocketArt({ socket, artUrl }: { socket: SceneSocket; artUrl: (reference
 export function PaperdollView({ scene, artUrl, width = scene.width, hiRes = false, onWeaponSet, tooltips, onSelect, itemLabel = nameOf, className }: PaperdollViewProps) {
   const [target, setTarget] = useState<PaperdollTarget | null>(null);
   const pin = useTooltipPin();
+  const popupRef = useRef<HTMLDivElement>(null);
   const scale = width / scene.width;
   const show = (next: PaperdollTarget) => () => {
     if (!pin.held) {
@@ -94,6 +115,13 @@ export function PaperdollView({ scene, artUrl, width = scene.width, hiRes = fals
     }
   };
   const tooltip = target === null || tooltips === undefined ? null : tooltips.tooltip(target);
+
+  // Kept in view each time it opens on something else.
+  useLayoutEffect(() => {
+    if (popupRef.current !== null) {
+      keepInView(popupRef.current);
+    }
+  }, [target, tooltip]);
   const hover = (next: PaperdollTarget) => ({ onPointerEnter: show(next), onPointerLeave: hide, onFocus: show(next), onBlur: hide, onClick: () => onSelect?.(next) });
 
   let popup: ReactNode = null;
@@ -105,7 +133,7 @@ export function PaperdollView({ scene, artUrl, width = scene.width, hiRes = fals
     const side: CSSProperties = right ? { left: (box.x + box.width) * scale } : { right: (scene.width - box.x) * scale };
 
     popup = (
-      <div className="poe2-paperdoll-tooltip" style={{ position: 'absolute', top: box.y * scale, zIndex: 1, ...side }}>
+      <div ref={popupRef} className="poe2-paperdoll-tooltip" style={{ position: 'absolute', top: box.y * scale, zIndex: 1, ...side }}>
         <TooltipView tooltip={tooltip} data={tooltips!.data} artUrl={tooltips!.artUrl} pin={{ pinned: pin.pinned, onToggle: pin.toggle }} />
       </div>
     );
