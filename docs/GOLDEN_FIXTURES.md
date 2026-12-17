@@ -115,8 +115,8 @@ them elsewhere:
 
 | Variable | Points at | Used by |
 |---|---|---|
-| `POE2_GGPK_EXTRACT` | a GGPK extract (decoded tables + bundle cache) | regeneration tests in every extractor package |
-| `POE2_DATA_GOLDEN` | a directory of golden `items.json` / `gems.json` / `runes.json` / `mods.json` / `tooltips.json` | characterization tests in item/gem/rune/mod/tooltip extractors |
+| `POE2_GGPK_EXTRACT` | a GGPK extract (decoded tables + bundle cache) | regeneration tests in every extractor package, and the tests of `poe2-item-core` and `poe2-paperdoll-core` against the real data |
+| `POE2_DATA_GOLDEN` | a directory of golden `items.json` / `gems.json` / `runes.json` / `mods.json` / `tooltips.json` / `paperdoll.json` | characterization tests in item/gem/rune/mod/tooltip/paperdoll extractors |
 | `POE2_TREE_GOLDEN` | a directory of blessed tree-extractor output | golden-contract and 1:1 art tests in `poe2-tree-extractor` |
 | `POE2_TREE_DATA` | a tree `data.json` | geometry tests in `poe2-tree-core` |
 

@@ -23,3 +23,9 @@ access can remain **Require two-factor authentication and disallow bypass 2fa
 tokens**. Use **Set up connection** in the Trusted Publisher form and complete
 2FA; **Update Package Settings** saves the separate publishing access settings.
 No npm token is needed in GitHub secrets.
+
+A package that is not on npm yet has no Settings tab to connect: its first
+version is published by hand, with an npm token of an account that may publish
+under `@poe2-toolkit` (`npm publish --access public` in its folder, after
+`npm run build`). Then save its Trusted Publisher connection as above; every
+later version goes through the workflow, with provenance.

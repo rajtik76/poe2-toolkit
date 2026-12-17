@@ -4,7 +4,9 @@
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 
 A TypeScript toolkit for **Path of Exile 2**. Extract typed data from the
-official patch server, then use it to render the passive tree and tooltips.
+official patch server, then use it to render the passive tree, the game's
+tooltips and the equipment panel, and to work with items as the game's rules
+allow: their mods, sockets, augments and quality.
 
 **Code only.** The repository and the npm packages contain no game data or art,
 not even as test fixtures.
@@ -16,8 +18,8 @@ not even as test fixtures.
     <img src="https://github.com/rajtik76/poe2-toolkit/releases/download/tree-react-v2.3.0/explorer-demo.gif" alt="poe2-toolkit Explorer: the passive tree and the class hub, each object at every stage with the code that gets it" width="720">
   </a>
   <br>
-  The <b>Explorer</b> shows what the packages produce for the passive tree, classes, gems and tooltips, stage by stage,
-  with the code that gets it. Used in production by <a href="#used-by">exile2exile</a>: <a href="https://poe2.rajtik.com/tree">poe2.rajtik.com/tree</a>
+  The <b>Explorer</b> shows what the packages produce for the passive tree, classes, gems, tooltips, items, the paper doll,
+  augments and mods, stage by stage, with the code that gets it, and searches all of it. Used in production by <a href="#used-by">exile2exile</a>: <a href="https://poe2.rajtik.com/tree">poe2.rajtik.com/tree</a>
 </p>
 
 ## Why this exists
@@ -153,8 +155,10 @@ it is yours. Add atlas `resources` for real art - see
 **[exile2exile](https://github.com/rajtik76/exile2exile)** is a free, open-source
 Path of Exile 2 companion - build planner, passive tree, loot filter generator,
 and shareable builds - built on top of this toolkit's packages. It is the
-toolkit's main consumer: its passive tree is `tree-core` and `tree-react`, fed by
-the extractors.
+toolkit's main consumer: its passive tree is `tree-core` and `tree-react`, its
+tooltips `tooltip-core` and `tooltip-react`, its items `item-core` and its
+equipment panel `paperdoll-core` and `paperdoll-react`, all fed by the
+extractors.
 
 <p align="center">
   <a href="https://poe2.rajtik.com/tree">
@@ -171,8 +175,11 @@ own reference viewer, the [`explorer`](./apps/explorer) app. It shows what the
 packages produce, raw: every passive node, class and ascendancy at each stage
 (the extractor's export, the core's data, the placed scene), every gem with its
 requirements, per-level scaling and icons, every tooltip the game draws for a
-node, a gem or an augment, the calls that get it, and how it works, with links
-into the docs and the source. It is rebuilt from this repository on every push
+node, a gem, an augment or an item, every item made magic or rare by the game's
+rules with augments in its sockets, the equipment panel with an example
+character's items, every rune, soul core and idol, every mod with its lines,
+tiers and spawn weights, a search across all of it, the calls that get each, and
+how it works, with links into the docs and the source. It is rebuilt from this repository on every push
 and for every new game patch.
 
 The same site also runs a **public patch webhook**: subscribe a URL and you get a
@@ -205,17 +212,17 @@ and every extractor CLI takes `--patch latest`.
 | [`@poe2-toolkit/tree-extractor`](./packages/poe2-tree-extractor) | Builds the passive-tree data and sprite atlases from a GGPK source. | Ready |
 | [`@poe2-toolkit/tree-core`](./packages/poe2-tree-core) | Headless geometry engine: tree data in, a fully positioned scene out. | Ready |
 | [`@poe2-toolkit/tree-react`](./packages/poe2-tree-react) | React renderer that draws what the core computed and owns pan/zoom/interaction. | Ready |
-| [`@poe2-toolkit/item-extractor`](./packages/poe2-item-extractor) | Builds item data and icons from a GGPK source: bases and uniques, their implicits, flask values, the skills they grant, their gear slot, sockets and quality. | Ready |
-| [`@poe2-toolkit/paperdoll-extractor`](./packages/poe2-paperdoll-extractor) | Builds the equipment panel (the paper doll) and its art from a GGPK source: where each slot sits, the flask and charm frames, the weapon set tabs. | Ready |
-| [`@poe2-toolkit/paperdoll-core`](./packages/poe2-paperdoll-core) | The paper doll as a scene any view draws: each item's art in its slot, its rune sockets with each rune's own art, the weapon set shown, the charm slots the belt opens. No DOM. | Ready |
-| [`@poe2-toolkit/paperdoll-react`](./packages/poe2-paperdoll-react) | React view of the paper doll: draws paperdoll-core's scene, with an item's and a socketed rune's tooltip through tooltip-react. | Ready |
-| [`@poe2-toolkit/item-core`](./packages/poe2-item-core) | An item as a player has it, its sockets and the augments in them: which rune, soul core or idol goes in which item, by the game's data. No dependencies. | Sockets |
 | [`@poe2-toolkit/gem-extractor`](./packages/poe2-gem-extractor) | Builds gem data and icons from a GGPK source. | Ready |
-| [`@poe2-toolkit/rune-extractor`](./packages/poe2-rune-extractor) | Builds rune / soul-core data and icons from a GGPK source. | Ready |
-| [`@poe2-toolkit/mod-extractor`](./packages/poe2-mod-extractor) | Builds item-mod data - affix ranges, tiers and spawn tags, and the stat descriptions to write a mod at its roll - from a GGPK source (data only). Its browser-safe `rolls` says where a mod rolls, the tier the game shows and which mods a magic or rare item can still take. | Ready |
+| [`@poe2-toolkit/item-extractor`](./packages/poe2-item-extractor) | Builds item data and icons from a GGPK source: bases and uniques, their implicits, flask values, the skills they grant, their gear slot, sockets and quality, and the most of each by every route the game has. | Ready |
+| [`@poe2-toolkit/item-core`](./packages/poe2-item-core) | An item as a player has it: which rune, soul core or idol goes in which socket, and how many sockets and how much quality one item may have, by the game's data. No dependencies. | Ready |
+| [`@poe2-toolkit/rune-extractor`](./packages/poe2-rune-extractor) | Builds rune / soul-core / idol data and icons from a GGPK source, with the art a socket holding each shows. | Ready |
+| [`@poe2-toolkit/mod-extractor`](./packages/poe2-mod-extractor) | Builds item-mod data - affix ranges, tiers and spawn tags, and the stat descriptions to write a mod at its roll - from a GGPK source (data only). Its browser-safe `rolls` says where a mod rolls, the tier the game shows and which mods a magic or rare item can still take; `values` reads a mod's raw values back from a tooltip. | Ready |
 | [`@poe2-toolkit/tooltip-extractor`](./packages/poe2-tooltip-extractor) | Builds what tooltips are drawn from: the game's text colours, keyword popups, tooltip art and UI texts. | Passive tree, gems, augments and items |
 | [`@poe2-toolkit/tooltip-core`](./packages/poe2-tooltip-core) | The game's tooltips as data: a node, a gem, an augment or an item in, its text, colours, keyword links, tabs and art out. | Passive tree, gems, augments and items |
 | [`@poe2-toolkit/tooltip-react`](./packages/poe2-tooltip-react) | React component that draws a tooltip with the game's art and colours, its tabs, keyword popups on hover. | Passive tree, gems, augments and items |
+| [`@poe2-toolkit/paperdoll-extractor`](./packages/poe2-paperdoll-extractor) | Builds the equipment panel (the paper doll) and its art from a GGPK source: where each slot sits, the flask and charm frames, the weapon set tabs. | Ready |
+| [`@poe2-toolkit/paperdoll-core`](./packages/poe2-paperdoll-core) | The paper doll as a scene any view draws: each item's art in its slot, its rune sockets with each rune's own art, the weapon set shown, the charm slots the belt opens, what goes beside a two-handed weapon. No DOM. | Ready |
+| [`@poe2-toolkit/paperdoll-react`](./packages/poe2-paperdoll-react) | React view of the paper doll: draws paperdoll-core's scene, with an item's and a socketed rune's tooltip through tooltip-react. | Ready |
 
 ### Apps
 
@@ -224,7 +231,7 @@ published to npm.
 
 | App | What it does | Status |
 | --- | --- | --- |
-| [`explorer`](./apps/explorer) | Reference viewer: shows what the packages produce, raw, stage by stage, with the code that gets it. Live at [poe2-toolkit.rajtik.com](https://poe2-toolkit.rajtik.com). | Passive tree, Classes, Gems and Tooltips sheets built; items and search next |
+| [`explorer`](./apps/explorer) | Reference viewer: shows what the packages produce, raw, stage by stage, with the code that gets it. Live at [poe2-toolkit.rajtik.com](https://poe2-toolkit.rajtik.com). | Nine sheets: Passive tree, Classes, Gems, Tooltips, Items, Paper doll, Augments, Mods and Search |
 
 ## How it fits together
 
@@ -234,18 +241,21 @@ published to npm.
                           v
                     @poe2-toolkit/ggpk              fetch + decode GGPK / patch server
                           |                         (exportTables; GgpkSource: table() / file())
-        +-----------+-----------+-----------+-----------+-----------+
-        v           v           v           v           v           v
-     tree-       item-       gem-        rune-        mod-       tooltip-     extraction: data in, typed data out
-   extractor   extractor   extractor   extractor    extractor   extractor
-        |           |           |           |           |           |
-        v           |  an item  |  a gem    | an augment| its mods  |  colours, popups, art
-    tree-core       +-----------+-----------+-----------+-----------+
-     |     |                                |
-     |     |  a node                        v
-     |     +---------------------->   tooltip-core  -->  tooltip-react     rendering: data in, pixels out
-     v
-   tree-react
+     +----------+---------+-+----------+----------+----------+----------+
+     v          v           v          v          v          v          v
+   tree-      item-       gem-       rune-      mod-      tooltip-  paperdoll-   extraction: data in,
+ extractor  extractor   extractor  extractor  extractor  extractor  extractor   typed data out
+     |          |           |          |          |          |          |
+     v          +-----------+----------+----------+----------+          |       items, gems, augments, mods,
+ tree-core                  |                     |                     |       colours, popups, art
+   |    |                   |                     |                     |
+   |    |  a node           v                     v                     |
+   |    +-------------> tooltip-core <------- item-core                 |       an item as a player has it:
+   |                        |                     |                     |       its sockets, quality, limits
+   v                        v                     v                     v
+ tree-react            tooltip-react          paperdoll-core <----------+       the panel as a scene
+                            |                     |
+                            +---------------> paperdoll-react                   rendering: data in, pixels out
 ```
 
 Acquisition happens once, in `@poe2-toolkit/ggpk`. Every extractor reads from the same
@@ -275,11 +285,15 @@ the live patch:
   gear slots, uniques (which have no base in the data), flavour text and icons.
 - [Mods](packages/poe2-mod-extractor/DATA.md): `Mods`, stat roll ranges, mod
   domains and generation types, ladders, families, tiers and spawn weights.
-- [Runes and soul cores](packages/poe2-rune-extractor/DATA.md): `SoulCores`,
+- [Runes, soul cores and idols](packages/poe2-rune-extractor/DATA.md): `SoulCores`,
   per-slot effects in `SoulCoreStats`, slot categories, type, limit, the
-  description from `CurrencyItems`, and art.
+  description from `CurrencyItems`, the socket art of `CustomSocketArt`, and art.
 - [Tooltips](packages/poe2-tooltip-extractor/DATA.md): the markup colours in
   `uisettings.xml`, `KeywordPopups`, the anointment items and the tooltip art.
+- [Paper doll](packages/poe2-paperdoll-extractor/DATA.md): the equipment
+  panel's slots in `ItemBoxPaperDollInventoryLayout`, the weapon sets, the
+  panel's art, and what was measured on the game's panel where no file places
+  it.
 
 ## Develop
 

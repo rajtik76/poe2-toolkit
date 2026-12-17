@@ -9,8 +9,9 @@ and links back here:
 - [gems](../poe2-gem-extractor/DATA.md)
 - [items](../poe2-item-extractor/DATA.md)
 - [mods](../poe2-mod-extractor/DATA.md)
-- [runes and soul cores](../poe2-rune-extractor/DATA.md)
+- [runes, soul cores and idols](../poe2-rune-extractor/DATA.md)
 - [tooltips](../poe2-tooltip-extractor/DATA.md)
+- [paper doll](../poe2-paperdoll-extractor/DATA.md)
 
 Checked against patch **1.0.0.2** (2026-12-11). The binary container is
 documented well in the
