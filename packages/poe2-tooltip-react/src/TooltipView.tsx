@@ -10,7 +10,8 @@
  * `--poe2-tooltip-header-double-height`,
  * `--poe2-tooltip-separator-height`, `--poe2-tooltip-max-width`, `--poe2-tooltip-icon-size`, `--poe2-tooltip-tab-height`,
  * `--poe2-tooltip-tab-line-height`, `--poe2-tooltip-tab-closed-opacity`, `--poe2-tooltip-popup-width`,
- * `--poe2-tooltip-panel-border`, `--poe2-tooltip-panel-stripe`, `--poe2-tooltip-border-outset`.
+ * `--poe2-tooltip-panel-border`, `--poe2-tooltip-panel-stripe`, `--poe2-tooltip-border-outset`,
+ * `--poe2-tooltip-underline-offset`, `--poe2-tooltip-underline-thickness`, `--poe2-tooltip-title-padding`.
  */
 
 import { buildTooltip } from '@poe2-toolkit/tooltip-core';
@@ -328,7 +329,8 @@ function PinButton({
       onClick={onToggle}
       style={{ ...PIN, backgroundImage: `url("${artUrl(art.background)}")` }}
     >
-      <img aria-hidden alt="" src={artUrl(pinned ? art.close : art.pin)} style={PIN_ICON} />
+      {/* The 4K sprites where the data has them: outlined, as GGG's web tree draws them. */}
+      <img aria-hidden alt="" src={artUrl(pinned ? (art.close4k ?? art.close) : (art.pin4k ?? art.pin))} style={PIN_ICON} />
     </button>
   );
 }
@@ -537,7 +539,7 @@ function PopupLink({ span, data, popup: content }: { span: Span; data: TooltipDa
       onFocus={show}
       onBlur={blur}
     >
-      <span style={{ ...spanStyle(span, data), textDecoration: 'underline' }}>{span.text}</span>
+      <span style={{ ...spanStyle(span, data), ...UNDERLINE }}>{span.text}</span>
       {drawn && (
         <span
           ref={popup}
@@ -556,10 +558,20 @@ function PopupLink({ span, data, popup: content }: { span: Span; data: TooltipDa
   );
 }
 
+/**
+ * An underline as the game draws it: further below the letters than a browser's own (on the game's tooltips about a
+ * quarter of a capital's height below the baseline) and as thick as two pixels of the game's text.
+ */
+const UNDERLINE: CSSProperties = {
+  textDecoration: 'underline',
+  textUnderlineOffset: 'var(--poe2-tooltip-underline-offset, 0.16em)',
+  textDecorationThickness: 'var(--poe2-tooltip-underline-thickness, 0.08em)',
+};
+
 function spanStyle(span: Span, data: TooltipData): CSSProperties {
   return {
     color: spanColour(span.colour, data),
-    ...(span.underline ? { textDecoration: 'underline' } : {}),
+    ...(span.underline ? UNDERLINE : {}),
     ...(span.italic ? { fontStyle: 'italic' } : {}),
     ...(span.bold ? { fontWeight: 'bold' } : {}),
   };
@@ -633,6 +645,8 @@ const UNDER_CAPS: CSSProperties = { margin: '0 -1px' };
 const MIDDLE: CSSProperties = {
   ...UNDER_CAPS,
   flex: 1,
+  // Room between the title and the caps, as the game keeps it: a short name never touches their ornament.
+  paddingInline: 'var(--poe2-tooltip-title-padding, 1.5em)',
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',

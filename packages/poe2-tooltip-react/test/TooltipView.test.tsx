@@ -442,7 +442,7 @@ describe('TooltipView', () => {
     const link = q('.poe2-tooltip__keyword');
 
     expect(link.textContent).toBe('Hits');
-    expect(link.firstElementChild && (link.firstElementChild as HTMLElement).style.textDecoration).toBe('underline');
+    expect((link.firstElementChild as HTMLElement).getAttribute('style')).toContain('text-decoration-line: underline');
     expect(q('.poe2-tooltip__popup')).toBeNull();
 
     act(() => link.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })));
@@ -552,7 +552,9 @@ describe('TooltipView', () => {
 
     const bold = [...host.querySelectorAll('span')].find((span) => span.textContent === 'a')!;
     expect(bold.style.fontWeight).toBe('bold');
-    expect(bold.style.textDecoration).toBe('underline');
+    // Underlined as the game does, the line further below the letters than a browser's own.
+    expect(bold.getAttribute('style')).toContain('text-decoration-line: underline');
+    expect(bold.getAttribute('style')).toContain('text-underline-offset: var(--poe2-tooltip-underline-offset, 0.16em)');
     expect([...host.querySelectorAll('span')].find((span) => span.textContent === 'b')!.style.color).toBe('rgb(1, 2, 3)');
   });
 });

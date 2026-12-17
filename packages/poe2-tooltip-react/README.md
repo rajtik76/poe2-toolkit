@@ -215,6 +215,9 @@ from its own stylesheet, without a prop:
 | `--poe2-tooltip-panel-stripe` | `#161616`, every other row of a box, as the game shades it |
 | `--poe2-tooltip-edge-background` | `rgba(0, 0, 0, 0.6)`, the box of a label at a line's edge: "Prefix" at the left, a mod's tier at the right |
 | `--poe2-tooltip-border-outset` | `13px`, how far a gem tooltip's frame (its shadow) reaches past the tooltip |
+| `--poe2-tooltip-title-padding` | `1.5em`, the room between a header's title and its caps, so a short name never touches their ornament |
+| `--poe2-tooltip-underline-offset` | `0.16em`, how far a linked word's underline is below the letters: on the game's tooltips about a quarter of a capital's height below the baseline, further than a browser's own |
+| `--poe2-tooltip-underline-thickness` | `0.08em`, the underline's thickness, two pixels of the game's text |
 
 The root carries `data-frame` (`normal`, `notable`, `keystone`, `jewel`, `gem`, `item`),
 so a stylesheet can size a notable's title as the game does. The parts have class

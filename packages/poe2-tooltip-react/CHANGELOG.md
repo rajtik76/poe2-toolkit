@@ -8,6 +8,12 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- A header's title keeps room from its caps, as the game's: a short name
+  ("Jade Amulet") no longer touches their ornament (#63):
+  `--poe2-tooltip-title-padding` (`1.5em`).
+- A linked word's underline sits further below the letters, as on the game's
+  tooltips (#63): `--poe2-tooltip-underline-offset` (`0.16em`) and
+  `--poe2-tooltip-underline-thickness` (`0.08em`).
 - `clipBounds(element)` and `EDGE_MARGIN` (#63): the part of the window an
   element can be seen in, the window cut down by every ancestor that clips its
   content, and the room kept from its edge. What the keyword popups are kept
