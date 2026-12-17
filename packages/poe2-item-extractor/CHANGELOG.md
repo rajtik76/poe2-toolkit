@@ -4,6 +4,37 @@ All notable changes to `@poe2-toolkit/item-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- From the item templates (`Metadata/Items/**/*.it`, the chain a base names in
+  `BaseItemTypes.InheritsFrom`), for #60 (the paper doll and its items):
+  `Item.maxSockets`, the most augment sockets the base rolls (2 on body armour
+  and two-hand weapons, 1 on other armour and weapons, 0 on jewellery);
+  `Item.inventoryType`, the slot it goes in (`Weapon`, `Offhand`, `Helm`,
+  `Ring`, `Flask`, ...); `Item.rarities`, the rarities it can have (no rare
+  flask or charm); `Item.maxQuality` (none on rings, amulets and belts). All
+  four `null` on a unique.
+- `Item.width` and `Item.height`: the base's size in inventory cells
+  (`BaseItemTypes.Width`, `Height`). `null` on a unique.
+- `parseItemTemplate`, `loadItemTemplate`, `templatePath`, `ITEM_RARITIES` and
+  the types `ItemTemplate`, `ItemTemplateFile`, `ItemRarity`: reading a template
+  chain.
+- `GGPK_COLUMNS`: `BaseItemTypes.InheritsFrom`, `Width`, `Height` and
+  `Mods.Tags`.
+
+### Fixed
+
+- `Item.tags` come from the base's item templates, as the game and Path of
+  Building take them, in place of a hand list by item class. The list named a
+  `Shield` class PoE2 does not have: tower shields, targes and crest shields had
+  no `armour` and `shield`, trap tools no `weapon`, `ranged` and
+  `two_hand_weapon`, so mods that need them did not join. Currency, gems, maps
+  and quest items gain their kind's tag (`currency`, `gem`, `support_gem`,
+  `map`, `quest_item`). The tags an implicit mod adds (`Mods.Tags`) count too:
+  Grasping Mail's "Can roll Ring Modifiers" adds `ring`. No base loses a tag.
+
 ## [1.4.0] - 2026-12-16
 
 ### Added

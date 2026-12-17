@@ -10,6 +10,8 @@ import { buildFlasks } from './buildFlasks.js';
 import type { ItemFlask } from './buildFlasks.js';
 import { buildGrantedSkills } from './buildGrantedSkills.js';
 import type { ItemGrantedSkill } from './buildGrantedSkills.js';
+import { loadItemTemplate } from './itemTemplates.js';
+import type { ItemRarity, ItemTemplate, ItemTemplateFile } from './itemTemplates.js';
 
 export interface ItemReq {
   str: number;
@@ -72,7 +74,29 @@ export interface Item {
    * on its own domain, so match this FIRST when joining to `mod-extractor` (`Mod.domain`), then {@link Item.tags}.
    */
   modDomain: string | null;
+  /**
+   * The tags mods roll by: the base's own (`BaseItemTypes.Tags`), its template chain's (`Base { tag }`, see
+   * `./itemTemplates.ts`) and `default`, sorted. Empty on a unique, which has no base link.
+   */
   tags: string[];
+  /**
+   * The most augment sockets the base rolls, from its template's `Sockets { socket_info }`: 2 on body armour and
+   * two-hand weapons, 1 on other armour and weapons, 0 on jewellery. `null` on a unique, which has no base link.
+   */
+  maxSockets: number | null;
+  /**
+   * The slot the base goes in, its template's `Mods { inventory_type }`, as `Inventories` names the slot less its number:
+   * `Weapon`, `Offhand`, `Helm`, `BodyArmour`, `Gloves`, `Boots`, `Belt`, `Amulet`, `Ring`, `Flask` (flasks and charms
+   * alike). `null` for a base that goes in none, and on a unique.
+   */
+  inventoryType: string | null;
+  /** The rarities the base can have, from its template's `Mods { enable_rarity, disable_rarity }`. `null` on a unique. */
+  rarities: ItemRarity[] | null;
+  /** The most quality the base takes, its template's `Quality { max_quality }`; `0` without one. `null` on a unique. */
+  maxQuality: number | null;
+  /** The base's size in inventory cells (`BaseItemTypes.Width`, `Height`). `null` on a unique. */
+  width: number | null;
+  height: number | null;
   /**
    * The base's implicit mods (`BaseItemTypes.Implicit_Mods`), as `Mods.Id`, the key of `@poe2-toolkit/mod-extractor`'s
    * data, in the game's order. Empty when the base has none, and on a unique, which has no base link.
@@ -168,46 +192,6 @@ const TWO_HANDED_CATEGORIES = new Set([
   'SwordTwoHand', 'AxeTwoHand', 'MaceTwoHand', 'Bow', 'Crossbow', 'Staff', 'Warstaff', 'Talisman', 'Trap',
 ]);
 
-/**
- * Item-type tags each `ItemClasses.Id` adds to a base's own `BaseItemTypes.Tags` (PoE2 stores only the specific
- * ones, e.g. `str_armour`). Validated 1:1 against PoB's `Data/Bases`. Classes absent here add none.
- */
-const CLASS_TAGS: Record<string, readonly string[]> = {
-  Amulet: ['amulet'],
-  Belt: ['belt'],
-  Ring: ['ring'],
-  Quiver: ['quiver'],
-  'Body Armour': ['armour', 'body_armour'],
-  Boots: ['armour', 'boots'],
-  Gloves: ['armour', 'gloves'],
-  Helmet: ['armour', 'helmet'],
-  Shield: ['armour', 'shield'],
-  Buckler: ['armour', 'shield', 'buckler'],
-  Focus: ['armour', 'focus'],
-  Bow: ['weapon', 'bow', 'ranged', 'two_hand_weapon', 'twohand'],
-  Crossbow: ['weapon', 'crossbow', 'ranged', 'two_hand_weapon', 'twohand'],
-  Claw: ['weapon', 'claw', 'one_hand_weapon', 'onehand'],
-  Dagger: ['weapon', 'dagger', 'one_hand_weapon', 'onehand'],
-  Flail: ['weapon', 'flail', 'one_hand_weapon', 'onehand'],
-  'One Hand Axe': ['weapon', 'axe', 'one_hand_weapon', 'onehand'],
-  'One Hand Mace': ['weapon', 'mace', 'one_hand_weapon', 'onehand'],
-  'One Hand Sword': ['weapon', 'sword', 'one_hand_weapon', 'onehand'],
-  Spear: ['weapon', 'spear', 'one_hand_weapon', 'onehand'],
-  Sceptre: ['sceptre', 'onehand'],
-  Wand: ['wand', 'onehand'],
-  'Two Hand Axe': ['weapon', 'axe', 'two_hand_weapon', 'twohand'],
-  'Two Hand Mace': ['weapon', 'mace', 'two_hand_weapon', 'twohand'],
-  'Two Hand Sword': ['weapon', 'sword', 'two_hand_weapon', 'twohand'],
-  Warstaff: ['weapon', 'warstaff', 'two_hand_weapon', 'twohand'],
-  Talisman: ['weapon', 'talisman', 'two_hand_weapon', 'twohand'],
-  Staff: ['staff', 'twohand'],
-  TrapTool: ['trap', 'twohand'],
-  FishingRod: ['fishing_rod', 'twohand'],
-  LifeFlask: ['flask', 'life_flask'],
-  ManaFlask: ['flask', 'mana_flask'],
-  UtilityFlask: ['flask', 'utility_flask'],
-};
-
 /** `ModDomains` in schema order (1-based). Must stay in step with `mod-extractor`'s `MOD_DOMAINS`. */
 const MOD_DOMAINS = [
   'Item', 'Flask', 'Monster', 'Chest', 'Area', null, 'Sanctum Relic', null, 'Crafted', 'Base Jewel',
@@ -242,11 +226,15 @@ function classLabelOf(
   return label === text ? { classLabel: label } : { classLabel: label, classLabelMarkup: text };
 }
 
-/** Effective mod-matching tags: own `Tags`, the item class's ({@link CLASS_TAGS}) and `default`, sorted. */
-function effectiveTags(tagIndices: number[], classId: string | null, Tags: TagRow[]): string[] {
-  const tags = new Set<string>(['default']);
+/**
+ * Effective mod-matching tags: own `Tags`, the template chain's, those its implicit mods add (`Mods.Tags`: Grasping
+ * Mail's "Can roll Ring Modifiers" adds `ring`) and `default`, sorted.
+ */
+function effectiveTags(base: BaseItemTypeRow, template: ItemTemplate, Tags: TagRow[], Mods: ModRow[]): string[] {
+  const tags = new Set<string>(['default', ...template.tags]);
+  const implicitTags = (base.Implicit_Mods ?? []).flatMap((index) => Mods[index]?.Tags ?? []);
 
-  for (const index of tagIndices) {
+  for (const index of [...(base.Tags ?? []), ...implicitTags]) {
     const id = Tags[index]?.Id;
 
     if (typeof id === 'string') {
@@ -254,15 +242,14 @@ function effectiveTags(tagIndices: number[], classId: string | null, Tags: TagRo
     }
   }
 
-  for (const tag of (classId != null ? CLASS_TAGS[classId] : undefined) ?? []) {
-    tags.add(tag);
-  }
-
   return [...tags].sort();
 }
 
 interface BaseItemTypeRow {
   Name?: string;
+  InheritsFrom?: string;
+  Width?: number;
+  Height?: number;
   ItemClass?: number | null;
   Implicit_Mods?: number[];
   ItemVisualIdentity?: number | null;
@@ -273,7 +260,7 @@ interface BaseItemTypeRow {
 
 interface ItemClassRow { Id?: string; ItemClassCategory?: number | null }
 interface ItemClassCategoryRow { Text?: string }
-interface ModRow { Id?: string; ModType?: number | null }
+interface ModRow { Id?: string; ModType?: number | null; Tags?: number[] }
 interface ModTypeRow { Name?: string }
 
 /**
@@ -435,6 +422,14 @@ export async function buildItems(source: GgpkSource): Promise<ItemData> {
     }
   }
 
+  // Bases share most of their template chain: each file is read once.
+  const templateFiles = new Map<string, Promise<ItemTemplateFile | null>>();
+  const templates = new Map<string, ItemTemplate>();
+
+  for (const id of new Set(BaseItemTypes.map((base) => base.InheritsFrom ?? ''))) {
+    templates.set(id, await loadItemTemplate(source, id, templateFiles));
+  }
+
   const flaskByBase = await buildFlasks(source);
   const skillsByBase = await buildGrantedSkills(source);
   const armourByBase = armourByBaseIndex(ArmourTypes, ShieldTypes);
@@ -462,6 +457,7 @@ export async function buildItems(source: GgpkSource): Promise<ItemData> {
     const itemClass = base.ItemClass != null ? ItemClasses[base.ItemClass] : undefined;
     const classId = itemClass?.Id ?? null;
     const req = reqByBaseIndex.get(baseIndex);
+    const template = templates.get(base.InheritsFrom ?? '')!;
 
     items[name] = {
       rarity: 'normal',
@@ -485,7 +481,13 @@ export async function buildItems(source: GgpkSource): Promise<ItemData> {
       dropLevel: base.DropLevel ?? 0,
       flavourText: null,
       modDomain: modDomainName(base.ModDomain),
-      tags: effectiveTags(base.Tags ?? [], classId, Tags),
+      tags: effectiveTags(base, template, Tags, Mods),
+      maxSockets: template.maxSockets,
+      inventoryType: template.inventoryType,
+      rarities: template.rarities,
+      maxQuality: template.maxQuality,
+      width: base.Width ?? null,
+      height: base.Height ?? null,
       implicits: implicitsOf(base, classId, Mods, ModType),
     };
   });
@@ -559,6 +561,12 @@ async function addUniques(
       flavourText,
       modDomain: null,
       tags: [],
+      maxSockets: null,
+      inventoryType: null,
+      rarities: null,
+      maxQuality: null,
+      width: null,
+      height: null,
       implicits: [],
     };
   }

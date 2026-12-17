@@ -7,15 +7,27 @@ import { describe, expect, it } from 'vitest';
 import { buildItemIcons } from '../src/buildIcons';
 import { buildItems } from '../src/buildItems';
 import { extractItems } from '../src/index';
+import { templateFile } from './templates';
 
 const TABLES: Record<string, TableRow[]> = {
   BaseItemTypes: [
-    // Base tags [0] union the class tags; the out-of-range index 99 is dropped.
+    // Base tags [0] union the template chain's; the out-of-range index 99 is dropped.
     // ModDomain 1 -> the `Item` domain.
     // Implicit_Mods index 9 is past the Mods table: dropped.
-    { Name: 'Greatsword', ItemClass: 0, ItemVisualIdentity: 0, ModDomain: 1, DropLevel: 12, Tags: [0, 99], Implicit_Mods: [1, 9, 0] },
+    {
+      Name: 'Greatsword',
+      ItemClass: 0,
+      ItemVisualIdentity: 0,
+      ModDomain: 1,
+      DropLevel: 12,
+      Tags: [0, 99],
+      Implicit_Mods: [1, 9, 0],
+      InheritsFrom: 'Metadata/Items/Weapons/TwoHandWeapons/TwoHandSwords/AbstractTwoHandSword',
+      Width: 2,
+      Height: 4,
+    },
     // No ModDomain -> modDomain is null.
-    { Name: 'Rapier', ItemClass: 1, ItemVisualIdentity: 1 },
+    { Name: 'Rapier', ItemClass: 1, ItemVisualIdentity: 1, InheritsFrom: 'Metadata/Items/Weapons/OneHandWeapons/OneHandSwords/AbstractOneHandSword' },
     { Name: 'Greatsword', ItemClass: 0, ItemVisualIdentity: 2 },
     { Name: 'No Art', ItemClass: 1, ItemVisualIdentity: null },
     { Name: 'Dev Base [DNT]', ItemClass: 0, ItemVisualIdentity: 0 },
@@ -25,7 +37,7 @@ const TABLES: Record<string, TableRow[]> = {
     // Armour bases: a pure-evasion helmet (ArmourTypes only) and a shield (ArmourTypes
     // armour + ShieldTypes block merged into one value).
     { Name: 'Viper Cap', ItemClass: 3, ItemVisualIdentity: 9, ModDomain: 1, Tags: [] },
-    { Name: 'Plate Shield', ItemClass: 4, ItemVisualIdentity: 10, ModDomain: 1, Tags: [] },
+    { Name: 'Plate Shield', ItemClass: 4, ItemVisualIdentity: 10, ModDomain: 1, Tags: [], InheritsFrom: 'Metadata/Items/Armours/Shields/AbstractShield', Width: 2, Height: 2 },
     { Name: 'Crystal Focus', ItemClass: 5, ItemVisualIdentity: 11, ModDomain: 1, Tags: [] },
     { Name: 'Wooden Buckler', ItemClass: 6, ItemVisualIdentity: 12, ModDomain: 1, Tags: [] },
     { Name: 'Bronze Kite Shield', ItemClass: 4, ItemVisualIdentity: 13, ModDomain: 1, Tags: [] },
@@ -37,6 +49,8 @@ const TABLES: Record<string, TableRow[]> = {
     // A skill gem a unique shares its name with, and an unreleased placeholder marked other than [DNT].
     { Name: 'Requiem', ItemClass: 10, ItemVisualIdentity: 0 },
     { Name: '[DNT-UNUSED] Axe Chop', ItemClass: 0, ItemVisualIdentity: 0 },
+    // An implicit mod that adds a tag ("Can roll Ring Modifiers"), and one past the Mods table.
+    { Name: 'Grasping Mail', ItemClass: 3, ItemVisualIdentity: 9, Tags: [], Implicit_Mods: [2, 7] },
   ],
   // A class's category gives its label: linked (Two Hand Sword), plain (Helmet), empty (Jewel), past the table (One
   // Hand Sword) or none (the rest).
@@ -46,9 +60,9 @@ const TABLES: Record<string, TableRow[]> = {
     { Id: 'Shield' }, { Id: 'Focus' }, { Id: 'Buckler' }, { Id: 'Bow' }, { Id: 'Crossbow' }, { Id: 'Sceptre' },
     { Id: 'Active Skill Gem' },
   ],
-  Tags: [{ Id: 'ezomyte_basetype' }, { Id: 'abyss_jewel' }],
+  Tags: [{ Id: 'ezomyte_basetype' }, { Id: 'abyss_jewel' }, { Id: 'ring' }],
   ItemClassCategories: [{ Text: '[Sword|Two Hand Sword]' }, { Text: 'Helmet' }, { Text: '' }],
-  Mods: [{ Id: 'TwoHandSwordImplicit1' }, { Id: 'TwoHandSwordImplicit2' }],
+  Mods: [{ Id: 'TwoHandSwordImplicit1' }, { Id: 'TwoHandSwordImplicit2' }, { Id: 'GraspingMailImplicit', Tags: [2] }],
   ItemVisualIdentity: [
     { Id: 'Greatsword', DDSFile: 'Art/2DItems/Weapons/greatsword.dds' },
     { Id: 'Rapier', DDSFile: 'Art/2DItems/Weapons/rapier.dds' },
@@ -128,7 +142,7 @@ const TABLES: Record<string, TableRow[]> = {
 function fakeSource(images: Record<string, RgbaImage | null> = {}): GgpkSource & { dds(path: string): Promise<RgbaImage | null> } {
   return {
     table: (name: string) => Promise.resolve(TABLES[name] ?? []),
-    file: () => Promise.resolve(null),
+    file: templateFile,
     dds: (path: string) => Promise.resolve(images[path] ?? null),
   };
 }
@@ -159,8 +173,34 @@ describe('buildItems', () => {
       flavourText: null,
       modDomain: 'Item',
       tags: ['default', 'ezomyte_basetype', 'sword', 'two_hand_weapon', 'twohand', 'weapon'],
+      maxSockets: 2,
+      inventoryType: 'Weapon',
+      rarities: ['normal', 'magic', 'rare', 'unique'],
+      maxQuality: 20,
+      width: 2,
+      height: 4,
       implicits: ['TwoHandSwordImplicit2', 'TwoHandSwordImplicit1'],
     });
+  });
+
+  it("takes from the base's template its sockets, its slot, its rarities and its quality", async () => {
+    const items = await buildItems(fakeSource());
+
+    expect(items['Plate Shield']).toMatchObject({
+      tags: ['armour', 'default', 'shield'],
+      maxSockets: 1,
+      inventoryType: 'Offhand',
+      rarities: ['normal', 'magic', 'rare', 'unique'],
+      maxQuality: 20,
+      width: 2,
+      height: 2,
+    });
+  });
+
+  it('gives a base without a template none of it: no sockets, slot, rarity or quality, its size unknown', async () => {
+    const items = await buildItems(fakeSource());
+
+    expect(items['Viper Cap']).toMatchObject({ maxSockets: 0, inventoryType: null, rarities: [], maxQuality: 0, width: null, height: null });
   });
 
   it('gives a gear base the gear category of its class, in the uniques\' vocabulary, and anything else none', async () => {
@@ -234,13 +274,19 @@ describe('buildItems', () => {
     expect(items['Dev Base [DNT]']).toBeUndefined();
   });
 
-  it('derives a base one-hander\'s effective tags from its class plus default', async () => {
+  it("derives a base one-hander's effective tags from its template chain plus default", async () => {
     const items = await buildItems(fakeSource());
 
     expect(items.Rapier?.tags).toEqual(['default', 'one_hand_weapon', 'onehand', 'sword', 'weapon']);
   });
 
-  it('gives a base whose class has no tag map only its own tags plus default', async () => {
+  it('adds the tags its implicit mods add', async () => {
+    const items = await buildItems(fakeSource());
+
+    expect(items['Grasping Mail']?.tags).toEqual(['default', 'ring']);
+  });
+
+  it('gives a base without a template only its own tags plus default', async () => {
     const items = await buildItems(fakeSource());
 
     expect(items['Cobalt Jewel']?.tags).toEqual(['abyss_jewel', 'default']);
@@ -375,6 +421,13 @@ describe('buildItems - uniques', () => {
       // Uniques carry no base link, so neither a mod domain nor tags.
       modDomain: null,
       tags: [],
+      // Nor a template: no sockets, slot, rarities, quality or size.
+      maxSockets: null,
+      inventoryType: null,
+      rarities: null,
+      maxQuality: null,
+      width: null,
+      height: null,
       implicits: [],
     });
   });

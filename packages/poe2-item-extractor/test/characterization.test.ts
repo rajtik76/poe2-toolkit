@@ -27,9 +27,21 @@ function readPatch(): string {
   }
 }
 
-/** Fields newer than the golden data, compared on their own: the class label, the implicit mods, a flask's values, the granted skills. */
+/**
+ * Fields newer than the golden data, compared on their own: the class label, the implicit mods, a flask's values, the
+ * granted skills, what the item templates give (sockets, slot, rarities, quality, size), and the tags, which the
+ * templates now give in place of a hand list that missed some classes.
+ */
 function withoutNewer(item: ItemData[string]): object {
   const older: Partial<ItemData[string]> = { ...item };
+
+  delete older.tags;
+  delete older.maxSockets;
+  delete older.inventoryType;
+  delete older.rarities;
+  delete older.maxQuality;
+  delete older.width;
+  delete older.height;
 
   delete older.classLabel;
   delete older.classLabelMarkup;
@@ -135,6 +147,37 @@ describe.skipIf(!available())('items 1:1 against the deployed golden', () => {
     // A two-handed base meets the two-handed uniques: the stash files those under the one-handed category.
     expect([built['Brain Rattler']?.gearCategory, built['Hrimnor\'s Hymn']?.gearCategory]).toEqual(['Mace', 'Mace']);
     expect(Object.values(built).filter((item) => item.rarity === 'normal' && item.itemClass === 'Two Hand Mace').every((item) => item.gearCategory === 'Mace')).toBe(true);
+  });
+
+  it('keeps every tag the golden data has and adds the ones the hand list missed', () => {
+    expect(Object.keys(built).filter((name) => golden[name]!.tags.some((tag) => !built[name]!.tags.includes(tag)))).toEqual([]);
+    // Tower shields, targes and crest shields were left without `armour` and `shield`, trap tools without `weapon`.
+    expect(built['Golden Flame']?.tags).toEqual(['armour', 'default', 'demigods', 'not_for_sale', 'shield']);
+    expect(built['Basket Trap']?.tags).toEqual(['default', 'ezomyte_basetype', 'ranged', 'trap', 'two_hand_weapon', 'twohand', 'weapon']);
+    expect(built["Blacksmith's Whetstone"]?.tags).toEqual(['currency', 'default', 'quality_currency']);
+  });
+
+  it("gives a base its template's sockets, slot, rarities and quality, and its size", () => {
+    const of = (name: string) => {
+      const item = built[name]!;
+
+      return [item.maxSockets, item.inventoryType, item.rarities?.join('/'), item.maxQuality, `${item.width}x${item.height}`];
+    };
+
+    expect(['Vaal Cuirass', 'Makeshift Crossbow', 'Iron Greaves', 'Wooden Buckler', 'Twig Focus', 'Iron Ring', 'Heavy Belt', 'Lesser Life Flask', 'Ruby Charm'].map(of)).toEqual([
+      [2, 'BodyArmour', 'normal/magic/rare/unique', 20, '2x3'],
+      [2, 'Weapon', 'normal/magic/rare/unique', 20, '2x4'],
+      [1, 'Boots', 'normal/magic/rare/unique', 20, '2x2'],
+      [1, 'Offhand', 'normal/magic/rare/unique', 20, '2x2'],
+      [1, 'Offhand', 'normal/magic/rare/unique', 20, '2x3'],
+      [0, 'Ring', 'normal/magic/rare/unique', 0, '1x1'],
+      [0, 'Belt', 'normal/magic/rare/unique', 0, '2x1'],
+      [0, 'Flask', 'normal/magic/unique', 20, '1x2'],
+      [0, 'Flask', 'normal/magic/unique', 20, '1x1'],
+    ]);
+    // Every piece of gear goes in a slot; a unique has no template to say so.
+    expect(Object.values(built).filter((item) => item.rarity === 'normal' && item.gearCategory !== null && item.inventoryType === null)).toEqual([]);
+    expect(Object.values(built).filter((item) => item.rarity === 'unique' && item.maxSockets !== null)).toEqual([]);
   });
 
   it('gives a base its implicit mods, a unique none', () => {

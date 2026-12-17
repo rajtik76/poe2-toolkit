@@ -12,6 +12,8 @@ export type { ItemData, Item, ItemReq, ItemArmour, ItemWeapon } from './buildIte
 export { buildFlasks } from './buildFlasks.js';
 export type { ItemFlask, ItemFlaskBuff } from './buildFlasks.js';
 export { buildGrantedSkills } from './buildGrantedSkills.js';
+export { ITEM_RARITIES, loadItemTemplate, parseItemTemplate, templatePath } from './itemTemplates.js';
+export type { ItemRarity, ItemTemplate, ItemTemplateFile } from './itemTemplates.js';
 export type { ItemGrantedSkill } from './buildGrantedSkills.js';
 
 export { buildItemIcons } from './buildIcons.js';

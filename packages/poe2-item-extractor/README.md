@@ -96,6 +96,12 @@ Each value is an `Item`. A normal base and a unique:
   "flavourText": null,
   "modDomain": "Item",
   "tags": ["armour", "body_armour", "default", "str_armour", "vaal_basetype"],
+  "maxSockets": 2,
+  "inventoryType": "BodyArmour",
+  "rarities": ["normal", "magic", "rare", "unique"],
+  "maxQuality": 20,
+  "width": 2,
+  "height": 3,
   "implicits": []
 }
 
@@ -117,6 +123,12 @@ Each value is an `Item`. A normal base and a unique:
   "flavourText": ["The warrior who fears will fall."],
   "modDomain": null,
   "tags": [],
+  "maxSockets": null,
+  "inventoryType": null,
+  "rarities": null,
+  "maxQuality": null,
+  "width": null,
+  "height": null,
   "implicits": []
 }
 ```
@@ -186,10 +198,39 @@ Every field is present on every entry, but which ones carry a value follows from
   the `tags`. `null` on uniques and on bases whose domain has no name.
 - **`tags` are the item's effective mod-matching tags** (`Tags.Id` vocabulary:
   `armour`, `body_armour`, `str_armour`, `weapon`, `default`, ...) - the base's own
-  tags plus the tags its item class contributes plus `default`. This is the set GGG
-  matches a mod against *within a domain*, so together with `modDomain` it is how
-  items join to [`@poe2-toolkit/mod-extractor`](../poe2-mod-extractor) (see below).
-  Empty on uniques, whose base type - and thus its tags - is not in .dat.
+  tags, the tags of its template chain (`armour`, `shield`, `weapon`, `twohand`,
+  `currency`, `gem`, ... see [Item templates](#item-templates)), the tags its
+  implicit mods add (Grasping Mail's "Can roll Ring Modifiers" adds `ring`) and
+  `default`. This is the set GGG matches a mod against *within a domain*, so
+  together with `modDomain` it is how items join to
+  [`@poe2-toolkit/mod-extractor`](../poe2-mod-extractor) (see below). They match
+  Path of Building's base tags for every base but two it adds by hand to belts and
+  rings (`genesis_tree_caster`, `genesis_tree_minion`, which the game grants at
+  runtime and no data holds). Empty on uniques, whose base type - and thus its tags
+  - is not in .dat.
+- **`maxSockets` is the most augment sockets the base rolls**, from its template's
+  `Sockets { socket_info }`: 2 on body armour, two-hand weapons and staves, 1 on
+  other armour (helmets, gloves, boots, shields, foci) and weapons, wands and
+  sceptres, 0 on rings, amulets, belts, quivers, flasks and anything without
+  sockets. A skill gem's are its support gem sockets. A corruption can add one
+  more in the game; no data says so, so it is not counted. `null` on a unique.
+- **`inventoryType` is the slot the base goes in**, its template's
+  `Mods { inventory_type }`: `Weapon`, `Offhand` (shields, foci, quivers), `Helm`,
+  `BodyArmour`, `Gloves`, `Boots`, `Belt`, `Amulet`, `Ring`, `Flask` (life and
+  mana flasks and charms alike), `passivejewels`, and a few league slots. The
+  names are `Inventories.Id` without its number (`Helm1`, `Ring2`), so a slot of
+  the equipment panel takes the items of its type. `null` for what goes in no
+  slot (currency, gems) and on a unique.
+- **`rarities` are the rarities the base can have**, its template's
+  `enable_rarity` and `disable_rarity` applied down the chain, in the game's order:
+  flasks and charms have no rare, jewels no normal; currency and gems none.
+  `null` on a unique.
+- **`maxQuality` is the most quality the base takes**, its template's
+  `Quality { max_quality }`: 20 on weapons, armour, flasks and gems, `0` on rings,
+  amulets, belts and quivers, which have no `Quality` at all. `null` on a unique.
+- **`width` and `height` are the base's size in inventory cells**
+  (`BaseItemTypes.Width`, `Height`): a body armour 2x3, a crossbow 2x4. `null` on a
+  unique.
 - **`implicits` are the base's implicit mods** (`BaseItemTypes.Implicit_Mods`),
   as `Mods.Id`, the key of [`@poe2-toolkit/mod-extractor`](../poe2-mod-extractor)'s
   data, in the game's order: `"Iron Ring"` has `["RingImplicitPhysicalDamage1"]`,
@@ -307,7 +348,8 @@ they join is mapped in
 > `UniqueStashTypes`, `FlavourText`, `Flasks`, `ComponentCharges`,
 > `UtilityFlaskBuffs`, `BuffDefinitions`, `Stats`, `ItemInherentSkills`,
 > `CharacterSkillDisplayMods`, `SkillGems`, `GemEffects`, `GrantedEffects`, `ActiveSkills`,
-> `ItemExperiencePerLevel`, and the stat descriptions
+> `ItemExperiencePerLevel`, the item templates (`Metadata/Items/**/*.it`, files
+> of the source like the stat descriptions), and the stat descriptions
 > (`data/statdescriptions/utility_flask_buff_stat_descriptions.csd` and the
 > `stat_descriptions.csd` it includes) for a charm's effect. A
 > `createCdnSource` reads each from `tablesDir` on demand, so all of them must
@@ -357,11 +399,22 @@ they join is mapped in
   the same enum `@poe2-toolkit/mod-extractor` maps `Mods.Domain` through, so the two
   strings join directly. Flasks and charms share the `Flask` domain; ordinary gear is
   `Item`.
-- **`tags`** union the base's own `BaseItemTypes.Tags` with the tags its item class
-  contributes and `default`. PoE2 stores only the specific tags on a base and leaves
-  the class tags (`armour`, `weapon`, `bow`, ...) to the class, and GGPK has no
-  single table for that inheritance, so the class map is carried here and validated
-  1:1 against Path of Building's base tags for every base (an optional test).
+- **`tags`** union the base's own `BaseItemTypes.Tags`, its template chain's
+  `Base { tag }` and its implicit mods' `Mods.Tags` with `default`. PoE2 stores
+  only the specific tags on a base (`str_armour`) and leaves the kind's tags
+  (`armour`, `weapon`, `bow`, ...) to its templates. An optional test checks them
+  1:1 against Path of Building's base tags for every base.
+- <a id="item-templates"></a>**Item templates** (`Metadata/Items/**/*.it`) hold
+  what no table has: the tags, `maxSockets`, `inventoryType`, `rarities` and
+  `maxQuality`. A base names its template in `BaseItemTypes.InheritsFrom`
+  (`Metadata/Items/Armours/BodyArmours/AbstractBodyArmour`); a template
+  `extends` another, up to `Metadata/Items/Item`. Each is a text file (UTF-16LE)
+  of components, `Sockets { socket_info = "1:5:100 2:5:100" }`, merged down the
+  chain: a field the child sets replaces the parent's, an empty component (a
+  shield's `Sockets {}`) keeps the parent's. `socket_info` lists
+  `sockets:item level:weight`, `9999` as the level for a count that never rolls.
+  `loadItemTemplate(source, id)` reads one chain, `parseItemTemplate(text)` one
+  file.
 - **Icons** are kept as their raw GGPK DDS paths in the data and decoded to PNG by
   `buildItemIcons`. An icon the source cannot serve is skipped and reported, never
   pulled from a vendored asset.

@@ -34,7 +34,9 @@ flowchart LR
     uniq["<b>UniqueStashLayout</b><br/>one row per unique art"]
     names["<b>Words, UniqueStashTypes</b><br/>name, stash slot"]
     flav["<b>FlavourText</b><br/>lore, joined by id"]
+    tpl["<b>Metadata/Items/**.it</b><br/>templates: tags, sockets, slot"]
 
+    base -- "InheritsFrom" --> tpl
     base --> cls
     base --> props
     base --> vis
@@ -65,6 +67,8 @@ tables are row indexes (`_index` in the decoded JSON), not ids.
 | `Words` | table, 3 340 rows | unique names |
 | `UniqueStashTypes` | table, 34 rows | the stash slot a unique lives in |
 | `FlavourText` | table, 3 682 rows | unique lore |
+| `Mods` | table | the tags an implicit mod adds (`Mods.Tags`) |
+| `Metadata/Items/**.it` | files, 309 | item templates: the kind's tags, sockets, slot, rarities, quality |
 | `Art/2DItems/**.dds` | files | icons |
 
 Tables are `Data/Balance/<Name>.datc64`; see the ggpk notes for how paths are
@@ -74,9 +78,11 @@ resolved.
 
 | Column | Meaning |
 |---|---|
-| `Id` | metadata path, e.g. `Metadata/Items/Armours/BodyArmours/FourBodyStr8` |
+| `Id` | metadata path, e.g. `Metadata/Items/Armours/BodyArmours/FourBodyStr8`; no file of its own |
 | `Name` | display name; empty on 421 rows |
 | `ItemClass` | row in `ItemClasses` |
+| `InheritsFrom` | the base's item template, e.g. `Metadata/Items/Armours/BodyArmours/AbstractBodyArmour`, see [Item templates](#item-templates) |
+| `Width`, `Height` | size in inventory cells |
 | `Tags` | list of rows in `Tags`: only the *specific* tags, see [Tags](#tags) |
 | `ItemVisualIdentity` | row in `ItemVisualIdentity`; set on every row in 1.0.0.2 |
 | `DropLevel` | the level the base starts dropping at |
@@ -190,11 +196,70 @@ too).
 `BaseItemTypes.Tags` holds only the tags *specific* to the base: `str_armour`,
 `vaal_basetype`, `physical_implicit_skill`. Average 0.85 tags per base, and no
 base lists `default`. The generic tags (`armour`, `body_armour`, `weapon`,
-`bow`, `onehand`, ...) are not on the base. They belong to the class, and the
-class-to-tags mapping is not stored in any table the extractor can read. The
-extractor carries it as a constant (`CLASS_TAGS` in `src/buildItems.ts`) and adds
-`default`. So a Vaal Cuirass ends up with `armour`, `body_armour`, `default`,
-`str_armour`, `vaal_basetype`: two from the class, one added, two from the row.
+`bow`, `onehand`, ...) are not on the base. They sit in its item templates
+(`Base { tag }`, see [Item templates](#item-templates)), the same place Path of
+Building's export reads them from. So a Vaal Cuirass ends up with `armour`,
+`body_armour`, `default`, `str_armour`, `vaal_basetype`: three from its
+templates (`AbstractArmour`, `AbstractBodyArmour`, `Item`), two from the row.
+
+An implicit mod can add tags too: `Mods.Tags` of Grasping Mail's "Can roll Ring
+Modifiers" is `ring` (with `genesis_tree_caster` and `genesis_tree_minion`), and
+the base rolls ring mods by it. The extractor adds the tags of a base's implicit
+mods.
+
+Until item-extractor 1.5 the kind's tags came from a hand list by item class. It
+named a `Shield` class that PoE2 does not have, so tower shields, targes and crest
+shields lacked `armour` and `shield`, and trap tools lacked `weapon`, `ranged` and
+`two_hand_weapon`.
+
+### Item templates
+
+`InheritsFrom` names the base's template, a text file under `Metadata/Items/`
+with `.it` appended. The file is UTF-16LE behind a byte order mark, and the bundle
+index holds it like any other file. A template `extends` another, up to
+`Metadata/Items/Item` (`extends "nothing"`):
+
+```
+version 3
+abstract
+extends "Metadata/Items/Armours/AbstractArmour"
+
+Base
+{
+	tag = "body_armour"
+}
+
+Mods
+{
+	inventory_type = "BodyArmour"
+}
+
+Sockets
+{
+	socket_info = "1:5:100 2:5:100"
+}
+```
+
+Each block is a component, and components merge down the chain: a field the
+child sets replaces the parent's, a field it repeats (`tag`, `enable_rarity`)
+adds to them, and an empty block (`Sockets {}` of `AbstractShield`) keeps the
+parent's. A `client` block says how the item is drawn and is skipped. The fields
+the extractor reads:
+
+| Component and field | Output | Notes |
+|---|---|---|
+| `Base { tag, remove_tag }` | `tags` | `remove_tag` drops one: a fishing rod is no `weapon` |
+| `Sockets { socket_info }` | `maxSockets` | `sockets:item level:weight` entries; `9999` never rolls. Armour `1:5:100`, body armour and two-hand weapons `1:5:100 2:5:100`, rings and amulets `0:1:1 1:9999:100 ...` |
+| `Mods { inventory_type }` | `inventoryType` | `Weapon`, `Offhand`, `Helm`, `BodyArmour`, `Gloves`, `Boots`, `Belt`, `Amulet`, `Ring`, `Flask`: `Inventories.Id` without its number |
+| `Mods { enable_rarity, disable_rarity }` | `rarities` | `Equipment` enables all four; `AbstractFlask` disables `rare` |
+| `Quality { max_quality }` | `maxQuality` | none on rings, amulets, belts, quivers |
+
+poe2db shows the same `Sockets.socket_info` on its base pages (`1:5:100` on a
+tower shield, a buckler, a focus and greaves).
+
+Two blocks the extractor does not read: `Base { x_size, y_size }` repeats
+`BaseItemTypes.Width` and `Height`, and `Base { description_text }` names the
+`ClientStrings` row tooltip-core already uses.
 
 The same tag ids are what the mod tables' spawn weights match against, see the
 README's "Joining items to mods".
