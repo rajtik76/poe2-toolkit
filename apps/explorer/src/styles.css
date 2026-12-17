@@ -1382,6 +1382,28 @@
   min-width: 0;
 }
 
+/* A mod's tags, as the game names them: small boxes at the end of its name line, as poe2db lists them. */
+.mod-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+}
+
+.mod-head .mod-tags {
+  flex-wrap: nowrap;
+  margin-left: auto;
+  overflow: hidden;
+}
+
+.mod-tag {
+  padding: 0 5px;
+  font: 11px var(--mono);
+  color: var(--paper);
+  white-space: nowrap;
+  border: 1px solid var(--line);
+}
+
 .mod-level {
   font: 12px var(--mono);
   color: var(--muted);

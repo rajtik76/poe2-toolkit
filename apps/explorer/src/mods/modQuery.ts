@@ -28,6 +28,11 @@ export function generationTypes(entries: readonly ModEntry[]): string[] {
   return valuesOf(entries, 'generationType');
 }
 
+/** The tags the mods have, as the game names them ("Life", "Fire"), by name: the tag filter's values. */
+export function modTags(entries: readonly ModEntry[]): string[] {
+  return [...new Set(entries.flatMap(({ mod }) => mod.tags))].sort((a, b) => a.localeCompare(b));
+}
+
 /** What the list keeps. */
 export interface ModFilter {
   query: string;
@@ -35,10 +40,12 @@ export interface ModFilter {
   domains: ReadonlySet<string>;
   /** Picked generation types; none keeps every one. */
   types: ReadonlySet<string>;
+  /** Picked tags; none keeps every mod, else one with a picked tag. */
+  tags: ReadonlySet<string>;
 }
 
-/** The mods the filter keeps: the search in the name, the key or a stat line (case-insensitive), a picked domain and type. */
-export function findMods(entries: readonly ModEntry[], { query, domains, types }: ModFilter): ModEntry[] {
+/** The mods the filter keeps: the search in the name, the key or a stat line (case-insensitive), a picked domain, type and tag. */
+export function findMods(entries: readonly ModEntry[], { query, domains, types, tags }: ModFilter): ModEntry[] {
   const needle = query.trim().toLowerCase();
   const matches = (text: string) => text.toLowerCase().includes(needle);
 
@@ -46,6 +53,7 @@ export function findMods(entries: readonly ModEntry[], { query, domains, types }
     ({ id, mod }) =>
       (domains.size === 0 || domains.has(mod.domain)) &&
       (types.size === 0 || types.has(mod.generationType)) &&
+      (tags.size === 0 || mod.tags.some((tag) => tags.has(tag))) &&
       (needle === '' || matches(id) || (mod.name !== null && matches(mod.name)) || mod.stats.some(matches)),
   );
 }

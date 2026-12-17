@@ -9,7 +9,7 @@ import { fittingBases, modLines, modOnBase, rollOf } from './modBuild';
 import { ModCard } from './ModCard';
 import { ModList } from './ModList';
 import { ModPanel } from './ModPanel';
-import { findMods, generationTypes, modDomains, modEntries } from './modQuery';
+import { findMods, generationTypes, modDomains, modEntries, modTags } from './modQuery';
 import { ModSidebar } from './ModSidebar';
 import { NO_MOD } from './urlState';
 import type { ModsPick } from './urlState';
@@ -34,13 +34,15 @@ export function ModsScreen({ source, tooltips, base: root, initialPick, onPick }
   const [query, setQuery] = useState('');
   const [domains, setDomains] = useState<ReadonlySet<string>>(new Set());
   const [types, setTypes] = useState<ReadonlySet<string>>(new Set());
+  const [tags, setTags] = useState<ReadonlySet<string>>(new Set());
   const settledQuery = useDebounced(query, SEARCH_DEBOUNCE_MS);
 
   const entries = useMemo(() => modEntries(source.mods), [source]);
   const kit = useMemo(() => (tooltips === null ? null : { data: tooltips.data, artUrl: tooltipArtUrl(`${root}/tooltips`) }), [tooltips, root]);
   const domainValues = useMemo(() => modDomains(entries), [entries]);
   const typeValues = useMemo(() => generationTypes(entries), [entries]);
-  const listed = useMemo(() => findMods(entries, { query: settledQuery, domains, types }), [entries, settledQuery, domains, types]);
+  const tagValues = useMemo(() => modTags(entries), [entries]);
+  const listed = useMemo(() => findMods(entries, { query: settledQuery, domains, types, tags }), [entries, settledQuery, domains, types, tags]);
   // Own keys only: "?mod=constructor" must not find the object's prototype.
   const mod = pick.mod !== null && Object.hasOwn(source.mods, pick.mod) ? source.mods[pick.mod]! : null;
   const values = useMemo(() => (mod === null ? [] : rollOf(mod, pick.roll)), [mod, pick.roll]);
@@ -94,6 +96,9 @@ export function ModsScreen({ source, tooltips, base: root, initialPick, onPick }
             types={typeValues}
             pickedTypes={types}
             onTypes={setTypes}
+            tags={tagValues}
+            pickedTags={tags}
+            onTags={setTags}
             mods={listed}
             picked={pick.mod}
             onPick={choose}

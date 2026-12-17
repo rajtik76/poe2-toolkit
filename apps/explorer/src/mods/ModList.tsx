@@ -9,7 +9,7 @@ const LINE = 20;
 const rowHeight = ({ mod }: ModEntry) => HEAD + LINE * Math.max(1, mod.stats.length);
 
 /**
- * Every mod the filters keep: its name (its key for one without), its kind and key, its lines as the game writes their
+ * Every mod the filters keep: its name (its key for one without), its kind and key, its tags as the game names them, its lines as the game writes their
  * range (TooltipText), and beside them its level and its tier in its ladder (mod-extractor's `tier`, counted from the
  * lowest; the game's own tier counts on an item, the card's `gameTier`).
  */
@@ -25,6 +25,15 @@ export function ModList({ mods, kit, onPick }: { mods: readonly ModEntry[]; kit:
               <span className="name">{mod.name ?? id}</span>
               {/* A mod without a name shows its key as its name: the key again would say nothing. */}
               <span className="id">{mod.name === null ? mod.generationType : `${mod.generationType} · ${id}`}</span>
+              {mod.tags.length > 0 && (
+                <span className="mod-tags">
+                  {mod.tags.map((tag) => (
+                    <span key={tag} className="mod-tag">
+                      {tag}
+                    </span>
+                  ))}
+                </span>
+              )}
             </span>
             <ModText markup={mod.statsMarkup} plain={mod.stats} kit={kit} />
             <span className="mod-level" title="The level the mod needs on an item, and its place in its ladder, counted from the lowest level">

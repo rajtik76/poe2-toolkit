@@ -5,7 +5,7 @@ import type { Fetchers } from '../src/data/fetchers';
 import { loadItemSource } from '../src/data/itemBundle';
 import { fittingBases, modLines, modOnBase, rollOf } from '../src/mods/modBuild';
 import { modCode } from '../src/mods/modCode';
-import { findMods, generationTypes, modDomains, modEntries } from '../src/mods/modQuery';
+import { findMods, generationTypes, modDomains, modEntries, modTags } from '../src/mods/modQuery';
 import { NO_MOD, readModsPick, withModsPick } from '../src/mods/urlState';
 import { byText, change, click, flush, press, render, until } from './dom';
 import { itemSheetFiles } from './itemFixture';
@@ -63,6 +63,7 @@ describe('mod list', () => {
     expect(entries[0]!.id).toBe('BeltImplicitCharmSlots3');
     expect(modDomains(entries)).toEqual(['Item']);
     expect(generationTypes(entries)).toEqual(['Prefix', 'Suffix', 'Unique']);
+    expect(modTags(entries)).toEqual(['Caster', 'Damage', 'Mana', 'Speed']);
   });
 
   it('keeps the mods of the search (name, key, stat line), a picked domain and type', async () => {
@@ -70,11 +71,13 @@ describe('mod list', () => {
     const none = new Set<string>();
     const ids = (filter: Parameters<typeof findMods>[1]) => findMods(entries, filter).map(({ id }) => id);
 
-    expect(ids({ query: 'castspeed 1', domains: none, types: none })).toEqual(['CastSpeed1']);
-    expect(ids({ query: 'hybrid1', domains: none, types: none })).toEqual(['Hybrid1']);
-    expect(ids({ query: 'spell damage', domains: none, types: none })).toEqual(['Hybrid1']);
-    expect(ids({ query: '', domains: none, types: new Set(['Suffix']) })).toEqual(['CastSpeed1']);
-    expect(ids({ query: '', domains: new Set(['Monster']), types: none })).toEqual([]);
+    expect(ids({ query: 'castspeed 1', domains: none, types: none, tags: none })).toEqual(['CastSpeed1']);
+    expect(ids({ query: 'hybrid1', domains: none, types: none, tags: none })).toEqual(['Hybrid1']);
+    expect(ids({ query: 'spell damage', domains: none, types: none, tags: none })).toEqual(['Hybrid1']);
+    expect(ids({ query: '', domains: none, types: new Set(['Suffix']), tags: none })).toEqual(['CastSpeed1']);
+    expect(ids({ query: '', domains: new Set(['Monster']), types: none, tags: none })).toEqual([]);
+    // A tag keeps a mod with it, any of the picked ones.
+    expect(ids({ query: '', domains: none, types: none, tags: new Set(['Speed', 'Damage']) })).toEqual(['CastSpeed1', 'Hybrid1']);
   });
 });
 
@@ -136,8 +139,12 @@ describe('mods sheet', () => {
     expect(row.querySelector('.poe2-tooltip__keyword')).not.toBeNull();
     expect(row.querySelector('.mod-level')!.textContent).toBe('level 1');
     expect(byText(host, '.mod-row', 'Hybrid1')!.querySelector('.mod-level')!.textContent).toBe('level 10 · tier 1');
+    // Its tags as the game names them, at the end of its name line; none for a mod without.
+    expect([...byText(host, '.mod-row', 'Hybrid1')!.querySelectorAll('.mod-tag')].map((tag) => tag.textContent)).toEqual(['Caster', 'Damage', 'Mana']);
+    expect(row.querySelector('.mod-tags')).toBeNull();
 
     click(byText(host, '.mod-row', 'IncreasedMana1'));
+    expect(host.querySelector('.mod-card .mod-tags')!.textContent).toBe('Mana');
     expect([...host.querySelectorAll('.mod-card .poe2-tooltip-text')].map((text) => text.textContent)).toEqual(['+(10-14) to maximum Mana', '+14 to maximum Mana']);
   });
 

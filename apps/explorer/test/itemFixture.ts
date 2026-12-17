@@ -102,6 +102,7 @@ function mod(stat: string, min: number, max: number, line: string, extra: Partia
     rolls: [{ stat, min, max }],
     families: [],
     spawnWeights: [{ tag: 'default', weight: 0 }],
+    tags: [],
     ...extra,
   };
 }
@@ -138,7 +139,16 @@ export function itemFiles(): Record<string, unknown> {
 }
 
 /** An affix of the wand's: a prefix or a suffix, rolling on wands only. */
-function affix(generationType: string, group: string, level: number, tier: number, rolls: [string, number, number][], lines: string[], families = [group]): Mod {
+function affix(
+  generationType: string,
+  group: string,
+  level: number,
+  tier: number,
+  rolls: [string, number, number][],
+  lines: string[],
+  families = [group],
+  tags: string[] = [],
+): Mod {
   return {
     name: `${group} ${tier}`,
     domain: 'Item',
@@ -151,6 +161,7 @@ function affix(generationType: string, group: string, level: number, tier: numbe
     rolls: rolls.map(([stat, min, max]) => ({ stat, min, max })),
     families,
     spawnWeights: [{ tag: 'wand', weight: 1000 }, { tag: 'default', weight: 0 }],
+    tags,
   };
 }
 
@@ -184,10 +195,19 @@ export function itemSheetFiles(): Record<string, unknown> {
   };
   const mods: ModData = {
     ...modsJson(),
-    IncreasedMana1: affix('Prefix', 'IncreasedMana', 1, 1, [['base_maximum_mana', 10, 14]], ['+(10-14) to maximum Mana']),
-    IncreasedMana2: affix('Prefix', 'IncreasedMana', 6, 2, [['base_maximum_mana', 15, 24]], ['+(15-24) to maximum Mana']),
-    Hybrid1: affix('Prefix', 'SpellAndMana', 10, 1, [['spell_damage_+%', 5, 9], ['base_maximum_mana', 5, 8]], ['(5-9)% increased Spell Damage', '+(5-8) to maximum Mana'], ['IncreasedMana', 'SpellDamage']),
-    CastSpeed1: affix('Suffix', 'CastSpeed', 1, 1, [['cast_speed_+%', 9, 12]], ['(9-12)% increased Cast Speed']),
+    IncreasedMana1: affix('Prefix', 'IncreasedMana', 1, 1, [['base_maximum_mana', 10, 14]], ['+(10-14) to maximum Mana'], ['IncreasedMana'], ['Mana']),
+    IncreasedMana2: affix('Prefix', 'IncreasedMana', 6, 2, [['base_maximum_mana', 15, 24]], ['+(15-24) to maximum Mana'], ['IncreasedMana'], ['Mana']),
+    Hybrid1: affix(
+      'Prefix',
+      'SpellAndMana',
+      10,
+      1,
+      [['spell_damage_+%', 5, 9], ['base_maximum_mana', 5, 8]],
+      ['(5-9)% increased Spell Damage', '+(5-8) to maximum Mana'],
+      ['IncreasedMana', 'SpellDamage'],
+      ['Caster', 'Damage', 'Mana'],
+    ),
+    CastSpeed1: affix('Suffix', 'CastSpeed', 1, 1, [['cast_speed_+%', 9, 12]], ['(9-12)% increased Cast Speed'], ['CastSpeed'], ['Caster', 'Speed']),
     Rarity1: affix('Prefix', 'ItemFoundRarity', 1, 1, [['item_found_rarity_+%', 6, 10]], ['(6-10)% increased Rarity of Items found']),
   };
   const descriptions = modDescriptionsJson();

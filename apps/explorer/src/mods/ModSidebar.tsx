@@ -13,6 +13,9 @@ export interface ModSidebarProps {
   types: readonly string[];
   pickedTypes: ReadonlySet<string>;
   onTypes: (types: ReadonlySet<string>) => void;
+  tags: readonly string[];
+  pickedTags: ReadonlySet<string>;
+  onTags: (tags: ReadonlySet<string>) => void;
   /** The mods the search and the filters keep. */
   mods: readonly ModEntry[];
   /** The picked mod's key; null while the whole list is shown. */
@@ -31,6 +34,7 @@ export function ModSidebar(props: ModSidebarProps) {
         <SearchField label="Search name / key / stat line" value={props.query} onChange={props.onQuery} />
         <FilterSelect label="Domain" any="Any domain" values={props.domains} picked={props.pickedDomains} onChange={props.onDomains} />
         <FilterSelect label="Generation" any="Any generation" values={props.types} picked={props.pickedTypes} onChange={props.onTypes} />
+        <FilterSelect label="Tag" any="Any tag" values={props.tags} picked={props.pickedTags} onChange={props.onTags} />
       </Filters>
       <button type="button" className="node-row bundle-row" aria-current={props.picked === null} onClick={() => props.onPick(null)}>
         <span className="name">All mods</span>

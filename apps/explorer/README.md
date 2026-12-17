@@ -284,11 +284,13 @@ the augments; the search sheet all of them.
 8. **Mods.** Every mod mod-extractor reads, with its lines, the way back from
    them to its raw values, and its weight and tier on a base.
    - Left, the search (a name, a key or a stat line), the domains (Item,
-     Flask, Monster, ...) and the generation types (Prefix, Suffix, Unique,
-     Corrupted, ...), each in a dropdown of checkboxes, then every mod they
+     Flask, Monster, ...), the generation types (Prefix, Suffix, Unique,
+     Corrupted, ...) and the tags (Life, Fire, Attack, ...), each in a
+     dropdown of checkboxes, then every mod they
      keep, by name with its key, the picked one marked.
    - Middle, every mod the filters keep: its name (its key where it has
-     none), its generation type and key, its lines as the game writes their
+     none), its generation type and key, its tags as the game names them
+     (mod-extractor's `tags`), its lines as the game writes their
      range, in the game's text (tooltip-react's `TooltipText`: the font, the
      mods' colour, a keyword underlined with its popup; plain until the
      tooltip data loads), and its level and its tier in its ladder. A pick

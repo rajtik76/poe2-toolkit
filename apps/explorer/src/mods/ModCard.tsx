@@ -50,6 +50,15 @@ export function ModCard({ id, mod, pick, values, lines, bases, onBase, onChange,
       </header>
       <div className="mod-card">
         <p className="gem-key">{`${id} · ${mod.domain} · ${mod.generationType} · level ${mod.level}`}</p>
+        {mod.tags.length > 0 && (
+          <p className="mod-tags">
+            {mod.tags.map((tag) => (
+              <span key={tag} className="mod-tag">
+                {tag}
+              </span>
+            ))}
+          </p>
+        )}
         <p className="caption">Over its range · renderRange</p>
         <Lines markup={lines.rangeMarkup} plain={lines.range} kit={kit} />
         {mod.rolls.length > 0 && (

@@ -12,7 +12,7 @@ export const ITEM_EXTRACTOR_HOW_IT_WORKS: HowItWorks = {
 };
 
 export const MOD_EXTRACTOR_HOW_IT_WORKS: HowItWorks = {
-  text: "mod-extractor reads every mod with its rolls, families and spawn weights. A base made magic or rare takes its mods by the game's rules, from addableMods: a prefix or a suffix with a slot left (1 + 1 magic, 3 + 3 rare), that rolls on the base (its domain and its first matching spawn weight), sharing no family with a mod it has, of a level within the item level. Rolling picks among them by spawnWeight, as the game does; gameTier gives the tier the game shows, counted over the ladders (mod-ladders.json). rawModValues goes back from the numbers a tooltip shows to a mod's raw values, each roll's range searched for the value its line shows so.",
+  text: "mod-extractor reads every mod with its rolls, families and spawn weights, and its tags as the game names them (Mods.ImplicitTags, Tags.DisplayString). A base made magic or rare takes its mods by the game's rules, from addableMods: a prefix or a suffix with a slot left (1 + 1 magic, 3 + 3 rare), that rolls on the base (its domain and its first matching spawn weight), sharing no family with a mod it has, of a level within the item level. Rolling picks among them by spawnWeight, as the game does; gameTier gives the tier the game shows, counted over the ladders (mod-ladders.json). rawModValues goes back from the numbers a tooltip shows to a mod's raw values, each roll's range searched for the value its line shows so.",
   pkg: 'poe2-mod-extractor',
   readme: 'building-a-magic-or-rare-item',
   source: 'rolls.ts',
