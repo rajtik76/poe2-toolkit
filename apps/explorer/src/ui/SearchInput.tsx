@@ -1,3 +1,6 @@
+import { Input } from '@headlessui/react';
+
+/** A list's search, Headless UI's Input. */
 export function SearchInput({
   value,
   onChange,
@@ -7,13 +10,5 @@ export function SearchInput({
   onChange: (value: string) => void;
   labelledBy: string;
 }) {
-  return (
-    <input
-      type="search"
-      className="ui-search"
-      value={value}
-      aria-labelledby={labelledBy}
-      onChange={(event) => onChange(event.target.value)}
-    />
-  );
+  return <Input type="search" className="ui-search" value={value} aria-labelledby={labelledBy} onChange={(event) => onChange(event.target.value)} />;
 }

@@ -1,3 +1,4 @@
+import { Tab as HeadlessTab, TabGroup, TabList, TabPanel, TabPanels } from '@headlessui/react';
 import type { ReactNode } from 'react';
 import { Numbered } from './Numbered';
 
@@ -8,6 +9,7 @@ export interface Tab<K extends string> {
   number: string;
 }
 
+/** Tabs over one panel, Headless UI's TabGroup: the arrows move between them. `children` is the active tab's content. */
 export function Tabs<K extends string>({
   tabs,
   active,
@@ -20,21 +22,19 @@ export function Tabs<K extends string>({
   children: ReactNode;
 }) {
   return (
-    <div className="ui-tabs">
-      <div role="tablist">
+    <TabGroup className="ui-tabs" selectedIndex={tabs.findIndex((tab) => tab.key === active)} onChange={(index) => onChange(tabs[index]!.key)}>
+      <TabList>
         {tabs.map((tab) => (
-          <button
-            key={tab.key}
-            type="button"
-            role="tab"
-            aria-selected={tab.key === active}
-            onClick={() => onChange(tab.key)}
-          >
+          <HeadlessTab key={tab.key}>
             <Numbered number={tab.number}>{tab.label}</Numbered>
-          </button>
+          </HeadlessTab>
         ))}
-      </div>
-      <div role="tabpanel">{children}</div>
-    </div>
+      </TabList>
+      <TabPanels>
+        {tabs.map((tab) => (
+          <TabPanel key={tab.key}>{tab.key === active && children}</TabPanel>
+        ))}
+      </TabPanels>
+    </TabGroup>
   );
 }

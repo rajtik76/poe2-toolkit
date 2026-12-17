@@ -336,10 +336,13 @@ the augments; the search sheet all of them.
 
 ## UI
 
-Plain CSS, no framework. `src/ui/tokens.css` holds the brand's colours and
+Plain CSS, no styling framework. The controls' behaviour (the keys, the focus,
+the ARIA roles) is [Headless UI](https://headlessui.com)'s: `Combobox`,
+`Select`, `RadioGroup`, `Switch`, `TabGroup`, `Field`, `Input` and `Button`
+under the explorer's own components and styles. `src/ui/tokens.css` holds the brand's colours and
 fonts as CSS variables. `src/ui/` holds the shared controls: `Field`, `Label`,
-`Select`, `SegmentedControl`, `Switch`, `ToggleChip`, `Badge`, `IconButton`,
-`SearchInput`, `ExternalLink`, `Tabs`, `CopyButton`, `VirtualList`,
+`Select`, `SegmentedControl`, `Switch`, `ToggleChip` and `ChipButton`, `Badge`, `IconButton`,
+`SearchInput`, `NumberInput`, `ExternalLink`, `Tabs`, `CopyButton`, `VirtualList`,
 `TitleBlock`, `Sidebar` and the side panels, and the filters every sidebar
 builds from, so each sheet's look the same: `Filters` (the block, its
 spacing), `SearchField`, `Chips` (a few values, any of them pressed) and

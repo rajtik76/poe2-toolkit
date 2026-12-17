@@ -3,11 +3,11 @@ import type { ItemInstance } from '@poe2-toolkit/item-core';
 import type { Item } from '@poe2-toolkit/item-extractor';
 import type { RuneData } from '@poe2-toolkit/rune-extractor';
 import type { ItemSource } from '../data/itemBundle';
-import { clamped } from '../ui/clamped';
 import { Field } from '../ui/Field';
+import { NumberInput } from '../ui/NumberInput';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { Select } from '../ui/Select';
-import { ToggleChip } from '../ui/ToggleChip';
+import { ChipButton, ToggleChip } from '../ui/ToggleChip';
 import { fittingMods, knownMods, modOptions, qualityOf, raritiesOf, socketOptions, topMod } from './itemBuild';
 import type { ItemRarity, ItemsPick } from './urlState';
 
@@ -70,18 +70,8 @@ export function ItemCrafter({ source, item, pick, instance, runes, onChange, onR
       )}
       <Field label="Item level">
         {(id) => (
-          <input
-            className="ui-number-input"
-            type="number"
-            min={1}
-            max={100}
-            value={pick.itemLevel}
-            aria-labelledby={id}
-            onChange={(event) => onChange({ ...pick, itemLevel: clamped(event.target.value, 1, 100, pick.itemLevel) })}
-            // The mods above it go once the level is set, not while it is typed: "75" passes through "7".
-            onBlur={dropUnfitting}
-            onKeyDown={(event) => event.key === 'Enter' && dropUnfitting()}
-          />
+          // The mods above it go once the level is set, not while it is typed.
+          <NumberInput value={pick.itemLevel} min={1} max={100} onChange={(itemLevel) => onChange({ ...pick, itemLevel })} onCommit={dropUnfitting} labelledBy={id} />
         )}
       </Field>
       <Field label="View">
@@ -137,20 +127,18 @@ export function ItemCrafter({ source, item, pick, instance, runes, onChange, onR
                   <span className="item-mod-type">{mod.generationType}</span>
                   <span className="item-mod-id">{id}</span>
                   {mod.rolls.map((roll, j) => (
-                    <input
+                    <NumberInput
                       key={roll.stat}
-                      className="ui-number-input"
-                      type="number"
+                      value={values[j]!}
                       min={roll.min}
                       max={roll.max}
-                      value={values[j]}
-                      aria-label={`${id} ${roll.stat} (${roll.min}-${roll.max})`}
-                      onChange={(event) => setValue(at, j, clamped(event.target.value, roll.min, roll.max, values[j]!))}
+                      label={`${id} ${roll.stat} (${roll.min}-${roll.max})`}
+                      onChange={(value) => setValue(at, j, value)}
                     />
                   ))}
-                  <button type="button" className="ui-chip" aria-label={`Remove ${id}`} onClick={() => onChange({ ...pick, mods: mods.filter((_, i) => i !== at) })}>
+                  <ChipButton label={`Remove ${id}`} onClick={() => onChange({ ...pick, mods: mods.filter((_, i) => i !== at) })}>
                     ×
-                  </button>
+                  </ChipButton>
                 </li>
               );
             })}
@@ -172,12 +160,8 @@ export function ItemCrafter({ source, item, pick, instance, runes, onChange, onR
             );
           })}
           <div className="kinds">
-            <button type="button" className="ui-chip" onClick={() => onRoll(full)}>
-              {full ? 're-roll' : 'roll the rest'}
-            </button>
-            <button type="button" className="ui-chip" onClick={() => onChange({ ...pick, mods: [] })}>
-              clear
-            </button>
+            <ChipButton onClick={() => onRoll(full)}>{full ? 're-roll' : 'roll the rest'}</ChipButton>
+            <ChipButton onClick={() => onChange({ ...pick, mods: [] })}>clear</ChipButton>
           </div>
         </div>
       )}

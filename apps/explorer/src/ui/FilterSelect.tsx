@@ -1,4 +1,4 @@
-import { Combobox, ComboboxButton, ComboboxInput, ComboboxOption, ComboboxOptions } from '@headlessui/react';
+import { Button, Combobox, ComboboxButton, ComboboxInput, ComboboxOption, ComboboxOptions } from '@headlessui/react';
 import { useState } from 'react';
 import { Field } from './Field';
 
@@ -55,11 +55,11 @@ export function FilterSelect({
             />
             {shown.length > 0 && (
               // Unchecks every value at once: the filter keeps every value again.
-              <button type="button" className="ui-multi-clear" aria-label={`Clear ${label.toLowerCase()}`} onClick={() => onChange(new Set())}>
+              <Button className="ui-multi-clear" aria-label={`Clear ${label.toLowerCase()}`} onClick={() => onChange(new Set())}>
                 <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
                   <path d="M1 1 L9 9 M9 1 L1 9" fill="none" stroke="currentColor" strokeWidth="1.5" />
                 </svg>
-              </button>
+              </Button>
             )}
             <ComboboxButton className="ui-multi-toggle" aria-label={`Open ${label.toLowerCase()}`} />
             <ComboboxOptions className="ui-multi-list" modal={false}>

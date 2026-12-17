@@ -3,6 +3,7 @@ import { Chips } from '../ui/Chips';
 import { Field } from '../ui/Field';
 import { Filters } from '../ui/Filters';
 import { Sidebar } from '../ui/Sidebar';
+import { ChipButton } from '../ui/ToggleChip';
 import { holds } from './names';
 import { OFF_HAND_RULES } from './urlState';
 
@@ -47,9 +48,7 @@ export function PaperdollSidebar({ scene, picked, onPick, sets, ring3, onToggleT
           {() => (
             // A row as the chips have, so the button keeps its own width.
             <div className="kinds">
-              <button type="button" className="ui-chip" onClick={onRoll}>
-                Roll the mods again
-              </button>
+              <ChipButton onClick={onRoll}>Roll the mods again</ChipButton>
             </div>
           )}
         </Field>

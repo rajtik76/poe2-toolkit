@@ -1,5 +1,7 @@
+import { Button } from '@headlessui/react';
 import { useState } from 'react';
 
+/** Copies a text to the clipboard and says so until it loses the focus; Headless UI's Button. */
 export function CopyButton({ text }: { text: string }) {
   const [copied, setCopied] = useState(false);
 
@@ -8,8 +10,8 @@ export function CopyButton({ text }: { text: string }) {
   };
 
   return (
-    <button type="button" className="ui-copy" onClick={copy} onBlur={() => setCopied(false)}>
+    <Button className="ui-copy" onClick={copy} onBlur={() => setCopied(false)}>
       {copied ? 'Copied' : 'Copy'}
-    </button>
+    </Button>
   );
 }

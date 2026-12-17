@@ -1,3 +1,5 @@
+import { Radio, RadioGroup } from '@headlessui/react';
+
 export interface Segment<T extends string> {
   value: T;
   label: string;
@@ -5,7 +7,7 @@ export interface Segment<T extends string> {
   unavailable?: string;
 }
 
-/** One box split into segments, the picked one filled: a choice of exactly one. */
+/** One box split into segments, the picked one filled: a choice of exactly one, Headless UI's RadioGroup (the arrows move it). */
 export function SegmentedControl<T extends string>({
   value,
   segments,
@@ -18,20 +20,12 @@ export function SegmentedControl<T extends string>({
   labelledBy: string;
 }) {
   return (
-    <div className="ui-segmented" role="radiogroup" aria-labelledby={labelledBy}>
+    <RadioGroup className="ui-segmented" value={value} onChange={onChange} aria-labelledby={labelledBy}>
       {segments.map((segment) => (
-        <button
-          key={segment.value}
-          type="button"
-          role="radio"
-          aria-checked={segment.value === value}
-          disabled={segment.unavailable !== undefined}
-          title={segment.unavailable}
-          onClick={() => onChange(segment.value)}
-        >
+        <Radio key={segment.value} value={segment.value} disabled={segment.unavailable !== undefined} title={segment.unavailable}>
           {segment.label}
-        </button>
+        </Radio>
       ))}
-    </div>
+    </RadioGroup>
   );
 }

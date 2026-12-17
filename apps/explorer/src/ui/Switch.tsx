@@ -1,4 +1,6 @@
-/** An on/off switch with its state written beside it. */
+import { Switch as HeadlessSwitch } from '@headlessui/react';
+
+/** An on/off switch with its state written beside it, Headless UI's Switch. */
 export function Switch({
   checked,
   onChange,
@@ -9,11 +11,13 @@ export function Switch({
   labelledBy: string;
 }) {
   return (
-    <label className="ui-switch">
-      <input type="checkbox" role="switch" checked={checked} aria-labelledby={labelledBy} onChange={(event) => onChange(event.target.checked)} />
+    <span className="ui-switch">
+      <HeadlessSwitch className="ui-switch-track" checked={checked} onChange={onChange} aria-labelledby={labelledBy}>
+        <span className="ui-switch-thumb" aria-hidden="true" />
+      </HeadlessSwitch>
       <span className="ui-switch-state" aria-hidden="true">
         {checked ? 'On' : 'Off'}
       </span>
-    </label>
+    </span>
   );
 }

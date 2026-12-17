@@ -1,8 +1,11 @@
+import { Select as HeadlessSelect } from '@headlessui/react';
+
 export interface SelectOption {
   value: string;
   label: string;
 }
 
+/** One of a list, Headless UI's Select: the native select, so the keys and a phone's picker work as the system's do. */
 export function Select({
   value,
   options,
@@ -15,12 +18,12 @@ export function Select({
   labelledBy: string;
 }) {
   return (
-    <select className="ui-select" value={value} aria-labelledby={labelledBy} onChange={(event) => onChange(event.target.value)}>
+    <HeadlessSelect className="ui-select" value={value} aria-labelledby={labelledBy} onChange={(event) => onChange(event.target.value)}>
       {options.map((option) => (
         <option key={option.value} value={option.value}>
           {option.label}
         </option>
       ))}
-    </select>
+    </HeadlessSelect>
   );
 }

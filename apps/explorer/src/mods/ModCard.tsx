@@ -1,7 +1,7 @@
 import type { Mod } from '@poe2-toolkit/mod-extractor';
-import { clamped } from '../ui/clamped';
 import { Field } from '../ui/Field';
 import { IconButton } from '../ui/IconButton';
+import { NumberInput } from '../ui/NumberInput';
 import { Select } from '../ui/Select';
 import type { ModLines, ModOnBase } from './modBuild';
 import { NO_MOD } from './urlState';
@@ -47,20 +47,13 @@ export function ModCard({ id, mod, pick, values, lines, bases, onBase, onChange 
             {(label) => (
               <div className="mod-rolls">
                 {mod.rolls.map((roll, j) => (
-                  <input
+                  <NumberInput
                     key={roll.stat}
-                    className="ui-number-input"
-                    type="number"
+                    value={values[j]!}
                     min={Math.min(roll.min, roll.max)}
                     max={Math.max(roll.min, roll.max)}
-                    value={values[j]}
-                    aria-label={`${label} ${roll.stat} (${roll.min}-${roll.max})`}
-                    onChange={(event) =>
-                      onChange({
-                        ...pick,
-                        roll: values.map((value, at) => (at === j ? clamped(event.target.value, Math.min(roll.min, roll.max), Math.max(roll.min, roll.max), value) : value)),
-                      })
-                    }
+                    label={`${label} ${roll.stat} (${roll.min}-${roll.max})`}
+                    onChange={(value) => onChange({ ...pick, roll: values.map((old, at) => (at === j ? value : old)) })}
                   />
                 ))}
               </div>

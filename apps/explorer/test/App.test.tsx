@@ -56,8 +56,8 @@ async function open(search = '', served = files()): Promise<HTMLElement> {
 const rows = (host: HTMLElement) => [...host.querySelectorAll('.node-row')].map((row) => row.textContent);
 const heading = (host: HTMLElement) => host.querySelector('.detail h2')?.textContent;
 const badges = (host: HTMLElement) => [...host.querySelectorAll('.detail-head .ui-badge')].map((badge) => badge.textContent);
-const toggle = (host: HTMLElement, text: string) => byText(host, '[role=radio]', text) as HTMLButtonElement;
-const idsSwitch = (host: HTMLElement) => host.querySelector<HTMLInputElement>('input[role=switch]')!;
+const toggle = (host: HTMLElement, text: string) => byText(host, '[role=radio]', text)!;
+const idsSwitch = (host: HTMLElement) => host.querySelector<HTMLElement>('[role=switch]')!;
 const selects = (host: HTMLElement) => host.querySelectorAll('select');
 
 /** Types into the search box and lets its debounce run out. Needs fake timers. */
@@ -117,7 +117,7 @@ describe('App', () => {
 
   it('draws vectors when the atlases fail', async () => {
     const host = await open('', files(false));
-    expect(toggle(host, 'Art').disabled).toBe(true);
+    expect(toggle(host, 'Art').getAttribute('aria-disabled')).toBe('true');
     expect(toggle(host, 'Art').title).toBe('Atlases not loaded');
     expect(toggle(host, 'Vector').getAttribute('aria-checked')).toBe('true');
     expect(view.props?.resources).toBeUndefined();
@@ -211,11 +211,14 @@ describe('TreeScreen', () => {
 
     expect(pres()[1]).toContain('"orbitX": 5');
     click(byText(host, '[role=tab]', 'Scene'));
+    await flush();
     expect(byText(host, '.detail .caption', 'PlacedConnection[]')).toBeDefined();
     expect(pres().at(-1)).toContain('"kind": "arc"');
     click(byText(host, '[role=tab]', 'Code'));
+    await flush();
     expect(pres()[0]).toContain('scene.connections.filter');
     click(byText(host, '[role=tab]', 'Docs'));
+    await flush();
     const hrefs = [...host.querySelectorAll('.how-it-works a')].map((link) => link.getAttribute('href'));
 
     expect(hrefs).toContain('https://github.com/rajtik76/poe2-toolkit/tree/main/packages/poe2-tree-core#connections');
@@ -225,6 +228,7 @@ describe('TreeScreen', () => {
     // The same edge from its other end.
     click(byText(host, '.node-row', 'Life'));
     click(byText(host, '[role=tab]', 'Extractor'));
+    await flush();
     expect(pres()[1]).toContain('"orbitX": 5');
   });
 
@@ -232,6 +236,8 @@ describe('TreeScreen', () => {
     const host = await open('?node=300');
 
     click(byText(host, '[role=tab]', 'Docs'));
+
+    await flush();
     expect(host.querySelector('.how-it-works a')?.getAttribute('href')).toContain('#node-kinds');
     click(byText(host, '.node-row', 'Swift Hunter'));
     expect(host.querySelector('.how-it-works')).not.toBeNull();
@@ -318,7 +324,7 @@ describe('TreeScreen', () => {
     expect(view.props?.resources).toBeDefined();
     click(idsSwitch(host));
     expect(view.props?.debugIds).toBe(true);
-    expect(idsSwitch(host).checked).toBe(true);
+    expect(idsSwitch(host).getAttribute('aria-checked')).toBe('true');
     expect(host.querySelector('.ui-switch-state')?.textContent).toBe('On');
     click(idsSwitch(host));
     expect(view.props?.debugIds).toBe(false);
@@ -410,6 +416,8 @@ describe('TreeScreen', () => {
     const host = await open('?node=200');
 
     click(byText(host, '[role=tab]', 'Scene'));
+
+    await flush();
     const blocks = [...host.querySelectorAll('.detail pre')].map((pre) => pre.textContent);
 
     // The placed node, its pattern, then its edges.
@@ -419,11 +427,14 @@ describe('TreeScreen', () => {
     expect(byText(host, '.caption', 'PlacedEffect')).toBeDefined();
 
     click(byText(host, '[role=tab]', 'Code'));
+
+    await flush();
     expect(host.querySelector('.detail pre')?.textContent).toContain('scene.masteryEffects');
 
     // No pattern on Life: the placed node and its edges.
     click(byText(host, '.node-row', 'Life'));
     click(byText(host, '[role=tab]', 'Scene'));
+    await flush();
     expect(host.querySelectorAll('.detail pre')).toHaveLength(2);
   });
 
@@ -502,10 +513,14 @@ describe('ClassesScreen', () => {
     ]);
 
     click(tab(host, 'Core'));
+
+    await flush();
     expect(caption(host)).toContain('CentreArt');
     click(tab(host, 'Scene'));
+    await flush();
     expect(caption(host)).toContain('CentreLayout');
     click(tab(host, 'Code'));
+    await flush();
     expect(host.querySelector('.detail pre')?.textContent).toContain('hubBounds(scene)');
   });
 
@@ -518,6 +533,7 @@ describe('ClassesScreen', () => {
     expect(badges(host)).toEqual(['class', '0']);
     expect(caption(host)).toContain('ExportClass');
     click(tab(host, 'Scene'));
+    await flush();
     expect(caption(host)).toContain('ClassAnchor');
     expect(host.querySelectorAll('.detail pre')[1]?.textContent).toContain('portrait-ranger');
 
@@ -527,12 +543,16 @@ describe('ClassesScreen', () => {
     expect(view.props?.activeAscendancy).toBe('Pathfinder');
     expect(view.props?.centreSprites?.portrait).toEqual({ url: '/d/tree/centre/ascendancy-pathfinder.png' });
     click(tab(host, 'Extractor'));
+    await flush();
     expect(host.querySelector('.detail pre')?.textContent).toContain('Ranger3');
     click(tab(host, 'Core'));
+    await flush();
     expect(caption(host)).toContain('AscendancyDef');
     click(tab(host, 'Scene'));
+    await flush();
     expect(host.querySelector('.detail pre')?.textContent).toContain('discOwner');
     click(tab(host, 'Code'));
+    await flush();
     expect(host.querySelector('.detail pre')?.textContent).toContain('ascendancyOffset(scene, "Pathfinder")');
 
     click(byText(host, '.node-row', 'Hub'));
@@ -547,6 +567,7 @@ describe('ClassesScreen', () => {
 
     expect(host.querySelector('.how-it-works')).toBeNull();
     click(tab(host, 'Docs'));
+    await flush();
     expect(host.querySelector('.how-it-works p')?.textContent).toContain('Three images');
     expect(links()).toEqual([
       'https://github.com/rajtik76/poe2-toolkit/tree/main/packages/poe2-tree-core#hub-layers',
@@ -566,6 +587,7 @@ describe('ClassesScreen', () => {
 
     click(byText(host, '.node-row', 'Ranger'));
     click(tab(host, 'Scene'));
+    await flush();
     click(byText(host, '.node-row', 'Pathfinder'));
     expect(tab(host, 'Scene')?.getAttribute('aria-selected')).toBe('true');
     expect(caption(host)).toContain('Disc placement');
@@ -599,6 +621,7 @@ describe('ClassesScreen', () => {
 
     click(byText(host, '.node-row', 'Hub'));
     click(tab(host, 'Scene'));
+    await flush();
     expect(host.querySelector('.detail pre')?.textContent).toContain('"classes"');
   });
 

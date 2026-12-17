@@ -1,3 +1,4 @@
+import { Button } from '@headlessui/react';
 import { useRef } from 'react';
 import type { CSSProperties, KeyboardEvent, PointerEvent, ReactNode } from 'react';
 import { IconButton } from './IconButton';
@@ -28,10 +29,10 @@ export function HideButton({ side, label, onClick }: { side: Side; label: string
 /** What is left of a hidden panel: a narrow strip that opens it again. */
 export function PanelRail({ side, label, onOpen }: { side: Side; label: string; onOpen: () => void }) {
   return (
-    <button type="button" className={`ui-rail ui-rail-${side}`} aria-label={`Show the ${label}`} onClick={onOpen}>
+    <Button className={`ui-rail ui-rail-${side}`} aria-label={`Show the ${label}`} onClick={onOpen}>
       <Chevron pointsTo={side === 'left' ? 'right' : 'left'} />
       <span>{label}</span>
-    </button>
+    </Button>
   );
 }
 
@@ -65,8 +66,7 @@ export function ResizeGrip({ width, onResize }: { width: number; onResize: (widt
   };
 
   return (
-    <button
-      type="button"
+    <Button
       className="ui-grip"
       aria-label="Resize the detail panel: drag, or use the arrow keys"
       onPointerDown={down}
@@ -77,7 +77,7 @@ export function ResizeGrip({ width, onResize }: { width: number; onResize: (widt
       onKeyDown={key}
     >
       <span />
-    </button>
+    </Button>
   );
 }
 
