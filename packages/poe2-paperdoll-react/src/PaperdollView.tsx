@@ -6,8 +6,7 @@
  *
  * Every box is in the scene's reference pixels; the panel is drawn `width` wide and every box scaled alike. The tooltip
  * is not scaled: its text keeps the page's size, and it is moved to stay in the area it can be seen in. Restyle from the app's stylesheet: `.poe2-paperdoll` and its
- * `-item`, `-socket`, `-tab`, `-other`, `-tooltip` parts, and `--poe2-paperdoll-icon-inset` (how far in from the ring
- * an augment's own art is drawn, 18%).
+ * `-item`, `-socket`, `-tab`, `-other` and `-tooltip` parts.
  */
 
 import type { DollArt, DollBox, PaperdollScene, SceneItem, SceneSocket } from '@poe2-toolkit/paperdoll-core';
@@ -63,7 +62,6 @@ function Art({ art, hiRes, artUrl, box }: { art: DollArt; hiRes: boolean; artUrl
   return <img className="poe2-paperdoll-art" src={artUrl(hiRes ? art.image4k : art.image)} alt="" draggable={false} style={placed(box)} />;
 }
 
-/** What a socket shows: the ring, then the augment's socket art over it, or its own art inside the ring where it has none. */
 /**
  * Moves the tooltip by what it overflows the area it can be seen in (tooltip-react's `clipBounds`): left by what
  * overflows the right edge, up by what overflows the bottom, never past the left or the top.
@@ -84,17 +82,14 @@ function keepInView(popup: HTMLElement): void {
   popup.style.transform = x === 0 && y === 0 ? '' : `translate(${x}px, ${y}px)`;
 }
 
+/** What a socket shows: the ring, and the augment's socket art over it. */
 function SocketArt({ socket, artUrl }: { socket: SceneSocket; artUrl: (reference: string) => string }) {
   const fill: CSSProperties = { position: 'absolute', inset: 0, width: '100%', height: '100%' };
-  const inset = 'var(--poe2-paperdoll-icon-inset, 18%)';
 
   return (
     <>
       <img src={artUrl(socket.ring)} alt="" draggable={false} style={fill} />
       {socket.art !== null && <img src={artUrl(socket.art)} alt="" draggable={false} style={fill} />}
-      {socket.art === null && socket.icon !== null && (
-        <img src={artUrl(socket.icon)} alt="" draggable={false} style={{ position: 'absolute', inset, width: `calc(100% - 2 * ${inset})`, height: `calc(100% - 2 * ${inset})` }} />
-      )}
     </>
   );
 }

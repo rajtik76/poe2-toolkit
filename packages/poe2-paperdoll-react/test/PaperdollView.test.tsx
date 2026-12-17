@@ -22,7 +22,6 @@ const socket = (x: number, augment: string | null, extra: Partial<SceneSocket> =
   ring: 'Ring',
   augment,
   art: null,
-  icon: null,
   ...extra,
 });
 
@@ -33,7 +32,7 @@ const HAT: SceneItem = {
   y: 62,
   width: 156,
   height: 156,
-  sockets: [socket(400, 'Fire Rune', { art: 'FireArt', icon: 'Fire.dds' }), socket(460, null), socket(520, 'Idol of Silk', { icon: 'Silk.dds' })],
+  sockets: [socket(400, 'Fire Rune', { art: 'FireArt' }), socket(460, null), socket(520, 'Idol of Silk')],
 };
 // A unique without art: drawn as its button alone, named by the unique.
 const CROWN: SceneItem = { item: instance('Iron Hat', { rarity: 'unique', unique: 'Crown of Eyes' }), image: null, x: 714, y: 82, width: 156, height: 156, sockets: [] };
@@ -116,12 +115,11 @@ describe('PaperdollView', () => {
       '/art/Background.dds.png',
       '/art/LifeFrame.dds.png',
       '/art/Hat.dds.png',
-      // The fire rune: the ring and its socket art; the empty socket: the ring; the idol: the ring and its own art.
+      // The fire rune: the ring and its socket art; the empty socket and the idol of no known art: the ring.
       '/art/Ring.png',
       '/art/FireArt.png',
       '/art/Ring.png',
       '/art/Ring.png',
-      '/art/Silk.dds.png',
       '/art/CharmBlocker.dds.png',
       '/art/Tab1Active.dds.png',
       '/art/Tab2.dds.png',

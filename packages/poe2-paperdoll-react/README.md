@@ -84,9 +84,9 @@ export function Doll({ data, tooltipData }: { data: PaperdollCoreData & ItemInst
 
 - The panel's art, the flask and charm frames, then each slot: an item's art
   as a button (focusable, named by `itemLabel`), its sockets over it. A socket
-  is the empty ring with the augment's socket art over it; an augment the
-  game's data names no socket art for (idols, a few runes) shows its own art
-  inside the ring. An empty socket is drawn and takes no pointer.
+  is the empty ring with the augment's socket art over it (paperdoll-core's
+  `art`: what the game shows); an augment whose art is not known shows the
+  ring alone. An empty socket is drawn and takes no pointer.
 - A charm slot the belt does not open: its locked art.
 - The weapon set tabs, the shown set's in its active art (`aria-pressed`).
 - The small slots with the other set's items, scaled into them.
@@ -99,9 +99,8 @@ While **Alt** is held or the tooltip is pinned, it stays (`useTooltipPin` of
 tooltip-react), so its links and pin can be reached.
 
 Restyle from the app's stylesheet: `.poe2-paperdoll` and its parts
-(`.poe2-paperdoll-item`, `-socket`, `-tab`, `-other`, `-tooltip`), and
-`--poe2-paperdoll-icon-inset`, how far in from the ring an augment's own art is
-drawn (18%). The tooltip reads tooltip-react's CSS variables.
+(`.poe2-paperdoll-item`, `-socket`, `-tab`, `-other`, `-tooltip`). The
+tooltip reads tooltip-react's CSS variables.
 
 ## License
 

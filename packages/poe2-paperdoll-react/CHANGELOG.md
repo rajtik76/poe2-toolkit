@@ -9,8 +9,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 ### Added
 
 - The package (#63): `PaperdollView` draws paperdoll-core's scene: the
-  panel's art, each item's art in its slot, its sockets (the ring, the
-  augment's socket art, or its own art where the game names none), the locked
+  panel's art, each item's art in its slot, its sockets (the ring and the
+  augment's socket art), the locked
   charm slots, the weapon set tabs (`onWeaponSet`) and the other set's items
   in the small slots. An item's tooltip on its art and a socketed augment's on
   its socket, by pointer or focus, through tooltip-react (`TooltipView`, held
