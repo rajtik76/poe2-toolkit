@@ -1,5 +1,5 @@
 /**
- * 1.0 variant nodes (Pathfinder's "Path Seeker", Infernal Covenant, ...): one node whose effect the player picks among
+ * 1.0 variant nodes (Infernal Covenant, Lessons in War, ...): one node whose effect the player picks among
  * its {@link TreeNode.options}. As in PoB, an allocated variant node without a pick takes the first one.
  */
 
@@ -73,6 +73,60 @@ export function withVariantPicks(data: TreeData, allocated: Iterable<number>, ch
 /** {@link chosenVariantOption} for a node of `allocation`. */
 export function allocatedVariantOption(node: TreeNode, allocation: BuildAllocation | undefined): NodeOption | undefined {
   return chosenVariantOption(node, allocation?.variantChoices, !!allocation?.allocated.includes(node.skill));
+}
+
+/** Whether two nodes of the data are linked, in either direction. */
+function linked(data: TreeData, a: number, b: number): boolean {
+  return [[a, b], [b, a]].some(([from, to]) => data.nodes[from!]!.connections.some((conn) => conn.id === to));
+}
+
+/**
+ * The nodes that were variants and became the parent of a pick-one set, each with the pick it took unpicked: the first
+ * of its variant effects then. Pathfinder's Path Seeker (16433) until 1.0.0.4, its first effect the Sorceress's path
+ * (12795). The data it changed in no longer says which was first, so the old order is kept here.
+ */
+const FORMER_FIRST_PICK: Readonly<Record<number, number>> = { 16433: 12795 };
+
+/**
+ * An allocation saved against data where a node was a variant, read against data where that node became the parent of
+ * a pick-one set instead. Pathfinder's Path Seeker changed so in 1.0.0.5: its paths, once its variant effects, are now
+ * nodes of their own (`isMultipleChoiceOption`) linked to it, and a build allocates the path it takes. A pick stored for
+ * such a node is replaced by its path allocated, when the node is allocated and no other option of it is; the pick goes
+ * either way. Such a node allocated with no pick and no option took its first variant effect ({@link FORMER_FIRST_PICK}),
+ * which is allocated likewise. Picks of nodes that are still variants, or that the data cannot place, stay. Returns
+ * `allocation` itself when nothing changes.
+ */
+export function migrateVariantChoices<T extends Pick<BuildAllocation, 'allocated' | 'variantChoices'>>(data: TreeData, allocation: T): T {
+  const stored = Object.entries(allocation.variantChoices ?? {}).map(([node, pick]) => [Number(node), pick] as const);
+  const unpicked = Object.entries(FORMER_FIRST_PICK)
+    .map(([node, pick]) => [Number(node), pick] as const)
+    .filter(([node]) => allocation.allocated.includes(node) && !stored.some(([picked]) => picked === node));
+  const picks = [...stored, ...unpicked];
+  const moved = picks.filter(
+    ([node, pick]) =>
+      data.nodes[node]?.isMultipleChoice === true &&
+      data.nodes[pick]?.isMultipleChoiceOption === true &&
+      linked(data, node, pick),
+  );
+
+  if (moved.length === 0) {
+    return allocation;
+  }
+
+  const allocated = new Set(allocation.allocated);
+
+  for (const [node, pick] of moved) {
+    const taken = [...allocated].some((id) => id !== node && data.nodes[id]?.isMultipleChoiceOption && linked(data, node, id));
+
+    if (allocated.has(node) && !taken) {
+      allocated.add(pick);
+    }
+  }
+
+  const gone = new Set(moved.map(([node]) => node));
+  const variantChoices = Object.fromEntries(stored.filter(([node]) => !gone.has(node)));
+
+  return { ...allocation, allocated: [...allocated], variantChoices };
 }
 
 /**

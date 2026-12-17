@@ -7,6 +7,8 @@ import {
   buildTreeGraph,
   chooseVariant,
   chosenVariantOption,
+  migrateVariantChoices,
+  passivePointBonus,
   pruneAllocation,
   removalSet,
   toggleAllocation,
@@ -90,6 +92,10 @@ describe('alternateClassStarts', () => {
 
   it('opens nothing for a class the tree lacks', () => {
     expect(alternateClassStarts(pathfinderData(), [101], {})).toEqual([]);
+  });
+
+  it('opens the class start a path node of its own names, and skips an id the tree lacks', () => {
+    expect(alternateClassStarts(pathNodesData(), [12345, WARRIOR_PATH], undefined)).toEqual([10]);
   });
 });
 
@@ -231,5 +237,112 @@ describe('pruneAllocation', () => {
 
   it('drops them under the other pick', () => {
     expect(pruneAllocation(data, 0, rooted)).toEqual({ allocated: [101], weaponSets: {} });
+  });
+});
+
+/**
+ * Pathfinder as 1.0.0.5 has it: Path Seeker (101) is the parent of a pick-one set, its paths are nodes of their own
+ * linked to it, the Warrior's path linked into the main tree beside the Warrior's start (11). Lessons in War (102) is
+ * still a variant node.
+ */
+function pathNodesData(): TreeData {
+  const old = pathfinderData();
+  const asc = (skill: number, connections: number[], extra: Partial<TreeNode> = {}): TreeNode =>
+    node(skill, connections, { ascendancyName: 'Pathfinder', ...extra });
+  const seeker = { ...old.nodes[101]! };
+
+  delete seeker.options;
+  delete seeker.isMultipleChoiceVariant;
+
+  return {
+    ...old,
+    nodes: {
+      ...old.nodes,
+      101: { ...seeker, connections: [100, SORCERESS_PATH, WARRIOR_PATH].map((id) => ({ id })), isMultipleChoice: true },
+      102: asc(102, [], { isMultipleChoiceVariant: true, options: [{ id: 990, name: 'Redblade', icon: '', stats: [] }] }),
+      [SORCERESS_PATH]: asc(SORCERESS_PATH, [101], {
+        isMultipleChoiceOption: true,
+        stats: ["Can Allocate Passive Skills from the Sorceress's starting point"],
+      }),
+      [WARRIOR_PATH]: asc(WARRIOR_PATH, [11], {
+        isMultipleChoiceOption: true,
+        stats: ["Can Allocate Passive Skills from the Warrior's starting point", 'Grants 4 Passive Skill Points'],
+      }),
+    },
+  };
+}
+
+describe('migrateVariantChoices', () => {
+  const data = pathNodesData();
+
+  it('allocates the path a saved pick of Path Seeker named, in place of the pick', () => {
+    const saved = { allocated: [101, 11, 12], weaponSets: {}, variantChoices: { 101: WARRIOR_PATH, 102: 990 } };
+    const next = migrateVariantChoices(data, saved);
+
+    expect(next).toEqual({ allocated: [101, 11, 12, WARRIOR_PATH], weaponSets: {}, variantChoices: { 102: 990 } });
+    expect(passivePointBonus(data, next.allocated, next.variantChoices)).toBe(4);
+  });
+
+  it('keeps the main-tree nodes the path roots, which the old pick no longer does', () => {
+    const saved = { allocated: [101, 11, 12], weaponSets: {}, variantChoices: { 101: WARRIOR_PATH } };
+
+    expect(pruneAllocation(data, 0, saved).allocated).toEqual([101]);
+    expect(pruneAllocation(data, 0, migrateVariantChoices(data, saved)).allocated.sort((a, b) => a - b)).toEqual([11, 12, 101, WARRIOR_PATH]);
+  });
+
+  it('drops the pick of an unallocated Path Seeker, and keeps a path already allocated', () => {
+    expect(migrateVariantChoices(data, { allocated: [1], variantChoices: { 101: WARRIOR_PATH } })).toEqual({ allocated: [1], variantChoices: {} });
+    expect(migrateVariantChoices(data, { allocated: [101, SORCERESS_PATH, 999], variantChoices: { 101: WARRIOR_PATH } })).toEqual({
+      allocated: [101, SORCERESS_PATH, 999],
+      variantChoices: {},
+    });
+  });
+
+  it('changes nothing it cannot place: no picks, a variant node, an unknown or unlinked pick', () => {
+    const cases = [
+      { allocated: [101] },
+      { allocated: [102], variantChoices: { 102: 990 } },
+      { allocated: [101], variantChoices: { 101: 12345, 555: WARRIOR_PATH } },
+      { allocated: [1], variantChoices: { 1: WARRIOR_PATH } },
+    ];
+
+    for (const saved of cases) {
+      expect(migrateVariantChoices(data, saved)).toBe(saved);
+    }
+
+    // Linked from the option's side alone counts; linked from neither side does not.
+    const fromOption = { ...data, nodes: { ...data.nodes, 101: { ...data.nodes[101]!, connections: [{ id: 100 }] } } };
+    const unlinked = { ...fromOption, nodes: { ...fromOption.nodes, [SORCERESS_PATH]: { ...data.nodes[SORCERESS_PATH]!, connections: [] } } };
+    const saved = { allocated: [101], variantChoices: { 101: SORCERESS_PATH } };
+
+    expect(migrateVariantChoices(fromOption, saved).allocated).toEqual([101, SORCERESS_PATH]);
+    expect(migrateVariantChoices(unlinked, saved)).toBe(saved);
+  });
+});
+
+describe('migrateVariantChoices on a Path Seeker saved without a pick', () => {
+  // The ids of the game's data: Path Seeker 16433, the Sorceress's path 12795 (its first effect until 1.0.0.4), the Warrior's 57253.
+  const asc = (skill: number, connections: number[], extra: Partial<TreeNode> = {}): TreeNode =>
+    node(skill, connections, { ascendancyName: 'Pathfinder', ...extra });
+  const data: TreeData = {
+    ...pathfinderData(),
+    nodes: {
+      16433: asc(16433, [12795, 57253], { isMultipleChoice: true }),
+      12795: asc(12795, [16433], { isMultipleChoiceOption: true }),
+      57253: asc(57253, [16433], { isMultipleChoiceOption: true }),
+    },
+  };
+
+  it('allocates the path it took then, the first', () => {
+    expect(migrateVariantChoices(data, { allocated: [16433] })).toEqual({ allocated: [16433, 12795], variantChoices: {} });
+  });
+
+  it('takes the stored pick over the first, and leaves a build without Path Seeker or with its path as it is', () => {
+    expect(migrateVariantChoices(data, { allocated: [16433], variantChoices: { 16433: 57253 } }).allocated).toEqual([16433, 57253]);
+
+    const without = { allocated: [] };
+
+    expect(migrateVariantChoices(data, without)).toBe(without);
+    expect(migrateVariantChoices(data, { allocated: [16433, 57253] })).toEqual({ allocated: [16433, 57253], variantChoices: {} });
   });
 });

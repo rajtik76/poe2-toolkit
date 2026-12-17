@@ -190,7 +190,7 @@ interface TreeNode {
   noRadius?: boolean;              // hidden special socket (Sinister sockets)
   isMultipleChoice?: boolean;      // parent of a pick-one set: at most one linked option is allocated
   isMultipleChoiceOption?: boolean; // one pick of such a set; costs no ascendancy point
-  isMultipleChoiceVariant?: boolean; // one node whose effect is picked among its `options` (Path Seeker)
+  isMultipleChoiceVariant?: boolean; // one node whose effect is picked among its `options` (Infernal Covenant)
   isFreeAllocate?: boolean;        // costs no passive point
   containJewelSocket?: boolean;    // holds a jewel socket, so it is always basic (shared by every weapon set)
   applyToArmour?: boolean;         // its stats apply to the equipped body armour (Smith of Kitava)
@@ -302,7 +302,7 @@ interface BuildAllocation {
 ```
 
 `variantChoices` holds the picks of 1.0's variant nodes (`isMultipleChoiceVariant`:
-Pathfinder's "Path Seeker", Infernal Covenant, ...), whose `options` list the
+Infernal Covenant, Lessons in War, ...), whose `options` list the
 picks in game order. As in PoB, an allocated variant node without an entry takes
 its first option; `chosenVariantOption` / `allocatedVariantOption` resolve which
 one shows, and `buildScene` draws its icon. Some nodes unlock on a pick rather
@@ -312,6 +312,39 @@ for unlock constraints (`withVariantPicks`), and picking another one, or
 removing the variant node, drops what the old pick unlocked. The simple
 `toggleAllocation` and `removalSet` take the picks as an optional last
 argument.
+
+Pathfinder's Path Seeker was such a node until 1.0.0.5. Since then its two
+paths are nodes of their own (`isMultipleChoiceOption`, linked to Path Seeker
+and into the main tree beside the Warrior's and the Sorceress's start), and a
+build allocates the path it takes like any ascendancy node. A build saved
+before holds the path as a pick, `variantChoices: { 16433: 57253 }`;
+`migrateVariantChoices` reads it as the path allocated, so the main-tree nodes
+the path roots stay connected and its 4 points count:
+
+```ts
+import { readFileSync } from 'node:fs';
+import { migrateVariantChoices, pruneAllocation } from '@poe2-toolkit/tree-core';
+import { normalizeGggTree } from '@poe2-toolkit/tree-core/ggg';
+
+// tree-extractor's data.json of patch 1.0.0.5 or later.
+const data = normalizeGggTree(JSON.parse(readFileSync('./public/data.json', 'utf8')), '1_0');
+
+// A Pathfinder build saved on 1.0.0.4: Path Seeker (16433) with the Warrior's path (57253) picked,
+// and Melee Damage (3936) beside the Warrior's start.
+const saved = { allocated: [12183, 16433, 3936], weaponSets: {}, variantChoices: { 16433: 57253 } };
+
+const build = migrateVariantChoices(data, saved);
+console.log(build); // { allocated: [12183, 16433, 3936, 57253], weaponSets: {}, variantChoices: {} }
+
+// The Ranger's start is 50459. Melee Damage stays: the path roots it at the Warrior's start.
+console.log(pruneAllocation(data, 50459, build).allocated.includes(3936)); // true
+```
+
+The pick goes either way; the path is allocated only when Path Seeker is and
+no other path of it is. A build that allocated Path Seeker without a pick took
+the first path then, the Sorceress's, and gets it the same way. Picks of nodes that are still variants stay, and a
+build that needs nothing comes back as the same object, so it is safe to run on
+every build a planner loads.
 
 `attributeChoices` lets a generic `+attribute` node render its chosen Str/Dex/Int
 icon and stat instead of the generic "any". `jewels` is display-only metadata
@@ -391,10 +424,11 @@ The model follows Path of Building's `PassiveSpec`, rule for rule, and
   a weapon-set node through basic nodes and its own set. An ascendancy node
   reaches its ascendancy's start. An allocated ascendancy node that opens
   another class's start ("Can Allocate Passive Skills from the Warrior's
-  starting point", the picked variant of 1.0's Path Seeker) makes that start a
-  root for the main tree too, as PoB's `AlternateClassStart`; so does one that
-  links into the main tree (0.5's Path of the Warrior). Picking another path
-  with `chooseVariant` prunes what the old one rooted. Free nodes
+  starting point", a Pathfinder path) makes that start a root for the main
+  tree too, as PoB's `AlternateClassStart`; so does one that links into the
+  main tree (the paths of 0.5 and of 1.0.0.5 on). Taking another path prunes
+  what the old one rooted, as does picking another variant with
+  `chooseVariant`. Free nodes
   (`isFreeAllocate`) always count as connected.
 - **Pruned:** after every change, every allocated node that is not connected
   goes, as PoB does. A stale import is cleaned on the first click, even one that

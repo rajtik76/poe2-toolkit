@@ -88,6 +88,7 @@ export {
   effectivePick,
   effectiveStatLines,
   effectiveStats,
+  migrateVariantChoices,
   withVariantPicks,
 } from './scene/variants.js';
 export type { VariantChoices } from './scene/variants.js';

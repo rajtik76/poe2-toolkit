@@ -4,6 +4,19 @@ All notable changes to `@poe2-toolkit/tree-core` are documented here. Format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [3.7.0] - 2026-12-17
+
+### Added
+
+- `migrateVariantChoices`: a build saved with Pathfinder's path as Path
+  Seeker's variant pick (`variantChoices: { 16433: 57253 }`) read as the path
+  allocated. Patch 1.0.0.5 made the paths nodes of their own
+  (`isMultipleChoiceOption`), linked to Path Seeker and into the main tree; the
+  old pick no longer rooted the main-tree nodes beside the Warrior's or the
+  Sorceress's start, nor granted the path's 4 points. A build that allocated Path
+  Seeker without a pick took the first path then, the Sorceress's, and gets it
+  the same way.
+
 ## [3.6.2] - 2026-12-16
 
 ### Fixed

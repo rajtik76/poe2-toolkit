@@ -83,7 +83,7 @@ export interface TreeNode {
   isMultipleChoice?: boolean;
   /** One pick of a {@link TreeNode.isMultipleChoice} parent; costs no ascendancy point. */
   isMultipleChoiceOption?: boolean;
-  /** 1.0: one node whose effect is picked among its {@link TreeNode.options} (Pathfinder's "Path Seeker"). */
+  /** 1.0: one node whose effect is picked among its {@link TreeNode.options} (Infernal Covenant). */
   isMultipleChoiceVariant?: boolean;
   /** Costs no passive point. */
   isFreeAllocate?: boolean;

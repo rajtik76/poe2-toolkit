@@ -12,8 +12,10 @@ import {
   allocationPath,
   ascendancyOutcome,
   buildTreeGraph,
-  chooseVariant,
   clearAscendancyAllocation,
+  migrateVariantChoices,
+  passivePointBonus,
+  pruneAllocation,
   pointUsage,
   toggleAllocationInMode,
   toggleAscendancyAllocation,
@@ -187,20 +189,38 @@ describe.runIf(treeDataAvailable())('allocation matches Path of Building', () =>
     });
   });
 
-  describe("Pathfinder's paths (PoB headless, 1_0)", () => {
+  // PoB's 1_0 tree has the paths as Path Seeker's variant effects; since 1.0.0.5 the game's data has them as nodes of
+  // their own (`isMultipleChoiceOption`), allocated like any ascendancy node. The outcome PoB gave stays the expectation.
+  describe("Pathfinder's paths (PoB headless on 1_0 then; the paths are nodes since 1.0.0.5)", () => {
     const SEEKER = 16433;
     const SORCERESS_PATH = 12795;
     const WARRIOR_PATH = 57253;
 
     it("roots main-tree nodes at the picked path's class start and drops them when the pick changes", () => {
-      let state = asc(RANGER, 'Pathfinder', empty, SEEKER); // PoB picks the first path, the Sorceress's
+      let state = asc(RANGER, 'Pathfinder', empty, SEEKER);
       expect(modes(state)).toEqual(['12183:0', '16433:0']); // PoB also lists the ascendancy start, 1583
-      state = chooseVariant(data, state, SEEKER, WARRIOR_PATH, RANGER);
+      state = asc(RANGER, 'Pathfinder', state, WARRIOR_PATH);
       state = alloc(RANGER, state, 3936, 0); // Melee Damage, next to the Warrior's start
-      expect(modes(state)).toEqual(['3936:0', '12183:0', '16433:0']);
-      state = chooseVariant(data, state, SEEKER, SORCERESS_PATH, RANGER);
-      expect(modes(state)).toEqual(['12183:0', '16433:0']);
-      expect(state.variantChoices).toEqual({ [SEEKER]: SORCERESS_PATH });
+      expect(modes(state)).toEqual(['3936:0', '12183:0', '16433:0', '57253:0']);
+      expect(passivePointBonus(data, state.allocated)).toBe(5); // the path's 4 and Passive Points' 1
+      state = asc(RANGER, 'Pathfinder', state, SORCERESS_PATH);
+      expect(modes(state)).toEqual(['12183:0', '12795:0', '16433:0']);
+    });
+
+    it('reads a build saved with the path as a variant pick as the path allocated', () => {
+      const saved: State = { allocated: [12183, SEEKER, 3936], weaponSets: {}, variantChoices: { [SEEKER]: WARRIOR_PATH } };
+      const migrated = migrateVariantChoices(data, saved);
+
+      expect(modes(migrated)).toEqual(['3936:0', '12183:0', '16433:0', '57253:0']);
+      expect(modes(pruneAllocation(data, RANGER, migrated))).toEqual(modes(migrated));
+    });
+
+    it("reads one saved with Path Seeker unpicked as the path it took then, the Sorceress's", () => {
+      const saved: State = { allocated: [12183, SEEKER, 4739], weaponSets: {} }; // Spell Damage, beside the Sorceress's start
+      const migrated = migrateVariantChoices(data, saved);
+
+      expect(modes(migrated)).toEqual(['4739:0', '12183:0', '12795:0', '16433:0']);
+      expect(modes(pruneAllocation(data, RANGER, migrated))).toEqual(modes(migrated));
     });
   });
 
