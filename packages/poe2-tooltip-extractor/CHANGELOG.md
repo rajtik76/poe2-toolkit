@@ -6,6 +6,13 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `art.pin.pin4k` and `close4k` (#63): the pin's and the cross's 4K
+  sprites (`Common/4K/FourButtonPinFlat`, `FourButtonCloseFlat`), outlined,
+  as GGG's web tree draws them; decoded with the rest. Needs
+  `@poe2-toolkit/tooltip-core` ^0.7.0.
+
 ### Fixed
 
 - README and DATA.md: `ClientStrings2` among the tables the extractor

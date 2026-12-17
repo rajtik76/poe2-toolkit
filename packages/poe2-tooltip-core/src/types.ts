@@ -83,6 +83,9 @@ export interface TooltipArt {
     pin: string;
     close: string;
     background: string;
+    /** The pin's and the cross's 4K sprites, drawn outlined: what GGG's own web tree draws. */
+    pin4k?: string;
+    close4k?: string;
   };
 }
 

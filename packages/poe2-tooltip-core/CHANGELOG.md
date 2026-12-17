@@ -8,6 +8,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `TooltipData.art.pin.pin4k` and `close4k` (#63): the pin's and the cross's
+  4K sprites, which tooltip-extractor gives and tooltip-react draws.
 - `itemInstanceInput(data, item)` (#63): the item input of an item as
   `@poe2-toolkit/item-core` holds it (`ItemInstance`): its base, a unique by
   its base, its rarity, quality, corruption, implicits at their rolls,

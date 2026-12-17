@@ -109,7 +109,9 @@ The pin button in a tooltip's corner, as GGG's web tree draws it:
 ```
 Art/2DArt/UIImages/Common/FourButtonPinFlat     the pin
 Art/2DArt/UIImages/Common/FourButtonCloseFlat   the cross, once pinned
-Art/2DArt/UIImages/Common/FourButtonPinFlatBg   the square under either
+Art/2DArt/UIImages/Common/FourButtonPinFlatBg   the square under either, its frame a line on its left and bottom
+Art/2DArt/UIImages/Common/4K/FourButtonPinFlat  the pin at 4K, outlined: what GGG's web tree draws
+Art/2DArt/UIImages/Common/4K/FourButtonCloseFlat  the cross at 4K, outlined
 ```
 
 A gem's tooltip, the set Path of Building's gem tooltip draws and gem-extractor

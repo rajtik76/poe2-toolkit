@@ -42,7 +42,7 @@
   },
   "dependencies": {
     "@poe2-toolkit/ggpk": "^1.9.0",
-    "@poe2-toolkit/tooltip-core": "^0.6.0"
+    "@poe2-toolkit/tooltip-core": "^0.7.0"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

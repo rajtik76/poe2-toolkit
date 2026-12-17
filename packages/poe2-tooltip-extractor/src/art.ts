@@ -68,6 +68,9 @@ export const TOOLTIP_ART: TooltipArt = {
     pin: `${COMMON}/FourButtonPinFlat`,
     close: `${COMMON}/FourButtonCloseFlat`,
     background: `${COMMON}/FourButtonPinFlatBg`,
+    // Outlined, crisper drawn small: GGG's web tree draws these. The background has no 4K sprite.
+    pin4k: `${COMMON}/4K/FourButtonPinFlat`,
+    close4k: `${COMMON}/4K/FourButtonCloseFlat`,
   },
 };
 
@@ -144,6 +147,8 @@ export async function buildTooltipIcons(
     art.pin.pin,
     art.pin.close,
     art.pin.background,
+    art.pin.pin4k!,
+    art.pin.close4k!,
     ...Object.values(frames).flatMap((frame) => [frame.header, frame.headerDouble, frame.separator].flatMap(spriteNames)),
   ];
   const [sprites, items, boxes] = await Promise.all([

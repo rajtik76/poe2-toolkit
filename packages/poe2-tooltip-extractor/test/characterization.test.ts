@@ -54,9 +54,19 @@ describe.skipIf(!available())('tooltips 1:1 against the golden', () => {
   it('reproduces the colours, keywords, art and anointment items exactly', () => {
     // The gem art, the game texts, the inline images and the item frames are newer than the golden data: compared on
     // their own below.
-    const older = (data: TooltipData): object => ({ ...data, strings: undefined, images: undefined, frames: undefined, art: { ...data.art, gem: undefined } });
+    const older = (data: TooltipData): object => ({
+      ...data,
+      strings: undefined,
+      images: undefined,
+      frames: undefined,
+      art: { ...data.art, gem: undefined, pin: { ...data.art.pin, pin4k: undefined, close4k: undefined } },
+    });
 
     expect(older(built)).toEqual(older(golden));
+  });
+
+  it("names the pin's and the cross's 4K sprites, which GGG's web tree draws", () => {
+    expect(built.art.pin).toMatchObject({ pin4k: 'Art/2DArt/UIImages/Common/4K/FourButtonPinFlat', close4k: 'Art/2DArt/UIImages/Common/4K/FourButtonCloseFlat' });
   });
 
   it("reads the game's inline images, the support context marks among them, and decodes every one", async () => {
