@@ -55,7 +55,8 @@ const TABLES: Record<string, TableRow[]> = {
   // A class's category gives its label: linked (Two Hand Sword), plain (Helmet), empty (Jewel), past the table (One
   // Hand Sword) or none (the rest).
   ItemClasses: [
-    { Id: 'Two Hand Sword', ItemClassCategory: 0 }, { Id: 'One Hand Sword', ItemClassCategory: 9 },
+    // Flags by the enum's index: WEAPON, MELEE; 99 is past the enum and dropped.
+    { Id: 'Two Hand Sword', ItemClassCategory: 0, ItemClassFlags: [2, 0, 99] }, { Id: 'One Hand Sword', ItemClassCategory: 9 },
     { Id: 'Jewel', ItemClassCategory: 2 }, { Id: 'Helmet', ItemClassCategory: 1 },
     { Id: 'Shield' }, { Id: 'Focus' }, { Id: 'Buckler' }, { Id: 'Bow' }, { Id: 'Crossbow' }, { Id: 'Sceptre' },
     { Id: 'Active Skill Gem' },
@@ -177,6 +178,7 @@ describe('buildItems', () => {
       inventoryType: 'Weapon',
       rarities: ['normal', 'magic', 'rare', 'unique'],
       maxQuality: 20,
+      classFlags: ['MELEE', 'WEAPON'],
       width: 2,
       height: 4,
       implicits: ['TwoHandSwordImplicit2', 'TwoHandSwordImplicit1'],
@@ -200,7 +202,7 @@ describe('buildItems', () => {
   it('gives a base without a template none of it: no sockets, slot, rarity or quality, its size unknown', async () => {
     const items = await buildItems(fakeSource());
 
-    expect(items['Viper Cap']).toMatchObject({ maxSockets: 0, inventoryType: null, rarities: [], maxQuality: 0, width: null, height: null });
+    expect(items['Viper Cap']).toMatchObject({ maxSockets: 0, inventoryType: null, rarities: [], maxQuality: 0, classFlags: [], width: null, height: null });
   });
 
   it('gives a gear base the gear category of its class, in the uniques\' vocabulary, and anything else none', async () => {
@@ -426,6 +428,7 @@ describe('buildItems - uniques', () => {
       inventoryType: null,
       rarities: null,
       maxQuality: null,
+      classFlags: null,
       width: null,
       height: null,
       implicits: [],

@@ -40,6 +40,7 @@ function withoutNewer(item: ItemData[string]): object {
   delete older.inventoryType;
   delete older.rarities;
   delete older.maxQuality;
+  delete older.classFlags;
   delete older.width;
   delete older.height;
 
@@ -174,6 +175,14 @@ describe.skipIf(!available())('items 1:1 against the deployed golden', () => {
       [0, 'Belt', 'normal/magic/rare/unique', 0, '2x1'],
       [0, 'Flask', 'normal/magic/unique', 20, '1x2'],
       [0, 'Flask', 'normal/magic/unique', 20, '1x1'],
+    ]);
+    // The flags of a class: a crossbow is a martial weapon, a wand and a staff are not, a shield is armour in the off hand.
+    expect(['Makeshift Crossbow', 'Withered Wand', 'Ashen Staff', 'Wooden Buckler', 'Iron Ring'].map((name) => built[name]?.classFlags)).toEqual([
+      ['WEAPON'],
+      ['ONE_HAND'],
+      [],
+      ['OFF_HAND', 'ARMOUR'],
+      ['JEWELLERY'],
     ]);
     // Every piece of gear goes in a slot; a unique has no template to say so.
     expect(Object.values(built).filter((item) => item.rarity === 'normal' && item.gearCategory !== null && item.inventoryType === null)).toEqual([]);

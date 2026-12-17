@@ -4,7 +4,8 @@
  * (e.g. `Body Armour`) instead of a base type. Icons stay raw DDS paths (decoded by {@link buildItemIcons}).
  */
 
-import type { GgpkSource } from '@poe2-toolkit/ggpk';
+import { itemClassFlag } from '@poe2-toolkit/ggpk';
+import type { GgpkSource, ItemClassFlag } from '@poe2-toolkit/ggpk';
 
 import { buildFlasks } from './buildFlasks.js';
 import type { ItemFlask } from './buildFlasks.js';
@@ -94,6 +95,13 @@ export interface Item {
   rarities: ItemRarity[] | null;
   /** The most quality the base takes, its template's `Quality { max_quality }`; `0` without one. `null` on a unique. */
   maxQuality: number | null;
+  /**
+   * What the base's item class is, its `ItemClasses.ItemClassFlags` by the names of the schema's `ItemClassFlags` enum:
+   * `WEAPON` (a martial weapon: a bow, a sword, a crossbow; no wand, staff or sceptre), `ONE_HAND`, `MELEE`, `OFF_HAND`,
+   * `FLASK`, `ARMOUR`, `JEWELLERY`, `CURRENCY`. A rune's slot that names a flag (rune-extractor's `slotFlags`) applies to
+   * the classes that have it. Empty for a class without flags, `null` on a unique.
+   */
+  classFlags: ItemClassFlag[] | null;
   /** The base's size in inventory cells (`BaseItemTypes.Width`, `Height`). `null` on a unique. */
   width: number | null;
   height: number | null;
@@ -258,7 +266,7 @@ interface BaseItemTypeRow {
   Tags?: number[];
 }
 
-interface ItemClassRow { Id?: string; ItemClassCategory?: number | null }
+interface ItemClassRow { Id?: string; ItemClassCategory?: number | null; ItemClassFlags?: number[] }
 interface ItemClassCategoryRow { Text?: string }
 interface ModRow { Id?: string; ModType?: number | null; Tags?: number[] }
 interface ModTypeRow { Name?: string }
@@ -486,6 +494,7 @@ export async function buildItems(source: GgpkSource): Promise<ItemData> {
       inventoryType: template.inventoryType,
       rarities: template.rarities,
       maxQuality: template.maxQuality,
+      classFlags: (itemClass?.ItemClassFlags ?? []).flatMap((flag) => itemClassFlag(flag) ?? []),
       width: base.Width ?? null,
       height: base.Height ?? null,
       implicits: implicitsOf(base, classId, Mods, ModType),
@@ -565,6 +574,7 @@ async function addUniques(
       inventoryType: null,
       rarities: null,
       maxQuality: null,
+      classFlags: null,
       width: null,
       height: null,
       implicits: [],

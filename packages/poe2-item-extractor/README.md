@@ -100,6 +100,7 @@ Each value is an `Item`. A normal base and a unique:
   "inventoryType": "BodyArmour",
   "rarities": ["normal", "magic", "rare", "unique"],
   "maxQuality": 20,
+  "classFlags": ["ARMOUR"],
   "width": 2,
   "height": 3,
   "implicits": []
@@ -127,6 +128,7 @@ Each value is an `Item`. A normal base and a unique:
   "inventoryType": null,
   "rarities": null,
   "maxQuality": null,
+  "classFlags": null,
   "width": null,
   "height": null,
   "implicits": []
@@ -228,6 +230,14 @@ Every field is present on every entry, but which ones carry a value follows from
 - **`maxQuality` is the most quality the base takes**, its template's
   `Quality { max_quality }`: 20 on weapons, armour, flasks and gems, `0` on rings,
   amulets, belts and quivers, which have no `Quality` at all. `null` on a unique.
+- **`classFlags` are what the base's item class is**, its
+  `ItemClasses.ItemClassFlags` by the names of the schema's enum (`ggpk`'s
+  `ITEM_CLASS_FLAGS`): `WEAPON` (a martial weapon: bows, swords, crossbows,
+  spears; not a wand, a staff or a sceptre), `ONE_HAND`, `MELEE`, `OFF_HAND`,
+  `FLASK`, `ARMOUR` (helmets, body armours, gloves, boots, shields, foci),
+  `JEWELLERY`, `CURRENCY`. A rune's slot that names a flag (rune-extractor's
+  `slotFlags`: "Martial Weapon", "Armour") applies to the classes that have it.
+  Empty for a class without flags, `null` on a unique.
 - **`width` and `height` are the base's size in inventory cells**
   (`BaseItemTypes.Width`, `Height`): a body armour 2x3, a crossbow 2x4. `null` on a
   unique.

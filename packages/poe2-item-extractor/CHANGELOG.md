@@ -16,13 +16,17 @@ versions follow [Semantic Versioning](https://semver.org/).
   `Ring`, `Flask`, ...); `Item.rarities`, the rarities it can have (no rare
   flask or charm); `Item.maxQuality` (none on rings, amulets and belts). All
   four `null` on a unique.
+- `Item.classFlags`: the base's `ItemClasses.ItemClassFlags` by name
+  (`WEAPON` for a martial weapon, `ARMOUR`, `OFF_HAND`, ...), which says with
+  rune-extractor's `slotFlags` which runes go in it. `null` on a unique.
 - `Item.width` and `Item.height`: the base's size in inventory cells
   (`BaseItemTypes.Width`, `Height`). `null` on a unique.
 - `parseItemTemplate`, `loadItemTemplate`, `templatePath`, `ITEM_RARITIES` and
   the types `ItemTemplate`, `ItemTemplateFile`, `ItemRarity`: reading a template
   chain.
-- `GGPK_COLUMNS`: `BaseItemTypes.InheritsFrom`, `Width`, `Height` and
-  `Mods.Tags`.
+- `GGPK_COLUMNS`: `BaseItemTypes.InheritsFrom`, `Width`, `Height`,
+  `ItemClasses.ItemClassFlags` and `Mods.Tags`. Needs `@poe2-toolkit/ggpk`
+  ^1.12.0.
 
 ### Fixed
 

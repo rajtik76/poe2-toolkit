@@ -124,7 +124,12 @@ apart.
 `ItemClasses.Id` is the class: `Body Armour`, `One Hand Sword`, `Two Hand Mace`,
 `Warstaff`, `Sceptre`, `TowerShield`, `Buckler`, `LifeFlask`, `UtilityFlask`,
 and so on. Other columns (`Name`, `ItemClassCategory`) are plural display names
-and a category row. The extractor reads `ItemClassCategory`: a row of
+and a category row. `ItemClassFlags` lists the class's flags by the index of
+the schema's `ItemClassFlags` enum (`WEAPON`, `ONE_HAND`, `MELEE`, `OFF_HAND`,
+`FLASK`, `ARMOUR`, `JEWELLERY`, `CURRENCY`): a crossbow `[0]` (`WEAPON`), a
+wand `[1]` (`ONE_HAND`, no `WEAPON`: it is no martial weapon), a buckler
+`[3, 5]`. The extractor reads them into `classFlags`; a rune's slot that names
+no class takes the classes with its flag (rune-extractor's DATA.md). The extractor reads `ItemClassCategory`: a row of
 `ItemClassCategories`, whose `Text` is the singular name the item tooltip
 shows, with a keyword link where the game has one (`[Quarterstaff]`,
 `[Mace|One Hand Mace]`, plain `Body Armour`). It ignores `Name`. Many rows are leftovers
@@ -184,8 +189,7 @@ rows. The level an item grants it at is in no table. A shield's, a buckler's,
 a sword's, a spear's and a trap's skill ("Grants Skill: Raise Shield") is an
 implicit mod without stats (`BaseItemTypes.Implicit_Mods`), linked to its
 skill by `CharacterSkillDisplayMods` (`Mod` -> `Mods`, `SkillGem` -> `SkillGems`,
-`OffHandOnly`). dat-schema leaves `Mod` and `OffHandOnly` unnamed until
-poe-tool-dev/dat-schema#272; `@poe2-toolkit/ggpk` names them meanwhile. Seven
+`OffHandOnly`, which dat-schema names since poe-tool-dev/dat-schema#272). Seven
 rows on patch 1.0.0.3.3: Raise Shield (shields), Parry (bucklers; one hand
 swords and the parrying dagger off hand only; two longswords), Spear Throw
 (spears) and Shrapnel Trap (traps, which have an `ItemInherentSkills` skill

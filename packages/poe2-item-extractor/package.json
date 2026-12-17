@@ -41,7 +41,7 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@poe2-toolkit/ggpk": "^1.11.0"
+    "@poe2-toolkit/ggpk": "^1.12.0"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
