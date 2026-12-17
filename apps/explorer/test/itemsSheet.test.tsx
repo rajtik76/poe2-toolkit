@@ -125,12 +125,14 @@ describe('making an item', () => {
   it("makes the pick item-core's item: the base's sockets holding the augments picked, none for what takes no mods", async () => {
     const data = await source();
 
-    expect(itemInstanceOf(data, pickOf({ item: 'Crest Shield', rarity: 'rare', quality: 20, sockets: ['Desert Rune', 'Gone', 'More'] }))).toEqual({
+    // Before the augments load, the sockets are there, empty; then those that go in are put in, the rest left out.
+    expect(itemInstanceOf(data, pickOf({ item: 'Crest Shield', rarity: 'rare', quality: 50, sockets: ['Desert Rune', 'Gone', 'More'] }))).toEqual({
       base: 'Crest Shield',
       rarity: 'rare',
       quality: 20,
-      sockets: ['Desert Rune', 'Gone'],
+      sockets: [null, null],
     });
+    expect(itemInstanceOf(data, pickOf({ item: 'Crest Shield', sockets: ['Desert Rune', 'Gone', 'More'] }), runesJson())?.sockets).toEqual(['Desert Rune', null]);
     expect(itemInstanceOf(data, pickOf({ item: 'Heavy Belt' }))?.sockets).toEqual([]);
     expect([itemInstanceOf(data, pickOf({ item: "Meginord's Girdle" })), itemInstanceOf(data, pickOf({ item: 'Gone' })), itemInstanceOf(data, NO_ITEM)]).toEqual([null, null, null]);
   });
@@ -443,10 +445,10 @@ describe('Items sheet', () => {
     expect(window.location.search).toBe('?sheet=items');
   });
 
-  it('keeps a name a link puts in a socket among the options, and waits for the augments before offering any', async () => {
-    const linked = await open('&item=Crest%20Shield&socket=Odd%20Rune');
+  it("leaves empty a socket a link names an augment for that does not go there, and waits for the augments before offering any", async () => {
+    const linked = await open('&item=Crest%20Shield&socket=Odd%20Rune&socket=Desert%20Rune');
 
-    expect([...linked.querySelectorAll('.item-sockets select:first-child option')].map((option) => option.textContent)).toEqual(['Socket 1: empty', 'Odd Rune', 'Desert Rune']);
+    expect([...linked.querySelectorAll<HTMLSelectElement>('.item-sockets select')].map((select) => select.value)).toEqual(['', 'Desert Rune']);
 
     const files = served();
 

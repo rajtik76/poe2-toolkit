@@ -1,3 +1,4 @@
+import { socket, unsocket } from '@poe2-toolkit/item-core';
 import type { ItemInstance } from '@poe2-toolkit/item-core';
 import type { Item } from '@poe2-toolkit/item-extractor';
 import type { RuneData } from '@poe2-toolkit/rune-extractor';
@@ -111,15 +112,17 @@ export function ItemCrafter({ source, item, pick, instance, runes, onChange, onR
             ) : (
               <div className="item-sockets" role="group" aria-labelledby={id}>
                 {instance.sockets.map((held, at) => {
-                  // What goes in by item-core's rules, and what the socket holds now, a name from a link included.
-                  const options = [...new Set([...(held === null ? [] : [held]), ...socketOptions(source, runes, instance, at)])];
+                  // What goes in by item-core's rules: what the socket holds now is among them.
+                  const options = socketOptions(source, runes, instance, at);
+                  const put = (value: string) =>
+                    value === NONE ? unsocket(instance, at) : socket({ items: source.items, augments: runes }, instance, at, value);
 
                   return (
                     <Select
                       key={at}
                       value={held ?? NONE}
                       options={[{ value: NONE, label: `Socket ${at + 1}: empty` }, ...options.map((name) => ({ value: name, label: name }))]}
-                      onChange={(value) => onChange({ ...pick, sockets: instance.sockets.map((other, i) => (i === at ? value || null : other)) })}
+                      onChange={(value) => onChange({ ...pick, sockets: [...put(value).sockets] })}
                       labelledBy={id}
                     />
                   );

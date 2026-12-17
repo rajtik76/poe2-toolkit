@@ -77,7 +77,7 @@ export function ItemsScreen({ source, tooltips, base, initialPick, onPick, gems,
   const item = pick.item !== null && Object.hasOwn(source.items, pick.item) ? source.items[pick.item]! : null;
   const shown = useMemo(() => (pin.frozen ? { ...pick, advanced: true } : pick), [pick, pin.frozen]);
   const augments = runes.source?.runes ?? null;
-  const instance = useMemo(() => itemInstanceOf(source, pick), [source, pick]);
+  const instance = useMemo(() => itemInstanceOf(source, pick, augments), [source, pick, augments]);
   const input = useMemo(() => itemInput(source, shown, augments), [source, shown, augments]);
   const artUrl = useMemo(
     () => itemTooltipArtUrl(`${base}/items`, `${base}/tooltips`, item === null ? [] : item.grantedSkills.map((skill) => skill.icon)),

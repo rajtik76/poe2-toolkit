@@ -1,5 +1,5 @@
 import { pickStatDescriptions, statIndexOf } from '@poe2-toolkit/ggpk/stat-descriptions';
-import { newItem, socketedAugments, socketProblem, withSockets } from '@poe2-toolkit/item-core';
+import { newItem, socketedAugments, socketProblem, withAugments, withQuality } from '@poe2-toolkit/item-core';
 import type { ItemInstance } from '@poe2-toolkit/item-core';
 import type { Item } from '@poe2-toolkit/item-extractor';
 import type { Mod } from '@poe2-toolkit/mod-extractor';
@@ -32,19 +32,21 @@ export function qualityOf(item: Item): number {
 }
 
 /**
- * The pick as item-core's item: a base of gear, as many sockets as the base rolls (`newItem`), holding the augments the
- * pick names, by socket. Null for no pick, a name the data lacks and what takes no mods (a unique: its base is unknown).
+ * The pick as item-core's item: a base of gear with as many sockets as the base rolls (`newItem`), the quality it takes
+ * (`withQuality`) and, once the augments load, those the pick names where the game's rules let them in (`withAugments`).
+ * Null for no pick, a name the data lacks and what takes no mods (a unique: its base is unknown).
  */
-export function itemInstanceOf(source: ItemSource, pick: ItemsPick): ItemInstance | null {
+export function itemInstanceOf(source: ItemSource, pick: ItemsPick, runes: RuneData | null = null): ItemInstance | null {
   const item = pick.item !== null && Object.hasOwn(source.items, pick.item) ? source.items[pick.item]! : null;
 
   if (item === null || !craftable(item)) {
     return null;
   }
 
-  const fresh = newItem({ items: source.items, augments: {} }, pick.item!, pick.rarity);
+  const data = { items: source.items, augments: runes ?? {} };
+  const made = withQuality(data, newItem(data, pick.item!, pick.rarity), pick.quality);
 
-  return { ...withSockets({ ...fresh, sockets: pick.sockets }, fresh.sockets.length), ...(pick.quality > 0 && { quality: pick.quality }) };
+  return runes === null ? made : withAugments(data, made, pick.sockets);
 }
 
 /** The augments that go in the item's socket at `index` by item-core's `socketProblem` (the game's rules), in runes.json's order. */
@@ -73,9 +75,9 @@ export function itemInput(source: ItemSource, pick: ItemsPick, runes: RuneData |
   const ids = [...item.implicits, ...explicits.map(({ id }) => id)];
   const mods = Object.fromEntries(ids.flatMap((id) => (Object.hasOwn(source.mods, id) ? [[id, source.mods[id]!]] : [])));
   const stats = Object.values(mods).flatMap((mod) => mod.rolls.map((roll) => roll.stat));
-  const instance = runes === null ? null : itemInstanceOf(source, pick);
+  const instance = itemInstanceOf(source, pick, runes);
   // The augments in its sockets and their slots that apply to it, by item-core: the tooltip shows their lines summed.
-  const socketed = instance === null ? null : socketedAugments({ items: source.items, augments: runes! }, instance);
+  const socketed = instance === null || runes === null ? null : socketedAugments({ items: source.items, augments: runes }, instance);
 
   return {
     kind: 'item',
@@ -87,8 +89,8 @@ export function itemInput(source: ItemSource, pick: ItemsPick, runes: RuneData |
     modLadders: source.ladders,
     itemLevel: pick.itemLevel,
     ...(pick.advanced && { advanced: true }),
-    // A quality the item does not take (a ring's, from a link) is left out, as the chip offers none.
-    ...(pick.quality > 0 && qualityOf(item) > 0 && { quality: Math.min(pick.quality, qualityOf(item)) }),
+    // The quality item-core keeps to what the base takes: none for a ring's from a link.
+    ...(instance?.quality !== undefined && { quality: instance.quality }),
     ...(socketed !== null && socketed.augments.length > 0 && socketed),
   };
 }

@@ -101,7 +101,8 @@ export function ItemPanel({ source, pick, input, instance, tooltip, error, iconU
             value: tooltip,
             extra: <CaptionedJson caption="TooltipInput · what buildTooltip was given (the ladders counted, the augments by name)" value={shownInput(input, instance)} />,
           },
-          code: itemCode({ ...pick, item: pick.item }, source.patch),
+          // The item as item-core keeps it: its quality and the augments that go in its sockets.
+          code: itemCode({ ...pick, item: pick.item, quality: instance?.quality ?? 0, sockets: [...(instance?.sockets ?? [])] }, source.patch),
           docs: ITEM_HOW_IT_WORKS,
         }}
       />
