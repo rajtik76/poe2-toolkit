@@ -9,6 +9,13 @@ import type { GgpkSource, ItemClassFlag, StatDescriptions, StatIndex } from '@po
 
 /** How many augments of a kind an item may hold, from `SoulCoreLimits`. */
 export interface RuneLimit {
+  /** `SoulCoreLimits.Id`: `GenericLimit1`, `AncientAugment`, `AldursLegacyLimit1`. */
+  id: string;
+  /**
+   * Whether the limit counts a kind of augment together (`SoulCoreLimits.Text` names it: "1 Ancient Augment", "1 Aldur's
+   * Legacy"), every augment of the same `id`; else it counts the augment alone ("Limited to: 1").
+   */
+  shared: boolean;
   /** `SoulCoreLimits.Limit`. */
   count: number;
   /**
@@ -126,7 +133,7 @@ interface SoulCoreStatRow {
 interface SoulCoreStatCategoryRow { Id?: string; Display?: string; TargetItemClasses?: number[]; ItemClassFlag?: number }
 interface ItemClassRow { Id?: string; Name?: string }
 interface SoulCoreTypeRow { Name?: string }
-interface SoulCoreLimitRow { Limit: number; Text: string }
+interface SoulCoreLimitRow { Id?: string; Limit: number; Text: string }
 interface ClientStringRow { Text?: string }
 interface CurrencyItemRow { BaseItemType?: number | null; StackSize?: number; Description?: string }
 interface BaseItemTypeRow { Name?: string; ItemVisualIdentity?: number | null; FlavourText?: number | null }
@@ -169,7 +176,7 @@ function runeLimit(row: SoulCoreLimitRow | undefined): RuneLimit | null {
   const written = (row.Text || '{0}').replace('{0}', String(row.Limit)).trim();
   const label = stripBbcode(written);
 
-  return { count: row.Limit, label, ...(label !== written && { labelMarkup: written }) };
+  return { id: row.Id ?? '', shared: Boolean(row.Text), count: row.Limit, label, ...(label !== written && { labelMarkup: written }) };
 }
 
 async function readCsd(source: GgpkSource, path: string): Promise<string> {

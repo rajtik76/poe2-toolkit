@@ -121,6 +121,12 @@ rest as the `label` after "Limited to" (`1 Ancient Augment`), or the count
 alone where `Text` is empty. The label "Limited to" is
 `ClientStrings.JewelItemLimit`.
 
+A row with a `Text` names a kind of augment, and its limit counts every core
+of that row together: an item holds one Ancient Augment, whichever, and one
+of Aldur's Legacy. A row without one counts the core alone: "Limited to: 1" on
+a soul core lets an item hold one of that core, beside others. The package
+gives the row as `limit.id` and this as `limit.shared`.
+
 ### Description
 
 The text at the bottom of the tooltip, worded for the slots the augment fits,

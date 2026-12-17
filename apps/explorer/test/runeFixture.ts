@@ -43,13 +43,13 @@ export function runesJson(): RuneData {
     "Atmohua's Soul Core of Retreat": rune({
       type: 'Soul Core',
       levelRequirement: 50,
-      limit: { count: 1, label: '1' },
+      limit: { id: 'GenericLimit1', shared: false, count: 1, label: '1' },
       effects: ['Body Armours: 40% increased Energy Shield'],
       description: 'Place into an empty Augment Socket in a Body Armour or a Focus.',
     }),
     'Idol of Maxarius': rune({
       type: 'Idol',
-      limit: { count: 1, label: '1' },
+      limit: { id: 'GenericLimit1', shared: false, count: 1, label: '1' },
       effects: ['Sceptre: Flasks gain 0.3 charges per Second'],
       effectsMarkup: ['Sceptres: [Flask|Flasks] gain 0.3 charges per Second', 'no slot'],
       slotClasses: { Sceptres: ['Sceptre'] },

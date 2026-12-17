@@ -78,7 +78,7 @@ describe.skipIf(!available())('runes 1:1 against the deployed golden', () => {
     expect(built["Atmohua's Soul Core of Retreat"]).toMatchObject({
       type: 'Soul Core',
       typeMarkup: '[SoulCore|Soul Core]',
-      limit: { count: 1, label: '1' },
+      limit: { id: 'GenericLimit1', shared: false, count: 1, label: '1' },
       stackSize: 10,
       levelRequirement: 50,
       descriptionMarkup:
@@ -105,7 +105,7 @@ describe.skipIf(!available())('runes 1:1 against the deployed golden', () => {
   it("reads a unique augment's description and limit from SoulCores, and an Aldur rune's extra description", () => {
     expect(built["Amanamu's Gaze"]).toMatchObject({
       type: 'Abyssal Eye',
-      limit: { count: 1, label: '1 Ancient Augment', labelMarkup: '1 [Ancient|Ancient Augment]' },
+      limit: { id: 'AncientAugment', shared: true, count: 1, label: '1 Ancient Augment', labelMarkup: '1 [Ancient|Ancient Augment]' },
       stackSize: null,
       description:
         'Place into an empty Augment Socket in an Armour to apply its effect to that item. Once socketed it cannot be retrieved but can be replaced by other Augment items.',

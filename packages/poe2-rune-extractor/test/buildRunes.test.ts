@@ -50,7 +50,8 @@ const TABLES: Record<string, TableRow[]> = {
   FlavourText: [{ Text: 'It reached out a long, horrific limb,\r\nand touched it. ' }, { Text: '' }],
   SoulCoreTypes: [{ Name: '[SoulCore|Soul Core]' }, { Name: 'Rune' }],
   SoulCoreLimits: [
-    { Limit: 1, Text: '' },
+    { Id: 'GenericLimit1', Limit: 1, Text: '' },
+    // No Id: an empty one.
     { Limit: 2, Text: '{0} [Ancient|Ancient Augment]' },
   ],
   ClientStrings2: [
@@ -147,7 +148,7 @@ describe('buildRunes', () => {
       icon: 'Art/2DItems/SoulCores/iron.dds',
       type: 'Soul Core',
       typeMarkup: '[SoulCore|Soul Core]',
-      limit: { count: 1, label: '1' },
+      limit: { id: 'GenericLimit1', shared: false, count: 1, label: '1' },
       stackSize: 10,
       description: 'Place into an empty Augment Socket in any Equipment.',
       descriptionMarkup: 'Place into an empty [Augment] Socket in any Equipment.',
@@ -233,7 +234,7 @@ describe('buildRunes', () => {
 
     expect(runes['Dual Soul Core']).toMatchObject({
       type: 'Rune',
-      limit: { count: 2, label: '2 Ancient Augment', labelMarkup: '2 [Ancient|Ancient Augment]' },
+      limit: { id: '', shared: true, count: 2, label: '2 Ancient Augment', labelMarkup: '2 [Ancient|Ancient Augment]' },
       stackSize: null,
       description: 'Place into an empty Augment Socket in an Armour.',
       descriptionMarkup: 'Place into an empty [Augment] Socket in an Armour.',

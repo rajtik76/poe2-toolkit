@@ -12,6 +12,9 @@ versions follow [Semantic Versioning](https://semver.org/).
   (`SoulCoreStatCategories.ItemClassFlag`): `Martial Weapon` `WEAPON`,
   `Armour` `ARMOUR`. With item-extractor's `classFlags` it says which items the
   slots that name no class cover, which was the caller's call.
+- `RuneLimit.id` and `shared`: the limit's row (`SoulCoreLimits.Id`), and
+  whether it counts a kind of augment together ("1 Ancient Augment") or the
+  augment alone ("1").
 - `Rune.canSocketInUniqueItems`, `canSocketInJewellery` and
   `canSocketInCorruptedSanctified`: where the augment goes (`SoulCores`).
 - `GGPK_COLUMNS`: `SoulCoreStatCategories.ItemClassFlag` (named by ggpk

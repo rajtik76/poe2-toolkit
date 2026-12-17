@@ -165,7 +165,10 @@ The rest of this section is the shape and the rules the types alone don't tell y
 - **`limit`** is how many of the augment an item may hold, or `null` when there
   is no limit: `count`, and `label`, what the game writes after "Limited to"
   (`1`, or `1 Ancient Augment` for the unique augments; `labelMarkup` keeps its
-  link).
+  link). `id` is the limit's row (`SoulCoreLimits.Id`: `GenericLimit1`,
+  `AncientAugment`, `AldursLegacyLimit1`); `shared` is `true` where the limit
+  counts a kind of augment together, every augment of that `id` (one Ancient
+  Augment in an item, whichever), `false` where it counts the augment alone.
 - **`stackSize`** is the base's stack size (10 or 1), or `null` for the unique
   augments, which are no currency items.
 - **`description`** is the augment's own text, worded for the slots it fits:
