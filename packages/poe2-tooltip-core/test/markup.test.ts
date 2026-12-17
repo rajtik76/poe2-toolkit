@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { markupLines } from '../src/index.js';
+import { markupLines, pickNumbers } from '../src/index.js';
 import { DATA } from './fixture.js';
 
 describe('markupLines', () => {
@@ -89,5 +89,24 @@ describe('markupLines', () => {
 
   it('ends an unclosed tag at the end of the line', () => {
     expect(markupLines('<fire>{burn', 'magic', DATA)).toEqual([[{ text: 'burn', colour: 'fire' }]]);
+  });
+});
+
+describe('pickNumbers', () => {
+  it("picks out a line's numbers and a range's dash, leaving a linked word and the text around them", () => {
+    const [line] = markupLines('+(10-14) to maximum [Hit|Hits], 2 more', 'magic', DATA);
+
+    expect(pickNumbers(line!, { value: 'valuedefault', dash: '#777' })).toEqual([
+      // The sign before a range keeps the line's colour, as on a gem's.
+      { text: '+', colour: 'magic' },
+      { text: '(10', colour: 'valuedefault' },
+      { text: '—', colour: '#777' },
+      { text: '14)', colour: 'valuedefault' },
+      { text: ' to maximum ', colour: 'magic' },
+      { text: 'Hits', colour: 'magic', keyword: 'Hit' },
+      { text: ', ', colour: 'magic' },
+      { text: '2', colour: 'valuedefault' },
+      { text: ' more', colour: 'magic' },
+    ]);
   });
 });

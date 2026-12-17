@@ -586,6 +586,20 @@ colour, data)` gives the same as one line, its lines joined.
   sprite (`Span.image`, its `text` empty), from `tooltipData.images`; one the
   data has no image for is left out.
 
+`pickNumbers(line, { value, dash })` picks the numbers out of a line's plain
+runs, as a gem's tooltip draws them: each number (`+2`, `0.75`) in `value`, a
+range `(8-81)` with its dash an em dash in `dash`; a linked word and an image
+stay as they are. An app picks out the numbers of other lines the same way, a
+list of mods read at a glance:
+
+```ts
+import { markupLines, pickNumbers, TOOLTIP_COLOURS } from '@poe2-toolkit/tooltip-core';
+
+const lines = markupLines(mod.statsMarkup[0]!, TOOLTIP_COLOURS.itemMods, tooltipData).map((line) =>
+  pickNumbers(line, { value: TOOLTIP_COLOURS.itemValue, dash: TOOLTIP_COLOURS.gemMuted }),
+);
+```
+
 ## What a node tooltip shows
 
 The node's name, its stat lines, its flavour text, and the items that anoint it

@@ -4,6 +4,14 @@ All notable changes to `@poe2-toolkit/tooltip-core` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `pickNumbers(line, { value, dash })` exported (#68): the numbers of a line
+  picked out as a gem's tooltip draws them, for an app's own lines (a list of
+  mods read at a glance).
+
 ## [0.7.0] - 2026-12-17
 
 ### Added

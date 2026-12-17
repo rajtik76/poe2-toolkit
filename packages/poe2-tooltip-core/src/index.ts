@@ -57,4 +57,6 @@ export type { ItemDamage, ItemElement, ItemProperties, ItemPropertiesInput, Item
 export type { ItemFlaskProperties } from './flaskProperties.js';
 export { TOOLTIP_COLOURS } from './colours.js';
 export { markupInline, markupLines } from './markup.js';
+export { pickNumbers } from './numbers.js';
+export type { NumberColours } from './numbers.js';
 export { clientString, hasClientString, TOOLTIP_STRINGS } from './strings.js';
