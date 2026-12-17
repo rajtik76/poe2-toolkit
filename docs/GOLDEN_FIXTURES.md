@@ -2,12 +2,14 @@
 
 The characterization and 1:1 verification tests compare the extractors' output
 against a blessed "golden" copy of that output. Those fixtures derive from GGG
-game data, so they are not part of this repository, nor are they ever
-committed or run in CI (see [the contribution
+game data, so they are not part of this repository and are never committed
+(see [the contribution
 rule](../CONTRIBUTING.md#the-one-hard-rule-no-game-data)) - the tests locate
 them through environment
 variables (or, absent those, gitignored default locations under the repo root)
-and skip when neither is present.
+and skip when neither is present. CI skips them on every push; the weekly
+[Golden workflow](#against-the-last-release-in-ci) generates them on a
+throwaway runner and runs them there.
 
 Nothing about the fixtures is secret. `scripts/golden-fixtures/setup.mjs`
 regenerates the whole thing from the official patch server - no other project
@@ -95,7 +97,9 @@ Both npm scripts are the same entry point: `fixtures:extract` is
    JSON, `tree/` for
    the passive tree's `data.json` and rendered art. For the art, only a
    SHA-256 per PNG (`tree/png.sha256`) is what the tests actually pin; the
-   pixels themselves never need to leave your machine.
+   pixels themselves never need to leave your machine. With `--bless-release`
+   as well, the CLIs of the last npm release do it in place of this working
+   copy's (see [Against the last release in CI](#against-the-last-release-in-ci)).
 
 Re-run with `--bless` any time you want to update the fixtures to a new patch
 (pass `--patch`) or to re-baseline after an intentional pipeline change:
@@ -108,10 +112,41 @@ Since nothing under `.golden-fixtures/` is committed, "re-blessing" has no
 review step of its own - the tests it feeds simply compare against whatever
 you last generated, on your own machine.
 
+## Against the last release in CI
+
+`.github/workflows/golden.yml` runs every Monday and by hand (Actions, Golden,
+Run workflow). It builds this working copy, extracts the live patch, blesses it
+with `--bless-release` and runs `npm test`. `--bless-release` installs the
+extractors of the last npm release into a temporary folder and blesses with
+their CLIs in place of this working copy's, so the suites answer one question:
+does `main` still give what the release gives, on today's patch?
+
+A field newer than the release is compared on its own in the suites, never left
+to fail, so a red run is a change in data the release already had. That is a
+regression, or a change on purpose that the next release carries; either way it
+is worth reading before the release.
+
+The game data stays on the runner, which GitHub throws away after the run: the
+workflow keeps no cache and uploads no artifact. The paths come from the env
+vars below, pointed at the runner's temporary folder.
+
+To run the same check on your machine, without touching your own fixtures:
+
+```sh
+export POE2_GGPK_EXTRACT=/tmp/poe2-golden/extract
+export POE2_DATA_GOLDEN=/tmp/poe2-golden/data
+export POE2_TREE_GOLDEN=/tmp/poe2-golden/tree
+export POE2_TREE_DATA=/tmp/poe2-golden/tree/data.json
+npm run build
+node scripts/golden-fixtures/setup.mjs --bless --bless-release
+npm test
+```
+
 ## Test env vars (for a custom layout)
 
 Every gated test suite falls back to the locations above, but you can point
-them elsewhere:
+them elsewhere. `setup.mjs` reads the same variables, so it writes the extract
+and the golden data where the suites then look:
 
 | Variable | Points at | Used by |
 |---|---|---|
@@ -155,4 +190,5 @@ tables (seconds since 1970, as the schema file has it).
   as wholesale differences, not subtle ones.
 - Blessing output you just generated proves reproducibility, not correctness.
   The fixtures earn their value the moment they are older than the change you
-  are testing.
+  are testing, which is why the Golden workflow blesses with the last release
+  rather than with the code under test.

@@ -309,7 +309,8 @@ npm test
 
 The unit tests run without any game data. The integration and 1:1 verification
 tests need a local GGPK extract and golden fixtures (both generated locally,
-gitignored, never committed or run in CI):
+gitignored and never committed). CI skips them on every push; a weekly workflow
+runs them against the last npm release:
 
 ```sh
 npm run build              # bless shells out to the packages' CLIs, so build first

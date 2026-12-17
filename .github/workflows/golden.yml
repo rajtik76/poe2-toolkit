@@ -1,0 +1,41 @@
+name: Golden
+
+# Compares main against the last npm release on the live patch: the released extractors bless the golden data, and this
+# working copy's suites compare against it. A field newer than the release is compared on its own in those suites. Game
+# data stays on the runner, which is thrown away after the run: no cache, no artifact.
+on:
+  schedule:
+    - cron: '23 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: golden
+  cancel-in-progress: true
+
+jobs:
+  golden:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Point the extract and the golden data at the runner's temporary folder
+        run: |
+          {
+            echo "POE2_GGPK_EXTRACT=$RUNNER_TEMP/extract"
+            echo "POE2_DATA_GOLDEN=$RUNNER_TEMP/golden/data"
+            echo "POE2_TREE_GOLDEN=$RUNNER_TEMP/golden/tree"
+            echo "POE2_TREE_DATA=$RUNNER_TEMP/golden/tree/data.json"
+          } >> "$GITHUB_ENV"
+      - name: Extract the live patch and bless it with the last release
+        run: node scripts/golden-fixtures/setup.mjs --bless --bless-release
+      - name: Test this working copy against the last release
+        run: npm test

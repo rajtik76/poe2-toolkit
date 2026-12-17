@@ -39,7 +39,8 @@ npm run fixtures:bless
 
 See [docs/GOLDEN_FIXTURES.md](docs/GOLDEN_FIXTURES.md) for what those do and what
 they cost. Suites that need fixtures skip themselves when the fixtures are
-absent, which is also why CI never runs them.
+absent, which is also why CI skips them on every push. The weekly Golden
+workflow runs them on a throwaway runner, against the last npm release.
 
 ## Before you commit
 

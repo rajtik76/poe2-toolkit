@@ -9,23 +9,23 @@
 //   node scripts/golden-fixtures/setup.mjs --prune-cache   # drop the bundles of every other patch
 //   node scripts/golden-fixtures/setup.mjs --refresh-schema   # decode with the latest table schema
 //   node scripts/golden-fixtures/setup.mjs --redecode   # decode every table again, after a change to the decoder
+//   node scripts/golden-fixtures/setup.mjs --bless --bless-release   # bless with the extractors of the last npm release
 //
-// Env paths the suites read (defaults already match, see docs/GOLDEN_FIXTURES.md):
+// Env paths the suites read, which this script writes to as well (defaults already match, see docs/GOLDEN_FIXTURES.md):
 //   POE2_GGPK_EXTRACT, POE2_DATA_GOLDEN, POE2_TREE_GOLDEN, POE2_TREE_DATA
 
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const SCRIPT_DIR = fileURLToPath(new URL('./', import.meta.url));
 const REPO_ROOT = fileURLToPath(new URL('../../', import.meta.url));
-const EXTRACT_DIR = join(REPO_ROOT, '.ggpk-extract');
-const GOLDEN_DIR = join(REPO_ROOT, '.golden-fixtures');
-const DATA_GOLDEN_DIR = join(GOLDEN_DIR, 'data');
-const TREE_GOLDEN_DIR = join(GOLDEN_DIR, 'tree');
-const BIN_DIR = join(REPO_ROOT, 'node_modules/.bin');
+const EXTRACT_DIR = process.env.POE2_GGPK_EXTRACT ?? join(REPO_ROOT, '.ggpk-extract');
+const DATA_GOLDEN_DIR = process.env.POE2_DATA_GOLDEN ?? join(REPO_ROOT, '.golden-fixtures/data');
+const TREE_GOLDEN_DIR = process.env.POE2_TREE_GOLDEN ?? join(REPO_ROOT, '.golden-fixtures/tree');
 
 /** The packages that read GGPK tables; --bless runs them all, so it needs the tables of every one. */
 const EXTRACTORS = [
@@ -53,6 +53,13 @@ const refreshSchema = args.includes('--refresh-schema');
 const redecode = args.includes('--redecode');
 const tablesFromIndex = args.indexOf('--tables-from');
 const tablesFrom = tablesFromIndex >= 0 ? args[tablesFromIndex + 1]?.split(',') : undefined;
+// The extractors that bless: this working copy's by default, or with --bless-release those of the last npm release,
+// installed into a temporary folder, so the suites compare this working copy against the release.
+const blessRelease = args.includes('--bless-release');
+
+if (blessRelease && !bless) {
+  throw new Error('--bless-release names the extractors that bless: add --bless');
+}
 
 if (tablesFrom && bless) {
   throw new Error('--bless runs every extractor, so it needs every table: drop --tables-from');
@@ -174,11 +181,22 @@ if (!bless) {
   process.exit(0);
 }
 
+const releaseDir = blessRelease ? mkdtempSync(join(tmpdir(), 'poe2-release-')) : undefined;
+
+if (releaseDir) {
+  step('install the extractors of the last release', 'npm', [
+    'install', '--prefix', releaseDir, '--no-audit', '--no-fund', ...EXTRACTORS.map((pkg) => `${pkg}@latest`),
+  ], { cwd: releaseDir });
+  process.on('exit', () => rmSync(releaseDir, { recursive: true, force: true }));
+}
+
+const BIN_DIR = join(releaseDir ?? REPO_ROOT, 'node_modules/.bin');
+
 function requireBuilt(bin) {
   const path = join(BIN_DIR, bin);
 
   if (!existsSync(path)) {
-    throw new Error(`${bin} not found - run "npm run build" first`);
+    throw new Error(releaseDir ? `${bin} not found in the last release` : `${bin} not found - run "npm run build" first`);
   }
 
   return path;
@@ -190,7 +208,7 @@ const cacheDir = extractCacheDir;
 mkdirSync(DATA_GOLDEN_DIR, { recursive: true });
 
 function blessData(label, bin) {
-  const scratch = join(GOLDEN_DIR, `.scratch-${label}`);
+  const scratch = join(DATA_GOLDEN_DIR, `.scratch-${label}`);
   rmSync(scratch, { recursive: true, force: true });
 
   step(`bless ${label} data`, 'node', [
