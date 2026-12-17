@@ -15,6 +15,7 @@ export type {
   PaperdollCoreData,
   PaperdollScene,
   SceneItem,
+  SceneOptions,
   SceneOtherSetSlot,
   SceneSlot,
   SceneSocket,

@@ -19,3 +19,8 @@ versions follow [Semantic Versioning](https://semver.org/).
   hand too),
   `charmSlots` how many charm slots a belt opens ("Has (1-3) Charm Slots" as
   rolled, at the top of its range where no roll is given).
+- What only some characters have (#62): `buildScene`'s `options`
+  (`SceneOptions`), `weaponSets: 3` for the third weapon set (`Weapon3`,
+  `Offhand3`, its tabs, two small slots a side) and `thirdRing` for `Ring3`,
+  drawn on its own `frame`. The scene's `view` is the panel from its top frame
+  down; a small slot's item keeps its sockets.

@@ -14,6 +14,7 @@ import type {
   PaperdollCoreData,
   PaperdollScene,
   SceneItem,
+  SceneOptions,
   SceneOtherSetSlot,
   SceneSlot,
   SceneSocket,
@@ -127,19 +128,21 @@ function sockets(data: PaperdollCoreData, art: DollBox, item: ItemInstance, scal
 }
 
 /** The item's art in a box: its size in cells, at the panel's scale, centred, made smaller to fit where it does not, its sockets with it. */
-function placed(data: PaperdollCoreData, resolved: Resolved, item: ItemInstance, frame: DollBox, withSockets: boolean): SceneItem {
+function placed(data: PaperdollCoreData, resolved: Resolved, item: ItemInstance, frame: DollBox): SceneItem {
   const { cell } = data.layout;
   const width = (resolved.base.width ?? 1) * cell;
   const height = (resolved.base.height ?? 1) * cell;
   const scale = Math.min(1, frame.width / width, frame.height / height);
   const art = centred(frame, width * scale, height * scale);
 
-  return { item, image: resolved.image, ...art, sockets: withSockets ? sockets(data, art, item, scale) : [] };
+  return { item, image: resolved.image, ...art, sockets: sockets(data, art, item, scale) };
 }
 
-/** The other weapon set's slot a small slot shows. */
-function otherSetSlotId(side: 'weapon' | 'offhand', shown: 1 | 2): string {
-  return `${side === 'weapon' ? 'Weapon' : 'Offhand'}${shown === 1 ? 2 : 1}`;
+/** The slot of the set a small slot shows: the sets not shown, in their order, one a place down the column. */
+function otherSetSlotId(side: 'weapon' | 'offhand', shown: number, sets: number, place: number): string {
+  const others = [1, 2, 3].slice(0, sets).filter((set) => set !== shown);
+
+  return `${side === 'weapon' ? 'Weapon' : 'Offhand'}${others[place - 1]}`;
 }
 
 /**
@@ -147,15 +150,19 @@ function otherSetSlotId(side: 'weapon' | 'offhand', shown: 1 | 2): string {
  * ({@link slotTakes}) and, for a charm slot, the belt opens it ({@link charmSlots}); else the slot says why
  * (`problem`). A charm slot the belt does not open carries its `locked` art.
  */
-export function buildScene(data: PaperdollCoreData, equipment: Equipment, weaponSet: 1 | 2 = 1): PaperdollScene {
+export function buildScene(data: PaperdollCoreData, equipment: Equipment, weaponSet: 1 | 2 | 3 = 1, options: SceneOptions = {}): PaperdollScene {
   const { layout } = data;
+  const sets = options.weaponSets ?? 2;
+  // The third set shown on a panel of two: the first.
+  const shownSet = weaponSet > sets ? 1 : weaponSet;
+  const has = (slot: DollLayoutSlot) => !slot.unlockable || (slot.weaponSet !== undefined ? sets === 3 : options.thirdRing === true);
   const belt = equipment['Belt1'];
   const beltSlot = layoutSlot(data, 'Belt1');
   const opened = belt !== undefined && beltSlot !== undefined && slotTakes(data, beltSlot.id, belt) ? charmSlots(data, belt) : 0;
   const charms = layout.slots.filter((slot) => slot.locked !== undefined).map((slot) => slot.id);
 
   const slots = layout.slots
-    .filter((slot) => slot.weaponSet === undefined || slot.weaponSet === weaponSet)
+    .filter((slot) => has(slot) && (slot.weaponSet === undefined || slot.weaponSet === shownSet))
     .map((slot): SceneSlot => {
       const { id, x, y, width, height } = slot;
       const locked = slot.locked !== undefined && charms.indexOf(id) >= opened ? slot.locked : null;
@@ -170,40 +177,48 @@ export function buildScene(data: PaperdollCoreData, equipment: Equipment, weapon
         y,
         width,
         height,
-        item: item !== undefined && resolved !== null && problem === null ? placed(data, resolved, item, slot, true) : null,
+        frame: slot.frame ?? null,
+        item: item !== undefined && resolved !== null && problem === null ? placed(data, resolved, item, slot) : null,
         locked,
         problem,
       };
     });
 
-  const otherSetSlots = layout.otherSetSlots.map(({ side, x, y, width, height, image, image4k }): SceneOtherSetSlot => {
-    const small = { side, x, y, width, height, image, image4k };
-    const slot = otherSetSlotId(small.side, weaponSet);
-    const item = equipment[slot];
-    const frame = layoutSlot(data, slot);
-    const resolved = item !== undefined ? resolve(data, item) : null;
-    const shown = item !== undefined && resolved !== null && frame !== undefined && fits(frame, resolved.base);
+  const otherSetSlots = layout.otherSetSlots
+    .filter((small) => (small.sets ?? 2) === sets)
+    .map(({ side, x, y, width, height, image, image4k, place, inside }): SceneOtherSetSlot => {
+      const small = { side, x, y, width, height, image, image4k };
+      const slot = otherSetSlotId(side, shownSet, sets, place ?? 1);
+      const item = equipment[slot];
+      const frame = layoutSlot(data, slot);
+      const resolved = item !== undefined ? resolve(data, item) : null;
+      const shown = item !== undefined && resolved !== null && frame !== undefined && fits(frame, resolved.base);
 
-    return { ...small, slot, item: shown ? placed(data, resolved, item, small, false) : null };
-  });
+      // The item in the inside of the frame, its sockets with it, as the game draws it there.
+      return { ...small, slot, item: shown ? placed(data, resolved, item, inside ?? small) : null };
+    });
 
   return {
     width: layout.width,
     height: layout.height,
+    view: layout.view ?? { x: 0, y: 0, width: layout.width, height: layout.height },
     background: layout.background,
-    weaponSet,
+    weaponSet: shownSet,
+    weaponSets: sets,
     pieces: layout.pieces,
     slots,
-    tabs: layout.weaponSetTabs.map(({ set, side, x, y, width, height, active, inactive }) => ({
-      set,
-      side,
-      x,
-      y,
-      width,
-      height,
-      active: set === weaponSet,
-      art: set === weaponSet ? active : inactive,
-    })),
+    tabs: layout.weaponSetTabs
+      .filter((tab) => (tab.sets ?? 2) === sets)
+      .map(({ set, side, x, y, width, height, active, inactive }) => ({
+        set,
+        side,
+        x,
+        y,
+        width,
+        height,
+        active: set === shownSet,
+        art: set === shownSet ? active : inactive,
+      })),
     otherSetSlots,
   };
 }

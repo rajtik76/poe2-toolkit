@@ -28,14 +28,20 @@ export interface DollLayoutSlot extends DollBox {
   inventoryType: string;
   /** Narrower than `inventoryType` where the slot takes some of its items only, by `itemClass`. */
   itemClasses?: readonly string[];
-  weaponSet?: 1 | 2;
+  weaponSet?: 1 | 2 | 3;
   /** Drawn over an empty charm slot the belt does not open. */
   locked?: DollArt;
+  /** A slot a character has only once something gives it: the third ring, the third weapon set's. */
+  unlockable?: true;
+  /** The slot's own frame, drawn under its item where the panel's art has none (the third ring's). */
+  frame?: DollBox & DollArt;
 }
 
 /** A tab that swaps to a weapon set. */
 export interface DollLayoutTab extends DollBox {
-  set: 1 | 2;
+  set: 1 | 2 | 3;
+  /** The panel it is on: of two weapon sets, or of three. Of two where unset. */
+  sets?: 2 | 3;
   side: 'weapon' | 'offhand';
   active: DollArt;
   inactive: DollArt;
@@ -44,6 +50,12 @@ export interface DollLayoutTab extends DollBox {
 /** A small slot beside a weapon slot, showing the other weapon set's item. */
 export interface DollLayoutOtherSetSlot extends DollBox, DollArt {
   side: 'weapon' | 'offhand';
+  /** The panel it is on: of two weapon sets, or of three. Of two where unset. */
+  sets?: 2 | 3;
+  /** Its place in the column, 1 the top. 1 where unset. */
+  place?: 1 | 2;
+  /** The inside of its frame, where the item goes; the whole box where unset. */
+  inside?: DollBox;
 }
 
 /** How an item's sockets sit on its art. */
@@ -62,6 +74,8 @@ export interface DollLayoutSockets {
 export interface DollLayout {
   width: number;
   height: number;
+  /** The part of the panel to show; the whole panel where unset. */
+  view?: DollBox;
   cell: number;
   background: DollArt;
   slots: readonly DollLayoutSlot[];
@@ -142,6 +156,8 @@ export interface SceneItem extends DollBox {
 /** A slot as drawn. */
 export interface SceneSlot extends DollBox {
   id: string;
+  /** Its own frame, drawn under the item (the third ring's), or `null`. */
+  frame: (DollBox & DollArt) | null;
   item: SceneItem | null;
   /** The art drawn over a charm slot the belt does not open, or `null`. */
   locked: DollArt | null;
@@ -151,27 +167,38 @@ export interface SceneSlot extends DollBox {
 
 /** A weapon set tab as drawn: its art as its set is shown or not. */
 export interface SceneTab extends DollBox {
-  set: 1 | 2;
+  set: 1 | 2 | 3;
   side: 'weapon' | 'offhand';
   active: boolean;
   art: DollArt;
 }
 
-/** A small slot as drawn, with the other weapon set's item scaled into it, its sockets left out. */
+/** A small slot as drawn, with another weapon set's item scaled into the inside of its frame, its sockets with it. */
 export interface SceneOtherSetSlot extends DollBox, DollArt {
   side: 'weapon' | 'offhand';
-  /** The slot of the other set it shows: `Weapon2`, `Offhand1`. */
+  /** The slot of the set it shows: `Weapon2`, `Offhand1`. */
   slot: string;
   item: SceneItem | null;
+}
+
+/** What a character has of what only some have: a third weapon set, a third ring. */
+export interface SceneOptions {
+  /** How many weapon sets: 2, or 3 (a Druid's). 2 by default. */
+  weaponSets?: 2 | 3;
+  /** The third ring (the Ritualist's Unfurled Finger). */
+  thirdRing?: boolean;
 }
 
 /** The paper doll, every box in the panel's reference pixels: draw it at any size by scaling every box alike. */
 export interface PaperdollScene {
   width: number;
   height: number;
+  /** The part of the panel to show: its top frame down, the header's corners over it left out. */
+  view: DollBox;
   background: DollArt;
-  /** The weapon set shown. */
-  weaponSet: 1 | 2;
+  /** The weapon set shown, and how many there are. */
+  weaponSet: 1 | 2 | 3;
+  weaponSets: 2 | 3;
   /** The flask and charm frames, drawn over the background, under the items. */
   pieces: DollLayout['pieces'];
   /** The slots, the shown weapon set's weapon slots only. */

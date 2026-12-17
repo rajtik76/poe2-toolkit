@@ -86,7 +86,7 @@ describe('buildScene', () => {
 
     expect([scene.width, scene.height, scene.weaponSet, scene.background, scene.pieces]).toEqual([980, 764, 1, LAYOUT.background, LAYOUT.pieces]);
     expect(scene.slots.map((slot) => slot.id)).toEqual(['Helm1', 'Weapon1', 'Offhand1', 'Belt1', 'LifeFlask', 'Charm1', 'Charm2', 'Charm3']);
-    expect(slotOf(scene.slots, 'Helm1')).toEqual({ id: 'Helm1', x: 408, y: 62, width: 156, height: 156, item: null, locked: null, problem: null });
+    expect(slotOf(scene.slots, 'Helm1')).toEqual({ id: 'Helm1', x: 408, y: 62, width: 156, height: 156, frame: null, item: null, locked: null, problem: null });
     expect(scene.slots.filter((slot) => slot.locked !== null).map((slot) => slot.id)).toEqual(['Charm1', 'Charm2', 'Charm3']);
     expect(scene.tabs.map((tab) => [tab.set, tab.active, tab.art])).toEqual([[1, true, art('Tab1Active')], [2, false, art('Tab2')]]);
     expect(scene.otherSetSlots.map((slot) => [slot.slot, slot.item])).toEqual([['Weapon2', null], ['Offhand2', null]]);
@@ -172,8 +172,9 @@ describe('buildScene', () => {
 
     const [weapon, offhand] = scene.otherSetSlots;
 
-    // The bow's 156 x 312 scaled to the small slot's 140 px height, centred, its sockets left out.
-    expect(weapon).toMatchObject({ slot: 'Weapon1', item: { image: 'Bow.dds', x: 15, y: 73, width: 70, height: 140, sockets: [] } });
+    // The bow's 156 x 312 scaled to the small slot's 140 px height, centred, its sockets small with it.
+    expect(weapon).toMatchObject({ slot: 'Weapon1', item: { image: 'Bow.dds', x: 15, y: 73, width: 70, height: 140 } });
+    expect(weapon!.item!.sockets.map((socket) => Math.round(socket.width))).toEqual([28, 28]);
     // A helmet is no off hand item: not shown.
     expect(offhand).toMatchObject({ slot: 'Offhand1', item: null });
   });
@@ -197,6 +198,55 @@ describe('buildScene', () => {
     const data = { ...DATA, layout: { ...LAYOUT, slots: LAYOUT.slots.filter((slot) => slot.id !== 'Weapon2') } };
 
     expect(buildScene(data, { Weapon2: item('Dagger') }).otherSetSlots[0]!.item).toBeNull();
+  });
+});
+
+describe('buildScene, what only some characters have', () => {
+  const tab = (set: 1 | 2 | 3, sets: 2 | 3, x: number) => ({ set, sets, side: 'weapon' as const, x, y: 48, width: 56, height: 48, active: art(`Tab${set}On`), inactive: art(`Tab${set}`) });
+  const mini = (sets: 2 | 3, place: 1 | 2, y: number) => ({ side: 'weapon' as const, sets, place, x: 2, y, width: 112, height: 188, inside: { x: 11, y: y + 7, width: 84, height: 161 }, ...art('Mini') });
+  const RING_FRAME = { x: 283, y: 207, width: 100, height: 100, ...art('RingSlot') };
+  const MORE: DollLayout = {
+    ...LAYOUT,
+    view: { x: 0, y: 30, width: 980, height: 734 },
+    slots: [
+      ...LAYOUT.slots,
+      { id: 'Weapon3', inventoryType: 'Weapon', x: 102, y: 82, width: 156, height: 312, weaponSet: 3, unlockable: true },
+      { id: 'Ring3', inventoryType: 'Ring', x: 294, y: 218, width: 78, height: 78, unlockable: true, frame: RING_FRAME },
+    ],
+    weaponSetTabs: [tab(1, 2, 131), tab(2, 2, 179), tab(1, 3, 110), tab(2, 3, 157), tab(3, 3, 204)],
+    otherSetSlots: [mini(2, 1, 70), mini(3, 1, 70), mini(3, 2, 233)],
+  };
+  const data = { ...DATA, items: { ...DATA.items, 'Iron Ring': base('Ring', 1, 1) } };
+  const equipment = { Weapon1: item('Bow'), Weapon2: item('Dagger'), Weapon3: item('Spear'), Ring3: item('Iron Ring') };
+
+  it('shows the panel from its view, and the third set and ring only for a character that has them', () => {
+    const scene = buildScene({ ...data, layout: MORE }, equipment);
+
+    expect(scene.view).toEqual(MORE.view);
+    expect([scene.weaponSet, scene.weaponSets]).toEqual([1, 2]);
+    expect(scene.slots.map((slot) => slot.id)).not.toContain('Ring3');
+    expect(scene.tabs.map((each) => each.x)).toEqual([131, 179]);
+    // The third set asked for on a panel of two: the first shown.
+    expect(buildScene({ ...data, layout: MORE }, equipment, 3).weaponSet).toBe(1);
+  });
+
+  it("shows three weapon sets: their tabs further apart, the two others' items down the small slots, the third set's slots", () => {
+    const scene = buildScene({ ...data, layout: MORE }, equipment, 2, { weaponSets: 3 });
+
+    expect(scene.weaponSets).toBe(3);
+    expect(scene.tabs.map((each) => [each.set, each.x, each.active])).toEqual([[1, 110, false], [2, 157, true], [3, 204, false]]);
+    // Set 2 shown: sets 1 and 3 in the column, each item in the frame's inside.
+    expect(scene.otherSetSlots.map((small) => [small.slot, small.item?.image ?? null, small.item!.x >= 11])).toEqual([
+      ['Weapon1', 'Bow.dds', true],
+      ['Weapon3', null, true],
+    ]);
+    expect(buildScene({ ...data, layout: MORE }, equipment, 3, { weaponSets: 3 }).slots.find((slot) => slot.id === 'Weapon3')?.item).toMatchObject({ item: { base: 'Spear' } });
+  });
+
+  it('shows the third ring in its own frame for a character that has it', () => {
+    const ring = buildScene({ ...data, layout: MORE }, equipment, 1, { thirdRing: true }).slots.find((slot) => slot.id === 'Ring3');
+
+    expect(ring).toMatchObject({ frame: RING_FRAME, item: { item: { base: 'Iron Ring' } } });
   });
 });
 

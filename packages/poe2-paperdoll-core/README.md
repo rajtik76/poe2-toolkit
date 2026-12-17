@@ -62,15 +62,25 @@ console.log(scene.slots.filter((slot) => slot.locked).map((slot) => slot.id)); /
 
 ## The scene
 
-`buildScene(data, equipment, weaponSet = 1)` takes the items a character
-wears, each under the id of its slot (`Helm1`, `BodyArmour1`, `Weapon1`,
-`Offhand1`, `Weapon2` and `Offhand2` for the second weapon set, `Ring1`,
-`Ring2`, `Amulet1`, `Belt1`, `Gloves1`, `Boots1`, `LifeFlask`, `ManaFlask`,
-`Charm1` to `Charm3`), and gives `PaperdollScene`:
+`buildScene(data, equipment, weaponSet = 1, options = {})` takes the items a
+character wears, each under the id of its slot (`Helm1`, `BodyArmour1`,
+`Weapon1`, `Offhand1`, `Weapon2` and `Offhand2` for the second weapon set,
+`Weapon3` and `Offhand3` for the third, `Ring1`, `Ring2`, `Ring3`, `Amulet1`,
+`Belt1`, `Gloves1`, `Boots1`, `LifeFlask`, `ManaFlask`, `Charm1` to
+`Charm3`), and gives `PaperdollScene`.
+
+`options` (`SceneOptions`) says what the character has of what only some have:
+**`weaponSets: 3`** the third weapon set (a Druid's; 2 by default), with its
+slots, its tabs and the panel's small slots for two sets not shown, and
+**`thirdRing: true`** the third ring (the Ritualist's Unfurled Finger). Without
+them their slots are left out, an item given for them too. A `weaponSet` the
+character does not have (3 of two sets) shows the first.
 
 - **`width`, `height`**: the panel, 980 x 764. Every box is `{ x, y, width,
   height }` in these reference pixels; draw the scene at any size by scaling
   every box alike.
+- **`view`**: the part of the panel to show, its top frame down: above it the
+  art's corners stick out from under the header the game draws over them.
 - **`background`** and **`pieces`** (the flask and charm frames): art drawn
   first, `{ image, image4k }` DDS paths.
 - **`slots`**: each slot as drawn, the weapon slots of the set shown only. A
@@ -83,15 +93,18 @@ wears, each under the id of its slot (`Helm1`, `BodyArmour1`, `Weapon1`,
   (rune-extractor: what the game shows, its kind's where no table names its
   own), `null` for an empty socket or an augment whose art is not known (the
   four Carved idols): the ring alone.
+  **`frame`** is the slot's own frame, drawn under the item where the panel's
+  art has none (the third ring's), else `null`.
   **`locked`** is the art over a charm slot the belt does not open, and
   **`problem`** says why an item given for the slot is not drawn: `unknown`
   (no such base or unique), `slot` (the slot does not take it), `locked`.
 - **`tabs`**: the weapon set tabs, `active` for the set shown, with the `art`
   for it.
 - **`otherSetSlots`**: the small slots beside the weapon slots, each with the
-  other set's item (`slot`: `Weapon2`, `Offhand1`) scaled into it, its
-  sockets left out.
-- **`weaponSet`**: the set shown.
+  item of a set not shown (`slot`: `Weapon2`, `Offhand1`) scaled into the
+  inside of its frame, its sockets with it. Of three sets, two in a column, the
+  sets not shown in their order.
+- **`weaponSet`**, **`weaponSets`**: the set shown, and how many there are.
 
 The sockets' places are the game's, measured: the empty socket's sprite at its
 size (62 px), a cell (78 px) from one socket's centre to the next, the row's
