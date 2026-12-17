@@ -494,6 +494,8 @@
 
 .ui-multi-box {
   width: 100%;
+  /* Room for the cross and the arrow. */
+  padding-right: 56px;
   color: var(--paper);
   text-overflow: ellipsis;
 }
@@ -505,6 +507,26 @@
 
 .ui-multi-box[aria-expanded='true']::placeholder {
   color: var(--muted);
+}
+
+/* The cross that unchecks every value, left of the arrow. */
+.ui-multi-clear {
+  position: absolute;
+  top: 0;
+  right: 32px;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  padding: 0 6px;
+  color: var(--muted);
+  background: none;
+  border: 0;
+}
+
+.ui-multi-clear:hover,
+.ui-multi-clear:focus-visible {
+  color: var(--orange);
+  outline: none;
 }
 
 /* The select's arrow is the box's background; this button over it opens the list by the pointer. */

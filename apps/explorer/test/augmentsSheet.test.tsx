@@ -158,10 +158,14 @@ describe('augments sheet', () => {
     await flush();
     expect(box.value).toBe('');
     expect(options()).toEqual(['Boots', 'Sceptres', 'Armour', 'Martial Weapon']);
-    press(byText(host, '.ui-multi-option', 'Boots'));
-    press(byText(host, '.ui-multi-option', 'Sceptres'));
+    key('Escape');
+    // The cross unchecks every value at once, and goes with them.
+    expect(host.querySelector('.ui-multi-clear')!.getAttribute('aria-label')).toBe('Clear slot');
+    click(host.querySelector('.ui-multi-clear'));
     await flush();
     expect(rows(host)).toHaveLength(4);
+    expect(box.placeholder).toBe('Any slot');
+    expect(host.querySelector('.ui-multi-clear')).toBeNull();
 
     click(host.querySelector('.item-grid button[aria-label="Desert Rune"]'));
     expect(window.location.search).toContain('augment=Desert+Rune');

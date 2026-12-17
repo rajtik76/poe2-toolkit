@@ -6,7 +6,7 @@ import { Field } from './Field';
  * One filter of many values as a dropdown under its label, Headless UI's multiple Combobox: the box says what is picked
  * ("Any slot", or the values picked) and takes a search over the values; the list checks each on and off, by the
  * pointer or the keys (the arrows, Enter, Escape). None picked keeps every value. The values picked when it opens head
- * the list, and stay where they are while it is open, so nothing moves under the pointer.
+ * the list, and stay where they are while it is open, so nothing moves under the pointer. A cross unchecks them all.
  */
 export function FilterSelect({
   label,
@@ -53,6 +53,14 @@ export function FilterSelect({
               value={query}
               onChange={(event) => setQuery(event.target.value)}
             />
+            {shown.length > 0 && (
+              // Unchecks every value at once: the filter keeps every value again.
+              <button type="button" className="ui-multi-clear" aria-label={`Clear ${label.toLowerCase()}`} onClick={() => onChange(new Set())}>
+                <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
+                  <path d="M1 1 L9 9 M9 1 L1 9" fill="none" stroke="currentColor" strokeWidth="1.5" />
+                </svg>
+              </button>
+            )}
             <ComboboxButton className="ui-multi-toggle" aria-label={`Open ${label.toLowerCase()}`} />
             <ComboboxOptions className="ui-multi-list" modal={false}>
               {listed.length === 0 && <p className="ui-multi-empty">None matches.</p>}
