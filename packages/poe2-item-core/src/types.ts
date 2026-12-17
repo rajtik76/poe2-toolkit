@@ -16,6 +16,23 @@ export interface CoreBase {
   maxSockets: number | null;
   /** The most quality the base takes; `0` for none (rings, amulets, belts). `null` on a unique. */
   maxQuality: number | null;
+  /**
+   * The most sockets an item of the base can have by every route the game has (an Exceptional base, corruption), never
+   * more than its cells. Without it, `maxSockets`.
+   */
+  socketCap?: number | null;
+  /** The most quality an item of the base can have by every route the game has (the Vaal Infuser, a Vaal Orb). */
+  qualityCap?: number | null;
+  /** The base's size in cells: an item never has more sockets than it takes. */
+  width?: number | null;
+  height?: number | null;
+  /** The base's implicit mods by mod id, counted where an item lists no value for them. */
+  implicits?: readonly string[];
+}
+
+/** A mod as mod-extractor gives it under its id: the stat of each roll, in order, and its range. */
+export interface CoreMod {
+  rolls: readonly { stat: string; min: number; max: number }[];
 }
 
 /** How many augments of a kind an item may hold, as rune-extractor gives it. */
@@ -68,6 +85,8 @@ export interface ItemInstance {
   quality?: number;
   corrupted?: boolean;
   sanctified?: boolean;
+  /** An Exceptional base: one augment socket more than the base's limit. */
+  exceptional?: boolean;
   /**
    * The rolled values of the base's implicit mods (item-extractor's `implicits`), each by its mod id: a belt's "Has (1-3)
    * Charm Slots" as rolled. An implicit not listed has no value given; what that stands for is the reader's rule.

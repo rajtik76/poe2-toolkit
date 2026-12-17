@@ -3,6 +3,8 @@
  * it goes in a socket, and what an item's tooltip reads of them.
  */
 
+import { qualityLimit } from './limits.js';
+import type { LimitData } from './limits.js';
 import type { CoreAugment, CoreBase, ItemInstance, ItemRarity, SocketProblem } from './types.js';
 
 /** The data the functions read: the bases and the augments by name, any shape that has what item-core reads. */
@@ -38,9 +40,12 @@ export function newItem(data: SocketData, base: string, rarity: ItemRarity = 'no
   return { base, rarity, sockets: Array.from({ length: own(data.items, base)?.maxSockets ?? 0 }, () => null) };
 }
 
-/** The item with its quality kept to what the base takes (its `maxQuality`), none at all for a base that takes none. */
-export function withQuality(data: SocketData, item: ItemInstance, quality: number): ItemInstance {
-  const shown = Math.min(Math.max(0, quality), own(data.items, item.base)?.maxQuality ?? 0);
+/**
+ * The item with its quality kept to what it may have ({@link qualityLimit}: its base's, what corruption and its mods add),
+ * none at all for an item that takes none.
+ */
+export function withQuality(data: LimitData, item: ItemInstance, quality: number): ItemInstance {
+  const shown = Math.min(Math.max(0, quality), qualityLimit(data, item));
   const rest = { ...item };
 
   delete rest.quality;

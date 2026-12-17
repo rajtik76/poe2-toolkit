@@ -19,5 +19,11 @@ follow [Semantic Versioning](https://semver.org/).
   anew; `withAugments` puts a list of augments in, each where it goes, and
   `withQuality` keeps the quality to the base's most; `socketedAugments`
   gives tooltip-core's `augments` and `augmentSlots` of an item.
+- `socketLimit` and `qualityLimit` (#64): how many sockets and how much
+  quality an item may have, from its base (item-extractor's `socketCap` and
+  `qualityCap`), its mods ("Has 3 Sockets", "+1 to maximum Sockets", "Maximum
+  Quality is 40%", "+20% to Maximum Quality"), an Exceptional base, and
+  corruption, never more sockets than its cells. `withQuality` keeps to
+  `qualityLimit`. `ItemInstance.exceptional`, `CoreMod`, `LimitData`.
 - `ItemInstance.implicits` (#62): the base's implicit mods as rolled, by mod
   id, as `explicits` (a belt's "Has (1-3) Charm Slots").

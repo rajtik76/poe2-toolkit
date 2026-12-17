@@ -76,6 +76,7 @@ interface ItemInstance {
   quality?: number;
   corrupted?: boolean;
   sanctified?: boolean;
+  exceptional?: boolean;        // an Exceptional base: one socket more than the base's limit
   implicits?: { id: string; values: number[] }[]; // the base's implicits as rolled, by mod-extractor's key
   explicits?: { id: string; values: number[] }[]; // mod-extractor's keys and one value per roll
   sockets: (string | null)[];   // each empty or an augment's name, a key of rune-extractor's data
@@ -88,12 +89,28 @@ the item they are given; they return a new one.
 A unique is given by its base: item-extractor has no base for a unique (the
 game's data does not link them), so the caller says which base it is on.
 
-**Sockets are the item's own.** `sockets` holds as many as the item has. A
-dropped item has at most its base's `maxSockets` (item-extractor, from the
-base's template: 2 on body armour and two-hand weapons, 1 on other armour and
-weapons, 0 on jewellery), and `newItem` gives that many. A unique with sockets
-of its own, a corrupted item with one more, or a high-tier drop with three has
-more; no data gives that number, so it is the item's, set with `withSockets`.
+**Sockets are the item's own.** `sockets` holds as many as the item has, set
+with `withSockets`. A dropped item has its base's `maxSockets` at most
+(item-extractor, from the base's template: 2 on body armour and two-hand
+weapons, 1 on other armour and weapons, 0 on jewellery, 1 on jewellery with a
+hidden socket), and `newItem` gives that many. How many it may have is
+`socketLimit(data, item)`:
+
+- the base's `maxSockets`, or a "Has 3 Sockets" mod's count in its place, or
+  none with "Has no Sockets";
+- plus each "+1 to maximum Sockets" mod;
+- on a base that takes sockets past its limit (its `socketCap` above its
+  `maxSockets`: weapons and armour), one more for an `exceptional` item and one
+  more for a `corrupted` one;
+- never more than the cells the base takes (`width` x `height`).
+
+**Quality has a limit too.** `qualityLimit(data, item)` is a "Maximum Quality is
+40%" mod's, else the base's plus each "+20% to Maximum Quality": the base's is
+its `qualityCap` on weapons and armour (the Vaal Infuser, up to 30%, which may
+leave the item uncorrupted) and on a corrupted flask or charm (23%), else its
+`maxQuality`. A mod's value is the item's roll, or the top of its range for a
+base implicit the item lists no value for. The mods are mod-extractor's, given
+as `data.mods`; without them only the base counts.
 
 **Mods are data.** The rules of which mod rolls on an item are
 mod-extractor's (`addableMods`, `spawnWeight`, `gameTier`). item-core keeps the
@@ -138,8 +155,7 @@ rarity?)` makes one with its base's sockets, all empty.
 sockets, by socket, each where `socketProblem` lets it in and the rest left
 empty: for an item read back from a link or a store, which may name an
 augment that does not go there. `withQuality(data, item, quality)` keeps the
-quality to the most the base takes (item-extractor's `maxQuality`: 20 on
-weapons and armour, none on rings, amulets and belts).
+quality to `qualityLimit`.
 
 ## What it reads of the data
 
@@ -147,7 +163,9 @@ The bases and augments are given by name, in any shape that has the fields
 item-core reads, spelled out as `CoreBase` and `CoreAugment`:
 item-extractor's `Item` and rune-extractor's `Rune` fit them, and a test keeps
 them so. `CoreBase` needs `itemClass`, `classFlags`, `maxSockets` and `maxQuality`
-(item-extractor 1.5 on); `CoreAugment` needs `slotClasses`, `slotFlags`,
+(item-extractor 1.5 on), and the limits read `socketCap`, `qualityCap`,
+`width`, `height` and `implicits` where they are there; a mod (`CoreMod`,
+mod-extractor's `Mod`) needs its `rolls`; `CoreAugment` needs `slotClasses`, `slotFlags`,
 `limit` (with `id` and `shared`), `socketBound` and the three
 `canSocketIn...` (rune-extractor 1.6 on).
 

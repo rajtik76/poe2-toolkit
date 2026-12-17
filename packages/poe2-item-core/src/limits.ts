@@ -1,0 +1,89 @@
+/**
+ * How many sockets and how much quality one item may have: its base's, what its mods add or set, and what an
+ * Exceptional base and corruption add, never more sockets than the cells it takes.
+ */
+
+import type { CoreBase, CoreMod, ItemInstance } from './types.js';
+
+/** The data the limits read: the bases by name, and the mods by id for what an item's mods add (none without them). */
+export interface LimitData {
+  items: Readonly<Record<string, CoreBase>>;
+  mods?: Readonly<Record<string, CoreMod>>;
+}
+
+/** "Has 3 Sockets": the item's count, whatever its base's. */
+const HAS_SOCKETS = 'local_has_X_sockets';
+/** "Has no Sockets". */
+const NO_SOCKETS = 'local_has_no_sockets';
+/** "+1 to maximum Sockets". */
+const MORE_SOCKETS = 'local_item_max_sockets_+';
+/** "Maximum Quality is 40%". */
+const QUALITY_IS = 'local_maximum_quality_is_%';
+/** "+20% to Maximum Quality". */
+const MORE_QUALITY = 'local_maximum_quality_+';
+
+/** The entry of a name, own keys only: a name such as `constructor` must not find the prototype. */
+function own<T>(record: Readonly<Record<string, T>> | undefined, name: string): T | undefined {
+  return record !== undefined && Object.hasOwn(record, name) ? record[name] : undefined;
+}
+
+/**
+ * Each value of a stat on the item, from its mods: the item's implicits and explicits as rolled, and the base's
+ * implicits the item lists no value for at the top of their range.
+ */
+function statValues(data: LimitData, item: ItemInstance, base: CoreBase, stat: string): number[] {
+  const listed = [...(item.implicits ?? []), ...(item.explicits ?? [])];
+  const unlisted = (base.implicits ?? []).filter((id) => !listed.some((mod) => mod.id === id)).map((id) => ({ id, values: [] as readonly number[] }));
+
+  return [...listed, ...unlisted].flatMap((mod) =>
+    (own(data.mods, mod.id)?.rolls ?? []).flatMap((roll, index) => (roll.stat === stat ? [mod.values[index] ?? roll.max] : [])),
+  );
+}
+
+const sum = (values: readonly number[]): number => values.reduce((total, value) => total + value, 0);
+
+/**
+ * The most sockets the item may have: its base's `maxSockets` (a "Has N Sockets" mod's count in its place, none with
+ * "Has no Sockets"), plus each "+N to maximum Sockets"; on a base that takes sockets past its limit (`socketCap` above
+ * `maxSockets`: weapons and armour), one more for an Exceptional base and one more once corrupted. Never more than the
+ * cells the base takes. `0` for a base the data lacks.
+ */
+export function socketLimit(data: LimitData, item: ItemInstance): number {
+  const base = own(data.items, item.base);
+
+  if (base === undefined || statValues(data, item, base, NO_SOCKETS).length > 0) {
+    return 0;
+  }
+
+  const natural = statValues(data, item, base, HAS_SOCKETS).at(-1) ?? base.maxSockets ?? 0;
+  const past = (base.socketCap ?? 0) > (base.maxSockets ?? 0);
+  const extra = past ? Number(item.exceptional === true) + Number(item.corrupted === true) : 0;
+  const cells = (base.width ?? Infinity) * (base.height ?? Infinity);
+
+  return Math.min(cells, natural + sum(statValues(data, item, base, MORE_SOCKETS)) + extra);
+}
+
+/**
+ * The most quality the item may have: a "Maximum Quality is N%" mod's, else its base's plus each "+N% to Maximum
+ * Quality". The base's is its `qualityCap` where every item of it can reach that (weapons and armour, by the Vaal
+ * Infuser, which may leave it uncorrupted) or once the item is corrupted (a flask's or a charm's 23%), else its
+ * `maxQuality`. `0` for a base the data lacks.
+ */
+export function qualityLimit(data: LimitData, item: ItemInstance): number {
+  const base = own(data.items, item.base);
+
+  if (base === undefined) {
+    return 0;
+  }
+
+  const set = statValues(data, item, base, QUALITY_IS).at(-1);
+
+  if (set !== undefined) {
+    return set;
+  }
+
+  const gear = (base.socketCap ?? 0) > (base.maxSockets ?? 0);
+  const cap = gear || item.corrupted === true ? (base.qualityCap ?? base.maxQuality ?? 0) : (base.maxQuality ?? 0);
+
+  return cap + sum(statValues(data, item, base, MORE_QUALITY));
+}
