@@ -24,12 +24,15 @@ not even as test fixtures.
 
 ## Why this exists
 
-Path of Exile 2's official passive-tree export is leaner than PoE1's - it ships
-the nodes and edges but not the orbit, sprite, or zoom constants you need to draw
-them, so rendering it faithfully is real work. The tools that do that today are
-full applications (planners) that bundle a snapshot of game data and drift out of
-date; the one widely-used typed data library, `pathofexile-dat`, extracts data
-but does not render.
+Path of Exile 2's game data is raw. The official passive-tree export ships the
+nodes and edges but not the orbit, sprite or zoom constants you need to draw
+them. A mod is a stat id and a number until the game's description files turn it
+into a line of text. An item's sockets, augments and quality each follow rules of
+their own. Using any of it takes a good deal of game logic.
+
+The tools that hold that logic today are full applications (planners) that
+bundle a snapshot of game data and drift out of date; the one widely-used typed
+data library, `pathofexile-dat`, extracts the tables but stops there.
 
 This toolkit fills that gap as **libraries, not an app**:
 
@@ -42,8 +45,10 @@ This toolkit fills that gap as **libraries, not an app**:
   React renderer the project uses, and an example of how little a view has to
   do. The same holds for tooltips: `tooltip-core` is the data, `tooltip-react`
   one way to draw it.
-- **Typed and tested.** Real TypeScript types and golden / characterization tests
-  against the live format, published to npm under semver.
+- **Typed and tested.** Real TypeScript types, published to npm under semver.
+  CI holds every package at 100 % test coverage, and a weekly run checks `main`
+  against the last npm release on the live patch, output for output
+  ([how](docs/GOLDEN_FIXTURES.md#against-the-last-release-in-ci)).
 
 ## Scope: the live game only
 
@@ -62,7 +67,10 @@ whatever the current patch holds and is tested against it, and nothing else:
 
 Two steps: pull the tree data out of the patch server once, then render it.
 
-Every package is **ESM only** and needs **Node 22+**; TypeScript types ship with them.
+Every package is **ESM only** and ships its TypeScript types. The extractors,
+`ggpk` and `patch-version` read the patch server and write files, so they need
+**Node 22+**. The `*-core` and `*-react` packages use no Node API and run in the
+browser too, as the Explorer does.
 
 ### 1. Extract the data
 
