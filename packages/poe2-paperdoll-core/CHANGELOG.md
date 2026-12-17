@@ -30,5 +30,7 @@ versions follow [Semantic Versioning](https://semver.org/).
   (`OffHandRule`: Giant's Blood, Lord of the Wilds, Instruments of Power,
   Arcane Archery) let in what those passives let in, as Path of Building has
   it. `slotTakes` takes the rules too. `DollItem.twoHanded`.
+- `SceneSlot.blocked` and `SceneOtherSetSlot.blocked` (#64): an off hand slot
+  that takes nothing beside its set's two-handed weapon, empty or not.
 - `PaperdollScene.unshown` (#64): the items given for slots the scene does not
   draw (`UnshownItem`: a slot the character has not, or none the panel has).

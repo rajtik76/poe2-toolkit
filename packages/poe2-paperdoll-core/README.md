@@ -103,7 +103,9 @@ beside a two-handed weapon (`OffHandRule`, below).
   off hand beside a two-handed weapon, below), `locked`.
   **`ghost`** is the main hand's two-handed weapon in its empty off hand slot,
   as the game draws it there (dimmed: the view's to draw), without sockets;
-  `null` elsewhere.
+  `null` elsewhere. **`blocked`** says the off hand slot takes nothing beside
+  its set's two-handed weapon, empty or not (beside a bow it takes a quiver:
+  not blocked): an app keeps it from being edited.
 - **`tabs`**: the weapon set tabs, `active` for the set shown, with the `art`
   for it.
 - **`otherSetSlots`**: the small slots beside the weapon slots, each with the
@@ -132,7 +134,9 @@ has it (`offHandRules`):
 | `instrumentsOfPower` | a staff | a focus |
 | `arcaneArchery` | a bow | a wand |
 
-With a rule that leaves the off hand to something, no ghost.
+With a rule that leaves the off hand to something, no ghost, and the slot is
+not `blocked`. tree-core's `equipmentOptions(data, allocation)` gives the
+rules (and `weaponSets`, `thirdRing`) from the allocated passives.
 
 The sockets' places are the game's, measured: the empty socket's sprite at its
 size (62 px), a cell (78 px) from one socket's centre to the next, the row's

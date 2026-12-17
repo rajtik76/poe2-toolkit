@@ -172,6 +172,11 @@ export interface SceneSlot extends DollBox {
    * its sockets; `null` elsewhere, and beside a bow, whose off hand takes a quiver.
    */
   ghost: SceneItem | null;
+  /**
+   * An off hand slot that takes nothing beside its set's two-handed weapon, empty or not: no passive lets anything in
+   * (a bow takes a quiver, so its off hand is not blocked). An app keeps it from being edited.
+   */
+  blocked: boolean;
 }
 
 /** A weapon set tab as drawn: its art as its set is shown or not. */
@@ -190,6 +195,8 @@ export interface SceneOtherSetSlot extends DollBox, DollArt {
   item: SceneItem | null;
   /** The set's two-handed weapon in its empty off hand, as in a big slot ({@link SceneSlot.ghost}). */
   ghost: SceneItem | null;
+  /** As {@link SceneSlot.blocked}. */
+  blocked: boolean;
 }
 
 /**

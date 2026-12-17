@@ -200,15 +200,16 @@ function besideTwoHanded(
   off: { item: ItemInstance | undefined; resolved: Resolved | null },
   frame: DollBox,
   rules: readonly OffHandRule[],
-): { blocked: boolean; ghost: SceneItem | null } {
+): { blocked: boolean; slotBlocked: boolean; ghost: SceneItem | null } {
   if (main === null || main.resolved.base.twoHanded !== true) {
-    return { blocked: false, ghost: null };
+    return { blocked: false, slotBlocked: false, ghost: null };
   }
 
   const blocked = off.item !== undefined && off.resolved !== null && !allowedBeside(main.resolved.base, off.resolved.base, off.item, rules);
-  const ghost = off.item === undefined && !leavesOffHand(main.resolved.base, rules) ? { ...placed(data, main.resolved, main.item, frame), sockets: [] } : null;
+  const slotBlocked = !leavesOffHand(main.resolved.base, rules);
+  const ghost = off.item === undefined && slotBlocked ? { ...placed(data, main.resolved, main.item, frame), sockets: [] } : null;
 
-  return { blocked, ghost };
+  return { blocked, slotBlocked, ghost };
 }
 
 /** The slot of the set a small slot shows: the sets not shown, in their order, one a place down the column. */
@@ -245,7 +246,7 @@ export function buildScene(data: PaperdollCoreData, equipment: Equipment, weapon
       const resolved = item !== undefined ? resolve(data, item) : null;
       const beside = offHand(slot)
         ? besideTwoHanded(data, mainHand(data, equipment, slot.weaponSet!, rules), { item, resolved }, slot, rules)
-        : { blocked: false, ghost: null };
+        : { blocked: false, slotBlocked: false, ghost: null };
       const problem: SlotProblem | null =
         item === undefined
           ? null
@@ -270,6 +271,7 @@ export function buildScene(data: PaperdollCoreData, equipment: Equipment, weapon
         locked,
         problem,
         ghost: beside.ghost,
+        blocked: beside.slotBlocked,
       };
     });
 
@@ -284,11 +286,11 @@ export function buildScene(data: PaperdollCoreData, equipment: Equipment, weapon
       const beside =
         frame !== undefined && offHand(frame)
           ? besideTwoHanded(data, mainHand(data, equipment, frame.weaponSet!, rules), { item, resolved }, inside ?? small, rules)
-          : { blocked: false, ghost: null };
+          : { blocked: false, slotBlocked: false, ghost: null };
       const shown = item !== undefined && resolved !== null && frame !== undefined && fits(frame, resolved.base, rules) && !beside.blocked;
 
       // The item in the inside of the frame, its sockets with it, as the game draws it there.
-      return { ...small, slot, item: shown ? placed(data, resolved, item, inside ?? small) : null, ghost: beside.ghost };
+      return { ...small, slot, item: shown ? placed(data, resolved, item, inside ?? small) : null, ghost: beside.ghost, blocked: beside.slotBlocked };
     });
   const unshown = Object.entries(equipment).flatMap(([slot, item]): UnshownItem[] => {
     const known = layoutSlot(data, slot);
