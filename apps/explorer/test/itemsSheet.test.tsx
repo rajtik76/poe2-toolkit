@@ -127,7 +127,7 @@ describe('making an item', () => {
     expect(itemInstanceOf(data, pickOf({ item: 'Crest Shield', rarity: 'rare', quality: 50, sockets: ['Desert Rune', 'Gone', 'More'] }))).toEqual({
       base: 'Crest Shield',
       rarity: 'rare',
-      quality: 20,
+      quality: 30,
       sockets: [null, null],
     });
     expect(itemInstanceOf(data, pickOf({ item: 'Crest Shield', sockets: ['Desert Rune', 'Gone', 'More'] }), runesJson())?.sockets).toEqual(['Desert Rune', null]);
@@ -156,7 +156,8 @@ describe('making an item', () => {
 
     expect([qualityOf(data.items['Withered Wand']!), qualityOf(data.items['Heavy Belt']!), qualityOf(data.items["Meginord's Girdle"]!)]).toEqual([20, 0, 0]);
     expect(itemInput(data, pickOf({ item: 'Heavy Belt', quality: 20 }))).not.toHaveProperty('quality');
-    expect(itemInput(data, pickOf({ quality: 50 }))?.quality).toBe(20);
+    // Kept to item-core's qualityLimit: a weapon's 30%, the Vaal Infuser's.
+    expect(itemInput(data, pickOf({ quality: 50 }))?.quality).toBe(30);
   });
 
   it('gives buildTooltip the item, the mods it names and has, their description blocks and the ladders', async () => {
@@ -446,7 +447,7 @@ describe('Items sheet', () => {
   it("states the slot a base goes in, its sockets, size and quality, and nothing for what goes in no slot", async () => {
     const facts = async (item: string) => (await open(`&item=${encodeURIComponent(item)}`)).querySelector('.detail .item-facts')?.textContent ?? null;
 
-    expect(await facts('Withered Wand')).toBe('Weapon slot · 1 socket · 1x3 cells · quality up to 20%');
+    expect(await facts('Withered Wand')).toBe('Weapon slot · 1 socket, 3 at most · 1x3 cells · quality up to 20%, 30% at most');
     expect(await facts('Heavy Belt')).toBe('Belt slot · 0 sockets · 2x1 cells · no quality');
     expect(await facts('Orb')).toBeNull();
     expect(await facts("Meginord's Girdle")).toBeNull();

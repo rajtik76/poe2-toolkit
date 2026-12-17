@@ -23,9 +23,12 @@ export function item(extra: Partial<Item>): Item {
     modDomain: 'Item',
     tags: ['default'],
     maxSockets: 1,
+    // Up to its cells: one more Exceptional, one more corrupted; quality by the Vaal Infuser.
+    socketCap: 3,
     inventoryType: 'Weapon',
     rarities: ['normal', 'magic', 'rare', 'unique'],
     maxQuality: 20,
+    qualityCap: 30,
     classFlags: ['ONE_HAND'],
     width: 1,
     height: 3,
@@ -45,8 +48,10 @@ export function itemsJson(): ItemData {
       tags: ['belt', 'default'],
       // A belt takes no socket and no quality.
       maxSockets: 0,
+      socketCap: 0,
       inventoryType: 'Belt',
       maxQuality: 0,
+      qualityCap: 0,
       width: 2,
       height: 1,
       implicits: ['BeltImplicitIncreasedStunThreshold1', 'BeltImplicitCharmSlots3'],

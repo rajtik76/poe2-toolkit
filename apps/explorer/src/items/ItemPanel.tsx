@@ -39,10 +39,14 @@ function shownInput(input: ItemInput, instance: ItemInstance | null): object {
   return { ...input, modLadders: `${Object.keys(input.modLadders!).length} rungs: mod-ladders.json`, ...augments };
 }
 
-/** Where the base goes and what it holds, from item-extractor's fields: "Helm slot · 1 socket · 2x2 cells · quality up to 20%". */
+/**
+ * Where the base goes and what it holds, from item-extractor's fields: "Helm slot · 1 socket, 3 at most · 2x2 cells ·
+ * quality up to 20%, 30% at most". The most is `socketCap` and `qualityCap`, by every route the game has.
+ */
 function itemFacts(item: ItemSource['items'][string]): string {
-  const sockets = item.maxSockets === 1 ? '1 socket' : `${item.maxSockets} sockets`;
-  const quality = item.maxQuality ? `quality up to ${item.maxQuality}%` : 'no quality';
+  const most = (cap: number | null, own: number | null, unit = '') => (cap !== null && cap !== own ? `, ${cap}${unit} at most` : '');
+  const sockets = `${item.maxSockets === 1 ? '1 socket' : `${item.maxSockets} sockets`}${most(item.socketCap, item.maxSockets)}`;
+  const quality = item.maxQuality ? `quality up to ${item.maxQuality}%${most(item.qualityCap, item.maxQuality, '%')}` : 'no quality';
 
   return [`${item.inventoryType} slot`, sockets, `${item.width}x${item.height} cells`, quality].join(' · ');
 }
