@@ -102,6 +102,12 @@ describe('instanceData', () => {
     expect(picked.augments).toEqual({});
     expect(descriptions).toBeDefined();
     expect(picked.descriptions).toBeUndefined();
+    // Without ladders, the mods with what a tier reads, as the tooltip takes them: one with no spawn weights is none.
+    const { modLadders, ...plain } = DATA_IN;
+    const noWeights = { ...plain, mods: { ...plain.mods, Life4: mod([['base_maximum_life', 40, 45]], { domain: 'Item', group: 'Life', tier: 4, level: 30 }) } };
+
+    expect(modLadders).toBeUndefined();
+    expect(Object.keys(instanceData(noWeights, ITEMS).modLadders!)).toEqual(['Life1', 'Life2', 'Life3']);
     // Items of no mods with a group: no ladders.
     expect(instanceData(DATA_IN, [{ base: 'Leather Cap', rarity: 'normal', sockets: [] }]).modLadders).toBeUndefined();
   });

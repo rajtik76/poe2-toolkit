@@ -44,8 +44,13 @@ export function instanceData<D extends ItemInstanceData>(data: D, items: readonl
     ]),
   );
   const groups = new Set(Object.values(mods).flatMap((mod) => (mod.group == null ? [] : [mod.group])));
-  const rungs: Readonly<Record<string, TooltipModRung>> = data.modLadders ?? (data.mods as Readonly<Record<string, TooltipModRung>>);
-  const ladders = Object.fromEntries(Object.entries(rungs).filter(([, rung]) => rung.group != null && groups.has(rung.group)));
+  // Without ladders, the mods that are rungs, as the tooltip's own fallback takes them: those with what a tier reads.
+  const rungs: Readonly<Record<string, Partial<TooltipModRung>>> =
+    data.modLadders ??
+    Object.fromEntries(Object.entries(data.mods).filter(([, mod]) => mod.spawnWeights !== undefined && mod.domain !== undefined && mod.group !== undefined));
+  const ladders = Object.fromEntries(
+    Object.entries(rungs).filter(([, rung]) => rung.group != null && groups.has(rung.group)),
+  ) as Record<string, TooltipModRung>;
   const stats = [
     ...Object.values(mods).flatMap((mod) => mod.rolls.map((roll) => roll.stat)),
     ...Object.values(augments).flatMap((augment) =>
