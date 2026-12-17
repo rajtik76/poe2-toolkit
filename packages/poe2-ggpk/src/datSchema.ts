@@ -49,9 +49,8 @@ interface Correction {
  * once the schema names it, or the index moves, the correction does nothing and the column is reported missing.
  */
 const CORRECTIONS: readonly Correction[] = [
-  // poe-tool-dev/dat-schema#272 names both.
-  { table: 'CharacterSkillDisplayMods', index: 0, name: 'Mod', type: 'foreignrow' },
-  { table: 'CharacterSkillDisplayMods', index: 2, name: 'OffHandOnly', type: 'bool' },
+  // The ItemClassFlags value an item class needs for the category to apply to it (0 WEAPON, 5 ARMOUR; 8 for none).
+  { table: 'SoulCoreStatCategories', index: 3, name: 'ItemClassFlag', type: 'i32' },
   { table: 'QuestStaticRewards', index: 1, name: 'WeaponPassives', type: 'i32' },
   { table: 'PassiveSkills', index: 50, name: 'ApplyToArmour', type: 'bool' },
   { table: 'PassiveSkills', index: 72, name: 'GrantedItem', type: 'foreignrow' },

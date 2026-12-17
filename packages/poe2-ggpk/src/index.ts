@@ -50,4 +50,7 @@ export type { SpriteSource } from './decodeSpriteIcons.js';
 
 export { iconFile } from './iconFile/index.js';
 
+export { ITEM_CLASS_FLAGS, itemClassFlag } from './itemClassFlags.js';
+export type { ItemClassFlag } from './itemClassFlags.js';
+
 export { mapConcurrent } from './mapConcurrent.js';

@@ -179,10 +179,12 @@ nothing the next one would take as current.
   the kept one only once every table has decoded with it, so a build that
   does not fit the patch never replaces one that does. When a table fails to
   decode with the kept schema, the error gives its date and says to refresh.
-  Five columns the toolkit reads have no name there and get one
+  Four columns the toolkit reads have no name there and get one
   here: `PassiveSkills.ApplyToArmour`, `PassiveSkills.GrantedItem`,
-  `QuestStaticRewards.WeaponPassives`, `CharacterSkillDisplayMods.Mod` and
-  `CharacterSkillDisplayMods.OffHandOnly`.
+  `QuestStaticRewards.WeaponPassives` and
+  `SoulCoreStatCategories.ItemClassFlag` (the `ItemClassFlags` value an item
+  class needs for a rune's slot to apply to it: `0` `WEAPON`, `5` `ARMOUR`,
+  `8` none).
 - A file is moved in whole or not at all, so a reader never finds half a table.
 - Two exports into one folder at the same time are not supported.
 - It throws when the patch or the schema has no such table, when a listed
@@ -252,6 +254,7 @@ one place rather than being reimplemented per extractor:
 | `decodeSpriteIcons(source, spriteNames, concurrency?)` | Decode a set of distinct UIImages sprite names to PNG, cropped to each name's rect. |
 | `iconFile(reference)` | The PNG file both decoders key a reference by: a DDS path with `.dds` swapped for `.png`, a sprite name with `.png` added. |
 | `mapConcurrent(items, concurrency, fn)` | Run `fn` over `items` with at most `concurrency` calls in flight, preserving output order. |
+| `ITEM_CLASS_FLAGS`, `itemClassFlag(index)` | The schema's `ItemClassFlags` enum (`WEAPON`, `ONE_HAND`, `MELEE`, `OFF_HAND`, `FLASK`, `ARMOUR`, `JEWELLERY`, `CURRENCY`) and the name of an index of it, `null` past it: what `ItemClasses.ItemClassFlags` and `SoulCoreStatCategories.ItemClassFlag` hold. |
 
 `buildStatIndex` returns a `StatIndex`; pass it to `renderBlock` along with
 parallel `statIds`/`vals` arrays. `renderBlock` returns a `RenderedBlock` with

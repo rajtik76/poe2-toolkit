@@ -4,6 +4,25 @@ All notable changes to `@poe2-toolkit/ggpk` are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `SoulCoreStatCategories.ItemClassFlag` named: the `ItemClassFlags` value an
+  item class needs for a rune's slot to apply to it (`0` `WEAPON`, the martial
+  weapons; `5` `ARMOUR`; `8` none), which dat-schema leaves unnamed. It is how
+  the game puts "Martial Weapon" and "Armour" runes on their items.
+- `ITEM_CLASS_FLAGS` and `itemClassFlag(index)`: the schema's `ItemClassFlags`
+  enum, which `ItemClasses.ItemClassFlags` and that column hold by index, for
+  the item and rune extractors to name the same flags.
+
+### Removed
+
+- The names for `CharacterSkillDisplayMods.Mod` and `OffHandOnly`: dat-schema
+  names both since poe-tool-dev/dat-schema#272. An extract decoded with a
+  schema older than 2026-12-16 lacks them: decode it again with
+  `refreshSchema: true` (`setup.mjs --refresh-schema`).
+
 ## [1.11.0] - 2026-12-16
 
 ### Added

@@ -147,9 +147,9 @@ describe('tableColumns', () => {
       { name: 'PassiveSkills', validFor: POE2, columns: columns(73, { 50: column(null, 'bool'), 72: column(null, 'foreignrow') }) },
       { name: 'QuestStaticRewards', validFor: POE2, columns: columns(2, {}) },
       {
-        name: 'CharacterSkillDisplayMods',
+        name: 'SoulCoreStatCategories',
         validFor: POE2,
-        columns: [column(null, 'foreignrow'), column('SkillGem', 'foreignrow'), column(null, 'bool')],
+        columns: [column('Id', 'string'), column('TargetItemClasses', 'foreignrow', true), column('Display', 'string'), column(null, 'i32')],
       },
     );
     const passives = tableColumns(schema, 'PassiveSkills');
@@ -158,11 +158,7 @@ describe('tableColumns', () => {
     expect(passives[72]).toEqual(column('GrantedItem', 'foreignrow'));
     expect(passives.filter((entry) => entry.name)).toHaveLength(2);
     expect(tableColumns(schema, 'QuestStaticRewards')).toEqual([column(null, 'i32'), column('WeaponPassives', 'i32')]);
-    expect(tableColumns(schema, 'CharacterSkillDisplayMods')).toEqual([
-      column('Mod', 'foreignrow'),
-      column('SkillGem', 'foreignrow'),
-      column('OffHandOnly', 'bool'),
-    ]);
+    expect(tableColumns(schema, 'SoulCoreStatCategories')[3]).toEqual(column('ItemClassFlag', 'i32'));
   });
 
   it('leaves a column alone once the schema names it, or when it is no longer the one meant', () => {
