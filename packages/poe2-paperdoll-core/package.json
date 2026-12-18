@@ -1,6 +1,6 @@
 {
   "name": "@poe2-toolkit/paperdoll-core",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "The Path of Exile 2 paper doll as a scene any view draws: each item's art in its slot, its rune sockets over it, the weapon set shown, the charm slots the belt opens. Framework-agnostic, no DOM.",
   "keywords": [
     "path-of-exile",
