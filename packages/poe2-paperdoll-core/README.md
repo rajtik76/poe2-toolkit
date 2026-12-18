@@ -89,7 +89,8 @@ beside a two-handed weapon (`OffHandRule`, below).
   slot's **`item`** is the item's art, `image` (item-extractor's `icon`, a
   unique's own) at its base's size in cells, centred in the slot (made
   smaller to fit a slot it is bigger than, its sockets with it), and its
-  **`sockets`** over it: one row, each socket a box with the empty socket's
+  **`sockets`** over it: two to a row, the third under the second and the
+  fourth under the first, each socket a box with the empty socket's
   `ring` (a UIImages sprite, drawn first), the `augment` in it by name or
   `null`, and the `art` drawn over the ring, the augment's `socketArtShown`
   (rune-extractor: what the game shows, its kind's where no table names its
@@ -144,9 +145,9 @@ has it. tree-core's `equipmentOptions(data, allocation)` gives the
 rules (and `weaponSets`, `thirdRing`) from the allocated passives.
 
 The sockets' places are the game's, measured: the empty socket's sprite at its
-size (62 px), a cell (78 px) from one socket's centre to the next, the row's
-centre 2 px left of the art's and 5 px above it (paperdoll-extractor's
-`sockets`).
+size (62 px), a cell (78 px) from one socket's centre to the next, across and
+down, the sockets' centre 2 px left of the art's and 5 px above it
+(paperdoll-extractor's `sockets`).
 
 ## Which slot takes which item
 

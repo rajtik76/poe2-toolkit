@@ -4,6 +4,14 @@ All notable changes to `@poe2-toolkit/paperdoll-core` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- An item's sockets are drawn as the game draws them: two to a row, the third
+  under the second and the fourth under the first, the block centred on the
+  art. Three sockets were drawn in one row.
+
 ## [0.1.1] - 2026-12-17
 
 ### Changed

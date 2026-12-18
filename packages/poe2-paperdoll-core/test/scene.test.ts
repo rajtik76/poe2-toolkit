@@ -101,7 +101,7 @@ describe('buildScene', () => {
     expect(scene.otherSetSlots.map((slot) => [slot.slot, slot.item])).toEqual([['Weapon2', null], ['Offhand2', null]]);
   });
 
-  it("places an item's art at its size in cells, centred in its slot, and its sockets in a row over it", () => {
+  it("places an item's art at its size in cells, centred in its slot, and its sockets over it", () => {
     const scene = buildScene(DATA, { Helm1: item('Iron Hat', ['Fire Rune']), Weapon1: item('Bow', [null, 'Carved Cunning']), Offhand1: item('Dagger') });
     const hat = slotOf(scene.slots, 'Helm1').item!;
 
@@ -109,7 +109,7 @@ describe('buildScene', () => {
     // The ring at its size, its centre the art's moved by the offset: (486 - 2, 140 - 5).
     expect(hat.sockets).toEqual([{ x: 453, y: 104, width: 62, height: 62, ring: 'Ring', augment: 'Fire Rune', art: 'RuneSocketFilledFire' }]);
 
-    // Two sockets, a cell apart about the row's centre (178, 233); the empty one and the idol show no art over the ring.
+    // Two sockets in a row, a cell apart about their centre (178, 233); the empty one and the idol show no art over the ring.
     const bow = slotOf(scene.slots, 'Weapon1').item!;
     expect(bow.sockets.map(({ x, y, augment, art: over }) => [x, y, augment, over])).toEqual([
       [108, 202, null, null],
@@ -130,11 +130,26 @@ describe('buildScene', () => {
     const hat = slotOf(buildScene(DATA, { Helm1: item('Tall Hat', [null, null]) }).slots, 'Helm1').item!;
 
     expect(hat).toMatchObject({ x: 447, y: 62, width: 78, height: 156 });
-    // Half the ring, half the pitch, half the offset: the row's centre (485, 137.5).
+    // Half the ring, half the pitch, half the offset: their centre (485, 137.5).
     expect(hat.sockets.map(({ x, y, width, height }) => [x, y, width, height])).toEqual([
       [450, 122, 31, 31],
       [489, 122, 31, 31],
     ]);
+  });
+
+  it('draws two sockets to a row, winding: the third under the second, the fourth under the first', () => {
+    const centres = (count: number) =>
+      slotOf(buildScene(DATA, { Weapon1: item('Bow', Array.from({ length: count }, () => null)) }).slots, 'Weapon1').item!.sockets.map(
+        ({ x, y, width, height }) => [x + width / 2, y + height / 2],
+      );
+
+    // Three: a block of two by two, a cell apart, centred on the bow's (178, 233), its bottom left empty.
+    expect(centres(3)).toEqual([
+      [139, 194],
+      [217, 194],
+      [217, 272],
+    ]);
+    expect(centres(4)).toEqual([...centres(3), [139, 272]]);
   });
 
   it('draws an augment the data does not have as its ring alone', () => {

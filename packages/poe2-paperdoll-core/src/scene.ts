@@ -166,19 +166,31 @@ function centred(frame: DollBox, width: number, height: number): DollBox {
   return { x: frame.x + (frame.width - width) / 2, y: frame.y + (frame.height - height) / 2, width, height };
 }
 
-/** The item's sockets in a row over its art, as the game draws them. */
+/** How many sockets the game draws side by side: the rest go on the rows below. */
+const SOCKETS_PER_ROW = 2;
+
+/**
+ * The item's sockets over its art, as the game draws them: two to a row, the rows winding (the third under the
+ * second, the fourth under the first), the block centred on the art.
+ */
 function sockets(data: PaperdollCoreData, art: DollBox, item: ItemInstance, scale: number): SceneSocket[] {
   const { ring, offset } = data.layout.sockets;
   const [width, height, pitch] = [data.layout.sockets.width * scale, data.layout.sockets.height * scale, data.layout.sockets.pitch * scale];
-  const middle = (item.sockets.length - 1) / 2;
+  const middle = {
+    column: (Math.min(item.sockets.length, SOCKETS_PER_ROW) - 1) / 2,
+    row: (Math.ceil(item.sockets.length / SOCKETS_PER_ROW) - 1) / 2,
+  };
   const centre = { x: art.x + art.width / 2 + offset.x * scale, y: art.y + art.height / 2 + offset.y * scale };
 
   return item.sockets.map((augment, index) => {
     const known = augment !== null && Object.hasOwn(data.augments, augment) ? data.augments[augment] : undefined;
+    const row = Math.floor(index / SOCKETS_PER_ROW);
+    const along = index % SOCKETS_PER_ROW;
+    const column = row % 2 === 0 ? along : SOCKETS_PER_ROW - 1 - along;
 
     return {
-      x: centre.x + (index - middle) * pitch - width / 2,
-      y: centre.y - height / 2,
+      x: centre.x + (column - middle.column) * pitch - width / 2,
+      y: centre.y + (row - middle.row) * pitch - height / 2,
       width,
       height,
       ring,

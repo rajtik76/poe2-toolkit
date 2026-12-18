@@ -64,9 +64,9 @@ export interface DollLayoutSockets {
   ring: string;
   width: number;
   height: number;
-  /** From one socket's centre to the next one's. */
+  /** From one socket's centre to the next one's, across a row and down to the next row. */
   pitch: number;
-  /** Where the row's centre falls from the centre of the item's art. */
+  /** Where the sockets' centre falls from the centre of the item's art. */
   offset: { x: number; y: number };
 }
 
