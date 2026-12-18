@@ -103,11 +103,11 @@ scaled by screen height / 1600 (0.9 at 1440p). The panel is its art,
 - **`view`** is the part of the panel to show: its art from its top frame
   down. The art keeps above it the corners of the header the game draws over
   the panel ("Inventory" and its tabs), which the panel does not need.
-- **`sockets`** says how an item's augment sockets sit on its art: one row,
-  each socket the `ring` sprite (the empty socket, a UIImages name) at its
+- **`sockets`** says how an item's augment sockets sit on its art: two to a
+  row, each socket the `ring` sprite (the empty socket, a UIImages name) at its
   size, `width` x `height` (62 x 62), `pitch` (78, a cell) from one socket's
-  centre to the next, the row's centre `offset` from the art's centre
-  (2 px left, 5 px up). A filled socket draws the augment's `socketArt`
+  centre to the next, across and down, the sockets' centre `offset` from the
+  art's centre (2 px left, 5 px up). A filled socket draws the augment's `socketArt`
   (rune-extractor) over the ring.
 
 **`source`** on each says where its place comes from: `data` for the layout

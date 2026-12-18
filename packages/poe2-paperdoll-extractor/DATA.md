@@ -170,6 +170,11 @@ one:
 | body armour | 444.9 and 522.7, 350.5 | 486, 355 |
 | helmet | 483.8, 136.1 | 486, 140 |
 
-So the sockets sit in one row, 78 px (a cell) from centre to centre, the row's
-centre 2 px left of the art's and 5 px above it. Rows of three and more were
-not on the screenshot.
+So the sockets sit 78 px (a cell) from centre to centre, their centre 2 px left
+of the art's and 5 px above it.
+
+Three sockets do not make a row: on another screenshot (a staff, gloves, boots
+and a body armour with three each) the game draws two to a row and the third
+under the second, a cell below, the three centred on the art as a block of
+two by two. A staff one cell wide gets two columns too. The fourth, under the
+first, follows the winding order; no item with four was on a screenshot.

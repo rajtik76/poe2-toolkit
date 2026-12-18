@@ -94,8 +94,8 @@ export interface PaperdollOtherSetSlot extends PaperdollBox, PaperdollArt {
 }
 
 /**
- * How the game draws an item's augment sockets over its art: one row, each socket the ring sprite at its size, the row
- * centred on the art.
+ * How the game draws an item's augment sockets over its art: two to a row, each socket the ring sprite at its size, the
+ * sockets centred on the art.
  */
 export interface PaperdollSockets {
   /** The empty socket, drawn under every socket: a UIImages sprite name, decoded to the name plus `.png`. */
@@ -103,9 +103,9 @@ export interface PaperdollSockets {
   /** A socket's size: the ring sprite's. */
   width: number;
   height: number;
-  /** From one socket's centre to the next one's. */
+  /** From one socket's centre to the next one's, across a row and down to the next row. */
   pitch: number;
-  /** Where the row's centre falls from the centre of the item's art. */
+  /** Where the sockets' centre falls from the centre of the item's art. */
   offset: { x: number; y: number };
   source: PaperdollOrigin;
 }
@@ -153,7 +153,7 @@ const BACKGROUND = art('InventoryPanel/InventoryPanelUpperBackground');
  * The flasks and the charms are centred on the inside of their frame's border (`flaskInside`, `charmsInside`, found
  * in the frames' art), as the game's flasks are on the screenshot.
  * `sockets` from the sockets of a crossbow, a body armour and a helmet: the ring sprite drawn at its size, one cell from
- * one socket's centre to the next, the row's centre 2 px left of and 5 px above the art's (to a pixel of the shot).
+ * one socket's centre to the next, the sockets' centre 2 px left of and 5 px above the art's (to a pixel of the shot).
  */
 export const MEASURED = {
   layoutOffset: { x: 1, y: -74 },
