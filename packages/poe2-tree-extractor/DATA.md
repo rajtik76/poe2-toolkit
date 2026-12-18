@@ -344,7 +344,7 @@ the tree still exist; skip them.
 | mastery patterns | `PassiveSkillTreeMasteryArt.ActiveEffectImage`, a sprite name |
 | class portraits | `Characters.PassiveTreeImage`, a DDS path |
 | ascendancy portraits | `Ascendancy.PassiveTreeImage`, a DDS path |
-| hub rings | sprite names `Art/2DArt/UIImages/InGame/PassiveTree/PassiveTreeMainCircle` and `...PassiveTreeMainCircleActive2` |
+| hub rings | under `Art/2DArt/UIImages/InGame/PassiveTree/`, the static frame uses `PassiveTreeMainCircleBonuses` and falls back to `PassiveTreeMainCircle` if that sprite is absent. The gold highlight uses `PassiveTreeMainCircleActive2`. |
 
 ```mermaid
 flowchart LR

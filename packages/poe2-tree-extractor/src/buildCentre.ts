@@ -12,9 +12,10 @@ interface AscendancyRow { Name?: string; Character?: number | null; Disabled?: b
 export type CentreSource = GgpkSource & GgpkImageSource;
 
 // Output names come from tree-core, so the renderer side finds the files by the same names.
-const RING: { out: string; name: string }[] = [
-  { out: HUB_RING_ART.static, name: 'Art/2DArt/UIImages/InGame/PassiveTree/PassiveTreeMainCircle' },
-  { out: HUB_RING_ART.active, name: 'Art/2DArt/UIImages/InGame/PassiveTree/PassiveTreeMainCircleActive2' },
+const RING_SPRITE_DIR = 'Art/2DArt/UIImages/InGame/PassiveTree/';
+const RING: { out: string; name: string; fallback?: string }[] = [
+  { out: HUB_RING_ART.static, name: 'PassiveTreeMainCircleBonuses', fallback: 'PassiveTreeMainCircle' },
+  { out: HUB_RING_ART.active, name: 'PassiveTreeMainCircleActive2' },
 ];
 
 function isReleased(asc: AscendancyRow): boolean {
@@ -79,8 +80,13 @@ export async function buildCentre(source: CentreSource): Promise<Record<string, 
   }
 
   // Hub ring sprites are never conditionally absent, so an unresolved one is a hard failure too.
-  for (const { out: name, name: logical } of RING) {
-    const ref = await source.resolveSprite(logical);
+  for (const { out: name, name: sprite, fallback } of RING) {
+    const logical = RING_SPRITE_DIR + sprite;
+    let ref = await source.resolveSprite(logical);
+
+    if (!ref && fallback) {
+      ref = await source.resolveSprite(RING_SPRITE_DIR + fallback);
+    }
 
     if (!ref) {
       throw new Error(`could not resolve hub ring sprite: ${logical}`);

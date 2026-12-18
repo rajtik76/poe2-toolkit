@@ -4,6 +4,14 @@ All notable changes to `@poe2-toolkit/tree-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [2.6.1] - 2026-12-18
+
+### Fixed
+
+- Use the game's `PassiveTreeMainCircleBonuses` sprite for the centre frame.
+  It includes the outer band of half arches and the surrounding artwork.
+  Fall back to the original frame when the sprite index has no Bonuses entry.
+
 ## [2.6.0] - 2026-12-17
 
 ### Added

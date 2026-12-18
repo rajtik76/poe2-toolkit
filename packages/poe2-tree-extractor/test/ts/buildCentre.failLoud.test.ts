@@ -39,8 +39,24 @@ describe('buildCentre fails loud instead of silently skipping', () => {
   });
 
   it('throws when a hub ring DDS resolves but cannot be fetched/decoded', async () => {
-    await expect(buildCentre(fakeSource(new Set(['Art/PassiveTreeMainCircle.dds'])))).rejects.toThrow(
-      /PassiveTreeMainCircle\.dds/,
+    await expect(buildCentre(fakeSource(new Set(['Art/PassiveTreeMainCircleBonuses.dds'])))).rejects.toThrow(
+      /PassiveTreeMainCircleBonuses\.dds/,
     );
+  });
+
+  it('uses the original frame when the Bonuses sprite is absent from the index', async () => {
+    const source = fakeSource(new Set(['Art/PassiveTreeMainCircle.dds']));
+    const resolveSprite = source.resolveSprite;
+    source.resolveSprite = async (name) => name.endsWith('Bonuses') ? null : resolveSprite(name);
+
+    await expect(buildCentre(source)).rejects.toThrow(/PassiveTreeMainCircle\.dds/);
+  });
+
+  it('throws when the active ring is absent from the index', async () => {
+    const source = fakeSource(new Set());
+    const resolveSprite = source.resolveSprite;
+    source.resolveSprite = async (name) => name.endsWith('Active2') ? null : resolveSprite(name);
+
+    await expect(buildCentre(source)).rejects.toThrow(/could not resolve hub ring sprite: .*PassiveTreeMainCircleActive2/);
   });
 });
