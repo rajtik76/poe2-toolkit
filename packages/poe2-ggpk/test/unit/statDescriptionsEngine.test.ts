@@ -12,6 +12,7 @@ import {
   renderBlock,
   renderRange,
   renderRolled,
+  shownRange,
   shownValues,
   statIndexOf,
   statOrder,
@@ -763,5 +764,63 @@ describe('templates and conditions beyond the values given', () => {
     const short = buildStatIndex(['description', '\t1 first_stat', '\t1', '\t\t# 0 "first only: {0}"'].join('\n'));
 
     expect(renderBlock(short, ['first_stat'], [5]).lines).toEqual(['first only: 5']);
+  });
+});
+
+describe('shownRange', () => {
+  const index = buildStatIndex(SAMPLE);
+
+  it("gives each stat's range as its line shows it, handlers applied at both ends, parallel to the stats", () => {
+    expect(shownRange(index, ['attack_speed_+%_per_minute'], [120], [240])).toEqual([{ min: 2, max: 4 }]);
+    expect(shownRange(index, ['maximum_added_fire_damage', 'minimum_added_fire_damage'], [13, 1], [386, 20])).toEqual([
+      { min: 13, max: 386 },
+      { min: 1, max: 20 },
+    ]);
+    // A fixed roll shows one number at both ends.
+    expect(shownRange(index, ['base_curse_duration_+%'], [10], [10])).toEqual([{ min: 10, max: 10 }]);
+  });
+
+  it('orders a negated range low to high, as the line writes it, or first end to second when asked', () => {
+    // -10 to -20 on the "less" line shows 10 to 20: "(10-20) less maximum Life".
+    expect(renderRange(index, ['maximum_life'], [-10], [-20]).lines).toEqual(['(10-20) less maximum Life']);
+    expect(shownRange(index, ['maximum_life'], [-10], [-20])).toEqual([{ min: 10, max: 20 }]);
+    expect(shownRange(index, ['maximum_life'], [-20], [-10])).toEqual([{ min: 10, max: 20 }]);
+    expect(shownRange(index, ['maximum_life'], [-20], [-10], { ascending: false })).toEqual([{ min: 20, max: 10 }]);
+  });
+
+  it("reads both ends through the high end's line where the ends are worded apart, as renderRange keeps it", () => {
+    const reduced = buildStatIndex(['description', '\t1 foo', '\t2', '\t\t1|# "{0}% increased Foo"', '\t\t#|-1 "{0}% reduced Foo" negate 1'].join('\n'));
+
+    expect(renderRange(reduced, ['foo'], [-10], [10]).lines).toEqual(['10% increased Foo']);
+    expect(shownRange(reduced, ['foo'], [-10], [10])).toEqual([{ min: -10, max: 10 }]);
+    // One wording at both ends: each end as its line shows it.
+    expect(shownRange(reduced, ['foo'], [-20], [-10])).toEqual([{ min: 10, max: 20 }]);
+  });
+
+  it("shows a zero end at 0 on the other end's line, unless a zero end draws none", () => {
+    expect(shownRange(index, ['maximum_life'], [0], [2])).toEqual([{ min: 0, max: 2 }]);
+    expect(shownRange(index, ['maximum_life'], [0], [2], { zeroTakesOtherEnd: false })).toEqual([{ min: null, max: 2 }]);
+  });
+
+  it('gives null for an end no line shows, the other end kept in its place', () => {
+    const capped = buildStatIndex(['description', '\t1 cap', '\t2', '\t\t#|99 "{0}% Capped"', '\t\t# ""'].join('\n'));
+
+    expect(shownRange(capped, ['cap'], [5], [100])).toEqual([{ min: 5, max: null }]);
+    expect(shownRange(index, ['nowhere'], [1], [2])).toEqual([{ min: null, max: null }]);
+  });
+
+  it('gives null for a stat its line prints no number for, a number of the text not taken for it', () => {
+    const fixed = buildStatIndex(
+      [
+        'description', '\t1 bleed_25', '\t1', '\t\t# "25% chance to inflict Bleeding"',
+        'description', '\t2 one two', '\t1', '\t\t# # "{1} and {} things"',
+      ].join('\n'),
+    );
+
+    expect(shownRange(fixed, ['bleed_25'], [1], [1])).toEqual([{ min: null, max: null }]);
+    // shownValues still gives the value its line picks.
+    expect(shownValues(fixed, ['bleed_25'], [1])).toEqual([1]);
+    // "{1}" and the bare "{}" (index 0) both print.
+    expect(shownRange(fixed, ['one', 'two'], [1, 2], [3, 4])).toEqual([{ min: 1, max: 3 }, { min: 2, max: 4 }]);
   });
 });

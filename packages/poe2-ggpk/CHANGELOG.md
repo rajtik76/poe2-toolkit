@@ -4,6 +4,20 @@ All notable changes to `@poe2-toolkit/ggpk` are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `shownRange(index, statIds, mins, maxs, options?)` (#8): each stat's range as
+  its line shows it, `{ min, max }` parallel to `statIds`, the numbers of
+  `renderRange`'s `(low-high)` with the handlers applied at both ends. Each end
+  picks its line as `renderRange` does; the range reads low to high as the line
+  writes it, an end no line shows is `null`, as is a stat its line prints no
+  number for ("Instant Recovery"). Where the ends are worded apart ("reduced"
+  at one, "increased" at the other), both are read through the high end's
+  line, as `renderRange` keeps it. Exported from the main entry and
+  `/stat-descriptions`.
+
 ## [1.13.0] - 2026-12-17
 
 ### Fixed

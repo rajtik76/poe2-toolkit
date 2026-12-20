@@ -356,10 +356,13 @@ function selectVariant(variants: Variant[], rawValues: number[], options: Render
 }
 
 /** Fills `{0}`, `{0:+d}`, `{0:d}` and the bare `{}` (implicit next index). */
+/** A value's place in a template: `{0}`, `{0:+d}`, or the bare `{}` that takes the next index. */
+const PLACEHOLDER = /\{(\d*)(?::([^}]+))?\}/g;
+
 function fillTemplate(text: string, values: DisplayValue[]): string {
   let implicitIndex = 0;
 
-  return text.replace(/\{(\d*)(?::([^}]+))?\}/g, (_, index: string, format: string | undefined) => {
+  return text.replace(PLACEHOLDER, (_, index: string, format: string | undefined) => {
     const value = values[index === '' ? implicitIndex++ : Number(index)];
 
     if (value == null) {
@@ -690,23 +693,60 @@ function eachBlock(index: StatIndex | StatIndex[], statIds: string[], vals: numb
  * for the value this shows as that number (mod-extractor's `rawModValues`).
  */
 export function shownValues(index: StatIndex | StatIndex[], statIds: string[], vals: number[], options: Omit<RenderOptions, 'selectWith'> = {}): (number | null)[] {
+  return shownWith(index, statIds, vals, options);
+}
+
+/**
+ * {@link shownValues} with every option, `selectWith` too: one end of a range as {@link renderRange} picks its lines.
+ * `printedOnly` leaves out a stat whose line prints no number for it ("Instant Recovery", "25% chance to inflict
+ * Bleeding" with the 25 written in the text).
+ */
+function shownWith(
+  index: StatIndex | StatIndex[],
+  statIds: string[],
+  vals: number[],
+  options: RenderOptions,
+  { printedOnly = false, lines }: ShownLines = {},
+): (number | null)[] {
   const shown = new Map<string, number>();
 
-  eachBlock(index, statIds, vals, options, ({ record, variant, rawValues }) => {
+  eachBlock(index, statIds, vals, options, ({ record, variant: own, rawValues }) => {
+    const variant = lines?.pick(record, own) ?? own;
+
     if (variant?.text) {
       const values = applyHandlers(rawValues, variant.handlers);
+      const printed = printedOnly ? printedIndexes(variant.text) : null;
 
       record.statIds.forEach((id, i) => {
-        // As printed: a fraction under the integer format reads rounded, as the line shows it ("8" for 7.5).
-        const printed = Number(formatValue(values[i]!));
+        if (printed !== null && !printed.has(i)) {
+          return;
+        }
 
-        shown.set(id, printed);
-        shown.set(id.replace(/^base_/, ''), printed);
+        // As printed: a fraction under the integer format reads rounded, as the line shows it ("8" for 7.5).
+        const value = Number(formatValue(values[i]!));
+
+        shown.set(id, value);
+        shown.set(id.replace(/^base_/, ''), value);
       });
     }
   });
 
   return statIds.map((id) => shown.get(id) ?? null);
+}
+
+/** How {@link shownWith} reads the lines of a range's end. */
+interface ShownLines {
+  /** Leave out a stat whose line prints no number for it. */
+  printedOnly?: boolean;
+  /** The line each block reads in place of the one its values pick. */
+  lines?: { pick: (record: StatRecord, own: Variant | null) => Variant | null };
+}
+
+/** The indexes of the values a template prints, as {@link fillTemplate} reads its placeholders. */
+function printedIndexes(text: string): Set<number> {
+  let implicitIndex = 0;
+
+  return new Set([...text.matchAll(PLACEHOLDER)].map(([, index]) => (index === '' ? implicitIndex++ : Number(index))));
 }
 
 /** How {@link renderRange} reads the two ends of a range. */
@@ -758,6 +798,89 @@ export function mergeRangeLine(minLine: string, maxLine: string, ascending = tru
 }
 
 /**
+ * The options each end of a range renders with, as {@link renderRange} and {@link shownRange} read it: a zero end picks
+ * the line of the other end (unless `zeroTakesOtherEnd` is false), and each end prefers a line that shows the other end
+ * too.
+ */
+function rangeEnds(
+  mins: number[],
+  maxs: number[],
+  zeroTakesOtherEnd: boolean,
+  renderOptions: RenderOptions,
+): { low: RenderOptions; high: RenderOptions } {
+  const pickAt = (end: number, other: number): number => (end !== 0 || !zeroTakesOtherEnd ? end : other);
+  const lowSelect = mins.map((min, i) => pickAt(min, maxs[i]!));
+  const highSelect = maxs.map((max, i) => pickAt(max, mins[i]!));
+  // Each end prefers a line that shows the other end too: "Inherent Rage loss starts (1-2) seconds later", where the file
+  // words 1 apart, keeps the range.
+  // An end with no line of its own (a 0 the other end does not stand in for) asks nothing of the other end's line.
+  const withOther = (own: number[], other: number[]): number[] => other.map((value, i) => (value === 0 ? own[i]! : value));
+
+  return {
+    low: { ...renderOptions, selectBy: lowSelect, selectWith: withOther(lowSelect, highSelect) },
+    high: { ...renderOptions, selectBy: highSelect, selectWith: withOther(highSelect, lowSelect) },
+  };
+}
+
+/** A stat's range as its line shows it: see {@link shownRange}. */
+export interface ShownRange {
+  /** The lower number the line shows, or the first end's with `ascending: false`; `null` where no line shows that end. */
+  min: number | null;
+  /** The higher number the line shows, or the second end's with `ascending: false`; `null` where no line shows that end. */
+  max: number | null;
+}
+
+/**
+ * Each stat's range as its line shows it, its handlers applied at both ends, parallel to `statIds`: the numbers of
+ * {@link renderRange}'s `(low-high)`. Each end picks its line as `renderRange` does, so a zero end shows the other end's
+ * line at 0. Low to high when `ascending` (the default), as the line writes the range: a negated "reduced" roll of
+ * -10 to -20 shows 10 to 20. Where the ends are worded apart ("reduced" at one, "increased" at the other), `renderRange`
+ * keeps the high end's line, and both ends are read through it: -10 to 10 on "10% increased" shows -10 to 10. An end no
+ * line shows is `null`, and the other end stays in its place; so is a stat whose line prints no number for it
+ * ("Instant Recovery", "25% chance to inflict Bleeding" with the 25 in the text).
+ */
+export function shownRange(
+  index: StatIndex | StatIndex[],
+  statIds: string[],
+  mins: number[],
+  maxs: number[],
+  options: RangeOptions = {},
+): ShownRange[] {
+  const { zeroTakesOtherEnd = true, ascending = true, ...renderOptions } = options;
+  const ends = rangeEnds(mins, maxs, zeroTakesOtherEnd, renderOptions);
+  const highLines = new Map<StatRecord, Variant | null>();
+  const high = shownWith(index, statIds, maxs, ends.high, {
+    printedOnly: true,
+    lines: {
+      pick: (record, own) => {
+        highLines.set(record, own);
+
+        return own;
+      },
+    },
+  });
+  // Where the two ends are worded apart ("reduced" at one, "increased" at the other), renderRange keeps the high end's
+  // line whole: the low end is read through that line too, its sign kept ("-10" to "10% increased").
+  const low = shownWith(index, statIds, mins, ends.low, {
+    printedOnly: true,
+    lines: {
+      pick: (record, own) => {
+        const other = highLines.get(record);
+
+        return own?.text && other?.text && own.text !== other.text ? other : own;
+      },
+    },
+  });
+
+  return low.map((first, i) => {
+    // Both ends are parallel to `statIds`.
+    const second = high[i] as number | null;
+
+    return ascending && first !== null && second !== null && second < first ? { min: second, max: first } : { min: first, max: second };
+  });
+}
+
+/**
  * Renders stats that span a range, one line per block with each changing number as `(low-high)`: a mod's roll, or a
  * skill's stats from one gem level to another. Each end is rendered on its own and the two merged
  * ({@link mergeRangeLine}). For a roll, a zero end has no line of its own (`1|#`, `#|-1` leave 0 out), so it takes the
@@ -773,15 +896,9 @@ export function renderRange(
   options: RangeOptions = {},
 ): RenderedBlock {
   const { zeroTakesOtherEnd = true, ascending = true, ...renderOptions } = options;
-  const pickAt = (end: number, other: number): number => (end !== 0 || !zeroTakesOtherEnd ? end : other);
-  const lowSelect = mins.map((min, i) => pickAt(min, maxs[i]!));
-  const highSelect = maxs.map((max, i) => pickAt(max, mins[i]!));
-  // Each end prefers a line that shows the other end too: "Inherent Rage loss starts (1-2) seconds later", where the file
-  // words 1 apart, keeps the range.
-  // An end with no line of its own (a 0 the other end does not stand in for) asks nothing of the other end's line.
-  const withOther = (own: number[], other: number[]): number[] => other.map((value, i) => (value === 0 ? own[i]! : value));
-  const low = renderBlock(index, statIds, mins, { ...renderOptions, selectBy: lowSelect, selectWith: withOther(lowSelect, highSelect) });
-  const high = renderBlock(index, statIds, maxs, { ...renderOptions, selectBy: highSelect, selectWith: withOther(highSelect, lowSelect) });
+  const ends = rangeEnds(mins, maxs, zeroTakesOtherEnd, renderOptions);
+  const low = renderBlock(index, statIds, mins, ends.low);
+  const high = renderBlock(index, statIds, maxs, ends.high);
 
   const key = (stats: string[]): string => stats.join('\u0000');
   const lowIndex = new Map(low.lineStatIds.map((stats, i) => [key(stats), i]));
