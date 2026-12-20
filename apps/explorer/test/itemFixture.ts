@@ -99,10 +99,11 @@ function mod(stat: string, min: number, max: number, line: string, extra: Partia
     level: 1,
     stats: [line.replace(/\[([^\]|]+\|)?([^\]]+)\]/g, '$2')],
     statsMarkup: [line],
-    rolls: [{ stat, min, max }],
+    rolls: [{ stat, min, max, displayMin: min, displayMax: max }],
     families: [],
     spawnWeights: [{ tag: 'default', weight: 0 }],
     tags: [],
+    desecrated: false,
     ...extra,
   };
 }
@@ -158,10 +159,11 @@ function affix(
     level,
     stats: lines,
     statsMarkup: lines,
-    rolls: rolls.map(([stat, min, max]) => ({ stat, min, max })),
+    rolls: rolls.map(([stat, min, max]) => ({ stat, min, max, displayMin: min, displayMax: max })),
     families,
     spawnWeights: [{ tag: 'wand', weight: 1000 }, { tag: 'default', weight: 0 }],
     tags,
+    desecrated: false,
   };
 }
 

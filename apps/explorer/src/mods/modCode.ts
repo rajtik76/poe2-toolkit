@@ -34,6 +34,9 @@ const { data: mods, descriptions, ladders } = await extractMods(source);
 const { data: items } = await extractItems(source);
 const { data: tooltipData } = await extractTooltips(source); // the colours and the keyword popups of its lines
 const mod = mods[${key}]!; // undefined for a key the data lacks
+const shownRange = mod.rolls.map((roll) => [roll.displayMin, roll.displayMax]); // each roll's range as its line shows it
+const desecrated = mod.desecrated; // of the desecrated pool, never rolled naturally
+const essenceClasses = mod.essenceItemClasses; // the item classes an essence puts it on; undefined for none
 
 // Its lines over its range, and at a roll
 const index = statIndexOf(descriptions);

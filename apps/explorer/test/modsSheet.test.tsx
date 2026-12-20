@@ -251,6 +251,34 @@ describe('mods sheet', () => {
     expect(missing.querySelector('.detail-head h2')!.textContent).toBe('No mod Nope');
   });
 
+  it("shows a roll's range as its line shows it, a desecrated mod and the item classes of an essence's mod", async () => {
+    const host = await open('&mod=IncreasedMana1');
+
+    expect(stage(host)).toContain('Shown over its range [[10,14]] · displayMin, displayMax');
+    expect(stage(host)).not.toContain('Desecrated');
+    expect(stage(host)).not.toContain('From an essence');
+
+    const files = itemSheetFiles();
+    const mods = files['/d/mods/mods.json'] as Record<string, object>;
+
+    mods.Desecrated = { ...mods.IncreasedMana1, domain: 'Unveiled', desecrated: true, essenceItemClasses: ['Wand', 'Ring'] };
+    mods.Essence = { ...mods.IncreasedMana1, essenceItemClasses: [] };
+
+    const desecrated = await open('&mod=Desecrated', files);
+
+    expect(stage(desecrated)).toContain('Desecrated · of the desecrated pool, never rolled naturally (desecrated)');
+    expect(stage(desecrated)).toContain('From an essence · on Wand, Ring (essenceItemClasses)');
+    expect(stage(await open('&mod=Essence', files))).toContain('From an essence · on no item class the data names (essenceItemClasses)');
+  });
+
+  it('writes the new fields of a mod in its code', () => {
+    const code = modCode('IncreasedMana1', [12], null, '1.0.0.3.3');
+
+    expect(code).toContain('roll.displayMin, roll.displayMax');
+    expect(code).toContain('mod.desecrated');
+    expect(code).toContain('mod.essenceItemClasses');
+  });
+
   it('says what did not load', async () => {
     const files = itemSheetFiles();
 

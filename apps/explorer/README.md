@@ -297,8 +297,11 @@ the augments; the search sheet all of them.
      values (`TooltipText`'s `numbers`, coloured by the sheet's CSS through
      `--poe2-tooltip-number-colour`: a reading aid, as poe2db has, not the
      game's look), and its level and its tier in its ladder. A pick
-     shows its lines over its range (`renderRange` over mod-extractor's
-     `descriptions`), a value for each roll (the top of its range until set)
+     shows whether it is desecrated (`desecrated`) and the item classes an
+     essence puts it on (`essenceItemClasses`), its lines over its range
+     (`renderRange` over mod-extractor's `descriptions`), each roll's range as
+     its line shows it (`displayMin`, `displayMax`), a value for each roll (the
+     top of its range until set)
      and its lines there (`renderBlock`), both in the game's text, the numbers those
      lines show (`shownValues`) and the raw values `rawModValues` reads back
      from them; then a base it rolls on (`canRoll`), the weight it rolls with

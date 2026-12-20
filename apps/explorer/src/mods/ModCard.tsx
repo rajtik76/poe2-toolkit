@@ -36,6 +36,22 @@ function Lines({ markup, plain, kit }: { markup: readonly string[]; plain: reado
   );
 }
 
+/** Where else the mod comes from: desecration (desecrated), an essence and the item classes it goes on. */
+function Sources({ mod }: { mod: Mod }) {
+  const classes = mod.essenceItemClasses;
+
+  return (
+    <>
+      {mod.desecrated && <p className="caption">Desecrated · of the desecrated pool, never rolled naturally (desecrated)</p>}
+      {classes !== undefined && (
+        <p className="caption">
+          {`From an essence · on ${classes.length === 0 ? 'no item class the data names' : classes.join(', ')} (essenceItemClasses)`}
+        </p>
+      )}
+    </>
+  );
+}
+
 /** The picked mod: its lines over its range, a value for each roll and its lines there, and on a base its weight and tier. */
 export function ModCard({ id, mod, pick, values, lines, bases, onBase, onChange, kit }: ModCardProps) {
   return (
@@ -59,6 +75,7 @@ export function ModCard({ id, mod, pick, values, lines, bases, onBase, onChange,
             ))}
           </p>
         )}
+        <Sources mod={mod} />
         <p className="caption">Over its range · renderRange</p>
         <Lines markup={lines.rangeMarkup} plain={lines.range} kit={kit} />
         {mod.rolls.length > 0 && (
@@ -78,6 +95,9 @@ export function ModCard({ id, mod, pick, values, lines, bases, onBase, onChange,
               </div>
             )}
           </Field>
+        )}
+        {mod.rolls.length > 0 && (
+          <p className="caption">{`Shown over its range ${JSON.stringify(mod.rolls.map((roll) => [roll.displayMin, roll.displayMax]))} · displayMin, displayMax`}</p>
         )}
         <p className="caption">At the roll · renderBlock</p>
         <Lines markup={lines.rolledMarkup} plain={lines.rolled} kit={kit} />
