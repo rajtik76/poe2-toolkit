@@ -528,6 +528,25 @@ describe('Items sheet', () => {
     expect(unique.querySelector('.detail .badges > *')?.textContent).toBe('unique');
     // A unique takes no mods: no rarity to pick.
     expect(unique.querySelector('.item-crafter [role=radiogroup]')).toBeNull();
+    // Its stash flags and its variants' art, one without art an empty square.
+    expect(unique.querySelector('.item-stage')?.textContent).toContain('Stash tab · its empty slot hidden in the league (showIfEmpty)');
+    expect(unique.querySelector('.item-stage')?.textContent).toContain('Variants · 2, the first its icon (variants)');
+    expect([...unique.querySelectorAll('.item-variants > *')].map((variant) => variant.getAttribute('title'))).toEqual([
+      'Variant 1 · hidden in the league',
+      'Variant 2 · hidden in Standard and the league',
+    ]);
+    expect(unique.querySelector('.item-variants img')?.getAttribute('src')).toContain('MeginordAlt');
+
+    // A unique shown everywhere, with one variant: the flags alone; a base: neither.
+    const files = served();
+    const items = files['/d/items/items.json'] as Record<string, object>;
+
+    items.Lone = { ...items["Meginord's Girdle"], showIfEmpty: { standard: true, league: true }, variants: [{ icon: null, showIfEmpty: { standard: true, league: true } }] };
+    const lone = await open('&item=Lone', files);
+
+    expect(lone.querySelector('.item-stage')?.textContent).toContain('Stash tab · its empty slot shown in Standard and the league (showIfEmpty)');
+    expect(lone.querySelector('.item-variants')).toBeNull();
+    expect((await open('&item=Heavy%20Belt')).querySelector('.item-stage')?.textContent).not.toContain('Stash tab');
 
     const waiting = await open('&item=Heavy%20Belt', served(false));
 

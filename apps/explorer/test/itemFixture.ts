@@ -34,6 +34,8 @@ export function item(extra: Partial<Item>): Item {
     width: 1,
     height: 3,
     implicits: [],
+    showIfEmpty: null,
+    variants: null,
     ...extra,
   };
 }
@@ -85,6 +87,12 @@ export function itemsJson(): ItemData {
       classFlags: null,
       width: null,
       height: null,
+      // Its slot hidden in the league; a second variant with art of its own.
+      showIfEmpty: { standard: true, league: false },
+      variants: [
+        { icon: null, showIfEmpty: { standard: true, league: false } },
+        { icon: 'Art/2DItems/Belts/MeginordAlt.dds', showIfEmpty: { standard: false, league: false } },
+      ],
     }),
   };
 }

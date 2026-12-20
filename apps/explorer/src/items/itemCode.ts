@@ -55,6 +55,8 @@ const { data: items } = await extractItems(source);
 const { data: mods, descriptions, ladders } = await extractMods(source);
 const { data: tooltipData } = await extractTooltips(source);${sockets.extract}
 const item = items[${name}]!; // undefined for a name the data lacks; item.gearCategory: its slot, the sheet's filter
+const variants = item.variants; // a unique's art variants, the first its icon; null on a base
+const showIfEmpty = item.showIfEmpty; // whether the unique stash tab shows its empty slot, { standard, league }; null on a base
 
 // The mods that can still go on it, by the game's rules, each with its tier and the weight it rolls with
 const options = addableMods(item, mods, [${pick.mods.map(({ id }) => JSON.stringify(id)).join(', ')}], { rarity: '${pick.rarity === 'normal' ? 'rare' : pick.rarity}', itemLevel: ${pick.itemLevel} });

@@ -683,6 +683,17 @@
   border: 1px solid var(--line-faint);
 }
 
+.item-variants {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.item-variants .item-icon {
+  width: 48px;
+  height: 48px;
+}
+
 .item-grid .item-icon {
   width: 100%;
   height: auto;

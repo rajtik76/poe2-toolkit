@@ -21,6 +21,7 @@ import { ItemGrid } from './ItemGrid';
 import { ItemPanel } from './ItemPanel';
 import { findItems, gearCategories, itemEntries } from './itemQuery';
 import { ItemSidebar } from './ItemSidebar';
+import { UniqueStash } from './UniqueStash';
 import type { ItemsPick } from './urlState';
 
 export interface ItemsScreenProps {
@@ -169,6 +170,7 @@ export function ItemsScreen({ source, tooltips, base, initialPick, onPick, gems,
         {!craftable(item) && item.rarity === 'unique' && (
           <p className="caption">A unique's mods are not in the game's data (they are the server's): it shows what the data has.</p>
         )}
+        <UniqueStash item={item} url={iconUrl} />
       </>
     );
   }

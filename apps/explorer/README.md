@@ -221,7 +221,10 @@ the augments; the search sheet all of them.
      `addableMods`.
      A skill the item grants opens its gem's tooltip on hover, from
      gem-extractor's data, which loads for such an item only. A unique shows what the game's data has:
-     its mods are the server's.
+     its mods are the server's. Under it, whether the unique stash tab shows
+     its empty slot, in Standard and the league (`showIfEmpty`), and the art of
+     each of its variants where it has more than one (`variants`: Grand
+     Spectrum's Ruby, Emerald and Sapphire).
    - Right, before a pick, a tour of the tabs; then the item's slot, sockets,
      size and quality (`inventoryType`, `maxSockets`, `width` and `height`,
      `maxQuality`), and the most sockets and quality it can have by every route
