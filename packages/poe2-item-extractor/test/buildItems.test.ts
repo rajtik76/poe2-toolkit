@@ -83,7 +83,7 @@ const TABLES: Record<string, TableRow[]> = {
     { Id: 'Rapier', DDSFile: 'Art/2DItems/Weapons/rapier.dds' },
     { Id: 'GreatswordAlt', DDSFile: 'Art/2DItems/Weapons/greatsword_alt.dds' },
     // `_a` art-variant suffix: flavour text is keyed by the id without it.
-    { Id: 'UniqueSwordOro_a', DDSFile: 'Art/2DItems/Weapons/oro.dds' },
+    { Id: 'UniqueSwordOro_a', DDSFile: 'Art/2DItems/Weapons/oro.dds', AOFile: 'Metadata/Items/Weapons/TwoHandWeapons/TwoHandSwords/uniques/OrosSacrifice/OrosSacrificeDrop.ao' },
     { Id: 'UniqueSwordBehemoth', DDSFile: 'Art/2DItems/Weapons/behemoth.dds' },
     { Id: 'CobaltJewel', DDSFile: 'Art/2DItems/jewel.dds' },
     // Unique flasks reuse a base flask model, so their AOFile names the base type.
@@ -133,7 +133,7 @@ const TABLES: Record<string, TableRow[]> = {
     { Id: 'UniqueSwordBehemoth', Text: 'Heavy is the blade.' },
     { Text: 'Orphan flavour with no Id -> skipped.' }, // malformed row: no string Id
   ],
-  // A one-handed unique, a two-handed unique, a [DNT] placeholder, a name clashing
+  // Two two-handed uniques, a [DNT] placeholder, a name clashing
   // with a base, and three unique flasks (life, mana, model-less).
   UniqueStashLayout: [
     { WordsKey: 0, ItemVisualIdentityKey: 3, UniqueStashTypesKey: 0 },
@@ -144,7 +144,7 @@ const TABLES: Record<string, TableRow[]> = {
     { WordsKey: 5, ItemVisualIdentityKey: 7, UniqueStashTypesKey: 2 },
     { WordsKey: 6, ItemVisualIdentityKey: 8, UniqueStashTypesKey: 2 },
     { WordsKey: 7, ItemVisualIdentityKey: 14, UniqueStashTypesKey: 2 },
-    { WordsKey: 8, ItemVisualIdentityKey: 3, UniqueStashTypesKey: 0 },
+    { WordsKey: 8, ItemVisualIdentityKey: 1, UniqueStashTypesKey: 0 },
   ],
   Words: [
     { Text: "Oro's Sacrifice" }, { Text: 'Dev Unique [DNT]' }, { Text: 'Greatsword' }, { Text: 'Behemoth' },
@@ -448,7 +448,7 @@ describe('buildItems - uniques', () => {
       classLabel: null,
       category: 'Sword',
       gearCategory: 'Sword',
-      twoHanded: false,
+      twoHanded: true,
       req: { str: 0, dex: 0, int: 0 },
       armour: null, // uniques carry no base link, so no defensive stats
       weapon: null, // ... no weapon stats either
@@ -489,6 +489,27 @@ describe('buildItems - uniques', () => {
     expect(items.Behemoth).toMatchObject({ category: 'SwordTwoHand', twoHanded: true });
     // Gear of the slot a two-handed base takes too.
     expect(items.Behemoth?.gearCategory).toBe('Sword');
+  });
+
+  it.each([
+    ['Sword', 'twohandswords', true],
+    ['Axe', 'TwoHandAxes', true],
+    ['Mace', 'TwoHandMaces', true],
+    ['Mace', 'OneHandMaces', false],
+    ['Mace', 'TwoHandAxes', false],
+    ['Sword', 'TwoHandSwordsAlt', false],
+    ['Sword', undefined, false],
+    ['Wand', 'TwoHandSwords', false],
+  ] as const)('reads handedness for %s with model folder %s', async (category, folder, twoHanded) => {
+    const tables: Record<string, TableRow[]> = {
+      Words: [{ Text: 'Unique Weapon' }],
+      UniqueStashTypes: [{ Id: category }],
+      ItemVisualIdentity: [folder === undefined ? {} : { AOFile: `Metadata/Items/Weapons/${folder}/uniques/WeaponDrop.ao` }],
+      UniqueStashLayout: [{ WordsKey: 0, UniqueStashTypesKey: 0, ItemVisualIdentityKey: 0 }],
+    };
+    const items = await buildItems({ table: (name: string) => Promise.resolve(tables[name] ?? []), file: templateFile });
+
+    expect(items['Unique Weapon']).toMatchObject({ category, gearCategory: category, twoHanded });
   });
 
   it('counts talismans, trap tools and fishing rods as two-handed, bases and uniques alike', async () => {

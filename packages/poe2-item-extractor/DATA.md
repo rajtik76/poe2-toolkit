@@ -374,6 +374,12 @@ uniques under `Sword`, `Mace` and `Axe`: no unique is a `SwordTwoHand`, a
 `UtilityFlask` to `Charm`), as exile2exile and Path of Building keep such a
 list; a class absent from it is not gear.
 
+**Drop models identify two-handed uniques.** In the shared `Sword`, `Axe` and
+`Mace` stash categories, the corresponding `TwoHandSwords`, `TwoHandAxes` or
+`TwoHandMaces` directory in `ItemVisualIdentity.AOFile` sets `twoHanded`. For
+example, Brain Rattler's model is under `TwoHandWeapons/TwoHandMaces/` and
+its stash category is `Mace`.
+
 **Flasks leak a base.** The stash lumps every unique flask under `Flask`, but a
 unique flask reuses the model of an ordinary flask, and the `ItemVisualIdentity`
 row's `AOFile` names it: `Metadata/Items/Flasks/Basetypes/FlaskLife7Drop.ao`.
@@ -444,9 +450,9 @@ icon seen in game. Charms and everything else are a single frame. The only
 guard that separates a flask from a charm is the path, and the only guard that
 makes a re-run a no-op is that the width is greater than the height.
 
-The `ItemVisualIdentity.AOFile` column is not an icon. It is the model the item
-uses when it drops on the ground, which is what leaks the base of a unique
-flask (see [Uniques](#uniques)).
+The `ItemVisualIdentity.AOFile` column points to the drop model. Its path
+identifies the base of a unique flask and the handedness of a unique sword,
+axe or mace (see [Uniques](#uniques)).
 
 ## Pitfalls
 

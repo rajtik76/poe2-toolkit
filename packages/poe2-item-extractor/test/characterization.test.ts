@@ -30,7 +30,8 @@ function readPatch(): string {
 /**
  * Fields newer than the golden data, compared on their own: the class label, the implicit mods, a flask's values, the
  * granted skills, what the item templates give (sockets, slot, rarities, quality, size), and the tags, which the
- * templates now give in place of a hand list that missed some classes.
+ * templates now give in place of a hand list that missed some classes. Also covers the handedness correction for
+ * uniques in stash categories shared by one- and two-handed weapons.
  */
 function withoutNewer(item: ItemData[string]): object {
   const older: Partial<ItemData[string]> = { ...item };
@@ -54,6 +55,10 @@ function withoutNewer(item: ItemData[string]): object {
   delete older.grantedSkills;
   delete older.gearCategory;
 
+  if (item.rarity === 'unique' && ['Sword', 'Axe', 'Mace'].includes(item.category ?? '')) {
+    delete older.twoHanded;
+  }
+
   return older;
 }
 
@@ -75,6 +80,13 @@ describe.skipIf(!available())('items 1:1 against the deployed golden', () => {
     // Compared item by item, naming the ones that differ: a diff of the whole map would not fit in memory.
     expect(Object.keys(built)).toEqual(Object.keys(golden));
     expect(Object.keys(built).filter((name) => !isDeepStrictEqual(withoutNewer(built[name]!), withoutNewer(golden[name]!)))).toEqual([]);
+  });
+
+  it('distinguishes one- and two-handed uniques in the same stash category', () => {
+    expect(built["Oro's Sacrifice"]).toMatchObject({ category: 'Sword', twoHanded: true });
+    expect(built.Redbeak).toMatchObject({ category: 'Sword', twoHanded: false });
+    expect(built['Brain Rattler']).toMatchObject({ category: 'Mace', twoHanded: true });
+    expect(built.Frostbreath).toMatchObject({ category: 'Mace', twoHanded: false });
   });
 
   it("labels a base by its class as the game's item tooltip does", () => {

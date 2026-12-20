@@ -220,10 +220,23 @@ function uniqueGearCategory(category: string | null): string | null {
   return shown !== null && GEAR_CATEGORIES.has(shown) ? shown : null;
 }
 
-/** Two-handed categories in `UniqueStashTypes.Id` vocabulary, so a unique's handedness is derivable without a base. */
+/** Stash categories that explicitly identify a two-handed unique. */
 const TWO_HANDED_CATEGORIES = new Set([
   'SwordTwoHand', 'AxeTwoHand', 'MaceTwoHand', 'Bow', 'Crossbow', 'Staff', 'Warstaff', 'Talisman', 'Trap',
 ]);
+
+const MIXED_HANDEDNESS_CATEGORIES = new Set(['Sword', 'Axe', 'Mace']);
+
+/** The stash groups both hands together for these categories, but the drop model's folder specifies handedness. */
+function isTwoHandedUnique(category: string | null, aoFile: string | undefined): boolean {
+  if (category === null) {
+    return false;
+  }
+
+  return TWO_HANDED_CATEGORIES.has(category) ||
+    (MIXED_HANDEDNESS_CATEGORIES.has(category) && aoFile != null &&
+      aoFile.toLowerCase().includes(`/twohand${category.toLowerCase()}s/`));
+}
 
 /** `ModDomains` in schema order (1-based). Must stay in step with `mod-extractor`'s `MOD_DOMAINS`. */
 const MOD_DOMAINS = [
@@ -594,7 +607,7 @@ export async function buildItems(source: GgpkSource): Promise<ItemData> {
   return items;
 }
 
-/** Uniques overwrite only a skill gem base of their name, and carry no `itemClass`/`twoHanded`/`req` (no base link in .dat). */
+/** Uniques overwrite only a skill gem base of their name. Their stash category and drop model provide handedness. */
 async function addUniques(
   source: GgpkSource,
   items: ItemData,
@@ -647,7 +660,7 @@ async function addUniques(
       classLabel: null,
       category,
       gearCategory: uniqueGearCategory(category),
-      twoHanded: category != null && TWO_HANDED_CATEGORIES.has(category),
+      twoHanded: isTwoHandedUnique(category, visual?.AOFile),
       req: { str: 0, dex: 0, int: 0 },
       armour: null,
       weapon: null,

@@ -194,8 +194,11 @@ Every field is present on every entry, but which ones carry a value follows from
 - **`dropLevel` is the level the base starts dropping at**
   (`BaseItemTypes.DropLevel`). Real bases start at 1; a unique's `0` is not
   populated, like its `req`.
-- **`twoHanded` is derived**, from `itemClass` for bases and from the weapon
-  `category` for uniques, so it is correct for uniques even without a base type.
+- **`twoHanded` is derived** from `itemClass` for bases and from the stash
+  category for uniques. For `Sword`, `Axe` and `Mace` uniques, the drop model's
+  `ItemVisualIdentity.AOFile` identifies two-handed weapons by its
+  `TwoHandSwords`, `TwoHandAxes` or `TwoHandMaces` folder. A missing model path
+  in one of these shared categories yields `false`.
 - **`flavourText` is the unique's lore**, as separate lines (GGG stores explicit
   line breaks). It is `null` on bases and on any unique without one - only uniques
   carry it.
@@ -433,8 +436,8 @@ they join is mapped in
   unique: it lines up by the `ItemVisualIdentity` / `FlavourText` id with the
   `_`-suffixed art variant dropped (`FourUniqueRing33_a` -> `FourUniqueRing33`),
   the same join Path of Building uses.
-- **Two-handedness** is derived from the item class, not from base-level tags
-  (bases don't inherit weapon-class tags), which is the reliable signal.
+- **Two-handedness** comes from the item class for bases. Uniques use the stash
+  category and, for shared weapon categories, the drop model folder.
 - **`modDomain`** is `BaseItemTypes.ModDomain` mapped through the `ModDomains` enum -
   the same enum `@poe2-toolkit/mod-extractor` maps `Mods.Domain` through, so the two
   strings join directly. Flasks and charms share the `Flask` domain; ordinary gear is

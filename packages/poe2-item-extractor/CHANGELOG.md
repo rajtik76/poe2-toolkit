@@ -4,6 +4,13 @@ All notable changes to `@poe2-toolkit/item-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.5.2] - 2026-12-20
+
+### Fixed
+
+- Detect two-handed unique swords, axes and maces from their drop model paths
+  when the stash groups them with one-handed weapons (#59).
+
 ## [1.5.1] - 2026-12-17
 
 ### Fixed
