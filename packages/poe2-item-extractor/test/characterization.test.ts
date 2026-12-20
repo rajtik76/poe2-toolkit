@@ -29,7 +29,8 @@ function readPatch(): string {
 
 /**
  * Fields newer than the golden data, compared on their own: the class label, the implicit mods, a flask's values, the
- * granted skills, what the item templates give (sockets, slot, rarities, quality, size), and the tags, which the
+ * granted skills, what the item templates give (sockets, slot, rarities, quality, size), a unique's variants and stash
+ * flags, and the tags, which the
  * templates now give in place of a hand list that missed some classes. Also covers the handedness correction for
  * uniques in stash categories shared by one- and two-handed weapons.
  */
@@ -54,6 +55,8 @@ function withoutNewer(item: ItemData[string]): object {
   delete older.flask;
   delete older.grantedSkills;
   delete older.gearCategory;
+  delete older.showIfEmpty;
+  delete older.variants;
 
   if (item.rarity === 'unique' && ['Sword', 'Axe', 'Mace'].includes(item.category ?? '')) {
     delete older.twoHanded;
@@ -226,6 +229,32 @@ describe.skipIf(!available())('items 1:1 against the deployed golden', () => {
     // Every piece of gear goes in a slot; a unique has no template to say so.
     expect(Object.values(built).filter((item) => item.rarity === 'normal' && item.gearCategory !== null && item.inventoryType === null)).toEqual([]);
     expect(Object.values(built).filter((item) => item.rarity === 'unique' && item.maxSockets !== null)).toEqual([]);
+  });
+
+  it("gives a unique its art variants in the table's order and the stash tab's flags, a base neither", () => {
+    expect(built['Grand Spectrum']?.variants?.map((variant) => variant.icon)).toEqual([
+      'Art/2DItems/Jewels/Uniques/GrandSpectrum_Ruby.dds',
+      'Art/2DItems/Jewels/Uniques/GrandSpectrum_Emerald.dds',
+      'Art/2DItems/Jewels/Uniques/GrandSpectrum_Sapphire.dds',
+    ]);
+    expect(built['Grip of Kulemak']?.variants).toHaveLength(5);
+    // The first variant is the icon; Guiding Palm's two others are hidden in both, its first shown.
+    expect(built['Guiding Palm']?.icon).toBe(built['Guiding Palm']?.variants?.[0]?.icon);
+    expect(built['Guiding Palm']?.showIfEmpty).toEqual({ standard: true, league: true });
+    expect(built['Guiding Palm']?.variants?.slice(1).map((variant) => variant.showIfEmpty)).toEqual([
+      { standard: false, league: false },
+      { standard: false, league: false },
+    ]);
+    expect(built.Infernoclasp?.showIfEmpty).toEqual({ standard: false, league: false });
+    expect(built.Penance?.showIfEmpty).toEqual({ standard: false, league: true });
+
+    const uniques = Object.values(built).filter((item) => item.rarity === 'unique');
+
+    // 509 uniques on 1.0.0.5.3, three with more than one variant; 14 hidden in Standard, 7 in the league.
+    expect(uniques.filter((item) => item.variants!.length > 1)).toHaveLength(3);
+    expect(uniques.filter((item) => !item.showIfEmpty!.standard).length).toBeGreaterThan(10);
+    expect(uniques.filter((item) => !item.showIfEmpty!.league).length).toBeLessThan(uniques.filter((item) => !item.showIfEmpty!.standard).length);
+    expect(Object.values(built).filter((item) => item.rarity === 'normal' && (item.variants !== null || item.showIfEmpty !== null))).toEqual([]);
   });
 
   it('gives a base its implicit mods, a unique none', () => {

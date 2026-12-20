@@ -77,7 +77,10 @@ export const GGPK_COLUMNS: readonly { name: string; columns: readonly string[] }
   { name: 'SkillGems', columns: ['BaseItemType', 'GemEffects', 'ItemExperienceType'] },
   { name: 'Stats', columns: ['Id'] },
   { name: 'Tags', columns: ['Id'] },
-  { name: 'UniqueStashLayout', columns: ['WordsKey', 'ItemVisualIdentityKey', 'UniqueStashTypesKey'] },
+  {
+    name: 'UniqueStashLayout',
+    columns: ['WordsKey', 'ItemVisualIdentityKey', 'UniqueStashTypesKey', 'ShowIfEmptyStandard', 'ShowIfEmptyChallengeLeague'],
+  },
   { name: 'UniqueStashTypes', columns: ['Id'] },
   { name: 'UtilityFlaskBuffs', columns: ['BuffDefinition', 'StatValues'] },
   {

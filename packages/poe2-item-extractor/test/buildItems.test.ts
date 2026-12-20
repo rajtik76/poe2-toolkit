@@ -136,8 +136,11 @@ const TABLES: Record<string, TableRow[]> = {
   // Two two-handed uniques, a [DNT] placeholder, a name clashing
   // with a base, and three unique flasks (life, mana, model-less).
   UniqueStashLayout: [
-    { WordsKey: 0, ItemVisualIdentityKey: 3, UniqueStashTypesKey: 0 },
-    { WordsKey: 3, ItemVisualIdentityKey: 4, UniqueStashTypesKey: 1 },
+    { WordsKey: 0, ItemVisualIdentityKey: 3, UniqueStashTypesKey: 0, ShowIfEmptyStandard: true, ShowIfEmptyChallengeLeague: true },
+    { WordsKey: 3, ItemVisualIdentityKey: 4, UniqueStashTypesKey: 1, ShowIfEmptyStandard: true, ShowIfEmptyChallengeLeague: true },
+    // Behemoth's other variants: another art, hidden in both, and one without art, hidden in Standard only.
+    { WordsKey: 3, ItemVisualIdentityKey: 2, UniqueStashTypesKey: 1, ShowIfEmptyStandard: false, ShowIfEmptyChallengeLeague: false },
+    { WordsKey: 3, UniqueStashTypesKey: 1, ShowIfEmptyStandard: false, ShowIfEmptyChallengeLeague: true },
     { WordsKey: 1, ItemVisualIdentityKey: 0, UniqueStashTypesKey: 0 },
     { WordsKey: 2, ItemVisualIdentityKey: 1, UniqueStashTypesKey: 1 },
     { WordsKey: 4, ItemVisualIdentityKey: 6, UniqueStashTypesKey: 2 },
@@ -201,6 +204,8 @@ describe('buildItems', () => {
       width: 2,
       height: 4,
       implicits: ['TwoHandSwordImplicit2', 'TwoHandSwordImplicit1'],
+      showIfEmpty: null,
+      variants: null,
     });
   });
 
@@ -473,7 +478,27 @@ describe('buildItems - uniques', () => {
       width: null,
       height: null,
       implicits: [],
+      // Shown in both, its one variant the icon above.
+      showIfEmpty: { standard: true, league: true },
+      variants: [{ icon: 'Art/2DItems/Weapons/oro.dds', showIfEmpty: { standard: true, league: true } }],
     });
+  });
+
+  it("gives a unique every variant's art and stash flags in the table's order, and its first variant's flags", async () => {
+    const items = await buildItems(fakeSource());
+
+    // Behemoth's second row: another art, hidden in both; a third without art, hidden in Standard only.
+    expect(items.Behemoth?.icon).toBe('Art/2DItems/Weapons/behemoth.dds');
+    expect(items.Behemoth?.showIfEmpty).toEqual({ standard: true, league: true });
+    expect(items.Behemoth?.variants).toEqual([
+      { icon: 'Art/2DItems/Weapons/behemoth.dds', showIfEmpty: { standard: true, league: true } },
+      { icon: 'Art/2DItems/Weapons/greatsword_alt.dds', showIfEmpty: { standard: false, league: false } },
+      { icon: null, showIfEmpty: { standard: false, league: true } },
+    ]);
+    // A row without flags reads as not shown.
+    expect(items['Sanguine Vial']?.showIfEmpty).toEqual({ standard: false, league: false });
+    // A base has neither.
+    expect(items.Rapier).toMatchObject({ showIfEmpty: null, variants: null });
   });
 
   it('leaves flavourText null on bases and populates it only for uniques', async () => {
@@ -579,12 +604,14 @@ describe('buildItems - uniques', () => {
 
 describe('buildItemIcons', () => {
   it('decodes distinct DDS icons to PNG paths and reports misses', async () => {
-    const source = fakeSource({ 'Art/2DItems/Weapons/greatsword.dds': px() });
+    const source = fakeSource({ 'Art/2DItems/Weapons/greatsword.dds': px(), 'Art/2DItems/Weapons/greatsword_alt.dds': px() });
     const data = await buildItems(source);
     const { icons, report } = await buildItemIcons(source, data);
 
     expect(Object.keys(icons)).toContain('Art/2DItems/Weapons/greatsword.png');
-    expect(report.packed).toBe(1);
+    // A unique's other variant's art, though no item's own icon.
+    expect(Object.keys(icons)).toContain('Art/2DItems/Weapons/greatsword_alt.png');
+    expect(report.packed).toBe(2);
     expect(report.missing).toBe(16);
   });
 

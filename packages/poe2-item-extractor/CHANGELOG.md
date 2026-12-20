@@ -4,6 +4,19 @@ All notable changes to `@poe2-toolkit/item-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `Item.variants` (#55): a unique's art variants, one per `UniqueStashLayout`
+  row of its name, in the table's order, each with its `icon` and stash flags;
+  the first is `icon`. Grand Spectrum, Guiding Palm and Grip of Kulemak have
+  several. Their icons are in the bundle's `icons`. `null` on a base.
+- `Item.showIfEmpty` (#55): whether the unique stash tab shows the unique's
+  slot while it is empty, `{ standard, league }`, from the new columns
+  `UniqueStashLayout.ShowIfEmptyStandard` and `ShowIfEmptyChallengeLeague`
+  (`GGPK_COLUMNS`). `null` on a base.
+
 ## [1.5.2] - 2026-12-20
 
 ### Fixed

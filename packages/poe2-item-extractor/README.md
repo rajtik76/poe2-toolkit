@@ -106,7 +106,9 @@ Each value is an `Item`. A normal base and a unique:
   "classFlags": ["ARMOUR"],
   "width": 2,
   "height": 3,
-  "implicits": []
+  "implicits": [],
+  "showIfEmpty": null,
+  "variants": null
 }
 
 "Kaom's Heart": {
@@ -137,7 +139,14 @@ Each value is an `Item`. A normal base and a unique:
   "classFlags": null,
   "width": null,
   "height": null,
-  "implicits": []
+  "implicits": [],
+  "showIfEmpty": { "standard": true, "league": true },
+  "variants": [
+    {
+      "icon": "Art/2DItems/Armours/BodyArmours/Uniques/KaomsHeart.dds",
+      "showIfEmpty": { "standard": true, "league": true }
+    }
+  ]
 }
 ```
 
@@ -286,6 +295,20 @@ Every field is present on every entry, but which ones carry a value follows from
   "Has (1-3) Charm Slots", as Path of Building gives it
   (`Export/Scripts/bases.lua`): last, after the belt's own, as the game lists
   them.
+- **`variants` are a unique's art variants**, one per `UniqueStashLayout` row
+  of its name, in the table's order: each with its `icon` and its
+  `showIfEmpty`. The first is the unique's `icon`. Most uniques have one; on
+  1.0.0.5.3 Grand Spectrum has three (Ruby, Emerald, Sapphire), Guiding Palm
+  three (Fire, Cold, Lightning) and Grip of Kulemak five. The icons of every
+  variant are in the bundle's `icons`. `null` on a base.
+- **`showIfEmpty` is whether the unique stash tab shows the unique's slot
+  while it is empty**, in Standard and in the challenge league
+  (`UniqueStashLayout.ShowIfEmptyStandard`, `ShowIfEmptyChallengeLeague`): the
+  first variant's. On 1.0.0.5.3, 14 of 509 uniques are hidden in Standard and
+  7 in the league (Infernoclasp, The Deepest Tower), and Guiding Palm's Cold
+  and Lightning variants in both. The data names what the tab does, not why:
+  read it as "the stash tab hides the empty slot", not as "no longer drops".
+  `null` on a base.
 - **`flask` is what a flask or a charm does**, in GGPK units: `kind`
   (`life`, `mana`, `charm`), `recovery` (the life or mana one use recovers),
   `duration` (the recovery time, or how long a charm lasts, in tenths of a
@@ -432,6 +455,9 @@ they join is mapped in
   refines the `Flask` stash slot to `Life Flask` / `Mana Flask`. Path of Building
   hand-maintains this base per unique flask; here it is read straight from the model
   path. Unique equipment has a bespoke model, so no base leaks there.
+- **Variants** are the rows of `UniqueStashLayout` that share a name: the
+  first makes the unique, each later one adds its art and stash flags to
+  `variants`.
 - **Flavour text** comes from `FlavourText`, which has no foreign key to the
   unique: it lines up by the `ItemVisualIdentity` / `FlavourText` id with the
   `_`-suffixed art variant dropped (`FourUniqueRing33_a` -> `FourUniqueRing33`),

@@ -37,6 +37,23 @@ export interface ItemWeapon {
   reloadTime: number;
 }
 
+/**
+ * Whether the unique stash tab shows a unique's slot while it is empty, in Standard and in the challenge league
+ * (`UniqueStashLayout.ShowIfEmptyStandard`, `ShowIfEmptyChallengeLeague`). What a hidden slot says of the unique the
+ * data does not tell.
+ */
+export interface ItemShowIfEmpty {
+  standard: boolean;
+  league: boolean;
+}
+
+/** One art variant of a unique: a row of `UniqueStashLayout` (Grand Spectrum's Ruby, Emerald and Sapphire). */
+export interface ItemVariant {
+  /** The variant's art (`ItemVisualIdentity.DDSFile`); `null` where the row has none. */
+  icon: string | null;
+  showIfEmpty: ItemShowIfEmpty;
+}
+
 export interface Item {
   rarity: 'normal' | 'unique';
   icon: string | null;
@@ -132,6 +149,15 @@ export interface Item {
    * data, in the game's order. Empty when the base has none, and on a unique, which has no base link.
    */
   implicits: string[];
+  /**
+   * Whether the unique stash tab shows the unique's slot while it is empty: its first variant's. `null` on a base.
+   */
+  showIfEmpty: ItemShowIfEmpty | null;
+  /**
+   * Every art variant of a unique, in the table's order: the first is {@link Item.icon}. One for most uniques; Grand
+   * Spectrum has three, Grip of Kulemak five. `null` on a base.
+   */
+  variants: ItemVariant[] | null;
 }
 
 /** Bases are added first (first base per name wins); a unique overwrites only a skill gem base of its name. */
@@ -404,6 +430,8 @@ interface UniqueStashLayoutRow {
   WordsKey?: number | null;
   ItemVisualIdentityKey?: number | null;
   UniqueStashTypesKey?: number | null;
+  ShowIfEmptyStandard?: boolean;
+  ShowIfEmptyChallengeLeague?: boolean;
 }
 
 interface WordsRow { Text?: string }
@@ -599,6 +627,8 @@ export async function buildItems(source: GgpkSource): Promise<ItemData> {
       width: base.Width ?? null,
       height: base.Height ?? null,
       implicits: implicitsOf(base, classId, Mods, ModType),
+      showIfEmpty: null,
+      variants: null,
     };
   });
 
@@ -634,10 +664,25 @@ async function addUniques(
     }
   }
 
+  // The uniques this table made: a later row of one is another of its variants.
+  const uniques = new Set<string>();
+
   for (const row of UniqueStashLayout) {
     const name = row.WordsKey != null ? Words[row.WordsKey]?.Text : undefined;
 
     if (typeof name !== 'string' || name === '' || isPlaceholder(name)) {
+      continue;
+    }
+
+    const visual = row.ItemVisualIdentityKey != null ? ItemVisualIdentity[row.ItemVisualIdentityKey] : undefined;
+    const variant: ItemVariant = {
+      icon: visual?.DDSFile ?? null,
+      showIfEmpty: { standard: row.ShowIfEmptyStandard === true, league: row.ShowIfEmptyChallengeLeague === true },
+    };
+
+    if (uniques.has(name)) {
+      // Made from an earlier row of this table, with its variants.
+      items[name]!.variants!.push(variant);
       continue;
     }
 
@@ -648,14 +693,14 @@ async function addUniques(
       continue;
     }
 
-    const visual = row.ItemVisualIdentityKey != null ? ItemVisualIdentity[row.ItemVisualIdentityKey] : undefined;
     const stashCategory = row.UniqueStashTypesKey != null ? UniqueStashTypes[row.UniqueStashTypesKey]?.Id ?? null : null;
     const category = refineFlaskCategory(stashCategory, visual?.AOFile);
     const flavourText = visual?.Id != null ? flavourByUniqueId.get(normalizeUniqueId(visual.Id)) ?? null : null;
 
+    uniques.add(name);
     items[name] = {
       rarity: 'unique',
-      icon: visual?.DDSFile ?? null,
+      icon: variant.icon,
       itemClass: null,
       classLabel: null,
       category,
@@ -682,6 +727,8 @@ async function addUniques(
       width: null,
       height: null,
       implicits: [],
+      showIfEmpty: variant.showIfEmpty,
+      variants: [variant],
     };
   }
 }

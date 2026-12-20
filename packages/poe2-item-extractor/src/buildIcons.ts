@@ -1,6 +1,6 @@
 /**
  * Decodes the icons referenced by {@link ItemData} to PNGs keyed by their DDS path with a `.png` extension: each item's
- * own and each granted skill's. No vendored fallback: an unservable icon is skipped and reported.
+ * own, each variant's of a unique and each granted skill's. No vendored fallback: an unservable icon is skipped and reported.
  */
 
 import { decodeDdsIcons } from '@poe2-toolkit/ggpk';
@@ -67,9 +67,12 @@ export type ItemIconsResult = DdsIconsResult;
 export async function buildItemIcons(source: DdsSource, data: ItemData): Promise<ItemIconsResult> {
   const ddsPaths: string[] = [];
 
-  // An item's own icon, and the icon its tooltip draws by each skill it grants ("Grants Skill: Raise Shield").
+  // An item's own icon, a unique's other variants' art, and the icon its tooltip draws by each skill it grants
+  // ("Grants Skill: Raise Shield").
   for (const item of Object.values(data)) {
-    for (const icon of [item.icon, ...item.grantedSkills.map((skill) => skill.icon)]) {
+    const variants = item.variants?.map((variant) => variant.icon) ?? [];
+
+    for (const icon of [item.icon, ...variants, ...item.grantedSkills.map((skill) => skill.icon)]) {
       if (icon && icon.toLowerCase().endsWith('.dds')) {
         ddsPaths.push(icon);
       }

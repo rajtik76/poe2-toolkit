@@ -348,6 +348,10 @@ flowchart LR
 | `WordsKey` | row in `Words`; its `Text` is the unique's display name |
 | `ItemVisualIdentityKey` | row in `ItemVisualIdentity`; the icon, and the key to the flavour text |
 | `UniqueStashTypesKey` | row in `UniqueStashTypes`; the stash slot |
+| `ShowIfEmptyStandard`, `ShowIfEmptyChallengeLeague` | whether the unique stash tab shows the slot while it is empty, in Standard and in the league (`showIfEmpty`) |
+| `RenamedVersion`, `BaseVersion` | row of `UniqueStashLayout`: a renamed unique and the one it was renamed from. Null in every row of 1.0.0.5.3; not read |
+| `IsAlternateArt` | false in every row of 1.0.0.5.3; not read |
+| `OverrideWidth`, `OverrideHeight` | 0 in every row of 1.0.0.5.3; not read |
 
 "Kaom's Heart" as an example: layout row 9 → `Words` 67 (`Kaom's Heart`),
 `UniqueStashTypes` 15 (`Body Armour`), `ItemVisualIdentity` 15482
@@ -396,8 +400,21 @@ distinct names. A unique with several art variants has one row per variant:
 | Guiding Palm | 3 | `FourUniqueSceptre6a__`, `6b`, `6c` |
 | Grand Spectrum | 3 | `FourUniqueJewel1`, `2`, `3_` (three different jewel bases) |
 
-The extractor keeps the first row of each name, so it also takes that row's
-icon.
+The first row of each name makes the unique, its icon the unique's `icon`;
+every row, the first too, is a variant (`variants`), with its art and its
+stash flags. The art ids above name the files: `GrandSpectrum_Ruby.dds`,
+`_Emerald`, `_Sapphire`; `GuidingPalmFire.dds`, `Cold`, `Lightning`;
+`TokenOfPassage01.dds` to `05`.
+
+**Hidden slots.** `ShowIfEmptyStandard` and `ShowIfEmptyChallengeLeague` say
+whether the stash tab shows a slot while it is empty. On 1.0.0.5.3, 16 rows
+are hidden in Standard and 9 in the league: Forbidden Gaze, The Wailing Wall,
+Merit of Service, Infernoclasp, Wylund's Stake, The Fallen Formation and The
+Deepest Tower in both, and Guiding Palm's Cold and Lightning rows; Belmund's
+Bane, Belmund's Bandolier, Reins of the Lord, Cradle of Blood, Penance, Sable
+Edge and Pale Sovereign's Demand in Standard only. That a hidden slot means a
+unique that no longer drops is a guess the data does not make, so the field is
+named after the columns (`showIfEmpty`).
 
 ### Flavour text
 
