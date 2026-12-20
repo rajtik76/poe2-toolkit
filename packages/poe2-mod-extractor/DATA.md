@@ -29,15 +29,22 @@ flowchart LR
     text["<b>stat_descriptions.csd</b><br/>stat id + value to a line"]
     group["<b>ModType, ModFamily</b><br/>ladder group, exclusion group"]
     tags["<b>Tags</b><br/>spawn weight vocabulary, shown tag names"]
+    essence["<b>EssenceMods</b><br/>what an essence gives, 180 rows"]
+    category["<b>EssenceTargetItemCategories</b><br/>the item classes it targets"]
+    classes["<b>ItemClasses</b><br/>item class ids"]
 
     mods -- "Stat1..Stat6" --> stats
     stats --> text
     mods -- "ModType, Families" --> group
     mods -- "SpawnWeight_Tags, ImplicitTags" --> tags
+    essence -- "Mod, OutcomeMods" --> mods
+    essence -- "TargetItemCategory" --> category
+    category -- "ItemClasses" --> classes
 ```
 
 Everything a mod is lives in one table, `Mods`. The other tables only name what
-its row indexes point at. Foreign keys between tables are row indexes, not ids:
+its row indexes point at, except `EssenceMods`, which points at the mods an
+essence gives. Foreign keys between tables are row indexes, not ids:
 `Mods.ModType = 268` means row 268 of `ModType`, and `_index` in the decoded
 JSON is that row number.
 
@@ -50,6 +57,9 @@ JSON is that row number.
 | `ModType` | table, 13 249 rows | the ladder group of a mod (`Mod.group`) |
 | `ModFamily` | table, 6 428 rows | mutual exclusion groups (`Mod.families`) |
 | `Tags` | table, 1 364 rows | tag ids that gate spawn weights, and the names the game shows for a mod's tags |
+| `EssenceMods` | table, 180 rows (1.0.0.5.3) | the mods an essence gives, by target category (`Mod.essenceItemClasses`) |
+| `EssenceTargetItemCategories` | table | the item classes of each target category |
+| `ItemClasses` | table | item class ids (`ItemClasses.Id`) |
 | `data/statdescriptions/stat_descriptions.csd` | text | stat id + value to an English line |
 
 Tables are `Data/Balance/<Name>.datc64`. Only the base stat description file is
@@ -102,6 +112,19 @@ Details that matter:
   into text is the `.csd` renderer's job, see
   [`../poe2-ggpk/DATA.md`](../poe2-ggpk/DATA.md).
 
+**Shown numbers.** A line shows a stat's value through its handlers
+(`per_minute_to_per_second`, `divide_by_one_hundred`, `negate`), so the
+numbers in a line are not the raw values. `LifeRegeneration2` holds
+`[126, 180]` per minute and reads "(2.1-3) Life Regeneration per second". The
+extractor reads each end as the line shows it (`shownRange` of
+`@poe2-toolkit/ggpk`) into `displayMin` and `displayMax`. On 1.0.0.5.3,
+1 297 of 28 185 rolls show other numbers than their raw ones, and 13 510 show
+none at all (a stat with no line, a flag the line words without a number);
+every ranged roll of an item affix reads as its line's `(low-high)`. Where a
+range's ends are worded apart (-30 to 30: "reduced" at one end, "increased"
+at the other, 49 rolls of uniques), the text keeps the high end's line, and
+both ends are read through it: -30 to 30, the sign kept.
+
 **Ranged text.** The description files render one number, not a range. The
 extractor renders the block twice, once with every `min` and once with every
 `max`, and merges the two lines: a number that differs becomes `(min-max)`. Two
@@ -114,6 +137,29 @@ details come from how the files are written:
 - A value-dependent variant can change the wording across a range ("reduced" at
   one end, "increased" at the other). If the two lines do not share a template,
   the max line is kept whole.
+
+## Essences
+
+An essence puts its mod on an item by item class, not by spawn tag, so the
+mods only an essence gives have no positive spawn weight anywhere. The gate is
+`EssenceMods`, one row per essence and target category:
+
+| Column | Meaning |
+|---|---|
+| `Essence` | the essence (`Essences` row); not read |
+| `TargetItemCategory` | `EssenceTargetItemCategories` row: the item classes this row is for |
+| `Mod` | `Mods` row the essence puts on the item, or null |
+| `OutcomeMods` | `Mods` rows the essence puts one of on the item (a tier of each defence, each attribute) |
+| `DisplayMod` | `Mods` row the essence's own tooltip shows for the outcomes (`EssenceDisplayAttributes1`); never on an item, not read |
+
+`EssenceTargetItemCategories.ItemClasses` lists `ItemClasses` rows, named by
+their `Id` (`Gloves`, `Body Armour`, `One Hand Sword`). The extractor gives
+every mod a row names in `Mod` or `OutcomeMods` the classes of that row's
+category, each class once, as `essenceItemClasses`. On 1.0.0.5.3: 180 rows, 8
+of them with a `DisplayMod` and no `Mod`; 202 mods get classes, 81 of them
+with no positive spawn weight (only an essence gives them,
+`EssenceLocalRuneAndSoulCoreEffect1` on `Gloves` and `Boots`). The others
+also roll naturally: an essence's outcome tiers (`Strength2`).
 
 ## Domain and GenerationType
 
@@ -272,8 +318,16 @@ block each stat resolves to, every line as the file writes it.
 
 - **Enum names past the first few are not trustworthy.** The name lists come
   from dat-schema and several do not match the content of 1.0.0.2. Domain 28 is
-  named `Unveiled`, but its rows are `MapAbyssalOverrun` and
-  `AbyssModQuiverUlamanPrefix...`. Domain 11 is named `Atlas`, but holds
+  named `Unveiled`, but its rows are the desecrated pool: the prefixes and
+  suffixes desecration rolls on equipment (`AbyssModQuiverUlamanPrefix...`),
+  jewels and waystones (`MapAbyssalOverrun`, spawn tag `map`), and the mods of
+  the abyss unique jewels (`UniqueHeart...`, `HistoricAbyssJewel...`,
+  generation type 3). `AbyssBenchTicketTypes` lists the Abyssal bones and the
+  item classes each desecrates: weapons, armour, jewellery, `Jewel`
+  (Preserved Cranium) and `Map` (Preserved Vertebrae). The extractor marks
+  domain 28 `desecrated` (470 mods on 1.0.0.5.3), so nothing has to branch on
+  the name. A desecrated affix goes on an item of domain 1, gated by its spawn
+  weights. Domain 11 is named `Atlas`, but holds
   `JewelAccuracy` ("Accurate") and jewel uniques. Domain 24 is named `Heist
   Trinket`, but starts with `HeistNPCGenericAlertLevelImplicit1`. Domains 6 (2 263
   rows, `MapDroppedItemQuantityIncrease1`), 8 (167, `SanctumMaximumLife1`), 39
@@ -314,3 +368,9 @@ block each stat resolves to, every line as the file writes it.
   `mods.json`.
 - The domain and generation type observations come from reading sample mod ids
   for every value that occurs, not from a documented enum.
+- The essence join, the desecrated domain and the shown numbers were counted on
+  the decoded tables of 1.0.0.5.3. The shown ranges of the item and flask
+  affixes were compared with the numbers of their lines, and with what
+  exile2exile read back out of the text before: the 39 of 3 156 affixes that
+  differ are lines whose numbers do not stand in the order of the rolls, or a
+  stat with no line.

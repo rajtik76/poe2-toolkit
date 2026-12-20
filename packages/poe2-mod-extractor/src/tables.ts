@@ -3,6 +3,9 @@
  * A test keeps the list in step with the code.
  */
 export const GGPK_TABLES = [
+  'EssenceMods',
+  'EssenceTargetItemCategories',
+  'ItemClasses',
   'ModFamily',
   'Mods',
   'ModType',
@@ -16,6 +19,9 @@ export const GGPK_TABLES = [
  * step with the list above and the code.
  */
 export const GGPK_COLUMNS: readonly { name: string; columns: readonly string[] }[] = [
+  { name: 'EssenceMods', columns: ['TargetItemCategory', 'Mod', 'OutcomeMods'] },
+  { name: 'EssenceTargetItemCategories', columns: ['ItemClasses'] },
+  { name: 'ItemClasses', columns: ['Id'] },
   { name: 'ModFamily', columns: ['Id'] },
   {
     name: 'Mods',

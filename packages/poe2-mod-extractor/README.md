@@ -94,13 +94,14 @@ name. Each value is a `Mod`:
   "level": 82,
   "stats": ["(170-179)% increased Physical Damage"],
   "statsMarkup": ["(170-179)% increased [Physical] Damage"],
-  "rolls": [{ "stat": "local_physical_damage_+%", "min": 170, "max": 179 }],
+  "rolls": [{ "stat": "local_physical_damage_+%", "min": 170, "max": 179, "displayMin": 170, "displayMax": 179 }],
   "families": ["LocalPhysicalDamagePercent"],
   "spawnWeights": [
     { "tag": "weapon", "weight": 1 },
     { "tag": "default", "weight": 0 }
   ],
-  "tags": ["Damage", "Physical", "Attack"]
+  "tags": ["Damage", "Physical", "Attack"],
+  "desecrated": false
 }
 ```
 
@@ -111,6 +112,17 @@ name. Each value is a `Mod`:
   Circle\nArea contains 1 Reactivation Runes"`). `rolls` carries the same rolls
   structured - `{ stat, min, max }` per stat - so you can do your own math; a
   two-stat line yields two rolls.
+- **`min` and `max` are raw, `displayMin` and `displayMax` are what the line
+  shows.** The table holds a stat's raw value; the line shows it through the
+  description's handlers. Life Regeneration is stored per minute
+  (`min: 126, max: 180`) and shown per second (`displayMin: 2.1, displayMax: 3`,
+  "(2.1-3) Life Regeneration per second"); a "reduced" line shows a raw -15 as
+  15. The display pair is the line's `(low-high)`, low to high, for an input
+  bounded by what the player reads. The raw pair is what an item's mod values,
+  `renderBlock` and `rawModValues` take. A display end is `null` where the
+  line shows no number for it: a stat with no line ("Instant Recovery", a
+  hidden stat), or a value its line prints in words ("Loads an additional
+  bolt" at 1). Each end is read with `shownRange` from `@poe2-toolkit/ggpk`.
 - **`statsMarkup` are the same lines as the game writes them**, its keyword
   links kept (`(15-26)% increased [Armour|Armour]`), one entry per line of
   `stats`: for a tooltip that underlines the word and opens its popup, as
@@ -135,6 +147,22 @@ name. Each value is a `Mod`:
   [DATA.md](https://github.com/rajtik76/poe2-toolkit/blob/main/packages/poe2-mod-extractor/DATA.md#domain-and-generationtype).
 - **`families`** are mutual-exclusion group ids: two mods sharing a family cannot
   both roll on one item.
+- **`desecrated`** marks the desecrated pool, domain 28: mods nature never
+  rolls. Desecration (an Abyssal bone) rolls its prefixes and suffixes, on
+  equipment, jewels and waystones (`AbyssModHelmUlamanSuffix...`,
+  `MapAbyssalOverrun`), each gated by its spawn weights; the abyss unique
+  jewels roll its mods of generation type `Unique` (`UniqueHeart...`,
+  `HistoricAbyssJewel...`). dat-schema's list (shared with PoE1) names the
+  domain `Unveiled`, so `domain` says `"Unveiled"`; branch on `desecrated`,
+  not on that name. 470 mods on 1.0.0.5.3: 377 prefixes and suffixes (17 of
+  them for waystones) and 93 of type `Unique`.
+- **`essenceItemClasses`** are the item classes (`ItemClasses.Id`) an essence
+  puts the mod on, absent when no essence gives it. An essence picks by item
+  class, not by spawn tag, so its mods are gated by this list: a mod with the
+  list and no positive spawn weight comes from an essence only
+  (`EssenceLocalRuneAndSoulCoreEffect1` on `Gloves` and `Boots`); a mod with
+  both also rolls naturally (an essence's outcome tiers, `Strength2`). 202
+  mods on 1.0.0.5.3, 81 of them from an essence only.
 - **`tags`** are the mod's tags as the game shows them beside it ("Life",
   "Elemental", "Fire", "Attack"): `Mods.ImplicitTags` named by
   `Tags.DisplayString`, in the table's order. A tag without a display string
@@ -162,6 +190,36 @@ const compatible = Object.keys(mods).filter((id) => canRoll(item, mods[id]));
 
 Flasks and charms live in `domain: "Flask"`, ordinary equipment in `domain: "Item"`,
 so a flask never draws an equipment affix and vice versa.
+
+`canRoll` is the natural pool, so two kinds of mod that do go on an item are
+not in it:
+
+- **A desecrated mod** is in its own domain (`Unveiled`), yet desecration puts
+  it on an item of the `Item` domain, gated by its spawn weights like any
+  affix. Ask its spawn weight on the item, not its domain:
+- **An essence's mod** has no positive spawn weight when only an essence gives
+  it. Its `essenceItemClasses` gate it, by the item's class.
+
+```ts
+import { readFileSync } from 'node:fs';
+import type { ItemData } from '@poe2-toolkit/item-extractor';
+import type { ModData } from '@poe2-toolkit/mod-extractor';
+import { spawnWeight } from '@poe2-toolkit/mod-extractor/rolls';
+
+// item-extractor's and mod-extractor's data, as their CLIs write it.
+const items = JSON.parse(readFileSync('./public/items/items.json', 'utf8')) as ItemData;
+const mods = JSON.parse(readFileSync('./public/mods/mods.json', 'utf8')) as ModData;
+const item = items['Withered Wand']!;
+
+const desecrated = Object.entries(mods)
+  .filter(([, mod]) => mod.desecrated && item.modDomain === 'Item' && spawnWeight(item, mod) > 0)
+  .map(([id]) => id);
+const fromEssence = Object.entries(mods)
+  .filter(([, mod]) => item.itemClass !== null && mod.essenceItemClasses?.includes(item.itemClass))
+  .map(([id]) => id);
+
+console.log(desecrated.length, fromEssence.length);
+```
 
 ### Building a magic or rare item
 
@@ -323,6 +381,9 @@ they join is mapped in
   for where a mod can roll.
 - **Tags** are read from `ImplicitTags`, each tag row named by its
   `Tags.DisplayString`; one without a display string is skipped.
+- **Essences** are read from `EssenceMods`: each row's `Mod` and
+  `OutcomeMods` get the item classes of its `TargetItemCategory`
+  (`EssenceTargetItemCategories.ItemClasses` to `ItemClasses.Id`).
 - **`descriptions`** are the blocks of the same description file that render the
   stats any mod rolls, picked with `pickStatDescriptions`, so a consumer renders
   a mod at its rolled values without the whole file.

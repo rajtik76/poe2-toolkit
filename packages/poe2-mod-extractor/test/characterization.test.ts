@@ -28,12 +28,18 @@ function readPatch(): string {
   }
 }
 
-/** A mod without the fields newer than the golden data, compared on their own: the lines with keyword links kept, the tags. */
+/**
+ * A mod without the fields newer than the golden data, compared on their own: the lines with keyword links kept, the
+ * tags, the shown ends of each roll, whether it is desecrated, the item classes of its essences.
+ */
 function withoutNewer(mod: ModData[string]): object {
-  const older: Partial<ModData[string]> = { ...mod };
+  const older: Partial<Omit<ModData[string], 'rolls'>> & { rolls?: object[] } = { ...mod };
 
   delete older.statsMarkup;
   delete older.tags;
+  delete older.desecrated;
+  delete older.essenceItemClasses;
+  older.rolls = mod.rolls.map(({ stat, min, max }) => ({ stat, min, max }));
 
   return older;
 }
@@ -81,9 +87,59 @@ describe.skipIf(!available())('mods 1:1 against the deployed golden', () => {
     expect([...names].every((name) => /^[A-Z]/.test(name))).toBe(true);
   });
 
+  it('gives each roll the range its line shows, the range of every ranged affix line', () => {
+    // Stored per minute, shown per second.
+    expect(built.LifeRegeneration2?.rolls).toEqual([
+      { stat: 'base_life_regeneration_rate_per_minute', min: 126, max: 180, displayMin: 2.1, displayMax: 3 },
+    ]);
+    expect(built.LifeRegeneration2?.stats).toEqual(['(2.1-3) Life Regeneration per second']);
+    // A "reduced" line shows the negated value.
+    expect(built.ReducedLocalAttributeRequirements1?.rolls[0]).toMatchObject({ min: -15, max: -15, displayMin: 15, displayMax: 15 });
+
+    const affixes = Object.entries(built).filter(([, mod]) => ['Item', 'Flask', 'Unveiled'].includes(mod.domain) && ['Prefix', 'Suffix'].includes(mod.generationType));
+    const ranged = affixes.flatMap(([id, mod]) => mod.rolls.filter((roll) => roll.displayMin !== null && roll.displayMin !== roll.displayMax).map((roll) => ({ id, mod, roll })));
+
+    // 2729 on 1.0.0.5.3: every one reads as its line's "(low-high)".
+    expect(ranged.length).toBeGreaterThan(2000);
+    expect(ranged.filter(({ mod, roll }) => !mod.stats.some((line) => line.includes(`(${roll.displayMin}-${roll.displayMax})`))).map(({ id }) => id)).toEqual([]);
+    // Worded apart at its ends ("reduced", "increased"): read through the line the text keeps, its sign kept.
+    expect(built.UniqueManaRegeneration31?.stats).toEqual(['30% increased Mana Regeneration Rate']);
+    expect(built.UniqueManaRegeneration31?.rolls[0]).toMatchObject({ min: -30, max: 30, displayMin: -30, displayMax: 30 });
+  });
+
+  it('marks the mods of domain 28 desecrated: equipment, jewel and waystone affixes, abyss unique jewel mods', () => {
+    const desecrated = Object.values(built).filter((mod) => mod.desecrated);
+
+    // 470 on 1.0.0.5.3: 178 prefixes, 199 suffixes, 93 abyss jewel mods.
+    expect(desecrated.length).toBeGreaterThan(400);
+    expect(desecrated.every((mod) => mod.domain === 'Unveiled')).toBe(true);
+    expect(Object.values(built).filter((mod) => mod.domain === 'Unveiled' && !mod.desecrated)).toEqual([]);
+    expect(built.AbyssModHelmUlamanSuffixMarkedEnemyTakeIncreasedDamage?.desecrated).toBe(true);
+    // A waystone's: desecration reaches maps too (Preserved Vertebrae).
+    expect(built.MapAbyssalOverrun).toMatchObject({ desecrated: true, generationType: 'Prefix' });
+    expect(built.MapAbyssalOverrun?.spawnWeights.some((weight) => weight.tag === 'map' && weight.weight > 0)).toBe(true);
+    expect(built.IncreasedLife10?.desecrated).toBe(false);
+  });
+
+  it('gives the mods an essence puts on an item the item classes it goes on', () => {
+    const withEssence = Object.entries(built).filter(([, mod]) => mod.essenceItemClasses !== undefined);
+
+    // 202 on 1.0.0.5.3, 81 of them from an essence only: no positive spawn weight.
+    expect(withEssence.length).toBeGreaterThan(150);
+    expect(withEssence.filter(([, mod]) => !mod.spawnWeights.some((weight) => weight.weight > 0)).length).toBeGreaterThan(50);
+    expect(built.EssenceLocalRuneAndSoulCoreEffect1?.essenceItemClasses).toEqual(['Gloves', 'Boots']);
+    expect(built.EssenceCorruptForTwoEnchantments1?.essenceItemClasses).toEqual(['Belt']);
+    expect(built.Strength2?.essenceItemClasses).toContain('Ring');
+    // The line an essence's own tooltip shows is not put on an item.
+    expect(built.EssenceDisplayAttributes1).not.toHaveProperty('essenceItemClasses');
+    expect(built.IncreasedLife10).not.toHaveProperty('essenceItemClasses');
+  });
+
   it('takes one off a value the description marks subtract_one, as Path of Building does', () => {
     // map_num_extra_stone_circles 2 is "1 Reactivation Runes", the second line of a two-line stat.
-    expect(built.EndgamePlayerHideoutStoneCircleAdditionalStoneCircles?.rolls).toEqual([{ stat: 'map_num_extra_stone_circles', min: 2, max: 2 }]);
+    expect(built.EndgamePlayerHideoutStoneCircleAdditionalStoneCircles?.rolls).toEqual([
+      { stat: 'map_num_extra_stone_circles', min: 2, max: 2, displayMin: 1, displayMax: 1 },
+    ]);
     expect(built.EndgamePlayerHideoutStoneCircleAdditionalStoneCircles?.stats[0]).toBe(
       'Area contains a Summoning Circle\nArea contains 1 Reactivation Runes',
     );

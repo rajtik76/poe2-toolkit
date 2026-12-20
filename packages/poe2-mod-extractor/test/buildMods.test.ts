@@ -63,6 +63,21 @@ const TABLES: Record<string, TableRow[]> = {
     { Name: 'Strength' }, { Name: 'PhysicalDamagePercent' }, { Name: 'FireDamage' },
     { Name: 'StrengthFlat' }, { Name: 'CondGroup' }, { Name: 'NegGroup' }, {},
   ],
+  ItemClasses: [{ Id: 'Ring' }, { Id: 'Amulet' }, { Id: 'Wand' }, {}],
+  EssenceTargetItemCategories: [
+    { ItemClasses: [0, 1] },
+    // An item class row without an id and a bad index are left out.
+    { ItemClasses: [2, 3, 9] },
+  ],
+  EssenceMods: [
+    // The mod and its outcomes go on the category's classes; the mod its own tooltip shows does not.
+    { TargetItemCategory: 0, Mod: 3, DisplayMod: 4, OutcomeMods: [1] },
+    // A second category adds its classes, each once; a row without a mod, or without a category or with a bad one, adds none.
+    { TargetItemCategory: 1, Mod: 3, OutcomeMods: [3] },
+    { TargetItemCategory: null, Mod: 14 },
+    { TargetItemCategory: 7, Mod: 14 },
+    { TargetItemCategory: 0, Mod: null },
+  ],
   Mods: [
     // Same group as StrengthTier2 -> tier ladder. Invalid family index 9 is dropped.
     {
@@ -112,6 +127,8 @@ const TABLES: Record<string, TableRow[]> = {
     { Id: 'ZeroStartCharms', Domain: 1, GenerationType: 1, Level: 1, Stat1: 8, Stat1Value: [0, 2] },
     // A roll fixed at 0 grants nothing and shows no line; the other stat still renders.
     { Id: 'ZeroRes', Domain: 1, GenerationType: 1, Level: 1, Stat1: 7, Stat1Value: [0, 0], Stat2: 0, Stat2Value: [3, 3] },
+    // Domain 28 holds the desecrated mods.
+    { Id: 'Desecrated', Domain: 28, GenerationType: 2, Level: 1, Stat1: 0, Stat1Value: [5, 8], SpawnWeight_Tags: [0], SpawnWeight_Values: [1] },
     // No stats and no group -> empty stats/rolls, null group/tier; null domain -> "Unknown".
     { Id: 'Blank', Name: 'Blank', Domain: null, GenerationType: 1, Level: 1 },
     // Edge fallbacks: enum holes -> numeric string; a name-less ModType -> null group
@@ -154,10 +171,11 @@ describe('buildMods', () => {
       level: 1,
       stats: ['+(5-8) to Strength'],
       statsMarkup: ['+(5-8) to Strength'],
-      rolls: [{ stat: 'add_str', min: 5, max: 8 }],
+      rolls: [{ stat: 'add_str', min: 5, max: 8, displayMin: 5, displayMax: 8 }],
       families: ['Strength'],
       spawnWeights: [{ tag: 'ring', weight: 1 }, { tag: 'default', weight: 0 }],
       tags: ['Attribute', 'Attack'],
+      desecrated: false,
     });
   });
 
@@ -176,8 +194,8 @@ describe('buildMods', () => {
       generationType: 'Prefix',
       stats: ['Adds (1-2) to (4-5) Fire Damage'],
       rolls: [
-        { stat: 'add_min', min: 1, max: 2 },
-        { stat: 'add_max', min: 4, max: 5 },
+        { stat: 'add_min', min: 1, max: 2, displayMin: 1, displayMax: 2 },
+        { stat: 'add_max', min: 4, max: 5, displayMin: 4, displayMax: 5 },
       ],
     });
   });
@@ -186,7 +204,7 @@ describe('buildMods', () => {
     const mods = await buildMods(fakeSource());
 
     expect(mods.FixedStr?.stats).toEqual(['+10 to Strength']);
-    expect(mods.FixedStr?.rolls).toEqual([{ stat: 'add_str', min: 10, max: 10 }]);
+    expect(mods.FixedStr?.rolls).toEqual([{ stat: 'add_str', min: 10, max: 10, displayMin: 10, displayMax: 10 }]);
   });
 
   it('keeps the max line when a value-dependent variant breaks the range merge', async () => {
@@ -263,6 +281,7 @@ describe('buildMods', () => {
       families: [],
       spawnWeights: [],
       tags: [],
+      desecrated: false,
     });
   });
 
@@ -282,6 +301,7 @@ describe('buildMods', () => {
       families: [],
       spawnWeights: [{ tag: 'ring', weight: 1 }, { tag: 'default', weight: 0 }],
       tags: [],
+      desecrated: false,
     });
   });
 
@@ -296,6 +316,41 @@ describe('buildMods', () => {
 
     expect(mods['']).toBeUndefined();
     expect(mods.StrengthTier1?.name).toBe('of the Brute'); // not the later "Impostor" row
+  });
+
+  it('gives each roll its ends as the line shows them, low to high, null where no line shows one', async () => {
+    const mods = await buildMods(fakeSource());
+
+    expect(mods.StrengthTier1?.rolls).toEqual([{ stat: 'add_str', min: 5, max: 8, displayMin: 5, displayMax: 8 }]);
+    // "(-10--5)% reduced Bar": the negated ends, low to high as the line writes them.
+    expect(mods.NegMod?.rolls).toEqual([{ stat: 'neg_stat', min: 5, max: 10, displayMin: -10, displayMax: -5 }]);
+    // A zero end shows on the other end's line.
+    expect(mods.ZeroStartCharms?.rolls).toEqual([{ stat: 'charm_slots', min: 0, max: 2, displayMin: 0, displayMax: 2 }]);
+    // The high end's line is empty: no number there.
+    expect(mods.CapMod?.rolls).toEqual([{ stat: 'cap', min: 5, max: 100, displayMin: 5, displayMax: null }]);
+    expect(mods.ZeroRes?.rolls[0]).toEqual({ stat: 'fire_res', min: 0, max: 0, displayMin: null, displayMax: null });
+    // "reduced" at the low end, "increased" at the high: both read through the line the text keeps, "10% increased Foo".
+    expect(mods.CondMod?.rolls).toEqual([{ stat: 'cond', min: -5, max: 10, displayMin: -5, displayMax: 10 }]);
+  });
+
+  it('marks the mods of domain 28 desecrated', async () => {
+    const mods = await buildMods(fakeSource());
+
+    expect(mods.Desecrated).toMatchObject({ domain: 'Unveiled', desecrated: true });
+    expect(Object.entries(mods).filter(([, mod]) => mod.desecrated).map(([id]) => id)).toEqual(['Desecrated']);
+  });
+
+  it("gives an essence-granted mod the item classes of its essences' categories, each once", async () => {
+    const mods = await buildMods(fakeSource());
+
+    // Mods row 3 is AddedFire: the mod of both essences and an outcome of the second.
+    expect(mods.AddedFire?.essenceItemClasses).toEqual(['Ring', 'Amulet', 'Wand']);
+    // Row 1 is StrengthTier2, an outcome of the first; row 4 FixedStr, only the mod its tooltip shows.
+    expect(mods.StrengthTier2?.essenceItemClasses).toEqual(['Ring', 'Amulet']);
+    expect(mods.FixedStr).not.toHaveProperty('essenceItemClasses');
+    // Row 14 is NullDG, named by a row without a category: the essence gives it, on no class the data names.
+    expect(mods.NullDG?.essenceItemClasses).toEqual([]);
+    expect(mods.StrengthTier1).not.toHaveProperty('essenceItemClasses');
   });
 
   it('throws when the stat-description file is absent', async () => {

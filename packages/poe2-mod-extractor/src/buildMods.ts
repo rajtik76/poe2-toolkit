@@ -4,13 +4,22 @@
  * `spawnWeights` use the `Tags.Id` vocabulary of `item-extractor`'s item `tags`, so the datasets join on tags.
  */
 
-import { buildStatIndex, pickStatDescriptions, renderRange } from '@poe2-toolkit/ggpk';
+import { buildStatIndex, pickStatDescriptions, renderRange, shownRange } from '@poe2-toolkit/ggpk';
 import type { GgpkSource, StatDescriptions, StatIndex } from '@poe2-toolkit/ggpk';
 
 export interface ModRoll {
   stat: string;
+  /** The raw stat value at the low end, as the table holds it: what an item's mod values and `renderBlock` take. */
   min: number;
   max: number;
+  /**
+   * The low end as the mod's line shows it, the description's handlers applied: 7 for a leech roll the table holds as
+   * 700, 10 for a "reduced" roll of -10. With {@link ModRoll.displayMax} it is the `(low-high)` of {@link Mod.stats},
+   * low to high as the line writes it. `null` where no line shows that end.
+   */
+  displayMin: number | null;
+  /** The high end as the mod's line shows it: see {@link ModRoll.displayMin}. */
+  displayMax: number | null;
 }
 
 /** The first `spawnWeights` entry whose tag the item carries decides: weight 0 blocks it. `default` matches every item. Order matters, so this is a list. */
@@ -51,6 +60,19 @@ export interface Mod {
    * is the game's own and is left out, as the game shows none for it.
    */
   tags: string[];
+  /**
+   * Whether the mod is of the desecrated pool: `Mods.Domain` 28, which dat-schema's list (shared with PoE1) names
+   * `Unveiled`. Never rolled naturally: desecration (an Abyssal bone) rolls its prefixes and suffixes on equipment,
+   * jewels and waystones, gated by their spawn weights like any affix, and the abyss unique jewels roll its mods of
+   * generation type `Unique`.
+   */
+  desecrated: boolean;
+  /**
+   * The item classes (`ItemClasses.Id`) an essence can put this mod on: `EssenceMods` through
+   * `EssenceTargetItemCategories`. Absent when no essence grants it. A mod with this list and no positive spawn weight
+   * comes only from an essence; one with both also rolls naturally (an essence's outcome tiers).
+   */
+  essenceItemClasses?: string[];
 }
 
 export type ModData = Record<string, Mod>;
@@ -59,6 +81,9 @@ export type ModData = Record<string, Mod>;
 const STAT_DESCRIPTIONS_PATH = 'data/statdescriptions/stat_descriptions.csd';
 
 const STAT_SLOTS = 6;
+
+/** `Mods.Domain` of the desecrated mods (dat-schema's `Unveiled`). */
+const DESECRATED_DOMAIN = 28;
 
 /** `ModDomains` in schema order (1-based), from `poe-tool-dev/dat-schema`; an unnamed value falls back to its number. */
 const MOD_DOMAINS = [
@@ -108,6 +133,10 @@ interface ModTypeRow { Name?: string }
 interface ModFamilyRow { Id?: string }
 interface StatRow { Id?: string }
 interface TagRow { Id?: string; DisplayString?: string }
+interface ItemClassRow { Id?: string }
+/** `TargetItemCategory` indexes `EssenceTargetItemCategories`; `Mod` and `OutcomeMods` index `Mods`. */
+interface EssenceModRow { TargetItemCategory?: number | null; Mod?: number | null; OutcomeMods?: number[] }
+interface EssenceTargetItemCategoryRow { ItemClasses?: number[] }
 
 function enumName(table: readonly (string | null)[], value: number | null | undefined): string {
   if (value == null) {
@@ -146,8 +175,11 @@ function statIndexOfSource(source: GgpkSource): Promise<StatIndex> {
   return index;
 }
 
-function readRolls(mod: ModRow, Stats: StatRow[]): ModRoll[] {
-  const rolls: ModRoll[] = [];
+/** A mod's roll as the table holds it, before its line is known. */
+type RawRoll = Omit<ModRoll, 'displayMin' | 'displayMax'>;
+
+function readRolls(mod: ModRow, Stats: StatRow[]): RawRoll[] {
+  const rolls: RawRoll[] = [];
 
   for (let slot = 1; slot <= STAT_SLOTS; slot += 1) {
     // Stat1..Stat6 are declared fields on `ModRow`, so the cast can't accept a typo'd column.
@@ -170,7 +202,7 @@ function readRolls(mod: ModRow, Stats: StatRow[]): ModRoll[] {
   return rolls;
 }
 
-function renderStats(statIndex: StatIndex, rolls: ModRoll[], markup: boolean): string[] {
+function renderStats(statIndex: StatIndex, rolls: RawRoll[], markup: boolean): string[] {
   if (rolls.length === 0) {
     return [];
   }
@@ -182,6 +214,52 @@ function renderStats(statIndex: StatIndex, rolls: ModRoll[], markup: boolean): s
     rolls.map((roll) => roll.max),
     { markup },
   ).lines;
+}
+
+/** Each roll with its ends as its line shows them. */
+function withDisplay(statIndex: StatIndex, rolls: RawRoll[]): ModRoll[] {
+  const shown = shownRange(
+    statIndex,
+    rolls.map((roll) => roll.stat),
+    rolls.map((roll) => roll.min),
+    rolls.map((roll) => roll.max),
+  );
+
+  // `shownRange` is parallel to the rolls.
+  return rolls.map((roll, i) => ({ ...roll, displayMin: shown[i]!.min, displayMax: shown[i]!.max }));
+}
+
+/**
+ * The item classes each essence-granted mod goes on, by mod row: every `EssenceMods` row names the mod it gives, or the
+ * mods it gives one of (`OutcomeMods`), for the item classes of its target category. Each class once, in the tables'
+ * order. Its `DisplayMod` is not read: the line the essence's own tooltip shows ("EssenceDisplayAttributes1"), never
+ * put on an item.
+ */
+function readEssenceItemClasses(
+  EssenceMods: EssenceModRow[],
+  Categories: EssenceTargetItemCategoryRow[],
+  ItemClasses: ItemClassRow[],
+): Map<number, string[]> {
+  const classesByMod = new Map<number, Set<string>>();
+
+  for (const row of EssenceMods) {
+    const classes = (row.TargetItemCategory != null ? Categories[row.TargetItemCategory]?.ItemClasses ?? [] : [])
+      .map((index) => ItemClasses[index]?.Id)
+      .filter((id): id is string => typeof id === 'string');
+
+    for (const mod of [row.Mod, ...(row.OutcomeMods ?? [])]) {
+      if (mod == null) {
+        continue;
+      }
+
+      const set = classesByMod.get(mod) ?? new Set<string>();
+
+      classes.forEach((id) => set.add(id));
+      classesByMod.set(mod, set);
+    }
+  }
+
+  return new Map([...classesByMod].map(([mod, set]) => [mod, [...set]]));
 }
 
 function readSpawnWeights(mod: ModRow, Tags: TagRow[]): ModSpawnWeight[] {
@@ -241,13 +319,18 @@ export async function buildMods(source: GgpkSource): Promise<ModData> {
   const ModFamily = (await source.table('ModFamily')) as ModFamilyRow[];
   const Stats = (await source.table('Stats')) as StatRow[];
   const Tags = (await source.table('Tags')) as TagRow[];
+  const essenceItemClasses = readEssenceItemClasses(
+    (await source.table('EssenceMods')) as EssenceModRow[],
+    (await source.table('EssenceTargetItemCategories')) as EssenceTargetItemCategoryRow[],
+    (await source.table('ItemClasses')) as ItemClassRow[],
+  );
 
   const statIndex = await statIndexOfSource(source);
   const tierById = computeTiers(Mods);
 
   const mods: ModData = {};
 
-  for (const mod of Mods) {
+  for (const [row, mod] of Mods.entries()) {
     const id = mod.Id;
 
     if (typeof id !== 'string' || id === '' || mods[id]) {
@@ -256,6 +339,7 @@ export async function buildMods(source: GgpkSource): Promise<ModData> {
 
     const rolls = readRolls(mod, Stats);
     const group = mod.ModType != null ? ModType[mod.ModType]?.Name ?? null : null;
+    const essence = essenceItemClasses.get(row);
 
     mods[id] = {
       name: mod.Name && mod.Name !== '' ? mod.Name : null,
@@ -267,12 +351,14 @@ export async function buildMods(source: GgpkSource): Promise<ModData> {
       level: mod.Level ?? 0,
       stats: renderStats(statIndex, rolls, false),
       statsMarkup: renderStats(statIndex, rolls, true),
-      rolls,
+      rolls: withDisplay(statIndex, rolls),
       families: (mod.Families ?? [])
         .map((index) => ModFamily[index]?.Id)
         .filter((familyId): familyId is string => typeof familyId === 'string'),
       spawnWeights: readSpawnWeights(mod, Tags),
       tags: readTags(mod, Tags),
+      desecrated: mod.Domain === DESECRATED_DOMAIN,
+      ...(essence !== undefined && { essenceItemClasses: essence }),
     };
   }
 

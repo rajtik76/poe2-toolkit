@@ -4,6 +4,27 @@ All notable changes to `@poe2-toolkit/mod-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `ModRoll.displayMin` and `displayMax` (#8): each roll's range as its line
+  shows it, the description's handlers applied (Life Regeneration stored per
+  minute, `126-180`, shows `2.1-3` per second; a "reduced" roll of -15 shows
+  15). Low to high, as the line's `(low-high)`; `null` for an end the line
+  shows no number for. A roll whose ends are worded apart (-30 to 30 on
+  "increased") keeps its sign: -30 to 30. `min` and `max` stay raw. Needs `@poe2-toolkit/ggpk`
+  1.14 (`shownRange`).
+- `Mod.desecrated` (#11): the desecrated pool, domain 28, which dat-schema
+  names `Unveiled`: never rolled naturally; desecration rolls its prefixes and
+  suffixes on equipment, jewels and waystones, the abyss unique jewels its
+  mods of type `Unique`. `domain` is unchanged.
+- `Mod.essenceItemClasses` (#10): the item classes (`ItemClasses.Id`) an
+  essence puts the mod on, absent when no essence gives it. Reads the new
+  tables `EssenceMods` (`TargetItemCategory`, `Mod`, `OutcomeMods`),
+  `EssenceTargetItemCategories` (`ItemClasses`) and `ItemClasses` (`Id`)
+  (`GGPK_TABLES`, `GGPK_COLUMNS`).
+
 ## [1.6.0] - 2026-12-17
 
 ### Fixed
