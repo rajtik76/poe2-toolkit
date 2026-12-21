@@ -513,6 +513,41 @@ console.log(tooltip.sections.flat().map((line) => line.map((span) => span.text).
 //   '16% increased Armour, Evasion and Energy Shield' ]
 ```
 
+#### An item's "Grants Skill" lines
+
+`itemSkillLines(input, data)` gives the "Grants Skill" lines of an item input on
+their own, the lines its tooltip draws (the tooltip builds its section from
+them): for an app that writes an item's lines outside its tooltip, an editor or a
+text preview. The rules are the tooltip's: the skills the input's
+`grantedSkills` gives, else its base's (those of its implicits, not one granted
+only in the off hand, and its one inherent skill over its level range); then the
+skills of its mods (mod-extractor's `grantedSkills`), each once, but those
+`grantedSkills` names and those a mod writes the line of itself (a Conqueror's
+"Grants Skill: Unleash"). A unique's mod that writes no line of its own (Herald
+of Ash on a unique) has this line as its only trace. A skill neither the base nor
+a mod knows is named from `gems`. Each line starts with the skill's icon (a span
+with `image`) where it has one; the text is the rest.
+
+```ts
+import { readFileSync } from 'node:fs';
+import { newItem } from '@poe2-toolkit/item-core';
+import { itemInstanceInput, itemSkillLines } from '@poe2-toolkit/tooltip-core';
+
+const read = (path: string) => JSON.parse(readFileSync(path, 'utf8'));
+
+const data = {
+  items: read('./public/items/items.json'),
+  augments: read('./public/runes/runes.json'),
+  mods: read('./public/mods/mods.json'),
+};
+
+const input = itemInstanceInput(data, newItem(data, 'Shrine Sceptre', 'normal'))!;
+const lines = itemSkillLines(input, read('./public/tooltips/tooltips.json'));
+
+console.log(lines.map((line) => line.filter((span) => !span.image).map((span) => span.text).join('').trim()));
+// [ 'Grants Skill: Level (1-20) Purity of Fire' ]
+```
+
 #### The augments from an item's copied text
 
 The text the game copies of an item (Ctrl+C, Ctrl+Alt+C) names no augment in its

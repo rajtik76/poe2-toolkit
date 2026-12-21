@@ -7,7 +7,7 @@ import type { StatDescriptions } from '@poe2-toolkit/ggpk/stat-descriptions';
 import { itemBase, socketedAugments, uniqueDefinition, uniqueLines } from '@poe2-toolkit/item-core';
 import type { CoreAugment, CoreBase, ItemInstance, ItemMod, UniqueDefinition, UniqueModLine } from '@poe2-toolkit/item-core';
 
-import { baseSkills } from './itemTooltip.js';
+import { baseSkills } from './itemSkillLines.js';
 import type {
   ItemTooltipInput, TooltipAugment, TooltipItem, TooltipItemGrantedSkill, TooltipItemMod, TooltipMod, TooltipModRung, TooltipSkillGem,
 } from './types.js';

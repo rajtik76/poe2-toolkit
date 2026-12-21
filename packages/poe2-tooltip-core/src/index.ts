@@ -55,6 +55,8 @@ export { itemInstanceInput } from './instanceInput.js';
 export type { ItemInstanceData } from './instanceInput.js';
 export { instanceData } from './instanceData.js';
 export { RARITY_FRAMES, RUNIC_FRAMES } from './itemTooltip.js';
+export { itemSkillLines } from './itemSkillLines.js';
+export type { ItemSkillLinesInput } from './itemSkillLines.js';
 export { itemProperties } from './itemProperties.js';
 export type { ItemDamage, ItemElement, ItemProperties, ItemPropertiesInput, ItemValue } from './itemProperties.js';
 export type { ItemFlaskProperties } from './flaskProperties.js';

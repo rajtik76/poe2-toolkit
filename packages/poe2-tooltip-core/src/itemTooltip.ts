@@ -19,11 +19,12 @@ import { itemMods, statTotals } from './itemMods.js';
 import type { ItemMod } from './itemMods.js';
 import { itemProperties } from './itemProperties.js';
 import type { ItemDamage, ItemProperties, ItemValue } from './itemProperties.js';
+import { skillLines } from './itemSkillLines.js';
 import { markupInline, markupLines } from './markup.js';
 import { clientString } from './strings.js';
 import type { TooltipString } from './strings.js';
 import type {
-  ItemTooltipInput, Line, Span, Tooltip, TooltipData, TooltipGrantedItemSkill, TooltipItem, TooltipItemGrantedSkill, TooltipRarity, TooltipSkillGem,
+  ItemTooltipInput, Line, Span, Tooltip, TooltipData, TooltipRarity,
 } from './types.js';
 
 /** The `ItemFrameType` row each rarity is framed in. */
@@ -355,72 +356,6 @@ function augmentLines(input: ItemTooltipInput, index: StatIndex | null, data: To
   return augments.flatMap(({ augment, bonded = false }) => socketedLines(augment, slots, bonded, data, false));
 }
 
-/**
- * "Grants Skill: Level 5 Skeletal Warrior Minion", the skill's icon before it, one line per skill the item grants: the
- * ones `grantedSkills` gives, else the base's skills of its implicits (not one granted only in the off hand) and its one
- * inherent skill over its level range; then the skills of its mods, over their level range, each once, but those
- * `grantedSkills` names and those a mod writes the line of itself ("Grants Skill: Unleash"). A base that lists several inherent skills grants one of them: without `grantedSkills` naming
- * it, none of those shows.
- */
-/**
- * The skills a base shows of those it grants (item-extractor's `grantedSkills`): those of its implicits but one granted
- * only in the off hand (a one hand sword's Parry, which the game's tooltip leaves out), and its one inherent skill; a
- * base that lists several inherent ones (Lament Amulet) grants one of them, which no table says, and shows none.
- */
-export function baseSkills(item: Pick<TooltipItem, 'grantedSkills'>): TooltipItemGrantedSkill[] {
-  const base = item.grantedSkills ?? [];
-  const inherent = base.filter((skill) => skill.source !== 'implicit');
-
-  return base
-    .filter((skill) => (skill.source === 'implicit' && !skill.offHandOnly) || (skill.source !== 'implicit' && inherent.length === 1))
-    .map(({ gem }) => ({ gem }));
-}
-
-/** A skill gem named by its skill, as an item's "Grants Skill" line names it, else by the gem. */
-function bySkillName({ name, skillName, icon, maxLevel }: TooltipSkillGem): TooltipSkillGem {
-  return { name: skillName ?? name, icon, maxLevel };
-}
-
-function grantedSkillLines(input: ItemTooltipInput, mods: readonly ItemMod[], data: TooltipData): Line[] {
-  const base = input.item.grantedSkills ?? [];
-  const fromMods = mods.flatMap(({ mod }) => mod.grantedSkills ?? []);
-  const given: readonly TooltipItemGrantedSkill[] = input.grantedSkills ?? baseSkills(input.item);
-  const named = new Set(given.map(({ gem }) => gem));
-  // A mod that writes the skill's line itself ("Grants Skill: Unleash", a Conqueror's) shows it once, its own.
-  const shown = (name: string): string => markupInline(clientString('grantedSkillNoLevel', data, name), TOOLTIP_COLOURS.itemMods, data).map((span) => span.text).join('');
-  const unwritten = mods.flatMap(({ mod }) => (mod.grantedSkills ?? []).filter((skill) => !mod.stats.includes(shown(skill.name))));
-  const modSkills = [...new Set(unwritten.map(({ gem }) => gem))].filter((gem) => !named.has(gem)).map((gem): TooltipItemGrantedSkill => ({ gem }));
-  // A gem's skill as the base grants it, else as a mod does, else as gem-extractor has it.
-  const known = (gem: string): (TooltipSkillGem & Partial<TooltipGrantedItemSkill>) | undefined =>
-    base.find((candidate) => candidate.gem === gem) ??
-    fromMods.find((candidate) => candidate.gem === gem) ??
-    (input.gems !== undefined && Object.hasOwn(input.gems, gem) ? bySkillName(input.gems[gem]!) : undefined);
-
-  return [...given, ...modSkills].flatMap(({ gem, name, level, maxLevel }) => {
-    const skill = gem === undefined ? undefined : known(gem);
-    const shownName = skill?.name ?? name;
-
-    if (shownName === undefined) {
-      return [];
-    }
-
-    // A level, a levelled skill's range, or none for a base's implicit one or a skill known by its name alone.
-    const shown = level !== undefined ? String(level) : skill && skill.source !== 'implicit' ? `(1-${skill.maxLevel})` : undefined;
-    // The game words a skill with a highest level of the item's apart: "Level 12 Chaos Bolt (Max Level 17)".
-    const text = shown === undefined
-      ? clientString('grantedSkillNoLevel', data, shownName)
-      : maxLevel !== undefined
-        ? clientString('grantedSkillNoLevel', data, clientString('grantedSkillMaxLevel', data, shownName, shown, String(maxLevel)))
-        : clientString('grantedSkill', data, shownName, shown);
-    const icon: Span[] = skill?.icon ? [{ text: '', colour: TOOLTIP_COLOURS.itemMods, image: skill.icon }, { text: ' ', colour: TOOLTIP_COLOURS.itemMods }] : [];
-    // The underlined skill, as the game shows its gem's tooltip on it: the gem it names, at the item's level if known.
-    const link = gem === undefined ? undefined : { key: gem, ...(level !== undefined && { level }) };
-    const spans = markupInline(text, TOOLTIP_COLOURS.itemMods, data).map((span) => (span.underline && link ? { ...span, gem: link } : span));
-
-    return [[...icon, ...spans]];
-  });
-}
-
 /** The name lines: a rare's or a unique's name over its base, a magic item's from its affixes. */
 function titleLines(input: ItemTooltipInput, rarity: TooltipRarity, explicits: readonly ItemMod[]): string[] {
   const { name, title } = input;
@@ -465,7 +400,7 @@ export function itemTooltip(input: ItemTooltipInput, data: TooltipData): Tooltip
     requiresRow(properties.requirements, input.character, data),
     augmentLines(input, index, data).flatMap((line) => markupLines(line, TOOLTIP_COLOURS.itemAugments, data)),
     // A section of its own, after the socketed augments, as the game shows a sceptre's and a wand's.
-    grantedSkillLines(input, [...implicits, ...explicits], data),
+    skillLines(input, [...implicits, ...explicits], data),
     // "I", as the game marks an implicit: no text of its data holds it.
     input.advanced
       ? advancedModLines(implicits, [{ label: 'implicit', mods: implicits, mark: () => 'I' }], index, data, implicitTexts)

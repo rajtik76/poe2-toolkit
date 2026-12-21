@@ -1,0 +1,30 @@
+import { describe, expect, it } from 'vitest';
+
+import { buildTooltip, itemSkillLines } from '../src/index.js';
+import { DATA, item, mod } from './fixture.js';
+
+describe('itemSkillLines', () => {
+  const herald = { gem: 'UniqueSkillGemHeraldOfAsh', name: 'Herald of Ash', icon: 'Art/Herald.dds', maxLevel: 20 };
+  // A unique's mod that writes no line of its own: its skill's line is the only trace of it.
+  const mods = { GrantsHerald: mod([], { stats: [], generationType: 'Unique', grantedSkills: [herald] }) };
+  const wand = item({ grantedSkills: [{ gem: 'SkillGemChaosbolt', name: 'Chaos Bolt', icon: null, maxLevel: 20 }] });
+
+  it("gives an item's Grants Skill lines outside its tooltip, the lines its tooltip draws", () => {
+    const input = { item: wand, mods, explicits: ['GrantsHerald'] };
+    const lines = itemSkillLines(input, DATA);
+
+    expect(lines.map((line) => line.filter((span) => !span.image).map((span) => span.text).join('').trim())).toEqual([
+      'Grants Skill: Level (1-20) Chaos Bolt',
+      'Grants Skill: Level (1-20) Herald of Ash',
+    ]);
+    expect(buildTooltip({ kind: 'item', name: 'Wand', ...input }, DATA).sections).toContainEqual(lines);
+  });
+
+  it('gives none for an item that grants no skill', () => {
+    expect(itemSkillLines({ item: item(), mods: {} }, DATA)).toEqual([]);
+  });
+
+  it('throws for a mod the data does not have', () => {
+    expect(() => itemSkillLines({ item: wand, mods: {}, explicits: ['Missing'] }, DATA)).toThrow();
+  });
+});

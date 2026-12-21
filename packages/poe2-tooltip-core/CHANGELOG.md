@@ -4,6 +4,15 @@ All notable changes to `@poe2-toolkit/tooltip-core` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `itemSkillLines(input, data)` (#81): an item's "Grants Skill" lines on their
+  own, the lines its tooltip draws, by the tooltip's rules, for an app that
+  writes an item's lines outside its tooltip. `ItemSkillLinesInput` is what it
+  reads of the input. The tooltip builds its section from it.
+
 ## [0.10.0] - 2026-12-21
 
 ### Added
