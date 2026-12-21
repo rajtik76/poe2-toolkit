@@ -13,15 +13,16 @@
     "build": "npm run build:tree && npm run build:tooltip && npm run build -w @poe2-toolkit/item-extractor && npm run build -w @poe2-toolkit/gem-extractor && npm run build -w @poe2-toolkit/rune-extractor && npm run build -w @poe2-toolkit/paperdoll-extractor && npm run build -w @poe2-toolkit/paperdoll-core && npm run build -w @poe2-toolkit/paperdoll-react",
     "build:tree": "npm run build -w @poe2-toolkit/patch-version && npm run build -w @poe2-toolkit/ggpk && npm run build -w @poe2-toolkit/tree-core && npm run build -w @poe2-toolkit/tree-react && npm run build -w @poe2-toolkit/tree-extractor",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "test": "node --test 'scripts/*.test.mjs' && npm run test --workspaces --if-present",
-    "test:coverage": "node --test 'scripts/*.test.mjs' && npm run test --workspaces --if-present -- --coverage --coverage.reporter=text --coverage.reporter=json-summary",
+    "test": "node --test 'scripts/*.test.mjs' 'scripts/data-db/*.test.mjs' && npm run test --workspaces --if-present",
+    "test:coverage": "node --test 'scripts/*.test.mjs' 'scripts/data-db/*.test.mjs' && npm run test --workspaces --if-present -- --coverage --coverage.reporter=text --coverage.reporter=json-summary",
     "coverage:report": "node scripts/coverage-report.mjs",
     "lint": "eslint packages apps scripts",
     "check:readme": "node scripts/check-readme-packages.mjs",
     "ci": "npm run build && npm run typecheck && npm run lint && npm run check:readme && npm run test:coverage",
     "fixtures:extract": "node scripts/golden-fixtures/setup.mjs",
     "fixtures:bless": "node scripts/golden-fixtures/setup.mjs --bless",
-    "build:tooltip": "npm run build -w @poe2-toolkit/mod-extractor && npm run build -w @poe2-toolkit/item-core && npm run build -w @poe2-toolkit/tooltip-core && npm run build -w @poe2-toolkit/tooltip-extractor && npm run build -w @poe2-toolkit/tooltip-react"
+    "build:tooltip": "npm run build -w @poe2-toolkit/mod-extractor && npm run build -w @poe2-toolkit/item-core && npm run build -w @poe2-toolkit/tooltip-core && npm run build -w @poe2-toolkit/tooltip-extractor && npm run build -w @poe2-toolkit/tooltip-react",
+    "data:db": "node scripts/data-db/build.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.17.0",
@@ -34,6 +35,7 @@
     "eslint-plugin-react": "^7.37.3",
     "eslint-plugin-react-hooks": "^7.0.0",
     "globals": "^15.14.0",
+    "pathofexile-dat": "^15.2.0",
     "typescript-eslint": "^8.23.0"
   },
   "engines": {

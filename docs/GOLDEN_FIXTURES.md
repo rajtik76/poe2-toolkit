@@ -147,6 +147,26 @@ node scripts/golden-fixtures/setup.mjs --bless --bless-release
 npm test
 ```
 
+## A database of every table, for research
+
+The extract holds only the tables the extractors read. For research into GGG's
+data, `--db` builds a SQLite database of every table the patch has (about 1100),
+with the keys between them, a full-text index of every string and every file
+path of the bundle index:
+
+```sh
+node scripts/golden-fixtures/setup.mjs --db   # or: npm run data:db, after an extract
+node scripts/golden-fixtures/setup.mjs --db --force-db   # build it again, though it is current
+node scripts/data-db/query.mjs "SELECT tbl, col, row FROM _text WHERE _text MATCH 'soul'"
+```
+
+It goes to `.ggpk-extract/db/<patch>/poe2.db` (about 800 MB, the tables it is
+built from beside it), one folder per patch, so two patches compare. A database
+of the same patch, schema and layout is kept: a second run costs a second. The
+skill [`.ai/skills/poe2-data`](../.ai/skills/poe2-data/SKILL.md) describes its
+tables, recipes and pitfalls; Claude Code loads it from `.claude/skills/`.
+Node's own `node:sqlite` builds it (Node 22.13 on); nothing is installed.
+
 ## Test env vars (for a custom layout)
 
 Every gated test suite falls back to the locations above, but you can point

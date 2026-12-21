@@ -10,6 +10,8 @@
 //   node scripts/golden-fixtures/setup.mjs --refresh-schema   # decode with the latest table schema
 //   node scripts/golden-fixtures/setup.mjs --redecode   # decode every table again, after a change to the decoder
 //   node scripts/golden-fixtures/setup.mjs --bless --bless-release   # bless with the extractors of the last npm release
+//   node scripts/golden-fixtures/setup.mjs --db   # + the SQLite database of every table (scripts/data-db), kept if current
+//   node scripts/golden-fixtures/setup.mjs --db --force-db   # + that database built again
 //
 // Env paths the suites read, which this script writes to as well (defaults already match, see docs/GOLDEN_FIXTURES.md):
 //   POE2_GGPK_EXTRACT, POE2_DATA_GOLDEN, POE2_TREE_GOLDEN, POE2_TREE_DATA
@@ -174,6 +176,13 @@ if (pruneCacheFlag) {
   for (const cached of await pruneCache({ cacheDir: extractCacheDir, keep: [patch] })) {
     console.log(`Pruned the bundle cache of patch ${cached}`);
   }
+}
+
+// The database of every table the patch has, for research: built after the extract, which keeps its bundle index and schema.
+if (args.includes('--db')) {
+  const { buildDataDb } = await import('../data-db/build.mjs');
+
+  await buildDataDb({ extract: EXTRACT_DIR, patch, force: args.includes('--force-db') });
 }
 
 if (!bless) {

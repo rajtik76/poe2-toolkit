@@ -338,14 +338,16 @@ runs them against the last npm release:
 npm run build              # bless shells out to the packages' CLIs, so build first
 npm run fixtures:extract   # fetch/decode GGPK tables for the live patch
 npm run fixtures:bless     # regenerate golden fixtures from the extract
+npm run data:db            # a SQLite database of every table, for research
 npm test
 ```
 
 The extract follows whatever version the patch server is serving - the CDN keeps
 only the current one, so there is nothing stable to pin to.
 [docs/GOLDEN_FIXTURES.md](docs/GOLDEN_FIXTURES.md) has the details, including how
-to pin a specific patch anyway and how to point the tests at a fixture layout of
-your own instead.
+to pin a specific patch anyway, how to point the tests at a fixture layout of
+your own instead, and the research database, which the AI skill in
+[`.ai/skills/poe2-data`](.ai/skills/poe2-data/SKILL.md) queries.
 
 [Releasing a package to npm](./docs/RELEASING.md)
 
