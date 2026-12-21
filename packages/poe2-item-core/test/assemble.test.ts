@@ -157,6 +157,24 @@ describe('assembleItem: a base and its mods', () => {
     expect(thrown(parts, { ...data, modSources: [{ mod: 'Wraps', itemClasses: ['Gloves'], source: 'trade listing' }] })).toHaveLength(1);
   });
 
+  it("puts a waystone's mod on a waystone by the domain's number, which has no name", () => {
+    const data = {
+      ...DATA,
+      items: {
+        ...DATA.items,
+        Waystone: base('Map', 0, { classFlags: [], modDomain: null, modDomainId: 6, tags: ['default', 'map'], socketCap: 0, maxQuality: 0 }),
+      },
+      mods: { ...DATA.mods, MapCrit: affix('Prefix', 'MapCrit', 1, 5, 9, { domain: '6', domainId: 6, spawnWeights: [{ tag: 'map', weight: 1 }] }) },
+    };
+    const parts: ItemParts = { base: 'Waystone', rarity: 'rare', explicits: [mod('MapCrit', 7)] };
+
+    expect(assembleItem(data, parts).explicits).toEqual([mod('MapCrit', 7)]);
+    // Without the base's number, the names (null and "6") do not match.
+    const unnumbered = { ...data, items: { ...data.items, Waystone: { ...data.items.Waystone, modDomainId: null } } };
+
+    expect(thrown(parts, unnumbered)).toEqual([{ part: 'explicit', index: 0, id: 'MapCrit', problem: 'not-on-base' }]);
+  });
+
   it('puts on a mod of a tag a warping rune in its sockets gives the item, and a desecrated mod its tags let on', () => {
     // A Soul mod rolls only on an item tagged soul; Medved's Tending gives a body armour that tag, the ring slot nothing.
     const data = {

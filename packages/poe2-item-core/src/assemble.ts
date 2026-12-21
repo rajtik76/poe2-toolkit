@@ -233,7 +233,7 @@ function explicitProblem(
     return 'duplicate';
   }
 
-  if (!goesOn({ modDomain: base.modDomain ?? null, tags, itemClass: base.itemClass }, mod.id, known, data.modSources, rarity)) {
+  if (!goesOn({ modDomain: base.modDomain ?? null, modDomainId: base.modDomainId ?? null, tags, itemClass: base.itemClass }, mod.id, known, data.modSources, rarity)) {
     return 'not-on-base';
   }
 
@@ -277,7 +277,7 @@ function baseExplicits(data: AssembleData, base: CoreBase, rules: ExplicitRules,
  * the item made does not keep the augment: one its socket did not let in, or one Cadigan's Epiphany destroyed.
  */
 function untaggedExplicits(data: AssembleData, base: CoreBase, item: ItemInstance, given: readonly ItemMod[]): ItemProblem[] {
-  const on = { modDomain: base.modDomain ?? null, tags: itemTags(data, item), itemClass: base.itemClass };
+  const on = { modDomain: base.modDomain ?? null, modDomainId: base.modDomainId ?? null, tags: itemTags(data, item), itemClass: base.itemClass };
 
   return (item.explicits ?? []).flatMap((mod) =>
     // A mod kept is known, and its rarity is an affix rarity: a unique's mods are not checked so.

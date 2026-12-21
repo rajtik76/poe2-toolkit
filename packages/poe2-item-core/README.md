@@ -307,7 +307,9 @@ An unknown base, unique or mod is `unknown`. Values are raw, as `ItemMod` holds
 them. The data is `{ items, augments, mods, uniques? }` (`AssembleData`); a mod
 needs mod-extractor's `domain`, `generationType`, `families`, `level`,
 `spawnWeights` and `rolls`, a base its `modDomain`, `tags` and `rarities`
-(item-extractor's).
+(item-extractor's). With mod-extractor's `domainId` and item-extractor's
+`modDomainId` beside them, an explicit's domain is matched by the number: a
+waystone's domain (6) has no name, so only the number puts its mods on it.
 
 `withAugments` and `withJewels` keep an item valid without a word on what they
 leave out; `assembleItem` takes nothing out and says what does not fit.

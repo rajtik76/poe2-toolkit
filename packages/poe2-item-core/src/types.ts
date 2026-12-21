@@ -39,6 +39,8 @@ export interface CoreBase {
   variants?: readonly unknown[] | null;
   /** The mods' domain it rolls in (item-extractor's `modDomain`): an explicit of another does not go on it. */
   modDomain?: string | null;
+  /** Its domain's number (item-extractor's `modDomainId`): what an explicit's domain is matched by where it has one. */
+  modDomainId?: number | null;
   /** Its tags, which a mod's spawn weights read (item-extractor's `tags`). */
   tags?: readonly string[];
   /** The rarities it can have (item-extractor's `rarities`): no rare flask. */

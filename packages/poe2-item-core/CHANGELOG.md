@@ -4,6 +4,15 @@ All notable changes to `@poe2-toolkit/item-core` are documented here. Format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `CoreBase.modDomainId` (#83), item-extractor's: `assembleItem` matches an
+  explicit's domain by the number where the base and the mod have it
+  (mod-extractor's `goesOn`), so a waystone's mods (domain 6, unnamed) go on a
+  waystone.
+
 ## [0.4.0] - 2026-12-21
 
 ### Added
