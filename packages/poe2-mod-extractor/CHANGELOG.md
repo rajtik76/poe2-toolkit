@@ -29,6 +29,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 - `addableMods` asks no item level of a mod one of its `sources` puts on the item: an
   essence's goes on whatever the level, as players' items show. `fitsItemLevel` says
   so for one mod. `rollMods` still rolls none above the item level.
+  An app that picks among them itself takes `rollWeight(item, mod, itemLevel)`, new,
+  in place of `spawnWeight`: 0 for a mod that does not roll there at that level.
 - README: a table does give `breach_desecration`, the bones'.
 
 ### Changed

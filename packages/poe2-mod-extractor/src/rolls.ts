@@ -34,7 +34,8 @@ export interface RollMod {
 /**
  * The weight a mod rolls with on an item: that of the first of its spawn weights whose tag the item has (`default`
  * every item has), 0 when none matches. The game's chance of a mod is its weight over the sum of the weights of every
- * mod that can roll there: a weighted pick among {@link addableMods}.
+ * mod that can roll there. For a pick among {@link addableMods} take {@link rollWeight}, which is 0 for a mod that does not
+ * roll there at the item's level.
  */
 export function spawnWeight(item: Pick<RollItem, 'tags'>, mod: RollMod): number {
   return mod.spawnWeights.find((weight) => weight.tag === 'default' || item.tags.includes(weight.tag))?.weight ?? 0;
@@ -176,6 +177,15 @@ function sourced(item: RollItem, id: string, mod: RollMod, sources: readonly Mod
  */
 export function fitsItemLevel(item: RollItem, id: string, mod: RollMod, itemLevel?: number, sources: readonly ModSource[] = []): boolean {
   return itemLevel === undefined || spawnLevel(mod) <= itemLevel || sourced(item, id, mod, sources);
+}
+
+/**
+ * The weight the game rolls a mod with on an item of that level: its {@link spawnWeight} where it rolls there
+ * ({@link canRoll}) and its {@link spawnLevel} is within the level, else 0. What a weighted pick among
+ * {@link addableMods} takes: those a bone or a source alone puts on are 0, and so is an essence's mod above the item level.
+ */
+export function rollWeight(item: RollItem, mod: RollMod, itemLevel?: number): number {
+  return canRoll(item, mod) && (itemLevel === undefined || spawnLevel(mod) <= itemLevel) ? spawnWeight(item, mod) : 0;
 }
 
 /** What {@link essenceSources} reads of a mod: this package's `Mod` fits. */
@@ -345,7 +355,7 @@ export interface AddableOptions {
   limits?: { prefixes: number; suffixes: number };
   /**
    * The ways mods go on items their spawn weights keep them off ({@link ModSource}): an app's, an essence's
-   * ({@link essenceSources}). Such a mod has no weight there, so {@link rollMods} never rolls it.
+   * ({@link essenceSources}). A mod only a source puts there has no {@link rollWeight}, so {@link rollMods} never rolls it.
    */
   sources?: readonly ModSource[];
   /**
@@ -423,7 +433,7 @@ export function rollValues(mod: Pick<RollableMod, 'rolls'>, random: () => number
 
 /**
  * The mods of an item that has `current`, its slots for the rarity filled at random as the game rolls them: each mod
- * picked among those that can still go on ({@link addableMods}) by the weight it rolls with there ({@link spawnWeight}),
+ * picked among those that can still go on ({@link addableMods}) by the weight it rolls with there ({@link rollWeight}),
  * each of its rolls at a random value ({@link rollValues}), until no mod can go on or the item has `count`. A mod that does not roll there
  * ({@link canRoll}: a desecrated one, a source's) is never picked. The mods of `current` stay, first.
  * A normal item takes none. `random` gives numbers in [0, 1): give a seeded one for the same item each time.
@@ -440,7 +450,7 @@ export function rollMods(
   while (rolled.length < (options.count ?? Infinity)) {
     const ids = addableMods(item, mods, rolled.map(({ id }) => id), options);
     // Only a mod that rolls there has a weight: a desecrated one, or one a source alone puts on, is not rolled.
-    const weights = ids.map((id) => (canRoll(item, mods[id]!) && fitsItemLevel(item, id, mods[id]!, options.itemLevel) ? spawnWeight(item, mods[id]!) : 0));
+    const weights = ids.map((id) => rollWeight(item, mods[id]!, options.itemLevel));
     const total = weights.reduce((sum, weight) => sum + weight, 0);
 
     if (total === 0) {

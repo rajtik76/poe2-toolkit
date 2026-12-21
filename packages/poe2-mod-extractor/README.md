@@ -338,15 +338,16 @@ on it already, that `canRoll` on the item (or desecration puts there,
 `canDesecrate`, on a rare item without a desecrated mod, or a source: see
 below), shares no family with a mod it has
 (`families`: flat life and the life hybrid never roll together) and is of a `spawnLevel` within the
-item level. `spawnWeight(item, mod)` is the weight it rolls with there, the first of
-its spawn weights whose tag the item has: the game picks among the addable mods
-by it.
+item level. `rollWeight(item, mod, itemLevel)` is the weight it rolls with there, the
+first of its spawn weights whose tag the item has (`spawnWeight`): the game picks
+among the addable mods by it. It is 0 for one that does not roll there at that level,
+which a bone or a source alone puts on.
 
 ```ts
-import { addableMods, spawnWeight } from '@poe2-toolkit/mod-extractor/rolls';
+import { addableMods, rollWeight } from '@poe2-toolkit/mod-extractor/rolls';
 
 const options = addableMods(item, mods, ['IncreasedMana1'], { rarity: 'rare', itemLevel: 82 });
-const weights = options.map((id) => spawnWeight(item, mods[id]));
+const weights = options.map((id) => rollWeight(item, mods[id], 82));
 ```
 
 `rollMods(item, mods, current, { rarity, itemLevel, count }, random)` rolls the rest
@@ -388,8 +389,8 @@ the data does hold: `essenceSources(mods)` gives them from `essenceItemClasses`.
 puts on the item (`sourceFits`: its class, and one of its tags) is addable
 beside those that roll there (`goesOn`), whatever the item level: an essence's mod
 of level 72 is on an amulet of item level 32 (`fitsItemLevel(item, id, mod,
-itemLevel, sources)`). It has no weight there, so `rollMods`
-never rolls it: it is picked by hand. `checkModSources(mods, sources)` reports a
+itemLevel, sources)`). `rollMods` never rolls what does not roll there at that level
+(`rollWeight` 0): it is picked by hand. `checkModSources(mods, sources)` reports a
 source of a mod the data lacks (`unknown-mod`), of one that is no affix
 (`not-affix`) or of no item class (`no-item-class`), throwing nothing.
 item-core's `assembleItem` takes them as `data.modSources`.

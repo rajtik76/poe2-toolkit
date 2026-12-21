@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { addableMods, boneFits, canDesecrate, canRoll, isDesecrated, checkModSources, essenceSources, fitsItemLevel, gameTier, goesOn, modLadders, rollMods, rollValues, sourceFits, spawnLevel, spawnWeight } from '../src/rolls';
+import { addableMods, boneFits, canDesecrate, canRoll, isDesecrated, checkModSources, essenceSources, fitsItemLevel, gameTier, goesOn, modLadders, rollMods, rollValues, rollWeight, sourceFits, spawnLevel, spawnWeight } from '../src/rolls';
 import type { AffixMod, Bone, ModSource, RollableMod, RollMod } from '../src/rolls';
 
 const mod = (level: number, tier: number | null, over: Partial<RollMod> = {}): RollMod => ({
@@ -283,6 +283,7 @@ describe('mod sources', () => {
     const roll = (itemLevel: number) => rollMods(GLOVES, { High: high }, [], { rarity: 'rare', itemLevel, sources: [source] }, () => 0).length;
 
     expect([roll(32), roll(72)]).toEqual([0, 1]);
+    expect([rollWeight(GLOVES, high, 32), rollWeight(GLOVES, high, 72), rollWeight(GLOVES, high), rollWeight(PLAIN_GLOVES, MODS.HandWrapsLife!, 80)]).toEqual([0, 5, 5, 0]);
   });
 
   it('never rolls a mod only a source puts on the item: it has no weight there', () => {
