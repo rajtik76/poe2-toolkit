@@ -4,7 +4,7 @@ All notable changes to `@poe2-toolkit/tooltip-core` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.12.0] - 2026-12-21
 
 ### Added
 
@@ -14,6 +14,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Depends on `@poe2-toolkit/item-core` 0.7 and `@poe2-toolkit/mod-extractor` 1.11: bones, spawn levels, checks of corrupted and sanctified items.
 - README (#90): the data does say which header a passive node draws; an augment's
   slots on an item are item-core's `augmentSlots`.
 

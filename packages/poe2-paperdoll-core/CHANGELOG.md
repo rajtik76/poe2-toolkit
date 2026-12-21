@@ -4,6 +4,12 @@ All notable changes to `@poe2-toolkit/paperdoll-core` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.2.6] - 2026-12-21
+
+### Changed
+
+- Depends on `@poe2-toolkit/item-core` 0.7: checks of corrupted and sanctified items, essence mods at any item level.
+
 ## [0.2.5] - 2026-12-21
 
 ### Changed

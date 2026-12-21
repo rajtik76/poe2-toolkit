@@ -4,6 +4,12 @@ All notable changes to `@poe2-toolkit/tooltip-react` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.7.5] - 2026-12-21
+
+### Changed
+
+- Depends on `@poe2-toolkit/tooltip-core` 0.12.
+
 ## [0.7.4] - 2026-12-21
 
 ### Changed

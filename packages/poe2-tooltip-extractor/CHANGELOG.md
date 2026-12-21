@@ -4,6 +4,13 @@ All notable changes to `@poe2-toolkit/tooltip-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.9.6] - 2026-12-21
+
+### Changed
+
+- Depends on `@poe2-toolkit/tooltip-core` 0.12.
+- DATA.md (#90): which header a passive node draws and which frame a rarity has are in the tables, held to them by tests.
+
 ## [0.9.5] - 2026-12-21
 
 ### Changed
