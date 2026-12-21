@@ -160,7 +160,7 @@ describe('buildItems: a belt', () => {
         { Name: 'Stalking Belt', ItemClass: 0, ItemVisualIdentity: 0, Implicit_Mods: [1, 0] },
         { Name: 'Iron Ring', ItemClass: 1, ItemVisualIdentity: 0, Implicit_Mods: [0] },
       ],
-      ItemClasses: [{ Id: 'Belt' }, { Id: 'Ring' }],
+      ItemClasses: [{ Id: 'Belt', CanBeCorrupted: true }, { Id: 'Ring', CanBeCorrupted: true }],
       ItemVisualIdentity: [{ Id: 'Art' }],
       // A mod without an id names nothing; a type past the table is no charm slot type.
       Mods: [{ Id: 'BeltImplicitStun1', ModType: 0 }, { Id: 'BeltImplicitCharmSlots1', ModType: 1 }, { Id: 'BeltImplicitCharmSlots3', ModType: 1 }, { ModType: 9 }],
@@ -175,7 +175,7 @@ describe('buildItems: a belt', () => {
   it('gets none where the game has no such mod', async () => {
     const items = await buildItems(source({
       BaseItemTypes: [{ Name: 'Heavy Belt', ItemClass: 0, ItemVisualIdentity: 0, Implicit_Mods: [0] }],
-      ItemClasses: [{ Id: 'Belt' }],
+      ItemClasses: [{ Id: 'Belt', CanBeCorrupted: true }],
       ItemVisualIdentity: [{ Id: 'Art' }],
       Mods: [{ Id: 'BeltImplicitStun1' }],
     }));
@@ -206,7 +206,7 @@ describe("buildItems: a base's rows of one name", () => {
         { Id: 'Metadata/Items/Gems/SkillGemPurityOfIce' },
         { Id: 'Metadata/Items/Gems/SkillGemImpurity' },
       ],
-      ItemClasses: [{ Id: 'Sceptre' }, { Id: 'QuestItem' }],
+      ItemClasses: [{ Id: 'Sceptre', CanBeCorrupted: true }, { Id: 'QuestItem', CanBeCorrupted: false }],
       ItemVisualIdentity: [{ DDSFile: 'Art/Fire.dds' }, { DDSFile: 'Art/Ice.dds' }],
       Tags: [{ Id: 'fire_implicit_skill' }, { Id: 'cold_implicit_skill' }],
       ItemInherentSkills: [

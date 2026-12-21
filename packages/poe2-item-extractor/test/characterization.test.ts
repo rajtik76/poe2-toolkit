@@ -31,8 +31,8 @@ function readPatch(): string {
 /**
  * Fields newer than the golden data, compared on their own: the class label, the implicit mods, a flask's values, the
  * granted skills, what the item templates give (sockets, slot, rarities, quality, size), a unique's variants, stash
- * flags and jewel sockets, a base's variants, its mod domain's number, a Bejewelled base's jewel socket, and the tags, which the
- * templates now give in place of a hand list that missed some classes. Also covers the handedness correction for
+ * flags and jewel sockets, a base's variants, its mod domain's number, a Bejewelled base's jewel socket, whether it can
+ * be corrupted, and the tags, which the templates now give in place of a hand list that missed some classes. Also covers the handedness correction for
  * uniques in stash categories shared by one- and two-handed weapons.
  */
 function withoutNewer(item: ItemData[string]): object {
@@ -62,6 +62,7 @@ function withoutNewer(item: ItemData[string]): object {
   delete older.baseVariants;
   delete older.modDomainId;
   delete older.jewelSockets;
+  delete older.canBeCorrupted;
 
   if (item.rarity === 'unique' && ['Sword', 'Axe', 'Mace'].includes(item.category ?? '')) {
     delete older.twoHanded;
@@ -262,6 +263,21 @@ describe.skipIf(!available())('items 1:1 against the deployed golden', () => {
     // A two-handed base meets the two-handed uniques: the stash files those under the one-handed category.
     expect([built['Brain Rattler']?.gearCategory, built['Hrimnor\'s Hymn']?.gearCategory]).toEqual(['Mace', 'Mace']);
     expect(Object.values(built).filter((item) => item.rarity === 'normal' && item.itemClass === 'Two Hand Mace').every((item) => item.gearCategory === 'Mace')).toBe(true);
+  });
+
+  it('says which bases can be corrupted: by their class, and a tablet by its own currency', () => {
+    const corrupted = (name: string) => built[name]!.canBeCorrupted;
+
+    expect(['Vaal Cuirass', 'Iron Ring', 'Ruby', 'Lesser Life Flask', 'Waystone (Tier 15)'].map(corrupted)).toEqual([true, true, true, true, true]);
+    expect(['Omen of Sanctification', 'Chaos Orb'].map(corrupted)).toEqual([false, false]);
+
+    const ofClass = (itemClass: string) => new Set(Object.values(built).filter((item) => item.itemClass === itemClass).map((item) => item.canBeCorrupted));
+
+    expect(ofClass('SoulCore')).toEqual(new Set([false]));
+    expect(ofClass('TowerAugmentation')).toEqual(new Set([true]));
+    // All gear can be.
+    expect(Object.values(built).filter((item) => item.gearCategory !== null && item.rarity === 'normal' && item.canBeCorrupted !== true)).toEqual([]);
+    expect(Object.values(built).filter((item) => item.rarity === 'unique' && item.canBeCorrupted !== null)).toEqual([]);
   });
 
   it('keeps every tag the golden data has and adds the ones the hand list missed', () => {

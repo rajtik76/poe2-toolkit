@@ -4,6 +4,21 @@ All notable changes to `@poe2-toolkit/item-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `Item.canBeCorrupted` (#85): whether an item of the base can be corrupted, from
+  the new column `ItemClasses.CanBeCorrupted`; `true` on a tablet too, which the
+  Ancient Infuser corrupts though its class says no. `null` on a unique.
+  `buildItems` throws for tables decoded without the column: decode them again
+  with this version's `GGPK_COLUMNS`.
+
+### Changed
+
+- README: the Artificer's Orb's classes, and which of the socket and quality caps
+  no table holds.
+
 ## [2.2.1] - 2026-12-21
 
 ### Changed

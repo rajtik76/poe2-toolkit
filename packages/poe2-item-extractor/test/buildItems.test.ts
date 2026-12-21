@@ -66,11 +66,12 @@ const TABLES: Record<string, TableRow[]> = {
   // Hand Sword) or none (the rest).
   ItemClasses: [
     // Flags by the enum's index: WEAPON, MELEE; 99 is past the enum and dropped.
-    { Id: 'Two Hand Sword', ItemClassCategory: 0, ItemClassFlags: [2, 0, 99] }, { Id: 'One Hand Sword', ItemClassCategory: 9 },
+    { Id: 'Two Hand Sword', ItemClassCategory: 0, ItemClassFlags: [2, 0, 99], CanBeCorrupted: true }, { Id: 'One Hand Sword', ItemClassCategory: 9 },
     { Id: 'Jewel', ItemClassCategory: 2 }, { Id: 'Helmet', ItemClassCategory: 1 },
     { Id: 'Shield' }, { Id: 'Focus' }, { Id: 'Buckler' }, { Id: 'Bow' }, { Id: 'Crossbow' }, { Id: 'Sceptre' },
     // Ring: JEWELLERY.
     { Id: 'Active Skill Gem' }, { Id: 'Ring', ItemClassFlags: [6] }, { Id: 'LifeFlask' },
+    { Id: 'TowerAugmentation', CanBeCorrupted: false },
   ],
   // The Catalysts' quality types: rings (11), the Refined Catalysts' jewels (2); a row naming no class.
   AlternateQualityTypes: [{ ItemClass: [11] }, { ItemClass: [2] }, {}],
@@ -215,6 +216,7 @@ describe('buildItems', () => {
       // The Vaal Infuser's.
       qualityCap: 30,
       classFlags: ['MELEE', 'WEAPON'],
+      canBeCorrupted: true,
       width: 2,
       height: 4,
       implicits: ['TwoHandSwordImplicit2', 'TwoHandSwordImplicit1'],
@@ -262,6 +264,23 @@ describe('buildItems', () => {
       width: 2,
       height: 2,
     });
+  });
+
+  it('says whether a base can be corrupted by its class, and a tablet though its class says no', async () => {
+    const source = fakeSource();
+    const tablet = { Name: 'Breach Tablet', ItemClass: 13, ItemVisualIdentity: 0 };
+    const items = await buildItems({ ...source, table: (name) => Promise.resolve(name === 'BaseItemTypes' ? [...TABLES.BaseItemTypes!, tablet] : (TABLES[name] ?? [])) });
+
+    expect(['Greatsword', 'Viper Cap', 'Breach Tablet'].map((name) => items[name]!.canBeCorrupted)).toEqual([true, false, true]);
+  });
+
+  it('throws for tables decoded before the column was read, which would let no base be corrupted', async () => {
+    const source = fakeSource();
+    const old = TABLES.ItemClasses!.map((row) => ({ ...row, CanBeCorrupted: undefined }));
+
+    await expect(buildItems({ ...source, table: (name) => (name === 'ItemClasses' ? Promise.resolve(old) : source.table(name)) })).rejects.toThrow(
+      'ItemClasses has no CanBeCorrupted column: decode the tables again',
+    );
   });
 
   it('gives a base without a template none of it: no sockets, slot, rarity or quality, its size unknown', async () => {
@@ -561,6 +580,7 @@ describe('buildItems - uniques', () => {
       maxQuality: null,
       qualityCap: null,
       classFlags: null,
+      canBeCorrupted: null,
       width: null,
       height: null,
       implicits: [],

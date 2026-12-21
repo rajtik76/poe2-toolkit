@@ -41,7 +41,13 @@ const TABLES: Record<string, TableRow[]> = {
     // A base no mod has the domain of.
     { Name: 'Chaos Orb', ItemClass: 4, ItemVisualIdentity: 4 },
   ],
-  ItemClasses: [{ Id: 'Body Armour' }, { Id: 'LifeFlask' }, { Id: 'Ring' }, { Id: 'Map' }, { Id: 'StackableCurrency' }],
+  ItemClasses: [
+    { Id: 'Body Armour', CanBeCorrupted: true },
+    { Id: 'LifeFlask', CanBeCorrupted: true },
+    { Id: 'Ring', CanBeCorrupted: true },
+    { Id: 'Map', CanBeCorrupted: true },
+    { Id: 'StackableCurrency', CanBeCorrupted: false },
+  ],
   Tags: [{ Id: 'str_armour' }],
   ItemVisualIdentity: [
     { Id: 'Cuirass', DDSFile: 'Art/cuirass.dds' },

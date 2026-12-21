@@ -111,6 +111,7 @@ Each value is an `Item`. A normal base and a unique:
   "maxQuality": 20,
   "qualityCap": 30,
   "classFlags": ["ARMOUR"],
+  "canBeCorrupted": true,
   "width": 2,
   "height": 3,
   "implicits": [],
@@ -148,6 +149,7 @@ Each value is an `Item`. A normal base and a unique:
   "maxQuality": null,
   "qualityCap": null,
   "classFlags": null,
+  "canBeCorrupted": null,
   "width": null,
   "height": null,
   "implicits": [],
@@ -260,7 +262,9 @@ Every field is present on every entry, but which ones carry a value follows from
   on a weapon (wands, staves and sceptres too) or armour (shields, foci),
   `maxSockets`, one more for an Exceptional base, one more from corruption,
   which ignores the limit; on any other base, `maxSockets`. A unique's own mods
-  can set more ("Has 3 Sockets"): `@poe2-toolkit/item-core` counts those. No
+  can set more ("Has 3 Sockets"): `@poe2-toolkit/item-core` counts those. The
+  Artificer's Orb's own text names martial weapons, wands, staves and armour, no
+  sceptre: a sceptre's two more are the Exceptional and the corrupted one. No
   table holds the corruption outcomes; they are the poe2wiki's
   ([Corrupted](https://www.poe2wiki.net/wiki/Corrupted),
   [Augment socket](https://www.poe2wiki.net/wiki/Augment_socket)) and the
@@ -302,7 +306,8 @@ Every field is present on every entry, but which ones carry a value follows from
   Infusers, "exceeding maximum quality by up to 10%"), 23 on a flask or a charm
   (a Vaal Orb, ±10% up to 23%), else `maxQuality` (20 on a jewel). Mods that raise or
   set the maximum come on top ("+20% to Maximum Quality"): item-core counts
-  those. `null` on a unique.
+  those. The 30 is the game's text only (`CurrencyItems`, the infusers'
+  descriptions); the 23 is in no table. `null` on a unique.
 - **`classFlags` are what the base's item class is**, its
   `ItemClasses.ItemClassFlags` by the names of the schema's enum (`ggpk`'s
   `ITEM_CLASS_FLAGS`): `WEAPON` (a martial weapon: bows, swords, crossbows,
@@ -311,6 +316,13 @@ Every field is present on every entry, but which ones carry a value follows from
   `JEWELLERY`, `CURRENCY`. A rune's slot that names a flag (rune-extractor's
   `slotFlags`: "Martial Weapon", "Armour") applies to the classes that have it.
   Empty for a class without flags, `null` on a unique.
+- **`canBeCorrupted` says whether an item of the base can be corrupted**: its
+  class's `ItemClasses.CanBeCorrupted` (gear, jewels, flasks, waystones, skill
+  gems; not a soul core, an omen, a support gem or currency). A tablet's class
+  says no, yet the Ancient Infuser "Modifies a Tablet unpredictably and Corrupts
+  it" (`CurrencyItems`), so a tablet has `true`. `null` for a base without a
+  class and on a unique. `buildItems` throws for tables decoded without the
+  column (by item-extractor 2.2 or older): decode them again.
 - **`width` and `height` are the base's size in inventory cells**
   (`BaseItemTypes.Width`, `Height`): a body armour 2x3, a crossbow 2x4. `null` on a
   unique.

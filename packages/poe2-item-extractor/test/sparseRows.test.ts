@@ -17,7 +17,7 @@ const TABLES: Record<string, TableRow[]> = {
     { Name: 'Bare Bow', ItemClass: 0, ItemVisualIdentity: 0 },
     { Name: 'Bare Sceptre', ItemClass: 0, ItemVisualIdentity: 0 },
   ],
-  ItemClasses: [{ Id: 'One Hand Sword', ItemClassCategory: 0 }, {}],
+  ItemClasses: [{ Id: 'One Hand Sword', ItemClassCategory: 0, CanBeCorrupted: true }, {}],
   // A link with no shown text: the label is the key, the markup is kept.
   ItemClassCategories: [{ Text: '[Sword]' }],
   AttributeRequirements: [{ ReqStr: 9 }], // no BaseItemType -> skipped
@@ -58,7 +58,7 @@ describe('buildItems with columns left out', () => {
   it('leaves the class of a base without one, with one past the table or with no id, null', async () => {
     const items = await buildItems(source);
 
-    expect(items.Classless).toMatchObject({ itemClass: null, classLabel: null, gearCategory: null, classFlags: [] });
+    expect(items.Classless).toMatchObject({ itemClass: null, classLabel: null, gearCategory: null, classFlags: [], canBeCorrupted: null });
     expect(items['Ghost Class']).toMatchObject({ itemClass: null, classLabel: null });
     expect(items['Nameless Class']).toMatchObject({ itemClass: null, classLabel: null });
   });

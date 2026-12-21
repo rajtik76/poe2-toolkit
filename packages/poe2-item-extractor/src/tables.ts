@@ -68,7 +68,7 @@ export const GGPK_COLUMNS: readonly { name: string; columns: readonly string[] }
   { name: 'GemEffects', columns: ['GrantedEffect'] },
   { name: 'GrantedEffects', columns: ['ActiveSkill'] },
   { name: 'ItemClassCategories', columns: ['Text'] },
-  { name: 'ItemClasses', columns: ['Id', 'Name', 'ItemClassCategory', 'ItemClassFlags'] },
+  { name: 'ItemClasses', columns: ['Id', 'Name', 'ItemClassCategory', 'ItemClassFlags', 'CanBeCorrupted'] },
   { name: 'ItemExperiencePerLevel', columns: ['ItemExperienceType'] },
   { name: 'ItemInherentSkills', columns: ['BaseItemType', 'SkillsGranted'] },
   { name: 'ItemSpirit', columns: ['BaseItemType', 'SpiritGranted'] },

@@ -179,6 +179,11 @@ export interface Item {
    * the classes that have it. Empty for a class without flags, `null` on a unique.
    */
   classFlags: ItemClassFlag[] | null;
+  /**
+   * Whether an item of the base can be corrupted: its class's `ItemClasses.CanBeCorrupted`, and a tablet, whose class says
+   * no though the Ancient Infuser corrupts it. `null` for a base without a class and on a unique.
+   */
+  canBeCorrupted: boolean | null;
   /** The base's size in inventory cells (`BaseItemTypes.Width`, `Height`). `null` on a unique. */
   width: number | null;
   height: number | null;
@@ -376,7 +381,7 @@ interface BaseItemTypeRow {
   Tags?: number[];
 }
 
-interface ItemClassRow { Id?: string; ItemClassCategory?: number | null; ItemClassFlags?: number[] }
+interface ItemClassRow { Id?: string; ItemClassCategory?: number | null; ItemClassFlags?: number[]; CanBeCorrupted?: boolean }
 interface ItemClassCategoryRow { Text?: string }
 /** `ItemClass` lists the `ItemClasses` rows a quality type is for. */
 interface AlternateQualityTypeRow { ItemClass?: number[] }
@@ -392,6 +397,24 @@ interface ModRow {
   Stat6?: number | null;
 }
 interface StatRow { Id?: string }
+
+/**
+ * Tablets: `ItemClasses.CanBeCorrupted` is false for them, yet the Ancient Infuser "Modifies a Tablet unpredictably and
+ * Corrupts it" (`CurrencyItems`).
+ */
+const TABLET_CLASS = 'TowerAugmentation';
+
+/** Tables decoded before the column was read lack it in every row: read on, no base could be corrupted. */
+function assertCanBeCorrupted(ItemClasses: ItemClassRow[]): void {
+  if (ItemClasses.length > 0 && ItemClasses.every((row) => row.CanBeCorrupted === undefined)) {
+    throw new Error('ItemClasses has no CanBeCorrupted column: decode the tables again with the GGPK_COLUMNS of this version');
+  }
+}
+
+/** Whether an item of the class can be corrupted, by its column or, a tablet, by its own currency. */
+function canBeCorrupted(itemClass: ItemClassRow | undefined): boolean | null {
+  return itemClass === undefined ? null : itemClass.CanBeCorrupted === true || itemClass.Id === TABLET_CLASS;
+}
 
 /** The slots of weapons (martial and caster) and armour, where the Artificer's Orb, Exceptional bases and corruption add sockets. */
 const GEAR_SLOTS = new Set(['Weapon', 'Offhand', 'Helm', 'BodyArmour', 'Gloves', 'Boots']);
@@ -619,6 +642,9 @@ function splitFlavourText(text: string): string[] | null {
 export async function buildItems(source: GgpkSource): Promise<ItemData> {
   const BaseItemTypes = (await source.table('BaseItemTypes')) as BaseItemTypeRow[];
   const ItemClasses = (await source.table('ItemClasses')) as ItemClassRow[];
+
+  assertCanBeCorrupted(ItemClasses);
+
   const ItemVisualIdentity = (await source.table('ItemVisualIdentity')) as ItemVisualIdentityRow[];
   const AttributeRequirements = (await source.table('AttributeRequirements')) as AttributeRequirementRow[];
   const ArmourTypes = (await source.table('ArmourTypes')) as ArmourTypeRow[];
@@ -705,6 +731,7 @@ export async function buildItems(source: GgpkSource): Promise<ItemData> {
       inventoryType: template.inventoryType,
       rarities: template.rarities,
       classFlags: (itemClass?.ItemClassFlags ?? []).flatMap((flag) => itemClassFlag(flag) ?? []),
+      canBeCorrupted: canBeCorrupted(itemClass),
       width: base.Width ?? null,
       height: base.Height ?? null,
       implicits: implicitsOf(base, classId, Mods, ModType),
@@ -842,6 +869,7 @@ async function addUniques(
       maxQuality: null,
       qualityCap: null,
       classFlags: null,
+      canBeCorrupted: null,
       width: null,
       height: null,
       implicits: [],

@@ -130,7 +130,10 @@ the schema's `ItemClassFlags` enum (`WEAPON`, `ONE_HAND`, `MELEE`, `OFF_HAND`,
 `FLASK`, `ARMOUR`, `JEWELLERY`, `CURRENCY`): a crossbow `[0]` (`WEAPON`), a
 wand `[1]` (`ONE_HAND`, no `WEAPON`: it is no martial weapon), a buckler
 `[3, 5]`. The extractor reads them into `classFlags`; a rune's slot that names
-no class takes the classes with its flag (rune-extractor's DATA.md). The extractor reads `ItemClassCategory`: a row of
+no class takes the classes with its flag (rune-extractor's DATA.md).
+`CanBeCorrupted` says whether a class's items can be corrupted (`canBeCorrupted`).
+It is false for `TowerAugmentation` (tablets), though `CurrencyItems` has the
+Ancient Infuser, which corrupts one: the extractor counts tablets in. The extractor reads `ItemClassCategory`: a row of
 `ItemClassCategories`, whose `Text` is the singular name the item tooltip
 shows, with a keyword link where the game has one (`[Quarterstaff]`,
 `[Mace|One Hand Mace]`, plain `Body Armour`). It ignores `Name`. Many rows are leftovers
