@@ -8,6 +8,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- An item that names a row of its base's name (item-core's
+  `ItemInstance.baseVariant`) goes where that row goes, drawn in its art:
+  `DollItem.baseVariants`, item-extractor's, optional. A row the base does not
+  have is not drawn: its slot's `problem` is `unknown`.
 - A unique's art is the variant an option of its definition picks (#76):
   `PaperdollCoreData.uniques` (item-core's definitions, optional) and the
   unique entry's `variants` (`DollItem.variants`, item-extractor's), read by

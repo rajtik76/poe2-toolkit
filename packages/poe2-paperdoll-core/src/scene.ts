@@ -40,7 +40,9 @@ function own<T>(record: Readonly<Record<string, T>>, name: string): T | undefine
 }
 
 function resolve(data: PaperdollCoreData, item: ItemInstance): Resolved | null {
-  const base = own(data.items, item.base);
+  const entry = own(data.items, item.base);
+  // The row of the base's name the item names, in place of the base (a Two-Stone Ring of its own art).
+  const base = item.baseVariant === undefined ? entry : entry?.baseVariants?.find((variant) => variant.id === item.baseVariant);
   const unique = item.unique !== undefined ? own(data.items, item.unique) : undefined;
 
   if (base === undefined || (item.unique !== undefined && unique === undefined)) {

@@ -150,6 +150,17 @@ describe('buildScene', () => {
     expect(slotOf(buildScene({ ...defined, items: DATA.items }, { Helm1: item('Iron Hat', [], { rarity: 'unique', unique: 'Crown of Eyes', picks: { eye: 'open' } }) }).slots, 'Helm1').item!.image).toBe('Crown.dds');
   });
 
+  it("draws an item as the row of its base's name it names, in its art; not one there is not", () => {
+    const rows: PaperdollCoreData = {
+      ...DATA,
+      items: { ...DATA.items, 'Iron Hat': { ...DATA.items['Iron Hat']!, baseVariants: [{ ...base('Helm', 2, 2, { icon: 'HatIce.dds' }), id: 'IronHat2' }] } },
+    };
+    const drawn = (baseVariant: string) => slotOf(buildScene(rows, { Helm1: item('Iron Hat', [], { baseVariant }) }).slots, 'Helm1');
+
+    expect(drawn('IronHat2').item!.image).toBe('HatIce.dds');
+    expect([drawn('IronHat9').item, drawn('IronHat9').problem]).toEqual([null, 'unknown']);
+  });
+
   it('makes an item bigger than its slot smaller to fit, its sockets with it', () => {
     const hat = slotOf(buildScene(DATA, { Helm1: item('Tall Hat', [null, null]) }).slots, 'Helm1').item!;
 

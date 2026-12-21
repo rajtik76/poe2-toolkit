@@ -96,10 +96,11 @@ beside a two-handed weapon (`OffHandRule`, below).
 - **`background`** and **`pieces`** (the flask and charm frames): art drawn
   first, `{ image, image4k }` DDS paths.
 - **`slots`**: each slot as drawn, the weapon slots of the set shown only. A
-  slot's **`item`** is the item's art, `image` (item-extractor's `icon`, a
-  unique's own, or the art variant an option of its definition picks: Grand
-  Spectrum's Emerald, from `data.uniques` by item-core's `uniqueVariant`) at
-  its base's size in cells, centred in the slot (made
+  slot's **`item`** is the item's art, `image` (item-extractor's `icon`, the
+  row of the base's name the item names by its `baseVariant`, from the base's
+  `baseVariants`; a unique's own, or the art variant an option of its
+  definition picks: Grand Spectrum's Emerald, from `data.uniques` by
+  item-core's `uniqueVariant`) at its base's size in cells, centred in the slot (made
   smaller to fit a slot it is bigger than, its sockets with it), and its
   **`sockets`** over it: two to a row, the third under the second and the
   fourth under the first, each socket a box with the empty socket's
