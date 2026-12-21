@@ -26,6 +26,7 @@ export function rune(extra: Partial<Rune>): Rune {
     canSocketInUniqueItems: true,
     canSocketInJewellery: true,
     canSocketInCorruptedSanctified: true,
+    canSocketInMartialArtistSlots: true,
     ...extra,
   };
 }
