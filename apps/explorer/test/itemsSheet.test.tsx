@@ -342,6 +342,30 @@ describe('making an item', () => {
     expect(itemAssembly(essences, pickOf({ rarity: 'rare', mods: [{ id: 'EssenceWand', values: [10] }] }), null)!.problems).toEqual([]);
   });
 
+  it("offers a desecrated mod its tags let on, and a mod of the tag a warping rune in its sockets gives the item", async () => {
+    const data = await source();
+    const wand = data.items['Withered Wand']!;
+    const cast = data.mods.CastSpeed1!;
+    const mods = {
+      ...data.mods,
+      Desecrated: { ...cast, domain: 'Unveiled', group: null, families: ['Desecrated'] },
+      Destruction: { ...cast, group: null, families: ['Destruction'], spawnWeights: [{ tag: 'destruction', weight: 1 }, { tag: 'default', weight: 0 }] },
+    };
+    const warped = { ...data, mods };
+    const desert = runesJson()['Desert Rune']!;
+    const runes = { Warping: { ...desert, slotClasses: { Weapon: ['Wand'] }, slotFlags: { Weapon: null }, itemTags: [{ slot: 'Weapon', tags: ['destruction'] }] } };
+    const ids = (pick: ItemsPick, augments: typeof runes | null) => modOptions(warped, wand, pick, 'Suffix', augments).map(({ id, label }) => [id, label]);
+
+    expect(ids(pickOf({ rarity: 'rare' }), null)).toContainEqual(['Desecrated', '(9-12)% increased Cast Speed · desecrated']);
+    expect(ids(pickOf({ rarity: 'rare', sockets: ['Warping'] }), null).map(([id]) => id)).not.toContain('Destruction');
+    expect(ids(pickOf({ rarity: 'rare', sockets: ['Warping'] }), runes).map(([id]) => id)).toContain('Destruction');
+    // The mod of its tag goes with the rune.
+    const picked = [{ id: 'Destruction', values: [10] }];
+
+    expect(fittingMods(warped, pickOf({ rarity: 'rare', mods: picked, sockets: ['Warping'] }), runes)).toEqual(picked);
+    expect(fittingMods(warped, pickOf({ rarity: 'rare', mods: picked, sockets: [null] }), runes)).toEqual([]);
+  });
+
   it('labels a mod without a ladder by its lines alone', async () => {
     const data = await source();
     const loose = { ...data, ladders: {}, mods: { ...data.mods, Loose: { ...data.mods.CastSpeed1!, group: null, families: ['Loose'] } } };
@@ -703,6 +727,11 @@ describe('Items sheet', () => {
     expect(rowLabel(data, { ...baseRows(wand)[1]!, implicits: ['Gone'] })).toBe('Wand2');
     expect(shownBase(data, wand, pickOf({ baseVariant: 'Wand2' })).icon).toBe('Art/WandOther.dds');
     expect(shownBase(data, wand, pickOf({ baseVariant: 'Gone' }))).toBe(wand);
+    // The mods offered are the row's, and the base's for a row the data lacks.
+    const offered = (baseVariant: string) => modOptions(data, wand, pickOf({ baseVariant, rarity: 'rare' }), 'Prefix').map(({ id }) => id);
+
+    expect(offered('Wand2')).toContain('IncreasedMana1');
+    expect(offered('Gone')).toEqual(modOptions(data, wand, pickOf({ rarity: 'rare' }), 'Prefix').map(({ id }) => id));
     // The mods the row takes stay on it.
     expect(fittingMods(data, pickOf({ baseVariant: 'Wand2', rarity: 'rare', mods: [{ id: 'IncreasedMana1', values: [11] }] }))).toEqual([{ id: 'IncreasedMana1', values: [11] }]);
     expect(artOf(data, wand, { base: 'Withered Wand', baseVariant: 'Gone', rarity: 'normal', sockets: [] })).toBe('Art/Wand.dds');

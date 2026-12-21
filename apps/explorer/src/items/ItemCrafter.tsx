@@ -54,14 +54,14 @@ export function ItemCrafter({ source, item, pick, instance, runes, onChange, onR
   const [level, setLevel] = useState<number | null>(null);
   const mods = knownMods(source, pick.mods);
   const add = (id: string) => onChange({ ...pick, mods: [...pick.mods, topMod(id, source.mods[id]!)] });
-  const offered = TYPES.map((type) => modOptions(source, item, pick, type));
+  const offered = TYPES.map((type) => modOptions(source, item, pick, type, runes));
   // Every slot taken: the roll button rolls the item again, from no mods.
   const full = mods.length > 0 && offered.every((options) => options.length === 0);
   const commitLevel = () => {
     if (level !== null) {
       const next = { ...pick, itemLevel: level };
 
-      onChange({ ...next, mods: fittingMods(source, next) });
+      onChange({ ...next, mods: fittingMods(source, next, runes) });
       setLevel(null);
     }
   };
@@ -76,7 +76,7 @@ export function ItemCrafter({ source, item, pick, instance, runes, onChange, onR
             <SegmentedControl
               value={pick.rarity}
               segments={rarities.map((value) => ({ value, label: RARITY_LABELS[value] }))}
-              onChange={(rarity) => onChange({ ...pick, rarity, mods: fittingMods(source, { ...pick, rarity }) })}
+              onChange={(rarity) => onChange({ ...pick, rarity, mods: fittingMods(source, { ...pick, rarity }, runes) })}
               labelledBy={id}
             />
           )}
@@ -93,7 +93,7 @@ export function ItemCrafter({ source, item, pick, instance, runes, onChange, onR
                 const next = { ...pick, baseVariant: value === rows[0]!.id ? null : value, sockets: [], jewels: [] };
 
                 // The mods the row does not take go, as for another rarity.
-                onChange({ ...next, mods: fittingMods(source, next) });
+                onChange({ ...next, mods: fittingMods(source, next, runes) });
               }}
               labelledBy={id}
             />
@@ -149,7 +149,12 @@ export function ItemCrafter({ source, item, pick, instance, runes, onChange, onR
                       key={at}
                       value={held ?? NONE}
                       options={[{ value: NONE, label: `Socket ${at + 1}: empty` }, ...options.map((name) => ({ value: name, label: name }))]}
-                      onChange={(value) => onChange({ ...pick, sockets: replaced(instance.sockets, at, value) })}
+                      onChange={(value) => {
+                        const next = { ...pick, sockets: replaced(instance.sockets, at, value) };
+
+                        // A warping rune taken out takes the mods of its tag with it.
+                        onChange({ ...next, mods: fittingMods(source, next, runes) });
+                      }}
                       labelledBy={id}
                     />
                   );

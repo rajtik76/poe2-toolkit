@@ -1,7 +1,7 @@
 import { act } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { App } from '../src/App';
-import { augmentInputs, slotsByBase, socketRules } from '../src/augments/augmentBuild';
+import { augmentInputs, slotsByBase, socketRules, tagsByBase } from '../src/augments/augmentBuild';
 import { augmentCode } from '../src/augments/augmentCode';
 import { augmentEntries, augmentKinds, augmentSlotNames, baseKinds, findAugments } from '../src/augments/augmentQuery';
 import { NO_AUGMENT, readAugmentsPick, withAugmentsPick } from '../src/augments/urlState';
@@ -109,6 +109,15 @@ describe('augment list', () => {
     expect(augmentInputs('Desert Rune', runes['Desert Rune']!).socketed).toMatchObject({ kind: 'augment', socketed: true });
   });
 
+  it('gives the tags a warping rune gives each kind of base, and none for an augment that gives none', () => {
+    const runes = runesJson();
+    const kinds = baseKinds({ Shield: item({ itemClass: 'Shield', classFlags: ['ARMOUR'] }), Wand: item({ itemClass: 'Wand' }) });
+    const warping = { ...runes['Desert Rune']!, itemTags: [{ slot: 'Armour', tags: ['soul'] }] };
+
+    expect(tagsByBase(kinds, 'Warping', warping)).toEqual({ Shield: ['soul'] });
+    expect(tagsByBase(kinds, 'Desert Rune', runes['Desert Rune']!)).toBeNull();
+  });
+
   it('writes the code with or without a base to ask the slots of', () => {
     expect(augmentCode('Desert Rune', 'Crest Shield', '1.0.0.3.3')).toContain('augmentSlots(items["Crest Shield"]!, augment)');
     expect(augmentCode('Odd Core', null, '1.0.0.3.3')).not.toContain('const slots');
@@ -197,6 +206,19 @@ describe('augments sheet', () => {
     expect(host.querySelector('.detail-head')!.textContent).toContain('Limited to 1');
     click(byText(host, '.bundle-row', 'All augments'));
     expect(host.querySelector('.item-grid')).not.toBeNull();
+  });
+
+  it("shows in the Core tab the tags a warping rune gives a base", async () => {
+    const files = served();
+    const runes = runesJson();
+
+    runes['Desert Rune'] = { ...runes['Desert Rune']!, itemTags: [{ slot: 'Armour', tags: ['soul'] }] };
+    files['/d/runes/runes.json'] = runes;
+    const host = await open('&augment=Desert%20Rune', files);
+
+    click(byText(host, '[role=tab]', 'Core'));
+    expect(host.querySelector('.detail')!.textContent).toContain('augmentTags(augments, base, [name])');
+    expect(host.querySelector('.detail')!.textContent).toContain('"soul"');
   });
 
   it('shows its icon and socket art, and the Core tab waits for the items', async () => {

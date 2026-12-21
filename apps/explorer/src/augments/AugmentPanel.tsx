@@ -7,7 +7,7 @@ import { ToolkitIntroBlock } from '../docs/ToolkitIntroBlock';
 import { CaptionedJson } from '../inspector/CaptionedJson';
 import { ImageStrip } from '../inspector/ImageStrip';
 import { DetailHead, DetailPanel, StageTabs } from '../inspector/StagePanel';
-import { slotsByBase, socketRules } from './augmentBuild';
+import { slotsByBase, socketRules, tagsByBase } from './augmentBuild';
 import { augmentCode } from './augmentCode';
 import type { BaseKind } from './augmentQuery';
 import { AUGMENT_TABS } from './augmentTabs';
@@ -53,6 +53,7 @@ export function AugmentPanel({ patch, name, augment, kinds, tooltips, error, ico
 
   const images = [augment.icon, augment.socketArtShown].flatMap((reference) => (reference === null ? [] : [{ name: iconFile(reference), src: iconUrl(reference) }]));
   const slots = kinds === null ? null : slotsByBase(kinds, augment);
+  const tags = kinds === null ? null : tagsByBase(kinds, name, augment);
   // The first base it applies to, for the sample's augmentSlots call.
   const base = slots === null ? null : (kinds!.find(({ label }) => Object.hasOwn(slots, label))?.name ?? null);
 
@@ -75,7 +76,14 @@ export function AugmentPanel({ patch, name, augment, kinds, tooltips, error, ico
                 ? 'augmentSlots · waiting for the items'
                 : "augmentSlots(base, augment) · the slots of it each kind of base takes, one base of each class with sockets; a class not listed takes none",
             value: slots,
-            extra: <CaptionedJson caption="What item-core's socketProblem reads of it past its slots: its limit, and where it does not go" value={socketRules(augment)} />,
+            extra: (
+              <>
+                <CaptionedJson caption="What item-core's socketProblem reads of it past its slots: its limit, and where it does not go" value={socketRules(augment)} />
+                {tags !== null && (
+                  <CaptionedJson caption="augmentTags(augments, base, [name]) · the tags it gives each kind of base, which the mods' spawn weights read" value={tags} />
+                )}
+              </>
+            ),
           },
           tooltip: {
             caption: error === null ? 'Tooltip · buildTooltip({ kind: augment }), alone' : `Tooltip · buildTooltip failed: ${error}`,

@@ -222,7 +222,10 @@ the augments; the search sheet all of them.
      those `addableMods` offers by the game's rules (a slot left, rolling on
      the base, no family taken, the item level; a mod only an essence puts on
      the base too, marked "essence", from the essences' sources,
-     `essenceSources`), each with the tier
+     `essenceSources`; a desecrated mod its spawn weights let on, marked
+     "desecrated", `canDesecrate`; the tags it rolls on are `item-core`'s
+     `itemTags`, a warping rune in its sockets adding one: Medved's Tending
+     lets a body armour's Soul mods on), each with the tier
      `gameTier` gives, starting at the top of its range; each roll's value is
      set by hand, a mod taken off, or the slots left rolled at random by
      `spawnWeight`, as the game rolls (a full item rolled again from no mods).
@@ -320,7 +323,8 @@ the augments; the search sheet all of them.
      (`item-core`'s `augmentSlots` for one base of each class that has
      sockets, jewellery by the class it takes augments as, and what
      `socketProblem` reads of it past its slots: its limit, socket-bound,
-     where it does not go), Tooltip (`buildTooltip`'s output, alone and
+     where it does not go; for a warping rune, the tags it gives each kind of
+     base, `augmentTags`), Tooltip (`buildTooltip`'s output, alone and
      socketed), the code and the docs. The pick is in the URL
      (`?sheet=augments&augment=Desert%20Rune`).
 8. **Mods.** Every mod mod-extractor reads, with its lines, the way back from

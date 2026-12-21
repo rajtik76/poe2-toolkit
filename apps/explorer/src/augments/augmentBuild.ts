@@ -1,4 +1,4 @@
-import { augmentSlots } from '@poe2-toolkit/item-core';
+import { augmentSlots, augmentTags } from '@poe2-toolkit/item-core';
 import type { Rune } from '@poe2-toolkit/rune-extractor';
 import type { TooltipInput } from '@poe2-toolkit/tooltip-core';
 import type { BaseKind } from './augmentQuery';
@@ -9,6 +9,22 @@ export function slotsByBase(kinds: readonly BaseKind[], augment: Rune): Record<s
     const slots = augmentSlots(base, augment);
 
     return slots.length === 0 ? [] : [[label, slots]];
+  }));
+}
+
+/**
+ * Each kind of base the augment gives tags, by its label, with those tags (item-core's augmentTags: a warping rune's
+ * `soul` on a body armour); null for an augment that gives none.
+ */
+export function tagsByBase(kinds: readonly BaseKind[], name: string, augment: Rune): Record<string, string[]> | null {
+  if (augment.itemTags === undefined) {
+    return null;
+  }
+
+  return Object.fromEntries(kinds.flatMap(({ label, base }) => {
+    const tags = augmentTags({ [name]: augment }, base, [name]);
+
+    return tags.length === 0 ? [] : [[label, tags]];
   }));
 }
 

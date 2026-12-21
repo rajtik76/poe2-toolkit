@@ -1,9 +1,9 @@
 import { pickStatDescriptions, statIndexOf } from '@poe2-toolkit/ggpk/stat-descriptions';
-import { assembleItem, checkUniqueDefinitions, itemBase, ItemPartsError, jewelProblem, socketProblem, uniqueVariant } from '@poe2-toolkit/item-core';
+import { assembleItem, checkUniqueDefinitions, itemBase, ItemPartsError, itemTags, jewelProblem, socketProblem, uniqueVariant } from '@poe2-toolkit/item-core';
 import type { ItemInstance, ItemParts, ItemProblem, UniqueDefinition } from '@poe2-toolkit/item-core';
 import type { Item, ItemBaseVariant } from '@poe2-toolkit/item-extractor';
 import type { Mod } from '@poe2-toolkit/mod-extractor';
-import { addableMods, canRoll, essenceSources, gameTier, sourceFits } from '@poe2-toolkit/mod-extractor/rolls';
+import { addableMods, canDesecrate, canRoll, essenceSources, gameTier, sourceFits } from '@poe2-toolkit/mod-extractor/rolls';
 import type { ModSource } from '@poe2-toolkit/mod-extractor/rolls';
 import type { RuneData } from '@poe2-toolkit/rune-extractor';
 import { instanceData, itemInstanceInput } from '@poe2-toolkit/tooltip-core';
@@ -254,16 +254,21 @@ export interface ModOption {
 
 /**
  * The prefixes or suffixes that can still go on the item, by mod-extractor's `addableMods` (the game's rules), each
- * labelled with its tier (`gameTier`) and its lines, by group and best tier first.
+ * labelled with its tier (`gameTier`) and its lines, by group and best tier first. The item's tags are item-core's
+ * `itemTags`: its row's, and once the augments load, those the augments picked for its sockets give it (a warping
+ * rune's `soul`).
  */
-export function modOptions(source: ItemSource, item: Item, pick: ItemsPick, type: 'Prefix' | 'Suffix'): ModOption[] {
+export function modOptions(source: ItemSource, item: Item, pick: ItemsPick, type: 'Prefix' | 'Suffix', runes: RuneData | null = null): ModOption[] {
   if (pick.rarity === 'normal') {
     return [];
   }
 
   const ids = knownMods(source, pick.mods).map(({ id }) => id);
-  // The row of the base's name picked: its tags are what the mods roll on.
-  const base = shownBase(source, item, pick);
+  // The row of the base's name picked, with the tags the mods roll on.
+  const row = shownBase(source, item, pick);
+  // The row read (none for a row the data lacks: the base shown), and the augments picked for its sockets.
+  const read: ItemInstance = { base: pick.item!, ...(row !== item && { baseVariant: pick.baseVariant! }), rarity: pick.rarity, sockets: pick.sockets };
+  const base = { ...row, tags: itemTags({ items: source.items, augments: runes ?? {} }, read) };
 
   const sources = modSources(source);
 
@@ -272,8 +277,12 @@ export function modOptions(source: ItemSource, item: Item, pick: ItemsPick, type
     .map((id) => {
       const mod = source.mods[id]!;
       const tier = gameTier(base, source.ladders, id);
-      // A mod that does not roll here goes on by a source: named after its lines.
-      const by = canRoll(base, mod) ? undefined : sources.find((each) => each.mod === id && sourceFits(base, each))!.source;
+      // A mod that does not roll here goes on by desecration or by a source: named after its lines.
+      const by = canRoll(base, mod)
+        ? undefined
+        : canDesecrate(base, mod)
+          ? 'desecrated'
+          : sources.find((each) => each.mod === id && sourceFits(base, each))!.source;
 
       return { id, mod, tier, by, group: mod.group ?? '', rank: tier ?? Infinity };
     })
@@ -291,11 +300,13 @@ export function topMod(id: string, mod: Mod): PickedMod {
  * the game's rules, each in turn and in order: a rare made magic keeps its first prefix and its first suffix, a lower
  * item level drops the mods above it, a normal item none.
  */
-export function fittingMods(source: ItemSource, pick: ItemsPick): PickedMod[] {
-  const data = { items: source.items, augments: {}, mods: source.mods, modSources: modSources(source) };
+export function fittingMods(source: ItemSource, pick: ItemsPick, runes: RuneData | null = null): PickedMod[] {
+  const data = { items: source.items, augments: runes ?? {}, mods: source.mods, modSources: modSources(source) };
+  // The augments picked, once they load: a warping rune gives the item a tag its mods may need.
+  const sockets = runes === null ? {} : { sockets: pick.sockets };
   const fits = (explicits: readonly PickedMod[]): boolean => {
     try {
-      assembleItem(data, { base: pick.item!, ...(pick.baseVariant !== null && { baseVariant: pick.baseVariant }), rarity: pick.rarity, itemLevel: pick.itemLevel, explicits });
+      assembleItem(data, { base: pick.item!, ...(pick.baseVariant !== null && { baseVariant: pick.baseVariant }), rarity: pick.rarity, itemLevel: pick.itemLevel, explicits, ...sockets });
 
       return true;
     } catch (error) {
