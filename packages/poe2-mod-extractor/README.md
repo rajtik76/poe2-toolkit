@@ -173,6 +173,10 @@ name. Each value is a `Mod`:
   unique's mods (`UniqueGrantsHeraldOfAsh1`, `UniqueGrantsCastOnBlock1`), and
   most of those write no line of their own: the "Grants Skill" line is all the
   game shows of them. 161 mods on 1.0.0.5.3.
+- **A line of `stats` may hold `\n`**: GGG's own break inside one description
+  (`UniqueSpellsRemoveLifeFromNearbyMinion1`: "...from a nearby \nMinion to
+  deal (40-60)% more Damage"), which the game shows as two rows. 169 mods on
+  1.0.0.5.3. A reader that matches an item's text row by row splits on it.
 - **`tags`** are the mod's tags as the game shows them beside it ("Life",
   "Elemental", "Fire", "Attack"): `Mods.ImplicitTags` named by
   `Tags.DisplayString`, in the table's order. A tag without a display string
