@@ -30,7 +30,7 @@ function stubFetch(schema: unknown, status?: number) {
 }
 
 const LATEST = schemaOf({ name: 'Characters', validFor: POE2, columns: [column('Id', 'string')] });
-const KEPT = { ...schemaOf({ name: 'Stats', validFor: POE2, columns: [column('Id', 'string')] }), createdAt: 1_700_000_000 };
+const KEPT = { ...schemaOf({ name: 'Stats', validFor: POE2, columns: [column('Id', 'string')] }), createdAt: 1_797_503_541 };
 
 describe('patchSchema', () => {
   let dir: string;
@@ -71,6 +71,17 @@ describe('patchSchema', () => {
     await kept.keep();
 
     expect(JSON.parse(await readFile(join(dir, 'schema.json'), 'utf8'))).toEqual(KEPT);
+  });
+
+  it('fetches the latest in place of a kept build older than the toolkit reads, as on refresh', async () => {
+    await mkdir(dir);
+    await writeFile(join(dir, 'schema.json'), JSON.stringify({ ...KEPT, createdAt: 1_797_503_540 }));
+    stubFetch(LATEST);
+    const replaced = await patchSchema(dir);
+
+    expect(replaced).toMatchObject({ schema: LATEST, kept: false });
+    await replaced.keep();
+    expect(JSON.parse(await readFile(join(dir, 'schema.json'), 'utf8'))).toEqual(LATEST);
   });
 
   it('fetches again on refresh, the kept schema replaced only when told to', async () => {

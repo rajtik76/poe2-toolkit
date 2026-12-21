@@ -369,8 +369,8 @@ rectangle inside it; the format, the 4K variants and the DDS formats are in
   dat-schema until dat-schema#273 (2026-12-17): `PassiveSkills` column 50
   (`HideConnection`, a bool), `PassiveSkills` column 72 (`GrantedItem`, a key
   into `BaseItemTypes`) and `QuestStaticRewards` column 1 (`WeaponPassives`,
-  an i32). An extract whose kept schema is older decodes again with
-  `refreshSchema`. Indexes move between patches: 1.0 removed `PassiveSkills.ReminderStrings`, which shifted
+  an i32). `@poe2-toolkit/ggpk` 2.0 decodes an extract whose kept schema is
+  older with the latest build in its place. Indexes move between patches: 1.0 removed `PassiveSkills.ReminderStrings`, which shifted
   it from 51 to 50. The toolkit first named it `ApplyToArmour`, from a
   comment in dat-schema; it is set on the same 19 nodes as GGG's
   `hideConnection`, seven of them weapon masteries with no armour in them.

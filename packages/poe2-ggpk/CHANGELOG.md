@@ -20,10 +20,10 @@ All notable changes to `@poe2-toolkit/ggpk` are documented here. Format follows
   (poe-tool-dev/dat-schema#273, 2026-12-17: `PassiveSkills.HideConnection` and
   `GrantedItem`, `QuestStaticRewards.WeaponPassives`,
   `SoulCoreStatCategories.ItemClassFlag`, `ItemBoxPaperDollInventoryLayout`'s
-  `Width`, `Height`, `X`, `Y`, `CellSize`). A patch decoded with a schema from
-  before that date fails with "no column ..." for them: decode it again with
-  `refreshSchema` (`--refresh-schema`). The alias `PassiveSkills.ApplyToArmour`
-  stays.
+  `Width`, `Height`, `X`, `Y`, `CellSize`). A patch kept with a schema from
+  before that date named them by position only: `exportTables` now decodes it
+  with the latest build in its place, as with `refreshSchema`, so it needs the
+  network once. The alias `PassiveSkills.ApplyToArmour` stays.
 
 ## [1.14.0] - 2026-12-20
 

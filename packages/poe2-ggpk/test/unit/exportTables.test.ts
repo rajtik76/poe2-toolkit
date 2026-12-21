@@ -29,7 +29,7 @@ function twoColumnTable(a: number, b: number): Uint8Array {
 
 const SCHEMA = {
   version: 7,
-  createdAt: 1_797_289_730,
+  createdAt: 1_797_600_000,
   tables: ['Characters', 'Stats'].map((name) => ({
     name,
     validFor: 2,
@@ -70,14 +70,14 @@ describe('exportTables', () => {
 
     await expect(
       exportTables({ patch: PATCH, tables: ['Characters', { name: 'Stats', columns: ['B'] }], tablesDir, cacheDir: join(dir, 'cache') }),
-    ).resolves.toEqual({ schemaCreatedAt: 1_797_289_730, decoded: ['Characters', 'Stats'], removed: [] });
+    ).resolves.toEqual({ schemaCreatedAt: 1_797_600_000, decoded: ['Characters', 'Stats'], removed: [] });
 
     expect(openBundles).toHaveBeenCalledWith(expect.objectContaining({ patch: PATCH, cacheDir: join(dir, 'cache') }));
     expect(read.mock.calls.map(([path]) => path)).toEqual(['Data/Balance/Characters.datc64', 'Data/Balance/Stats.datc64']);
     expect((await readdir(tablesDir)).sort()).toEqual(['Characters.json', 'Stats.json', '_export.json']);
     expect(JSON.parse(await readFile(join(tablesDir, '_export.json'), 'utf8'))).toEqual({
       patch: PATCH,
-      schemaCreatedAt: 1_797_289_730,
+      schemaCreatedAt: 1_797_600_000,
       version: packageVersion(),
       tables: [{ name: 'Characters', columns: ['A', 'B'], whole: true }, { name: 'Stats', columns: ['B'] }],
     });
@@ -95,16 +95,16 @@ describe('exportTables', () => {
 
     // The kept schema names the columns otherwise: a later export with a table to decode reads it, not the network, and
     // as it is not the schema the folder was decoded with, starts the folder again with it.
-    const older = { ...SCHEMA, createdAt: 1_700_000_000, tables: [{ ...SCHEMA.tables[1]!, columns: SCHEMA.tables[1]!.columns.map((c, i) => ({ ...c, name: `Old${i}` })) }] };
+    const older = { ...SCHEMA, createdAt: 1_797_550_000, tables: [{ ...SCHEMA.tables[1]!, columns: SCHEMA.tables[1]!.columns.map((c, i) => ({ ...c, name: `Old${i}` })) }] };
     await writeFile(kept, JSON.stringify(older));
     await rm(join(dir, 'Stats.json'));
 
-    await expect(exportTables({ patch: PATCH, tables: ['Stats'], tablesDir: dir, cacheDir })).resolves.toMatchObject({ schemaCreatedAt: 1_700_000_000 });
+    await expect(exportTables({ patch: PATCH, tables: ['Stats'], tablesDir: dir, cacheDir })).resolves.toMatchObject({ schemaCreatedAt: 1_797_550_000 });
     expect(JSON.parse(await readFile(join(dir, 'Stats.json'), 'utf8'))).toEqual([{ _index: 0, Old0: 3, Old1: 4 }]);
     expect(fetch).toHaveBeenCalledOnce();
 
     await expect(exportTables({ patch: PATCH, tables: ['Stats'], tablesDir: dir, cacheDir, refreshSchema: true })).resolves.toMatchObject({
-      schemaCreatedAt: 1_797_289_730,
+      schemaCreatedAt: 1_797_600_000,
     });
     expect(JSON.parse(await readFile(join(dir, 'Stats.json'), 'utf8'))).toEqual([{ _index: 0, A: 3, B: 4 }]);
     expect(JSON.parse(await readFile(kept, 'utf8'))).toEqual(SCHEMA);
@@ -113,7 +113,7 @@ describe('exportTables', () => {
   it('keeps a schema fetched on refresh only once every table decodes with it', async () => {
     const cacheDir = join(dir, 'cache');
     const kept = join(cacheDir, PATCH, 'schema.json');
-    const older = { ...SCHEMA, createdAt: 1_700_000_000 };
+    const older = { ...SCHEMA, createdAt: 1_797_550_000 };
     stubBundles({ 'Data/Balance/Stats.datc64': twoColumnTable(3, 4) });
     await exportTables({ patch: PATCH, tables: [{ name: 'Stats', columns: ['A'] }], tablesDir: dir, cacheDir });
     await writeFile(kept, JSON.stringify(older));
@@ -136,7 +136,7 @@ describe('exportTables', () => {
     // Stats is held whole, yet a column the schema does not name is decoded, and fails, rather than taken as held.
     await expect(exportTables({ patch: PATCH, tables: [{ name: 'Stats', columns: ['C'] }], tablesDir: dir, cacheDir })).rejects.toThrow(
       `table "Stats": no column "C"\nthe table schema kept for this patch (${join(cacheDir, PATCH, 'schema.json')}) is dat-schema's build of ` +
-        '2026-12-14T23:08:50.000Z: decode with refreshSchema (--refresh-schema) to use the latest',
+        '2026-12-18T13:20:00.000Z: decode with refreshSchema (--refresh-schema) to use the latest',
     );
   });
 
@@ -148,7 +148,7 @@ describe('exportTables', () => {
     await rm(join(dir, PATCH, 'schema.json'));
 
     await expect(exportTables({ patch: PATCH, tables: [{ name: 'Stats', columns: ['A'] }], tablesDir: dir, cacheDir: dir })).resolves.toEqual({
-      schemaCreatedAt: 1_797_289_730,
+      schemaCreatedAt: 1_797_600_000,
       decoded: [],
       removed: [],
     });

@@ -24,6 +24,13 @@ const FETCH_TIMEOUT_MS = 30_000;
 /** The schema a patch's tables are decoded with, kept beside that patch's bundles. */
 const SCHEMA_FILE = 'schema.json';
 
+/**
+ * The oldest schema build this package decodes with, in seconds since 1970: dat-schema's release of 2026-12-17 10:32:21
+ * UTC (poe-tool-dev/dat-schema#273), the first to name every column the toolkit reads. A patch kept with an older build
+ * is decoded with the latest in its place, as with `refresh`.
+ */
+export const MIN_SCHEMA_CREATED_AT = 1_797_503_541;
+
 export interface SchemaTable {
   name: string;
   validFor: number;
@@ -78,7 +85,8 @@ export interface PatchSchema {
 
 /**
  * The schema of one patch, kept as `<dir>/schema.json`: read from there when it is there, so a patch's tables always
- * decode with the schema they were first decoded with, offline too. Otherwise, or with `refresh`, the latest build is
+ * decode with the schema they were first decoded with, offline too. Otherwise, with `refresh`, or where the kept build
+ * is older than {@link MIN_SCHEMA_CREATED_AT} (it names some columns the toolkit reads by position only), the latest build is
  * fetched; it takes the place of the file only on {@link PatchSchema.keep}, which the caller does once the tables decode
  * with it, so a build that does not fit the patch never replaces one that does.
  *
@@ -88,10 +96,11 @@ export async function patchSchema(dir: string, refresh = false): Promise<PatchSc
   const path = join(dir, SCHEMA_FILE);
   const kept = refresh ? null : await readIfThere(path);
 
-  if (kept !== null) {
-    const schema = checkVersion(JSON.parse(kept) as TableSchema, `export again with refreshSchema to replace ${path}`);
+  const keptSchema = kept === null ? null : checkVersion(JSON.parse(kept) as TableSchema, `export again with refreshSchema to replace ${path}`);
 
-    return { schema, path, kept: true, keep: async () => undefined };
+  // One older than the toolkit reads names some of its columns by position only: the latest takes its place.
+  if (keptSchema !== null && keptSchema.createdAt >= MIN_SCHEMA_CREATED_AT) {
+    return { schema: keptSchema, path, kept: true, keep: async () => undefined };
   }
 
   const text = await fetchSchema();
