@@ -33,7 +33,7 @@ describe.skipIf(!available())('paperdoll-core on the real data', () => {
     const [layout, items, augments, mods] = await Promise.all([buildPaperdoll(source), buildItems(source), buildRunes(source), buildMods(source)]);
 
     data = { layout, items, augments, mods };
-    core = { items, augments };
+    core = { items, augments, mods };
   });
 
   it("draws a body armour with two runes as the game does: the art filling the slot, each rune's own socket art", () => {
@@ -49,7 +49,7 @@ describe.skipIf(!available())('paperdoll-core on the real data', () => {
 
   it('draws Tabula Rasa with its six jewel sockets in a block of two by three, each jewel its fill', () => {
     const jewel = (base: string) => ({ base, rarity: 'rare' as const, sockets: [] });
-    const defined = { ...core, uniques: [{ unique: 'Tabula Rasa', base: 'Garment', jewelSockets: 6, explicits: [] }] };
+    const defined = { ...core, uniques: [{ unique: 'Tabula Rasa', base: 'Garment', jewelSockets: 6, explicits: [{ id: 'RemoveStatsFromTabulaRasa' }] }] };
     let tabula = newUnique(defined, 'Tabula Rasa');
 
     tabula = socketJewel(core, socketJewel(core, tabula, 0, jewel('Ruby')), 3, jewel('Diamond'));

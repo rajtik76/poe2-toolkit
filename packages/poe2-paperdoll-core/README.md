@@ -61,7 +61,7 @@ console.log(scene.slots.filter((slot) => slot.locked).map((slot) => slot.id)); /
 
 // Tabula Rasa with a Ruby in its first jewel socket: six jewel sockets in a block of two by three. The game's data has
 // no unique's base or sockets: the app defines it for item-core.
-const uniques = [{ unique: 'Tabula Rasa', base: 'Garment', jewelSockets: 6, explicits: [] }];
+const uniques = [{ unique: 'Tabula Rasa', base: 'Garment', jewelSockets: 6, explicits: [{ id: 'RemoveStatsFromTabulaRasa' }] }];
 const tabula = socketJewel({ ...data, uniques }, newUnique({ ...data, uniques }, 'Tabula Rasa'), 0, { base: 'Ruby', rarity: 'rare', sockets: [] });
 const robe = buildScene(data, { BodyArmour1: tabula }).slots.find((slot) => slot.id === 'BodyArmour1')!.item!;
 
