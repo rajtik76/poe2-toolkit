@@ -4,6 +4,12 @@ All notable changes to `@poe2-toolkit/paperdoll-react` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.2.5] - 2026-12-21
+
+### Changed
+
+- README: links to the Paper doll sheet in the Explorer (poe2-toolkit.rajtik.com).
+
 ## [0.2.4] - 2026-12-21
 
 ### Changed

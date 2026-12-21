@@ -4,6 +4,12 @@ All notable changes to `@poe2-toolkit/tree-core` are documented here. Format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [3.8.1] - 2026-12-21
+
+### Changed
+
+- README: links to the Tree sheet in the Explorer (poe2-toolkit.rajtik.com).
+
 ## [3.8.0] - 2026-12-17
 
 ### Added

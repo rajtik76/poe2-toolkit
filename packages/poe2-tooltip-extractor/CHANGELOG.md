@@ -4,6 +4,12 @@ All notable changes to `@poe2-toolkit/tooltip-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.9.5] - 2026-12-21
+
+### Changed
+
+- README: links to the Tooltips sheet in the Explorer (poe2-toolkit.rajtik.com).
+
 ## [0.9.4] - 2026-12-21
 
 ### Changed

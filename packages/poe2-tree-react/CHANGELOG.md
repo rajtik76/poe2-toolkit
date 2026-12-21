@@ -4,6 +4,12 @@ All notable changes to `@poe2-toolkit/tree-react` are documented here. Format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [2.3.4] - 2026-12-21
+
+### Changed
+
+- README: links to the Tree sheet in the Explorer (poe2-toolkit.rajtik.com).
+
 ## [2.3.3] - 2026-12-17
 
 ### Changed
