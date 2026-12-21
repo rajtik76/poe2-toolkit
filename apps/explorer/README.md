@@ -234,10 +234,7 @@ the augments; the search sheet all of them.
      size and quality (`inventoryType`, `maxSockets`, `width` and `height`,
      `maxQuality`), and the most sockets and quality it can have by every route
      the game has (`socketCap`, `qualityCap`: "1 socket, 3 at most") under its
-     name, a renamed unique's name in the game's data (`internalName`), a
-     unique's own jewel sockets and what they take (`jewelSockets`:
-     "6 jewel sockets · any jewel but a unique" on Tabula Rasa, "1 jewel
-     socket · Ruby only"), and its tabs: Item (its entry in `items.json`, its icons and
+     name, a renamed unique's name in the game's data (`internalName`), and its tabs: Item (its entry in `items.json`, its icons and
      `item-core`'s `ItemInstance` for the pick), Mods
      (the mods it names and has), Tooltip (`buildTooltip`'s output and its
      input, the ladders counted), the code and the docs. The pick is in the URL
@@ -260,8 +257,10 @@ the augments; the search sheet all of them.
      in their sockets (each its socket art, `socketArtShown`: what the game
      shows, its kind's where no table names its own), its jewels in its jewel
      sockets (`jewelSockets`: the example's Tabula Rasa with a Ruby, an
-     Emerald, a Sapphire and a Diamond in its six, its gloves with the jewel
-     socket Cadigan's Epiphany made), the other weapon sets'
+     Emerald, a Sapphire and a Diamond in its six, made by `newUnique` from the
+     sheet's own definition of it, as an app supplies one, since the game's
+     data has no unique's base or sockets; its gloves with the jewel socket
+     Cadigan's Epiphany made), the other weapon sets'
      items in the small slots, the charm slots past the belt's roll locked; the
      panel's tabs pick the weapon set. A two-handed weapon's ghost, dimmed, in
      its empty off hand (`ghost`); why a slot draws no item given for it, over

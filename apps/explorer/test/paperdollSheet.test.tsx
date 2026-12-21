@@ -9,6 +9,7 @@ import { loadRuneSource } from '../src/data/runeBundle';
 import { holds, itemName } from '../src/paperdoll/names';
 import { paperdollCode } from '../src/paperdoll/paperdollCode';
 import { SAMPLE, SAMPLE_SEED, sampleEquipment, seededRandom } from '../src/paperdoll/sampleEquipment';
+import { SAMPLE_UNIQUES } from '../src/paperdoll/sampleUniques';
 import { NO_PICK, readPaperdollPick, withPaperdollPick } from '../src/paperdoll/urlState';
 import { byText, click, flush, render } from './dom';
 import { paperdollSheetFiles } from './paperdollFixture';
@@ -113,14 +114,17 @@ describe('paper doll data', () => {
     expect(SAMPLE.map((item) => item.slot)).toContain('Belt1');
   });
 
-  it('makes a unique of the sample on its base, its jewels in its jewel sockets and none rolled, a unique the data lacks left out', async () => {
+  it('makes a unique of the sample from its definition, its jewels in its jewel sockets, one without a fitting definition left out', async () => {
     const source = await loadItemSource('/d', fetchers(paperdollSheetFiles()));
     const runes = paperdollSheetFiles()['/d/runes/runes.json'] as RuneData;
     const sample = [
-      { slot: 'BodyArmour1', base: 'Garment', unique: 'Tabula Rasa', jewels: ['Ruby', null, 'Iron Rune'] },
-      { slot: 'Boots1', base: 'Rough Greaves', unique: 'No Such Unique' },
+      { slot: 'BodyArmour1', unique: 'Tabula Rasa', jewels: ['Ruby', null, 'Iron Rune'] },
+      { slot: 'Boots1', unique: 'No Such Unique' },
+      // A definition checkUniqueDefinitions finds a problem in: its base is not in the data.
+      { slot: 'Weapon1', unique: 'Meginord\'s Girdle' },
     ];
-    const equipment = sampleEquipment(source, runes, seededRandom(SAMPLE_SEED), sample);
+    const uniques = [...SAMPLE_UNIQUES, { unique: "Meginord's Girdle", base: 'Nowhere', explicits: [] }];
+    const equipment = sampleEquipment(source, runes, seededRandom(SAMPLE_SEED), sample, uniques);
 
     // Not a jewel: left out, its socket empty.
     expect(equipment).toEqual({

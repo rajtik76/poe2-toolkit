@@ -1,24 +1,23 @@
-import { newItem, newUnique, withAugments, withJewels } from '@poe2-toolkit/item-core';
-import type { ItemInstance, ItemMod } from '@poe2-toolkit/item-core';
+import { checkUniqueDefinitions, newItem, newUnique, withAugments, withJewels } from '@poe2-toolkit/item-core';
+import type { ItemInstance, ItemMod, UniqueDefinition } from '@poe2-toolkit/item-core';
 import { rollMods } from '@poe2-toolkit/mod-extractor/rolls';
 import type { Equipment } from '@poe2-toolkit/paperdoll-core';
 import type { RuneData } from '@poe2-toolkit/rune-extractor';
 import type { ItemSource } from '../data/itemBundle';
 import { jewelOf, raritiesOf } from '../items/itemBuild';
 import { DEFAULT_ITEM_LEVEL } from '../items/urlState';
+import { SAMPLE_UNIQUES } from './sampleUniques';
 
 /**
- * One item of the sample: its slot, its base (a unique on it), the augments meant for its sockets, the jewels for its
- * jewel sockets by base, the implicits as rolled.
+ * One item of the sample: its slot, its base or the unique (whose definition says its base), the augments meant for its
+ * sockets, the jewels for its jewel sockets by base, the implicits as rolled.
  */
-interface SampleItem {
+type SampleItem = ({ base: string; unique?: never } | { unique: string; base?: never }) & {
   slot: string;
-  base: string;
-  unique?: string;
   augments?: readonly (string | null)[];
   jewels?: readonly (string | null)[];
   implicits?: readonly ItemMod[];
-}
+};
 
 /**
  * The sheet's example character: a crossbow in the first weapon set, a spear and a buckler in the second, a talisman in
@@ -35,7 +34,7 @@ export const SAMPLE: readonly SampleItem[] = [
   { slot: 'Weapon3', base: 'Changeling Talisman' },
   { slot: 'Ring3', base: 'Sapphire Ring' },
   { slot: 'Helm1', base: 'Rusted Greathelm', augments: ["Amanamu's Gaze"] },
-  { slot: 'BodyArmour1', base: 'Garment', unique: 'Tabula Rasa', jewels: ['Ruby', 'Emerald', 'Sapphire', 'Diamond'] },
+  { slot: 'BodyArmour1', unique: 'Tabula Rasa', jewels: ['Ruby', 'Emerald', 'Sapphire', 'Diamond'] },
   { slot: 'Gloves1', base: 'Stocky Mitts', augments: ["Cadigan's Epiphany"], jewels: ['Emerald'] },
   { slot: 'Boots1', base: 'Rough Greaves', augments: ['Lesser Ward Rune'] },
   { slot: 'Amulet1', base: 'Jade Amulet' },
@@ -69,24 +68,49 @@ export function seededRandom(seed: number): () => number {
 /**
  * The sample as item-core's items: each of the highest rarity its base takes here (rare, a flask or a charm magic), its
  * mods rolled as the game rolls them (mod-extractor's `rollMods`, at the items sheet's item level), as many sockets as the base rolls with the augments where the game's rules let them in (`withAugments`), and
- * the jewels in the jewel sockets they go in (`withJewels`). A unique is made on its base by `newUnique`, its own jewel
- * sockets with it; its mods are the server's, so none is rolled. A base or a unique this extract lacks is left out.
+ * the jewels in the jewel sockets they go in (`withJewels`). A unique is made from its definition by `newUnique` (its
+ * base, its mods, its jewel sockets); a definition `checkUniqueDefinitions` finds a problem in, and a base this extract
+ * lacks, are left out.
  */
-export function sampleEquipment(source: ItemSource, runes: RuneData, random: () => number, sample: readonly SampleItem[] = SAMPLE): Equipment {
-  const data = { items: source.items, augments: runes };
+export function sampleEquipment(
+  source: ItemSource,
+  runes: RuneData,
+  random: () => number,
+  sample: readonly SampleItem[] = SAMPLE,
+  uniques: readonly UniqueDefinition[] = SAMPLE_UNIQUES,
+): Equipment {
+  const data = { items: source.items, augments: runes, mods: source.mods, uniques };
+  const unfit = new Set(checkUniqueDefinitions(data).map((issue) => issue.unique));
 
   return Object.fromEntries(
     sample.flatMap(({ slot, base, unique, augments = [], jewels = [], implicits }): [string, ItemInstance][] => {
-      if (!Object.hasOwn(source.items, base) || (unique !== undefined && !Object.hasOwn(source.items, unique))) {
+      const made = unique !== undefined ? uniqueItem(data, unique, unfit) : baseItem(source, data, base!, random);
+
+      if (made === null) {
         return [];
       }
 
-      const rarity = raritiesOf(source.items[base]!).at(-1)!;
-      const explicits = unique !== undefined ? [] : rollMods(source.items[base]!, source.mods, [], { rarity, itemLevel: DEFAULT_ITEM_LEVEL }, random);
-      const made = unique !== undefined ? newUnique(data, base, unique) : newItem(data, base, rarity);
       const item = withJewels(data, withAugments(data, made, augments), jewels.map((jewel) => (jewel === null ? null : jewelOf(jewel))));
 
-      return [[slot, { ...item, ...(explicits.length > 0 && { explicits }), ...(implicits !== undefined && { implicits }) }]];
+      return [[slot, { ...item, ...(implicits !== undefined && { implicits }) }]];
     }),
   );
+}
+
+/** A unique from its definition; null for one without, or one that does not fit the data. */
+function uniqueItem(data: Parameters<typeof newUnique>[0], unique: string, unfit: ReadonlySet<string>): ItemInstance | null {
+  return data.uniques?.some((definition) => definition.unique === unique) === true && !unfit.has(unique) ? newUnique(data, unique) : null;
+}
+
+/** A base at the highest rarity it takes here, its mods rolled; null for a base this extract lacks. */
+function baseItem(source: ItemSource, data: Parameters<typeof newItem>[0], base: string, random: () => number): ItemInstance | null {
+  if (!Object.hasOwn(source.items, base)) {
+    return null;
+  }
+
+  const rarity = raritiesOf(source.items[base]!).at(-1)!;
+  const explicits = rollMods(source.items[base]!, source.mods, [], { rarity, itemLevel: DEFAULT_ITEM_LEVEL }, random);
+  const made = newItem(data, base, rarity);
+
+  return explicits.length > 0 ? { ...made, explicits } : made;
 }

@@ -51,16 +51,6 @@ function itemFacts(item: ItemSource['items'][string]): string {
   return [`${item.inventoryType} slot`, sockets, `${item.width}x${item.height} cells`, quality].join(' · ');
 }
 
-/**
- * A unique's own jewel sockets, from item-extractor's `jewelSockets`: "6 jewel sockets · any jewel but a unique", "1 jewel
- * socket · Ruby only".
- */
-export function jewelFacts(sockets: NonNullable<ItemSource['items'][string]['jewelSockets']>): string {
-  const count = sockets.count === 1 ? '1 jewel socket' : `${sockets.count} jewel sockets`;
-
-  return `${count} · ${sockets.only === null ? 'any jewel but a unique' : `${sockets.only.join(', ')} only`}`;
-}
-
 export function ItemPanel({ source, pick, input, instance, tooltip, error, iconUrl, onHide }: ItemPanelProps) {
   if (pick.item === null) {
     return (
@@ -95,7 +85,6 @@ export function ItemPanel({ source, pick, input, instance, tooltip, error, iconU
       <DetailHead badges={[pick.rarity === 'normal' ? item.rarity : pick.rarity, item.gearCategory ?? 'not gear']} title={pick.item} onHide={onHide}>
         {item.classLabel && <p className="gem-key">{item.classLabel}</p>}
         {item.inventoryType !== null && <p className="item-facts">{itemFacts(item)}</p>}
-        {item.jewelSockets !== null && <p className="item-facts">{jewelFacts(item.jewelSockets)}</p>}
         {item.internalName !== null && item.internalName !== pick.item && <p className="item-facts">In the game's data: {item.internalName}</p>}
       </DetailHead>
       <StageTabs

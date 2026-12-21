@@ -507,14 +507,6 @@ describe('Items sheet', () => {
     expect(host.querySelector('.item-sockets select')?.textContent).toContain('Socket 1: empty');
   });
 
-  it("states a unique's own jewel sockets, and what they take", async () => {
-    const files = { ...served(), ...jewelSheetFiles() };
-    const facts = async (item: string) => (await open(`&item=${encodeURIComponent(item)}`, files)).querySelector('.detail .item-facts')?.textContent ?? null;
-
-    expect(await facts('Tabula Rasa')).toBe('6 jewel sockets · any jewel but a unique');
-    expect(await facts("Safrin's Resolve")).toBe('1 jewel socket · Ruby only');
-  });
-
   it("names a unique the game renamed by its name in the game's data too, and finds it by that name", async () => {
     const files = { ...served(), ...jewelSheetFiles() };
     const host = await open(`&item=${encodeURIComponent("Safrin's Resolve")}`, files);

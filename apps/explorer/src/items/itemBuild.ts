@@ -52,7 +52,7 @@ export function itemInstanceOf(source: ItemSource, pick: ItemsPick, runes: RuneD
     return null;
   }
 
-  const data = { items: source.items, augments: runes ?? {} };
+  const data = { items: source.items, augments: runes ?? {}, mods: source.mods };
   const made = withQuality(data, newItem(data, pick.item!, pick.rarity), pick.quality);
 
   return runes === null ? made : withJewels(data, withAugments(data, made, pick.sockets), pick.jewels.map((base) => (base === null ? null : jewelOf(base))));
@@ -65,7 +65,7 @@ export function socketOptions(source: ItemSource, runes: RuneData, item: ItemIns
 
 /** The jewels that go in the item's jewel socket at `index` by item-core's `jewelProblem` (the game's rules), by base, in items.json's order. */
 export function jewelOptions(source: ItemSource, runes: RuneData, item: ItemInstance, index: number): string[] {
-  return Object.keys(source.items).filter((base) => jewelProblem({ items: source.items, augments: runes }, item, index, jewelOf(base)) === null);
+  return Object.keys(source.items).filter((base) => jewelProblem({ items: source.items, augments: runes, mods: source.mods }, item, index, jewelOf(base)) === null);
 }
 
 /** The picked mods the data has: a key from an older extract, or a typo in the URL, is left out. */
