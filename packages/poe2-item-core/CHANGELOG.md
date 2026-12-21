@@ -10,20 +10,33 @@ follow [Semantic Versioning](https://semver.org/).
 
 - Jewel sockets (#73): `ItemInstance.jewels`, each empty or holding a jewel
   (itself an item), beside the augment sockets. `jewelSocketLimit` counts a
-  unique's own (item-extractor's `jewelSockets`: Tabula Rasa's six) and those
-  an augment makes (`jewelSocketsMade`); `jewelProblem` says why a jewel does
-  not go in a socket (`not-jewel`, `unique`, `only` for a ring that takes
-  Rubies alone); `socketJewel`, `unsocketJewel`, `withJewels` and
-  `withJewelSockets` change them; `newUnique` makes a unique on a base with its
-  jewel sockets. A unique's own jewel sockets take the place of its augment
-  sockets: `socketLimit` is `0` for Tabula Rasa.
+  unique's own (its definition's `jewelSockets`: Tabula Rasa's six) and those
+  an augment makes (`jewelSocketsMade`); `jewelsTaken` gives the jewels an
+  item's mods let in ("You can only Socket Ruby Jewels in this item");
+  `jewelProblem` says why a jewel does not go in a socket (`not-jewel`,
+  `unique`, `only`); `socketJewel`, `unsocketJewel`, `withJewels` and
+  `withJewelSockets` change them. A unique's own jewel sockets take the place
+  of its augment sockets: `socketLimit` is `0` for Tabula Rasa.
 - Cadigan's Epiphany: `socket` with an augment that makes jewel sockets
   (`effectStats`, `dummy_display_stat_rune_create_jewel_socket`) destroys every
   augment socket of the item, a socket-bound augment's too, makes the jewel
   sockets and keeps the augment as `ItemInstance.socketsDestroyedBy`;
   `socketLimit` is `0` for such an item.
-- Types `CoreJewelSockets` and `JewelProblem`; `CoreBase.jewelSockets` and
-  `CoreAugment.effectStats`, both optional.
+- Uniques from the definitions an app supplies (#76), `data.uniques`
+  (`UniqueDefinition`: base, sockets, jewel sockets, mod lines with range
+  overrides or text, choices whose options may change the base and the art).
+  `newUnique(data, unique, picks?)` makes one at the options picked (kept as
+  `ItemInstance.picks`), its mods at the top of their ranges;
+  `checkUniqueDefinitions` reports what does not fit the data, throwing
+  nothing; `uniqueModProblems` checks an item's mods against its definition;
+  `uniqueDefinition`, `resolvePicks`. `socketLimit` reads a unique's
+  definition's `sockets`.
+- `ItemCoreData` and `SocketData` take `mods` and `uniques`, `LimitData`
+  `uniques`, all optional. Types `JewelProblem`, `UniqueDefinition`,
+  `UniqueModLine`, `UniqueChoice`, `UniqueOption`, `UniquePicks`,
+  `UniqueDefinitionIssue`, `UniqueModIssue` and their problems;
+  `CoreAugment.effectStats`, `CoreBase.rarity` and `CoreBase.variants`, all
+  optional.
 
 ## [0.1.1] - 2026-12-17
 

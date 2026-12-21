@@ -3,17 +3,21 @@
  * it goes in a socket, and what an item's tooltip reads of them.
  */
 
-import { qualityLimit, socketLimit } from './limits.js';
+import { qualityLimit } from './limits.js';
 import { jewelSocketLimit, jewelSocketsMade, withJewelSockets } from './jewels.js';
 import { own } from './own.js';
 import { augmentSlots } from './slots.js';
 import type { LimitData } from './limits.js';
-import type { CoreAugment, CoreBase, ItemInstance, ItemRarity, SocketProblem } from './types.js';
+import type { CoreAugment, CoreBase, CoreMod, ItemInstance, ItemRarity, SocketProblem, UniqueDefinition } from './types.js';
 
 /** The data the functions read: the bases and the augments by name, any shape that has what item-core reads. */
 export interface SocketData<A extends CoreAugment = CoreAugment> {
   items: Readonly<Record<string, CoreBase>>;
   augments: Readonly<Record<string, A>>;
+  /** mod-extractor's mods: what an item's mods say of its sockets and the jewels it takes. */
+  mods?: Readonly<Record<string, CoreMod>>;
+  /** The uniques' definitions an app supplies: a unique's sockets and jewel sockets. */
+  uniques?: readonly UniqueDefinition[];
 }
 
 /** The item class flag of rings, amulets and belts, which an augment goes in only where it says so. */
@@ -22,17 +26,6 @@ const JEWELLERY = 'JEWELLERY';
 /** A new item of a base, its sockets as many as the base rolls at most, all empty. */
 export function newItem(data: SocketData, base: string, rarity: ItemRarity = 'normal'): ItemInstance {
   return { base, rarity, sockets: Array.from({ length: own(data.items, base)?.maxSockets ?? 0 }, () => null) };
-}
-
-/**
- * A new unique on a base: its sockets as many as it may have ({@link socketLimit}: the base's, none beside jewel sockets
- * of its own), and its own jewel sockets (Tabula Rasa's six), all empty. item-extractor has no base for a unique, so the
- * caller says which it is on.
- */
-export function newUnique(data: SocketData, base: string, unique: string): ItemInstance {
-  const made: ItemInstance = { base, rarity: 'unique', unique, sockets: [] };
-
-  return withJewelSockets(withSockets(made, socketLimit(data, made)), jewelSocketLimit(data, made));
 }
 
 /**

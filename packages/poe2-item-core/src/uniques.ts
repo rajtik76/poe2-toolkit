@@ -1,0 +1,246 @@
+/**
+ * A unique from the definition an app supplies (its base, its mods, its sockets, the choices it offers): the item made
+ * at the options picked, the definitions checked against the game's data, and an item's values against its definition.
+ */
+
+import { definitionBase, lineActive, resolvePicks, uniqueDefinition } from './definitions.js';
+import { jewelSocketLimit, withJewelSockets } from './jewels.js';
+import { socketLimit } from './limits.js';
+import { own } from './own.js';
+import { withSockets } from './sockets.js';
+import type { SocketData } from './sockets.js';
+import type { CoreMod, ItemInstance, ItemMod, UniqueDefinition, UniqueModLine, UniquePicks } from './types.js';
+
+/** Why a definition does not fit the data. */
+export type UniqueDefinitionProblem =
+  /** item-extractor has no unique of that key: a name the list does not give (an internal name, a typo). */
+  | 'unknown-unique'
+  /** Another definition of the same unique came before. */
+  | 'duplicate'
+  /** The definition's base, or an option's, is not in item-extractor's data. */
+  | 'unknown-base'
+  /** A line names a mod mod-extractor's data does not have. */
+  | 'unknown-mod'
+  /** A line's `rolls` count other than the mod's rolls. */
+  | 'roll-count'
+  /** A line has neither an `id` nor a `text`, or both. */
+  | 'empty-line'
+  /** A choice has no option. */
+  | 'no-options'
+  /** A line's `when` names a choice the definition does not offer, or an option the choice does not have. */
+  | 'unknown-choice'
+  /** An option's `variant` is not an index of the unique's art variants. */
+  | 'unknown-variant';
+
+/** A problem of a definition: which unique, what, and the detail that names it. */
+export interface UniqueDefinitionIssue {
+  unique: string;
+  problem: UniqueDefinitionProblem;
+  detail: string;
+}
+
+/** Why a mod of a unique item does not fit its definition. */
+export type UniqueModProblem =
+  /** The item names no unique, or the data has no definition of it. */
+  | 'no-definition'
+  /** The item has a mod the definition does not give at its options. */
+  | 'not-in-definition'
+  /** A value is outside the line's range (its `rolls`, else the mod's). */
+  | 'out-of-range'
+  /** The definition gives a mod at the item's options the item does not have. */
+  | 'missing'
+  /** The item's `picks` name a choice the definition does not offer, or an option it does not have. */
+  | 'unknown-pick';
+
+/** A problem of a unique item's mod: the mod by its id (none for `no-definition`), what, and which value. */
+export interface UniqueModIssue {
+  mod: string | null;
+  problem: UniqueModProblem;
+  /** The roll whose value is out of range. */
+  roll?: number;
+  /** What is wrong with the picks, for `unknown-pick`. */
+  detail?: string;
+}
+
+/** Each roll's `[min, max]` for a line: its own `rolls`, else the mod's. */
+function rangesOf(line: UniqueModLine, mod: CoreMod): readonly (readonly [number, number])[] {
+  return line.rolls ?? mod.rolls.map((roll) => [roll.min, roll.max] as const);
+}
+
+/** The definition's mod lines of one kind at the options picked, each with its mod (text lines left out). */
+function activeMods(data: SocketData, lines: readonly UniqueModLine[], picked: UniquePicks): { line: UniqueModLine; id: string; mod: CoreMod }[] {
+  return lines.flatMap((line) => {
+    const mod = line.id === undefined ? undefined : own(data.mods, line.id);
+
+    return mod !== undefined && lineActive(line, picked) ? [{ line, id: line.id!, mod }] : [];
+  });
+}
+
+/** The lines as the item's mods: each at the top of its range, as a base implicit counts without a value. */
+function topMods(data: SocketData, lines: readonly UniqueModLine[], picked: UniquePicks): ItemMod[] {
+  return activeMods(data, lines, picked).map(({ line, id, mod }) => ({ id, values: rangesOf(line, mod).map(([, max]) => max) }));
+}
+
+/**
+ * A new unique from its definition (`data.uniques`) at the options picked (each choice its first option where `picks`
+ * names none): on the base the options put it on, its implicits and explicits at the top of their ranges (a line's
+ * `text` is the tooltip's, not a mod), its sockets as many as it may have ({@link socketLimit}: the definition's) and its
+ * jewel sockets, all empty, and the options picked as `picks`.
+ * @throws When the data has no definition of it, `picks` names a choice or an option it does not offer, or a line names a
+ * mod the data does not have ({@link checkUniqueDefinitions} says so before).
+ */
+export function newUnique(data: SocketData, unique: string, picks: UniquePicks = {}): ItemInstance {
+  const definition = uniqueDefinition(data, unique);
+
+  if (definition === undefined) {
+    throw new Error(`no definition of ${unique}`);
+  }
+
+  const picked = resolvePicks(definition, picks);
+  const unknown = [...(definition.implicits ?? []), ...definition.explicits].find((line) => line.id !== undefined && own(data.mods, line.id) === undefined);
+
+  if (unknown !== undefined) {
+    throw new Error(`${unique} names a mod the data does not have: ${unknown.id}`);
+  }
+
+  const implicits = topMods(data, definition.implicits ?? [], picked);
+  const explicits = topMods(data, definition.explicits, picked);
+  const made: ItemInstance = {
+    base: definitionBase(definition, picked),
+    rarity: 'unique',
+    unique,
+    sockets: [],
+    ...(Object.keys(picked).length > 0 && { picks: picked }),
+    ...(implicits.length > 0 && { implicits }),
+    ...(explicits.length > 0 && { explicits }),
+  };
+
+  return withJewelSockets(withSockets(made, socketLimit(data, made)), jewelSocketLimit(data, made));
+}
+
+/** The problems of one definition's lines. */
+function lineIssues(data: SocketData, definition: UniqueDefinition, lines: readonly UniqueModLine[]): UniqueDefinitionIssue[] {
+  const issue = (problem: UniqueDefinitionProblem, detail: string): UniqueDefinitionIssue => ({ unique: definition.unique, problem, detail });
+  const choices = definition.choices ?? [];
+
+  return lines.flatMap((line): UniqueDefinitionIssue[] => {
+    if ((line.id === undefined) === (line.text === undefined)) {
+      return [issue('empty-line', JSON.stringify(line))];
+    }
+
+    const when = Object.entries(line.when ?? {}).flatMap(([choice, options]) => {
+      const offered = choices.find(({ id }) => id === choice);
+      const missing = offered === undefined ? options : options.filter((option) => !offered.options.some(({ id }) => id === option));
+
+      return offered === undefined || missing.length > 0 ? [issue('unknown-choice', `${choice}: ${missing.join(', ')}`)] : [];
+    });
+
+    if (line.id === undefined) {
+      return when;
+    }
+
+    const mod = own(data.mods, line.id);
+
+    if (mod === undefined) {
+      return [issue('unknown-mod', line.id), ...when];
+    }
+
+    return line.rolls !== undefined && line.rolls.length !== mod.rolls.length
+      ? [issue('roll-count', `${line.id}: ${line.rolls.length} for ${mod.rolls.length}`), ...when]
+      : when;
+  });
+}
+
+/**
+ * What does not fit the data in the definitions (`data.uniques` where none are given), each problem reported, none
+ * thrown: a unique item-extractor does not have under that key (`uniqueList`'s name), a second definition of one, a base
+ * or a mod the data does not have, a line's ranges for another count of rolls, a line with neither an id nor a text, a
+ * choice with no option, a `when` naming a choice or an option there is not, an art variant the unique does not have.
+ * Empty when every definition fits.
+ */
+export function checkUniqueDefinitions(data: SocketData, definitions: readonly UniqueDefinition[] = data.uniques ?? []): UniqueDefinitionIssue[] {
+  const seen = new Set<string>();
+
+  return definitions.flatMap((definition) => {
+    const issue = (problem: UniqueDefinitionProblem, detail: string): UniqueDefinitionIssue => ({ unique: definition.unique, problem, detail });
+    const entry = own(data.items, definition.unique);
+    const issues: UniqueDefinitionIssue[] = [];
+
+    if (entry?.rarity !== 'unique') {
+      issues.push(issue('unknown-unique', definition.unique));
+    }
+
+    if (seen.has(definition.unique)) {
+      issues.push(issue('duplicate', definition.unique));
+    }
+
+    seen.add(definition.unique);
+
+    const options = (definition.choices ?? []).flatMap((choice) => {
+      if (choice.options.length === 0) {
+        issues.push(issue('no-options', choice.id));
+      }
+
+      return choice.options;
+    });
+    const bases = [definition.base, ...options.flatMap((option) => (option.base === undefined ? [] : [option.base]))];
+
+    issues.push(...bases.filter((base) => own(data.items, base) === undefined).map((base) => issue('unknown-base', base)));
+    issues.push(
+      ...options
+        .filter((option) => option.variant !== undefined && !(option.variant >= 0 && option.variant < (entry?.variants?.length ?? 0)))
+        .map((option) => issue('unknown-variant', `${option.id}: ${option.variant}`)),
+    );
+
+    return [...issues, ...lineIssues(data, definition, [...(definition.implicits ?? []), ...definition.explicits])];
+  });
+}
+
+/**
+ * What does not fit its definition in a unique item's mods, at the options it was picked with (`picks`, each choice its
+ * first option where they name none, as {@link newUnique} picks; `unknown-pick` for a choice or an option there is not): a mod the
+ * definition does not give there, a value outside its line's range (the line's `rolls`, else the mod's), a mod the
+ * definition gives that the item lacks. `no-definition` for an item that names no unique or one with no definition.
+ * Empty when the item fits.
+ */
+export function uniqueModProblems(data: SocketData, item: ItemInstance): UniqueModIssue[] {
+  const definition = item.unique === undefined ? undefined : uniqueDefinition(data, item.unique);
+
+  if (definition === undefined) {
+    return [{ mod: null, problem: 'no-definition' }];
+  }
+
+  // The options as newUnique picks them, each choice its first where the item names none (one read back without picks).
+  let picked: UniquePicks;
+
+  try {
+    picked = resolvePicks(definition, item.picks);
+  } catch (error) {
+    return [{ mod: null, problem: 'unknown-pick', detail: (error as Error).message }];
+  }
+
+  return (
+    [
+      [definition.implicits ?? [], item.implicits ?? []],
+      [definition.explicits, item.explicits ?? []],
+    ] as const
+  ).flatMap(([lines, mods]) => {
+    const active = activeMods(data, lines, picked);
+    const extra = mods.flatMap((mod): UniqueModIssue[] => {
+      const line = active.find(({ id }) => id === mod.id);
+
+      if (line === undefined) {
+        return [{ mod: mod.id, problem: 'not-in-definition' }];
+      }
+
+      return rangesOf(line.line, line.mod).flatMap(([min, max], roll): UniqueModIssue[] => {
+        const value = mod.values[roll];
+
+        return value !== undefined && (value < min || value > max) ? [{ mod: mod.id, problem: 'out-of-range', roll }] : [];
+      });
+    });
+    const missing = active.filter(({ id }) => !mods.some((mod) => mod.id === id)).map(({ id }): UniqueModIssue => ({ mod: id, problem: 'missing' }));
+
+    return [...extra, ...missing];
+  });
+}

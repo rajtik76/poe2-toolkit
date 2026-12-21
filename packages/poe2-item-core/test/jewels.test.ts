@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import {
   jewelProblem,
   jewelSocketLimit,
+  jewelsTaken,
   jewelSocketsMade,
   newItem,
   newUnique,
@@ -36,7 +37,7 @@ const augment = (slots: Record<string, string[]>, extra: Partial<CoreAugment> = 
   ...extra,
 });
 
-const unique = (count: number, only: string[] | null = null): CoreBase => base(null, null, null, { maxQuality: null, jewelSockets: { count, only } });
+const unique = (): CoreBase => base(null, null, null, { maxQuality: null, rarity: 'unique' });
 
 const DATA: ItemCoreData = {
   items: {
@@ -48,10 +49,22 @@ const DATA: ItemCoreData = {
     Emerald: base('Jewel', null, 0),
     'Time-Lost Ruby': base('Jewel', null, 0),
     'Iron Rune': base('SoulCore', null, 0),
-    'Tabula Rasa': unique(6),
-    "Safrin's Resolve": unique(1, ['Ruby']),
-    "Kaom's Heart": base(null, null, null, { maxQuality: null, jewelSockets: null }),
+    'Tabula Rasa': unique(),
+    "Safrin's Resolve": unique(),
+    "Kaom's Heart": unique(),
   },
+  // "You can only Socket 1 Ruby Jewel in this item", and a mod of another stat.
+  mods: {
+    UniqueLoreweaveSekhemasResolveRuby1: { rolls: [{ stat: 'local_can_socket_x_ruby_jewels_exclude_disallowed_types', min: 1, max: 1 }] },
+    NoRuby: { rolls: [{ stat: 'local_can_socket_x_ruby_jewels_exclude_disallowed_types', min: 0, max: 0 }] },
+    Life: { rolls: [{ stat: 'base_maximum_life', min: 10, max: 20 }] },
+  },
+  // The uniques' definitions an app supplies.
+  uniques: [
+    { unique: 'Tabula Rasa', base: 'Garment', jewelSockets: 6, explicits: [] },
+    { unique: "Safrin's Resolve", base: 'Iron Ring', jewelSockets: 1, explicits: [{ id: 'UniqueLoreweaveSekhemasResolveRuby1' }, { id: 'Life' }] },
+    { unique: "Kaom's Heart", base: 'Vaal Cuirass', explicits: [] },
+  ],
   augments: {
     // Cadigan's Epiphany as rune-extractor gives it: one jewel socket on gloves, socket-bound.
     "Cadigan's Epiphany": augment(
@@ -73,7 +86,7 @@ const DATA: ItemCoreData = {
 };
 
 const rare = (jewelBase: string): ItemInstance => ({ base: jewelBase, rarity: 'rare', sockets: [] });
-const tabula = (): ItemInstance => newUnique(DATA, 'Garment', 'Tabula Rasa');
+const tabula = (): ItemInstance => newUnique(DATA, 'Tabula Rasa');
 
 describe('newUnique', () => {
   it('makes a unique on its base with its own jewel sockets, all empty, in place of the augment sockets', () => {
@@ -84,12 +97,15 @@ describe('newUnique', () => {
       sockets: [],
       jewels: [null, null, null, null, null, null],
     });
-    expect(socketLimit(DATA, { ...tabula(), corrupted: true })).toBe(0);
+    // Corrupted, on a base that takes a socket past its limit: still none.
+    const garment = { ...DATA, items: { ...DATA.items, Garment: base('Body Armour', ['ARMOUR'], 2, { socketCap: 4 }) } };
+
+    expect(socketLimit(garment, { ...tabula(), corrupted: true, exceptional: true })).toBe(0);
   });
 
-  it('gives a unique without jewel sockets none, and one the data lacks none', () => {
-    expect(newUnique(DATA, 'Vaal Cuirass', "Kaom's Heart")).toEqual({ base: 'Vaal Cuirass', rarity: 'unique', unique: "Kaom's Heart", sockets: [null, null] });
-    expect(newUnique(DATA, 'Vaal Cuirass', 'No Such Unique').jewels).toBeUndefined();
+  it('gives a unique without jewel sockets its base\'s sockets and none, and a unique without a definition none', () => {
+    expect(newUnique(DATA, "Kaom's Heart")).toEqual({ base: 'Vaal Cuirass', rarity: 'unique', unique: "Kaom's Heart", sockets: [null, null] });
+    expect(jewelSocketLimit(DATA, { base: 'Vaal Cuirass', rarity: 'unique', unique: 'No Such Unique', sockets: [] })).toBe(0);
   });
 });
 
@@ -97,7 +113,7 @@ describe('jewelSocketLimit', () => {
   it("counts a unique's own jewel sockets, whatever its corruption", () => {
     expect(jewelSocketLimit(DATA, tabula())).toBe(6);
     expect(jewelSocketLimit(DATA, { ...tabula(), corrupted: true })).toBe(6);
-    expect(jewelSocketLimit(DATA, newUnique(DATA, 'Iron Ring', "Safrin's Resolve"))).toBe(1);
+    expect(jewelSocketLimit(DATA, newUnique(DATA, "Safrin's Resolve"))).toBe(1);
   });
 
   it('counts none on a base, and none for a destroying augment or a base the data lacks', () => {
@@ -144,11 +160,10 @@ describe('jewelProblem', () => {
   });
 
   it('says why a jewel does not go in', () => {
-    const fire = newUnique(DATA, 'Iron Ring', "Safrin's Resolve");
+    const fire = newUnique(DATA, "Safrin's Resolve");
 
     expect(jewelProblem(DATA, tabula(), 0, rare('No Such Jewel'))).toBe('unknown');
     expect(jewelProblem(DATA, { ...tabula(), base: 'No Such Base' }, 0, rare('Ruby'))).toBe('unknown');
-    expect(jewelProblem(DATA, { ...tabula(), unique: 'No Such Unique' }, 0, rare('Ruby'))).toBe('unknown');
     expect(jewelProblem(DATA, tabula(), 6, rare('Ruby'))).toBe('no-socket');
     expect(jewelProblem(DATA, tabula(), -1, rare('Ruby'))).toBe('no-socket');
     expect(jewelProblem(DATA, tabula(), 0.5, rare('Ruby'))).toBe('no-socket');
@@ -158,6 +173,30 @@ describe('jewelProblem', () => {
     expect(jewelProblem(DATA, fire, 0, rare('Emerald'))).toBe('only');
     expect(jewelProblem(DATA, fire, 0, rare('Time-Lost Ruby'))).toBe('only');
     expect(jewelProblem(DATA, fire, 0, rare('Ruby'))).toBeNull();
+  });
+
+  it("takes the jewels the item's own mods name, at a value above 0, whatever the item is", () => {
+    const ring = { ...newItem(DATA, 'Iron Ring', 'rare'), jewels: [null] };
+
+    expect(jewelsTaken(DATA, newUnique(DATA, "Safrin's Resolve"))).toEqual(['Ruby']);
+    expect(jewelsTaken(DATA, { ...ring, explicits: [{ id: 'UniqueLoreweaveSekhemasResolveRuby1', values: [1] }] })).toEqual(['Ruby']);
+    // At 0, a stat of another kind, a mod the data lacks, no mods data: no word on it.
+    expect(jewelsTaken(DATA, { ...ring, explicits: [{ id: 'NoRuby', values: [0] }, { id: 'Life', values: [12] }, { id: 'Gone', values: [] }] })).toBeNull();
+    expect(jewelsTaken(DATA, { ...ring, base: 'No Such Base' })).toBeNull();
+    expect(jewelsTaken({ items: DATA.items, augments: DATA.augments }, ring)).toBeNull();
+  });
+
+  it('throws for an item with mods and no mods data, and for a stat naming a jewel no base is', () => {
+    const ring = { ...newItem(DATA, 'Iron Ring', 'rare'), jewels: [null] };
+    const sapphire = { ...DATA, mods: { Only: { rolls: [{ stat: 'local_can_socket_x_sapphire_jewels_exclude_disallowed_types', min: 1, max: 1 }] } } };
+
+    expect(() => jewelsTaken({ items: DATA.items, augments: DATA.augments }, newUnique(DATA, "Safrin's Resolve"))).toThrow(
+      "Safrin's Resolve has mods, and the data has none to read which jewels they let in: give data.mods",
+    );
+    expect(() => jewelsTaken({ items: DATA.items, augments: DATA.augments }, { ...ring, explicits: [{ id: 'Life', values: [12] }] })).toThrow('Iron Ring has mods');
+    expect(() => jewelsTaken(sapphire, { ...ring, explicits: [{ id: 'Only', values: [1] }] })).toThrow(
+      'Iron Ring can only socket sapphire jewels, which no jewel base of the data is',
+    );
   });
 });
 
@@ -191,7 +230,7 @@ describe('withJewelSockets and withJewels', () => {
   });
 
   it('puts the jewels of a list in by socket, those that do not go in left out', () => {
-    const fire = newUnique(DATA, 'Iron Ring', "Safrin's Resolve");
+    const fire = newUnique(DATA, "Safrin's Resolve");
 
     expect(withJewels(DATA, tabula(), [rare('Ruby'), null, { base: 'Ruby', rarity: 'unique', sockets: [] }, rare('Emerald')]).jewels).toEqual([
       rare('Ruby'),

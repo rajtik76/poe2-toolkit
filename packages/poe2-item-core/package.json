@@ -41,6 +41,7 @@
   "devDependencies": {
     "@poe2-toolkit/ggpk": "^1.12.0",
     "@poe2-toolkit/item-extractor": "^1.5.0",
+    "@poe2-toolkit/mod-extractor": "^1.7.0",
     "@poe2-toolkit/rune-extractor": "^1.6.0",
     "@poe2-toolkit/tooltip-core": "^0.8.0",
     "@types/node": "^22.0.0",

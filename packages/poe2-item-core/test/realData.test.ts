@@ -7,11 +7,75 @@ import { fileURLToPath } from 'node:url';
 import { createCdnSource } from '@poe2-toolkit/ggpk';
 import { buildItems } from '@poe2-toolkit/item-extractor';
 import type { ItemData } from '@poe2-toolkit/item-extractor';
+import { buildMods } from '@poe2-toolkit/mod-extractor';
+import type { ModData } from '@poe2-toolkit/mod-extractor';
 import { buildRunes } from '@poe2-toolkit/rune-extractor';
 import type { RuneData } from '@poe2-toolkit/rune-extractor';
 import { beforeAll, describe, expect, it } from 'vitest';
 
-import { augmentSlots, jewelProblem, newItem, newUnique, socket, socketedAugments, socketJewel, socketLimit, socketProblem } from '../src/index';
+import {
+  augmentSlots,
+  checkUniqueDefinitions,
+  jewelProblem,
+  newItem,
+  newUnique,
+  socket,
+  socketedAugments,
+  socketJewel,
+  socketLimit,
+  socketProblem,
+  uniqueModProblems,
+} from '../src/index';
+import type { UniqueDefinition } from '../src/index';
+
+/**
+ * Uniques as an app supplies them, from Path of Building's `src/Export/Uniques/*.lua`: Atziri's Splendour (two choices,
+ * six sockets), Grand Spectrum (a base per option), Tabula Rasa and Safrin's Resolve (jewel sockets), and a range
+ * override and a text line of their own.
+ */
+const UNIQUES: UniqueDefinition[] = [
+  {
+    unique: "Atziri's Splendour",
+    base: 'Sacrificial Regalia',
+    sockets: 6,
+    explicits: [
+      { id: 'UniqueOnlySocketSoulCores1' },
+      { id: 'UniqueLocalNoAttributeRequirements1' },
+      { id: 'UniqueAtziriSplendourArmour1', when: { defence: ['armour'] } },
+      { id: 'UniqueAtziriSplendourEnergyShield1', when: { defence: ['energyShield'] } },
+      { id: 'UniqueAllResistances27', rolls: [[15, 20]] },
+      { id: 'UniqueLocalSoulCoreAlsoGainBenefitsFromHelmet1', when: { slot: ['helmet'] } },
+      { id: 'UniqueLocalSoulCoreAlsoGainBenefitsFromGloves1', when: { slot: ['gloves'] } },
+      { text: 'Has a line no mod of the data has' },
+    ],
+    choices: [
+      { id: 'slot', label: 'Soul cores count as', options: [{ id: 'helmet', label: 'Helmet' }, { id: 'gloves', label: 'Gloves' }] },
+      { id: 'defence', label: 'Defence', options: [{ id: 'armour', label: 'Armour' }, { id: 'energyShield', label: 'Energy Shield' }] },
+    ],
+  },
+  {
+    unique: 'Grand Spectrum',
+    base: 'Ruby',
+    explicits: [
+      { id: 'UniqueMaximumLifePerStackableJewel1', when: { jewel: ['ruby'] } },
+      { id: 'UniqueMaximumSpiritPerStackableJewel1', when: { jewel: ['emerald'] } },
+      { id: 'UniqueAllResistancePerStackableJewel1', when: { jewel: ['sapphire'] } },
+    ],
+    choices: [
+      {
+        id: 'jewel',
+        label: 'Jewel',
+        options: [
+          { id: 'ruby', label: 'Ruby', base: 'Ruby', variant: 0 },
+          { id: 'emerald', label: 'Emerald', base: 'Emerald', variant: 1 },
+          { id: 'sapphire', label: 'Sapphire', base: 'Sapphire', variant: 2 },
+        ],
+      },
+    ],
+  },
+  { unique: 'Tabula Rasa', base: 'Garment', jewelSockets: 6, explicits: [] },
+  { unique: "Safrin's Resolve", base: 'Ruby Ring', jewelSockets: 1, explicits: [{ id: 'UniqueLoreweaveSekhemasResolveRuby1' }] },
+];
 
 const REPO_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 const EXTRACT = process.env.POE2_GGPK_EXTRACT ?? join(REPO_ROOT, '.ggpk-extract');
@@ -22,13 +86,13 @@ function available(): boolean {
 }
 
 describe.skipIf(!available())('item-core on the real data', () => {
-  let data: { items: ItemData; augments: RuneData };
+  let data: { items: ItemData; augments: RuneData; mods: ModData; uniques: UniqueDefinition[] };
 
   beforeAll(async () => {
     const { patch } = JSON.parse(readFileSync(join(EXTRACT, 'config.json'), 'utf8')) as { patch: string };
     const source = await createCdnSource({ patch, tablesDir: TABLES_DIR, cacheDir: join(EXTRACT, '.cache') });
 
-    data = { items: await buildItems(source), augments: await buildRunes(source) };
+    data = { items: await buildItems(source), augments: await buildRunes(source), mods: await buildMods(source), uniques: UNIQUES };
   });
 
   it("puts a rune's slots on the items the game puts them on", () => {
@@ -66,8 +130,10 @@ describe.skipIf(!available())('item-core on the real data', () => {
 
   it("gives Tabula Rasa six jewel sockets and Safrin's Resolve one for a Ruby, Cadigan's Epiphany gloves one", () => {
     const jewel = (base: string) => ({ base, rarity: 'rare' as const, sockets: [] });
-    const tabula = newUnique(data, 'Garment', 'Tabula Rasa');
-    const safrin = newUnique(data, 'Iron Ring', "Safrin's Resolve");
+    const tabula = newUnique(data, 'Tabula Rasa');
+
+    expect(checkUniqueDefinitions(data)).toEqual([]);
+    const safrin = newUnique(data, "Safrin's Resolve");
     const gloves = socket(data, newItem(data, 'Stocky Mitts', 'rare'), 0, "Cadigan's Epiphany");
 
     expect(tabula.jewels).toHaveLength(6);
@@ -77,5 +143,33 @@ describe.skipIf(!available())('item-core on the real data', () => {
     expect(jewelProblem(data, safrin, 0, jewel('Ruby'))).toBeNull();
     expect(gloves).toMatchObject({ sockets: [], socketsDestroyedBy: "Cadigan's Epiphany", jewels: [null] });
     expect(socketLimit(data, gloves)).toBe(0);
+  });
+
+  it("makes Atziri's Splendour at its two choices, with its six sockets, its range override and none of its text", () => {
+    const armour = newUnique(data, "Atziri's Splendour");
+    const shield = newUnique(data, "Atziri's Splendour", { slot: 'gloves', defence: 'energyShield' });
+
+    expect(armour).toMatchObject({ base: 'Sacrificial Regalia', picks: { slot: 'helmet', defence: 'armour' }, sockets: [null, null, null, null, null, null] });
+    expect(armour.explicits!.map(({ id }) => id)).toEqual([
+      'UniqueOnlySocketSoulCores1',
+      'UniqueLocalNoAttributeRequirements1',
+      'UniqueAtziriSplendourArmour1',
+      'UniqueAllResistances27',
+      'UniqueLocalSoulCoreAlsoGainBenefitsFromHelmet1',
+    ]);
+    expect(armour.explicits!.find(({ id }) => id === 'UniqueAllResistances27')?.values).toEqual([20]);
+    expect(shield.explicits!.map(({ id }) => id)).toContain('UniqueAtziriSplendourEnergyShield1');
+    expect(uniqueModProblems(data, armour)).toEqual([]);
+    // 12% all resistances: below the override's 15, within the mod's own 10 to 20.
+    expect(uniqueModProblems(data, { ...armour, explicits: armour.explicits!.map((mod) => (mod.id === 'UniqueAllResistances27' ? { ...mod, values: [12] } : mod)) })).toEqual([
+      { mod: 'UniqueAllResistances27', problem: 'out-of-range', roll: 0 },
+    ]);
+  });
+
+  it('puts Grand Spectrum on the jewel its option picks', () => {
+    expect(newUnique(data, 'Grand Spectrum', { jewel: 'emerald' })).toMatchObject({
+      base: 'Emerald',
+      explicits: [{ id: 'UniqueMaximumSpiritPerStackableJewel1', values: [2, 1] }],
+    });
   });
 });

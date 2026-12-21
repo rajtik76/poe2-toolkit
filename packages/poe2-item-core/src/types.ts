@@ -33,18 +33,10 @@ export interface CoreBase {
   height?: number | null;
   /** The base's implicit mods by mod id, counted where an item lists no value for them. */
   implicits?: readonly string[];
-  /**
-   * The jewel sockets a unique has of its own (item-extractor's `jewelSockets`, on the unique's entry): Tabula Rasa's
-   * six. `null` or missing for none.
-   */
-  jewelSockets?: CoreJewelSockets | null;
-}
-
-/** The jewel sockets a unique has of its own, as item-extractor gives them. */
-export interface CoreJewelSockets {
-  count: number;
-  /** The jewels they take, by base name (`Ruby`); `null` for any jewel that is not unique. */
-  only: readonly string[] | null;
+  /** `unique` on a unique's entry (item-extractor's `rarity`): what a definition's `unique` must name. */
+  rarity?: string;
+  /** A unique's art variants (item-extractor's `variants`), which an option of its definition picks by index. */
+  variants?: readonly unknown[] | null;
 }
 
 /** A mod as mod-extractor gives it under its id: the stat of each roll, in order, and its range. */
@@ -86,7 +78,62 @@ export interface CoreAugment {
 export interface ItemCoreData {
   items: Readonly<Record<string, CoreBase>>;
   augments: Readonly<Record<string, CoreAugment>>;
+  /** mod-extractor's mods: what an item's mods add or set (sockets, quality, the jewels it takes). */
+  mods?: Readonly<Record<string, CoreMod>>;
+  /** The uniques' definitions an app supplies, each under the key item-extractor's `uniqueList` gives. */
+  uniques?: readonly UniqueDefinition[];
 }
+
+/**
+ * What the game's data lacks of one unique, as an app supplies it (from Path of Building, a trade site): its base, its
+ * mods by mod-extractor's id, its sockets and the choices it offers. The toolkit ships none.
+ */
+export interface UniqueDefinition {
+  /** The unique's key: its name in item-extractor's data and `uniqueList` (the name the game shows). */
+  unique: string;
+  /** item-extractor's key of its base. */
+  base: string;
+  /** How many augment sockets it has; its base's at most without. */
+  sockets?: number;
+  /** How many jewel sockets it has (Tabula Rasa's six), in place of its augment sockets unless `sockets` says. */
+  jewelSockets?: number;
+  implicits?: readonly UniqueModLine[];
+  explicits: readonly UniqueModLine[];
+  /** The choices the unique offers, each picking one of its options (Atziri's Splendour: its slot, its defence). */
+  choices?: readonly UniqueChoice[];
+}
+
+/** A line of a unique: one of mod-extractor's mods, or a text no mod of the data has. */
+export interface UniqueModLine {
+  /** mod-extractor's id. */
+  id?: string;
+  /** A line no mod of the data has: shown, never summed. */
+  text?: string;
+  /** Ranges other than the mod's own, one `[min, max]` per roll (Path of Building's `[40,80]`). */
+  rolls?: readonly (readonly [number, number])[];
+  /** Only with these options picked: a choice's id to the ids of its options that bring the line. */
+  when?: Readonly<Record<string, readonly string[]>>;
+}
+
+/** A choice a unique offers: Grand Spectrum's jewel, Atziri's Splendour's defence. */
+export interface UniqueChoice {
+  id: string;
+  label: string;
+  options: readonly UniqueOption[];
+}
+
+/** One option of a choice. */
+export interface UniqueOption {
+  id: string;
+  label: string;
+  /** The base it puts the unique on, in place of the definition's (Grand Spectrum's Emerald). */
+  base?: string;
+  /** Its art: an index into item-extractor's `variants` of the unique. */
+  variant?: number;
+}
+
+/** The options picked: a choice's id to the id of its option. */
+export type UniquePicks = Readonly<Record<string, string>>;
 
 /** A mod on the item: mod-extractor's key and one value per roll. */
 export interface ItemMod {
@@ -126,6 +173,8 @@ export interface ItemInstance {
    * none.
    */
   jewels?: readonly (ItemInstance | null)[];
+  /** A unique's options, as picked for it by `newUnique` (each choice of its definition to one of its options). */
+  picks?: UniquePicks;
   /**
    * The augment that destroyed the item's augment sockets to make jewel sockets (Cadigan's Epiphany, by its name): the
    * item has no augment socket since, and the jewel sockets the augment makes. Missing on any other item.

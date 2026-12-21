@@ -3,6 +3,8 @@
  * augment makes when it destroys the item's augment sockets), and which jewel goes in which.
  */
 
+import { uniqueDefinition } from './definitions.js';
+import { statValues } from './limits.js';
 import { own } from './own.js';
 import { augmentSlots } from './slots.js';
 import type { SocketData } from './sockets.js';
@@ -13,6 +15,9 @@ const CREATE_JEWEL_SOCKET = 'dummy_display_stat_rune_create_jewel_socket';
 
 /** The item class of jewels. */
 const JEWEL = 'Jewel';
+
+/** "You can only Socket {0} Ruby Jewel in this item": the jewel by its base's name, lower case. */
+const ONLY_JEWEL = /^local_can_socket_x_([a-z]+)_jewels_exclude_disallowed_types$/;
 
 /**
  * The jewel sockets an augment makes on a base when it goes in, destroying the base's augment sockets: Cadigan's
@@ -29,17 +34,17 @@ export function jewelSocketsMade(base: CoreBase, augment: CoreAugment): number {
 }
 
 /**
- * The most jewel sockets the item may have: its unique's own (item-extractor's `jewelSockets`: Tabula Rasa's six) and
+ * The most jewel sockets the item may have: its unique's own (its definition's `jewelSockets`: Tabula Rasa's six) and
  * those the augment that destroyed its augment sockets made (`socketsDestroyedBy`: Cadigan's Epiphany's one on gloves).
- * Corruption leaves them as they are. `0` for an item without, and for a base or a unique the data lacks.
+ * Corruption leaves them as they are. `0` for an item without, a base the data lacks and a unique without a definition.
  */
 export function jewelSocketLimit(data: SocketData, item: ItemInstance): number {
   const base = own(data.items, item.base);
-  const unique = item.unique === undefined ? undefined : own(data.items, item.unique);
+  const definition = item.unique === undefined ? undefined : uniqueDefinition(data, item.unique);
   const destroyer = item.socketsDestroyedBy === undefined ? undefined : own(data.augments, item.socketsDestroyedBy);
   const made = base !== undefined && destroyer !== undefined ? jewelSocketsMade(base, destroyer) : 0;
 
-  return (unique?.jewelSockets?.count ?? 0) + made;
+  return (definition?.jewelSockets ?? 0) + made;
 }
 
 /** The item with `count` jewel sockets: the first ones kept with what they hold, the new ones empty; none for `0`. */
@@ -53,16 +58,56 @@ export function withJewelSockets(item: ItemInstance, count: number): ItemInstanc
 }
 
 /**
+ * The jewels the item takes, by base name, where its mods say ("You can only Socket Ruby Jewels in this item":
+ * `local_can_socket_x_ruby_jewels_exclude_disallowed_types`, Safrin's Resolve's); `null` where they say nothing. The
+ * stat names a jewel base by its name (`ruby`: `Ruby`), so a Time-Lost Ruby is not one.
+ * @throws When the item has mods and `data.mods` is not given, and when a stat names a jewel no base of the data is.
+ */
+export function jewelsTaken(data: SocketData, item: ItemInstance): string[] | null {
+  const base = own(data.items, item.base);
+  const named = base === undefined ? [] : onlyStats(data, item, base);
+
+  if (named.length === 0) {
+    return null;
+  }
+
+  const jewels = Object.keys(data.items).filter((name) => data.items[name]!.itemClass === JEWEL);
+
+  return named.map((word) => {
+    const jewel = jewels.find((name) => name.toLowerCase() === word);
+
+    if (jewel === undefined) {
+      throw new Error(`${item.unique ?? item.base} can only socket ${word} jewels, which no jewel base of the data is`);
+    }
+
+    return jewel;
+  });
+}
+
+/** The jewels the item's own "You can only Socket ... Jewels" stats name, lower case, each once, at a value above 0. */
+function onlyStats(data: SocketData, item: ItemInstance, base: CoreBase): string[] {
+  const ids = [...(item.implicits ?? []), ...(item.explicits ?? [])].map((mod) => mod.id).concat(base.implicits ?? []);
+
+  if (ids.length > 0 && data.mods === undefined) {
+    throw new Error(`${item.unique ?? item.base} has mods, and the data has none to read which jewels they let in: give data.mods`);
+  }
+
+  const stats = ids.flatMap((id) => (own(data.mods, id)?.rolls ?? []).map((roll) => roll.stat));
+  const words = [...new Set(stats.flatMap((stat) => ONLY_JEWEL.exec(stat)?.[1] ?? []))];
+
+  return words.filter((word) => statValues(data, item, base, `local_can_socket_x_${word}_jewels_exclude_disallowed_types`).some((value) => value > 0));
+}
+
+/**
  * Why the jewel does not go in the item's jewel socket at `index`, or `null` when it does: the socket is there, the jewel
  * is one (its base's class `Jewel`: a Ruby, a Time-Lost Ruby), not a unique, and of the jewels the item takes where its
- * unique says which ("You can only Socket Ruby Jewels in this item").
+ * mods say which ({@link jewelsTaken}).
  */
 export function jewelProblem(data: SocketData, item: ItemInstance, index: number, jewel: ItemInstance): JewelProblem | null {
   const base = own(data.items, item.base);
-  const unique = item.unique === undefined ? undefined : own(data.items, item.unique);
   const jewelBase = own(data.items, jewel.base);
 
-  if (base === undefined || jewelBase === undefined || (item.unique !== undefined && unique === undefined)) {
+  if (base === undefined || jewelBase === undefined) {
     return 'unknown';
   }
 
@@ -78,7 +123,7 @@ export function jewelProblem(data: SocketData, item: ItemInstance, index: number
     return 'unique';
   }
 
-  const only = unique?.jewelSockets?.only ?? null;
+  const only = jewelsTaken(data, item);
 
   if (only !== null && !only.includes(jewel.base)) {
     return 'only';

@@ -175,19 +175,31 @@ socket holds a jewel, which is itself an item: its base a jewel's (`Ruby`,
 ```ts
 import { readFileSync } from 'node:fs';
 import { jewelProblem, newItem, newUnique, socket, socketJewel, socketLimit } from '@poe2-toolkit/item-core';
+import type { UniqueDefinition } from '@poe2-toolkit/item-core';
 
 const read = (path: string) => JSON.parse(readFileSync(path, 'utf8'));
-const data = { items: read('./public/items/items.json'), augments: read('./public/runes/runes.json') };
 
-// Tabula Rasa on its base: its own six jewel sockets, all empty, and no augment socket beside them.
-let tabula = newUnique(data, 'Garment', 'Tabula Rasa');
+// The two uniques as the app defines them (see "Uniques" below).
+const uniques: UniqueDefinition[] = [
+  { unique: 'Tabula Rasa', base: 'Garment', jewelSockets: 6, explicits: [] },
+  { unique: "Safrin's Resolve", base: 'Ruby Ring', jewelSockets: 1, explicits: [{ id: 'UniqueLoreweaveSekhemasResolveRuby1' }] },
+];
+const data = {
+  items: read('./public/items/items.json'),
+  augments: read('./public/runes/runes.json'),
+  mods: read('./public/mods/mods.json'),
+  uniques,
+};
+
+// Tabula Rasa: its own six jewel sockets, all empty, and no augment socket beside them.
+let tabula = newUnique(data, 'Tabula Rasa');
 console.log(tabula.jewels?.length); // 6
 
 const ruby = { base: 'Ruby', rarity: 'rare' as const, sockets: [] };
 tabula = socketJewel(data, tabula, 0, ruby);
 
-// A ring that takes Rubies alone.
-const ring = newUnique(data, 'Iron Ring', "Safrin's Resolve");
+// A ring that takes Rubies alone: its mod says so.
+const ring = newUnique(data, "Safrin's Resolve");
 console.log(jewelProblem(data, ring, 0, { ...ruby, base: 'Emerald' })); // 'only'
 
 // Cadigan's Epiphany destroys the augment sockets of gloves to make a jewel socket.
@@ -197,8 +209,8 @@ console.log(gloves.sockets, gloves.jewels, socketLimit(data, gloves)); // [] [nu
 
 How many jewel sockets an item may have is `jewelSocketLimit(data, item)`:
 
-- its unique's own, item-extractor's `jewelSockets` on the unique's entry
-  (`item.unique`): 6 on Tabula Rasa, 1 on Safrin's Resolve;
+- its unique's own, its definition's `jewelSockets` (`data.uniques`, below):
+  6 on Tabula Rasa, 1 on Safrin's Resolve;
 - plus those the augment in `socketsDestroyedBy` makes on the base, by its
   effect's `dummy_display_stat_rune_create_jewel_socket` stat in a slot that
   applies to it: 1 for Cadigan's Epiphany on gloves (`jewelSocketsMade(base,
@@ -207,11 +219,10 @@ How many jewel sockets an item may have is `jewelSocketLimit(data, item)`:
 Corruption leaves them as they are. A unique's own jewel sockets take the place
 of its augment sockets: Tabula Rasa shows six jewel sockets and no other (the
 trade site's copies, corrupted ones too; Path of Building's `Sockets: J J J J J
-J`), so `socketLimit` is `0` for such a unique. `newUnique(data, base, unique)`
-makes a unique on a base with the sockets it may have and its jewel sockets,
-all empty, and `withJewelSockets(item,
-count)` sets how many an item has, the first kept with what they hold, as
-`withSockets` does for augment sockets.
+J`), so `socketLimit` is `0` for such a unique unless its definition gives
+`sockets`. `newUnique` makes a unique with its jewel sockets, all empty, and
+`withJewelSockets(item, count)` sets how many an item has, the first kept with
+what they hold, as `withSockets` does for augment sockets.
 
 **Cadigan's Epiphany.** `socket` with an augment that makes jewel sockets
 (rune-extractor's `effectStats`) does what the game does: the item's augment
@@ -225,14 +236,19 @@ socket, or `null` when it does:
 
 | Problem | Why |
 |---|---|
-| `unknown` | the data has no such base (the item's or the jewel's) or unique |
+| `unknown` | the data has no such base, the item's or the jewel's |
 | `no-socket` | the item has no jewel socket at that index |
 | `not-jewel` | the jewel's base is not of the class `Jewel` |
 | `unique` | the jewel is a unique: a jewel socket on an item takes none |
-| `only` | the item's unique takes other jewels ("You can only Socket Ruby Jewels in this item", item-extractor's `only`); a Time-Lost Ruby is not a Ruby there |
+| `only` | the item's mods name other jewels (`jewelsTaken`) |
 
-Any other jewel goes in, Time-Lost ones too: the game's data says no more, and
-Path of Building lets in every jewel that is not unique.
+Which jewels an item takes is `jewelsTaken(data, item)`, from its mods:
+"You can only Socket Ruby Jewels in this item" is
+`local_can_socket_x_ruby_jewels_exclude_disallowed_types`, the stat naming the
+jewel's base (`ruby`: `Ruby`, so a Time-Lost Ruby is not one); `null` where the
+item's mods say nothing. It reads `data.mods`, and throws for an item with mods
+when they are not given, and for a stat naming a jewel no base of the data is. Any other jewel goes in, Time-Lost ones too: the game's
+data says no more, and Path of Building lets in every jewel that is not unique.
 
 `socketJewel(data, item, index, jewel)` puts it in, in place of what was there,
 and throws, saying why, where it does not go. `unsocketJewel(item, index)`
@@ -242,6 +258,88 @@ link or a store.
 
 What a socketed jewel does to the character is not item-core's: its mods are
 the jewel's, as on the passive tree.
+
+## Uniques
+
+The game's data has no unique's base, mods or sockets: they are the server's.
+An app gets them elsewhere (Path of Building's `src/Export/Uniques/*.lua` lists
+each unique's mods by mod-extractor's id) and gives them as definitions,
+`data.uniques`, each under the unique's key of item-extractor's `uniqueList`
+(the name the game shows). item-core ships none.
+
+```ts
+import { readFileSync } from 'node:fs';
+import { checkUniqueDefinitions, newUnique, uniqueModProblems } from '@poe2-toolkit/item-core';
+import type { UniqueDefinition } from '@poe2-toolkit/item-core';
+
+const read = (path: string) => JSON.parse(readFileSync(path, 'utf8'));
+
+// Atziri's Splendour: six sockets, two choices (the slot its soul cores count as, its defence), a range of its own.
+const splendour: UniqueDefinition = {
+  unique: "Atziri's Splendour",
+  base: 'Sacrificial Regalia',
+  sockets: 6,
+  explicits: [
+    { id: 'UniqueOnlySocketSoulCores1' },
+    { id: 'UniqueAtziriSplendourArmour1', when: { defence: ['armour'] } },
+    { id: 'UniqueAtziriSplendourEnergyShield1', when: { defence: ['energyShield'] } },
+    { id: 'UniqueAllResistances27', rolls: [[15, 20]] },
+    { id: 'UniqueLocalSoulCoreAlsoGainBenefitsFromHelmet1', when: { slot: ['helmet'] } },
+    { id: 'UniqueLocalSoulCoreAlsoGainBenefitsFromGloves1', when: { slot: ['gloves'] } },
+  ],
+  choices: [
+    { id: 'slot', label: 'Soul cores count as', options: [{ id: 'helmet', label: 'Helmet' }, { id: 'gloves', label: 'Gloves' }] },
+    { id: 'defence', label: 'Defence', options: [{ id: 'armour', label: 'Armour' }, { id: 'energyShield', label: 'Energy Shield' }] },
+  ],
+};
+const data = { items: read('./public/items/items.json'), augments: read('./public/runes/runes.json'), mods: read('./public/mods/mods.json'), uniques: [splendour] };
+
+console.log(checkUniqueDefinitions(data)); // []: every definition fits the data
+
+const item = newUnique(data, "Atziri's Splendour", { defence: 'energyShield' });
+console.log(item.base, item.sockets.length, item.picks); // Sacrificial Regalia 6 { slot: 'helmet', defence: 'energyShield' }
+console.log(item.explicits?.map((mod) => `${mod.id} ${mod.values.join('/')}`));
+// [ 'UniqueOnlySocketSoulCores1 1', 'UniqueAtziriSplendourEnergyShield1 300', 'UniqueAllResistances27 20',
+//   'UniqueLocalSoulCoreAlsoGainBenefitsFromHelmet1 1' ]
+
+const rolled = { ...item, explicits: item.explicits!.map((mod) => (mod.id === 'UniqueAllResistances27' ? { ...mod, values: [12] } : mod)) };
+console.log(uniqueModProblems(data, rolled)); // [ { mod: 'UniqueAllResistances27', problem: 'out-of-range', roll: 0 } ]
+```
+
+A definition (`UniqueDefinition`) has the unique's key, its `base`
+(item-extractor's), its `sockets` and `jewelSockets` where it has them, and its
+`implicits` and `explicits`, each a line (`UniqueModLine`): a mod by its `id`,
+with `rolls` where its ranges are not the mod's own (Path of Building's
+`[40,80]`), or a `text` no mod of the data has, which a tooltip shows and
+nothing sums. A line with `when` comes only with those options picked. Its
+`choices` (`UniqueChoice`) each offer options (`UniqueOption`); an option may
+put the unique on another `base` (Grand Spectrum on a Ruby, an Emerald or a
+Sapphire) and pick its art (`variant`, an index into item-extractor's
+`variants`). Path of Building's variants, alt variants and groups map onto
+choices; old versions of a unique (its `{version}`) are not part of one.
+
+- `newUnique(data, unique, picks?)` makes the unique at the options picked,
+  each choice its first option where `picks` names none: on the base they put
+  it on, its implicits and explicits at the top of their ranges, its sockets
+  (`socketLimit`: the definition's `sockets`, else its base's) and jewel
+  sockets, all empty, the options kept as `picks`. It throws for a unique
+  without a definition, an option it does not offer and a mod the data lacks.
+- `checkUniqueDefinitions(data, definitions?)` reports what does not fit the
+  data, throwing nothing: a key `uniqueList` does not give (`unknown-unique`:
+  an internal name such as Kingsguard, which is The Biting Gale), a second
+  definition of one (`duplicate`), an unknown base or mod, ranges for another
+  count of rolls (`roll-count`), a line with neither an id nor a text or both
+  (`empty-line`), a choice without options, a `when` naming a choice or an
+  option there is not, an art variant the unique lacks.
+- `uniqueModProblems(data, item)` checks a unique item's mods against its
+  definition at its `picks`: a mod it does not give (`not-in-definition`), a
+  value outside its line's range (`out-of-range`), a mod it gives the item
+  lacks (`missing`); `no-definition` for an item without one. An item without
+  `picks` (read back from a link) is read at the options `newUnique` picks,
+  each choice its first; `unknown-pick` for a choice or an option the
+  definition does not have.
+- `uniqueDefinition(data, unique)` finds a definition, `resolvePicks(definition,
+  picks)` the option of each choice.
 
 ## What it reads of the data
 
@@ -253,9 +351,10 @@ them so. `CoreBase` needs `itemClass`, `classFlags`, `maxSockets` and `maxQualit
 `width`, `height` and `implicits` where they are there; a mod (`CoreMod`,
 mod-extractor's `Mod`) needs its `rolls`; `CoreAugment` needs `slotClasses`, `slotFlags`,
 `limit` (with `id` and `shared`), `socketBound` and the three
-`canSocketIn...` (rune-extractor 1.6 on). The jewel sockets read a unique's
-`jewelSockets` (`CoreJewelSockets`, item-extractor 1.7 on; none without it), a
-jewel's `itemClass`, and an augment's `effectStats` where it is there.
+`canSocketIn...` (rune-extractor 1.6 on). The jewel sockets read a jewel's
+`itemClass`, an augment's `effectStats` where it is there, and the item's mods
+(`data.mods`). The uniques read the definitions (`data.uniques`), a unique
+entry's `rarity` and `variants` (item-extractor's) and the mods' `rolls`.
 
 ## License
 
