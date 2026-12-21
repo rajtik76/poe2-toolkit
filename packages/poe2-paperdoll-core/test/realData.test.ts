@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { createCdnSource } from '@poe2-toolkit/ggpk';
-import { newItem, socket } from '@poe2-toolkit/item-core';
+import { newItem, newUnique, socket, socketJewel } from '@poe2-toolkit/item-core';
 import { buildItems } from '@poe2-toolkit/item-extractor';
 import { buildMods } from '@poe2-toolkit/mod-extractor';
 import { buildPaperdoll } from '@poe2-toolkit/paperdoll-extractor';
@@ -44,6 +44,26 @@ describe.skipIf(!available())('paperdoll-core on the real data', () => {
     expect(slot.item?.sockets.map((each) => [each.x + each.width / 2, each.y + each.height / 2, each.art])).toEqual([
       [445, 350, 'Art/2DArt/UIImages/InGame/RuneSocketFilled'],
       [523, 350, data.augments['Desert Rune']!.socketArtShown],
+    ]);
+  });
+
+  it('draws Tabula Rasa with its six jewel sockets in a block of two by three, each jewel its fill', () => {
+    const jewel = (base: string) => ({ base, rarity: 'rare' as const, sockets: [] });
+    let tabula = newUnique(core, 'Garment', 'Tabula Rasa');
+
+    tabula = socketJewel(core, socketJewel(core, tabula, 0, jewel('Ruby')), 3, jewel('Diamond'));
+    const slot = buildScene(data, { BodyArmour1: tabula }).slots.find((each) => each.id === 'BodyArmour1')!;
+    const fill = (name: string) => `Art/2DArt/UIImages/InGame/JewelSocketFilled${name}`;
+
+    expect(slot.item?.image).toBe(data.items['Tabula Rasa']!.icon);
+    expect(slot.item?.sockets).toEqual([]);
+    expect(slot.item?.jewelSockets.map((each) => [each.x + each.width / 2, each.y + each.height / 2, each.art])).toEqual([
+      [445, 272, fill('Red')],
+      [523, 272, null],
+      [445, 350, null],
+      [523, 350, fill('Diamond')],
+      [445, 428, null],
+      [523, 428, null],
     ]);
   });
 

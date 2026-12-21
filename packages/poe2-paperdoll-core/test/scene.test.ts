@@ -152,6 +152,38 @@ describe('buildScene', () => {
     expect(centres(4)).toEqual([...centres(3), [139, 272]]);
   });
 
+  it("draws an item's jewel sockets two to a row, row by row, each jewel's fill over the ring", () => {
+    const withJewels: PaperdollCoreData = {
+      ...DATA,
+      layout: { ...LAYOUT, jewelSockets: { ring: 'JewelRing', width: 60, height: 60, fills: { Ruby: 'Red', Emerald: 'Green' } } },
+    };
+    const jewel = (name: string): ItemInstance => item(name);
+    const tabula = item('Bow', [], { jewels: [jewel('Ruby'), null, jewel('Emerald'), jewel('Time-Lost Ruby'), null, null] });
+    const shown = slotOf(buildScene(withJewels, { Weapon1: tabula }).slots, 'Weapon1').item!;
+
+    // Six: a block of two by three, a cell apart, centred on the bow's (178, 233), not winding.
+    expect(shown.jewelSockets.map(({ x, y, width, height }) => [x + width / 2, y + height / 2, width])).toEqual([
+      [139, 155, 60],
+      [217, 155, 60],
+      [139, 233, 60],
+      [217, 233, 60],
+      [139, 311, 60],
+      [217, 311, 60],
+    ]);
+    // A jewel without a known fill, and an empty socket, show the ring alone.
+    expect(shown.jewelSockets.map((socket) => [socket.ring, socket.jewel?.base ?? null, socket.art])).toEqual([
+      ['JewelRing', 'Ruby', 'Red'],
+      ['JewelRing', null, null],
+      ['JewelRing', 'Emerald', 'Green'],
+      ['JewelRing', 'Time-Lost Ruby', null],
+      ['JewelRing', null, null],
+      ['JewelRing', null, null],
+    ]);
+    expect(slotOf(buildScene(withJewels, { Weapon1: item('Bow') }).slots, 'Weapon1').item!.jewelSockets).toEqual([]);
+    // Without the jewel sockets' art (older paperdoll-extractor data), none drawn.
+    expect(slotOf(buildScene(DATA, { Weapon1: tabula }).slots, 'Weapon1').item!.jewelSockets).toEqual([]);
+  });
+
   it('draws an augment the data does not have as its ring alone', () => {
     const hat = slotOf(buildScene(DATA, { Helm1: item('Iron Hat', ['Nothing']) }).slots, 'Helm1').item!;
 

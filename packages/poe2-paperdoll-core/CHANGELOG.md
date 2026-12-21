@@ -4,6 +4,17 @@ All notable changes to `@poe2-toolkit/paperdoll-core` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `SceneItem.jewelSockets` (#73): an item's jewel sockets (item-core's
+  `jewels`) over its art, two to a row, row by row, placed as its sockets are:
+  each the jewel socket's ring, the jewel in it and its fill
+  (paperdoll-extractor's `jewelSockets`). Tabula Rasa's six make a block of
+  two by three. `DollLayout.jewelSockets` is optional: without it none are
+  drawn. New exported types: `DollLayoutJewelSockets`, `SceneJewelSocket`.
+
 ## [0.1.2] - 2026-12-18
 
 ### Fixed

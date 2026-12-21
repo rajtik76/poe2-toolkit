@@ -31,7 +31,7 @@ Node 22+ or any bundler. ESM only. TypeScript types are included.
 
 ```ts
 import { readFileSync } from 'node:fs';
-import { newItem, socket } from '@poe2-toolkit/item-core';
+import { newItem, newUnique, socket, socketJewel } from '@poe2-toolkit/item-core';
 import { buildScene } from '@poe2-toolkit/paperdoll-core';
 
 const read = (path: string) => JSON.parse(readFileSync(path, 'utf8'));
@@ -58,6 +58,14 @@ console.log(body.sockets.map((each) => [each.x, each.y, each.augment, each.art])
 // [ [ 414, 319, 'Iron Rune', 'Art/2DArt/UIImages/InGame/RuneSocketFilled' ],
 //   [ 492, 319, 'Lesser Desert Rune', 'Art/2DArt/UIImages/InGame/RuneSocketFilled' ] ]
 console.log(scene.slots.filter((slot) => slot.locked).map((slot) => slot.id)); // [ 'Charm3' ]
+
+// Tabula Rasa with a Ruby in its first jewel socket: six jewel sockets in a block of two by three.
+const tabula = socketJewel(data, newUnique(data, 'Garment', 'Tabula Rasa'), 0, { base: 'Ruby', rarity: 'rare', sockets: [] });
+const robe = buildScene(data, { BodyArmour1: tabula }).slots.find((slot) => slot.id === 'BodyArmour1')!.item!;
+
+console.log(robe.jewelSockets.map((each) => [each.x, each.y, each.art]));
+// [ [ 414, 241, 'Art/2DArt/UIImages/InGame/JewelSocketFilledRed' ], [ 492, 241, null ],
+//   [ 414, 319, null ], [ 492, 319, null ], [ 414, 397, null ], [ 492, 397, null ] ]
 ```
 
 ## The scene
@@ -95,7 +103,13 @@ beside a two-handed weapon (`OffHandRule`, below).
   `null`, and the `art` drawn over the ring, the augment's `socketArtShown`
   (rune-extractor: what the game shows, its kind's where no table names its
   own), `null` for an empty socket or an augment whose art is not known (the
-  four Carved idols): the ring alone.
+  four Carved idols): the ring alone. Its **`jewelSockets`** (item-core's
+  `jewels`: Tabula Rasa's six) sit on the art as the sockets do, two to a
+  row, row by row, each with the jewel socket's `ring`, the `jewel` in it (an
+  item) or `null`, and the `art` over the ring, the jewel's fill
+  (paperdoll-extractor's `jewelSockets.fills` by its base), `null` for an empty
+  socket or a jewel whose fill is not known. None without paperdoll-extractor's
+  `jewelSockets` (its data before 0.2).
   **`frame`** is the slot's own frame, drawn under the item where the panel's
   art has none (the third ring's), else `null`.
   **`locked`** is the art over a charm slot the belt does not open, and
@@ -175,7 +189,7 @@ at the top of its range. No belt opens none. The scene counts the item in
 ## What it reads of the data
 
 `PaperdollCoreData` is `{ layout, items, augments, mods }`: paperdoll-extractor's
-`PaperdollData`, item-extractor's items (`itemClass`, `inventoryType`,
+`PaperdollData` (`jewelSockets` read where it is there), item-extractor's items (`itemClass`, `inventoryType`,
 `classFlags`, `twoHanded`, `width`, `height`, `icon`, `implicits`), rune-extractor's
 augments (`socketArtShown`) and mod-extractor's mods (`rolls`), each by its name or
 key. The shapes are spelled out in the package (`DollLayout`, `DollItem`,

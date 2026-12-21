@@ -70,6 +70,16 @@ export interface DollLayoutSockets {
   offset: { x: number; y: number };
 }
 
+/** How an item's jewel sockets are drawn: they sit on its art as its sockets do, each the ring, a jewel's fill over it. */
+export interface DollLayoutJewelSockets {
+  /** The empty jewel socket, drawn first: a UIImages sprite name. */
+  ring: string;
+  width: number;
+  height: number;
+  /** What a jewel shows over the ring, a UIImages sprite name, by the jewel's base (`Ruby`). */
+  fills: Readonly<Record<string, string>>;
+}
+
 /** paperdoll-extractor's data: the panel. */
 export interface DollLayout {
   width: number;
@@ -83,6 +93,8 @@ export interface DollLayout {
   weaponSetTabs: readonly DollLayoutTab[];
   otherSetSlots: readonly DollLayoutOtherSetSlot[];
   sockets: DollLayoutSockets;
+  /** The jewel sockets' art (paperdoll-extractor 0.2 on); without it an item's jewel sockets are not drawn. */
+  jewelSockets?: DollLayoutJewelSockets;
 }
 
 /** A base or a unique, as item-extractor gives it under its name. */
@@ -149,12 +161,24 @@ export interface SceneSocket extends DollBox {
   art: string | null;
 }
 
+/** A jewel socket on an item's art. */
+export interface SceneJewelSocket extends DollBox {
+  /** The empty jewel socket, drawn first: a UIImages sprite name. */
+  ring: string;
+  /** The jewel in it, an item, or `null` for an empty socket. */
+  jewel: ItemInstance | null;
+  /** What the jewel shows over the ring, or `null`: an empty socket, or a jewel whose fill is not known (a Time-Lost one). */
+  art: string | null;
+}
+
 /** An item drawn on the panel: its art's box, its sockets over it. */
 export interface SceneItem extends DollBox {
   item: ItemInstance;
   /** Its art, a DDS path (item-extractor's `icon`, a unique's own), or `null` for an item without art. */
   image: string | null;
   sockets: SceneSocket[];
+  /** Its jewel sockets (Tabula Rasa's six), two to a row, row by row. */
+  jewelSockets: SceneJewelSocket[];
 }
 
 /** A slot as drawn. */

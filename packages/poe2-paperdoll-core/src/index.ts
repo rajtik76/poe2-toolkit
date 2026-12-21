@@ -1,4 +1,4 @@
-/** `@poe2-toolkit/paperdoll-core`: the paper doll as a scene any view draws, the items in their slots, their sockets over their art. No DOM. */
+/** `@poe2-toolkit/paperdoll-core`: the paper doll as a scene any view draws, the items in their slots, their sockets and jewel sockets over their art. No DOM. */
 
 export type {
   DollArt,
@@ -6,6 +6,7 @@ export type {
   DollBox,
   DollItem,
   DollLayout,
+  DollLayoutJewelSockets,
   DollLayoutOtherSetSlot,
   DollLayoutSlot,
   DollLayoutSockets,
@@ -16,6 +17,7 @@ export type {
   PaperdollCoreData,
   PaperdollScene,
   SceneItem,
+  SceneJewelSocket,
   SceneOptions,
   SceneOtherSetSlot,
   SceneSlot,

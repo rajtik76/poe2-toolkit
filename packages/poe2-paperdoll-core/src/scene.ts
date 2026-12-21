@@ -15,6 +15,7 @@ import type {
   PaperdollCoreData,
   PaperdollScene,
   SceneItem,
+  SceneJewelSocket,
   SceneOptions,
   SceneOtherSetSlot,
   SceneSlot,
@@ -170,33 +171,58 @@ function centred(frame: DollBox, width: number, height: number): DollBox {
 const SOCKETS_PER_ROW = 2;
 
 /**
+ * The boxes of `count` sockets of `size` over the art, two to a row, the block centred on the art (paperdoll-extractor's
+ * `sockets`: a cell apart, its centre `offset` from the art's). `winding` turns every other row round, as the game draws
+ * augment sockets (the third under the second, the fourth under the first).
+ */
+function socketBoxes(data: PaperdollCoreData, art: DollBox, scale: number, count: number, size: { width: number; height: number }, winding: boolean): DollBox[] {
+  const { offset } = data.layout.sockets;
+  const [width, height, pitch] = [size.width * scale, size.height * scale, data.layout.sockets.pitch * scale];
+  const middle = { column: (Math.min(count, SOCKETS_PER_ROW) - 1) / 2, row: (Math.ceil(count / SOCKETS_PER_ROW) - 1) / 2 };
+  const centre = { x: art.x + art.width / 2 + offset.x * scale, y: art.y + art.height / 2 + offset.y * scale };
+
+  return Array.from({ length: count }, (_, index) => {
+    const row = Math.floor(index / SOCKETS_PER_ROW);
+    const along = index % SOCKETS_PER_ROW;
+    const column = winding && row % 2 === 1 ? SOCKETS_PER_ROW - 1 - along : along;
+
+    return { x: centre.x + (column - middle.column) * pitch - width / 2, y: centre.y + (row - middle.row) * pitch - height / 2, width, height };
+  });
+}
+
+/**
  * The item's sockets over its art, as the game draws them: two to a row, the rows winding (the third under the
  * second, the fourth under the first), the block centred on the art.
  */
 function sockets(data: PaperdollCoreData, art: DollBox, item: ItemInstance, scale: number): SceneSocket[] {
-  const { ring, offset } = data.layout.sockets;
-  const [width, height, pitch] = [data.layout.sockets.width * scale, data.layout.sockets.height * scale, data.layout.sockets.pitch * scale];
-  const middle = {
-    column: (Math.min(item.sockets.length, SOCKETS_PER_ROW) - 1) / 2,
-    row: (Math.ceil(item.sockets.length / SOCKETS_PER_ROW) - 1) / 2,
-  };
-  const centre = { x: art.x + art.width / 2 + offset.x * scale, y: art.y + art.height / 2 + offset.y * scale };
+  const { ring } = data.layout.sockets;
 
-  return item.sockets.map((augment, index) => {
+  return socketBoxes(data, art, scale, item.sockets.length, data.layout.sockets, true).map((box, index) => {
+    // A socket of the item's.
+    const augment = item.sockets[index]!;
     const known = augment !== null && Object.hasOwn(data.augments, augment) ? data.augments[augment] : undefined;
-    const row = Math.floor(index / SOCKETS_PER_ROW);
-    const along = index % SOCKETS_PER_ROW;
-    const column = row % 2 === 0 ? along : SOCKETS_PER_ROW - 1 - along;
 
-    return {
-      x: centre.x + (column - middle.column) * pitch - width / 2,
-      y: centre.y + (row - middle.row) * pitch - height / 2,
-      width,
-      height,
-      ring,
-      augment,
-      art: known?.socketArtShown ?? null,
-    };
+    return { ...box, ring, augment, art: known?.socketArtShown ?? null };
+  });
+}
+
+/**
+ * The item's jewel sockets over its art (Tabula Rasa's six in a block of 2 x 3), two to a row, row by row, as its
+ * sockets sit; each the jewel socket's ring, the fill of the jewel it holds over it. None without the jewel sockets' art.
+ */
+function jewelSockets(data: PaperdollCoreData, art: DollBox, item: ItemInstance, scale: number): SceneJewelSocket[] {
+  const layout = data.layout.jewelSockets;
+  const jewels = item.jewels ?? [];
+
+  if (layout === undefined) {
+    return [];
+  }
+
+  return socketBoxes(data, art, scale, jewels.length, layout, false).map((box, index) => {
+    // A jewel socket of the item's.
+    const jewel = jewels[index]!;
+
+    return { ...box, ring: layout.ring, jewel, art: jewel === null ? null : (own(layout.fills, jewel.base) ?? null) };
   });
 }
 
@@ -208,7 +234,7 @@ function placed(data: PaperdollCoreData, resolved: Resolved, item: ItemInstance,
   const scale = Math.min(1, frame.width / width, frame.height / height);
   const art = centred(frame, width * scale, height * scale);
 
-  return { item, image: resolved.image, ...art, sockets: sockets(data, art, item, scale) };
+  return { item, image: resolved.image, ...art, sockets: sockets(data, art, item, scale), jewelSockets: jewelSockets(data, art, item, scale) };
 }
 
 /** A set's main hand weapon, where its slot takes it: what its off hand sits beside. */
@@ -244,7 +270,7 @@ function besideMainHand(
 
   const blocked = off.item !== undefined && off.resolved !== null && !allowedBeside(main.resolved.base, off.resolved.base, off.item, rules);
   const slotBlocked = !leavesOffHand(main.resolved.base, rules);
-  const ghost = off.item === undefined && slotBlocked ? { ...placed(data, main.resolved, main.item, frame), sockets: [] } : null;
+  const ghost = off.item === undefined && slotBlocked ? { ...placed(data, main.resolved, main.item, frame), sockets: [], jewelSockets: [] } : null;
 
   return { blocked, slotBlocked, ghost };
 }
