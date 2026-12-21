@@ -458,12 +458,14 @@ The inputs are spelled out in this package's own types (`TooltipItem`,
 
 `itemInstanceInput(data, item)` gives the item input of an item as
 [`@poe2-toolkit/item-core`](../poe2-item-core) holds it (`ItemInstance`): its
-base by `name` and `item` (a unique by its base, its own name as `title`, its
-own flavour text), its rarity, quality and corruption, the base's implicits at
-the values the item rolled (`implicits`; one without a value at its whole
-range), its explicits, and the augments in its sockets with the slots of
-theirs that apply to it (item-core's `socketedAugments`). `null` for a base
-or a unique the data does not have. Spread it to add what the item does not
+base by `name` and `item` (the row of the base's name it names, its
+`baseVariant`, in place of the base: a Shrine Sceptre that grants Purity of
+Ice; a unique by its base, its own name as `title`, its own flavour text), its
+rarity, quality and corruption, the base's implicits at the values the item
+rolled (`implicits`; one without a value at its whole range), its explicits,
+and the augments in its sockets with the slots of theirs that apply to it
+(item-core's `socketedAugments`). `null` for a base, a row of it or a unique
+the data does not have. Spread it to add what the item does not
 hold: the item level, the advanced view, the character.
 
 A unique from a definition an app supplies (item-core's `data.uniques`, given

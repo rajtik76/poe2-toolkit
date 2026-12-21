@@ -5,6 +5,7 @@
  */
 
 import { pickStatDescriptions, statIndexOf } from '@poe2-toolkit/ggpk/stat-descriptions';
+import { itemBase } from '@poe2-toolkit/item-core';
 import type { ItemInstance } from '@poe2-toolkit/item-core';
 
 import type { ItemInstanceData } from './instanceInput.js';
@@ -20,7 +21,7 @@ function pick<T>(record: Readonly<Record<string, T>>, keys: Iterable<string>): R
  *
  * - `items`: each item's base and its unique;
  * - `augments`: the augments in their sockets;
- * - `mods`: the base's implicits, and the item's implicits and explicits;
+ * - `mods`: the base's implicits (the row's of its name the item names), and the item's implicits and explicits;
  * - `descriptions`: the blocks that write those mods' stats and the augments' effects, one description set, where the
  *   data has descriptions;
  * - `modLadders`: the rungs of the ladders of those mods (each mod of the same group), where the data has ladders or its
@@ -39,7 +40,8 @@ export function instanceData<D extends ItemInstanceData>(data: D, items: readonl
   const mods = pick(
     data.mods,
     items.flatMap((item) => [
-      ...(Object.hasOwn(data.items, item.base) ? (data.items[item.base]!.implicits ?? []) : []),
+      // The base's, or those of the row of its name the item is (its baseVariant).
+      ...(itemBase(data, item)?.implicits ?? []),
       ...(item.implicits ?? []).map((mod) => mod.id),
       ...(item.explicits ?? []).map((mod) => mod.id),
     ]),

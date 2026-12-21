@@ -25,6 +25,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 - Tabula Rasa's own stat leaves it no energy shield and no requirement, as the
   game shows it (#77).
 - `itemInstanceInput` gives an item's `sanctified` and `itemLevel` (#77).
+- `itemInstanceInput` draws an item as the row of its base's name it names
+  (item-core's `ItemInstance.baseVariant`, item-extractor's `baseVariants`):
+  a Shrine Sceptre's Purity of Ice, a Two-Stone Ring's own resistances. `null`
+  for a row the base does not have. `instanceData` picks that row's implicits.
 - A jewel's tooltip ends in how it is used, as the game shows it
   (`ItemDescriptionPassiveJewel`, a new entry of `TOOLTIP_STRINGS`), by the
   item's `itemClass` (`TooltipItem.itemClass`, optional; item-extractor's).

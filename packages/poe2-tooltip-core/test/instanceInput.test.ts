@@ -74,6 +74,14 @@ describe('itemInstanceInput', () => {
     expect(itemInstanceInput(DATA_IN, hat({ unique: 'Nowhere' }))).toBeNull();
   });
 
+  it("draws an item as the row of its base's name it names, its implicits the row's; none for a row there is not", () => {
+    const row = { ...base({ implicits: ['HatMana'] }), id: 'IronHat2' };
+    const data: ItemInstanceData = { ...DATA_IN, items: { ...DATA_IN.items, 'Iron Hat': { ...base({ implicits: ['HatLife'] }), baseVariants: [row] } } };
+
+    expect(itemInstanceInput(data, hat({ baseVariant: 'IronHat2' }))).toMatchObject({ name: 'Iron Hat', item: row, implicits: ['HatMana'] });
+    expect(itemInstanceInput(data, hat({ baseVariant: 'IronHat9' }))).toBeNull();
+  });
+
   it('takes a base of no implicits', () => {
     expect(itemInstanceInput(DATA_IN, hat({ base: 'Crown of Eyes' }))?.implicits).toEqual([]);
   });

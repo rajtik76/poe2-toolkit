@@ -78,6 +78,12 @@ describe('instanceData', () => {
     ]);
   });
 
+  it("picks the implicits of the row of its base's name an item is, not its base's", () => {
+    const data: ItemInstanceData = { ...DATA_IN, items: { ...DATA_IN.items, 'Iron Hat': { ...DATA_IN.items['Iron Hat']!, baseVariants: [{ ...base({ implicits: ['Life1'] }), id: 'IronHat2' }] } } };
+
+    expect(Object.keys(instanceData(data, [{ base: 'Iron Hat', baseVariant: 'IronHat2', rarity: 'normal', sockets: [] }]).mods)).toEqual(['Life1']);
+  });
+
   it('gives each item the tooltip the whole data gives it, the advanced one too', () => {
     const picked = instanceData(DATA_IN, ITEMS);
 
