@@ -330,11 +330,31 @@ export function PaperdollView({
 
   // Placed beside it after every render it is drawn in: one that opens, moves to something else, or changes its size (its
   // data arriving, the item rolled anew while it is pinned) is never left where it was.
+  const place = useRef<(() => void) | null>(null);
+
   useLayoutEffect(() => {
-    if (popupRef.current !== null && rootRef.current !== null && anchor !== null) {
-      placeIn(rootRef.current, popupRef.current, anchor, anchor.left + anchor.width / 2 < width / 2);
-    }
+    place.current = () => {
+      if (popupRef.current !== null && rootRef.current !== null && anchor !== null) {
+        placeIn(rootRef.current, popupRef.current, anchor, anchor.left + anchor.width / 2 < width / 2);
+      }
+    };
+    place.current();
   });
+  // And again whenever it changes its size with no render of its own: a font or an image of it arriving after it opened.
+  const open = tooltip !== null;
+
+  useEffect(() => {
+    if (!open || popupRef.current === null) {
+      return;
+    }
+
+    // The layout effect, which runs first, has set it.
+    const observer = new ResizeObserver(() => place.current!());
+
+    observer.observe(popupRef.current);
+
+    return () => observer.disconnect();
+  }, [open]);
   const hover = (pointed: Pointed, next: PaperdollSelection): HoverProps => ({
     onPointerEnter: enter(pointed),
     onPointerLeave: leave,

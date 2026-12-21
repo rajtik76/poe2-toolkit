@@ -23,6 +23,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 - A tooltip that fits on no side of what it is about (`placeTooltip`) is moved
   into the area it can be seen in, over what it is about rather than past the
   window's edge.
+- The tooltip is placed again whenever its size changes after it opened (a
+  font or the other tooltip of a pair arriving: a `ResizeObserver` on it), not
+  left where its first size put it.
 
 ## [0.1.2] - 2026-12-17
 

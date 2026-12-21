@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { PaperdollView, placeTooltip, SOCKET_REACH } from '../src/index.js';
 import type { PaperdollTarget, PaperdollViewProps } from '../src/index.js';
+import { resized } from './setup.js';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -269,6 +270,23 @@ describe('PaperdollView', () => {
     expect(popup()!.textContent).toContain('Idol of Silk 2');
     expect([popup()!.style.left, popup()!.style.top]).toEqual([`${(520 - SOCKET_REACH) / 2 - 4}px`, `${(100 - SOCKET_REACH - 30) / 2}px`]);
     expect(tooltip).toHaveBeenLastCalledWith({ kind: 'augment', slot: 'Helm1', item: HAT, socket: HAT.sockets[2], index: 2 }, { held: false, alt: false });
+    away(button('Idol of Silk'));
+  });
+
+  it('places the tooltip again when it changes its size after it opened (a font arriving), and stops watching it once closed', () => {
+    draw({ tooltips: { data: DATA, artUrl: url, tooltip: () => TOOLTIP('Iron Hat') }, width: 490 });
+    enter(button('Iron Hat'));
+    const shown = popup()!;
+    const watch = [...resized].reverse().find((entry) => entry.target === shown)!;
+
+    expect(shown.style.left).toBe(`${(408 + 156) / 2 + 4}px`);
+    // Grown too wide for the hat's right: its left, moved into the window.
+    vi.spyOn(shown, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, right: 900, bottom: 100, width: 900, height: 100 } as DOMRect);
+    act(() => watch.callback([], {} as ResizeObserver));
+    expect(shown.style.left).not.toBe(`${(408 + 156) / 2 + 4}px`);
+    away(button('Iron Hat'));
+    act(() => vi.advanceTimersByTime(POPUP_CLOSE_DELAY));
+    expect(watch.disconnected).toBe(true);
   });
 
   it("shows a jewel's tooltip beside its item's, as the game shows both, and picks the jewel; an empty jewel socket is the item's", () => {
