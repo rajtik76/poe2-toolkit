@@ -15,6 +15,7 @@ import { itemInstanceInput, itemProperties } from '@poe2-toolkit/tooltip-core';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import {
+  affixLimits,
   assembleItem,
   augmentSlots,
   checkUniqueDefinitions,
@@ -27,6 +28,7 @@ import {
   socketJewel,
   socketLimit,
   socketProblem,
+  qualityLimit,
   uniqueModProblems,
 } from '../src/index';
 import type { UniqueDefinition } from '../src/index';
@@ -130,6 +132,14 @@ describe.skipIf(!available())('item-core on the real data', () => {
 
     expect(item.explicits?.map(({ id }) => id)).toEqual(parts.explicits.map(({ id }) => id));
     expect(itemTags(data, item)).toContain('soul');
+  });
+
+  it("takes a Dusk Amulet's affixes as its implicit allows, and a ring's or an amulet's quality to the infuser's 30", () => {
+    const item = (base: string) => ({ base, rarity: 'rare' as const, sockets: [] });
+
+    expect(affixLimits(data, item('Dusk Amulet'), 'rare')).toEqual({ prefixes: 4, suffixes: 2 });
+    expect(affixLimits(data, item('Gold Amulet'), 'rare')).toEqual({ prefixes: 3, suffixes: 3 });
+    expect(['Gold Amulet', 'Iron Ring', 'Ruby', 'Heavy Belt', 'Lesser Life Flask'].map((base) => qualityLimit(data, item(base)))).toEqual([30, 30, 20, 0, 20]);
   });
 
   it('sockets a body armour as many times as it rolls, and keeps a second of a limited rune out', () => {

@@ -4,6 +4,23 @@ All notable changes to `@poe2-toolkit/item-core` are documented here. Format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `affixLimits(data, item, rarity)` (#84): the prefixes and suffixes an item
+  takes, its rarity's plus each `local_maximum_prefixes_allowed_+` and
+  `local_maximum_suffixes_allowed_+` of its mods: a rare Dusk Amulet takes 4 + 2.
+
+### Fixed
+
+- `assembleItem` takes as many affixes as `affixLimits` allows (#84): a Dusk
+  Amulet's 4th prefix was `limit`. A rarity read from the explicits fits a
+  magic item's `affixLimits`.
+- `qualityLimit` gives a ring's or an amulet's `qualityCap` uncorrupted, as a
+  weapon's (#84): the cap waits for corruption only on a flask or a charm (class
+  flag `FLASK`), where it was on every base without sockets past its limit.
+
 ## [0.5.0] - 2026-12-21
 
 ### Added

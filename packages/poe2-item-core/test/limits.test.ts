@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { qualityLimit, socketLimit, withQuality } from '../src/index.js';
+import { affixLimits, qualityLimit, socketLimit, withQuality } from '../src/index.js';
 import type { CoreBase, CoreMod, ItemInstance, LimitData } from '../src/index.js';
 
 const base = (extra: Partial<CoreBase>): CoreBase => ({ itemClass: 'Body Armour', classFlags: ['ARMOUR'], maxSockets: 2, maxQuality: 20, ...extra });
@@ -12,11 +12,13 @@ const DATA: LimitData = {
     // A base two cells big: never more sockets than that.
     'Stub Helm': base({ maxSockets: 1, socketCap: 3, qualityCap: 30, width: 1, height: 2 }),
     'Iron Ring': base({ itemClass: 'Ring', maxSockets: 0, socketCap: 0, maxQuality: 0, qualityCap: 0, width: 1, height: 1 }),
-    'Life Flask': base({ itemClass: 'LifeFlask', maxSockets: 0, socketCap: 0, maxQuality: 20, qualityCap: 23, width: 1, height: 2 }),
+    'Life Flask': base({ itemClass: 'LifeFlask', classFlags: ['FLASK'], maxSockets: 0, socketCap: 0, maxQuality: 20, qualityCap: 23, width: 1, height: 2 }),
+    // A ring the Catalysts give quality, the Vaal Catalysing Infuser 30.
+    'Gold Ring': base({ itemClass: 'Ring', classFlags: ['JEWELLERY'], maxSockets: 0, socketCap: 0, maxQuality: 20, qualityCap: 30, width: 1, height: 1 }),
     // A base its implicit gives its sockets, the roll's own count.
     'Forgehammer': base({ maxSockets: 2, socketCap: 4, width: 2, height: 4, implicits: ['HasThree'] }),
     // Data written before the caps: the base's own limits alone.
-    'Old Base': base({ maxSockets: 1 }),
+    'Old Base': base({ classFlags: null, maxSockets: 1 }),
     'Unique Base': base({ maxSockets: null, maxQuality: null }),
   },
   mods: {
@@ -26,6 +28,9 @@ const DATA: LimitData = {
     QualityIs: roll('local_maximum_quality_is_%', 40),
     MoreQuality: roll('local_maximum_quality_+', 20, 25),
     Life: { rolls: [{ stat: 'base_maximum_life', min: 10, max: 20 }, { stat: 'local_maximum_quality_+', min: 5, max: 5 }] },
+    // A Dusk Amulet's: one prefix more, one suffix fewer.
+    MorePrefixes: { rolls: [{ stat: 'local_maximum_prefixes_allowed_+', min: 1, max: 1 }, { stat: 'local_maximum_suffixes_allowed_+', min: -1, max: -1 }] },
+    FewerSuffixes: roll('local_maximum_suffixes_allowed_+', -2),
   },
 };
 
@@ -60,9 +65,31 @@ describe('socketLimit', () => {
   });
 });
 
+describe('affixLimits', () => {
+  it("is the rarity's, plus what the item's mods allow, the base's implicits at their roll", () => {
+    expect(affixLimits(DATA, item('Vaal Cuirass'), 'rare')).toEqual({ prefixes: 3, suffixes: 3 });
+    expect(affixLimits(DATA, item('Vaal Cuirass'), 'magic')).toEqual({ prefixes: 1, suffixes: 1 });
+    const dusk = { items: { ...DATA.items, 'Dusk Amulet': base({ implicits: ['MorePrefixes'] }) }, mods: DATA.mods! };
+
+    expect(affixLimits(dusk, item('Dusk Amulet'), 'rare')).toEqual({ prefixes: 4, suffixes: 2 });
+    expect(affixLimits(dusk, item('Dusk Amulet'), 'magic')).toEqual({ prefixes: 2, suffixes: 0 });
+    // Never below none.
+    expect(affixLimits(DATA, item('Vaal Cuirass', { explicits: [{ id: 'FewerSuffixes', values: [-2] }] }), 'magic')).toEqual({ prefixes: 1, suffixes: 0 });
+  });
+
+  it('is none on a normal item, and the rarity\'s for a base the data lacks', () => {
+    const dusk = { items: { 'Dusk Amulet': base({ implicits: ['MorePrefixes'] }) }, mods: DATA.mods! };
+
+    expect(affixLimits(dusk, item('Dusk Amulet'), 'normal')).toEqual({ prefixes: 0, suffixes: 0 });
+    expect(affixLimits(DATA, item('Nowhere'), 'rare')).toEqual({ prefixes: 3, suffixes: 3 });
+  });
+});
+
 describe('qualityLimit', () => {
-  it("is a weapon's or an armour's cap, a flask's once corrupted, else the base's", () => {
+  it("is a weapon's, an armour's or a ring's cap, a flask's once corrupted, else the base's", () => {
     expect(qualityLimit(DATA, item('Vaal Cuirass'))).toBe(30);
+    expect(qualityLimit(DATA, item('Gold Ring'))).toBe(30);
+    expect(qualityLimit(DATA, item('Old Base'))).toBe(20);
     expect(qualityLimit(DATA, item('Life Flask'))).toBe(20);
     expect(qualityLimit(DATA, item('Life Flask', { corrupted: true }))).toBe(23);
     expect(qualityLimit(DATA, item('Old Base', { corrupted: true }))).toBe(20);

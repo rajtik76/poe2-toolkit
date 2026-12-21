@@ -135,11 +135,21 @@ hidden socket), and `newItem` gives that many. How many it may have is
 
 **Quality has a limit too.** `qualityLimit(data, item)` is a "Maximum Quality is
 40%" mod's, else the base's plus each "+20% to Maximum Quality": the base's is
-its `qualityCap` on weapons and armour (the Vaal Infuser, up to 30%, which may
-leave the item uncorrupted) and on a corrupted flask or charm (23%), else its
-`maxQuality`. A mod's value is the item's roll, or the top of its range for a
+its `qualityCap` (weapons, armour, rings and amulets: a Vaal Infuser's 30%, which
+may leave the item uncorrupted), except on a flask or a charm (class flag
+`FLASK`), where only corruption reaches it (23%): there it is its `maxQuality`
+until the item is corrupted. A mod's value is the item's roll, or the top of its range for a
 base implicit the item lists no value for. The mods are mod-extractor's, given
 as `data.mods`; without them only the base counts.
+
+**So do prefixes and suffixes.** `affixLimits(data, item, rarity)` is
+mod-extractor's `AFFIX_LIMITS` for the rarity (1 + 1 magic, 3 + 3 rare), plus
+each "+N Prefix Modifier allowed" and "+N Suffix Modifier allowed" of the item's
+mods (`local_maximum_prefixes_allowed_+`, `local_maximum_suffixes_allowed_+`),
+its base's implicits among them: a rare Dusk Amulet (+1 prefix, -1 suffix) takes
+4 prefixes and 2 suffixes, a magic one 2 and none. Never below 0; none on a
+normal item. Give it to mod-extractor's `addableMods` and `rollMods` as
+`limits`.
 
 **Mods are data.** The rules of which mod rolls on an item are
 mod-extractor's (`addableMods`, `spawnWeight`, `gameTier`). item-core keeps the
@@ -274,7 +284,7 @@ Every part is read before it throws, so `problems` names them all, in order:
   is on (`not-on-base`); the base is read as that row. A unique's is its
   definition's (`unique-base` for another).
 - **A base** takes the rarity given, else the one its explicits fit (none
-  normal, a prefix and a suffix at most magic, else rare); one the base does
+  normal, within a magic item's `affixLimits` magic, else rare); one the base does
   not have (a rare flask) is `not-on-base`. Its implicits are the base's own
   (`not-implicit`) within their rolls. Its explicits go on in order, each after
   those before it, by mod-extractor's rules: a prefix or a suffix
@@ -286,7 +296,8 @@ Every part is read before it throws, so `problems` names them all, in order:
   desecrated mod at most unless the item is corrupted (`limit`: a bone
   desecrates an item without one; Omen of Putrefaction's up to six corrupt it), of a level within `itemLevel` (`item-level`),
   sharing no family (`family`), with a slot of its kind left at the rarity
-  (`limit`: 1 + 1 magic, 3 + 3 rare, none normal), as many values as rolls
+  (`limit`: `affixLimits`, 1 + 1 magic and 3 + 3 rare with what the
+  item's mods allow, none normal), as many values as rolls
   (`values`), each within its roll (`range`).
 - **A sanctified item** (`sanctified`) has each mod's values as far as 78% to
   122% of its roll (rounded out, a negative roll's either way): the game's own

@@ -22,7 +22,7 @@ export { augmentsTaken, newItem, socket, socketedAugments, socketProblem, unsock
 export type { SocketData, SocketedAugments } from './sockets.js';
 export { augmentSlots, augmentTags, itemTags } from './slots.js';
 export { jewelProblem, jewelSocketLimit, jewelSocketsMade, jewelsTaken, socketJewel, unsocketJewel, withJewels, withJewelSockets } from './jewels.js';
-export { qualityLimit, socketLimit } from './limits.js';
+export { affixLimits, qualityLimit, socketLimit } from './limits.js';
 export { checkUniqueDefinitions, newUnique, uniqueModProblems } from './uniques.js';
 export type { UniqueDefinitionIssue, UniqueDefinitionProblem, UniqueModIssue, UniqueModProblem } from './uniques.js';
 export { resolvePicks, uniqueBaseVariant, uniqueDefinition, uniqueLines, uniqueVariant } from './definitions.js';

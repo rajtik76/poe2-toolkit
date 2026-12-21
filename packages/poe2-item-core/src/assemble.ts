@@ -4,13 +4,13 @@
  * error with every problem of the parts.
  */
 
-import { AFFIX_LIMITS, goesOn, isDesecrated } from '@poe2-toolkit/mod-extractor/rolls';
+import { goesOn, isDesecrated } from '@poe2-toolkit/mod-extractor/rolls';
 import type { AffixMod, AffixRarity, ModSource } from '@poe2-toolkit/mod-extractor/rolls';
 
 import { itemBase } from './bases.js';
 import { uniqueDefinition, uniqueLines } from './definitions.js';
 import { jewelProblem, jewelSocketLimit, jewelSocketsMade, socketJewel, withJewelSockets } from './jewels.js';
-import { qualityLimit, socketLimit } from './limits.js';
+import { affixLimits, qualityLimit, socketLimit } from './limits.js';
 import { own } from './own.js';
 import { carriedTags, itemTags } from './slots.js';
 import { newItem, socket, socketProblem, withSockets } from './sockets.js';
@@ -170,15 +170,17 @@ function rangesOf(mod: CoreMod, line: UniqueModLine | undefined, sanctified: boo
     : ranges;
 }
 
-/** The rarity the explicits fit: none normal, a prefix and a suffix at most magic, else rare. */
-function rarityOf(data: AssembleData, explicits: readonly ItemMod[]): ItemRarity {
+/** The rarity the item's explicits fit: none normal, within a magic item's limits ({@link affixLimits}) magic, else rare. */
+function rarityOf(data: AssembleData, item: ItemInstance & { explicits: readonly ItemMod[] }): ItemRarity {
+  const { explicits } = item;
   const count = (type: string) => explicits.filter((mod) => own(data.mods, mod.id)?.generationType === type).length;
+  const magic = affixLimits(data, item, 'magic');
 
   if (explicits.length === 0) {
     return 'normal';
   }
 
-  return count('Prefix') <= 1 && count('Suffix') <= 1 ? 'magic' : 'rare';
+  return count('Prefix') <= magic.prefixes && count('Suffix') <= magic.suffixes ? 'magic' : 'rare';
 }
 
 /** A base's implicits as given: each one of the base's, of a known mod, its values within its rolls. */
@@ -199,6 +201,8 @@ function baseImplicits(data: AssembleData, base: CoreBase, given: readonly ItemM
 /** What an explicit is checked against beside the base: the item's rarity, its item level, whether it is sanctified. */
 interface ExplicitRules {
   rarity: AffixRarity;
+  /** The most prefixes and suffixes at that rarity ({@link affixLimits}). */
+  limits: { prefixes: number; suffixes: number };
   itemLevel: number;
   sanctified: boolean;
   /** Whether it is corrupted: only then does it hold more than one desecrated mod (Omen of Putrefaction's). */
@@ -211,7 +215,7 @@ interface ExplicitRules {
 function explicitProblem(
   data: AssembleData,
   base: CoreBase,
-  { rarity, itemLevel, sanctified, corrupted, tags }: ExplicitRules,
+  { rarity, limits, itemLevel, sanctified, corrupted, tags }: ExplicitRules,
   kept: readonly ItemMod[],
   mod: ItemMod,
 ): ItemPartProblem | null {
@@ -227,7 +231,6 @@ function explicitProblem(
 
   // The mods kept are known: a mod is kept only after this check.
   const have = kept.map((other) => data.mods[other.id]!);
-  const limits = AFFIX_LIMITS[rarity];
 
   if (kept.some((other) => other.id === mod.id)) {
     return 'duplicate';
@@ -395,19 +398,30 @@ function assembleBase(data: AssembleData, parts: ItemParts, problems: ItemProble
   const variant = variantOf(entry, parts, problems);
   const base = variant ?? entry;
 
+  const sanctified = parts.sanctified === true;
+  const implicits = baseImplicits(data, base, parts.implicits ?? [], sanctified, problems);
+  // What the affix limits read: the base (its row), its implicits kept and the explicits given.
+  const draft: ItemInstance & { explicits: readonly ItemMod[] } = {
+    base: parts.base!,
+    ...(variant !== null && { baseVariant: variant.id }),
+    rarity: 'normal',
+    sockets: [],
+    implicits,
+    explicits: parts.explicits ?? [],
+  };
+
   const rarities = base.rarities ?? null;
-  const asked = parts.rarity ?? rarityOf(data, parts.explicits ?? []);
+  const asked = parts.rarity ?? rarityOf(data, draft);
   const rarity: AffixRarity = asked === 'unique' || (rarities !== null && !rarities.includes(asked)) ? 'normal' : asked;
 
   if (rarity !== asked) {
     problems.push({ part: 'rarity', id: asked, problem: 'not-on-base' });
   }
 
-  const sanctified = parts.sanctified === true;
-  const implicits = baseImplicits(data, base, parts.implicits ?? [], sanctified, problems);
   // A warping rune in a socket gives the item a tag its mods may need: a body armour's Soul mods.
   const tags = carriedTags(data.augments, base, parts.sockets ?? []);
-  const rules = { rarity, itemLevel: parts.itemLevel ?? Infinity, sanctified, corrupted: parts.corrupted === true, tags };
+  const limits = affixLimits(data, draft, rarity);
+  const rules = { rarity, limits, itemLevel: parts.itemLevel ?? Infinity, sanctified, corrupted: parts.corrupted === true, tags };
   const explicits = baseExplicits(data, base, rules, parts.explicits ?? [], problems);
 
   // As many sockets as the row rolls at most, as newItem gives the base's.

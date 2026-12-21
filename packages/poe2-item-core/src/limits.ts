@@ -3,6 +3,9 @@
  * Exceptional base and corruption add, never more sockets than the cells it takes.
  */
 
+import { AFFIX_LIMITS } from '@poe2-toolkit/mod-extractor/rolls';
+import type { AffixRarity } from '@poe2-toolkit/mod-extractor/rolls';
+
 import { itemBase } from './bases.js';
 import { uniqueDefinition } from './definitions.js';
 import { own } from './own.js';
@@ -28,6 +31,9 @@ const MORE_SOCKETS = 'local_item_max_sockets_+';
 const QUALITY_IS = 'local_maximum_quality_is_%';
 /** "+20% to Maximum Quality". */
 const MORE_QUALITY = 'local_maximum_quality_+';
+/** "+1 Prefix Modifier allowed", "-1 Suffix Modifier allowed": a Dusk Amulet's, a Gloam Ring's implicit. */
+const MORE_PREFIXES = 'local_maximum_prefixes_allowed_+';
+const MORE_SUFFIXES = 'local_maximum_suffixes_allowed_+';
 
 /**
  * Each value of a stat on the item, from its mods: the item's implicits and explicits as rolled, and the base's
@@ -88,10 +94,30 @@ export function socketLimit(data: LimitData, item: ItemInstance): number {
 }
 
 /**
+ * The most prefixes and suffixes the item may have at a rarity: mod-extractor's `AFFIX_LIMITS` (1 + 1 magic, 3 + 3
+ * rare), plus each "+N Prefix Modifier allowed" and "+N Suffix Modifier allowed" of its mods, its base's implicits
+ * among them: a rare Dusk Amulet (+1 prefix, -1 suffix) takes 4 prefixes and 2 suffixes. Never below 0. A normal item
+ * takes none, and so does an item of a base the data lacks beyond `AFFIX_LIMITS`.
+ */
+export function affixLimits(data: LimitData, item: ItemInstance, rarity: AffixRarity): { prefixes: number; suffixes: number } {
+  const limits = AFFIX_LIMITS[rarity];
+  const base = itemBase(data, item);
+
+  if (rarity === 'normal' || base === undefined) {
+    return limits;
+  }
+
+  return {
+    prefixes: Math.max(0, limits.prefixes + sum(statValues(data, item, base, MORE_PREFIXES))),
+    suffixes: Math.max(0, limits.suffixes + sum(statValues(data, item, base, MORE_SUFFIXES))),
+  };
+}
+
+/**
  * The most quality the item may have: a "Maximum Quality is N%" mod's, else its base's plus each "+N% to Maximum
- * Quality". The base's is its `qualityCap` where every item of it can reach that (weapons and armour, by the Vaal
- * Infuser, which may leave it uncorrupted) or once the item is corrupted (a flask's or a charm's 23%), else its
- * `maxQuality`. `0` for a base the data lacks.
+ * Quality". The base's is its `qualityCap`, which a Vaal Infuser reaches and may leave the item uncorrupted (weapons,
+ * armour, rings and amulets), except on a flask or a charm (class flag `FLASK`), where only corruption reaches it (23%):
+ * there it is its `maxQuality` until the item is corrupted. `0` for a base the data lacks.
  */
 export function qualityLimit(data: LimitData, item: ItemInstance): number {
   const base = itemBase(data, item);
@@ -106,8 +132,9 @@ export function qualityLimit(data: LimitData, item: ItemInstance): number {
     return set;
   }
 
-  const gear = (base.socketCap ?? 0) > (base.maxSockets ?? 0);
-  const cap = gear || item.corrupted === true ? (base.qualityCap ?? base.maxQuality ?? 0) : (base.maxQuality ?? 0);
+  const flask = (base.classFlags ?? []).includes('FLASK');
+  const most = base.maxQuality ?? 0;
+  const cap = flask && item.corrupted !== true ? most : (base.qualityCap ?? most);
 
   return cap + sum(statValues(data, item, base, MORE_QUALITY));
 }

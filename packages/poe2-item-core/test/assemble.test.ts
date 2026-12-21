@@ -157,6 +157,29 @@ describe('assembleItem: a base and its mods', () => {
     expect(thrown(parts, { ...data, modSources: [{ mod: 'Wraps', itemClasses: ['Gloves'], source: 'trade listing' }] })).toHaveLength(1);
   });
 
+  it("takes as many prefixes and suffixes as the base's implicits allow: a Dusk Amulet's 4 + 2 on a rare", () => {
+    const data: AssembleData = {
+      ...DATA,
+      items: { ...DATA.items, 'Dusk Amulet': base('Body Armour', 2, { implicits: ['Dusk'] }) },
+      mods: {
+        ...DATA.mods,
+        Dusk: {
+          ...affix('Implicit', 'Dusk', 1),
+          rolls: [{ stat: 'local_maximum_prefixes_allowed_+', min: 1, max: 1 }, { stat: 'local_maximum_suffixes_allowed_+', min: -1, max: -1 }],
+        },
+      },
+    };
+    const prefixes = [mod('Life1'), mod('Armour1'), mod('Es1'), mod('Evasion1')];
+
+    expect(assembleItem(data, { base: 'Dusk Amulet', rarity: 'rare', explicits: prefixes }).explicits).toEqual(prefixes);
+    expect(thrown({ base: 'Dusk Amulet', rarity: 'rare', explicits: [...prefixes, mod('Fire1'), mod('Cold1'), mod('Lightning1', 15)], itemLevel: 80 }, data)).toEqual([
+      { part: 'explicit', index: 6, id: 'Lightning1', problem: 'limit' },
+    ]);
+    // Two prefixes and no suffix fit a magic one: its rarity read from them.
+    expect(assembleItem(data, { base: 'Dusk Amulet', explicits: [mod('Life1'), mod('Armour1')] }).rarity).toBe('magic');
+    expect(thrown({ base: 'Dusk Amulet', rarity: 'magic', explicits: [mod('Fire1')] }, data)).toEqual([{ part: 'explicit', index: 0, id: 'Fire1', problem: 'limit' }]);
+  });
+
   it("puts a waystone's mod on a waystone by the domain's number, which has no name", () => {
     const data = {
       ...DATA,
