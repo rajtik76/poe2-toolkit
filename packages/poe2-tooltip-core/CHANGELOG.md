@@ -15,6 +15,7 @@ versions follow [Semantic Versioning](https://semver.org/).
   (`ItemInstanceData.uniques`, item-core's `UniqueDefinition`): a unique from
   one has its own implicits in place of its base's, its lines' ranges and its
   text lines at its `picks`; its properties come from its mods as a rare's do.
+  A unique whose picks its definition no longer offers gives `null`.
   `instanceData` picks the items' definitions as `uniques`.
 
 ## [0.8.0] - 2026-12-17

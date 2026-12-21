@@ -460,7 +460,8 @@ mod with its line's `ranges` where they are not the mod's own (the advanced
 view shows them: `+18(15-20)%`), and the definition's `text` lines after its
 mods, at the options it was made with (item-core's `uniqueLines` at its
 `picks`). Its properties come from its mods as a rare's do: Atziri's
-Splendour's "300% increased Armour" on its base's armour.
+Splendour's "300% increased Armour" on its base's armour. A unique whose
+`picks` its definition no longer offers gives `null`, as one the data lacks.
 
 ```ts
 import { readFileSync } from 'node:fs';

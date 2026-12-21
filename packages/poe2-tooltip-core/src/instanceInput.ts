@@ -44,7 +44,8 @@ function definedMods(mods: readonly ItemMod[], lines: readonly UniqueModLine[]):
  * sockets with the slots of theirs that apply to it (item-core's `socketedAugments`). A unique with a definition
  * (`data.uniques`) has its own implicits in place of its base's, each mod with its line's ranges where they are not the
  * mod's own, and its text lines after them (item-core's `uniqueLines` at its `picks`). `null` for a base or a unique the
- * data does not have. Spread it to add what the item does not hold: `{ ...input, itemLevel, advanced: true }`.
+ * data does not have, and for a unique whose picks its definition does not offer. Spread it to add what the item does
+ * not hold: `{ ...input, itemLevel, advanced: true }`.
  */
 export function itemInstanceInput(data: ItemInstanceData, instance: ItemInstance): ({ kind: 'item' } & ItemTooltipInput) | null {
   const item = Object.hasOwn(data.items, instance.base) ? data.items[instance.base]! : undefined;
@@ -55,7 +56,14 @@ export function itemInstanceInput(data: ItemInstanceData, instance: ItemInstance
   }
 
   const definition = instance.unique === undefined ? undefined : uniqueDefinition(data, instance.unique);
-  const lines = definition === undefined ? undefined : uniqueLines(definition, instance.picks);
+  let lines: ReturnType<typeof uniqueLines> | undefined;
+
+  try {
+    lines = definition === undefined ? undefined : uniqueLines(definition, instance.picks);
+  } catch {
+    // Picks its definition no longer offers: an item the data does not have.
+    return null;
+  }
   const rolled = new Map((instance.implicits ?? []).map((mod) => [mod.id, mod.values]));
   // A unique from its definition has its own implicits; any other item its base's, at the values it rolled.
   const implicits =

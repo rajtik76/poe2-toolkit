@@ -102,6 +102,8 @@ describe('itemInstanceInput', () => {
       { text: 'Sees all' },
       { text: 'Opened' },
     ]);
+    // Picks its definition no longer offers: no input.
+    expect(itemInstanceInput({ ...DATA_IN, uniques }, { ...crown, picks: { eye: 'gone' } })).toBeNull();
     // A unique without implicits in its definition, and one without a definition: the base's.
     expect(itemInstanceInput({ ...DATA_IN, uniques: [{ unique: 'Crown of Eyes', base: 'Iron Hat', explicits: [] }] }, hat({ rarity: 'unique', unique: 'Crown of Eyes' }))?.implicits).toEqual([]);
     expect(itemInstanceInput(DATA_IN, crown)?.implicits).toEqual(['HatLife', { id: 'HatMana', values: [7] }]);
