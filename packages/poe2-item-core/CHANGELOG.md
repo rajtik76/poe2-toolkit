@@ -16,9 +16,12 @@ follow [Semantic Versioning](https://semver.org/).
 ### Changed
 
 - `assembleItem` checks an explicit against the item's tags with the augments
-  given for its sockets (#82): a Soul mod goes on a body armour with Medved's
-  Tending. A desecrated mod goes on where its spawn weights let it
-  (mod-extractor's `goesOn`), no longer `not-on-base`.
+  in its sockets (#82): a Soul mod goes on a body armour with Medved's Tending,
+  and is `not-on-base` where the item made does not keep the rune (its socket
+  does not let it in, Cadigan's Epiphany destroys it). A desecrated mod goes on
+  a rare item where its spawn weights let it (mod-extractor's `goesOn`), no
+  longer `not-on-base`; a second one on an item that is not corrupted is
+  `limit`.
 
 ## [0.3.0] - 2026-12-21
 

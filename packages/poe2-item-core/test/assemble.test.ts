@@ -168,10 +168,27 @@ describe('assembleItem: a base and its mods', () => {
         Desecrated: affix('Suffix', 'Desecrated', 1, 5, 9, { domain: 'Unveiled' }),
       },
     };
-    const parts = cuirass({ rarity: 'magic', explicits: [mod('Soul', 7), mod('Desecrated', 7)] });
+    const parts = cuirass({ rarity: 'rare', explicits: [mod('Soul', 7), mod('Desecrated', 7)] });
 
     expect(thrown(parts, data)).toEqual([{ part: 'explicit', index: 0, id: 'Soul', problem: 'not-on-base' }]);
     expect(assembleItem(data, { ...parts, sockets: ['Medved Rune', null] }).explicits).toEqual([mod('Soul', 7), mod('Desecrated', 7)]);
+    // A rune past the item's sockets is not in the item made: its tag lets no mod on.
+    expect(thrown({ ...parts, sockets: [null, null, 'Medved Rune'] }, data)).toEqual([
+      { part: 'socket', index: 2, id: 'Medved Rune', problem: 'limit' },
+      { part: 'explicit', index: 0, id: 'Soul', problem: 'not-on-base' },
+    ]);
+    // A bone desecrates a rare item only.
+    expect(thrown(cuirass({ rarity: 'magic', explicits: [mod('Desecrated', 7)] }), data)).toEqual([{ part: 'explicit', index: 0, id: 'Desecrated', problem: 'not-on-base' }]);
+  });
+
+  it('keeps an item that is not corrupted to one desecrated mod, a corrupted one to its slots', () => {
+    const desecrated = (family: string) => affix('Suffix', family, 1, 5, 9, { domain: 'Unveiled' });
+    const data = { ...DATA, mods: { ...DATA.mods, DarkA: desecrated('DarkA'), DarkB: desecrated('DarkB') } };
+    const parts = cuirass({ rarity: 'rare', explicits: [mod('DarkA', 7), mod('DarkB', 7)] });
+
+    expect(thrown(parts, data)).toEqual([{ part: 'explicit', index: 1, id: 'DarkB', problem: 'limit' }]);
+    // Omen of Putrefaction's: up to six, the item corrupted.
+    expect(assembleItem(data, { ...parts, corrupted: true }).explicits).toEqual([mod('DarkA', 7), mod('DarkB', 7)]);
   });
 
   it("throws for an implicit of another base, unknown or out of its roll", () => {

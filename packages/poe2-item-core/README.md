@@ -280,8 +280,11 @@ Every part is read before it throws, so `problems` names them all, in order:
   those before it, by mod-extractor's rules: a prefix or a suffix
   (`not-affix`), not there already (`duplicate`), in the base's mods domain and
   spawn weights against the item's tags, the base's and those the augments
-  given for its sockets add (`itemTags`), or desecrated where those spawn
-  weights let it on (mod-extractor's `goesOn`) (`not-on-base`), of a level within `itemLevel` (`item-level`),
+  in the item made add (`itemTags`: not a rune its socket does not let in, nor
+  one Cadigan's Epiphany destroys), or desecrated on a rare item where those
+  spawn weights let it on (mod-extractor's `goesOn`) (`not-on-base`), one
+  desecrated mod at most unless the item is corrupted (`limit`: a bone
+  desecrates an item without one; Omen of Putrefaction's up to six corrupt it), of a level within `itemLevel` (`item-level`),
   sharing no family (`family`), with a slot of its kind left at the rarity
   (`limit`: 1 + 1 magic, 3 + 3 rare, none normal), as many values as rolls
   (`values`), each within its roll (`range`).

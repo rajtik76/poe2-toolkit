@@ -4,7 +4,7 @@
  * error with every problem of the parts.
  */
 
-import { AFFIX_LIMITS, goesOn } from '@poe2-toolkit/mod-extractor/rolls';
+import { AFFIX_LIMITS, goesOn, isDesecrated } from '@poe2-toolkit/mod-extractor/rolls';
 import type { AffixMod, AffixRarity, ModSource } from '@poe2-toolkit/mod-extractor/rolls';
 
 import { itemBase } from './bases.js';
@@ -12,7 +12,7 @@ import { uniqueDefinition, uniqueLines } from './definitions.js';
 import { jewelProblem, jewelSocketLimit, jewelSocketsMade, socketJewel, withJewelSockets } from './jewels.js';
 import { qualityLimit, socketLimit } from './limits.js';
 import { own } from './own.js';
-import { carriedTags } from './slots.js';
+import { carriedTags, itemTags } from './slots.js';
 import { newItem, socket, socketProblem, withSockets } from './sockets.js';
 import type { SocketData } from './sockets.js';
 import type { CoreBase, CoreBaseVariant, CoreMod, ItemInstance, ItemMod, ItemRarity, JewelProblem, SocketProblem, UniqueModLine } from './types.js';
@@ -201,6 +201,8 @@ interface ExplicitRules {
   rarity: AffixRarity;
   itemLevel: number;
   sanctified: boolean;
+  /** Whether it is corrupted: only then does it hold more than one desecrated mod (Omen of Putrefaction's). */
+  corrupted: boolean;
   /** The tags the item carries, its base's and those of the augments given for its sockets. */
   tags: readonly string[];
 }
@@ -209,7 +211,7 @@ interface ExplicitRules {
 function explicitProblem(
   data: AssembleData,
   base: CoreBase,
-  { rarity, itemLevel, sanctified, tags }: ExplicitRules,
+  { rarity, itemLevel, sanctified, corrupted, tags }: ExplicitRules,
   kept: readonly ItemMod[],
   mod: ItemMod,
 ): ItemPartProblem | null {
@@ -231,8 +233,13 @@ function explicitProblem(
     return 'duplicate';
   }
 
-  if (!goesOn({ modDomain: base.modDomain ?? null, tags, itemClass: base.itemClass }, mod.id, known, data.modSources)) {
+  if (!goesOn({ modDomain: base.modDomain ?? null, tags, itemClass: base.itemClass }, mod.id, known, data.modSources, rarity)) {
     return 'not-on-base';
+  }
+
+  // A bone desecrates an item without a desecrated mod; Omen of Putrefaction's up to six corrupt it.
+  if (isDesecrated(known) && !corrupted && have.some(isDesecrated)) {
+    return 'limit';
   }
 
   if (known.level > itemLevel) {
@@ -263,6 +270,21 @@ function baseExplicits(data: AssembleData, base: CoreBase, rules: ExplicitRules,
 
     return [...kept, mod];
   }, []);
+}
+
+/**
+ * The problems of the explicits of a base's item that go on only by a tag the augments given for its sockets add, where
+ * the item made does not keep the augment: one its socket did not let in, or one Cadigan's Epiphany destroyed.
+ */
+function untaggedExplicits(data: AssembleData, base: CoreBase, item: ItemInstance, given: readonly ItemMod[]): ItemProblem[] {
+  const on = { modDomain: base.modDomain ?? null, tags: itemTags(data, item), itemClass: base.itemClass };
+
+  return (item.explicits ?? []).flatMap((mod) =>
+    // A mod kept is known, and its rarity is an affix rarity: a unique's mods are not checked so.
+    goesOn(on, mod.id, data.mods[mod.id]!, data.modSources, item.rarity as AffixRarity)
+      ? []
+      : [{ part: 'explicit' as const, index: given.indexOf(mod), id: mod.id, problem: 'not-on-base' as const }],
+  );
 }
 
 /** A unique's mods of one kind: its definition's at the values given where they fit its line, else the top of its range. */
@@ -385,7 +407,8 @@ function assembleBase(data: AssembleData, parts: ItemParts, problems: ItemProble
   const implicits = baseImplicits(data, base, parts.implicits ?? [], sanctified, problems);
   // A warping rune in a socket gives the item a tag its mods may need: a body armour's Soul mods.
   const tags = carriedTags(data.augments, base, parts.sockets ?? []);
-  const explicits = baseExplicits(data, base, { rarity, itemLevel: parts.itemLevel ?? Infinity, sanctified, tags }, parts.explicits ?? [], problems);
+  const rules = { rarity, itemLevel: parts.itemLevel ?? Infinity, sanctified, corrupted: parts.corrupted === true, tags };
+  const explicits = baseExplicits(data, base, rules, parts.explicits ?? [], problems);
 
   // As many sockets as the row rolls at most, as newItem gives the base's.
   const made: ItemInstance = variant === null ? newItem(data, parts.base!, rarity) : withSockets({ base: parts.base!, baseVariant: variant.id, rarity, sockets: [] }, variant.maxSockets ?? 0);
@@ -519,6 +542,10 @@ export function assembleItem(data: AssembleData, parts: ItemParts): ItemInstance
 
   const qualified: ItemInstance = quality > 0 ? { ...flagged, quality } : flagged;
   const item = withAssembledJewels(data, withAssembledSockets(data, qualified, parts, invalid), parts, invalid);
+
+  if (parts.unique === undefined) {
+    invalid.push(...untaggedExplicits(data, base, item, parts.explicits ?? []));
+  }
 
   if (invalid.length > 0) {
     throw new ItemPartsError(invalid);
