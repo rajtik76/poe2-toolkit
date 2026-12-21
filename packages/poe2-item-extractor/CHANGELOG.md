@@ -4,6 +4,14 @@ All notable changes to `@poe2-toolkit/item-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- A base's granted skills are named through ggpk's `gemSkills`, which
+  mod-extractor's `Mod.grantedSkills` shares (#79); `ItemGrantedSkill` extends
+  its `GemSkill`. The output is the same. Needs `@poe2-toolkit/ggpk` 1.15.
+
 ## [2.0.0] - 2026-12-21
 
 ### Changed
