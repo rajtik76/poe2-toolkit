@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { createCdnSource } from '@poe2-toolkit/ggpk';
 import { buildItems } from '@poe2-toolkit/item-extractor';
 import type { ItemData } from '@poe2-toolkit/item-extractor';
-import { buildBones, buildMods } from '@poe2-toolkit/mod-extractor';
+import { buildBones, buildMods, essenceSources } from '@poe2-toolkit/mod-extractor';
 import type { Bone, ModData } from '@poe2-toolkit/mod-extractor';
 import { buildRunes } from '@poe2-toolkit/rune-extractor';
 import type { RuneData } from '@poe2-toolkit/rune-extractor';
@@ -150,6 +150,13 @@ describe.skipIf(!available())('item-core on the real data', () => {
     };
 
     expect(assembleItem(data, parts).explicits).toEqual(parts.explicits);
+  });
+
+  it("puts an essence's mod of level 72 on an amulet of item level 32, as a player's has it", () => {
+    const parts = { base: 'Azure Amulet', rarity: 'rare' as const, itemLevel: 32, explicits: [{ id: 'EssenceGlobalDefences1', values: [25] }] };
+
+    expect(data.mods.EssenceGlobalDefences1?.spawnLevel).toBe(72);
+    expect(assembleItem({ ...data, modSources: essenceSources(data.mods) }, parts).explicits).toEqual(parts.explicits);
   });
 
   it("puts a Genesis tree's desecrated mod on a ring by the Altered Collarbone, not without the bones", () => {

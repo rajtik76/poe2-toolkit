@@ -252,6 +252,15 @@ describe('assembleItem: a base and its mods', () => {
     expect(thrown(parts, { ...data, bones: [{ ...bone, itemClasses: ['Ring'] }] })).toEqual(off);
   });
 
+  it("asks no item level of a mod a source puts on the item", () => {
+    const parts = cuirass({ itemLevel: 32, explicits: [mod('Lightning1')] });
+    const essence = { mod: 'Lightning1', itemClasses: ['Body Armour'], source: 'essence' };
+
+    expect(thrown(parts)).toEqual([{ part: 'explicit', index: 0, id: 'Lightning1', problem: 'item-level' }]);
+    expect(assembleItem({ ...DATA, modSources: [essence] }, parts).explicits).toEqual([mod('Lightning1')]);
+    expect(thrown(parts, { ...DATA, modSources: [{ ...essence, itemClasses: ['Ring'] }] })).toHaveLength(1);
+  });
+
   it("reads a mod's own spawn level against the item level, else its level", () => {
     const data = { ...DATA, mods: { ...DATA.mods, Early: affix('Prefix', 'Early', 65, 10, 20, { spawnLevel: 1 }), Late: affix('Suffix', 'Late', 1, 10, 20, { spawnLevel: 30 }) } };
     const parts = cuirass({ itemLevel: 29, explicits: [mod('Early'), mod('Late')] });

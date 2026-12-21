@@ -4,7 +4,7 @@
  * error with every problem of the parts.
  */
 
-import { boneFits, goesOn, isDesecrated, spawnLevel } from '@poe2-toolkit/mod-extractor/rolls';
+import { boneFits, fitsItemLevel, goesOn, isDesecrated } from '@poe2-toolkit/mod-extractor/rolls';
 import type { AffixMod, AffixRarity, Bone, ModSource } from '@poe2-toolkit/mod-extractor/rolls';
 
 import { itemBase } from './bases.js';
@@ -114,7 +114,7 @@ export type ItemPartProblem =
   | 'family'
   /** A mod kept already. */
   | 'duplicate'
-  /** A mod that goes on from an item level above the item's (mod-extractor's `spawnLevel`). */
+  /** A mod that goes on from an item level above the item's (mod-extractor's `spawnLevel`), put on by no source. */
   | 'item-level'
   /** An explicit that is no prefix and no suffix. */
   | 'not-affix'
@@ -252,7 +252,9 @@ function explicitProblem(
     return 'duplicate';
   }
 
-  if (!goesOn({ modDomain: base.modDomain ?? null, modDomainId: base.modDomainId ?? null, tags, itemClass: base.itemClass }, mod.id, known, data.modSources, rarity, bonesOf(data, base, itemLevel))) {
+  const item = { modDomain: base.modDomain ?? null, modDomainId: base.modDomainId ?? null, tags, itemClass: base.itemClass };
+
+  if (!goesOn(item, mod.id, known, data.modSources, rarity, bonesOf(data, base, itemLevel))) {
     return 'not-on-base';
   }
 
@@ -261,7 +263,7 @@ function explicitProblem(
     return 'limit';
   }
 
-  if (spawnLevel(known) > (itemLevel ?? Infinity)) {
+  if (!fitsItemLevel(item, mod.id, known, itemLevel, data.modSources)) {
     return 'item-level';
   }
 

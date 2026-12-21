@@ -310,7 +310,8 @@ Every part is read before it throws, so `problems` names them all, in order:
   `bones`, where one of them puts it: the `GenesisTree*` mods on jewellery only so)
   (`not-on-base`), one
   desecrated mod at most unless the item is corrupted (`limit`: a bone
-  desecrates an item without one; Omen of Putrefaction's up to six corrupt it), of a `spawnLevel` within `itemLevel` (`item-level`: an abyss mod's is 1, though its level is 65),
+  desecrates an item without one; Omen of Putrefaction's up to six corrupt it), of a `spawnLevel` within `itemLevel` (`item-level`: an abyss mod's is 1, though its level is 65; a mod
+  one of `data.modSources` puts there, an essence's, goes on at any level),
   sharing no family (`family`), with a slot of its kind left at the rarity
   (`limit`: `affixLimits`, 1 + 1 magic and 3 + 3 rare with what the
   item's mods allow, none normal), as many values as rolls

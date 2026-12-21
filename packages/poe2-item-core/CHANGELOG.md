@@ -19,6 +19,8 @@ follow [Semantic Versioning](https://semver.org/).
 - `assembleItem` holds a mod's `spawnLevel` to the item level (#86), where it has
   one: an abyss mod of level 65 goes on an item of a lower level, as in the game,
   and the two lowest deflection suffixes are `item-level` below 30.
+- `assembleItem` asks no item level of a mod one of `data.modSources` puts on the item:
+  an essence's goes on an item of any level.
 
 ### Changed
 
