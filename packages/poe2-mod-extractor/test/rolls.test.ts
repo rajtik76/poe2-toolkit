@@ -2,8 +2,8 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { addableMods, canDesecrate, canRoll, isDesecrated, checkModSources, essenceSources, gameTier, goesOn, modLadders, rollMods, rollValues, sourceFits, spawnWeight } from '../src/rolls';
-import type { AffixMod, ModSource, RollableMod, RollMod } from '../src/rolls';
+import { addableMods, boneFits, canDesecrate, canRoll, isDesecrated, checkModSources, essenceSources, gameTier, goesOn, modLadders, rollMods, rollValues, sourceFits, spawnLevel, spawnWeight } from '../src/rolls';
+import type { AffixMod, Bone, ModSource, RollableMod, RollMod } from '../src/rolls';
 
 const mod = (level: number, tier: number | null, over: Partial<RollMod> = {}): RollMod => ({
   domain: 'Item',
@@ -78,6 +78,56 @@ describe('canDesecrate', () => {
   });
 });
 
+describe('bones', () => {
+  const bone = (over: Partial<Bone> = {}): Bone => ({ id: 'Bone', name: 'Bone', itemClasses: ['Ring'], maxItemLevel: null, minModLevel: null, tag: null, ...over });
+  const ring = { ...RING, itemClass: 'Ring' };
+  const dark = (level: number, spawnWeights: RollMod['spawnWeights'], over: Partial<AffixMod> = {}): AffixMod => ({ ...mod(level, 1, { domain: 'Unveiled', spawnWeights }), families: [], ...over });
+  const MODS = {
+    Abyss: dark(65, [{ tag: 'ring', weight: 1 }], { spawnLevel: 1 }),
+    Low: dark(1, [{ tag: 'ring', weight: 1 }]),
+    Breach: dark(1, [{ tag: 'amulet', weight: 0 }, { tag: 'breach_desecration', weight: 1 }]),
+  };
+  const offered = (itemLevel: number | undefined, bones?: Bone[], item: typeof ring = ring) =>
+    addableMods(item, MODS, [], { rarity: 'rare', ...(itemLevel !== undefined && { itemLevel }), ...(bones !== undefined && { bones }) });
+
+  it('fit an item of their classes within their item level', () => {
+    expect([boneFits(ring, bone()), boneFits({ itemClass: 'Wand' }, bone()), boneFits({ itemClass: null }, bone()), boneFits({}, bone())]).toEqual([true, false, false, false]);
+    expect([64, 65, undefined].map((level) => boneFits(ring, bone({ maxItemLevel: 64 }), level))).toEqual([true, false, true]);
+  });
+
+  it('put a desecrated mod on where the bone allows, its tag given to the item', () => {
+    const altered = bone({ tag: 'breach_desecration' });
+
+    expect([canDesecrate(ring, MODS.Breach), canDesecrate(ring, MODS.Breach, 'rare', bone()), canDesecrate(ring, MODS.Breach, 'rare', altered)]).toEqual([false, false, true]);
+    // Its first matching weight still decides: an amulet's is 0.
+    expect(canDesecrate({ tags: ['amulet'], itemClass: 'Ring' }, MODS.Breach, 'rare', altered)).toBe(false);
+    expect(canDesecrate({ ...ring, itemClass: 'Wand' }, MODS.Breach, 'rare', altered)).toBe(false);
+    expect(canDesecrate(ring, MODS.Breach, 'magic', altered)).toBe(false);
+    // An Ancient bone's lowest mod level, against the mod's level.
+    expect([MODS.Low, MODS.Abyss].map((each) => canDesecrate(ring, each, 'rare', bone({ minModLevel: 40 })))).toEqual([false, true]);
+    expect(goesOn(ring, 'Breach', MODS.Breach, [], 'rare', [bone(), altered])).toBe(true);
+    expect(goesOn(ring, 'Breach', MODS.Breach, [], 'rare', [bone()])).toBe(false);
+  });
+
+  it('say which desecrated mods are offered, those that fit the item and its level', () => {
+    expect(offered(70)).toEqual(['Abyss', 'Low']);
+    expect(offered(70, [bone(), bone({ tag: 'breach_desecration' })])).toEqual(['Abyss', 'Low', 'Breach']);
+    expect(offered(70, [])).toEqual([]);
+    expect([64, 65, undefined].map((level) => offered(level, [bone({ maxItemLevel: 64 })]).length)).toEqual([2, 0, 2]);
+    expect(offered(70, [bone()], { ...ring, itemClass: 'Amulet' })).toEqual([]);
+  });
+});
+
+describe('spawnLevel', () => {
+  it("is the mod's own where it has one, else its level, and keeps it off an item of a lower one", () => {
+    const early = { ...mod(65, 1, { spawnLevel: 1 }), families: ['Early'] };
+    const late = { ...mod(1, 1, { spawnLevel: 30 }), families: ['Late'] };
+
+    expect([early, late, mod(20, 1)].map(spawnLevel)).toEqual([1, 30, 20]);
+    expect([1, 29, 30].map((itemLevel) => addableMods(WAND, { early, late }, [], { rarity: 'rare', itemLevel }))).toEqual([['early'], ['early'], ['early', 'late']]);
+  });
+});
+
 describe('gameTier', () => {
   it('counts from the highest level among the mods of its ladder that roll on the item', () => {
     expect(gameTier(WAND, MODS, 'Mana3b')).toBe(1);
@@ -95,6 +145,17 @@ describe('gameTier', () => {
     expect(gameTier(WAND, mods, 'Desecrated')).toBe(1);
     // Its spawn weights still have to let it onto the item.
     expect(gameTier(RING, mods, 'Desecrated')).toBeNull();
+  });
+
+  it("counts a desecrated mod with the tag a bone of the item's class gives it", () => {
+    const breach = (level: number) => mod(level, level, { domain: 'Unveiled', group: 'Breach', spawnWeights: [{ tag: 'breach_desecration', weight: 1 }] });
+    const mods = { ...MODS, Low: breach(1), High: breach(2), Natural: { ...breach(1), domain: 'Item' } };
+    const bones = [{ itemClasses: ['Belt'], tag: null }, { itemClasses: ['Ring'], tag: 'breach_desecration' }];
+    const ring = { ...RING, itemClass: 'Ring' };
+
+    expect([gameTier(ring, mods, 'Low'), gameTier(ring, mods, 'Low', bones), gameTier(ring, mods, 'High', bones)]).toEqual([null, 2, 1]);
+    // Another class, none known, and a mod no bone puts on.
+    expect([gameTier({ ...ring, itemClass: 'Belt' }, mods, 'Low', bones), gameTier(RING, mods, 'Low', bones), gameTier(ring, mods, 'Natural', bones)]).toEqual([null, null, null]);
   });
 
   it('has none for a mod it cannot place', () => {
@@ -263,6 +324,15 @@ describe('rollMods', () => {
 
     expect(rollMods(ITEM, MODS, [life], { rarity: 'magic' }, sequence(0))).toEqual([life, { id: 'Fire', values: [6, 1] }]);
     expect(rollMods(ITEM, MODS, [life], { rarity: 'normal' }, sequence(0))).toEqual([life]);
+  });
+
+  it('stops at the count of mods given, those it has among them', () => {
+    const life = { id: 'Life', values: [12] };
+
+    expect(rollMods(ITEM, MODS, [], { rarity: 'rare', count: 2 }, sequence(0))).toHaveLength(2);
+    expect(rollMods(ITEM, MODS, [life], { rarity: 'rare', count: 1 }, sequence(0))).toEqual([life]);
+    // No more than can go on.
+    expect(rollMods(ITEM, MODS, [], { rarity: 'rare', count: 6 }, sequence(0))).toHaveLength(3);
   });
 
   it('never rolls a mod that goes on only by desecration', () => {

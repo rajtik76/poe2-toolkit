@@ -8,9 +8,11 @@ import { isDeepStrictEqual } from 'node:util';
 import { createCdnSource } from '@poe2-toolkit/ggpk';
 import { beforeAll, describe, expect, it } from 'vitest';
 
+import { buildBones } from '../src/buildBones';
 import { buildMods } from '../src/buildMods';
 import type { ModData } from '../src/buildMods';
-import { addableMods, gameTier, modLadders } from '../src/rolls';
+import { addableMods, AFFIX_LIMITS, gameTier, MOD_COUNTS, modLadders } from '../src/rolls';
+import type { AffixRarity, Bone } from '../src/rolls';
 
 const REPO_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 
@@ -31,7 +33,7 @@ function readPatch(): string {
 /**
  * A mod without the fields newer than the golden data, compared on their own: the lines with keyword links kept, the
  * tags, the shown ends of each roll, whether it is desecrated, the item classes of its essences, the skills it grants,
- * its domain's number.
+ * its domain's number, the item level it goes on from.
  */
 function withoutNewer(mod: ModData[string]): object {
   const older: Partial<Omit<ModData[string], 'rolls'>> & { rolls?: object[] } = { ...mod };
@@ -42,6 +44,7 @@ function withoutNewer(mod: ModData[string]): object {
   delete older.essenceItemClasses;
   delete older.grantedSkills;
   delete older.domainId;
+  delete older.spawnLevel;
   older.rolls = mod.rolls.map(({ stat, min, max }) => ({ stat, min, max }));
 
   return older;
@@ -59,10 +62,12 @@ function available(): boolean {
 describe.skipIf(!available())('mods 1:1 against the deployed golden', () => {
   let built: ModData;
   let golden: ModData;
+  let bones: Bone[];
 
   beforeAll(async () => {
     const source = await createCdnSource({ patch: readPatch(), cacheDir: CACHE_DIR, tablesDir: TABLES_DIR });
     built = await buildMods(source);
+    bones = await buildBones(source);
     golden = JSON.parse(readFileSync(GOLDEN_MODS, 'utf8')) as ModData;
   });
 
@@ -223,6 +228,56 @@ describe.skipIf(!available())('mods 1:1 against the deployed golden', () => {
     expect(withMana.filter((id) => built[id]!.group === 'IncreasedMana')).toEqual([]);
     expect(addableMods(wand, built, ['IncreasedMana1'], { rarity: 'magic', itemLevel: 82 }).some((id) => built[id]!.generationType === 'Prefix')).toBe(false);
     // An item level below a mod's level keeps it out.
-    expect(addableMods(wand, built, [], { rarity: 'rare', itemLevel: 1 }).every((id) => built[id]!.level <= 1)).toBe(true);
+    expect(addableMods(wand, built, [], { rarity: 'rare', itemLevel: 1 }).every((id) => built[id]!.spawnLevel <= 1)).toBe(true);
+  });
+
+  it('takes the level a mod goes on from by its override: the abyss mods from 1, the lowest deflection affixes from 30', () => {
+    const overridden = Object.values(built).filter((mod) => mod.spawnLevel !== mod.level);
+
+    // 303 on 1.0.0.5.3: 206 desecrated, 8 affixes of armour, 89 of domain 40.
+    expect(overridden).toHaveLength(303);
+    expect(built.AbyssMod1HMaceAmanamuPrefixDamageAgainstFullyArmourBrokenEnemies).toMatchObject({ level: 65, spawnLevel: 1 });
+    expect(built.EvasionGrantsDeflection1).toMatchObject({ level: 1, spawnLevel: 30 });
+
+    // No body armour of item level 29 or less has a deflection affix on trade (1.0.0.5.3).
+    const vest = { modDomain: 'Item', tags: ['armour', 'body_armour', 'default', 'dex_armour'], itemClass: 'Body Armour' };
+    const deflection = (itemLevel: number) => addableMods(vest, built, [], { rarity: 'rare', itemLevel }).filter((id) => id.startsWith('EvasionGrantsDeflection'));
+
+    expect([deflection(29), deflection(30)]).toEqual([[], ['EvasionGrantsDeflection1', 'EvasionGrantsDeflection2']]);
+  });
+
+  it("gives the twelve bones, and by the Altered Collarbone's tag the Genesis tree's mods on jewellery", () => {
+    expect(bones.map(({ name }) => name)).toEqual([
+      'Gnawed Jawbone', 'Preserved Jawbone', 'Ancient Jawbone', 'Gnawed Rib', 'Preserved Rib', 'Ancient Rib',
+      'Gnawed Collarbone', 'Preserved Collarbone', 'Ancient Collarbone', 'Preserved Cranium', 'Preserved Vertebrae', 'Altered Collarbone',
+    ]);
+    expect(bones.find(({ name }) => name === 'Gnawed Collarbone')).toMatchObject({ itemClasses: ['Amulet', 'Ring', 'Belt'], maxItemLevel: 64, minModLevel: null, tag: null });
+    expect(bones.find(({ name }) => name === 'Ancient Rib')).toMatchObject({ maxItemLevel: null, minModLevel: 40 });
+    expect(bones.find(({ name }) => name === 'Altered Collarbone')?.tag).toBe('breach_desecration');
+
+    const offered = (itemClass: string, given?: Bone[]) =>
+      addableMods({ modDomain: 'Item', tags: [itemClass.toLowerCase(), 'default'], itemClass }, built, [], { rarity: 'rare', itemLevel: 82, ...(given && { bones: given }) });
+    const genesis = (ids: string[]) => ids.filter((id) => id.startsWith('GenesisTree') && built[id]!.desecrated);
+
+    expect(['Ring', 'Amulet', 'Belt'].map((itemClass) => genesis(offered(itemClass)).length)).toEqual([0, 0, 0]);
+    // Each of the 36 on one of the three.
+    expect(['Ring', 'Amulet', 'Belt'].flatMap((itemClass) => genesis(offered(itemClass, bones)))).toHaveLength(36);
+    // Each has its tier, as any desecrated mod: T1 of its own ladder.
+    const ring = { tags: ['ring', 'default'], itemClass: 'Ring' };
+
+    expect([gameTier(ring, built, 'GenesisTreeRingMinionPuppetMaster'), gameTier(ring, modLadders(built), 'GenesisTreeRingMinionPuppetMaster', bones)]).toEqual([null, 1]);
+    // The bones take nothing from what the spawn weights alone offer.
+    expect(offered('Ring').filter((id) => !offered('Ring', bones).includes(id))).toEqual([]);
+  });
+
+  // Decoded for this test alone (setup.mjs): not there in an extract of a few packages' tables.
+  it.skipIf(!existsSync(join(TABLES_DIR, 'Rarity.json')))("keeps the affix limits and the counts of mods the game's Rarity table has", () => {
+    const rows = JSON.parse(readFileSync(join(TABLES_DIR, 'Rarity.json'), 'utf8')) as { Id: string; MinMods: number; MaxMods: number; MaxPrefix: number; MaxSuffix: number }[];
+
+    for (const rarity of Object.keys(AFFIX_LIMITS) as AffixRarity[]) {
+      const row = rows.find(({ Id }) => Id.toLowerCase() === rarity)!;
+
+      expect([rarity, AFFIX_LIMITS[rarity], MOD_COUNTS[rarity]]).toEqual([rarity, { prefixes: row.MaxPrefix, suffixes: row.MaxSuffix }, { min: row.MinMods, max: row.MaxMods }]);
+    }
   });
 });

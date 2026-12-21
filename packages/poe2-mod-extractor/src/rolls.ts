@@ -24,6 +24,8 @@ export interface RollMod {
   generationType: string;
   group: string | null;
   level: number;
+  /** The lowest item level it goes on an item at (this package's `spawnLevel`), where not {@link RollMod.level}: see {@link spawnLevel}. */
+  spawnLevel?: number;
   /** The tier by the id's ladder, which breaks a tie of levels. */
   tier: number | null;
   spawnWeights: readonly { tag: string; weight: number }[];
@@ -36,6 +38,14 @@ export interface RollMod {
  */
 export function spawnWeight(item: Pick<RollItem, 'tags'>, mod: RollMod): number {
   return mod.spawnWeights.find((weight) => weight.tag === 'default' || item.tags.includes(weight.tag))?.weight ?? 0;
+}
+
+/**
+ * The lowest item level a mod goes on an item at: its {@link RollMod.spawnLevel}, else its level. An abyss mod of level 65
+ * is on a mace of item level 47 (seen on trade, 1.0.0.5.3): `Mods.SpawnLevel_Override` is 1 for it.
+ */
+export function spawnLevel(mod: Pick<RollMod, 'level' | 'spawnLevel'>): number {
+  return mod.spawnLevel ?? mod.level;
 }
 
 /** Whether a mod's spawn weights let it roll on an item. */
@@ -77,9 +87,41 @@ export function isDesecrated(mod: Pick<RollMod, 'domain' | 'domainId'>): boolean
  * naturally: an Abyssal bone puts it on, revealed at the Well of Souls. Its tags keep it to its items (none of the
  * desecrated mods weighs `default` above 0): an amulet's to amulets, a jewel's to jewels, a waystone's to waystones.
  * Given the item's rarity, only a rare one: the bones desecrate a rare item ("Desecrates a Rare Amulet, Ring or Belt").
+ * Given a bone, only what that bone puts there: on an item of its classes, a mod of its lowest level or above, the item
+ * read with the tag the bone gives it (an Altered Collarbone's `breach_desecration`, which the `GenesisTree*` mods need).
  */
-export function canDesecrate(item: Pick<RollItem, 'tags'>, mod: RollMod, rarity?: AffixRarity): boolean {
-  return isDesecrated(mod) && (rarity === undefined || rarity === 'rare') && spawnsOn(item, mod);
+export function canDesecrate(item: Pick<RollItem, 'tags' | 'itemClass'>, mod: RollMod, rarity?: AffixRarity, bone?: Bone): boolean {
+  if (!isDesecrated(mod) || (rarity !== undefined && rarity !== 'rare')) {
+    return false;
+  }
+
+  return bone === undefined
+    ? spawnsOn(item, mod)
+    : boneFits(item, bone) && mod.level >= (bone.minModLevel ?? 0) && spawnsOn({ tags: bone.tag === null ? item.tags : [...item.tags, bone.tag] }, mod);
+}
+
+/** An Abyssal bone, which desecrates a rare item (`AbyssBenchTicketTypes`): one of the bundle's `bones`. */
+export interface Bone {
+  /** `BaseItemTypes.Id` of the bone. */
+  id: string;
+  /** Its name, item-extractor's key: "Altered Collarbone". */
+  name: string;
+  /** The item classes it desecrates (`ItemClasses.Id`, item-extractor's `itemClass`). */
+  itemClasses: string[];
+  /** The highest item level it desecrates: 64 for a Gnawed one, `null` for no limit. */
+  maxItemLevel: number | null;
+  /**
+   * The lowest level of a mod it puts on: 40 for an Ancient one, `null` for no limit. Read against {@link RollMod.level}:
+   * the data does not say which level, and by {@link spawnLevel} (1) no Ancient bone would give an abyss mod.
+   */
+  minModLevel: number | null;
+  /** The tag it gives the item while it desecrates it: `breach_desecration` for an Altered Collarbone, `null` for none. */
+  tag: string | null;
+}
+
+/** Whether a bone desecrates an item: the item's class is one of its classes, and its level, where given, within the bone's. */
+export function boneFits(item: Pick<RollItem, 'itemClass'>, bone: Bone, itemLevel?: number): boolean {
+  return item.itemClass != null && bone.itemClasses.includes(item.itemClass) && (itemLevel === undefined || bone.maxItemLevel === null || itemLevel <= bone.maxItemLevel);
 }
 
 /**
@@ -111,11 +153,13 @@ export function sourceFits(item: Pick<RollItem, 'tags' | 'itemClass'>, source: M
 /**
  * Whether a mod goes on an item: it rolls there ({@link canRoll}), desecration puts it there ({@link canDesecrate}, on a
  * rare item where `rarity` is given), or a source of it puts it there ({@link sourceFits}) and it is of the item's domain.
+ * Given `bones`, a desecrated mod goes on only where one of them puts it: give those that fit the item's level
+ * ({@link boneFits}). Without, by its spawn weights and the item's own tags alone.
  */
-export function goesOn(item: RollItem, id: string, mod: RollMod, sources: readonly ModSource[] = [], rarity?: AffixRarity): boolean {
+export function goesOn(item: RollItem, id: string, mod: RollMod, sources: readonly ModSource[] = [], rarity?: AffixRarity, bones?: readonly Bone[]): boolean {
   return (
     canRoll(item, mod) ||
-    canDesecrate(item, mod, rarity) ||
+    (bones === undefined ? canDesecrate(item, mod, rarity) : bones.some((bone) => canDesecrate(item, mod, rarity, bone))) ||
     (inDomain(item, mod) && sources.some((source) => source.mod === id && sourceFits(item, source)))
   );
 }
@@ -206,17 +250,31 @@ const ranksAbove = (a: RollMod, b: RollMod): boolean => a.level > b.level || (a.
  * "+11(10-14) to maximum Mana" is T11 on a wand, where eleven mana prefixes can roll; the same mod's
  * {@link RollMod.tier} counts from the lowest. The item's domain is not asked: the mod is on the item already, and a
  * desecrated one (domain `Unveiled`) sits on an item of the `Item` domain, T1 of its own ladder as the game shows it.
- * `null` for a mod not in `mods`, without a group, or whose spawn weights keep it off the item.
+ * Given the bones, a desecrated mod is counted with the tags those of the item's class give it: a `GenesisTree*` mod on a
+ * ring needs the Altered Collarbone's. `null` for a mod not in `mods`, without a group, or whose spawn weights keep it off
+ * the item.
  */
-export function gameTier(item: Pick<RollItem, 'tags'>, mods: Readonly<Record<string, RollMod>>, id: string): number | null {
+export function gameTier(
+  item: Pick<RollItem, 'tags' | 'itemClass'>,
+  mods: Readonly<Record<string, RollMod>>,
+  id: string,
+  bones: readonly Pick<Bone, 'itemClasses' | 'tag'>[] = [],
+): number | null {
   // Own keys only: an id like "constructor" must not find the object's prototype.
   const mod = Object.hasOwn(mods, id) ? mods[id]! : undefined;
 
-  if (mod === undefined || mod.group === null || !spawnsOn(item, mod)) {
+  if (mod === undefined || mod.group === null) {
     return null;
   }
 
-  return 1 + siblingsOf(mods, mod).filter((other) => ranksAbove(mods[other]!, mod) && spawnsOn(item, mods[other]!)).length;
+  const given = isDesecrated(mod) ? bones.flatMap(({ itemClasses, tag }) => (tag !== null && item.itemClass != null && itemClasses.includes(item.itemClass) ? [tag] : [])) : [];
+  const read = { tags: [...item.tags, ...given] };
+
+  if (!spawnsOn(read, mod)) {
+    return null;
+  }
+
+  return 1 + siblingsOf(mods, mod).filter((other) => ranksAbove(mods[other]!, mod) && spawnsOn(read, mods[other]!)).length;
 }
 
 /** The mods {@link gameTier} counts over, with only what it reads: see {@link modLadders}. */
@@ -239,11 +297,24 @@ export function modLadders(mods: Readonly<Record<string, RollMod>>): ModLadders 
 /** An item's rarity, as far as its affixes go. */
 export type AffixRarity = 'normal' | 'magic' | 'rare';
 
-/** The most prefixes and the most suffixes an item of each rarity carries. */
+/**
+ * The most prefixes and the most suffixes an item of each rarity carries: `Rarity.MaxPrefix` and `MaxSuffix`, kept here for
+ * a browser, which reads no table (a test holds them to it).
+ */
 export const AFFIX_LIMITS: Readonly<Record<AffixRarity, { prefixes: number; suffixes: number }>> = {
   normal: { prefixes: 0, suffixes: 0 },
   magic: { prefixes: 1, suffixes: 1 },
   rare: { prefixes: 3, suffixes: 3 },
+};
+
+/**
+ * How many mods an item of each rarity is made with: `Rarity.MinMods` and `MaxMods`, held to the table as
+ * {@link AFFIX_LIMITS}. No table found says how often a rare gets 4, 5 or 6.
+ */
+export const MOD_COUNTS: Readonly<Record<AffixRarity, { min: number; max: number }>> = {
+  normal: { min: 0, max: 0 },
+  magic: { min: 1, max: 2 },
+  rare: { min: 4, max: 6 },
 };
 
 /** What {@link addableMods} reads of a mod beyond {@link RollMod}: this package's `Mod` fits. */
@@ -254,7 +325,7 @@ export interface AffixMod extends RollMod {
 
 export interface AddableOptions {
   rarity: AffixRarity;
-  /** The item level: a mod of a higher level does not roll. No limit without it. */
+  /** The item level: a mod of a higher {@link spawnLevel} does not go on. No limit without it. */
   itemLevel?: number;
   /** The most prefixes and suffixes, in place of {@link AFFIX_LIMITS} for the rarity. */
   limits?: { prefixes: number; suffixes: number };
@@ -263,6 +334,11 @@ export interface AddableOptions {
    * ({@link essenceSources}). Such a mod has no weight there, so {@link rollMods} never rolls it.
    */
   sources?: readonly ModSource[];
+  /**
+   * The bones that may desecrate the item (the bundle's `bones`, or the one used): a desecrated mod is offered only where
+   * one of them that fits the item's class and level puts it. Without them, by its spawn weights and the item's tags alone.
+   */
+  bones?: readonly Bone[];
 }
 
 const AFFIX_TYPES = { Prefix: 'prefixes', Suffix: 'suffixes' } as const;
@@ -273,15 +349,16 @@ const AFFIX_TYPES = { Prefix: 'prefixes', Suffix: 'suffixes' } as const;
  * ({@link canRoll}), desecration puts there on a rare item that has no desecrated mod yet ({@link canDesecrate}) or a
  * source of `sources` puts there ({@link goesOn}),
  * shares no family with a mod it has (flat life
- * and the life hybrid never roll together) and is of a level within the item level. In the order of `mods`. An id of
+ * and the life hybrid never roll together) and is of a {@link spawnLevel} within the item level. In the order of `mods`. An id of
  * `current` the data does not have takes no slot and no family.
  */
 export function addableMods(
   item: RollItem,
   mods: Readonly<Record<string, AffixMod>>,
   current: readonly string[],
-  { rarity, itemLevel = Infinity, limits = AFFIX_LIMITS[rarity], sources = [] }: AddableOptions,
+  { rarity, itemLevel, limits = AFFIX_LIMITS[rarity], sources = [], bones }: AddableOptions,
 ): string[] {
+  const usable = bones?.filter((bone) => boneFits(item, bone, itemLevel));
   const have = current.flatMap((id) => (Object.hasOwn(mods, id) ? [mods[id]!] : []));
   const on = new Set(current);
   const taken = new Set(have.flatMap((mod) => mod.families));
@@ -297,8 +374,8 @@ export function addableMods(
         !on.has(id) &&
         (mod.generationType === 'Prefix' || mod.generationType === 'Suffix') &&
         open[mod.generationType] &&
-        mod.level <= itemLevel &&
-        goesOn(item, id, mod, sources, rarity) &&
+        spawnLevel(mod) <= (itemLevel ?? Infinity) &&
+        goesOn(item, id, mod, sources, rarity, usable) &&
         !(desecrated && isDesecrated(mod)) &&
         !mod.families.some((family) => taken.has(family)),
     )
@@ -309,6 +386,14 @@ export function addableMods(
 /** What {@link rollMods} reads of a mod beyond {@link AffixMod}: the range of each stat it rolls. This package's `Mod` fits. */
 export interface RollableMod extends AffixMod {
   rolls: readonly { min: number; max: number }[];
+}
+
+export interface RollOptions extends AddableOptions {
+  /**
+   * The most mods the item ends with, those it has among them: one of {@link MOD_COUNTS}' for an item as the game makes it.
+   * Without it, every slot is filled.
+   */
+  count?: number;
 }
 
 /** A mod on an item: its id and one value per roll. */
@@ -325,7 +410,7 @@ export function rollValues(mod: Pick<RollableMod, 'rolls'>, random: () => number
 /**
  * The mods of an item that has `current`, its slots for the rarity filled at random as the game rolls them: each mod
  * picked among those that can still go on ({@link addableMods}) by the weight it rolls with there ({@link spawnWeight}),
- * each of its rolls at a random value ({@link rollValues}), until no mod can go on. A mod that does not roll there
+ * each of its rolls at a random value ({@link rollValues}), until no mod can go on or the item has `count`. A mod that does not roll there
  * ({@link canRoll}: a desecrated one, a source's) is never picked. The mods of `current` stay, first.
  * A normal item takes none. `random` gives numbers in [0, 1): give a seeded one for the same item each time.
  */
@@ -333,12 +418,12 @@ export function rollMods(
   item: RollItem,
   mods: Readonly<Record<string, RollableMod>>,
   current: readonly RolledMod[],
-  options: AddableOptions,
+  options: RollOptions,
   random: () => number = Math.random,
 ): RolledMod[] {
   const rolled = [...current];
 
-  for (;;) {
+  while (rolled.length < (options.count ?? Infinity)) {
     const ids = addableMods(item, mods, rolled.map(({ id }) => id), options);
     // Only a mod that rolls there has a weight: a desecrated one, or one a source puts on, is not rolled.
     const weights = ids.map((id) => (canRoll(item, mods[id]!) ? spawnWeight(item, mods[id]!) : 0));
@@ -355,4 +440,6 @@ export function rollMods(
 
     rolled.push({ id, values: rollValues(mods[id]!, random) });
   }
+
+  return rolled;
 }

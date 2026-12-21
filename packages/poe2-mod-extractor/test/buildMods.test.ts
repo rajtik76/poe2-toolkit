@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 
 import { buildModDescriptions, buildMods } from '../src/buildMods';
-import { buildModIcons, extractMods, modLadders } from '../src/index';
+import { buildBones, buildModIcons, extractMods, modLadders } from '../src/index';
 import type { ModData } from '../src/index';
 
 /** A stat-description file the engine can parse. */
@@ -93,7 +93,24 @@ const TABLES: Record<string, TableRow[]> = {
     { BaseItemType: 1, GemEffects: [1], ItemExperienceType: 1 },
     { BaseItemType: null, GemEffects: [0] },
   ],
-  BaseItemTypes: [{ Id: 'Metadata/Items/Gems/UniqueSkillGemHeraldOfAsh' }, { Id: 'Metadata/Items/Gems/SkillGemCastOnBlock' }],
+  BaseItemTypes: [
+    { Id: 'Metadata/Items/Gems/UniqueSkillGemHeraldOfAsh' },
+    { Id: 'Metadata/Items/Gems/SkillGemCastOnBlock' },
+    { Id: 'Metadata/Items/Currency/Gnawed', Name: 'Gnawed Collarbone' },
+    { Id: 'Metadata/Items/Currency/Altered', Name: 'Altered Collarbone' },
+    { Id: 'Metadata/Items/Currency/Ancient', Name: 'Ancient Collarbone' },
+  ],
+  AbyssBenchTicketTypes: [
+    // A class row without an id and a bad index are left out.
+    { BaseItemType: 2, UsableOnItemClasses: [0, 1, 3, 9], MaximumItemLevel: 64, MinimumModLevel: 0, Tag: null },
+    { BaseItemType: 3, UsableOnItemClasses: [0], MaximumItemLevel: 0, MinimumModLevel: 0, Tag: 0 },
+    // A tag past the table, and no classes.
+    { BaseItemType: 4, MinimumModLevel: 40, Tag: 99 },
+    // No base item, one past the table, one without a name.
+    { BaseItemType: null },
+    { BaseItemType: 9 },
+    { BaseItemType: 0 },
+  ],
   GemEffects: [{ GrantedEffect: 0 }, { GrantedEffect: 1 }],
   GrantedEffects: [{ ActiveSkill: 0 }, { ActiveSkill: 1 }],
   ActiveSkills: [
@@ -104,13 +121,13 @@ const TABLES: Record<string, TableRow[]> = {
   Mods: [
     // Same group as StrengthTier2 -> tier ladder. Invalid family index 9 is dropped.
     {
-      Id: 'StrengthTier1', Name: 'of the Brute', Domain: 1, GenerationType: 2, ModType: 0, Families: [0, 9], Level: 1,
+      Id: 'StrengthTier1', Name: 'of the Brute', Domain: 1, GenerationType: 2, ModType: 0, Families: [0, 9], Level: 1, SpawnLevel_Override: 0,
       Stat1: 0, Stat1Value: [5, 8], SpawnWeight_Tags: [0, 1], SpawnWeight_Values: [1, 0],
       // A tag without a display string is the game's own; a repeat and a bad index are left out.
       ImplicitTags: [3, 4, 5, 3, 99],
     },
     {
-      Id: 'StrengthTier2', Name: 'of the Wrestler', Domain: 1, GenerationType: 2, ModType: 0, Families: [0], Level: 11,
+      Id: 'StrengthTier2', Name: 'of the Wrestler', Domain: 1, GenerationType: 2, ModType: 0, Families: [0], Level: 11, SpawnLevel_Override: 30,
       Stat1: 0, Stat1Value: [9, 12], SpawnWeight_Tags: [0, 1], SpawnWeight_Values: [1, 0],
     },
     // Invalid spawn tag index 9 is dropped from the gates.
@@ -193,6 +210,7 @@ describe('buildMods', () => {
       group: 'Strength',
       tier: 1,
       level: 1,
+      spawnLevel: 1,
       stats: ['+(5-8) to Strength'],
       statsMarkup: ['+(5-8) to Strength'],
       rolls: [{ stat: 'add_str', min: 5, max: 8, displayMin: 5, displayMax: 8 }],
@@ -201,6 +219,20 @@ describe('buildMods', () => {
       tags: ['Attribute', 'Attack'],
       desecrated: false,
     });
+  });
+
+  it("gives the item level a mod goes on from: its override where it has one, else its level", async () => {
+    const mods = await buildMods(fakeSource());
+
+    expect([mods.StrengthTier1, mods.StrengthTier2, mods.PhysPct].map((mod) => [mod!.level, mod!.spawnLevel])).toEqual([[1, 1], [11, 30], [82, 82]]);
+  });
+
+  it('throws for tables decoded before the override was read; an empty table has no mods', async () => {
+    const source = fakeSource();
+    const withMods = (rows: TableRow[]): GgpkSource => ({ ...source, table: (name) => (name === 'Mods' ? Promise.resolve(rows) : source.table(name)) });
+
+    await expect(buildMods(withMods([{ Id: 'Old', Level: 1 }]))).rejects.toThrow('Mods has no SpawnLevel_Override column: decode the tables again');
+    expect(await buildMods(withMods([]))).toEqual({});
   });
 
   it('ranks tiers within a group by ascending level', async () => {
@@ -300,6 +332,7 @@ describe('buildMods', () => {
       group: null,
       tier: null,
       level: 1,
+      spawnLevel: 1,
       stats: [],
       statsMarkup: [],
       rolls: [],
@@ -321,6 +354,7 @@ describe('buildMods', () => {
       group: null,
       tier: null,
       level: 0,
+      spawnLevel: 0,
       stats: [],
       statsMarkup: [],
       rolls: [],
@@ -451,6 +485,19 @@ describe('extractMods', () => {
     expect(asked.sort()).toEqual(['Art/2DArt/SkillIcons/HeraldOfAshSkill.dds', 'Art/2DArt/SkillIcons/Missing.dds']);
     expect(Object.keys(icons!.icons)).toEqual(['Art/2DArt/SkillIcons/HeraldOfAshSkill.png']);
     expect(icons!.report).toEqual({ packed: 1, missing: 1 });
+  });
+});
+
+describe('buildBones', () => {
+  it('gives each bone its item classes, its levels and the tag it gives the item, a level of 0 as none', async () => {
+    const bones = await buildBones(fakeSource());
+
+    expect(bones).toEqual([
+      { id: 'Metadata/Items/Currency/Gnawed', name: 'Gnawed Collarbone', itemClasses: ['Ring', 'Amulet'], maxItemLevel: 64, minModLevel: null, tag: null },
+      { id: 'Metadata/Items/Currency/Altered', name: 'Altered Collarbone', itemClasses: ['Ring'], maxItemLevel: null, minModLevel: null, tag: 'ring' },
+      { id: 'Metadata/Items/Currency/Ancient', name: 'Ancient Collarbone', itemClasses: [], maxItemLevel: null, minModLevel: 40, tag: null },
+    ]);
+    expect((await extractMods(fakeSource())).bones).toEqual(bones);
   });
 });
 

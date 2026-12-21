@@ -64,7 +64,8 @@ Both npm scripts are the same entry point: `fixtures:extract` is
    live right now; `--patch <version>` or a literal version in `config.json`
    overrides that. See [Why there is no fixed pin](#why-there-is-no-fixed-pin).
 2. Decodes the tables of every extractor in this repo, or of the packages
-   `--tables-from` names, only the columns each lists in its `GGPK_COLUMNS`,
+   `--tables-from` names, only the columns each lists in its `GGPK_COLUMNS`
+   (and, without `--tables-from`, `Rarity`, which only a test reads),
    with `@poe2-toolkit/ggpk`'s `exportTables`, from the official patch server
    (`.ggpk-extract/tables/English/*.json`). The package decodes only what the
    extract lacks and records what it holds (`tables/English/_export.json`):

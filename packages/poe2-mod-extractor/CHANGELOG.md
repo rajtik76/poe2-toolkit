@@ -4,6 +4,30 @@ All notable changes to `@poe2-toolkit/mod-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `bones` in the bundle and `bones.json` from the CLI (#86), `buildBones(source)`:
+  the Abyssal bones with their item classes, levels and tag, from the new table
+  `AbyssBenchTicketTypes`. `boneFits(item, bone, itemLevel?)`, a `bone` for
+  `canDesecrate`, `bones` for `goesOn`, `addableMods` and `gameTier`: the 36 desecrated
+  `GenesisTree*` mods go on jewellery by the Altered Collarbone's
+  `breach_desecration`. Without bones nothing changes.
+- `Mod.spawnLevel` and `spawnLevel(mod)` (#86): the lowest item level a mod goes on
+  at, from the new column `Mods.SpawnLevel_Override`, else its `level`.
+  `buildMods` throws for tables decoded without the column: decode them again with
+  this version's `GGPK_COLUMNS`.
+- `MOD_COUNTS` and `count` of `rollMods` (`RollOptions`) (#86): how many mods the
+  game makes an item of each rarity with, and a stop at that many.
+
+### Fixed
+
+- `addableMods` and `rollMods` hold a mod's `spawnLevel`, not its `level`, to the
+  item level (#86): an abyss mod (level 65) is offered from item level 1, the two
+  lowest deflection suffixes only from 30.
+- README: a table does give `breach_desecration`, the bones'.
+
 ## [1.10.1] - 2026-12-21
 
 ### Changed

@@ -40,6 +40,9 @@ const EXTRACTORS = [
   '@poe2-toolkit/paperdoll-extractor',
 ];
 
+/** Tables no extractor reads: a suite holds a constant of a package to them (mod-extractor's AFFIX_LIMITS and MOD_COUNTS). */
+const TEST_TABLES = [{ name: 'Rarity', columns: ['Id', 'MinMods', 'MaxMods', 'MaxPrefix', 'MaxSuffix'] }];
+
 const args = process.argv.slice(2);
 const bless = args.includes('--bless');
 const patchFlagIndex = args.indexOf('--patch');
@@ -69,7 +72,7 @@ if (tablesFrom && bless) {
 
 // Every extractor names the columns it reads per table (GGPK_COLUMNS); decoding only those of a few packages spares a
 // build that needs a few, and a column no extractor reads can never fail the export.
-const tables = await tablesOf(tablesFrom ?? EXTRACTORS);
+const tables = tablesFrom ? await tablesOf(tablesFrom) : [...(await tablesOf(EXTRACTORS)), ...TEST_TABLES];
 
 // "latest" (default) asks the patch server what it serves now. A literal pin 404s as soon as GGG ships an update, so it is opt-in.
 const patch = pinned === 'latest' ? await livePatch() : pinned;

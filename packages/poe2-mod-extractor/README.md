@@ -69,13 +69,14 @@ interface ModBundle {
   data: ModData;                  // mods keyed by Mods.Id
   descriptions: StatDescriptions; // the description blocks of every stat the mods roll
   ladders: ModLadders;            // the rungs of every tier ladder, for gameTier without every mod
+  bones: Bone[];                  // the Abyssal bones, which desecrate a rare item
   icons?: ModIconsResult;         // the granted skills' icons, PNGs keyed by their DDS path with .png
 }
 ```
 
 `buildMods(source)` is exported too and returns the `ModData` directly;
 `buildModDescriptions(source, mods)` returns the `descriptions` for them,
-`modLadders(mods)` the `ladders`.
+`modLadders(mods)` the `ladders`, `buildBones(source)` the `bones`.
 
 Field-level docs live on the exported types themselves - `Mod`, `ModRoll`,
 `ModSpawnWeight` - so your editor shows each field's meaning on hover and they ship
@@ -97,6 +98,7 @@ name. Each value is a `Mod`:
   "group": "LocalPhysicalDamagePercent",
   "tier": 8,
   "level": 82,
+  "spawnLevel": 82,
   "stats": ["(170-179)% increased Physical Damage"],
   "statsMarkup": ["(170-179)% increased [Physical] Damage"],
   "rolls": [{ "stat": "local_physical_damage_+%", "min": 170, "max": 179, "displayMin": 170, "displayMax": 179 }],
@@ -110,6 +112,14 @@ name. Each value is a `Mod`:
 }
 ```
 
+- **`spawnLevel` is the lowest item level the mod goes on an item at**:
+  `Mods.SpawnLevel_Override` where the row has one, else `level`. 303 mods have
+  one on 1.0.0.5.3. An abyss mod of a weapon, an armour or jewellery is `level`
+  65 and goes on from item level 1 (seen in the game on a mace of item level
+  47); the two lowest tiers of the deflection and of the "Armour also applies to
+  Elemental Damage" suffixes are levels 1 and 16 and roll from item level 30.
+  `level` still ranks the tiers. `spawnLevel(mod)` in `/rolls` reads it, and
+  `level` on a mod made without the field.
 - **`stats` are the rendered roll**, each stat line with its range shown as
   `(min-max)` (`+(9-16) to Armour`, `Adds (1-2) to (4-5) Physical Damage`). A fixed
   roll (min equal to max) renders as a plain number. A stat the game shows on two
@@ -227,7 +237,8 @@ not in it:
   domain: none of them weighs `default` above 0, so its tags keep it to its
   items (an amulet's to amulets, a waystone's to waystones).
   `canDesecrate(item, mod, rarity?)` is that filter, on a rare item only where
-  the rarity is given (the bones' "Desecrates a Rare Amulet, Ring or Belt");
+  the rarity is given (the bones' "Desecrates a Rare Amulet, Ring or Belt"), or
+  by one bone where it is given too (see [The bones](#bones-what-desecrates-an-item));
   `isDesecrated(mod)` says whether a mod is one. `goesOn` and `addableMods`
   take these mods beside those that roll, `addableMods` one at a time (none on
   an item that has one already: a bone desecrates such an item no more; Omen of
@@ -238,9 +249,13 @@ not in it:
 
 The tags an item carries are its base's and those its socketed augments give it
 (rune-extractor's `itemTags`: Medved's Tending gives a body armour `soul`, and
-the `SoulInfluence` mods roll on it); item-core's `assembleItem` adds them. The
-Genesis tree's tags (`genesis_tree_caster`, `breach_desecration`) are given by
-no table: an app that knows an item has them adds them to `tags`.
+the `SoulInfluence` mods roll on it); item-core's `assembleItem` adds them. A
+bone gives one while it desecrates (`breach_desecration`: see
+[The bones](#bones-what-desecrates-an-item)). The Genesis tree's other tags,
+`genesis_tree_caster` and `genesis_tree_minion`, are given to jewellery by no
+table: the only row that names them is the Grasping Mail's implicit
+(`ItemCanAlsoRollRingMods`). An app that knows an item has them adds them to
+`tags`.
 
 ```ts
 import { readFileSync } from 'node:fs';
@@ -263,6 +278,56 @@ const fromEssence = Object.entries(mods)
 console.log(desecrated.length, fromEssence.length);
 ```
 
+### `bones`: what desecrates an item
+
+Each Abyssal bone (`AbyssBenchTicketTypes`, 12 on 1.0.0.5.3), as `Bone`:
+
+```json
+{
+  "id": "Metadata/Items/Currency/AbyssalBenchTicketBreach",
+  "name": "Altered Collarbone",
+  "itemClasses": ["Amulet", "Ring", "Belt"],
+  "maxItemLevel": null,
+  "minModLevel": null,
+  "tag": "breach_desecration"
+}
+```
+
+- `itemClasses` are the classes it desecrates (item-extractor's `itemClass`),
+  `maxItemLevel` the highest item level (64 for a Gnawed bone), `minModLevel` the
+  lowest level of a mod it puts on (40 for an Ancient one, read against the
+  mod's `level`: the data does not say which level, and by `spawnLevel` no Ancient
+  bone would give an abyss mod). `null` for no limit.
+- `tag` is the one it gives the item while it desecrates it. The Altered
+  Collarbone's `breach_desecration` is what the 36 desecrated `GenesisTree*` mods
+  of amulets, rings and belts need: no item has it otherwise.
+
+`boneFits(item, bone, itemLevel?)` says whether a bone desecrates an item,
+`canDesecrate(item, mod, rarity, bone)` whether it puts the mod there. Give them
+to `addableMods` as `bones` (item-core's `assembleItem`: `data.bones`), all of
+them or the one used: a desecrated mod is then offered only where one of them
+puts it. Without them the spawn weights and the item's own tags alone decide, and
+the `GenesisTree*` mods are never offered.
+
+The game takes a random mod off a full item to make room for the desecrated one.
+`addableMods` says what still fits, so an item with no slot left is offered none:
+take a mod off first.
+
+```ts
+import { readFileSync } from 'node:fs';
+import { addableMods } from '@poe2-toolkit/mod-extractor/rolls';
+
+const read = (path: string) => JSON.parse(readFileSync(path, 'utf8'));
+const items = read('./public/items/items.json');
+const mods = read('./public/mods/mods.json');
+const bones = read('./public/mods/bones.json');
+
+const genesis = (options: object) =>
+  addableMods(items['Iron Ring'], mods, [], { rarity: 'rare', itemLevel: 80, ...options }).includes('GenesisTreeRingMinionPuppetMaster');
+
+console.log(genesis({}), genesis({ bones })); // false true
+```
+
 ### Building a magic or rare item
 
 `addableMods(item, mods, current, { rarity, itemLevel })` gives the ids of the
@@ -272,8 +337,8 @@ normal item, 1 + 1 on a magic one, 3 + 3 on a rare; `limits` sets others), not
 on it already, that `canRoll` on the item (or desecration puts there,
 `canDesecrate`, on a rare item without a desecrated mod, or a source: see
 below), shares no family with a mod it has
-(`families`: flat life and the life hybrid never roll together) and is of a level within the item
-level. `spawnWeight(item, mod)` is the weight it rolls with there, the first of
+(`families`: flat life and the life hybrid never roll together) and is of a `spawnLevel` within the
+item level. `spawnWeight(item, mod)` is the weight it rolls with there, the first of
 its spawn weights whose tag the item has: the game picks among the addable mods
 by it.
 
@@ -284,13 +349,16 @@ const options = addableMods(item, mods, ['IncreasedMana1'], { rarity: 'rare', it
 const weights = options.map((id) => spawnWeight(item, mods[id]));
 ```
 
-`rollMods(item, mods, current, { rarity, itemLevel }, random)` rolls the rest
-of an item as the game does: it keeps the mods of `current` (`{ id, values }`)
-and picks among the addable mods by their weight until no slot is left (only
+`rollMods(item, mods, current, { rarity, itemLevel, count }, random)` rolls the rest
+of an item by the game's weights: it keeps the mods of `current` (`{ id, values }`)
+and picks among the addable mods by their weight until no slot is left, or the item
+has `count` mods (only
 among those that roll there: no desecrated mod, no source's), each
 roll of a mod at a random value of its range (`rollValues`). `random` gives
 numbers in [0, 1), `Math.random` by default; a seeded one gives the same item
-each time.
+each time. The game makes a magic item with 1 or 2 mods and a rare with 4 to 6
+(`MOD_COUNTS`, from its `Rarity` table); how often it gives each count we found in
+no table, so the app picks `count`. Without it every slot is filled.
 
 ```ts
 import { readFileSync } from 'node:fs';
@@ -356,7 +424,9 @@ weights let them roll on the item. "+11(10-14) to maximum Mana"
 "+74(74-80) to maximum Energy Shield" (`LocalIncreasedEnergyShield9`) is T3 on a
 Ceremonial Robe. The item's domain is not asked, as the mod is on the item
 already: a desecrated mod (domain `Unveiled`) on a helmet is T1 of its own
-ladder, as the game shows it. `null` for a mod without a group or one whose
+ladder, as the game shows it. A `GenesisTree*` one needs the bones too, for the tag
+one gives the item: `gameTier(item, mods, id, bones)`, the item with its
+`itemClass`. `null` for a mod without a group or one whose
 spawn weights keep it off the item.
 
 A page need not load every mod for it. `modLadders(mods)` (the bundle's
@@ -427,8 +497,8 @@ poe2-mod-extract \
 ```
 
 All four flags are required. It writes `mods.json`, `stat-descriptions.json`
-(the bundle's `descriptions`), `mod-ladders.json` (its `ladders`) and `icons/`
-(the icons of the skills the mods grant).
+(the bundle's `descriptions`), `mod-ladders.json` (its `ladders`), `bones.json`
+(its `bones`) and `icons/` (the icons of the skills the mods grant).
 
 `--patch latest` asks the patch server for the version it serves now, the
 only one the CDN still has; `--tables` must be decoded from that same patch,
@@ -468,6 +538,8 @@ they join is mapped in
 - **Essences** are read from `EssenceMods`: each row's `Mod` and
   `OutcomeMods` get the item classes of its `TargetItemCategory`
   (`EssenceTargetItemCategories.ItemClasses` to `ItemClasses.Id`).
+- **Bones** are read from `AbyssBenchTicketTypes`: the base item's id and name, the
+  item classes, the levels and the tag of each row.
 - **`descriptions`** are the blocks of the same description file that render the
   stats any mod rolls, picked with `pickStatDescriptions`, so a consumer renders
   a mod at its rolled values without the whole file.

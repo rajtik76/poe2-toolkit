@@ -3,6 +3,7 @@
  * A test keeps the list in step with the code.
  */
 export const GGPK_TABLES = [
+  'AbyssBenchTicketTypes',
   'ActiveSkills',
   'BaseItemTypes',
   'EssenceMods',
@@ -26,10 +27,11 @@ export const GGPK_TABLES = [
  * step with the list above and the code.
  */
 export const GGPK_COLUMNS: readonly { name: string; columns: readonly string[] }[] = [
+  { name: 'AbyssBenchTicketTypes', columns: ['BaseItemType', 'UsableOnItemClasses', 'MaximumItemLevel', 'MinimumModLevel', 'Tag'] },
   // ActiveSkills, BaseItemTypes, GemEffects, GrantedEffects, ItemExperiencePerLevel and SkillGems are what ggpk's
   // `gemSkills` reads for a mod's granted skills (its `GEM_SKILL_COLUMNS`).
   { name: 'ActiveSkills', columns: ['DisplayedName', 'Icon_DDSFile'] },
-  { name: 'BaseItemTypes', columns: ['Id'] },
+  { name: 'BaseItemTypes', columns: ['Id', 'Name'] },
   { name: 'EssenceMods', columns: ['TargetItemCategory', 'Mod', 'OutcomeMods'] },
   { name: 'EssenceTargetItemCategories', columns: ['ItemClasses'] },
   { name: 'GemEffects', columns: ['GrantedEffect'] },
@@ -44,6 +46,7 @@ export const GGPK_COLUMNS: readonly { name: string; columns: readonly string[] }
       'Id',
       'Name',
       'Level',
+      'SpawnLevel_Override',
       'Domain',
       'GenerationType',
       'ModType',

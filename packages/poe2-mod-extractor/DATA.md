@@ -33,6 +33,7 @@ flowchart LR
     category["<b>EssenceTargetItemCategories</b><br/>the item classes it targets"]
     classes["<b>ItemClasses</b><br/>item class ids"]
     granted["<b>ModGrantedSkills</b><br/>the skill a mod grants, 161 rows"]
+    bones["<b>AbyssBenchTicketTypes</b><br/>the Abyssal bones, 12 rows"]
     gems["<b>SkillGems</b> to <b>ActiveSkills</b><br/>the skill's gem, name, icon"]
 
     mods -- "Stat1..Stat6" --> stats
@@ -42,14 +43,17 @@ flowchart LR
     essence -- "Mod, OutcomeMods" --> mods
     essence -- "TargetItemCategory" --> category
     category -- "ItemClasses" --> classes
+    bones -- "UsableOnItemClasses" --> classes
+    bones -- "Tag" --> tags
     granted -- "Mod" --> mods
     granted -- "Skill" --> gems
 ```
 
 Everything a mod is lives in one table, `Mods`. The other tables only name what
 its row indexes point at, except `EssenceMods`, which points at the mods an
-essence gives, and `ModGrantedSkills`, which points at the mods that grant a
-skill. Foreign keys between tables are row indexes, not ids:
+essence gives, `ModGrantedSkills`, which points at the mods that grant a
+skill, and `AbyssBenchTicketTypes`, which points at no mod: its tag and item
+classes say what a bone does. Foreign keys between tables are row indexes, not ids:
 `Mods.ModType = 268` means row 268 of `ModType`, and `_index` in the decoded
 JSON is that row number.
 
@@ -64,6 +68,7 @@ JSON is that row number.
 | `Tags` | table, 1 364 rows | tag ids that gate spawn weights, and the names the game shows for a mod's tags |
 | `EssenceMods` | table, 180 rows (1.0.0.5.3) | the mods an essence gives, by target category (`Mod.essenceItemClasses`) |
 | `EssenceTargetItemCategories` | table | the item classes of each target category |
+| `AbyssBenchTicketTypes` | table, 12 rows (1.0.0.5.3) | the Abyssal bones (`bones`) |
 | `ItemClasses` | table | item class ids (`ItemClasses.Id`) |
 | `ModGrantedSkills` | table, 161 rows (1.0.0.5.3) | the skill gem a mod grants (`Mod.grantedSkills`) |
 | `SkillGems`, `GemEffects`, `GrantedEffects`, `ActiveSkills`, `ItemExperiencePerLevel`, `BaseItemTypes` | tables | the granted skill's gem key, name, icon and levels, read by ggpk's `gemSkills` |
@@ -83,6 +88,7 @@ One row per mod. Columns the extractor reads (the package exports the list as
 | `Id` | the internal mod id, unique across the table (`LocalIncreasedPhysicalDamagePercent8`). This is the key of the output |
 | `Name` | the affix name shown on the item ("Merciless"). Empty for 11 567 of the rows: implicits, uniques' fixed rolls, and most map, monster and other generated mods. 5 352 of the 5 894 prefixes and suffixes have one |
 | `Level` | the mod's level. Within one ladder a higher tier has a higher level (`...Percent8` is 82, `...Percent1` is 1). Tiers are derived from it, see below |
+| `SpawnLevel_Override` | the lowest item level the mod goes on an item at, in place of `Level`; 0 for none (`Mod.spawnLevel`). See [Spawn level](#spawn-level) |
 | `Domain` | what the mod is for (equipment, flask, monster, ...), a 1-based enum index. See [Domain and GenerationType](#domain-and-generationtype) |
 | `GenerationType` | what kind of mod it is (prefix, suffix, ...), a 1-based enum index. Same section |
 | `ModType` | row of `ModType`; the mod's ladder group, see [Groups, families and tiers](#groups-families-and-tiers) |
@@ -167,6 +173,38 @@ of them with a `DisplayMod` and no `Mod`; 202 mods get classes, 81 of them
 with no positive spawn weight (only an essence gives them,
 `EssenceLocalRuneAndSoulCoreEffect1` on `Gloves` and `Boots`). The others
 also roll naturally: an essence's outcome tiers (`Strength2`).
+
+## Spawn level
+
+`Mods.SpawnLevel_Override` is above 0 on 303 rows of 1.0.0.5.3, and there it, not
+`Level`, is what the item level is held to:
+
+| Mods | `Level` | `SpawnLevel_Override` |
+|---|---|---|
+| 206 desecrated affixes (domain 28, `AbyssMod*`) | 65 | 1 |
+| 8 armour suffixes (`EvasionGrantsDeflection1`, `2`, `ArmourAppliesToElementalDamage1`, `2`, `EnergyShieldRechargeRate1`, `2`, `FasterStartOfEnergyShieldRecharge1`, `2`) | 1, 16 | 30 |
+| 89 affixes of domain 40 (`AssassinCoin*`) | 1 | 65 to 79 |
+
+Checked in the game both ways (1.0.0.5.3): a Morning Star of item level 47 has
+`AbyssMod1HMaceAmanamuPrefixDamageAgainstFullyArmourBrokenEnemies`, and trade has
+no body armour of item level 29 or less with a deflection affix. Path of Building
+does not read the column.
+
+## The bones
+
+`AbyssBenchTicketTypes`, one row per Abyssal bone:
+
+| Column | Meaning |
+|---|---|
+| `BaseItemType` | the bone (`BaseItemTypes` row) |
+| `UsableOnItemClasses` | `ItemClasses` rows it desecrates |
+| `MaximumItemLevel` | the highest item level: 64 on the Gnawed bones, 0 for none |
+| `MinimumModLevel` | the lowest mod level: 40 on the Ancient bones, 0 for none |
+| `Tag` | `Tags` row the item is read with: `breach_desecration` on the Altered Collarbone, null on the others |
+
+The 36 desecrated `GenesisTree*` affixes weigh above 0 on `breach_desecration`
+only, so the Altered Collarbone alone gives them. Their first entries keep each to
+an amulet, a ring or a belt (`ring` 0, `belt` 0, `breach_desecration` 1).
 
 ## Granted skills
 
@@ -280,9 +318,14 @@ on an `Item` item and is T1 of its own one-rung ladder, as the game shows
 "Desecrated Suffix Modifier (Tier: 1)". Checked against the game's Ctrl+Alt+C
 text of a wand, a body armour, two rings, a belt and a helmet.
 
-**Neither the affix limits nor a mod's chance are columns.** A magic item
-carries at most 1 prefix and 1 suffix, a rare 3 and 3 (`AFFIX_LIMITS`, the
-game's rule, as Path of Building keeps it). Two mods sharing a `ModFamily`
+**The affix limits are the `Rarity` table's.** `MaxPrefix` and `MaxSuffix`: a
+magic item carries at most 1 prefix and 1 suffix, a rare 3 and 3. `MinMods` and
+`MaxMods`: a magic item is made with 1 or 2 mods, a rare with 4 to 6; no table
+found gives the odds of each. The extractor does not read the table: a browser needs the
+numbers without it, so they are constants (`AFFIX_LIMITS`, `MOD_COUNTS`) that a test
+holds to it (`scripts/golden-fixtures/setup.mjs` decodes it for that).
+
+**A mod's chance is no column.** Two mods sharing a `ModFamily`
 never roll together. The chance of a mod is its spawn weight on the item over
 the sum of the weights of every mod that can still go on it (`spawnWeight`,
 `addableMods`).

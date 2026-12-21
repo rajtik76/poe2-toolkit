@@ -6,12 +6,15 @@
 
 import type { DdsSource, GgpkSource, StatDescriptions } from '@poe2-toolkit/ggpk';
 
+import { buildBones } from './buildBones.js';
 import { buildModIcons } from './buildIcons.js';
 import type { ModIconsResult } from './buildIcons.js';
 import { buildModDescriptions, buildMods } from './buildMods.js';
 import type { ModData } from './buildMods.js';
 import { modLadders } from './rolls.js';
-import type { ModLadders } from './rolls.js';
+import type { Bone, ModLadders } from './rolls.js';
+
+export { buildBones } from './buildBones.js';
 
 export { buildModIcons } from './buildIcons.js';
 export type { ModIconsResult } from './buildIcons.js';
@@ -20,10 +23,11 @@ export { buildModDescriptions, buildMods } from './buildMods.js';
 export type { ModData, Mod, ModRoll, ModSpawnWeight } from './buildMods.js';
 
 export {
-  addableMods, AFFIX_LIMITS, canDesecrate, canRoll, checkModSources, essenceSources, gameTier, goesOn, isDesecrated, modLadders, rollMods, rollValues, sourceFits, spawnWeight,
+  addableMods, AFFIX_LIMITS, boneFits, canDesecrate, canRoll, checkModSources, essenceSources, gameTier, goesOn, isDesecrated, MOD_COUNTS, modLadders, rollMods, rollValues, sourceFits,
+  spawnLevel, spawnWeight,
 } from './rolls.js';
 export type {
-  AddableOptions, AffixMod, AffixRarity, EssenceMod, ModLadders, ModSource, ModSourceIssue, ModSourceProblem, RollableMod, RolledMod, RollItem, RollMod,
+  AddableOptions, AffixMod, AffixRarity, Bone, EssenceMod, ModLadders, ModSource, ModSourceIssue, ModSourceProblem, RollableMod, RolledMod, RollItem, RollMod, RollOptions,
 } from './rolls.js';
 
 export { rawModValues } from './values.js';
@@ -37,6 +41,8 @@ export interface ModBundle {
   descriptions: StatDescriptions;
   /** The rungs of every tier ladder, for `gameTier` in a page that does not load every mod: see {@link modLadders}. */
   ladders: ModLadders;
+  /** The Abyssal bones, which desecrate a rare item: see {@link buildBones}. */
+  bones: Bone[];
   /** The icons of the skills the mods grant (`Mod.grantedSkills`), where the source decodes images: see {@link buildModIcons}. */
   icons?: ModIconsResult;
 }
@@ -54,6 +60,7 @@ export async function extractMods(source: GgpkSource & Partial<DdsSource>): Prom
     data,
     descriptions: await buildModDescriptions(source, data),
     ladders: modLadders(data),
+    bones: await buildBones(source),
     ...(images !== undefined && { icons: await buildModIcons(images, data) }),
   };
 }

@@ -50,6 +50,12 @@ export interface Mod {
    */
   tier: number | null;
   level: number;
+  /**
+   * The lowest item level the mod goes on an item at: `Mods.SpawnLevel_Override` where the row has one, else
+   * {@link Mod.level}. A weapon's, an armour's or a jewellery's abyss mod is level 65 and goes on from item level 1; the
+   * two lowest deflection affixes are levels 1 and 16 and roll from 30.
+   */
+  spawnLevel: number;
   stats: string[];
   /**
    * {@link Mod.stats} as the game writes them, keyword links kept (`+(9-16) to [Armour]`), for a tooltip that underlines
@@ -126,6 +132,8 @@ interface ModRow {
   ModType?: number | null;
   Families?: number[];
   Level?: number;
+  /** 0 for none. */
+  SpawnLevel_Override?: number;
   SpawnWeight_Tags?: number[];
   SpawnWeight_Values?: number[];
   Stat1?: number | null;
@@ -346,8 +354,18 @@ function computeTiers(mods: ModRow[]): Map<string, number> {
   return tierById;
 }
 
+/** Tables decoded before the column was read lack it in every row: read on, such mods would go on at the wrong item level. */
+function assertSpawnLevels(Mods: ModRow[]): void {
+  if (Mods.length > 0 && Mods.every((mod) => mod.SpawnLevel_Override === undefined)) {
+    throw new Error('Mods has no SpawnLevel_Override column: decode the tables again with the GGPK_COLUMNS of this version');
+  }
+}
+
 export async function buildMods(source: GgpkSource): Promise<ModData> {
   const Mods = (await source.table('Mods')) as ModRow[];
+
+  assertSpawnLevels(Mods);
+
   const ModType = (await source.table('ModType')) as ModTypeRow[];
   const ModFamily = (await source.table('ModFamily')) as ModFamilyRow[];
   const Stats = (await source.table('Stats')) as StatRow[];
@@ -385,6 +403,7 @@ export async function buildMods(source: GgpkSource): Promise<ModData> {
       // Tier is a position in the group ladder, only meaningful with a group.
       tier: group != null ? tierById.get(id)! : null,
       level: mod.Level ?? 0,
+      spawnLevel: mod.SpawnLevel_Override || (mod.Level ?? 0),
       stats: renderStats(statIndex, rolls, false),
       statsMarkup: renderStats(statIndex, rolls, true),
       rolls: withDisplay(statIndex, rolls),
