@@ -18,6 +18,12 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 - README: the Artificer's Orb's classes, and which of the socket and quality caps
   no table holds.
+- A base's `twoHanded` is read from the new table `WieldableClasses`
+  (`TwoWeaponSlots`) in place of a hand list (#88); the output is the same.
+  `buildItems` throws for tables decoded without the column: decode them again
+  with this version's `GGPK_COLUMNS`.
+- DATA.md: charms have an item class of their own, and what a unique's model says of
+  its base.
 - The domains' names come from ggpk's `MOD_DOMAINS` (#87), which mod-extractor
   shares; the output is the same.
 

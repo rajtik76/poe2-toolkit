@@ -62,6 +62,7 @@ tables are row indexes (`_index` in the decoded JSON), not ids.
 | `ArmourTypes` | table, 1 284 rows | armour, evasion, energy shield, ward |
 | `ShieldTypes` | table, 203 rows | block |
 | `WeaponTypes` | table, 456 rows | physical damage, crit, attack time, range, reload |
+| `WieldableClasses` | table | the item classes that take both hands (`TwoWeaponSlots`) |
 | `ItemSpirit` | table, 16 rows | spirit granted (sceptres) |
 | `UniqueStashLayout` | table, 517 rows | the list of uniques |
 | `Words` | table, 3 340 rows | unique names |
@@ -115,10 +116,10 @@ quest item both called "Silver Coin"; "Orb of Extraction" twice in
 `StackableCurrency`). The first row wins, so the bases give 4 866 distinct
 names.
 
-**Charms are flasks.** The class of a charm is `UtilityFlask` and its mod
-domain is `Flask`, but its icon lives under `Art/2DItems/Charms/`, not
-`Art/2DItems/Flasks/`. The icon path is the only reliable way to tell the two
-apart.
+**Charms have a class of their own.** A charm's is `UtilityFlask` (13 bases, all
+`Flasks.Type` 3), a flask's `LifeFlask` or `ManaFlask`. They share the mod domain
+`Flask`. dat-schema's `FlaskType` names do not fit: its 3 is `HYBRID`, its 4
+`UTILITY`.
 
 ## Item classes and tags
 
@@ -355,11 +356,13 @@ is different from a row with zeroes.
 The `WeaponTypes` schema has two variants in dat-schema, one for PoE1 and one
 for PoE2. The columns above are the PoE2 ones.
 
-### Two-handedness is not stored
+### Two-handedness
 
-No column says a weapon is two-handed. The extractor derives it from the class
-id (`Two Hand Sword`, `Bow`, `Crossbow`, `Warstaff`, `Talisman`, `TrapTool`, ...)
-or, for a unique, from its stash category. The generic tags `twohand` and
+`WieldableClasses.TwoWeaponSlots` marks the item classes that take both hands, 11
+on 1.0.0.5.3: `Two Hand Sword`, `Two Hand Axe`, `Two Hand Mace`, `Bow`,
+`Crossbow`, `Staff`, `Warstaff`, `Talisman`, `TrapTool`, `FishingRod` and `Thrown
+Two Hand Axe` (no base). A unique has no class: its stash category and its drop
+model say it (see [Uniques](#uniques)). The generic tags `twohand` and
 `two_hand_weapon` come from the class too (see [Tags](#tags)).
 
 ## Uniques
@@ -413,7 +416,11 @@ uniques under `Sword`, `Mace` and `Axe`: no unique is a `SwordTwoHand`, a
 `Focii`, the shields to `Shield`, `TrapTool` to `Trap`, `LifeFlask` and
 `ManaFlask` to the uniques' refined `Life Flask` and `Mana Flask`,
 `UtilityFlask` to `Charm`), as exile2exile and Path of Building keep such a
-list; a class absent from it is not gear.
+list; a class absent from it is not gear. The keyword key of
+`ItemClassCategories.Text` (`[Sword|One Hand Sword]`) or its plain text is the
+stash category for 27 of the 36 classes, but not for the shields, `Focus`,
+`Warstaff` (`[Quarterstaff]`) and the flasks (`[Flask]`): read from there, the list
+would shrink to its exceptions, so it stays whole.
 
 **Drop models identify two-handed uniques.** In the shared `Sword`, `Axe` and
 `Mace` stash categories, the corresponding `TwoHandSwords`, `TwoHandAxes` or
@@ -427,6 +434,15 @@ row's `AOFile` names it: `Metadata/Items/Flasks/Basetypes/FlaskLife7Drop.ao`.
 Matching `FlaskLife` or `FlaskMana` in that path splits the seven unique flasks
 into 3 life and 4 mana. Other uniques have a bespoke `.ao` (`.../Uniques/KaomsHeart/KaomsHeartDrop.ao`)
 that names no base.
+
+**The model is a hint of the base, not a link.** 11 of the 12 unique charms have the
+model of one base alone, each the base Path of Building gives the unique (Ngamahu's
+Chosen, a Ruby Charm); Amethyst and Cleansing Charm share one. Of the seven unique
+flasks six do, and two of them agree with it, three do not (Blood of the Warrior has a
+Giant Life Flask's model and is a Gargantuan one) and one it does not list.
+Rings, amulets, belts and jewels share a model among many bases. Loreweave has the
+visual identity of Ornate Ringmail, of Ancient Mail and of their Runemastered
+variants. The extractor gives no base from it.
 
 **One name, several rows.** `UniqueStashLayout` has 517 rows but only 509
 distinct names. A unique with several art variants has one row per variant:
@@ -558,8 +574,8 @@ axe or mace (see [Uniques](#uniques)).
 - **Mod domain is partly unmapped.** A `ModDomain` of 41 has no name here
   (dat-schema's `MERCENARY` is PoE1's): no mod is of it, and it is simply set on
   rows the extractor treats as having no domain.
-- **Charms look like flasks.** Same class (`UtilityFlask`), same domain, same
-  generic tags; only the icon directory differs.
+- **Charms look like flasks.** Same mod domain, same generic tags; the class
+  (`UtilityFlask`) tells them apart.
 - **Row indexes shift.** Every `BaseItemType` and every `...Key` is a row index.
   Inserting a row in `BaseItemTypes` renumbers everything after it. Never store
   an index across patches, store the `Id`.

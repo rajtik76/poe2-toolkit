@@ -11,6 +11,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 
 import { buildItems } from '../src/buildItems';
 import type { ItemData } from '../src/buildItems';
+import { ITEM_RARITIES } from '../src/itemTemplates';
 import { uniqueList } from '../src/uniqueList';
 
 const REPO_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
@@ -121,6 +122,19 @@ describe.skipIf(!available())('items 1:1 against the deployed golden', () => {
     expect(built.Redbeak).toMatchObject({ category: 'Sword', twoHanded: false });
     expect(built['Brain Rattler']).toMatchObject({ category: 'Mace', twoHanded: true });
     expect(built.Frostbreath).toMatchObject({ category: 'Mace', twoHanded: false });
+  });
+
+  it('takes both hands for the classes the game says do', () => {
+    const classes = new Set(Object.values(built).filter((item) => item.twoHanded && item.itemClass !== null).map((item) => item.itemClass));
+
+    expect([...classes].sort()).toEqual(['Bow', 'Crossbow', 'FishingRod', 'Staff', 'Talisman', 'TrapTool', 'Two Hand Axe', 'Two Hand Mace', 'Two Hand Sword', 'Warstaff']);
+  });
+
+  // Decoded for a test alone (setup.mjs): not there in an extract of a few packages' tables.
+  it.skipIf(!existsSync(join(TABLES_DIR, 'Rarity.json')))("keeps the rarities of the game's Rarity table, in its order", () => {
+    const rows = JSON.parse(readFileSync(join(TABLES_DIR, 'Rarity.json'), 'utf8')) as { Id: string }[];
+
+    expect(rows.map(({ Id }) => Id.toLowerCase())).toEqual([...ITEM_RARITIES]);
   });
 
   it("labels a base by its class as the game's item tooltip does", () => {

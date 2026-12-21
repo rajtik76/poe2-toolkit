@@ -31,6 +31,7 @@ export const GGPK_TABLES = [
   'UniqueStashTypes',
   'UtilityFlaskBuffs',
   'WeaponTypes',
+  'WieldableClasses',
   'Words',
 ] as const;
 
@@ -97,5 +98,6 @@ export const GGPK_COLUMNS: readonly { name: string; columns: readonly string[] }
       'ReloadTime',
     ],
   },
+  { name: 'WieldableClasses', columns: ['ItemClass', 'TwoWeaponSlots'] },
   { name: 'Words', columns: ['Text', 'Text2'] },
 ];

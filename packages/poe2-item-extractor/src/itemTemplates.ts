@@ -7,7 +7,7 @@
 
 import type { GgpkSource } from '@poe2-toolkit/ggpk';
 
-/** The rarities an item can have, in the game's order. */
+/** The rarities an item can have, in the game's order: its `Rarity` table's rows, which a test holds them to. */
 export const ITEM_RARITIES = ['normal', 'magic', 'rare', 'unique'] as const;
 
 export type ItemRarity = (typeof ITEM_RARITIES)[number];

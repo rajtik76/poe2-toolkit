@@ -216,13 +216,6 @@ export type ItemData = Record<string, Item>;
 /** How many template chains are read at once: they share most files, which the cache reads once. */
 const TEMPLATE_CONCURRENCY = 8;
 
-/** Two-handedness is not on base-level Tags, so it's derived from the item class. */
-const TWO_HANDED_CLASSES = new Set([
-  'Two Hand Sword', 'Two Hand Axe', 'Two Hand Mace',
-  'Bow', 'Crossbow', 'Staff', 'Warstaff', 'Thrown Two Hand Axe',
-  'Talisman', 'TrapTool', 'FishingRod',
-]);
-
 /** GGG marks unreleased content in the name: `[DNT]`, `[DNT-UNUSED]`, ... */
 function isPlaceholder(name: string): boolean {
   return name.includes('[DNT');
@@ -369,6 +362,8 @@ interface BaseItemTypeRow {
 }
 
 interface ItemClassRow { Id?: string; ItemClassCategory?: number | null; ItemClassFlags?: number[]; CanBeCorrupted?: boolean }
+/** `TwoWeaponSlots` marks a class that takes both hands. */
+interface WieldableClassRow { ItemClass?: number | null; TwoWeaponSlots?: boolean }
 interface ItemClassCategoryRow { Text?: string }
 /** `ItemClass` lists the `ItemClasses` rows a quality type is for. */
 interface AlternateQualityTypeRow { ItemClass?: number[] }
@@ -391,10 +386,13 @@ interface StatRow { Id?: string }
  */
 const TABLET_CLASS = 'TowerAugmentation';
 
-/** Tables decoded before the column was read lack it in every row: read on, no base could be corrupted. */
-function assertCanBeCorrupted(ItemClasses: ItemClassRow[]): void {
-  if (ItemClasses.length > 0 && ItemClasses.every((row) => row.CanBeCorrupted === undefined)) {
-    throw new Error('ItemClasses has no CanBeCorrupted column: decode the tables again with the GGPK_COLUMNS of this version');
+/**
+ * Tables decoded before a column was read lack it in every row: read on, its flag would be false for all, no base
+ * corruptible or none two-handed.
+ */
+function assertColumn<Row extends object>(table: string, rows: readonly Row[], column: keyof Row & string): void {
+  if (rows.length > 0 && rows.every((row) => row[column] === undefined)) {
+    throw new Error(`${table} has no ${column} column: decode the tables again with the GGPK_COLUMNS of this version`);
   }
 }
 
@@ -630,7 +628,7 @@ export async function buildItems(source: GgpkSource): Promise<ItemData> {
   const BaseItemTypes = (await source.table('BaseItemTypes')) as BaseItemTypeRow[];
   const ItemClasses = (await source.table('ItemClasses')) as ItemClassRow[];
 
-  assertCanBeCorrupted(ItemClasses);
+  assertColumn('ItemClasses', ItemClasses, 'CanBeCorrupted');
 
   const ItemVisualIdentity = (await source.table('ItemVisualIdentity')) as ItemVisualIdentityRow[];
   const AttributeRequirements = (await source.table('AttributeRequirements')) as AttributeRequirementRow[];
@@ -644,6 +642,12 @@ export async function buildItems(source: GgpkSource): Promise<ItemData> {
   const Stats = (await source.table('Stats')) as StatRow[];
   const ModType = (await source.table('ModType')) as ModTypeRow[];
   const AlternateQualityTypes = (await source.table('AlternateQualityTypes')) as AlternateQualityTypeRow[];
+  const WieldableClasses = (await source.table('WieldableClasses')) as WieldableClassRow[];
+
+  assertColumn('WieldableClasses', WieldableClasses, 'TwoWeaponSlots');
+
+  // The item classes that take both hands (a sword's, a bow's), by `ItemClasses` row.
+  const twoHandedClasses = new Set(WieldableClasses.flatMap((row) => (row.TwoWeaponSlots && row.ItemClass != null ? [row.ItemClass] : [])));
   // The item classes with quality types (rings, amulets, jewels), by `ItemClasses` row.
   const qualityClasses = new Set(AlternateQualityTypes.flatMap((row) => row.ItemClass ?? []));
 
@@ -698,7 +702,7 @@ export async function buildItems(source: GgpkSource): Promise<ItemData> {
       category: null,
       // Own keys only: a class named like an Object member must not find the prototype.
       gearCategory: classId != null && Object.hasOwn(GEAR_CATEGORY_BY_CLASS, classId) ? GEAR_CATEGORY_BY_CLASS[classId]! : null,
-      twoHanded: classId != null && TWO_HANDED_CLASSES.has(classId),
+      twoHanded: base.ItemClass != null && twoHandedClasses.has(base.ItemClass),
       req: {
         str: req?.ReqStr ?? 0,
         dex: req?.ReqDex ?? 0,

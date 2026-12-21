@@ -174,8 +174,10 @@ Every field is present on every entry, but which ones carry a value follows from
   `SwordTwoHand` vs `Two Hand Sword`, `Focii` vs `Focus`. **Unique flasks**
   are the one exception: the stash lumps them all under `Flask`, but each is refined
   to `Life Flask` or `Mana Flask`, read from the base flask model its
-  `ItemVisualIdentity.AOFile` points at (the only unique-to-base signal .dat leaks;
-  unique equipment has a bespoke model, so no base is recoverable there).
+  `ItemVisualIdentity.AOFile` points at. A model is no link to a base: it
+  names the right one for the unique charms, the wrong one for some flasks, and
+  none for other gear (see
+  [DATA.md](https://github.com/rajtik76/poe2-toolkit/blob/main/packages/poe2-item-extractor/DATA.md#uniques)).
 - **`gearCategory` is the slot of a piece of gear, for bases and uniques
   alike**, in the uniques' vocabulary: "Body Armour", "Ring", "Focii",
   "Sword", "Life Flask", "Charm". A unique's is its `category`; a base's
@@ -216,8 +218,10 @@ Every field is present on every entry, but which ones carry a value follows from
 - **`dropLevel` is the level the base starts dropping at**
   (`BaseItemTypes.DropLevel`). Real bases start at 1; a unique's `0` is not
   populated, like its `req`.
-- **`twoHanded` is derived** from `itemClass` for bases and from the stash
-  category for uniques. For `Sword`, `Axe` and `Mace` uniques, the drop model's
+- **`twoHanded`** is the item class's `WieldableClasses.TwoWeaponSlots` for bases,
+  and derived from the stash category for uniques. `buildItems` throws for tables
+  decoded without the column (gem-extractor alone decodes the table so): decode
+  them again. For `Sword`, `Axe` and `Mace` uniques, the drop model's
   `ItemVisualIdentity.AOFile` identifies two-handed weapons by its
   `TwoHandSwords`, `TwoHandAxes` or `TwoHandMaces` folder. A missing model path
   in one of these shared categories yields `false`.
@@ -508,7 +512,7 @@ they join is mapped in
 > `AttributeRequirements`, `ArmourTypes`, `ShieldTypes`, `WeaponTypes`,
 > `ItemSpirit`, `Tags`, `Mods`, `ModType`, `UniqueStashLayout`, `Words`,
 > `UniqueStashTypes`, `FlavourText`, `Flasks`, `ComponentCharges`,
-> `UtilityFlaskBuffs`, `BuffDefinitions`, `Stats`, `ItemInherentSkills`,
+> `UtilityFlaskBuffs`, `BuffDefinitions`, `WieldableClasses`, `Stats`, `ItemInherentSkills`,
 > `CharacterSkillDisplayMods`, `SkillGems`, `GemEffects`, `GrantedEffects`, `ActiveSkills`,
 > `ItemExperiencePerLevel`, `AlternateQualityTypes`, the item templates (`Metadata/Items/**/*.it`, files
 > of the source like the stat descriptions), and the stat descriptions
@@ -547,11 +551,9 @@ they join is mapped in
   `UniqueStashTypes` for the category. .dat has no unique-to-base-type link (the
   base a unique rolls on is decided at drop generation, not stored), so a unique
   carries its stash `category` (the item slot) instead of a concrete base type.
-  The lone exception is flasks: a unique flask reuses a base flask model, so its
-  `ItemVisualIdentity.AOFile` still names the base (`.../FlaskLife7Drop.ao`), which
-  refines the `Flask` stash slot to `Life Flask` / `Mana Flask`. Path of Building
-  hand-maintains this base per unique flask; here it is read straight from the model
-  path. Unique equipment has a bespoke model, so no base leaks there.
+  A unique flask reuses a base flask's model, whose path
+  (`ItemVisualIdentity.AOFile`, `.../FlaskLife7Drop.ao`) refines the `Flask` stash
+  slot to `Life Flask` / `Mana Flask`; the base itself it does not tell reliably.
 - **Variants** are the rows of `UniqueStashLayout` that share a name: the
   first makes the unique, each later one adds its art and stash flags to
   `variants`.
@@ -563,7 +565,8 @@ they join is mapped in
   unique: it lines up by the `ItemVisualIdentity` / `FlavourText` id with the
   `_`-suffixed art variant dropped (`FourUniqueRing33_a` -> `FourUniqueRing33`),
   the same join Path of Building uses.
-- **Two-handedness** comes from the item class for bases. Uniques use the stash
+- **Two-handedness** comes from the item class for bases
+  (`WieldableClasses.TwoWeaponSlots`). Uniques use the stash
   category and, for shared weapon categories, the drop model folder.
 - **`modDomain`** is `BaseItemTypes.ModDomain` mapped through the `ModDomains` enum -
   the same enum `@poe2-toolkit/mod-extractor` maps `Mods.Domain` through. Flasks and

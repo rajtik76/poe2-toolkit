@@ -73,6 +73,8 @@ const TABLES: Record<string, TableRow[]> = {
     { Id: 'Active Skill Gem' }, { Id: 'Ring', ItemClassFlags: [6] }, { Id: 'LifeFlask' },
     { Id: 'TowerAugmentation', CanBeCorrupted: false },
   ],
+  // The two-handed sword's class, a one-handed one's, and a row of no class.
+  WieldableClasses: [{ ItemClass: 0, TwoWeaponSlots: true }, { ItemClass: 1, TwoWeaponSlots: false }, { ItemClass: null, TwoWeaponSlots: true }],
   // The Catalysts' quality types: rings (11), the Refined Catalysts' jewels (2); a row naming no class.
   AlternateQualityTypes: [{ ItemClass: [11] }, { ItemClass: [2] }, {}],
   Tags: [{ Id: 'ezomyte_basetype' }, { Id: 'abyss_jewel' }, { Id: 'ring' }],
@@ -280,6 +282,16 @@ describe('buildItems', () => {
 
     await expect(buildItems({ ...source, table: (name) => (name === 'ItemClasses' ? Promise.resolve(old) : source.table(name)) })).rejects.toThrow(
       'ItemClasses has no CanBeCorrupted column: decode the tables again',
+    );
+  });
+
+  it('throws for wieldable classes decoded without their slots, which would make every weapon one-handed', async () => {
+    const source = fakeSource();
+    // As gem-extractor's columns alone decode the table.
+    const old = [{ ItemClass: 0 }];
+
+    await expect(buildItems({ ...source, table: (name) => (name === 'WieldableClasses' ? Promise.resolve(old) : source.table(name)) })).rejects.toThrow(
+      'WieldableClasses has no TwoWeaponSlots column: decode the tables again',
     );
   });
 
@@ -650,6 +662,7 @@ describe('buildItems - uniques', () => {
     const tables: Record<string, TableRow[]> = {
       ...TABLES,
       ItemClasses: [...TABLES.ItemClasses!, ...classes.map((Id) => ({ Id }))],
+      WieldableClasses: [...TABLES.WieldableClasses!, ...classes.map((_, i) => ({ ItemClass: firstClass + i, TwoWeaponSlots: true }))],
       BaseItemTypes: [
         ...TABLES.BaseItemTypes!,
         ...classes.map((Id, i) => ({ Name: `Some ${Id}`, ItemClass: firstClass + i, ItemVisualIdentity: 0, Tags: [] })),
