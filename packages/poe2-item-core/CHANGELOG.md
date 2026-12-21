@@ -65,8 +65,9 @@ follow [Semantic Versioning](https://semver.org/).
   `uniques`, all optional. Types `JewelProblem`, `UniqueDefinition`,
   `UniqueModLine`, `UniqueChoice`, `UniqueOption`, `UniquePicks`,
   `UniqueDefinitionIssue`, `UniqueModIssue` and their problems;
-  `CoreAugment.effectStats`, `CoreBase.rarity` and `CoreBase.variants`, all
-  optional.
+  `CoreAugment.effectStats`, `CoreBase.rarity` (`'normal' | 'unique'`, as
+  item-extractor's and tooltip-core's `TooltipItem`) and `CoreBase.variants`,
+  all optional.
 
 ## [0.1.1] - 2026-12-17
 

@@ -428,7 +428,7 @@ export interface TooltipItem {
   flavourText: string[] | null;
   implicits?: string[];
   /** Its tags (item-extractor's): what the advanced view's tier reads. */
-  tags?: string[];
+  tags?: readonly string[];
   /** A flask's or a charm's values, item-extractor's `flask`: its recovery, duration, charges and a charm's effect. */
   flask?: TooltipFlask | null;
   /** Its item class (item-extractor's `itemClass`): a jewel's tooltip ends in how it is used. */

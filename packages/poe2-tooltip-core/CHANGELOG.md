@@ -13,6 +13,8 @@ versions follow [Semantic Versioning](https://semver.org/).
   `ItemDescriptionPassiveJewel`): extract `tooltips.json` again with the
   tooltip-extractor of this release, else such a tooltip throws (no client
   string), as for any text the data lacks.
+- `TooltipItem.tags` is `readonly string[]`: one base fits both it and
+  item-core's `CoreBase`.
 
 ### Added
 

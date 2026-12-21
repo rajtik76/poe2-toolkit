@@ -34,7 +34,7 @@ export interface CoreBase {
   /** The base's implicit mods by mod id, counted where an item lists no value for them. */
   implicits?: readonly string[];
   /** `unique` on a unique's entry (item-extractor's `rarity`): what a definition's `unique` must name. */
-  rarity?: string;
+  rarity?: 'normal' | 'unique';
   /** A unique's art variants (item-extractor's `variants`), which an option of its definition picks by index. */
   variants?: readonly unknown[] | null;
   /** The mods' domain it rolls in (item-extractor's `modDomain`): an explicit of another does not go on it. */
