@@ -348,7 +348,7 @@ describe('making an item', () => {
     const cast = data.mods.CastSpeed1!;
     const mods = {
       ...data.mods,
-      Desecrated: { ...cast, domain: 'Unveiled', group: null, families: ['Desecrated'] },
+      Desecrated: { ...cast, domain: 'Unveiled', domainId: 28, group: null, families: ['Desecrated'] },
       Destruction: { ...cast, group: null, families: ['Destruction'], spawnWeights: [{ tag: 'destruction', weight: 1 }, { tag: 'default', weight: 0 }] },
     };
     const warped = { ...data, mods };

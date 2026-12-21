@@ -108,6 +108,11 @@ describe('a mod computed', () => {
     expect(fittingBases(items, mods.IncreasedMana1!)).toEqual(['Withered Wand']);
     expect(fittingBases(items, mods.Unused!)).toEqual([]);
     expect(fittingBases({ B: items['Withered Wand']!, A: items['Withered Wand']! }, mods.IncreasedMana1!)).toEqual(['A', 'B']);
+    // A waystone's mods by the domain's number: it has no name (the waystone's modDomain is null, the mod's domain "6").
+    const waystone = { ...items['Withered Wand']!, modDomain: null, modDomainId: 6, tags: ['default'] };
+    const mapMod = { ...mods.IncreasedMana1!, domain: '6', domainId: 6, spawnWeights: [{ tag: 'default', weight: 1 }] };
+
+    expect(fittingBases({ Waystone: waystone, 'Withered Wand': items['Withered Wand']! }, mapMod)).toEqual(['Waystone']);
     expect(modOnBase('Withered Wand', items['Withered Wand']!, ladders, 'IncreasedMana1', mods.IncreasedMana1!)).toEqual({
       base: 'Withered Wand',
       spawnWeight: 1000,
@@ -261,7 +266,7 @@ describe('mods sheet', () => {
     const files = itemSheetFiles();
     const mods = files['/d/mods/mods.json'] as Record<string, object>;
 
-    mods.Desecrated = { ...mods.IncreasedMana1, domain: 'Unveiled', desecrated: true, essenceItemClasses: ['Wand', 'Ring'] };
+    mods.Desecrated = { ...mods.IncreasedMana1, domain: 'Unveiled', domainId: 28, desecrated: true, essenceItemClasses: ['Wand', 'Ring'] };
     mods.Essence = { ...mods.IncreasedMana1, essenceItemClasses: [] };
 
     const desecrated = await open('&mod=Desecrated', files);

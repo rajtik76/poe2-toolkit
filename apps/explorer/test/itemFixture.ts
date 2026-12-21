@@ -21,6 +21,7 @@ export function item(extra: Partial<Item>): Item {
     dropLevel: 1,
     flavourText: null,
     modDomain: 'Item',
+    modDomainId: 1,
     tags: ['default'],
     maxSockets: 1,
     // Up to its cells: one more Exceptional, one more corrupted; quality by the Vaal Infuser.
@@ -103,6 +104,7 @@ function mod(stat: string, min: number, max: number, line: string, extra: Partia
   return {
     name: null,
     domain: 'Item',
+    domainId: 1,
     generationType: 'Unique',
     group: stat,
     tier: null,
@@ -163,6 +165,7 @@ function affix(
   return {
     name: `${group} ${tier}`,
     domain: 'Item',
+    domainId: 1,
     generationType,
     group,
     tier,

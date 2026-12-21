@@ -87,9 +87,9 @@ export function paperdollSheetFiles(): Record<string, unknown> {
       // Tabula Rasa's base, and Tabula Rasa: six jewel sockets of its own, the fixture's two jewels and one of no known fill.
       Garment: item({ itemClass: 'Body Armour', gearCategory: 'Body Armour', classFlags: ['ARMOUR'], inventoryType: 'BodyArmour', maxSockets: 2, width: 2, height: 3 }),
       'Tabula Rasa': item({ rarity: 'unique', category: 'Body Armour', gearCategory: 'Body Armour', icon: 'Art/TabulaRasa.dds', maxSockets: null, inventoryType: null, rarities: null }),
-      Ruby: item({ itemClass: 'Jewel', modDomain: null, maxSockets: 0, inventoryType: null, width: 1, height: 1 }),
-      Emerald: item({ itemClass: 'Jewel', modDomain: null, maxSockets: 0, inventoryType: null, width: 1, height: 1 }),
-      Sapphire: item({ itemClass: 'Jewel', modDomain: null, maxSockets: 0, inventoryType: null, width: 1, height: 1 }),
+      Ruby: item({ itemClass: 'Jewel', modDomain: null, modDomainId: null, maxSockets: 0, inventoryType: null, width: 1, height: 1 }),
+      Emerald: item({ itemClass: 'Jewel', modDomain: null, modDomainId: null, maxSockets: 0, inventoryType: null, width: 1, height: 1 }),
+      Sapphire: item({ itemClass: 'Jewel', modDomain: null, modDomainId: null, maxSockets: 0, inventoryType: null, width: 1, height: 1 }),
       'Rough Greaves': item({ itemClass: 'Boots', gearCategory: 'Boots', classFlags: ['ARMOUR'], inventoryType: 'Boots', maxSockets: 1, width: 2, height: 2, icon: 'Art/Greaves.dds' }),
       // Two-handed: its ghost in the empty off hand.
       'Makeshift Crossbow': item({ itemClass: 'Crossbow', classFlags: ['WEAPON'], twoHanded: true, maxSockets: 2, width: 2, height: 4, icon: 'Art/Crossbow.dds' }),

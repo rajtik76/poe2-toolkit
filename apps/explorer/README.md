@@ -350,7 +350,9 @@ the augments; the search sheet all of them.
      top of its range until set)
      and its lines there (`renderBlock`), both in the game's text, the numbers those
      lines show (`shownValues`) and the raw values `rawModValues` reads back
-     from them; then a base it rolls on (`canRoll`), the weight it rolls with
+     from them; then a base it rolls on (`canRoll`, the domain matched by its
+     number, mod-extractor's `domainId` to item-extractor's `modDomainId`: a
+     waystone's mods, domain `6`, on a waystone), the weight it rolls with
      there (`spawnWeight`) and the tier the game's advanced tooltip shows
      (`gameTier` over the ladders).
    - Right, before a pick, a tour of the tabs; then its domain and generation
