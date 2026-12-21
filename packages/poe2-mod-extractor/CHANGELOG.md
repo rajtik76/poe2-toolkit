@@ -8,15 +8,18 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- `canDesecrate(item, mod)` (#82): whether desecration puts a mod on an item, a
-  desecrated mod (domain `Unveiled`) where its spawn weights let it, whatever
-  the item's domain (an amulet's affixes on amulets, a waystone's on
-  waystones).
+- `canDesecrate(item, mod, rarity?)` (#82): whether desecration puts a mod on
+  an item, a desecrated mod (domain `Unveiled`) where its spawn weights let it,
+  whatever the item's domain (an amulet's affixes on amulets, a waystone's on
+  waystones), on a rare item only where the rarity is given.
+  `isDesecrated(mod)`: whether a mod is a desecrated one.
 
 ### Changed
 
 - `goesOn` and `addableMods` take a desecrated mod where `canDesecrate` puts it
   (#82): item-core's `assembleItem` no longer rejects one as `not-on-base`.
+  `goesOn` takes the item's rarity as a fifth argument; `addableMods` offers a
+  desecrated mod on a rare item that has none yet.
   `rollMods` picks only among the mods that roll there (`canRoll`), so it rolls
   no desecrated mod.
 

@@ -212,8 +212,13 @@ not in it:
   it on an item, gated by its spawn weights like any affix, whatever the item's
   domain: none of them weighs `default` above 0, so its tags keep it to its
   items (an amulet's to amulets, a waystone's to waystones).
-  `canDesecrate(item, mod)` is that filter; `goesOn` and `addableMods` take
-  these mods beside those that roll, and `rollMods` never rolls them.
+  `canDesecrate(item, mod, rarity?)` is that filter, on a rare item only where
+  the rarity is given (the bones' "Desecrates a Rare Amulet, Ring or Belt");
+  `isDesecrated(mod)` says whether a mod is one. `goesOn` and `addableMods`
+  take these mods beside those that roll, `addableMods` one at a time (none on
+  an item that has one already: a bone desecrates such an item no more; Omen of
+  Putrefaction's up to six replace all its mods at once and corrupt it), and
+  `rollMods` never rolls them.
 - **An essence's mod** has no positive spawn weight when only an essence gives
   it. Its `essenceItemClasses` gate it, by the item's class.
 
@@ -251,7 +256,8 @@ mods that can still go on an item that has `current`, by the game's rules: a
 prefix or a suffix with a slot of its kind left (`AFFIX_LIMITS`: none on a
 normal item, 1 + 1 on a magic one, 3 + 3 on a rare; `limits` sets others), not
 on it already, that `canRoll` on the item (or desecration puts there,
-`canDesecrate`, or a source: see below), shares no family with a mod it has
+`canDesecrate`, on a rare item without a desecrated mod, or a source: see
+below), shares no family with a mod it has
 (`families`: flat life and the life hybrid never roll together) and is of a level within the item
 level. `spawnWeight(item, mod)` is the weight it rolls with there, the first of
 its spawn weights whose tag the item has: the game picks among the addable mods

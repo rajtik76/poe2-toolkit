@@ -47,14 +47,20 @@ export function canRoll(item: RollItem, mod: RollMod): boolean {
 /** `Mod.domain` of the desecrated mods (`Mods.Domain` 28, mod-extractor's `desecrated`). */
 const DESECRATED_DOMAIN = 'Unveiled';
 
+/** Whether a mod is a desecrated one (domain `Unveiled`, this package's `desecrated`): one the Well of Souls reveals. */
+export function isDesecrated(mod: Pick<RollMod, 'domain'>): boolean {
+  return mod.domain === DESECRATED_DOMAIN;
+}
+
 /**
  * Whether desecration puts a mod on an item: a desecrated mod (domain `Unveiled`) where the first of its spawn weights
  * whose tag the item has is above 0, as {@link canRoll} reads them, whatever the item's domain. It never rolls
  * naturally: an Abyssal bone puts it on, revealed at the Well of Souls. Its tags keep it to its items (none of the
  * desecrated mods weighs `default` above 0): an amulet's to amulets, a jewel's to jewels, a waystone's to waystones.
+ * Given the item's rarity, only a rare one: the bones desecrate a rare item ("Desecrates a Rare Amulet, Ring or Belt").
  */
-export function canDesecrate(item: Pick<RollItem, 'tags'>, mod: RollMod): boolean {
-  return mod.domain === DESECRATED_DOMAIN && spawnsOn(item, mod);
+export function canDesecrate(item: Pick<RollItem, 'tags'>, mod: RollMod, rarity?: AffixRarity): boolean {
+  return isDesecrated(mod) && (rarity === undefined || rarity === 'rare') && spawnsOn(item, mod);
 }
 
 /**
@@ -84,13 +90,13 @@ export function sourceFits(item: Pick<RollItem, 'tags' | 'itemClass'>, source: M
 }
 
 /**
- * Whether a mod goes on an item: it rolls there ({@link canRoll}), desecration puts it there ({@link canDesecrate}), or
- * a source of it puts it there ({@link sourceFits}) and it is of the item's domain.
+ * Whether a mod goes on an item: it rolls there ({@link canRoll}), desecration puts it there ({@link canDesecrate}, on a
+ * rare item where `rarity` is given), or a source of it puts it there ({@link sourceFits}) and it is of the item's domain.
  */
-export function goesOn(item: RollItem, id: string, mod: RollMod, sources: readonly ModSource[] = []): boolean {
+export function goesOn(item: RollItem, id: string, mod: RollMod, sources: readonly ModSource[] = [], rarity?: AffixRarity): boolean {
   return (
     canRoll(item, mod) ||
-    canDesecrate(item, mod) ||
+    canDesecrate(item, mod, rarity) ||
     (mod.domain === item.modDomain && sources.some((source) => source.mod === id && sourceFits(item, source)))
   );
 }
@@ -245,7 +251,8 @@ const AFFIX_TYPES = { Prefix: 'prefixes', Suffix: 'suffixes' } as const;
 /**
  * The ids of the mods that can still go on an item that has `current`, by the game's rules: a prefix or a suffix with
  * a slot of its kind left (1 + 1 on a magic item, 3 + 3 on a rare), not on it already, that rolls on the item
- * ({@link canRoll}), desecration puts there ({@link canDesecrate}) or a source of `sources` puts there ({@link goesOn}),
+ * ({@link canRoll}), desecration puts there on a rare item that has no desecrated mod yet ({@link canDesecrate}) or a
+ * source of `sources` puts there ({@link goesOn}),
  * shares no family with a mod it has (flat life
  * and the life hybrid never roll together) and is of a level within the item level. In the order of `mods`. An id of
  * `current` the data does not have takes no slot and no family.
@@ -262,6 +269,8 @@ export function addableMods(
   const left = (type: keyof typeof AFFIX_TYPES): number =>
     limits[AFFIX_TYPES[type]] - have.filter((mod) => mod.generationType === type).length;
   const open = { Prefix: left('Prefix') > 0, Suffix: left('Suffix') > 0 };
+  // A bone desecrates an item that has no desecrated mod yet: one at a time.
+  const desecrated = have.some(isDesecrated);
 
   return Object.entries(mods)
     .filter(
@@ -270,7 +279,8 @@ export function addableMods(
         (mod.generationType === 'Prefix' || mod.generationType === 'Suffix') &&
         open[mod.generationType] &&
         mod.level <= itemLevel &&
-        goesOn(item, id, mod, sources) &&
+        goesOn(item, id, mod, sources, rarity) &&
+        !(desecrated && isDesecrated(mod)) &&
         !mod.families.some((family) => taken.has(family)),
     )
     .map(([id]) => id);
