@@ -12,6 +12,11 @@ versions follow [Semantic Versioning](https://semver.org/).
   mod-extractor's: the advanced view shows the tier of a desecrated mod only a
   bone's tag lets on the item (a `GenesisTree*` mod on a ring).
 
+### Changed
+
+- README (#90): the data does say which header a passive node draws; an augment's
+  slots on an item are item-core's `augmentSlots`.
+
 ## [0.11.3] - 2026-12-21
 
 ### Changed

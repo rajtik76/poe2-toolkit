@@ -40,8 +40,15 @@ const EXTRACTORS = [
   '@poe2-toolkit/paperdoll-extractor',
 ];
 
-/** Tables no extractor reads: a suite holds a constant of a package to them (mod-extractor's AFFIX_LIMITS and MOD_COUNTS, item-extractor's ITEM_RARITIES). */
-const TEST_TABLES = [{ name: 'Rarity', columns: ['Id', 'MinMods', 'MaxMods', 'MaxPrefix', 'MaxSuffix'] }];
+/**
+ * Tables and columns no extractor reads: a suite holds a constant of a package to them (mod-extractor's AFFIX_LIMITS and
+ * MOD_COUNTS, item-extractor's ITEM_RARITIES, tooltip-core's RARITY_FRAMES and NODE_FRAMES).
+ */
+const TEST_TABLES = [
+  { name: 'Rarity', columns: ['Id', 'MinMods', 'MaxMods', 'MaxPrefix', 'MaxSuffix'] },
+  { name: 'ItemFrameType', columns: ['Id', 'Rarity'] },
+  { name: 'PassiveSkillTreeNodeFrameArt', columns: ['Id', 'Header'] },
+];
 
 const args = process.argv.slice(2);
 const bless = args.includes('--bless');

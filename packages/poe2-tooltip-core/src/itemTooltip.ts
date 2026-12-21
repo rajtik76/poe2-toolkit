@@ -27,7 +27,7 @@ import type {
   ItemTooltipInput, Line, Span, Tooltip, TooltipData, TooltipRarity,
 } from './types.js';
 
-/** The `ItemFrameType` row each rarity is framed in. */
+/** The `ItemFrameType` row each rarity is framed in: the one whose `Rarity` it is, which tooltip-extractor's test holds it to. */
 export const RARITY_FRAMES: Readonly<Record<TooltipRarity, string>> = {
   normal: 'Normal',
   magic: 'Magic',
@@ -37,7 +37,7 @@ export const RARITY_FRAMES: Readonly<Record<TooltipRarity, string>> = {
 
 /**
  * The `ItemFrameType` row a runeforged item of each rarity is framed in (a base tagged `runeforged`): the runic header,
- * blue where the others are gold.
+ * blue where the others are gold. The table links these rows to no rarity.
  */
 export const RUNIC_FRAMES: Readonly<Record<TooltipRarity, string>> = {
   normal: 'RunicNormal',

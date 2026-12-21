@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { createCdnSource } from '@poe2-toolkit/ggpk';
-import { TOOLTIP_STRINGS } from '@poe2-toolkit/tooltip-core';
+import { NODE_FRAMES, RARITY_FRAMES, TOOLTIP_STRINGS } from '@poe2-toolkit/tooltip-core';
 import type { TooltipData } from '@poe2-toolkit/tooltip-core';
 import { beforeAll, describe, expect, it } from 'vitest';
 
@@ -27,6 +27,14 @@ function readPatch(): string {
   } catch {
     return process.env.POE2_PATCH ?? '0.0.0.0.0';
   }
+}
+
+/** The rows of a table with a column setup.mjs decodes for a test here alone; null in an extract of a few packages' tables. */
+function testRows(table: string, column: string): Record<string, unknown>[] | null {
+  const path = join(TABLES_DIR, `${table}.json`);
+  const rows = existsSync(path) ? (JSON.parse(readFileSync(path, 'utf8')) as Record<string, unknown>[]) : [];
+
+  return rows.some((row) => Object.hasOwn(row, column)) ? rows : null;
 }
 
 function available(): boolean {
@@ -63,6 +71,36 @@ describe.skipIf(!available())('tooltips 1:1 against the golden', () => {
     });
 
     expect(older(built)).toEqual(older(golden));
+  });
+
+  const nodeFrames = testRows('PassiveSkillTreeNodeFrameArt', 'Header');
+
+  it.skipIf(nodeFrames === null)('draws each passive node the header its frame has in the table', () => {
+    const header = (id: string) => /(\w+)PassiveHeader$/.exec(String(nodeFrames!.find((row) => row.Id === id)?.Header))?.[1]?.toLowerCase();
+
+    expect({
+      normal: header('CharacterSmall'),
+      notable: header('CharacterNotable'),
+      keystone: header('CharacterKeystone'),
+      jewel: header('CharacterJewel'),
+      ascendancyStart: header('AscendancyStart'),
+      ascendancyNormal: header('AscendancySmall'),
+      ascendancyNotable: header('AscendancyNotable'),
+      // No row of their own.
+      mastery: 'normal',
+      attribute: 'normal',
+      classStart: 'normal',
+    }).toEqual(NODE_FRAMES);
+  });
+
+  const itemFrames = testRows('ItemFrameType', 'Rarity');
+
+  it.skipIf(itemFrames === null)('frames each rarity as the table links them', () => {
+    // `Rarity` rows in the game's order.
+    const rarities = ['normal', 'magic', 'rare', 'unique'];
+    const linked = itemFrames!.flatMap((row) => (typeof row.Rarity === 'number' ? [[rarities[row.Rarity], row.Id]] : []));
+
+    expect(Object.fromEntries(linked)).toEqual(RARITY_FRAMES);
   });
 
   it("names the pin's and the cross's 4K sprites, which GGG's web tree draws", () => {

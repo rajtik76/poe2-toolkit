@@ -14,8 +14,9 @@ import { markupLines } from './markup.js';
 import type { PassiveFrame, Tooltip, TooltipData, TooltipInput, TooltipNode } from './types.js';
 
 /**
- * The header each node kind draws. Normal, notable, keystone and jewel sockets have art of their own; an ascendancy node
- * draws the notable or normal header (checked in game), everything else the normal one.
+ * The header each node kind draws, as `PassiveSkillTreeNodeFrameArt.Header` has it for the kind's frame: normal, notable,
+ * keystone and jewel sockets have art of their own, an ascendancy node draws the notable or the normal header (checked in
+ * game too). The table has no row for a mastery, an attribute or a class start: they draw the normal one.
  */
 export const NODE_FRAMES: Readonly<Record<NodeKind, PassiveFrame>> = {
   normal: 'normal',

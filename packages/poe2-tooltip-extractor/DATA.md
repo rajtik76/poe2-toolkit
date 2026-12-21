@@ -206,4 +206,8 @@ toolkit leaves it out.
 
 The index has more passive headers the toolkit does not use: `Ascendancy`, `Oracle*`,
 `Mastery` (PoE1's), `BreachTree*`, and 4K copies of each. Which header a node
-kind draws is the client's choice; `tooltip-core`'s `NODE_FRAMES` holds it.
+draws is its frame's, `PassiveSkillTreeNodeFrameArt.Header` (`CharacterNotable`,
+`AscendancySmall`, ...); a mastery, an attribute and a class start have no row.
+`tooltip-core`'s `NODE_FRAMES` holds it, a test here held to the table. An item
+frame's rarity is `ItemFrameType.Rarity`, set on `Normal`, `Magic`, `Rare` and
+`Unique` only (`RARITY_FRAMES`).

@@ -230,9 +230,9 @@ boots shows its `Armour:` line, not its weapon lines); a line with no slot
 always shows. The slots are named as the game's lines name them, the keys of
 rune-extractor's `slotClasses` (`Helmets`, not `effects`' `Helmet`), and a slot
 matches exactly, so list the general ones an item is too: boots are
-`['All Equipment', 'Armour', 'Boots']`. Which general slots an item is, is the
-caller's: the game's data names no item classes for `All Equipment`, `Armour`
-or `Martial Weapon`; `slotClasses` gives the classes of the rest.
+`['All Equipment', 'Armour', 'Boots']`. item-core's `augmentSlots(base, augment)` gives
+the slots that apply to an item's base, the general ones too: from `slotClasses`, and
+from `slotFlags` for those that name an item class flag (`Armour`, `Martial Weapon`).
 
 An entry of a rune-extractor older than 1.3.0 lacks fields the tooltip reads:
 `buildTooltip` throws saying so, rather than on the first missing one.
@@ -422,9 +422,9 @@ suffix to four fifths of its level; an implicit or a unique's mod does not
 raise it, as Path of Building counts it.
 
 Give the item's slots (`augmentSlots`, as the augments' lines name them: the
-keys of rune-extractor's `slotClasses`). The game's data does not tie every slot
-to item classes ("Martial Weapon", "Armour" and "All Equipment" list none), so
-the tooltip cannot tell them from the item. Without them, each augment's lines
+keys of rune-extractor's `slotClasses`): item-core's `socketedAugments` gives them
+with the augments, `augmentSlots(base, augment)` those of one augment. The tooltip
+does not work them out itself. Without them, each augment's lines
 show with their slot ("Martial Weapon: Adds 7 to 11 Fire Damage"), and only a
 line that names no slot applies to the properties.
 
@@ -662,9 +662,10 @@ uses. To restyle, change the map, or the CSS variables `tooltip-react` reads.
 The markup can spell a colour out (`<rgb(110,87,66)>{...}`); the span's `colour`
 is then the CSS colour itself.
 
-Which part of a tooltip is in which colour, and which header each node kind
-draws, is the game client's decision, not its data's. The package sets it, in
-`TOOLTIP_COLOURS` and `NODE_FRAMES`:
+Which part of a tooltip is in which colour is the game client's decision, not its
+data's: the package sets it, in `TOOLTIP_COLOURS`. Which header a node draws the data
+does say, by its frame (`PassiveSkillTreeNodeFrameArt.Header`), but for masteries,
+attributes and class starts, which draw the normal one: `NODE_FRAMES` holds it. The colours:
 
 | Part | Colour |
 | --- | --- |
