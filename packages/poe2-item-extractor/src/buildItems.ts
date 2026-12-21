@@ -108,9 +108,9 @@ export interface Item {
   dropLevel: number;
   flavourText: string[] | null;
   /**
-   * `ModDomains` name from `BaseItemTypes.ModDomain`; `null` for uniques and unnamed domains. A mod only rolls
-   * on its own domain, so match this FIRST when joining to `mod-extractor` (`Mod.domain`), then {@link Item.tags}.
-   * A waystone's (6) and a relic's (8) are unnamed, so `null` too: {@link Item.modDomainId} tells them apart.
+   * `ModDomains` name from `BaseItemTypes.ModDomain`; `null` for uniques and unnamed domains: a waystone's (6) and a
+   * relic's (8) are unnamed. A mod only rolls on its own domain, so join to `mod-extractor` by
+   * {@link Item.modDomainId} (`Mod.domainId`) FIRST, then {@link Item.tags}.
    */
   modDomain: string | null;
   /**

@@ -220,9 +220,9 @@ Every field is present on every entry, but which ones carry a value follows from
   carry it.
 - **`modDomain` is the base's mod domain** (`ModDomains` vocabulary: `Item` for
   ordinary equipment, `Flask` for flasks *and* charms, ...). A mod only rolls on an
-  item of the mod's own domain, so this is the **first** filter when joining to
-  [`@poe2-toolkit/mod-extractor`](../poe2-mod-extractor) - match the domain, *then*
-  the `tags`. `null` on uniques and on bases whose domain has no name: a
+  item of the mod's own domain, so the domain is the **first** filter when joining to
+  [`@poe2-toolkit/mod-extractor`](../poe2-mod-extractor) - match it by
+  `modDomainId`, *then* the `tags`. `null` on uniques and on bases whose domain has no name: a
   waystone's (6), a relic's (8), and the domain no mod has (41: currency, gems,
   a Keyblade).
 - **`modDomainId` is the number `modDomain` names** (`BaseItemTypes.ModDomain`),
@@ -537,9 +537,10 @@ they join is mapped in
 - **Two-handedness** comes from the item class for bases. Uniques use the stash
   category and, for shared weapon categories, the drop model folder.
 - **`modDomain`** is `BaseItemTypes.ModDomain` mapped through the `ModDomains` enum -
-  the same enum `@poe2-toolkit/mod-extractor` maps `Mods.Domain` through, so the two
-  strings join directly. Flasks and charms share the `Flask` domain; ordinary gear is
-  `Item`. A value the enum does not name is `null` here and its number there.
+  the same enum `@poe2-toolkit/mod-extractor` maps `Mods.Domain` through. Flasks and
+  charms share the `Flask` domain; ordinary gear is `Item`. A value the enum does not
+  name is `null` here and its number there, so the strings do not join an unnamed
+  domain: `modDomainId` does.
 - **`modDomainId`** is `BaseItemTypes.ModDomain` as it is, which mod-extractor's
   `domainId` (`Mods.Domain`) matches, named or not.
 - **`tags`** union the base's own `BaseItemTypes.Tags`, its template chain's
