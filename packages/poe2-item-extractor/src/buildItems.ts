@@ -415,8 +415,8 @@ const CORRUPTED_FLASK_QUALITY = 23;
  */
 const DEFAULT_MAX_QUALITY = 20;
 
-/** `ItemClassFlags` 6: rings, amulets and belts, whose quality the Vaal Catalysing Infuser raises past its maximum. */
-const JEWELLERY_FLAG = 6;
+/** The class flag of rings, amulets and belts, whose quality the Vaal Catalysing Infuser raises past its maximum. */
+const JEWELLERY_FLAG = 'JEWELLERY';
 
 /**
  * A stat of jewellery that gains bonuses from socketed items as though it was other gear: such jewellery has one hidden
@@ -456,7 +456,7 @@ function socketsAndQuality(
   const gainsSockets = gear && jewelSockets === 0;
   const cells = (base.Width ?? 1) * (base.Height ?? 1);
   const maxQuality = template.maxQuality > 0 || !quality ? template.maxQuality : DEFAULT_MAX_QUALITY;
-  const jewellery = maxQuality > 0 && (itemClass?.ItemClassFlags ?? []).includes(JEWELLERY_FLAG);
+  const jewellery = maxQuality > 0 && (itemClass?.ItemClassFlags ?? []).some((flag) => itemClassFlag(flag) === JEWELLERY_FLAG);
 
   return {
     maxSockets,

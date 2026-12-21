@@ -274,7 +274,7 @@ Every field is present on every entry, but which ones carry a value follows from
   of Montante), whose implicit has `dummy_display_stat_bejewelled_base`. Such a
   base "has one or more Jewel Sockets and cannot gain Augment Sockets"
   (`KeywordPopups` "Bejewelled"): the jewel socket takes the place of an augment
-  socket (`maxSockets` 1, not the two-hand weapon's 2) and `socketCap` is
+  socket (`maxSockets` the template's, one fewer: 1 on these swords) and `socketCap` is
   `maxSockets`, no Exceptional, corrupted or Artificer's Orb socket. No table
   holds the count: 1 is what the game shows (items on trade, 1.0.0.5.3). `0` on
   any other base, `null` on a unique.
