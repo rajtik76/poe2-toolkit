@@ -204,7 +204,10 @@ quality, flags, mods, an augment per socket, a jewel per jewel socket), each
 part checked by the game's rules. It gives an item the game can have, the same
 for the paper doll and the tooltip, or throws `ItemPartsError` with every
 problem of the parts (`problems`, each an `ItemProblem`): it never gives an
-item the game cannot have, and never leaves a part out.
+item the game cannot have, and never leaves a part out. A mod whose spawn
+weights keep it off the base goes on where a source in `data.modSources` puts
+it there (mod-extractor's `ModSource`: an app's own, Runeforged gloves'
+`HandWraps*` affixes; an essence's, `essenceSources`).
 
 ```ts
 import { readFileSync } from 'node:fs';
@@ -435,8 +438,12 @@ A definition (`UniqueDefinition`) has the unique's key, its `base`
 `implicits` (none without them, not its base's: a unique's implicits are its
 own) and `explicits`, each a line (`UniqueModLine`): a mod by its `id`,
 with `rolls` where its ranges are not the mod's own (Path of Building's
-`[40,80]`), or a `text` no mod of the data has, which a tooltip shows and
-nothing sums. A line with `when` comes only with those options picked. Its
+`[40,80]`), a `text` no mod of the data has, which a tooltip shows and
+nothing sums, or a `skill` the unique grants that no mod of the data gives, by
+its gem's key in gem-extractor's data (`{ skill: 'SkillGemManaDrain' }`:
+Grasp of Undeath's Mana Drain, which no table links to it), shown as a
+"Grants Skill" line: in place of its base's skills where the definition has
+implicits of its own, beside them where it keeps its base's. A line with `when` comes only with those options picked. Its
 `choices` (`UniqueChoice`) each offer options (`UniqueOption`); an option may
 put the unique on another `base` (Grand Spectrum on a Ruby, an Emerald or a
 Sapphire) and pick its art (`variant`, an index into item-extractor's
@@ -457,8 +464,9 @@ choices; old versions of a unique (its `{version}`) are not part of one.
   data, throwing nothing: a key `uniqueList` does not give (`unknown-unique`:
   an internal name such as Kingsguard, which is The Biting Gale), a second
   definition of one (`duplicate`), an unknown base or mod, ranges for another
-  count of rolls (`roll-count`), a line with neither an id nor a text or both
-  (`empty-line`), a choice without options, a `when` naming a choice or an
+  count of rolls (`roll-count`), a line with none or more than one of an id,
+  a text and a skill (`empty-line`), a skill gem `data.gems` lacks, where it
+  is given (`unknown-skill`), a choice without options, a `when` naming a choice or an
   option there is not, an art variant the unique lacks, a row of a base
   (`baseVariant`) the base lacks (`unknown-base-variant`).
 - `uniqueModProblems(data, item)` checks a unique item's mods against its
@@ -489,7 +497,9 @@ mod-extractor's `Mod`) needs its `rolls`; `CoreAugment` needs `slotClasses`, `sl
 let in one kind. The jewel sockets read a jewel's
 `itemClass`, an augment's `effectStats` where it is there, and the item's mods
 (`data.mods`). The uniques read the definitions (`data.uniques`), a unique
-entry's `rarity` and `variants` (item-extractor's) and the mods' `rolls`.
+entry's `rarity` and `variants` (item-extractor's), the mods' `rolls` and,
+where given, gem-extractor's `gems` by key (`data.gems`), which a definition's
+`skill` line is checked against.
 
 ## License
 

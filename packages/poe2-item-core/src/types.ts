@@ -103,6 +103,8 @@ export interface ItemCoreData {
   mods?: Readonly<Record<string, CoreMod>>;
   /** The uniques' definitions an app supplies, each under the key item-extractor's `uniqueList` gives. */
   uniques?: readonly UniqueDefinition[];
+  /** gem-extractor's gems by their key: what a definition's `skill` line must name. Without it, any key passes. */
+  gems?: Readonly<Record<string, unknown>>;
 }
 
 /**
@@ -126,12 +128,21 @@ export interface UniqueDefinition {
   baseVariant?: string;
 }
 
-/** A line of a unique: one of mod-extractor's mods, or a text no mod of the data has. */
+/**
+ * A line of a unique: one of mod-extractor's mods, a text no mod of the data has, or a skill it grants that no mod of
+ * the data gives. One of `id`, `text` and `skill`.
+ */
 export interface UniqueModLine {
   /** mod-extractor's id. */
   id?: string;
   /** A line no mod of the data has: shown, never summed. */
   text?: string;
+  /**
+   * A skill the unique grants that no mod of the data gives (Grasp of Undeath's Mana Drain), by its gem's key in
+   * gem-extractor's data (`SkillGemManaDrain`): a "Grants Skill" line, as a base's skill has; in place of its base's
+   * skills where the definition has implicits of its own, beside them where it keeps its base's.
+   */
+  skill?: string;
   /** Ranges other than the mod's own, one `[min, max]` per roll (Path of Building's `[40,80]`). */
   rolls?: readonly (readonly [number, number])[];
   /** Only with these options picked: a choice's id to the ids of its options that bring the line. */

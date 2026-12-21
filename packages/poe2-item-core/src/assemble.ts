@@ -4,8 +4,8 @@
  * error with every problem of the parts.
  */
 
-import { AFFIX_LIMITS, canRoll } from '@poe2-toolkit/mod-extractor/rolls';
-import type { AffixMod, AffixRarity } from '@poe2-toolkit/mod-extractor/rolls';
+import { AFFIX_LIMITS, goesOn } from '@poe2-toolkit/mod-extractor/rolls';
+import type { AffixMod, AffixRarity, ModSource } from '@poe2-toolkit/mod-extractor/rolls';
 
 import { itemBase } from './bases.js';
 import { uniqueDefinition, uniqueLines } from './definitions.js';
@@ -23,6 +23,12 @@ export type AssembleMod = CoreMod & AffixMod;
 /** The data an item is put together against: item-extractor's items, rune-extractor's augments, mod-extractor's mods. */
 export interface AssembleData extends SocketData {
   mods: Readonly<Record<string, AssembleMod>>;
+  /**
+   * The ways mods go on items their spawn weights keep them off, as an app supplies them (mod-extractor's `ModSource`:
+   * Runeforged gloves' `HandWraps*` affixes, a mod seen on trade) and an essence's (its `essenceSources`): an explicit
+   * one puts on the item is not `not-on-base`.
+   */
+  modSources?: readonly ModSource[];
 }
 
 /** An item as an app stores it, before it is checked. */
@@ -222,7 +228,7 @@ function explicitProblem(
     return 'duplicate';
   }
 
-  if (!canRoll({ modDomain: base.modDomain ?? null, tags: base.tags ?? [] }, known)) {
+  if (!goesOn({ modDomain: base.modDomain ?? null, tags: base.tags ?? [], itemClass: base.itemClass }, mod.id, known, data.modSources)) {
     return 'not-on-base';
   }
 

@@ -4,6 +4,21 @@ All notable changes to `@poe2-toolkit/item-core` are documented here. Format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `AssembleData.modSources` (#12): mod-extractor's `ModSource`s, as an app
+  supplies them and `essenceSources` gives an essence's: `assembleItem` puts on
+  a mod its spawn weights keep off the base where one of them puts it there,
+  in place of `not-on-base`. Needs mod-extractor's `goesOn`.
+- `UniqueModLine.skill` (#79): a skill the unique grants that no mod of the
+  game's data gives, by its gem's key in gem-extractor's data (Grasp of
+  Undeath's Mana Drain); tooltip-core shows it as a "Grants Skill" line, in
+  place of the base's skills where the definition has implicits of its own. `ItemCoreData.gems` (gem-extractor's `gems`, optional):
+  `checkUniqueDefinitions` reports a skill gem it lacks (`unknown-skill`), and
+  a line with more than one of `id`, `text` and `skill` as `empty-line`.
+
 ## [0.2.0] - 2026-12-21
 
 ### Changed

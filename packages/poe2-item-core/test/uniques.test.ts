@@ -155,6 +155,25 @@ describe('checkUniqueDefinitions', () => {
       { unique: 'Nothing', problem: 'unknown-variant', detail: 'o: 0' },
     ]);
   });
+
+  it("checks a skill line's gem against gem-extractor's data, where given", () => {
+    const skills: UniqueDefinition[] = [
+      {
+        unique: 'Splendour',
+        base: 'Regalia',
+        implicits: [{ skill: 'SkillGemManaDrain' }, { skill: 'SkillGemNone', when: { slot: ['helmet'] } }, { skill: 'SkillGemManaDrain', text: 'both' }],
+        explicits: [],
+      },
+    ];
+
+    expect(checkUniqueDefinitions({ ...DATA, gems: { SkillGemManaDrain: {} } }, skills).map(({ problem, detail }) => [problem, detail])).toEqual([
+      ['unknown-skill', 'SkillGemNone'],
+      ['unknown-choice', 'slot: helmet'],
+      ['empty-line', '{"skill":"SkillGemManaDrain","text":"both"}'],
+    ]);
+    // Without gems, any key passes.
+    expect(checkUniqueDefinitions(DATA, skills).map(({ problem }) => problem)).toEqual(['unknown-choice', 'empty-line']);
+  });
 });
 
 describe('uniqueModProblems', () => {

@@ -146,6 +146,17 @@ describe('assembleItem: a base and its mods', () => {
     ]);
   });
 
+  it('puts on a mod its spawn weights keep off the base where a source the data is given puts it there', () => {
+    // No weight anywhere: only a source puts it on a body armour.
+    const data = { ...DATA, mods: { ...DATA.mods, Wraps: affix('Prefix', 'Wraps', 1, 5, 9, { spawnWeights: [{ tag: 'default', weight: 0 }] }) } };
+    const parts = cuirass({ rarity: 'magic', explicits: [mod('Wraps', 7)] });
+
+    expect(thrown(parts, data)).toEqual([{ part: 'explicit', index: 0, id: 'Wraps', problem: 'not-on-base' }]);
+    expect(assembleItem({ ...data, modSources: [{ mod: 'Wraps', itemClasses: ['Body Armour'], source: 'trade listing' }] }, parts).explicits).toEqual([mod('Wraps', 7)]);
+    // A source of another class does not.
+    expect(thrown(parts, { ...data, modSources: [{ mod: 'Wraps', itemClasses: ['Gloves'], source: 'trade listing' }] })).toHaveLength(1);
+  });
+
   it("throws for an implicit of another base, unknown or out of its roll", () => {
     expect(thrown(cuirass({ implicits: [mod('ArmourImplicit', 7), mod('Life1'), mod('Gone'), mod('ArmourImplicit', 99)] })).map(({ index, problem }) => [index, problem])).toEqual([
       [1, 'not-implicit'],

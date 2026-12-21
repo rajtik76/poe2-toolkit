@@ -9,7 +9,7 @@ import { socketLimit } from './limits.js';
 import { own } from './own.js';
 import { withSockets } from './sockets.js';
 import type { SocketData } from './sockets.js';
-import type { CoreMod, ItemInstance, ItemMod, UniqueDefinition, UniqueModLine, UniquePicks } from './types.js';
+import type { CoreMod, ItemCoreData, ItemInstance, ItemMod, UniqueDefinition, UniqueModLine, UniquePicks } from './types.js';
 
 /** Why a definition does not fit the data. */
 export type UniqueDefinitionProblem =
@@ -23,8 +23,10 @@ export type UniqueDefinitionProblem =
   | 'unknown-mod'
   /** A line's `rolls` count other than the mod's rolls. */
   | 'roll-count'
-  /** A line has neither an `id` nor a `text`, or both. */
+  /** A line has none of `id`, `text` and `skill`, or more than one. */
   | 'empty-line'
+  /** A line's `skill` names a gem gem-extractor's data (`data.gems`, where given) does not have. */
+  | 'unknown-skill'
   /** A choice has no option. */
   | 'no-options'
   /** A line's `when` names a choice the definition does not offer, or an option the choice does not have. */
@@ -122,13 +124,16 @@ export function newUnique(data: SocketData, unique: string, picks: UniquePicks =
   return withJewelSockets(withSockets(made, socketLimit(data, made)), jewelSocketLimit(data, made));
 }
 
+/** What the definitions are checked against: the socket data, and the gems a `skill` line names. */
+type DefinitionData = SocketData & Pick<ItemCoreData, 'gems'>;
+
 /** The problems of one definition's lines. */
-function lineIssues(data: SocketData, definition: UniqueDefinition, lines: readonly UniqueModLine[]): UniqueDefinitionIssue[] {
+function lineIssues(data: DefinitionData, definition: UniqueDefinition, lines: readonly UniqueModLine[]): UniqueDefinitionIssue[] {
   const issue = (problem: UniqueDefinitionProblem, detail: string): UniqueDefinitionIssue => ({ unique: definition.unique, problem, detail });
   const choices = definition.choices ?? [];
 
   return lines.flatMap((line): UniqueDefinitionIssue[] => {
-    if ((line.id === undefined) === (line.text === undefined)) {
+    if ([line.id, line.text, line.skill].filter((part) => part !== undefined).length !== 1) {
       return [issue('empty-line', JSON.stringify(line))];
     }
 
@@ -138,6 +143,10 @@ function lineIssues(data: SocketData, definition: UniqueDefinition, lines: reado
 
       return offered === undefined || missing.length > 0 ? [issue('unknown-choice', `${choice}: ${missing.join(', ')}`)] : [];
     });
+
+    if (line.skill !== undefined) {
+      return data.gems !== undefined && !Object.hasOwn(data.gems, line.skill) ? [issue('unknown-skill', line.skill), ...when] : when;
+    }
 
     if (line.id === undefined) {
       return when;
@@ -163,7 +172,7 @@ function lineIssues(data: SocketData, definition: UniqueDefinition, lines: reado
  * row of a base (`baseVariant`) the base does not have.
  * Empty when every definition fits.
  */
-export function checkUniqueDefinitions(data: SocketData, definitions: readonly UniqueDefinition[] = data.uniques ?? []): UniqueDefinitionIssue[] {
+export function checkUniqueDefinitions(data: DefinitionData, definitions: readonly UniqueDefinition[] = data.uniques ?? []): UniqueDefinitionIssue[] {
   const seen = new Set<string>();
 
   return definitions.flatMap((definition) => {
