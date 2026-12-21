@@ -399,7 +399,9 @@ function assembleBase(data: AssembleData, parts: ItemParts, problems: ItemProble
   const base = variant ?? entry;
 
   const sanctified = parts.sanctified === true;
-  const implicits = baseImplicits(data, base, parts.implicits ?? [], sanctified, problems);
+  // The implicits' problems come after the rarity's, as the parts are read.
+  const implicitProblems: ItemProblem[] = [];
+  const implicits = baseImplicits(data, base, parts.implicits ?? [], sanctified, implicitProblems);
   // What the affix limits read: the base (its row), its implicits kept and the explicits given.
   const draft: ItemInstance & { explicits: readonly ItemMod[] } = {
     base: parts.base!,
@@ -417,6 +419,8 @@ function assembleBase(data: AssembleData, parts: ItemParts, problems: ItemProble
   if (rarity !== asked) {
     problems.push({ part: 'rarity', id: asked, problem: 'not-on-base' });
   }
+
+  problems.push(...implicitProblems);
 
   // A warping rune in a socket gives the item a tag its mods may need: a body armour's Soul mods.
   const tags = carriedTags(data.augments, base, parts.sockets ?? []);

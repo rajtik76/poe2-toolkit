@@ -377,7 +377,8 @@ How many jewel sockets an item may have is `jewelSocketLimit(data, item)`:
 - its base's own, `jewelSockets` (item-extractor's): 1 on a Bejewelled base
   (Twilight Longsword), beside its one augment socket; `newItem` makes it,
   empty;
-- plus its unique's own, its definition's `jewelSockets` (`data.uniques`, below):
+- plus its unique's own (on top of its base's: a definition counts its own
+  only), its definition's `jewelSockets` (`data.uniques`, below):
   6 on Tabula Rasa, 1 on Safrin's Resolve;
 - plus those the augment in `socketsDestroyedBy` makes on the base, by its
   effect's `dummy_display_stat_rune_create_jewel_socket` stat in a slot that

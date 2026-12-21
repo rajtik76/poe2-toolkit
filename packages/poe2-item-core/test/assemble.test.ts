@@ -157,6 +157,13 @@ describe('assembleItem: a base and its mods', () => {
     expect(thrown(parts, { ...data, modSources: [{ mod: 'Wraps', itemClasses: ['Gloves'], source: 'trade listing' }] })).toHaveLength(1);
   });
 
+  it("lists a rarity the base does not have before its implicits' problems", () => {
+    expect(thrown({ base: 'Life Flask', rarity: 'rare', implicits: [mod('Gone')] })).toEqual([
+      { part: 'rarity', id: 'rare', problem: 'not-on-base' },
+      { part: 'implicit', index: 0, id: 'Gone', problem: 'unknown' },
+    ]);
+  });
+
   it("takes as many prefixes and suffixes as the base's implicits allow: a Dusk Amulet's 4 + 2 on a rare", () => {
     const data: AssembleData = {
       ...DATA,
