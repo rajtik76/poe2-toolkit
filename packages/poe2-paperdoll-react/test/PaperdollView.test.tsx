@@ -502,7 +502,9 @@ describe('placeTooltip', () => {
     expect(placeTooltip(anchor(400, 700), { width: 960, height: 200 }, area, true)).toEqual({ left: 40, top: 496 });
   });
 
-  it('puts one that fits nowhere on the side with the most room', () => {
-    expect(placeTooltip(anchor(400, 400), { width: 990, height: 790 }, area, true)).toEqual({ left: 10, top: -394 });
+  it('puts one that fits nowhere on the side with the most room, moved into the area: over what it is about, not out of sight', () => {
+    expect(placeTooltip(anchor(400, 400), { width: 990, height: 790 }, area, true)).toEqual({ left: 10, top: 0 });
+    // A jewel's tooltip beside its item's, too wide for any side: on the left, its left edge at the area's.
+    expect(placeTooltip(anchor(500, 100), { width: 600, height: 750 }, area, true)).toEqual({ left: 0, top: 50 });
   });
 });

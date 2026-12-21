@@ -18,6 +18,12 @@ versions follow [Semantic Versioning](https://semver.org/).
   the room left in the doll (the popup is `width: max-content`), placed beside
   the item's slot, not beside the jewel socket on it.
 
+### Changed
+
+- A tooltip that fits on no side of what it is about (`placeTooltip`) is moved
+  into the area it can be seen in, over what it is about rather than past the
+  window's edge.
+
 ## [0.1.2] - 2026-12-17
 
 ### Changed

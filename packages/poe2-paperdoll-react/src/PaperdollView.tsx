@@ -112,7 +112,8 @@ function clamp(value: number, low: number, high: number): number {
 /**
  * Where the tooltip goes, by its size, beside what it is about (`anchor`) and never over it, as the game's: to its right
  * or its left (first the side of the panel with more room), else below or above it, the first that fits in the area it
- * can be seen in (`area`); slid along that side to stay in the area. Where none fits, the side with the most room.
+ * can be seen in (`area`); slid along that side to stay in the area. Where none fits, the side with the most room, moved
+ * into the area as far as it goes: over what it is about rather than out of sight (a jewel's tooltip beside its item's).
  */
 export function placeTooltip(anchor: Rect, size: { width: number; height: number }, area: Rect, rightFirst: boolean): { left: number; top: number } {
   const right = area.left + area.width;
@@ -128,7 +129,13 @@ export function placeTooltip(anchor: Rect, size: { width: number; height: number
   const order = rightFirst ? sides : [sides[1]!, sides[0]!, sides[2]!, sides[3]!];
   const fits = order.find((side) => side.room >= side.need);
 
-  return (fits ?? order.reduce((best, side) => (side.room - side.need > best.room - best.need ? side : best))).at;
+  if (fits !== undefined) {
+    return fits.at;
+  }
+
+  const { at } = order.reduce((best, side) => (side.room - side.need > best.room - best.need ? side : best));
+
+  return { left: clamp(at.left, area.left, right - size.width), top: clamp(at.top, area.top, bottom - size.height) };
 }
 
 /** Places the tooltip in the root's own pixels: the anchor and the area it can be seen in measured on the page. */

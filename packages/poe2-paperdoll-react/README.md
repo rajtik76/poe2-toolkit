@@ -111,8 +111,9 @@ own),
 beside it and never over it, as the game's: right or left (first the side of
 the panel with more room), else below or above, the first that fits in the
 area it can be seen in (tooltip-react's `clipBounds`: the window, cut down by
-any ancestor that clips its content), slid along that side to stay in it
-(`placeTooltip`, exported). It is drawn at the page's text size times
+any ancestor that clips its content), slid along that side to stay in it;
+one that fits on no side is moved into that area, over what it is about rather
+than out of sight (`placeTooltip`, exported). It is drawn at the page's text size times
 `tooltipScale`, takes no pointer (the pointer stays on the item under it) and
 closes a moment after the pointer leaves (tooltip-react's `POPUP_CLOSE_DELAY`),
 so it does not blink between an item and its sockets.
