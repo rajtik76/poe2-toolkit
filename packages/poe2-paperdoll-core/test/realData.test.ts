@@ -49,7 +49,8 @@ describe.skipIf(!available())('paperdoll-core on the real data', () => {
 
   it('draws Tabula Rasa with its six jewel sockets in a block of two by three, each jewel its fill', () => {
     const jewel = (base: string) => ({ base, rarity: 'rare' as const, sockets: [] });
-    let tabula = newUnique(core, 'Garment', 'Tabula Rasa');
+    const defined = { ...core, uniques: [{ unique: 'Tabula Rasa', base: 'Garment', jewelSockets: 6, explicits: [] }] };
+    let tabula = newUnique(defined, 'Tabula Rasa');
 
     tabula = socketJewel(core, socketJewel(core, tabula, 0, jewel('Ruby')), 3, jewel('Diamond'));
     const slot = buildScene(data, { BodyArmour1: tabula }).slots.find((each) => each.id === 'BodyArmour1')!;

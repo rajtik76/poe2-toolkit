@@ -9,7 +9,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 ### Added
 
 - `SceneItem.jewelSockets` (#73): an item's jewel sockets (item-core's
-  `jewels`) over its art, two to a row, row by row, placed as its sockets are:
+  `jewels`) over its art, two to a row, row by row, under its sockets in one
+  block placed as the sockets are:
   each the jewel socket's ring, the jewel in it and its fill
   (paperdoll-extractor's `jewelSockets`). Tabula Rasa's six make a block of
   two by three. `DollLayout.jewelSockets` is optional: without it none are

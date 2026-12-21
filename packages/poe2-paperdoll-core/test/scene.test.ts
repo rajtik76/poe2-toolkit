@@ -180,6 +180,16 @@ describe('buildScene', () => {
       ['JewelRing', null, null],
     ]);
     expect(slotOf(buildScene(withJewels, { Weapon1: item('Bow') }).slots, 'Weapon1').item!.jewelSockets).toEqual([]);
+    // Sockets and jewel sockets on one item: one block, the jewel sockets in the rows under the sockets.
+    const both = slotOf(buildScene(withJewels, { Weapon1: item('Bow', [null, null], { jewels: [null, null] }) }).slots, 'Weapon1').item!;
+    const centre = ({ x, y, width, height }: { x: number; y: number; width: number; height: number }) => [x + width / 2, y + height / 2];
+
+    expect([...both.sockets.map(centre), ...both.jewelSockets.map(centre)]).toEqual([
+      [139, 194],
+      [217, 194],
+      [139, 272],
+      [217, 272],
+    ]);
     // Without the jewel sockets' art (older paperdoll-extractor data), none drawn.
     expect(slotOf(buildScene(DATA, { Weapon1: tabula }).slots, 'Weapon1').item!.jewelSockets).toEqual([]);
   });

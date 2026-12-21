@@ -170,19 +170,43 @@ function centred(frame: DollBox, width: number, height: number): DollBox {
 /** How many sockets the game draws side by side: the rest go on the rows below. */
 const SOCKETS_PER_ROW = 2;
 
+/** The block an item's sockets and jewel sockets make together: its columns, and its rows, the sockets' first. */
+interface SocketBlock {
+  columns: number;
+  rows: number;
+  /** The rows the sockets take: the jewel sockets start under them. */
+  socketRows: number;
+}
+
+/** The block of the item's sockets and, where the panel draws them, its jewel sockets under them. */
+function socketBlock(data: PaperdollCoreData, item: ItemInstance): SocketBlock {
+  const jewels = data.layout.jewelSockets === undefined ? 0 : (item.jewels ?? []).length;
+  const socketRows = Math.ceil(item.sockets.length / SOCKETS_PER_ROW);
+
+  return { columns: Math.min(Math.max(item.sockets.length, jewels), SOCKETS_PER_ROW), rows: socketRows + Math.ceil(jewels / SOCKETS_PER_ROW), socketRows };
+}
+
 /**
- * The boxes of `count` sockets of `size` over the art, two to a row, the block centred on the art (paperdoll-extractor's
- * `sockets`: a cell apart, its centre `offset` from the art's). `winding` turns every other row round, as the game draws
+ * The boxes of `count` sockets of `size` over the art, two to a row from the block's row `firstRow`, the block of the
+ * item's sockets and jewel sockets centred on the art (paperdoll-extractor's `sockets`: a cell apart, its centre `offset`
+ * from the art's). `winding` turns every other row round, as the game draws
  * augment sockets (the third under the second, the fourth under the first).
  */
-function socketBoxes(data: PaperdollCoreData, art: DollBox, scale: number, count: number, size: { width: number; height: number }, winding: boolean): DollBox[] {
+function socketBoxes(
+  data: PaperdollCoreData,
+  art: DollBox,
+  scale: number,
+  { count, firstRow, block }: { count: number; firstRow: number; block: SocketBlock },
+  size: { width: number; height: number },
+  winding: boolean,
+): DollBox[] {
   const { offset } = data.layout.sockets;
   const [width, height, pitch] = [size.width * scale, size.height * scale, data.layout.sockets.pitch * scale];
-  const middle = { column: (Math.min(count, SOCKETS_PER_ROW) - 1) / 2, row: (Math.ceil(count / SOCKETS_PER_ROW) - 1) / 2 };
+  const middle = { column: (block.columns - 1) / 2, row: (block.rows - 1) / 2 };
   const centre = { x: art.x + art.width / 2 + offset.x * scale, y: art.y + art.height / 2 + offset.y * scale };
 
   return Array.from({ length: count }, (_, index) => {
-    const row = Math.floor(index / SOCKETS_PER_ROW);
+    const row = firstRow + Math.floor(index / SOCKETS_PER_ROW);
     const along = index % SOCKETS_PER_ROW;
     const column = winding && row % 2 === 1 ? SOCKETS_PER_ROW - 1 - along : along;
 
@@ -197,7 +221,9 @@ function socketBoxes(data: PaperdollCoreData, art: DollBox, scale: number, count
 function sockets(data: PaperdollCoreData, art: DollBox, item: ItemInstance, scale: number): SceneSocket[] {
   const { ring } = data.layout.sockets;
 
-  return socketBoxes(data, art, scale, item.sockets.length, data.layout.sockets, true).map((box, index) => {
+  const block = socketBlock(data, item);
+
+  return socketBoxes(data, art, scale, { count: item.sockets.length, firstRow: 0, block }, data.layout.sockets, true).map((box, index) => {
     // A socket of the item's.
     const augment = item.sockets[index]!;
     const known = augment !== null && Object.hasOwn(data.augments, augment) ? data.augments[augment] : undefined;
@@ -207,8 +233,9 @@ function sockets(data: PaperdollCoreData, art: DollBox, item: ItemInstance, scal
 }
 
 /**
- * The item's jewel sockets over its art (Tabula Rasa's six in a block of 2 x 3), two to a row, row by row, as its
- * sockets sit; each the jewel socket's ring, the fill of the jewel it holds over it. None without the jewel sockets' art.
+ * The item's jewel sockets over its art (Tabula Rasa's six in a block of 2 x 3), two to a row, row by row, under its
+ * sockets as they sit; each the jewel socket's ring, the fill of the jewel it holds over it. None without the jewel
+ * sockets' art.
  */
 function jewelSockets(data: PaperdollCoreData, art: DollBox, item: ItemInstance, scale: number): SceneJewelSocket[] {
   const layout = data.layout.jewelSockets;
@@ -218,7 +245,9 @@ function jewelSockets(data: PaperdollCoreData, art: DollBox, item: ItemInstance,
     return [];
   }
 
-  return socketBoxes(data, art, scale, jewels.length, layout, false).map((box, index) => {
+  const block = socketBlock(data, item);
+
+  return socketBoxes(data, art, scale, { count: jewels.length, firstRow: block.socketRows, block }, layout, false).map((box, index) => {
     // A jewel socket of the item's.
     const jewel = jewels[index]!;
 
