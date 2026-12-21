@@ -1,6 +1,6 @@
 {
   "name": "@poe2-toolkit/rune-extractor",
-  "version": "1.6.1",
+  "version": "1.7.0",
   "description": "Builds Path of Exile 2 rune / soul-core data and icons from the official GGPK / patch server. Code only - ships no game data or art.",
   "keywords": [
     "path-of-exile",

@@ -4,7 +4,7 @@ All notable changes to `@poe2-toolkit/tooltip-core` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.11.0] - 2026-12-21
 
 ### Added
 
@@ -12,6 +12,11 @@ versions follow [Semantic Versioning](https://semver.org/).
   own, the lines its tooltip draws, by the tooltip's rules, for an app that
   writes an item's lines outside its tooltip. `ItemSkillLinesInput` is what it
   reads of the input. The tooltip builds its section from it.
+
+### Changed
+
+- Depends on `@poe2-toolkit/item-core` 0.4 and `@poe2-toolkit/mod-extractor` 1.9.
+
 
 ## [0.10.0] - 2026-12-21
 

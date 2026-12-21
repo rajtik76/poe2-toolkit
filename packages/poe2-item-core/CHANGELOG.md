@@ -4,7 +4,7 @@ All notable changes to `@poe2-toolkit/item-core` are documented here. Format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions
 follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.4.0] - 2026-12-21
 
 ### Added
 
@@ -15,6 +15,7 @@ follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Depends on `@poe2-toolkit/mod-extractor` 1.9: `goesOn` with the rarity, `isDesecrated`.
 - `assembleItem` checks an explicit against the item's tags with the augments
   in its sockets (#82): a Soul mod goes on a body armour with Medved's Tending,
   and is `not-on-base` where the item made does not keep the rune (its socket
