@@ -15,6 +15,8 @@ export { buildGrantedSkills } from './buildGrantedSkills.js';
 export { ITEM_RARITIES, loadItemTemplate, parseItemTemplate, templatePath } from './itemTemplates.js';
 export type { ItemRarity, ItemTemplate, ItemTemplateFile } from './itemTemplates.js';
 export type { ItemGrantedSkill } from './buildGrantedSkills.js';
+export { UNIQUE_JEWEL_SOCKETS } from './jewelSockets.js';
+export type { ItemJewelSockets } from './jewelSockets.js';
 
 export { buildItemIcons } from './buildIcons.js';
 export type { ItemIconsResult } from './buildIcons.js';

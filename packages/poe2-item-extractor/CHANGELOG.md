@@ -4,6 +4,18 @@ All notable changes to `@poe2-toolkit/item-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `Item.jewelSockets` (#73): a unique's jewel sockets, `{ count, only }`:
+  Tabula Rasa's six for any jewel that is not unique, one Ruby, Sapphire or
+  Emerald on each Sekhema's Resolve ring. The count is the game's hidden
+  property, a hand list (`UNIQUE_JEWEL_SOCKETS`); `only` comes from the ring's
+  `local_can_socket_x_*_jewels_exclude_disallowed_types` mod. `null` on a base
+  and on a unique without. New exports: `UNIQUE_JEWEL_SOCKETS`, the type
+  `ItemJewelSockets`.
+
 ## [1.6.0] - 2026-12-20
 
 ### Added

@@ -29,8 +29,8 @@ function readPatch(): string {
 
 /**
  * Fields newer than the golden data, compared on their own: the class label, the implicit mods, a flask's values, the
- * granted skills, what the item templates give (sockets, slot, rarities, quality, size), a unique's variants and stash
- * flags, and the tags, which the
+ * granted skills, what the item templates give (sockets, slot, rarities, quality, size), a unique's variants, stash
+ * flags and jewel sockets, and the tags, which the
  * templates now give in place of a hand list that missed some classes. Also covers the handedness correction for
  * uniques in stash categories shared by one- and two-handed weapons.
  */
@@ -57,6 +57,7 @@ function withoutNewer(item: ItemData[string]): object {
   delete older.gearCategory;
   delete older.showIfEmpty;
   delete older.variants;
+  delete older.jewelSockets;
 
   if (item.rarity === 'unique' && ['Sword', 'Axe', 'Mace'].includes(item.category ?? '')) {
     delete older.twoHanded;
@@ -261,5 +262,13 @@ describe.skipIf(!available())('items 1:1 against the deployed golden', () => {
     expect(built['Iron Ring']?.implicits).toEqual(['RingImplicitPhysicalDamage1']);
     expect(built['Crude Bow']?.implicits).toEqual([]);
     expect(Object.values(built).filter((item) => item.rarity === 'unique' && item.implicits.length > 0)).toEqual([]);
+  });
+
+  it("gives a unique its jewel sockets and the jewels its mod lets in, a base none", () => {
+    expect(built['Tabula Rasa']?.jewelSockets).toEqual({ count: 6, only: null });
+    expect(built["Sekhema's Resolve Fire"]?.jewelSockets).toEqual({ count: 1, only: ['Ruby'] });
+    expect(built["Sekhema's Resolve Cold"]?.jewelSockets).toEqual({ count: 1, only: ['Sapphire'] });
+    expect(built["Sekhema's Resolve Lightning"]?.jewelSockets).toEqual({ count: 1, only: ['Emerald'] });
+    expect(Object.keys(built).filter((name) => built[name]!.jewelSockets !== null)).toHaveLength(4);
   });
 });

@@ -416,6 +416,30 @@ Edge and Pale Sovereign's Demand in Standard only. That a hidden slot means a
 unique that no longer drops is a guess the data does not make, so the field is
 named after the columns (`showIfEmpty`).
 
+### Jewel sockets
+
+A few uniques have jewel sockets of their own: Tabula Rasa six, the three
+Sekhema's Resolve rings one each. The game shows the count as a hidden property
+("Has 6 Jewel Sockets (Hidden)" on poe2db), and no table or item template holds
+it: `UniqueStashLayout` has no such column, no mod of Tabula Rasa gives a count,
+and uniques have no `.it` template. So the count is a hand list in the extractor
+(`UNIQUE_JEWEL_SOCKETS`), keyed by the unique's name, the same values Path of
+Building keeps (`Sockets: J J J J J J`).
+
+What a socket takes is in the data. A ring's mod says it:
+
+| Unique (`Words.Text`) | In game (`Words.Text2`) | Mod | Stat |
+|---|---|---|---|
+| Sekhema's Resolve Fire | Safrin's Resolve | `UniqueLoreweaveSekhemasResolveRuby1` | `local_can_socket_x_ruby_jewels_exclude_disallowed_types` |
+| Sekhema's Resolve Cold | Eshtera's Path | `UniqueLoreweaveSekhemasResolveSapphire1` | `local_can_socket_x_sapphire_jewels_exclude_disallowed_types` |
+| Sekhema's Resolve Lightning | Zaida's Longevity | `UniqueLoreweaveSekhemasResolveEmerald1` | `local_can_socket_x_emerald_jewels_exclude_disallowed_types` |
+
+The game writes the stat "You can only Socket 1 Ruby Jewel in this item". The
+hand list names the mod (no table links a unique to its mods); the stat
+(`Mods.Stat1` to `Stat6`, `Stats.Id`) names the jewel, matched to the jewel
+base of that name (`Ruby`, class `Jewel`): `only` in the output. A mod the data
+no longer has, or a stat that names no jewel base, stops the build.
+
 ### Flavour text
 
 `FlavourText` (`Id`, `Text`) has no foreign key to anything. It joins to a unique

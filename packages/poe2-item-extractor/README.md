@@ -301,6 +301,14 @@ Every field is present on every entry, but which ones carry a value follows from
   1.0.0.5.3 Grand Spectrum has three (Ruby, Emerald, Sapphire), Guiding Palm
   three (Fire, Cold, Lightning) and Grip of Kulemak five. The icons of every
   variant are in the bundle's `icons`. `null` on a base.
+- **`jewelSockets` are a unique's jewel sockets**: `count`, and `only`, the
+  jewel bases they take (`["Ruby"]`), `null` for any jewel that is not unique.
+  Tabula Rasa has `{ count: 6, only: null }`, Sekhema's Resolve Fire (Safrin's
+  Resolve in game) `{ count: 1, only: ["Ruby"] }`. The game shows the count as a
+  hidden property no table holds, so it is a hand list (`UNIQUE_JEWEL_SOCKETS`,
+  the same values Path of Building has); `only` comes from the unique's mod,
+  "You can only Socket Ruby Jewels in this item". Which jewel goes in which
+  socket is item-core's. `null` on a base and on a unique without.
 - **`showIfEmpty` is whether the unique stash tab shows the unique's slot
   while it is empty**, in Standard and in the challenge league
   (`UniqueStashLayout.ShowIfEmptyStandard`, `ShowIfEmptyChallengeLeague`): the
