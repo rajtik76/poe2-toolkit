@@ -43,7 +43,20 @@ export interface CoreBase {
   tags?: readonly string[];
   /** The rarities it can have (item-extractor's `rarities`): no rare flask. */
   rarities?: readonly string[] | null;
+  /**
+   * The rows of its name, each a base of its own (item-extractor's `baseVariants`): Two-Stone Ring's three pairs of
+   * resistances, Shrine Sceptre's three Purities. An item names its row by `ItemInstance.baseVariant`.
+   */
+  baseVariants?: readonly CoreBaseVariant[] | null;
 }
+
+/** One row of a base's name, a base of its own: what an item names by `ItemInstance.baseVariant`. */
+export type CoreBaseVariant = CoreBase & {
+  /** The row's id (`FourSceptre6b`). */
+  id: string;
+  /** Only a unique is on it (Shrine Sceptre's Impurity). */
+  uniqueOnly?: boolean;
+};
 
 /** A mod as mod-extractor gives it under its id: the stat of each roll, in order, and its range. */
 export interface CoreMod {
@@ -109,6 +122,8 @@ export interface UniqueDefinition {
   explicits: readonly UniqueModLine[];
   /** The choices the unique offers, each picking one of its options (Atziri's Splendour: its slot, its defence). */
   choices?: readonly UniqueChoice[];
+  /** The row of its base it is on, by its id in the base's `baseVariants` (Palm of the Dreamer's Shrine Sceptre grants Impurity). */
+  baseVariant?: string;
 }
 
 /** A line of a unique: one of mod-extractor's mods, or a text no mod of the data has. */
@@ -138,6 +153,8 @@ export interface UniqueOption {
   base?: string;
   /** Its art: an index into item-extractor's `variants` of the unique. */
   variant?: number;
+  /** The row of the base it puts the unique on, in place of the definition's (Guiding Palm's Cold: Purity of Ice). */
+  baseVariant?: string;
 }
 
 /** The options picked: a choice's id to the id of its option. */
@@ -156,6 +173,11 @@ export interface ItemMod {
 export interface ItemInstance {
   /** The base's name, a key of item-extractor's data. */
   base: string;
+  /**
+   * The row of the base's name the item is, by its id in the base's `baseVariants` (a Shrine Sceptre that grants Purity
+   * of Ice): what it is read as in place of the base. Missing for the base itself, the first row.
+   */
+  baseVariant?: string;
   /** A unique's name, for a unique on that base. */
   unique?: string;
   rarity: ItemRarity;

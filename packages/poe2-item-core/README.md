@@ -74,6 +74,7 @@ console.log(tooltip.sections.flat().map((line) => line.map((span) => span.text).
 ```ts
 interface ItemInstance {
   base: string;                 // the base's name, a key of item-extractor's data
+  baseVariant?: string;         // the row of the base's name it is (item-extractor's baseVariants), the base itself without
   unique?: string;              // a unique's name, for a unique on that base
   rarity: 'normal' | 'magic' | 'rare' | 'unique';
   quality?: number;
@@ -93,6 +94,28 @@ the item they are given; they return a new one.
 
 A unique is given by its base: item-extractor has no base for a unique (the
 game's data does not link them), so the caller says which base it is on.
+
+**A base's name may be several bases.** The game gives one name to several
+rows of a base (item-extractor's `baseVariants`): Two-Stone Ring is three, each
+of its own pair of resistances, Shrine Sceptre three that grant Purity of Fire,
+of Ice or of Lightning. An item names its row by `baseVariant`, the row's `id`
+(`FourSceptre6b`), and is read as that row everywhere: its implicits, sockets,
+quality, tags. `itemBase(data, item)` gives the base an item is read as: the
+row it names, else its base's entry; `undefined` for a base or a row the data
+does not have.
+
+```ts
+import { readFileSync } from 'node:fs';
+import { assembleItem, itemBase } from '@poe2-toolkit/item-core';
+
+const read = (path: string) => JSON.parse(readFileSync(path, 'utf8'));
+const data = { items: read('./public/items/items.json'), augments: read('./public/runes/runes.json'), mods: read('./public/mods/mods.json') };
+
+// The Two-Stone Ring of fire and lightning resistances, its implicit as rolled.
+const ring = assembleItem(data, { base: 'Two-Stone Ring', baseVariant: 'FourRing13b', implicits: [{ id: 'RingImplicitFireLightningResistance', values: [14] }] });
+
+console.log(ring.baseVariant, itemBase(data, ring)!.implicits); // FourRing13b [ 'RingImplicitFireLightningResistance' ]
+```
 
 **Sockets are the item's own.** `sockets` holds as many as the item has, set
 with `withSockets`. A dropped item has its base's `maxSockets` at most
@@ -221,6 +244,10 @@ Every part is read before it throws, so `problems` names them all, in order:
   values given (the top of the line's range where none is), each one of its
   lines (`not-in-definition`) within its range; a `base` other than its
   definition's is `unique-base`, a rarity other than `unique` `not-on-base`.
+- **A row of a base** (`baseVariant`) is one of the base's `baseVariants`
+  (`unknown` throws at once, as an unknown base does), and none only a unique
+  is on (`not-on-base`); the base is read as that row. A unique's is its
+  definition's (`unique-base` for another).
 - **A base** takes the rarity given, else the one its explicits fit (none
   normal, a prefix and a suffix at most magic, else rare); one the base does
   not have (a rare flask) is `not-on-base`. Its implicits are the base's own
@@ -413,7 +440,11 @@ nothing sums. A line with `when` comes only with those options picked. Its
 `choices` (`UniqueChoice`) each offer options (`UniqueOption`); an option may
 put the unique on another `base` (Grand Spectrum on a Ruby, an Emerald or a
 Sapphire) and pick its art (`variant`, an index into item-extractor's
-`variants`). Path of Building's variants, alt variants and groups map onto
+`variants`). The definition's `baseVariant`, or an option's, puts the unique on
+a row of its base (Palm of the Dreamer's Shrine Sceptre grants Impurity,
+Guiding Palm's Cold option Purity of Ice); an option that names another base
+is on that base itself unless it names a row too, and a row of a base the
+unique does not end on (an option moved it to another) is none of it. Path of Building's variants, alt variants and groups map onto
 choices; old versions of a unique (its `{version}`) are not part of one.
 
 - `newUnique(data, unique, picks?)` makes the unique at the options picked,
@@ -428,7 +459,8 @@ choices; old versions of a unique (its `{version}`) are not part of one.
   definition of one (`duplicate`), an unknown base or mod, ranges for another
   count of rolls (`roll-count`), a line with neither an id nor a text or both
   (`empty-line`), a choice without options, a `when` naming a choice or an
-  option there is not, an art variant the unique lacks.
+  option there is not, an art variant the unique lacks, a row of a base
+  (`baseVariant`) the base lacks (`unknown-base-variant`).
 - `uniqueModProblems(data, item)` checks a unique item's mods against its
   definition at its `picks`: a mod it does not give (`not-in-definition`), a
   value outside its line's range (`out-of-range`), a mod it gives the item
@@ -440,7 +472,8 @@ choices; old versions of a unique (its `{version}`) are not part of one.
   picks)` the option of each choice, `uniqueLines(definition, picks)` its lines
   at those options: what tooltip-core's `itemInstanceInput` shows of a unique
   beside its mods' values (a line's `text`, its `rolls`), `uniqueVariant(definition, picks)` the art variant the options show (a
-  paper doll draws Grand Spectrum's Emerald in its own art).
+  paper doll draws Grand Spectrum's Emerald in its own art), `uniqueBaseVariant(definition, picks)` the row of its base
+  they put it on (`newUnique` keeps it as the item's `baseVariant`).
 
 ## What it reads of the data
 
@@ -449,7 +482,7 @@ item-core reads, spelled out as `CoreBase` and `CoreAugment`:
 item-extractor's `Item` and rune-extractor's `Rune` fit them, and a test keeps
 them so. `CoreBase` needs `itemClass`, `classFlags`, `maxSockets` and `maxQuality`
 (item-extractor 1.5 on), and the limits read `socketCap`, `qualityCap`,
-`width`, `height` and `implicits` where they are there; a mod (`CoreMod`,
+`width`, `height`, `implicits` and `baseVariants` where they are there; a mod (`CoreMod`,
 mod-extractor's `Mod`) needs its `rolls`; `CoreAugment` needs `slotClasses`, `slotFlags`,
 `limit` (with `id` and `shared`), `socketBound` and the three
 `canSocketIn...` (rune-extractor 1.6 on), and its `type` where an item's mods

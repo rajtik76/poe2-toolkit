@@ -7,13 +7,14 @@
 import { AFFIX_LIMITS, canRoll } from '@poe2-toolkit/mod-extractor/rolls';
 import type { AffixMod, AffixRarity } from '@poe2-toolkit/mod-extractor/rolls';
 
+import { itemBase } from './bases.js';
 import { uniqueDefinition, uniqueLines } from './definitions.js';
 import { jewelProblem, jewelSocketLimit, jewelSocketsMade, socketJewel, withJewelSockets } from './jewels.js';
 import { qualityLimit, socketLimit } from './limits.js';
 import { own } from './own.js';
 import { newItem, socket, socketProblem, withSockets } from './sockets.js';
 import type { SocketData } from './sockets.js';
-import type { CoreBase, CoreMod, ItemInstance, ItemMod, ItemRarity, JewelProblem, SocketProblem, UniqueModLine } from './types.js';
+import type { CoreBase, CoreBaseVariant, CoreMod, ItemInstance, ItemMod, ItemRarity, JewelProblem, SocketProblem, UniqueModLine } from './types.js';
 import { checkUniqueDefinitions, newUnique } from './uniques.js';
 
 /** A mod as {@link assembleItem} reads it: its rolls, and what says where it rolls (mod-extractor's `Mod` fits). */
@@ -28,6 +29,8 @@ export interface AssembleData extends SocketData {
 export interface ItemParts {
   /** item-extractor's key of the base; a unique's is its definition's. */
   base?: string;
+  /** The row of the base's name it is (an id of the base's `baseVariants`); a unique's is its definition's. */
+  baseVariant?: string;
   /** A unique by its key (item-extractor's `uniqueList`), made from its definition (`data.uniques`). */
   unique?: string;
   /** A unique's options: a choice of its definition to one of its options. */
@@ -57,6 +60,7 @@ export interface ItemParts {
 /** The part of the item a problem is with. */
 export type ItemPart =
   | 'base'
+  | 'baseVariant'
   | 'unique'
   | 'pick'
   | 'rarity'
@@ -73,9 +77,12 @@ export type ItemPart =
 export type ItemPartProblem =
   /** The data has no such base, unique, mod, option or augment. */
   | 'unknown'
-  /** A base given for a unique other than its definition's: the definition's is kept. */
+  /** A base or a row of it given for a unique other than its definition's: the definition's is kept. */
   | 'unique-base'
-  /** The rarity a unique or a base does not have, or one the mods do not fit (a unique's not unique). */
+  /**
+   * The rarity a unique or a base does not have, or one the mods do not fit (a unique's not unique); a row of a base only
+   * a unique is on, given for another item.
+   */
   | 'not-on-base'
   /** A mod over the rarity's prefixes or suffixes; a quality over the item's limit; a socket past the item's sockets. */
   | 'limit'
@@ -307,6 +314,10 @@ function assembleUnique(data: AssembleData, parts: ItemParts & { unique: string 
     problems.push({ part: 'base', id: parts.base, problem: 'unique-base' });
   }
 
+  if (parts.baseVariant !== undefined && parts.baseVariant !== made.baseVariant) {
+    problems.push({ part: 'baseVariant', id: parts.baseVariant, problem: 'unique-base' });
+  }
+
   if (parts.rarity !== undefined && parts.rarity !== 'unique') {
     problems.push({ part: 'rarity', id: parts.rarity, problem: 'not-on-base' });
   }
@@ -322,13 +333,36 @@ function assembleUnique(data: AssembleData, parts: ItemParts & { unique: string 
   return { ...rest, ...(implicits.length > 0 && { implicits }), ...(explicits.length > 0 && { explicits }) };
 }
 
-/** A base at its rarity with the mods that go on it; null where the data has no such base. */
-function assembleBase(data: AssembleData, parts: ItemParts, problems: ItemProblem[]): ItemInstance {
-  const base = parts.base === undefined ? undefined : own(data.items, parts.base);
+/** The row of the base given, `null` for the base itself; one only a unique is on reported, and read on. */
+function variantOf(base: CoreBase, parts: ItemParts, problems: ItemProblem[]): CoreBaseVariant | null {
+  if (parts.baseVariant === undefined) {
+    return null;
+  }
 
-  if (base === undefined) {
+  const variant = base.baseVariants?.find(({ id }) => id === parts.baseVariant);
+
+  if (variant === undefined) {
+    // No row to read the rest of the parts against, as for a base the data does not have.
+    throw new ItemPartsError([{ part: 'baseVariant', id: parts.baseVariant, problem: 'unknown' }]);
+  }
+
+  if (variant.uniqueOnly === true) {
+    problems.push({ part: 'baseVariant', id: parts.baseVariant, problem: 'not-on-base' });
+  }
+
+  return variant;
+}
+
+/** A base (or the row of it given) at its rarity with the mods that go on it. */
+function assembleBase(data: AssembleData, parts: ItemParts, problems: ItemProblem[]): ItemInstance {
+  const entry = parts.base === undefined ? undefined : own(data.items, parts.base);
+
+  if (entry === undefined) {
     throw new ItemPartsError([{ part: 'base', ...(parts.base !== undefined && { id: parts.base }), problem: 'unknown' }]);
   }
+
+  const variant = variantOf(entry, parts, problems);
+  const base = variant ?? entry;
 
   const rarities = base.rarities ?? null;
   const asked = parts.rarity ?? rarityOf(data, parts.explicits ?? []);
@@ -342,7 +376,10 @@ function assembleBase(data: AssembleData, parts: ItemParts, problems: ItemProble
   const implicits = baseImplicits(data, base, parts.implicits ?? [], sanctified, problems);
   const explicits = baseExplicits(data, base, { rarity, itemLevel: parts.itemLevel ?? Infinity, sanctified }, parts.explicits ?? [], problems);
 
-  return { ...newItem(data, parts.base!, rarity), ...(implicits.length > 0 && { implicits }), ...(explicits.length > 0 && { explicits }) };
+  // As many sockets as the row rolls at most, as newItem gives the base's.
+  const made: ItemInstance = variant === null ? newItem(data, parts.base!, rarity) : withSockets({ base: parts.base!, baseVariant: variant.id, rarity, sockets: [] }, variant.maxSockets ?? 0);
+
+  return { ...made, ...(implicits.length > 0 && { implicits }), ...(explicits.length > 0 && { explicits }) };
 }
 
 /** The item with as many sockets as given and the augments in them, each where it goes; past its sockets reported. */
@@ -433,7 +470,8 @@ export function assembleItem(data: AssembleData, parts: ItemParts): ItemInstance
   // What makes the parts no item the game can have: thrown together, once every part is read.
   const invalid: ItemProblem[] = [];
   const made = parts.unique !== undefined ? assembleUnique(data, { ...parts, unique: parts.unique }, invalid) : assembleBase(data, parts, invalid);
-  const base = data.items[made.base]!;
+  // The base, or its row, was read above.
+  const base = itemBase(data, made)!;
   const canBeExceptional = (base.socketCap ?? 0) > (base.maxSockets ?? 0);
 
   if (parts.exceptional === true && !canBeExceptional) {

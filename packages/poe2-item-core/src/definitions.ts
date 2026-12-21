@@ -53,6 +53,25 @@ export function definitionBase(definition: UniqueDefinition, picked: UniquePicks
   return pickedOptions(definition, picked).reduce((base, option) => option.base ?? base, definition.base);
 }
 
+/**
+ * The row of its base the options picked put the unique on (an id of the base's `baseVariants`), on the base
+ * {@link definitionBase} gives: the last option of that base (its own `base`, else the definition's) that names a row or
+ * the base (an option's base without a row: the base itself), else the definition's where it is on the definition's
+ * base. A row of another base than the one the unique ends on is no row of it. `undefined` for the base itself.
+ * @throws As {@link resolvePicks}, for a choice or an option the definition does not offer.
+ */
+export function uniqueBaseVariant(definition: UniqueDefinition, picks: UniquePicks = {}): string | undefined {
+  const picked = pickedOptions(definition, resolvePicks(definition, picks));
+  const base = picked.reduce((on, option) => option.base ?? on, definition.base);
+
+  return picked
+    .filter((option) => (option.base ?? definition.base) === base)
+    .reduce<string | undefined>(
+      (variant, option) => (option.base !== undefined || option.baseVariant !== undefined ? option.baseVariant : variant),
+      base === definition.base ? definition.baseVariant : undefined,
+    );
+}
+
 /** A definition's lines at the options picked: its implicits and explicits, each a mod by id or a text. */
 export interface UniqueLines {
   implicits: UniqueModLine[];

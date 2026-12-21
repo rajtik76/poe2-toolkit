@@ -3,6 +3,7 @@
  * augment makes when it destroys the item's augment sockets), and which jewel goes in which.
  */
 
+import { itemBase } from './bases.js';
 import { uniqueDefinition } from './definitions.js';
 import { itemStats, statValues } from './limits.js';
 import { own } from './own.js';
@@ -45,7 +46,7 @@ export function jewelSocketsMade(base: CoreBase, augment: CoreAugment): number {
  * Corruption leaves them as they are. `0` for an item without, a base the data lacks and a unique without a definition.
  */
 export function jewelSocketLimit(data: SocketData, item: ItemInstance): number {
-  const base = own(data.items, item.base);
+  const base = itemBase(data, item);
   const definition = item.unique === undefined ? undefined : uniqueDefinition(data, item.unique);
   const destroyer = item.socketsDestroyedBy === undefined ? undefined : own(data.augments, item.socketsDestroyedBy);
   const made = base !== undefined && destroyer !== undefined ? jewelSocketsMade(base, destroyer) : 0;
@@ -71,7 +72,7 @@ export function withJewelSockets(item: ItemInstance, count: number): ItemInstanc
  * @throws When the item has mods and `data.mods` is not given, and when a stat names a jewel no base of the data is.
  */
 export function jewelsTaken(data: SocketData, item: ItemInstance): string[] | null {
-  const base = own(data.items, item.base);
+  const base = itemBase(data, item);
   const jewels = Object.keys(data.items).filter((name) => data.items[name]!.itemClass === JEWEL);
   const taken = (base === undefined ? [] : onlyStats(data, item, base)).flatMap(({ word, strict, stat }) => {
     const jewel = jewels.find((name) => name.toLowerCase() === word);
@@ -105,8 +106,8 @@ function onlyStats(data: SocketData, item: ItemInstance, base: CoreBase): { word
  * mods say which ({@link jewelsTaken}).
  */
 export function jewelProblem(data: SocketData, item: ItemInstance, index: number, jewel: ItemInstance): JewelProblem | null {
-  const base = own(data.items, item.base);
-  const jewelBase = own(data.items, jewel.base);
+  const base = itemBase(data, item);
+  const jewelBase = itemBase(data, jewel);
 
   if (base === undefined || jewelBase === undefined) {
     return 'unknown';

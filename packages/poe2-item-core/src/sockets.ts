@@ -3,6 +3,7 @@
  * it goes in a socket, and what an item's tooltip reads of them.
  */
 
+import { itemBase } from './bases.js';
 import { jewelSocketLimit, jewelSocketsMade, withJewelSockets } from './jewels.js';
 import { itemStats, qualityLimit, statValues } from './limits.js';
 import type { LimitData } from './limits.js';
@@ -39,7 +40,7 @@ const kindOf = (type: string): string => `${type.toLowerCase().replace(/ /g, '_'
  * @throws As `itemStats`, when the item has mods and `data.mods` is not given.
  */
 export function augmentsTaken(data: SocketData, item: ItemInstance): string[] | null {
-  const base = own(data.items, item.base);
+  const base = itemBase(data, item);
   const kinds = (base === undefined ? [] : itemStats(data, item, base)).flatMap((stat) => {
     const kind = ONLY_AUGMENT.exec(stat)?.[1];
 
@@ -109,7 +110,7 @@ function held(data: SocketData, item: ItemInstance, index: number, name: string,
  * in a corrupted or sanctified item where the item is one, and the item's other sockets leave room under its limit.
  */
 export function socketProblem(data: SocketData, item: ItemInstance, index: number, name: string): SocketProblem | null {
-  const base = own(data.items, item.base);
+  const base = itemBase(data, item);
   const augment = own(data.augments, name);
 
   if (base === undefined || augment === undefined) {
@@ -171,7 +172,7 @@ export function socket(data: SocketData, item: ItemInstance, index: number, name
   }
 
   // Both in the data: socketProblem found them.
-  if (jewelSocketsMade(own(data.items, item.base)!, own(data.augments, name)!) > 0) {
+  if (jewelSocketsMade(itemBase(data, item)!, own(data.augments, name)!) > 0) {
     // Cadigan's Epiphany: the augment sockets go, the jewel sockets it makes come.
     const destroyed: ItemInstance = { ...item, sockets: [], socketsDestroyedBy: name };
 
@@ -206,7 +207,7 @@ export interface SocketedAugments<A extends CoreAugment> {
  * (`augments`, `augmentSlots`): its lines then show only the item's slots, summed. A name the data lacks is left out.
  */
 export function socketedAugments<A extends CoreAugment>(data: SocketData<A>, item: ItemInstance): SocketedAugments<A> {
-  const base = own(data.items, item.base);
+  const base = itemBase(data, item);
   const augments = item.sockets.flatMap((name) => {
     const augment = name === null ? undefined : own(data.augments, name);
 

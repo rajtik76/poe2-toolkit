@@ -17,6 +17,19 @@ follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- A base's rows of one name (item-extractor's `baseVariants`): an item names
+  its row by `ItemInstance.baseVariant` (a Two-Stone Ring of its own pair of
+  resistances, a Shrine Sceptre that grants Purity of Ice) and is read as that
+  row: its implicits, sockets, quality and tags. `itemBase(data, item)` gives
+  the base an item is read as. A unique's definition and its options name the
+  row (`UniqueDefinition.baseVariant`, `UniqueOption.baseVariant`;
+  `uniqueBaseVariant(definition, picks)`), `newUnique` keeps it, and
+  `checkUniqueDefinitions` reports a row its base lacks
+  (`unknown-base-variant`). `assembleItem` takes `ItemParts.baseVariant`
+  (part `baseVariant`): `unknown` for a row the base lacks, `not-on-base` for
+  one only a unique is on, `unique-base` for a unique's other than its
+  definition's. New type `CoreBaseVariant`; `CoreBase.baseVariants`, optional.
+
 - `assembleItem(data, parts)` (#77): an item put together from the parts an
   app stores (`ItemParts`), each part checked by the game's rules (a unique
   from its definition at its picks; a base's rarity, implicits and explicits by

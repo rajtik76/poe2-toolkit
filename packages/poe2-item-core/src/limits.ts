@@ -3,6 +3,7 @@
  * Exceptional base and corruption add, never more sockets than the cells it takes.
  */
 
+import { itemBase } from './bases.js';
 import { uniqueDefinition } from './definitions.js';
 import { own } from './own.js';
 import type { CoreBase, CoreMod, ItemInstance, UniqueDefinition } from './types.js';
@@ -68,7 +69,7 @@ export function itemStats(data: LimitData, item: ItemInstance, base: CoreBase): 
  * (`socketsDestroyedBy`: Cadigan's Epiphany).
  */
 export function socketLimit(data: LimitData, item: ItemInstance): number {
-  const base = own(data.items, item.base);
+  const base = itemBase(data, item);
 
   const definition = item.unique === undefined ? undefined : uniqueDefinition(data, item.unique);
   // A unique's own jewel sockets take the place of its augment sockets: Tabula Rasa has none, corrupted or not.
@@ -93,7 +94,7 @@ export function socketLimit(data: LimitData, item: ItemInstance): number {
  * `maxQuality`. `0` for a base the data lacks.
  */
 export function qualityLimit(data: LimitData, item: ItemInstance): number {
-  const base = own(data.items, item.base);
+  const base = itemBase(data, item);
 
   if (base === undefined) {
     return 0;

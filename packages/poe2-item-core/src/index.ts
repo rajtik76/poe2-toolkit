@@ -4,6 +4,7 @@ export type {
   CoreAugment,
   CoreAugmentLimit,
   CoreBase,
+  CoreBaseVariant,
   CoreMod,
   ItemCoreData,
   ItemInstance,
@@ -24,7 +25,8 @@ export { jewelProblem, jewelSocketLimit, jewelSocketsMade, jewelsTaken, socketJe
 export { qualityLimit, socketLimit } from './limits.js';
 export { checkUniqueDefinitions, newUnique, uniqueModProblems } from './uniques.js';
 export type { UniqueDefinitionIssue, UniqueDefinitionProblem, UniqueModIssue, UniqueModProblem } from './uniques.js';
-export { resolvePicks, uniqueDefinition, uniqueLines, uniqueVariant } from './definitions.js';
+export { resolvePicks, uniqueBaseVariant, uniqueDefinition, uniqueLines, uniqueVariant } from './definitions.js';
+export { itemBase } from './bases.js';
 export type { UniqueLines } from './definitions.js';
 export type { LimitData } from './limits.js';
 export { assembleItem, ItemPartsError } from './assemble.js';
