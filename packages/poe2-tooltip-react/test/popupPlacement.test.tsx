@@ -68,4 +68,14 @@ describe('clipBounds', () => {
     expect(clipBounds(word)).toEqual({ left: 300, top: 50, right: 900, bottom: 700 });
     outer.remove();
   });
+
+  it("leaves the window's scrollbars out: the root's client area, not the window's", () => {
+    Object.assign(window, { innerWidth: 1348, innerHeight: 837 });
+    vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(1333);
+    const word = document.createElement('span');
+
+    document.body.append(word);
+    expect(clipBounds(word)).toEqual({ left: 0, top: 0, right: 1333, bottom: 837 });
+    word.remove();
+  });
 });

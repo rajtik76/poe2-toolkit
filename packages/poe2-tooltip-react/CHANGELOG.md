@@ -12,6 +12,10 @@ versions follow [Semantic Versioning](https://semver.org/).
   (`32em`), its lines wrapping after, not only a gem's: a jewel's line on how
   it is used ("Place into an allocated Jewel Socket...") wraps as the game
   wraps it, where it drew the tooltip some 700px wide.
+- `clipBounds` leaves the window's scrollbars out: its area is the root's
+  client area (`document.documentElement.clientWidth`, `clientHeight`), not
+  `innerWidth`, so a popup or a tooltip kept in it no longer ends under a
+  vertical scrollbar.
 
 ## [0.6.0] - 2026-12-17
 

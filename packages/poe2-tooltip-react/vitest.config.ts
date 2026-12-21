@@ -6,6 +6,7 @@ export default defineConfig({
   test: {
     include: ['test/**/*.test.tsx'],
     environment: 'jsdom',
+    setupFiles: ['test/setup.ts'],
     coverage: {
       provider: 'v8',
       include: ['src/**'],

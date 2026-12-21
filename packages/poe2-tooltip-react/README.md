@@ -161,7 +161,9 @@ turns the links off): hold it with `useTooltipPin` above.
 
 That area is `clipBounds(element)`, exported for an app that keeps its own
 tooltip in view the same way: `{ left, top, right, bottom }` in window
-coordinates, with `EDGE_MARGIN` (8 px) to keep from its edge.
+coordinates, the window less its scrollbars (the root's client area) cut down
+by each ancestor that clips its content, with `EDGE_MARGIN` (8 px) to keep
+from its edge.
 
 ### A gem's tooltip on its skill
 

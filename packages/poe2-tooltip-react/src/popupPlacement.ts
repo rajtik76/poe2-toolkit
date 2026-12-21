@@ -26,9 +26,13 @@ export const EDGE_MARGIN = 8;
 
 const CLIPPING = /(hidden|auto|scroll|clip)/;
 
-/** The part of the window `element` can be seen in: the window, cut down by each ancestor that clips its content. */
+/**
+ * The part of the window `element` can be seen in: the window less its scrollbars (the root's client area), cut down by
+ * each ancestor that clips its content.
+ */
 export function clipBounds(element: Element): Bounds {
-  let bounds: Bounds = { left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight };
+  const root = document.documentElement;
+  let bounds: Bounds = { left: 0, top: 0, right: root.clientWidth, bottom: root.clientHeight };
 
   for (let parent = element.parentElement; parent; parent = parent.parentElement) {
     const style = getComputedStyle(parent);
