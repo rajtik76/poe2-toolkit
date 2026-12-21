@@ -10,6 +10,7 @@ import {
   artOf,
   craftable,
   definitionOf,
+  itemAssembly,
   fittingMods,
   fittingUniques,
   itemInput,
@@ -149,14 +150,24 @@ describe('making an item', () => {
   it("makes the pick item-core's item: the base's sockets holding the augments picked, none for what takes no mods", async () => {
     const data = await source();
 
-    // Before the augments load, the sockets are there, empty; then those that go in are put in, the rest left out.
-    expect(itemInstanceOf(data, pickOf({ item: 'Crest Shield', rarity: 'rare', quality: 50, sockets: ['Desert Rune', 'Gone', 'More'] }))).toEqual({
+    // Before the augments load, the sockets are there, empty; then the augments are put in.
+    expect(itemInstanceOf(data, pickOf({ item: 'Crest Shield', rarity: 'rare', quality: 30, sockets: ['Desert Rune', null] }))).toEqual({
       base: 'Crest Shield',
       rarity: 'rare',
+      itemLevel: DEFAULT_ITEM_LEVEL,
       quality: 30,
       sockets: [null, null],
     });
-    expect(itemInstanceOf(data, pickOf({ item: 'Crest Shield', sockets: ['Desert Rune', 'Gone', 'More'] }), runesJson())?.sockets).toEqual(['Desert Rune', null]);
+    expect(itemInstanceOf(data, pickOf({ item: 'Crest Shield', sockets: ['Desert Rune', null] }), runesJson())?.sockets).toEqual(['Desert Rune', null]);
+    // A pick that makes no item the game can have: none, and why (item-core's assembleItem).
+    expect(itemAssembly(data, pickOf({ item: 'Crest Shield', quality: 50, sockets: ['Desert Rune', 'Gone', 'More'] }), runesJson())).toEqual({
+      item: null,
+      problems: [
+        { part: 'quality', problem: 'limit' },
+        { part: 'socket', index: 2, id: 'More', problem: 'limit' },
+        { part: 'socket', index: 1, id: 'Gone', problem: 'unknown' },
+      ],
+    });
     expect(itemInstanceOf(data, pickOf({ item: 'Heavy Belt' }))?.sockets).toEqual([]);
     expect([itemInstanceOf(data, pickOf({ item: "Meginord's Girdle" })), itemInstanceOf(data, pickOf({ item: 'Gone' })), itemInstanceOf(data, NO_ITEM)]).toEqual([null, null, null]);
   });
@@ -180,7 +191,7 @@ describe('making an item', () => {
       picks: { jewel: 'emerald' },
       explicits: [{ id: 'UniqueMaximumSpiritPerStackableJewel1', values: [2] }],
     });
-    expect(spectrum({ jewel: 'gone' })?.base).toBe('Ruby');
+    expect(spectrum({ jewel: 'gone' })).toBeNull();
     // Its art: the variant its option picks; a base's and a unique without a definition its own.
     const items = data.items;
 
@@ -220,10 +231,13 @@ describe('making an item', () => {
     const files = jewelSheetFiles();
     const data = await loadItemSource('/d', fetchers(files));
     const runes = files['/d/runes/runes.json'] as ReturnType<typeof runesJson>;
-    const gloves = itemInstanceOf(data, pickOf({ item: 'Stocky Mitts', rarity: 'rare', sockets: ["Cadigan's Epiphany"], jewels: ['Iron Rune', null] }), runes)!;
+    const gloves = itemInstanceOf(data, pickOf({ item: 'Stocky Mitts', rarity: 'rare', sockets: ["Cadigan's Epiphany"], jewels: [null] }), runes)!;
 
-    // A name that is no jewel is left out; the socket stays empty.
-    expect(gloves).toEqual({ base: 'Stocky Mitts', rarity: 'rare', sockets: [], socketsDestroyedBy: "Cadigan's Epiphany", jewels: [null] });
+    expect(gloves).toEqual({ base: 'Stocky Mitts', rarity: 'rare', itemLevel: DEFAULT_ITEM_LEVEL, sockets: [], socketsDestroyedBy: "Cadigan's Epiphany", jewels: [null] });
+    // A jewel of a base the data lacks: no item.
+    expect(itemAssembly(data, pickOf({ item: 'Stocky Mitts', rarity: 'rare', sockets: ["Cadigan's Epiphany"], jewels: ['Iron Rune'] }), runes)?.problems).toEqual([
+      { part: 'jewel', index: 0, problem: 'jewel', problems: [{ part: 'base', id: 'Iron Rune', problem: 'unknown' }] },
+    ]);
     expect(itemInstanceOf(data, pickOf({ item: 'Stocky Mitts', rarity: 'rare', sockets: ["Cadigan's Epiphany"], jewels: ['Emerald'] }), runes)?.jewels).toEqual([
       { base: 'Emerald', rarity: 'rare', sockets: [] },
     ]);
@@ -263,12 +277,14 @@ describe('making an item', () => {
     expect(itemInput(tablet, pickOf({ item: 'Tablet', quality: 20 }))?.quality).toBe(20);
     expect(itemInput(tablet, pickOf({ item: 'Tablet' }))).not.toHaveProperty('quality');
     // Kept to item-core's qualityLimit: a weapon's 30%, the Vaal Infuser's.
-    expect(itemInput(data, pickOf({ quality: 50 }))?.quality).toBe(30);
+    expect(itemInput(data, pickOf({ quality: 30 }))?.quality).toBe(30);
+    // Past it: no item the game can have, its base shown as it drops.
+    expect(itemInput(data, pickOf({ quality: 50 }))).not.toHaveProperty('quality');
   });
 
   it('gives buildTooltip the item, the mods it names and has, their description blocks and the ladders', async () => {
     const data = await source();
-    const input = itemInput(data, pickOf({ rarity: 'rare', mods: [{ id: 'IncreasedMana1', values: [11] }, { id: 'Gone', values: [1] }], itemLevel: 78, advanced: true, quality: 20 }))!;
+    const input = itemInput(data, pickOf({ rarity: 'rare', mods: [{ id: 'IncreasedMana1', values: [11] }], itemLevel: 78, advanced: true, quality: 20 }))!;
 
     expect(input).toMatchObject({ kind: 'item', name: 'Withered Wand', rarity: 'rare', explicits: [{ id: 'IncreasedMana1', values: [11] }], itemLevel: 78, advanced: true, quality: 20 });
     expect(Object.keys(input.mods)).toEqual(['IncreasedMana1']);
@@ -276,8 +292,9 @@ describe('making an item', () => {
     expect(Object.keys((input.descriptions as { stats: object }).stats)).toContain('base_maximum_mana');
     expect(Object.keys((input.descriptions as { stats: object }).stats)).not.toContain('cast_speed_+%');
     expect(input.modLadders).toBe(data.ladders);
-    // A normal item has no explicits whatever the URL holds; a name the data lacks has no input.
-    expect(itemInput(data, pickOf({ mods: [{ id: 'IncreasedMana1', values: [11] }] }))?.explicits).toEqual([]);
+    // A mod the data lacks, or a normal item given mods: no item the game can have, its base shown; a name the data lacks has no input.
+    expect(itemInput(data, pickOf({ rarity: 'rare', mods: [{ id: 'Gone', values: [1] }] }))).not.toHaveProperty('explicits');
+    expect(itemInput(data, pickOf({ mods: [{ id: 'IncreasedMana1', values: [11] }] }))).not.toHaveProperty('explicits');
     expect(itemInput(data, pickOf({ item: 'Nope' }))).toBeNull();
     expect(itemInput(data, NO_ITEM)).toBeNull();
     expect(knownMods(data, [{ id: 'Hybrid1', values: [1] }, { id: 'constructor', values: [] }])).toEqual([]);
@@ -329,12 +346,12 @@ describe('making an item', () => {
       { id: 'CastSpeed1', values: [10] },
     ];
 
-    expect(fittingMods(data, wand, pickOf({ rarity: 'rare', mods }))).toEqual(mods);
+    expect(fittingMods(data, pickOf({ rarity: 'rare', mods }))).toEqual(mods);
     // Magic: its first prefix and its first suffix.
-    expect(fittingMods(data, wand, pickOf({ rarity: 'magic', mods })).map(({ id }) => id)).toEqual(['IncreasedMana2', 'CastSpeed1']);
+    expect(fittingMods(data, pickOf({ rarity: 'magic', mods })).map(({ id }) => id)).toEqual(['IncreasedMana2', 'CastSpeed1']);
     // A lower item level drops a mod above it; normal keeps none.
-    expect(fittingMods(data, wand, pickOf({ rarity: 'rare', mods, itemLevel: 5 })).map(({ id }) => id)).toEqual(['Rarity1', 'CastSpeed1']);
-    expect(fittingMods(data, wand, pickOf({ mods }))).toEqual([]);
+    expect(fittingMods(data, pickOf({ rarity: 'rare', mods, itemLevel: 5 })).map(({ id }) => id)).toEqual(['Rarity1', 'CastSpeed1']);
+    expect(fittingMods(data, pickOf({ mods }))).toEqual([]);
   });
 
   it('writes the calls for the pick: the extractors, the options with their tiers, and the tooltip', () => {
@@ -346,9 +363,9 @@ describe('making an item', () => {
     // Cadigan's Epiphany, then a jewel in the socket it made.
     const gloves = itemCode({ ...pickOf({ rarity: 'rare', sockets: ["Cadigan's Epiphany"], jewels: [null, 'Ruby'] }), item: 'Stocky Mitts' }, '1.0.0.3.3');
 
-    expect(gloves).toContain("import { newItem, socket, socketedAugments, socketJewel } from '@poe2-toolkit/item-core';");
-    expect(gloves).toContain("made = socketJewel({ items, augments: runes, mods }, made, 1, { base: \"Ruby\", rarity: 'rare', sockets: [] });");
-    expect(itemCode({ ...pickOf({ sockets: ['Desert Rune'] }), item: 'Crest Shield' }, '1.0.0.3.3')).not.toContain('socketJewel');
+    expect(gloves).toContain("import { assembleItem, socketedAugments } from '@poe2-toolkit/item-core';");
+    expect(gloves).toContain(`sockets: ["Cadigan's Epiphany"], jewels: [null, { base: "Ruby", rarity: 'rare' }] });`);
+    expect(itemCode({ ...pickOf({ sockets: ['Desert Rune'] }), item: 'Crest Shield' }, '1.0.0.3.3')).not.toContain('jewels:');
   });
 
   it('refuses mod ladders that are not an object', async () => {
@@ -488,9 +505,11 @@ describe('Items sheet', () => {
     const level = () => host.querySelector<HTMLInputElement>('.item-crafter input[type=number]')!;
 
     change(level(), '75');
+    act(() => level().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })));
     expect(window.location.search).toContain('ilvl=75');
     change(level(), '0');
     expect(level().value).toBe('1');
+    act(() => level().dispatchEvent(new FocusEvent('focusout', { bubbles: true })));
     expect(host.querySelector('.item-tooltip .poe2-tooltip__edge--left')).toBeNull();
     act(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Alt' })));
     expect(host.querySelector('.item-tooltip .poe2-tooltip__edge--left')?.textContent).toBe('Prefix');
@@ -543,10 +562,11 @@ describe('Items sheet', () => {
     expect(window.location.search).toBe('?sheet=items');
   });
 
-  it("leaves empty a socket a link names an augment for that does not go there, and waits for the augments before offering any", async () => {
+  it("says why a link makes no item the game can have, shows its base, and waits for the augments before offering any", async () => {
     const linked = await open('&item=Crest%20Shield&socket=Odd%20Rune&socket=Desert%20Rune');
 
-    expect([...linked.querySelectorAll<HTMLSelectElement>('.item-sockets select')].map((select) => select.value)).toEqual(['', 'Desert Rune']);
+    expect(linked.querySelector('.item-problems')?.textContent).toBe("The pick makes no item the game can have (item-core's assembleItem): socket 0 Odd Rune unknown");
+    expect(linked.querySelectorAll('.item-sockets select')).toHaveLength(0);
 
     const files = served();
 
@@ -632,19 +652,54 @@ describe('Items sheet', () => {
     expect(window.location.search).toBe('?sheet=items&item=Withered+Wand&rarity=magic&mod=IncreasedMana2%3A20&mod=CastSpeed1%3A10');
     const level = host.querySelector<HTMLInputElement>('.item-crafter input[type=number]')!;
 
-    // While it is typed, the mods stay; set (Enter, or the field left), the ones above it go.
+    // While it is typed, the pick stays as it is, the item whole; set (Enter, or the field left), the mods above it go.
     change(level, '5');
-    expect(window.location.search).toBe('?sheet=items&item=Withered+Wand&rarity=magic&mod=IncreasedMana2%3A20&mod=CastSpeed1%3A10&ilvl=5');
+    expect(window.location.search).toBe('?sheet=items&item=Withered+Wand&rarity=magic&mod=IncreasedMana2%3A20&mod=CastSpeed1%3A10');
+    expect(host.querySelector('.item-problems')).toBeNull();
     act(() => level.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true })));
     expect(window.location.search).toContain('IncreasedMana2');
     act(() => level.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })));
     expect(window.location.search).toBe('?sheet=items&item=Withered+Wand&rarity=magic&mod=CastSpeed1%3A10&ilvl=5');
-    // Left with nothing to drop, it changes nothing.
+    // Left with nothing typed, it changes nothing.
     act(() => level.dispatchEvent(new FocusEvent('focusout', { bubbles: true })));
     expect(window.location.search).toBe('?sheet=items&item=Withered+Wand&rarity=magic&mod=CastSpeed1%3A10&ilvl=5');
     change(level, '1');
     act(() => level.dispatchEvent(new FocusEvent('focusout', { bubbles: true })));
     expect(window.location.search).toBe('?sheet=items&item=Withered+Wand&rarity=magic&mod=CastSpeed1%3A10&ilvl=1');
+  });
+
+  it("repairs a link that makes no item: an unknown mod taken off, a stale pick changed; another item takes the quality it can", async () => {
+    const files = { ...served(), ...jewelSheetFiles() };
+    const stale = await open('&item=Withered%20Wand&rarity=rare&mod=RemovedMod1:5&mod=IncreasedMana1:11', files);
+
+    expect(stale.querySelector('.item-problems')?.textContent).toContain('explicit 0 RemovedMod1 unknown');
+    expect(byText(stale, '.item-mod-list li', 'RemovedMod1')?.textContent).toContain('unknown');
+    click(stale.querySelector<HTMLElement>('button[aria-label="Remove RemovedMod1"]')!);
+    expect(window.location.search).toBe('?sheet=items&item=Withered+Wand&rarity=rare&mod=IncreasedMana1%3A11');
+    expect(stale.querySelector('.item-problems')).toBeNull();
+
+    // A pick its definition no longer offers: the choice still there, at its first option; the panel draws.
+    const spectrum = await open('&item=Grand%20Spectrum&pick=jewel:gone', files);
+    const choice = spectrum.querySelector<HTMLSelectElement>(`.item-crafter select[aria-labelledby="${byText(spectrum, '.item-crafter .ui-label', 'Jewel')!.id}"]`)!;
+
+    expect(spectrum.querySelector('.item-problems')?.textContent).toContain('pick jewel:gone unknown');
+    expect(choice.value).toBe('ruby');
+    expect(byText(spectrum, '.detail *', 'UniqueDefinition · the explorer')).toBeTruthy();
+    change(choice, 'emerald');
+    expect(window.location.search).toContain('pick=jewel%3Aemerald');
+    expect(spectrum.querySelector('.item-problems')).toBeNull();
+
+    // A wand at 20% quality, then a belt that takes none: none; then gloves that take 20%: kept at what it is.
+    const wand = await open('&item=Withered%20Wand&quality=20', files);
+
+    click(byText(wand, '.item-row .name', 'Heavy Belt')?.closest('button'));
+    expect(window.location.search).toBe('?sheet=items&item=Heavy+Belt');
+    expect(wand.querySelector('.item-problems')).toBeNull();
+    // A unique the explorer defines takes its base's: Tabula Rasa's Garment, 20%.
+    const again = await open('&item=Withered%20Wand&quality=20', files);
+
+    click(byText(again, '.item-row .name', 'Tabula Rasa')?.closest('button'));
+    expect(window.location.search).toBe('?sheet=items&item=Tabula+Rasa&quality=20');
   });
 
   it("keeps a rarity the next item can have, and drops one it cannot", async () => {

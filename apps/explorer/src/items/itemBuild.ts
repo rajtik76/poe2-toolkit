@@ -1,16 +1,6 @@
 import { pickStatDescriptions, statIndexOf } from '@poe2-toolkit/ggpk/stat-descriptions';
-import {
-  checkUniqueDefinitions,
-  jewelProblem,
-  newItem,
-  newUnique,
-  socketProblem,
-  uniqueVariant,
-  withAugments,
-  withJewels,
-  withQuality,
-} from '@poe2-toolkit/item-core';
-import type { ItemInstance, UniqueDefinition } from '@poe2-toolkit/item-core';
+import { assembleItem, checkUniqueDefinitions, ItemPartsError, jewelProblem, socketProblem, uniqueVariant } from '@poe2-toolkit/item-core';
+import type { ItemInstance, ItemParts, ItemProblem, UniqueDefinition } from '@poe2-toolkit/item-core';
 import type { Item } from '@poe2-toolkit/item-extractor';
 import type { Mod } from '@poe2-toolkit/mod-extractor';
 import { addableMods, gameTier } from '@poe2-toolkit/mod-extractor/rolls';
@@ -80,13 +70,33 @@ export function jewelOf(base: string): ItemInstance {
 }
 
 /**
- * The pick as item-core's item: a base of gear with as many sockets as the base rolls (`newItem`), the quality it takes
- * (`withQuality`) and, once the augments load, those the pick names where the game's rules let them in (`withAugments`:
- * Cadigan's Epiphany destroys the sockets of gloves to make a jewel socket), then the jewels it names in the jewel
- * sockets they go in (`withJewels`). A unique the explorer defines is made from its definition (`newUnique`). Null for
- * no pick, a name the data lacks and what takes no mods (a unique without a definition: its base is unknown).
+ * The pick as the parts of an item, for item-core's `assembleItem`: a base of gear at its rarity, item level and quality
+ * with the mods picked, or a unique the explorer defines at its picks; once the augments load, the augments and the
+ * jewels picked for its sockets (none named: the base's sockets, empty).
  */
-export function itemInstanceOf(source: ItemSource, pick: ItemsPick, runes: RuneData | null = null): ItemInstance | null {
+function partsOf(pick: ItemsPick & { item: string }, unique: boolean, augments: boolean): ItemParts {
+  return {
+    ...(unique ? { unique: pick.item, picks: pick.picks } : { base: pick.item, rarity: pick.rarity, itemLevel: pick.itemLevel, explicits: pick.mods }),
+    quality: pick.quality,
+    ...(pick.sockets.length > 0 && { sockets: augments ? pick.sockets : pick.sockets.map(() => null) }),
+    ...(augments && { jewels: pick.jewels.map((base) => (base === null ? null : { base, rarity: 'rare' as const })) }),
+  };
+}
+
+/** The pick put together: the item, or the problems that make it no item the game can have (a link edited by hand). */
+export interface ItemAssembly {
+  item: ItemInstance | null;
+  problems: readonly ItemProblem[];
+}
+
+/**
+ * The pick put together as item-core's `assembleItem` puts an item together, each part checked by the game's rules,
+ * else what makes it no item the game can have: the mods (the rarity's slots, the base, families, the item level, their rolls), the quality,
+ * the augments in its sockets (Cadigan's Epiphany destroys the sockets of gloves to make a jewel socket), the jewels. A
+ * unique the explorer defines is made from its definition. Null for no pick, a name the data lacks and what takes no
+ * mods (a unique without a definition: its base is unknown).
+ */
+export function itemAssembly(source: ItemSource, pick: ItemsPick, runes: RuneData | null = null): ItemAssembly | null {
   const item = pick.item !== null && Object.hasOwn(source.items, pick.item) ? source.items[pick.item]! : null;
   const definition = definitionOf(source, pick.item);
 
@@ -95,11 +105,22 @@ export function itemInstanceOf(source: ItemSource, pick: ItemsPick, runes: RuneD
   }
 
   const data = { items: source.items, augments: runes ?? {}, mods: source.mods, uniques: definition === null ? [] : [definition] };
-  // A unique from the explorer's definition of it (its base, mods and sockets), at the options picked.
-  const fresh = definition === null ? newItem(data, pick.item!, pick.rarity) : newUnique(data, pick.item!, knownPicks(definition, pick.picks));
-  const made = withQuality(data, fresh, pick.quality);
 
-  return runes === null ? made : withJewels(data, withAugments(data, made, pick.sockets), pick.jewels.map((base) => (base === null ? null : jewelOf(base))));
+  try {
+    return { item: assembleItem(data, partsOf({ ...pick, item: pick.item! }, definition !== null, runes !== null)), problems: [] };
+  } catch (error) {
+    // Anything else is a bug: only the parts' problems are the pick's.
+    if (!(error instanceof ItemPartsError)) {
+      throw error;
+    }
+
+    return { item: null, problems: error.problems };
+  }
+}
+
+/** The pick as item-core's item, put together by {@link itemAssembly}; null as there. */
+export function itemInstanceOf(source: ItemSource, pick: ItemsPick, runes: RuneData | null = null): ItemInstance | null {
+  return itemAssembly(source, pick, runes)?.item ?? null;
 }
 
 /** The augments that go in the item's socket at `index` by item-core's `socketProblem` (the game's rules), in runes.json's order. */
@@ -119,7 +140,8 @@ export function knownMods(source: ItemSource, mods: readonly PickedMod[]): Picke
 
 /**
  * What buildTooltip is given for the pick: item-core's item with the mods put on it, as tooltip-core's
- * `itemInstanceInput` makes it (a unique or what takes no mods, its entry alone), with only the mods it names and has
+ * `itemInstanceInput` makes it (a unique or what takes no mods, its entry alone; a pick that makes no item the game can
+ * have, its base as it drops), with only the mods it names and has
  * and the description blocks their stats need (picked with ggpk's `pickStatDescriptions`, so the panel shows them, not
  * the whole files), the item level, the advanced view and the ladders it counts tiers over. Null for a name the data
  * lacks.
@@ -131,21 +153,20 @@ export function itemInput(source: ItemSource, pick: ItemsPick, runes: RuneSource
     return null;
   }
 
-  const explicits = pick.rarity === 'normal' ? [] : knownMods(source, pick.mods);
-  const ids = [...item.implicits, ...explicits.map(({ id }) => id)];
-  const mods = Object.fromEntries(ids.flatMap((id) => (Object.hasOwn(source.mods, id) ? [[id, source.mods[id]!]] : [])));
+  // The base's implicits: what an item without an instance shows.
+  const mods = Object.fromEntries(item.implicits.flatMap((id) => (Object.hasOwn(source.mods, id) ? [[id, source.mods[id]!]] : [])));
   const stats = Object.values(mods).flatMap((mod) => mod.rolls.map((roll) => roll.stat));
   const descriptions = pickStatDescriptions(statIndexOf(source.descriptions), stats);
-  // item-core's item: the quality it keeps to what the base takes, the augments in its sockets, the mods put on it (a
-  // unique's from its definition).
-  const instanceMade = itemInstanceOf(source, pick, runes?.runes ?? null);
-  const instance = instanceMade === null || instanceMade.unique !== undefined ? instanceMade : { ...instanceMade, explicits };
+  // item-core's item, put together from the pick (assembleItem): the mods on it, its quality, the augments and jewels
+  // in its sockets, a unique's from its definition. A pick that makes no item the game can have shows its base.
+  const assembly = itemAssembly(source, pick, runes?.runes ?? null);
+  const instance = assembly?.item ?? null;
   // An item: the records it reads, tooltip-core's instanceData, its augments' lines summed with its mods by both
   // description files, and a unique's definition (its ranges, its text lines).
   const made =
     instance === null
       ? // What takes no mods (a unique, a base of no gear) still takes the quality its base does, as the chip sets it.
-        { kind: 'item' as const, name: pick.item!, item, mods, descriptions, ...(pick.quality > 0 && qualityOf(item) > 0 && { quality: pick.quality }) }
+        { kind: 'item' as const, name: pick.item!, item, mods, descriptions, ...(assembly === null && pick.quality > 0 && qualityOf(item) > 0 && { quality: pick.quality }) }
       : itemInstanceInput(
           instanceData(
             {
@@ -198,22 +219,22 @@ export function topMod(id: string, mod: Mod): PickedMod {
 }
 
 /**
- * The picked mods that still go on the item at its rarity and item level, by the game's rules (mod-extractor's
- * `addableMods`), each in turn and in order: a rare made magic keeps its first prefix and its first suffix, a lower
+ * The picked mods that still go on the item at its rarity and item level, as item-core's `assembleItem` keeps them by
+ * the game's rules, each in turn and in order: a rare made magic keeps its first prefix and its first suffix, a lower
  * item level drops the mods above it, a normal item none.
  */
-export function fittingMods(source: ItemSource, item: Item, pick: ItemsPick): PickedMod[] {
-  const kept: PickedMod[] = [];
+export function fittingMods(source: ItemSource, pick: ItemsPick): PickedMod[] {
+  const data = { items: source.items, augments: {}, mods: source.mods };
+  const fits = (explicits: readonly PickedMod[]): boolean => {
+    try {
+      assembleItem(data, { base: pick.item!, rarity: pick.rarity, itemLevel: pick.itemLevel, explicits });
 
-  if (pick.rarity === 'normal') {
-    return kept;
-  }
-
-  for (const mod of knownMods(source, pick.mods)) {
-    if (addableMods(item, source.mods, kept.map(({ id }) => id), { rarity: pick.rarity, itemLevel: pick.itemLevel }).includes(mod.id)) {
-      kept.push(mod);
+      return true;
+    } catch {
+      return false;
     }
-  }
+  };
 
-  return kept;
+  // Each in turn: a mod is kept where the item with it and those kept before it is one the game can have.
+  return pick.mods.reduce<PickedMod[]>((kept, mod) => (fits([...kept, mod]) ? [...kept, mod] : kept), []);
 }

@@ -222,8 +222,11 @@ the augments; the search sheet all of them.
      set by hand, a mod taken off, or the slots left rolled at random by
      `spawnWeight`, as the game rolls (a full item rolled again from no mods).
      A rare made magic, or an item level lowered (once set: Enter, or the
-     field left), keeps only the mods that still go on, each in turn by
-     `addableMods`.
+     field left), keeps only the mods that still go on, each in turn. The item
+     is put together by `item-core`'s `assembleItem` from the pick's parts,
+     each checked by the game's rules; a link that makes no item the game can
+     have (a mod or a rune that does not go there, typed in by hand) shows the
+     base as it drops and every problem `ItemPartsError` lists.
      A skill the item grants opens its gem's tooltip on hover, from
      gem-extractor's data, which loads for such an item only. A unique shows what the game's data has:
      its mods are the server's. A unique the explorer defines (`src/data/sampleUniques.ts`: Tabula

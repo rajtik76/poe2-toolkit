@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { ItemInstance } from '@poe2-toolkit/item-core';
 import type { Item } from '@poe2-toolkit/item-extractor';
 import type { RuneData } from '@poe2-toolkit/rune-extractor';
@@ -42,24 +43,28 @@ function replaced(list: readonly (string | null)[], index: number, value: string
  */
 export function ItemCrafter({ source, item, pick, instance, runes, onChange, onRoll }: ItemCrafterProps) {
   const rarities = raritiesOf(item);
-  // A unique the explorer defines: the choices its definition offers.
-  const choices = instance?.unique === undefined ? [] : (definitionOf(source, pick.item)?.choices ?? []);
+  // A unique the explorer defines: the choices its definition offers, whatever the link picks.
+  const definition = definitionOf(source, pick.item);
+  const choices = definition?.choices ?? [];
   // A unique from its definition takes the quality its base does.
-  const quality = qualityOf(instance?.unique === undefined ? item : source.items[instance.base]!);
+  const quality = qualityOf(definition === null ? item : source.items[definition.base]!);
+  // The item level as it is typed: the pick takes it once it is set, the mods above it going then.
+  const [level, setLevel] = useState<number | null>(null);
   const mods = knownMods(source, pick.mods);
-  const add = (id: string) => onChange({ ...pick, mods: [...mods, topMod(id, source.mods[id]!)] });
+  const add = (id: string) => onChange({ ...pick, mods: [...pick.mods, topMod(id, source.mods[id]!)] });
   const offered = TYPES.map((type) => modOptions(source, item, pick, type));
   // Every slot taken: the roll button rolls the item again, from no mods.
   const full = mods.length > 0 && offered.every((options) => options.length === 0);
-  const dropUnfitting = () => {
-    const fitting = fittingMods(source, item, pick);
+  const commitLevel = () => {
+    if (level !== null) {
+      const next = { ...pick, itemLevel: level };
 
-    if (fitting.length !== mods.length) {
-      onChange({ ...pick, mods: fitting });
+      onChange({ ...next, mods: fittingMods(source, next) });
+      setLevel(null);
     }
   };
   const setValue = (at: number, roll: number, value: number) =>
-    onChange({ ...pick, mods: mods.map((mod, i) => (i === at ? { ...mod, values: mod.values.map((old, j) => (j === roll ? value : old)) } : mod)) });
+    onChange({ ...pick, mods: pick.mods.map((mod, i) => (i === at ? { ...mod, values: mod.values.map((old, j) => (j === roll ? value : old)) } : mod)) });
 
   return (
     <div className="stage-options item-crafter">
@@ -69,7 +74,7 @@ export function ItemCrafter({ source, item, pick, instance, runes, onChange, onR
             <SegmentedControl
               value={pick.rarity}
               segments={rarities.map((value) => ({ value, label: RARITY_LABELS[value] }))}
-              onChange={(rarity) => onChange({ ...pick, rarity, mods: fittingMods(source, item, { ...pick, rarity }) })}
+              onChange={(rarity) => onChange({ ...pick, rarity, mods: fittingMods(source, { ...pick, rarity }) })}
               labelledBy={id}
             />
           )}
@@ -79,7 +84,7 @@ export function ItemCrafter({ source, item, pick, instance, runes, onChange, onR
         <Field key={choice.id} label={choice.label}>
           {(id) => (
             <Select
-              value={instance!.picks![choice.id]!}
+              value={instance?.picks?.[choice.id] ?? choice.options.find(({ id: option }) => option === pick.picks[choice.id])?.id ?? choice.options[0]!.id}
               options={choice.options.map((option) => ({ value: option.id, label: option.label }))}
               onChange={(value) => onChange({ ...pick, picks: { ...pick.picks, [choice.id]: value } })}
               labelledBy={id}
@@ -89,8 +94,8 @@ export function ItemCrafter({ source, item, pick, instance, runes, onChange, onR
       ))}
       <Field label="Item level">
         {(id) => (
-          // The mods above it go once the level is set, not while it is typed.
-          <NumberInput value={pick.itemLevel} min={1} max={100} onChange={(itemLevel) => onChange({ ...pick, itemLevel })} onCommit={dropUnfitting} labelledBy={id} />
+          // The pick takes it once it is set (Enter, or the field left), not while it is typed.
+          <NumberInput value={level ?? pick.itemLevel} min={1} max={100} onChange={setLevel} onCommit={commitLevel} labelledBy={id} />
         )}
       </Field>
       <Field label="View">
@@ -169,8 +174,21 @@ export function ItemCrafter({ source, item, pick, instance, runes, onChange, onR
       {pick.rarity !== 'normal' && (
         <div className="item-mods">
           <ul className="item-mod-list">
-            {mods.map(({ id, values }, at) => {
-              const mod = source.mods[id]!;
+            {pick.mods.map(({ id, values }, at) => {
+              const mod = mods.includes(pick.mods[at]!) ? source.mods[id]! : null;
+
+              // A mod a link names that the data lacks (an older extract): only taken off.
+              if (mod === null) {
+                return (
+                  <li key={`${id}-${at}`}>
+                    <span className="item-mod-type">unknown</span>
+                    <span className="item-mod-id">{id}</span>
+                    <ChipButton label={`Remove ${id}`} onClick={() => onChange({ ...pick, mods: pick.mods.filter((_, i) => i !== at) })}>
+                      ×
+                    </ChipButton>
+                  </li>
+                );
+              }
 
               return (
                 <li key={id}>
@@ -186,7 +204,7 @@ export function ItemCrafter({ source, item, pick, instance, runes, onChange, onR
                       onChange={(value) => setValue(at, j, value)}
                     />
                   ))}
-                  <ChipButton label={`Remove ${id}`} onClick={() => onChange({ ...pick, mods: mods.filter((_, i) => i !== at) })}>
+                  <ChipButton label={`Remove ${id}`} onClick={() => onChange({ ...pick, mods: pick.mods.filter((_, i) => i !== at) })}>
                     ×
                   </ChipButton>
                 </li>

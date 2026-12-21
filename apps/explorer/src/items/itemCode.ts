@@ -15,22 +15,26 @@ function socketsCode(pick: ItemsPick & { item: string }, name: string) {
     return { imports: '', columns: '', extract: '', make: '', input: '', descriptions: 'descriptions' };
   }
 
-  const puts = held.map(([at, rune]) => `made = socket({ items, augments: runes }, made, ${at}, ${JSON.stringify(rune)});`);
-  // The jewel sockets an augment made (Cadigan's Epiphany), each jewel a rare one of its base.
-  const jewels = pick.jewels.flatMap((jewel, at) =>
-    jewel === null ? [] : [`made = socketJewel({ items, augments: runes, mods }, made, ${at}, { base: ${JSON.stringify(jewel)}, rarity: 'rare', sockets: [] });`],
-  );
+  const jewels = pick.jewels.map((jewel) => (jewel === null ? 'null' : `{ base: ${JSON.stringify(jewel)}, rarity: 'rare' }`));
+  const parts = [
+    `base: ${name}`,
+    `rarity: '${pick.rarity}'`,
+    `itemLevel: ${pick.itemLevel}`,
+    ...(pick.rarity === 'normal' ? [] : [`explicits: [${explicitsOf(pick)}]`]),
+    `sockets: ${JSON.stringify(pick.sockets)}`,
+    ...(jewels.length > 0 ? [`jewels: [${jewels.join(', ')}]`] : []),
+  ];
 
   return {
-    imports: `\nimport { extractRunes, GGPK_COLUMNS as RUNE_COLUMNS } from '@poe2-toolkit/rune-extractor';\nimport { newItem, socket, socketedAugments${jewels.length > 0 ? ', socketJewel' : ''} } from '@poe2-toolkit/item-core';`,
+    imports: "\nimport { extractRunes, GGPK_COLUMNS as RUNE_COLUMNS } from '@poe2-toolkit/rune-extractor';\nimport { assembleItem, socketedAugments } from '@poe2-toolkit/item-core';",
     columns: ', ...RUNE_COLUMNS',
     extract: '\nconst { data: runes, descriptions: runeDescriptions } = await extractRunes(source);',
     make: [
       '',
-      "// item-core: the item with the augments in its sockets, each where the game's rules let it in",
-      `let made = newItem({ items, augments: runes }, ${name}, '${pick.rarity}');`,
-      ...puts,
-      ...jewels,
+      "// item-core: the item put together from its parts, each checked by the game's rules (Cadigan's Epiphany destroys",
+      "// the sockets of gloves to make a jewel socket); for an item the game cannot have it throws ItemPartsError, every",
+      '// problem listed',
+      `const made = assembleItem({ items, augments: runes, mods }, { ${parts.join(', ')} });`,
       'const { augments, augmentSlots } = socketedAugments({ items, augments: runes }, made);',
       '',
     ].join('\n'),

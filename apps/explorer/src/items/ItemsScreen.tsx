@@ -15,7 +15,7 @@ import { SheetScreen } from '../shell/SheetScreen';
 import { IconButton } from '../ui/IconButton';
 import { toggled } from '../ui/toggled';
 import { useDebounced } from '../ui/useDebounced';
-import { artOf, craftable, itemInput, itemInstanceOf, knownMods, raritiesOf } from './itemBuild';
+import { artOf, craftable, definitionOf, itemAssembly, itemInput, knownMods, qualityOf, raritiesOf } from './itemBuild';
 import { ItemCrafter } from './ItemCrafter';
 import { ItemGrid } from './ItemGrid';
 import { ItemPanel } from './ItemPanel';
@@ -69,7 +69,8 @@ export function ItemsScreen({ source, tooltips, base, initialPick, onPick, gems,
   const item = pick.item !== null && Object.hasOwn(source.items, pick.item) ? source.items[pick.item]! : null;
   const shown = useMemo(() => (pin.frozen ? { ...pick, advanced: true } : pick), [pick, pin.frozen]);
   const augments = runes.source?.runes ?? null;
-  const instance = useMemo(() => itemInstanceOf(source, pick, augments), [source, pick, augments]);
+  const assembly = useMemo(() => itemAssembly(source, pick, augments), [source, pick, augments]);
+  const instance = assembly?.item ?? null;
   const art = item === null ? null : artOf(source, item, instance);
   const input = useMemo(() => itemInput(source, shown, runes.source), [source, shown, runes.source]);
   const artUrl = useMemo(
@@ -111,12 +112,15 @@ export function ItemsScreen({ source, tooltips, base, initialPick, onPick, gems,
     setPick(next);
     onPick(next);
   };
-  // Another item keeps the rarity it can have, the item level and the view; the mods are the old base's.
+  // Another item keeps the rarity it can have, the item level, the view and the quality it takes (a unique the explorer
+  // defines its base's); the mods are the old base's.
   const choose = (name: string | null) => {
     const next = name === null ? null : source.items[name]!;
     const rarity = next !== null && raritiesOf(next).includes(pick.rarity) ? pick.rarity : 'normal';
+    const definition = definitionOf(source, name);
+    const takes = next === null ? 0 : qualityOf(definition === null ? next : source.items[definition.base]!);
 
-    select({ ...pick, item: name, rarity, mods: [], sockets: [], jewels: [], picks: {} });
+    select({ ...pick, item: name, rarity, quality: Math.min(pick.quality, takes), mods: [], sockets: [], jewels: [], picks: {} });
   };
 
   let stage;
@@ -168,6 +172,13 @@ export function ItemsScreen({ source, tooltips, base, initialPick, onPick, gems,
             </div>
           )}
         </div>
+        {assembly !== null && assembly.problems.length > 0 && (
+          <p className="caption item-problems">
+            {`The pick makes no item the game can have (item-core's assembleItem): ${assembly.problems
+              .map(({ part, index, id, problem }) => [part, index, id, problem].filter((each) => each !== undefined).join(' '))
+              .join('; ')}`}
+          </p>
+        )}
         {!craftable(item) && item.rarity === 'unique' && (
           <p className="caption">
             {instance === null
