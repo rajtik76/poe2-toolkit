@@ -26,6 +26,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 - `addableMods` and `rollMods` hold a mod's `spawnLevel`, not its `level`, to the
   item level (#86): an abyss mod (level 65) is offered from item level 1, the two
   lowest deflection suffixes only from 30.
+- `addableMods` asks no item level of a mod one of its `sources` puts on the item: an
+  essence's goes on whatever the level, as players' items show. `fitsItemLevel` says
+  so for one mod. `rollMods` still rolls none above the item level.
 - README: a table does give `breach_desecration`, the bones'.
 
 ### Changed

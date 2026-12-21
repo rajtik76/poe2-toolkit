@@ -386,7 +386,9 @@ the data does hold: `essenceSources(mods)` gives them from `essenceItemClasses`.
 
 `addableMods` takes them as `sources`: a mod of the item's domain that a source
 puts on the item (`sourceFits`: its class, and one of its tags) is addable
-beside those that roll there (`goesOn`). It has no weight there, so `rollMods`
+beside those that roll there (`goesOn`), whatever the item level: an essence's mod
+of level 72 is on an amulet of item level 32 (`fitsItemLevel(item, id, mod,
+itemLevel, sources)`). It has no weight there, so `rollMods`
 never rolls it: it is picked by hand. `checkModSources(mods, sources)` reports a
 source of a mod the data lacks (`unknown-mod`), of one that is no affix
 (`not-affix`) or of no item class (`no-item-class`), throwing nothing.

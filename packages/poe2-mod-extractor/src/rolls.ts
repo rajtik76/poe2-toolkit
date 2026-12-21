@@ -160,8 +160,22 @@ export function goesOn(item: RollItem, id: string, mod: RollMod, sources: readon
   return (
     canRoll(item, mod) ||
     (bones === undefined ? canDesecrate(item, mod, rarity) : bones.some((bone) => canDesecrate(item, mod, rarity, bone))) ||
-    (inDomain(item, mod) && sources.some((source) => source.mod === id && sourceFits(item, source)))
+    sourced(item, id, mod, sources)
   );
+}
+
+/** Whether a source of the mod puts it on the item, where it is of the item's domain. */
+function sourced(item: RollItem, id: string, mod: RollMod, sources: readonly ModSource[]): boolean {
+  return inDomain(item, mod) && sources.some((source) => source.mod === id && sourceFits(item, source));
+}
+
+/**
+ * Whether the item level lets a mod on: it is the mod's {@link spawnLevel} or above, or a source puts the mod there, which
+ * asks no level: an essence's mod of level 72 is on an amulet of item level 32 (a player's, 1.0.0.5.3). No level given
+ * lets every mod on.
+ */
+export function fitsItemLevel(item: RollItem, id: string, mod: RollMod, itemLevel?: number, sources: readonly ModSource[] = []): boolean {
+  return itemLevel === undefined || spawnLevel(mod) <= itemLevel || sourced(item, id, mod, sources);
 }
 
 /** What {@link essenceSources} reads of a mod: this package's `Mod` fits. */
@@ -325,7 +339,7 @@ export interface AffixMod extends RollMod {
 
 export interface AddableOptions {
   rarity: AffixRarity;
-  /** The item level: a mod of a higher {@link spawnLevel} does not go on. No limit without it. */
+  /** The item level: a mod of a higher {@link spawnLevel} goes on by a source alone ({@link fitsItemLevel}). No limit without it. */
   itemLevel?: number;
   /** The most prefixes and suffixes, in place of {@link AFFIX_LIMITS} for the rarity. */
   limits?: { prefixes: number; suffixes: number };
@@ -349,7 +363,7 @@ const AFFIX_TYPES = { Prefix: 'prefixes', Suffix: 'suffixes' } as const;
  * ({@link canRoll}), desecration puts there on a rare item that has no desecrated mod yet ({@link canDesecrate}) or a
  * source of `sources` puts there ({@link goesOn}),
  * shares no family with a mod it has (flat life
- * and the life hybrid never roll together) and is of a {@link spawnLevel} within the item level. In the order of `mods`. An id of
+ * and the life hybrid never roll together) and whose {@link spawnLevel} is within the item level, or which a source puts there ({@link fitsItemLevel}). In the order of `mods`. An id of
  * `current` the data does not have takes no slot and no family.
  */
 export function addableMods(
@@ -374,7 +388,7 @@ export function addableMods(
         !on.has(id) &&
         (mod.generationType === 'Prefix' || mod.generationType === 'Suffix') &&
         open[mod.generationType] &&
-        spawnLevel(mod) <= (itemLevel ?? Infinity) &&
+        fitsItemLevel(item, id, mod, itemLevel, sources) &&
         goesOn(item, id, mod, sources, rarity, usable) &&
         !(desecrated && isDesecrated(mod)) &&
         !mod.families.some((family) => taken.has(family)),
@@ -425,8 +439,8 @@ export function rollMods(
 
   while (rolled.length < (options.count ?? Infinity)) {
     const ids = addableMods(item, mods, rolled.map(({ id }) => id), options);
-    // Only a mod that rolls there has a weight: a desecrated one, or one a source puts on, is not rolled.
-    const weights = ids.map((id) => (canRoll(item, mods[id]!) ? spawnWeight(item, mods[id]!) : 0));
+    // Only a mod that rolls there has a weight: a desecrated one, or one a source alone puts on, is not rolled.
+    const weights = ids.map((id) => (canRoll(item, mods[id]!) && fitsItemLevel(item, id, mods[id]!, options.itemLevel) ? spawnWeight(item, mods[id]!) : 0));
     const total = weights.reduce((sum, weight) => sum + weight, 0);
 
     if (total === 0) {

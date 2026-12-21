@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { addableMods, boneFits, canDesecrate, canRoll, isDesecrated, checkModSources, essenceSources, gameTier, goesOn, modLadders, rollMods, rollValues, sourceFits, spawnLevel, spawnWeight } from '../src/rolls';
+import { addableMods, boneFits, canDesecrate, canRoll, isDesecrated, checkModSources, essenceSources, fitsItemLevel, gameTier, goesOn, modLadders, rollMods, rollValues, sourceFits, spawnLevel, spawnWeight } from '../src/rolls';
 import type { AffixMod, Bone, ModSource, RollableMod, RollMod } from '../src/rolls';
 
 const mod = (level: number, tier: number | null, over: Partial<RollMod> = {}): RollMod => ({
@@ -268,6 +268,21 @@ describe('mod sources', () => {
     expect(goesOn(WAND, 'Mana1', mod(1, 1))).toBe(true);
     expect(addableMods(GLOVES, MODS, [], { rarity: 'rare', sources: [wraps, belt] })).toEqual(['HandWrapsLife']);
     expect(addableMods(PLAIN_GLOVES, MODS, [], { rarity: 'rare', sources: [wraps, belt] })).toEqual([]);
+  });
+
+  it('asks no item level of a mod a source puts on the item, and never rolls it above its level', () => {
+    const high = { ...zero('Suffix', { level: 72, spawnWeights: [{ tag: 'gloves', weight: 5 }], families: ['High'] }), rolls: [{ min: 1, max: 1 }] };
+    const source: ModSource = { mod: 'High', itemClasses: ['Gloves'], source: 'essence' };
+
+    expect([fitsItemLevel(GLOVES, 'High', high, 32), fitsItemLevel(GLOVES, 'High', high, 32, [source]), fitsItemLevel(GLOVES, 'High', high, 72), fitsItemLevel(GLOVES, 'High', high)]).toEqual([false, true, true, true]);
+    // A source of another class or another mod.
+    expect(fitsItemLevel({ ...GLOVES, itemClass: 'Boots' }, 'High', high, 32, [source])).toBe(false);
+    expect(fitsItemLevel(GLOVES, 'Other', high, 32, [source])).toBe(false);
+    expect(addableMods(GLOVES, { High: high }, [], { rarity: 'rare', itemLevel: 32, sources: [source] })).toEqual(['High']);
+    // It rolls on gloves of its level, not below, though the source offers it there.
+    const roll = (itemLevel: number) => rollMods(GLOVES, { High: high }, [], { rarity: 'rare', itemLevel, sources: [source] }, () => 0).length;
+
+    expect([roll(32), roll(72)]).toEqual([0, 1]);
   });
 
   it('never rolls a mod only a source puts on the item: it has no weight there', () => {
