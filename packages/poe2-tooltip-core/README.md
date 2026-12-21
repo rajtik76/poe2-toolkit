@@ -304,9 +304,13 @@ sceptre and belts, a separator between the groups:
   charges it holds when `charges` gives them ("Currently has 93 Charges") and
   a charm's effect ("Grants Immunity to Ignite"), from item-extractor's
   `flask`, the game's singular text where the number is 1. A value a mod, an
-  augment or the quality changes is drawn in the game's `augmented` colour;
+  augment or the quality changes is drawn in the game's `augmented` colour.
+  Tabula Rasa's own stat (`local_unique_tabula_rasa_no_requirement_or_energy_shield`,
+  its mod `RemoveStatsFromTabulaRasa`) leaves it no energy shield and no
+  requirement, though its base, a Garment, has both, as the game shows it;
 - "Requires: Level 54, 68 Str, 20 Int": the label grey, the rest white, a
-  number above the `character`'s in the game's red (`unmet`);
+  number above the `character`'s in the game's red (`unmet`); none on a jewel
+  (`itemClass` `Jewel`), as the game shows one;
 - the socketed augments' lines for the item's slots (as an augment's
   `socketed: { slots }` keeps them), as the game writes them on an item:
   without their slot, the stats of all of them summed by stat (two Greater
@@ -333,9 +337,17 @@ sceptre and belts, a separator between the groups:
   none;
 - the explicit mods;
 - "Corrupted";
+- "Sanctified" (`sanctified`), as the game shows it under the mods, its
+  keyword linked, in the colour it draws it in: no markup colour of the game
+  is named for it, and the one measured on its tooltip is `fractured`'s.
+  Neither an Exceptional base nor the jewels in an item's jewel sockets show on
+  its tooltip (checked in game: Tabula Rasa with six jewels shows none of
+  them; a jewel shows its own tooltip);
 - a unique's flavour text;
 - a flask's or a charm's line on how it is used ("Right click to drink. ..."),
-  in italics.
+  in italics; a jewel's ("Place into an allocated Jewel Socket on the Passive
+  Skill Tree. ...", `ItemDescriptionPassiveJewel`, by its `itemClass`), as the
+  game shows it in an item's jewel socket too.
 
 **Mods.** A mod is named by its key in `mods`, alone or with the values it
 rolled, one per roll on the scale of mod-extractor's `rolls`. The rolled mods

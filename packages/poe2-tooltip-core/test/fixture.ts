@@ -108,6 +108,8 @@ export const DATA: TooltipData = {
     DexterityShort: '[Dexterity|Dex]',
     IntelligenceShort: '[Intelligence|Int]',
     ItemPopupCorrupted: '[Corrupted]',
+    ItemPopupSanctified: '[Sanctified]',
+    ItemDescriptionPassiveJewel: 'Place into an allocated Jewel Socket on the Passive Skill Tree.',
     ItemDisplayGrantedSkill: 'Grants Skill: <underline>{{Level {1} {0}}}',
     ItemDisplayFlaskLifeRecovery1Second: 'Recovers {0} Life over {1} Second',
     ItemDisplayFlaskLifeRecoveryNSeconds: 'Recovers {0} Life over {1} Seconds',

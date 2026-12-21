@@ -349,6 +349,8 @@ export interface ItemTooltipInput {
   /** The quality in percent: its line, and the defences or physical damage it raises. */
   quality?: number;
   corrupted?: boolean;
+  /** Sanctified: "Sanctified" under the mods, as "Corrupted", its keyword linked. */
+  sanctified?: boolean;
   /**
    * The skills the item grants, one "Grants Skill" line each, in place of its base's (`item.grantedSkills`). Without it,
    * the base's skills of its implicits show (Raise Shield), and its one inherent skill over its level range; a base that
@@ -429,6 +431,8 @@ export interface TooltipItem {
   tags?: string[];
   /** A flask's or a charm's values, item-extractor's `flask`: its recovery, duration, charges and a charm's effect. */
   flask?: TooltipFlask | null;
+  /** Its item class (item-extractor's `itemClass`): a jewel's tooltip ends in how it is used. */
+  itemClass?: string | null;
   /** The skills the base grants, item-extractor's `grantedSkills`: its "Grants Skill" line. */
   grantedSkills?: TooltipGrantedItemSkill[];
 }

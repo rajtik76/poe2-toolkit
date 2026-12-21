@@ -48,6 +48,9 @@ function row(label: TooltipString, value: string, data: TooltipData, colour: str
   return [...markupInline(`${clientString(label, data)}: `, TOOLTIP_COLOURS.itemLabel, data), ...markupInline(value, colour, data)];
 }
 
+/** The item class of jewels: their tooltip ends in how they are used. */
+const JEWEL = 'Jewel';
+
 const valueColour = ({ modified }: { modified: boolean }): string => (modified ? TOOLTIP_COLOURS.itemAugmented : TOOLTIP_COLOURS.itemValue);
 
 const range = (damage: ItemDamage, data: TooltipData): string => clientString('damageRange', data, String(damage.min), String(damage.max));
@@ -440,11 +443,14 @@ export function itemTooltip(input: ItemTooltipInput, data: TooltipData): Tooltip
       : modLines(implicits, index, data, implicitTexts),
     input.advanced ? advancedModLines(explicits, explicitGroups(input, explicits), index, data, explicitTexts) : modLines(explicits, index, data, explicitTexts),
     input.corrupted ? [markupInline(clientString('corrupted', data), TOOLTIP_COLOURS.itemCorrupted, data)] : [],
+    input.sanctified ? [markupInline(clientString('sanctified', data), TOOLTIP_COLOURS.itemSanctified, data)] : [],
     (flavour ?? []).flatMap((line) => markupLines(line, TOOLTIP_COLOURS.itemFlavour, data, { italic: true })),
     // A flask's or a charm's line on how it is used.
     input.item.flask
       ? markupLines(clientString(input.item.flask.kind === 'charm' ? 'charmDescription' : 'flaskDescription', data), TOOLTIP_COLOURS.itemDescription, data, { italic: true })
       : [],
+    // A jewel's line on how it is used, as the game shows it, in a socket of an item too.
+    input.item.itemClass === JEWEL ? markupLines(clientString('jewelDescription', data), TOOLTIP_COLOURS.itemDescription, data, { italic: true }) : [],
   ];
 
   return {

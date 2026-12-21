@@ -164,6 +164,32 @@ describe('an item tooltip', () => {
     expect(lines(build({ item: item(), augments: [{ augment: rune }] }))).toEqual([['Helmets: +1 to Life', 'Boots: +2 to Life', 'Plain line']]);
   });
 
+  it('shows "Sanctified" under the mods, as "Corrupted", in the colour the game draws it in', () => {
+    const tooltip = build({ item: item(), explicits: [{ id: 'Life', values: [10] }], sanctified: true });
+
+    expect(lines(tooltip).at(-1)).toEqual(['Sanctified']);
+    expect(tooltip.sections.at(-1)![0]!.map(({ text, colour }) => [text, colour])).toEqual([['Sanctified', 'fractured']]);
+  });
+
+  it("ends a jewel's tooltip in how it is used, as the game shows it", () => {
+    const tooltip = build({ item: item({ itemClass: 'Jewel' }), explicits: [{ id: 'Life', values: [10] }] });
+
+    expect(lines(tooltip).at(-1)).toEqual(['Place into an allocated Jewel Socket on the Passive Skill Tree.']);
+    // No requirement, as the game shows a jewel's, whatever its level.
+    expect(lines(build({ item: item({ itemClass: 'Jewel', dropLevel: 20 }) })).flat()).not.toContain('Requires: Level 20');
+    expect(lines(build({ item: item({ dropLevel: 20 }) })).flat()).toContain('Requires: Level 20');
+    expect(tooltip.sections.at(-1)![0]![0]).toMatchObject({ colour: 'default', italic: true });
+  });
+
+  it("gives Tabula Rasa's stat no requirement and no energy shield, its base's though it has", () => {
+    const mods = { ...MODS, Tabula: mod([['local_unique_tabula_rasa_no_requirement_or_energy_shield', 1, 1]]) };
+    const garment = item({ dropLevel: 20, req: { str: 0, dex: 0, int: 30 }, armour: { armour: 0, evasion: 0, energyShield: 40, ward: 0, block: 0 } });
+    const properties = itemProperties({ item: garment, mods, explicits: ['Tabula'] });
+
+    expect([properties.energyShield, properties.requirements]).toEqual([null, { level: 0, str: 0, dex: 0, int: 0 }]);
+    expect(itemProperties({ item: garment, mods }).energyShield).toEqual({ value: 40, modified: false });
+  });
+
   it("sums the socketed augments' stats by stat and writes them without their slot, as the game does", () => {
     const rune = augment({
       effects: ['Armour: +10% to Fire Resistance', 'Martial Weapon: +5 to maximum Life'],

@@ -84,6 +84,8 @@ export function itemInstanceInput(data: ItemInstanceData, instance: ItemInstance
     ...(unique !== undefined && { title: instance.unique!, flavourText: unique.flavourText }),
     ...(instance.quality !== undefined && { quality: instance.quality }),
     ...(instance.corrupted === true && { corrupted: true }),
+    ...(instance.sanctified === true && { sanctified: true }),
+    ...(instance.itemLevel !== undefined && { itemLevel: instance.itemLevel }),
     implicits,
     explicits,
     ...(socketed.augments.length > 0 && socketed),

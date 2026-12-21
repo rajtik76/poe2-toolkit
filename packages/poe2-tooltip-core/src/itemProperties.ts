@@ -64,6 +64,12 @@ const round = (value: number, decimals = 0): number => Math.floor(value * 10 ** 
 /** The weapon implicits that give part of its base damage to another type, or add to it, unseen in the tooltip. */
 const HIDDEN = 'local_weapon_implicit_hidden_';
 
+/**
+ * Tabula Rasa's own (its mod `RemoveStatsFromTabulaRasa`): no requirement at all and no energy shield, though its base,
+ * a Garment, has both; the game's tooltip shows neither.
+ */
+const TABULA_RASA = 'local_unique_tabula_rasa_no_requirement_or_energy_shield';
+
 const sum = (totals: Totals, ...stats: string[]): number => stats.reduce((total, stat) => total + (totals.get(stat) ?? 0), 0);
 
 const has = (totals: Totals, stat: string): boolean => (totals.get(stat) ?? 0) !== 0;
@@ -149,7 +155,7 @@ function values(item: TooltipItem, totals: Totals, quality: number): Values {
       sum(totals, 'local_evasion_rating_+%', 'local_armour_and_evasion_+%', 'local_evasion_and_energy_shield_+%', all),
       quality,
     ),
-    energyShield: has(totals, 'local_hidden_no_energy_shield')
+    energyShield: has(totals, 'local_hidden_no_energy_shield') || has(totals, TABULA_RASA)
       ? 0
       : scaled(
         armour.energyShield + sum(totals, 'local_energy_shield'),
@@ -173,6 +179,11 @@ function damage(ends: readonly [number, number] | null, base: readonly [number, 
 }
 
 function requirements(item: TooltipItem, levels: Levels, totals: Totals): ItemProperties['requirements'] {
+  // Tabula Rasa's own stat, and a jewel (the game shows a jewel's tooltip with no requirement, its mods' levels aside).
+  if (has(totals, TABULA_RASA) || item.itemClass === 'Jewel') {
+    return { level: 0, str: 0, dex: 0, int: 0 };
+  }
+
   if (has(totals, 'local_no_attribute_requirements')) {
     return { level: levelOf(item, levels, totals), str: 0, dex: 0, int: 0 };
   }

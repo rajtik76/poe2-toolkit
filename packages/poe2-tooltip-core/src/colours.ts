@@ -70,6 +70,11 @@ export const TOOLTIP_COLOURS = {
   itemAugments: 'enchanted',
   /** An item's "Corrupted". */
   itemCorrupted: 'corrupted',
+  /**
+   * An item's "Sanctified": no markup colour of the game is named for it; the one the game draws it in, measured on its
+   * tooltip (RGB 162, 145, 98 on a screenshot), is `fractured`'s (#a29162).
+   */
+  itemSanctified: 'fractured',
   /** A unique's flavour text, in italics. */
   itemFlavour: 'unique',
   /** A flask's or a charm's line on how it is used, in italics. */

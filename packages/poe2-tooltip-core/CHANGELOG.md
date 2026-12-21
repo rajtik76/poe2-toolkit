@@ -6,7 +6,27 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- A sanctified item's and a jewel's tooltips read two game texts tooltip data
+  from tooltip-extractor 0.8 does not have (`ItemPopupSanctified`,
+  `ItemDescriptionPassiveJewel`): extract `tooltips.json` again with the
+  tooltip-extractor of this release, else such a tooltip throws (no client
+  string), as for any text the data lacks.
+
 ### Added
+
+- "Sanctified" on a sanctified item's tooltip (`ItemTooltipInput.sanctified`,
+  #77), under the mods as "Corrupted", its keyword linked
+  (`ItemPopupSanctified`, a new entry of `TOOLTIP_STRINGS`), in the colour the
+  game draws it in (`fractured`'s, measured on the game's tooltip).
+- Tabula Rasa's own stat leaves it no energy shield and no requirement, as the
+  game shows it (#77).
+- `itemInstanceInput` gives an item's `sanctified` and `itemLevel` (#77).
+- A jewel's tooltip ends in how it is used, as the game shows it
+  (`ItemDescriptionPassiveJewel`, a new entry of `TOOLTIP_STRINGS`), by the
+  item's `itemClass` (`TooltipItem.itemClass`, optional; item-extractor's).
+  A jewel shows no requirement, as the game shows it.
 
 - `TooltipItemMod` takes a mod's `ranges` with its `values` (one `[min, max]`
   per roll, a unique's own: the advanced view shows them) and a `{ text }` line no mod of
