@@ -254,11 +254,18 @@ export interface ModOption {
 
 /**
  * The most prefixes and suffixes the picked base takes at the picked rarity (item-core's `affixLimits`): its rarity's,
- * with what its implicits allow (a Dusk Amulet's 4 + 2 on a rare). None on a normal item.
+ * with what its implicits and the explicits picked allow (a Dusk Amulet's 4 + 2 on a rare). None on a normal item.
  */
 export function pickLimits(source: ItemSource, item: Item, pick: ItemsPick): { prefixes: number; suffixes: number } {
   const row = shownBase(source, item, pick);
-  const read: ItemInstance = { base: pick.item!, ...(row !== item && { baseVariant: pick.baseVariant! }), rarity: pick.rarity, sockets: [] };
+  // Its explicits picked count too: a mod that allows one more prefix.
+  const read: ItemInstance = {
+    base: pick.item!,
+    ...(row !== item && { baseVariant: pick.baseVariant! }),
+    rarity: pick.rarity,
+    sockets: [],
+    explicits: knownMods(source, pick.mods),
+  };
 
   return affixLimits(source, read, pick.rarity);
 }

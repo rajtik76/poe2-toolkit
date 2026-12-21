@@ -369,6 +369,8 @@ describe('making an item', () => {
 
     expect(pickLimits(dusk, dusk.items.Dusk!, magic)).toEqual({ prefixes: 2, suffixes: 0 });
     expect(pickLimits(dusk, dusk.items.Dusk!, pickOf({ item: 'Dusk', rarity: 'normal' }))).toEqual({ prefixes: 0, suffixes: 0 });
+    // An explicit picked that allows one more counts too.
+    expect(pickLimits(dusk, data.items['Withered Wand']!, pickOf({ rarity: 'rare', mods: [{ id: 'DuskImplicit', values: [1, -1] }] }))).toEqual({ prefixes: 4, suffixes: 2 });
     // A magic Dusk with a prefix takes a second, and no suffix.
     const picked = pickOf({ item: 'Dusk', rarity: 'magic', mods: [{ id: 'Hybrid1', values: [7, 6] }] });
 
