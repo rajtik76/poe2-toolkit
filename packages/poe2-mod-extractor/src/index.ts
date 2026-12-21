@@ -1,20 +1,30 @@
 /**
  * @poe2-toolkit/mod-extractor: builds item-mod data from a {@link GgpkSource}. Source-agnostic: it downloads nothing itself.
- * Mods carry no art, so the bundle has only `data`. `spawnWeights` share the `Tags.Id` vocabulary of item-extractor's `tags`.
+ * The only art of a mod is the icon of a skill it grants. `spawnWeights` share the `Tags.Id` vocabulary of
+ * item-extractor's `tags`.
  */
 
-import type { GgpkSource, StatDescriptions } from '@poe2-toolkit/ggpk';
+import type { DdsSource, GgpkSource, StatDescriptions } from '@poe2-toolkit/ggpk';
 
+import { buildModIcons } from './buildIcons.js';
+import type { ModIconsResult } from './buildIcons.js';
 import { buildModDescriptions, buildMods } from './buildMods.js';
 import type { ModData } from './buildMods.js';
 import { modLadders } from './rolls.js';
 import type { ModLadders } from './rolls.js';
 
+export { buildModIcons } from './buildIcons.js';
+export type { ModIconsResult } from './buildIcons.js';
+
 export { buildModDescriptions, buildMods } from './buildMods.js';
 export type { ModData, Mod, ModRoll, ModSpawnWeight } from './buildMods.js';
 
-export { addableMods, AFFIX_LIMITS, canRoll, gameTier, modLadders, rollMods, rollValues, spawnWeight } from './rolls.js';
-export type { AddableOptions, AffixMod, AffixRarity, ModLadders, RollableMod, RolledMod, RollItem, RollMod } from './rolls.js';
+export {
+  addableMods, AFFIX_LIMITS, canRoll, checkModSources, essenceSources, gameTier, goesOn, modLadders, rollMods, rollValues, sourceFits, spawnWeight,
+} from './rolls.js';
+export type {
+  AddableOptions, AffixMod, AffixRarity, EssenceMod, ModLadders, ModSource, ModSourceIssue, ModSourceProblem, RollableMod, RolledMod, RollItem, RollMod,
+} from './rolls.js';
 
 export { rawModValues } from './values.js';
 export type { ValueMod } from './values.js';
@@ -27,11 +37,23 @@ export interface ModBundle {
   descriptions: StatDescriptions;
   /** The rungs of every tier ladder, for `gameTier` in a page that does not load every mod: see {@link modLadders}. */
   ladders: ModLadders;
+  /** The icons of the skills the mods grant (`Mod.grantedSkills`), where the source decodes images: see {@link buildModIcons}. */
+  icons?: ModIconsResult;
 }
 
-/** The source is queried for everything; writing the result is the caller's concern. */
-export async function extractMods(source: GgpkSource): Promise<ModBundle> {
+/**
+ * The source is queried for everything; writing the result is the caller's concern. A source that decodes images
+ * (`createCdnSource`'s does) gives the icons of the skills the mods grant too.
+ */
+export async function extractMods(source: GgpkSource & Partial<DdsSource>): Promise<ModBundle> {
   const data = await buildMods(source);
+  // A source that decodes images, kept whole: its `dds` may read the source's own state.
+  const images = source.dds === undefined ? undefined : (source as DdsSource);
 
-  return { data, descriptions: await buildModDescriptions(source, data), ladders: modLadders(data) };
+  return {
+    data,
+    descriptions: await buildModDescriptions(source, data),
+    ladders: modLadders(data),
+    ...(images !== undefined && { icons: await buildModIcons(images, data) }),
+  };
 }

@@ -2,8 +2,8 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { addableMods, canRoll, gameTier, modLadders, rollMods, rollValues, spawnWeight } from '../src/rolls';
-import type { AffixMod, RollableMod, RollMod } from '../src/rolls';
+import { addableMods, canRoll, checkModSources, essenceSources, gameTier, goesOn, modLadders, rollMods, rollValues, sourceFits, spawnWeight } from '../src/rolls';
+import type { AffixMod, ModSource, RollableMod, RollMod } from '../src/rolls';
 
 const mod = (level: number, tier: number | null, over: Partial<RollMod> = {}): RollMod => ({
   domain: 'Item',
@@ -144,6 +144,61 @@ describe('addableMods', () => {
     expect(addableMods(WAND, loose, ['Loose'], { rarity: 'rare', itemLevel: 50 })).not.toContain('Loose');
     // Limits of its own, and an id the data lacks takes nothing.
     expect(addableMods(WAND, AFFIXES, ['Gone', 'Fire'], { rarity: 'rare', itemLevel: 50, limits: { prefixes: 0, suffixes: 2 } })).toEqual(['Cold', 'Lightning', 'Chaos']);
+  });
+});
+
+describe('mod sources', () => {
+  const GLOVES = { modDomain: 'Item', tags: ['gloves', 'runeforged', 'default'], itemClass: 'Gloves' };
+  const PLAIN_GLOVES = { ...GLOVES, tags: ['gloves', 'default'] };
+  const wraps: ModSource = { mod: 'HandWrapsLife', itemClasses: ['Gloves'], tags: ['runeforged'], source: 'Path of Building' };
+  const belt: ModSource = { mod: 'BeltRecovery', itemClasses: ['Belt'], source: 'trade listing' };
+  const zero = (generationType = 'Prefix', over: Partial<AffixMod> = {}): AffixMod => ({
+    ...mod(1, 1, { generationType, spawnWeights: [{ tag: 'default', weight: 0 }] }),
+    families: [],
+    ...over,
+  });
+  const MODS: Record<string, AffixMod> = { HandWrapsLife: zero(), BeltRecovery: zero('Suffix'), Elsewhere: zero('Prefix', { domain: 'Monster' }) };
+
+  it("fits an item of one of its classes, with one of its tags where it names any", () => {
+    expect([sourceFits(GLOVES, wraps), sourceFits(PLAIN_GLOVES, wraps), sourceFits({ ...GLOVES, itemClass: 'Boots' }, wraps)]).toEqual([true, false, false]);
+    expect([sourceFits({ ...WAND, itemClass: 'Belt' }, belt), sourceFits(WAND, belt), sourceFits({ ...WAND, itemClass: null }, belt)]).toEqual([true, false, false]);
+  });
+
+  it('puts a mod of the item\'s domain on it where a source of it fits, beside the ones that roll there', () => {
+    expect(goesOn(GLOVES, 'HandWrapsLife', MODS.HandWrapsLife!, [wraps])).toBe(true);
+    expect(goesOn(GLOVES, 'HandWrapsLife', MODS.HandWrapsLife!)).toBe(false);
+    // A source of another mod, and a mod of another domain.
+    expect(goesOn(GLOVES, 'BeltRecovery', MODS.BeltRecovery!, [wraps])).toBe(false);
+    expect(goesOn(GLOVES, 'Elsewhere', MODS.Elsewhere!, [{ ...wraps, mod: 'Elsewhere' }])).toBe(false);
+    // One that rolls there needs no source.
+    expect(goesOn(WAND, 'Mana1', mod(1, 1))).toBe(true);
+    expect(addableMods(GLOVES, MODS, [], { rarity: 'rare', sources: [wraps, belt] })).toEqual(['HandWrapsLife']);
+    expect(addableMods(PLAIN_GLOVES, MODS, [], { rarity: 'rare', sources: [wraps, belt] })).toEqual([]);
+  });
+
+  it('never rolls a mod only a source puts on the item: it has no weight there', () => {
+    const rollable = { HandWrapsLife: { ...MODS.HandWrapsLife!, rolls: [{ min: 1, max: 2 }] } };
+
+    expect(rollMods(GLOVES, rollable, [], { rarity: 'rare', sources: [wraps] }, () => 0)).toEqual([]);
+  });
+
+  it("gives an essence's mods as sources on the classes it goes on", () => {
+    expect(essenceSources({ A: { essenceItemClasses: ['Gloves', 'Boots'] }, B: { essenceItemClasses: [] }, C: {} })).toEqual([
+      { mod: 'A', itemClasses: ['Gloves', 'Boots'], source: 'essence' },
+    ]);
+  });
+
+  it('reports a source of a mod the data lacks, of no affix, or of no item class', () => {
+    const data = { ...MODS, Implicit: zero('Unique') };
+
+    expect(
+      checkModSources(data, [wraps, { ...belt, mod: 'Gone' }, { ...belt, mod: 'Implicit' }, { ...belt, mod: 'constructor' }, { ...wraps, itemClasses: [] }]),
+    ).toEqual([
+      { mod: 'Gone', problem: 'unknown-mod', source: 'trade listing' },
+      { mod: 'Implicit', problem: 'not-affix', source: 'trade listing' },
+      { mod: 'constructor', problem: 'unknown-mod', source: 'trade listing' },
+      { mod: 'HandWrapsLife', problem: 'no-item-class', source: 'Path of Building' },
+    ]);
   });
 });
 

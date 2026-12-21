@@ -30,7 +30,7 @@ function readPatch(): string {
 
 /**
  * A mod without the fields newer than the golden data, compared on their own: the lines with keyword links kept, the
- * tags, the shown ends of each roll, whether it is desecrated, the item classes of its essences.
+ * tags, the shown ends of each roll, whether it is desecrated, the item classes of its essences, the skills it grants.
  */
 function withoutNewer(mod: ModData[string]): object {
   const older: Partial<Omit<ModData[string], 'rolls'>> & { rolls?: object[] } = { ...mod };
@@ -39,6 +39,7 @@ function withoutNewer(mod: ModData[string]): object {
   delete older.tags;
   delete older.desecrated;
   delete older.essenceItemClasses;
+  delete older.grantedSkills;
   older.rolls = mod.rolls.map(({ stat, min, max }) => ({ stat, min, max }));
 
   return older;
@@ -133,6 +134,21 @@ describe.skipIf(!available())('mods 1:1 against the deployed golden', () => {
     // The line an essence's own tooltip shows is not put on an item.
     expect(built.EssenceDisplayAttributes1).not.toHaveProperty('essenceItemClasses');
     expect(built.IncreasedLife10).not.toHaveProperty('essenceItemClasses');
+  });
+
+  it('gives the mods of ModGrantedSkills the skills they grant, named as an item names them', () => {
+    const granting = Object.values(built).filter((mod) => mod.grantedSkills !== undefined);
+
+    // 161 rows on 1.0.0.5.3, each a mod of its own.
+    expect(granting.length).toBeGreaterThan(150);
+    expect(built.UniqueGrantsHeraldOfAsh1?.grantedSkills).toEqual([
+      { gem: 'UniqueSkillGemHeraldOfAsh', name: 'Herald of Ash', icon: 'Art/2DArt/SkillIcons/HeraldOfAshSkill.dds', maxLevel: 20 },
+    ]);
+    // The skill's name, not its gem's: the gem is "Requiem".
+    expect(built.UniqueGrantsRequiemSkill?.grantedSkills?.map((skill) => skill.name)).toEqual(['Compose Requiem']);
+    // Most write no line of their own: the "Grants Skill" line is all the game shows of them.
+    expect(built.UniqueGrantsHeraldOfAsh1?.stats).toEqual([]);
+    expect(built.IncreasedLife10).not.toHaveProperty('grantedSkills');
   });
 
   it('takes one off a value the description marks subtract_one, as Path of Building does', () => {

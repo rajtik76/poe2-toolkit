@@ -58,14 +58,16 @@ columns this extractor reads per table, so nothing else is decoded, and
 `GGPK_TABLES` the tables alone: see
 [Decoding the tables](../poe2-ggpk#decoding-the-tables).
 
-`extractMods(source)` resolves to a `ModBundle`. Mods carry no art, so unlike the
-item, gem and rune bundles it has no `icons`:
+`extractMods(source)` resolves to a `ModBundle`. The only art of a mod is the
+icon of a skill it grants, so `icons` holds those, decoded where the source
+decodes images (`createCdnSource`'s does):
 
 ```ts
 interface ModBundle {
   data: ModData;                  // mods keyed by Mods.Id
   descriptions: StatDescriptions; // the description blocks of every stat the mods roll
   ladders: ModLadders;            // the rungs of every tier ladder, for gameTier without every mod
+  icons?: ModIconsResult;         // the granted skills' icons, PNGs keyed by their DDS path with .png
 }
 ```
 
@@ -163,6 +165,14 @@ name. Each value is a `Mod`:
   (`EssenceLocalRuneAndSoulCoreEffect1` on `Gloves` and `Boots`); a mod with
   both also rolls naturally (an essence's outcome tiers, `Strength2`). 202
   mods on 1.0.0.5.3, 81 of them from an essence only.
+- **`grantedSkills`** are the skills the mod grants (`ModGrantedSkills`),
+  absent when it grants none: each skill's gem by gem-extractor's key, the name
+  an item's "Grants Skill" line shows (the active skill's, "Compose Requiem",
+  not its gem's "Requiem"), its icon and its levels, the same shape as
+  item-extractor's `grantedSkills` of a base (ggpk's `GemSkill`). Most are a
+  unique's mods (`UniqueGrantsHeraldOfAsh1`, `UniqueGrantsCastOnBlock1`), and
+  most of those write no line of their own: the "Grants Skill" line is all the
+  game shows of them. 161 mods on 1.0.0.5.3.
 - **`tags`** are the mod's tags as the game shows them beside it ("Life",
   "Elemental", "Fire", "Attack"): `Mods.ImplicitTags` named by
   `Tags.DisplayString`, in the table's order. A tag without a display string
@@ -227,7 +237,8 @@ console.log(desecrated.length, fromEssence.length);
 mods that can still go on an item that has `current`, by the game's rules: a
 prefix or a suffix with a slot of its kind left (`AFFIX_LIMITS`: none on a
 normal item, 1 + 1 on a magic one, 3 + 3 on a rare; `limits` sets others), not
-on it already, that `canRoll` on the item, shares no family with a mod it has
+on it already, that `canRoll` on the item (or a source puts there: see
+below), shares no family with a mod it has
 (`families`: flat life and the life hybrid never roll together) and is of a level within the item
 level. `spawnWeight(item, mod)` is the weight it rolls with there, the first of
 its spawn weights whose tag the item has: the game picks among the addable mods
@@ -259,6 +270,44 @@ const mods = read('./public/mods/mods.json');
 const rolled = rollMods(items['Withered Wand'], mods, [{ id: 'IncreasedMana1', values: [11] }], { rarity: 'rare', itemLevel: 82 });
 
 console.log(rolled[0], rolled.length); // { id: 'IncreasedMana1', values: [ 11 ] } 6: three prefixes, three suffixes
+```
+
+### Mods the spawn weights keep off an item: sources
+
+Some mods go on items their spawn weights keep them off, by a way the game's
+data does not hold: the affixes of Runeforged gloves (`HandWraps*`, spawn
+weight 0 everywhere), mods seen on items on trade. An app that knows them gives
+them as sources (`ModSource`: the mod, the item classes it goes on, the tags an
+item needs too where it names any, and how it is known), as it gives a unique's
+definition to item-core: the toolkit ships none. An essence's mods are sources
+the data does hold: `essenceSources(mods)` gives them from `essenceItemClasses`.
+
+`addableMods` takes them as `sources`: a mod of the item's domain that a source
+puts on the item (`sourceFits`: its class, and one of its tags) is addable
+beside those that roll there (`goesOn`). It has no weight there, so `rollMods`
+never rolls it: it is picked by hand. `checkModSources(mods, sources)` reports a
+source of a mod the data lacks (`unknown-mod`), of one that is no affix
+(`not-affix`) or of no item class (`no-item-class`), throwing nothing.
+item-core's `assembleItem` takes them as `data.modSources`.
+
+```ts
+import { readFileSync } from 'node:fs';
+import { addableMods, checkModSources, essenceSources } from '@poe2-toolkit/mod-extractor/rolls';
+import type { ModSource } from '@poe2-toolkit/mod-extractor/rolls';
+
+const read = (path: string) => JSON.parse(readFileSync(path, 'utf8'));
+const items = read('./public/items/items.json');
+const mods = read('./public/mods/mods.json');
+
+// The app's own: Runeforged gloves take HandWraps affixes, which no table links to them.
+const runeforged: ModSource = { mod: 'HandWrapsIncreasedLife1', itemClasses: ['Gloves'], tags: ['runeforged'], source: 'Path of Building' };
+const sources = [...essenceSources(mods), runeforged];
+
+console.log(checkModSources(mods, sources)); // []
+
+const gloves = addableMods(items['Runeforged Stocky Mitts'], mods, [], { rarity: 'rare', itemLevel: 82, sources });
+
+console.log(gloves.includes('HandWrapsIncreasedLife1'), gloves.includes('EssenceLocalRuneAndSoulCoreEffect1')); // true true
 ```
 
 ### The tier the game shows
@@ -344,7 +393,8 @@ poe2-mod-extract \
 ```
 
 All four flags are required. It writes `mods.json`, `stat-descriptions.json`
-(the bundle's `descriptions`) and `mod-ladders.json` (its `ladders`).
+(the bundle's `descriptions`), `mod-ladders.json` (its `ladders`) and `icons/`
+(the icons of the skills the mods grant).
 
 `--patch latest` asks the patch server for the version it serves now, the
 only one the CDN still has; `--tables` must be decoded from that same patch,
@@ -387,7 +437,12 @@ they join is mapped in
 - **`descriptions`** are the blocks of the same description file that render the
   stats any mod rolls, picked with `pickStatDescriptions`, so a consumer renders
   a mod at its rolled values without the whole file.
-- Mods carry no icons, so there is nothing to decode; the bundle is data only.
+- **Granted skills** are read from `ModGrantedSkills` (`Mod`, `Skill`): each
+  `SkillGems` row is named by ggpk's `gemSkills`, which item-extractor reads a
+  base's skills with too (`BaseItemTypes.Id`, the first `GemEffects` row to its
+  `GrantedEffects.ActiveSkill`, `ActiveSkills.DisplayedName` and
+  `Icon_DDSFile`, the levels from `ItemExperiencePerLevel`). Their icons are
+  decoded with `buildModIcons`, the bundle's only art.
 
 ## Attributions and legal
 

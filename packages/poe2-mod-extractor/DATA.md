@@ -32,6 +32,8 @@ flowchart LR
     essence["<b>EssenceMods</b><br/>what an essence gives, 180 rows"]
     category["<b>EssenceTargetItemCategories</b><br/>the item classes it targets"]
     classes["<b>ItemClasses</b><br/>item class ids"]
+    granted["<b>ModGrantedSkills</b><br/>the skill a mod grants, 161 rows"]
+    gems["<b>SkillGems</b> to <b>ActiveSkills</b><br/>the skill's gem, name, icon"]
 
     mods -- "Stat1..Stat6" --> stats
     stats --> text
@@ -40,11 +42,14 @@ flowchart LR
     essence -- "Mod, OutcomeMods" --> mods
     essence -- "TargetItemCategory" --> category
     category -- "ItemClasses" --> classes
+    granted -- "Mod" --> mods
+    granted -- "Skill" --> gems
 ```
 
 Everything a mod is lives in one table, `Mods`. The other tables only name what
 its row indexes point at, except `EssenceMods`, which points at the mods an
-essence gives. Foreign keys between tables are row indexes, not ids:
+essence gives, and `ModGrantedSkills`, which points at the mods that grant a
+skill. Foreign keys between tables are row indexes, not ids:
 `Mods.ModType = 268` means row 268 of `ModType`, and `_index` in the decoded
 JSON is that row number.
 
@@ -60,6 +65,8 @@ JSON is that row number.
 | `EssenceMods` | table, 180 rows (1.0.0.5.3) | the mods an essence gives, by target category (`Mod.essenceItemClasses`) |
 | `EssenceTargetItemCategories` | table | the item classes of each target category |
 | `ItemClasses` | table | item class ids (`ItemClasses.Id`) |
+| `ModGrantedSkills` | table, 161 rows (1.0.0.5.3) | the skill gem a mod grants (`Mod.grantedSkills`) |
+| `SkillGems`, `GemEffects`, `GrantedEffects`, `ActiveSkills`, `ItemExperiencePerLevel`, `BaseItemTypes` | tables | the granted skill's gem key, name, icon and levels, read by ggpk's `gemSkills` |
 | `data/statdescriptions/stat_descriptions.csd` | text | stat id + value to an English line |
 
 Tables are `Data/Balance/<Name>.datc64`. Only the base stat description file is
@@ -160,6 +167,36 @@ of them with a `DisplayMod` and no `Mod`; 202 mods get classes, 81 of them
 with no positive spawn weight (only an essence gives them,
 `EssenceLocalRuneAndSoulCoreEffect1` on `Gloves` and `Boots`). The others
 also roll naturally: an essence's outcome tiers (`Strength2`).
+
+## Granted skills
+
+`ModGrantedSkills` links a mod to the skill gem it grants, one row each:
+
+| Column | Meaning |
+|---|---|
+| `Mod` | `Mods` row that grants the skill |
+| `Skill` | `SkillGems` row of the skill |
+
+A `SkillGems` row is named as an item's "Grants Skill" line names it, the same
+join item-extractor reads a base's skills through (ggpk's `gemSkills`):
+`BaseItemType` to `BaseItemTypes.Id`, whose last `/` segment is gem-extractor's
+key; the first of `GemEffects` to its `GrantedEffect`, to
+`GrantedEffects.ActiveSkill`, to `ActiveSkills.DisplayedName` (the name, which
+is not always the gem's: `SkillGemCrossbowRequiem` is the gem "Requiem" and the
+skill "Compose Requiem") and `Icon_DDSFile`; the gem's levels are the
+`ItemExperiencePerLevel` rows of its `ItemExperienceType`.
+
+On 1.0.0.5.3: 161 rows, each a mod of its own. 131 are unique mods of the
+`Item` domain, 6 desecrated prefixes, 24 `Sentinel` suffixes. Most unique ones
+write no line: their only stat is `dummy_stat_display_nothing`, or they have
+none (`UniqueGrantsHeraldOfAsh1`, `UniqueGrantsCastOnBlock1`), so the "Grants
+Skill" line is all the game shows of them. A few have a line of their own
+beside it (`UniqueMoltenShowerSkill1`: "Hits with this Weapon have 5% chance to
+Trigger Molten Shower per 25 Strength").
+
+Not every skill a unique grants is here: Grasp of Undeath's Mana Drain and
+Shattered Moon's Arohongui's Bloodmoon are linked to no mod in any table, so an
+app's definition names them (item-core's `UniqueModLine.skill`).
 
 ## Domain and GenerationType
 

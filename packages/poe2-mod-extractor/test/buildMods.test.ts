@@ -6,7 +6,8 @@ import { describe, expect, it } from 'vitest';
 
 
 import { buildModDescriptions, buildMods } from '../src/buildMods';
-import { extractMods, modLadders } from '../src/index';
+import { buildModIcons, extractMods, modLadders } from '../src/index';
+import type { ModData } from '../src/index';
 
 /** A stat-description file the engine can parse. */
 const CSD = [
@@ -78,6 +79,28 @@ const TABLES: Record<string, TableRow[]> = {
     { TargetItemCategory: 7, Mod: 14 },
     { TargetItemCategory: 0, Mod: null },
   ],
+  // Row 11 (Desecrated) grants two skills, one with an icon a decoder lacks; a row without a mod or a skill, or with a gem
+  // that names no skill, grants none.
+  ModGrantedSkills: [
+    { Mod: 11, Skill: 0 },
+    { Mod: 11, Skill: 1 },
+    { Mod: null, Skill: 0 },
+    { Mod: 13, Skill: null },
+    { Mod: 13, Skill: 2 },
+  ],
+  SkillGems: [
+    { BaseItemType: 0, GemEffects: [0], ItemExperienceType: 1 },
+    { BaseItemType: 1, GemEffects: [1], ItemExperienceType: 1 },
+    { BaseItemType: null, GemEffects: [0] },
+  ],
+  BaseItemTypes: [{ Id: 'Metadata/Items/Gems/UniqueSkillGemHeraldOfAsh' }, { Id: 'Metadata/Items/Gems/SkillGemCastOnBlock' }],
+  GemEffects: [{ GrantedEffect: 0 }, { GrantedEffect: 1 }],
+  GrantedEffects: [{ ActiveSkill: 0 }, { ActiveSkill: 1 }],
+  ActiveSkills: [
+    { DisplayedName: 'Herald of Ash', Icon_DDSFile: 'Art/2DArt/SkillIcons/HeraldOfAshSkill.dds' },
+    { DisplayedName: 'Cast on Block', Icon_DDSFile: 'Art/2DArt/SkillIcons/Missing.dds' },
+  ],
+  ItemExperiencePerLevel: [{ ItemExperienceType: 1 }, { ItemExperienceType: 1 }],
   Mods: [
     // Same group as StrengthTier2 -> tier ladder. Invalid family index 9 is dropped.
     {
@@ -353,6 +376,17 @@ describe('buildMods', () => {
     expect(mods.StrengthTier1).not.toHaveProperty('essenceItemClasses');
   });
 
+  it('gives a mod the skills it grants, as an item names them, in the table order', async () => {
+    const mods = await buildMods(fakeSource());
+
+    expect(mods.Desecrated?.grantedSkills).toEqual([
+      { gem: 'UniqueSkillGemHeraldOfAsh', name: 'Herald of Ash', icon: 'Art/2DArt/SkillIcons/HeraldOfAshSkill.dds', maxLevel: 2 },
+      { gem: 'SkillGemCastOnBlock', name: 'Cast on Block', icon: 'Art/2DArt/SkillIcons/Missing.dds', maxLevel: 2 },
+    ]);
+    // Row 13 (NoName) is named only by rows that grant nothing to show.
+    expect(Object.entries(mods).filter(([, mod]) => mod.grantedSkills !== undefined).map(([id]) => id)).toEqual(['Desecrated']);
+  });
+
   it('throws when the stat-description file is absent', async () => {
     await expect(buildMods(fakeSource(null))).rejects.toThrow('stat descriptions not found');
   });
@@ -393,5 +427,39 @@ describe('extractMods', () => {
     expect(Object.keys(data)).toContain('StrengthTier1');
     expect(descriptions.stats).toHaveProperty('add_str');
     expect(ladders).toEqual(modLadders(data));
+  });
+
+  it('has no icons from a source that decodes no images', async () => {
+    expect(await extractMods(fakeSource())).not.toHaveProperty('icons');
+  });
+
+  it("decodes the icons of the mods' granted skills from a source that decodes images", async () => {
+    const asked: string[] = [];
+    const source = {
+      ...fakeSource(),
+      dds: (path: string) => {
+        asked.push(path);
+
+        return Promise.resolve(path.endsWith('Missing.dds') ? null : { width: 1, height: 1, rgba: new Uint8Array([1, 2, 3, 4]) });
+      },
+    };
+    const { icons } = await extractMods(source);
+
+    expect(asked.sort()).toEqual(['Art/2DArt/SkillIcons/HeraldOfAshSkill.dds', 'Art/2DArt/SkillIcons/Missing.dds']);
+    expect(Object.keys(icons!.icons)).toEqual(['Art/2DArt/SkillIcons/HeraldOfAshSkill.png']);
+    expect(icons!.report).toEqual({ packed: 1, missing: 1 });
+  });
+});
+
+describe('buildModIcons', () => {
+  it('decodes only DDS icons', async () => {
+    const asked: string[] = [];
+    const data = {
+      A: { grantedSkills: [{ gem: 'A', name: 'A', icon: 'Art/A.png', maxLevel: 1 }, { gem: 'B', name: 'B', icon: null, maxLevel: 1 }] },
+      B: {},
+    } as unknown as ModData;
+
+    await buildModIcons({ dds: (path) => (asked.push(path), Promise.resolve(null)) }, data);
+    expect(asked).toEqual([]);
   });
 });

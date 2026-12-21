@@ -3,12 +3,19 @@
  * A test keeps the list in step with the code.
  */
 export const GGPK_TABLES = [
+  'ActiveSkills',
+  'BaseItemTypes',
   'EssenceMods',
   'EssenceTargetItemCategories',
   'ItemClasses',
+  'GemEffects',
+  'GrantedEffects',
+  'ItemExperiencePerLevel',
   'ModFamily',
+  'ModGrantedSkills',
   'Mods',
   'ModType',
+  'SkillGems',
   'Stats',
   'Tags',
 ] as const;
@@ -19,10 +26,18 @@ export const GGPK_TABLES = [
  * step with the list above and the code.
  */
 export const GGPK_COLUMNS: readonly { name: string; columns: readonly string[] }[] = [
+  // ActiveSkills, BaseItemTypes, GemEffects, GrantedEffects, ItemExperiencePerLevel and SkillGems are what ggpk's
+  // `gemSkills` reads for a mod's granted skills (its `GEM_SKILL_COLUMNS`).
+  { name: 'ActiveSkills', columns: ['DisplayedName', 'Icon_DDSFile'] },
+  { name: 'BaseItemTypes', columns: ['Id'] },
   { name: 'EssenceMods', columns: ['TargetItemCategory', 'Mod', 'OutcomeMods'] },
   { name: 'EssenceTargetItemCategories', columns: ['ItemClasses'] },
+  { name: 'GemEffects', columns: ['GrantedEffect'] },
+  { name: 'GrantedEffects', columns: ['ActiveSkill'] },
   { name: 'ItemClasses', columns: ['Id'] },
+  { name: 'ItemExperiencePerLevel', columns: ['ItemExperienceType'] },
   { name: 'ModFamily', columns: ['Id'] },
+  { name: 'ModGrantedSkills', columns: ['Mod', 'Skill'] },
   {
     name: 'Mods',
     columns: [
@@ -51,6 +66,7 @@ export const GGPK_COLUMNS: readonly { name: string; columns: readonly string[] }
     ],
   },
   { name: 'ModType', columns: ['Name'] },
+  { name: 'SkillGems', columns: ['BaseItemType', 'GemEffects', 'ItemExperienceType'] },
   { name: 'Stats', columns: ['Id'] },
   { name: 'Tags', columns: ['Id', 'DisplayString'] },
 ];

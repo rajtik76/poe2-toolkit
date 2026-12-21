@@ -4,8 +4,8 @@
  * `spawnWeights` use the `Tags.Id` vocabulary of `item-extractor`'s item `tags`, so the datasets join on tags.
  */
 
-import { buildStatIndex, pickStatDescriptions, renderRange, shownRange } from '@poe2-toolkit/ggpk';
-import type { GgpkSource, StatDescriptions, StatIndex } from '@poe2-toolkit/ggpk';
+import { buildStatIndex, gemSkills, pickStatDescriptions, renderRange, shownRange } from '@poe2-toolkit/ggpk';
+import type { GemSkill, GgpkSource, StatDescriptions, StatIndex } from '@poe2-toolkit/ggpk';
 
 export interface ModRoll {
   stat: string;
@@ -73,6 +73,12 @@ export interface Mod {
    * comes only from an essence; one with both also rolls naturally (an essence's outcome tiers).
    */
   essenceItemClasses?: string[];
+  /**
+   * The skills the mod grants (`ModGrantedSkills`), each as an item's tooltip names it on a "Grants Skill" line: its gem
+   * by gem-extractor's key, its name, icon and levels (ggpk's `GemSkill`). A unique's mod among them (Herald of Ash,
+   * Cast on Block), most of which write no line of their own. Absent when the mod grants none.
+   */
+  grantedSkills?: GemSkill[];
 }
 
 export type ModData = Record<string, Mod>;
@@ -137,6 +143,8 @@ interface ItemClassRow { Id?: string }
 /** `TargetItemCategory` indexes `EssenceTargetItemCategories`; `Mod` and `OutcomeMods` index `Mods`. */
 interface EssenceModRow { TargetItemCategory?: number | null; Mod?: number | null; OutcomeMods?: number[] }
 interface EssenceTargetItemCategoryRow { ItemClasses?: number[] }
+/** `Mod` indexes `Mods`, `Skill` `SkillGems`. */
+interface ModGrantedSkillRow { Mod?: number | null; Skill?: number | null }
 
 function enumName(table: readonly (string | null)[], value: number | null | undefined): string {
   if (value == null) {
@@ -262,6 +270,23 @@ function readEssenceItemClasses(
   return new Map([...classesByMod].map(([mod, set]) => [mod, [...set]]));
 }
 
+/** The skills each mod grants, by mod row, in the table's order; a gem without a skill to show is left out. */
+async function readGrantedSkills(source: GgpkSource): Promise<Map<number, GemSkill[]>> {
+  const rows = (await source.table('ModGrantedSkills')) as ModGrantedSkillRow[];
+  const skillOf = await gemSkills(source);
+  const skills = new Map<number, GemSkill[]>();
+
+  for (const { Mod, Skill } of rows) {
+    const skill = Skill == null ? null : skillOf(Skill);
+
+    if (Mod != null && skill !== null) {
+      skills.set(Mod, [...(skills.get(Mod) ?? []), skill]);
+    }
+  }
+
+  return skills;
+}
+
 function readSpawnWeights(mod: ModRow, Tags: TagRow[]): ModSpawnWeight[] {
   const tags = mod.SpawnWeight_Tags ?? [];
   const values = mod.SpawnWeight_Values ?? [];
@@ -324,6 +349,7 @@ export async function buildMods(source: GgpkSource): Promise<ModData> {
     (await source.table('EssenceTargetItemCategories')) as EssenceTargetItemCategoryRow[],
     (await source.table('ItemClasses')) as ItemClassRow[],
   );
+  const grantedSkills = await readGrantedSkills(source);
 
   const statIndex = await statIndexOfSource(source);
   const tierById = computeTiers(Mods);
@@ -340,6 +366,7 @@ export async function buildMods(source: GgpkSource): Promise<ModData> {
     const rolls = readRolls(mod, Stats);
     const group = mod.ModType != null ? ModType[mod.ModType]?.Name ?? null : null;
     const essence = essenceItemClasses.get(row);
+    const granted = grantedSkills.get(row);
 
     mods[id] = {
       name: mod.Name && mod.Name !== '' ? mod.Name : null,
@@ -359,6 +386,7 @@ export async function buildMods(source: GgpkSource): Promise<ModData> {
       tags: readTags(mod, Tags),
       desecrated: mod.Domain === DESECRATED_DOMAIN,
       ...(essence !== undefined && { essenceItemClasses: essence }),
+      ...(granted !== undefined && { grantedSkills: granted }),
     };
   }
 

@@ -7,6 +7,8 @@
 export interface RollItem {
   modDomain: string | null;
   tags: readonly string[];
+  /** Its item class (`ItemClasses.Id`): what a {@link ModSource} names. */
+  itemClass?: string | null;
 }
 
 /** What {@link canRoll} and {@link gameTier} read of a mod: this package's `Mod` fits. */
@@ -40,6 +42,91 @@ function spawnsOn(item: Pick<RollItem, 'tags'>, mod: RollMod): boolean {
  */
 export function canRoll(item: RollItem, mod: RollMod): boolean {
   return mod.domain === item.modDomain && spawnsOn(item, mod);
+}
+
+/**
+ * A way a mod goes on items its spawn weights keep it off, which the game's data does not hold and an app supplies: the
+ * affix pool of Runeforged gloves (`HandWraps*`, spawn weight 0 everywhere), a mod seen on items on trade. Or an
+ * essence's, which the data does hold ({@link essenceSources}). The toolkit ships none: as a unique's definition, it is
+ * the app's.
+ */
+export interface ModSource {
+  /** mod-extractor's id of the mod. */
+  mod: string;
+  /** The item classes it goes on (`ItemClasses.Id`, item-extractor's `itemClass`): "Gloves". */
+  itemClasses: readonly string[];
+  /** Only on an item that has one of these tags too (Runeforged gloves: `runeforged`); on any item of the classes without. */
+  tags?: readonly string[];
+  /** How it is known, for the reader: "essence", "trade listing", "Path of Building". */
+  source: string;
+}
+
+/** Whether a source puts its mod on an item: the item's class is one of its classes, and it has one of its tags if it names any. */
+export function sourceFits(item: Pick<RollItem, 'tags' | 'itemClass'>, source: ModSource): boolean {
+  return (
+    item.itemClass != null &&
+    source.itemClasses.includes(item.itemClass) &&
+    (source.tags === undefined || source.tags.some((tag) => item.tags.includes(tag)))
+  );
+}
+
+/**
+ * Whether a mod goes on an item: it rolls there ({@link canRoll}), or a source of it puts it there ({@link sourceFits})
+ * and it is of the item's domain.
+ */
+export function goesOn(item: RollItem, id: string, mod: RollMod, sources: readonly ModSource[] = []): boolean {
+  return canRoll(item, mod) || (mod.domain === item.modDomain && sources.some((source) => source.mod === id && sourceFits(item, source)));
+}
+
+/** What {@link essenceSources} reads of a mod: this package's `Mod` fits. */
+export interface EssenceMod {
+  essenceItemClasses?: readonly string[];
+}
+
+/**
+ * The essences' sources of the mods: each mod an essence puts on items (`essenceItemClasses`) on the item classes it
+ * goes on, `source` "essence". For {@link addableMods}'s `sources` beside an app's own; the game's data holds these.
+ */
+export function essenceSources(mods: Readonly<Record<string, EssenceMod>>): ModSource[] {
+  return Object.entries(mods).flatMap(([mod, { essenceItemClasses }]) =>
+    essenceItemClasses === undefined || essenceItemClasses.length === 0 ? [] : [{ mod, itemClasses: essenceItemClasses, source: 'essence' }],
+  );
+}
+
+/** Why a source does not fit the data. */
+export type ModSourceProblem =
+  /** mod-extractor's data has no mod of that id. */
+  | 'unknown-mod'
+  /** The mod is not a prefix or a suffix: no item takes it as an affix. */
+  | 'not-affix'
+  /** It names no item class. */
+  | 'no-item-class';
+
+/** A problem of a source: the mod it names, what, and the source it is in. */
+export interface ModSourceIssue {
+  mod: string;
+  problem: ModSourceProblem;
+  source: string;
+}
+
+/**
+ * What does not fit the data in the sources an app supplies, each problem reported, none thrown: a mod the data does
+ * not have, one that is no prefix or suffix, a source of no item class. Empty when every source fits.
+ */
+export function checkModSources(mods: Readonly<Record<string, Pick<RollMod, 'generationType'>>>, sources: readonly ModSource[]): ModSourceIssue[] {
+  return sources.flatMap(({ mod, itemClasses, source }): ModSourceIssue[] => {
+    const known = Object.hasOwn(mods, mod) ? mods[mod]! : undefined;
+    const problem: ModSourceProblem | null =
+      known === undefined
+        ? 'unknown-mod'
+        : known.generationType !== 'Prefix' && known.generationType !== 'Suffix'
+          ? 'not-affix'
+          : itemClasses.length === 0
+            ? 'no-item-class'
+            : null;
+
+    return problem === null ? [] : [{ mod, problem, source }];
+  });
 }
 
 /** The ids of each `group, domain, generationType`, kept per mod data. */
@@ -129,6 +216,11 @@ export interface AddableOptions {
   itemLevel?: number;
   /** The most prefixes and suffixes, in place of {@link AFFIX_LIMITS} for the rarity. */
   limits?: { prefixes: number; suffixes: number };
+  /**
+   * The ways mods go on items their spawn weights keep them off ({@link ModSource}): an app's, an essence's
+   * ({@link essenceSources}). Such a mod has no weight there, so {@link rollMods} never rolls it.
+   */
+  sources?: readonly ModSource[];
 }
 
 const AFFIX_TYPES = { Prefix: 'prefixes', Suffix: 'suffixes' } as const;
@@ -136,14 +228,15 @@ const AFFIX_TYPES = { Prefix: 'prefixes', Suffix: 'suffixes' } as const;
 /**
  * The ids of the mods that can still go on an item that has `current`, by the game's rules: a prefix or a suffix with
  * a slot of its kind left (1 + 1 on a magic item, 3 + 3 on a rare), not on it already, that rolls on the item
- * ({@link canRoll}), shares no family with a mod it has (flat life and the life hybrid never roll together) and is of a level within the item
- * level. In the order of `mods`. An id of `current` the data does not have takes no slot and no family.
+ * ({@link canRoll}) or a source of `sources` puts there ({@link goesOn}), shares no family with a mod it has (flat life
+ * and the life hybrid never roll together) and is of a level within the item level. In the order of `mods`. An id of
+ * `current` the data does not have takes no slot and no family.
  */
 export function addableMods(
   item: RollItem,
   mods: Readonly<Record<string, AffixMod>>,
   current: readonly string[],
-  { rarity, itemLevel = Infinity, limits = AFFIX_LIMITS[rarity] }: AddableOptions,
+  { rarity, itemLevel = Infinity, limits = AFFIX_LIMITS[rarity], sources = [] }: AddableOptions,
 ): string[] {
   const have = current.flatMap((id) => (Object.hasOwn(mods, id) ? [mods[id]!] : []));
   const on = new Set(current);
@@ -159,7 +252,7 @@ export function addableMods(
         (mod.generationType === 'Prefix' || mod.generationType === 'Suffix') &&
         open[mod.generationType] &&
         mod.level <= itemLevel &&
-        canRoll(item, mod) &&
+        goesOn(item, id, mod, sources) &&
         !mod.families.some((family) => taken.has(family)),
     )
     .map(([id]) => id);

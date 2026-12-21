@@ -4,6 +4,32 @@ All notable changes to `@poe2-toolkit/mod-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `Mod.grantedSkills` (#79): the skills a mod grants, from the new table
+  `ModGrantedSkills` (`Mod`, `Skill`), each as an item's "Grants Skill" line
+  names it: its gem by gem-extractor's key, the active skill's name, its icon
+  and its levels (ggpk's `GemSkill`, the shape of item-extractor's
+  `grantedSkills`). Absent when the mod grants none; 161 mods on 1.0.0.5.3,
+  most of them a unique's that write no line of their own (Herald of Ash, Cast
+  on Block). Reads `SkillGems`, `GemEffects`, `GrantedEffects`, `ActiveSkills`,
+  `ItemExperiencePerLevel` and `BaseItemTypes` through ggpk's `gemSkills`
+  (`GGPK_TABLES`, `GGPK_COLUMNS`). Needs `@poe2-toolkit/ggpk` 1.15.
+- Sources (#12): `ModSource`, a way a mod goes on items its spawn weights
+  keep it off that the game's data does not hold (Runeforged gloves'
+  `HandWraps*` affixes, mods seen on trade), as an app supplies it: the mod,
+  the item classes, the tags an item needs too, how it is known. The toolkit
+  ships none. `essenceSources(mods)` gives an essence's mods as sources, from
+  `essenceItemClasses`. `addableMods` takes them as `sources` (`goesOn`,
+  `sourceFits`); `rollMods` never rolls such a mod, which has no weight there.
+  `checkModSources` reports a source that does not fit the data.
+  `RollItem.itemClass` (item-extractor's `itemClass`), optional.
+- `ModBundle.icons` and `buildModIcons`: the icons of the skills the mods grant,
+  where the source decodes images (`createCdnSource`'s does). The CLI writes
+  them to `icons/`.
+
 ## [1.7.0] - 2026-12-20
 
 ### Added
