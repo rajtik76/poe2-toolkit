@@ -9,7 +9,9 @@ A **Path of Exile 2 item as a player has it**: its base, rarity, quality, mods,
 sockets with the augments in them (runes, soul cores, idols) and jewel sockets
 with the jewels in them (Tabula Rasa's six). And which augment or jewel goes in
 which item, by the game's data, not by a hand list.
-Framework-agnostic, no dependencies, no DOM.
+Framework-agnostic, no DOM. Its one dependency is
+[`@poe2-toolkit/mod-extractor`](../poe2-mod-extractor)'s `rolls`, the game's
+rules of mods (pure code, no file read), which `assembleItem` checks mods by.
 
 **Code only.** This package contains no game data. The bases come from
 [`@poe2-toolkit/item-extractor`](../poe2-item-extractor), the augments from
@@ -170,6 +172,88 @@ sockets, by socket, each where `socketProblem` lets it in and the rest left
 empty: for an item read back from a link or a store, which may name an
 augment that does not go there. `withQuality(data, item, quality)` keeps the
 quality to `qualityLimit`.
+
+## An item from its parts
+
+`assembleItem(data, parts)` puts an item together from the parts an app stores
+(`ItemParts`: a base or a unique with its picks, the rarity, item level,
+quality, flags, mods, an augment per socket, a jewel per jewel socket), each
+part checked by the game's rules. It gives an item the game can have, the same
+for the paper doll and the tooltip, or throws `ItemPartsError` with every
+problem of the parts (`problems`, each an `ItemProblem`): it never gives an
+item the game cannot have, and never leaves a part out.
+
+```ts
+import { readFileSync } from 'node:fs';
+import { assembleItem, ItemPartsError } from '@poe2-toolkit/item-core';
+
+const read = (path: string) => JSON.parse(readFileSync(path, 'utf8'));
+const data = { items: read('./public/items/items.json'), augments: read('./public/runes/runes.json'), mods: read('./public/mods/mods.json') };
+
+// A magic body armour with a prefix and a rune.
+const armour = assembleItem(data, { base: 'Vaal Cuirass', rarity: 'magic', itemLevel: 80, explicits: [{ id: 'IncreasedLife1', values: [15] }], sockets: ['Iron Rune', null] });
+
+console.log(armour.explicits, armour.sockets); // [ { id: 'IncreasedLife1', values: [ 15 ] } ] [ 'Iron Rune', null ]
+
+// Given a second prefix and a rune its slot does not take: no item the game can have.
+try {
+  assembleItem(data, {
+    base: 'Vaal Cuirass',
+    rarity: 'magic',
+    explicits: [
+      { id: 'IncreasedLife1', values: [15] },
+      { id: 'LocalIncreasedPhysicalDamageReductionRatingPercent1', values: [20] },
+    ],
+    sockets: ['Iron Rune', 'Passion of Aldur'],
+  });
+} catch (error) {
+  console.log((error as ItemPartsError).problems);
+  // [ { part: 'explicit', index: 1, id: 'LocalIncreasedPhysicalDamageReductionRatingPercent1', problem: 'limit' },
+  //   { part: 'socket', index: 1, id: 'Passion of Aldur', problem: 'slot' } ]
+}
+```
+
+Every part is read before it throws, so `problems` names them all, in order:
+
+- **A unique** (`unique`) comes from its definition (`data.uniques`) at its
+  `picks` (`pick` for an option it does not offer); a definition that does not
+  fit the data is a `definition` problem. Its mods are its definition's, at the
+  values given (the top of the line's range where none is), each one of its
+  lines (`not-in-definition`) within its range; a `base` other than its
+  definition's is `unique-base`, a rarity other than `unique` `not-on-base`.
+- **A base** takes the rarity given, else the one its explicits fit (none
+  normal, a prefix and a suffix at most magic, else rare); one the base does
+  not have (a rare flask) is `not-on-base`. Its implicits are the base's own
+  (`not-implicit`) within their rolls. Its explicits go on in order, each after
+  those before it, by mod-extractor's rules: a prefix or a suffix
+  (`not-affix`), not there already (`duplicate`), in the base's mods domain and
+  spawn weights (`not-on-base`), of a level within `itemLevel` (`item-level`),
+  sharing no family (`family`), with a slot of its kind left at the rarity
+  (`limit`: 1 + 1 magic, 3 + 3 rare, none normal), as many values as rolls
+  (`values`), each within its roll (`range`).
+- **A sanctified item** (`sanctified`) has each mod's values as far as 78% to
+  122% of its roll (rounded out, a negative roll's either way): the game's own
+  rule, its `Sanctified` keyword: "multiply the values of an items modifiers by
+  a random value ranging from 78% to 122% for each modifier".
+- **Item level** 1 to 100 (`itemLevel`, `range`); **quality** within
+  `qualityLimit` (`limit`); `corrupted` and `sanctified` as given, `exceptional`
+  where the base can be one (`not-on-base`); `socketsDestroyedBy` an augment of
+  the data (`unknown`) that makes jewel sockets on the base (`not-on-base`).
+- **Sockets**: as many as `sockets` gives (none given: as many as the item may
+  have, all empty), within `socketLimit` (`limit`), each augment where
+  `socketProblem` lets it in (its problem).
+- **Jewels**: one per jewel socket the item has (`no-socket` past them), each
+  put together by `assembleItem` itself (`jewel`, with its own `problems`) and
+  checked by `jewelProblem`.
+
+An unknown base, unique or mod is `unknown`. Values are raw, as `ItemMod` holds
+them. The data is `{ items, augments, mods, uniques? }` (`AssembleData`); a mod
+needs mod-extractor's `domain`, `generationType`, `families`, `level`,
+`spawnWeights` and `rolls`, a base its `modDomain`, `tags` and `rarities`
+(item-extractor's).
+
+`withAugments` and `withJewels` keep an item valid without a word on what they
+leave out; `assembleItem` takes nothing out and says what does not fit.
 
 ## Jewel sockets
 

@@ -37,6 +37,12 @@ export interface CoreBase {
   rarity?: string;
   /** A unique's art variants (item-extractor's `variants`), which an option of its definition picks by index. */
   variants?: readonly unknown[] | null;
+  /** The mods' domain it rolls in (item-extractor's `modDomain`): an explicit of another does not go on it. */
+  modDomain?: string | null;
+  /** Its tags, which a mod's spawn weights read (item-extractor's `tags`). */
+  tags?: readonly string[];
+  /** The rarities it can have (item-extractor's `rarities`): no rare flask. */
+  rarities?: readonly string[] | null;
 }
 
 /** A mod as mod-extractor gives it under its id: the stat of each roll, in order, and its range. */
@@ -153,6 +159,8 @@ export interface ItemInstance {
   /** A unique's name, for a unique on that base. */
   unique?: string;
   rarity: ItemRarity;
+  /** The item level: no mod of a higher level is on it. */
+  itemLevel?: number;
   quality?: number;
   corrupted?: boolean;
   sanctified?: boolean;

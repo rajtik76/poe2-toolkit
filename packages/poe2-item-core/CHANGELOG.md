@@ -8,6 +8,19 @@ follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `assembleItem(data, parts)` (#77): an item put together from the parts an
+  app stores (`ItemParts`), each part checked by the game's rules (a unique
+  from its definition at its picks; a base's rarity, implicits and explicits by
+  mod-extractor's rules of mods; quality, flags, sockets and jewels, each jewel
+  put together the same way): the item the game can have, or `ItemPartsError`
+  with every problem of the parts (`ItemProblem`). Types `AssembleData`,
+  `AssembleMod`, `ItemPart`, `ItemPartProblem`. A sanctified item's values may
+  be 78% to 122% of each mod's roll, as the game's `Sanctified` keyword says.
+- `ItemInstance.itemLevel`; `CoreBase.modDomain`, `tags` and `rarities`, all
+  optional.
+- Depends on `@poe2-toolkit/mod-extractor` for its `rolls` (the rules of mods),
+  in place of no dependency.
+
 - Jewel sockets (#73): `ItemInstance.jewels`, each empty or holding a jewel
   (itself an item), beside the augment sockets. `jewelSocketLimit` counts a
   unique's own (its definition's `jewelSockets`: Tabula Rasa's six) and those

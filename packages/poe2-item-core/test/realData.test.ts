@@ -15,6 +15,7 @@ import { itemInstanceInput, itemProperties } from '@poe2-toolkit/tooltip-core';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import {
+  assembleItem,
   augmentSlots,
   checkUniqueDefinitions,
   jewelProblem,
@@ -192,5 +193,24 @@ describe.skipIf(!available())('item-core on the real data', () => {
       base: 'Emerald',
       explicits: [{ id: 'UniqueMaximumSpiritPerStackableJewel1', values: [2, 1] }],
     });
+  });
+
+  it("puts Atziri's Splendour and a Tabula Rasa together from their parts, and throws for what the game does not let in", () => {
+    const parts = { unique: "Atziri's Splendour", picks: { defence: 'energyShield' }, sockets: ['Soul Core of Tacati', null], quality: 20 };
+
+    expect(assembleItem(data, parts)).toMatchObject({ base: 'Sacrificial Regalia', quality: 20, sockets: ['Soul Core of Tacati', null] });
+    expect(() => assembleItem(data, { ...parts, sockets: ['Soul Core of Tacati', 'Iron Rune'] })).toThrow('socket 1 Iron Rune only');
+
+    const jewels = [{ base: 'Ruby', rarity: 'magic' as const }];
+
+    expect(assembleItem(data, { unique: 'Tabula Rasa', jewels }).jewels).toEqual([{ base: 'Ruby', rarity: 'magic', sockets: [] }, null, null, null, null, null]);
+    expect(() => assembleItem(data, { unique: 'Tabula Rasa', jewels: [...jewels, { unique: 'Grand Spectrum', picks: { jewel: 'sapphire' } }] })).toThrow('jewel 1 unique');
+  });
+
+  it("takes a sanctified item's values as the game's keyword says: 78% to 122% of each mod's roll", () => {
+    const keywords = JSON.parse(readFileSync(join(TABLES_DIR, 'KeywordPopups.json'), 'utf8')) as { Id?: string; Definition?: string }[];
+
+    // The rule item-core keeps: a new patch that changes it fails here.
+    expect(keywords.find(({ Id }) => Id === 'Sanctified')?.Definition).toContain('by a random value ranging from 78% to 122% for each modifier');
   });
 });

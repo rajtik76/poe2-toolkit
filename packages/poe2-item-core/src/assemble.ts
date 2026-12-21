@@ -1,0 +1,472 @@
+/**
+ * An item put together from the parts an app stores (its base or unique, rarity, mods, sockets, jewels), each part
+ * checked by the game's rules: the item, one the game can have and the same for the paper doll and the tooltip, or an
+ * error with every problem of the parts.
+ */
+
+import { AFFIX_LIMITS, canRoll } from '@poe2-toolkit/mod-extractor/rolls';
+import type { AffixMod, AffixRarity } from '@poe2-toolkit/mod-extractor/rolls';
+
+import { uniqueDefinition, uniqueLines } from './definitions.js';
+import { jewelProblem, jewelSocketLimit, jewelSocketsMade, socketJewel, withJewelSockets } from './jewels.js';
+import { qualityLimit, socketLimit } from './limits.js';
+import { own } from './own.js';
+import { newItem, socket, socketProblem, withSockets } from './sockets.js';
+import type { SocketData } from './sockets.js';
+import type { CoreBase, CoreMod, ItemInstance, ItemMod, ItemRarity, JewelProblem, SocketProblem, UniqueModLine } from './types.js';
+import { checkUniqueDefinitions, newUnique } from './uniques.js';
+
+/** A mod as {@link assembleItem} reads it: its rolls, and what says where it rolls (mod-extractor's `Mod` fits). */
+export type AssembleMod = CoreMod & AffixMod;
+
+/** The data an item is put together against: item-extractor's items, rune-extractor's augments, mod-extractor's mods. */
+export interface AssembleData extends SocketData {
+  mods: Readonly<Record<string, AssembleMod>>;
+}
+
+/** An item as an app stores it, before it is checked. */
+export interface ItemParts {
+  /** item-extractor's key of the base; a unique's is its definition's. */
+  base?: string;
+  /** A unique by its key (item-extractor's `uniqueList`), made from its definition (`data.uniques`). */
+  unique?: string;
+  /** A unique's options: a choice of its definition to one of its options. */
+  picks?: Readonly<Record<string, string>>;
+  /** Kept where the mods fit it; from the mods where not given (none normal, a prefix and a suffix at most magic, else rare). */
+  rarity?: ItemRarity;
+  /** 1 to 100: no mod of a higher level goes on. */
+  itemLevel?: number;
+  quality?: number;
+  corrupted?: boolean;
+  /** Sanctified: each mod's values as far as 78% to 122% of its roll's (the game's `Sanctified` keyword). */
+  sanctified?: boolean;
+  /** An Exceptional base: one socket more. Only where the base can be one. */
+  exceptional?: boolean;
+  /** The base's implicits as rolled; a unique's, its definition's at these values. */
+  implicits?: readonly ItemMod[];
+  /** The mods put on a magic or rare item; a unique's, its definition's at these values. */
+  explicits?: readonly ItemMod[];
+  /** An augment's name per socket, `null` for an empty one: as many sockets as given, the base's without. */
+  sockets?: readonly (string | null)[];
+  /** A jewel per jewel socket, itself parts of an item. */
+  jewels?: readonly (ItemParts | null)[];
+  /** The augment that destroyed the item's sockets (Cadigan's Epiphany), as `ItemInstance` keeps it. */
+  socketsDestroyedBy?: string;
+}
+
+/** The part of the item a problem is with. */
+export type ItemPart =
+  | 'base'
+  | 'unique'
+  | 'pick'
+  | 'rarity'
+  | 'itemLevel'
+  | 'quality'
+  | 'exceptional'
+  | 'implicit'
+  | 'explicit'
+  | 'socket'
+  | 'socketsDestroyedBy'
+  | 'jewel';
+
+/** Why a part does not fit. */
+export type ItemPartProblem =
+  /** The data has no such base, unique, mod, option or augment. */
+  | 'unknown'
+  /** A base given for a unique other than its definition's: the definition's is kept. */
+  | 'unique-base'
+  /** The rarity a unique or a base does not have, or one the mods do not fit (a unique's not unique). */
+  | 'not-on-base'
+  /** A mod over the rarity's prefixes or suffixes; a quality over the item's limit; a socket past the item's sockets. */
+  | 'limit'
+  /** A mod given another number of values than it has rolls. */
+  | 'values'
+  /**
+   * A value outside its roll (a unique's line's own range where it has one; on a sanctified item, 78% to 122% of it);
+   * an item level outside 1 to 100.
+   */
+  | 'range'
+  /** A mod sharing a family with one kept before it. */
+  | 'family'
+  /** A mod kept already. */
+  | 'duplicate'
+  /** A mod of a level above the item level. */
+  | 'item-level'
+  /** An explicit that is no prefix and no suffix. */
+  | 'not-affix'
+  /** An implicit the base does not have. */
+  | 'not-implicit'
+  /** A unique's mod its definition does not give at its options. */
+  | 'not-in-definition'
+  /** A jewel whose own parts do not all fit: see its `problems`. */
+  | 'jewel'
+  /** A unique whose definition does not fit the data (`checkUniqueDefinitions` says why). */
+  | 'definition'
+  | SocketProblem
+  | JewelProblem;
+
+/** What does not fit: the part, its index for a mod, a socket or a jewel, the id it names, why, and a jewel's own problems. */
+export interface ItemProblem {
+  part: ItemPart;
+  index?: number;
+  id?: string;
+  problem: ItemPartProblem;
+  /** A jewel's own problems, for `jewel`. */
+  problems?: readonly ItemProblem[];
+}
+
+/** Parts that make no item the game can have, every problem of them in `problems` ({@link assembleItem} lists them). */
+export class ItemPartsError extends Error {
+  constructor(readonly problems: readonly ItemProblem[]) {
+    super(`the parts make no valid item: ${problems.map(({ part, index, id, problem }) => [part, index, id, problem].filter((each) => each !== undefined).join(' ')).join('; ')}`);
+    this.name = 'ItemPartsError';
+  }
+}
+
+const AFFIX_TYPES = { Prefix: 'prefixes', Suffix: 'suffixes' } as const;
+
+/** The highest item level the game gives. */
+const MAX_ITEM_LEVEL = 100;
+
+/** Whether the values fit the ranges: as many, each within. */
+function valuesProblem(values: readonly number[], ranges: readonly (readonly [number, number])[]): 'values' | 'range' | null {
+  if (values.length !== ranges.length) {
+    return 'values';
+  }
+
+  return values.every((value, roll) => value >= ranges[roll]![0] && value <= ranges[roll]![1]) ? null : 'range';
+}
+
+/**
+ * What sanctifying multiplies each value of a modifier by, at most and at least: the game's own words
+ * (`KeywordPopups` `Sanctified`): "multiply the values of an items modifiers by a random value ranging from 78% to 122%
+ * for each modifier".
+ */
+const SANCTIFIED = { least: 0.78, most: 1.22 } as const;
+
+/**
+ * Each roll's range: a unique line's own, else the mod's; on a sanctified item, as far as sanctifying takes it either
+ * way (a negative roll's too), rounded out.
+ */
+function rangesOf(mod: CoreMod, line: UniqueModLine | undefined, sanctified: boolean): readonly (readonly [number, number])[] {
+  const ranges = line?.rolls ?? mod.rolls.map((roll) => [roll.min, roll.max] as const);
+
+  return sanctified
+    ? ranges.map(([min, max]) => [Math.floor(Math.min(min * SANCTIFIED.least, min * SANCTIFIED.most)), Math.ceil(Math.max(max * SANCTIFIED.least, max * SANCTIFIED.most))] as const)
+    : ranges;
+}
+
+/** The rarity the explicits fit: none normal, a prefix and a suffix at most magic, else rare. */
+function rarityOf(data: AssembleData, explicits: readonly ItemMod[]): ItemRarity {
+  const count = (type: string) => explicits.filter((mod) => own(data.mods, mod.id)?.generationType === type).length;
+
+  if (explicits.length === 0) {
+    return 'normal';
+  }
+
+  return count('Prefix') <= 1 && count('Suffix') <= 1 ? 'magic' : 'rare';
+}
+
+/** A base's implicits as given: each one of the base's, of a known mod, its values within its rolls. */
+function baseImplicits(data: AssembleData, base: CoreBase, given: readonly ItemMod[], sanctified: boolean, problems: ItemProblem[]): ItemMod[] {
+  return given.filter((mod, index) => {
+    const known = own(data.mods, mod.id);
+    const problem =
+      known === undefined ? 'unknown' : !(base.implicits ?? []).includes(mod.id) ? 'not-implicit' : valuesProblem(mod.values, rangesOf(known, undefined, sanctified));
+
+    if (problem !== null) {
+      problems.push({ part: 'implicit', index, id: mod.id, problem });
+    }
+
+    return problem === null;
+  });
+}
+
+/** What an explicit is checked against beside the base: the item's rarity, its item level, whether it is sanctified. */
+interface ExplicitRules {
+  rarity: AffixRarity;
+  itemLevel: number;
+  sanctified: boolean;
+}
+
+/** Why an explicit does not go on the item after those kept, or `null`: the game's rules of mods, in order. */
+function explicitProblem(
+  data: AssembleData,
+  base: CoreBase,
+  { rarity, itemLevel, sanctified }: ExplicitRules,
+  kept: readonly ItemMod[],
+  mod: ItemMod,
+): ItemPartProblem | null {
+  const known = own(data.mods, mod.id);
+
+  if (known === undefined) {
+    return 'unknown';
+  }
+
+  if (known.generationType !== 'Prefix' && known.generationType !== 'Suffix') {
+    return 'not-affix';
+  }
+
+  // The mods kept are known: a mod is kept only after this check.
+  const have = kept.map((other) => data.mods[other.id]!);
+  const limits = AFFIX_LIMITS[rarity];
+
+  if (kept.some((other) => other.id === mod.id)) {
+    return 'duplicate';
+  }
+
+  if (!canRoll({ modDomain: base.modDomain ?? null, tags: base.tags ?? [] }, known)) {
+    return 'not-on-base';
+  }
+
+  if (known.level > itemLevel) {
+    return 'item-level';
+  }
+
+  if (have.some((other) => other.families.some((family) => known.families.includes(family)))) {
+    return 'family';
+  }
+
+  if (have.filter((other) => other.generationType === known.generationType).length >= limits[AFFIX_TYPES[known.generationType]]) {
+    return 'limit';
+  }
+
+  return valuesProblem(mod.values, rangesOf(known, undefined, sanctified));
+}
+
+/** The explicits as given, each kept where it goes on the item after those before it. */
+function baseExplicits(data: AssembleData, base: CoreBase, rules: ExplicitRules, given: readonly ItemMod[], problems: ItemProblem[]): ItemMod[] {
+  return given.reduce<ItemMod[]>((kept, mod, index) => {
+    const problem = explicitProblem(data, base, rules, kept, mod);
+
+    if (problem !== null) {
+      problems.push({ part: 'explicit', index, id: mod.id, problem });
+
+      return kept;
+    }
+
+    return [...kept, mod];
+  }, []);
+}
+
+/** A unique's mods of one kind: its definition's at the values given where they fit its line, else the top of its range. */
+function uniqueMods(
+  data: AssembleData,
+  part: 'implicit' | 'explicit',
+  lines: readonly UniqueModLine[],
+  made: readonly ItemMod[],
+  given: readonly ItemMod[],
+  sanctified: boolean,
+  problems: ItemProblem[],
+): ItemMod[] {
+  given.forEach((mod, index) => {
+    const line = lines.find((each) => each.id === mod.id);
+    const problem = line === undefined ? 'not-in-definition' : valuesProblem(mod.values, rangesOf(data.mods[mod.id]!, line, sanctified));
+
+    if (problem !== null) {
+      problems.push({ part, index, id: mod.id, problem });
+    }
+  });
+
+  return made.map((mod) => {
+    const value = given.find((each) => each.id === mod.id);
+    const line = lines.find((each) => each.id === mod.id)!;
+
+    return value !== undefined && valuesProblem(value.values, rangesOf(data.mods[mod.id]!, line, sanctified)) === null ? { id: mod.id, values: value.values } : mod;
+  });
+}
+
+/** A unique from its definition at the picks it has, its mods at the values given; null where it has no definition. */
+function assembleUnique(data: AssembleData, parts: ItemParts & { unique: string }, problems: ItemProblem[]): ItemInstance {
+  const definition = uniqueDefinition(data, parts.unique);
+
+  if (definition === undefined || own(data.items, parts.unique) === undefined) {
+    throw new ItemPartsError([{ part: 'unique', id: parts.unique, problem: 'unknown' }]);
+  }
+
+  // A definition that does not fit the data makes no item: checkUniqueDefinitions says why.
+  if (checkUniqueDefinitions(data, [definition]).length > 0) {
+    throw new ItemPartsError([{ part: 'unique', id: parts.unique, problem: 'definition' }]);
+  }
+
+  const picks = Object.fromEntries(
+    Object.entries(parts.picks ?? {}).filter(([choice, option]) => {
+      const fits = (definition.choices ?? []).some(({ id, options }) => id === choice && options.some((offered) => offered.id === option));
+
+      if (!fits) {
+        problems.push({ part: 'pick', id: `${choice}:${option}`, problem: 'unknown' });
+      }
+
+      return fits;
+    }),
+  );
+  const made = newUnique(data, parts.unique, picks);
+  const lines = uniqueLines(definition, made.picks);
+
+  if (parts.base !== undefined && parts.base !== made.base) {
+    problems.push({ part: 'base', id: parts.base, problem: 'unique-base' });
+  }
+
+  if (parts.rarity !== undefined && parts.rarity !== 'unique') {
+    problems.push({ part: 'rarity', id: parts.rarity, problem: 'not-on-base' });
+  }
+
+  const sanctified = parts.sanctified === true;
+  const implicits = uniqueMods(data, 'implicit', lines.implicits, made.implicits ?? [], parts.implicits ?? [], sanctified, problems);
+  const explicits = uniqueMods(data, 'explicit', lines.explicits, made.explicits ?? [], parts.explicits ?? [], sanctified, problems);
+  const rest: ItemInstance = { ...made };
+
+  delete rest.implicits;
+  delete rest.explicits;
+
+  return { ...rest, ...(implicits.length > 0 && { implicits }), ...(explicits.length > 0 && { explicits }) };
+}
+
+/** A base at its rarity with the mods that go on it; null where the data has no such base. */
+function assembleBase(data: AssembleData, parts: ItemParts, problems: ItemProblem[]): ItemInstance {
+  const base = parts.base === undefined ? undefined : own(data.items, parts.base);
+
+  if (base === undefined) {
+    throw new ItemPartsError([{ part: 'base', ...(parts.base !== undefined && { id: parts.base }), problem: 'unknown' }]);
+  }
+
+  const rarities = base.rarities ?? null;
+  const asked = parts.rarity ?? rarityOf(data, parts.explicits ?? []);
+  const rarity: AffixRarity = asked === 'unique' || (rarities !== null && !rarities.includes(asked)) ? 'normal' : asked;
+
+  if (rarity !== asked) {
+    problems.push({ part: 'rarity', id: asked, problem: 'not-on-base' });
+  }
+
+  const sanctified = parts.sanctified === true;
+  const implicits = baseImplicits(data, base, parts.implicits ?? [], sanctified, problems);
+  const explicits = baseExplicits(data, base, { rarity, itemLevel: parts.itemLevel ?? Infinity, sanctified }, parts.explicits ?? [], problems);
+
+  return { ...newItem(data, parts.base!, rarity), ...(implicits.length > 0 && { implicits }), ...(explicits.length > 0 && { explicits }) };
+}
+
+/** The item with as many sockets as given and the augments in them, each where it goes; past its sockets reported. */
+function withAssembledSockets(data: AssembleData, item: ItemInstance, parts: ItemParts, problems: ItemProblem[]): ItemInstance {
+  const limit = socketLimit(data, item);
+  // None given: as many as it may have, all empty.
+  const given = parts.sockets ?? Array.from({ length: Math.min(item.sockets.length, limit) }, () => null);
+
+  given.slice(limit).forEach((name, at) => problems.push({ part: 'socket', index: limit + at, ...(name !== null && { id: name }), problem: 'limit' }));
+
+  return given.slice(0, limit).reduce<ItemInstance>(
+    (made, name, index) => {
+      if (name === null) {
+        return made;
+      }
+
+      const problem = socketProblem(data, made, index, name);
+
+      if (problem !== null) {
+        problems.push({ part: 'socket', index, id: name, problem });
+
+        return made;
+      }
+
+      return socket(data, made, index, name);
+    },
+    withSockets(item, Math.min(given.length, limit)),
+  );
+}
+
+/** The item with its jewel sockets and the jewels in them, each put together and where it goes; past them reported. */
+function withAssembledJewels(data: AssembleData, item: ItemInstance, parts: ItemParts, problems: ItemProblem[]): ItemInstance {
+  const limit = jewelSocketLimit(data, item);
+  const given = parts.jewels ?? [];
+
+  given.slice(limit).forEach((_, at) => problems.push({ part: 'jewel', index: limit + at, problem: 'no-socket' }));
+
+  return given.slice(0, limit).reduce<ItemInstance>((made, jewelParts, index) => {
+    if (jewelParts === null) {
+      return made;
+    }
+
+    let jewel: ItemInstance;
+
+    try {
+      jewel = assembleItem(data, jewelParts);
+    } catch (error) {
+      // A jewel that is no valid item: its problems with the socket's, the rest of the item read on.
+      problems.push({ part: 'jewel', index, problem: 'jewel', problems: (error as ItemPartsError).problems });
+
+      return made;
+    }
+
+    const problem = jewelProblem(data, made, index, jewel);
+
+    if (problem !== null) {
+      problems.push({ part: 'jewel', index, problem });
+    }
+
+    return problem !== null ? made : socketJewel(data, made, index, jewel);
+  }, withJewelSockets(item, limit));
+}
+
+/**
+ * The item the parts make, one the game can have, or an error that says why the parts make none. A unique comes from
+ * its definition (`data.uniques`) at its picks, its mods at the values given (each one of its definition's lines,
+ * within its range). A base takes the rarity given, else the one its explicits fit; its implicits are the base's own
+ * within their rolls, its explicits go on in order, each after those before it by mod-extractor's rules (a prefix or a
+ * suffix, in the base's domain and spawn weights, within the item level, no family taken, a slot of its kind left at
+ * the rarity, its values within its rolls); its quality within `qualityLimit`, `exceptional` where the base can be one;
+ * its sockets as many as given (to `socketLimit`), each augment where `socketProblem` lets it in; its jewel sockets with
+ * the jewels, each put together the same way and checked by `jewelProblem`.
+ *
+ * @throws {ItemPartsError} With every problem of the parts, once all are read: an unknown base, unique, mod or pick, a
+ * definition that does not fit the data, a rarity the base or the mods do not have, a mod that does not go on the item,
+ * a value outside its roll, an item level outside 1 to 100, a quality past the item's, an augment that destroyed its
+ * sockets and makes no jewel socket on the base, a socket past its sockets, an augment or a jewel that does not go in its
+ * socket, a jewel that is no valid item (its own problems with it).
+ */
+export function assembleItem(data: AssembleData, parts: ItemParts): ItemInstance {
+  // What makes the parts no item the game can have: thrown together, once every part is read.
+  const invalid: ItemProblem[] = [];
+  const made = parts.unique !== undefined ? assembleUnique(data, { ...parts, unique: parts.unique }, invalid) : assembleBase(data, parts, invalid);
+  const base = data.items[made.base]!;
+  const canBeExceptional = (base.socketCap ?? 0) > (base.maxSockets ?? 0);
+
+  if (parts.exceptional === true && !canBeExceptional) {
+    invalid.push({ part: 'exceptional', problem: 'not-on-base' });
+  }
+
+  if (parts.itemLevel !== undefined && !(Number.isInteger(parts.itemLevel) && parts.itemLevel >= 1 && parts.itemLevel <= MAX_ITEM_LEVEL)) {
+    invalid.push({ part: 'itemLevel', problem: 'range' });
+  }
+
+  if (parts.socketsDestroyedBy !== undefined) {
+    const destroyer = own(data.augments, parts.socketsDestroyedBy);
+    const problem = destroyer === undefined ? 'unknown' : jewelSocketsMade(base, destroyer) === 0 ? 'not-on-base' : null;
+
+    if (problem !== null) {
+      invalid.push({ part: 'socketsDestroyedBy', id: parts.socketsDestroyedBy, problem });
+    }
+  }
+
+  const flagged: ItemInstance = {
+    ...made,
+    ...(parts.itemLevel !== undefined && { itemLevel: parts.itemLevel }),
+    ...(parts.corrupted === true && { corrupted: true }),
+    ...(parts.sanctified === true && { sanctified: true }),
+    ...(parts.exceptional === true && canBeExceptional && { exceptional: true }),
+    ...(parts.socketsDestroyedBy !== undefined && { socketsDestroyedBy: parts.socketsDestroyedBy }),
+  };
+  const quality = parts.quality ?? 0;
+  const most = qualityLimit(data, flagged);
+
+  if (quality < 0 || quality > most) {
+    invalid.push({ part: 'quality', problem: 'limit' });
+  }
+
+  const qualified: ItemInstance = quality > 0 ? { ...flagged, quality } : flagged;
+  const item = withAssembledJewels(data, withAssembledSockets(data, qualified, parts, invalid), parts, invalid);
+
+  if (invalid.length > 0) {
+    throw new ItemPartsError(invalid);
+  }
+
+  return item;
+}

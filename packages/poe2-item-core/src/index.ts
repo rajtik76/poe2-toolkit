@@ -1,4 +1,4 @@
-/** `@poe2-toolkit/item-core`: an item as a player has it, its sockets with the augments in them and its jewel sockets with their jewels, by the game's data. No dependencies, no DOM. */
+/** `@poe2-toolkit/item-core`: an item as a player has it, its sockets with the augments in them and its jewel sockets with their jewels, by the game's data, and put together from its parts and checked. No DOM. */
 
 export type {
   CoreAugment,
@@ -27,3 +27,5 @@ export type { UniqueDefinitionIssue, UniqueDefinitionProblem, UniqueModIssue, Un
 export { resolvePicks, uniqueDefinition, uniqueLines, uniqueVariant } from './definitions.js';
 export type { UniqueLines } from './definitions.js';
 export type { LimitData } from './limits.js';
+export { assembleItem, ItemPartsError } from './assemble.js';
+export type { AssembleData, AssembleMod, ItemPart, ItemPartProblem, ItemParts, ItemProblem } from './assemble.js';

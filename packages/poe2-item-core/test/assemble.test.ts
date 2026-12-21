@@ -1,0 +1,342 @@
+/** An item put together from its parts, each checked, on a small set of bases, mods, augments and uniques. */
+
+import { describe, expect, it } from 'vitest';
+
+import { assembleItem, ItemPartsError } from '../src/index';
+import type { AssembleData, AssembleMod, CoreAugment, CoreBase, ItemParts, ItemProblem } from '../src/index';
+
+const base = (itemClass: string, maxSockets: number, extra: Partial<CoreBase> = {}): CoreBase => ({
+  itemClass,
+  classFlags: ['ARMOUR'],
+  maxSockets,
+  maxQuality: 20,
+  modDomain: 'Item',
+  tags: ['default', 'armour'],
+  rarities: ['normal', 'magic', 'rare', 'unique'],
+  ...extra,
+});
+
+/** An affix of the armour's: a prefix or a suffix of a family, rolling on armour from its level. */
+const affix = (generationType: string, family: string, level: number, min = 10, max = 20, extra: Partial<AssembleMod> = {}): AssembleMod => ({
+  domain: 'Item',
+  generationType,
+  group: family,
+  level,
+  tier: null,
+  spawnWeights: [{ tag: 'armour', weight: 1000 }, { tag: 'default', weight: 0 }],
+  families: [family],
+  rolls: [{ stat: `${family}_stat`, min, max }],
+  ...extra,
+});
+
+const augment = (classes: string[], extra: Partial<CoreAugment> = {}): CoreAugment => ({
+  slotClasses: { Armour: classes },
+  slotFlags: { Armour: null },
+  limit: null,
+  socketBound: false,
+  canSocketInUniqueItems: true,
+  canSocketInJewellery: false,
+  canSocketInCorruptedSanctified: true,
+  ...extra,
+});
+
+const DATA: AssembleData = {
+  items: {
+    'Vaal Cuirass': base('Body Armour', 2, { socketCap: 4, width: 2, height: 3, implicits: ['ArmourImplicit'] }),
+    Garment: base('Body Armour', 2, { socketCap: 4, width: 2, height: 3 }),
+    'Iron Ring': base('Ring', 0, { classFlags: ['JEWELLERY'], tags: ['default', 'ring'], socketCap: 0, maxQuality: 0 }),
+    'Life Flask': base('LifeFlask', 0, { rarities: ['normal', 'magic', 'unique'], socketCap: 0 }),
+    Ruby: base('Jewel', 0, { classFlags: [], tags: ['default', 'jewel'], modDomain: 'Jewel', rarities: ['magic', 'rare', 'unique'], maxQuality: 0 }),
+    Emerald: base('Jewel', 0, { classFlags: [], tags: ['default', 'jewel'], modDomain: 'Jewel', rarities: ['magic', 'rare', 'unique'], socketCap: 0, maxQuality: 0 }),
+    'Tabula Rasa': { itemClass: null, classFlags: null, maxSockets: null, maxQuality: null, rarity: 'unique' },
+    'Grand Spectrum': { itemClass: null, classFlags: null, maxSockets: null, maxQuality: null, rarity: 'unique', variants: [{}, {}] },
+  },
+  augments: {
+    'Iron Rune': augment(['Body Armour']),
+    'Ring Rune': augment(['Ring']),
+  },
+  mods: {
+    ArmourImplicit: affix('Implicit', 'ArmourImplicit', 1, 5, 10),
+    Life1: affix('Prefix', 'Life', 1),
+    Life2: affix('Prefix', 'Life', 30, 30, 40),
+    Armour1: affix('Prefix', 'Armour', 1),
+    Es1: affix('Prefix', 'EnergyShield', 1),
+    Evasion1: affix('Prefix', 'Evasion', 1),
+    Fire1: affix('Suffix', 'Fire', 1),
+    Cold1: affix('Suffix', 'Cold', 1),
+    Lightning1: affix('Suffix', 'Lightning', 70),
+    JewelLife: affix('Prefix', 'JewelLife', 1, 5, 9, { domain: 'Jewel', spawnWeights: [{ tag: 'jewel', weight: 1000 }] }),
+    SpectrumLife: affix('Unique', 'SpectrumLife', 1, 2, 2),
+    SpectrumSpirit: affix('Unique', 'SpectrumSpirit', 1, 2, 2),
+  },
+  uniques: [
+    { unique: 'Tabula Rasa', base: 'Garment', jewelSockets: 2, explicits: [] },
+    {
+      unique: 'Grand Spectrum',
+      base: 'Ruby',
+      explicits: [
+        { id: 'SpectrumLife', when: { jewel: ['ruby'] } },
+        { id: 'SpectrumSpirit', when: { jewel: ['emerald'] }, rolls: [[1, 3]] },
+      ],
+      choices: [{ id: 'jewel', label: 'Jewel', options: [{ id: 'ruby', label: 'Ruby' }, { id: 'emerald', label: 'Emerald', base: 'Emerald', variant: 1 }] }],
+    },
+  ],
+};
+
+const mod = (id: string, value = 15) => ({ id, values: [value] });
+const cuirass = (extra: ItemParts = {}): ItemParts => ({ base: 'Vaal Cuirass', ...extra });
+
+/** The problems the parts are thrown with. */
+function thrown(parts: ItemParts, data: AssembleData = DATA): ItemProblem[] {
+  try {
+    assembleItem(data, parts);
+  } catch (error) {
+    expect(error).toBeInstanceOf(ItemPartsError);
+
+    return [...(error as ItemPartsError).problems];
+  }
+
+  throw new Error('nothing thrown');
+}
+
+describe('assembleItem: a base and its mods', () => {
+  it('puts together an item that fits, its rarity from its mods where none is given', () => {
+    expect(assembleItem(DATA, cuirass({ explicits: [mod('Life1'), mod('Fire1')], itemLevel: 50, quality: 20, sockets: ['Iron Rune', null] }))).toEqual({
+      base: 'Vaal Cuirass',
+      rarity: 'magic',
+      itemLevel: 50,
+      quality: 20,
+      explicits: [mod('Life1'), mod('Fire1')],
+      sockets: ['Iron Rune', null],
+    });
+    expect(assembleItem(DATA, cuirass())).toEqual({ base: 'Vaal Cuirass', rarity: 'normal', sockets: [null, null] });
+    expect(assembleItem(DATA, cuirass({ explicits: [mod('Life1'), mod('Armour1')] })).rarity).toBe('rare');
+    expect(assembleItem(DATA, cuirass({ implicits: [mod('ArmourImplicit', 7)] })).implicits).toEqual([mod('ArmourImplicit', 7)]);
+  });
+
+  it('throws for a fourth prefix of a rare, and a magic item given the mods of a rare', () => {
+    expect(thrown(cuirass({ rarity: 'rare', explicits: [mod('Life1'), mod('Armour1'), mod('Es1'), mod('Evasion1')] }))).toEqual([
+      { part: 'explicit', index: 3, id: 'Evasion1', problem: 'limit' },
+    ]);
+    expect(thrown(cuirass({ rarity: 'magic', explicits: [mod('Life1'), mod('Armour1'), mod('Fire1'), mod('Cold1')] })).map(({ index, problem }) => [index, problem])).toEqual([
+      [1, 'limit'],
+      [3, 'limit'],
+    ]);
+    expect(thrown(cuirass({ rarity: 'normal', explicits: [mod('Life1')] }))).toEqual([{ part: 'explicit', index: 0, id: 'Life1', problem: 'limit' }]);
+  });
+
+  it('throws with every problem: two mods of one family, a value outside its roll, a duplicate, an unknown mod, one off the base', () => {
+    const problems = thrown(
+      cuirass({
+        rarity: 'rare',
+        itemLevel: 50,
+        explicits: [mod('Life1'), mod('Life2', 35), mod('Armour1', 99), { id: 'Fire1', values: [] }, mod('Fire1'), mod('Fire1'), mod('Gone'), mod('JewelLife', 7), mod('Lightning1'), mod('ArmourImplicit')],
+      }),
+    );
+
+    expect(problems.map(({ index, id, problem }) => [index, id, problem])).toEqual([
+      [1, 'Life2', 'family'],
+      [2, 'Armour1', 'range'],
+      [3, 'Fire1', 'values'],
+      [5, 'Fire1', 'duplicate'],
+      [6, 'Gone', 'unknown'],
+      [7, 'JewelLife', 'not-on-base'],
+      [8, 'Lightning1', 'item-level'],
+      [9, 'ArmourImplicit', 'not-affix'],
+    ]);
+  });
+
+  it("throws for an implicit of another base, unknown or out of its roll", () => {
+    expect(thrown(cuirass({ implicits: [mod('ArmourImplicit', 7), mod('Life1'), mod('Gone'), mod('ArmourImplicit', 99)] })).map(({ index, problem }) => [index, problem])).toEqual([
+      [1, 'not-implicit'],
+      [2, 'unknown'],
+      [3, 'range'],
+    ]);
+  });
+
+  it("throws for a rarity the base does not have and a unique's on a base", () => {
+    expect(thrown({ base: 'Life Flask', rarity: 'rare' })).toEqual([{ part: 'rarity', id: 'rare', problem: 'not-on-base' }]);
+    expect(thrown(cuirass({ rarity: 'unique' }))).toEqual([{ part: 'rarity', id: 'unique', problem: 'not-on-base' }]);
+    // A base the data gives no rarities.
+    expect(assembleItem({ ...DATA, items: { ...DATA.items, Odd: base('Body Armour', 1, { rarities: null }) } }, { base: 'Odd', rarity: 'rare' }).rarity).toBe('rare');
+  });
+
+  it('reads a base without implicits, a mods domain or tags as having none', () => {
+    const bare: CoreBase = { itemClass: 'Body Armour', classFlags: ['ARMOUR'], maxSockets: null, maxQuality: 20 };
+
+    expect(thrown({ base: 'Bare', rarity: 'magic', implicits: [mod('ArmourImplicit')], explicits: [mod('Life1')] }, { ...DATA, items: { ...DATA.items, Bare: bare } }).map(({ part, problem }) => [part, problem])).toEqual([
+      ['implicit', 'not-implicit'],
+      ['explicit', 'not-on-base'],
+    ]);
+  });
+
+  it('throws for an unknown base, or none given', () => {
+    expect(thrown({ base: 'Nowhere' })).toEqual([{ part: 'base', id: 'Nowhere', problem: 'unknown' }]);
+    expect(thrown({})).toEqual([{ part: 'base', problem: 'unknown' }]);
+    expect(() => assembleItem(DATA, {})).toThrow('the parts make no valid item: base unknown');
+  });
+});
+
+describe('assembleItem: a sanctified item', () => {
+  it("takes each mod's values as far as 78% to 122% of its roll, a negative one's too", () => {
+    const data = { ...DATA, mods: { ...DATA.mods, Reduced: affix('Suffix', 'Reduced', 1, -60, -56) } };
+
+    // Life1 rolls 10 to 20: sanctified, 7 to 25 (7.8 down, 24.4 up).
+    expect(assembleItem(data, cuirass({ sanctified: true, explicits: [mod('Life1', 25), mod('Reduced', -73)], implicits: [mod('ArmourImplicit', 3)] }))).toMatchObject({
+      sanctified: true,
+      explicits: [mod('Life1', 25), mod('Reduced', -73)],
+    });
+    expect(assembleItem(data, cuirass({ sanctified: true, explicits: [mod('Life1', 7)] })).explicits).toEqual([mod('Life1', 7)]);
+    expect(thrown(cuirass({ sanctified: true, explicits: [mod('Life1', 26), mod('Fire1', 6)] }), data).map(({ index, problem }) => [index, problem])).toEqual([
+      [0, 'range'],
+      [1, 'range'],
+    ]);
+    // Not sanctified: its roll.
+    expect(thrown(cuirass({ explicits: [mod('Life1', 25)] }))).toEqual([{ part: 'explicit', index: 0, id: 'Life1', problem: 'range' }]);
+    // A unique's line too.
+    expect(assembleItem(DATA, { unique: 'Grand Spectrum', sanctified: true, picks: { jewel: 'emerald' }, explicits: [mod('SpectrumSpirit', 4)] }).explicits).toEqual([mod('SpectrumSpirit', 4)]);
+  });
+});
+
+describe('assembleItem: quality, flags and sockets', () => {
+  it('throws for an item level outside 1 to 100', () => {
+    for (const itemLevel of [0, 101, 50.5, Number.NaN]) {
+      expect(thrown(cuirass({ itemLevel }))).toEqual([{ part: 'itemLevel', problem: 'range' }]);
+    }
+  });
+
+  it('gives an item whose sockets are not given as many as it may have, none after an augment destroyed them', () => {
+    const data = {
+      ...DATA,
+      augments: {
+        ...DATA.augments,
+        Cadigan: augment(['Body Armour'], { effectStats: [{ slot: 'Armour', stats: [{ stat: 'dummy_display_stat_rune_create_jewel_socket', value: 1 }] }] }),
+      },
+    };
+
+    expect(assembleItem(data, cuirass({ socketsDestroyedBy: 'Cadigan' }))).toEqual({ base: 'Vaal Cuirass', rarity: 'normal', socketsDestroyedBy: 'Cadigan', sockets: [], jewels: [null] });
+    expect(thrown(cuirass({ socketsDestroyedBy: 'Iron Rune' }), data)).toEqual([{ part: 'socketsDestroyedBy', id: 'Iron Rune', problem: 'not-on-base' }]);
+    expect(thrown(cuirass({ socketsDestroyedBy: 'Gone' }), data)).toEqual([{ part: 'socketsDestroyedBy', id: 'Gone', problem: 'unknown' }]);
+  });
+
+
+  it('keeps the quality and the flags where the base takes them, and throws past them', () => {
+    expect(assembleItem(DATA, cuirass({ quality: 20, corrupted: true, sanctified: true, exceptional: true }))).toEqual({
+      base: 'Vaal Cuirass',
+      rarity: 'normal',
+      corrupted: true,
+      sanctified: true,
+      exceptional: true,
+      quality: 20,
+      sockets: [null, null],
+    });
+    expect(thrown(cuirass({ quality: 25 }))).toEqual([{ part: 'quality', problem: 'limit' }]);
+    expect(thrown(cuirass({ quality: -5 }))).toEqual([{ part: 'quality', problem: 'limit' }]);
+    expect(thrown({ base: 'Iron Ring', exceptional: true })).toEqual([{ part: 'exceptional', problem: 'not-on-base' }]);
+  });
+
+  it("throws for a rune that does not go in the base, and sockets past the item's", () => {
+    expect(thrown(cuirass({ sockets: ['Ring Rune', 'Iron Rune', null, 'Iron Rune'] }))).toEqual([
+      { part: 'socket', index: 2, problem: 'limit' },
+      { part: 'socket', index: 3, id: 'Iron Rune', problem: 'limit' },
+      { part: 'socket', index: 0, id: 'Ring Rune', problem: 'slot' },
+    ]);
+    // Exceptional and corrupted: four.
+    expect(assembleItem(DATA, cuirass({ exceptional: true, corrupted: true, sockets: [null, null, null, 'Iron Rune'] })).sockets).toEqual([null, null, null, 'Iron Rune']);
+  });
+});
+
+describe('assembleItem: uniques and jewels', () => {
+  it('makes a unique from its definition at its picks, its mods at the values given', () => {
+    expect(assembleItem(DATA, { unique: 'Grand Spectrum', picks: { jewel: 'emerald' }, explicits: [mod('SpectrumSpirit', 3)] })).toEqual({
+      base: 'Emerald',
+      rarity: 'unique',
+      unique: 'Grand Spectrum',
+      sockets: [],
+      picks: { jewel: 'emerald' },
+      explicits: [mod('SpectrumSpirit', 3)],
+    });
+    // A value not given: the top of its range.
+    expect(assembleItem(DATA, { unique: 'Grand Spectrum', base: 'Ruby', rarity: 'unique' }).explicits).toEqual([mod('SpectrumLife', 2)]);
+  });
+
+  it('throws for a pick, a base, a rarity and mods its definition does not give, and a value outside its line', () => {
+    expect(
+      thrown({ unique: 'Grand Spectrum', base: 'Ruby', rarity: 'rare', picks: { jewel: 'emerald', other: 'x' }, explicits: [mod('SpectrumSpirit', 9), mod('Life1')], implicits: [mod('ArmourImplicit')] }),
+    ).toEqual([
+      { part: 'pick', id: 'other:x', problem: 'unknown' },
+      { part: 'base', id: 'Ruby', problem: 'unique-base' },
+      { part: 'rarity', id: 'rare', problem: 'not-on-base' },
+      { part: 'implicit', index: 0, id: 'ArmourImplicit', problem: 'not-in-definition' },
+      { part: 'explicit', index: 0, id: 'SpectrumSpirit', problem: 'range' },
+      { part: 'explicit', index: 1, id: 'Life1', problem: 'not-in-definition' },
+    ]);
+  });
+
+  it("keeps a unique's implicits; throws for picks of a unique without choices", () => {
+    const data = { ...DATA, uniques: [{ unique: 'Tabula Rasa', base: 'Garment', implicits: [{ id: 'ArmourImplicit' }], explicits: [] }] };
+
+    expect(assembleItem(data, { unique: 'Tabula Rasa', implicits: [mod('ArmourImplicit', 6)] })).toEqual({
+      base: 'Garment',
+      rarity: 'unique',
+      unique: 'Tabula Rasa',
+      sockets: [null, null],
+      implicits: [mod('ArmourImplicit', 6)],
+    });
+    expect(thrown({ unique: 'Tabula Rasa', picks: { jewel: 'ruby' } }, data)).toEqual([{ part: 'pick', id: 'jewel:ruby', problem: 'unknown' }]);
+  });
+
+  it('throws for a unique without a definition, or one whose definition does not fit', () => {
+    expect(thrown({ unique: 'Nobody' })).toEqual([{ part: 'unique', id: 'Nobody', problem: 'unknown' }]);
+    expect(thrown({ unique: 'Tabula Rasa' }, { ...DATA, uniques: [{ unique: 'Tabula Rasa', base: 'Nowhere', explicits: [] }] })).toEqual([
+      { part: 'unique', id: 'Tabula Rasa', problem: 'definition' },
+    ]);
+  });
+
+  it("throws for a jewel Tabula Rasa does not take, one past its sockets, and one that is no valid item", () => {
+    expect(
+      thrown({
+        unique: 'Tabula Rasa',
+        jewels: [{ base: 'Ruby', rarity: 'rare', explicits: [mod('JewelLife', 7), mod('Life1')] }, { unique: 'Grand Spectrum' }, null, { base: 'Emerald' }],
+      }),
+    ).toEqual([
+      { part: 'jewel', index: 2, problem: 'no-socket' },
+      { part: 'jewel', index: 3, problem: 'no-socket' },
+      { part: 'jewel', index: 0, problem: 'jewel', problems: [{ part: 'explicit', index: 1, id: 'Life1', problem: 'not-on-base' }] },
+      { part: 'jewel', index: 1, problem: 'unique' },
+    ]);
+    // An empty jewel socket, and a jewel that fits.
+    expect(assembleItem(DATA, { unique: 'Tabula Rasa', jewels: [null, { base: 'Ruby', rarity: 'magic', explicits: [mod('JewelLife', 7)] }] }).jewels).toEqual([
+      null,
+      { base: 'Ruby', rarity: 'magic', explicits: [mod('JewelLife', 7)], sockets: [] },
+    ]);
+  });
+
+  it("throws for a jewel's own socket problems", () => {
+    const data = { ...DATA, items: { ...DATA.items, Ruby: { ...DATA.items['Ruby']!, maxSockets: 1 } } };
+
+    expect(thrown({ unique: 'Tabula Rasa', jewels: [{ base: 'Ruby', rarity: 'magic', sockets: ['Iron Rune'] }] }, data)).toEqual([
+      { part: 'jewel', index: 0, problem: 'jewel', problems: [{ part: 'socket', index: 0, id: 'Iron Rune', problem: 'slot' }] },
+    ]);
+  });
+
+  it("keeps the augment that destroyed an item's sockets, the jewel sockets it made, and no socket since", () => {
+    const data = {
+      ...DATA,
+      augments: {
+        ...DATA.augments,
+        Cadigan: augment(['Body Armour'], { effectStats: [{ slot: 'Armour', stats: [{ stat: 'dummy_display_stat_rune_create_jewel_socket', value: 1 }] }] }),
+      },
+    };
+
+    expect(assembleItem(data, cuirass({ socketsDestroyedBy: 'Cadigan', sockets: [], jewels: [{ base: 'Ruby', rarity: 'magic' }] }))).toEqual({
+      base: 'Vaal Cuirass',
+      rarity: 'normal',
+      socketsDestroyedBy: 'Cadigan',
+      sockets: [],
+      jewels: [{ base: 'Ruby', rarity: 'magic', sockets: [] }],
+    });
+    // No socket since.
+    expect(thrown(cuirass({ socketsDestroyedBy: 'Cadigan', sockets: ['Iron Rune'] }), data)).toEqual([{ part: 'socket', index: 0, id: 'Iron Rune', problem: 'limit' }]);
+  });
+});
