@@ -23,6 +23,7 @@ describe('itemAssembly', () => {
       mods: files['/d/mods/mods.json'],
       descriptions: files['/d/mods/stat-descriptions.json'],
       ladders: {},
+      bones: [],
     } as unknown as Parameters<typeof itemAssembly>[0];
 
     expect(() => itemAssembly(source, { ...NO_ITEM, item: 'Withered Wand' })).toThrow('a bug');

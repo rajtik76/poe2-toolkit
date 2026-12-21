@@ -3,7 +3,7 @@ import { affixLimits, assembleItem, checkUniqueDefinitions, itemBase, ItemPartsE
 import type { ItemInstance, ItemParts, ItemProblem, UniqueDefinition } from '@poe2-toolkit/item-core';
 import type { Item, ItemBaseVariant } from '@poe2-toolkit/item-extractor';
 import type { Mod } from '@poe2-toolkit/mod-extractor';
-import { addableMods, canDesecrate, canRoll, essenceSources, gameTier, sourceFits } from '@poe2-toolkit/mod-extractor/rolls';
+import { addableMods, canRoll, essenceSources, gameTier, isDesecrated, sourceFits } from '@poe2-toolkit/mod-extractor/rolls';
 import type { ModSource } from '@poe2-toolkit/mod-extractor/rolls';
 import type { RuneData } from '@poe2-toolkit/rune-extractor';
 import { instanceData, itemInstanceInput } from '@poe2-toolkit/tooltip-core';
@@ -142,7 +142,7 @@ export function itemAssembly(source: ItemSource, pick: ItemsPick, runes: RuneDat
     return null;
   }
 
-  const data = { items: source.items, augments: runes ?? {}, mods: source.mods, uniques: definition === null ? [] : [definition], modSources: modSources(source) };
+  const data = { items: source.items, augments: runes ?? {}, mods: source.mods, uniques: definition === null ? [] : [definition], modSources: modSources(source), bones: source.bones };
 
   try {
     return { item: assembleItem(data, partsOf({ ...pick, item: pick.item! }, definition !== null, runes !== null)), problems: [] };
@@ -221,7 +221,7 @@ export function itemInput(source: ItemSource, pick: ItemsPick, runes: RuneSource
           instance,
         )!;
 
-  return { ...made, modLadders: source.ladders, itemLevel: pick.itemLevel, ...(pick.advanced && { advanced: true }) };
+  return { ...made, modLadders: source.ladders, bones: source.bones, itemLevel: pick.itemLevel, ...(pick.advanced && { advanced: true }) };
 }
 
 /** The sources of each mod data, made once. */
@@ -298,15 +298,15 @@ export function modOptions(
 
   const sources = modSources(source);
 
-  return addableMods(base, source.mods, ids, { rarity: pick.rarity, itemLevel: pick.itemLevel, limits: pickLimits(source, item, pick), sources })
+  return addableMods(base, source.mods, ids, { rarity: pick.rarity, itemLevel: pick.itemLevel, limits: pickLimits(source, item, pick), sources, bones: source.bones })
     .filter((id) => source.mods[id]!.generationType === type)
     .map((id) => {
       const mod = source.mods[id]!;
-      const tier = gameTier(base, source.ladders, id);
+      const tier = gameTier(base, source.ladders, id, source.bones);
       // A mod that does not roll here goes on by desecration or by a source: named after its lines.
       const by = canRoll(base, mod)
         ? undefined
-        : canDesecrate(base, mod)
+        : isDesecrated(mod)
           ? 'desecrated'
           : sources.find((each) => each.mod === id && sourceFits(base, each))!.source;
 
@@ -327,7 +327,7 @@ export function topMod(id: string, mod: Mod): PickedMod {
  * item level drops the mods above it, a normal item none.
  */
 export function fittingMods(source: ItemSource, pick: ItemsPick, runes: RuneData | null = null): PickedMod[] {
-  const data = { items: source.items, augments: runes ?? {}, mods: source.mods, modSources: modSources(source) };
+  const data = { items: source.items, augments: runes ?? {}, mods: source.mods, modSources: modSources(source), bones: source.bones };
   // The augments picked, once they load: a warping rune gives the item a tag its mods may need.
   const sockets = runes === null ? {} : { sockets: pick.sockets };
   const fits = (explicits: readonly PickedMod[]): boolean => {

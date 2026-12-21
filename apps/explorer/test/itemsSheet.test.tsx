@@ -446,15 +446,23 @@ describe('making an item', () => {
     const rare = itemCode({ ...pickOf({ rarity: 'rare', mods: [{ id: 'Hybrid1', values: [7, 6] }], advanced: true, quality: 20 }), item: 'Withered Wand' }, '1.0.0.3.3');
 
     expect(rare).toContain("const limits = affixLimits({ items, mods }, { base: \"Withered Wand\", rarity: 'rare', sockets: [] }, 'rare');");
-    expect(rare).toContain("addableMods(item, mods, [\"Hybrid1\"], { rarity: 'rare', itemLevel: 82, limits, sources: essenceSources(mods) })");
+    expect(rare).toContain("addableMods(item, mods, [\"Hybrid1\"], { rarity: 'rare', itemLevel: 82, limits, sources: essenceSources(mods), bones })");
     expect(rare).toContain("rarity: 'rare', explicits: [{ id: \"Hybrid1\", values: [7, 6] }], advanced: true, quality: 20 }");
-    expect(itemCode({ ...pickOf({}), item: 'Withered Wand' }, '1.0.0.3.3')).toContain(`modLadders: ladders, itemLevel: ${DEFAULT_ITEM_LEVEL} },`);
+    expect(itemCode({ ...pickOf({}), item: 'Withered Wand' }, '1.0.0.3.3')).toContain(`modLadders: ladders, bones, itemLevel: ${DEFAULT_ITEM_LEVEL} },`);
+    // Put together with what the sheet puts it together with: a mod only an essence or a bone puts on goes on here too.
+    expect(itemCode({ ...pickOf({ rarity: 'rare', sockets: ['Iron Rune'] }), item: 'Withered Wand' }, '1.0.0.3.3')).toContain(
+      'assembleItem({ items, augments: runes, mods, modSources: essenceSources(mods), bones }, {',
+    );
     // Cadigan's Epiphany, then a jewel in the socket it made.
     const gloves = itemCode({ ...pickOf({ rarity: 'rare', sockets: ["Cadigan's Epiphany"], jewels: [null, 'Ruby'] }), item: 'Stocky Mitts' }, '1.0.0.3.3');
 
     expect(gloves).toContain("import { affixLimits, assembleItem, socketedAugments } from '@poe2-toolkit/item-core';");
     expect(gloves).toContain(`sockets: ["Cadigan's Epiphany"], jewels: [null, { base: "Ruby", rarity: 'rare' }] });`);
     expect(itemCode({ ...pickOf({ sockets: ['Desert Rune'] }), item: 'Crest Shield' }, '1.0.0.3.3')).not.toContain('jewels:');
+  });
+
+  it('refuses bones that are not a list', async () => {
+    await expect(loadItemSource('/d', fetchers({ ...itemSheetFiles(), '/d/mods/bones.json': {} }))).rejects.toThrow('bones.json is not a list');
   });
 
   it('refuses mod ladders that are not an object', async () => {

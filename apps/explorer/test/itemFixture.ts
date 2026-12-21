@@ -1,6 +1,6 @@
 import type { StatDescriptions } from '@poe2-toolkit/ggpk/stat-descriptions';
 import type { Item, ItemData } from '@poe2-toolkit/item-extractor';
-import type { Mod, ModData } from '@poe2-toolkit/mod-extractor';
+import type { Bone, Mod, ModData } from '@poe2-toolkit/mod-extractor';
 import { rune, runeDescriptionsJson, runesJson } from './runeFixture';
 
 export function item(extra: Partial<Item>): Item {
@@ -112,6 +112,7 @@ function mod(stat: string, min: number, max: number, line: string, extra: Partia
     group: stat,
     tier: null,
     level: 1,
+    spawnLevel: 1,
     stats: [line.replace(/\[([^\]|]+\|)?([^\]]+)\]/g, '$2')],
     statsMarkup: [line],
     rolls: [{ stat, min, max, displayMin: min, displayMax: max }],
@@ -144,6 +145,11 @@ export function modDescriptionsJson(): StatDescriptions {
   };
 }
 
+/** mod-extractor's bones.json: the bone that desecrates a weapon. */
+export function bonesJson(): Bone[] {
+  return [{ id: 'Metadata/Items/Currency/AbyssalBenchTicketWeapon', name: 'Preserved Jawbone', itemClasses: ['Wand'], maxItemLevel: null, minModLevel: null, tag: null }];
+}
+
 export function itemFiles(): Record<string, unknown> {
   return {
     '/d/items/meta.json': { patch: '1.0.0.3.3' },
@@ -151,6 +157,7 @@ export function itemFiles(): Record<string, unknown> {
     '/d/mods/mods.json': modsJson(),
     '/d/mods/stat-descriptions.json': modDescriptionsJson(),
     '/d/mods/mod-ladders.json': {},
+    '/d/mods/bones.json': bonesJson(),
   };
 }
 
@@ -173,6 +180,7 @@ function affix(
     group,
     tier,
     level,
+    spawnLevel: level,
     stats: lines,
     statsMarkup: lines,
     rolls: rolls.map(([stat, min, max]) => ({ stat, min, max, displayMin: min, displayMax: max })),
@@ -253,6 +261,7 @@ export function itemSheetFiles(): Record<string, unknown> {
     '/d/mods/mods.json': mods,
     '/d/mods/stat-descriptions.json': descriptions,
     '/d/mods/mod-ladders.json': mods,
+    '/d/mods/bones.json': bonesJson(),
     '/d/runes/meta.json': { patch: '1.0.0.3.3' },
     '/d/runes/runes.json': runesJson(),
     '/d/runes/stat-descriptions.json': runeDescriptionsJson(),

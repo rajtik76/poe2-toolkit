@@ -226,7 +226,8 @@ the augments; the search sheet all of them.
      the base, no family taken, the item level; a mod only an essence puts on
      the base too, marked "essence", from the essences' sources,
      `essenceSources`; on a rare item, a desecrated mod its spawn weights let
-     on, one at a time, marked "desecrated", `canDesecrate`; the tags it rolls on are `item-core`'s
+     on, one at a time, marked "desecrated", by the bones of `mods/bones.json`
+     (`canDesecrate`: an Altered Collarbone's Genesis tree mods on jewellery); the tags it rolls on are `item-core`'s
      `itemTags`, a warping rune in its sockets adding one: Medved's Tending
      lets a body armour's Soul mods on), each with the tier
      `gameTier` gives, starting at the top of its range; each roll's value is

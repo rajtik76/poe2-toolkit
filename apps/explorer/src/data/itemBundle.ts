@@ -1,6 +1,6 @@
 import type { StatDescriptions } from '@poe2-toolkit/ggpk/stat-descriptions';
 import type { ItemData } from '@poe2-toolkit/item-extractor';
-import type { ModData, ModLadders } from '@poe2-toolkit/mod-extractor';
+import type { Bone, ModData, ModLadders } from '@poe2-toolkit/mod-extractor';
 import type { ItemTooltipInput } from '@poe2-toolkit/tooltip-core';
 import { isRecord } from './fetchers';
 import type { Fetchers } from './fetchers';
@@ -18,16 +18,19 @@ export interface ItemSource {
   descriptions: StatDescriptions;
   /** mod-ladders.json, untouched: the bundle's `ladders`, what the advanced view counts a mod's tier over. */
   ladders: ModLadders;
+  /** bones.json, untouched: the bundle's `bones`, what says which desecrated mods an item takes. */
+  bones: Bone[];
 }
 
 /** Loads the items and the mods, `base` being the data root that holds `items/` and `mods/`. */
 export async function loadItemSource(base: string, fetchers: Fetchers): Promise<ItemSource> {
-  const [meta, items, mods, descriptions, ladders] = await Promise.all([
+  const [meta, items, mods, descriptions, ladders, bones] = await Promise.all([
     fetchers.json(`${base}/items/meta.json`),
     fetchers.json(`${base}/items/items.json`),
     fetchers.json(`${base}/mods/mods.json`),
     fetchers.json(`${base}/mods/stat-descriptions.json`),
     fetchers.json(`${base}/mods/mod-ladders.json`),
+    fetchers.json(`${base}/mods/bones.json`),
   ]);
 
   if (!isRecord(meta) || typeof meta.patch !== 'string') {
@@ -50,12 +53,17 @@ export async function loadItemSource(base: string, fetchers: Fetchers): Promise<
     throw new Error('mod-ladders.json is not an object');
   }
 
+  if (!Array.isArray(bones)) {
+    throw new Error('bones.json is not a list');
+  }
+
   return {
     patch: meta.patch,
     items: items as ItemData,
     mods: mods as ModData,
     descriptions: descriptions as unknown as StatDescriptions,
     ladders: ladders as ModLadders,
+    bones: bones as Bone[],
   };
 }
 

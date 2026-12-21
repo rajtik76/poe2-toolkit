@@ -36,7 +36,7 @@ function socketsCode(pick: ItemsPick & { item: string }, name: string) {
       "// item-core: the item put together from its parts, each checked by the game's rules (Cadigan's Epiphany destroys",
       "// the sockets of gloves to make a jewel socket); for an item the game cannot have it throws ItemPartsError, every",
       '// problem listed',
-      `const made = assembleItem({ items, augments: runes, mods }, { ${parts.join(', ')} });`,
+      `const made = assembleItem({ items, augments: runes, mods, modSources: essenceSources(mods), bones }, { ${parts.join(', ')} });`,
       'const { augments, augmentSlots } = socketedAugments({ items, augments: runes }, made);',
       '',
       '// Back from its copied text (Ctrl+C), which names no augment: every way to fill its sockets that makes its "(rune)"',
@@ -77,7 +77,7 @@ ${sourceSetup(patch, `[...ITEM_COLUMNS, ...MOD_COLUMNS${sockets.columns}, ...TOO
 
 // Extractors: the items (icons too: the items' and their granted skills'), the mods, the tooltip data
 const { data: items } = await extractItems(source);
-const { data: mods, descriptions, ladders } = await extractMods(source);
+const { data: mods, descriptions, ladders, bones } = await extractMods(source);
 const { data: tooltipData } = await extractTooltips(source);${sockets.extract}
 const baseVariants = items[${name}]!.baseVariants; // the rows of the base's name, each a base of its own (Shrine Sceptre's three Purities); null for one
 const item = ${row.item}; // undefined for a name the data lacks; item.gearCategory: its slot, the sheet's filter
@@ -88,13 +88,14 @@ const internalName = item.internalName; // a unique's name in the game's data, w
 // The mods that can still go on it, by the game's rules, each with its tier and the weight it rolls with
 // limits: the prefixes and suffixes its rarity takes, with what its implicits allow (a Dusk Amulet's 4 + 2)
 // sources: the ways mods go on items their spawn weights keep them off; an essence's here, an app adds its own
+// bones: what desecrates a rare item; an Altered Collarbone's mods go on jewellery only with them
 const limits = affixLimits({ items, mods }, { ${row.read}, rarity: '${rarity}', sockets: [] }, '${rarity}');
-const options = addableMods(item, mods, [${pick.mods.map(({ id }) => JSON.stringify(id)).join(', ')}], { rarity: '${rarity}', itemLevel: ${pick.itemLevel}, limits, sources: essenceSources(mods) });
-const offered = options.map((id) => ({ id, tier: gameTier(item, ladders, id), weight: spawnWeight(item, mods[id]!) }));
+const options = addableMods(item, mods, [${pick.mods.map(({ id }) => JSON.stringify(id)).join(', ')}], { rarity: '${rarity}', itemLevel: ${pick.itemLevel}, limits, sources: essenceSources(mods), bones });
+const offered = options.map((id) => ({ id, tier: gameTier(item, ladders, id, bones), weight: spawnWeight(item, mods[id]!) }));
 ${sockets.make}
 // Core: the tooltip as data; advanced: pin.frozen in a component switches to the Alt view while Alt is held
 const tooltip = buildTooltip(
-  { kind: 'item', name: ${name}, item, mods, ${sockets.descriptions}, modLadders: ladders, itemLevel: ${pick.itemLevel}${made}${options}${sockets.input} },
+  { kind: 'item', name: ${name}, item, mods, ${sockets.descriptions}, modLadders: ladders, bones, itemLevel: ${pick.itemLevel}${made}${options}${sockets.input} },
   tooltipData,
 ); // Tooltip`;
 }
