@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 
-import { createCdnSource, MOD_DOMAINS, schemaEnum } from '@poe2-toolkit/ggpk';
+import { buildStatIndex, createCdnSource, MOD_DOMAINS, schemaEnum, unknownHandlers } from '@poe2-toolkit/ggpk';
 import type { TableSchema } from '@poe2-toolkit/ggpk';
 import { beforeAll, describe, expect, it } from 'vitest';
 
@@ -64,11 +64,13 @@ describe.skipIf(!available())('mods 1:1 against the deployed golden', () => {
   let built: ModData;
   let golden: ModData;
   let bones: Bone[];
+  let descriptions: Uint8Array | null;
 
   beforeAll(async () => {
     const source = await createCdnSource({ patch: readPatch(), cacheDir: CACHE_DIR, tablesDir: TABLES_DIR });
     built = await buildMods(source);
     bones = await buildBones(source);
+    descriptions = await source.file('data/statdescriptions/stat_descriptions.csd');
     golden = JSON.parse(readFileSync(GOLDEN_MODS, 'utf8')) as ModData;
   });
 
@@ -76,6 +78,10 @@ describe.skipIf(!available())('mods 1:1 against the deployed golden', () => {
     // Compared mod by mod, naming the ones that differ: a diff of the whole map would not fit in memory.
     expect(Object.keys(built)).toEqual(Object.keys(golden));
     expect(Object.keys(built).filter((id) => !isDeepStrictEqual(withoutNewer(built[id]!), withoutNewer(golden[id]!)))).toEqual([]);
+  });
+
+  it('knows every handler the description file names', () => {
+    expect(unknownHandlers(buildStatIndex(Buffer.from(descriptions!).toString('utf16le')))).toEqual([]);
   });
 
   it('keeps the keyword links in statsMarkup, each line reading as its plain one without them', () => {

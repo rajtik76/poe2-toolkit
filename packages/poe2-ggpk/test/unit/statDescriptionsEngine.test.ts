@@ -11,6 +11,7 @@ import {
   pickStatDescriptions,
   renderBlock,
   renderRange,
+  unknownHandlers,
   renderRolled,
   shownRange,
   shownValues,
@@ -515,6 +516,15 @@ describe('renderRange', () => {
 
   it('shows a value that does not change as it is, and passes the other options through', () => {
     expect(renderRange(index, ['base_curse_duration_+%'], [10], [10], { descriptionOrder: true }).lines).toEqual(['10% increased Curse Duration']);
+  });
+});
+
+describe('unknownHandlers', () => {
+  it('names the handlers no line of which is counted, each once, and none the renderer knows', () => {
+    const lines = (...handlers: string[]) => handlers.map((handler, at) => `description\n\t1 stat_${at}\n\t1\n\t\t# "{0} shown" ${handler}`).join('\n');
+
+    expect(unknownHandlers(buildStatIndex(lines('negate 1 canonical_line', 'passive_hash 1', '30%_of_value 1', '')))).toEqual([]);
+    expect(unknownHandlers(buildStatIndex(lines('zeta_new 1', 'negate 1 mod_100 1', 'zeta_new 1 canonical_line', 'constructor 1')))).toEqual(['constructor', 'mod_100', 'zeta_new']);
   });
 });
 

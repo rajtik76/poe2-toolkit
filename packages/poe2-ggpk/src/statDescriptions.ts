@@ -220,7 +220,9 @@ const divideToInteger = (divisor: number): ValueHandler => ({ apply: (v) => roun
 
 /**
  * GGG's numeric value handlers by name. `_Ndp` rounds to N decimals, otherwise a division keeps its full fraction.
- * A handler that doesn't set `format` keeps the current one. Non-numeric and unknown handlers leave the value untouched.
+ * A handler that doesn't set `format` keeps the current one. Non-numeric and unknown handlers leave the value untouched
+ * ({@link unknownHandlers} names the unknown). `StatDescriptionFunctions` lists a dozen more that no file of the game uses
+ * (`mod_100`, `divide_by_ten_thousand_0dp`): left out, as nothing shows what they should give.
  */
 const VALUE_HANDLERS: Record<string, ValueHandler> = {
   negate: { apply: (v) => -v },
@@ -279,6 +281,36 @@ const VALUE_HANDLERS: Record<string, ValueHandler> = {
   // exponent -1): Blade Vortex's 540 is "orbit you every 0.67 seconds". Neither Path of Building nor poe2db converts it.
   degrees_per_second_to_degrees_2dp_if_required: { apply: (v) => (v ? roundTo(360 / v, 2) : 0), format: 'g' },
 };
+
+/**
+ * The names after a line that count nothing: the marks of the line itself, and the lookups the client fills with a text
+ * (a passive's, a monster mod's, a skill's name), which leave the number in the line.
+ */
+const TEXT_HANDLERS: ReadonlySet<string> = new Set([
+  'canonical_line', 'canonical_stat',
+  'affliction_reward_type', 'conquerors_reforge_currency_hash_index', 'display_indexable_support', 'greater_affinity',
+  'headhunter_indexable_monster_mod_name', 'lesser_affinity', 'mages_legacy_index', 'medium_affinity', 'mod_value_to_item_class',
+  'passive_hash', 'passive_keystone_index', 'soul_entrapment_soul_name', 'specific_skill', 'tempest_mod_text',
+  'tree_expansion_jewel_passive', 'ultimatum_wager_type_hash',
+]);
+
+/**
+ * The handlers the lines of an index name that the renderer does not know, each once, sorted: neither a value handler nor
+ * one of the known names that count nothing. The renderer leaves their values as they are, so a number a new handler of
+ * the game's converts would show raw. Empty for every description file of 1.0.0.5.3.
+ */
+export function unknownHandlers(index: StatIndex): string[] {
+  const unknown = new Set<string>();
+
+  for (const { variants } of index.byStat.values()) {
+    for (const { handlers } of variants) {
+      // A name is a word, what follows it the place of its value.
+      handlers.filter((token) => !/^\d+$/.test(token) && !Object.hasOwn(VALUE_HANDLERS, token) && !TEXT_HANDLERS.has(token)).forEach((name) => unknown.add(name));
+    }
+  }
+
+  return [...unknown].sort();
+}
 
 /** Runs a line's handlers in order. They come as `name argument` pairs, except the bare marker `canonical_line`. */
 function applyHandlers(values: number[], handlers: string[]): DisplayValue[] {

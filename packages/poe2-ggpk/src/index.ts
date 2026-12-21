@@ -34,6 +34,7 @@ export {
   shownValues,
   statIndexOf,
   statOrder,
+  unknownHandlers,
 } from './statDescriptions.js';
 export type {
   RangeOptions,

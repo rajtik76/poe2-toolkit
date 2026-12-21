@@ -12,6 +12,8 @@ All notable changes to `@poe2-toolkit/ggpk` are documented here. Format follows
   value a column holds. The types `TableSchema` and `SchemaEnumeration`.
 - `MOD_DOMAINS` and `modDomainName(domain)` (#87): the names of the mod domains,
   which item-extractor and mod-extractor each kept a copy of.
+- `unknownHandlers(index)` (#89): the handlers of a description file the renderer
+  does not know, whose numbers it would show raw.
 
 ## [2.0.1] - 2026-12-21
 
