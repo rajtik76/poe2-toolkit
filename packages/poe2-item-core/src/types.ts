@@ -12,6 +12,8 @@ export interface CoreBase {
   itemClass: string | null;
   /** The class's `ItemClassFlags` by name: `WEAPON` for a martial weapon, `ARMOUR`, `JEWELLERY`. `null` on a unique. */
   classFlags: readonly string[] | null;
+  /** Whether an item of the base can be corrupted (item-extractor's `canBeCorrupted`). Without it, not checked. */
+  canBeCorrupted?: boolean | null;
   /** The most augment sockets the base rolls. `null` on a unique. */
   maxSockets: number | null;
   /** The most quality the base takes; `0` for none (belts). `null` on a unique. */

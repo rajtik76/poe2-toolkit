@@ -4,6 +4,23 @@ All notable changes to `@poe2-toolkit/item-core` are documented here. Format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `CoreBase.canBeCorrupted` (#85), item-extractor's; without it nothing is
+  checked.
+
+### Changed
+
+- **Breaking** (#85): `assembleItem` throws for parts it took before. `corrupted`
+  on a base that cannot be corrupted (an omen, a soul core) is `not-on-base` of
+  the new part `corrupted`; `sanctified` on an item that is not rare, a unique
+  included, is the new problem `not-rare` of the new part `sanctified`: the Omen
+  of Sanctification works on a rare item only.
+- README: what `exceptional` stands for, where the limits' numbers come from and
+  which the data does not hold.
+
 ## [0.6.1] - 2026-12-21
 
 ### Changed

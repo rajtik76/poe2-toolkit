@@ -82,7 +82,7 @@ interface ItemInstance {
   quality?: number;
   corrupted?: boolean;
   sanctified?: boolean;
-  exceptional?: boolean;        // an Exceptional base: one socket more than the base's limit
+  exceptional?: boolean;        // an Exceptional base's socket: one more than the base's limit
   implicits?: { id: string; values: number[] }[]; // the base's implicits as rolled, by mod-extractor's key
   explicits?: { id: string; values: number[] }[]; // mod-extractor's keys and one value per roll
   sockets: (string | null)[];   // each empty or an augment's name, a key of rune-extractor's data
@@ -143,6 +143,18 @@ may leave the item uncorrupted), except on a flask or a charm (class flag
 until the item is corrupted. A mod's value is the item's roll, or the top of its range for a
 base implicit the item lists no value for. The mods are mod-extractor's, given
 as `data.mods`; without them only the base counts.
+
+**`exceptional` is the socket alone.** The game calls an item Exceptional for
+"Quality over maximum or an additional Augment Socket" (`KeywordPopups`
+`ExceptionalItem`). Quality over the maximum needs no flag: `qualityLimit` allows
+it on any weapon or armour.
+
+**Where the numbers come from.** Some are only in the game's texts, in no column:
+78% to 122% of a sanctified item (`KeywordPopups` `Sanctified`), 30% quality
+(20% and the Vaal Infusers' "up to 10%", `CurrencyItems`). Some are in no table
+or text of the data at all: a corrupted flask's 23% quality, the one socket more
+of a corrupted item (the only text near it, the Tainted Jeweller's Orb's, says
+"adds or removes"), and that no unique jewel goes in an item's jewel socket.
 
 **So do prefixes and suffixes.** `affixLimits(data, item, rarity)` is
 mod-extractor's `AFFIX_LIMITS` for the rarity (1 + 1 magic, 3 + 3 rare), plus
@@ -306,8 +318,11 @@ Every part is read before it throws, so `problems` names them all, in order:
   rule, its `Sanctified` keyword: "multiply the values of an items modifiers by
   a random value ranging from 78% to 122% for each modifier".
 - **Item level** 1 to 100 (`itemLevel`, `range`); **quality** within
-  `qualityLimit` (`limit`); `corrupted` and `sanctified` as given, `exceptional`
-  where the base can be one (`not-on-base`); `socketsDestroyedBy` an augment of
+  `qualityLimit` (`limit`); `corrupted` where the base can be (`not-on-base`:
+  its `canBeCorrupted`, not an omen or a soul core; not checked without the
+  field); `sanctified` on a rare item (`not-rare`: the Omen of Sanctification's
+  "Divine Orb used on a Rare item", so give `rarity: 'rare'` where the mods alone
+  would make it magic); `exceptional` where the base can be one (`not-on-base`); `socketsDestroyedBy` an augment of
   the data (`unknown`) that makes jewel sockets on the base (`not-on-base`).
 - **Sockets**: as many as `sockets` gives (none given: as many as the item may
   have, all empty), within `socketLimit` (`limit`), each augment where
@@ -381,7 +396,8 @@ How many jewel sockets an item may have is `jewelSocketLimit(data, item)`:
   empty;
 - plus its unique's own (on top of its base's: a definition counts its own
   only), its definition's `jewelSockets` (`data.uniques`, below):
-  6 on Tabula Rasa, 1 on Safrin's Resolve;
+  6 on Tabula Rasa, 1 on Safrin's Resolve (its mod names the jewel it takes, no
+  count of sockets);
 - plus those the augment in `socketsDestroyedBy` makes on the base, by its
   effect's `dummy_display_stat_rune_create_jewel_socket` stat in a slot that
   applies to it: 1 for Cadigan's Epiphany on gloves (`jewelSocketsMade(base,
@@ -416,7 +432,8 @@ socket, or `null` when it does:
 Which jewels an item takes is `jewelsTaken(data, item)`, from its mods:
 "You can only Socket Ruby Jewels in this item" is `local_can_only_socket_ruby_gems`
 (Safrin's Resolve's), "You can only Socket 1 Ruby Jewel in this item"
-`local_can_socket_x_ruby_jewels_exclude_disallowed_types` (a Loreweave ring's),
+`local_can_socket_x_ruby_jewels_exclude_disallowed_types` (Loreweave's, the body
+armour's),
 each stat naming the jewel's base (`ruby`: `Ruby`, so a Time-Lost Ruby is not
 one; "Corrupted Gems" names no jewel, and says nothing of them); `null` where
 the item's mods say nothing. It reads `data.mods`, and throws for an item with mods
@@ -536,7 +553,8 @@ item-core reads, spelled out as `CoreBase` and `CoreAugment`:
 item-extractor's `Item` and rune-extractor's `Rune` fit them, and a test keeps
 them so. `CoreBase` needs `itemClass`, `classFlags`, `maxSockets` and `maxQuality`
 (item-extractor 1.5 on), and the limits read `socketCap`, `qualityCap`,
-`width`, `height`, `implicits` and `baseVariants` where they are there; a mod (`CoreMod`,
+`width`, `height`, `implicits` and `baseVariants` where they are there,
+`assembleItem` `canBeCorrupted`; a mod (`CoreMod`,
 mod-extractor's `Mod`) needs its `rolls`; `CoreAugment` needs `slotClasses`, `slotFlags`,
 `limit` (with `id` and `shared`), `socketBound` and the three
 `canSocketIn...` (rune-extractor 1.6 on), its `type` where an item's mods

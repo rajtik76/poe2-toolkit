@@ -17,7 +17,7 @@ const CREATE_JEWEL_SOCKET = 'dummy_display_stat_rune_create_jewel_socket';
 /** The item class of jewels. */
 const JEWEL = 'Jewel';
 
-/** "You can only Socket {0} Ruby Jewel in this item" (a Loreweave ring's): the jewel by its base's name, lower case. */
+/** "You can only Socket {0} Ruby Jewel in this item" (Loreweave's, the body armour's): the jewel by its base's name, lower case. */
 const ONLY_JEWEL = /^local_can_socket_x_([a-z]+)_jewels_exclude_disallowed_types$/;
 
 /**
@@ -67,7 +67,7 @@ export function withJewelSockets(item: ItemInstance, count: number): ItemInstanc
 
 /**
  * The jewels the item takes, by base name, where its mods say ("You can only Socket Ruby Jewels in this item":
- * `local_can_only_socket_ruby_gems`, Safrin's Resolve's; "You can only Socket 1 Ruby Jewel", a Loreweave ring's
+ * `local_can_only_socket_ruby_gems`, Safrin's Resolve's; "You can only Socket 1 Ruby Jewel", Loreweave's
  * `local_can_socket_x_ruby_jewels_exclude_disallowed_types`); `null` where they say nothing. The stat names a jewel
  * base by its name (`ruby`: `Ruby`), so a Time-Lost Ruby is not one.
  * @throws When the item has mods and `data.mods` is not given, and when a stat names a jewel no base of the data is.

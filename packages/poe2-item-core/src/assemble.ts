@@ -47,8 +47,9 @@ export interface ItemParts {
   /** 1 to 100: no mod of a higher level goes on. */
   itemLevel?: number;
   quality?: number;
+  /** Only where the base can be corrupted (its `canBeCorrupted`). */
   corrupted?: boolean;
-  /** Sanctified: each mod's values as far as 78% to 122% of its roll's (the game's `Sanctified` keyword). */
+  /** Sanctified, a rare item only: each mod's values as far as 78% to 122% of its roll's (the game's `Sanctified` keyword). */
   sanctified?: boolean;
   /** An Exceptional base: one socket more. Only where the base can be one. */
   exceptional?: boolean;
@@ -73,6 +74,8 @@ export type ItemPart =
   | 'rarity'
   | 'itemLevel'
   | 'quality'
+  | 'corrupted'
+  | 'sanctified'
   | 'exceptional'
   | 'implicit'
   | 'explicit'
@@ -88,9 +91,11 @@ export type ItemPartProblem =
   | 'unique-base'
   /**
    * The rarity a unique or a base does not have, or one the mods do not fit (a unique's not unique); a row of a base only
-   * a unique is on, given for another item.
+   * a unique is on, given for another item; corrupted on a base that cannot be.
    */
   | 'not-on-base'
+  /** Sanctified on an item that is not rare. */
+  | 'not-rare'
   /** A mod over the rarity's prefixes or suffixes; a quality over the item's limit; a socket past the item's sockets. */
   | 'limit'
   /** A mod given another number of values than it has rolls. */
@@ -506,13 +511,15 @@ function withAssembledJewels(data: AssembleData, item: ItemInstance, parts: Item
  * within its range). A base takes the rarity given, else the one its explicits fit; its implicits are the base's own
  * within their rolls, its explicits go on in order, each after those before it by mod-extractor's rules (a prefix or a
  * suffix, in the base's domain and spawn weights, within the item level, no family taken, a slot of its kind left at
- * the rarity, its values within its rolls); its quality within `qualityLimit`, `exceptional` where the base can be one;
+ * the rarity, its values within its rolls); its quality within `qualityLimit`, `exceptional` where the base can be one,
+ * `corrupted` where the base can be, `sanctified` on a rare item;
  * its sockets as many as given (to `socketLimit`), each augment where `socketProblem` lets it in; its jewel sockets with
  * the jewels, each put together the same way and checked by `jewelProblem`.
  *
  * @throws {ItemPartsError} With every problem of the parts, once all are read: an unknown base, unique, mod or pick, a
  * definition that does not fit the data, a rarity the base or the mods do not have, a mod that does not go on the item,
- * a value outside its roll, an item level outside 1 to 100, a quality past the item's, an augment that destroyed its
+ * a value outside its roll, an item level outside 1 to 100, a quality past the item's, corrupted
+ * on a base that cannot be, sanctified on an item that is not rare, an augment that destroyed its
  * sockets and makes no jewel socket on the base, a socket past its sockets, an augment or a jewel that does not go in its
  * socket, a jewel that is no valid item (its own problems with it).
  * @throws {Error} For data the rules cannot be read in, no problem of the parts: an item with mods and no `data.mods`, a
@@ -528,6 +535,16 @@ export function assembleItem(data: AssembleData, parts: ItemParts): ItemInstance
 
   if (parts.exceptional === true && !canBeExceptional) {
     invalid.push({ part: 'exceptional', problem: 'not-on-base' });
+  }
+
+  if (parts.corrupted === true && base.canBeCorrupted === false) {
+    invalid.push({ part: 'corrupted', problem: 'not-on-base' });
+  }
+
+  // The one way to sanctify (`CurrencyItems`, Omen of Sanctification): "your next Divine Orb used on a Rare item will
+  // Sanctify it".
+  if (parts.sanctified === true && made.rarity !== 'rare') {
+    invalid.push({ part: 'sanctified', problem: 'not-rare' });
   }
 
   if (parts.itemLevel !== undefined && !(Number.isInteger(parts.itemLevel) && parts.itemLevel >= 1 && parts.itemLevel <= MAX_ITEM_LEVEL)) {

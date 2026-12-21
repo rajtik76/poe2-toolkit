@@ -275,19 +275,26 @@ describe('assembleItem: a sanctified item', () => {
     const data = { ...DATA, mods: { ...DATA.mods, Reduced: affix('Suffix', 'Reduced', 1, -60, -56) } };
 
     // Life1 rolls 10 to 20: sanctified, 7 to 25 (7.8 down, 24.4 up).
-    expect(assembleItem(data, cuirass({ sanctified: true, explicits: [mod('Life1', 25), mod('Reduced', -73)], implicits: [mod('ArmourImplicit', 3)] }))).toMatchObject({
+    expect(assembleItem(data, cuirass({ rarity: 'rare', sanctified: true, explicits: [mod('Life1', 25), mod('Reduced', -73)], implicits: [mod('ArmourImplicit', 3)] }))).toMatchObject({
       sanctified: true,
       explicits: [mod('Life1', 25), mod('Reduced', -73)],
     });
-    expect(assembleItem(data, cuirass({ sanctified: true, explicits: [mod('Life1', 7)] })).explicits).toEqual([mod('Life1', 7)]);
-    expect(thrown(cuirass({ sanctified: true, explicits: [mod('Life1', 26), mod('Fire1', 6)] }), data).map(({ index, problem }) => [index, problem])).toEqual([
+    expect(assembleItem(data, cuirass({ rarity: 'rare', sanctified: true, explicits: [mod('Life1', 7)] })).explicits).toEqual([mod('Life1', 7)]);
+    expect(thrown(cuirass({ rarity: 'rare', sanctified: true, explicits: [mod('Life1', 26), mod('Fire1', 6)] }), data).map(({ index, problem }) => [index, problem])).toEqual([
       [0, 'range'],
       [1, 'range'],
     ]);
     // Not sanctified: its roll.
     expect(thrown(cuirass({ explicits: [mod('Life1', 25)] }))).toEqual([{ part: 'explicit', index: 0, id: 'Life1', problem: 'range' }]);
-    // A unique's line too.
-    expect(assembleItem(DATA, { unique: 'Grand Spectrum', sanctified: true, picks: { jewel: 'emerald' }, explicits: [mod('SpectrumSpirit', 4)] }).explicits).toEqual([mod('SpectrumSpirit', 4)]);
+  });
+
+  it('throws for one that is not rare: normal, magic by its mods, unique', () => {
+    const problem = { part: 'sanctified', problem: 'not-rare' };
+
+    expect(thrown(cuirass({ sanctified: true }))).toEqual([problem]);
+    expect(thrown(cuirass({ sanctified: true, explicits: [mod('Life1')] }))).toEqual([problem]);
+    // Its values are still read as a sanctified item's: the one problem is the rarity.
+    expect(thrown({ unique: 'Grand Spectrum', sanctified: true, picks: { jewel: 'emerald' }, explicits: [mod('SpectrumSpirit', 4)] })).toEqual([problem]);
   });
 });
 
@@ -314,9 +321,9 @@ describe('assembleItem: quality, flags and sockets', () => {
 
 
   it('keeps the quality and the flags where the base takes them, and throws past them', () => {
-    expect(assembleItem(DATA, cuirass({ quality: 20, corrupted: true, sanctified: true, exceptional: true }))).toEqual({
+    expect(assembleItem(DATA, cuirass({ rarity: 'rare', quality: 20, corrupted: true, sanctified: true, exceptional: true }))).toEqual({
       base: 'Vaal Cuirass',
-      rarity: 'normal',
+      rarity: 'rare',
       corrupted: true,
       sanctified: true,
       exceptional: true,
@@ -326,6 +333,15 @@ describe('assembleItem: quality, flags and sockets', () => {
     expect(thrown(cuirass({ quality: 25 }))).toEqual([{ part: 'quality', problem: 'limit' }]);
     expect(thrown(cuirass({ quality: -5 }))).toEqual([{ part: 'quality', problem: 'limit' }]);
     expect(thrown({ base: 'Iron Ring', exceptional: true })).toEqual([{ part: 'exceptional', problem: 'not-on-base' }]);
+  });
+
+  it('throws for a corrupted item of a base that cannot be, and takes one where the data does not say', () => {
+    const data = { ...DATA, items: { ...DATA.items, Omen: base('Omen', 0, { canBeCorrupted: false }), Tablet: base('TowerAugmentation', 0, { canBeCorrupted: true }) } };
+
+    expect(thrown({ base: 'Omen', corrupted: true }, data)).toEqual([{ part: 'corrupted', problem: 'not-on-base' }]);
+    expect(assembleItem(data, { base: 'Omen' }).corrupted).toBeUndefined();
+    expect(assembleItem(data, { base: 'Tablet', corrupted: true }).corrupted).toBe(true);
+    expect(assembleItem(data, { base: 'Iron Ring', corrupted: true }).corrupted).toBe(true);
   });
 
   it("throws for a rune that does not go in the base, and sockets past the item's", () => {

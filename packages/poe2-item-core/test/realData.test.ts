@@ -243,6 +243,16 @@ describe.skipIf(!available())('item-core on the real data', () => {
     expect(() => assembleItem(data, { unique: 'Tabula Rasa', jewels: [...jewels, { unique: 'Grand Spectrum', picks: { jewel: 'sapphire' } }] })).toThrow('jewel 1 unique');
   });
 
+  it('takes a corrupted item where its base can be, a sanctified one where it is rare, as the omen says', () => {
+    const texts = JSON.parse(readFileSync(join(TABLES_DIR, 'KeywordPopups.json'), 'utf8')) as { Id?: string; Definition?: string }[];
+
+    expect(() => assembleItem(data, { base: 'Omen of Sanctification', corrupted: true })).toThrow('corrupted not-on-base');
+    expect(assembleItem(data, { base: 'Vaal Cuirass', corrupted: true, rarity: 'rare', sanctified: true })).toMatchObject({ corrupted: true, sanctified: true });
+    expect(() => assembleItem(data, { unique: 'Tabula Rasa', sanctified: true })).toThrow('sanctified not-rare');
+    // What `exceptional` leaves to the quality limit.
+    expect(texts.find(({ Id }) => Id === 'ExceptionalItem')?.Definition).toContain('[Quality] over maximum or an additional [Augment] Socket');
+  });
+
   it("takes a sanctified item's values as the game's keyword says: 78% to 122% of each mod's roll", () => {
     const keywords = JSON.parse(readFileSync(join(TABLES_DIR, 'KeywordPopups.json'), 'utf8')) as { Id?: string; Definition?: string }[];
 
