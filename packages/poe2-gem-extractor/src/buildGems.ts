@@ -52,6 +52,12 @@ export interface Gem {
   /** Display name. For a gem whose game name is a template, the template without its slot: "Spectre", not "Spectre: {0}". */
   name: string;
   /**
+   * The name of its skill as an item that grants it names it on a "Grants Skill" line, `ActiveSkills.DisplayedName` of
+   * its first effect: "Skeletal Warrior Minion" for the gem "Skeletal Warrior", "Compose Requiem" for "Requiem"; most are
+   * the gem's own name. Null for a support gem, and for a gem whose skill has none.
+   */
+  skillName: string | null;
+  /**
    * `BaseItemTypes.Name` as the game holds it ("Spectre: {0}"), only on a gem whose name has a `{0}` slot. The game fills
    * the slot per gem instance (the bound monster), so the value is not in gem data.
    */
@@ -430,6 +436,7 @@ export async function buildGems(source: GgpkSource): Promise<GemData> {
     // Last segment wins on collision - matches the consumer's lookup behaviour.
     gems[segment] = {
       ...named,
+      skillName: isSupport ? null : active?.DisplayedName || null,
       kind,
       color: GEM_COLOR[gem.GemColour ?? -1] ?? 'w',
       ...tags,

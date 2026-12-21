@@ -70,7 +70,8 @@ const TABLES: Record<string, TableRow[]> = {
       Description: '[Fire] damage ', Icon_DDSFile: 'Art/2DArt/SkillIcons/fireball.dds', StatDescription: FIREBALL, WeaponRequirements: 0,
       ActiveSkillTypes: [0, 1, 4, 99], MinionActiveSkillTypes: [2],
     },
-    { Description: '[Cold] bolt', Icon_DDSFile: 'Art/2DArt/SkillIcons/icebolt.dds', StatDescription: SKILL, WeaponRequirements: 1 },
+    // Its skill is named apart from its gem: what an item that grants it shows.
+    { DisplayedName: 'Ice Bolt Projectile', Description: '[Cold] bolt', Icon_DDSFile: 'Art/2DArt/SkillIcons/icebolt.dds', StatDescription: SKILL, WeaponRequirements: 1 },
     // A requirement row with no id, and one past the table: neither is a requirement.
     { Description: '[Cold] shard', Icon_DDSFile: 'Art/2DArt/SkillIcons/frostbolt.dds', StatDescription: SKILL, WeaponRequirements: 2 },
     // The burst Fireball grants besides itself.
@@ -355,6 +356,14 @@ describe('buildGems', () => {
     expect(gems.AddedFire?.origins).toEqual(['lineage']);
     expect(gems.Fireball?.origins).toEqual([]);
     expect(gems.Fireball?.weaponPairs).toEqual([]);
+  });
+
+  it("names a skill gem's skill as an item that grants it names it, and no support's", async () => {
+    const { gems } = await buildGems(fakeSource());
+
+    expect(gems.IceBolt?.skillName).toBe('Ice Bolt Projectile');
+    // A skill without a name, and a support.
+    expect([gems.FrostBolt?.skillName, gems.AddedFire?.skillName]).toEqual([null, null]);
   });
 
   it('marks a lineage support, and no other gem', async () => {

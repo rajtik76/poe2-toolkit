@@ -35,14 +35,14 @@ function readPatch(): string {
 /**
  * Fields newer than the golden data, compared on their own: the ones that keep the game's keyword links, a skill's
  * first stat set label, the level range from the gem's tier, the skill types and support rules, the support
- * requirement, and the ways to get a gem with a default attack's weapon pairs.
+ * requirement, the ways to get a gem with a default attack's weapon pairs, and the name of its skill.
  */
 function withoutMarkup<T>(value: T): T {
   return JSON.parse(
     JSON.stringify(value, function (this: Record<string, unknown>, key, field: unknown) {
       const newer = key === 'markup' || key.endsWith('Markup') || key === 'tierRange' || (key === 'label' && 'levels' in this)
         || key === 'skillTypes' || key === 'supportRule' || key === 'supportRequirement'
-        || key === 'origins' || key === 'weaponPairs';
+        || key === 'origins' || key === 'weaponPairs' || key === 'skillName';
 
       return newer ? undefined : field;
     }),
@@ -120,6 +120,13 @@ describe.skipIf(!available())('gems 1:1 against the deployed golden', () => {
     // Bind Spectre is cut; the gem binding a monster makes of it is not.
     expect([origins('SkillGemBindSpectre'), origins('SkillGemSummonSpectre')]).toEqual([['uncut'], ['fromGem']]);
     expect(Object.values(built.gems).filter((gem) => gem.origins.length === 0).length).toBeLessThan(200);
+  });
+
+  it("names a skill gem's skill as an item that grants it names it", () => {
+    expect(built.gems.SkillGemSkeletalWarriorWeaponSkill?.skillName).toBe('Skeletal Warrior Minion');
+    expect(built.gems.SkillGemCrossbowRequiem?.skillName).toBe('Compose Requiem');
+    expect(built.gems.SkillGemManaDrain?.skillName).toBe('Mana Drain');
+    expect(Object.values(built.gems).filter((gem) => gem.kind === 'support' && gem.skillName !== null)).toEqual([]);
   });
 
   it("tells same-named default attacks apart by their weapon pairs", () => {

@@ -189,6 +189,12 @@ The rules the shape alone doesn't tell you:
   you can put the monster in yourself. No other gem has the field.
   `@poe2-toolkit/item-extractor` keys items by the game's own item name, so
   look such a gem's item up by `nameTemplate ?? name`.
+- **`skillName` is the skill's name as an item that grants it names it**, on
+  its "Grants Skill" line: `ActiveSkills.DisplayedName` of the gem's first
+  effect. Most are the gem's `name`; some are not ("Skeletal Warrior Minion"
+  for the gem "Skeletal Warrior", "Compose Requiem" for "Requiem"). Null for a
+  support. tooltip-core's `gems` reads it, for a skill a unique's definition
+  names.
 - **`kind` is `active`, `support` or `spirit`** (a persistent buff), and
   **`color` is `r` (str), `g` (dex), `b` (int) or `w` (any)**.
 - **`req` on a `Gem` is percent-of-attribute weights plus a minimum character

@@ -4,6 +4,16 @@ All notable changes to `@poe2-toolkit/gem-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `Gem.skillName` (#79): the skill's name as an item that grants it names it
+  on its "Grants Skill" line (`ActiveSkills.DisplayedName` of the gem's first
+  effect): "Skeletal Warrior Minion" for the gem "Skeletal Warrior", "Compose
+  Requiem" for "Requiem". Null for a support. tooltip-core names a unique's
+  skill line by it.
+
 ## [2.11.2] - 2026-12-16
 
 ### Fixed
