@@ -5,7 +5,7 @@ import { rune, runeDescriptionsJson, runesJson } from './runeFixture';
 const art = (name: string): DollArt => ({ image: `Art/${name}.dds`, image4k: `Art/4K/${name}.dds` });
 
 /**
- * paperdoll-extractor's paperdoll.json, small: a body armour slot, a belt, the weapon sets (the third a Druid's), three
+ * paperdoll-extractor's paperdoll.json, small: a body armour slot, boots, a belt, the weapon sets (the third a Druid's), three
  * charm slots, the third ring (a Ritualist's).
  */
 export function paperdollJson(): DollLayout {
@@ -28,6 +28,7 @@ export function paperdollJson(): DollLayout {
     background: art('Background'),
     slots: [
       { id: 'BodyArmour1', inventoryType: 'BodyArmour', x: 408, y: 238, width: 156, height: 234 },
+      { id: 'Boots1', inventoryType: 'Boots', x: 714, y: 412, width: 156, height: 156 },
       weapon('Weapon1', 102, 1),
       weapon('Offhand1', 714, 1),
       { id: 'Belt1', inventoryType: 'Belt', x: 408, y: 490, width: 156, height: 78 },
@@ -49,13 +50,20 @@ export function paperdollJson(): DollLayout {
       { side: 'weapon', sets: 3, place: 2, x: 2, y: 233, width: 112, height: 188, inside: { x: 11, y: 240, width: 84, height: 161 }, ...art('Mini') },
     ],
     sockets: { ring: 'Art/2DArt/UIImages/InGame/SoulCoresSocketEmpty', width: 62, height: 62, pitch: 78, offset: { x: -2, y: -5 } },
+    jewelSockets: {
+      ring: 'Art/2DArt/UIImages/InGame/JewelSocketEmpty',
+      width: 62,
+      height: 62,
+      fills: { Ruby: 'Art/2DArt/UIImages/InGame/JewelSocketFilledRed', Emerald: 'Art/2DArt/UIImages/InGame/JewelSocketFilledGreen' },
+    },
   };
 }
 
 
 /**
- * The paper doll sheet's data: the items sheet's, with the sample's body armour, crossbow and charm; the augments, with
- * the sample's Iron Rune (socket art of its own) and Lesser Ward Rune (none of its own: a rune's); the panel.
+ * The paper doll sheet's data: the items sheet's, with the sample's Tabula Rasa and its jewels, boots, crossbow and charm;
+ * the augments, with the sample's Iron Rune (socket art of its own) and Lesser Ward Rune (none of its own: a rune's);
+ * the panel.
  */
 export function paperdollSheetFiles(): Record<string, unknown> {
   const files = itemSheetFiles();
@@ -76,6 +84,13 @@ export function paperdollSheetFiles(): Record<string, unknown> {
         width: 2,
         height: 3,
       }),
+      // Tabula Rasa's base, and Tabula Rasa: six jewel sockets of its own, the fixture's two jewels and one of no known fill.
+      Garment: item({ itemClass: 'Body Armour', gearCategory: 'Body Armour', classFlags: ['ARMOUR'], inventoryType: 'BodyArmour', maxSockets: 2, width: 2, height: 3 }),
+      'Tabula Rasa': item({ rarity: 'unique', category: 'Body Armour', gearCategory: 'Body Armour', icon: 'Art/TabulaRasa.dds', maxSockets: null, inventoryType: null, rarities: null, jewelSockets: { count: 6, only: null } }),
+      Ruby: item({ itemClass: 'Jewel', modDomain: null, maxSockets: 0, inventoryType: null, width: 1, height: 1 }),
+      Emerald: item({ itemClass: 'Jewel', modDomain: null, maxSockets: 0, inventoryType: null, width: 1, height: 1 }),
+      Sapphire: item({ itemClass: 'Jewel', modDomain: null, maxSockets: 0, inventoryType: null, width: 1, height: 1 }),
+      'Rough Greaves': item({ itemClass: 'Boots', gearCategory: 'Boots', classFlags: ['ARMOUR'], inventoryType: 'Boots', maxSockets: 1, width: 2, height: 2, icon: 'Art/Greaves.dds' }),
       // Two-handed: its ghost in the empty off hand.
       'Makeshift Crossbow': item({ itemClass: 'Crossbow', classFlags: ['WEAPON'], twoHanded: true, maxSockets: 2, width: 2, height: 4, icon: 'Art/Crossbow.dds' }),
       'Thawing Charm': item({ itemClass: 'UtilityFlask', inventoryType: 'Flask', classFlags: [], maxSockets: 0, width: 1, height: 1, icon: 'Art/Charm.dds' }),

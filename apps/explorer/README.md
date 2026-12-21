@@ -255,7 +255,10 @@ the augments; the search sheet all of them.
      pointer (the tooltip with it, as in the game), a held pointer drags it, a
      double click fills the stage again. Each item's art in its slot, its runes
      in their sockets (each its socket art, `socketArtShown`: what the game
-     shows, its kind's where no table names its own), the other weapon sets'
+     shows, its kind's where no table names its own), its jewels in its jewel
+     sockets (`jewelSockets`: the example's Tabula Rasa with a Ruby, an
+     Emerald, a Sapphire and a Diamond in its six, its gloves with the jewel
+     socket Cadigan's Epiphany made), the other weapon sets'
      items in the small slots, the charm slots past the belt's roll locked; the
      panel's tabs pick the weapon set. A two-handed weapon's ghost, dimmed, in
      its empty off hand (`ghost`); why a slot draws no item given for it, over

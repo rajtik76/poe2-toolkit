@@ -33,6 +33,15 @@ const EXAMPLE_ARMOUR = {
   implicits: [{ id: 'BeltImplicitCharmSlots3', values: [2] }],
 };
 
+/** Tabula Rasa as the paper doll's example makes it: its six jewel sockets, a Ruby in the first. */
+const EXAMPLE_TABULA = {
+  base: 'Garment',
+  rarity: 'unique' as const,
+  unique: 'Tabula Rasa',
+  sockets: [],
+  jewels: [{ base: 'Ruby', rarity: 'rare' as const, sockets: [] }, null, null, null, null, null],
+};
+
 const SAMPLES: Record<string, string> = {
   'tree-node.tsx': codeSample(53294, PATCH, { classId: 1, allocated: [53294] }, true),
   'class-hub.tsx': classCode({ kind: 'hub' }, 1, PATCH),
@@ -51,6 +60,7 @@ const SAMPLES: Record<string, string> = {
   'item-jewels.tsx': itemCode({ ...NO_ITEM, item: 'Stocky Mitts', rarity: 'rare', sockets: ["Cadigan's Epiphany"], jewels: ['Ruby'] }, PATCH),
   'paperdoll-doll.tsx': paperdollCode(NO_PICK, null, PATCH, {}),
   'paperdoll-item.tsx': paperdollCode({ ...NO_PICK, slot: 'BodyArmour1', socket: null, set: 2 }, null, PATCH, { BodyArmour1: EXAMPLE_ARMOUR }),
+  'paperdoll-jewels.tsx': paperdollCode({ ...NO_PICK, slot: 'BodyArmour1', socket: null, set: 1 }, null, PATCH, { BodyArmour1: EXAMPLE_TABULA }),
   'paperdoll-third.tsx': paperdollCode({ ...NO_PICK, set: 3, sets: 3, ring3: true, rules: ['giantsBlood'] }, null, PATCH, {}),
   'paperdoll-augment.tsx': paperdollCode({ ...NO_PICK, slot: 'BodyArmour1', socket: 1, set: 1 }, 'Lesser Ward Rune', PATCH, { BodyArmour1: EXAMPLE_ARMOUR }),
   'augment-base.tsx': augmentCode('Desert Rune', 'Vaal Cuirass', PATCH),

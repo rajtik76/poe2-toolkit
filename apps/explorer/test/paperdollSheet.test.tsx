@@ -113,6 +113,27 @@ describe('paper doll data', () => {
     expect(SAMPLE.map((item) => item.slot)).toContain('Belt1');
   });
 
+  it('makes a unique of the sample on its base, its jewels in its jewel sockets and none rolled, a unique the data lacks left out', async () => {
+    const source = await loadItemSource('/d', fetchers(paperdollSheetFiles()));
+    const runes = paperdollSheetFiles()['/d/runes/runes.json'] as RuneData;
+    const sample = [
+      { slot: 'BodyArmour1', base: 'Garment', unique: 'Tabula Rasa', jewels: ['Ruby', null, 'Iron Rune'] },
+      { slot: 'Boots1', base: 'Rough Greaves', unique: 'No Such Unique' },
+    ];
+    const equipment = sampleEquipment(source, runes, seededRandom(SAMPLE_SEED), sample);
+
+    // Not a jewel: left out, its socket empty.
+    expect(equipment).toEqual({
+      BodyArmour1: {
+        base: 'Garment',
+        rarity: 'unique',
+        unique: 'Tabula Rasa',
+        sockets: [],
+        jewels: [{ base: 'Ruby', rarity: 'rare', sockets: [] }, null, null, null, null, null],
+      },
+    });
+  });
+
   it('names an item by its unique, else its base, and a slot by what it holds', () => {
     expect([itemName({ base: 'Iron Ring', rarity: 'unique', unique: 'Blackheart', sockets: [] }), itemName({ base: 'Iron Ring', rarity: 'rare', sockets: [] })]).toEqual([
       'Blackheart',
@@ -146,14 +167,26 @@ describe('paper doll sheet', () => {
     const host = await open();
 
     expect(doll(host)).not.toBeNull();
-    // Of the sample, the fixture has the body armour, the crossbow, the belt, two charms and two rings.
-    expect(host.textContent).toContain('12 slots · 7 items in the example');
-    expect(onDoll(host, 'Vaal Cuirass')).not.toBeNull();
+    // Of the sample, the fixture has Tabula Rasa, the boots, the crossbow, the belt, two charms and two rings.
+    expect(host.textContent).toContain('13 slots · 8 items in the example');
+    expect(onDoll(host, 'Tabula Rasa')).not.toBeNull();
     expect(onDoll(host, 'Lesser Ward Rune')).not.toBeNull();
     expect(onDoll(host, 'Thawing Charm')).not.toBeNull();
-    // Both augments show the rune's art in their socket.
-    expect([...doll(host).querySelectorAll('img')].filter((img) => img.getAttribute('src')!.endsWith('RuneSocketFilled.png'))).toHaveLength(2);
-    expect(row(host, 'BodyArmour1').textContent).toContain('Vaal Cuirass');
+    // The rune shows its kind's art in its socket.
+    expect([...doll(host).querySelectorAll('img')].filter((img) => img.getAttribute('src')!.endsWith('RuneSocketFilled.png'))).toHaveLength(1);
+    // Tabula Rasa's six jewel sockets: a Ruby's and an Emerald's fill, a Sapphire of no known fill, three empty.
+    const jewels = [...doll(host).querySelectorAll('.poe2-paperdoll-jewel')];
+
+    expect(jewels).toHaveLength(6);
+    expect(jewels.map((jewel) => [...jewel.querySelectorAll('img')].map((img) => img.getAttribute('src')!.replace(/.*InGame\//, '')))).toEqual([
+      ['JewelSocketEmpty.png', 'JewelSocketFilledRed.png'],
+      ['JewelSocketEmpty.png', 'JewelSocketFilledGreen.png'],
+      ['JewelSocketEmpty.png'],
+      ['JewelSocketEmpty.png'],
+      ['JewelSocketEmpty.png'],
+      ['JewelSocketEmpty.png'],
+    ]);
+    expect(row(host, 'BodyArmour1').textContent).toContain('Tabula Rasa');
     expect(row(host, 'Offhand1').textContent).toContain('empty');
     // The belt rolled two charm slots: the third is locked.
     expect(row(host, 'Charm3').textContent).toContain('locked');
@@ -165,7 +198,7 @@ describe('paper doll sheet', () => {
 
     click(row(host, 'BodyArmour1'));
     expect(window.location.search).toContain('slot=BodyArmour1');
-    expect(title(host)).toBe('Vaal Cuirass');
+    expect(title(host)).toBe('Tabula Rasa');
     expect(host.querySelector('.detail')!.textContent).toContain('PaperdollSlot');
 
     click(tab(host, 'Core'));
@@ -184,38 +217,38 @@ describe('paper doll sheet', () => {
     const host = await open();
 
     click(onDoll(host, 'Lesser Ward Rune'));
-    expect(window.location.search).toContain('socket=1');
+    expect(window.location.search).toContain('slot=Boots1&socket=0');
     expect(title(host)).toBe('Lesser Ward Rune');
     expect(host.querySelector('.detail')!.textContent).toContain('socketArtShown');
     click(tab(host, 'Core'));
     expect(host.querySelector('.detail')!.textContent).toContain('SceneSocket');
 
-    click(onDoll(host, 'Vaal Cuirass'));
+    click(onDoll(host, 'Rough Greaves'));
     expect(window.location.search).not.toContain('socket=');
-    expect(title(host)).toBe('Vaal Cuirass');
+    expect(title(host)).toBe('Rough Greaves');
   });
 
   it("shows an item's tooltip and a socketed rune's on hover", async () => {
     const host = await open();
 
-    enter(onDoll(host, 'Vaal Cuirass'));
-    expect(host.querySelector('.poe2-paperdoll-tooltip')!.textContent).toContain('Vaal Cuirass');
+    enter(onDoll(host, 'Tabula Rasa'));
+    expect(host.querySelector('.poe2-paperdoll-tooltip')!.textContent).toContain('Tabula Rasa');
     // Held by Alt: the advanced view, the belt's rolled prefix marked as one.
     enter(onDoll(host, 'Heavy Belt'));
     expect(host.querySelector('.poe2-paperdoll-tooltip .poe2-tooltip__edge')).toBeNull();
     act(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Alt' })));
     expect(host.querySelector('.poe2-paperdoll-tooltip .poe2-tooltip__edge')).not.toBeNull();
     act(() => window.dispatchEvent(new KeyboardEvent('keyup', { key: 'Alt' })));
-    enter(onDoll(host, 'Iron Rune'));
-    expect(host.querySelector('.poe2-paperdoll-tooltip')!.textContent).toContain('Iron Rune');
+    enter(onDoll(host, 'Lesser Ward Rune'));
+    expect(host.querySelector('.poe2-paperdoll-tooltip')!.textContent).toContain('Lesser Ward Rune');
   });
 
   it('shows no tooltip before the tooltip data loads, and the panel without one', async () => {
     const host = await open('&slot=BodyArmour1', served(false));
 
-    enter(onDoll(host, 'Vaal Cuirass'));
+    enter(onDoll(host, 'Tabula Rasa'));
     expect(host.querySelector('.poe2-paperdoll-tooltip')).toBeNull();
-    expect(title(host)).toBe('Vaal Cuirass');
+    expect(title(host)).toBe('Tabula Rasa');
   });
 
   it("switches the weapon set on the doll's tabs: the first set's crossbow goes to the small slot", async () => {
@@ -288,7 +321,7 @@ describe('paper doll sheet', () => {
     const host = await open('&slot=Charm3');
 
     expect(host.querySelector('.detail-head')!.textContent).toContain('locked');
-    expect(title(await open('&slot=BodyArmour1&socket=9'))).toBe('Vaal Cuirass');
+    expect(title(await open('&slot=BodyArmour1&socket=9'))).toBe('Tabula Rasa');
   });
 
   it('says what did not load', async () => {
