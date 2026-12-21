@@ -261,6 +261,23 @@ describe('assembleItem: a base and its mods', () => {
     expect(thrown(parts, { ...DATA, modSources: [{ ...essence, itemClasses: ['Ring'] }] })).toHaveLength(1);
   });
 
+  it('asks the item level again of a mod whose source needed a tag of an augment the item does not keep', () => {
+    // The rune's tag lets the source put the mod on; the item, its sockets destroyed, has neither the rune nor the tag.
+    const data = {
+      ...DATA,
+      augments: {
+        ...DATA.augments,
+        Warping: augment(['Body Armour'], { itemTags: [{ slot: 'Armour', tags: ['soul'] }] }),
+        Cadigan: augment(['Body Armour'], { effectStats: [{ slot: 'Armour', stats: [{ stat: 'dummy_display_stat_rune_create_jewel_socket', value: 1 }] }] }),
+      },
+      modSources: [{ mod: 'Lightning1', itemClasses: ['Body Armour'], tags: ['soul'], source: 'trade listing' }],
+    };
+    const parts = cuirass({ itemLevel: 32, explicits: [mod('Lightning1')], sockets: ['Warping', null] });
+
+    expect(assembleItem(data, parts).explicits).toEqual([mod('Lightning1')]);
+    expect(thrown({ ...parts, sockets: ['Warping', 'Cadigan'] }, data)).toEqual([{ part: 'explicit', index: 0, id: 'Lightning1', problem: 'item-level' }]);
+  });
+
   it("reads a mod's own spawn level against the item level, else its level", () => {
     const data = { ...DATA, mods: { ...DATA.mods, Early: affix('Prefix', 'Early', 65, 10, 20, { spawnLevel: 1 }), Late: affix('Suffix', 'Late', 1, 10, 20, { spawnLevel: 30 }) } };
     const parts = cuirass({ itemLevel: 29, explicits: [mod('Early'), mod('Late')] });

@@ -342,6 +342,12 @@ needs mod-extractor's `domain`, `generationType`, `families`, `level`,
 `modDomainId` beside them, an explicit's domain is matched by the number: a
 waystone's domain (6) has no name, so only the number puts its mods on it.
 
+**Give no `itemLevel` for a player's item.** The rule is what the item level rolls,
+and items in the game carry mods above it: Forgemarks upgrade a mod's tier on an item
+of level 35 or less, and 7 of 748 items of players (1.0) had mods a tier or two above
+their level for no reason we found. Give it for an item an app builds, where the player
+picks among what the level offers.
+
 `withAugments` and `withJewels` keep an item valid without a word on what they
 leave out; `assembleItem` takes nothing out and says what does not fit.
 

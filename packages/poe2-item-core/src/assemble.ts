@@ -49,7 +49,10 @@ export interface ItemParts {
   picks?: Readonly<Record<string, string>>;
   /** Kept where the mods fit it; from the mods where not given (none normal, a prefix and a suffix at most magic, else rare). */
   rarity?: ItemRarity;
-  /** 1 to 100: no mod of a higher level goes on. */
+  /**
+   * 1 to 100: no mod of a higher level goes on. Leave it out for an item a player has: some carry mods above what their
+   * level rolls (README).
+   */
   itemLevel?: number;
   quality?: number;
   /** Only where the base can be corrupted (its `canBeCorrupted`). */
@@ -294,19 +297,24 @@ function baseExplicits(data: AssembleData, base: CoreBase, rules: ExplicitRules,
 }
 
 /**
- * The problems of the explicits of a base's item that go on only by a tag the augments given for its sockets add, where
- * the item made does not keep the augment: one its socket did not let in, or one Cadigan's Epiphany destroyed.
+ * The problems of the explicits of a base's item that go on, or go on above the item level, only by a tag the augments
+ * given for its sockets add, where the item made does not keep the augment: one its socket did not let in, or one Cadigan's Epiphany destroyed.
  */
 function untaggedExplicits(data: AssembleData, base: CoreBase, item: ItemInstance, given: readonly ItemMod[]): ItemProblem[] {
   const bones = bonesOf(data, base, item.itemLevel);
   const on = { modDomain: base.modDomain ?? null, modDomainId: base.modDomainId ?? null, tags: itemTags(data, item), itemClass: base.itemClass };
 
-  return (item.explicits ?? []).flatMap((mod) =>
+  return (item.explicits ?? []).flatMap((mod): ItemProblem[] => {
+    const known = data.mods[mod.id]!;
     // A mod kept is known, and its rarity is an affix rarity: a unique's mods are not checked so.
-    goesOn(on, mod.id, data.mods[mod.id]!, data.modSources, item.rarity as AffixRarity, bones)
-      ? []
-      : [{ part: 'explicit' as const, index: given.indexOf(mod), id: mod.id, problem: 'not-on-base' as const }],
-  );
+    const problem = !goesOn(on, mod.id, known, data.modSources, item.rarity as AffixRarity, bones)
+      ? 'not-on-base'
+      : fitsItemLevel(on, mod.id, known, item.itemLevel, data.modSources)
+        ? null
+        : 'item-level';
+
+    return problem === null ? [] : [{ part: 'explicit', index: given.indexOf(mod), id: mod.id, problem }];
+  });
 }
 
 /** A unique's mods of one kind: its definition's at the values given where they fit its line, else the top of its range. */

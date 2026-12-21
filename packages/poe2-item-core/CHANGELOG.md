@@ -21,6 +21,7 @@ follow [Semantic Versioning](https://semver.org/).
   and the two lowest deflection suffixes are `item-level` below 30.
 - `assembleItem` asks no item level of a mod one of `data.modSources` puts on the item:
   an essence's goes on an item of any level.
+- README: give no `itemLevel` for a player's item, which may carry mods above it.
 
 ### Changed
 
