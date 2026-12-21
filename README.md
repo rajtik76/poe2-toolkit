@@ -237,9 +237,9 @@ and every extractor CLI takes `--patch latest`.
 | [`@poe2-toolkit/item-extractor`](./packages/poe2-item-extractor) | Builds item data and icons from a GGPK source: bases and uniques, their implicits, flask values, the skills they grant, their gear slot, sockets and quality, the most of each by every route the game has, and a unique's own jewel sockets. | Ready |
 | [`@poe2-toolkit/item-core`](./packages/poe2-item-core) | An item as a player has it: which rune, soul core or idol goes in which socket, which jewel in which jewel socket, how many sockets and how much quality one item may have, a unique from an app's definition, and an item put together from its parts and checked, by the game's data. | Ready |
 | [`@poe2-toolkit/rune-extractor`](./packages/poe2-rune-extractor) | Builds rune / soul-core / idol data and icons from a GGPK source, with the art a socket holding each shows. | Ready |
-| [`@poe2-toolkit/mod-extractor`](./packages/poe2-mod-extractor) | Builds item-mod data - affix ranges, tiers and spawn tags, and the stat descriptions to write a mod at its roll - from a GGPK source (data only). Its browser-safe `rolls` says where a mod rolls, the tier the game shows and which mods a magic or rare item can still take; `values` reads a mod's raw values back from a tooltip. Each mod's tags as the game names them. | Ready |
+| [`@poe2-toolkit/mod-extractor`](./packages/poe2-mod-extractor) | Builds item-mod data - affix ranges, tiers and spawn tags, the skills a mod grants, and the stat descriptions to write a mod at its roll - from a GGPK source (the granted skills' icons its only art). Its browser-safe `rolls` says where a mod rolls, the tier the game shows and which mods a magic or rare item can still take, with the ways an app knows mods go on items their spawn weights keep them off (`ModSource`); `values` reads a mod's raw values back from a tooltip. Each mod's tags as the game names them. | Ready |
 | [`@poe2-toolkit/tooltip-extractor`](./packages/poe2-tooltip-extractor) | Builds what tooltips are drawn from: the game's text colours, keyword popups, tooltip art and UI texts. | Passive tree, gems, augments and items |
-| [`@poe2-toolkit/tooltip-core`](./packages/poe2-tooltip-core) | The game's tooltips as data: a node, a gem, an augment or an item in, its text, colours, keyword links, tabs and art out. | Passive tree, gems, augments and items |
+| [`@poe2-toolkit/tooltip-core`](./packages/poe2-tooltip-core) | The game's tooltips as data: a node, a gem, an augment or an item in, its text, colours, keyword links, tabs and art out. Reads an item's augments back from the "(rune)" lines of its copied text. | Passive tree, gems, augments and items |
 | [`@poe2-toolkit/tooltip-react`](./packages/poe2-tooltip-react) | React component that draws a tooltip with the game's art and colours, its tabs, keyword popups on hover; and the game's text outside a tooltip (`TooltipText`), a list of mods. | Passive tree, gems, augments and items |
 | [`@poe2-toolkit/paperdoll-extractor`](./packages/poe2-paperdoll-extractor) | Builds the equipment panel (the paper doll) and its art from a GGPK source: where each slot sits, the flask and charm frames, the weapon set tabs. | Ready |
 | [`@poe2-toolkit/paperdoll-core`](./packages/poe2-paperdoll-core) | The paper doll as a scene any view draws: each item's art in its slot, its rune sockets with each rune's own art, its jewel sockets with each jewel's fill, the weapon set shown, the charm slots the belt opens, what goes beside a two-handed weapon. No DOM. | Ready |
@@ -305,7 +305,8 @@ the live patch:
   property tables, tags, implicits, flasks and charms, the skills a base grants,
   gear slots, uniques (which have no base in the data), flavour text and icons.
 - [Mods](packages/poe2-mod-extractor/DATA.md): `Mods`, stat roll ranges, mod
-  domains and generation types, ladders, families, tiers and spawn weights.
+  domains and generation types, ladders, families, tiers, spawn weights and the
+  skills a mod grants (`ModGrantedSkills`).
 - [Runes, soul cores and idols](packages/poe2-rune-extractor/DATA.md): `SoulCores`,
   per-slot effects in `SoulCoreStats`, slot categories, type, limit, the
   description from `CurrencyItems`, the socket art of `CustomSocketArt`, and art.
