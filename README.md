@@ -242,7 +242,7 @@ and every extractor CLI takes `--patch latest`.
 | [`@poe2-toolkit/tooltip-core`](./packages/poe2-tooltip-core) | The game's tooltips as data: a node, a gem, an augment or an item in, its text, colours, keyword links, tabs and art out. | Passive tree, gems, augments and items |
 | [`@poe2-toolkit/tooltip-react`](./packages/poe2-tooltip-react) | React component that draws a tooltip with the game's art and colours, its tabs, keyword popups on hover; and the game's text outside a tooltip (`TooltipText`), a list of mods. | Passive tree, gems, augments and items |
 | [`@poe2-toolkit/paperdoll-extractor`](./packages/poe2-paperdoll-extractor) | Builds the equipment panel (the paper doll) and its art from a GGPK source: where each slot sits, the flask and charm frames, the weapon set tabs. | Ready |
-| [`@poe2-toolkit/paperdoll-core`](./packages/poe2-paperdoll-core) | The paper doll as a scene any view draws: each item's art in its slot, its rune sockets with each rune's own art, the weapon set shown, the charm slots the belt opens, what goes beside a two-handed weapon. No DOM. | Ready |
+| [`@poe2-toolkit/paperdoll-core`](./packages/poe2-paperdoll-core) | The paper doll as a scene any view draws: each item's art in its slot, its rune sockets with each rune's own art, its jewel sockets with each jewel's fill, the weapon set shown, the charm slots the belt opens, what goes beside a two-handed weapon. No DOM. | Ready |
 | [`@poe2-toolkit/paperdoll-react`](./packages/poe2-paperdoll-react) | React view of the paper doll: draws paperdoll-core's scene, with an item's and a socketed rune's tooltip through tooltip-react. | Ready |
 
 ### Apps
