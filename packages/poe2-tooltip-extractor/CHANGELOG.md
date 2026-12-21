@@ -4,6 +4,12 @@ All notable changes to `@poe2-toolkit/tooltip-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.9.1] - 2026-12-21
+
+### Changed
+
+- Depends on `@poe2-toolkit/ggpk` 2.0 (#70) and `@poe2-toolkit/tooltip-core` 0.10.
+
 ## [0.9.0] - 2026-12-21
 
 ### Added

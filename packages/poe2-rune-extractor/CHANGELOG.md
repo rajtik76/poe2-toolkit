@@ -4,6 +4,12 @@ All notable changes to `@poe2-toolkit/rune-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.6.1] - 2026-12-21
+
+### Changed
+
+- Depends on `@poe2-toolkit/ggpk` 2.0 (#70): dat-schema names `SoulCoreStatCategories.ItemClassFlag` since dat-schema#273, and ggpk decodes an extract kept with an older schema with the latest.
+
 ## [1.6.0] - 2026-12-17
 
 ### Added

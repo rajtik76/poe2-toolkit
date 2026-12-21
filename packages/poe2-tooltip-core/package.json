@@ -1,6 +1,6 @@
 {
   "name": "@poe2-toolkit/tooltip-core",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "description": "The Path of Exile 2 tooltips as data: give it a passive tree node, a gem, an augment, an item or a keyword and get the text, the game's colours and its art, ready to draw. Framework-agnostic, no DOM.",
   "keywords": [
     "path-of-exile",
@@ -38,15 +38,15 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@poe2-toolkit/ggpk": "^1.11.0",
-    "@poe2-toolkit/item-core": "^0.2.0",
-    "@poe2-toolkit/mod-extractor": "^1.4.0",
+    "@poe2-toolkit/ggpk": "^2.0.0",
+    "@poe2-toolkit/item-core": "^0.3.0",
+    "@poe2-toolkit/mod-extractor": "^1.8.0",
     "@poe2-toolkit/tree-core": "^3.6.0"
   },
   "devDependencies": {
-    "@poe2-toolkit/gem-extractor": "^2.9.0",
-    "@poe2-toolkit/item-extractor": "^2.0.0",
-    "@poe2-toolkit/rune-extractor": "^1.5.0",
+    "@poe2-toolkit/gem-extractor": "^2.12.0",
+    "@poe2-toolkit/item-extractor": "^2.0.1",
+    "@poe2-toolkit/rune-extractor": "^1.6.1",
     "typescript": "^5.7.0",
     "vitest": "^5.1.2"
   },

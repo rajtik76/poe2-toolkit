@@ -4,7 +4,7 @@ All notable changes to `@poe2-toolkit/mod-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.8.0] - 2026-12-21
 
 ### Added
 
@@ -16,7 +16,7 @@ versions follow [Semantic Versioning](https://semver.org/).
   most of them a unique's that write no line of their own (Herald of Ash, Cast
   on Block). Reads `SkillGems`, `GemEffects`, `GrantedEffects`, `ActiveSkills`,
   `ItemExperiencePerLevel` and `BaseItemTypes` through ggpk's `gemSkills`
-  (`GGPK_TABLES`, `GGPK_COLUMNS`). Needs `@poe2-toolkit/ggpk` 1.15.
+  (`GGPK_TABLES`, `GGPK_COLUMNS`). Needs `@poe2-toolkit/ggpk` 2.0.
 - Sources (#12): `ModSource`, a way a mod goes on items its spawn weights
   keep it off that the game's data does not hold (Runeforged gloves'
   `HandWraps*` affixes, mods seen on trade), as an app supplies it: the mod,

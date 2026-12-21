@@ -4,6 +4,12 @@ All notable changes to `@poe2-toolkit/tooltip-react` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.7.1] - 2026-12-21
+
+### Changed
+
+- Depends on `@poe2-toolkit/tooltip-core` 0.10: an item's "Grants Skill" lines of its mods and its definition, `augmentsFromLines`.
+
 ## [0.7.0] - 2026-12-21
 
 ### Changed

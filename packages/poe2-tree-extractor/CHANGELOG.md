@@ -4,6 +4,12 @@ All notable changes to `@poe2-toolkit/tree-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [2.6.2] - 2026-12-21
+
+### Changed
+
+- Depends on `@poe2-toolkit/ggpk` 2.0 (#70): dat-schema names `PassiveSkills.HideConnection` and `GrantedItem` and `QuestStaticRewards.WeaponPassives` since dat-schema#273, and ggpk decodes an extract kept with an older schema with the latest.
+
 ## [2.6.1] - 2026-12-18
 
 ### Fixed
