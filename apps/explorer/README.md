@@ -249,7 +249,8 @@ the augments; the search sheet all of them.
      lines, a "Grants Skill" line for each skill its mods grant (mod-extractor's `grantedSkills`: The Coming
      Calamity's three Heralds, Grasp of Undeath's Raise Husk, their icons from mod-extractor's) and for each skill
      its definition names that no mod gives (a `skill` line: Grasp of Undeath's Mana Drain, in place of its base's
-     Galvanic Field, named and drawn from gem-extractor's gems once they load). Under it, whether the unique stash tab shows
+     Galvanic Field, named and drawn from gem-extractor's gems once they load); its Code tab takes
+     those lines on their own too (`itemSkillLines`), for a text of the item outside the tooltip. Under it, whether the unique stash tab shows
      its empty slot, in Standard and the league (`showIfEmpty`), and the art of
      each of its variants where it has more than one (`variants`: Grand
      Spectrum's Ruby, Emerald and Sapphire).

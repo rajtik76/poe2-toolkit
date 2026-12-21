@@ -122,7 +122,7 @@ import type { UniqueDefinition } from '@poe2-toolkit/item-core';
 import { extractItems, GGPK_COLUMNS as ITEM_COLUMNS } from '@poe2-toolkit/item-extractor';
 import { extractMods, GGPK_COLUMNS as MOD_COLUMNS } from '@poe2-toolkit/mod-extractor';
 import { extractRunes, GGPK_COLUMNS as RUNE_COLUMNS } from '@poe2-toolkit/rune-extractor';
-import { buildTooltip, itemInstanceInput } from '@poe2-toolkit/tooltip-core';
+import { buildTooltip, itemInstanceInput, itemSkillLines } from '@poe2-toolkit/tooltip-core';
 import { extractTooltips, GGPK_COLUMNS as TOOLTIP_COLUMNS } from '@poe2-toolkit/tooltip-extractor';
 
 ${sourceSetup(patch, `[...ITEM_COLUMNS, ...MOD_COLUMNS, ...RUNE_COLUMNS, ...TOOLTIP_COLUMNS${gems.columns}]`)}
@@ -147,5 +147,8 @@ ${[...puts, ...jewels].join('\n')}
 // Core: its tooltip, its properties computed from its mods; its definition's ranges, text lines and skills
 const input = itemInstanceInput({ ...data, descriptions: [descriptions, runeDescriptions] }, made)!;
 const tooltip = buildTooltip({ ...input, modLadders: ladders, itemLevel: ${pick.itemLevel}${options} }, tooltipData); // Tooltip
+
+// Its "Grants Skill" lines on their own, as its tooltip draws them, for a text of the item outside the tooltip
+const skillLines = itemSkillLines(input, tooltipData).map((line) => line.filter((span) => !span.image).map((span) => span.text).join('').trim());
 `;
 }
