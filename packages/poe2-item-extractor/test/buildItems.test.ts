@@ -15,6 +15,7 @@ const TABLES: Record<string, TableRow[]> = {
     // ModDomain 1 -> the `Item` domain.
     // Implicit_Mods index 9 is past the Mods table: dropped.
     {
+      Id: 'Metadata/Items/Weapons/Greatsword1',
       Name: 'Greatsword',
       ItemClass: 0,
       ItemVisualIdentity: 0,
@@ -28,7 +29,8 @@ const TABLES: Record<string, TableRow[]> = {
     },
     // No ModDomain -> modDomain is null.
     { Name: 'Rapier', ItemClass: 1, ItemVisualIdentity: 1, InheritsFrom: 'Metadata/Items/Weapons/OneHandWeapons/OneHandSwords/AbstractOneHandSword' },
-    { Name: 'Greatsword', ItemClass: 0, ItemVisualIdentity: 2 },
+    // Another row of the name, other art and no template: a variant of the base.
+    { Id: 'Metadata/Items/Weapons/Greatsword2Unique', Name: 'Greatsword', ItemClass: 0, ItemVisualIdentity: 2 },
     { Name: 'No Art', ItemClass: 1, ItemVisualIdentity: null },
     { Name: 'Dev Base [DNT]', ItemClass: 0, ItemVisualIdentity: 0 },
     // An item class with no entry in CLASS_TAGS contributes only its own base tags;
@@ -210,6 +212,8 @@ describe('buildItems', () => {
       implicits: ['TwoHandSwordImplicit2', 'TwoHandSwordImplicit1'],
       showIfEmpty: null,
       variants: null,
+      // Its rows, each a base: below.
+      baseVariants: expect.any(Array),
     });
   });
 
@@ -314,6 +318,14 @@ describe('buildItems', () => {
     const items = await buildItems(fakeSource());
 
     expect(items.Greatsword?.icon).toBe('Art/2DItems/Weapons/greatsword.dds');
+  });
+
+  it('gives a base its rows of the name as variants, each a base of its own, the first the base itself', async () => {
+    const { baseVariants, ...greatsword } = (await buildItems(fakeSource())).Greatsword!;
+
+    expect(baseVariants).toHaveLength(2);
+    expect(baseVariants![0]).toEqual({ id: 'Greatsword1', uniqueOnly: false, ...greatsword });
+    expect(baseVariants![1]).toMatchObject({ id: 'Greatsword2Unique', uniqueOnly: true, icon: 'Art/2DItems/Weapons/greatsword_alt.dds', dropLevel: 0 });
   });
 
   it('skips art-less bases and [DNT] placeholders', async () => {
@@ -531,6 +543,7 @@ describe('buildItems - uniques', () => {
       // Shown in both, its one variant the icon above.
       showIfEmpty: { standard: true, league: true },
       variants: [{ icon: 'Art/2DItems/Weapons/oro.dds', showIfEmpty: { standard: true, league: true } }],
+      baseVariants: null,
     });
   });
 
@@ -659,7 +672,7 @@ describe('buildItemIcons', () => {
     const { icons, report } = await buildItemIcons(source, data);
 
     expect(Object.keys(icons)).toContain('Art/2DItems/Weapons/greatsword.png');
-    // A unique's other variant's art, though no item's own icon.
+    // A unique's other variant's art (and a base's other row's), though no item's own icon.
     expect(Object.keys(icons)).toContain('Art/2DItems/Weapons/greatsword_alt.png');
     expect(report.packed).toBe(2);
     expect(report.missing).toBe(16);
@@ -670,11 +683,13 @@ describe('buildItemIcons', () => {
     const data = {
       'Crest Shield': { icon: null, grantedSkills: [skill] },
       'Other Shield': { icon: null, grantedSkills: [skill, { ...skill, icon: null }] },
+      // A base's other row: its art and its skill's icon.
+      'Shrine Sceptre': { icon: null, grantedSkills: [], baseVariants: [{ icon: 'Art/Ice.dds', grantedSkills: [{ ...skill, icon: 'Art/2DArt/SkillIcons/Ice.dds' }] }] },
     } as unknown as Parameters<typeof buildItemIcons>[1];
-    const { icons, report } = await buildItemIcons(fakeSource({ 'Art/2DArt/SkillIcons/Block.dds': px() }), data);
+    const { icons, report } = await buildItemIcons(fakeSource({ 'Art/2DArt/SkillIcons/Block.dds': px(), 'Art/Ice.dds': px(), 'Art/2DArt/SkillIcons/Ice.dds': px() }), data);
 
-    expect(Object.keys(icons)).toEqual(['Art/2DArt/SkillIcons/Block.png']);
-    expect(report.packed).toBe(1);
+    expect(Object.keys(icons).sort()).toEqual(['Art/2DArt/SkillIcons/Block.png', 'Art/2DArt/SkillIcons/Ice.png', 'Art/Ice.png']);
+    expect(report.packed).toBe(3);
   });
 
   it('composites a flask sheet: fill (frame 2) over the glass-and-cap container (frame 0)', async () => {

@@ -509,7 +509,10 @@ axe or mace (see [Uniques](#uniques)).
   `missing` in the icon report, not as an error.
 - **A name is not an identity.** Uniques with several art rows collapse to one,
   three uniques share a name with a skill gem, and 202 base names are used by
-  more than one row. Nothing in the data says which row is "the" item.
+  more than one row. Nothing in the data says which row is "the" item. The
+  first displayable row makes the base; where rows of a gear base's name and
+  item class differ (other implicits, granted skills, tags, defences or art),
+  every one of them is in `baseVariants`, named by its `BaseItemTypes.Id`.
 - **Uniques have no base.** `req`, `armour`, `weapon`, `spirit`, `dropLevel` and
   `tags` on a unique are empty because the game does not store them, not because
   the item has none. Treat them as unknown.

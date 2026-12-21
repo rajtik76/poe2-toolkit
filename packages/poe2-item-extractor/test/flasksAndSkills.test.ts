@@ -183,3 +183,57 @@ describe('buildItems: a belt', () => {
     expect(items['Heavy Belt']?.implicits).toEqual(['BeltImplicitStun1']);
   });
 });
+
+describe("buildItems: a base's rows of one name", () => {
+  const skill = (gem: string, name: string) => ({ gem: `SkillGem${gem}`, name, icon: null, maxLevel: 1, source: 'inherent', offHandOnly: false });
+
+  it('are its variants, each a base of its own, where they are not all the same; another class is none of them', async () => {
+    const items = await buildItems(source({
+      BaseItemTypes: [
+        { Id: 'Sceptres/FourSceptre6a', Name: 'Shrine Sceptre', ItemClass: 0, ItemVisualIdentity: 0, Tags: [0] },
+        { Id: 'Sceptres/FourSceptre6b', Name: 'Shrine Sceptre', ItemClass: 0, ItemVisualIdentity: 1, Tags: [1] },
+        // No art: not a base the game shows, so no variant.
+        { Id: 'Sceptres/FourSceptre6x', Name: 'Shrine Sceptre', ItemClass: 0 },
+        { Id: 'Sceptres/FourSceptreUnique1', Name: 'Shrine Sceptre', ItemClass: 0, ItemVisualIdentity: 1 },
+        // Another item class: another thing of the name.
+        { Id: 'Quest/ShrineSceptre', Name: 'Shrine Sceptre', ItemClass: 1, ItemVisualIdentity: 0 },
+        { Id: 'Sceptres/Stoic1', Name: 'Stoic Sceptre', ItemClass: 0, ItemVisualIdentity: 0 },
+        { Id: 'Sceptres/Stoic2', Name: 'Stoic Sceptre', ItemClass: 0, ItemVisualIdentity: 0 },
+        // Rows of what is not gear: none.
+        { Id: 'Quest/Key1', Name: 'Pinnacle Key', ItemClass: 1, ItemVisualIdentity: 0 },
+        { Id: 'Quest/Key2', Name: 'Pinnacle Key', ItemClass: 1, ItemVisualIdentity: 1 },
+        { Id: 'Metadata/Items/Gems/SkillGemPurityOfFire' },
+        { Id: 'Metadata/Items/Gems/SkillGemPurityOfIce' },
+        { Id: 'Metadata/Items/Gems/SkillGemImpurity' },
+      ],
+      ItemClasses: [{ Id: 'Sceptre' }, { Id: 'QuestItem' }],
+      ItemVisualIdentity: [{ DDSFile: 'Art/Fire.dds' }, { DDSFile: 'Art/Ice.dds' }],
+      Tags: [{ Id: 'fire_implicit_skill' }, { Id: 'cold_implicit_skill' }],
+      ItemInherentSkills: [
+        { BaseItemType: 0, SkillsGranted: [0] },
+        { BaseItemType: 1, SkillsGranted: [1] },
+        { BaseItemType: 3, SkillsGranted: [2] },
+        { BaseItemType: 5, SkillsGranted: [0] },
+        { BaseItemType: 6, SkillsGranted: [0] },
+      ],
+      SkillGems: [{ BaseItemType: 9, GemEffects: [0] }, { BaseItemType: 10, GemEffects: [1] }, { BaseItemType: 11, GemEffects: [2] }],
+      GemEffects: [{ GrantedEffect: 0 }, { GrantedEffect: 1 }, { GrantedEffect: 2 }],
+      GrantedEffects: [{ ActiveSkill: 0 }, { ActiveSkill: 1 }, { ActiveSkill: 2 }],
+      ActiveSkills: [{ DisplayedName: 'Purity of Fire' }, { DisplayedName: 'Purity of Ice' }, { DisplayedName: 'Impurity' }],
+    }, null));
+
+    const shrine = items['Shrine Sceptre']!;
+    const { baseVariants, ...own } = shrine;
+
+    expect(shrine.grantedSkills).toEqual([skill('PurityOfFire', 'Purity of Fire')]);
+    expect(baseVariants!.map(({ id, icon, tags, grantedSkills, uniqueOnly }) => ({ id, icon, tags, grantedSkills, uniqueOnly }))).toEqual([
+      { id: 'FourSceptre6a', icon: 'Art/Fire.dds', tags: expect.arrayContaining(['fire_implicit_skill']), grantedSkills: [skill('PurityOfFire', 'Purity of Fire')], uniqueOnly: false },
+      { id: 'FourSceptre6b', icon: 'Art/Ice.dds', tags: expect.arrayContaining(['cold_implicit_skill']), grantedSkills: [skill('PurityOfIce', 'Purity of Ice')], uniqueOnly: false },
+      { id: 'FourSceptreUnique1', icon: 'Art/Ice.dds', tags: expect.any(Array), grantedSkills: [skill('Impurity', 'Impurity')], uniqueOnly: true },
+    ]);
+    // The first is the base itself.
+    expect(baseVariants![0]).toEqual({ id: 'FourSceptre6a', uniqueOnly: false, ...own });
+    expect(items['Stoic Sceptre']!.baseVariants).toBeNull();
+    expect(items['Pinnacle Key']!.baseVariants).toBeNull();
+  });
+});

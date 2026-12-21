@@ -8,7 +8,7 @@ import { buildItems } from './buildItems.js';
 import type { ItemData } from './buildItems.js';
 
 export { buildItems } from './buildItems.js';
-export type { ItemData, Item, ItemReq, ItemArmour, ItemShowIfEmpty, ItemVariant, ItemWeapon } from './buildItems.js';
+export type { ItemData, Item, ItemReq, ItemArmour, ItemBaseVariant, ItemShowIfEmpty, ItemVariant, ItemWeapon } from './buildItems.js';
 export { buildFlasks } from './buildFlasks.js';
 export type { ItemFlask, ItemFlaskBuff } from './buildFlasks.js';
 export { buildGrantedSkills } from './buildGrantedSkills.js';

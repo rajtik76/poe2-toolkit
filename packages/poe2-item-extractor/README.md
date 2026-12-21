@@ -111,7 +111,8 @@ Each value is an `Item`. A normal base and a unique:
   "height": 3,
   "implicits": [],
   "showIfEmpty": null,
-  "variants": null
+  "variants": null,
+  "baseVariants": null
 }
 
 "Kaom's Heart": {
@@ -305,6 +306,19 @@ Every field is present on every entry, but which ones carry a value follows from
   1.0.0.5.3 Grand Spectrum has three (Ruby, Emerald, Sapphire), Guiding Palm
   three (Fire, Cold, Lightning) and Grip of Kulemak five. The icons of every
   variant are in the bundle's `icons`. `null` on a base.
+- **`baseVariants` are the rows of a gear base's name**, where they are not all
+  the same: the game gives one name to several `BaseItemTypes` rows of one
+  item class, and the base itself is the first. Each variant is a base of its
+  own (every field of an `Item`, `baseVariants` aside) with its `id`, the last
+  segment of its `BaseItemTypes.Id` (`FourSceptre6b`), and `uniqueOnly`, the
+  rows only a unique is on. On 1.0.0.5.3, 33 gear bases have them: Two-Stone
+  Ring three (fire and cold, fire and lightning, cold and lightning
+  resistances), Shrine Sceptre four (Purity of Fire, of Ice, of Lightning, and
+  Impurity, a unique's), Shrouded Mail three of other implicits, the Runeforged
+  and Runemastered bases two to six. An item names its row by `id` (item-core's
+  `ItemInstance.baseVariant`). Their icons, and the icons of the skills they
+  grant, are in the bundle's `icons`. `null` on a base with one row or rows all
+  the same, on what is not gear, and on a unique.
 - **`internalName` is a unique's name in the game's data** (`Words.Text`),
   where its key is the name the game shows (`Words.Text2`). The two are the
   same for all but 12 of the 509 uniques on 1.0.0.5.3: renamed ones keep their
@@ -498,6 +512,10 @@ they join is mapped in
 - **Variants** are the rows of `UniqueStashLayout` that share a name: the
   first makes the unique, each later one adds its art and stash flags to
   `variants`.
+- **Base variants** are the displayable `BaseItemTypes` rows of a gear base's
+  name and item class, each built as a base. `uniqueOnly` is Path of
+  Building's rule (`Export/Scripts/bases.lua` hides a base whose id names it
+  `Unique`), as no table says which bases only a unique is on.
 - **Flavour text** comes from `FlavourText`, which has no foreign key to the
   unique: it lines up by the `ItemVisualIdentity` / `FlavourText` id with the
   `_`-suffixed art variant dropped (`FourUniqueRing33_a` -> `FourUniqueRing33`),

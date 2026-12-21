@@ -67,12 +67,14 @@ export type ItemIconsResult = DdsIconsResult;
 export async function buildItemIcons(source: DdsSource, data: ItemData): Promise<ItemIconsResult> {
   const ddsPaths: string[] = [];
 
-  // An item's own icon, a unique's other variants' art, and the icon its tooltip draws by each skill it grants
-  // ("Grants Skill: Raise Shield").
+  // An item's own icon, a unique's other variants' art, a base's other rows' art, and the icon its tooltip draws by each
+  // skill it grants ("Grants Skill: Raise Shield").
   for (const item of Object.values(data)) {
     const variants = item.variants?.map((variant) => variant.icon) ?? [];
+    // A base's other rows: their art and the icons of the skills they grant.
+    const rows = item.baseVariants?.flatMap((row) => [row.icon, ...row.grantedSkills.map((skill) => skill.icon)]) ?? [];
 
-    for (const icon of [item.icon, ...variants, ...item.grantedSkills.map((skill) => skill.icon)]) {
+    for (const icon of [item.icon, ...variants, ...rows, ...item.grantedSkills.map((skill) => skill.icon)]) {
       if (icon && icon.toLowerCase().endsWith('.dds')) {
         ddsPaths.push(icon);
       }

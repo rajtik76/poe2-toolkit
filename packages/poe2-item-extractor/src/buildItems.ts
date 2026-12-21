@@ -54,6 +54,20 @@ export interface ItemVariant {
   showIfEmpty: ItemShowIfEmpty;
 }
 
+/**
+ * One of the rows a base's name is given to, as a base of its own: Shrine Sceptre is three bases that grant Purity of
+ * Fire, of Ice and of Lightning, and a fourth only a unique is on (Impurity); Shrouded Mail three with other implicits.
+ */
+export type ItemBaseVariant = Omit<Item, 'baseVariants'> & {
+  /** The row's id, the last segment of `BaseItemTypes.Id` (`FourSceptre6b`): what an item names its row by. */
+  id: string;
+  /**
+   * Only a unique is on it: its id names it a unique's (`FourSceptreUnique1`), the rule Path of Building hides such a
+   * base by, as no table says so.
+   */
+  uniqueOnly: boolean;
+};
+
 export interface Item {
   rarity: 'normal' | 'unique';
   /**
@@ -164,6 +178,13 @@ export interface Item {
    * Spectrum has three, Grip of Kulemak five. `null` on a base.
    */
   variants: ItemVariant[] | null;
+  /**
+   * Every row of a gear base's name and item class, in the table's order, each a base of its own, where they are not all
+   * the same (other implicits, skills, tags, defences or art): the first is the base itself. An item names its row by
+   * {@link ItemBaseVariant.id}. Two-Stone Ring's three pairs of resistances, Shrine Sceptre's three Purities. `null` on
+   * a base with one row, or rows all the same, on what is not gear, and on a unique.
+   */
+  baseVariants: ItemBaseVariant[] | null;
 }
 
 /** Bases are added first (first base per name wins); a unique overwrites only a skill gem base of its name. */
@@ -324,6 +345,7 @@ function effectiveTags(base: BaseItemTypeRow, template: ItemTemplate, Tags: TagR
 }
 
 interface BaseItemTypeRow {
+  Id?: string;
   Name?: string;
   InheritsFrom?: string;
   Width?: number;
@@ -581,6 +603,8 @@ export async function buildItems(source: GgpkSource): Promise<ItemData> {
   const spiritByBase = spiritByBaseIndex(ItemSpirit);
 
   const items: ItemData = {};
+  // Every displayable row of each base's name and item class, each as a base: rows not all the same are its variants.
+  const rowsByName = new Map<string, { row: number; fields: Omit<Item, 'baseVariants'> }[]>();
 
   BaseItemTypes.forEach((base, baseIndex) => {
     const name = base.Name;
@@ -593,17 +617,11 @@ export async function buildItems(source: GgpkSource): Promise<ItemData> {
       return; // no art reference - not a displayable equipment base
     }
 
-    // First displayable base seen for a name wins (bases can repeat a name).
-    if (items[name]) {
-      return;
-    }
-
     const itemClass = base.ItemClass != null ? ItemClasses[base.ItemClass] : undefined;
     const classId = itemClass?.Id ?? null;
     const req = reqByBaseIndex.get(baseIndex);
     const template = templates.get(base.InheritsFrom ?? '')!;
-
-    items[name] = {
+    const fields: Omit<Item, 'baseVariants'> = {
       rarity: 'normal',
       internalName: null,
       icon: ItemVisualIdentity[base.ItemVisualIdentity]?.DDSFile ?? null,
@@ -637,7 +655,29 @@ export async function buildItems(source: GgpkSource): Promise<ItemData> {
       showIfEmpty: null,
       variants: null,
     };
+
+    // First displayable base seen for a name wins (bases can repeat a name).
+    if (!items[name]) {
+      items[name] = { ...fields, baseVariants: null };
+    }
+
+    // A row of another item class is another thing of the name (a quest key, a support gem), no variant of the base.
+    if (fields.itemClass === items[name]!.itemClass) {
+      rowsByName.set(name, [...(rowsByName.get(name) ?? []), { row: baseIndex, fields }]);
+    }
   });
+
+  for (const [name, rows] of rowsByName) {
+    // Gear only (a quest key's rows are no item a player puts together); one base when all are the same.
+    if (items[name]!.gearCategory !== null && new Set(rows.map(({ fields }) => JSON.stringify(fields))).size > 1) {
+      items[name]!.baseVariants = rows.map(({ row, fields }) => {
+        // Every BaseItemTypes row has an id.
+        const id = BaseItemTypes[row]!.Id!.slice(BaseItemTypes[row]!.Id!.lastIndexOf('/') + 1);
+
+        return { id, uniqueOnly: id.includes('Unique'), ...fields };
+      });
+    }
+  }
 
   await addUniques(source, items, ItemVisualIdentity);
 
@@ -749,6 +789,7 @@ async function addUniques(
       implicits: [],
       showIfEmpty: variant.showIfEmpty,
       variants: [variant],
+      baseVariants: null,
     };
   }
 }

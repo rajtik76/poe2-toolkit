@@ -30,6 +30,14 @@ versions follow [Semantic Versioning](https://semver.org/).
   an app that maps its own unique data to the toolkit's keys. New export: the
   type `ItemUnique`.
 
+- `Item.baseVariants`: the rows of a gear base's name where they are not all
+  the same, each a base of its own with its `id` (`FourSceptre6b`) and
+  `uniqueOnly`; the first is the base itself. Two-Stone Ring's three pairs of
+  resistances, Shrine Sceptre's three Purities and the Impurity of a unique,
+  Shrouded Mail's implicits: before, only the first row was in the data. Their
+  icons, and their skills', are in the bundle's `icons`. New export: the type
+  `ItemBaseVariant`.
+
 ## [1.6.0] - 2026-12-20
 
 ### Added

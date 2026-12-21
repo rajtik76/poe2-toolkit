@@ -31,7 +31,7 @@ function readPatch(): string {
 /**
  * Fields newer than the golden data, compared on their own: the class label, the implicit mods, a flask's values, the
  * granted skills, what the item templates give (sockets, slot, rarities, quality, size), a unique's variants, stash
- * flags and jewel sockets, and the tags, which the
+ * flags and jewel sockets, a base's variants, and the tags, which the
  * templates now give in place of a hand list that missed some classes. Also covers the handedness correction for
  * uniques in stash categories shared by one- and two-handed weapons.
  */
@@ -59,6 +59,7 @@ function withoutNewer(item: ItemData[string]): object {
   delete older.showIfEmpty;
   delete older.variants;
   delete older.internalName;
+  delete older.baseVariants;
 
   if (item.rarity === 'unique' && ['Sword', 'Axe', 'Mace'].includes(item.category ?? '')) {
     delete older.twoHanded;
@@ -190,6 +191,24 @@ describe.skipIf(!available())('items 1:1 against the deployed golden', () => {
     expect(built['Ashen Staff']?.grantedSkills.map((skill) => skill.name)).toEqual(['Firebolt']);
     expect(built['Lament Amulet']?.grantedSkills.length).toBeGreaterThan(1);
     expect(built['Iron Ring']?.grantedSkills).toEqual([]);
+  });
+
+  it("gives a base its rows of other skills or implicits as its variants, the ones only a unique is on marked", () => {
+    const rows = (name: string) => built[name]?.baseVariants?.map(({ id, grantedSkills, implicits, uniqueOnly }) => [id, grantedSkills.map((skill) => skill.name), implicits, uniqueOnly]);
+
+    expect(rows('Shrine Sceptre')).toEqual([
+      ['FourSceptre6a', ['Purity of Fire'], [], false],
+      ['FourSceptre6b', ['Purity of Ice'], [], false],
+      ['FourSceptre6c', ['Purity of Lightning'], [], false],
+      ['FourSceptreUnique1', ['Impurity'], [], true],
+    ]);
+    expect(built['Shrine Sceptre']?.grantedSkills.map((skill) => skill.name)).toEqual(['Purity of Fire']);
+    expect(new Set(rows('Shrouded Mail')?.map(([, , implicits]) => JSON.stringify(implicits))).size).toBe(3);
+    expect(rows('Two-Stone Ring')?.map(([id]) => id)).toEqual(['FourRing13a', 'FourRing13b', 'FourRing13c']);
+    expect(Object.values(built).filter((item) => item.baseVariants !== null)).toHaveLength(33);
+    // One row, or rows all the same: none.
+    expect(built['Rattling Sceptre']?.baseVariants).toBeNull();
+    expect(built['Iron Ring']?.baseVariants).toBeNull();
   });
 
   it("gives a shield, a buckler, a sword, a spear and a trap the skill of its implicit display mod", () => {
