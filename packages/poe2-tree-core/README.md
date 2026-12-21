@@ -6,6 +6,8 @@
 [![ESM only](https://img.shields.io/badge/module-ESM-f7df1e.svg)](#)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 
+**[See it live in the Explorer](https://poe2-toolkit.rajtik.com/)**: the Tree sheet shows what this package produces, with the code that gets it.
+
 Headless, framework-agnostic geometry engine for the **Path of Exile 2 passive
 tree**. Feed it the official tree data and a build's allocation; get back a fully
 positioned, correctly sized `Scene` that any renderer can draw.

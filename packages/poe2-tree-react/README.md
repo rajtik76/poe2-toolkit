@@ -5,6 +5,8 @@
 [![React 18+](https://img.shields.io/badge/react-18%2B-61dafb.svg)](https://react.dev)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
+**[See it live in the Explorer](https://poe2-toolkit.rajtik.com/)**: the Tree sheet is drawn by this package, with the code that does it.
+
 React renderer for the Path of Exile 2 passive tree. It's a thin view layer on
 top of [`@poe2-toolkit/tree-core`](../poe2-tree-core): the core works out where
 everything goes, and this package draws it on a **WebGL canvas (via PixiJS)** and

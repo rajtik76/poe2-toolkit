@@ -5,6 +5,8 @@
 [![ESM only](https://img.shields.io/badge/module-ESM-f7df1e.svg)](#)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 
+**[See it live in the Explorer](https://poe2-toolkit.rajtik.com/?sheet=paperdoll)**: the Paper doll sheet is drawn by this package, with the code that does it.
+
 A React component that draws the **Path of Exile 2 paper doll** built by
 [`@poe2-toolkit/paperdoll-core`](../poe2-paperdoll-core): the equipment
 panel's art, each item's art in its slot, its rune sockets with the runes in

@@ -5,6 +5,8 @@
 [![ESM only](https://img.shields.io/badge/module-ESM-f7df1e.svg)](#)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 
+**[See it live in the Explorer](https://poe2-toolkit.rajtik.com/?sheet=mods)**: the Mods sheet shows what this package produces, with the code that gets it.
+
 Builds **Path of Exile 2 item-mod** data - affix roll ranges, tiers and the
 item-type tags that gate where each mod can roll - from the official
 GGPK / patch server, in a flat shape a build front-end can consume.

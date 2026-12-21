@@ -5,6 +5,8 @@
 [![ESM only](https://img.shields.io/badge/module-ESM-f7df1e.svg)](#)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 
+**[See it live in the Explorer](https://poe2-toolkit.rajtik.com/?sheet=tooltips)**: the Tooltips sheet shows what this package produces, with the code that gets it.
+
 The **Path of Exile 2 tooltips** as data. Give it a passive tree node, a gem,
 an augment (a rune, soul core or idol) or an item and get the tooltip the game draws for it: the text, the colour of every run of it, the
 underlined words and the popups they open, and the art. Framework-agnostic: no

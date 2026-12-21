@@ -5,6 +5,8 @@
 [![ESM only](https://img.shields.io/badge/module-ESM-f7df1e.svg)](#)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 
+**[See it live in the Explorer](https://poe2-toolkit.rajtik.com/)**: the Tree sheet shows what this package produces, with the code that gets it.
+
 Builds the **Path of Exile 2 passive tree**, both the node data and the sprite
 atlases, from the official GGPK / patch server, in the shape
 [`@poe2-toolkit/tree-core`](../poe2-tree-core) consumes.

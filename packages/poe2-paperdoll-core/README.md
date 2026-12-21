@@ -5,6 +5,8 @@
 [![ESM only](https://img.shields.io/badge/module-ESM-f7df1e.svg)](#)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 
+**[See it live in the Explorer](https://poe2-toolkit.rajtik.com/?sheet=paperdoll)**: the Paper doll sheet shows what this package produces, with the code that gets it.
+
 The **Path of Exile 2 paper doll as a scene** any view can draw: the
 equipment panel with a character's items in it, each item's art in its slot,
 its rune sockets over the art with the runes in them, the weapon set shown and

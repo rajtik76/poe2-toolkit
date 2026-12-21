@@ -5,6 +5,8 @@
 [![ESM only](https://img.shields.io/badge/module-ESM-f7df1e.svg)](#)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 
+**[See it live in the Explorer](https://poe2-toolkit.rajtik.com/?sheet=tooltips)**: the Tooltips sheet shows what this package produces, with the code that gets it.
+
 Builds, from the official GGPK / patch server, what
 [`@poe2-toolkit/tooltip-core`](../poe2-tooltip-core) draws **Path of Exile 2
 tooltips** from: the game's text colours, its keyword popups, the tooltip art,

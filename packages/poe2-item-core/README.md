@@ -5,6 +5,8 @@
 [![ESM only](https://img.shields.io/badge/module-ESM-f7df1e.svg)](#)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 
+**[See it live in the Explorer](https://poe2-toolkit.rajtik.com/?sheet=items)**: the Items sheet shows what this package produces, with the code that gets it.
+
 A **Path of Exile 2 item as a player has it**: its base, rarity, quality, mods,
 sockets with the augments in them (runes, soul cores, idols) and jewel sockets
 with the jewels in them (Tabula Rasa's six). And which augment or jewel goes in

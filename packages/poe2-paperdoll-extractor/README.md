@@ -5,6 +5,8 @@
 [![ESM only](https://img.shields.io/badge/module-ESM-f7df1e.svg)](#)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 
+**[See it live in the Explorer](https://poe2-toolkit.rajtik.com/?sheet=paperdoll)**: the Paper doll sheet shows what this package produces, with the code that gets it.
+
 Builds the **Path of Exile 2 equipment panel** (the paper doll) from the
 official patch server: where each slot sits, the panel's art, the flask and
 charm frames, the weapon set tabs and the small slots of the other weapon set.

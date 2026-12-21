@@ -5,6 +5,8 @@
 [![ESM only](https://img.shields.io/badge/module-ESM-f7df1e.svg)](#)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 
+**[See it live in the Explorer](https://poe2-toolkit.rajtik.com)**: every sheet is built from what this package reads.
+
 Shared access layer for **Path of Exile 2**'s official GGPK / patch server. It
 fetches and decodes game tables and raw files, decodes the GGPK image and
 stat-description formats, and hands the result back to you as plain data.
