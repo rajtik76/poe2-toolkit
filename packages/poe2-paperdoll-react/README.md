@@ -51,8 +51,8 @@ export function Doll({ data, tooltipData }: { data: PaperdollCoreData & ItemInst
   const scene = buildScene(data, { BodyArmour1: armour }, weaponSet);
   const art = (reference: string) => `/art/${iconFile(reference)}`;
 
-  // An item's tooltip from item-core's item, its advanced view while Alt is down, and a jewel's in its jewel socket (shown
-  // beside its item's); an augment's as the game shows it in that item's socket.
+  // An item's tooltip from item-core's item, its advanced view while Alt is down, and a jewel's in its jewel socket; an
+  // augment's as the game shows it in that item's socket.
   const tooltip = (target: PaperdollTarget, { alt }: { alt: boolean }) => {
     if (target.kind !== 'augment') {
       const input = itemInstanceInput(data, target.kind === 'item' ? target.item.item : target.socket.jewel!);
@@ -77,7 +77,7 @@ export function Doll({ data, tooltipData }: { data: PaperdollCoreData & ItemInst
 | `width` | the panel's width on the page in CSS pixels: the width of the scene's `view`, 980 when unset. Every box scales alike |
 | `hiRes` | draws the panel's 4K art (`image4k`), for a panel drawn larger than the game's reference |
 | `onWeaponSet` | called with the set a tab picks: build the scene again with it |
-| `tooltips` | `{ data, artUrl, tooltip, className?, gemTooltip? }`: tooltip-extractor's data, where the tooltip images are, and the tooltip of a target (an item in its slot, an augment in its socket, a jewel in its jewel socket: shown beside its item's, as the game shows both) or `null`, given `{ alt, held }`: `alt` while Alt is down, which in the game both holds the tooltip and shows its advanced view (build it with `advanced: alt`); `held` while Alt or its pin holds it. `className` goes on the tooltip (tooltip-react's `TooltipView`), `gemTooltip` opens a gem a line links ("Grants Skill"). Without it, no tooltips |
+| `tooltips` | `{ data, artUrl, tooltip, className?, gemTooltip? }`: tooltip-extractor's data, where the tooltip images are, and the tooltip of a target (an item in its slot, an augment in its socket, a jewel in its jewel socket: only that of what the pointer is on, a jewel's alone) or `null`, given `{ alt, held }`: `alt` while Alt is down, which in the game both holds the tooltip and shows its advanced view (build it with `advanced: alt`); `held` while Alt or its pin holds it. `className` goes on the tooltip (tooltip-react's `TooltipView`), `gemTooltip` opens a gem a line links ("Grants Skill"). Without it, no tooltips |
 | `onSelect` | called with the item or the socketed augment a click (or Enter, as they are buttons) picks, or an empty slot (`{ kind: 'slot', slot }`, `PaperdollSelection`): with it, a slot with no item drawn is a button too (`.poe2-paperdoll-slot`) |
 | `slotOverlay` | the app's own drawing over a slot (a badge, a clear button), given the scene's slot, in a box of the slot's size (`.poe2-paperdoll-overlay`). The box takes no pointer: give what should `pointer-events: auto` |
 | `highlighted` | the ids of the slots to outline (`.poe2-paperdoll-highlight`, `--poe2-paperdoll-highlight`) |

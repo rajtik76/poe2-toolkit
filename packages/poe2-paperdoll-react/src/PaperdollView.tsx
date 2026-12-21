@@ -34,7 +34,7 @@ export interface PaperdollTooltips {
   artUrl: (reference: string) => string;
   /**
    * The tooltip of an item, of an augment in its socket or of a jewel in its jewel socket (tooltip-core's
-   * `buildTooltip`), or null for none. A jewel's shows beside its item's, as the game shows both. `alt`: Alt is down,
+   * `buildTooltip`), or null for none: only that of what the pointer is on, a jewel's alone. `alt`: Alt is down,
    * which in the game both holds the tooltip and shows its advanced view: build it with `advanced: alt`. `held`: the
    * tooltip is held, by Alt or by its pin.
    */
@@ -113,7 +113,7 @@ function clamp(value: number, low: number, high: number): number {
  * Where the tooltip goes, by its size, beside what it is about (`anchor`) and never over it, as the game's: to its right
  * or its left (first the side of the panel with more room), else below or above it, the first that fits in the area it
  * can be seen in (`area`); slid along that side to stay in the area. Where none fits, the side with the most room, moved
- * into the area as far as it goes: over what it is about rather than out of sight (a jewel's tooltip beside its item's).
+ * into the area as far as it goes: over what it is about rather than out of sight.
  */
 export function placeTooltip(anchor: Rect, size: { width: number; height: number }, area: Rect, rightFirst: boolean): { left: number; top: number } {
   const right = area.left + area.width;
@@ -161,12 +161,9 @@ function reach(box: DollBox): DollBox {
   return { x: box.x - SOCKET_REACH, y: box.y - SOCKET_REACH, width: box.width + 2 * SOCKET_REACH, height: box.height + 2 * SOCKET_REACH };
 }
 
-/**
- * What a tooltip is about, in the root's pixels (the view's top left its origin): an item's slot, or a socket's reach. A
- * jewel's shows beside its item's: the two go beside the item's slot, never over the item.
- */
+/** What a tooltip is about, in the root's pixels (the view's top left its origin): an item's slot, or a socket's reach. */
 function anchorOf(scene: PaperdollScene, target: PaperdollTarget, scale: number): Rect {
-  const box = target.kind === 'augment' ? reach(target.socket) : scene.slots.find((slot) => slot.id === target.slot)!;
+  const box = target.kind === 'item' ? scene.slots.find((slot) => slot.id === target.slot)! : reach(target.socket);
 
   return { left: (box.x - scene.view.x) * scale, top: (box.y - scene.view.y) * scale, width: box.width * scale, height: box.height * scale };
 }
@@ -322,8 +319,6 @@ export function PaperdollView({
   const target = shown === null ? null : resolve(scene, shown);
   const state = { held: pin.held, alt: pin.frozen };
   const tooltip = target === null || tooltips === undefined ? null : tooltips.tooltip(target, state);
-  // A jewel's tooltip shows beside its item's, as the game shows both.
-  const host = target?.kind === 'jewel' && tooltip !== null ? tooltips!.tooltip({ kind: 'item', slot: target.slot, item: target.item }, state) : null;
 
   // What the tooltip is about, in the root's pixels: an item's whole slot, which its sockets are in, or a socket's reach.
   const anchor = target === null ? null : anchorOf(scene, target, scale);
@@ -366,9 +361,9 @@ export function PaperdollView({
   let popup: ReactNode = null;
 
   if (tooltip !== null) {
-    const view = (shownTooltip: Tooltip) => (
+    const view = (
       <TooltipView
-        tooltip={shownTooltip}
+        tooltip={tooltip}
         data={tooltips!.data}
         artUrl={tooltips!.artUrl}
         pin={{ pinned: pin.pinned, onToggle: pin.toggle }}
@@ -386,7 +381,7 @@ export function PaperdollView({
           position: 'absolute',
           left: 0,
           top: 0,
-          // As wide as its tooltips, never squeezed to the room left in the doll: measured whole, it is placed beside
+          // As wide as its tooltip, never squeezed to the room left in the doll: measured whole, it is placed beside
           // what it is about, not over it.
           width: 'max-content',
           zIndex: 1,
@@ -394,15 +389,7 @@ export function PaperdollView({
           ...(tooltipScale !== 1 && { transform: `scale(${tooltipScale})`, transformOrigin: '0 0' }),
         }}
       >
-        {host === null ? (
-          view(tooltip)
-        ) : (
-          // The item's on the left, the jewel's on the right, side by side at their tops.
-          <div className="poe2-paperdoll-tooltip-pair" style={{ display: 'flex', alignItems: 'flex-start', gap: 4 }}>
-            {view(host)}
-            {view(tooltip)}
-          </div>
-        )}
+        {view}
       </div>
     );
   }

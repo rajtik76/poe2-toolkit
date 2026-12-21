@@ -289,7 +289,7 @@ describe('PaperdollView', () => {
     expect(watch.disconnected).toBe(true);
   });
 
-  it("shows a jewel's tooltip beside its item's, as the game shows both, and picks the jewel; an empty jewel socket is the item's", () => {
+  it("shows a jewel's tooltip alone beside its socket, as an augment's, and picks the jewel; an empty jewel socket is the item's", () => {
     const tooltip = vi.fn((target: PaperdollTarget) => TOOLTIP(target.kind === 'jewel' ? 'Ruby jewel' : 'Crown'));
     const onSelect = vi.fn();
 
@@ -299,22 +299,20 @@ describe('PaperdollView', () => {
     expect(host.querySelectorAll('span.poe2-paperdoll-jewel')).toHaveLength(2);
 
     enter(button('Ruby'));
-    const pair = popup()!.querySelector('.poe2-paperdoll-tooltip-pair')!;
-
-    expect([...pair.children].map((each) => each.textContent)).toEqual([expect.stringContaining('Crown'), expect.stringContaining('Ruby jewel')]);
-    // As wide as both, never squeezed to the room left in the doll: measured whole, placed beside the item.
+    // The jewel's alone: what the pointer is on, not the item it is in.
+    expect(popup()!.textContent).toContain('Ruby jewel');
+    expect(popup()!.textContent).not.toContain('Crown');
+    // As wide as it is, never squeezed to the room left in the doll: measured whole, placed beside its socket.
     expect(popup()!.style.width).toBe('max-content');
-    // Beside the crown's slot, as its own tooltip is, not beside the jewel socket on it.
-    expect(popup()!.style.left).toBe(`${714 / 2 - 4}px`);
-    expect(tooltip).toHaveBeenCalledWith({ kind: 'jewel', slot: 'Offhand1', item: CROWN, socket: CROWN.jewelSockets[0], index: 0 }, { held: false, alt: false });
-    expect(tooltip).toHaveBeenLastCalledWith({ kind: 'item', slot: 'Offhand1', item: CROWN }, { held: false, alt: false });
+    expect(popup()!.style.left).not.toBe(`${714 / 2 - 4}px`);
+    expect(tooltip).toHaveBeenLastCalledWith({ kind: 'jewel', slot: 'Offhand1', item: CROWN, socket: CROWN.jewelSockets[0], index: 0 }, { held: false, alt: false });
     act(() => button('Ruby').click());
     expect(onSelect).toHaveBeenLastCalledWith({ kind: 'jewel', slot: 'Offhand1', item: CROWN, socket: CROWN.jewelSockets[0], index: 0 });
 
-    // The item alone: its tooltip only. A jewel with no tooltip: none, not its item's alone.
+    // The item: its tooltip only. A jewel with no tooltip: none, not its item's.
     away(button('Ruby'));
     enter(button('Crown of Eyes'));
-    expect(popup()!.querySelector('.poe2-paperdoll-tooltip-pair')).toBeNull();
+    expect(popup()!.textContent).toContain('Crown');
     away(button('Crown of Eyes'));
     draw({ tooltips: { data: DATA, artUrl: url, tooltip: (target) => (target.kind === 'jewel' ? null : TOOLTIP('Crown')) }, width: 490 });
     enter(button('Ruby'));
@@ -522,7 +520,7 @@ describe('placeTooltip', () => {
 
   it('puts one that fits nowhere on the side with the most room, moved into the area: over what it is about, not out of sight', () => {
     expect(placeTooltip(anchor(400, 400), { width: 990, height: 790 }, area, true)).toEqual({ left: 10, top: 0 });
-    // A jewel's tooltip beside its item's, too wide for any side: on the left, its left edge at the area's.
+    // Too wide for any side: on the left, its left edge at the area's.
     expect(placeTooltip(anchor(500, 100), { width: 600, height: 750 }, area, true)).toEqual({ left: 0, top: 50 });
   });
 });
