@@ -172,7 +172,7 @@ function requiresRow(requirements: ItemProperties['requirements'], character: It
  *
  * @throws when a mod was given values and the input has no descriptions to render them.
  */
-function modLines(mods: readonly ItemMod[], index: StatIndex | null, data: TooltipData): Line[] {
+function modLines(mods: readonly ItemMod[], index: StatIndex | null, data: TooltipData, texts: readonly string[] = []): Line[] {
   const rendered = renderedMods(mods, index);
   const totals = statTotals(rendered);
   const summed = totals.size > 0 ? written(index!, totals) : { lines: [], lineStatIds: [] };
@@ -184,7 +184,7 @@ function modLines(mods: readonly ItemMod[], index: StatIndex | null, data: Toolt
   // A stable sort: lines of one place keep the order they came in (two unknown places give NaN, read as a tie).
   const ordered = index === null ? entries : [...entries].sort((a, b) => place(a) - place(b) || 0);
 
-  return ordered.flatMap(({ line }) => markupLines(line, TOOLTIP_COLOURS.itemMods, data));
+  return [...ordered.map(({ line }) => line), ...texts].flatMap((line) => markupLines(line, TOOLTIP_COLOURS.itemMods, data));
 }
 
 /**
@@ -206,9 +206,11 @@ function renderedMods(mods: readonly ItemMod[], index: StatIndex | null): ItemMo
 
 /** One mod's lines in the advanced view: at its values with each range beside them, or its whole range. */
 function rolledLines(entry: ItemMod, rendered: boolean, index: StatIndex | null, data: TooltipData): Line[] {
-  const { mod, values } = entry;
+  const { mod, values, ranges } = entry;
+  // A unique's ranges where they are not the mod's own.
+  const [min, max] = [0, 1].map((end) => mod.rolls.map((roll, i) => (ranges === null ? (end === 0 ? roll.min : roll.max) : ranges[i]![end]!)));
   const lines = rendered
-    ? renderRolled(index!, mod.rolls.map((roll) => roll.stat), [...values!], mod.rolls.map((roll) => roll.min), mod.rolls.map((roll) => roll.max), {
+    ? renderRolled(index!, mod.rolls.map((roll) => roll.stat), [...values!], min!, max!, {
       markup: true,
       descriptionOrder: true,
     }).lines
@@ -277,9 +279,15 @@ function explicitGroups(input: ItemTooltipInput, mods: readonly ItemMod[]): ModG
  *
  * @throws as {@link modLines}.
  */
-function advancedModLines(mods: readonly ItemMod[], groups: readonly ModGroup[], index: StatIndex | null, data: TooltipData): Line[] {
+function advancedModLines(mods: readonly ItemMod[], groups: readonly ModGroup[], index: StatIndex | null, data: TooltipData, texts: readonly string[] = []): Line[] {
   const rendered = renderedMods(mods, index);
+  const textLines = texts.flatMap((line) => markupLines(line, TOOLTIP_COLOURS.itemMods, data));
 
+  return [...groupLines(rendered, groups, index, data), ...textLines];
+}
+
+/** The groups' lines in the advanced view. */
+function groupLines(rendered: readonly ItemMod[], groups: readonly ModGroup[], index: StatIndex | null, data: TooltipData): Line[] {
   return groups.flatMap(({ label, mods: group, mark }) => {
     const lines = group.flatMap((entry): Line[] => {
       const [first, ...rest] = rolledLines(entry, rendered.includes(entry), index, data);
@@ -414,7 +422,7 @@ export function itemTooltip(input: ItemTooltipInput, data: TooltipData): Tooltip
     throw new Error(`no item frame "${frameId}"`);
   }
 
-  const { implicits, explicits } = itemMods(input);
+  const { implicits, explicits, implicitTexts, explicitTexts } = itemMods(input);
   const properties = itemProperties(input);
   const [title, subtitle] = titleLines(input, rarity, explicits);
   const flavour = input.flavourText === undefined ? input.item.flavourText : input.flavourText;
@@ -427,8 +435,10 @@ export function itemTooltip(input: ItemTooltipInput, data: TooltipData): Tooltip
     // A section of its own, after the socketed augments, as the game shows a sceptre's and a wand's.
     grantedSkillLines(input, data),
     // "I", as the game marks an implicit: no text of its data holds it.
-    input.advanced ? advancedModLines(implicits, [{ label: 'implicit', mods: implicits, mark: () => 'I' }], index, data) : modLines(implicits, index, data),
-    input.advanced ? advancedModLines(explicits, explicitGroups(input, explicits), index, data) : modLines(explicits, index, data),
+    input.advanced
+      ? advancedModLines(implicits, [{ label: 'implicit', mods: implicits, mark: () => 'I' }], index, data, implicitTexts)
+      : modLines(implicits, index, data, implicitTexts),
+    input.advanced ? advancedModLines(explicits, explicitGroups(input, explicits), index, data, explicitTexts) : modLines(explicits, index, data, explicitTexts),
     input.corrupted ? [markupInline(clientString('corrupted', data), TOOLTIP_COLOURS.itemCorrupted, data)] : [],
     (flavour ?? []).flatMap((line) => markupLines(line, TOOLTIP_COLOURS.itemFlavour, data, { italic: true })),
     // A flask's or a charm's line on how it is used.

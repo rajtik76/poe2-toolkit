@@ -4,6 +4,19 @@ All notable changes to `@poe2-toolkit/tooltip-core` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `TooltipItemMod` takes a mod's `ranges` with its `values` (one `[min, max]`
+  per roll, a unique's own: the advanced view shows them) and a `{ text }` line no mod of
+  the data has, shown after the mods and never summed (#76).
+- `itemInstanceInput` reads the uniques' definitions an app supplies
+  (`ItemInstanceData.uniques`, item-core's `UniqueDefinition`): a unique from
+  one has its own implicits in place of its base's, its lines' ranges and its
+  text lines at its `picks`; its properties come from its mods as a rare's do.
+  `instanceData` picks the items' definitions as `uniques`.
+
 ## [0.8.0] - 2026-12-17
 
 ### Added

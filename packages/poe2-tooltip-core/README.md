@@ -275,6 +275,12 @@ buildTooltip({
 }, tooltipData);
 ```
 
+A mod of a unique given its `values` may carry `ranges` other than the mod's own, one
+`[min, max]` per roll (`{ id: 'UniqueAllResistances27', values: [18], ranges:
+[[15, 20]] }`): the advanced view shows them. A `{ text }` entry is a line no
+mod of the data has, shown after the mods and never summed. Both come from a
+unique's definition (below, "An item as item-core holds it").
+
 An item's tooltip follows the game's layout, checked against the game's
 tooltips of normal, magic, rare and unique weapons, armour, a shield, a
 sceptre and belts, a separator between the groups:
@@ -448,6 +454,14 @@ theirs that apply to it (item-core's `socketedAugments`). `null` for a base
 or a unique the data does not have. Spread it to add what the item does not
 hold: the item level, the advanced view, the character.
 
+A unique from a definition an app supplies (item-core's `data.uniques`, given
+here as `data.uniques` too) has its own implicits in place of its base's, each
+mod with its line's `ranges` where they are not the mod's own (the advanced
+view shows them: `+18(15-20)%`), and the definition's `text` lines after its
+mods, at the options it was made with (item-core's `uniqueLines` at its
+`picks`). Its properties come from its mods as a rare's do: Atziri's
+Splendour's "300% increased Armour" on its base's armour.
+
 ```ts
 import { readFileSync } from 'node:fs';
 import { newItem, socket } from '@poe2-toolkit/item-core';
@@ -487,6 +501,7 @@ test keeps it so). It picks:
 | `mods` (mod-extractor) | the base's `implicits`, the item's `implicits` and `explicits` | `TooltipMod`: `name`, `generationType`, `level`, `stats`, `statsMarkup`, `rolls`, `domain`, `group`, `tier`, `spawnWeights` |
 | `modLadders` (mod-extractor's `ladders`, else its `mods`) | every mod of those mods' `group`s | `domain`, `generationType`, `group`, `level`, `tier`, `spawnWeights`: the advanced view's tier |
 | `descriptions` (mod-extractor's and rune-extractor's) | the blocks of the mods' roll stats and the augments' `effectStats` and `bondedStats` | one description set, as `pickStatDescriptions` gives it |
+| `uniques` (an app's, item-core's `UniqueDefinition`) | each item's `unique` | the whole definition: its lines' `rolls` and `text`, its choices |
 
 A key the data lacks is left out. An app that picks the records itself (on a
 server in another language) picks these, and can test its pick against

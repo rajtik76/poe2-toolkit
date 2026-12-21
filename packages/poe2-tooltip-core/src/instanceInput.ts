@@ -4,8 +4,8 @@
  */
 
 import type { StatDescriptions } from '@poe2-toolkit/ggpk/stat-descriptions';
-import { socketedAugments } from '@poe2-toolkit/item-core';
-import type { CoreAugment, CoreBase, ItemInstance } from '@poe2-toolkit/item-core';
+import { socketedAugments, uniqueDefinition, uniqueLines } from '@poe2-toolkit/item-core';
+import type { CoreAugment, CoreBase, ItemInstance, ItemMod, UniqueDefinition, UniqueModLine } from '@poe2-toolkit/item-core';
 
 import type { ItemTooltipInput, TooltipAugment, TooltipItem, TooltipItemMod, TooltipMod, TooltipModRung } from './types.js';
 
@@ -21,13 +21,29 @@ export interface ItemInstanceData {
   descriptions?: StatDescriptions | readonly StatDescriptions[];
   /** mod-extractor's `ladders`, what the advanced view counts a tier over. */
   modLadders?: Readonly<Record<string, TooltipModRung>>;
+  /** The uniques' definitions an app supplies (item-core's `data.uniques`): a unique's ranges and text lines. */
+  uniques?: readonly UniqueDefinition[];
+}
+
+/** The item's mods, each with its line's ranges where the definition gives its own, then the lines' texts. */
+function definedMods(mods: readonly ItemMod[], lines: readonly UniqueModLine[]): TooltipItemMod[] {
+  return [
+    ...mods.map((mod): TooltipItemMod => {
+      const rolls = lines.find((line) => line.id === mod.id)?.rolls;
+
+      return rolls === undefined ? mod : { ...mod, ranges: rolls };
+    }),
+    ...lines.flatMap((line): TooltipItemMod[] => (line.text === undefined ? [] : [{ text: line.text }])),
+  ];
 }
 
 /**
  * The tooltip input of an item as item-core holds it: its base by `name` and `item` (a unique by its base, its name as
  * `title` and its own flavour text), its rarity, quality and corruption, the base's implicits at the values the item
  * rolled (`ItemInstance.implicits`, an implicit without one at its whole range), its explicits, and the augments in its
- * sockets with the slots of theirs that apply to it (item-core's `socketedAugments`). `null` for a base or a unique the
+ * sockets with the slots of theirs that apply to it (item-core's `socketedAugments`). A unique with a definition
+ * (`data.uniques`) has its own implicits in place of its base's, each mod with its line's ranges where they are not the
+ * mod's own, and its text lines after them (item-core's `uniqueLines` at its `picks`). `null` for a base or a unique the
  * data does not have. Spread it to add what the item does not hold: `{ ...input, itemLevel, advanced: true }`.
  */
 export function itemInstanceInput(data: ItemInstanceData, instance: ItemInstance): ({ kind: 'item' } & ItemTooltipInput) | null {
@@ -38,8 +54,15 @@ export function itemInstanceInput(data: ItemInstanceData, instance: ItemInstance
     return null;
   }
 
+  const definition = instance.unique === undefined ? undefined : uniqueDefinition(data, instance.unique);
+  const lines = definition === undefined ? undefined : uniqueLines(definition, instance.picks);
   const rolled = new Map((instance.implicits ?? []).map((mod) => [mod.id, mod.values]));
-  const implicits = (item.implicits ?? []).map((id): TooltipItemMod => (rolled.has(id) ? { id, values: rolled.get(id)! } : id));
+  // A unique from its definition has its own implicits; any other item its base's, at the values it rolled.
+  const implicits =
+    lines === undefined
+      ? (item.implicits ?? []).map((id): TooltipItemMod => (rolled.has(id) ? { id, values: rolled.get(id)! } : id))
+      : definedMods(instance.implicits ?? [], lines.implicits);
+  const explicits = lines === undefined ? (instance.explicits ?? []) : definedMods(instance.explicits ?? [], lines.explicits);
   const socketed = socketedAugments(data, instance);
 
   return {
@@ -54,7 +77,7 @@ export function itemInstanceInput(data: ItemInstanceData, instance: ItemInstance
     ...(instance.quality !== undefined && { quality: instance.quality }),
     ...(instance.corrupted === true && { corrupted: true }),
     implicits,
-    explicits: instance.explicits ?? [],
+    explicits,
     ...(socketed.augments.length > 0 && socketed),
   };
 }

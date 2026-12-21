@@ -1,11 +1,11 @@
 /** An item as item-core holds it, as buildTooltip's item input. */
 
-import type { CoreAugment, CoreBase, ItemInstance } from '@poe2-toolkit/item-core';
+import type { CoreAugment, CoreBase, ItemInstance, UniqueDefinition } from '@poe2-toolkit/item-core';
 import { describe, expect, it } from 'vitest';
 
 import { buildTooltip, itemInstanceInput } from '../src/index';
 import type { ItemInstanceData, TooltipAugment, TooltipItem, Line } from '../src/index';
-import { augment, DATA, DESCRIPTIONS, item, mod } from './fixture';
+import { augment, DATA, DESCRIPTIONS, item, mod, RUNE_DESCRIPTIONS } from './fixture';
 
 const base = (extra: Partial<TooltipItem> = {}): TooltipItem & CoreBase => ({
   ...item(extra),
@@ -75,5 +75,35 @@ describe('itemInstanceInput', () => {
 
   it('takes a base of no implicits', () => {
     expect(itemInstanceInput(DATA_IN, hat({ base: 'Crown of Eyes' }))?.implicits).toEqual([]);
+  });
+
+  it("gives a unique with a definition its own implicits, its lines' ranges and its text lines, at its picks", () => {
+    const uniques: UniqueDefinition[] = [
+      {
+        unique: 'Crown of Eyes',
+        base: 'Iron Hat',
+        implicits: [{ id: 'HatMana' }],
+        explicits: [{ id: 'Fire', rolls: [[8, 9]] }, { text: 'Sees all' }, { id: 'HatLife', when: { eye: ['open'] } }, { text: 'Opened', when: { eye: ['open'] } }],
+        choices: [{ id: 'eye', label: 'Eye', options: [{ id: 'shut', label: 'Shut' }, { id: 'open', label: 'Open' }] }],
+      },
+    ];
+    const descriptions = [DESCRIPTIONS, RUNE_DESCRIPTIONS] as unknown as NonNullable<ItemInstanceData['descriptions']>;
+    const crown = hat({ rarity: 'unique', unique: 'Crown of Eyes', implicits: [{ id: 'HatMana', values: [7] }], explicits: [{ id: 'Fire', values: [9] }], picks: { eye: 'shut' } });
+    const input = itemInstanceInput({ ...DATA_IN, uniques, descriptions }, crown)!;
+
+    // Its own implicit, not the base's two; the fire resistance with the definition's range; its text after its mods.
+    expect(input.implicits).toEqual([{ id: 'HatMana', values: [7] }]);
+    expect(input.explicits).toEqual([{ id: 'Fire', values: [9], ranges: [[8, 9]] }, { text: 'Sees all' }]);
+    expect(buildTooltip(input, DATA).sections.flat().map(text)).toEqual(expect.arrayContaining(['+7 to maximum Mana', '+9% to Fire Resistance', 'Sees all']));
+    expect(buildTooltip({ ...input, advanced: true }, DATA).sections.flat().map(text)).toEqual(expect.arrayContaining(['Prefix+9(8-9)% to Fire Resistance', 'Sees all']));
+    // Picked otherwise: the lines of that option come with it.
+    expect(itemInstanceInput({ ...DATA_IN, uniques }, { ...crown, picks: { eye: 'open' } })?.explicits).toEqual([
+      { id: 'Fire', values: [9], ranges: [[8, 9]] },
+      { text: 'Sees all' },
+      { text: 'Opened' },
+    ]);
+    // A unique without implicits in its definition, and one without a definition: the base's.
+    expect(itemInstanceInput({ ...DATA_IN, uniques: [{ unique: 'Crown of Eyes', base: 'Iron Hat', explicits: [] }] }, hat({ rarity: 'unique', unique: 'Crown of Eyes' }))?.implicits).toEqual([]);
+    expect(itemInstanceInput(DATA_IN, crown)?.implicits).toEqual(['HatLife', { id: 'HatMana', values: [7] }]);
   });
 });

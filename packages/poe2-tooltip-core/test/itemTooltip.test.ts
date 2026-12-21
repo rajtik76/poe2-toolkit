@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { buildTooltip, itemProperties } from '../src/index.js';
+import { itemMods } from '../src/itemMods.js';
 import type { ItemTooltipInput, Line, Tooltip, TooltipMod } from '../src/index.js';
 import { augment, DATA, DESCRIPTIONS, item, mod, RUNE_DESCRIPTIONS } from './fixture.js';
 
@@ -592,6 +593,17 @@ describe('itemProperties', () => {
   it('throws for a mod it cannot look up or a roll count that does not match', () => {
     expect(() => itemProperties({ item: item(), mods: MODS, explicits: ['constructor'] })).toThrow('no mod "constructor"');
     expect(() => itemProperties({ item: item(), mods: MODS, explicits: [{ id: 'Fire', values: [1] }] })).toThrow('mod "Fire" has 2 rolls, given 1 values');
+    // @ts-expect-error: ranges only with the values they are the ranges of.
+    expect(() => itemProperties({ item: item(), mods: MODS, explicits: [{ id: 'Fire', ranges: [[1, 2], [3, 4]] }] })).not.toThrow();
+    expect(() => itemProperties({ item: item(), mods: MODS, explicits: [{ id: 'Fire', values: [1, 2], ranges: [[1, 2]] }] })).toThrow(
+      'mod "Fire" has 2 rolls, given 1 ranges',
+    );
+  });
+
+  it("shows an item's text lines after its mods, an implicit's among the implicits, and sums none", () => {
+    const { implicitTexts, explicitTexts, implicits, explicits } = itemMods({ item: item(), mods: MODS, implicits: [{ text: 'Implicit text' }], explicits: [{ text: 'Explicit text' }] });
+
+    expect([implicitTexts, explicitTexts, implicits, explicits]).toEqual([['Implicit text'], ['Explicit text'], [], []]);
   });
 });
 

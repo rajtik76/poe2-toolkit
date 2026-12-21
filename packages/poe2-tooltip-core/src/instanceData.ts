@@ -24,7 +24,8 @@ function pick<T>(record: Readonly<Record<string, T>>, keys: Iterable<string>): R
  * - `descriptions`: the blocks that write those mods' stats and the augments' effects, one description set, where the
  *   data has descriptions;
  * - `modLadders`: the rungs of the ladders of those mods (each mod of the same group), where the data has ladders or its
- *   mods have groups: the advanced view counts a tier over them.
+ *   mods have groups: the advanced view counts a tier over them;
+ * - `uniques`: the definitions of the items' uniques, where the data has them.
  *
  * A key the data lacks is left out. What a paper doll reads beside these is its panel, paperdoll-extractor's layout.
  */
@@ -58,10 +59,13 @@ export function instanceData<D extends ItemInstanceData>(data: D, items: readonl
     ),
   ];
 
+  const uniques = data.uniques?.filter((definition) => names.includes(definition.unique));
+
   return {
     items: bases,
     augments,
     mods,
+    ...(uniques !== undefined && uniques.length > 0 && { uniques }),
     ...(data.descriptions !== undefined && { descriptions: pickStatDescriptions(statIndexOf(data.descriptions), stats) }),
     ...(groups.size > 0 && { modLadders: ladders }),
   };

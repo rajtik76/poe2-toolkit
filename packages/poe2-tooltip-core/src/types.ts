@@ -390,8 +390,17 @@ export interface ItemTooltipInput {
   augmentSlots?: readonly string[];
 }
 
-/** A mod on an item: its key in {@link ItemTooltipInput.mods}, alone (its whole range shows) or with its rolled values. */
-export type TooltipItemMod = string | { id: string; values?: readonly number[] };
+/**
+ * A mod on an item: its key in {@link ItemTooltipInput.mods}, alone (its whole range shows) or with its rolled values and,
+ * for a unique whose ranges are not the mod's own, its `ranges`, one `[min, max]` per roll (the advanced view shows them).
+ * Or a line no mod of the data has (`text`, a unique's from its definition): shown after the mods, never summed.
+ */
+export type TooltipItemMod =
+  | string
+  | { id: string; values?: readonly number[]; ranges?: never }
+  // Ranges only with the values they are the ranges of: a mod alone shows its own whole range.
+  | { id: string; values: readonly number[]; ranges: readonly (readonly [number, number])[] }
+  | { text: string };
 
 /** An augment in an item's socket; `bonded` adds its bonded lines, as the game shows them for a character who has them. */
 export interface TooltipItemAugment {

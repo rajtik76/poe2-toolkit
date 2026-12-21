@@ -89,6 +89,17 @@ describe('instanceData', () => {
     }
   });
 
+  it("picks the definitions of the items' uniques, none where the data has none of them", () => {
+    const uniques = [
+      { unique: 'Crown of Eyes', base: 'Iron Hat', explicits: [] },
+      { unique: 'Elsewhere', base: 'Iron Hat', explicits: [] },
+    ];
+    const crown: ItemInstance = { base: 'Iron Hat', rarity: 'unique', unique: 'Crown of Eyes', sockets: [] };
+
+    expect(instanceData({ ...DATA_IN, uniques }, [crown]).uniques).toEqual([uniques[0]]);
+    expect(instanceData({ ...DATA_IN, uniques: [uniques[1]!] }, [crown])).not.toHaveProperty('uniques');
+  });
+
   it('takes the ladders where the data has them, and leaves out what it lacks', () => {
     const ladders = { Life1: DATA_IN.mods['Life1']!, Life3: DATA_IN.mods['Life3']! } as NonNullable<ItemInstanceData['modLadders']>;
     const { descriptions, ...rest } = DATA_IN;
