@@ -68,7 +68,7 @@ export function itemCode(pick: ItemsPick & { item: string }, patch: string): str
   return `import { createCdnSource, exportTables } from '@poe2-toolkit/ggpk';
 import { extractItems, GGPK_COLUMNS as ITEM_COLUMNS } from '@poe2-toolkit/item-extractor';
 import { extractMods, GGPK_COLUMNS as MOD_COLUMNS } from '@poe2-toolkit/mod-extractor';
-import { addableMods, essenceSources, gameTier, spawnWeight } from '@poe2-toolkit/mod-extractor/rolls';
+import { addableMods, essenceSources, gameTier, rollWeight } from '@poe2-toolkit/mod-extractor/rolls';
 import { ${core.join(', ')} } from '@poe2-toolkit/item-core';${sockets.imports}
 import { extractTooltips, GGPK_COLUMNS as TOOLTIP_COLUMNS } from '@poe2-toolkit/tooltip-extractor';
 import { ${sockets.imports === '' ? '' : 'augmentsFromLines, '}buildTooltip } from '@poe2-toolkit/tooltip-core';
@@ -85,13 +85,13 @@ const variants = item.variants; // a unique's art variants, the first its icon; 
 const showIfEmpty = item.showIfEmpty; // whether the unique stash tab shows its empty slot, { standard, league }; null on a base
 const internalName = item.internalName; // a unique's name in the game's data, which stays when the game renames it; null on a base
 
-// The mods that can still go on it, by the game's rules, each with its tier and the weight it rolls with
+// The mods that can still go on it, by the game's rules, each with its tier and the weight it rolls with (0: a bone or an essence alone puts it on)
 // limits: the prefixes and suffixes its rarity takes, with what its implicits allow (a Dusk Amulet's 4 + 2)
 // sources: the ways mods go on items their spawn weights keep them off; an essence's here, an app adds its own
 // bones: what desecrates a rare item; an Altered Collarbone's mods go on jewellery only with them
 const limits = affixLimits({ items, mods }, { ${row.read}, rarity: '${rarity}', sockets: [] }, '${rarity}');
 const options = addableMods(item, mods, [${pick.mods.map(({ id }) => JSON.stringify(id)).join(', ')}], { rarity: '${rarity}', itemLevel: ${pick.itemLevel}, limits, sources: essenceSources(mods), bones });
-const offered = options.map((id) => ({ id, tier: gameTier(item, ladders, id, bones), weight: spawnWeight(item, mods[id]!) }));
+const offered = options.map((id) => ({ id, tier: gameTier(item, ladders, id, bones), weight: rollWeight(item, mods[id]!, ${pick.itemLevel}) }));
 ${sockets.make}
 // Core: the tooltip as data; advanced: pin.frozen in a component switches to the Alt view while Alt is held
 const tooltip = buildTooltip(

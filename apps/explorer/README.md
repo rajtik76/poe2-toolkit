@@ -232,7 +232,7 @@ the augments; the search sheet all of them.
      lets a body armour's Soul mods on), each with the tier
      `gameTier` gives, starting at the top of its range; each roll's value is
      set by hand, a mod taken off, or the slots left rolled at random by
-     `spawnWeight`, as the game rolls (a full item rolled again from no mods).
+     `rollWeight`, as the game rolls (a full item rolled again from no mods).
      A rare made magic, or an item level lowered (once set: Enter, or the
      field left), keeps only the mods that still go on, each in turn. The item
      is put together by `item-core`'s `assembleItem` from the pick's parts,
