@@ -4,6 +4,14 @@ All notable changes to `@poe2-toolkit/tooltip-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `strings` carry `ItemPopupSanctified` ("[Sanctified]") and
+  `ItemDescriptionPassiveJewel` (a jewel's line on how it is used), which
+  tooltip-core's `TOOLTIP_STRINGS` now names (#77): needs that tooltip-core.
+
 ## [0.8.1] - 2026-12-17
 
 ### Changed
