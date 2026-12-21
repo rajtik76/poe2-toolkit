@@ -50,9 +50,11 @@ export function augmentsTaken(data: SocketData, item: ItemInstance): string[] | 
   return kinds.length === 0 ? null : kinds;
 }
 
-/** A new item of a base, its sockets as many as the base rolls at most, all empty. */
+/** A new item of a base, its sockets as many as the base rolls at most and its jewel sockets (a Bejewelled base's), all empty. */
 export function newItem(data: SocketData, base: string, rarity: ItemRarity = 'normal'): ItemInstance {
-  return { base, rarity, sockets: Array.from({ length: own(data.items, base)?.maxSockets ?? 0 }, () => null) };
+  const entry = own(data.items, base);
+
+  return withJewelSockets({ base, rarity, sockets: Array.from({ length: entry?.maxSockets ?? 0 }, () => null) }, entry?.jewelSockets ?? 0);
 }
 
 /**

@@ -45,6 +45,8 @@ const DATA: ItemCoreData = {
     'Iron Ring': base('Ring', ['JEWELLERY'], 0),
     'Stocky Mitts': base('Gloves', ['ARMOUR'], 1),
     'Vaal Cuirass': base('Body Armour', ['ARMOUR'], 2),
+    // Bejewelled: a jewel socket in place of one of its two augment sockets, none to gain.
+    'Twilight Longsword': base('Two Hand Sword', ['WEAPON', 'MELEE'], 1, { socketCap: 1, jewelSockets: 1 }),
     Ruby: base('Jewel', null, 0),
     Emerald: base('Jewel', null, 0),
     'Time-Lost Ruby': base('Jewel', null, 0),
@@ -114,6 +116,16 @@ describe('jewelSocketLimit', () => {
     expect(jewelSocketLimit(DATA, tabula())).toBe(6);
     expect(jewelSocketLimit(DATA, { ...tabula(), corrupted: true })).toBe(6);
     expect(jewelSocketLimit(DATA, newUnique(DATA, "Safrin's Resolve"))).toBe(1);
+  });
+
+  it("makes a Bejewelled base with its jewel socket beside its augment socket, both empty, and takes a jewel in it", () => {
+    const sword = newItem(DATA, 'Twilight Longsword', 'rare');
+
+    expect(sword).toEqual({ base: 'Twilight Longsword', rarity: 'rare', sockets: [null], jewels: [null] });
+    expect([socketLimit(DATA, sword), jewelSocketLimit(DATA, sword)]).toEqual([1, 1]);
+    // No socket gained: corrupted, it keeps one.
+    expect(socketLimit(DATA, { ...sword, corrupted: true })).toBe(1);
+    expect(socketJewel(DATA, sword, 0, { base: 'Ruby', rarity: 'rare', sockets: [] }).jewels).toEqual([{ base: 'Ruby', rarity: 'rare', sockets: [] }]);
   });
 
   it('counts none on a base, and none for a destroying augment or a base the data lacks', () => {

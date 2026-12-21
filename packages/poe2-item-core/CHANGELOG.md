@@ -8,6 +8,8 @@ follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `CoreBase.jewelSockets` (#84), item-extractor's: a Bejewelled base's jewel
+  socket. `jewelSocketLimit` counts it and `newItem` makes it, empty.
 - `affixLimits(data, item, rarity)` (#84): the prefixes and suffixes an item
   takes, its rarity's plus each `local_maximum_prefixes_allowed_+` and
   `local_maximum_suffixes_allowed_+` of its mods: a rare Dusk Amulet takes 4 + 2.

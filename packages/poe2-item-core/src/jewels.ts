@@ -41,8 +41,9 @@ export function jewelSocketsMade(base: CoreBase, augment: CoreAugment): number {
 }
 
 /**
- * The most jewel sockets the item may have: its unique's own (its definition's `jewelSockets`: Tabula Rasa's six) and
- * those the augment that destroyed its augment sockets made (`socketsDestroyedBy`: Cadigan's Epiphany's one on gloves).
+ * The most jewel sockets the item may have: its base's own (`jewelSockets`: a Bejewelled base's one), its unique's own
+ * (its definition's `jewelSockets`: Tabula Rasa's six) and those the augment that destroyed its augment sockets made
+ * (`socketsDestroyedBy`: Cadigan's Epiphany's one on gloves).
  * Corruption leaves them as they are. `0` for an item without, a base the data lacks and a unique without a definition.
  */
 export function jewelSocketLimit(data: SocketData, item: ItemInstance): number {
@@ -51,7 +52,7 @@ export function jewelSocketLimit(data: SocketData, item: ItemInstance): number {
   const destroyer = item.socketsDestroyedBy === undefined ? undefined : own(data.augments, item.socketsDestroyedBy);
   const made = base !== undefined && destroyer !== undefined ? jewelSocketsMade(base, destroyer) : 0;
 
-  return (definition?.jewelSockets ?? 0) + made;
+  return (base?.jewelSockets ?? 0) + (definition?.jewelSockets ?? 0) + made;
 }
 
 /** The item with `count` jewel sockets: the first ones kept with what they hold, the new ones empty; none for `0`. */

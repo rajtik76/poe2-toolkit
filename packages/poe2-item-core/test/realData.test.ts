@@ -142,6 +142,15 @@ describe.skipIf(!available())('item-core on the real data', () => {
     expect(['Gold Amulet', 'Iron Ring', 'Ruby', 'Heavy Belt', 'Lesser Life Flask'].map((base) => qualityLimit(data, item(base)))).toEqual([30, 30, 20, 0, 20]);
   });
 
+  it('makes a Bejewelled sword with one augment socket and one jewel socket, and gains it none', () => {
+    expect(newItem(data, 'Twilight Longsword', 'rare')).toEqual({ base: 'Twilight Longsword', rarity: 'rare', sockets: [null], jewels: [null] });
+    const sword = assembleItem(data, { base: 'Twilight Longsword', rarity: 'rare', sockets: ['Iron Rune'], jewels: [{ base: 'Ruby', rarity: 'rare' }] });
+
+    expect([sword.sockets, sword.jewels?.map((jewel) => jewel?.base)]).toEqual([['Iron Rune'], ['Ruby']]);
+    expect(() => assembleItem(data, { base: 'Twilight Longsword', rarity: 'rare', exceptional: true })).toThrow(/exceptional not-on-base/);
+    expect(() => assembleItem(data, { base: 'Twilight Longsword', rarity: 'rare', corrupted: true, sockets: ['Iron Rune', 'Iron Rune'] })).toThrow(/socket 1 Iron Rune limit/);
+  });
+
   it('sockets a body armour as many times as it rolls, and keeps a second of a limited rune out', () => {
     let item = newItem(data, 'Vaal Cuirass', 'rare');
 

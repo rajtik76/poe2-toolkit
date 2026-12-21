@@ -14,8 +14,13 @@ export interface CoreBase {
   classFlags: readonly string[] | null;
   /** The most augment sockets the base rolls. `null` on a unique. */
   maxSockets: number | null;
-  /** The most quality the base takes; `0` for none (rings, amulets, belts). `null` on a unique. */
+  /** The most quality the base takes; `0` for none (belts). `null` on a unique. */
   maxQuality: number | null;
+  /**
+   * The jewel sockets the base comes with (item-extractor's `jewelSockets`): a Bejewelled base's one, in place of an
+   * augment socket. Without it, none.
+   */
+  jewelSockets?: number | null;
   /**
    * The most sockets an item of the base can have by every route the game has (an Exceptional base, corruption), never
    * more than its cells. Without it, `maxSockets`.
