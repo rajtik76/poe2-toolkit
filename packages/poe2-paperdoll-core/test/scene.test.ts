@@ -126,6 +126,26 @@ describe('buildScene', () => {
     expect(slotOf(scene.slots, 'Helm1').item).toMatchObject({ image: 'Crown.dds', width: 156, height: 156 });
   });
 
+  it("draws the art an option of a unique's definition picks, its own where the option picks none or one it lacks", () => {
+    const defined: PaperdollCoreData = {
+      ...DATA,
+      items: { ...DATA.items, 'Crown of Eyes': base(null, null, null, { classFlags: null, icon: 'Crown.dds', variants: [{ icon: 'Crown.dds' }, { icon: 'CrownOpen.dds' }] }) },
+      uniques: [
+        {
+          unique: 'Crown of Eyes',
+          base: 'Iron Hat',
+          explicits: [],
+          choices: [{ id: 'eye', label: 'Eye', options: [{ id: 'shut', label: 'Shut' }, { id: 'open', label: 'Open', variant: 1 }, { id: 'odd', label: 'Odd', variant: 5 }] }],
+        },
+      ],
+    };
+    const crown = (eye: string) => slotOf(buildScene(defined, { Helm1: item('Iron Hat', [], { rarity: 'unique', unique: 'Crown of Eyes', picks: { eye } }) }).slots, 'Helm1').item!.image;
+
+    expect([crown('open'), crown('shut'), crown('odd')]).toEqual(['CrownOpen.dds', 'Crown.dds', 'Crown.dds']);
+    // A unique entry without variants: its own art.
+    expect(slotOf(buildScene({ ...defined, items: DATA.items }, { Helm1: item('Iron Hat', [], { rarity: 'unique', unique: 'Crown of Eyes', picks: { eye: 'open' } }) }).slots, 'Helm1').item!.image).toBe('Crown.dds');
+  });
+
   it('makes an item bigger than its slot smaller to fit, its sockets with it', () => {
     const hat = slotOf(buildScene(DATA, { Helm1: item('Tall Hat', [null, null]) }).slots, 'Helm1').item!;
 

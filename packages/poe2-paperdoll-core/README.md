@@ -97,7 +97,9 @@ beside a two-handed weapon (`OffHandRule`, below).
   first, `{ image, image4k }` DDS paths.
 - **`slots`**: each slot as drawn, the weapon slots of the set shown only. A
   slot's **`item`** is the item's art, `image` (item-extractor's `icon`, a
-  unique's own) at its base's size in cells, centred in the slot (made
+  unique's own, or the art variant an option of its definition picks: Grand
+  Spectrum's Emerald, from `data.uniques` by item-core's `uniqueVariant`) at
+  its base's size in cells, centred in the slot (made
   smaller to fit a slot it is bigger than, its sockets with it), and its
   **`sockets`** over it: two to a row, the third under the second and the
   fourth under the first, each socket a box with the empty socket's
@@ -195,7 +197,8 @@ at the top of its range. No belt opens none. The scene counts the item in
 `PaperdollData` (`jewelSockets` read where it is there), item-extractor's items (`itemClass`, `inventoryType`,
 `classFlags`, `twoHanded`, `width`, `height`, `icon`, `implicits`), rune-extractor's
 augments (`socketArtShown`) and mod-extractor's mods (`rolls`), each by its name or
-key. The shapes are spelled out in the package (`DollLayout`, `DollItem`,
+key, and the uniques' definitions an app supplies (`uniques`, optional: the art
+an option picks). The shapes are spelled out in the package (`DollLayout`, `DollItem`,
 `DollAugment`, `DollMod`), so it depends on no extractor; a test keeps the
 extractors' types fitting them. To send a page only the records some
 equipment needs, tooltip-core's `instanceData(data, items)` picks them: what

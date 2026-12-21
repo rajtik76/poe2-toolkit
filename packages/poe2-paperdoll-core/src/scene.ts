@@ -4,6 +4,7 @@
  * slots the belt opens. Every box is in the panel's reference pixels; any view draws it by scaling them alike.
  */
 
+import { uniqueDefinition, uniqueVariant } from '@poe2-toolkit/item-core';
 import type { ItemInstance } from '@poe2-toolkit/item-core';
 
 import type {
@@ -46,7 +47,12 @@ function resolve(data: PaperdollCoreData, item: ItemInstance): Resolved | null {
     return null;
   }
 
-  return { base, image: (unique ?? base).icon };
+  // The art an option of the unique's definition picks (Grand Spectrum's Emerald), else its own.
+  const definition = unique === undefined ? undefined : uniqueDefinition(data, item.unique!);
+  const variant = definition === undefined ? null : uniqueVariant(definition, item.picks);
+  const image = variant === null ? (unique ?? base).icon : (unique!.variants?.[variant]?.icon ?? unique!.icon);
+
+  return { base, image };
 }
 
 function layoutSlot(data: PaperdollCoreData, slotId: string): DollLayoutSlot | undefined {

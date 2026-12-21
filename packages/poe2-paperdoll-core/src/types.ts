@@ -4,7 +4,7 @@
  * these shapes (a test keeps them so).
  */
 
-import type { ItemInstance } from '@poe2-toolkit/item-core';
+import type { ItemInstance, UniqueDefinition } from '@poe2-toolkit/item-core';
 
 /** A place on the panel, in its reference pixels from its top left. */
 export interface DollBox {
@@ -113,6 +113,8 @@ export interface DollItem {
   icon: string | null;
   /** Its implicit mods, by mod-extractor's key. */
   implicits: readonly string[];
+  /** A unique's art variants (item-extractor's `variants`), the one an option of its definition picks drawn. */
+  variants?: readonly { icon: string | null }[] | null;
 }
 
 /** An augment, as rune-extractor gives it under its name. */
@@ -132,6 +134,8 @@ export interface PaperdollCoreData {
   items: Readonly<Record<string, DollItem>>;
   augments: Readonly<Record<string, DollAugment>>;
   mods: Readonly<Record<string, DollMod>>;
+  /** The uniques' definitions an app supplies (item-core's `data.uniques`): the art an option of one picks. */
+  uniques?: readonly UniqueDefinition[];
 }
 
 /** The items a character wears, each by the id of the slot it is in (`Helm1`, `Weapon2`, `Charm1`). */

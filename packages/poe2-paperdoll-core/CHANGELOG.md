@@ -8,6 +8,11 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- A unique's art is the variant an option of its definition picks (#76):
+  `PaperdollCoreData.uniques` (item-core's definitions, optional) and the
+  unique entry's `variants` (`DollItem.variants`, item-extractor's), read by
+  item-core's `uniqueVariant` at the item's `picks`.
+
 - `SceneItem.jewelSockets` (#73): an item's jewel sockets (item-core's
   `jewels`) over its art, two to a row, row by row, under its sockets in one
   block placed as the sockets are:
