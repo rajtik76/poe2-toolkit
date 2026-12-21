@@ -94,7 +94,7 @@ shard. In 1.0.0.2 all 318 rows have a base item and a unique name.
 | `Limit` | row in `SoulCoreLimits`: how many an item may hold, see [Limit](#limit-soulcorelimits); `null` for none |
 | `IsSocketBound` | `true` on 91 rows: once socketed, the core cannot be replaced; read into `socketBound` |
 | `CanSocketInUniqueItems`, `CanSocketInJewellery`, `CanSocketInCorruptedSanctified` | where the core goes; `false` on 12, 86 and 15 of 318 rows in 1.0.0.5.2 (the Aldur runes and the unique augments among them); read into `canSocketIn...` |
-| `CanSocketInMartialArtistSlots` | `true` on 131 of 318 rows in 1.0.0.5.3 (128 runes, the Panther, Hawk and Stoat Idol); read into `canSocketInMartialArtistSlots`. What such a slot is the data does not say: by the name the Martial Artist ascendancy's, likely what its Runic Meridians (`enable_chakras`) opens |
+| `CanSocketInMartialArtistSlots` | `true` on 131 of 318 rows in 1.0.0.5.3 (128 runes, the Panther, Hawk and Stoat Idol); read into `canSocketInMartialArtistSlots`. The Martial Artist's chakras, which its Runic Meridians (`enable_chakras`) opens: Path of Building reads the column as `canSocketInChakraSlots` |
 | `Description`, `ExtraDescription` | rows in `ClientStrings2`; set on 16 and 4 rows, see [Description](#description) |
 
 `Type` is a row in `SoulCoreTypes` (`Id`, `Name`, `EffectStat`,

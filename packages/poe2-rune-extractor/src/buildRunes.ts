@@ -120,8 +120,8 @@ export interface Rune {
   /** `SoulCores.CanSocketInCorruptedSanctified`: whether it goes in a corrupted or sanctified item. */
   canSocketInCorruptedSanctified: boolean;
   /**
-   * `SoulCores.CanSocketInMartialArtistSlots`, as the table holds it. No text or table says what those slots are: by the
-   * name, the Martial Artist's (its Runic Meridians), no item's.
+   * `SoulCores.CanSocketInMartialArtistSlots`, as the table holds it: whether it goes in the Martial Artist's chakras
+   * (Runic Meridians; Path of Building's `canSocketInChakraSlots`), no item's sockets.
    */
   canSocketInMartialArtistSlots: boolean;
 }

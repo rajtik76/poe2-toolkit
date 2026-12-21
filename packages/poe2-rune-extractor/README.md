@@ -215,9 +215,9 @@ The rest of this section is the shape and the rules the types alone don't tell y
   (`SoulCores.CanSocketInUniqueItems`, ...): the Aldur runes go in no unique and
   no jewellery, an Iron Rune anywhere.
 - **`canSocketInMartialArtistSlots`** is `SoulCores.CanSocketInMartialArtistSlots`
-  as it is: `true` on 128 runes and three idols in 1.0.0.5.3. The data does not say
-  what those slots are; by the name they are the Martial Artist's, no item's, so
-  item-core does not read it. `buildRunes` throws for tables decoded without the
+  as it is: `true` on 128 runes and three idols in 1.0.0.5.3. Those are
+  the Martial Artist's chakras (Path of Building's `canSocketInChakraSlots`), no
+  item's sockets, so item-core does not read it. `buildRunes` throws for tables decoded without the
   column: decode them again.
 - **`socketBound`** is `true` for an augment that, once socketed, cannot be
   replaced (91 in 1.0.0.3.3); its tooltip says "Socket-bound".
