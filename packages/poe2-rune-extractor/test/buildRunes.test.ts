@@ -39,7 +39,7 @@ const TABLES: Record<string, TableRow[]> = {
   ],
   SoulCores: [
     // Goes in uniques, jewellery and corrupted items; the others go in none.
-    { BaseItemType: 0, RequiredLevel: 12, Type: 0, Limit: 0, CanSocketInUniqueItems: true, CanSocketInJewellery: true, CanSocketInCorruptedSanctified: true },
+    { BaseItemType: 0, RequiredLevel: 12, Type: 0, Limit: 0, CanSocketInUniqueItems: true, CanSocketInJewellery: true, CanSocketInCorruptedSanctified: true, CanSocketInMartialArtistSlots: true },
     { BaseItemType: 1, RequiredLevel: 0, Type: 0, Limit: null, IsSocketBound: true },
     { BaseItemType: 2, RequiredLevel: 5 },
     // A unique augment: its own description (ClientStrings2), a limit with a text, no currency row.
@@ -180,7 +180,16 @@ describe('buildRunes', () => {
       canSocketInUniqueItems: true,
       canSocketInJewellery: true,
       canSocketInCorruptedSanctified: true,
+      canSocketInMartialArtistSlots: true,
     });
+  });
+
+  it('throws for tables decoded before the Martial Artist slots were read', async () => {
+    const source = fakeSource();
+
+    await expect(buildRunes({ ...source, table: (name) => (name === 'SoulCores' ? Promise.resolve([{ BaseItemType: 0 }]) : source.table(name)) })).rejects.toThrow(
+      'SoulCores has no CanSocketInMartialArtistSlots column: decode the tables again',
+    );
   });
 
   it("shows in a socket its own art, else its kind's: a rune's, a soul core's, an idol's by its colour tag, or none", async () => {
@@ -224,6 +233,7 @@ describe('buildRunes', () => {
       canSocketInUniqueItems: false,
       canSocketInJewellery: false,
       canSocketInCorruptedSanctified: false,
+      canSocketInMartialArtistSlots: false,
     });
   });
 

@@ -38,6 +38,7 @@ const NEWER = new Set([
   'canSocketInUniqueItems',
   'canSocketInJewellery',
   'canSocketInCorruptedSanctified',
+  'canSocketInMartialArtistSlots',
   'effectsMarkup',
   'bondedMarkup',
   'type',
@@ -155,6 +156,13 @@ describe.skipIf(!available())('runes 1:1 against the deployed golden', () => {
   it("says where an augment goes: the Aldur runes in no unique, a rune of an ordinary kind anywhere", () => {
     expect(built['Iron Rune']).toMatchObject({ canSocketInUniqueItems: true, canSocketInJewellery: true, canSocketInCorruptedSanctified: true });
     expect(built['Passion of Aldur']).toMatchObject({ canSocketInUniqueItems: false, canSocketInJewellery: false });
+  });
+
+  it('says which augments go in the Martial Artist\'s slots, as the table does: runes and three idols', () => {
+    const martial = Object.entries(built).filter(([, rune]) => rune.canSocketInMartialArtistSlots);
+
+    expect(martial).toHaveLength(131);
+    expect(martial.filter(([, rune]) => rune.type !== 'Rune').map(([name]) => name).sort()).toEqual(['Hawk Idol', 'Panther Idol', 'Stoat Idol']);
   });
 
   it('gives each slot of an effect its stats, the ones an item applies', () => {

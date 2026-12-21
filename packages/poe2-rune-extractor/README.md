@@ -112,7 +112,8 @@ The rest of this section is the shape and the rules the types alone don't tell y
   "socketBound": false,
   "canSocketInUniqueItems": true,
   "canSocketInJewellery": true,
-  "canSocketInCorruptedSanctified": true
+  "canSocketInCorruptedSanctified": true,
+  "canSocketInMartialArtistSlots": true
 }
 ```
 
@@ -213,6 +214,11 @@ The rest of this section is the shape and the rules the types alone don't tell y
   **`canSocketInCorruptedSanctified`** say where the augment goes
   (`SoulCores.CanSocketInUniqueItems`, ...): the Aldur runes go in no unique and
   no jewellery, an Iron Rune anywhere.
+- **`canSocketInMartialArtistSlots`** is `SoulCores.CanSocketInMartialArtistSlots`
+  as it is: `true` on 128 runes and three idols in 1.0.0.5.3. The data does not say
+  what those slots are; by the name they are the Martial Artist's, no item's, so
+  item-core does not read it. `buildRunes` throws for tables decoded without the
+  column: decode them again.
 - **`socketBound`** is `true` for an augment that, once socketed, cannot be
   replaced (91 in 1.0.0.3.3); its tooltip says "Socket-bound".
 
@@ -298,7 +304,8 @@ they join is mapped in
 
 `SoulCores` (`BaseItemType`, `RequiredLevel`, `Limit`, `Description`,
 `ExtraDescription`, `Type`, `IsSocketBound`, `CanSocketInUniqueItems`,
-`CanSocketInJewellery`, `CanSocketInCorruptedSanctified`), `SoulCoreStats` (`SoulCore`, `StatCategory`,
+`CanSocketInJewellery`, `CanSocketInCorruptedSanctified`,
+`CanSocketInMartialArtistSlots`), `SoulCoreStats` (`SoulCore`, `StatCategory`,
 `Stats`, `StatsValues`, `BondedStats`, `BondedStatsValues`),
 `SoulCoreStatCategories` (`Id`, `Display`, `TargetItemClasses`, and
 `ItemClassFlag`, which dat-schema names since dat-schema#273), `ItemClasses`

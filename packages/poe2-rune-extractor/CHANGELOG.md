@@ -4,6 +4,18 @@ All notable changes to `@poe2-toolkit/rune-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `Rune.canSocketInMartialArtistSlots` (#90), the new column
+  `SoulCores.CanSocketInMartialArtistSlots` as it is. `buildRunes` throws for tables
+  decoded without it: decode them again with this version's `GGPK_COLUMNS`.
+
+### Changed
+
+- DATA.md: the ten Warding and Ancient Runes whose socket art is not checked.
+
 ## [1.7.1] - 2026-12-21
 
 ### Changed

@@ -48,6 +48,7 @@ export const GGPK_COLUMNS: readonly { name: string; columns: readonly string[] }
       'CanSocketInUniqueItems',
       'CanSocketInJewellery',
       'CanSocketInCorruptedSanctified',
+      'CanSocketInMartialArtistSlots',
     ],
   },
   { name: 'SoulCoreStatCategories', columns: ['Id', 'Display', 'TargetItemClasses', 'ItemClassFlag'] },

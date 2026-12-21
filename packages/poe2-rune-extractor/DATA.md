@@ -94,7 +94,7 @@ shard. In 1.0.0.2 all 318 rows have a base item and a unique name.
 | `Limit` | row in `SoulCoreLimits`: how many an item may hold, see [Limit](#limit-soulcorelimits); `null` for none |
 | `IsSocketBound` | `true` on 91 rows: once socketed, the core cannot be replaced; read into `socketBound` |
 | `CanSocketInUniqueItems`, `CanSocketInJewellery`, `CanSocketInCorruptedSanctified` | where the core goes; `false` on 12, 86 and 15 of 318 rows in 1.0.0.5.2 (the Aldur runes and the unique augments among them); read into `canSocketIn...` |
-| `CanSocketInMartialArtistSlots` | not read: what a martial artist slot is the data does not say |
+| `CanSocketInMartialArtistSlots` | `true` on 131 of 318 rows in 1.0.0.5.3 (128 runes, the Panther, Hawk and Stoat Idol); read into `canSocketInMartialArtistSlots`. What such a slot is the data does not say: by the name the Martial Artist ascendancy's, likely what its Runic Meridians (`enable_chakras`) opens |
 | `Description`, `ExtraDescription` | rows in `ClientStrings2`; set on 16 and 4 rows, see [Description](#description) |
 
 `Type` is a row in `SoulCoreTypes` (`Id`, `Name`, `EffectStat`,
@@ -400,10 +400,17 @@ What it draws, seen in the game (`socketArtShown`, `DEFAULT_SOCKET_ART`):
 
 | Kind (`SoulCoreTypes.Id`) | Without a row | Seen |
 |---|---|---|
-| `Rune` (24) | `RuneSocketFilled`, the plain rune's | a Lesser Ward Rune in a body armour |
+| `Rune` (24) | `RuneSocketFilled`, the plain rune's | a Lesser Ward Rune in a body armour; not one of the ten below |
 | `Idol` with a colour tag (10) | `AzmeriSocketFilled` of its `BaseItemTypes.Tags` colour: `primal_idol` Primal, `sacred_idol` Sacred, `vivid_idol` Vivid, `wild_idol` Wild | an Idol of Kraityn (`vivid_idol`) in gloves, the plain Vivid art |
 | `SoulCore` (1) | `SoulCoresSocketFilled` | not seen: by likeness to the runes |
 | `Idol` tagged `rune`, the four Carved idols | not known | none found |
+
+**Ten runes may have other art than shown.** Seven Warding Runes (of Annihilation,
+Armature, Obsession, Equinox, Salvaging, Bodyguards and Hollowing) and three Ancient
+Runes (of Extraction, Blades and Mechanism) have no row, while every rune of their
+families that has one shows the family's own: `WardicRuneSocketFilled` (seen in the
+game on a Warding Rune of Reinforcement) and `RuneSocketFilledSpecial`. They show the
+plain rune's here as the other runes without a row; not checked in the game.
 
 Every idol with a row has the Azmeri art of its tag (a named idol the `Special`
 variant, a corrupted one `RitualSocketFilled`), which is the rule the tag

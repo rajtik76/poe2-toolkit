@@ -119,6 +119,11 @@ export interface Rune {
   canSocketInJewellery: boolean;
   /** `SoulCores.CanSocketInCorruptedSanctified`: whether it goes in a corrupted or sanctified item. */
   canSocketInCorruptedSanctified: boolean;
+  /**
+   * `SoulCores.CanSocketInMartialArtistSlots`, as the table holds it. No text or table says what those slots are: by the
+   * name, the Martial Artist's (its Runic Meridians), no item's.
+   */
+  canSocketInMartialArtistSlots: boolean;
 }
 
 /** The stats an augment grants in one slot. */
@@ -176,6 +181,7 @@ interface SoulCoreRow {
   CanSocketInUniqueItems?: boolean;
   CanSocketInJewellery?: boolean;
   CanSocketInCorruptedSanctified?: boolean;
+  CanSocketInMartialArtistSlots?: boolean;
 }
 interface SoulCoreStatRow {
   SoulCore?: number | null;
@@ -281,6 +287,12 @@ export async function buildRuneDescriptions(source: GgpkSource, runes: RuneData)
 
 export async function buildRunes(source: GgpkSource): Promise<RuneData> {
   const SoulCores = (await source.table('SoulCores')) as SoulCoreRow[];
+
+  // Tables decoded before the column was read lack it in every row: read on, no augment would go in those slots.
+  if (SoulCores.length > 0 && SoulCores.every((core) => core.CanSocketInMartialArtistSlots === undefined)) {
+    throw new Error('SoulCores has no CanSocketInMartialArtistSlots column: decode the tables again with the GGPK_COLUMNS of this version');
+  }
+
   const SoulCoreStats = (await source.table('SoulCoreStats')) as SoulCoreStatRow[];
   const SoulCoreStatCategories = (await source.table('SoulCoreStatCategories')) as SoulCoreStatCategoryRow[];
   const ItemClasses = (await source.table('ItemClasses')) as ItemClassRow[];
@@ -451,6 +463,7 @@ export async function buildRunes(source: GgpkSource): Promise<RuneData> {
       canSocketInUniqueItems: core.CanSocketInUniqueItems === true,
       canSocketInJewellery: core.CanSocketInJewellery === true,
       canSocketInCorruptedSanctified: core.CanSocketInCorruptedSanctified === true,
+      canSocketInMartialArtistSlots: core.CanSocketInMartialArtistSlots === true,
     };
   });
 
