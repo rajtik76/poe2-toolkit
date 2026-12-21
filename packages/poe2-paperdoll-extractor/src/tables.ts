@@ -6,7 +6,7 @@ export const GGPK_TABLES = ['Inventories', 'ItemBoxPaperDollInventoryLayout'] as
 
 /**
  * The columns the extractor reads, per table of {@link GGPK_TABLES}. Give it to `@poe2-toolkit/ggpk`'s `exportTables`.
- * `ItemBoxPaperDollInventoryLayout`'s are named by `@poe2-toolkit/ggpk` 1.12 on: dat-schema names only `Inventory`.
+ * dat-schema names `ItemBoxPaperDollInventoryLayout`'s since dat-schema#273: decode an older extract again with `refreshSchema`.
  */
 export const GGPK_COLUMNS: readonly { name: string; columns: readonly string[] }[] = [
   { name: 'Inventories', columns: ['Id'] },

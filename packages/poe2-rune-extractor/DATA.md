@@ -240,7 +240,7 @@ category.
 | `Id` | the category's internal name, e.g. `Martial Weapon`, `Body Armour`, `Helmet` |
 | `Display` | the player-facing name; empty on 20 of the 37 rows |
 | `TargetItemClasses` | rows in `ItemClasses`: the item classes the category takes (empty on `All`, `Martial Weapon`, `Armour`) |
-| 4th column, unnamed (`ItemClassFlag`) | the `ItemClassFlags` value a class needs to be taken too: `0` (`WEAPON`) on `Martial Weapon`, `Martial Or Caster Weapon` and `Martial Weapon Wand or Staff`, `5` (`ARMOUR`) on `Armour`, `8` (past the enum: none) on the rest. dat-schema leaves it unnamed; `@poe2-toolkit/ggpk` names it |
+| `ItemClassFlag` | the `ItemClassFlags` value a class needs to be taken too: `0` (`WEAPON`) on `Martial Weapon`, `Martial Or Caster Weapon` and `Martial Weapon Wand or Staff`, `5` (`ARMOUR`) on `Armour`, `8` (past the enum: none) on the rest. dat-schema names it since dat-schema#273 |
 
 How the package picks the label for `effects` and `bonded`: `Display` if it is
 not empty, else `Id`, as Path of Building does. The game names a category with

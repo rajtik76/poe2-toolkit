@@ -157,9 +157,9 @@ The columns the tree needs, and what they mean:
 | `UnlockedBy`, `VisibleForAscendancy` | conditional nodes, see [Conditional nodes](#conditional-nodes) |
 | `IsAnointmentOnly` | on a socket: a Sinister socket, granted by anointing rather than allocated |
 | `IsFree` | costs no passive point |
-| `HideConnection` | the game draws no line to the node (the Smith of Kitava notables, the Duelist's weapon masteries): GGG's export `hideConnection`; unnamed upstream until dat-schema#273 |
+| `HideConnection` | the game draws no line to the node (the Smith of Kitava notables, the Duelist's weapon masteries): GGG's export `hideConnection`; named upstream since dat-schema#273 |
 | `GrantedSkill` | a `SkillGems` row; the name comes from its `BaseItemType` |
-| `GrantedItem` | a `BaseItemTypes` row; unnamed upstream (column 72) |
+| `GrantedItem` | a `BaseItemTypes` row; named upstream since dat-schema#273 (column 72) |
 | `SkillPointsGranted`, `WeaponPointsGranted` | passive points granted, or turned into weapon-set points |
 | `FlavourText` | flavour text, with CRLF line breaks |
 
@@ -322,8 +322,8 @@ the tree still exist; skip them.
 
 - Level points: the highest `ExperienceLevels.Level` minus one (99 at level
   100).
-- Weapon-set points: the sum of `QuestStaticRewards.WeaponPassives` (an unnamed
-  column, index 1) over campaign rewards. Optional content (fishing, logbook
+- Weapon-set points: the sum of `QuestStaticRewards.WeaponPassives` (column 1,
+  named upstream since dat-schema#273) over campaign rewards. Optional content (fishing, logbook
   runes) also grants some; Path of Building leaves those out by their
   `QuestFlags.Id`, and so does this package. That gives 24 in 1.0.
 - Main-tree points: level points plus weapon-set points, since weapon-set
@@ -365,13 +365,12 @@ rectangle inside it; the format, the 4K variants and the DDS formats are in
 
 ## Pitfalls
 
-- **Unnamed columns.** Three columns the tree needs have no name in dat-schema
-  and must be named in a schema correction before exporting:
-  `PassiveSkills` column 50 (`HideConnection`, a bool), `PassiveSkills` column
-  72 (`GrantedItem`, a key into `BaseItemTypes`) and `QuestStaticRewards`
-  column 1 (`WeaponPassives`, an i32). `@poe2-toolkit/ggpk`'s `exportTables`
-  names them (`CORRECTIONS` in its `src/datSchema.ts`). Indexes move between
-  patches: 1.0 removed `PassiveSkills.ReminderStrings`, which shifted
+- **Columns named late.** Three columns the tree needs had no name in
+  dat-schema until dat-schema#273 (2026-12-17): `PassiveSkills` column 50
+  (`HideConnection`, a bool), `PassiveSkills` column 72 (`GrantedItem`, a key
+  into `BaseItemTypes`) and `QuestStaticRewards` column 1 (`WeaponPassives`,
+  an i32). An extract whose kept schema is older decodes again with
+  `refreshSchema`. Indexes move between patches: 1.0 removed `PassiveSkills.ReminderStrings`, which shifted
   it from 51 to 50. The toolkit first named it `ApplyToArmour`, from a
   comment in dat-schema; it is set on the same 19 nodes as GGG's
   `hideConnection`, seven of them weapon masteries with no armour in them.

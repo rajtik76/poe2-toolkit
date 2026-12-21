@@ -291,8 +291,7 @@ they join is mapped in
 `CanSocketInJewellery`, `CanSocketInCorruptedSanctified`), `SoulCoreStats` (`SoulCore`, `StatCategory`,
 `Stats`, `StatsValues`, `BondedStats`, `BondedStatsValues`),
 `SoulCoreStatCategories` (`Id`, `Display`, `TargetItemClasses`, and
-`ItemClassFlag`, which dat-schema leaves unnamed and `@poe2-toolkit/ggpk`
-1.12 names), `ItemClasses`
+`ItemClassFlag`, which dat-schema names since dat-schema#273), `ItemClasses`
 (`Id`, `Name`), `SoulCoreTypes` (`Id`, `Name`),
 `SoulCoreLimits` (`Limit`, `Text`), `ClientStrings2` (`Text`), `CurrencyItems`
 (`BaseItemType`, `StackSize`, `Description`), `BaseItemTypes` (`Name`,

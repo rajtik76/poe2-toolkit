@@ -139,8 +139,8 @@ Where the data lives and how it was found and measured:
 ### Tables and columns this needs
 
 `Inventories` (`Id`) and `ItemBoxPaperDollInventoryLayout` (`Inventory`,
-`Width`, `Height`, `X`, `Y`, `CellSize`; dat-schema names only `Inventory`,
-`@poe2-toolkit/ggpk` 1.12 names the rest). `GGPK_COLUMNS` lists them: give it
+`Width`, `Height`, `X`, `Y`, `CellSize`, which dat-schema names since
+dat-schema#273). `GGPK_COLUMNS` lists them: give it
 to `exportTables`. The art is read as files of the source (`source.dds`), the
 socket ring through the sprite index (`source.uiSprite`).
 
