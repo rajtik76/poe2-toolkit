@@ -4,6 +4,14 @@ All notable changes to `@poe2-toolkit/tooltip-core` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `bones` in the item input, `ItemInstanceData` and `instanceData` (#86),
+  mod-extractor's: the advanced view shows the tier of a desecrated mod only a
+  bone's tag lets on the item (a `GenesisTree*` mod on a ring).
+
 ## [0.11.3] - 2026-12-21
 
 ### Changed

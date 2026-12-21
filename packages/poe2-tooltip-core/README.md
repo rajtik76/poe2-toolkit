@@ -450,7 +450,8 @@ sword's Parry) unless `grantedSkills` of the input names it.
   the best, as the game counts it (`gameTier` of
   `@poe2-toolkit/mod-extractor/rolls`): among the tiers of its group that roll
   on this base, so "+11(10-14) to maximum Mana" is T11 on a wand, a desecrated
-  mod's in its own ladder. It needs the item's `tags` (item-extractor's) and
+  mod's in its own ladder (one only a bone's tag lets on, a `GenesisTree*` mod on
+  a ring, needs mod-extractor's `bones` in `bones` and the item's `itemClass`). It needs the item's `tags` (item-extractor's) and
   the ladders: mod-extractor's `ladders` in `modLadders` (`mod-ladders.json`,
   81 KB gzipped), or its whole data in `mods`; without them no tier shows. "T", "I" and "U" are the
   game's own: no text of its data holds them.
@@ -608,6 +609,7 @@ test keeps it so). It picks:
 | `augments` (rune-extractor) | the augments in their sockets | `TooltipAugment` (all its fields); item-core's `CoreAugment`: `slotClasses`, `slotFlags`, `limit`, `socketBound`, `canSocketIn...`; the paper doll's `socketArtShown` |
 | `mods` (mod-extractor) | the base's `implicits`, the item's `implicits` and `explicits` | `TooltipMod`: `name`, `generationType`, `level`, `stats`, `statsMarkup`, `rolls`, `domain`, `group`, `tier`, `spawnWeights`, `grantedSkills` |
 | `modLadders` (mod-extractor's `ladders`, else its `mods`) | every mod of those mods' `group`s | `domain`, `generationType`, `group`, `level`, `tier`, `spawnWeights`: the advanced view's tier |
+| `bones` (mod-extractor's) | all of them | `itemClasses`, `tag`: the tier of a desecrated mod only a bone's tag lets on |
 | `descriptions` (mod-extractor's and rune-extractor's) | the blocks of the mods' roll stats and the augments' `effectStats` and `bondedStats` | one description set, as `pickStatDescriptions` gives it |
 | `uniques` (an app's, item-core's `UniqueDefinition`) | each item's `unique` | the whole definition: its lines' `rolls` and `text`, its choices |
 | `gems` (gem-extractor) | the gems the `skill` lines of those definitions name | `TooltipSkillGem`: `name`, `icon`, `maxLevel` |

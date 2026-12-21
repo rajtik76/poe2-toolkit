@@ -776,6 +776,14 @@ describe("an item tooltip's advanced view (Alt)", () => {
     expect(edged(tooltip.sections.at(-1)![0]!)).toEqual(['Prefix', '+5(1-9) to maximum Life', 'T3']);
   });
 
+  it("counts a desecrated mod's tier with the tag a bone gives the item, none without the bones", () => {
+    const breach = mod([['base_maximum_life', 1, 9]], { domain: 'Unveiled', group: 'Breach', level: 1, tier: 1, spawnWeights: [{ tag: 'breach_desecration', weight: 1 }] });
+    const mark = (input: Partial<ItemTooltipInput>) =>
+      edged(advanced({ item: { ...BOW, itemClass: 'Ring' }, mods: { Breach: breach }, explicits: [{ id: 'Breach', values: [5] }], ...input }).sections.at(-1)![0]!)[2];
+
+    expect([mark({}), mark({ bones: [{ itemClasses: ['Ring'], tag: 'breach_desecration' }] })]).toEqual(['', 'T1']);
+  });
+
   it('keeps a whole range for a mod without values and without descriptions', () => {
     const bare = (explicits: ItemTooltipInput['explicits']): Tooltip =>
       buildTooltip({ kind: 'item', name: 'Base', item: BOW, mods: TIERED, advanced: true, ...(explicits && { explicits }) }, DATA);

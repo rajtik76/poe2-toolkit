@@ -130,6 +130,8 @@ describe('instanceData', () => {
     ]);
 
     expect(Object.keys(picked.modLadders!)).toEqual(['Life1', 'Life3']);
+    expect(picked).not.toHaveProperty('bones');
+    expect(instanceData({ ...rest, bones: [{ itemClasses: ['Ring'], tag: null }] }, ITEMS).bones).toHaveLength(1);
     expect(Object.keys(picked.mods)).toEqual(['HatPhys', 'Life2']);
     expect(picked.augments).toEqual({});
     expect(descriptions).toBeDefined();

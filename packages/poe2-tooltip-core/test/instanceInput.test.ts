@@ -67,6 +67,8 @@ describe('itemInstanceInput', () => {
 
     expect(input).toMatchObject({ augments: [{ augment: DATA_IN.augments['Iron Rune'] }], augmentSlots: ['Helmets'], descriptions, modLadders: {} });
     expect(buildTooltip(input!, DATA).sections.flat().map(text)).toContain('+5 to Strength');
+    expect(input).not.toHaveProperty('bones');
+    expect(itemInstanceInput({ ...DATA_IN, bones: [] }, hat())).toHaveProperty('bones', []);
   });
 
   it('gives nothing for a base or a unique the data does not have', () => {

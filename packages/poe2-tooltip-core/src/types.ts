@@ -1,5 +1,9 @@
 import type { StatDescriptions } from '@poe2-toolkit/ggpk/stat-descriptions';
+import type { Bone } from '@poe2-toolkit/mod-extractor/rolls';
 import type { NodeKindFlags, TreeNode } from '@poe2-toolkit/tree-core';
+
+/** What a tier reads of an Abyssal bone: mod-extractor's `Bone` fits. */
+export type TooltipBone = Pick<Bone, 'itemClasses' | 'tag'>;
 
 /** What every tooltip is built from: the output of `@poe2-toolkit/tooltip-extractor`. */
 export interface TooltipData {
@@ -377,6 +381,11 @@ export interface ItemTooltipInput {
    * not load every mod. Without it, the mods of `mods` that have what a tier reads.
    */
   modLadders?: Readonly<Record<string, TooltipModRung>>;
+  /**
+   * mod-extractor's `bones` (`bones.json`): the advanced view's tier of a desecrated mod that goes on by the tag a bone
+   * gives the item (a `GenesisTree*` mod on a ring), by the item's `itemClass`. Without it, such a mod shows none.
+   */
+  bones?: readonly TooltipBone[];
   /** The item level, a value of the item: the advanced view's class line. */
   itemLevel?: number;
   /** The charges a flask or a charm holds now, a value of the item: "Currently has 93 Charges". */

@@ -9,7 +9,7 @@ import type { CoreAugment, CoreBase, ItemInstance, ItemMod, UniqueDefinition, Un
 
 import { baseSkills } from './itemSkillLines.js';
 import type {
-  ItemTooltipInput, TooltipAugment, TooltipItem, TooltipItemGrantedSkill, TooltipItemMod, TooltipMod, TooltipModRung, TooltipSkillGem,
+  ItemTooltipInput, TooltipAugment, TooltipBone, TooltipItem, TooltipItemGrantedSkill, TooltipItemMod, TooltipMod, TooltipModRung, TooltipSkillGem,
 } from './types.js';
 
 /** What an item's tooltip is built from beside the item: the extractors' data, each by its name or key. */
@@ -24,6 +24,8 @@ export interface ItemInstanceData {
   descriptions?: StatDescriptions | readonly StatDescriptions[];
   /** mod-extractor's `ladders`, what the advanced view counts a tier over. */
   modLadders?: Readonly<Record<string, TooltipModRung>>;
+  /** mod-extractor's `bones`, for the advanced view's tier of a mod only a bone's tag lets on. */
+  bones?: readonly TooltipBone[];
   /** The uniques' definitions an app supplies (item-core's `data.uniques`): a unique's ranges and text lines. */
   uniques?: readonly UniqueDefinition[];
   /** gem-extractor's gems, by their key: the name, icon and levels of a skill a definition's `skill` line names. */
@@ -97,6 +99,7 @@ export function itemInstanceInput(data: ItemInstanceData, instance: ItemInstance
     mods: data.mods,
     ...(data.descriptions !== undefined && { descriptions: data.descriptions }),
     ...(data.modLadders !== undefined && { modLadders: data.modLadders }),
+    ...(data.bones !== undefined && { bones: data.bones }),
     rarity: instance.rarity,
     ...(unique !== undefined && { title: instance.unique!, flavourText: unique.flavourText }),
     ...(instance.quality !== undefined && { quality: instance.quality }),

@@ -25,6 +25,7 @@ export type {
   TooltipGemSkill,
   TooltipGrantedItemSkill,
   TooltipSkillGem,
+  TooltipBone,
   TooltipModRung,
   TooltipItemGrantedSkill,
   TooltipGrantedSkill,
