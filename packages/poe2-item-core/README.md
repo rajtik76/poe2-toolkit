@@ -168,8 +168,7 @@ quality to `qualityLimit`.
 ## Jewel sockets
 
 Some items have jewel sockets beside their augment sockets: Tabula Rasa six,
-each Sekhema's Resolve ring one (Safrin's Resolve, Eshtera's Path and Zaida's
-Longevity in game), gloves one once Cadigan's Epiphany is in them. A jewel
+Safrin's Resolve, Eshtera's Path and Zaida's Longevity one each, gloves one once Cadigan's Epiphany is in them. A jewel
 socket holds a jewel, which is itself an item: its base a jewel's (`Ruby`,
 `Time-Lost Diamond`), its rarity, its mods.
 
@@ -188,7 +187,7 @@ const ruby = { base: 'Ruby', rarity: 'rare' as const, sockets: [] };
 tabula = socketJewel(data, tabula, 0, ruby);
 
 // A ring that takes Rubies alone.
-const ring = newUnique(data, 'Iron Ring', "Sekhema's Resolve Fire");
+const ring = newUnique(data, 'Iron Ring', "Safrin's Resolve");
 console.log(jewelProblem(data, ring, 0, { ...ruby, base: 'Emerald' })); // 'only'
 
 // Cadigan's Epiphany destroys the augment sockets of gloves to make a jewel socket.
@@ -199,7 +198,7 @@ console.log(gloves.sockets, gloves.jewels, socketLimit(data, gloves)); // [] [nu
 How many jewel sockets an item may have is `jewelSocketLimit(data, item)`:
 
 - its unique's own, item-extractor's `jewelSockets` on the unique's entry
-  (`item.unique`): 6 on Tabula Rasa, 1 on a Sekhema's Resolve ring;
+  (`item.unique`): 6 on Tabula Rasa, 1 on Safrin's Resolve;
 - plus those the augment in `socketsDestroyedBy` makes on the base, by its
   effect's `dummy_display_stat_rune_create_jewel_socket` stat in a slot that
   applies to it: 1 for Cadigan's Epiphany on gloves (`jewelSocketsMade(base,

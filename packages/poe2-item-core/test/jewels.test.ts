@@ -49,7 +49,7 @@ const DATA: ItemCoreData = {
     'Time-Lost Ruby': base('Jewel', null, 0),
     'Iron Rune': base('SoulCore', null, 0),
     'Tabula Rasa': unique(6),
-    "Sekhema's Resolve Fire": unique(1, ['Ruby']),
+    "Safrin's Resolve": unique(1, ['Ruby']),
     "Kaom's Heart": base(null, null, null, { maxQuality: null, jewelSockets: null }),
   },
   augments: {
@@ -97,7 +97,7 @@ describe('jewelSocketLimit', () => {
   it("counts a unique's own jewel sockets, whatever its corruption", () => {
     expect(jewelSocketLimit(DATA, tabula())).toBe(6);
     expect(jewelSocketLimit(DATA, { ...tabula(), corrupted: true })).toBe(6);
-    expect(jewelSocketLimit(DATA, newUnique(DATA, 'Iron Ring', "Sekhema's Resolve Fire"))).toBe(1);
+    expect(jewelSocketLimit(DATA, newUnique(DATA, 'Iron Ring', "Safrin's Resolve"))).toBe(1);
   });
 
   it('counts none on a base, and none for a destroying augment or a base the data lacks', () => {
@@ -144,7 +144,7 @@ describe('jewelProblem', () => {
   });
 
   it('says why a jewel does not go in', () => {
-    const fire = newUnique(DATA, 'Iron Ring', "Sekhema's Resolve Fire");
+    const fire = newUnique(DATA, 'Iron Ring', "Safrin's Resolve");
 
     expect(jewelProblem(DATA, tabula(), 0, rare('No Such Jewel'))).toBe('unknown');
     expect(jewelProblem(DATA, { ...tabula(), base: 'No Such Base' }, 0, rare('Ruby'))).toBe('unknown');
@@ -191,7 +191,7 @@ describe('withJewelSockets and withJewels', () => {
   });
 
   it('puts the jewels of a list in by socket, those that do not go in left out', () => {
-    const fire = newUnique(DATA, 'Iron Ring', "Sekhema's Resolve Fire");
+    const fire = newUnique(DATA, 'Iron Ring', "Safrin's Resolve");
 
     expect(withJewels(DATA, tabula(), [rare('Ruby'), null, { base: 'Ruby', rarity: 'unique', sockets: [] }, rare('Emerald')]).jewels).toEqual([
       rare('Ruby'),

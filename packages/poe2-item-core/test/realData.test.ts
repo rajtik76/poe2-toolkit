@@ -67,7 +67,7 @@ describe.skipIf(!available())('item-core on the real data', () => {
   it("gives Tabula Rasa six jewel sockets and Safrin's Resolve one for a Ruby, Cadigan's Epiphany gloves one", () => {
     const jewel = (base: string) => ({ base, rarity: 'rare' as const, sockets: [] });
     const tabula = newUnique(data, 'Garment', 'Tabula Rasa');
-    const safrin = newUnique(data, 'Iron Ring', "Sekhema's Resolve Fire");
+    const safrin = newUnique(data, 'Iron Ring', "Safrin's Resolve");
     const gloves = socket(data, newItem(data, 'Stocky Mitts', 'rare'), 0, "Cadigan's Epiphany");
 
     expect(tabula.jewels).toHaveLength(6);
