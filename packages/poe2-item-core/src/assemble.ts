@@ -4,8 +4,8 @@
  * error with every problem of the parts.
  */
 
-import { goesOn, isDesecrated } from '@poe2-toolkit/mod-extractor/rolls';
-import type { AffixMod, AffixRarity, ModSource } from '@poe2-toolkit/mod-extractor/rolls';
+import { boneFits, goesOn, isDesecrated, spawnLevel } from '@poe2-toolkit/mod-extractor/rolls';
+import type { AffixMod, AffixRarity, Bone, ModSource } from '@poe2-toolkit/mod-extractor/rolls';
 
 import { itemBase } from './bases.js';
 import { uniqueDefinition, uniqueLines } from './definitions.js';
@@ -30,6 +30,11 @@ export interface AssembleData extends SocketData {
    * one puts on the item is not `not-on-base`.
    */
   modSources?: readonly ModSource[];
+  /**
+   * The Abyssal bones (mod-extractor's `bones`): a desecrated mod goes on only where one of them puts it, an Altered
+   * Collarbone's `GenesisTree*` mods on jewellery among them. Without them, by its spawn weights and the item's tags alone.
+   */
+  bones?: readonly Bone[];
 }
 
 /** An item as an app stores it, before it is checked. */
@@ -109,7 +114,7 @@ export type ItemPartProblem =
   | 'family'
   /** A mod kept already. */
   | 'duplicate'
-  /** A mod of a level above the item level. */
+  /** A mod that goes on from an item level above the item's (mod-extractor's `spawnLevel`). */
   | 'item-level'
   /** An explicit that is no prefix and no suffix. */
   | 'not-affix'
@@ -208,12 +213,18 @@ interface ExplicitRules {
   rarity: AffixRarity;
   /** The most prefixes and suffixes at that rarity ({@link affixLimits}). */
   limits: { prefixes: number; suffixes: number };
-  itemLevel: number;
+  /** None given: no mod is kept off by its level. */
+  itemLevel: number | undefined;
   sanctified: boolean;
   /** Whether it is corrupted: only then does it hold more than one desecrated mod (Omen of Putrefaction's). */
   corrupted: boolean;
   /** The tags the item carries, its base's and those of the augments given for its sockets. */
   tags: readonly string[];
+}
+
+/** The bones that may have desecrated an item of the base at its item level; none given, the data has none to ask. */
+function bonesOf(data: AssembleData, base: CoreBase, itemLevel: number | undefined): readonly Bone[] | undefined {
+  return data.bones?.filter((bone) => boneFits(base, bone, itemLevel));
 }
 
 /** Why an explicit does not go on the item after those kept, or `null`: the game's rules of mods, in order. */
@@ -241,7 +252,7 @@ function explicitProblem(
     return 'duplicate';
   }
 
-  if (!goesOn({ modDomain: base.modDomain ?? null, modDomainId: base.modDomainId ?? null, tags, itemClass: base.itemClass }, mod.id, known, data.modSources, rarity)) {
+  if (!goesOn({ modDomain: base.modDomain ?? null, modDomainId: base.modDomainId ?? null, tags, itemClass: base.itemClass }, mod.id, known, data.modSources, rarity, bonesOf(data, base, itemLevel))) {
     return 'not-on-base';
   }
 
@@ -250,7 +261,7 @@ function explicitProblem(
     return 'limit';
   }
 
-  if (known.level > itemLevel) {
+  if (spawnLevel(known) > (itemLevel ?? Infinity)) {
     return 'item-level';
   }
 
@@ -285,11 +296,12 @@ function baseExplicits(data: AssembleData, base: CoreBase, rules: ExplicitRules,
  * the item made does not keep the augment: one its socket did not let in, or one Cadigan's Epiphany destroyed.
  */
 function untaggedExplicits(data: AssembleData, base: CoreBase, item: ItemInstance, given: readonly ItemMod[]): ItemProblem[] {
+  const bones = bonesOf(data, base, item.itemLevel);
   const on = { modDomain: base.modDomain ?? null, modDomainId: base.modDomainId ?? null, tags: itemTags(data, item), itemClass: base.itemClass };
 
   return (item.explicits ?? []).flatMap((mod) =>
     // A mod kept is known, and its rarity is an affix rarity: a unique's mods are not checked so.
-    goesOn(on, mod.id, data.mods[mod.id]!, data.modSources, item.rarity as AffixRarity)
+    goesOn(on, mod.id, data.mods[mod.id]!, data.modSources, item.rarity as AffixRarity, bones)
       ? []
       : [{ part: 'explicit' as const, index: given.indexOf(mod), id: mod.id, problem: 'not-on-base' as const }],
   );
@@ -430,7 +442,7 @@ function assembleBase(data: AssembleData, parts: ItemParts, problems: ItemProble
   // A warping rune in a socket gives the item a tag its mods may need: a body armour's Soul mods.
   const tags = carriedTags(data.augments, base, parts.sockets ?? []);
   const limits = affixLimits(data, draft, rarity);
-  const rules = { rarity, limits, itemLevel: parts.itemLevel ?? Infinity, sanctified, corrupted: parts.corrupted === true, tags };
+  const rules = { rarity, limits, itemLevel: parts.itemLevel, sanctified, corrupted: parts.corrupted === true, tags };
   const explicits = baseExplicits(data, base, rules, parts.explicits ?? [], problems);
 
   // As many sockets as the row rolls at most, as newItem gives the base's.

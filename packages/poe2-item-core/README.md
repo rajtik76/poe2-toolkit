@@ -306,9 +306,11 @@ Every part is read before it throws, so `problems` names them all, in order:
   spawn weights against the item's tags, the base's and those the augments
   in the item made add (`itemTags`: not a rune its socket does not let in, nor
   one Cadigan's Epiphany destroys), or desecrated on a rare item where those
-  spawn weights let it on (mod-extractor's `goesOn`) (`not-on-base`), one
+  spawn weights let it on (mod-extractor's `goesOn`; with `data.bones`, its
+  `bones`, where one of them puts it: the `GenesisTree*` mods on jewellery only so)
+  (`not-on-base`), one
   desecrated mod at most unless the item is corrupted (`limit`: a bone
-  desecrates an item without one; Omen of Putrefaction's up to six corrupt it), of a level within `itemLevel` (`item-level`),
+  desecrates an item without one; Omen of Putrefaction's up to six corrupt it), of a `spawnLevel` within `itemLevel` (`item-level`: an abyss mod's is 1, though its level is 65),
   sharing no family (`family`), with a slot of its kind left at the rarity
   (`limit`: `affixLimits`, 1 + 1 magic and 3 + 3 rare with what the
   item's mods allow, none normal), as many values as rolls
@@ -332,9 +334,9 @@ Every part is read before it throws, so `problems` names them all, in order:
   checked by `jewelProblem`.
 
 An unknown base, unique or mod is `unknown`. Values are raw, as `ItemMod` holds
-them. The data is `{ items, augments, mods, uniques? }` (`AssembleData`); a mod
+them. The data is `{ items, augments, mods, uniques?, modSources?, bones? }` (`AssembleData`); a mod
 needs mod-extractor's `domain`, `generationType`, `families`, `level`,
-`spawnWeights` and `rolls`, a base its `modDomain`, `tags` and `rarities`
+`spawnWeights` and `rolls` (`spawnLevel` where it has one), a base its `modDomain`, `tags` and `rarities`
 (item-extractor's). With mod-extractor's `domainId` and item-extractor's
 `modDomainId` beside them, an explicit's domain is matched by the number: a
 waystone's domain (6) has no name, so only the number puts its mods on it.

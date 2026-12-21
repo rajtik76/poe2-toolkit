@@ -10,6 +10,15 @@ follow [Semantic Versioning](https://semver.org/).
 
 - `CoreBase.canBeCorrupted` (#85), item-extractor's; without it nothing is
   checked.
+- `AssembleData.bones` (#86), mod-extractor's: a desecrated mod goes on only where a
+  bone puts it, the `GenesisTree*` mods on jewellery among them. Without it, as
+  before.
+
+### Fixed
+
+- `assembleItem` holds a mod's `spawnLevel` to the item level (#86), where it has
+  one: an abyss mod of level 65 goes on an item of a lower level, as in the game,
+  and the two lowest deflection suffixes are `item-level` below 30.
 
 ### Changed
 

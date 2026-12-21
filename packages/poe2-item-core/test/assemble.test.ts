@@ -239,6 +239,27 @@ describe('assembleItem: a base and its mods', () => {
     expect(assembleItem(data, { ...parts, corrupted: true }).explicits).toEqual([mod('DarkA', 7), mod('DarkB', 7)]);
   });
 
+  it('lets a desecrated mod on only where a bone given puts it, by its class, level and tag', () => {
+    const breach = affix('Suffix', 'Breach', 1, 5, 9, { domain: 'Unveiled', spawnWeights: [{ tag: 'breach_desecration', weight: 1 }] });
+    const bone = { id: 'Bone', name: 'Bone', itemClasses: ['Body Armour'], maxItemLevel: 64, minModLevel: null, tag: 'breach_desecration' };
+    const data = { ...DATA, mods: { ...DATA.mods, Breach: breach } };
+    const parts = cuirass({ rarity: 'rare', itemLevel: 64, explicits: [mod('Breach', 7)] });
+    const off = [{ part: 'explicit', index: 0, id: 'Breach', problem: 'not-on-base' }];
+
+    expect(thrown(parts, data)).toEqual(off);
+    expect(assembleItem({ ...data, bones: [bone] }, parts).explicits).toEqual([mod('Breach', 7)]);
+    expect(thrown({ ...parts, itemLevel: 65 }, { ...data, bones: [bone] })).toEqual(off);
+    expect(thrown(parts, { ...data, bones: [{ ...bone, itemClasses: ['Ring'] }] })).toEqual(off);
+  });
+
+  it("reads a mod's own spawn level against the item level, else its level", () => {
+    const data = { ...DATA, mods: { ...DATA.mods, Early: affix('Prefix', 'Early', 65, 10, 20, { spawnLevel: 1 }), Late: affix('Suffix', 'Late', 1, 10, 20, { spawnLevel: 30 }) } };
+    const parts = cuirass({ itemLevel: 29, explicits: [mod('Early'), mod('Late')] });
+
+    expect(thrown(parts, data)).toEqual([{ part: 'explicit', index: 1, id: 'Late', problem: 'item-level' }]);
+    expect(assembleItem(data, { ...parts, itemLevel: 30 }).explicits).toHaveLength(2);
+  });
+
   it("throws for an implicit of another base, unknown or out of its roll", () => {
     expect(thrown(cuirass({ implicits: [mod('ArmourImplicit', 7), mod('Life1'), mod('Gone'), mod('ArmourImplicit', 99)] })).map(({ index, problem }) => [index, problem])).toEqual([
       [1, 'not-implicit'],

@@ -7,8 +7,8 @@ import { fileURLToPath } from 'node:url';
 import { createCdnSource } from '@poe2-toolkit/ggpk';
 import { buildItems } from '@poe2-toolkit/item-extractor';
 import type { ItemData } from '@poe2-toolkit/item-extractor';
-import { buildMods } from '@poe2-toolkit/mod-extractor';
-import type { ModData } from '@poe2-toolkit/mod-extractor';
+import { buildBones, buildMods } from '@poe2-toolkit/mod-extractor';
+import type { Bone, ModData } from '@poe2-toolkit/mod-extractor';
 import { buildRunes } from '@poe2-toolkit/rune-extractor';
 import type { RuneData } from '@poe2-toolkit/rune-extractor';
 import { itemInstanceInput, itemProperties } from '@poe2-toolkit/tooltip-core';
@@ -96,13 +96,13 @@ function available(): boolean {
 }
 
 describe.skipIf(!available())('item-core on the real data', () => {
-  let data: { items: ItemData; augments: RuneData; mods: ModData; uniques: UniqueDefinition[] };
+  let data: { items: ItemData; augments: RuneData; mods: ModData; uniques: UniqueDefinition[]; bones: Bone[] };
 
   beforeAll(async () => {
     const { patch } = JSON.parse(readFileSync(join(EXTRACT, 'config.json'), 'utf8')) as { patch: string };
     const source = await createCdnSource({ patch, tablesDir: TABLES_DIR, cacheDir: join(EXTRACT, '.cache') });
 
-    data = { items: await buildItems(source), augments: await buildRunes(source), mods: await buildMods(source), uniques: UNIQUES };
+    data = { items: await buildItems(source), augments: await buildRunes(source), mods: await buildMods(source), uniques: UNIQUES, bones: await buildBones(source) };
   });
 
   it("puts a rune's slots on the items the game puts them on", () => {
@@ -132,6 +132,32 @@ describe.skipIf(!available())('item-core on the real data', () => {
 
     expect(item.explicits?.map(({ id }) => id)).toEqual(parts.explicits.map(({ id }) => id));
     expect(itemTags(data, item)).toContain('soul');
+  });
+
+  it('puts together a mace of item level 47 seen on trade, its abyss mod of level 65 among its affixes', () => {
+    const parts = {
+      base: 'Morning Star',
+      rarity: 'rare' as const,
+      itemLevel: 47,
+      implicits: [{ id: 'MaceImplicitSunderArmourChance1', values: [19] }],
+      explicits: [
+        { id: 'ReducedLocalAttributeRequirements3', values: [-25] },
+        { id: 'WeaponElementalDamage2', values: [45] },
+        { id: 'LifeGainPerTargetLocal2', values: [3] },
+        { id: 'StunDamageIncrease1', values: [22] },
+        { id: 'AbyssMod1HMaceAmanamuPrefixDamageAgainstFullyArmourBrokenEnemies', values: [44] },
+      ],
+    };
+
+    expect(assembleItem(data, parts).explicits).toEqual(parts.explicits);
+  });
+
+  it("puts a Genesis tree's desecrated mod on a ring by the Altered Collarbone, not without the bones", () => {
+    const parts = { base: 'Iron Ring', rarity: 'rare' as const, itemLevel: 80, explicits: [{ id: 'GenesisTreeRingMinionPuppetMaster', values: data.mods.GenesisTreeRingMinionPuppetMaster!.rolls.map(({ min }) => min) }] };
+    const boneless = { items: data.items, augments: data.augments, mods: data.mods };
+
+    expect(assembleItem(data, parts).explicits).toHaveLength(1);
+    expect(() => assembleItem(boneless, parts)).toThrow('GenesisTreeRingMinionPuppetMaster not-on-base');
   });
 
   it("takes a Dusk Amulet's affixes as its implicit allows, and a ring's or an amulet's quality to the infuser's 30", () => {
