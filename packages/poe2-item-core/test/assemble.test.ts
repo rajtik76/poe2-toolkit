@@ -312,6 +312,20 @@ describe('assembleItem: uniques and jewels', () => {
     ]);
   });
 
+  it("throws what is no problem of a jewel's parts as it is", () => {
+    const broken = affix('Prefix', 'Broken', 1);
+
+    Object.defineProperty(broken, 'generationType', {
+      get: () => {
+        throw new TypeError('a bug');
+      },
+    });
+
+    expect(() => assembleItem({ ...DATA, mods: { ...DATA.mods, Broken: broken } }, { unique: 'Tabula Rasa', jewels: [{ base: 'Ruby', rarity: 'magic', explicits: [mod('Broken')] }] })).toThrow(
+      new TypeError('a bug'),
+    );
+  });
+
   it("throws for a jewel's own socket problems", () => {
     const data = { ...DATA, items: { ...DATA.items, Ruby: { ...DATA.items['Ruby']!, maxSockets: 1 } } };
 

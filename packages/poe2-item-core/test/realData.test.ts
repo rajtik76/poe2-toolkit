@@ -75,7 +75,7 @@ const UNIQUES: UniqueDefinition[] = [
       },
     ],
   },
-  { unique: 'Tabula Rasa', base: 'Garment', jewelSockets: 6, explicits: [] },
+  { unique: 'Tabula Rasa', base: 'Garment', jewelSockets: 6, explicits: [{ id: 'RemoveStatsFromTabulaRasa' }] },
   {
     unique: "Safrin's Resolve",
     base: 'Ring',

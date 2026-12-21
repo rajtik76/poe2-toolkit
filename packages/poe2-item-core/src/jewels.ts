@@ -161,11 +161,12 @@ export function unsocketJewel(item: ItemInstance, index: number): ItemInstance {
 
 /**
  * The item with the jewels of `jewels` in its jewel sockets, by socket, each where it goes ({@link jewelProblem}) and the
- * rest left empty: an item read back from a link or a store, its jewel sockets kept to the game's rules.
+ * rest left empty: an item read back from a link or a store, its jewel sockets as many as it has, never more than it may
+ * have ({@link jewelSocketLimit}).
  */
 export function withJewels(data: SocketData, item: ItemInstance, jewels: readonly (ItemInstance | null)[]): ItemInstance {
   return jewels.reduce<ItemInstance>(
     (made, jewel, index) => (jewel !== null && jewelProblem(data, made, index, jewel) === null ? socketJewel(data, made, index, jewel) : made),
-    withJewelSockets({ ...item, jewels: [] }, (item.jewels ?? []).length),
+    withJewelSockets({ ...item, jewels: [] }, Math.min((item.jewels ?? []).length, jewelSocketLimit(data, item))),
   );
 }

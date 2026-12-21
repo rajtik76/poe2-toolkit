@@ -259,5 +259,8 @@ describe('withJewelSockets and withJewels', () => {
     expect(withJewels(DATA, fire, [rare('Emerald')]).jewels).toEqual([null]);
     expect(withJewels(DATA, fire, [rare('Ruby'), rare('Ruby')]).jewels).toEqual([rare('Ruby')]);
     expect(withJewels(DATA, newItem(DATA, 'Vaal Cuirass'), [rare('Ruby')])).toEqual(newItem(DATA, 'Vaal Cuirass'));
+    // More jewel sockets than it may have: as many as it may.
+    expect(withJewels(DATA, { ...newItem(DATA, 'Iron Ring'), jewels: Array.from({ length: 10 }, () => null) }, [rare('Ruby')])).not.toHaveProperty('jewels');
+    expect(withJewels(DATA, { ...tabula(), jewels: Array.from({ length: 10 }, () => null) }, [])).toMatchObject({ jewels: [null, null, null, null, null, null] });
   });
 });

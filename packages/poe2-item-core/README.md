@@ -271,7 +271,7 @@ const read = (path: string) => JSON.parse(readFileSync(path, 'utf8'));
 
 // The two uniques as the app defines them (see "Uniques" below).
 const uniques: UniqueDefinition[] = [
-  { unique: 'Tabula Rasa', base: 'Garment', jewelSockets: 6, explicits: [] },
+  { unique: 'Tabula Rasa', base: 'Garment', jewelSockets: 6, explicits: [{ id: 'RemoveStatsFromTabulaRasa' }] },
   {
     unique: "Safrin's Resolve",
     base: 'Ring',

@@ -390,8 +390,13 @@ function withAssembledJewels(data: AssembleData, item: ItemInstance, parts: Item
     try {
       jewel = assembleItem(data, jewelParts);
     } catch (error) {
+      // Anything else is no problem of the parts: data the jewel's rules cannot be read in.
+      if (!(error instanceof ItemPartsError)) {
+        throw error;
+      }
+
       // A jewel that is no valid item: its problems with the socket's, the rest of the item read on.
-      problems.push({ part: 'jewel', index, problem: 'jewel', problems: (error as ItemPartsError).problems });
+      problems.push({ part: 'jewel', index, problem: 'jewel', problems: error.problems });
 
       return made;
     }
@@ -421,6 +426,8 @@ function withAssembledJewels(data: AssembleData, item: ItemInstance, parts: Item
  * a value outside its roll, an item level outside 1 to 100, a quality past the item's, an augment that destroyed its
  * sockets and makes no jewel socket on the base, a socket past its sockets, an augment or a jewel that does not go in its
  * socket, a jewel that is no valid item (its own problems with it).
+ * @throws {Error} For data the rules cannot be read in, no problem of the parts: an item with mods and no `data.mods`, a
+ * "You can only Socket ... Jewels" stat naming a jewel no base of the data is (`jewelsTaken`).
  */
 export function assembleItem(data: AssembleData, parts: ItemParts): ItemInstance {
   // What makes the parts no item the game can have: thrown together, once every part is read.

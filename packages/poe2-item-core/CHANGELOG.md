@@ -6,6 +6,15 @@ follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking**: `socketProblem`, `socket`, `withAugments`, `socketJewel`,
+  `jewelProblem` and `withJewels` read the item's mods (what kind of augment,
+  what jewels it takes: #76, #77) and throw for an item with mods (base
+  implicits too) when `data.mods` is not given. Give mod-extractor's mods as
+  `data.mods`.
+- `withJewels` keeps an item's jewel sockets to `jewelSocketLimit`.
+
 ### Added
 
 - `assembleItem(data, parts)` (#77): an item put together from the parts an
