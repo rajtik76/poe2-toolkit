@@ -284,6 +284,10 @@ describe('PaperdollView', () => {
     const pair = popup()!.querySelector('.poe2-paperdoll-tooltip-pair')!;
 
     expect([...pair.children].map((each) => each.textContent)).toEqual([expect.stringContaining('Crown'), expect.stringContaining('Ruby jewel')]);
+    // As wide as both, never squeezed to the room left in the doll: measured whole, placed beside the item.
+    expect(popup()!.style.width).toBe('max-content');
+    // Beside the crown's slot, as its own tooltip is, not beside the jewel socket on it.
+    expect(popup()!.style.left).toBe(`${714 / 2 - 4}px`);
     expect(tooltip).toHaveBeenCalledWith({ kind: 'jewel', slot: 'Offhand1', item: CROWN, socket: CROWN.jewelSockets[0], index: 0 }, { held: false, alt: false });
     expect(tooltip).toHaveBeenLastCalledWith({ kind: 'item', slot: 'Offhand1', item: CROWN }, { held: false, alt: false });
     act(() => button('Ruby').click());

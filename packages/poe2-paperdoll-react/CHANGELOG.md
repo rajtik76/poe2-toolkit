@@ -14,7 +14,9 @@ versions follow [Semantic Versioning](https://semver.org/).
   item's tooltip shows); one holding a jewel is a target of its own
   (`PaperdollTarget` `jewel`: the slot, the item, the jewel socket and its
   index), its tooltip beside its item's (`.poe2-paperdoll-tooltip-pair`), as
-  the game shows both (#77).
+  the game shows both (#77): the two as wide as they are, never squeezed into
+  the room left in the doll (the popup is `width: max-content`), placed beside
+  the item's slot, not beside the jewel socket on it.
 
 ## [0.1.2] - 2026-12-17
 

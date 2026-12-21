@@ -154,9 +154,12 @@ function reach(box: DollBox): DollBox {
   return { x: box.x - SOCKET_REACH, y: box.y - SOCKET_REACH, width: box.width + 2 * SOCKET_REACH, height: box.height + 2 * SOCKET_REACH };
 }
 
-/** What a tooltip is about, in the root's pixels (the view's top left its origin): an item's slot, or a socket's reach. */
+/**
+ * What a tooltip is about, in the root's pixels (the view's top left its origin): an item's slot, or a socket's reach. A
+ * jewel's shows beside its item's: the two go beside the item's slot, never over the item.
+ */
 function anchorOf(scene: PaperdollScene, target: PaperdollTarget, scale: number): Rect {
-  const box = target.kind === 'item' ? scene.slots.find((slot) => slot.id === target.slot)! : reach(target.socket);
+  const box = target.kind === 'augment' ? reach(target.socket) : scene.slots.find((slot) => slot.id === target.slot)!;
 
   return { left: (box.x - scene.view.x) * scale, top: (box.y - scene.view.y) * scale, width: box.width * scale, height: box.height * scale };
 }
@@ -356,6 +359,9 @@ export function PaperdollView({
           position: 'absolute',
           left: 0,
           top: 0,
+          // As wide as its tooltips, never squeezed to the room left in the doll: measured whole, it is placed beside
+          // what it is about, not over it.
+          width: 'max-content',
           zIndex: 1,
           pointerEvents: pin.held ? 'auto' : 'none',
           ...(tooltipScale !== 1 && { transform: `scale(${tooltipScale})`, transformOrigin: '0 0' }),
