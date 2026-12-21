@@ -4,6 +4,15 @@ All notable changes to `@poe2-toolkit/paperdoll-react` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- Draws an item's jewel sockets (paperdoll-core's `jewelSockets`, #73): the
+  ring and the jewel's fill over it, in the big slots and the small ones.
+  They take no pointer: a jewel socket is part of its item, whose tooltip
+  shows. Restyle them as `.poe2-paperdoll-jewel`.
+
 ## [0.1.2] - 2026-12-17
 
 ### Changed

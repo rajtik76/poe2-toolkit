@@ -8,7 +8,8 @@
 A React component that draws the **Path of Exile 2 paper doll** built by
 [`@poe2-toolkit/paperdoll-core`](../poe2-paperdoll-core): the equipment
 panel's art, each item's art in its slot, its rune sockets with the runes in
-them, the locked charm slots, the weapon set tabs and the other set's items in
+them, its jewel sockets with the jewels' fills (Tabula Rasa's six), the locked
+charm slots, the weapon set tabs and the other set's items in
 the small slots. An item's tooltip shows on its art and a socketed rune's on
 its socket, drawn by
 [`@poe2-toolkit/tooltip-react`](../poe2-tooltip-react).
@@ -72,7 +73,7 @@ export function Doll({ data, tooltipData }: { data: PaperdollCoreData & ItemInst
 | Prop | |
 | --- | --- |
 | `scene` | what `buildScene` returned |
-| `artUrl` | the URL of an image's PNG, given a DDS path (the panel's art, an item's) or a UIImages sprite name (a socket's ring and art) |
+| `artUrl` | the URL of an image's PNG, given a DDS path (the panel's art, an item's) or a UIImages sprite name (a socket's ring and art, a jewel socket's ring and fill) |
 | `width` | the panel's width on the page in CSS pixels: the width of the scene's `view`, 980 when unset. Every box scales alike |
 | `hiRes` | draws the panel's 4K art (`image4k`), for a panel drawn larger than the game's reference |
 | `onWeaponSet` | called with the set a tab picks: build the scene again with it |
@@ -120,7 +121,7 @@ tooltip-react), so its links and pin can be reached; let go, it goes to what
 the pointer is on, or closes.
 
 Restyle from the app's stylesheet: `.poe2-paperdoll` and its parts
-(`.poe2-paperdoll-view`, `-item`, `-slot`, `-socket`, `-ghost`, `-tab`, `-other`,
+(`.poe2-paperdoll-view`, `-item`, `-slot`, `-socket`, `-jewel`, `-ghost`, `-tab`, `-other`,
 `-overlay`, `-highlight`, `-tooltip`). The
 tooltip reads tooltip-react's CSS variables.
 

@@ -1,5 +1,5 @@
 import type { ItemInstance } from '@poe2-toolkit/item-core';
-import type { PaperdollScene, SceneItem, SceneSocket } from '@poe2-toolkit/paperdoll-core';
+import type { PaperdollScene, SceneItem, SceneJewelSocket, SceneSocket } from '@poe2-toolkit/paperdoll-core';
 import { buildTooltip } from '@poe2-toolkit/tooltip-core';
 import type { Tooltip, TooltipData } from '@poe2-toolkit/tooltip-core';
 import { POPUP_CLOSE_DELAY } from '@poe2-toolkit/tooltip-react';
@@ -34,10 +34,40 @@ const HAT: SceneItem = {
   width: 156,
   height: 156,
   sockets: [socket(400, 'Fire Rune', { art: 'FireArt' }), socket(460, null), socket(520, 'Idol of Silk')],
+  jewelSockets: [],
 };
+/** A jewel socket of the scene's: the jewel's fill over the ring, none for an empty one. */
+const jewelSocket = (x: number, fill: string | null): SceneJewelSocket => ({
+  x,
+  y: 120,
+  width: 62,
+  height: 62,
+  ring: 'JewelRing',
+  jewel: fill === null ? null : instance('Ruby'),
+  art: fill,
+});
 // A unique without art: drawn as its button alone, named by the unique.
-const CROWN: SceneItem = { item: instance('Iron Hat', { rarity: 'unique', unique: 'Crown of Eyes' }), image: null, x: 714, y: 82, width: 156, height: 156, sockets: [] };
-const BOW: SceneItem = { item: instance('Bow', { sockets: [null] }), image: 'Bow.dds', x: 15, y: 73, width: 70, height: 140, sockets: [socket(20, null, { y: 120, width: 31, height: 31 })] };
+// Its jewel sockets: a Ruby's fill over one ring, the other empty.
+const CROWN: SceneItem = {
+  item: instance('Iron Hat', { rarity: 'unique', unique: 'Crown of Eyes' }),
+  image: null,
+  x: 714,
+  y: 82,
+  width: 156,
+  height: 156,
+  sockets: [],
+  jewelSockets: [jewelSocket(730, 'JewelRed'), jewelSocket(800, null)],
+};
+const BOW: SceneItem = {
+  item: instance('Bow', { sockets: [null] }),
+  image: 'Bow.dds',
+  x: 15,
+  y: 73,
+  width: 70,
+  height: 140,
+  sockets: [socket(20, null, { y: 120, width: 31, height: 31 })],
+  jewelSockets: [jewelSocket(40, null)],
+};
 
 const SCENE: PaperdollScene = {
   width: 980,
@@ -61,8 +91,8 @@ const SCENE: PaperdollScene = {
   ],
   otherSetSlots: [
     { side: 'weapon', slot: 'Weapon2', x: 8, y: 73, width: 84, height: 140, ...art('Mini'), item: BOW, ghost: null, blocked: false },
-    { side: 'offhand', slot: 'Offhand2', x: 867, y: 73, width: 84, height: 140, ...art('Mini'), item: { ...BOW, image: null, sockets: [] }, ghost: null, blocked: false },
-    { side: 'offhand', slot: 'Offhand3', x: 867, y: 233, width: 84, height: 140, ...art('Mini'), item: null, ghost: { ...BOW, x: 880, y: 240, sockets: [] }, blocked: true },
+    { side: 'offhand', slot: 'Offhand2', x: 867, y: 73, width: 84, height: 140, ...art('Mini'), item: { ...BOW, image: null, sockets: [], jewelSockets: [] }, ghost: null, blocked: false },
+    { side: 'offhand', slot: 'Offhand3', x: 867, y: 233, width: 84, height: 140, ...art('Mini'), item: null, ghost: { ...BOW, x: 880, y: 240, sockets: [], jewelSockets: [] }, blocked: true },
   ],
   unshown: [],
 };
@@ -140,6 +170,10 @@ describe('PaperdollView', () => {
       '/art/FireArt.png',
       '/art/Ring.png',
       '/art/Ring.png',
+      // The unique's jewel sockets: the ring, the Ruby's fill over one.
+      '/art/JewelRing.png',
+      '/art/JewelRed.png',
+      '/art/JewelRing.png',
       '/art/CharmBlocker.dds.png',
       '/art/RingFrame.dds.png',
       '/art/Tab1Active.dds.png',
@@ -148,6 +182,7 @@ describe('PaperdollView', () => {
       '/art/Mini.dds.png',
       '/art/Bow.dds.png',
       '/art/Ring.png',
+      '/art/JewelRing.png',
       '/art/Mini.dds.png',
       '/art/Mini.dds.png',
       '/art/Bow.dds.png',

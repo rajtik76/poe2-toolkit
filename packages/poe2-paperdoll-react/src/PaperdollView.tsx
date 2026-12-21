@@ -1,16 +1,17 @@
 /**
  * Draws a {@link PaperdollScene} from `@poe2-toolkit/paperdoll-core`: the panel's art, each item's art in its slot, its
- * sockets over it (the ring, then what the augment shows in it), the locked charm slots, the weapon set tabs and the
+ * sockets over it (the ring, then what the augment shows in it), its jewel sockets (the ring, then the jewel's fill), the
+ * locked charm slots, the weapon set tabs and the
  * small slots with the other set's items. While the pointer or the focus is on an item, its tooltip shows beside it; on a
  * socket, the augment's, both drawn by `@poe2-toolkit/tooltip-react`. It lays out nothing: every box is the scene's.
  *
  * Every box is in the scene's reference pixels; the panel is drawn `width` wide and every box scaled alike. The tooltip
  * keeps the page's text size, scaled by `tooltipScale` (the doll's zoom, to scale it with the doll), beside what it is
  * about and in the area it can be seen in. Restyle from the app's stylesheet: `.poe2-paperdoll` and its
- * `-item`, `-socket`, `-tab`, `-other` and `-tooltip` parts.
+ * `-item`, `-socket`, `-jewel`, `-tab`, `-other` and `-tooltip` parts.
  */
 
-import type { DollArt, DollBox, PaperdollScene, SceneItem, SceneSlot, SceneSocket } from '@poe2-toolkit/paperdoll-core';
+import type { DollArt, DollBox, PaperdollScene, SceneItem, SceneJewelSocket, SceneSlot, SceneSocket } from '@poe2-toolkit/paperdoll-core';
 import type { Tooltip, TooltipData } from '@poe2-toolkit/tooltip-core';
 import { clipBounds, EDGE_MARGIN, POPUP_CLOSE_DELAY, TooltipView, useTooltipPin } from '@poe2-toolkit/tooltip-react';
 import type { TooltipViewProps } from '@poe2-toolkit/tooltip-react';
@@ -191,8 +192,17 @@ function Ghost({ ghost, artUrl }: { ghost: SceneItem; artUrl: (reference: string
   );
 }
 
-/** What a socket shows: the ring, and the augment's socket art over it. */
-function SocketArt({ socket, artUrl }: { socket: SceneSocket; artUrl: (reference: string) => string }) {
+/** An item's jewel sockets, each its ring and the jewel's fill; the item's own, as the pointer goes through them to it. */
+function JewelSockets({ item, artUrl }: { item: SceneItem; artUrl: (reference: string) => string }) {
+  return item.jewelSockets.map((socket, index) => (
+    <span key={index} className="poe2-paperdoll-jewel" style={{ ...placed(socket), pointerEvents: 'none' }}>
+      <SocketArt socket={socket} artUrl={artUrl} />
+    </span>
+  ));
+}
+
+/** What a socket shows: the ring, and over it the augment's socket art or the jewel's fill. */
+function SocketArt({ socket, artUrl }: { socket: Pick<SceneSocket | SceneJewelSocket, 'ring' | 'art'>; artUrl: (reference: string) => string }) {
   const fill: CSSProperties = { position: 'absolute', inset: 0, width: '100%', height: '100%' };
 
   return (
@@ -383,6 +393,7 @@ export function PaperdollView({
                         </button>
                       ),
                     )}
+                    <JewelSockets item={item} artUrl={artUrl} />
                   </>
                 )}
                 {highlighted.includes(slot.id) && <span className="poe2-paperdoll-highlight" style={{ ...placed(slot), ...HIGHLIGHT }} />}
@@ -416,6 +427,7 @@ export function PaperdollView({
                   <SocketArt socket={socket} artUrl={artUrl} />
                 </span>
               ))}
+              {small.item !== null && <JewelSockets item={small.item} artUrl={artUrl} />}
             </div>
           ))}
         </div>
