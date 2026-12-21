@@ -14,6 +14,17 @@ All notable changes to `@poe2-toolkit/ggpk` are documented here. Format follows
   the tables and columns that reads. Shared by item-extractor (a base's skills)
   and mod-extractor (a mod's, `ModGrantedSkills`).
 
+### Removed
+
+- The schema corrections (#70): dat-schema names every column they named
+  (poe-tool-dev/dat-schema#273, 2026-12-17: `PassiveSkills.HideConnection` and
+  `GrantedItem`, `QuestStaticRewards.WeaponPassives`,
+  `SoulCoreStatCategories.ItemClassFlag`, `ItemBoxPaperDollInventoryLayout`'s
+  `Width`, `Height`, `X`, `Y`, `CellSize`). A patch decoded with a schema from
+  before that date fails with "no column ..." for them: decode it again with
+  `refreshSchema` (`--refresh-schema`). The alias `PassiveSkills.ApplyToArmour`
+  stays.
+
 ## [1.14.0] - 2026-12-20
 
 ### Added

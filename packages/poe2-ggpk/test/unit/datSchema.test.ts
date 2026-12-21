@@ -1,4 +1,4 @@
-/** Offline unit test for the table schema: the fetch and the per-patch file, the Path of Exile 2 tables and the named corrections. */
+/** Offline unit test for the table schema: the fetch and the per-patch file, the Path of Exile 2 tables and the old names of columns. */
 
 import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -14,11 +14,6 @@ const POE2 = 2;
 
 function column(name: string | null, type: string, array = false): DatColumn {
   return { name, type, array, interval: false };
-}
-
-/** `count` unnamed columns, with `overrides` at their indexes. */
-function columns(count: number, overrides: Record<number, DatColumn>): DatColumn[] {
-  return Array.from({ length: count }, (_, index) => overrides[index] ?? column(null, 'i32'));
 }
 
 function schemaOf(...tables: SchemaTable[]): TableSchema {
@@ -148,48 +143,10 @@ describe('tableColumns', () => {
     expect(() => tableColumns(schemaOf(), 'Nope')).toThrow('the schema has no table "Nope"');
   });
 
-  it('names the unnamed columns the toolkit reads', () => {
-    const schema = schemaOf(
-      { name: 'PassiveSkills', validFor: POE2, columns: columns(73, { 50: column(null, 'bool'), 72: column(null, 'foreignrow') }) },
-      { name: 'QuestStaticRewards', validFor: POE2, columns: columns(2, {}) },
-      {
-        name: 'SoulCoreStatCategories',
-        validFor: POE2,
-        columns: [column('Id', 'string'), column('TargetItemClasses', 'foreignrow', true), column('Display', 'string'), column(null, 'i32')],
-      },
-      { name: 'ItemBoxPaperDollInventoryLayout', validFor: POE2, columns: [column('Inventory', 'foreignrow'), ...columns(7, {}), column(null, 'bool')] },
-    );
-    const passives = tableColumns(schema, 'PassiveSkills');
+  it('does not change the schema it was given, and names no column the schema leaves unnamed', () => {
+    const schema = schemaOf({ name: 'PassiveSkills', validFor: POE2, columns: [column(null, 'bool'), column('HideConnection', 'bool')] });
 
-    // Read by the name tree-extractor 2.5 gave it too.
-    expect(passives[50]).toEqual({ ...column('HideConnection', 'bool'), aliases: ['ApplyToArmour'] });
-    expect(passives[72]).toEqual(column('GrantedItem', 'foreignrow'));
-    expect(passives.filter((entry) => entry.name)).toHaveLength(2);
-    expect(tableColumns(schema, 'QuestStaticRewards')).toEqual([column(null, 'i32'), column('WeaponPassives', 'i32')]);
-    expect(tableColumns(schema, 'SoulCoreStatCategories')[3]).toEqual(column('ItemClassFlag', 'i32'));
-    expect(tableColumns(schema, 'ItemBoxPaperDollInventoryLayout').map((entry) => entry.name)).toEqual([
-      'Inventory', null, null, 'Width', 'Height', 'X', 'Y', 'CellSize', null,
-    ]);
-  });
-
-  it('leaves a column alone once the schema names it, or when it is no longer the one meant', () => {
-    const schema = schemaOf({
-      name: 'PassiveSkills',
-      validFor: POE2,
-      columns: columns(73, { 50: column('Named', 'bool'), 72: column(null, 'foreignrow', true) }),
-    });
-    const moved = schemaOf({ name: 'PassiveSkills', validFor: POE2, columns: columns(73, { 50: column(null, 'i32') }) });
-
-    expect(tableColumns(schema, 'PassiveSkills')[50]).toEqual(column('Named', 'bool'));
-    expect(tableColumns(schema, 'PassiveSkills')[72]).toEqual(column(null, 'foreignrow', true));
-    expect(tableColumns(moved, 'PassiveSkills')[50]).toEqual(column(null, 'i32'));
-  });
-
-  it('does not change the schema it was given', () => {
-    const schema = schemaOf({ name: 'QuestStaticRewards', validFor: POE2, columns: columns(2, {}) });
-
-    tableColumns(schema, 'QuestStaticRewards');
-
-    expect(schema.tables[0]!.columns[1]!.name).toBeNull();
+    expect(tableColumns(schema, 'PassiveSkills')[0]).toEqual(column(null, 'bool'));
+    expect(schema.tables[0]!.columns[1]).toEqual(column('HideConnection', 'bool'));
   });
 });

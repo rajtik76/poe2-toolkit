@@ -94,10 +94,11 @@ Things that matter when reading them:
   never by index.
 - **One schema per game.** dat-schema holds a PoE1 and a PoE2 definition of
   many tables (`validFor`); pick the PoE2 one.
-- **Unnamed columns.** Some columns are known by position and type only. The
-  toolkit names the ones it needs in a schema correction before decoding
-  (`CORRECTIONS` in this package's `src/datSchema.ts`); each extractor's
-  `DATA.md` lists its own.
+- **Unnamed columns.** Some columns are known by position and type only, until
+  someone works out what they are and dat-schema names them. Every column the
+  toolkit reads is named there since poe-tool-dev/dat-schema#273
+  (2026-12-17); a patch whose kept schema is older decodes again with
+  `refreshSchema`.
 - **Renamed columns.** dat-schema renames a column once someone works out what
   it is. A column list that still names the old column fails with `no column
   "..."`. 1.0 renamed `Mods.IsEssenceOnlyModifier` to
@@ -120,10 +121,8 @@ community fixes a column. `exportTables` therefore keeps the build a patch was
 first decoded with beside that patch's bundles, as
 `<cacheDir>/<patch>/schema.json`, and reuses it. The file's `createdAt`
 (seconds since 1970) says which build it is; `exportTables` returns it as
-`schemaCreatedAt`. The corrections are tied to column indexes, so a later
-build that inserts a column before one of them would make the export fail on
-a patch that decoded fine before. A build fetched with `refreshSchema`
-replaces the kept one only after every table has decoded with it.
+`schemaCreatedAt`. A build fetched with `refreshSchema` replaces the kept one
+only after every table has decoded with it.
 
 Beside the tables, `exportTables` records what the folder holds in
 `<tablesDir>/_export.json` (`TablesRecord`): the patch, the schema's

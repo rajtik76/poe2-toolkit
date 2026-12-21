@@ -37,35 +37,8 @@ export interface TableSchema {
   tables: SchemaTable[];
 }
 
-interface Correction {
-  table: string;
-  index: number;
-  name: string;
-  type: string;
-}
-
 /**
- * Columns known by position only. Each is named when the schema still has it unnamed, at that index and of that type:
- * once the schema names it, or the index moves, the correction does nothing and the column is reported missing.
- */
-const CORRECTIONS: readonly Correction[] = [
-  // The ItemClassFlags value an item class needs for the category to apply to it (0 WEAPON, 5 ARMOUR; 8 for none).
-  { table: 'SoulCoreStatCategories', index: 3, name: 'ItemClassFlag', type: 'i32' },
-  // An equipment slot of the paper doll: its size in cells, its place in pixels at the 1600 px reference height, the cell.
-  { table: 'ItemBoxPaperDollInventoryLayout', index: 3, name: 'Width', type: 'i32' },
-  { table: 'ItemBoxPaperDollInventoryLayout', index: 4, name: 'Height', type: 'i32' },
-  { table: 'ItemBoxPaperDollInventoryLayout', index: 5, name: 'X', type: 'i32' },
-  { table: 'ItemBoxPaperDollInventoryLayout', index: 6, name: 'Y', type: 'i32' },
-  { table: 'ItemBoxPaperDollInventoryLayout', index: 7, name: 'CellSize', type: 'i32' },
-  { table: 'QuestStaticRewards', index: 1, name: 'WeaponPassives', type: 'i32' },
-  // The game draws no line to the node (GGG's tree export: `hideConnection`). dat-schema#273 names it so.
-  { table: 'PassiveSkills', index: 50, name: 'HideConnection', type: 'bool' },
-  { table: 'PassiveSkills', index: 72, name: 'GrantedItem', type: 'foreignrow' },
-];
-
-/**
- * Old names of columns, read by them still: a column a release of the toolkit named one way and the schema (or a
- * correction) another. A column list naming the old name keeps decoding, its value the column's.
+ * Old names of columns, read by them still: a column a release of the toolkit named one way and the schema another. A column list naming the old name keeps decoding, its value the column's.
  */
 const ALIASES: readonly { table: string; name: string; alias: string }[] = [
   // tree-extractor 2.5 and before read it as ApplyToArmour: the same column, misnamed.
@@ -133,7 +106,7 @@ export async function patchSchema(dir: string, refresh = false): Promise<PatchSc
 }
 
 /**
- * The columns of a Path of Exile 2 table, corrections applied.
+ * The columns of a Path of Exile 2 table, each with the old names it is read by too.
  *
  * @throws If the schema has no such table.
  */
@@ -145,11 +118,9 @@ export function tableColumns(schema: TableSchema, name: string): DatColumn[] {
     throw new Error(`the schema has no table "${name}"`);
   }
 
-  return table.columns.map((column, index) => {
-    const correction = CORRECTIONS.find((entry) => entry.table === name && entry.index === index);
-    const named = correction && !column.name && column.type === correction.type && !column.array ? { ...column, name: correction.name } : column;
-    const aliases = ALIASES.filter((entry) => entry.table === name && entry.name === named.name).map((entry) => entry.alias);
+  return table.columns.map((column) => {
+    const aliases = ALIASES.filter((entry) => entry.table === name && entry.name === column.name).map((entry) => entry.alias);
 
-    return aliases.length > 0 ? { ...named, aliases } : named;
+    return aliases.length > 0 ? { ...column, aliases } : column;
   });
 }
