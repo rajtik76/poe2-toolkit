@@ -6,11 +6,27 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking** (#75): a unique is keyed by the name the game shows,
+  `Words.Text2`, as Path of Building names it, in place of `Words.Text`. 12
+  of the 509 uniques on 1.0.0.5.3 change key: The Biting Gale (was
+  Kingsguard), Molten Tenet (Infernoclasp), The Road Warrior (The Immortan),
+  Reverie (Husk of Dreams), Vow of Naoma (The Dancing Mirage), Pledge of
+  Absolution (Aerisvane's Wings), Horns of Brynden, Byrnabas, Splinter of
+  Lorrata, and the three Sekhema's Resolve rings: Safrin's Resolve, Eshtera's
+  Path, Zaida's Longevity. Reads the new column `Words.Text2`
+  (`GGPK_COLUMNS`): decode `Words` again; a table without it stops the build.
+
 ### Added
+
+- `Item.internalName` (#75): a unique's name in the game's data
+  (`Words.Text`), which stays when the game renames it, so data keyed by the
+  old name still maps. `null` on a base.
 
 - `Item.jewelSockets` (#73): a unique's jewel sockets, `{ count, only }`:
   Tabula Rasa's six for any jewel that is not unique, one Ruby, Sapphire or
-  Emerald on each Sekhema's Resolve ring. The count is the game's hidden
+  Emerald on Safrin's Resolve, Eshtera's Path and Zaida's Longevity. The count is the game's hidden
   property, a hand list (`UNIQUE_JEWEL_SOCKETS`); `only` comes from the ring's
   `local_can_socket_x_*_jewels_exclude_disallowed_types` mod. `null` on a base
   and on a unique without. New exports: `UNIQUE_JEWEL_SOCKETS`, the type

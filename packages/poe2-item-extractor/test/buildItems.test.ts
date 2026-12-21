@@ -157,9 +157,9 @@ const TABLES: Record<string, TableRow[]> = {
     { WordsKey: 10, ItemVisualIdentityKey: 0, UniqueStashTypesKey: 0 },
   ],
   Words: [
-    { Text: "Oro's Sacrifice" }, { Text: 'Dev Unique [DNT]' }, { Text: 'Greatsword' }, { Text: 'Behemoth' },
-    { Text: 'Sanguine Vial' }, { Text: 'Azure Vial' }, { Text: 'Mystery Vial' }, { Text: 'Diamond Vial' },
-    { Text: 'Requiem' }, { Text: 'Tabula Rasa' }, { Text: "Sekhema's Resolve Fire" },
+    { Text: "Oro's Sacrifice", Text2: "Oro's Sacrifice" }, { Text: 'Dev Unique [DNT]', Text2: 'Dev Unique [DNT]' }, { Text: 'Greatsword', Text2: 'Greatsword' }, { Text: 'Behemoth', Text2: 'Behemoth' },
+    { Text: 'Sanguine Vial', Text2: 'Sanguine Vial' }, { Text: 'Azure Vial', Text2: 'Azure Vial' }, { Text: 'Mystery Vial', Text2: 'Mystery Vial' }, { Text: 'Diamond Vial', Text2: 'Diamond Vial' },
+    { Text: 'Requiem', Text2: 'Requiem' }, { Text: 'Tabula Rasa', Text2: 'Tabula Rasa' }, { Text: "Sekhema's Resolve Fire", Text2: "Safrin's Resolve" },
   ],
   UniqueStashTypes: [{ Id: 'Sword' }, { Id: 'SwordTwoHand' }, { Id: 'Flask' }],
 };
@@ -180,6 +180,7 @@ describe('buildItems', () => {
 
     expect(items.Greatsword).toEqual({
       rarity: 'normal',
+      internalName: null,
       icon: 'Art/2DItems/Weapons/greatsword.dds',
       itemClass: 'Two Hand Sword',
       classLabel: 'Two Hand Sword',
@@ -274,7 +275,7 @@ describe('buildItems', () => {
         ...TABLES.UniqueStashLayout!,
         { WordsKey: TABLES.Words!.length, ItemVisualIdentityKey: 4, UniqueStashTypesKey: TABLES.UniqueStashTypes!.length },
       ],
-      Words: [...TABLES.Words!, { Text: 'Unique Map' }],
+      Words: [...TABLES.Words!, { Text: 'Unique Map', Text2: 'Unique Map' }],
     };
     const items = await buildItems({ table: (name: string) => Promise.resolve(tables[name] ?? []), file: templateFile });
 
@@ -451,11 +452,33 @@ describe('buildItems', () => {
 });
 
 describe('buildItems - uniques', () => {
+  it('keys a unique by the name the game shows (Words.Text2), its name in the data beside it', async () => {
+    const items = await buildItems(fakeSource());
+
+    expect(items["Safrin's Resolve"]?.internalName).toBe("Sekhema's Resolve Fire");
+    expect(items).not.toHaveProperty("Sekhema's Resolve Fire");
+  });
+
+  it('fails on a Words table decoded without its Text2 column, and on a unique whose Text2 is empty', async () => {
+    const tables: Record<string, TableRow[]> = { ...TABLES, Words: TABLES.Words!.map(({ Text }) => ({ Text })) };
+
+    await expect(buildItems({ table: (name: string) => Promise.resolve(tables[name] ?? []), file: templateFile })).rejects.toThrow(
+      "Words has no Text2 for Oro's Sacrifice: decode the Words table again with its Text2 column",
+    );
+
+    // The column there, a row's name empty: no decoding fixes that.
+    const empty: Record<string, TableRow[]> = { ...TABLES, Words: TABLES.Words!.map((row, index) => (index === 0 ? { ...row, Text2: '' } : row)) };
+
+    await expect(buildItems({ table: (name: string) => Promise.resolve(empty[name] ?? []), file: templateFile })).rejects.toThrow(
+      "Words row 0 (Oro's Sacrifice) has an empty Text2: the game shows the unique under no name",
+    );
+  });
+
   it('gives a unique its jewel sockets and the jewels its mod lets in, the rest none', async () => {
     const items = await buildItems(fakeSource());
 
     expect(items['Tabula Rasa']?.jewelSockets).toEqual({ count: 6, only: null });
-    expect(items["Sekhema's Resolve Fire"]?.jewelSockets).toEqual({ count: 1, only: ['Ruby'] });
+    expect(items["Safrin's Resolve"]?.jewelSockets).toEqual({ count: 1, only: ['Ruby'] });
     expect(items.Behemoth?.jewelSockets).toBeNull();
   });
 
@@ -464,6 +487,7 @@ describe('buildItems - uniques', () => {
 
     expect(items["Oro's Sacrifice"]).toEqual({
       rarity: 'unique',
+      internalName: "Oro's Sacrifice",
       icon: 'Art/2DItems/Weapons/oro.dds',
       itemClass: null,
       classLabel: null,
@@ -544,7 +568,7 @@ describe('buildItems - uniques', () => {
     ['Wand', 'TwoHandSwords', false],
   ] as const)('reads handedness for %s with model folder %s', async (category, folder, twoHanded) => {
     const tables: Record<string, TableRow[]> = {
-      Words: [{ Text: 'Unique Weapon' }],
+      Words: [{ Text: 'Unique Weapon', Text2: 'Unique Weapon' }],
       UniqueStashTypes: [{ Id: category }],
       ItemVisualIdentity: [folder === undefined ? {} : { AOFile: `Metadata/Items/Weapons/${folder}/uniques/WeaponDrop.ao` }],
       UniqueStashLayout: [{ WordsKey: 0, UniqueStashTypesKey: 0, ItemVisualIdentityKey: 0 }],
@@ -571,7 +595,7 @@ describe('buildItems - uniques', () => {
         { WordsKey: TABLES.Words!.length, ItemVisualIdentityKey: 4, UniqueStashTypesKey: TABLES.UniqueStashTypes!.length },
         { WordsKey: TABLES.Words!.length + 1, ItemVisualIdentityKey: 4, UniqueStashTypesKey: TABLES.UniqueStashTypes!.length + 1 },
       ],
-      Words: [...TABLES.Words!, { Text: 'Unique Talisman' }, { Text: 'Unique Trap' }],
+      Words: [...TABLES.Words!, { Text: 'Unique Talisman', Text2: 'Unique Talisman' }, { Text: 'Unique Trap', Text2: 'Unique Trap' }],
     };
     const items = await buildItems({ table: (name: string) => Promise.resolve(tables[name] ?? []), file: templateFile });
 

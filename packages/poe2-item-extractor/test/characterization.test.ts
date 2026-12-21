@@ -58,6 +58,7 @@ function withoutNewer(item: ItemData[string]): object {
   delete older.showIfEmpty;
   delete older.variants;
   delete older.jewelSockets;
+  delete older.internalName;
 
   if (item.rarity === 'unique' && ['Sword', 'Axe', 'Mace'].includes(item.category ?? '')) {
     delete older.twoHanded;
@@ -73,17 +74,41 @@ function available(): boolean {
 describe.skipIf(!available())('items 1:1 against the deployed golden', () => {
   let built: ItemData;
   let golden: ItemData;
+  let byOldKey: ItemData;
 
   beforeAll(async () => {
     const source = await createCdnSource({ patch: readPatch(), cacheDir: CACHE_DIR, tablesDir: TABLES_DIR });
     built = await buildItems(source);
     golden = JSON.parse(readFileSync(GOLDEN_ITEMS, 'utf8')) as ItemData;
+    // The golden keys a unique by its internal name, `Words.Text`, as item-extractor did before #75.
+    byOldKey = Object.fromEntries(Object.entries(built).map(([name, item]) => [item.internalName ?? name, item]));
   });
 
   it('reproduces every base exactly', () => {
     // Compared item by item, naming the ones that differ: a diff of the whole map would not fit in memory.
-    expect(Object.keys(built)).toEqual(Object.keys(golden));
-    expect(Object.keys(built).filter((name) => !isDeepStrictEqual(withoutNewer(built[name]!), withoutNewer(golden[name]!)))).toEqual([]);
+    expect(Object.keys(byOldKey)).toEqual(Object.keys(golden));
+    expect(Object.keys(byOldKey).filter((name) => !isDeepStrictEqual(withoutNewer(byOldKey[name]!), withoutNewer(golden[name]!)))).toEqual([]);
+  });
+
+  it("keys a unique by the name the game shows, its name in the data beside it", () => {
+    const renamed = Object.entries(built).filter(([name, item]) => item.internalName !== null && item.internalName !== name);
+
+    // Twelve on 1.0.0.5.3, in the layout table's order.
+    expect(renamed.map(([name, item]) => [item.internalName, name])).toEqual([
+      ['The Immortan', 'The Road Warrior'],
+      ['Kingsguard', 'The Biting Gale'],
+      ['Husk of Dreams', 'Reverie'],
+      ['The Dancing Mirage', 'Vow of Naoma'],
+      ['Horns of Bynden', 'Horns of Brynden'],
+      ["Aerisvane's Wings", 'Pledge of Absolution'],
+      ['Brynabas', 'Byrnabas'],
+      ['Infernoclasp', 'Molten Tenet'],
+      ["Sekhema's Resolve Fire", "Safrin's Resolve"],
+      ["Sekhema's Resolve Cold", "Eshtera's Path"],
+      ["Sekhema's Resolve Lightning", "Zaida's Longevity"],
+      ['Splinter of Loratta', 'Splinter of Lorrata'],
+    ]);
+    expect(Object.values(built).filter((item) => (item.rarity === 'unique') !== (item.internalName !== null))).toEqual([]);
   });
 
   it('distinguishes one- and two-handed uniques in the same stash category', () => {
@@ -194,7 +219,7 @@ describe.skipIf(!available())('items 1:1 against the deployed golden', () => {
   });
 
   it('keeps every tag the golden data has and adds the ones the hand list missed', () => {
-    expect(Object.keys(built).filter((name) => golden[name]!.tags.some((tag) => !built[name]!.tags.includes(tag)))).toEqual([]);
+    expect(Object.keys(byOldKey).filter((name) => golden[name]!.tags.some((tag) => !byOldKey[name]!.tags.includes(tag)))).toEqual([]);
     // Tower shields, targes and crest shields were left without `armour` and `shield`, trap tools without `weapon`.
     expect(built['Golden Flame']?.tags).toEqual(['armour', 'default', 'demigods', 'not_for_sale', 'shield']);
     expect(built['Basket Trap']?.tags).toEqual(['default', 'ezomyte_basetype', 'ranged', 'trap', 'two_hand_weapon', 'twohand', 'weapon']);
@@ -246,7 +271,7 @@ describe.skipIf(!available())('items 1:1 against the deployed golden', () => {
       { standard: false, league: false },
       { standard: false, league: false },
     ]);
-    expect(built.Infernoclasp?.showIfEmpty).toEqual({ standard: false, league: false });
+    expect(built['Molten Tenet']?.showIfEmpty).toEqual({ standard: false, league: false });
     expect(built.Penance?.showIfEmpty).toEqual({ standard: false, league: true });
 
     const uniques = Object.values(built).filter((item) => item.rarity === 'unique');
@@ -266,9 +291,9 @@ describe.skipIf(!available())('items 1:1 against the deployed golden', () => {
 
   it("gives a unique its jewel sockets and the jewels its mod lets in, a base none", () => {
     expect(built['Tabula Rasa']?.jewelSockets).toEqual({ count: 6, only: null });
-    expect(built["Sekhema's Resolve Fire"]?.jewelSockets).toEqual({ count: 1, only: ['Ruby'] });
-    expect(built["Sekhema's Resolve Cold"]?.jewelSockets).toEqual({ count: 1, only: ['Sapphire'] });
-    expect(built["Sekhema's Resolve Lightning"]?.jewelSockets).toEqual({ count: 1, only: ['Emerald'] });
+    expect(built["Safrin's Resolve"]?.jewelSockets).toEqual({ count: 1, only: ['Ruby'] });
+    expect(built["Eshtera's Path"]?.jewelSockets).toEqual({ count: 1, only: ['Sapphire'] });
+    expect(built["Zaida's Longevity"]?.jewelSockets).toEqual({ count: 1, only: ['Emerald'] });
     expect(Object.keys(built).filter((name) => built[name]!.jewelSockets !== null)).toHaveLength(4);
   });
 });

@@ -10,7 +10,7 @@ describe('uniqueJewelSockets', () => {
     const stats = (mod: string) => (mod === 'UniqueLoreweaveSekhemasResolveRuby1' ? ['some_other_stat', ONLY_RUBY] : undefined);
 
     expect(uniqueJewelSockets('Tabula Rasa', stats, JEWELS)).toEqual({ count: 6, only: null });
-    expect(uniqueJewelSockets("Sekhema's Resolve Fire", stats, JEWELS)).toEqual({ count: 1, only: ['Ruby'] });
+    expect(uniqueJewelSockets("Safrin's Resolve", stats, JEWELS)).toEqual({ count: 1, only: ['Ruby'] });
   });
 
   it('gives a unique not listed none, a name like an Object member too', () => {
@@ -19,9 +19,9 @@ describe('uniqueJewelSockets', () => {
   });
 
   it('throws where the data no longer has what the list names', () => {
-    expect(() => uniqueJewelSockets("Sekhema's Resolve Fire", () => undefined, JEWELS)).toThrow(/no mod UniqueLoreweaveSekhemasResolveRuby1/);
-    expect(() => uniqueJewelSockets("Sekhema's Resolve Fire", () => ['base_maximum_life'], JEWELS)).toThrow(/names no jewel$/);
-    expect(() => uniqueJewelSockets("Sekhema's Resolve Fire", () => [ONLY_RUBY], ['Emerald'])).toThrow(/names no jewel base/);
+    expect(() => uniqueJewelSockets("Safrin's Resolve", () => undefined, JEWELS)).toThrow(/no mod UniqueLoreweaveSekhemasResolveRuby1/);
+    expect(() => uniqueJewelSockets("Safrin's Resolve", () => ['base_maximum_life'], JEWELS)).toThrow(/names no jewel$/);
+    expect(() => uniqueJewelSockets("Safrin's Resolve", () => [ONLY_RUBY], ['Emerald'])).toThrow(/names no jewel base/);
   });
 
   it('lists a count of at least one for each unique', () => {

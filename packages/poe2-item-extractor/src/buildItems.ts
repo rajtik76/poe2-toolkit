@@ -58,6 +58,12 @@ export interface ItemVariant {
 
 export interface Item {
   rarity: 'normal' | 'unique';
+  /**
+   * A unique's name in the game's data, `Words.Text`, where its key is the name the game shows (`Words.Text2`): the same
+   * for most, an older or inner one for a few (The Biting Gale's is `Kingsguard`, Safrin's Resolve's `Sekhema's Resolve
+   * Fire`). It stays when the game renames a unique, so data keyed by it still maps. `null` on a base.
+   */
+  internalName: string | null;
   icon: string | null;
   itemClass: string | null;
   /**
@@ -161,7 +167,7 @@ export interface Item {
    */
   variants: ItemVariant[] | null;
   /**
-   * The jewel sockets a unique has of its own (Tabula Rasa's six, Sekhema's Resolve's one) and the jewels they take: the
+   * The jewel sockets a unique has of its own (Tabula Rasa's six, Safrin's Resolve's one) and the jewels they take: the
    * game's hidden property, listed by hand as no table holds it, what they take from the unique's mod. `null` on a base
    * and on a unique without.
    */
@@ -445,7 +451,7 @@ interface UniqueStashLayoutRow {
   ShowIfEmptyChallengeLeague?: boolean;
 }
 
-interface WordsRow { Text?: string }
+interface WordsRow { Text?: string; Text2?: string }
 interface UniqueStashTypesRow { Id?: string }
 interface FlavourTextRow { Id?: string; Text?: string }
 
@@ -610,6 +616,7 @@ export async function buildItems(source: GgpkSource): Promise<ItemData> {
 
     items[name] = {
       rarity: 'normal',
+      internalName: null,
       icon: ItemVisualIdentity[base.ItemVisualIdentity]?.DDSFile ?? null,
       itemClass: classId,
       ...classLabelOf(itemClass, ItemClassCategories),
@@ -685,10 +692,22 @@ async function addUniques(
   const uniques = new Set<string>();
 
   for (const row of UniqueStashLayout) {
-    const name = row.WordsKey != null ? Words[row.WordsKey]?.Text : undefined;
+    const words = row.WordsKey != null ? Words[row.WordsKey] : undefined;
+    const internalName = words?.Text;
 
-    if (typeof name !== 'string' || name === '' || isPlaceholder(name)) {
+    if (typeof internalName !== 'string' || internalName === '' || isPlaceholder(internalName)) {
       continue;
+    }
+
+    // The name the game shows: the key, as Path of Building names uniques.
+    const name = words!.Text2;
+
+    if (typeof name !== 'string') {
+      throw new Error(`Words has no Text2 for ${internalName}: decode the Words table again with its Text2 column`);
+    }
+
+    if (name === '') {
+      throw new Error(`Words row ${row.WordsKey} (${internalName}) has an empty Text2: the game shows the unique under no name`);
     }
 
     const visual = row.ItemVisualIdentityKey != null ? ItemVisualIdentity[row.ItemVisualIdentityKey] : undefined;
@@ -717,6 +736,7 @@ async function addUniques(
     uniques.add(name);
     items[name] = {
       rarity: 'unique',
+      internalName,
       icon: variant.icon,
       itemClass: null,
       classLabel: null,

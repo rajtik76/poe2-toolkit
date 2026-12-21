@@ -74,12 +74,15 @@ types alone don't tell you.
 ### `data`: the items (`ItemData`)
 
 `ItemData` is a plain object keyed by **display name** - the base type line for a
-normal item (`Vaal Cuirass`), the unique's name for a unique (`Kaom's Heart`).
+normal item (`Vaal Cuirass`), the unique's name as the game shows it for a unique
+(`Kaom's Heart`, `Safrin's Resolve`: `Words.Text2`, the name Path of Building
+uses too).
 Each value is an `Item`. A normal base and a unique:
 
 ```json
 "Vaal Cuirass": {
   "rarity": "normal",
+  "internalName": null,
   "icon": "Art/2DItems/Armours/BodyArmours/Basetypes/BodyStr08.dds",
   "itemClass": "Body Armour",
   "classLabel": "Body Armour",
@@ -113,6 +116,7 @@ Each value is an `Item`. A normal base and a unique:
 
 "Kaom's Heart": {
   "rarity": "unique",
+  "internalName": "Kaom's Heart",
   "icon": "Art/2DItems/Armours/BodyArmours/Uniques/KaomsHeart.dds",
   "itemClass": null,
   "classLabel": null,
@@ -301,10 +305,18 @@ Every field is present on every entry, but which ones carry a value follows from
   1.0.0.5.3 Grand Spectrum has three (Ruby, Emerald, Sapphire), Guiding Palm
   three (Fire, Cold, Lightning) and Grip of Kulemak five. The icons of every
   variant are in the bundle's `icons`. `null` on a base.
+- **`internalName` is a unique's name in the game's data** (`Words.Text`),
+  where its key is the name the game shows (`Words.Text2`). The two are the
+  same for all but 12 of the 509 uniques on 1.0.0.5.3: renamed ones keep their
+  old name there (The Biting Gale is `Kingsguard`, Molten Tenet
+  `Infernoclasp`), and the three Sekhema's Resolve rings are `Sekhema's Resolve
+  Fire`, `Cold` and `Lightning` (Safrin's Resolve, Eshtera's Path, Zaida's
+  Longevity). It stays when the game renames a unique, so data keyed by it
+  still maps. `null` on a base.
 - **`jewelSockets` are a unique's jewel sockets**: `count`, and `only`, the
   jewel bases they take (`["Ruby"]`), `null` for any jewel that is not unique.
-  Tabula Rasa has `{ count: 6, only: null }`, Sekhema's Resolve Fire (Safrin's
-  Resolve in game) `{ count: 1, only: ["Ruby"] }`. The game shows the count as a
+  Tabula Rasa has `{ count: 6, only: null }`, Safrin's Resolve
+  `{ count: 1, only: ["Ruby"] }`. The game shows the count as a
   hidden property no table holds, so it is a hand list (`UNIQUE_JEWEL_SOCKETS`,
   the same values Path of Building has); `only` comes from the unique's mod,
   "You can only Socket Ruby Jewels in this item". Which jewel goes in which
@@ -313,7 +325,7 @@ Every field is present on every entry, but which ones carry a value follows from
   while it is empty**, in Standard and in the challenge league
   (`UniqueStashLayout.ShowIfEmptyStandard`, `ShowIfEmptyChallengeLeague`): the
   first variant's. On 1.0.0.5.3, 14 of 509 uniques are hidden in Standard and
-  7 in the league (Infernoclasp, The Deepest Tower), and Guiding Palm's Cold
+  7 in the league (Molten Tenet, The Deepest Tower), and Guiding Palm's Cold
   and Lightning variants in both. The data names what the tab does, not why:
   read it as "the stash tab hides the empty slot", not as "no longer drops".
   `null` on a base.
@@ -454,7 +466,8 @@ they join is mapped in
   columns here (`BaseItemType`, `CritChance`, ...) are the PoE2 ones your dat
   extract must select.
 - **Uniques** come from `UniqueStashLayout` (the authoritative unique list),
-  joined with `Words` for the name, `ItemVisualIdentity` for the icon and
+  joined with `Words` for the name (`Text2`, as the game shows it; `Text`,
+  the name in the data, as `internalName`), `ItemVisualIdentity` for the icon and
   `UniqueStashTypes` for the category. .dat has no unique-to-base-type link (the
   base a unique rolls on is decided at drop generation, not stored), so a unique
   carries its stash `category` (the item slot) instead of a concrete base type.

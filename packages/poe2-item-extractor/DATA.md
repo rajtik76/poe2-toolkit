@@ -334,7 +334,7 @@ the data holds is a list of uniques with a name, an art, and a stash slot.
 ```mermaid
 flowchart LR
     layout["UniqueStashLayout"]
-    words["Words<br/>Text = name"]
+    words["Words<br/>Text2 = name, Text = internal name"]
     types["UniqueStashTypes<br/>Id = stash slot"]
     vis["ItemVisualIdentity<br/>DDSFile, AOFile"]
 
@@ -345,7 +345,7 @@ flowchart LR
 
 | `UniqueStashLayout` column | Meaning |
 |---|---|
-| `WordsKey` | row in `Words`; its `Text` is the unique's display name |
+| `WordsKey` | row in `Words`; its `Text2` is the unique's name as the game shows it (the key), its `Text` the name in the data (`internalName`) |
 | `ItemVisualIdentityKey` | row in `ItemVisualIdentity`; the icon, and the key to the flavour text |
 | `UniqueStashTypesKey` | row in `UniqueStashTypes`; the stash slot |
 | `ShowIfEmptyStandard`, `ShowIfEmptyChallengeLeague` | whether the unique stash tab shows the slot while it is empty, in Standard and in the league (`showIfEmpty`) |
@@ -409,7 +409,7 @@ stash flags. The art ids above name the files: `GrandSpectrum_Ruby.dds`,
 **Hidden slots.** `ShowIfEmptyStandard` and `ShowIfEmptyChallengeLeague` say
 whether the stash tab shows a slot while it is empty. On 1.0.0.5.3, 16 rows
 are hidden in Standard and 9 in the league: Forbidden Gaze, The Wailing Wall,
-Merit of Service, Infernoclasp, Wylund's Stake, The Fallen Formation and The
+Merit of Service, Molten Tenet, Wylund's Stake, The Fallen Formation and The
 Deepest Tower in both, and Guiding Palm's Cold and Lightning rows; Belmund's
 Bane, Belmund's Bandolier, Reins of the Lord, Cradle of Blood, Penance, Sable
 Edge and Pale Sovereign's Demand in Standard only. That a hidden slot means a
@@ -419,11 +419,12 @@ named after the columns (`showIfEmpty`).
 ### Jewel sockets
 
 A few uniques have jewel sockets of their own: Tabula Rasa six, the three
-Sekhema's Resolve rings one each. The game shows the count as a hidden property
+Sekhema's Resolve rings (Safrin's Resolve, Eshtera's Path, Zaida's Longevity)
+one each. The game shows the count as a hidden property
 ("Has 6 Jewel Sockets (Hidden)" on poe2db), and no table or item template holds
 it: `UniqueStashLayout` has no such column, no mod of Tabula Rasa gives a count,
 and uniques have no `.it` template. So the count is a hand list in the extractor
-(`UNIQUE_JEWEL_SOCKETS`), keyed by the unique's name, the same values Path of
+(`UNIQUE_JEWEL_SOCKETS`), keyed by the unique's name as the output is, the same values Path of
 Building keeps (`Sockets: J J J J J J`).
 
 What a socket takes is in the data. A ring's mod says it:
@@ -456,6 +457,34 @@ equals a `FlavourText.Id`. Two wrinkles:
 The table also holds ids that no unique uses (`KeybladeText`, quest fragments
 like `AtziriFragment1_1`). 508 of the 509 output uniques have flavour text; the
 exception is "Tabula Rasa".
+
+### The name the game shows
+
+`Words` has two names for a unique. `Text2` is the one the game shows; `Text`
+is older or inner, the same since 0.5.5.4.2 while the game renamed the unique.
+Path of Building names its uniques by `Text2` (its `Export/Scripts/flavourText.lua`:
+"We use Text2 because Words.Text has "The Immortan" instead of "The Road
+Warrior""). The extractor keys a unique by `Text2` and keeps `Text` as
+`internalName`. They differ for 12 of the 509 uniques on 1.0.0.5.3:
+
+| `Text` (`internalName`) | `Text2` (the key) |
+|---|---|
+| The Immortan | The Road Warrior |
+| Kingsguard | The Biting Gale |
+| Husk of Dreams | Reverie |
+| The Dancing Mirage | Vow of Naoma |
+| Horns of Bynden | Horns of Brynden |
+| Aerisvane's Wings | Pledge of Absolution |
+| Brynabas | Byrnabas |
+| Infernoclasp | Molten Tenet |
+| Sekhema's Resolve Fire | Safrin's Resolve |
+| Sekhema's Resolve Cold | Eshtera's Path |
+| Sekhema's Resolve Lightning | Zaida's Longevity |
+| Splinter of Loratta | Splinter of Lorrata |
+
+No unique has an empty `Text2`, and no two share one. A `Words` table decoded
+without the column stops the build (decode it again), and so does a unique
+whose `Text2` is empty, naming its row.
 
 ### Name clashes
 

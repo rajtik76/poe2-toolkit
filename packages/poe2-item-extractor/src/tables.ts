@@ -95,5 +95,5 @@ export const GGPK_COLUMNS: readonly { name: string; columns: readonly string[] }
       'ReloadTime',
     ],
   },
-  { name: 'Words', columns: ['Text'] },
+  { name: 'Words', columns: ['Text', 'Text2'] },
 ];

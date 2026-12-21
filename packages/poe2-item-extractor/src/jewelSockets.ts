@@ -6,7 +6,7 @@
 
 /** The jewel sockets an item has of its own, and the jewels they take. */
 export interface ItemJewelSockets {
-  /** How many: 6 on Tabula Rasa, 1 on Sekhema's Resolve. */
+  /** How many: 6 on Tabula Rasa, 1 on Safrin's Resolve. */
   count: number;
   /**
    * The jewels they take, by base name (`Ruby`), from the unique's "You can only Socket Ruby Jewels in this item";
@@ -21,10 +21,10 @@ export interface ItemJewelSockets {
  */
 export const UNIQUE_JEWEL_SOCKETS: Readonly<Record<string, { count: number; mod?: string }>> = {
   'Tabula Rasa': { count: 6 },
-  // Safrin's Resolve, Eshtera's Path and Zaida's Longevity in game: `Words.Text2`.
-  "Sekhema's Resolve Fire": { count: 1, mod: 'UniqueLoreweaveSekhemasResolveRuby1' },
-  "Sekhema's Resolve Cold": { count: 1, mod: 'UniqueLoreweaveSekhemasResolveSapphire1' },
-  "Sekhema's Resolve Lightning": { count: 1, mod: 'UniqueLoreweaveSekhemasResolveEmerald1' },
+  // The three Sekhema's Resolve rings of the game's data (`Words.Text`): Fire, Cold and Lightning.
+  "Safrin's Resolve": { count: 1, mod: 'UniqueLoreweaveSekhemasResolveRuby1' },
+  "Eshtera's Path": { count: 1, mod: 'UniqueLoreweaveSekhemasResolveSapphire1' },
+  "Zaida's Longevity": { count: 1, mod: 'UniqueLoreweaveSekhemasResolveEmerald1' },
 };
 
 /** "You can only Socket {0} Ruby Jewel in this item": the jewel by its name, lower case. */

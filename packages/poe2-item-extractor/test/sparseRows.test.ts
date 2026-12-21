@@ -39,7 +39,13 @@ const TABLES: Record<string, TableRow[]> = {
     { WordsKey: 3, ItemVisualIdentityKey: 1 },
     { WordsKey: 4, ItemVisualIdentityKey: 2 },
   ],
-  Words: [{ Text: 'Bare Unique' }, { Text: 'Lost Unique' }, { Text: 'Hollow Unique' }, { Text: 'Odd Unique' }, { Text: 'Blank Unique' }],
+  Words: [
+    { Text: 'Bare Unique', Text2: 'Bare Unique' },
+    { Text: 'Lost Unique', Text2: 'Lost Unique' },
+    { Text: 'Hollow Unique', Text2: 'Hollow Unique' },
+    { Text: 'Odd Unique', Text2: 'Odd Unique' },
+    { Text: 'Blank Unique', Text2: 'Blank Unique' },
+  ],
   UniqueStashTypes: [{}],
 };
 
