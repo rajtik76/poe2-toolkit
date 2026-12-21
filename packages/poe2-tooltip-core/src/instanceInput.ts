@@ -7,7 +7,10 @@ import type { StatDescriptions } from '@poe2-toolkit/ggpk/stat-descriptions';
 import { itemBase, socketedAugments, uniqueDefinition, uniqueLines } from '@poe2-toolkit/item-core';
 import type { CoreAugment, CoreBase, ItemInstance, ItemMod, UniqueDefinition, UniqueModLine } from '@poe2-toolkit/item-core';
 
-import type { ItemTooltipInput, TooltipAugment, TooltipItem, TooltipItemMod, TooltipMod, TooltipModRung } from './types.js';
+import { baseSkills } from './itemTooltip.js';
+import type {
+  ItemTooltipInput, TooltipAugment, TooltipItem, TooltipItemGrantedSkill, TooltipItemMod, TooltipMod, TooltipModRung, TooltipSkillGem,
+} from './types.js';
 
 /** What an item's tooltip is built from beside the item: the extractors' data, each by its name or key. */
 export interface ItemInstanceData {
@@ -23,6 +26,8 @@ export interface ItemInstanceData {
   modLadders?: Readonly<Record<string, TooltipModRung>>;
   /** The uniques' definitions an app supplies (item-core's `data.uniques`): a unique's ranges and text lines. */
   uniques?: readonly UniqueDefinition[];
+  /** gem-extractor's gems, by their key: the name, icon and levels of a skill a definition's `skill` line names. */
+  gems?: Readonly<Record<string, TooltipSkillGem>>;
 }
 
 /** The item's mods, each with its line's ranges where the definition gives its own, then the lines' texts. */
@@ -44,7 +49,9 @@ function definedMods(mods: readonly ItemMod[], lines: readonly UniqueModLine[]):
  * rolled (`ItemInstance.implicits`, an implicit without one at its whole range), its explicits, and the augments in its
  * sockets with the slots of theirs that apply to it (item-core's `socketedAugments`). A unique with a definition
  * (`data.uniques`) has its own implicits in place of its base's, each mod with its line's ranges where they are not the
- * mod's own, and its text lines after them (item-core's `uniqueLines` at its `picks`). `null` for a base, a row of it or a unique the
+ * mod's own, and its text lines after them (item-core's `uniqueLines` at its `picks`); the skills its `skill` lines name
+ * are its granted skills (their names and icons from `data.gems`), in place of its base's where it has implicits of its
+ * own, beside them where it keeps its base's. `null` for a base, a row of it or a unique the
  * data does not have, and for a unique whose picks its definition does not offer. Spread it to add what the item does
  * not hold: `{ ...input, itemLevel, advanced: true }`.
  */
@@ -75,6 +82,12 @@ export function itemInstanceInput(data: ItemInstanceData, instance: ItemInstance
       ? (item.implicits ?? []).map((id): TooltipItemMod => (rolled.has(id) ? { id, values: rolled.get(id)! } : id))
       : definedMods(instance.implicits ?? [], lines.implicits);
   const explicits = lines === undefined ? (instance.explicits ?? []) : definedMods(instance.explicits ?? [], lines.explicits);
+  // The skills its definition names: in place of its base's where its implicits replace the base's ("Base Implicits:
+  // false"), else beside them.
+  const named = [...(lines?.implicits ?? []), ...(lines?.explicits ?? [])].flatMap((line): TooltipItemGrantedSkill[] =>
+    line.skill === undefined ? [] : [{ gem: line.skill }],
+  );
+  const skills = named.length === 0 || definition?.implicits !== undefined ? named : [...baseSkills(item), ...named];
   const socketed = socketedAugments(data, instance);
 
   return {
@@ -92,6 +105,8 @@ export function itemInstanceInput(data: ItemInstanceData, instance: ItemInstance
     ...(instance.itemLevel !== undefined && { itemLevel: instance.itemLevel }),
     implicits,
     explicits,
+    ...(skills.length > 0 && { grantedSkills: skills }),
+    ...(data.gems !== undefined && { gems: data.gems }),
     ...(socketed.augments.length > 0 && socketed),
   };
 }

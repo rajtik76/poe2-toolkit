@@ -4,6 +4,32 @@ All notable changes to `@poe2-toolkit/tooltip-core` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- An item's tooltip shows a "Grants Skill" line for each skill its mods grant
+  (#79, mod-extractor's `Mod.grantedSkills`, `TooltipMod.grantedSkills`): Herald
+  of Ash, Cast on Block, over the skill's levels, after the base's skills, each
+  once; one the input's `grantedSkills` names shows as given there, and none
+  for a mod that writes the line itself (a Conqueror's "Grants Skill:
+  Unleash").
+- `ItemTooltipInput.gems` (gem-extractor's `gems`, `TooltipSkillGem`): the
+  name (its `skillName`, the skill's, else the gem's), icon and levels of a
+  skill `grantedSkills` names by `gem` that neither the base nor a mod grants.
+  `itemInstanceInput` turns a definition's `skill` lines (item-core's
+  `UniqueModLine.skill`) into `grantedSkills`: in place of the base's skills
+  where the definition has implicits of its own ("Base Implicits: false"),
+  beside them where it keeps the base's; it passes `ItemInstanceData.gems` on,
+  and `instanceData` picks the gems those lines name.
+- `TooltipGemSkill` and `TooltipSkillGem`; `TooltipGrantedItemSkill` extends
+  `TooltipGemSkill`.
+- `augmentsFromLines(data, item, lines)` (#78): the augments in an item's
+  sockets read back from the "(rune)" lines of its copied text, which names
+  none: every way to fill its sockets whose augments' lines, summed as the
+  tooltip sums them, are those lines, each where item-core's `socketProblem`
+  lets it in, fewest augments first.
+
 ## [0.9.0] - 2026-12-21
 
 ### Changed

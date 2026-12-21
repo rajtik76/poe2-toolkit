@@ -320,6 +320,53 @@ describe('an item tooltip', () => {
     expect(lines(build({ item: shield, grantedSkills: [{ gem: 'SkillGemShieldBlock', level: 3 }] }))).toEqual([['Grants Skill: Level 3 Raise Shield']]);
   });
 
+  it("shows the skills of the item's mods after its base's, over their range, each once, as given where the caller names them", () => {
+    const herald = { gem: 'UniqueSkillGemHeraldOfAsh', name: 'Herald of Ash', icon: 'Art/Herald.dds', maxLevel: 20 };
+    const block = { gem: 'SkillGemCastOnBlock', name: 'Cast on Block', icon: null, maxLevel: 20 };
+    // Most write no line of their own; one with a line keeps it.
+    const mods = {
+      ...MODS,
+      GrantsHerald: mod([], { stats: [], generationType: 'Unique', grantedSkills: [herald] }),
+      GrantsBlock: mod([['base_maximum_life', 5, 5]], { generationType: 'Unique', grantedSkills: [block, herald] }),
+    };
+    const wand = item({ grantedSkills: [{ gem: 'SkillGemChaosbolt', name: 'Chaos Bolt', icon: null, maxLevel: 20 }] });
+    const tooltip = build({ item: wand, mods, implicits: ['GrantsHerald'], explicits: ['GrantsBlock'] });
+
+    expect(lines(tooltip)).toEqual([
+      ['Grants Skill: Level (1-20) Chaos Bolt', ' Grants Skill: Level (1-20) Herald of Ash', 'Grants Skill: Level (1-20) Cast on Block'],
+      ['+5 to maximum Life'],
+    ]);
+    // Its icon, and its gem linked.
+    expect(tooltip.sections[0]![1]!.filter((span) => span.image || span.gem).map(({ image, gem }) => image ?? gem)).toEqual(['Art/Herald.dds', { key: herald.gem }]);
+    // Named by the caller: once, as given.
+    expect(lines(build({ item: wand, mods, implicits: ['GrantsHerald'], grantedSkills: [{ gem: herald.gem, level: 7 }] }))).toEqual([
+      [' Grants Skill: Level 7 Herald of Ash'],
+    ]);
+  });
+
+  it('shows a skill once where its mod writes the line itself', () => {
+    const unleash = { gem: 'SkillGemUnleash', name: 'Unleash', icon: null, maxLevel: 20 };
+    const mods = { ...MODS, Conqueror: mod([], { stats: ['Grants Skill: Unleash'], generationType: 'Suffix', grantedSkills: [unleash] }) };
+
+    expect(lines(build({ item: item(), mods, explicits: ['Conqueror'] }))).toEqual([['Grants Skill: Unleash']]);
+  });
+
+  it("names a skill neither the base nor a mod grants by gem-extractor's gems, over its range", () => {
+    const gems = { SkillGemManaDrain: { name: 'Mana Drain', icon: 'Art/ManaDrain.dds', maxLevel: 20 } };
+    const wand = item({ grantedSkills: [{ gem: 'SkillGemGalvanicField', name: 'Galvanic Field', icon: null, maxLevel: 20 }] });
+
+    expect(lines(build({ item: wand, gems, grantedSkills: [{ gem: 'SkillGemManaDrain' }] }))).toEqual([[' Grants Skill: Level (1-20) Mana Drain']]);
+    // Named by its skill, not its gem, where gem-extractor tells them apart.
+    const requiem = { SkillGemCrossbowRequiem: { name: 'Requiem', skillName: 'Compose Requiem', icon: null, maxLevel: 20 } };
+
+    expect(lines(build({ item: wand, gems: requiem, grantedSkills: [{ gem: 'SkillGemCrossbowRequiem' }] }))).toEqual([['Grants Skill: Level (1-20) Compose Requiem']]);
+    expect(lines(build({ item: wand, gems: { G: { ...requiem.SkillGemCrossbowRequiem, skillName: null } }, grantedSkills: [{ gem: 'G' }] }))).toEqual([
+      ['Grants Skill: Level (1-20) Requiem'],
+    ]);
+    // Own keys only; a gem the data lacks shows nothing without a name.
+    expect(lines(build({ item: wand, gems, grantedSkills: [{ gem: 'constructor' }, { gem: 'SkillGemNone' }] }))).toEqual([]);
+  });
+
   it('shows a mod with no rolls by its own text', () => {
     const textOnly = mod([], { stats: ['Has a strange glow'], generationType: 'Unique' });
 

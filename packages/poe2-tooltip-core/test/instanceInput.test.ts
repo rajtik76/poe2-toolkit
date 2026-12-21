@@ -117,4 +117,35 @@ describe('itemInstanceInput', () => {
     expect(itemInstanceInput({ ...DATA_IN, uniques: [{ unique: 'Crown of Eyes', base: 'Iron Hat', explicits: [] }] }, hat({ rarity: 'unique', unique: 'Crown of Eyes' }))?.implicits).toEqual([]);
     expect(itemInstanceInput(DATA_IN, crown)?.implicits).toEqual(['HatLife', { id: 'HatMana', values: [7] }]);
   });
+
+  it("gives the skills a unique's definition names as its granted skills, with gem-extractor's gems to name them", () => {
+    const uniques: UniqueDefinition[] = [
+      {
+        unique: 'Crown of Eyes',
+        base: 'Iron Hat',
+        implicits: [{ skill: 'SkillGemManaDrain' }],
+        explicits: [{ skill: 'SkillGemGaze', when: { eye: ['open'] } }],
+        choices: [{ id: 'eye', label: 'Eye', options: [{ id: 'shut', label: 'Shut' }, { id: 'open', label: 'Open' }] }],
+      },
+    ];
+    const gems = { SkillGemManaDrain: { name: 'Mana Drain', icon: null, maxLevel: 20 } };
+    const crown = hat({ rarity: 'unique', unique: 'Crown of Eyes' });
+    const input = itemInstanceInput({ ...DATA_IN, uniques, gems }, crown)!;
+
+    // A skill line is no mod and no text.
+    expect(input).toMatchObject({ implicits: [], explicits: [], grantedSkills: [{ gem: 'SkillGemManaDrain' }], gems });
+    expect(buildTooltip(input, DATA).sections.flat().map(text)).toContain('Grants Skill: Level (1-20) Mana Drain');
+    expect(itemInstanceInput({ ...DATA_IN, uniques }, { ...crown, picks: { eye: 'open' } })?.grantedSkills).toEqual([{ gem: 'SkillGemManaDrain' }, { gem: 'SkillGemGaze' }]);
+    // A definition that keeps its base's implicits keeps its base's skills too: the skill lines come beside them.
+    const chaosBolt = { gem: 'SkillGemChaosBolt', name: 'Chaos Bolt', icon: null, maxLevel: 20 };
+    const withSkill = { ...DATA_IN, items: { ...DATA_IN.items, 'Iron Hat': base({ implicits: ['HatLife'], grantedSkills: [chaosBolt] }) } };
+    const keeps: UniqueDefinition[] = [{ unique: 'Crown of Eyes', base: 'Iron Hat', explicits: [{ skill: 'SkillGemManaDrain' }] }];
+
+    expect(itemInstanceInput({ ...withSkill, uniques: keeps }, crown)?.grantedSkills).toEqual([{ gem: 'SkillGemChaosBolt' }, { gem: 'SkillGemManaDrain' }]);
+    // Its own implicits, its own skills alone.
+    expect(itemInstanceInput({ ...withSkill, uniques: [{ ...keeps[0]!, implicits: [] }] }, crown)?.grantedSkills).toEqual([{ gem: 'SkillGemManaDrain' }]);
+    // None named: the base's, as without a definition; no gems in the data, none in the input.
+    expect(itemInstanceInput({ ...DATA_IN, uniques: [{ unique: 'Crown of Eyes', base: 'Iron Hat', explicits: [] }] }, crown)).not.toHaveProperty('grantedSkills');
+    expect(itemInstanceInput(DATA_IN, crown)).not.toHaveProperty('gems');
+  });
 });

@@ -106,6 +106,21 @@ describe('instanceData', () => {
     expect(instanceData({ ...DATA_IN, uniques: [uniques[1]!] }, [crown])).not.toHaveProperty('uniques');
   });
 
+  it("picks the gems the skill lines of the items' uniques name, where the data has gems", () => {
+    const uniques = [
+      { unique: 'Crown of Eyes', base: 'Iron Hat', implicits: [{ skill: 'SkillGemManaDrain' }], explicits: [{ skill: 'SkillGemNone' }, { text: 'Sees all' }] },
+      { unique: 'Elsewhere', base: 'Iron Hat', explicits: [{ skill: 'SkillGemOther' }] },
+    ];
+    const gem = { name: 'Gem', icon: null, maxLevel: 20 };
+    const gems = { SkillGemManaDrain: gem, SkillGemOther: gem };
+    const crown: ItemInstance = { base: 'Iron Hat', rarity: 'unique', unique: 'Crown of Eyes', sockets: [] };
+
+    expect(instanceData({ ...DATA_IN, uniques, gems }, [crown]).gems).toEqual({ SkillGemManaDrain: gem });
+    expect(instanceData({ ...DATA_IN, uniques: [{ unique: 'Crown of Eyes', base: 'Iron Hat', explicits: [] }], gems }, [crown]).gems).toEqual({});
+    expect(instanceData({ ...DATA_IN, gems }, [crown]).gems).toEqual({});
+    expect(instanceData({ ...DATA_IN, uniques }, [crown])).not.toHaveProperty('gems');
+  });
+
   it('takes the ladders where the data has them, and leaves out what it lacks', () => {
     const ladders = { Life1: DATA_IN.mods['Life1']!, Life3: DATA_IN.mods['Life3']! } as NonNullable<ItemInstanceData['modLadders']>;
     const { descriptions, ...rest } = DATA_IN;

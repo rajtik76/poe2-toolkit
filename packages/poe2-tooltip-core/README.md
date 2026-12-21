@@ -330,9 +330,17 @@ sceptre and belts, a separator between the groups:
   one of a base's several (three amulets list many, an item grants one; none
   shows without it), or a unique's skills, which may differ from its base's
   (`{ name: 'Purity of Ice' }`, without an icon where the base has not the
-  skill). The skill's underlined words carry `gem` (`GemLink`: the gem's key
-  and the level given, none over its range), as the game shows the gem's
-  tooltip on them; a skill named alone links none;
+  skill). A skill given by `gem` that the base has not takes its name, icon
+  and levels from a mod of the item that grants it, else from `gems` of the
+  input (gem-extractor's `gems`: Grasp of Undeath's Mana Drain), named by its
+  `skillName` (the skill's name, "Compose Requiem") where it has one, else by
+  the gem's. After them,
+  the skills of the item's mods (mod-extractor's `grantedSkills`: Herald of
+  Ash, Cast on Block), over their levels, each once; one `grantedSkills` names
+  shows as given there, and a mod that writes the skill's line itself (a
+  Conqueror's "Grants Skill: Unleash") shows only its own. The skill's underlined words carry `gem` (`GemLink`:
+  the gem's key and the level given, none over its range), as the game shows
+  the gem's tooltip on them; a skill named alone links none;
 - the implicit mods: the base's own (`item.implicits`) when the input names
   none;
 - the explicit mods;
@@ -473,7 +481,11 @@ here as `data.uniques` too) has its own implicits in place of its base's, each
 mod with its line's `ranges` where they are not the mod's own (the advanced
 view shows them: `+18(15-20)%`), and the definition's `text` lines after its
 mods, at the options it was made with (item-core's `uniqueLines` at its
-`picks`). Its properties come from its mods as a rare's do: Atziri's
+`picks`). Its `skill` lines are the skills it grants, named from `data.gems`
+(gem-extractor's `gems`): a skill no mod of the game's data gives, as Grasp of
+Undeath's Mana Drain. They take the place of its base's skills where it has
+implicits of its own (Path of Building's "Base Implicits: false"), and come
+beside them where it keeps its base's. Its properties come from its mods as a rare's do: Atziri's
 Splendour's "300% increased Armour" on its base's armour. A unique whose
 `picks` its definition no longer offers gives `null`, as one the data lacks.
 
@@ -501,6 +513,50 @@ console.log(tooltip.sections.flat().map((line) => line.map((span) => span.text).
 //   '16% increased Armour, Evasion and Energy Shield' ]
 ```
 
+#### The augments from an item's copied text
+
+The text the game copies of an item (Ctrl+C, Ctrl+Alt+C) names no augment in its
+sockets: it shows them (`Sockets: S S`) and the lines they add, each marked
+`(rune)`, summed. `augmentsFromLines(data, item, lines)` reads them back, as
+Path of Building's `findRuneCombination` does: every way to fill the item's
+sockets whose augments' lines, summed as the tooltip sums them (through
+rune-extractor's `effectStats` and descriptions, the item's slots only), are
+those lines. Each answer is the item's `sockets`, the augments in socket order
+by name and the rest empty: the text keeps no order of the sockets. Fewest
+augments first; one answer where one combination fits, every one where several
+do (two Lesser Runes sum as one), none where none does. Each augment goes where
+item-core's `socketProblem` lets it in (its slots, a unique, a corrupted item,
+its limit). The marker may be kept or taken off; the bonded lines, which the
+game shows for a character who has them, are not to be given. It throws
+without `data.descriptions`.
+
+A candidate is an augment whose own lines, alone in the item, are all of the
+kinds the lines have (their numbers aside), and a combination stops once one of
+its lines adds up past the line given: one where an augment lowers what another
+raises is not found.
+
+```ts
+import { readFileSync } from 'node:fs';
+import { augmentsFromLines } from '@poe2-toolkit/tooltip-core';
+
+const read = (path: string) => JSON.parse(readFileSync(path, 'utf8'));
+
+const data = {
+  items: read('./public/items/items.json'),
+  augments: read('./public/runes/runes.json'),
+  mods: read('./public/mods/mods.json'),
+  descriptions: [read('./public/mods/stat-descriptions.json'), read('./public/runes/stat-descriptions.json')],
+};
+
+// "Sockets: S S" and its one rune line, from the copied text of a body armour.
+const found = augmentsFromLines(data, { base: 'Garment', rarity: 'rare', sockets: [null, null] }, [
+  '36% increased Armour, Evasion and Energy Shield (rune)',
+]);
+
+console.log(found);
+// [ [ 'Greater Iron Rune', 'Greater Iron Rune' ], [ 'Iron Rune', 'Perfect Iron Rune' ] ]
+```
+
 #### The data some items need
 
 `instanceData(data, items)` picks out of the extractors' data what the items'
@@ -513,10 +569,11 @@ test keeps it so). It picks:
 |---|---|---|
 | `items` (item-extractor) | each item's `base` and its `unique` | `TooltipItem`: `rarity`, `classLabel`, `classLabelMarkup`, `req`, `armour`, `weapon`, `spirit`, `dropLevel`, `flavourText`, `implicits`, `tags`, `flask`, `grantedSkills`; item-core's `CoreBase`: `itemClass`, `classFlags`, `maxSockets`, `maxQuality`, `socketCap`, `qualityCap`, `width`, `height`; the paper doll's `DollItem`: `inventoryType`, `icon` |
 | `augments` (rune-extractor) | the augments in their sockets | `TooltipAugment` (all its fields); item-core's `CoreAugment`: `slotClasses`, `slotFlags`, `limit`, `socketBound`, `canSocketIn...`; the paper doll's `socketArtShown` |
-| `mods` (mod-extractor) | the base's `implicits`, the item's `implicits` and `explicits` | `TooltipMod`: `name`, `generationType`, `level`, `stats`, `statsMarkup`, `rolls`, `domain`, `group`, `tier`, `spawnWeights` |
+| `mods` (mod-extractor) | the base's `implicits`, the item's `implicits` and `explicits` | `TooltipMod`: `name`, `generationType`, `level`, `stats`, `statsMarkup`, `rolls`, `domain`, `group`, `tier`, `spawnWeights`, `grantedSkills` |
 | `modLadders` (mod-extractor's `ladders`, else its `mods`) | every mod of those mods' `group`s | `domain`, `generationType`, `group`, `level`, `tier`, `spawnWeights`: the advanced view's tier |
 | `descriptions` (mod-extractor's and rune-extractor's) | the blocks of the mods' roll stats and the augments' `effectStats` and `bondedStats` | one description set, as `pickStatDescriptions` gives it |
 | `uniques` (an app's, item-core's `UniqueDefinition`) | each item's `unique` | the whole definition: its lines' `rolls` and `text`, its choices |
+| `gems` (gem-extractor) | the gems the `skill` lines of those definitions name | `TooltipSkillGem`: `name`, `icon`, `maxLevel` |
 
 A key the data lacks is left out. An app that picks the records itself (on a
 server in another language) picks these, and can test its pick against

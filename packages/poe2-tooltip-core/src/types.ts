@@ -354,10 +354,17 @@ export interface ItemTooltipInput {
   /**
    * The skills the item grants, one "Grants Skill" line each, in place of its base's (`item.grantedSkills`). Without it,
    * the base's skills of its implicits show (Raise Shield), and its one inherent skill over its level range; a base that
-   * lists several inherent ones (Lament Amulet) grants one of them and shows none of those. Give it for an item's own level of a skill ("Level 5 Skeletal Warrior Minion"), which no table holds,
-   * for one of a base's several, and for a unique's skills, which may differ from its base's.
+   * lists several inherent ones (Lament Amulet) grants one of them and shows none of those. Give it for an item's own
+   * level of a skill ("Level 5 Skeletal Warrior Minion"), which no table holds, for one of a base's several, and for a
+   * unique's skills, which may differ from its base's. The skills of the item's mods (`TooltipMod.grantedSkills`) show
+   * after these either way, over their level range; one named here shows as given here.
    */
   grantedSkills?: readonly TooltipItemGrantedSkill[];
+  /**
+   * gem-extractor's `gems`, by its key: the name, icon and levels of a skill `grantedSkills` names that neither the base
+   * nor a mod of the item grants (a unique's own, from its definition).
+   */
+  gems?: Readonly<Record<string, TooltipSkillGem>>;
   /**
    * The game's advanced view, shown while Alt is held: the class line with the item level ("Wand: Item Level 78"), each
    * mod on its own as `value(min-max)` ("50(45-54)% increased Spell Damage"), the prefixes, then the suffixes, each group
@@ -449,8 +456,9 @@ export interface TooltipFlask {
 }
 
 /**
- * A skill an item grants. `gem` names one of its base's skills (gem-extractor's key), whose name, icon and levels it
- * takes; without it, or for a skill the base has not, `name` is shown, without an icon.
+ * A skill an item grants. `gem` names a skill gem (gem-extractor's key) and takes its name, icon and levels from the
+ * base's skill of that gem, else a mod's of the item, else `ItemTooltipInput.gems`; without it, or for a gem none of
+ * those has, `name` is shown, without an icon.
  */
 export interface TooltipItemGrantedSkill {
   gem?: string;
@@ -471,12 +479,29 @@ export interface TooltipModRung {
   spawnWeights: readonly { tag: string; weight: number }[];
 }
 
-/** A skill a base grants: item-extractor's `ItemGrantedSkill`. */
-export interface TooltipGrantedItemSkill {
-  gem: string;
+/** A skill gem, as an item that grants its skill names it: gem-extractor's `Gem` fits. */
+export interface TooltipSkillGem {
+  /** The gem's name: what the "Grants Skill" line shows where `skillName` is missing or `null`. */
   name: string;
+  /**
+   * The name of its skill (gem-extractor's `skillName`, `ActiveSkills.DisplayedName`): what the "Grants Skill" line
+   * shows, "Skeletal Warrior Minion" for the gem "Skeletal Warrior".
+   */
+  skillName?: string | null;
+  /** Its icon, drawn before the name; `null` for none. */
   icon: string | null;
+  /** Its highest level: the line shows the range, "Level (1-20)". */
   maxLevel: number;
+}
+
+/** A skill an item's base or one of its mods grants: ggpk's `GemSkill`, as item-extractor and mod-extractor give it. */
+export interface TooltipGemSkill extends TooltipSkillGem {
+  /** The skill's gem, by gem-extractor's key: what its "Grants Skill" line links to. */
+  gem: string;
+}
+
+/** A skill a base grants: item-extractor's `ItemGrantedSkill`. */
+export interface TooltipGrantedItemSkill extends TooltipGemSkill {
   /** `implicit` for a skill of the base's implicit display mod (Raise Shield), named without a level; `inherent` when unset. */
   source?: 'inherent' | 'implicit';
   offHandOnly?: boolean;
@@ -502,6 +527,8 @@ export interface TooltipMod {
   group?: string | null;
   tier?: number | null;
   spawnWeights?: { tag: string; weight: number }[];
+  /** The skills it grants (mod-extractor's `grantedSkills`): a "Grants Skill" line each, as a base's skill has. */
+  grantedSkills?: readonly TooltipGemSkill[];
 }
 
 /** The socket an augment is shown in: the slots of the item it is in. */
