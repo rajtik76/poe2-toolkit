@@ -214,7 +214,9 @@ the augments; the search sheet all of them.
      flags, a unique, jewellery, its limit); the tooltip shows them as
      `socketedAugments` gives them. Cadigan's Epiphany in gloves destroys
      their sockets to make a jewel socket, as `socket` does it
-     (`socketsDestroyedBy`, a chip takes it out again); each jewel socket
+     (`socketsDestroyedBy`, a chip takes it out again); a Bejewelled base
+     (Twilight Longsword) comes with a jewel socket beside its one augment
+     socket (item-extractor's `jewelSockets`); each jewel socket
      takes a rare jewel of a base `jewelProblem` lets in. Under the tooltip of an item with sockets, the
      "(rune)" lines of its copied text (Ctrl+C), which names no augment, are read back by tooltip-core's
      `augmentsFromLines`: every way to fill its sockets that makes them, each a chip that puts those

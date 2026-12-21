@@ -179,6 +179,11 @@ describe('making an item', () => {
       ],
     });
     expect(itemInstanceOf(data, pickOf({ item: 'Heavy Belt' }))?.sockets).toEqual([]);
+    // A Bejewelled base: its jewel socket beside its one augment socket, both empty.
+    const bejewelled = { ...data, items: { ...data.items, Twilight: { ...data.items['Withered Wand']!, maxSockets: 1, socketCap: 1, jewelSockets: 1 } } };
+    const twilight = itemInstanceOf(bejewelled, pickOf({ item: 'Twilight', rarity: 'rare' }), runesJson());
+
+    expect([twilight?.sockets, twilight?.jewels]).toEqual([[null], [null]]);
     expect([itemInstanceOf(data, pickOf({ item: "Meginord's Girdle" })), itemInstanceOf(data, pickOf({ item: 'Gone' })), itemInstanceOf(data, NO_ITEM)]).toEqual([null, null, null]);
   });
 
