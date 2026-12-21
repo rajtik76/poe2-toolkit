@@ -49,7 +49,15 @@ function resolve(data: PaperdollCoreData, item: ItemInstance): Resolved | null {
 
   // The art an option of the unique's definition picks (Grand Spectrum's Emerald), else its own.
   const definition = unique === undefined ? undefined : uniqueDefinition(data, item.unique!);
-  const variant = definition === undefined ? null : uniqueVariant(definition, item.picks);
+  let variant: number | null = null;
+
+  try {
+    variant = definition === undefined ? null : uniqueVariant(definition, item.picks);
+  } catch {
+    // Picks its definition no longer offers: no item the scene can draw, its slot says so (`unknown`).
+    return null;
+  }
+
   const image = variant === null ? (unique ?? base).icon : (unique!.variants?.[variant]?.icon ?? unique!.icon);
 
   return { base, image };

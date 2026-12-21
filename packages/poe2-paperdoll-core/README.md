@@ -119,7 +119,8 @@ beside a two-handed weapon (`OffHandRule`, below).
   art has none (the third ring's), else `null`.
   **`locked`** is the art over a charm slot the belt does not open, and
   **`problem`** says why an item given for the slot is not drawn: `unknown`
-  (no such base or unique), `slot` (the slot does not take it), `blocked` (an
+  (no such base or unique, or a unique whose `picks` its definition no longer
+  offers), `slot` (the slot does not take it), `blocked` (an
   off hand beside a two-handed weapon, below), `locked`.
   **`ghost`** is the main hand's two-handed weapon in its empty off hand slot,
   as the game draws it there (dimmed: the view's to draw), without sockets;

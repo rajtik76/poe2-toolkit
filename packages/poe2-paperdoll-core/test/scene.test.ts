@@ -142,6 +142,10 @@ describe('buildScene', () => {
     const crown = (eye: string) => slotOf(buildScene(defined, { Helm1: item('Iron Hat', [], { rarity: 'unique', unique: 'Crown of Eyes', picks: { eye } }) }).slots, 'Helm1').item!.image;
 
     expect([crown('open'), crown('shut'), crown('odd')]).toEqual(['CrownOpen.dds', 'Crown.dds', 'Crown.dds']);
+    // Picks its definition no longer offers: not drawn, its slot says so.
+    const stale = slotOf(buildScene(defined, { Helm1: item('Iron Hat', [], { rarity: 'unique', unique: 'Crown of Eyes', picks: { eye: 'gone' } }) }).slots, 'Helm1');
+
+    expect([stale.item, stale.problem]).toEqual([null, 'unknown']);
     // A unique entry without variants: its own art.
     expect(slotOf(buildScene({ ...defined, items: DATA.items }, { Helm1: item('Iron Hat', [], { rarity: 'unique', unique: 'Crown of Eyes', picks: { eye: 'open' } }) }).slots, 'Helm1').item!.image).toBe('Crown.dds');
   });
