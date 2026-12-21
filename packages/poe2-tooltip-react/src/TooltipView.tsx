@@ -103,7 +103,6 @@ export function TooltipView({ tooltip, data, artUrl, children, className, pin, g
       onClick={(event) => event.stopPropagation()}
       style={{
         ...ROOT,
-        ...(tooltip.banner ? BANNER_WIDTH : {}),
         ...(tooltip.background ? { ...BACKGROUND, backgroundImage: `url("${artUrl(tooltip.background)}")` } : {}),
       }}
     >
@@ -664,9 +663,11 @@ const TEXT: CSSProperties = {
   fontVariantLigatures: 'no-common-ligatures',
 };
 
+/** As wide as its text up to `--poe2-tooltip-max-width`; its lines wrap after (a jewel's line on how it is used, as the game wraps it). */
 const ROOT: CSSProperties = {
   ...TEXT,
   position: 'relative',
+  maxWidth: 'var(--poe2-tooltip-max-width, 32em)',
   background: 'var(--poe2-tooltip-background, rgba(0, 0, 0, 0.85))',
 };
 
@@ -899,9 +900,6 @@ const EDGE_LEFT: CSSProperties = { ...EDGE, left: '-1.6em', top: 0 };
 
 /** A mod's tier: level with the line. */
 const EDGE_RIGHT: CSSProperties = { ...EDGE, right: '-1.6em', top: '50%', transform: 'translateY(-50%)' };
-
-/** A tooltip with a one-image header (a gem's) is as wide as its text up to this; its lines wrap after. */
-const BANNER_WIDTH: CSSProperties = { maxWidth: 'var(--poe2-tooltip-max-width, 32em)' };
 
 /** The art behind a gem's tooltip, from its top right corner, as the game and Path of Building draw it. */
 const BACKGROUND: CSSProperties = {

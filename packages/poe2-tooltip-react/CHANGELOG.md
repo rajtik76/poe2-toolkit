@@ -4,6 +4,15 @@ All notable changes to `@poe2-toolkit/tooltip-react` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- Every tooltip is as wide as its text up to `--poe2-tooltip-max-width`
+  (`32em`), its lines wrapping after, not only a gem's: a jewel's line on how
+  it is used ("Place into an allocated Jewel Socket...") wraps as the game
+  wraps it, where it drew the tooltip some 700px wide.
+
 ## [0.6.0] - 2026-12-17
 
 ### Added

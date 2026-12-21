@@ -232,7 +232,7 @@ from its own stylesheet, without a prop:
 | `--poe2-tooltip-popup-background` | `#000`: a popup covers the tooltip's own text, and a nested one another popup's, so it is opaque |
 | `--poe2-tooltip-pin-size` | `24px`, the pin button |
 | `--poe2-tooltip-title-size` | `1.2em`; set it per `[data-frame]` to size a notable's title as the game does |
-| `--poe2-tooltip-max-width` | `32em`, the widest a tooltip with a one-image header (a gem's) gets before its lines wrap |
+| `--poe2-tooltip-max-width` | `32em`, the widest a tooltip gets before its lines wrap: a gem's, an item's (a jewel's line on how it is used wraps, as in the game) |
 | `--poe2-tooltip-background-size` | `80% auto`, the art behind a gem's tooltip, from its top right corner |
 | `--poe2-tooltip-separator-height` | `13px`, the separator art between sections |
 | `--poe2-tooltip-icon-size` | `3em`, a gem's icon by its title |
