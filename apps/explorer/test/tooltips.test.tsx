@@ -6,7 +6,7 @@ import { App } from '../src/App';
 import type { Fetchers } from '../src/data/fetchers';
 import { loadGemSource } from '../src/data/gemBundle';
 import { gemTooltipArtUrl, gemTooltipInput } from '../src/data/gemTooltip';
-import { itemTooltipArtUrl, loadItemSource } from '../src/data/itemBundle';
+import { itemTooltipArtUrl, loadItemSource, skillIcons } from '../src/data/itemBundle';
 import { loadRuneSource } from '../src/data/runeBundle';
 import { SAMPLE_SKILLS, samplePanelSkills } from '../src/data/sampleBuild';
 import { loadTooltipSource, tooltipArtUrl } from '../src/data/tooltipBundle';
@@ -340,15 +340,29 @@ describe('item tooltips', () => {
     expect(() => tooltipStages(pickOf('Odd'), tree(), tooltipsJson(), null, null, gone)).toThrow('no mod "Gone"');
   });
 
-  it("serves the icons of the skills an item grants from the items' icons, the rest from the tooltip data's", async () => {
+  it("serves the icons of the skills an item grants from the icons of the bundle that packs them, the rest from the tooltip data's", async () => {
     const items = await loadItemSource('/d', fetchers(itemFiles()));
     const shield = tooltipStages(pickOf('Crest Shield'), tree(), tooltipsJson(), null, null, items)!;
-    const artUrl = itemTooltipArtUrl('/d/items', '/d/tooltips', ['Art/2DArt/SkillIcons/Block.dds', null]);
+    const artUrl = itemTooltipArtUrl('/d/tooltips', [{ base: '/d/items', icons: ['Art/2DArt/SkillIcons/Block.dds', null] }, { base: '/d/mods', icons: ['Art/Herald.dds'] }]);
 
     expect(linesOf(shield)).toEqual([['Shield', 'Block chance: 25%', 'Armour: 30'], [' Grants Skill: Raise Shield']]);
     expect(shield.used.art).toContain('Art/2DArt/SkillIcons/Block.dds');
     expect(artUrl('Art/2DArt/SkillIcons/Block.dds')).toBe('/d/items/icons/Art/2DArt/SkillIcons/Block.png');
+    // A mod's skill from mod-extractor's icons.
+    expect(artUrl('Art/Herald.dds')).toBe('/d/mods/icons/Art/Herald.png');
     expect(artUrl('Art/ItemsSeparatorWhite')).toBe(`/d/tooltips/icons/${'Art/ItemsSeparatorWhite'}.png`);
+  });
+
+  it("lists the icons of the skills an item's mods grant and of the gems its granted skills name", () => {
+    const skill = (gem: string, icon: string | null) => ({ gem, name: gem, icon, maxLevel: 20 });
+    const mod = (grantedSkills?: ReturnType<typeof skill>[]) => ({ name: null, generationType: 'Unique', level: 1, stats: [], rolls: [], ...(grantedSkills && { grantedSkills }) });
+    const mods = { Herald: mod([skill('Herald', 'Art/Herald.dds')]), Husk: mod([skill('Husk', null)]), Plain: mod() };
+    const gems = { ManaDrain: { name: 'Mana Drain', icon: 'Art/Drain.dds', maxLevel: 20 } };
+
+    expect(
+      skillIcons({ mods, implicits: ['Herald', 'Gone'], explicits: [{ id: 'Husk' }, 'Plain', { text: 'Sees all' }], grantedSkills: [{ gem: 'ManaDrain' }, { gem: 'None' }, { name: 'Named' }], gems }),
+    ).toEqual({ mods: ['Art/Herald.dds', null], gems: ['Art/Drain.dds'] });
+    expect(skillIcons({ mods })).toEqual({ mods: [], gems: [] });
   });
 
   it('writes the calls for an item, with its options', () => {

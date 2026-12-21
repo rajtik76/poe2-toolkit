@@ -197,6 +197,10 @@ function ItemsSheet({ base, fetchers }: { base: string; fetchers: Fetchers }) {
 /** The paper doll sheet: the panel, the items and the mods, the augments, and the tooltip data their tooltips are drawn with. */
 function PaperdollSheet({ base, fetchers }: { base: string; fetchers: Fetchers }) {
   const paperdoll = usePaperdoll(base, fetchers);
+  // The gems, which name a skill a unique's definition gives: loaded once an item of the example has one.
+  const [wantGems, setWantGems] = useState(false);
+  const gems = useGems(`${base}/gems`, fetchers, wantGems);
+  const onWantGems = useCallback(() => setWantGems(true), []);
   const items = useItems(base, fetchers);
   const runes = useRunes(`${base}/runes`, fetchers);
   const tooltips = useTooltips(`${base}/tooltips`, fetchers);
@@ -214,6 +218,8 @@ function PaperdollSheet({ base, fetchers }: { base: string; fetchers: Fetchers }
           items={items.source}
           runes={runes.source}
           tooltips={tooltips.source}
+          gems={gems.source}
+          onWantGems={onWantGems}
           base={base}
           initialPick={initialPick}
           onPick={keepPick}

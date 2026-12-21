@@ -38,6 +38,11 @@ function socketsCode(pick: ItemsPick & { item: string }, name: string) {
       `const made = assembleItem({ items, augments: runes, mods }, { ${parts.join(', ')} });`,
       'const { augments, augmentSlots } = socketedAugments({ items, augments: runes }, made);',
       '',
+      '// Back from its copied text (Ctrl+C), which names no augment: every way to fill its sockets that makes its "(rune)"',
+      '// lines, as tooltip-core sums them; [made.sockets emptied] for none given',
+      "const copied: string[] = []; // its copied text's lines that end in \"(rune)\"",
+      'const ways = augmentsFromLines({ items, augments: runes, mods, descriptions: [descriptions, runeDescriptions] }, made, copied);',
+      '',
     ].join('\n'),
     input: ', augments, augmentSlots',
     // The augments' lines, summed with the item's mods, are written by their own description file too.
@@ -60,9 +65,9 @@ export function itemCode(pick: ItemsPick & { item: string }, patch: string): str
   return `import { createCdnSource, exportTables } from '@poe2-toolkit/ggpk';
 import { extractItems, GGPK_COLUMNS as ITEM_COLUMNS } from '@poe2-toolkit/item-extractor';
 import { extractMods, GGPK_COLUMNS as MOD_COLUMNS } from '@poe2-toolkit/mod-extractor';
-import { addableMods, gameTier, spawnWeight } from '@poe2-toolkit/mod-extractor/rolls';${row.imports}${sockets.imports}
+import { addableMods, essenceSources, gameTier, spawnWeight } from '@poe2-toolkit/mod-extractor/rolls';${row.imports}${sockets.imports}
 import { extractTooltips, GGPK_COLUMNS as TOOLTIP_COLUMNS } from '@poe2-toolkit/tooltip-extractor';
-import { buildTooltip } from '@poe2-toolkit/tooltip-core';
+import { ${sockets.imports === '' ? '' : 'augmentsFromLines, '}buildTooltip } from '@poe2-toolkit/tooltip-core';
 
 ${sourceSetup(patch, `[...ITEM_COLUMNS, ...MOD_COLUMNS${sockets.columns}, ...TOOLTIP_COLUMNS]`)}
 
@@ -77,7 +82,8 @@ const showIfEmpty = item.showIfEmpty; // whether the unique stash tab shows its 
 const internalName = item.internalName; // a unique's name in the game's data, which stays when the game renames it; null on a base
 
 // The mods that can still go on it, by the game's rules, each with its tier and the weight it rolls with
-const options = addableMods(item, mods, [${pick.mods.map(({ id }) => JSON.stringify(id)).join(', ')}], { rarity: '${pick.rarity === 'normal' ? 'rare' : pick.rarity}', itemLevel: ${pick.itemLevel} });
+// sources: the ways mods go on items their spawn weights keep them off; an essence's here, an app adds its own
+const options = addableMods(item, mods, [${pick.mods.map(({ id }) => JSON.stringify(id)).join(', ')}], { rarity: '${pick.rarity === 'normal' ? 'rare' : pick.rarity}', itemLevel: ${pick.itemLevel}, sources: essenceSources(mods) });
 const offered = options.map((id) => ({ id, tier: gameTier(item, ladders, id), weight: spawnWeight(item, mods[id]!) }));
 ${sockets.make}
 // Core: the tooltip as data; advanced: pin.frozen in a component switches to the Alt view while Alt is held
@@ -99,8 +105,18 @@ export function uniqueCode(pick: ItemsPick & { item: string }, definition: Uniqu
     jewel === null ? [] : [`made = socketJewel(data, made, ${at}, { base: ${JSON.stringify(jewel)}, rarity: 'rare', sockets: [] });`],
   );
   const options = `${pick.advanced ? ', advanced: true' : ''}${pick.quality > 0 ? `, quality: ${pick.quality}` : ''}`;
+  // A skill line names a gem: gem-extractor's gems name it in the tooltip.
+  const skills = [...(definition.implicits ?? []), ...definition.explicits].some((line) => line.skill !== undefined);
+  const gems = skills
+    ? {
+        imports: "\nimport { extractGems, GGPK_COLUMNS as GEM_COLUMNS } from '@poe2-toolkit/gem-extractor';",
+        columns: ', ...GEM_COLUMNS',
+        extract: '\nconst { data: gemData } = await extractGems(source); // the skill gems its skill lines name',
+        data: ', gems: gemData.gems',
+      }
+    : { imports: '', columns: '', extract: '', data: '' };
 
-  return `import { createCdnSource, exportTables } from '@poe2-toolkit/ggpk';
+  return `import { createCdnSource, exportTables } from '@poe2-toolkit/ggpk';${gems.imports}
 import { checkUniqueDefinitions, newUnique, socket, socketJewel, withQuality } from '@poe2-toolkit/item-core';
 import type { UniqueDefinition } from '@poe2-toolkit/item-core';
 import { extractItems, GGPK_COLUMNS as ITEM_COLUMNS } from '@poe2-toolkit/item-extractor';
@@ -109,18 +125,18 @@ import { extractRunes, GGPK_COLUMNS as RUNE_COLUMNS } from '@poe2-toolkit/rune-e
 import { buildTooltip, itemInstanceInput } from '@poe2-toolkit/tooltip-core';
 import { extractTooltips, GGPK_COLUMNS as TOOLTIP_COLUMNS } from '@poe2-toolkit/tooltip-extractor';
 
-${sourceSetup(patch, '[...ITEM_COLUMNS, ...MOD_COLUMNS, ...RUNE_COLUMNS, ...TOOLTIP_COLUMNS]')}
+${sourceSetup(patch, `[...ITEM_COLUMNS, ...MOD_COLUMNS, ...RUNE_COLUMNS, ...TOOLTIP_COLUMNS${gems.columns}]`)}
 
 // Extractors: the items, the mods, the augments, the tooltip data
 const { data: items } = await extractItems(source);
 const { data: mods, descriptions, ladders } = await extractMods(source);
 const { data: runes, descriptions: runeDescriptions } = await extractRunes(source);
-const { data: tooltipData } = await extractTooltips(source);
+const { data: tooltipData } = await extractTooltips(source);${gems.extract}
 
 // The game's data has no unique's base, mods or sockets: the app defines it (here from Path of Building), under the key
 // item-extractor's uniqueList gives
 const definition: UniqueDefinition = ${JSON.stringify(definition, null, 2)};
-const data = { items, augments: runes, mods, uniques: [definition] };
+const data = { items, augments: runes, mods, uniques: [definition]${gems.data} };
 
 console.log(checkUniqueDefinitions(data)); // []: it fits the data
 
@@ -128,7 +144,7 @@ console.log(checkUniqueDefinitions(data)); // []: it fits the data
 let made = withQuality(data, newUnique(data, ${name}${picks}), ${pick.quality});
 ${[...puts, ...jewels].join('\n')}
 
-// Core: its tooltip, its properties computed from its mods; its definition's ranges and text lines
+// Core: its tooltip, its properties computed from its mods; its definition's ranges, text lines and skills
 const input = itemInstanceInput({ ...data, descriptions: [descriptions, runeDescriptions] }, made)!;
 const tooltip = buildTooltip({ ...input, modLadders: ladders, itemLevel: ${pick.itemLevel}${options} }, tooltipData); // Tooltip
 `;

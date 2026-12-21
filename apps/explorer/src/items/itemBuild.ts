@@ -3,10 +3,12 @@ import { assembleItem, checkUniqueDefinitions, itemBase, ItemPartsError, jewelPr
 import type { ItemInstance, ItemParts, ItemProblem, UniqueDefinition } from '@poe2-toolkit/item-core';
 import type { Item, ItemBaseVariant } from '@poe2-toolkit/item-extractor';
 import type { Mod } from '@poe2-toolkit/mod-extractor';
-import { addableMods, gameTier } from '@poe2-toolkit/mod-extractor/rolls';
+import { addableMods, canRoll, essenceSources, gameTier, sourceFits } from '@poe2-toolkit/mod-extractor/rolls';
+import type { ModSource } from '@poe2-toolkit/mod-extractor/rolls';
 import type { RuneData } from '@poe2-toolkit/rune-extractor';
 import { instanceData, itemInstanceInput } from '@poe2-toolkit/tooltip-core';
 import type { TooltipInput } from '@poe2-toolkit/tooltip-core';
+import type { GemSource } from '../data/gemBundle';
 import type { ItemSource } from '../data/itemBundle';
 import type { RuneSource } from '../data/runeBundle';
 import { SAMPLE_UNIQUES } from '../data/sampleUniques';
@@ -140,7 +142,7 @@ export function itemAssembly(source: ItemSource, pick: ItemsPick, runes: RuneDat
     return null;
   }
 
-  const data = { items: source.items, augments: runes ?? {}, mods: source.mods, uniques: definition === null ? [] : [definition] };
+  const data = { items: source.items, augments: runes ?? {}, mods: source.mods, uniques: definition === null ? [] : [definition], modSources: modSources(source) };
 
   try {
     return { item: assembleItem(data, partsOf({ ...pick, item: pick.item! }, definition !== null, runes !== null)), problems: [] };
@@ -179,10 +181,10 @@ export function knownMods(source: ItemSource, mods: readonly PickedMod[]): Picke
  * `itemInstanceInput` makes it (a unique or what takes no mods, its entry alone; a pick that makes no item the game can
  * have, its base as it drops), with only the mods it names and has
  * and the description blocks their stats need (picked with ggpk's `pickStatDescriptions`, so the panel shows them, not
- * the whole files), the item level, the advanced view and the ladders it counts tiers over. Null for a name the data
- * lacks.
+ * the whole files), the item level, the advanced view and the ladders it counts tiers over; with the gems loaded, those
+ * a unique's definition names as skills it grants. Null for a name the data lacks.
  */
-export function itemInput(source: ItemSource, pick: ItemsPick, runes: RuneSource | null = null): ItemInput | null {
+export function itemInput(source: ItemSource, pick: ItemsPick, runes: RuneSource | null = null, gems: GemSource | null = null): ItemInput | null {
   const item = pick.item !== null && Object.hasOwn(source.items, pick.item) ? source.items[pick.item]! : null;
 
   if (item === null) {
@@ -211,6 +213,8 @@ export function itemInput(source: ItemSource, pick: ItemsPick, runes: RuneSource
               mods: source.mods,
               descriptions: runes === null ? source.descriptions : [source.descriptions, runes.descriptions],
               uniques: fittingUniques(source),
+              // What names a skill a unique's definition gives (Grasp of Undeath's Mana Drain), once the gems load.
+              ...(gems !== null && { gems: gems.gems }),
             },
             [instance],
           ),
@@ -218,6 +222,28 @@ export function itemInput(source: ItemSource, pick: ItemsPick, runes: RuneSource
         )!;
 
   return { ...made, modLadders: source.ladders, itemLevel: pick.itemLevel, ...(pick.advanced && { advanced: true }) };
+}
+
+/** The sources of each mod data, made once. */
+const SOURCES = new WeakMap<object, ModSource[]>();
+
+/**
+ * The ways mods go on items their spawn weights keep them off that the explorer gives item-core and the mod rules:
+ * the essences' (mod-extractor's `essenceSources`, from the game's data). An app adds its own (#12: Runeforged gloves'
+ * `HandWraps*` affixes, mods seen on trade); the explorer has none of its own.
+ */
+export function modSources(source: ItemSource): ModSource[] {
+  const known = SOURCES.get(source.mods);
+
+  if (known !== undefined) {
+    return known;
+  }
+
+  const sources = essenceSources(source.mods);
+
+  SOURCES.set(source.mods, sources);
+
+  return sources;
 }
 
 /** A mod as an option to put on the item: its key and what the option reads, its tier as the game counts it first. */
@@ -239,16 +265,20 @@ export function modOptions(source: ItemSource, item: Item, pick: ItemsPick, type
   // The row of the base's name picked: its tags are what the mods roll on.
   const base = shownBase(source, item, pick);
 
-  return addableMods(base, source.mods, ids, { rarity: pick.rarity, itemLevel: pick.itemLevel })
+  const sources = modSources(source);
+
+  return addableMods(base, source.mods, ids, { rarity: pick.rarity, itemLevel: pick.itemLevel, sources })
     .filter((id) => source.mods[id]!.generationType === type)
     .map((id) => {
       const mod = source.mods[id]!;
       const tier = gameTier(base, source.ladders, id);
+      // A mod that does not roll here goes on by a source: named after its lines.
+      const by = canRoll(base, mod) ? undefined : sources.find((each) => each.mod === id && sourceFits(base, each))!.source;
 
-      return { id, mod, tier, group: mod.group ?? '', rank: tier ?? Infinity };
+      return { id, mod, tier, by, group: mod.group ?? '', rank: tier ?? Infinity };
     })
     .sort((a, b) => a.group.localeCompare(b.group) || a.rank - b.rank)
-    .map(({ id, mod, tier }) => ({ id, label: `${tier === null ? '' : `T${tier} · `}${mod.stats.join(' / ')}` }));
+    .map(({ id, mod, tier, by }) => ({ id, label: `${tier === null ? '' : `T${tier} · `}${mod.stats.join(' / ')}${by === undefined ? '' : ` · ${by}`}` }));
 }
 
 /** The mod with each roll at the top of its range: what a mod picked by hand starts at. */
@@ -262,7 +292,7 @@ export function topMod(id: string, mod: Mod): PickedMod {
  * item level drops the mods above it, a normal item none.
  */
 export function fittingMods(source: ItemSource, pick: ItemsPick): PickedMod[] {
-  const data = { items: source.items, augments: {}, mods: source.mods };
+  const data = { items: source.items, augments: {}, mods: source.mods, modSources: modSources(source) };
   const fits = (explicits: readonly PickedMod[]): boolean => {
     try {
       assembleItem(data, { base: pick.item!, ...(pick.baseVariant !== null && { baseVariant: pick.baseVariant }), rarity: pick.rarity, itemLevel: pick.itemLevel, explicits });

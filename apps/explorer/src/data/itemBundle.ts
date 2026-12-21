@@ -1,6 +1,7 @@
 import type { StatDescriptions } from '@poe2-toolkit/ggpk/stat-descriptions';
 import type { ItemData } from '@poe2-toolkit/item-extractor';
 import type { ModData, ModLadders } from '@poe2-toolkit/mod-extractor';
+import type { ItemTooltipInput } from '@poe2-toolkit/tooltip-core';
 import { isRecord } from './fetchers';
 import type { Fetchers } from './fetchers';
 import { tooltipArtUrl } from './tooltipBundle';
@@ -58,14 +59,36 @@ export async function loadItemSource(base: string, fetchers: Fetchers): Promise<
   };
 }
 
-/**
- * Where an item tooltip's images are served: the icons of the skills the item grants from item-extractor's icons (it
- * packs them beside the items' own), everything else (the frame, the separator) from tooltip-extractor's.
- */
-export function itemTooltipArtUrl(itemBase: string, tooltipBase: string, grantedIcons: readonly (string | null)[]): (reference: string) => string {
-  const itemArt = tooltipArtUrl(itemBase);
-  const tooltipArt = tooltipArtUrl(tooltipBase);
-  const own = new Set(grantedIcons);
+/** The images one bundle packs under `<base>/icons/`: the skill icons an item's tooltip draws from it. */
+export interface PackedIcons {
+  base: string;
+  icons: readonly (string | null)[];
+}
 
-  return (reference) => (own.has(reference) ? itemArt(reference) : tooltipArt(reference));
+/**
+ * Where an item tooltip's images are served: the icon of each skill it grants from the bundle that packs it (a base's
+ * from item-extractor's icons, a mod's from mod-extractor's, a skill gem's from gem-extractor's), everything else (the
+ * frame, the separator) from tooltip-extractor's.
+ */
+export function itemTooltipArtUrl(tooltipBase: string, packed: readonly PackedIcons[]): (reference: string) => string {
+  const tooltipArt = tooltipArtUrl(tooltipBase);
+  const owners = packed.map(({ base, icons }) => ({ art: tooltipArtUrl(base), icons: new Set(icons) }));
+
+  return (reference) => (owners.find(({ icons }) => icons.has(reference))?.art ?? tooltipArt)(reference);
+}
+
+/** What {@link skillIcons} reads of an item's tooltip input. */
+export type SkillIconsInput = Pick<ItemTooltipInput, 'mods' | 'implicits' | 'explicits' | 'grantedSkills' | 'gems'>;
+
+/**
+ * The icons an item's tooltip draws by the skills its mods grant (mod-extractor's `grantedSkills`, packed under
+ * `mods/`) and by the gems its `grantedSkills` name from `gems` (a unique's own, packed under `gems/`).
+ */
+export function skillIcons({ mods, implicits = [], explicits = [], grantedSkills = [], gems = {} }: SkillIconsInput): { mods: (string | null)[]; gems: (string | null)[] } {
+  const ids = [...implicits, ...explicits].flatMap((mod) => (typeof mod === 'string' ? [mod] : 'id' in mod ? [mod.id] : []));
+
+  return {
+    mods: ids.flatMap((id) => (Object.hasOwn(mods, id) ? (mods[id]!.grantedSkills ?? []).map((skill) => skill.icon) : [])),
+    gems: grantedSkills.flatMap(({ gem }) => (gem !== undefined && Object.hasOwn(gems, gem) ? [gems[gem]!.icon] : [])),
+  };
 }

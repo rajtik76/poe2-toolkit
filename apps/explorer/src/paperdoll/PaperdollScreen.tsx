@@ -5,12 +5,13 @@ import { PaperdollView } from '@poe2-toolkit/paperdoll-react';
 import type { PaperdollTarget } from '@poe2-toolkit/paperdoll-react';
 import { buildTooltip, itemInstanceInput } from '@poe2-toolkit/tooltip-core';
 import type { ItemInstanceData, Tooltip } from '@poe2-toolkit/tooltip-core';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { GemSource } from '../data/gemBundle';
+import { itemTooltipArtUrl } from '../data/itemBundle';
 import type { ItemSource } from '../data/itemBundle';
 import { paperdollArtUrl } from '../data/paperdollBundle';
 import type { PaperdollSource } from '../data/paperdollBundle';
 import type { RuneSource } from '../data/runeBundle';
-import { tooltipArtUrl } from '../data/tooltipBundle';
 import type { TooltipSource } from '../data/tooltipBundle';
 import { fittingUniques } from '../items/itemBuild';
 import { SheetBar } from '../shell/SheetBar';
@@ -28,6 +29,10 @@ export interface PaperdollScreenProps {
   runes: RuneSource;
   /** tooltip-extractor's data, what the tooltips are drawn with; null until it loads. */
   tooltips: TooltipSource | null;
+  /** gem-extractor's gems: what names a skill a unique's definition gives (Grasp of Undeath's Mana Drain); null until loaded. */
+  gems: GemSource | null;
+  /** Asks for the gems: an item of the example names a skill in its definition. */
+  onWantGems: () => void;
   /** The data root: the panel under `paperdoll/`, the items under `items/`, the augments under `runes/`. */
   base: string;
   initialPick: PaperdollPick;
@@ -39,7 +44,7 @@ export interface PaperdollScreenProps {
 const WIDTH = 490;
 
 /** The example character's items in the equipment panel, each item's and each rune's tooltip on hover. */
-export function PaperdollScreen({ source, items, runes, tooltips, base, initialPick, onPick }: PaperdollScreenProps) {
+export function PaperdollScreen({ source, items, runes, tooltips, gems, onWantGems, base, initialPick, onPick }: PaperdollScreenProps) {
   const [pick, setPick] = useState(initialPick);
   // The example's rolls: the same each time the sheet opens, others on a roll.
   const [seed, setSeed] = useState(SAMPLE_SEED);
@@ -55,12 +60,33 @@ export function PaperdollScreen({ source, items, runes, tooltips, base, initialP
       mods: items.mods,
       descriptions: [items.descriptions, runes.descriptions],
       modLadders: items.ladders,
-      // The explorer's definitions of uniques: a unique's art, ranges and text lines.
+      // The explorer's definitions of uniques: a unique's art, ranges, text lines and skills.
       uniques: fittingUniques(items),
+      ...(gems !== null && { gems: gems.gems }),
     }),
-    [source, items, runes],
+    [source, items, runes, gems],
   );
   const equipment = useMemo(() => sampleEquipment(items, runes.runes, seededRandom(seed)), [items, runes, seed]);
+  // A skill a unique of the example names by its gem: the gems name it.
+  const namesSkill = useMemo(
+    () => Object.values(equipment).some((item) => item?.unique !== undefined && (itemInstanceInput(data, item)?.grantedSkills ?? []).length > 0),
+    [data, equipment],
+  );
+  useEffect(() => {
+    if (namesSkill) {
+      onWantGems();
+    }
+  }, [namesSkill, onWantGems]);
+  // Each skill icon from the bundle that packs it: a base's (items/), a mod's (mods/), a gem's (gems/).
+  const tooltipArt = useMemo(
+    () =>
+      itemTooltipArtUrl(`${base}/tooltips`, [
+        { base: `${base}/items`, icons: Object.values(items.items).flatMap((item) => [item, ...(item.baseVariants ?? [])].flatMap((row) => row.grantedSkills.map((skill) => skill.icon))) },
+        { base: `${base}/mods`, icons: Object.values(items.mods).flatMap((mod) => (mod.grantedSkills ?? []).map((skill) => skill.icon)) },
+        { base: `${base}/gems`, icons: gems === null ? [] : Object.values(gems.gems).map((gem) => gem.icon) },
+      ]),
+    [base, items, gems],
+  );
   const scene = useMemo(
     () => buildScene(data, equipment, pick.set, { weaponSets: pick.sets, thirdRing: pick.ring3, offHandRules: pick.rules }),
     [data, equipment, pick.set, pick.sets, pick.ring3, pick.rules],
@@ -142,7 +168,7 @@ export function PaperdollScreen({ source, items, runes, tooltips, base, initialP
             highlighted={pick.slot === null ? [] : [pick.slot]}
             // Why an item given for a slot is not drawn, over the slot (the scene's problem).
             slotOverlay={(slot) => (slot.problem === null ? null : <span className="paperdoll-problem">{slot.problem}</span>)}
-            {...(tooltips !== null && { tooltips: { data: tooltips.data, artUrl: tooltipArtUrl(`${base}/tooltips`), tooltip: tooltipOf } })}
+            {...(tooltips !== null && { tooltips: { data: tooltips.data, artUrl: tooltipArt, tooltip: tooltipOf } })}
           />
         </div>
       }

@@ -66,6 +66,7 @@ const SAMPLES: Record<string, string> = {
     PATCH,
   ),
   'item-tabula.tsx': uniqueCode({ ...NO_ITEM, item: 'Tabula Rasa', jewels: ['Ruby'] }, SAMPLE_UNIQUES[0]!, PATCH),
+  'item-grasp.tsx': uniqueCode({ ...NO_ITEM, item: 'Grasp of Undeath' }, SAMPLE_UNIQUES.find(({ unique }) => unique === 'Grasp of Undeath')!, PATCH),
   'item-jewels.tsx': itemCode({ ...NO_ITEM, item: 'Stocky Mitts', rarity: 'rare', sockets: ["Cadigan's Epiphany"], jewels: ['Ruby'] }, PATCH),
   'paperdoll-doll.tsx': paperdollCode(NO_PICK, null, PATCH, {}),
   'paperdoll-item.tsx': paperdollCode({ ...NO_PICK, slot: 'BodyArmour1', socket: null, set: 2 }, null, PATCH, { BodyArmour1: EXAMPLE_ARMOUR }),

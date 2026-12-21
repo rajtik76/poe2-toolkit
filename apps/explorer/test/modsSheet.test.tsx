@@ -269,6 +269,11 @@ describe('mods sheet', () => {
     expect(stage(desecrated)).toContain('Desecrated · of the desecrated pool, never rolled naturally (desecrated)');
     expect(stage(desecrated)).toContain('From an essence · on Wand, Ring (essenceItemClasses)');
     expect(stage(await open('&mod=Essence', files))).toContain('From an essence · on no item class the data names (essenceItemClasses)');
+    expect(stage(desecrated)).not.toContain('grantedSkills');
+    mods.Herald = { ...mods.IncreasedMana1, grantedSkills: [{ gem: 'UniqueSkillGemHeraldOfAsh', name: 'Herald of Ash', icon: null, maxLevel: 20 }] };
+    expect(stage(await open('&mod=Herald', files))).toContain(
+      'Grants Skill · Herald of Ash (UniqueSkillGemHeraldOfAsh, level 1-20) (grantedSkills)',
+    );
   });
 
   it('writes the new fields of a mod in its code', () => {
@@ -277,6 +282,7 @@ describe('mods sheet', () => {
     expect(code).toContain('roll.displayMin, roll.displayMax');
     expect(code).toContain('mod.desecrated');
     expect(code).toContain('mod.essenceItemClasses');
+    expect(code).toContain('mod.grantedSkills');
   });
 
   it('says what did not load', async () => {

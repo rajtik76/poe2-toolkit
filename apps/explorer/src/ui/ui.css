@@ -218,6 +218,23 @@
   border-bottom-color: var(--orange);
 }
 
+/* Text of several lines: a box on the drawing's line. */
+
+.ui-textarea {
+  width: 100%;
+  padding: 6px 8px;
+  font: 500 13px var(--mono);
+  color: var(--paper);
+  background: transparent;
+  border: 1px dashed var(--line);
+  outline: none;
+  resize: vertical;
+}
+
+.ui-textarea:focus {
+  border-color: var(--orange);
+}
+
 /* Tabs */
 
 .ui-tabs [role='tablist'] {

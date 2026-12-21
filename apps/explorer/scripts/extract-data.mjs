@@ -12,8 +12,9 @@
 //                       socket holding one, the socket textures)
 //   public/data/items/  extractItems: items.json, the bases and uniques an item tooltip reads, and icons/ (the items'
 //                       own and the icons of the skills they grant)
-//   public/data/mods/   extractMods: mods.json, stat-descriptions.json (the bundle's descriptions) and
-//                       mod-ladders.json (its ladders), the mods an item's tooltip looks up and writes
+//   public/data/mods/   extractMods: mods.json, stat-descriptions.json (the bundle's descriptions),
+//                       mod-ladders.json (its ladders), the mods an item's tooltip looks up and writes, and icons/
+//                       (the icons of the skills the mods grant)
 //   public/data/paperdoll/  extractPaperdoll: paperdoll.json, the equipment panel, and icons/ (its art)
 //
 //   npm run data -w @poe2-toolkit/explorer
@@ -145,6 +146,7 @@ writeJson(modsDir, 'mods.json', mods.data);
 writeJson(modsDir, 'stat-descriptions.json', mods.descriptions);
 writeJson(modsDir, 'mod-ladders.json', mods.ladders);
 writeJson(modsDir, 'meta.json', { patch });
+writeIconTree(join(modsDir, 'icons'), mods.icons.icons);
 
 const paperdollDir = freshDir('paperdoll');
 const paperdoll = await extractPaperdoll(source);

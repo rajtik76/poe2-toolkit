@@ -5,7 +5,7 @@ import type { NodeKind, TreeData } from '@poe2-toolkit/tree-core';
 import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { gemPopupOf, gemTooltipArtUrl } from '../data/gemTooltip';
-import { itemTooltipArtUrl } from '../data/itemBundle';
+import { itemTooltipArtUrl, skillIcons } from '../data/itemBundle';
 import { tooltipArtUrl } from '../data/tooltipBundle';
 import type { TooltipSource } from '../data/tooltipBundle';
 import type { GemsState } from '../data/useGems';
@@ -164,8 +164,8 @@ export function TooltipsScreen({ tree, tooltips, base, gems, onWantGems, runes, 
     }
   }, [grantsSkill, onWantGems]);
   const gemTooltip = useMemo(() => gemPopupOf(gems.source, tooltips.data, `${base}/gems`, `${base}/tooltips`), [gems.source, tooltips, base]);
-  // A gem's own hover image is gem-extractor's, an item's granted skills' icons item-extractor's; the rest of the art is
-  // tooltip-extractor's.
+  // A gem's own hover image is gem-extractor's, an item's granted skills' icons item-extractor's (its base's) and
+  // mod-extractor's (its mods'); the rest of the art is tooltip-extractor's.
   const artUrl = useMemo(() => {
     if (stages?.input.kind === 'gem') {
       return gemTooltipArtUrl(`${base}/gems`, `${base}/tooltips`, stages.input);
@@ -173,7 +173,10 @@ export function TooltipsScreen({ tree, tooltips, base, gems, onWantGems, runes, 
 
     // An item's stages are built only with the items there.
     if (stages?.input.kind === 'item') {
-      return itemTooltipArtUrl(`${base}/items`, `${base}/tooltips`, items.source!.items[stages.input.name]!.grantedSkills.map((skill) => skill.icon));
+      return itemTooltipArtUrl(`${base}/tooltips`, [
+        { base: `${base}/items`, icons: items.source!.items[stages.input.name]!.grantedSkills.map((skill) => skill.icon) },
+        { base: `${base}/mods`, icons: skillIcons(stages.input).mods },
+      ]);
     }
 
     return tooltipArtUrl(`${base}/tooltips`);

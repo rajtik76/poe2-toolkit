@@ -330,6 +330,18 @@ describe('making an item', () => {
     expect(modOptions(data, wand, pickOf({}), 'Prefix')).toEqual([]);
   });
 
+  it("offers a mod only an essence puts on the item, named after its lines, and makes an item of it", async () => {
+    const data = await source();
+    const wand = data.items['Withered Wand']!;
+    const zero = { ...data.mods.CastSpeed1!, group: null, families: ['Essence'], spawnWeights: [{ tag: 'default', weight: 0 }] };
+    const essences = { ...data, mods: { ...data.mods, EssenceWand: { ...zero, essenceItemClasses: ['Ring', 'Wand'] }, EssenceRing: { ...zero, families: ['Other'], essenceItemClasses: ['Ring'] } } };
+    const options = modOptions(essences, wand, pickOf({ rarity: 'rare' }), 'Suffix');
+
+    expect(options.find(({ id }) => id === 'EssenceWand')?.label).toBe('(9-12)% increased Cast Speed · essence');
+    expect(options.map(({ id }) => id)).not.toContain('EssenceRing');
+    expect(itemAssembly(essences, pickOf({ rarity: 'rare', mods: [{ id: 'EssenceWand', values: [10] }] }), null)!.problems).toEqual([]);
+  });
+
   it('labels a mod without a ladder by its lines alone', async () => {
     const data = await source();
     const loose = { ...data, ladders: {}, mods: { ...data.mods, Loose: { ...data.mods.CastSpeed1!, group: null, families: ['Loose'] } } };
@@ -367,7 +379,7 @@ describe('making an item', () => {
   it('writes the calls for the pick: the extractors, the options with their tiers, and the tooltip', () => {
     const rare = itemCode({ ...pickOf({ rarity: 'rare', mods: [{ id: 'Hybrid1', values: [7, 6] }], advanced: true, quality: 20 }), item: 'Withered Wand' }, '1.0.0.3.3');
 
-    expect(rare).toContain("addableMods(item, mods, [\"Hybrid1\"], { rarity: 'rare', itemLevel: 82 })");
+    expect(rare).toContain("addableMods(item, mods, [\"Hybrid1\"], { rarity: 'rare', itemLevel: 82, sources: essenceSources(mods) })");
     expect(rare).toContain("rarity: 'rare', explicits: [{ id: \"Hybrid1\", values: [7, 6] }], advanced: true, quality: 20 }");
     expect(itemCode({ ...pickOf({}), item: 'Withered Wand' }, '1.0.0.3.3')).toContain(`modLadders: ladders, itemLevel: ${DEFAULT_ITEM_LEVEL} },`);
     // Cadigan's Epiphany, then a jewel in the socket it made.
@@ -570,6 +582,31 @@ describe('Items sheet', () => {
     change(socketSelect(), 'Desert Rune');
     click(host.querySelector<HTMLElement>('.item-head button')!);
     expect(window.location.search).toBe('?sheet=items');
+  });
+
+  it('reads the augments back from the rune lines of copied text, and puts the one picked in the sockets', async () => {
+    // What writes the rune's line: rune-extractor's descriptions.
+    const files = {
+      ...served(),
+      '/d/runes/stat-descriptions.json': {
+        blocks: [{ stats: ['base_fire_damage_resistance_%'], lines: ['# "{0:+d}% to Fire Resistance"'], order: 1 }],
+        stats: { 'base_fire_damage_resistance_%': 0 },
+      },
+    };
+    const host = await open('&item=Crest%20Shield', files);
+    const box = () => host.querySelector<HTMLTextAreaElement>('.rune-lines textarea')!;
+    const found = () => host.querySelector('.rune-lines')!.textContent;
+
+    await flush();
+    expect(found()).toBe('Rune lines of its copied text (Ctrl+C)');
+    change(box(), '+14% to Fire Resistance (rune)\n\n');
+    expect(found()).toContain('1 way(s) to make them (augmentsFromLines):');
+    click(byText(host, '.rune-lines button', 'Desert Rune')!);
+    await flush();
+    expect(window.location.search).toContain('socket=Desert+Rune&socket=');
+    change(box(), '+99% to Fire Resistance (rune)');
+    expect(found()).toContain('No augments make these lines (augmentsFromLines).');
+    expect(host.querySelector('.rune-lines button')).toBeNull();
   });
 
   it("says why a link makes no item the game can have, shows its base, and waits for the augments before offering any", async () => {

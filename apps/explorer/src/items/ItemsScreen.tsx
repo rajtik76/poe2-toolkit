@@ -4,7 +4,7 @@ import type { Tooltip } from '@poe2-toolkit/tooltip-core';
 import { TooltipView, useTooltipPin } from '@poe2-toolkit/tooltip-react';
 import { useEffect, useMemo, useState } from 'react';
 import { gemPopupOf } from '../data/gemTooltip';
-import { itemTooltipArtUrl } from '../data/itemBundle';
+import { itemTooltipArtUrl, skillIcons } from '../data/itemBundle';
 import type { ItemSource } from '../data/itemBundle';
 import { tooltipArtUrl } from '../data/tooltipBundle';
 import type { TooltipSource } from '../data/tooltipBundle';
@@ -21,6 +21,7 @@ import { ItemGrid } from './ItemGrid';
 import { ItemPanel } from './ItemPanel';
 import { findItems, gearCategories, itemEntries } from './itemQuery';
 import { ItemSidebar } from './ItemSidebar';
+import { RuneLines } from './RuneLines';
 import { UniqueStash } from './UniqueStash';
 import type { ItemsPick } from './urlState';
 
@@ -72,13 +73,28 @@ export function ItemsScreen({ source, tooltips, base, initialPick, onPick, gems,
   const assembly = useMemo(() => itemAssembly(source, pick, augments), [source, pick, augments]);
   const instance = assembly?.item ?? null;
   const art = item === null ? null : artOf(source, item, instance);
-  const input = useMemo(() => itemInput(source, shown, runes.source), [source, shown, runes.source]);
+  const input = useMemo(() => itemInput(source, shown, runes.source, gems.source), [source, shown, runes.source, gems.source]);
   // The skills of the base the item is put together on: a unique's row's too (Guiding Palm's Purity of Ice). The data's
   // own list, the same object while the base is.
   const granted = item === null ? null : builtBase(source, item, pick, instance).grantedSkills;
-  const artUrl = useMemo(() => itemTooltipArtUrl(`${base}/items`, `${base}/tooltips`, (granted ?? []).map((skill) => skill.icon)), [base, granted]);
-  const grantsSkill = granted !== null && granted.length > 0;
+  // The skills its mods grant (The Coming Calamity's Heralds) and its definition names (Grasp of Undeath's Mana Drain).
+  const others = useMemo(() => (input === null ? null : skillIcons(input)), [input]);
+  const artUrl = useMemo(
+    () =>
+      itemTooltipArtUrl(`${base}/tooltips`, [
+        { base: `${base}/items`, icons: (granted ?? []).map((skill) => skill.icon) },
+        { base: `${base}/mods`, icons: others?.mods ?? [] },
+        { base: `${base}/gems`, icons: others?.gems ?? [] },
+      ]),
+    [base, granted, others],
+  );
+  const grantsSkill = (granted !== null && granted.length > 0) || (others !== null && others.mods.length > 0) || (input?.grantedSkills ?? []).length > 0;
   const hasSockets = instance !== null && instance.sockets.length > 0;
+  // What the item's rune lines are read back against, once the augments load.
+  const runeData = useMemo(
+    () => (runes.source === null ? null : { items: source.items, augments: runes.source.runes, mods: source.mods, descriptions: [source.descriptions, runes.source.descriptions] }),
+    [source, runes.source],
+  );
   // The augments, what goes in a socket, from rune-extractor's data: loaded only for an item with sockets.
   useEffect(() => {
     if (hasSockets) {
@@ -172,6 +188,7 @@ export function ItemsScreen({ source, tooltips, base, initialPick, onPick, gems,
             </div>
           )}
         </div>
+        {hasSockets && runeData !== null && <RuneLines data={runeData} item={instance} onFill={(sockets) => select({ ...pick, sockets })} />}
         {assembly !== null && assembly.problems.length > 0 && (
           <p className="caption item-problems">
             {`The pick makes no item the game can have (item-core's assembleItem): ${assembly.problems

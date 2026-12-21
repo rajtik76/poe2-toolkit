@@ -111,6 +111,34 @@ export const SAMPLE_UNIQUES: readonly UniqueDefinition[] = [
       },
     ],
   },
+  // body.lua: three mods that each grant a Herald, and write no line of their own (mod-extractor's grantedSkills).
+  {
+    unique: 'The Coming Calamity',
+    base: 'Heroic Armour',
+    explicits: [
+      { id: 'UniqueGrantsHeraldOfAsh1' },
+      { id: 'UniqueGrantsHeraldOfIce1' },
+      { id: 'UniqueGrantsHeraldOfThunder1' },
+      { id: 'UniqueAllResistances20' },
+      { id: 'UniqueEnemiesInPresenceNoElementalResist1' },
+      { id: 'UniqueHeraldDamage1' },
+    ],
+  },
+  // wand.lua: "Base Implicits: false" and "Grants Skill: Level (1-20) Mana Drain", a skill no mod of the game's data
+  // gives (a skill line, in place of Galvanic Wand's Galvanic Field); Raise Husk is its mod's.
+  {
+    unique: 'Grasp of Undeath',
+    base: 'Galvanic Wand',
+    implicits: [{ skill: 'SkillGemManaDrain' }],
+    explicits: [
+      { id: 'UniqueGlobalSpellGemsLevel4' },
+      { id: 'UniqueGrantsRaiseHuskSkill1' },
+      { id: 'UniqueIncreasedCastSpeed24' },
+      { id: 'UniqueMinionLife5' },
+      { id: 'UniqueSpellsRemoveLifeFromNearbyMinion1' },
+      { id: 'UniqueSpellsTriggerRaiseHuskOnKillingNearbyMinion1' },
+    ],
+  },
   // sceptre.lua: on the row of Shrine Sceptre only a unique is on, which grants Impurity.
   {
     unique: 'Palm of the Dreamer',

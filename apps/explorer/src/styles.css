@@ -783,6 +783,17 @@
 }
 
 /* The picked item: its art beside its tooltip, both at the top, wrapping on a narrow stage. */
+.rune-lines {
+  max-width: 560px;
+  margin: 16px auto 0;
+}
+
+.rune-lines-found {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
 .item-view {
   display: flex;
   flex-wrap: wrap;

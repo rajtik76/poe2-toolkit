@@ -1,6 +1,7 @@
 import type { Gem, GemRequirement, GemScaling, GemTooltipArt } from '@poe2-toolkit/gem-extractor';
 
 const gem = (fields: Partial<Gem> & Pick<Gem, 'name' | 'kind' | 'color'>): Gem => ({
+  skillName: null,
   tags: [],
   description: null,
   req: { str: 0, dex: 0, int: 0, level: 1 },
