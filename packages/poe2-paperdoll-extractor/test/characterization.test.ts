@@ -29,7 +29,9 @@ describe.skipIf(!available())('the paper doll against the golden', () => {
   });
 
   it('reproduces it exactly, the jewel sockets newer than the golden', () => {
-    const { jewelSockets: _newer, ...older } = built;
+    const older: Partial<PaperdollData> = { ...built };
+
+    delete older.jewelSockets;
 
     expect(older).toEqual(JSON.parse(readFileSync(GOLDEN, 'utf8')));
   });

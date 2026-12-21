@@ -64,6 +64,7 @@ export function itemInstanceInput(data: ItemInstanceData, instance: ItemInstance
     // Picks its definition no longer offers: an item the data does not have.
     return null;
   }
+
   const rolled = new Map((instance.implicits ?? []).map((mod) => [mod.id, mod.values]));
   // A unique from its definition has its own implicits; any other item its base's, at the values it rolled.
   const implicits =

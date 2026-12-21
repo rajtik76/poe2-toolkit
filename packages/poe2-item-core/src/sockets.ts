@@ -3,11 +3,11 @@
  * it goes in a socket, and what an item's tooltip reads of them.
  */
 
-import { itemStats, qualityLimit, statValues } from './limits.js';
 import { jewelSocketLimit, jewelSocketsMade, withJewelSockets } from './jewels.js';
+import { itemStats, qualityLimit, statValues } from './limits.js';
+import type { LimitData } from './limits.js';
 import { own } from './own.js';
 import { augmentSlots } from './slots.js';
-import type { LimitData } from './limits.js';
 import type { CoreAugment, CoreBase, CoreMod, ItemInstance, ItemRarity, SocketProblem, UniqueDefinition } from './types.js';
 
 /** The data the functions read: the bases and the augments by name, any shape that has what item-core reads. */

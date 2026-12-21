@@ -9,8 +9,8 @@ import { createCdnSource } from '@poe2-toolkit/ggpk';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { buildItems } from '../src/buildItems';
-import { uniqueList } from '../src/uniqueList';
 import type { ItemData } from '../src/buildItems';
+import { uniqueList } from '../src/uniqueList';
 
 const REPO_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 

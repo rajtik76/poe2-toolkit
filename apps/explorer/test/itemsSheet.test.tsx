@@ -6,6 +6,7 @@ import { loadGemSource } from '../src/data/gemBundle';
 import { gemPopupOf } from '../src/data/gemTooltip';
 import { loadItemSource } from '../src/data/itemBundle';
 import type { ItemSource } from '../src/data/itemBundle';
+import { SAMPLE_UNIQUES } from '../src/data/sampleUniques';
 import {
   artOf,
   craftable,
@@ -25,7 +26,6 @@ import {
   topMod,
 } from '../src/items/itemBuild';
 import { itemCode, uniqueCode } from '../src/items/itemCode';
-import { SAMPLE_UNIQUES } from '../src/data/sampleUniques';
 import { findItems, gearCategories, itemEntries } from '../src/items/itemQuery';
 import { DEFAULT_ITEM_LEVEL, NO_ITEM, readItemsPick, withItemsPick } from '../src/items/urlState';
 import type { ItemsPick } from '../src/items/urlState';
@@ -340,7 +340,6 @@ describe('making an item', () => {
 
   it('keeps the mods that still go on the item at its rarity and item level, each in turn', async () => {
     const data = await source();
-    const wand = data.items['Withered Wand']!;
     const mods = [
       { id: 'IncreasedMana2', values: [20] },
       { id: 'Rarity1', values: [8] },

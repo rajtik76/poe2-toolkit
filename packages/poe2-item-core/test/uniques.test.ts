@@ -189,7 +189,9 @@ describe('uniqueModProblems', () => {
   });
 
   it("picks a unique without picks as newUnique does, and reports picks the definition does not offer", () => {
-    const { picks: _picks, ...unpicked } = made;
+    const unpicked = { ...made };
+
+    delete unpicked.picks;
 
     expect(uniqueModProblems(DATA, unpicked)).toEqual([]);
     expect(uniqueModProblems(DATA, { ...made, picks: { defence: 'evasion' } })).toEqual([

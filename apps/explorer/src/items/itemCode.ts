@@ -1,5 +1,5 @@
-import { sourceSetup } from '../inspector/sourceSetup';
 import type { UniqueDefinition } from '@poe2-toolkit/item-core';
+import { sourceSetup } from '../inspector/sourceSetup';
 import type { ItemsPick } from './urlState';
 
 /** The explicits of the pick, as the input spells them. */

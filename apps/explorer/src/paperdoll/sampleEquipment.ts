@@ -4,9 +4,9 @@ import { rollMods } from '@poe2-toolkit/mod-extractor/rolls';
 import type { Equipment } from '@poe2-toolkit/paperdoll-core';
 import type { RuneData } from '@poe2-toolkit/rune-extractor';
 import type { ItemSource } from '../data/itemBundle';
+import { SAMPLE_UNIQUES } from '../data/sampleUniques';
 import { fittingUniques, jewelOf, raritiesOf } from '../items/itemBuild';
 import { DEFAULT_ITEM_LEVEL } from '../items/urlState';
-import { SAMPLE_UNIQUES } from '../data/sampleUniques';
 
 /**
  * One item of the sample: its slot, its base or the unique (whose definition says its base), the augments meant for its

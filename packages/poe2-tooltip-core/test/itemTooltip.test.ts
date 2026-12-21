@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import { buildTooltip, itemProperties } from '../src/index.js';
-import { itemMods } from '../src/itemMods.js';
 import type { ItemTooltipInput, Line, Tooltip, TooltipMod } from '../src/index.js';
+import { itemMods } from '../src/itemMods.js';
 import { augment, DATA, DESCRIPTIONS, item, mod, RUNE_DESCRIPTIONS } from './fixture.js';
 
 const text = (line: Line): string => line.map((span) => span.text).join('');

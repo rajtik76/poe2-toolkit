@@ -8,8 +8,8 @@ import type { RuneData } from '@poe2-toolkit/rune-extractor';
 import { instanceData, itemInstanceInput } from '@poe2-toolkit/tooltip-core';
 import type { TooltipInput } from '@poe2-toolkit/tooltip-core';
 import type { ItemSource } from '../data/itemBundle';
-import { SAMPLE_UNIQUES } from '../data/sampleUniques';
 import type { RuneSource } from '../data/runeBundle';
+import { SAMPLE_UNIQUES } from '../data/sampleUniques';
 import type { ItemRarity, ItemsPick, PickedMod } from './urlState';
 
 /** What buildTooltip is given for an item. */

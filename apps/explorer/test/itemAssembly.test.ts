@@ -1,13 +1,14 @@
 // @vitest-environment node
 /** A bug in putting an item together is no problem of the pick: it is thrown, not shown as one. */
 
+import type * as ItemCore from '@poe2-toolkit/item-core';
 import { describe, expect, it, vi } from 'vitest';
 import { fittingMods, itemAssembly } from '../src/items/itemBuild';
 import { NO_ITEM } from '../src/items/urlState';
 import { itemSheetFiles } from './itemFixture';
 
 vi.mock('@poe2-toolkit/item-core', async (original) => ({
-  ...(await original<typeof import('@poe2-toolkit/item-core')>()),
+  ...(await original<typeof ItemCore>()),
   assembleItem: () => {
     throw new TypeError('a bug');
   },
