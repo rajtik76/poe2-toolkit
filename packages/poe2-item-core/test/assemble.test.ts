@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { assembleItem, ItemPartsError } from '../src/index';
+import { assembleItem, itemTags, ItemPartsError } from '../src/index';
 import type { AssembleData, AssembleMod, CoreAugment, CoreBase, ItemParts, ItemProblem } from '../src/index';
 
 const base = (itemClass: string, maxSockets: number, extra: Partial<CoreBase> = {}): CoreBase => ({
@@ -155,6 +155,23 @@ describe('assembleItem: a base and its mods', () => {
     expect(assembleItem({ ...data, modSources: [{ mod: 'Wraps', itemClasses: ['Body Armour'], source: 'trade listing' }] }, parts).explicits).toEqual([mod('Wraps', 7)]);
     // A source of another class does not.
     expect(thrown(parts, { ...data, modSources: [{ mod: 'Wraps', itemClasses: ['Gloves'], source: 'trade listing' }] })).toHaveLength(1);
+  });
+
+  it('puts on a mod of a tag a warping rune in its sockets gives the item, and a desecrated mod its tags let on', () => {
+    // A Soul mod rolls only on an item tagged soul; Medved's Tending gives a body armour that tag, the ring slot nothing.
+    const data = {
+      ...DATA,
+      augments: { ...DATA.augments, 'Medved Rune': augment(['Body Armour', 'Ring'], { itemTags: [{ slot: 'Armour', tags: ['soul'] }] }) },
+      mods: {
+        ...DATA.mods,
+        Soul: affix('Prefix', 'Soul', 1, 5, 9, { spawnWeights: [{ tag: 'soul', weight: 1 }, { tag: 'default', weight: 0 }] }),
+        Desecrated: affix('Suffix', 'Desecrated', 1, 5, 9, { domain: 'Unveiled' }),
+      },
+    };
+    const parts = cuirass({ rarity: 'magic', explicits: [mod('Soul', 7), mod('Desecrated', 7)] });
+
+    expect(thrown(parts, data)).toEqual([{ part: 'explicit', index: 0, id: 'Soul', problem: 'not-on-base' }]);
+    expect(assembleItem(data, { ...parts, sockets: ['Medved Rune', null] }).explicits).toEqual([mod('Soul', 7), mod('Desecrated', 7)]);
   });
 
   it("throws for an implicit of another base, unknown or out of its roll", () => {
@@ -363,5 +380,28 @@ describe('assembleItem: uniques and jewels', () => {
     });
     // No socket since.
     expect(thrown(cuirass({ socketsDestroyedBy: 'Cadigan', sockets: ['Iron Rune'] }), data)).toEqual([{ part: 'socket', index: 0, id: 'Iron Rune', problem: 'limit' }]);
+  });
+});
+
+describe('itemTags', () => {
+  const data = {
+    ...DATA,
+    augments: {
+      ...DATA.augments,
+      // Tags in a slot of body armours and in one of rings.
+      Warping: augment(['Body Armour'], { slotClasses: { Armour: ['Body Armour'], Rings: ['Ring'] }, slotFlags: { Armour: null, Rings: null }, itemTags: [{ slot: 'Armour', tags: ['soul', 'armour'] }, { slot: 'Rings', tags: ['decay'] }] }),
+    },
+  };
+
+  it("gives an item's base tags and those its socketed augments give it in their slots that apply, each once", () => {
+    expect(itemTags(data, { base: 'Vaal Cuirass', rarity: 'normal', sockets: ['Warping', 'Iron Rune', null, 'Gone'] })).toEqual(['default', 'armour', 'soul']);
+    expect(itemTags(data, { base: 'Vaal Cuirass', rarity: 'normal', sockets: [] })).toEqual(['default', 'armour']);
+  });
+
+  it('gives none for a base the data does not have, and only the augments for a base without tags', () => {
+    expect(itemTags(data, { base: 'Gone', rarity: 'normal', sockets: ['Warping'] })).toEqual([]);
+    const bare: CoreBase = { itemClass: 'Body Armour', classFlags: ['ARMOUR'], maxSockets: 1, maxQuality: 20 };
+
+    expect(itemTags({ ...data, items: { Bare: bare } }, { base: 'Bare', rarity: 'normal', sockets: ['Warping'] })).toEqual(['soul', 'armour']);
   });
 });

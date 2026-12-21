@@ -4,6 +4,22 @@ All notable changes to `@poe2-toolkit/item-core` are documented here. Format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `itemTags(data, item)` (#82): the tags an item carries, its base's and those
+  its socketed augments give it (rune-extractor's `itemTags`: Medved's Tending
+  gives a body armour `soul`); `augmentTags(augments, base, names)` the
+  augments' alone. `CoreAugment.itemTags`.
+
+### Changed
+
+- `assembleItem` checks an explicit against the item's tags with the augments
+  given for its sockets (#82): a Soul mod goes on a body armour with Medved's
+  Tending. A desecrated mod goes on where its spawn weights let it
+  (mod-extractor's `goesOn`), no longer `not-on-base`.
+
 ## [0.3.0] - 2026-12-21
 
 ### Added

@@ -12,6 +12,7 @@ import { uniqueDefinition, uniqueLines } from './definitions.js';
 import { jewelProblem, jewelSocketLimit, jewelSocketsMade, socketJewel, withJewelSockets } from './jewels.js';
 import { qualityLimit, socketLimit } from './limits.js';
 import { own } from './own.js';
+import { carriedTags } from './slots.js';
 import { newItem, socket, socketProblem, withSockets } from './sockets.js';
 import type { SocketData } from './sockets.js';
 import type { CoreBase, CoreBaseVariant, CoreMod, ItemInstance, ItemMod, ItemRarity, JewelProblem, SocketProblem, UniqueModLine } from './types.js';
@@ -200,13 +201,15 @@ interface ExplicitRules {
   rarity: AffixRarity;
   itemLevel: number;
   sanctified: boolean;
+  /** The tags the item carries, its base's and those of the augments given for its sockets. */
+  tags: readonly string[];
 }
 
 /** Why an explicit does not go on the item after those kept, or `null`: the game's rules of mods, in order. */
 function explicitProblem(
   data: AssembleData,
   base: CoreBase,
-  { rarity, itemLevel, sanctified }: ExplicitRules,
+  { rarity, itemLevel, sanctified, tags }: ExplicitRules,
   kept: readonly ItemMod[],
   mod: ItemMod,
 ): ItemPartProblem | null {
@@ -228,7 +231,7 @@ function explicitProblem(
     return 'duplicate';
   }
 
-  if (!goesOn({ modDomain: base.modDomain ?? null, tags: base.tags ?? [], itemClass: base.itemClass }, mod.id, known, data.modSources)) {
+  if (!goesOn({ modDomain: base.modDomain ?? null, tags, itemClass: base.itemClass }, mod.id, known, data.modSources)) {
     return 'not-on-base';
   }
 
@@ -380,7 +383,9 @@ function assembleBase(data: AssembleData, parts: ItemParts, problems: ItemProble
 
   const sanctified = parts.sanctified === true;
   const implicits = baseImplicits(data, base, parts.implicits ?? [], sanctified, problems);
-  const explicits = baseExplicits(data, base, { rarity, itemLevel: parts.itemLevel ?? Infinity, sanctified }, parts.explicits ?? [], problems);
+  // A warping rune in a socket gives the item a tag its mods may need: a body armour's Soul mods.
+  const tags = carriedTags(data.augments, base, parts.sockets ?? []);
+  const explicits = baseExplicits(data, base, { rarity, itemLevel: parts.itemLevel ?? Infinity, sanctified, tags }, parts.explicits ?? [], problems);
 
   // As many sockets as the row rolls at most, as newItem gives the base's.
   const made: ItemInstance = variant === null ? newItem(data, parts.base!, rarity) : withSockets({ base: parts.base!, baseVariant: variant.id, rarity, sockets: [] }, variant.maxSockets ?? 0);

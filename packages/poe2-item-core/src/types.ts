@@ -93,6 +93,11 @@ export interface CoreAugment {
    * Cadigan's Epiphany's `dummy_display_stat_rune_create_jewel_socket` on gloves. Missing for none.
    */
   effectStats?: readonly { slot: string; stats: readonly { stat: string; value: number }[] }[];
+  /**
+   * The tags it gives the item it is socketed in, by slot, as rune-extractor gives them (`itemTags`): a warping rune's
+   * `soul` on a body armour. Missing for none.
+   */
+  itemTags?: readonly { slot: string; tags: readonly string[] }[];
 }
 
 /** The data an item is read against: item-extractor's items and rune-extractor's augments, each by its name. */

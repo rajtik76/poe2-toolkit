@@ -18,6 +18,7 @@ import {
   assembleItem,
   augmentSlots,
   checkUniqueDefinitions,
+  itemTags,
   jewelProblem,
   newItem,
   newUnique,
@@ -113,6 +114,22 @@ describe.skipIf(!available())('item-core on the real data', () => {
       ['Armour'],
       [],
     ]);
+  });
+
+  it("puts a body armour's Soul mods on it with Medved's Tending in a socket, and a desecrated mod its tags let on", () => {
+    const at = (id: string) => ({ id, values: data.mods[id]!.rolls.map(({ min }) => min) });
+    const parts = {
+      base: 'Vaal Cuirass',
+      rarity: 'rare' as const,
+      itemLevel: 80,
+      explicits: [at('SoulInfluenceIncreasedLifePercent'), at('AbyssModBodyShieldUlamanSuffixHitsAgainstYouReducedCriticalDamage')],
+    };
+
+    expect(() => assembleItem(data, parts)).toThrow(/not-on-base|SoulInfluence/);
+    const item = assembleItem(data, { ...parts, sockets: ["Medved's Tending", null] });
+
+    expect(item.explicits?.map(({ id }) => id)).toEqual(parts.explicits.map(({ id }) => id));
+    expect(itemTags(data, item)).toContain('soul');
   });
 
   it('sockets a body armour as many times as it rolls, and keeps a second of a limited rune out', () => {

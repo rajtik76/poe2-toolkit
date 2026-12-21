@@ -190,6 +190,28 @@ place, but a planner empties one freely. `withSockets(item, count)` sets how
 many the item has (the first kept with what they hold), `newItem(data, base,
 rarity?)` makes one with its base's sockets, all empty.
 
+### The tags an item carries
+
+A mod's spawn weights read the item's tags (mod-extractor's `canRoll`). Those
+are its base's and the ones its socketed augments give it: a warping rune's
+effect ("Body Armour: Can roll Soul modifiers", rune-extractor's `itemTags`)
+gives a body armour `soul`, and the Soul mods roll on it. `itemTags(data, item)`
+gives them, each once, those of an augment's slots that apply to the base only;
+`augmentTags(augments, base, names)` gives the augments' alone. A base the data
+lacks has none.
+
+```ts
+import { readFileSync } from 'node:fs';
+import { itemTags, newItem, socket } from '@poe2-toolkit/item-core';
+
+const read = (path: string) => JSON.parse(readFileSync(path, 'utf8'));
+const data = { items: read('./public/items/items.json'), augments: read('./public/runes/runes.json') };
+
+const armour = socket(data, newItem(data, 'Vaal Cuirass', 'rare'), 0, "Medved's Tending");
+
+console.log(itemTags(data, armour)); // [ 'armour', 'body_armour', 'default', 'str_armour', 'vaal_basetype', 'soul' ]
+```
+
 `withAugments(data, item, names)` puts the augments of a list in the item's
 sockets, by socket, each where `socketProblem` lets it in and the rest left
 empty: for an item read back from a link or a store, which may name an
@@ -257,7 +279,9 @@ Every part is read before it throws, so `problems` names them all, in order:
   (`not-implicit`) within their rolls. Its explicits go on in order, each after
   those before it, by mod-extractor's rules: a prefix or a suffix
   (`not-affix`), not there already (`duplicate`), in the base's mods domain and
-  spawn weights (`not-on-base`), of a level within `itemLevel` (`item-level`),
+  spawn weights against the item's tags, the base's and those the augments
+  given for its sockets add (`itemTags`), or desecrated where those spawn
+  weights let it on (mod-extractor's `goesOn`) (`not-on-base`), of a level within `itemLevel` (`item-level`),
   sharing no family (`family`), with a slot of its kind left at the rarity
   (`limit`: 1 + 1 magic, 3 + 3 rare, none normal), as many values as rolls
   (`values`), each within its roll (`range`).
@@ -493,8 +517,9 @@ them so. `CoreBase` needs `itemClass`, `classFlags`, `maxSockets` and `maxQualit
 `width`, `height`, `implicits` and `baseVariants` where they are there; a mod (`CoreMod`,
 mod-extractor's `Mod`) needs its `rolls`; `CoreAugment` needs `slotClasses`, `slotFlags`,
 `limit` (with `id` and `shared`), `socketBound` and the three
-`canSocketIn...` (rune-extractor 1.6 on), and its `type` where an item's mods
-let in one kind. The jewel sockets read a jewel's
+`canSocketIn...` (rune-extractor 1.6 on), its `type` where an item's mods
+let in one kind, and its `itemTags` where it gives the item tags
+(rune-extractor 1.7 on). The jewel sockets read a jewel's
 `itemClass`, an augment's `effectStats` where it is there, and the item's mods
 (`data.mods`). The uniques read the definitions (`data.uniques`), a unique
 entry's `rarity` and `variants` (item-extractor's), the mods' `rolls` and,
