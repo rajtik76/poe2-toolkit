@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { checkUniqueDefinitions, newUnique, resolvePicks, socketLimit, uniqueDefinition, uniqueModProblems } from '../src/index';
+import { checkUniqueDefinitions, newUnique, resolvePicks, socketLimit, uniqueDefinition, uniqueLines, uniqueModProblems, uniqueVariant } from '../src/index';
 import type { CoreBase, ItemCoreData, ItemInstance, UniqueDefinition } from '../src/index';
 
 const base = (maxSockets: number, extra: Partial<CoreBase> = {}): CoreBase => ({ itemClass: 'Body Armour', classFlags: ['ARMOUR'], maxSockets, maxQuality: 20, ...extra });
@@ -48,6 +48,24 @@ describe('uniqueDefinition and resolvePicks', () => {
     expect(resolvePicks({ ...SPLENDOUR, choices: [{ id: 'empty', label: 'Empty', options: [] }] })).toEqual({});
     expect(() => resolvePicks(SPLENDOUR, { slot: 'helmet' })).toThrow('Splendour offers no choice slot');
     expect(() => resolvePicks(SPLENDOUR, { defence: 'evasion' })).toThrow("Splendour's choice defence has no option evasion");
+  });
+});
+
+describe('uniqueLines', () => {
+  it('gives the lines that come with the options picked, text lines too', () => {
+    expect(uniqueLines(SPLENDOUR)).toEqual({
+      implicits: [{ id: 'Implicit' }],
+      explicits: [{ id: 'Armour', when: { defence: ['armour'] } }, { id: 'Resist', rolls: [[15, 20]] }, { text: 'A line no mod of the data has' }],
+    });
+    expect(uniqueLines(SPLENDOUR, { defence: 'shield' }).explicits[0]).toEqual({ id: 'Shield', when: { defence: ['shield'] } });
+    expect(uniqueLines({ unique: 'Plain', base: 'Regalia', explicits: [] })).toEqual({ implicits: [], explicits: [] });
+  });
+});
+
+describe('uniqueVariant', () => {
+  it('gives the art variant the options picked show, none where none names one', () => {
+    expect(uniqueVariant(SPLENDOUR, { defence: 'shield' })).toBe(1);
+    expect(uniqueVariant(SPLENDOUR)).toBeNull();
   });
 });
 

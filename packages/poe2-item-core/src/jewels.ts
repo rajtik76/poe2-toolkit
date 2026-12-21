@@ -4,7 +4,7 @@
  */
 
 import { uniqueDefinition } from './definitions.js';
-import { statValues } from './limits.js';
+import { itemStats, statValues } from './limits.js';
 import { own } from './own.js';
 import { augmentSlots } from './slots.js';
 import type { SocketData } from './sockets.js';
@@ -16,8 +16,14 @@ const CREATE_JEWEL_SOCKET = 'dummy_display_stat_rune_create_jewel_socket';
 /** The item class of jewels. */
 const JEWEL = 'Jewel';
 
-/** "You can only Socket {0} Ruby Jewel in this item": the jewel by its base's name, lower case. */
+/** "You can only Socket {0} Ruby Jewel in this item" (a Loreweave ring's): the jewel by its base's name, lower case. */
 const ONLY_JEWEL = /^local_can_socket_x_([a-z]+)_jewels_exclude_disallowed_types$/;
+
+/**
+ * "You can only Socket Ruby Jewels in this item" (Safrin's Resolve's): a jewel base by its name, lower case. The same
+ * stats name gems too ("You can only Socket Corrupted Gems"): a word no jewel base has is not about jewels.
+ */
+const ONLY_GEMS = /^local_can_only_socket_([a-z]+)_gems$/;
 
 /**
  * The jewel sockets an augment makes on a base when it goes in, destroying the base's augment sockets: Cadigan's
@@ -59,43 +65,38 @@ export function withJewelSockets(item: ItemInstance, count: number): ItemInstanc
 
 /**
  * The jewels the item takes, by base name, where its mods say ("You can only Socket Ruby Jewels in this item":
- * `local_can_socket_x_ruby_jewels_exclude_disallowed_types`, Safrin's Resolve's); `null` where they say nothing. The
- * stat names a jewel base by its name (`ruby`: `Ruby`), so a Time-Lost Ruby is not one.
+ * `local_can_only_socket_ruby_gems`, Safrin's Resolve's; "You can only Socket 1 Ruby Jewel", a Loreweave ring's
+ * `local_can_socket_x_ruby_jewels_exclude_disallowed_types`); `null` where they say nothing. The stat names a jewel
+ * base by its name (`ruby`: `Ruby`), so a Time-Lost Ruby is not one.
  * @throws When the item has mods and `data.mods` is not given, and when a stat names a jewel no base of the data is.
  */
 export function jewelsTaken(data: SocketData, item: ItemInstance): string[] | null {
   const base = own(data.items, item.base);
-  const named = base === undefined ? [] : onlyStats(data, item, base);
-
-  if (named.length === 0) {
-    return null;
-  }
-
   const jewels = Object.keys(data.items).filter((name) => data.items[name]!.itemClass === JEWEL);
-
-  return named.map((word) => {
+  const taken = (base === undefined ? [] : onlyStats(data, item, base)).flatMap(({ word, strict, stat }) => {
     const jewel = jewels.find((name) => name.toLowerCase() === word);
 
-    if (jewel === undefined) {
-      throw new Error(`${item.unique ?? item.base} can only socket ${word} jewels, which no jewel base of the data is`);
+    if (jewel === undefined && strict) {
+      throw new Error(`${item.unique ?? item.base} can only socket ${word} jewels (${stat}), which no jewel base of the data is`);
     }
 
-    return jewel;
+    return jewel === undefined ? [] : [jewel];
   });
+
+  return taken.length === 0 ? null : [...new Set(taken)];
 }
 
-/** The jewels the item's own "You can only Socket ... Jewels" stats name, lower case, each once, at a value above 0. */
-function onlyStats(data: SocketData, item: ItemInstance, base: CoreBase): string[] {
-  const ids = [...(item.implicits ?? []), ...(item.explicits ?? [])].map((mod) => mod.id).concat(base.implicits ?? []);
+/**
+ * The item's own "You can only Socket ... Jewels" stats at a value above 0, each with the word that names the jewel:
+ * `strict` for a stat only jewels have, which must name a jewel base.
+ */
+function onlyStats(data: SocketData, item: ItemInstance, base: CoreBase): { word: string; strict: boolean; stat: string }[] {
+  return itemStats(data, item, base).flatMap((stat) => {
+    const jewel = ONLY_JEWEL.exec(stat)?.[1];
+    const word = jewel ?? ONLY_GEMS.exec(stat)?.[1];
 
-  if (ids.length > 0 && data.mods === undefined) {
-    throw new Error(`${item.unique ?? item.base} has mods, and the data has none to read which jewels they let in: give data.mods`);
-  }
-
-  const stats = ids.flatMap((id) => (own(data.mods, id)?.rolls ?? []).map((roll) => roll.stat));
-  const words = [...new Set(stats.flatMap((stat) => ONLY_JEWEL.exec(stat)?.[1] ?? []))];
-
-  return words.filter((word) => statValues(data, item, base, `local_can_socket_x_${word}_jewels_exclude_disallowed_types`).some((value) => value > 0));
+    return word === undefined || !statValues(data, item, base, stat).some((value) => value > 0) ? [] : [{ word, strict: jewel !== undefined, stat }];
+  });
 }
 
 /**

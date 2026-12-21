@@ -29,8 +29,16 @@ follow [Semantic Versioning](https://semver.org/).
   `ItemInstance.picks`), its mods at the top of their ranges;
   `checkUniqueDefinitions` reports what does not fit the data, throwing
   nothing; `uniqueModProblems` checks an item's mods against its definition;
-  `uniqueDefinition`, `resolvePicks`. `socketLimit` reads a unique's
+  `uniqueDefinition`, `resolvePicks`, `uniqueLines` (a definition's lines at
+  the options picked, what a tooltip shows of it), `uniqueVariant` (the art
+  variant they show). `socketLimit` reads a unique's
   definition's `sockets`.
+- `augmentsTaken` and the `SocketProblem` `only` (#76): an item whose mods let
+  in one kind of augment ("Only Soul Cores can be Socketed in this item",
+  Atziri's Splendour's; "...Runes") takes no other, by the augment's `type`
+  (`CoreAugment.type`, rune-extractor's, optional). `jewelsTaken` reads
+  Safrin's Resolve's `local_can_only_socket_ruby_gems` too. Both throw for an
+  item with mods when `data.mods` is not given.
 - `ItemCoreData` and `SocketData` take `mods` and `uniques`, `LimitData`
   `uniques`, all optional. Types `JewelProblem`, `UniqueDefinition`,
   `UniqueModLine`, `UniqueChoice`, `UniqueOption`, `UniquePicks`,

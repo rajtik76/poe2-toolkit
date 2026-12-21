@@ -11,6 +11,7 @@ import { buildMods } from '@poe2-toolkit/mod-extractor';
 import type { ModData } from '@poe2-toolkit/mod-extractor';
 import { buildRunes } from '@poe2-toolkit/rune-extractor';
 import type { RuneData } from '@poe2-toolkit/rune-extractor';
+import { itemInstanceInput, itemProperties } from '@poe2-toolkit/tooltip-core';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import {
@@ -74,7 +75,12 @@ const UNIQUES: UniqueDefinition[] = [
     ],
   },
   { unique: 'Tabula Rasa', base: 'Garment', jewelSockets: 6, explicits: [] },
-  { unique: "Safrin's Resolve", base: 'Ruby Ring', jewelSockets: 1, explicits: [{ id: 'UniqueLoreweaveSekhemasResolveRuby1' }] },
+  {
+    unique: "Safrin's Resolve",
+    base: 'Ring',
+    jewelSockets: 1,
+    explicits: [{ id: 'UniqueOnlySocketRubyJewel1' }, { id: 'UniqueItemFoundRarityIncrease15' }, { id: 'UniqueAllAttributes9' }, { id: 'UniqueColdAndLightningResPerFireResItem1' }],
+  },
 ];
 
 const REPO_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
@@ -160,10 +166,25 @@ describe.skipIf(!available())('item-core on the real data', () => {
     expect(armour.explicits!.find(({ id }) => id === 'UniqueAllResistances27')?.values).toEqual([20]);
     expect(shield.explicits!.map(({ id }) => id)).toContain('UniqueAtziriSplendourEnergyShield1');
     expect(uniqueModProblems(data, armour)).toEqual([]);
+    // "Only Soul Cores can be Socketed in this item".
+    expect(socketProblem(data, armour, 0, 'Iron Rune')).toBe('only');
+    expect(socketProblem(data, armour, 0, 'Soul Core of Tacati')).toBeNull();
     // 12% all resistances: below the override's 15, within the mod's own 10 to 20.
     expect(uniqueModProblems(data, { ...armour, explicits: armour.explicits!.map((mod) => (mod.id === 'UniqueAllResistances27' ? { ...mod, values: [12] } : mod)) })).toEqual([
       { mod: 'UniqueAllResistances27', problem: 'out-of-range', roll: 0 },
     ]);
+  });
+
+  it("gives tooltip-core a unique from its definition: its mods' values, its properties computed from them as a rare's", () => {
+    const armour = newUnique(data, "Atziri's Splendour");
+    const input = itemInstanceInput(data, armour)!;
+    const base = data.items['Sacrificial Regalia']!.armour!;
+
+    expect(input).toMatchObject({ name: 'Sacrificial Regalia', title: "Atziri's Splendour", rarity: 'unique' });
+    expect(input.explicits).toContainEqual({ id: 'UniqueAllResistances27', values: [20], ranges: [[15, 20]] });
+    expect(input.explicits).toContainEqual({ text: 'Has a line no mod of the data has' });
+    // "300% increased Armour" on the base's armour, as on a rare.
+    expect(itemProperties(input).armour).toEqual({ value: base.armour * 4, modified: true });
   });
 
   it('puts Grand Spectrum on the jewel its option picks', () => {

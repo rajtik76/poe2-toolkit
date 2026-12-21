@@ -151,6 +151,12 @@ socket, or `null` when it does:
 | `jewellery` | the base is jewellery and the augment goes in none (`canSocketInJewellery`) |
 | `corrupted` | the item is corrupted or sanctified and the augment goes in none of those |
 | `limit` | the item's other sockets hold as many of the augment's limit as it may: one of a soul core limited to 1, one Ancient Augment whichever, one of Aldur's Legacy whichever (rune-extractor's `limit.shared`) |
+| `only` | the item's mods let in another kind of augment: "Only Soul Cores can be Socketed in this item" (Atziri's Splendour), "...Runes" (`augmentsTaken`) |
+
+Which kinds of augment an item takes is `augmentsTaken(data, item)`, from its
+mods: `local_can_only_socket_soul_cores` and `local_can_only_socket_runes`, the
+kind as rune-extractor's `type` (`Soul Core`, `Rune`); `null` where its mods say
+nothing. It reads `data.mods` and throws for an item with mods without them.
 
 `socket(data, item, index, name)` puts the augment in, in place of what was
 there, and throws, saying why, where it does not go. `unsocket(item, index)`
@@ -182,7 +188,12 @@ const read = (path: string) => JSON.parse(readFileSync(path, 'utf8'));
 // The two uniques as the app defines them (see "Uniques" below).
 const uniques: UniqueDefinition[] = [
   { unique: 'Tabula Rasa', base: 'Garment', jewelSockets: 6, explicits: [] },
-  { unique: "Safrin's Resolve", base: 'Ruby Ring', jewelSockets: 1, explicits: [{ id: 'UniqueLoreweaveSekhemasResolveRuby1' }] },
+  {
+    unique: "Safrin's Resolve",
+    base: 'Ring',
+    jewelSockets: 1,
+    explicits: [{ id: 'UniqueOnlySocketRubyJewel1' }, { id: 'UniqueItemFoundRarityIncrease15' }, { id: 'UniqueAllAttributes9' }, { id: 'UniqueColdAndLightningResPerFireResItem1' }],
+  },
 ];
 const data = {
   items: read('./public/items/items.json'),
@@ -243,10 +254,12 @@ socket, or `null` when it does:
 | `only` | the item's mods name other jewels (`jewelsTaken`) |
 
 Which jewels an item takes is `jewelsTaken(data, item)`, from its mods:
-"You can only Socket Ruby Jewels in this item" is
-`local_can_socket_x_ruby_jewels_exclude_disallowed_types`, the stat naming the
-jewel's base (`ruby`: `Ruby`, so a Time-Lost Ruby is not one); `null` where the
-item's mods say nothing. It reads `data.mods`, and throws for an item with mods
+"You can only Socket Ruby Jewels in this item" is `local_can_only_socket_ruby_gems`
+(Safrin's Resolve's), "You can only Socket 1 Ruby Jewel in this item"
+`local_can_socket_x_ruby_jewels_exclude_disallowed_types` (a Loreweave ring's),
+each stat naming the jewel's base (`ruby`: `Ruby`, so a Time-Lost Ruby is not
+one; "Corrupted Gems" names no jewel, and says nothing of them); `null` where
+the item's mods say nothing. It reads `data.mods`, and throws for an item with mods
 when they are not given, and for a stat naming a jewel no base of the data is. Any other jewel goes in, Time-Lost ones too: the game's
 data says no more, and Path of Building lets in every jewel that is not unique.
 
@@ -308,7 +321,8 @@ console.log(uniqueModProblems(data, rolled)); // [ { mod: 'UniqueAllResistances2
 
 A definition (`UniqueDefinition`) has the unique's key, its `base`
 (item-extractor's), its `sockets` and `jewelSockets` where it has them, and its
-`implicits` and `explicits`, each a line (`UniqueModLine`): a mod by its `id`,
+`implicits` (none without them, not its base's: a unique's implicits are its
+own) and `explicits`, each a line (`UniqueModLine`): a mod by its `id`,
 with `rolls` where its ranges are not the mod's own (Path of Building's
 `[40,80]`), or a `text` no mod of the data has, which a tooltip shows and
 nothing sums. A line with `when` comes only with those options picked. Its
@@ -339,7 +353,10 @@ choices; old versions of a unique (its `{version}`) are not part of one.
   each choice its first; `unknown-pick` for a choice or an option the
   definition does not have.
 - `uniqueDefinition(data, unique)` finds a definition, `resolvePicks(definition,
-  picks)` the option of each choice.
+  picks)` the option of each choice, `uniqueLines(definition, picks)` its lines
+  at those options: what tooltip-core's `itemInstanceInput` shows of a unique
+  beside its mods' values (a line's `text`, its `rolls`), `uniqueVariant(definition, picks)` the art variant the options show (a
+  paper doll draws Grand Spectrum's Emerald in its own art).
 
 ## What it reads of the data
 
@@ -351,7 +368,8 @@ them so. `CoreBase` needs `itemClass`, `classFlags`, `maxSockets` and `maxQualit
 `width`, `height` and `implicits` where they are there; a mod (`CoreMod`,
 mod-extractor's `Mod`) needs its `rolls`; `CoreAugment` needs `slotClasses`, `slotFlags`,
 `limit` (with `id` and `shared`), `socketBound` and the three
-`canSocketIn...` (rune-extractor 1.6 on). The jewel sockets read a jewel's
+`canSocketIn...` (rune-extractor 1.6 on), and its `type` where an item's mods
+let in one kind. The jewel sockets read a jewel's
 `itemClass`, an augment's `effectStats` where it is there, and the item's mods
 (`data.mods`). The uniques read the definitions (`data.uniques`), a unique
 entry's `rarity` and `variants` (item-extractor's) and the mods' `rolls`.

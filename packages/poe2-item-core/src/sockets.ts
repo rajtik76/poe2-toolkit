@@ -3,7 +3,7 @@
  * it goes in a socket, and what an item's tooltip reads of them.
  */
 
-import { qualityLimit } from './limits.js';
+import { itemStats, qualityLimit, statValues } from './limits.js';
 import { jewelSocketLimit, jewelSocketsMade, withJewelSockets } from './jewels.js';
 import { own } from './own.js';
 import { augmentSlots } from './slots.js';
@@ -22,6 +22,32 @@ export interface SocketData<A extends CoreAugment = CoreAugment> {
 
 /** The item class flag of rings, amulets and belts, which an augment goes in only where it says so. */
 const JEWELLERY = 'JEWELLERY';
+
+/**
+ * "Only Soul Cores can be Socketed in this item" (Atziri's Splendour's `local_can_only_socket_soul_cores`), "...Runes":
+ * the kind of augment by its type (rune-extractor's `type`), plural and in snake case. The `_gems` ones are of jewels and
+ * gems.
+ */
+const ONLY_AUGMENT = /^local_can_only_socket_([a-z_]+)$/;
+
+/** An augment's type as the stats name it: `Soul Core` as `soul_cores`. */
+const kindOf = (type: string): string => `${type.toLowerCase().replace(/ /g, '_')}s`;
+
+/**
+ * The kinds of augment the item takes where its mods say ("Only Soul Cores can be Socketed in this item"), each as the
+ * stat names it (`soul_cores`); `null` where they say nothing.
+ * @throws As `itemStats`, when the item has mods and `data.mods` is not given.
+ */
+export function augmentsTaken(data: SocketData, item: ItemInstance): string[] | null {
+  const base = own(data.items, item.base);
+  const kinds = (base === undefined ? [] : itemStats(data, item, base)).flatMap((stat) => {
+    const kind = ONLY_AUGMENT.exec(stat)?.[1];
+
+    return kind === undefined || kind.endsWith('_gems') || !statValues(data, item, base!, stat).some((value) => value > 0) ? [] : [kind];
+  });
+
+  return kinds.length === 0 ? null : kinds;
+}
 
 /** A new item of a base, its sockets as many as the base rolls at most, all empty. */
 export function newItem(data: SocketData, base: string, rarity: ItemRarity = 'normal'): ItemInstance {
@@ -103,6 +129,12 @@ export function socketProblem(data: SocketData, item: ItemInstance, index: numbe
 
   if (augmentSlots(base, augment).length === 0) {
     return 'slot';
+  }
+
+  const taken = augmentsTaken(data, item);
+
+  if (taken !== null && !taken.includes(kindOf(augment.type ?? ''))) {
+    return 'only';
   }
 
   if (item.rarity === 'unique' && !augment.canSocketInUniqueItems) {

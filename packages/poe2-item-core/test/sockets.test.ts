@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { augmentSlots, newItem, socket, socketedAugments, socketProblem, unsocket, withAugments, withQuality, withSockets } from '../src/index';
+import { augmentSlots, augmentsTaken, newItem, socket, socketedAugments, socketProblem, unsocket, withAugments, withQuality, withSockets } from '../src/index';
 import type { CoreAugment, CoreBase, ItemCoreData, ItemInstance } from '../src/index';
 
 function augment(slots: Record<string, [string[], string | null]>, extra: Partial<CoreAugment> = {}): CoreAugment {
@@ -96,6 +96,40 @@ describe('newItem and withSockets', () => {
     expect(withSockets(held, 3).sockets).toEqual(['Iron Rune', 'Iron Rune', null]);
     expect(withSockets(held, 1).sockets).toEqual(['Iron Rune']);
     expect(withSockets(held, -1).sockets).toEqual([]);
+  });
+});
+
+describe('augmentsTaken', () => {
+  // "Only Soul Cores can be Socketed in this item", "...Runes", at 0, and of gems: Atziri's Splendour's and others'.
+  const data: ItemCoreData = {
+    ...DATA,
+    augments: {
+      ...DATA.augments,
+      'Soul Core of Tacati': { ...DATA.augments['Soul Core of Tacati']!, type: 'Soul Core' },
+      'Iron Rune': { ...DATA.augments['Iron Rune']!, type: 'Rune' },
+    },
+    mods: {
+      OnlyCores: { rolls: [{ stat: 'local_can_only_socket_soul_cores', min: 1, max: 1 }] },
+      OnlyRunes: { rolls: [{ stat: 'local_can_only_socket_runes', min: 1, max: 1 }] },
+      NoCores: { rolls: [{ stat: 'local_can_only_socket_soul_cores', min: 0, max: 0 }] },
+      OnlyCorrupted: { rolls: [{ stat: 'local_can_only_socket_corrupted_gems', min: 1, max: 1 }] },
+    },
+  };
+  const only = (...ids: string[]): ItemInstance => ({ ...cuirass, explicits: ids.map((id) => ({ id, values: [] })) });
+
+  it('takes the kinds of augment its mods name, nothing said by none, a stat at 0 or one of gems', () => {
+    expect(augmentsTaken(data, only('OnlyCores'))).toEqual(['soul_cores']);
+    expect(augmentsTaken(data, only('OnlyCores', 'OnlyRunes'))).toEqual(['soul_cores', 'runes']);
+    expect(augmentsTaken(data, only('NoCores', 'OnlyCorrupted'))).toBeNull();
+    expect(augmentsTaken(data, cuirass)).toBeNull();
+    expect(augmentsTaken(data, { ...cuirass, base: 'Nothing' })).toBeNull();
+  });
+
+  it('keeps another kind out of a socket, and an augment of no kind', () => {
+    expect(socketProblem(data, only('OnlyCores'), 0, 'Soul Core of Tacati')).toBeNull();
+    expect(socketProblem(data, only('OnlyCores'), 0, 'Iron Rune')).toBe('only');
+    expect(socketProblem(data, only('OnlyCores'), 0, 'Lesser Rune of Leadership')).toBe('only');
+    expect(() => socketProblem({ items: DATA.items, augments: data.augments }, only('OnlyCores'), 0, 'Iron Rune')).toThrow('Vaal Cuirass has mods');
   });
 });
 

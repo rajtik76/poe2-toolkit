@@ -67,6 +67,8 @@ export interface CoreAugment {
   canSocketInUniqueItems: boolean;
   canSocketInJewellery: boolean;
   canSocketInCorruptedSanctified: boolean;
+  /** Its kind, rune-extractor's `type`: `Rune`, `Soul Core`, `Idol`; what an item that takes one kind reads. */
+  type?: string | null;
   /**
    * The stats of its effects by slot, as rune-extractor gives them: what an augment does to the item beside its lines,
    * Cadigan's Epiphany's `dummy_display_stat_rune_create_jewel_socket` on gloves. Missing for none.
@@ -198,6 +200,8 @@ export type SocketProblem =
   | 'corrupted'
   /** The item holds as many augments of its limit as it may. */
   | 'limit'
+  /** The item's mods let in another kind of augment ("Only Soul Cores can be Socketed in this item"). */
+  | 'only'
   /** The socket holds a socket-bound augment, which cannot be replaced. */
   | 'socket-bound';
 

@@ -44,6 +44,21 @@ export function statValues(data: LimitData, item: ItemInstance, base: CoreBase, 
 const sum = (values: readonly number[]): number => values.reduce((total, value) => total + value, 0);
 
 /**
+ * The stats of the item's own mods (its implicits and explicits, the base's implicits), each once: what says which
+ * augments and jewels it takes.
+ * @throws When the item has mods and `data.mods` is not given: what goes in its sockets would be read wrong without them.
+ */
+export function itemStats(data: LimitData, item: ItemInstance, base: CoreBase): string[] {
+  const ids = [...(item.implicits ?? []), ...(item.explicits ?? [])].map((mod) => mod.id).concat(base.implicits ?? []);
+
+  if (ids.length > 0 && data.mods === undefined) {
+    throw new Error(`${item.unique ?? item.base} has mods, and the data has none to read what goes in its sockets: give data.mods`);
+  }
+
+  return [...new Set(ids.flatMap((id) => (own(data.mods, id)?.rolls ?? []).map((roll) => roll.stat)))];
+}
+
+/**
  * The most sockets the item may have: its base's `maxSockets`, a unique's its definition's (`sockets`), a "Has N Sockets"
  * mod's count in place of either, none with "Has no Sockets"; plus
  * each "+N to maximum Sockets"; on a base that takes sockets past its limit (`socketCap` above `maxSockets`: weapons and

@@ -52,3 +52,32 @@ export function lineActive(line: UniqueModLine, picked: UniquePicks): boolean {
 export function definitionBase(definition: UniqueDefinition, picked: UniquePicks): string {
   return pickedOptions(definition, picked).reduce((base, option) => option.base ?? base, definition.base);
 }
+
+/** A definition's lines at the options picked: its implicits and explicits, each a mod by id or a text. */
+export interface UniqueLines {
+  implicits: UniqueModLine[];
+  explicits: UniqueModLine[];
+}
+
+/**
+ * The definition's lines that come with the options picked (each choice its first option where `picks` names none, as
+ * `newUnique` picks): what a unique's tooltip shows of it beside its mods' values, a line's `text` and its `rolls`.
+ * @throws As {@link resolvePicks}, for a choice or an option the definition does not offer.
+ */
+export function uniqueLines(definition: UniqueDefinition, picks: UniquePicks = {}): UniqueLines {
+  const picked = resolvePicks(definition, picks);
+
+  return {
+    implicits: (definition.implicits ?? []).filter((line) => lineActive(line, picked)),
+    explicits: definition.explicits.filter((line) => lineActive(line, picked)),
+  };
+}
+
+/**
+ * The art variant the options picked show (an index into item-extractor's `variants` of the unique): the last option
+ * that names one; `null` where none does, the unique's own art.
+ * @throws As {@link resolvePicks}, for a choice or an option the definition does not offer.
+ */
+export function uniqueVariant(definition: UniqueDefinition, picks: UniquePicks = {}): number | null {
+  return pickedOptions(definition, resolvePicks(definition, picks)).reduce<number | null>((variant, option) => option.variant ?? variant, null);
+}

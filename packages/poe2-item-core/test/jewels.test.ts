@@ -186,16 +186,32 @@ describe('jewelProblem', () => {
     expect(jewelsTaken({ items: DATA.items, augments: DATA.augments }, ring)).toBeNull();
   });
 
+  it("takes the jewels Safrin's Resolve's \"You can only Socket Ruby Jewels\" names, and no word on gems that are no jewel", () => {
+    const ring = { ...newItem(DATA, 'Iron Ring', 'rare'), jewels: [null] };
+    const gems = {
+      ...DATA,
+      mods: {
+        OnlyRuby: { rolls: [{ stat: 'local_can_only_socket_ruby_gems', min: 1, max: 1 }] },
+        OnlyCorrupted: { rolls: [{ stat: 'local_can_only_socket_corrupted_gems', min: 1, max: 1 }] },
+      },
+    };
+
+    expect(jewelsTaken(gems, { ...ring, explicits: [{ id: 'OnlyRuby', values: [1] }, { id: 'OnlyCorrupted', values: [1] }] })).toEqual(['Ruby']);
+    expect(jewelsTaken(gems, { ...ring, explicits: [{ id: 'OnlyCorrupted', values: [1] }] })).toBeNull();
+    // Both stats naming Rubies: Ruby once.
+    expect(jewelsTaken({ ...gems, mods: { ...gems.mods, ...DATA.mods } }, { ...ring, explicits: [{ id: 'OnlyRuby', values: [1] }, { id: 'UniqueLoreweaveSekhemasResolveRuby1', values: [1] }] })).toEqual(['Ruby']);
+  });
+
   it('throws for an item with mods and no mods data, and for a stat naming a jewel no base is', () => {
     const ring = { ...newItem(DATA, 'Iron Ring', 'rare'), jewels: [null] };
     const sapphire = { ...DATA, mods: { Only: { rolls: [{ stat: 'local_can_socket_x_sapphire_jewels_exclude_disallowed_types', min: 1, max: 1 }] } } };
 
     expect(() => jewelsTaken({ items: DATA.items, augments: DATA.augments }, newUnique(DATA, "Safrin's Resolve"))).toThrow(
-      "Safrin's Resolve has mods, and the data has none to read which jewels they let in: give data.mods",
+      "Safrin's Resolve has mods, and the data has none to read what goes in its sockets: give data.mods",
     );
     expect(() => jewelsTaken({ items: DATA.items, augments: DATA.augments }, { ...ring, explicits: [{ id: 'Life', values: [12] }] })).toThrow('Iron Ring has mods');
     expect(() => jewelsTaken(sapphire, { ...ring, explicits: [{ id: 'Only', values: [1] }] })).toThrow(
-      'Iron Ring can only socket sapphire jewels, which no jewel base of the data is',
+      'Iron Ring can only socket sapphire jewels (local_can_socket_x_sapphire_jewels_exclude_disallowed_types), which no jewel base of the data is',
     );
   });
 });
