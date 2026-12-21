@@ -273,7 +273,8 @@ The rules the shape alone doesn't tell you:
 - **`origins` are the ways a player gets the gem**, in `GEM_ORIGINS` order:
   `uncut` (cut from an uncut gem), `lineage` (a dropped lineage support),
   `passive` (a passive grants it), `itemMod` (a mod grants it, a unique's
-  among them), `itemBase` (an item base has it of its own), `weapon` (a
+  among them), `itemBase` (an item base has it of its own,
+  or by its implicit: a Parrying Dagger's Parry, a spear's Spear Throw), `weapon` (a
   weapon's default attack), `remnant` (crafted from Remnants) and `fromGem`
   (made from another gem: Spectre from Bind Spectre). Empty for a gem the game
   no longer gives (Bleed I, Ballistics), though a character may still hold
@@ -583,7 +584,7 @@ they join is mapped in
 `ItemVisualIdentity`, `CostTypes`, `Stats`, `SupportGemFamily`,
 `ActiveSkillWeaponRequirement`, `WieldableClasses`, `ItemClasses`,
 `ItemClassCategories`, `ClientStrings`, `FlavourText`, `ActiveSkillType`, `PassiveSkills`,
-`ModGrantedSkills`, `ItemInherentSkills`, `CharacterMeleeSkills` and `Expedition2Recipes` are required - a source whose
+`ModGrantedSkills`, `ItemInherentSkills`, `CharacterSkillDisplayMods`, `CharacterMeleeSkills` and `Expedition2Recipes` are required - a source whose
 `tablesDir` lacks one will throw reading the missing table file. Beyond the
 gem build's own columns this reads
 `GrantedEffects.Id`/`CastTime`/`IsSupport`/`AdditionalStatSets`/`CostTypes`,
@@ -605,7 +606,7 @@ gem build's own columns this reads
 `GrantedEffectStatSetsPerLevel.AdditionalFlags`/`BaseMultiplier` and
 `GrantedEffectQualityStats.ApplyToStatSets`, for `origins`
 `SkillGems.CraftingTypes`/`BaseSkillGem`, `PassiveSkills.GrantedSkill`,
-`ModGrantedSkills.Skill`, `ItemInherentSkills.SkillsGranted`,
+`ModGrantedSkills.Skill`, `ItemInherentSkills.SkillsGranted`, `CharacterSkillDisplayMods.SkillGem`,
 `CharacterMeleeSkills.MainHand`/`OffHand`/`SkillGems` and `Expedition2Recipes.Reward` (a table decoded
 without one of these throws: a missing column would read as no route), and for `itemArt`
 `BaseItemTypes.ItemVisualIdentity` and `ItemVisualIdentity.DDSFile`. The

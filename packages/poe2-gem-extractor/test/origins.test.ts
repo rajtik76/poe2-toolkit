@@ -4,7 +4,7 @@ import { createGemOrigins, createWeaponPairs, GEM_ORIGINS } from '../src/origins
 import type { GemOriginTables } from '../src/origins';
 
 const empty: GemOriginTables = {
-  SkillGems: [], SupportGems: [], PassiveSkills: [], ModGrantedSkills: [], ItemInherentSkills: [], CharacterMeleeSkills: [], Expedition2Recipes: [],
+  SkillGems: [], SupportGems: [], PassiveSkills: [], ModGrantedSkills: [], ItemInherentSkills: [], CharacterSkillDisplayMods: [], CharacterMeleeSkills: [], Expedition2Recipes: [],
 };
 
 describe('createGemOrigins', () => {
@@ -19,11 +19,14 @@ describe('createGemOrigins', () => {
         // 2: no crafting, no base item.
         { CraftingTypes: [] },
         { BaseItemType: 12 },
+        // 4: an implicit of a base's grants it.
+        { BaseItemType: 13 },
       ],
       SupportGems: [{ SkillGem: 2, IsLineage: true }, { SkillGem: 3, IsLineage: false }, { IsLineage: true }],
       PassiveSkills: [{ GrantedSkill: 2 }, { GrantedSkill: null }, {}],
       ModGrantedSkills: [{ Mod: 5, Skill: 3 }, { Mod: 6, Skill: null }],
       ItemInherentSkills: [{ BaseItemType: 7, SkillsGranted: [3, 1] }, { BaseItemType: 8 }],
+      CharacterSkillDisplayMods: [{ SkillGem: 4 }, { SkillGem: null }],
       CharacterMeleeSkills: [{ MainHand: 0, OffHand: 0, SkillGems: [3] }, { MainHand: 0, OffHand: 0, SkillGems: [] }],
       // A reward that is no gem, and none at all.
       Expedition2Recipes: [{ Reward: 10 }, { Reward: 99 }, { Reward: null }, {}],
@@ -34,6 +37,7 @@ describe('createGemOrigins', () => {
     expect(originsOf(1)).toEqual(['itemBase', 'fromGem']);
     expect(originsOf(2)).toEqual(['lineage', 'passive']);
     expect(originsOf(3)).toEqual(['itemMod', 'itemBase', 'weapon']);
+    expect(originsOf(4)).toEqual(['itemBase']);
   });
 
   it('gives no way for a gem no table reaches: one the game no longer gives', () => {

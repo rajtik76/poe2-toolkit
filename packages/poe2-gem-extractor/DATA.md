@@ -85,6 +85,7 @@ ids. The extractor keys its output by the last segment of
 | `PassiveSkills` | table | `GrantedSkill`: a skill a passive grants, see [How a player gets a gem](#how-a-player-gets-a-gem) |
 | `ModGrantedSkills` | table, 162 rows | a mod and the skill it grants |
 | `ItemInherentSkills` | table, 58 rows | an item base and the skills it has of its own |
+| `CharacterSkillDisplayMods` | table, 7 rows | a base's implicit and the skill it grants |
 | `CharacterMeleeSkills` | table, 44 rows | a weapon pair and its default attacks |
 | `Expedition2Recipes` | table, 324 rows | a Kalguuran Remnant recipe and its reward |
 
@@ -483,6 +484,7 @@ patch 1.0.0.3.3:
 | `passive` | `PassiveSkills.GrantedSkill` | a `SkillGems` row |
 | `itemMod` | `ModGrantedSkills` (162 rows): `Mod`, `Skill` | `Skill`, a `SkillGems` row |
 | `itemBase` | `ItemInherentSkills` (58 rows): `BaseItemType`, `SkillsGranted` | `SkillsGranted`, `SkillGems` rows |
+| `itemBase` | `CharacterSkillDisplayMods` (7 rows): `Mod`, an implicit of bases, and `SkillGem` | `SkillGem`, a `SkillGems` row: Parry on a Parrying Dagger, Flourished and Balanced Longsword, Raise Shield on shields, Spear Throw on spears |
 | `weapon` | `CharacterMeleeSkills` (44 rows): `MainHand`, `OffHand`, `SkillGems` | `SkillGems` |
 | `remnant` | `Expedition2Recipes.Reward` (324 recipes, 51 give a gem) | the reward's `BaseItemTypes` row = `SkillGems.BaseItemType` |
 | `fromGem` | `SkillGems.BaseSkillGem` | the row itself: "Spectre: {0}" points at Bind Spectre |
@@ -511,9 +513,9 @@ not. A character may still hold one from before (Ballistics was socketed on
 the character checked).
 
 **Path of Building is no yardstick here.** Its `Data/Gems.lua` keeps retired
-gems so old builds load: 92 of its 1 247 gems have no route, nearly all of them
-supports with an empty `CraftingTypes`. Thirteen skill and meta gems among them
-are unexplained (Parry for daggers and two-handed swords, Shield Throw,
+gems so old builds load: 90 of its 1 247 gems have no route, nearly all of them
+supports with an empty `CraftingTypes`. Eleven skill and meta gems among them
+are unexplained (Shield Throw,
 Grenade, Cast on Melee Kill and Stun, Dead Ringer, ...): retired, or a route
 not found yet.
 
@@ -649,7 +651,9 @@ extension. It is resolved through `art/uiimages1.txt` to a DDS and a rectangle
 path here, and the extractor accepts both by looking at the extension. 99 of
 1 349 live gems have one, none of them supports.
 
-**The tooltip's own art is in no table.** The client draws it for every gem, so
+**The tooltip's own art is in no table but for its separator.** That is
+`ItemFrameType` row `Gem`, column `Separator` (tooltip-extractor reads the table; a
+test holds the name here to it). The client draws the rest for every gem, so
 nothing points to it; it is found by name in `art/uiimages1.txt`, next to the
 per-gem hover images. The extractor returns the set Path of Building's gem
 tooltip draws (`Classes/Tooltip.lua`, `Classes/GemTooltip.lua`):

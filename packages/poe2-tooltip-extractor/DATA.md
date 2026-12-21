@@ -122,7 +122,7 @@ Art/2DArt/UIImages/InGame/SmartHover/GemHoverTitle                      the titl
 Art/2DArt/UIImages/InGame/SmartHover/GemHoverTitleUnique                a lineage gem's
 Art/2DArt/UIImages/InGame/SmartHover/GemHoverImage/GemHoverImageEmpty   behind a gem with no hover image
 Art/2DArt/UIImages/InGame/SmartHover/GemHoverModBg                      the band behind every other stat line
-Art/2DArt/UIImages/InGame/ItemsSeparatorGem                             the line between sections
+Art/2DArt/UIImages/InGame/ItemsSeparatorGem                             the line between sections (ItemFrameType Gem's Separator)
 Art/2DArt/UIImages/InGame/SkillPanel/SkillPanelSkillIconFrame           the frame around the icon
 Art/2DArt/UIImages/InGame/SmartHover/GemHoverTab{Active,Inactive}{Left,Center,Right}   a tab, open and closed
 Art/2DArt/UIImages/InGame/SmartHover/GemHoverDividerGreenBig            the line a row of tabs stands on

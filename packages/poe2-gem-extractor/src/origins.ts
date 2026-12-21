@@ -7,7 +7,7 @@
  */
 
 import type {
-  CharacterMeleeSkillRow, Expedition2RecipeRow, ItemClassRow, ItemInherentSkillRow, ModGrantedSkillRow, PassiveSkillRow, SkillGemRow,
+  CharacterMeleeSkillRow, CharacterSkillDisplayModRow, Expedition2RecipeRow, ItemClassRow, ItemInherentSkillRow, ModGrantedSkillRow, PassiveSkillRow, SkillGemRow,
   SupportGemRow, WieldableClassRow,
 } from './rows.js';
 
@@ -17,7 +17,8 @@ import type {
  * - `lineage`: a lineage support, which drops (`SupportGems.IsLineage`);
  * - `passive`: a passive skill grants it (`PassiveSkills.GrantedSkill`), an ascendancy's among them;
  * - `itemMod`: a mod grants it, a unique item's among them (`ModGrantedSkills`);
- * - `itemBase`: an item base has it of its own (`ItemInherentSkills`), a sceptre's or a talisman's;
+ * - `itemBase`: an item base has it of its own (`ItemInherentSkills`), a sceptre's or a talisman's, or by its implicit
+ *   (`CharacterSkillDisplayMods`): a Parrying Dagger's Parry, a spear's Spear Throw;
  * - `weapon`: a weapon's default attack (`CharacterMeleeSkills`);
  * - `remnant`: a Kalguuran recipe crafts it from Remnants (`Expedition2Recipes`);
  * - `fromGem`: made from another gem (`SkillGems.BaseSkillGem`): binding a monster turns Bind Spectre into "Spectre: {0}".
@@ -33,6 +34,7 @@ export interface GemOriginTables {
   PassiveSkills: PassiveSkillRow[];
   ModGrantedSkills: ModGrantedSkillRow[];
   ItemInherentSkills: ItemInherentSkillRow[];
+  CharacterSkillDisplayMods: CharacterSkillDisplayModRow[];
   CharacterMeleeSkills: CharacterMeleeSkillRow[];
   Expedition2Recipes: Expedition2RecipeRow[];
 }
@@ -44,6 +46,7 @@ const COLUMNS: Record<keyof GemOriginTables, readonly string[]> = {
   PassiveSkills: ['GrantedSkill'],
   ModGrantedSkills: ['Skill'],
   ItemInherentSkills: ['SkillsGranted'],
+  CharacterSkillDisplayMods: ['SkillGem'],
   CharacterMeleeSkills: ['MainHand', 'OffHand', 'SkillGems'],
   Expedition2Recipes: ['Reward'],
 };
@@ -116,6 +119,10 @@ export function createGemOrigins(tables: GemOriginTables): (gemIndex: number) =>
     for (const gemIndex of row.SkillsGranted ?? []) {
       add(gemIndex, 'itemBase');
     }
+  }
+
+  for (const row of tables.CharacterSkillDisplayMods) {
+    add(row.SkillGem, 'itemBase');
   }
 
   for (const row of tables.CharacterMeleeSkills) {

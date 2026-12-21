@@ -12,6 +12,15 @@ versions follow [Semantic Versioning](https://semver.org/).
   names it: a gem of `kind` `spirit` is of the item class "Meta Skill Gem". `kind`
   is unchanged.
 
+### Fixed
+
+- `Gem.origins` has `itemBase` for the skills a base's implicit grants (#89), from
+  the new table `CharacterSkillDisplayMods`: the Parry of a Parrying Dagger and of
+  the two-handed Flourished and Balanced Longsword had none, as if the game gave
+  them no more. Spear Throw, Raise Shield, Shrapnel Trap and the two other Parry
+  gems have it beside `weapon`.
+- DATA.md: the tooltip's separator is in a table, `ItemFrameType`.
+
 ## [2.12.1] - 2026-12-21
 
 ### Changed

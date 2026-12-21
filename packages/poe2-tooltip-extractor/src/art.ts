@@ -49,7 +49,8 @@ export const TOOLTIP_ART: TooltipArt = {
       jewel: passiveHeader('Jewel'),
     },
   },
-  // The set Path of Building's gem tooltip draws, as gem-extractor's GEM_TOOLTIP_ART names it.
+  // The set Path of Building's gem tooltip draws, as gem-extractor's GEM_TOOLTIP_ART names it. The separator is the
+  // `Gem` frame's (`ItemFrameType.Separator`); the others are in no table.
   gem: {
     title: `${SMART_HOVER}/GemHoverTitle`,
     titleLineage: `${SMART_HOVER}/GemHoverTitleUnique`,

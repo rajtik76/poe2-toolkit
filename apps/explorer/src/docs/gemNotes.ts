@@ -158,7 +158,7 @@ export const TOOLTIP_ART_NOTE: HowItWorks = {
 
 export const ORIGINS_NOTE: HowItWorks = {
   pkg: PKG,
-  text: "origins are the ways a player gets the gem, each read from the table that leads to it: cut from an uncut gem (SkillGems.CraftingTypes), a lineage drop, a passive, a mod or an item base that grants it, a weapon's default attack, a Remnant recipe, another gem. No column marks a gem obtainable; an empty list is a gem the game no longer gives, checked against the uncut gem's list in the game.",
+  text: "origins are the ways a player gets the gem, each read from the table that leads to it: cut from an uncut gem (SkillGems.CraftingTypes), a lineage drop, a passive, a mod or an item base that grants it (of its own, or by its implicit: a Parrying Dagger's Parry), a weapon's default attack, a Remnant recipe, another gem. No column marks a gem obtainable; an empty list is a gem the game no longer gives, checked against the uncut gem's list in the game.",
   readme: 'data-the-gems-gemdata',
   source: 'origins.ts',
   also: [{ label: 'DATA.md: how a player gets a gem', path: `${DATA}#how-a-player-gets-a-gem` }],

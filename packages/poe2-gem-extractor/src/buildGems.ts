@@ -10,7 +10,8 @@ import { createDescriptions } from './descriptions.js';
 import { createGemOrigins, createWeaponPairs } from './origins.js';
 import type { GemOrigin, WeaponPair } from './origins.js';
 import type {
-  ActiveSkillRow, ActiveSkillTypeRow, ActiveSkillWeaponRequirementRow, BaseItemTypeRow, CharacterMeleeSkillRow, ClientStringRow, CostTypeRow,
+  ActiveSkillRow, ActiveSkillTypeRow, ActiveSkillWeaponRequirementRow, BaseItemTypeRow, CharacterMeleeSkillRow, CharacterSkillDisplayModRow,
+  ClientStringRow, CostTypeRow,
   Expedition2RecipeRow, FlavourTextRow, GemEffectRow, GemTagRow, ItemInherentSkillRow, ModGrantedSkillRow, PassiveSkillRow,
   GrantedEffectLabelRow, GrantedEffectPerLevelRow, GrantedEffectQualityStatRow, GrantedEffectRow, GrantedEffectStatSetPerLevelRow,
   GrantedEffectStatSetRow, ItemClassCategoryRow, ItemClassRow, ItemExperiencePerLevelRow, ItemVisualIdentityRow, SkillGemRow,
@@ -160,7 +161,7 @@ export interface GemTooltipArt {
   hoverFallback: string;
   /** The band behind every other stat line. */
   statLineBg: string;
-  /** The line between the tooltip's sections. */
+  /** The line between the tooltip's sections: `ItemFrameType` `Gem`'s `Separator`, which a test holds it to. */
   separator: string;
   /** The frame around the gem's icon. */
   iconFrame: string;
@@ -329,6 +330,7 @@ export async function buildGems(source: GgpkSource): Promise<GemData> {
     PassiveSkills: await table<PassiveSkillRow>('PassiveSkills'),
     ModGrantedSkills: await table<ModGrantedSkillRow>('ModGrantedSkills'),
     ItemInherentSkills: await table<ItemInherentSkillRow>('ItemInherentSkills'),
+    CharacterSkillDisplayMods: await table<CharacterSkillDisplayModRow>('CharacterSkillDisplayMods'),
     CharacterMeleeSkills,
     Expedition2Recipes: await table<Expedition2RecipeRow>('Expedition2Recipes'),
   });

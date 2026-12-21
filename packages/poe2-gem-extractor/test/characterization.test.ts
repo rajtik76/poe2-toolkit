@@ -4,11 +4,11 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { createCdnSource, schemaEnum } from '@poe2-toolkit/ggpk';
+import { buildStatIndex, createCdnSource, schemaEnum, unknownHandlers } from '@poe2-toolkit/ggpk';
 import type { TableSchema } from '@poe2-toolkit/ggpk';
 import { beforeAll, describe, expect, it } from 'vitest';
 
-import { buildGems, GEM_COLOR, GEM_TYPE, stripBbcode } from '../src/buildGems';
+import { buildGems, GEM_COLOR, GEM_TOOLTIP_ART, GEM_TYPE, stripBbcode } from '../src/buildGems';
 import type { Gem, GemData, GemLevelScaling } from '../src/buildGems';
 import { plainText } from '../src/text';
 
@@ -57,12 +57,25 @@ function available(): boolean {
 describe.skipIf(!available())('gems 1:1 against the deployed golden', () => {
   let built: GemData;
   let goldenGems: Record<string, Gem>;
+  /** The description files the build read, by path. */
+  const descriptions = new Map<string, Uint8Array>();
   let goldenReqs: GemData['requirements'];
   let goldenScaling: GemData['scaling'];
 
   beforeAll(async () => {
     const source = await createCdnSource({ patch: readPatch(), cacheDir: CACHE_DIR, tablesDir: TABLES_DIR });
-    built = await buildGems(source);
+    built = await buildGems({
+      table: (name) => source.table(name),
+      file: async (path) => {
+        const bytes = await source.file(path);
+
+        if (bytes !== null && path.toLowerCase().endsWith('.csd')) {
+          descriptions.set(path, bytes);
+        }
+
+        return bytes;
+      },
+    });
     goldenGems = JSON.parse(readFileSync(GOLDEN_GEMS, 'utf8')) as Record<string, Gem>;
     goldenReqs = JSON.parse(readFileSync(GOLDEN_REQS, 'utf8')) as GemData['requirements'];
     goldenScaling = JSON.parse(readFileSync(GOLDEN_SCALING, 'utf8')) as GemData['scaling'];
@@ -82,6 +95,28 @@ describe.skipIf(!available())('gems 1:1 against the deployed golden', () => {
     expect(gems.filter((gem) => (gem.type === 'meta') !== (gem.kind === 'spirit') || (gem.type !== 'meta' && gem.type !== gem.kind))).toEqual([]);
     // 49 released on 1.0.0.5.3.
     expect(gems.filter((gem) => gem.type === 'meta')).toHaveLength(49);
+  });
+
+  it("knows every handler the skills' description files name", () => {
+    // Several hundred files, the skills' own among them.
+    expect(descriptions.size).toBeGreaterThan(300);
+    expect([...descriptions].flatMap(([path, bytes]) => unknownHandlers(buildStatIndex(Buffer.from(bytes).toString('utf16le'))).map((name) => `${path}: ${name}`))).toEqual([]);
+  });
+
+  // Decoded for tooltip-extractor: not there in an extract of gem-extractor's tables alone.
+  it.skipIf(!existsSync(join(TABLES_DIR, 'ItemFrameType.json')))("draws the separator of the game's gem frame", () => {
+    const frames = JSON.parse(readFileSync(join(TABLES_DIR, 'ItemFrameType.json'), 'utf8')) as { Id?: string; Separator?: string }[];
+
+    expect(frames.find(({ Id }) => Id === 'Gem')?.Separator).toBe(GEM_TOOLTIP_ART.separator);
+  });
+
+  it("gives a gem a base's implicit grants its base as an origin: a Parrying Dagger's Parry among them", () => {
+    const origins = (keys: string[]) => keys.map((key) => built.gems[key]?.origins);
+
+    expect(origins(['SkillGemParryDagger', 'SkillGemParrySwordTwoHand'])).toEqual([['itemBase'], ['itemBase']]);
+    expect(origins(['SkillGemParry', 'SkillGemParrySword', 'SkillGemShieldBlock', 'SkillGemPlayerDefaultSpearThrow', 'SkillGemShrapnelTrap'])).toEqual(Array.from({ length: 5 }, () => ['itemBase', 'weapon']));
+    // The quarterstaff's: no table gives it.
+    expect(origins(['SkillGemParryQuarterstaff'])).toEqual([[]]);
   });
 
   it('reproduces every gem', () => {
