@@ -87,11 +87,11 @@
   width: auto;
 }
 
-/* Sheet nav: product name, the sheets as tabs, the patch on the right. */
+/* Sheet nav: product name, the sheets as tabs, the patch on the right, on one row: tabs that do not fit scroll sideways. */
 
 .sheet-nav {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: stretch;
   border-bottom: 1px solid var(--line);
   font: 12px var(--mono);
@@ -100,7 +100,9 @@
 
 .product {
   display: flex;
+  flex: none;
   gap: 8px;
+  white-space: nowrap;
   align-items: baseline;
   align-self: center;
   padding: 0 20px;
@@ -134,7 +136,22 @@
 
 .sheet-tabs {
   display: flex;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
   border-right: 1px solid var(--line);
+}
+
+/* Tighter tabs where the row is short of room for all of them at full width. */
+@media (max-width: 1500px) {
+  .sheet-tab {
+    padding: 0 12px;
+  }
+
+  .product,
+  .patch {
+    padding: 0 14px;
+  }
 }
 
 .sheet-tab[aria-current='page'] {
@@ -145,7 +162,9 @@
 
 .patch {
   display: flex;
+  flex: none;
   gap: 10px;
+  white-space: nowrap;
   align-items: center;
   min-height: 44px;
   margin-left: auto;
