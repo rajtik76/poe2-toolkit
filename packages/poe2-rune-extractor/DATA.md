@@ -38,6 +38,7 @@ flowchart LR
     cs2["<b>ClientStrings2</b><br/>own descriptions"]
     cur["<b>CurrencyItems</b><br/>stack size, description"]
     sockart["<b>CustomSocketArt</b><br/>art in a socket"]
+    warp["<b>Expedition2WarpingRuneStatToTag</b><br/>stat to item tag"]
 
     stats -- SoulCore --> core
     core -- BaseItemType --> base
@@ -49,6 +50,7 @@ flowchart LR
     stats -- "Stats, BondedStats" --> text
     base -- ItemVisualIdentity --> art
     sockart -- BaseItemType --> base
+    warp -- Stat --> text
 ```
 
 A rune, soul core or idol is one row in `SoulCores` that points at its base
@@ -71,6 +73,7 @@ keys between tables are row indexes, not ids.
 | `ClientStrings2` | table, 1443 rows (1.0.0.3.3) | the description of the unique augments and the Aldur runes' extra line |
 | `CurrencyItems` | table, 1591 rows (1.0.0.3.3) | stack size and the description worded for the augment's slots |
 | `CustomSocketArt` | table, 279 rows (1.0.0.5.2) | the art drawn in a socket holding the augment |
+| `Expedition2WarpingRuneStatToTag` | table, 6 rows (1.0.0.5.3) | the tag a warping rune's stat gives its item |
 | `data/statdescriptions/stat_descriptions.csd` | text | stat id + value to an English line |
 | `art/textures/interface/2d/2dart/uiimages/ingame/*.dds` | DDS | the three item-socket textures |
 
@@ -227,6 +230,26 @@ A worked example, `Desert Rune` (`SoulCores` row 1, base 635, level 15):
 | 5 | Armour | `base_fire_damage_resistance_%` | 14 | `base_maximum_life` = 20, `base_maximum_mana` = 20 |
 
 which is the `effects` and `bonded` lists shown in the README.
+
+### Item tags: `Expedition2WarpingRuneStatToTag`
+
+Six rows, `Stat` (a row in `Stats`) and `Tag` (a row in `Tags`): the stats
+`warping_rune_add_item_tag_1` to `_6` give the item the augment sits in a tag
+of its own. They are the effect stats (value 1) of the six warping runes, each
+in one slot, and the tags are those of the influence mods' spawn weights
+(`SoulInfluence*`, `TimeInfluence*` and so on), which no base carries:
+
+| Augment | Slot | Stat | Tag |
+|---|---|---|---|
+| Uhtred's Sidereus | Boots | `warping_rune_add_item_tag_1` | `chronomancy` |
+| Medved's Tending | Body Armours | `warping_rune_add_item_tag_2` | `soul` |
+| Vorana's Carnage | Helmets | `warping_rune_add_item_tag_3` | `berserking` |
+| Kolr's Hunt | Gloves | `warping_rune_add_item_tag_4` | `marksman` |
+| Katla's Gloom | Gloves | `warping_rune_add_item_tag_5` | `decay` |
+| Thrud's Might | Weapon | `warping_rune_add_item_tag_6` | `destruction` |
+
+The game's line says the same ("Body Armour: Can roll Soul modifiers"). This
+package gives them as `itemTags`, per slot as `effectStats` gives the stats.
 
 ## Slot categories: `SoulCoreStatCategories`
 

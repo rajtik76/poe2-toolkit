@@ -30,6 +30,7 @@ const TABLES: Record<string, TableRow[]> = {
     // Idols with no socket art of their own: one with its colour tag, one with none (a tag with no id is skipped).
     { Name: 'Vivid Idol', Tags: [0, 1] },
     { Name: 'Carved Idol', Tags: [0, 2] },
+    { Name: 'Warping Rune' },
   ],
   ItemVisualIdentity: [
     { DDSFile: 'Art/2DItems/SoulCores/iron.dds' },
@@ -51,10 +52,11 @@ const TABLES: Record<string, TableRow[]> = {
     { BaseItemType: 7 },
     { BaseItemType: 8, Type: 2 },
     { BaseItemType: 9, Type: 2 },
+    { BaseItemType: 10 },
   ],
   FlavourText: [{ Text: 'It reached out a long, horrific limb,\r\nand touched it. ' }, { Text: '' }],
   SoulCoreTypes: [{ Id: 'SoulCore', Name: '[SoulCore|Soul Core]' }, { Id: 'Rune', Name: 'Rune' }, { Id: 'Idol', Name: '[Idol]' }],
-  Tags: [{ Id: 'idol' }, { Id: 'vivid_idol' }, {}],
+  Tags: [{ Id: 'idol' }, { Id: 'vivid_idol' }, {}, { Id: 'soul' }],
   SoulCoreLimits: [
     { Id: 'GenericLimit1', Limit: 1, Text: '' },
     // No Id: an empty one.
@@ -88,7 +90,9 @@ const TABLES: Record<string, TableRow[]> = {
     { BaseItemType: null, Art: 'Art/2DArt/UIImages/InGame/RuneSocketFilled' },
     { BaseItemType: 1, Art: '' },
   ],
-  Stats: [{ Id: 'additional_dexterity' }, { Id: 'experience_gain_+%' }, { Id: 'infusion_chance_%' }],
+  Stats: [{ Id: 'additional_dexterity' }, { Id: 'experience_gain_+%' }, { Id: 'infusion_chance_%' }, { Id: 'warping_rune_add_item_tag_2' }],
+  // A stat that gives the item a tag; a row without a stat or a tag is skipped.
+  Expedition2WarpingRuneStatToTag: [{ Stat: 3, Tag: 3 }, { Stat: null, Tag: 3 }, { Stat: 0, Tag: null }],
   SoulCoreStats: [
     { SoulCore: 0, StatCategory: 0, Stats: [0], StatsValues: [9] },
     { SoulCore: 1, StatCategory: 1, Stats: [0], StatsValues: [4] },
@@ -103,6 +107,9 @@ const TABLES: Record<string, TableRow[]> = {
     // No category, a stat that does not resolve and a value missing: the line has no slot.
     { SoulCore: 8, StatCategory: null, Stats: [0, 99], StatsValues: [4] },
     { SoulCore: 8, StatCategory: 3, Stats: [0], StatsValues: [2] },
+    // A warping rune: its tag in the helmet slot; at 0 in another slot, none there.
+    { SoulCore: 11, StatCategory: 2, Stats: [3], StatsValues: [1] },
+    { SoulCore: 11, StatCategory: 0, Stats: [3, 0], StatsValues: [0, 2] },
   ],
 };
 
@@ -283,6 +290,13 @@ describe('buildRunes', () => {
       levelRequirement: 20,
       effects: ['All Equipment: +5 to Dexterity', 'Martial Weapon: +2 to Dexterity'],
     });
+  });
+
+  it('gives the tags a warping rune gives its item, per slot, and no field to an augment that gives none', async () => {
+    const runes = await buildRunes(fakeSource());
+
+    expect(runes['Warping Rune']?.itemTags).toEqual([{ slot: 'Helmets', tags: ['soul'] }]);
+    expect(runes['Iron Soul Core']).not.toHaveProperty('itemTags');
   });
 
   it('leaves the icon null for an art-less core', async () => {

@@ -9,7 +9,7 @@ import type { RuneData } from './buildRunes.js';
 import { buildSocketIcons } from './buildSockets.js';
 
 export { buildRuneDescriptions, buildRunes, DEFAULT_SOCKET_ART } from './buildRunes.js';
-export type { RuneData, Rune, RuneLimit, RuneSlotStats } from './buildRunes.js';
+export type { RuneData, Rune, RuneLimit, RuneSlotStats, RuneSlotTags } from './buildRunes.js';
 
 export { GGPK_COLUMNS, GGPK_TABLES } from './tables.js';
 

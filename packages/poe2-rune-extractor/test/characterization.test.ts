@@ -54,6 +54,7 @@ const NEWER = new Set([
   'slotIds',
   'effectStats',
   'bondedStats',
+  'itemTags',
 ]);
 
 function withoutNewer(data: RuneData): RuneData {
@@ -181,5 +182,18 @@ describe.skipIf(!available())('runes 1:1 against the deployed golden', () => {
 
   it("leaves the description null where the game's data has none of its own", () => {
     expect(built['Desert Rune']?.description).toBeNull();
+  });
+
+  it('gives the warping runes the tags they give their item, as the game reads them', () => {
+    const tags = Object.fromEntries(Object.entries(built).flatMap(([name, rune]) => (rune.itemTags ? [[name, rune.itemTags]] : [])));
+
+    expect(tags).toEqual({
+      "Uhtred's Sidereus": [{ slot: 'Boots', tags: ['chronomancy'] }],
+      "Medved's Tending": [{ slot: 'Body Armours', tags: ['soul'] }],
+      "Vorana's Carnage": [{ slot: 'Helmets', tags: ['berserking'] }],
+      "Kolr's Hunt": [{ slot: 'Gloves', tags: ['marksman'] }],
+      "Katla's Gloom": [{ slot: 'Gloves', tags: ['decay'] }],
+      "Thrud's Might": [{ slot: 'Weapon', tags: ['destruction'] }],
+    });
   });
 });

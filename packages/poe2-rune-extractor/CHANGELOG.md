@@ -4,6 +4,16 @@ All notable changes to `@poe2-toolkit/rune-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `Rune.itemTags` (#82, `RuneSlotTags`): the tags an augment gives the item it
+  is socketed in, per slot, from `Expedition2WarpingRuneStatToTag`. The six
+  warping runes give the influence mods' tags: Medved's Tending gives a body
+  armour `soul`. A new table, `Expedition2WarpingRuneStatToTag` (`Stat`,
+  `Tag`), in `GGPK_TABLES` and `GGPK_COLUMNS`.
+
 ## [1.6.1] - 2026-12-21
 
 ### Changed

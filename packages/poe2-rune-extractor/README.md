@@ -171,6 +171,14 @@ The rest of this section is the shape and the rules the types alone don't tell y
   raw. An item applies them as it applies its own mods: an Iron Rune's
   `local_physical_damage_+%` raises a weapon's physical damage, which
   tooltip-core's item tooltip shows.
+- **`itemTags`**, only on an augment that has them, are the tags it gives the
+  item it is socketed in, one entry per slot: `{ slot, tags }`, the slot keyed
+  as in `slotClasses`. The six warping runes give one each: Medved's Tending's
+  "Body Armour: Can roll Soul modifiers" gives a body armour `soul`, so the
+  mods whose spawn weights ask for `soul` roll on it (mod-extractor's
+  `canRoll` with the tag among the item's). From the `effectStats` that
+  `Expedition2WarpingRuneStatToTag` maps to a tag
+  (`warping_rune_add_item_tag_2` to `soul`).
 - **`slotIds`** maps the same keys to the category's `SoulCoreStatCategories.Id`
   (`"Weapon": "Martial Or Caster Weapon"`, `"Helmets": "Helmet"`): a key that
   does not change with the shown text.
@@ -296,7 +304,8 @@ they join is mapped in
 `SoulCoreLimits` (`Limit`, `Text`), `ClientStrings2` (`Text`), `CurrencyItems`
 (`BaseItemType`, `StackSize`, `Description`), `BaseItemTypes` (`Name`,
 `ItemVisualIdentity`, `FlavourText`, `Tags`), `FlavourText` (`Text`), `ItemVisualIdentity`
-(`DDSFile`), `CustomSocketArt` (`BaseItemType`, `Art`), `Tags` (`Id`) and `Stats` (`Id`) are
+(`DDSFile`), `CustomSocketArt` (`BaseItemType`, `Art`), `Expedition2WarpingRuneStatToTag`
+(`Stat`, `Tag`), `Tags` (`Id`) and `Stats` (`Id`) are
 required - a source whose `tablesDir` lacks one will throw reading the
 missing table file. `GGPK_COLUMNS` lists these tables with the columns the
 extractor reads: give it to `@poe2-toolkit/ggpk`'s `exportTables`.

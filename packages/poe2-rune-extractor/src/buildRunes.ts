@@ -48,6 +48,13 @@ export interface Rune {
   /** The same behind the bonded effects. */
   bondedStats: RuneSlotStats[];
   /**
+   * The tags the augment gives the item it is socketed in, one entry per slot: a warping rune's "Body Armour: Can roll
+   * Soul modifiers" gives a body armour `soul`, so mods of that spawn weight tag roll on it (mod-extractor's `canRoll`).
+   * From the stats of `effectStats` that `Expedition2WarpingRuneStatToTag` maps to a tag (`warping_rune_add_item_tag_2`
+   * to `soul`). Only on an augment that gives one.
+   */
+  itemTags?: RuneSlotTags[];
+  /**
    * Each slot the lines name, as the player reads it in `effectsMarkup` ("Helmets", "Martial Weapon"), to the item
    * classes it applies to (`ItemClasses.Id`, as item-extractor's `itemClass`: "Helmet"), from
    * `SoulCoreStatCategories.TargetItemClasses`. Empty where the game's data names none: "All Equipment", "Armour",
@@ -121,6 +128,14 @@ export interface RuneSlotStats {
   stats: { stat: string; value: number }[];
 }
 
+/** The tags an augment gives its item in one slot. */
+export interface RuneSlotTags {
+  /** The slot, as in {@link RuneSlotStats.slot}. */
+  slot: string;
+  /** `Tags.Id`: "soul". */
+  tags: string[];
+}
+
 export type RuneData = Record<string, Rune>;
 
 const IN_GAME = 'Art/2DArt/UIImages/InGame/';
@@ -182,6 +197,7 @@ interface FlavourTextRow { Text?: string }
 interface CustomSocketArtRow { BaseItemType?: number | null; Art?: string }
 interface ItemVisualIdentityRow { DDSFile?: string }
 interface StatRow { Id?: string }
+interface WarpingRuneStatToTagRow { Stat?: number | null; Tag?: number | null }
 
 function stripBbcode(text: string): string {
   return text.replace(/\[([^\]]+)\]/g, (_, inner: string) => {
@@ -279,8 +295,25 @@ export async function buildRunes(source: GgpkSource): Promise<RuneData> {
   const Stats = (await source.table('Stats')) as StatRow[];
   const FlavourText = (await source.table('FlavourText')) as FlavourTextRow[];
   const CustomSocketArt = (await source.table('CustomSocketArt')) as CustomSocketArtRow[];
+  const WarpingRuneStatToTag = (await source.table('Expedition2WarpingRuneStatToTag')) as WarpingRuneStatToTagRow[];
 
   const statIndex = await statIndexOfSource(source);
+
+  // A stat that gives the item a tag (`warping_rune_add_item_tag_2`) -> the tag (`soul`).
+  const tagByStat = new Map(
+    WarpingRuneStatToTag.flatMap(({ Stat, Tag }) => {
+      const stat = Stat != null ? Stats[Stat]?.Id : undefined;
+      const tag = Tag != null ? Tags[Tag]?.Id : undefined;
+
+      return stat && tag ? [[stat, tag] as const] : [];
+    }),
+  );
+  const itemTags = (effectStats: readonly RuneSlotStats[]): RuneSlotTags[] =>
+    effectStats.flatMap(({ slot, stats }) => {
+      const tags = stats.flatMap(({ stat, value }) => (value > 0 && tagByStat.has(stat) ? [tagByStat.get(stat)!] : []));
+
+      return tags.length > 0 ? [{ slot, tags }] : [];
+    });
 
   // SoulCore index -> its stat rows (a core groups several stat categories).
   const statRowsByCore = new Map<number, SoulCoreStatRow[]>();
@@ -394,10 +427,12 @@ export async function buildRunes(source: GgpkSource): Promise<RuneData> {
     // A core with a base has its row index.
     const currency = currencyByBase.get(core.BaseItemType!);
     const flavour = base.FlavourText != null ? FlavourText[base.FlavourText]?.Text : undefined;
+    const tags = itemTags(lists.effectStats);
 
     runes[name] = {
       levelRequirement: core.RequiredLevel || null,
       ...lists,
+      ...(tags.length > 0 && { itemTags: tags }),
       slotClasses,
       slotFlags,
       slotIds,
