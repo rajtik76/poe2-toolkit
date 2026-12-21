@@ -345,9 +345,14 @@ npm test
 The extract follows whatever version the patch server is serving - the CDN keeps
 only the current one, so there is nothing stable to pin to.
 [docs/GOLDEN_FIXTURES.md](docs/GOLDEN_FIXTURES.md) has the details, including how
-to pin a specific patch anyway, how to point the tests at a fixture layout of
-your own instead, and the research database, which the AI skill in
-[`.ai/skills/poe2-data`](.ai/skills/poe2-data/SKILL.md) queries.
+to pin a specific patch anyway and how to point the tests at a fixture layout of
+your own instead.
+
+For research into GGG's data, `npm run data:db` builds a local SQLite database of
+every table a patch has, with the keys between them, a full-text index of every
+string and every file path of the patch. An AI skill,
+[`.ai/skills/poe2-data`](.ai/skills/poe2-data/SKILL.md), knows how to query it.
+[docs/DATA_DB.md](docs/DATA_DB.md) says how it is built and used.
 
 [Releasing a package to npm](./docs/RELEASING.md)
 

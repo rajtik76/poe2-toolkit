@@ -5,7 +5,7 @@ description: Research Path of Exile 2 game data (GGPK tables, bundle file paths)
 
 # poe2-data: GGG's tables as SQLite
 
-`scripts/data-db` builds a database of every table a patch has (about 1100 of the
+`scripts/data-db` (see `docs/DATA_DB.md`) builds a database of every table a patch has (about 1100 of the
 1393 dat-schema lists for PoE2), with the keys between them, a full-text index of
 every string and every file path of the bundle index. Ask it before searching
 JSON by hand: a question like "where does this tag come from" is two queries.
