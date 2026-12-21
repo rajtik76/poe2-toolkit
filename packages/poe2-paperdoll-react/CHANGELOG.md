@@ -10,8 +10,11 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 - Draws an item's jewel sockets (paperdoll-core's `jewelSockets`, #73): the
   ring and the jewel's fill over it, in the big slots and the small ones.
-  They take no pointer: a jewel socket is part of its item, whose tooltip
-  shows. Restyle them as `.poe2-paperdoll-jewel`.
+  Restyle them as `.poe2-paperdoll-jewel`. An empty one takes no pointer (its
+  item's tooltip shows); one holding a jewel is a target of its own
+  (`PaperdollTarget` `jewel`: the slot, the item, the jewel socket and its
+  index), its tooltip beside its item's (`.poe2-paperdoll-tooltip-pair`), as
+  the game shows both (#77).
 
 ## [0.1.2] - 2026-12-17
 

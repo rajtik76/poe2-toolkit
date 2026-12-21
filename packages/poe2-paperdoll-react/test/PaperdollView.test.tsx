@@ -101,7 +101,7 @@ const header = (kind: string) => ({ left: `${kind}-left`, middle: `${kind}-middl
 const term = (text: string) => ({ term: text, definition: 'A part of the doll.' });
 const DATA: TooltipData = {
   colours: { title: '#e7b478' },
-  keywords: { 'Iron Hat': term('Iron Hat'), 'Idol of Silk 2': term('Idol of Silk 2'), Hat: term('Hat'), item: term('item'), augment: term('augment') },
+  keywords: { 'Iron Hat': term('Iron Hat'), 'Idol of Silk 2': term('Idol of Silk 2'), Hat: term('Hat'), item: term('item'), augment: term('augment'), 'Ruby jewel': term('Ruby jewel'), Crown: term('Crown'), Anything: term('Anything') },
   art: {
     passive: { headers: { normal: header('normal'), notable: header('notable'), keystone: header('keystone'), jewel: header('jewel') } },
     gem: { title: 'gem-title', titleLineage: 'gem-title-lineage', background: 'gem-bg', statLine: 'gem-band', separator: 'gem-sep', iconFrame: 'gem-frame', tabActive: header('tab-on'), tabInactive: header('tab-off'), tabDivider: 'tab-line' },
@@ -241,7 +241,9 @@ describe('PaperdollView', () => {
   });
 
   it("shows an item's tooltip beside it while the pointer is on it, an augment's on its socket", () => {
-    const tooltip = vi.fn((target: PaperdollTarget) => (target.kind === 'item' ? TOOLTIP(target.item.item.unique === undefined ? 'Iron Hat' : 'Hat') : TOOLTIP(`${target.socket.augment} ${target.index}`)));
+    const tooltip = vi.fn((target: PaperdollTarget) =>
+      target.kind === 'item' ? TOOLTIP(target.item.item.unique === undefined ? 'Iron Hat' : 'Hat') : TOOLTIP(`${target.kind === 'augment' ? target.socket.augment : target.socket.jewel?.base} ${target.index}`),
+    );
 
     draw({ tooltips: { data: DATA, artUrl: url, tooltip }, width: 490 });
     expect(popup()).toBeNull();
@@ -267,6 +269,47 @@ describe('PaperdollView', () => {
     expect(popup()!.textContent).toContain('Idol of Silk 2');
     expect([popup()!.style.left, popup()!.style.top]).toEqual([`${(520 - SOCKET_REACH) / 2 - 4}px`, `${(100 - SOCKET_REACH - 30) / 2}px`]);
     expect(tooltip).toHaveBeenLastCalledWith({ kind: 'augment', slot: 'Helm1', item: HAT, socket: HAT.sockets[2], index: 2 }, { held: false, alt: false });
+  });
+
+  it("shows a jewel's tooltip beside its item's, as the game shows both, and picks the jewel; an empty jewel socket is the item's", () => {
+    const tooltip = vi.fn((target: PaperdollTarget) => TOOLTIP(target.kind === 'jewel' ? 'Ruby jewel' : 'Crown'));
+    const onSelect = vi.fn();
+
+    draw({ tooltips: { data: DATA, artUrl: url, tooltip }, onSelect, width: 490 });
+    // The Ruby's socket is a button; the empty one, and those of the small slots, are not.
+    expect([...host.querySelectorAll('button.poe2-paperdoll-jewel')].map((jewel) => jewel.getAttribute('aria-label'))).toEqual(['Ruby']);
+    expect(host.querySelectorAll('span.poe2-paperdoll-jewel')).toHaveLength(2);
+
+    enter(button('Ruby'));
+    const pair = popup()!.querySelector('.poe2-paperdoll-tooltip-pair')!;
+
+    expect([...pair.children].map((each) => each.textContent)).toEqual([expect.stringContaining('Crown'), expect.stringContaining('Ruby jewel')]);
+    expect(tooltip).toHaveBeenCalledWith({ kind: 'jewel', slot: 'Offhand1', item: CROWN, socket: CROWN.jewelSockets[0], index: 0 }, { held: false, alt: false });
+    expect(tooltip).toHaveBeenLastCalledWith({ kind: 'item', slot: 'Offhand1', item: CROWN }, { held: false, alt: false });
+    act(() => button('Ruby').click());
+    expect(onSelect).toHaveBeenLastCalledWith({ kind: 'jewel', slot: 'Offhand1', item: CROWN, socket: CROWN.jewelSockets[0], index: 0 });
+
+    // The item alone: its tooltip only. A jewel with no tooltip: none, not its item's alone.
+    away(button('Ruby'));
+    enter(button('Crown of Eyes'));
+    expect(popup()!.querySelector('.poe2-paperdoll-tooltip-pair')).toBeNull();
+    away(button('Crown of Eyes'));
+    draw({ tooltips: { data: DATA, artUrl: url, tooltip: (target) => (target.kind === 'jewel' ? null : TOOLTIP('Crown')) }, width: 490 });
+    enter(button('Ruby'));
+    expect(popup()).toBeNull();
+  });
+
+  it('forgets a jewel the scene no longer has', () => {
+    const tooltip = vi.fn(() => TOOLTIP('Anything'));
+
+    draw({ tooltips: { data: DATA, artUrl: url, tooltip }, width: 490 });
+    enter(button('Ruby'));
+    expect(popup()).not.toBeNull();
+    // The same scene, the jewel taken out of its socket while the pointer is on it.
+    const emptied = { ...CROWN, jewelSockets: [{ ...CROWN.jewelSockets[0]!, jewel: null, art: null }, CROWN.jewelSockets[1]!] };
+
+    draw({ scene: { ...SCENE, slots: SCENE.slots.map((slot) => (slot.item === CROWN ? { ...slot, item: emptied } : slot)) }, tooltips: { data: DATA, artUrl: url, tooltip }, width: 490 });
+    expect(popup()).toBeNull();
   });
 
   it('places a tooltip that comes after the pointer, its data arriving later', () => {

@@ -18,10 +18,11 @@ import type { TooltipViewProps } from '@poe2-toolkit/tooltip-react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 
-/** What a tooltip is asked for: an item in its slot, or an augment in one of its sockets. */
+/** What a tooltip is asked for: an item in its slot, an augment in one of its sockets, or a jewel in a jewel socket. */
 export type PaperdollTarget =
   | { kind: 'item'; slot: string; item: SceneItem }
-  | { kind: 'augment'; slot: string; item: SceneItem; socket: SceneSocket; index: number };
+  | { kind: 'augment'; slot: string; item: SceneItem; socket: SceneSocket; index: number }
+  | { kind: 'jewel'; slot: string; item: SceneItem; socket: SceneJewelSocket; index: number };
 
 /** What a click picks: an item, a socketed augment, or a slot with no item drawn in it (to put one there). */
 export type PaperdollSelection = PaperdollTarget | { kind: 'slot'; slot: string };
@@ -32,9 +33,10 @@ export interface PaperdollTooltips {
   /** The URL of a tooltip image's PNG, given its reference (tooltip-react's `artUrl`). */
   artUrl: (reference: string) => string;
   /**
-   * The tooltip of an item or of an augment in its socket (tooltip-core's `buildTooltip`), or null for none. `alt`: Alt
-   * is down, which in the game both holds the tooltip and shows its advanced view: build it with `advanced: alt`.
-   * `held`: the tooltip is held, by Alt or by its pin.
+   * The tooltip of an item, of an augment in its socket or of a jewel in its jewel socket (tooltip-core's
+   * `buildTooltip`), or null for none. A jewel's shows beside its item's, as the game shows both. `alt`: Alt is down,
+   * which in the game both holds the tooltip and shows its advanced view: build it with `advanced: alt`. `held`: the
+   * tooltip is held, by Alt or by its pin.
    */
   tooltip: (target: PaperdollTarget, state: { held: boolean; alt: boolean }) => Tooltip | null;
   /** Added to the tooltip's own class (tooltip-react's `TooltipView`), for an app's own tooltip styles. */
@@ -154,15 +156,16 @@ function reach(box: DollBox): DollBox {
 
 /** What a tooltip is about, in the root's pixels (the view's top left its origin): an item's slot, or a socket's reach. */
 function anchorOf(scene: PaperdollScene, target: PaperdollTarget, scale: number): Rect {
-  const box = target.kind === 'augment' ? reach(target.socket) : scene.slots.find((slot) => slot.id === target.slot)!;
+  const box = target.kind === 'item' ? scene.slots.find((slot) => slot.id === target.slot)! : reach(target.socket);
 
   return { left: (box.x - scene.view.x) * scale, top: (box.y - scene.view.y) * scale, width: box.width * scale, height: box.height * scale };
 }
 
-/** What the pointer or the focus is on: a slot's item, or one of its sockets by its index. */
+/** What the pointer or the focus is on: a slot's item, one of its sockets or one of its jewel sockets by its index. */
 interface Pointed {
   slot: string;
   socket: number | null;
+  jewel?: number;
 }
 
 /** A pointed item or socket in the scene as it is: none where the scene no longer has it. */
@@ -171,6 +174,12 @@ function resolve(scene: PaperdollScene, pointed: Pointed): PaperdollTarget | nul
 
   if (item === null) {
     return null;
+  }
+
+  if (pointed.jewel !== undefined) {
+    const socket = item.jewelSockets[pointed.jewel];
+
+    return socket === undefined || socket.jewel === null ? null : { kind: 'jewel', slot: pointed.slot, item, socket, index: pointed.jewel };
   }
 
   if (pointed.socket === null) {
@@ -192,13 +201,40 @@ function Ghost({ ghost, artUrl }: { ghost: SceneItem; artUrl: (reference: string
   );
 }
 
-/** An item's jewel sockets, each its ring and the jewel's fill; the item's own, as the pointer goes through them to it. */
-function JewelSockets({ item, artUrl }: { item: SceneItem; artUrl: (reference: string) => string }) {
-  return item.jewelSockets.map((socket, index) => (
-    <span key={index} className="poe2-paperdoll-jewel" style={{ ...placed(socket), pointerEvents: 'none' }}>
-      <SocketArt socket={socket} artUrl={artUrl} />
-    </span>
-  ));
+/**
+ * An item's jewel sockets, each its ring and the jewel's fill: an empty one the item's own, as the pointer goes through
+ * it to the item; one holding a jewel a target of its own (`hover`), which the small slots do not give.
+ */
+function JewelSockets({ item, artUrl, hover }: { item: SceneItem; artUrl: (reference: string) => string; hover?: (index: number, socket: SceneJewelSocket) => HoverProps }) {
+  return item.jewelSockets.map((socket, index) =>
+    socket.jewel === null || hover === undefined ? (
+      <span key={index} className="poe2-paperdoll-jewel" style={{ ...placed(socket), pointerEvents: 'none' }}>
+        <SocketArt socket={socket} artUrl={artUrl} />
+      </span>
+    ) : (
+      <button
+        key={index}
+        type="button"
+        className="poe2-paperdoll-jewel"
+        aria-label={socket.jewel.unique ?? socket.jewel.base}
+        style={{ ...placed(reach(socket)), padding: SOCKET_REACH, border: 0, background: 'none', boxSizing: 'border-box' }}
+        {...hover(index, socket)}
+      >
+        <span style={{ position: 'relative', display: 'block', width: '100%', height: '100%' }}>
+          <SocketArt socket={socket} artUrl={artUrl} />
+        </span>
+      </button>
+    ),
+  );
+}
+
+/** What makes a part of the doll a target: the pointer or the focus on it, a click. */
+interface HoverProps {
+  onPointerEnter: () => void;
+  onPointerLeave: () => void;
+  onFocus: () => void;
+  onBlur: () => void;
+  onClick: () => void;
 }
 
 /** What a socket shows: the ring, and over it the augment's socket art or the jewel's fill. */
@@ -274,7 +310,10 @@ export function PaperdollView({
   useEffect(() => () => clearTimeout(closing.current), []);
   // Looked up in the scene as it is now: a scene built anew (another weapon set, another item) shows its own.
   const target = shown === null ? null : resolve(scene, shown);
-  const tooltip = target === null || tooltips === undefined ? null : tooltips.tooltip(target, { held: pin.held, alt: pin.frozen });
+  const state = { held: pin.held, alt: pin.frozen };
+  const tooltip = target === null || tooltips === undefined ? null : tooltips.tooltip(target, state);
+  // A jewel's tooltip shows beside its item's, as the game shows both.
+  const host = target?.kind === 'jewel' && tooltip !== null ? tooltips!.tooltip({ kind: 'item', slot: target.slot, item: target.item }, state) : null;
 
   // What the tooltip is about, in the root's pixels: an item's whole slot, which its sockets are in, or a socket's reach.
   const anchor = target === null ? null : anchorOf(scene, target, scale);
@@ -286,7 +325,7 @@ export function PaperdollView({
       placeIn(rootRef.current, popupRef.current, anchor, anchor.left + anchor.width / 2 < width / 2);
     }
   });
-  const hover = (pointed: Pointed, next: PaperdollSelection) => ({
+  const hover = (pointed: Pointed, next: PaperdollSelection): HoverProps => ({
     onPointerEnter: enter(pointed),
     onPointerLeave: leave,
     onFocus: enter(pointed),
@@ -297,6 +336,17 @@ export function PaperdollView({
   let popup: ReactNode = null;
 
   if (tooltip !== null) {
+    const view = (shownTooltip: Tooltip) => (
+      <TooltipView
+        tooltip={shownTooltip}
+        data={tooltips!.data}
+        artUrl={tooltips!.artUrl}
+        pin={{ pinned: pin.pinned, onToggle: pin.toggle }}
+        {...(tooltips!.className !== undefined && { className: tooltips!.className })}
+        {...(tooltips!.gemTooltip !== undefined && { gemTooltip: tooltips!.gemTooltip })}
+      />
+    );
+
     // It takes no pointer, as the game's: the pointer stays on the item or the rune under it. Held, it does: its links.
     popup = (
       <div
@@ -311,14 +361,15 @@ export function PaperdollView({
           ...(tooltipScale !== 1 && { transform: `scale(${tooltipScale})`, transformOrigin: '0 0' }),
         }}
       >
-        <TooltipView
-          tooltip={tooltip}
-          data={tooltips!.data}
-          artUrl={tooltips!.artUrl}
-          pin={{ pinned: pin.pinned, onToggle: pin.toggle }}
-          {...(tooltips!.className !== undefined && { className: tooltips!.className })}
-          {...(tooltips!.gemTooltip !== undefined && { gemTooltip: tooltips!.gemTooltip })}
-        />
+        {host === null ? (
+          view(tooltip)
+        ) : (
+          // The item's on the left, the jewel's on the right, side by side at their tops.
+          <div className="poe2-paperdoll-tooltip-pair" style={{ display: 'flex', alignItems: 'flex-start', gap: 4 }}>
+            {view(host)}
+            {view(tooltip)}
+          </div>
+        )}
       </div>
     );
   }
@@ -393,7 +444,13 @@ export function PaperdollView({
                         </button>
                       ),
                     )}
-                    <JewelSockets item={item} artUrl={artUrl} />
+                    <JewelSockets
+                      item={item}
+                      artUrl={artUrl}
+                      hover={(index, socket) =>
+                        hover({ slot: slot.id, socket: null, jewel: index }, { kind: 'jewel', slot: slot.id, item, socket, index })
+                      }
+                    />
                   </>
                 )}
                 {highlighted.includes(slot.id) && <span className="poe2-paperdoll-highlight" style={{ ...placed(slot), ...HIGHLIGHT }} />}
