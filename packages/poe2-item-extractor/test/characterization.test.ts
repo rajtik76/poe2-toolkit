@@ -31,7 +31,7 @@ function readPatch(): string {
 /**
  * Fields newer than the golden data, compared on their own: the class label, the implicit mods, a flask's values, the
  * granted skills, what the item templates give (sockets, slot, rarities, quality, size), a unique's variants, stash
- * flags and jewel sockets, a base's variants, and the tags, which the
+ * flags and jewel sockets, a base's variants, its mod domain's number, and the tags, which the
  * templates now give in place of a hand list that missed some classes. Also covers the handedness correction for
  * uniques in stash categories shared by one- and two-handed weapons.
  */
@@ -60,6 +60,7 @@ function withoutNewer(item: ItemData[string]): object {
   delete older.variants;
   delete older.internalName;
   delete older.baseVariants;
+  delete older.modDomainId;
 
   if (item.rarity === 'unique' && ['Sword', 'Axe', 'Mace'].includes(item.category ?? '')) {
     delete older.twoHanded;
@@ -218,6 +219,17 @@ describe.skipIf(!available())('items 1:1 against the deployed golden', () => {
     expect(skill('Wooden Buckler')).toEqual([{ shown: 'Parry', source: 'implicit', offHandOnly: false }]);
     expect(skill('Shortsword')).toEqual([{ shown: 'Parry', source: 'implicit', offHandOnly: true }]);
     expect(skill('Hunting Spear')).toEqual([{ shown: 'Spear Throw', source: 'implicit', offHandOnly: false }]);
+  });
+
+  it("keeps a base's ModDomain number where its name is missing: a waystone's 6, a relic's 8, a base that takes no mods 41", () => {
+    expect(built['Waystone (Tier 15)']).toMatchObject({ modDomain: null, modDomainId: 6 });
+    expect(built['Urn Relic']).toMatchObject({ modDomain: null, modDomainId: 8 });
+    // A base whose domain no mod has: currency, and a Keyblade.
+    expect(built['Chaos Orb']).toMatchObject({ modDomain: null, modDomainId: 41 });
+    expect(built.Keyblade).toMatchObject({ modDomain: null, modDomainId: 41 });
+    expect(built['Vaal Cuirass']).toMatchObject({ modDomain: 'Item', modDomainId: 1 });
+    // A unique has no base link.
+    expect(Object.values(built).filter((item) => item.rarity === 'unique' && item.modDomainId !== null)).toEqual([]);
   });
 
   it('gives gear its category, a base by its class in the uniques\' vocabulary, and nothing else one', () => {

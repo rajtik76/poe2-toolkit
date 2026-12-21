@@ -34,7 +34,7 @@ const TABLES: Record<string, TableRow[]> = {
     { Name: 'No Art', ItemClass: 1, ItemVisualIdentity: null },
     { Name: 'Dev Base [DNT]', ItemClass: 0, ItemVisualIdentity: 0 },
     // An item class with no entry in CLASS_TAGS contributes only its own base tags;
-    // ModDomain 6 is a nameless enum slot, so modDomain resolves to null.
+    // ModDomain 6 is a nameless enum slot, so modDomain resolves to null and modDomainId keeps 6.
     { Name: 'Cobalt Jewel', ItemClass: 2, ItemVisualIdentity: 5, ModDomain: 6, Tags: [1] },
     // Armour bases: a pure-evasion helmet (ArmourTypes only) and a shield (ArmourTypes
     // armour + ShieldTypes block merged into one value).
@@ -196,6 +196,7 @@ describe('buildItems', () => {
       dropLevel: 12,
       flavourText: null,
       modDomain: 'Item',
+      modDomainId: 1,
       tags: ['default', 'ezomyte_basetype', 'sword', 'two_hand_weapon', 'twohand', 'weapon'],
       maxSockets: 2,
       // Two more: an Exceptional base's and corruption's.
@@ -306,6 +307,14 @@ describe('buildItems', () => {
     expect(items.Greatsword?.modDomain).toBe('Item');
     expect(items.Rapier?.modDomain).toBeNull(); // no ModDomain on the row
     expect(items['Cobalt Jewel']?.modDomain).toBeNull(); // nameless enum slot
+  });
+
+  it('keeps the base ModDomain number, named or not, and null where the row has none', async () => {
+    const items = await buildItems(fakeSource());
+
+    expect(items.Greatsword?.modDomainId).toBe(1);
+    expect(items.Rapier?.modDomainId).toBeNull();
+    expect(items['Cobalt Jewel']?.modDomainId).toBe(6);
   });
 
   it('flags one-handers as not two-handed and defaults missing reqs to 0', async () => {
@@ -527,6 +536,7 @@ describe('buildItems - uniques', () => {
       flavourText: ['A blade of fire.', 'Forged in endless war.'],
       // Uniques carry no base link, so neither a mod domain nor tags.
       modDomain: null,
+      modDomainId: null,
       tags: [],
       // Nor a template: no sockets, slot, rarities, quality or size.
       maxSockets: null,

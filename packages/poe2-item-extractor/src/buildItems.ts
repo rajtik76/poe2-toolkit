@@ -110,8 +110,14 @@ export interface Item {
   /**
    * `ModDomains` name from `BaseItemTypes.ModDomain`; `null` for uniques and unnamed domains. A mod only rolls
    * on its own domain, so match this FIRST when joining to `mod-extractor` (`Mod.domain`), then {@link Item.tags}.
+   * A waystone's (6) and a relic's (8) are unnamed, so `null` too: {@link Item.modDomainId} tells them apart.
    */
   modDomain: string | null;
+  /**
+   * `BaseItemTypes.ModDomain`, the number {@link Item.modDomain} names, named or not: 6 on a waystone, whose mods
+   * (`mod-extractor`'s `domainId` 6) have no name to match. `null` for uniques. What `canRoll` matches first.
+   */
+  modDomainId: number | null;
   /**
    * The tags mods roll by: the base's own (`BaseItemTypes.Tags`), its template chain's (`Base { tag }`, see
    * `./itemTemplates.ts`) and `default`, sorted. Empty on a unique, which has no base link.
@@ -644,6 +650,7 @@ export async function buildItems(source: GgpkSource): Promise<ItemData> {
       dropLevel: base.DropLevel ?? 0,
       flavourText: null,
       modDomain: modDomainName(base.ModDomain),
+      modDomainId: base.ModDomain ?? null,
       tags: effectiveTags(base, template, Tags, Mods),
       ...socketsAndQuality(base, template, Mods, Stats),
       inventoryType: template.inventoryType,
@@ -775,6 +782,7 @@ async function addUniques(
       dropLevel: 0,
       flavourText,
       modDomain: null,
+      modDomainId: null,
       tags: [],
       maxSockets: null,
       socketCap: null,

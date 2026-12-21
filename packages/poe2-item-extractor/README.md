@@ -98,6 +98,7 @@ Each value is an `Item`. A normal base and a unique:
   "dropLevel": 37,
   "flavourText": null,
   "modDomain": "Item",
+  "modDomainId": 1,
   "tags": ["armour", "body_armour", "default", "str_armour", "vaal_basetype"],
   "maxSockets": 2,
   "socketCap": 4,
@@ -133,6 +134,7 @@ Each value is an `Item`. A normal base and a unique:
   "dropLevel": 0,
   "flavourText": ["The warrior who fears will fall."],
   "modDomain": null,
+  "modDomainId": null,
   "tags": [],
   "maxSockets": null,
   "socketCap": null,
@@ -220,7 +222,14 @@ Every field is present on every entry, but which ones carry a value follows from
   ordinary equipment, `Flask` for flasks *and* charms, ...). A mod only rolls on an
   item of the mod's own domain, so this is the **first** filter when joining to
   [`@poe2-toolkit/mod-extractor`](../poe2-mod-extractor) - match the domain, *then*
-  the `tags`. `null` on uniques and on bases whose domain has no name.
+  the `tags`. `null` on uniques and on bases whose domain has no name: a
+  waystone's (6), a relic's (8), and the domain no mod has (41: currency, gems,
+  a Keyblade).
+- **`modDomainId` is the number `modDomain` names** (`BaseItemTypes.ModDomain`),
+  named or not: `1` on ordinary equipment, `6` on a waystone. Join by it, not by
+  the name: a waystone's mods are `domainId` 6 in mod-extractor, whose `domain`
+  is the string `"6"`, while the waystone's `modDomain` is `null`. `null` on
+  uniques.
 - **`tags` are the item's effective mod-matching tags** (`Tags.Id` vocabulary:
   `armour`, `body_armour`, `str_armour`, `weapon`, `default`, ...) - the base's own
   tags, the tags of its template chain (`armour`, `shield`, `weapon`, `twohand`,
@@ -365,19 +374,20 @@ Every field is present on every entry, but which ones carry a value follows from
 ### Joining items to mods
 
 An item and a mod from [`@poe2-toolkit/mod-extractor`](../poe2-mod-extractor) share
-two vocabularies - the mod domain (`item.modDomain` / `mod.domain`) and the spawn
+two vocabularies - the mod domain's number (`item.modDomainId` / `mod.domainId`) and the spawn
 tags (`item.tags` / `mod.spawnWeights[].tag`) - so the mods that can roll on an item
 are a pure filter: no lookup tables, no shared code. A mod can roll when it is in the
 item's **domain** *and* the **first** of its `spawnWeights` whose tag the item carries
 has a positive weight. The domain filter is not optional - many mods carry a positive
 `default` weight, so tag-matching alone leaks mods from unrelated domains (Monster,
-Heist, Atlas, ...):
+Heist, Atlas, ...). Match the number: a domain without a name (a waystone's) has
+none to match by:
 
 ```ts
-function compatibleMods(item: { modDomain: string | null; tags: string[] }, mods: ModData): string[] {
+function compatibleMods(item: { modDomainId: number | null; tags: string[] }, mods: ModData): string[] {
   return Object.entries(mods)
     .filter(([, mod]) => {
-      if (mod.domain !== item.modDomain) return false;
+      if (item.modDomainId === null || mod.domainId !== item.modDomainId) return false;
       const gate = mod.spawnWeights.find((sw) => sw.tag === 'default' || item.tags.includes(sw.tag));
       return gate != null && gate.weight > 0;
     })
@@ -388,7 +398,11 @@ function compatibleMods(item: { modDomain: string | null; tags: string[] }, mods
 So a **life flask** (`modDomain: "Flask"`, `tags: ["default", "flask", "life_flask"]`)
 draws only `Flask`-domain mods whose spawn tags include `life_flask` (or `default`),
 and a **body armour** (`modDomain: "Item"`) draws only `Item`-domain mods - never the
-flask's pool, and never a Monster affix.
+flask's pool, and never a Monster affix. A **waystone** (`modDomainId: 6`) draws
+the waystone mods (`domainId: 6`), and a Chaos Orb (`41`) draws none.
+
+mod-extractor's `canRoll` (`@poe2-toolkit/mod-extractor/rolls`) is this join, ready
+made.
 
 ### The list of uniques (`uniqueList`)
 
@@ -525,7 +539,9 @@ they join is mapped in
 - **`modDomain`** is `BaseItemTypes.ModDomain` mapped through the `ModDomains` enum -
   the same enum `@poe2-toolkit/mod-extractor` maps `Mods.Domain` through, so the two
   strings join directly. Flasks and charms share the `Flask` domain; ordinary gear is
-  `Item`.
+  `Item`. A value the enum does not name is `null` here and its number there.
+- **`modDomainId`** is `BaseItemTypes.ModDomain` as it is, which mod-extractor's
+  `domainId` (`Mods.Domain`) matches, named or not.
 - **`tags`** union the base's own `BaseItemTypes.Tags`, its template chain's
   `Base { tag }` and its implicit mods' `Mods.Tags` with `default`. PoE2 stores
   only the specific tags on a base (`str_armour`) and leaves the kind's tags

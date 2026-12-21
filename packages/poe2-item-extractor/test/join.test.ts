@@ -8,14 +8,19 @@ import { templateFile } from './templates';
 
 interface JoinMod {
   domain: string;
+  domainId: number | null;
   spawnWeights: { tag: string; weight: number }[];
 }
 
-/** The join exactly as both package READMEs document it: a mod rolls on an item when it shares the item's mod domain and the first of its spawn weights whose tag the item carries is positive. */
-function compatibleMods(item: { modDomain: string | null; tags: string[] }, mods: Record<string, JoinMod>): string[] {
+/**
+ * The join exactly as both package READMEs document it: a mod rolls on an item when it shares the item's mod domain
+ * (by number: an unnamed domain has no name to match) and the first of its spawn weights whose tag the item carries is
+ * positive.
+ */
+function compatibleMods(item: { modDomainId: number | null; tags: string[] }, mods: Record<string, JoinMod>): string[] {
   return Object.entries(mods)
     .filter(([, mod]) => {
-      if (mod.domain !== item.modDomain) {
+      if (item.modDomainId === null || mod.domainId !== item.modDomainId) {
         return false;
       }
 
@@ -31,13 +36,19 @@ const TABLES: Record<string, TableRow[]> = {
     { Name: 'Vaal Cuirass', ItemClass: 0, ItemVisualIdentity: 0, ModDomain: 1, Tags: [0], InheritsFrom: 'Metadata/Items/Armours/AbstractArmour' },
     { Name: 'Grand Life Flask', ItemClass: 1, ItemVisualIdentity: 1, ModDomain: 2, InheritsFrom: 'Metadata/Items/Flasks/AbstractLifeFlask' },
     { Name: 'Iron Ring', ItemClass: 2, ItemVisualIdentity: 2, ModDomain: 1, InheritsFrom: 'Metadata/Items/Rings/AbstractRing' },
+    // An unnamed domain: modDomain null, modDomainId 6.
+    { Name: 'Waystone (Tier 1)', ItemClass: 3, ItemVisualIdentity: 3, ModDomain: 6 },
+    // A base no mod has the domain of.
+    { Name: 'Chaos Orb', ItemClass: 4, ItemVisualIdentity: 4 },
   ],
-  ItemClasses: [{ Id: 'Body Armour' }, { Id: 'LifeFlask' }, { Id: 'Ring' }],
+  ItemClasses: [{ Id: 'Body Armour' }, { Id: 'LifeFlask' }, { Id: 'Ring' }, { Id: 'Map' }, { Id: 'StackableCurrency' }],
   Tags: [{ Id: 'str_armour' }],
   ItemVisualIdentity: [
     { Id: 'Cuirass', DDSFile: 'Art/cuirass.dds' },
     { Id: 'Flask', DDSFile: 'Art/flask.dds' },
     { Id: 'Ring', DDSFile: 'Art/ring.dds' },
+    { Id: 'Waystone', DDSFile: 'Art/waystone.dds' },
+    { Id: 'Chaos', DDSFile: 'Art/chaos.dds' },
   ],
   AttributeRequirements: [],
   UniqueStashLayout: [],
@@ -53,17 +64,21 @@ const source: GgpkSource = {
 
 const MODS: Record<string, JoinMod> = {
   // Flask domain, gates on life_flask - a life flask only.
-  FlaskLife: { domain: 'Flask', spawnWeights: [{ tag: 'life_flask', weight: 1 }, { tag: 'default', weight: 0 }] },
+  FlaskLife: { domain: 'Flask', domainId: 2, spawnWeights: [{ tag: 'life_flask', weight: 1 }, { tag: 'default', weight: 0 }] },
   // Item domain, universal default weight - any Item-domain gear.
-  ItemFireResist: { domain: 'Item', spawnWeights: [{ tag: 'default', weight: 1000 }] },
+  ItemFireResist: { domain: 'Item', domainId: 1, spawnWeights: [{ tag: 'default', weight: 1000 }] },
   // Item domain, armour-only: gates on str_armour, blocked elsewhere by default 0.
-  ItemArmour: { domain: 'Item', spawnWeights: [{ tag: 'str_armour', weight: 800 }, { tag: 'default', weight: 0 }] },
+  ItemArmour: { domain: 'Item', domainId: 1, spawnWeights: [{ tag: 'str_armour', weight: 800 }, { tag: 'default', weight: 0 }] },
   // Item domain, weapon-only: no gear here carries `weapon`, so default 0 blocks it.
-  ItemWeaponPhys: { domain: 'Item', spawnWeights: [{ tag: 'weapon', weight: 900 }, { tag: 'default', weight: 0 }] },
+  ItemWeaponPhys: { domain: 'Item', domainId: 1, spawnWeights: [{ tag: 'weapon', weight: 900 }, { tag: 'default', weight: 0 }] },
   // First-match-wins: str_armour 0 blocks on the cuirass even though default is positive.
-  ItemBlockedOnArmour: { domain: 'Item', spawnWeights: [{ tag: 'str_armour', weight: 0 }, { tag: 'default', weight: 500 }] },
+  ItemBlockedOnArmour: { domain: 'Item', domainId: 1, spawnWeights: [{ tag: 'str_armour', weight: 0 }, { tag: 'default', weight: 500 }] },
   // Foreign domain with a fat default weight - the classic leak. Must match nothing.
-  MonsterLeak: { domain: 'Monster', spawnWeights: [{ tag: 'default', weight: 5000 }] },
+  MonsterLeak: { domain: 'Monster', domainId: 3, spawnWeights: [{ tag: 'default', weight: 5000 }] },
+  // A waystone's mod: its domain has no name.
+  MapCrit: { domain: '6', domainId: 6, spawnWeights: [{ tag: 'default', weight: 1 }] },
+  // A mod without a domain.
+  NoDomain: { domain: 'Unknown', domainId: null, spawnWeights: [{ tag: 'default', weight: 1 }] },
 };
 
 describe('joining items to mods', () => {
@@ -101,6 +116,14 @@ describe('joining items to mods', () => {
     for (const name of ['Vaal Cuirass', 'Grand Life Flask', 'Iron Ring']) {
       expect(compatibleMods(items[name]!, MODS)).not.toContain('MonsterLeak');
     }
+  });
+
+  it("rolls a waystone's mods on it by the domain's number, which has no name; nothing on a base without a domain", async () => {
+    const items = await buildItems(source);
+
+    expect(items['Waystone (Tier 1)']).toMatchObject({ modDomain: null, modDomainId: 6 });
+    expect(compatibleMods(items['Waystone (Tier 1)']!, MODS)).toEqual(['MapCrit']);
+    expect(compatibleMods(items['Chaos Orb']!, MODS)).toEqual([]);
   });
 
   it('honours first-match-wins: a leading zero weight blocks even with a positive default', async () => {

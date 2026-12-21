@@ -284,6 +284,19 @@ In 1.0.0.2 the column holds a value the enum list does not name (41) on 3 718
 of the 5 921 rows: currency, gems, quest items. The extractor maps those to
 `null`, so 2 853 of the 4 863 output bases have no `modDomain`.
 
+`modDomainId` keeps the number, which `Mods.Domain` matches: the join to
+mod-extractor is by number, as some domains have no name. On 1.0.0.5.3:
+
+| `ModDomain` | Bases | Their mods (`Mods.Domain`) |
+| --- | --- | --- |
+| 6 (unnamed) | waystones, Expedition Logbook, the Invitations (36) | 2 263, `Map*`: a waystone's affixes, checked in the game |
+| 8 (unnamed) | Urn Relic, Vase Relic, ... (7) | 167, `Sanctum*` |
+| 41 (unnamed in our list; dat-schema now names it `MERCENARY`) | currency, gems, Keyblade, Ethereal Blade (3 718) | none |
+
+dat-schema's names fit PoE2 up to about 10 and drift above it (11, its
+`ATLAS`, holds the jewels; 36, `NECROPOLIS_MONSTER`, the tablets): the number
+is what joins.
+
 ## Per-class property tables
 
 Five tables hold the numbers that depend on the class. All of them have a

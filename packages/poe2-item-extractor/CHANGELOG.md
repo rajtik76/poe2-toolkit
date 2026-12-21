@@ -4,6 +4,16 @@ All notable changes to `@poe2-toolkit/item-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `Item.modDomainId` (#83): `BaseItemTypes.ModDomain` as it is, named or not,
+  which mod-extractor's `domainId` matches. A waystone's domain (6) and a
+  relic's (8) have no name, so their `modDomain` is `null`, which no mod
+  matched; by the number, a waystone's mods join it. `modDomain` is unchanged.
+  The README's join matches the number.
+
 ## [2.0.1] - 2026-12-21
 
 ### Changed
