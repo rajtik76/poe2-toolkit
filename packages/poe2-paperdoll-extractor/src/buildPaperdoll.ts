@@ -110,6 +110,24 @@ export interface PaperdollSockets {
   source: PaperdollOrigin;
 }
 
+/**
+ * How the game draws an item's jewel sockets (Tabula Rasa's six): the jewel socket's ring, and over it the fill of the
+ * jewel it holds. They sit on the art as the augment sockets do (`sockets`' pitch and offset), two to a row.
+ */
+export interface PaperdollJewelSockets {
+  /** The empty jewel socket, drawn under every one: a UIImages sprite name, decoded to the name plus `.png`. */
+  ring: string;
+  /** A socket's size: the ring sprite's. */
+  width: number;
+  height: number;
+  /**
+   * What a jewel shows over the ring, by the jewel's base (`Ruby`): a UIImages sprite name, decoded as the ring. A jewel
+   * not listed (a Time-Lost one, its fill not known) shows the ring alone.
+   */
+  fills: Record<string, string>;
+  source: PaperdollOrigin;
+}
+
 export interface PaperdollData {
   /** The panel's size: its art's. */
   width: number;
@@ -128,6 +146,7 @@ export interface PaperdollData {
   weaponSetTabs: PaperdollWeaponSetTab[];
   otherSetSlots: PaperdollOtherSetSlot[];
   sockets: PaperdollSockets;
+  jewelSockets: PaperdollJewelSockets;
 }
 
 const UI = 'Art/Textures/Interface/2D/2DArt/UIImages/InGame/';
@@ -179,6 +198,20 @@ export const MEASURED = {
  * sprite is the ring's 62 px within its 72 px texture.
  */
 const SOCKET_RING = 'Art/2DArt/UIImages/InGame/SoulCoresSocketEmpty';
+
+/** The empty jewel socket: its ring is 62 px within its 72 px texture too. */
+const JEWEL_RING = 'Art/2DArt/UIImages/InGame/JewelSocketEmpty';
+
+/**
+ * The fill each jewel shows in a jewel socket, by its base. No table links them (`CustomSocketArt` names none of these
+ * sprites); the four match the game's sockets on trade screenshots of Tabula Rasa (#73).
+ */
+const JEWEL_FILLS: Readonly<Record<string, string>> = {
+  Ruby: 'Art/2DArt/UIImages/InGame/JewelSocketFilledRed',
+  Emerald: 'Art/2DArt/UIImages/InGame/JewelSocketFilledGreen',
+  Sapphire: 'Art/2DArt/UIImages/InGame/JewelSocketFilledBlue',
+  Diamond: 'Art/2DArt/UIImages/InGame/JewelSocketFilledDiamond',
+};
 
 /** The flask slots: the item class each takes, the measured frame around it and the frame's art. */
 const FLASKS = [
@@ -405,6 +438,20 @@ export async function buildPaperdoll(source: PaperdollSource): Promise<Paperdoll
     throw new Error(`the socket art is not in the patch: ${SOCKET_RING}`);
   }
 
+  const jewelRing = await source.uiSprite(JEWEL_RING);
+
+  if (jewelRing === null) {
+    throw new Error(`the jewel socket art is not in the patch: ${JEWEL_RING}`);
+  }
+
+  // The fills are a hand list: one the patch no longer has would show as a broken image.
+  const fills = Object.values(JEWEL_FILLS);
+  const missing = (await Promise.all(fills.map((fill) => source.uiSprite(fill)))).flatMap((sprite, index) => (sprite === null ? [fills[index]!] : []));
+
+  if (missing.length > 0) {
+    throw new Error(`the jewel fill art is not in the patch: ${missing.join(', ')}`);
+  }
+
   const ringFrame = await source.dds(RING_FRAME.image);
 
   if (ringFrame === null) {
@@ -426,6 +473,7 @@ export async function buildPaperdoll(source: PaperdollSource): Promise<Paperdoll
     weaponSetTabs: weaponSetTabs(),
     otherSetSlots: otherSetSlots(),
     sockets: { ring: SOCKET_RING, width: ring.width, height: ring.height, ...MEASURED.sockets, source: 'measured' },
+    jewelSockets: { ring: JEWEL_RING, width: jewelRing.width, height: jewelRing.height, fills: { ...JEWEL_FILLS }, source: 'inferred' },
   };
 }
 

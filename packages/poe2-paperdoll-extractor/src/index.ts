@@ -10,6 +10,7 @@ export type {
   PaperdollArt,
   PaperdollBox,
   PaperdollData,
+  PaperdollJewelSockets,
   PaperdollOrigin,
   PaperdollOtherSetSlot,
   PaperdollPiece,

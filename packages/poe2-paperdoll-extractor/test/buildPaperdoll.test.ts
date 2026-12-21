@@ -26,15 +26,25 @@ const TABLES: Record<string, TableRow[]> = {
 const pixel = (width: number, height: number): RgbaImage => ({ width, height, rgba: new Uint8Array(width * height * 4) });
 
 const RING = 'Art/2DArt/UIImages/InGame/SoulCoresSocketEmpty';
+const JEWEL_RING = 'Art/2DArt/UIImages/InGame/JewelSocketEmpty';
+const FILLS = ['Red', 'Green', 'Blue', 'Diamond'].map((fill) => `Art/2DArt/UIImages/InGame/JewelSocketFilled${fill}`);
 
 const RING_FRAME = `${UI}InventoryPanel/InventoryPanelRingSlot.dds`;
 
-function source(tables = TABLES, panel: RgbaImage | null = pixel(980, 764), ring: RgbaImage | null = pixel(62, 62), ringFrame: RgbaImage | null = pixel(2, 2)): PaperdollSource {
+function source(
+  tables = TABLES,
+  panel: RgbaImage | null = pixel(980, 764),
+  ring: RgbaImage | null = pixel(62, 62),
+  ringFrame: RgbaImage | null = pixel(2, 2),
+  jewelRing: RgbaImage | null = pixel(62, 62),
+  fills: readonly string[] = FILLS,
+): PaperdollSource {
   return {
     table: (name: string) => Promise.resolve(tables[name] ?? []),
     file: () => Promise.resolve(null),
     dds: (path: string) => Promise.resolve(path === PANEL ? panel : path === RING_FRAME ? ringFrame : pixel(2, 2)),
-    uiSprite: (name: string) => Promise.resolve(name === RING ? ring : null),
+    // The jewels' fills the patch has decode as any sprite; another name is not in the patch.
+    uiSprite: (name: string) => Promise.resolve(name === RING ? ring : name === JEWEL_RING ? jewelRing : fills.includes(name) ? pixel(62, 62) : null),
   };
 }
 
@@ -169,6 +179,23 @@ describe('buildPaperdoll', () => {
     expect(data.sockets).toEqual({ ring: RING, width: 62, height: 62, pitch: 78, offset: { x: -2, y: -5 }, source: 'measured' });
   });
 
+  it("gives the jewel sockets their ring at its sprite's size, and each jewel's fill", async () => {
+    const data = await buildPaperdoll(source());
+
+    expect(data.jewelSockets).toEqual({
+      ring: JEWEL_RING,
+      width: 62,
+      height: 62,
+      fills: {
+        Ruby: 'Art/2DArt/UIImages/InGame/JewelSocketFilledRed',
+        Emerald: 'Art/2DArt/UIImages/InGame/JewelSocketFilledGreen',
+        Sapphire: 'Art/2DArt/UIImages/InGame/JewelSocketFilledBlue',
+        Diamond: 'Art/2DArt/UIImages/InGame/JewelSocketFilledDiamond',
+      },
+      source: 'inferred',
+    });
+  });
+
   it('places the third ring over the left ring, level with the amulet, in its own frame, and none without both', async () => {
     const withRings = {
       Inventories: [...TABLES.Inventories!, { Id: 'Ring1' }, { Id: 'Amulet1' }],
@@ -198,10 +225,14 @@ describe('buildPaperdoll', () => {
     expect((await buildPaperdoll(source())).slots.some((slot) => slot.id === 'Ring3')).toBe(false);
   });
 
-  it('fails without the panel art, the socket art or a cell size', async () => {
+  it("fails without the panel art, the socket art, the jewel socket art or a jewel's fill, or a cell size", async () => {
     await expect(buildPaperdoll(source(TABLES, null))).rejects.toThrow('the panel art is not in the patch');
     await expect(buildPaperdoll(source(TABLES, pixel(980, 764), null))).rejects.toThrow(`the socket art is not in the patch: ${RING}`);
     await expect(buildPaperdoll(source(TABLES, pixel(980, 764), pixel(62, 62), null))).rejects.toThrow(`the ring frame's art is not in the patch: ${RING_FRAME}`);
+    await expect(buildPaperdoll(source(TABLES, pixel(980, 764), pixel(62, 62), pixel(2, 2), null))).rejects.toThrow(`the jewel socket art is not in the patch: ${JEWEL_RING}`);
+    await expect(buildPaperdoll(source(TABLES, pixel(980, 764), pixel(62, 62), pixel(2, 2), pixel(62, 62), FILLS.slice(0, 2)))).rejects.toThrow(
+      `the jewel fill art is not in the patch: ${FILLS[2]}, ${FILLS[3]}`,
+    );
     await expect(buildPaperdoll(source({ ...TABLES, ItemBoxPaperDollInventoryLayout: [{ Inventory: 1 }] }))).rejects.toThrow('no slot with a cell size');
   });
 
@@ -226,9 +257,11 @@ describe('paperdollArt and extractPaperdoll', () => {
     const bundle = await extractPaperdoll(source());
 
     expect(bundle.data).toEqual(data);
-    // And the socket ring's sprite.
-    expect(Object.keys(bundle.icons.icons)).toHaveLength(25);
+    // And the sprites: the socket ring, the jewel socket's and the four jewels' fills.
+    expect(Object.keys(bundle.icons.icons)).toHaveLength(30);
     expect(bundle.icons.icons[PANEL.replace(/\.dds$/, '.png')]).toBeDefined();
     expect(bundle.icons.icons[`${RING}.png`]).toBeDefined();
+    expect(bundle.icons.icons[`${JEWEL_RING}.png`]).toBeDefined();
+    expect(bundle.icons.icons['Art/2DArt/UIImages/InGame/JewelSocketFilledRed.png']).toBeDefined();
   });
 });

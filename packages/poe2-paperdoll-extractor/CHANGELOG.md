@@ -4,6 +4,15 @@ All notable changes to `@poe2-toolkit/paperdoll-extractor` are documented
 here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `jewelSockets` (#73): how an item's jewel sockets are drawn, the jewel
+  socket's ring (`JewelSocketEmpty`) and each jewel's fill over it by its base
+  (`JewelSocketFilledRed`, `Green`, `Blue`, `Diamond`); the sprites are in the
+  bundle's icons. New export: the type `PaperdollJewelSockets`.
+
 ## [0.1.2] - 2026-12-18
 
 ### Changed

@@ -28,8 +28,15 @@ describe.skipIf(!available())('the paper doll against the golden', () => {
     built = await buildPaperdoll(await createCdnSource({ patch, tablesDir: TABLES_DIR, cacheDir: join(EXTRACT, '.cache') }));
   });
 
-  it('reproduces it exactly', () => {
-    expect(built).toEqual(JSON.parse(readFileSync(GOLDEN, 'utf8')));
+  it('reproduces it exactly, the jewel sockets newer than the golden', () => {
+    const { jewelSockets: _newer, ...older } = built;
+
+    expect(older).toEqual(JSON.parse(readFileSync(GOLDEN, 'utf8')));
+  });
+
+  it("draws the jewel sockets with the game's jewel socket sprite, at its size", () => {
+    expect(built.jewelSockets).toMatchObject({ ring: 'Art/2DArt/UIImages/InGame/JewelSocketEmpty', width: 62, height: 62 });
+    expect(Object.keys(built.jewelSockets.fills)).toEqual(['Ruby', 'Emerald', 'Sapphire', 'Diamond']);
   });
 
   it("draws the sockets with the game's empty socket sprite, at its size", () => {

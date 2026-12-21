@@ -173,6 +173,18 @@ one:
 So the sockets sit 78 px (a cell) from centre to centre, their centre 2 px left
 of the art's and 5 px above it.
 
+Jewel sockets have art of their own, under the same folder: the ring
+`Art/2DArt/UIImages/InGame/JewelSocketEmpty` and a fill for each jewel,
+`JewelSocketFilledRed`, `Green`, `Blue` and `Diamond`, each 62 x 62 within a
+72 x 72 texture as the socket ring (`art/uiimages1.txt`). The game draws the
+ring and the fill over it. No table says which jewel shows which fill:
+`CustomSocketArt` names none of these sprites. The extractor lists them by
+hand, Ruby red, Emerald green, Sapphire blue, Diamond its own, as the trade
+site shows Tabula Rasa (#73); the fill of a Time-Lost jewel is not known. A
+listed sprite the patch lacks stops the build, as the ring does.
+Tabula Rasa's six sit in a block of two by three, a cell apart, as the augment
+sockets do; the screenshots show no winding (a jewel socket is not linked).
+
 Three sockets do not make a row: on another screenshot (a staff, gloves, boots
 and a body armour with three each) the game draws two to a row and the third
 under the second, a cell below, the three centred on the art as a block of

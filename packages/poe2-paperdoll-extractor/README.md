@@ -109,9 +109,16 @@ scaled by screen height / 1600 (0.9 at 1440p). The panel is its art,
   centre to the next, across and down, the sockets' centre `offset` from the
   art's centre (2 px left, 5 px up). A filled socket draws the augment's `socketArt`
   (rune-extractor) over the ring.
+- **`jewelSockets`** says how an item's jewel sockets (Tabula Rasa's six) are
+  drawn: the jewel socket's `ring` sprite (`JewelSocketEmpty`) at its size,
+  62 x 62, and `fills`, the sprite a jewel shows over it by the jewel's base
+  (`Ruby`: `JewelSocketFilledRed`, `Emerald`, `Sapphire`, `Diamond`). A jewel
+  not listed (a Time-Lost one) shows the ring alone. They sit as the augment
+  sockets do (`sockets`' `pitch` and `offset`). `source: 'inferred'`: no table
+  links a jewel to its fill; the four match the trade site's Tabula Rasa.
 
 **`source`** on each says where its place comes from: `data` for the layout
-table's slots, `inferred` for the third ring, `measured` for the rest, which no table or file of the game
+table's slots, `inferred` for the third ring and the jewel sockets' fills, `measured` for the rest, which no table or file of the game
 places (the bundles hold no `.ui` file of the inventory). Those were measured
 on the game: its art matched against a screenshot of the panel, to a pixel
 (`MEASURED`). The layout table counts its coordinates from a panel origin 1 px
