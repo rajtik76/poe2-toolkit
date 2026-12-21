@@ -85,6 +85,8 @@ export function ItemPanel({ source, pick, input, instance, tooltip, error, iconU
   const shown = {
     ...pick,
     item: pick.item,
+    // The row of the base's name the item is, where it is one (a link's for an item the data has no such row of: none).
+    baseVariant: instance?.baseVariant ?? null,
     quality: instance?.quality ?? 0,
     sockets: instance?.socketsDestroyedBy !== undefined ? [instance.socketsDestroyedBy] : [...(instance?.sockets ?? [])],
     jewels: (instance?.jewels ?? []).map((jewel) => jewel?.base ?? null),

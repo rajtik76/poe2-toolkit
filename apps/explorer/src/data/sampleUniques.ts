@@ -86,4 +86,43 @@ export const SAMPLE_UNIQUES: readonly UniqueDefinition[] = [
       },
     ],
   },
+  // sceptre.lua: its current variants (Fire, Cold, Lightning), each on the row of Shrine Sceptre that grants its
+  // Purity, in its own art.
+  {
+    unique: 'Guiding Palm',
+    base: 'Shrine Sceptre',
+    explicits: [
+      { id: 'UniqueNearbyAlliesAddedFireDamage1', when: { element: ['fire'] } },
+      { id: 'UniqueNearbyAlliesAddedColdDamage1', when: { element: ['cold'] } },
+      { id: 'UniqueNearbyAlliesAddedLightningDamage1', when: { element: ['lightning'] } },
+      { id: 'UniqueAllAttributes2' },
+      { id: 'UniqueLightRadius9' },
+      { id: 'UniqueBaseLifeRegenToAllies1' },
+    ],
+    choices: [
+      {
+        id: 'element',
+        label: 'Element',
+        options: [
+          { id: 'fire', label: 'Fire', baseVariant: 'FourSceptre6a', variant: 0 },
+          { id: 'cold', label: 'Cold', baseVariant: 'FourSceptre6b', variant: 1 },
+          { id: 'lightning', label: 'Lightning', baseVariant: 'FourSceptre6c', variant: 2 },
+        ],
+      },
+    ],
+  },
+  // sceptre.lua: on the row of Shrine Sceptre only a unique is on, which grants Impurity.
+  {
+    unique: 'Palm of the Dreamer',
+    base: 'Shrine Sceptre',
+    baseVariant: 'FourSceptreUnique1',
+    explicits: [
+      { id: 'UniqueNearbyAlliesAddedChaosDamage1' },
+      { id: 'UniqueAllAttributes17' },
+      { id: 'UniqueLightRadius20' },
+      { id: 'SkillEffectDurationUnique__4' },
+      { id: 'UniqueDamageGainedAsChaos1' },
+      { id: 'UniqueChaosShrine1' },
+    ],
+  },
 ];

@@ -8,7 +8,7 @@ import { NumberInput } from '../ui/NumberInput';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { Select } from '../ui/Select';
 import { ChipButton, ToggleChip } from '../ui/ToggleChip';
-import { definitionOf, fittingMods, jewelOptions, knownMods, modOptions, qualityOf, raritiesOf, socketOptions, topMod } from './itemBuild';
+import { baseRows, definitionOf, fittingMods, jewelOptions, knownMods, modOptions, qualityOf, raritiesOf, rowLabel, socketOptions, topMod } from './itemBuild';
 import type { ItemRarity, ItemsPick } from './urlState';
 
 export interface ItemCrafterProps {
@@ -37,7 +37,7 @@ function replaced(list: readonly (string | null)[], index: number, value: string
 }
 
 /**
- * What the shown item is made of: its rarity (a base can be made magic or rare), its item level, the game's advanced
+ * What the shown item is made of: the row of its base's name (Shrine Sceptre's Purity of Ice), its rarity (a base can be made magic or rare), its item level, the game's advanced
  * view and its quality, the augments in its sockets and the jewels in its jewel sockets, and on a magic or rare item its mods, each roll's value, and the prefixes and suffixes that can
  * still go on, picked by hand or rolled.
  */
@@ -46,6 +46,8 @@ export function ItemCrafter({ source, item, pick, instance, runes, onChange, onR
   // A unique the explorer defines: the choices its definition offers, whatever the link picks.
   const definition = definitionOf(source, pick.item);
   const choices = definition?.choices ?? [];
+  // The rows of the base's name a player's item can be (a unique's is its definition's): the first is the base itself.
+  const rows = definition === null ? baseRows(item) : [];
   // A unique from its definition takes the quality its base does.
   const quality = qualityOf(definition === null ? item : source.items[definition.base]!);
   // The item level as it is typed: the pick takes it once it is set, the mods above it going then.
@@ -75,6 +77,24 @@ export function ItemCrafter({ source, item, pick, instance, runes, onChange, onR
               value={pick.rarity}
               segments={rarities.map((value) => ({ value, label: RARITY_LABELS[value] }))}
               onChange={(rarity) => onChange({ ...pick, rarity, mods: fittingMods(source, { ...pick, rarity }) })}
+              labelledBy={id}
+            />
+          )}
+        </Field>
+      )}
+      {rows.length > 1 && (
+        <Field label="Base">
+          {(id) => (
+            <Select
+              value={pick.baseVariant ?? rows[0]!.id}
+              options={rows.map((row) => ({ value: row.id, label: rowLabel(source, row) }))}
+              onChange={(value) => {
+                // Its sockets anew, as another item's: the row's may be fewer, or take other augments.
+                const next = { ...pick, baseVariant: value === rows[0]!.id ? null : value, sockets: [], jewels: [] };
+
+                // The mods the row does not take go, as for another rarity.
+                onChange({ ...next, mods: fittingMods(source, next) });
+              }}
               labelledBy={id}
             />
           )}

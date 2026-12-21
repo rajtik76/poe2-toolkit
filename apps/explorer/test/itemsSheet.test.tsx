@@ -9,6 +9,8 @@ import type { ItemSource } from '../src/data/itemBundle';
 import { SAMPLE_UNIQUES } from '../src/data/sampleUniques';
 import {
   artOf,
+  baseRows,
+  builtBase,
   craftable,
   definitionOf,
   itemAssembly,
@@ -22,6 +24,8 @@ import {
   modOptions,
   qualityOf,
   raritiesOf,
+  rowLabel,
+  shownBase,
   socketOptions,
   topMod,
 } from '../src/items/itemBuild';
@@ -78,6 +82,7 @@ describe('items sheet URL state', () => {
     expect(readItemsPick('')).toEqual(NO_ITEM);
     expect(readItemsPick('?item=Withered%20Wand&rarity=rare&mod=IncreasedMana1:11&mod=Hybrid1:7/-6&ilvl=78&alt=1&quality=20')).toEqual({
       item: 'Withered Wand',
+      baseVariant: null,
       rarity: 'rare',
       mods: [
         { id: 'IncreasedMana1', values: [11] },
@@ -93,6 +98,7 @@ describe('items sheet URL state', () => {
     expect(readItemsPick('?item=Grand%20Spectrum&pick=jewel:emerald&pick=bad&pick=:x&pick=y:').picks).toEqual({ jewel: 'emerald' });
     expect(readItemsPick('?item=Crest%20Shield&socket=&socket=Desert%20Rune').sockets).toEqual([null, 'Desert Rune']);
     expect(readItemsPick('?item=Stocky%20Mitts&jewel=&jewel=Ruby').jewels).toEqual([null, 'Ruby']);
+    expect(readItemsPick('?item=Two-Stone%20Ring&variant=FourRing13b').baseVariant).toBe('FourRing13b');
     expect(readItemsPick('?item=A&rarity=odd&mod=IncreasedMana1:11&ilvl=0&quality=x')).toEqual({ ...NO_ITEM, item: 'A' });
     expect(readItemsPick('?item=A&ilvl=150').itemLevel).toBe(DEFAULT_ITEM_LEVEL);
     expect(readItemsPick('?item=A&rarity=magic&mod=NoValues&mod=:4&mod=Bad:x&mod=Ok:3')).toMatchObject({ rarity: 'magic', mods: [{ id: 'Ok', values: [3] }] });
@@ -114,6 +120,8 @@ describe('items sheet URL state', () => {
     expect(withItemsPick('https://x.dev/', pickOf({ jewels: [null] }))).toBe('https://x.dev/?item=Withered+Wand');
     // A unique's options, each choice to its option.
     expect(withItemsPick('https://x.dev/', pickOf({ picks: { slot: 'gloves', defence: 'armour' } }))).toBe('https://x.dev/?item=Withered+Wand&pick=slot%3Agloves&pick=defence%3Aarmour');
+    // The row of the base's name.
+    expect(withItemsPick('https://x.dev/', pickOf({ baseVariant: 'Wand2' }))).toBe('https://x.dev/?item=Withered+Wand&variant=Wand2');
   });
 });
 
@@ -647,6 +655,38 @@ describe('Items sheet', () => {
     expect(await facts("Meginord's Girdle")).toBeNull();
   });
 
+  it("offers the rows of a base's name a player's item can be, each told by its skills and implicits, and draws the one picked", async () => {
+    const data = await source();
+    const wand = data.items['Withered Wand']!;
+
+    expect(baseRows(wand).map(({ id }) => id)).toEqual(['Wand1', 'Wand2']);
+    expect(baseRows(data.items['Heavy Belt']!)).toEqual([]);
+    expect(baseRows(wand).map((row) => rowLabel(data, row))).toEqual(['Wand1 · Ice Nova', 'Wand2 · Has (1-3) Charm Slots']);
+    // A row of no skill and no implicit the data writes: its id.
+    expect(rowLabel(data, { ...baseRows(wand)[1]!, implicits: ['Gone'] })).toBe('Wand2');
+    expect(shownBase(data, wand, pickOf({ baseVariant: 'Wand2' })).icon).toBe('Art/WandOther.dds');
+    expect(shownBase(data, wand, pickOf({ baseVariant: 'Gone' }))).toBe(wand);
+    // The mods the row takes stay on it.
+    expect(fittingMods(data, pickOf({ baseVariant: 'Wand2', rarity: 'rare', mods: [{ id: 'IncreasedMana1', values: [11] }] }))).toEqual([{ id: 'IncreasedMana1', values: [11] }]);
+    expect(artOf(data, wand, { base: 'Withered Wand', baseVariant: 'Gone', rarity: 'normal', sockets: [] })).toBe('Art/Wand.dds');
+    // The base the item is put together on, a unique's row too; without an item, the pick's.
+    expect(builtBase(data, wand, pickOf({}), { base: 'Withered Wand', baseVariant: 'Wand2', rarity: 'unique', unique: 'X', sockets: [] }).icon).toBe('Art/WandOther.dds');
+    expect(builtBase(data, wand, pickOf({}), { base: 'Withered Wand', baseVariant: 'Gone', rarity: 'normal', sockets: [] })).toBe(wand);
+    expect(builtBase(data, wand, pickOf({ baseVariant: 'Wand2' }), null).icon).toBe('Art/WandOther.dds');
+
+    const host = await open('&item=Withered%20Wand&socket=&socket=Iron%20Rune');
+    const select = host.querySelector<HTMLSelectElement>(`.item-crafter select[aria-labelledby="${byText(host, '.item-crafter .ui-label', 'Base')!.id}"]`)!;
+
+    expect([...select.options].map((option) => option.value)).toEqual(['Wand1', 'Wand2']);
+    // Its sockets anew, as another item's.
+    change(select, 'Wand2');
+    expect(window.location.search).toBe('?sheet=items&item=Withered+Wand&variant=Wand2');
+    expect(host.querySelector<HTMLImageElement>('.item-art')!.src).toContain('WandOther');
+    // The first is the base itself.
+    change(select, 'Wand1');
+    expect(window.location.search).toBe('?sheet=items&item=Withered+Wand');
+  });
+
   it('drops the mods that no longer go on when the item is made magic, or its item level lowered', async () => {
     const host = await open('&item=Withered%20Wand&rarity=rare&mod=IncreasedMana2:20&mod=Rarity1:8&mod=CastSpeed1:10');
 
@@ -685,6 +725,8 @@ describe('Items sheet', () => {
     const choice = spectrum.querySelector<HTMLSelectElement>(`.item-crafter select[aria-labelledby="${byText(spectrum, '.item-crafter .ui-label', 'Jewel')!.id}"]`)!;
 
     expect(spectrum.querySelector('.item-problems')?.textContent).toContain('pick jewel:gone unknown');
+    // A row of a base a link names for a unique: its definition's is kept, the other reported.
+    expect((await open('&item=Grand%20Spectrum&variant=Ring13b', files)).querySelector('.item-problems')?.textContent).toContain('baseVariant Ring13b unique-base');
     expect(choice.value).toBe('ruby');
     expect(byText(spectrum, '.detail *', 'UniqueDefinition · the explorer')).toBeTruthy();
     change(choice, 'emerald');

@@ -18,6 +18,7 @@ function socketsCode(pick: ItemsPick & { item: string }, name: string) {
   const jewels = pick.jewels.map((jewel) => (jewel === null ? 'null' : `{ base: ${JSON.stringify(jewel)}, rarity: 'rare' }`));
   const parts = [
     `base: ${name}`,
+    ...(pick.baseVariant === null ? [] : [`baseVariant: ${JSON.stringify(pick.baseVariant)}`]),
     `rarity: '${pick.rarity}'`,
     `itemLevel: ${pick.itemLevel}`,
     ...(pick.rarity === 'normal' ? [] : [`explicits: [${explicitsOf(pick)}]`]),
@@ -50,11 +51,16 @@ export function itemCode(pick: ItemsPick & { item: string }, patch: string): str
   const made = pick.rarity === 'normal' ? '' : `, rarity: '${pick.rarity}', explicits: [${explicitsOf(pick)}]`;
   const options = `${pick.advanced ? ', advanced: true' : ''}${pick.quality > 0 ? `, quality: ${pick.quality}` : ''}`;
   const sockets = socketsCode(pick, name);
+  // The row of the base's name picked, read as the base (item-core's itemBase), else the base itself.
+  const row =
+    pick.baseVariant === null
+      ? { imports: '', item: `items[${name}]!` }
+      : { imports: "\nimport { itemBase } from '@poe2-toolkit/item-core';", item: `itemBase({ items }, { base: ${name}, baseVariant: ${JSON.stringify(pick.baseVariant)} })!` };
 
   return `import { createCdnSource, exportTables } from '@poe2-toolkit/ggpk';
 import { extractItems, GGPK_COLUMNS as ITEM_COLUMNS } from '@poe2-toolkit/item-extractor';
 import { extractMods, GGPK_COLUMNS as MOD_COLUMNS } from '@poe2-toolkit/mod-extractor';
-import { addableMods, gameTier, spawnWeight } from '@poe2-toolkit/mod-extractor/rolls';${sockets.imports}
+import { addableMods, gameTier, spawnWeight } from '@poe2-toolkit/mod-extractor/rolls';${row.imports}${sockets.imports}
 import { extractTooltips, GGPK_COLUMNS as TOOLTIP_COLUMNS } from '@poe2-toolkit/tooltip-extractor';
 import { buildTooltip } from '@poe2-toolkit/tooltip-core';
 
@@ -64,7 +70,8 @@ ${sourceSetup(patch, `[...ITEM_COLUMNS, ...MOD_COLUMNS${sockets.columns}, ...TOO
 const { data: items } = await extractItems(source);
 const { data: mods, descriptions, ladders } = await extractMods(source);
 const { data: tooltipData } = await extractTooltips(source);${sockets.extract}
-const item = items[${name}]!; // undefined for a name the data lacks; item.gearCategory: its slot, the sheet's filter
+const baseVariants = items[${name}]!.baseVariants; // the rows of the base's name, each a base of its own (Shrine Sceptre's three Purities); null for one
+const item = ${row.item}; // undefined for a name the data lacks; item.gearCategory: its slot, the sheet's filter
 const variants = item.variants; // a unique's art variants, the first its icon; null on a base
 const showIfEmpty = item.showIfEmpty; // whether the unique stash tab shows its empty slot, { standard, league }; null on a base
 const internalName = item.internalName; // a unique's name in the game's data, which stays when the game renames it; null on a base

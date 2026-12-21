@@ -15,7 +15,7 @@ import { SheetScreen } from '../shell/SheetScreen';
 import { IconButton } from '../ui/IconButton';
 import { toggled } from '../ui/toggled';
 import { useDebounced } from '../ui/useDebounced';
-import { artOf, craftable, definitionOf, itemAssembly, itemInput, knownMods, qualityOf, raritiesOf } from './itemBuild';
+import { artOf, builtBase, craftable, definitionOf, itemAssembly, itemInput, knownMods, qualityOf, raritiesOf, shownBase } from './itemBuild';
 import { ItemCrafter } from './ItemCrafter';
 import { ItemGrid } from './ItemGrid';
 import { ItemPanel } from './ItemPanel';
@@ -73,11 +73,11 @@ export function ItemsScreen({ source, tooltips, base, initialPick, onPick, gems,
   const instance = assembly?.item ?? null;
   const art = item === null ? null : artOf(source, item, instance);
   const input = useMemo(() => itemInput(source, shown, runes.source), [source, shown, runes.source]);
-  const artUrl = useMemo(
-    () => itemTooltipArtUrl(`${base}/items`, `${base}/tooltips`, item === null ? [] : item.grantedSkills.map((skill) => skill.icon)),
-    [base, item],
-  );
-  const grantsSkill = item !== null && item.grantedSkills.length > 0;
+  // The skills of the base the item is put together on: a unique's row's too (Guiding Palm's Purity of Ice). The data's
+  // own list, the same object while the base is.
+  const granted = item === null ? null : builtBase(source, item, pick, instance).grantedSkills;
+  const artUrl = useMemo(() => itemTooltipArtUrl(`${base}/items`, `${base}/tooltips`, (granted ?? []).map((skill) => skill.icon)), [base, granted]);
+  const grantsSkill = granted !== null && granted.length > 0;
   const hasSockets = instance !== null && instance.sockets.length > 0;
   // The augments, what goes in a socket, from rune-extractor's data: loaded only for an item with sockets.
   useEffect(() => {
@@ -120,7 +120,7 @@ export function ItemsScreen({ source, tooltips, base, initialPick, onPick, gems,
     const definition = definitionOf(source, name);
     const takes = next === null ? 0 : qualityOf(definition === null ? next : source.items[definition.base]!);
 
-    select({ ...pick, item: name, rarity, quality: Math.min(pick.quality, takes), mods: [], sockets: [], jewels: [], picks: {} });
+    select({ ...pick, item: name, baseVariant: null, rarity, quality: Math.min(pick.quality, takes), mods: [], sockets: [], jewels: [], picks: {} });
   };
 
   let stage;
@@ -152,7 +152,7 @@ export function ItemsScreen({ source, tooltips, base, initialPick, onPick, gems,
           onChange={select}
           // Rolled as the game rolls (mod-extractor's rollMods): a fresh item from no mods, else the slots left.
           onRoll={(fresh) =>
-            select({ ...pick, mods: rollMods(item, source.mods, fresh ? [] : knownMods(source, pick.mods), { rarity: pick.rarity, itemLevel: pick.itemLevel }, random) })
+            select({ ...pick, mods: rollMods(shownBase(source, item, pick), source.mods, fresh ? [] : knownMods(source, pick.mods), { rarity: pick.rarity, itemLevel: pick.itemLevel }, random) })
           }
         />
         <div className="item-view">

@@ -227,14 +227,19 @@ the augments; the search sheet all of them.
      each checked by the game's rules; a link that makes no item the game can
      have (a mod or a rune that does not go there, typed in by hand) shows the
      base as it drops and every problem `ItemPartsError` lists.
+     A base whose name is several rows of the game's data (`baseVariants`:
+     Two-Stone Ring's pairs of resistances, Shrine Sceptre's Purities) picks
+     its row (Base, `baseVariant`), each told by its skills and implicits; the
+     item is read as that row, its art and tooltip too (`itemBase`).
      A skill the item grants opens its gem's tooltip on hover, from
      gem-extractor's data, which loads for such an item only. A unique shows what the game's data has:
      its mods are the server's. A unique the explorer defines (`src/data/sampleUniques.ts`: Tabula
-     Rasa, Safrin's Resolve, Atziri's Splendour, Grand Spectrum, taken from Path of Building, as an app
+     Rasa, Safrin's Resolve, Atziri's Splendour, Grand Spectrum, Guiding Palm, Palm of the Dreamer, taken from Path of Building, as an app
      supplies definitions to `item-core`; those `checkUniqueDefinitions` finds a problem in are left
      out) is made by `newUnique` on its base, its mods at the top of their ranges, its sockets and
      jewel sockets: its choices pick its options (Grand Spectrum's jewel, Atziri's Splendour's slot
-     and defence; its art the variant an option picks, `uniqueVariant`), its tooltip shows its properties computed from its mods, its own ranges and text
+     and defence; its art the variant an option picks, `uniqueVariant`; its row of its base, Guiding Palm's
+     Purity, Palm of the Dreamer's Impurity, `uniqueBaseVariant`), its tooltip shows its properties computed from its mods, its own ranges and text
      lines. Under it, whether the unique stash tab shows
      its empty slot, in Standard and the league (`showIfEmpty`), and the art of
      each of its variants where it has more than one (`variants`: Grand

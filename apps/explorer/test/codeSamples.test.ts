@@ -58,6 +58,8 @@ const SAMPLES: Record<string, string> = {
   'tooltip-item.tsx': tooltipCode({ kind: 'item', name: 'Sigil Crest Shield', advanced: true, quality: 20 }, PATCH),
   'item-normal.tsx': itemCode({ ...NO_ITEM, item: 'Heavy Belt' }, PATCH),
   'item-sockets.tsx': itemCode({ ...NO_ITEM, item: 'Vaal Cuirass', rarity: 'rare', sockets: ['Iron Rune', null, 'Desert Rune'] }, PATCH),
+  'item-variant.tsx': itemCode({ ...NO_ITEM, item: 'Two-Stone Ring', baseVariant: 'FourRing13b' }, PATCH),
+  'item-variant-sockets.tsx': itemCode({ ...NO_ITEM, item: 'Shrine Sceptre', baseVariant: 'FourSceptre6b', rarity: 'magic', sockets: ['Iron Rune'] }, PATCH),
   'item-unique.tsx': uniqueCode(
     { ...NO_ITEM, item: "Atziri's Splendour", picks: { defence: 'armour' }, sockets: ['Soul Core of Tacati'], jewels: [], quality: 20, advanced: true },
     SAMPLE_UNIQUES.find(({ unique }) => unique === "Atziri's Splendour")!,

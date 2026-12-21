@@ -1,7 +1,7 @@
 import { pickStatDescriptions, statIndexOf } from '@poe2-toolkit/ggpk/stat-descriptions';
-import { assembleItem, checkUniqueDefinitions, ItemPartsError, jewelProblem, socketProblem, uniqueVariant } from '@poe2-toolkit/item-core';
+import { assembleItem, checkUniqueDefinitions, itemBase, ItemPartsError, jewelProblem, socketProblem, uniqueVariant } from '@poe2-toolkit/item-core';
 import type { ItemInstance, ItemParts, ItemProblem, UniqueDefinition } from '@poe2-toolkit/item-core';
-import type { Item } from '@poe2-toolkit/item-extractor';
+import type { Item, ItemBaseVariant } from '@poe2-toolkit/item-extractor';
 import type { Mod } from '@poe2-toolkit/mod-extractor';
 import { addableMods, gameTier } from '@poe2-toolkit/mod-extractor/rolls';
 import type { RuneData } from '@poe2-toolkit/rune-extractor';
@@ -34,6 +34,34 @@ export function qualityOf(item: Item): number {
   return item.maxQuality ?? 0;
 }
 
+/**
+ * The rows of a base's name a player's item can be (item-extractor's `baseVariants`, the ones only a unique is on left
+ * out): a Two-Stone Ring's three pairs of resistances, a Shrine Sceptre's three Purities. Empty for a base of one row.
+ */
+export function baseRows(item: Item): ItemBaseVariant[] {
+  return (item.baseVariants ?? []).filter((row) => !row.uniqueOnly);
+}
+
+/** What tells a row from the others: the skills it grants and its implicits as the game writes them, else its id. */
+export function rowLabel(source: ItemSource, row: ItemBaseVariant): string {
+  const shown = [...row.grantedSkills.map((skill) => skill.name), ...row.implicits.flatMap((id) => source.mods[id]?.stats ?? [])];
+
+  return shown.length === 0 ? row.id : `${row.id} · ${shown.join(' / ')}`;
+}
+
+/** The base the pick is read as (item-core's `itemBase`): the row of its name it picks, else the item itself. */
+export function shownBase(source: ItemSource, item: Item, pick: ItemsPick): Item | ItemBaseVariant {
+  return pick.baseVariant === null ? item : (itemBase(source, { base: pick.item!, baseVariant: pick.baseVariant }) ?? item);
+}
+
+/**
+ * The base the item is put together on (item-core's `itemBase` of it): a unique's row of its base too (Guiding Palm's
+ * Cold, the Shrine Sceptre of Purity of Ice: the skill it grants), else the pick's as {@link shownBase} reads it.
+ */
+export function builtBase(source: ItemSource, item: Item, pick: ItemsPick, instance: ItemInstance | null): Item | ItemBaseVariant {
+  return instance === null ? shownBase(source, item, pick) : (itemBase(source, instance) ?? item);
+}
+
 /** The explorer's definitions of uniques that fit this extract (item-core's `checkUniqueDefinitions` finds no problem). */
 export function fittingUniques(source: ItemSource, uniques: readonly UniqueDefinition[] = SAMPLE_UNIQUES): UniqueDefinition[] {
   const unfit = new Set(checkUniqueDefinitions({ items: source.items, augments: {}, mods: source.mods }, uniques).map((issue) => issue.unique));
@@ -47,10 +75,15 @@ export function definitionOf(source: ItemSource, name: string | null): UniqueDef
 }
 
 /**
- * The item's art: a unique's own, or the variant the options of its definition pick (item-core's `uniqueVariant`:
- * Grand Spectrum's Emerald); null for an item without art.
+ * The item's art: the row of its base's name it is (item-core's `itemBase`: a Shrine Sceptre of Purity of Ice), a
+ * unique's own, or the variant the options of its definition pick (item-core's `uniqueVariant`: Grand Spectrum's
+ * Emerald); null for an item without art.
  */
 export function artOf(source: ItemSource, item: Item, instance: ItemInstance | null): string | null {
+  if (instance?.unique === undefined && instance?.baseVariant !== undefined) {
+    return itemBase(source, instance)?.icon ?? item.icon;
+  }
+
   const definition = instance?.unique === undefined ? null : definitionOf(source, instance.unique);
   const variant = definition === null ? null : uniqueVariant(definition, instance!.picks);
 
@@ -76,7 +109,10 @@ export function jewelOf(base: string): ItemInstance {
  */
 function partsOf(pick: ItemsPick & { item: string }, unique: boolean, augments: boolean): ItemParts {
   return {
-    ...(unique ? { unique: pick.item, picks: pick.picks } : { base: pick.item, rarity: pick.rarity, itemLevel: pick.itemLevel, explicits: pick.mods }),
+    ...(unique
+      ? // A row a link names for a unique is checked against its definition's (unique-base for another).
+        { unique: pick.item, picks: pick.picks, ...(pick.baseVariant !== null && { baseVariant: pick.baseVariant }) }
+      : { base: pick.item, ...(pick.baseVariant !== null && { baseVariant: pick.baseVariant }), rarity: pick.rarity, itemLevel: pick.itemLevel, explicits: pick.mods }),
     quality: pick.quality,
     ...(pick.sockets.length > 0 && { sockets: augments ? pick.sockets : pick.sockets.map(() => null) }),
     ...(augments && { jewels: pick.jewels.map((base) => (base === null ? null : { base, rarity: 'rare' as const })) }),
@@ -200,12 +236,14 @@ export function modOptions(source: ItemSource, item: Item, pick: ItemsPick, type
   }
 
   const ids = knownMods(source, pick.mods).map(({ id }) => id);
+  // The row of the base's name picked: its tags are what the mods roll on.
+  const base = shownBase(source, item, pick);
 
-  return addableMods(item, source.mods, ids, { rarity: pick.rarity, itemLevel: pick.itemLevel })
+  return addableMods(base, source.mods, ids, { rarity: pick.rarity, itemLevel: pick.itemLevel })
     .filter((id) => source.mods[id]!.generationType === type)
     .map((id) => {
       const mod = source.mods[id]!;
-      const tier = gameTier(item, source.ladders, id);
+      const tier = gameTier(base, source.ladders, id);
 
       return { id, mod, tier, group: mod.group ?? '', rank: tier ?? Infinity };
     })
@@ -227,7 +265,7 @@ export function fittingMods(source: ItemSource, pick: ItemsPick): PickedMod[] {
   const data = { items: source.items, augments: {}, mods: source.mods };
   const fits = (explicits: readonly PickedMod[]): boolean => {
     try {
-      assembleItem(data, { base: pick.item!, rarity: pick.rarity, itemLevel: pick.itemLevel, explicits });
+      assembleItem(data, { base: pick.item!, ...(pick.baseVariant !== null && { baseVariant: pick.baseVariant }), rarity: pick.rarity, itemLevel: pick.itemLevel, explicits });
 
       return true;
     } catch (error) {

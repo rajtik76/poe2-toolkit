@@ -36,6 +36,7 @@ export function item(extra: Partial<Item>): Item {
     implicits: [],
     showIfEmpty: null,
     variants: null,
+    baseVariants: null,
     internalName: null,
     ...extra,
   };
@@ -178,17 +179,26 @@ function affix(
 
 /** The items sheet's data: the tooltips sheet's, a wand with its affixes, a life flask, and currency. */
 export function itemSheetFiles(): Record<string, unknown> {
+  // Its skill is a gem of the gems' fixture, whose tooltip it opens.
+  const wand = item({
+    itemClass: 'Wand',
+    classLabel: 'Wand',
+    gearCategory: 'Wand',
+    icon: 'Art/Wand.dds',
+    tags: ['wand', 'default'],
+    grantedSkills: [{ gem: 'SkillGemIceNova', name: 'Ice Nova', icon: null, maxLevel: 20, source: 'inherent', offHandOnly: false }],
+  });
   const items: ItemData = {
     ...itemsJson(),
-    // Its skill is a gem of the gems' fixture, whose tooltip it opens.
-    'Withered Wand': item({
-      itemClass: 'Wand',
-      classLabel: 'Wand',
-      gearCategory: 'Wand',
-      icon: 'Art/Wand.dds',
-      tags: ['wand', 'default'],
-      grantedSkills: [{ gem: 'SkillGemIceNova', name: 'Ice Nova', icon: null, maxLevel: 20, source: 'inherent', offHandOnly: false }],
-    }),
+    // Its rows of the name: itself, one of other art, no skill and an implicit, and one only a unique is on.
+    'Withered Wand': {
+      ...wand,
+      baseVariants: [
+        { ...wand, id: 'Wand1', uniqueOnly: false },
+        { ...wand, id: 'Wand2', uniqueOnly: false, icon: 'Art/WandOther.dds', grantedSkills: [], implicits: ['BeltImplicitCharmSlots3'] },
+        { ...wand, id: 'WandUnique1', uniqueOnly: true },
+      ],
+    },
     'Life Flask': item({
       itemClass: 'LifeFlask',
       gearCategory: 'Life Flask',
