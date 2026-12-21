@@ -6,8 +6,25 @@ import { loadGemSource } from '../src/data/gemBundle';
 import { gemPopupOf } from '../src/data/gemTooltip';
 import { loadItemSource } from '../src/data/itemBundle';
 import type { ItemSource } from '../src/data/itemBundle';
-import { craftable, fittingMods, itemInput, itemInstanceOf, jewelOptions, knownMods, modOptions, qualityOf, raritiesOf, socketOptions, topMod } from '../src/items/itemBuild';
-import { itemCode } from '../src/items/itemCode';
+import {
+  artOf,
+  craftable,
+  definitionOf,
+  fittingMods,
+  fittingUniques,
+  itemInput,
+  itemInstanceOf,
+  jewelOptions,
+  knownMods,
+  knownPicks,
+  modOptions,
+  qualityOf,
+  raritiesOf,
+  socketOptions,
+  topMod,
+} from '../src/items/itemBuild';
+import { itemCode, uniqueCode } from '../src/items/itemCode';
+import { SAMPLE_UNIQUES } from '../src/data/sampleUniques';
 import { findItems, gearCategories, itemEntries } from '../src/items/itemQuery';
 import { DEFAULT_ITEM_LEVEL, NO_ITEM, readItemsPick, withItemsPick } from '../src/items/urlState';
 import type { ItemsPick } from '../src/items/urlState';
@@ -70,7 +87,9 @@ describe('items sheet URL state', () => {
       quality: 20,
       sockets: [],
       jewels: [],
+      picks: {},
     });
+    expect(readItemsPick('?item=Grand%20Spectrum&pick=jewel:emerald&pick=bad&pick=:x&pick=y:').picks).toEqual({ jewel: 'emerald' });
     expect(readItemsPick('?item=Crest%20Shield&socket=&socket=Desert%20Rune').sockets).toEqual([null, 'Desert Rune']);
     expect(readItemsPick('?item=Stocky%20Mitts&jewel=&jewel=Ruby').jewels).toEqual([null, 'Ruby']);
     expect(readItemsPick('?item=A&rarity=odd&mod=IncreasedMana1:11&ilvl=0&quality=x')).toEqual({ ...NO_ITEM, item: 'A' });
@@ -91,6 +110,8 @@ describe('items sheet URL state', () => {
     // The jewels the same way.
     expect(withItemsPick('https://x.dev/', pickOf({ jewels: [null, 'Ruby'] }))).toBe('https://x.dev/?item=Withered+Wand&jewel=&jewel=Ruby');
     expect(withItemsPick('https://x.dev/', pickOf({ jewels: [null] }))).toBe('https://x.dev/?item=Withered+Wand');
+    // A unique's options, each choice to its option.
+    expect(withItemsPick('https://x.dev/', pickOf({ picks: { slot: 'gloves', defence: 'armour' } }))).toBe('https://x.dev/?item=Withered+Wand&pick=slot%3Agloves&pick=defence%3Aarmour');
   });
 });
 
@@ -140,6 +161,61 @@ describe('making an item', () => {
     expect([itemInstanceOf(data, pickOf({ item: "Meginord's Girdle" })), itemInstanceOf(data, pickOf({ item: 'Gone' })), itemInstanceOf(data, NO_ITEM)]).toEqual([null, null, null]);
   });
 
+  it("makes a unique the explorer defines from its definition, at the options picked, a stale one at its first", async () => {
+    const data = await loadItemSource('/d', fetchers(jewelSheetFiles()));
+
+    // The fixture has Grand Spectrum's bases and mods and Tabula Rasa's base, not Safrin's Resolve's ring.
+    expect(fittingUniques(data).map(({ unique }) => unique)).toEqual(['Tabula Rasa', 'Grand Spectrum']);
+    expect([definitionOf(data, 'Grand Spectrum')?.base, definitionOf(data, "Safrin's Resolve"), definitionOf(data, null)]).toEqual(['Ruby', null, null]);
+    expect(knownPicks(definitionOf(data, 'Grand Spectrum')!, { jewel: 'emerald', odd: 'x', jewel2: 'ruby' })).toEqual({ jewel: 'emerald' });
+    expect(knownPicks(definitionOf(data, 'Tabula Rasa')!, { jewel: 'emerald' })).toEqual({});
+
+    const spectrum = (picks: Record<string, string>) => itemInstanceOf(data, pickOf({ item: 'Grand Spectrum', picks }), {});
+
+    expect(spectrum({ jewel: 'emerald' })).toEqual({
+      base: 'Emerald',
+      rarity: 'unique',
+      unique: 'Grand Spectrum',
+      sockets: [],
+      picks: { jewel: 'emerald' },
+      explicits: [{ id: 'UniqueMaximumSpiritPerStackableJewel1', values: [2] }],
+    });
+    expect(spectrum({ jewel: 'gone' })?.base).toBe('Ruby');
+    // Its art: the variant its option picks; a base's and a unique without a definition its own.
+    const items = data.items;
+
+    expect([
+      artOf(data, items['Grand Spectrum']!, spectrum({ jewel: 'emerald' })),
+      artOf(data, items['Grand Spectrum']!, spectrum({})),
+      artOf(data, { ...items['Grand Spectrum']!, variants: null }, spectrum({ jewel: 'emerald' })),
+      artOf(data, items['Tabula Rasa']!, itemInstanceOf(data, pickOf({ item: 'Tabula Rasa' }), {})),
+      artOf(data, items['Withered Wand']!, null),
+    ]).toEqual(['Art/GrandSpectrum_Emerald.dds', 'Art/GrandSpectrum_Ruby.dds', 'Art/GrandSpectrum_Ruby.dds', null, 'Art/Wand.dds']);
+    expect(itemInstanceOf(data, pickOf({ item: 'Tabula Rasa' }), {})?.jewels).toHaveLength(6);
+    // Its tooltip reads the unique's mods, not the pick's.
+    expect(itemInput(data, pickOf({ item: 'Grand Spectrum', picks: { jewel: 'sapphire' }, mods: [{ id: 'IncreasedMana1', values: [11] }] }), { patch: '1.0.0.3.3', runes: {}, descriptions: runeDescriptionsJson() })).toMatchObject({
+      name: 'Sapphire',
+      title: 'Grand Spectrum',
+      explicits: [{ id: 'UniqueAllResistancePerStackableJewel1', values: [6] }],
+    });
+  });
+
+  it("writes the calls for a unique the explorer defines: its definition, newUnique at the picks, its sockets, its tooltip", () => {
+    const splendour = SAMPLE_UNIQUES.find(({ unique }) => unique === "Atziri's Splendour")!;
+    const code = uniqueCode(
+      { ...pickOf({ picks: { defence: 'armour' }, sockets: ['Soul Core of Tacati', null], jewels: [null, 'Ruby'], advanced: true, quality: 20 }), item: "Atziri's Splendour" },
+      splendour,
+      '1.0.0.3.3',
+    );
+
+    expect(code).toContain('const definition: UniqueDefinition = {');
+    expect(code).toContain('let made = withQuality(data, newUnique(data, "Atziri\'s Splendour", {"defence":"armour"}), 20);');
+    expect(code).toContain('made = socket(data, made, 0, "Soul Core of Tacati");');
+    expect(code).toContain("made = socketJewel(data, made, 1, { base: \"Ruby\", rarity: 'rare', sockets: [] });");
+    expect(code).toContain('itemLevel: 82, advanced: true, quality: 20 }');
+    expect(uniqueCode({ ...pickOf({}), item: 'Tabula Rasa' }, SAMPLE_UNIQUES[0]!, '1.0.0.3.3')).toContain("newUnique(data, \"Tabula Rasa\"), 0);");
+  });
+
   it("makes gloves with Cadigan's Epiphany item-core's item with a jewel socket, and offers in it the jewels that go in", async () => {
     const files = jewelSheetFiles();
     const data = await loadItemSource('/d', fetchers(files));
@@ -151,7 +227,7 @@ describe('making an item', () => {
     expect(itemInstanceOf(data, pickOf({ item: 'Stocky Mitts', rarity: 'rare', sockets: ["Cadigan's Epiphany"], jewels: ['Emerald'] }), runes)?.jewels).toEqual([
       { base: 'Emerald', rarity: 'rare', sockets: [] },
     ]);
-    expect(jewelOptions(data, runes, gloves, 0)).toEqual(['Ruby', 'Emerald']);
+    expect(jewelOptions(data, runes, gloves, 0)).toEqual(['Ruby', 'Emerald', 'Sapphire']);
     expect(jewelOptions(data, runes, gloves, 1)).toEqual([]);
   });
 
@@ -271,7 +347,7 @@ describe('making an item', () => {
     const gloves = itemCode({ ...pickOf({ rarity: 'rare', sockets: ["Cadigan's Epiphany"], jewels: [null, 'Ruby'] }), item: 'Stocky Mitts' }, '1.0.0.3.3');
 
     expect(gloves).toContain("import { newItem, socket, socketedAugments, socketJewel } from '@poe2-toolkit/item-core';");
-    expect(gloves).toContain("made = socketJewel({ items, augments: runes }, made, 1, { base: \"Ruby\", rarity: 'rare', sockets: [] });");
+    expect(gloves).toContain("made = socketJewel({ items, augments: runes, mods }, made, 1, { base: \"Ruby\", rarity: 'rare', sockets: [] });");
     expect(itemCode({ ...pickOf({ sockets: ['Desert Rune'] }), item: 'Crest Shield' }, '1.0.0.3.3')).not.toContain('socketJewel');
   });
 
@@ -491,7 +567,7 @@ describe('Items sheet', () => {
 
     const jewelSelect = () => host.querySelector<HTMLSelectElement>('.item-sockets select')!;
 
-    expect([...jewelSelect().options].map((option) => option.textContent)).toEqual(['Jewel socket 1: empty', 'Rare Ruby', 'Rare Emerald']);
+    expect([...jewelSelect().options].map((option) => option.textContent)).toEqual(['Jewel socket 1: empty', 'Rare Ruby', 'Rare Emerald', 'Rare Sapphire']);
     change(jewelSelect(), 'Ruby');
     await flush();
     expect(window.location.search).toContain('jewel=Ruby');
@@ -505,6 +581,27 @@ describe('Items sheet', () => {
     expect(window.location.search).not.toContain('socket=');
     expect(window.location.search).not.toContain('jewel=');
     expect(host.querySelector('.item-sockets select')?.textContent).toContain('Socket 1: empty');
+  });
+
+  it("picks a defined unique's options in the editor, keeps them in the URL and shows its definition", async () => {
+    const files = { ...served(), ...jewelSheetFiles() };
+    const host = await open('&item=Grand%20Spectrum', files);
+    const choice = () => host.querySelector<HTMLSelectElement>(`.item-crafter select[aria-labelledby="${byText(host, '.item-crafter .ui-label', 'Jewel')!.id}"]`)!;
+
+    expect([...choice().options].map((option) => option.textContent)).toEqual(['Ruby', 'Emerald', 'Sapphire']);
+    change(choice(), 'emerald');
+    await flush();
+    expect(window.location.search).toContain('pick=jewel%3Aemerald');
+    expect(host.textContent).toContain("made by item-core's newUnique from the explorer's own definition of it");
+    expect(byText(host, '.detail *', 'UniqueDefinition · the explorer')).toBeTruthy();
+    // A unique from its definition takes the quality its base does: Tabula Rasa's Garment, 20%.
+    const tabula = await open('&item=Tabula%20Rasa', files);
+
+    expect(chip(tabula, '20% quality')).toBeDefined();
+    expect(chip(host, '20% quality')).toBeUndefined();
+    // Another item drops the picks.
+    click(host.querySelector<HTMLElement>('.item-head button')!);
+    expect(window.location.search).toBe('?sheet=items');
   });
 
   it("names a unique the game renamed by its name in the game's data too, and finds it by that name", async () => {

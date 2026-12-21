@@ -1,12 +1,12 @@
-import { checkUniqueDefinitions, newItem, newUnique, withAugments, withJewels } from '@poe2-toolkit/item-core';
+import { newItem, newUnique, withAugments, withJewels } from '@poe2-toolkit/item-core';
 import type { ItemInstance, ItemMod, UniqueDefinition } from '@poe2-toolkit/item-core';
 import { rollMods } from '@poe2-toolkit/mod-extractor/rolls';
 import type { Equipment } from '@poe2-toolkit/paperdoll-core';
 import type { RuneData } from '@poe2-toolkit/rune-extractor';
 import type { ItemSource } from '../data/itemBundle';
-import { jewelOf, raritiesOf } from '../items/itemBuild';
+import { fittingUniques, jewelOf, raritiesOf } from '../items/itemBuild';
 import { DEFAULT_ITEM_LEVEL } from '../items/urlState';
-import { SAMPLE_UNIQUES } from './sampleUniques';
+import { SAMPLE_UNIQUES } from '../data/sampleUniques';
 
 /**
  * One item of the sample: its slot, its base or the unique (whose definition says its base), the augments meant for its
@@ -79,12 +79,11 @@ export function sampleEquipment(
   sample: readonly SampleItem[] = SAMPLE,
   uniques: readonly UniqueDefinition[] = SAMPLE_UNIQUES,
 ): Equipment {
-  const data = { items: source.items, augments: runes, mods: source.mods, uniques };
-  const unfit = new Set(checkUniqueDefinitions(data).map((issue) => issue.unique));
+  const data = { items: source.items, augments: runes, mods: source.mods, uniques: fittingUniques(source, uniques) };
 
   return Object.fromEntries(
     sample.flatMap(({ slot, base, unique, augments = [], jewels = [], implicits }): [string, ItemInstance][] => {
-      const made = unique !== undefined ? uniqueItem(data, unique, unfit) : baseItem(source, data, base!, random);
+      const made = unique !== undefined ? uniqueItem(data, unique) : baseItem(source, data, base!, random);
 
       if (made === null) {
         return [];
@@ -97,9 +96,9 @@ export function sampleEquipment(
   );
 }
 
-/** A unique from its definition; null for one without, or one that does not fit the data. */
-function uniqueItem(data: Parameters<typeof newUnique>[0], unique: string, unfit: ReadonlySet<string>): ItemInstance | null {
-  return data.uniques?.some((definition) => definition.unique === unique) === true && !unfit.has(unique) ? newUnique(data, unique) : null;
+/** A unique from its definition (one that fits the data); null for one without. */
+function uniqueItem(data: Parameters<typeof newUnique>[0], unique: string): ItemInstance | null {
+  return data.uniques?.some((definition) => definition.unique === unique) === true ? newUnique(data, unique) : null;
 }
 
 /** A base at the highest rarity it takes here, its mods rolled; null for a base this extract lacks. */

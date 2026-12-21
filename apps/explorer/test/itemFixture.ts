@@ -255,9 +255,35 @@ export function jewelSheetFiles(): Record<string, unknown> {
       'Stocky Mitts': item({ itemClass: 'Gloves', gearCategory: 'Gloves', classFlags: ['ARMOUR'], inventoryType: 'Gloves', width: 2, height: 2 }),
       Ruby: item({ itemClass: 'Jewel', modDomain: null, maxSockets: 0, inventoryType: null, rarities: ['magic', 'rare', 'unique'], maxQuality: 0, width: 1, height: 1 }),
       Emerald: item({ itemClass: 'Jewel', modDomain: null, maxSockets: 0, inventoryType: null, rarities: ['magic', 'rare', 'unique'], maxQuality: 0, width: 1, height: 1 }),
+      Sapphire: item({ itemClass: 'Jewel', modDomain: null, maxSockets: 0, inventoryType: null, rarities: ['magic', 'rare', 'unique'], maxQuality: 0, width: 1, height: 1 }),
+      // Tabula Rasa's base.
+      Garment: item({ itemClass: 'Body Armour', gearCategory: 'Body Armour', classFlags: ['ARMOUR'], inventoryType: 'BodyArmour', maxSockets: 2, width: 2, height: 3 }),
+      // One name on three jewels, each its own art.
+      'Grand Spectrum': item({
+        rarity: 'unique',
+        internalName: 'Grand Spectrum',
+        category: 'Jewel',
+        gearCategory: null,
+        icon: 'Art/GrandSpectrum_Ruby.dds',
+        maxSockets: null,
+        inventoryType: null,
+        rarities: null,
+        variants: [
+          { icon: 'Art/GrandSpectrum_Ruby.dds', showIfEmpty: { standard: true, league: true } },
+          { icon: 'Art/GrandSpectrum_Emerald.dds', showIfEmpty: { standard: true, league: true } },
+          { icon: 'Art/GrandSpectrum_Sapphire.dds', showIfEmpty: { standard: true, league: true } },
+        ],
+      }),
       // Uniques with jewel sockets of their own: any jewel, and Rubies alone.
       'Tabula Rasa': item({ rarity: 'unique', internalName: 'Tabula Rasa', category: 'Body Armour', gearCategory: 'Body Armour', maxSockets: null, inventoryType: null, rarities: null }),
       "Safrin's Resolve": item({ rarity: 'unique', internalName: "Sekhema's Resolve Fire", category: 'Ring', gearCategory: 'Ring', maxSockets: null, inventoryType: null, rarities: null }),
+    },
+    // Grand Spectrum's mods, one per jewel.
+    '/d/mods/mods.json': {
+      ...(files['/d/mods/mods.json'] as ModData),
+      UniqueMaximumLifePerStackableJewel1: mod('maximum_life_+%_per_stackable_unique_jewel', 2, 2, '2% increased maximum Life per Grand Spectrum'),
+      UniqueMaximumSpiritPerStackableJewel1: mod('spirit_+%_per_stackable_unique_jewel', 2, 2, '2% increased Spirit per Grand Spectrum'),
+      UniqueAllResistancePerStackableJewel1: mod('elemental_resistance_%_per_stackable_unique_jewel', 6, 6, '+6% to all Elemental Resistances per Grand Spectrum'),
     },
     '/d/runes/runes.json': {
       ...runesJson(),

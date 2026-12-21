@@ -8,8 +8,9 @@ import { ToolkitIntroBlock } from '../docs/ToolkitIntroBlock';
 import { CaptionedJson } from '../inspector/CaptionedJson';
 import { ImageStrip } from '../inspector/ImageStrip';
 import { DetailHead, DetailPanel, StageTabs } from '../inspector/StagePanel';
+import { definitionOf } from './itemBuild';
 import type { ItemInput } from './itemBuild';
-import { itemCode } from './itemCode';
+import { itemCode, uniqueCode } from './itemCode';
 import { ITEM_TABS } from './itemTabs';
 import type { ItemsPick } from './urlState';
 
@@ -78,6 +79,16 @@ export function ItemPanel({ source, pick, input, instance, tooltip, error, iconU
 
   // The entry as item-extractor wrote it: the input's is the same object, typed as what a tooltip reads of it.
   const item = source.items[pick.item]!;
+  const definition = definitionOf(source, pick.item);
+  // The item as item-core keeps it: its quality, the augments and the jewels that go in its sockets; what destroyed the
+  // sockets went in first, and the sample puts it in the same way.
+  const shown = {
+    ...pick,
+    item: pick.item,
+    quality: instance?.quality ?? 0,
+    sockets: instance?.socketsDestroyedBy !== undefined ? [instance.socketsDestroyedBy] : [...(instance?.sockets ?? [])],
+    jewels: (instance?.jewels ?? []).map((jewel) => jewel?.base ?? null),
+  };
   const icons = [item.icon, ...item.grantedSkills.map((skill) => skill.icon)].flatMap((icon) => (icon ? [{ name: iconFile(icon), src: iconUrl(icon) }] : []));
 
   return (
@@ -96,6 +107,9 @@ export function ItemPanel({ source, pick, input, instance, tooltip, error, iconU
             extra: (
               <>
                 {icons.length > 0 && <ImageStrip caption="icons/ · the item's and its granted skills' icons, as item-extractor decoded them" images={icons} />}
+                {definition !== null && (
+                  <CaptionedJson caption="UniqueDefinition · the explorer's own definition of it, as an app supplies one to item-core (data.uniques)" value={definition} />
+                )}
                 {instance !== null && <CaptionedJson caption="ItemInstance · item-core's item for the pick: its sockets with the augments in them, its jewel sockets with the jewels" value={instance} />}
               </>
             ),
@@ -106,18 +120,7 @@ export function ItemPanel({ source, pick, input, instance, tooltip, error, iconU
             value: tooltip,
             extra: <CaptionedJson caption="TooltipInput · what buildTooltip was given (the ladders counted, the augments by name)" value={shownInput(input, instance)} />,
           },
-          // The item as item-core keeps it: its quality and the augments that go in its sockets.
-          code: itemCode(
-            {
-              ...pick,
-              item: pick.item,
-              quality: instance?.quality ?? 0,
-              // What destroyed the sockets went in first: the sample puts it in the same way.
-              sockets: instance?.socketsDestroyedBy !== undefined ? [instance.socketsDestroyedBy] : [...(instance?.sockets ?? [])],
-              jewels: (instance?.jewels ?? []).map((jewel) => jewel?.base ?? null),
-            },
-            source.patch,
-          ),
+          code: definition !== null ? uniqueCode({ ...shown, picks: instance!.picks ?? {} }, definition, source.patch) : itemCode(shown, source.patch),
           docs: ITEM_HOW_IT_WORKS,
         }}
       />

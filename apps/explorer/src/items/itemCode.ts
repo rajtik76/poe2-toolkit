@@ -1,4 +1,5 @@
 import { sourceSetup } from '../inspector/sourceSetup';
+import type { UniqueDefinition } from '@poe2-toolkit/item-core';
 import type { ItemsPick } from './urlState';
 
 /** The explicits of the pick, as the input spells them. */
@@ -17,7 +18,7 @@ function socketsCode(pick: ItemsPick & { item: string }, name: string) {
   const puts = held.map(([at, rune]) => `made = socket({ items, augments: runes }, made, ${at}, ${JSON.stringify(rune)});`);
   // The jewel sockets an augment made (Cadigan's Epiphany), each jewel a rare one of its base.
   const jewels = pick.jewels.flatMap((jewel, at) =>
-    jewel === null ? [] : [`made = socketJewel({ items, augments: runes }, made, ${at}, { base: ${JSON.stringify(jewel)}, rarity: 'rare', sockets: [] });`],
+    jewel === null ? [] : [`made = socketJewel({ items, augments: runes, mods }, made, ${at}, { base: ${JSON.stringify(jewel)}, rarity: 'rare', sockets: [] });`],
   );
 
   return {
@@ -73,4 +74,51 @@ const tooltip = buildTooltip(
   { kind: 'item', name: ${name}, item, mods, ${sockets.descriptions}, modLadders: ladders, itemLevel: ${pick.itemLevel}${made}${options}${sockets.input} },
   tooltipData,
 ); // Tooltip`;
+}
+
+/**
+ * The calls for a unique the explorer defines: its definition as an app supplies it, the item item-core makes of it at
+ * the options picked, with the augments and the jewels in its sockets, and its tooltip.
+ */
+export function uniqueCode(pick: ItemsPick & { item: string }, definition: UniqueDefinition, patch: string): string {
+  const name = JSON.stringify(pick.item);
+  const picks = Object.keys(pick.picks).length === 0 ? '' : `, ${JSON.stringify(pick.picks)}`;
+  const puts = pick.sockets.flatMap((rune, at) => (rune === null ? [] : [`made = socket(data, made, ${at}, ${JSON.stringify(rune)});`]));
+  const jewels = pick.jewels.flatMap((jewel, at) =>
+    jewel === null ? [] : [`made = socketJewel(data, made, ${at}, { base: ${JSON.stringify(jewel)}, rarity: 'rare', sockets: [] });`],
+  );
+  const options = `${pick.advanced ? ', advanced: true' : ''}${pick.quality > 0 ? `, quality: ${pick.quality}` : ''}`;
+
+  return `import { createCdnSource, exportTables } from '@poe2-toolkit/ggpk';
+import { checkUniqueDefinitions, newUnique, socket, socketJewel, withQuality } from '@poe2-toolkit/item-core';
+import type { UniqueDefinition } from '@poe2-toolkit/item-core';
+import { extractItems, GGPK_COLUMNS as ITEM_COLUMNS } from '@poe2-toolkit/item-extractor';
+import { extractMods, GGPK_COLUMNS as MOD_COLUMNS } from '@poe2-toolkit/mod-extractor';
+import { extractRunes, GGPK_COLUMNS as RUNE_COLUMNS } from '@poe2-toolkit/rune-extractor';
+import { buildTooltip, itemInstanceInput } from '@poe2-toolkit/tooltip-core';
+import { extractTooltips, GGPK_COLUMNS as TOOLTIP_COLUMNS } from '@poe2-toolkit/tooltip-extractor';
+
+${sourceSetup(patch, '[...ITEM_COLUMNS, ...MOD_COLUMNS, ...RUNE_COLUMNS, ...TOOLTIP_COLUMNS]')}
+
+// Extractors: the items, the mods, the augments, the tooltip data
+const { data: items } = await extractItems(source);
+const { data: mods, descriptions, ladders } = await extractMods(source);
+const { data: runes, descriptions: runeDescriptions } = await extractRunes(source);
+const { data: tooltipData } = await extractTooltips(source);
+
+// The game's data has no unique's base, mods or sockets: the app defines it (here from Path of Building), under the key
+// item-extractor's uniqueList gives
+const definition: UniqueDefinition = ${JSON.stringify(definition, null, 2)};
+const data = { items, augments: runes, mods, uniques: [definition] };
+
+console.log(checkUniqueDefinitions(data)); // []: it fits the data
+
+// item-core: the unique at the options picked, its mods at the top of their ranges, its sockets and jewel sockets
+let made = withQuality(data, newUnique(data, ${name}${picks}), ${pick.quality});
+${[...puts, ...jewels].join('\n')}
+
+// Core: its tooltip, its properties computed from its mods; its definition's ranges and text lines
+const input = itemInstanceInput({ ...data, descriptions: [descriptions, runeDescriptions] }, made)!;
+const tooltip = buildTooltip({ ...input, modLadders: ladders, itemLevel: ${pick.itemLevel}${options} }, tooltipData); // Tooltip
+`;
 }

@@ -15,7 +15,7 @@ import { SheetScreen } from '../shell/SheetScreen';
 import { IconButton } from '../ui/IconButton';
 import { toggled } from '../ui/toggled';
 import { useDebounced } from '../ui/useDebounced';
-import { craftable, itemInput, itemInstanceOf, knownMods, raritiesOf } from './itemBuild';
+import { artOf, craftable, itemInput, itemInstanceOf, knownMods, raritiesOf } from './itemBuild';
 import { ItemCrafter } from './ItemCrafter';
 import { ItemGrid } from './ItemGrid';
 import { ItemPanel } from './ItemPanel';
@@ -70,6 +70,7 @@ export function ItemsScreen({ source, tooltips, base, initialPick, onPick, gems,
   const shown = useMemo(() => (pin.frozen ? { ...pick, advanced: true } : pick), [pick, pin.frozen]);
   const augments = runes.source?.runes ?? null;
   const instance = useMemo(() => itemInstanceOf(source, pick, augments), [source, pick, augments]);
+  const art = item === null ? null : artOf(source, item, instance);
   const input = useMemo(() => itemInput(source, shown, runes.source), [source, shown, runes.source]);
   const artUrl = useMemo(
     () => itemTooltipArtUrl(`${base}/items`, `${base}/tooltips`, item === null ? [] : item.grantedSkills.map((skill) => skill.icon)),
@@ -115,7 +116,7 @@ export function ItemsScreen({ source, tooltips, base, initialPick, onPick, gems,
     const next = name === null ? null : source.items[name]!;
     const rarity = next !== null && raritiesOf(next).includes(pick.rarity) ? pick.rarity : 'normal';
 
-    select({ ...pick, item: name, rarity, mods: [], sockets: [], jewels: [] });
+    select({ ...pick, item: name, rarity, mods: [], sockets: [], jewels: [], picks: {} });
   };
 
   let stage;
@@ -152,7 +153,7 @@ export function ItemsScreen({ source, tooltips, base, initialPick, onPick, gems,
         />
         <div className="item-view">
           {/* The item's own art, as the inventory shows it, beside its tooltip. */}
-          {item.icon !== null && <img className="item-art" src={iconUrl(item.icon)} alt={pick.item!} />}
+          {art !== null && <img className="item-art" src={iconUrl(art)} alt={pick.item!} />}
           {built.tooltip === null ? (
             <p className="caption">{built.error === null ? 'Loading the tooltip data...' : `The tooltip did not build: ${built.error}`}</p>
           ) : (
@@ -168,7 +169,11 @@ export function ItemsScreen({ source, tooltips, base, initialPick, onPick, gems,
           )}
         </div>
         {!craftable(item) && item.rarity === 'unique' && (
-          <p className="caption">A unique's mods are not in the game's data (they are the server's): it shows what the data has.</p>
+          <p className="caption">
+            {instance === null
+              ? "A unique's mods are not in the game's data (they are the server's): it shows what the data has."
+              : "A unique's base, mods and sockets are not in the game's data: this one is made by item-core's newUnique from the explorer's own definition of it (from Path of Building), as an app supplies one."}
+          </p>
         )}
         <UniqueStash item={item} url={iconUrl} />
       </>

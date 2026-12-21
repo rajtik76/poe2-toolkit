@@ -1,8 +1,88 @@
 import type { UniqueDefinition } from '@poe2-toolkit/item-core';
 
 /**
- * The example's uniques as an app supplies them to item-core: the game's data has no unique's base, mods or sockets.
- * Taken from Path of Building's `src/Export/Uniques/body.lua` (Tabula Rasa's `Sockets: J J J J J J`, poe2db's "Has 6
- * Jewel Sockets (Hidden)"). The toolkit ships none: this is the sheet's own data.
+ * The explorer's uniques as an app supplies them to item-core: the game's data has no unique's base, mods or sockets.
+ * Taken from Path of Building's `src/Export/Uniques/*.lua` (each unique's mods by mod-extractor's id, its `Sockets:`
+ * line, its variants as choices). The toolkit ships none: this is the explorer's own data, to show what a definition
+ * does.
  */
-export const SAMPLE_UNIQUES: readonly UniqueDefinition[] = [{ unique: 'Tabula Rasa', base: 'Garment', jewelSockets: 6, explicits: [] }];
+export const SAMPLE_UNIQUES: readonly UniqueDefinition[] = [
+  // body.lua: "Sockets: J J J J J J" (poe2db: "Has 6 Jewel Sockets (Hidden)").
+  { unique: 'Tabula Rasa', base: 'Garment', jewelSockets: 6, explicits: [] },
+  // ring.lua: "Sockets: J", its current variant.
+  {
+    unique: "Safrin's Resolve",
+    base: 'Ring',
+    jewelSockets: 1,
+    explicits: [{ id: 'UniqueOnlySocketRubyJewel1' }, { id: 'UniqueItemFoundRarityIncrease15' }, { id: 'UniqueAllAttributes9' }, { id: 'UniqueColdAndLightningResPerFireResItem1' }],
+  },
+  // body.lua: six sockets, its variants (the slot its soul cores count as) and alt variants (its defence) as two choices.
+  {
+    unique: "Atziri's Splendour",
+    base: 'Sacrificial Regalia',
+    sockets: 6,
+    explicits: [
+      { id: 'UniqueOnlySocketSoulCores1' },
+      { id: 'UniqueLocalNoAttributeRequirements1' },
+      { id: 'UniqueAtziriSplendourArmourEvasionAndEnergyShield1', when: { defence: ['all'] } },
+      { id: 'UniqueAtziriSplendourArmour1', when: { defence: ['armour'] } },
+      { id: 'UniqueAtziriSplendourEvasion1', when: { defence: ['evasion'] } },
+      { id: 'UniqueAtziriSplendourEnergyShield1', when: { defence: ['energyShield'] } },
+      { id: 'UniqueAtziriSplendourArmourAndEvasion1', when: { defence: ['armourEvasion'] } },
+      { id: 'UniqueAtziriSplendourArmourAndEnergyShield1', when: { defence: ['armourEnergyShield'] } },
+      { id: 'UniqueAtziriSplendourEnergyShieldAndEvasion1', when: { defence: ['evasionEnergyShield'] } },
+      { id: 'UniqueAllResistances27' },
+      { id: 'UniqueCorruptedSkillGemManaCostConvertedToLife1' },
+      { id: 'UniqueLocalSoulCoreAlsoGainBenefitsFromHelmet1', when: { slot: ['helmet'] } },
+      { id: 'UniqueLocalSoulCoreAlsoGainBenefitsFromGloves1', when: { slot: ['gloves'] } },
+      { id: 'UniqueLocalSoulCoreAlsoGainBenefitsFromBoots1', when: { slot: ['boots'] } },
+      { id: 'UniqueLocalSoulCoreAlsoGainBenefitsFromShield1', when: { slot: ['shield'] } },
+    ],
+    choices: [
+      {
+        id: 'slot',
+        label: 'Soul cores count as',
+        options: [
+          { id: 'helmet', label: 'Helmet' },
+          { id: 'gloves', label: 'Gloves' },
+          { id: 'boots', label: 'Boots' },
+          { id: 'shield', label: 'Shield' },
+        ],
+      },
+      {
+        id: 'defence',
+        label: 'Defence',
+        options: [
+          { id: 'all', label: 'Armour/Evasion/Energy Shield' },
+          { id: 'armour', label: 'Armour' },
+          { id: 'evasion', label: 'Evasion' },
+          { id: 'energyShield', label: 'Energy Shield' },
+          { id: 'armourEvasion', label: 'Armour/Evasion' },
+          { id: 'armourEnergyShield', label: 'Armour/Energy Shield' },
+          { id: 'evasionEnergyShield', label: 'Evasion/Energy Shield' },
+        ],
+      },
+    ],
+  },
+  // jewel.lua: one name on three bases, each its own mod and art.
+  {
+    unique: 'Grand Spectrum',
+    base: 'Ruby',
+    explicits: [
+      { id: 'UniqueMaximumLifePerStackableJewel1', when: { jewel: ['ruby'] } },
+      { id: 'UniqueMaximumSpiritPerStackableJewel1', when: { jewel: ['emerald'] } },
+      { id: 'UniqueAllResistancePerStackableJewel1', when: { jewel: ['sapphire'] } },
+    ],
+    choices: [
+      {
+        id: 'jewel',
+        label: 'Jewel',
+        options: [
+          { id: 'ruby', label: 'Ruby', base: 'Ruby', variant: 0 },
+          { id: 'emerald', label: 'Emerald', base: 'Emerald', variant: 1 },
+          { id: 'sapphire', label: 'Sapphire', base: 'Sapphire', variant: 2 },
+        ],
+      },
+    ],
+  },
+];

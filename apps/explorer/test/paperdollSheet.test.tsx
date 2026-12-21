@@ -9,7 +9,7 @@ import { loadRuneSource } from '../src/data/runeBundle';
 import { holds, itemName } from '../src/paperdoll/names';
 import { paperdollCode } from '../src/paperdoll/paperdollCode';
 import { SAMPLE, SAMPLE_SEED, sampleEquipment, seededRandom } from '../src/paperdoll/sampleEquipment';
-import { SAMPLE_UNIQUES } from '../src/paperdoll/sampleUniques';
+import { SAMPLE_UNIQUES } from '../src/data/sampleUniques';
 import { NO_PICK, readPaperdollPick, withPaperdollPick } from '../src/paperdoll/urlState';
 import { byText, click, flush, render } from './dom';
 import { paperdollSheetFiles } from './paperdollFixture';

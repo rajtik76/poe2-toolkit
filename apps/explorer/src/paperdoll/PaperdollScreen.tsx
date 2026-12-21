@@ -12,6 +12,7 @@ import type { PaperdollSource } from '../data/paperdollBundle';
 import type { RuneSource } from '../data/runeBundle';
 import { tooltipArtUrl } from '../data/tooltipBundle';
 import type { TooltipSource } from '../data/tooltipBundle';
+import { fittingUniques } from '../items/itemBuild';
 import { SheetBar } from '../shell/SheetBar';
 import { SheetScreen } from '../shell/SheetScreen';
 import { PaperdollPanel } from './PaperdollPanel';
@@ -54,6 +55,8 @@ export function PaperdollScreen({ source, items, runes, tooltips, base, initialP
       mods: items.mods,
       descriptions: [items.descriptions, runes.descriptions],
       modLadders: items.ladders,
+      // The explorer's definitions of uniques: a unique's art, ranges and text lines.
+      uniques: fittingUniques(items),
     }),
     [source, items, runes],
   );

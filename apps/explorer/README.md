@@ -226,7 +226,13 @@ the augments; the search sheet all of them.
      `addableMods`.
      A skill the item grants opens its gem's tooltip on hover, from
      gem-extractor's data, which loads for such an item only. A unique shows what the game's data has:
-     its mods are the server's. Under it, whether the unique stash tab shows
+     its mods are the server's. A unique the explorer defines (`src/data/sampleUniques.ts`: Tabula
+     Rasa, Safrin's Resolve, Atziri's Splendour, Grand Spectrum, taken from Path of Building, as an app
+     supplies definitions to `item-core`; those `checkUniqueDefinitions` finds a problem in are left
+     out) is made by `newUnique` on its base, its mods at the top of their ranges, its sockets and
+     jewel sockets: its choices pick its options (Grand Spectrum's jewel, Atziri's Splendour's slot
+     and defence; its art the variant an option picks, `uniqueVariant`), its tooltip shows its properties computed from its mods, its own ranges and text
+     lines. Under it, whether the unique stash tab shows
      its empty slot, in Standard and the league (`showIfEmpty`), and the art of
      each of its variants where it has more than one (`variants`: Grand
      Spectrum's Ruby, Emerald and Sapphire).
@@ -239,7 +245,8 @@ the augments; the search sheet all of them.
      (the mods it names and has), Tooltip (`buildTooltip`'s output and its
      input, the ladders counted), the code and the docs. The pick is in the URL
      (`?sheet=items&item=Withered%20Wand&rarity=rare&mod=IncreasedMana1:11&ilvl=78&alt=1`,
-     the jewels as `&jewel=Ruby`).
+     the jewels as `&jewel=Ruby`, a unique's options as `&pick=jewel:emerald`). A defined unique's
+     Item tab shows its definition, its Code tab the definition and the calls.
 6. **Paper doll.** The equipment panel with an example character's items, as
    the game draws it: `paperdoll-extractor`'s panel, `item-core`'s items placed
    by `paperdoll-core`'s `buildScene`, drawn by `paperdoll-react`'s

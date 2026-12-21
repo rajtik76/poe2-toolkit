@@ -22,12 +22,14 @@ export interface ItemsPick {
   sockets: (string | null)[];
   /** The jewels in the item's jewel sockets by their base's name, each socket in order, `null` for an empty one. */
   jewels: (string | null)[];
+  /** A unique's options picked: a choice of its definition to one of its options. */
+  picks: Record<string, string>;
 }
 
 /** The item level an item opens at: one every mod of the game's data rolls at. */
 export const DEFAULT_ITEM_LEVEL = 82;
 
-export const NO_ITEM: ItemsPick = { item: null, rarity: 'normal', mods: [], itemLevel: DEFAULT_ITEM_LEVEL, advanced: false, quality: 0, sockets: [], jewels: [] };
+export const NO_ITEM: ItemsPick = { item: null, rarity: 'normal', mods: [], itemLevel: DEFAULT_ITEM_LEVEL, advanced: false, quality: 0, sockets: [], jewels: [], picks: {} };
 
 const ITEM_PARAM = 'item';
 const RARITY_PARAM = 'rarity';
@@ -40,7 +42,9 @@ const QUALITY_PARAM = 'quality';
 const SOCKET_PARAM = 'socket';
 /** One per jewel socket, in order: a jewel's base, or nothing for an empty one. */
 const JEWEL_PARAM = 'jewel';
-const PARAMS = [ITEM_PARAM, RARITY_PARAM, MOD_PARAM, LEVEL_PARAM, ALT_PARAM, QUALITY_PARAM, SOCKET_PARAM, JEWEL_PARAM];
+/** One per choice of a unique: `defence:energyShield`. */
+const PICK_PARAM = 'pick';
+const PARAMS = [ITEM_PARAM, RARITY_PARAM, MOD_PARAM, LEVEL_PARAM, ALT_PARAM, QUALITY_PARAM, SOCKET_PARAM, JEWEL_PARAM, PICK_PARAM];
 
 const WHOLE = /^[1-9]\d*$/;
 
@@ -76,6 +80,13 @@ export function readItemsPick(search: string): ItemsPick {
     quality: quality !== null && WHOLE.test(quality) ? Number(quality) : 0,
     sockets: params.getAll(SOCKET_PARAM).map((name) => name || null),
     jewels: params.getAll(JEWEL_PARAM).map((name) => name || null),
+    picks: Object.fromEntries(
+      params.getAll(PICK_PARAM).flatMap((value) => {
+        const at = value.indexOf(':');
+
+        return at > 0 && at < value.length - 1 ? [[value.slice(0, at), value.slice(at + 1)]] : [];
+      }),
+    ),
   };
 }
 
@@ -118,6 +129,10 @@ export function withItemsPick(href: string, pick: ItemsPick): string {
     for (const name of pick.sockets) {
       url.searchParams.append(SOCKET_PARAM, name ?? '');
     }
+  }
+
+  for (const [choice, option] of Object.entries(pick.picks)) {
+    url.searchParams.append(PICK_PARAM, `${choice}:${option}`);
   }
 
   if (pick.jewels.some((name) => name !== null)) {

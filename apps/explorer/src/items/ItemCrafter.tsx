@@ -7,7 +7,7 @@ import { NumberInput } from '../ui/NumberInput';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { Select } from '../ui/Select';
 import { ChipButton, ToggleChip } from '../ui/ToggleChip';
-import { fittingMods, jewelOptions, knownMods, modOptions, qualityOf, raritiesOf, socketOptions, topMod } from './itemBuild';
+import { definitionOf, fittingMods, jewelOptions, knownMods, modOptions, qualityOf, raritiesOf, socketOptions, topMod } from './itemBuild';
 import type { ItemRarity, ItemsPick } from './urlState';
 
 export interface ItemCrafterProps {
@@ -42,7 +42,10 @@ function replaced(list: readonly (string | null)[], index: number, value: string
  */
 export function ItemCrafter({ source, item, pick, instance, runes, onChange, onRoll }: ItemCrafterProps) {
   const rarities = raritiesOf(item);
-  const quality = qualityOf(item);
+  // A unique the explorer defines: the choices its definition offers.
+  const choices = instance?.unique === undefined ? [] : (definitionOf(source, pick.item)?.choices ?? []);
+  // A unique from its definition takes the quality its base does.
+  const quality = qualityOf(instance?.unique === undefined ? item : source.items[instance.base]!);
   const mods = knownMods(source, pick.mods);
   const add = (id: string) => onChange({ ...pick, mods: [...mods, topMod(id, source.mods[id]!)] });
   const offered = TYPES.map((type) => modOptions(source, item, pick, type));
@@ -72,6 +75,18 @@ export function ItemCrafter({ source, item, pick, instance, runes, onChange, onR
           )}
         </Field>
       )}
+      {choices.map((choice) => (
+        <Field key={choice.id} label={choice.label}>
+          {(id) => (
+            <Select
+              value={instance!.picks![choice.id]!}
+              options={choice.options.map((option) => ({ value: option.id, label: option.label }))}
+              onChange={(value) => onChange({ ...pick, picks: { ...pick.picks, [choice.id]: value } })}
+              labelledBy={id}
+            />
+          )}
+        </Field>
+      ))}
       <Field label="Item level">
         {(id) => (
           // The mods above it go once the level is set, not while it is typed.

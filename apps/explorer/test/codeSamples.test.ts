@@ -13,7 +13,8 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { augmentCode } from '../src/augments/augmentCode';
 import { classCode } from '../src/classes/classCode';
 import { bundleCode, gemCode } from '../src/gems/gemCode';
-import { itemCode } from '../src/items/itemCode';
+import { SAMPLE_UNIQUES } from '../src/data/sampleUniques';
+import { itemCode, uniqueCode } from '../src/items/itemCode';
 import { NO_ITEM } from '../src/items/urlState';
 import { modCode } from '../src/mods/modCode';
 import { paperdollCode } from '../src/paperdoll/paperdollCode';
@@ -57,6 +58,12 @@ const SAMPLES: Record<string, string> = {
   'tooltip-item.tsx': tooltipCode({ kind: 'item', name: 'Sigil Crest Shield', advanced: true, quality: 20 }, PATCH),
   'item-normal.tsx': itemCode({ ...NO_ITEM, item: 'Heavy Belt' }, PATCH),
   'item-sockets.tsx': itemCode({ ...NO_ITEM, item: 'Vaal Cuirass', rarity: 'rare', sockets: ['Iron Rune', null, 'Desert Rune'] }, PATCH),
+  'item-unique.tsx': uniqueCode(
+    { ...NO_ITEM, item: "Atziri's Splendour", picks: { defence: 'armour' }, sockets: ['Soul Core of Tacati'], jewels: [], quality: 20, advanced: true },
+    SAMPLE_UNIQUES.find(({ unique }) => unique === "Atziri's Splendour")!,
+    PATCH,
+  ),
+  'item-tabula.tsx': uniqueCode({ ...NO_ITEM, item: 'Tabula Rasa', jewels: ['Ruby'] }, SAMPLE_UNIQUES[0]!, PATCH),
   'item-jewels.tsx': itemCode({ ...NO_ITEM, item: 'Stocky Mitts', rarity: 'rare', sockets: ["Cadigan's Epiphany"], jewels: ['Ruby'] }, PATCH),
   'paperdoll-doll.tsx': paperdollCode(NO_PICK, null, PATCH, {}),
   'paperdoll-item.tsx': paperdollCode({ ...NO_PICK, slot: 'BodyArmour1', socket: null, set: 2 }, null, PATCH, { BodyArmour1: EXAMPLE_ARMOUR }),
