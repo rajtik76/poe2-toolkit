@@ -94,6 +94,13 @@ describe('buildGems with sparse rows', () => {
     expect(scaling.Bare).toBeUndefined();
   });
 
+  it("gives a gem of the game's meta type its name, and the kind spirit it had first", async () => {
+    const meta = { BaseItemType: 3, GemType: 2, GemEffects: [4], CraftingTypes: [], BaseSkillGem: null };
+    const { gems } = await buildGems({ ...source, table: (name) => (name === 'SkillGems' ? Promise.resolve([meta]) : source.table(name)) });
+
+    expect(Object.values(gems).map(({ type, kind }) => [type, kind])).toEqual([['meta', 'spirit']]);
+  });
+
   it('skips a row with no base item, and drops a tag the table lacks', async () => {
     const { gems } = await buildGems(source);
 
