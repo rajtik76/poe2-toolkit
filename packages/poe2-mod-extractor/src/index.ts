@@ -20,7 +20,7 @@ export { buildModDescriptions, buildMods } from './buildMods.js';
 export type { ModData, Mod, ModRoll, ModSpawnWeight } from './buildMods.js';
 
 export {
-  addableMods, AFFIX_LIMITS, canRoll, checkModSources, essenceSources, gameTier, goesOn, modLadders, rollMods, rollValues, sourceFits, spawnWeight,
+  addableMods, AFFIX_LIMITS, canDesecrate, canRoll, checkModSources, essenceSources, gameTier, goesOn, modLadders, rollMods, rollValues, sourceFits, spawnWeight,
 } from './rolls.js';
 export type {
   AddableOptions, AffixMod, AffixRarity, EssenceMod, ModLadders, ModSource, ModSourceIssue, ModSourceProblem, RollableMod, RolledMod, RollItem, RollMod,

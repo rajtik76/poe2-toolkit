@@ -120,6 +120,8 @@ describe.skipIf(!available())('mods 1:1 against the deployed golden', () => {
     expect(built.MapAbyssalOverrun).toMatchObject({ desecrated: true, generationType: 'Prefix' });
     expect(built.MapAbyssalOverrun?.spawnWeights.some((weight) => weight.tag === 'map' && weight.weight > 0)).toBe(true);
     expect(built.IncreasedLife10?.desecrated).toBe(false);
+    // No desecrated mod weighs `default` above 0: its tags alone keep it to its items (rolls' canDesecrate).
+    expect(desecrated.filter((mod) => mod.spawnWeights.some((weight) => weight.tag === 'default' && weight.weight > 0))).toEqual([]);
   });
 
   it('gives the mods an essence puts on an item the item classes it goes on', () => {

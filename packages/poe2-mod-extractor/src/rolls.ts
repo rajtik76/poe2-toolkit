@@ -44,6 +44,19 @@ export function canRoll(item: RollItem, mod: RollMod): boolean {
   return mod.domain === item.modDomain && spawnsOn(item, mod);
 }
 
+/** `Mod.domain` of the desecrated mods (`Mods.Domain` 28, mod-extractor's `desecrated`). */
+const DESECRATED_DOMAIN = 'Unveiled';
+
+/**
+ * Whether desecration puts a mod on an item: a desecrated mod (domain `Unveiled`) where the first of its spawn weights
+ * whose tag the item has is above 0, as {@link canRoll} reads them, whatever the item's domain. It never rolls
+ * naturally: an Abyssal bone puts it on, revealed at the Well of Souls. Its tags keep it to its items (none of the
+ * desecrated mods weighs `default` above 0): an amulet's to amulets, a jewel's to jewels, a waystone's to waystones.
+ */
+export function canDesecrate(item: Pick<RollItem, 'tags'>, mod: RollMod): boolean {
+  return mod.domain === DESECRATED_DOMAIN && spawnsOn(item, mod);
+}
+
 /**
  * A way a mod goes on items its spawn weights keep it off, which the game's data does not hold and an app supplies: the
  * affix pool of Runeforged gloves (`HandWraps*`, spawn weight 0 everywhere), a mod seen on items on trade. Or an
@@ -71,11 +84,15 @@ export function sourceFits(item: Pick<RollItem, 'tags' | 'itemClass'>, source: M
 }
 
 /**
- * Whether a mod goes on an item: it rolls there ({@link canRoll}), or a source of it puts it there ({@link sourceFits})
- * and it is of the item's domain.
+ * Whether a mod goes on an item: it rolls there ({@link canRoll}), desecration puts it there ({@link canDesecrate}), or
+ * a source of it puts it there ({@link sourceFits}) and it is of the item's domain.
  */
 export function goesOn(item: RollItem, id: string, mod: RollMod, sources: readonly ModSource[] = []): boolean {
-  return canRoll(item, mod) || (mod.domain === item.modDomain && sources.some((source) => source.mod === id && sourceFits(item, source)));
+  return (
+    canRoll(item, mod) ||
+    canDesecrate(item, mod) ||
+    (mod.domain === item.modDomain && sources.some((source) => source.mod === id && sourceFits(item, source)))
+  );
 }
 
 /** What {@link essenceSources} reads of a mod: this package's `Mod` fits. */
@@ -228,7 +245,8 @@ const AFFIX_TYPES = { Prefix: 'prefixes', Suffix: 'suffixes' } as const;
 /**
  * The ids of the mods that can still go on an item that has `current`, by the game's rules: a prefix or a suffix with
  * a slot of its kind left (1 + 1 on a magic item, 3 + 3 on a rare), not on it already, that rolls on the item
- * ({@link canRoll}) or a source of `sources` puts there ({@link goesOn}), shares no family with a mod it has (flat life
+ * ({@link canRoll}), desecration puts there ({@link canDesecrate}) or a source of `sources` puts there ({@link goesOn}),
+ * shares no family with a mod it has (flat life
  * and the life hybrid never roll together) and is of a level within the item level. In the order of `mods`. An id of
  * `current` the data does not have takes no slot and no family.
  */
@@ -278,7 +296,8 @@ export function rollValues(mod: Pick<RollableMod, 'rolls'>, random: () => number
 /**
  * The mods of an item that has `current`, its slots for the rarity filled at random as the game rolls them: each mod
  * picked among those that can still go on ({@link addableMods}) by the weight it rolls with there ({@link spawnWeight}),
- * each of its rolls at a random value ({@link rollValues}), until no mod can go on. The mods of `current` stay, first.
+ * each of its rolls at a random value ({@link rollValues}), until no mod can go on. A mod that does not roll there
+ * ({@link canRoll}: a desecrated one, a source's) is never picked. The mods of `current` stay, first.
  * A normal item takes none. `random` gives numbers in [0, 1): give a seeded one for the same item each time.
  */
 export function rollMods(
@@ -292,7 +311,8 @@ export function rollMods(
 
   for (;;) {
     const ids = addableMods(item, mods, rolled.map(({ id }) => id), options);
-    const weights = ids.map((id) => spawnWeight(item, mods[id]!));
+    // Only a mod that rolls there has a weight: a desecrated one, or one a source puts on, is not rolled.
+    const weights = ids.map((id) => (canRoll(item, mods[id]!) ? spawnWeight(item, mods[id]!) : 0));
     const total = weights.reduce((sum, weight) => sum + weight, 0);
 
     if (total === 0) {

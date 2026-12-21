@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { addableMods, canRoll, checkModSources, essenceSources, gameTier, goesOn, modLadders, rollMods, rollValues, sourceFits, spawnWeight } from '../src/rolls';
+import { addableMods, canDesecrate, canRoll, checkModSources, essenceSources, gameTier, goesOn, modLadders, rollMods, rollValues, sourceFits, spawnWeight } from '../src/rolls';
 import type { AffixMod, ModSource, RollableMod, RollMod } from '../src/rolls';
 
 const mod = (level: number, tier: number | null, over: Partial<RollMod> = {}): RollMod => ({
@@ -42,6 +42,21 @@ describe('canRoll', () => {
     expect(canRoll(WAND, MODS.ManaFlask!)).toBe(false);
     expect(canRoll({ modDomain: 'Item', tags: [] }, mod(1, 1, { spawnWeights: [{ tag: 'wand', weight: 5 }] }))).toBe(false);
     expect(canRoll({ modDomain: 'Item', tags: [] }, mod(1, 1, { spawnWeights: [{ tag: 'default', weight: 5 }] }))).toBe(true);
+  });
+});
+
+describe('canDesecrate', () => {
+  const desecrated = mod(65, 1, { domain: 'Unveiled', spawnWeights: [{ tag: 'ring', weight: 1 }, { tag: 'default', weight: 0 }] });
+
+  it('puts a desecrated mod on an item that takes mods, where its spawn weights let it, never rolled', () => {
+    expect(canDesecrate(RING, desecrated)).toBe(true);
+    expect(canRoll(RING, desecrated)).toBe(false);
+    expect(goesOn(RING, 'Desecrated', desecrated)).toBe(true);
+    // Its tags keep it to its items.
+    expect(canDesecrate(WAND, desecrated)).toBe(false);
+    // Whatever the item's domain (a waystone has none of a name); not a mod of another domain.
+    expect(canDesecrate({ modDomain: null, tags: ['ring'] }, desecrated)).toBe(true);
+    expect(canDesecrate(WAND, MODS.Mana1!)).toBe(false);
   });
 });
 
@@ -230,6 +245,14 @@ describe('rollMods', () => {
 
     expect(rollMods(ITEM, MODS, [life], { rarity: 'magic' }, sequence(0))).toEqual([life, { id: 'Fire', values: [6, 1] }]);
     expect(rollMods(ITEM, MODS, [life], { rarity: 'normal' }, sequence(0))).toEqual([life]);
+  });
+
+  it('never rolls a mod that goes on only by desecration', () => {
+    const mods = { ...MODS, Desecrated: { ...affix('Prefix', 'Dark', 1000, [[1, 1]]), domain: 'Unveiled' } };
+
+    expect(addableMods(ITEM, mods, [], { rarity: 'magic' })).toContain('Desecrated');
+    // 0.99 of the 500 the rolling mods weigh: Fire, not the desecrated mod its 1000 would have made it.
+    expect(rollMods(ITEM, mods, [], { rarity: 'magic' }, sequence(0.99, 0, 0, 0)).map(({ id }) => id)).toEqual(['Fire', 'Life']);
   });
 
   it('takes the last mod for a random number that rounds past the last weight', () => {

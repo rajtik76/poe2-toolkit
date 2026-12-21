@@ -4,6 +4,22 @@ All notable changes to `@poe2-toolkit/mod-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `canDesecrate(item, mod)` (#82): whether desecration puts a mod on an item, a
+  desecrated mod (domain `Unveiled`) where its spawn weights let it, whatever
+  the item's domain (an amulet's affixes on amulets, a waystone's on
+  waystones).
+
+### Changed
+
+- `goesOn` and `addableMods` take a desecrated mod where `canDesecrate` puts it
+  (#82): item-core's `assembleItem` no longer rejects one as `not-on-base`.
+  `rollMods` picks only among the mods that roll there (`canRoll`), so it rolls
+  no desecrated mod.
+
 ## [1.8.0] - 2026-12-21
 
 ### Added

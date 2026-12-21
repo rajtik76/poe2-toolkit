@@ -209,16 +209,25 @@ so a flask never draws an equipment affix and vice versa.
 not in it:
 
 - **A desecrated mod** is in its own domain (`Unveiled`), yet desecration puts
-  it on an item of the `Item` domain, gated by its spawn weights like any
-  affix. Ask its spawn weight on the item, not its domain:
+  it on an item, gated by its spawn weights like any affix, whatever the item's
+  domain: none of them weighs `default` above 0, so its tags keep it to its
+  items (an amulet's to amulets, a waystone's to waystones).
+  `canDesecrate(item, mod)` is that filter; `goesOn` and `addableMods` take
+  these mods beside those that roll, and `rollMods` never rolls them.
 - **An essence's mod** has no positive spawn weight when only an essence gives
   it. Its `essenceItemClasses` gate it, by the item's class.
+
+The tags an item carries are its base's and those its socketed augments give it
+(rune-extractor's `itemTags`: Medved's Tending gives a body armour `soul`, and
+the `SoulInfluence` mods roll on it); item-core's `assembleItem` adds them. The
+Genesis tree's tags (`genesis_tree_caster`, `breach_desecration`) are given by
+no table: an app that knows an item has them adds them to `tags`.
 
 ```ts
 import { readFileSync } from 'node:fs';
 import type { ItemData } from '@poe2-toolkit/item-extractor';
 import type { ModData } from '@poe2-toolkit/mod-extractor';
-import { spawnWeight } from '@poe2-toolkit/mod-extractor/rolls';
+import { canDesecrate } from '@poe2-toolkit/mod-extractor/rolls';
 
 // item-extractor's and mod-extractor's data, as their CLIs write it.
 const items = JSON.parse(readFileSync('./public/items/items.json', 'utf8')) as ItemData;
@@ -226,7 +235,7 @@ const mods = JSON.parse(readFileSync('./public/mods/mods.json', 'utf8')) as ModD
 const item = items['Withered Wand']!;
 
 const desecrated = Object.entries(mods)
-  .filter(([, mod]) => mod.desecrated && item.modDomain === 'Item' && spawnWeight(item, mod) > 0)
+  .filter(([, mod]) => canDesecrate(item, mod))
   .map(([id]) => id);
 const fromEssence = Object.entries(mods)
   .filter(([, mod]) => item.itemClass !== null && mod.essenceItemClasses?.includes(item.itemClass))
@@ -241,8 +250,8 @@ console.log(desecrated.length, fromEssence.length);
 mods that can still go on an item that has `current`, by the game's rules: a
 prefix or a suffix with a slot of its kind left (`AFFIX_LIMITS`: none on a
 normal item, 1 + 1 on a magic one, 3 + 3 on a rare; `limits` sets others), not
-on it already, that `canRoll` on the item (or a source puts there: see
-below), shares no family with a mod it has
+on it already, that `canRoll` on the item (or desecration puts there,
+`canDesecrate`, or a source: see below), shares no family with a mod it has
 (`families`: flat life and the life hybrid never roll together) and is of a level within the item
 level. `spawnWeight(item, mod)` is the weight it rolls with there, the first of
 its spawn weights whose tag the item has: the game picks among the addable mods
@@ -257,7 +266,8 @@ const weights = options.map((id) => spawnWeight(item, mods[id]));
 
 `rollMods(item, mods, current, { rarity, itemLevel }, random)` rolls the rest
 of an item as the game does: it keeps the mods of `current` (`{ id, values }`)
-and picks among the addable mods by their weight until no slot is left, each
+and picks among the addable mods by their weight until no slot is left (only
+among those that roll there: no desecrated mod, no source's), each
 roll of a mod at a random value of its range (`rollValues`). `random` gives
 numbers in [0, 1), `Math.random` by default; a seeded one gives the same item
 each time.
