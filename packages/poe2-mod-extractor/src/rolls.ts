@@ -60,12 +60,15 @@ export function canRoll(item: RollItem, mod: RollMod): boolean {
   return inDomain(item, mod) && spawnsOn(item, mod);
 }
 
-/** `Mod.domain` of the desecrated mods (`Mods.Domain` 28, mod-extractor's `desecrated`). */
-const DESECRATED_DOMAIN = 'Unveiled';
+/** The desecrated mods' domain: `Mods.Domain` 28 (`domainId`), which dat-schema names `Unveiled` (`domain`). */
+const DESECRATED_DOMAIN = { id: 28, name: 'Unveiled' } as const;
 
-/** Whether a mod is a desecrated one (domain `Unveiled`, this package's `desecrated`): one the Well of Souls reveals. */
-export function isDesecrated(mod: Pick<RollMod, 'domain'>): boolean {
-  return mod.domain === DESECRATED_DOMAIN;
+/**
+ * Whether a mod is a desecrated one (domain 28, `Unveiled`, this package's `desecrated`): one the Well of Souls
+ * reveals. By {@link RollMod.domainId} where the mod has it, else by name.
+ */
+export function isDesecrated(mod: Pick<RollMod, 'domain' | 'domainId'>): boolean {
+  return mod.domainId != null ? mod.domainId === DESECRATED_DOMAIN.id : mod.domain === DESECRATED_DOMAIN.name;
 }
 
 /**

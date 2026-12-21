@@ -277,6 +277,9 @@ describe('rollMods', () => {
     expect(addableMods(ITEM, other, ['Desecrated'], { rarity: 'rare' })).not.toContain('Other');
     expect(isDesecrated(mods.Desecrated)).toBe(true);
     expect(isDesecrated(MODS.Life!)).toBe(false);
+    // By the number where the mod has it: 28, whatever its name.
+    expect(isDesecrated({ domain: 'Renamed', domainId: 28 })).toBe(true);
+    expect(isDesecrated({ domain: 'Unveiled', domainId: 1 })).toBe(false);
     // 0.99 of the 500 the rolling mods weigh: Fire, not the desecrated mod its 1000 would have made it.
     expect(rollMods(ITEM, mods, [], { rarity: 'rare', limits: { prefixes: 1, suffixes: 1 } }, sequence(0.99, 0, 0, 0)).map(({ id }) => id)).toEqual(['Fire', 'Life']);
   });

@@ -18,6 +18,8 @@ versions follow [Semantic Versioning](https://semver.org/).
   its number where the item and the mod have it, else by name as before (#83).
   A waystone's mods (domain 6, which has no name: `"6"` on a mod, `null` on the
   waystone) never matched it; they roll on it now. `domain` is unchanged.
+- `isDesecrated` reads `domainId` 28 where the mod has it, else the name
+  `Unveiled` as before.
 
 ## [1.9.0] - 2026-12-21
 
