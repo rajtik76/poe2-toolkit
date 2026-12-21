@@ -1,5 +1,5 @@
 import { pickStatDescriptions, statIndexOf } from '@poe2-toolkit/ggpk/stat-descriptions';
-import { newItem, socketProblem, withAugments, withQuality } from '@poe2-toolkit/item-core';
+import { jewelProblem, newItem, socketProblem, withAugments, withJewels, withQuality } from '@poe2-toolkit/item-core';
 import type { ItemInstance } from '@poe2-toolkit/item-core';
 import type { Item } from '@poe2-toolkit/item-extractor';
 import type { Mod } from '@poe2-toolkit/mod-extractor';
@@ -33,10 +33,17 @@ export function qualityOf(item: Item): number {
   return item.maxQuality ?? 0;
 }
 
+/** A jewel of a base as the sheet puts it in a jewel socket: rare, without mods. */
+export function jewelOf(base: string): ItemInstance {
+  return { base, rarity: 'rare', sockets: [] };
+}
+
 /**
  * The pick as item-core's item: a base of gear with as many sockets as the base rolls (`newItem`), the quality it takes
- * (`withQuality`) and, once the augments load, those the pick names where the game's rules let them in (`withAugments`).
- * Null for no pick, a name the data lacks and what takes no mods (a unique: its base is unknown).
+ * (`withQuality`) and, once the augments load, those the pick names where the game's rules let them in (`withAugments`:
+ * Cadigan's Epiphany destroys the sockets of gloves to make a jewel socket), then the jewels it names in the jewel
+ * sockets they go in (`withJewels`). Null for no pick, a name the data lacks and what takes no mods (a unique: its base
+ * is unknown).
  */
 export function itemInstanceOf(source: ItemSource, pick: ItemsPick, runes: RuneData | null = null): ItemInstance | null {
   const item = pick.item !== null && Object.hasOwn(source.items, pick.item) ? source.items[pick.item]! : null;
@@ -48,12 +55,17 @@ export function itemInstanceOf(source: ItemSource, pick: ItemsPick, runes: RuneD
   const data = { items: source.items, augments: runes ?? {} };
   const made = withQuality(data, newItem(data, pick.item!, pick.rarity), pick.quality);
 
-  return runes === null ? made : withAugments(data, made, pick.sockets);
+  return runes === null ? made : withJewels(data, withAugments(data, made, pick.sockets), pick.jewels.map((base) => (base === null ? null : jewelOf(base))));
 }
 
 /** The augments that go in the item's socket at `index` by item-core's `socketProblem` (the game's rules), in runes.json's order. */
 export function socketOptions(source: ItemSource, runes: RuneData, item: ItemInstance, index: number): string[] {
   return Object.keys(runes).filter((name) => socketProblem({ items: source.items, augments: runes }, item, index, name) === null);
+}
+
+/** The jewels that go in the item's jewel socket at `index` by item-core's `jewelProblem` (the game's rules), by base, in items.json's order. */
+export function jewelOptions(source: ItemSource, runes: RuneData, item: ItemInstance, index: number): string[] {
+  return Object.keys(source.items).filter((base) => jewelProblem({ items: source.items, augments: runes }, item, index, jewelOf(base)) === null);
 }
 
 /** The picked mods the data has: a key from an older extract, or a typo in the URL, is left out. */

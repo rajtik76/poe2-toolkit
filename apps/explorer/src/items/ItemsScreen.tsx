@@ -115,7 +115,7 @@ export function ItemsScreen({ source, tooltips, base, initialPick, onPick, gems,
     const next = name === null ? null : source.items[name]!;
     const rarity = next !== null && raritiesOf(next).includes(pick.rarity) ? pick.rarity : 'normal';
 
-    select({ ...pick, item: name, rarity, mods: [], sockets: [] });
+    select({ ...pick, item: name, rarity, mods: [], sockets: [], jewels: [] });
   };
 
   let stage;

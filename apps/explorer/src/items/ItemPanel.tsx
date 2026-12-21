@@ -51,6 +51,16 @@ function itemFacts(item: ItemSource['items'][string]): string {
   return [`${item.inventoryType} slot`, sockets, `${item.width}x${item.height} cells`, quality].join(' · ');
 }
 
+/**
+ * A unique's own jewel sockets, from item-extractor's `jewelSockets`: "6 jewel sockets · any jewel but a unique", "1 jewel
+ * socket · Ruby only".
+ */
+export function jewelFacts(sockets: NonNullable<ItemSource['items'][string]['jewelSockets']>): string {
+  const count = sockets.count === 1 ? '1 jewel socket' : `${sockets.count} jewel sockets`;
+
+  return `${count} · ${sockets.only === null ? 'any jewel but a unique' : `${sockets.only.join(', ')} only`}`;
+}
+
 export function ItemPanel({ source, pick, input, instance, tooltip, error, iconUrl, onHide }: ItemPanelProps) {
   if (pick.item === null) {
     return (
@@ -85,6 +95,7 @@ export function ItemPanel({ source, pick, input, instance, tooltip, error, iconU
       <DetailHead badges={[pick.rarity === 'normal' ? item.rarity : pick.rarity, item.gearCategory ?? 'not gear']} title={pick.item} onHide={onHide}>
         {item.classLabel && <p className="gem-key">{item.classLabel}</p>}
         {item.inventoryType !== null && <p className="item-facts">{itemFacts(item)}</p>}
+        {item.jewelSockets !== null && <p className="item-facts">{jewelFacts(item.jewelSockets)}</p>}
       </DetailHead>
       <StageTabs
         tabs={ITEM_TABS}
@@ -95,7 +106,7 @@ export function ItemPanel({ source, pick, input, instance, tooltip, error, iconU
             extra: (
               <>
                 {icons.length > 0 && <ImageStrip caption="icons/ · the item's and its granted skills' icons, as item-extractor decoded them" images={icons} />}
-                {instance !== null && <CaptionedJson caption="ItemInstance · item-core's item for the pick: its sockets and the augments in them" value={instance} />}
+                {instance !== null && <CaptionedJson caption="ItemInstance · item-core's item for the pick: its sockets with the augments in them, its jewel sockets with the jewels" value={instance} />}
               </>
             ),
           },
@@ -106,7 +117,17 @@ export function ItemPanel({ source, pick, input, instance, tooltip, error, iconU
             extra: <CaptionedJson caption="TooltipInput · what buildTooltip was given (the ladders counted, the augments by name)" value={shownInput(input, instance)} />,
           },
           // The item as item-core keeps it: its quality and the augments that go in its sockets.
-          code: itemCode({ ...pick, item: pick.item, quality: instance?.quality ?? 0, sockets: [...(instance?.sockets ?? [])] }, source.patch),
+          code: itemCode(
+            {
+              ...pick,
+              item: pick.item,
+              quality: instance?.quality ?? 0,
+              // What destroyed the sockets went in first: the sample puts it in the same way.
+              sockets: instance?.socketsDestroyedBy !== undefined ? [instance.socketsDestroyedBy] : [...(instance?.sockets ?? [])],
+              jewels: (instance?.jewels ?? []).map((jewel) => jewel?.base ?? null),
+            },
+            source.patch,
+          ),
           docs: ITEM_HOW_IT_WORKS,
         }}
       />

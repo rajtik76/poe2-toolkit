@@ -1,4 +1,3 @@
-import { socket, unsocket } from '@poe2-toolkit/item-core';
 import type { ItemInstance } from '@poe2-toolkit/item-core';
 import type { Item } from '@poe2-toolkit/item-extractor';
 import type { RuneData } from '@poe2-toolkit/rune-extractor';
@@ -8,14 +7,14 @@ import { NumberInput } from '../ui/NumberInput';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { Select } from '../ui/Select';
 import { ChipButton, ToggleChip } from '../ui/ToggleChip';
-import { fittingMods, knownMods, modOptions, qualityOf, raritiesOf, socketOptions, topMod } from './itemBuild';
+import { fittingMods, jewelOptions, knownMods, modOptions, qualityOf, raritiesOf, socketOptions, topMod } from './itemBuild';
 import type { ItemRarity, ItemsPick } from './urlState';
 
 export interface ItemCrafterProps {
   source: ItemSource;
   item: Item;
   pick: ItemsPick;
-  /** The pick as item-core's item, null for what takes no mods: its sockets hold the augments picked. */
+  /** The pick as item-core's item, null for what takes no mods: its sockets hold the augments picked, its jewel sockets the jewels. */
   instance: ItemInstance | null;
   /** rune-extractor's augments, null until they load: what goes in a socket. */
   runes: RuneData | null;
@@ -31,9 +30,14 @@ const TYPES = ['Prefix', 'Suffix'] as const;
 /** The select's value before a mod is picked. */
 const NONE = '';
 
+/** The list with `value` at `index`, `null` for the empty value: what the pick keeps of a socket. */
+function replaced(list: readonly (string | null)[], index: number, value: string): (string | null)[] {
+  return list.map((held, at) => (at === index ? (value === NONE ? null : value) : held));
+}
+
 /**
  * What the shown item is made of: its rarity (a base can be made magic or rare), its item level, the game's advanced
- * view and its quality, and on a magic or rare item its mods, each roll's value, and the prefixes and suffixes that can
+ * view and its quality, the augments in its sockets and the jewels in its jewel sockets, and on a magic or rare item its mods, each roll's value, and the prefixes and suffixes that can
  * still go on, picked by hand or rolled.
  */
 export function ItemCrafter({ source, item, pick, instance, runes, onChange, onRoll }: ItemCrafterProps) {
@@ -96,17 +100,16 @@ export function ItemCrafter({ source, item, pick, instance, runes, onChange, onR
             ) : (
               <div className="item-sockets" role="group" aria-labelledby={id}>
                 {instance.sockets.map((held, at) => {
-                  // What goes in by item-core's rules: what the socket holds now is among them.
+                  // What goes in by item-core's rules: what the socket holds now is among them. The pick names it, and
+                  // item-core puts it in (withAugments): Cadigan's Epiphany then destroys the sockets.
                   const options = socketOptions(source, runes, instance, at);
-                  const put = (value: string) =>
-                    value === NONE ? unsocket(instance, at) : socket({ items: source.items, augments: runes }, instance, at, value);
 
                   return (
                     <Select
                       key={at}
                       value={held ?? NONE}
                       options={[{ value: NONE, label: `Socket ${at + 1}: empty` }, ...options.map((name) => ({ value: name, label: name }))]}
-                      onChange={(value) => onChange({ ...pick, sockets: [...put(value).sockets] })}
+                      onChange={(value) => onChange({ ...pick, sockets: replaced(instance.sockets, at, value) })}
                       labelledBy={id}
                     />
                   );
@@ -114,6 +117,38 @@ export function ItemCrafter({ source, item, pick, instance, runes, onChange, onR
               </div>
             )
           }
+        </Field>
+      )}
+      {instance?.socketsDestroyedBy !== undefined && (
+        <Field label="Sockets">
+          {(id) => (
+            <div className="kinds" role="group" aria-labelledby={id}>
+              <span className="caption">destroyed by {instance.socketsDestroyedBy}</span>
+              <ChipButton onClick={() => onChange({ ...pick, sockets: [], jewels: [] })}>take it out</ChipButton>
+            </div>
+          )}
+        </Field>
+      )}
+      {instance?.jewels !== undefined && runes !== null && (
+        <Field label={`Jewel sockets · ${instance.jewels.length}`}>
+          {(id) => (
+            <div className="item-sockets" role="group" aria-labelledby={id}>
+              {instance.jewels!.map((held, at) => {
+                // The jewels that go in by item-core's rules (jewelProblem), each a rare jewel of its base.
+                const options = jewelOptions(source, runes, instance, at);
+
+                return (
+                  <Select
+                    key={at}
+                    value={held?.base ?? NONE}
+                    options={[{ value: NONE, label: `Jewel socket ${at + 1}: empty` }, ...options.map((base) => ({ value: base, label: `Rare ${base}` }))]}
+                    onChange={(value) => onChange({ ...pick, jewels: replaced(instance.jewels!.map((jewel) => jewel?.base ?? null), at, value) })}
+                    labelledBy={id}
+                  />
+                );
+              })}
+            </div>
+          )}
         </Field>
       )}
       {pick.rarity !== 'normal' && (

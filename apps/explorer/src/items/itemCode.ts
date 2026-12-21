@@ -15,9 +15,13 @@ function socketsCode(pick: ItemsPick & { item: string }, name: string) {
   }
 
   const puts = held.map(([at, rune]) => `made = socket({ items, augments: runes }, made, ${at}, ${JSON.stringify(rune)});`);
+  // The jewel sockets an augment made (Cadigan's Epiphany), each jewel a rare one of its base.
+  const jewels = pick.jewels.flatMap((jewel, at) =>
+    jewel === null ? [] : [`made = socketJewel({ items, augments: runes }, made, ${at}, { base: ${JSON.stringify(jewel)}, rarity: 'rare', sockets: [] });`],
+  );
 
   return {
-    imports: "\nimport { extractRunes, GGPK_COLUMNS as RUNE_COLUMNS } from '@poe2-toolkit/rune-extractor';\nimport { newItem, socket, socketedAugments } from '@poe2-toolkit/item-core';",
+    imports: `\nimport { extractRunes, GGPK_COLUMNS as RUNE_COLUMNS } from '@poe2-toolkit/rune-extractor';\nimport { newItem, socket, socketedAugments${jewels.length > 0 ? ', socketJewel' : ''} } from '@poe2-toolkit/item-core';`,
     columns: ', ...RUNE_COLUMNS',
     extract: '\nconst { data: runes, descriptions: runeDescriptions } = await extractRunes(source);',
     make: [
@@ -25,6 +29,7 @@ function socketsCode(pick: ItemsPick & { item: string }, name: string) {
       "// item-core: the item with the augments in its sockets, each where the game's rules let it in",
       `let made = newItem({ items, augments: runes }, ${name}, '${pick.rarity}');`,
       ...puts,
+      ...jewels,
       'const { augments, augmentSlots } = socketedAugments({ items, augments: runes }, made);',
       '',
     ].join('\n'),
@@ -57,6 +62,7 @@ const { data: tooltipData } = await extractTooltips(source);${sockets.extract}
 const item = items[${name}]!; // undefined for a name the data lacks; item.gearCategory: its slot, the sheet's filter
 const variants = item.variants; // a unique's art variants, the first its icon; null on a base
 const showIfEmpty = item.showIfEmpty; // whether the unique stash tab shows its empty slot, { standard, league }; null on a base
+const jewelSockets = item.jewelSockets; // a unique's own jewel sockets, { count, only }: Tabula Rasa's six; null on a base
 
 // The mods that can still go on it, by the game's rules, each with its tier and the weight it rolls with
 const options = addableMods(item, mods, [${pick.mods.map(({ id }) => JSON.stringify(id)).join(', ')}], { rarity: '${pick.rarity === 'normal' ? 'rare' : pick.rarity}', itemLevel: ${pick.itemLevel} });

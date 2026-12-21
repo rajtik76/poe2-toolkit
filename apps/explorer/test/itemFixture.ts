@@ -1,7 +1,7 @@
 import type { StatDescriptions } from '@poe2-toolkit/ggpk/stat-descriptions';
 import type { Item, ItemData } from '@poe2-toolkit/item-extractor';
 import type { Mod, ModData } from '@poe2-toolkit/mod-extractor';
-import { runeDescriptionsJson, runesJson } from './runeFixture';
+import { rune, runeDescriptionsJson, runesJson } from './runeFixture';
 
 export function item(extra: Partial<Item>): Item {
   return {
@@ -36,6 +36,7 @@ export function item(extra: Partial<Item>): Item {
     implicits: [],
     showIfEmpty: null,
     variants: null,
+    jewelSockets: null,
     ...extra,
   };
 }
@@ -242,3 +243,33 @@ export function itemSheetFiles(): Record<string, unknown> {
   };
 }
 
+/** The items sheet's data with jewel sockets: gloves Cadigan's Epiphany gives one, the jewels, and uniques with their own. */
+export function jewelSheetFiles(): Record<string, unknown> {
+  const files = itemSheetFiles();
+
+  return {
+    ...files,
+    '/d/items/items.json': {
+      ...(files['/d/items/items.json'] as ItemData),
+      // Gloves, which Cadigan's Epiphany gives a jewel socket, and the jewels that go in it.
+      'Stocky Mitts': item({ itemClass: 'Gloves', gearCategory: 'Gloves', classFlags: ['ARMOUR'], inventoryType: 'Gloves', width: 2, height: 2 }),
+      Ruby: item({ itemClass: 'Jewel', modDomain: null, maxSockets: 0, inventoryType: null, rarities: ['magic', 'rare', 'unique'], maxQuality: 0, width: 1, height: 1 }),
+      Emerald: item({ itemClass: 'Jewel', modDomain: null, maxSockets: 0, inventoryType: null, rarities: ['magic', 'rare', 'unique'], maxQuality: 0, width: 1, height: 1 }),
+      // Uniques with jewel sockets of their own: any jewel, and Rubies alone.
+      'Tabula Rasa': item({ rarity: 'unique', category: 'Body Armour', gearCategory: 'Body Armour', maxSockets: null, inventoryType: null, rarities: null, jewelSockets: { count: 6, only: null } }),
+      "Sekhema's Resolve Fire": item({ rarity: 'unique', category: 'Ring', gearCategory: 'Ring', maxSockets: null, inventoryType: null, rarities: null, jewelSockets: { count: 1, only: ['Ruby'] } }),
+    },
+    '/d/runes/runes.json': {
+      ...runesJson(),
+      // Destroys the sockets of gloves to make a jewel socket.
+      "Cadigan's Epiphany": rune({
+        effects: ['Gloves: Destroys all Augment Sockets on the item to create a Jewel Socket'],
+        slotClasses: { Gloves: ['Gloves'] },
+        slotFlags: { Gloves: null },
+        effectStats: [{ slot: 'Gloves', stats: [{ stat: 'dummy_display_stat_rune_create_jewel_socket', value: 1 }] }],
+        socketBound: true,
+        canSocketInJewellery: false,
+      }),
+    },
+  };
+}

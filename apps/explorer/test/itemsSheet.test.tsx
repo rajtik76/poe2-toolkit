@@ -6,14 +6,14 @@ import { loadGemSource } from '../src/data/gemBundle';
 import { gemPopupOf } from '../src/data/gemTooltip';
 import { loadItemSource } from '../src/data/itemBundle';
 import type { ItemSource } from '../src/data/itemBundle';
-import { craftable, fittingMods, itemInput, itemInstanceOf, knownMods, modOptions, qualityOf, raritiesOf, socketOptions, topMod } from '../src/items/itemBuild';
+import { craftable, fittingMods, itemInput, itemInstanceOf, jewelOptions, knownMods, modOptions, qualityOf, raritiesOf, socketOptions, topMod } from '../src/items/itemBuild';
 import { itemCode } from '../src/items/itemCode';
 import { findItems, gearCategories, itemEntries } from '../src/items/itemQuery';
 import { DEFAULT_ITEM_LEVEL, NO_ITEM, readItemsPick, withItemsPick } from '../src/items/urlState';
 import type { ItemsPick } from '../src/items/urlState';
 import { byText, change, click, flush, render } from './dom';
 import { gemFiles } from './gemFixture';
-import { itemSheetFiles } from './itemFixture';
+import { itemSheetFiles, jewelSheetFiles } from './itemFixture';
 import { runeDescriptionsJson, runesJson } from './runeFixture';
 import { tooltipsJson } from './tooltipFixture';
 
@@ -69,8 +69,10 @@ describe('items sheet URL state', () => {
       advanced: true,
       quality: 20,
       sockets: [],
+      jewels: [],
     });
     expect(readItemsPick('?item=Crest%20Shield&socket=&socket=Desert%20Rune').sockets).toEqual([null, 'Desert Rune']);
+    expect(readItemsPick('?item=Stocky%20Mitts&jewel=&jewel=Ruby').jewels).toEqual([null, 'Ruby']);
     expect(readItemsPick('?item=A&rarity=odd&mod=IncreasedMana1:11&ilvl=0&quality=x')).toEqual({ ...NO_ITEM, item: 'A' });
     expect(readItemsPick('?item=A&rarity=magic&mod=NoValues&mod=:4&mod=Bad:x&mod=Ok:3')).toMatchObject({ rarity: 'magic', mods: [{ id: 'Ok', values: [3] }] });
   });
@@ -86,6 +88,9 @@ describe('items sheet URL state', () => {
     // The sockets in order, an empty one as nothing; empty sockets alone are left out.
     expect(withItemsPick('https://x.dev/', pickOf({ sockets: [null, 'Desert Rune'] }))).toBe('https://x.dev/?item=Withered+Wand&socket=&socket=Desert+Rune');
     expect(withItemsPick('https://x.dev/', pickOf({ sockets: [null] }))).toBe('https://x.dev/?item=Withered+Wand');
+    // The jewels the same way.
+    expect(withItemsPick('https://x.dev/', pickOf({ jewels: [null, 'Ruby'] }))).toBe('https://x.dev/?item=Withered+Wand&jewel=&jewel=Ruby');
+    expect(withItemsPick('https://x.dev/', pickOf({ jewels: [null] }))).toBe('https://x.dev/?item=Withered+Wand');
   });
 });
 
@@ -133,6 +138,21 @@ describe('making an item', () => {
     expect(itemInstanceOf(data, pickOf({ item: 'Crest Shield', sockets: ['Desert Rune', 'Gone', 'More'] }), runesJson())?.sockets).toEqual(['Desert Rune', null]);
     expect(itemInstanceOf(data, pickOf({ item: 'Heavy Belt' }))?.sockets).toEqual([]);
     expect([itemInstanceOf(data, pickOf({ item: "Meginord's Girdle" })), itemInstanceOf(data, pickOf({ item: 'Gone' })), itemInstanceOf(data, NO_ITEM)]).toEqual([null, null, null]);
+  });
+
+  it("makes gloves with Cadigan's Epiphany item-core's item with a jewel socket, and offers in it the jewels that go in", async () => {
+    const files = jewelSheetFiles();
+    const data = await loadItemSource('/d', fetchers(files));
+    const runes = files['/d/runes/runes.json'] as ReturnType<typeof runesJson>;
+    const gloves = itemInstanceOf(data, pickOf({ item: 'Stocky Mitts', rarity: 'rare', sockets: ["Cadigan's Epiphany"], jewels: ['Iron Rune', null] }), runes)!;
+
+    // A name that is no jewel is left out; the socket stays empty.
+    expect(gloves).toEqual({ base: 'Stocky Mitts', rarity: 'rare', sockets: [], socketsDestroyedBy: "Cadigan's Epiphany", jewels: [null] });
+    expect(itemInstanceOf(data, pickOf({ item: 'Stocky Mitts', rarity: 'rare', sockets: ["Cadigan's Epiphany"], jewels: ['Emerald'] }), runes)?.jewels).toEqual([
+      { base: 'Emerald', rarity: 'rare', sockets: [] },
+    ]);
+    expect(jewelOptions(data, runes, gloves, 0)).toEqual(['Ruby', 'Emerald']);
+    expect(jewelOptions(data, runes, gloves, 1)).toEqual([]);
   });
 
   it("offers in a socket what item-core lets in, and gives buildTooltip the augments in the item's sockets", async () => {
@@ -247,6 +267,12 @@ describe('making an item', () => {
     expect(rare).toContain("addableMods(item, mods, [\"Hybrid1\"], { rarity: 'rare', itemLevel: 82 })");
     expect(rare).toContain("rarity: 'rare', explicits: [{ id: \"Hybrid1\", values: [7, 6] }], advanced: true, quality: 20 }");
     expect(itemCode({ ...pickOf({}), item: 'Withered Wand' }, '1.0.0.3.3')).toContain(`modLadders: ladders, itemLevel: ${DEFAULT_ITEM_LEVEL} },`);
+    // Cadigan's Epiphany, then a jewel in the socket it made.
+    const gloves = itemCode({ ...pickOf({ rarity: 'rare', sockets: ["Cadigan's Epiphany"], jewels: [null, 'Ruby'] }), item: 'Stocky Mitts' }, '1.0.0.3.3');
+
+    expect(gloves).toContain("import { newItem, socket, socketedAugments, socketJewel } from '@poe2-toolkit/item-core';");
+    expect(gloves).toContain("made = socketJewel({ items, augments: runes }, made, 1, { base: \"Ruby\", rarity: 'rare', sockets: [] });");
+    expect(itemCode({ ...pickOf({ sockets: ['Desert Rune'] }), item: 'Crest Shield' }, '1.0.0.3.3')).not.toContain('socketJewel');
   });
 
   it('refuses mod ladders that are not an object', async () => {
@@ -452,6 +478,41 @@ describe('Items sheet', () => {
     const waiting = await open('&item=Crest%20Shield', files);
 
     expect(waiting.querySelector('.item-crafter')?.textContent).toContain('Loading the augments...');
+  });
+
+  it("gives gloves a jewel socket once Cadigan's Epiphany goes in, and puts in it the jewels item-core lets in", async () => {
+    const files = { ...served(), ...jewelSheetFiles() };
+    const host = await open('&item=Stocky%20Mitts&rarity=rare', files);
+
+    change(host.querySelector<HTMLSelectElement>('.item-sockets select')!, "Cadigan's Epiphany");
+    await flush();
+    expect(window.location.search).toContain('socket=Cadigan%27s+Epiphany');
+    expect(byText(host, '.item-crafter *', "destroyed by Cadigan's Epiphany")).toBeTruthy();
+
+    const jewelSelect = () => host.querySelector<HTMLSelectElement>('.item-sockets select')!;
+
+    expect([...jewelSelect().options].map((option) => option.textContent)).toEqual(['Jewel socket 1: empty', 'Rare Ruby', 'Rare Emerald']);
+    change(jewelSelect(), 'Ruby');
+    await flush();
+    expect(window.location.search).toContain('jewel=Ruby');
+    expect(jewelSelect().value).toBe('Ruby');
+    change(jewelSelect(), '');
+    expect(window.location.search).not.toContain('jewel=');
+
+    // Taken out, the gloves have their socket back and no jewel socket.
+    change(jewelSelect(), 'Ruby');
+    click(chip(host, 'take it out')!);
+    expect(window.location.search).not.toContain('socket=');
+    expect(window.location.search).not.toContain('jewel=');
+    expect(host.querySelector('.item-sockets select')?.textContent).toContain('Socket 1: empty');
+  });
+
+  it("states a unique's own jewel sockets, and what they take", async () => {
+    const files = { ...served(), ...jewelSheetFiles() };
+    const facts = async (item: string) => (await open(`&item=${encodeURIComponent(item)}`, files)).querySelector('.detail .item-facts')?.textContent ?? null;
+
+    expect(await facts('Tabula Rasa')).toBe('6 jewel sockets · any jewel but a unique');
+    expect(await facts("Sekhema's Resolve Fire")).toBe('1 jewel socket · Ruby only');
   });
 
   it("states the slot a base goes in, its sockets, size and quality, and nothing for what goes in no slot", async () => {

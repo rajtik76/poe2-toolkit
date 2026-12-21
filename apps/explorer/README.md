@@ -210,7 +210,10 @@ the augments; the search sheet all of them.
      rolls (`item-core`'s `newItem`), each take an augment from the ones
      `socketProblem` lets in (the augment's slots against the base's class and
      flags, a unique, jewellery, its limit); the tooltip shows them as
-     `socketedAugments` gives them. On a magic or rare item, a prefix or a suffix is picked from
+     `socketedAugments` gives them. Cadigan's Epiphany in gloves destroys
+     their sockets to make a jewel socket, as `socket` does it
+     (`socketsDestroyedBy`, a chip takes it out again); each jewel socket
+     takes a rare jewel of a base `jewelProblem` lets in. On a magic or rare item, a prefix or a suffix is picked from
      those `addableMods` offers by the game's rules (a slot left, rolling on
      the base, no family taken, the item level), each with the tier
      `gameTier` gives, starting at the top of its range; each roll's value is
@@ -229,11 +232,14 @@ the augments; the search sheet all of them.
      size and quality (`inventoryType`, `maxSockets`, `width` and `height`,
      `maxQuality`), and the most sockets and quality it can have by every route
      the game has (`socketCap`, `qualityCap`: "1 socket, 3 at most") under its
-     name, and its tabs: Item (its entry in `items.json`, its icons and
+     name, a unique's own jewel sockets and what they take (`jewelSockets`:
+     "6 jewel sockets · any jewel but a unique" on Tabula Rasa, "1 jewel
+     socket · Ruby only"), and its tabs: Item (its entry in `items.json`, its icons and
      `item-core`'s `ItemInstance` for the pick), Mods
      (the mods it names and has), Tooltip (`buildTooltip`'s output and its
      input, the ladders counted), the code and the docs. The pick is in the URL
-     (`?sheet=items&item=Withered%20Wand&rarity=rare&mod=IncreasedMana1:11&ilvl=78&alt=1`).
+     (`?sheet=items&item=Withered%20Wand&rarity=rare&mod=IncreasedMana1:11&ilvl=78&alt=1`,
+     the jewels as `&jewel=Ruby`).
 6. **Paper doll.** The equipment panel with an example character's items, as
    the game draws it: `paperdoll-extractor`'s panel, `item-core`'s items placed
    by `paperdoll-core`'s `buildScene`, drawn by `paperdoll-react`'s
