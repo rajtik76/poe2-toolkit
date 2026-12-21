@@ -4,10 +4,11 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { createCdnSource } from '@poe2-toolkit/ggpk';
+import { createCdnSource, schemaEnum } from '@poe2-toolkit/ggpk';
+import type { TableSchema } from '@poe2-toolkit/ggpk';
 import { beforeAll, describe, expect, it } from 'vitest';
 
-import { buildGems, stripBbcode } from '../src/buildGems';
+import { buildGems, GEM_COLOR, GEM_TYPE, stripBbcode } from '../src/buildGems';
 import type { Gem, GemData, GemLevelScaling } from '../src/buildGems';
 import { plainText } from '../src/text';
 
@@ -35,14 +36,14 @@ function readPatch(): string {
 /**
  * Fields newer than the golden data, compared on their own: the ones that keep the game's keyword links, a skill's
  * first stat set label, the level range from the gem's tier, the skill types and support rules, the support
- * requirement, the ways to get a gem with a default attack's weapon pairs, and the name of its skill.
+ * requirement, the ways to get a gem with a default attack's weapon pairs, the name of its skill, and its type beside its kind.
  */
 function withoutMarkup<T>(value: T): T {
   return JSON.parse(
     JSON.stringify(value, function (this: Record<string, unknown>, key, field: unknown) {
       const newer = key === 'markup' || key.endsWith('Markup') || key === 'tierRange' || (key === 'label' && 'levels' in this)
         || key === 'skillTypes' || key === 'supportRule' || key === 'supportRequirement'
-        || key === 'origins' || key === 'weaponPairs' || key === 'skillName';
+        || key === 'origins' || key === 'weaponPairs' || key === 'skillName' || (key === 'type' && 'kind' in this);
 
       return newer ? undefined : field;
     }),
@@ -66,6 +67,22 @@ describe.skipIf(!available())('gems 1:1 against the deployed golden', () => {
     goldenReqs = JSON.parse(readFileSync(GOLDEN_REQS, 'utf8')) as GemData['requirements'];
     goldenScaling = JSON.parse(readFileSync(GOLDEN_SCALING, 'utf8')) as GemData['scaling'];
   }, BUILD_TIMEOUT_MS);
+
+  it("names a gem's type as the game does, a meta gem's kind kept as spirit", () => {
+    const schema = JSON.parse(readFileSync(join(CACHE_DIR, readPatch(), 'schema.json'), 'utf8')) as TableSchema;
+    const upper = Object.fromEntries(Object.entries(GEM_TYPE).map(([value, name]) => [value, name.toUpperCase()]));
+
+    expect(schemaEnum(schema, 'GemTypes')).toEqual(upper);
+    expect(schemaEnum(schema, 'Attributes')).toEqual({ 1: 'STRENGTH', 2: 'DEXTERITY', 3: 'INTELLIGENCE', 4: 'NONE' });
+    expect(GEM_COLOR).toEqual({ 1: 'r', 2: 'g', 3: 'b', 4: 'w' });
+
+    const gems = Object.values(built.gems);
+
+    expect(built.gems.SkillGemBlasphemy).toMatchObject({ type: 'meta', kind: 'spirit' });
+    expect(gems.filter((gem) => (gem.type === 'meta') !== (gem.kind === 'spirit') || (gem.type !== 'meta' && gem.type !== gem.kind))).toEqual([]);
+    // 49 released on 1.0.0.5.3.
+    expect(gems.filter((gem) => gem.type === 'meta')).toHaveLength(49);
+  });
 
   it('reproduces every gem', () => {
     expect(withoutMarkup(built.gems)).toEqual(withoutMarkup(goldenGems));

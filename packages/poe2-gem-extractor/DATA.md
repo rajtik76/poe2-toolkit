@@ -112,7 +112,7 @@ flowchart LR
 | Column | Meaning |
 |---|---|
 | `BaseItemType` | the gem item; its `Id` is `Metadata/Items/Gems/SkillGemIceNova`, its `Name` the display name |
-| `GemType` | `0` active, `1` support, `2` spirit. Counts: 697, 739, 56 |
+| `GemType` | `0` active, `1` support, `2` meta (dat-schema's `GemTypes`). Counts: 697, 739, 56 |
 | `GemColour` | `1` red (Strength), `2` green (Dexterity), `3` blue (Intelligence), `4` white (any) |
 | `StrengthRequirementPercent`, `DexterityRequirementPercent`, `IntelligenceRequirementPercent` | the gem's attribute weights, as a percentage (Arc: 0, 0, 100) |
 | `MinLevelReq` | lowest character level at the first gem level (Arc: 15). A separate number from the per-level curve below |
@@ -173,9 +173,11 @@ description (for example "Spinning Inferno", "Cast on Death", "Chance to
 Freeze"). 29 texts end in a space and one starts with one; the extractor trims
 them (Path of Building keeps the space in its data).
 
-**Spirit gems.** `GemType 2` is the persistent-buff kind (Blasphemy, Demon
-Magus) and also holds the meta gems (Cast on Critical, Cast on Shock). A meta
-gem is a spirit gem whose tags include `meta` (`GemTags.Id`, 45 live gems). Its
+**Meta gems.** `GemType 2` is the meta gems (Cast on Critical, Cast on Shock,
+Blasphemy): all 56 are of the item class `Meta Skill Gem`, and no other gem is.
+Their tags include `meta` (`GemTags.Id`) on 52 of them. `type` gives them as
+`meta`, `kind` as `spirit`, its first name for them. They are not the persistent
+gems: 46 of them have the tag `persistent`, as 165 active gems do. A meta gem's
 effect is not a support (`IsSupport` false) and it has an `ActiveSkill` like any
 active gem, so it renders through `ActiveSkills.StatDescription`.
 
@@ -699,8 +701,7 @@ its flavour text though it is no lineage gem.
   requirement entry for every gem in 1.0.0.2.
 - **`ActorLevel` is not a requirement.** In `GrantedEffectsPerLevel` it is a
   float (Arc level 2: 3.452), not the character level.
-- **Meta gems are spirit gems, not supports.** `GemType 2`, `IsSupport` false,
-  tag `meta`.
+- **Meta gems are not supports.** `GemType 2`, `IsSupport` false.
 - **Stat order lies.** The order of `FloatStats` is not the order of the
   tooltip. Render through the description file and use its order.
 - **Hover art form changed once.** DDS path in older patches, sprite name now.

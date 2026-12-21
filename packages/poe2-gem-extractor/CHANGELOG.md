@@ -4,6 +4,14 @@ All notable changes to `@poe2-toolkit/gem-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `Gem.type` (#87): `active`, `support` or `meta`, `SkillGems.GemType` as the game
+  names it: a gem of `kind` `spirit` is of the item class "Meta Skill Gem". `kind`
+  is unchanged.
+
 ## [2.12.1] - 2026-12-21
 
 ### Changed

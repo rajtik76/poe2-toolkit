@@ -36,10 +36,15 @@ export type { SkillTypes, SupportRule } from './skillTypes.js';
 
 export type GemKind = 'active' | 'support' | 'spirit';
 
+/** What the game calls the gem (`SkillGems.GemType`, dat-schema's `GemTypes`): a `meta` gem's class is "Meta Skill Gem". */
+export type GemType = 'active' | 'support' | 'meta';
+
 export type GemColor = 'r' | 'g' | 'b' | 'w';
 
-const GEM_KIND: Record<number, GemKind> = { 0: 'active', 1: 'support', 2: 'spirit' };
-const GEM_COLOR: Record<number, GemColor> = { 1: 'r', 2: 'g', 3: 'b', 4: 'w' };
+/** `SkillGems.GemType` by its value, held to dat-schema's `GemTypes` by a test. */
+export const GEM_TYPE: Record<number, GemType> = { 0: 'active', 1: 'support', 2: 'meta' };
+/** `SkillGems.GemColour` by its value, dat-schema's `Attributes`: strength, dexterity, intelligence, none. */
+export const GEM_COLOR: Record<number, GemColor> = { 1: 'r', 2: 'g', 3: 'b', 4: 'w' };
 
 export interface GemReq {
   str: number;
@@ -62,7 +67,10 @@ export interface Gem {
    * the slot per gem instance (the bound monster), so the value is not in gem data.
    */
   nameTemplate?: string;
+  /** {@link Gem.type} with a meta gem as `spirit`: kept as it was named first. Read `type`. */
   kind: GemKind;
+  /** `active`, `support` or `meta` (Cast on Critical, Blasphemy), as the game names it. A persistent gem is told by its tags. */
+  type: GemType;
   color: GemColor;
   tags: string[];
   /** `tags` with the game's keyword links (`[Spell]`), only when a tag carries one. */
@@ -406,7 +414,8 @@ export async function buildGems(source: GgpkSource): Promise<GemData> {
     const active = activeOf(granted);
     const support = supportByGemIndex.get(gemIndex);
 
-    const kind = GEM_KIND[gem.GemType ?? -1] ?? 'active';
+    const type = GEM_TYPE[gem.GemType ?? -1] ?? 'active';
+    const kind = type === 'meta' ? 'spirit' : type;
     const isSupport = kind === 'support';
 
     const tags = markedLines('tags', (effect?.GemTags ?? [])
@@ -438,6 +447,7 @@ export async function buildGems(source: GgpkSource): Promise<GemData> {
       ...named,
       skillName: isSupport ? null : active?.DisplayedName || null,
       kind,
+      type,
       color: GEM_COLOR[gem.GemColour ?? -1] ?? 'w',
       ...tags,
       ...description,

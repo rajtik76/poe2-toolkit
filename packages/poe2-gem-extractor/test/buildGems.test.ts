@@ -324,6 +324,7 @@ describe('buildGems', () => {
     expect(fireball).toMatchObject({
       name: 'Fireball',
       kind: 'active',
+      type: 'active',
       color: 'r',
       tags: ['Fire', 'AoE'],
       description: 'Fire damage',
@@ -472,6 +473,7 @@ describe('buildGems', () => {
     expect(support).toMatchObject({
       name: 'Added Fire',
       kind: 'support',
+      type: 'support',
       description: 'Supports Fire skills',
       icon: 'Art/2DArt/SkillIcons/support.dds',
       hoverImage: null,

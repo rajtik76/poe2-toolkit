@@ -89,7 +89,7 @@ describe('buildGems with sparse rows', () => {
   it('builds a gem that has only its base item as an active, white, untagged gem with no text, art or scaling', async () => {
     const { gems, requirements, scaling } = await buildGems(source);
 
-    expect(gems.Bare).toMatchObject({ name: '', kind: 'active', color: 'w', tags: [], description: null, icon: null, hoverImage: null, itemArt: null, maxLevel: 1 });
+    expect(gems.Bare).toMatchObject({ name: '', kind: 'active', type: 'active', color: 'w', tags: [], description: null, icon: null, hoverImage: null, itemArt: null, maxLevel: 1 });
     expect(requirements.Bare).toBeUndefined();
     expect(scaling.Bare).toBeUndefined();
   });

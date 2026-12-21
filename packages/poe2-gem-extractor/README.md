@@ -148,6 +148,7 @@ segment wins on a collision, matching how a consumer looks gems up.
 "SkillGemIceNova": {
   "name": "Ice Nova",
   "kind": "active",
+  "type": "active",
   "color": "b",
   "tags": ["Spell", "AoE", "Cold", "Duration", "Nova", "Repeatable"],
   "description": "Conjure a wave of ice in all directions, Knocking Back enemies based on how close they are to you...",
@@ -159,6 +160,7 @@ segment wins on a collision, matching how a consumer looks gems up.
 "SupportGemFireInfusion": {
   "name": "Fire Attunement",
   "kind": "support",
+  "type": "support",
   "color": "r",
   "tags": ["Support", "Fire"],
   "req": { "str": 100, "dex": 0, "int": 0, "level": 1 },
@@ -197,8 +199,11 @@ The rules the shape alone doesn't tell you:
   for the gem "Skeletal Warrior", "Compose Requiem" for "Requiem"). Null for a
   support. tooltip-core's `gems` reads it, for a skill a unique's definition
   names.
-- **`kind` is `active`, `support` or `spirit`** (a persistent buff), and
-  **`color` is `r` (str), `g` (dex), `b` (int) or `w` (any)**.
+- **`type` is `active`, `support` or `meta`**, as the game names it
+  (`SkillGems.GemType`; a meta gem's item class is "Meta Skill Gem"). **`kind`** is
+  the same with a meta gem as `spirit`, the name it had first: read `type`. Neither
+  says a gem is persistent: its tags do. **`color` is `r` (str), `g` (dex), `b`
+  (int) or `w` (any)**.
 - **`req` on a `Gem` is percent-of-attribute weights plus a minimum character
   `level`.** Support gems and zero-weight attributes require nothing, so a
   support gem's per-level curve values are all `0` (see the requirement formula
