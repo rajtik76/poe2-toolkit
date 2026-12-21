@@ -13,8 +13,6 @@ import { buildGrantedSkills } from './buildGrantedSkills.js';
 import type { ItemGrantedSkill } from './buildGrantedSkills.js';
 import { loadItemTemplate } from './itemTemplates.js';
 import type { ItemRarity, ItemTemplate, ItemTemplateFile } from './itemTemplates.js';
-import { uniqueJewelSockets } from './jewelSockets.js';
-import type { ItemJewelSockets } from './jewelSockets.js';
 
 export interface ItemReq {
   str: number;
@@ -166,12 +164,6 @@ export interface Item {
    * Spectrum has three, Grip of Kulemak five. `null` on a base.
    */
   variants: ItemVariant[] | null;
-  /**
-   * The jewel sockets a unique has of its own (Tabula Rasa's six, Safrin's Resolve's one) and the jewels they take: the
-   * game's hidden property, listed by hand as no table holds it, what they take from the unique's mod. `null` on a base
-   * and on a unique without.
-   */
-  jewelSockets: ItemJewelSockets | null;
 }
 
 /** Bases are added first (first base per name wins); a unique overwrites only a skill gem base of its name. */
@@ -197,9 +189,6 @@ function isPlaceholder(name: string): boolean {
  * unique of the same name takes the name from it: in 1.0, Requiem, Briarpatch and Idle Hands are both.
  */
 const SKILL_GEM_CLASS = /Skill Gem$/;
-
-/** The item class of jewels: the bases a unique's jewel sockets name. */
-const JEWEL_CLASS = 'Jewel';
 
 /**
  * The gear category of each item class that is gear, in `UniqueStashTypes.Id` vocabulary, so a base and a unique of
@@ -647,15 +636,10 @@ export async function buildItems(source: GgpkSource): Promise<ItemData> {
       implicits: implicitsOf(base, classId, Mods, ModType),
       showIfEmpty: null,
       variants: null,
-      jewelSockets: null,
     };
   });
 
-  const statsById = new Map(Mods.map((mod) => [mod.Id, statsOf(mod, Stats)]));
-  const jewels = Object.keys(items).filter((name) => items[name]!.itemClass === JEWEL_CLASS);
-  const jewelSocketsOf = (name: string): ItemJewelSockets | null => uniqueJewelSockets(name, (id) => statsById.get(id), jewels);
-
-  await addUniques(source, items, ItemVisualIdentity, jewelSocketsOf);
+  await addUniques(source, items, ItemVisualIdentity);
 
   return items;
 }
@@ -665,7 +649,6 @@ async function addUniques(
   source: GgpkSource,
   items: ItemData,
   ItemVisualIdentity: ItemVisualIdentityRow[],
-  jewelSocketsOf: (name: string) => ItemJewelSockets | null,
 ): Promise<void> {
   const UniqueStashLayout = (await source.table('UniqueStashLayout')) as UniqueStashLayoutRow[];
   const Words = (await source.table('Words')) as WordsRow[];
@@ -766,7 +749,6 @@ async function addUniques(
       implicits: [],
       showIfEmpty: variant.showIfEmpty,
       variants: [variant],
-      jewelSockets: jewelSocketsOf(name),
     };
   }
 }

@@ -24,13 +24,11 @@ versions follow [Semantic Versioning](https://semver.org/).
   (`Words.Text`), which stays when the game renames it, so data keyed by the
   old name still maps. `null` on a base.
 
-- `Item.jewelSockets` (#73): a unique's jewel sockets, `{ count, only }`:
-  Tabula Rasa's six for any jewel that is not unique, one Ruby, Sapphire or
-  Emerald on Safrin's Resolve, Eshtera's Path and Zaida's Longevity. The count is the game's hidden
-  property, a hand list (`UNIQUE_JEWEL_SOCKETS`); `only` comes from the ring's
-  `local_can_socket_x_*_jewels_exclude_disallowed_types` mod. `null` on a base
-  and on a unique without. New exports: `UNIQUE_JEWEL_SOCKETS`, the type
-  `ItemJewelSockets`.
+- `uniqueList(data)` and the CLI's `uniques.json` (#76): every unique, by
+  the name the game shows (the key a unique definition of item-core takes),
+  with its `internalName`, `category`, `gearCategory` and art `variants`, for
+  an app that maps its own unique data to the toolkit's keys. New export: the
+  type `ItemUnique`.
 
 ## [1.6.0] - 2026-12-20
 

@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 import { buildItemIcons } from '../src/buildIcons';
 import { buildItems } from '../src/buildItems';
-import { extractItems } from '../src/index';
+import { extractItems, uniqueList } from '../src/index';
 import { templateFile } from './templates';
 
 const TABLES: Record<string, TableRow[]> = {
@@ -57,8 +57,6 @@ const TABLES: Record<string, TableRow[]> = {
     { Name: 'Iron Ring', ItemClass: 11, ItemVisualIdentity: 0, Implicit_Mods: [4], InheritsFrom: 'Metadata/Items/Rings/AbstractRing', Width: 1, Height: 1 },
     { Name: 'Small Life Flask', ItemClass: 12, ItemVisualIdentity: 0, InheritsFrom: 'Metadata/Items/Flasks/AbstractLifeFlask', Width: 1, Height: 2 },
     { Name: 'Stub Sword', ItemClass: 0, ItemVisualIdentity: 0, InheritsFrom: 'Metadata/Items/Weapons/TwoHandWeapons/TwoHandSwords/AbstractTwoHandSword', Width: 1, Height: 3 },
-    // The jewel a unique's jewel socket names.
-    { Name: 'Ruby', ItemClass: 2, ItemVisualIdentity: 0 },
   ],
   // A class's category gives its label: linked (Two Hand Sword), plain (Helmet), empty (Jewel), past the table (One
   // Hand Sword) or none (the rest).
@@ -78,10 +76,8 @@ const TABLES: Record<string, TableRow[]> = {
     { Id: 'RingImplicitGloveSocket', Stat1: 0 },
     // A stat past the table: none.
     { Id: 'RingImplicitLife', Stat1: 1, Stat2: 9 },
-    // "You can only Socket 1 Ruby Jewel in this item".
-    { Id: 'UniqueLoreweaveSekhemasResolveRuby1', Stat1: 2 },
   ],
-  Stats: [{ Id: 'local_item_benefit_socketable_as_if_gloves' }, { Id: 'base_maximum_life' }, { Id: 'local_can_socket_x_ruby_jewels_exclude_disallowed_types' }],
+  Stats: [{ Id: 'local_item_benefit_socketable_as_if_gloves' }, { Id: 'base_maximum_life' }],
   ItemVisualIdentity: [
     { Id: 'Greatsword', DDSFile: 'Art/2DItems/Weapons/greatsword.dds' },
     { Id: 'Rapier', DDSFile: 'Art/2DItems/Weapons/rapier.dds' },
@@ -152,7 +148,7 @@ const TABLES: Record<string, TableRow[]> = {
     { WordsKey: 6, ItemVisualIdentityKey: 8, UniqueStashTypesKey: 2 },
     { WordsKey: 7, ItemVisualIdentityKey: 14, UniqueStashTypesKey: 2 },
     { WordsKey: 8, ItemVisualIdentityKey: 1, UniqueStashTypesKey: 0 },
-    // Uniques with jewel sockets: any jewel, and Rubies alone.
+    // Uniques of the same name in the data and in game, and one the game names otherwise.
     { WordsKey: 9, ItemVisualIdentityKey: 0, UniqueStashTypesKey: 0 },
     { WordsKey: 10, ItemVisualIdentityKey: 0, UniqueStashTypesKey: 0 },
   ],
@@ -214,7 +210,6 @@ describe('buildItems', () => {
       implicits: ['TwoHandSwordImplicit2', 'TwoHandSwordImplicit1'],
       showIfEmpty: null,
       variants: null,
-      jewelSockets: null,
     });
   });
 
@@ -474,12 +469,27 @@ describe('buildItems - uniques', () => {
     );
   });
 
-  it('gives a unique its jewel sockets and the jewels its mod lets in, the rest none', async () => {
-    const items = await buildItems(fakeSource());
+  it('lists every unique by name, with its name in the data, its categories and its art variants; no base', async () => {
+    const list = uniqueList(await buildItems(fakeSource()));
 
-    expect(items['Tabula Rasa']?.jewelSockets).toEqual({ count: 6, only: null });
-    expect(items["Safrin's Resolve"]?.jewelSockets).toEqual({ count: 1, only: ['Ruby'] });
-    expect(items.Behemoth?.jewelSockets).toBeNull();
+    expect(list.map(({ name }) => name)).toEqual([
+      'Azure Vial',
+      'Behemoth',
+      'Diamond Vial',
+      'Mystery Vial',
+      "Oro's Sacrifice",
+      'Requiem',
+      "Safrin's Resolve",
+      'Sanguine Vial',
+      'Tabula Rasa',
+    ]);
+    expect(list.find(({ name }) => name === "Safrin's Resolve")).toEqual({
+      name: "Safrin's Resolve",
+      internalName: "Sekhema's Resolve Fire",
+      category: 'Sword',
+      gearCategory: 'Sword',
+      variants: [{ icon: 'Art/2DItems/Weapons/greatsword.dds', showIfEmpty: { standard: false, league: false } }],
+    });
   });
 
   it('maps a unique with its name, icon and stash category', async () => {
@@ -521,7 +531,6 @@ describe('buildItems - uniques', () => {
       // Shown in both, its one variant the icon above.
       showIfEmpty: { standard: true, league: true },
       variants: [{ icon: 'Art/2DItems/Weapons/oro.dds', showIfEmpty: { standard: true, league: true } }],
-      jewelSockets: null,
     });
   });
 

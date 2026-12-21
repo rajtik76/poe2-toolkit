@@ -9,6 +9,7 @@ import { createCdnSource } from '@poe2-toolkit/ggpk';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { buildItems } from '../src/buildItems';
+import { uniqueList } from '../src/uniqueList';
 import type { ItemData } from '../src/buildItems';
 
 const REPO_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
@@ -57,7 +58,6 @@ function withoutNewer(item: ItemData[string]): object {
   delete older.gearCategory;
   delete older.showIfEmpty;
   delete older.variants;
-  delete older.jewelSockets;
   delete older.internalName;
 
   if (item.rarity === 'unique' && ['Sword', 'Axe', 'Mace'].includes(item.category ?? '')) {
@@ -289,11 +289,11 @@ describe.skipIf(!available())('items 1:1 against the deployed golden', () => {
     expect(Object.values(built).filter((item) => item.rarity === 'unique' && item.implicits.length > 0)).toEqual([]);
   });
 
-  it("gives a unique its jewel sockets and the jewels its mod lets in, a base none", () => {
-    expect(built['Tabula Rasa']?.jewelSockets).toEqual({ count: 6, only: null });
-    expect(built["Safrin's Resolve"]?.jewelSockets).toEqual({ count: 1, only: ['Ruby'] });
-    expect(built["Eshtera's Path"]?.jewelSockets).toEqual({ count: 1, only: ['Sapphire'] });
-    expect(built["Zaida's Longevity"]?.jewelSockets).toEqual({ count: 1, only: ['Emerald'] });
-    expect(Object.keys(built).filter((name) => built[name]!.jewelSockets !== null)).toHaveLength(4);
+  it('lists the 509 uniques, each with its name in the data', () => {
+    const list = uniqueList(built);
+
+    expect(list).toHaveLength(509);
+    expect(list.find(({ name }) => name === 'The Biting Gale')).toMatchObject({ internalName: 'Kingsguard', category: 'Body Armour', gearCategory: 'Body Armour' });
+    expect(list.find(({ name }) => name === 'Grand Spectrum')?.variants).toHaveLength(3);
   });
 });

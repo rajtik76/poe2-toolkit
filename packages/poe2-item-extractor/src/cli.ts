@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Command-line entry: extract item data + icons from the patch CDN and write
- * them to an output directory (`items.json` and the icon PNG tree under `icons/`).
+ * them to an output directory (`items.json`, the list of uniques `uniques.json` and the icon PNG tree under `icons/`).
  *
  *   poe2-item-extract --patch latest --tables ./tables/English \
  *                     --cache ./.cache --out ./out/items
@@ -13,7 +13,7 @@ import { join } from 'node:path';
 import { createCdnSource } from '@poe2-toolkit/ggpk';
 import { resolveExtractorArgs, runCli, writeIconTree } from '@poe2-toolkit/ggpk/cli';
 
-import { extractItems } from './index.js';
+import { extractItems, uniqueList } from './index.js';
 
 const USAGE = 'poe2-item-extract --patch <version|latest> --tables <dir> --cache <dir> --out <dir>';
 
@@ -25,6 +25,7 @@ async function main(): Promise<void> {
 
   mkdirSync(outDir, { recursive: true });
   writeFileSync(join(outDir, 'items.json'), JSON.stringify(data, null, 2));
+  writeFileSync(join(outDir, 'uniques.json'), JSON.stringify(uniqueList(data), null, 2));
   writeIconTree(join(outDir, 'icons'), icons.icons);
 
   process.stdout.write(

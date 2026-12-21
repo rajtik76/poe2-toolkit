@@ -313,14 +313,6 @@ Every field is present on every entry, but which ones carry a value follows from
   Fire`, `Cold` and `Lightning` (Safrin's Resolve, Eshtera's Path, Zaida's
   Longevity). It stays when the game renames a unique, so data keyed by it
   still maps. `null` on a base.
-- **`jewelSockets` are a unique's jewel sockets**: `count`, and `only`, the
-  jewel bases they take (`["Ruby"]`), `null` for any jewel that is not unique.
-  Tabula Rasa has `{ count: 6, only: null }`, Safrin's Resolve
-  `{ count: 1, only: ["Ruby"] }`. The game shows the count as a
-  hidden property no table holds, so it is a hand list (`UNIQUE_JEWEL_SOCKETS`,
-  the same values Path of Building has); `only` comes from the unique's mod,
-  "You can only Socket Ruby Jewels in this item". Which jewel goes in which
-  socket is item-core's. `null` on a base and on a unique without.
 - **`showIfEmpty` is whether the unique stash tab shows the unique's slot
   while it is empty**, in Standard and in the challenge league
   (`UniqueStashLayout.ShowIfEmptyStandard`, `ShowIfEmptyChallengeLeague`): the
@@ -384,6 +376,32 @@ draws only `Flask`-domain mods whose spawn tags include `life_flask` (or `defaul
 and a **body armour** (`modDomain: "Item"`) draws only `Item`-domain mods - never the
 flask's pool, and never a Monster affix.
 
+### The list of uniques (`uniqueList`)
+
+The game's data has a unique's names, art and stash slot; its base, its mods
+and its sockets are the server's. An app gets those elsewhere (Path of
+Building, a trade site) and gives them to `@poe2-toolkit/item-core` as unique
+definitions, each under the key of this list. `uniqueList(data)` gives every
+unique of `data`, by name:
+
+```ts
+import { readFileSync } from 'node:fs';
+import { uniqueList } from '@poe2-toolkit/item-extractor';
+
+const items = JSON.parse(readFileSync('./out/items/items.json', 'utf8'));
+const list = uniqueList(items);
+
+console.log(list.find((unique) => unique.internalName === 'Kingsguard'));
+// { name: 'The Biting Gale', internalName: 'Kingsguard', category: 'Body Armour', gearCategory: 'Body Armour', variants: [...] }
+```
+
+Each `ItemUnique` has its `name` (the key, the name the game shows),
+`internalName` (its name in the game's data), `category`, `gearCategory` and
+`variants`. Other data names uniques either way: Path of Building has Safrin's
+Resolve by the name the game shows but Kingsguard by its internal one, so an
+app looks a name up in both and sends its definitions under `name`. The CLI
+writes the list as `uniques.json`.
+
 ### `icons`: the decoded PNGs (`ItemIconsResult`)
 
 `icons.icons` is PNG bytes keyed by output path - each item's `icon` DDS path with
@@ -404,7 +422,8 @@ poe2-item-extract \
   --out ./out/items
 ```
 
-All four flags are required. It writes `items.json` and the icon PNG tree under
+All four flags are required. It writes `items.json`, the list of uniques
+`uniques.json` (`uniqueList`) and the icon PNG tree under
 `icons/`. Output is PNG + JSON; converting to WebP for the web is a separate
 publish step left to you.
 
