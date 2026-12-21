@@ -90,6 +90,7 @@ name. Each value is a `Mod`:
 "LocalIncreasedPhysicalDamagePercent8": {
   "name": "Merciless",
   "domain": "Item",
+  "domainId": 1,
   "generationType": "Prefix",
   "group": "LocalPhysicalDamagePercent",
   "tier": 8,
@@ -147,6 +148,11 @@ name. Each value is a `Mod`:
   The names come from dat-schema's list, which PoE1 and PoE2 share; past the
   first five domains they do not always describe PoE2's content, see
   [DATA.md](https://github.com/rajtik76/poe2-toolkit/blob/main/packages/poe2-mod-extractor/DATA.md#domain-and-generationtype).
+  A domain the list does not name is its number, as a string: a waystone's
+  mods are `"6"`, a relic's `"8"`.
+- **`domainId`** is the number `domain` names (`Mods.Domain`), named or not:
+  `1` for `Item`, `6` for a waystone's mods. `null` where the row has none.
+  item-extractor's `modDomainId` is the same number; `canRoll` matches it.
 - **`families`** are mutual-exclusion group ids: two mods sharing a family cannot
   both roll on one item.
 - **`desecrated`** marks the desecrated pool, domain 28: mods nature never
@@ -187,7 +193,7 @@ name. Each value is a `Mod`:
 ### Joining mods to items
 
 A mod and an item from [`@poe2-toolkit/item-extractor`](../poe2-item-extractor) share
-two vocabularies - the domain (`mod.domain` / `item.modDomain`) and the spawn tags
+two vocabularies - the domain (`mod.domainId` / `item.modDomainId`) and the spawn tags
 (`mod.spawnWeights[].tag` / `item.tags`) - so the compatible mods for an item are a
 pure filter, with no lookup table. A mod rolls when it is in the item's
 **domain** *and* the **first** of its `spawnWeights` whose `tag` the item carries has
@@ -204,6 +210,12 @@ const compatible = Object.keys(mods).filter((id) => canRoll(item, mods[id]));
 
 Flasks and charms live in `domain: "Flask"`, ordinary equipment in `domain: "Item"`,
 so a flask never draws an equipment affix and vice versa.
+
+`canRoll` matches the domain by its number (`domainId` / `modDomainId`) where
+both have it, else by name (`domain` / `modDomain`), for an item or a mod made
+without the number. The number is what joins a domain without a name: a
+waystone (`modDomain: null`, `modDomainId: 6`) rolls the waystone mods
+(`domain: "6"`, `domainId: 6`), which no name matches.
 
 `canRoll` is the natural pool, so two kinds of mod that do go on an item are
 not in it:

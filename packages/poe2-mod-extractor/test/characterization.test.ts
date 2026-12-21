@@ -30,7 +30,8 @@ function readPatch(): string {
 
 /**
  * A mod without the fields newer than the golden data, compared on their own: the lines with keyword links kept, the
- * tags, the shown ends of each roll, whether it is desecrated, the item classes of its essences, the skills it grants.
+ * tags, the shown ends of each roll, whether it is desecrated, the item classes of its essences, the skills it grants,
+ * its domain's number.
  */
 function withoutNewer(mod: ModData[string]): object {
   const older: Partial<Omit<ModData[string], 'rolls'>> & { rolls?: object[] } = { ...mod };
@@ -40,6 +41,7 @@ function withoutNewer(mod: ModData[string]): object {
   delete older.desecrated;
   delete older.essenceItemClasses;
   delete older.grantedSkills;
+  delete older.domainId;
   older.rolls = mod.rolls.map(({ stat, min, max }) => ({ stat, min, max }));
 
   return older;
@@ -122,6 +124,19 @@ describe.skipIf(!available())('mods 1:1 against the deployed golden', () => {
     expect(built.IncreasedLife10?.desecrated).toBe(false);
     // No desecrated mod weighs `default` above 0: its tags alone keep it to its items (rolls' canDesecrate).
     expect(desecrated.filter((mod) => mod.spawnWeights.some((weight) => weight.tag === 'default' && weight.weight > 0))).toEqual([]);
+  });
+
+  it("gives each mod its domain's number, the unnamed ones too: a waystone's mods are domain 6, a relic's 8", () => {
+    const mods = Object.values(built);
+
+    // A named domain is its number's name.
+    expect(mods.filter((mod) => mod.domain === 'Item').every((mod) => mod.domainId === 1)).toBe(true);
+    expect(mods.filter((mod) => mod.domain === 'Unveiled').every((mod) => mod.domainId === 28)).toBe(true);
+    // An unnamed one is its number, as a string beside it. Checked against waystones in the game (patch 1.0.0.5.3).
+    expect(built.MapMonsterCritIncrease3).toMatchObject({ domain: '6', domainId: 6, generationType: 'Prefix' });
+    expect(built.MapMonsterElementAilmentChance2).toMatchObject({ domain: '6', domainId: 6 });
+    expect(built.SanctumAdditionalKeyChance1).toMatchObject({ domain: '8', domainId: 8 });
+    expect(mods.filter((mod) => mod.domainId !== null && mod.domain !== String(mod.domainId) && /^\d+$/.test(mod.domain))).toEqual([]);
   });
 
   it('gives the mods an essence puts on an item the item classes it goes on', () => {

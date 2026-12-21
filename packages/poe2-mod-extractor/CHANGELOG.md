@@ -4,6 +4,21 @@ All notable changes to `@poe2-toolkit/mod-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `Mod.domainId` (#83): `Mods.Domain` as it is, named or not, which
+  item-extractor's `modDomainId` matches. `RollMod.domainId` and
+  `RollItem.modDomainId`, both optional.
+
+### Fixed
+
+- `canRoll`, `goesOn` and so `addableMods` and `rollMods` match the domain by
+  its number where the item and the mod have it, else by name as before (#83).
+  A waystone's mods (domain 6, which has no name: `"6"` on a mod, `null` on the
+  waystone) never matched it; they roll on it now. `domain` is unchanged.
+
 ## [1.9.0] - 2026-12-21
 
 ### Added

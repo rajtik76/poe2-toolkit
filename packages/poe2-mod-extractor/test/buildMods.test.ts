@@ -188,6 +188,7 @@ describe('buildMods', () => {
     expect(mods.StrengthTier1).toEqual({
       name: 'of the Brute',
       domain: 'Item',
+      domainId: 1,
       generationType: 'Suffix',
       group: 'Strength',
       tier: 1,
@@ -294,6 +295,7 @@ describe('buildMods', () => {
     expect(mods.Blank).toEqual({
       name: 'Blank',
       domain: 'Unknown',
+      domainId: null,
       generationType: 'Prefix',
       group: null,
       tier: null,
@@ -314,6 +316,7 @@ describe('buildMods', () => {
     expect(mods.NoName).toEqual({
       name: null,
       domain: '6',
+      domainId: 6,
       generationType: '12',
       group: null,
       tier: null,

@@ -43,6 +43,20 @@ describe('canRoll', () => {
     expect(canRoll({ modDomain: 'Item', tags: [] }, mod(1, 1, { spawnWeights: [{ tag: 'wand', weight: 5 }] }))).toBe(false);
     expect(canRoll({ modDomain: 'Item', tags: [] }, mod(1, 1, { spawnWeights: [{ tag: 'default', weight: 5 }] }))).toBe(true);
   });
+
+  it("matches the domain's number where both have one: a waystone's domain has no name", () => {
+    const waystone = { modDomain: null, modDomainId: 6, tags: ['map', 'default'] };
+    const mapMod = mod(1, 1, { domain: '6', domainId: 6, spawnWeights: [{ tag: 'map', weight: 1 }] });
+
+    expect(canRoll(waystone, mapMod)).toBe(true);
+    // A relic's domain, 8: another number.
+    expect(canRoll({ ...waystone, modDomainId: 8 }, mapMod)).toBe(false);
+    // The number decides over a name.
+    expect(canRoll({ modDomain: 'Item', modDomainId: 1, tags: ['wand'] }, mod(1, 1, { domainId: 2 }))).toBe(false);
+    // Without the item's or the mod's number, by name: a null name matches nothing.
+    expect(canRoll({ modDomain: null, tags: ['map'] }, mapMod)).toBe(false);
+    expect(canRoll({ ...WAND, modDomainId: 1 }, mod(1, 1, { domainId: null }))).toBe(true);
+  });
 });
 
 describe('canDesecrate', () => {

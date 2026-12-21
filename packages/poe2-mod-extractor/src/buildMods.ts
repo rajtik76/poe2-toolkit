@@ -31,8 +31,16 @@ export interface ModSpawnWeight {
 export interface Mod {
   /** From `Mods.Name`; `null` for implicit, unique and many generated mods. */
   name: string | null;
-  /** From `ModDomains`. The rollable equipment affix pool is `Item`. */
+  /**
+   * From `ModDomains`. The rollable equipment affix pool is `Item`. A domain dat-schema leaves unnamed is its number:
+   * `"6"` (a waystone's mods), `"8"` (a relic's).
+   */
   domain: string;
+  /**
+   * `Mods.Domain`, the number {@link Mod.domain} names; `null` where the row has none. What `canRoll` matches with
+   * item-extractor's `modDomainId`, named or not.
+   */
+  domainId: number | null;
   generationType: string;
   group: string | null;
   /**
@@ -371,6 +379,7 @@ export async function buildMods(source: GgpkSource): Promise<ModData> {
     mods[id] = {
       name: mod.Name && mod.Name !== '' ? mod.Name : null,
       domain: enumName(MOD_DOMAINS, mod.Domain),
+      domainId: mod.Domain ?? null,
       generationType: enumName(MOD_GENERATION_TYPES, mod.GenerationType),
       group,
       // Tier is a position in the group ladder, only meaningful with a group.

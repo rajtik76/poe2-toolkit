@@ -380,7 +380,12 @@ block each stat resolves to, every line as the file writes it.
   (14 and 353 rows) are past the end of the list and also come out as numbers.
 - **Domain comes from the item too.** `BaseItemTypes.ModDomain` uses the same
   numbers, and 3 718 base items have 41, which is not a domain any mod has. The
-  item extractor outputs `null` for them. Join on domain first, then tags.
+  item extractor outputs `null` for them. Join on domain first, then tags, and
+  on the number (`domainId`, item-extractor's `modDomainId`): a name does not
+  join an unnamed domain, which is `"6"` here and `null` on the item. Domain 6
+  holds the waystones' affixes: every affix of six waystones from trade (tier 1
+  to 15, 34 lines) is a domain 6 prefix or suffix, its value in the mod's range
+  (1.0.0.5.3). Domain 8 holds the relics' (`Urn Relic`, `Vase Relic`, ...).
 - **Prefix and suffix is not the whole affix story.** Domain 1 type 1 and 2 hold
   2 703 rows, but a rollable pool still needs the spawn gate: a mod with an
   empty spawn list or all-zero weights is never rolled.

@@ -6,6 +6,11 @@
 /** What {@link canRoll} reads of an item: item-extractor's `Item` fits. */
 export interface RollItem {
   modDomain: string | null;
+  /**
+   * Its domain's number (item-extractor's `modDomainId`, `BaseItemTypes.ModDomain`): what {@link canRoll} matches where
+   * the mod has one too, as a domain without a name (a waystone's, 6) has no name to match. By `modDomain` without it.
+   */
+  modDomainId?: number | null;
   tags: readonly string[];
   /** Its item class (`ItemClasses.Id`): what a {@link ModSource} names. */
   itemClass?: string | null;
@@ -14,6 +19,8 @@ export interface RollItem {
 /** What {@link canRoll} and {@link gameTier} read of a mod: this package's `Mod` fits. */
 export interface RollMod {
   domain: string;
+  /** Its domain's number (this package's `domainId`, `Mods.Domain`): see {@link RollItem.modDomainId}. */
+  domainId?: number | null;
   generationType: string;
   group: string | null;
   level: number;
@@ -37,11 +44,20 @@ function spawnsOn(item: Pick<RollItem, 'tags'>, mod: RollMod): boolean {
 }
 
 /**
- * Whether a mod can roll on an item: it is in the item's domain, and the first of its spawn weights whose tag the item
- * has (`default` every item has) is above 0. GGG's own first-match gate.
+ * Whether a mod is of the item's domain: by number where both have one, else by name. A domain dat-schema leaves
+ * unnamed (a waystone's 6, a relic's 8) has the number for a name on a mod and `null` on an item, which never match.
+ */
+function inDomain(item: Pick<RollItem, 'modDomain' | 'modDomainId'>, mod: Pick<RollMod, 'domain' | 'domainId'>): boolean {
+  return item.modDomainId != null && mod.domainId != null ? mod.domainId === item.modDomainId : mod.domain === item.modDomain;
+}
+
+/**
+ * Whether a mod can roll on an item: it is in the item's domain (by {@link RollItem.modDomainId} where both have the
+ * number), and the first of its spawn weights whose tag the item has (`default` every item has) is above 0. GGG's own
+ * first-match gate.
  */
 export function canRoll(item: RollItem, mod: RollMod): boolean {
-  return mod.domain === item.modDomain && spawnsOn(item, mod);
+  return inDomain(item, mod) && spawnsOn(item, mod);
 }
 
 /** `Mod.domain` of the desecrated mods (`Mods.Domain` 28, mod-extractor's `desecrated`). */
@@ -97,7 +113,7 @@ export function goesOn(item: RollItem, id: string, mod: RollMod, sources: readon
   return (
     canRoll(item, mod) ||
     canDesecrate(item, mod, rarity) ||
-    (mod.domain === item.modDomain && sources.some((source) => source.mod === id && sourceFits(item, source)))
+    (inDomain(item, mod) && sources.some((source) => source.mod === id && sourceFits(item, source)))
   );
 }
 
