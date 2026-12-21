@@ -37,6 +37,7 @@ export function item(extra: Partial<Item>): Item {
     showIfEmpty: null,
     variants: null,
     jewelSockets: null,
+    internalName: null,
     ...extra,
   };
 }
@@ -256,8 +257,8 @@ export function jewelSheetFiles(): Record<string, unknown> {
       Ruby: item({ itemClass: 'Jewel', modDomain: null, maxSockets: 0, inventoryType: null, rarities: ['magic', 'rare', 'unique'], maxQuality: 0, width: 1, height: 1 }),
       Emerald: item({ itemClass: 'Jewel', modDomain: null, maxSockets: 0, inventoryType: null, rarities: ['magic', 'rare', 'unique'], maxQuality: 0, width: 1, height: 1 }),
       // Uniques with jewel sockets of their own: any jewel, and Rubies alone.
-      'Tabula Rasa': item({ rarity: 'unique', category: 'Body Armour', gearCategory: 'Body Armour', maxSockets: null, inventoryType: null, rarities: null, jewelSockets: { count: 6, only: null } }),
-      "Sekhema's Resolve Fire": item({ rarity: 'unique', category: 'Ring', gearCategory: 'Ring', maxSockets: null, inventoryType: null, rarities: null, jewelSockets: { count: 1, only: ['Ruby'] } }),
+      'Tabula Rasa': item({ rarity: 'unique', internalName: 'Tabula Rasa', category: 'Body Armour', gearCategory: 'Body Armour', maxSockets: null, inventoryType: null, rarities: null, jewelSockets: { count: 6, only: null } }),
+      "Safrin's Resolve": item({ rarity: 'unique', internalName: "Sekhema's Resolve Fire", category: 'Ring', gearCategory: 'Ring', maxSockets: null, inventoryType: null, rarities: null, jewelSockets: { count: 1, only: ['Ruby'] } }),
     },
     '/d/runes/runes.json': {
       ...runesJson(),

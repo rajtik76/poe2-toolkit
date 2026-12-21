@@ -29,7 +29,10 @@ export interface ItemFilter {
   rarities: ReadonlySet<string>;
 }
 
-/** The items the filter keeps: the search in the name or the class (case-insensitive), gear, a picked slot and rarity. */
+/**
+ * The items the filter keeps: the search in the name, a unique's name in the game's data (`internalName`: Kingsguard
+ * finds The Biting Gale) or the class (case-insensitive), gear, a picked slot and rarity.
+ */
 export function findItems(entries: readonly ItemEntry[], { query, gear, categories, rarities }: ItemFilter): ItemEntry[] {
   const needle = query.trim().toLowerCase();
 
@@ -38,6 +41,7 @@ export function findItems(entries: readonly ItemEntry[], { query, gear, categori
       (!gear || item.gearCategory !== null) &&
       (categories.size === 0 || (item.gearCategory !== null && categories.has(item.gearCategory))) &&
       (rarities.size === 0 || rarities.has(item.rarity)) &&
-      (needle === '' || name.toLowerCase().includes(needle) || (item.classLabel ?? item.itemClass ?? '').toLowerCase().includes(needle)),
+      (needle === '' ||
+        [name, item.internalName ?? '', item.classLabel ?? item.itemClass ?? ''].some((text) => text.toLowerCase().includes(needle))),
   );
 }

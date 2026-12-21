@@ -197,7 +197,9 @@ the augments; the search sheet all of them.
      `?sheet=tooltips&item=Heavy%20Belt&alt=1&quality=20`).
 5. **Items.** An item database: every base and unique of `item-extractor`,
    with the mods of `mod-extractor` and the tooltip of `tooltip-core`.
-   - Left, the list with its icons: search by name or class, gear only (what
+   - Left, the list with its icons: search by name (a unique by its name in
+     the game's data too, `internalName`: Kingsguard finds The Biting Gale)
+     or class, gear only (what
      item-extractor gives a `gearCategory`; on at first), a slot (Helmet, Body
      Armour, Ring, ..., in the uniques' stash vocabulary, so a base and a
      unique of a slot meet) and the rarity (normal for a base, unique).
@@ -232,7 +234,8 @@ the augments; the search sheet all of them.
      size and quality (`inventoryType`, `maxSockets`, `width` and `height`,
      `maxQuality`), and the most sockets and quality it can have by every route
      the game has (`socketCap`, `qualityCap`: "1 socket, 3 at most") under its
-     name, a unique's own jewel sockets and what they take (`jewelSockets`:
+     name, a renamed unique's name in the game's data (`internalName`), a
+     unique's own jewel sockets and what they take (`jewelSockets`:
      "6 jewel sockets · any jewel but a unique" on Tabula Rasa, "1 jewel
      socket · Ruby only"), and its tabs: Item (its entry in `items.json`, its icons and
      `item-core`'s `ItemInstance` for the pick), Mods

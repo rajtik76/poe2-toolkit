@@ -512,7 +512,19 @@ describe('Items sheet', () => {
     const facts = async (item: string) => (await open(`&item=${encodeURIComponent(item)}`, files)).querySelector('.detail .item-facts')?.textContent ?? null;
 
     expect(await facts('Tabula Rasa')).toBe('6 jewel sockets · any jewel but a unique');
-    expect(await facts("Sekhema's Resolve Fire")).toBe('1 jewel socket · Ruby only');
+    expect(await facts("Safrin's Resolve")).toBe('1 jewel socket · Ruby only');
+  });
+
+  it("names a unique the game renamed by its name in the game's data too, and finds it by that name", async () => {
+    const files = { ...served(), ...jewelSheetFiles() };
+    const host = await open(`&item=${encodeURIComponent("Safrin's Resolve")}`, files);
+
+    expect([...host.querySelectorAll('.detail .item-facts')].map((fact) => fact.textContent)).toContain("In the game's data: Sekhema's Resolve Fire");
+    const entries = itemEntries((await loadItemSource('/d', fetchers(jewelSheetFiles()))).items);
+
+    expect(findItems(entries, { query: 'sekhema', gear: false, categories: new Set(), rarities: new Set() }).map(({ name }) => name)).toEqual(["Safrin's Resolve"]);
+    // A unique of the same name in both shows it once.
+    expect((await open('&item=Tabula%20Rasa', files)).textContent).not.toContain("In the game's data");
   });
 
   it("states the slot a base goes in, its sockets, size and quality, and nothing for what goes in no slot", async () => {

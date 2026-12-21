@@ -62,6 +62,7 @@ const { data: tooltipData } = await extractTooltips(source);${sockets.extract}
 const item = items[${name}]!; // undefined for a name the data lacks; item.gearCategory: its slot, the sheet's filter
 const variants = item.variants; // a unique's art variants, the first its icon; null on a base
 const showIfEmpty = item.showIfEmpty; // whether the unique stash tab shows its empty slot, { standard, league }; null on a base
+const internalName = item.internalName; // a unique's name in the game's data, which stays when the game renames it; null on a base
 const jewelSockets = item.jewelSockets; // a unique's own jewel sockets, { count, only }: Tabula Rasa's six; null on a base
 
 // The mods that can still go on it, by the game's rules, each with its tier and the weight it rolls with

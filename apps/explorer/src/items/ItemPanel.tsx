@@ -96,6 +96,7 @@ export function ItemPanel({ source, pick, input, instance, tooltip, error, iconU
         {item.classLabel && <p className="gem-key">{item.classLabel}</p>}
         {item.inventoryType !== null && <p className="item-facts">{itemFacts(item)}</p>}
         {item.jewelSockets !== null && <p className="item-facts">{jewelFacts(item.jewelSockets)}</p>}
+        {item.internalName !== null && item.internalName !== pick.item && <p className="item-facts">In the game's data: {item.internalName}</p>}
       </DetailHead>
       <StageTabs
         tabs={ITEM_TABS}
