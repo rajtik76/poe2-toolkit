@@ -279,11 +279,15 @@ Every field is present on every entry, but which ones carry a value follows from
   flasks and charms have no rare, jewels no normal; currency and gems none.
   `null` on a unique.
 - **`maxQuality` is the most quality the base takes**, its template's
-  `Quality { max_quality }`: 20 on weapons, armour, flasks and gems, `0` on rings,
-  amulets, belts and quivers, which have no `Quality` at all. `null` on a unique.
+  `Quality { max_quality }`: 20 on weapons, armour, flasks and gems. Rings,
+  amulets and jewels have no `Quality` in their template, yet take quality by the
+  Catalysts: `AlternateQualityTypes` names their classes, and they take the
+  game's default maximum, 20 (`KeywordPopups` "MaximumQuality"). `0` on belts and
+  quivers. `null` on a unique.
 - **`qualityCap` is the most quality an item of the base can have**, by every
-  route the game has: 30 on a weapon or armour (the Vaal Infuser), 23 on a flask
-  or a charm (a Vaal Orb, ±10% up to 23%), else `maxQuality`. Mods that raise or
+  route the game has: 30 on a weapon, an armour, a ring or an amulet (the Vaal
+  Infusers, "exceeding maximum quality by up to 10%"), 23 on a flask or a charm
+  (a Vaal Orb, ±10% up to 23%), else `maxQuality` (20 on a jewel). Mods that raise or
   set the maximum come on top ("+20% to Maximum Quality"): item-core counts
   those. `null` on a unique.
 - **`classFlags` are what the base's item class is**, its
@@ -481,7 +485,7 @@ they join is mapped in
 > `UniqueStashTypes`, `FlavourText`, `Flasks`, `ComponentCharges`,
 > `UtilityFlaskBuffs`, `BuffDefinitions`, `Stats`, `ItemInherentSkills`,
 > `CharacterSkillDisplayMods`, `SkillGems`, `GemEffects`, `GrantedEffects`, `ActiveSkills`,
-> `ItemExperiencePerLevel`, the item templates (`Metadata/Items/**/*.it`, files
+> `ItemExperiencePerLevel`, `AlternateQualityTypes`, the item templates (`Metadata/Items/**/*.it`, files
 > of the source like the stat descriptions), and the stat descriptions
 > (`data/statdescriptions/utility_flask_buff_stat_descriptions.csd` and the
 > `stat_descriptions.csd` it includes) for a charm's effect. A

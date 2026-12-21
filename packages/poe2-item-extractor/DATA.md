@@ -68,6 +68,7 @@ tables are row indexes (`_index` in the decoded JSON), not ids.
 | `UniqueStashTypes` | table, 34 rows | the stash slot a unique lives in |
 | `FlavourText` | table, 3 682 rows | unique lore |
 | `Mods` | table | the tags an implicit mod adds (`Mods.Tags`) |
+| `AlternateQualityTypes` | table, 26 rows | the Catalysts' quality types; `ItemClass` names the classes that take them: Ring, Amulet, Jewel |
 | `Metadata/Items/**.it` | files, 309 | item templates: the kind's tags, sockets, slot, rarities, quality |
 | `Art/2DItems/**.dds` | files | icons |
 
@@ -256,7 +257,7 @@ the extractor reads:
 | `Sockets { socket_info }` | `maxSockets`, `socketCap` | `sockets:item level:weight` entries; `9999` never rolls. Armour `1:5:100`, body armour and two-hand weapons `1:5:100 2:5:100`, rings and amulets `0:1:1 1:9999:100 ...` |
 | `Mods { inventory_type }` | `inventoryType` | `Weapon`, `Offhand`, `Helm`, `BodyArmour`, `Gloves`, `Boots`, `Belt`, `Amulet`, `Ring`, `Flask`: `Inventories.Id` without its number |
 | `Mods { enable_rarity, disable_rarity }` | `rarities` | `Equipment` enables all four; `AbstractFlask` disables `rare` |
-| `Quality { max_quality }` | `maxQuality` | none on rings, amulets, belts, quivers |
+| `Quality { max_quality }` | `maxQuality` | none on rings, amulets, jewels, belts, quivers |
 
 poe2db shows the same `Sockets.socket_info` on its base pages (`1:5:100` on a
 tower shield, a buckler, a focus and greaves).
@@ -268,6 +269,16 @@ sockets): its implicit (`BaseItemTypes.Implicit_Mods`, a row of `Mods`) names a
 (`Stats.Id`), and such jewellery has one socket (poe2wiki, "Has 1 Augment Socket
 (Hidden)"). `socketCap` and `qualityCap` add what no table holds: the Exceptional
 base's socket, the corruption outcomes and the Vaal Infuser (see the README).
+
+Rings, amulets and jewels have no `Quality` block, yet the game gives them
+quality: `AlternateQualityTypes` rows 0-12 (`JewelleryQuality*`, the Catalysts)
+list `ItemClass` Ring and Amulet, rows 13-25 (`CurrencyJewelQuality*`, the Refined
+Catalysts) Jewel. A base of such a class without its own `Quality` takes the
+default maximum, 20 (`KeywordPopups` "MaximumQuality": "The default maximum
+Quality 20%"). Its `qualityCap` is 30 on a ring or an amulet (class flag
+`JEWELLERY`): `CurrencyItems` "Vaal Catalysing Infuser", "Improves the quality of
+a ring or amulet, exceeding maximum quality by up to 10%". No infuser names a
+jewel. Belts have no row: no quality.
 
 Two blocks the extractor does not read: `Base { x_size, y_size }` repeats
 `BaseItemTypes.Width` and `Height`, and `Base { description_text }` names the

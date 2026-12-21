@@ -145,8 +145,8 @@ export interface Item {
    */
   socketsAs: string | null;
   /**
-   * The most quality an item of the base can have by every route the game has: 30 on a weapon or armour (the Vaal
-   * Infuser), 23 on a flask or a charm (a Vaal Orb's ±10%, up to 23%), else `maxQuality`. Mods that raise or set the
+   * The most quality an item of the base can have by every route the game has: 30 on a weapon, an armour, a ring or an
+   * amulet (the Vaal Infusers), 23 on a flask or a charm (a Vaal Orb's ±10%, up to 23%), else `maxQuality`. Mods that raise or set the
    * maximum come on top: item-core counts those. `null` on a unique.
    */
   qualityCap: number | null;
@@ -158,7 +158,11 @@ export interface Item {
   inventoryType: string | null;
   /** The rarities the base can have, from its template's `Mods { enable_rarity, disable_rarity }`. `null` on a unique. */
   rarities: ItemRarity[] | null;
-  /** The most quality the base takes, its template's `Quality { max_quality }`; `0` without one. `null` on a unique. */
+  /**
+   * The most quality the base takes, its template's `Quality { max_quality }`. A ring, an amulet or a jewel, whose
+   * template has none, takes the game's default 20: `AlternateQualityTypes` names its class (the Catalysts). `0` on any
+   * other base without one (a belt). `null` on a unique.
+   */
   maxQuality: number | null;
   /**
    * What the base's item class is, its `ItemClasses.ItemClassFlags` by the names of the schema's `ItemClassFlags` enum:
@@ -366,6 +370,8 @@ interface BaseItemTypeRow {
 
 interface ItemClassRow { Id?: string; ItemClassCategory?: number | null; ItemClassFlags?: number[] }
 interface ItemClassCategoryRow { Text?: string }
+/** `ItemClass` lists the `ItemClasses` rows a quality type is for. */
+interface AlternateQualityTypeRow { ItemClass?: number[] }
 interface ModRow {
   Id?: string;
   ModType?: number | null;
@@ -386,9 +392,23 @@ const GEAR_SLOTS = new Set(['Weapon', 'Offhand', 'Helm', 'BodyArmour', 'Gloves',
 const EXCEPTIONAL_SOCKETS = 1;
 const CORRUPTED_SOCKETS = 1;
 
-/** The Vaal Infuser's quality on a weapon or armour, and a Vaal Orb's on a flask or a charm. */
+/**
+ * The Vaal Infusers' quality on a weapon, an armour, a ring or an amulet: the default maximum and "exceeding maximum
+ * quality by up to 10%" (`CurrencyItems`: Vaal Armourer's, Blacksmith's, Arcanist's and Catalysing Infuser). A Vaal
+ * Orb's on a flask or a charm.
+ */
 const INFUSED_QUALITY = 30;
 const CORRUPTED_FLASK_QUALITY = 23;
+
+/**
+ * The quality of an item class whose quality types `AlternateQualityTypes` names (rings and amulets by the Catalysts,
+ * jewels by the Refined Catalysts), where its template has no `Quality` component: the game's default maximum
+ * (`KeywordPopups` `MaximumQuality`: "The default maximum Quality 20%").
+ */
+const DEFAULT_MAX_QUALITY = 20;
+
+/** `ItemClassFlags` 6: rings, amulets and belts, whose quality the Vaal Catalysing Infuser raises past its maximum. */
+const JEWELLERY_FLAG = 6;
 
 /**
  * A stat of jewellery that gains bonuses from socketed items as though it was other gear: such jewellery has one hidden
@@ -401,10 +421,15 @@ function statsOf(mod: ModRow, Stats: StatRow[]): string[] {
   return [mod.Stat1, mod.Stat2, mod.Stat3, mod.Stat4, mod.Stat5, mod.Stat6].flatMap((stat) => (stat != null && Stats[stat]?.Id ? [Stats[stat]!.Id!] : []));
 }
 
-/** The base's sockets and quality: its template's, the hidden socket of jewellery socketable as other gear, and their caps. */
+/**
+ * The base's sockets and quality: its template's, the hidden socket of jewellery socketable as other gear, and their
+ * caps. `quality` is the class's place in `AlternateQualityTypes` (rings, amulets, jewels): a quality its template lacks.
+ */
 function socketsAndQuality(
   base: BaseItemTypeRow,
   template: ItemTemplate,
+  itemClass: ItemClassRow | undefined,
+  quality: boolean,
   Mods: ModRow[],
   Stats: StatRow[],
 ): Pick<Item, 'maxSockets' | 'socketCap' | 'socketsAs' | 'maxQuality' | 'qualityCap'> {
@@ -412,6 +437,8 @@ function socketsAndQuality(
   const maxSockets = asIf !== undefined ? Math.max(1, template.maxSockets) : template.maxSockets;
   const gear = template.inventoryType !== null && GEAR_SLOTS.has(template.inventoryType) && template.maxSockets > 0;
   const cells = (base.Width ?? 1) * (base.Height ?? 1);
+  const maxQuality = template.maxQuality > 0 || !quality ? template.maxQuality : DEFAULT_MAX_QUALITY;
+  const jewellery = maxQuality > 0 && (itemClass?.ItemClassFlags ?? []).includes(JEWELLERY_FLAG);
 
   return {
     maxSockets,
@@ -425,8 +452,8 @@ function socketsAndQuality(
             .split('_')
             .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
             .join(' '),
-    maxQuality: template.maxQuality,
-    qualityCap: gear ? INFUSED_QUALITY : template.inventoryType === 'Flask' ? CORRUPTED_FLASK_QUALITY : template.maxQuality,
+    maxQuality,
+    qualityCap: gear || jewellery ? INFUSED_QUALITY : template.inventoryType === 'Flask' ? CORRUPTED_FLASK_QUALITY : maxQuality,
   };
 }
 interface ModTypeRow { Name?: string }
@@ -584,6 +611,9 @@ export async function buildItems(source: GgpkSource): Promise<ItemData> {
   const Mods = (await source.table('Mods')) as ModRow[];
   const Stats = (await source.table('Stats')) as StatRow[];
   const ModType = (await source.table('ModType')) as ModTypeRow[];
+  const AlternateQualityTypes = (await source.table('AlternateQualityTypes')) as AlternateQualityTypeRow[];
+  // The item classes with quality types (rings, amulets, jewels), by `ItemClasses` row.
+  const qualityClasses = new Set(AlternateQualityTypes.flatMap((row) => row.ItemClass ?? []));
 
   const reqByBaseIndex = new Map<number, AttributeRequirementRow>();
 
@@ -652,7 +682,7 @@ export async function buildItems(source: GgpkSource): Promise<ItemData> {
       modDomain: modDomainName(base.ModDomain),
       modDomainId: base.ModDomain ?? null,
       tags: effectiveTags(base, template, Tags, Mods),
-      ...socketsAndQuality(base, template, Mods, Stats),
+      ...socketsAndQuality(base, template, itemClass, base.ItemClass != null && qualityClasses.has(base.ItemClass), Mods, Stats),
       inventoryType: template.inventoryType,
       rarities: template.rarities,
       classFlags: (itemClass?.ItemClassFlags ?? []).flatMap((flag) => itemClassFlag(flag) ?? []),

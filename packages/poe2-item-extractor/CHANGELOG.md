@@ -4,6 +4,15 @@ All notable changes to `@poe2-toolkit/item-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- Rings, amulets and jewels take quality (#84): `maxQuality` 20 where it was 0,
+  and `qualityCap` 30 on a ring or an amulet (the Vaal Catalysing Infuser), 20 on
+  a jewel. `AlternateQualityTypes.ItemClass` names their classes (the Catalysts);
+  their templates have no `Quality`. Reads `AlternateQualityTypes`.
+
 ## [2.1.0] - 2026-12-21
 
 ### Added

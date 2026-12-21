@@ -67,8 +67,11 @@ const TABLES: Record<string, TableRow[]> = {
     { Id: 'Two Hand Sword', ItemClassCategory: 0, ItemClassFlags: [2, 0, 99] }, { Id: 'One Hand Sword', ItemClassCategory: 9 },
     { Id: 'Jewel', ItemClassCategory: 2 }, { Id: 'Helmet', ItemClassCategory: 1 },
     { Id: 'Shield' }, { Id: 'Focus' }, { Id: 'Buckler' }, { Id: 'Bow' }, { Id: 'Crossbow' }, { Id: 'Sceptre' },
-    { Id: 'Active Skill Gem' }, { Id: 'Ring' }, { Id: 'LifeFlask' },
+    // Ring: JEWELLERY.
+    { Id: 'Active Skill Gem' }, { Id: 'Ring', ItemClassFlags: [6] }, { Id: 'LifeFlask' },
   ],
+  // The Catalysts' quality types: rings (11), the Refined Catalysts' jewels (2); a row naming no class.
+  AlternateQualityTypes: [{ ItemClass: [11] }, { ItemClass: [2] }, {}],
   Tags: [{ Id: 'ezomyte_basetype' }, { Id: 'abyss_jewel' }, { Id: 'ring' }],
   ItemClassCategories: [{ Text: '[Sword|Two Hand Sword]' }, { Text: 'Helmet' }, { Text: '' }],
   Mods: [
@@ -227,9 +230,12 @@ describe('buildItems', () => {
     };
 
     // The hidden socket, which neither an Exceptional base nor corruption adds to, taking augments as gloves do.
-    expect(caps('Grasping Ring')).toEqual({ maxSockets: 1, socketCap: 1, maxQuality: 0, qualityCap: 0 });
+    // A ring's template has no quality: the default 20 its quality types give, 30 by the Vaal Catalysing Infuser.
+    expect(caps('Grasping Ring')).toEqual({ maxSockets: 1, socketCap: 1, maxQuality: 20, qualityCap: 30 });
     expect([items['Grasping Ring']!.socketsAs, items['Iron Ring']!.socketsAs]).toEqual(['Gloves', null]);
-    expect(caps('Iron Ring')).toEqual({ maxSockets: 0, socketCap: 0, maxQuality: 0, qualityCap: 0 });
+    expect(caps('Iron Ring')).toEqual({ maxSockets: 0, socketCap: 0, maxQuality: 20, qualityCap: 30 });
+    // A jewel: the default 20, no infuser.
+    expect(caps('Cobalt Jewel')).toMatchObject({ maxQuality: 20, qualityCap: 20 });
     // A Vaal Orb's quality on a flask, up to 23%.
     expect(caps('Small Life Flask')).toEqual({ maxSockets: 0, socketCap: 0, maxQuality: 20, qualityCap: 23 });
     // Never more sockets than cells; a base with no size counts one.

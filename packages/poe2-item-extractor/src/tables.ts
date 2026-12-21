@@ -4,6 +4,7 @@
  */
 export const GGPK_TABLES = [
   'ActiveSkills',
+  'AlternateQualityTypes',
   'ArmourTypes',
   'AttributeRequirements',
   'BaseItemTypes',
@@ -40,6 +41,7 @@ export const GGPK_TABLES = [
  */
 export const GGPK_COLUMNS: readonly { name: string; columns: readonly string[] }[] = [
   { name: 'ActiveSkills', columns: ['DisplayedName', 'Icon_DDSFile'] },
+  { name: 'AlternateQualityTypes', columns: ['ItemClass'] },
   { name: 'ArmourTypes', columns: ['BaseItemType', 'Armour', 'Evasion', 'EnergyShield', 'Ward'] },
   { name: 'AttributeRequirements', columns: ['BaseItemType', 'ReqStr', 'ReqDex', 'ReqInt'] },
   {

@@ -134,7 +134,12 @@ describe.skipIf(!available())('items 1:1 against the deployed golden', () => {
       return { maxSockets, socketCap, maxQuality, qualityCap };
     };
 
-    expect(caps('Grasping Ring')).toEqual({ maxSockets: 1, socketCap: 1, maxQuality: 0, qualityCap: 0 });
+    // Rings and amulets take quality by the Catalysts (default 20) and the Vaal Catalysing Infuser (30); a jewel by the
+    // Refined Catalysts, no infuser; a belt none.
+    expect(caps('Grasping Ring')).toEqual({ maxSockets: 1, socketCap: 1, maxQuality: 20, qualityCap: 30 });
+    expect(caps('Gold Amulet')).toMatchObject({ maxQuality: 20, qualityCap: 30 });
+    expect(caps('Ruby')).toMatchObject({ maxQuality: 20, qualityCap: 20 });
+    expect(caps('Heavy Belt')).toMatchObject({ maxQuality: 0, qualityCap: 0 });
     expect(caps('Corona Amulet')).toMatchObject({ maxSockets: 1, socketCap: 1 });
     expect(caps('Stalking Belt')).toMatchObject({ maxSockets: 1, socketCap: 1 });
     expect(caps('Iron Ring')).toMatchObject({ maxSockets: 0, socketCap: 0 });
@@ -270,7 +275,7 @@ describe.skipIf(!available())('items 1:1 against the deployed golden', () => {
       [1, 'Boots', 'normal/magic/rare/unique', 20, '2x2'],
       [1, 'Offhand', 'normal/magic/rare/unique', 20, '2x2'],
       [1, 'Offhand', 'normal/magic/rare/unique', 20, '2x3'],
-      [0, 'Ring', 'normal/magic/rare/unique', 0, '1x1'],
+      [0, 'Ring', 'normal/magic/rare/unique', 20, '1x1'],
       [0, 'Belt', 'normal/magic/rare/unique', 0, '2x1'],
       [0, 'Flask', 'normal/magic/unique', 20, '1x2'],
       [0, 'Flask', 'normal/magic/unique', 20, '1x1'],
