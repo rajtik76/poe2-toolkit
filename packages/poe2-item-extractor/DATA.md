@@ -270,6 +270,15 @@ sockets): its implicit (`BaseItemTypes.Implicit_Mods`, a row of `Mods`) names a
 (Hidden)"). `socketCap` and `qualityCap` add what no table holds: the Exceptional
 base's socket, the corruption outcomes and the Vaal Infuser (see the README).
 
+A Bejewelled base (`KeywordPopups` 1088: "Bejewelled items have one or more
+Jewel Sockets and cannot gain Augment Sockets") has the implicit
+`SwordImplicitBejewelledDummyStat1`, stat `dummy_display_stat_bejewelled_base`:
+Twilight Longsword, Ornate Longsword, Primordial Blade and the row
+`FourTwoHandSword17` of Montante. No table, template or Path of Building data
+holds how many jewel sockets it has. The game shows one beside one augment
+socket, no more on trade (1.0.0.5.3): `jewelSockets` 1, `maxSockets` the
+template's 2 less it, `socketCap` no more.
+
 Rings, amulets and jewels have no `Quality` block, yet the game gives them
 quality: `AlternateQualityTypes` rows 0-12 (`JewelleryQuality*`, the Catalysts)
 list `ItemClass` Ring and Amulet, rows 13-25 (`CurrencyJewelQuality*`, the Refined

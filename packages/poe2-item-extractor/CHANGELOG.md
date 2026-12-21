@@ -6,8 +6,17 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `Item.jewelSockets` (#84): a Bejewelled base's jewel socket, 1 (Twilight
+  Longsword, Ornate Longsword, Primordial Blade, a row of Montante), from its
+  implicit's `dummy_display_stat_bejewelled_base`; 0 on any other base, `null`
+  on a unique.
+
 ### Fixed
 
+- A Bejewelled base has one augment socket and gains none (#84): `maxSockets`
+  1 where it was 2, `socketCap` 1 where it was 4.
 - Rings, amulets and jewels take quality (#84): `maxQuality` 20 where it was 0,
   and `qualityCap` 30 on a ring or an amulet (the Vaal Catalysing Infuser), 20 on
   a jewel. `AlternateQualityTypes.ItemClass` names their classes (the Catalysts);

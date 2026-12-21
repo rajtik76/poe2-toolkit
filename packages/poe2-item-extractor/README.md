@@ -103,6 +103,7 @@ Each value is an `Item`. A normal base and a unique:
   "maxSockets": 2,
   "socketCap": 4,
   "socketsAs": null,
+  "jewelSockets": 0,
   "inventoryType": "BodyArmour",
   "rarities": ["normal", "magic", "rare", "unique"],
   "maxQuality": 20,
@@ -139,6 +140,7 @@ Each value is an `Item`. A normal base and a unique:
   "maxSockets": null,
   "socketCap": null,
   "socketsAs": null,
+  "jewelSockets": null,
   "inventoryType": null,
   "rarities": null,
   "maxQuality": null,
@@ -267,6 +269,15 @@ Every field is present on every entry, but which ones carry a value follows from
   implicit's `local_item_benefit_socketable_as_if_*` stat. An augment's slots
   apply to its socket as to that class (item-core's `augmentSlots`). `null` on
   any other base and on a unique.
+- **`jewelSockets` are the jewel sockets the base comes with**: 1 on a
+  Bejewelled base (Twilight Longsword, Ornate Longsword, Primordial Blade, a row
+  of Montante), whose implicit has `dummy_display_stat_bejewelled_base`. Such a
+  base "has one or more Jewel Sockets and cannot gain Augment Sockets"
+  (`KeywordPopups` "Bejewelled"): the jewel socket takes the place of an augment
+  socket (`maxSockets` 1, not the two-hand weapon's 2) and `socketCap` is
+  `maxSockets`, no Exceptional, corrupted or Artificer's Orb socket. No table
+  holds the count: 1 is what the game shows (items on trade, 1.0.0.5.3). `0` on
+  any other base, `null` on a unique.
 - **`inventoryType` is the slot the base goes in**, its template's
   `Mods { inventory_type }`: `Weapon`, `Offhand` (shields, foci, quivers), `Helm`,
   `BodyArmour`, `Gloves`, `Boots`, `Belt`, `Amulet`, `Ring`, `Flask` (life and

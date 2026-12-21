@@ -31,7 +31,7 @@ function readPatch(): string {
 /**
  * Fields newer than the golden data, compared on their own: the class label, the implicit mods, a flask's values, the
  * granted skills, what the item templates give (sockets, slot, rarities, quality, size), a unique's variants, stash
- * flags and jewel sockets, a base's variants, its mod domain's number, and the tags, which the
+ * flags and jewel sockets, a base's variants, its mod domain's number, a Bejewelled base's jewel socket, and the tags, which the
  * templates now give in place of a hand list that missed some classes. Also covers the handedness correction for
  * uniques in stash categories shared by one- and two-handed weapons.
  */
@@ -61,6 +61,7 @@ function withoutNewer(item: ItemData[string]): object {
   delete older.internalName;
   delete older.baseVariants;
   delete older.modDomainId;
+  delete older.jewelSockets;
 
   if (item.rarity === 'unique' && ['Sword', 'Axe', 'Mace'].includes(item.category ?? '')) {
     delete older.twoHanded;
@@ -140,6 +141,15 @@ describe.skipIf(!available())('items 1:1 against the deployed golden', () => {
     expect(caps('Gold Amulet')).toMatchObject({ maxQuality: 20, qualityCap: 30 });
     expect(caps('Ruby')).toMatchObject({ maxQuality: 20, qualityCap: 20 });
     expect(caps('Heavy Belt')).toMatchObject({ maxQuality: 0, qualityCap: 0 });
+    // Bejewelled: a jewel socket in place of one of the two augment sockets, none to gain; one row of Montante too.
+    const bejewelled = Object.entries(built).filter(([, item]) => item.jewelSockets! > 0).map(([name]) => name);
+
+    expect(bejewelled).toEqual(['Twilight Longsword', 'Ornate Longsword', 'Primordial Blade']);
+    expect(caps('Twilight Longsword')).toEqual({ maxSockets: 1, socketCap: 1, maxQuality: 20, qualityCap: 30 });
+    expect(built.Montante!.baseVariants!.map(({ id, maxSockets, socketCap, jewelSockets }) => [id, maxSockets, socketCap, jewelSockets])).toEqual([
+      ['FourTwoHandSword13', 2, 4, 0],
+      ['FourTwoHandSword17', 1, 1, 1],
+    ]);
     expect(caps('Corona Amulet')).toMatchObject({ maxSockets: 1, socketCap: 1 });
     expect(caps('Stalking Belt')).toMatchObject({ maxSockets: 1, socketCap: 1 });
     expect(caps('Iron Ring')).toMatchObject({ maxSockets: 0, socketCap: 0 });

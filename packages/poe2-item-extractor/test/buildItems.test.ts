@@ -56,6 +56,8 @@ const TABLES: Record<string, TableRow[]> = {
     // Jewellery that gains bonuses from socketed items as though it was gloves, its one hidden socket; a ring without; a
     // flask; a sword two cells big, its caps kept to them.
     { Name: 'Grasping Ring', ItemClass: 11, ItemVisualIdentity: 0, Implicit_Mods: [3], InheritsFrom: 'Metadata/Items/Rings/AbstractRing', Width: 1, Height: 1 },
+    // Bejewelled: a jewel socket in place of an augment socket, no more to gain.
+    { Name: 'Twilight Longsword', ItemClass: 0, ItemVisualIdentity: 0, ModDomain: 1, Implicit_Mods: [5], InheritsFrom: 'Metadata/Items/Weapons/TwoHandWeapons/TwoHandSwords/AbstractTwoHandSword', Width: 2, Height: 4 },
     { Name: 'Iron Ring', ItemClass: 11, ItemVisualIdentity: 0, Implicit_Mods: [4], InheritsFrom: 'Metadata/Items/Rings/AbstractRing', Width: 1, Height: 1 },
     { Name: 'Small Life Flask', ItemClass: 12, ItemVisualIdentity: 0, InheritsFrom: 'Metadata/Items/Flasks/AbstractLifeFlask', Width: 1, Height: 2 },
     { Name: 'Stub Sword', ItemClass: 0, ItemVisualIdentity: 0, InheritsFrom: 'Metadata/Items/Weapons/TwoHandWeapons/TwoHandSwords/AbstractTwoHandSword', Width: 1, Height: 3 },
@@ -81,8 +83,9 @@ const TABLES: Record<string, TableRow[]> = {
     { Id: 'RingImplicitGloveSocket', Stat1: 0 },
     // A stat past the table: none.
     { Id: 'RingImplicitLife', Stat1: 1, Stat2: 9 },
+    { Id: 'SwordImplicitBejewelledDummyStat1', Stat1: 2 },
   ],
-  Stats: [{ Id: 'local_item_benefit_socketable_as_if_gloves' }, { Id: 'base_maximum_life' }],
+  Stats: [{ Id: 'local_item_benefit_socketable_as_if_gloves' }, { Id: 'base_maximum_life' }, { Id: 'dummy_display_stat_bejewelled_base' }],
   ItemVisualIdentity: [
     { Id: 'Greatsword', DDSFile: 'Art/2DItems/Weapons/greatsword.dds' },
     { Id: 'Rapier', DDSFile: 'Art/2DItems/Weapons/rapier.dds' },
@@ -205,6 +208,7 @@ describe('buildItems', () => {
       // Two more: an Exceptional base's and corruption's.
       socketCap: 4,
       socketsAs: null,
+      jewelSockets: 0,
       inventoryType: 'Weapon',
       rarities: ['normal', 'magic', 'rare', 'unique'],
       maxQuality: 20,
@@ -236,6 +240,9 @@ describe('buildItems', () => {
     expect(caps('Iron Ring')).toEqual({ maxSockets: 0, socketCap: 0, maxQuality: 20, qualityCap: 30 });
     // A jewel: the default 20, no infuser.
     expect(caps('Cobalt Jewel')).toMatchObject({ maxQuality: 20, qualityCap: 20 });
+    // A Bejewelled sword: one augment socket and one jewel socket of its two, none to gain; the infuser's quality still.
+    expect(caps('Twilight Longsword')).toEqual({ maxSockets: 1, socketCap: 1, maxQuality: 20, qualityCap: 30 });
+    expect([items['Twilight Longsword']!.jewelSockets, items.Greatsword!.jewelSockets]).toEqual([1, 0]);
     // A Vaal Orb's quality on a flask, up to 23%.
     expect(caps('Small Life Flask')).toEqual({ maxSockets: 0, socketCap: 0, maxQuality: 20, qualityCap: 23 });
     // Never more sockets than cells; a base with no size counts one.
@@ -548,6 +555,7 @@ describe('buildItems - uniques', () => {
       maxSockets: null,
       socketCap: null,
       socketsAs: null,
+      jewelSockets: null,
       inventoryType: null,
       rarities: null,
       maxQuality: null,

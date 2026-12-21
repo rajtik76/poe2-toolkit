@@ -145,6 +145,14 @@ export interface Item {
    */
   socketsAs: string | null;
   /**
+   * The jewel sockets the base comes with: 1 on a Bejewelled base (Twilight Longsword, Ornate Longsword, Primordial
+   * Blade, a row of Montante), whose implicit has `dummy_display_stat_bejewelled_base`. Such a base "has one or more
+   * Jewel Sockets and cannot gain Augment Sockets" (`KeywordPopups` `Bejewelled`): its jewel socket takes the place of an
+   * augment socket (`maxSockets` one fewer) and `socketCap` is `maxSockets`. No table holds the count: 1 is what the game
+   * shows (items on trade, 1.0.0.5.3). `0` on any other base, `null` on a unique.
+   */
+  jewelSockets: number | null;
+  /**
    * The most quality an item of the base can have by every route the game has: 30 on a weapon, an armour, a ring or an
    * amulet (the Vaal Infusers), 23 on a flask or a charm (a Vaal Orb's ±10%, up to 23%), else `maxQuality`. Mods that raise or set the
    * maximum come on top: item-core counts those. `null` on a unique.
@@ -416,6 +424,12 @@ const JEWELLERY_FLAG = 6;
  */
 const SOCKETABLE_AS_IF = /^local_item_benefit_socketable_as_if_/;
 
+/** "Bejewelled": a base with a jewel socket in place of an augment socket, which gains no augment socket. */
+const BEJEWELLED = 'dummy_display_stat_bejewelled_base';
+
+/** The jewel sockets of a Bejewelled base: what the game shows, no table holds it. */
+const BEJEWELLED_JEWEL_SOCKETS = 1;
+
 /** The stats of a mod by `Stats.Id`. */
 function statsOf(mod: ModRow, Stats: StatRow[]): string[] {
   return [mod.Stat1, mod.Stat2, mod.Stat3, mod.Stat4, mod.Stat5, mod.Stat6].flatMap((stat) => (stat != null && Stats[stat]?.Id ? [Stats[stat]!.Id!] : []));
@@ -432,17 +446,21 @@ function socketsAndQuality(
   quality: boolean,
   Mods: ModRow[],
   Stats: StatRow[],
-): Pick<Item, 'maxSockets' | 'socketCap' | 'socketsAs' | 'maxQuality' | 'qualityCap'> {
-  const asIf = (base.Implicit_Mods ?? []).flatMap((index) => statsOf(Mods[index] ?? {}, Stats)).find((stat) => SOCKETABLE_AS_IF.test(stat));
-  const maxSockets = asIf !== undefined ? Math.max(1, template.maxSockets) : template.maxSockets;
+): Pick<Item, 'maxSockets' | 'socketCap' | 'socketsAs' | 'jewelSockets' | 'maxQuality' | 'qualityCap'> {
+  const stats = (base.Implicit_Mods ?? []).flatMap((index) => statsOf(Mods[index] ?? {}, Stats));
+  const asIf = stats.find((stat) => SOCKETABLE_AS_IF.test(stat));
+  const jewelSockets = stats.includes(BEJEWELLED) ? BEJEWELLED_JEWEL_SOCKETS : 0;
+  const maxSockets = asIf !== undefined ? Math.max(1, template.maxSockets) : Math.max(0, template.maxSockets - jewelSockets);
   const gear = template.inventoryType !== null && GEAR_SLOTS.has(template.inventoryType) && template.maxSockets > 0;
+  // A Bejewelled base gains no augment socket: no Exceptional one, none from corruption or the Artificer's Orb.
+  const gainsSockets = gear && jewelSockets === 0;
   const cells = (base.Width ?? 1) * (base.Height ?? 1);
   const maxQuality = template.maxQuality > 0 || !quality ? template.maxQuality : DEFAULT_MAX_QUALITY;
   const jewellery = maxQuality > 0 && (itemClass?.ItemClassFlags ?? []).includes(JEWELLERY_FLAG);
 
   return {
     maxSockets,
-    socketCap: gear ? Math.min(cells, maxSockets + EXCEPTIONAL_SOCKETS + CORRUPTED_SOCKETS) : maxSockets,
+    socketCap: gainsSockets ? Math.min(cells, maxSockets + EXCEPTIONAL_SOCKETS + CORRUPTED_SOCKETS) : maxSockets,
     // `..._as_if_gloves` -> "Gloves", `..._as_if_body_armour` -> "Body Armour": the item class's name.
     socketsAs:
       asIf === undefined
@@ -452,6 +470,7 @@ function socketsAndQuality(
             .split('_')
             .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
             .join(' '),
+    jewelSockets,
     maxQuality,
     qualityCap: gear || jewellery ? INFUSED_QUALITY : template.inventoryType === 'Flask' ? CORRUPTED_FLASK_QUALITY : maxQuality,
   };
@@ -815,6 +834,7 @@ async function addUniques(
       modDomainId: null,
       tags: [],
       maxSockets: null,
+      jewelSockets: null,
       socketCap: null,
       socketsAs: null,
       inventoryType: null,
