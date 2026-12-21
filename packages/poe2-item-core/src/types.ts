@@ -33,6 +33,18 @@ export interface CoreBase {
   height?: number | null;
   /** The base's implicit mods by mod id, counted where an item lists no value for them. */
   implicits?: readonly string[];
+  /**
+   * The jewel sockets a unique has of its own (item-extractor's `jewelSockets`, on the unique's entry): Tabula Rasa's
+   * six. `null` or missing for none.
+   */
+  jewelSockets?: CoreJewelSockets | null;
+}
+
+/** The jewel sockets a unique has of its own, as item-extractor gives them. */
+export interface CoreJewelSockets {
+  count: number;
+  /** The jewels they take, by base name (`Ruby`); `null` for any jewel that is not unique. */
+  only: readonly string[] | null;
 }
 
 /** A mod as mod-extractor gives it under its id: the stat of each roll, in order, and its range. */
@@ -63,6 +75,11 @@ export interface CoreAugment {
   canSocketInUniqueItems: boolean;
   canSocketInJewellery: boolean;
   canSocketInCorruptedSanctified: boolean;
+  /**
+   * The stats of its effects by slot, as rune-extractor gives them: what an augment does to the item beside its lines,
+   * Cadigan's Epiphany's `dummy_display_stat_rune_create_jewel_socket` on gloves. Missing for none.
+   */
+  effectStats?: readonly { slot: string; stats: readonly { stat: string; value: number }[] }[];
 }
 
 /** The data an item is read against: item-extractor's items and rune-extractor's augments, each by its name. */
@@ -103,6 +120,17 @@ export interface ItemInstance {
    * the item has: the base's `maxSockets` for a dropped one, more for a unique with sockets of its own or a corrupted one.
    */
   sockets: readonly (string | null)[];
+  /**
+   * The item's jewel sockets, each empty (`null`) or holding a jewel, itself an item (its base a jewel's: `Ruby`). As
+   * many as the item has: a unique's own (Tabula Rasa's six), the one Cadigan's Epiphany makes on gloves. Missing for
+   * none.
+   */
+  jewels?: readonly (ItemInstance | null)[];
+  /**
+   * The augment that destroyed the item's augment sockets to make jewel sockets (Cadigan's Epiphany, by its name): the
+   * item has no augment socket since, and the jewel sockets the augment makes. Missing on any other item.
+   */
+  socketsDestroyedBy?: string;
 }
 
 /** Why an augment does not go in a socket of an item. */
@@ -123,3 +151,16 @@ export type SocketProblem =
   | 'limit'
   /** The socket holds a socket-bound augment, which cannot be replaced. */
   | 'socket-bound';
+
+/** Why a jewel does not go in a jewel socket of an item. */
+export type JewelProblem =
+  /** The item has no such jewel socket. */
+  | 'no-socket'
+  /** The data has no such base, for the item or for the jewel. */
+  | 'unknown'
+  /** What is given is not a jewel. */
+  | 'not-jewel'
+  /** The jewel is a unique: a jewel socket of an item takes none. */
+  | 'unique'
+  /** The item takes other jewels: "You can only Socket Ruby Jewels in this item". */
+  | 'only';

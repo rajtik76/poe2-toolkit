@@ -11,7 +11,7 @@ import { buildRunes } from '@poe2-toolkit/rune-extractor';
 import type { RuneData } from '@poe2-toolkit/rune-extractor';
 import { beforeAll, describe, expect, it } from 'vitest';
 
-import { augmentSlots, newItem, socket, socketedAugments, socketProblem } from '../src/index';
+import { augmentSlots, jewelProblem, newItem, newUnique, socket, socketedAugments, socketJewel, socketLimit, socketProblem } from '../src/index';
 
 const REPO_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 const EXTRACT = process.env.POE2_GGPK_EXTRACT ?? join(REPO_ROOT, '.ggpk-extract');
@@ -62,5 +62,20 @@ describe.skipIf(!available())('item-core on the real data', () => {
     expect(socketProblem(data, gazed, 1, "Tecrod's Gaze")).toBe('limit');
     expect(socketProblem(data, legacy, 1, 'Legacy of Blackbraid')).toBe('limit');
     expect(socketProblem(data, unique, 0, "Medved's Tending")).toBe('unique');
+  });
+
+  it("gives Tabula Rasa six jewel sockets and Safrin's Resolve one for a Ruby, Cadigan's Epiphany gloves one", () => {
+    const jewel = (base: string) => ({ base, rarity: 'rare' as const, sockets: [] });
+    const tabula = newUnique(data, 'Garment', 'Tabula Rasa');
+    const safrin = newUnique(data, 'Iron Ring', "Sekhema's Resolve Fire");
+    const gloves = socket(data, newItem(data, 'Stocky Mitts', 'rare'), 0, "Cadigan's Epiphany");
+
+    expect(tabula.jewels).toHaveLength(6);
+    expect(tabula.sockets).toEqual([]);
+    expect(socketJewel(data, tabula, 2, jewel('Time-Lost Diamond')).jewels![2]).toEqual(jewel('Time-Lost Diamond'));
+    expect(jewelProblem(data, safrin, 0, jewel('Emerald'))).toBe('only');
+    expect(jewelProblem(data, safrin, 0, jewel('Ruby'))).toBeNull();
+    expect(gloves).toMatchObject({ sockets: [], socketsDestroyedBy: "Cadigan's Epiphany", jewels: [null] });
+    expect(socketLimit(data, gloves)).toBe(0);
   });
 });

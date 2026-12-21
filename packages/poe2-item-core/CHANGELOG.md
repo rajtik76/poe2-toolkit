@@ -4,6 +4,27 @@ All notable changes to `@poe2-toolkit/item-core` are documented here. Format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- Jewel sockets (#73): `ItemInstance.jewels`, each empty or holding a jewel
+  (itself an item), beside the augment sockets. `jewelSocketLimit` counts a
+  unique's own (item-extractor's `jewelSockets`: Tabula Rasa's six) and those
+  an augment makes (`jewelSocketsMade`); `jewelProblem` says why a jewel does
+  not go in a socket (`not-jewel`, `unique`, `only` for a ring that takes
+  Rubies alone); `socketJewel`, `unsocketJewel`, `withJewels` and
+  `withJewelSockets` change them; `newUnique` makes a unique on a base with its
+  jewel sockets. A unique's own jewel sockets take the place of its augment
+  sockets: `socketLimit` is `0` for Tabula Rasa.
+- Cadigan's Epiphany: `socket` with an augment that makes jewel sockets
+  (`effectStats`, `dummy_display_stat_rune_create_jewel_socket`) destroys every
+  augment socket of the item, a socket-bound augment's too, makes the jewel
+  sockets and keeps the augment as `ItemInstance.socketsDestroyedBy`;
+  `socketLimit` is `0` for such an item.
+- Types `CoreJewelSockets` and `JewelProblem`; `CoreBase.jewelSockets` and
+  `CoreAugment.effectStats`, both optional.
+
 ## [0.1.1] - 2026-12-17
 
 ### Changed

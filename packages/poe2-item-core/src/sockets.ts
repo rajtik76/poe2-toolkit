@@ -3,7 +3,10 @@
  * it goes in a socket, and what an item's tooltip reads of them.
  */
 
-import { qualityLimit } from './limits.js';
+import { qualityLimit, socketLimit } from './limits.js';
+import { jewelSocketLimit, jewelSocketsMade, withJewelSockets } from './jewels.js';
+import { own } from './own.js';
+import { augmentSlots } from './slots.js';
 import type { LimitData } from './limits.js';
 import type { CoreAugment, CoreBase, ItemInstance, ItemRarity, SocketProblem } from './types.js';
 
@@ -16,36 +19,20 @@ export interface SocketData<A extends CoreAugment = CoreAugment> {
 /** The item class flag of rings, amulets and belts, which an augment goes in only where it says so. */
 const JEWELLERY = 'JEWELLERY';
 
-/** The item class flag of armour: the gear jewellery socketable as other gear takes augments as. */
-const ARMOUR = 'ARMOUR';
-
-/**
- * The slots of an augment that apply to a base, in the augment's order: those whose item classes take the base's class
- * (rune-extractor's `slotClasses`), those whose flag the class has (`slotFlags`: "Martial Weapon" a `WEAPON`, "Armour"
- * an `ARMOUR`), and one that names neither ("All Equipment"), which applies to any.
- */
-export function augmentSlots(base: CoreBase, augment: CoreAugment): string[] {
-  // Jewellery socketable as other gear takes augments as that gear, which is armour.
-  const as = base.socketsAs ?? null;
-  const itemClass = as ?? base.itemClass;
-  const classFlags = as !== null ? [ARMOUR] : (base.classFlags ?? []);
-
-  return Object.keys(augment.slotClasses).filter((slot) => {
-    // A key of the record.
-    const classes = augment.slotClasses[slot]!;
-    const flag = augment.slotFlags[slot] ?? null;
-
-    if (classes.length === 0 && flag === null) {
-      return true;
-    }
-
-    return (itemClass !== null && classes.includes(itemClass)) || (flag !== null && classFlags.includes(flag));
-  });
-}
-
 /** A new item of a base, its sockets as many as the base rolls at most, all empty. */
 export function newItem(data: SocketData, base: string, rarity: ItemRarity = 'normal'): ItemInstance {
   return { base, rarity, sockets: Array.from({ length: own(data.items, base)?.maxSockets ?? 0 }, () => null) };
+}
+
+/**
+ * A new unique on a base: its sockets as many as it may have ({@link socketLimit}: the base's, none beside jewel sockets
+ * of its own), and its own jewel sockets (Tabula Rasa's six), all empty. item-extractor has no base for a unique, so the
+ * caller says which it is on.
+ */
+export function newUnique(data: SocketData, base: string, unique: string): ItemInstance {
+  const made: ItemInstance = { base, rarity: 'unique', unique, sockets: [] };
+
+  return withJewelSockets(withSockets(made, socketLimit(data, made)), jewelSocketLimit(data, made));
 }
 
 /**
@@ -77,11 +64,6 @@ export function withSockets(item: ItemInstance, count: number): ItemInstance {
   const sockets = Array.from({ length: Math.max(0, count) }, (_, index) => item.sockets[index] ?? null);
 
   return { ...item, sockets };
-}
-
-/** The entry of a name, own keys only: a name such as `constructor` must not find the prototype. */
-function own<T>(record: Readonly<Record<string, T>>, name: string): T | undefined {
-  return Object.hasOwn(record, name) ? record[name] : undefined;
 }
 
 /** Whether a limit counts a kind of augment together: a shared one that names its kind. */
@@ -150,7 +132,10 @@ export function socketProblem(data: SocketData, item: ItemInstance, index: numbe
 }
 
 /**
- * The item with the augment of that name in its socket at `index`, in place of what was there.
+ * The item with the augment of that name in its socket at `index`, in place of what was there. An augment that destroys
+ * the item's augment sockets to make jewel sockets (Cadigan's Epiphany on gloves) leaves it none, as the game destroys
+ * them all, a socket-bound augment in another socket too; its jewel sockets are those it makes beside the item's own,
+ * and it is kept as `socketsDestroyedBy`.
  * @throws When it does not go there ({@link socketProblem}), saying why.
  */
 export function socket(data: SocketData, item: ItemInstance, index: number, name: string): ItemInstance {
@@ -158,6 +143,14 @@ export function socket(data: SocketData, item: ItemInstance, index: number, name
 
   if (problem !== null) {
     throw new Error(`${name} does not go in socket ${index} of ${item.base}: ${problem}`);
+  }
+
+  // Both in the data: socketProblem found them.
+  if (jewelSocketsMade(own(data.items, item.base)!, own(data.augments, name)!) > 0) {
+    // Cadigan's Epiphany: the augment sockets go, the jewel sockets it makes come.
+    const destroyed: ItemInstance = { ...item, sockets: [], socketsDestroyedBy: name };
+
+    return withJewelSockets(destroyed, jewelSocketLimit(data, destroyed));
   }
 
   return { ...item, sockets: item.sockets.map((content, at) => (at === index ? name : content)) };

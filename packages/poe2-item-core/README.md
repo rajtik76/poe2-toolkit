@@ -5,9 +5,10 @@
 [![ESM only](https://img.shields.io/badge/module-ESM-f7df1e.svg)](#)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 
-A **Path of Exile 2 item as a player has it**: its base, rarity, quality, mods
-and sockets with the augments in them (runes, soul cores, idols). And which
-augment goes in which item, by the game's data, not by a hand list.
+A **Path of Exile 2 item as a player has it**: its base, rarity, quality, mods,
+sockets with the augments in them (runes, soul cores, idols) and jewel sockets
+with the jewels in them (Tabula Rasa's six). And which augment or jewel goes in
+which item, by the game's data, not by a hand list.
 Framework-agnostic, no dependencies, no DOM.
 
 **Code only.** This package contains no game data. The bases come from
@@ -80,6 +81,8 @@ interface ItemInstance {
   implicits?: { id: string; values: number[] }[]; // the base's implicits as rolled, by mod-extractor's key
   explicits?: { id: string; values: number[] }[]; // mod-extractor's keys and one value per roll
   sockets: (string | null)[];   // each empty or an augment's name, a key of rune-extractor's data
+  jewels?: (ItemInstance | null)[]; // jewel sockets, each empty or holding a jewel, itself an item
+  socketsDestroyedBy?: string;  // the augment that destroyed its sockets to make jewel sockets (Cadigan's Epiphany)
 }
 ```
 
@@ -97,7 +100,8 @@ hidden socket), and `newItem` gives that many. How many it may have is
 `socketLimit(data, item)`:
 
 - the base's `maxSockets`, or a "Has 3 Sockets" mod's count in its place, or
-  none with "Has no Sockets";
+  none with "Has no Sockets", and none on a unique with jewel sockets of its
+  own (Tabula Rasa);
 - plus each "+1 to maximum Sockets" mod;
 - on a base that takes sockets past its limit (its `socketCap` above its
   `maxSockets`: weapons and armour), one more for an `exceptional` item and one
@@ -161,6 +165,85 @@ empty: for an item read back from a link or a store, which may name an
 augment that does not go there. `withQuality(data, item, quality)` keeps the
 quality to `qualityLimit`.
 
+## Jewel sockets
+
+Some items have jewel sockets beside their augment sockets: Tabula Rasa six,
+each Sekhema's Resolve ring one (Safrin's Resolve, Eshtera's Path and Zaida's
+Longevity in game), gloves one once Cadigan's Epiphany is in them. A jewel
+socket holds a jewel, which is itself an item: its base a jewel's (`Ruby`,
+`Time-Lost Diamond`), its rarity, its mods.
+
+```ts
+import { readFileSync } from 'node:fs';
+import { jewelProblem, newItem, newUnique, socket, socketJewel, socketLimit } from '@poe2-toolkit/item-core';
+
+const read = (path: string) => JSON.parse(readFileSync(path, 'utf8'));
+const data = { items: read('./public/items/items.json'), augments: read('./public/runes/runes.json') };
+
+// Tabula Rasa on its base: its own six jewel sockets, all empty, and no augment socket beside them.
+let tabula = newUnique(data, 'Garment', 'Tabula Rasa');
+console.log(tabula.jewels?.length); // 6
+
+const ruby = { base: 'Ruby', rarity: 'rare' as const, sockets: [] };
+tabula = socketJewel(data, tabula, 0, ruby);
+
+// A ring that takes Rubies alone.
+const ring = newUnique(data, 'Iron Ring', "Sekhema's Resolve Fire");
+console.log(jewelProblem(data, ring, 0, { ...ruby, base: 'Emerald' })); // 'only'
+
+// Cadigan's Epiphany destroys the augment sockets of gloves to make a jewel socket.
+const gloves = socket(data, newItem(data, 'Stocky Mitts', 'rare'), 0, "Cadigan's Epiphany");
+console.log(gloves.sockets, gloves.jewels, socketLimit(data, gloves)); // [] [null] 0
+```
+
+How many jewel sockets an item may have is `jewelSocketLimit(data, item)`:
+
+- its unique's own, item-extractor's `jewelSockets` on the unique's entry
+  (`item.unique`): 6 on Tabula Rasa, 1 on a Sekhema's Resolve ring;
+- plus those the augment in `socketsDestroyedBy` makes on the base, by its
+  effect's `dummy_display_stat_rune_create_jewel_socket` stat in a slot that
+  applies to it: 1 for Cadigan's Epiphany on gloves (`jewelSocketsMade(base,
+  augment)`).
+
+Corruption leaves them as they are. A unique's own jewel sockets take the place
+of its augment sockets: Tabula Rasa shows six jewel sockets and no other (the
+trade site's copies, corrupted ones too; Path of Building's `Sockets: J J J J J
+J`), so `socketLimit` is `0` for such a unique. `newUnique(data, base, unique)`
+makes a unique on a base with the sockets it may have and its jewel sockets,
+all empty, and `withJewelSockets(item,
+count)` sets how many an item has, the first kept with what they hold, as
+`withSockets` does for augment sockets.
+
+**Cadigan's Epiphany.** `socket` with an augment that makes jewel sockets
+(rune-extractor's `effectStats`) does what the game does: the item's augment
+sockets go (`sockets: []`), every one, a socket-bound augment in another socket
+too ("Destroys all Augment Sockets on the item"), the jewel sockets it makes
+come, and the augment is kept as `socketsDestroyedBy`. `socketLimit` is `0` from
+then on.
+
+`jewelProblem(data, item, index, jewel)` says why a jewel does not go in a jewel
+socket, or `null` when it does:
+
+| Problem | Why |
+|---|---|
+| `unknown` | the data has no such base (the item's or the jewel's) or unique |
+| `no-socket` | the item has no jewel socket at that index |
+| `not-jewel` | the jewel's base is not of the class `Jewel` |
+| `unique` | the jewel is a unique: a jewel socket on an item takes none |
+| `only` | the item's unique takes other jewels ("You can only Socket Ruby Jewels in this item", item-extractor's `only`); a Time-Lost Ruby is not a Ruby there |
+
+Any other jewel goes in, Time-Lost ones too: the game's data says no more, and
+Path of Building lets in every jewel that is not unique.
+
+`socketJewel(data, item, index, jewel)` puts it in, in place of what was there,
+and throws, saying why, where it does not go. `unsocketJewel(item, index)`
+empties a socket, and `withJewels(data, item, jewels)` puts the jewels of a list
+in by socket, each where `jewelProblem` lets it in, for an item read back from a
+link or a store.
+
+What a socketed jewel does to the character is not item-core's: its mods are
+the jewel's, as on the passive tree.
+
 ## What it reads of the data
 
 The bases and augments are given by name, in any shape that has the fields
@@ -171,7 +254,9 @@ them so. `CoreBase` needs `itemClass`, `classFlags`, `maxSockets` and `maxQualit
 `width`, `height` and `implicits` where they are there; a mod (`CoreMod`,
 mod-extractor's `Mod`) needs its `rolls`; `CoreAugment` needs `slotClasses`, `slotFlags`,
 `limit` (with `id` and `shared`), `socketBound` and the three
-`canSocketIn...` (rune-extractor 1.6 on).
+`canSocketIn...` (rune-extractor 1.6 on). The jewel sockets read a unique's
+`jewelSockets` (`CoreJewelSockets`, item-extractor 1.7 on; none without it), a
+jewel's `itemClass`, and an augment's `effectStats` where it is there.
 
 ## License
 

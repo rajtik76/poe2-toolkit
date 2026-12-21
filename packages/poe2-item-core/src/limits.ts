@@ -3,6 +3,7 @@
  * Exceptional base and corruption add, never more sockets than the cells it takes.
  */
 
+import { own } from './own.js';
 import type { CoreBase, CoreMod, ItemInstance } from './types.js';
 
 /** The data the limits read: the bases by name, and the mods by id for what an item's mods add (none without them). */
@@ -21,11 +22,6 @@ const MORE_SOCKETS = 'local_item_max_sockets_+';
 const QUALITY_IS = 'local_maximum_quality_is_%';
 /** "+20% to Maximum Quality". */
 const MORE_QUALITY = 'local_maximum_quality_+';
-
-/** The entry of a name, own keys only: a name such as `constructor` must not find the prototype. */
-function own<T>(record: Readonly<Record<string, T>> | undefined, name: string): T | undefined {
-  return record !== undefined && Object.hasOwn(record, name) ? record[name] : undefined;
-}
 
 /**
  * Each value of a stat on the item, from its mods: the item's implicits and explicits as rolled, and the base's
@@ -46,12 +42,17 @@ const sum = (values: readonly number[]): number => values.reduce((total, value) 
  * The most sockets the item may have: its base's `maxSockets` (a "Has N Sockets" mod's count in its place, none with
  * "Has no Sockets"), plus each "+N to maximum Sockets"; on a base that takes sockets past its limit (`socketCap` above
  * `maxSockets`: weapons and armour), one more for an Exceptional base and one more once corrupted. Never more than the
- * cells the base takes. `0` for a base the data lacks.
+ * cells the base takes. `0` for a base the data lacks, for a unique with jewel sockets of its own (Tabula Rasa: they take
+ * the place of its augment sockets), and once an augment destroyed the item's sockets (`socketsDestroyedBy`: Cadigan's
+ * Epiphany).
  */
 export function socketLimit(data: LimitData, item: ItemInstance): number {
   const base = own(data.items, item.base);
 
-  if (base === undefined || statValues(data, item, base, NO_SOCKETS).length > 0) {
+  const unique = item.unique === undefined ? undefined : own(data.items, item.unique);
+
+  // A unique's own jewel sockets take the place of its augment sockets: Tabula Rasa has none.
+  if (base === undefined || item.socketsDestroyedBy !== undefined || (unique?.jewelSockets ?? null) !== null || statValues(data, item, base, NO_SOCKETS).length > 0) {
     return 0;
   }
 
