@@ -54,7 +54,7 @@ describe('gemQuery', () => {
   });
 
   it('gives the values of a field in the order they appear', () => {
-    expect(valuesOf(entries, (gem) => gem.kind)).toEqual(['active', 'support', 'spirit']);
+    expect(valuesOf(entries, (gem) => gem.type)).toEqual(['active', 'support', 'meta']);
   });
 
   it('searches the name, the template, the key and the tags, and filters by kind and colour', () => {

@@ -120,7 +120,7 @@ the augments; the search sheet all of them.
 3. **Gems and skills.** Everything gem-extractor returns: the three maps it
    files each gem in under one key, the tooltip art, and the icons.
    - Left, the bundle, then every gem by name with its picture and key: search
-     by name, name template, key or tag, filter by kind and by colour (the
+     by name, name template, key or tag, filter by type (active, support, meta) and by colour (the
      colour chips and badges in the gem's own colour).
    - Middle, the bundle as every listed gem's picture; a picked gem as one card
      drawn with the game's tooltip art (title bar, lineage title bar, hover art

@@ -120,7 +120,7 @@ function GemBody({ source, gemKey, level, hasRequirement, artUrl, tooltips, onHi
 
   return (
     <>
-      <DetailHead badges={[gem.kind, <GemColorBadge color={gem.color} />]} title={gem.name} onHide={onHide}>
+      <DetailHead badges={[gem.type, <GemColorBadge color={gem.color} />]} title={gem.name} onHide={onHide}>
         <p className="gem-key">{gemKey}</p>
       </DetailHead>
       <StageTabs

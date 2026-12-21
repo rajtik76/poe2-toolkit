@@ -217,7 +217,7 @@ export function GemCard(props: GemCardProps) {
         </span>
         <div>
           <div className="badges">
-            <Badge>{gem.kind}</Badge>
+            <Badge>{gem.type}</Badge>
             <GemColorBadge color={gem.color} />
             {level !== undefined && <Badge>level {level}</Badge>}
             <Badge>max level {gem.maxLevel}</Badge>

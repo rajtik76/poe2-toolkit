@@ -1,4 +1,4 @@
-import type { GemColor, GemKind } from '@poe2-toolkit/gem-extractor';
+import type { GemColor, GemType } from '@poe2-toolkit/gem-extractor';
 import { Chips } from '../ui/Chips';
 import { Filters, SearchField } from '../ui/Filters';
 import { Sidebar } from '../ui/Sidebar';
@@ -10,9 +10,9 @@ import type { GemEntry } from './gemQuery';
 export interface GemSidebarProps {
   query: string;
   onQuery: (query: string) => void;
-  kinds: readonly GemKind[];
-  pickedKinds: ReadonlySet<GemKind>;
-  onToggleKind: (kind: GemKind) => void;
+  kinds: readonly GemType[];
+  pickedKinds: ReadonlySet<GemType>;
+  onToggleKind: (kind: GemType) => void;
   colors: readonly GemColor[];
   pickedColors: ReadonlySet<GemColor>;
   onToggleColor: (color: GemColor) => void;
@@ -32,7 +32,7 @@ export function GemSidebar(props: GemSidebarProps) {
     <Sidebar title={`Gems · ${props.gems.length}`} label="gem list" onHide={props.onHide}>
       <Filters>
         <SearchField label="Search name / tag / key" value={props.query} onChange={props.onQuery} />
-        <Chips label="Kind" values={props.kinds} picked={props.pickedKinds} onToggle={props.onToggleKind} />
+        <Chips label="Type" values={props.kinds} picked={props.pickedKinds} onToggle={props.onToggleKind} />
         <Chips label="Color" values={props.colors} picked={props.pickedColors} onToggle={props.onToggleColor} tint={gemColorClass} />
       </Filters>
       <button type="button" className="node-row bundle-row" aria-current={props.picked === null} onClick={() => props.onPick(null)}>
@@ -43,7 +43,7 @@ export function GemSidebar(props: GemSidebarProps) {
         items={props.gems}
         rowHeight={ROW_HEIGHT}
         renderRow={({ key, gem }) => (
-          <button type="button" className="node-row gem-row" aria-current={key === props.picked} title={gem.kind} onClick={() => props.onPick(key)}>
+          <button type="button" className="node-row gem-row" aria-current={key === props.picked} title={gem.type} onClick={() => props.onPick(key)}>
             <GemIcon gem={gem} url={props.artUrl} />
             <span className="gem-names">
               <span className="name">{gem.name}</span>

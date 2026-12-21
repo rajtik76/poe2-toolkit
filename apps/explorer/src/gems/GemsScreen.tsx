@@ -1,4 +1,4 @@
-import type { GemColor, GemKind } from '@poe2-toolkit/gem-extractor';
+import type { GemColor, GemType } from '@poe2-toolkit/gem-extractor';
 import { useMemo, useState } from 'react';
 import { gemArtUrl } from '../data/gemBundle';
 import type { GemSource } from '../data/gemBundle';
@@ -31,7 +31,7 @@ export interface GemsScreenProps {
 export function GemsScreen({ source, base, initialPick, onPick, tooltips }: GemsScreenProps) {
   const [pick, setPick] = useState(initialPick);
   const [query, setQuery] = useState('');
-  const [kinds, setKinds] = useState<ReadonlySet<GemKind>>(new Set());
+  const [kinds, setKinds] = useState<ReadonlySet<GemType>>(new Set());
   const [colors, setColors] = useState<ReadonlySet<GemColor>>(new Set());
 
   const entries = useMemo(() => gemEntries(source.gems), [source]);
@@ -79,7 +79,7 @@ export function GemsScreen({ source, base, initialPick, onPick, tooltips }: Gems
           <GemSidebar
             query={query}
             onQuery={setQuery}
-            kinds={valuesOf(entries, (entry) => entry.kind)}
+            kinds={valuesOf(entries, (entry) => entry.type)}
             pickedKinds={kinds}
             onToggleKind={(kind) => setKinds(toggled(kinds, kind))}
             colors={valuesOf(entries, (entry) => entry.color)}

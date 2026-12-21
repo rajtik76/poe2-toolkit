@@ -1,4 +1,4 @@
-import type { Gem, GemColor, GemKind, GemRequirement, GemScaling, SupportRule } from '@poe2-toolkit/gem-extractor';
+import type { Gem, GemColor, GemRequirement, GemScaling, GemType, SupportRule } from '@poe2-toolkit/gem-extractor';
 import { canSupport } from '@poe2-toolkit/gem-extractor/skill-types';
 
 /** A gem with the key the extractor files it under. */
@@ -28,14 +28,14 @@ function matches({ key, gem }: GemEntry, needle: string): boolean {
 export function findGems(
   entries: readonly GemEntry[],
   query: string,
-  kinds: ReadonlySet<GemKind>,
+  kinds: ReadonlySet<GemType>,
   colors: ReadonlySet<GemColor>,
 ): GemEntry[] {
   const needle = query.trim().toLowerCase();
 
   return entries.filter(
     (entry) =>
-      (kinds.size === 0 || kinds.has(entry.gem.kind)) &&
+      (kinds.size === 0 || kinds.has(entry.gem.type)) &&
       (colors.size === 0 || colors.has(entry.gem.color)) &&
       (needle === '' || matches(entry, needle)),
   );

@@ -13,7 +13,7 @@ const ART = { label: 'DATA.md: art', path: `${DATA}#art` };
 
 export const GEM_RECORD_NOTE: HowItWorks = {
   pkg: PKG,
-  text: "One flat record per gem: SkillGems joined through GemEffects and GrantedEffects to ActiveSkills, keyed by the last segment of the base item's id. Gems GGG marks as unreleased are left out.",
+  text: "One flat record per gem: SkillGems joined through GemEffects and GrantedEffects to ActiveSkills, keyed by the last segment of the base item's id. Gems GGG marks as unreleased are left out. type is what the game calls the gem, active, support or meta (SkillGems.GemType), the sheet's filter; kind is the same with a meta gem as spirit, its first name.",
   readme: 'data-the-gems-gemdata',
   source: 'buildGems.ts',
   also: [{ label: 'DATA.md: the join chain', path: `${DATA}#the-join-chain-from-item-to-effect` }],
