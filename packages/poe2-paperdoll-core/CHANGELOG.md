@@ -4,6 +4,12 @@ All notable changes to `@poe2-toolkit/paperdoll-core` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.2.4] - 2026-12-21
+
+### Changed
+
+- Depends on `@poe2-toolkit/item-core` 0.6: a Bejewelled base's jewel socket, jewellery quality (#84).
+
 ## [0.2.3] - 2026-12-21
 
 ### Changed

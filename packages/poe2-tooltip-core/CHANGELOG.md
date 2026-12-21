@@ -4,6 +4,12 @@ All notable changes to `@poe2-toolkit/tooltip-core` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.11.2] - 2026-12-21
+
+### Changed
+
+- Depends on `@poe2-toolkit/item-core` 0.6: `affixLimits`, a Bejewelled base's jewel socket, jewellery quality (#84).
+
 ## [0.11.1] - 2026-12-21
 
 ### Changed
