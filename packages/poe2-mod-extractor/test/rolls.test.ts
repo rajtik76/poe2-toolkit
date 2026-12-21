@@ -55,7 +55,7 @@ describe('canDesecrate', () => {
     // Its tags keep it to its items.
     expect(canDesecrate(WAND, desecrated)).toBe(false);
     // Whatever the item's domain (a waystone has none of a name); not a mod of another domain.
-    expect(canDesecrate({ modDomain: null, tags: ['ring'] }, desecrated)).toBe(true);
+    expect(canDesecrate({ tags: ['ring'] }, desecrated)).toBe(true);
     expect(canDesecrate(WAND, MODS.Mana1!)).toBe(false);
   });
 });
