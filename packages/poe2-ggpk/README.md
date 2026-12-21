@@ -266,6 +266,8 @@ one place rather than being reimplemented per extractor:
 | `iconFile(reference)` | The PNG file both decoders key a reference by: a DDS path with `.dds` swapped for `.png`, a sprite name with `.png` added. |
 | `mapConcurrent(items, concurrency, fn)` | Run `fn` over `items` with at most `concurrency` calls in flight, preserving output order. |
 | `ITEM_CLASS_FLAGS`, `itemClassFlag(index)` | The schema's `ItemClassFlags` enum (`WEAPON`, `ONE_HAND`, `MELEE`, `OFF_HAND`, `FLASK`, `ARMOUR`, `JEWELLERY`, `CURRENCY`) and the name of an index of it, `null` past it: what `ItemClasses.ItemClassFlags` and `SoulCoreStatCategories.ItemClassFlag` hold. |
+| `MOD_DOMAINS`, `modDomainName(domain)` | The names of the mod domains (`Mods.Domain`, `BaseItemTypes.ModDomain`) from the schema's `ModDomains` enum, up to 38, and the name of a number of it, `null` where it has none. From 11 up most are PoE1's names for other content: tell a domain by its number. |
+| `schemaEnum(schema, name)` | The names of one of dat-schema's enumerations by the value a column holds (`schemaEnum(schema, 'ModDomains')[28]` is `UNVEILED`), from a patch's kept schema (`<cacheDir>/<patch>/schema.json`). Throws for one the schema lacks. |
 | `gemSkills(source)`, `GEM_SKILL_COLUMNS` | A function from a `SkillGems` row to the skill as an item's "Grants Skill" line names it (`GemSkill`: the gem by gem-extractor's key, `ActiveSkills.DisplayedName`, its icon, its levels), `null` for a row without one; and the tables and columns it reads, for an extractor's own `GGPK_COLUMNS`. item-extractor reads a base's skills with it, mod-extractor a mod's. |
 
 `buildStatIndex` returns a `StatIndex`; pass it to `renderBlock` along with

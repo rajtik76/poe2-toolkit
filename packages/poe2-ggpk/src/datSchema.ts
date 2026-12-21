@@ -37,11 +37,22 @@ export interface SchemaTable {
   columns: DatColumn[];
 }
 
+/** A list of names a column of type `enumrow` holds the places of. */
+export interface SchemaEnumeration {
+  name: string;
+  validFor: number;
+  /** The value of the first name: 1 for `ModDomains`, 0 for `GemTypes`. */
+  indexing: number;
+  /** The names in order, `null` for a value without one. */
+  enumerators: (string | null)[];
+}
+
 export interface TableSchema {
   version: number;
   /** When dat-schema built this file, in seconds since 1970. */
   createdAt: number;
   tables: SchemaTable[];
+  enumerations?: SchemaEnumeration[];
 }
 
 /**
@@ -132,4 +143,22 @@ export function tableColumns(schema: TableSchema, name: string): DatColumn[] {
 
     return aliases.length > 0 ? { ...column, aliases } : column;
   });
+}
+
+/**
+ * The names of a Path of Exile 2 enumeration, by the value a column holds: `ModDomains` 28 is `UNVEILED`. A value without
+ * a name is left out. The schema is a patch's own, `<cacheDir>/<patch>/schema.json`. PoE1 and PoE2 share many of the
+ * lists, so a name may describe PoE1's rows alone.
+ *
+ * @throws If the schema has no such enumeration.
+ */
+export function schemaEnum(schema: Pick<TableSchema, 'enumerations'>, name: string): Record<number, string> {
+  const found = (schema.enumerations ?? []).filter((each) => each.name === name);
+  const enumeration = found.find((each) => each.validFor & POE2) ?? found[0];
+
+  if (!enumeration) {
+    throw new Error(`the schema has no enumeration "${name}"`);
+  }
+
+  return Object.fromEntries(enumeration.enumerators.flatMap((value, at) => (value === null ? [] : [[at + enumeration.indexing, value]])));
 }

@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { patchSchema, tableColumns } from '../../src/datSchema';
+import { patchSchema, schemaEnum, tableColumns } from '../../src/datSchema';
 import type { SchemaTable, TableSchema } from '../../src/datSchema';
 import type { DatColumn } from '../../src/datTable';
 
@@ -31,6 +31,22 @@ function stubFetch(schema: unknown, status?: number) {
 
 const LATEST = schemaOf({ name: 'Characters', validFor: POE2, columns: [column('Id', 'string')] });
 const KEPT = { ...schemaOf({ name: 'Stats', validFor: POE2, columns: [column('Id', 'string')] }), createdAt: 1_797_503_541 };
+
+describe('schemaEnum', () => {
+  it("names the values of Path of Exile 2's enumeration, from its first value, those without a name left out", () => {
+    const enumerations = [
+      { name: 'ModDomains', validFor: POE1, indexing: 1, enumerators: ['OLD'] },
+      { name: 'ModDomains', validFor: POE2, indexing: 1, enumerators: ['ITEM', null, 'MONSTER'] },
+      { name: 'GemTypes', validFor: POE1, indexing: 0, enumerators: ['ACTIVE', 'SUPPORT'] },
+    ];
+
+    expect(schemaEnum({ enumerations }, 'ModDomains')).toEqual({ 1: 'ITEM', 3: 'MONSTER' });
+    // One PoE1 alone has is read too, as a table is.
+    expect(schemaEnum({ enumerations }, 'GemTypes')).toEqual({ 0: 'ACTIVE', 1: 'SUPPORT' });
+    expect(() => schemaEnum({ enumerations }, 'Gone')).toThrow('the schema has no enumeration "Gone"');
+    expect(() => schemaEnum({}, 'ModDomains')).toThrow('the schema has no enumeration "ModDomains"');
+  });
+});
 
 describe('patchSchema', () => {
   let dir: string;

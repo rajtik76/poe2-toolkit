@@ -4,6 +4,15 @@ All notable changes to `@poe2-toolkit/ggpk` are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `schemaEnum(schema, name)` (#87): the names of a dat-schema enumeration by the
+  value a column holds. The types `TableSchema` and `SchemaEnumeration`.
+- `MOD_DOMAINS` and `modDomainName(domain)` (#87): the names of the mod domains,
+  which item-extractor and mod-extractor each kept a copy of.
+
 ## [2.0.1] - 2026-12-21
 
 ### Changed

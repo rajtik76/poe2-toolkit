@@ -59,4 +59,10 @@ export type { GemSkill } from './gemSkills.js';
 export { ITEM_CLASS_FLAGS, itemClassFlag } from './itemClassFlags.js';
 export type { ItemClassFlag } from './itemClassFlags.js';
 
+export { MOD_DOMAINS, modDomainName } from './modDomains.js';
+export type { ModDomainName } from './modDomains.js';
+
+export { schemaEnum } from './datSchema.js';
+export type { SchemaEnumeration, TableSchema } from './datSchema.js';
+
 export { mapConcurrent } from './mapConcurrent.js';
