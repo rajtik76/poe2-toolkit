@@ -246,11 +246,12 @@ describe('paper doll sheet', () => {
     act(() => window.dispatchEvent(new KeyboardEvent('keyup', { key: 'Alt' })));
     enter(onDoll(host, 'Lesser Ward Rune'));
     expect(host.querySelector('.poe2-paperdoll-tooltip')!.textContent).toContain('Lesser Ward Rune');
-    // A jewel in Tabula Rasa: its tooltip beside the unique's, as the game shows both.
+    // A jewel in Tabula Rasa: its tooltip alone, as an augment's, not the unique's beside it.
     enter(onDoll(host, 'Ruby'));
-    const pair = [...host.querySelectorAll('.poe2-paperdoll-tooltip-pair > *')].map((tooltip) => tooltip.textContent);
+    const shown = host.querySelector('.poe2-paperdoll-tooltip')!.textContent;
 
-    expect(pair).toEqual([expect.stringContaining('Tabula Rasa'), expect.stringContaining('Place into an allocated Jewel Socket')]);
+    expect(shown).toContain('Place into an allocated Jewel Socket');
+    expect(shown).not.toContain('Tabula Rasa');
   });
 
   it('shows no tooltip before the tooltip data loads, and the panel without one', async () => {

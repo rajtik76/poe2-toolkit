@@ -274,8 +274,8 @@ the augments; the search sheet all of them.
      sockets (`jewelSockets`: the example's Tabula Rasa with a Ruby, an
      Emerald, a Sapphire and a Diamond in its six, made by `newUnique` from the
      sheet's own definition of it, as an app supplies one, since the game's
-     data has no unique's base or sockets; a jewel's tooltip on it, beside
-     Tabula Rasa's, as the game shows both; its gloves with the jewel socket
+     data has no unique's base or sockets; a jewel's tooltip on it, alone,
+     as an augment's; its gloves with the jewel socket
      Cadigan's Epiphany made), the other weapon sets'
      items in the small slots, the charm slots past the belt's roll locked; the
      panel's tabs pick the weapon set. A two-handed weapon's ghost, dimmed, in
