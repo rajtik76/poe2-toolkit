@@ -4,7 +4,7 @@ All notable changes to `@poe2-toolkit/item-core` are documented here. Format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions
 follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.5.0] - 2026-12-21
 
 ### Added
 
@@ -12,6 +12,10 @@ follow [Semantic Versioning](https://semver.org/).
   explicit's domain by the number where the base and the mod have it
   (mod-extractor's `goesOn`), so a waystone's mods (domain 6, unnamed) go on a
   waystone.
+
+### Changed
+
+- Depends on `@poe2-toolkit/mod-extractor` 1.10: `goesOn` matches the domain by its number.
 
 ## [0.4.0] - 2026-12-21
 

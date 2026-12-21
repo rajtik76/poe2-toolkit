@@ -4,6 +4,12 @@ All notable changes to `@poe2-toolkit/paperdoll-react` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.2.3] - 2026-12-21
+
+### Changed
+
+- Depends on `@poe2-toolkit/paperdoll-core` 0.2.3 and `@poe2-toolkit/tooltip-core` 0.11.1.
+
 ## [0.2.2] - 2026-12-21
 
 ### Changed

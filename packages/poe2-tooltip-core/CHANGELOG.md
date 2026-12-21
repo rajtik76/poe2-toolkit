@@ -4,6 +4,12 @@ All notable changes to `@poe2-toolkit/tooltip-core` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.11.1] - 2026-12-21
+
+### Changed
+
+- Depends on `@poe2-toolkit/item-core` 0.5 and `@poe2-toolkit/mod-extractor` 1.10: a mod's domain matched by its number (`domainId`, `modDomainId`, #83).
+
 ## [0.11.0] - 2026-12-21
 
 ### Added
