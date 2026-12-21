@@ -3,7 +3,7 @@ import { affixLimits, assembleItem, checkUniqueDefinitions, itemBase, ItemPartsE
 import type { ItemInstance, ItemParts, ItemProblem, UniqueDefinition } from '@poe2-toolkit/item-core';
 import type { Item, ItemBaseVariant } from '@poe2-toolkit/item-extractor';
 import type { Mod } from '@poe2-toolkit/mod-extractor';
-import { addableMods, canRoll, essenceSources, gameTier, isDesecrated, sourceFits } from '@poe2-toolkit/mod-extractor/rolls';
+import { addableMods, canRoll, essenceSources, fitsItemLevel, gameTier, isDesecrated, sourceFits } from '@poe2-toolkit/mod-extractor/rolls';
 import type { ModSource } from '@poe2-toolkit/mod-extractor/rolls';
 import type { RuneData } from '@poe2-toolkit/rune-extractor';
 import { instanceData, itemInstanceInput } from '@poe2-toolkit/tooltip-core';
@@ -303,8 +303,8 @@ export function modOptions(
     .map((id) => {
       const mod = source.mods[id]!;
       const tier = gameTier(base, source.ladders, id, source.bones);
-      // A mod that does not roll here goes on by desecration or by a source: named after its lines.
-      const by = canRoll(base, mod)
+      // A mod that does not roll here, or not at this item level, goes on by desecration or by a source: named after its lines.
+      const by = canRoll(base, mod) && fitsItemLevel(base, id, mod, pick.itemLevel)
         ? undefined
         : isDesecrated(mod)
           ? 'desecrated'
