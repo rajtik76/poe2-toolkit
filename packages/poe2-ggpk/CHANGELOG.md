@@ -4,6 +4,16 @@ All notable changes to `@poe2-toolkit/ggpk` are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `gemSkills(source)` and `GEM_SKILL_COLUMNS` (#79): a `SkillGems` row to the
+  skill an item's "Grants Skill" line names (`GemSkill`: the gem by
+  gem-extractor's key, `ActiveSkills.DisplayedName`, the icon, the levels), and
+  the tables and columns that reads. Shared by item-extractor (a base's skills)
+  and mod-extractor (a mod's, `ModGrantedSkills`).
+
 ## [1.14.0] - 2026-12-20
 
 ### Added

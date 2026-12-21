@@ -53,6 +53,9 @@ export type { SpriteSource } from './decodeSpriteIcons.js';
 
 export { iconFile } from './iconFile/index.js';
 
+export { GEM_SKILL_COLUMNS, gemSkills } from './gemSkills.js';
+export type { GemSkill } from './gemSkills.js';
+
 export { ITEM_CLASS_FLAGS, itemClassFlag } from './itemClassFlags.js';
 export type { ItemClassFlag } from './itemClassFlags.js';
 
