@@ -255,10 +255,17 @@ export interface ModOption {
 /**
  * The prefixes or suffixes that can still go on the item, by mod-extractor's `addableMods` (the game's rules), each
  * labelled with its tier (`gameTier`) and its lines, by group and best tier first. The item's tags are item-core's
- * `itemTags`: its row's, and once the augments load, those the augments picked for its sockets give it (a warping
+ * `itemTags`: its row's, and once the augments load, those the augments in the item made (`instance`) give it (a warping
  * rune's `soul`).
  */
-export function modOptions(source: ItemSource, item: Item, pick: ItemsPick, type: 'Prefix' | 'Suffix', runes: RuneData | null = null): ModOption[] {
+export function modOptions(
+  source: ItemSource,
+  item: Item,
+  pick: ItemsPick,
+  type: 'Prefix' | 'Suffix',
+  runes: RuneData | null = null,
+  instance: ItemInstance | null = null,
+): ModOption[] {
   if (pick.rarity === 'normal') {
     return [];
   }
@@ -266,8 +273,9 @@ export function modOptions(source: ItemSource, item: Item, pick: ItemsPick, type
   const ids = knownMods(source, pick.mods).map(({ id }) => id);
   // The row of the base's name picked, with the tags the mods roll on.
   const row = shownBase(source, item, pick);
-  // The row read (none for a row the data lacks: the base shown), and the augments picked for its sockets.
-  const read: ItemInstance = { base: pick.item!, ...(row !== item && { baseVariant: pick.baseVariant! }), rarity: pick.rarity, sockets: pick.sockets };
+  // The row read (none for a row the data lacks: the base shown), and the augments in the item made: not one its socket
+  // does not let in, nor one Cadigan's Epiphany destroyed.
+  const read: ItemInstance = { base: pick.item!, ...(row !== item && { baseVariant: pick.baseVariant! }), rarity: pick.rarity, sockets: instance?.sockets ?? [] };
   const base = { ...row, tags: itemTags({ items: source.items, augments: runes ?? {} }, read) };
 
   const sources = modSources(source);

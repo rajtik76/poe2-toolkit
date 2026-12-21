@@ -54,7 +54,7 @@ export function ItemCrafter({ source, item, pick, instance, runes, onChange, onR
   const [level, setLevel] = useState<number | null>(null);
   const mods = knownMods(source, pick.mods);
   const add = (id: string) => onChange({ ...pick, mods: [...pick.mods, topMod(id, source.mods[id]!)] });
-  const offered = TYPES.map((type) => modOptions(source, item, pick, type, runes));
+  const offered = TYPES.map((type) => modOptions(source, item, pick, type, runes, instance));
   // Every slot taken: the roll button rolls the item again, from no mods.
   const full = mods.length > 0 && offered.every((options) => options.length === 0);
   const commitLevel = () => {

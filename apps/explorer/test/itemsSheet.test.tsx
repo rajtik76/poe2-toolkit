@@ -354,11 +354,17 @@ describe('making an item', () => {
     const warped = { ...data, mods };
     const desert = runesJson()['Desert Rune']!;
     const runes = { Warping: { ...desert, slotClasses: { Weapon: ['Wand'] }, slotFlags: { Weapon: null }, itemTags: [{ slot: 'Weapon', tags: ['destruction'] }] } };
-    const ids = (pick: ItemsPick, augments: typeof runes | null) => modOptions(warped, wand, pick, 'Suffix', augments).map(({ id, label }) => [id, label]);
+    const made = { base: 'Withered Wand', rarity: 'rare' as const, sockets: ['Warping'] };
+    const ids = (pick: ItemsPick, augments: typeof runes | null, instance: typeof made | null = null) =>
+      modOptions(warped, wand, pick, 'Suffix', augments, instance).map(({ id, label }) => [id, label]);
 
     expect(ids(pickOf({ rarity: 'rare' }), null)).toContainEqual(['Desecrated', '(9-12)% increased Cast Speed · desecrated']);
-    expect(ids(pickOf({ rarity: 'rare', sockets: ['Warping'] }), null).map(([id]) => id)).not.toContain('Destruction');
-    expect(ids(pickOf({ rarity: 'rare', sockets: ['Warping'] }), runes).map(([id]) => id)).toContain('Destruction');
+    // A bone desecrates a rare item only.
+    expect(ids(pickOf({ rarity: 'magic' }), null).map(([id]) => id)).not.toContain('Desecrated');
+    expect(ids(pickOf({ rarity: 'rare', sockets: ['Warping'] }), null, made).map(([id]) => id)).not.toContain('Destruction');
+    expect(ids(pickOf({ rarity: 'rare', sockets: ['Warping'] }), runes, made).map(([id]) => id)).toContain('Destruction');
+    // The rune picked but not in the item made gives no tag.
+    expect(ids(pickOf({ rarity: 'rare', sockets: ['Warping'] }), runes).map(([id]) => id)).not.toContain('Destruction');
     // The mod of its tag goes with the rune.
     const picked = [{ id: 'Destruction', values: [10] }];
 
