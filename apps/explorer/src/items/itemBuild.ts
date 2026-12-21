@@ -1,5 +1,5 @@
 import { pickStatDescriptions, statIndexOf } from '@poe2-toolkit/ggpk/stat-descriptions';
-import { assembleItem, checkUniqueDefinitions, itemBase, ItemPartsError, itemTags, jewelProblem, socketProblem, uniqueVariant } from '@poe2-toolkit/item-core';
+import { affixLimits, assembleItem, checkUniqueDefinitions, itemBase, ItemPartsError, itemTags, jewelProblem, socketProblem, uniqueVariant } from '@poe2-toolkit/item-core';
 import type { ItemInstance, ItemParts, ItemProblem, UniqueDefinition } from '@poe2-toolkit/item-core';
 import type { Item, ItemBaseVariant } from '@poe2-toolkit/item-extractor';
 import type { Mod } from '@poe2-toolkit/mod-extractor';
@@ -253,6 +253,17 @@ export interface ModOption {
 }
 
 /**
+ * The most prefixes and suffixes the picked base takes at the picked rarity (item-core's `affixLimits`): its rarity's,
+ * with what its implicits allow (a Dusk Amulet's 4 + 2 on a rare). None on a normal item.
+ */
+export function pickLimits(source: ItemSource, item: Item, pick: ItemsPick): { prefixes: number; suffixes: number } {
+  const row = shownBase(source, item, pick);
+  const read: ItemInstance = { base: pick.item!, ...(row !== item && { baseVariant: pick.baseVariant! }), rarity: pick.rarity, sockets: [] };
+
+  return affixLimits(source, read, pick.rarity);
+}
+
+/**
  * The prefixes or suffixes that can still go on the item, by mod-extractor's `addableMods` (the game's rules), each
  * labelled with its tier (`gameTier`) and its lines, by group and best tier first. The item's tags are item-core's
  * `itemTags`: its row's, and once the augments load, those the augments in the item made (`instance`) give it (a warping
@@ -280,7 +291,7 @@ export function modOptions(
 
   const sources = modSources(source);
 
-  return addableMods(base, source.mods, ids, { rarity: pick.rarity, itemLevel: pick.itemLevel, sources })
+  return addableMods(base, source.mods, ids, { rarity: pick.rarity, itemLevel: pick.itemLevel, limits: pickLimits(source, item, pick), sources })
     .filter((id) => source.mods[id]!.generationType === type)
     .map((id) => {
       const mod = source.mods[id]!;

@@ -208,7 +208,7 @@ the augments; the search sheet all of them.
      gear can be made magic or rare as item-extractor's `rarities` allow (a
      flask or a charm magic only), its item level set, the advanced view (Alt,
      and while Alt is held) and the most quality it takes (`maxQuality`: 20%,
-     no chip on a belt, a ring or an amulet). Its sockets, as many as the base
+     a ring's and an amulet's too; no chip on a belt). Its sockets, as many as the base
      rolls (`item-core`'s `newItem`), each take an augment from the ones
      `socketProblem` lets in (the augment's slots against the base's class and
      flags, a unique, jewellery, its limit); the tooltip shows them as
@@ -219,7 +219,8 @@ the augments; the search sheet all of them.
      "(rune)" lines of its copied text (Ctrl+C), which names no augment, are read back by tooltip-core's
      `augmentsFromLines`: every way to fill its sockets that makes them, each a chip that puts those
      augments in. On a magic or rare item, a prefix or a suffix is picked from
-     those `addableMods` offers by the game's rules (a slot left, rolling on
+     those `addableMods` offers by the game's rules (a slot left, as many as
+     `item-core`'s `affixLimits` gives: a Dusk Amulet's one prefix more, rolling on
      the base, no family taken, the item level; a mod only an essence puts on
      the base too, marked "essence", from the essences' sources,
      `essenceSources`; on a rare item, a desecrated mod its spawn weights let

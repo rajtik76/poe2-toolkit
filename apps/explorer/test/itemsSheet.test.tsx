@@ -22,6 +22,7 @@ import {
   knownMods,
   knownPicks,
   modOptions,
+  pickLimits,
   qualityOf,
   raritiesOf,
   rowLabel,
@@ -342,6 +343,34 @@ describe('making an item', () => {
     expect(itemAssembly(essences, pickOf({ rarity: 'rare', mods: [{ id: 'EssenceWand', values: [10] }] }), null)!.problems).toEqual([]);
   });
 
+  it("offers as many prefixes and suffixes as the base's implicits allow: a Dusk Amulet's one prefix more", async () => {
+    const data = await source();
+    const dusk = {
+      ...data,
+      items: { ...data.items, Dusk: { ...data.items['Withered Wand']!, implicits: ['DuskImplicit'] } },
+      mods: {
+        ...data.mods,
+        DuskImplicit: {
+          ...data.mods.CastSpeed1!,
+          generationType: 'Unique',
+          rolls: [
+            { stat: 'local_maximum_prefixes_allowed_+', min: 1, max: 1, displayMin: 1, displayMax: 1 },
+            { stat: 'local_maximum_suffixes_allowed_+', min: -1, max: -1, displayMin: -1, displayMax: -1 },
+          ],
+        },
+      },
+    };
+    const magic = pickOf({ item: 'Dusk', rarity: 'magic' });
+
+    expect(pickLimits(dusk, dusk.items.Dusk!, magic)).toEqual({ prefixes: 2, suffixes: 0 });
+    expect(pickLimits(dusk, dusk.items.Dusk!, pickOf({ item: 'Dusk', rarity: 'normal' }))).toEqual({ prefixes: 0, suffixes: 0 });
+    // A magic Dusk with a prefix takes a second, and no suffix.
+    const picked = pickOf({ item: 'Dusk', rarity: 'magic', mods: [{ id: 'Hybrid1', values: [7, 6] }] });
+
+    expect(modOptions(dusk, dusk.items.Dusk!, picked, 'Prefix').length).toBeGreaterThan(0);
+    expect(modOptions(dusk, dusk.items.Dusk!, picked, 'Suffix')).toEqual([]);
+  });
+
   it("offers a desecrated mod its tags let on, and a mod of the tag a warping rune in its sockets gives the item", async () => {
     const data = await source();
     const wand = data.items['Withered Wand']!;
@@ -409,13 +438,14 @@ describe('making an item', () => {
   it('writes the calls for the pick: the extractors, the options with their tiers, and the tooltip', () => {
     const rare = itemCode({ ...pickOf({ rarity: 'rare', mods: [{ id: 'Hybrid1', values: [7, 6] }], advanced: true, quality: 20 }), item: 'Withered Wand' }, '1.0.0.3.3');
 
-    expect(rare).toContain("addableMods(item, mods, [\"Hybrid1\"], { rarity: 'rare', itemLevel: 82, sources: essenceSources(mods) })");
+    expect(rare).toContain("const limits = affixLimits({ items, mods }, { base: \"Withered Wand\", rarity: 'rare', sockets: [] }, 'rare');");
+    expect(rare).toContain("addableMods(item, mods, [\"Hybrid1\"], { rarity: 'rare', itemLevel: 82, limits, sources: essenceSources(mods) })");
     expect(rare).toContain("rarity: 'rare', explicits: [{ id: \"Hybrid1\", values: [7, 6] }], advanced: true, quality: 20 }");
     expect(itemCode({ ...pickOf({}), item: 'Withered Wand' }, '1.0.0.3.3')).toContain(`modLadders: ladders, itemLevel: ${DEFAULT_ITEM_LEVEL} },`);
     // Cadigan's Epiphany, then a jewel in the socket it made.
     const gloves = itemCode({ ...pickOf({ rarity: 'rare', sockets: ["Cadigan's Epiphany"], jewels: [null, 'Ruby'] }), item: 'Stocky Mitts' }, '1.0.0.3.3');
 
-    expect(gloves).toContain("import { assembleItem, socketedAugments } from '@poe2-toolkit/item-core';");
+    expect(gloves).toContain("import { affixLimits, assembleItem, socketedAugments } from '@poe2-toolkit/item-core';");
     expect(gloves).toContain(`sockets: ["Cadigan's Epiphany"], jewels: [null, { base: "Ruby", rarity: 'rare' }] });`);
     expect(itemCode({ ...pickOf({ sockets: ['Desert Rune'] }), item: 'Crest Shield' }, '1.0.0.3.3')).not.toContain('jewels:');
   });

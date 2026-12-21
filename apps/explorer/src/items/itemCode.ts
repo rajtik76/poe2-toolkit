@@ -12,7 +12,7 @@ function socketsCode(pick: ItemsPick & { item: string }, name: string) {
   const held = pick.sockets.flatMap((rune, at) => (rune === null ? [] : [[at, rune] as const]));
 
   if (held.length === 0) {
-    return { imports: '', columns: '', extract: '', make: '', input: '', descriptions: 'descriptions' };
+    return { imports: '', core: [], columns: '', extract: '', make: '', input: '', descriptions: 'descriptions' };
   }
 
   const jewels = pick.jewels.map((jewel) => (jewel === null ? 'null' : `{ base: ${JSON.stringify(jewel)}, rarity: 'rare' }`));
@@ -27,7 +27,8 @@ function socketsCode(pick: ItemsPick & { item: string }, name: string) {
   ];
 
   return {
-    imports: "\nimport { extractRunes, GGPK_COLUMNS as RUNE_COLUMNS } from '@poe2-toolkit/rune-extractor';\nimport { assembleItem, socketedAugments } from '@poe2-toolkit/item-core';",
+    imports: "\nimport { extractRunes, GGPK_COLUMNS as RUNE_COLUMNS } from '@poe2-toolkit/rune-extractor';",
+    core: ['assembleItem', 'socketedAugments'],
     columns: ', ...RUNE_COLUMNS',
     extract: '\nconst { data: runes, descriptions: runeDescriptions } = await extractRunes(source);',
     make: [
@@ -59,13 +60,16 @@ export function itemCode(pick: ItemsPick & { item: string }, patch: string): str
   // The row of the base's name picked, read as the base (item-core's itemBase), else the base itself.
   const row =
     pick.baseVariant === null
-      ? { imports: '', item: `items[${name}]!` }
-      : { imports: "\nimport { itemBase } from '@poe2-toolkit/item-core';", item: `itemBase({ items }, { base: ${name}, baseVariant: ${JSON.stringify(pick.baseVariant)} })!` };
+      ? { core: [], item: `items[${name}]!`, read: `base: ${name}` }
+      : { core: ['itemBase'], item: `itemBase({ items }, { base: ${name}, baseVariant: ${JSON.stringify(pick.baseVariant)} })!`, read: `base: ${name}, baseVariant: ${JSON.stringify(pick.baseVariant)}` };
+  const core = ['affixLimits', ...row.core, ...sockets.core].sort();
+  const rarity = pick.rarity === 'normal' ? 'rare' : pick.rarity;
 
   return `import { createCdnSource, exportTables } from '@poe2-toolkit/ggpk';
 import { extractItems, GGPK_COLUMNS as ITEM_COLUMNS } from '@poe2-toolkit/item-extractor';
 import { extractMods, GGPK_COLUMNS as MOD_COLUMNS } from '@poe2-toolkit/mod-extractor';
-import { addableMods, essenceSources, gameTier, spawnWeight } from '@poe2-toolkit/mod-extractor/rolls';${row.imports}${sockets.imports}
+import { addableMods, essenceSources, gameTier, spawnWeight } from '@poe2-toolkit/mod-extractor/rolls';
+import { ${core.join(', ')} } from '@poe2-toolkit/item-core';${sockets.imports}
 import { extractTooltips, GGPK_COLUMNS as TOOLTIP_COLUMNS } from '@poe2-toolkit/tooltip-extractor';
 import { ${sockets.imports === '' ? '' : 'augmentsFromLines, '}buildTooltip } from '@poe2-toolkit/tooltip-core';
 
@@ -82,8 +86,10 @@ const showIfEmpty = item.showIfEmpty; // whether the unique stash tab shows its 
 const internalName = item.internalName; // a unique's name in the game's data, which stays when the game renames it; null on a base
 
 // The mods that can still go on it, by the game's rules, each with its tier and the weight it rolls with
+// limits: the prefixes and suffixes its rarity takes, with what its implicits allow (a Dusk Amulet's 4 + 2)
 // sources: the ways mods go on items their spawn weights keep them off; an essence's here, an app adds its own
-const options = addableMods(item, mods, [${pick.mods.map(({ id }) => JSON.stringify(id)).join(', ')}], { rarity: '${pick.rarity === 'normal' ? 'rare' : pick.rarity}', itemLevel: ${pick.itemLevel}, sources: essenceSources(mods) });
+const limits = affixLimits({ items, mods }, { ${row.read}, rarity: '${rarity}', sockets: [] }, '${rarity}');
+const options = addableMods(item, mods, [${pick.mods.map(({ id }) => JSON.stringify(id)).join(', ')}], { rarity: '${rarity}', itemLevel: ${pick.itemLevel}, limits, sources: essenceSources(mods) });
 const offered = options.map((id) => ({ id, tier: gameTier(item, ladders, id), weight: spawnWeight(item, mods[id]!) }));
 ${sockets.make}
 // Core: the tooltip as data; advanced: pin.frozen in a component switches to the Alt view while Alt is held

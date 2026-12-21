@@ -1,4 +1,4 @@
-import { newItem, newUnique, withAugments, withJewels } from '@poe2-toolkit/item-core';
+import { affixLimits, newItem, newUnique, withAugments, withJewels } from '@poe2-toolkit/item-core';
 import type { ItemInstance, ItemMod, UniqueDefinition } from '@poe2-toolkit/item-core';
 import { rollMods } from '@poe2-toolkit/mod-extractor/rolls';
 import type { Equipment } from '@poe2-toolkit/paperdoll-core';
@@ -108,7 +108,8 @@ function baseItem(source: ItemSource, data: Parameters<typeof newItem>[0], base:
   }
 
   const rarity = raritiesOf(source.items[base]!).at(-1)!;
-  const explicits = rollMods(source.items[base]!, source.mods, [], { rarity, itemLevel: DEFAULT_ITEM_LEVEL }, random);
+  const limits = affixLimits({ items: source.items, mods: source.mods }, { base, rarity, sockets: [] }, rarity);
+  const explicits = rollMods(source.items[base]!, source.mods, [], { rarity, itemLevel: DEFAULT_ITEM_LEVEL, limits }, random);
   const made = newItem(data, base, rarity);
 
   return explicits.length > 0 ? { ...made, explicits } : made;
