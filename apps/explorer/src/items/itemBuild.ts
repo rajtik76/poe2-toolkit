@@ -230,11 +230,17 @@ export function fittingMods(source: ItemSource, pick: ItemsPick): PickedMod[] {
       assembleItem(data, { base: pick.item!, rarity: pick.rarity, itemLevel: pick.itemLevel, explicits });
 
       return true;
-    } catch {
-      return false;
+    } catch (error) {
+      // Anything else is no problem of the mods: a bug, thrown as it is.
+      if (!(error instanceof ItemPartsError)) {
+        throw error;
+      }
+
+      // Only the last mod's own problems: the item's others (its item level, its rarity) keep no mod out.
+      return !error.problems.some((problem) => problem.part === 'explicit' && problem.index === explicits.length - 1);
     }
   };
 
-  // Each in turn: a mod is kept where the item with it and those kept before it is one the game can have.
+  // Each in turn: a mod is kept where it goes on the item after those kept before it.
   return pick.mods.reduce<PickedMod[]>((kept, mod) => (fits([...kept, mod]) ? [...kept, mod] : kept), []);
 }

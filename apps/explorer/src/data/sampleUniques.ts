@@ -7,8 +7,9 @@ import type { UniqueDefinition } from '@poe2-toolkit/item-core';
  * does.
  */
 export const SAMPLE_UNIQUES: readonly UniqueDefinition[] = [
-  // body.lua: "Sockets: J J J J J J" (poe2db: "Has 6 Jewel Sockets (Hidden)").
-  { unique: 'Tabula Rasa', base: 'Garment', jewelSockets: 6, explicits: [] },
+  // body.lua: "Sockets: J J J J J J" (poe2db: "Has 6 Jewel Sockets (Hidden)"); its own mod takes its base's energy
+  // shield and requirements away (the game's tooltip shows neither).
+  { unique: 'Tabula Rasa', base: 'Garment', jewelSockets: 6, explicits: [{ id: 'RemoveStatsFromTabulaRasa' }] },
   // ring.lua: "Sockets: J", its current variant.
   {
     unique: "Safrin's Resolve",

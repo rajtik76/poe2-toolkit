@@ -2,7 +2,7 @@
 /** A bug in putting an item together is no problem of the pick: it is thrown, not shown as one. */
 
 import { describe, expect, it, vi } from 'vitest';
-import { itemAssembly } from '../src/items/itemBuild';
+import { fittingMods, itemAssembly } from '../src/items/itemBuild';
 import { NO_ITEM } from '../src/items/urlState';
 import { itemSheetFiles } from './itemFixture';
 
@@ -25,5 +25,6 @@ describe('itemAssembly', () => {
     } as unknown as Parameters<typeof itemAssembly>[0];
 
     expect(() => itemAssembly(source, { ...NO_ITEM, item: 'Withered Wand' })).toThrow('a bug');
+    expect(() => fittingMods(source, { ...NO_ITEM, item: 'Withered Wand', rarity: 'rare', mods: [{ id: 'IncreasedMana1', values: [11] }] })).toThrow('a bug');
   });
 });

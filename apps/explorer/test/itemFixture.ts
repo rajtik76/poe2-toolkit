@@ -281,6 +281,8 @@ export function jewelSheetFiles(): Record<string, unknown> {
     // Grand Spectrum's mods, one per jewel.
     '/d/mods/mods.json': {
       ...(files['/d/mods/mods.json'] as ModData),
+      // Tabula Rasa's own: no energy shield, no requirement.
+      RemoveStatsFromTabulaRasa: mod('local_unique_tabula_rasa_no_requirement_or_energy_shield', 1, 1, ''),
       UniqueMaximumLifePerStackableJewel1: mod('maximum_life_+%_per_stackable_unique_jewel', 2, 2, '2% increased maximum Life per Grand Spectrum'),
       UniqueMaximumSpiritPerStackableJewel1: mod('spirit_+%_per_stackable_unique_jewel', 2, 2, '2% increased Spirit per Grand Spectrum'),
       UniqueAllResistancePerStackableJewel1: mod('elemental_resistance_%_per_stackable_unique_jewel', 6, 6, '+6% to all Elemental Resistances per Grand Spectrum'),

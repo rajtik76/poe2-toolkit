@@ -94,6 +94,7 @@ describe('items sheet URL state', () => {
     expect(readItemsPick('?item=Crest%20Shield&socket=&socket=Desert%20Rune').sockets).toEqual([null, 'Desert Rune']);
     expect(readItemsPick('?item=Stocky%20Mitts&jewel=&jewel=Ruby').jewels).toEqual([null, 'Ruby']);
     expect(readItemsPick('?item=A&rarity=odd&mod=IncreasedMana1:11&ilvl=0&quality=x')).toEqual({ ...NO_ITEM, item: 'A' });
+    expect(readItemsPick('?item=A&ilvl=150').itemLevel).toBe(DEFAULT_ITEM_LEVEL);
     expect(readItemsPick('?item=A&rarity=magic&mod=NoValues&mod=:4&mod=Bad:x&mod=Ok:3')).toMatchObject({ rarity: 'magic', mods: [{ id: 'Ok', values: [3] }] });
   });
 
@@ -352,6 +353,8 @@ describe('making an item', () => {
     // A lower item level drops a mod above it; normal keeps none.
     expect(fittingMods(data, pickOf({ rarity: 'rare', mods, itemLevel: 5 })).map(({ id }) => id)).toEqual(['Rarity1', 'CastSpeed1']);
     expect(fittingMods(data, pickOf({ mods }))).toEqual([]);
+    // A problem of the item that is no mod's (an item level past the game's): no mod taken out for it.
+    expect(fittingMods(data, pickOf({ rarity: 'rare', mods, itemLevel: 150 }))).toEqual(mods);
   });
 
   it('writes the calls for the pick: the extractors, the options with their tiers, and the tooltip', () => {

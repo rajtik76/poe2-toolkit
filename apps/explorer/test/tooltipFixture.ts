@@ -71,6 +71,7 @@ export function tooltipsJson(): TooltipData {
       ItemDisplayStackSize: 'Stack Size',
       JewelItemLimit: 'Limited to',
       ItemDescriptionSoulCore: 'Place into an empty [Augment] Socket in a Weapon or Armour.',
+      ItemDescriptionPassiveJewel: 'Place into an allocated Jewel Socket on the Passive Skill Tree.',
       SoulCoreCannotBeRemoved: '[SocketBound|Socket-bound]',
       ItemDisplayShamanOnly: '[ShamanOnlyMods|Bonded]:',
       SupportGemUtilityPopupTitle: 'Supportable Skills',

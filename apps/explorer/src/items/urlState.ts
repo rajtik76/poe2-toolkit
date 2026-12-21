@@ -26,6 +26,9 @@ export interface ItemsPick {
   picks: Record<string, string>;
 }
 
+/** The highest item level the game gives: a link's above it is not read. */
+const MAX_ITEM_LEVEL = 100;
+
 /** The item level an item opens at: one every mod of the game's data rolls at. */
 export const DEFAULT_ITEM_LEVEL = 82;
 
@@ -75,7 +78,7 @@ export function readItemsPick(search: string): ItemsPick {
     item: params.get(ITEM_PARAM) || null,
     rarity: shownRarity,
     mods: shownRarity === 'normal' ? [] : params.getAll(MOD_PARAM).flatMap((value) => readMod(value) ?? []),
-    itemLevel: level !== null && WHOLE.test(level) ? Number(level) : DEFAULT_ITEM_LEVEL,
+    itemLevel: level !== null && WHOLE.test(level) && Number(level) <= MAX_ITEM_LEVEL ? Number(level) : DEFAULT_ITEM_LEVEL,
     advanced: params.get(ALT_PARAM) === '1',
     quality: quality !== null && WHOLE.test(quality) ? Number(quality) : 0,
     sockets: params.getAll(SOCKET_PARAM).map((name) => name || null),

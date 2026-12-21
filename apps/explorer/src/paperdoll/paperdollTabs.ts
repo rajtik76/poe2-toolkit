@@ -18,7 +18,7 @@ export const PAPERDOLL_REACT_STAGE = {
     width: "the panel's width on the page; every box scales alike",
     onWeaponSet: '(set) => build the scene again with it',
     onSelect: '(target) => the item or the socketed augment clicked',
-    tooltips: '{ data: tooltips.json, artUrl, tooltip(target) }: itemInstanceInput or an augment socketed in the item, through buildTooltip',
+    tooltips: '{ data: tooltips.json, artUrl, tooltip(target) }: itemInstanceInput (an item, a jewel in its jewel socket beside it) or an augment socketed in the item, through buildTooltip',
   },
   css: {
     '.poe2-paperdoll': 'the panel; -item, -socket, -tab, -other, -tooltip its parts',

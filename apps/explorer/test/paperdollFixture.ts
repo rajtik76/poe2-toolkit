@@ -104,6 +104,8 @@ export function paperdollSheetFiles(): Record<string, unknown> {
     // its own value.
     '/d/mods/mods.json': {
       ...(files['/d/mods/mods.json'] as Record<string, unknown>),
+      // Tabula Rasa's own: no energy shield, no requirement.
+      RemoveStatsFromTabulaRasa: { ...(files['/d/mods/mods.json'] as Record<string, object>)['BeltImplicitCharmSlots3'], generationType: 'Unique', rolls: [{ stat: 'local_unique_tabula_rasa_no_requirement_or_energy_shield', min: 1, max: 1 }] },
       BeltStunThreshold: {
         ...(files['/d/mods/mods.json'] as Record<string, object>)['BeltImplicitIncreasedStunThreshold1'],
         name: 'Steady',

@@ -75,9 +75,9 @@ export function PaperdollScreen({ source, items, runes, tooltips, base, initialP
           return null;
         }
 
-        if (target.kind === 'item') {
-          // The scene's items are all of the data's bases.
-          return buildTooltip({ ...itemInstanceInput(data, target.item.item)!, advanced: alt }, tooltips.data);
+        if (target.kind !== 'augment') {
+          // The scene's items and the jewels in them are all of the data's bases; a jewel's shows beside its item's.
+          return buildTooltip({ ...itemInstanceInput(data, target.kind === 'item' ? target.item.item : target.socket.jewel!)!, advanced: alt }, tooltips.data);
         }
 
         const name = target.socket.augment!;
