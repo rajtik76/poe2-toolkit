@@ -264,9 +264,35 @@ monster, league and leftover content. Domain 1 also holds 6 533 rows of type 3
 and 108 of type 5.
 
 The extractor maps these through two name tables copied from dat-schema
-(`MOD_DOMAINS`, `MOD_GENERATION_TYPES` in `src/buildMods.ts`). A number with no
+(`MOD_DOMAINS` of `@poe2-toolkit/ggpk`, `MOD_GENERATION_TYPES` in
+`src/buildMods.ts`), which a test holds to the schema. A number with no
 name (a gap in the list, or past its end) is output as the digit string
 (`"6"`, `"40"`).
+
+**Most names are PoE1's.** dat-schema keeps one list for both games, and PoE2's
+rows do not follow it. Join and compare by the number (`domainId`). On 1.0.0.5.3:
+
+| `Domain` | Name | PoE2's rows | Fits |
+|---|---|---|---|
+| 1 to 5 | `Item`, `Flask`, `Monster`, `Chest`, `Area` | as named | yes |
+| 6 | none | waystones, `Map*` | |
+| 8 | none | relics, `Sanctum*` | |
+| 11 | `Atlas` | jewels, `AccuracyAndCritsJewel` | no |
+| 21 | `Affliction Jewel` | `SynthesisMap*` | no |
+| 24 | `Heist Trinket` | Heist equipment, `HeistAgilityExperienceGain1_` | no |
+| 25 | `Watchstone` | `HeistTrinket*` | no |
+| 28 | `Unveiled` | the desecrated mods, `AbyssMod*` | in part: revealed at the Well of Souls |
+| 31 | `Memory Line` | `ExpeditionRelic*` | no |
+| 34 | `Tincture` | `MemoryLine*` | no |
+| 36 | `Necropolis Monster` | tablets, `Tower*` | no |
+| 37 | `Idol` | `Ultimatum*` | no |
+| 38 | `Graft` | `VaultKeyReliquarySet*` | no |
+
+The schema has since named 39 to 44 and the generation types 33 and 37. They are
+PoE1's names too, so they stay numbers here: 39 (`DEEPWATER_CHART`) holds the
+Incursion arms and legs, 40 (`DEEPWATER_BORDER`) `Assassin*`, 41 (`MERCENARY`) is
+the domain of bases no mod rolls on, and generation type 33
+(`AZMERI_EMPOWERED_MONSTER`) holds `InstilledMapDelirium*`.
 
 ## Groups, families and tiers
 

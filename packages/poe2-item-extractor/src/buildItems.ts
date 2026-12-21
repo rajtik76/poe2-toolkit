@@ -4,7 +4,7 @@
  * (e.g. `Body Armour`) instead of a base type. Icons stay raw DDS paths (decoded by {@link buildItemIcons}).
  */
 
-import { itemClassFlag, mapConcurrent } from '@poe2-toolkit/ggpk';
+import { itemClassFlag, mapConcurrent, modDomainName } from '@poe2-toolkit/ggpk';
 import type { GgpkSource, ItemClassFlag } from '@poe2-toolkit/ggpk';
 
 import { buildFlasks } from './buildFlasks.js';
@@ -312,19 +312,6 @@ function isTwoHandedUnique(category: string | null, aoFile: string | undefined):
   return TWO_HANDED_CATEGORIES.has(category) ||
     (MIXED_HANDEDNESS_CATEGORIES.has(category) && aoFile != null &&
       aoFile.toLowerCase().includes(`/twohand${category.toLowerCase()}s/`));
-}
-
-/** `ModDomains` in schema order (1-based). Must stay in step with `mod-extractor`'s `MOD_DOMAINS`. */
-const MOD_DOMAINS = [
-  'Item', 'Flask', 'Monster', 'Chest', 'Area', null, 'Sanctum Relic', null, 'Crafted', 'Base Jewel',
-  'Atlas', 'Leaguestone', 'Abyss Jewel', 'Map Device', 'Dummy', 'Delve', 'Delve Area', 'Synthesis A',
-  'Synthesis Globals', 'Synthesis Bonus', 'Affliction Jewel', 'Heist Area', 'Heist NPC', 'Heist Trinket',
-  'Watchstone', 'Veiled', 'Expedition Relic', 'Unveiled', 'Eldritch Altar', 'Sentinel', 'Memory Line',
-  'Sanctum Special', 'Crucible Map', 'Tincture', 'Animal Charm', 'Necropolis Monster', 'Idol', 'Graft',
-] as const;
-
-function modDomainName(domain: number | null | undefined): string | null {
-  return domain != null ? MOD_DOMAINS[domain - 1] ?? null : null;
 }
 
 /** A text with the game's keyword links (`[Key|Shown]`, `[Key]`) reduced to what they show. */

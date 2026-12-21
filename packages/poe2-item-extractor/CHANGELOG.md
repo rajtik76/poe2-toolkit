@@ -18,6 +18,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 - README: the Artificer's Orb's classes, and which of the socket and quality caps
   no table holds.
+- The domains' names come from ggpk's `MOD_DOMAINS` (#87), which mod-extractor
+  shares; the output is the same.
 
 ## [2.2.1] - 2026-12-21
 

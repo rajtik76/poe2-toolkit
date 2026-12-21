@@ -5,11 +5,12 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 
-import { createCdnSource } from '@poe2-toolkit/ggpk';
+import { createCdnSource, MOD_DOMAINS, schemaEnum } from '@poe2-toolkit/ggpk';
+import type { TableSchema } from '@poe2-toolkit/ggpk';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { buildBones } from '../src/buildBones';
-import { buildMods } from '../src/buildMods';
+import { buildMods, MOD_GENERATION_TYPES } from '../src/buildMods';
 import type { ModData } from '../src/buildMods';
 import { addableMods, AFFIX_LIMITS, gameTier, MOD_COUNTS, modLadders } from '../src/rolls';
 import type { AffixRarity, Bone } from '../src/rolls';
@@ -268,6 +269,21 @@ describe.skipIf(!available())('mods 1:1 against the deployed golden', () => {
     expect([gameTier(ring, built, 'GenesisTreeRingMinionPuppetMaster'), gameTier(ring, modLadders(built), 'GenesisTreeRingMinionPuppetMaster', bones)]).toEqual([null, 1]);
     // The bones take nothing from what the spawn weights alone offer.
     expect(offered('Ring').filter((id) => !offered('Ring', bones).includes(id))).toEqual([]);
+  });
+
+  it("keeps dat-schema's names of the domains and the generation types, and knows which it leaves out", () => {
+    const schema = JSON.parse(readFileSync(join(CACHE_DIR, readPatch(), 'schema.json'), 'utf8')) as TableSchema;
+    const named = (names: readonly (string | null)[]) => Object.fromEntries(names.flatMap((name, at) => (name === null ? [] : [[at + 1, name.toUpperCase().replaceAll(' ', '_')]])));
+    /** What the schema names otherwise, or beside: a new entry here is a name to look at, whether PoE2's rows fit it. */
+    const beside = (name: string, names: readonly (string | null)[]) => Object.entries(schemaEnum(schema, name)).filter(([value, each]) => named(names)[value] !== each).map(([value]) => Number(value));
+
+    expect(schemaEnum(schema, 'ModDomains')).toMatchObject(named(MOD_DOMAINS));
+    expect(beside('ModDomains', MOD_DOMAINS)).toEqual([39, 40, 41, 42, 43, 44]);
+    expect(schemaEnum(schema, 'ModGenerationType')).toMatchObject(named(MOD_GENERATION_TYPES));
+    expect(beside('ModGenerationType', MOD_GENERATION_TYPES)).toEqual([33, 37]);
+    // Why: the rows of 33 are Delirium's on a waystone, those of 39 the Incursion arms and legs.
+    expect(built.InstilledMapDelirium1?.generationType).toBe('33');
+    expect(built.IncursionArm1).toMatchObject({ domain: '39', domainId: 39 });
   });
 
   // Decoded for this test alone (setup.mjs): not there in an extract of a few packages' tables.

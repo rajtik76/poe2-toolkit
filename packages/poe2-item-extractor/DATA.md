@@ -318,7 +318,8 @@ mod-extractor is by number, as some domains have no name. On 1.0.0.5.3:
 
 dat-schema's names fit PoE2 up to about 10 and drift above it (11, its
 `ATLAS`, holds the jewels; 36, `NECROPOLIS_MONSTER`, the tablets): the number
-is what joins.
+is what joins. mod-extractor's
+[DATA.md](../poe2-mod-extractor/DATA.md#domain-and-generationtype) lists which fit.
 
 ## Per-class property tables
 
@@ -554,9 +555,9 @@ axe or mace (see [Uniques](#uniques)).
   the item has none. Treat them as unknown.
 - **`ItemVisualIdentity` is not equipment-only.** A visual identity does not
   mean "wearable". Filter on the class if you want gear.
-- **Mod domain is partly unmapped.** A `ModDomain` of 41 means nothing in the
-  `ModDomains` enum list; the column is simply set on rows the extractor treats
-  as having no domain.
+- **Mod domain is partly unmapped.** A `ModDomain` of 41 has no name here
+  (dat-schema's `MERCENARY` is PoE1's): no mod is of it, and it is simply set on
+  rows the extractor treats as having no domain.
 - **Charms look like flasks.** Same class (`UtilityFlask`), same domain, same
   generic tags; only the icon directory differs.
 - **Row indexes shift.** Every `BaseItemType` and every `...Key` is a row index.

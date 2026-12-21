@@ -4,7 +4,7 @@
  * `spawnWeights` use the `Tags.Id` vocabulary of `item-extractor`'s item `tags`, so the datasets join on tags.
  */
 
-import { buildStatIndex, gemSkills, pickStatDescriptions, renderRange, shownRange } from '@poe2-toolkit/ggpk';
+import { buildStatIndex, gemSkills, modDomainName, pickStatDescriptions, renderRange, shownRange } from '@poe2-toolkit/ggpk';
 import type { GemSkill, GgpkSource, StatDescriptions, StatIndex } from '@poe2-toolkit/ggpk';
 
 export interface ModRoll {
@@ -105,16 +105,11 @@ const STAT_SLOTS = 6;
 /** `Mods.Domain` of the desecrated mods (dat-schema's `Unveiled`). */
 const DESECRATED_DOMAIN = 28;
 
-/** `ModDomains` in schema order (1-based), from `poe-tool-dev/dat-schema`; an unnamed value falls back to its number. */
-const MOD_DOMAINS = [
-  'Item', 'Flask', 'Monster', 'Chest', 'Area', null, 'Sanctum Relic', null, 'Crafted', 'Base Jewel',
-  'Atlas', 'Leaguestone', 'Abyss Jewel', 'Map Device', 'Dummy', 'Delve', 'Delve Area', 'Synthesis A',
-  'Synthesis Globals', 'Synthesis Bonus', 'Affliction Jewel', 'Heist Area', 'Heist NPC', 'Heist Trinket',
-  'Watchstone', 'Veiled', 'Expedition Relic', 'Unveiled', 'Eldritch Altar', 'Sentinel', 'Memory Line',
-  'Sanctum Special', 'Crucible Map', 'Tincture', 'Animal Charm', 'Necropolis Monster', 'Idol', 'Graft',
-] as const;
-
-const MOD_GENERATION_TYPES = [
+/**
+ * The schema's `ModGenerationType` enum by its value less 1, as its names stood when this list was made. The names it has
+ * since given 33 and 37 are left out: they are PoE1's (33, `AZMERI_EMPOWERED_MONSTER`, holds a waystone's Delirium mods).
+ */
+export const MOD_GENERATION_TYPES = [
   'Prefix', 'Suffix', 'Unique', 'Nemesis', 'Corrupted', 'Bloodlines', 'Torment', 'Tempest', 'Talisman',
   'Enchantment', 'Essence', null, 'Bestiary', 'Delve Area', 'Synthesis A', 'Synthesis Globals',
   'Synthesis Bonus', 'Blight', 'Blight Tower', 'Monster Affliction', 'Flask Enchantment Enkindling',
@@ -162,12 +157,9 @@ interface EssenceTargetItemCategoryRow { ItemClasses?: number[] }
 /** `Mod` indexes `Mods`, `Skill` `SkillGems`. */
 interface ModGrantedSkillRow { Mod?: number | null; Skill?: number | null }
 
-function enumName(table: readonly (string | null)[], value: number | null | undefined): string {
-  if (value == null) {
-    return 'Unknown';
-  }
-
-  return table[value - 1] ?? String(value);
+/** A value of an enumeration as its name, one without a name as its number, none as "Unknown". */
+function nameOr(name: string | null | undefined, value: number | null | undefined): string {
+  return name ?? (value == null ? 'Unknown' : String(value));
 }
 
 async function readCsd(source: GgpkSource, path: string): Promise<string> {
@@ -396,9 +388,9 @@ export async function buildMods(source: GgpkSource): Promise<ModData> {
 
     mods[id] = {
       name: mod.Name && mod.Name !== '' ? mod.Name : null,
-      domain: enumName(MOD_DOMAINS, mod.Domain),
+      domain: nameOr(modDomainName(mod.Domain), mod.Domain),
       domainId: mod.Domain ?? null,
-      generationType: enumName(MOD_GENERATION_TYPES, mod.GenerationType),
+      generationType: nameOr(MOD_GENERATION_TYPES[(mod.GenerationType ?? 0) - 1], mod.GenerationType),
       group,
       // Tier is a position in the group ladder, only meaningful with a group.
       tier: group != null ? tierById.get(id)! : null,

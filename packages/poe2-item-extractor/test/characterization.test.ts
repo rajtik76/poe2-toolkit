@@ -5,7 +5,8 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 
-import { createCdnSource } from '@poe2-toolkit/ggpk';
+import { createCdnSource, ITEM_CLASS_FLAGS, schemaEnum } from '@poe2-toolkit/ggpk';
+import type { TableSchema } from '@poe2-toolkit/ggpk';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { buildItems } from '../src/buildItems';
@@ -263,6 +264,12 @@ describe.skipIf(!available())('items 1:1 against the deployed golden', () => {
     // A two-handed base meets the two-handed uniques: the stash files those under the one-handed category.
     expect([built['Brain Rattler']?.gearCategory, built['Hrimnor\'s Hymn']?.gearCategory]).toEqual(['Mace', 'Mace']);
     expect(Object.values(built).filter((item) => item.rarity === 'normal' && item.itemClass === 'Two Hand Mace').every((item) => item.gearCategory === 'Mace')).toBe(true);
+  });
+
+  it("keeps dat-schema's item class flags", () => {
+    const schema = JSON.parse(readFileSync(join(CACHE_DIR, readPatch(), 'schema.json'), 'utf8')) as TableSchema;
+
+    expect(schemaEnum(schema, 'ItemClassFlags')).toEqual({ ...ITEM_CLASS_FLAGS });
   });
 
   it('says which bases can be corrupted: by their class, and a tablet by its own currency', () => {

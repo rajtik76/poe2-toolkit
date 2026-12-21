@@ -28,6 +28,12 @@ versions follow [Semantic Versioning](https://semver.org/).
   lowest deflection suffixes only from 30.
 - README: a table does give `breach_desecration`, the bones'.
 
+### Changed
+
+- The domains' names come from ggpk's `MOD_DOMAINS` (#87), which item-extractor
+  shares; the output is the same. DATA.md says which of dat-schema's names fit
+  PoE2's rows.
+
 ## [1.10.1] - 2026-12-21
 
 ### Changed
