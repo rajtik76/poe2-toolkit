@@ -2,8 +2,8 @@
 
 import { SUPPORT_ATTRIBUTE_POINTS } from '@poe2-toolkit/gem-extractor/support-requirement';
 
-import { gemOf, supportProblem } from './skills.js';
-import type { CapacityUse, CoreGem, GemCoreData, SkillMoveOptions, SkillMoveProblem, SkillSlot, SupportCapacity, SupportCharacter, SupportPlace, SupportProblem } from './types.js';
+import { gemOf, newSkill, supportProblem } from './skills.js';
+import type { CapacityUse, CoreGem, GemCoreData, SkillMoveOptions, SkillMoveProblem, SkillSlot, SocketedSkillProblem, SupportCapacity, SupportCharacter, SupportPlace, SupportProblem } from './types.js';
 
 /** A Kalguuran support is one crafted from Remnants: no other column of the game's says so. */
 const isKalguuran = (gem: CoreGem): boolean => gem.supportRule !== null && gem.origins.includes('remnant');
@@ -161,6 +161,66 @@ export function skillMoveProblem(skills: readonly SkillSlot[], from: number, to:
  */
 export function moveSkill<T>(slots: readonly T[], from: number, to: number): T[] {
   return slots.map((slot, place) => (place === from && to in slots ? slots[to]! : place === to && from in slots ? slots[from]! : slot));
+}
+
+/**
+ * Why the skill in a meta gem's socket and the one in a slot do not change over, or `null` when they do. Either may be
+ * empty, not both: so a skill goes in a meta gem, or out of it. `granted` for a skill that is no gem of the character's own,
+ * whatever moves in the window: there is no gem to socket.
+ */
+export function socketedSkillProblem(data: GemCoreData, skills: readonly SkillSlot[], socket: SupportPlace, slot: number): SocketedSkillProblem | null {
+  const [holder, skill, content] = [skills[socket.skill], skills[slot], at(skills, socket)];
+
+  if (skill === undefined) {
+    return 'no-slot';
+  }
+
+  if (holder === undefined || holder === null || content === undefined) {
+    return 'no-socket';
+  }
+
+  if (skill === null && content === null) {
+    return 'empty';
+  }
+
+  if (skill?.source !== undefined) {
+    return 'granted';
+  }
+
+  if (content !== null) {
+    const gem = gemOf(data, content);
+
+    if (gem?.type !== 'active') {
+      return gem === undefined ? 'unknown' : 'taken';
+    }
+  }
+
+  // One meta gem never goes in another, so none in itself.
+  return skill === null ? null : supportProblem(data, holder, socket.index, skill.gem);
+}
+
+/**
+ * The slots with the skill in a meta gem's socket and the one in a slot changed over. A socket holds a gem alone: the one
+ * that goes in leaves its level and its supports, given as `unsocketed` for the app to keep or drop, and the one that comes
+ * out has no level and empty sockets.
+ * @throws When they do not change over ({@link socketedSkillProblem}), saying why.
+ */
+export function swapSocketedSkill(data: GemCoreData, skills: readonly SkillSlot[], socket: SupportPlace, slot: number): { skills: SkillSlot[]; unsocketed: string[] } {
+  const problem = socketedSkillProblem(data, skills, socket, slot);
+
+  if (problem !== null) {
+    throw new Error(`socket ${socket.index} of skill ${socket.skill} and slot ${slot} do not change over: ${problem}`);
+  }
+
+  // Both are there: they have no problem.
+  const [holder, skill, content] = [skills[socket.skill]!, skills[slot]!, at(skills, socket)!];
+  const out: SkillSlot = content === null ? null : { gem: content, supports: newSkill(data, content).supports };
+  const held: SkillSlot = { ...holder, supports: holder.supports.map((key, index) => (index === socket.index ? (skill?.gem ?? null) : key)) };
+
+  return {
+    skills: skills.map((each, place) => (place === slot ? out : place === socket.skill ? held : each)),
+    unsocketed: (skill?.supports ?? []).filter((key) => key !== null),
+  };
 }
 
 function capacityUse(used: number, limit: number): CapacityUse {

@@ -66,6 +66,9 @@ export interface SkillMoveOptions {
 /** Why a skill does not move to another slot. */
 export type SkillMoveProblem = 'no-slot' | 'empty' | 'granted';
 
+/** Why a skill in a socket and what a slot holds do not change over: as a support's, as a skill's, or `taken`, a support is in the socket. */
+export type SocketedSkillProblem = SupportProblem | SkillMoveProblem | 'taken';
+
 /** A character, as far as its supports go. */
 export interface SupportCharacter {
   level: number;

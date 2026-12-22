@@ -6,6 +6,7 @@ export type {
   GemCoreData,
   SkillInstance,
   SkillMoveOptions,
+  SocketedSkillProblem,
   SkillMoveProblem,
   SkillSlot,
   SkillSource,
@@ -16,4 +17,4 @@ export type {
 } from './types.js';
 export { newSkill, panelSkills, socketSupport, supportProblem, unsocketSupport, withSupportSockets } from './skills.js';
 export type { PanelSkillsSource } from './skills.js';
-export { characterSupportProblem, kalguuranLimit, moveProblem, moveSkill, moveSupport, skillMoveProblem, supportCapacity } from './character.js';
+export { characterSupportProblem, kalguuranLimit, moveProblem, moveSkill, moveSupport, skillMoveProblem, socketedSkillProblem, supportCapacity, swapSocketedSkill } from './character.js';

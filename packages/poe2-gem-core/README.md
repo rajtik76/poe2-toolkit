@@ -129,6 +129,14 @@ skill with its supports; `slots` is whatever the app keeps of them.
 character's own. With `{ moveGranted: true }` as the last argument that one moves
 too: the game does not let it, but in a planner the order may be the player's own.
 
+`swapSocketedSkill(data, skills, socket, slot)` changes over what a meta gem's socket
+and a slot hold, so a skill goes in the meta gem or out of it. It gives
+`{ skills, unsocketed }`: a socket holds a gem alone, so the one that goes in leaves
+its level and its supports (`unsocketed`, for you to keep or drop), and the one that
+comes out has no level and empty sockets. `socketedSkillProblem` says why not, in the
+words above, or `taken` where a support is in the socket. What the game does with
+the supports was not seen; its texts speak of unequipping them.
+
 A Kalguuran support is one crafted from Remnants (`origins` has `remnant`): no
 column of the game's says so.
 

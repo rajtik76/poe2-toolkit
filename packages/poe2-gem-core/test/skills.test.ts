@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { characterSupportProblem, kalguuranLimit, moveProblem, moveSkill, moveSupport, newSkill, panelSkills, skillMoveProblem, socketSupport, supportCapacity, supportProblem, unsocketSupport, withSupportSockets } from '../src/index';
+import { characterSupportProblem, kalguuranLimit, moveProblem, moveSkill, moveSupport, newSkill, panelSkills, skillMoveProblem, socketedSkillProblem, socketSupport, supportCapacity, supportProblem, swapSocketedSkill, unsocketSupport, withSupportSockets } from '../src/index';
 import type { CoreGem, GemCoreData, SkillInstance } from '../src/index';
 
 const skill = (types: string[], more: Partial<CoreGem> = {}): CoreGem => ({
@@ -165,6 +165,36 @@ describe('a meta gem', () => {
     expect(moveSupport(DATA, character, skills, { skill: 0, index: 0 }, { skill: 1, index: 3 })[1]!).toEqual(having('Cast', null, null, null, 'Nova'));
     expect(moveProblem(DATA, character, skills, { skill: 0, index: 0 }, { skill: 2, index: 0 })).toBe('not-support');
     expect(supportCapacity(DATA, character, skills).int.used).toBe(0);
+  });
+});
+
+describe('swapSocketedSkill', () => {
+  const socket = (index: number) => ({ skill: 0, index });
+  const slots = [having('Cast', 'Nova', 'Hasty', null, 'Gone'), { ...having('Nova', null, 'Controlled'), level: 9 }, null, having('Slam'), { ...having('Nova'), source: 'item' as const }, having('Banner')];
+
+  it('takes a skill out to a free slot and puts one in, without its level and supports', () => {
+    const out = swapSocketedSkill(DATA, slots, socket(0), 2);
+
+    expect(out.skills[0]!.supports).toEqual([null, 'Hasty', null, 'Gone', null]);
+    expect([out.skills[2], out.unsocketed]).toEqual([{ gem: 'Nova', supports: [null, null, null, null, null] }, []]);
+
+    const put = swapSocketedSkill(DATA, slots, socket(2), 1);
+
+    expect(put.skills[0]!.supports).toEqual(['Nova', 'Hasty', 'Nova', 'Gone', null]);
+    expect([put.skills[1], put.unsocketed]).toEqual([null, ['Controlled']]);
+    // One for the other.
+    expect(swapSocketedSkill(DATA, slots, socket(0), 1).skills[1]).toEqual({ gem: 'Nova', supports: [null, null, null, null, null] });
+    expect(put.skills.slice(2)).toEqual(slots.slice(2));
+  });
+
+  it('says why not', () => {
+    const problem = (index: number, slot: number, skill = 0) => socketedSkillProblem(DATA, slots, { skill, index }, slot);
+
+    expect([problem(0, 9), problem(9, 1), problem(0, 1, 2), problem(0, 1, 9)]).toEqual(['no-slot', 'no-socket', 'no-socket', 'no-socket']);
+    expect([problem(2, 2), problem(1, 2), problem(3, 2), problem(2, 4)]).toEqual(['empty', 'taken', 'unknown', 'granted']);
+    // An attack in one for spells, a meta gem in another and in itself, and a skill in one that is no meta gem.
+    expect([problem(2, 3), problem(2, 5), problem(2, 0), problem(1, 1, 3)]).toEqual(['unsupported', 'unsupported', 'unsupported', 'not-support']);
+    expect(() => swapSocketedSkill(DATA, slots, socket(1), 2)).toThrow('taken');
   });
 });
 
