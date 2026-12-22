@@ -5,7 +5,7 @@ import type { SupportRequirement } from '@poe2-toolkit/gem-extractor/support-req
 
 /** A gem, as gem-extractor gives it under its key. */
 export interface CoreGem {
-  /** `active`, `support` or `meta`. */
+  /** `active`, `support` or `meta`: a meta gem's sockets take skill gems too. */
   type: string;
   /** A skill's types; `null` for a support. */
   skillTypes: SkillTypes | null;
@@ -26,8 +26,11 @@ export interface CoreGem {
 /** The data the functions read. */
 export interface GemCoreData {
   gems: Readonly<Record<string, CoreGem>>;
-  /** The further skills a gem grants, which a support may support in the skill's place (Charged Mark's trigger). */
-  scaling: Readonly<Record<string, { grantedSkills: readonly { name: string | null; skillTypes: SkillTypes | null }[] } | undefined>>;
+  /**
+   * The further skills a gem grants, which a support may support in the skill's place (Charged Mark's trigger). A meta gem
+   * grants a support too, whose rule says which skills its sockets take.
+   */
+  scaling: Readonly<Record<string, { grantedSkills: readonly { name: string | null; skillTypes: SkillTypes | null; supportRule: SupportRule | null }[] } | undefined>>;
   /** How many Kalguuran supports a character may socket, `count` from each character `level` on. */
   kalguuranSupportLimits: readonly { level: number; count: number }[];
 }
@@ -39,14 +42,15 @@ export type SkillSource = 'item' | 'passive' | 'weapon';
 export interface SkillInstance {
   /** The gem's key in gem-extractor's data: `SkillGemIceNova`. */
   gem: string;
-  level: number;
+  /** Unset where the app does not know it: no rule here reads it. */
+  level?: number;
   quality?: number;
   /**
    * What gives the skill where it is no gem of the character's own. A support that takes only gems (`SupportRule.gemsOnly`)
    * does not support an item's.
    */
   source?: SkillSource;
-  /** The support sockets, each empty or a support gem's key. */
+  /** The support sockets, each empty or a support gem's key; a meta gem's, a skill gem's too. */
   supports: (string | null)[];
 }
 
@@ -75,11 +79,11 @@ export interface SupportPlace {
 export type SupportProblem =
   /** The data has no such skill or support. */
   | 'unknown'
-  /** The gem is no support. */
+  /** The gem is no support, and the skill no meta gem, which takes skills too. */
   | 'not-support'
   /** The skill has no such socket, or its gem may not have that many. */
   | 'no-socket'
-  /** The support does not support the skill, nor a further skill it grants. */
+  /** The support does not support the skill, nor a further skill it grants, nor a skill socketed in it; or the meta gem does not take the skill. */
   | 'unsupported'
   /** The skill has another support of one of its categories. */
   | 'category'

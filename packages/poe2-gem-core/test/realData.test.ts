@@ -56,6 +56,25 @@ describe.skipIf(!existsSync(join(TABLES_DIR, 'KalguuranSupportGemLimitPerLevel.j
     expect(supportCapacity(data, { level: 17, attributes: { str: 0, dex: 0, int: 0 } }, []).kalguuran).toEqual({ used: 0, limit: 2, over: false });
   });
 
+  it('puts skills in meta gems, and supports for them', () => {
+    const holding = (meta: string, ...keys: string[]) => keys.reduce((skill, key, index) => socketSupport(data, skill, index, key), newSkill(data, meta));
+
+    // Of an in-game screenshot, Contagion in Spell Totem.
+    expect(holding('SkillGemSpellTotem', 'SkillGemContagion').supports[0]).toBe('SkillGemContagion');
+    expect(holding('SkillGemBlasphemy', 'SkillGemTemporalChains').supports[0]).toBe('SkillGemTemporalChains');
+    expect(supportProblem(data, newSkill(data, 'SkillGemBlasphemy'), 0, 'SkillGemSpark')).toBe('unsupported');
+
+    const cast = holding('SkillGemCastOnCritical', 'SkillGemLivingBombPlayer');
+
+    // For the bomb, not for the meta gem.
+    expect(supportProblem(data, newSkill(data, 'SkillGemCastOnCritical'), 1, 'SupportGemInspirationTwo')).toBe('unsupported');
+    expect(supportProblem(data, cast, 1, 'SupportGemInspirationTwo')).toBeNull();
+    // "Meta Gems can never be socketed into other Meta Gems."
+    const meta = Object.keys(data.gems).filter((key) => data.gems[key]!.type === 'meta');
+
+    expect(meta.flatMap((outer) => meta.filter((inner) => supportProblem(data, newSkill(data, outer), 0, inner) !== 'unsupported'))).toEqual([]);
+  });
+
   it('allows a lineage support in one skill of the character', () => {
     const skills = [newSkill(data, 'SkillGemIceNova'), newSkill(data, 'SkillGemSpark')];
     // The first that supports both.

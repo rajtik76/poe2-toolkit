@@ -33,6 +33,10 @@ const DATA: GemCoreData = {
   gems: {
     Nova: skill(['Spell', 'Area']),
     Slam: skill(['Attack', 'Slam']),
+    Cast: skill(['Buff'], { type: 'meta' }),
+    // A meta gem by its class that grants no support takes none.
+    Banner: skill(['Buff', 'Spell'], { type: 'meta' }),
+    Aura: support(['Buff'], ['Aura']),
     // A mark that supports nothing of a trigger itself; the skill it grants does.
     Mark: skill(['Mark']),
     Controlled: support(['Spell'], ['Control']),
@@ -45,7 +49,12 @@ const DATA: GemCoreData = {
     RuneA: support([], ['RuneA'], { supportRequirement: null, origins: ['remnant'] }),
     RuneB: support([], ['RuneB'], { supportRequirement: null, origins: ['remnant'] }),
   },
-  scaling: { Mark: { grantedSkills: [{ name: 'Burst', skillTypes: { types: ['Spell'], minionTypes: [], cannotBeSupported: false } }] } },
+  scaling: {
+    Mark: { grantedSkills: [{ name: 'Burst', skillTypes: { types: ['Spell'], minionTypes: [], cannotBeSupported: false }, supportRule: null }] },
+    Banner: { grantedSkills: [{ name: 'Whirlwind', skillTypes: { types: ['Attack'], minionTypes: [], cannotBeSupported: false }, supportRule: null }] },
+    // Takes the spells, and triggers them.
+    Cast: { grantedSkills: [{ name: null, skillTypes: null, supportRule: { requires: ['Spell'], excludes: [], adds: ['Triggered'], addsMinion: [], gemsOnly: false, ignoreMinionTypes: false } }] },
+  },
   kalguuranSupportLimits: [{ level: 1, count: 1 }, { level: 17, count: 2 }],
 };
 
@@ -100,6 +109,41 @@ describe('supportProblem', () => {
     expect(supportProblem(DATA, having('Nova'), 0, 'GemsOnly')).toBeNull();
     expect(supportProblem(DATA, { ...having('Nova'), source: 'item' }, 0, 'GemsOnly')).toBe('unsupported');
     expect(supportProblem(DATA, { ...having('Nova'), source: 'passive' }, 0, 'GemsOnly')).toBeNull();
+  });
+});
+
+describe('a meta gem', () => {
+  it('takes the skills its own rule allows, twice the same one too, and no other meta gem', () => {
+    expect(supportProblem(DATA, having('Cast'), 0, 'Nova')).toBeNull();
+    expect(supportProblem(DATA, having('Cast', 'Nova', 'Hasty'), 2, 'Nova')).toBeNull();
+    expect(['Slam', 'Cast', 'Banner'].map((key) => supportProblem(DATA, having('Cast'), 0, key))).toEqual(['unsupported', 'unsupported', 'unsupported']);
+    expect(supportProblem(DATA, having('Banner'), 0, 'Nova')).toBe('unsupported');
+    // Nor without its scaling.
+    expect(supportProblem({ ...DATA, scaling: {} }, having('Cast'), 0, 'Nova')).toBe('unsupported');
+    expect(supportProblem(DATA, having('Cast'), 5, 'Nova')).toBe('no-socket');
+    // By a further skill it grants, as a support would.
+    expect(supportProblem(DATA, having('Cast'), 0, 'Mark')).toBeNull();
+  });
+
+  it('takes the supports of itself and of the skills in it, with the types it gives them', () => {
+    expect(supportProblem(DATA, having('Cast'), 0, 'Aura')).toBeNull();
+    expect(supportProblem(DATA, having('Cast'), 1, 'Controlled')).toBe('unsupported');
+    expect(supportProblem(DATA, having('Cast', 'Nova'), 1, 'Controlled')).toBeNull();
+    expect(supportProblem(DATA, having('Cast', 'Nova'), 1, 'OnTrigger')).toBeNull();
+    // Beside one the data lacks.
+    expect(['Hasty', 'Nova'].map((key) => supportProblem(DATA, having('Cast', 'Nova', 'Gone'), 3, key))).toEqual([null, null]);
+    expect(supportProblem(DATA, having('Cast', 'Nova', 'Controlled'), 2, 'ControlledTwo')).toBe('category');
+    // The skill in it is a gem, though an item gives the meta gem.
+    expect(supportProblem(DATA, { ...having('Cast', 'Nova'), source: 'item' }, 1, 'GemsOnly')).toBeNull();
+  });
+
+  it('gives its skill to another meta gem, not to a skill', () => {
+    const skills = [having('Cast', 'Nova'), having('Cast'), having('Slam')];
+    const character = { level: 90, attributes: { str: 0, dex: 0, int: 0 } };
+
+    expect(moveSupport(DATA, character, skills, { skill: 0, index: 0 }, { skill: 1, index: 3 })[1]!).toEqual(having('Cast', null, null, null, 'Nova'));
+    expect(moveProblem(DATA, character, skills, { skill: 0, index: 0 }, { skill: 2, index: 0 })).toBe('not-support');
+    expect(supportCapacity(DATA, character, skills).int.used).toBe(0);
   });
 });
 

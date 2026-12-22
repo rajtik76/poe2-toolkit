@@ -66,10 +66,10 @@ console.log(supportCapacity(data, character, skills).kalguuran); // { used: 0, l
 ```ts
 interface SkillInstance {
   gem: string;                  // the gem's key, as in gem-extractor's data
-  level: number;
+  level?: number;               // unset where you do not know it: no rule reads it
   quality?: number;
   source?: 'item' | 'passive' | 'weapon'; // what gives it, when it is no gem of the character's own
-  supports: (string | null)[];  // each socket empty or a support gem's key
+  supports: (string | null)[];  // each socket empty or a support gem's key, a skill gem's too in a meta gem
 }
 ```
 
@@ -87,10 +87,17 @@ why not:
 | Problem | |
 |---|---|
 | `unknown` | the data has no such skill or support |
-| `not-support` | the gem is no support |
+| `not-support` | the gem is no support, and the skill no meta gem |
 | `no-socket` | the skill has no such socket, or its gem may not have that many |
-| `unsupported` | it supports neither the skill nor a further skill the gem or its other supports grant (gem-extractor's `supportPanel`, the types the other supports add counted in) |
+| `unsupported` | it supports neither the skill nor a further skill the gem or its other supports grant (gem-extractor's `supportPanel`, the types the other supports add counted in); in a meta gem, nor a skill socketed in it. Or the meta gem does not take the skill |
 | `category` | the skill has a support of one of its categories (`Gem.families`), or the same gem |
+
+A **meta gem** (`Gem.type` is `meta`: Blasphemy, Cast on Critical, Spell Totem) takes
+skill gems in the same sockets, and supports for itself or for any of them. Which
+skills is its own rule in the data, that of the support it grants
+(`scaling[key].grantedSkills`): Blasphemy the curses, Cast on Critical the spells
+that can be triggered. No meta gem goes in another, as the game's text says. A
+socketed skill is its key alone, with no level of its own.
 
 What the other sockets hold counts, so check a skill read back from a link or a
 store once it has all its supports: `supportProblem(data, skill, index,
@@ -134,7 +141,9 @@ Too little of an attribute is not a problem of a socket: an attribute can drop
 under what is already socketed, so only the capacity says so. The attributes are
 yours to give, gear and tree counted in.
 
-**Not checked:** the game also does not stack supports that give global benefits
+**Not checked:** some meta gems limit the number of skills in them ("This Meta Gem
+is limited to {0} socketed active skills" is among the game's texts), but where the
+number is was not found. The game also does not stack supports that give global benefits
 over several persistent skills (its Support Gem popup says so), but no column says
 which supports those are.
 
@@ -143,7 +152,7 @@ which supports those are.
 `GemCoreData` is `{ gems, scaling, kalguuranSupportLimits }`, and gem-extractor's
 whole `GemData` fits: of a gem `type`, `skillTypes`, `supportRule`, `families`,
 `lineage`, `supportRequirement`, `origins` and `maxSupportSockets`, of its scaling
-`grantedSkills`. A test keeps the extractor's types fitting.
+`grantedSkills` with their types and rules. A test keeps the extractor's types fitting.
 
 ## License
 
