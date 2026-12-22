@@ -21,6 +21,7 @@ export const SKILLPANEL_REACT_STAGE = {
     onSelect: '(target) => the skill, the command or the support socket clicked',
     onMoveSupport: '(from, to) => a support dragged to another socket: moveSupport',
     supportMoveProblem: '(from, to) => moveProblem: the sockets marked while it is dragged, and why another does not take it',
+    onSwapSocketedSkill: '(socket, slot) => a skill dragged into a meta gem or out of it: swapSocketedSkill',
     onMoveSkill: '(from, to) => a skill dragged to another slot, its supports with it: moveSkill',
     skillMoveProblem: '(from, to) => skillMoveProblem',
     onMinions: '(index, change) => a minion more or less',

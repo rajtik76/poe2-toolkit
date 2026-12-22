@@ -41,6 +41,26 @@ const tab = (host: HTMLElement, label: string) => byText(host, '[role="tab"]', l
 const enter = (element: Element) => act(() => void element.dispatchEvent(new PointerEvent('pointerover', { bubbles: true })));
 const tooltip = (host: HTMLElement) => host.querySelector('.poe2-skillpanel-tooltip');
 
+const slots = (host: HTMLElement) => [...host.querySelectorAll('.sidebar .skill-list > .node-row .name')].map((name) => name.textContent);
+
+/** Drags a gem by its button to the middle of another; what the window says against it on the way. */
+function drag(host: HTMLElement, from: string, to: string): string | null | undefined {
+  const scale = parseFloat(view(host).style.width) / 970;
+  const point = (label: string) => {
+    const { left, top, width, height } = inView(host, label)!.style;
+
+    return { clientX: (parseFloat(left) + parseFloat(width) / 2 + 50) * scale, clientY: (parseFloat(top) + parseFloat(height) / 2 + 233) * scale, bubbles: true, buttons: 1 };
+  };
+  const [start, end] = [point(from), point(to)];
+
+  act(() => void inView(host, from)!.dispatchEvent(new MouseEvent('pointerdown', start)));
+  act(() => void window.dispatchEvent(new MouseEvent('pointermove', end)));
+  const why = view(host).querySelector('.poe2-skillpanel-refused')?.textContent;
+  act(() => void window.dispatchEvent(new MouseEvent('pointerup', end)));
+
+  return why;
+}
+
 afterEach(() => {
   window.history.replaceState(null, '', '/');
 });
@@ -171,32 +191,37 @@ describe('the skills sheet', () => {
 
   it('moves a skill dragged to a free slot with its supports, and not a granted one', async () => {
     const host = await open();
-    const scale = parseFloat(view(host).style.width) / 970;
-    // The middle of a skill's own socket, on the window.
-    const point = (label: string) => {
-      const { left, top, width, height } = inView(host, label)!.style;
 
-      return { clientX: (parseFloat(left) + parseFloat(width) / 2 + 50) * scale, clientY: (parseFloat(top) + parseFloat(height) / 2 + 233) * scale, bubbles: true, buttons: 1 };
-    };
-    const drag = (from: string, to: string) => {
-      const [start, end] = [point(from), point(to)];
-
-      act(() => void inView(host, from)!.dispatchEvent(new MouseEvent('pointerdown', start)));
-      act(() => void window.dispatchEvent(new MouseEvent('pointermove', end)));
-      const why = view(host).querySelector('.poe2-skillpanel-refused')?.textContent;
-      act(() => void window.dispatchEvent(new MouseEvent('pointerup', end)));
-
-      return why;
-    };
-    const slots = () => [...host.querySelectorAll('.sidebar .skill-list > .node-row .name')].map((name) => name.textContent);
-
-    expect(slots()).toEqual(['Skeletal Warrior', 'Bonestorm', 'Empty slot', 'Skeletal Sniper', 'Empty slot']);
-    expect(drag('Bonestorm, socketed', 'Empty skill slot 3')).toBeUndefined();
-    expect(slots()).toEqual(['Skeletal Warrior', 'Empty slot', 'Bonestorm', 'Skeletal Sniper', 'Empty slot']);
+    expect(slots(host)).toEqual(['Skeletal Warrior', 'Bonestorm', 'Empty slot', 'Skeletal Sniper', 'Empty slot']);
+    expect(drag(host, 'Bonestorm, socketed', 'Empty skill slot 3')).toBeUndefined();
+    expect(slots(host)).toEqual(['Skeletal Warrior', 'Empty slot', 'Bonestorm', 'Skeletal Sniper', 'Empty slot']);
     expect([window.location.search, title(host)]).toEqual(['?sheet=skills&skill=2', 'Bonestorm']);
     expect(inView(host, 'Burgeon')).not.toBeNull();
-    expect(drag('Bonestorm, socketed', 'Skeletal Warrior, socketed')).toBe('Warning:- A granted Skill cannot be moved');
-    expect(slots()[2]).toBe('Bonestorm');
+    expect(drag(host, 'Bonestorm, socketed', 'Skeletal Warrior, socketed')).toBe('Warning:- A granted Skill cannot be moved');
+    expect(slots(host)[2]).toBe('Bonestorm');
+  });
+
+  it('moves a skill out of a meta gem and another into it', async () => {
+    const files = await skillpanelSheetFiles();
+    const gems = files['/d/gems/gems.json'] as Record<string, object>;
+    const scaling = files['/d/gems/gem_scaling.json'] as Record<string, object>;
+    const spell = { requires: ['Spell'], excludes: [], adds: [], addsMinion: [], gemsOnly: false, ignoreMinionTypes: false };
+    const host = await open('', {
+      files: {
+        '/d/gems/gems.json': { ...gems, SkillGemSpellTotem: { ...gems.SkillGemBonestorm, name: 'Spell Totem', type: 'meta' }, SkillGemContagion: { ...gems.SkillGemBonestorm, name: 'Contagion' } },
+        '/d/gems/gem_scaling.json': { ...scaling, SkillGemSpellTotem: { ...scaling.SkillGemBonestorm, grantedSkills: [{ name: null, skillTypes: null, supportRule: spell }] } },
+      },
+    });
+
+    expect(slots(host)).toEqual(['Skeletal Warrior', 'Bonestorm', 'Empty slot', 'Skeletal Sniper', 'Spell Totem', 'Empty slot']);
+    // So that all of them are in view.
+    ['Skeletal Warrior', 'Skeletal Sniper'].forEach((name) => click(inView(host, `Collapse ${name}`)));
+    expect(drag(host, 'Contagion', 'Empty skill slot 3')).toBeUndefined();
+    expect(slots(host)[2]).toBe('Contagion');
+    expect(title(host)).toBe('Empty support socket');
+    expect(drag(host, 'Bonestorm, socketed', 'Empty support socket 1 of Spell Totem')).toBeUndefined();
+    expect(slots(host)).toEqual(['Skeletal Warrior', 'Empty slot', 'Contagion', 'Skeletal Sniper', 'Spell Totem', 'Empty slot']);
+    expect([window.location.search, title(host)]).toEqual(['?sheet=skills&skill=4&socket=0', 'Bonestorm']);
   });
 
   it('shows a free slot picked, collapsed and with no tooltip', async () => {

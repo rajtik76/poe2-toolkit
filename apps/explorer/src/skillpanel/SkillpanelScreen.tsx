@@ -1,4 +1,4 @@
-import { characterSupportProblem, moveProblem, moveSkill, moveSupport, skillMoveProblem, socketSupport, unsocketSupport } from '@poe2-toolkit/gem-core';
+import { characterSupportProblem, moveProblem, moveSkill, moveSupport, skillMoveProblem, socketedSkillProblem, socketSupport, swapSocketedSkill, unsocketSupport } from '@poe2-toolkit/gem-core';
 import { SkillPanelView } from '@poe2-toolkit/skillpanel-react';
 import type { SkillPanelTarget } from '@poe2-toolkit/skillpanel-react';
 import { buildScene } from '@poe2-toolkit/skillpanel-scene';
@@ -123,6 +123,14 @@ export function SkillpanelScreen({ source, gems, tooltips, base, initialPick, on
             onMoveSkill={(from, to) => {
               setSkills(moveSkill(skills, from, to));
               select({ skill: to, socket: null });
+            }}
+            socketedSkillProblem={(socket, slot) => socketedSkillProblem(data, instances, socket, slot)}
+            onSwapSocketedSkill={(socket, slot) => {
+              const swapped = swapSocketedSkill(data, instances, socket, slot);
+
+              // The meta gem's slot keeps the rest it has, the other slot's was its skill's.
+              setSkills(skills.map((each, at) => (at === slot ? { skill: swapped.skills[at]! } : at === socket.skill ? { ...each, skill: swapped.skills[at]! } : each)));
+              select({ skill: socket.skill, socket: socket.index });
             }}
             onMinions={(index, by) => change(index, (shown) => ({ ...shown, minions: Math.max(0, shown.minions! + by) }))}
             onSelect={(target) => select({ skill: target.row.index, socket: target.kind === 'support' ? target.socket.index : null })}
