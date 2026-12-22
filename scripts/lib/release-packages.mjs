@@ -15,6 +15,8 @@ export const ORDER = [
   'poe2-item-extractor', // -> ggpk
   'poe2-gem-extractor', // -> ggpk
   'poe2-gem-core', // -> gem-extractor
+  'poe2-skillpanel-extractor', // -> ggpk
+  'poe2-skillpanel-scene', // -> gem-core
   'poe2-rune-extractor', // -> ggpk
   'poe2-mod-extractor', // -> ggpk
   'poe2-item-core', // no internal deps

@@ -79,7 +79,7 @@ Worth knowing before you put code somewhere:
   own and never write to disk; their CLIs do that.
 - `tree-core`, `item-core`, `gem-core` and `paperdoll-core` hold the game's rules, headless and with no
   geometry.
-- `tree-scene` and `paperdoll-scene` place what the cores hold: a positioned scene
+- `tree-scene`, `paperdoll-scene` and `skillpanel-scene` place what the cores hold: a positioned scene
   out, no rendering concerns.
 - `tree-react` draws what the scene holds and owns pan, zoom and clicks. Engine
   logic does not belong here.

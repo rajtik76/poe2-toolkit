@@ -34,6 +34,8 @@ on:
           - item-extractor
           - gem-extractor
           - gem-core
+          - skillpanel-extractor
+          - skillpanel-scene
           - rune-extractor
           - mod-extractor
           - item-core
