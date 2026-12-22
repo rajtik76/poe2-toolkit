@@ -4,7 +4,7 @@
  */
 
 import { characterSupportProblem, supportCapacity, supportProblem } from '@poe2-toolkit/gem-core';
-import type { SkillInstance } from '@poe2-toolkit/gem-core';
+import type { SkillInstance, SkillSlot } from '@poe2-toolkit/gem-core';
 
 import type {
   PanelBox,
@@ -13,6 +13,7 @@ import type {
   PanelPiece,
   PanelPoint,
   PanelSkill,
+  PanelSlot,
   SceneCommand,
   SceneOptions,
   SceneRow,
@@ -49,8 +50,30 @@ function supportArt(gem: PanelGem, centre: PanelPoint, { supportArt: size, suppo
   return images.flatMap((image) => (image === null ? [] : [{ ...centred(image, centre, size), hole: boxOf(centred(image, centre, supportHole)) }]));
 }
 
+/** A gem on the pointer: its item, as in the inventory. */
+function carriedGem(data: SkillPanelSceneData, key: string, centre: PanelPoint): PanelPiece[] {
+  const image = gemOf(data, key)?.itemArt ?? null;
+
+  return image === null ? [] : [centred(image, centre, data.layout.carried.size)];
+}
+
+/** A skill on the pointer, its supports beside it with no room left between them. */
+function carriedSkill(data: SkillPanelSceneData, skill: SkillInstance): PanelPiece[] {
+  if (skill.source !== undefined) {
+    return [];
+  }
+
+  const supports = skill.supports.filter((support) => support !== null).slice(0, data.layout.carried.supports.length);
+
+  return [
+    ...carriedGem(data, skill.gem, { x: 0, y: 0 }),
+    ...supports.flatMap((support, at) => carriedGem(data, support, data.layout.carried.supports[at]!)),
+  ];
+}
+
 /** Why the support in a socket should not be there. */
-function problemOf(data: SkillPanelSceneData, skills: readonly SkillInstance[], at: number, index: number, support: string, options: SceneOptions) {
+function problemOf(data: SkillPanelSceneData, skills: readonly SkillSlot[], at: number, index: number, support: string, options: SceneOptions) {
+  // The socket is a skill's.
   return options.character === undefined
     ? supportProblem(data, skills[at]!, index, support)
     : characterSupportProblem(data, options.character, skills, at, index, support);
@@ -73,7 +96,7 @@ function ownSocket(data: SkillPanelSceneData, skill: SkillInstance, sockets: Pan
 
 function supportSockets(
   data: SkillPanelSceneData,
-  skills: readonly SkillInstance[],
+  skills: readonly SkillSlot[],
   at: number,
   sockets: PanelLayoutSockets,
   origin: PanelPoint,
@@ -93,6 +116,7 @@ function supportSockets(
       index,
       support,
       pieces: [ring, ...inside],
+      carried: support === null ? [] : carriedGem(data, support, { x: 0, y: 0 }),
       problem: support === null ? null : problemOf(data, skills, at, index, support, options),
     };
   });
@@ -163,21 +187,14 @@ function bandsOf(data: SkillPanelSceneData, collapsed: boolean, commands: number
   });
 }
 
-function rowOf(data: SkillPanelSceneData, shown: readonly PanelSkill[], skills: readonly SkillInstance[], index: number, origin: PanelPoint, options: SceneOptions): SceneRow {
-  const { row, sockets: layouts } = data.layout;
-  const panelSkill = shown[index]!;
-  const { skill } = panelSkill;
-  const collapsed = panelSkill.collapsed === true;
-  const commands = collapsed ? [] : (panelSkill.commands ?? []);
-  const bands = bandsOf(data, collapsed, commands.length, origin);
+/** What every row has, a skill in it or none: its art, its button and the ring of its socket. */
+function slotOf(data: SkillPanelSceneData, index: number, collapsed: boolean, commands: number, origin: PanelPoint): Pick<SceneRow, 'index' | 'collapsed' | 'bands' | 'toggle' | keyof PanelBox> {
+  const { row } = data.layout;
+  const bands = bandsOf(data, collapsed, commands, origin);
   const last = bands.at(-1)!;
-  // The sockets' places count from the top of a row without commands: the commands move them down.
-  const socketOrigin = { x: origin.x, y: origin.y + commands.length * row.commands.height };
-  const sockets = collapsed ? layouts.collapsed : layouts.expanded;
 
   return {
     index,
-    skill,
     collapsed,
     x: origin.x,
     y: origin.y,
@@ -185,8 +202,46 @@ function rowOf(data: SkillPanelSceneData, shown: readonly PanelSkill[], skills: 
     height: last.y + last.height - origin.y,
     bands,
     toggle: { ...moved(boxOf(row.toggle), origin), art: collapsed ? row.toggle.expand : row.toggle.collapse },
+  };
+}
+
+function emptyRow(data: SkillPanelSceneData, index: number, collapsed: boolean, origin: PanelPoint): SceneRow {
+  const { skill: centre, ring: art } = data.layout.sockets[collapsed ? 'collapsed' : 'expanded'];
+  const ring = centred(art.image, moved(centre, origin), art.width, art.height);
+
+  return {
+    ...slotOf(data, index, collapsed, 0, origin),
+    skill: null,
+    label: null,
+    icon: { ...moved(boxOf(data.layout.row.icon), origin), pieces: [] },
+    name: null,
+    level: null,
+    stat: null,
+    effect: null,
+    socket: { ...boxOf(ring), pieces: [ring] },
+    carried: [],
+    supports: [],
+    commands: [],
+  };
+}
+
+function skillRow(data: SkillPanelSceneData, panelSkill: PanelSkill, skills: readonly SkillSlot[], index: number, origin: PanelPoint, options: SceneOptions): SceneRow {
+  const { row, sockets: layouts } = data.layout;
+  const { skill } = panelSkill;
+  const collapsed = panelSkill.collapsed === true;
+  const commands = collapsed ? [] : (panelSkill.commands ?? []);
+  const slot = slotOf(data, index, collapsed, commands.length, origin);
+  // The sockets' places count from the top of a row without commands: the commands move them down.
+  const socketOrigin = { x: origin.x, y: origin.y + commands.length * row.commands.height };
+  const sockets = collapsed ? layouts.collapsed : layouts.expanded;
+  const name = gemOf(data, skill.gem)?.name ?? skill.gem;
+
+  return {
+    ...slot,
+    skill,
+    label: name,
     icon: iconOf(data, panelSkill, origin),
-    name: collapsed ? null : label(gemOf(data, skill.gem)?.name ?? skill.gem, row.name, origin, 'left'),
+    name: collapsed ? null : label(name, row.name, origin, 'left'),
     level: collapsed ? null : { label: label('Level:', row.level.label, origin, 'left'), value: label(String(skill.level), row.level.value, origin, 'middle') },
     stat: statOf(data, panelSkill, origin),
     effect:
@@ -194,24 +249,27 @@ function rowOf(data: SkillPanelSceneData, shown: readonly PanelSkill[], skills: 
         ? { pieces: [{ image: row.effect.image, ...moved(boxOf(row.effect), origin) }, moved(row.effect.icon, origin)] }
         : null,
     socket: ownSocket(data, skill, sockets, socketOrigin),
+    carried: carriedSkill(data, skill),
     supports: supportSockets(data, skills, index, sockets, socketOrigin, options),
-    commands: commands.map((command, at) => commandOf(data, command, bands[at + 1]!)),
+    commands: commands.map((command, at) => commandOf(data, command, slot.bands[at + 1]!)),
   };
 }
 
 /**
- * The skills window with the character's skills in it, a row each in the order given. The rows are the scrolled content's:
+ * The skills window with the character's skills in it, a row each in the order given, a slot
+ * without one a row with nothing in it. The rows are the scrolled content's:
  * draw them at `viewport`, moved up by the scroll and cut at its edges, then the frame and the title bar over them.
  */
-export function buildScene(data: SkillPanelSceneData, shown: readonly PanelSkill[], options: SceneOptions = {}): SkillPanelScene {
+export function buildScene(data: SkillPanelSceneData, shown: readonly PanelSlot[], options: SceneOptions = {}): SkillPanelScene {
   const { layout } = data;
   const skills = shown.map(({ skill }) => skill);
   const x = layout.rows.x - layout.viewport.x;
   const rows: SceneRow[] = [];
   let y = layout.rows.y - layout.viewport.y;
 
-  shown.forEach((_, index) => {
-    const row = rowOf(data, shown, skills, index, { x, y }, options);
+  shown.forEach((slot, index) => {
+    const origin = { x, y };
+    const row = slot.skill === null ? emptyRow(data, index, slot.collapsed === true, origin) : skillRow(data, slot, skills, index, origin, options);
 
     rows.push(row);
     y += row.height + layout.rows.gap;

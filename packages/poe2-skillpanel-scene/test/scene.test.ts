@@ -150,13 +150,13 @@ describe('buildScene', () => {
   });
 
   it("fills the stat box with the skill's text or its minions, the weapon set and the effect button where given", () => {
-    const [none, stat, minions] = buildScene(data, [shown('Nova'), shown('Nova', [], { stat: 'DPS: 237', weaponSet: 2, effect: true }), shown('Nova', [], { minions: 6 })]).rows;
+    const [none, stat, minions] = buildScene(data, [shown('Nova'), shown('Nova', [], { stat: 'text', weaponSet: 2, effect: true }), shown('Nova', [], { minions: 6 })]).rows;
 
-    expect([none!.stat.text, none!.stat.weaponSet, none!.stat.minions, none!.effect]).toEqual([null, null, null, null]);
-    expect(stat!.stat.text).toMatchObject({ text: 'DPS: 237', align: 'middle' });
-    expect(images([stat!.stat.weaponSet!, ...stat!.effect!.pieces])).toEqual(['InventoryPanelWeaponSwap2Normal', 'SkinRec', 'SkinRecIcon']);
-    expect(minions!.stat.text?.text).toBe('6');
-    expect(images([minions!.stat.minions!.minus, minions!.stat.minions!.plus])).toEqual(['MinionMinus', 'MinionPlus']);
+    expect([none!.stat!.text, none!.stat!.weaponSet, none!.stat!.minions, none!.effect]).toEqual([null, null, null, null]);
+    expect(stat!.stat!.text).toMatchObject({ text: 'text', align: 'middle' });
+    expect(images([stat!.stat!.weaponSet!, ...stat!.effect!.pieces])).toEqual(['InventoryPanelWeaponSwap2Normal', 'SkinRec', 'SkinRecIcon']);
+    expect(minions!.stat!.text?.text).toBe('6');
+    expect(images([minions!.stat!.minions!.minus, minions!.stat!.minions!.plus])).toEqual(['MinionMinus', 'MinionPlus']);
   });
 
   it("puts a minion skill's commands between its head and its sockets, none on a collapsed row", () => {
@@ -171,5 +171,33 @@ describe('buildScene', () => {
     // The sockets two bands lower.
     expect(row!.supports[0]!.y).toBe(25 + 134 - 36 + 136);
     expect([collapsed!.commands, collapsed!.height]).toEqual([[], 80]);
+  });
+
+  it('gives an empty slot its row, its button and the ring of its socket alone', () => {
+    const [open, closed, next] = buildScene(data, [{ skill: null }, { skill: null, collapsed: true }, shown('Nova')]).rows;
+
+    expect([images(open!.bands), images(open!.socket.pieces)]).toEqual([['SkillPanelExpandGem'], ['SkillPanelSocketActiveExpandWhite']]);
+    expect(open).toMatchObject({ skill: null, label: null, name: null, level: null, stat: null, effect: null, supports: [], commands: [], carried: [], icon: { pieces: [] } });
+    expect([closed!.collapsed, closed!.height, images(closed!.socket.pieces)]).toEqual([true, 80, ['SkillPanelSocketActiveCollapseWhite']]);
+    // The next row where it would be after any other.
+    expect(next!.y).toBe(25 + 220 + 110);
+  });
+
+  it('gives what is on the pointer while a skill or a support is moved: their items, the supports beside the skill', () => {
+    const [own, granted, bare] = buildScene(data, [
+      shown('Nova', [null, 'Tempo', null, 'Zarokh', 'Artless']),
+      { skill: { gem: 'Nova', level: 1, supports: ['Tempo'], source: 'item' } },
+      shown('Gone', ['Tempo', 'Gone']),
+    ]).rows;
+
+    expect(own!.carried.map(({ image, x, y, width }) => [image, x + width / 2, y + width / 2, width])).toEqual([
+      ['Ice NovaItem.dds', 0, 0, 78],
+      ['TempoItem.dds', 69, 0, 78],
+      ['ZarokhItem.dds', 129, 0, 78],
+    ]);
+    // An item's skill does not move, its supports do.
+    expect([granted!.carried, images(granted!.supports[0]!.carried)]).toEqual([[], ['TempoItem.dds']]);
+    expect([images(bare!.carried), bare!.supports[1]!.carried]).toEqual([['TempoItem.dds'], []]);
+    expect(own!.supports[0]!.carried).toEqual([]);
   });
 });

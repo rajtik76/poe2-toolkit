@@ -80,7 +80,7 @@ export interface SkillPanelRow {
   name: SkillPanelPoint;
   /** "Level:", its left end, and the number's middle; an expanded row's only. */
   level: { label: SkillPanelPoint; value: SkillPanelPoint };
-  /** The box of the skill's stat ("DPS: 237"), or of its minions' number. */
+  /** The box the game writes a number of the skill in, or the number of its minions. */
   stat: SkillPanelPiece & {
     text: SkillPanelPoint;
     arrow: SkillPanelPiece;
@@ -130,6 +130,11 @@ export interface SkillPanelData {
    * crossed weapons of an item's skill and of a weapon's attack, the clover of an ascendancy's.
    */
   granted: { item: string; weapon: string; passive: string };
+  /**
+   * A skill or a support on the pointer: its item art at its size as an item, out of any ring. A skill carries its
+   * supports beside it: their middles from its own, left to right.
+   */
+  carried: { size: number; supports: SkillPanelPoint[] };
   /** The scrollbar beside the rows: its place, and its two pieces, stretched down it. */
   scrollbar: SkillPanelBox & { track: string; thumb: string };
   /** The layout as a whole; `row.commands` and `lineage` say their own. */

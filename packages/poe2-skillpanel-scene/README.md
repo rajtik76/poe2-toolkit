@@ -49,7 +49,7 @@ const warrior = { ...newSkill(data, 'SkillGemSkeletalWarriorWeaponSkill', 6), so
 const scene = buildScene(
   data,
   [
-    { skill: bonestorm, stat: 'DPS: 757', weaponSet: 1, effect: true },
+    { skill: bonestorm, weaponSet: 1, effect: true },
     { skill: warrior, active: true, minions: 6, collapsed: true },
   ],
   { character: { level: 22, attributes: { str: 20, dex: 45, int: 40 } } },
@@ -75,11 +75,14 @@ what only the app knows of it.
 | `collapsed` | the row is one line: the sockets smaller, no name, level or commands |
 | `active` | a persistent skill that is on: the light round its icon, and the ornate frame of a buff |
 | `weaponSet` | the weapon set it is used with, shown in the stat box |
-| `stat` | the stat box's text, "DPS: 237": yours to compute |
+| `stat` | a text of the app's own for the stat box, where the game shows its damage numbers. **The toolkit computes no DPS**: without it the box is empty |
 | `minions` | their number, in the stat box between a minus and a plus, in the text's place |
 | `commands` | the commands of a minion skill, a band each: `name`, `icon`, `stat` |
 | `warning` | the red mark on the icon |
 | `effect` | the skill effect button at the row's end |
+
+A slot with no skill in it is `{ skill: null }` among them (`EmptySlot`), with
+`collapsed` like any other: the game shows the character's free slots so.
 
 `options.character` (gem-core's `SupportCharacter`) has the scene count the
 capacity and check the character's limits of supports; without it only each skill's
@@ -111,6 +114,13 @@ A row has:
   alone), and **`problem`**: why the support should not be there (gem-core's
   `characterSupportProblem`), or `null`. It is drawn all the same: the app says so.
 - **`commands`**, **`effect`**.
+- **`carried`**, on the row and on each support socket: what to draw round the pointer
+  while the skill, or the support, is moved, as the game does: the gems' items, a
+  skill's supports beside it. Empty where there is nothing to move, a skill an item
+  or a passive gives among them.
+
+The row of an empty slot has its `bands`, its `toggle` and the ring in `socket`, and
+`null` or nothing for the rest.
 
 A piece's `image` is a UIImages sprite name or a DDS path;
 `iconFile(image)` of `@poe2-toolkit/ggpk/icon-file` gives its PNG's name in the
@@ -118,7 +128,7 @@ extractors' `icons/`: the window's in skillpanel-extractor's, the gems' in
 gem-extractor's. A piece with a **`hole`** is larger than its socket: draw only
 what is inside that circle.
 
-A gem the data lacks shows its key for a name and no art.
+`label` is the skill's name on a collapsed row too. A gem the data lacks shows its key for a name and no art.
 
 ## What it reads of the data
 

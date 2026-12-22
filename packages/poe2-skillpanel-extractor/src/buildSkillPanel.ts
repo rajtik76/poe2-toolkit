@@ -77,6 +77,8 @@ export const MEASURED = {
   capacity: [{ x: 485, y: 157 }, { x: 485, y: 188 }],
   viewport: { x: 50, y: 233, width: 885, height: 1013 },
   rows: { x: 67, y: 258, gap: 30 },
+  // On a screenshot of a skill being moved with two supports: the third to the fifth at the same step.
+  carried: { size: 78, supports: [69, 129, 189, 249, 309] },
   scrollbar: { x: 946, y: 339, height: 907 },
   row: {
     toggle: { x: 30, y: 39 },
@@ -203,6 +205,7 @@ export async function buildSkillPanel(source: SkillPanelSource): Promise<SkillPa
     },
     sockets: { expanded: sockets(MEASURED.expanded, 'ringExpanded'), collapsed: sockets(MEASURED.collapsed, 'ringCollapsed') },
     granted: { item: ART.weapons, weapon: ART.weapons, passive: ART.clover },
+    carried: { size: MEASURED.carried.size, supports: MEASURED.carried.supports.map((x) => ({ x, y: 0 })) },
     scrollbar: { ...MEASURED.scrollbar, width: sizes.scrollTrack.width, track: ART.scrollTrack, thumb: ART.scrollThumb },
     source: 'measured',
     // No screenshot with one yet: its art is taken to be sized as any support's.

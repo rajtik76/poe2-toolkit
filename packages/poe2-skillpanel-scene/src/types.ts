@@ -79,6 +79,7 @@ export interface PanelLayout {
   command: { icon: PanelBox & { frame: PanelPiece }; crown: PanelPiece; name: PanelPoint; stat: PanelBox & { text: PanelPoint } };
   sockets: { expanded: PanelLayoutSockets; collapsed: PanelLayoutSockets };
   granted: Readonly<Record<SkillSource, string>>;
+  carried: { size: number; supports: readonly PanelPoint[] };
   scrollbar: PanelBox & { track: string; thumb: string };
 }
 
@@ -117,7 +118,7 @@ export interface PanelSkill {
   active?: boolean;
   /** The weapon set it is used with. */
   weaponSet?: 1 | 2 | 3;
-  /** The text of its stat box, "DPS: 237". */
+  /** A text of the app's own for its stat box, empty without one: the toolkit computes no damage. */
   stat?: string;
   /** The number of its minions, in the stat box between a minus and a plus, in the text's place. */
   minions?: number;
@@ -127,6 +128,15 @@ export interface PanelSkill {
   /** The button of its skill effect at the row's end. */
   effect?: boolean;
 }
+
+/** A slot with no skill in it: its row, with nothing but its button and the ring of its socket. */
+export interface EmptySlot {
+  skill: null;
+  collapsed?: boolean;
+}
+
+/** A slot of the window. */
+export type PanelSlot = PanelSkill | EmptySlot;
 
 export interface SceneOptions {
   /** The character: its limits of supports are checked and its capacity counted. Without it only each skill's own rules are. */
@@ -148,6 +158,8 @@ export interface SceneSupportSocket extends PanelBox {
   support: string | null;
   /** What to draw, in order: the ring, the support's art, the ring over it. */
   pieces: PanelPiece[];
+  /** The support on the pointer while it is moved: its art round the point (0, 0). */
+  carried: PanelPiece[];
   /** Why the support should not be there (gem-core's `characterSupportProblem`), or `null`. */
   problem: SupportProblem | null;
 }
@@ -172,9 +184,12 @@ export interface SceneCommand extends PanelBox {
 
 /** A row of the window. Its places are the scrolled content's, from the viewport's top left before any scroll. */
 export interface SceneRow extends PanelBox {
-  /** Its place among the skills given. */
+  /** Its place among the slots given. */
   index: number;
-  skill: SkillInstance;
+  /** The skill in it, or `null` for an empty slot. */
+  skill: SkillInstance | null;
+  /** The skill's name, on a collapsed row too; `null` for an empty slot. */
+  label: string | null;
   collapsed: boolean;
   /** The row's own art, one piece, or three and more with commands. */
   bands: PanelPiece[];
@@ -185,10 +200,13 @@ export interface SceneRow extends PanelBox {
   /** The skill's name; `null` on a collapsed row, as its level. */
   name: SceneText | null;
   level: { label: SceneText; value: SceneText } | null;
-  stat: SceneStat;
+  /** `null` for an empty slot. */
+  stat: SceneStat | null;
   effect: { pieces: PanelPiece[] } | null;
   /** The skill's own socket: what to draw, in order. */
   socket: PanelBox & { pieces: PanelPiece[] };
+  /** The skill on the pointer while it is moved, its supports beside it: their art round the point (0, 0). Empty for a skill that is no gem of the character's own, which does not move. */
+  carried: PanelPiece[];
   supports: SceneSupportSocket[];
   /** None on a collapsed row. */
   commands: SceneCommand[];

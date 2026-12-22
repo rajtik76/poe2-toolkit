@@ -1,6 +1,7 @@
 /** `@poe2-toolkit/skillpanel-scene`: the skills window as a scene any view draws, a character's skills in their rows with their support sockets. No DOM. */
 
 export type {
+  EmptySlot,
   PanelBox,
   PanelButton,
   PanelCommand,
@@ -10,6 +11,7 @@ export type {
   PanelPiece,
   PanelPoint,
   PanelSkill,
+  PanelSlot,
   SceneCommand,
   SceneOptions,
   SceneRow,
@@ -22,4 +24,4 @@ export type {
 export { buildScene } from './scene.js';
 
 // What a scene speaks in of gem-core, handed on so a view takes this package alone.
-export type { CapacityUse, SkillInstance, SkillSource, SupportCapacity, SupportCharacter, SupportPlace, SupportProblem } from '@poe2-toolkit/gem-core';
+export type { CapacityUse, SkillInstance, SkillMoveProblem, SkillSlot, SkillSource, SupportCapacity, SupportCharacter, SupportPlace, SupportProblem } from '@poe2-toolkit/gem-core';
