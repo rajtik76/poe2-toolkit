@@ -81,8 +81,8 @@ function swapped(skills: readonly SkillInstance[], from: SupportPlace, to: Suppo
 
 /**
  * Why the support in the socket at `from` cannot go to the one at `to`, or `null` when it can. A support already there
- * goes to `from` in its place, so it is asked too. Within one skill a move changes only the order, which is always
- * allowed. What a support leaves behind is not asked: a skill it had made another support fit may have a problem then.
+ * goes to `from` in its place, so it is asked too. Within one skill a move changes only the order, which any
+ * socket its gem may have allows. What a support leaves behind is not asked: a skill it had made another support fit may have a problem then.
  */
 export function moveProblem(
   data: GemCoreData,
@@ -102,7 +102,10 @@ export function moveProblem(
   }
 
   if (from.skill === to.skill) {
-    return null;
+    // Its gem may have fewer sockets than a skill read back from a store does.
+    const sockets = gemOf(data, skills[to.skill]!.gem)?.maxSupportSockets ?? 0;
+
+    return to.index < sockets && (other === null || from.index < sockets) ? null : 'no-socket';
   }
 
   const moved = swapped(skills, from, to);

@@ -181,6 +181,15 @@ describe('moveSupport', () => {
     expect([problem(place(0, 9), place(0, 0)), problem(place(0, 0), place(9, 0)), problem(place(0, 3), place(0, 0))]).toEqual(['no-socket', 'no-socket', 'unknown']);
   });
 
+  it('moves none past the sockets its gem may have', () => {
+    const six = { ...having('Nova'), supports: ['Controlled', null, null, null, null, 'Hasty'] };
+
+    expect([problem(place(0, 0), place(0, 5), [{ ...six, supports: ['Controlled', null, null, null, null, null] }]), problem(place(0, 0), place(0, 5), [six])]).toEqual(['no-socket', 'no-socket']);
+    // Out of there it goes to an empty socket, but sends none back.
+    expect([problem(place(0, 5), place(0, 1), [six]), problem(place(0, 5), place(0, 0), [six])]).toEqual([null, 'no-socket']);
+    expect(problem(place(0, 0), place(0, 1), [having('Gone', 'Hasty')])).toBe('no-socket');
+  });
+
   it("moves a lineage support, the character's one copy, between skills", () => {
     expect(problem(place(0, 0), place(1, 0), [having('Nova', 'Lineage'), having('Slam')])).toBeNull();
   });
