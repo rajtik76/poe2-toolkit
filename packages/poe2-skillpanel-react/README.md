@@ -117,7 +117,8 @@ export function Skills({ data, tooltipData }: { data: GemData & { layout: PanelL
 With `onMoveSupport`, a support is dragged out of its socket by a held pointer or a
 touch and let go on another, of its skill or of another. With `onMoveSkill`, a
 skill is dragged by its own socket, its supports with it, and let go anywhere on
-another row, an empty slot's too; one an item, a weapon or a passive gives is not.
+another row, an empty slot's too; one an item, a weapon or a passive gives is not,
+unless both `buildScene` and `skillMoveProblem` are given `moveGranted: true`.
 The places that take it are marked; over one that does not, the game's warning over
 the gem says why (`texts.warning`, `texts.problems`). The wheel scrolls the rows meanwhile, Escape gives up.
 A click still picks: offer the same without a pointer, as a keyboard cannot drag.

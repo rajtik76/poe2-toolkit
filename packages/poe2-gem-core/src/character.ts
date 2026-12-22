@@ -3,7 +3,7 @@
 import { SUPPORT_ATTRIBUTE_POINTS } from '@poe2-toolkit/gem-extractor/support-requirement';
 
 import { gemOf, supportProblem } from './skills.js';
-import type { CapacityUse, CoreGem, GemCoreData, SkillMoveProblem, SkillSlot, SupportCapacity, SupportCharacter, SupportPlace, SupportProblem } from './types.js';
+import type { CapacityUse, CoreGem, GemCoreData, SkillMoveOptions, SkillMoveProblem, SkillSlot, SupportCapacity, SupportCharacter, SupportPlace, SupportProblem } from './types.js';
 
 /** A Kalguuran support is one crafted from Remnants: no other column of the game's says so. */
 const isKalguuran = (gem: CoreGem): boolean => gem.supportRule !== null && gem.origins.includes('remnant');
@@ -139,9 +139,9 @@ export function moveSupport(
 /**
  * Why the skill in the slot at `from` cannot go to the one at `to`, or `null` when it can: `no-slot` for a place there is
  * not, `empty` for a slot with no skill in it, `granted` for a skill that is no gem of the character's own, moved or in
- * the way.
+ * the way, unless `moveGranted` lets it.
  */
-export function skillMoveProblem(skills: readonly SkillSlot[], from: number, to: number): SkillMoveProblem | null {
+export function skillMoveProblem(skills: readonly SkillSlot[], from: number, to: number, { moveGranted = false }: SkillMoveOptions = {}): SkillMoveProblem | null {
   const [skill, other] = [skills[from], skills[to]];
 
   if (skill === undefined || other === undefined) {
@@ -152,7 +152,7 @@ export function skillMoveProblem(skills: readonly SkillSlot[], from: number, to:
     return 'empty';
   }
 
-  return skill.source !== undefined || other?.source !== undefined ? 'granted' : null;
+  return !moveGranted && (skill.source !== undefined || other?.source !== undefined) ? 'granted' : null;
 }
 
 /**

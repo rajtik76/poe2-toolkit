@@ -143,6 +143,8 @@ export type PanelSlot = PanelSkill | EmptySlot;
 export interface SceneOptions {
   /** The character: its limits of supports are checked and its capacity counted. Without it only each skill's own rules are. */
   character?: SupportCharacter;
+  /** The skills that are no gem of the character's own can be moved too (gem-core's `SkillMoveOptions`), so their rows have something to carry. */
+  moveGranted?: boolean;
 }
 
 /** A text and where it goes: `at` is its left end or its middle, at its middle height. */
@@ -210,7 +212,7 @@ export interface SceneRow extends PanelBox {
   effect: { pieces: PanelPiece[] } | null;
   /** The skill's own socket: what to draw, in order. */
   socket: PanelBox & { pieces: PanelPiece[] };
-  /** The skill on the pointer while it is moved, its supports beside it: their art round the point (0, 0). Empty for a skill that is no gem of the character's own, which does not move. */
+  /** The skill on the pointer while it is moved, its supports beside it: their art round the point (0, 0). Empty for a skill that is no gem of the character's own, which does not move but with `moveGranted`: then its plate. */
   carried: PanelPiece[];
   supports: SceneSupportSocket[];
   /** None on a collapsed row. */

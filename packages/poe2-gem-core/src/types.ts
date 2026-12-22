@@ -57,6 +57,12 @@ export interface SkillInstance {
 /** A slot of the skills window: a skill, or none. */
 export type SkillSlot = SkillInstance | null;
 
+/** What a move of a skill allows beyond the game. */
+export interface SkillMoveOptions {
+  /** A skill an item, a passive or a weapon gives moves too, as the game does not let it: for an app where the order of the skills is the player's own. */
+  moveGranted?: boolean;
+}
+
 /** Why a skill does not move to another slot. */
 export type SkillMoveProblem = 'no-slot' | 'empty' | 'granted';
 

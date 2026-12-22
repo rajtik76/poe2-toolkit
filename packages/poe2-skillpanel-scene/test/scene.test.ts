@@ -221,4 +221,17 @@ describe('buildScene', () => {
     expect([images(bare!.carried), images(bare!.supports[1]!.carried)]).toEqual([['SkillPanelSocketActiveExpandWhite', 'TempoItem.dds', 'SkillPanelSocketSupportWhite'], ['SkillPanelSocketSupportWhite']]);
     expect(own!.supports[0]!.carried).toEqual([]);
   });
+
+  it('gives a granted skill its plate to carry where the app lets it move, its supports beside it', () => {
+    const rows = buildScene(data, [
+      { skill: { gem: 'Nova', level: 1, supports: ['Tempo'], source: 'item' } },
+      { skill: { gem: 'Nova', level: 1, supports: [], source: 'passive' } },
+      shown('Nova'),
+    ], { moveGranted: true }).rows;
+
+    expect(rows.map((row) => images(row.carried))).toEqual([['SkillPanelItemIcon', 'TempoItem.dds'], ['SkillPanelAscendancyIcon'], ['Ice NovaItem.dds']]);
+    expect(rows[0]!.carried[0]).toMatchObject({ x: -39, y: -39, width: 78, height: 78 });
+    // Its own socket is as ever.
+    expect(images(rows[0]!.socket.pieces)).toEqual(['SkillPanelSocketActiveExpandWhite', 'SkillPanelItemIcon']);
+  });
 });

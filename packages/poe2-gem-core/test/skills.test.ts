@@ -168,6 +168,17 @@ describe('a meta gem', () => {
   });
 });
 
+describe('moveGranted', () => {
+  it('moves a skill something grants, or one onto it, and nothing else more', () => {
+    const slots = [{ ...having('Nova', 'Hasty'), source: 'item' as const }, having('Slam'), null];
+    const problems = (options?: { moveGranted?: boolean }) => [[0, 1], [1, 0], [0, 2], [2, 0], [0, 3]].map(([from, to]) => skillMoveProblem(slots, from!, to!, options));
+
+    expect(problems({ moveGranted: true })).toEqual([null, null, null, 'empty', 'no-slot']);
+    expect(problems({})).toEqual(problems());
+    expect(problems()).toEqual(['granted', 'granted', 'granted', 'empty', 'no-slot']);
+  });
+});
+
 describe('socketSupport and unsocketSupport', () => {
   it('puts a support in and takes it out, the skill it was given left as it is', () => {
     const nova = having('Nova', null, 'Hasty');

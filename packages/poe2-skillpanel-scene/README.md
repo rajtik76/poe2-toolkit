@@ -84,6 +84,9 @@ what only the app knows of it.
 A slot with no skill in it is `{ skill: null }` among them (`EmptySlot`), with
 `collapsed` like any other: the game shows the character's free slots so.
 
+`options.moveGranted` lets the app move the skills that are no gem of the character's
+too, which the game does not: give gem-core's `skillMoveProblem` the same.
+
 `options.character` (gem-core's `SupportCharacter`) has the scene count the
 capacity and check the character's limits of supports; without it only each skill's
 own rules are checked.
@@ -119,7 +122,7 @@ A row has:
 - **`carried`**, on the row and on each support socket: what to draw round the pointer
   while the skill, or the support, is moved, as the game does: the gems' items, a
   skill's supports beside it, a socket's ring for a gem without art. Empty where there is nothing to move, a skill an item
-  or a passive gives among them.
+  or a passive gives among them; with the option `moveGranted` that one has its plate.
 
 The row of an empty slot has its `bands`, its `toggle` and the ring in `socket`, and
 `null` or nothing for the rest.

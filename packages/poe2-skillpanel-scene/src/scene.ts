@@ -57,16 +57,16 @@ function carriedGem(data: SkillPanelSceneData, key: string, centre: PanelPoint, 
   return image === null ? centred(ring.image, centre, ring.width, ring.height) : centred(image, centre, data.layout.carried.size);
 }
 
-/** A skill on the pointer, its supports beside it with no room left between them. */
-function carriedSkill(data: SkillPanelSceneData, skill: SkillInstance, sockets: PanelLayoutSockets): PanelPiece[] {
-  if (skill.source !== undefined) {
+/** A skill on the pointer, one that is no gem as the plate its socket shows, its supports beside it with no room left between them. */
+function carriedSkill(data: SkillPanelSceneData, skill: SkillInstance, sockets: PanelLayoutSockets, { moveGranted = false }: SceneOptions): PanelPiece[] {
+  if (skill.source !== undefined && !moveGranted) {
     return [];
   }
 
   const supports = skill.supports.filter((support) => support !== null).slice(0, data.layout.carried.supports.length);
 
   return [
-    carriedGem(data, skill.gem, { x: 0, y: 0 }, sockets.ring),
+    skill.source === undefined ? carriedGem(data, skill.gem, { x: 0, y: 0 }, sockets.ring) : centred(data.layout.granted[skill.source], { x: 0, y: 0 }, data.layout.carried.size),
     ...supports.map((support, at) => carriedGem(data, support, data.layout.carried.supports[at]!, sockets.supportRing)),
   ];
 }
@@ -260,7 +260,7 @@ function skillRow(data: SkillPanelSceneData, panelSkill: PanelSkill, skills: rea
         ? { pieces: [{ image: row.effect.image, ...moved(boxOf(row.effect), origin) }, moved(row.effect.icon, origin)] }
         : null,
     socket: ownSocket(data, skill, sockets, socketOrigin),
-    carried: carriedSkill(data, skill, sockets),
+    carried: carriedSkill(data, skill, sockets, options),
     supports: supportSockets(data, skills, index, sockets, socketOrigin, options),
     commands: commands.map((command, at) => commandOf(data, command, slot.bands[at + 1]!)),
   };

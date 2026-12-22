@@ -126,7 +126,8 @@ take (`SkillSlot`). `moveSkill(slots, from, to)` changes over what two slots hol
 skill with its supports; `slots` is whatever the app keeps of them.
 `skillMoveProblem(skills, from, to)` says why it should not: `no-slot`, `empty`, or
 `granted` for a skill an item, a weapon or a passive gives, which is no gem of the
-character's own.
+character's own. With `{ moveGranted: true }` as the last argument that one moves
+too: the game does not let it, but in a planner the order may be the player's own.
 
 A Kalguuran support is one crafted from Remnants (`origins` has `remnant`): no
 column of the game's says so.
