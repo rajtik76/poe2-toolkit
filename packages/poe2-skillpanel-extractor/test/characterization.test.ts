@@ -10,6 +10,8 @@ import { describe, expect, it } from 'vitest';
 import { extractSkillPanel, skillPanelArt } from '../src/index';
 
 const REPO_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
+/** The first run on a patch downloads the art's bundles. */
+const BUILD_TIMEOUT_MS = 60_000;
 const EXTRACT = process.env.POE2_GGPK_EXTRACT ?? join(REPO_ROOT, '.ggpk-extract');
 
 describe.skipIf(!existsSync(join(EXTRACT, 'config.json')))('the skills window of the patch', () => {
@@ -23,5 +25,5 @@ describe.skipIf(!existsSync(join(EXTRACT, 'config.json')))('the skills window of
     expect([data.width, data.frame.width, data.row.width]).toEqual([970, 970, 840]);
     // The frame ends where the window does.
     expect(data.frame.y + data.frame.height).toBe(data.height);
-  });
+  }, BUILD_TIMEOUT_MS);
 });
