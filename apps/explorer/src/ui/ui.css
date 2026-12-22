@@ -237,8 +237,10 @@
 
 /* Tabs */
 
+/* Tabs that do not fit the panel's width go on a second row, never past its edge. */
 .ui-tabs [role='tablist'] {
   display: flex;
+  flex-wrap: wrap;
   border-bottom: 1px solid var(--line-faint);
 }
 
@@ -246,7 +248,7 @@
   display: flex;
   cursor: pointer;
   flex: 1;
-  gap: 10px;
+  gap: 5px;
   align-items: center;
   justify-content: center;
   min-height: 44px;
@@ -498,6 +500,7 @@
 
   /* The stage tabs keep one line and scroll sideways once they no longer fit. */
   .ui-tabs [role='tablist'] {
+    flex-wrap: nowrap;
     overflow-x: auto;
   }
 
