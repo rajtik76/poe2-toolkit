@@ -1,4 +1,4 @@
-import { characterSupportProblem, socketSupport, unsocketSupport } from '@poe2-toolkit/gem-core';
+import { characterSupportProblem, moveProblem, moveSupport, socketSupport, unsocketSupport } from '@poe2-toolkit/gem-core';
 import { SkillPanelView } from '@poe2-toolkit/skillpanel-react';
 import type { SkillPanelTarget } from '@poe2-toolkit/skillpanel-react';
 import { buildScene } from '@poe2-toolkit/skillpanel-scene';
@@ -55,6 +55,7 @@ export function SkillpanelScreen({ source, gems, tooltips, base, initialPick, on
     setPick(next);
     onPick(next);
   };
+  const instances = skills.map(({ skill }) => skill);
   const held = skills.map(({ skill }) => ({ gem: skill.gem, supports: skill.supports.filter((support) => support !== null) }));
   const gemTooltip = (key: string, level: number | undefined): Tooltip | null => {
     // A support's boxes list the skills of this window, and its brackets count its supports.
@@ -111,6 +112,14 @@ export function SkillpanelScreen({ source, gems, tooltips, base, initialPick, on
             artUrl={artUrl}
             width={width}
             onToggle={(index) => change(index, (shown) => ({ ...shown, collapsed: shown.collapsed !== true }))}
+            canMove={(from, to) => moveProblem(data, SAMPLE_CHARACTER, instances, from, to) === null}
+            onMove={(from, to) => {
+              const moved = moveSupport(data, SAMPLE_CHARACTER, instances, from, to);
+
+              setSkills(skills.map((shown, at) => ({ ...shown, skill: moved[at]! })));
+              // What was moved stays picked.
+              select({ skill: to.skill, socket: to.index });
+            }}
             onMinions={(index, by) => change(index, (shown) => ({ ...shown, minions: Math.max(0, shown.minions! + by) }))}
             onSelect={(target) => select({ skill: target.row.index, socket: target.kind === 'support' ? target.socket.index : null })}
             {...(row !== undefined && { highlighted: { row: row.index, ...(socket !== undefined && { socket: socket.index }) } })}

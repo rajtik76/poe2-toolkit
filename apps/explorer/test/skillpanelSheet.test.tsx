@@ -143,6 +143,29 @@ describe('the skills sheet', () => {
     expect(host.querySelector('.fitting-supports')).toBeNull();
   });
 
+  it('moves a support dragged to another socket, and picks it there', async () => {
+    const host = await open();
+    const at = (label: string) => {
+      const { left, top, width, height } = inView(host, label)!.style;
+
+      return { x: parseFloat(left) + parseFloat(width) / 2, y: parseFloat(top) + parseFloat(height) / 2 };
+    };
+    // The window at half its size: the rows' places from the viewport's (50, 233).
+    const point = ({ x, y }: { x: number; y: number }, scale: number) => ({ clientX: (x + 50) * scale, clientY: (y + 233) * scale, bubbles: true });
+    const scale = parseFloat(view(host).style.width) / 40;
+    const from = at('SupportGemBurgeon');
+    const to = at('Empty support socket 2 of Bonestorm');
+
+    act(() => void inView(host, 'SupportGemBurgeon')!.dispatchEvent(new MouseEvent('pointerdown', point(from, scale))));
+    act(() => void window.dispatchEvent(new MouseEvent('pointermove', point(to, scale))));
+    // Burgeon supports no minion skill: the one socket beside it is marked.
+    expect(view(host).querySelectorAll('.poe2-skillpanel-drop')).toHaveLength(1);
+    act(() => void window.dispatchEvent(new MouseEvent('pointerup', point(to, scale))));
+    expect(window.location.search).toBe('?sheet=skills&skill=1&socket=1');
+    expect(title(host)).toBe('Burgeon');
+    expect(inView(host, 'Empty support socket 1 of Bonestorm')).not.toBeNull();
+  });
+
   it("shows a skill's, its command's and a support's tooltip, their images from their folders", async () => {
     const host = await open();
 

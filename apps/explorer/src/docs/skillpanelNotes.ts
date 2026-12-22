@@ -29,7 +29,7 @@ export const SKILLPANEL_HOW_IT_WORKS: readonly HowItWorks[] = [
     source: 'scene.ts',
   },
   {
-    text: "SkillPanelView draws the scene at any width and nothing else, the rows scrolled under the window's frame. A skill's, a command's and a support's tooltip shows beside it through tooltip-react's useHoverTooltip, as the paper doll's do.",
+    text: "SkillPanelView draws the scene at any width and nothing else, the rows scrolled under the window's frame. A support is dragged to another socket (onMove), the ones it may go in marked: gem-core's moveProblem says which, moveSupport moves it, a support already there back in its place. A skill's, a command's and a support's tooltip shows beside it through tooltip-react's useHoverTooltip, as the paper doll's do.",
     pkg: 'poe2-skillpanel-react',
     readme: 'what-it-draws',
     source: 'SkillPanelView.tsx',

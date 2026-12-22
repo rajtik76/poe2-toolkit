@@ -19,6 +19,8 @@ export const SKILLPANEL_REACT_STAGE = {
     width: "the window's width on the page; every box scales alike",
     onToggle: '(index) => expand or collapse a row',
     onSelect: '(target) => the skill, the command or the support socket clicked',
+    onMove: '(from, to) => a support dragged to another socket: moveSupport',
+    canMove: '(from, to) => moveProblem(...) === null: the sockets marked while it is dragged',
     onMinions: '(index, change) => a minion more or less',
     highlighted: '{ row, socket? }: what is outlined',
     tooltips: '{ data: tooltips.json, artUrl, tooltip(target) }: a gem through buildTooltip',

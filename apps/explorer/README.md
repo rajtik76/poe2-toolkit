@@ -324,7 +324,9 @@ the augments, the skills `data/skillpanel/` with the gems; the search sheet all 
    - Middle, the window, filling the stage, its rows scrolled by the wheel: skills
      of an ascendancy, of a sceptre and gems of the character's own, a minion skill
      with a command, two rows collapsed. The rows' buttons expand and collapse
-     them, the plus and the minus change the minions; a skill's and a support's
+     them, the plus and the minus change the minions; a support is dragged to another
+     socket, of its skill or another, the ones it may go in marked (`moveProblem`,
+     `moveSupport`); a skill's and a support's
      tooltip shows beside it. The numbers in the stat boxes are the game's off a
      screenshot: no package computes them.
    - Right, before a pick, a tour of the tabs and the support gem capacity; then
