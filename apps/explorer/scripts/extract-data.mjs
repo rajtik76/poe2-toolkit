@@ -17,6 +17,7 @@
 //                       mod-ladders.json (its ladders), bones.json (its bones), the mods an item's tooltip looks up
 //                       and writes, and icons/ (the icons of the skills the mods grant)
 //   public/data/paperdoll/  extractPaperdoll: paperdoll.json, the equipment panel, and icons/ (its art)
+//   public/data/skillpanel/  extractSkillPanel: skillpanel.json, the skills window, and icons/ (its art)
 //
 //   npm run data -w @poe2-toolkit/explorer
 //

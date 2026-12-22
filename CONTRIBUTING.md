@@ -81,8 +81,9 @@ Worth knowing before you put code somewhere:
   geometry.
 - `tree-scene`, `paperdoll-scene` and `skillpanel-scene` place what the cores hold: a positioned scene
   out, no rendering concerns.
-- `tree-react` draws what the scene holds and owns pan, zoom and clicks. Engine
-  logic does not belong here.
+- `tree-react`, `paperdoll-react` and `skillpanel-react` draw what the scene holds
+  and report clicks and drags; `tree-react` owns pan and zoom too. Engine logic
+  does not belong here.
 
 Each package has its own README describing its contract in detail.
 

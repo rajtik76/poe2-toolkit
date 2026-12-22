@@ -92,11 +92,11 @@ Both npm scripts are the same entry point: `fixtures:extract` is
    to read only after the patch was first decoded (the error of a table that
    fails with the kept schema says so); a newer build decodes the extract
    again, and is kept only once every table of it decodes.
-4. With `--bless`, also runs every extractor's own CLI (`poe2-item-extract`,
+4. With `--bless`, also runs the extractors' own CLIs (`poe2-item-extract`,
    `poe2-gem-extract`, `poe2-rune-extract`, `poe2-mod-extract`,
-   `poe2-tooltip-extract`, `poe2-tree-extract`) against that extract and writes
-   their output into `.golden-fixtures/` - `data/` for the item/gem/rune/mod/tooltip
-   JSON, `tree/` for
+   `poe2-tooltip-extract`, `poe2-paperdoll-extract`, `poe2-tree-extract`) against
+   that extract and writes their output into `.golden-fixtures/` - `data/` for the
+   item/gem/rune/mod/tooltip/paperdoll JSON, `tree/` for
    the passive tree's `data.json` and rendered art. For the art, only a
    SHA-256 per PNG (`tree/png.sha256`) is what the tests actually pin; the
    pixels themselves never need to leave your machine. With `--bless-release`
@@ -162,7 +162,7 @@ and the golden data where the suites then look:
 
 | Variable | Points at | Used by |
 |---|---|---|
-| `POE2_GGPK_EXTRACT` | a GGPK extract (decoded tables + bundle cache) | regeneration tests in every extractor package, and the tests of `poe2-item-core` and `poe2-paperdoll-scene` against the real data |
+| `POE2_GGPK_EXTRACT` | a GGPK extract (decoded tables + bundle cache) | regeneration tests in every extractor package, and the tests of `poe2-item-core`, `poe2-gem-core` and `poe2-paperdoll-scene` against the real data |
 | `POE2_DATA_GOLDEN` | a directory of golden `items.json` / `gems.json` / `runes.json` / `mods.json` / `tooltips.json` / `paperdoll.json` | characterization tests in item/gem/rune/mod/tooltip/paperdoll extractors |
 | `POE2_TREE_GOLDEN` | a directory of blessed tree-extractor output | golden-contract and 1:1 art tests in `poe2-tree-extractor` |
 | `POE2_TREE_DATA` | a tree `data.json` | tests of `poe2-tree-core` and `poe2-tree-scene` on the real tree |

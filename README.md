@@ -5,8 +5,9 @@
 
 A TypeScript toolkit for **Path of Exile 2**. Extract typed data from the
 official patch server, then use it to render the passive tree, the game's
-tooltips and the equipment panel, and to work with items as the game's rules
-allow: their mods, sockets, augments and quality.
+tooltips, the equipment panel and the skills window, and to work with items and
+skills as the game's rules allow: an item's mods, sockets, augments and quality,
+a skill's supports and what they take of a character.
 
 **Code only.** The repository and the npm packages contain no game data or art,
 not even as test fixtures.
@@ -19,7 +20,7 @@ not even as test fixtures.
   </a>
   <br>
   The <b>Explorer</b> shows what the packages produce for the passive tree, classes, gems, tooltips, items, the paper doll,
-  augments and mods, stage by stage, with the code that gets it, and searches all of it. Used in production by <a href="#used-by">exile2exile</a>: <a href="https://poe2.rajtik.com/tree">poe2.rajtik.com/tree</a>
+  the skills window, augments and mods, stage by stage, with the code that gets it, and searches all of it. Used in production by <a href="#used-by">exile2exile</a>: <a href="https://poe2.rajtik.com/tree">poe2.rajtik.com/tree</a>
 </p>
 
 ## Why this exists
@@ -43,8 +44,9 @@ This toolkit fills that gap as **libraries, not an app**:
   computes a positioned scene, and any framework can draw it (React, Vue, Svelte, Angular,
   plain canvas...): nothing in them is React-specific. `tree-react` is the
   React renderer the project uses, and an example of how little a view has to
-  do. The same holds for tooltips: `tooltip-core` is the data, `tooltip-react`
-  one way to draw it.
+  do. The same holds for the paper doll and the skills window
+  (`paperdoll-scene`, `skillpanel-scene`), and for tooltips: `tooltip-core` is
+  the data, `tooltip-react` one way to draw it.
 - **Typed and tested.** Real TypeScript types, published to npm under semver.
   CI holds every package at 100 % test coverage, and a weekly run checks `main`
   against the last npm release on the live patch, output for output
@@ -69,8 +71,8 @@ Two steps: pull the tree data out of the patch server once, then render it.
 
 Every package is **ESM only** and ships its TypeScript types. The extractors,
 `ggpk` and `patch-version` read the patch server and write files, so they need
-**Node 22+**. The `*-core` and `*-react` packages use no Node API and run in the
-browser too, as the Explorer does.
+**Node 22+**. The `*-core`, `*-scene` and `*-react` packages use no Node API and
+run in the browser too, as the Explorer does.
 
 ### 1. Extract the data
 
@@ -177,8 +179,9 @@ it is yours. Add atlas `resources` for real art - see
 Path of Exile 2 companion - build planner, passive tree, loot filter generator,
 and shareable builds - built on top of this toolkit's packages. It is the
 toolkit's main consumer: its passive tree is `tree-core`, `tree-scene` and `tree-react`, its
-tooltips `tooltip-core` and `tooltip-react`, its items `item-core` and its
-equipment panel `paperdoll-core`, `paperdoll-scene` and `paperdoll-react`, all fed by the
+tooltips `tooltip-core` and `tooltip-react`, its items `item-core`, its
+equipment panel `paperdoll-core`, `paperdoll-scene` and `paperdoll-react`, and its
+skills window `gem-core`, `skillpanel-scene` and `skillpanel-react`, all fed by the
 extractors.
 
 <p align="center">
@@ -235,10 +238,10 @@ and every extractor CLI takes `--patch latest`.
 | [`@poe2-toolkit/tree-scene`](./packages/poe2-tree-scene) | Headless geometry engine: tree-core's data and an allocation in, a fully positioned scene out. | Ready |
 | [`@poe2-toolkit/tree-react`](./packages/poe2-tree-react) | React renderer that draws tree-scene's scene and owns pan/zoom/interaction. | Ready |
 | [`@poe2-toolkit/gem-extractor`](./packages/poe2-gem-extractor) | Builds gem data and icons from a GGPK source. | Ready |
-| [`@poe2-toolkit/gem-core`](./packages/poe2-gem-core) | A skill as a player has it: its support sockets, which support goes in which, the limits of a character's supports and the support gem capacity they take, by the game's data. | Ready |
+| [`@poe2-toolkit/gem-core`](./packages/poe2-gem-core) | A skill as a player has it: its support sockets, which support goes in which, the skills a meta gem takes, moving skills and supports between sockets and slots, the limits of a character's supports and the support gem capacity they take, by the game's data. | Ready |
 | [`@poe2-toolkit/skillpanel-extractor`](./packages/poe2-skillpanel-extractor) | Builds the skills window and its art from a GGPK source: where each piece of a skill's row sits, its support sockets among them. | Ready |
 | [`@poe2-toolkit/skillpanel-scene`](./packages/poe2-skillpanel-scene) | The skills window as a scene any view draws: a character's skills in their rows, with their supports in their sockets and the support gem capacity. No DOM. | Ready |
-| [`@poe2-toolkit/skillpanel-react`](./packages/poe2-skillpanel-react) | React view of the skills window: draws skillpanel-scene's scene, its rows scrolled, with a skill's and a support's tooltip through tooltip-react. | Ready |
+| [`@poe2-toolkit/skillpanel-react`](./packages/poe2-skillpanel-react) | React view of the skills window: draws skillpanel-scene's scene, its rows scrolled, skills and supports dragged between slots, sockets and meta gems, with a skill's and a support's tooltip through tooltip-react. | Ready |
 | [`@poe2-toolkit/item-extractor`](./packages/poe2-item-extractor) | Builds item data and icons from a GGPK source: bases and uniques, their implicits, flask values, the skills they grant, their gear slot, sockets and quality, the most of each by every route the game has, and a unique's own jewel sockets. | Ready |
 | [`@poe2-toolkit/item-core`](./packages/poe2-item-core) | An item as a player has it: which rune, soul core or idol goes in which socket, which jewel in which jewel socket, how many sockets and how much quality one item may have, a unique from an app's definition, the tags an item carries with its augments', and an item put together from its parts and checked, by the game's data. | Ready |
 | [`@poe2-toolkit/rune-extractor`](./packages/poe2-rune-extractor) | Builds rune / soul-core / idol data and icons from a GGPK source, with the art a socket holding each shows and the tags a warping rune gives its item. | Ready |
@@ -313,7 +316,8 @@ the live patch:
   `PassiveSkills`, variant nodes, classes, ascendancies and the tree's art.
 - [Gems](packages/poe2-gem-extractor/DATA.md): `SkillGems` through
   `GemEffects` and `GrantedEffects` to `ActiveSkills`, per-level and stat-set
-  tables, which description file a gem uses, quality and requirements.
+  tables, which description file a gem uses, quality, requirements, support
+  sockets and which support goes with which skill.
 - [Items](packages/poe2-item-extractor/DATA.md): `BaseItemTypes`, the per-class
   property tables, tags, implicits, flasks and charms, the skills a base grants,
   gear slots, uniques (which have no base in the data), flavour text and icons.
@@ -329,6 +333,9 @@ the live patch:
   panel's slots in `ItemBoxPaperDollInventoryLayout`, the weapon sets, the
   panel's art, and what was measured on the game's panel where no file places
   it.
+- [Skills window](packages/poe2-skillpanel-extractor/DATA.md): which sprite of
+  the UI sprite index is which piece of the window, and how their places were
+  measured, as no file has them.
 
 ## Develop
 

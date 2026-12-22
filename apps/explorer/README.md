@@ -24,7 +24,7 @@ same gap in its own code.
 
 ```sh
 npm run build                            # once, for the extractors
-npm run data -w @poe2-toolkit/explorer   # writes public/data/tree/, gems/, tooltips/, runes/, items/ and mods/ (gitignored)
+npm run data -w @poe2-toolkit/explorer   # writes public/data/tree/, gems/, tooltips/, runes/, items/, mods/, paperdoll/ and skillpanel/ (gitignored)
 npm run dev -w @poe2-toolkit/explorer
 ```
 
@@ -51,7 +51,7 @@ The site is static: no backend, no database. It is served from
 
 `Dockerfile` builds the whole thing from the repo root: it installs the
 workspace, builds the packages, extracts what the sheets show (the passive tree,
-gems, tooltips, augments, items, mods and the paper doll) for the patch that is live at that moment from
+gems, tooltips, augments, items, mods, the paper doll and the skills window) for the patch that is live at that moment from
 GGG's CDN, builds the site and serves it with
 nginx (`nginx.conf`). Nothing from the game is in the repo or the image source.
 
@@ -323,11 +323,12 @@ the augments, the skills `data/skillpanel/` with the gems; the search sheet all 
      empties the socket (`unsocketSupport`).
    - Middle, the window, filling the stage, its rows scrolled by the wheel: skills
      of an ascendancy, of a sceptre and gems of the character's own, a minion skill
-     with a command, a row collapsed, two free slots. The rows' buttons expand and
+     with a command, a meta gem with a skill in it, a row collapsed, two free slots. The rows' buttons expand and
      collapse them, the plus and the minus change the minions. A support is dragged
      to another socket (`moveProblem`, `moveSupport`), a skill by its own socket to
-     another slot with its supports (`skillMoveProblem`, `moveSkill`): what takes it
-     is marked, what does not says why. A skill's and a support's tooltip shows
+     another slot with its supports (`skillMoveProblem`, `moveSkill`), or into a meta
+     gem's socket and out of it (`socketedSkillProblem`, `swapSocketedSkill`): what
+     takes it is marked, what does not says why. A skill's and a support's tooltip shows
      beside it. The stat boxes are empty: the game shows its damage numbers there,
      which the toolkit does not compute.
    - Right, before a pick, a tour of the tabs, the support gem capacity and
