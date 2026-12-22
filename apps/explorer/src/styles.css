@@ -1390,6 +1390,10 @@
   font-family: 'Fontin SmallCaps', Fontin, Georgia, serif;
 }
 
+.skillpanel-stage .poe2-skillpanel-refused {
+  font-family: Fontin, serif;
+}
+
 .skillpanel-stage .poe2-skillpanel-tooltip {
   width: max-content;
   min-width: min-content;
