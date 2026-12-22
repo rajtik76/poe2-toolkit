@@ -42,7 +42,7 @@ const strip = (host: HTMLElement) => [...host.querySelectorAll('.detail .art-str
 const enter = (element: Element) => act(() => void element.dispatchEvent(new PointerEvent('pointerover', { bubbles: true })));
 const tooltip = (host: HTMLElement) => host.querySelector('.poe2-skillpanel-tooltip');
 
-const slots = (host: HTMLElement) => [...host.querySelectorAll('.sidebar .skill-list > .node-row .name')].map((name) => name.textContent);
+const slots = (host: HTMLElement) => [...host.querySelectorAll('.sidebar .slot-list > .node-row .name')].map((name) => name.textContent);
 
 /** Drags a gem by its button to the middle of another; what the window says against it on the way. */
 function drag(host: HTMLElement, from: string, to: string): string | null | undefined {

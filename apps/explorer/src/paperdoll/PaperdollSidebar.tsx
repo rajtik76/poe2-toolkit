@@ -61,12 +61,14 @@ export function PaperdollSidebar({ scene, picked, onPick, sets, ring3, onToggleT
       {scene.unshown.length > 0 && (
         <p className="unshown">Not drawn: {scene.unshown.map((each) => `${each.slot} (${each.reason === 'not-unlocked' ? 'not unlocked' : 'no such slot'})`).join(', ')}</p>
       )}
-      {scene.slots.map((slot) => (
-        <button key={slot.id} type="button" className="node-row" aria-current={slot.id === picked} onClick={() => onPick(slot.id)}>
-          <span className="name">{holds(slot)}</span>
-          <span className="id">{slot.id}</span>
-        </button>
-      ))}
+      <div className="slot-list">
+        {scene.slots.map((slot) => (
+          <button key={slot.id} type="button" className="node-row" aria-current={slot.id === picked} onClick={() => onPick(slot.id)}>
+            <span className="name">{holds(slot)}</span>
+            <span className="id">{slot.id}</span>
+          </button>
+        ))}
+      </div>
     </Sidebar>
   );
 }

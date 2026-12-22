@@ -1399,8 +1399,8 @@
   max-width: 32em;
 }
 
-/* The skills and the supports a socket takes, in one scroll, each row at its own height. */
-.sidebar .skill-list {
+/* A window's slots (the paper doll's, or the skills with the supports a socket takes) in one scroll, each row at its own height. */
+.sidebar .slot-list {
   flex: 1 1 auto;
   /* The panel keeps its width, whatever the longest key. */
   contain: inline-size;
@@ -1408,7 +1408,7 @@
   overflow-y: auto;
 }
 
-.sidebar .skill-list .node-row {
+.sidebar .slot-list .node-row {
   height: 36px;
 }
 

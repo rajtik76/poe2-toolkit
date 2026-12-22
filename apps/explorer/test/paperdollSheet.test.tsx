@@ -200,6 +200,14 @@ describe('paper doll sheet', () => {
     expect(title(host)).toBe('No slot picked');
   });
 
+  it('keeps every slot in the list that scrolls, so a low window does not push them out of the panel', async () => {
+    const host = await open();
+    const rows = [...host.querySelectorAll('.sidebar .node-row:not(.bundle-row)')];
+
+    expect(rows.length).toBeGreaterThan(0);
+    expect(rows.every((each) => each.closest('.slot-list') !== null)).toBe(true);
+  });
+
   it('picks a slot in the list and shows its stages: the extractor, the core, React, the code and the docs', async () => {
     const host = await open();
 

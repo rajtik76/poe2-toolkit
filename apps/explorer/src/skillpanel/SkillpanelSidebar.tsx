@@ -36,7 +36,7 @@ export function SkillpanelSidebar({ scene, pick, onPick, fitting, onSocket, onHi
         <span className="name">The whole window</span>
         <span className="id">scene</span>
       </button>
-      <div className="skill-list">
+      <div className="slot-list">
         {scene.rows.map((row) => (
           <button key={row.index} type="button" className="node-row" aria-current={row.index === pick.skill} onClick={() => onPick({ skill: row.index, socket: null })}>
             <span className="name">{row.label ?? 'Empty slot'}</span>
