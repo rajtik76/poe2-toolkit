@@ -17,7 +17,7 @@ function pickCode({ skill, socket }: SkillPick, skills: readonly PanelSlot[]): s
 // The skill picked: its row, every piece of it placed, and its gem's tooltip
 const row = scene.rows[${skill}]!; // SceneRow
 const gem = data.gems[row.skill!.gem]!;
-const tooltip = buildTooltip({ kind: 'gem', gem, scaling: data.scaling[row.skill!.gem]!, level: row.skill!.level }, tooltipData); // Tooltip`;
+const tooltip = buildTooltip({ kind: 'gem', gem, scaling: data.scaling[row.skill!.gem]!, level: row.skill!.level! }, tooltipData); // Tooltip`;
 
   if (socket === null) {
     return row;

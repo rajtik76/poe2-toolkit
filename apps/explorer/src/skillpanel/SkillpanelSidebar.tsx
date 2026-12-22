@@ -2,7 +2,7 @@ import type { SceneRow, SkillPanelScene } from '@poe2-toolkit/skillpanel-scene';
 import { Sidebar } from '../ui/Sidebar';
 import type { SkillPick } from './urlState';
 
-/** A support that goes in the socket picked. */
+/** A support that goes in the socket picked, or in a meta gem's a skill. */
 export interface FittingSupport {
   key: string;
   name: string;
@@ -44,8 +44,8 @@ export function SkillpanelSidebar({ scene, pick, onPick, fitting, onSocket, onHi
           </button>
         ))}
         {fitting !== null && socket !== undefined && (
-          <section aria-label="Supports that go there" className="fitting-supports">
-            <p className="caption">{`Socket ${socket.index + 1} · ${fitting.length} supports go there · characterSupportProblem`}</p>
+          <section aria-label="Gems that go there" className="fitting-supports">
+            <p className="caption">{`Socket ${socket.index + 1} · ${fitting.length} gems go there · characterSupportProblem`}</p>
             {socket.support !== null && (
               <button type="button" className="node-row" onClick={() => onSocket(null)}>
                 <span className="name">Empty the socket</span>

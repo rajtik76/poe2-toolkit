@@ -139,7 +139,7 @@ describe('the skills sheet', () => {
     expect(view(host).textContent).toContain('Int (2/8)');
     click(row(host, 'Empty the socket'));
     expect(title(host)).toBe('Empty support socket');
-    click(inView(host, 'SupportGemBurgeon'));
+    click(inView(host, 'Burgeon'));
     expect(window.location.search).toBe('?sheet=skills&skill=1&socket=0');
     expect(title(host)).toBe('Burgeon');
     click(row(host, 'Skeletal Sniper'));
@@ -156,10 +156,10 @@ describe('the skills sheet', () => {
     // The window at half its size: the rows' places from the viewport's (50, 233).
     const point = ({ x, y }: { x: number; y: number }, scale: number) => ({ clientX: (x + 50) * scale, clientY: (y + 233) * scale, bubbles: true, buttons: 1 });
     const scale = parseFloat(view(host).style.width) / 970;
-    const from = at('SupportGemBurgeon');
+    const from = at('Burgeon');
     const to = at('Empty support socket 3 of Bonestorm');
 
-    act(() => void inView(host, 'SupportGemBurgeon')!.dispatchEvent(new MouseEvent('pointerdown', point(from, scale))));
+    act(() => void inView(host, 'Burgeon')!.dispatchEvent(new MouseEvent('pointerdown', point(from, scale))));
     act(() => void window.dispatchEvent(new MouseEvent('pointermove', point(to, scale))));
     // Burgeon supports no minion skill: the two sockets beside it are marked.
     expect(view(host).querySelectorAll('.poe2-skillpanel-drop')).toHaveLength(2);
@@ -194,7 +194,7 @@ describe('the skills sheet', () => {
     expect(drag('Bonestorm, socketed', 'Empty skill slot 3')).toBeUndefined();
     expect(slots()).toEqual(['Skeletal Warrior', 'Empty slot', 'Bonestorm', 'Skeletal Sniper', 'Empty slot']);
     expect([window.location.search, title(host)]).toEqual(['?sheet=skills&skill=2', 'Bonestorm']);
-    expect(inView(host, 'SupportGemBurgeon')).not.toBeNull();
+    expect(inView(host, 'Burgeon')).not.toBeNull();
     expect(drag('Bonestorm, socketed', 'Skeletal Warrior, socketed')).toBe('Warning:- A granted Skill cannot be moved');
     expect(slots()[2]).toBe('Bonestorm');
   });
@@ -220,7 +220,7 @@ describe('the skills sheet', () => {
     expect(sources.some((source) => source.startsWith('/d/tooltips/icons/'))).toBe(true);
     enter(inView(host, 'Command: Gas Arrow')!);
     expect(tooltip(host)?.textContent).toContain('Skeletal Sniper');
-    enter(inView(host, 'SupportGemBurgeon')!);
+    enter(inView(host, 'Burgeon')!);
     expect(tooltip(host)?.textContent).toContain('Burgeon');
     // Its boxes list this window's skills.
     expect(tooltip(host)?.textContent).toContain('Skeletal Warrior');

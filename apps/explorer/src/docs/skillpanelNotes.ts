@@ -11,7 +11,7 @@ export const SKILLPANEL_HOW_IT_WORKS: readonly HowItWorks[] = [
     also: [{ label: 'Which sprite is what, and how the places were measured (DATA.md)', path: 'packages/poe2-skillpanel-extractor/DATA.md' }],
   },
   {
-    text: "gem-core has a skill as the player does: its gem, level and support sockets. supportProblem says why a support does not go in one: it supports neither the skill nor a further skill it grants, or the skill has another support of its category. characterSupportProblem adds the character's limits: one copy of a lineage support, and the Kalguuran supports its level allows.",
+    text: "gem-core has a skill as the player does: its gem, level and support sockets. supportProblem says why a support does not go in one: it supports neither the skill nor a further skill it grants, or the skill has another support of its category. A meta gem (Blasphemy, Spell Totem) takes skill gems in its sockets too, those its own rule in the data allows, and the supports of any of them. characterSupportProblem adds the character's limits: one copy of a lineage support, and the Kalguuran supports its level allows.",
     pkg: 'poe2-gem-core',
     readme: 'which-support-goes-in-a-socket',
     source: 'skills.ts',
@@ -23,7 +23,7 @@ export const SKILLPANEL_HOW_IT_WORKS: readonly HowItWorks[] = [
     source: 'character.ts',
   },
   {
-    text: "buildScene puts the skills in the window, a row each, expanded or collapsed: the icon with the light of a skill that is on, the skill's own socket (its gem's item art, or the crossed weapons of an item's skill and the clover of an ascendancy's), and in each support socket the ring, the support's item art and the ring over it. A minion's command is a band of its own between the head and the sockets, and a free slot a row with nothing in it. The stat box is empty: the game shows its damage there, which the toolkit does not compute.",
+    text: "buildScene puts the skills in the window, a row each, expanded or collapsed: the icon with the light of a skill that is on, the skill's own socket (its gem's item art, or the crossed weapons of an item's skill and the clover of an ascendancy's), and in each support socket the ring, the support's item art and the ring over it; a meta gem's rings are gold. A minion's command is a band of its own between the head and the sockets, and a free slot a row with nothing in it. The stat box is empty: the game shows its damage there, which the toolkit does not compute.",
     pkg: 'poe2-skillpanel-scene',
     readme: 'the-scene',
     source: 'scene.ts',

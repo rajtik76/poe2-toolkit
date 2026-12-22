@@ -5,7 +5,7 @@ export const SAMPLE_CHARACTER: SupportCharacter = { level: 22, attributes: { str
 
 /**
  * The example character's skills, those of the screenshots with the supports they had: two of an ascendancy, one a sceptre
- * grants, gems of its own, a minion skill with a command, and two free slots. The stat boxes stay empty: the game shows
+ * grants, gems of its own, a minion skill with a command, a meta gem with a skill in it, and two free slots. The stat boxes stay empty: the game shows
  * its damage numbers there, which the toolkit does not compute.
  */
 const SAMPLE: readonly PanelSlot[] = [
@@ -17,6 +17,8 @@ const SAMPLE: readonly PanelSlot[] = [
   { skill: null },
   { skill: { gem: 'SkillGemRavenousSwarm', level: 4, supports: ['SupportGemDemolisher', null] }, active: true, weaponSet: 1, collapsed: true },
   { skill: { gem: 'SkillGemSkeletalSniper', level: 4, supports: [null, null] }, weaponSet: 1, minions: 0, warning: true },
+  // A meta gem: Contagion, a skill, in its socket.
+  { skill: { gem: 'SkillGemSpellTotem', level: 7, supports: ['SkillGemContagion', null] }, weaponSet: 1 },
   { skill: null },
 ];
 
