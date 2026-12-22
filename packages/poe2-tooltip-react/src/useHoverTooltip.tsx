@@ -170,6 +170,16 @@ export function useHoverTooltip<P>({ rootRef, width, look, tooltip: tooltipOf, a
   const tooltip = shown === null || look === undefined ? null : tooltipOf(shown.on, { held: pin.held, alt: pin.frozen });
   const anchor = shown === null || tooltip === null ? null : anchorOf(shown.on);
 
+  // What was pinned is gone, and the pin's cross with it: unpinned, or nothing else would ever open.
+  const { pinned, unpin } = pin;
+  const lost = pinned && tooltip === null;
+
+  useEffect(() => {
+    if (lost) {
+      unpin();
+    }
+  }, [lost, unpin]);
+
   // Placed beside it after every render it is drawn in: one that opens, moves to something else, or changes its size (its
   // data arriving, what it is about changed while it is pinned) is never left where it was.
   const place = useRef<(() => void) | null>(null);

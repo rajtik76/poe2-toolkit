@@ -136,6 +136,22 @@ describe('useHoverTooltip', () => {
     expect(resized.at(-1)!.disconnected).toBe(true);
   });
 
+  it('lets go of a pinned tooltip whose part is gone, so the next one opens', () => {
+    draw();
+    pointer('over', 'left');
+    act(() => host.querySelector<HTMLElement>('.tip button')!.click());
+    pointer('out', 'left');
+    wait();
+    expect(tip()!.style.pointerEvents).toBe('auto');
+
+    const without: Partial<HoverTooltipOptions<string>> = { tooltip: (pointed) => (pointed === 'left' ? null : TOOLTIP(pointed)) };
+
+    draw(without);
+    expect(tip()).toBeNull();
+    pointer('over', 'right');
+    expect(tip()!.textContent).toContain('right');
+  });
+
   it('needs no class', () => {
     function Bare() {
       const rootRef = useRef<HTMLDivElement>(null);
