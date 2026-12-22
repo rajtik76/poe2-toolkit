@@ -9,7 +9,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 ### Added
 
 - `useHoverTooltip` (#72): a tooltip on what the pointer or the focus is on in a view
-  of a game panel, placed beside it (`placeTooltip`), held by Alt or its pin. It was
+  of a game panel, placed beside it (`placeTooltip`), held by Alt or its pin,
+  no wider than the area it can be seen in. It was
   paperdoll-react's; skillpanel-react uses it too.
 
 ## [0.7.5] - 2026-12-21

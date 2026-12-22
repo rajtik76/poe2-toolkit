@@ -136,6 +136,21 @@ describe('useHoverTooltip', () => {
     expect(resized.at(-1)!.disconnected).toBe(true);
   });
 
+  it('holds a tooltip wider than the area to it, before its scale, and leaves the others their width', () => {
+    const area = vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(412);
+    const drawn = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 500, 100));
+
+    draw({ scale: 2 });
+    pointer('over', 'left');
+    // 412 less a margin of 8 on each side.
+    expect(tip()!.style.maxWidth).toBe('198px');
+    drawn.mockReturnValue(new DOMRect(0, 0, 300, 100));
+    act(() => resized.at(-1)!.callback([], {} as ResizeObserver));
+    expect(tip()!.style.maxWidth).toBe('');
+    area.mockRestore();
+    drawn.mockRestore();
+  });
+
   it('lets go of a pinned tooltip whose part is gone, so the next one opens', () => {
     draw();
     pointer('over', 'left');

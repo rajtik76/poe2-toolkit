@@ -58,8 +58,8 @@ export function placeTooltip(anchor: Rect, size: { width: number; height: number
   return { left: clamp(at.left, area.left, right - size.width), top: clamp(at.top, area.top, bottom - size.height) };
 }
 
-/** Places the tooltip in the root's own pixels: the anchor and the area it can be seen in measured on the page. */
-function placeIn(root: HTMLElement, popup: HTMLElement, anchor: Rect, rightFirst: boolean): void {
+/** Places the tooltip in the root's own pixels, no wider than the area it can be seen in: the anchor and the area measured on the page. */
+function placeIn(root: HTMLElement, popup: HTMLElement, anchor: Rect, rightFirst: boolean, scale: number): void {
   const origin = root.getBoundingClientRect();
   const bounds = clipBounds(popup);
   const area = {
@@ -68,6 +68,14 @@ function placeIn(root: HTMLElement, popup: HTMLElement, anchor: Rect, rightFirst
     width: bounds.right - bounds.left - 2 * EDGE_MARGIN,
     height: bounds.bottom - bounds.top - 2 * EDGE_MARGIN,
   };
+  // Its own width, or the app's, may be more than there is on a phone: held to the area then. Its box is laid out before it
+  // is scaled.
+  popup.style.maxWidth = '';
+
+  if (popup.getBoundingClientRect().width > area.width) {
+    popup.style.maxWidth = `${Math.max(0, area.width) / scale}px`;
+  }
+
   // Its box as drawn: scaled, it takes its scaled size.
   const drawn = popup.getBoundingClientRect();
   const { left, top } = placeTooltip(anchor, { width: drawn.width, height: drawn.height }, area, rightFirst);
@@ -187,7 +195,7 @@ export function useHoverTooltip<P>({ rootRef, width, look, tooltip: tooltipOf, a
   useLayoutEffect(() => {
     place.current = () => {
       if (popupRef.current !== null && rootRef.current !== null && anchor !== null) {
-        placeIn(rootRef.current, popupRef.current, anchor, anchor.left + anchor.width / 2 < width / 2);
+        placeIn(rootRef.current, popupRef.current, anchor, anchor.left + anchor.width / 2 < width / 2, scale);
       }
     };
     place.current();
