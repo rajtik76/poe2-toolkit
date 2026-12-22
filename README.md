@@ -198,7 +198,7 @@ packages produce, raw: every passive node, class and ascendancy at each stage
 requirements, per-level scaling and icons, every tooltip the game draws for a
 node, a gem, an augment or an item, every item made magic or rare by the game's
 rules with augments in its sockets, the equipment panel with an example
-character's items, every rune, soul core and idol, every mod with its lines,
+character's items, the skills window with its skills, every rune, soul core and idol, every mod with its lines,
 tiers and spawn weights, a search across all of it, the calls that get each, and
 how it works, with links into the docs and the source. It is rebuilt from this repository on every push
 and for every new game patch.
@@ -238,6 +238,7 @@ and every extractor CLI takes `--patch latest`.
 | [`@poe2-toolkit/gem-core`](./packages/poe2-gem-core) | A skill as a player has it: its support sockets, which support goes in which, the limits of a character's supports and the support gem capacity they take, by the game's data. | Ready |
 | [`@poe2-toolkit/skillpanel-extractor`](./packages/poe2-skillpanel-extractor) | Builds the skills window and its art from a GGPK source: where each piece of a skill's row sits, its support sockets among them. | Ready |
 | [`@poe2-toolkit/skillpanel-scene`](./packages/poe2-skillpanel-scene) | The skills window as a scene any view draws: a character's skills in their rows, with their supports in their sockets and the support gem capacity. No DOM. | Ready |
+| [`@poe2-toolkit/skillpanel-react`](./packages/poe2-skillpanel-react) | React view of the skills window: draws skillpanel-scene's scene, its rows scrolled, with a skill's and a support's tooltip through tooltip-react. | Ready |
 | [`@poe2-toolkit/item-extractor`](./packages/poe2-item-extractor) | Builds item data and icons from a GGPK source: bases and uniques, their implicits, flask values, the skills they grant, their gear slot, sockets and quality, the most of each by every route the game has, and a unique's own jewel sockets. | Ready |
 | [`@poe2-toolkit/item-core`](./packages/poe2-item-core) | An item as a player has it: which rune, soul core or idol goes in which socket, which jewel in which jewel socket, how many sockets and how much quality one item may have, a unique from an app's definition, the tags an item carries with its augments', and an item put together from its parts and checked, by the game's data. | Ready |
 | [`@poe2-toolkit/rune-extractor`](./packages/poe2-rune-extractor) | Builds rune / soul-core / idol data and icons from a GGPK source, with the art a socket holding each shows and the tags a warping rune gives its item. | Ready |
@@ -257,7 +258,7 @@ published to npm.
 
 | App | What it does | Status |
 | --- | --- | --- |
-| [`explorer`](./apps/explorer) | Reference viewer: shows what the packages produce, raw, stage by stage, with the code that gets it. Live at [poe2-toolkit.rajtik.com](https://poe2-toolkit.rajtik.com). | Nine sheets: Passive tree, Classes, Gems, Tooltips, Items, Paper doll, Augments, Mods and Search |
+| [`explorer`](./apps/explorer) | Reference viewer: shows what the packages produce, raw, stage by stage, with the code that gets it. Live at [poe2-toolkit.rajtik.com](https://poe2-toolkit.rajtik.com). | Ten sheets: Passive tree, Classes, Gems, Tooltips, Items, Paper doll, Skills, Augments, Mods and Search |
 
 ## How it fits together
 
@@ -289,7 +290,7 @@ published to npm.
 
 The skills window follows the paper doll's way: `gem-extractor` -> `gem-core` (a
 skill with its supports, by the game's rules) -> `skillpanel-scene`, with
-`skillpanel-extractor`'s window.
+`skillpanel-extractor`'s window, drawn by `skillpanel-react`.
 
 Acquisition happens once, in `@poe2-toolkit/ggpk`. Every extractor reads from the same
 source, so nothing is downloaded twice, and the extractors themselves stay

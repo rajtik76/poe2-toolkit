@@ -27,6 +27,7 @@ export const ORDER = [
   'poe2-paperdoll-core', // -> item-core
   'poe2-paperdoll-scene', // -> paperdoll-core, item-core
   'poe2-paperdoll-react', // -> paperdoll-scene, tooltip-core, tooltip-react
+  'poe2-skillpanel-react', // -> skillpanel-scene, tooltip-core, tooltip-react
 ];
 
 // `--package ggpk` or `all`/nothing; an unknown name throws before anything runs.

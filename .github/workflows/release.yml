@@ -46,6 +46,7 @@ on:
           - paperdoll-core
           - paperdoll-scene
           - paperdoll-react
+          - skillpanel-react
       dry_run:
         description: Validate packaging without publishing
         type: boolean
