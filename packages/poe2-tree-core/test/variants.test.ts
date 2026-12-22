@@ -3,11 +3,11 @@ import { normalizeGggTree } from '../src/ggg/normalize.js';
 import type { GggTreeJson } from '../src/ggg/normalize.js';
 import {
   alternateClassStarts,
-  buildScene,
   buildTreeGraph,
   chooseVariant,
   chosenVariantOption,
   migrateVariantChoices,
+  passiveNode,
   passivePointBonus,
   pruneAllocation,
   removalSet,
@@ -134,10 +134,8 @@ describe("chooseVariant on Pathfinder's paths", () => {
     expect(chooseVariant(data, seeker, 101, 12345, 0)).toBe(seeker);
   });
 
-  it("draws the picked path's icon", () => {
-    // No classes: the hub layout needs their art, the icon pick does not.
-    const scene = buildScene({ ...data, classes: [] }, { allocation: { allocated: warrior.allocated, variantChoices: { 101: WARRIOR_PATH } } });
-    expect(scene.nodes.find((placed) => placed.skill === 101)?.icon).toBe('Art/War.png');
+  it("shows the picked path's icon", () => {
+    expect(passiveNode(data, 101, { allocated: warrior.allocated, variantChoices: { 101: WARRIOR_PATH } })?.node.icon).toBe('Art/War.png');
   });
 });
 
@@ -184,8 +182,6 @@ describe('nodes a variant pick unlocks', () => {
   const data = pathfinderData();
   const seeker = toggleAscendancyAllocation(data, 'Pathfinder', { allocated: [1], weaponSets: {} }, 101, 0);
   const warrior = chooseVariant(data, seeker, 101, WARRIOR_PATH, 0);
-  const sceneOf = (allocation: { allocated: number[]; variantChoices?: Record<number, number> }) =>
-    buildScene({ ...data, classes: [] }, { allocation });
 
   it('counts the effective pick of an allocated variant node', () => {
     expect([...withVariantPicks(data, [1, 101], undefined)]).toEqual([1, 101, SORCERESS_PATH]);
@@ -195,8 +191,8 @@ describe('nodes a variant pick unlocks', () => {
   it('opens the node only on that pick', () => {
     expect(toggleAllocationInMode(data, 0, seeker, 2, 0)).toBe(seeker);
     expect(toggleAllocationInMode(data, 0, warrior, 2, 0).allocated).toContain(2);
-    expect(sceneOf(seeker).nodes.some((placed) => placed.skill === 2)).toBe(false);
-    expect(sceneOf(warrior).nodes.some((placed) => placed.skill === 2)).toBe(true);
+    expect(passiveNode(data, 2, seeker)?.visible).toBe(false);
+    expect(passiveNode(data, 2, warrior)?.visible).toBe(true);
   });
 
   it('drops the node when the pick changes or the variant node goes', () => {

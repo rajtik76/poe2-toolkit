@@ -1,0 +1,54 @@
+{
+  "name": "@poe2-toolkit/tree-scene",
+  "version": "1.0.0",
+  "description": "The geometry of the Path of Exile 2 passive tree: tree-core's data and a build's allocation in, a game-accurate, fully positioned scene out, and its projection to the screen. Framework-agnostic, no DOM.",
+  "keywords": [
+    "path-of-exile",
+    "poe2",
+    "passive-tree",
+    "skill-tree",
+    "geometry"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rajtik76/poe2-toolkit.git",
+    "directory": "packages/poe2-tree-scene"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\"",
+    "build": "npm run clean && tsc -p tsconfig.build.json",
+    "prepack": "npm run build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@poe2-toolkit/tree-core": "^3.8.1"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.0",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

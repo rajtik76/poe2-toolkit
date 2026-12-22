@@ -4,6 +4,13 @@ All notable changes to `@poe2-toolkit/tree-react` are documented here. Format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- **Breaking:** takes its scene from `@poe2-toolkit/tree-scene` (#71), which now
+  holds `buildScene`, in place of `@poe2-toolkit/tree-core`.
+
 ## [2.3.4] - 2026-12-21
 
 ### Changed

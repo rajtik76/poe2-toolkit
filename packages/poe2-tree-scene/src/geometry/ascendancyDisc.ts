@@ -1,6 +1,7 @@
 /** Where the active ascendancy disc is drawn. Its nodes sit far out in world space and are shown shifted into the hub. */
 
-import type { Point, Scene } from '../types.js';
+import type { Point } from '@poe2-toolkit/tree-core';
+import type { Scene } from '../types.js';
 
 /** The ascendancy whose nodes the active disc shows, as tagged on scene nodes: the replaced one (Abyssal Lich -> Lich) or itself. */
 export function ascendancyDiscOwner(scene: Scene, activeAscendancy: string | undefined): string | undefined {

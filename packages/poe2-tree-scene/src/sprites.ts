@@ -2,7 +2,7 @@
 
 import type { SpriteManifest } from './types.js';
 
-/** One atlas's frame map: `frames[key] = { frame: { x, y, w, h } }`, as tree-extractor packs it. Structural, so core needs no extractor import. */
+/** One atlas's frame map: `frames[key] = { frame: { x, y, w, h } }`, as tree-extractor packs it. Structural, so this package needs no extractor import. */
 export interface AtlasFrameMap {
   frames: Record<string, { frame: { x: number; y: number; w: number; h: number } }>;
 }

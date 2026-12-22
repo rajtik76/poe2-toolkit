@@ -1,6 +1,7 @@
+import type { TreeData } from '@poe2-toolkit/tree-core';
 import { describe, expect, it } from 'vitest';
 import { allocatedBounds, allocatedBoundsWithCentre, buildScene, classBounds, hubBounds, nodeBounds } from '../src/index.js';
-import type { Scene, TreeData } from '../src/index.js';
+import type { Scene } from '../src/index.js';
 
 function data(): TreeData {
   return {

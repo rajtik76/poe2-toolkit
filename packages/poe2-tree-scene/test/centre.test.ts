@@ -1,6 +1,6 @@
+import type { AscendancyDef, ClassDef, TreeData, TreeNode } from '@poe2-toolkit/tree-core';
 import { describe, expect, it } from 'vitest';
 import { computeCentreLayout } from '../src/index.js';
-import type { AscendancyDef, ClassDef, TreeData, TreeNode } from '../src/index.js';
 
 const size = { width: 1500, height: 1500 };
 

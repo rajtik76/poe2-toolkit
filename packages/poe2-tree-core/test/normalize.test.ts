@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { normalizeGggTree } from '../src/ggg/normalize.js';
 import type { GggTreeJson } from '../src/ggg/normalize.js';
-import { buildScene, computeCentreLayout, project } from '../src/index.js';
-
-const DEG = Math.PI / 180;
 
 /** A miniature GGG export with real-world values: the Ranger start node sits where the live 0_5 data puts it (1308.1, -3294.7), so the derived ring rotation must come out to the verified 21.7°. */
 function fixture(): GggTreeJson {
@@ -237,58 +234,6 @@ describe('edge arcs', () => {
     const raw = { ...fixture(), edges: [{ from: 50459, to: 200, orbitX: 10, orbitY: 20 }] };
 
     expect(normalizeGggTree(raw, '0_5').nodes[50459]?.connections.find((conn) => conn.id === 200)?.arcOrbit).toBe(0);
-  });
-});
-
-describe('computeCentreLayout', () => {
-  const data = normalizeGggTree(fixture(), '0_5');
-  const layout = computeCentreLayout(data);
-
-  it('places the hub at the origin with the inner radius and ring sizes', () => {
-    expect(layout.centre).toEqual({ x: 0, y: 0 });
-    expect(layout.innerRadius).toBe(130);
-    // world radius = native layer width (each layer drawn at 2*width centred)
-    expect(layout.ring.frameRadius).toBe(2000);
-    expect(layout.ring.activeRadius).toBe(2000);
-    expect(layout.ring.artRadius).toBe(1500);
-  });
-
-  it('gives the visible frame inside the ring sprites, the portrait edge within its band', () => {
-    const { rim, ring } = layout;
-
-    expect(rim.inner).toBeLessThan(ring.artRadius);
-    expect(rim.outer).toBeGreaterThan(ring.artRadius);
-    expect(rim.socketReach).toBeGreaterThan(rim.outer);
-    expect(rim.socketReach).toBeLessThan(ring.frameRadius);
-    expect(rim.socketHalfAngle).toBeGreaterThan(0);
-  });
-
-  it('derives the Ranger ring rotation as the verified 21.7°', () => {
-    const ranger = layout.classes.find((c) => c.name === 'Ranger');
-    expect(ranger).toBeDefined();
-    expect((ranger!.ringRotation / DEG) % 360).toBeCloseTo(21.7, 1);
-  });
-
-  it('skips classes without a start node', () => {
-    expect(layout.classes.map((c) => c.name)).toEqual(['Ranger']);
-  });
-
-  it('exposes ascendancy discs as relocatable blocks', () => {
-    expect(layout.ascendancies.map((a) => a.id)).toContain('Pathfinder');
-  });
-});
-
-describe('ascendancy nodes', () => {
-  const data = normalizeGggTree(fixture(), '0_5');
-
-  it('tags ascendancy nodes and keeps them off the main screen projection', () => {
-    const scene = buildScene(data);
-    expect(scene.nodes.find((n) => n.skill === 16)?.ascendancy).toBe('Pathfinder');
-
-    // A huge viewport would otherwise include everything; ascendancy nodes are
-    // still excluded (the renderer relocates them into the hub).
-    const screen = project(scene, { tx: 0, ty: 0, scale: 1 }, { width: 1e6, height: 1e6 });
-    expect(screen.nodes.some((n) => n.skill === 16)).toBe(false);
   });
 });
 

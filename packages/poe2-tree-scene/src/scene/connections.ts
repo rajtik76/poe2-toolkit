@@ -3,8 +3,9 @@
  * around it, otherwise a line. No centre is guessed: the extractor takes every arc from the .psg.
  */
 
+import type { Point, TreeData } from '@poe2-toolkit/tree-core';
 import { nodePosition } from '../geometry/orbit.js';
-import type { PlacedConnection, Point, TreeData } from '../types.js';
+import type { PlacedConnection } from '../types.js';
 
 const TWO_PI = Math.PI * 2;
 

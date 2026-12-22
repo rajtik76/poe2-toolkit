@@ -9,7 +9,7 @@ import { nodeShower } from './shownNode.js';
  */
 export type EquipmentRule = 'giantsBlood' | 'lordOfTheWilds' | 'instrumentsOfPower' | 'arcaneArchery';
 
-/** What a character can equip by its passives, in the shape of paperdoll-core's `SceneOptions`. */
+/** What a character can equip by its passives, in the shape of paperdoll-core's `WornOptions`. */
 export interface EquipmentOptions {
   /** 3 with a node that gives a third weapon set (the Druid's Manifold Master), else 2. */
   weaponSets: 2 | 3;

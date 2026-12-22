@@ -1,4 +1,4 @@
-import type { PlacedNode, Scene } from '@poe2-toolkit/tree-core';
+import type { PlacedNode, Scene } from '@poe2-toolkit/tree-scene';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SceneInput, SceneLayers } from '../src/sceneGraph.js';
 import type { TextureContext } from '../src/textures.js';

@@ -1,0 +1,198 @@
+/** The computed output: `Scene` and what it is made of, positioned and sized in world space, and its projection to the screen. */
+
+import type { AscendancyDef, BuildAllocation, JewelInfo, NodeKind, Point, WeaponSet, WorldRect } from '@poe2-toolkit/tree-core';
+
+// Graphics manifest (supplied separately, never loaded here)
+
+/** One sprite's location: atlas id and its native pixel sub-rect. */
+export interface SpriteFrame {
+  atlas: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/** Maps every atlas key a scene names to a frame. Supplied by the renderer. */
+export interface SpriteManifest {
+  frames: Record<string, SpriteFrame>;
+}
+
+// Scene: world space
+
+/** World-space output: everything a renderer needs. Feed it to {@link project} to get pixels. */
+export interface Scene {
+  nodes: PlacedNode[];
+  connections: PlacedConnection[];
+  /** Background patterns behind notables/keystones/masteries. */
+  masteryEffects: PlacedEffect[];
+  centre: CentreLayout;
+  /** Extent of the whole tree, including the far-flung ascendancy discs. */
+  bounds: WorldRect;
+  /** Extent of the main tree only. Fit the initial view to this, not `bounds`. */
+  mainBounds: WorldRect;
+}
+
+export interface PlacedNode {
+  /** Skill id (matches {@link TreeNode.skill}). */
+  skill: number;
+  x: number;
+  y: number;
+  kind: NodeKind;
+  /** Skill-icon atlas key. */
+  icon: string;
+  /** World diameter of the skill icon. */
+  iconSize: number;
+  /** World diameter of the overlay frame (0 = none, e.g. masteries). */
+  frameSize: number;
+  /** Hit-test radius: half the larger of icon/frame. */
+  radius: number;
+  allocated: boolean;
+  /** Absent = shared/basic node, active in every weapon set. */
+  weaponSet?: WeaponSet;
+  /** Owning ascendancy id. */
+  ascendancy?: string;
+  /** Jewel socketed into this node (sockets only). */
+  jewel?: JewelInfo;
+}
+
+export interface PlacedConnection {
+  /** Skill id of the first endpoint. */
+  from: number;
+  /** Skill id of the second endpoint. */
+  to: number;
+  kind: 'line' | 'arc';
+  /** World position of `from`. */
+  a: Point;
+  /** World position of `to`. */
+  b: Point;
+  /** Both endpoints allocated. */
+  active: boolean;
+  /** Absent = basic/shared. */
+  weaponSet?: WeaponSet;
+  ascendancy?: string;
+  /**
+   * Arc only: centre, radius, the orbit it follows, and the sweep from `startAngle` to `endAngle`. Angles are
+   * `atan2(y - cy, x - cx)` in radians, growing toward +y (down on screen). `clockwise` is true when the short way runs
+   * toward smaller angles: clockwise with y up, counter-clockwise on screen, so it is the `anticlockwise` flag of a
+   * canvas or Pixi `arc()` call as it stands.
+   */
+  arc?: { cx: number; cy: number; radius: number; startAngle: number; endAngle: number; clockwise: boolean; orbit: number };
+}
+
+/** A background pattern placed behind a notable/keystone/mastery. */
+export interface PlacedEffect {
+  /** Node the pattern belongs to. */
+  skill: number;
+  x: number;
+  y: number;
+  /** World diameter. */
+  size: number;
+  /** Atlas key of the pattern sprite. */
+  patternKey: string;
+  /** The mastery's group has an allocated node. */
+  active: boolean;
+}
+
+/** Hub layout, all derived from the data. */
+export interface CentreLayout {
+  centre: Point;
+  /** Radius of the central opening. */
+  innerRadius: number;
+  /** World radii of the three hub layers (equal to native width, the 2x draw rule is folded in). */
+  ring: { artRadius: number; activeRadius: number; frameRadius: number };
+  /**
+   * The ornate frame as it shows, for drawing the hub without its art. The `ring` radii are the half extent of the
+   * layer sprites, transparent margin included, so no edge on screen sits there.
+   */
+  rim: HubRim;
+  classes: ClassAnchor[];
+  ascendancies: AscendancyDef[];
+}
+
+/** The visible ornate frame around the class portrait. */
+export interface HubRim {
+  /** Inner edge of the frame's band. */
+  inner: number;
+  /** Outer edge of the band. Between the class starts, the tree begins past it. */
+  outer: number;
+  /** How far the socket at each class start ({@link ClassAnchor.startAngle}) reaches out. */
+  socketReach: number;
+  /** Half the angle a socket covers, radians. */
+  socketHalfAngle: number;
+}
+
+/** Where a class sits on the hub rim and how its gold ring rotates onto it. */
+export interface ClassAnchor {
+  /** Matches {@link ClassDef.id}. */
+  classId: number;
+  name: string;
+  startNode: number;
+  /** Radians, direction centre -> start node. */
+  startAngle: number;
+  /** Radians to rotate the active ring onto this class: `π/2 + atan2(dy, dx)`. */
+  ringRotation: number;
+}
+
+// Input
+
+export interface SceneOptions {
+  /** Omit for an unallocated tree. */
+  allocation?: BuildAllocation;
+}
+
+// Projection: world -> screen
+
+/** `screen = world * scale + (tx, ty)`. */
+export interface Viewport {
+  tx: number;
+  ty: number;
+  scale: number;
+}
+
+/** A {@link Scene} projected to screen pixels and culled to the viewport. */
+export interface ScreenScene {
+  /** Viewport scale, for line widths / LOD. */
+  scale: number;
+  nodes: ScreenNode[];
+  connections: ScreenConnection[];
+  masteryEffects: ScreenEffect[];
+}
+
+/** A {@link PlacedNode} in screen pixels. */
+export interface ScreenNode {
+  skill: number;
+  x: number;
+  y: number;
+  kind: NodeKind;
+  icon: string;
+  iconSize: number;
+  frameSize: number;
+  radius: number;
+  allocated: boolean;
+  weaponSet?: WeaponSet;
+  jewel?: JewelInfo;
+}
+
+/** A {@link PlacedConnection} in screen pixels. */
+export interface ScreenConnection {
+  from: number;
+  to: number;
+  kind: 'line' | 'arc';
+  a: Point;
+  b: Point;
+  active: boolean;
+  weaponSet?: WeaponSet;
+  /** Arc only; angles are unchanged by uniform scale. */
+  arc?: { cx: number; cy: number; radius: number; startAngle: number; endAngle: number; clockwise: boolean; orbit: number };
+}
+
+/** A {@link PlacedEffect} in screen pixels. */
+export interface ScreenEffect {
+  skill: number;
+  x: number;
+  y: number;
+  size: number;
+  patternKey: string;
+  active: boolean;
+}

@@ -4,9 +4,9 @@ import { describe, expect, it } from 'vitest';
 import {
   allocationOutcome,
   allocationPath,
-  buildScene,
   buildTreeGraph,
   clearAscendancyAllocation,
+  passiveNodes,
   removalSet,
   toggleAllocation,
   toggleAllocationInMode,
@@ -46,33 +46,25 @@ function data(): TreeData {
   };
 }
 
-const sceneSkills = (allocation?: BuildAllocation): Set<number> =>
-  new Set(buildScene(data(), allocation ? { allocation } : {}).nodes.map((n) => n.skill));
+const visibleSkills = (tree: TreeData, allocation?: BuildAllocation): Set<number> =>
+  new Set(passiveNodes(tree, allocation).filter((n) => n.visible).map((n) => n.skill));
 
-describe('buildScene gates conditional (unlock-constrained) nodes', () => {
+describe('passiveNodes gates conditional (unlock-constrained) nodes', () => {
   it('hides a conditional node on the base tree', () => {
-    const skills = sceneSkills();
+    const skills = visibleSkills(data());
     expect(skills.has(1)).toBe(true); // the unlock node is normal, always shown
     expect(skills.has(2)).toBe(false); // the conditional node is hidden
   });
 
   it('reveals it once its unlock node is allocated', () => {
-    expect(sceneSkills({ allocated: [1] }).has(2)).toBe(true);
+    expect(visibleSkills(data(), { allocated: [1] }).has(2)).toBe(true);
   });
 
   it('requires ALL unlock nodes (not just one) to be allocated', () => {
     const gated: TreeData = data();
     (gated.nodes[2] as TreeNode).unlockNodes = [1, 99]; // 99 never allocated
-    const skills = new Set(buildScene(gated, { allocation: { allocated: [1] } }).nodes.map((n) => n.skill));
+    const skills = visibleSkills(gated, { allocated: [1] });
     expect(skills.has(2)).toBe(false);
-  });
-
-  it('drops edges to a hidden conditional node, and draws them once revealed', () => {
-    const hidden = buildScene(data(), {}).connections.filter((c) => c.from === 2 || c.to === 2);
-    expect(hidden).toHaveLength(0);
-
-    const shown = buildScene(data(), { allocation: { allocated: [1] } }).connections.filter((c) => c.from === 2 || c.to === 2);
-    expect(shown.length).toBeGreaterThan(0);
   });
 });
 

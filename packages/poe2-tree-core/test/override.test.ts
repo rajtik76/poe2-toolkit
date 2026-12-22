@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildScene, classOverrideNode } from '../src/index.js';
+import { classOverrideNode, passiveNode } from '../src/index.js';
 import { tree, treeDataAvailable } from './treeData.js';
 
 // Verifies the per-class node override end to end against the published tree.
@@ -25,11 +25,8 @@ if (treeDataAvailable()) {
       expect(node.icon).toContain('damagespells');
     });
 
-    it('buildScene applies the Witch override icon for node 4739', () => {
-      const scene = buildScene(data, { allocation: { classId: witchId, allocated: [] } });
-      const placed = scene.nodes.find((n) => n.skill === 4739);
-
-      expect(placed?.icon).toContain('miniondamageBlue');
+    it('passiveNode applies the Witch override icon for node 4739', () => {
+      expect(passiveNode(data, 4739, { classId: witchId, allocated: [] })?.node.icon).toContain('miniondamageBlue');
     });
   });
 } else {

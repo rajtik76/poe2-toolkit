@@ -1,5 +1,5 @@
-import { ascendancyDiscOwner, ascendancyOffset } from '@poe2-toolkit/tree-core';
-import type { Scene, Viewport } from '@poe2-toolkit/tree-core';
+import { ascendancyDiscOwner, ascendancyOffset } from '@poe2-toolkit/tree-scene';
+import type { Scene, Viewport } from '@poe2-toolkit/tree-scene';
 import type { Graphics } from 'pixi.js';
 import { addConnPaths } from './sceneGraph.js';
 import { EDGE_OVERLAY_CORE_WIDTH, EDGE_OVERLAY_GLOW_WIDTH, outlineBase, previewLayers } from './sceneStyle.js';

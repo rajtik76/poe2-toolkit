@@ -1,4 +1,4 @@
-import type { PlacedNode, Scene } from '@poe2-toolkit/tree-core';
+import type { PlacedNode, Scene } from '@poe2-toolkit/tree-scene';
 import { describe, expect, it, vi } from 'vitest';
 
 // pixi.js needs WebGL; a context here only records what was drawn into it.

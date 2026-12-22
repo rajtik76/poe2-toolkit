@@ -1,6 +1,6 @@
 /** Behavioural coverage for the pure visual decisions extracted from the renderer: node visuals, rail layering, overlay strokes and pulse math. */
 
-import type { Scene, WeaponSet } from '@poe2-toolkit/tree-core';
+import type { Scene, WeaponSet } from '@poe2-toolkit/tree-scene';
 import { describe, expect, it } from 'vitest';
 
 import {

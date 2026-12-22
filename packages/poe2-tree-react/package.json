@@ -1,7 +1,7 @@
 {
   "name": "@poe2-toolkit/tree-react",
   "version": "2.3.4",
-  "description": "React renderer for the Path of Exile 2 passive tree. A thin view adapter over @poe2-toolkit/tree-core: it draws what the core computed and owns pan/zoom/hover/click. No geometry.",
+  "description": "React renderer for the Path of Exile 2 passive tree. A thin view adapter over @poe2-toolkit/tree-scene: it draws what the scene holds and owns pan/zoom/hover/click. No geometry.",
   "keywords": [
     "path-of-exile",
     "poe2",
@@ -37,7 +37,7 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@poe2-toolkit/tree-core": "^3.8.0",
+    "@poe2-toolkit/tree-scene": "^1.0.0",
     "pixi.js": "^8.19.0"
   },
   "peerDependencies": {

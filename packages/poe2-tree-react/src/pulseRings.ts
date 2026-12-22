@@ -1,5 +1,5 @@
-import { ascendancyDiscOwner } from '@poe2-toolkit/tree-core';
-import type { PlacedNode, Scene } from '@poe2-toolkit/tree-core';
+import { ascendancyDiscOwner } from '@poe2-toolkit/tree-scene';
+import type { PlacedNode, Scene } from '@poe2-toolkit/tree-scene';
 import { Container, Graphics } from 'pixi.js';
 import type { GraphicsContext } from 'pixi.js';
 import { highlightPulse, outlineBase } from './sceneStyle.js';

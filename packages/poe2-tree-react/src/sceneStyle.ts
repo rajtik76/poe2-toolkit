@@ -1,7 +1,7 @@
 /** Every visual decision of the renderer as pure data (sprite keys, tints, rail layering, stroke looks). `sceneGraph.ts` and `overlay.ts` only execute them against PixiJS, so all of it is unit-testable. */
 
-import { WEAPON_SETS } from '@poe2-toolkit/tree-core';
-import type { NodeKind, Scene } from '@poe2-toolkit/tree-core';
+import { WEAPON_SETS } from '@poe2-toolkit/tree-scene';
+import type { NodeKind, Scene } from '@poe2-toolkit/tree-scene';
 import { frameKeyFor, iconKeyFor } from './spriteKeys.js';
 import type { AllocationPreview, HighlightStyle, ResolvedHighlightStyle, ResolvedTreeColors, TreeColors } from './types.js';
 

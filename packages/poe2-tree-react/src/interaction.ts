@@ -1,6 +1,6 @@
 /** Pure pan/zoom/pinch arithmetic; `viewController.ts` feeds it events and applies the returned viewports. */
 
-import type { Viewport } from '@poe2-toolkit/tree-core';
+import type { Viewport } from '@poe2-toolkit/tree-scene';
 import type { ZoomLimits } from './types.js';
 import type { ResolvedZoom } from './viewport.js';
 import { clamp } from './viewport.js';

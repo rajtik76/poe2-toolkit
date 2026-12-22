@@ -1,4 +1,4 @@
-import type { Scene, Viewport, WorldRect } from '@poe2-toolkit/tree-core';
+import type { Scene, Viewport, WorldRect } from '@poe2-toolkit/tree-scene';
 import { Application } from 'pixi.js';
 import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, Ref } from 'react';

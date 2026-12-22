@@ -1,5 +1,5 @@
-import type { PlacedNode, Scene, Viewport } from '@poe2-toolkit/tree-core';
-import { screenToWorld } from '@poe2-toolkit/tree-core';
+import type { PlacedNode, Scene, Viewport } from '@poe2-toolkit/tree-scene';
+import { screenToWorld } from '@poe2-toolkit/tree-scene';
 import { describe, expect, it } from 'vitest';
 import type { ResolvedZoom } from '../src/viewport.js';
 import {

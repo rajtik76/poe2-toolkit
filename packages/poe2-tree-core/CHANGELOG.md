@@ -4,6 +4,22 @@ All notable changes to `@poe2-toolkit/tree-core` are documented here. Format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- **Breaking:** the geometry is in the new `@poe2-toolkit/tree-scene` (#71):
+  `buildScene`, `project`, `nodeAt`, the bounds, `nodeTargetSize`,
+  `spriteManifest` and their types, unchanged. The README lists them all under
+  "Upgrading from 3.x". The rules stay here: allocation, points, weapon sets,
+  variants, `classifyNode`, `searchNodes`, `hubArt`, `classCatalog`.
+
+### Added
+
+- `passiveNode` and `passiveNodes` (`PassiveNode`): a node as a build has it,
+  what it shows, its kind, whether it is allocated and visible, its weapon set
+  and its jewel.
+
 ## [3.8.1] - 2026-12-21
 
 ### Changed

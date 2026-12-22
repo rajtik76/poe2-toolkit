@@ -1,4 +1,4 @@
-import type { Scene } from '@poe2-toolkit/tree-core';
+import type { Scene } from '@poe2-toolkit/tree-scene';
 import { CanvasSource, ImageSource, Rectangle, Sprite, Texture } from 'pixi.js';
 import type { TextureSource } from 'pixi.js';
 import type { RenderResources } from './resources.js';

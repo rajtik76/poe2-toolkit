@@ -1,6 +1,6 @@
+import type { TreeData, TreeNode } from '@poe2-toolkit/tree-core';
 import { describe, expect, it } from 'vitest';
-import { buildScene, classifyNode, nodeTargetSize, placeConnection } from '../src/index.js';
-import type { TreeData, TreeNode } from '../src/index.js';
+import { buildScene, nodeTargetSize, placeConnection } from '../src/index.js';
 
 function node(partial: Partial<TreeNode> & { skill: number }): TreeNode {
   return {
@@ -18,43 +18,37 @@ function node(partial: Partial<TreeNode> & { skill: number }): TreeNode {
 }
 
 describe('class start nodes', () => {
-  it('classifies a node that starts a class and gives it a normal icon under a hair-thin frame', () => {
+  it('gives a node that starts a class a normal icon under a hair-thin frame', () => {
     const n = node({ skill: 1, classesStart: ['Ranger'] });
 
-    expect(classifyNode(n)).toBe('classStart');
     expect(nodeTargetSize(n)).toEqual({ icon: 37, overlay: 1, effect: 0 });
   });
 
   it('treats an empty list of classes as a plain node', () => {
     const n = node({ skill: 1, classesStart: [] });
 
-    expect(classifyNode(n)).toBe('normal');
     expect(nodeTargetSize(n)).toEqual({ icon: 37, overlay: 54, effect: 0 });
   });
 });
 
-describe('classifyNode + nodeTargetSize', () => {
+describe('nodeTargetSize', () => {
   it('sizes a plain node', () => {
     const n = node({ skill: 1 });
-    expect(classifyNode(n)).toBe('normal');
     expect(nodeTargetSize(n)).toEqual({ icon: 37, overlay: 54, effect: 0 });
   });
 
   it('sizes a notable with its effect pattern', () => {
     const n = node({ skill: 1, isNotable: true });
-    expect(classifyNode(n)).toBe('notable');
     expect(nodeTargetSize(n)).toEqual({ icon: 54, overlay: 80, effect: 380 });
   });
 
   it('sizes a keystone', () => {
     const n = node({ skill: 1, isKeystone: true });
-    expect(classifyNode(n)).toBe('keystone');
     expect(nodeTargetSize(n).icon).toBe(82);
   });
 
   it('treats a mastery as a large image with no overlay', () => {
     const n = node({ skill: 1, isMastery: true });
-    expect(classifyNode(n)).toBe('mastery');
     expect(nodeTargetSize(n)).toEqual({ icon: 380, overlay: 0, effect: 0 });
   });
 
@@ -279,6 +273,23 @@ describe('buildScene', () => {
 
     const oracle = buildScene(withConditional, { allocation: { classId: 0, ascendId: 'Oracle', allocated: [] } });
     expect(oracle.nodes.find((n) => n.skill === 2)).toBeUndefined();
+  });
+
+  it('draws the edges of a conditional node once it is unlocked', () => {
+    const gated: TreeData = { ...data, nodes: { ...data.nodes, 3: { ...data.nodes[3]!, conditional: true, unlockNodes: [1] } } };
+    const edges = (allocated: number[]) => buildScene(gated, { allocation: { allocated } }).connections.map((edge) => [edge.from, edge.to]);
+
+    expect(edges([])).toEqual([[1, 2]]);
+    expect(edges([1])).toEqual([[1, 2], [2, 3]]);
+  });
+
+  it('keeps a mastery dim beside a node the data does not have', () => {
+    const dangling: TreeData = {
+      ...data,
+      nodes: { ...data.nodes, 1: { ...data.nodes[1]!, isMastery: true, activeEffectImage: 'Art/Pattern', connections: [{ id: 404 }] } },
+    };
+
+    expect(buildScene(dangling, { allocation: { allocated: [2] } }).masteryEffects[0]?.active).toBe(false);
   });
 
   it('excludes ascendancy nodes from mainBounds but keeps them in bounds', () => {

@@ -3,8 +3,9 @@
  * from the class start node's direction: `ringRotation = π/2 + atan2(start.y - centre.y, start.x - centre.x)`.
  */
 
-import { isPlayableClass } from '../classCatalog.js';
-import type { CentreLayout, ClassAnchor, HubRim, TreeData } from '../types.js';
+import { isPlayableClass } from '@poe2-toolkit/tree-core';
+import type { TreeData } from '@poe2-toolkit/tree-core';
+import type { CentreLayout, ClassAnchor, HubRim } from '../types.js';
 import { nodePosition } from './orbit.js';
 
 const HALF_PI = Math.PI / 2;

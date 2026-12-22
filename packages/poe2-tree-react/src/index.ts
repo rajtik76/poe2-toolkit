@@ -1,4 +1,4 @@
-/** `@poe2-toolkit/tree-react`: React renderer over `tree-core`. It performs no geometry: computing a coordinate or size here is a bug that belongs in core. */
+/** `@poe2-toolkit/tree-react`: React renderer over `tree-scene`. It performs no geometry: computing a coordinate or size here is a bug that belongs in tree-scene. */
 
 export { TreeView } from './TreeView.js';
 export type { TreeViewProps, TreeViewControls, AllocationPreview, EdgeOverlay, CentreSprite, CentreSprites, ZoomLimits, HighlightStyle, TreeColors } from './TreeView.js';

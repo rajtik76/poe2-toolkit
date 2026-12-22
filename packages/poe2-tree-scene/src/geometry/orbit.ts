@@ -3,7 +3,7 @@
  * up and increases clockwise, `x = group.x + radius * sin(angle)`, `y = group.y - radius * cos(angle)`.
  */
 
-import type { Point, TreeData } from '../types.js';
+import type { Point, TreeData } from '@poe2-toolkit/tree-core';
 
 /** Throws if the node is missing. */
 export function nodePosition(data: TreeData, skill: number): Point {

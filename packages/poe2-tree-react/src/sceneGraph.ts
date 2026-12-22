@@ -1,5 +1,5 @@
-import { ascendancyDiscOwner, ascendancyOffset } from '@poe2-toolkit/tree-core';
-import type { ClassAnchor, HubRim, Point, Scene } from '@poe2-toolkit/tree-core';
+import { ascendancyDiscOwner, ascendancyOffset } from '@poe2-toolkit/tree-scene';
+import type { ClassAnchor, HubRim, Point, Scene } from '@poe2-toolkit/tree-scene';
 import { BitmapText, Container, Graphics } from 'pixi.js';
 import { PulseRings } from './pulseRings.js';
 import type { RenderResources } from './resources.js';

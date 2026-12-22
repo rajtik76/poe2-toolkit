@@ -1,4 +1,4 @@
-import type { PlacedNode, Scene, Viewport, WorldRect } from '@poe2-toolkit/tree-core';
+import type { PlacedNode, Scene, Viewport, WorldRect } from '@poe2-toolkit/tree-scene';
 import { isDragMotion, pinchSpread, wheelZoomFactor, zoomedViewport } from './interaction.js';
 import type { ResolvedZoom } from './viewport.js';
 import { centreViewport, clampViewport, hitTest, nodeScreenPoint, viewportForRect } from './viewport.js';

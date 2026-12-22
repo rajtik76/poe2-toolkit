@@ -1,6 +1,6 @@
 /** Maps a core node to the sprite keys of GGG's passive-tree atlases. Core stays atlas-agnostic; a different atlas set means swapping this module. */
 
-import type { NodeKind } from '@poe2-toolkit/tree-core';
+import type { NodeKind } from '@poe2-toolkit/tree-scene';
 
 /** Null for nodes without a skill icon (masteries, ascendancy starts). GGG keys icons as `<variant>:<path>`. */
 export function iconKeyFor(kind: NodeKind, icon: string): string | null {

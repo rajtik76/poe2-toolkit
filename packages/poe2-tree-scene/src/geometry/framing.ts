@@ -1,6 +1,7 @@
 /** World-space bounding boxes to frame the view on a build's allocation, a single class's region or a set of nodes. */
 
-import type { PlacedNode, Point, Scene, WorldRect } from '../types.js';
+import type { Point, WorldRect } from '@poe2-toolkit/tree-core';
+import type { PlacedNode, Scene } from '../types.js';
 import { ascendancyDiscOwner, ascendancyOffset } from './ascendancyDisc.js';
 
 function extend(rect: MutableRect, node: PlacedNode, shift: Point = { x: 0, y: 0 }): void {

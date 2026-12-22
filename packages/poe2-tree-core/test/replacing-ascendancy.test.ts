@@ -6,9 +6,9 @@ import type { GggTreeJson } from '../src/ggg/normalize.js';
 import {
   ascendancyNodeOwner,
   ascendancyStartNode,
-  buildScene,
   classOverrideNode,
   clearAscendancyAllocation,
+  passiveNode,
   toggleAscendancyAllocation,
 } from '../src/index.js';
 import { tree, treeDataAvailable } from './treeData.js';
@@ -70,18 +70,12 @@ describe('replacing ascendancy', () => {
   });
 
   it('shows its overrides on the shared nodes only while it is active', () => {
-    const active = buildScene(data, { allocation: { classId: 0, ascendId: 'Abyssal Lich', allocated: [101] } });
-    const placed = active.nodes.find((node) => node.skill === 101);
+    const active = { classId: 0, ascendId: 'Abyssal Lich', allocated: [101] };
 
-    expect(placed?.icon).toBe('Art/steward.png');
-    expect(active.nodes.find((node) => node.skill === 100)?.allocated).toBe(true);
-    // Nodes and edges keep their owner's tag; the renderer maps the active disc onto it.
-    expect(placed?.ascendancy).toBe('Lich');
-    expect(active.connections.find((conn) => conn.from === 100 || conn.to === 100)?.ascendancy).toBe('Lich');
-
-    const asLich = buildScene(data, { allocation: { classId: 0, ascendId: 'Lich', allocated: [101] } });
-
-    expect(asLich.nodes.find((node) => node.skill === 101)).toMatchObject({ icon: 'Art/price.png', ascendancy: 'Lich' });
+    // Nodes keep their owner's tag; the renderer maps the active disc onto it.
+    expect(passiveNode(data, 101, active)?.node).toMatchObject({ icon: 'Art/steward.png', ascendancyName: 'Lich' });
+    expect(passiveNode(data, 100, active)?.allocated).toBe(true);
+    expect(passiveNode(data, 101, { ...active, ascendId: 'Lich' })?.node).toMatchObject({ icon: 'Art/price.png', ascendancyName: 'Lich' });
   });
 
   it('lends the override name and stats to the tooltip node', () => {
@@ -94,17 +88,14 @@ describe('replacing ascendancy', () => {
     raw.classes[0]!.overridePairs = { '101': 901 };
     raw.nodes['901'] = { skill: 901, name: 'Class Variant', icon: 'Art/class.png', stats: ['c'] };
     const withClass = normalizeGggTree(raw, '0_5');
-    const scene = buildScene(withClass, { allocation: { classId: 0, ascendId: 'Abyssal Lich', allocated: [] } });
 
-    expect(scene.nodes.find((node) => node.skill === 101)?.icon).toBe('Art/steward.png');
+    expect(passiveNode(withClass, 101, { classId: 0, ascendId: 'Abyssal Lich', allocated: [] })?.node.icon).toBe('Art/steward.png');
     expect(classOverrideNode(withClass, 0, withClass.nodes[101]!, 'Abyssal Lich').name).toBe('Steward of Kulemak');
     expect(classOverrideNode(withClass, 0, withClass.nodes[101]!, 'Lich').name).toBe('Class Variant');
   });
 
   it('lends nothing when the ascendancy is not of the active class', () => {
-    const scene = buildScene(data, { allocation: { classId: 1, ascendId: 'Abyssal Lich', allocated: [] } });
-
-    expect(scene.nodes.find((node) => node.skill === 101)?.icon).toBe('Art/price.png');
+    expect(passiveNode(data, 101, { classId: 1, ascendId: 'Abyssal Lich', allocated: [] })?.node.icon).toBe('Art/price.png');
     expect(classOverrideNode(data, 1, data.nodes[101]!, 'Abyssal Lich').name).toBe('Price of Power');
   });
 });

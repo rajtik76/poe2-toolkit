@@ -1,4 +1,4 @@
-import type { HubArt } from '@poe2-toolkit/tree-core';
+import type { HubArt } from '@poe2-toolkit/tree-scene';
 import type { CentreSprites } from './types.js';
 
 /**

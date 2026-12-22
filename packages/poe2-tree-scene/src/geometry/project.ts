@@ -1,15 +1,7 @@
 /** World <-> screen projection and hit-testing. */
 
-import type {
-  Point,
-  Scene,
-  ScreenConnection,
-  ScreenEffect,
-  ScreenNode,
-  ScreenScene,
-  Size,
-  Viewport,
-} from '../types.js';
+import type { Point, Size } from '@poe2-toolkit/tree-core';
+import type { Scene, ScreenConnection, ScreenEffect, ScreenNode, ScreenScene, Viewport } from '../types.js';
 
 export function projectPoint(viewport: Viewport, p: Point): Point {
   return { x: p.x * viewport.scale + viewport.tx, y: p.y * viewport.scale + viewport.ty };

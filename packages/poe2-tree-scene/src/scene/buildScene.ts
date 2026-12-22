@@ -1,33 +1,18 @@
 /** Assembles a render-ready {@link Scene} from {@link TreeData} and the build state: nothing is left for the renderer to compute. */
 
+import { passiveNodes } from '@poe2-toolkit/tree-core';
+import type { TreeData, WorldRect } from '@poe2-toolkit/tree-core';
+
 import { computeCentreLayout } from '../geometry/centre.js';
 import { nodePosition } from '../geometry/orbit.js';
-import type {
-  PlacedConnection,
-  PlacedEffect,
-  PlacedNode,
-  Scene,
-  SceneOptions,
-  TreeData,
-  WeaponSet,
-  WorldRect,
-} from '../types.js';
+import type { PlacedConnection, PlacedEffect, PlacedNode, Scene, SceneOptions } from '../types.js';
 import { placeConnection } from './connections.js';
-import { classifyNode, nodeTargetSize } from './nodeSize.js';
-import { nodeShower } from './shownNode.js';
-import { sceneVisibility } from './visibility.js';
+import { nodeTargetSize } from './nodeSize.js';
 
 export function buildScene(data: TreeData, opts: SceneOptions = {}): Scene {
-  const { allocated, isDrawn } = sceneVisibility(data, opts.allocation);
-
-  const weaponSets = opts.allocation?.weaponSets ?? {};
-  const weaponSetOf = (id: number): WeaponSet | undefined => weaponSets[id];
-
-  // A set tints an edge when both endpoints sit in that set or the shared tree. An edge bridging set 1 and 2 stays basic.
-  // Asked only for an active edge, which never bridges two sets: either end's set, if any, is the edge's.
-  const edgeWeaponSet = (a: number, b: number): WeaponSet | undefined => weaponSetOf(a) ?? weaponSetOf(b);
-
-  const show = nodeShower(data, opts.allocation);
+  const passives = passiveNodes(data, opts.allocation);
+  const passiveOf = new Map(passives.map((passive) => [passive.skill, passive]));
+  const isAllocated = (id: number): boolean => passiveOf.get(id)?.allocated === true;
 
   const nodes: PlacedNode[] = [];
   const masteryEffects: PlacedEffect[] = [];
@@ -35,32 +20,29 @@ export function buildScene(data: TreeData, opts: SceneOptions = {}): Scene {
   const seenEdges = new Set<string>();
   const mainExtent = new Extent();
 
-  for (const node of Object.values(data.nodes)) {
-    if (!isDrawn(node)) {
+  for (const { node, kind, allocated, visible, weaponSet, jewel } of passives) {
+    if (!visible) {
       continue;
     }
 
     const position = nodePosition(data, node.skill);
 
     const size = nodeTargetSize(node);
-    const isAllocated = allocated.has(node.skill);
-    const weaponSet = weaponSetOf(node.skill);
 
     nodes.push({
       skill: node.skill,
       x: position.x,
       y: position.y,
-      kind: classifyNode(node),
-      // An attribute or variant pick wins, then the class override, then the base icon.
-      icon: show(node).icon,
+      kind,
+      icon: node.icon,
       // The game draws each sprite at 2*width centred on the node, so the world diameter is twice the target width.
       iconSize: size.icon * 2,
       frameSize: size.overlay * 2,
       radius: Math.max(size.icon, size.overlay),
-      allocated: isAllocated,
-      ...(isAllocated && weaponSet !== undefined ? { weaponSet } : {}),
+      allocated,
+      ...(weaponSet !== undefined ? { weaponSet } : {}),
       ...(node.ascendancyName !== undefined ? { ascendancy: node.ascendancyName } : {}),
-      ...(opts.allocation?.jewels?.[node.skill] ? { jewel: opts.allocation.jewels[node.skill] } : {}),
+      ...(jewel ? { jewel } : {}),
     });
 
     if (!node.ascendancyName) {
@@ -78,28 +60,27 @@ export function buildScene(data: TreeData, opts: SceneOptions = {}): Scene {
         y: position.y,
         size: effectSize,
         patternKey: node.activeEffectImage,
-        active: node.connections.some((conn) => allocated.has(conn.id)),
+        active: node.connections.some((conn) => isAllocated(conn.id)),
       });
     }
 
     for (const conn of node.connections) {
-      const target = data.nodes[conn.id];
+      const target = passiveOf.get(conn.id);
 
       // Drop edges to/from class-start and mastery nodes (they would dangle, as they don't on the live tree), and to a
       // node the game draws no line to.
       if (
-        !target ||
-        !isDrawn(target) ||
+        !target?.visible ||
         node.isMastery ||
-        target.isMastery ||
+        target.node.isMastery ||
         node.hideConnection ||
-        target.hideConnection
+        target.node.hideConnection
       ) {
         continue;
       }
 
       // Drop edges crossing the main-tree/ascendancy boundary: the ascendancy is a separate, relocated panel.
-      if (Boolean(node.ascendancyName) !== Boolean(target.ascendancyName)) {
+      if (Boolean(node.ascendancyName) !== Boolean(target.node.ascendancyName)) {
         continue;
       }
 
@@ -113,21 +94,20 @@ export function buildScene(data: TreeData, opts: SceneOptions = {}): Scene {
 
       try {
         // An edge bridging the two weapon sets is active in neither set's view.
-        const setA = weaponSetOf(node.skill);
-        const setB = weaponSetOf(conn.id);
-        const crossSet = setA !== undefined && setB !== undefined && setA !== setB;
-        const active = allocated.has(node.skill) && allocated.has(conn.id) && !crossSet;
+        const crossSet = weaponSet !== undefined && target.weaponSet !== undefined && weaponSet !== target.weaponSet;
+        const active = allocated && target.allocated && !crossSet;
         const placed = placeConnection(data, node.skill, conn.id, conn.arcCentre, active, conn.arcOrbit);
 
         if (active) {
-          const set = edgeWeaponSet(node.skill, conn.id);
+          // A set tints an edge when both endpoints sit in that set or the shared tree: either end's set, if any, is the edge's.
+          const set = weaponSet ?? target.weaponSet;
 
           if (set !== undefined) {
             placed.weaponSet = set;
           }
         }
 
-        if (node.ascendancyName && node.ascendancyName === target.ascendancyName) {
+        if (node.ascendancyName && node.ascendancyName === target.node.ascendancyName) {
           placed.ascendancy = node.ascendancyName;
         }
 

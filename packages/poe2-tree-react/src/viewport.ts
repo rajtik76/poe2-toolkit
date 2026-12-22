@@ -1,7 +1,7 @@
 /** Pure viewport math and hit-testing for {@link TreeView}: no Pixi, DOM or React, so the fiddly parts are unit-testable. */
 
-import type { PlacedNode, Scene, Viewport, WorldRect } from '@poe2-toolkit/tree-core';
-import { ascendancyDiscOwner, ascendancyOffset, nodeAt, screenToWorld } from '@poe2-toolkit/tree-core';
+import type { PlacedNode, Scene, Viewport, WorldRect } from '@poe2-toolkit/tree-scene';
+import { ascendancyDiscOwner, ascendancyOffset, nodeAt, screenToWorld } from '@poe2-toolkit/tree-scene';
 
 export const FIT_PADDING = 0.92;
 

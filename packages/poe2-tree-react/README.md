@@ -8,7 +8,7 @@
 **[See it live in the Explorer](https://poe2-toolkit.rajtik.com/)**: the Tree sheet is drawn by this package, with the code that does it.
 
 React renderer for the Path of Exile 2 passive tree. It's a thin view layer on
-top of [`@poe2-toolkit/tree-core`](../poe2-tree-core): the core works out where
+top of [`@poe2-toolkit/tree-scene`](../poe2-tree-scene): the scene says where
 everything goes, and this package draws it on a **WebGL canvas (via PixiJS)** and
 runs panning, zooming, hovering, and clicking.
 
@@ -21,10 +21,10 @@ re-rasterising any sprites. That keeps a full-tree pan/zoom smooth even where a
 Canvas2D `drawImage` would fall back to the CPU.
 
 It does no geometry of its own. Positions, sizes, rotations, the hub layout, and
-hit-testing all come from the core. If you ever catch this package computing a
+hit-testing all come from tree-scene. If you ever catch this package computing a
 coordinate, that's a bug.
 
-The geometry lives in a framework-agnostic core, so the same `Scene` can just as
+The geometry lives in a framework-agnostic package, so the same `Scene` can just as
 easily be drawn from Vue, Svelte, or anything else. React is what this project
 happens to use.
 
@@ -35,7 +35,8 @@ happens to use.
 
 | Concern | Owner |
 |---|---|
-| node positions, sizes, hub geometry, arcs, hit-test math | core |
+| node positions, sizes, hub geometry, arcs, hit-test math | tree-scene |
+| the tree's data, a build's allocation, the game's rules | tree-core |
 | WebGL canvas (PixiJS), device-pixel sizing, scene graph, layer order | this package |
 | pan, zoom, wheel, fullscreen, pointer hover and click | this package |
 | loading atlas bitmaps, colors, tooltips, surrounding UI | you |
@@ -43,7 +44,7 @@ happens to use.
 ## Install
 
 ```sh
-npm install @poe2-toolkit/tree-react @poe2-toolkit/tree-core
+npm install @poe2-toolkit/tree-react @poe2-toolkit/tree-scene @poe2-toolkit/tree-core
 ```
 
 React 18 or newer is a peer dependency. PixiJS (`pixi.js` v8) is a direct
@@ -51,12 +52,12 @@ dependency, pulled in automatically. It's the WebGL backend.
 
 ## Usage
 
-The tree data comes from GGG's official skill-tree export. Run it through the
-core's GGG adapter to get a `TreeData`, build a `Scene` from it, and hand that to
+The tree data comes from GGG's official skill-tree export. Run it through
+tree-core's GGG adapter to get a `TreeData`, build a `Scene` from it, and hand that to
 `TreeView`.
 
 ```tsx
-import { buildScene } from '@poe2-toolkit/tree-core';
+import { buildScene } from '@poe2-toolkit/tree-scene';
 import { normalizeGggTree } from '@poe2-toolkit/tree-core/ggg';
 import { TreeView } from '@poe2-toolkit/tree-react';
 
@@ -126,14 +127,14 @@ for (const [name, atlas] of Object.entries(graphics.atlases)) {
 ```
 
 The extractor's CLI writes the same files into `<out>/assets/`. In the browser,
-load them and merge the frame maps into one manifest with the core's
+load them and merge the frame maps into one manifest with tree-scene's
 `spriteManifest`. An atlas can be an `HTMLImageElement`, an `ImageBitmap` or a
 canvas. `TreeView` cannot draw from a video or an SVG image: it says so once in
 the console and leaves that atlas's sprites out.
 
 ```ts
-import { spriteManifest } from '@poe2-toolkit/tree-core';
-import type { AtlasFrameMap } from '@poe2-toolkit/tree-core';
+import { spriteManifest } from '@poe2-toolkit/tree-scene';
+import type { AtlasFrameMap } from '@poe2-toolkit/tree-scene';
 import type { RenderResources } from '@poe2-toolkit/tree-react';
 
 const ATLASES = ['skills', 'frame', 'mastery-effect-active'];
@@ -172,7 +173,7 @@ A node has one colour icon. Unallocated nodes draw that same icon dimmed with a
 skill-icon atlas, not a separate inactive one.
 
 **Weapon sets.** When the scene's nodes/rails carry a `weaponSet` tag (set by
-`core.buildScene` from the build's `weaponSets`), `TreeView` tints them apart
+`buildScene` from the build's `weaponSets`), `TreeView` tints them apart
 from the gold basic tree: set I red, set II green by default (the in-game
 colours) and set III light blue (as in PoB), on both the node frame and its
 active rail. A rail bridging two sets is drawn inactive, since it belongs to
@@ -203,7 +204,7 @@ and a socket at each class start, from `scene.centre.rim`).
 
 Edges are drawn as vector strokes, not sprites. Each `PlacedConnection` in the
 scene becomes a twin rail: a wide stroke with a narrower one on top, a line
-from `a` to `b` or an arc around the centre the core gives
+from `a` to `b` or an arc around the centre the scene gives
 ([`railPasses`](src/sceneStyle.ts) decides the passes). Inactive rails are
 bronze with a black gap; active ones gold, or the tint of their weapon set,
 which draw over the basic ones. Inside a relocated ascendancy disc the inactive
@@ -217,7 +218,7 @@ for a renderer that wants to draw those instead; `TreeView` does not use them.
 
 ```tsx
 <TreeView
-  scene={scene}                 // required: core.buildScene output
+  scene={scene}                 // required: buildScene's output
   resources={resources}         // atlas bitmaps + manifest (omit for vector)
   activeClassId={classId}       // rotates the active ring onto the class
   activeAscendancy={ascId}      // relocates that ascendancy disc into the hub

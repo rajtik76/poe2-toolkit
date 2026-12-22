@@ -1,4 +1,4 @@
-import type { JewelInfo, PlacedNode, Scene } from '@poe2-toolkit/tree-core';
+import type { JewelInfo, PlacedNode, Scene } from '@poe2-toolkit/tree-scene';
 
 export function placedNode(over: Partial<PlacedNode> & Pick<PlacedNode, 'skill'>): PlacedNode {
   return { x: 0, y: 0, kind: 'normal', icon: '', iconSize: 40, frameSize: 0, radius: 20, allocated: false, ...over };

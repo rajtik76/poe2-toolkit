@@ -1,4 +1,4 @@
-import type { PlacedNode, Scene } from '@poe2-toolkit/tree-core';
+import type { PlacedNode, Scene } from '@poe2-toolkit/tree-scene';
 import { act, createRef } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
