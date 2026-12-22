@@ -20,6 +20,7 @@ const button = (name: string) => ({ normal: name, hover: `${name}Hover`, pressed
 const row = (index: number, more: Partial<SceneRow> = {}): SceneRow => ({
   index,
   skill: { gem: `Gem${index}`, level: 7, supports: [] },
+  label: `Skill ${index}`,
   collapsed: false,
   ...piece('', 17, 25 + index * 220, 840, 190),
   bands: [piece('Row')],
@@ -30,6 +31,7 @@ const row = (index: number, more: Partial<SceneRow> = {}): SceneRow => ({
   stat: { ...piece('Stat'), text: null, arrow: piece('Arrow'), weaponSet: null, minions: null },
   effect: null,
   socket: { ...piece('', 73, 110 + index * 220, 98, 98), pieces: [piece('Ring')] },
+  carried: [piece(`Gem${index}Item`, -39, -39, 78, 78)],
   supports: [],
   commands: [],
   ...more,
@@ -52,11 +54,11 @@ const SCENE: SkillPanelScene = {
   rows: [
     row(0, {
       supports: [
-        { ...piece('', 224, 123, 72, 72), index: 0, support: 'Tempo', pieces: [piece('SupportRing'), { ...piece('TempoItem', 220, 119, 80, 80), hole: { x: 236, y: 135, width: 48, height: 48 } }], problem: null },
-        { ...piece('', 342, 123, 72, 72), index: 1, support: null, pieces: [piece('SupportRing')], problem: null },
-        { ...piece('', 460, 123, 72, 72), index: 2, support: 'Wrong', pieces: [], problem: 'category' },
+        { ...piece('', 224, 123, 72, 72), index: 0, support: 'Tempo', pieces: [piece('SupportRing'), { ...piece('TempoItem', 220, 119, 80, 80), hole: { x: 236, y: 135, width: 48, height: 48 } }], carried: [piece('TempoCarried', -39, -39, 78, 78)], problem: null },
+        { ...piece('', 342, 123, 72, 72), index: 1, support: null, pieces: [piece('SupportRing')], carried: [], problem: null },
+        { ...piece('', 460, 123, 72, 72), index: 2, support: 'Wrong', pieces: [], carried: [], problem: 'category' },
       ],
-      stat: { ...piece('Stat'), text: text('DPS: 237', 'middle'), arrow: piece('Arrow'), weaponSet: piece('SetI'), minions: null },
+      stat: { ...piece('Stat'), text: text('text', 'middle'), arrow: piece('Arrow'), weaponSet: piece('SetI'), minions: null },
       effect: { pieces: [piece('Effect')] },
     }),
     row(1, {
@@ -131,7 +133,7 @@ describe('SkillPanelView', () => {
 
     expect(words('name')).toEqual(['Skill 0', 'Skill 1', 'Command: Gas Arrow', 'Command: Halt']);
     expect(words('level')).toEqual(['Level:', '7', 'Level:', '7']);
-    expect(words('stat')).toEqual(['DPS: 237', '6', '-']);
+    expect(words('stat')).toEqual(['text', '6', '-']);
     expect(words('title')).toEqual(['Skills']);
     expect(words('capacity')).toEqual(['Support Gem Capacity:', 'Str (4/4), Dex (0/9), Int (9/8)']);
     expect([...host.querySelectorAll<HTMLElement>('.poe2-skillpanel-capacity span')].filter((span) => span.style.color.includes('over')).map((span) => span.textContent)).toEqual(['(9/8)']);
@@ -161,8 +163,7 @@ describe('SkillPanelView', () => {
 
     expect(seen).toEqual(['/art/Collapse', '/art/CollapseHover', '/art/CollapsePressed', '/art/CollapseHover', '/art/Collapse']);
     act(() => toggle.click());
-    // A collapsed row shows no name: its gem's key.
-    act(() => byLabel('Expand Gem2').click());
+    act(() => byLabel('Expand Skill 2').click());
     expect(onToggle.mock.calls).toEqual([[0], [2]]);
   });
 
@@ -232,13 +233,14 @@ describe('SkillPanelView', () => {
       const onMove = vi.fn();
       const onSelect = vi.fn();
 
-      draw({ onMove, onSelect, canMove: (_, to) => to.index === 1 });
+      draw({ onMoveSupport: onMove, onSelect, supportMoveProblem: (_, to) => (to.index === 1 ? null : 'category') });
       take();
       // Within the slop it is still a click.
       pointer(window, 'pointermove', TEMPO[0] + DRAG_SLOP, TEMPO[1]);
       expect(carried()).toBeNull();
       pointer(window, 'pointermove', ...EMPTY);
-      expect([carried()!.style.left, carried()!.style.top]).toEqual(['168px', '233px']);
+      expect([carried()!.style.left, carried()!.style.top]).toEqual(['428px', '392px']);
+      expect(images('.poe2-skillpanel-dragged')).toEqual(['TempoCarried']);
       expect([drops().length, drops()[0]!.getAttribute('data-over')]).toEqual([1, 'true']);
       // Its own socket is empty meanwhile.
       expect(byLabel('Tempo').parentElement!.querySelectorAll('img')).toHaveLength(1);
@@ -255,12 +257,15 @@ describe('SkillPanelView', () => {
     it('lets it go on no socket it may not go in, on none and under the frame', () => {
       const onMove = vi.fn();
 
-      draw({ onMove, canMove: (_, to) => to.index === 1 });
+      draw({ onMoveSupport: onMove, supportMoveProblem: (_, to) => (to.index === 1 ? null : 'category') });
 
       // The wrong support's socket, its own, no socket, above the viewport.
       for (const [x, y] of [WRONG, [TEMPO[0] + 10, TEMPO[1]], [900, 392], [428, 100]] as const) {
         take();
         pointer(window, 'pointermove', x, y);
+        // Over a socket that does not take it, why not.
+        expect(host.querySelector('.poe2-skillpanel-refused')?.textContent).toBe(x === WRONG[0] ? 'You already have a support of this category socketed in this skill' : undefined);
+        expect(host.querySelectorAll('[data-refused]')).toHaveLength(x === WRONG[0] ? 1 : 0);
         pointer(window, 'pointerup', x, y);
       }
 
@@ -270,7 +275,7 @@ describe('SkillPanelView', () => {
     it('takes every socket where the app does not say, those scrolled into view too', () => {
       const onMove = vi.fn();
 
-      draw({ onMove });
+      draw({ onMoveSupport: onMove });
       const rows = host.querySelector<HTMLElement>('.poe2-skillpanel-rows')!;
 
       take();
@@ -287,7 +292,7 @@ describe('SkillPanelView', () => {
       const onSelect = vi.fn();
       const tooltips: SkillPanelTooltips = { data: DATA, artUrl: (reference) => reference, tooltip: (target) => buildTooltip({ kind: 'keyword', id: target.kind }, DATA) };
 
-      draw({ onMove, onSelect, tooltips });
+      draw({ onMoveSupport: onMove, onSelect, tooltips });
 
       for (const giveUp of [() => act(() => void window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))), () => pointer(window, 'pointercancel', 0, 0)]) {
         event(byLabel('Tempo'), 'pointerover');
@@ -318,7 +323,7 @@ describe('SkillPanelView', () => {
       const onMove = vi.fn();
       const other = { pointerId: 2 };
 
-      draw({ onMove });
+      draw({ onMoveSupport: onMove });
       take();
       pointer(window, 'pointermove', ...WRONG);
       pointer(window, 'pointermove', ...EMPTY, other);
@@ -333,7 +338,7 @@ describe('SkillPanelView', () => {
     it('ends when the button turns out to be let go, its release never seen', () => {
       const onMove = vi.fn();
 
-      draw({ onMove });
+      draw({ onMoveSupport: onMove });
       take();
       pointer(window, 'pointermove', ...EMPTY);
       pointer(window, 'pointermove', ...EMPTY, { buttons: 0 });
@@ -349,7 +354,7 @@ describe('SkillPanelView', () => {
       window.addEventListener('error', thrown);
       draw({
         onSelect,
-        onMove: () => {
+        onMoveSupport: () => {
           throw new Error('unsupported');
         },
       });
@@ -370,7 +375,7 @@ describe('SkillPanelView', () => {
       take();
       pointer(window, 'pointermove', ...EMPTY);
       expect(carried()).toBeNull();
-      draw({ onMove });
+      draw({ onMoveSupport: onMove });
       // Another button, and a Mac's Ctrl and click, whose menu may keep the release.
       pointer(byLabel('Tempo'), 'pointerdown', ...TEMPO, { button: 2 });
       pointer(byLabel('Tempo'), 'pointerdown', ...TEMPO, { ctrlKey: true });
@@ -380,11 +385,71 @@ describe('SkillPanelView', () => {
       take();
       pointer(window, 'pointermove', ...EMPTY);
       // The support gone from the scene while it is dragged: nothing to carry.
-      draw({ onMove, scene: { ...SCENE, rows: [] } });
+      draw({ onMoveSupport: onMove, scene: { ...SCENE, rows: [] } });
       expect(carried()).toBeNull();
       act(() => root.render(null));
       pointer(window, 'pointerup', ...EMPTY);
       expect(onMove).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('dragging a skill', () => {
+    const pointer = (target: EventTarget, type: string, x: number, y: number) =>
+      act(() => void target.dispatchEvent(new PointerEvent(type, { bubbles: true, clientX: x, clientY: y, pointerId: 1, buttons: type === 'pointerup' ? 0 : 1 })));
+    const empty = row(2, { skill: null, label: null, name: null, level: null, stat: null, carried: [] });
+    const scene = { ...SCENE, rows: [SCENE.rows[0]!, row(1, { carried: [] }), empty] };
+    const refused = () => host.querySelector('.poe2-skillpanel-refused')?.textContent;
+
+    it('carries it with its supports to another slot, let go anywhere on its row', () => {
+      const onMoveSkill = vi.fn();
+
+      draw({ scene, onMoveSkill, skillMoveProblem: (_, to) => (to === 1 ? 'granted' : null) });
+      pointer(byLabel('Skill 0, socketed'), 'pointerdown', 172, 392);
+      // On the row of a skill that does not move: why not, and it is not let go there.
+      pointer(window, 'pointermove', 600, 500);
+      expect(refused()).toBe('A granted Skill cannot be moved');
+      expect(images('.poe2-skillpanel-dragged')).toEqual(['Gem0Item']);
+      // Its slot is empty meanwhile, its supports' sockets too, and only slots are marked.
+      expect([...host.querySelectorAll('[data-row="0"] img')].map((img) => img.getAttribute('src')).filter((src) => src?.includes('TempoItem'))).toEqual([]);
+      pointer(window, 'pointermove', 600, 750);
+      expect(refused()).toBeUndefined();
+      expect([...host.querySelectorAll('.poe2-skillpanel-drop')].map((mark) => mark.getAttribute('data-over'))).toEqual(['true']);
+      pointer(window, 'pointermove', 600, 200);
+      expect(host.querySelector('.poe2-skillpanel-drop')!.getAttribute('data-over')).toBeNull();
+      pointer(window, 'pointermove', 600, 750);
+      pointer(window, 'pointerup', 600, 750);
+      expect(onMoveSkill.mock.calls).toEqual([[0, 2]]);
+    });
+
+    it('takes any slot where the app does not say, and drags no granted skill, nor one without a handler', () => {
+      const onMoveSkill = vi.fn();
+
+      draw({ scene, onMoveSkill });
+      pointer(byLabel('Skill 1, socketed'), 'pointerdown', 172, 612);
+      pointer(window, 'pointermove', 600, 750);
+      expect(host.querySelector('.poe2-skillpanel-dragged')).toBeNull();
+      pointer(byLabel('Skill 0, socketed'), 'pointerdown', 172, 392);
+      pointer(window, 'pointermove', 600, 500);
+      pointer(window, 'pointerup', 600, 500);
+      expect(onMoveSkill.mock.calls).toEqual([[0, 1]]);
+      draw({ scene });
+      pointer(byLabel('Skill 0, socketed'), 'pointerdown', 172, 392);
+      pointer(window, 'pointermove', 600, 500);
+      expect(host.querySelector('.poe2-skillpanel-dragged')).toBeNull();
+    });
+
+    it('draws an empty slot with its button and its ring, a button to pick with a handler, and no tooltip', () => {
+      const onSelect = vi.fn();
+      const tooltips: SkillPanelTooltips = { data: DATA, artUrl: (reference) => reference, tooltip: () => buildTooltip({ kind: 'keyword', id: 'skill' }, DATA) };
+
+      draw({ scene });
+      expect(byLabel('Empty skill slot 3')).toBeNull();
+      expect(images('[data-row="2"]')).toEqual(['Row', 'Collapse', 'Icon', 'Ring']);
+      draw({ scene, onSelect, tooltips });
+      event(byLabel('Empty skill slot 3'), 'pointerover');
+      expect(tip()).toBeNull();
+      act(() => byLabel('Empty skill slot 3').click());
+      expect(onSelect.mock.calls[0]![0]).toMatchObject({ kind: 'skill', row: { index: 2, skill: null } });
     });
   });
 
