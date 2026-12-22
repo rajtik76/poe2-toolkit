@@ -10,6 +10,8 @@ const gem = (fields: Partial<Gem> & Pick<Gem, 'name' | 'kind' | 'color'>): Gem =
   hoverImage: null,
   itemArt: null,
   lineage: false,
+  socketArt: null,
+  maxSupportSockets: fields.kind === 'support' ? 0 : 5,
   maxLevel: 1,
   families: [],
   weaponRequirement: null,
@@ -63,6 +65,7 @@ export function gemsJson(): Record<string, Gem> {
       tags: ['Support', 'Fire'],
       itemArt: 'Art/2DItems/Gems/Support/Fire.dds',
       lineage: true,
+      socketArt: { backing: 'UI/FireBacking', item: 'UI/FireItem' },
       families: [{ id: 'FireDamage', name: 'Fire Damage' }, { id: 'Ignite', name: 'Ignite' }],
       flavourText: 'Fire remembers.\nAnd so do I.',
       // A lineage support: its own level, which its tooltip shows.

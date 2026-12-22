@@ -142,7 +142,7 @@ export const SKILL_TYPES_NOTE: HowItWorks = {
 
 export const ICONS_NOTE: HowItWorks = {
   pkg: PKG,
-  text: "icon, hoverImage and itemArt (the gem as an item) stay game references in the data. buildGemIcons decodes them to PNG under the file name iconFile gives, and counts what it could not decode.",
+  text: "icon, hoverImage, itemArt (the gem as an item) and a lineage support's socketArt (what it shows in a socket of the skills window) stay game references in the data. buildGemIcons decodes them to PNG under the file name iconFile gives, and counts what it could not decode.",
   readme: 'icons-the-decoded-pngs-gemiconsresult',
   source: 'buildIcons.ts',
   also: [ART],

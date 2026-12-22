@@ -12,6 +12,11 @@ ${sourceSetup(patch, 'GGPK_COLUMNS')}
 // The gem data and its icons, straight from the game files
 const { data, icons } = await extractGems(source);`;
 
+/** The lines of a lineage support's socket art, none for another gem (nor for data from before gem-extractor 2.14). */
+function socketArtLines(gem: Gem): string {
+  return gem.socketArt ? `\nicons.icons[iconFile(gem.socketArt!.backing)]; // in a socket of the skills window: drawn first, its item over it\nicons.icons[iconFile(gem.socketArt!.item)];` : '';
+}
+
 /** One of a gem's art references, and the PNG it decodes to, or a note that the data has none. */
 function artLine(field: 'icon' | 'hoverImage' | 'itemArt', reference: string | null): string {
   return reference === null ? `gem.${field}; // null: none in the game data` : `icons.icons[iconFile(gem.${field}!)]; // PNG bytes`;
@@ -74,6 +79,7 @@ gem.tier; // number | null: "Tier: N", from the column dat-schema names Crafting
 gem.flavourText; // string | null: a support's flavour text, its lines joined by \\n
 gem.weaponPairs; // WeaponPair[]: a default attack's main and off hand item classes, empty for other gems
 gem.origins; // GemOrigin[]: the ways a player gets it, ${gem.origins ? JSON.stringify(gem.origins) : 'absent from data before gem-extractor 2.10'}; empty for a gem the game no longer gives
+gem.maxSupportSockets; // number: the most supports the skill takes, 0 for a support
 gem.supportRequirement; // SupportRequirement | null: what a support takes of the character's support gem capacity, "+5 Int"
 
 // The "(10)" after it: what the character's socketed supports take together, one entry per socket. The sheet's
@@ -87,7 +93,7 @@ ${skillTypesCode(gem)}
 // Its PNGs, under the file name the decoders key them by
 ${artLine('icon', gem.icon)}
 ${artLine('hoverImage', gem.hoverImage)}
-${artLine('itemArt', gem.itemArt)}
+${artLine('itemArt', gem.itemArt)}${socketArtLines(gem)}
 
 // The tooltip's title bar: the lineage one for a lineage gem
 icons.icons[iconFile(data.tooltipArt.${gem.lineage ? 'titleLineage' : 'title'})]; // gem.lineage is ${gem.lineage}${formula}`;

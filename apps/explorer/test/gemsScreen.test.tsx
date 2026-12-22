@@ -240,8 +240,10 @@ describe('GemsScreen', () => {
     expect(host.querySelector('.gem-card .gem-flavour')?.textContent).toBe('Fire remembers.\nAnd so do I.');
     expect(host.querySelector('.gem-card')?.textContent).toContain('Support requirements · per socketed supportstr5dex0int0');
     expect(host.querySelector('.gem-card')?.textContent).not.toContain('tier');
-    expect([...host.querySelectorAll('.art-strip span')].map((span) => span.textContent)).toEqual(['Art/2DItems/Gems/Support/Fire.png']);
+    expect([...host.querySelectorAll('.art-strip span')].map((span) => span.textContent)).toEqual(['Art/2DItems/Gems/Support/Fire.png', 'UI/FireBacking.png', 'UI/FireItem.png']);
+    expect(host.querySelector('.gem-card .badges')?.textContent).not.toContain('supports');
     click(tab(host, 'Code'));
+    expect(pre(host)).toContain('icons.icons[iconFile(gem.socketArt!.backing)]');
     expect(pre(host)).toContain('gemStatRequirement(at');
     click(byText(host, '.gem-row', 'Bare'));
     // A gem with no levels at all: no formula to show.

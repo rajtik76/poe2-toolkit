@@ -115,8 +115,9 @@ function GemBody({ source, gemKey, level, hasRequirement, artUrl, tooltips, onHi
 
   const requirement = source.requirements[gemKey];
   const scaling = source.scaling[gemKey];
+  // Gem data from before gem-extractor 2.14 has no socketArt.
   // A gem can use one file twice (Oisín's Oath: its icon is its item art), so each file shows once.
-  const art = stripOf([gem.icon, gem.hoverImage, gem.itemArt], artUrl);
+  const art = stripOf([gem.icon, gem.hoverImage, gem.itemArt, gem.socketArt?.backing ?? null, gem.socketArt?.item ?? null], artUrl);
 
   return (
     <>
@@ -130,7 +131,7 @@ function GemBody({ source, gemKey, level, hasRequirement, artUrl, tooltips, onHi
             caption: "Gem · gems.json, under the last segment of the base item's id",
             value: gem,
             extra: art.length > 0 && (
-              <ImageStrip caption="icons/ · icon, hoverImage and itemArt as buildGemIcons decoded them, under the names iconFile gives" images={art} />
+              <ImageStrip caption="icons/ · icon, hoverImage, itemArt and socketArt as buildGemIcons decoded them, under the names iconFile gives" images={art} />
             ),
           },
           requirements: { caption: 'GemRequirement · gem_requirements.json: what each gem level requires', value: requirement },

@@ -221,6 +221,8 @@ export function GemCard(props: GemCardProps) {
             <GemColorBadge color={gem.color} />
             {level !== undefined && <Badge>level {level}</Badge>}
             <Badge>max level {gem.maxLevel}</Badge>
+            {/* Gem data from before gem-extractor 2.14 has no maxSupportSockets. */}
+            {gem.maxSupportSockets > 0 && <Badge>up to {gem.maxSupportSockets} supports</Badge>}
             {gem.tier !== null && <Badge>tier {gem.tier}</Badge>}
           </div>
           <h2>{gem.name}</h2>

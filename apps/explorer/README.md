@@ -127,7 +127,7 @@ the augments; the search sheet all of them.
      or its fallback, icon frame, separator, stat line bands): its tags, a
      support's families, the weapons its skill needs, how a player gets it
      (`origins`, "none" for a gem the game no longer gives), a default
-     attack's weapon pairs (`weaponPairs`), max level and tier, what
+     attack's weapon pairs (`weaponPairs`), max level, support sockets and tier, what
      the picked level requires, what a support takes of the character's
      support gem capacity (`supportRequirement`), a skill's types or a support's rule over them
      (each further skill's too), a support's supportable skill gems (by
@@ -141,7 +141,8 @@ the augments; the search sheet all of them.
      each value as the data has it. The picture is the icon, or the item art for
      a gem with none. A close button goes back to the bundle, filters kept.
    - Right, the bundle (the tooltip art, the icon report, which the CLI only
-     prints, and the calls behind it all) or a gem: `Gem` with its PNGs,
+     prints, and the calls behind it all) or a gem: `Gem` with its PNGs
+     (a lineage support's socket art too),
      `GemRequirement`, `GemLevelScaling` at the picked level with the quality
      bonus, the level range, the granted skills and their display order, the
      gem's tooltip as `tooltip-react` draws it (at the picked level and over the
