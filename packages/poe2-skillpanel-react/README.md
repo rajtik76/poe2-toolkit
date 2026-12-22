@@ -1,0 +1,122 @@
+# @poe2-toolkit/skillpanel-react
+
+[![npm](https://img.shields.io/npm/v/@poe2-toolkit/skillpanel-react.svg)](https://www.npmjs.com/package/@poe2-toolkit/skillpanel-react)
+[![types included](https://img.shields.io/badge/types-included-blue.svg)](#)
+[![ESM only](https://img.shields.io/badge/module-ESM-f7df1e.svg)](#)
+[![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
+
+A React component that draws the **Path of Exile 2 skills window** built by
+[`@poe2-toolkit/skillpanel-scene`](../poe2-skillpanel-scene): a row a skill,
+expanded or collapsed, its icon, name, level and stat, its own socket and its
+support sockets, a minion's commands, the support gem capacity, the rows scrolled
+under the window's frame. A skill's and a support's tooltip shows beside it, drawn
+by [`@poe2-toolkit/tooltip-react`](../poe2-tooltip-react).
+
+It draws and does nothing else: where everything sits is the scene's, which
+support goes where is `gem-core`'s, what a tooltip says is `tooltip-core`'s.
+
+**Code only.** This package contains no game data or art. You supply the scene,
+the tooltips and the image URLs.
+
+## Install
+
+```sh
+npm install @poe2-toolkit/skillpanel-react @poe2-toolkit/skillpanel-scene @poe2-toolkit/tooltip-core @poe2-toolkit/ggpk
+```
+
+React 18+. ESM only. TypeScript types are included.
+
+## Usage
+
+```tsx
+import { iconFile } from '@poe2-toolkit/ggpk/icon-file'; // the browser-safe entry
+import type { GemData } from '@poe2-toolkit/gem-extractor';
+import { SkillPanelView } from '@poe2-toolkit/skillpanel-react';
+import type { SkillPanelTarget } from '@poe2-toolkit/skillpanel-react';
+import { buildScene } from '@poe2-toolkit/skillpanel-scene';
+import type { PanelLayout, PanelSkill } from '@poe2-toolkit/skillpanel-scene';
+import { buildTooltip } from '@poe2-toolkit/tooltip-core';
+import type { TooltipData } from '@poe2-toolkit/tooltip-core';
+import { useState } from 'react';
+
+/** `data`: gem-extractor's data and skillpanel-extractor's window as `layout`; `tooltipData`: tooltip-extractor's. */
+export function Skills({ data, tooltipData }: { data: GemData & { layout: PanelLayout }; tooltipData: TooltipData }) {
+  const [skills, setSkills] = useState<PanelSkill[]>([
+    { skill: { gem: 'SkillGemBonestorm', level: 5, supports: ['SupportGemBurgeon', null] }, stat: 'DPS: 757', weaponSet: 1 },
+    { skill: { gem: 'SkillGemSkeletalWarriorWeaponSkill', level: 6, source: 'item', supports: [null, null] }, active: true, minions: 6 },
+  ]);
+  const scene = buildScene(data, skills, { character: { level: 22, attributes: { str: 20, dex: 45, int: 40 } } });
+  const art = (reference: string) => `/art/${iconFile(reference)}`;
+
+  // A support's tooltip over its levels, a skill's (and its commands') at its own.
+  const tooltip = (target: SkillPanelTarget) => {
+    const key = target.kind === 'support' ? target.socket.support! : target.row.skill.gem;
+    const gem = data.gems[key]!;
+
+    return buildTooltip({ kind: 'gem', gem, scaling: data.scaling[key]!, ...(target.kind !== 'support' && { level: target.row.skill.level }) }, tooltipData);
+  };
+
+  return (
+    <SkillPanelView
+      scene={scene}
+      artUrl={art}
+      width={485}
+      onToggle={(index) => setSkills(skills.map((skill, at) => (at === index ? { ...skill, collapsed: !skill.collapsed } : skill)))}
+      tooltips={{ data: tooltipData, artUrl: art, tooltip }}
+    />
+  );
+}
+```
+
+| Prop | |
+| --- | --- |
+| `scene` | what `buildScene` returned |
+| `artUrl` | the URL of an image's PNG, given a UIImages sprite name (the window's art, a lineage support's) or a DDS path (a gem's icon and item art) |
+| `width` | the window's width on the page in CSS pixels, the scene's own when unset. Every box scales alike |
+| `onToggle` | called with a row's place to expand or collapse it: build the scene again with it |
+| `onSelect` | called with what a click (or Enter, as they are buttons) picks (`SkillPanelTarget`): a skill, by its icon or its own socket, a command, or a support socket. With it, an empty socket is a button too |
+| `onMinions` | called with a row's place and `1` or `-1`. Without it the plus and the minus are grey, as the game has them when they do nothing |
+| `onClose` | called by the close button, drawn only with it |
+| `tooltips` | `{ data, artUrl, tooltip, className?, gemTooltip? }`: tooltip-extractor's data, where the tooltip images are, and the tooltip of a target or `null`, given `{ alt, held }`. Without it, no tooltips |
+| `tooltipScale` | how big the tooltip is drawn against the page's text, 1 by default |
+| `highlighted` | `{ row, socket? }`: the row, or its support socket, to outline |
+| `texts` | the window's own texts (`DEFAULT_TEXTS`, the English client's), for another language |
+| `className` | added to the root's `poe2-skillpanel` |
+
+## What it draws
+
+- The window's background, the rows in its viewport, then its frame and its title
+  bar over them. The rows scroll by the wheel, a touch or the keyboard; the game's
+  scrollbar shows where they are, and is not drawn where they all fit.
+- Each row as the scene has it. A support's art is cut by its socket's circle (the
+  piece's `hole`). The plus and the minus of minions are white art, drawn in the
+  text's colour.
+- The "Support Gem Capacity" text, red where there are more supports than the
+  attribute allows; the Kalguuran count once there is such a support.
+- A support that should not be there (the scene's `problem`) with a red ring, its
+  element marked `data-problem`.
+
+A tooltip shows while the pointer or the focus is on a skill, a command or a
+support, placed beside it and never over it; Alt or its pin holds it
+(tooltip-react's `useHoverTooltip`).
+
+## Styling
+
+The texts take the page's font: the game's is Fontin SmallCaps. Set these on
+`.poe2-skillpanel`:
+
+| Variable | Default | |
+| --- | --- | --- |
+| `--poe2-skillpanel-font-size` | `26px` | in the window's reference pixels |
+| `--poe2-skillpanel-text` | `#b9ab8d` | names, numbers, stats |
+| `--poe2-skillpanel-label` | `#7b6750` | "Level:" |
+| `--poe2-skillpanel-title`, `-dim`, `-over` | `#e8dcc0`, `#7d7464`, `#d20000` | the capacity's attributes, its numbers, and those over |
+| `--poe2-skillpanel-ink` | `#1d1408` | the window's title |
+| `--poe2-skillpanel-off` | `#4c4c4c` | a plus or a minus that does nothing |
+| `--poe2-skillpanel-border` | `#6b5a34` | the border of a command's stat box |
+| `--poe2-skillpanel-problem`, `-highlight` | a red and a gold inner shadow | a wrong support, what is outlined |
+
+## License
+
+MIT for the code. Game data and art are Grinding Gear Games' property; see the
+repository [NOTICE](../../NOTICE.md).
