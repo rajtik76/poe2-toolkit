@@ -140,6 +140,7 @@ export function useGemDrag(options: GemDragOptions): GemDrag {
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
       window.removeEventListener('pointercancel', cancel);
+      window.removeEventListener('pointerdown', press, true);
       window.removeEventListener('keydown', key);
       window.removeEventListener('scroll', scrolled, true);
       stop.current = null;
@@ -190,6 +191,12 @@ export function useGemDrag(options: GemDragOptions): GemDrag {
         finish();
       }
     };
+    // Pressed anew, it was let go before with no release: the next one is this press's own.
+    const press = (next: PointerEvent) => {
+      if (next.pointerId === held) {
+        finish();
+      }
+    };
     const key = (pressed: KeyboardEvent) => {
       if (pressed.key === 'Escape') {
         givenUp = true;
@@ -201,6 +208,8 @@ export function useGemDrag(options: GemDragOptions): GemDrag {
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
     window.addEventListener('pointercancel', cancel);
+    // Captured, so not the press this drag starts by, which is past that by now.
+    window.addEventListener('pointerdown', press, true);
     window.addEventListener('keydown', key);
     window.addEventListener('scroll', scrolled, true);
     stop.current = finish;

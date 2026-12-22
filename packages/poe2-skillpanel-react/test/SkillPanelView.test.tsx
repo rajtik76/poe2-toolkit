@@ -378,6 +378,22 @@ describe('SkillPanelView', () => {
       expect(onMove).not.toHaveBeenCalled();
     });
 
+    it('is not let go by the release of another press, its own never seen', () => {
+      const onMove = vi.fn();
+
+      draw({ onMoveSupport: onMove });
+      take();
+      pointer(window, 'pointermove', ...EMPTY);
+      pointer(window, 'pointermove', ...EMPTY, { buttons: 0 });
+      // Another finger does not end it.
+      pointer(document.body, 'pointerdown', ...EMPTY, { pointerId: 2 });
+      expect(carried()).not.toBeNull();
+      pointer(document.body, 'pointerdown', ...EMPTY);
+      expect(carried()).toBeNull();
+      pointer(window, 'pointerup', ...EMPTY);
+      expect(onMove).not.toHaveBeenCalled();
+    });
+
     it('is let go by a release right after a move with the button up, as Chrome may give them', () => {
       const onMove = vi.fn();
 
