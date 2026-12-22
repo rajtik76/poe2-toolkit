@@ -220,8 +220,8 @@ describe('SkillPanelView', () => {
 
   describe('dragging a support', () => {
     /** A pointer event at a place of the window, in its reference pixels: drawn at its own size at the page's corner. */
-    const pointer = (target: EventTarget, type: string, x: number, y: number, button = 0) =>
-      act(() => void target.dispatchEvent(new MouseEvent(type, { bubbles: true, clientX: x, clientY: y, button })));
+    const pointer = (target: EventTarget, type: string, x: number, y: number, init: PointerEventInit = {}) =>
+      act(() => void target.dispatchEvent(new PointerEvent(type, { bubbles: true, clientX: x, clientY: y, pointerId: 1, buttons: type === 'pointerup' ? 0 : 1, ...init })));
     // Tempo's socket, the empty one beside it and the wrong one, their middles on the window.
     const [TEMPO, EMPTY, WRONG] = [[310, 392], [428, 392], [546, 392]] as const;
     const drops = () => host.querySelectorAll('.poe2-skillpanel-drop');
@@ -284,9 +284,10 @@ describe('SkillPanelView', () => {
 
     it('gives up on Escape or a pointer taken away, and shows no tooltip meanwhile', () => {
       const onMove = vi.fn();
+      const onSelect = vi.fn();
       const tooltips: SkillPanelTooltips = { data: DATA, artUrl: (reference) => reference, tooltip: (target) => buildTooltip({ kind: 'keyword', id: target.kind }, DATA) };
 
-      draw({ onMove, tooltips });
+      draw({ onMove, onSelect, tooltips });
 
       for (const giveUp of [() => act(() => void window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))), () => pointer(window, 'pointercancel', 0, 0)]) {
         event(byLabel('Tempo'), 'pointerover');
@@ -297,10 +298,69 @@ describe('SkillPanelView', () => {
         expect([carried() === null, tip()]).toEqual([false, null]);
         giveUp();
         expect(carried()).toBeNull();
+        // Still held: it does not come back.
+        pointer(window, 'pointermove', ...EMPTY);
+        expect(carried()).toBeNull();
         pointer(window, 'pointerup', ...EMPTY);
+        // The release's own click picks nothing, the next one does.
+        act(() => byLabel('Skill 0').click());
+        expect(onSelect).not.toHaveBeenCalled();
+        act(() => void vi.runAllTimers());
+        act(() => byLabel('Skill 0').click());
+        expect(onSelect).toHaveBeenCalledOnce();
+        onSelect.mockClear();
       }
 
       expect(onMove).not.toHaveBeenCalled();
+    });
+
+    it('follows the pointer that took it, no other', () => {
+      const onMove = vi.fn();
+      const other = { pointerId: 2 };
+
+      draw({ onMove });
+      take();
+      pointer(window, 'pointermove', ...WRONG);
+      pointer(window, 'pointermove', ...EMPTY, other);
+      pointer(window, 'pointerup', ...EMPTY, other);
+      pointer(window, 'pointercancel', ...EMPTY, other);
+      expect(carried()).not.toBeNull();
+      expect(onMove).not.toHaveBeenCalled();
+      pointer(window, 'pointerup', ...WRONG);
+      expect(onMove).toHaveBeenCalledWith({ skill: 0, index: 0 }, { skill: 0, index: 2 });
+    });
+
+    it('ends when the button turns out to be let go, its release never seen', () => {
+      const onMove = vi.fn();
+
+      draw({ onMove });
+      take();
+      pointer(window, 'pointermove', ...EMPTY);
+      pointer(window, 'pointermove', ...EMPTY, { buttons: 0 });
+      expect(carried()).toBeNull();
+      pointer(window, 'pointerup', ...EMPTY);
+      expect(onMove).not.toHaveBeenCalled();
+    });
+
+    it("picks again after the app's own handler threw", () => {
+      const onSelect = vi.fn();
+      const thrown = vi.fn((event: ErrorEvent) => event.preventDefault());
+
+      window.addEventListener('error', thrown);
+      draw({
+        onSelect,
+        onMove: () => {
+          throw new Error('unsupported');
+        },
+      });
+      take();
+      pointer(window, 'pointermove', ...EMPTY);
+      pointer(window, 'pointerup', ...EMPTY);
+      window.removeEventListener('error', thrown);
+      expect(thrown).toHaveBeenCalledOnce();
+      act(() => void vi.runAllTimers());
+      act(() => byLabel('Skill 0').click());
+      expect(onSelect).toHaveBeenCalledOnce();
     });
 
     it('starts by the main button only, and with a handler; one begun anew or left drops the last', () => {
@@ -311,7 +371,9 @@ describe('SkillPanelView', () => {
       pointer(window, 'pointermove', ...EMPTY);
       expect(carried()).toBeNull();
       draw({ onMove });
-      pointer(byLabel('Tempo'), 'pointerdown', ...TEMPO, 2);
+      // Another button, and a Mac's Ctrl and click, whose menu may keep the release.
+      pointer(byLabel('Tempo'), 'pointerdown', ...TEMPO, { button: 2 });
+      pointer(byLabel('Tempo'), 'pointerdown', ...TEMPO, { ctrlKey: true });
       pointer(window, 'pointermove', ...EMPTY);
       expect(carried()).toBeNull();
       take();

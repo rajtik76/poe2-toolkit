@@ -70,53 +70,78 @@ export function useSupportDrag(options: SupportDragOptions): SupportDrag {
   };
 
   const start = (from: SupportPlace) => (event: ReactPointerEvent) => {
-    if (event.button !== 0 || options.onMove === undefined) {
+    // Ctrl and a click is a Mac's right click: its menu may keep the release.
+    if (event.button !== 0 || event.ctrlKey || options.onMove === undefined) {
       return;
     }
 
     stop.current?.();
     moved.current = false;
 
-    const origin = { x: event.clientX, y: event.clientY };
+    const { pointerId: held, clientX, clientY } = event;
+    // Escape gives the drag up, yet the pointer is still down: its release picks nothing.
+    let givenUp = false;
+
+    const finish = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', cancel);
+      window.removeEventListener('keydown', key);
+      stop.current = null;
+      setDragged(null);
+      // The click that ends a drag comes after this, and is the last it swallows.
+      setTimeout(() => (moved.current = false));
+    };
     const move = (next: PointerEvent) => {
-      moved.current ||= Math.hypot(next.clientX - origin.x, next.clientY - origin.y) > DRAG_SLOP;
+      if (next.pointerId !== held || givenUp) {
+        return;
+      }
+
+      // Let go where no release reached the page.
+      if (next.buttons === 0) {
+        finish();
+
+        return;
+      }
+
+      moved.current ||= Math.hypot(next.clientX - clientX, next.clientY - clientY) > DRAG_SLOP;
 
       if (moved.current) {
         setDragged(locate(next, from));
       }
     };
-    const end = () => {
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup', up);
-      window.removeEventListener('pointercancel', end);
-      window.removeEventListener('keydown', key);
-      stop.current = null;
-      setDragged(null);
-    };
     const up = (last: PointerEvent) => {
-      const { over } = locate(last, from);
-      const { canMove, onMove } = latest.current;
-
-      end();
-
-      if (moved.current && over !== null && (canMove?.(from, over) ?? true)) {
-        onMove?.(from, over);
+      if (last.pointerId !== held) {
+        return;
       }
 
-      // The click that ends a drag comes after this.
-      setTimeout(() => (moved.current = false));
+      const over = moved.current && !givenUp ? locate(last, from).over : null;
+      const { canMove, onMove } = latest.current;
+
+      // First, so the drag is over whatever the app's own code does.
+      finish();
+
+      if (over !== null && (canMove?.(from, over) ?? true)) {
+        onMove?.(from, over);
+      }
+    };
+    const cancel = (last: PointerEvent) => {
+      if (last.pointerId === held) {
+        finish();
+      }
     };
     const key = (pressed: KeyboardEvent) => {
       if (pressed.key === 'Escape') {
-        end();
+        givenUp = true;
+        setDragged(null);
       }
     };
 
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
-    window.addEventListener('pointercancel', end);
+    window.addEventListener('pointercancel', cancel);
     window.addEventListener('keydown', key);
-    stop.current = end;
+    stop.current = finish;
   };
 
   return { dragged, start, endsDrag: () => moved.current };

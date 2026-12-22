@@ -151,7 +151,7 @@ describe('the skills sheet', () => {
       return { x: parseFloat(left) + parseFloat(width) / 2, y: parseFloat(top) + parseFloat(height) / 2 };
     };
     // The window at half its size: the rows' places from the viewport's (50, 233).
-    const point = ({ x, y }: { x: number; y: number }, scale: number) => ({ clientX: (x + 50) * scale, clientY: (y + 233) * scale, bubbles: true });
+    const point = ({ x, y }: { x: number; y: number }, scale: number) => ({ clientX: (x + 50) * scale, clientY: (y + 233) * scale, bubbles: true, buttons: 1 });
     const scale = parseFloat(view(host).style.width) / 40;
     const from = at('SupportGemBurgeon');
     const to = at('Empty support socket 2 of Bonestorm');
