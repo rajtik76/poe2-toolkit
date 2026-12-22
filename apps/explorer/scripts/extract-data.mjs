@@ -103,6 +103,7 @@ const { extractRunes } = await import('@poe2-toolkit/rune-extractor');
 const { extractItems } = await import('@poe2-toolkit/item-extractor');
 const { extractMods } = await import('@poe2-toolkit/mod-extractor');
 const { extractPaperdoll } = await import('@poe2-toolkit/paperdoll-extractor');
+const { extractSkillPanel } = await import('@poe2-toolkit/skillpanel-extractor');
 
 const source = await createCdnSource({ patch, tablesDir, cacheDir });
 const gemsDir = freshDir('gems');
@@ -158,6 +159,13 @@ writeJson(paperdollDir, 'paperdoll.json', paperdoll.data);
 writeJson(paperdollDir, 'meta.json', { patch });
 writeIconTree(join(paperdollDir, 'icons'), paperdoll.icons.icons);
 
+const skillpanelDir = freshDir('skillpanel');
+const skillpanel = await extractSkillPanel(source);
+
+writeJson(skillpanelDir, 'skillpanel.json', skillpanel.data);
+writeJson(skillpanelDir, 'meta.json', { patch });
+writeIconTree(join(skillpanelDir, 'icons'), skillpanel.icons.icons);
+
 const treeError = await treeResult;
 
 if (treeError) {
@@ -169,6 +177,7 @@ console.log(
     `${icons.report.packed} gem icons (${icons.report.missing} missing), ` +
     `${Object.keys(tooltips.data.keywords).length} keyword popups, ${tooltips.icons.report.packed} tooltip images, ` +
     `${Object.keys(runes).length} augments, ${Object.keys(items.data).length} items ` +
-    `(${items.icons.report.packed} icons, ${items.icons.report.missing} missing), ${Object.keys(mods.data).length} mods ` +
-    `and the paper doll (${paperdoll.icons.report.packed} images, ${paperdoll.icons.report.missing} missing)`,
+    `(${items.icons.report.packed} icons, ${items.icons.report.missing} missing), ${Object.keys(mods.data).length} mods, ` +
+    `the paper doll (${paperdoll.icons.report.packed} images, ${paperdoll.icons.report.missing} missing) ` +
+    `and the skills window (${skillpanel.icons.report.packed} images, ${skillpanel.icons.report.missing} missing)`,
 );

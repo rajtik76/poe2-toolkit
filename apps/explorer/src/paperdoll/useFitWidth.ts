@@ -20,9 +20,10 @@ interface Anchor {
  * The width the doll is drawn at and its zoom: the width that fills the stage's inside at the panel's proportions
  * (`aspect`, its width over its height), followed as the stage resizes, times the zoom. The wheel zooms about the
  * pointer, a held pointer drags the stage (a click after a drag picks nothing), a double click fills the stage again.
- * `fallback` until the stage is measured (a page with no layout).
+ * `fallback` until the stage is measured (a page with no layout). Not `zoomable`, it only fills the stage: the wheel and the
+ * pointer are left to what is in it.
  */
-export function useFitWidth(stage: RefObject<HTMLElement | null>, aspect: number, fallback: number): { width: number; zoom: number } {
+export function useFitWidth(stage: RefObject<HTMLElement | null>, aspect: number, fallback: number, zoomable = true): { width: number; zoom: number } {
   const [fit, setFit] = useState(fallback);
   const [zoom, setZoom] = useState(1);
   const anchor = useRef<Anchor | null>(null);
@@ -95,6 +96,11 @@ export function useFitWidth(stage: RefObject<HTMLElement | null>, aspect: number
 
     measure();
     observer.observe(element);
+
+    if (!zoomable) {
+      return () => observer.disconnect();
+    }
+
     element.addEventListener('wheel', wheel, { passive: false });
     element.addEventListener('dblclick', reset);
     element.addEventListener('pointerdown', down);
@@ -114,7 +120,7 @@ export function useFitWidth(stage: RefObject<HTMLElement | null>, aspect: number
       window.removeEventListener('pointercancel', up);
       element.removeEventListener('click', click, true);
     };
-  }, [stage, aspect, fallback]);
+  }, [stage, aspect, fallback, zoomable]);
 
   // Zoomed by the wheel: the point it was over stays under the pointer.
   useLayoutEffect(() => {

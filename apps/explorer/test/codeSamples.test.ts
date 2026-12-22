@@ -19,6 +19,8 @@ import { NO_ITEM } from '../src/items/urlState';
 import { modCode } from '../src/mods/modCode';
 import { paperdollCode } from '../src/paperdoll/paperdollCode';
 import { NO_PICK } from '../src/paperdoll/urlState';
+import { skillpanelCode } from '../src/skillpanel/skillpanelCode';
+import { NO_SKILL } from '../src/skillpanel/urlState';
 import { tooltipCode } from '../src/tooltips/tooltipCode';
 import { codeSample } from '../src/tree/codeSample';
 import { gemsJson } from './gemFixture';
@@ -42,6 +44,9 @@ const EXAMPLE_TABULA = {
   sockets: [],
   jewels: [{ base: 'Ruby', rarity: 'rare' as const, sockets: [] }, null, null, null, null, null],
 };
+
+/** A skill of the skills sheet's example. */
+const EXAMPLE_SKILLS = [{ skill: { gem: 'SkillGemBonestorm', level: 5, supports: ['SupportGemBurgeon', null] }, stat: 'DPS: 757', weaponSet: 1 as const }];
 
 const SAMPLES: Record<string, string> = {
   'tree-node.tsx': codeSample(53294, PATCH, { classId: 1, allocated: [53294] }, true),
@@ -73,6 +78,11 @@ const SAMPLES: Record<string, string> = {
   'paperdoll-jewels.tsx': paperdollCode({ ...NO_PICK, slot: 'BodyArmour1', socket: null, set: 1 }, null, PATCH, { BodyArmour1: EXAMPLE_TABULA }),
   'paperdoll-third.tsx': paperdollCode({ ...NO_PICK, set: 3, sets: 3, ring3: true, rules: ['giantsBlood'] }, null, PATCH, {}),
   'paperdoll-augment.tsx': paperdollCode({ ...NO_PICK, slot: 'BodyArmour1', socket: 1, set: 1 }, 'Lesser Ward Rune', PATCH, { BodyArmour1: EXAMPLE_ARMOUR }),
+  'skills-window.tsx': skillpanelCode(NO_SKILL, EXAMPLE_SKILLS, PATCH),
+  'skills-skill.tsx': skillpanelCode({ skill: 0, socket: null }, EXAMPLE_SKILLS, PATCH),
+  'skills-socket.tsx': skillpanelCode({ skill: 0, socket: 1 }, EXAMPLE_SKILLS, PATCH),
+  // A place the example has no skill at: the window alone.
+  'skills-none.tsx': skillpanelCode({ skill: 9, socket: null }, EXAMPLE_SKILLS, PATCH),
   'augment-base.tsx': augmentCode('Desert Rune', 'Vaal Cuirass', PATCH),
   'augment-alone.tsx': augmentCode('Desert Rune', null, PATCH),
   'mod-base.tsx': modCode('IncreasedMana1', [12], 'Withered Wand', PATCH),

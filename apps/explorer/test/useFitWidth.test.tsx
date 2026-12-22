@@ -1,7 +1,7 @@
 import { act, useRef } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useFitWidth, ZOOM_LIMITS } from '../src/paperdoll/useFitWidth';
-import { render } from './dom';
+import { render, unmountAll } from './dom';
 
 /** The stage's box, as a browser lays it out: jsdom lays nothing out. */
 function layOut(width: number, height: number, scroll = { width: 2000, height: 1000 }): void {
@@ -11,9 +11,9 @@ function layOut(width: number, height: number, scroll = { width: 2000, height: 1
   vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(scroll.height);
 }
 
-function Stage({ onChild }: { onChild?: () => void }) {
+function Stage({ onChild, zoomable }: { onChild?: () => void; zoomable?: boolean }) {
   const stage = useRef<HTMLDivElement>(null);
-  const { width, zoom } = useFitWidth(stage, 2, 490);
+  const { width, zoom } = useFitWidth(stage, 2, 490, zoomable);
 
   return (
     <div className="stage" ref={stage} style={{ padding: '10px', border: '2px solid' }}>
@@ -74,6 +74,18 @@ describe('useFitWidth', () => {
       stage(host).dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
     });
     expect(fit(host).dataset['zoom']).toBe('1');
+  });
+
+  it('leaves the wheel to what is in the stage when it is not zoomable', () => {
+    layOut(1000, 1000);
+    const host = render(<Stage zoomable={false} />);
+    const event = new WheelEvent('wheel', { deltaY: -100, cancelable: true });
+
+    act(() => {
+      stage(host).dispatchEvent(event);
+    });
+    expect([event.defaultPrevented, fit(host).dataset['zoom']]).toEqual([false, '1']);
+    unmountAll();
   });
 
   it('keeps the point under the pointer there while it zooms', () => {

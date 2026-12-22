@@ -14,6 +14,8 @@ import type { ModTabKey } from '../mods/modTabs';
 import { PAPERDOLL_TABS } from '../paperdoll/paperdollTabs';
 import type { PaperdollTabKey } from '../paperdoll/paperdollTabs';
 import { TOOLKIT_REPO } from '../shell/links';
+import { SKILLPANEL_TABS } from '../skillpanel/skillpanelTabs';
+import type { SkillpanelTabKey } from '../skillpanel/skillpanelTabs';
 import { TOOLTIP_TABS } from '../tooltips/tooltipTabs';
 import type { TooltipTabKey } from '../tooltips/tooltipTabs';
 import type { Tab } from '../ui/Tabs';
@@ -112,6 +114,23 @@ export const PAPERDOLL_INTRO: Intro = {
   text: "The equipment panel with an example character's items, runes in their sockets. Four packages draw it: the extractor reads the panel from the game files, the core says which items are worn, the scene places them and their sockets, the React package draws it with the tooltips. Pick an item or a rune and its tabs follow it through them:",
   tabs: PAPERDOLL_TABS.map((tab) => ({ ...tab, line: PAPERDOLL_LINES[tab.key] })),
   link: { href: `${TOOLKIT_REPO}/tree/main/packages/poe2-paperdoll-scene#the-scene`, label: "paperdoll-scene's README" },
+};
+
+/** What each skills tab shows, one line per tab. */
+const SKILLPANEL_LINES: Record<SkillpanelTabKey, string> = {
+  extractor: "skillpanel.json: a row of the window as skillpanel-extractor places it, and the gem picked from gem-extractor.",
+  core: "gem-core's skill, its supports by their keys, and the support gem capacity all the skills take.",
+  scene: "buildScene's row, every piece of it placed, or the socket picked with what is drawn in it.",
+  react: 'SkillPanelView: what it is handed and the CSS an app restyles it with. The drawing in the middle is it.',
+  code: 'The calls from the game files to the drawn window.',
+  docs: 'How each package does its part, with the README sections and DATA.md behind it.',
+};
+
+/** The skills sheet's tour: the window, the rules of a skill, the scene, the view, with an example character's skills in it. */
+export const SKILLPANEL_INTRO: Intro = {
+  text: "The skills window with an example character's skills, supports in their sockets. Four packages draw it: the extractor reads the window from the game files, the core says which support goes where, the scene places the skills, the React package draws it with the tooltips. Pick a skill, or a support socket to change what is in it:",
+  tabs: SKILLPANEL_TABS.map((tab) => ({ ...tab, line: SKILLPANEL_LINES[tab.key] })),
+  link: { href: `${TOOLKIT_REPO}/tree/main/packages/poe2-skillpanel-scene#the-scene`, label: "skillpanel-scene's README" },
 };
 
 /** What each augment tab shows, one line per tab. */

@@ -1,0 +1,37 @@
+/** The skills sheet's "How it works" notes: the window, the rules of a skill, the scene, the view. */
+
+import type { HowItWorks } from './howItWorks';
+
+export const SKILLPANEL_HOW_IT_WORKS: readonly HowItWorks[] = [
+  {
+    text: "skillpanel-extractor reads the window's art off the game's sprite index, each sprite's size with it. No file places any of it, so every place was measured on the game's window, each sprite moved over a screenshot to where it differs least (source: 'measured'). What the game was not seen with, a second command of a minion and a lineage support in a socket, says 'inferred'.",
+    pkg: 'poe2-skillpanel-extractor',
+    readme: 'data-the-window-skillpaneldata',
+    source: 'buildSkillPanel.ts',
+    also: [{ label: 'Which sprite is what, and how the places were measured (DATA.md)', path: 'packages/poe2-skillpanel-extractor/DATA.md' }],
+  },
+  {
+    text: "gem-core has a skill as the player does: its gem, level and support sockets. supportProblem says why a support does not go in one: it supports neither the skill nor a further skill it grants, or the skill has another support of its category. characterSupportProblem adds the character's limits: one copy of a lineage support, and the Kalguuran supports its level allows.",
+    pkg: 'poe2-gem-core',
+    readme: 'which-support-goes-in-a-socket',
+    source: 'skills.ts',
+  },
+  {
+    text: 'supportCapacity counts the supports of each attribute over all the skills, one allowed per 5 points: "Str (4/4), Dex (0/9), Int (4/8)".',
+    pkg: 'poe2-gem-core',
+    readme: 'support-gem-capacity',
+    source: 'character.ts',
+  },
+  {
+    text: "buildScene puts the skills in the window, a row each, expanded or collapsed: the icon with the light of a skill that is on, the skill's own socket (its gem's item art, or the crossed weapons of an item's skill and the clover of an ascendancy's), and in each support socket the ring, the support's item art and the ring over it. A minion's command is a band of its own between the head and the sockets.",
+    pkg: 'poe2-skillpanel-scene',
+    readme: 'the-scene',
+    source: 'scene.ts',
+  },
+  {
+    text: "SkillPanelView draws the scene at any width and nothing else, the rows scrolled under the window's frame. A skill's, a command's and a support's tooltip shows beside it through tooltip-react's useHoverTooltip, as the paper doll's do.",
+    pkg: 'poe2-skillpanel-react',
+    readme: 'what-it-draws',
+    source: 'SkillPanelView.tsx',
+  },
+];

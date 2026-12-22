@@ -13,6 +13,7 @@ import { useGems } from './data/useGems';
 import { useItems } from './data/useItems';
 import { usePaperdoll } from './data/usePaperdoll';
 import { useRunes } from './data/useRunes';
+import { useSkillpanel } from './data/useSkillpanel';
 import { useTooltips } from './data/useTooltips';
 import { useTree } from './data/useTree';
 import { GemsScreen } from './gems/GemsScreen';
@@ -35,6 +36,9 @@ import { LegalScreen } from './shell/LegalScreen';
 import { LoadNotice, Page } from './shell/Page';
 import { isLegal, readSheet } from './shell/sheets';
 import type { SheetKey } from './shell/sheets';
+import { SkillpanelScreen } from './skillpanel/SkillpanelScreen';
+import { readSkillPick, withSkillPick } from './skillpanel/urlState';
+import type { SkillPick } from './skillpanel/urlState';
 import { TooltipsScreen } from './tooltips/TooltipsScreen';
 import { readTooltipPick, withTooltipPick } from './tooltips/urlState';
 import type { TooltipPick } from './tooltips/urlState';
@@ -52,7 +56,7 @@ function TreeSheets({
   root,
   fetchers,
 }: {
-  sheet: Exclude<SheetKey, 'gems' | 'tooltips' | 'items' | 'paperdoll' | 'augments' | 'mods' | 'search'>;
+  sheet: Exclude<SheetKey, 'gems' | 'tooltips' | 'items' | 'paperdoll' | 'skills' | 'augments' | 'mods' | 'search'>;
   /** Where every sheet's data is served from: the tree under `tree/`, the tooltip data under `tooltips/`. */
   root: string;
   fetchers: Fetchers;
@@ -194,6 +198,25 @@ function ItemsSheet({ base, fetchers }: { base: string; fetchers: Fetchers }) {
   );
 }
 
+/** The skills sheet: the window, the gems, and the tooltip data their tooltips are drawn with. */
+function SkillpanelSheet({ base, fetchers }: { base: string; fetchers: Fetchers }) {
+  const skillpanel = useSkillpanel(base, fetchers);
+  const gems = useGems(`${base}/gems`, fetchers);
+  const tooltips = useTooltips(`${base}/tooltips`, fetchers);
+  const keepPick = useUrlKeeper<SkillPick>(withSkillPick);
+  const initialPick = useMemo(() => readSkillPick(window.location.search), []);
+
+  return (
+    <Page sheet="skills" patch={skillpanel.source?.patch ?? null}>
+      {skillpanel.source === null || gems.source === null ? (
+        <LoadNotice what="skills window" error={skillpanel.error ?? gems.error} />
+      ) : (
+        <SkillpanelScreen source={skillpanel.source} gems={gems.source} tooltips={tooltips.source} base={base} initialPick={initialPick} onPick={keepPick} />
+      )}
+    </Page>
+  );
+}
+
 /** The paper doll sheet: the panel, the items and the mods, the augments, and the tooltip data their tooltips are drawn with. */
 function PaperdollSheet({ base, fetchers }: { base: string; fetchers: Fetchers }) {
   const paperdoll = usePaperdoll(base, fetchers);
@@ -329,6 +352,10 @@ export function App({ base, fetchers }: { base: string; fetchers: Fetchers }) {
 
   if (sheet === 'paperdoll') {
     return <PaperdollSheet base={base} fetchers={fetchers} />;
+  }
+
+  if (sheet === 'skills') {
+    return <SkillpanelSheet base={base} fetchers={fetchers} />;
   }
 
   if (sheet === 'augments') {

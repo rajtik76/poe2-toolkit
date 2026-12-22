@@ -18,7 +18,8 @@ import {
 import type { HowItWorks } from '../src/docs/howItWorks';
 import { ITEM_HOW_IT_WORKS } from '../src/docs/itemNotes';
 import { MOD_HOW_IT_WORKS } from '../src/docs/modNotes';
-import { AUGMENTS_INTRO, GEMS_INTRO, INTRO_README, introReadmeUrl, ITEMS_INTRO, MODS_INTRO } from '../src/docs/toolkitIntro';
+import { SKILLPANEL_HOW_IT_WORKS } from '../src/docs/skillpanelNotes';
+import { AUGMENTS_INTRO, GEMS_INTRO, INTRO_README, introReadmeUrl, ITEMS_INTRO, MODS_INTRO, SKILLPANEL_INTRO } from '../src/docs/toolkitIntro';
 
 const REPO = fileURLToPath(new URL('../../../', import.meta.url));
 
@@ -136,6 +137,19 @@ describe('the notes of the items sheet', () => {
 
     expect(anchorsIn('packages/poe2-item-extractor/README.md')).toContain(ITEMS_INTRO.link.href.split('#')[1]);
     expect(ITEMS_INTRO.tabs.map((tab) => tab.key)).toEqual(['item', 'mods', 'tooltip', 'code', 'docs']);
+  });
+});
+
+describe('the notes of the skills sheet', () => {
+  it("point at a heading of each package's README, a source file and further reading that exist, and the tour at skillpanel-scene's", () => {
+    for (const note of SKILLPANEL_HOW_IT_WORKS) {
+      expect(anchorsIn(`packages/${note.pkg}/README.md`)).toContain(note.readme);
+      expect(existsSync(`${REPO}packages/${note.pkg}/src/${note.source}`)).toBe(true);
+      expect((note.also ?? []).every((link) => existsSync(`${REPO}${link.path}`))).toBe(true);
+    }
+
+    expect(anchorsIn('packages/poe2-skillpanel-scene/README.md')).toContain(SKILLPANEL_INTRO.link.href.split('#')[1]);
+    expect(SKILLPANEL_INTRO.tabs.map((tab) => tab.key)).toEqual(['extractor', 'core', 'scene', 'react', 'code', 'docs']);
   });
 });
 

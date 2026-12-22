@@ -83,7 +83,7 @@ another object. Each sheet loads only its own data: the tree sheets
 `data/tree/`, the gems sheet `data/gems/`, the items and the mods sheets
 `data/items/` and `data/mods/`, the augments sheet `data/runes/` (with the
 items, for where they go), the paper doll `data/paperdoll/` with the items and
-the augments; the search sheet all of them.
+the augments, the skills `data/skillpanel/` with the gems; the search sheet all of them.
 
 1. **Passive tree.** One node at its three stages: the extractor's
    `ExportNode`, the `TreeNode` after `normalizeGggTree`, and the `PlacedNode`
@@ -313,7 +313,26 @@ the augments; the search sheet all of them.
      in `runes.json`), Core (the scene's slot or socket, the `ItemInstance` and
      the tooltip), React (what `PaperdollView` is handed), the code and the
      docs. The pick is in the URL (`?sheet=paperdoll&slot=BodyArmour1&socket=1&set=3&sets=3&ring3=1&rules=giantsBlood`).
-7. **Augments.** Every rune, soul core and idol rune-extractor reads, with
+7. **Skills.** The skills window with an example character's skills, as the game
+   draws it: `skillpanel-extractor`'s window, `gem-core`'s skills placed by
+   `skillpanel-scene`'s `buildScene`, drawn by `skillpanel-react`'s
+   `SkillPanelView`.
+   - Left, the skills, each with what gives it and how many of its sockets hold a
+     support. While a support socket is picked, every support that goes in it
+     (`characterSupportProblem`): a click puts it there (`socketSupport`), another
+     empties the socket (`unsocketSupport`).
+   - Middle, the window, filling the stage, its rows scrolled by the wheel: skills
+     of an ascendancy, of a sceptre and gems of the character's own, a minion skill
+     with a command, two rows collapsed. The rows' buttons expand and collapse
+     them, the plus and the minus change the minions; a skill's and a support's
+     tooltip shows beside it. The numbers in the stat boxes are the game's off a
+     screenshot: no package computes them.
+   - Right, before a pick, a tour of the tabs and the support gem capacity; then
+     the skill's tabs: Extractor (the row in `skillpanel.json`, the gem in
+     `gems.json`), Core (the `SkillInstance`, the capacity), Scene (the row, or the
+     socket picked), React, Code and Docs. The pick is in the URL
+     (`?sheet=skills&skill=3&socket=0`).
+8. **Augments.** Every rune, soul core and idol rune-extractor reads, with
    its icon, where it goes and its tooltips.
    - Left, the search (a name or an effect), the kinds as chips (Rune, Soul
      Core, Idol, ...) and the slots its effects name in a dropdown, each
@@ -332,7 +351,7 @@ the augments; the search sheet all of them.
      base, `augmentTags`), Tooltip (`buildTooltip`'s output, alone and
      socketed), the code and the docs. The pick is in the URL
      (`?sheet=augments&augment=Desert%20Rune`).
-8. **Mods.** Every mod mod-extractor reads, with its lines, the way back from
+9. **Mods.** Every mod mod-extractor reads, with its lines, the way back from
    them to its raw values, and its weight and tier on a base.
    - Left, the search (a name, a key or a stat line), the domains (Item,
      Flask, Monster, ...), the generation types (Prefix, Suffix, Unique,
@@ -365,7 +384,7 @@ the augments; the search sheet all of them.
      numbers shown and the raw values back, the mod on the base), the code
      and the docs. The pick is in the URL
      (`?sheet=mods&mod=IncreasedLife5&base=Absent%20Amulet&roll=72`).
-9. **Search.** Every sheet's data in one text search, each searched as it
+10. **Search.** Every sheet's data in one text search, each searched as it
    loads: the passives the tree shows (tree-core's `searchNodes`, by name or a
    stat line), gems (name, key), items (name), mods (name, key, a stat line),
    augments (name, an effect) and tooltip keywords (term, key), two letters or
@@ -390,13 +409,14 @@ the augments; the search sheet all of them.
 | `src/mods/` | The mods screen: search and filters, the mod's lines, roll and base and their URL state, the list, the detail panel, the code sample. |
 | `src/tooltips/` | The tooltips screen: the node, gem, augment and keyword lists, the pick and its URL state, the stage the tooltip is moved around in, the stages of a tooltip, the detail panel, the code sample. |
 | `src/paperdoll/` | The paper doll screen: the example's items, the pick and its URL state, the slot list, the detail panel, the code sample. |
+| `src/skillpanel/` | The skills screen: the example's skills, the pick and its URL state, the skill list with the supports a socket takes, the detail panel, the code sample. |
 | `src/search/` | The search screen: the text search across every sheet's data, where each hit opens, the query and its URL state. |
 | `src/classes/` | The classes screen: the pick and its URL state, the class list, the detail panel, the code sample. |
 | `src/inspector/` | The JSON and code views, the tokenizer that colours them, the stage panel both screens use, and the lines every code sample opens with (the tables decoded with `exportTables`, then the source). |
 | `src/docs/` | The Docs tab: the notes per kind of object and their links into each package's README, DATA.md and source, and the tours shown before a pick. |
 | `src/shell/` | The sheets, their shared layout and bar, the navigation, the footer and the outbound links. |
 | `src/ui/` | Shared controls and their styles, used by every screen. |
-| `scripts/extract-data.mjs` | Writes `public/data/tree/`, `gems/`, `tooltips/`, `runes/` (with the augments' socket art), `items/`, `mods/` and `paperdoll/` from the GGPK extract. |
+| `scripts/extract-data.mjs` | Writes `public/data/tree/`, `gems/`, `tooltips/`, `runes/` (with the augments' socket art), `items/`, `mods/`, `paperdoll/` and `skillpanel/` from the GGPK extract. |
 | `Dockerfile`, `nginx.conf` | The production image: extraction at build time, static nginx. |
 
 ## UI

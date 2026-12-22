@@ -1,0 +1,198 @@
+import { act } from 'react';
+import { afterEach, describe, expect, it } from 'vitest';
+import { App } from '../src/App';
+import type { Fetchers } from '../src/data/fetchers';
+import { loadSkillpanelSource } from '../src/data/skillpanelBundle';
+import { NO_SKILL, readSkillPick, withSkillPick } from '../src/skillpanel/urlState';
+import { byText, click, flush, render } from './dom';
+import { skillpanelSheetFiles } from './skillpanelFixture';
+import { tooltipsJson } from './tooltipFixture';
+
+const fetchers = (served: Record<string, unknown>): Fetchers => ({
+  json: async (url) => {
+    if (!(url in served)) {
+      throw new Error(`missing ${url}`);
+    }
+
+    return served[url];
+  },
+  image: async () => ({}) as CanvasImageSource,
+});
+
+async function open(search = '', { tooltips = true, files = {} }: { tooltips?: boolean; files?: Record<string, unknown> } = {}): Promise<HTMLElement> {
+  const served = {
+    ...(await skillpanelSheetFiles()),
+    ...(tooltips && { '/d/tooltips/meta.json': { patch: '1.0.0.5.3' }, '/d/tooltips/tooltips.json': tooltipsJson() }),
+    ...files,
+  };
+
+  window.history.replaceState(null, '', `/?sheet=skills${search}`);
+  const host = render(<App base="/d" fetchers={fetchers(served)} />);
+  await flush();
+
+  return host;
+}
+
+const view = (host: HTMLElement) => host.querySelector<HTMLElement>('.poe2-skillpanel')!;
+const inView = (host: HTMLElement, label: string) => view(host).querySelector<HTMLElement>(`button[aria-label="${label}"]`);
+const row = (host: HTMLElement, text: string) => byText(host, '.sidebar .node-row', text);
+const title = (host: HTMLElement) => host.querySelector('.detail-head h2')?.textContent;
+const tab = (host: HTMLElement, label: string) => byText(host, '[role="tab"]', label);
+const enter = (element: Element) => act(() => void element.dispatchEvent(new PointerEvent('pointerover', { bubbles: true })));
+const tooltip = (host: HTMLElement) => host.querySelector('.poe2-skillpanel-tooltip');
+
+afterEach(() => {
+  window.history.replaceState(null, '', '/');
+});
+
+describe('skills URL state', () => {
+  it('reads the skill and its socket, and writes them back', () => {
+    expect(readSkillPick('?skill=3&socket=1')).toEqual({ skill: 3, socket: 1 });
+    // A socket without a skill, or no place at all.
+    expect([readSkillPick('?socket=1'), readSkillPick('?skill=-1'), readSkillPick('?skill=x')]).toEqual([NO_SKILL, NO_SKILL, NO_SKILL]);
+
+    const href = withSkillPick('http://x/?sheet=skills', { skill: 3, socket: 0 });
+
+    expect(href).toBe('http://x/?sheet=skills&skill=3&socket=0');
+    expect(withSkillPick(href, NO_SKILL)).toBe('http://x/?sheet=skills');
+  });
+});
+
+describe('loadSkillpanelSource', () => {
+  it('says what is wrong with a file', async () => {
+    const files = await skillpanelSheetFiles();
+    const load = (more: Record<string, unknown>) => loadSkillpanelSource('/d', fetchers({ ...files, ...more }));
+
+    expect((await load({})).patch).toBe('1.0.0.5.3');
+    await expect(load({ '/d/skillpanel/meta.json': {} })).rejects.toThrow('skillpanel meta.json has no patch');
+    await expect(load({ '/d/skillpanel/skillpanel.json': {} })).rejects.toThrow('skillpanel.json is not a window');
+    await expect(load({ '/d/gems/kalguuran_support_limits.json': {} })).rejects.toThrow('kalguuran_support_limits.json is not a list');
+  });
+});
+
+describe('the skills sheet', () => {
+  it("draws the example's skills the data has, each image from its extractor's folder", async () => {
+    const host = await open();
+
+    expect(byText(host, '.top-bar', '3 skills in the example')).toBeDefined();
+    expect(row(host, 'Skeletal Warrior')?.textContent).toContain('item · 0/2');
+    expect(row(host, 'Bonestorm')?.textContent).toContain('gem · 1/2');
+    const sources = [...view(host).querySelectorAll('img')].map((img) => img.getAttribute('src'));
+    expect(sources).toContain('/d/gems/icons/Art/BonestormItem.png');
+    expect(sources).toContain('/d/skillpanel/icons/Art/2DArt/UIImages/InGame/SkillPanel/SkillPanelFrame.png');
+    expect(view(host).textContent).toContain('Command: Gas Arrow');
+    expect(view(host).querySelectorAll('.poe2-skillpanel-capacity')[1]!.textContent).toBe('Str (0/4), Dex (0/9), Int (1/8)');
+    // The tour, before a pick.
+    expect(title(host)).toBe('No skill picked');
+    expect(host.querySelector('.detail')?.textContent).toContain('SupportCapacity');
+  });
+
+  it('collapses a row and changes the minions, never under none', async () => {
+    const host = await open();
+
+    click(inView(host, 'Collapse Bonestorm'));
+    expect(inView(host, 'Expand SkillGemBonestorm')).not.toBeNull();
+    // A collapsed row's sockets are laid out apart.
+    click(row(host, 'Bonestorm'));
+    expect(host.querySelector('.detail')?.textContent).toContain('SkillPanelData.sockets.collapsed');
+    click(inView(host, 'Expand SkillGemBonestorm'));
+    expect(inView(host, 'Collapse Bonestorm')).not.toBeNull();
+
+    const stats = () => [...view(host).querySelectorAll('.poe2-skillpanel-stat')].map((stat) => stat.textContent);
+
+    click(inView(host, 'One Skeletal Warrior more'));
+    click(inView(host, 'One Skeletal Sniper less'));
+    expect(stats()).toEqual(['7', 'DPS: 757', '0', '-']);
+  });
+
+  it('shows a skill picked in the window, its tabs and its code, and keeps it in the URL', async () => {
+    const host = await open();
+
+    click(inView(host, 'Bonestorm'));
+    expect(title(host)).toBe('Bonestorm');
+    expect(window.location.search).toBe('?sheet=skills&skill=1');
+    expect(view(host).querySelector('.poe2-skillpanel-highlight')).not.toBeNull();
+    click(tab(host, 'Core'));
+    expect(host.querySelector('.detail')?.textContent).toContain('SkillInstance');
+    click(tab(host, 'Scene'));
+    expect(host.querySelector('.detail')?.textContent).toContain('SceneRow');
+    click(tab(host, 'Code'));
+    expect(host.querySelector('.detail pre')?.textContent).toContain('const row = scene.rows[1]!');
+    click(tab(host, 'Docs'));
+    expect(host.querySelectorAll('.how-it-works')).toHaveLength(5);
+    click(byText(host, '.sidebar .bundle-row', 'The whole window'));
+    expect(title(host)).toBe('No skill picked');
+  });
+
+  it('lists the supports that go in the socket picked, puts one in and empties it', async () => {
+    const host = await open('&skill=1&socket=1');
+    const list = () => [...host.querySelectorAll('.fitting-supports .name')].map((name) => name.textContent);
+
+    expect(title(host)).toBe('Empty support socket');
+    // Burgeon is in the other socket; Minion Mastery supports no spell.
+    expect(list()).toEqual(['Acrimony']);
+    click(row(host, 'Acrimony'));
+    expect(title(host)).toBe('Acrimony');
+    expect(view(host).textContent).toContain('Int (2/8)');
+    click(row(host, 'Empty the socket'));
+    expect(title(host)).toBe('Empty support socket');
+    click(inView(host, 'SupportGemBurgeon'));
+    expect(window.location.search).toBe('?sheet=skills&skill=1&socket=0');
+    expect(title(host)).toBe('Burgeon');
+    click(row(host, 'Skeletal Sniper'));
+    expect(host.querySelector('.fitting-supports')).toBeNull();
+  });
+
+  it("shows a skill's, its command's and a support's tooltip, their images from their folders", async () => {
+    const host = await open();
+
+    enter(inView(host, 'Bonestorm')!);
+    expect(tooltip(host)?.textContent).toContain('Bonestorm');
+    const sources = [...tooltip(host)!.querySelectorAll('img')].map((img) => img.getAttribute('src')!);
+    expect(sources).toContain('/d/gems/icons/Art/Bonestorm.png');
+    expect(sources.some((source) => source.startsWith('/d/tooltips/icons/'))).toBe(true);
+    enter(inView(host, 'Command: Gas Arrow')!);
+    expect(tooltip(host)?.textContent).toContain('Skeletal Sniper');
+    enter(inView(host, 'SupportGemBurgeon')!);
+    expect(tooltip(host)?.textContent).toContain('Burgeon');
+    // Its boxes list this window's skills.
+    expect(tooltip(host)?.textContent).toContain('Skeletal Warrior');
+    expect(tooltip(host)?.textContent).not.toContain('Oil Grenade');
+  });
+
+  it('works without the tooltip data, and says which place the example lacks', async () => {
+    const host = await open('&skill=1', { tooltips: false });
+
+    expect(title(host)).toBe('Bonestorm');
+    enter(inView(host, 'Bonestorm')!);
+    expect(tooltip(host)).toBeNull();
+
+    const far = await open('&skill=9&socket=0');
+
+    expect(title(far)).toBe('No skill 10');
+    expect(far.querySelector('.fitting-supports')).toBeNull();
+  });
+
+  it('picks the skill for a socket it does not have, and marks a support that should not be there', async () => {
+    const host = await open('&skill=1&socket=7');
+
+    expect(title(host)).toBe('Bonestorm');
+    expect(host.querySelector('.fitting-supports')).toBeNull();
+
+    // The example's support gone from the data: its key for a name, and why it should not be there.
+    const files = await skillpanelSheetFiles();
+    const gems = { ...(files['/d/gems/gems.json'] as Record<string, unknown>) };
+
+    delete gems['SupportGemBurgeon'];
+    const lacking = await open('&skill=1&socket=0', { files: { '/d/gems/gems.json': gems } });
+
+    expect(title(lacking)).toBe('SupportGemBurgeon');
+    expect(lacking.querySelector('.detail-head .badges')?.textContent).toContain('unknown');
+  });
+
+  it('says what did not load', async () => {
+    const host = await open('', { files: { '/d/skillpanel/skillpanel.json': [] } });
+
+    expect(host.textContent).toContain('skillpanel.json is not a window');
+  });
+});
