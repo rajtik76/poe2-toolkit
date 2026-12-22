@@ -7,6 +7,9 @@ import type { PointerEvent as ReactPointerEvent, RefObject } from 'react';
 /** How far the pointer moves, held, before it drags a gem rather than clicks it, in CSS pixels. */
 export const DRAG_SLOP = 4;
 
+/** How long a release is waited for once the button is seen up, in milliseconds. */
+export const RELEASE_WAIT = 100;
+
 /** What is dragged and where to: a support socket, or a slot (`index` unset) with the skill in it. */
 export interface GemPlace {
   skill: number;
@@ -54,8 +57,14 @@ export const samePlace = (a: GemPlace, b: GemPlace): boolean => a.skill === b.sk
 
 /** Whether what is dragged from one place is aimed at the other at all, taken there or refused. */
 export function aimsAt(scene: SkillPanelScene, moves: GemMoves, from: GemPlace, to: GemPlace): boolean {
+  const row = scene.rows[from.skill];
+  const takesSkills = scene.rows[to.skill]?.meta === true;
+  // A skill in a meta gem's socket.
+  const socketed = moves.socketed && from.index !== undefined && row?.supports[from.index]?.skill === true;
+
   if (from.index !== undefined && to.index !== undefined) {
-    return moves.supports && !samePlace(from, to);
+    // On another skill's sockets it is let go on the slot under them.
+    return moves.supports && !samePlace(from, to) && (!socketed || takesSkills);
   }
 
   if (from.skill === to.skill) {
@@ -66,8 +75,9 @@ export function aimsAt(scene: SkillPanelScene, moves: GemMoves, from: GemPlace, 
     return moves.skills;
   }
 
-  // Between a slot and a socket: only a meta gem's takes a skill, and only a skill leaves one for a slot.
-  return moves.socketed && (from.index === undefined ? scene.rows[to.skill]!.meta : scene.rows[from.skill]?.supports[from.index]?.skill === true);
+  // Between a slot and a socket: only a skill leaves one for a slot, and only a meta gem's takes one. Another meta gem and a
+  // granted skill never go in, so they are let go on the slot.
+  return from.index === undefined ? moves.socketed && takesSkills && row?.meta === false && row.skill?.source === undefined : socketed;
 }
 
 export function useGemDrag(options: GemDragOptions): GemDrag {
@@ -123,8 +133,10 @@ export function useGemDrag(options: GemDragOptions): GemDrag {
     const { pointerId: held, clientX, clientY } = event;
     // Escape gives the drag up, yet the pointer is still down: its release picks nothing.
     let givenUp = false;
+    let waiting: ReturnType<typeof setTimeout> | undefined;
 
     const finish = () => {
+      clearTimeout(waiting);
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
       window.removeEventListener('pointercancel', cancel);
@@ -141,9 +153,10 @@ export function useGemDrag(options: GemDragOptions): GemDrag {
         return;
       }
 
-      // Let go where no release reached the page.
+      // Let go: Chrome may give a last move with the button up just before the release. With none after it, the button was let
+      // go where no release reached the page.
       if (next.buttons === 0) {
-        finish();
+        waiting ??= setTimeout(finish, RELEASE_WAIT);
 
         return;
       }

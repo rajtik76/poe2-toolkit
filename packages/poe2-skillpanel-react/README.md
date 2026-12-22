@@ -121,8 +121,8 @@ touch and let go on another, of its skill or of another. With `onMoveSkill`, a
 skill is dragged by its own socket, its supports with it, and let go anywhere on
 another row, an empty slot's too; one an item, a weapon or a passive gives is not,
 unless both `buildScene` and `skillMoveProblem` are given `moveGranted: true`.
-With `onSwapSocketedSkill`, a skill let go on a socket of a meta gem goes in it, and one
-in such a socket goes out on another row. The places that take it are marked; over one that does not, the game's warning over
+With `onSwapSocketedSkill`, a skill let go on a socket of a meta gem goes in it, its
+supports to the free ones, and one in such a socket goes out on another row. The places that take it are marked; over one that does not, the game's warning over
 the gem says why (`texts.warning`, `texts.problems`). The wheel scrolls the rows meanwhile, Escape gives up.
 A click still picks: offer the same without a pointer, as a keyboard cannot drag.
 

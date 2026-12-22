@@ -8,7 +8,7 @@ import { createRoot } from 'react-dom/client';
 import type { Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { DRAG_SLOP, SkillPanelView } from '../src/index.js';
+import { DRAG_SLOP, RELEASE_WAIT, SkillPanelView } from '../src/index.js';
 import type { SkillPanelTarget, SkillPanelTooltips, SkillPanelViewProps } from '../src/index.js';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -371,9 +371,27 @@ describe('SkillPanelView', () => {
       take();
       pointer(window, 'pointermove', ...EMPTY);
       pointer(window, 'pointermove', ...EMPTY, { buttons: 0 });
+      pointer(window, 'pointermove', ...WRONG, { buttons: 0 });
+      act(() => void vi.advanceTimersByTime(RELEASE_WAIT));
       expect(carried()).toBeNull();
       pointer(window, 'pointerup', ...EMPTY);
       expect(onMove).not.toHaveBeenCalled();
+    });
+
+    it('is let go by a release right after a move with the button up, as Chrome may give them', () => {
+      const onMove = vi.fn();
+
+      draw({ onMoveSupport: onMove });
+      take();
+      pointer(window, 'pointermove', ...EMPTY);
+      pointer(window, 'pointermove', ...EMPTY, { buttons: 0 });
+      pointer(window, 'pointerup', ...EMPTY);
+      expect(onMove.mock.calls).toEqual([[{ skill: 0, index: 0 }, { skill: 0, index: 1 }]]);
+      // The next drag is not ended by the wait of the last.
+      take();
+      pointer(window, 'pointermove', ...EMPTY);
+      act(() => void vi.advanceTimersByTime(RELEASE_WAIT));
+      expect(carried()).not.toBeNull();
     });
 
     it("picks again after the app's own handler threw", () => {
@@ -523,6 +541,27 @@ describe('SkillPanelView', () => {
 
         expect(onSwapSocketedSkill.mock.calls).toEqual([[{ skill: 1, index: 0 }, 2]]);
         expect(onMoveSupport.mock.calls).toEqual([[{ skill: 1, index: 0 }, { skill: 1, index: 1 }]]);
+      });
+
+      it('changes slots over a socket that never takes what is dragged', () => {
+        const handlers = { onSwapSocketedSkill: vi.fn(), onMoveSkill: vi.fn(), onMoveSupport: vi.fn() };
+        const other = row(0, { meta: true });
+        const granted = row(0, { skill: { gem: 'Gem0', supports: [], source: 'item' } });
+
+        // Another meta gem, and a granted skill that may move.
+        for (const first of [other, granted]) {
+          draw({ scene: { ...metaScene, rows: [first, ...metaScene.rows.slice(1)] }, ...handlers });
+          drag('Skill 0, socketed', [172, 392], ARC);
+          pointer(window, 'pointerup', ...ARC);
+        }
+
+        expect(handlers.onMoveSkill.mock.calls).toEqual([[0, 1], [0, 1]]);
+        // A skill out of the meta gem on a socket of a skill that is none.
+        draw({ scene: metaScene, ...handlers });
+        drag('Arc', ARC, [428, 392]);
+        pointer(window, 'pointerup', 428, 392);
+        expect(handlers.onSwapSocketedSkill.mock.calls).toEqual([[{ skill: 1, index: 0 }, 0]]);
+        expect(handlers.onMoveSupport).not.toHaveBeenCalled();
       });
 
       it('drags only skills with that handler alone, and none into a socket without it', () => {
