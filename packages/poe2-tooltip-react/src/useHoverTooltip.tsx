@@ -141,6 +141,8 @@ export function useHoverTooltip<P>({ rootRef, width, look, tooltip: tooltipOf, a
   const popupRef = useRef<HTMLDivElement>(null);
   // The element last pointed at or focused: a finger put down outside it closes its tooltip.
   const part = useRef<Element | null>(null);
+  // A tap keeps it open, and no leave will close it.
+  const tapped = useRef(false);
   const closing = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   // Let go (Alt released, the pin's cross, Escape): the tooltip goes back to what the pointer is on, or closes.
@@ -155,6 +157,7 @@ export function useHoverTooltip<P>({ rootRef, width, look, tooltip: tooltipOf, a
   const enter = (pointed: P) => (event: SyntheticEvent<Element>) => {
     clearTimeout(closing.current);
     part.current = event.currentTarget;
+    tapped.current = false;
     setUnder({ on: pointed });
 
     if (!pin.held) {
@@ -163,6 +166,7 @@ export function useHoverTooltip<P>({ rootRef, width, look, tooltip: tooltipOf, a
   };
   // It closes a moment after the pointer leaves, so a pointer a pixel off a part does not make it blink.
   const leave = () => {
+    tapped.current = false;
     setUnder(null);
 
     if (!pin.held) {
@@ -173,14 +177,16 @@ export function useHoverTooltip<P>({ rootRef, width, look, tooltip: tooltipOf, a
 
   /**
    * A finger leaves a part whenever it is lifted, so a tap would close what it opened (iOS gives a tapped button no focus to
-   * keep it by). One lifted on the part leaves the tooltip open until the next touch elsewhere; one lifted off it, after a
+   * keep it by). One lifted on the part leaves the tooltip open until the next press elsewhere, a mouse's too; one lifted off it, after a
    * drag, does not.
    */
   const pointerLeave = (event: ReactPointerEvent) => {
     const box = event.currentTarget.getBoundingClientRect();
     const lifted = event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom;
 
-    if (event.pointerType !== 'touch' || !lifted) {
+    if (event.pointerType === 'touch' && lifted) {
+      tapped.current = true;
+    } else {
       leave();
     }
   };
@@ -202,7 +208,7 @@ export function useHoverTooltip<P>({ rootRef, width, look, tooltip: tooltipOf, a
     const touch = (event: PointerEvent) => {
       const inside = [part.current, popupRef.current].some((element) => element?.contains(event.target as Node));
 
-      if (event.pointerType === 'touch' && !inside) {
+      if ((tapped.current || event.pointerType === 'touch') && !inside) {
         away.current();
       }
     };

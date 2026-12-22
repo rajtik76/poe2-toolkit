@@ -167,14 +167,26 @@ describe('useHoverTooltip', () => {
       tap('right');
       wait();
       expect(tip()!.textContent).toContain('right');
-      // A mouse elsewhere closes by leaving, not by its button.
-      act(() => void document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse' })));
       touch('pointerdown', tip()!.firstElementChild!);
       wait();
       expect(tip()).not.toBeNull();
       touch('pointerdown', document.body);
       wait();
       expect(tip()).toBeNull();
+    });
+
+    it('closes by a mouse pressed elsewhere too, which never came over the part; one it did keeps to its leave', () => {
+      const press = () => act(() => void document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse' })));
+
+      draw();
+      tap('left');
+      press();
+      wait();
+      expect(tip()).toBeNull();
+      pointer('over', 'left');
+      press();
+      wait();
+      expect(tip()).not.toBeNull();
     });
 
     it('closes when the finger is lifted off the part, or the browser takes it to scroll', () => {
