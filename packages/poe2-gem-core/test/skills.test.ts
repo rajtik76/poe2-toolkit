@@ -170,9 +170,9 @@ describe('a meta gem', () => {
 
 describe('swapSocketedSkill', () => {
   const socket = (index: number) => ({ skill: 0, index });
-  const slots = [having('Cast', 'Nova', 'Hasty', null, 'Gone'), { ...having('Nova', null, 'Controlled'), level: 9 }, null, having('Slam'), { ...having('Nova'), source: 'item' as const }, having('Banner')];
+  const slots = [{ ...having('Cast'), supports: ['Nova', 'Hasty', null, 'Gone', null] }, { ...having('Nova', null, 'Controlled'), level: 9 }, null, having('Slam'), { ...having('Nova'), source: 'item' as const }, having('Banner')];
 
-  it('takes a skill out to a free slot and puts one in, without its level and supports', () => {
+  it('takes a skill out to a free slot and puts one in with its supports, without its level', () => {
     const out = swapSocketedSkill(DATA, slots, socket(0), 2);
 
     expect(out.skills[0]!.supports).toEqual([null, 'Hasty', null, 'Gone', null]);
@@ -180,11 +180,24 @@ describe('swapSocketedSkill', () => {
 
     const put = swapSocketedSkill(DATA, slots, socket(2), 1);
 
-    expect(put.skills[0]!.supports).toEqual(['Nova', 'Hasty', 'Nova', 'Gone', null]);
-    expect([put.skills[1], put.unsocketed]).toEqual([null, ['Controlled']]);
+    expect(put.skills[0]!.supports).toEqual(['Nova', 'Hasty', 'Nova', 'Gone', 'Controlled']);
+    expect([put.skills[1], put.unsocketed]).toEqual([null, []]);
     // One for the other.
     expect(swapSocketedSkill(DATA, slots, socket(0), 1).skills[1]).toEqual({ gem: 'Nova', supports: [null, null, null, null, null] });
     expect(put.skills.slice(2)).toEqual(slots.slice(2));
+  });
+
+  it("gives the skill's supports the free sockets in their order, and back those that do not go there", () => {
+    const put = (meta: SkillInstance, skill: SkillInstance) => {
+      const { skills, unsocketed } = swapSocketedSkill(DATA, [meta, skill], socket(0), 1);
+
+      return [skills[0]!.supports, unsocketed];
+    };
+
+    // Two sockets for three supports.
+    expect(put({ ...having('Cast'), supports: [null, null, null] }, having('Nova', 'Hasty', 'Controlled', 'GemsOnly'))).toEqual([['Nova', 'Hasty', 'Controlled'], ['GemsOnly']]);
+    // One of a category there already is passed over, not the one after it.
+    expect(put(having('Cast', null, 'ControlledTwo'), having('Nova', 'Controlled', 'Hasty'))).toEqual([['Nova', 'ControlledTwo', 'Hasty', null, null], ['Controlled']]);
   });
 
   it('says why not', () => {

@@ -2,8 +2,8 @@
 
 import { SUPPORT_ATTRIBUTE_POINTS } from '@poe2-toolkit/gem-extractor/support-requirement';
 
-import { gemOf, newSkill, supportProblem } from './skills.js';
-import type { CapacityUse, CoreGem, GemCoreData, SkillMoveOptions, SkillMoveProblem, SkillSlot, SocketedSkillProblem, SupportCapacity, SupportCharacter, SupportPlace, SupportProblem } from './types.js';
+import { gemOf, newSkill, socketSupport, supportProblem } from './skills.js';
+import type { CapacityUse, CoreGem, GemCoreData, SkillMoveOptions, SkillMoveProblem, SkillInstance, SkillSlot, SocketedSkillProblem, SupportCapacity, SupportCharacter, SupportPlace, SupportProblem } from './types.js';
 
 /** A Kalguuran support is one crafted from Remnants: no other column of the game's says so. */
 const isKalguuran = (gem: CoreGem): boolean => gem.supportRule !== null && gem.origins.includes('remnant');
@@ -200,9 +200,10 @@ export function socketedSkillProblem(data: GemCoreData, skills: readonly SkillSl
 }
 
 /**
- * The slots with the skill in a meta gem's socket and the one in a slot changed over. A socket holds a gem alone: the one
- * that goes in leaves its level and its supports, given as `unsocketed` for the app to keep or drop, and the one that comes
- * out has no level and empty sockets.
+ * The slots with the skill in a meta gem's socket and the one in a slot changed over. As in the game, the supports of the
+ * one that goes in go with it, to the meta gem's free sockets in their order; those there is no room for, or that do not go
+ * there, are given as `unsocketed` (the game puts them in the inventory). A socket holds a gem alone, so the skill leaves its
+ * level, and the one that comes out has none, and empty sockets: whose the supports beside it are is not known.
  * @throws When they do not change over ({@link socketedSkillProblem}), saying why.
  */
 export function swapSocketedSkill(data: GemCoreData, skills: readonly SkillSlot[], socket: SupportPlace, slot: number): { skills: SkillSlot[]; unsocketed: string[] } {
@@ -215,12 +216,20 @@ export function swapSocketedSkill(data: GemCoreData, skills: readonly SkillSlot[
   // Both are there: they have no problem.
   const [holder, skill, content] = [skills[socket.skill]!, skills[slot]!, at(skills, socket)!];
   const out: SkillSlot = content === null ? null : { gem: content, supports: newSkill(data, content).supports };
-  const held: SkillSlot = { ...holder, supports: holder.supports.map((key, index) => (index === socket.index ? (skill?.gem ?? null) : key)) };
+  let held: SkillInstance = { ...holder, supports: holder.supports.map((key, index) => (index === socket.index ? (skill?.gem ?? null) : key)) };
+  const unsocketed = (skill?.supports ?? []).filter((key) => key !== null);
 
-  return {
-    skills: skills.map((each, place) => (place === slot ? out : place === socket.skill ? held : each)),
-    unsocketed: (skill?.supports ?? []).filter((key) => key !== null),
-  };
+  // The first that goes in the next free socket, till none does: one may go in only once another is there.
+  for (;;) {
+    const free = held.supports.indexOf(null);
+    const next = free === -1 ? -1 : unsocketed.findIndex((key) => supportProblem(data, held, free, key) === null);
+
+    if (next === -1) {
+      return { skills: skills.map((each, place) => (place === slot ? out : place === socket.skill ? held : each)), unsocketed };
+    }
+
+    held = socketSupport(data, held, free, unsocketed.splice(next, 1)[0]!);
+  }
 }
 
 function capacityUse(used: number, limit: number): CapacityUse {

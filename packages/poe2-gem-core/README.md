@@ -131,11 +131,11 @@ too: the game does not let it, but in a planner the order may be the player's ow
 
 `swapSocketedSkill(data, skills, socket, slot)` changes over what a meta gem's socket
 and a slot hold, so a skill goes in the meta gem or out of it. It gives
-`{ skills, unsocketed }`: a socket holds a gem alone, so the one that goes in leaves
-its level and its supports (`unsocketed`, for you to keep or drop), and the one that
-comes out has no level and empty sockets. `socketedSkillProblem` says why not, in the
-words above, or `taken` where a support is in the socket. What the game does with
-the supports was not seen; its texts speak of unequipping them.
+`{ skills, unsocketed }`. As in the game, the supports of the one that goes in go
+with it, to the free sockets in their order; `unsocketed` are those left over, which
+the game puts in the inventory. A socket holds a gem alone, so the skill leaves its
+level; the one that comes out has none, and empty sockets. `socketedSkillProblem`
+says why not, in the words above, or `taken` where a support is in the socket.
 
 A Kalguuran support is one crafted from Remnants (`origins` has `remnant`): no
 column of the game's says so.
