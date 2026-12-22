@@ -70,17 +70,17 @@ export type SupportProblem =
   /** The character has as many Kalguuran supports as its level allows. */
   | 'kalguuran';
 
-/** What the character's supports take of one limit, and the limit: "Int (15/13)". */
+/** How many supports the character has of one limit, and the limit: "Int (4/8)". */
 export interface CapacityUse {
   used: number;
   limit: number;
-  /** More taken than there is: the game shows the number in red. */
+  /** More than it allows: the game shows the number in red. */
   over: boolean;
 }
 
 /** The skills window's "Support Gem Capacity" line. */
 export interface SupportCapacity {
-  /** Points of each attribute taken, 5 a support, of the character's attribute. */
+  /** The supports of each attribute, of one per 5 points of the character's. */
   str: CapacityUse;
   dex: CapacityUse;
   int: CapacityUse;

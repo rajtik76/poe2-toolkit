@@ -147,13 +147,13 @@ describe('characterSupportProblem', () => {
 });
 
 describe('supportCapacity', () => {
-  it('sums the points over all the skills against the attributes, the Kalguuran ones apart', () => {
+  it('counts the supports of each attribute over all the skills, one allowed per 5 points, the Kalguuran ones apart', () => {
     const skills = [having('Nova', 'Controlled', 'Hasty', 'Trigger', 'Gone'), having('Slam', 'Hasty', 'RuneA'), having('Nova', 'Controlled')];
 
-    expect(supportCapacity(DATA, { level: 1, attributes: { str: 7, dex: 10, int: 13 } }, skills)).toEqual({
-      str: { used: 0, limit: 7, over: false },
-      dex: { used: 10, limit: 10, over: false },
-      int: { used: 15, limit: 13, over: true },
+    expect(supportCapacity(DATA, { level: 1, attributes: { str: 9, dex: 10, int: 14 } }, skills)).toEqual({
+      str: { used: 0, limit: 1, over: false },
+      dex: { used: 2, limit: 2, over: false },
+      int: { used: 3, limit: 2, over: true },
       kalguuran: { used: 1, limit: 1, over: false },
     });
   });

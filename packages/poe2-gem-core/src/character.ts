@@ -1,5 +1,7 @@
 /** All of a character's skills together: the limits its supports share, and the capacity they take. */
 
+import { SUPPORT_ATTRIBUTE_POINTS } from '@poe2-toolkit/gem-extractor/support-requirement';
+
 import { gemOf, supportProblem } from './skills.js';
 import type { CapacityUse, CoreGem, GemCoreData, SkillInstance, SupportCapacity, SupportCharacter, SupportProblem } from './types.js';
 
@@ -64,19 +66,22 @@ function capacityUse(used: number, limit: number): CapacityUse {
 }
 
 /**
- * The skills window's "Support Gem Capacity" line: the points of each attribute the supports in all the skills take, 5 a
- * support (gem-extractor's `Gem.supportRequirement`), of the character's attribute, and the Kalguuran supports, of their
- * own limit.
+ * The skills window's "Support Gem Capacity" line, "Str (4/4), Dex (0/9), Int (4/8)": how many supports of each attribute
+ * are in all the skills together, of how many the character's attribute allows, one per 5 points
+ * (`SUPPORT_ATTRIBUTE_POINTS`), and the Kalguuran supports, of their own limit.
  */
 export function supportCapacity(data: GemCoreData, character: Pick<SupportCharacter, 'level' | 'attributes'>, skills: readonly SkillInstance[]): SupportCapacity {
   const gems = socketed(data, skills).map(({ gem }) => gem);
-  const points = (attribute: 'str' | 'dex' | 'int') =>
-    capacityUse(gems.reduce((sum, gem) => sum + (gem.supportRequirement?.[attribute] ?? 0), 0), character.attributes[attribute]);
+  const count = (attribute: 'str' | 'dex' | 'int') => {
+    const points = gems.reduce((sum, gem) => sum + (gem.supportRequirement?.[attribute] ?? 0), 0);
+
+    return capacityUse(points / SUPPORT_ATTRIBUTE_POINTS, Math.floor(character.attributes[attribute] / SUPPORT_ATTRIBUTE_POINTS));
+  };
 
   return {
-    str: points('str'),
-    dex: points('dex'),
-    int: points('int'),
+    str: count('str'),
+    dex: count('dex'),
+    int: count('int'),
     kalguuran: capacityUse(gems.filter(isKalguuran).length, kalguuranLimit(data, character.level)),
   };
 }

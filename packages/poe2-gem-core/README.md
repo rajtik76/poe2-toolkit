@@ -12,8 +12,9 @@ game's data and its own words. Framework-agnostic, no DOM.
 
 What [`@poe2-toolkit/item-core`](../poe2-item-core) is for an item, this is for a
 skill. Its one dependency is
-[`@poe2-toolkit/gem-extractor`](../poe2-gem-extractor)'s `skill-types`, the rules
-of which support supports which skill (pure code, no file read).
+[`@poe2-toolkit/gem-extractor`](../poe2-gem-extractor)'s `skill-types` and
+`support-requirement`, the rules of which support supports which skill and what it
+takes (pure code, no file read).
 
 **Code only.** This package contains no game data. It comes from
 [`@poe2-toolkit/gem-extractor`](../poe2-gem-extractor).
@@ -110,9 +111,11 @@ column of the game's says so.
 ## Support gem capacity
 
 `supportCapacity(data, character, skills)` gives the line the skills window shows,
-"Str (5/10), Dex (10/14), Int (15/13)": for `str`, `dex` and `int` the points the
-supports take together, `used`, of the character's attribute, `limit`, and `over`
-when that is too much, which the game shows in red. `kalguuran` counts the
+"Str (4/4), Dex (0/9), Int (4/8)": for `str`, `dex` and `int` how many supports of
+that attribute are in all the skills together, `used`, of how many the character
+may have, `limit`, one per 5 points of the attribute, and `over` when there are
+more, which the game shows in red. (A support's own tooltip counts the same in
+points, "+5 Int (20)": gem-extractor's `supportBrackets`.) `kalguuran` counts the
 Kalguuran supports the same way, against their own limit.
 
 Too little of an attribute is not a problem of a socket: an attribute can drop

@@ -41,8 +41,9 @@ describe.skipIf(!existsSync(join(TABLES_DIR, 'KalguuranSupportGemLimitPerLevel.j
 
     const { str, dex, int } = supportCapacity(data, { level: 90, attributes: { str: 100, dex: 100, int: 100 } }, [mark]);
 
-    // Five points a support, none of the four a lineage or a Kalguuran one.
-    expect(str.used + dex.used + int.used).toBe(20);
+    // None of the four is a lineage or a Kalguuran one.
+    expect(str.used + dex.used + int.used).toBe(4);
+    expect([str.limit, dex.limit, int.limit]).toEqual([20, 20, 20]);
   });
 
   it('counts the seven Kalguuran supports apart, two at level 17', () => {
