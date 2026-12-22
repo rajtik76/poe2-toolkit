@@ -4,7 +4,7 @@ All notable changes to `@poe2-toolkit/paperdoll-extractor` are documented
 here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.3.0] - 2026-12-22
 
 ### Added
 

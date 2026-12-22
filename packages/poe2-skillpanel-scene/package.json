@@ -42,8 +42,8 @@
     "@poe2-toolkit/gem-core": "^0.1.0"
   },
   "devDependencies": {
-    "@poe2-toolkit/gem-extractor": "^2.13.0",
-    "@poe2-toolkit/ggpk": "^2.1.0",
+    "@poe2-toolkit/gem-extractor": "^2.14.0",
+    "@poe2-toolkit/ggpk": "^2.2.0",
     "@poe2-toolkit/skillpanel-extractor": "^0.1.0",
     "@types/node": "^22.0.0",
     "typescript": "^5.7.0",

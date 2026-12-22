@@ -40,8 +40,8 @@
   },
   "dependencies": {
     "@poe2-toolkit/skillpanel-scene": "^0.1.0",
-    "@poe2-toolkit/tooltip-core": "^0.12.0",
-    "@poe2-toolkit/tooltip-react": "^0.7.5"
+    "@poe2-toolkit/tooltip-core": "^0.12.1",
+    "@poe2-toolkit/tooltip-react": "^0.8.0"
   },
   "peerDependencies": {
     "react": ">=18"

@@ -40,13 +40,13 @@
   },
   "dependencies": {
     "@poe2-toolkit/item-core": "^0.7.0",
-    "@poe2-toolkit/paperdoll-core": "^0.2.6"
+    "@poe2-toolkit/paperdoll-core": "^0.3.0"
   },
   "devDependencies": {
-    "@poe2-toolkit/item-extractor": "^2.3.0",
-    "@poe2-toolkit/mod-extractor": "^1.11.0",
-    "@poe2-toolkit/paperdoll-extractor": "^0.2.1",
-    "@poe2-toolkit/rune-extractor": "^1.8.0",
+    "@poe2-toolkit/item-extractor": "^2.4.0",
+    "@poe2-toolkit/mod-extractor": "^1.12.0",
+    "@poe2-toolkit/paperdoll-extractor": "^0.3.0",
+    "@poe2-toolkit/rune-extractor": "^1.9.0",
     "@types/node": "^22.0.0",
     "typescript": "^5.7.0",
     "vitest": "^5.1.2"

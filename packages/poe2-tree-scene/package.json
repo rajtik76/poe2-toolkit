@@ -39,7 +39,7 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@poe2-toolkit/tree-core": "^3.8.1"
+    "@poe2-toolkit/tree-core": "^4.0.0"
   },
   "devDependencies": {
     "typescript": "^5.7.0",

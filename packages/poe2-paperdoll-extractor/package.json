@@ -1,6 +1,6 @@
 {
   "name": "@poe2-toolkit/paperdoll-extractor",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "description": "Builds the Path of Exile 2 equipment panel (the paper doll) from the official GGPK / patch server: where each slot sits, the panel's art, the flask and charm frames and the weapon set tabs. Code only - ships no game data or art.",
   "keywords": [
     "path-of-exile",
@@ -42,7 +42,7 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@poe2-toolkit/ggpk": "^2.0.0"
+    "@poe2-toolkit/ggpk": "^2.2.0"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

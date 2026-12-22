@@ -4,6 +4,13 @@ All notable changes to `@poe2-toolkit/tooltip-core` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.12.1] - 2026-12-22
+
+### Changed
+
+- Depends on `@poe2-toolkit/tree-core` 4.
+- README: the paper doll scene is `@poe2-toolkit/paperdoll-scene`'s.
+
 ## [0.12.0] - 2026-12-21
 
 ### Added
