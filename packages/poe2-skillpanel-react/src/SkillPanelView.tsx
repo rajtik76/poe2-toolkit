@@ -185,6 +185,16 @@ function Tinted({ piece, artUrl, label, onClick }: { piece: PanelPiece; artUrl: 
 /** What the pointer or the focus is on, by its place in the scene. */
 type Pointed = { row: number; part: 'icon' | 'socket' } | { row: number; support: number } | { row: number; command: number };
 
+/** Why a place refuses, by the pointer: how wide, how far from it, and the height kept for it, in reference pixels. */
+const REFUSAL = { width: 360, gap: 44, height: 120 };
+
+/** Under the pointer, or over it where the window ends too soon, and never past the window's sides, which cut it. */
+function refusalAt({ width, height }: SkillPanelScene, at: { x: number; y: number }): CSSProperties {
+  const left = Math.max(0, Math.min(at.x - REFUSAL.width / 2, width - REFUSAL.width));
+
+  return at.y + REFUSAL.gap + REFUSAL.height > height ? { left, bottom: height - at.y + REFUSAL.gap } : { left, top: at.y + REFUSAL.gap };
+}
+
 /** What is pointed at in the scene as it is: none where the scene no longer has it, nor for an empty socket. */
 function resolve(scene: SkillPanelScene, pointed: Pointed): { target: SkillPanelTarget; box: PanelBox } | null {
   const row = scene.rows[pointed.row];
@@ -485,25 +495,21 @@ export function SkillPanelView({ scene, artUrl, width = scene.width, onToggle, o
           {dragged !== null && carried.length > 0 && (
             <div className="poe2-skillpanel-dragged" style={{ position: 'absolute', left: dragged.at.x, top: dragged.at.y, pointerEvents: 'none' }}>
               {carried.map((piece, at) => <Piece key={at} piece={piece} artUrl={artUrl} />)}
-              {refused !== null && (
-                <span
-                  className="poe2-skillpanel-refused"
-                  style={{
-                    position: 'absolute',
-                    top: 44,
-                    transform: 'translateX(-50%)',
-                    width: 'max-content',
-                    maxWidth: 360,
-                    padding: '4px 10px',
-                    textAlign: 'center',
-                    fontSize: '0.8em',
-                    color: 'var(--poe2-skillpanel-refused, #ff6b5e)',
-                    background: 'rgb(0 0 0 / 85%)',
-                  }}
-                >
-                  {texts.problems[refused]}
-                </span>
-              )}
+            </div>
+          )}
+          {dragged !== null && refused !== null && (
+            <div className="poe2-skillpanel-refused" style={{ position: 'absolute', ...refusalAt(scene, dragged.at), width: REFUSAL.width, textAlign: 'center', pointerEvents: 'none' }}>
+              <span
+                style={{
+                  display: 'inline-block',
+                  padding: '4px 10px',
+                  fontSize: '0.8em',
+                  color: 'var(--poe2-skillpanel-refused, #ff6b5e)',
+                  background: 'rgb(0 0 0 / 85%)',
+                }}
+              >
+                {texts.problems[refused]}
+              </span>
             </div>
           )}
         </div>

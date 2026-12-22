@@ -287,6 +287,32 @@ describe('SkillPanelView', () => {
       expect(onMove).toHaveBeenCalledWith({ skill: 0, index: 0 }, { skill: 0, index: 2 });
     });
 
+    it('looks again at what is under a pointer that stays while the rows or the page scroll', () => {
+      const onMove = vi.fn();
+      let top = 0;
+      const over = () => [...drops()].findIndex((mark) => mark.hasAttribute('data-over'));
+
+      draw({ onMoveSupport: onMove });
+      const rows = host.querySelector<HTMLElement>('.poe2-skillpanel-rows')!;
+
+      host.querySelector('.poe2-skillpanel')!.getBoundingClientRect = () => new DOMRect(0, top, 970, 1266);
+      take();
+      // Not dragged yet: nothing to look at.
+      act(() => void window.dispatchEvent(new Event('scroll')));
+      expect(carried()).toBeNull();
+      pointer(window, 'pointermove', ...EMPTY);
+      expect(over()).toBe(0);
+      rows.scrollTop = 100;
+      act(() => void rows.dispatchEvent(new Event('scroll', { bubbles: true })));
+      expect(over()).toBe(-1);
+      // The page moves the window down by as much: the socket is under it again.
+      top = 100;
+      act(() => void window.dispatchEvent(new Event('scroll')));
+      expect([over(), carried()!.style.top]).toEqual([0, '292px']);
+      pointer(window, 'pointerup', ...EMPTY);
+      expect(onMove).toHaveBeenCalledWith({ skill: 0, index: 0 }, { skill: 0, index: 1 });
+    });
+
     it('gives up on Escape or a pointer taken away, and shows no tooltip meanwhile', () => {
       const onMove = vi.fn();
       const onSelect = vi.fn();
@@ -419,6 +445,23 @@ describe('SkillPanelView', () => {
       pointer(window, 'pointermove', 600, 750);
       pointer(window, 'pointerup', 600, 750);
       expect(onMoveSkill.mock.calls).toEqual([[0, 2]]);
+    });
+
+    it('says why inside the window, at its sides and at its bottom', () => {
+      const place = () => {
+        const { left, top, bottom } = host.querySelector<HTMLElement>('.poe2-skillpanel-refused')!.style;
+
+        return [left, top, bottom];
+      };
+
+      draw({ scene: { ...scene, rows: [scene.rows[0]!, { ...scene.rows[1]!, height: 800 }] }, onMoveSkill: vi.fn(), skillMoveProblem: () => 'granted' });
+      pointer(byLabel('Skill 0, socketed'), 'pointerdown', 172, 392);
+      pointer(window, 'pointermove', 500, 600);
+      expect(place()).toEqual(['320px', '644px', '']);
+      pointer(window, 'pointermove', 100, 600);
+      expect(place()).toEqual(['0px', '644px', '']);
+      pointer(window, 'pointermove', 900, 1230);
+      expect(place()).toEqual(['610px', '', '80px']);
     });
 
     it('takes any slot where the app does not say, and drags no granted skill, nor one without a handler', () => {

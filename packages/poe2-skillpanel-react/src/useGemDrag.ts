@@ -50,10 +50,13 @@ export function useGemDrag(options: GemDragOptions): GemDrag {
   const latest = useRef(options);
   const stop = useRef<(() => void) | null>(null);
   const moved = useRef(false);
+  /** Looks again at what is under the pointer, which stays where it is while the window moves under it. */
+  const again = useRef<(() => void) | null>(null);
 
   useLayoutEffect(() => {
     latest.current = options;
   });
+  useLayoutEffect(() => again.current?.(), [options.scene, options.scale, options.scroll]);
   // None is left listening once the window is gone.
   useEffect(() => () => stop.current?.(), []);
 
@@ -98,7 +101,9 @@ export function useGemDrag(options: GemDragOptions): GemDrag {
       window.removeEventListener('pointerup', up);
       window.removeEventListener('pointercancel', cancel);
       window.removeEventListener('keydown', key);
+      window.removeEventListener('scroll', scrolled, true);
       stop.current = null;
+      again.current = null;
       setDragged(null);
       // The click that ends a drag comes after this, and is the last it swallows.
       setTimeout(() => (moved.current = false));
@@ -118,9 +123,12 @@ export function useGemDrag(options: GemDragOptions): GemDrag {
       moved.current ||= Math.hypot(next.clientX - clientX, next.clientY - clientY) > DRAG_SLOP;
 
       if (moved.current) {
-        setDragged(locate(next, from));
+        again.current = () => setDragged(locate(next, from));
+        again.current();
       }
     };
+    // The page scrolled, the window with it.
+    const scrolled = () => again.current?.();
     const up = (last: PointerEvent) => {
       if (last.pointerId !== held) {
         return;
@@ -144,6 +152,7 @@ export function useGemDrag(options: GemDragOptions): GemDrag {
     const key = (pressed: KeyboardEvent) => {
       if (pressed.key === 'Escape') {
         givenUp = true;
+        again.current = null;
         setDragged(null);
       }
     };
@@ -152,6 +161,7 @@ export function useGemDrag(options: GemDragOptions): GemDrag {
     window.addEventListener('pointerup', up);
     window.addEventListener('pointercancel', cancel);
     window.addEventListener('keydown', key);
+    window.addEventListener('scroll', scrolled, true);
     stop.current = finish;
   };
 
