@@ -55,6 +55,8 @@ describe('nodeTargetSize', () => {
   it('sizes a jewel socket and an ascendancy start', () => {
     expect(nodeTargetSize(node({ skill: 1, isJewelSocket: true }))).toEqual({ icon: 80, overlay: 80, effect: 0 });
     expect(nodeTargetSize(node({ skill: 1, isAscendancyStart: true }))).toEqual({ icon: 0, overlay: 50, effect: 0 });
+    expect(nodeTargetSize(node({ skill: 1, ascendancyName: 'Lich', isNotable: true }))).toEqual({ icon: 54, overlay: 100, effect: 0 });
+    expect(nodeTargetSize(node({ skill: 1, ascendancyName: 'Lich' }))).toEqual({ icon: 37, overlay: 80, effect: 0 });
   });
 });
 
