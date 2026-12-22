@@ -38,6 +38,7 @@ const inView = (host: HTMLElement, label: string) => view(host).querySelector<HT
 const row = (host: HTMLElement, text: string) => byText(host, '.sidebar .node-row', text);
 const title = (host: HTMLElement) => host.querySelector('.detail-head h2')?.textContent;
 const tab = (host: HTMLElement, label: string) => byText(host, '[role="tab"]', label);
+const strip = (host: HTMLElement) => [...host.querySelectorAll('.detail .art-strip img')].map((img) => img.getAttribute('src'));
 const enter = (element: Element) => act(() => void element.dispatchEvent(new PointerEvent('pointerover', { bubbles: true })));
 const tooltip = (host: HTMLElement) => host.querySelector('.poe2-skillpanel-tooltip');
 
@@ -108,6 +109,7 @@ describe('the skills sheet', () => {
     // The tour, before a pick.
     expect(title(host)).toBe('No skill picked');
     expect(host.querySelector('.detail')?.textContent).toContain('SupportCapacity');
+    expect(strip(host)).toContain('/d/skillpanel/icons/Art/2DArt/UIImages/InGame/SkillPanel/SkillPanelFrame.png');
   });
 
   it('collapses a row and changes the minions, never under none', async () => {
@@ -135,6 +137,11 @@ describe('the skills sheet', () => {
     expect(title(host)).toBe('Bonestorm');
     expect(window.location.search).toBe('?sheet=skills&skill=1');
     expect(view(host).querySelector('.poe2-skillpanel-highlight')).not.toBeNull();
+    // The images under the JSON: the gem's first, then the row's, not the whole window's.
+    expect(strip(host)[0]).toBe('/d/gems/icons/Art/Bonestorm.png');
+    expect(strip(host)).toContain('/d/skillpanel/icons/Art/2DArt/UIImages/InGame/SkillPanel/SkillPanelExpandGem.png');
+    expect(strip(host)).not.toContain('/d/skillpanel/icons/Art/2DArt/UIImages/InGame/SkillPanel/SkillPanelFrame.png');
+    expect(strip(host)).toEqual(expect.arrayContaining(['/d/gems/icons/Art/Bonestorm.png', '/d/gems/icons/Art/BonestormItem.png']));
     click(tab(host, 'Core'));
     expect(host.querySelector('.detail')?.textContent).toContain('SkillInstance');
     click(tab(host, 'Scene'));

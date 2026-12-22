@@ -308,11 +308,11 @@ the augments, the skills `data/skillpanel/` with the gems; the search sheet all 
      example's items are of the highest rarity their bases take, their mods
      rolled by mod-extractor's `rollMods`, with the runes where the game's rules
      let them in (`withAugments`), a belt that rolled two charm slots.
-   - Right, before a pick, a tour of the tabs; then the slot's tabs: Extractor
-     (the slot in `paperdoll.json`, the item's entry in `items.json`, a rune's
-     in `runes.json`), Core (the scene's slot or socket, the `ItemInstance` and
-     the tooltip), React (what `PaperdollView` is handed), the code and the
-     docs. The pick is in the URL (`?sheet=paperdoll&slot=BodyArmour1&socket=1&set=3&sets=3&ring3=1&rules=giantsBlood`).
+   - Right, before a pick, a tour of the tabs and the panel's images; then the
+     slot's tabs: Extractor (the slot in `paperdoll.json`, the item's entry in
+     `items.json`, a rune's in `runes.json`, each with its images), Core (the
+     scene's slot or socket, the `ItemInstance` and the tooltip), React (what
+     `PaperdollView` is handed), the code and the docs. The pick is in the URL (`?sheet=paperdoll&slot=BodyArmour1&socket=1&set=3&sets=3&ring3=1&rules=giantsBlood`).
 7. **Skills.** The skills window with an example character's skills, as the game
    draws it: `skillpanel-extractor`'s window, `gem-core`'s skills placed by
    `skillpanel-scene`'s `buildScene`, drawn by `skillpanel-react`'s
@@ -330,10 +330,11 @@ the augments, the skills `data/skillpanel/` with the gems; the search sheet all 
      is marked, what does not says why. A skill's and a support's tooltip shows
      beside it. The stat boxes are empty: the game shows its damage numbers there,
      which the toolkit does not compute.
-   - Right, before a pick, a tour of the tabs and the support gem capacity; then
-     the slot's tabs: Extractor (the row in `skillpanel.json`, the gem in
-     `gems.json`), Core (the `SkillInstance`, the capacity), Scene (the row, or the
-     socket picked), React, Code and Docs. The pick is in the URL
+   - Right, before a pick, a tour of the tabs, the support gem capacity and
+     the window's images; then the slot's tabs: Extractor (the gem in
+     `gems.json`, then the row in `skillpanel.json`, each with its images),
+     Core (the `SkillInstance`, the capacity), Scene (the row, or the socket
+     picked), React, Code and Docs. The pick is in the URL
      (`?sheet=skills&skill=3&socket=0`).
 8. **Augments.** Every rune, soul core and idol rune-extractor reads, with
    its icon, where it goes and its tooltips.

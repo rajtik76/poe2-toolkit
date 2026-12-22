@@ -1,8 +1,8 @@
-import { iconFile } from '@poe2-toolkit/ggpk/icon-file';
 import { buildTooltip } from '@poe2-toolkit/tooltip-core';
 import type { Tooltip, TooltipData } from '@poe2-toolkit/tooltip-core';
 import { TooltipView } from '@poe2-toolkit/tooltip-react';
 import type { ReactNode } from 'react';
+import { gemArt } from '../data/gemBundle';
 import type { GemSource } from '../data/gemBundle';
 import { gemTooltipInput } from '../data/gemTooltip';
 import type { GemArtInput } from '../data/gemTooltip';
@@ -11,9 +11,9 @@ import { GEMS_INTRO } from '../docs/toolkitIntro';
 import { ToolkitIntroBlock } from '../docs/ToolkitIntroBlock';
 import { CaptionedJson } from '../inspector/CaptionedJson';
 import { ImageStrip } from '../inspector/ImageStrip';
-import type { StripImage } from '../inspector/ImageStrip';
 import { CodeView } from '../inspector/JsonView';
 import { DetailHead, DetailPanel, StageTabs } from '../inspector/StagePanel';
+import { stripOf } from '../inspector/stripOf';
 import { bundleCode, gemCode } from './gemCode';
 import { GemColorBadge } from './gemColor';
 import { GEM_TABS } from './gemTabs';
@@ -36,13 +36,6 @@ export interface GemPanelProps {
 export interface GemTooltipKit {
   data: TooltipData;
   artUrl: (input: GemArtInput) => (reference: string) => string;
-}
-
-/** The art of one or more references, each file once, under the name iconFile gives it. */
-function stripOf(references: readonly (string | null)[], artUrl: (reference: string) => string): StripImage[] {
-  return [...new Set(references)].flatMap((reference) =>
-    reference === null ? [] : [{ name: iconFile(reference), src: artUrl(reference) }],
-  );
 }
 
 /** The bundle before any gem is picked: the tour of the tabs, the tooltip art, the icon report and the calls behind it. */
@@ -115,9 +108,8 @@ function GemBody({ source, gemKey, level, hasRequirement, artUrl, tooltips, onHi
 
   const requirement = source.requirements[gemKey];
   const scaling = source.scaling[gemKey];
-  // Gem data from before gem-extractor 2.14 has no socketArt.
   // A gem can use one file twice (Oisín's Oath: its icon is its item art), so each file shows once.
-  const art = stripOf([gem.icon, gem.hoverImage, gem.itemArt, gem.socketArt?.backing ?? null, gem.socketArt?.item ?? null], artUrl);
+  const art = stripOf(gemArt(gem), artUrl);
 
   return (
     <>

@@ -29,11 +29,11 @@ export async function loadPaperdollSource(base: string, fetchers: Fetchers): Pro
 }
 
 /**
- * Where the paper doll's images are served: an augment's socket art from rune-extractor's icons, an item's from
+ * Where the paper doll's images are served: an augment's icon and socket art from rune-extractor's icons, an item's from
  * item-extractor's, the panel's own (its art, the socket ring) from paperdoll-extractor's.
  */
 export function paperdollArtUrl(base: string, items: ItemData, runes: RuneData): (reference: string) => string {
-  const runeArt = new Set(Object.values(runes).map((rune) => rune.socketArtShown));
+  const runeArt = new Set(Object.values(runes).flatMap((rune) => [rune.icon, rune.socketArtShown]));
   const itemArt = new Set(Object.values(items).map((item) => item.icon));
   const urls = { runes: tooltipArtUrl(`${base}/runes`), items: tooltipArtUrl(`${base}/items`), panel: tooltipArtUrl(`${base}/paperdoll`) };
 

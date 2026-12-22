@@ -1,10 +1,13 @@
 import type { PanelSlot, SkillPanelScene, SkillPanelSceneData } from '@poe2-toolkit/skillpanel-scene';
 import type { Tooltip } from '@poe2-toolkit/tooltip-core';
+import { gemArt } from '../data/gemBundle';
 import { SKILLPANEL_HOW_IT_WORKS } from '../docs/skillpanelNotes';
 import { SKILLPANEL_INTRO } from '../docs/toolkitIntro';
 import { ToolkitIntroBlock } from '../docs/ToolkitIntroBlock';
 import { CaptionedJson } from '../inspector/CaptionedJson';
+import { ImageStrip } from '../inspector/ImageStrip';
 import { DetailHead, DetailPanel, StageTabs } from '../inspector/StagePanel';
+import { artIn, stripOf } from '../inspector/stripOf';
 import { skillpanelCode } from './skillpanelCode';
 import { SKILLPANEL_REACT_STAGE, SKILLPANEL_TABS } from './skillpanelTabs';
 import type { SkillPick } from './urlState';
@@ -19,10 +22,12 @@ export interface SkillpanelPanelProps {
   nameOf: (key: string) => string;
   /** The tooltip of the skill or the support picked, null for none or until the tooltip data loads. */
   tooltip: Tooltip | null;
+  /** Where the window's and the gems' images are served. */
+  artUrl: (reference: string) => string;
   onHide: () => void;
 }
 
-export function SkillpanelPanel({ patch, data, scene, skills, pick, nameOf, tooltip, onHide }: SkillpanelPanelProps) {
+export function SkillpanelPanel({ patch, data, scene, skills, pick, nameOf, tooltip, artUrl, onHide }: SkillpanelPanelProps) {
   const row = pick.skill === null ? undefined : scene.rows[pick.skill];
 
   if (row === undefined) {
@@ -33,6 +38,7 @@ export function SkillpanelPanel({ patch, data, scene, skills, pick, nameOf, tool
         </DetailHead>
         <ToolkitIntroBlock intro={SKILLPANEL_INTRO} />
         <CaptionedJson caption="SupportCapacity · supportCapacity: the supports of all the skills, of how many the character may have" value={scene.capacity.counts} />
+        <ImageStrip caption="icons/ · the window's art, as skillpanel-extractor decoded it" images={stripOf(artIn(data.layout), artUrl)} />
       </DetailPanel>
     );
   }
@@ -40,7 +46,19 @@ export function SkillpanelPanel({ patch, data, scene, skills, pick, nameOf, tool
   const socket = pick.socket === null ? null : (row.supports[pick.socket] ?? null);
   const key = socket === null ? (row.skill?.gem ?? null) : socket.support;
   const title = key !== null ? nameOf(key) : socket === null ? 'Empty skill slot' : 'Empty support socket';
+  const sockets = data.layout.sockets[row.collapsed ? 'collapsed' : 'expanded'];
   const gem = key !== null && Object.hasOwn(data.gems, key) ? data.gems[key] : undefined;
+  // The row the pick is in: after the gem, or alone for an empty slot or socket.
+  const rowStage = {
+    caption: 'SkillPanelData.row · skillpanel.json: a row of the window, its art and where each piece sits',
+    value: data.layout.row,
+    extra: (
+      <>
+        <CaptionedJson caption={`SkillPanelData.sockets.${row.collapsed ? 'collapsed' : 'expanded'} · its sockets`} value={sockets} />
+        <ImageStrip caption="icons/ · the art of the row and its sockets, as skillpanel-extractor decoded it" images={stripOf(artIn([data.layout.row, sockets]), artUrl)} />
+      </>
+    ),
+  };
 
   return (
     <DetailPanel drawing="skills" patch={patch}>
@@ -50,13 +68,14 @@ export function SkillpanelPanel({ patch, data, scene, skills, pick, nameOf, tool
       <StageTabs
         tabs={SKILLPANEL_TABS}
         stages={{
-          extractor: {
-            caption: 'SkillPanelData.row · skillpanel.json: a row of the window, its art and where each piece sits',
-            value: data.layout.row,
+          extractor: gem === undefined ? rowStage : {
+            caption: `Gem · gems.json, under ${key}`,
+            value: gem,
             extra: (
               <>
-                <CaptionedJson caption={`SkillPanelData.sockets.${row.collapsed ? 'collapsed' : 'expanded'} · its sockets`} value={data.layout.sockets[row.collapsed ? 'collapsed' : 'expanded']} />
-                {gem !== undefined && <CaptionedJson caption={`Gem · gems.json, under ${key}`} value={gem} />}
+                <ImageStrip caption="icons/ · the gem's images, as gem-extractor decoded them" images={stripOf(gemArt(gem), artUrl)} />
+                <CaptionedJson caption={rowStage.caption} value={rowStage.value} />
+                {rowStage.extra}
               </>
             ),
           },

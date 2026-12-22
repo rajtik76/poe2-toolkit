@@ -2,7 +2,7 @@ import type { GemData } from '@poe2-toolkit/gem-extractor';
 import type { PanelLayout } from '@poe2-toolkit/skillpanel-scene';
 import { isRecord } from './fetchers';
 import type { Fetchers } from './fetchers';
-import { gemArtUrl } from './gemBundle';
+import { gemArt, gemArtUrl } from './gemBundle';
 import type { GemSource } from './gemBundle';
 import { tooltipArtUrl } from './tooltipBundle';
 
@@ -38,13 +38,13 @@ export async function loadSkillpanelSource(base: string, fetchers: Fetchers): Pr
 }
 
 /** Every image gem-extractor decodes for its gems. */
-function gemArt(gems: GemSource): Set<string | null | undefined> {
-  return new Set(Object.values(gems.gems).flatMap((gem) => [gem.icon, gem.itemArt, gem.hoverImage, gem.socketArt?.backing, gem.socketArt?.item]));
+function allGemArt(gems: GemSource): Set<string | null> {
+  return new Set(Object.values(gems.gems).flatMap(gemArt));
 }
 
 /** Where the window's images are served: a gem's from gem-extractor's icons, the window's own from skillpanel-extractor's. */
 export function skillpanelArtUrl(base: string, gems: GemSource): (reference: string) => string {
-  const own = gemArt(gems);
+  const own = allGemArt(gems);
   const urls = { gem: gemArtUrl(`${base}/gems`), panel: tooltipArtUrl(`${base}/skillpanel`) };
 
   return (reference) => (own.has(reference) ? urls.gem : urls.panel)(reference);
@@ -52,7 +52,7 @@ export function skillpanelArtUrl(base: string, gems: GemSource): (reference: str
 
 /** Where the images of any gem's tooltip are served: a gem's from gem-extractor's icons, the rest from tooltip-extractor's. */
 export function skillTooltipArtUrl(base: string, gems: GemSource): (reference: string) => string {
-  const own = gemArt(gems);
+  const own = allGemArt(gems);
   const urls = { gem: gemArtUrl(`${base}/gems`), tooltip: tooltipArtUrl(`${base}/tooltips`) };
 
   return (reference) => (own.has(reference) ? urls.gem : urls.tooltip)(reference);

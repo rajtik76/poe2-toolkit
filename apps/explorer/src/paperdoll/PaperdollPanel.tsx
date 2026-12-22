@@ -7,7 +7,9 @@ import { PAPERDOLL_HOW_IT_WORKS } from '../docs/paperdollNotes';
 import { PAPERDOLL_INTRO } from '../docs/toolkitIntro';
 import { ToolkitIntroBlock } from '../docs/ToolkitIntroBlock';
 import { CaptionedJson } from '../inspector/CaptionedJson';
+import { ImageStrip } from '../inspector/ImageStrip';
 import { DetailHead, DetailPanel, StageTabs } from '../inspector/StagePanel';
+import { artIn, stripOf } from '../inspector/stripOf';
 import { holds, itemName } from './names';
 import { paperdollCode } from './paperdollCode';
 import { PAPERDOLL_REACT_STAGE, PAPERDOLL_TABS } from './paperdollTabs';
@@ -23,10 +25,12 @@ export interface PaperdollPanelProps {
   pick: PaperdollPick;
   /** The tooltip of the item or the augment picked, null for none or until the tooltip data loads. */
   tooltip: Tooltip | null;
+  /** Where the panel's, the items' and the augments' images are served. */
+  artUrl: (reference: string) => string;
   onHide: () => void;
 }
 
-export function PaperdollPanel({ source, scene, equipment, items, runes, pick, tooltip, onHide }: PaperdollPanelProps) {
+export function PaperdollPanel({ source, scene, equipment, items, runes, pick, tooltip, artUrl, onHide }: PaperdollPanelProps) {
   const layoutSlot = pick.slot === null ? undefined : source.layout.slots.find((slot) => slot.id === pick.slot);
 
   if (pick.slot === null || layoutSlot === undefined) {
@@ -36,6 +40,7 @@ export function PaperdollPanel({ source, scene, equipment, items, runes, pick, t
           <p>{pick.slot === null ? 'Pick a slot in the list, or an item or a rune on the doll.' : 'The panel has no slot of that name.'}</p>
         </DetailHead>
         <ToolkitIntroBlock intro={PAPERDOLL_INTRO} />
+        <ImageStrip caption="icons/ · the panel's art, each piece in 4K too, as paperdoll-extractor decoded it" images={stripOf(artIn(source.layout), artUrl)} />
       </DetailPanel>
     );
   }
@@ -45,6 +50,8 @@ export function PaperdollPanel({ source, scene, equipment, items, runes, pick, t
   const socket = item !== null && pick.socket !== null ? (item.sockets[pick.socket] ?? null) : null;
   const augment = socket?.augment ?? null;
   const base = item === null ? null : items[item.item.base]!;
+  const slotImages = stripOf(artIn(layoutSlot), artUrl);
+  const itemImages = stripOf([item?.image ?? null], artUrl);
   const title = augment ?? (item === null ? pick.slot : itemName(item.item));
   // Not in the scene: a slot the character has not (turned off on the left), or a weapon set's not shown.
   const missing = slot === null ? (layoutSlot.unlockable ? 'not unlocked' : 'other weapon set') : null;
@@ -69,8 +76,18 @@ export function PaperdollPanel({ source, scene, equipment, items, runes, pick, t
             value: layoutSlot,
             extra: (
               <>
+                {slotImages.length > 0 && <ImageStrip caption="icons/ · the slot's own art, as paperdoll-extractor decoded it" images={slotImages} />}
                 {base !== null && <CaptionedJson caption={`Item · items.json, under ${item!.item.base}`} value={base} />}
-                {augment !== null && <CaptionedJson caption={`Rune · runes.json, under ${augment}: socketArtShown, what its socket shows`} value={runes[augment]} />}
+                {itemImages.length > 0 && <ImageStrip caption="icons/ · the item's art, as item-extractor decoded it" images={itemImages} />}
+                {augment !== null && (
+                  <>
+                    <CaptionedJson caption={`Rune · runes.json, under ${augment}: socketArtShown, what its socket shows`} value={runes[augment]} />
+                    <ImageStrip
+                      caption="icons/ · its icon and the art its socket shows (socketArtShown), as rune-extractor decoded them"
+                      images={stripOf([runes[augment]!.icon, runes[augment]!.socketArtShown], artUrl)}
+                    />
+                  </>
+                )}
               </>
             ),
           },

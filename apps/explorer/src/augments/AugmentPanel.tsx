@@ -1,4 +1,3 @@
-import { iconFile } from '@poe2-toolkit/ggpk/icon-file';
 import type { Rune } from '@poe2-toolkit/rune-extractor';
 import type { Tooltip } from '@poe2-toolkit/tooltip-core';
 import { AUGMENT_HOW_IT_WORKS } from '../docs/augmentNotes';
@@ -7,6 +6,7 @@ import { ToolkitIntroBlock } from '../docs/ToolkitIntroBlock';
 import { CaptionedJson } from '../inspector/CaptionedJson';
 import { ImageStrip } from '../inspector/ImageStrip';
 import { DetailHead, DetailPanel, StageTabs } from '../inspector/StagePanel';
+import { stripOf } from '../inspector/stripOf';
 import { slotsByBase, socketRules, tagsByBase } from './augmentBuild';
 import { augmentCode } from './augmentCode';
 import type { BaseKind } from './augmentQuery';
@@ -51,7 +51,7 @@ export function AugmentPanel({ patch, name, augment, kinds, tooltips, error, ico
     );
   }
 
-  const images = [augment.icon, augment.socketArtShown].flatMap((reference) => (reference === null ? [] : [{ name: iconFile(reference), src: iconUrl(reference) }]));
+  const images = stripOf([augment.icon, augment.socketArtShown], iconUrl);
   const slots = kinds === null ? null : slotsByBase(kinds, augment);
   const tags = kinds === null ? null : tagsByBase(kinds, name, augment);
   // The first base it applies to, for the sample's augmentSlots call.

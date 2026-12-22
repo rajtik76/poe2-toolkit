@@ -56,3 +56,8 @@ export async function loadGemSource(base: string, fetchers: Fetchers): Promise<G
 export function gemArtUrl(base: string): (reference: string) => string {
   return (reference) => `${base}/icons/${encodeURI(iconFile(reference))}`;
 }
+
+/** The references of a gem's images, all that gem-extractor decodes for it; data from before gem-extractor 2.14 has no `socketArt`. */
+export function gemArt(gem: Pick<Gem, 'icon' | 'itemArt' | 'socketArt'> & Partial<Pick<Gem, 'hoverImage'>>): (string | null)[] {
+  return [gem.icon, gem.hoverImage ?? null, gem.itemArt, gem.socketArt?.backing ?? null, gem.socketArt?.item ?? null];
+}

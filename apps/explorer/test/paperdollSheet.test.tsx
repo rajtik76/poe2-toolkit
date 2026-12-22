@@ -46,6 +46,7 @@ const onDoll = (host: HTMLElement, label: string) => doll(host).querySelector<HT
 const row = (host: HTMLElement, slot: string) => byText(host, '.sidebar .node-row', slot)!;
 const title = (host: HTMLElement) => host.querySelector('.detail-head h2')?.textContent;
 const tab = (host: HTMLElement, label: string) => byText(host, '[role="tab"]', label)!;
+const strip = (host: HTMLElement) => [...host.querySelectorAll('.detail .art-strip img')].map((img) => img.getAttribute('src'));
 const enter = (element: Element) => act(() => element.dispatchEvent(new PointerEvent('pointerover', { bubbles: true })));
 
 afterEach(() => {
@@ -85,9 +86,10 @@ describe('paper doll data', () => {
   });
 
   it("serves an augment's socket art from the runes, an item's art from the items, the rest from the panel", () => {
-    const url = paperdollArtUrl('/d', { Hat: { icon: 'Art/Hat.dds' } } as never, { Rune: { socketArtShown: 'Art/RuneSocketFilled' } } as never);
+    const url = paperdollArtUrl('/d', { Hat: { icon: 'Art/Hat.dds' } } as never, { Rune: { icon: 'Art/Rune.dds', socketArtShown: 'Art/RuneSocketFilled' } } as never);
 
-    expect([url('Art/RuneSocketFilled'), url('Art/Hat.dds'), url('Art/Background.dds')]).toEqual([
+    expect([url('Art/Rune.dds'), url('Art/RuneSocketFilled'), url('Art/Hat.dds'), url('Art/Background.dds')]).toEqual([
+      '/d/runes/icons/Art/Rune.png',
       '/d/runes/icons/Art/RuneSocketFilled.png',
       '/d/items/icons/Art/Hat.png',
       '/d/paperdoll/icons/Art/Background.png',
@@ -231,6 +233,23 @@ describe('paper doll sheet', () => {
     click(onDoll(host, 'Rough Greaves'));
     expect(window.location.search).not.toContain('socket=');
     expect(title(host)).toBe('Rough Greaves');
+  });
+
+  it("shows the images behind the JSON: the panel's before a pick, then the slot's, the item's and the rune's", async () => {
+    const host = await open();
+
+    expect(strip(host)).toEqual(expect.arrayContaining(['/d/paperdoll/icons/Art/Background.png', '/d/paperdoll/icons/Art/4K/Background.png']));
+    click(row(host, 'Charm3'));
+    expect(strip(host)).toEqual(['/d/paperdoll/icons/Art/CharmBlocker.png', '/d/paperdoll/icons/Art/4K/CharmBlocker.png']);
+    // Two files of one name: each with its folder.
+    expect([...host.querySelectorAll('.detail .art-strip span')].map((span) => span.textContent)).toEqual(['Art/CharmBlocker.png', '4K/CharmBlocker.png']);
+    click(onDoll(host, 'Rough Greaves'));
+    expect(strip(host)).toEqual(['/d/items/icons/Art/Greaves.png']);
+    click(onDoll(host, 'Lesser Ward Rune'));
+    expect(strip(host)).toEqual(['/d/items/icons/Art/Greaves.png', '/d/runes/icons/Art/WardRune.png', '/d/runes/icons/Art/2DArt/UIImages/InGame/RuneSocketFilled.png']);
+    // A slot with no art of its own and nothing in it.
+    click(row(host, 'Offhand1'));
+    expect(host.querySelector('.detail .art-strip')).toBeNull();
   });
 
   it("shows an item's tooltip and a socketed rune's on hover", async () => {

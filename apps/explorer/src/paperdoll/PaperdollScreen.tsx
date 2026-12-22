@@ -174,7 +174,7 @@ export function PaperdollScreen({ source, items, runes, tooltips, gems, onWantGe
       }
       right={{
         label: 'detail panel',
-        content: (hide) => <PaperdollPanel source={source} scene={scene} equipment={equipment} items={items.items} runes={runes.runes} pick={pick} tooltip={tooltip} onHide={hide} />,
+        content: (hide) => <PaperdollPanel source={source} scene={scene} equipment={equipment} items={items.items} runes={runes.runes} pick={pick} tooltip={tooltip} artUrl={artUrl} onHide={hide} />,
       }}
     />
   );
