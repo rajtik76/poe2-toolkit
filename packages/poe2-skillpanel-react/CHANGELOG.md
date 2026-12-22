@@ -9,4 +9,4 @@ versions follow [Semantic Versioning](https://semver.org/).
 ### Added
 
 - The package (#72): `SkillPanelView`, the skills window drawn from
-  skillpanel-scene's scene.
+  skillpanel-scene's scene, its supports dragged between sockets (`onMove`, `canMove`).

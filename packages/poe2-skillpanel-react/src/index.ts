@@ -2,3 +2,4 @@
 
 export { DEFAULT_TEXTS, SkillPanelView } from './SkillPanelView.js';
 export type { SkillPanelTarget, SkillPanelTexts, SkillPanelTooltips, SkillPanelViewProps } from './SkillPanelView.js';
+export { DRAG_SLOP } from './useSupportDrag.js';

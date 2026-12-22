@@ -8,7 +8,7 @@ import { createRoot } from 'react-dom/client';
 import type { Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { SkillPanelView } from '../src/index.js';
+import { DRAG_SLOP, SkillPanelView } from '../src/index.js';
 import type { SkillPanelTarget, SkillPanelTooltips, SkillPanelViewProps } from '../src/index.js';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -216,6 +216,114 @@ describe('SkillPanelView', () => {
     expect([outline()!.style.width, outline()!.style.borderRadius]).toEqual(['72px', '50%']);
     draw({ highlighted: { row: 0, socket: 9 } });
     expect(outline()).toBeNull();
+  });
+
+  describe('dragging a support', () => {
+    /** A pointer event at a place of the window, in its reference pixels: drawn at its own size at the page's corner. */
+    const pointer = (target: EventTarget, type: string, x: number, y: number, button = 0) =>
+      act(() => void target.dispatchEvent(new MouseEvent(type, { bubbles: true, clientX: x, clientY: y, button })));
+    // Tempo's socket, the empty one beside it and the wrong one, their middles on the window.
+    const [TEMPO, EMPTY, WRONG] = [[310, 392], [428, 392], [546, 392]] as const;
+    const drops = () => host.querySelectorAll('.poe2-skillpanel-drop');
+    const carried = () => host.querySelector<HTMLElement>('.poe2-skillpanel-dragged');
+    const take = () => pointer(byLabel('Tempo'), 'pointerdown', ...TEMPO);
+
+    it('carries it to another socket, the ones it may go in marked, and picks nothing', () => {
+      const onMove = vi.fn();
+      const onSelect = vi.fn();
+
+      draw({ onMove, onSelect, canMove: (_, to) => to.index === 1 });
+      take();
+      // Within the slop it is still a click.
+      pointer(window, 'pointermove', TEMPO[0] + DRAG_SLOP, TEMPO[1]);
+      expect(carried()).toBeNull();
+      pointer(window, 'pointermove', ...EMPTY);
+      expect([carried()!.style.left, carried()!.style.top]).toEqual(['168px', '233px']);
+      expect([drops().length, drops()[0]!.getAttribute('data-over')]).toEqual([1, 'true']);
+      // Its own socket is empty meanwhile.
+      expect(byLabel('Tempo').parentElement!.querySelectorAll('img')).toHaveLength(1);
+      pointer(window, 'pointerup', ...EMPTY);
+      act(() => byLabel('Tempo').click());
+      expect(onMove.mock.calls).toEqual([[{ skill: 0, index: 0 }, { skill: 0, index: 1 }]]);
+      expect(onSelect).not.toHaveBeenCalled();
+      expect([carried(), drops().length]).toEqual([null, 0]);
+      act(() => void vi.runAllTimers());
+      act(() => byLabel('Tempo').click());
+      expect(onSelect).toHaveBeenCalledOnce();
+    });
+
+    it('lets it go on no socket it may not go in, on none and under the frame', () => {
+      const onMove = vi.fn();
+
+      draw({ onMove, canMove: (_, to) => to.index === 1 });
+
+      // The wrong support's socket, its own, no socket, above the viewport.
+      for (const [x, y] of [WRONG, [TEMPO[0] + 10, TEMPO[1]], [900, 392], [428, 100]] as const) {
+        take();
+        pointer(window, 'pointermove', x, y);
+        pointer(window, 'pointerup', x, y);
+      }
+
+      expect(onMove).not.toHaveBeenCalled();
+    });
+
+    it('takes every socket where the app does not say, those scrolled into view too', () => {
+      const onMove = vi.fn();
+
+      draw({ onMove });
+      const rows = host.querySelector<HTMLElement>('.poe2-skillpanel-rows')!;
+
+      take();
+      rows.scrollTop = 50;
+      act(() => void rows.dispatchEvent(new Event('scroll', { bubbles: true })));
+      pointer(window, 'pointermove', WRONG[0], WRONG[1] - 50);
+      expect(drops()).toHaveLength(2);
+      pointer(window, 'pointerup', WRONG[0], WRONG[1] - 50);
+      expect(onMove).toHaveBeenCalledWith({ skill: 0, index: 0 }, { skill: 0, index: 2 });
+    });
+
+    it('gives up on Escape or a pointer taken away, and shows no tooltip meanwhile', () => {
+      const onMove = vi.fn();
+      const tooltips: SkillPanelTooltips = { data: DATA, artUrl: (reference) => reference, tooltip: (target) => buildTooltip({ kind: 'keyword', id: target.kind }, DATA) };
+
+      draw({ onMove, tooltips });
+
+      for (const giveUp of [() => act(() => void window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))), () => pointer(window, 'pointercancel', 0, 0)]) {
+        event(byLabel('Tempo'), 'pointerover');
+        expect(tip()).not.toBeNull();
+        take();
+        pointer(window, 'pointermove', ...EMPTY);
+        act(() => void window.dispatchEvent(new KeyboardEvent('keydown', { key: 'a' })));
+        expect([carried() === null, tip()]).toEqual([false, null]);
+        giveUp();
+        expect(carried()).toBeNull();
+        pointer(window, 'pointerup', ...EMPTY);
+      }
+
+      expect(onMove).not.toHaveBeenCalled();
+    });
+
+    it('starts by the main button only, and with a handler; one begun anew or left drops the last', () => {
+      const onMove = vi.fn();
+
+      draw();
+      take();
+      pointer(window, 'pointermove', ...EMPTY);
+      expect(carried()).toBeNull();
+      draw({ onMove });
+      pointer(byLabel('Tempo'), 'pointerdown', ...TEMPO, 2);
+      pointer(window, 'pointermove', ...EMPTY);
+      expect(carried()).toBeNull();
+      take();
+      take();
+      pointer(window, 'pointermove', ...EMPTY);
+      // The support gone from the scene while it is dragged: nothing to carry.
+      draw({ onMove, scene: { ...SCENE, rows: [] } });
+      expect(carried()).toBeNull();
+      act(() => root.render(null));
+      pointer(window, 'pointerup', ...EMPTY);
+      expect(onMove).not.toHaveBeenCalled();
+    });
   });
 
   it('scrolls the rows, the thumb with them, and has no scrollbar where they all fit', () => {

@@ -6,15 +6,18 @@
  *
  * Every box is in the scene's reference pixels; the window is drawn `width` wide and every box scaled alike. Restyle from
  * the app's stylesheet: `.poe2-skillpanel` and its `-row`, `-name`, `-level`, `-stat`, `-skill`, `-support`, `-command`,
- * `-toggle`, `-capacity` and `-tooltip` parts, and the `--poe2-skillpanel-...` colours.
+ * `-toggle`, `-capacity`, `-drop`, `-dragged` and `-tooltip` parts, and the `--poe2-skillpanel-...` colours.
  */
 
-import type { CapacityUse, PanelBox, PanelButton, PanelPiece, SceneCommand, SceneRow, SceneSupportSocket, SceneText, SkillPanelScene } from '@poe2-toolkit/skillpanel-scene';
+import type { CapacityUse, PanelBox, PanelButton, PanelPiece, SceneCommand, SceneRow, SceneSupportSocket, SceneText, SkillPanelScene, SupportPlace } from '@poe2-toolkit/skillpanel-scene';
 import type { Tooltip } from '@poe2-toolkit/tooltip-core';
 import { useHoverTooltip } from '@poe2-toolkit/tooltip-react';
 import type { HoverTooltipLook, HoverTooltipProps } from '@poe2-toolkit/tooltip-react';
 import { useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
+
+import { useSupportDrag } from './useSupportDrag.js';
+import type { SupportDrag } from './useSupportDrag.js';
 
 /** What a tooltip is asked for and a click picks: a skill, a command of a minion skill, or a support socket, empty too for a click. */
 export type SkillPanelTarget =
@@ -53,6 +56,13 @@ export interface SkillPanelViewProps {
   onToggle?: (index: number) => void;
   /** Called with what a click or Enter picks. */
   onSelect?: (target: SkillPanelTarget) => void;
+  /**
+   * Called with the socket a support is dragged from and the one it is let go on, another support in it or not: move it
+   * with gem-core's `moveSupport`. With it, supports can be dragged.
+   */
+  onMove?: (from: SupportPlace, to: SupportPlace) => void;
+  /** Whether a support may go there (gem-core's `moveProblem`): the sockets it may are marked while it is dragged, and it is let go on no other. */
+  canMove?: (from: SupportPlace, to: SupportPlace) => boolean;
   /** Called with a row's place and one minion more or less. */
   onMinions?: (index: number, change: 1 | -1) => void;
   /** Called by the window's close button. Without it, no button is drawn. */
@@ -177,6 +187,22 @@ function Capacity({ name, use }: { name: string; use: CapacityUse }) {
   );
 }
 
+/** The mark of a socket while a support is dragged: where it may go, and the one under the pointer. */
+function DropMark({ socket, over }: { socket: SceneSupportSocket; over: boolean }) {
+  return (
+    <span
+      className="poe2-skillpanel-drop"
+      data-over={over || undefined}
+      style={{
+        ...placed(socket),
+        borderRadius: '50%',
+        pointerEvents: 'none',
+        boxShadow: over ? 'var(--poe2-skillpanel-drop-over, 0 0 0 4px #7fd06a)' : 'var(--poe2-skillpanel-drop, 0 0 0 3px rgb(127 208 106 / 45%))',
+      }}
+    />
+  );
+}
+
 function Row({
   row,
   artUrl,
@@ -185,10 +211,25 @@ function Row({
   onSelect,
   onMinions,
   highlighted,
-}: Pick<SkillPanelViewProps, 'artUrl' | 'onToggle' | 'onSelect' | 'onMinions' | 'highlighted'> & { row: SceneRow; hover: (pointed: Pointed) => HoverTooltipProps }) {
+  drag,
+  draggable,
+  accepts,
+}: Pick<SkillPanelViewProps, 'artUrl' | 'onToggle' | 'onSelect' | 'onMinions' | 'highlighted'> & {
+  row: SceneRow;
+  hover: (pointed: Pointed) => HoverTooltipProps;
+  drag: SupportDrag;
+  draggable: boolean;
+  /** Whether the support being dragged may go in the socket; false while none is. */
+  accepts: (to: SupportPlace) => boolean;
+}) {
   const { index, stat } = row;
   const name = row.name?.text ?? row.skill.gem;
-  const pick = (target: SkillPanelTarget) => () => onSelect?.(target);
+  const pick = (target: SkillPanelTarget) => () => {
+    if (!drag.endsDrag()) {
+      onSelect?.(target);
+    }
+  };
+  const { dragged } = drag;
   const outlined = highlighted?.row === index ? (highlighted.socket === undefined ? row : (row.supports[highlighted.socket] ?? null)) : null;
 
   return (
@@ -252,14 +293,19 @@ function Row({
       />
       {row.supports.map((socket) => (
         <div key={socket.index} data-problem={socket.problem ?? undefined}>
-          {socket.pieces.map((piece, at) => <Piece key={at} piece={piece} artUrl={artUrl} />)}
+          {/* A support being dragged is out of its socket: the ring alone. */}
+          {(dragged?.from.skill === index && dragged.from.index === socket.index ? socket.pieces.slice(0, 1) : socket.pieces).map((piece, at) => (
+            <Piece key={at} piece={piece} artUrl={artUrl} />
+          ))}
+          {accepts({ skill: index, index: socket.index }) && <DropMark socket={socket} over={dragged?.over?.skill === index && dragged.over.index === socket.index} />}
           {(socket.support !== null || onSelect !== undefined) && (
             <button
               type="button"
               className="poe2-skillpanel-support"
               aria-label={socket.support ?? `Empty support socket ${socket.index + 1} of ${name}`}
-              style={{ ...placed(socket), ...BARE, borderRadius: '50%', ...(socket.problem !== null && { boxShadow: 'var(--poe2-skillpanel-problem, inset 0 0 0 4px #d20000)' }) }}
+              style={{ ...placed(socket), ...BARE, borderRadius: '50%', ...(draggable && socket.support !== null && { cursor: 'grab', touchAction: 'none' }), ...(socket.problem !== null && { boxShadow: 'var(--poe2-skillpanel-problem, inset 0 0 0 4px #d20000)' }) }}
               {...hover({ row: index, support: socket.index })}
+              {...(socket.support !== null && { onPointerDown: drag.start({ skill: index, index: socket.index }) })}
               onClick={pick({ kind: 'support', row, socket })}
             />
           )}
@@ -275,16 +321,23 @@ function Row({
   );
 }
 
-export function SkillPanelView({ scene, artUrl, width = scene.width, onToggle, onSelect, onMinions, onClose, tooltips, tooltipScale = 1, highlighted, texts = DEFAULT_TEXTS, className }: SkillPanelViewProps) {
+export function SkillPanelView({ scene, artUrl, width = scene.width, onToggle, onSelect, onMove, canMove, onMinions, onClose, tooltips, tooltipScale = 1, highlighted, texts = DEFAULT_TEXTS, className }: SkillPanelViewProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   // How far the rows are scrolled, in reference pixels: the scrolled element is inside what is scaled.
   const [scroll, setScroll] = useState(0);
   const scale = width / scene.width;
   const { viewport, scrollbar, capacity } = scene;
+  const drag = useSupportDrag({ scene, rootRef, scale, scroll, canMove, onMove });
+  const { dragged } = drag;
+  const accepts = (to: SupportPlace): boolean =>
+    dragged !== null && (to.skill !== dragged.from.skill || to.index !== dragged.from.index) && (canMove?.(dragged.from, to) ?? true);
+  // What is dragged: its socket, drawn round the pointer.
+  const carried = dragged === null ? undefined : scene.rows[dragged.from.skill]?.supports[dragged.from.index];
   const { hover, popup } = useHoverTooltip<Pointed>({
     rootRef,
     width,
-    look: tooltips,
+    // None in the way of a support being dragged.
+    look: dragged === null ? tooltips : undefined,
     // Looked up in the scene as it is now: a scene built anew shows its own.
     tooltip: (pointed, state) => {
       const found = resolve(scene, pointed);
@@ -310,7 +363,7 @@ export function SkillPanelView({ scene, artUrl, width = scene.width, onToggle, o
   const { counts, lines } = capacity;
 
   return (
-    <div ref={rootRef} className={['poe2-skillpanel', className].filter(Boolean).join(' ')} style={{ position: 'relative', width, height: scene.height * scale }}>
+    <div ref={rootRef} className={['poe2-skillpanel', className].filter(Boolean).join(' ')} style={{ position: 'relative', width, height: scene.height * scale, ...(dragged !== null && { cursor: 'grabbing', userSelect: 'none' }) }}>
       <div style={{ position: 'absolute', inset: 0, overflow: 'hidden' }}>
         <div style={{ position: 'absolute', left: 0, top: 0, width: scene.width, height: scene.height, transform: `scale(${scale})`, transformOrigin: '0 0', fontSize: 'var(--poe2-skillpanel-font-size, 26px)' }}>
           <Piece piece={scene.background} artUrl={artUrl} />
@@ -322,6 +375,9 @@ export function SkillPanelView({ scene, artUrl, width = scene.width, onToggle, o
                   row={row}
                   artUrl={artUrl}
                   hover={hover}
+                  drag={drag}
+                  draggable={onMove !== undefined}
+                  accepts={accepts}
                   {...(onToggle !== undefined && { onToggle })}
                   {...(onSelect !== undefined && { onSelect })}
                   {...(onMinions !== undefined && { onMinions })}
@@ -362,6 +418,14 @@ export function SkillPanelView({ scene, artUrl, width = scene.width, onToggle, o
             </>
           )}
           {onClose !== undefined && <ArtButton box={scene.close} art={scene.close.art} artUrl={artUrl} className="poe2-skillpanel-close" label="Close" onClick={onClose} />}
+          {carried !== undefined && (
+            <div
+              className="poe2-skillpanel-dragged"
+              style={{ position: 'absolute', left: dragged!.at.x - carried.x - carried.width / 2, top: dragged!.at.y - carried.y - carried.height / 2, pointerEvents: 'none' }}
+            >
+              {carried.pieces.map((piece, at) => <Piece key={at} piece={piece} artUrl={artUrl} />)}
+            </div>
+          )}
         </div>
       </div>
       {popup}

@@ -21,7 +21,7 @@ the tooltips and the image URLs.
 ## Install
 
 ```sh
-npm install @poe2-toolkit/skillpanel-react @poe2-toolkit/skillpanel-scene @poe2-toolkit/tooltip-core @poe2-toolkit/ggpk
+npm install @poe2-toolkit/skillpanel-react @poe2-toolkit/skillpanel-scene @poe2-toolkit/gem-core @poe2-toolkit/tooltip-core @poe2-toolkit/ggpk
 ```
 
 React 18+. ESM only. TypeScript types are included.
@@ -30,6 +30,7 @@ React 18+. ESM only. TypeScript types are included.
 
 ```tsx
 import { iconFile } from '@poe2-toolkit/ggpk/icon-file'; // the browser-safe entry
+import { moveProblem, moveSupport } from '@poe2-toolkit/gem-core';
 import type { GemData } from '@poe2-toolkit/gem-extractor';
 import { SkillPanelView } from '@poe2-toolkit/skillpanel-react';
 import type { SkillPanelTarget } from '@poe2-toolkit/skillpanel-react';
@@ -39,13 +40,16 @@ import { buildTooltip } from '@poe2-toolkit/tooltip-core';
 import type { TooltipData } from '@poe2-toolkit/tooltip-core';
 import { useState } from 'react';
 
+const character = { level: 22, attributes: { str: 20, dex: 45, int: 40 } };
+
 /** `data`: gem-extractor's data and skillpanel-extractor's window as `layout`; `tooltipData`: tooltip-extractor's. */
 export function Skills({ data, tooltipData }: { data: GemData & { layout: PanelLayout }; tooltipData: TooltipData }) {
   const [skills, setSkills] = useState<PanelSkill[]>([
     { skill: { gem: 'SkillGemBonestorm', level: 5, supports: ['SupportGemBurgeon', null] }, stat: 'DPS: 757', weaponSet: 1 },
     { skill: { gem: 'SkillGemSkeletalWarriorWeaponSkill', level: 6, source: 'item', supports: [null, null] }, active: true, minions: 6 },
   ]);
-  const scene = buildScene(data, skills, { character: { level: 22, attributes: { str: 20, dex: 45, int: 40 } } });
+  const scene = buildScene(data, skills, { character });
+  const instances = skills.map(({ skill }) => skill);
   const art = (reference: string) => `/art/${iconFile(reference)}`;
 
   // A support's tooltip over its levels, a skill's (and its commands') at its own.
@@ -61,6 +65,12 @@ export function Skills({ data, tooltipData }: { data: GemData & { layout: PanelL
       scene={scene}
       artUrl={art}
       width={485}
+      canMove={(from, to) => moveProblem(data, character, instances, from, to) === null}
+      onMove={(from, to) => {
+        const moved = moveSupport(data, character, instances, from, to);
+
+        setSkills(skills.map((shown, at) => ({ ...shown, skill: moved[at]! })));
+      }}
       onToggle={(index) => setSkills(skills.map((skill, at) => (at === index ? { ...skill, collapsed: !skill.collapsed } : skill)))}
       tooltips={{ data: tooltipData, artUrl: art, tooltip }}
     />
@@ -75,6 +85,8 @@ export function Skills({ data, tooltipData }: { data: GemData & { layout: PanelL
 | `width` | the window's width on the page in CSS pixels, the scene's own when unset. Every box scales alike |
 | `onToggle` | called with a row's place to expand or collapse it: build the scene again with it |
 | `onSelect` | called with what a click (or Enter, as they are buttons) picks (`SkillPanelTarget`): a skill, by its icon or its own socket, a command, or a support socket. With it, an empty socket is a button too |
+| `onMove` | called with the socket a support is dragged from and the one it is let go on (`{ skill, index }`): give both to gem-core's `moveSupport`, which changes them over where the other holds a support. Without it, supports are not dragged |
+| `canMove` | whether a support may go there: gem-core's `moveProblem(...) === null`. The sockets it may are marked while it is dragged, and it is let go on no other. Every socket where unset |
 | `onMinions` | called with a row's place and `1` or `-1`. Without it the plus and the minus are grey, as the game has them when they do nothing |
 | `onClose` | called by the close button, drawn only with it |
 | `tooltips` | `{ data, artUrl, tooltip, className?, gemTooltip? }`: tooltip-extractor's data, where the tooltip images are, and the tooltip of a target or `null`, given `{ alt, held }`. Without it, no tooltips |
@@ -96,6 +108,11 @@ export function Skills({ data, tooltipData }: { data: GemData & { layout: PanelL
 - A support that should not be there (the scene's `problem`) with a red ring, its
   element marked `data-problem`.
 
+With `onMove`, a support is dragged out of its socket by a held pointer or a touch
+and let go on another, of its skill or of another; the wheel scrolls the rows
+meanwhile, Escape gives up. A click still picks: offer the same without a pointer,
+as a keyboard cannot drag.
+
 A tooltip shows while the pointer or the focus is on a skill, a command or a
 support, placed beside it and never over it; Alt or its pin holds it
 (tooltip-react's `useHoverTooltip`).
@@ -114,6 +131,7 @@ The texts take the page's font: the game's is Fontin SmallCaps. Set these on
 | `--poe2-skillpanel-ink` | `#1d1408` | the window's title |
 | `--poe2-skillpanel-off` | `#4c4c4c` | a plus or a minus that does nothing |
 | `--poe2-skillpanel-border` | `#6b5a34` | the border of a command's stat box |
+| `--poe2-skillpanel-drop`, `-drop-over` | a green ring | a socket the dragged support may go in, and the one under the pointer |
 | `--poe2-skillpanel-problem`, `-highlight` | a red and a gold inner shadow | a wrong support, what is outlined |
 
 ## License
