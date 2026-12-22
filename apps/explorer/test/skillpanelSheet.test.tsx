@@ -195,7 +195,7 @@ describe('the skills sheet', () => {
     expect(slots()).toEqual(['Skeletal Warrior', 'Empty slot', 'Bonestorm', 'Skeletal Sniper', 'Empty slot']);
     expect([window.location.search, title(host)]).toEqual(['?sheet=skills&skill=2', 'Bonestorm']);
     expect(inView(host, 'SupportGemBurgeon')).not.toBeNull();
-    expect(drag('Bonestorm, socketed', 'Skeletal Warrior, socketed')).toBe('A granted Skill cannot be moved');
+    expect(drag('Bonestorm, socketed', 'Skeletal Warrior, socketed')).toBe('Warning:- A granted Skill cannot be moved');
     expect(slots()[2]).toBe('Bonestorm');
   });
 
