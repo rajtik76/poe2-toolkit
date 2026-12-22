@@ -1,0 +1,136 @@
+# @poe2-toolkit/gem-core
+
+[![npm](https://img.shields.io/npm/v/@poe2-toolkit/gem-core.svg)](https://www.npmjs.com/package/@poe2-toolkit/gem-core)
+[![types included](https://img.shields.io/badge/types-included-blue.svg)](#)
+[![ESM only](https://img.shields.io/badge/module-ESM-f7df1e.svg)](#)
+[![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
+
+A **Path of Exile 2 skill as a player has it**: its gem, level, quality and
+support sockets with the supports in them. Which support goes in which socket,
+and what all of a character's supports take of its support gem capacity, by the
+game's data and its own words. Framework-agnostic, no DOM.
+
+What [`@poe2-toolkit/item-core`](../poe2-item-core) is for an item, this is for a
+skill. Its one dependency is
+[`@poe2-toolkit/gem-extractor`](../poe2-gem-extractor)'s `skill-types`, the rules
+of which support supports which skill (pure code, no file read).
+
+**Code only.** This package contains no game data. It comes from
+[`@poe2-toolkit/gem-extractor`](../poe2-gem-extractor).
+
+## Install
+
+```sh
+npm install @poe2-toolkit/gem-core
+```
+
+Node 22+ or any bundler. ESM only. TypeScript types are included.
+
+## Usage
+
+```ts
+import { readFileSync } from 'node:fs';
+import { characterSupportProblem, newSkill, socketSupport, supportCapacity, supportProblem } from '@poe2-toolkit/gem-core';
+
+const read = (path: string) => JSON.parse(readFileSync(path, 'utf8'));
+
+// gem-extractor's data, as its CLI writes it.
+const data = {
+  gems: read('./public/gems/gems.json'),
+  scaling: read('./public/gems/gem_scaling.json'),
+  kalguuranSupportLimits: read('./public/gems/kalguuran_support_limits.json'),
+};
+
+// Freezing Mark at level 11, its five support sockets empty.
+let mark = newSkill(data, 'SkillGemFreezingMark', 11);
+
+// Lightning Exposure does not support the mark, but it does the skill Charged Mark adds.
+console.log(supportProblem(data, mark, 1, 'SupportGemLightningExposure')); // unsupported
+mark = socketSupport(data, mark, 0, 'SupportGemChargedMark');
+mark = socketSupport(data, mark, 1, 'SupportGemLightningExposure');
+console.log(mark.supports);
+// [ 'SupportGemChargedMark', 'SupportGemLightningExposure', null, null, null ]
+console.log(supportProblem(data, mark, 2, 'SupportGemChargedMark')); // category
+
+// The character's own limits, and the "Support Gem Capacity" line of the skills window.
+const character = { level: 20, attributes: { str: 10, dex: 14, int: 8 } };
+const skills = [mark, newSkill(data, 'SkillGemIceNova')];
+
+console.log(characterSupportProblem(data, character, skills, 1, 0, 'SupportGemLightningExposure')); // null
+console.log(supportCapacity(data, character, skills).kalguuran); // { used: 0, limit: 2, over: false }
+```
+
+## The skill
+
+```ts
+interface SkillInstance {
+  gem: string;                  // the gem's key, as in gem-extractor's data
+  level: number;
+  quality?: number;
+  fromItem?: true;              // an item grants the skill
+  supports: (string | null)[];  // each socket empty or a support gem's key
+}
+```
+
+`newSkill(data, gem, level = 1)` makes one with as many sockets as its gem has at
+most (`Gem.maxSupportSockets`: 5), all empty. `withSupportSockets(data, skill,
+count)` gives it fewer or more, up to that. `socketSupport` puts a support in, or
+throws saying why not; `unsocketSupport` takes one out. All give a new skill and
+leave the one they were given.
+
+## Which support goes in a socket
+
+`supportProblem(data, skill, index, support)` is `null` when it goes there, else
+why not:
+
+| Problem | |
+|---|---|
+| `unknown` | the data has no such skill or support |
+| `not-support` | the gem is no support |
+| `no-socket` | the skill has no such socket |
+| `unsupported` | it supports neither the skill nor a further skill the gem or its other supports grant (gem-extractor's `supportPanel`, the types the other supports add counted in) |
+| `category` | the skill has a support of one of its categories (`Gem.families`), or the same gem |
+
+What the other sockets hold counts, so check a skill read back from a link or a
+store once it has all its supports: `supportProblem(data, skill, index,
+skill.supports[index])` for each.
+
+`characterSupportProblem(data, character, skills, skill, index, support)` asks the
+same of the skill at `skill` among all the character's, then the limits they
+share:
+
+| Problem | |
+|---|---|
+| `lineage` | a lineage support goes in one skill of the character. `character.lineageLimit` is how many copies it may have: 1, and what the stat `lineage_support_gem_limit_+` adds |
+| `kalguuran` | the character has as many Kalguuran supports as its level allows (`kalguuranLimit(data, level)`: 1 from level 1, 6 from level 80) |
+
+A Kalguuran support is one crafted from Remnants (`origins` has `remnant`): no
+column of the game's says so.
+
+## Support gem capacity
+
+`supportCapacity(data, character, skills)` gives the line the skills window shows,
+"Str (5/10), Dex (10/14), Int (15/13)": for `str`, `dex` and `int` the points the
+supports take together, `used`, of the character's attribute, `limit`, and `over`
+when that is too much, which the game shows in red. `kalguuran` counts the
+Kalguuran supports the same way, against their own limit.
+
+Too little of an attribute is not a problem of a socket: an attribute can drop
+under what is already socketed, so only the capacity says so. The attributes are
+yours to give, gear and tree counted in.
+
+**Not checked:** the game also does not stack supports that give global benefits
+over several persistent skills (its Support Gem popup says so), but no column says
+which supports those are.
+
+## What it reads of the data
+
+`GemCoreData` is `{ gems, scaling, kalguuranSupportLimits }`, and gem-extractor's
+whole `GemData` fits: of a gem `type`, `skillTypes`, `supportRule`, `families`,
+`lineage`, `supportRequirement`, `origins` and `maxSupportSockets`, of its scaling
+`grantedSkills`. A test keeps the extractor's types fitting.
+
+## License
+
+MIT for the code. Game data is Grinding Gear Games' property; see the repository
+[NOTICE](../../NOTICE.md).

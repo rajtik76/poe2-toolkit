@@ -1,0 +1,56 @@
+{
+  "name": "@poe2-toolkit/gem-core",
+  "version": "0.1.0",
+  "description": "A Path of Exile 2 skill as a player has it: its gem, level, quality and support sockets with the supports in them, which support goes in which skill, and what a character's supports take of its capacity, by the game's data. Framework-agnostic.",
+  "keywords": [
+    "path-of-exile",
+    "poe2",
+    "skills",
+    "gems",
+    "supports"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rajtik76/poe2-toolkit.git",
+    "directory": "packages/poe2-gem-core"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\"",
+    "build": "npm run clean && tsc -p tsconfig.build.json",
+    "prepack": "npm run build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@poe2-toolkit/gem-extractor": "^2.13.0"
+  },
+  "devDependencies": {
+    "@poe2-toolkit/ggpk": "^2.1.0",
+    "@types/node": "^22.0.0",
+    "typescript": "^5.7.0",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

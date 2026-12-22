@@ -33,6 +33,7 @@ on:
           - tree-extractor
           - item-extractor
           - gem-extractor
+          - gem-core
           - rune-extractor
           - mod-extractor
           - item-core

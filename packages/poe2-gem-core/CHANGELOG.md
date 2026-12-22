@@ -1,0 +1,14 @@
+# Changelog
+
+All notable changes to `@poe2-toolkit/gem-core` are documented here.
+Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+versions follow [Semantic Versioning](https://semver.org/).
+
+## [0.1.0]
+
+### Added
+
+- The package (#72): a skill as a player has it. `newSkill`, `withSupportSockets`,
+  `socketSupport` and `unsocketSupport` for its sockets, `supportProblem` and
+  `characterSupportProblem` for which support goes where, `supportCapacity` for the
+  skills window's capacity line, `kalguuranLimit`.

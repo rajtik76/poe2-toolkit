@@ -77,7 +77,7 @@ Worth knowing before you put code somewhere:
   belongs behind `GgpkSource`.
 - Extractors take a `GgpkSource` and return typed data. They do no I/O of their
   own and never write to disk; their CLIs do that.
-- `tree-core` and `paperdoll-core` hold the game's rules, headless and with no
+- `tree-core`, `item-core`, `gem-core` and `paperdoll-core` hold the game's rules, headless and with no
   geometry.
 - `tree-scene` and `paperdoll-scene` place what the cores hold: a positioned scene
   out, no rendering concerns.
