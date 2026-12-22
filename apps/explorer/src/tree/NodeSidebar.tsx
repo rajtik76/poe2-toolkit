@@ -1,4 +1,5 @@
-import type { NodeKind, PlacedNode } from '@poe2-toolkit/tree-core';
+import type { NodeKind } from '@poe2-toolkit/tree-core';
+import type { PlacedNode } from '@poe2-toolkit/tree-scene';
 import { Chips } from '../ui/Chips';
 import { Filters, SearchField } from '../ui/Filters';
 import { Label } from '../ui/Label';

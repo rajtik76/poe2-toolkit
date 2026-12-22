@@ -1,5 +1,5 @@
 import type { ItemData } from '@poe2-toolkit/item-extractor';
-import type { DollLayout } from '@poe2-toolkit/paperdoll-core';
+import type { DollLayout } from '@poe2-toolkit/paperdoll-scene';
 import type { RuneData } from '@poe2-toolkit/rune-extractor';
 import { isRecord } from './fetchers';
 import type { Fetchers } from './fetchers';

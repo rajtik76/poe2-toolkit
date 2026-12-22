@@ -90,7 +90,7 @@ describe('codeSample', () => {
     expect(code).toContain("import { extractTree, GGPK_COLUMNS } from '@poe2-toolkit/tree-extractor';");
     expect(code).toContain('normalizeGggTree(raw, patch)');
     expect(code).toContain('raw.nodes[300]');
-    expect(code).toContain('shownNode(data, 300, allocation)');
+    expect(code).toContain('passiveNode(data, 300, allocation)');
     expect(code).toContain('{"classId":0,"allocated":[]}');
     expect(code).not.toContain('masteryEffects');
     expect(codeSample(300, '1.0.0.2', { classId: 0, allocated: [] }, true)).toContain(

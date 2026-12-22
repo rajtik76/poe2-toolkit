@@ -1,8 +1,9 @@
-import { spriteManifest } from '@poe2-toolkit/tree-core';
-import type { AtlasFrameMap, CatalogClass, TreeData } from '@poe2-toolkit/tree-core';
+import type { CatalogClass, TreeData } from '@poe2-toolkit/tree-core';
 import { normalizeGggTree } from '@poe2-toolkit/tree-core/ggg';
 import type { GggTreeJson } from '@poe2-toolkit/tree-core/ggg';
 import type { RenderResources } from '@poe2-toolkit/tree-react';
+import type { AtlasFrameMap } from '@poe2-toolkit/tree-scene';
+import { spriteManifest } from '@poe2-toolkit/tree-scene';
 import { isRecord } from './fetchers';
 import type { Fetchers } from './fetchers';
 

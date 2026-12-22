@@ -1,4 +1,4 @@
-import type { DollArt, DollLayout } from '@poe2-toolkit/paperdoll-core';
+import type { DollArt, DollLayout } from '@poe2-toolkit/paperdoll-scene';
 import { item, itemSheetFiles } from './itemFixture';
 import { rune, runeDescriptionsJson, runesJson } from './runeFixture';
 

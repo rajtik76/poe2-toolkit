@@ -221,7 +221,7 @@ describe('TreeScreen', () => {
     await flush();
     const hrefs = [...host.querySelectorAll('.how-it-works a')].map((link) => link.getAttribute('href'));
 
-    expect(hrefs).toContain('https://github.com/rajtik76/poe2-toolkit/tree/main/packages/poe2-tree-core#connections');
+    expect(hrefs).toContain('https://github.com/rajtik76/poe2-toolkit/tree/main/packages/poe2-tree-scene#connections');
     expect(hrefs).toContain(
       'https://github.com/rajtik76/poe2-toolkit/blob/main/packages/poe2-tree-extractor/DATA.md#the-graph-metadatapassiveskillgraphpsg',
     );
@@ -570,8 +570,8 @@ describe('ClassesScreen', () => {
     await flush();
     expect(host.querySelector('.how-it-works p')?.textContent).toContain('Three images');
     expect(links()).toEqual([
-      'https://github.com/rajtik76/poe2-toolkit/tree/main/packages/poe2-tree-core#hub-layers',
-      'https://github.com/rajtik76/poe2-toolkit/blob/main/packages/poe2-tree-core/src/geometry/centre.ts',
+      'https://github.com/rajtik76/poe2-toolkit/tree/main/packages/poe2-tree-scene#hub-layers',
+      'https://github.com/rajtik76/poe2-toolkit/blob/main/packages/poe2-tree-scene/src/geometry/centre.ts',
     ]);
     // Out of the site, into a new tab.
     expect(host.querySelector('.how-it-works a')?.getAttribute('target')).toBe('_blank');

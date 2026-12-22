@@ -1,8 +1,8 @@
 import { augmentSlots } from '@poe2-toolkit/item-core';
-import { buildScene } from '@poe2-toolkit/paperdoll-core';
-import type { PaperdollCoreData } from '@poe2-toolkit/paperdoll-core';
 import { PaperdollView } from '@poe2-toolkit/paperdoll-react';
 import type { PaperdollTarget } from '@poe2-toolkit/paperdoll-react';
+import { buildScene } from '@poe2-toolkit/paperdoll-scene';
+import type { PaperdollSceneData } from '@poe2-toolkit/paperdoll-scene';
 import { buildTooltip, itemInstanceInput } from '@poe2-toolkit/tooltip-core';
 import type { ItemInstanceData, Tooltip } from '@poe2-toolkit/tooltip-core';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -53,7 +53,7 @@ export function PaperdollScreen({ source, items, runes, tooltips, gems, onWantGe
   const { width, zoom } = useFitWidth(stage, source.layout.width / source.layout.height, WIDTH);
   const hiRes = width * window.devicePixelRatio > source.layout.width;
   const data = useMemo(
-    (): PaperdollCoreData & ItemInstanceData => ({
+    (): PaperdollSceneData & ItemInstanceData => ({
       layout: source.layout,
       items: items.items,
       augments: runes.runes,

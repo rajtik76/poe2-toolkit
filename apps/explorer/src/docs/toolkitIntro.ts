@@ -37,7 +37,7 @@ export function introReadmeUrl(): string {
 const STAGE_LINES: Record<(typeof STAGE_TABS)[number]['key'], string> = {
   extractor: 'tree-extractor pulls the passive tree and its sprite atlases out of the game files, through ggpk.',
   core: "normalizeGggTree turns that export into tree-core's typed model.",
-  scene: 'buildScene places and sizes every node, edge and background pattern. tree-react only draws this scene.',
+  scene: "tree-scene's buildScene places and sizes every node, edge and background pattern. tree-react only draws this scene.",
   code: 'The calls that produce each stage.',
   docs: 'How the toolkit gets the object, with the README section and the source file behind it.',
 };
@@ -101,7 +101,7 @@ export const TOOLTIPS_INTRO: Intro = {
 /** What each paper doll tab shows, one line per tab. */
 const PAPERDOLL_LINES: Record<PaperdollTabKey, string> = {
   extractor: "paperdoll.json: the slot as paperdoll-extractor places it on the panel, and the item and the augments in it from item- and rune-extractor.",
-  core: "buildScene's slot: the item's art and its sockets placed, with item-core's item; the socketed augment picked, its socket.",
+  core: "The slot of paperdoll-scene's buildScene: the item's art and its sockets placed, with item-core's item; the socketed augment picked, its socket.",
   react: 'PaperdollView: what it is handed and the CSS an app restyles it with. The drawing in the middle is it.',
   code: 'The calls from the game files to the drawn doll and a tooltip.',
   docs: 'How each package does its part, with the README sections and DATA.md behind it.',
@@ -109,9 +109,9 @@ const PAPERDOLL_LINES: Record<PaperdollTabKey, string> = {
 
 /** The paper doll sheet's tour: the panel, the scene, the view, with an example character's items in it. */
 export const PAPERDOLL_INTRO: Intro = {
-  text: "The equipment panel with an example character's items, runes in their sockets. Three packages draw it: the extractor reads the panel from the game files, the core places the items and their sockets, the React package draws it with the tooltips. Pick an item or a rune and its tabs follow it through them:",
+  text: "The equipment panel with an example character's items, runes in their sockets. Four packages draw it: the extractor reads the panel from the game files, the core says which items are worn, the scene places them and their sockets, the React package draws it with the tooltips. Pick an item or a rune and its tabs follow it through them:",
   tabs: PAPERDOLL_TABS.map((tab) => ({ ...tab, line: PAPERDOLL_LINES[tab.key] })),
-  link: { href: `${TOOLKIT_REPO}/tree/main/packages/poe2-paperdoll-core#the-scene`, label: "paperdoll-core's README" },
+  link: { href: `${TOOLKIT_REPO}/tree/main/packages/poe2-paperdoll-scene#the-scene`, label: "paperdoll-scene's README" },
 };
 
 /** What each augment tab shows, one line per tab. */

@@ -5,8 +5,9 @@ import type { ClassPick } from './pick';
 export function classCode(pick: ClassPick, classId: number, patch: string): string {
   const head = `import { createCdnSource, exportTables } from '@poe2-toolkit/ggpk';
 import { extractTree, GGPK_COLUMNS } from '@poe2-toolkit/tree-extractor';
-import { ascendancyDiscOwner, ascendancyOffset, buildScene, classCatalog, hubArt, hubBounds } from '@poe2-toolkit/tree-core';
+import { classCatalog, hubArt } from '@poe2-toolkit/tree-core';
 import { normalizeGggTree } from '@poe2-toolkit/tree-core/ggg';
+import { ascendancyDiscOwner, ascendancyOffset, buildScene, hubBounds } from '@poe2-toolkit/tree-scene';
 import { centreSprites } from '@poe2-toolkit/tree-react';
 
 ${sourceSetup(patch, 'GGPK_COLUMNS')}

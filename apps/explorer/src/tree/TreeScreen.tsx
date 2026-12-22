@@ -1,8 +1,9 @@
 import { useTooltipPin } from '@poe2-toolkit/tooltip-react';
-import { buildScene, hubArt, nodeBounds, shownNode } from '@poe2-toolkit/tree-core';
+import { hubArt, shownNode } from '@poe2-toolkit/tree-core';
 import type { BuildAllocation, NodeKind, WorldRect } from '@poe2-toolkit/tree-core';
 import { centreSprites, TreeView } from '@poe2-toolkit/tree-react';
 import type { HighlightStyle, RenderResources } from '@poe2-toolkit/tree-react';
+import { buildScene, nodeBounds } from '@poe2-toolkit/tree-scene';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { defaultClassId } from '../data/classes';
 import { atlasUrl, centreArtUrl } from '../data/treeBundle';

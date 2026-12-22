@@ -1,5 +1,5 @@
 import type { ItemData } from '@poe2-toolkit/item-extractor';
-import type { Equipment, PaperdollScene } from '@poe2-toolkit/paperdoll-core';
+import type { Equipment, PaperdollScene } from '@poe2-toolkit/paperdoll-scene';
 import type { RuneData } from '@poe2-toolkit/rune-extractor';
 import type { Tooltip } from '@poe2-toolkit/tooltip-core';
 import type { PaperdollSource } from '../data/paperdollBundle';

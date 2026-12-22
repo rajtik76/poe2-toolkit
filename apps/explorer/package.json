@@ -18,12 +18,13 @@
   "dependencies": {
     "@headlessui/react": "^2.2.10",
     "@poe2-toolkit/item-core": "*",
-    "@poe2-toolkit/paperdoll-core": "*",
     "@poe2-toolkit/paperdoll-react": "*",
+    "@poe2-toolkit/paperdoll-scene": "*",
     "@poe2-toolkit/tooltip-core": "*",
     "@poe2-toolkit/tooltip-react": "*",
     "@poe2-toolkit/tree-core": "*",
     "@poe2-toolkit/tree-react": "*",
+    "@poe2-toolkit/tree-scene": "*",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },

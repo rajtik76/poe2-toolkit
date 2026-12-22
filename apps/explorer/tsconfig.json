@@ -17,11 +17,13 @@
     "baseUrl": ".",
     "paths": {
       "@poe2-toolkit/tree-core/ggg": ["../../packages/poe2-tree-core/src/ggg/normalize.ts"],
+      "@poe2-toolkit/tree-scene": ["../../packages/poe2-tree-scene/src/index.ts"],
       "@poe2-toolkit/tree-core": ["../../packages/poe2-tree-core/src/index.ts"],
       "@poe2-toolkit/tree-react": ["../../packages/poe2-tree-react/src/index.ts"],
       "@poe2-toolkit/tooltip-core": ["../../packages/poe2-tooltip-core/src/index.ts"],
       "@poe2-toolkit/tooltip-react": ["../../packages/poe2-tooltip-react/src/index.ts"],
       "@poe2-toolkit/item-core": ["../../packages/poe2-item-core/src/index.ts"],
+      "@poe2-toolkit/paperdoll-scene": ["../../packages/poe2-paperdoll-scene/src/index.ts"],
       "@poe2-toolkit/paperdoll-core": ["../../packages/poe2-paperdoll-core/src/index.ts"],
       "@poe2-toolkit/paperdoll-react": ["../../packages/poe2-paperdoll-react/src/index.ts"],
       "@poe2-toolkit/gem-extractor/support-requirement": ["../../packages/poe2-gem-extractor/src/supportRequirement.ts"],

@@ -1,5 +1,5 @@
-import { buildScene } from '@poe2-toolkit/tree-core';
-import type { PlacedNode, Scene } from '@poe2-toolkit/tree-core';
+import { buildScene } from '@poe2-toolkit/tree-scene';
+import type { PlacedNode, Scene } from '@poe2-toolkit/tree-scene';
 import { describe, expect, it } from 'vitest';
 import { masteryKey, withLitMasteries } from '../src/tree/litMasteries';
 

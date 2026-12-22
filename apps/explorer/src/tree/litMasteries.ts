@@ -1,4 +1,4 @@
-import type { PlacedNode, Scene } from '@poe2-toolkit/tree-core';
+import type { PlacedNode, Scene } from '@poe2-toolkit/tree-scene';
 
 /**
  * The masteries among the marked nodes, as a stable key: the same masteries give the same string, so the scene is

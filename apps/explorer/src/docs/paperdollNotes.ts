@@ -1,4 +1,4 @@
-/** The paper doll sheet's "How it works" notes: the panel, the scene, the view, and the items and tooltips in it. */
+/** The paper doll sheet's "How it works" notes: the panel, the items worn, the scene, the view, and the items and tooltips in it. */
 
 import type { HowItWorks } from './howItWorks';
 import { ITEM_CORE_HOW_IT_WORKS } from './itemNotes';
@@ -12,11 +12,18 @@ export const PAPERDOLL_EXTRACTOR_HOW_IT_WORKS: HowItWorks = {
 };
 
 export const PAPERDOLL_CORE_HOW_IT_WORKS: HowItWorks = {
-  text: "buildScene puts item-core's items in the panel: each item's art at its base's size in cells, centred in its slot, its sockets over it, two to a row, the third under the second (the ring, and the augment's socket art: rune-extractor's socketArtShown), its jewel sockets placed as the sockets are, row by row (Tabula Rasa's six in a block of two by three: the jewel socket's ring and the jewel's fill over it), the weapon set shown in the big slots and the other sets' items in the small ones, and the charm slots the belt opens (its Has (1-3) Charm Slots as rolled). Its options say what only some characters have: a third weapon set, a third ring, the passives that let an off hand beside a two-handed weapon. A two-handed weapon blocks its off hand and shows its ghost there, a bow aside (a quiver goes there); the items given for slots it does not draw are listed (unshown). tooltip-core's instanceData picks the records some equipment needs, for a page that gets only those. slotTakes says whether a slot takes an item by its base's inventoryType, a one-hand weapon in the off hand too.",
+  text: "wornEquipment says which items a character wears, by the game's rules, and why another is not: slotTakes whether a slot takes an item by its base's inventoryType, a one-hand weapon in the off hand too; charmSlots how many charm slots the belt opens (its Has (1-3) Charm Slots as rolled). Its options say what only some characters have: a third weapon set, a third ring, the passives that let an off hand beside a two-handed weapon. A two-handed weapon blocks its off hand, a bow aside (a quiver goes there); the items given for slots the character does not have are listed (unshown).",
   pkg: 'poe2-paperdoll-core',
+  readme: 'the-items-worn',
+  source: 'worn.ts',
+  also: [{ label: 'Which slot takes which item', path: 'packages/poe2-paperdoll-core/README.md#which-slot-takes-which-item' }],
+};
+
+export const PAPERDOLL_SCENE_HOW_IT_WORKS: HowItWorks = {
+  text: "buildScene puts the items worn in the panel: each item's art at its base's size in cells, centred in its slot, its sockets over it, two to a row, the third under the second (the ring, and the augment's socket art: rune-extractor's socketArtShown), its jewel sockets placed as the sockets are, row by row (Tabula Rasa's six in a block of two by three: the jewel socket's ring and the jewel's fill over it), the weapon set shown in the big slots and the other sets' items in the small ones. A two-handed weapon shows its ghost in the off hand it leaves nothing to, and a charm slot the belt does not open its locked art. tooltip-core's instanceData picks the records some equipment needs, for a page that gets only those.",
+  pkg: 'poe2-paperdoll-scene',
   readme: 'the-scene',
   source: 'scene.ts',
-  also: [{ label: 'Which slot takes which item', path: 'packages/poe2-paperdoll-core/README.md#which-slot-takes-which-item' }],
 };
 
 export const PAPERDOLL_REACT_HOW_IT_WORKS: HowItWorks = {
@@ -27,4 +34,4 @@ export const PAPERDOLL_REACT_HOW_IT_WORKS: HowItWorks = {
   also: [{ label: "An item as item-core holds it (tooltip-core)", path: 'packages/poe2-tooltip-core/README.md#an-item-as-item-core-holds-it' }],
 };
 
-export const PAPERDOLL_HOW_IT_WORKS = [PAPERDOLL_EXTRACTOR_HOW_IT_WORKS, PAPERDOLL_CORE_HOW_IT_WORKS, PAPERDOLL_REACT_HOW_IT_WORKS, ITEM_CORE_HOW_IT_WORKS] as const;
+export const PAPERDOLL_HOW_IT_WORKS = [PAPERDOLL_EXTRACTOR_HOW_IT_WORKS, PAPERDOLL_CORE_HOW_IT_WORKS, PAPERDOLL_SCENE_HOW_IT_WORKS, PAPERDOLL_REACT_HOW_IT_WORKS, ITEM_CORE_HOW_IT_WORKS] as const;

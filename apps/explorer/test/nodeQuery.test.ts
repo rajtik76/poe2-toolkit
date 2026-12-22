@@ -1,6 +1,6 @@
-import { buildScene } from '@poe2-toolkit/tree-core';
 import type { BuildAllocation } from '@poe2-toolkit/tree-core';
 import { normalizeGggTree } from '@poe2-toolkit/tree-core/ggg';
+import { buildScene } from '@poe2-toolkit/tree-scene';
 import { describe, expect, it } from 'vitest';
 import { findNodes, listNodes, nodeKinds } from '../src/tree/nodeQuery';
 import { rawTree } from './fixture';

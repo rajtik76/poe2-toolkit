@@ -1,8 +1,9 @@
 import { buildTooltip } from '@poe2-toolkit/tooltip-core';
 import { TooltipView } from '@poe2-toolkit/tooltip-react';
 import { classifyNode } from '@poe2-toolkit/tree-core';
-import type { BuildAllocation, PlacedConnection, PlacedEffect, PlacedNode, TreeNode } from '@poe2-toolkit/tree-core';
+import type { BuildAllocation, TreeNode } from '@poe2-toolkit/tree-core';
 import type { GggTreeJson } from '@poe2-toolkit/tree-core/ggg';
+import type { PlacedConnection, PlacedEffect, PlacedNode } from '@poe2-toolkit/tree-scene';
 import type { ReactNode } from 'react';
 import { CONNECTIONS_HOW_IT_WORKS, nodeHowItWorks } from '../docs/howItWorks';
 import { TREE_INTRO } from '../docs/toolkitIntro';

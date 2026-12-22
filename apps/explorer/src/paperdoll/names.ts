@@ -1,5 +1,5 @@
 import type { ItemInstance } from '@poe2-toolkit/item-core';
-import type { SceneSlot } from '@poe2-toolkit/paperdoll-core';
+import type { SceneSlot } from '@poe2-toolkit/paperdoll-scene';
 
 /** An item as the sheet names it: its unique's name, else its base's. */
 export function itemName(item: ItemInstance): string {

@@ -1,6 +1,7 @@
-import { buildScene, hubArt, hubBounds } from '@poe2-toolkit/tree-core';
+import { hubArt } from '@poe2-toolkit/tree-core';
 import type { BuildAllocation } from '@poe2-toolkit/tree-core';
 import { centreSprites, TreeView } from '@poe2-toolkit/tree-react';
+import { buildScene, hubBounds } from '@poe2-toolkit/tree-scene';
 import { useMemo, useState } from 'react';
 import { defaultClassId, findClass, hasAscendancy } from '../data/classes';
 import { centreArtUrl } from '../data/treeBundle';

@@ -1,4 +1,4 @@
-import type { OffHandRule, PaperdollScene } from '@poe2-toolkit/paperdoll-core';
+import type { OffHandRule, PaperdollScene } from '@poe2-toolkit/paperdoll-scene';
 import { Chips } from '../ui/Chips';
 import { Field } from '../ui/Field';
 import { Filters } from '../ui/Filters';

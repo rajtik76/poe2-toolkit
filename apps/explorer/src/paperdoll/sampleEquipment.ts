@@ -1,7 +1,7 @@
 import { affixLimits, newItem, newUnique, withAugments, withJewels } from '@poe2-toolkit/item-core';
 import type { ItemInstance, ItemMod, UniqueDefinition } from '@poe2-toolkit/item-core';
 import { rollMods } from '@poe2-toolkit/mod-extractor/rolls';
-import type { Equipment } from '@poe2-toolkit/paperdoll-core';
+import type { Equipment } from '@poe2-toolkit/paperdoll-scene';
 import type { RuneData } from '@poe2-toolkit/rune-extractor';
 import type { ItemSource } from '../data/itemBundle';
 import { SAMPLE_UNIQUES } from '../data/sampleUniques';

@@ -1,6 +1,6 @@
-import type { PlacedEffect, PlacedNode } from '@poe2-toolkit/tree-core';
 import { effectKeyFor, frameKeyFor, iconKeyFor } from '@poe2-toolkit/tree-react';
 import type { RenderResources } from '@poe2-toolkit/tree-react';
+import type { PlacedEffect, PlacedNode } from '@poe2-toolkit/tree-scene';
 import type { StripImage } from '../inspector/ImageStrip';
 
 /**

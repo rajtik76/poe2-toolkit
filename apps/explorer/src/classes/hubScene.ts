@@ -1,5 +1,5 @@
-import { ascendancyDiscOwner } from '@poe2-toolkit/tree-core';
-import type { Scene } from '@poe2-toolkit/tree-core';
+import { ascendancyDiscOwner } from '@poe2-toolkit/tree-scene';
+import type { Scene } from '@poe2-toolkit/tree-scene';
 
 /**
  * The scene as the classes sheet draws it: the hub alone, and the active ascendancy's disc when one is picked, since

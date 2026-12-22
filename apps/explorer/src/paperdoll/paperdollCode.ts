@@ -1,4 +1,4 @@
-import type { Equipment } from '@poe2-toolkit/paperdoll-core';
+import type { Equipment } from '@poe2-toolkit/paperdoll-scene';
 import { sourceSetup } from '../inspector/sourceSetup';
 import type { PaperdollPick } from './urlState';
 
@@ -50,10 +50,11 @@ import { iconFile } from '@poe2-toolkit/ggpk/icon-file';
 import { augmentSlots } from '@poe2-toolkit/item-core';
 import { extractItems, GGPK_COLUMNS as ITEM_COLUMNS } from '@poe2-toolkit/item-extractor';
 import { extractMods, GGPK_COLUMNS as MOD_COLUMNS } from '@poe2-toolkit/mod-extractor';
-import { buildScene } from '@poe2-toolkit/paperdoll-core';
+import { wornEquipment } from '@poe2-toolkit/paperdoll-core';
 import type { Equipment } from '@poe2-toolkit/paperdoll-core';
 import { extractPaperdoll, GGPK_COLUMNS as PAPERDOLL_COLUMNS } from '@poe2-toolkit/paperdoll-extractor';
 import { PaperdollView } from '@poe2-toolkit/paperdoll-react';
+import { buildScene } from '@poe2-toolkit/paperdoll-scene';
 import { extractRunes, GGPK_COLUMNS as RUNE_COLUMNS } from '@poe2-toolkit/rune-extractor';
 import { buildTooltip, itemInstanceInput } from '@poe2-toolkit/tooltip-core';
 import { extractTooltips, GGPK_COLUMNS as TOOLTIP_COLUMNS } from '@poe2-toolkit/tooltip-extractor';
@@ -75,7 +76,10 @@ const equipment: Equipment = {
 ${items}
 };
 
-// Core: the panel with the items in it, weapon set ${pick.set} shown
+// Core: every slot of the character, what is worn in it, and why an item is not
+const worn = wornEquipment(data, equipment${sceneOptions(pick)});
+
+// Scene: the panel with the items in it, weapon set ${pick.set} shown
 const scene = buildScene(data, equipment, ${pick.set}${sceneOptions(pick)});
 ${tooltipCode(pick, augment)}
 

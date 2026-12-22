@@ -10,8 +10,9 @@ export function codeSample(skill: number, patch: string, allocation: BuildAlloca
 
   return `import { createCdnSource, exportTables } from '@poe2-toolkit/ggpk';
 import { extractTree, GGPK_COLUMNS } from '@poe2-toolkit/tree-extractor';
-import { buildScene, shownNode } from '@poe2-toolkit/tree-core';
+import { passiveNode } from '@poe2-toolkit/tree-core';
 import { normalizeGggTree } from '@poe2-toolkit/tree-core/ggg';
+import { buildScene } from '@poe2-toolkit/tree-scene';
 
 ${sourceSetup(patch, 'GGPK_COLUMNS')}
 
@@ -32,6 +33,6 @@ const placed = scene.nodes.find((n) => n.skill === ${skill}); // PlacedNode${eff
 const bowing = raw.edges?.filter((e) => e.from === ${skill} || e.to === ${skill});
 const connections = scene.connections.filter((c) => c.from === ${skill} || c.to === ${skill}); // PlacedConnection[]
 
-// What the build shows on that node (class overrides, attribute picks)
-const shown = shownNode(data, ${skill}, allocation);`;
+// The node as the build has it: what it shows (class overrides, attribute picks), its kind, allocated and visible or not
+const passive = passiveNode(data, ${skill}, allocation); // PassiveNode`;
 }

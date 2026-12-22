@@ -1,4 +1,4 @@
-import type { PlacedEffect, PlacedNode } from '@poe2-toolkit/tree-core';
+import type { PlacedEffect, PlacedNode } from '@poe2-toolkit/tree-scene';
 import { describe, expect, it } from 'vitest';
 import { nodeSprites } from '../src/tree/nodeSprites';
 

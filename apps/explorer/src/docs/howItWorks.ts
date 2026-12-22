@@ -20,6 +20,7 @@ export interface HowItWorks {
 }
 
 const TREE_CORE = 'poe2-tree-core';
+const TREE_SCENE = 'poe2-tree-scene';
 
 export function readmeUrl(note: HowItWorks): string {
   return `${TOOLKIT_REPO}/tree/main/packages/${note.pkg ?? TREE_CORE}#${note.readme}`;
@@ -38,50 +39,55 @@ const NODE_KINDS: Record<NodeKind, HowItWorks> = {
   normal: {
     text: 'A plain passive. Its position is baked into the data; buildScene reads it and sizes the node from its kind.',
     readme: 'node-kinds',
-    source: 'scene/nodeSize.ts',
+    source: 'passives/nodeKind.ts',
   },
   notable: {
     text: 'A notable passive: a larger frame, and often a background pattern in scene.masteryEffects that lights up once a node next to it is allocated.',
     readme: 'node-kinds',
-    source: 'scene/nodeSize.ts',
+    source: 'passives/nodeKind.ts',
   },
   keystone: {
     text: 'A keystone: the largest frame. Nothing else sets it apart in the geometry.',
     readme: 'node-kinds',
-    source: 'scene/nodeSize.ts',
+    source: 'passives/nodeKind.ts',
   },
   mastery: {
     text: 'Not drawn as a node: only its background pattern, lit once any node linked to it is allocated. Its edges are dropped.',
-    readme: 'node-kinds',
+    pkg: TREE_SCENE,
+    readme: 'what-gets-filtered-out',
     source: 'scene/buildScene.ts',
   },
   jewel: {
     text: 'A jewel socket. A socketed jewel comes with the build (allocation.jewels) and is display only: PoE2 jewels grant global stats.',
     readme: 'node-kinds',
-    source: 'scene/nodeSize.ts',
+    source: 'passives/nodeKind.ts',
   },
   attribute: {
     text: "A generic +attribute node. What it shows depends on the build's pick (allocation.attributeChoices); shownNode resolves it.",
     readme: 'node-kinds',
-    source: 'scene/shownNode.ts',
+    source: 'passives/shownNode.ts',
   },
   classStart: {
     text: "A class's launch point on the hub rim. buildScene filters it out; its direction from the centre is the class's anchor.",
+    pkg: TREE_SCENE,
     readme: 'class-anchors',
     source: 'geometry/centre.ts',
   },
   ascendancyStart: {
     text: 'The root of an ascendancy disc. The disc sits far out in the data and is moved into the hub to be drawn.',
+    pkg: TREE_SCENE,
     readme: 'ascendancy-discs',
     source: 'geometry/ascendancyDisc.ts',
   },
   ascendancyNormal: {
     text: 'A node of an ascendancy disc, drawn only while its ascendancy is active, moved into the hub with the whole disc.',
+    pkg: TREE_SCENE,
     readme: 'ascendancy-discs',
     source: 'geometry/ascendancyDisc.ts',
   },
   ascendancyNotable: {
     text: 'A notable of an ascendancy disc, drawn only while its ascendancy is active, moved into the hub with the whole disc.',
+    pkg: TREE_SCENE,
     readme: 'ascendancy-discs',
     source: 'geometry/ascendancyDisc.ts',
   },
@@ -94,6 +100,7 @@ export function nodeHowItWorks(kind: NodeKind): HowItWorks {
 /** The node's edges, which every node has. */
 export const CONNECTIONS_HOW_IT_WORKS: HowItWorks = {
   text: "Its edges: straight, or an arc where the export's edges table gives the point it bows around and its orbit. buildScene places each edge once, active when both ends are allocated; tree-react draws it as a twin rail.",
+  pkg: TREE_SCENE,
   readme: 'connections',
   source: 'scene/connections.ts',
   also: [
@@ -106,18 +113,21 @@ export const CONNECTIONS_HOW_IT_WORKS: HowItWorks = {
 
 export const HUB_HOW_IT_WORKS: HowItWorks = {
   text: "Three images stacked at the centre: the class portrait, the active class's gold ring and the ornate frame on top. Their radii are the sprites' half extent; the frame as it shows is centre.rim. hubArt names the images a build shows.",
+  pkg: TREE_SCENE,
   readme: 'hub-layers',
   source: 'geometry/centre.ts',
 };
 
 export const CLASS_HOW_IT_WORKS: HowItWorks = {
   text: "A class sits on the hub rim in the direction of its start node (startAngle). The gold ring turns onto it by ringRotation = π/2 + startAngle; its socket in the frame lies the same way.",
+  pkg: TREE_SCENE,
   readme: 'class-anchors',
   source: 'geometry/centre.ts',
 };
 
 export const ASCENDANCY_HOW_IT_WORKS: HowItWorks = {
   text: 'The disc sits thousands of units out in the data. ascendancyOffset moves it into the hub, and ascendancyDiscOwner says whose disc it is: a replacing ascendancy plays on the one it replaces.',
+  pkg: TREE_SCENE,
   readme: 'ascendancy-discs',
   source: 'geometry/ascendancyDisc.ts',
 };

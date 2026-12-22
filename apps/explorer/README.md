@@ -112,7 +112,7 @@ the augments; the search sheet all of them.
    - Middle, the hub alone as a still picture: the class portrait in its frame,
      the gold ring turned onto the picked class, and the picked ascendancy's
      disc moved into the hub, its nodes as plain placeholders. Vector render
-     shows the frame the core describes (`centre.rim`).
+     shows the frame the scene describes (`centre.rim`).
    - Right, the hub (`classes.json`, `CentreArt`, `scene.centre`), a class
      (`ExportClass`, `ClassDef`, its `ClassAnchor`) or an ascendancy (its
      export, `AscendancyDef`, where its disc lands), each with the images
@@ -274,7 +274,7 @@ the augments; the search sheet all of them.
      Item tab shows its definition, its Code tab the definition and the calls.
 6. **Paper doll.** The equipment panel with an example character's items, as
    the game draws it: `paperdoll-extractor`'s panel, `item-core`'s items placed
-   by `paperdoll-core`'s `buildScene`, drawn by `paperdoll-react`'s
+   by `paperdoll-scene`'s `buildScene`, drawn by `paperdoll-react`'s
    `PaperdollView`.
    - Left, what the character has of what only some have (a third weapon
      set, a third ring) and the passives that let an off hand beside a

@@ -3,7 +3,7 @@
  * or the socket picked, the weapon set shown, and what the example character has of what only some have.
  */
 
-import type { OffHandRule } from '@poe2-toolkit/paperdoll-core';
+import type { OffHandRule } from '@poe2-toolkit/paperdoll-scene';
 
 export interface PaperdollPick {
   /** The slot picked, `Helm1`; null for none. */

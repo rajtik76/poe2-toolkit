@@ -1,5 +1,6 @@
-import { ascendancyDiscOwner, ascendancyOffset, hubArt } from '@poe2-toolkit/tree-core';
-import type { Scene } from '@poe2-toolkit/tree-core';
+import { hubArt } from '@poe2-toolkit/tree-core';
+import { ascendancyDiscOwner, ascendancyOffset } from '@poe2-toolkit/tree-scene';
+import type { Scene } from '@poe2-toolkit/tree-scene';
 import type { TreeSource } from '../data/treeBundle';
 import { ASCENDANCY_HOW_IT_WORKS, CLASS_HOW_IT_WORKS, HUB_HOW_IT_WORKS } from '../docs/howItWorks';
 import { CaptionedJson } from '../inspector/CaptionedJson';

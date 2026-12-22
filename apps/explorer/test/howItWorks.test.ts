@@ -21,7 +21,6 @@ import { MOD_HOW_IT_WORKS } from '../src/docs/modNotes';
 import { AUGMENTS_INTRO, GEMS_INTRO, INTRO_README, introReadmeUrl, ITEMS_INTRO, MODS_INTRO } from '../src/docs/toolkitIntro';
 
 const REPO = fileURLToPath(new URL('../../../', import.meta.url));
-const TREE_CORE = `${REPO}packages/poe2-tree-core/`;
 
 /** GitHub's anchor for a heading: lower case, punctuation dropped, spaces to hyphens. */
 function anchorOf(heading: string): string {
@@ -35,8 +34,6 @@ function anchorsIn(file: string): string[] {
     .filter((line) => line.startsWith('#'))
     .map((line) => anchorOf(line.replace(/^#+\s*/, '')));
 }
-
-const README_ANCHORS = anchorsIn('packages/poe2-tree-core/README.md');
 
 const KINDS: NodeKind[] = [
   'normal',
@@ -58,10 +55,12 @@ describe('nodeHowItWorks', () => {
       const note = nodeHowItWorks(kind);
 
       expect(note.text.length).toBeGreaterThan(0);
-      expect(README_ANCHORS).toContain(note.readme);
-      expect(readmeUrl(note)).toBe(`https://github.com/rajtik76/poe2-toolkit/tree/main/packages/poe2-tree-core#${note.readme}`);
-      expect(sourceUrl(note)).toBe(`https://github.com/rajtik76/poe2-toolkit/blob/main/packages/poe2-tree-core/src/${note.source}`);
-      expect(existsSync(`${TREE_CORE}src/${note.source}`)).toBe(true);
+      const pkg = note.pkg ?? 'poe2-tree-core';
+
+      expect(anchorsIn(`packages/${pkg}/README.md`)).toContain(note.readme);
+      expect(readmeUrl(note)).toBe(`https://github.com/rajtik76/poe2-toolkit/tree/main/packages/${pkg}#${note.readme}`);
+      expect(sourceUrl(note)).toBe(`https://github.com/rajtik76/poe2-toolkit/blob/main/packages/${pkg}/src/${note.source}`);
+      expect(existsSync(`${REPO}packages/${pkg}/src/${note.source}`)).toBe(true);
     }
   });
 });
@@ -71,8 +70,8 @@ describe('the notes of the classes sheet', () => {
     const notes: HowItWorks[] = [HUB_HOW_IT_WORKS, CLASS_HOW_IT_WORKS, ASCENDANCY_HOW_IT_WORKS, CONNECTIONS_HOW_IT_WORKS];
 
     for (const note of notes) {
-      expect(README_ANCHORS).toContain(note.readme);
-      expect(existsSync(`${TREE_CORE}src/${note.source}`)).toBe(true);
+      expect(anchorsIn(`packages/${note.pkg}/README.md`)).toContain(note.readme);
+      expect(existsSync(`${REPO}packages/${note.pkg}/src/${note.source}`)).toBe(true);
     }
   });
 });

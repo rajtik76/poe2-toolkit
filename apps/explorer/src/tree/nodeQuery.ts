@@ -1,5 +1,6 @@
 import { searchNodes } from '@poe2-toolkit/tree-core';
-import type { BuildAllocation, NodeKind, PlacedNode, TreeData } from '@poe2-toolkit/tree-core';
+import type { BuildAllocation, NodeKind, TreeData } from '@poe2-toolkit/tree-core';
+import type { PlacedNode } from '@poe2-toolkit/tree-scene';
 
 /** The search box: a case-insensitive substring of the shown name or a stat line, or the exact skill id. */
 export function findNodes(data: TreeData, allocation: BuildAllocation, query: string): Set<number> {
