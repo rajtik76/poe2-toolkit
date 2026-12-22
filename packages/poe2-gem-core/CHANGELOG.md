@@ -13,4 +13,5 @@ versions follow [Semantic Versioning](https://semver.org/).
   `characterSupportProblem` for which support goes where, `supportCapacity` for the
   skills window's capacity line, `kalguuranLimit`, `moveSupport` and `moveProblem` for
   a support moved between sockets, `moveSkill` and `skillMoveProblem` for a skill
-  between slots. A meta gem's sockets take skills by its own rule.
+  between slots. A meta gem's sockets take skills by its own rule; `panelSkills`
+  lists them for a support's tooltip.

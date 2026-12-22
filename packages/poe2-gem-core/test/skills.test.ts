@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { characterSupportProblem, kalguuranLimit, moveProblem, moveSkill, moveSupport, newSkill, skillMoveProblem, socketSupport, supportCapacity, supportProblem, unsocketSupport, withSupportSockets } from '../src/index';
+import { characterSupportProblem, kalguuranLimit, moveProblem, moveSkill, moveSupport, newSkill, panelSkills, skillMoveProblem, socketSupport, supportCapacity, supportProblem, unsocketSupport, withSupportSockets } from '../src/index';
 import type { CoreGem, GemCoreData, SkillInstance } from '../src/index';
 
 const skill = (types: string[], more: Partial<CoreGem> = {}): CoreGem => ({
@@ -36,6 +36,10 @@ const DATA: GemCoreData = {
     Cast: skill(['Buff'], { type: 'meta' }),
     // A meta gem by its class that grants no support takes none.
     Banner: skill(['Buff', 'Spell'], { type: 'meta' }),
+    // Granted by a passive, no gem.
+    Granted: skill(['Spell'], { origins: ['passive', 'itemBase'] }),
+    // One no player gets any more.
+    Retired: skill(['Spell'], { origins: [] }),
     Aura: support(['Buff'], ['Aura']),
     // A mark that supports nothing of a trigger itself; the skill it grants does.
     Mark: skill(['Mark']),
@@ -123,6 +127,23 @@ describe('a meta gem', () => {
     expect(supportProblem(DATA, having('Cast'), 5, 'Nova')).toBe('no-socket');
     // By a further skill it grants, as a support would.
     expect(supportProblem(DATA, having('Cast'), 0, 'Mark')).toBeNull();
+  });
+
+  it('judges a skill by itself, whatever supports are beside it, and takes none that is no gem', () => {
+    // Burst, a skill Mark's own, is granted here by a support.
+    const data = { ...DATA, scaling: { ...DATA.scaling, Aura: DATA.scaling.Mark } };
+
+    expect(supportProblem(data, having('Cast', 'Aura'), 1, 'Slam')).toBe('unsupported');
+    expect(['Granted', 'Retired'].map((key) => supportProblem(DATA, having('Cast'), 0, key))).toEqual(['unsupported', null]);
+  });
+
+  it('lists the skill and the skills in it for a support\'s tooltip', () => {
+    const gems = Object.fromEntries(Object.entries(DATA.gems).map(([key, gem]) => [key, { ...gem, name: `The ${key}`, icon: null }]));
+    const list = (skill: SkillInstance) => panelSkills({ gems, scaling: DATA.scaling }, skill).map(({ name, supports }) => [name, supports!.length]);
+
+    expect(list(having('Cast', 'Nova', 'Hasty', 'Gone'))).toEqual([['The Cast', 1], ['The Nova', 2]]);
+    expect(list(having('Nova', 'Hasty'))).toEqual([['The Nova', 1]]);
+    expect(list(having('Gone'))).toEqual([]);
   });
 
   it('takes the supports of itself and of the skills in it, with the types it gives them', () => {

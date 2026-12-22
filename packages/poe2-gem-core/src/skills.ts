@@ -36,21 +36,46 @@ function rivals(data: Pick<GemCoreData, 'gems'>, key: string, other: string): bo
 }
 
 /** The rules of the supports a meta gem grants to the skills in its sockets: which it takes, and the types they get in it. None for another gem. */
-function metaRules(data: GemCoreData, key: string): SupportRule[] {
+function metaRules(data: Pick<GemCoreData, 'gems' | 'scaling'>, key: string): SupportRule[] {
   return gemOf(data, key)?.type === 'meta' ? (own(data.scaling, key)?.grantedSkills ?? []).flatMap((granted) => granted.supportRule ?? []) : [];
 }
 
-/** A skill as gem-extractor's `supportPanel` reads it, beside the other gems of its sockets. */
-function read(data: GemCoreData, skill: string, beside: readonly string[]): PanelSkill {
-  // The name and icon are only for a list of skills.
-  const gems = Object.fromEntries([skill, ...beside].flatMap((key) => {
+/** What {@link panelSkills} reads: a whole `GemData` fits. */
+export interface PanelSkillsSource extends Pick<GemCoreData, 'scaling'> {
+  gems: Readonly<Record<string, CoreGem & { name: string; icon: string | null }>>;
+}
+
+/**
+ * The skill, then the skills socketed in it where it is a meta gem, as gem-extractor's `supportPanel` reads them for a
+ * support's "Supportable Skills": each with the supports beside it, one in a meta gem with the types that gives it too.
+ * A key the data lacks is left out.
+ */
+export function panelSkills(data: PanelSkillsSource, skill: { gem: string; supports: readonly (string | null)[] }): PanelSkill[] {
+  const keys = skill.supports.filter((key) => key !== null);
+  const meta = metaRules(data, skill.gem);
+  const socketed = meta.length === 0 ? [] : keys.filter((key) => gemOf(data, key)?.type === 'active');
+  const beside = keys.filter((key) => !socketed.includes(key));
+  const inside = socketed.map((key) => {
+    // In the data: it was picked by its type.
+    const inner = panelSkill(data, key, beside)!;
+
+    return { ...inner, supports: [...meta, ...inner.supports!] };
+  });
+
+  const own = panelSkill(data, skill.gem, beside);
+
+  return own === null ? inside : [own, ...inside];
+}
+
+/** The data with the gems of these keys alone, named by their keys: a name and an icon are only for a list of skills. */
+function named(data: GemCoreData, keys: readonly string[]): PanelSkillsSource {
+  const gems = Object.fromEntries(keys.flatMap((key) => {
     const gem = gemOf(data, key);
 
     return gem === undefined ? [] : [[key, { ...gem, name: key, icon: null }]];
   }));
 
-  // The skill is in the data: supportProblem found it, or it was picked by its type.
-  return panelSkill({ gems, scaling: data.scaling }, skill, beside)!;
+  return { gems, scaling: data.scaling };
 }
 
 /**
@@ -59,20 +84,27 @@ function read(data: GemCoreData, skill: string, beside: readonly string[]): Pane
  */
 function supports(data: GemCoreData, skill: SkillInstance, index: number, rule: SupportRule): boolean {
   const beside = others(skill, index);
-  const meta = metaRules(data, skill.gem);
-  const socketed = meta.length === 0 ? [] : beside.filter((key) => gemOf(data, key)?.type === 'active');
-  const only = beside.filter((key) => !socketed.includes(key));
   // A skill in a meta gem is a gem, whatever gives the meta gem.
-  const inside = socketed.map((key) => read(data, key, only)).map((inner) => ({ ...inner, supports: [...meta, ...inner.supports!] }));
+  const [own, ...inside] = panelSkills(named(data, [skill.gem, ...beside]), { gem: skill.gem, supports: beside });
 
-  return supportPanel(rule, [read(data, skill.gem, only)], { fromItem: skill.source === 'item' }).supportable.length > 0 || supportPanel(rule, inside).supportable.length > 0;
+  return supportPanel(rule, [own!], { fromItem: skill.source === 'item' }).supportable.length > 0 || supportPanel(rule, inside).supportable.length > 0;
 }
 
-/** Whether the skill is a meta gem that takes the other in its sockets. One meta gem never goes in another. */
-function takesSkill(data: GemCoreData, skill: SkillInstance, index: number, key: string): boolean {
-  const beside = others(skill, index).filter((other) => gemOf(data, other)?.type === 'support');
+/** The ways to get a skill that is no gem to socket: something grants it. */
+const GRANTED: readonly string[] = ['itemBase', 'itemMod', 'passive', 'weapon'];
 
-  return gemOf(data, key)!.type === 'active' && metaRules(data, skill.gem).some((rule) => supportPanel(rule, [read(data, key, beside)]).supportable.length > 0);
+/**
+ * Whether the skill is a meta gem that takes the other in its sockets, by the other's own types and further skills: the
+ * supports beside it change nothing of it. One meta gem never goes in another, nor a skill that is never a gem.
+ */
+function takesSkill(data: GemCoreData, meta: string, key: string): boolean {
+  const { type, origins } = gemOf(data, key)!;
+
+  if (type !== 'active' || (origins.length > 0 && origins.every((origin) => GRANTED.includes(origin)))) {
+    return false;
+  }
+
+  return metaRules(data, meta).some((rule) => supportPanel(rule, panelSkills(named(data, [key]), { gem: key, supports: [] })).supportable.length > 0);
 }
 
 /**
@@ -104,7 +136,7 @@ export function supportProblem(data: GemCoreData, skill: SkillInstance, index: n
   }
 
   if (gem.supportRule === null) {
-    return takesSkill(data, skill, index, support) ? null : 'unsupported';
+    return takesSkill(data, skill.gem, support) ? null : 'unsupported';
   }
 
   if (!supports(data, skill, index, gem.supportRule)) {

@@ -69,6 +69,9 @@ describe.skipIf(!existsSync(join(TABLES_DIR, 'KalguuranSupportGemLimitPerLevel.j
     // For the bomb, not for the meta gem.
     expect(supportProblem(data, newSkill(data, 'SkillGemCastOnCritical'), 1, 'SupportGemInspirationTwo')).toBe('unsupported');
     expect(supportProblem(data, cast, 1, 'SupportGemInspirationTwo')).toBeNull();
+    // A skill stays right whatever support comes beside it, and one of an ascendancy is no gem.
+    expect(supportProblem(data, holding('SkillGemSpellTotem', 'SkillGemIceNova', 'SupportGemPersistenceThree'), 0, 'SkillGemIceNova')).toBeNull();
+    expect(supportProblem(data, newSkill(data, 'SkillGemCastOnCritical'), 0, 'SkillGemExsanguinate')).toBe('unsupported');
     // "Meta Gems can never be socketed into other Meta Gems."
     const meta = Object.keys(data.gems).filter((key) => data.gems[key]!.type === 'meta');
 

@@ -13,5 +13,6 @@ export type {
   SupportPlace,
   SupportProblem,
 } from './types.js';
-export { newSkill, socketSupport, supportProblem, unsocketSupport, withSupportSockets } from './skills.js';
+export { newSkill, panelSkills, socketSupport, supportProblem, unsocketSupport, withSupportSockets } from './skills.js';
+export type { PanelSkillsSource } from './skills.js';
 export { characterSupportProblem, kalguuranLimit, moveProblem, moveSkill, moveSupport, skillMoveProblem, supportCapacity } from './character.js';

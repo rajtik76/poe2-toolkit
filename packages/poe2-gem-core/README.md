@@ -96,8 +96,12 @@ A **meta gem** (`Gem.type` is `meta`: Blasphemy, Cast on Critical, Spell Totem) 
 skill gems in the same sockets, and supports for itself or for any of them. Which
 skills is its own rule in the data, that of the support it grants
 (`scaling[key].grantedSkills`): Blasphemy the curses, Cast on Critical the spells
-that can be triggered. No meta gem goes in another, as the game's text says. A
+that can be triggered. No meta gem goes in another, as the game's text says, nor a
+skill only an item, a passive or a weapon grants, which is no gem. A
 socketed skill is its key alone, with no level of its own.
+
+`panelSkills(data, skill)` lists a skill and the skills in its sockets for
+gem-extractor's `supportPanel`, the boxes of a support's tooltip.
 
 What the other sockets hold counts, so check a skill read back from a link or a
 store once it has all its supports: `supportProblem(data, skill, index,
@@ -143,7 +147,8 @@ yours to give, gear and tree counted in.
 
 **Not checked:** some meta gems limit the number of skills in them ("This Meta Gem
 is limited to {0} socketed active skills" is among the game's texts), but where the
-number is was not found. The game also does not stack supports that give global benefits
+number is was not found. Nor was seen whether the game lists a skill in a meta gem
+on a row of its own in a support's boxes. The game also does not stack supports that give global benefits
 over several persistent skills (its Support Gem popup says so), but no column says
 which supports those are.
 
