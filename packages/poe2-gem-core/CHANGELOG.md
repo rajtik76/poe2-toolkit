@@ -11,4 +11,5 @@ versions follow [Semantic Versioning](https://semver.org/).
 - The package (#72): a skill as a player has it. `newSkill`, `withSupportSockets`,
   `socketSupport` and `unsocketSupport` for its sockets, `supportProblem` and
   `characterSupportProblem` for which support goes where, `supportCapacity` for the
-  skills window's capacity line, `kalguuranLimit`.
+  skills window's capacity line, `kalguuranLimit`, `moveSupport` and `moveProblem` for
+  a support moved between sockets.

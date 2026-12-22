@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { characterSupportProblem, kalguuranLimit, newSkill, socketSupport, supportCapacity, supportProblem, unsocketSupport, withSupportSockets } from '../src/index';
+import { characterSupportProblem, kalguuranLimit, moveProblem, moveSupport, newSkill, socketSupport, supportCapacity, supportProblem, unsocketSupport, withSupportSockets } from '../src/index';
 import type { CoreGem, GemCoreData, SkillInstance } from '../src/index';
 
 const skill = (types: string[], more: Partial<CoreGem> = {}): CoreGem => ({
@@ -144,6 +144,45 @@ describe('characterSupportProblem', () => {
     expect(problem(skills, 1, 0, 'RuneB', { level: 17 })).toBeNull();
     expect(problem(skills, 0, 0, 'RuneB')).toBeNull();
     expect([0, 1, 16, 17, 90].map((level) => kalguuranLimit(DATA, level))).toEqual([0, 1, 1, 2, 2]);
+  });
+});
+
+describe('moveSupport', () => {
+  const place = (skill: number, index: number) => ({ skill, index });
+  const skills = [having('Nova', 'Controlled', 'Hasty'), having('Nova', 'ControlledTwo', 'Trigger'), having('Slam', 'Hasty')];
+  const problem = (from: ReturnType<typeof place>, to: ReturnType<typeof place>, all = skills) => moveProblem(DATA, { level: 1 }, all, from, to);
+
+  it('moves a support to an empty socket, of its skill or of another', () => {
+    expect(moveSupport(DATA, { level: 1 }, skills, place(0, 0), place(0, 4))[0]!.supports).toEqual([null, 'Hasty', null, null, 'Controlled']);
+
+    const moved = moveSupport(DATA, { level: 1 }, skills, place(1, 1), place(0, 2));
+
+    expect(moved.map((each) => each.supports.slice(0, 3))).toEqual([['Controlled', 'Hasty', 'Trigger'], ['ControlledTwo', null, null], ['Hasty', null, null]]);
+    // Those it was given stay as they are, one it does not touch the same.
+    expect(skills[1]!.supports[1]).toBe('Trigger');
+    expect(moved[2]).toBe(skills[2]);
+  });
+
+  it('changes over two supports, in one skill or between two that take them both', () => {
+    expect(moveSupport(DATA, { level: 1 }, skills, place(0, 0), place(0, 1))[0]!.supports.slice(0, 2)).toEqual(['Hasty', 'Controlled']);
+    // One category in both skills: each leaves room for the other.
+    expect(moveSupport(DATA, { level: 1 }, skills, place(0, 0), place(1, 0)).map((each) => each.supports[0])).toEqual(['ControlledTwo', 'Controlled', 'Hasty']);
+  });
+
+  it('says why one cannot go: itself, or the one it would send back', () => {
+    expect(problem(place(0, 0), place(1, 2))).toBe('category');
+    expect(problem(place(0, 0), place(2, 1))).toBe('unsupported');
+    // Hasty would go to Nova, Controlled not to Slam.
+    expect(problem(place(2, 0), place(0, 0), [having('Nova', 'Controlled'), skills[1]!, skills[2]!])).toBe('unsupported');
+    expect(() => moveSupport(DATA, { level: 1 }, skills, place(0, 0), place(2, 1))).toThrow('the support in socket 0 of skill 0 cannot go to socket 1 of skill 2: unsupported');
+  });
+
+  it('says so of a socket there is not, and of an empty one', () => {
+    expect([problem(place(0, 9), place(0, 0)), problem(place(0, 0), place(9, 0)), problem(place(0, 3), place(0, 0))]).toEqual(['no-socket', 'no-socket', 'unknown']);
+  });
+
+  it("moves a lineage support, the character's one copy, between skills", () => {
+    expect(problem(place(0, 0), place(1, 0), [having('Nova', 'Lineage'), having('Slam')])).toBeNull();
   });
 });
 

@@ -3,7 +3,7 @@
 import { SUPPORT_ATTRIBUTE_POINTS } from '@poe2-toolkit/gem-extractor/support-requirement';
 
 import { gemOf, supportProblem } from './skills.js';
-import type { CapacityUse, CoreGem, GemCoreData, SkillInstance, SupportCapacity, SupportCharacter, SupportProblem } from './types.js';
+import type { CapacityUse, CoreGem, GemCoreData, SkillInstance, SupportCapacity, SupportCharacter, SupportPlace, SupportProblem } from './types.js';
 
 /** A Kalguuran support is one crafted from Remnants: no other column of the game's says so. */
 const isKalguuran = (gem: CoreGem): boolean => gem.supportRule !== null && gem.origins.includes('remnant');
@@ -59,6 +59,78 @@ export function characterSupportProblem(
   }
 
   return isKalguuran(gem) && rest.filter((other) => isKalguuran(other.gem)).length >= kalguuranLimit(data, character.level) ? 'kalguuran' : null;
+}
+
+const at = (skills: readonly SkillInstance[], { skill, index }: SupportPlace): string | null | undefined => skills[skill]?.supports[index];
+
+/** The skills with what the two sockets hold changed over. */
+function swapped(skills: readonly SkillInstance[], from: SupportPlace, to: SupportPlace): SkillInstance[] {
+  const [support, other] = [at(skills, from)!, at(skills, to)!];
+
+  return skills.map((skill, place) =>
+    place !== from.skill && place !== to.skill
+      ? skill
+      : {
+          ...skill,
+          supports: skill.supports.map((content, index) =>
+            place === to.skill && index === to.index ? support : place === from.skill && index === from.index ? other : content,
+          ),
+        },
+  );
+}
+
+/**
+ * Why the support in the socket at `from` cannot go to the one at `to`, or `null` when it can. A support already there
+ * goes to `from` in its place, so it is asked too. Within one skill a move changes only the order, which is always
+ * allowed. What a support leaves behind is not asked: a skill it had made another support fit may have a problem then.
+ */
+export function moveProblem(
+  data: GemCoreData,
+  character: Pick<SupportCharacter, 'level' | 'lineageLimit'>,
+  skills: readonly SkillInstance[],
+  from: SupportPlace,
+  to: SupportPlace,
+): SupportProblem | null {
+  const [support, other] = [at(skills, from), at(skills, to)];
+
+  if (support === undefined || other === undefined) {
+    return 'no-socket';
+  }
+
+  if (support === null) {
+    return 'unknown';
+  }
+
+  if (from.skill === to.skill) {
+    return null;
+  }
+
+  const moved = swapped(skills, from, to);
+
+  return (
+    characterSupportProblem(data, character, moved, to.skill, to.index, support) ??
+    (other === null ? null : characterSupportProblem(data, character, moved, from.skill, from.index, other))
+  );
+}
+
+/**
+ * The character's skills with the support at `from` moved to `to`, the one there, if any, to `from`.
+ * @throws When it cannot go there ({@link moveProblem}), saying why.
+ */
+export function moveSupport(
+  data: GemCoreData,
+  character: Pick<SupportCharacter, 'level' | 'lineageLimit'>,
+  skills: readonly SkillInstance[],
+  from: SupportPlace,
+  to: SupportPlace,
+): SkillInstance[] {
+  const problem = moveProblem(data, character, skills, from, to);
+
+  if (problem !== null) {
+    throw new Error(`the support in socket ${from.index} of skill ${from.skill} cannot go to socket ${to.index} of skill ${to.skill}: ${problem}`);
+  }
+
+  return swapped(skills, from, to);
 }
 
 function capacityUse(used: number, limit: number): CapacityUse {

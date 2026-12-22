@@ -59,6 +59,12 @@ export interface SupportCharacter {
   lineageLimit?: number;
 }
 
+/** A support socket among the character's: the skill's place, and the socket's in it. */
+export interface SupportPlace {
+  skill: number;
+  index: number;
+}
+
 /** Why a support does not go in a socket. */
 export type SupportProblem =
   /** The data has no such skill or support. */

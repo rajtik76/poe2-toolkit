@@ -8,7 +8,8 @@ export type {
   SkillSource,
   SupportCapacity,
   SupportCharacter,
+  SupportPlace,
   SupportProblem,
 } from './types.js';
 export { newSkill, socketSupport, supportProblem, unsocketSupport, withSupportSockets } from './skills.js';
-export { characterSupportProblem, kalguuranLimit, supportCapacity } from './character.js';
+export { characterSupportProblem, kalguuranLimit, moveProblem, moveSupport, supportCapacity } from './character.js';

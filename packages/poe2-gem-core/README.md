@@ -105,6 +105,11 @@ share:
 | `lineage` | a lineage support goes in one skill of the character. `character.lineageLimit` is how many copies it may have: 1, and what the stat `lineage_support_gem_limit_+` adds |
 | `kalguuran` | the character has as many Kalguuran supports as its level allows (`kalguuranLimit(data, level)`: 1 from level 1, 6 from level 80) |
 
+`moveSupport(data, character, skills, from, to)` moves a support to another socket,
+of its skill or of another (`{ skill, index }`), and gives the skills anew; a
+support already there goes back in its place. `moveProblem` says why it cannot, in
+the same words, for either of the two. Within one skill any order goes.
+
 A Kalguuran support is one crafted from Remnants (`origins` has `remnant`): no
 column of the game's says so.
 
