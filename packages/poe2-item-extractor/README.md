@@ -471,7 +471,7 @@ skill's `icon`, which the tooltip draws by its "Grants Skill" line - which the C
 writes as files under `icons/`. Icons are deduplicated, so it's one PNG per
 distinct icon across all items. `icons.report` counts what happened:
 `packed` decoded successfully, `missing` could not be served or decoded (skipped,
-never substituted from a vendored asset).
+never substituted from a vendored asset), and `missingRefs` names them.
 
 ## CLI: write the bundle to disk
 

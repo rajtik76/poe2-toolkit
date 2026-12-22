@@ -229,7 +229,7 @@ its extension swapped to `.png`, which the CLI writes as files under `icons/`.
 Each rune's `socketArt` sprite name is decoded too (`buildSocketArtIcons`), keyed
 by the name plus `.png`. Icons are deduplicated, so it's one PNG per distinct `icon`. `icons.report` counts
 what happened: `packed` decoded successfully, `missing` could not be served or
-decoded (skipped, never substituted). Rune art lives under `Art/2DItems/...` as
+decoded (skipped, never substituted), and `missingRefs` names them. Rune art lives under `Art/2DItems/...` as
 uncompressed DX10 textures (dxgi 28); the patch CDN serves them and `decodeDds`
 handles that format, so a pure `createCdnSource` decodes all of them.
 

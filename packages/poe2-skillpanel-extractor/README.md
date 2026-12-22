@@ -75,7 +75,7 @@ in a socket (`lineage.source`).
 
 Every sprite the data names, under its name plus `.png` (`iconFile(reference)` of
 `@poe2-toolkit/ggpk/icon-file` gives the key), and a `report` of what could not be
-served. The gems' own art is gem-extractor's.
+served (`missing`, by name in `missingRefs`). The gems' own art is gem-extractor's.
 
 ## CLI
 

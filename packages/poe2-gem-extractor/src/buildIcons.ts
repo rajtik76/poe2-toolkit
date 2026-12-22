@@ -4,7 +4,7 @@
  * name (resolved via the sprite index); both decode here, keyed as the reference plus `.png`.
  */
 
-import { decodeDdsIcons, decodeSpriteIcons } from '@poe2-toolkit/ggpk';
+import { decodeDdsIcons, decodeSpriteIcons, mergeIcons } from '@poe2-toolkit/ggpk';
 import type { DdsIconsResult, DdsSource, SpriteSource } from '@poe2-toolkit/ggpk';
 
 import { GEM_TOOLTIP_ART } from './buildGems.js';
@@ -49,16 +49,5 @@ export async function buildGemIcons(source: GemIconSource, data: GemIconInput): 
     }
   }
 
-  const [fromPaths, fromSprites] = await Promise.all([
-    decodeDdsIcons(source, ddsPaths),
-    decodeSpriteIcons(source, spriteNames),
-  ]);
-
-  return {
-    icons: { ...fromPaths.icons, ...fromSprites.icons },
-    report: {
-      packed: fromPaths.report.packed + fromSprites.report.packed,
-      missing: fromPaths.report.missing + fromSprites.report.missing,
-    },
-  };
+  return mergeIcons(...(await Promise.all([decodeDdsIcons(source, ddsPaths), decodeSpriteIcons(source, spriteNames)])));
 }

@@ -41,7 +41,7 @@ const { data, icons } = await extractPaperdoll(source);
 
 console.log(data.slots.find((slot) => slot.id === 'Helm1'));
 // { id: 'Helm1', inventoryType: 'Helm', x: 408, y: 62, width: 156, height: 156, cells: { width: 2, height: 2 }, source: 'data' }
-console.log(icons.report); // { packed: 27, missing: 0 }
+console.log(icons.report); // { packed: 27, missing: 0, missingRefs: [] }
 
 await mkdir('./public', { recursive: true });
 await writeFile('./public/paperdoll.json', JSON.stringify(data));
@@ -131,7 +131,7 @@ right of the art and 74 px above it; the slots are given on the art.
 `icons.icons` is the PNG of every piece of art the data names, 1x and 4K,
 keyed by `iconFile(image)`, and of the socket ring, keyed by its name plus
 `.png`; `icons.report` counts what was `packed` and what
-the patch could not serve (`missing`, skipped).
+the patch could not serve (`missing`, skipped, by name in `missingRefs`).
 
 ## How it works
 

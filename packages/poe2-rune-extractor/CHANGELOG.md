@@ -4,6 +4,13 @@ All notable changes to `@poe2-toolkit/rune-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `icons.report.missingRefs`: the references that `missing` counts; the CLI prints
+  them.
+
 ## [1.8.0] - 2026-12-21
 
 ### Added

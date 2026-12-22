@@ -3,8 +3,8 @@
  * ring drawn for every socket (GGG has no rune-specific one); the filled textures are content only and layered over it.
  */
 
-import { encodePng } from '@poe2-toolkit/ggpk';
-import type { GgpkImageSource } from '@poe2-toolkit/ggpk';
+import { encodePng, iconsResult } from '@poe2-toolkit/ggpk';
+import type { DdsIconsResult, GgpkImageSource } from '@poe2-toolkit/ggpk';
 
 type DdsSource = Pick<GgpkImageSource, 'dds'>;
 
@@ -14,29 +14,23 @@ const SOCKET_TEXTURES: Readonly<Record<string, string>> = {
   'ui/socket-empty.png': 'art/textures/interface/2d/2dart/uiimages/ingame/soulcoressocketempty.dds',
 };
 
-export interface SocketIconsResult {
-  icons: Record<string, Buffer>;
-  report: {
-    packed: number;
-    missing: number;
-  };
-}
+export type SocketIconsResult = DdsIconsResult;
 
-/** Missing textures are skipped and counted; the caller decides whether a miss is fatal. */
+/** Missing textures are skipped and reported; the caller decides whether a miss is fatal. */
 export async function buildSocketIcons(source: DdsSource): Promise<SocketIconsResult> {
   const icons: Record<string, Buffer> = {};
-  let missing = 0;
+  const missing: string[] = [];
 
   for (const [outPath, ddsPath] of Object.entries(SOCKET_TEXTURES)) {
     const img = await source.dds(ddsPath);
 
     if (!img) {
-      missing += 1;
+      missing.push(ddsPath);
       continue;
     }
 
     icons[outPath] = encodePng(img.width, img.height, img.rgba);
   }
 
-  return { icons, report: { packed: Object.keys(icons).length, missing } };
+  return iconsResult(icons, missing);
 }

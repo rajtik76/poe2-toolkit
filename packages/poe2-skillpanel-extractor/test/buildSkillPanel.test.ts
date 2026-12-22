@@ -63,6 +63,6 @@ describe('extractSkillPanel', () => {
     const { data, icons } = await extractSkillPanel(source());
 
     expect(Object.keys(icons.icons).sort()).toEqual([...new Set(sprites(data))].map((name) => `${name}.png`).sort());
-    expect(icons.report).toEqual({ packed: skillPanelArt().length, missing: 0 });
+    expect(icons.report).toEqual({ packed: skillPanelArt().length, missing: 0, missingRefs: [] });
   });
 });

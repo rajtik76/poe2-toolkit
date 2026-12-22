@@ -1,6 +1,6 @@
 /** The art the tooltips are drawn with, by UI sprite name, and its decode to PNG. */
 
-import { decodeDdsIcons, decodeSpriteIcons, encodePng, iconFile } from '@poe2-toolkit/ggpk';
+import { decodeDdsIcons, decodeSpriteIcons, encodePng, iconFile, iconsResult, mergeIcons } from '@poe2-toolkit/ggpk';
 import type { DdsIconsResult, DdsSource, RgbaImage, SpriteSource } from '@poe2-toolkit/ggpk';
 import type { AnointmentItem, HeaderArt, ItemFrame, SupportBoxArt, TooltipArt } from '@poe2-toolkit/tooltip-core';
 
@@ -109,27 +109,30 @@ function drawnPart(image: RgbaImage, from: number, to: number): RgbaImage {
   return xs.length === 0 ? crop(image, from, 0, 0, 0) : crop(image, xs[0]!, ys[0]!, xs.at(-1)! - xs[0]! + 1, ys.at(-1)! - ys[0]! + 1);
 }
 
-/** The two skill boxes cut from the texture that holds both, each as a PNG under its own name; none when the patch lacks it. */
-async function supportBoxes(source: SpriteSource, box: SupportBoxArt): Promise<Record<string, Buffer>> {
+/** The two skill boxes cut from the texture that holds both, each as a PNG under its own name; both missing when the patch lacks it. */
+async function supportBoxes(source: SpriteSource, box: SupportBoxArt): Promise<TooltipIconsResult> {
   const both = await source.uiSprite(SUPPORT_BOXES_SPRITE);
 
   if (!both) {
-    return {};
+    return iconsResult({}, [box.supportable, box.unsupportable]);
   }
 
   const half = Math.floor(both.width / 2);
   const png = (image: RgbaImage) => encodePng(image.width, image.height, image.rgba);
 
-  return {
-    [iconFile(box.supportable)]: png(drawnPart(both, 0, half)),
-    [iconFile(box.unsupportable)]: png(drawnPart(both, half, both.width)),
-  };
+  return iconsResult(
+    {
+      [iconFile(box.supportable)]: png(drawnPart(both, 0, half)),
+      [iconFile(box.unsupportable)]: png(drawnPart(both, half, both.width)),
+    },
+    [],
+  );
 }
 
 /**
  * Every sprite of `art` and of the item `frames`, every inline image (`images`) and every anointment item's icon as a PNG,
  * keyed by `iconFile` of its name or path: a UI sprite through the sprite index, a DDS path (an item's icon, some inline images) decoded as it
- * is. An image the patch lacks is skipped and counted.
+ * is. An image the patch lacks is skipped and reported.
  */
 export async function buildTooltipIcons(
   source: SpriteSource & DdsSource,
@@ -152,17 +155,12 @@ export async function buildTooltipIcons(
     ...[art.pin.pin4k, art.pin.close4k].filter((name): name is string => name !== undefined),
     ...Object.values(frames).flatMap((frame) => [frame.header, frame.headerDouble, frame.separator].flatMap(spriteNames)),
   ];
-  const [sprites, items, boxes] = await Promise.all([
-    decodeSpriteIcons(source, names),
-    decodeDdsIcons(source, [...Object.values(anointments).map((item) => item.icon), ...inline.filter(isDds)]),
-    art.gem.supportBox ? supportBoxes(source, art.gem.supportBox) : {},
-  ]);
-  const cut = Object.keys(boxes).length;
-  // Two boxes when the texture is there, both missing when it is not.
-  const cutMissing = art.gem.supportBox && cut === 0 ? 2 : 0;
 
-  return {
-    icons: { ...sprites.icons, ...items.icons, ...boxes },
-    report: { packed: sprites.report.packed + items.report.packed + cut, missing: sprites.report.missing + items.report.missing + cutMissing },
-  };
+  return mergeIcons(
+    ...(await Promise.all([
+      decodeSpriteIcons(source, names),
+      decodeDdsIcons(source, [...Object.values(anointments).map((item) => item.icon), ...inline.filter(isDds)]),
+      art.gem.supportBox ? supportBoxes(source, art.gem.supportBox) : iconsResult({}, []),
+    ])),
+  );
 }

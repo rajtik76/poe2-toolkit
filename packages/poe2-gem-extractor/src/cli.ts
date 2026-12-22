@@ -13,7 +13,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { createCdnSource } from '@poe2-toolkit/ggpk';
-import { resolveExtractorArgs, runCli, writeIconTree } from '@poe2-toolkit/ggpk/cli';
+import { iconsSummary, resolveExtractorArgs, runCli, writeIconTree } from '@poe2-toolkit/ggpk/cli';
 
 import { extractGems } from './index.js';
 
@@ -35,7 +35,7 @@ async function main(): Promise<void> {
 
   process.stdout.write(
     `gems: ${Object.keys(data.gems).length} (${Object.keys(data.requirements).length} with level curves, ${Object.keys(data.scaling).length} with tooltip scaling)\n` +
-      `icons: ${icons.report.packed} packed (${icons.report.missing} missing)\n` +
+      `${iconsSummary(icons.report)}\n` +
       `written to ${outDir}\n`,
   );
 }

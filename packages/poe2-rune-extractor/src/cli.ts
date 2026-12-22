@@ -12,7 +12,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { createCdnSource } from '@poe2-toolkit/ggpk';
-import { resolveExtractorArgs, runCli, writeIconTree } from '@poe2-toolkit/ggpk/cli';
+import { iconsSummary, resolveExtractorArgs, runCli, writeIconTree } from '@poe2-toolkit/ggpk/cli';
 
 import { extractRunes } from './index.js';
 
@@ -32,7 +32,7 @@ async function main(): Promise<void> {
   const effectLines = Object.values(data).reduce((sum, rune) => sum + rune.effects.length, 0);
   process.stdout.write(
     `runes: ${Object.keys(data).length} (${effectLines} effect lines)\n` +
-      `icons: ${icons.report.packed} packed (${icons.report.missing} missing)\n` +
+      `${iconsSummary(icons.report)}\n` +
       `written to ${outDir}\n`,
   );
 }

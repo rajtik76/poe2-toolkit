@@ -528,7 +528,9 @@ sheet. `iconFile(reference)` from `@poe2-toolkit/ggpk` (or its browser-safe
 subpath `@poe2-toolkit/ggpk/icon-file`) turns a reference into its key, so a
 consumer never copies the rule. `icons.report` counts what happened: `packed`
 decoded successfully, `missing` could not be served, resolved or decoded
-(skipped, never substituted from a vendored asset).
+(skipped, never substituted from a vendored asset), and `missingRefs` names them.
+Two are expected: the sockets' backings of Vruun's Aftermath and Olroth's Hubris,
+which the game's table names and the patch does not have (DATA.md).
 
 ## CLI: write the bundle to disk
 

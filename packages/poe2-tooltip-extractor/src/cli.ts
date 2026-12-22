@@ -11,7 +11,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { createCdnSource } from '@poe2-toolkit/ggpk';
-import { resolveExtractorArgs, runCli, writeIconTree } from '@poe2-toolkit/ggpk/cli';
+import { iconsSummary, resolveExtractorArgs, runCli, writeIconTree } from '@poe2-toolkit/ggpk/cli';
 
 import { extractTooltips } from './index.js';
 
@@ -31,7 +31,7 @@ async function main(): Promise<void> {
     `colours: ${Object.keys(data.colours).length}\n` +
       `keywords: ${Object.keys(data.keywords).length}\n` +
       `anointment items: ${Object.keys(data.anointments).length}\n` +
-      `icons: ${icons.report.packed} packed (${icons.report.missing} missing)\n` +
+      `${iconsSummary(icons.report)}\n` +
       `written to ${outDir}\n`,
   );
 }

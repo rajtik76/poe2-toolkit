@@ -6,6 +6,11 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `icons.report.missingRefs`: the references that `missing` counts; the CLI prints
+  them.
+
 ### Changed
 
 - Reads the item templates through `@poe2-toolkit/ggpk`, which took over

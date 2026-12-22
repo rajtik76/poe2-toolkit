@@ -12,7 +12,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { createCdnSource } from '@poe2-toolkit/ggpk';
-import { resolveExtractorArgs, runCli, writeIconTree } from '@poe2-toolkit/ggpk/cli';
+import { iconsSummary, resolveExtractorArgs, runCli, writeIconTree } from '@poe2-toolkit/ggpk/cli';
 
 import { extractMods } from './index.js';
 
@@ -35,7 +35,7 @@ async function main(): Promise<void> {
   const statLines = Object.values(data).reduce((sum, mod) => sum + mod.stats.length, 0);
   process.stdout.write(
     `mods: ${Object.keys(data).length} (${statLines} stat lines, ${descriptions.blocks.length} description blocks)\n` +
-      `icons: ${icons!.report.packed} packed (${icons!.report.missing} missing)\n` +
+      `${iconsSummary(icons!.report)}\n` +
       `written to ${outDir}\n`,
   );
 }

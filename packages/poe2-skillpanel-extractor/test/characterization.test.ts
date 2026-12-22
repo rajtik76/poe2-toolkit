@@ -19,7 +19,7 @@ describe.skipIf(!existsSync(join(EXTRACT, 'config.json')))('the skills window of
     const { patch } = JSON.parse(readFileSync(join(EXTRACT, 'config.json'), 'utf8')) as { patch: string };
     const { data, icons } = await extractSkillPanel(await createCdnSource({ patch, tablesDir: join(EXTRACT, 'tables/English'), cacheDir: join(EXTRACT, '.cache') }));
 
-    expect(icons.report).toEqual({ packed: skillPanelArt().length, missing: 0 });
+    expect(icons.report).toEqual({ packed: skillPanelArt().length, missing: 0, missingRefs: [] });
     // A row with commands stacks the three bands of an expanded one.
     expect(data.row.expanded.height).toBe(data.row.collapsed.height + data.row.commands.sockets.height);
     expect([data.width, data.frame.width, data.row.width]).toEqual([970, 970, 840]);

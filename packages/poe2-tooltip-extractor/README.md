@@ -92,7 +92,8 @@ interface TooltipData {
   boxes (`supportBox`): the two boxes are cut from the one texture that holds
   both, see DATA.md. `icons` holds each as a PNG keyed by `iconFile(name)` from
   `@poe2-toolkit/ggpk`: `Art/2DArt/UIImages/InGame/NotablePassiveHeaderLeft.png`.
-  A sprite the patch cannot serve is skipped and counted in `report.missing`.
+  A sprite the patch cannot serve is skipped and counted in `report.missing`, by
+  name in `report.missingRefs`.
 
 - **`strings`** are the game's UI texts a gem's, an augment's and an item's tooltip read, from
   `ClientStrings` and `ClientStrings2`, keyed by `Id`: only the rows `TOOLTIP_STRINGS` of

@@ -484,7 +484,7 @@ describe('extractMods', () => {
 
     expect(asked.sort()).toEqual(['Art/2DArt/SkillIcons/HeraldOfAshSkill.dds', 'Art/2DArt/SkillIcons/Missing.dds']);
     expect(Object.keys(icons!.icons)).toEqual(['Art/2DArt/SkillIcons/HeraldOfAshSkill.png']);
-    expect(icons!.report).toEqual({ packed: 1, missing: 1 });
+    expect(icons!.report).toEqual({ packed: 1, missing: 1, missingRefs: ['Art/2DArt/SkillIcons/Missing.dds'] });
   });
 });
 

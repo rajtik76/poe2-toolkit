@@ -1,5 +1,6 @@
 /** Builds rune / soul-core data and icons from a {@link GgpkSource}. Source-agnostic: it downloads nothing itself. Mirrors the item and gem extractors' bundle shape. */
 
+import { mergeIcons } from '@poe2-toolkit/ggpk';
 import type { GgpkImageSource, GgpkSource, StatDescriptions } from '@poe2-toolkit/ggpk';
 
 import { buildRuneIcons, buildSocketArtIcons } from './buildIcons.js';
@@ -23,7 +24,7 @@ export interface RuneBundle {
   data: RuneData;
   /**
    * Rune inventory icons, the art in a socket holding each (`socketArt`), and the fixed socket UI textures
-   * (`ui/<name>.png`); the report counts are the sum of all three.
+   * (`ui/<name>.png`); the report takes in all three.
    */
   icons: RuneIconsResult;
   /** The description blocks of every stat the augments grant, to write them on an item: see {@link buildRuneDescriptions}. */
@@ -35,14 +36,7 @@ export type RuneSource = GgpkSource & GgpkImageSource;
 /** The source is queried for everything; writing the result is the caller's concern. */
 export async function extractRunes(source: RuneSource): Promise<RuneBundle> {
   const data = await buildRunes(source);
-  const parts = await Promise.all([buildRuneIcons(source, data), buildSocketArtIcons(source, data), buildSocketIcons(source)]);
-  const icons: RuneIconsResult = {
-    icons: Object.assign({}, ...parts.map((part) => part.icons)) as RuneIconsResult['icons'],
-    report: {
-      packed: parts.reduce((sum, part) => sum + part.report.packed, 0),
-      missing: parts.reduce((sum, part) => sum + part.report.missing, 0),
-    },
-  };
+  const icons = mergeIcons(...(await Promise.all([buildRuneIcons(source, data), buildSocketArtIcons(source, data), buildSocketIcons(source)])));
 
   return { data, icons, descriptions: await buildRuneDescriptions(source, data) };
 }

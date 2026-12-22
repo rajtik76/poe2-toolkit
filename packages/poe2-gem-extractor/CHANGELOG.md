@@ -17,6 +17,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 - `GemData.kalguuranSupportLimits` (#72): how many Kalguuran supports a character
   may socket, by level. The CLI writes it as `kalguuran_support_limits.json`. Reads
   the new table `KalguuranSupportGemLimitPerLevel`.
+- `icons.report.missingRefs`: the references that `missing` counts; the CLI prints
+  them.
 
 ## [2.13.0] - 2026-12-21
 

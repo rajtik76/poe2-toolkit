@@ -376,7 +376,7 @@ describe('buildRuneIcons', () => {
 
     expect(Object.keys(icons)).toEqual(['Art/2DArt/UIImages/InGame/SoulCoresSocketFilled.png']);
     // The rune's and the vivid idol's defaults have no image here; the soul core's is decoded once.
-    expect(report).toEqual({ packed: 1, missing: 2 });
+    expect(report).toMatchObject({ packed: 1, missing: 2 });
   });
 });
 
@@ -394,7 +394,7 @@ describe('buildSocketIcons', () => {
       'ui/socket-empty.png',
       'ui/soul-core-socket.png',
     ]);
-    expect(report).toEqual({ packed: 3, missing: 0 });
+    expect(report).toEqual({ packed: 3, missing: 0, missingRefs: [] });
   });
 
   it('skips and counts a missing socket texture instead of substituting', async () => {
@@ -402,7 +402,7 @@ describe('buildSocketIcons', () => {
     const { icons, report } = await buildSocketIcons(source);
 
     expect(Object.keys(icons)).toEqual(['ui/socket-empty.png']);
-    expect(report).toEqual({ packed: 1, missing: 2 });
+    expect(report).toEqual({ packed: 1, missing: 2, missingRefs: [SOCKET_DDS['ui/rune-socket.png'], SOCKET_DDS['ui/soul-core-socket.png']].sort() });
   });
 });
 
@@ -423,7 +423,8 @@ describe('extractRunes', () => {
     expect(Object.keys(bundle.data)).toContain('Iron Soul Core');
     expect(Object.keys(bundle.icons.icons)).toContain('ui/rune-socket.png');
     // 1 rune icon + 3 socket textures; body.dds and the three socket arts shown still miss (Dual core has no icon).
-    expect(bundle.icons.report).toEqual({ packed: 4, missing: 4 });
+    expect(bundle.icons.report).toMatchObject({ packed: 4, missing: 4 });
+    expect(bundle.icons.report.missingRefs).toContain('Art/2DItems/SoulCores/body.dds');
     expect(bundle.descriptions.stats).toHaveProperty('additional_dexterity');
   });
 });

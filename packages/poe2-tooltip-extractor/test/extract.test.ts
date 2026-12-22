@@ -183,7 +183,7 @@ describe('buildTooltipIcons', () => {
     const result = await buildTooltipIcons(source([TOOLTIP_ART.passive.headers.jewel.left, 'Art/Fear.dds']), anointments);
 
     // 29 sprites (the frame and the two branch lines among them), the two boxes cut from one, and one anointment icon.
-    expect(result.report).toEqual({ packed: 35, missing: 2 });
+    expect(result.report).toEqual({ packed: 35, missing: 2, missingRefs: ['Art/Fear.dds', TOOLTIP_ART.passive.headers.jewel.left].sort() });
     expect(Object.keys(result.icons)).toContain(iconFile(TOOLTIP_ART.passive.headers.notable.left));
     expect(Object.keys(result.icons)).toContain(iconFile(TOOLTIP_ART.gem.statLine));
     expect(Object.keys(result.icons)).toContain(iconFile(TOOLTIP_ART.pin.close));
@@ -203,13 +203,15 @@ describe('buildTooltipIcons', () => {
   });
 
   it('counts both boxes missing when the patch lacks their texture, and asks for none without box art', async () => {
-    expect((await buildTooltipIcons(source([SUPPORT_BOXES_SPRITE]), {})).report).toEqual({ packed: 33, missing: 2 });
+    const box = TOOLTIP_ART.gem.supportBox!;
+
+    expect((await buildTooltipIcons(source([SUPPORT_BOXES_SPRITE]), {})).report).toEqual({ packed: 33, missing: 2, missingRefs: [box.supportable, box.unsupportable].sort() });
 
     const { supportBox, ...gem } = TOOLTIP_ART.gem;
     const result = await buildTooltipIcons(source(), {}, { ...TOOLTIP_ART, gem });
 
     expect(supportBox).toBeDefined();
-    expect(result.report).toEqual({ packed: 31, missing: 0 });
+    expect(result.report).toEqual({ packed: 31, missing: 0, missingRefs: [] });
   });
 
   it("asks for no 4K pin of an art written before it had one", async () => {
@@ -217,7 +219,7 @@ describe('buildTooltipIcons', () => {
     const result = await buildTooltipIcons(source(), {}, { ...TOOLTIP_ART, pin });
 
     expect([pin4k, close4k].every(Boolean)).toBe(true);
-    expect(result.report).toEqual({ packed: 33, missing: 0 });
+    expect(result.report).toEqual({ packed: 33, missing: 0, missingRefs: [] });
   });
 });
 
@@ -235,7 +237,7 @@ describe('extractTooltips', () => {
     expect(Object.keys(data.frames)).toEqual(['Currency', 'Rare', 'Bare']);
     // The art, the three inline images (one a DDS file), the two anointment icons, the gem frame, the box art (the two
     // branch lines and the two boxes cut from one sprite), and the frames' 3 + 6 + 3 header sprites and 3 separators.
-    expect(icons.report).toEqual({ packed: 35 + 5 + 12 + 3, missing: 0 });
+    expect(icons.report).toEqual({ packed: 35 + 5 + 12 + 3, missing: 0, missingRefs: [] });
     expect(Object.keys(icons.icons)).toContain(iconFile('Art/2DArt/UIImages/InGame/ItemsHeaderCurrencyLeft'));
     expect(Object.keys(icons.icons)).toContain(iconFile('Art/Spell'));
     expect(Object.keys(icons.icons)).toContain(iconFile('Art/GamepadActions/Take.dds'));
