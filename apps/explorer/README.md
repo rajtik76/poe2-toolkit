@@ -8,7 +8,7 @@ Live at **[poe2-toolkit.rajtik.com](https://poe2-toolkit.rajtik.com)**.
 
 <p align="center">
   <a href="https://poe2-toolkit.rajtik.com">
-    <img src="https://github.com/rajtik76/poe2-toolkit/releases/download/tree-react-v2.3.0/explorer-demo.gif" alt="poe2-toolkit Explorer: the passive tree and the class hub, each object at every stage with the code that gets it" width="720">
+    <img src="https://github.com/rajtik76/poe2-toolkit/releases/download/tree-react-v2.3.0/explorer-demo.gif" alt="poe2-toolkit Explorer: the passive tree, the class hub, an item rolled rare, the paper doll, the skills window and the search, with the data behind each" width="720">
   </a>
 </p>
 
