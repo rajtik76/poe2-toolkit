@@ -12,4 +12,5 @@ versions follow [Semantic Versioning](https://semver.org/).
   `socketSupport` and `unsocketSupport` for its sockets, `supportProblem` and
   `characterSupportProblem` for which support goes where, `supportCapacity` for the
   skills window's capacity line, `kalguuranLimit`, `moveSupport` and `moveProblem` for
-  a support moved between sockets.
+  a support moved between sockets, `moveSkill` and `skillMoveProblem` for a skill
+  between slots.

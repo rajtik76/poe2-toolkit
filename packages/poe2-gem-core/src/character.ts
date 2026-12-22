@@ -3,15 +3,15 @@
 import { SUPPORT_ATTRIBUTE_POINTS } from '@poe2-toolkit/gem-extractor/support-requirement';
 
 import { gemOf, supportProblem } from './skills.js';
-import type { CapacityUse, CoreGem, GemCoreData, SkillInstance, SupportCapacity, SupportCharacter, SupportPlace, SupportProblem } from './types.js';
+import type { CapacityUse, CoreGem, GemCoreData, SkillMoveProblem, SkillSlot, SupportCapacity, SupportCharacter, SupportPlace, SupportProblem } from './types.js';
 
 /** A Kalguuran support is one crafted from Remnants: no other column of the game's says so. */
 const isKalguuran = (gem: CoreGem): boolean => gem.supportRule !== null && gem.origins.includes('remnant');
 
 /** Every support socketed in the skills, one entry a socket; `except` leaves one socket out. A key the data lacks is left out. */
-function socketed(data: GemCoreData, skills: readonly SkillInstance[], except?: { skill: number; index: number }): { key: string; gem: CoreGem }[] {
+function socketed(data: GemCoreData, skills: readonly SkillSlot[], except?: { skill: number; index: number }): { key: string; gem: CoreGem }[] {
   return skills.flatMap((skill, at) =>
-    skill.supports.flatMap((key, index) => {
+    (skill?.supports ?? []).flatMap((key, index) => {
       const gem = key === null || (at === except?.skill && index === except.index) ? undefined : gemOf(data, key);
 
       return gem === undefined ? [] : [{ key: key!, gem }];
@@ -33,14 +33,14 @@ export function kalguuranLimit(data: Pick<GemCoreData, 'kalguuranSupportLimits'>
 export function characterSupportProblem(
   data: GemCoreData,
   character: Pick<SupportCharacter, 'level' | 'lineageLimit'>,
-  skills: readonly SkillInstance[],
+  skills: readonly SkillSlot[],
   skill: number,
   index: number,
   support: string,
 ): SupportProblem | null {
   const target = skills[skill];
 
-  if (target === undefined) {
+  if (target === undefined || target === null) {
     return 'unknown';
   }
 
@@ -61,14 +61,14 @@ export function characterSupportProblem(
   return isKalguuran(gem) && rest.filter((other) => isKalguuran(other.gem)).length >= kalguuranLimit(data, character.level) ? 'kalguuran' : null;
 }
 
-const at = (skills: readonly SkillInstance[], { skill, index }: SupportPlace): string | null | undefined => skills[skill]?.supports[index];
+const at = (skills: readonly SkillSlot[], { skill, index }: SupportPlace): string | null | undefined => skills[skill]?.supports[index];
 
 /** The skills with what the two sockets hold changed over. */
-function swapped(skills: readonly SkillInstance[], from: SupportPlace, to: SupportPlace): SkillInstance[] {
+function swapped(skills: readonly SkillSlot[], from: SupportPlace, to: SupportPlace): SkillSlot[] {
   const [support, other] = [at(skills, from)!, at(skills, to)!];
 
   return skills.map((skill, place) =>
-    place !== from.skill && place !== to.skill
+    skill === null || (place !== from.skill && place !== to.skill)
       ? skill
       : {
           ...skill,
@@ -87,7 +87,7 @@ function swapped(skills: readonly SkillInstance[], from: SupportPlace, to: Suppo
 export function moveProblem(
   data: GemCoreData,
   character: Pick<SupportCharacter, 'level' | 'lineageLimit'>,
-  skills: readonly SkillInstance[],
+  skills: readonly SkillSlot[],
   from: SupportPlace,
   to: SupportPlace,
 ): SupportProblem | null {
@@ -123,10 +123,10 @@ export function moveProblem(
 export function moveSupport(
   data: GemCoreData,
   character: Pick<SupportCharacter, 'level' | 'lineageLimit'>,
-  skills: readonly SkillInstance[],
+  skills: readonly SkillSlot[],
   from: SupportPlace,
   to: SupportPlace,
-): SkillInstance[] {
+): SkillSlot[] {
   const problem = moveProblem(data, character, skills, from, to);
 
   if (problem !== null) {
@@ -134,6 +134,33 @@ export function moveSupport(
   }
 
   return swapped(skills, from, to);
+}
+
+/**
+ * Why the skill in the slot at `from` cannot go to the one at `to`, or `null` when it can: `no-slot` for a place there is
+ * not, `empty` for a slot with no skill in it, `granted` for a skill that is no gem of the character's own, moved or in
+ * the way.
+ */
+export function skillMoveProblem(skills: readonly SkillSlot[], from: number, to: number): SkillMoveProblem | null {
+  const [skill, other] = [skills[from], skills[to]];
+
+  if (skill === undefined || other === undefined) {
+    return 'no-slot';
+  }
+
+  if (skill === null) {
+    return 'empty';
+  }
+
+  return skill.source !== undefined || other?.source !== undefined ? 'granted' : null;
+}
+
+/**
+ * The slots with what the two at `from` and `to` hold changed over, a skill with its supports: whatever the app keeps of a
+ * slot, gem-core's skill or a record of its own round it. Ask {@link skillMoveProblem} first.
+ */
+export function moveSkill<T>(slots: readonly T[], from: number, to: number): T[] {
+  return slots.map((slot, place) => (place === from && to in slots ? slots[to]! : place === to && from in slots ? slots[from]! : slot));
 }
 
 function capacityUse(used: number, limit: number): CapacityUse {
@@ -145,7 +172,7 @@ function capacityUse(used: number, limit: number): CapacityUse {
  * are in all the skills together, of how many the character's attribute allows, one per 5 points
  * (`SUPPORT_ATTRIBUTE_POINTS`), and the Kalguuran supports, of their own limit.
  */
-export function supportCapacity(data: GemCoreData, character: Pick<SupportCharacter, 'level' | 'attributes'>, skills: readonly SkillInstance[]): SupportCapacity {
+export function supportCapacity(data: GemCoreData, character: Pick<SupportCharacter, 'level' | 'attributes'>, skills: readonly SkillSlot[]): SupportCapacity {
   const gems = socketed(data, skills).map(({ gem }) => gem);
   const count = (attribute: 'str' | 'dex' | 'int') => {
     const points = gems.reduce((sum, gem) => sum + (gem.supportRequirement?.[attribute] ?? 0), 0);

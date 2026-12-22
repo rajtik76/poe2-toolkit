@@ -50,6 +50,12 @@ export interface SkillInstance {
   supports: (string | null)[];
 }
 
+/** A slot of the skills window: a skill, or none. */
+export type SkillSlot = SkillInstance | null;
+
+/** Why a skill does not move to another slot. */
+export type SkillMoveProblem = 'no-slot' | 'empty' | 'granted';
+
 /** A character, as far as its supports go. */
 export interface SupportCharacter {
   level: number;
