@@ -47,6 +47,8 @@ export interface SkillPanelSockets {
   supportRing: { image: string; width: number; height: number };
   /** The ring alone, drawn over a socketed support's art. */
   supportRingTop: string;
+  /** The rings of a meta gem's row in their places, of the same sizes: its own is gold, and its sockets take skills too. */
+  meta: { ring: string; supportRing: string; supportRingTop: string };
   /** The size of a support's item art, and of a lineage support's `socketArt`, in it. */
   supportArt: number;
   /** The circle that art shows through, its diameter: the art is larger than the socket, so cut it there. */

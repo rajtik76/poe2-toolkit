@@ -45,6 +45,7 @@ const GEMS: Record<string, PanelGem> = {
   Nova: gem('Ice Nova'),
   Swarm: gem('Swarm', { skillTypes: { types: ['Buff', 'Persistent'], minionTypes: [], cannotBeSupported: false } }),
   Bare: gem('Bare', { icon: null, itemArt: null }),
+  Totem: gem('Totem', { type: 'meta' }),
   Tempo: support('Tempo', 'Speed'),
   TempoTwo: support('Tempo II', 'Speed'),
   Zarokh: support('Zarokh', 'Zarokh', { lineage: true, supportRequirement: null, socketArt: { backing: 'ZarokhBacking', item: 'ZarokhItem' } }),
@@ -62,7 +63,7 @@ beforeAll(async () => {
       return Promise.resolve({ path: `${name}.dds`, top: 0, left: 0, width, height });
     },
   });
-  data = { layout, gems: GEMS, scaling: {}, kalguuranSupportLimits: [{ level: 1, count: 1 }] };
+  data = { layout, gems: GEMS, scaling: { Totem: { grantedSkills: [{ name: null, skillTypes: null, supportRule: { requires: ['Spell'], excludes: [], adds: [], addsMinion: [], gemsOnly: false, ignoreMinionTypes: false } }] } }, kalguuranSupportLimits: [{ level: 1, count: 1 }] };
 });
 
 const shown = (key: string, supports: (string | null)[] = [], more: Partial<PanelSkill> = {}): PanelSkill => ({ skill: { gem: key, level: 7, supports }, ...more });
@@ -171,6 +172,24 @@ describe('buildScene', () => {
     // The sockets two bands lower.
     expect(row!.supports[0]!.y).toBe(25 + 134 - 36 + 136);
     expect([collapsed!.commands, collapsed!.height]).toEqual([[], 80]);
+  });
+
+  it("draws a meta gem's rings, a skill in its socket", () => {
+    const [open, closed] = buildScene(data, [shown('Totem', ['Nova', null]), shown('Totem', [], { collapsed: true })]).rows;
+
+    expect(images(open!.socket.pieces)).toEqual(['SkillPanelSocketActiveExpandGold', 'TotemItem.dds']);
+    expect(open!.supports.map((socket) => [images(socket.pieces), socket.label, socket.problem])).toEqual([
+      [['SkillPanelSocketSupportActiveWhite', 'Ice NovaItem.dds', 'SkillPanelSocketSupportActiveWhiteTop'], 'Ice Nova', null],
+      [['SkillPanelSocketSupportActiveWhite'], null, null],
+    ]);
+    expect(images(closed!.socket.pieces)[0]).toBe('SkillPanelSocketActiveCollapseGold');
+  });
+
+  it('shows no level where the app gives none, and marks a support the data lacks', () => {
+    const [row] = buildScene(data, [{ skill: { gem: 'Nova', supports: ['Gone'] } }], { character: { level: 1, attributes: { str: 0, dex: 0, int: 0 } } }).rows;
+
+    expect([row!.name?.text, row!.level]).toEqual(['Ice Nova', null]);
+    expect([row!.supports[0]!.label, row!.supports[0]!.problem]).toEqual(['Gone', 'unknown']);
   });
 
   it('gives an empty slot its row, its button and the ring of its socket alone', () => {

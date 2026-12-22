@@ -79,6 +79,16 @@ function problemOf(data: SkillPanelSceneData, skills: readonly SkillSlot[], at: 
     : characterSupportProblem(data, options.character, skills, at, index, support);
 }
 
+/** The sockets of a skill's row: a meta gem has rings of its own. */
+function socketsOf(data: SkillPanelSceneData, skill: SkillInstance, collapsed: boolean): PanelLayoutSockets {
+  const sockets = data.layout.sockets[collapsed ? 'collapsed' : 'expanded'];
+  const { ring, supportRing, supportRingTop } = sockets.meta;
+
+  return gemOf(data, skill.gem)?.type === 'meta'
+    ? { ...sockets, ring: { ...sockets.ring, image: ring }, supportRing: { ...sockets.supportRing, image: supportRing }, supportRingTop }
+    : sockets;
+}
+
 /** The skill's own socket: its gem, or the plate of what gives the skill. */
 function ownSocket(data: SkillPanelSceneData, skill: SkillInstance, sockets: PanelLayoutSockets, origin: PanelPoint): SceneRow['socket'] {
   const centre = moved(sockets.skill, origin);
@@ -115,6 +125,7 @@ function supportSockets(
       ...boxOf(ring),
       index,
       support,
+      label: support === null ? null : (gem?.name ?? support),
       pieces: [ring, ...inside],
       carried: support === null ? [] : [carriedGem(data, support, { x: 0, y: 0 }, supportRing)],
       problem: support === null ? null : problemOf(data, skills, at, index, support, options),
@@ -226,14 +237,14 @@ function emptyRow(data: SkillPanelSceneData, index: number, collapsed: boolean, 
 }
 
 function skillRow(data: SkillPanelSceneData, panelSkill: PanelSkill, skills: readonly SkillSlot[], index: number, origin: PanelPoint, options: SceneOptions): SceneRow {
-  const { row, sockets: layouts } = data.layout;
+  const { row } = data.layout;
   const { skill } = panelSkill;
   const collapsed = panelSkill.collapsed === true;
   const commands = collapsed ? [] : (panelSkill.commands ?? []);
   const slot = slotOf(data, index, collapsed, commands.length, origin);
   // The sockets' places count from the top of a row without commands: the commands move them down.
   const socketOrigin = { x: origin.x, y: origin.y + commands.length * row.commands.height };
-  const sockets = collapsed ? layouts.collapsed : layouts.expanded;
+  const sockets = socketsOf(data, skill, collapsed);
   const name = gemOf(data, skill.gem)?.name ?? skill.gem;
 
   return {
@@ -242,7 +253,7 @@ function skillRow(data: SkillPanelSceneData, panelSkill: PanelSkill, skills: rea
     label: name,
     icon: iconOf(data, panelSkill, origin),
     name: collapsed ? null : label(name, row.name, origin, 'left'),
-    level: collapsed ? null : { label: label('Level:', row.level.label, origin, 'left'), value: label(String(skill.level), row.level.value, origin, 'middle') },
+    level: collapsed || skill.level === undefined ? null : { label: label('Level:', row.level.label, origin, 'left'), value: label(String(skill.level), row.level.value, origin, 'middle') },
     stat: statOf(data, panelSkill, origin),
     effect:
       panelSkill.effect === true

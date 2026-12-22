@@ -105,11 +105,13 @@ A row has:
 - **`bands`**: its art, one piece, or the head, a band a command and the sockets'.
 - **`toggle`**: the button that collapses or expands it, its art by state.
 - **`icon`**: `pieces`, to draw in order.
-- **`name`**, **`level`**: a text and where it goes, `null` on a collapsed row.
+- **`name`**, **`level`**: a text and where it goes, `null` on a collapsed row; `level` also for a
+  skill given without one.
 - **`stat`**: the box, its text, its arrow, the weapon set, and the minions' buttons,
   white art to tint.
 - **`socket`**: the skill's own, its `pieces` in order.
-- **`supports`**: each socket with its `index`, the `support` in it, its `pieces` in
+- **`supports`**: each socket with its `index`, the `support` in it and its name as
+  `label`, its `pieces` in
   order (the ring, the support's art, the ring over it; an empty one the ring
   alone), and **`problem`**: why the support should not be there (gem-core's
   `characterSupportProblem`), or `null`. It is drawn all the same: the app says so.

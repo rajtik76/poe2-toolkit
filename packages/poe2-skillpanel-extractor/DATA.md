@@ -21,6 +21,7 @@ Under `InGame/SkillPanel/` unless it says otherwise:
 | `SkillPanelSocketActiveExpandWhite`, `CollapseWhite` | the ring of the skill's own socket |
 | `SkillPanelItemIcon`, `SkillPanelAscendancyIcon` | what that socket shows for a skill that is no gem of the character's: crossed weapons for an item's skill and a weapon's default attack, a clover for an ascendancy's |
 | `SkillPanelSocketSupportWhite`, `WhiteTop` | a support socket, and its ring alone, drawn over a support. The coloured ones (`Red`, `Green`, `Blue`) the game does not show here |
+| `SkillPanelSocketActiveExpandGold`, `CollapseGold`, `SkillPanelSocketSupportActiveWhite`, `ActiveWhiteTop` | the same rings on a meta gem's row, whose sockets take skills too, an empty one as well. Of the same sizes and in the same places, measured on a screenshot of Spell Totem; the collapsed one is not seen in the game yet |
 | `AuraCircle`, `AuraFrame` | round the icon of a persistent skill that is on; the frame only for a buff (skill type `Buff`): Life Remnants has it, Skeletal Warrior does not |
 | `SkillPanelAmountBg`, `Common/FourIconArrowSmall`, `InventoryPanelWeaponSwap1Normal` | the stat box, its arrow, the weapon set in it |
 | `MinionMinus`, `MinionPlus`, `MinionCommandIcon` | the minions' buttons, white art the game tints, and a command's crown |

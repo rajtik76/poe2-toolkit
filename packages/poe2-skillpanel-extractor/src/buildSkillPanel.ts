@@ -54,6 +54,10 @@ const ART = {
   ringCollapsed: `${PANEL}SocketActiveCollapseWhite`,
   supportRing: `${PANEL}SocketSupportWhite`,
   supportRingTop: `${PANEL}SocketSupportWhiteTop`,
+  metaRingExpanded: `${PANEL}SocketActiveExpandGold`,
+  metaRingCollapsed: `${PANEL}SocketActiveCollapseGold`,
+  metaSupportRing: `${PANEL}SocketSupportActiveWhite`,
+  metaSupportRingTop: `${PANEL}SocketSupportActiveWhiteTop`,
   weapons: `${PANEL}ItemIcon`,
   clover: `${PANEL}AscendancyIcon`,
   scrollTrack: `${UI}Common/FourScrollbarTrack`,
@@ -139,7 +143,7 @@ export async function buildSkillPanel(source: SkillPanelSource): Promise<SkillPa
     return middle(name, row.weaponSet.centre, { width, height: Math.round((width * sizes[name].height) / sizes[name].width) });
   };
 
-  const sockets = (state: typeof MEASURED.expanded | typeof MEASURED.collapsed, ring: ArtName): SkillPanelSockets => ({
+  const sockets = (state: typeof MEASURED.expanded | typeof MEASURED.collapsed, ring: ArtName, metaRing: ArtName): SkillPanelSockets => ({
     skill: { ...state.skill },
     ring: { image: ART[ring], ...sizes[ring] },
     gemArt: state.gemArt,
@@ -147,6 +151,7 @@ export async function buildSkillPanel(source: SkillPanelSource): Promise<SkillPa
     supports: state.supports.x.map((x) => ({ x, y: state.supports.y })),
     supportRing: { image: ART.supportRing, ...square(state.supportRing) },
     supportRingTop: ART.supportRingTop,
+    meta: { ring: ART[metaRing], supportRing: ART.metaSupportRing, supportRingTop: ART.metaSupportRingTop },
     supportArt: state.supportArt,
     supportHole: state.supportHole,
   });
@@ -203,7 +208,7 @@ export async function buildSkillPanel(source: SkillPanelSource): Promise<SkillPa
       name: { ...command.name },
       stat: { ...command.stat, text: { ...command.statText } },
     },
-    sockets: { expanded: sockets(MEASURED.expanded, 'ringExpanded'), collapsed: sockets(MEASURED.collapsed, 'ringCollapsed') },
+    sockets: { expanded: sockets(MEASURED.expanded, 'ringExpanded', 'metaRingExpanded'), collapsed: sockets(MEASURED.collapsed, 'ringCollapsed', 'metaRingCollapsed') },
     granted: { item: ART.weapons, weapon: ART.weapons, passive: ART.clover },
     carried: { size: MEASURED.carried.size, supports: MEASURED.carried.supports.map((x) => ({ x, y: 0 })) },
     scrollbar: { ...MEASURED.scrollbar, width: sizes.scrollTrack.width, track: ART.scrollTrack, thumb: ART.scrollThumb },

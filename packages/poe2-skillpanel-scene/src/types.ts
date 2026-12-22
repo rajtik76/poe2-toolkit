@@ -48,6 +48,8 @@ export interface PanelLayoutSockets {
   supports: readonly PanelPoint[];
   supportRing: LayoutRing;
   supportRingTop: string;
+  /** A meta gem's rings, in the others' places. */
+  meta: { ring: string; supportRing: string; supportRingTop: string };
   supportArt: number;
   supportHole: number;
 }
@@ -154,8 +156,10 @@ export interface SceneText {
 export interface SceneSupportSocket extends PanelBox {
   /** Its place among the skill's sockets: what gem-core's functions take. */
   index: number;
-  /** The support's key, or `null` for an empty socket. */
+  /** The support's key (a skill gem's in a meta gem), or `null` for an empty socket. */
   support: string | null;
+  /** Its name, the key where the data lacks it; `null` for an empty socket. */
+  label: string | null;
   /** What to draw, in order: the ring, the support's art, the ring over it. */
   pieces: PanelPiece[];
   /** The support on the pointer while it is moved: its art round the point (0, 0). */
@@ -199,6 +203,7 @@ export interface SceneRow extends PanelBox {
   icon: PanelBox & { pieces: PanelPiece[] };
   /** The skill's name; `null` on a collapsed row, as its level. */
   name: SceneText | null;
+  /** `null` too for a skill given without one. */
   level: { label: SceneText; value: SceneText } | null;
   /** `null` for an empty slot. */
   stat: SceneStat | null;

@@ -62,7 +62,7 @@ from its band's; a socket's are its middle.
 | `viewport`, `rows`, `scrollbar` | the part the rows show through, where the first one starts, the gap between two |
 | `row` | an expanded and a collapsed row, the bands of a row with commands, the button that expands it, the icon and what goes over it, the name, the level, the stat box, the skill effect button |
 | `command` | what is in a command's band |
-| `sockets.expanded`, `sockets.collapsed` | the skill's own socket and the five support sockets: their middles, rings and the sizes of the art in them |
+| `sockets.expanded`, `sockets.collapsed` | the skill's own socket and the five support sockets: their middles, rings and the sizes of the art in them; `meta` the rings of a meta gem's row |
 | `carried` | a skill or a support being moved: the size of its art on the pointer, and where a skill's supports go beside it |
 | `granted` | what the skill's own socket shows for a skill an item, a weapon or an ascendancy gives, no gem of the character's |
 
