@@ -14,7 +14,7 @@ import type { Tooltip } from '@poe2-toolkit/tooltip-core';
 import { useHoverTooltip } from '@poe2-toolkit/tooltip-react';
 import type { HoverTooltipLook, HoverTooltipProps } from '@poe2-toolkit/tooltip-react';
 import { useRef, useState } from 'react';
-import type { CSSProperties, ReactNode } from 'react';
+import type { CSSProperties, MouseEvent, ReactNode } from 'react';
 
 import { samePlace, useGemDrag } from './useGemDrag.js';
 import type { GemDrag, GemPlace } from './useGemDrag.js';
@@ -79,8 +79,8 @@ export interface SkillPanelViewProps {
   width?: number;
   /** Called with a row's place among the skills to expand or collapse it. Without it, the buttons are drawn but do nothing. */
   onToggle?: (index: number) => void;
-  /** Called with what a click or Enter picks. */
-  onSelect?: (target: SkillPanelTarget) => void;
+  /** Called with what a click or Enter picks, and the button it is on: what an app's own menu or picker opens beside. */
+  onSelect?: (target: SkillPanelTarget, element: HTMLElement) => void;
   /**
    * Called with the socket a support is dragged from and the one it is let go on, another support in it or not: move it
    * with gem-core's `moveSupport`. With it, supports can be dragged.
@@ -124,7 +124,7 @@ function Piece({ piece, artUrl }: { piece: PanelPiece; artUrl: (reference: strin
   const { hole } = piece;
   const clip = hole && { clipPath: `circle(${hole.width / 2}px at ${hole.x - piece.x + hole.width / 2}px ${hole.y - piece.y + hole.height / 2}px)` };
 
-  return <img src={artUrl(piece.image)} alt="" draggable={false} style={{ ...placed(piece), ...clip, pointerEvents: 'none' }} />;
+  return <img src={artUrl(piece.image)} alt="" draggable={false} style={{ ...placed(piece), maxWidth: 'none', ...clip, pointerEvents: 'none' }} />;
 }
 
 /** A text where the scene puts it, at its middle height: from its left end, or round its middle. */
@@ -164,7 +164,7 @@ function ArtButton({ box, art, artUrl, className, label, onClick }: { box: Panel
       onPointerUp={() => setState('hover')}
       onClick={onClick}
     >
-      <img src={artUrl(art[state])} alt="" draggable={false} style={{ width: '100%', height: '100%' }} />
+      <img src={artUrl(art[state])} alt="" draggable={false} style={{ width: '100%', height: '100%', maxWidth: 'none' }} />
     </button>
   );
 }
@@ -257,9 +257,9 @@ function Row({
 }) {
   const { index, stat } = row;
   const name = row.label ?? `slot ${index + 1}`;
-  const pick = (target: SkillPanelTarget) => () => {
+  const pick = (target: SkillPanelTarget) => (event: MouseEvent<HTMLElement>) => {
     if (!drag.endsDrag()) {
-      onSelect?.(target);
+      onSelect?.(target, event.currentTarget);
     }
   };
   const { dragged } = drag;
@@ -356,7 +356,7 @@ function Row({
             <button
               type="button"
               className="poe2-skillpanel-support"
-              aria-label={socket.support ?? `Empty support socket ${socket.index + 1} of ${name}`}
+              aria-label={socket.label ?? `Empty support socket ${socket.index + 1} of ${name}`}
               style={{ ...placed(socket), ...BARE, borderRadius: '50%', ...(draggable.supports && socket.support !== null && GRAB), ...(socket.problem !== null && { boxShadow: 'var(--poe2-skillpanel-problem, inset 0 0 0 4px #d20000)' }) }}
               {...hover({ row: index, support: socket.index })}
               {...(draggable.supports && socket.support !== null && { onPointerDown: drag.start({ skill: index, index: socket.index }) })}

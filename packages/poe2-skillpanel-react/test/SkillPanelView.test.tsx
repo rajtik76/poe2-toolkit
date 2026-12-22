@@ -54,9 +54,9 @@ const SCENE: SkillPanelScene = {
   rows: [
     row(0, {
       supports: [
-        { ...piece('', 224, 123, 72, 72), index: 0, support: 'Tempo', pieces: [piece('SupportRing'), { ...piece('TempoItem', 220, 119, 80, 80), hole: { x: 236, y: 135, width: 48, height: 48 } }], carried: [piece('TempoCarried', -39, -39, 78, 78)], problem: null },
-        { ...piece('', 342, 123, 72, 72), index: 1, support: null, pieces: [piece('SupportRing')], carried: [], problem: null },
-        { ...piece('', 460, 123, 72, 72), index: 2, support: 'Wrong', pieces: [], carried: [], problem: 'category' },
+        { ...piece('', 224, 123, 72, 72), index: 0, support: 'Tempo', label: 'Arcane Tempo', pieces: [piece('SupportRing'), { ...piece('TempoItem', 220, 119, 80, 80), hole: { x: 236, y: 135, width: 48, height: 48 } }], carried: [piece('TempoCarried', -39, -39, 78, 78)], problem: null },
+        { ...piece('', 342, 123, 72, 72), index: 1, support: null, label: null, pieces: [piece('SupportRing')], carried: [], problem: null },
+        { ...piece('', 460, 123, 72, 72), index: 2, support: 'Wrong', label: 'Wrong', pieces: [], carried: [], problem: 'category' },
       ],
       stat: { ...piece('Stat'), text: text('text', 'middle'), arrow: piece('Arrow'), weaponSet: piece('SetI'), minions: null },
       effect: { pieces: [piece('Effect')] },
@@ -168,13 +168,13 @@ describe('SkillPanelView', () => {
   });
 
   it('picks a skill by its icon or its socket, a command, a support and an empty socket', () => {
-    const onSelect = vi.fn<(target: SkillPanelTarget) => void>();
+    const onSelect = vi.fn<(target: SkillPanelTarget, element: HTMLElement) => void>();
 
     draw({ onSelect });
     act(() => byLabel('Skill 0').click());
     act(() => byLabel('Skill 0, socketed').click());
     act(() => byLabel('Command: Gas Arrow').click());
-    act(() => byLabel('Tempo').click());
+    act(() => byLabel('Arcane Tempo').click());
     act(() => byLabel('Empty support socket 2 of Skill 0').click());
     expect(onSelect.mock.calls.map(([target]) => [target.kind, target.row.index, target.kind === 'support' ? target.socket.support : null])).toEqual([
       ['skill', 0, null],
@@ -183,6 +183,7 @@ describe('SkillPanelView', () => {
       ['support', 0, 'Tempo'],
       ['support', 0, null],
     ]);
+    expect(onSelect.mock.calls[3]![1]).toBe(byLabel('Arcane Tempo'));
   });
 
   it('has no button on an empty socket without a handler, and a click does nothing', () => {
@@ -227,7 +228,7 @@ describe('SkillPanelView', () => {
     const [TEMPO, EMPTY, WRONG] = [[310, 392], [428, 392], [546, 392]] as const;
     const drops = () => host.querySelectorAll('.poe2-skillpanel-drop');
     const carried = () => host.querySelector<HTMLElement>('.poe2-skillpanel-dragged');
-    const take = () => pointer(byLabel('Tempo'), 'pointerdown', ...TEMPO);
+    const take = () => pointer(byLabel('Arcane Tempo'), 'pointerdown', ...TEMPO);
 
     it('carries it to another socket, the ones it may go in marked, and picks nothing', () => {
       const onMove = vi.fn();
@@ -243,14 +244,14 @@ describe('SkillPanelView', () => {
       expect(images('.poe2-skillpanel-dragged')).toEqual(['TempoCarried']);
       expect([drops().length, drops()[0]!.getAttribute('data-over')]).toEqual([1, 'true']);
       // Its own socket is empty meanwhile.
-      expect(byLabel('Tempo').parentElement!.querySelectorAll('img')).toHaveLength(1);
+      expect(byLabel('Arcane Tempo').parentElement!.querySelectorAll('img')).toHaveLength(1);
       pointer(window, 'pointerup', ...EMPTY);
-      act(() => byLabel('Tempo').click());
+      act(() => byLabel('Arcane Tempo').click());
       expect(onMove.mock.calls).toEqual([[{ skill: 0, index: 0 }, { skill: 0, index: 1 }]]);
       expect(onSelect).not.toHaveBeenCalled();
       expect([carried(), drops().length]).toEqual([null, 0]);
       act(() => void vi.runAllTimers());
-      act(() => byLabel('Tempo').click());
+      act(() => byLabel('Arcane Tempo').click());
       expect(onSelect).toHaveBeenCalledOnce();
     });
 
@@ -322,7 +323,7 @@ describe('SkillPanelView', () => {
       draw({ onMoveSupport: onMove, onSelect, tooltips });
 
       for (const giveUp of [() => act(() => void window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))), () => pointer(window, 'pointercancel', 0, 0)]) {
-        event(byLabel('Tempo'), 'pointerover');
+        event(byLabel('Arcane Tempo'), 'pointerover');
         expect(tip()).not.toBeNull();
         take();
         pointer(window, 'pointermove', ...EMPTY);
@@ -404,8 +405,8 @@ describe('SkillPanelView', () => {
       expect(carried()).toBeNull();
       draw({ onMoveSupport: onMove });
       // Another button, and a Mac's Ctrl and click, whose menu may keep the release.
-      pointer(byLabel('Tempo'), 'pointerdown', ...TEMPO, { button: 2 });
-      pointer(byLabel('Tempo'), 'pointerdown', ...TEMPO, { ctrlKey: true });
+      pointer(byLabel('Arcane Tempo'), 'pointerdown', ...TEMPO, { button: 2 });
+      pointer(byLabel('Arcane Tempo'), 'pointerdown', ...TEMPO, { ctrlKey: true });
       pointer(window, 'pointermove', ...EMPTY);
       expect(carried()).toBeNull();
       take();
@@ -515,7 +516,7 @@ describe('SkillPanelView', () => {
     expect([tip()!.style.left, tip()!.style.top, tip()!.style.transform]).toEqual(['106.5px', '132.5px', 'scale(0.5)']);
     event(byLabel('Command: Gas Arrow'), 'pointerover');
     expect(tip()!.textContent).toContain('command');
-    event(byLabel('Tempo'), 'pointerover');
+    event(byLabel('Arcane Tempo'), 'pointerover');
     expect(tip()!.textContent).toContain('support');
 
     const rows = host.querySelector<HTMLElement>('.poe2-skillpanel-rows')!;
@@ -533,7 +534,7 @@ describe('SkillPanelView', () => {
     event(byLabel('Empty support socket 2 of Skill 0'), 'pointerover');
     expect(tip()).toBeNull();
 
-    for (const [label, rows] of [['Tempo', [row(0)]], ['Command: Gas Arrow', [row(0), row(1)]], ['Skill 1', [row(0)]]] as const) {
+    for (const [label, rows] of [['Arcane Tempo', [row(0)]], ['Command: Gas Arrow', [row(0), row(1)]], ['Skill 1', [row(0)]]] as const) {
       draw({ tooltips });
       event(byLabel(label), 'pointerover');
       expect(tip()).not.toBeNull();

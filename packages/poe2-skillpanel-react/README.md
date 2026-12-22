@@ -59,7 +59,7 @@ export function Skills({ data, tooltipData }: { data: GemData & { layout: PanelL
     const key = target.kind === 'support' ? target.socket.support! : target.row.skill!.gem;
     const gem = data.gems[key]!;
 
-    return buildTooltip({ kind: 'gem', gem, scaling: data.scaling[key]!, ...(target.kind !== 'support' && { level: target.row.skill!.level }) }, tooltipData);
+    return buildTooltip({ kind: 'gem', gem, scaling: data.scaling[key]!, ...(target.kind !== 'support' && { level: target.row.skill!.level! }) }, tooltipData);
   };
 
   return (
@@ -88,7 +88,7 @@ export function Skills({ data, tooltipData }: { data: GemData & { layout: PanelL
 | `artUrl` | the URL of an image's PNG, given a UIImages sprite name (the window's art, a lineage support's) or a DDS path (a gem's icon and item art) |
 | `width` | the window's width on the page in CSS pixels, the scene's own when unset. Every box scales alike |
 | `onToggle` | called with a row's place to expand or collapse it: build the scene again with it |
-| `onSelect` | called with what a click (or Enter, as they are buttons) picks (`SkillPanelTarget`): a skill, by its icon or its own socket, a command, or a support socket. With it, an empty socket is a button too |
+| `onSelect` | called with what a click (or Enter, as they are buttons) picks (`SkillPanelTarget`): a skill, by its icon or its own socket, a command, or a support socket. With it, an empty socket is a button too. Its second argument is the button's element, to open a menu or a picker of your own beside |
 | `onMoveSupport` | called with the socket a support is dragged from and the one it is let go on (`{ skill, index }`): give both to gem-core's `moveSupport`, which changes them over where the other holds a support. Without it, supports are not dragged |
 | `supportMoveProblem` | why a support cannot go there, or `null`: gem-core's `moveProblem`. While it is dragged the sockets that take it are marked; any other says why not and does not take it. Every socket where unset |
 | `onMoveSkill` | called with the slot a skill is dragged from and the one it is let go on: gem-core's `moveSkill`. Without it, skills are not dragged |
