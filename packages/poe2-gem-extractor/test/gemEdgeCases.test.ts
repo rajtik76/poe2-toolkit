@@ -14,7 +14,7 @@ const FILES: Record<string, string> = {
 const TABLES: Record<string, TableRow[]> = {
   BaseItemTypes: [
     // 0: no name. 1: a gem with a named base item. 2: a gem of the meta kind.
-    { Id: 'Metadata/Items/Gems/Bare' },
+    { Id: 'Metadata/Items/Gems/Bare', InheritsFrom: '' },
     { Id: 'Metadata/Items/Gems/Parent', Name: 'Parent' },
     { Id: 'Metadata/Items/Gems/Meta', Name: 'Meta' },
     { Id: 'Metadata/Items/Gems/NoGrant', Name: 'No Grant' },

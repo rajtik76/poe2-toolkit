@@ -10,6 +10,7 @@ import type { GgpkSource, ItemTemplateFile } from '@poe2-toolkit/ggpk';
 import { createDescriptions } from './descriptions.js';
 import { createGemOrigins, createWeaponPairs } from './origins.js';
 import type { GemOrigin, WeaponPair } from './origins.js';
+import { requireColumns } from './requireColumns.js';
 import type {
   ActiveSkillRow, ActiveSkillTypeRow, ActiveSkillWeaponRequirementRow, BaseItemTypeRow, CharacterMeleeSkillRow, CharacterSkillDisplayModRow,
   ClientStringRow, CostTypeRow,
@@ -438,6 +439,10 @@ export async function buildGems(source: GgpkSource): Promise<GemData> {
 
   // The gems share three templates: each file is read once.
   const templateFiles = new Map<string, Promise<ItemTemplateFile | null>>();
+
+  // Without them every skill would have no support sockets, and every lineage support no socket art.
+  requireColumns('BaseItemTypes', BaseItemTypes, ['InheritsFrom']);
+  requireColumns('SupportGems', SupportGems, ['VisualIdentity']);
 
   const gems: Record<string, Gem> = {};
   const requirements: Record<string, GemRequirement> = {};

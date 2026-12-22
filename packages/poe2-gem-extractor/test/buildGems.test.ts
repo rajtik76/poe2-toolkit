@@ -399,6 +399,16 @@ describe('buildGems', () => {
     expect([gems.Fireball, gems.AddedFire, gems.IceBolt].map((gem) => gem?.maxSupportSockets)).toEqual([5, 0, 0]);
   });
 
+  it.each([['BaseItemTypes', 'InheritsFrom'], ['SupportGems', 'VisualIdentity']])('refuses %s decoded without %s', async (name, column) => {
+    const source = fakeSource();
+    const older: GgpkSource = {
+      table: async (asked) => (await source.table(asked)).map((row) => (asked === name ? Object.fromEntries(Object.entries(row).filter(([key]) => key !== column)) : row)),
+      file: source.file,
+    };
+
+    await expect(buildGems(older)).rejects.toThrow(`${name} was decoded without ${column}`);
+  });
+
   it('gives the limits of Kalguuran supports by character level, lowest first', async () => {
     expect((await buildGems(fakeSource())).kalguuranSupportLimits).toEqual([{ level: 0, count: 0 }, { level: 1, count: 1 }, { level: 17, count: 2 }]);
   });

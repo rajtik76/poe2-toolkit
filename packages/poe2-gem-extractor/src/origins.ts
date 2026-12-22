@@ -6,6 +6,7 @@
  * `SkillGems.CraftingTypes` is in it, one without is not.
  */
 
+import { requireColumns } from './requireColumns.js';
 import type {
   CharacterMeleeSkillRow, CharacterSkillDisplayModRow, Expedition2RecipeRow, ItemClassRow, ItemInherentSkillRow, ModGrantedSkillRow, PassiveSkillRow, SkillGemRow,
   SupportGemRow, WieldableClassRow,
@@ -52,27 +53,15 @@ const COLUMNS: Record<keyof GemOriginTables, readonly string[]> = {
 };
 
 /**
- * @throws when a table was decoded without a column a route reads: a missing column would read as "no route" and mark
- * gems the game gives as retired, without a word.
- */
-function requireColumns(tables: GemOriginTables): void {
-  for (const [name, columns] of Object.entries(COLUMNS) as [keyof GemOriginTables, readonly string[]][]) {
-    const row = tables[name][0];
-    const missing = row ? columns.filter((column) => !Object.hasOwn(row, column)) : [];
-
-    if (missing.length > 0) {
-      throw new Error(`${name} was decoded without ${missing.join(', ')}: decode the columns gem-extractor's README lists`);
-    }
-  }
-}
-
-/**
  * A lookup from a `SkillGems` row index to the ways to get that gem, in {@link GEM_ORIGINS} order.
  *
- * @throws when a table lacks a column a route reads (`requireColumns`).
+ * @throws when a table lacks a column a route reads ({@link requireColumns}).
  */
 export function createGemOrigins(tables: GemOriginTables): (gemIndex: number) => GemOrigin[] {
-  requireColumns(tables);
+  // A missing column would read as "no route" and mark gems the game gives as retired, without a word.
+  for (const [name, columns] of Object.entries(COLUMNS) as [keyof GemOriginTables, readonly string[]][]) {
+    requireColumns(name, tables[name], columns);
+  }
 
   const found = new Map<number, Set<GemOrigin>>();
   const add = (gemIndex: number | null | undefined, origin: GemOrigin): void => {
