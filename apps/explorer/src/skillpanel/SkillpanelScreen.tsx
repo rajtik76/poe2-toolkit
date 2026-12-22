@@ -128,8 +128,8 @@ export function SkillpanelScreen({ source, gems, tooltips, base, initialPick, on
             onSwapSocketedSkill={(socket, slot) => {
               const swapped = swapSocketedSkill(data, instances, socket, slot);
 
-              // The meta gem's slot keeps the rest it has, the other slot's was its skill's.
-              setSkills(skills.map((each, at) => (at === slot ? { skill: swapped.skills[at]! } : at === socket.skill ? { ...each, skill: swapped.skills[at]! } : each)));
+              // The meta gem's slot keeps the rest it has, the other's, but for its row collapsed, was its skill's.
+              setSkills(skills.map((each, at) => (at === slot ? { skill: swapped.skills[at]!, collapsed: each.collapsed === true } : at === socket.skill ? { ...each, skill: swapped.skills[at]! } : each)));
               select({ skill: socket.skill, socket: socket.index });
             }}
             onMinions={(index, by) => change(index, (shown) => ({ ...shown, minions: Math.max(0, shown.minions! + by) }))}
