@@ -9,7 +9,8 @@ export const ORDER = [
   'poe2-patch-version', // no internal deps
   'poe2-ggpk', // -> patch-version
   'poe2-tree-core', // no internal deps
-  'poe2-tree-react', // -> tree-core
+  'poe2-tree-scene', // -> tree-core
+  'poe2-tree-react', // -> tree-scene
   'poe2-tree-extractor', // -> ggpk, tree-core
   'poe2-item-extractor', // -> ggpk
   'poe2-gem-extractor', // -> ggpk
@@ -21,7 +22,8 @@ export const ORDER = [
   'poe2-tooltip-react', // -> tooltip-core
   'poe2-paperdoll-extractor', // -> ggpk
   'poe2-paperdoll-core', // -> item-core
-  'poe2-paperdoll-react', // -> paperdoll-core, tooltip-core, tooltip-react
+  'poe2-paperdoll-scene', // -> paperdoll-core, item-core
+  'poe2-paperdoll-react', // -> paperdoll-scene, tooltip-core, tooltip-react
 ];
 
 // `--package ggpk` or `all`/nothing; an unknown name throws before anything runs.

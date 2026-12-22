@@ -28,6 +28,7 @@ on:
           - patch-version
           - ggpk
           - tree-core
+          - tree-scene
           - tree-react
           - tree-extractor
           - item-extractor
@@ -40,6 +41,7 @@ on:
           - tooltip-react
           - paperdoll-extractor
           - paperdoll-core
+          - paperdoll-scene
           - paperdoll-react
       dry_run:
         description: Validate packaging without publishing
