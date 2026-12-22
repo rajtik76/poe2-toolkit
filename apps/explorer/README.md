@@ -317,20 +317,21 @@ the augments, the skills `data/skillpanel/` with the gems; the search sheet all 
    draws it: `skillpanel-extractor`'s window, `gem-core`'s skills placed by
    `skillpanel-scene`'s `buildScene`, drawn by `skillpanel-react`'s
    `SkillPanelView`.
-   - Left, the skills, each with what gives it and how many of its sockets hold a
-     support. While a support socket is picked, every support that goes in it
+   - Left, the slots, each with its skill, what gives it and how many of its sockets
+     hold a support. While a support socket is picked, every support that goes in it
      (`characterSupportProblem`): a click puts it there (`socketSupport`), another
      empties the socket (`unsocketSupport`).
    - Middle, the window, filling the stage, its rows scrolled by the wheel: skills
      of an ascendancy, of a sceptre and gems of the character's own, a minion skill
-     with a command, two rows collapsed. The rows' buttons expand and collapse
-     them, the plus and the minus change the minions; a support is dragged to another
-     socket, of its skill or another, the ones it may go in marked (`moveProblem`,
-     `moveSupport`); a skill's and a support's
-     tooltip shows beside it. The numbers in the stat boxes are the game's off a
-     screenshot: no package computes them.
+     with a command, a row collapsed, two free slots. The rows' buttons expand and
+     collapse them, the plus and the minus change the minions. A support is dragged
+     to another socket (`moveProblem`, `moveSupport`), a skill by its own socket to
+     another slot with its supports (`skillMoveProblem`, `moveSkill`): what takes it
+     is marked, what does not says why. A skill's and a support's tooltip shows
+     beside it. The stat boxes are empty: the game shows its damage numbers there,
+     which the toolkit does not compute.
    - Right, before a pick, a tour of the tabs and the support gem capacity; then
-     the skill's tabs: Extractor (the row in `skillpanel.json`, the gem in
+     the slot's tabs: Extractor (the row in `skillpanel.json`, the gem in
      `gems.json`), Core (the `SkillInstance`, the capacity), Scene (the row, or the
      socket picked), React, Code and Docs. The pick is in the URL
      (`?sheet=skills&skill=3&socket=0`).

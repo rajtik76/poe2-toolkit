@@ -1,4 +1,4 @@
-import type { PanelSkill, SkillPanelScene, SkillPanelSceneData } from '@poe2-toolkit/skillpanel-scene';
+import type { PanelSlot, SkillPanelScene, SkillPanelSceneData } from '@poe2-toolkit/skillpanel-scene';
 import type { Tooltip } from '@poe2-toolkit/tooltip-core';
 import { SKILLPANEL_HOW_IT_WORKS } from '../docs/skillpanelNotes';
 import { SKILLPANEL_INTRO } from '../docs/toolkitIntro';
@@ -14,7 +14,7 @@ export interface SkillpanelPanelProps {
   data: SkillPanelSceneData;
   scene: SkillPanelScene;
   /** The example's skills, what the code builds the scene from. */
-  skills: readonly PanelSkill[];
+  skills: readonly PanelSlot[];
   pick: SkillPick;
   nameOf: (key: string) => string;
   /** The tooltip of the skill or the support picked, null for none or until the tooltip data loads. */
@@ -38,13 +38,14 @@ export function SkillpanelPanel({ patch, data, scene, skills, pick, nameOf, tool
   }
 
   const socket = pick.socket === null ? null : (row.supports[pick.socket] ?? null);
-  const key = socket === null ? row.skill.gem : socket.support;
+  const key = socket === null ? (row.skill?.gem ?? null) : socket.support;
+  const title = key !== null ? nameOf(key) : socket === null ? 'Empty skill slot' : 'Empty support socket';
   const gem = key !== null && Object.hasOwn(data.gems, key) ? data.gems[key] : undefined;
 
   return (
     <DetailPanel drawing="skills" patch={patch}>
-      <DetailHead badges={[socket === null ? 'skill' : `socket ${socket.index + 1}`, ...(socket?.problem ? [socket.problem] : [])]} title={key === null ? 'Empty support socket' : nameOf(key)} onHide={onHide}>
-        <p className="gem-key">{key ?? nameOf(row.skill.gem)}</p>
+      <DetailHead badges={[socket === null ? 'slot' : `socket ${socket.index + 1}`, ...(socket?.problem ? [socket.problem] : [])]} title={title} onHide={onHide}>
+        <p className="gem-key">{key ?? row.label ?? `slot ${row.index + 1}`}</p>
       </DetailHead>
       <StageTabs
         tabs={SKILLPANEL_TABS}
@@ -60,7 +61,7 @@ export function SkillpanelPanel({ patch, data, scene, skills, pick, nameOf, tool
             ),
           },
           core: {
-            caption: "SkillInstance · gem-core's skill: its gem, level and supports",
+            caption: "SkillInstance · gem-core's skill: its gem, level and supports; null for an empty slot",
             value: row.skill,
             extra: <CaptionedJson caption="SupportCapacity · supportCapacity over all the skills" value={scene.capacity.counts} />,
           },

@@ -1,8 +1,8 @@
-import { characterSupportProblem, moveProblem, moveSupport, socketSupport, unsocketSupport } from '@poe2-toolkit/gem-core';
+import { characterSupportProblem, moveProblem, moveSkill, moveSupport, skillMoveProblem, socketSupport, unsocketSupport } from '@poe2-toolkit/gem-core';
 import { SkillPanelView } from '@poe2-toolkit/skillpanel-react';
 import type { SkillPanelTarget } from '@poe2-toolkit/skillpanel-react';
 import { buildScene } from '@poe2-toolkit/skillpanel-scene';
-import type { PanelSkill, SkillPanelSceneData } from '@poe2-toolkit/skillpanel-scene';
+import type { PanelSkill, PanelSlot, SkillPanelSceneData } from '@poe2-toolkit/skillpanel-scene';
 import { buildTooltip } from '@poe2-toolkit/tooltip-core';
 import type { Tooltip } from '@poe2-toolkit/tooltip-core';
 import { useMemo, useRef, useState } from 'react';
@@ -50,13 +50,13 @@ export function SkillpanelScreen({ source, gems, tooltips, base, initialPick, on
   const tooltipArt = useMemo(() => skillTooltipArtUrl(base, gems), [base, gems]);
   const nameOf = (key: string) => (Object.hasOwn(data.gems, key) ? data.gems[key]!.name : key);
 
-  const change = (index: number, next: (skill: PanelSkill) => PanelSkill) => setSkills(skills.map((skill, at) => (at === index ? next(skill) : skill)));
+  const change = (index: number, next: (skill: PanelSkill) => PanelSlot) => setSkills(skills.map((slot, at) => (at === index && slot.skill !== null ? next(slot) : slot)));
   const select = (next: SkillPick) => {
     setPick(next);
     onPick(next);
   };
   const instances = skills.map(({ skill }) => skill);
-  const held = skills.map(({ skill }) => ({ gem: skill.gem, supports: skill.supports.filter((support) => support !== null) }));
+  const held = instances.flatMap((skill) => (skill === null ? [] : [{ gem: skill.gem, supports: skill.supports.filter((support) => support !== null) }]));
   const gemTooltip = (key: string, level: number | undefined): Tooltip | null => {
     // A support's boxes list the skills of this window, and its brackets count its supports.
     const input = gemTooltipInput(gems, key, level, held);
@@ -65,14 +65,14 @@ export function SkillpanelScreen({ source, gems, tooltips, base, initialPick, on
   };
   // A command's is its minion's: the data has no tooltip of its own for it.
   const tooltipOf = (target: SkillPanelTarget): Tooltip | null =>
-    target.kind === 'support' ? gemTooltip(target.socket.support!, undefined) : gemTooltip(target.row.skill.gem, target.row.skill.level);
+    target.kind === 'support' ? gemTooltip(target.socket.support!, undefined) : gemTooltip(target.row.skill!.gem, target.row.skill!.level);
 
   const row = pick.skill === null ? undefined : scene.rows[pick.skill];
   const socket = row === undefined || pick.socket === null ? undefined : row.supports[pick.socket];
   // The supports the socket picked takes, by name.
   const fitting = useMemo(
     () =>
-      pick.skill === null || pick.socket === null || skills[pick.skill] === undefined
+      pick.skill === null || pick.socket === null || (skills[pick.skill]?.skill ?? null) === null
         ? null
         : Object.entries(data.gems)
             .filter(([key]) => characterSupportProblem(data, SAMPLE_CHARACTER, skills.map(({ skill }) => skill), pick.skill!, pick.socket!, key) === null)
@@ -81,17 +81,16 @@ export function SkillpanelScreen({ source, gems, tooltips, base, initialPick, on
     [data, skills, pick],
   );
   const picked =
-    row === undefined ? null : socket === undefined ? tooltipOf({ kind: 'skill', row }) : socket.support === null ? null : tooltipOf({ kind: 'support', row, socket });
+    row === undefined || row.skill === null ? null : socket === undefined ? tooltipOf({ kind: 'skill', row }) : socket.support === null ? null : tooltipOf({ kind: 'support', row, socket });
 
   return (
     <SheetScreen
-      bar={<SheetBar sheet="skills" stats={`${scene.rows.length} skills in the example · level ${SAMPLE_CHARACTER.level}`}>{null}</SheetBar>}
+      bar={<SheetBar sheet="skills" stats={`${instances.filter((skill) => skill !== null).length} skills in the example · level ${SAMPLE_CHARACTER.level}`}>{null}</SheetBar>}
       left={{
         label: 'skill list',
         content: (hide) => (
           <SkillpanelSidebar
             scene={scene}
-            nameOf={nameOf}
             pick={pick}
             onPick={select}
             fitting={fitting}
@@ -111,14 +110,19 @@ export function SkillpanelScreen({ source, gems, tooltips, base, initialPick, on
             scene={scene}
             artUrl={artUrl}
             width={width}
-            onToggle={(index) => change(index, (shown) => ({ ...shown, collapsed: shown.collapsed !== true }))}
-            canMove={(from, to) => moveProblem(data, SAMPLE_CHARACTER, instances, from, to) === null}
-            onMove={(from, to) => {
+            onToggle={(index) => setSkills(skills.map((slot, at) => (at === index ? { ...slot, collapsed: slot.collapsed !== true } : slot)))}
+            supportMoveProblem={(from, to) => moveProblem(data, SAMPLE_CHARACTER, instances, from, to)}
+            onMoveSupport={(from, to) => {
               const moved = moveSupport(data, SAMPLE_CHARACTER, instances, from, to);
 
-              setSkills(skills.map((shown, at) => ({ ...shown, skill: moved[at]! })));
+              setSkills(skills.map((slot, at) => (slot.skill === null ? slot : { ...slot, skill: moved[at]! })));
               // What was moved stays picked.
               select({ skill: to.skill, socket: to.index });
+            }}
+            skillMoveProblem={(from, to) => skillMoveProblem(instances, from, to)}
+            onMoveSkill={(from, to) => {
+              setSkills(moveSkill(skills, from, to));
+              select({ skill: to, socket: null });
             }}
             onMinions={(index, by) => change(index, (shown) => ({ ...shown, minions: Math.max(0, shown.minions! + by) }))}
             onSelect={(target) => select({ skill: target.row.index, socket: target.kind === 'support' ? target.socket.index : null })}

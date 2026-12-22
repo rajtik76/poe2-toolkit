@@ -46,7 +46,7 @@ const EXAMPLE_TABULA = {
 };
 
 /** A skill of the skills sheet's example. */
-const EXAMPLE_SKILLS = [{ skill: { gem: 'SkillGemBonestorm', level: 5, supports: ['SupportGemBurgeon', null] }, stat: 'DPS: 757', weaponSet: 1 as const }];
+const EXAMPLE_SKILLS = [{ skill: { gem: 'SkillGemBonestorm', level: 5, supports: ['SupportGemBurgeon', null] }, weaponSet: 1 as const }, { skill: null }];
 
 const SAMPLES: Record<string, string> = {
   'tree-node.tsx': codeSample(53294, PATCH, { classId: 1, allocated: [53294] }, true),
@@ -83,6 +83,7 @@ const SAMPLES: Record<string, string> = {
   'skills-socket.tsx': skillpanelCode({ skill: 0, socket: 1 }, EXAMPLE_SKILLS, PATCH),
   // A place the example has no skill at: the window alone.
   'skills-none.tsx': skillpanelCode({ skill: 9, socket: null }, EXAMPLE_SKILLS, PATCH),
+  'skills-empty.tsx': skillpanelCode({ skill: 1, socket: null }, EXAMPLE_SKILLS, PATCH),
   'augment-base.tsx': augmentCode('Desert Rune', 'Vaal Cuirass', PATCH),
   'augment-alone.tsx': augmentCode('Desert Rune', null, PATCH),
   'mod-base.tsx': modCode('IncreasedMana1', [12], 'Withered Wand', PATCH),

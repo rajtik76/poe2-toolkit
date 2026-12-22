@@ -25,14 +25,30 @@ function gemsJson(): Record<string, Gem> {
     SkillGemSkeletalSniper: skill('Skeletal Sniper', ['Minion', 'Persistent']),
     SkillGemSkeletalWarriorWeaponSkill: skill('Skeletal Warrior', ['Minion', 'Persistent']),
     SupportGemBurgeon: supportGem('Burgeon', 'Channelling', ['Spell']),
+    SupportGemBrutality: supportGem('Brutality', 'Brutality', [], { supportRequirement: { str: 5, dex: 0, int: 0 } }),
     SupportGemAcrimony: supportGem('Acrimony', 'Chaos', ['Spell']),
     SupportGemMinion: supportGem('Minion Mastery', 'Minions', ['Minion'], { lineage: true, socketArt: { backing: 'UI/MinionBacking', item: 'UI/MinionItem' } }),
   };
 }
 
-/** What the skills sheet loads, under `/d`: skillpanel-extractor's window, its sprites' sizes made up, and the gems. */
+/** The sprites whose sizes the rows and the window take, as the game has them. */
+const SIZES: Record<string, [number, number]> = {
+  PanelTitleBar: [970, 124],
+  SkillPanelExpandGem: [840, 190],
+  SkillPanelExpandDefault: [840, 80],
+  SkillPanelExpandSockets: [840, 110],
+  SkillPanelCommand1: [840, 68],
+};
+
+/** What the skills sheet loads, under `/d`: skillpanel-extractor's window, its small sprites' sizes made up, and the gems. */
 export async function skillpanelSheetFiles(): Promise<Record<string, unknown>> {
-  const layout = await buildSkillPanel({ resolveSprite: (name) => Promise.resolve({ path: `${name}.dds`, top: 0, left: 0, width: 40, height: 40 }) });
+  const layout = await buildSkillPanel({
+    resolveSprite: (name) => {
+      const [width, height] = SIZES[name.slice(name.lastIndexOf('/') + 1)] ?? [40, 40];
+
+      return Promise.resolve({ path: `${name}.dds`, top: 0, left: 0, width, height });
+    },
+  });
 
   return {
     ...gemFiles(),

@@ -1,31 +1,33 @@
-import type { PanelSkill, SkillPanelSceneData, SupportCharacter } from '@poe2-toolkit/skillpanel-scene';
+import type { PanelSlot, SkillPanelSceneData, SupportCharacter } from '@poe2-toolkit/skillpanel-scene';
 
 /** The example character: the capacity of the in-game screenshot the window was measured on, "Str (4/4), Dex (0/9), Int (4/8)". */
 export const SAMPLE_CHARACTER: SupportCharacter = { level: 22, attributes: { str: 20, dex: 45, int: 40 } };
 
 /**
- * The example character's skills, those of the screenshots: two of an ascendancy, one a sceptre grants, gems of its own,
- * a minion skill with a command, a weapon's default attack. The stat boxes' texts and the command's name are the game's
- * own numbers and words there: no package computes them.
+ * The example character's skills, those of the screenshots with the supports they had: two of an ascendancy, one a sceptre
+ * grants, gems of its own, a minion skill with a command, and two free slots. The stat boxes stay empty: the game shows
+ * its damage numbers there, which the toolkit does not compute.
  */
-const SAMPLE: readonly PanelSkill[] = [
-  { skill: { gem: 'SkillGemAscendancyLifeRemnants', level: 7, source: 'passive', supports: ['SupportGemAdditionalRemnant', null] }, active: true, weaponSet: 1, stat: '-' },
-  { skill: { gem: 'SkillGemExsanguinate', level: 7, source: 'passive', supports: ['SupportGemArcaneTempo', null] }, weaponSet: 1, stat: 'DPS: 237' },
+const SAMPLE: readonly PanelSlot[] = [
+  { skill: { gem: 'SkillGemAscendancyLifeRemnants', level: 7, source: 'passive', supports: ['SupportGemAdditionalRemnant', null] }, active: true, weaponSet: 1 },
+  { skill: { gem: 'SkillGemExsanguinate', level: 7, source: 'passive', supports: ['SupportGemArcaneTempo', 'SupportGemBrutality'] }, weaponSet: 1 },
   { skill: { gem: 'SkillGemSkeletalWarriorWeaponSkill', level: 6, source: 'item', supports: [null, null] }, active: true, weaponSet: 1, minions: 6 },
-  { skill: { gem: 'SkillGemBonestorm', level: 5, supports: ['SupportGemBurgeon', null] }, weaponSet: 1, stat: 'DPS: 757', effect: true },
-  { skill: { gem: 'SkillGemBoneCage', level: 7, supports: [null, null] }, weaponSet: 1, stat: 'DPS: 233', effect: true, collapsed: true },
-  { skill: { gem: 'SkillGemRavenousSwarm', level: 4, supports: [null, null] }, active: true, weaponSet: 1, stat: '-', collapsed: true },
+  { skill: { gem: 'SkillGemBonestorm', level: 5, supports: ['SupportGemBurgeon', 'SupportGemBrutality', null] }, weaponSet: 1, effect: true },
+  { skill: { gem: 'SkillGemBoneCage', level: 7, supports: ['SupportGemSpellCascade', 'SupportGemBrutality', null] }, weaponSet: 1, effect: true },
+  { skill: null },
+  { skill: { gem: 'SkillGemRavenousSwarm', level: 4, supports: ['SupportGemDemolisher', null] }, active: true, weaponSet: 1, collapsed: true },
   { skill: { gem: 'SkillGemSkeletalSniper', level: 4, supports: [null, null] }, weaponSet: 1, minions: 0, warning: true },
+  { skill: null },
 ];
 
 /** The name of the sniper's command, whose slot the data leaves to the game to fill ("Command: {0}"). */
 const COMMANDS: Readonly<Record<string, string>> = { SkillGemSkeletalSniper: 'Command: Gas Arrow' };
 
-/** The example's skills the data has the gems of, a command with its minion's icon, as the game draws it. */
-export function sampleSkills(gems: SkillPanelSceneData['gems']): PanelSkill[] {
-  return SAMPLE.filter(({ skill }) => Object.hasOwn(gems, skill.gem)).map((shown) => {
-    const command = COMMANDS[shown.skill.gem];
+/** The example's slots, less the skills the data has no gem of, a command with its minion's icon, as the game draws it. */
+export function sampleSkills(gems: SkillPanelSceneData['gems']): PanelSlot[] {
+  return SAMPLE.filter(({ skill }) => skill === null || Object.hasOwn(gems, skill.gem)).map((slot) => {
+    const command = slot.skill === null ? undefined : COMMANDS[slot.skill.gem];
 
-    return command === undefined ? shown : { ...shown, commands: [{ name: command, icon: gems[shown.skill.gem]!.icon, stat: '-' }] };
+    return slot.skill === null || command === undefined ? slot : { ...slot, commands: [{ name: command, icon: gems[slot.skill.gem]!.icon }] };
   });
 }

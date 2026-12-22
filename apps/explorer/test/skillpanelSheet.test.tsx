@@ -76,12 +76,15 @@ describe('the skills sheet', () => {
 
     expect(byText(host, '.top-bar', '3 skills in the example')).toBeDefined();
     expect(row(host, 'Skeletal Warrior')?.textContent).toContain('item · 0/2');
-    expect(row(host, 'Bonestorm')?.textContent).toContain('gem · 1/2');
+    expect(row(host, 'Bonestorm')?.textContent).toContain('gem · 2/3');
     const sources = [...view(host).querySelectorAll('img')].map((img) => img.getAttribute('src'));
     expect(sources).toContain('/d/gems/icons/Art/BonestormItem.png');
     expect(sources).toContain('/d/skillpanel/icons/Art/2DArt/UIImages/InGame/SkillPanel/SkillPanelFrame.png');
     expect(view(host).textContent).toContain('Command: Gas Arrow');
-    expect(view(host).querySelectorAll('.poe2-skillpanel-capacity')[1]!.textContent).toBe('Str (0/4), Dex (0/9), Int (1/8)');
+    // The toolkit computes no damage: nothing here may look as if it did.
+    expect(host.textContent).not.toMatch(/\bDPS\b/);
+    expect([...host.querySelectorAll('.sidebar .node-row')].filter((each) => each.textContent?.includes('Empty slot'))).toHaveLength(2);
+    expect(view(host).querySelectorAll('.poe2-skillpanel-capacity')[1]!.textContent).toBe('Str (1/4), Dex (0/9), Int (1/8)');
     // The tour, before a pick.
     expect(title(host)).toBe('No skill picked');
     expect(host.querySelector('.detail')?.textContent).toContain('SupportCapacity');
@@ -91,18 +94,18 @@ describe('the skills sheet', () => {
     const host = await open();
 
     click(inView(host, 'Collapse Bonestorm'));
-    expect(inView(host, 'Expand SkillGemBonestorm')).not.toBeNull();
+    expect(inView(host, 'Expand Bonestorm')).not.toBeNull();
     // A collapsed row's sockets are laid out apart.
     click(row(host, 'Bonestorm'));
     expect(host.querySelector('.detail')?.textContent).toContain('SkillPanelData.sockets.collapsed');
-    click(inView(host, 'Expand SkillGemBonestorm'));
+    click(inView(host, 'Expand Bonestorm'));
     expect(inView(host, 'Collapse Bonestorm')).not.toBeNull();
 
     const stats = () => [...view(host).querySelectorAll('.poe2-skillpanel-stat')].map((stat) => stat.textContent);
 
     click(inView(host, 'One Skeletal Warrior more'));
     click(inView(host, 'One Skeletal Sniper less'));
-    expect(stats()).toEqual(['7', 'DPS: 757', '0', '-']);
+    expect(stats()).toEqual(['7', '0']);
   });
 
   it('shows a skill picked in the window, its tabs and its code, and keeps it in the URL', async () => {
@@ -125,11 +128,11 @@ describe('the skills sheet', () => {
   });
 
   it('lists the supports that go in the socket picked, puts one in and empties it', async () => {
-    const host = await open('&skill=1&socket=1');
+    const host = await open('&skill=1&socket=2');
     const list = () => [...host.querySelectorAll('.fitting-supports .name')].map((name) => name.textContent);
 
     expect(title(host)).toBe('Empty support socket');
-    // Burgeon is in the other socket; Minion Mastery supports no spell.
+    // Burgeon and Brutality are in the other sockets; Minion Mastery supports no spell.
     expect(list()).toEqual(['Acrimony']);
     click(row(host, 'Acrimony'));
     expect(title(host)).toBe('Acrimony');
@@ -152,18 +155,59 @@ describe('the skills sheet', () => {
     };
     // The window at half its size: the rows' places from the viewport's (50, 233).
     const point = ({ x, y }: { x: number; y: number }, scale: number) => ({ clientX: (x + 50) * scale, clientY: (y + 233) * scale, bubbles: true, buttons: 1 });
-    const scale = parseFloat(view(host).style.width) / 40;
+    const scale = parseFloat(view(host).style.width) / 970;
     const from = at('SupportGemBurgeon');
-    const to = at('Empty support socket 2 of Bonestorm');
+    const to = at('Empty support socket 3 of Bonestorm');
 
     act(() => void inView(host, 'SupportGemBurgeon')!.dispatchEvent(new MouseEvent('pointerdown', point(from, scale))));
     act(() => void window.dispatchEvent(new MouseEvent('pointermove', point(to, scale))));
-    // Burgeon supports no minion skill: the one socket beside it is marked.
-    expect(view(host).querySelectorAll('.poe2-skillpanel-drop')).toHaveLength(1);
+    // Burgeon supports no minion skill: the two sockets beside it are marked.
+    expect(view(host).querySelectorAll('.poe2-skillpanel-drop')).toHaveLength(2);
     act(() => void window.dispatchEvent(new MouseEvent('pointerup', point(to, scale))));
-    expect(window.location.search).toBe('?sheet=skills&skill=1&socket=1');
+    expect(window.location.search).toBe('?sheet=skills&skill=1&socket=2');
     expect(title(host)).toBe('Burgeon');
     expect(inView(host, 'Empty support socket 1 of Bonestorm')).not.toBeNull();
+  });
+
+  it('moves a skill dragged to a free slot with its supports, and not a granted one', async () => {
+    const host = await open();
+    const scale = parseFloat(view(host).style.width) / 970;
+    // The middle of a skill's own socket, on the window.
+    const point = (label: string) => {
+      const { left, top, width, height } = inView(host, label)!.style;
+
+      return { clientX: (parseFloat(left) + parseFloat(width) / 2 + 50) * scale, clientY: (parseFloat(top) + parseFloat(height) / 2 + 233) * scale, bubbles: true, buttons: 1 };
+    };
+    const drag = (from: string, to: string) => {
+      const [start, end] = [point(from), point(to)];
+
+      act(() => void inView(host, from)!.dispatchEvent(new MouseEvent('pointerdown', start)));
+      act(() => void window.dispatchEvent(new MouseEvent('pointermove', end)));
+      const why = view(host).querySelector('.poe2-skillpanel-refused')?.textContent;
+      act(() => void window.dispatchEvent(new MouseEvent('pointerup', end)));
+
+      return why;
+    };
+    const slots = () => [...host.querySelectorAll('.sidebar .skill-list > .node-row .name')].map((name) => name.textContent);
+
+    expect(slots()).toEqual(['Skeletal Warrior', 'Bonestorm', 'Empty slot', 'Skeletal Sniper', 'Empty slot']);
+    expect(drag('Bonestorm, socketed', 'Empty skill slot 3')).toBeUndefined();
+    expect(slots()).toEqual(['Skeletal Warrior', 'Empty slot', 'Bonestorm', 'Skeletal Sniper', 'Empty slot']);
+    expect([window.location.search, title(host)]).toEqual(['?sheet=skills&skill=2', 'Bonestorm']);
+    expect(inView(host, 'SupportGemBurgeon')).not.toBeNull();
+    expect(drag('Bonestorm, socketed', 'Skeletal Warrior, socketed')).toBe('A granted Skill cannot be moved');
+    expect(slots()[2]).toBe('Bonestorm');
+  });
+
+  it('shows a free slot picked, collapsed and with no tooltip', async () => {
+    const host = await open('&skill=2&socket=0');
+
+    expect(title(host)).toBe('Empty skill slot');
+    expect(host.querySelector('.fitting-supports')).toBeNull();
+    click(inView(host, 'Collapse slot 3'));
+    expect(inView(host, 'Expand slot 3')).not.toBeNull();
+    enter(inView(host, 'Empty skill slot 3')!);
+    expect(tooltip(host)).toBeNull();
   });
 
   it("shows a skill's, its command's and a support's tooltip, their images from their folders", async () => {

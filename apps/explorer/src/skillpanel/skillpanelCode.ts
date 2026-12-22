@@ -1,13 +1,14 @@
-import type { PanelSkill } from '@poe2-toolkit/skillpanel-scene';
+import type { PanelSlot } from '@poe2-toolkit/skillpanel-scene';
 import { sourceSetup } from '../inspector/sourceSetup';
 import { SAMPLE_CHARACTER } from './sampleSkills';
 import type { SkillPick } from './urlState';
 
 /** The calls on the pick: the skill's row and its tooltip, or the socket and what gem-core says of a support in it. */
-function pickCode({ skill, socket }: SkillPick, skills: readonly PanelSkill[]): string {
+function pickCode({ skill, socket }: SkillPick, skills: readonly PanelSlot[]): string {
   const picked = skill === null ? undefined : skills[skill];
 
-  if (picked === undefined) {
+  // Nothing to say of a place the example has not, nor of a slot with no skill in it.
+  if ((picked?.skill ?? null) === null) {
     return '';
   }
 
@@ -15,8 +16,8 @@ function pickCode({ skill, socket }: SkillPick, skills: readonly PanelSkill[]): 
 
 // The skill picked: its row, every piece of it placed, and its gem's tooltip
 const row = scene.rows[${skill}]!; // SceneRow
-const gem = data.gems[row.skill.gem]!;
-const tooltip = buildTooltip({ kind: 'gem', gem, scaling: data.scaling[row.skill.gem]!, level: row.skill.level }, tooltipData); // Tooltip`;
+const gem = data.gems[row.skill!.gem]!;
+const tooltip = buildTooltip({ kind: 'gem', gem, scaling: data.scaling[row.skill!.gem]!, level: row.skill!.level }, tooltipData); // Tooltip`;
 
   if (socket === null) {
     return row;
@@ -30,12 +31,12 @@ const fitting = Object.keys(data.gems).filter(
   (key) => characterSupportProblem(data, character, skills.map((each) => each.skill), ${skill}, ${socket}, key) === null,
 );
 // And one put in; it throws for one that does not go there, saying why
-const changed = fitting[0] === undefined ? row.skill : socketSupport(data, row.skill, ${socket}, fitting[0]); // SkillInstance`;
+const changed = fitting[0] === undefined ? row.skill : socketSupport(data, row.skill!, ${socket}, fitting[0]); // SkillInstance`;
 }
 
 /** The calls that produce each tab: the extractors' data, the example's skills, the scene, the drawn window. */
-export function skillpanelCode(pick: SkillPick, skills: readonly PanelSkill[], patch: string): string {
-  const picked = pick.skill !== null && skills[pick.skill] !== undefined;
+export function skillpanelCode(pick: SkillPick, skills: readonly PanelSlot[], patch: string): string {
+  const picked = pick.skill !== null && (skills[pick.skill]?.skill ?? null) !== null;
   const socket = picked && pick.socket !== null;
 
   return `import { createCdnSource, exportTables } from '@poe2-toolkit/ggpk';
@@ -46,7 +47,7 @@ import { extractGems, GGPK_COLUMNS as GEM_COLUMNS } from '@poe2-toolkit/gem-extr
 import { extractSkillPanel } from '@poe2-toolkit/skillpanel-extractor';
 import { SkillPanelView } from '@poe2-toolkit/skillpanel-react';
 import { buildScene } from '@poe2-toolkit/skillpanel-scene';
-import type { PanelSkill } from '@poe2-toolkit/skillpanel-scene';${
+import type { PanelSlot } from '@poe2-toolkit/skillpanel-scene';${
     picked
       ? `
 import { buildTooltip } from '@poe2-toolkit/tooltip-core';
@@ -63,7 +64,7 @@ const data = { ...gemData, layout };
 
 // The character and its skills, as gem-core has them: newSkill makes one, socketSupport puts a support in
 const character = ${JSON.stringify(SAMPLE_CHARACTER)};
-const skills: PanelSkill[] = [
+const skills: PanelSlot[] = [
 ${skills.map((skill) => `  ${JSON.stringify(skill)},`).join('\n')}
 ];
 
