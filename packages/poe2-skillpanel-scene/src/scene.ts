@@ -50,15 +50,15 @@ function supportArt(gem: PanelGem, centre: PanelPoint, { supportArt: size, suppo
   return images.flatMap((image) => (image === null ? [] : [{ ...centred(image, centre, size), hole: boxOf(centred(image, centre, supportHole)) }]));
 }
 
-/** A gem on the pointer: its item, as in the inventory. */
-function carriedGem(data: SkillPanelSceneData, key: string, centre: PanelPoint): PanelPiece[] {
+/** A gem on the pointer: its item, as in the inventory, or the ring of its socket where there is no art of it. */
+function carriedGem(data: SkillPanelSceneData, key: string, centre: PanelPoint, ring: PanelLayoutSockets['ring']): PanelPiece {
   const image = gemOf(data, key)?.itemArt ?? null;
 
-  return image === null ? [] : [centred(image, centre, data.layout.carried.size)];
+  return image === null ? centred(ring.image, centre, ring.width, ring.height) : centred(image, centre, data.layout.carried.size);
 }
 
 /** A skill on the pointer, its supports beside it with no room left between them. */
-function carriedSkill(data: SkillPanelSceneData, skill: SkillInstance): PanelPiece[] {
+function carriedSkill(data: SkillPanelSceneData, skill: SkillInstance, sockets: PanelLayoutSockets): PanelPiece[] {
   if (skill.source !== undefined) {
     return [];
   }
@@ -66,8 +66,8 @@ function carriedSkill(data: SkillPanelSceneData, skill: SkillInstance): PanelPie
   const supports = skill.supports.filter((support) => support !== null).slice(0, data.layout.carried.supports.length);
 
   return [
-    ...carriedGem(data, skill.gem, { x: 0, y: 0 }),
-    ...supports.flatMap((support, at) => carriedGem(data, support, data.layout.carried.supports[at]!)),
+    carriedGem(data, skill.gem, { x: 0, y: 0 }, sockets.ring),
+    ...supports.map((support, at) => carriedGem(data, support, data.layout.carried.supports[at]!, sockets.supportRing)),
   ];
 }
 
@@ -116,7 +116,7 @@ function supportSockets(
       index,
       support,
       pieces: [ring, ...inside],
-      carried: support === null ? [] : carriedGem(data, support, { x: 0, y: 0 }),
+      carried: support === null ? [] : [carriedGem(data, support, { x: 0, y: 0 }, supportRing)],
       problem: support === null ? null : problemOf(data, skills, at, index, support, options),
     };
   });
@@ -249,7 +249,7 @@ function skillRow(data: SkillPanelSceneData, panelSkill: PanelSkill, skills: rea
         ? { pieces: [{ image: row.effect.image, ...moved(boxOf(row.effect), origin) }, moved(row.effect.icon, origin)] }
         : null,
     socket: ownSocket(data, skill, sockets, socketOrigin),
-    carried: carriedSkill(data, skill),
+    carried: carriedSkill(data, skill, sockets),
     supports: supportSockets(data, skills, index, sockets, socketOrigin, options),
     commands: commands.map((command, at) => commandOf(data, command, slot.bands[at + 1]!)),
   };

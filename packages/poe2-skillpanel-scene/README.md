@@ -116,7 +116,7 @@ A row has:
 - **`commands`**, **`effect`**.
 - **`carried`**, on the row and on each support socket: what to draw round the pointer
   while the skill, or the support, is moved, as the game does: the gems' items, a
-  skill's supports beside it. Empty where there is nothing to move, a skill an item
+  skill's supports beside it, a socket's ring for a gem without art. Empty where there is nothing to move, a skill an item
   or a passive gives among them.
 
 The row of an empty slot has its `bands`, its `toggle` and the ring in `socket`, and

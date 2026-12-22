@@ -194,10 +194,12 @@ describe('buildScene', () => {
       ['Ice NovaItem.dds', 0, 0, 78],
       ['TempoItem.dds', 69, 0, 78],
       ['ZarokhItem.dds', 129, 0, 78],
+      // No art of it: the ring of a socket.
+      ['Art/2DArt/UIImages/InGame/SkillPanel/SkillPanelSocketSupportWhite', 189, 0, 72],
     ]);
     // An item's skill does not move, its supports do.
     expect([granted!.carried, images(granted!.supports[0]!.carried)]).toEqual([[], ['TempoItem.dds']]);
-    expect([images(bare!.carried), bare!.supports[1]!.carried]).toEqual([['TempoItem.dds'], []]);
+    expect([images(bare!.carried), images(bare!.supports[1]!.carried)]).toEqual([['SkillPanelSocketActiveExpandWhite', 'TempoItem.dds', 'SkillPanelSocketSupportWhite'], ['SkillPanelSocketSupportWhite']]);
     expect(own!.supports[0]!.carried).toEqual([]);
   });
 });
