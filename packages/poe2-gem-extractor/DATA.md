@@ -67,6 +67,7 @@ ids. The extractor keys its output by the last segment of
 | `SupportGems` | table, 734 rows | a support gem's icon, lineage flag and families |
 | `SupportGemSocketedVisualIdentity` | table, 100 rows | the art a lineage support shows in a socket |
 | `Metadata/Items/Gems/*.it` | files | the gems' item templates: how many supports a skill takes |
+| `KalguuranSupportGemLimitPerLevel` | table, 6 rows | how many Kalguuran supports a character may socket, by level |
 | `FlavourText` | table | a support's flavour text, by `SupportGems.FlavourText` |
 | `SupportGemFamily` | table, 451 rows | support families: id and the name the game shows |
 | `ActiveSkillWeaponRequirement` | table, 64 rows | the weapons a skill needs: classes, and the game's text for some |
@@ -425,6 +426,21 @@ three:
 
 An entry is `sockets:level:weight`, and level `9999` never rolls, so a skill has
 2 to 5 support sockets.
+
+### What a character may socket
+
+The limits are in the game's texts, but for one table:
+
+| Rule | Where the game says it |
+|---|---|
+| no two supports of one category in a skill | `KeywordPopups.SupportGemCategory`, `SupportGems.Family` |
+| one copy of a lineage support over all skills | `KeywordPopups.LineageSupports`; the stat `lineage_support_gem_limit_+` adds more, "in different skills" |
+| 5 points of an attribute per support | `ClientStrings.SupportGemCountInfoPopup`, see [requirements](#requirements-and-the-level-curve) |
+| a separate limit of Kalguuran supports | `KalguuranSupportGemLimitPerLevel` (`Level`, `SupportCount`): 1 from level 1, 2 from 17, 3 from 33, 4 from 45, 5 from 65, 6 from 80; `KeywordPopups.KalguuranSupportGemLimit` words the same |
+
+No column says a support is Kalguuran. The seven are the ones crafted from
+Remnants (`Expedition2Recipes`), and the unnamed `SupportGems` column 1 is 0 on
+just those among the live supports.
 
 ## Skill types and support rules
 

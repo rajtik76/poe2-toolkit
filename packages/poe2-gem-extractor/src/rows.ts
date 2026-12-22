@@ -76,6 +76,8 @@ export interface CharacterSkillDisplayModRow { SkillGem?: number | null }
 export interface CharacterMeleeSkillRow { MainHand?: number | null; OffHand?: number | null; SkillGems?: number[] }
 /** A Kalguuran recipe crafted from Remnants: its reward, a `BaseItemTypes` row. */
 export interface Expedition2RecipeRow { Reward?: number | null }
+/** How many Kalguuran supports a character may socket from a level on. */
+export interface KalguuranSupportGemLimitPerLevelRow { Level?: number; SupportCount?: number }
 export interface FlavourTextRow { Text?: string }
 export interface SupportGemFamilyRow { Id?: string; Text?: string }
 

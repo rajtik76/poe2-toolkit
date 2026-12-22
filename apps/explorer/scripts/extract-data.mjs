@@ -3,7 +3,8 @@
 // meta.json with the patch it came from. Nothing from the game is committed.
 //
 //   public/data/tree/  tree-extractor's CLI output: data.json, classes.json, the atlases and the centre art
-//   public/data/gems/  extractGems: gems.json, gem_requirements.json, gem_scaling.json, gem_tooltip_art.json, icons/,
+//   public/data/gems/  extractGems: gems.json, gem_requirements.json, gem_scaling.json, gem_tooltip_art.json,
+//                        kalguuran_support_limits.json, icons/,
 //                      and report.json
 //                      with the icon report the CLI only prints
 //   public/data/tooltips/  extractTooltips: tooltips.json and icons/, what a tooltip is drawn with
@@ -111,6 +112,7 @@ writeJson(gemsDir, 'gems.json', data.gems);
 writeJson(gemsDir, 'gem_requirements.json', data.requirements);
 writeJson(gemsDir, 'gem_scaling.json', data.scaling);
 writeJson(gemsDir, 'gem_tooltip_art.json', data.tooltipArt);
+writeJson(gemsDir, 'kalguuran_support_limits.json', data.kalguuranSupportLimits);
 writeJson(gemsDir, 'report.json', icons.report);
 writeJson(gemsDir, 'meta.json', { patch });
 writeIconTree(join(gemsDir, 'icons'), icons.icons);

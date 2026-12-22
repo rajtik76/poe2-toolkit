@@ -15,7 +15,7 @@ import type {
   ClientStringRow, CostTypeRow,
   Expedition2RecipeRow, FlavourTextRow, GemEffectRow, GemTagRow, ItemInherentSkillRow, ModGrantedSkillRow, PassiveSkillRow,
   GrantedEffectLabelRow, GrantedEffectPerLevelRow, GrantedEffectQualityStatRow, GrantedEffectRow, GrantedEffectStatSetPerLevelRow,
-  GrantedEffectStatSetRow, ItemClassCategoryRow, ItemClassRow, ItemExperiencePerLevelRow, ItemVisualIdentityRow, SkillGemRow,
+  GrantedEffectStatSetRow, ItemClassCategoryRow, ItemClassRow, ItemExperiencePerLevelRow, ItemVisualIdentityRow, KalguuranSupportGemLimitPerLevelRow, SkillGemRow,
   StatRow, SupportGemFamilyRow, SupportGemRow, SupportGemSocketedVisualIdentityRow, WieldableClassRow,
 } from './rows.js';
 import { createSkillScaler } from './skillScaling.js';
@@ -247,6 +247,13 @@ export interface GemScaling extends SkillScaling {
   displayOrder: number[];
 }
 
+/** How many Kalguuran supports a character may have socketed from a level on (`KalguuranSupportGemLimitPerLevel`). */
+export interface KalguuranSupportLimit {
+  /** The character level it holds from. */
+  level: number;
+  count: number;
+}
+
 export interface GemData {
   /** Last segment wins on collision, matching the consumer's lookup. */
   gems: Record<string, Gem>;
@@ -256,6 +263,11 @@ export interface GemData {
   scaling: Record<string, GemScaling>;
   /** The art every gem tooltip is drawn with: {@link GEM_TOOLTIP_ART}. */
   tooltipArt: GemTooltipArt;
+  /**
+   * The character's limit of Kalguuran supports (the ones whose `origins` have `remnant`), by level, lowest first. They
+   * take none of its support gem capacity.
+   */
+  kalguuranSupportLimits: KalguuranSupportLimit[];
 }
 
 /** Gems GGG names as unreleased: "[DNT ...]", "Coming Soon" slots, playtest skills, the "Removed Skill" stub. */
@@ -585,5 +597,9 @@ export async function buildGems(source: GgpkSource): Promise<GemData> {
     };
   }
 
-  return { gems, requirements, scaling, tooltipArt: { ...GEM_TOOLTIP_ART } };
+  const kalguuranSupportLimits = (await table<KalguuranSupportGemLimitPerLevelRow>('KalguuranSupportGemLimitPerLevel'))
+    .map((row): KalguuranSupportLimit => ({ level: row.Level ?? 0, count: row.SupportCount ?? 0 }))
+    .sort((a, b) => a.level - b.level);
+
+  return { gems, requirements, scaling, tooltipArt: { ...GEM_TOOLTIP_ART }, kalguuranSupportLimits };
 }

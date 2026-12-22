@@ -26,6 +26,7 @@ export const GGPK_TABLES = [
   'ItemExperiencePerLevel',
   'ItemInherentSkills',
   'ItemVisualIdentity',
+  'KalguuranSupportGemLimitPerLevel',
   'ModGrantedSkills',
   'PassiveSkills',
   'SkillGems',
@@ -157,6 +158,7 @@ export const GGPK_COLUMNS: readonly { name: string; columns: readonly string[] }
   { name: 'ItemExperiencePerLevel', columns: ['ItemExperienceType', 'ItemCurrentLevel', 'Level'] },
   { name: 'ItemInherentSkills', columns: ['BaseItemType', 'SkillsGranted'] },
   { name: 'ItemVisualIdentity', columns: ['Id', 'DDSFile'] },
+  { name: 'KalguuranSupportGemLimitPerLevel', columns: ['Level', 'SupportCount'] },
   { name: 'ModGrantedSkills', columns: ['Mod', 'Skill'] },
   { name: 'PassiveSkills', columns: ['Id', 'Name', 'Icon_DDSFile', 'Stats', 'FlavourText', 'GrantedSkill'] },
   {

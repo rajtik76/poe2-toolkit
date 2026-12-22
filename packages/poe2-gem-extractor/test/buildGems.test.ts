@@ -153,6 +153,8 @@ const TABLES: Record<string, TableRow[]> = {
     { BackingIcon: ADDED_FIRE_SOCKET_ART.backing.replace('Lineage/', 'Lineage//'), ItemIcon: ADDED_FIRE_SOCKET_ART.item },
     { BackingIcon: 'Art/2DArt/UIImages/InGame/SkillPanel/Lineage/HalfBacking', ItemIcon: '' },
   ],
+  // Out of order, and a row with nothing in it.
+  KalguuranSupportGemLimitPerLevel: [{ Level: 17, SupportCount: 2 }, { Level: 1, SupportCount: 1 }, {}],
   // A family with no name of its own takes its id; one with no id is no family.
   SupportGemFamily: [{ Id: 'FireDamage', Text: 'Fire Damage' }, { Id: 'Spells', Text: '' }, { Text: 'Nameless' }],
   // Fireball needs a mace: its classes' categories, each once. Ice Bolt needs a shield: the requirement's own text.
@@ -395,6 +397,10 @@ describe('buildGems', () => {
     const { gems } = await buildGems(fakeSource());
 
     expect([gems.Fireball, gems.AddedFire, gems.IceBolt].map((gem) => gem?.maxSupportSockets)).toEqual([5, 0, 0]);
+  });
+
+  it('gives the limits of Kalguuran supports by character level, lowest first', async () => {
+    expect((await buildGems(fakeSource())).kalguuranSupportLimits).toEqual([{ level: 0, count: 0 }, { level: 1, count: 1 }, { level: 17, count: 2 }]);
   });
 
   it('marks a lineage support, and no other gem', async () => {

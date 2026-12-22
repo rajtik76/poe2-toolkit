@@ -340,6 +340,12 @@ The rules the shape alone doesn't tell you:
   The plain field stays as it was. `@poe2-toolkit/tooltip-core` reads the links
   to underline a word and open its popup (`KeywordPopups`).
 
+`data.kalguuranSupportLimits` is how many Kalguuran supports a character may have
+socketed, `{ level, count }` from each character level on (1 from level 1, 6 from
+level 80; `KalguuranSupportGemLimitPerLevel`). They are the supports whose
+`origins` have `remnant`, and they take none of the support gem capacity.
+[`@poe2-toolkit/gem-core`](../poe2-gem-core) counts them.
+
 `data.tooltipArt` is the art the game draws every gem tooltip with, as
 UIImages sprite names: the title bar (`title`, `titleLineage`), the background
 for a gem with no `hoverImage` (`hoverFallback`), the band behind every other
@@ -535,7 +541,8 @@ poe2-gem-extract \
 ```
 
 All four flags are required. It writes `gems.json`, `gem_requirements.json`,
-`gem_scaling.json`, `gem_tooltip_art.json` (`data.tooltipArt`), and the icon
+`gem_scaling.json`, `gem_tooltip_art.json` (`data.tooltipArt`),
+`kalguuran_support_limits.json` (`data.kalguuranSupportLimits`), and the icon
 PNG tree under `icons/`. Output is PNG + JSON;
 converting to WebP for the web is a separate publish step left to you.
 
@@ -591,7 +598,7 @@ they join is mapped in
 
 `GrantedEffectStatSets`, `GrantedEffectStatSetsPerLevel`,
 `GrantedEffectQualityStats`, `GrantedEffectLabels`, `ItemExperiencePerLevel`,
-`ItemVisualIdentity`, `CostTypes`, `Stats`, `SupportGemFamily`, `SupportGemSocketedVisualIdentity`,
+`ItemVisualIdentity`, `CostTypes`, `Stats`, `SupportGemFamily`, `SupportGemSocketedVisualIdentity`, `KalguuranSupportGemLimitPerLevel`,
 `ActiveSkillWeaponRequirement`, `WieldableClasses`, `ItemClasses`,
 `ItemClassCategories`, `ClientStrings`, `FlavourText`, `ActiveSkillType`, `PassiveSkills`,
 `ModGrantedSkills`, `ItemInherentSkills`, `CharacterSkillDisplayMods`, `CharacterMeleeSkills` and `Expedition2Recipes` are required - a source whose
@@ -622,7 +629,8 @@ without one of these throws: a missing column would read as no route), and for `
 `BaseItemTypes.ItemVisualIdentity` and `ItemVisualIdentity.DDSFile`, for `socketArt`
 `SupportGems.VisualIdentity` and `SupportGemSocketedVisualIdentity.BackingIcon`/`ItemIcon`, and for
 `maxSupportSockets` `BaseItemTypes.InheritsFrom` with the item templates it names
-(`Metadata/Items/Gems/*.it`). The
+(`Metadata/Items/Gems/*.it`), and
+`KalguuranSupportGemLimitPerLevel.Level`/`SupportCount`. The
 description files are read from the source as the scopes name them.
 `GGPK_COLUMNS` lists these tables with the columns the extractor reads: give
 it to `@poe2-toolkit/ggpk`'s `exportTables`.

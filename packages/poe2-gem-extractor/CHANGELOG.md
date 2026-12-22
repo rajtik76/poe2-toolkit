@@ -14,6 +14,9 @@ versions follow [Semantic Versioning](https://semver.org/).
   `SupportGems.VisualIdentity`.
 - `Gem.maxSupportSockets` (#72): the most support gems a skill gem takes, from its
   item template. Reads `BaseItemTypes.InheritsFrom`.
+- `GemData.kalguuranSupportLimits` (#72): how many Kalguuran supports a character
+  may socket, by level. The CLI writes it as `kalguuran_support_limits.json`. Reads
+  the new table `KalguuranSupportGemLimitPerLevel`.
 
 ## [2.13.0] - 2026-12-21
 

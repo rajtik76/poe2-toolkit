@@ -284,6 +284,11 @@ describe.skipIf(!available())('gems 1:1 against the deployed golden', () => {
     expect(gems.filter((gem) => gem.maxSupportSockets !== (gem.type === 'support' ? 0 : 5)).map((gem) => gem.name)).toEqual([]);
   });
 
+  it("gives the Kalguuran supports' limits as the game's keyword popup lists them", () => {
+    // "Level 1+: 1, Level 17+: 2, Level 33+: 3, Level 45+: 4, Level 65+: 5, Level 80+: 6".
+    expect(built.kalguuranSupportLimits.map(({ level, count }) => [level, count])).toEqual([[1, 1], [17, 2], [33, 3], [45, 4], [65, 5], [80, 6]]);
+  });
+
   it('marks lineage gems, all of them supports', () => {
     const lineage = Object.values(built.gems).filter((gem) => gem.lineage);
 
