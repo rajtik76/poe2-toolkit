@@ -12,6 +12,9 @@ All notable changes to `@poe2-toolkit/ggpk` are documented here. Format follows
   `itemTemplateChain`, `parseItemTemplate`, `templateField`, `templateMaxSockets`,
   `templatePath` and `ItemTemplateFile`. gem-extractor reads a skill gem's support
   sockets with it (#72).
+- `report.missingRefs` of `decodeDdsIcons` and `decodeSpriteIcons` (`IconsReport`):
+  the references that `missing` counts. `mergeIcons` and `iconsResult`, and
+  `iconsSummary` in `@poe2-toolkit/ggpk/cli`.
 
 ## [2.1.0] - 2026-12-21
 

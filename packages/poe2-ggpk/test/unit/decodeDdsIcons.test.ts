@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { decodeDdsIcons } from '../../src/decodeDdsIcons';
+import { decodeDdsIcons, iconsResult, mergeIcons } from '../../src/decodeDdsIcons';
 import type { DdsSource } from '../../src/decodeDdsIcons';
 import type { RgbaImage } from '../../src/image/types';
 
@@ -21,7 +21,7 @@ describe('decodeDdsIcons', () => {
     const result = await decodeDdsIcons(source, ['Art/a.dds']);
 
     expect(Object.keys(result.icons)).toEqual(['Art/a.png']);
-    expect(result.report).toEqual({ packed: 1, missing: 0 });
+    expect(result.report).toEqual({ packed: 1, missing: 0, missingRefs: [] });
   });
 
   it('decodes a path only once when it repeats', async () => {
@@ -46,16 +46,16 @@ describe('decodeDdsIcons', () => {
     const result = await decodeDdsIcons(source, ['Art/missing.dds']);
 
     expect(result.icons).toEqual({});
-    expect(result.report).toEqual({ packed: 0, missing: 1 });
+    expect(result.report).toEqual({ packed: 0, missing: 1, missingRefs: ['Art/missing.dds'] });
   });
 
   it('mixes packed and missing across several paths', async () => {
     const source = fakeSource({ 'Art/a.dds': RED_1X1, 'Art/b.dds': RED_1X1 });
 
-    const result = await decodeDdsIcons(source, ['Art/a.dds', 'Art/missing.dds', 'Art/b.dds']);
+    const result = await decodeDdsIcons(source, ['Art/z.dds', 'Art/a.dds', 'Art/missing.dds', 'Art/b.dds']);
 
     expect(Object.keys(result.icons).sort()).toEqual(['Art/a.png', 'Art/b.png']);
-    expect(result.report).toEqual({ packed: 2, missing: 1 });
+    expect(result.report).toEqual({ packed: 2, missing: 2, missingRefs: ['Art/missing.dds', 'Art/z.dds'] });
   });
 
   it('applies the transform hook before encoding, keyed by the original dds path', async () => {
@@ -74,7 +74,7 @@ describe('decodeDdsIcons', () => {
   it('returns an empty result for no paths', async () => {
     const result = await decodeDdsIcons(fakeSource({}), []);
 
-    expect(result).toEqual({ icons: {}, report: { packed: 0, missing: 0 } });
+    expect(result).toEqual({ icons: {}, report: { packed: 0, missing: 0, missingRefs: [] } });
   });
 
   it('decodes distinct paths concurrently, up to the concurrency cap', async () => {
@@ -98,6 +98,17 @@ describe('decodeDdsIcons', () => {
     const result = await decodeDdsIcons(source, paths, undefined, 4);
 
     expect(maxInFlight).toBe(4);
-    expect(result.report).toEqual({ packed: 10, missing: 0 });
+    expect(result.report).toEqual({ packed: 10, missing: 0, missingRefs: [] });
+  });
+});
+
+describe('mergeIcons', () => {
+  it('puts the icons and the reports of several results together', () => {
+    const png = Buffer.from([1]);
+
+    expect(mergeIcons(iconsResult({ 'a.png': png }, ['z', 'b']), iconsResult({ 'c.png': png }, ['d']))).toEqual({
+      icons: { 'a.png': png, 'c.png': png },
+      report: { packed: 2, missing: 3, missingRefs: ['b', 'd', 'z'] },
+    });
   });
 });

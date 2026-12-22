@@ -264,6 +264,8 @@ one place rather than being reimplemented per extractor:
 | `statIndexOf(descriptions)` | An index of those blocks again, for `renderBlock` and `renderRange`. |
 | `decodeDdsIcons(source, ddsPaths, transform?, concurrency?)` | Decode a set of distinct DDS paths to PNG, skipping and reporting what the source can't serve. |
 | `decodeSpriteIcons(source, spriteNames, concurrency?)` | Decode a set of distinct UIImages sprite names to PNG, cropped to each name's rect. |
+| `mergeIcons(...results)` | Several of these results as one, their reports too. |
+| `iconsResult(icons, missingRefs)` | Such a result of icons decoded another way. |
 | `iconFile(reference)` | The PNG file both decoders key a reference by: a DDS path with `.dds` swapped for `.png`, a sprite name with `.png` added. |
 | `mapConcurrent(items, concurrency, fn)` | Run `fn` over `items` with at most `concurrency` calls in flight, preserving output order. |
 | `ITEM_CLASS_FLAGS`, `itemClassFlag(index)` | The schema's `ItemClassFlags` enum (`WEAPON`, `ONE_HAND`, `MELEE`, `OFF_HAND`, `FLASK`, `ARMOUR`, `JEWELLERY`, `CURRENCY`) and the name of an index of it, `null` past it: what `ItemClasses.ItemClassFlags` and `SoulCoreStatCategories.ItemClassFlag` hold. |
@@ -372,8 +374,9 @@ renderBlock(index, ['local_physical_damage_reduction_rating_+%'], [42], { markup
 `decodeDdsIcons` is the icon-decode loop every icon-shipping extractor (item,
 gem, rune) runs: given a `DdsSource` (anything with a `dds(path)` method) and an
 iterable of DDS paths, it decodes each distinct path to PNG and returns a
-`DdsIconsResult` (`{ icons, report: { packed, missing } }`) - no vendored
-fallback, a path the source can't serve or decode is just skipped and counted.
+`DdsIconsResult` (`{ icons, report: { packed, missing, missingRefs } }`) - no vendored
+fallback, a path the source can't serve or decode is just skipped and named in
+`missingRefs`.
 The optional `transform(img, ddsPath)` hook runs on the decoded image before
 encoding, for extractor-specific post-processing (e.g. item-extractor's
 flask-sheet compositing). Up to `concurrency` distinct paths (default 16)
@@ -431,6 +434,7 @@ it's a CLI-authoring concern rather than part of the GGPK access layer:
 | `resolveExtractorArgs(argv, usage)` | `parseExtractorArgs`, then turns `--patch latest` into the version the patch server serves now. Reports it on stderr, with a reminder that `--tables` must come from that patch. Async. |
 | `requiredFlags(argv, usage)` | The `--name value` flags of `argv` as a lookup that throws with `usage` on a missing one, for a CLI with flags of its own. |
 | `resolveReported(patch, note)` | Turns `latest` into the live version and reports it on stderr with `note(version)`. Async. |
+| `iconsSummary(report)` | The line on an icon report, the missing ones by name. |
 | `writeIconTree(iconsDir, icons)` | Write a `{ path: png }` icon map under `iconsDir`, creating subdirectories as needed. |
 | `runCli(main)` | Run a CLI `main`, printing its error to stderr and setting exit code 1 on failure. |
 

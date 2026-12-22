@@ -5,6 +5,8 @@ import { dirname, join } from 'node:path';
 
 import { LATEST_PATCH, resolvePatch } from '@poe2-toolkit/patch-version';
 
+import type { IconsReport } from '../decodeDdsIcons.js';
+
 export interface ExtractorCliOptions {
   patch: string;
   tablesDir: string;
@@ -84,6 +86,11 @@ export function writeIconTree(iconsDir: string, icons: Record<string, Uint8Array
     mkdirSync(dirname(outPath), { recursive: true });
     writeFileSync(outPath, png);
   }
+}
+
+/** An extractor's line on its icons: "icons: 12 packed (1 missing: Art/Nope)". */
+export function iconsSummary({ packed, missing, missingRefs }: IconsReport): string {
+  return `icons: ${packed} packed (${[`${missing} missing`, ...(missing > 0 ? [missingRefs.join(', ')] : [])].join(': ')})`;
 }
 
 export function runCli(main: () => Promise<void>): void {

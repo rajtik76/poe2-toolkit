@@ -4,6 +4,7 @@
  */
 
 import type { GgpkImageSource } from './cdnSource.js';
+import { iconsResult } from './decodeDdsIcons.js';
 import type { DdsIconsResult } from './decodeDdsIcons.js';
 import { iconFile } from './iconFile/index.js';
 import { encodePng } from './image/png.js';
@@ -15,7 +16,7 @@ const DEFAULT_CONCURRENCY = 16;
 
 /**
  * Keyed by `<name>.png`, not the backing sheet's path: several names share one sheet at different rects. Unresolvable names
- * are skipped and counted in `report.missing`; duplicates decode once.
+ * are skipped and named in `report.missingRefs`; duplicates decode once.
  */
 export async function decodeSpriteIcons(
   source: SpriteSource,
@@ -23,7 +24,7 @@ export async function decodeSpriteIcons(
   concurrency = DEFAULT_CONCURRENCY,
 ): Promise<DdsIconsResult> {
   const icons: Record<string, Buffer> = {};
-  let missing = 0;
+  const missing: string[] = [];
 
   const names = [...new Set(spriteNames)];
 
@@ -31,7 +32,7 @@ export async function decodeSpriteIcons(
     const img = await source.uiSprite(name);
 
     if (!img) {
-      missing += 1;
+      missing.push(name);
 
       return;
     }
@@ -39,5 +40,5 @@ export async function decodeSpriteIcons(
     icons[iconFile(name)] = encodePng(img.width, img.height, img.rgba);
   });
 
-  return { icons, report: { packed: Object.keys(icons).length, missing } };
+  return iconsResult(icons, missing);
 }

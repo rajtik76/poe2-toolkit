@@ -46,8 +46,8 @@ export type {
   StatIndex,
 } from './statDescriptions.js';
 
-export { decodeDdsIcons } from './decodeDdsIcons.js';
-export type { DdsSource, DdsIconsResult } from './decodeDdsIcons.js';
+export { decodeDdsIcons, iconsResult, mergeIcons } from './decodeDdsIcons.js';
+export type { DdsSource, DdsIconsResult, IconsReport } from './decodeDdsIcons.js';
 
 export { decodeSpriteIcons } from './decodeSpriteIcons.js';
 export type { SpriteSource } from './decodeSpriteIcons.js';

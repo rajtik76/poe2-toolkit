@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { parseExtractorArgs, resolveExtractorArgs, runCli, writeIconTree } from '../../src/cli/index';
+import { iconsSummary, parseExtractorArgs, resolveExtractorArgs, runCli, writeIconTree } from '../../src/cli/index';
 
 // Never reach the real patch server from a unit test: "latest" resolves to a fixed version.
 vi.mock('@poe2-toolkit/patch-version', () => ({
@@ -89,6 +89,13 @@ describe('resolveExtractorArgs', () => {
 
   it('still throws with usage on a missing flag', async () => {
     await expect(resolveExtractorArgs(['--patch', 'latest'], USAGE)).rejects.toThrow(`missing --tables\nusage: ${USAGE}`);
+  });
+});
+
+describe('iconsSummary', () => {
+  it('names what is missing', () => {
+    expect(iconsSummary({ packed: 12, missing: 0, missingRefs: [] })).toBe('icons: 12 packed (0 missing)');
+    expect(iconsSummary({ packed: 12, missing: 2, missingRefs: ['Art/a.dds', 'Art/B'] })).toBe('icons: 12 packed (2 missing: Art/a.dds, Art/B)');
   });
 });
 
