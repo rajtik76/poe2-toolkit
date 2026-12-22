@@ -4,6 +4,14 @@ All notable changes to `@poe2-toolkit/tooltip-react` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `useHoverTooltip` (#72): a tooltip on what the pointer or the focus is on in a view
+  of a game panel, placed beside it (`placeTooltip`), held by Alt or its pin. It was
+  paperdoll-react's; skillpanel-react uses it too.
+
 ## [0.7.5] - 2026-12-21
 
 ### Changed

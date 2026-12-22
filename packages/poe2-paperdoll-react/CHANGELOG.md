@@ -10,6 +10,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 - **Breaking:** takes its scene from `@poe2-toolkit/paperdoll-scene` (#71), which
   now holds `buildScene`, in place of `@poe2-toolkit/paperdoll-core`.
+- Its tooltips go through tooltip-react's `useHoverTooltip` (#72), which took its code
+  over: no change in what they do. `placeTooltip` is still exported here.
 
 ## [0.2.6] - 2026-12-21
 

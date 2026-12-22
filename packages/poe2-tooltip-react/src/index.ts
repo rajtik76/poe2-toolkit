@@ -6,3 +6,5 @@ export { clipBounds, EDGE_MARGIN } from './popupPlacement.js';
 export type { Bounds } from './popupPlacement.js';
 export { useTooltipPin } from './useTooltipPin.js';
 export type { TooltipPin } from './useTooltipPin.js';
+export { placeTooltip, useHoverTooltip } from './useHoverTooltip.js';
+export type { HoverTooltip, HoverTooltipLook, HoverTooltipOptions, HoverTooltipProps, Rect } from './useHoverTooltip.js';

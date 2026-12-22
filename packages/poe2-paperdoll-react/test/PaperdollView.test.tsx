@@ -8,7 +8,7 @@ import { createRoot } from 'react-dom/client';
 import type { Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { PaperdollView, placeTooltip, SOCKET_REACH } from '../src/index.js';
+import { PaperdollView, SOCKET_REACH } from '../src/index.js';
 import type { PaperdollTarget, PaperdollViewProps } from '../src/index.js';
 import { resized } from './setup.js';
 
@@ -495,32 +495,5 @@ describe('PaperdollView', () => {
     expect([outline.length, outline[0]!.style.left, outline[0]!.style.boxShadow]).toEqual([1, '408px', 'var(--poe2-paperdoll-highlight, inset 0 0 0 3px #e7b478)']);
     draw();
     expect(host.querySelector('.poe2-paperdoll-overlay')).toBeNull();
-  });
-});
-
-describe('placeTooltip', () => {
-  const area = { left: 0, top: 0, width: 1000, height: 800 };
-  const anchor = (left: number, top: number) => ({ left, top, width: 50, height: 50 });
-
-  it('puts it right of what it is about, or left first, level with its top', () => {
-    expect(placeTooltip(anchor(100, 100), { width: 200, height: 100 }, area, true)).toEqual({ left: 154, top: 100 });
-    // No room on the left: the right.
-    expect(placeTooltip(anchor(100, 100), { width: 200, height: 100 }, area, false)).toEqual({ left: 154, top: 100 });
-    expect(placeTooltip(anchor(900, 100), { width: 200, height: 100 }, area, true)).toEqual({ left: 696, top: 100 });
-  });
-
-  it('slides it up the side to stay in the area', () => {
-    expect(placeTooltip(anchor(100, 750), { width: 200, height: 100 }, area, true)).toEqual({ left: 154, top: 700 });
-  });
-
-  it('puts one too wide for either side below, else above, slid along to stay in the area', () => {
-    expect(placeTooltip(anchor(400, 100), { width: 960, height: 100 }, area, true)).toEqual({ left: 40, top: 154 });
-    expect(placeTooltip(anchor(400, 700), { width: 960, height: 200 }, area, true)).toEqual({ left: 40, top: 496 });
-  });
-
-  it('puts one that fits nowhere on the side with the most room, moved into the area: over what it is about, not out of sight', () => {
-    expect(placeTooltip(anchor(400, 400), { width: 990, height: 790 }, area, true)).toEqual({ left: 10, top: 0 });
-    // Too wide for any side: on the left, its left edge at the area's.
-    expect(placeTooltip(anchor(500, 100), { width: 600, height: 750 }, area, true)).toEqual({ left: 0, top: 50 });
   });
 });

@@ -12,10 +12,10 @@
  */
 
 import type { DollArt, DollBox, PaperdollScene, SceneItem, SceneJewelSocket, SceneSlot, SceneSocket } from '@poe2-toolkit/paperdoll-scene';
-import type { Tooltip, TooltipData } from '@poe2-toolkit/tooltip-core';
-import { clipBounds, EDGE_MARGIN, POPUP_CLOSE_DELAY, TooltipView, useTooltipPin } from '@poe2-toolkit/tooltip-react';
-import type { TooltipViewProps } from '@poe2-toolkit/tooltip-react';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { Tooltip } from '@poe2-toolkit/tooltip-core';
+import { useHoverTooltip } from '@poe2-toolkit/tooltip-react';
+import type { HoverTooltipLook, HoverTooltipProps, Rect } from '@poe2-toolkit/tooltip-react';
+import { useRef } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 
 /** What a tooltip is asked for: an item in its slot, an augment in one of its sockets, or a jewel in a jewel socket. */
@@ -27,11 +27,8 @@ export type PaperdollTarget =
 /** What a click picks: an item, a socketed augment, or a slot with no item drawn in it (to put one there). */
 export type PaperdollSelection = PaperdollTarget | { kind: 'slot'; slot: string };
 
-export interface PaperdollTooltips {
-  /** tooltip-extractor's data, what the tooltips are drawn with. */
-  data: TooltipData;
-  /** The URL of a tooltip image's PNG, given its reference (tooltip-react's `artUrl`). */
-  artUrl: (reference: string) => string;
+/** What the tooltips are drawn with (tooltip-extractor's data, where the images are), and what each says. */
+export interface PaperdollTooltips extends HoverTooltipLook {
   /**
    * The tooltip of an item, of an augment in its socket or of a jewel in its jewel socket (tooltip-core's
    * `buildTooltip`), or null for none: only that of what the pointer is on, a jewel's alone. `alt`: Alt is down,
@@ -39,10 +36,6 @@ export interface PaperdollTooltips {
    * tooltip is held, by Alt or by its pin.
    */
   tooltip: (target: PaperdollTarget, state: { held: boolean; alt: boolean }) => Tooltip | null;
-  /** Added to the tooltip's own class (tooltip-react's `TooltipView`), for an app's own tooltip styles. */
-  className?: string;
-  /** The tooltip of a gem a line links ("Grants Skill"), as tooltip-react's `TooltipView` takes it. */
-  gemTooltip?: TooltipViewProps['gemTooltip'];
 }
 
 export interface PaperdollViewProps {
@@ -90,71 +83,8 @@ function Art({ art, hiRes, artUrl, box }: { art: DollArt; hiRes: boolean; artUrl
   return <img className="poe2-paperdoll-art" src={artUrl(hiRes ? art.image4k : art.image)} alt="" draggable={false} style={placed(box)} />;
 }
 
-/** A box in CSS pixels. */
-interface Rect {
-  left: number;
-  top: number;
-  width: number;
-  height: number;
-}
-
-/** Room between the tooltip and what it is about. */
-const GAP = 4;
-
 /** How far past a socket's ring, in reference pixels, the pointer still is on it: a rune is not lost by a pixel off it. */
 export const SOCKET_REACH = 8;
-
-/** `value` kept between `low` and `high`; `low` where they cross. */
-function clamp(value: number, low: number, high: number): number {
-  return Math.max(low, Math.min(value, high));
-}
-
-/**
- * Where the tooltip goes, by its size, beside what it is about (`anchor`) and never over it, as the game's: to its right
- * or its left (first the side of the panel with more room), else below or above it, the first that fits in the area it
- * can be seen in (`area`); slid along that side to stay in the area. Where none fits, the side with the most room, moved
- * into the area as far as it goes: over what it is about rather than out of sight.
- */
-export function placeTooltip(anchor: Rect, size: { width: number; height: number }, area: Rect, rightFirst: boolean): { left: number; top: number } {
-  const right = area.left + area.width;
-  const bottom = area.top + area.height;
-  const besideY = clamp(anchor.top, area.top, bottom - size.height);
-  const overX = clamp(anchor.left, area.left, right - size.width);
-  const sides = [
-    { room: right - (anchor.left + anchor.width + GAP), need: size.width, at: { left: anchor.left + anchor.width + GAP, top: besideY } },
-    { room: anchor.left - GAP - area.left, need: size.width, at: { left: anchor.left - GAP - size.width, top: besideY } },
-    { room: bottom - (anchor.top + anchor.height + GAP), need: size.height, at: { left: overX, top: anchor.top + anchor.height + GAP } },
-    { room: anchor.top - GAP - area.top, need: size.height, at: { left: overX, top: anchor.top - GAP - size.height } },
-  ];
-  const order = rightFirst ? sides : [sides[1]!, sides[0]!, sides[2]!, sides[3]!];
-  const fits = order.find((side) => side.room >= side.need);
-
-  if (fits !== undefined) {
-    return fits.at;
-  }
-
-  const { at } = order.reduce((best, side) => (side.room - side.need > best.room - best.need ? side : best));
-
-  return { left: clamp(at.left, area.left, right - size.width), top: clamp(at.top, area.top, bottom - size.height) };
-}
-
-/** Places the tooltip in the root's own pixels: the anchor and the area it can be seen in measured on the page. */
-function placeIn(root: HTMLElement, popup: HTMLElement, anchor: Rect, rightFirst: boolean): void {
-  const origin = root.getBoundingClientRect();
-  const bounds = clipBounds(popup);
-  const area = {
-    left: bounds.left - origin.left + EDGE_MARGIN,
-    top: bounds.top - origin.top + EDGE_MARGIN,
-    width: bounds.right - bounds.left - 2 * EDGE_MARGIN,
-    height: bounds.bottom - bounds.top - 2 * EDGE_MARGIN,
-  };
-  // Its box as drawn: scaled, it takes its scaled size.
-  const drawn = popup.getBoundingClientRect();
-  const { left, top } = placeTooltip(anchor, { width: drawn.width, height: drawn.height }, area, rightFirst);
-
-  popup.style.left = `${left}px`;
-  popup.style.top = `${top}px`;
-}
 
 /** A socket's box widened by its reach. */
 function reach(box: DollBox): DollBox {
@@ -236,11 +166,7 @@ function JewelSockets({ item, artUrl, hover }: { item: SceneItem; artUrl: (refer
 }
 
 /** What makes a part of the doll a target: the pointer or the focus on it, a click. */
-interface HoverProps {
-  onPointerEnter: () => void;
-  onPointerLeave: () => void;
-  onFocus: () => void;
-  onBlur: () => void;
+interface HoverProps extends HoverTooltipProps {
   onClick: () => void;
 }
 
@@ -270,129 +196,25 @@ export function PaperdollView({
   itemLabel = nameOf,
   className,
 }: PaperdollViewProps) {
-  const pin = useTooltipPin();
-  // What the tooltip is on, and what the pointer or the focus is on now: while the tooltip is held they differ.
-  const [shown, setShown] = useState<Pointed | null>(null);
-  const [under, setUnder] = useState<Pointed | null>(null);
-  const [wasHeld, setWasHeld] = useState(pin.held);
   const rootRef = useRef<HTMLDivElement>(null);
-  const popupRef = useRef<HTMLDivElement>(null);
-  const closing = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   // The width is the view's: the panel shown from its top frame down.
   const scale = width / scene.view.width;
+  const tips = useHoverTooltip<Pointed>({
+    rootRef,
+    width,
+    look: tooltips,
+    // Looked up in the scene as it is now: a scene built anew (another weapon set, another item) shows its own.
+    tooltip: (pointed, state) => {
+      const target = resolve(scene, pointed);
 
-  // Let go (Alt released, the pin's cross, Escape): the tooltip goes back to what the pointer is on, or closes.
-  if (wasHeld !== pin.held) {
-    setWasHeld(pin.held);
-
-    if (!pin.held) {
-      setShown(under);
-    }
-  }
-
-  const enter = (pointed: Pointed) => () => {
-    clearTimeout(closing.current);
-    setUnder(pointed);
-
-    if (!pin.held) {
-      setShown(pointed);
-    }
-  };
-  // It closes a moment after the pointer leaves, so a pointer a pixel off an item or a rune does not make it blink.
-  const leave = () => {
-    setUnder(null);
-
-    if (!pin.held) {
-      clearTimeout(closing.current);
-      closing.current = setTimeout(() => setShown(null), POPUP_CLOSE_DELAY);
-    }
-  };
-
-  // Held, it stays: a close the pointer started is dropped. And none is left running once the doll is gone.
-  useEffect(() => {
-    if (pin.held) {
-      clearTimeout(closing.current);
-    }
-  }, [pin.held]);
-  useEffect(() => () => clearTimeout(closing.current), []);
-  // Looked up in the scene as it is now: a scene built anew (another weapon set, another item) shows its own.
-  const target = shown === null ? null : resolve(scene, shown);
-  const state = { held: pin.held, alt: pin.frozen };
-  const tooltip = target === null || tooltips === undefined ? null : tooltips.tooltip(target, state);
-
-  // What the tooltip is about, in the root's pixels: an item's whole slot, which its sockets are in, or a socket's reach.
-  const anchor = target === null ? null : anchorOf(scene, target, scale);
-
-  // Placed beside it after every render it is drawn in: one that opens, moves to something else, or changes its size (its
-  // data arriving, the item rolled anew while it is pinned) is never left where it was.
-  const place = useRef<(() => void) | null>(null);
-
-  useLayoutEffect(() => {
-    place.current = () => {
-      if (popupRef.current !== null && rootRef.current !== null && anchor !== null) {
-        placeIn(rootRef.current, popupRef.current, anchor, anchor.left + anchor.width / 2 < width / 2);
-      }
-    };
-    place.current();
+      return target === null ? null : tooltips!.tooltip(target, state);
+    },
+    // An item's whole slot, which its sockets are in, or a socket's reach. There is a tooltip, so there is a target.
+    anchor: (pointed) => anchorOf(scene, resolve(scene, pointed)!, scale),
+    scale: tooltipScale,
+    className: 'poe2-paperdoll-tooltip',
   });
-  // And again whenever it changes its size with no render of its own: a font or an image of it arriving after it opened.
-  const open = tooltip !== null;
-
-  useEffect(() => {
-    if (!open || popupRef.current === null) {
-      return;
-    }
-
-    // The layout effect, which runs first, has set it.
-    const observer = new ResizeObserver(() => place.current!());
-
-    observer.observe(popupRef.current);
-
-    return () => observer.disconnect();
-  }, [open]);
-  const hover = (pointed: Pointed, next: PaperdollSelection): HoverProps => ({
-    onPointerEnter: enter(pointed),
-    onPointerLeave: leave,
-    onFocus: enter(pointed),
-    onBlur: leave,
-    onClick: () => onSelect?.(next),
-  });
-
-  let popup: ReactNode = null;
-
-  if (tooltip !== null) {
-    const view = (
-      <TooltipView
-        tooltip={tooltip}
-        data={tooltips!.data}
-        artUrl={tooltips!.artUrl}
-        pin={{ pinned: pin.pinned, onToggle: pin.toggle }}
-        {...(tooltips!.className !== undefined && { className: tooltips!.className })}
-        {...(tooltips!.gemTooltip !== undefined && { gemTooltip: tooltips!.gemTooltip })}
-      />
-    );
-
-    // It takes no pointer, as the game's: the pointer stays on the item or the rune under it. Held, it does: its links.
-    popup = (
-      <div
-        ref={popupRef}
-        className="poe2-paperdoll-tooltip"
-        style={{
-          position: 'absolute',
-          left: 0,
-          top: 0,
-          // As wide as its tooltip, never squeezed to the room left in the doll: measured whole, it is placed beside
-          // what it is about, not over it.
-          width: 'max-content',
-          zIndex: 1,
-          pointerEvents: pin.held ? 'auto' : 'none',
-          ...(tooltipScale !== 1 && { transform: `scale(${tooltipScale})`, transformOrigin: '0 0' }),
-        }}
-      >
-        {view}
-      </div>
-    );
-  }
+  const hover = (pointed: Pointed, next: PaperdollSelection): HoverProps => ({ ...tips.hover(pointed), onClick: () => onSelect?.(next) });
 
   return (
     <div ref={rootRef} className={['poe2-paperdoll', className].filter(Boolean).join(' ')} style={{ position: 'relative', width, height: scene.view.height * scale }}>
@@ -509,7 +331,7 @@ export function PaperdollView({
           ))}
         </div>
       </div>
-      {popup}
+      {tips.popup}
     </div>
   );
 }

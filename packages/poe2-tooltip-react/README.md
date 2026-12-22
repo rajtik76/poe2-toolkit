@@ -165,6 +165,43 @@ coordinates, the window less its scrollbars (the root's client area) cut down
 by each ancestor that clips its content, with `EDGE_MARGIN` (8 px) to keep
 from its edge.
 
+### A tooltip in a view of your own
+
+`useHoverTooltip` is the whole of it for a view of a game panel, as
+paperdoll-react's and skillpanel-react's have it: the tooltip opens on what the
+pointer or the focus is on, beside it and never over it (`placeTooltip`), closes a
+moment after the pointer leaves, and stays while Alt or its pin holds it.
+
+```tsx
+import { useHoverTooltip } from '@poe2-toolkit/tooltip-react';
+import type { TooltipData, Tooltip } from '@poe2-toolkit/tooltip-core';
+import { useRef } from 'react';
+
+const PARTS = { left: { x: 0, tooltip: 'Fire' }, right: { x: 300, tooltip: 'Cold' } } as const;
+
+export function View({ data, tooltipOf }: { data: TooltipData; tooltipOf: (keyword: string) => Tooltip }) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const { hover, popup } = useHoverTooltip<keyof typeof PARTS>({
+    rootRef,
+    width: 400,
+    look: { data, artUrl: (reference) => `/art/${reference}.png` },
+    tooltip: (part) => tooltipOf(PARTS[part].tooltip),
+    anchor: (part) => ({ left: PARTS[part].x, top: 0, width: 100, height: 40 }),
+  });
+
+  return (
+    <div ref={rootRef} style={{ position: 'relative', width: 400, height: 40 }}>
+      <button type="button" {...hover('left')}>Left</button>
+      <button type="button" {...hover('right')}>Right</button>
+      {popup}
+    </div>
+  );
+}
+```
+
+`tooltip` is asked again at every render, so it says what the view shows now;
+`anchor` gives the part's box in the root's pixels.
+
 ### A gem's tooltip on its skill
 
 An item's "Grants Skill: Level 5 Chaos Bolt" links its gem (`Span.gem`, tooltip-core's
