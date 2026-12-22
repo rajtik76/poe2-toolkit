@@ -34,11 +34,12 @@ RUN npm run build:tree && npm run build -w @poe2-toolkit/gem-extractor \
     && npm run build -w @poe2-toolkit/tooltip-core && npm run build -w @poe2-toolkit/tooltip-extractor \
     && npm run build -w @poe2-toolkit/rune-extractor && npm run build -w @poe2-toolkit/item-extractor \
     && npm run build -w @poe2-toolkit/paperdoll-extractor \
+    && npm run build -w @poe2-toolkit/skillpanel-extractor \
     && npm rebuild --ignore-scripts
 
 # The GGPK tables the tree, gem, tooltip, rune, item, mod and paper doll extractors read, decoded for the live patch
-# into .ggpk-extract/, then the tree, the gems, the tooltip data with their art, the augments, the items, the mods and
-# the paper doll into public/data/.
+# into .ggpk-extract/, then the tree, the gems, the tooltip data with their art, the augments, the items, the mods,
+# the paper doll and the skills window (whose extractor reads no table) into public/data/.
 # setup.mjs keeps the tables of the live patch already there, those of the other extractors too, and with
 # --prune-cache drops the bundles of every other patch, so the cache holds one patch at a time. The extract then reads
 # the bundles that are there and downloads only the ones it is missing. The cache is locked, so two builds never share it.
