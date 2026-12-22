@@ -5,6 +5,7 @@ export type {
   CoreGem,
   GemCoreData,
   SkillInstance,
+  SkillSource,
   SupportCapacity,
   SupportCharacter,
   SupportProblem,

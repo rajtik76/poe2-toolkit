@@ -98,7 +98,8 @@ describe('supportProblem', () => {
 
   it("keeps a support that takes only gems out of an item's skill", () => {
     expect(supportProblem(DATA, having('Nova'), 0, 'GemsOnly')).toBeNull();
-    expect(supportProblem(DATA, { ...having('Nova'), fromItem: true }, 0, 'GemsOnly')).toBe('unsupported');
+    expect(supportProblem(DATA, { ...having('Nova'), source: 'item' }, 0, 'GemsOnly')).toBe('unsupported');
+    expect(supportProblem(DATA, { ...having('Nova'), source: 'passive' }, 0, 'GemsOnly')).toBeNull();
   });
 });
 

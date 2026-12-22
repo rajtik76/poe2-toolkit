@@ -68,7 +68,7 @@ interface SkillInstance {
   gem: string;                  // the gem's key, as in gem-extractor's data
   level: number;
   quality?: number;
-  fromItem?: true;              // an item grants the skill
+  source?: 'item' | 'passive' | 'weapon'; // what gives it, when it is no gem of the character's own
   supports: (string | null)[];  // each socket empty or a support gem's key
 }
 ```

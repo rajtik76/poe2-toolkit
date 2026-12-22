@@ -45,7 +45,7 @@ function supports(data: GemCoreData, skill: SkillInstance, index: number, rule: 
   }));
   const read = panelSkill({ gems, scaling: data.scaling }, skill.gem, others(skill, index))!;
 
-  return supportPanel(rule, [read], { fromItem: skill.fromItem === true }).supportable.length > 0;
+  return supportPanel(rule, [read], { fromItem: skill.source === 'item' }).supportable.length > 0;
 }
 
 /**

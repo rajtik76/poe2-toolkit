@@ -32,14 +32,20 @@ export interface GemCoreData {
   kalguuranSupportLimits: readonly { level: number; count: number }[];
 }
 
-/** A skill as a player has it: a skill gem, or a skill an item grants, with its support sockets. */
+/** What gives a skill that is no gem of the character's own: an item, a passive (an ascendancy's), the weapon in hand (its default attack). */
+export type SkillSource = 'item' | 'passive' | 'weapon';
+
+/** A skill as a player has it: a skill gem, or one something grants, with its support sockets. */
 export interface SkillInstance {
   /** The gem's key in gem-extractor's data: `SkillGemIceNova`. */
   gem: string;
   level: number;
   quality?: number;
-  /** An item grants the skill: a support that takes only gems (`SupportRule.gemsOnly`) does not support it. */
-  fromItem?: true;
+  /**
+   * What gives the skill where it is no gem of the character's own. A support that takes only gems (`SupportRule.gemsOnly`)
+   * does not support an item's.
+   */
+  source?: SkillSource;
   /** The support sockets, each empty or a support gem's key. */
   supports: (string | null)[];
 }
