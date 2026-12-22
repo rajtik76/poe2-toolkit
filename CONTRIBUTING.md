@@ -77,9 +77,11 @@ Worth knowing before you put code somewhere:
   belongs behind `GgpkSource`.
 - Extractors take a `GgpkSource` and return typed data. They do no I/O of their
   own and never write to disk; their CLIs do that.
-- `tree-core` is headless and dependency free. Geometry in, positioned scene out,
-  no rendering concerns.
-- `tree-react` draws what the core computed and owns pan, zoom and clicks. Engine
+- `tree-core` and `paperdoll-core` hold the game's rules, headless and with no
+  geometry.
+- `tree-scene` and `paperdoll-scene` place what the cores hold: a positioned scene
+  out, no rendering concerns.
+- `tree-react` draws what the scene holds and owns pan, zoom and clicks. Engine
   logic does not belong here.
 
 Each package has its own README describing its contract in detail.

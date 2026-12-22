@@ -39,9 +39,9 @@ This toolkit fills that gap as **libraries, not an app**:
 - **Your data, your schedule.** You can update game data independently of
   package releases. When a patch lands, refresh your local tables and rerun the
   extractors.
-- **Headless core, any view.** The dependency-free `tree-core` computes a
-  positioned scene, and any framework can draw it (React, Vue, Svelte, Angular,
-  plain canvas...): nothing in the core is React-specific. `tree-react` is the
+- **Headless, any view.** `tree-core` holds the tree and its rules, `tree-scene`
+  computes a positioned scene, and any framework can draw it (React, Vue, Svelte, Angular,
+  plain canvas...): nothing in them is React-specific. `tree-react` is the
   React renderer the project uses, and an example of how little a view has to
   do. The same holds for tooltips: `tooltip-core` is the data, `tooltip-react`
   one way to draw it.
@@ -108,19 +108,19 @@ reads them from there.
 
 ### 2. Render it
 
-Core works out the geometry, a view draws it. Here it is React:
+tree-scene works out the geometry, a view draws it. Here it is React:
 
 ```sh
-npm install @poe2-toolkit/tree-react @poe2-toolkit/tree-core
+npm install @poe2-toolkit/tree-react @poe2-toolkit/tree-scene @poe2-toolkit/tree-core
 ```
 
 ```tsx
 import { useEffect, useMemo, useState } from 'react';
-import { buildScene } from '@poe2-toolkit/tree-core';
 import type { TreeData } from '@poe2-toolkit/tree-core';
 import { normalizeGggTree } from '@poe2-toolkit/tree-core/ggg';
 import type { GggTreeJson } from '@poe2-toolkit/tree-core/ggg';
 import { TreeView } from '@poe2-toolkit/tree-react';
+import { buildScene } from '@poe2-toolkit/tree-scene';
 
 // Your own label for this tree. GGG does not store one in the file, and the
 // engine only carries it through onto `TreeData.version`, so you can stamp
@@ -140,7 +140,7 @@ export function Tree() {
       .then((raw: GggTreeJson) => setData(normalizeGggTree(raw, TREE_VERSION)));
   }, []);
 
-  // Geometry is the core's job: state in, a positioned Scene out. Rebuild on edits.
+  // Geometry is tree-scene's job: state in, a positioned Scene out. Rebuild on edits.
   // `classId` is the class the build belongs to, a `ClassDef.id` of the tree.
   const scene = useMemo(
     () => (data ? buildScene(data, { allocation: { classId: 0, allocated } }) : null),
@@ -166,7 +166,7 @@ export function Tree() {
 }
 ```
 
-That's the whole loop: **the core computes where everything goes, the view draws
+That's the whole loop: **the scene says where everything goes, the view draws
 it and reports clicks.** In React that view is `tree-react`; in another framework
 it is yours. Add atlas `resources` for real art - see
 [`tree-react`](./packages/poe2-tree-react) for graphics and the full prop list.
@@ -176,9 +176,9 @@ it is yours. Add atlas `resources` for real art - see
 **[exile2exile](https://github.com/rajtik76/exile2exile)** is a free, open-source
 Path of Exile 2 companion - build planner, passive tree, loot filter generator,
 and shareable builds - built on top of this toolkit's packages. It is the
-toolkit's main consumer: its passive tree is `tree-core` and `tree-react`, its
+toolkit's main consumer: its passive tree is `tree-core`, `tree-scene` and `tree-react`, its
 tooltips `tooltip-core` and `tooltip-react`, its items `item-core` and its
-equipment panel `paperdoll-core` and `paperdoll-react`, all fed by the
+equipment panel `paperdoll-core`, `paperdoll-scene` and `paperdoll-react`, all fed by the
 extractors.
 
 <p align="center">
@@ -231,8 +231,9 @@ and every extractor CLI takes `--patch latest`.
 | [`@poe2-toolkit/patch-version`](./packages/poe2-patch-version) | Tells which patch the patch server serves right now. A function and a CLI, no dependencies. | Ready |
 | [`@poe2-toolkit/ggpk`](./packages/poe2-ggpk) | Shared GGPK / patch-server access, the table export and the format decoders (images, stat descriptions) every extractor reuses. With `patch-version`, the only package that touches the network. | Ready |
 | [`@poe2-toolkit/tree-extractor`](./packages/poe2-tree-extractor) | Builds the passive-tree data and sprite atlases from a GGPK source. | Ready |
-| [`@poe2-toolkit/tree-core`](./packages/poe2-tree-core) | Headless geometry engine: tree data in, a fully positioned scene out. | Ready |
-| [`@poe2-toolkit/tree-react`](./packages/poe2-tree-react) | React renderer that draws what the core computed and owns pan/zoom/interaction. | Ready |
+| [`@poe2-toolkit/tree-core`](./packages/poe2-tree-core) | The passive tree as data and rules: its nodes, a build's allocation, what each node shows, what a click allocates or removes, points and weapon sets. | Ready |
+| [`@poe2-toolkit/tree-scene`](./packages/poe2-tree-scene) | Headless geometry engine: tree-core's data and an allocation in, a fully positioned scene out. | Ready |
+| [`@poe2-toolkit/tree-react`](./packages/poe2-tree-react) | React renderer that draws tree-scene's scene and owns pan/zoom/interaction. | Ready |
 | [`@poe2-toolkit/gem-extractor`](./packages/poe2-gem-extractor) | Builds gem data and icons from a GGPK source. | Ready |
 | [`@poe2-toolkit/item-extractor`](./packages/poe2-item-extractor) | Builds item data and icons from a GGPK source: bases and uniques, their implicits, flask values, the skills they grant, their gear slot, sockets and quality, the most of each by every route the game has, and a unique's own jewel sockets. | Ready |
 | [`@poe2-toolkit/item-core`](./packages/poe2-item-core) | An item as a player has it: which rune, soul core or idol goes in which socket, which jewel in which jewel socket, how many sockets and how much quality one item may have, a unique from an app's definition, the tags an item carries with its augments', and an item put together from its parts and checked, by the game's data. | Ready |
@@ -242,8 +243,9 @@ and every extractor CLI takes `--patch latest`.
 | [`@poe2-toolkit/tooltip-core`](./packages/poe2-tooltip-core) | The game's tooltips as data: a node, a gem, an augment or an item in, its text, colours, keyword links, tabs and art out. Reads an item's augments back from the "(rune)" lines of its copied text, and gives its "Grants Skill" lines on their own. | Passive tree, gems, augments and items |
 | [`@poe2-toolkit/tooltip-react`](./packages/poe2-tooltip-react) | React component that draws a tooltip with the game's art and colours, its tabs, keyword popups on hover; and the game's text outside a tooltip (`TooltipText`), a list of mods. | Passive tree, gems, augments and items |
 | [`@poe2-toolkit/paperdoll-extractor`](./packages/poe2-paperdoll-extractor) | Builds the equipment panel (the paper doll) and its art from a GGPK source: where each slot sits, the flask and charm frames, the weapon set tabs. | Ready |
-| [`@poe2-toolkit/paperdoll-core`](./packages/poe2-paperdoll-core) | The paper doll as a scene any view draws: each item's art in its slot, its rune sockets with each rune's own art, its jewel sockets with each jewel's fill, the weapon set shown, the charm slots the belt opens, what goes beside a two-handed weapon. No DOM. | Ready |
-| [`@poe2-toolkit/paperdoll-react`](./packages/poe2-paperdoll-react) | React view of the paper doll: draws paperdoll-core's scene, with an item's and a socketed rune's tooltip through tooltip-react. | Ready |
+| [`@poe2-toolkit/paperdoll-core`](./packages/poe2-paperdoll-core) | The items a character wears, by the game's rules: which slot takes which item, what goes beside a two-handed weapon, the charm slots the belt opens. | Ready |
+| [`@poe2-toolkit/paperdoll-scene`](./packages/poe2-paperdoll-scene) | The paper doll as a scene any view draws: each item's art in its slot, its rune sockets with each rune's own art, its jewel sockets with each jewel's fill, the weapon set shown. No DOM. | Ready |
+| [`@poe2-toolkit/paperdoll-react`](./packages/poe2-paperdoll-react) | React view of the paper doll: draws paperdoll-scene's scene, with an item's and a socketed rune's tooltip through tooltip-react. | Ready |
 
 ### Apps
 
@@ -274,9 +276,12 @@ published to npm.
    |    +-------------> tooltip-core <------- item-core                 |       an item as a player has it:
    |                        |                     |                     |       its sockets, quality, limits
    v                        v                     v                     v
- tree-react            tooltip-react          paperdoll-core <----------+       the panel as a scene
-                            |                     |
-                            +---------------> paperdoll-react                   rendering: data in, pixels out
+ tree-scene            tooltip-react          paperdoll-core <----------+       the items worn, by the game's rules
+   |                        |                     |                     |
+   |                        |                     v                     |
+   |                        |                 paperdoll-scene <---------+       geometry: a scene, placed and sized
+   v                        |                     |
+ tree-react                 +---------------> paperdoll-react                   rendering: a scene in, pixels out
 ```
 
 Acquisition happens once, in `@poe2-toolkit/ggpk`. Every extractor reads from the same
