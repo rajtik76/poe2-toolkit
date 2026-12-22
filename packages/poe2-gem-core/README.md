@@ -5,6 +5,8 @@
 [![ESM only](https://img.shields.io/badge/module-ESM-f7df1e.svg)](#)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 
+**[See it live in the Explorer](https://poe2-toolkit.rajtik.com/?sheet=skills)**: the Skills sheet shows what this package produces, with the code that gets it.
+
 A **Path of Exile 2 skill as a player has it**: its gem, level, quality and
 support sockets with the supports in them. Which support goes in which socket,
 and what all of a character's supports take of its support gem capacity, by the

@@ -5,6 +5,8 @@
 [![ESM only](https://img.shields.io/badge/module-ESM-f7df1e.svg)](#)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 
+**[See it live in the Explorer](https://poe2-toolkit.rajtik.com/)**: the Tree sheet shows what this package produces, with the code that gets it.
+
 The geometry of the **Path of Exile 2 passive tree**.
 [`@poe2-toolkit/tree-core`](../poe2-tree-core)'s tree data and a build's
 allocation in; a fully positioned, correctly sized `Scene` out, which any

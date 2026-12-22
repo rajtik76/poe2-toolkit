@@ -5,6 +5,8 @@
 [![ESM only](https://img.shields.io/badge/module-ESM-f7df1e.svg)](#)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 
+**[See it live in the Explorer](https://poe2-toolkit.rajtik.com/?sheet=skills)**: the Skills sheet is drawn by this package, with the code that does it.
+
 A React component that draws the **Path of Exile 2 skills window** built by
 [`@poe2-toolkit/skillpanel-scene`](../poe2-skillpanel-scene): a row a skill,
 expanded or collapsed, its icon, name and level, its own socket and its

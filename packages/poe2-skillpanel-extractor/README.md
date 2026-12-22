@@ -5,6 +5,8 @@
 [![ESM only](https://img.shields.io/badge/module-ESM-f7df1e.svg)](#)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 
+**[See it live in the Explorer](https://poe2-toolkit.rajtik.com/?sheet=skills)**: the Skills sheet shows what this package produces, with the code that gets it.
+
 Builds the **Path of Exile 2 skills window** from the official GGPK / patch server:
 its art, and where each piece sits, the rows expanded and collapsed, the skill's
 own socket and its five support sockets, the stat box, the band of a minion's

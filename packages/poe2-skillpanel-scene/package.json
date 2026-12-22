@@ -1,6 +1,6 @@
 {
   "name": "@poe2-toolkit/skillpanel-scene",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "The Path of Exile 2 skills window as a scene any view draws: a character's skills in their rows, expanded or collapsed, each with its support sockets and what is drawn in them, and the support gem capacity. Framework-agnostic, no DOM.",
   "keywords": [
     "path-of-exile",

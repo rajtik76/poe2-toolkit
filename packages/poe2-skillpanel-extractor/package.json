@@ -1,6 +1,6 @@
 {
   "name": "@poe2-toolkit/skillpanel-extractor",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Builds the Path of Exile 2 skills window (the skill gems with their support sockets) from the official GGPK / patch server: its art and where each piece sits. Code only - ships no game data or art.",
   "keywords": [
     "path-of-exile",

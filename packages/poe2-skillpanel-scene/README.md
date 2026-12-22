@@ -5,6 +5,8 @@
 [![ESM only](https://img.shields.io/badge/module-ESM-f7df1e.svg)](#)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 
+**[See it live in the Explorer](https://poe2-toolkit.rajtik.com/?sheet=skills)**: the Skills sheet shows what this package produces, with the code that gets it.
+
 The **Path of Exile 2 skills window as a scene** any view can draw: a character's
 skills in their rows, expanded or collapsed, each with its icon, name and level,
 its own socket and its support sockets, and what is drawn in them; the commands of

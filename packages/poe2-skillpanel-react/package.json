@@ -1,6 +1,6 @@
 {
   "name": "@poe2-toolkit/skillpanel-react",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "React view of the Path of Exile 2 skills window: draws skillpanel-scene's scene, each skill's row with its support sockets, scrolled as in the game, with a skill's and a support's tooltip through tooltip-react.",
   "keywords": [
     "path-of-exile",
