@@ -598,7 +598,7 @@ console.log(found);
 #### The data some items need
 
 `instanceData(data, items)` picks out of the extractors' data what the items'
-tooltips read, and what a paper doll of them reads (paperdoll-core's
+tooltips read, and what a paper doll of them reads (paperdoll-scene's
 `buildScene`, beside its panel): for a page that gets only the records of the
 items it shows. Their tooltips come out the same as from the whole data (a
 test keeps it so). It picks:

@@ -1,5 +1,5 @@
 import type { ItemInstance } from '@poe2-toolkit/item-core';
-import type { PaperdollScene, SceneItem, SceneJewelSocket, SceneSocket } from '@poe2-toolkit/paperdoll-core';
+import type { PaperdollScene, SceneItem, SceneJewelSocket, SceneSocket } from '@poe2-toolkit/paperdoll-scene';
 import { buildTooltip } from '@poe2-toolkit/tooltip-core';
 import type { Tooltip, TooltipData } from '@poe2-toolkit/tooltip-core';
 import { POPUP_CLOSE_DELAY } from '@poe2-toolkit/tooltip-react';

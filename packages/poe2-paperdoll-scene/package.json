@@ -1,0 +1,60 @@
+{
+  "name": "@poe2-toolkit/paperdoll-scene",
+  "version": "0.1.0",
+  "description": "The Path of Exile 2 paper doll as a scene any view draws: each item's art in its slot, its rune sockets over it, the weapon set shown, the charm slots the belt opens. Framework-agnostic, no DOM.",
+  "keywords": [
+    "path-of-exile",
+    "poe2",
+    "paper-doll",
+    "inventory",
+    "items"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rajtik76/poe2-toolkit.git",
+    "directory": "packages/poe2-paperdoll-scene"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\"",
+    "build": "npm run clean && tsc -p tsconfig.build.json",
+    "prepack": "npm run build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@poe2-toolkit/item-core": "^0.7.0",
+    "@poe2-toolkit/paperdoll-core": "^0.2.6"
+  },
+  "devDependencies": {
+    "@poe2-toolkit/item-extractor": "^2.3.0",
+    "@poe2-toolkit/mod-extractor": "^1.11.0",
+    "@poe2-toolkit/paperdoll-extractor": "^0.2.1",
+    "@poe2-toolkit/rune-extractor": "^1.8.0",
+    "@types/node": "^22.0.0",
+    "typescript": "^5.7.0",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

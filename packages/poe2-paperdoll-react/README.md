@@ -8,7 +8,7 @@
 **[See it live in the Explorer](https://poe2-toolkit.rajtik.com/?sheet=paperdoll)**: the Paper doll sheet is drawn by this package, with the code that does it.
 
 A React component that draws the **Path of Exile 2 paper doll** built by
-[`@poe2-toolkit/paperdoll-core`](../poe2-paperdoll-core): the equipment
+[`@poe2-toolkit/paperdoll-scene`](../poe2-paperdoll-scene): the equipment
 panel's art, each item's art in its slot, its rune sockets with the runes in
 them, its jewel sockets with the jewels' fills (Tabula Rasa's six), the locked
 charm slots, the weapon set tabs and the other set's items in
@@ -25,7 +25,7 @@ scene, the tooltips and the image URLs.
 ## Install
 
 ```sh
-npm install @poe2-toolkit/paperdoll-react @poe2-toolkit/paperdoll-core @poe2-toolkit/item-core @poe2-toolkit/tooltip-core @poe2-toolkit/ggpk
+npm install @poe2-toolkit/paperdoll-react @poe2-toolkit/paperdoll-scene @poe2-toolkit/item-core @poe2-toolkit/tooltip-core @poe2-toolkit/ggpk
 ```
 
 React 18+. ESM only. TypeScript types are included.
@@ -35,8 +35,8 @@ React 18+. ESM only. TypeScript types are included.
 ```tsx
 import { iconFile } from '@poe2-toolkit/ggpk/icon-file'; // the browser-safe entry
 import { augmentSlots, newItem, socket } from '@poe2-toolkit/item-core';
-import { buildScene } from '@poe2-toolkit/paperdoll-core';
-import type { PaperdollCoreData } from '@poe2-toolkit/paperdoll-core';
+import { buildScene } from '@poe2-toolkit/paperdoll-scene';
+import type { PaperdollSceneData } from '@poe2-toolkit/paperdoll-scene';
 import { PaperdollView } from '@poe2-toolkit/paperdoll-react';
 import type { PaperdollTarget } from '@poe2-toolkit/paperdoll-react';
 import { buildTooltip, itemInstanceInput } from '@poe2-toolkit/tooltip-core';
@@ -47,7 +47,7 @@ import { useState } from 'react';
  * `data`: paperdoll-extractor's panel as `layout`, item-extractor's `items`, rune-extractor's `augments`, mod-extractor's
  * `mods` and `descriptions`; `tooltipData`: tooltip-extractor's. Each extractor writes its PNGs as `iconFile(reference)`.
  */
-export function Doll({ data, tooltipData }: { data: PaperdollCoreData & ItemInstanceData; tooltipData: TooltipData }) {
+export function Doll({ data, tooltipData }: { data: PaperdollSceneData & ItemInstanceData; tooltipData: TooltipData }) {
   const [weaponSet, setWeaponSet] = useState<1 | 2 | 3>(1);
   const armour = socket(data, newItem(data, 'Vaal Cuirass', 'rare'), 0, 'Iron Rune');
   const scene = buildScene(data, { BodyArmour1: armour }, weaponSet);
@@ -94,7 +94,7 @@ export function Doll({ data, tooltipData }: { data: PaperdollCoreData & ItemInst
 - The panel's art, the flask and charm frames, then each slot: its own `frame`
   where it has one (the third ring's), an item's art as a button over the whole
   slot (focusable, named by `itemLabel`), its sockets over it. A socket
-  is the empty ring with the augment's socket art over it (paperdoll-core's
+  is the empty ring with the augment's socket art over it (paperdoll-scene's
   `art`: what the game shows); an augment whose art is not known shows the
   ring alone. An empty socket is drawn and takes no pointer; a socket with an
   augment takes it 8 reference pixels past its ring (`SOCKET_REACH`), so a rune

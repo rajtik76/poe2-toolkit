@@ -1,29 +1,17 @@
-/** `@poe2-toolkit/paperdoll-core`: the paper doll as a scene any view draws, the items in their slots, their sockets and jewel sockets over their art. No DOM. */
+/** `@poe2-toolkit/paperdoll-core`: the items a character wears, by the game's rules: which slot takes which item, the off hand beside a two-handed weapon, the charm slots a belt opens. No geometry (that is `@poe2-toolkit/paperdoll-scene`), no DOM. */
 
 export type {
-  DollArt,
-  DollAugment,
-  DollBox,
   DollItem,
-  DollLayout,
-  DollLayoutJewelSockets,
-  DollLayoutOtherSetSlot,
-  DollLayoutSlot,
-  DollLayoutSockets,
-  DollLayoutTab,
   DollMod,
+  DollSlot,
   Equipment,
   OffHandRule,
   PaperdollCoreData,
-  PaperdollScene,
-  SceneItem,
-  SceneJewelSocket,
-  SceneOptions,
-  SceneOtherSetSlot,
-  SceneSlot,
-  SceneSocket,
-  SceneTab,
   SlotProblem,
   UnshownItem,
+  WornEquipment,
+  WornItem,
+  WornOptions,
+  WornSlot,
 } from './types.js';
-export { buildScene, charmSlots, slotTakes } from './scene.js';
+export { charmSlots, slotTakes, wornEquipment } from './worn.js';

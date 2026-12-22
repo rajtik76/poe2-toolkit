@@ -1,5 +1,5 @@
 /**
- * Draws a {@link PaperdollScene} from `@poe2-toolkit/paperdoll-core`: the panel's art, each item's art in its slot, its
+ * Draws a {@link PaperdollScene} from `@poe2-toolkit/paperdoll-scene`: the panel's art, each item's art in its slot, its
  * sockets over it (the ring, then what the augment shows in it), its jewel sockets (the ring, then the jewel's fill), the
  * locked charm slots, the weapon set tabs and the
  * small slots with the other set's items. While the pointer or the focus is on an item, its tooltip shows beside it; on a
@@ -11,7 +11,7 @@
  * `-item`, `-socket`, `-jewel`, `-tab`, `-other` and `-tooltip` parts.
  */
 
-import type { DollArt, DollBox, PaperdollScene, SceneItem, SceneJewelSocket, SceneSlot, SceneSocket } from '@poe2-toolkit/paperdoll-core';
+import type { DollArt, DollBox, PaperdollScene, SceneItem, SceneJewelSocket, SceneSlot, SceneSocket } from '@poe2-toolkit/paperdoll-scene';
 import type { Tooltip, TooltipData } from '@poe2-toolkit/tooltip-core';
 import { clipBounds, EDGE_MARGIN, POPUP_CLOSE_DELAY, TooltipView, useTooltipPin } from '@poe2-toolkit/tooltip-react';
 import type { TooltipViewProps } from '@poe2-toolkit/tooltip-react';

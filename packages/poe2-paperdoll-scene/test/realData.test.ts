@@ -1,4 +1,4 @@
-/** paperdoll-core on the real data: the extractors' output of a local GGPK extract. Skipped without one. */
+/** paperdoll-scene on the real data: the extractors' output of a local GGPK extract. Skipped without one. */
 
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -8,12 +8,13 @@ import { createCdnSource } from '@poe2-toolkit/ggpk';
 import { newItem, newUnique, socket, socketJewel } from '@poe2-toolkit/item-core';
 import { buildItems } from '@poe2-toolkit/item-extractor';
 import { buildMods } from '@poe2-toolkit/mod-extractor';
+import { charmSlots } from '@poe2-toolkit/paperdoll-core';
 import { buildPaperdoll } from '@poe2-toolkit/paperdoll-extractor';
 import { buildRunes } from '@poe2-toolkit/rune-extractor';
 import { beforeAll, describe, expect, it } from 'vitest';
 
-import { buildScene, charmSlots } from '../src/index';
-import type { PaperdollCoreData } from '../src/index';
+import { buildScene } from '../src/index';
+import type { PaperdollSceneData } from '../src/index';
 
 const REPO_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 const EXTRACT = process.env.POE2_GGPK_EXTRACT ?? join(REPO_ROOT, '.ggpk-extract');
@@ -23,8 +24,8 @@ function available(): boolean {
   return existsSync(join(TABLES_DIR, 'CustomSocketArt.json')) && existsSync(join(TABLES_DIR, 'ItemBoxPaperDollInventoryLayout.json'));
 }
 
-describe.skipIf(!available())('paperdoll-core on the real data', () => {
-  let data: PaperdollCoreData;
+describe.skipIf(!available())('paperdoll-scene on the real data', () => {
+  let data: PaperdollSceneData;
   let core: Parameters<typeof newItem>[0];
 
   beforeAll(async () => {

@@ -1,6 +1,6 @@
 /**
  * The part of the extractors' data some items need: what their tooltips (`itemInstanceInput`) and a paper doll of them
- * (paperdoll-core's `buildScene`) read, and nothing else. For an app that sends a page only the records of the items it
+ * (paperdoll-scene's `buildScene`) read, and nothing else. For an app that sends a page only the records of the items it
  * shows, not the whole of item-extractor's, rune-extractor's and mod-extractor's data.
  */
 

@@ -4,6 +4,21 @@ All notable changes to `@poe2-toolkit/paperdoll-core` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- **Breaking:** the scene is in the new `@poe2-toolkit/paperdoll-scene` (#71):
+  `buildScene` and its types, unchanged. `PaperdollCoreData` is what the rules
+  read, without the augments and the panel's geometry. See "Upgrading from 0.2"
+  in the README.
+
+### Added
+
+- `wornEquipment` (`WornEquipment`, `WornSlot`, `WornItem`, `WornOptions`): the
+  items a character wears by the game's rules, every weapon set at once, each
+  slot with why its item is not worn.
+
 ## [0.2.6] - 2026-12-21
 
 ### Changed

@@ -4,6 +4,13 @@ All notable changes to `@poe2-toolkit/paperdoll-react` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- **Breaking:** takes its scene from `@poe2-toolkit/paperdoll-scene` (#71), which
+  now holds `buildScene`, in place of `@poe2-toolkit/paperdoll-core`.
+
 ## [0.2.6] - 2026-12-21
 
 ### Changed

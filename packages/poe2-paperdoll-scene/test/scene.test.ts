@@ -1,10 +1,11 @@
 /** The scene on a small panel: two weapon sets, a helmet, a belt, a life flask and three charm slots. */
 
 import type { ItemInstance } from '@poe2-toolkit/item-core';
+import type { DollItem } from '@poe2-toolkit/paperdoll-core';
 import { describe, expect, it } from 'vitest';
 
-import { buildScene, charmSlots, slotTakes } from '../src/index';
-import type { DollArt, DollItem, DollLayout, OffHandRule, PaperdollCoreData, SceneSlot } from '../src/index';
+import { buildScene } from '../src/index';
+import type { DollArt, DollLayout, OffHandRule, PaperdollSceneData, SceneSlot } from '../src/index';
 
 const art = (name: string): DollArt => ({ image: `${name}.dds`, image4k: `4K/${name}.dds` });
 const LOCKED = art('CharmBlocker');
@@ -49,7 +50,7 @@ const base = (inventoryType: string | null, width: number | null, height: number
   ...more,
 });
 
-const DATA: PaperdollCoreData = {
+const DATA: PaperdollSceneData = {
   layout: LAYOUT,
   items: {
     'Iron Hat': base('Helm', 2, 2, { icon: 'Hat.dds' }),
@@ -127,7 +128,7 @@ describe('buildScene', () => {
   });
 
   it("draws the art an option of a unique's definition picks, its own where the option picks none or one it lacks", () => {
-    const defined: PaperdollCoreData = {
+    const defined: PaperdollSceneData = {
       ...DATA,
       items: { ...DATA.items, 'Crown of Eyes': base(null, null, null, { classFlags: null, icon: 'Crown.dds', variants: [{ icon: 'Crown.dds' }, { icon: 'CrownOpen.dds' }] }) },
       uniques: [
@@ -151,7 +152,7 @@ describe('buildScene', () => {
   });
 
   it("draws an item as the row of its base's name it names, in its art; not one there is not", () => {
-    const rows: PaperdollCoreData = {
+    const rows: PaperdollSceneData = {
       ...DATA,
       items: { ...DATA.items, 'Iron Hat': { ...DATA.items['Iron Hat']!, baseVariants: [{ ...base('Helm', 2, 2, { icon: 'HatIce.dds' }), id: 'IronHat2' }] } },
     };
@@ -188,7 +189,7 @@ describe('buildScene', () => {
   });
 
   it("draws an item's jewel sockets two to a row, row by row, each jewel's fill over the ring", () => {
-    const withJewels: PaperdollCoreData = {
+    const withJewels: PaperdollSceneData = {
       ...DATA,
       layout: { ...LAYOUT, jewelSockets: { ring: 'JewelRing', width: 60, height: 60, fills: { Ruby: 'Red', Emerald: 'Green' } } },
     };
@@ -363,50 +364,6 @@ describe('buildScene, what only some characters have', () => {
   });
 });
 
-describe('charmSlots', () => {
-  it("counts a belt's charm slots: its implicit as rolled, else at the top of its range", () => {
-    expect(charmSlots(DATA, item('Rawhide Belt'))).toBe(3);
-    expect(charmSlots(DATA, item('Rawhide Belt', [], { implicits: [{ id: 'CharmSlots3', values: [2] }] }))).toBe(2);
-  });
-
-  it('adds the charm slots of its explicits, as rolled or at the top of their range', () => {
-    const belt = item('Rawhide Belt', [], { implicits: [{ id: 'CharmSlots3', values: [1] }], explicits: [{ id: 'MoreCharms', values: [7] }, { id: 'Unknown', values: [1] }] });
-
-    expect(charmSlots(DATA, belt)).toBe(2);
-    expect(charmSlots(DATA, { ...belt, explicits: [{ id: 'MoreCharms', values: [7, 1] }] })).toBe(2);
-  });
-
-  it('opens none without a belt, or for one the data does not have', () => {
-    expect(charmSlots(DATA, undefined)).toBe(0);
-    expect(charmSlots(DATA, item('Nothing'))).toBe(0);
-    // A name of the prototype's is none, nor a mod of one.
-    expect(charmSlots(DATA, item('toString'))).toBe(0);
-    expect(charmSlots(DATA, item('Rawhide Belt', [], { explicits: [{ id: 'constructor', values: [1] }] }))).toBe(3);
-    expect(slotOf(buildScene(DATA, { Helm1: item('toString') }).slots, 'Helm1').problem).toBe('unknown');
-  });
-});
-
-describe('slotTakes', () => {
-  it("takes an item of the slot's type and class, and a one-hand weapon in the off hand", () => {
-    expect(slotTakes(DATA, 'Offhand1', item('Dagger'))).toBe(true);
-    expect(slotTakes(DATA, 'Offhand1', item('Buckler'))).toBe(true);
-    expect(slotTakes(DATA, 'Offhand1', item('Bow'))).toBe(false);
-    // A spear is a one-hand weapon no off hand takes.
-    expect(slotTakes(DATA, 'Offhand1', item('Spear'))).toBe(false);
-    expect(slotTakes(DATA, 'Weapon1', item('Spear'))).toBe(true);
-    expect(slotTakes(DATA, 'LifeFlask', item('Life Flask'))).toBe(true);
-    expect(slotTakes(DATA, 'LifeFlask', item('Mana Flask'))).toBe(false);
-    // A flask of no class goes in no slot that names its classes.
-    expect(slotTakes(DATA, 'LifeFlask', item('Plain Flask'))).toBe(false);
-    expect(slotTakes(DATA, 'Charm1', item('Thawing Charm'))).toBe(true);
-  });
-
-  it('takes nothing for a slot or an item the data does not have', () => {
-    expect(slotTakes(DATA, 'Ring1', item('Iron Hat'))).toBe(false);
-    expect(slotTakes(DATA, 'Helm1', item('Nothing'))).toBe(false);
-  });
-});
-
 describe('buildScene, a two-handed weapon', () => {
   const offhand = (equipment: Parameters<typeof buildScene>[1], rules: OffHandRule[] = []) => slotOf(buildScene(DATA, equipment, 1, { offHandRules: rules }).slots, 'Offhand1');
 
@@ -442,7 +399,6 @@ describe('buildScene, a two-handed weapon', () => {
     expect(offhand({ Weapon1: item('Greatsword'), Offhand1: item('Quiver') }, ['giantsBlood']).problem).toBe('blocked');
     expect(offhand({ Weapon1: item('Greatsword') }, ['giantsBlood'])).toMatchObject({ ghost: null, blocked: false });
     expect(offhand({ Weapon1: item('Greatsword'), Offhand1: item('Greatsword') }).problem).toBe('slot');
-    expect(slotTakes(DATA, 'Offhand1', item('Greatsword'), ['giantsBlood'])).toBe(true);
   });
 
   it('keeps a quiver for a bow, and a one-hand weapon from beside a wand or a sceptre, as Path of Building does', () => {

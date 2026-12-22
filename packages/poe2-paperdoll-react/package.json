@@ -1,7 +1,7 @@
 {
   "name": "@poe2-toolkit/paperdoll-react",
   "version": "0.2.6",
-  "description": "React view of the Path of Exile 2 paper doll: draws paperdoll-core's scene, each item's art and its rune sockets, the weapon set tabs, with an item's and a socketed rune's tooltip through tooltip-react.",
+  "description": "React view of the Path of Exile 2 paper doll: draws paperdoll-scene's scene, each item's art and its rune sockets, the weapon set tabs, with an item's and a socketed rune's tooltip through tooltip-react.",
   "keywords": [
     "path-of-exile",
     "poe2",
@@ -39,7 +39,7 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@poe2-toolkit/paperdoll-core": "^0.2.6",
+    "@poe2-toolkit/paperdoll-scene": "^0.1.0",
     "@poe2-toolkit/tooltip-core": "^0.12.0",
     "@poe2-toolkit/tooltip-react": "^0.7.5"
   },
