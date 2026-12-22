@@ -20,6 +20,7 @@ const button = (name: string) => ({ normal: name, hover: `${name}Hover`, pressed
 const row = (index: number, more: Partial<SceneRow> = {}): SceneRow => ({
   index,
   skill: { gem: `Gem${index}`, level: 7, supports: [] },
+  meta: false,
   label: `Skill ${index}`,
   collapsed: false,
   ...piece('', 17, 25 + index * 220, 840, 190),
@@ -54,9 +55,9 @@ const SCENE: SkillPanelScene = {
   rows: [
     row(0, {
       supports: [
-        { ...piece('', 224, 123, 72, 72), index: 0, support: 'Tempo', label: 'Arcane Tempo', pieces: [piece('SupportRing'), { ...piece('TempoItem', 220, 119, 80, 80), hole: { x: 236, y: 135, width: 48, height: 48 } }], carried: [piece('TempoCarried', -39, -39, 78, 78)], problem: null },
-        { ...piece('', 342, 123, 72, 72), index: 1, support: null, label: null, pieces: [piece('SupportRing')], carried: [], problem: null },
-        { ...piece('', 460, 123, 72, 72), index: 2, support: 'Wrong', label: 'Wrong', pieces: [], carried: [], problem: 'category' },
+        { ...piece('', 224, 123, 72, 72), index: 0, support: 'Tempo', skill: false, label: 'Arcane Tempo', pieces: [piece('SupportRing'), { ...piece('TempoItem', 220, 119, 80, 80), hole: { x: 236, y: 135, width: 48, height: 48 } }], carried: [piece('TempoCarried', -39, -39, 78, 78)], problem: null },
+        { ...piece('', 342, 123, 72, 72), index: 1, support: null, skill: false, label: null, pieces: [piece('SupportRing')], carried: [], problem: null },
+        { ...piece('', 460, 123, 72, 72), index: 2, support: 'Wrong', skill: false, label: 'Wrong', pieces: [], carried: [], problem: 'category' },
       ],
       stat: { ...piece('Stat'), text: text('text', 'middle'), arrow: piece('Arrow'), weaponSet: piece('SetI'), minions: null },
       effect: { pieces: [piece('Effect')] },
@@ -476,6 +477,77 @@ describe('SkillPanelView', () => {
       pointer(byLabel('Skill 0, socketed'), 'pointerdown', 172, 392);
       pointer(window, 'pointermove', 600, 500);
       expect(host.querySelector('.poe2-skillpanel-dragged')).toBeNull();
+    });
+
+    describe('into a meta gem and out of it', () => {
+      // The second row a meta gem's, a skill in its first socket and a support in its second; the third a free slot.
+      const [tempo] = SCENE.rows[0]!.supports;
+      const sockets = [
+        { ...tempo!, y: 343, support: 'Arc', skill: true, label: 'Arc' },
+        { ...tempo!, x: 342, y: 343, index: 1, support: 'Chain', label: 'Chain' },
+      ];
+      const metaScene = { ...SCENE, rows: [SCENE.rows[0]!, row(1, { meta: true, supports: sockets }), empty] };
+      const [ARC, CHAIN] = [[310, 612], [428, 612]] as const;
+      const drag = (label: string, from: readonly [number, number], to: readonly [number, number]) => {
+        pointer(byLabel(label), 'pointerdown', ...from);
+        pointer(window, 'pointermove', ...to);
+      };
+
+      it('puts a skill in the socket it is let go on, and changes slots on the rest of the row', () => {
+        const onSwapSocketedSkill = vi.fn();
+        const onMoveSkill = vi.fn();
+
+        draw({ scene: metaScene, onSwapSocketedSkill, onMoveSkill, socketedSkillProblem: ({ index }) => (index === 1 ? 'taken' : null) });
+        drag('Skill 0, socketed', [172, 392], CHAIN);
+        expect(refused()).toBe('Warning:- A Support Gem is socketed there');
+        // The meta gem's own slot, the socket that takes it, and the free slot.
+        expect(host.querySelectorAll('.poe2-skillpanel-drop')).toHaveLength(3);
+        pointer(window, 'pointermove', ...ARC);
+        pointer(window, 'pointerup', ...ARC);
+        expect(onSwapSocketedSkill.mock.calls).toEqual([[{ skill: 1, index: 0 }, 0]]);
+        drag('Skill 0, socketed', [172, 392], [800, 612]);
+        pointer(window, 'pointerup', 800, 612);
+        expect(onMoveSkill.mock.calls).toEqual([[0, 1]]);
+      });
+
+      it('takes a skill out to another row, not a support, nor onto its own', () => {
+        const onSwapSocketedSkill = vi.fn();
+        const onMoveSupport = vi.fn();
+
+        draw({ scene: metaScene, onSwapSocketedSkill, onMoveSupport });
+
+        for (const [label, from, to] of [['Chain', CHAIN, [600, 750]], ['Arc', ARC, [800, 612]], ['Arc', ARC, [600, 750]], ['Arc', ARC, CHAIN]] as const) {
+          drag(label, from, to);
+          pointer(window, 'pointerup', to[0], to[1]);
+        }
+
+        expect(onSwapSocketedSkill.mock.calls).toEqual([[{ skill: 1, index: 0 }, 2]]);
+        expect(onMoveSupport.mock.calls).toEqual([[{ skill: 1, index: 0 }, { skill: 1, index: 1 }]]);
+      });
+
+      it('drags only skills with that handler alone, and none into a socket without it', () => {
+        const onSwapSocketedSkill = vi.fn();
+        const onMoveSkill = vi.fn();
+
+        draw({ scene: metaScene, onSwapSocketedSkill });
+        drag('Chain', CHAIN, ARC);
+        expect(host.querySelector('.poe2-skillpanel-dragged')).toBeNull();
+        // A slot onto a slot is not its business.
+        drag('Skill 0, socketed', [172, 392], [600, 750]);
+        expect(host.querySelector('[data-over]')).toBeNull();
+        pointer(window, 'pointerup', 600, 750);
+        draw({ scene: metaScene, onMoveSkill });
+        drag('Skill 0, socketed', [172, 392], ARC);
+        pointer(window, 'pointerup', ...ARC);
+        expect(onSwapSocketedSkill).not.toHaveBeenCalled();
+        expect(onMoveSkill.mock.calls).toEqual([[0, 1]]);
+        // The skill gone from the scene while it is dragged.
+        draw({ scene: metaScene, onSwapSocketedSkill });
+        drag('Arc', ARC, [600, 750]);
+        draw({ scene: { ...metaScene, rows: [empty] }, onSwapSocketedSkill });
+        expect(host.querySelector('[data-over]')).toBeNull();
+        pointer(window, 'pointercancel', 0, 0);
+      });
     });
 
     it('draws an empty slot with its button and its ring, a button to pick with a handler, and no tooltip', () => {

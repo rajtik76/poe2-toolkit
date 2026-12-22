@@ -93,6 +93,8 @@ export function Skills({ data, tooltipData }: { data: GemData & { layout: PanelL
 | `supportMoveProblem` | why a support cannot go there, or `null`: gem-core's `moveProblem`. While it is dragged the sockets that take it are marked; any other says why not and does not take it. Every socket where unset |
 | `onMoveSkill` | called with the slot a skill is dragged from and the one it is let go on: gem-core's `moveSkill`. Without it, skills are not dragged |
 | `skillMoveProblem` | why a skill cannot go there, or `null`: gem-core's `skillMoveProblem` |
+| `onSwapSocketedSkill` | called with a meta gem's socket (`{ skill, index }`) and a slot when a skill is dragged from one to the other, either way: gem-core's `swapSocketedSkill`. Without it, skills stay out of meta gems and in them |
+| `socketedSkillProblem` | why the two do not change over, or `null`: gem-core's `socketedSkillProblem` |
 | `onMinions` | called with a row's place and `1` or `-1`. Without it the plus and the minus are grey, as the game has them when they do nothing |
 | `onClose` | called by the close button, drawn only with it |
 | `tooltips` | `{ data, artUrl, tooltip, className?, gemTooltip? }`: tooltip-extractor's data, where the tooltip images are, and the tooltip of a target or `null`, given `{ alt, held }`. Without it, no tooltips |
@@ -119,7 +121,8 @@ touch and let go on another, of its skill or of another. With `onMoveSkill`, a
 skill is dragged by its own socket, its supports with it, and let go anywhere on
 another row, an empty slot's too; one an item, a weapon or a passive gives is not,
 unless both `buildScene` and `skillMoveProblem` are given `moveGranted: true`.
-The places that take it are marked; over one that does not, the game's warning over
+With `onSwapSocketedSkill`, a skill let go on a socket of a meta gem goes in it, and one
+in such a socket goes out on another row. The places that take it are marked; over one that does not, the game's warning over
 the gem says why (`texts.warning`, `texts.problems`). The wheel scrolls the rows meanwhile, Escape gives up.
 A click still picks: offer the same without a pointer, as a keyboard cannot drag.
 

@@ -13,8 +13,16 @@ export interface GemPlace {
   index?: number;
 }
 
+/** What may be dragged: supports between sockets, skills between slots, and skills between a slot and a meta gem's socket. */
+export interface GemMoves {
+  supports: boolean;
+  skills: boolean;
+  socketed: boolean;
+}
+
 export interface GemDragOptions {
   scene: SkillPanelScene;
+  moves: GemMoves;
   rootRef: RefObject<HTMLElement | null>;
   /** CSS pixels a reference pixel, and how far the rows are scrolled, in reference pixels. */
   scale: number;
@@ -30,7 +38,7 @@ export interface GemDragged {
   from: GemPlace;
   /** Where the pointer is on the window, in reference pixels. */
   at: { x: number; y: number };
-  /** The socket under it, or for a skill the row, another than its own. */
+  /** The socket or the row under it that it is aimed at, another than its own. */
   over: GemPlace | null;
 }
 
@@ -43,6 +51,24 @@ export interface GemDrag {
 }
 
 export const samePlace = (a: GemPlace, b: GemPlace): boolean => a.skill === b.skill && a.index === b.index;
+
+/** Whether what is dragged from one place is aimed at the other at all, taken there or refused. */
+export function aimsAt(scene: SkillPanelScene, moves: GemMoves, from: GemPlace, to: GemPlace): boolean {
+  if (from.index !== undefined && to.index !== undefined) {
+    return moves.supports && !samePlace(from, to);
+  }
+
+  if (from.skill === to.skill) {
+    return false;
+  }
+
+  if (from.index === undefined && to.index === undefined) {
+    return moves.skills;
+  }
+
+  // Between a slot and a socket: only a meta gem's takes a skill, and only a skill leaves one for a slot.
+  return moves.socketed && (from.index === undefined ? scene.rows[to.skill]!.meta : scene.rows[from.skill]?.supports[from.index]?.skill === true);
+}
 
 export function useGemDrag(options: GemDragOptions): GemDrag {
   const [dragged, setDragged] = useState<GemDragged | null>(null);
@@ -62,7 +88,7 @@ export function useGemDrag(options: GemDragOptions): GemDrag {
 
   /** The pointer on the window, in reference pixels, and what is under it, where the viewport shows it. */
   const locate = (event: PointerEvent, from: GemPlace): GemDragged => {
-    const { scene, rootRef, scale, scroll } = latest.current;
+    const { scene, moves, rootRef, scale, scroll } = latest.current;
     // The drag started on a button inside it.
     const root = rootRef.current!.getBoundingClientRect();
     const at = { x: (event.clientX - root.left) / scale, y: (event.clientY - root.top) / scale };
@@ -70,17 +96,19 @@ export function useGemDrag(options: GemDragOptions): GemDrag {
     const inside = at.y >= viewport.y && at.y <= viewport.y + viewport.height;
     const x = at.x - viewport.x;
     const y = at.y - viewport.y + scroll;
-    // A support goes in a socket, a skill on the whole of a row.
+    // A socket under the pointer, else the whole of its row, a slot.
+    const row = scene.rows.find((each) => x >= each.x && x <= each.x + each.width && y >= each.y && y <= each.y + each.height);
     const places: GemPlace[] =
-      from.index === undefined
-        ? scene.rows.filter((row) => x >= row.x && x <= row.x + row.width && y >= row.y && y <= row.y + row.height).map((row) => ({ skill: row.index }))
-        : scene.rows.flatMap((row) =>
-            row.supports
+      row === undefined
+        ? []
+        : [
+            ...row.supports
               .filter((socket) => Math.hypot(x - socket.x - socket.width / 2, y - socket.y - socket.height / 2) <= socket.width / 2)
               .map((socket) => ({ skill: row.index, index: socket.index })),
-          );
+            { skill: row.index },
+          ];
 
-    return { from, at, over: (inside ? places.find((place) => !samePlace(place, from)) : undefined) ?? null };
+    return { from, at, over: (inside ? places.find((place) => aimsAt(scene, moves, from, place)) : undefined) ?? null };
   };
 
   const start = (from: GemPlace) => (event: ReactPointerEvent) => {

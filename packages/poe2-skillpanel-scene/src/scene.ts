@@ -125,6 +125,7 @@ function supportSockets(
       ...boxOf(ring),
       index,
       support,
+      skill: gem?.type === 'active',
       label: support === null ? null : (gem?.name ?? support),
       pieces: [ring, ...inside],
       carried: support === null ? [] : [carriedGem(data, support, { x: 0, y: 0 }, supportRing)],
@@ -223,6 +224,7 @@ function emptyRow(data: SkillPanelSceneData, index: number, collapsed: boolean, 
   return {
     ...slotOf(data, index, collapsed, 0, origin),
     skill: null,
+    meta: false,
     label: null,
     icon: { ...moved(boxOf(data.layout.row.icon), origin), pieces: [] },
     name: null,
@@ -250,6 +252,7 @@ function skillRow(data: SkillPanelSceneData, panelSkill: PanelSkill, skills: rea
   return {
     ...slot,
     skill,
+    meta: gemOf(data, skill.gem)?.type === 'meta',
     label: name,
     icon: iconOf(data, panelSkill, origin),
     name: collapsed ? null : label(name, row.name, origin, 'left'),

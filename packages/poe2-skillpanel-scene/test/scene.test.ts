@@ -183,6 +183,8 @@ describe('buildScene', () => {
       [['SkillPanelSocketSupportActiveWhite'], null, null],
     ]);
     expect(images(closed!.socket.pieces)[0]).toBe('SkillPanelSocketActiveCollapseGold');
+    expect([open!.meta, open!.supports.map((socket) => socket.skill)]).toEqual([true, [true, false]]);
+    expect(buildScene(data, [shown('Nova', ['Tempo'])]).rows[0]).toMatchObject({ meta: false, supports: [{ skill: false }] });
   });
 
   it('shows no level where the app gives none, and marks a support the data lacks', () => {

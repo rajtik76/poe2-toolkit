@@ -113,7 +113,8 @@ A row has:
 - **`stat`**: the box, its text, its arrow, the weapon set, and the minions' buttons,
   white art to tint.
 - **`socket`**: the skill's own, its `pieces` in order.
-- **`supports`**: each socket with its `index`, the `support` in it and its name as
+- **`supports`**: each socket with its `index`, the `support` in it, whether that
+  is a `skill` gem (`meta` on the row: a meta gem, which takes them), its name as
   `label`, its `pieces` in
   order (the ring, the support's art, the ring over it; an empty one the ring
   alone), and **`problem`**: why the support should not be there (gem-core's

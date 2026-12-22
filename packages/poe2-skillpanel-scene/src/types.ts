@@ -160,6 +160,8 @@ export interface SceneSupportSocket extends PanelBox {
   index: number;
   /** The support's key (a skill gem's in a meta gem), or `null` for an empty socket. */
   support: string | null;
+  /** It holds a skill gem, not a support: a meta gem's socket. */
+  skill: boolean;
   /** Its name, the key where the data lacks it; `null` for an empty socket. */
   label: string | null;
   /** What to draw, in order: the ring, the support's art, the ring over it. */
@@ -194,6 +196,8 @@ export interface SceneRow extends PanelBox {
   index: number;
   /** The skill in it, or `null` for an empty slot. */
   skill: SkillInstance | null;
+  /** The skill is a meta gem, whose sockets take skills too. */
+  meta: boolean;
   /** The skill's name, on a collapsed row too; `null` for an empty slot. */
   label: string | null;
   collapsed: boolean;

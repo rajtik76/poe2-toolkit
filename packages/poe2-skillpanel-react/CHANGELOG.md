@@ -10,4 +10,4 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 - The package (#72): `SkillPanelView`, the skills window drawn from
   skillpanel-scene's scene, its supports dragged between sockets and its
-  skills between slots.
+  skills between slots, into meta gems and out of them.

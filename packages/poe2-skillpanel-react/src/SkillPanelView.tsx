@@ -9,15 +9,15 @@
  * `-toggle`, `-capacity`, `-drop`, `-dragged`, `-refused` and `-tooltip` parts, and the `--poe2-skillpanel-...` colours.
  */
 
-import type { CapacityUse, PanelBox, PanelButton, PanelPiece, SceneCommand, SceneRow, SceneSupportSocket, SceneText, SkillMoveProblem, SkillPanelScene, SupportPlace, SupportProblem } from '@poe2-toolkit/skillpanel-scene';
+import type { CapacityUse, PanelBox, PanelButton, PanelPiece, SceneCommand, SceneRow, SceneSupportSocket, SceneText, SkillMoveProblem, SkillPanelScene, SocketedSkillProblem, SupportPlace, SupportProblem } from '@poe2-toolkit/skillpanel-scene';
 import type { Tooltip } from '@poe2-toolkit/tooltip-core';
 import { useHoverTooltip } from '@poe2-toolkit/tooltip-react';
 import type { HoverTooltipLook, HoverTooltipProps } from '@poe2-toolkit/tooltip-react';
 import { useRef, useState } from 'react';
 import type { CSSProperties, MouseEvent, ReactNode } from 'react';
 
-import { samePlace, useGemDrag } from './useGemDrag.js';
-import type { GemDrag, GemPlace } from './useGemDrag.js';
+import { aimsAt, samePlace, useGemDrag } from './useGemDrag.js';
+import type { GemDrag, GemMoves, GemPlace } from './useGemDrag.js';
 
 /** What a tooltip is asked for and a click picks: a skill (an empty slot too, for a click), a command of a minion skill, or a support socket, empty too for a click. */
 export type SkillPanelTarget =
@@ -44,7 +44,7 @@ export interface SkillPanelTexts {
   /** The head of what says why a gem cannot go where it is dragged, over the pointer. */
   warning: string;
   /** Why a support or a skill cannot go there. */
-  problems: Readonly<Record<SupportProblem | SkillMoveProblem, string>>;
+  problems: Readonly<Record<SocketedSkillProblem, string>>;
 }
 
 /** The texts as the English client words them. */
@@ -68,6 +68,7 @@ export const DEFAULT_TEXTS: SkillPanelTexts = {
     'no-slot': 'No such slot',
     empty: 'No skill to move',
     granted: 'A granted Skill cannot be moved',
+    taken: 'A Support Gem is socketed there',
   },
 };
 
@@ -95,6 +96,13 @@ export interface SkillPanelViewProps {
   onMoveSkill?: (from: number, to: number) => void;
   /** Why a skill cannot go there, or `null` (gem-core's `skillMoveProblem`). */
   skillMoveProblem?: (from: number, to: number) => SkillMoveProblem | null;
+  /**
+   * Called with a meta gem's socket and a slot, a skill dragged from one to the other: change them over with gem-core's
+   * `swapSocketedSkill`. With it, skills can be dragged into meta gems and out of them.
+   */
+  onSwapSocketedSkill?: (socket: SupportPlace, slot: number) => void;
+  /** Why the two do not change over, or `null` (gem-core's `socketedSkillProblem`). */
+  socketedSkillProblem?: (socket: SupportPlace, slot: number) => SocketedSkillProblem | null;
   /** Called with a row's place and one minion more or less. */
   onMinions?: (index: number, change: 1 | -1) => void;
   /** Called by the window's close button. Without it, no button is drawn. */
@@ -244,14 +252,16 @@ function Row({
   onMinions,
   highlighted,
   drag,
-  draggable,
+  moves,
+  aims,
   accepts,
 }: Pick<SkillPanelViewProps, 'artUrl' | 'onToggle' | 'onSelect' | 'onMinions' | 'highlighted'> & {
   row: SceneRow;
   hover: (pointed: Pointed) => HoverTooltipProps;
   drag: GemDrag;
-  /** What can be dragged. */
-  draggable: { supports: boolean; skills: boolean };
+  moves: GemMoves;
+  /** Whether what is dragged is aimed at that place at all. */
+  aims: (from: GemPlace, to: GemPlace) => boolean;
   /** Whether what is dragged may go there. */
   accepts: (from: GemPlace, to: GemPlace) => boolean;
 }) {
@@ -263,16 +273,17 @@ function Row({
     }
   };
   const { dragged } = drag;
-  /** The mark of a place while a gem of its kind is dragged: none on its own, nor on one that does not take it. */
+  /** The mark of a place while a gem is dragged that may go there. */
   const mark = (to: GemPlace, box: PanelBox) => {
-    if (dragged === null || (dragged.from.index === undefined) !== (to.index === undefined) || samePlace(dragged.from, to) || !accepts(dragged.from, to)) {
+    if (dragged === null || !aims(dragged.from, to) || !accepts(dragged.from, to)) {
       return null;
     }
 
     return <DropMark box={box} over={dragged.over !== null && samePlace(dragged.over, to)} skill={to.index === undefined} />;
   };
   const away = dragged !== null && samePlace(dragged.from, { skill: index });
-  const skillMoves = draggable.skills && row.carried.length > 0;
+  const skillMoves = (moves.skills || moves.socketed) && row.carried.length > 0;
+  const socketMoves = (socket: SceneSupportSocket) => socket.support !== null && (moves.supports || (moves.socketed && socket.skill));
   const outlined = highlighted?.row === index ? (highlighted.socket === undefined ? row : (row.supports[highlighted.socket] ?? null)) : null;
 
   return (
@@ -357,9 +368,9 @@ function Row({
               type="button"
               className="poe2-skillpanel-support"
               aria-label={socket.label ?? `Empty support socket ${socket.index + 1} of ${name}`}
-              style={{ ...placed(socket), ...BARE, borderRadius: '50%', ...(draggable.supports && socket.support !== null && GRAB), ...(socket.problem !== null && { boxShadow: 'var(--poe2-skillpanel-problem, inset 0 0 0 4px #d20000)' }) }}
+              style={{ ...placed(socket), ...BARE, borderRadius: '50%', ...(socketMoves(socket) && GRAB), ...(socket.problem !== null && { boxShadow: 'var(--poe2-skillpanel-problem, inset 0 0 0 4px #d20000)' }) }}
               {...hover({ row: index, support: socket.index })}
-              {...(draggable.supports && socket.support !== null && { onPointerDown: drag.start({ skill: index, index: socket.index }) })}
+              {...(socketMoves(socket) && { onPointerDown: drag.start({ skill: index, index: socket.index }) })}
               onClick={pick({ kind: 'support', row, socket })}
             />
           )}
@@ -375,23 +386,33 @@ function Row({
   );
 }
 
-export function SkillPanelView({ scene, artUrl, width = scene.width, onToggle, onSelect, onMoveSupport, supportMoveProblem, onMoveSkill, skillMoveProblem, onMinions, onClose, tooltips, tooltipScale = 1, highlighted, texts = DEFAULT_TEXTS, className }: SkillPanelViewProps) {
+export function SkillPanelView({ scene, artUrl, width = scene.width, onToggle, onSelect, onMoveSupport, supportMoveProblem, onMoveSkill, skillMoveProblem, onSwapSocketedSkill, socketedSkillProblem, onMinions, onClose, tooltips, tooltipScale = 1, highlighted, texts = DEFAULT_TEXTS, className }: SkillPanelViewProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   // How far the rows are scrolled, in reference pixels: the scrolled element is inside what is scaled.
   const [scroll, setScroll] = useState(0);
   const scale = width / scene.width;
   const { viewport, scrollbar, capacity } = scene;
-  /** Why what is dragged from one place cannot go to another. Both are supports' sockets, or both slots. */
-  const problemOf = (from: GemPlace, to: GemPlace): SupportProblem | SkillMoveProblem | null =>
-    (from.index === undefined ? skillMoveProblem?.(from.skill, to.skill) : supportMoveProblem?.(from as SupportPlace, to as SupportPlace)) ?? null;
+  const moves: GemMoves = { supports: onMoveSupport !== undefined, skills: onMoveSkill !== undefined, socketed: onSwapSocketedSkill !== undefined };
+  /** Asks by what the two places are: two sockets, two slots, or a socket and a slot, whichever the gem is dragged from. */
+  const byKind = <R,>(from: GemPlace, to: GemPlace, sockets: ((from: SupportPlace, to: SupportPlace) => R) | undefined, slots: ((from: number, to: number) => R) | undefined, both: ((socket: SupportPlace, slot: number) => R) | undefined): R | undefined => {
+    if (from.index === undefined) {
+      return to.index === undefined ? slots?.(from.skill, to.skill) : both?.(to as SupportPlace, from.skill);
+    }
+
+    return to.index === undefined ? both?.(from as SupportPlace, to.skill) : sockets?.(from as SupportPlace, to as SupportPlace);
+  };
+  /** Why what is dragged from one place cannot go to another. */
+  const problemOf = (from: GemPlace, to: GemPlace): SocketedSkillProblem | null =>
+    byKind<SocketedSkillProblem | null>(from, to, supportMoveProblem, skillMoveProblem, socketedSkillProblem) ?? null;
   const accepts = (from: GemPlace, to: GemPlace): boolean => problemOf(from, to) === null;
   const drag = useGemDrag({
     scene,
+    moves,
     rootRef,
     scale,
     scroll,
     accepts,
-    onDrop: (from, to) => (from.index === undefined ? onMoveSkill?.(from.skill, to.skill) : onMoveSupport?.(from as SupportPlace, to as SupportPlace)),
+    onDrop: (from, to) => byKind(from, to, onMoveSupport, onMoveSkill, onSwapSocketedSkill),
   });
   const { dragged } = drag;
   const row = dragged === null ? undefined : scene.rows[dragged.from.skill];
@@ -441,7 +462,8 @@ export function SkillPanelView({ scene, artUrl, width = scene.width, onToggle, o
                   artUrl={artUrl}
                   hover={hover}
                   drag={drag}
-                  draggable={{ supports: onMoveSupport !== undefined, skills: onMoveSkill !== undefined }}
+                  moves={moves}
+                  aims={(from, to) => aimsAt(scene, moves, from, to)}
                   accepts={accepts}
                   {...(onToggle !== undefined && { onToggle })}
                   {...(onSelect !== undefined && { onSelect })}
