@@ -22,7 +22,21 @@ function Thumb({ image }: { image: StripImage }) {
   );
 }
 
-/** Images under the stage they come from, each with its name. */
+/** The last segments of a path. */
+const tail = (path: string, segments: number) => path.split('/').slice(-segments).join('/');
+
+/** What a strip calls an image: its file's name, with its folder where another in the strip has the same (the 4K art); a sprite's whole key. */
+function shownName(image: StripImage, images: readonly StripImage[]): string {
+  if (image.crop !== undefined) {
+    return image.name;
+  }
+
+  const file = tail(image.name, 1);
+
+  return images.some((other) => other !== image && tail(other.name, 1) === file) ? tail(image.name, 2) : file;
+}
+
+/** Images under the stage they come from, each with its name, the whole path on hover. */
 export function ImageStrip({ caption, images }: { caption: string; images: readonly StripImage[] }) {
   return (
     <>
@@ -31,7 +45,7 @@ export function ImageStrip({ caption, images }: { caption: string; images: reado
         {images.map((image) => (
           <li key={image.name}>
             <Thumb image={image} />
-            <span title={image.name}>{image.name}</span>
+            <span title={image.name}>{shownName(image, images)}</span>
           </li>
         ))}
       </ul>

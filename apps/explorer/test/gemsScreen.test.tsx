@@ -85,12 +85,12 @@ describe('GemsScreen', () => {
     ]);
     expect(pre(host)).toContain('"hoverFallback": "UI/HoverEmpty"');
     expect([...host.querySelectorAll('.detail .art-strip span')].map((span) => span.textContent)).toEqual([
-      'UI/Title.png',
-      'UI/TitleLineage.png',
-      'UI/HoverEmpty.png',
-      'UI/LineBg.png',
-      'UI/Separator.png',
-      'UI/IconFrame.png',
+      'Title.png',
+      'TitleLineage.png',
+      'HoverEmpty.png',
+      'LineBg.png',
+      'Separator.png',
+      'IconFrame.png',
     ]);
     expect(host.querySelectorAll('.detail pre')[1]?.textContent).toContain('"packed": 2');
     expect(host.querySelectorAll('.detail pre')[2]?.textContent).toContain('extractGems(source)');
@@ -174,9 +174,9 @@ describe('GemsScreen', () => {
     expect([...host.querySelectorAll('.detail-head .ui-badge')].map((badge) => badge.textContent)).toEqual(['active', 'color b']);
     expect(caption(host)).toContain('gems.json');
     expect([...host.querySelectorAll('.art-strip span')].map((span) => span.textContent)).toEqual([
-      'Art/2DArt/SkillIcons/IceNova.png',
-      'Art/2DArt/UIImages/InGame/SmartHover/GemHoverImage/GemHoverImageIceNova.png',
-      'Art/2DItems/Gems/IceNova.png',
+      'SkillIcons/IceNova.png',
+      'GemHoverImageIceNova.png',
+      'Gems/IceNova.png',
     ]);
 
     change(level(host), '20');
@@ -240,7 +240,7 @@ describe('GemsScreen', () => {
     expect(host.querySelector('.gem-card .gem-flavour')?.textContent).toBe('Fire remembers.\nAnd so do I.');
     expect(host.querySelector('.gem-card')?.textContent).toContain('Support requirements · per socketed supportstr5dex0int0');
     expect(host.querySelector('.gem-card')?.textContent).not.toContain('tier');
-    expect([...host.querySelectorAll('.art-strip span')].map((span) => span.textContent)).toEqual(['Art/2DItems/Gems/Support/Fire.png', 'UI/FireBacking.png', 'UI/FireItem.png']);
+    expect([...host.querySelectorAll('.art-strip span')].map((span) => span.textContent)).toEqual(['Fire.png', 'FireBacking.png', 'FireItem.png']);
     expect(host.querySelector('.gem-card .badges')?.textContent).not.toContain('supports');
     click(tab(host, 'Code'));
     expect(pre(host)).toContain('icons.icons[iconFile(gem.socketArt!.backing)]');
@@ -259,7 +259,7 @@ describe('GemsScreen', () => {
 
     expect([...level(host)!.options].map((option) => option.value)).toEqual(['1', '2']);
     // One file under icon and itemArt shows once.
-    expect([...host.querySelectorAll('.art-strip span')].map((span) => span.textContent)).toEqual(['Art/2DItems/Gems/Spectre.png']);
+    expect([...host.querySelectorAll('.art-strip span')].map((span) => span.textContent)).toEqual(['Spectre.png']);
     expect(host.querySelector('.gem-card')?.textContent).not.toContain('Numbers');
     // Gem data from before origins: no line, rather than a card that fails.
     expect(host.querySelector('.gem-card .gem-origins')).toBeNull();

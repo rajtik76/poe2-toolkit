@@ -448,11 +448,9 @@
 }
 
 .art-strip span {
-  overflow: hidden;
   font: 400 11px var(--mono);
   color: var(--muted);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .class-list .node-row {
