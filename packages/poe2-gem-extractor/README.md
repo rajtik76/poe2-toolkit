@@ -219,6 +219,16 @@ The rules the shape alone doesn't tell you:
   path under `Art/2DItems/Gems/`, `null` when the base item has none. Every gem
   has one in 1.0, including the 39 with no `icon`, so `icon ?? itemArt` gives an
   image for every gem. `icon` stays the skill icon.
+- **`socketArt` is what a lineage support shows in a socket of the skills
+  window**, in place of its `icon`: `backing`, drawn first, and `item`, two
+  UIImages sprite names (`SupportGems.VisualIdentity` ->
+  `SupportGemSocketedVisualIdentity`). Every lineage support has it, no other
+  gem: `null`. Two backings name an image the game does not have, so
+  `buildGemIcons` counts them missing (see [DATA.md](DATA.md#art)): draw the item
+  alone there.
+- **`maxSupportSockets` is the most supports a skill takes**, 5 for a skill and
+  a meta gem, 0 for a support: the item template's `Sockets { socket_info }`
+  (ggpk's `templateMaxSockets`).
 - **`description` is `null` when the source text is empty**, otherwise the
   skill / support text with bbcode stripped and trimmed (the game ends some
   texts in a space; Path of Building keeps it).
@@ -503,7 +513,7 @@ The rules the shape alone doesn't tell you:
 ### `icons`: the decoded PNGs (`GemIconsResult`)
 
 `icons.icons` is PNG bytes keyed by output path - the tooltip art and each gem's
-`icon`, `itemArt` and `hoverImage` reference plus `.png` (a DDS path has its
+`icon`, `itemArt`, `hoverImage` and `socketArt` reference plus `.png` (a DDS path has its
 extension swapped, a sprite name simply gains one), which the CLI writes as
 files under `icons/`. References are deduplicated, so it's one PNG per distinct
 reference across all gems. A sprite name is decoded through the UIImages index,
@@ -581,7 +591,7 @@ they join is mapped in
 
 `GrantedEffectStatSets`, `GrantedEffectStatSetsPerLevel`,
 `GrantedEffectQualityStats`, `GrantedEffectLabels`, `ItemExperiencePerLevel`,
-`ItemVisualIdentity`, `CostTypes`, `Stats`, `SupportGemFamily`,
+`ItemVisualIdentity`, `CostTypes`, `Stats`, `SupportGemFamily`, `SupportGemSocketedVisualIdentity`,
 `ActiveSkillWeaponRequirement`, `WieldableClasses`, `ItemClasses`,
 `ItemClassCategories`, `ClientStrings`, `FlavourText`, `ActiveSkillType`, `PassiveSkills`,
 `ModGrantedSkills`, `ItemInherentSkills`, `CharacterSkillDisplayMods`, `CharacterMeleeSkills` and `Expedition2Recipes` are required - a source whose
@@ -609,7 +619,10 @@ gem build's own columns this reads
 `ModGrantedSkills.Skill`, `ItemInherentSkills.SkillsGranted`, `CharacterSkillDisplayMods.SkillGem`,
 `CharacterMeleeSkills.MainHand`/`OffHand`/`SkillGems` and `Expedition2Recipes.Reward` (a table decoded
 without one of these throws: a missing column would read as no route), and for `itemArt`
-`BaseItemTypes.ItemVisualIdentity` and `ItemVisualIdentity.DDSFile`. The
+`BaseItemTypes.ItemVisualIdentity` and `ItemVisualIdentity.DDSFile`, for `socketArt`
+`SupportGems.VisualIdentity` and `SupportGemSocketedVisualIdentity.BackingIcon`/`ItemIcon`, and for
+`maxSupportSockets` `BaseItemTypes.InheritsFrom` with the item templates it names
+(`Metadata/Items/Gems/*.it`). The
 description files are read from the source as the scopes name them.
 `GGPK_COLUMNS` lists these tables with the columns the extractor reads: give
 it to `@poe2-toolkit/ggpk`'s `exportTables`.

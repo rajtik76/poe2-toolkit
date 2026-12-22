@@ -19,7 +19,7 @@ export interface SkillGemRow {
   BaseSkillGem?: number | null;
 }
 
-export interface BaseItemTypeRow { Id?: string; Name?: string; ItemVisualIdentity?: number | null }
+export interface BaseItemTypeRow { Id?: string; Name?: string; ItemVisualIdentity?: number | null; InheritsFrom?: string }
 export interface ItemVisualIdentityRow { DDSFile?: string }
 
 export interface GemEffectRow {
@@ -63,7 +63,9 @@ export interface ActiveSkillTypeRow { Id?: string }
 
 export interface GemTagRow { Id?: string; Name?: string }
 export interface GrantedEffectLabelRow { Id?: string; Text?: string }
-export interface SupportGemRow { SkillGem?: number | null; Icon?: string; IsLineage?: boolean; Family?: number[]; FlavourText?: number | null }
+export interface SupportGemRow { SkillGem?: number | null; Icon?: string; IsLineage?: boolean; Family?: number[]; FlavourText?: number | null; VisualIdentity?: number | null }
+/** What a lineage support shows in a socket of the skills window: two UIImages sprite names. */
+export interface SupportGemSocketedVisualIdentityRow { BackingIcon?: string; ItemIcon?: string }
 
 /** Only the skill a passive grants: a `SkillGems` row. */
 export interface PassiveSkillRow { GrantedSkill?: number | null }

@@ -4,7 +4,8 @@
  * (decoded by {@link buildGemIcons}). Requirements and tooltip scaling follow PoB's formulas so the numbers match the game.
  */
 
-import type { GgpkSource } from '@poe2-toolkit/ggpk';
+import { itemTemplateChain, templateMaxSockets } from '@poe2-toolkit/ggpk';
+import type { GgpkSource, ItemTemplateFile } from '@poe2-toolkit/ggpk';
 
 import { createDescriptions } from './descriptions.js';
 import { createGemOrigins, createWeaponPairs } from './origins.js';
@@ -15,7 +16,7 @@ import type {
   Expedition2RecipeRow, FlavourTextRow, GemEffectRow, GemTagRow, ItemInherentSkillRow, ModGrantedSkillRow, PassiveSkillRow,
   GrantedEffectLabelRow, GrantedEffectPerLevelRow, GrantedEffectQualityStatRow, GrantedEffectRow, GrantedEffectStatSetPerLevelRow,
   GrantedEffectStatSetRow, ItemClassCategoryRow, ItemClassRow, ItemExperiencePerLevelRow, ItemVisualIdentityRow, SkillGemRow,
-  StatRow, SupportGemFamilyRow, SupportGemRow, WieldableClassRow,
+  StatRow, SupportGemFamilyRow, SupportGemRow, SupportGemSocketedVisualIdentityRow, WieldableClassRow,
 } from './rows.js';
 import { createSkillScaler } from './skillScaling.js';
 import type { SkillScaling } from './skillScaling.js';
@@ -94,6 +95,16 @@ export interface Gem {
   /** `SupportGems.IsLineage`: a lineage support, whose tooltip takes the lineage title (`GemTooltipArt.titleLineage`). */
   lineage: boolean;
   /**
+   * What the gem shows socketed into a skill in the skills window, in place of its `icon`: a lineage support's own art.
+   * Null for every other gem.
+   */
+  socketArt: GemSocketArt | null;
+  /**
+   * The most support gems a skill gem takes, from its item template's `Sockets { socket_info }`: 5 for a skill and a meta
+   * gem, 0 for a support.
+   */
+  maxSupportSockets: number;
+  /**
    * The highest level the gem reaches without `+level` bonuses, as Path of Building's `naturalMaxLevel`: the number of
    * `ItemExperiencePerLevel` rows for its level progression (20 for a skill gem in 1.0), and 1 for a support, whose
    * progression the data gets wrong. The per-level data runs further.
@@ -138,6 +149,13 @@ export interface Gem {
    * every other gem.
    */
   weaponPairs: WeaponPair[];
+}
+
+/** A lineage support's art in a socket (`SupportGemSocketedVisualIdentity`): two UIImages sprite names. */
+export interface GemSocketArt {
+  /** Drawn first, behind the item. */
+  backing: string;
+  item: string;
 }
 
 /** A support gem family (`SupportGemFamily`). */
@@ -275,6 +293,11 @@ function marked<K extends string>(key: K, written: string): Record<K, string | n
   } as Record<K, string | null> & Partial<Record<`${K}Markup`, string>>;
 }
 
+/** A sprite name as the sprite index has it: the table writes one with a doubled slash (Innocence's Ambition). */
+function spriteName(written: string): string {
+  return written.replace(/\/{2,}/g, '/');
+}
+
 /** Last `/`-separated segment of a game id (the build's gem key). */
 function lastSegment(id: string): string {
   return id.slice(id.lastIndexOf('/') + 1);
@@ -316,6 +339,7 @@ export async function buildGems(source: GgpkSource): Promise<GemData> {
   const GemTags = await table<GemTagRow>('GemTags');
   const SupportGems = await table<SupportGemRow>('SupportGems');
   const SupportGemFamily = await table<SupportGemFamilyRow>('SupportGemFamily');
+  const SupportGemSocketedVisualIdentity = await table<SupportGemSocketedVisualIdentityRow>('SupportGemSocketedVisualIdentity');
   const ItemExperiencePerLevel = await table<ItemExperiencePerLevelRow>('ItemExperiencePerLevel');
   const ItemVisualIdentity = await table<ItemVisualIdentityRow>('ItemVisualIdentity');
   const FlavourText = await table<FlavourTextRow>('FlavourText');
@@ -394,6 +418,15 @@ export async function buildGems(source: GgpkSource): Promise<GemData> {
     }
   }
 
+  const socketArtOf = (support: SupportGemRow | undefined): GemSocketArt | null => {
+    const art = support?.VisualIdentity != null ? SupportGemSocketedVisualIdentity[support.VisualIdentity] : undefined;
+
+    return art?.BackingIcon && art.ItemIcon ? { backing: spriteName(art.BackingIcon), item: spriteName(art.ItemIcon) } : null;
+  };
+
+  // The gems share three templates: each file is read once.
+  const templateFiles = new Map<string, Promise<ItemTemplateFile | null>>();
+
   const gems: Record<string, Gem> = {};
   const requirements: Record<string, GemRequirement> = {};
   const scaling: Record<string, GemScaling> = {};
@@ -458,6 +491,8 @@ export async function buildGems(source: GgpkSource): Promise<GemData> {
       hoverImage: gem.UI_Image || null,
       itemArt: (base.ItemVisualIdentity != null ? ItemVisualIdentity[base.ItemVisualIdentity]?.DDSFile : undefined) || null,
       lineage: Boolean(support?.IsLineage),
+      socketArt: socketArtOf(support),
+      maxSupportSockets: templateMaxSockets(await itemTemplateChain(source, base.InheritsFrom ?? '', templateFiles)),
       maxLevel,
       families: (support?.Family ?? []).flatMap((index) => {
         const family = SupportGemFamily[index];

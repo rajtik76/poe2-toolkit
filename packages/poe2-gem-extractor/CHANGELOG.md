@@ -4,6 +4,17 @@ All notable changes to `@poe2-toolkit/gem-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `Gem.socketArt` (#72): the art a lineage support shows in a socket of the skills
+  window, two UIImages sprite names (`GemSocketArt`), decoded by `buildGemIcons`.
+  Reads the new table `SupportGemSocketedVisualIdentity` and
+  `SupportGems.VisualIdentity`.
+- `Gem.maxSupportSockets` (#72): the most support gems a skill gem takes, from its
+  item template. Reads `BaseItemTypes.InheritsFrom`.
+
 ## [2.13.0] - 2026-12-21
 
 ### Added

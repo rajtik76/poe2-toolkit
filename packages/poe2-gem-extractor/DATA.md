@@ -65,6 +65,8 @@ ids. The extractor keys its output by the last segment of
 | `GrantedEffects` | table, 9 963 rows | the skill or support behind a gem: cast time, stat sets |
 | `ActiveSkills` | table, 1 430 rows | skill name, description, icon, stat description file |
 | `SupportGems` | table, 734 rows | a support gem's icon, lineage flag and families |
+| `SupportGemSocketedVisualIdentity` | table, 100 rows | the art a lineage support shows in a socket |
+| `Metadata/Items/Gems/*.it` | files | the gems' item templates: how many supports a skill takes |
 | `FlavourText` | table | a support's flavour text, by `SupportGems.FlavourText` |
 | `SupportGemFamily` | table, 451 rows | support families: id and the name the game shows |
 | `ActiveSkillWeaponRequirement` | table, 64 rows | the weapons a skill needs: classes, and the game's text for some |
@@ -409,6 +411,21 @@ Building (`Modules/CalcSetup.lua`, `addBestSupport`) treats two supports as
 rivals when they share any family and keeps the one socketed later. Its tooltip
 shows the families' names as "Category: ...".
 
+## Support sockets
+
+How many supports a skill gem takes is in no table: it is in the gem's item
+template, the text file `BaseItemTypes.InheritsFrom` names (see item-extractor's
+[Item templates](../poe2-item-extractor/DATA.md#item-templates)). Gems have
+three:
+
+| Template under `Metadata/Items/Gems/` | `Sockets { socket_info }` |
+|---|---|
+| `ActiveSkillGem`, `MetaSkillGem` | `2:0:100 3:5:30 4:30:5 5:50:1 6:9999:1` |
+| `SupportSkillGem` | none |
+
+An entry is `sockets:level:weight`, and level `9999` never rolls, so a skill has
+2 to 5 support sockets.
+
 ## Skill types and support rules
 
 Which skills a support can support is decided by skill types. `ActiveSkillType`
@@ -608,6 +625,7 @@ requirement.
 | support gem icon | `SupportGems.Icon` via `SupportGems.SkillGem` = the `SkillGems` row index |
 | hover background | `SkillGems.UI_Image`, a sprite name |
 | gem item texture | `ItemVisualIdentity.DDSFile` via `BaseItemTypes.ItemVisualIdentity` |
+| lineage support in a socket | `SupportGemSocketedVisualIdentity.BackingIcon` and `ItemIcon` via `SupportGems.VisualIdentity`, sprite names |
 
 ```mermaid
 flowchart LR
@@ -650,6 +668,20 @@ extension. It is resolved through `art/uiimages1.txt` to a DDS and a rectangle
 (see [`../poe2-ggpk/DATA.md`](../poe2-ggpk/DATA.md)). Older patches stored a DDS
 path here, and the extractor accepts both by looking at the extension. 99 of
 1 349 live gems have one, none of them supports.
+
+**A lineage support shows its own art in a socket** of the skills window.
+`SupportGems.VisualIdentity` is a row of `SupportGemSocketedVisualIdentity`:
+`BackingIcon`, drawn behind, and `ItemIcon`, both sprite names under
+`Art/2DArt/UIImages/InGame/SkillPanel/Lineage/`. In 1.0.0.5.3, 100 of the 102
+`IsLineage` rows have one; the two without are unreleased (`[DNT]` Tangmazu
+Lineage and Viridi's Fang), so every live lineage support does.
+
+Three of the names have a mistake of the game's in 1.0.0.5.3. Innocence's Ambition
+has a doubled slash (`Lineage//InnocencesAmbitionBacking`), which the extractor
+puts right. Two backings name a sprite the index does not have, so they stay as
+the table writes them and have no image: `VruunsWarhornBacking` of Vruun's
+Aftermath (the index has `VruunsAftermathBacking`) and `OlrothsHubrisBacking` of
+Olroth's Hubris (the index has `OlrothsHubrisBackingpng`).
 
 **The tooltip's own art is in no table but for its separator.** That is
 `ItemFrameType` row `Gem`, column `Separator` (tooltip-extractor reads the table; a

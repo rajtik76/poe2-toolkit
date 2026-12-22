@@ -32,6 +32,7 @@ export const GGPK_TABLES = [
   'Stats',
   'SupportGemFamily',
   'SupportGems',
+  'SupportGemSocketedVisualIdentity',
   'WieldableClasses',
 ] as const;
 
@@ -57,7 +58,7 @@ export const GGPK_COLUMNS: readonly { name: string; columns: readonly string[] }
   },
   { name: 'ActiveSkillType', columns: ['Id'] },
   { name: 'ActiveSkillWeaponRequirement', columns: ['Id', 'WieldableClasses', 'String'] },
-  { name: 'BaseItemTypes', columns: ['Id', 'Name', 'ItemClass', 'ItemVisualIdentity', 'FlavourText'] },
+  { name: 'BaseItemTypes', columns: ['Id', 'Name', 'ItemClass', 'ItemVisualIdentity', 'FlavourText', 'InheritsFrom'] },
   { name: 'CharacterMeleeSkills', columns: ['MainHand', 'OffHand', 'SkillGems'] },
   { name: 'CharacterSkillDisplayMods', columns: ['SkillGem'] },
   { name: 'ClientStrings', columns: ['Id', 'Text'] },
@@ -179,6 +180,7 @@ export const GGPK_COLUMNS: readonly { name: string; columns: readonly string[] }
   },
   { name: 'Stats', columns: ['Id'] },
   { name: 'SupportGemFamily', columns: ['Id', 'Text'] },
-  { name: 'SupportGems', columns: ['SkillGem', 'Icon', 'Family', 'FlavourText', 'IsLineage'] },
+  { name: 'SupportGems', columns: ['SkillGem', 'Icon', 'Family', 'FlavourText', 'IsLineage', 'VisualIdentity'] },
+  { name: 'SupportGemSocketedVisualIdentity', columns: ['Id', 'BackingIcon', 'ItemIcon'] },
   { name: 'WieldableClasses', columns: ['ItemClass'] },
 ];

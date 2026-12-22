@@ -36,14 +36,16 @@ function readPatch(): string {
 /**
  * Fields newer than the golden data, compared on their own: the ones that keep the game's keyword links, a skill's
  * first stat set label, the level range from the gem's tier, the skill types and support rules, the support
- * requirement, the ways to get a gem with a default attack's weapon pairs, the name of its skill, and its type beside its kind.
+ * requirement, the ways to get a gem with a default attack's weapon pairs, the name of its skill, its type beside its kind, a lineage support's
+ * socket art and a gem's support sockets.
  */
 function withoutMarkup<T>(value: T): T {
   return JSON.parse(
     JSON.stringify(value, function (this: Record<string, unknown>, key, field: unknown) {
       const newer = key === 'markup' || key.endsWith('Markup') || key === 'tierRange' || (key === 'label' && 'levels' in this)
         || key === 'skillTypes' || key === 'supportRule' || key === 'supportRequirement'
-        || key === 'origins' || key === 'weaponPairs' || key === 'skillName' || (key === 'type' && 'kind' in this);
+        || key === 'origins' || key === 'weaponPairs' || key === 'skillName'
+        || key === 'socketArt' || key === 'maxSupportSockets' || (key === 'type' && 'kind' in this);
 
       return newer ? undefined : field;
     }),
@@ -269,6 +271,17 @@ describe.skipIf(!available())('gems 1:1 against the deployed golden', () => {
 
   it('trims every description, which the game sometimes ends in a space', () => {
     expect(Object.values(built.gems).filter((gem) => gem.description !== null && gem.description !== gem.description.trim())).toEqual([]);
+  });
+
+  it("gives every lineage support its own socket art, and a skill or meta gem five support sockets", () => {
+    const gems = Object.values(built.gems);
+
+    expect(gems.filter((gem) => (gem.socketArt !== null) !== gem.lineage).map((gem) => gem.name)).toEqual([]);
+    expect(gems.find((gem) => gem.name === "Zarokh's Revolt")?.socketArt).toEqual({
+      backing: 'Art/2DArt/UIImages/InGame/SkillPanel/Lineage/ZarokhsRevoltBacking',
+      item: 'Art/2DArt/UIImages/InGame/SkillPanel/Lineage/ZarokhsRevoltItem',
+    });
+    expect(gems.filter((gem) => gem.maxSupportSockets !== (gem.type === 'support' ? 0 : 5)).map((gem) => gem.name)).toEqual([]);
   });
 
   it('marks lineage gems, all of them supports', () => {

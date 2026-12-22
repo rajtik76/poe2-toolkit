@@ -49,13 +49,24 @@ const FILES: Record<string, string> = {
   [GEM.toLowerCase()]: csd(GENERAL, block('support_stat_test', 'Support Stat +{0}%')),
 };
 
+/** The gems' item templates: a skill gem's five support sockets, a support's none. */
+const TEMPLATES: Record<string, string> = {
+  'Metadata/Items/Gems/ActiveSkillGem.it': 'extends "nothing"\nSockets\n{\n\tsocket_info = "2:0:100 3:5:30 4:30:5 5:50:1 6:9999:1"\n}\n',
+  'Metadata/Items/Gems/SupportSkillGem.it': 'extends "nothing"\n',
+};
+
+const ADDED_FIRE_SOCKET_ART = {
+  backing: 'Art/2DArt/UIImages/InGame/SkillPanel/Lineage/AddedFireBacking',
+  item: 'Art/2DArt/UIImages/InGame/SkillPanel/Lineage/AddedFireItem',
+};
+
 const ICE_BOLT_HOVER_SPRITE = 'Art/2DArt/UIImages/InGame/SmartHover/GemHoverImage/GemHoverImageIceBolt';
 
 /** Minimal in-memory tables: one active gem with a hidden and an inheriting extra stat set, one support without and one with a stat set, two placeholders, IceBolt and FrostBolt for scaling edge cases, plus a gem whose name is a template. */
 const TABLES: Record<string, TableRow[]> = {
   BaseItemTypes: [
-    { Id: 'Metadata/Items/Gems/Fireball', Name: 'Fireball', ItemVisualIdentity: 0 },
-    { Id: 'Metadata/Items/Gems/AddedFire', Name: 'Added Fire', ItemVisualIdentity: 1 },
+    { Id: 'Metadata/Items/Gems/Fireball', Name: 'Fireball', ItemVisualIdentity: 0, InheritsFrom: 'Metadata/Items/Gems/ActiveSkillGem' },
+    { Id: 'Metadata/Items/Gems/AddedFire', Name: 'Added Fire', ItemVisualIdentity: 1, InheritsFrom: 'Metadata/Items/Gems/SupportSkillGem' },
     { Id: 'Metadata/Items/Gems/Placeholder', Name: '[DNT-UNUSED] Placeholder' },
     { Id: 'Metadata/Items/Gems/IceBolt', Name: 'Ice Bolt' },
     { Id: 'Metadata/Items/Gems/FrostBolt', Name: 'Frost Bolt' },
@@ -130,11 +141,17 @@ const TABLES: Record<string, TableRow[]> = {
   // Added Fire is a lineage support; Faster Casting (row 5) is not.
   // Added Fire is a lineage support in two families (the third index has no row); Faster Casting is in none.
   SupportGems: [
-    { SkillGem: 1, Icon: 'Art/2DArt/SkillIcons/support.dds', IsLineage: true, Family: [0, 1, 99], FlavourText: 0 },
+    { SkillGem: 1, Icon: 'Art/2DArt/SkillIcons/support.dds', IsLineage: true, Family: [0, 1, 99], FlavourText: 0, VisualIdentity: 0 },
     // A flavour text the table does not have.
-    { SkillGem: 5, IsLineage: false, FlavourText: 9 },
+    { SkillGem: 5, IsLineage: false, FlavourText: 9, VisualIdentity: 1 },
     // No SkillGem: skipped.
     { Icon: 'Art/2DArt/SkillIcons/orphan.dds' },
+  ],
+  // The second lacks its item: no art to show.
+  SupportGemSocketedVisualIdentity: [
+    // A doubled slash, as the game writes one.
+    { BackingIcon: ADDED_FIRE_SOCKET_ART.backing.replace('Lineage/', 'Lineage//'), ItemIcon: ADDED_FIRE_SOCKET_ART.item },
+    { BackingIcon: 'Art/2DArt/UIImages/InGame/SkillPanel/Lineage/HalfBacking', ItemIcon: '' },
   ],
   // A family with no name of its own takes its id; one with no id is no family.
   SupportGemFamily: [{ Id: 'FireDamage', Text: 'Fire Damage' }, { Id: 'Spells', Text: '' }, { Text: 'Nameless' }],
@@ -244,7 +261,7 @@ const TABLES: Record<string, TableRow[]> = {
 function fakeSource(images: Record<string, RgbaImage | null> = {}): GgpkSource & GemIconSource {
   return {
     table: (name: string) => Promise.resolve(TABLES[name] ?? []),
-    file: (path: string) => Promise.resolve(FILES[path] !== undefined ? new Uint8Array(Buffer.from(FILES[path], 'utf16le')) : null),
+    file: (path: string) => Promise.resolve(TEMPLATES[path] !== undefined ? new TextEncoder().encode(TEMPLATES[path]) : FILES[path] !== undefined ? new Uint8Array(Buffer.from(FILES[path], 'utf16le')) : null),
     dds: (path: string) => Promise.resolve(images[path] ?? null),
     uiSprite: (name: string) => Promise.resolve(images[name] ?? null),
   };
@@ -365,6 +382,19 @@ describe('buildGems', () => {
     expect(gems.IceBolt?.skillName).toBe('Ice Bolt Projectile');
     // A skill without a name, and a support.
     expect([gems.FrostBolt?.skillName, gems.AddedFire?.skillName]).toEqual([null, null]);
+  });
+
+  it('gives a lineage support the art it shows in a socket, and no other gem any', async () => {
+    const { gems } = await buildGems(fakeSource());
+
+    expect(gems.AddedFire?.socketArt).toEqual(ADDED_FIRE_SOCKET_ART);
+    expect([gems.FasterCasting?.socketArt, gems.Fireball?.socketArt]).toEqual([null, null]);
+  });
+
+  it("gives a skill gem the most support sockets of its item template, and none to a support or a gem without one", async () => {
+    const { gems } = await buildGems(fakeSource());
+
+    expect([gems.Fireball, gems.AddedFire, gems.IceBolt].map((gem) => gem?.maxSupportSockets)).toEqual([5, 0, 0]);
   });
 
   it('marks a lineage support, and no other gem', async () => {
@@ -763,7 +793,7 @@ describe('buildGems scaling', () => {
 
   it('never reads either .csd file when the source has no GrantedEffectStatSets', async () => {
     const source = fakeSource();
-    const fileSpy = vi.fn(() => Promise.resolve(null));
+    const fileSpy = vi.fn(source.file);
     const noStatSets: GgpkSource = {
       table: (name) => (name === 'GrantedEffectStatSets' ? Promise.resolve([]) : source.table(name)),
       file: fileSpy,
@@ -771,12 +801,19 @@ describe('buildGems scaling', () => {
 
     const { scaling } = await buildGems(noStatSets);
 
-    expect(fileSpy).not.toHaveBeenCalled();
+    expect(fileSpy.mock.calls.flat().filter((path) => path.endsWith('.csd'))).toEqual([]);
     expect(scaling).toEqual({});
   });
 });
 
 describe('buildGemIcons', () => {
+  it("decodes a lineage support's socket art", async () => {
+    const source = fakeSource({ [ADDED_FIRE_SOCKET_ART.backing]: px(), [ADDED_FIRE_SOCKET_ART.item]: px() });
+    const { icons } = await buildGemIcons(source, await buildGems(source));
+
+    expect(Object.keys(icons)).toEqual(expect.arrayContaining([`${ADDED_FIRE_SOCKET_ART.backing}.png`, `${ADDED_FIRE_SOCKET_ART.item}.png`]));
+  });
+
   it('decodes distinct DDS icons and DDS-path hover art to PNG paths, and reports misses', async () => {
     const source = fakeSource({
       'Art/2DArt/SkillIcons/fireball.dds': px(),
@@ -788,9 +825,9 @@ describe('buildGemIcons', () => {
     expect(Object.keys(icons)).toContain('Art/2DArt/SkillIcons/fireball.png');
     expect(Object.keys(icons)).toContain('Art/2DArt/SkillIcons/fireball_hover.png');
     expect(report.packed).toBe(2);
-    // The support icon, IceBolt's icon, IceBolt's hover sprite, FrostBolt's icon, Fireball's item art and the six
-    // tooltip sprites have no decoded image in this source, so they count missing.
-    expect(report.missing).toBe(11);
+    // The support icon, IceBolt's icon, IceBolt's hover sprite, FrostBolt's icon, Fireball's item art, Added
+    // Fire's two socket sprites and the six tooltip sprites have no decoded image in this source, so they count missing.
+    expect(report.missing).toBe(13);
   });
 
   it('decodes the tooltip art through the sprite index, keyed by the name plus .png', async () => {
@@ -839,7 +876,7 @@ describe('buildGemIcons', () => {
     await buildGemIcons({ ...source, dds, uiSprite }, data);
 
     expect(dds.mock.calls.flat()).not.toContain(ICE_BOLT_HOVER_SPRITE);
-    expect(new Set(uiSprite.mock.calls.flat())).toEqual(new Set([...Object.values(GEM_TOOLTIP_ART), ICE_BOLT_HOVER_SPRITE]));
+    expect(new Set(uiSprite.mock.calls.flat())).toEqual(new Set([...Object.values(GEM_TOOLTIP_ART), ...Object.values(ADDED_FIRE_SOCKET_ART), ICE_BOLT_HOVER_SPRITE]));
   });
 
   it('counts a sprite name the index cannot resolve as missing, never substituted', async () => {
@@ -848,8 +885,9 @@ describe('buildGemIcons', () => {
     const { icons, report } = await buildGemIcons(source, data);
 
     expect(Object.keys(icons)).toEqual(['Art/2DArt/SkillIcons/fireball.png']);
-    // fireball_hover, the support icon, both remaining gem icons, IceBolt's hover sprite, Fireball's item art, the tooltip art.
-    expect(report.missing).toBe(12);
+    // fireball_hover, the support icon, both remaining gem icons, IceBolt's hover sprite, Fireball's item art, Added Fire's
+    // socket art, the tooltip art.
+    expect(report.missing).toBe(14);
   });
 });
 

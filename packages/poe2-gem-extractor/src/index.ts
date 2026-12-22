@@ -11,7 +11,7 @@ export {
   buildGems, flavourLines, GEM_TOOLTIP_ART, gemStatRequirement, skillDisplayOrder, stripBbcode,
 } from './buildGems.js';
 export type {
-  GemData, Gem, GemReq, GemLevel, GemRequirement, GemKind, GemType, GemColor, GemFamily,
+  GemData, Gem, GemReq, GemLevel, GemRequirement, GemKind, GemType, GemColor, GemFamily, GemSocketArt,
   GemCost, GemStatLine, GemStatSet, GemLevelScaling, GemScaling, GemStatRange, GemTooltipArt,
   GrantedSkill, SkillScaling, WeaponRequirement, GemRangeNumber, GemRangeCost, GemRangeStatSet,
 } from './buildGems.js';
