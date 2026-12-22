@@ -41,7 +41,9 @@ export interface SkillPanelTexts {
   dex: string;
   int: string;
   kalguuran: string;
-  /** Why a support or a skill cannot go where it is dragged, shown under the pointer. */
+  /** The head of what says why a gem cannot go where it is dragged, over the pointer. */
+  warning: string;
+  /** Why a support or a skill cannot go there. */
   problems: Readonly<Record<SupportProblem | SkillMoveProblem, string>>;
 }
 
@@ -53,14 +55,15 @@ export const DEFAULT_TEXTS: SkillPanelTexts = {
   dex: 'Dex',
   int: 'Int',
   kalguuran: 'Kal',
+  warning: 'Warning:',
   // The game's own words where it has some.
   problems: {
     unknown: 'Unknown gem',
     'not-support': 'Not a Support Gem',
     'no-socket': 'No such socket',
-    unsupported: 'This Support cannot support that Skill, or the one there cannot support this one',
-    category: 'You already have a support of this category socketed in this skill',
-    lineage: 'You already have this Lineage Support socketed',
+    unsupported: "This support can't be socketed into this skill",
+    category: 'You already have 1 support of this category socketed in this skill.',
+    lineage: 'Your character already has this Support Gem equipped.',
     kalguuran: 'You have reached the Kalguuran Support Gem Limit',
     'no-slot': 'No such slot',
     empty: 'No skill to move',
@@ -185,15 +188,8 @@ function Tinted({ piece, artUrl, label, onClick }: { piece: PanelPiece; artUrl: 
 /** What the pointer or the focus is on, by its place in the scene. */
 type Pointed = { row: number; part: 'icon' | 'socket' } | { row: number; support: number } | { row: number; command: number };
 
-/** Why a place refuses, by the pointer: how wide, how far from it, and the height kept for it, in reference pixels. */
-const REFUSAL = { width: 360, gap: 44, height: 120 };
-
-/** Under the pointer, or over it where the window ends too soon, and never past the window's sides, which cut it. */
-function refusalAt({ width, height }: SkillPanelScene, at: { x: number; y: number }): CSSProperties {
-  const left = Math.max(0, Math.min(at.x - REFUSAL.width / 2, width - REFUSAL.width));
-
-  return at.y + REFUSAL.gap + REFUSAL.height > height ? { left, bottom: height - at.y + REFUSAL.gap } : { left, top: at.y + REFUSAL.gap };
-}
+/** Why a place refuses, over the gem on the pointer: how wide it may get, and how far from the pointer, in reference pixels. */
+const WARNING = { width: 600, gap: 47 };
 
 /** What is pointed at in the scene as it is: none where the scene no longer has it, nor for an empty socket. */
 function resolve(scene: SkillPanelScene, pointed: Pointed): { target: SkillPanelTarget; box: PanelBox } | null {
@@ -228,17 +224,15 @@ function Capacity({ name, use }: { name: string; use: CapacityUse }) {
   );
 }
 
-/** The mark of a place while a gem is dragged: it may go there (a skill's lit up as the game does), or under the pointer it may not. */
-function DropMark({ box, over, taken, skill = false }: { box: PanelBox; over: boolean; taken: boolean; skill?: boolean }) {
-  const shadow = !taken
-    ? 'var(--poe2-skillpanel-drop-refused, 0 0 0 4px #d20000)'
-    : skill
-      ? `var(--poe2-skillpanel-drop-skill${over ? '-over, 0 0 24px 8px #ffd98a' : ', 0 0 14px 3px rgb(255 217 138 / 60%)'})`
-      : over
-        ? 'var(--poe2-skillpanel-drop-over, 0 0 0 4px #7fd06a)'
-        : 'var(--poe2-skillpanel-drop, 0 0 0 3px rgb(127 208 106 / 45%))';
+/** The mark of a place a dragged gem may go to: a socket ringed, a skill's lit up as the game does, more so under the pointer. */
+function DropMark({ box, over, skill }: { box: PanelBox; over: boolean; skill: boolean }) {
+  const shadow = skill
+    ? `var(--poe2-skillpanel-drop-skill${over ? '-over, 0 0 24px 8px #ffd98a' : ', 0 0 14px 3px rgb(255 217 138 / 60%)'})`
+    : over
+      ? 'var(--poe2-skillpanel-drop-over, 0 0 0 4px #7fd06a)'
+      : 'var(--poe2-skillpanel-drop, 0 0 0 3px rgb(127 208 106 / 45%))';
 
-  return <span className="poe2-skillpanel-drop" data-over={over || undefined} data-refused={!taken || undefined} style={{ ...placed(box), borderRadius: '50%', pointerEvents: 'none', boxShadow: shadow }} />;
+  return <span className="poe2-skillpanel-drop" data-over={over || undefined} style={{ ...placed(box), borderRadius: '50%', pointerEvents: 'none', boxShadow: shadow }} />;
 }
 
 function Row({
@@ -269,16 +263,13 @@ function Row({
     }
   };
   const { dragged } = drag;
-  /** The mark of a place while a gem of its kind is dragged: none on its own, nor on one that does not take it but under the pointer. */
+  /** The mark of a place while a gem of its kind is dragged: none on its own, nor on one that does not take it. */
   const mark = (to: GemPlace, box: PanelBox) => {
-    if (dragged === null || (dragged.from.index === undefined) !== (to.index === undefined) || samePlace(dragged.from, to)) {
+    if (dragged === null || (dragged.from.index === undefined) !== (to.index === undefined) || samePlace(dragged.from, to) || !accepts(dragged.from, to)) {
       return null;
     }
 
-    const over = dragged.over !== null && samePlace(dragged.over, to);
-    const taken = accepts(dragged.from, to);
-
-    return (taken || over) && <DropMark box={box} over={over} taken={taken} skill={to.index === undefined} />;
+    return <DropMark box={box} over={dragged.over !== null && samePlace(dragged.over, to)} skill={to.index === undefined} />;
   };
   const away = dragged !== null && samePlace(dragged.from, { skill: index });
   const skillMoves = draggable.skills && row.carried.length > 0;
@@ -498,18 +489,22 @@ export function SkillPanelView({ scene, artUrl, width = scene.width, onToggle, o
             </div>
           )}
           {dragged !== null && refused !== null && (
-            <div className="poe2-skillpanel-refused" style={{ position: 'absolute', ...refusalAt(scene, dragged.at), width: REFUSAL.width, textAlign: 'center', pointerEvents: 'none' }}>
-              <span
-                style={{
-                  display: 'inline-block',
-                  padding: '4px 10px',
-                  fontSize: '0.8em',
-                  color: 'var(--poe2-skillpanel-refused, #ff6b5e)',
-                  background: 'rgb(0 0 0 / 85%)',
-                }}
-              >
-                {texts.problems[refused]}
-              </span>
+            // Never past the window's sides, which cut it. A place is under the title bar, so there is room over it.
+            <div
+              className="poe2-skillpanel-refused"
+              style={{
+                position: 'absolute',
+                left: Math.max(0, Math.min(dragged.at.x - WARNING.width / 2, scene.width - WARNING.width)),
+                bottom: scene.height - dragged.at.y + WARNING.gap,
+                width: WARNING.width,
+                textAlign: 'center',
+                pointerEvents: 'none',
+              }}
+            >
+              <div style={{ display: 'inline-block', padding: '2px 8px 6px', textAlign: 'left', lineHeight: 1, color: 'var(--poe2-skillpanel-refused, #bdbdbd)', background: 'rgb(0 0 0 / 93%)' }}>
+                <div style={{ color: 'var(--poe2-skillpanel-warning, #cc5c5c)' }}>{texts.warning}</div>
+                {`- ${texts.problems[refused]}`}
+              </div>
             </div>
           )}
         </div>

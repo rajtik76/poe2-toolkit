@@ -264,8 +264,9 @@ describe('SkillPanelView', () => {
         take();
         pointer(window, 'pointermove', x, y);
         // Over a socket that does not take it, why not.
-        expect(host.querySelector('.poe2-skillpanel-refused')?.textContent).toBe(x === WRONG[0] ? 'You already have a support of this category socketed in this skill' : undefined);
-        expect(host.querySelectorAll('[data-refused]')).toHaveLength(x === WRONG[0] ? 1 : 0);
+        expect(host.querySelector('.poe2-skillpanel-refused')?.textContent).toBe(x === WRONG[0] ? 'Warning:- You already have 1 support of this category socketed in this skill.' : undefined);
+        // Only the one that takes it is marked.
+        expect(drops()).toHaveLength(1);
         pointer(window, 'pointerup', x, y);
       }
 
@@ -433,7 +434,7 @@ describe('SkillPanelView', () => {
       pointer(byLabel('Skill 0, socketed'), 'pointerdown', 172, 392);
       // On the row of a skill that does not move: why not, and it is not let go there.
       pointer(window, 'pointermove', 600, 500);
-      expect(refused()).toBe('A granted Skill cannot be moved');
+      expect(refused()).toBe('Warning:- A granted Skill cannot be moved');
       expect(images('.poe2-skillpanel-dragged')).toEqual(['Gem0Item']);
       // Its slot is empty meanwhile, its supports' sockets too, and only slots are marked.
       expect([...host.querySelectorAll('[data-row="0"] img')].map((img) => img.getAttribute('src')).filter((src) => src?.includes('TempoItem'))).toEqual([]);
@@ -447,21 +448,16 @@ describe('SkillPanelView', () => {
       expect(onMoveSkill.mock.calls).toEqual([[0, 2]]);
     });
 
-    it('says why inside the window, at its sides and at its bottom', () => {
-      const place = () => {
-        const { left, top, bottom } = host.querySelector<HTMLElement>('.poe2-skillpanel-refused')!.style;
-
-        return [left, top, bottom];
-      };
-
-      draw({ scene: { ...scene, rows: [scene.rows[0]!, { ...scene.rows[1]!, height: 800 }] }, onMoveSkill: vi.fn(), skillMoveProblem: () => 'granted' });
+    it('says why over the gem, inside the sides of the window', () => {
+      draw({ scene, onMoveSkill: vi.fn(), skillMoveProblem: () => 'granted' });
       pointer(byLabel('Skill 0, socketed'), 'pointerdown', 172, 392);
-      pointer(window, 'pointermove', 500, 600);
-      expect(place()).toEqual(['320px', '644px', '']);
-      pointer(window, 'pointermove', 100, 600);
-      expect(place()).toEqual(['0px', '644px', '']);
-      pointer(window, 'pointermove', 900, 1230);
-      expect(place()).toEqual(['610px', '', '80px']);
+
+      for (const [x, left] of [[500, '200px'], [100, '0px'], [900, '370px']] as const) {
+        pointer(window, 'pointermove', x, 600);
+        const { style } = host.querySelector<HTMLElement>('.poe2-skillpanel-refused')!;
+
+        expect([style.left, style.bottom]).toEqual([left, '713px']);
+      }
     });
 
     it('takes any slot where the app does not say, and drags no granted skill, nor one without a handler', () => {

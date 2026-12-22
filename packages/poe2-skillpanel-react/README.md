@@ -118,8 +118,8 @@ With `onMoveSupport`, a support is dragged out of its socket by a held pointer o
 touch and let go on another, of its skill or of another. With `onMoveSkill`, a
 skill is dragged by its own socket, its supports with it, and let go anywhere on
 another row, an empty slot's too; one an item, a weapon or a passive gives is not.
-The places that take it are marked, and the one under the pointer that does not
-says why (`texts.problems`). The wheel scrolls the rows meanwhile, Escape gives up.
+The places that take it are marked; over one that does not, the game's warning over
+the gem says why (`texts.warning`, `texts.problems`). The wheel scrolls the rows meanwhile, Escape gives up.
 A click still picks: offer the same without a pointer, as a keyboard cannot drag.
 
 A tooltip shows while the pointer or the focus is on a skill, a command or a
@@ -128,8 +128,8 @@ support, placed beside it and never over it; Alt or its pin holds it
 
 ## Styling
 
-The texts take the page's font: the game's is Fontin SmallCaps. Set these on
-`.poe2-skillpanel`:
+The texts take the page's font: the game's is Fontin SmallCaps, and Fontin for the
+warning (`.poe2-skillpanel-refused`). Set these on `.poe2-skillpanel`:
 
 | Variable | Default | |
 | --- | --- | --- |
@@ -142,7 +142,7 @@ The texts take the page's font: the game's is Fontin SmallCaps. Set these on
 | `--poe2-skillpanel-border` | `#6b5a34` | the border of a command's stat box |
 | `--poe2-skillpanel-drop`, `-drop-over` | a green ring | a socket that takes the dragged support, and the one under the pointer |
 | `--poe2-skillpanel-drop-skill`, `-drop-skill-over` | a golden light | the same of a slot and the dragged skill |
-| `--poe2-skillpanel-drop-refused`, `-refused` | a red ring, `#ff6b5e` | a place under the pointer that does not take it, and the colour of why |
+| `--poe2-skillpanel-warning`, `-refused` | `#cc5c5c`, `#bdbdbd` | "Warning:" over a place that does not take what is dragged, and why |
 | `--poe2-skillpanel-problem`, `-highlight` | a red and a gold inner shadow | a wrong support, what is outlined |
 
 ## License
