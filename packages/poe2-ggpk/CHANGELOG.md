@@ -4,6 +4,15 @@ All notable changes to `@poe2-toolkit/ggpk` are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- The item template reader (`Metadata/Items/**/*.it`), which item-extractor had:
+  `itemTemplateChain`, `parseItemTemplate`, `templateField`, `templateMaxSockets`,
+  `templatePath` and `ItemTemplateFile`. gem-extractor reads a skill gem's support
+  sockets with it (#72).
+
 ## [2.1.0] - 2026-12-21
 
 ### Added

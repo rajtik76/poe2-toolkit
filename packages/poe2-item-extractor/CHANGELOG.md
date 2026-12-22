@@ -4,6 +4,14 @@ All notable changes to `@poe2-toolkit/item-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- Reads the item templates through `@poe2-toolkit/ggpk`, which took over
+  `parseItemTemplate`, `templatePath` and `ItemTemplateFile`; they are still
+  exported here. No change in the output.
+
 ## [2.3.0] - 2026-12-21
 
 ### Added

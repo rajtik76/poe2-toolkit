@@ -243,7 +243,7 @@ Every field is present on every entry, but which ones carry a value follows from
 - **`tags` are the item's effective mod-matching tags** (`Tags.Id` vocabulary:
   `armour`, `body_armour`, `str_armour`, `weapon`, `default`, ...) - the base's own
   tags, the tags of its template chain (`armour`, `shield`, `weapon`, `twohand`,
-  `currency`, `gem`, ... see [Item templates](#item-templates)), the tags its
+  `currency`, `gem`, ... see [Item templates](DATA.md#item-templates)), the tags its
   implicit mods add (Grasping Mail's "Can roll Ring Modifiers" adds `ring`) and
   `default`. This is the set GGG matches a mod against *within a domain*, so
   together with `modDomain` it is how items join to

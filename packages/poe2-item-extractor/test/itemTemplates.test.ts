@@ -3,9 +3,9 @@
 import type { GgpkSource } from '@poe2-toolkit/ggpk';
 import { describe, expect, it } from 'vitest';
 
-import { loadItemTemplate, parseItemTemplate, templatePath } from '../src/itemTemplates';
+import { loadItemTemplate } from '../src/itemTemplates';
 import type { ItemTemplateFile } from '../src/itemTemplates';
-import { TEMPLATES, templateFile, utf16 } from './templates';
+import { templateFile, utf16 } from './templates';
 
 const source: GgpkSource = { table: () => Promise.resolve([]), file: templateFile };
 
@@ -20,38 +20,6 @@ function sourceOf(templates: Record<string, string>): GgpkSource {
     },
   };
 }
-
-describe('parseItemTemplate', () => {
-  it('reads the template it extends and each component, a repeated field in order, client blocks left out', () => {
-    expect(parseItemTemplate(TEMPLATES['Metadata/Items/Weapons/TwoHandWeapons/TwoHandSwords/AbstractTwoHandSword']!)).toEqual({
-      extends: 'Metadata/Items/Weapons/TwoHandWeapons/AbstractTwoHandWeapon',
-      components: { Base: { tag: ['sword', 'two_hand_weapon'] } },
-    });
-  });
-
-  it('keeps an empty component, which leaves the parent its fields', () => {
-    expect(parseItemTemplate(TEMPLATES['Metadata/Items/Armours/Shields/AbstractShield']!).components['Sockets']).toEqual({});
-  });
-
-  it('reads a bare value, a component opened on its own line, and a file that extends nothing', () => {
-    expect(parseItemTemplate('\uFEFFversion 3\nBase {\n\tx_size = 2\n\ttag = "flask"\n}\n')).toEqual({
-      extends: null,
-      components: { Base: { x_size: ['2'], tag: ['flask'] } },
-    });
-  });
-
-  it('reads what a cut-off file holds', () => {
-    expect(parseItemTemplate('extends')).toEqual({ extends: 'nothing', components: {} });
-    expect(parseItemTemplate('Base\n{\n\ttag =')).toEqual({ extends: null, components: { Base: { tag: [''] } } });
-    expect(parseItemTemplate('')).toEqual({ extends: null, components: {} });
-  });
-});
-
-describe('templatePath', () => {
-  it('is the id with .it', () => {
-    expect(templatePath('Metadata/Items/Rings/AbstractRing')).toBe('Metadata/Items/Rings/AbstractRing.it');
-  });
-});
 
 describe('loadItemTemplate', () => {
   it('merges a two-hand sword down its chain: tags root first, the child\'s sockets over the parent\'s', async () => {
