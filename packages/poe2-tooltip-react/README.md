@@ -170,7 +170,8 @@ from its edge.
 `useHoverTooltip` is the whole of it for a view of a game panel, as
 paperdoll-react's and skillpanel-react's have it: the tooltip opens on what the
 pointer or the focus is on, beside it and never over it (`placeTooltip`), closes a
-moment after the pointer leaves, and stays while Alt or its pin holds it.
+moment after the pointer leaves, and stays while Alt or its pin holds it. Opened by
+a tap, it stays until a touch elsewhere.
 
 ```tsx
 import { useHoverTooltip } from '@poe2-toolkit/tooltip-react';

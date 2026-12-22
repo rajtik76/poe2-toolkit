@@ -151,6 +151,46 @@ describe('useHoverTooltip', () => {
     drawn.mockRestore();
   });
 
+  describe('by a touch', () => {
+    /** The events of a finger on a part, whose box is empty at (0, 0): `x` off 0 is off the part. */
+    const touch = (type: string, target: EventTarget, x = 0) =>
+      act(() => void target.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType: 'touch', clientX: x })));
+    const part = (id: string) => host.querySelector(`#${id}`)!;
+    /** As iOS gives them: no focus, the leave before the click. */
+    const tap = (id: string) => ['pointerover', 'pointerdown', 'pointerup', 'pointerout'].forEach((type) => touch(type, part(id)));
+
+    it('stays after a tap, goes to the next part tapped, and closes by a touch elsewhere', () => {
+      draw();
+      tap('left');
+      wait();
+      expect(tip()!.textContent).toContain('left');
+      tap('right');
+      wait();
+      expect(tip()!.textContent).toContain('right');
+      // A mouse elsewhere closes by leaving, not by its button.
+      act(() => void document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse' })));
+      touch('pointerdown', tip()!.firstElementChild!);
+      wait();
+      expect(tip()).not.toBeNull();
+      touch('pointerdown', document.body);
+      wait();
+      expect(tip()).toBeNull();
+    });
+
+    it('closes when the finger is lifted off the part, or the browser takes it to scroll', () => {
+      draw();
+      touch('pointerover', part('left'));
+      touch('pointerout', part('left'), 50);
+      wait();
+      expect(tip()).toBeNull();
+      touch('pointerover', part('left'));
+      touch('pointercancel', part('left'));
+      touch('pointerout', part('left'));
+      wait();
+      expect(tip()).toBeNull();
+    });
+  });
+
   it('lets go of a pinned tooltip whose part is gone, so the next one opens', () => {
     draw();
     pointer('over', 'left');

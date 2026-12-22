@@ -6,7 +6,7 @@
 
 import type { Tooltip, TooltipData } from '@poe2-toolkit/tooltip-core';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { ReactNode, RefObject } from 'react';
+import type { PointerEvent as ReactPointerEvent, ReactNode, RefObject, SyntheticEvent } from 'react';
 
 import { clipBounds, EDGE_MARGIN } from './popupPlacement.js';
 import { POPUP_CLOSE_DELAY, TooltipView } from './TooltipView.js';
@@ -118,9 +118,10 @@ export interface HoverTooltipOptions<P> {
 
 /** What makes a part of the view open its tooltip: spread it on the part's element. */
 export interface HoverTooltipProps {
-  onPointerEnter: () => void;
-  onPointerLeave: () => void;
-  onFocus: () => void;
+  onPointerEnter: (event: SyntheticEvent<Element>) => void;
+  onPointerLeave: (event: ReactPointerEvent) => void;
+  onPointerCancel: () => void;
+  onFocus: (event: SyntheticEvent<Element>) => void;
   onBlur: () => void;
 }
 
@@ -138,6 +139,8 @@ export function useHoverTooltip<P>({ rootRef, width, look, tooltip: tooltipOf, a
   const [under, setUnder] = useState<{ on: P } | null>(null);
   const [wasHeld, setWasHeld] = useState(pin.held);
   const popupRef = useRef<HTMLDivElement>(null);
+  // The element last pointed at or focused: a finger put down outside it closes its tooltip.
+  const part = useRef<Element | null>(null);
   const closing = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   // Let go (Alt released, the pin's cross, Escape): the tooltip goes back to what the pointer is on, or closes.
@@ -149,8 +152,9 @@ export function useHoverTooltip<P>({ rootRef, width, look, tooltip: tooltipOf, a
     }
   }
 
-  const enter = (pointed: P) => () => {
+  const enter = (pointed: P) => (event: SyntheticEvent<Element>) => {
     clearTimeout(closing.current);
+    part.current = event.currentTarget;
     setUnder({ on: pointed });
 
     if (!pin.held) {
@@ -166,6 +170,48 @@ export function useHoverTooltip<P>({ rootRef, width, look, tooltip: tooltipOf, a
       closing.current = setTimeout(() => setShown(null), POPUP_CLOSE_DELAY);
     }
   };
+
+  /**
+   * A finger leaves a part whenever it is lifted, so a tap would close what it opened (iOS gives a tapped button no focus to
+   * keep it by). One lifted on the part leaves the tooltip open until the next touch elsewhere; one lifted off it, after a
+   * drag, does not.
+   */
+  const pointerLeave = (event: ReactPointerEvent) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    const lifted = event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom;
+
+    if (event.pointerType !== 'touch' || !lifted) {
+      leave();
+    }
+  };
+
+  // Set anew after every render, for the listener below.
+  const away = useRef(leave);
+
+  useLayoutEffect(() => {
+    away.current = leave;
+  });
+
+  const opened = shown !== null;
+
+  useEffect(() => {
+    if (!opened) {
+      return;
+    }
+
+    const touch = (event: PointerEvent) => {
+      const inside = [part.current, popupRef.current].some((element) => element?.contains(event.target as Node));
+
+      if (event.pointerType === 'touch' && !inside) {
+        away.current();
+      }
+    };
+
+    // Captured: a part of the app that stops the event does not keep the tooltip open.
+    document.addEventListener('pointerdown', touch, true);
+
+    return () => document.removeEventListener('pointerdown', touch, true);
+  }, [opened]);
 
   // Held, it stays: a close the pointer started is dropped. And none is left running once the view is gone.
   useEffect(() => {
@@ -217,7 +263,7 @@ export function useHoverTooltip<P>({ rootRef, width, look, tooltip: tooltipOf, a
   }, [open]);
 
   return {
-    hover: (pointed) => ({ onPointerEnter: enter(pointed), onPointerLeave: leave, onFocus: enter(pointed), onBlur: leave }),
+    hover: (pointed) => ({ onPointerEnter: enter(pointed), onPointerLeave: pointerLeave, onPointerCancel: leave, onFocus: enter(pointed), onBlur: leave }),
     popup:
       tooltip === null ? null : (
         <div

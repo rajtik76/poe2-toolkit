@@ -11,7 +11,12 @@ versions follow [Semantic Versioning](https://semver.org/).
 - **Breaking:** takes its scene from `@poe2-toolkit/paperdoll-scene` (#71), which
   now holds `buildScene`, in place of `@poe2-toolkit/paperdoll-core`.
 - Its tooltips go through tooltip-react's `useHoverTooltip` (#72), which took its code
-  over: no change in what they do. `placeTooltip` is still exported here.
+  over. `placeTooltip` is still exported here.
+
+### Fixed
+
+- A tooltip opened by a tap closed at once on iOS. It stays until a touch elsewhere.
+- A tooltip is never wider than the area it can be seen in: on a phone it was cut.
 
 ## [0.2.6] - 2026-12-21
 
