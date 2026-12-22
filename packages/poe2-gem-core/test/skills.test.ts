@@ -78,6 +78,8 @@ describe('supportProblem', () => {
     expect(supportProblem(DATA, having('Nova'), 0, 'Slam')).toBe('not-support');
     expect([5, -1, 0.5].map((index) => supportProblem(DATA, having('Nova'), index, 'Hasty'))).toEqual(['no-socket', 'no-socket', 'no-socket']);
     expect(supportProblem(DATA, having('Slam'), 0, 'Controlled')).toBe('unsupported');
+    // A sixth socket, as a made-up link may hold: no gem has one.
+    expect(supportProblem(DATA, { ...having('Nova'), supports: [null, null, null, null, null, null] }, 5, 'Hasty')).toBe('no-socket');
   });
 
   it('keeps two supports of one category, or one gem twice, out of a skill', () => {

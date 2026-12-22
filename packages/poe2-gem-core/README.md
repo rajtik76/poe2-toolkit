@@ -87,7 +87,7 @@ why not:
 |---|---|
 | `unknown` | the data has no such skill or support |
 | `not-support` | the gem is no support |
-| `no-socket` | the skill has no such socket |
+| `no-socket` | the skill has no such socket, or its gem may not have that many |
 | `unsupported` | it supports neither the skill nor a further skill the gem or its other supports grant (gem-extractor's `supportPanel`, the types the other supports add counted in) |
 | `category` | the skill has a support of one of its categories (`Gem.families`), or the same gem |
 

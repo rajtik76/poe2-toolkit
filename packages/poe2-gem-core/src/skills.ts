@@ -49,17 +49,19 @@ function supports(data: GemCoreData, skill: SkillInstance, index: number, rule: 
 }
 
 /**
- * Why the support does not go in the skill's socket at `index`, or `null` when it does: the socket is there, the gem is a
- * support that supports the skill, or a further skill it grants, with the types the skill's other supports add, and no
- * other socket holds a support of one of its categories. The limits of the whole character are `characterSupportProblem`'s.
+ * Why the support does not go in the skill's socket at `index`, or `null` when it does: the skill has the socket, and its
+ * gem may have as many; the gem is a support that supports the skill, or a further skill it grants, with the types the
+ * skill's other supports add; and no other socket holds a support of one of its categories. The limits of the whole
+ * character are `characterSupportProblem`'s.
  *
  * What the other sockets hold counts: Lightning Exposure goes in Freezing Mark only beside Charged Mark, whose further
  * skill it supports. So check a skill read back from a store once it has all its supports, each at its own socket.
  */
 export function supportProblem(data: GemCoreData, skill: SkillInstance, index: number, support: string): SupportProblem | null {
   const gem = gemOf(data, support);
+  const skillGem = gemOf(data, skill.gem);
 
-  if (gem === undefined || gemOf(data, skill.gem) === undefined) {
+  if (gem === undefined || skillGem === undefined) {
     return 'unknown';
   }
 
@@ -67,7 +69,7 @@ export function supportProblem(data: GemCoreData, skill: SkillInstance, index: n
     return 'not-support';
   }
 
-  if (!Number.isInteger(index) || index < 0 || index >= skill.supports.length) {
+  if (!Number.isInteger(index) || index < 0 || index >= Math.min(skill.supports.length, skillGem.maxSupportSockets)) {
     return 'no-socket';
   }
 

@@ -59,7 +59,7 @@ export type SupportProblem =
   | 'unknown'
   /** The gem is no support. */
   | 'not-support'
-  /** The skill has no such socket. */
+  /** The skill has no such socket, or its gem may not have that many. */
   | 'no-socket'
   /** The support does not support the skill, nor a further skill it grants. */
   | 'unsupported'
