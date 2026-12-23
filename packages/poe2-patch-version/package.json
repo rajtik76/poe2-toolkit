@@ -1,6 +1,6 @@
 {
   "name": "@poe2-toolkit/patch-version",
-  "version": "5.0.0",
+  "version": "5.1.0",
   "description": "Tells which Path of Exile 2 patch GGG's patch server serves right now. A library function and a CLI, no dependencies, no framework.",
   "keywords": [
     "path-of-exile",

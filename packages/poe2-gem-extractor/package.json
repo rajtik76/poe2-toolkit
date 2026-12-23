@@ -1,6 +1,6 @@
 {
   "name": "@poe2-toolkit/gem-extractor",
-  "version": "5.0.0",
+  "version": "5.1.0",
   "description": "Builds Path of Exile 2 gem data and icons from the official GGPK / patch server. Code only - ships no game data or art.",
   "keywords": [
     "path-of-exile",
@@ -49,7 +49,7 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@poe2-toolkit/ggpk": "^5.0.0"
+    "@poe2-toolkit/ggpk": "^5.1.0"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

@@ -1,6 +1,6 @@
 {
   "name": "@poe2-toolkit/paperdoll-core",
-  "version": "5.0.0",
+  "version": "5.1.0",
   "description": "The items a Path of Exile 2 character wears, by the game's rules: which slot takes which item, what goes beside a two-handed weapon, the charm slots a belt opens. The geometry is in paperdoll-scene. Framework-agnostic, no DOM.",
   "keywords": [
     "path-of-exile",
@@ -39,12 +39,12 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@poe2-toolkit/item-core": "^5.0.0"
+    "@poe2-toolkit/item-core": "^5.1.0"
   },
   "devDependencies": {
-    "@poe2-toolkit/item-extractor": "^5.0.0",
-    "@poe2-toolkit/mod-extractor": "^5.0.0",
-    "@poe2-toolkit/paperdoll-extractor": "^5.0.0",
+    "@poe2-toolkit/item-extractor": "^5.1.0",
+    "@poe2-toolkit/mod-extractor": "^5.1.0",
+    "@poe2-toolkit/paperdoll-extractor": "^5.1.0",
     "typescript": "^5.7.0",
     "vitest": "^5.1.2"
   },
