@@ -79,6 +79,7 @@ gem.tier; // number | null: "Tier: N", from the column dat-schema names Crafting
 gem.flavourText; // string | null: a support's flavour text, its lines joined by \\n
 gem.weaponPairs; // WeaponPair[]: a default attack's main and off hand item classes, empty for other gems
 gem.origins; // GemOrigin[]: the ways a player gets it, ${gem.origins ? JSON.stringify(gem.origins) : 'absent from data before gem-extractor 2.10'}; empty for a gem the game no longer gives
+gem.ascendancies; // GemAscendancy[]: the ascendancies whose passives grant the skill, { id, name }
 gem.maxSupportSockets; // number: the most supports the skill takes, 0 for a support
 gem.supportRequirement; // SupportRequirement | null: what a support takes of the character's support gem capacity, "+5 Int"
 

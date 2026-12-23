@@ -21,6 +21,7 @@ export const gem = (fields: Partial<Gem> & Pick<Gem, 'name' | 'kind' | 'color'>)
   supportRule: null,
   supportRequirement: null,
   origins: [],
+  ascendancies: [],
   weaponPairs: [],
   ...fields,
 });
@@ -54,6 +55,7 @@ export function gemsJson(): Record<string, Gem> {
       maxLevel: 20,
       tier: 1,
       origins: ['uncut'],
+      ascendancies: [{ id: 'Witch2', name: 'Blood Mage' }],
       // Not an attack itself: Fire Attunement supports it through the Frost Burst it grants.
       skillTypes: types(['Spell', 'Hit', 'Cold']),
     }),

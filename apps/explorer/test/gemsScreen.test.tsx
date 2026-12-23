@@ -279,6 +279,9 @@ describe('GemsScreen', () => {
     expect(host.querySelector('.gem-card .gem-supportable')).toBeNull();
     expect(host.querySelector('.gem-card .gem-weapon')?.textContent).toBe('Requires: One Hand Mace, Two Hand Mace');
     expect(host.querySelector('.gem-card .gem-tags')).toBeNull();
+    // The ascendancy whose passive grants a skill.
+    click(byText(host, '.gem-row', 'Ice Nova'));
+    expect([...host.querySelectorAll('.gem-card .gem-origins')].map((line) => line.textContent)).toEqual(['origins: uncut', 'ascendancy: Blood Mage']);
   });
 
   it("shows a support's multiplier, and no costs for a level that costs nothing", async () => {

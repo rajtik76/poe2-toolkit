@@ -231,6 +231,7 @@ export function GemCard(props: GemCardProps) {
           {gem.weaponRequirement && <p className="gem-weapon">Requires: {gem.weaponRequirement.text}</p>}
           {/* Gem data from before gem-extractor 2.10 has no origins. */}
           {gem.origins && <p className="gem-origins">origins: {gem.origins.length > 0 ? gem.origins.join(', ') : 'none (no longer given)'}</p>}
+          {gem.ascendancies?.length > 0 && <p className="gem-origins">ascendancy: {gem.ascendancies.map(({ name }) => name).join(', ')}</p>}
           {gem.weaponPairs?.length > 0 && (
             <p className="gem-origins">weapons: {gem.weaponPairs.map((pair) => `${pair.mainHand} + ${pair.offHand}`).join(', ')}</p>
           )}

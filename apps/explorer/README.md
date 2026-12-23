@@ -126,7 +126,8 @@ the augments, the skills `data/skillpanel/` with the gems; the search sheet all 
      drawn with the game's tooltip art (title bar, lineage title bar, hover art
      or its fallback, icon frame, separator, stat line bands): its tags, a
      support's families, the weapons its skill needs, how a player gets it
-     (`origins`, "none" for a gem the game no longer gives), a default
+     (`origins`, "none" for a gem the game no longer gives) and which ascendancy
+     grants it (`ascendancies`), a default
      attack's weapon pairs (`weaponPairs`), max level, support sockets and tier, what
      the picked level requires, what a support takes of the character's
      support gem capacity (`supportRequirement`), a skill's types or a support's rule over them
