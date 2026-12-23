@@ -6,7 +6,7 @@ import { gemArt, gemArtUrl } from './gemBundle';
 import type { GemSource } from './gemBundle';
 import { tooltipArtUrl } from './tooltipBundle';
 
-/** skillpanel-extractor's output, as `extract-data.mjs` writes it under `skillpanel/`, and the one file of gem-extractor's only this sheet reads. */
+/** skillpanel-extractor's output, as `extract-data.mjs` writes it under `skillpanel/`, and the files of gem-extractor's only this sheet reads. */
 export interface SkillpanelSource {
   /** Patch the extract came from. */
   patch: string;
@@ -14,12 +14,14 @@ export interface SkillpanelSource {
   layout: PanelLayout;
   /** kalguuran_support_limits.json, untouched: how many Kalguuran supports a character may have, by its level. */
   kalguuranSupportLimits: GemData['kalguuranSupportLimits'];
+  /** granted_skill_sockets.json, untouched: the support sockets of a skill an item or an ascendancy grants, by its level. */
+  grantedSkillSockets: GemData['grantedSkillSockets'];
 }
 
 /** Loads the window, `base` being the data root that holds `skillpanel/` and `gems/`. */
 export async function loadSkillpanelSource(base: string, fetchers: Fetchers): Promise<SkillpanelSource> {
-  const [meta, layout, limits] = await Promise.all(
-    ['skillpanel/meta', 'skillpanel/skillpanel', 'gems/kalguuran_support_limits'].map((file) => fetchers.json(`${base}/${file}.json`)),
+  const [meta, layout, limits, grantedSkillSockets] = await Promise.all(
+    ['skillpanel/meta', 'skillpanel/skillpanel', 'gems/kalguuran_support_limits', 'gems/granted_skill_sockets'].map((file) => fetchers.json(`${base}/${file}.json`)),
   );
 
   if (!isRecord(meta) || typeof meta.patch !== 'string') {
@@ -34,7 +36,16 @@ export async function loadSkillpanelSource(base: string, fetchers: Fetchers): Pr
     throw new Error('kalguuran_support_limits.json is not a list');
   }
 
-  return { patch: meta.patch, layout: layout as unknown as PanelLayout, kalguuranSupportLimits: limits as SkillpanelSource['kalguuranSupportLimits'] };
+  if (!Array.isArray(grantedSkillSockets)) {
+    throw new Error('granted_skill_sockets.json is not a list');
+  }
+
+  return {
+    patch: meta.patch,
+    layout: layout as unknown as PanelLayout,
+    kalguuranSupportLimits: limits as SkillpanelSource['kalguuranSupportLimits'],
+    grantedSkillSockets: grantedSkillSockets as SkillpanelSource['grantedSkillSockets'],
+  };
 }
 
 /** Every image gem-extractor decodes for its gems. */

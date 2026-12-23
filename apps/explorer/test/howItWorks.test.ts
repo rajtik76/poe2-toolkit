@@ -145,7 +145,13 @@ describe('the notes of the skills sheet', () => {
     for (const note of SKILLPANEL_HOW_IT_WORKS) {
       expect(anchorsIn(`packages/${note.pkg}/README.md`)).toContain(note.readme);
       expect(existsSync(`${REPO}packages/${note.pkg}/src/${note.source}`)).toBe(true);
-      expect((note.also ?? []).every((link) => existsSync(`${REPO}${link.path}`))).toBe(true);
+
+      for (const link of note.also ?? []) {
+        const [file, anchor] = link.path.split('#') as [string, string?];
+
+        expect(existsSync(`${REPO}${file}`)).toBe(true);
+        expect(anchor === undefined || anchorsIn(file).includes(anchor)).toBe(true);
+      }
     }
 
     expect(anchorsIn('packages/poe2-skillpanel-scene/README.md')).toContain(SKILLPANEL_INTRO.link.href.split('#')[1]);

@@ -334,7 +334,8 @@ the augments, the skills `data/skillpanel/` with the gems; the search sheet all 
    - Right, before a pick, a tour of the tabs, the support gem capacity and
      the window's images; then the slot's tabs: Extractor (the gem in
      `gems.json`, then the row in `skillpanel.json`, each with its images),
-     Core (the `SkillInstance`, the capacity), Scene (the row, or the socket
+     Core (the `SkillInstance`, for a granted skill its level and sockets by
+     `grantedSkillLevel` and `grantedSocketCount`, the capacity), Scene (the row, or the socket
      picked), React, Code and Docs. The pick is in the URL
      (`?sheet=skills&skill=3&socket=0`).
 8. **Augments.** Every rune, soul core and idol rune-extractor reads, with

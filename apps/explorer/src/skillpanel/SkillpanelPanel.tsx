@@ -1,3 +1,5 @@
+import { grantedSkillLevel, grantedSocketCount } from '@poe2-toolkit/gem-core';
+import type { GrantedSkillData, SkillInstance } from '@poe2-toolkit/gem-core';
 import type { PanelSlot, SkillPanelScene, SkillPanelSceneData } from '@poe2-toolkit/skillpanel-scene';
 import type { Tooltip } from '@poe2-toolkit/tooltip-core';
 import { gemArt } from '../data/gemBundle';
@@ -8,6 +10,7 @@ import { CaptionedJson } from '../inspector/CaptionedJson';
 import { ImageStrip } from '../inspector/ImageStrip';
 import { DetailHead, DetailPanel, StageTabs } from '../inspector/StagePanel';
 import { artIn, stripOf } from '../inspector/stripOf';
+import { SAMPLE_CHARACTER } from './sampleSkills';
 import { skillpanelCode } from './skillpanelCode';
 import { SKILLPANEL_REACT_STAGE, SKILLPANEL_TABS } from './skillpanelTabs';
 import type { SkillPick } from './urlState';
@@ -15,6 +18,8 @@ import type { SkillPick } from './urlState';
 export interface SkillpanelPanelProps {
   patch: string;
   data: SkillPanelSceneData;
+  /** The levels and the sockets of the skills an item or an ascendancy grants. */
+  granted: GrantedSkillData;
   scene: SkillPanelScene;
   /** The example's skills, what the code builds the scene from. */
   skills: readonly PanelSlot[];
@@ -27,7 +32,23 @@ export interface SkillpanelPanelProps {
   onHide: () => void;
 }
 
-export function SkillpanelPanel({ patch, data, scene, skills, pick, nameOf, tooltip, artUrl, onHide }: SkillpanelPanelProps) {
+/** What gem-core says of a skill an item or an ascendancy grants, whose sockets no currency adds; nothing for another. */
+function GrantedNumbers({ skill, data }: { skill: SkillInstance | null; data: GrantedSkillData }) {
+  if (skill?.level === undefined || (skill.source !== 'item' && skill.source !== 'passive')) {
+    return null;
+  }
+
+  return (
+    <>
+      {skill.source === 'passive' && (
+        <CaptionedJson caption={`grantedSkillLevel · the skill's level for a level ${SAMPLE_CHARACTER.level} character`} value={grantedSkillLevel(data, skill.gem, SAMPLE_CHARACTER.level)} />
+      )}
+      <CaptionedJson caption={`grantedSocketCount · the support sockets of a granted skill at level ${skill.level}`} value={grantedSocketCount(data, skill.level)} />
+    </>
+  );
+}
+
+export function SkillpanelPanel({ patch, data, granted, scene, skills, pick, nameOf, tooltip, artUrl, onHide }: SkillpanelPanelProps) {
   const row = pick.skill === null ? undefined : scene.rows[pick.skill];
 
   if (row === undefined) {
@@ -82,7 +103,12 @@ export function SkillpanelPanel({ patch, data, scene, skills, pick, nameOf, tool
           core: {
             caption: "SkillInstance · gem-core's skill: its gem, level and supports; null for an empty slot",
             value: row.skill,
-            extra: <CaptionedJson caption="SupportCapacity · supportCapacity over all the skills" value={scene.capacity.counts} />,
+            extra: (
+              <>
+                <GrantedNumbers skill={row.skill} data={granted} />
+                <CaptionedJson caption="SupportCapacity · supportCapacity over all the skills" value={scene.capacity.counts} />
+              </>
+            ),
           },
           scene: {
             caption: socket === null ? "SceneRow · buildScene's row: every piece of it placed" : 'SceneSupportSocket · what to draw in the socket, and why the support should not be there',

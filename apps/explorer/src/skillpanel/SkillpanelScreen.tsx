@@ -141,7 +141,7 @@ export function SkillpanelScreen({ source, gems, tooltips, base, initialPick, on
       }
       right={{
         label: 'detail panel',
-        content: (hide) => <SkillpanelPanel patch={source.patch} data={data} scene={scene} skills={skills} pick={pick} nameOf={nameOf} tooltip={picked} artUrl={artUrl} onHide={hide} />,
+        content: (hide) => <SkillpanelPanel patch={source.patch} data={data} granted={{ requirements: gems.requirements, grantedSkillSockets: source.grantedSkillSockets }} scene={scene} skills={skills} pick={pick} nameOf={nameOf} tooltip={picked} artUrl={artUrl} onHide={hide} />,
       }}
     />
   );

@@ -3,6 +3,13 @@ import { sourceSetup } from '../inspector/sourceSetup';
 import { SAMPLE_CHARACTER } from './sampleSkills';
 import type { SkillPick } from './urlState';
 
+/** The gem-core functions the sample calls on a skill an item or an ascendancy grants, as the Core tab shows them; none for another. */
+function grantedCalls(slot: PanelSlot | undefined): string[] {
+  const source = slot?.skill?.source;
+
+  return source === 'passive' ? ['grantedSkillLevel', 'grantedSocketCount'] : source === 'item' ? ['grantedSocketCount'] : [];
+}
+
 /** The calls on the pick: the skill's row and its tooltip, or the socket and what gem-core says of a support in it. */
 function pickCode({ skill, socket }: SkillPick, skills: readonly PanelSlot[]): string {
   const picked = skill === null ? undefined : skills[skill];
@@ -12,12 +19,19 @@ function pickCode({ skill, socket }: SkillPick, skills: readonly PanelSlot[]): s
     return '';
   }
 
+  const calls = grantedCalls(picked);
   const row = `
 
 // The skill picked: its row, every piece of it placed, and its gem's tooltip
 const row = scene.rows[${skill}]!; // SceneRow
 const gem = data.gems[row.skill!.gem]!;
-const tooltip = buildTooltip({ kind: 'gem', gem, scaling: data.scaling[row.skill!.gem]!, level: row.skill!.level! }, tooltipData); // Tooltip`;
+const tooltip = buildTooltip({ kind: 'gem', gem, scaling: data.scaling[row.skill!.gem]!, level: row.skill!.level! }, tooltipData); // Tooltip${
+    calls.length === 0 ? '' : `
+
+// Something grants it, so no currency adds a socket: its level says how many it has`
+  }${calls.includes('grantedSkillLevel') ? '\nconst level = grantedSkillLevel(data, row.skill!.gem, character.level); // number | null' : ''}${
+    calls.includes('grantedSocketCount') ? '\nconst sockets = grantedSocketCount(data, row.skill!.level!); // number' : ''
+  }`;
 
   if (socket === null) {
     return row;
@@ -38,10 +52,11 @@ const changed = fitting[0] === undefined ? row.skill : socketSupport(data, row.s
 export function skillpanelCode(pick: SkillPick, skills: readonly PanelSlot[], patch: string): string {
   const picked = pick.skill !== null && (skills[pick.skill]?.skill ?? null) !== null;
   const socket = picked && pick.socket !== null;
+  const coreCalls = [...(socket ? ['characterSupportProblem'] : []), ...(picked ? grantedCalls(skills[pick.skill!]) : []), ...(socket ? ['socketSupport'] : [])];
 
   return `import { createCdnSource, exportTables } from '@poe2-toolkit/ggpk';
 import { iconFile } from '@poe2-toolkit/ggpk/icon-file';${
-    socket ? "\nimport { characterSupportProblem, socketSupport } from '@poe2-toolkit/gem-core';" : ''
+    coreCalls.length > 0 ? `\nimport { ${coreCalls.join(', ')} } from '@poe2-toolkit/gem-core';` : ''
   }
 import { extractGems, GGPK_COLUMNS as GEM_COLUMNS } from '@poe2-toolkit/gem-extractor';
 import { extractSkillPanel } from '@poe2-toolkit/skillpanel-extractor';

@@ -88,6 +88,7 @@ describe('loadSkillpanelSource', () => {
     await expect(load({ '/d/skillpanel/meta.json': {} })).rejects.toThrow('skillpanel meta.json has no patch');
     await expect(load({ '/d/skillpanel/skillpanel.json': {} })).rejects.toThrow('skillpanel.json is not a window');
     await expect(load({ '/d/gems/kalguuran_support_limits.json': {} })).rejects.toThrow('kalguuran_support_limits.json is not a list');
+    await expect(load({ '/d/gems/granted_skill_sockets.json': {} })).rejects.toThrow('granted_skill_sockets.json is not a list');
   });
 });
 
@@ -149,9 +150,38 @@ describe('the skills sheet', () => {
     click(tab(host, 'Code'));
     expect(host.querySelector('.detail pre')?.textContent).toContain('const row = scene.rows[1]!');
     click(tab(host, 'Docs'));
-    expect(host.querySelectorAll('.how-it-works')).toHaveLength(5);
+    expect(host.querySelectorAll('.how-it-works')).toHaveLength(6);
     click(byText(host, '.sidebar .bundle-row', 'The whole window'));
     expect(title(host)).toBe('No skill picked');
+  });
+
+  it("says the level and the sockets of a granted skill, and of no gem of the character's own", async () => {
+    const files = await skillpanelSheetFiles();
+    const gems = files['/d/gems/gems.json'] as Record<string, object>;
+    const host = await open('&skill=0', {
+      files: {
+        '/d/gems/gems.json': { ...gems, SkillGemExsanguinate: { ...gems.SkillGemBonestorm, name: 'Exsanguinate' } },
+        '/d/gems/gem_requirements.json': { SkillGemExsanguinate: { name: 'Exsanguinate', levels: { 7: { requiredLevel: 22 }, 8: { requiredLevel: 26 } } } },
+      },
+    });
+    const detail = () => host.querySelector('.detail')?.textContent;
+
+    click(tab(host, 'Core'));
+    expect(title(host)).toBe('Exsanguinate');
+    expect(detail()).toMatch(/grantedSkillLevel · the skill's level for a level 22 character\D*7/);
+    expect(detail()).toMatch(/grantedSocketCount · the support sockets of a granted skill at level 7\D*2/);
+    click(tab(host, 'Code'));
+    expect(host.querySelector('.detail pre')?.textContent).toContain("import { grantedSkillLevel, grantedSocketCount } from '@poe2-toolkit/gem-core';");
+    // An item says the level of its skill.
+    click(row(host, 'Skeletal Warrior'));
+    click(tab(host, 'Core'));
+    expect(detail()).toContain('grantedSocketCount');
+    expect(detail()).not.toContain('grantedSkillLevel');
+    click(tab(host, 'Code'));
+    expect(host.querySelector('.detail pre')?.textContent).toContain("import { grantedSocketCount } from '@poe2-toolkit/gem-core';");
+    click(row(host, 'Bonestorm'));
+    click(tab(host, 'Core'));
+    expect(detail()).not.toContain('grantedSocketCount');
   });
 
   it('lists the supports that go in the socket picked, puts one in and empties it', async () => {

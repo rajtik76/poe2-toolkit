@@ -56,6 +56,7 @@ export async function skillpanelSheetFiles(): Promise<Record<string, unknown>> {
     '/d/gems/gem_scaling.json': {},
     '/d/gems/gem_requirements.json': {},
     '/d/gems/kalguuran_support_limits.json': [{ level: 1, count: 1 }],
+    '/d/gems/granted_skill_sockets.json': [{ level: 1, count: 2 }, { level: 10, count: 3 }],
     '/d/skillpanel/meta.json': { patch: '1.0.0.5.3' },
     '/d/skillpanel/skillpanel.json': layout,
   };

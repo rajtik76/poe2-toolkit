@@ -17,6 +17,13 @@ export const SKILLPANEL_HOW_IT_WORKS: readonly HowItWorks[] = [
     source: 'skills.ts',
   },
   {
+    text: "A skill an item or an ascendancy grants is no gem, so no Jeweller's Orb adds a socket to it: grantedSocketCount gives 2 from level 1 of the skill, 3 from 10, 4 from 15 and 5 from 20. An item says its skill's level; grantedSkillLevel gives an ascendancy's, the highest whose required level the character has.",
+    pkg: 'poe2-gem-core',
+    readme: 'a-skill-an-item-or-an-ascendancy-grants',
+    source: 'granted.ts',
+    also: [{ label: 'Where the numbers are, and what was checked in the game (DATA.md)', path: 'packages/poe2-gem-extractor/DATA.md#support-sockets-of-a-granted-skill' }],
+  },
+  {
     text: 'supportCapacity counts the supports of each attribute over all the skills, one allowed per 5 points: "Str (4/4), Dex (0/9), Int (4/8)".',
     pkg: 'poe2-gem-core',
     readme: 'support-gem-capacity',
