@@ -86,7 +86,8 @@ items, for where they go), the paper doll `data/paperdoll/` with the items and
 the augments, the skills `data/skillpanel/` with the gems; the search sheet all of them.
 
 1. **Passive tree.** One node at its three stages: the extractor's
-   `ExportNode`, the `TreeNode` after `normalizeGggTree`, and the `PlacedNode`
+   `ExportNode`, the `TreeNode` after `normalizeGggTree` (both with the skill the
+   node grants, `grantedSkill`), and the `PlacedNode`
    from `buildScene`, plus a Code tab with the calls that produce each.
    - Left, the parts list: search by name, stat text or id, filter by node
      kind, every node in a virtualised list with a sticky Name / Id header.

@@ -42,7 +42,7 @@ const NODE_KINDS: Record<NodeKind, HowItWorks> = {
     source: 'passives/nodeKind.ts',
   },
   notable: {
-    text: 'A notable passive: a larger frame, and often a background pattern in scene.masteryEffects that lights up once a node next to it is allocated.',
+    text: "A notable passive: a larger frame, and often a background pattern in scene.masteryEffects that lights up once a node next to it is allocated. One that grants a skill (most of an ascendancy's) names its gem in grantedSkill, by gem-extractor's key.",
     readme: 'node-kinds',
     source: 'passives/nodeKind.ts',
   },
