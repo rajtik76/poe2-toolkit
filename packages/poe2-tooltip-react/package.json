@@ -1,6 +1,6 @@
 {
   "name": "@poe2-toolkit/tooltip-react",
-  "version": "0.8.0",
+  "version": "5.0.0",
   "description": "React component that draws a Path of Exile 2 tooltip from @poe2-toolkit/tooltip-core: the game's header art, colours and keyword popups on hover. Restyled through CSS variables.",
   "keywords": [
     "path-of-exile",
@@ -38,7 +38,7 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@poe2-toolkit/tooltip-core": "^0.12.1"
+    "@poe2-toolkit/tooltip-core": "^5.0.0"
   },
   "peerDependencies": {
     "react": ">=18"

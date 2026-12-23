@@ -1,6 +1,6 @@
 {
   "name": "@poe2-toolkit/skillpanel-react",
-  "version": "0.1.1",
+  "version": "5.0.0",
   "description": "React view of the Path of Exile 2 skills window: draws skillpanel-scene's scene, each skill's row with its support sockets, scrolled as in the game, with a skill's and a support's tooltip through tooltip-react.",
   "keywords": [
     "path-of-exile",
@@ -39,9 +39,9 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@poe2-toolkit/skillpanel-scene": "^0.1.0",
-    "@poe2-toolkit/tooltip-core": "^0.12.1",
-    "@poe2-toolkit/tooltip-react": "^0.8.0"
+    "@poe2-toolkit/skillpanel-scene": "^5.0.0",
+    "@poe2-toolkit/tooltip-core": "^5.0.0",
+    "@poe2-toolkit/tooltip-react": "^5.0.0"
   },
   "peerDependencies": {
     "react": ">=18"

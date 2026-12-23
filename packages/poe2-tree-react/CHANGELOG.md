@@ -4,10 +4,12 @@ All notable changes to `@poe2-toolkit/tree-react` are documented here. Format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions
 follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [5.0.0] - 2026-12-23
 
 ### Changed
 
+- Every package of the toolkit now shares one version, 5.0.0, and is released
+  together with the others. No API changes in this package.
 - README: says that the tree is optimized for mobile devices and how touch
   works.
 
