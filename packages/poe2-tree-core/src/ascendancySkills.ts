@@ -20,8 +20,6 @@ export type AscendancySkill = {
   node: number;
   /** The build's ascendancy key, `AscendancyDef.id`: "Blood Mage". */
   ascendancy: string;
-  /** Costs no point: the ascendancy has it from the start (`TreeNode.isFreeAllocate`). */
-  free?: true;
 } & (
   | {
     /** The skill's gem, by its key in gem-extractor's data. */
@@ -39,7 +37,7 @@ export function ascendancySkills(data: TreeData): AscendancySkill[] {
     const owner = ascendancyNodeOwner(data, asc.id);
 
     return Object.values(data.nodes).filter((node) => node.ascendancyName === owner).flatMap((node): AscendancySkill[] => {
-      const place = { node: node.skill, ascendancy: asc.id, ...(node.isFreeAllocate ? { free: true as const } : {}) };
+      const place = { node: node.skill, ascendancy: asc.id };
 
       // An allocated variant node always shows a pick, so what the node itself grants never counts.
       if (node.isMultipleChoiceVariant && node.options?.length) {
@@ -56,15 +54,16 @@ export function ascendancySkills(data: TreeData): AscendancySkill[] {
 }
 
 /**
- * The gems of the skills a build's ascendancy grants, each once, in the list's order: those of its free nodes as soon as it
- * is chosen, the others once their node is allocated, a variant node's by its pick, else its first option.
+ * The gems of the skills a build's ascendancy grants, each once, in the list's order: those of its allocated nodes, a
+ * variant node's by its pick, else its first option. A node that costs no point (`TreeNode.isFreeAllocate`) grants its
+ * skill once allocated, as any other: a character may go without it.
  */
 export function buildAscendancySkills(
   skills: readonly AscendancySkill[],
   { ascendId, allocated, variantChoices }: Pick<BuildAllocation, 'ascendId' | 'allocated' | 'variantChoices'>,
 ): string[] {
   const taken = new Set(allocated);
-  const gems = skills.filter((skill) => skill.ascendancy === ascendId && (skill.free || taken.has(skill.node))).flatMap((skill) => {
+  const gems = skills.filter((skill) => skill.ascendancy === ascendId && taken.has(skill.node)).flatMap((skill) => {
     if ('gem' in skill) {
       return [skill.gem];
     }

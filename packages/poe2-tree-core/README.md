@@ -476,7 +476,6 @@ label or a server in another language reads it without the tree.
 type AscendancySkill = {
   node: number;         // as a build's `allocated` has it
   ascendancy: string;   // the build key: "Blood Mage"
-  free?: true;          // costs no point: the ascendancy has it from the start
 } & (
   | { gem: string }     // a gem-extractor key: "SkillGemExsanguinate"
   | { options: { id: number; gem: string | null }[] } // a variant node's picks, in game order
@@ -488,8 +487,9 @@ what its overrides grant, under the base node's id. tree-extractor writes the li
 `ascendancy-skills.json`, a few KB, so an app reads it without the tree.
 
 `buildAscendancySkills(skills, build)` gives the gems a build has of them, each once:
-a free node's as soon as the ascendancy is chosen, another's once it is allocated, a
-variant node's by its pick, else its first option, as in Path of Building.
+those of its allocated nodes, a variant node's by its pick, else its first option, as
+in Path of Building. A node that costs no point counts once allocated, as any other: a
+character may go without it.
 
 ```ts
 import { readFileSync } from 'node:fs';
@@ -497,9 +497,9 @@ import { buildAscendancySkills } from '@poe2-toolkit/tree-core';
 
 const skills = JSON.parse(readFileSync('./public/tree/ascendancy-skills.json', 'utf8'));
 
-console.log(buildAscendancySkills(skills, { ascendId: 'Blood Mage', allocated: [] }));
+console.log(buildAscendancySkills(skills, { ascendId: 'Blood Mage', allocated: [8415] }));
 // [ 'SkillGemAscendancyLifeRemnants' ]
-console.log(buildAscendancySkills(skills, { ascendId: 'Blood Mage', allocated: [26282] }));
+console.log(buildAscendancySkills(skills, { ascendId: 'Blood Mage', allocated: [8415, 26282] }));
 // [ 'SkillGemAscendancyLifeRemnants', 'SkillGemExsanguinate' ]
 ```
 

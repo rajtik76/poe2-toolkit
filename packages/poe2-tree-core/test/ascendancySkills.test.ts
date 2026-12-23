@@ -34,10 +34,10 @@ describe('ascendancySkills', () => {
     const options = [{ id: 40, gem: 'First' }, { id: 41, gem: null }, { id: 42, gem: 'Free' }];
 
     expect(SKILLS).toEqual([
-      { node: 1, ascendancy: 'Lich', free: true, gem: 'Free' },
+      { node: 1, ascendancy: 'Lich', gem: 'Free' },
       { node: 2, ascendancy: 'Lich', gem: 'Base' },
       { node: 4, ascendancy: 'Lich', options },
-      { node: 1, ascendancy: 'Abyssal Lich', free: true, gem: 'Free' },
+      { node: 1, ascendancy: 'Abyssal Lich', gem: 'Free' },
       { node: 2, ascendancy: 'Abyssal Lich', gem: 'Swapped' },
       { node: 4, ascendancy: 'Abyssal Lich', options },
       { node: 6, ascendancy: 'Titan', gem: 'Slam' },
@@ -51,18 +51,19 @@ describe('buildAscendancySkills', () => {
   const of = (ascendId: string | undefined, allocated: number[], variantChoices?: Record<number, number>) =>
     buildAscendancySkills(SKILLS, { allocated, ...(ascendId !== undefined && { ascendId }), ...(variantChoices && { variantChoices }) });
 
-  it('has the free ones once the ascendancy is chosen, the others once allocated', () => {
+  it("has those of the ascendancy's allocated nodes, one that costs no point among them", () => {
     expect(of(undefined, [1, 2])).toEqual([]);
-    expect(of('Lich', [])).toEqual(['Free']);
+    expect(of('Lich', [])).toEqual([]);
+    expect(of('Lich', [1])).toEqual(['Free']);
     expect(of('Lich', [1, 2, 6])).toEqual(['Free', 'Base']);
-    expect(of('Abyssal Lich', [2])).toEqual(['Free', 'Swapped']);
+    expect(of('Abyssal Lich', [2])).toEqual(['Swapped']);
   });
 
   it("follows a variant node's pick, else its first option, and names a skill once", () => {
-    expect(of('Lich', [4])).toEqual(['Free', 'First']);
+    expect(of('Lich', [4])).toEqual(['First']);
     // A pick the node does not have counts as none.
-    expect(of('Lich', [4], { 4: 99 })).toEqual(['Free', 'First']);
-    expect(of('Lich', [4], { 4: 41 })).toEqual(['Free']);
-    expect(of('Lich', [4], { 4: 42 })).toEqual(['Free']);
+    expect(of('Lich', [4], { 4: 99 })).toEqual(['First']);
+    expect(of('Lich', [4], { 4: 41 })).toEqual([]);
+    expect(of('Lich', [1, 4], { 4: 42 })).toEqual(['Free']);
   });
 });

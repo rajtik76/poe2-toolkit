@@ -110,8 +110,10 @@ describe.skipIf(!inputsAvailable() || !goldenDataAvailable())('buildTree reprodu
   it("gives tree-core the skills of each ascendancy, an override's among them", () => {
     const skills = ascendancySkills(normalizeGggTree(tree as unknown as GggTreeJson, tree.tree));
 
-    expect(skills.filter((skill) => skill.free)).toEqual([{ node: 8415, ascendancy: 'Blood Mage', free: true, gem: 'SkillGemAscendancyLifeRemnants' }]);
-    expect(buildAscendancySkills(skills, { ascendId: 'Blood Mage', allocated: [26282] })).toEqual(['SkillGemAscendancyLifeRemnants', 'SkillGemExsanguinate']);
+    expect(skills).toContainEqual({ node: 8415, ascendancy: 'Blood Mage', gem: 'SkillGemAscendancyLifeRemnants' });
+    // Sanguimancy costs no point, yet grants nothing till it is allocated.
+    expect(buildAscendancySkills(skills, { ascendId: 'Blood Mage', allocated: [] })).toEqual([]);
+    expect(buildAscendancySkills(skills, { ascendId: 'Blood Mage', allocated: [8415, 26282] })).toEqual(['SkillGemAscendancyLifeRemnants', 'SkillGemExsanguinate']);
     expect(skills.filter((skill) => skill.ascendancy === 'Abyssal Lich')).toMatchObject([{ gem: 'SkillGemTriggeredAbyssalApparition' }]);
   });
 
