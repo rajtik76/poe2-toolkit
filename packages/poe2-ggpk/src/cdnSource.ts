@@ -51,17 +51,23 @@ const DEFAULT_CDN_HOST = 'https://patch-poe2.poecdn.com';
 /** The CDN can stall mid-download; give up on a silent connection rather than hang extraction forever. */
 const FETCH_TIMEOUT_MS = 30_000;
 
-/** Waits before each retry of a transient failure: three attempts in all. */
-const RETRY_DELAYS_MS: readonly number[] = [1_000, 3_000];
+/** Waits before each retry of a transient failure: six attempts in all, to outlast the CDN's outages after a patch. */
+const RETRY_DELAYS_MS: readonly number[] = [1_000, 3_000, 10_000, 30_000, 60_000];
 
 const BUNDLES_DIR = 'Bundles2';
+
+/** Whether a retry can help. Right after a patch the CDN answers 403 for a while for files it serves later. */
+function isTransientStatus(status: number): boolean {
+  return status >= 500 || status === 429 || status === 403;
+}
 
 /**
  * A {@link BundleLoader} over the patch CDN, caching every bundle on disk. `pathofexile-dat`'s own loader calls
  * `process.exit(1)` on a 404, which would kill the caller's process: this throws instead, so the run fails with a
  * readable error (see {@link GgpkSource.file}). A transient failure (a dropped connection, a body cut short, no data for
- * `fetchTimeoutMs`, a 5xx or 429) is retried after each of `retryDelaysMs`; any other status, a 404 above all, fails at once. Concurrent
- * callers for the same uncached bundle share one in-flight fetch. Exported for unit testing only.
+ * `fetchTimeoutMs`, a 5xx, 429 or 403) is retried after each of `retryDelaysMs`; any other status, a 404 above all,
+ * fails at once. Concurrent callers for the same uncached bundle share one in-flight fetch. Exported for unit testing
+ * only.
  */
 export class CdnCachingLoader implements BundleLoader {
   private readonly inflight = new Map<string, Promise<Uint8Array>>();
@@ -149,7 +155,7 @@ export class CdnCachingLoader implements BundleLoader {
         await res.body?.cancel().catch(() => undefined);
 
         // A 404 means the patch isn't (fully) served: retrying won't change that, so it fails loud right away.
-        return { error: new Error(`CDN ${res.status} ${name}`), transient: res.status >= 500 || res.status === 429 };
+        return { error: new Error(`CDN ${res.status} ${name}`), transient: isTransientStatus(res.status) };
       }
 
       const chunks: Uint8Array[] = [];

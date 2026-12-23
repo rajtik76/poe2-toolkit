@@ -116,13 +116,28 @@ describe('createCdnSource', () => {
       // Like undici, the request rejects with the signal's reason when it is aborted.
       const silent = (_url: string, init: RequestInit) =>
         new Promise<Response>((_resolve, reject) => init.signal!.addEventListener('abort', () => reject(init.signal!.reason)));
-      vi.stubGlobal('fetch', vi.fn(silent));
+      const fetchMock = vi.fn(silent);
+      vi.stubGlobal('fetch', fetchMock);
 
       await openBundles({ patch: PATCH, cacheDir, fetchTimeoutMs: 5 });
       const loader = vi.mocked(IndexedFileLoader.create).mock.calls[0]![0];
 
-      await expect(loader.fetchFile('c.bundle.bin')).rejects.toThrow('CDN timeout c.bundle.bin: no data for 5 ms');
-    }, 15_000);
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+
+      try {
+        const failed = expect(loader.fetchFile('c.bundle.bin')).rejects.toThrow('CDN timeout c.bundle.bin: no data for 5 ms');
+
+        // The cache read before the first request is real I/O, which fake timers do not wait for.
+        while (fetchMock.mock.calls.length === 0) {
+          await new Promise((resolve) => setImmediate(resolve));
+        }
+
+        await vi.runAllTimersAsync();
+        await failed;
+      } finally {
+        vi.useRealTimers();
+      }
+    });
   });
 
   describe('table', () => {

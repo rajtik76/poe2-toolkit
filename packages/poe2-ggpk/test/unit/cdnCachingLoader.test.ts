@@ -166,6 +166,38 @@ describe('CdnCachingLoader', () => {
       expect(fetchMock).toHaveBeenCalledTimes(3);
     });
 
+    it.each([403, 429, 500])('retries a %i', async (code) => {
+      const bytes = new Uint8Array([7, 7]);
+      const fetchMock = vi.fn().mockResolvedValueOnce(status(code)).mockResolvedValueOnce(ok(bytes));
+      vi.stubGlobal('fetch', fetchMock);
+      const loader = new CdnCachingLoader(HOST, PATCH, cacheDir, [0]);
+
+      await expect(loader.fetchFile(NAME)).resolves.toEqual(bytes);
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+
+    it('makes six attempts over 104 seconds by default', async () => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+
+      try {
+        const fetchMock = stubFetch({ status: 503 });
+        // A cache read is real I/O that fake timers do not wait for, so the first request is awaited on its own.
+        const failed = expect(new CdnCachingLoader(HOST, PATCH, cacheDir).fetchFile(NAME)).rejects.toThrow(`CDN 503 ${NAME}`);
+
+        while (fetchMock.mock.calls.length === 0) {
+          await new Promise((resolve) => setImmediate(resolve));
+        }
+
+        await vi.advanceTimersByTimeAsync(103_999);
+        expect(fetchMock).toHaveBeenCalledTimes(5);
+        await vi.advanceTimersByTimeAsync(1);
+        await failed;
+        expect(fetchMock).toHaveBeenCalledTimes(6);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
     it('gives up after the last retry with the last error', async () => {
       const fetchMock = vi.fn().mockRejectedValue(new Error('Response body length mismatch'));
       vi.stubGlobal('fetch', fetchMock);

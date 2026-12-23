@@ -82,8 +82,11 @@ cache lives in a `<patch>/` subdirectory of `cacheDir`.
 without data, waiting for the CDN to answer or between two chunks of the body,
 before it is given up. It is not a limit on the whole download, so a slow line
 still fetches the bundle index (over 100 MB). A download that times out, drops
-its connection or gets a 5xx or 429 is tried three times in all; the error then
-names the file (`CDN timeout _.index.bin: no data for 30000 ms`).
+its connection or gets a 5xx, 429 or 403 is tried six times in all, with waits
+of 1, 3, 10, 30 and 60 seconds between the attempts: right after a patch the CDN
+refuses some files for a while. The error then names the file
+(`CDN timeout _.index.bin: no data for 30000 ms`). Any other status, such as the
+404 of a patch no longer served, fails at once.
 
 On top of `GgpkSource`, the CDN source adds image fetching for art-heavy
 extraction:

@@ -4,6 +4,15 @@ All notable changes to `@poe2-toolkit/ggpk` are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- The CDN source retries a failed download for longer: six attempts over about
+  1 min 45 s, up from three over 4 s. A 403 is now retried too. Right after a
+  patch the CDN refuses some files for a while, and one refusal failed the whole
+  extraction.
+
 ## [5.1.0] - 2026-12-23
 
 ### Changed
