@@ -12,6 +12,10 @@ follow [Semantic Versioning](https://semver.org/).
   variant pick grants, by its gem's key in gem-extractor's data. `shownNode` gives
   the one of the override or the pick a build shows. Needs tree-extractor's data of
   the same release; absent without it.
+- `ascendancySkills`: the nodes of every ascendancy that grant a skill, a few KB of
+  JSON (`AscendancySkill`), which tree-extractor writes as `ascendancy-skills.json`.
+- `buildAscendancySkills`: the skills a build's ascendancy grants, from that list
+  alone, without the tree.
 
 ## [5.0.0] - 2026-12-23
 

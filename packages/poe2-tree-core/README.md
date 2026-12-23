@@ -468,6 +468,44 @@ GGG internal id, what an ascendancy replaces, and the portrait names.
 tree-extractor writes the same list as `classes.json`, a few KB, so a picker, a
 label or a server in another language reads it without the tree.
 
+## Skills the ascendancies grant
+
+`ascendancySkills(data)` lists the nodes of every ascendancy that grant a skill:
+
+```ts
+type AscendancySkill = {
+  node: number;         // as a build's `allocated` has it
+  ascendancy: string;   // the build key: "Blood Mage"
+  free?: true;          // costs no point: the ascendancy has it from the start
+} & (
+  | { gem: string }     // a gem-extractor key: "SkillGemExsanguinate"
+  | { options: { id: number; gem: string | null }[] } // a variant node's picks, in game order
+);
+```
+
+An ascendancy that replaces another (Abyssal Lich) has the nodes it plays on with
+what its overrides grant, under the base node's id. tree-extractor writes the list as
+`ascendancy-skills.json`, a few KB, so an app reads it without the tree.
+
+`buildAscendancySkills(skills, build)` gives the gems a build has of them, each once:
+a free node's as soon as the ascendancy is chosen, another's once it is allocated, a
+variant node's by its pick, else its first option, as in Path of Building.
+
+```ts
+import { readFileSync } from 'node:fs';
+import { buildAscendancySkills } from '@poe2-toolkit/tree-core';
+
+const skills = JSON.parse(readFileSync('./public/tree/ascendancy-skills.json', 'utf8'));
+
+console.log(buildAscendancySkills(skills, { ascendId: 'Blood Mage', allocated: [] }));
+// [ 'SkillGemAscendancyLifeRemnants' ]
+console.log(buildAscendancySkills(skills, { ascendId: 'Blood Mage', allocated: [26282] }));
+// [ 'SkillGemAscendancyLifeRemnants', 'SkillGemExsanguinate' ]
+```
+
+These are all the skills the nodes grant, a triggered one and a minion's command among
+them: which of them the game lists in its skills window is not said here.
+
 ## Hub art
 
 Which images the tree's hub shows for a build comes from
@@ -514,6 +552,8 @@ and results.
 | `searchNodes` | Nodes whose shown name or stat text passes a predicate, under the tree's rules for what is on screen. |
 | `equipmentOptions` | What the allocated passives let the character equip: the third weapon set, the third ring, an off hand beside a two-handed weapon (`EQUIPMENT_RULES`). |
 | `classCatalog` | The playable classes with their ascendancies (display id, name, internal id, what an ascendancy replaces) and portrait names: what a picker, a label or a gallery needs. tree-extractor writes the same as `classes.json`. `isPlayableClass` is the rule that drops PoE1 placeholder classes. |
+| `ascendancySkills` | The nodes of every ascendancy that grant a skill, as a small list. tree-extractor writes the same as `ascendancy-skills.json`. |
+| `buildAscendancySkills` | The gems of the skills a build's ascendancy grants, from that list alone. |
 | `hubArt` | Names of the hub images a build shows in the extractor's `centre/`: its ascendancy's portrait (else its class's) and both rings. `classPortraitArt`, `ascendancyPortraitArt` and `HUB_RING_ART` are the naming rule the extractor writes by. |
 
 **Interactive editing**

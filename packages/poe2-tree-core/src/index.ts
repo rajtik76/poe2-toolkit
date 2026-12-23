@@ -27,6 +27,8 @@ export { HUB_RING_ART, ascendancyPortraitArt, classPortraitArt, hubArt } from '.
 export type { HubArt } from './hubArt.js';
 export { classCatalog, isPlayableClass } from './classCatalog.js';
 export type { CatalogAscendancy, CatalogClass } from './classCatalog.js';
+export { ascendancySkills, buildAscendancySkills } from './ascendancySkills.js';
+export type { AscendancySkill, AscendancySkillOption } from './ascendancySkills.js';
 export { chosenAttributeOption, classOverrideNode, overrideTargetIds, shownNode } from './passives/shownNode.js';
 export { passiveNode, passiveNodes } from './passives/passiveNode.js';
 export { searchNodes } from './passives/search.js';
