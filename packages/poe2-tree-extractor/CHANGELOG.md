@@ -11,6 +11,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 - `ExportNode.grantedSkill`: the skill a node grants, by its gem's key in
   gem-extractor's data (`SkillGemExsanguinate`), on a node, a class or ascendancy
   override and a variant pick (`variantEffects`, `skillOverrides`).
+- `ascendancy-skills.json` next to `data.json`, and `ascendancySkills` on
+  `TreeBundle`: the ascendancies' nodes that grant a skill (tree-core's
+  `ascendancySkills`), a few KB, for apps that should not load the tree.
 
 ## [5.0.0] - 2026-12-23
 

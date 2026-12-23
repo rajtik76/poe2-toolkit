@@ -57,7 +57,7 @@ columns this extractor reads per table, so nothing else is decoded, and
 [Decoding the tables](../poe2-ggpk#decoding-the-tables).
 
 `extractTree(source)` resolves to a `TreeBundle` - the tree `data`, the sprite
-`graphics`, the decoded `centre` art and the class catalog:
+`graphics`, the decoded `centre` art, the class catalog and the ascendancies' skills:
 
 ```ts
 interface TreeBundle {
@@ -65,6 +65,7 @@ interface TreeBundle {
   graphics: GraphicsResult;       // three packed sprite atlases + a pack/skip report
   centre: Record<string, Buffer>; // centre art PNGs keyed by output name
   classes: CatalogClass[];        // playable classes + their ascendancies (tree-core's classCatalog)
+  ascendancySkills: AscendancySkill[]; // the ascendancies' nodes that grant a skill (tree-core's ascendancySkills)
 }
 ```
 
@@ -210,7 +211,8 @@ It writes `data.json`, the three atlases as
 `assets/<name>.png` + `<name>.json`, the centre art as `centre/<name>.png`, and
 `classes.json`: the playable classes with their ascendancies and portrait names,
 a few KB, for class pickers, labels and galleries that should not load the tree
-(and for servers in other languages).
+(and for servers in other languages), and `ascendancy-skills.json`: the ascendancies'
+nodes that grant a skill, by its gem, which tree-core's `buildAscendancySkills` reads.
 Output is PNG + JSON; converting the PNGs to WebP for the web is a separate
 publish step left to you.
 

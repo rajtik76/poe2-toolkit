@@ -4,6 +4,9 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createCdnSource } from '@poe2-toolkit/ggpk';
+import { ascendancySkills, buildAscendancySkills } from '@poe2-toolkit/tree-core';
+import { normalizeGggTree } from '@poe2-toolkit/tree-core/ggg';
+import type { GggTreeJson } from '@poe2-toolkit/tree-core/ggg';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { buildTree  } from '../../src/buildTree';
@@ -102,6 +105,14 @@ describe.skipIf(!inputsAvailable() || !goldenDataAvailable())('buildTree reprodu
     expect(picks.every((pick) => tree.skillOverrides[pick.effect]?.['grantedSkill'] === pick.grantedSkill)).toBe(true);
     // Every node whose line names a skill has its gem.
     expect(Object.values(tree.nodes).filter((node) => node.stats?.some((line) => line.startsWith('Grants Skill: ')) && node.grantedSkill === undefined)).toEqual([]);
+  });
+
+  it("gives tree-core the skills of each ascendancy, an override's among them", () => {
+    const skills = ascendancySkills(normalizeGggTree(tree as unknown as GggTreeJson, tree.tree));
+
+    expect(skills.filter((skill) => skill.free)).toEqual([{ node: 8415, ascendancy: 'Blood Mage', free: true, gem: 'SkillGemAscendancyLifeRemnants' }]);
+    expect(buildAscendancySkills(skills, { ascendId: 'Blood Mage', allocated: [26282] })).toEqual(['SkillGemAscendancyLifeRemnants', 'SkillGemExsanguinate']);
+    expect(skills.filter((skill) => skill.ascendancy === 'Abyssal Lich')).toMatchObject([{ gem: 'SkillGemTriggeredAbyssalApparition' }]);
   });
 
   it('adds one to a value the description marks add_one, as poe2db shows it', () => {

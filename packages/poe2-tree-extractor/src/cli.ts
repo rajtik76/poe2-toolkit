@@ -19,7 +19,7 @@ async function main(): Promise<void> {
   const { patch, tablesDir, cacheDir, outDir } = await resolveExtractorArgs(process.argv.slice(2), USAGE);
 
   const source = await createCdnSource({ patch, cacheDir, tablesDir });
-  const { data, graphics, centre, classes } = await extractTree(source);
+  const { data, graphics, centre, classes, ascendancySkills } = await extractTree(source);
 
   const assetsDir = join(outDir, 'assets');
   const centreDir = join(outDir, 'centre');
@@ -28,6 +28,7 @@ async function main(): Promise<void> {
 
   writeFileSync(join(outDir, 'data.json'), JSON.stringify(data));
   writeFileSync(join(outDir, 'classes.json'), JSON.stringify(classes));
+  writeFileSync(join(outDir, 'ascendancy-skills.json'), JSON.stringify(ascendancySkills));
 
   for (const [name, atlas] of Object.entries(graphics.atlases)) {
     writeFileSync(join(assetsDir, `${name}.png`), atlas.png);
