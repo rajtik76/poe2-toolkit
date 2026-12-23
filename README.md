@@ -47,6 +47,8 @@ This toolkit fills that gap as **libraries, not an app**:
   do. The same holds for the paper doll and the skills window
   (`paperdoll-scene`, `skillpanel-scene`), and for tooltips: `tooltip-core` is
   the data, `tooltip-react` one way to draw it.
+- **One version.** All packages share one version number and are released
+  together: install the same version of each and they fit.
 - **Typed and tested.** Real TypeScript types, published to npm under semver.
   CI holds every package at 100 % test coverage, and a weekly run checks `main`
   against the last npm release on the live patch, output for output

@@ -36,6 +36,7 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run check:readme
+      - run: npm run check:versions
       # Coverage thresholds live in each package's vitest.config.ts; a package
       # dropping below its floor fails this step.
       - id: coverage
