@@ -68,6 +68,7 @@ ids. The extractor keys its output by the last segment of
 | `SupportGemSocketedVisualIdentity` | table, 100 rows | the art a lineage support shows in a socket |
 | `Metadata/Items/Gems/*.it` | files | the gems' item templates: how many supports a skill takes |
 | `KalguuranSupportGemLimitPerLevel` | table, 6 rows | how many Kalguuran supports a character may socket, by level |
+| `GrantedSkillSocketNumbers` | table, 4 rows | how many support sockets a granted skill has, by the skill's level |
 | `FlavourText` | table | a support's flavour text, by `SupportGems.FlavourText` |
 | `SupportGemFamily` | table, 451 rows | support families: id and the name the game shows |
 | `ActiveSkillWeaponRequirement` | table, 64 rows | the weapons a skill needs: classes, and the game's text for some |
@@ -441,6 +442,23 @@ The limits are in the game's texts, but for one table:
 No column says a support is Kalguuran. The seven are the ones crafted from
 Remnants (`Expedition2Recipes`), and the unnamed `SupportGems` column 1 is 0 on
 just those among the live supports.
+
+### Support sockets of a granted skill
+
+A Jeweller's Orb sets a skill gem to 3, 4 or 5 sockets. It does nothing to a skill an
+item or an ascendancy grants: "Item and Ascendancy Skill socket number only increases
+with item or player level" (`ClientStrings.ItemErrorJewellersOrbInGrantedSkills`). The
+numbers are `GrantedSkillSocketNumbers` (`Level`, `Sockets`): 2 from level 1, 3 from 10,
+4 from 15, 5 from 20.
+
+No column says whose `Level` it is. It is read as the skill's: in the game Exsanguinate
+and Life Remnants of a level 33 character are level 9 and have 2 sockets, where the
+character's level would give 5.
+
+No table says which level an ascendancy's skill has either. Path of Building takes the
+highest one whose required level (`ItemExperiencePerLevel`) the character has, and the
+same level 33 character agrees: 9 needs level 31, 10 needs 36. An item's skill has the
+level its "Grants Skill" line says.
 
 ## Skill types and support rules
 

@@ -289,6 +289,10 @@ describe.skipIf(!available())('gems 1:1 against the deployed golden', () => {
     expect(built.kalguuranSupportLimits.map(({ level, count }) => [level, count])).toEqual([[1, 1], [17, 2], [33, 3], [45, 4], [65, 5], [80, 6]]);
   });
 
+  it("gives a granted skill's sockets by its level", () => {
+    expect(built.grantedSkillSockets.map(({ level, count }) => [level, count])).toEqual([[1, 2], [10, 3], [15, 4], [20, 5]]);
+  });
+
   it('marks lineage gems, all of them supports', () => {
     const lineage = Object.values(built.gems).filter((gem) => gem.lineage);
 

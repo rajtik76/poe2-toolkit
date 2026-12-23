@@ -154,6 +154,7 @@ const TABLES: Record<string, TableRow[]> = {
     { BackingIcon: 'Art/2DArt/UIImages/InGame/SkillPanel/Lineage/HalfBacking', ItemIcon: '' },
   ],
   // Out of order, and a row with nothing in it.
+  GrantedSkillSocketNumbers: [{ Level: 10, Sockets: 3 }, { Level: 1, Sockets: 2 }, {}],
   KalguuranSupportGemLimitPerLevel: [{ Level: 17, SupportCount: 2 }, { Level: 1, SupportCount: 1 }, {}],
   // A family with no name of its own takes its id; one with no id is no family.
   SupportGemFamily: [{ Id: 'FireDamage', Text: 'Fire Damage' }, { Id: 'Spells', Text: '' }, { Text: 'Nameless' }],
@@ -411,6 +412,7 @@ describe('buildGems', () => {
 
   it('gives the limits of Kalguuran supports by character level, lowest first', async () => {
     expect((await buildGems(fakeSource())).kalguuranSupportLimits).toEqual([{ level: 0, count: 0 }, { level: 1, count: 1 }, { level: 17, count: 2 }]);
+    expect((await buildGems(fakeSource())).grantedSkillSockets).toEqual([{ level: 0, count: 0 }, { level: 1, count: 2 }, { level: 10, count: 3 }]);
   });
 
   it('marks a lineage support, and no other gem', async () => {

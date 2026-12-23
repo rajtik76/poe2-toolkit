@@ -22,7 +22,7 @@ function isDdsPath(reference: string): boolean {
  * What {@link buildGemIcons} reads: gem data, where `tooltipArt` and a gem's `socketArt` may be missing, as in data put
  * together from the files of an older version; {@link GEM_TOOLTIP_ART} stands in for the first then.
  */
-export type GemIconInput = Omit<GemData, 'tooltipArt' | 'gems' | 'kalguuranSupportLimits'> & {
+export type GemIconInput = Omit<GemData, 'tooltipArt' | 'gems' | 'kalguuranSupportLimits' | 'grantedSkillSockets'> & {
   tooltipArt?: GemTooltipArt;
   gems: Record<string, Omit<Gem, 'socketArt'> & Partial<Pick<Gem, 'socketArt'>>>;
 };

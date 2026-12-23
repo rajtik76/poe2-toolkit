@@ -228,7 +228,8 @@ The rules the shape alone doesn't tell you:
   alone there.
 - **`maxSupportSockets` is the most supports a skill takes**, 5 for a skill and
   a meta gem, 0 for a support: the item template's `Sockets { socket_info }`
-  (ggpk's `templateMaxSockets`).
+  (ggpk's `templateMaxSockets`). A skill an item or an ascendancy grants has
+  fewer till its level is 20: `data.grantedSkillSockets`.
 - **`description` is `null` when the source text is empty**, otherwise the
   skill / support text with bbcode stripped and trimmed (the game ends some
   texts in a space; Path of Building keeps it).
@@ -345,6 +346,12 @@ socketed, `{ level, count }` from each character level on (1 from level 1, 6 fro
 level 80; `KalguuranSupportGemLimitPerLevel`). They are the supports whose
 `origins` have `remnant`, and they take none of the support gem capacity.
 [`@poe2-toolkit/gem-core`](../poe2-gem-core) counts them.
+
+`data.grantedSkillSockets` is how many support sockets a skill an item or an
+ascendancy grants has, `{ level, count }` from each level of the skill on (2 from
+level 1, 3 from 10, 4 from 15, 5 from 20; `GrantedSkillSocketNumbers`). A
+Jeweller's Orb adds none to such a skill, so `maxSupportSockets` is only the most it
+reaches. [`@poe2-toolkit/gem-core`](../poe2-gem-core)'s `grantedSocketCount` reads it.
 
 `data.tooltipArt` is the art the game draws every gem tooltip with, as
 UIImages sprite names: the title bar (`title`, `titleLineage`), the background
@@ -544,7 +551,8 @@ poe2-gem-extract \
 
 All four flags are required. It writes `gems.json`, `gem_requirements.json`,
 `gem_scaling.json`, `gem_tooltip_art.json` (`data.tooltipArt`),
-`kalguuran_support_limits.json` (`data.kalguuranSupportLimits`), and the icon
+`kalguuran_support_limits.json` (`data.kalguuranSupportLimits`),
+`granted_skill_sockets.json` (`data.grantedSkillSockets`), and the icon
 PNG tree under `icons/`. Output is PNG + JSON;
 converting to WebP for the web is a separate publish step left to you.
 
@@ -600,7 +608,7 @@ they join is mapped in
 
 `GrantedEffectStatSets`, `GrantedEffectStatSetsPerLevel`,
 `GrantedEffectQualityStats`, `GrantedEffectLabels`, `ItemExperiencePerLevel`,
-`ItemVisualIdentity`, `CostTypes`, `Stats`, `SupportGemFamily`, `SupportGemSocketedVisualIdentity`, `KalguuranSupportGemLimitPerLevel`,
+`ItemVisualIdentity`, `CostTypes`, `Stats`, `SupportGemFamily`, `SupportGemSocketedVisualIdentity`, `KalguuranSupportGemLimitPerLevel`, `GrantedSkillSocketNumbers`,
 `ActiveSkillWeaponRequirement`, `WieldableClasses`, `ItemClasses`,
 `ItemClassCategories`, `ClientStrings`, `FlavourText`, `ActiveSkillType`, `PassiveSkills`,
 `ModGrantedSkills`, `ItemInherentSkills`, `CharacterSkillDisplayMods`, `CharacterMeleeSkills` and `Expedition2Recipes` are required - a source whose
@@ -632,7 +640,8 @@ without one of these throws: a missing column would read as no route), and for `
 `SupportGems.VisualIdentity` and `SupportGemSocketedVisualIdentity.BackingIcon`/`ItemIcon`, and for
 `maxSupportSockets` `BaseItemTypes.InheritsFrom` with the item templates it names
 (`Metadata/Items/Gems/*.it`), and
-`KalguuranSupportGemLimitPerLevel.Level`/`SupportCount`. The
+`KalguuranSupportGemLimitPerLevel.Level`/`SupportCount` and
+`GrantedSkillSocketNumbers.Level`/`Sockets`. The
 description files are read from the source as the scopes name them.
 `GGPK_COLUMNS` lists these tables with the columns the extractor reads: give
 it to `@poe2-toolkit/ggpk`'s `exportTables`.

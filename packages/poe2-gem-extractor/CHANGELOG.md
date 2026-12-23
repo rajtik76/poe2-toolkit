@@ -4,6 +4,14 @@ All notable changes to `@poe2-toolkit/gem-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `GemData.grantedSkillSockets`: how many support sockets a skill an item or an
+  ascendancy grants has, by the skill's level. The CLI writes it as
+  `granted_skill_sockets.json`. Reads the new table `GrantedSkillSocketNumbers`.
+
 ## [5.0.0] - 2026-12-23
 
 ### Changed

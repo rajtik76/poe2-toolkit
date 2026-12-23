@@ -78,6 +78,8 @@ export interface CharacterMeleeSkillRow { MainHand?: number | null; OffHand?: nu
 export interface Expedition2RecipeRow { Reward?: number | null }
 /** How many Kalguuran supports a character may socket from a level on. */
 export interface KalguuranSupportGemLimitPerLevelRow { Level?: number; SupportCount?: number }
+/** How many support sockets a skill an item or an ascendancy grants has from a skill level on. */
+export interface GrantedSkillSocketNumbersRow { Level?: number; Sockets?: number }
 export interface FlavourTextRow { Text?: string }
 export interface SupportGemFamilyRow { Id?: string; Text?: string }
 
