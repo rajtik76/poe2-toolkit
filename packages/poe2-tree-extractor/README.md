@@ -123,6 +123,11 @@ coordinates and stat text vary per extract. The rules the types don't spell out:
   when it has some. A rule reads them, not the words: tree-core's
   `equipmentOptions` finds the keystones that let an off hand beside a
   two-handed weapon, the third weapon set and the third ring by them.
+- **`grantedSkill` is the skill the node grants**, by its gem's key in
+  gem-extractor's data (`"SkillGemExsanguinate"` on Blood Barbs), on a node, an
+  override's node and a variant pick (`variantEffects`, `skillOverrides`), only when
+  it grants one. A passive grants at most one. Read it, not the "Grants Skill" line:
+  that has the name alone, which several gems share.
 - **Names and stat lines come twice when they carry keyword links.** `name` and
   `stats` are the text the player reads (`"Jewel Socket"`); `nameMarkup` and
   `statsMarkup` keep the game's links (`"[Jewel] Socket"`,

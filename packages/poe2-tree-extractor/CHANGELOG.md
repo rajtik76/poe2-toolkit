@@ -4,6 +4,14 @@ All notable changes to `@poe2-toolkit/tree-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `ExportNode.grantedSkill`: the skill a node grants, by its gem's key in
+  gem-extractor's data (`SkillGemExsanguinate`), on a node, a class or ascendancy
+  override and a variant pick (`variantEffects`, `skillOverrides`).
+
 ## [5.0.0] - 2026-12-23
 
 ### Changed

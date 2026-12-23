@@ -3,7 +3,7 @@
 import type { GgpkSource, TableRow } from '@poe2-toolkit/ggpk';
 import { describe, expect, it } from 'vitest';
 
-import { arcCentre, buildTree, grantedStats, orbitPosition } from '../../src/buildTree';
+import { arcCentre, buildTree, grantedSkillOf, grantedStats, orbitPosition } from '../../src/buildTree';
 import type { Psg } from '../../src/psg';
 
 import { PsgWriter } from './psgWriter';
@@ -315,6 +315,19 @@ describe('orbitPosition', () => {
 describe('arcCentre', () => {
   it('has no centre for a ring without a radius', () => {
     expect(arcCentre({ x: 0, y: 0 }, { x: 1, y: 0 }, 0, 1)).toBeNull();
+  });
+});
+
+describe('grantedSkillOf', () => {
+  it("gives the gem's key, and nothing for a passive without a skill or a gem the tables lack", () => {
+    const items = [{ Id: 'Metadata/Items/Gems/SkillGemExsanguinate' }];
+
+    expect(grantedSkillOf({ GrantedSkill: 0 }, [{ BaseItemType: 0 }], items)).toEqual({ grantedSkill: 'SkillGemExsanguinate' });
+    expect([grantedSkillOf({}, [], items), grantedSkillOf({ GrantedSkill: 3 }, [], items), grantedSkillOf({ GrantedSkill: 0 }, [{}], items)]).toEqual([{}, {}, {}]);
+  });
+
+  it('refuses items decoded without their id', () => {
+    expect(() => grantedSkillOf({ GrantedSkill: 0 }, [{ BaseItemType: 0 }], [{ Name: 'Exsanguinate' }])).toThrow('BaseItemTypes was decoded without Id');
   });
 });
 

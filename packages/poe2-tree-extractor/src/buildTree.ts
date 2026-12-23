@@ -127,7 +127,26 @@ interface PassiveSkillRow {
 }
 
 interface SkillGemRow { BaseItemType?: number | null }
-interface BaseItemTypeRow { Name?: string }
+interface BaseItemTypeRow { Id?: string; Name?: string }
+
+/**
+ * The gem of the skill a passive grants, by the key gem-extractor files it under: the last segment of its item's id.
+ * @throws when `BaseItemTypes` was decoded without `Id`, which would read as a passive that grants nothing.
+ */
+export function grantedSkillOf(row: PassiveSkillRow, skillGems: SkillGemRow[], baseItemTypes: BaseItemTypeRow[]): { grantedSkill?: string } {
+  const gem = row.GrantedSkill != null ? skillGems[row.GrantedSkill] : undefined;
+  const item = gem?.BaseItemType != null ? baseItemTypes[gem.BaseItemType] : undefined;
+
+  if (item === undefined) {
+    return {};
+  }
+
+  if (item.Id === undefined) {
+    throw new Error("BaseItemTypes was decoded without Id: decode the columns tree-extractor's GGPK_COLUMNS lists");
+  }
+
+  return { grantedSkill: item.Id.slice(item.Id.lastIndexOf('/') + 1) };
+}
 
 /** Lines for effects outside `Stats` (granted skill, granted passive points), matching PoB's export. */
 export function grantedStats(row: PassiveSkillRow, skillGems: SkillGemRow[], baseItemTypes: BaseItemTypeRow[]): string[] {
@@ -200,6 +219,11 @@ export interface ExportNode {
    * node has some: what a rule reads instead of the words.
    */
   statIds?: string[];
+  /**
+   * The skill the node grants, by its gem's key in gem-extractor's data (`"SkillGemExsanguinate"`), only when it grants
+   * one. A variant node's picks and an override's node each have their own.
+   */
+  grantedSkill?: string;
   group?: number;
   orbit?: number;
   orbitIndex?: number;
@@ -223,7 +247,7 @@ export interface ExportNode {
   /** 1.0: one node whose effect is picked among {@link ExportNode.variantEffects}, as in GGG's export. */
   isMultipleChoiceVariant?: true;
   /** The picks, in game order; each `effect` is a `skillOverrides` key carrying its name, icon and stats. */
-  variantEffects?: { effect: number; stats: string[]; statsMarkup?: string[]; statIds?: string[] }[];
+  variantEffects?: { effect: number; stats: string[]; statsMarkup?: string[]; statIds?: string[]; grantedSkill?: string }[];
   isFreeAllocate?: true;
   /** The game draws no line to the node, as in GGG's export. */
   hideConnection?: true;
@@ -591,6 +615,7 @@ export async function buildTree(source: GgpkSource): Promise<TreeExport> {
       icon: row.Icon_DDSFile ?? '',
       ...markedStats(allStats(row)),
       ...statIdsOf(row),
+      ...grantedSkillOf(row, SkillGems, BaseItemTypes),
       group: pnode.group,
       orbit: pnode.orbit,
       orbitIndex: pnode.orbitIndex,
@@ -612,7 +637,7 @@ export async function buildTree(source: GgpkSource): Promise<TreeExport> {
       ...(variants.length
         ? {
           isMultipleChoiceVariant: true,
-          variantEffects: variants.map((variant) => ({ effect: variant.PassiveSkillGraphId!, ...markedStats(allStats(variant)), ...statIdsOf(variant) })),
+          variantEffects: variants.map((variant) => ({ effect: variant.PassiveSkillGraphId!, ...markedStats(allStats(variant)), ...statIdsOf(variant), ...grantedSkillOf(variant, SkillGems, BaseItemTypes) })),
         }
         : {}),
       ...(row.IsFree ? { isFreeAllocate: true } : {}),
@@ -767,6 +792,7 @@ export async function buildTree(source: GgpkSource): Promise<TreeExport> {
         icon: row.Icon_DDSFile ?? '',
         ...markedStats(renderStats(row)),
         ...statIdsOf(row),
+        ...grantedSkillOf(row, SkillGems, BaseItemTypes),
         ...(recipe ? { recipe } : {}),
       };
     }
@@ -809,6 +835,7 @@ export async function buildTree(source: GgpkSource): Promise<TreeExport> {
         ...(ascendancy ? { ascendancyId: ascendancy.Id } : {}),
         ...markedStats(allStats(variant)),
         ...statIdsOf(variant),
+        ...grantedSkillOf(variant, SkillGems, BaseItemTypes),
         ...flavourOf(variant),
       };
     }

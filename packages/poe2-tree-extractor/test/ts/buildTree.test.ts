@@ -28,12 +28,14 @@ function older(tree: TreeExport): TreeExport {
 
       delete rest.hideConnection;
       delete rest.statIds;
+      delete rest.grantedSkill;
 
       if (rest.variantEffects) {
         rest.variantEffects = rest.variantEffects.map((effect) => {
           const plain = { ...effect };
 
           delete plain.statIds;
+          delete plain.grantedSkill;
 
           return plain;
         });
@@ -47,6 +49,7 @@ function older(tree: TreeExport): TreeExport {
       const rest = { ...override };
 
       delete rest['statIds'];
+      delete rest['grantedSkill'];
 
       return [id, rest];
     }),
@@ -85,6 +88,20 @@ describe.skipIf(!inputsAvailable() || !goldenDataAvailable())('buildTree reprodu
     expect(tree.nodes['50042']?.statIds).toEqual(['enable_third_weapon_set', 'global_weapon_attribute_requirements_+%']);
     // A node of no stats has none.
     expect(Object.values(tree.nodes).some((node) => node.statIds?.length === 0)).toBe(false);
+  });
+
+  it("gives the skill a node, a variant pick and an override's node grants, by its gem", () => {
+    expect(tree.nodes['26282']).toMatchObject({ name: 'Blood Barbs', grantedSkill: 'SkillGemExsanguinate' });
+    expect(tree.nodes['8415']).toMatchObject({ name: 'Sanguimancy', isFreeAllocate: true, grantedSkill: 'SkillGemAscendancyLifeRemnants' });
+    // Abyssal Lich's, shown in place of a Lich node.
+    expect(tree.nodes['11705']?.grantedSkill).toBe('SkillGemTriggeredAbyssalApparition');
+
+    const picks = Object.values(tree.nodes).flatMap((node) => node.variantEffects ?? []).filter((pick) => pick.grantedSkill !== undefined);
+
+    expect(picks.length).toBeGreaterThan(0);
+    expect(picks.every((pick) => tree.skillOverrides[pick.effect]?.['grantedSkill'] === pick.grantedSkill)).toBe(true);
+    // Every node whose line names a skill has its gem.
+    expect(Object.values(tree.nodes).filter((node) => node.stats?.some((line) => line.startsWith('Grants Skill: ')) && node.grantedSkill === undefined)).toEqual([]);
   });
 
   it('adds one to a value the description marks add_one, as poe2db shows it', () => {

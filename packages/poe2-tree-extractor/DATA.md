@@ -65,7 +65,7 @@ Path of Building use. Foreign keys between tables are row indexes, not ids.
 | `PassiveSkillVariants`, `PassiveSkillVariantTypes` | tables, 416 and 140 rows | 1.0 variant nodes and their picks |
 | `PassiveSkillMasteryGroups`, `PassiveSkillTreeMasteryArt` | tables | mastery background patterns |
 | `PassiveJewelSlots` | table, 68 rows | which nodes are jewel sockets |
-| `SkillGems`, `BaseItemTypes` | tables | names of granted skills and items |
+| `SkillGems`, `BaseItemTypes` | tables | names and ids of granted skills and items |
 | `BlightCraftingResults`, `BlightCraftingRecipes`, `BlightCraftingItems` | tables | anointment recipes |
 | `QuestStaticRewards`, `QuestFlags`, `ExperienceLevels` | tables | the passive-point budget |
 | `PassiveSkillTreeUIArt`, `PassiveSkillTreeNodeFrameArt` | tables | node frame sprites |
@@ -158,7 +158,7 @@ The columns the tree needs, and what they mean:
 | `IsAnointmentOnly` | on a socket: a Sinister socket, granted by anointing rather than allocated |
 | `IsFree` | costs no passive point |
 | `HideConnection` | the game draws no line to the node (the Smith of Kitava notables, the Duelist's weapon masteries): GGG's export `hideConnection`; named upstream since dat-schema#273 |
-| `GrantedSkill` | a `SkillGems` row; the name comes from its `BaseItemType` |
+| `GrantedSkill` | a `SkillGems` row; the name and the gem's key come from its `BaseItemType` |
 | `GrantedItem` | a `BaseItemTypes` row; named upstream since dat-schema#273 (column 72) |
 | `SkillPointsGranted`, `WeaponPointsGranted` | passive points granted, or turned into weapon-set points |
 | `FlavourText` | flavour text, with CRLF line breaks |
@@ -256,7 +256,7 @@ wording below is what GGG's export and Path of Building show:
 
 | Column | Line |
 |---|---|
-| `GrantedSkill` → `SkillGems.BaseItemType` → `BaseItemTypes.Name` | `Grants Skill: <name>` |
+| `GrantedSkill` → `SkillGems.BaseItemType` → `BaseItemTypes.Name` | `Grants Skill: <name>`; the last segment of `BaseItemTypes.Id` is the node's `grantedSkill` |
 | `GrantedItem` → `BaseItemTypes.Name` | `Grants Item: <name>` (only "Maligaro's Perfection" in 1.0) |
 | `SkillPointsGranted` | `Grants N Passive Skill Point(s)` |
 | `WeaponPointsGranted` | `N Passive Skill Points become Weapon Set Skill Points` |
