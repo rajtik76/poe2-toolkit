@@ -64,6 +64,8 @@ export interface TreeNode {
   statsMarkup?: string[];
   /** The stats behind the lines by id (`"keystone_giants_blood"`), present only when tree-extractor gives them. */
   statIds?: string[];
+  /** The skill the node grants, by its gem's key in gem-extractor's data (`"SkillGemExsanguinate"`), present only when tree-extractor gives it. */
+  grantedSkill?: string;
 
   // Kind flags; absence = plain small node.
   isNotable?: boolean;
@@ -122,6 +124,8 @@ export interface NodeOption {
   statsMarkup?: string[];
   /** As {@link TreeNode.statIds}. */
   statIds?: string[];
+  /** As {@link TreeNode.grantedSkill}, for this pick. */
+  grantedSkill?: string;
   /** A variant pick's own flavour text, when it has one. */
   flavourText?: string;
   icon: string;

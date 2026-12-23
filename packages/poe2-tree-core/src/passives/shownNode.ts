@@ -27,7 +27,7 @@ export function chosenAttributeOption(node: TreeNode, allocation: BuildAllocatio
 }
 
 /**
- * `node` showing `source`'s name and stat lines: their marked-up forms, its flavour text and its anointment recipe go
+ * `node` showing `source`'s name and stat lines: their marked-up forms, the skill it grants, its flavour text and its anointment recipe go
  * with them, or none when it has none.
  */
 function withText(node: TreeNode, source: TreeNode | NodeOption): TreeNode {
@@ -63,6 +63,12 @@ function withText(node: TreeNode, source: TreeNode | NodeOption): TreeNode {
     shown.statIds = source.statIds;
   } else {
     delete shown.statIds;
+  }
+
+  if (source.grantedSkill) {
+    shown.grantedSkill = source.grantedSkill;
+  } else {
+    delete shown.grantedSkill;
   }
 
   return shown;

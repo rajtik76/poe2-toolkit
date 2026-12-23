@@ -111,6 +111,9 @@ interface TreeNode {
   stats: string[];                 // as the player reads them: "20% increased Spell Damage"
   statsMarkup?: string[];          // the same lines with keyword links: "20% increased [Spell] Damage"
 
+  statIds?: string[];              // the stats behind the lines, by id (tree-extractor's data only)
+  grantedSkill?: string;           // the skill it grants, a gem-extractor key: "SkillGemExsanguinate" (tree-extractor's data only)
+
   // kind flags (optional; absence = plain small node)
   isNotable?: boolean;
   isKeystone?: boolean;
@@ -143,6 +146,11 @@ interface TreeNode {
 The source of all this is GGG's official skill-tree export. Two things matter for
 understanding the shape:
 
+- **`grantedSkill` is the skill a node grants.** It is the gem's key in
+  gem-extractor's data, and only tree-extractor gives it. On a variant node
+  each of its `options` has its own. `shownNode` puts the picked option's, or the
+  override's, on the node a build shows, so the skills a build's passives grant are
+  those of its allocated nodes as shown.
 - **Names and stats come twice when they carry keyword links.** GGG writes a
   name or a stat line with links to the game's keyword popups (`[Jewel] Socket`,
   `[Spell] Damage`, `[Hit|Hits]`, `<underline>{Into The Shadows}`). `name` and

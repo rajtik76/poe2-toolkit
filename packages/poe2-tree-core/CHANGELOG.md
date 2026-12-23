@@ -4,6 +4,15 @@ All notable changes to `@poe2-toolkit/tree-core` are documented here. Format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `TreeNode.grantedSkill` and `NodeOption.grantedSkill`: the skill a node or a
+  variant pick grants, by its gem's key in gem-extractor's data. `shownNode` gives
+  the one of the override or the pick a build shows. Needs tree-extractor's data of
+  the same release; absent without it.
+
 ## [5.0.0] - 2026-12-23
 
 ### Changed

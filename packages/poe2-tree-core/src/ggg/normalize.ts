@@ -61,6 +61,8 @@ interface GggNode {
   statsMarkup?: string[];
   /** tree-extractor: the stats behind the lines by id; GGG's export has none. */
   statIds?: string[];
+  /** tree-extractor: the gem of the skill the node grants; GGG's export has none. */
+  grantedSkill?: string;
   x?: number;
   y?: number;
   group?: number;
@@ -78,7 +80,7 @@ interface GggNode {
   isMultipleChoice?: boolean;
   isMultipleChoiceOption?: boolean;
   isMultipleChoiceVariant?: boolean;
-  variantEffects?: { effect: number | string; stats?: string[]; statsMarkup?: string[]; statIds?: string[] }[];
+  variantEffects?: { effect: number | string; stats?: string[]; statsMarkup?: string[]; statIds?: string[]; grantedSkill?: string }[];
   isFreeAllocate?: boolean;
   containJewelSocket?: boolean;
   /** GGG's export: the game draws no line to the node. */
@@ -102,6 +104,7 @@ interface GggSkillOverride {
   stats?: string[];
   statsMarkup?: string[];
   statIds?: string[];
+  grantedSkill?: string;
   flavourText?: string[] | string;
 }
 
@@ -267,6 +270,7 @@ function normalizeNode(
     icon: raw.icon ?? '',
     ...markedStats(raw.stats, raw.statsMarkup),
     ...(raw.statIds?.length ? { statIds: raw.statIds } : {}),
+    ...(raw.grantedSkill !== undefined ? { grantedSkill: raw.grantedSkill } : {}),
     ...(raw.isNotable ? { isNotable: true } : {}),
     ...(raw.isKeystone ? { isKeystone: true } : {}),
     ...(raw.isJewelSocket ? { isJewelSocket: true } : {}),
@@ -346,12 +350,14 @@ function variantOptions(node: GggNode, overrides: Record<string, GggSkillOverrid
   return (node.variantEffects ?? []).map((variant) => {
     const id = Number(variant.effect);
     const override = overrides?.[String(id)];
+    const grantedSkill = override?.grantedSkill ?? variant.grantedSkill;
 
     return {
       id,
       name: plainText(override?.nameMarkup ?? override?.name ?? ''),
       ...(override?.stats ? markedStats(override.stats, override.statsMarkup) : markedStats(variant.stats, variant.statsMarkup)),
       ...((override?.statIds ?? variant.statIds)?.length ? { statIds: (override?.statIds ?? variant.statIds)! } : {}),
+      ...(grantedSkill !== undefined ? { grantedSkill } : {}),
       ...(override?.flavourText !== undefined ? { flavourText: joinFlavour(override.flavourText) } : {}),
       icon: override?.icon ?? '',
     };
