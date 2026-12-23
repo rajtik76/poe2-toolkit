@@ -6,6 +6,7 @@ export const GGPK_TABLES = [
   'ActiveSkills',
   'ActiveSkillType',
   'ActiveSkillWeaponRequirement',
+  'Ascendancy',
   'BaseItemTypes',
   'CharacterMeleeSkills',
   'CharacterSkillDisplayMods',
@@ -154,6 +155,7 @@ export const GGPK_COLUMNS: readonly { name: string; columns: readonly string[] }
       'BaseMultiplier',
     ],
   },
+  { name: 'Ascendancy', columns: ['Id', 'Name', 'Disabled'] },
   { name: 'GrantedSkillSocketNumbers', columns: ['Level', 'Sockets'] },
   { name: 'ItemClassCategories', columns: ['Id', 'Text'] },
   { name: 'ItemClasses', columns: ['Id', 'Name', 'ItemClassCategory'] },
@@ -162,7 +164,7 @@ export const GGPK_COLUMNS: readonly { name: string; columns: readonly string[] }
   { name: 'ItemVisualIdentity', columns: ['Id', 'DDSFile'] },
   { name: 'KalguuranSupportGemLimitPerLevel', columns: ['Level', 'SupportCount'] },
   { name: 'ModGrantedSkills', columns: ['Mod', 'Skill'] },
-  { name: 'PassiveSkills', columns: ['Id', 'Name', 'Icon_DDSFile', 'Stats', 'FlavourText', 'GrantedSkill'] },
+  { name: 'PassiveSkills', columns: ['Id', 'Name', 'Icon_DDSFile', 'Stats', 'FlavourText', 'GrantedSkill', 'Ascendancy'] },
   {
     name: 'SkillGems',
     columns: [

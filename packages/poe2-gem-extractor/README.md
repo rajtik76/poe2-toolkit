@@ -295,6 +295,11 @@ The rules the shape alone doesn't tell you:
   no yardstick: it keeps retired gems so old builds load. A gem picker that
   offers what a player can get filters on `origins.length > 0`; the extractor
   drops nothing.
+- **`ascendancies` are the ascendancies whose passives grant the skill**,
+  `{ id: 'Witch2', name: 'Blood Mage' }` for Exsanguinate, the `id` as
+  tree-extractor's `ascendancyId`. `origins` only says a passive does: here an app
+  sees whether a character's own ascendancy gives a skill an item can give as well.
+  Empty for a gem no ascendancy grants; an unreleased ascendancy is left out.
 - **`weaponPairs` tell a weapon's default attacks apart.** The game has several
   gems of one name, one per weapon set: Claw Stab for a claw (`Claw` + `Any`,
   `Unarmed` + `Claw`) and for two (`Claw` + `Claw`), Sword Slash with a free
@@ -610,7 +615,7 @@ they join is mapped in
 `GrantedEffectQualityStats`, `GrantedEffectLabels`, `ItemExperiencePerLevel`,
 `ItemVisualIdentity`, `CostTypes`, `Stats`, `SupportGemFamily`, `SupportGemSocketedVisualIdentity`, `KalguuranSupportGemLimitPerLevel`, `GrantedSkillSocketNumbers`,
 `ActiveSkillWeaponRequirement`, `WieldableClasses`, `ItemClasses`,
-`ItemClassCategories`, `ClientStrings`, `FlavourText`, `ActiveSkillType`, `PassiveSkills`,
+`ItemClassCategories`, `Ascendancy`, `ClientStrings`, `FlavourText`, `ActiveSkillType`, `PassiveSkills`,
 `ModGrantedSkills`, `ItemInherentSkills`, `CharacterSkillDisplayMods`, `CharacterMeleeSkills` and `Expedition2Recipes` are required - a source whose
 `tablesDir` lacks one will throw reading the missing table file. Beyond the
 gem build's own columns this reads
@@ -635,7 +640,8 @@ gem build's own columns this reads
 `SkillGems.CraftingTypes`/`BaseSkillGem`, `PassiveSkills.GrantedSkill`,
 `ModGrantedSkills.Skill`, `ItemInherentSkills.SkillsGranted`, `CharacterSkillDisplayMods.SkillGem`,
 `CharacterMeleeSkills.MainHand`/`OffHand`/`SkillGems` and `Expedition2Recipes.Reward` (a table decoded
-without one of these throws: a missing column would read as no route), and for `itemArt`
+without one of these throws: a missing column would read as no route), for `ascendancies` `PassiveSkills.Ascendancy` and
+`Ascendancy.Id`/`Name`/`Disabled`, and for `itemArt`
 `BaseItemTypes.ItemVisualIdentity` and `ItemVisualIdentity.DDSFile`, for `socketArt`
 `SupportGems.VisualIdentity` and `SupportGemSocketedVisualIdentity.BackingIcon`/`ItemIcon`, and for
 `maxSupportSockets` `BaseItemTypes.InheritsFrom` with the item templates it names

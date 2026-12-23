@@ -86,7 +86,8 @@ ids. The extractor keys its output by the last segment of
 | `Data/StatDescriptions/skill_stat_descriptions.csd` | `.csd` text | the shared skill file the specific ones include |
 | `Data/StatDescriptions/gem_stat_descriptions.csd`, `meta_gem_stat_descriptions.csd` | `.csd` text | stat wording for supports and for meta gems |
 | `art/uiimages1.txt` | text | UI sprite name to DDS file and rectangle (hover art) |
-| `PassiveSkills` | table | `GrantedSkill`: a skill a passive grants, see [How a player gets a gem](#how-a-player-gets-a-gem) |
+| `PassiveSkills` | table | `GrantedSkill`: a skill a passive grants, see [How a player gets a gem](#how-a-player-gets-a-gem); `Ascendancy`: whose passive it is |
+| `Ascendancy` | table, 37 rows | the id and name of the ascendancy that grants a skill |
 | `ModGrantedSkills` | table, 162 rows | a mod and the skill it grants |
 | `ItemInherentSkills` | table, 58 rows | an item base and the skills it has of its own |
 | `CharacterSkillDisplayMods` | table, 7 rows | a base's implicit and the skill it grants |
@@ -539,6 +540,13 @@ patch 1.0.0.3.3:
 | `weapon` | `CharacterMeleeSkills` (44 rows): `MainHand`, `OffHand`, `SkillGems` | `SkillGems` |
 | `remnant` | `Expedition2Recipes.Reward` (324 recipes, 51 give a gem) | the reward's `BaseItemTypes` row = `SkillGems.BaseItemType` |
 | `fromGem` | `SkillGems.BaseSkillGem` | the row itself: "Spectre: {0}" points at Bind Spectre |
+
+`Gem.ascendancies` follows `PassiveSkills.Ascendancy` of the granting passive to
+`Ascendancy` (`Id`, `Name`). In 1.0.0.5.3 every passive that grants a skill is an
+ascendancy's, and no skill has two released ones. Rows with `Disabled` or a
+"[DNT-UNUSED] ..." name are ascendancies the game has not released. A variant
+(`BaseAscendancy`: Abyssal Lich of Lich) has the skills of its own passives only; the
+passives it shares with its base grant none in this patch.
 
 `CharacterMeleeSkills` holds a weapon pair per row: `MainHand` and `OffHand`
 are `WieldableClasses` rows, each pointing at an `ItemClasses` row, where `Any`

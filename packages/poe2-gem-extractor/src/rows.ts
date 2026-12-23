@@ -68,7 +68,8 @@ export interface SupportGemRow { SkillGem?: number | null; Icon?: string; IsLine
 export interface SupportGemSocketedVisualIdentityRow { BackingIcon?: string; ItemIcon?: string }
 
 /** Only the skill a passive grants: a `SkillGems` row. */
-export interface PassiveSkillRow { GrantedSkill?: number | null }
+export interface PassiveSkillRow { GrantedSkill?: number | null; Ascendancy?: number | null }
+export interface AscendancyRow { Id?: string; Name?: string; Disabled?: boolean }
 export interface ModGrantedSkillRow { Mod?: number | null; Skill?: number | null }
 export interface ItemInherentSkillRow { BaseItemType?: number | null; SkillsGranted?: number[] }
 export interface CharacterSkillDisplayModRow { SkillGem?: number | null }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { createGemOrigins, createWeaponPairs, GEM_ORIGINS } from '../src/origins';
+import { createGemAscendancies, createGemOrigins, createWeaponPairs, GEM_ORIGINS } from '../src/origins';
 import type { GemOriginTables } from '../src/origins';
 
 const empty: GemOriginTables = {
@@ -59,6 +59,30 @@ describe('createGemOrigins', () => {
       "SkillGems was decoded without CraftingTypes: decode the columns gem-extractor's README lists",
     );
     expect(() => createGemOrigins({ ...empty, Expedition2Recipes: [{}] })).toThrow('Expedition2Recipes was decoded without Reward');
+  });
+});
+
+describe('createGemAscendancies', () => {
+  const Ascendancy = [
+    { Id: 'Witch2', Name: 'Blood Mage', Disabled: false }, { Id: 'Ranger2', Name: 'Piscator', Disabled: true },
+    { Id: 'Templar1', Name: '[DNT-UNUSED] Seaman', Disabled: false }, { Id: 'Shadow1', Name: 'Assassin', Disabled: false }, {},
+  ];
+
+  it('gives each released ascendancy that grants the gem once', () => {
+    const ascendanciesOf = createGemAscendancies({
+      Ascendancy,
+      PassiveSkills: [
+        { GrantedSkill: 1, Ascendancy: 3 }, { GrantedSkill: 1, Ascendancy: 3 }, { GrantedSkill: 1, Ascendancy: 0 }, { GrantedSkill: 1, Ascendancy: 1 },
+        { GrantedSkill: 1, Ascendancy: 2 }, { GrantedSkill: 1, Ascendancy: 4 }, { GrantedSkill: 2, Ascendancy: null }, { GrantedSkill: null, Ascendancy: 0 },
+      ],
+    });
+
+    expect(ascendanciesOf(1)).toEqual([{ id: 'Shadow1', name: 'Assassin' }, { id: 'Witch2', name: 'Blood Mage' }]);
+    expect(ascendanciesOf(2)).toEqual([]);
+  });
+
+  it('refuses passives decoded without their ascendancy', () => {
+    expect(() => createGemAscendancies({ Ascendancy, PassiveSkills: [{ GrantedSkill: 1 }] })).toThrow('PassiveSkills was decoded without Ascendancy');
   });
 });
 

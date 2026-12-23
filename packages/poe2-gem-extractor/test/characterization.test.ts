@@ -44,7 +44,7 @@ function withoutMarkup<T>(value: T): T {
     JSON.stringify(value, function (this: Record<string, unknown>, key, field: unknown) {
       const newer = key === 'markup' || key.endsWith('Markup') || key === 'tierRange' || (key === 'label' && 'levels' in this)
         || key === 'skillTypes' || key === 'supportRule' || key === 'supportRequirement'
-        || key === 'origins' || key === 'weaponPairs' || key === 'skillName'
+        || key === 'origins' || key === 'ascendancies' || key === 'weaponPairs' || key === 'skillName'
         || key === 'socketArt' || key === 'maxSupportSockets' || (key === 'type' && 'kind' in this);
 
       return newer ? undefined : field;
@@ -287,6 +287,17 @@ describe.skipIf(!available())('gems 1:1 against the deployed golden', () => {
   it("gives the Kalguuran supports' limits as the game's keyword popup lists them", () => {
     // "Level 1+: 1, Level 17+: 2, Level 33+: 3, Level 45+: 4, Level 65+: 5, Level 80+: 6".
     expect(built.kalguuranSupportLimits.map(({ level, count }) => [level, count])).toEqual([[1, 1], [17, 2], [33, 3], [45, 4], [65, 5], [80, 6]]);
+  });
+
+  it('names the ascendancy that grants a skill, and none for a gem', () => {
+    const ascendancies = (key: string) => built.gems[key]?.ascendancies;
+
+    // An item base and a unique give these too.
+    expect(ascendancies('SkillGemExsanguinate')).toEqual([{ id: 'Witch2', name: 'Blood Mage' }]);
+    expect(ascendancies('SkillGemAscendancyLifeRemnants')).toEqual([{ id: 'Witch2', name: 'Blood Mage' }]);
+    expect(ascendancies('SkillGemArc')).toEqual([]);
+    // Every skill a passive grants is an ascendancy's; the placeholder ones are of an unreleased ascendancy.
+    expect(Object.values(built.gems).filter((gem) => gem.origins.includes('passive') !== (gem.ascendancies.length > 0) && !gem.name.startsWith('[DNT')).map((gem) => gem.name)).toEqual([]);
   });
 
   it("gives a granted skill's sockets by its level", () => {

@@ -17,7 +17,7 @@ export type {
 } from './buildGems.js';
 
 export { GEM_ORIGINS } from './origins.js';
-export type { GemOrigin, WeaponPair } from './origins.js';
+export type { GemAscendancy, GemOrigin, WeaponPair } from './origins.js';
 
 export { SUPPORT_ATTRIBUTE_POINTS, supportBrackets, supportRequirement } from './supportRequirement.js';
 export type { SupportGemLike, SupportRequirement } from './supportRequirement.js';

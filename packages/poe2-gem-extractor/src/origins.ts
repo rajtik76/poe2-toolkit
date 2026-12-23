@@ -8,7 +8,7 @@
 
 import { requireColumns } from './requireColumns.js';
 import type {
-  CharacterMeleeSkillRow, CharacterSkillDisplayModRow, Expedition2RecipeRow, ItemClassRow, ItemInherentSkillRow, ModGrantedSkillRow, PassiveSkillRow, SkillGemRow,
+  AscendancyRow, CharacterMeleeSkillRow, CharacterSkillDisplayModRow, Expedition2RecipeRow, ItemClassRow, ItemInherentSkillRow, ModGrantedSkillRow, PassiveSkillRow, SkillGemRow,
   SupportGemRow, WieldableClassRow,
 } from './rows.js';
 
@@ -129,6 +129,44 @@ export function createGemOrigins(tables: GemOriginTables): (gemIndex: number) =>
 
     return origins ? GEM_ORIGINS.filter((origin) => origins.has(origin)) : [];
   };
+}
+
+/** An ascendancy whose passive grants a gem's skill. */
+export interface GemAscendancy {
+  /** `Ascendancy.Id`, as tree-extractor's `ascendancyId`: "Witch2". */
+  id: string;
+  /** "Blood Mage". */
+  name: string;
+}
+
+export interface GemAscendancyTables {
+  PassiveSkills: PassiveSkillRow[];
+  Ascendancy: AscendancyRow[];
+}
+
+/**
+ * A lookup from a `SkillGems` row index to the ascendancies whose passives grant the gem, each once, in the order of the
+ * passives. One the game has not released (disabled, or named "[DNT-UNUSED] ...") is left out.
+ *
+ * @throws when a table lacks a column it reads ({@link requireColumns}).
+ */
+export function createGemAscendancies({ PassiveSkills, Ascendancy }: GemAscendancyTables): (gemIndex: number) => GemAscendancy[] {
+  requireColumns('PassiveSkills', PassiveSkills, ['GrantedSkill', 'Ascendancy']);
+  requireColumns('Ascendancy', Ascendancy, ['Id', 'Name', 'Disabled']);
+
+  const found = new Map<number, Map<string, GemAscendancy>>();
+
+  for (const { GrantedSkill, Ascendancy: index } of PassiveSkills) {
+    const { Id: id, Name: name, Disabled: disabled } = (index == null ? undefined : Ascendancy[index]) ?? {};
+
+    if (GrantedSkill == null || !id || !name || disabled || name.startsWith('[DNT')) {
+      continue;
+    }
+
+    found.set(GrantedSkill, (found.get(GrantedSkill) ?? new Map<string, GemAscendancy>()).set(id, { id, name }));
+  }
+
+  return (gemIndex) => [...found.get(gemIndex)?.values() ?? []];
 }
 
 /**

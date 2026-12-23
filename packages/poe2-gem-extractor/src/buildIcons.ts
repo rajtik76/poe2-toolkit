@@ -24,7 +24,7 @@ function isDdsPath(reference: string): boolean {
  */
 export type GemIconInput = Omit<GemData, 'tooltipArt' | 'gems' | 'kalguuranSupportLimits' | 'grantedSkillSockets'> & {
   tooltipArt?: GemTooltipArt;
-  gems: Record<string, Omit<Gem, 'socketArt'> & Partial<Pick<Gem, 'socketArt'>>>;
+  gems: Record<string, Omit<Gem, 'socketArt' | 'ascendancies'> & Partial<Pick<Gem, 'socketArt'>>>;
 };
 
 /** The source is responsible for path casing; keys keep the original case. */

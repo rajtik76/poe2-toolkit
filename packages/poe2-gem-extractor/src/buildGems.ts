@@ -8,11 +8,11 @@ import { itemTemplateChain, templateMaxSockets } from '@poe2-toolkit/ggpk';
 import type { GgpkSource, ItemTemplateFile } from '@poe2-toolkit/ggpk';
 
 import { createDescriptions } from './descriptions.js';
-import { createGemOrigins, createWeaponPairs } from './origins.js';
-import type { GemOrigin, WeaponPair } from './origins.js';
+import { createGemAscendancies, createGemOrigins, createWeaponPairs } from './origins.js';
+import type { GemAscendancy, GemOrigin, WeaponPair } from './origins.js';
 import { requireColumns } from './requireColumns.js';
 import type {
-  ActiveSkillRow, ActiveSkillTypeRow, ActiveSkillWeaponRequirementRow, BaseItemTypeRow, CharacterMeleeSkillRow, CharacterSkillDisplayModRow,
+  ActiveSkillRow, ActiveSkillTypeRow, ActiveSkillWeaponRequirementRow, AscendancyRow, BaseItemTypeRow, CharacterMeleeSkillRow, CharacterSkillDisplayModRow,
   ClientStringRow, CostTypeRow,
   Expedition2RecipeRow, FlavourTextRow, GemEffectRow, GemTagRow, ItemInherentSkillRow, ModGrantedSkillRow, PassiveSkillRow,
   GrantedEffectLabelRow, GrantedEffectPerLevelRow, GrantedEffectQualityStatRow, GrantedEffectRow, GrantedEffectStatSetPerLevelRow,
@@ -143,6 +143,11 @@ export interface Gem {
    * still have one. A gem picker that offers what a player can get filters on it.
    */
   origins: GemOrigin[];
+  /**
+   * The ascendancies whose passives grant the skill, by the id tree-extractor gives them: Exsanguinate has Blood Mage
+   * (`Witch2`), though an item base has it too. Empty for a gem no ascendancy grants.
+   */
+  ascendancies: GemAscendancy[];
   /**
    * For a weapon's default attack (`origins` has `weapon`), the weapon pairs it is the attack of, as `ItemClasses.Id`:
    * main hand and off hand, `Any` for anything in that hand, `Unarmed` for an empty one. It tells same-named attacks
@@ -373,10 +378,12 @@ export async function buildGems(source: GgpkSource): Promise<GemData> {
   const WieldableClasses = await table<WieldableClassRow>('WieldableClasses');
   const ItemClasses = await table<ItemClassRow>('ItemClasses');
   const weaponPairsOf = createWeaponPairs({ CharacterMeleeSkills, WieldableClasses, ItemClasses });
+  const PassiveSkills = await table<PassiveSkillRow>('PassiveSkills');
+  const ascendanciesOf = createGemAscendancies({ PassiveSkills, Ascendancy: await table<AscendancyRow>('Ascendancy') });
   const originsOf = createGemOrigins({
     SkillGems,
     SupportGems,
-    PassiveSkills: await table<PassiveSkillRow>('PassiveSkills'),
+    PassiveSkills,
     ModGrantedSkills: await table<ModGrantedSkillRow>('ModGrantedSkills'),
     ItemInherentSkills: await table<ItemInherentSkillRow>('ItemInherentSkills'),
     CharacterSkillDisplayMods: await table<CharacterSkillDisplayModRow>('CharacterSkillDisplayMods'),
@@ -535,6 +542,7 @@ export async function buildGems(source: GgpkSource): Promise<GemData> {
       supportRule: supportRule(granted),
       supportRequirement: supportRequirement(req, isSupport),
       origins: originsOf(gemIndex),
+      ascendancies: ascendanciesOf(gemIndex),
       weaponPairs: weaponPairsOf(gemIndex),
     };
 
