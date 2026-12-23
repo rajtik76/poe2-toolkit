@@ -87,6 +87,7 @@ export function rawTree(): GggTreeJson {
         name: 'Running Assault',
         icon: 'Art/ascend-notable.png',
         stats: ['30% increased Movement Speed'],
+        grantedSkill: 'SkillGemTestSprint',
         ascendancyId: 'Ranger3',
         isNotable: true,
       },

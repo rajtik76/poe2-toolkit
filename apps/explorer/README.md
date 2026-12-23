@@ -116,7 +116,8 @@ the augments, the skills `data/skillpanel/` with the gems; the search sheet all 
      shows the frame the scene describes (`centre.rim`).
    - Right, the hub (`classes.json`, `CentreArt`, `scene.centre`), a class
      (`ExportClass`, `ClassDef`, its `ClassAnchor`) or an ascendancy (its
-     export, `AscendancyDef`, where its disc lands), each with the images
+     export, `AscendancyDef`, its nodes that grant a skill by `ascendancySkills`,
+     where its disc lands), each with the images
      `hubArt` names. The pick is in the URL (`?sheet=classes&class=0&ascendancy=Lich`).
 3. **Gems and skills.** Everything gem-extractor returns: the three maps it
    files each gem in under one key, the tooltip art, and the icons.

@@ -1,4 +1,4 @@
-import { hubArt } from '@poe2-toolkit/tree-core';
+import { ascendancySkills, hubArt } from '@poe2-toolkit/tree-core';
 import { ascendancyDiscOwner, ascendancyOffset } from '@poe2-toolkit/tree-scene';
 import type { Scene } from '@poe2-toolkit/tree-scene';
 import type { TreeSource } from '../data/treeBundle';
@@ -81,7 +81,16 @@ function stagesFor({ pick, classId, source, scene, artUrl }: ClassPanelProps): {
         value: raw.classes[classId]!.ascendancies!.find((candidate) => candidate.id === asc.internalId),
         extra: artStrip,
       },
-      core: { caption: 'AscendancyDef · after normalizeGggTree', value: asc },
+      core: {
+        caption: 'AscendancyDef · after normalizeGggTree',
+        value: asc,
+        extra: (
+          <CaptionedJson
+            caption="AscendancySkill[] · ascendancySkills(data): its nodes that grant a skill, as ascendancy-skills.json has them"
+            value={ascendancySkills(data).filter((skill) => skill.ascendancy === asc.id)}
+          />
+        ),
+      },
       scene: {
         caption: 'Disc placement · ascendancyDiscOwner and ascendancyOffset for this build',
         value: { discOwner: ascendancyDiscOwner(scene, asc.id), offset: ascendancyOffset(scene, asc.id) },

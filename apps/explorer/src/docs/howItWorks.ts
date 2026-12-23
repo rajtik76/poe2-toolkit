@@ -126,8 +126,9 @@ export const CLASS_HOW_IT_WORKS: HowItWorks = {
 };
 
 export const ASCENDANCY_HOW_IT_WORKS: HowItWorks = {
-  text: 'The disc sits thousands of units out in the data. ascendancyOffset moves it into the hub, and ascendancyDiscOwner says whose disc it is: a replacing ascendancy plays on the one it replaces.',
+  text: 'The disc sits thousands of units out in the data. ascendancyOffset moves it into the hub, and ascendancyDiscOwner says whose disc it is: a replacing ascendancy plays on the one it replaces. The nodes that grant a skill are listed by ascendancySkills, in tree-core.',
   pkg: TREE_SCENE,
   readme: 'ascendancy-discs',
   source: 'geometry/ascendancyDisc.ts',
+  also: [{ label: 'The skills the ascendancies grant (tree-core)', path: 'packages/poe2-tree-core/README.md#skills-the-ascendancies-grant' }],
 };

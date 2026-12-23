@@ -548,12 +548,15 @@ describe('ClassesScreen', () => {
     click(tab(host, 'Core'));
     await flush();
     expect(caption(host)).toContain('AscendancyDef');
+    expect(host.querySelector('.detail')?.textContent).toContain('ascendancySkills(data)');
+    expect(host.querySelectorAll('.detail pre')[1]?.textContent).toContain('SkillGemTestSprint');
     click(tab(host, 'Scene'));
     await flush();
     expect(host.querySelector('.detail pre')?.textContent).toContain('discOwner');
     click(tab(host, 'Code'));
     await flush();
     expect(host.querySelector('.detail pre')?.textContent).toContain('ascendancyOffset(scene, "Pathfinder")');
+    expect(host.querySelector('.detail pre')?.textContent).toContain('buildAscendancySkills(skills, { ascendId: "Pathfinder"');
 
     click(byText(host, '.node-row', 'Hub'));
     expect(window.location.search).toBe('?sheet=classes');

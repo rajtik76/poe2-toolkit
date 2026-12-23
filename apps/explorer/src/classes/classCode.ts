@@ -5,7 +5,7 @@ import type { ClassPick } from './pick';
 export function classCode(pick: ClassPick, classId: number, patch: string): string {
   const head = `import { createCdnSource, exportTables } from '@poe2-toolkit/ggpk';
 import { extractTree, GGPK_COLUMNS } from '@poe2-toolkit/tree-extractor';
-import { classCatalog, hubArt } from '@poe2-toolkit/tree-core';
+import { ${pick.kind === 'ascendancy' ? 'ascendancySkills, buildAscendancySkills' : 'classCatalog'}, hubArt } from '@poe2-toolkit/tree-core';
 import { normalizeGggTree } from '@poe2-toolkit/tree-core/ggg';
 import { ascendancyDiscOwner, ascendancyOffset, buildScene, hubBounds } from '@poe2-toolkit/tree-scene';
 import { centreSprites } from '@poe2-toolkit/tree-react';
@@ -50,6 +50,8 @@ const scene = buildScene(data, { allocation: { classId: ${classId}, ascendId: ${
 const cls = data.classes.find((c) => c.id === ${classId})!;
 const asc = cls.ascendancies.find((a) => a.id === ${id})!; // AscendancyDef
 raw.classes[${classId}]!.ascendancies.find((a) => a.id === asc.internalId); // its ExportClass entry
+const skills = ascendancySkills(data); // AscendancySkill[], also ascendancy-skills.json: the nodes that grant a skill
+buildAscendancySkills(skills, { ascendId: ${id}, allocated: [] }); // string[]: the gems a build has of them, here with no node allocated
 ascendancyDiscOwner(scene, ${id}); // whose disc and nodes it plays on
 ascendancyOffset(scene, ${id}); // the shift that moves that disc into the hub
 hubArt(data, ${classId}, ${id}); // HubArt: its portrait and both rings`;
