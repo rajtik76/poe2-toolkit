@@ -20,6 +20,10 @@ only move the world container's transform, so the GPU recomposites without
 re-rasterising any sprites. That keeps a full-tree pan/zoom smooth even where a
 Canvas2D `drawImage` would fall back to the CPU.
 
+**Optimized for mobile.** The full tree runs smoothly on phones and tablets: drag
+with one finger to pan, pinch with two to zoom, tap a node to click it. Touch works
+out of the box, there is nothing to turn on.
+
 It does no geometry of its own. Positions, sizes, rotations, the hub layout, and
 hit-testing all come from tree-scene. If you ever catch this package computing a
 coordinate, that's a bug.
