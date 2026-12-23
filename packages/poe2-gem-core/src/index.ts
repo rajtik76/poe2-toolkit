@@ -4,6 +4,7 @@ export type {
   CapacityUse,
   CoreGem,
   GemCoreData,
+  GrantedSkillData,
   SkillInstance,
   SkillMoveOptions,
   SocketedSkillProblem,
@@ -17,4 +18,5 @@ export type {
 } from './types.js';
 export { newSkill, panelSkills, socketSupport, supportProblem, unsocketSupport, withSupportSockets } from './skills.js';
 export type { PanelSkillsSource } from './skills.js';
+export { grantedSkillLevel, grantedSocketCount } from './granted.js';
 export { characterSupportProblem, kalguuranLimit, moveProblem, moveSkill, moveSupport, skillMoveProblem, socketedSkillProblem, supportCapacity, swapSocketedSkill } from './character.js';

@@ -9,7 +9,7 @@ import type { GemData } from '@poe2-toolkit/gem-extractor';
 import { createCdnSource } from '@poe2-toolkit/ggpk';
 import { beforeAll, describe, expect, it } from 'vitest';
 
-import { characterSupportProblem, newSkill, socketSupport, supportCapacity, supportProblem } from '../src/index';
+import { characterSupportProblem, grantedSkillLevel, grantedSocketCount, newSkill, socketSupport, supportCapacity, supportProblem } from '../src/index';
 
 const REPO_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 const EXTRACT = process.env.POE2_GGPK_EXTRACT ?? join(REPO_ROOT, '.ggpk-extract');
@@ -17,7 +17,7 @@ const TABLES_DIR = join(EXTRACT, 'tables/English');
 /** The gem build parses several hundred description files. */
 const BUILD_TIMEOUT_MS = 60_000;
 
-describe.skipIf(!existsSync(join(TABLES_DIR, 'KalguuranSupportGemLimitPerLevel.json')))('gem-core on the real data', () => {
+describe.skipIf(!existsSync(join(TABLES_DIR, 'GrantedSkillSocketNumbers.json')))('gem-core on the real data', () => {
   let data: GemData;
 
   beforeAll(async () => {
@@ -54,6 +54,16 @@ describe.skipIf(!existsSync(join(TABLES_DIR, 'KalguuranSupportGemLimitPerLevel.j
     ]);
     expect(kalguuran.every(([, gem]) => gem.supportRequirement === null)).toBe(true);
     expect(supportCapacity(data, { level: 17, attributes: { str: 0, dex: 0, int: 0 } }, []).kalguuran).toEqual({ used: 0, limit: 2, over: false });
+  });
+
+  it("gives the Blood Mage's skills the level and the sockets of an in-game screenshot", () => {
+    // A level 33 character: both level 9, two sockets each.
+    for (const gem of ['SkillGemExsanguinate', 'SkillGemAscendancyLifeRemnants']) {
+      expect(grantedSkillLevel(data, gem, 33)).toBe(9);
+      expect([35, 36, 64, 90, 100].map((level) => grantedSkillLevel(data, gem, level))).toEqual([9, 10, 15, 20, 20]);
+    }
+
+    expect([1, 9, 10, 15, 20].map((level) => grantedSocketCount(data, level))).toEqual([2, 2, 3, 4, 5]);
   });
 
   it('puts skills in meta gems, and supports for them', () => {

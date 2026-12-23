@@ -4,6 +4,15 @@ All notable changes to `@poe2-toolkit/gem-core` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `grantedSocketCount`: the support sockets a skill an item or an ascendancy grants
+  has at its level, from gem-extractor's new `grantedSkillSockets`.
+- `grantedSkillLevel`: the level an ascendancy's skill has for a character's level.
+- `GrantedSkillData`, what the two read. `GemCoreData` is unchanged.
+
 ## [5.0.0] - 2026-12-23
 
 ### Changed

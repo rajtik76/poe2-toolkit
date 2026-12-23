@@ -81,6 +81,39 @@ count)` gives it fewer or more, up to that. `socketSupport` puts a support in, o
 throws saying why not; `unsocketSupport` takes one out. All give a new skill and
 leave the one they were given.
 
+## A skill an item or an ascendancy grants
+
+It is no gem, so no Jeweller's Orb adds a socket to it: the number grows with the
+skill's level, 2 from level 1, 3 from 10, 4 from 15 and 5 from 20.
+`grantedSocketCount(data, skillLevel)` says how many. An item's skill has the level
+the item says; `grantedSkillLevel(data, gem, characterLevel)` gives an ascendancy's,
+the highest whose required level the character has, or `null` for a gem with no
+levels in the data. A bonus to the level of skills is yours to add.
+
+```ts
+import { readFileSync } from 'node:fs';
+import { grantedSkillLevel, grantedSocketCount, newSkill, withSupportSockets } from '@poe2-toolkit/gem-core';
+
+const read = (path: string) => JSON.parse(readFileSync(path, 'utf8'));
+const data = {
+  gems: read('./public/gems/gems.json'),
+  requirements: read('./public/gems/gem_requirements.json'),
+  grantedSkillSockets: read('./public/gems/granted_skill_sockets.json'),
+};
+
+// Exsanguinate, of the Blood Mage, for a level 33 character.
+const level = grantedSkillLevel(data, 'SkillGemExsanguinate', 33) ?? 1;
+const skill = { ...newSkill(data, 'SkillGemExsanguinate', level), source: 'passive' as const };
+
+console.log(withSupportSockets(data, skill, grantedSocketCount(data, level)));
+// { gem: 'SkillGemExsanguinate', level: 9, supports: [ null, null ], source: 'passive' }
+```
+
+`newSkill` and the rules below do not apply this by themselves: they know the most
+sockets of a gem, not what grants it. The rule for the level is Path of Building's,
+checked in the game on one character (see gem-extractor's
+[DATA.md](../poe2-gem-extractor/DATA.md#support-sockets-of-a-granted-skill)).
+
 ## Which support goes in a socket
 
 `supportProblem(data, skill, index, support)` is `null` when it goes there, else
@@ -168,7 +201,9 @@ which supports those are.
 `GemCoreData` is `{ gems, scaling, kalguuranSupportLimits }`, and gem-extractor's
 whole `GemData` fits: of a gem `type`, `skillTypes`, `supportRule`, `families`,
 `lineage`, `supportRequirement`, `origins` and `maxSupportSockets`, of its scaling
-`grantedSkills` with their types and rules. A test keeps the extractor's types fitting.
+`grantedSkills` with their types and rules. The two functions of a granted skill read
+`GrantedSkillData`, `{ grantedSkillSockets, requirements }`, which `GemData` fits as
+well. A test keeps the extractor's types fitting.
 
 ## License
 

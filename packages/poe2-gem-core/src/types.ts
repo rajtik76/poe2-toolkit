@@ -35,6 +35,14 @@ export interface GemCoreData {
   kalguuranSupportLimits: readonly { level: number; count: number }[];
 }
 
+/** The data of the skills an item or an ascendancy grants. */
+export interface GrantedSkillData {
+  /** How many support sockets such a skill has, `count` from each `level` of the skill on. */
+  grantedSkillSockets: readonly { level: number; count: number }[];
+  /** What each level of a gem requires, under the gem's key. */
+  requirements: Readonly<Record<string, { levels: Readonly<Record<number, { requiredLevel: number }>> } | undefined>>;
+}
+
 /** What gives a skill that is no gem of the character's own: an item, a passive (an ascendancy's), the weapon in hand (its default attack). */
 export type SkillSource = 'item' | 'passive' | 'weapon';
 
