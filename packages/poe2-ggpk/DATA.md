@@ -57,8 +57,8 @@ same one the game client updates from.
 Version numbers are not monotonic across eras: PoE2 builds were numbered
 `4.x` in early access, `0.5.x` later, and `1.0.0.1` at release. Tools that
 tell PoE1 from PoE2 by the `4.` prefix (the stock `pathofexile-dat` exporter
-does) take a current PoE2 patch for PoE1 and fail; `exportTables` in this
-package reads PoE2 only.
+did before version 16) take a current PoE2 patch for PoE1 and fail;
+`exportTables` in this package reads PoE2 only.
 
 ### Finding a file in the index
 

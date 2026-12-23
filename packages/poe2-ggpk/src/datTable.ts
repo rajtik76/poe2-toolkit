@@ -1,7 +1,7 @@
 /**
  * Reads a `.datc64` game table into rows. The file is a row count, the rows at a fixed width, then a variable section
  * the rows point into for strings and arrays. The layout and the reading follow `pathofexile-dat`'s reader (MIT, SnosMe),
- * ported here because its `dat.js` entry does not load under Node.
+ * ported here because its `dat.js` entry did not load under Node before version 16.
  */
 
 import type { TableRow } from './source.js';

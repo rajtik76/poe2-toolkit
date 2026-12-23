@@ -454,7 +454,7 @@ data map.
 The bundle decoding and the sprite-layout parser this package relies on come from
 `pathofexile-dat`'s `bundles.js` and `sprites.js` entry points. The `.datc64`
 reader behind `exportTables` follows its reader too; it is ported here because
-that package's `dat.js` entry does not load under Node. See
+that package's `dat.js` entry did not load under Node before version 16. See
 [NOTICE](../../NOTICE.md) for attribution.
 
 ## License

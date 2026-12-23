@@ -4,6 +4,12 @@ All notable changes to `@poe2-toolkit/ggpk` are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- Needs `pathofexile-dat` ^16.1.1, up from ^15.2.0.
+
 ## [2.2.0] - 2026-12-22
 
 ### Added
