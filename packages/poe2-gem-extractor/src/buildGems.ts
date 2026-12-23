@@ -145,7 +145,8 @@ export interface Gem {
   origins: GemOrigin[];
   /**
    * The ascendancies whose passives grant the skill, by the id tree-extractor gives them: Exsanguinate has Blood Mage
-   * (`Witch2`), though an item base has it too. Empty for a gem no ascendancy grants.
+   * (`Witch2`), though an item base has it too. Empty for a gem no ascendancy grants. The passive may be one the tree does
+   * not place (the Knight's squire commands): tree-core's `ascendancySkills` has those on the tree.
    */
   ascendancies: GemAscendancy[];
   /**

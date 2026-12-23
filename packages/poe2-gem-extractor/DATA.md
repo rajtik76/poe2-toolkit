@@ -546,7 +546,9 @@ patch 1.0.0.3.3:
 ascendancy's, and no skill has two released ones. Rows with `Disabled` or a
 "[DNT-UNUSED] ..." name are ascendancies the game has not released. A variant
 (`BaseAscendancy`: Abyssal Lich of Lich) has the skills of its own passives only; the
-passives it shares with its base grant none in this patch.
+passives it shares with its base grant none in this patch. Three of the Knight's
+passives are in the table but not in the tree's graph: Engagement Training (40226),
+Defensive Training (40002) and Mastery Training (29718), which grant the squire's commands.
 
 `CharacterMeleeSkills` holds a weapon pair per row: `MainHand` and `OffHand`
 are `WieldableClasses` rows, each pointing at an `ItemClasses` row, where `Any`

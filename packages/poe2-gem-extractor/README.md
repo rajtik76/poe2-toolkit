@@ -299,7 +299,10 @@ The rules the shape alone doesn't tell you:
   `{ id: 'Witch2', name: 'Blood Mage' }` for Exsanguinate, the `id` as
   tree-extractor's `ascendancyId`. `origins` only says a passive does: here an app
   sees whether a character's own ascendancy gives a skill an item can give as well.
-  Empty for a gem no ascendancy grants; an unreleased ascendancy is left out.
+  Empty for a gem no ascendancy grants; an unreleased ascendancy is left out. It
+  does not say the passive is on the tree: the Knight's three squire commands
+  (Rapid Reposition, Bolstered Bulwark, Fervent Cry) have passives the tree does not
+  place. What a character can get from the tree is tree-core's `ascendancySkills`.
 - **`weaponPairs` tell a weapon's default attacks apart.** The game has several
   gems of one name, one per weapon set: Claw Stab for a claw (`Claw` + `Any`,
   `Unarmed` + `Claw`) and for two (`Claw` + `Claw`), Sword Slash with a free
