@@ -7,6 +7,7 @@ export type {
   PlacedNode,
   PlacedConnection,
   PlacedEffect,
+  PlacedJewelRadius,
   CentreLayout,
   ClassAnchor,
   HubRim,
@@ -16,6 +17,7 @@ export type {
   ScreenNode,
   ScreenConnection,
   ScreenEffect,
+  ScreenJewelRadius,
 } from './types.js';
 
 export { buildScene } from './scene/buildScene.js';
@@ -35,4 +37,4 @@ export type { AtlasFrameMap } from './sprites.js';
 
 // What a scene speaks in of tree-core, handed on so a view takes this package alone.
 export { WEAPON_SETS } from '@poe2-toolkit/tree-core';
-export type { HubArt, JewelInfo, NodeKind, Point, Size, WeaponSet, WorldRect } from '@poe2-toolkit/tree-core';
+export type { HubArt, JewelInfo, JewelRadiusArt, NodeKind, Point, Size, WeaponSet, WorldRect } from '@poe2-toolkit/tree-core';

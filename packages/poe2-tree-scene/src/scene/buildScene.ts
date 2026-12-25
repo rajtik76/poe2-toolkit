@@ -7,6 +7,7 @@ import { computeCentreLayout } from '../geometry/centre.js';
 import { nodePosition } from '../geometry/orbit.js';
 import type { PlacedConnection, PlacedEffect, PlacedNode, Scene, SceneOptions } from '../types.js';
 import { placeConnection } from './connections.js';
+import { placeJewelRadii } from './jewelRadii.js';
 import { nodeTargetSize } from './nodeSize.js';
 
 export function buildScene(data: TreeData, opts: SceneOptions = {}): Scene {
@@ -122,6 +123,7 @@ export function buildScene(data: TreeData, opts: SceneOptions = {}): Scene {
     nodes,
     connections,
     masteryEffects,
+    jewelRadii: placeJewelRadii(data, passives, opts.allocation),
     centre: computeCentreLayout(data),
     bounds: data.bounds,
     mainBounds: mainExtent.toRect(data.bounds),

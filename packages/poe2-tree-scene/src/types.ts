@@ -1,6 +1,6 @@
 /** The computed output: `Scene` and what it is made of, positioned and sized in world space, and its projection to the screen. */
 
-import type { AscendancyDef, BuildAllocation, JewelInfo, NodeKind, Point, WeaponSet, WorldRect } from '@poe2-toolkit/tree-core';
+import type { AscendancyDef, BuildAllocation, JewelInfo, JewelRadiusArt, NodeKind, Point, WeaponSet, WorldRect } from '@poe2-toolkit/tree-core';
 
 // Graphics manifest (supplied separately, never loaded here)
 
@@ -26,6 +26,8 @@ export interface Scene {
   connections: PlacedConnection[];
   /** Background patterns behind notables/keystones/masteries. */
   masteryEffects: PlacedEffect[];
+  /** The circles of the jewels in allocated sockets, for those that have one. */
+  jewelRadii: PlacedJewelRadius[];
   centre: CentreLayout;
   /** Extent of the whole tree, including the far-flung ascendancy discs. */
   bounds: WorldRect;
@@ -94,6 +96,23 @@ export interface PlacedEffect {
   active: boolean;
 }
 
+/** The circle a socketed jewel draws. */
+export interface PlacedJewelRadius {
+  /** The socket the jewel is in. */
+  skill: number;
+  /** The centre: the socket, or the keystone the jewel names (From Nothing). */
+  x: number;
+  y: number;
+  /** World radius of the outer edge. */
+  radius: number;
+  /** World radius of a ring's inner edge; absent on a full circle. */
+  innerRadius?: number;
+  /** The nodes inside, edges included: neither the one in the centre, nor masteries and ascendancy nodes. */
+  nodes: number[];
+  /** Names of the sprites it is drawn with. */
+  art: JewelRadiusArt;
+}
+
 /** Hub layout, all derived from the data. */
 export interface CentreLayout {
   centre: Point;
@@ -157,6 +176,7 @@ export interface ScreenScene {
   nodes: ScreenNode[];
   connections: ScreenConnection[];
   masteryEffects: ScreenEffect[];
+  jewelRadii: ScreenJewelRadius[];
 }
 
 /** A {@link PlacedNode} in screen pixels. */
@@ -196,3 +216,6 @@ export interface ScreenEffect {
   patternKey: string;
   active: boolean;
 }
+
+/** A {@link PlacedJewelRadius} in screen pixels. */
+export type ScreenJewelRadius = PlacedJewelRadius;

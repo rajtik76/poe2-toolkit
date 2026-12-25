@@ -1,7 +1,7 @@
 /** World <-> screen projection and hit-testing. */
 
 import type { Point, Size } from '@poe2-toolkit/tree-core';
-import type { Scene, ScreenConnection, ScreenEffect, ScreenNode, ScreenScene, Viewport } from '../types.js';
+import type { Scene, ScreenConnection, ScreenEffect, ScreenJewelRadius, ScreenNode, ScreenScene, Viewport } from '../types.js';
 
 export function projectPoint(viewport: Viewport, p: Point): Point {
   return { x: p.x * viewport.scale + viewport.tx, y: p.y * viewport.scale + viewport.ty };
@@ -111,7 +111,16 @@ export function project(scene: Scene, viewport: Viewport, size: Size): ScreenSce
     masteryEffects.push({ skill: effect.skill, x: p.x, y: p.y, size: effect.size * scale, patternKey: effect.patternKey, active: effect.active });
   }
 
-  return { scale, nodes, connections, masteryEffects };
+  const jewelRadii: ScreenJewelRadius[] = scene.jewelRadii
+    .filter((circle) => within(view, circle.x, circle.y, circle.radius))
+    .map((circle) => ({
+      ...circle,
+      ...projectPoint(viewport, circle),
+      radius: circle.radius * scale,
+      ...(circle.innerRadius !== undefined ? { innerRadius: circle.innerRadius * scale } : {}),
+    }));
+
+  return { scale, nodes, connections, masteryEffects, jewelRadii };
 }
 
 /** Closest node whose footprint contains the point (topmost on overlap), or null. */

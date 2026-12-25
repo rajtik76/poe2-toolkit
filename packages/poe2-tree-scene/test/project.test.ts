@@ -12,6 +12,8 @@ describe('projectPoint / screenToWorld', () => {
   });
 });
 
+const ART: Scene['jewelRadii'][number]['art'] = { circles: ['C1', 'C2'], inverse: ['I1', 'I2'] };
+
 function scene(): Scene {
   return {
     nodes: [
@@ -21,6 +23,11 @@ function scene(): Scene {
     ],
     connections: [{ from: 1, to: 2, kind: 'line', a: { x: 0, y: 0 }, b: { x: 100000, y: 100000 }, active: false }],
     masteryEffects: [{ skill: 1, x: 0, y: 0, size: 380, patternKey: 'p', active: true }],
+    jewelRadii: [
+      { skill: 1, x: 0, y: 0, radius: 798, innerRadius: 546, nodes: [2], art: ART },
+      { skill: 3, x: 10, y: 0, radius: 840, nodes: [], art: ART },
+      { skill: 2, x: 100000, y: 100000, radius: 840, nodes: [], art: ART },
+    ],
     centre: { centre: { x: 0, y: 0 }, innerRadius: 130, ring: { artRadius: 0, activeRadius: 0, frameRadius: 0 }, rim: { inner: 0, outer: 0, socketReach: 0, socketHalfAngle: 0 }, classes: [], ascendancies: [] },
     bounds: { minX: -1000, minY: -1000, maxX: 1000, maxY: 1000 },
     mainBounds: { minX: -1000, minY: -1000, maxX: 1000, maxY: 1000 },
@@ -42,6 +49,15 @@ describe('project', () => {
 
   it('projects effect placements', () => {
     expect(screen.masteryEffects[0]).toMatchObject({ skill: 1, x: 100, y: 50, size: 760 });
+  });
+});
+
+describe('project, jewel circles', () => {
+  it('projects the circles in view, both edges of a ring', () => {
+    expect(project(scene(), viewport, { width: 800, height: 600 }).jewelRadii).toEqual([
+      { skill: 1, x: 100, y: 50, radius: 1596, innerRadius: 1092, nodes: [2], art: ART },
+      { skill: 3, x: 120, y: 50, radius: 1680, nodes: [], art: ART },
+    ]);
   });
 });
 

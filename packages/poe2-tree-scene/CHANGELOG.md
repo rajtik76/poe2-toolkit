@@ -4,6 +4,14 @@ All notable changes to `@poe2-toolkit/tree-scene` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `Scene.jewelRadii` (`PlacedJewelRadius`, #95): the circles of the jewels in
+  allocated sockets, with the nodes inside; `ScreenScene.jewelRadii` has them in
+  screen pixels. A `Scene` built by hand needs the field too, empty for none.
+
 ## [5.1.0] - 2026-12-23
 
 ### Changed

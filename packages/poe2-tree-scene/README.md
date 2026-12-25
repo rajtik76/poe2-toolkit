@@ -100,7 +100,7 @@ const witch = data.classes.find((cls) => cls.name === 'Witch')!;
 const allocation = { classId: witch.id, allocated: [] as number[] };
 const scene = buildScene(data, { allocation });
 
-// 3. Project to the viewport, then draw `screen.nodes` / `.connections` / `.masteryEffects` however you like.
+// 3. Project to the viewport, then draw `screen.nodes` / `.connections` / `.masteryEffects` / `.jewelRadii` however you like.
 const viewport = { tx: 640, ty: 360, scale: 0.1 };
 const screen = project(scene, viewport, { width: 1280, height: 720 });
 console.log(screen.nodes.length > 0); // true
@@ -126,6 +126,7 @@ interface Scene {
   nodes: PlacedNode[];             // positioned + sized + allocation state
   connections: PlacedConnection[]; // each resolved to a line or an arc
   masteryEffects: PlacedEffect[];  // background patterns (notables + masteries)
+  jewelRadii: PlacedJewelRadius[]; // the circles of the socketed jewels, with the nodes inside
   centre: CentreLayout;            // hub geometry, visible frame (rim) + per-class ring rotation
   bounds: WorldRect;               // whole tree, including far ascendancy discs
   mainBounds: WorldRect;           // main tree only (use this to fit the view)
@@ -138,6 +139,16 @@ radius, its `kind` (tree-core's
 `attribute`, `classStart`, `ascendancyStart`, `ascendancyNormal`,
 `ascendancyNotable`), whether it is allocated, its owning ascendancy if any, and
 any jewel socketed into it.
+
+`jewelRadii` has a `PlacedJewelRadius` for each jewel of the allocation that
+draws a circle (tree-core's
+[`jewelRadius`](../poe2-tree-core#the-circle-a-jewel-draws) decides) and sits in
+an allocated socket: the socket's `skill`, the centre (`x`, `y`: the socket, or
+the keystone From Nothing names), the `radius`, a ring's `innerRadius`, the
+`nodes` inside and the names of its sprites (`art`). The nodes are the ones the
+tree shows, up to and including the edge, without the one in the centre,
+masteries and ascendancy nodes. It needs tree-extractor's data; on GGG's own
+export the list is empty.
 
 > Use `mainBounds`, not `bounds`, to frame the initial view. Ascendancy discs sit
 > thousands of world units out from the main tree, so fitting `bounds` would
@@ -353,7 +364,7 @@ These are skipped in the scene; the data still contains them.
 All types are exported as well (`Scene`, `PlacedNode`, `PlacedConnection`,
 `Viewport`, `ScreenScene`, `SpriteManifest`, `NodeSize`, and the rest). What a
 scene speaks in of tree-core is handed on, so a view takes this package alone:
-`WEAPON_SETS` and the types `WeaponSet`, `NodeKind`, `JewelInfo`, `HubArt`,
+`WEAPON_SETS` and the types `WeaponSet`, `NodeKind`, `JewelInfo`, `JewelRadiusArt`, `HubArt`,
 `Point`, `Size` and `WorldRect`.
 
 ## License and credits
