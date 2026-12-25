@@ -54,6 +54,7 @@ const scene: Scene = {
     node({ skill: 4, x: 5100, y: 4900, kind: 'ascendancyNotable', ascendancy: 'Deadeye' }),
   ],
   connections: [],
+  jewelRadii: [],
   masteryEffects: [],
   bounds: { minX: 0, minY: 0, maxX: 1000, maxY: 500 },
   mainBounds: { minX: 0, minY: 0, maxX: 1000, maxY: 500 },

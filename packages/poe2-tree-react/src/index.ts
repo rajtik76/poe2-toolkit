@@ -5,4 +5,4 @@ export type { TreeViewProps, TreeViewControls, AllocationPreview, EdgeOverlay, C
 export { DEFAULT_TREE_COLORS } from './sceneStyle.js';
 export { centreSprites } from './centreSprites.js';
 export type { RenderResources } from './resources.js';
-export { iconKeyFor, frameKeyFor, effectKeyFor, arcConnectorKeyFor, lineConnectorKeyFor } from './spriteKeys.js';
+export { iconKeyFor, frameKeyFor, effectKeyFor, jewelRadiusKeyFor, arcConnectorKeyFor, lineConnectorKeyFor } from './spriteKeys.js';

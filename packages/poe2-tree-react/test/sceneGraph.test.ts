@@ -4,7 +4,7 @@ import type { SceneInput, SceneLayers } from '../src/sceneGraph.js';
 import type { TextureContext } from '../src/textures.js';
 import { Graphics, Sprite, sprites } from './fakePixi.js';
 import type { BitmapText, Container } from './fakePixi.js';
-import { DEADEYE, jewelInfo, line, makeScene, placedNode } from './scene.js';
+import { DEADEYE, jewelCircle, jewelInfo, line, makeScene, placedNode } from './scene.js';
 
 vi.mock('pixi.js', () => import('./fakePixi.js'));
 
@@ -42,11 +42,11 @@ beforeEach(() => {
 describe('createLayers', () => {
   it('stacks the layers back to front, the rings and overlay in a render group of their own', () => {
     const layers = createLayers();
-    const [centre, effects, connections, nodes, ascendancy, group, labels] = children(layers.world);
+    const [centre, effects, connections, nodes, jewelRadii, ascendancy, group, labels] = children(layers.world);
 
-    expect([centre, effects, connections, nodes, ascendancy, labels]).toEqual([layers.centre, layers.effects, layers.connections, layers.nodes, layers.ascendancy, layers.labels]);
+    expect([centre, effects, connections, nodes, jewelRadii, ascendancy, labels]).toEqual([layers.centre, layers.effects, layers.connections, layers.nodes, layers.jewelRadii, layers.ascendancy, layers.labels]);
     expect(group!.isRenderGroup).toBe(true);
-    expect(group!.children).toEqual([layers.pulseRings.view, layers.overlay]);
+    expect(group!.children).toEqual([layers.pulseRings.view, layers.jewelRings.view, layers.overlay]);
     expect(layers.labels.visible).toBe(false);
   });
 });
@@ -99,6 +99,34 @@ describe('buildScene', () => {
     expect((label!.children[1] as BitmapText).options.text).toBe('41');
     expect(label!.position.set).toHaveBeenCalledWith(5, 6);
     expect(children(build({ scene }).labels)).toHaveLength(0);
+  });
+});
+
+describe('buildScene jewel circles', () => {
+  const art = resourcesWith('jewelRadius:Art/C1', 'jewelRadius:Art/C2', 'jewelRadius:Art/I1', 'jewelRadius:Art/I2');
+  const circles = (circle: Scene['jewelRadii'][number], resources?: SceneInput['resources']): Container[] =>
+    children(build({ scene: makeScene({ jewelRadii: [circle] }), resources }).jewelRadii);
+
+  it('draws a circle as its two sprites, turned apart', () => {
+    const drawn = circles(jewelCircle({ skill: 1, x: 5, y: 6 }), art) as Sprite[];
+
+    expect(drawn.map((sprite) => sprite.rotation)).toEqual([-0.7, 0.7]);
+    expect(drawn[0]!.position.set).toHaveBeenCalledWith(5, 6);
+    expect(drawn[0]!.setSize).toHaveBeenCalledWith(1680, 1680);
+  });
+
+  it("puts the line of a ring's inner sprites on the inner radius", () => {
+    const drawn = circles(jewelCircle({ skill: 1, radius: 798, innerRadius: 943 }), art) as Sprite[];
+
+    expect(drawn).toHaveLength(4);
+    expect(drawn[2]!.setSize.mock.calls[0]![0]).toBeCloseTo(2000);
+  });
+
+  it('outlines the edges without the art', () => {
+    const shapes = (drawn: Container[]): unknown[] => (drawn[0] as Graphics).drawn.filter(([method]) => method === 'circle');
+
+    expect(shapes(circles(jewelCircle({ skill: 1 })))).toEqual([['circle', 0, 0, 840]]);
+    expect(shapes(circles(jewelCircle({ skill: 1, innerRadius: 546 }), resourcesWith()))).toEqual([['circle', 0, 0, 840], ['circle', 0, 0, 546]]);
   });
 });
 

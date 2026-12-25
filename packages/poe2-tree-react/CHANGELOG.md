@@ -4,6 +4,16 @@ All notable changes to `@poe2-toolkit/tree-react` are documented here. Format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `TreeView` draws the circle of a socketed jewel (#95), from the new
+  `jewel-radius` atlas or as a line without it, and rings the nodes inside in
+  white while the socket is hovered. The circle is still and the rings are the
+  highlight's, so an idle tree is not redrawn.
+- `jewelRadiusKeyFor`: the atlas key of a circle's sprite.
+
 ## [5.1.0] - 2026-12-23
 
 ### Changed

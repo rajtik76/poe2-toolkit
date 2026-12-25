@@ -8,7 +8,7 @@ import { ringedNodes } from './pulseRings.js';
 import type { RenderResources } from './resources.js';
 import { buildScene, createLayers } from './sceneGraph.js';
 import type { SceneLayers } from './sceneGraph.js';
-import { LABEL_MIN_SCALE, resolveHighlightStyle, resolveTreeColors } from './sceneStyle.js';
+import { jewelHighlightStyle, LABEL_MIN_SCALE, resolveHighlightStyle, resolveTreeColors } from './sceneStyle.js';
 import { createTextureContext, imageUrls, loadImages } from './textures.js';
 import type { AllocationPreview, CentreSprites, EdgeOverlay, HighlightStyle, ResolvedHighlightStyle, ResolvedTreeColors, TreeColors, ZoomLimits } from './types.js';
 import { ViewController } from './viewController.js';
@@ -56,6 +56,8 @@ export interface TreeViewControls {
 interface Stage {
   app: Application;
   layers: SceneLayers;
+  /** The ticker runs, since some rings pulse. */
+  running: boolean;
 }
 
 /** Everything a repaint reads besides the viewport and hover. */
@@ -67,6 +69,9 @@ interface DrawState {
   activeAscendancy: string | undefined;
   colors: ResolvedTreeColors;
   highlightStyle: ResolvedHighlightStyle;
+  /** The nodes in each jewel's radius, by its socket: ringed while the socket is hovered. */
+  jewelNodes: ReadonlyMap<number, Set<number>>;
+  jewelStyle: ResolvedHighlightStyle;
   /** The highlight animates and rings at least one node, so the ticker has to run. */
   pulsing: boolean;
 }
@@ -134,6 +139,9 @@ export function TreeView({
     [colors?.weaponSet1, colors?.weaponSet2, colors?.weaponSet3, colors?.removePreview],
   );
 
+  const jewelNodes = useMemo(() => new Map(scene.jewelRadii.map(({ skill, nodes }) => [skill, new Set(nodes)])), [scene]);
+  const jewelStyle = useMemo(() => jewelHighlightStyle(resolvedHighlightStyle), [resolvedHighlightStyle]);
+
   const draw = useMemo<DrawState>(
     () => ({
       scene,
@@ -143,19 +151,31 @@ export function TreeView({
       activeAscendancy,
       colors: resolvedColors,
       highlightStyle: resolvedHighlightStyle,
+      jewelNodes,
+      jewelStyle,
       // A set of masteries alone rings nothing, and a still ring is drawn once by `sync()`.
       pulsing: resolvedHighlightStyle.pulseMs > 0 && ringedNodes(scene, highlight ?? null, activeAscendancy).length > 0,
     }),
-    [scene, highlight, preview, edgeOverlays, activeAscendancy, resolvedColors, resolvedHighlightStyle],
+    [scene, highlight, preview, edgeOverlays, activeAscendancy, resolvedColors, resolvedHighlightStyle, jewelNodes, jewelStyle],
   );
   // The ticker and the stable callbacks read the current state here, so they never re-subscribe.
   const drawRef = useRef(draw);
 
   // Stable (reads refs). Cheap while the rings stay the same: the pulse then only changes their alpha.
   const paintRings = useCallback((layers: SceneLayers, viewport: Viewport) => {
-    const { scene, highlight, activeAscendancy, highlightStyle } = drawRef.current;
-    layers.pulseRings.show({ scene, highlight, activeAscendancy, scale: viewport.scale, style: highlightStyle }, performance.now());
-  }, []);
+    const { scene, highlight, activeAscendancy, highlightStyle, jewelNodes, jewelStyle } = drawRef.current;
+    const now = performance.now();
+    const inRadius = (view.hover !== null && jewelNodes.get(view.hover)) || null;
+    layers.pulseRings.show({ scene, highlight, activeAscendancy, scale: viewport.scale, style: highlightStyle }, now);
+    layers.jewelRings.show({ scene, highlight: inRadius, activeAscendancy, scale: viewport.scale, style: jewelStyle }, now);
+  }, [view]);
+
+  // The rings pulse: the search's, or those of the hovered jewel. Only then does the ticker have to run.
+  const isPulsing = useCallback(() => {
+    const { pulsing, jewelNodes, jewelStyle } = drawRef.current;
+
+    return pulsing || (jewelStyle.pulseMs > 0 && view.hover !== null && (jewelNodes.get(view.hover)?.size ?? 0) > 0);
+  }, [view]);
 
   // O(1), stable (reads refs), so panning/zooming never rebuilds the scene graph.
   const sync = useCallback(() => {
@@ -173,9 +193,17 @@ export function TreeView({
     paintRings(layers, viewport);
     // Debug labels are heavy: shown only once zoomed in far enough, otherwise the layer is skipped.
     layers.labels.visible = viewport.scale > LABEL_MIN_SCALE;
+
+    const pulsing = isPulsing();
+
+    if (pulsing !== stage.running) {
+      stage.running = pulsing;
+      stage.app[pulsing ? 'start' : 'stop']();
+    }
+
     // The ticker is stopped while idle (render-on-demand), so every state change reaching here must paint its own frame.
     stage.app.render();
-  }, [view, paintRings]);
+  }, [view, paintRings, isPulsing]);
 
   // Runs before every effect of the same commit, so the controller never sees a stale scene or callback.
   useLayoutEffect(() => {
@@ -242,22 +270,16 @@ export function TreeView({
         container.appendChild(app.canvas);
         const layers = createLayers();
         app.stage.addChild(layers.world);
-        stageRef.current = { app, layers };
+        stageRef.current = { app, layers, running: false };
 
         // Only the rings pulse: the rest of the overlay changes through `sync()` alone.
         app.ticker.add(() => {
-          if (drawRef.current.pulsing && view.viewport) {
+          if (view.viewport && isPulsing()) {
             paintRings(layers, view.viewport);
           }
         });
 
         rebuildRef.current();
-
-        // The state-sync effect may have run while init was pending, when `start()` had no app to start.
-        // Catch up here, or an initially pulsing highlight would never animate.
-        if (drawRef.current.pulsing) {
-          app.start();
-        }
       });
 
     return () => {
@@ -268,18 +290,10 @@ export function TreeView({
       // TreeView (or the StrictMode remount) may still be rendering with.
       void ready.then(() => app.destroy({ removeView: true }, { children: true }));
     };
-  }, [view, paintRings]);
+  }, [view, paintRings, isPulsing]);
 
   useEffect(() => {
     drawRef.current = draw;
-
-    // The ticker runs only while the pulse needs a per-frame redraw.
-    if (draw.pulsing) {
-      stageRef.current?.app.start();
-    } else {
-      stageRef.current?.app.stop();
-    }
-
     sync();
   }, [draw, sync]);
 

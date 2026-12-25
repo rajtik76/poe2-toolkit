@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TreeViewControls, TreeViewProps } from '../src/TreeView.js';
 import { appInstances, Graphics, Sprite, sprites } from './fakePixi.js';
 import type { Application, Container } from './fakePixi.js';
-import { jewelInfo, makeScene, placedNode } from './scene.js';
+import { jewelCircle, jewelInfo, makeScene, placedNode } from './scene.js';
 
 vi.mock('pixi.js', () => import('./fakePixi.js'));
 
@@ -176,8 +176,8 @@ describe('TreeView render-on-demand', () => {
     const groups = world().children.filter((child) => child.isRenderGroup);
 
     expect(groups).toHaveLength(1);
-    expect(groups[0]?.children).toHaveLength(2);
-    expect(groups[0]?.children[1]).toBeInstanceOf(Graphics);
+    expect(groups[0]?.children).toHaveLength(3);
+    expect(groups[0]?.children[2]).toBeInstanceOf(Graphics);
   });
 
   it('pulses the rings from the ticker through alpha alone, never redrawing them', async () => {
@@ -499,6 +499,48 @@ describe('TreeView input', () => {
     pointer('pointerout', 400, 300, 0, { relatedTarget: document.body });
 
     expect(onNodeHover).toHaveBeenLastCalledWith(null);
+  });
+
+  it("pulses white rings around the nodes in a jewel's radius, only while its socket is hovered", async () => {
+    const now = vi.spyOn(performance, 'now').mockReturnValue(320 * (Math.PI / 2));
+    // Node 8 is inside the jewel's circle, node 9 is not.
+    const scene = makeScene({
+      nodes: [node, placedNode({ skill: 8, x: 5000, y: 0 }), placedNode({ skill: 9, x: 6000, y: 0 })],
+      jewelRadii: [jewelCircle({ skill: 7, nodes: [8] })],
+    });
+    await mount({ scene });
+    const app = latestApp()!;
+    const glow = world().children.find((child) => child.isRenderGroup)!.children[1]!.children[0] as Graphics;
+    const tick = app.ticker.add.mock.calls[0]![0] as () => void;
+
+    expect(glow.context.circles).toHaveLength(0);
+    expect(app.start).not.toHaveBeenCalled();
+
+    pointer('pointermove', 400, 300, 0);
+    const drawn = glow.context.circles;
+
+    expect(drawn).toEqual([[5000, 0, expect.any(Number)]]);
+    expect(app.start).toHaveBeenCalledTimes(1);
+    expect(glow.alpha).toBeCloseTo(0.65);
+
+    // A tick changes the alpha alone, as for the search's rings.
+    now.mockReturnValue(320 * (Math.PI / 2) * 3);
+    tick();
+    expect(glow.alpha).toBeCloseTo(0.2);
+    expect(glow.context.circles).toBe(drawn);
+
+    pointer('pointerout', 400, 300, 0, { relatedTarget: document.body });
+    expect(glow.context.circles).toHaveLength(0);
+    expect(app.stop).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the ticker stopped for a jewel's rings that do not pulse", async () => {
+    const scene = makeScene({ nodes: [node], jewelRadii: [jewelCircle({ skill: 7, nodes: [7] })] });
+    await mount({ scene, highlightStyle: { pulseMs: 0 } });
+
+    pointer('pointermove', 400, 300, 0);
+
+    expect(latestApp()!.start).not.toHaveBeenCalled();
   });
 
   it('reports a double-clicked node', async () => {

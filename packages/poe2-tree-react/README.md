@@ -106,7 +106,7 @@ interface RenderResources {
 ```
 
 To draw a node, the renderer turns it into a sprite key with the helpers in
-[`spriteKeys`](src/spriteKeys.ts) (`iconKeyFor`, `frameKeyFor`, `effectKeyFor`),
+[`spriteKeys`](src/spriteKeys.ts) (`iconKeyFor`, `frameKeyFor`, `effectKeyFor`, `jewelRadiusKeyFor`),
 looks that key up in your `manifest`, and blits the rect from the
 matching atlas. The keys follow GGG's atlas naming, so pointing the renderer at a
 different atlas set comes down to swapping that one file. Leave `resources` out
@@ -114,8 +114,8 @@ and you get a plain vector render of discs and rails, which is handy for
 debugging without art. Connections are vectors either way (see
 [Connections](#connections) below).
 
-[`@poe2-toolkit/tree-extractor`](../poe2-tree-extractor) makes the three atlases
-(`skills`, `frame`, `mastery-effect-active`), each a PNG and its frame map. Write
+[`@poe2-toolkit/tree-extractor`](../poe2-tree-extractor) makes the four atlases
+(`skills`, `frame`, `mastery-effect-active`, `jewel-radius`), each a PNG and its frame map. Write
 them where your app serves static files. This goes after the extractor's own
 example, which leaves the atlases in `graphics`:
 
@@ -141,7 +141,7 @@ import { spriteManifest } from '@poe2-toolkit/tree-scene';
 import type { AtlasFrameMap } from '@poe2-toolkit/tree-scene';
 import type { RenderResources } from '@poe2-toolkit/tree-react';
 
-const ATLASES = ['skills', 'frame', 'mastery-effect-active'];
+const ATLASES = ['skills', 'frame', 'mastery-effect-active', 'jewel-radius'];
 
 function loadImage(url: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
@@ -185,6 +185,14 @@ neither set's view. The set tints
 and the removal-preview colour are tunable through the `colors` prop; the
 defaults are also exported as `DEFAULT_TREE_COLORS` if you want to extend
 rather than replace them.
+
+**Jewel circles.** A jewel with a radius draws its circle (`scene.jewelRadii`)
+from the `jewel-radius` atlas, or as a plain line without it. The circle is a
+still image: the game turns its smoke slowly, which here would keep the whole
+tree redrawing for as long as a jewel is socketed. While the socket is hovered,
+the nodes inside get the `highlight` rings in white, with the widths and the
+pulse of `highlightStyle`. They pulse through alpha alone and only during the
+hover, so an idle tree stays idle.
 
 The hub artwork (class portrait and ornate ring) comes in through the optional
 `centreSprites` prop, holding up to three `CentreSprite`s (`portrait`,

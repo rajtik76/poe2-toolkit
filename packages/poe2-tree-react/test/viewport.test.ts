@@ -38,6 +38,7 @@ function makeScene(over: {
     nodes: over.nodes ?? [],
     connections: [],
     masteryEffects: [],
+    jewelRadii: [],
     bounds: mainBounds,
     mainBounds,
     centre: {

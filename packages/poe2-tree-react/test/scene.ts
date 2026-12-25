@@ -8,6 +8,11 @@ export function jewelInfo(over: Partial<JewelInfo> = {}): JewelInfo {
   return { name: 'Jewel', rarity: 'NORMAL', baseType: 'Ruby', mods: [], ...over };
 }
 
+/** The circle of a jewel in socket `skill`, at the origin. */
+export function jewelCircle(over: Partial<Scene['jewelRadii'][number]> & { skill: number }): Scene['jewelRadii'][number] {
+  return { x: 0, y: 0, radius: 840, nodes: [], art: { circles: ['Art/C1', 'Art/C2'], inverse: ['Art/I1', 'Art/I2'] }, ...over };
+}
+
 type Connection = Scene['connections'][number];
 
 /** A straight rail from `from` to `to`, unlit unless `over` says so. */
@@ -25,13 +30,14 @@ export const DEADEYE = {
   size: { width: 1500, height: 1500 },
 };
 
-export function makeScene(over: Partial<Pick<Scene, 'nodes' | 'connections' | 'masteryEffects'>> & { classes?: Scene['centre']['classes']; ascendancies?: Scene['centre']['ascendancies'] } = {}): Scene {
+export function makeScene(over: Partial<Pick<Scene, 'nodes' | 'connections' | 'masteryEffects' | 'jewelRadii'>> & { classes?: Scene['centre']['classes']; ascendancies?: Scene['centre']['ascendancies'] } = {}): Scene {
   const mainBounds = { minX: 0, minY: 0, maxX: 1000, maxY: 500 };
 
   return {
     nodes: over.nodes ?? [],
     connections: over.connections ?? [],
     masteryEffects: over.masteryEffects ?? [],
+    jewelRadii: over.jewelRadii ?? [],
     bounds: mainBounds,
     mainBounds,
     centre: {

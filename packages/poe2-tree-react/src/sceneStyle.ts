@@ -2,7 +2,7 @@
 
 import { WEAPON_SETS } from '@poe2-toolkit/tree-scene';
 import type { NodeKind, Scene } from '@poe2-toolkit/tree-scene';
-import { frameKeyFor, iconKeyFor } from './spriteKeys.js';
+import { frameKeyFor, iconKeyFor, jewelRadiusKeyFor } from './spriteKeys.js';
 import type { AllocationPreview, HighlightStyle, ResolvedHighlightStyle, ResolvedTreeColors, TreeColors } from './types.js';
 
 /** Defaults for {@link HighlightStyle}: the teal search pulse. */
@@ -234,6 +234,35 @@ export function previewLayers(preview: AllocationPreview, scale: number, colors:
   }
 
   return layers;
+}
+
+/** The rings around the nodes in a jewel's radius while its socket is hovered: the highlight's, in white. */
+export function jewelHighlightStyle(style: ResolvedHighlightStyle): ResolvedHighlightStyle {
+  return { ...style, glowColor: 0xffffff, coreColor: 0xffffff };
+}
+
+/** One sprite of a jewel's circle, by its atlas key. */
+export interface JewelRadiusSprite {
+  key: string;
+  /** World diameter. */
+  size: number;
+  rotation: number;
+}
+
+/** The two sprites of an edge are turned apart (radians), as in PoB: the same haze twice, lying unevenly. */
+const JEWEL_RADIUS_TURN = 0.7;
+
+/** Where the line of the inner edge's sprite sits, as a share of the sprite's half width. The outer edge's is at 1. */
+const INNER_LINE = 0.943;
+
+/** The sprites a jewel's circle is drawn with, the outer edge first; a ring has an inner one too. */
+export function jewelRadiusSprites({ radius, innerRadius, art }: Scene['jewelRadii'][number]): JewelRadiusSprite[] {
+  const edge = ([first, second]: [string, string], size: number): JewelRadiusSprite[] => [
+    { key: jewelRadiusKeyFor(first), size, rotation: -JEWEL_RADIUS_TURN },
+    { key: jewelRadiusKeyFor(second), size, rotation: JEWEL_RADIUS_TURN },
+  ];
+
+  return [...edge(art.circles, radius * 2), ...(innerRadius === undefined ? [] : edge(art.inverse, (innerRadius / INNER_LINE) * 2))];
 }
 
 export interface HighlightPulse {

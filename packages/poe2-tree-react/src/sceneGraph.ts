@@ -3,7 +3,7 @@ import type { ClassAnchor, HubRim, Point, Scene } from '@poe2-toolkit/tree-scene
 import { BitmapText, Container, Graphics } from 'pixi.js';
 import { PulseRings } from './pulseRings.js';
 import type { RenderResources } from './resources.js';
-import { nodeVisual, railPasses } from './sceneStyle.js';
+import { jewelRadiusSprites, nodeVisual, railPasses } from './sceneStyle.js';
 import { effectKeyFor } from './spriteKeys.js';
 import { atlasSprite, centreSprite, urlSprite } from './textures.js';
 import type { TextureContext } from './textures.js';
@@ -16,8 +16,12 @@ export interface SceneLayers {
   effects: Container;
   connections: Graphics;
   nodes: Container;
+  /** The jewels' circles: still sprites, over the nodes as in the game. */
+  jewelRadii: Container;
   ascendancy: Container;
   pulseRings: PulseRings;
+  /** Rings around the nodes in the hovered jewel's radius. */
+  jewelRings: PulseRings;
   overlay: Graphics;
   /** Debug node ids, hidden until zoomed in far enough. */
   labels: Container;
@@ -30,17 +34,19 @@ export function createLayers(): SceneLayers {
     effects: new Container(),
     connections: new Graphics(),
     nodes: new Container(),
+    jewelRadii: new Container(),
     ascendancy: new Container(),
     pulseRings: new PulseRings(),
+    jewelRings: new PulseRings(),
     overlay: new Graphics(),
     labels: new Container(),
   };
   // Redrawing a Graphics makes pixi rebuild the instructions of its whole render group. Their own group
   // keeps the per-frame highlight pulse and the hover ring from rebuilding every node sprite and label with them.
   const overlayGroup = new Container({ isRenderGroup: true });
-  overlayGroup.addChild(layers.pulseRings.view, layers.overlay);
+  overlayGroup.addChild(layers.pulseRings.view, layers.jewelRings.view, layers.overlay);
   layers.labels.visible = false;
-  layers.world.addChild(layers.centre, layers.effects, layers.connections, layers.nodes, layers.ascendancy, overlayGroup, layers.labels);
+  layers.world.addChild(layers.centre, layers.effects, layers.connections, layers.nodes, layers.jewelRadii, layers.ascendancy, overlayGroup, layers.labels);
 
   return layers;
 }
@@ -60,7 +66,7 @@ export interface SceneInput {
 export function buildScene(layers: SceneLayers, input: SceneInput, tex: TextureContext): void {
   const { scene, resources, debugIds, colors } = input;
 
-  for (const layer of [layers.centre, layers.effects, layers.nodes, layers.ascendancy, layers.labels]) {
+  for (const layer of [layers.centre, layers.effects, layers.nodes, layers.jewelRadii, layers.ascendancy, layers.labels]) {
     layer.removeChildren().forEach((child) => child.destroy());
   }
 
@@ -92,6 +98,10 @@ export function buildScene(layers: SceneLayers, input: SceneInput, tex: TextureC
     if (debugIds) {
       layers.labels.addChild(idLabel(node.skill, node.x, node.y));
     }
+  }
+
+  for (const circle of scene.jewelRadii) {
+    buildJewelRadius(layers.jewelRadii, circle, resources, tex);
   }
 
   // Active ascendancy disc, relocated into the hub. `nodes` skips every ascendancy node, so only this copy is drawn.
@@ -184,6 +194,39 @@ function buildNode(layer: Container, node: Scene['nodes'][number], resources: Re
     const sprite = visual.jewel.iconUrl ? urlSprite(visual.jewel.iconUrl, node.x, node.y, visual.jewel.spriteSize, tex) : null;
     layer.addChild(sprite ?? new Graphics().circle(node.x, node.y, visual.jewel.gemRadius).fill({ color: visual.jewel.gemColor }));
   }
+}
+
+/** The blue of the game's circle, for drawing it without its art. */
+const JEWEL_RADIUS_LINE = 0x9eb2dc;
+
+function buildJewelRadius(layer: Container, circle: Scene['jewelRadii'][number], resources: RenderResources | undefined, tex: TextureContext): void {
+  const sprites = jewelRadiusSprites(circle).flatMap(({ key, size, rotation }) => {
+    const sprite = resources ? atlasSprite(resources, key, circle.x, circle.y, size, tex) : null;
+
+    if (!sprite) {
+      return [];
+    }
+
+    sprite.rotation = rotation;
+
+    return [sprite];
+  });
+
+  if (sprites.length > 0) {
+    layer.addChild(...sprites);
+
+    return;
+  }
+
+  const outline = new Graphics();
+
+  for (const radius of [circle.radius, circle.innerRadius]) {
+    if (radius !== undefined) {
+      outline.circle(circle.x, circle.y, radius).stroke({ width: 5, color: JEWEL_RADIUS_LINE });
+    }
+  }
+
+  layer.addChild(outline);
 }
 
 function buildCentre(

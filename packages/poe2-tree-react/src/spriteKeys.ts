@@ -21,6 +21,11 @@ export function effectKeyFor(patternKey: string): string {
   return `masteryEffectActive:${withExtension}`;
 }
 
+/** A sprite of a jewel's circle, by the name the scene gives it. */
+export function jewelRadiusKeyFor(sprite: string): string {
+  return `jewelRadius:${sprite}`;
+}
+
 export function arcConnectorKeyFor(orbit: number, active: boolean): string {
   return `Orbit${orbit}${active ? 'Active' : 'Normal'}`;
 }
