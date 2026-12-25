@@ -236,7 +236,7 @@ and every extractor CLI takes `--patch latest`.
 | [`@poe2-toolkit/patch-version`](./packages/poe2-patch-version) | Tells which patch the patch server serves right now. A function and a CLI, no dependencies. | Ready |
 | [`@poe2-toolkit/ggpk`](./packages/poe2-ggpk) | Shared GGPK / patch-server access, the table export and the format decoders (images, stat descriptions) every extractor reuses. With `patch-version`, the only package that touches the network. | Ready |
 | [`@poe2-toolkit/tree-extractor`](./packages/poe2-tree-extractor) | Builds the passive-tree data and sprite atlases from a GGPK source. | Ready |
-| [`@poe2-toolkit/tree-core`](./packages/poe2-tree-core) | The passive tree as data and rules: its nodes, a build's allocation, what each node shows, what a click allocates or removes, points and weapon sets. | Ready |
+| [`@poe2-toolkit/tree-core`](./packages/poe2-tree-core) | The passive tree as data and rules: its nodes, a build's allocation, what each node shows, what a click allocates or removes, points and weapon sets, the circle a socketed jewel draws. | Ready |
 | [`@poe2-toolkit/tree-scene`](./packages/poe2-tree-scene) | Headless geometry engine: tree-core's data and an allocation in, a fully positioned scene out. | Ready |
 | [`@poe2-toolkit/tree-react`](./packages/poe2-tree-react) | React renderer that draws tree-scene's scene and owns pan/zoom/interaction. | Ready |
 | [`@poe2-toolkit/gem-extractor`](./packages/poe2-gem-extractor) | Builds gem data and icons from a GGPK source. | Ready |
