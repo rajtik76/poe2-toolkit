@@ -100,7 +100,7 @@ the augments, the skills `data/skillpanel/` with the gems; the search sheet all 
      panels can be hidden.
    - A picked jewel socket takes a sample jewel (`src/tree/sampleJewels.ts`): its
      circle shows on the tree, with rings around the nodes inside while the socket
-     is hovered, its `PlacedJewelRadius` on the Scene tab and `jewelRadius` in the
+     is picked (`activeJewel`) or hovered, its `PlacedJewelRadius` on the Scene tab and `jewelRadius` in the
      code.
    - Over the tree, the hovered node's tooltip beside the pointer, as an app
      shows it. Holding Alt (Option) keeps it still so the pointer can reach its

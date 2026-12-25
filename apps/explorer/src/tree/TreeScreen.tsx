@@ -234,6 +234,7 @@ export function TreeScreen({ source, base, resources, initialNode, onSelect, too
           {...(ascendId !== undefined && { activeAscendancy: ascendId })}
           highlight={rings}
           highlightStyle={RING_STYLE}
+          activeJewel={socket}
           focus={focus}
           debugIds={ids}
           wheelZoom

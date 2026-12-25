@@ -58,7 +58,7 @@ const NODE_KINDS: Record<NodeKind, HowItWorks> = {
     source: 'scene/buildScene.ts',
   },
   jewel: {
-    text: "A jewel socket. A socketed jewel comes with the build (allocation.jewels) and is display only: its effect on other nodes is not applied. jewelRadius reads the circle it draws off its base and lines; buildScene places it in scene.jewelRadii with the nodes inside, and tree-react draws it and rings those nodes while the socket is hovered.",
+    text: "A jewel socket. A socketed jewel comes with the build (allocation.jewels) and is display only: its effect on other nodes is not applied. jewelRadius reads the circle it draws off its base and lines; buildScene places it in scene.jewelRadii with the nodes inside, and tree-react draws it and rings those nodes while the socket is hovered or passed as activeJewel.",
     readme: 'the-circle-a-jewel-draws',
     source: 'passives/jewelRadius.ts',
   },

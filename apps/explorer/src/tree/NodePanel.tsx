@@ -145,7 +145,7 @@ export function NodePanel({ stages, sprites, patch, allocation, tooltips, jewel,
                   )}
                   {stages.socket?.placed !== undefined && (
                     <CaptionedJson
-                      caption="PlacedJewelRadius · the jewel's circle, from scene.jewelRadii, with the nodes inside. Hover the socket: tree-react rings them."
+                      caption="PlacedJewelRadius · the jewel's circle, from scene.jewelRadii, with the nodes inside. tree-react rings them while the socket is hovered or, as here, passed as activeJewel."
                       value={stages.socket.placed}
                     />
                   )}

@@ -305,6 +305,7 @@ describe('TreeScreen', () => {
 
     change(jewels(), 'Time-Lost Ruby (Small)');
     expect(view.props?.scene.jewelRadii).toMatchObject([{ skill: 500, radius: 840, nodes: [200, 300, 400] }]);
+    expect(view.props?.activeJewel).toBe(500);
     click(byText(host, '[role=tab]', 'Scene'));
     expect(captions()).toContain('PlacedJewelRadius');
     click(byText(host, '[role=tab]', 'Code'));
@@ -312,6 +313,7 @@ describe('TreeScreen', () => {
 
     click(byText(host, '.node-row', 'Swift Hunter'));
     expect(jewels()).toBeNull();
+    expect(view.props?.activeJewel).toBeNull();
     expect(view.props?.scene.jewelRadii).toEqual([]);
   });
 
