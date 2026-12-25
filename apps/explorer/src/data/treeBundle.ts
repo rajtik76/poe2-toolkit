@@ -20,7 +20,7 @@ export interface TreeSource {
 }
 
 /** The atlases tree-extractor writes, each as `<name>.png` plus its `<name>.json` frame map. */
-export const ATLAS_NAMES = ['skills', 'frame', 'mastery-effect-active'] as const;
+export const ATLAS_NAMES = ['skills', 'frame', 'mastery-effect-active', 'jewel-radius'] as const;
 
 export async function loadTreeSource(base: string, fetchers: Fetchers): Promise<TreeSource> {
   const [meta, raw, classes] = await Promise.all([

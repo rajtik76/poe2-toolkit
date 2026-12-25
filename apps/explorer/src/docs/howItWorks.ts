@@ -58,9 +58,9 @@ const NODE_KINDS: Record<NodeKind, HowItWorks> = {
     source: 'scene/buildScene.ts',
   },
   jewel: {
-    text: 'A jewel socket. A socketed jewel comes with the build (allocation.jewels) and is display only: PoE2 jewels grant global stats.',
-    readme: 'node-kinds',
-    source: 'passives/nodeKind.ts',
+    text: "A jewel socket. A socketed jewel comes with the build (allocation.jewels) and is display only: its effect on other nodes is not applied. jewelRadius reads the circle it draws off its base and lines; buildScene places it in scene.jewelRadii with the nodes inside, and tree-react draws it and rings those nodes while the socket is hovered.",
+    readme: 'the-circle-a-jewel-draws',
+    source: 'passives/jewelRadius.ts',
   },
   attribute: {
     text: "A generic +attribute node. What it shows depends on the build's pick (allocation.attributeChoices); shownNode resolves it.",

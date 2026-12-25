@@ -1,5 +1,5 @@
 import { useTooltipPin } from '@poe2-toolkit/tooltip-react';
-import { hubArt, shownNode } from '@poe2-toolkit/tree-core';
+import { classifyNode, hubArt, shownNode } from '@poe2-toolkit/tree-core';
 import type { BuildAllocation, NodeKind, WorldRect } from '@poe2-toolkit/tree-core';
 import { centreSprites, TreeView } from '@poe2-toolkit/tree-react';
 import type { HighlightStyle, RenderResources } from '@poe2-toolkit/tree-react';
@@ -18,6 +18,7 @@ import type { NodeStages } from './NodePanel';
 import { findNodes, listNodes, nodeKinds } from './nodeQuery';
 import { NodeSidebar } from './NodeSidebar';
 import { nodeSprites } from './nodeSprites';
+import { withSampleJewel } from './sampleJewels';
 import { TopBar } from './TopBar';
 
 /** Rings in the brand's orange (--orange in tokens.css), a lighter core over a soft glow. */
@@ -58,6 +59,8 @@ export function TreeScreen({ source, base, resources, initialNode, onSelect, too
   const [query, setQuery] = useState('');
   const [kinds, setKinds] = useState<ReadonlySet<NodeKind>>(new Set());
   const [selected, setSelected] = useState(initialNode);
+  // The sample jewel tried in the picked socket, by its label; it moves along to the next socket picked.
+  const [jewel, setJewel] = useState('');
   // The latest report from the tree, and what the tooltip shows: the same, except while the pin holds it.
   const [hover, setHover] = useState<Hover | null>(null);
   const [shown, setShown] = useState<Hover | null>(null);
@@ -70,10 +73,13 @@ export function TreeScreen({ source, base, resources, initialNode, onSelect, too
     setShown(hover);
   }
 
-  const allocation = useMemo<BuildAllocation>(
-    () => ({ classId, ...(ascendId !== undefined && { ascendId }), allocated: [] }),
-    [classId, ascendId],
-  );
+  const picked = selected === null ? undefined : data.nodes[selected];
+  const socket = picked && classifyNode(picked) === 'jewel' ? picked.skill : null;
+  const allocation = useMemo<BuildAllocation>(() => {
+    const build = { classId, ...(ascendId !== undefined && { ascendId }), allocated: [] };
+
+    return socket === null ? build : withSampleJewel(build, socket, jewel);
+  }, [classId, ascendId, socket, jewel]);
   const scene = useMemo(() => buildScene(data, { allocation }), [data, allocation]);
   const hub = useMemo(() => {
     const art = hubArt(data, classId, ascendId);
@@ -130,8 +136,9 @@ export function TreeScreen({ source, base, resources, initialNode, onSelect, too
             edges: (raw.edges ?? []).filter((edge) => Number(edge.from) === selected || Number(edge.to) === selected),
             connections: scene.connections.filter((conn) => conn.from === selected || conn.to === selected),
             shown: shownNode(data, selected, allocation),
+            socket: socket === null ? null : { radii: raw.jewelRadii, placed: scene.jewelRadii.find((circle) => circle.skill === socket) },
           },
-    [selected, raw, data, scene, placed, effects, allocation],
+    [selected, socket, raw, data, scene, placed, effects, allocation],
   );
 
   const sprites = useMemo(() => {
@@ -241,7 +248,16 @@ export function TreeScreen({ source, base, resources, initialNode, onSelect, too
       right={{
         label: 'detail panel',
         content: (hide) => (
-          <NodePanel stages={stages} sprites={sprites} patch={patch} allocation={allocation} tooltips={tooltips} onHide={hide} />
+          <NodePanel
+            stages={stages}
+            sprites={sprites}
+            patch={patch}
+            allocation={allocation}
+            tooltips={tooltips}
+            jewel={jewel}
+            onJewel={setJewel}
+            onHide={hide}
+          />
         ),
       }}
     />

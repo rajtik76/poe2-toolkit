@@ -8,9 +8,18 @@ export function codeSample(skill: number, patch: string, allocation: BuildAlloca
     ? `\nconst effect = scene.masteryEffects.find((e) => e.skill === ${skill}); // PlacedEffect, lit once a neighbour is allocated`
     : '';
 
+  const jewel = allocation.jewels?.[skill];
+  const circle = jewel
+    ? `
+
+// The jewel's circle: its radius from the jewel's base and lines, then placed, with the nodes inside
+const radius = jewelRadius(data, allocation.jewels[${skill}], allocation); // JewelRadius | null
+const circle = scene.jewelRadii.find((c) => c.skill === ${skill}); // PlacedJewelRadius`
+    : '';
+
   return `import { createCdnSource, exportTables } from '@poe2-toolkit/ggpk';
 import { extractTree, GGPK_COLUMNS } from '@poe2-toolkit/tree-extractor';
-import { passiveNode } from '@poe2-toolkit/tree-core';
+import { ${jewel ? 'jewelRadius, ' : ''}passiveNode } from '@poe2-toolkit/tree-core';
 import { normalizeGggTree } from '@poe2-toolkit/tree-core/ggg';
 import { buildScene } from '@poe2-toolkit/tree-scene';
 
@@ -34,5 +43,5 @@ const bowing = raw.edges?.filter((e) => e.from === ${skill} || e.to === ${skill}
 const connections = scene.connections.filter((c) => c.from === ${skill} || c.to === ${skill}); // PlacedConnection[]
 
 // The node as the build has it: what it shows (class overrides, attribute picks), its kind, allocated and visible or not
-const passive = passiveNode(data, ${skill}, allocation); // PassiveNode`;
+const passive = passiveNode(data, ${skill}, allocation); // PassiveNode${circle}`;
 }

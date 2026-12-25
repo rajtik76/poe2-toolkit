@@ -3,7 +3,7 @@ import { TooltipView } from '@poe2-toolkit/tooltip-react';
 import { classifyNode } from '@poe2-toolkit/tree-core';
 import type { BuildAllocation, TreeNode } from '@poe2-toolkit/tree-core';
 import type { GggTreeJson } from '@poe2-toolkit/tree-core/ggg';
-import type { PlacedConnection, PlacedEffect, PlacedNode } from '@poe2-toolkit/tree-scene';
+import type { PlacedConnection, PlacedEffect, PlacedJewelRadius, PlacedNode } from '@poe2-toolkit/tree-scene';
 import type { ReactNode } from 'react';
 import { CONNECTIONS_HOW_IT_WORKS, nodeHowItWorks } from '../docs/howItWorks';
 import { TREE_INTRO } from '../docs/toolkitIntro';
@@ -14,8 +14,11 @@ import type { StripImage } from '../inspector/ImageStrip';
 import { DetailHead, DetailPanel, STAGE_TABS, StageTabs } from '../inspector/StagePanel';
 import { StatBlock } from '../inspector/StatBlock';
 import { nodeTooltipHref } from '../tooltips/urlState';
+import { Field } from '../ui/Field';
+import { Select } from '../ui/Select';
 import { codeSample } from './codeSample';
 import type { TooltipKit } from './HoverTooltip';
+import { SAMPLE_JEWELS } from './sampleJewels';
 
 /** One node at each stage it passes through. */
 export interface NodeStages {
@@ -30,6 +33,8 @@ export interface NodeStages {
   /** The node's edges as the scene places them. */
   connections: readonly PlacedConnection[];
   shown: TreeNode | undefined;
+  /** A jewel socket's own: the export's sizes and art of the circles, and the circle of the jewel in it. */
+  socket: { radii: GggTreeJson['jewelRadii']; placed: PlacedJewelRadius | undefined } | null;
 }
 
 export interface NodePanelProps {
@@ -40,10 +45,13 @@ export interface NodePanelProps {
   allocation: BuildAllocation;
   /** The tooltip data; without it the panel lists the stat lines as plain text. */
   tooltips: TooltipKit | null;
+  /** The sample jewel in the picked socket, by its label; empty for none. */
+  jewel: string;
+  onJewel: (label: string) => void;
   onHide: () => void;
 }
 
-export function NodePanel({ stages, sprites, patch, allocation, tooltips, onHide }: NodePanelProps) {
+export function NodePanel({ stages, sprites, patch, allocation, tooltips, jewel, onJewel, onHide }: NodePanelProps) {
   let body: ReactNode;
 
   if (stages === null) {
@@ -81,6 +89,20 @@ export function NodePanel({ stages, sprites, patch, allocation, tooltips, onHide
           ) : (
             <StatBlock label="Stats · game text" stats={stages.shown?.stats ?? []} />
           )}
+          {stages.socket !== null && (
+            <div className="socket-jewel">
+              <Field label="Jewel in the socket">
+                {(id) => (
+                  <Select
+                    value={jewel}
+                    options={[{ value: '', label: 'none' }, ...SAMPLE_JEWELS.map(({ label }) => ({ value: label, label }))]}
+                    onChange={onJewel}
+                    labelledBy={id}
+                  />
+                )}
+              </Field>
+            </div>
+          )}
         </DetailHead>
         <StageTabs
           tabs={STAGE_TABS}
@@ -94,6 +116,12 @@ export function NodePanel({ stages, sprites, patch, allocation, tooltips, onHide
                     caption="edges[] · data.json's arc table: this node's edges that bow; the others, from out and in, are straight"
                     value={stages.edges}
                   />
+                  {stages.socket !== null && (
+                    <CaptionedJson
+                      caption="jewelRadii · data.json's sizes of the jewels' circles in tree coordinates, the bases that have one, and the art"
+                      value={stages.socket.radii}
+                    />
+                  )}
                   {sprites.length > 0 && (
                     <ImageStrip
                       caption="assets/ · the sprites tree-extractor packed, under the keys tree-react draws the node by"
@@ -113,6 +141,12 @@ export function NodePanel({ stages, sprites, patch, allocation, tooltips, onHide
                     <CaptionedJson
                       caption="PlacedEffect · the background pattern, from scene.masteryEffects. It lights up (active) once any node connected to this one is allocated."
                       value={stages.effect}
+                    />
+                  )}
+                  {stages.socket?.placed !== undefined && (
+                    <CaptionedJson
+                      caption="PlacedJewelRadius · the jewel's circle, from scene.jewelRadii, with the nodes inside. Hover the socket: tree-react rings them."
+                      value={stages.socket.placed}
                     />
                   )}
                   <CaptionedJson

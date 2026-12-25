@@ -287,6 +287,34 @@ describe('TreeScreen', () => {
     expect(view.props?.centreSprites?.portrait).toEqual({ url: '/d/tree/centre/ascendancy-pathfinder.png' });
   });
 
+  it('tries a jewel in a picked socket: its circle in the scene and on the panel, gone on another node', async () => {
+    const tree = rawTree();
+    tree.groups['3']!.nodes!.push(500);
+    tree.nodes['500'] = { skill: 500, group: 3, orbit: 0, orbitIndex: 0, x: 0, y: 0, name: 'Jewel Socket', icon: '', stats: [], isJewelSocket: true };
+    tree.jewelRadii = {
+      sizes: [{ id: 'Small', name: 'Small', radius: 840, ringInner: 672, ringOuter: 924 }],
+      bases: { 'Time-Lost Ruby': 'Small' },
+      art: { Default: { circles: ['Art/C', 'Art/C'], inverse: ['Art/I', 'Art/I'] } },
+    };
+    const host = await open('?node=500', { ...files(), '/d/tree/data.json': tree });
+    const captions = () => [...host.querySelectorAll('.caption')].map((caption) => caption.textContent).join('\n');
+    const jewels = () => host.querySelector<HTMLSelectElement>('.socket-jewel select');
+
+    expect(captions()).toContain('jewelRadii');
+    expect(view.props?.scene.jewelRadii).toEqual([]);
+
+    change(jewels(), 'Time-Lost Ruby (Small)');
+    expect(view.props?.scene.jewelRadii).toMatchObject([{ skill: 500, radius: 840, nodes: [200, 300, 400] }]);
+    click(byText(host, '[role=tab]', 'Scene'));
+    expect(captions()).toContain('PlacedJewelRadius');
+    click(byText(host, '[role=tab]', 'Code'));
+    expect(host.querySelector('pre')?.textContent).toContain('jewelRadius(data, allocation.jewels[500], allocation)');
+
+    click(byText(host, '.node-row', 'Swift Hunter'));
+    expect(jewels()).toBeNull();
+    expect(view.props?.scene.jewelRadii).toEqual([]);
+  });
+
   it('draws the hub without art when the atlases are missing', async () => {
     await open('', files(false));
 

@@ -23,6 +23,7 @@ import { skillpanelCode } from '../src/skillpanel/skillpanelCode';
 import { NO_SKILL } from '../src/skillpanel/urlState';
 import { tooltipCode } from '../src/tooltips/tooltipCode';
 import { codeSample } from '../src/tree/codeSample';
+import { withSampleJewel } from '../src/tree/sampleJewels';
 import { gemsJson } from './gemFixture';
 
 const DIR = fileURLToPath(new URL('../.code-samples/', import.meta.url));
@@ -50,6 +51,7 @@ const EXAMPLE_SKILLS = [{ skill: { gem: 'SkillGemBonestorm', level: 5, supports:
 
 const SAMPLES: Record<string, string> = {
   'tree-node.tsx': codeSample(53294, PATCH, { classId: 1, allocated: [53294] }, true),
+  'tree-jewel.tsx': codeSample(42961, PATCH, withSampleJewel({ classId: 1, allocated: [] }, 42961, 'Time-Lost Ruby (Small)')),
   'class-hub.tsx': classCode({ kind: 'hub' }, 1, PATCH),
   'class-class.tsx': classCode({ kind: 'class', classId: 1 }, 1, PATCH),
   'class-ascendancy.tsx': classCode({ kind: 'ascendancy', classId: 1, ascendancy: 'Deadeye' }, 1, PATCH),
