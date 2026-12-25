@@ -534,6 +534,55 @@ describe('TreeView input', () => {
     expect(app.stop).toHaveBeenCalledTimes(1);
   });
 
+  it("rings the nodes of the active jewel without a hover, a hovered jewel's before them, and stops with neither", async () => {
+    const scene = makeScene({
+      nodes: [node, placedNode({ skill: 8, x: 5000, y: 0 }), placedNode({ skill: 9, x: 6000, y: 0 })],
+      jewelRadii: [jewelCircle({ skill: 7, nodes: [8] }), jewelCircle({ skill: 70, nodes: [9] })],
+    });
+    await mount({ scene });
+    const app = latestApp()!;
+    const glow = world().children.find((child) => child.isRenderGroup)!.children[1]!.children[0] as Graphics;
+    const ringed = () => glow.context.circles.map(([x]) => x);
+
+    expect(app.start).not.toHaveBeenCalled();
+
+    await mount({ scene, activeJewel: 70 });
+    expect(ringed()).toEqual([6000]);
+    expect(app.start).toHaveBeenCalledTimes(1);
+
+    pointer('pointermove', 400, 300, 0);
+    expect(ringed()).toEqual([5000]);
+    pointer('pointerout', 400, 300, 0, { relatedTarget: document.body });
+    expect(ringed()).toEqual([6000]);
+    expect(app.stop).not.toHaveBeenCalled();
+
+    // A socket without a circle rings nothing, as none does.
+    await mount({ scene, activeJewel: 8 });
+    expect(ringed()).toEqual([]);
+    expect(app.stop).toHaveBeenCalledTimes(1);
+
+    await mount({ scene, activeJewel: 70 });
+    await mount({ scene, activeJewel: null });
+    expect(ringed()).toEqual([]);
+    expect(app.stop).toHaveBeenCalledTimes(2);
+  });
+
+  it("leaves a highlighted node in a jewel's radius to the highlight's ring", async () => {
+    const scene = makeScene({
+      nodes: [node, placedNode({ skill: 8, x: 5000, y: 0 }), placedNode({ skill: 9, x: 6000, y: 0 })],
+      jewelRadii: [jewelCircle({ skill: 7, nodes: [8, 9] })],
+    });
+    await mount({ scene, activeJewel: 7, highlight: new Set([8]) });
+    const rings = world().children.find((child) => child.isRenderGroup)!.children;
+    const ringed = (index: number) => (rings[index]!.children[0] as Graphics).context.circles.map(([x]) => x);
+
+    expect(ringed(0)).toEqual([5000]);
+    expect(ringed(1)).toEqual([6000]);
+
+    await mount({ scene, activeJewel: 7, highlight: null });
+    expect(ringed(1)).toEqual([5000, 6000]);
+  });
+
   it("keeps the ticker stopped for a jewel's rings that do not pulse", async () => {
     const scene = makeScene({ nodes: [node], jewelRadii: [jewelCircle({ skill: 7, nodes: [7] })] });
     await mount({ scene, highlightStyle: { pulseMs: 0 } });

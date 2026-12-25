@@ -40,6 +40,11 @@ export interface TreeViewProps {
   focus?: WorldRect | null;
   highlight?: Set<number> | null;
   highlightStyle?: HighlightStyle;
+  /**
+   * Skill id of a socket whose jewel is picked: rings the nodes in its radius as hovering the socket does, for a touch
+   * screen, where nothing hovers. A hovered jewel socket goes before it.
+   */
+  activeJewel?: number | null;
   colors?: TreeColors;
   debugIds?: boolean;
   zoom?: ZoomLimits;
@@ -69,9 +74,10 @@ interface DrawState {
   activeAscendancy: string | undefined;
   colors: ResolvedTreeColors;
   highlightStyle: ResolvedHighlightStyle;
-  /** The nodes in each jewel's radius, by its socket: ringed while the socket is hovered. */
+  /** The nodes in each jewel's radius less the highlighted ones, by its socket: ringed while the socket is hovered or the active one. */
   jewelNodes: ReadonlyMap<number, Set<number>>;
   jewelStyle: ResolvedHighlightStyle;
+  activeJewel: number | null;
   /** The highlight animates and rings at least one node, so the ticker has to run. */
   pulsing: boolean;
 }
@@ -98,6 +104,7 @@ export function TreeView({
   focus,
   highlight,
   highlightStyle,
+  activeJewel,
   colors,
   debugIds,
   zoom,
@@ -139,7 +146,11 @@ export function TreeView({
     [colors?.weaponSet1, colors?.weaponSet2, colors?.weaponSet3, colors?.removePreview],
   );
 
-  const jewelNodes = useMemo(() => new Map(scene.jewelRadii.map(({ skill, nodes }) => [skill, new Set(nodes)])), [scene]);
+  // A highlighted node keeps the highlight's ring alone: both have one size, so the white one would cover it.
+  const jewelNodes = useMemo(
+    () => new Map(scene.jewelRadii.map(({ skill, nodes }) => [skill, new Set(nodes.filter((node) => !highlight?.has(node)))])),
+    [scene, highlight],
+  );
   const jewelStyle = useMemo(() => jewelHighlightStyle(resolvedHighlightStyle), [resolvedHighlightStyle]);
 
   const draw = useMemo<DrawState>(
@@ -153,29 +164,37 @@ export function TreeView({
       highlightStyle: resolvedHighlightStyle,
       jewelNodes,
       jewelStyle,
+      activeJewel: activeJewel ?? null,
       // A set of masteries alone rings nothing, and a still ring is drawn once by `sync()`.
       pulsing: resolvedHighlightStyle.pulseMs > 0 && ringedNodes(scene, highlight ?? null, activeAscendancy).length > 0,
     }),
-    [scene, highlight, preview, edgeOverlays, activeAscendancy, resolvedColors, resolvedHighlightStyle, jewelNodes, jewelStyle],
+    [scene, highlight, preview, edgeOverlays, activeAscendancy, resolvedColors, resolvedHighlightStyle, jewelNodes, jewelStyle, activeJewel],
   );
   // The ticker and the stable callbacks read the current state here, so they never re-subscribe.
   const drawRef = useRef(draw);
 
+  /** The nodes to ring for a jewel: those of the hovered socket, else of the active one. */
+  const nodesInRadius = useCallback((): Set<number> | null => {
+    const { jewelNodes, activeJewel } = drawRef.current;
+    const nodesOf = (socket: number | null): Set<number> | undefined => (socket === null ? undefined : jewelNodes.get(socket));
+
+    return nodesOf(view.hover) ?? nodesOf(activeJewel) ?? null;
+  }, [view]);
+
   // Stable (reads refs). Cheap while the rings stay the same: the pulse then only changes their alpha.
   const paintRings = useCallback((layers: SceneLayers, viewport: Viewport) => {
-    const { scene, highlight, activeAscendancy, highlightStyle, jewelNodes, jewelStyle } = drawRef.current;
+    const { scene, highlight, activeAscendancy, highlightStyle, jewelStyle } = drawRef.current;
     const now = performance.now();
-    const inRadius = (view.hover !== null && jewelNodes.get(view.hover)) || null;
     layers.pulseRings.show({ scene, highlight, activeAscendancy, scale: viewport.scale, style: highlightStyle }, now);
-    layers.jewelRings.show({ scene, highlight: inRadius, activeAscendancy, scale: viewport.scale, style: jewelStyle }, now);
-  }, [view]);
+    layers.jewelRings.show({ scene, highlight: nodesInRadius(), activeAscendancy, scale: viewport.scale, style: jewelStyle }, now);
+  }, [nodesInRadius]);
 
-  // The rings pulse: the search's, or those of the hovered jewel. Only then does the ticker have to run.
+  // The rings pulse: the search's, or those of a jewel. Only then does the ticker have to run.
   const isPulsing = useCallback(() => {
-    const { pulsing, jewelNodes, jewelStyle } = drawRef.current;
+    const { pulsing, jewelStyle } = drawRef.current;
 
-    return pulsing || (jewelStyle.pulseMs > 0 && view.hover !== null && (jewelNodes.get(view.hover)?.size ?? 0) > 0);
-  }, [view]);
+    return pulsing || (jewelStyle.pulseMs > 0 && (nodesInRadius()?.size ?? 0) > 0);
+  }, [nodesInRadius]);
 
   // O(1), stable (reads refs), so panning/zooming never rebuilds the scene graph.
   const sync = useCallback(() => {

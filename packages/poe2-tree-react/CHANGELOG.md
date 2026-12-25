@@ -4,6 +4,18 @@ All notable changes to `@poe2-toolkit/tree-react` are documented here. Format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `TreeView`'s `activeJewel`: rings the nodes in the radius of a picked socket's
+  jewel without a hover, for touch screens (#96).
+
+### Fixed
+
+- A highlighted node inside a hovered jewel's circle keeps the highlight's ring:
+  the white one covered it.
+
 ## [5.2.0] - 2026-12-25
 
 ### Added

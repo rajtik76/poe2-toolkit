@@ -191,8 +191,11 @@ from the `jewel-radius` atlas, or as a plain line without it. The circle is a
 still image: the game turns its smoke slowly, which here would keep the whole
 tree redrawing for as long as a jewel is socketed. While the socket is hovered,
 the nodes inside get the `highlight` rings in white, with the widths and the
-pulse of `highlightStyle`. They pulse through alpha alone and only during the
-hover, so an idle tree stays idle.
+pulse of `highlightStyle`. Nothing hovers on a touch screen: pass the socket the
+user tapped as `activeJewel` and its nodes are ringed the same way, until you
+pass `null` (a hovered jewel socket goes before it). A node in `highlight` keeps that
+ring alone. The rings pulse through
+alpha alone and only while there is such a socket, so an idle tree stays idle.
 
 The hub artwork (class portrait and ornate ring) comes in through the optional
 `centreSprites` prop, holding up to three `CentreSprite`s (`portrait`,
@@ -239,6 +242,7 @@ for a renderer that wants to draw those instead; `TreeView` does not use them.
   edgeOverlays={overlays}       // paint groups of edges, each in its own colour (a diff, a route, a plan)
   highlight={searchHits}        // skill ids to ring with a standing teal ring (e.g. search hits)
   highlightStyle={ringStyle}    // tune the highlight rings' colours, widths and pulse
+  activeJewel={socketId}        // a jewel socket picked by a tap: rings the nodes in its radius, as hovering it does
   colors={palette}              // tune the weapon-set tints + removal-preview colour (defaults: set I red, set II green, set III light blue, removal magenta)
   focus={worldRect}             // pass a fresh rect to pan + zoom-fit to it
   wheelZoom                     // turn on wheel zoom (off by default)
