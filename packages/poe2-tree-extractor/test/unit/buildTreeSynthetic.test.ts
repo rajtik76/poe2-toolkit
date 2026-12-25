@@ -117,7 +117,7 @@ const PASSIVES: TableRow[] = [
 const TABLES: Record<string, TableRow[]> = {
   ...JEWEL_RADII_TABLES,
   PassiveSkills: PASSIVES,
-  Stats: [{ Id: 'armour_+%' }, { Id: 'life_regeneration_rate_per_minute_%' }, { Id: 'maximum_stacks' }],
+  Stats: [{ Id: 'armour_+%' }, { Id: 'life_regeneration_rate_per_minute_%' }, { Id: 'maximum_stacks' }, { Id: 'local_jewel_effect_base_radius' }],
   PassiveSkillMasteryGroups: [{ Art: 0 }],
   PassiveSkillTreeMasteryArt: [{ ActiveEffectImage: 'Art/MasteryPattern' }],
   Characters: [{ Name: 'Witch', BaseStrength: 7, BaseDexterity: 7, BaseIntelligence: 15 }],

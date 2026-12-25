@@ -85,7 +85,7 @@ const atGraph = (graphId: number): number => PASSIVES.findIndex((row) => row.Pas
 const TABLES: Record<string, TableRow[]> = {
   ...JEWEL_RADII_TABLES,
   PassiveSkills: PASSIVES,
-  Stats: [{ Id: 'armour_+%' }, {}],
+  Stats: [{ Id: 'armour_+%' }, {}, { Id: 'local_jewel_effect_base_radius' }],
   // Group 0 has no art, group 1 has art without an image, group 2 is missing.
   PassiveSkillMasteryGroups: [{}, { Art: null }, { Art: 0 }],
   PassiveSkillTreeMasteryArt: [{ ActiveEffectImage: '' }],

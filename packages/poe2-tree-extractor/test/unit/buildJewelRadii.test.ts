@@ -16,7 +16,6 @@ const TABLES: Record<string, TableRow[]> = {
     { Name: 'Time-Lost Ruby', Implicit_Mods: [0, 1] },
     { Name: 'Belt', Implicit_Mods: [0] },
     { Name: '', Implicit_Mods: [1] },
-    { Name: 'Old' },
   ],
   PassiveJewelRadiiArt: [set('Vaal', 'v'), set('Default', 'd'), set('MTXTimelessJewel', 'm')],
   AlternateTreeArt: [{ JewelRadiiArt: null }, { JewelRadiiArt: 0 }, { JewelRadiiArt: 1 }],
@@ -46,9 +45,15 @@ describe('buildJewelRadii', () => {
   });
 
   it('fails on a base of a size the table lacks, and on a missing constant', async () => {
-    await expect(buildJewelRadii(source({ ...TABLES, Mods: [{}, { Stat1: 1, Stat1Value: [5, 5] }] }))).rejects.toThrow(
+    await expect(buildJewelRadii(source({ ...TABLES, Mods: [{ Stat1: null, Stat1Value: [0, 0] }, { Stat1: 1, Stat1Value: [5, 5] }] }))).rejects.toThrow(
       'Time-Lost Ruby: no PassiveJewelRadii row has the radius 5',
     );
     await expect(buildJewelRadii(source({ ...TABLES, GameConstants: [] }))).rejects.toThrow('GameConstants has no row PassiveTreeJewelDistanceMultiplier');
+  });
+
+  it('fails on tables decoded without the columns it needs, and on a renamed stat', async () => {
+    await expect(buildJewelRadii(source({ ...TABLES, BaseItemTypes: [{ Name: 'Time-Lost Ruby' }] }))).rejects.toThrow('missing required field "Implicit_Mods"');
+    await expect(buildJewelRadii(source({ ...TABLES, Mods: [{ Stat1: 1 }] }))).rejects.toThrow('missing required field "Stat1Value"');
+    await expect(buildJewelRadii(source({ ...TABLES, Stats: [{ Id: 'life' }] }))).rejects.toThrow('Stats has no row local_jewel_effect_base_radius');
   });
 });

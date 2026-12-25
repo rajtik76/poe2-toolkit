@@ -11,8 +11,8 @@ interface AlternateArtRow { JewelRadiiArt?: number | null }
 interface ConstantRow { Id: string; Value: number; Divisor: number }
 interface ClientStringRow { Id: string; Text: string }
 interface StatRow { Id?: string }
-interface ModRow { Stat1?: number | null; Stat1Value?: number[] }
-interface BaseRow { Name?: string; Implicit_Mods?: number[] }
+interface ModRow { Stat1: number | null; Stat1Value: number[] }
+interface BaseRow { Name: string; Implicit_Mods: number[] }
 
 /** What a size is multiplied by to give tree coordinates: 0.84. */
 const SCALE = 'PassiveTreeJewelDistanceMultiplier';
@@ -56,22 +56,28 @@ export async function buildJewelRadii(source: GgpkSource): Promise<JewelRadii> {
 /** The jewel bases whose implicit gives them a size (the Time-Lost ones), by name. */
 async function basesWithRadius(source: GgpkSource, radii: RadiusRow[]): Promise<Record<string, string>> {
   const Stats = (await source.table('Stats')) as StatRow[];
-  const Mods = (await source.table('Mods')) as ModRow[];
-  const BaseItemTypes = (await source.table('BaseItemTypes')) as BaseRow[];
+  const Mods = assertRequiredRows<ModRow>(await source.table('Mods'), 'Mods', ['Stat1', 'Stat1Value']);
+  const BaseItemTypes = assertRequiredRows<BaseRow>(await source.table('BaseItemTypes'), 'BaseItemTypes', ['Name', 'Implicit_Mods']);
   const stat = Stats.findIndex((row) => row.Id === BASE_RADIUS);
+
+  // Without it no base would have a size, and the Time-Lost jewels would lose their circle unseen.
+  if (stat < 0) {
+    throw new Error(`Stats has no row ${BASE_RADIUS}`);
+  }
+
   const bases: Record<string, string> = {};
 
   for (const base of BaseItemTypes) {
-    const implicit = base.Implicit_Mods?.map((mod) => Mods[mod]).find((mod) => mod?.Stat1 === stat);
+    const implicit = base.Implicit_Mods.map((mod) => Mods[mod]).find((mod) => mod?.Stat1 === stat);
 
     if (!base.Name || !implicit) {
       continue;
     }
 
-    const size = radii.find((row) => row.Radius === implicit.Stat1Value?.[0]);
+    const size = radii.find((row) => row.Radius === implicit.Stat1Value[0]);
 
     if (!size) {
-      throw new Error(`${base.Name}: no PassiveJewelRadii row has the radius ${String(implicit.Stat1Value?.[0])}`);
+      throw new Error(`${base.Name}: no PassiveJewelRadii row has the radius ${String(implicit.Stat1Value[0])}`);
     }
 
     bases[base.Name] = size.ID;
