@@ -3,6 +3,7 @@
  * that only needs the tree) decodes these and nothing else. A test keeps the list in step with the code.
  */
 export const GGPK_TABLES = [
+  'AlternateTreeArt',
   'Ascendancy',
   'AscendancyPassiveSkillOverrides',
   'BaseItemTypes',
@@ -11,7 +12,12 @@ export const GGPK_TABLES = [
   'BlightCraftingResults',
   'Characters',
   'ClassPassiveSkillOverrides',
+  'ClientStrings',
   'ExperienceLevels',
+  'GameConstants',
+  'Mods',
+  'PassiveJewelRadii',
+  'PassiveJewelRadiiArt',
   'PassiveJewelSlots',
   'PassiveSkillMasteryGroups',
   'PassiveSkills',
@@ -31,9 +37,10 @@ export const GGPK_TABLES = [
  * step with the list above and the code.
  */
 export const GGPK_COLUMNS: readonly { name: string; columns: readonly string[] }[] = [
+  { name: 'AlternateTreeArt', columns: ['JewelRadiiArt'] },
   { name: 'Ascendancy', columns: ['Id', 'Character', 'Name', 'PassiveTreeImage', 'BaseAscendancy', 'Disabled'] },
   { name: 'AscendancyPassiveSkillOverrides', columns: ['AscendancyToOverrideFor', 'SkillToOverride', 'Override'] },
-  { name: 'BaseItemTypes', columns: ['Id', 'Name', 'FlavourText'] },
+  { name: 'BaseItemTypes', columns: ['Id', 'Name', 'FlavourText', 'Implicit_Mods'] },
   { name: 'BlightCraftingItems', columns: ['BaseItemType', 'NameShort'] },
   { name: 'BlightCraftingRecipes', columns: ['BlightCraftingResult', 'BlightCraftingItems'] },
   { name: 'BlightCraftingResults', columns: ['Id', 'PassiveSkill'] },
@@ -49,7 +56,12 @@ export const GGPK_COLUMNS: readonly { name: string; columns: readonly string[] }
     ],
   },
   { name: 'ClassPassiveSkillOverrides', columns: ['CharacterToOverrideFor', 'SkillToOverride', 'Override'] },
+  { name: 'ClientStrings', columns: ['Id', 'Text'] },
   { name: 'ExperienceLevels', columns: ['Level'] },
+  { name: 'GameConstants', columns: ['Id', 'Value', 'Divisor'] },
+  { name: 'Mods', columns: ['Stat1', 'Stat1Value'] },
+  { name: 'PassiveJewelRadii', columns: ['ID', 'Radius', 'RingInnerRadius', 'RingOuterRadius'] },
+  { name: 'PassiveJewelRadiiArt', columns: ['Id', 'Circle1', 'Circle2', 'Inverse1', 'Inverse2'] },
   { name: 'PassiveJewelSlots', columns: ['Slot'] },
   { name: 'PassiveSkillMasteryGroups', columns: ['Id', 'Art'] },
   {

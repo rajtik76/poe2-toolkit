@@ -30,6 +30,8 @@ export type {
   ExportRoot,
 } from './buildTree.js';
 
+export { buildJewelRadii } from './buildJewelRadii.js';
+
 export { buildGraphics } from './buildGraphics.js';
 export type { TreeAtlases, GraphicsResult, GraphicsReport, GraphicsSource } from './buildGraphics.js';
 

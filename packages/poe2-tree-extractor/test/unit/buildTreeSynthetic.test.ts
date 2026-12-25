@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import { buildTree, grantedStats } from '../../src/buildTree';
 
+import { JEWEL_RADII_TABLES } from './jewelRadiiTables';
 import { PsgWriter } from './psgWriter';
 
 const LINE = 2147483647;
@@ -114,6 +115,7 @@ const PASSIVES: TableRow[] = [
 ];
 
 const TABLES: Record<string, TableRow[]> = {
+  ...JEWEL_RADII_TABLES,
   PassiveSkills: PASSIVES,
   Stats: [{ Id: 'armour_+%' }, { Id: 'life_regeneration_rate_per_minute_%' }, { Id: 'maximum_stacks' }],
   PassiveSkillMasteryGroups: [{ Art: 0 }],
@@ -248,6 +250,14 @@ describe('buildTree node flags', async () => {
       classStartIndex: [0],
       unlockConstraint: { ascendancy: 'Lich', nodes: [10] },
     });
+  });
+});
+
+describe('buildTree jewel circles', async () => {
+  const tree = await buildTree(source);
+
+  it('carries the sizes and art of the jewels\' circles', () => {
+    expect(tree.jewelRadii).toMatchObject({ sizes: [{ id: 'Small', radius: 840 }], bases: {}, art: { Default: { circles: ['Art/C', 'Art/C'] } } });
   });
 });
 

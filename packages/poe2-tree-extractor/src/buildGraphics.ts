@@ -1,6 +1,6 @@
 /**
  * Builds the passive-tree sprite atlases from GGPK art: skill icons (`skills`), node frames (`frame`), mastery effect
- * patterns (`mastery-effect-active`). Keys mirror the engine's `spriteKeys`. The dimmed look is a render-time tint, so no
+ * patterns (`mastery-effect-active`), jewel circles (`jewel-radius`). Keys mirror the engine's `spriteKeys`. The dimmed look is a render-time tint, so no
  * disabled atlas is baked. A sprite the source can't serve is skipped and reported, with no vendored fallback.
  */
 
@@ -15,6 +15,7 @@ export interface TreeAtlases {
   skills: PackedAtlas;
   frame: PackedAtlas;
   'mastery-effect-active': PackedAtlas;
+  'jewel-radius': PackedAtlas;
 }
 
 /** Sprites packed and sources missing. `frames` has no `missing` on purpose: its set is a fixed list of UIArt rows. */
@@ -22,6 +23,7 @@ export interface GraphicsReport {
   skills: { packed: number; missing: number };
   frames: { packed: number };
   masteryEffects: { packed: number; missing: number };
+  jewelRadii: { packed: number; missing: number };
 }
 
 export interface GraphicsResult {
@@ -107,6 +109,18 @@ export function wantedSkillIcons(tree: TreeExport): { variant: string; icon: str
   return [...wanted.values()];
 }
 
+/** UI sprites by name, each under the key `keyOf` gives it, and how many the source cannot serve. */
+async function uiSprites(source: GraphicsSource, paths: Iterable<string>, keyOf: (path: string) => string): Promise<{ sprites: AtlasSprite[]; missing: number }> {
+  const slots = await mapConcurrent([...paths], CONCURRENCY, async (path) => {
+    const img = await source.uiSprite(path);
+
+    return img ? { key: keyOf(path), width: img.width, height: img.height, rgba: img.rgba } : null;
+  });
+  const sprites = slots.filter((slot): slot is AtlasSprite => slot !== null);
+
+  return { sprites, missing: slots.length - sprites.length };
+}
+
 export async function buildGraphics(source: GraphicsSource, tree: TreeExport): Promise<GraphicsResult> {
   // skill icons: one colour atlas (`skills`)
   const wantedList = wantedSkillIcons(tree);
@@ -168,22 +182,19 @@ export async function buildGraphics(source: GraphicsSource, tree: TreeExport): P
     }
   }
 
-  const effectList = [...effectImages];
-  const masterySlots = await mapConcurrent(effectList, CONCURRENCY, async (path) => {
-    const img = await source.uiSprite(path);
+  const mastery = await uiSprites(source, effectImages, (path) => `masteryEffectActive:${path}.png`);
 
-    return img ? { key: `masteryEffectActive:${path}.png`, width: img.width, height: img.height, rgba: img.rgba } : null;
-  });
-
-  const masterySprites = masterySlots.filter((s): s is AtlasSprite => s !== null);
-  const masteryMissing = masterySlots.length - masterySprites.length;
+  // jewel circles, keyed `jewelRadius:<sprite name>`. The sets share sprites, so each is packed once.
+  const circleImages = new Set(Object.values(tree.jewelRadii.art).flatMap((art) => [...art.circles, ...art.inverse]));
+  const circles = await uiSprites(source, circleImages, (path) => `jewelRadius:${path}`);
 
   // Patterns are large (~775²); a wide sheet keeps both dimensions under webp's
   // 16383px cap.
   const atlases: TreeAtlases = {
     'skills': packAtlas(active),
     'frame': packAtlas(frameSprites),
-    'mastery-effect-active': packAtlas(masterySprites, 6000),
+    'mastery-effect-active': packAtlas(mastery.sprites, 6000),
+    'jewel-radius': packAtlas(circles.sprites),
   };
 
   return {
@@ -191,7 +202,8 @@ export async function buildGraphics(source: GraphicsSource, tree: TreeExport): P
     report: {
       skills: { packed: active.length, missing: iconsMissing },
       frames: { packed: frameSprites.length },
-      masteryEffects: { packed: masterySprites.length, missing: masteryMissing },
+      masteryEffects: { packed: mastery.sprites.length, missing: mastery.missing },
+      jewelRadii: { packed: circles.sprites.length, missing: circles.missing },
     },
   };
 }

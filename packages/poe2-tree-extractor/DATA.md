@@ -65,6 +65,9 @@ Path of Building use. Foreign keys between tables are row indexes, not ids.
 | `PassiveSkillVariants`, `PassiveSkillVariantTypes` | tables, 416 and 140 rows | 1.0 variant nodes and their picks |
 | `PassiveSkillMasteryGroups`, `PassiveSkillTreeMasteryArt` | tables | mastery background patterns |
 | `PassiveJewelSlots` | table, 68 rows | which nodes are jewel sockets |
+| `PassiveJewelRadii`, `GameConstants`, `ClientStrings` | tables | the sizes of the jewels' circles, their scale and their names |
+| `Mods` | table | the size a jewel base's implicit sets |
+| `PassiveJewelRadiiArt`, `AlternateTreeArt` | tables | the circles' art, and which sets are the timeless jewels' |
 | `SkillGems`, `BaseItemTypes` | tables | names and ids of granted skills and items |
 | `BlightCraftingResults`, `BlightCraftingRecipes`, `BlightCraftingItems` | tables | anointment recipes |
 | `QuestStaticRewards`, `QuestFlags`, `ExperienceLevels` | tables | the passive-point budget |
@@ -197,6 +200,30 @@ nor keystone. With `IsAnointmentOnly` it is a Sinister socket: hidden, no
 radius, referred to by its `Id`. On an ascendancy, `IsJewelSocket` marks a node
 that *holds* a socket rather than one that is a socket. `PassiveJewelSlots.Slot`
 lists the socket nodes.
+
+### Jewel circles
+
+A jewel with a radius draws a circle around its socket.
+
+- **Sizes.** `PassiveJewelRadii` has eight, `VerySmall` to `Massive`: `Radius`
+  for a full circle, `RingInnerRadius` and `RingOuterRadius` for a ring. In the
+  tree's coordinates they are multiplied by `GameConstants` row
+  `PassiveTreeJewelDistanceMultiplier` (`Value` / `Divisor`, 84 / 100): Small is
+  1000 there and 840 on the tree. `ClientStrings` `JewelRadius<ID>` is the name an
+  item shows ("Very Large").
+- **A jewel's size** is the stat `local_jewel_effect_base_radius` of its mods,
+  whose value is a `Radius`. `BaseItemTypes.Implicit_Mods` of the four Time-Lost
+  bases has it (1000). A unique's mod has it too, but nothing links a unique to
+  its mods, so its size has to come from the item's "Radius:" line.
+- **The upgrade prefixes do not add up.** `JewelRadiusMediumSize`,
+  `JewelRadiusLargeSize` and `CraftedJewelRadiusExtraLargeSize` add 150, 300 and
+  300 to the stat, so Very Large would be 1300, the same as Large. The game draws
+  1500, the size the mod names (measured in the game, 2026-12-25).
+- **Art.** `PassiveJewelRadiiArt` names the sprites of a set: `Circle1` and
+  `Circle2` lie over each other, `Inverse1` and `Inverse2` are a ring's inner
+  edge. `AlternateTreeArt.JewelRadiiArt` points at the sets of the timeless
+  jewels' conquerors; every other jewel has `Default`. The remaining sets are
+  microtransactions', and one no table points at (`DruidOracleAscendancy`).
 
 ### Conditional nodes
 
@@ -342,6 +369,7 @@ the tree still exist; skip them.
 | node icons | `PassiveSkills.Icon_DDSFile`, a direct DDS path |
 | node frames | `PassiveSkillTreeUIArt` row `Character` (main tree) or `Ascendancy` (discs) → its `PassiveFrame`, `NotableFrame`, `KeystoneFrame`, `JewelFrame`, `AscendancyStart` → `PassiveSkillTreeNodeFrameArt` row → `Normal`, `CanAllocate`, `Active` sprite names |
 | mastery patterns | `PassiveSkillTreeMasteryArt.ActiveEffectImage`, a sprite name |
+| jewel circles | `PassiveJewelRadiiArt.Circle1`, `Circle2`, `Inverse1`, `Inverse2`, sprite names |
 | class portraits | `Characters.PassiveTreeImage`, a DDS path |
 | ascendancy portraits | `Ascendancy.PassiveTreeImage`, a DDS path |
 | hub rings | under `Art/2DArt/UIImages/InGame/PassiveTree/`, the static frame uses `PassiveTreeMainCircleBonuses` and falls back to `PassiveTreeMainCircle` if that sprite is absent. The gold highlight uses `PassiveTreeMainCircleActive2`. |

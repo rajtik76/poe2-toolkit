@@ -39,11 +39,11 @@ async function main(): Promise<void> {
     writeFileSync(join(centreDir, `${name}.png`), png);
   }
 
-  const { skills, masteryEffects } = graphics.report;
+  const { skills, masteryEffects, jewelRadii } = graphics.report;
   process.stdout.write(
     `tree: ${Object.keys(data.nodes).length} nodes, ${data.classes.length} classes (${classes.length} playable)\n` +
       `atlases: ${skills.packed} icons (${skills.missing} missing), ` +
-      `${masteryEffects.packed} mastery effects\n` +
+      `${masteryEffects.packed} mastery effects, ${jewelRadii.packed} jewel circle sprites (${jewelRadii.missing} missing)\n` +
       `centre: ${Object.keys(centre).length} images\n` +
       `written to ${outDir}\n`,
   );

@@ -58,7 +58,11 @@ function older(tree: TreeExport): TreeExport {
     }),
   );
 
-  return { ...tree, nodes, skillOverrides } as TreeExport;
+  const rest: Partial<TreeExport> = { ...tree, nodes, skillOverrides } as TreeExport;
+
+  delete rest.jewelRadii;
+
+  return rest as TreeExport;
 }
 
 describe.skipIf(!inputsAvailable() || !goldenDataAvailable())('buildTree reproduces the golden data.json', () => {
@@ -121,6 +125,17 @@ describe.skipIf(!inputsAvailable() || !goldenDataAvailable())('buildTree reprodu
     // The Mhacha's Gift: owl_feather_max_bonus_to_stack 2, "up to 3 Owl Feathers" on poe2db; Path of Building, which has
     // no add_one, shows 2.
     expect(tree.nodes['4367']?.stats[0]).toMatch(/^Dodging can expend up to 3 Owl Feathers/);
+  });
+
+  it("gives the jewels' circles: eight sizes in tree coordinates, the Time-Lost bases, the default and the conquerors' art", () => {
+    const { sizes, bases, art } = tree.jewelRadii;
+
+    expect(sizes.map(({ name, radius }) => [name, radius])).toEqual([
+      ['Very Small', 672], ['Small', 840], ['Medium-Small', 903], ['Medium', 966], ['Medium-Large', 1029], ['Large', 1092], ['Very Large', 1260], ['Massive', 2016],
+    ]);
+    expect(sizes[0]).toMatchObject({ ringInner: 546, ringOuter: 798 });
+    expect(bases).toEqual({ 'Time-Lost Ruby': 'Small', 'Time-Lost Emerald': 'Small', 'Time-Lost Sapphire': 'Small', 'Time-Lost Diamond': 'Small' });
+    expect(Object.keys(art)).toEqual(['Default', 'Vaal', 'Karui', 'Maraketh', 'Templar', 'Eternal', 'Kalguuran', 'Abyss']);
   });
 
   it('serializes to the golden bytes exactly (1:1)', () => {

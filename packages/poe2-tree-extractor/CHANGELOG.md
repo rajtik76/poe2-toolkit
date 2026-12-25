@@ -4,6 +4,18 @@ All notable changes to `@poe2-toolkit/tree-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `jewelRadii` in `data.json` (#95): the sizes of the circles jewels draw, in
+  tree coordinates, the jewel bases that have one and the art sets.
+  `buildJewelRadii` builds it alone.
+- The `jewel-radius` atlas next to the other three, and its counts in the report.
+- Reads six more tables (`AlternateTreeArt`, `ClientStrings`, `GameConstants`, `Mods`,
+  `PassiveJewelRadii`, `PassiveJewelRadiiArt`) and the column
+  `BaseItemTypes.Implicit_Mods`. Decode them again before extracting.
+
 ## [5.1.0] - 2026-12-23
 
 ### Added

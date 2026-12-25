@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { arcCentre, buildTree, grantedSkillOf, grantedStats, orbitPosition } from '../../src/buildTree';
 import type { Psg } from '../../src/psg';
 
+import { JEWEL_RADII_TABLES } from './jewelRadiiTables';
 import { PsgWriter } from './psgWriter';
 
 const LINE = 2147483647;
@@ -82,6 +83,7 @@ const at = (id: string): number => PASSIVES.findIndex((row) => row.Id === id);
 const atGraph = (graphId: number): number => PASSIVES.findIndex((row) => row.PassiveSkillGraphId === graphId);
 
 const TABLES: Record<string, TableRow[]> = {
+  ...JEWEL_RADII_TABLES,
   PassiveSkills: PASSIVES,
   Stats: [{ Id: 'armour_+%' }, {}],
   // Group 0 has no art, group 1 has art without an image, group 2 is missing.

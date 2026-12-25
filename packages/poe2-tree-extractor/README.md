@@ -62,7 +62,7 @@ columns this extractor reads per table, so nothing else is decoded, and
 ```ts
 interface TreeBundle {
   data: TreeExport;               // the data.json payload (tree-core's normalize input)
-  graphics: GraphicsResult;       // three packed sprite atlases + a pack/skip report
+  graphics: GraphicsResult;       // four packed sprite atlases + a pack/skip report
   centre: Record<string, Buffer>; // centre art PNGs keyed by output name
   classes: CatalogClass[];        // playable classes + their ascendancies (tree-core's classCatalog)
   ascendancySkills: AscendancySkill[]; // the ascendancies' nodes that grant a skill (tree-core's ascendancySkills)
@@ -70,7 +70,7 @@ interface TreeBundle {
 ```
 
 The three steps are exported separately too, if you only need one:
-`buildTree(source)` for the data, `buildGraphics(source, data)` for the atlases,
+`buildTree(source)` for the data (its `jewelRadii` alone: `buildJewelRadii(source)`), `buildGraphics(source, data)` for the atlases,
 `buildCentre(source)` for the centre art. The lower-level pieces are exported as
 well: `parsePsg` (the `.psg` graph parser) and `packAtlas` (the atlas packer).
 
@@ -84,7 +84,7 @@ don't tell you.
 
 `data` is the `data.json` payload `@poe2-toolkit/tree-core` normalizes: `nodes`
 and `groups` keyed by numeric id, plus `classes`, arc `edges`, `roots`,
-`jewelSlots`, the synthesized attribute `skillOverrides`, the tree bounds
+`jewelSlots`, `jewelRadii`, the synthesized attribute `skillOverrides`, the tree bounds
 (`min_x`/`min_y`/`max_x`/`max_y`) and the passive-point budget. The shape a
 consumer touches most is a node in `nodes`. A notable, keyed by its skill id:
 
@@ -157,15 +157,22 @@ coordinates and stat text vary per extract. The rules the types don't spell out:
   `maxWeaponSetPoints` folded in, so it already covers spending those points on
   the shared tree too. Both are computed from GGPK, never hardcoded.
 
+- **`jewelRadii` is what the jewels' circles are drawn from**: the eight `sizes`
+  (`id`, the `name` an item shows, `radius`, `ringInner` and `ringOuter`,
+  already in the tree's coordinates), the `bases` with a size of their own
+  (`"Time-Lost Ruby": "Small"`) and the `art` sets by id, each naming the sprites
+  packed in the `jewel-radius` atlas. tree-core's `jewelRadius` reads it.
+
 ### `graphics`: the sprite atlases (`GraphicsResult`)
 
-`graphics.atlases` holds the three packed atlases - `skills`, `frame` and
-`mastery-effect-active` - each a `PackedAtlas` (PNG bytes plus a frame-map keyed
+`graphics.atlases` holds the four packed atlases - `skills`, `frame`,
+`mastery-effect-active` and `jewel-radius` (the circles jewels draw, keyed
+`jewelRadius:<sprite name>`) - each a `PackedAtlas` (PNG bytes plus a frame-map keyed
 by the renderer's sprite key). `graphics.report` counts what happened per atlas:
 `packed` decoded successfully, `missing` could not be served (skipped, never
 substituted from a vendored asset). Note the `frames` report has no `missing`
 count - the frame set is a fixed known list, so there is nothing to miss; the
-asymmetry with `skills`/`masteryEffects` is intentional.
+asymmetry with `skills`/`masteryEffects`/`jewelRadii` is intentional.
 
 ### `centre`: the centre art (`Record<string, Buffer>`)
 
@@ -207,7 +214,7 @@ poe2-export-tables \
   --cache ./.cache
 ```
 
-It writes `data.json`, the three atlases as
+It writes `data.json`, the four atlases as
 `assets/<name>.png` + `<name>.json`, the centre art as `centre/<name>.png`, and
 `classes.json`: the playable classes with their ascendancies and portrait names,
 a few KB, for class pickers, labels and galleries that should not load the tree

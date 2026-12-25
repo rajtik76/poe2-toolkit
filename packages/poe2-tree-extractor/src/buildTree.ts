@@ -3,8 +3,10 @@
 import { buildStatIndex, renderBlock   } from '@poe2-toolkit/ggpk';
 import type {GgpkSource, StatIndex} from '@poe2-toolkit/ggpk';
 import { markedName, markedStats } from '@poe2-toolkit/tree-core';
+import type { JewelRadii } from '@poe2-toolkit/tree-core';
 
 import { assertRequiredRows } from './assertRequiredRows.js';
+import { buildJewelRadii } from './buildJewelRadii.js';
 import { parsePsg } from './psg.js';
 import type { Psg, PsgNode } from './psg.js';
 
@@ -325,6 +327,8 @@ export interface TreeExport {
    */
   skillOverrides: Record<number, Record<string, unknown>>;
   jewelSlots: number[];
+  /** The circles jewels draw around their socket: sizes, the bases that have one, art. */
+  jewelRadii: JewelRadii;
   min_x: number;
   min_y: number;
   max_x: number;
@@ -876,6 +880,7 @@ export async function buildTree(source: GgpkSource): Promise<TreeExport> {
     roots: psg.roots.map((root) => ({ id: root.id, curvature: root.curvature })),
     skillOverrides,
     jewelSlots,
+    jewelRadii: await buildJewelRadii(source),
     min_x: Math.round(minX),
     min_y: Math.round(minY),
     max_x: Math.round(maxX),

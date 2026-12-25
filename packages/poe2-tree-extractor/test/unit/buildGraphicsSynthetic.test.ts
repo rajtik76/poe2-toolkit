@@ -48,6 +48,13 @@ function tree(): TreeExport {
     skillOverrides: { 100: { icon: 'Art/PlusStrength.dds' }, 101: { name: 'No icon' } },
     // An override whose base node is not on the tree asks for nothing; an export older than ascendancies has none.
     classes: [{ name: 'Witch', overridePairs: { 999: 77 } }],
+    // Both sets share a sprite, and the CDN lacks one.
+    jewelRadii: {
+      art: {
+        Default: { circles: ['Art/Circle', 'Art/Circle'], inverse: ['Art/Inverse', 'Art/Inverse'] },
+        Vaal: { circles: ['Art/Lost', 'Art/Circle'], inverse: ['Art/Inverse', 'Art/Inverse'] },
+      },
+    },
   } as unknown as TreeExport;
 }
 
@@ -84,6 +91,8 @@ const SPRITES = {
   'Frame/A.a': solid(4, 4, GREEN),
   'Frame/S.a': solid(3, 3, RED),
   'Art/PatternA': solid(10, 10, GREEN),
+  'Art/Circle': solid(9, 9, RED),
+  'Art/Inverse': solid(9, 9, GREEN),
 };
 
 describe('buildGraphics', () => {
@@ -134,14 +143,22 @@ describe('buildGraphics', () => {
     expect(report.masteryEffects).toEqual({ packed: 1, missing: 1 });
   });
 
+  it('packs each sprite of the jewel circles once, and counts a missing one', async () => {
+    const { atlases, report } = await buildGraphics(source(TABLES, DDS, SPRITES), tree());
+
+    expect(Object.keys(atlases['jewel-radius'].frames).sort()).toEqual(['jewelRadius:Art/Circle', 'jewelRadius:Art/Inverse']);
+    expect(report.jewelRadii).toEqual({ packed: 2, missing: 1 });
+  });
+
   it('builds nothing from an export with no nodes and a source with no tables', async () => {
-    const empty = { nodes: {}, skillOverrides: {}, classes: [] } as unknown as TreeExport;
+    const empty = { nodes: {}, skillOverrides: {}, classes: [], jewelRadii: { art: {} } } as unknown as TreeExport;
     const { atlases, report } = await buildGraphics(source({}, {}, {}), empty);
 
     expect(report).toEqual({
       skills: { packed: 0, missing: 0 },
       frames: { packed: 0 },
       masteryEffects: { packed: 0, missing: 0 },
+      jewelRadii: { packed: 0, missing: 0 },
     });
     expect(atlases.skills.frames).toEqual({});
     expect(atlases.frame.frames).toEqual({});
