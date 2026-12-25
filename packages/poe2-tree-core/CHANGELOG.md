@@ -4,6 +4,18 @@ All notable changes to `@poe2-toolkit/tree-core` are documented here. Format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `jewelRadius` (#95): the circle a socketed jewel draws, in tree coordinates:
+  its `radius`, a ring's `innerRadius`, the `keystone` it is around (From
+  Nothing) and its art. Read off the jewel's base, mods and "Radius:" line.
+- `TreeData.jewelRadii` (`JewelRadii`): the sizes, the bases that have one and
+  the art, from tree-extractor's data of the same release.
+- `JewelInfo.radius`, optional: what the item's "Radius:" line says. A unique's
+  size is nowhere else.
+
 ## [5.1.0] - 2026-12-23
 
 ### Added

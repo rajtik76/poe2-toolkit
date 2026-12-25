@@ -14,6 +14,7 @@ import type {
   AscendancyDef,
   ClassDef,
   Group,
+  JewelRadii,
   NodeOption,
   Point,
   TreeData,
@@ -27,6 +28,8 @@ export interface GggTreeJson {
   edges?: GggEdge[];
   skillOverrides?: Record<string, GggSkillOverride>;
   jewelSlots?: (string | number)[];
+  /** Not in GGG's own export; tree-extractor reads it from GGPK. */
+  jewelRadii?: JewelRadii;
   min_x: number;
   min_y: number;
   max_x: number;
@@ -163,6 +166,7 @@ export function normalizeGggTree(raw: GggTreeJson, version: string): TreeData {
       normalizeClass(cls, index, startNodeByClass, ascendancyStarts, ascendancyNames),
     ),
     jewelSlots: (raw.jewelSlots ?? []).map(Number),
+    ...(raw.jewelRadii ? { jewelRadii: raw.jewelRadii } : {}),
     bounds: { minX: raw.min_x, minY: raw.min_y, maxX: raw.max_x, maxY: raw.max_y },
     ...pointBudget(raw),
   };

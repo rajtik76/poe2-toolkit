@@ -32,6 +32,7 @@ not every field.
 - [Build allocation](#build-allocation)
 - [A node as a build has it](#a-node-as-a-build-has-it)
 - [Node kinds](#node-kinds)
+- [The circle a jewel draws](#the-circle-a-jewel-draws)
 - [Interactive editing](#interactive-editing)
 - [Class catalog](#class-catalog)
 - [Hub art](#hub-art)
@@ -89,6 +90,7 @@ interface TreeData {
   nodes: Record<number, TreeNode>; // every node, keyed by skill id
   classes: ClassDef[];             // central art + ascendancy metadata per class
   jewelSlots: number[];            // skill ids that are jewel sockets
+  jewelRadii?: JewelRadii;         // the circles jewels draw (sizes, bases, art), when tree-extractor gives them
   bounds: WorldRect;               // world extent of the whole tree
   points?: PointBudget;            // passive points at the level cap: { basic, weaponSet }, when the source carries it
 }
@@ -235,10 +237,11 @@ every build a planner loads.
 
 `attributeChoices` lets a generic `+attribute` node render its chosen Str/Dex/Int
 icon and stat instead of the generic "any". `jewels` is display-only metadata
-keyed by socket node id; the engine never applies a jewel's radius to nearby
-nodes (PoE2 jewels grant global stats). Each entry is a `JewelInfo` - `name`,
-`rarity`, `baseType`, `mods` and an optional `icon` - enough to render a socket
-tooltip; see the type for field detail.
+keyed by socket node id; the engine never applies a jewel's effect to the nodes
+in its radius. Each entry is a `JewelInfo` - `name`, `rarity`, `baseType`,
+`mods`, and an optional `radius` and `icon` - enough to render a socket tooltip
+and [the circle the jewel draws](#the-circle-a-jewel-draws); see the type for
+field detail.
 
 `weaponSets` carries PoE2's weapon sets: a node tagged `1`, `2` or `3` is active
 only when that set is equipped, while an untagged (basic) node is active in all
@@ -335,6 +338,53 @@ renderer draws it.
 
 What a build shows on a node (a class's
 override, an attribute pick, a variant's option) comes from `shownNode`.
+
+## The circle a jewel draws
+
+Time-Lost jewels and several uniques act on the passives around their socket,
+and the game draws a circle for them. `jewelRadius` says which, in the tree's
+own coordinates; tree-scene places it (`scene.jewelRadii`) with the nodes
+inside, and tree-react draws it.
+
+```ts
+import { readFileSync } from 'node:fs';
+import { jewelRadius } from '@poe2-toolkit/tree-core';
+import type { JewelInfo } from '@poe2-toolkit/tree-core';
+import { normalizeGggTree } from '@poe2-toolkit/tree-core/ggg';
+
+// tree-extractor's data.json: GGG's own export has no sizes, and every jewel then gives null.
+const data = normalizeGggTree(JSON.parse(readFileSync('./public/data.json', 'utf8')), '1_0');
+
+const ruby: JewelInfo = { name: 'Doom Gem', rarity: 'RARE', baseType: 'Time-Lost Ruby', mods: ['Upgrades Radius to Very Large'] };
+console.log(jewelRadius(data, ruby)?.radius); // 1260
+
+const ring: JewelInfo = {
+  name: 'Controlled Metamorphosis',
+  rarity: 'UNIQUE',
+  baseType: 'Diamond',
+  mods: ['Only affects Passives in Very Small Ring'],
+};
+const { radius, innerRadius } = jewelRadius(data, ring)!;
+console.log(innerRadius, radius); // 546 798
+```
+
+The rules, checked in the game:
+
+- The size is what the item's "Radius:" line says (`JewelInfo.radius`: `"Small"`,
+  `"Very Large"`). Without it, the size an "Upgrades Radius to ..." mod names,
+  else the base's own (the Time-Lost jewels start at Small). **A unique's size
+  is in its "Radius:" line alone**, so pass that line on: without it Heroic
+  Tragedy or From Nothing gives `null`.
+- "Only affects Passives in ... Ring" gives a ring, with an `innerRadius`.
+- "Passives in Radius of Conduit can be Allocated" (From Nothing) puts the circle
+  around that keystone (`keystone`), not the socket.
+- A timeless jewel has its conqueror's `art`.
+- A node is inside up to and including the radius, by its centre.
+- A Ruby, Emerald, Sapphire or Diamond has none: `null`.
+
+Baryanic Leylines (Disciple of Varashta) enlarges the non-unique Time-Lost
+jewels by 40%: pass the build's allocation as the third argument to count it.
+That one is Path of Building's reading, not yet checked in the game.
 
 ## Interactive editing
 
@@ -551,6 +601,7 @@ and results.
 | `overrideTargetIds` | Nodes that only appear as another node's override, never drawn themselves. |
 | `searchNodes` | Nodes whose shown name or stat text passes a predicate, under the tree's rules for what is on screen. |
 | `equipmentOptions` | What the allocated passives let the character equip: the third weapon set, the third ring, an off hand beside a two-handed weapon (`EQUIPMENT_RULES`). |
+| `jewelRadius` | The circle a socketed jewel draws: its radius, a ring's inner radius, the keystone it is around, its art. |
 | `classCatalog` | The playable classes with their ascendancies (display id, name, internal id, what an ascendancy replaces) and portrait names: what a picker, a label or a gallery needs. tree-extractor writes the same as `classes.json`. `isPlayableClass` is the rule that drops PoE1 placeholder classes. |
 | `ascendancySkills` | The nodes of every ascendancy that grant a skill, as a small list. tree-extractor writes the same as `ascendancy-skills.json`. |
 | `buildAscendancySkills` | The gems of the skills a build's ascendancy grants, from that list alone. |

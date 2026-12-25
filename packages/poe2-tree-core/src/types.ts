@@ -13,9 +13,49 @@ export interface TreeData {
   classes: ClassDef[];
   /** Skill ids that are jewel sockets. */
   jewelSlots: number[];
+  /** The circles jewels draw on the tree, present only when tree-extractor gives them. Read them with {@link jewelRadius}. */
+  jewelRadii?: JewelRadii;
   bounds: WorldRect;
   /** Passive-point budget at the level cap, when the source carries it. Compare {@link pointUsage} against it. */
   points?: PointBudget;
+}
+
+/** The sizes a jewel's circle has, the jewel bases that have one by themselves, and the art it is drawn with. */
+export interface JewelRadii {
+  sizes: JewelRadiusSize[];
+  /** Base name -> {@link JewelRadiusSize.id}: `"Time-Lost Ruby": "Small"`. */
+  bases: Record<string, string>;
+  /** Art sets by the game's id: `Default`, and one per conqueror of a timeless jewel (`Kalguuran`, `Abyss`, ...). */
+  art: Record<string, JewelRadiusArt>;
+}
+
+/** One size, its radii in tree coordinates: the full circle's, and the two edges of the ring of that size. */
+export interface JewelRadiusSize {
+  id: string;
+  /** As an item shows it: "Very Large". */
+  name: string;
+  radius: number;
+  ringInner: number;
+  ringOuter: number;
+}
+
+/** UI sprite names of one art set. The two of a pair lie over each other, turned apart. */
+export interface JewelRadiusArt {
+  /** The circle, its line at the sprite's edge and the haze inside it. */
+  circles: [string, string];
+  /** A ring's inner edge, the haze outside its line. */
+  inverse: [string, string];
+}
+
+/** The circle a jewel draws, see {@link jewelRadius}. In tree coordinates. */
+export interface JewelRadius {
+  /** The outer edge. A node is inside up to and including this distance. */
+  radius: number;
+  /** A ring's inner edge (Controlled Metamorphosis); absent on a full circle. */
+  innerRadius?: number;
+  /** The keystone the circle is around instead of the socket (From Nothing), by skill id. */
+  keystone?: number;
+  art: JewelRadiusArt;
 }
 
 export interface PointBudget {
@@ -228,13 +268,19 @@ export interface WorldRect {
 
 // A node as a build has it
 
-/** Display-only: the engine never applies a jewel's radius effect (PoE2 jewels are global stats). */
+/** Display-only: the engine never applies a jewel's effect to the nodes in its radius. {@link jewelRadius} gives the circle to draw. */
 export interface JewelInfo {
   name: string;
   /** Upper-case PoB form: NORMAL / MAGIC / RARE / UNIQUE. */
   rarity: string;
   baseType: string;
+  /** The mod lines as the item shows them. */
   mods: string[];
+  /**
+   * What the item's "Radius:" line says: "Small", "Very Large", "Variable". A unique's size is nowhere else, so give
+   * it; a Time-Lost jewel's is worked out from its base and mods without it.
+   */
+  radius?: string;
   /** Item-icon URL, when resolved. */
   icon?: string;
 }

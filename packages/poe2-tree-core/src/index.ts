@@ -8,6 +8,10 @@ export type {
   NodeOption,
   AttributeChoice,
   JewelInfo,
+  JewelRadii,
+  JewelRadius,
+  JewelRadiusArt,
+  JewelRadiusSize,
   NodeConnection,
   Size,
   ClassDef,
@@ -34,6 +38,7 @@ export { passiveNode, passiveNodes } from './passives/passiveNode.js';
 export { searchNodes } from './passives/search.js';
 export { equipmentOptions, EQUIPMENT_RULES } from './passives/equipment.js';
 export type { EquipmentOptions, EquipmentRule } from './passives/equipment.js';
+export { jewelRadius } from './passives/jewelRadius.js';
 export { ascendancyNodeOwner, findAscendancy } from './passives/ascendancy.js';
 export {
   allocationOutcome,
