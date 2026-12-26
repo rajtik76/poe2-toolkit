@@ -23,7 +23,8 @@ follow [Semantic Versioning](https://semver.org/).
 - `itemAugmentSlots(data, item, augment)`: the slots of an augment that apply to an
   item, with the gear its mods say it takes augments as ("as though it was a Shield",
   Darkness Enthroned; "Socketed Soul Cores as though it was also a Helmet", Atziri's
-  Splendour). `LimitData.augments`, which the limits read.
+  Splendour). `LimitData.augments`, which the limits read: data with `augments` passed
+  to `affixLimits`, `qualityLimit` or `socketLimit` must now fit `CoreAugment`.
 
 ### Fixed
 

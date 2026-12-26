@@ -4,7 +4,7 @@
  * error with every problem of the parts.
  */
 
-import { boneFits, canRoll, enchantmentKind, fitsItemLevel, goesOn, isDesecrated } from '@poe2-toolkit/mod-extractor/rolls';
+import { boneFits, canCorrupt, enchantmentKind, fitsItemLevel, goesOn, isDesecrated } from '@poe2-toolkit/mod-extractor/rolls';
 import type { AffixMod, AffixRarity, Bone, ModSource } from '@poe2-toolkit/mod-extractor/rolls';
 
 import { itemBase } from './bases.js';
@@ -28,8 +28,8 @@ export interface AssembleData extends SocketData {
   mods: Readonly<Record<string, AssembleMod>>;
   /**
    * The ways mods go on items their spawn weights keep them off, as an app supplies them (mod-extractor's `ModSource`:
-   * Runeforged gloves' `HandWraps*` affixes, a mod seen on trade) and an essence's (its `essenceSources`): an explicit
-   * one puts on the item is not `not-on-base`.
+   * Runeforged gloves' `HandWraps*` affixes, a mod seen on trade) and an essence's or the Genesis
+   * Tree's (its `essenceSources`, `genesisTreeSources`): an explicit one puts on the item is not `not-on-base`.
    */
   modSources?: readonly ModSource[];
   /**
@@ -291,15 +291,9 @@ function enchantProblem(data: AssembleData, base: CoreBase, made: ItemInstance, 
     return 'not-on-base';
   }
 
-  const item = { modDomain: base.modDomain ?? null, modDomainId: base.modDomainId ?? null, tags: base.tags ?? [] };
-  // Half the upgraded mods weigh nothing anywhere, as currency alone puts them on. Those that still name tags go on an
-  // item with one of them; of the others the data does not say on what, so any item of their domain takes them.
-  const named = known.spawnWeights.filter(({ tag }) => tag !== 'default');
-  const spawnWeights = known.spawnWeights.some(({ weight }) => weight > 0)
-    ? known.spawnWeights
-    : (named.length > 0 ? named : [{ tag: 'default' }]).map(({ tag }) => ({ tag, weight: 1 }));
+  const item = { modDomain: base.modDomain ?? null, modDomainId: base.modDomainId ?? null, tags: base.tags ?? [], itemClass: base.itemClass };
 
-  return canRoll(item, { ...known, spawnWeights }) ? valuesProblem(mod.values, rangesOf(known, undefined, parts.sanctified === true)) : 'not-on-base';
+  return canCorrupt(item, mod.id, known) ? valuesProblem(mod.values, rangesOf(known, undefined, parts.sanctified === true)) : 'not-on-base';
 }
 
 /** Whether a mod is an instilled notable. */

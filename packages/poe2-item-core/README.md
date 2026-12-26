@@ -306,7 +306,8 @@ problem of the parts (`problems`, each an `ItemProblem`): it never gives an
 item the game cannot have, and never leaves a part out. A mod whose spawn
 weights keep it off the base goes on where a source in `data.modSources` puts
 it there (mod-extractor's `ModSource`: an app's own, Runeforged gloves'
-`HandWraps*` affixes; an essence's, `essenceSources`).
+`HandWraps*` affixes; an essence's, `essenceSources`; the Genesis Tree's,
+`genesisTreeSources`).
 
 ```ts
 import { readFileSync } from 'node:fs';
@@ -375,7 +376,7 @@ Every part is read before it throws, so `problems` names them all, in order:
   a random value ranging from 78% to 122% for each modifier".
 - **Enchantments** (`enchants`) are a corruption's or an instilled notable
   (`not-enchant`), each once (`duplicate`). A corruption's needs a `corrupted` item
-  (`not-corrupted`), goes on by its spawn weights (`not-on-base`; one that weighs
+  (`not-corrupted`), goes on by its spawn weights (mod-extractor's `canCorrupt`, `not-on-base`; one that weighs
   nothing anywhere, as half the upgraded ones, on what its tags name, and with none
   on any item of its domain; Headhunter's own only on an item that steals modifiers)
   and has its values within its rolls. A notable goes on

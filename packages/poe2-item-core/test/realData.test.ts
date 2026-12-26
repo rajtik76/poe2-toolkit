@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { createCdnSource } from '@poe2-toolkit/ggpk';
 import { buildItems } from '@poe2-toolkit/item-extractor';
 import type { ItemData } from '@poe2-toolkit/item-extractor';
-import { buildBones, buildMods, essenceSources } from '@poe2-toolkit/mod-extractor';
+import { buildBones, buildMods, checkModSources, essenceSources, genesisTreeSources } from '@poe2-toolkit/mod-extractor';
 import type { Bone, ModData } from '@poe2-toolkit/mod-extractor';
 import { buildRunes } from '@poe2-toolkit/rune-extractor';
 import type { RuneData } from '@poe2-toolkit/rune-extractor';
@@ -158,6 +158,28 @@ describe.skipIf(!available())('item-core on the real data', () => {
 
     expect(data.mods.EssenceGlobalDefences1?.spawnLevel).toBe(72);
     expect(assembleItem({ ...data, modSources: essenceSources(data.mods) }, parts).explicits).toEqual(parts.explicits);
+  });
+
+  it("puts a jewel's upgraded corruption on a jewel, not on boots", () => {
+    const parts = { rarity: 'rare' as const, corrupted: true, enchants: [{ id: 'CorruptionUpgradeJewelColdResist1', values: [20] }] };
+
+    expect(assembleItem(data, { ...parts, base: 'Ruby' }).enchants).toEqual(parts.enchants);
+    expect(() => assembleItem(data, { ...parts, base: 'Daggerfoot Shoes' })).toThrow('enchant 0 CorruptionUpgradeJewelColdResist1 not-on-base');
+  });
+
+  it("puts the Genesis Tree's affixes on the ring, the amulet or the belt each names", () => {
+    const sources = genesisTreeSources(data.mods);
+    const bases: Record<string, string> = { Ring: 'Iron Ring', Amulet: 'Gold Amulet', Belt: 'Utility Belt' };
+
+    expect(sources).toHaveLength(36);
+    expect(checkModSources(data.mods, sources)).toEqual([]);
+
+    for (const { mod, itemClasses } of sources) {
+      const parts = { base: bases[itemClasses[0]!]!, rarity: 'rare' as const, explicits: [{ id: mod, values: data.mods[mod]!.rolls.map(({ max }) => max) }] };
+
+      expect(() => assembleItem(data, parts)).toThrow('not-on-base');
+      expect(assembleItem({ ...data, modSources: sources }, parts).explicits).toEqual(parts.explicits);
+    }
   });
 
   it("puts a Genesis tree's desecrated mod on a ring by the Altered Collarbone, not without the bones", () => {
