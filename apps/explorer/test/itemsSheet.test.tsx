@@ -478,12 +478,12 @@ describe('making an item', () => {
     const rare = itemCode({ ...pickOf({ rarity: 'rare', mods: [{ id: 'Hybrid1', values: [7, 6] }], advanced: true, quality: 20 }), item: 'Withered Wand' }, '1.0.0.3.3');
 
     expect(rare).toContain("const limits = affixLimits({ items, mods }, { base: \"Withered Wand\", rarity: 'rare', sockets: [] }, 'rare');");
-    expect(rare).toContain("addableMods(item, mods, [\"Hybrid1\"], { rarity: 'rare', itemLevel: 82, limits, sources: [...essenceSources(mods), ...genesisTreeSources(mods)], bones })");
+    expect(rare).toContain("addableMods({ ...item, base: \"Withered Wand\" }, mods, [\"Hybrid1\"], { rarity: 'rare', itemLevel: 82, limits, sources: [...essenceSources(mods), ...genesisTreeSources(mods), ...liquidEmotionSources(mods)], bones })");
     expect(rare).toContain("rarity: 'rare', explicits: [{ id: \"Hybrid1\", values: [7, 6] }], advanced: true, quality: 20 }");
     expect(itemCode({ ...pickOf({}), item: 'Withered Wand' }, '1.0.0.3.3')).toContain(`modLadders: ladders, bones, itemLevel: ${DEFAULT_ITEM_LEVEL} },`);
     // Put together with what the sheet puts it together with: a mod only an essence or a bone puts on goes on here too.
     expect(itemCode({ ...pickOf({ rarity: 'rare', sockets: ['Iron Rune'] }), item: 'Withered Wand' }, '1.0.0.3.3')).toContain(
-      'assembleItem({ items, augments: runes, mods, modSources: [...essenceSources(mods), ...genesisTreeSources(mods)], bones }, {',
+      'assembleItem({ items, augments: runes, mods, modSources: [...essenceSources(mods), ...genesisTreeSources(mods), ...liquidEmotionSources(mods)], bones }, {',
     );
     // Cadigan's Epiphany, then a jewel in the socket it made.
     const gloves = itemCode({ ...pickOf({ rarity: 'rare', sockets: ["Cadigan's Epiphany"], jewels: [null, 'Ruby'] }), item: 'Stocky Mitts' }, '1.0.0.3.3');

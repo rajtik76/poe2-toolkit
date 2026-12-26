@@ -36,9 +36,10 @@ function Lines({ markup, plain, kit }: { markup: readonly string[]; plain: reado
   );
 }
 
-/** Where else the mod comes from: desecration (desecrated), an essence and the item classes it goes on; the skills it grants. */
+/** Where else the mod comes from: desecration (desecrated), an essence and the item classes it goes on, a Liquid Emotion and the jewels; the skills it grants. */
 function Sources({ mod }: { mod: Mod }) {
   const classes = mod.essenceItemClasses;
+  const jewels = mod.liquidEmotionBases;
   const skills = mod.grantedSkills;
 
   return (
@@ -49,6 +50,7 @@ function Sources({ mod }: { mod: Mod }) {
           {`From an essence · on ${classes.length === 0 ? 'no item class the data names' : classes.join(', ')} (essenceItemClasses)`}
         </p>
       )}
+      {jewels !== undefined && <p className="caption">{`From a Liquid Emotion · on ${jewels.join(', ')} (liquidEmotionBases)`}</p>}
       {skills !== undefined && (
         <p className="caption">{`Grants Skill · ${skills.map((skill) => `${skill.name} (${skill.gem}, level 1-${skill.maxLevel})`).join(', ')} (grantedSkills)`}</p>
       )}

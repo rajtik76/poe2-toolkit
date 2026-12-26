@@ -242,7 +242,8 @@ the augments, the skills `data/skillpanel/` with the gems; the search sheet all 
      the base, no family taken, the item level; a mod only an essence puts on
      the base too, marked "essence", from the essences' sources,
      `essenceSources`, and one the Genesis Tree grows a ring, an amulet or a belt
-     with, marked "genesis tree", `genesisTreeSources`; on a rare item, a desecrated mod its spawn weights let
+     with, marked "genesis tree", `genesisTreeSources`, and one a Liquid Emotion puts
+     on a jewel, marked "liquid emotion", `liquidEmotionSources`; on a rare item, a desecrated mod its spawn weights let
      on, one at a time, marked "desecrated", by the bones of `mods/bones.json`
      (`canDesecrate`: an Altered Collarbone's Genesis tree mods on jewellery); the tags it rolls on are `item-core`'s
      `itemTags`, a warping rune in its sockets adding one: Medved's Tending
@@ -390,7 +391,8 @@ the augments, the skills `data/skillpanel/` with the gems; the search sheet all 
      `--poe2-tooltip-number-colour`: a reading aid, as poe2db has, not the
      game's look), and its level and its tier in its ladder. A pick
      shows whether it is desecrated (`desecrated`) and the item classes an
-     essence puts it on (`essenceItemClasses`), its lines over its range
+     essence puts it on (`essenceItemClasses`), the jewels a Liquid Emotion does
+     (`liquidEmotionBases`), its lines over its range
      (`renderRange` over mod-extractor's `descriptions`), each roll's range as
      its line shows it (`displayMin`, `displayMax`), a value for each roll (the
      top of its range until set)

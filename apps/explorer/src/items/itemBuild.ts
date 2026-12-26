@@ -3,7 +3,7 @@ import { affixLimits, assembleItem, canBeInstilled, checkUniqueDefinitions, item
 import type { ItemInstance, ItemMod, ItemParts, ItemProblem, UniqueDefinition } from '@poe2-toolkit/item-core';
 import type { Item, ItemBaseVariant } from '@poe2-toolkit/item-extractor';
 import type { Mod } from '@poe2-toolkit/mod-extractor';
-import { addableMods, canCorrupt, canRoll, enchantmentKind, essenceSources, fitsItemLevel, gameTier, genesisTreeSources, isDesecrated, sourceFits } from '@poe2-toolkit/mod-extractor/rolls';
+import { addableMods, canCorrupt, canRoll, enchantmentKind, essenceSources, fitsItemLevel, gameTier, genesisTreeSources, isDesecrated, liquidEmotionSources, sourceFits } from '@poe2-toolkit/mod-extractor/rolls';
 import type { ModSource } from '@poe2-toolkit/mod-extractor/rolls';
 import type { RuneData } from '@poe2-toolkit/rune-extractor';
 import { instanceData, itemInstanceInput } from '@poe2-toolkit/tooltip-core';
@@ -293,7 +293,8 @@ const SOURCES = new WeakMap<object, ModSource[]>();
 
 /**
  * The ways mods go on items their spawn weights keep them off that the explorer gives item-core and the mod rules:
- * the essences' and the Genesis Tree's (mod-extractor's `essenceSources` and `genesisTreeSources`, from the game's data). An app adds its own (#12: Runeforged gloves'
+ * the essences', the Genesis Tree's and the Liquid Emotions' (mod-extractor's `essenceSources`, `genesisTreeSources` and
+ * `liquidEmotionSources`, from the game's data). An app adds its own (#12: Runeforged gloves'
  * `HandWraps*` affixes, mods seen on trade); the explorer has none of its own.
  */
 export function modSources(source: ItemSource): ModSource[] {
@@ -303,7 +304,7 @@ export function modSources(source: ItemSource): ModSource[] {
     return known;
   }
 
-  const sources = [...essenceSources(source.mods), ...genesisTreeSources(source.mods)];
+  const sources = [...essenceSources(source.mods), ...genesisTreeSources(source.mods), ...liquidEmotionSources(source.mods)];
 
   SOURCES.set(source.mods, sources);
 
@@ -359,7 +360,7 @@ export function modOptions(
   // The row read (none for a row the data lacks: the base shown), and the augments in the item made: not one its socket
   // does not let in, nor one Cadigan's Epiphany destroyed.
   const read: ItemInstance = { base: pick.item!, ...(row !== item && { baseVariant: pick.baseVariant! }), rarity: pick.rarity, sockets: instance?.sockets ?? [] };
-  const base = { ...row, tags: itemTags({ items: source.items, augments: runes ?? {}, mods: source.mods }, read) };
+  const base = { ...row, base: pick.item!, tags: itemTags({ items: source.items, augments: runes ?? {}, mods: source.mods }, read) };
 
   const sources = modSources(source);
 

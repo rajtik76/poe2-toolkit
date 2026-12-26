@@ -275,6 +275,9 @@ describe('mods sheet', () => {
     expect(stage(desecrated)).toContain('From an essence · on Wand, Ring (essenceItemClasses)');
     expect(stage(await open('&mod=Essence', files))).toContain('From an essence · on no item class the data names (essenceItemClasses)');
     expect(stage(desecrated)).not.toContain('grantedSkills');
+    expect(stage(desecrated)).not.toContain('Liquid Emotion');
+    mods.Emotion = { ...mods.IncreasedMana1, liquidEmotionBases: ['Ruby', 'Time-Lost Ruby'] };
+    expect(stage(await open('&mod=Emotion', files))).toContain('From a Liquid Emotion · on Ruby, Time-Lost Ruby (liquidEmotionBases)');
     mods.Herald = { ...mods.IncreasedMana1, grantedSkills: [{ gem: 'UniqueSkillGemHeraldOfAsh', name: 'Herald of Ash', icon: null, maxLevel: 20 }] };
     expect(stage(await open('&mod=Herald', files))).toContain(
       'Grants Skill · Herald of Ash (UniqueSkillGemHeraldOfAsh, level 1-20) (grantedSkills)',
@@ -287,6 +290,7 @@ describe('mods sheet', () => {
     expect(code).toContain('roll.displayMin, roll.displayMax');
     expect(code).toContain('mod.desecrated');
     expect(code).toContain('mod.essenceItemClasses');
+    expect(code).toContain('mod.liquidEmotionBases');
     expect(code).toContain('mod.grantedSkills');
   });
 

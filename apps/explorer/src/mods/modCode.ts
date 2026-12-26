@@ -37,6 +37,7 @@ const mod = mods[${key}]!; // undefined for a key the data lacks
 const shownRange = mod.rolls.map((roll) => [roll.displayMin, roll.displayMax]); // each roll's range as its line shows it
 const desecrated = mod.desecrated; // of the desecrated pool, never rolled naturally
 const essenceClasses = mod.essenceItemClasses; // the item classes an essence puts it on; undefined for none
+const emotionBases = mod.liquidEmotionBases; // the jewels a Liquid Emotion puts it on, by base name; undefined for none
 const grantedSkills = mod.grantedSkills; // the skills it grants, each its gem, name, icon and levels; undefined for none
 
 // Its lines over its range, and at a roll
