@@ -37,7 +37,7 @@ function socketsCode(pick: ItemsPick & { item: string }, name: string) {
   const held = pick.sockets.flatMap((rune, at) => (rune === null ? [] : [[at, rune] as const]));
 
   if (held.length === 0) {
-    return { imports: '', core: [], columns: '', extract: '', make: '', input: '', descriptions: 'descriptions' };
+    return { imports: '', core: [], columns: '', extract: '', make: '', input: '', descriptions: 'descriptions', data: '', sockets: '[]' };
   }
 
   const jewels = pick.jewels.map((jewel) => (jewel === null ? 'null' : `{ base: ${JSON.stringify(jewel)}, rarity: 'rare' }`));
@@ -62,7 +62,7 @@ function socketsCode(pick: ItemsPick & { item: string }, name: string) {
       "// the sockets of gloves to make a jewel socket); for an item the game cannot have it throws ItemPartsError, every",
       '// problem listed',
       `const made = assembleItem({ items, augments: runes, mods, modSources: essenceSources(mods), bones }, { ${parts.join(', ')} });`,
-      'const { augments, augmentSlots } = socketedAugments({ items, augments: runes }, made);',
+      'const { augments, augmentSlots } = socketedAugments({ items, augments: runes, mods }, made);',
       '',
       '// Back from its copied text (Ctrl+C), which names no augment: every way to fill its sockets that makes its "(rune)"',
       '// lines, as tooltip-core sums them; [made.sockets emptied] for none given',
@@ -73,6 +73,9 @@ function socketsCode(pick: ItemsPick & { item: string }, name: string) {
     input: ', augments, augmentSlots',
     // The augments' lines, summed with the item's mods, are written by their own description file too.
     descriptions: 'descriptions: [descriptions, runeDescriptions]',
+    // What the augments add to the item's prefixes and suffixes (Serle's Triumph).
+    data: ', augments: runes',
+    sockets: JSON.stringify(pick.sockets),
   };
 }
 
@@ -111,10 +114,10 @@ const showIfEmpty = item.showIfEmpty; // whether the unique stash tab shows its 
 const internalName = item.internalName; // a unique's name in the game's data, which stays when the game renames it; null on a base
 
 // The mods that can still go on it, by the game's rules, each with its tier and the weight it rolls with (0: a bone or an essence alone puts it on)
-// limits: the prefixes and suffixes its rarity takes, with what its implicits allow (a Dusk Amulet's 4 + 2)
+// limits: the prefixes and suffixes its rarity takes, with what its implicits and augments allow (a Dusk Amulet's 4 + 2, one suffix more with Serle's Triumph)
 // sources: the ways mods go on items their spawn weights keep them off; an essence's here, an app adds its own
 // bones: what desecrates a rare item; an Altered Collarbone's mods go on jewellery only with them
-const limits = affixLimits({ items, mods }, { ${row.read}, rarity: '${rarity}', sockets: [] }, '${rarity}');
+const limits = affixLimits({ items, mods${sockets.data} }, { ${row.read}, rarity: '${rarity}', sockets: ${sockets.sockets} }, '${rarity}');
 const options = addableMods(item, mods, [${pick.mods.map(({ id }) => JSON.stringify(id)).join(', ')}], { rarity: '${rarity}', itemLevel: ${pick.itemLevel}, limits, sources: essenceSources(mods), bones });
 const offered = options.map((id) => ({ id, tier: gameTier(item, ladders, id, bones), weight: rollWeight(item, mods[id]!, ${pick.itemLevel}) }));
 ${sockets.make}

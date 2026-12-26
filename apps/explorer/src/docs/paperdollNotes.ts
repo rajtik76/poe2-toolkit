@@ -27,7 +27,7 @@ export const PAPERDOLL_SCENE_HOW_IT_WORKS: HowItWorks = {
 };
 
 export const PAPERDOLL_REACT_HOW_IT_WORKS: HowItWorks = {
-  text: "PaperdollView draws the scene's view of the panel at any width and nothing else: the panel's art, the items, the sockets and the jewel sockets, the tabs, a two-handed weapon's ghost. An app draws its own over a slot (slotOverlay), outlines slots (highlighted) and picks an empty slot (onSelect). An item's tooltip shows beside it, a socketed augment's or jewel's beside its socket, only the tooltip of what the pointer is on, never over it, through tooltip-react, scaled by tooltipScale; tooltip-core's itemInstanceInput turns item-core's item into the item tooltip's input, an augment is shown socketed in that item (item-core's augmentSlots).",
+  text: "PaperdollView draws the scene's view of the panel at any width and nothing else: the panel's art, the items, the sockets and the jewel sockets, the tabs, a two-handed weapon's ghost. An app draws its own over a slot (slotOverlay), outlines slots (highlighted) and picks an empty slot (onSelect). An item's tooltip shows beside it, a socketed augment's or jewel's beside its socket, only the tooltip of what the pointer is on, never over it, through tooltip-react, scaled by tooltipScale; tooltip-core's itemInstanceInput turns item-core's item into the item tooltip's input, an augment is shown socketed in that item (item-core's itemAugmentSlots).",
   pkg: 'poe2-paperdoll-react',
   readme: 'what-it-draws',
   source: 'PaperdollView.tsx',

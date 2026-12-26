@@ -315,20 +315,21 @@ export interface ModOption {
 
 /**
  * The most prefixes and suffixes the picked base takes at the picked rarity (item-core's `affixLimits`): its rarity's,
- * with what its implicits and the explicits picked allow (a Dusk Amulet's 4 + 2 on a rare). None on a normal item.
+ * with what its implicits, the explicits picked and the augments in the item made (`instance`) allow (a Dusk Amulet's
+ * 4 + 2 on a rare, Serle's Triumph's one suffix more). None on a normal item.
  */
-export function pickLimits(source: ItemSource, item: Item, pick: ItemsPick): { prefixes: number; suffixes: number } {
+export function pickLimits(source: ItemSource, item: Item, pick: ItemsPick, runes: RuneData | null = null, instance: ItemInstance | null = null): { prefixes: number; suffixes: number } {
   const row = shownBase(source, item, pick);
   // Its explicits picked count too: a mod that allows one more prefix.
   const read: ItemInstance = {
     base: pick.item!,
     ...(row !== item && { baseVariant: pick.baseVariant! }),
     rarity: pick.rarity,
-    sockets: [],
+    sockets: instance?.sockets ?? [],
     explicits: knownMods(source, pick.mods),
   };
 
-  return affixLimits(source, read, pick.rarity);
+  return affixLimits({ items: source.items, mods: source.mods, augments: runes ?? {} }, read, pick.rarity);
 }
 
 /**
@@ -355,11 +356,11 @@ export function modOptions(
   // The row read (none for a row the data lacks: the base shown), and the augments in the item made: not one its socket
   // does not let in, nor one Cadigan's Epiphany destroyed.
   const read: ItemInstance = { base: pick.item!, ...(row !== item && { baseVariant: pick.baseVariant! }), rarity: pick.rarity, sockets: instance?.sockets ?? [] };
-  const base = { ...row, tags: itemTags({ items: source.items, augments: runes ?? {} }, read) };
+  const base = { ...row, tags: itemTags({ items: source.items, augments: runes ?? {}, mods: source.mods }, read) };
 
   const sources = modSources(source);
 
-  return addableMods(base, source.mods, ids, { rarity: pick.rarity, itemLevel: pick.itemLevel, limits: pickLimits(source, item, pick), sources, bones: source.bones })
+  return addableMods(base, source.mods, ids, { rarity: pick.rarity, itemLevel: pick.itemLevel, limits: pickLimits(source, item, pick, runes, instance), sources, bones: source.bones })
     .filter((id) => source.mods[id]!.generationType === type)
     .map((id) => {
       const mod = source.mods[id]!;
@@ -382,14 +383,11 @@ export function topMod(id: string, mod: Mod): PickedMod {
   return { id, values: mod.rolls.map(({ max }) => max) };
 }
 
-/** The pick with another corruption's mod or none: the augments a corrupted item does not take come out, and the mods that no longer go on go. */
+/** The pick with another corruption's mod or none: its augments stay, as they went in before, and the mods that no longer go on go. */
 export function withCorruption(source: ItemSource, pick: ItemsPick, enchant: string | null, runes: RuneData | null): ItemsPick {
   const next = { ...pick, enchant };
-  const refused = new Set((itemAssembly(source, next, runes)?.problems ?? []).flatMap(({ part, index }) => (part === 'socket' ? [index] : [])));
-  // An augment out takes the jewel socket it made with it (Cadigan's Epiphany).
-  const kept = refused.size === 0 ? next : { ...next, sockets: pick.sockets.map((name, at) => (refused.has(at) ? null : name)), jewels: [] };
 
-  return { ...kept, mods: fittingMods(source, kept, runes) };
+  return { ...next, mods: fittingMods(source, next, runes) };
 }
 
 /**

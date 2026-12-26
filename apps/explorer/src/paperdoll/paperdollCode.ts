@@ -24,7 +24,7 @@ const tooltip = input ? buildTooltip(input, tooltipData) : null; // Tooltip`;
   return `${picked}
 const augment = augments[${name}]!;
 // The augment as the game shows it in that item's socket: its lines for the item's slots
-const slots = picked ? augmentSlots(items[picked.item.base]!, augment) : [];
+const slots = picked ? itemAugmentSlots(data, picked.item, augment) : [];
 const tooltip = buildTooltip({ kind: 'augment', name: ${name}, augment, socketed: { slots } }, tooltipData); // Tooltip`;
 }
 
@@ -47,7 +47,7 @@ export function paperdollCode(pick: PaperdollPick, augment: string | null, patch
 
   return `import { createCdnSource, exportTables } from '@poe2-toolkit/ggpk';
 import { iconFile } from '@poe2-toolkit/ggpk/icon-file';
-import { augmentSlots } from '@poe2-toolkit/item-core';
+import { itemAugmentSlots } from '@poe2-toolkit/item-core';
 import { extractItems, GGPK_COLUMNS as ITEM_COLUMNS } from '@poe2-toolkit/item-extractor';
 import { extractMods, GGPK_COLUMNS as MOD_COLUMNS } from '@poe2-toolkit/mod-extractor';
 import { wornEquipment } from '@poe2-toolkit/paperdoll-core';

@@ -227,7 +227,7 @@ the augments, the skills `data/skillpanel/` with the gems; the search sheet all 
      unique. Its sockets, as many as the base
      rolls (`item-core`'s `newItem`), each take an augment from the ones
      `socketProblem` lets in (the augment's slots against the base's class and
-     flags, a unique, jewellery, its limit); the tooltip shows them as
+     flags, a unique, jewellery, its limit; one in an item then corrupted stays); the tooltip shows them as
      `socketedAugments` gives them. Cadigan's Epiphany in gloves destroys
      their sockets to make a jewel socket, as `socket` does it
      (`socketsDestroyedBy`, a chip takes it out again); a Bejewelled base
@@ -238,7 +238,7 @@ the augments, the skills `data/skillpanel/` with the gems; the search sheet all 
      `augmentsFromLines`: every way to fill its sockets that makes them, each a chip that puts those
      augments in. On a magic or rare item, a prefix or a suffix is picked from
      those `addableMods` offers by the game's rules (a slot left, as many as
-     `item-core`'s `affixLimits` gives: a Dusk Amulet's one prefix more, rolling on
+     `item-core`'s `affixLimits` gives: a Dusk Amulet's one prefix more, Serle's Triumph's one suffix more, rolling on
      the base, no family taken, the item level; a mod only an essence puts on
      the base too, marked "essence", from the essences' sources,
      `essenceSources`; on a rare item, a desecrated mod its spawn weights let

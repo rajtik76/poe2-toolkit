@@ -182,7 +182,7 @@ export function ItemsScreen({ source, tooltips, base, initialPick, onPick, gems,
           onChange={select}
           // Rolled as the game rolls (mod-extractor's rollMods): a fresh item from no mods, else the slots left.
           onRoll={(fresh) =>
-            select({ ...pick, mods: rollMods(shownBase(source, item, pick), source.mods, fresh ? [] : knownMods(source, pick.mods), { rarity: pick.rarity, itemLevel: pick.itemLevel, limits: pickLimits(source, item, pick) }, random) })
+            select({ ...pick, mods: rollMods(shownBase(source, item, pick), source.mods, fresh ? [] : knownMods(source, pick.mods), { rarity: pick.rarity, itemLevel: pick.itemLevel, limits: pickLimits(source, item, pick, augments, instance) }, random) })
           }
         />
         <div className="item-view">

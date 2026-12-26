@@ -1,4 +1,4 @@
-import { augmentSlots } from '@poe2-toolkit/item-core';
+import { itemAugmentSlots } from '@poe2-toolkit/item-core';
 import { PaperdollView } from '@poe2-toolkit/paperdoll-react';
 import type { PaperdollTarget } from '@poe2-toolkit/paperdoll-react';
 import { buildScene } from '@poe2-toolkit/paperdoll-scene';
@@ -108,7 +108,7 @@ export function PaperdollScreen({ source, items, runes, tooltips, gems, onWantGe
 
         const name = target.socket.augment!;
         const augment = data.augments[name]!;
-        const slots = augmentSlots(data.items[target.item.item.base]!, augment);
+        const slots = itemAugmentSlots(data, target.item.item, augment);
 
         return buildTooltip({ kind: 'augment', name, augment, socketed: { slots } }, tooltips.data);
       },

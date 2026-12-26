@@ -387,6 +387,11 @@ describe('making an item', () => {
     expect(pickLimits(dusk, dusk.items.Dusk!, pickOf({ item: 'Dusk', rarity: 'normal' }))).toEqual({ prefixes: 0, suffixes: 0 });
     // An explicit picked that allows one more counts too.
     expect(pickLimits(dusk, data.items['Withered Wand']!, pickOf({ rarity: 'rare', mods: [{ id: 'DuskImplicit', values: [1, -1] }] }))).toEqual({ prefixes: 4, suffixes: 2 });
+    // So does an augment in the item made, once the augments load.
+    const allowing = { Serle: { ...runesJson()['Desert Rune']!, slotClasses: { All: [] }, slotFlags: { All: null }, effectStats: [{ slot: 'All', stats: [{ stat: 'local_maximum_suffixes_allowed_+', value: 1 }] }] } };
+    const socketed = { base: 'Withered Wand', rarity: 'rare' as const, sockets: ['Serle'] };
+
+    expect(pickLimits(dusk, data.items['Withered Wand']!, pickOf({ rarity: 'rare' }), allowing, socketed)).toEqual({ prefixes: 3, suffixes: 4 });
     // A magic Dusk with a prefix takes a second, and no suffix.
     const picked = pickOf({ item: 'Dusk', rarity: 'magic', mods: [{ id: 'Hybrid1', values: [7, 6] }] });
 
@@ -707,17 +712,14 @@ describe('Items sheet', () => {
       expect(itemAssembly(data, pickOf({ item: 'Gold Amulet', enchant: 'Gone' }))?.problems).toEqual([{ part: 'enchant', index: 0, id: 'Gone', problem: 'unknown' }]);
     });
 
-    it('takes the augments out that a corrupted item does not take, and leaves the others', async () => {
+    it('keeps the augments in an item then corrupted, one that goes in no corrupted item too', async () => {
       const data = await loadItemSource('/d', fetchers(files()));
       const runes = runesJson();
-      const shield = pickOf({ item: 'Crest Shield', rarity: 'rare', sockets: ['Desert Rune'] });
+      const shield = pickOf({ item: 'Crest Shield', rarity: 'rare', sockets: ['Desert Rune', null] });
       const strict = { ...runes, 'Desert Rune': { ...runes['Desert Rune']!, canSocketInCorruptedSanctified: false } };
 
-      expect(withCorruption(data, { ...shield, sockets: ['Desert Rune', null] }, 'CorruptionWand1', strict)).toEqual({ ...shield, enchant: 'CorruptionWand1', sockets: [null, null] });
-      // One it takes stays.
-      expect(withCorruption(data, shield, 'CorruptionWand1', runes)).toEqual({ ...shield, enchant: 'CorruptionWand1' });
-      // A name the data lacks is no item to check.
-      expect(withCorruption(data, pickOf({ item: "Meginord's Girdle" }), null, runes)).toMatchObject({ enchant: null, sockets: [] });
+      expect(withCorruption(data, shield, 'CorruptionWand1', strict)).toEqual({ ...shield, enchant: 'CorruptionWand1' });
+      expect(itemAssembly(data, { ...shield, sockets: ['Desert Rune'], enchant: 'CorruptionWand1' }, strict)?.problems.filter(({ part }) => part === 'socket')).toEqual([]);
     });
 
     it('draws a unique the explorer defines in its foil frame', async () => {
