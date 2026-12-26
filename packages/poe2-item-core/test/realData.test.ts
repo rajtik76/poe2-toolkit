@@ -161,7 +161,7 @@ describe.skipIf(!available())('item-core on the real data', () => {
     expect(assembleItem({ ...data, modSources: essenceSources(data.mods) }, parts).explicits).toEqual(parts.explicits);
   });
 
-  it("holds as many notables as the data has mods for them, and as many corruptions on Glimpse of Chaos as it has of its own", () => {
+  it("holds as many notables on Strugglescream as the data has mods for them, and as many corruptions on Glimpse of Chaos as it has of its own", () => {
     const item = (base: string, id: string) => ({ base, rarity: 'unique' as const, corrupted: true, sockets: [], explicits: [{ id, values: [data.mods[id]!.rolls[0]!.max] }] });
 
     expect(enchantLimits(data, item('Stellar Amulet', 'UniqueMultipleAnointments1'))).toEqual({ instilled: Object.keys(data.mods).filter((id) => /^GrantedPassive\d?$/.test(id)).length, corruptions: 2 });

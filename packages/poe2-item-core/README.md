@@ -164,10 +164,11 @@ the notable's skill id for its value: `{ id: 'GrantedPassive', values: [57190] }
 is Doomsayer.
 
 How many of each an item holds is `enchantLimits(data, item)`, `{ instilled,
-corruptions }`. Four notables where the item can be instilled (`canBeInstilled`), as many as
-the game has mods for: a unique with "Can have 3 additional Instilled Modifiers" has
-four, but amulets with two and no such mod are on trade (Distorted and Twisted ones,
-normal and not corrupted, 1.0.1.2.2), and nothing in the data says what lets them. Two of a corruption on a corrupted item: a
+corruptions }`. Two notables where the item can be instilled (`canBeInstilled`), or one and as
+many as its mods add (`local_item_can_have_x_additional_enchantments`, "Can have 3
+additional Instilled Modifiers": Strugglescream's four). The two are of amulets on
+trade (Distorted and Twisted ones, normal and not corrupted, 1.0.1.2.2), where none but
+a unique has three: nothing in the data says what lets them, so any item is let have two. Two of a corruption on a corrupted item: a
 Vaal Orb's and an Architect's Orb's, or both of an "On Corruption, Item gains two
 Enchantments". Eight on Glimpse of Chaos, which can be modified while corrupted. No
 table holds the two or the eight: no item of 81 players' builds (1.0.1.2.2) has more

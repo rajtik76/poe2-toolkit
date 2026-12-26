@@ -52,6 +52,7 @@ const DATA: AssembleData = {
     Belt: base('Belt', ['JEWELLERY'], 0),
     Darkness: { itemClass: null, classFlags: null, maxSockets: null, maxQuality: null, rarity: 'unique' },
     Glimpse: { itemClass: null, classFlags: null, maxSockets: null, maxQuality: null, rarity: 'unique' },
+    Strings: { itemClass: null, classFlags: null, maxSockets: null, maxQuality: null, rarity: 'unique' },
     Headhunter: { itemClass: null, classFlags: null, maxSockets: null, maxQuality: null, rarity: 'unique' },
   },
   augments: {
@@ -77,13 +78,15 @@ const DATA: AssembleData = {
     Chaotic: mod('Unique', 'Chaotic', 'local_item_allow_modification_while_corrupted'),
     ...Object.fromEntries(['A', 'B', 'C'].map((id) => [`Corruption${id}`, mod('Corrupted', `Corruption${id}`)])),
     ...Object.fromEntries(['A', 'B', 'C'].map((id) => [`SpecialCorruption${id}`, mod('Unique', `Special${id}`, `special_${id}`, { spawnWeights: [] })])),
-    ...Object.fromEntries(['', '2', '3', '4', '5'].map((n) => [`GrantedPassive${n}`, mod('Unique', `GrantedPassive${n}`, `mod_granted_passive_hash${n && `_${n}`}`)])),
+    ...Object.fromEntries(['', '2', '3', '4'].map((n) => [`GrantedPassive${n}`, mod('Unique', `GrantedPassive${n}`, `mod_granted_passive_hash${n && `_${n}`}`)])),
+    MoreInstilled: mod('Unique', 'MoreInstilled', 'local_item_can_have_x_additional_enchantments', { rolls: [{ stat: 'local_item_can_have_x_additional_enchantments', min: 3, max: 3 }] }),
     Steals: mod('Unique', 'Steals', 'gain_rare_monster_mods_on_kill_ms'),
     HeadhunterCorruptionRandomShrineMod: mod('Unique', 'Shrine', 'headhunter_corruption_mod_index_X_into_random_shrine_mod', { spawnWeights: [] }),
   },
   uniques: [
     { unique: 'Darkness', base: 'Belt', sockets: 2, explicits: [{ id: 'AsShield' }] },
     { unique: 'Glimpse', base: 'Cuirass', explicits: [{ id: 'Chaotic' }] },
+    { unique: 'Strings', base: 'Amulet', explicits: [{ id: 'MoreInstilled' }] },
     { unique: 'Headhunter', base: 'Belt', explicits: [{ id: 'Steals' }] },
   ],
 };
@@ -201,8 +204,9 @@ describe('an augment in a corrupted unique without a definition', () => {
 describe('enchantLimits', () => {
   const notables = (...ids: string[]) => ids.map((n) => ({ id: `GrantedPassive${n}`, values: [100] }));
 
-  it('is four notables on what can be instilled, two of a corruption on a corrupted item', () => {
-    expect(enchantLimits(DATA, item('Amulet'))).toEqual({ instilled: 4, corruptions: 0 });
+  it('is two notables on what can be instilled, more where a mod allows, two of a corruption on a corrupted item', () => {
+    expect(enchantLimits(DATA, item('Amulet'))).toEqual({ instilled: 2, corruptions: 0 });
+    expect(enchantLimits(DATA, item('Amulet', { corrupted: true, explicits: [{ id: 'MoreInstilled', values: [3] }] }))).toEqual({ instilled: 4, corruptions: 2 });
     expect(enchantLimits(DATA, item('Cuirass', { corrupted: true }))).toEqual({ instilled: 0, corruptions: 2 });
     expect(enchantLimits(DATA, item('Cuirass', { corrupted: true, explicits: [value('Chaotic')] }))).toEqual({ instilled: 0, corruptions: 8 });
     expect(enchantLimits(DATA, item('Nothing', { corrupted: true }))).toEqual({ instilled: 0, corruptions: 0 });
@@ -213,7 +217,8 @@ describe('enchantLimits', () => {
 
     expect(problems({ base: 'Amulet', corrupted: true, enchants: [...notables(''), ...three.slice(0, 2)] })).toEqual([]);
     expect(problems({ base: 'Amulet', corrupted: true, enchants: [...notables('', '2'), ...three] })).toEqual(['enchant 4 limit']);
-    expect(problems({ base: 'Amulet', enchants: notables('', '2', '3', '4', '5') })).toEqual(['enchant 4 limit']);
+    expect(problems({ base: 'Amulet', enchants: notables('', '2', '3') })).toEqual(['enchant 2 limit']);
+    expect(problems({ unique: 'Strings', enchants: notables('', '2', '3', '4') })).toEqual([]);
   });
 
   it("lets Glimpse of Chaos have its own corruptions, past two, and no other item one", () => {

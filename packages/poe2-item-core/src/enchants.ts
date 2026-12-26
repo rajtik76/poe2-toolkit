@@ -3,7 +3,7 @@
 import { itemBase } from './bases.js';
 import { augmentStats } from './slots.js';
 import type { SocketData } from './sockets.js';
-import { itemStats } from './stats.js';
+import { itemStats, modStats } from './stats.js';
 import type { CoreBase, ItemInstance } from './types.js';
 
 /** The class the game instils of itself: "Can Enchant your Amulet with this notable". */
@@ -12,12 +12,15 @@ const AMULET = 'Amulet';
 /** "Can be Instilled as though it was an Amulet": a unique's mod, and a Raven-Touched Shard in a helmet. */
 const INSTILLABLE = 'local_item_can_be_instilled';
 
+/** "Can have 3 additional Instilled Modifiers": Strugglescream's, the one amulet with four. */
+const MORE_INSTILLED = 'local_item_can_have_x_additional_enchantments';
+
 /**
- * The most notables an item is instilled with: the game has four mods for them (`GrantedPassive` to `GrantedPassive4`). A
- * unique with "Can have 3 additional Instilled Modifiers" has four; amulets with two and no such mod are on trade (Distorted
- * and Twisted ones, normal and not corrupted, 1.0.1.2.2), and nothing in the data says what lets them, so none is held to one.
+ * The most notables of an item without that mod. Amulets with two are on trade (Distorted and Twisted ones, normal and not
+ * corrupted, 1.0.1.2.2), and none that is no unique with three; nothing in the data says what lets them, so any item is let
+ * have two.
  */
-const INSTILLED = 4;
+const INSTILLED = 2;
 
 /** "Can be modified while Corrupted": Glimpse of Chaos's. */
 const MODIFIED_WHILE_CORRUPTED = 'local_item_allow_modification_while_corrupted';
@@ -72,7 +75,8 @@ export interface EnchantLimits {
 }
 
 /**
- * The most enchantments an item may have: four notables where it can be instilled ({@link canBeInstilled}); two of a corruption on a corrupted item, eight on Glimpse of Chaos,
+ * The most enchantments an item may have: two notables where it can be instilled ({@link canBeInstilled}), or one and
+ * each "additional Instilled Modifier" its mods allow; two of a corruption on a corrupted item, eight on Glimpse of Chaos,
  * which can be modified while corrupted. None of either for a base the data lacks.
  *
  * @throws as {@link canBeInstilled} does.
@@ -84,7 +88,8 @@ export function enchantLimits(data: SocketData, item: ItemInstance): EnchantLimi
     return { instilled: 0, corruptions: 0 };
   }
 
+  const more = modStats(data, item, base).reduce((total, { stat, value }) => total + (stat === MORE_INSTILLED ? value : 0), 0);
   const most = itemStats(data, item, base).includes(MODIFIED_WHILE_CORRUPTED) ? OWN_CORRUPTIONS : CORRUPTIONS;
 
-  return { instilled: canBeInstilled(data, item) ? INSTILLED : 0, corruptions: item.corrupted === true ? most : 0 };
+  return { instilled: canBeInstilled(data, item) ? Math.max(INSTILLED, 1 + more) : 0, corruptions: item.corrupted === true ? most : 0 };
 }
