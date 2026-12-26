@@ -13,6 +13,11 @@ versions follow [Semantic Versioning](https://semver.org/).
 - `enchantmentKind` (`/rolls`, #98): whether a mod is a corruption's enchantment
   (the upgraded ones and Headhunter's own too), an
   instilled notable, or neither.
+- `canCorrupt(item, id, mod)` (`/rolls`): whether a corruption's enchantment goes on an
+  item.
+- `genesisTreeSources(mods)`: the affixes an item grown on the Genesis Tree comes with
+  (`GenesisTree...Crafted`) as sources on rings, amulets and belts, which their spawn
+  weights keep them off.
 - `ModRoll.scalable`: `false` on a value the game never scales.
 - Reads `Stats.IsScalable`. Decode the table again before extracting: without
   the column `buildMods` throws.

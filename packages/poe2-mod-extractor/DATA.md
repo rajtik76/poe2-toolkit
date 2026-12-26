@@ -206,6 +206,13 @@ The 36 desecrated `GenesisTree*` affixes weigh above 0 on `breach_desecration`
 only, so the Altered Collarbone alone gives them. Their first entries keep each to
 an amulet, a ring or a belt (`ring` 0, `belt` 0, `breach_desecration` 1).
 
+Each has a twin, `GenesisTree*Crafted`, in the `Item` domain: the affix an item
+grown on the Genesis Tree comes with. All of its spawn weights are 0, and no
+table links it to an item; beside `default` it names one tag, `ring`, `amulet` or
+`belt`, the one its desecrated twin does not rule out. Those are the items the
+tree grows (`BrequelFruitRewardTypes.Description`: "Can grow into a Belt on the
+Genesis Tree").
+
 ## Granted skills
 
 `ModGrantedSkills` links a mod to the skill gem it grants, one row each:

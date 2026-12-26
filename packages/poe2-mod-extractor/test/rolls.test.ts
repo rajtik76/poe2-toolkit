@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { addableMods, boneFits, canDesecrate, canRoll, enchantmentKind, isDesecrated, checkModSources, essenceSources, fitsItemLevel, gameTier, goesOn, modLadders, rollMods, rollValues, rollWeight, sourceFits, spawnLevel, spawnWeight } from '../src/rolls';
+import { addableMods, boneFits, canCorrupt, canDesecrate, canRoll, enchantmentKind, isDesecrated, checkModSources, essenceSources, fitsItemLevel, gameTier, genesisTreeSources, goesOn, modLadders, rollMods, rollValues, rollWeight, sourceFits, spawnLevel, spawnWeight } from '../src/rolls';
 import type { AffixMod, Bone, ModSource, RollableMod, RollMod } from '../src/rolls';
 
 const mod = (level: number, tier: number | null, over: Partial<RollMod> = {}): RollMod => ({
@@ -70,6 +70,28 @@ describe('enchantmentKind', () => {
     // An essence's prefix has a stat of its own.
     expect(kind('EssenceGrantedPassive', 'Prefix', 'mod_granted_passive_hash_essence')).toBeNull();
     expect(kind('Spirit1', 'Prefix')).toBeNull();
+  });
+});
+
+describe('canCorrupt', () => {
+  const weights = (...tags: [string, number][]) => mod(1, 1, { generationType: 'Unique', spawnWeights: tags.map(([tag, weight]) => ({ tag, weight })) });
+  const jewel = { ...RING, modDomain: 'Atlas', modDomainId: 11, itemClass: 'Jewel', tags: ['default', 'jewel'] };
+
+  it('goes by the weights where the mod has any above 0', () => {
+    expect(canCorrupt(RING, 'CorruptionA', weights(['ring', 1], ['default', 0]))).toBe(true);
+    expect(canCorrupt(RING, 'CorruptionA', weights(['boots', 1], ['default', 0]))).toBe(false);
+  });
+
+  it('goes by the tags named where none is, on any item of its domain with none named', () => {
+    expect(canCorrupt(RING, 'CorruptionUpgradeA', weights(['ring', 0], ['default', 0]))).toBe(true);
+    expect(canCorrupt(RING, 'CorruptionUpgradeA', weights(['boots', 0], ['default', 0]))).toBe(false);
+    expect([canCorrupt(RING, 'CorruptionUpgradeA', weights()), canCorrupt(jewel, 'CorruptionUpgradeA', weights())]).toEqual([true, false]);
+  });
+
+  it("puts a jewel's upgraded one on a jewel alone, though the data has it in the gear's domain", () => {
+    const upgraded = weights(['default', 1]);
+
+    expect([canCorrupt(jewel, 'CorruptionUpgradeJewelColdResist1', upgraded), canCorrupt(RING, 'CorruptionUpgradeJewelColdResist1', upgraded)]).toEqual([true, false]);
   });
 });
 
@@ -309,6 +331,20 @@ describe('mod sources', () => {
   it("gives an essence's mods as sources on the classes it goes on", () => {
     expect(essenceSources({ A: { essenceItemClasses: ['Gloves', 'Boots'] }, B: { essenceItemClasses: [] }, C: {} })).toEqual([
       { mod: 'A', itemClasses: ['Gloves', 'Boots'], source: 'essence' },
+    ]);
+  });
+
+  it("gives the Genesis Tree's affixes as sources on the class their weights name", () => {
+    const named = (tag: string) => ({ spawnWeights: [{ tag: 'default', weight: 0 }, { tag, weight: 0 }] });
+    const mods = { GenesisTreeBeltSplashCrafted: named('belt'), GenesisTreeBeltSplash: named('ring'), FireDamageCrafted: named('ring'), GenesisTreeOddCrafted: named('boots') };
+    const sources = genesisTreeSources(mods);
+
+    expect(sources).toEqual([
+      { mod: 'GenesisTreeBeltSplashCrafted', itemClasses: ['Belt'], source: 'genesis tree' },
+      { mod: 'GenesisTreeOddCrafted', itemClasses: [], source: 'genesis tree' },
+    ]);
+    expect(checkModSources({ GenesisTreeBeltSplashCrafted: { generationType: 'Suffix' }, GenesisTreeOddCrafted: { generationType: 'Suffix' } }, sources)).toEqual([
+      { mod: 'GenesisTreeOddCrafted', problem: 'no-item-class', source: 'genesis tree' },
     ]);
   });
 

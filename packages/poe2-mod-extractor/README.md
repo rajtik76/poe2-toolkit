@@ -389,7 +389,10 @@ weight 0 everywhere), mods seen on items on trade. An app that knows them gives
 them as sources (`ModSource`: the mod, the item classes it goes on, the tags an
 item needs too where it names any, and how it is known), as it gives a unique's
 definition to item-core: the toolkit ships none. An essence's mods are sources
-the data does hold: `essenceSources(mods)` gives them from `essenceItemClasses`.
+the data does hold: `essenceSources(mods)` gives them from `essenceItemClasses`. So
+are the affixes an item grown on the Genesis Tree comes with
+(`GenesisTree...Crafted`): `genesisTreeSources(mods)` puts each on the ring, the
+amulet or the belt its spawn weights name, all of them 0.
 
 `addableMods` takes them as `sources`: a mod of the item's domain that a source
 puts on the item (`sourceFits`: its class, and one of its tags) is addable
@@ -403,7 +406,7 @@ item-core's `assembleItem` takes them as `data.modSources`.
 
 ```ts
 import { readFileSync } from 'node:fs';
-import { addableMods, checkModSources, essenceSources } from '@poe2-toolkit/mod-extractor/rolls';
+import { addableMods, checkModSources, essenceSources, genesisTreeSources } from '@poe2-toolkit/mod-extractor/rolls';
 import type { ModSource } from '@poe2-toolkit/mod-extractor/rolls';
 
 const read = (path: string) => JSON.parse(readFileSync(path, 'utf8'));
@@ -412,13 +415,14 @@ const mods = read('./public/mods/mods.json');
 
 // The app's own: Runeforged gloves take HandWraps affixes, which no table links to them.
 const runeforged: ModSource = { mod: 'HandWrapsIncreasedLife1', itemClasses: ['Gloves'], tags: ['runeforged'], source: 'Path of Building' };
-const sources = [...essenceSources(mods), runeforged];
+const sources = [...essenceSources(mods), ...genesisTreeSources(mods), runeforged];
 
 console.log(checkModSources(mods, sources)); // []
 
 const gloves = addableMods(items['Runeforged Stocky Mitts'], mods, [], { rarity: 'rare', itemLevel: 82, sources });
 
 console.log(gloves.includes('HandWrapsIncreasedLife1'), gloves.includes('EssenceLocalRuneAndSoulCoreEffect1')); // true true
+console.log(addableMods(items['Utility Belt'], mods, [], { rarity: 'rare', itemLevel: 82, sources }).includes('GenesisTreeBeltMinionMeleeSplashCrafted')); // true
 ```
 
 ### Enchantments
@@ -430,14 +434,14 @@ notable an amulet is instilled with, `null` for any other mod.
 
 ```ts
 import { readFileSync } from 'node:fs';
-import { canRoll, enchantmentKind } from '@poe2-toolkit/mod-extractor/rolls';
+import { canCorrupt, enchantmentKind } from '@poe2-toolkit/mod-extractor/rolls';
 
 const items = JSON.parse(readFileSync('./public/items/items.json', 'utf8'));
 const mods = JSON.parse(readFileSync('./public/mods/mods.json', 'utf8'));
 const ring = items['Iron Ring'];
 
 // What a corruption can put on a ring.
-const corruptions = Object.keys(mods).filter((id) => enchantmentKind(id, mods[id]) === 'corruption' && canRoll(ring, mods[id]));
+const corruptions = Object.keys(mods).filter((id) => enchantmentKind(id, mods[id]) === 'corruption' && canCorrupt(ring, id, mods[id]));
 
 console.log(corruptions.length > 0, enchantmentKind('GrantedPassive', mods.GrantedPassive)); // true 'instilled'
 ```
@@ -447,6 +451,10 @@ console.log(corruptions.length > 0, enchantmentKind('GrantedPassive', mods.Grant
   a random Shrine buff"): the stronger versions and Headhunter's own are `Unique` in
   the table, and nothing else marks them. Half of those weigh nothing on any item, as currency
   alone puts them on.
+- **Which item takes a corruption** is `canCorrupt(item, id, mod)`: by the spawn weights,
+  as `canRoll`. One that weighs nothing goes on an item with a tag it names, or on
+  any of its domain. `CorruptionUpgradeJewel...` goes on jewels alone: the table has
+  those seven in the gear's domain, weighing 1 on anything.
 - **An instilled notable** is `GrantedPassive` to `GrantedPassive4`. Its value is
   the notable's skill id, which the item has: the mod's own roll is 0 to 0, and it
   has no line of its own in `stats`.

@@ -93,6 +93,35 @@ export function enchantmentKind(id: string, mod: Pick<RollMod, 'generationType'>
   return mod.rolls.some(({ stat }) => INSTILLED.test(stat)) ? 'instilled' : null;
 }
 
+/**
+ * The upgraded corruptions of jewels, by the ids they share: an orb upgrades a jewel's too (Yugul's Orb of Sacrifice), but
+ * the data has these in the gear's domain, not the jewels', weighing on anything.
+ */
+const JEWEL_CORRUPTION = 'CorruptionUpgradeJewel';
+
+/** The item class of jewels. */
+const JEWEL = 'Jewel';
+
+/**
+ * Whether a corruption's enchantment ({@link enchantmentKind} `corruption`) goes on an item: as {@link canRoll} says, but
+ * a jewel's upgraded one goes on a jewel alone, whatever its domain, and one that weighs nothing anywhere, as half the
+ * upgraded ones (currency alone puts them on), on an item with one of the tags it names, or on any of its domain where
+ * it names none: the data does not say on what.
+ */
+export function canCorrupt(item: RollItem, id: string, mod: RollMod): boolean {
+  if (id.startsWith(JEWEL_CORRUPTION)) {
+    return item.itemClass === JEWEL;
+  }
+
+  if (mod.spawnWeights.some(({ weight }) => weight > 0)) {
+    return canRoll(item, mod);
+  }
+
+  const named = mod.spawnWeights.filter(({ tag }) => tag !== 'default');
+
+  return inDomain(item, mod) && (named.length === 0 || named.some(({ tag }) => item.tags.includes(tag)));
+}
+
 /** The desecrated mods' domain: `Mods.Domain` 28 (`domainId`), which dat-schema names `Unveiled` (`domain`). */
 const DESECRATED_DOMAIN = { id: 28, name: 'Unveiled' } as const;
 
@@ -150,7 +179,8 @@ export function boneFits(item: Pick<RollItem, 'itemClass'>, bone: Bone, itemLeve
 /**
  * A way a mod goes on items its spawn weights keep it off, which the game's data does not hold and an app supplies: the
  * affix pool of Runeforged gloves (`HandWraps*`, spawn weight 0 everywhere), a mod seen on items on trade. Or an
- * essence's, which the data does hold ({@link essenceSources}). The toolkit ships none: as a unique's definition, it is
+ * essence's or the Genesis Tree's, which the data does hold ({@link essenceSources}, {@link genesisTreeSources}). The
+ * toolkit ships none: as a unique's definition, it is
  * the app's.
  */
 export interface ModSource {
@@ -222,6 +252,26 @@ export interface EssenceMod {
 export function essenceSources(mods: Readonly<Record<string, EssenceMod>>): ModSource[] {
   return Object.entries(mods).flatMap(([mod, { essenceItemClasses }]) =>
     essenceItemClasses === undefined || essenceItemClasses.length === 0 ? [] : [{ mod, itemClasses: essenceItemClasses, source: 'essence' }],
+  );
+}
+
+/** The affixes an item grown on the Genesis Tree comes with: each a desecrated `GenesisTree...` mod's twin that is none. */
+const GENESIS_TREE = /^GenesisTree\w+Crafted$/;
+
+/** The items the tree grows with mods, by the tag that names them in those mods' spawn weights. */
+const GENESIS_TREE_CLASSES: Readonly<Record<string, string>> = { ring: 'Ring', amulet: 'Amulet', belt: 'Belt' };
+
+/**
+ * The Genesis Tree's sources of the mods: each affix an item grown on it comes with (`GenesisTree...Crafted`) on the
+ * class its spawn weights name, `source` "genesis tree". Every weight of theirs is 0, so by the weights alone they go
+ * on nothing, though players' items have them. For {@link addableMods}'s `sources`, as {@link essenceSources}. A mod
+ * that names no class of the tree's has none here, which {@link checkModSources} reports.
+ */
+export function genesisTreeSources(mods: Readonly<Record<string, Pick<RollMod, 'spawnWeights'>>>): ModSource[] {
+  return Object.entries(mods).flatMap(([mod, { spawnWeights }]) =>
+    GENESIS_TREE.test(mod)
+      ? [{ mod, itemClasses: spawnWeights.flatMap(({ tag }) => (Object.hasOwn(GENESIS_TREE_CLASSES, tag) ? [GENESIS_TREE_CLASSES[tag]!] : [])), source: 'genesis tree' }]
+      : [],
   );
 }
 
