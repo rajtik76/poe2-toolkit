@@ -8,6 +8,7 @@ import type { ModSource } from '@poe2-toolkit/mod-extractor/rolls';
 import type { RuneData } from '@poe2-toolkit/rune-extractor';
 import { instanceData, itemInstanceInput } from '@poe2-toolkit/tooltip-core';
 import type { TooltipInput } from '@poe2-toolkit/tooltip-core';
+import { instillableNodes } from '@poe2-toolkit/tree-core';
 import type { TreeNode } from '@poe2-toolkit/tree-core';
 import type { GemSource } from '../data/gemBundle';
 import type { ItemSource } from '../data/itemBundle';
@@ -49,14 +50,11 @@ export function takesNotable(source: ItemSource, pick: ItemsPick, instance: Item
 }
 
 /** What names an instilled notable and what makes it one: tree-core's nodes. */
-export type Passives = Readonly<Record<number, Pick<TreeNode, 'name' | 'recipe'>>>;
+export type Passives = Readonly<Record<number, Pick<TreeNode, 'skill' | 'name' | 'recipe'>>>;
 
-/** The notables an amulet can be instilled with, by name: the nodes with a recipe. */
+/** The passives an amulet can be instilled with (tree-core's `instillableNodes`), as options. */
 export function notableOptions(passives: Passives): { value: string; label: string }[] {
-  return Object.entries(passives)
-    .filter(([, node]) => node.recipe !== undefined)
-    .map(([skill, node]) => ({ value: skill, label: node.name }))
-    .sort((a, b) => a.label.localeCompare(b.label));
+  return instillableNodes({ nodes: passives }).map(({ skill, name }) => ({ value: String(skill), label: name }));
 }
 
 /** The mods a corruption puts on the base, by mod-extractor's rules; those the data gives no weight, and so no item, left out. */

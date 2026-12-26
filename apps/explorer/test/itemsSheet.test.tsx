@@ -720,7 +720,7 @@ describe('Items sheet', () => {
       const pick = pickOf({ item: 'Gold Amulet', notable: 200 });
 
       expect(itemInput(data, pick)?.enchants).toEqual([]);
-      expect(itemInput(data, pick, null, null, { 200: { name: 'Swift Hunter' } })).toMatchObject({ enchants: [{ id: 'GrantedPassive', values: [200] }], passives: { 200: { name: 'Swift Hunter' } } });
+      expect(itemInput(data, pick, null, null, { 200: { skill: 200, name: 'Swift Hunter' } })).toMatchObject({ enchants: [{ id: 'GrantedPassive', values: [200] }], passives: { 200: { name: 'Swift Hunter' } } });
       expect(itemAssembly(data, pickOf({ item: 'Gold Amulet', enchant: 'Gone' }))?.problems).toEqual([{ part: 'enchant', index: 0, id: 'Gone', problem: 'unknown' }]);
     });
 
