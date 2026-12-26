@@ -9,6 +9,7 @@ import type { AffixMod, AffixRarity, Bone, ModSource } from '@poe2-toolkit/mod-e
 
 import { itemBase } from './bases.js';
 import { uniqueDefinition, uniqueLines } from './definitions.js';
+import { canBeInstilled } from './enchants.js';
 import { jewelProblem, jewelSocketLimit, jewelSocketsMade, socketJewel, withJewelSockets } from './jewels.js';
 import { affixLimits, qualityLimit, socketLimit } from './limits.js';
 import { own } from './own.js';
@@ -279,11 +280,21 @@ function enchantProblem(data: AssembleData, base: CoreBase, parts: ItemParts, ke
   }
 
   const item = { modDomain: base.modDomain ?? null, modDomainId: base.modDomainId ?? null, tags: base.tags ?? [] };
-  // Half the upgraded mods weigh nothing anywhere, as currency alone puts them on: the data does not say on what, so any
-  // item of their domain takes them.
-  const weighed = known.spawnWeights.some(({ weight }) => weight > 0);
+  // Half the upgraded mods weigh nothing anywhere, as currency alone puts them on. Those that still name tags go on an
+  // item with one of them; of the others the data does not say on what, so any item of their domain takes them.
+  const named = known.spawnWeights.filter(({ tag }) => tag !== 'default');
+  const spawnWeights = known.spawnWeights.some(({ weight }) => weight > 0)
+    ? known.spawnWeights
+    : (named.length > 0 ? named : [{ tag: 'default' }]).map(({ tag }) => ({ tag, weight: 1 }));
 
-  return canRoll(item, weighed ? known : { ...known, spawnWeights: [{ tag: 'default', weight: 1 }] }) ? valuesProblem(mod.values, rangesOf(known, undefined, parts.sanctified === true)) : 'not-on-base';
+  return canRoll(item, { ...known, spawnWeights }) ? valuesProblem(mod.values, rangesOf(known, undefined, parts.sanctified === true)) : 'not-on-base';
+}
+
+/** Whether a mod is an instilled notable. */
+function isInstilled(data: AssembleData, id: string): boolean {
+  const known = own(data.mods, id);
+
+  return known !== undefined && enchantmentKind(id, known) === 'instilled';
 }
 
 /** The enchantments as given, each kept where it goes on the item. */
@@ -694,6 +705,11 @@ export function assembleItem(given: AssembleData, parts: ItemParts, { onLegacyVa
 
   const qualified: ItemInstance = quality > 0 ? { ...flagged, quality, ...(parts.qualityType !== undefined && { qualityType: parts.qualityType }) } : flagged;
   const item = withAssembledJewels(data, withAssembledSockets(data, qualified, parts, invalid), parts, invalid);
+
+  // Read off the item made: a Raven-Touched Shard in its socket lets a helmet be instilled.
+  if ((item.enchants ?? []).some(({ id }) => isInstilled(data, id)) && !canBeInstilled(data, item)) {
+    invalid.push(...parts.enchants!.flatMap(({ id }, index): ItemProblem[] => (isInstilled(data, id) ? [{ part: 'enchant', index, id, problem: 'not-on-base' }] : [])));
+  }
 
   if (parts.unique === undefined) {
     invalid.push(...untaggedExplicits(data, base, item, parts.explicits ?? []));

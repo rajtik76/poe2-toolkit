@@ -342,9 +342,11 @@ Every part is read before it throws, so `problems` names them all, in order:
 - **Enchantments** (`enchants`) are a corruption's or an instilled notable
   (`not-enchant`), each once (`duplicate`). A corruption's needs a `corrupted` item
   (`not-corrupted`), goes on by its spawn weights (`not-on-base`; one that weighs
-  nothing anywhere, as half the upgraded ones, on any item of its domain) and has
-  its values within its rolls. A notable's one value is a skill id (`values`); which
-  passive it is, and whether the item can be instilled, is not checked.
+  nothing anywhere, as half the upgraded ones, on what its tags name, and with none
+  on any item of its domain) and has its values within its rolls. A notable goes on
+  an item that can be instilled (`canBeInstilled`: an amulet, one a mod lets be, a
+  helmet with a Raven-Touched Shard; `not-on-base`), its one value a skill id
+  (`values`): which passive it is, is not checked.
 - **`mirrored`** goes on any item, **`foil`** on a unique (`not-unique`).
 - **Item level** 1 to 100 (`itemLevel`, `range`); **quality** within
   `qualityLimit` (`limit`), its kind (`qualityType`) one `data.qualityTypes` has

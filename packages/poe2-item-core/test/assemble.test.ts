@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { assembleItem, itemTags, ItemPartsError } from '../src/index';
+import { assembleItem, canBeInstilled, itemTags, ItemPartsError } from '../src/index';
 import type { AssembleData, AssembleMod, CoreAugment, CoreBase, ItemParts, ItemProblem } from '../src/index';
 
 const base = (itemClass: string, maxSockets: number, extra: Partial<CoreBase> = {}): CoreBase => ({
@@ -43,6 +43,7 @@ const augment = (classes: string[], extra: Partial<CoreAugment> = {}): CoreAugme
 const DATA: AssembleData = {
   items: {
     'Vaal Cuirass': base('Body Armour', 2, { socketCap: 4, width: 2, height: 3, implicits: ['ArmourImplicit'] }),
+    'Jade Amulet': base('Amulet', 0, { classFlags: ['JEWELLERY'], tags: ['default', 'amulet'] }),
     Garment: base('Body Armour', 2, { socketCap: 4, width: 2, height: 3 }),
     'Iron Ring': base('Ring', 0, { classFlags: ['JEWELLERY'], tags: ['default', 'ring'], socketCap: 0, maxQuality: 0 }),
     'Life Flask': base('LifeFlask', 0, { rarities: ['normal', 'magic', 'unique'], socketCap: 0 }),
@@ -70,6 +71,8 @@ const DATA: AssembleData = {
     CorruptionRing: affix('Corrupted', 'CorruptionRing', 1, 1, 2, { spawnWeights: [{ tag: 'ring', weight: 1 }] }),
     CorruptionUpgrade1: affix('Unique', 'Corruption', 1, 30, 40, { spawnWeights: [] }),
     CorruptionSocket: affix('Corrupted', 'CorruptionSocket', 1, 1, 1, { rolls: [{ stat: 'local_item_max_sockets_+', min: 1, max: 1 }] }),
+    CorruptionBleed: affix('Corrupted', 'CorruptionBleed', 1, 10, 20, { spawnWeights: [{ tag: 'sword', weight: 0 }, { tag: 'default', weight: 0 }] }),
+    Instillable: affix('Unique', 'Instillable', 1, 1, 1, { rolls: [{ stat: 'local_item_can_be_instilled', min: 1, max: 1 }] }),
     GrantedPassive: affix('Unique', 'GrantedPassive', 1, 0, 0, { rolls: [{ stat: 'mod_granted_passive_hash', min: 0, max: 0 }], spawnWeights: [] }),
     SpectrumLife: affix('Unique', 'SpectrumLife', 1, 2, 2),
     SpectrumSpirit: affix('Unique', 'SpectrumSpirit', 1, 2, 2),
@@ -428,14 +431,38 @@ describe('assembleItem: quality, flags and sockets', () => {
 describe('assembleItem: enchantments, copies and foils', () => {
   const problem = (index: number, id: string, why: string) => ({ part: 'enchant', index, id, problem: why });
 
-  it("keeps a corruption's mods on a corrupted item and the notables it is instilled with", () => {
-    const enchants = [mod('Corruption1'), mod('CorruptionUpgrade1', 35), mod('GrantedPassive', 4959)];
+  it("keeps a corruption's mods on a corrupted item and the notable an amulet is instilled with", () => {
+    const enchants = [mod('Corruption1'), mod('CorruptionUpgrade1', 35)];
 
     expect(assembleItem(DATA, cuirass({ corrupted: true, enchants }))).toEqual({ base: 'Vaal Cuirass', rarity: 'normal', corrupted: true, enchants, sockets: [null, null] });
-    expect(assembleItem(DATA, cuirass({ enchants: [mod('GrantedPassive', 4959)] })).enchants).toEqual([mod('GrantedPassive', 4959)]);
+    expect(assembleItem(DATA, { base: 'Jade Amulet', enchants: [mod('GrantedPassive', 4959)] }).enchants).toEqual([mod('GrantedPassive', 4959)]);
     expect(assembleItem(DATA, cuirass())).not.toHaveProperty('enchants');
     // On a unique too.
     expect(assembleItem(DATA, { unique: 'Tabula Rasa', corrupted: true, enchants: [mod('Corruption1')] }).enchants).toEqual([mod('Corruption1')]);
+  });
+
+  it('takes an instilled notable on what a mod or an augment lets be instilled, and nowhere else', () => {
+    const shard = augment(['Body Armour'], { effectStats: [{ slot: 'Armour', stats: [{ stat: 'local_item_can_be_instilled', value: 1 }] }] });
+    const data: AssembleData = {
+      ...DATA,
+      augments: { ...DATA.augments, 'Raven-Touched Shard': shard },
+      uniques: [{ unique: 'Tabula Rasa', base: 'Garment', explicits: [{ id: 'Instillable' }] }],
+    };
+    const enchants = [mod('Corruption1'), mod('GrantedPassive', 4959)];
+    const refused = [problem(1, 'GrantedPassive', 'not-on-base')];
+
+    expect(thrown(cuirass({ corrupted: true, enchants }), data)).toEqual(refused);
+    expect(thrown(cuirass({ corrupted: true, enchants, sockets: ['Iron Rune', null] }), data)).toEqual(refused);
+    expect(assembleItem(data, cuirass({ corrupted: true, enchants, sockets: [null, 'Raven-Touched Shard'] })).enchants).toEqual(enchants);
+    expect(assembleItem(data, { unique: 'Tabula Rasa', enchants: [mod('GrantedPassive', 4959)] }).enchants).toEqual([mod('GrantedPassive', 4959)]);
+    expect(canBeInstilled(data, { base: 'Nothing', rarity: 'rare', sockets: [] })).toBe(false);
+  });
+
+  it('takes a mod that weighs nothing on what its tags name, one of no tags anywhere', () => {
+    const data = { ...DATA, items: { ...DATA.items, Blade: base('Two Hand Sword', 0, { tags: ['default', 'sword'] }) } };
+
+    expect(assembleItem(data, { base: 'Blade', corrupted: true, enchants: [mod('CorruptionBleed')] }).enchants).toEqual([mod('CorruptionBleed')]);
+    expect(thrown(cuirass({ corrupted: true, enchants: [mod('CorruptionBleed')] }), data)).toEqual([problem(0, 'CorruptionBleed', 'not-on-base')]);
   });
 
   it('counts an enchantment as a mod of the item: a socket more', () => {

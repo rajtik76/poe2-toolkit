@@ -15,6 +15,8 @@ follow [Semantic Versioning](https://semver.org/).
 - `ItemInstance.enchants` and `ItemParts.enchants` (#98): a corruption's mods and
   the notables an amulet is instilled with, checked by `assembleItem` and counted
   in the item's limits.
+- `canBeInstilled(data, item)`: whether an item can be instilled with a notable, an
+  amulet or what a mod or an augment lets be.
 - `mirrored`, and `foil` on a unique.
 - `assembleItem`'s `onLegacyValue` (#102): for an item a player has, a value from
   before the game changed its mod's roll is kept and told instead of refused.
