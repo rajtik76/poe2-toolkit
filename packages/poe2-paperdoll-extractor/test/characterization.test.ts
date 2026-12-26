@@ -29,11 +29,16 @@ describe.skipIf(!available())('the paper doll against the golden', () => {
   });
 
   it('reproduces it exactly, the jewel sockets newer than the golden', () => {
-    const older: Partial<PaperdollData> = { ...built };
+    // Both sides lose them, so golden data from before them and from a release that has them compare the same.
+    const older = (data: PaperdollData): Partial<PaperdollData> => {
+      const rest: Partial<PaperdollData> = { ...data };
 
-    delete older.jewelSockets;
+      delete rest.jewelSockets;
 
-    expect(older).toEqual(JSON.parse(readFileSync(GOLDEN, 'utf8')));
+      return rest;
+    };
+
+    expect(older(built)).toEqual(older(JSON.parse(readFileSync(GOLDEN, 'utf8')) as PaperdollData));
   });
 
   it("draws the jewel sockets with the game's jewel socket sprite, at its size", () => {

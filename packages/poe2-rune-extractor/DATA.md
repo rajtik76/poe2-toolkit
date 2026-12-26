@@ -72,7 +72,7 @@ keys between tables are row indexes, not ids.
 | `SoulCoreLimits` | table, 4 rows (1.0.0.3.3) | the "Limited to" count and text |
 | `ClientStrings2` | table, 1443 rows (1.0.0.3.3) | the description of the unique augments and the Aldur runes' extra line |
 | `CurrencyItems` | table, 1591 rows (1.0.0.3.3) | stack size and the description worded for the augment's slots |
-| `CustomSocketArt` | table, 279 rows (1.0.0.5.2) | the art drawn in a socket holding the augment |
+| `CustomSocketArt` | table, 287 rows (1.0.1.2.2) | the art drawn in a socket holding the augment |
 | `Expedition2WarpingRuneStatToTag` | table, 6 rows (1.0.0.5.3) | the tag a warping rune's stat gives its item |
 | `data/statdescriptions/stat_descriptions.csd` | text | stat id + value to an English line |
 | `art/textures/interface/2d/2dart/uiimages/ingame/*.dds` | DDS | the three item-socket textures |
@@ -388,12 +388,13 @@ augment:
 | `BaseItemType` | row in `BaseItemTypes`: the augment |
 | `Art` | a UIImages sprite name (`Art/2DArt/UIImages/InGame/RuneSocketFilledFire`), resolved through `art/uiimages1.txt` |
 
-On 1.0.0.5.2 it has 279 rows for 318 cores and 29 different pieces of art: the
+On 1.0.1.2.2 it has 287 rows for 319 cores and 30 different pieces of art: the
 plain rune (`RuneSocketFilled`) and soul core (`SoulCoresSocketFilled`), a
 `Special` variant of each, one per element (`RuneSocketFilledFire`, `Cold`,
 `Lightning`, `Chaos`, `Physical`), the Abyss eyes (`AbyssSocketFilledAmanamu`),
-the Azmeri, Wardic, Ritual and endgame runes. The 39 cores without a row are the
-idols, the ward and charging runes, the Emergent runes, a few Warding and
+the Azmeri, Wardic, Ritual and endgame runes. The seven named idols (of Kraityn,
+Silk and the rest) got their rows in 1.0.1. The 32 cores without a row are seven
+idols (Panther, Hawk, Stoat and the four Carved), the ward and charging runes, the Emergent runes, a few Warding and
 Ancient runes and one soul core; no table says what the game draws for those.
 
 What it draws, seen in the game (`socketArtShown`, `DEFAULT_SOCKET_ART`):
@@ -401,7 +402,7 @@ What it draws, seen in the game (`socketArtShown`, `DEFAULT_SOCKET_ART`):
 | Kind (`SoulCoreTypes.Id`) | Without a row | Seen |
 |---|---|---|
 | `Rune` (24) | `RuneSocketFilled`, the plain rune's | a Lesser Ward Rune in a body armour; not one of the ten below |
-| `Idol` with a colour tag (10) | `AzmeriSocketFilled` of its `BaseItemTypes.Tags` colour: `primal_idol` Primal, `sacred_idol` Sacred, `vivid_idol` Vivid, `wild_idol` Wild | an Idol of Kraityn (`vivid_idol`) in gloves, the plain Vivid art |
+| `Idol` with a colour tag (3) | `AzmeriSocketFilled` of its `BaseItemTypes.Tags` colour: `primal_idol` Primal, `sacred_idol` Sacred, `vivid_idol` Vivid, `wild_idol` Wild | an Idol of Kraityn (`vivid_idol`) in gloves, the plain Vivid art, before 1.0.1 gave it a row |
 | `SoulCore` (1) | `SoulCoresSocketFilled` | not seen: by likeness to the runes |
 | `Idol` tagged `rune`, the four Carved idols | not known | none found |
 

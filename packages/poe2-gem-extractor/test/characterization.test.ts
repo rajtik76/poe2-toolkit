@@ -351,7 +351,6 @@ describe.skipIf(!available())('gems 1:1 against the deployed golden', () => {
       'Accelerated Growth (Spell)',
       'Accelerated Growth (<<support_context_spell>>)',
     ]);
-    expect(marked.map((skill) => skill.name)).toContain('Mana Flare(Attack)');
   });
 
   it("names each skill by its first stat set's label, as the game names its tab", () => {

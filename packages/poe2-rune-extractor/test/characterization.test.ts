@@ -136,13 +136,18 @@ describe.skipIf(!available())('runes 1:1 against the deployed golden', () => {
   it('names the art drawn in a socket holding an augment, from CustomSocketArt', () => {
     expect(built['Iron Rune']?.socketArt).toBe('Art/2DArt/UIImages/InGame/RuneSocketFilled');
     expect(built["Amanamu's Gaze"]?.socketArt).toBe('Art/2DArt/UIImages/InGame/AbyssSocketFilledAmanamu');
-    // The table has no row for an idol.
-    expect(built['Idol of Silk']?.socketArt).toBeNull();
+    // Seven idols have a row since 1.0.1; the three others have none.
+    expect(built['Idol of Silk']?.socketArt).toBe('Art/2DArt/UIImages/InGame/AzmeriSocketFilledWildSpecial');
+    expect(built['Hawk Idol']?.socketArt).toBeNull();
   });
 
-  it("shows the art of its kind where the table has no row: as the game shows a Lesser Ward Rune and an Idol of Kraityn", () => {
+  it("shows the art of its kind where the table has no row: as the game shows a Lesser Ward Rune, and an idol by its colour", () => {
     expect(built['Lesser Ward Rune']?.socketArtShown).toBe('Art/2DArt/UIImages/InGame/RuneSocketFilled');
-    expect(built['Idol of Kraityn']?.socketArtShown).toBe('Art/2DArt/UIImages/InGame/AzmeriSocketFilledVivid');
+    expect(['Hawk Idol', 'Panther Idol', 'Stoat Idol'].map((name) => built[name]?.socketArtShown)).toEqual([
+      'Art/2DArt/UIImages/InGame/AzmeriSocketFilledPrimal',
+      'Art/2DArt/UIImages/InGame/AzmeriSocketFilledWild',
+      'Art/2DArt/UIImages/InGame/AzmeriSocketFilledVivid',
+    ]);
     expect(built['Iron Rune']?.socketArtShown).toBe(built['Iron Rune']?.socketArt);
     // The four Carved idols are tagged rune, with no colour: none.
     expect(Object.entries(built).filter(([, rune]) => rune.socketArtShown === null).map(([name]) => name).sort()).toEqual([
@@ -158,11 +163,11 @@ describe.skipIf(!available())('runes 1:1 against the deployed golden', () => {
     expect(built['Passion of Aldur']).toMatchObject({ canSocketInUniqueItems: false, canSocketInJewellery: false });
   });
 
-  it('says which augments go in the Martial Artist\'s slots, as the table does: runes and three idols', () => {
+  it('says which augments go in the Martial Artist\'s slots, as the table does: runes and four idols', () => {
     const martial = Object.entries(built).filter(([, rune]) => rune.canSocketInMartialArtistSlots);
 
-    expect(martial).toHaveLength(131);
-    expect(martial.filter(([, rune]) => rune.type !== 'Rune').map(([name]) => name).sort()).toEqual(['Hawk Idol', 'Panther Idol', 'Stoat Idol']);
+    expect(martial).toHaveLength(132);
+    expect(martial.filter(([, rune]) => rune.type !== 'Rune').map(([name]) => name).sort()).toEqual(['Bat Idol', 'Hawk Idol', 'Panther Idol', 'Stoat Idol']);
   });
 
   it('gives each slot of an effect its stats, the ones an item applies', () => {
