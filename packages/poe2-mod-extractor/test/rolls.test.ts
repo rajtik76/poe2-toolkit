@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { addableMods, boneFits, canDesecrate, canRoll, isDesecrated, checkModSources, essenceSources, fitsItemLevel, gameTier, goesOn, modLadders, rollMods, rollValues, rollWeight, sourceFits, spawnLevel, spawnWeight } from '../src/rolls';
+import { addableMods, boneFits, canDesecrate, canRoll, enchantmentKind, isDesecrated, checkModSources, essenceSources, fitsItemLevel, gameTier, goesOn, modLadders, rollMods, rollValues, rollWeight, sourceFits, spawnLevel, spawnWeight } from '../src/rolls';
 import type { AffixMod, Bone, ModSource, RollableMod, RollMod } from '../src/rolls';
 
 const mod = (level: number, tier: number | null, over: Partial<RollMod> = {}): RollMod => ({
@@ -56,6 +56,19 @@ describe('canRoll', () => {
     // Without the item's or the mod's number, by name: a null name matches nothing.
     expect(canRoll({ modDomain: null, tags: ['map'] }, mapMod)).toBe(false);
     expect(canRoll({ ...WAND, modDomainId: 1 }, mod(1, 1, { domainId: null }))).toBe(true);
+  });
+});
+
+describe('enchantmentKind', () => {
+  it("names a corruption's mod, its upgraded version and an instilled notable, and no other", () => {
+    const kind = (id: string, generationType: string, stat = 'base_spirit') => enchantmentKind(id, { generationType, rolls: [{ stat }] });
+
+    expect(kind('CorruptionIncreasedSpirit1', 'Corrupted')).toBe('corruption');
+    expect(kind('CorruptionUpgradeIncreasedSpirit1', 'Unique')).toBe('corruption');
+    expect([kind('GrantedPassive', 'Unique', 'mod_granted_passive_hash'), kind('GrantedPassive4', 'Unique', 'mod_granted_passive_hash_4')]).toEqual(['instilled', 'instilled']);
+    // An essence's prefix has a stat of its own.
+    expect(kind('EssenceGrantedPassive', 'Prefix', 'mod_granted_passive_hash_essence')).toBeNull();
+    expect(kind('Spirit1', 'Prefix')).toBeNull();
   });
 });
 

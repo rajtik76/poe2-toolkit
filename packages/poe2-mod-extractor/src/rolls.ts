@@ -71,6 +71,25 @@ export function canRoll(item: RollItem, mod: RollMod): boolean {
   return inDomain(item, mod) && spawnsOn(item, mod);
 }
 
+/** The stats of an amulet's instilled notables, whose value is the notable: `mod_granted_passive_hash`, `_2` to `_4`. */
+const INSTILLED = /^mod_granted_passive_hash(_\d+)?$/;
+
+/** The stronger corruption mods, by the ids they share: `Unique` by their generation type, and no table names them. */
+const UPGRADED_CORRUPTION = 'CorruptionUpgrade';
+
+/**
+ * Which enchantment a mod is, `null` for none: `corruption` for one a corruption puts on an item (generation type
+ * `Corrupted`) or its upgraded version (`CorruptionUpgrade...`), `instilled` for the notable an amulet is instilled with
+ * (`GrantedPassive`, up to four): its one value is the notable's skill id.
+ */
+export function enchantmentKind(id: string, mod: Pick<RollMod, 'generationType'> & { rolls: readonly { stat: string }[] }): 'corruption' | 'instilled' | null {
+  if (mod.generationType === 'Corrupted' || id.startsWith(UPGRADED_CORRUPTION)) {
+    return 'corruption';
+  }
+
+  return mod.rolls.some(({ stat }) => INSTILLED.test(stat)) ? 'instilled' : null;
+}
+
 /** The desecrated mods' domain: `Mods.Domain` 28 (`domainId`), which dat-schema names `Unveiled` (`domain`). */
 const DESECRATED_DOMAIN = { id: 28, name: 'Unveiled' } as const;
 

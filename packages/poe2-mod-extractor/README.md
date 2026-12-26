@@ -421,6 +421,35 @@ const gloves = addableMods(items['Runeforged Stocky Mitts'], mods, [], { rarity:
 console.log(gloves.includes('HandWrapsIncreasedLife1'), gloves.includes('EssenceLocalRuneAndSoulCoreEffect1')); // true true
 ```
 
+### Enchantments
+
+An item's enchantments are apart from its implicits and explicits: the game shows
+them in a section of their own. `enchantmentKind(id, mod)` says which mods they
+are: `'corruption'` for one a corruption puts on an item, `'instilled'` for the
+notable an amulet is instilled with, `null` for any other mod.
+
+```ts
+import { readFileSync } from 'node:fs';
+import { canRoll, enchantmentKind } from '@poe2-toolkit/mod-extractor/rolls';
+
+const items = JSON.parse(readFileSync('./public/items/items.json', 'utf8'));
+const mods = JSON.parse(readFileSync('./public/mods/mods.json', 'utf8'));
+const ring = items['Iron Ring'];
+
+// What a corruption can put on a ring.
+const corruptions = Object.keys(mods).filter((id) => enchantmentKind(id, mods[id]) === 'corruption' && canRoll(ring, mods[id]));
+
+console.log(corruptions.length > 0, enchantmentKind('GrantedPassive', mods.GrantedPassive)); // true 'instilled'
+```
+
+- **A corruption's** has the generation type `Corrupted`, or an id of
+  `CorruptionUpgrade...`: the stronger versions are `Unique` in the table, and
+  nothing else marks them. Half of those weigh nothing on any item, as currency
+  alone puts them on.
+- **An instilled notable** is `GrantedPassive` to `GrantedPassive4`. Its value is
+  the notable's skill id, which the item has: the mod's own roll is 0 to 0, and it
+  has no line of its own in `stats`.
+
 ### The tier the game shows
 
 `tier` counts a mod's ladder from the lowest level, as the ids do

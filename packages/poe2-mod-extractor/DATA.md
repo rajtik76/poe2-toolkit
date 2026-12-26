@@ -443,6 +443,12 @@ block each stat resolves to, every line as the file writes it.
   rows, `MapDroppedItemQuantityIncrease1`), 8 (167, `SanctumMaximumLife1`), 39
   and 40 have no name at all. Only domains 1 to 5 were checked against content.
   Do not branch on the other names.
+- **Enchantments are in two places.** The 119 mods a corruption puts on gear and
+  jewels are `GenerationType` 5 (`Corrupted`); their 190 upgraded versions
+  (`CorruptionUpgrade...`) are 3, and no table links the two (1.0.1.2.2). The
+  notables an amulet is instilled with are the mods `GrantedPassive` to
+  `GrantedPassive4`, `GenerationType` 3, stats `mod_granted_passive_hash` to `_4`:
+  the value, a `PassiveSkillGraphId`, is the item's.
 - **`GenerationType` 3 ("Unique") is a catch-all.** Of its 11 691 rows, 6 533
   are in domain 1: uniques' rolls (`Unique...`) and 398 ids that say `Implicit`
   (`QuiverImplicitPhysicalDamage1`), plus other implicits that do not name
