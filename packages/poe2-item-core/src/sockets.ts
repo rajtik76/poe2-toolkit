@@ -5,10 +5,11 @@
 
 import { itemBase } from './bases.js';
 import { jewelSocketLimit, jewelSocketsMade, withJewelSockets } from './jewels.js';
-import { itemStats, qualityLimit, statValues } from './limits.js';
+import { qualityLimit, socketLimit } from './limits.js';
 import type { LimitData } from './limits.js';
 import { own } from './own.js';
-import { augmentSlots } from './slots.js';
+import { itemAugmentSlots } from './slots.js';
+import { itemStats, modStats } from './stats.js';
 import type { CoreAugment, CoreBase, CoreMod, ItemInstance, ItemRarity, SocketProblem, UniqueDefinition } from './types.js';
 
 /** The data the functions read: the bases and the augments by name, any shape that has what item-core reads. */
@@ -44,7 +45,7 @@ export function augmentsTaken(data: SocketData, item: ItemInstance): string[] | 
   const kinds = (base === undefined ? [] : itemStats(data, item, base)).flatMap((stat) => {
     const kind = ONLY_AUGMENT.exec(stat)?.[1];
 
-    return kind === undefined || kind.endsWith('_gems') || !statValues(data, item, base!, stat).some((value) => value > 0) ? [] : [kind];
+    return kind === undefined || kind.endsWith('_gems') || !modStats(data, item, base!).some((each) => each.stat === stat && each.value > 0) ? [] : [kind];
   });
 
   return kinds.length === 0 ? null : kinds;
@@ -73,12 +74,13 @@ export function withQuality(data: LimitData, item: ItemInstance, quality: number
 }
 
 /**
- * The item with the augments of `sockets` in its sockets, by socket, each where it goes ({@link socketProblem}) and the
- * rest left empty: an item read back from a link or a store, its sockets kept to the game's rules.
+ * The item with the augments of `sockets` in its sockets, by socket, each where it goes ({@link socketProblem}), or
+ * where it went before the item was corrupted, and the rest left empty: an item read back from a link or a store, its
+ * sockets kept to the game's rules.
  */
 export function withAugments(data: SocketData, item: ItemInstance, sockets: readonly (string | null)[]): ItemInstance {
   return sockets.reduce<ItemInstance>(
-    (made, name, index) => (name !== null && socketProblem(data, made, index, name) === null ? socket(data, made, index, name) : made),
+    (made, name, index) => (name !== null && heldProblem(data, made, index, name) === null ? put(data, made, index, name) : made),
     { ...item, sockets: item.sockets.map(() => null) },
   );
 }
@@ -110,7 +112,7 @@ function held(data: SocketData, item: ItemInstance, index: number, name: string,
 
 /**
  * Why the augment of that name does not go in the item's socket at `index`, or `null` when it does: the socket is there,
- * a socket-bound augment is not in it, a slot of the augment applies to the base, it goes in a unique, in jewellery and
+ * a socket-bound augment is not in it, a slot of the augment applies to the item ({@link itemAugmentSlots}), it goes in a unique, in jewellery and
  * in a corrupted or sanctified item where the item is one, and the item's other sockets leave room under its limit.
  */
 export function socketProblem(data: SocketData, item: ItemInstance, index: number, name: string): SocketProblem | null {
@@ -132,11 +134,12 @@ export function socketProblem(data: SocketData, item: ItemInstance, index: numbe
     return 'socket-bound';
   }
 
-  if (augmentSlots(base, augment).length === 0) {
+  // Read first: it throws for an item with mods and data without them, which its slots would be read wrong by.
+  const taken = augmentsTaken(data, item);
+
+  if (itemAugmentSlots(data, item, augment).length === 0) {
     return 'slot';
   }
-
-  const taken = augmentsTaken(data, item);
 
   if (taken !== null && !taken.includes(kindOf(augment.type ?? ''))) {
     return 'only';
@@ -162,6 +165,28 @@ export function socketProblem(data: SocketData, item: ItemInstance, index: numbe
 }
 
 /**
+ * Why an item a player has cannot hold the augment of that name in its socket at `index`, or `null` when it can: as
+ * {@link socketProblem}, but an augment that does not go in a corrupted or a sanctified item may have gone in before,
+ * and stays. Corruption adds a socket, empty: no more of those augments than the item had sockets without it.
+ */
+export function heldProblem(data: SocketData, item: ItemInstance, index: number, name: string): SocketProblem | null {
+  const problem = socketProblem(data, item, index, name);
+
+  if (problem !== 'corrupted') {
+    return problem;
+  }
+
+  const before = { ...item };
+
+  delete before.corrupted;
+  delete before.sanctified;
+
+  const others = item.sockets.filter((other, at) => at !== index && other !== null && own(data.augments, other)?.canSocketInCorruptedSanctified === false);
+
+  return others.length < socketLimit(data, before) ? socketProblem(data, before, index, name) : 'corrupted';
+}
+
+/**
  * The item with the augment of that name in its socket at `index`, in place of what was there. An augment that destroys
  * the item's augment sockets to make jewel sockets (Cadigan's Epiphany on gloves) leaves it none, as the game destroys
  * them all, a socket-bound augment in another socket too; its jewel sockets are those it makes beside the item's own,
@@ -175,8 +200,15 @@ export function socket(data: SocketData, item: ItemInstance, index: number, name
     throw new Error(`${name} does not go in socket ${index} of ${item.base}: ${problem}`);
   }
 
-  // Both in the data: socketProblem found them.
-  if (jewelSocketsMade(itemBase(data, item)!, own(data.augments, name)!) > 0) {
+  return put(data, item, index, name);
+}
+
+/** The item with an augment that goes in its socket at `index` there ({@link socket}). */
+export function put(data: SocketData, item: ItemInstance, index: number, name: string): ItemInstance {
+  // Both in the data: the caller asked whether it goes there.
+  const augment = own(data.augments, name)!;
+
+  if (jewelSocketsMade(itemBase(data, item)!, augment, itemAugmentSlots(data, item, augment)) > 0) {
     // Cadigan's Epiphany: the augment sockets go, the jewel sockets it makes come.
     const destroyed: ItemInstance = { ...item, sockets: [], socketsDestroyedBy: name };
 
@@ -211,13 +243,12 @@ export interface SocketedAugments<A extends CoreAugment> {
  * (`augments`, `augmentSlots`): its lines then show only the item's slots, summed. A name the data lacks is left out.
  */
 export function socketedAugments<A extends CoreAugment>(data: SocketData<A>, item: ItemInstance): SocketedAugments<A> {
-  const base = itemBase(data, item);
   const augments = item.sockets.flatMap((name) => {
     const augment = name === null ? undefined : own(data.augments, name);
 
     return augment === undefined ? [] : [{ augment }];
   });
-  const slots = base === undefined ? [] : augments.flatMap(({ augment }) => augmentSlots(base, augment));
+  const slots = augments.flatMap(({ augment }) => itemAugmentSlots(data, item, augment));
 
   return { augments, augmentSlots: [...new Set(slots)] };
 }

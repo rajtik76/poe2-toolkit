@@ -5,10 +5,10 @@
 
 import { itemBase } from './bases.js';
 import { uniqueDefinition } from './definitions.js';
-import { itemStats, statValues } from './limits.js';
 import { own } from './own.js';
-import { augmentSlots } from './slots.js';
+import { augmentSlots, itemAugmentSlots } from './slots.js';
 import type { SocketData } from './sockets.js';
+import { itemStats, modStats } from './stats.js';
 import type { CoreAugment, CoreBase, ItemInstance, JewelProblem } from './types.js';
 
 /** "Destroys all Augment Sockets on the item to create a Jewel Socket": Cadigan's Epiphany's stat, its value the count. */
@@ -29,10 +29,9 @@ const ONLY_GEMS = /^local_can_only_socket_([a-z]+)_gems$/;
 /**
  * The jewel sockets an augment makes on a base when it goes in, destroying the base's augment sockets: Cadigan's
  * Epiphany's one on gloves, by its effect's stat for a slot that applies to the base. `0` for any other augment.
+ * `slots` are the ones that apply where an item's mods make them others than its base's ({@link itemAugmentSlots}).
  */
-export function jewelSocketsMade(base: CoreBase, augment: CoreAugment): number {
-  const slots = augmentSlots(base, augment);
-
+export function jewelSocketsMade(base: CoreBase, augment: CoreAugment, slots: readonly string[] = augmentSlots(base, augment)): number {
   return (augment.effectStats ?? [])
     .filter((effect) => slots.includes(effect.slot))
     .flatMap((effect) => effect.stats)
@@ -50,7 +49,7 @@ export function jewelSocketLimit(data: SocketData, item: ItemInstance): number {
   const base = itemBase(data, item);
   const definition = item.unique === undefined ? undefined : uniqueDefinition(data, item.unique);
   const destroyer = item.socketsDestroyedBy === undefined ? undefined : own(data.augments, item.socketsDestroyedBy);
-  const made = base !== undefined && destroyer !== undefined ? jewelSocketsMade(base, destroyer) : 0;
+  const made = base !== undefined && destroyer !== undefined ? jewelSocketsMade(base, destroyer, itemAugmentSlots(data, item, destroyer)) : 0;
 
   return (base?.jewelSockets ?? 0) + (definition?.jewelSockets ?? 0) + made;
 }
@@ -97,7 +96,7 @@ function onlyStats(data: SocketData, item: ItemInstance, base: CoreBase): { word
     const jewel = ONLY_JEWEL.exec(stat)?.[1];
     const word = jewel ?? ONLY_GEMS.exec(stat)?.[1];
 
-    return word === undefined || !statValues(data, item, base, stat).some((value) => value > 0) ? [] : [{ word, strict: jewel !== undefined, stat }];
+    return word === undefined || !modStats(data, item, base).some((each) => each.stat === stat && each.value > 0) ? [] : [{ word, strict: jewel !== undefined, stat }];
   });
 }
 

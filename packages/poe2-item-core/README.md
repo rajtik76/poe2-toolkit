@@ -140,13 +140,14 @@ hidden socket), and `newItem` gives that many. How many it may have is
 - never more than the cells the base takes (`width` x `height`).
 
 **Quality has a limit too.** `qualityLimit(data, item)` is a "Maximum Quality is
-40%" mod's, else the base's plus each "+20% to Maximum Quality": the base's is
+40%" mod's or augment's (Legacy of Serle's Grit in a one-hand mace), else the base's plus each "+20% to Maximum Quality": the base's is
 its `qualityCap` (weapons, armour, rings and amulets: a Vaal Infuser's 30%, which
 may leave the item uncorrupted), except on a flask or a charm (class flag
 `FLASK`), where only corruption reaches it (23%): there it is its `maxQuality`
 until the item is corrupted. A mod's value is the item's roll, or the top of its range for a
 base implicit the item lists no value for. The mods are mod-extractor's, given
-as `data.mods`; without them only the base counts.
+as `data.mods`; without them only the base counts. The three limits also read what
+the augments in the item's sockets add, from `data.augments`.
 
 **A Catalyst's quality has a kind.** On a ring, an amulet or a jewel, `quality`
 raises the mods of one kind, `qualityType`: a key of item-extractor's
@@ -156,8 +157,8 @@ the item.
 
 **Enchantments are apart from the other mods** (`enchants`), as the game shows
 them. There are two kinds (mod-extractor's `enchantmentKind`): the mods a
-corruption puts on an item (`CorruptionIncreasedSpirit1`, and the stronger
-`CorruptionUpgrade...`), and the notables an amulet is instilled with. A notable is
+corruption puts on an item (`CorruptionIncreasedSpirit1`, the stronger
+`CorruptionUpgrade...` and Headhunter's own `HeadhunterCorruption...`), and the notables an amulet is instilled with. A notable is
 the mod `GrantedPassive` (`GrantedPassive2` to `4` for a second to a fourth) with
 the notable's skill id for its value: `{ id: 'GrantedPassive', values: [57190] }`
 is Doomsayer.
@@ -179,7 +180,8 @@ mod-extractor's `AFFIX_LIMITS` for the rarity (1 + 1 magic, 3 + 3 rare), plus
 each "+N Prefix Modifier allowed" and "+N Suffix Modifier allowed" of the item's
 mods (`local_maximum_prefixes_allowed_+`, `local_maximum_suffixes_allowed_+`),
 its base's implicits among them: a rare Dusk Amulet (+1 prefix, -1 suffix) takes
-4 prefixes and 2 suffixes, a magic one 2 and none. Never below 0; none on a
+4 prefixes and 2 suffixes, a magic one 2 and none. An augment in a socket counts
+too: Serle's Triumph ("+1 Suffix Modifier allowed") takes a rare bow to 3 and 4. Never below 0; none on a
 normal item. Give it to mod-extractor's `addableMods` and `rollMods` as
 `limits`.
 
@@ -205,6 +207,38 @@ Jewellery that gains bonuses from socketed items as though it was other gear
 (item-extractor's `socketsAs`: a Grasping Ring as `Gloves`) takes augments as
 that gear: its class, and the `ARMOUR` flag.
 
+**An item's mods may add to its base's slots.** `itemAugmentSlots(data, item,
+augment)` gives the slots that apply to one item, and is what every function here
+goes by:
+
+- "This item gains bonuses from Socketed Items as though it was a Shield"
+  (Darkness Enthroned's `local_item_benefit_socketable_as_if_shield`): the slots of
+  that gear, in place of its own;
+- "...from Socketed Soul Cores as though it was also a Helmet" (Atziri's Splendour's
+  `local_soul_core_gain_benefits_from_helmet_as_well`): for an augment of that kind,
+  the slots of that gear beside its own.
+
+It reads `data.mods`; without them it gives the base's slots.
+
+```ts
+import { readFileSync } from 'node:fs';
+import { itemAugmentSlots } from '@poe2-toolkit/item-core';
+import type { ItemInstance } from '@poe2-toolkit/item-core';
+
+const read = (path: string) => JSON.parse(readFileSync(path, 'utf8'));
+const data = { items: read('./public/items/items.json'), augments: read('./public/runes/runes.json'), mods: read('./public/mods/mods.json') };
+
+const belt: ItemInstance = {
+  base: 'Fine Belt',
+  unique: 'Darkness Enthroned',
+  rarity: 'unique',
+  sockets: [null, null],
+  explicits: [{ id: 'LocalItemBenefitSocketableAsIfShieldUnique__1', values: [1] }],
+};
+
+console.log(itemAugmentSlots(data, belt, data.augments['Ancient Rune of Retaliation'])); // [ 'Shields' ]
+```
+
 `socketProblem(data, item, index, name)` says why an augment does not go in a
 socket, or `null` when it does:
 
@@ -213,7 +247,7 @@ socket, or `null` when it does:
 | `unknown` | the data has no such base or augment |
 | `no-socket` | the item has no socket at that index |
 | `socket-bound` | the socket holds a socket-bound augment (`socketBound`), which cannot be replaced |
-| `slot` | none of the augment's slots applies to the base |
+| `slot` | none of the augment's slots applies to the item (`itemAugmentSlots`) |
 | `unique` | the item is a unique and the augment goes in none (`canSocketInUniqueItems`: the Aldur runes) |
 | `jewellery` | the base is jewellery and the augment goes in none (`canSocketInJewellery`) |
 | `corrupted` | the item is corrupted or sanctified and the augment goes in none of those |
@@ -256,7 +290,7 @@ console.log(itemTags(data, armour)); // [ 'armour', 'body_armour', 'default', 's
 
 `withAugments(data, item, names)` puts the augments of a list in the item's
 sockets, by socket, each where `socketProblem` lets it in and the rest left
-empty: for an item read back from a link or a store, which may name an
+empty; one that went in before the item was corrupted or sanctified stays: for an item read back from a link or a store, which may name an
 augment that does not go there. `withQuality(data, item, quality, qualityType)` keeps the
 quality to `qualityLimit`; without a `qualityType` the item keeps its own, and an
 item left with no quality has none.
@@ -343,7 +377,8 @@ Every part is read before it throws, so `problems` names them all, in order:
   (`not-enchant`), each once (`duplicate`). A corruption's needs a `corrupted` item
   (`not-corrupted`), goes on by its spawn weights (`not-on-base`; one that weighs
   nothing anywhere, as half the upgraded ones, on what its tags name, and with none
-  on any item of its domain) and has its values within its rolls. A notable goes on
+  on any item of its domain; Headhunter's own only on an item that steals modifiers)
+  and has its values within its rolls. A notable goes on
   an item that can be instilled (`canBeInstilled`: an amulet, one a mod lets be, a
   helmet with a Raven-Touched Shard; `not-on-base`), its one value a skill id
   (`values`): which passive it is, is not checked.
@@ -359,7 +394,10 @@ Every part is read before it throws, so `problems` names them all, in order:
   the data (`unknown`) that makes jewel sockets on the base (`not-on-base`).
 - **Sockets**: as many as `sockets` gives (none given: as many as the item may
   have, all empty), within `socketLimit` (`limit`), each augment where
-  `socketProblem` lets it in (its problem).
+  `socketProblem` lets it in (its problem). One that goes in no corrupted or
+  sanctified item (Raven-Touched Shard, a warping rune) may have gone in before, and
+  stays, with the mods and the notable it lets on; the socket corruption adds is
+  empty, so no more of them than the item had sockets without it (`corrupted`).
 - **Jewels**: one per jewel socket the item has (`no-socket` past them), each
   put together by `assembleItem` itself (`jewel`, with its own `problems`) and
   checked by `jewelProblem`.

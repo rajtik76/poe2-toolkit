@@ -8,16 +8,18 @@ import type { AffixRarity } from '@poe2-toolkit/mod-extractor/rolls';
 
 import { itemBase } from './bases.js';
 import { uniqueDefinition } from './definitions.js';
-import { own } from './own.js';
-import type { CoreBase, CoreMod, ItemInstance, UniqueDefinition } from './types.js';
+import { augmentStats } from './slots.js';
+import { modStats } from './stats.js';
+import type { CoreAugment, CoreBase, CoreMod, ItemInstance, UniqueDefinition } from './types.js';
 
 /**
- * The data the limits read: the bases by name, the mods by id for what an item's mods add (none without them), and the
- * uniques' definitions for a unique's sockets.
+ * The data the limits read: the bases by name, the mods by id for what an item's mods add (none without them), the
+ * augments for what those in its sockets add (none without them), and the uniques' definitions for a unique's sockets.
  */
 export interface LimitData {
   items: Readonly<Record<string, CoreBase>>;
   mods?: Readonly<Record<string, CoreMod>>;
+  augments?: Readonly<Record<string, CoreAugment>>;
   uniques?: readonly UniqueDefinition[];
 }
 
@@ -36,34 +38,14 @@ const MORE_PREFIXES = 'local_maximum_prefixes_allowed_+';
 const MORE_SUFFIXES = 'local_maximum_suffixes_allowed_+';
 
 /**
- * Each value of a stat on the item, from its mods: the item's implicits, explicits and enchantments as rolled, and the base's
- * implicits the item lists no value for at the top of their range.
+ * Each value of a stat on the item, from its own mods and then from the augments in its sockets (their effects for its
+ * slots: Serle's Triumph's "+1 Suffix Modifier allowed").
  */
-export function statValues(data: LimitData, item: ItemInstance, base: CoreBase, stat: string): number[] {
-  const listed = [...(item.implicits ?? []), ...(item.explicits ?? []), ...(item.enchants ?? [])];
-  const unlisted = (base.implicits ?? []).filter((id) => !listed.some((mod) => mod.id === id)).map((id) => ({ id, values: [] as readonly number[] }));
-
-  return [...listed, ...unlisted].flatMap((mod) =>
-    (own(data.mods, mod.id)?.rolls ?? []).flatMap((roll, index) => (roll.stat === stat ? [mod.values[index] ?? roll.max] : [])),
-  );
+function statValues(data: LimitData, item: ItemInstance, base: CoreBase, stat: string): number[] {
+  return [...modStats(data, item, base), ...augmentStats(data, item)].flatMap((each) => (each.stat === stat ? [each.value] : []));
 }
 
 const sum = (values: readonly number[]): number => values.reduce((total, value) => total + value, 0);
-
-/**
- * The stats of the item's own mods (its implicits, explicits and enchantments, the base's implicits), each once: what says which
- * augments and jewels it takes.
- * @throws When the item has mods and `data.mods` is not given: what goes in its sockets would be read wrong without them.
- */
-export function itemStats(data: LimitData, item: ItemInstance, base: CoreBase): string[] {
-  const ids = [...(item.implicits ?? []), ...(item.explicits ?? []), ...(item.enchants ?? [])].map((mod) => mod.id).concat(base.implicits ?? []);
-
-  if (ids.length > 0 && data.mods === undefined) {
-    throw new Error(`${item.unique ?? item.base} has mods, and the data has none to read what goes in its sockets: give data.mods`);
-  }
-
-  return [...new Set(ids.flatMap((id) => (own(data.mods, id)?.rolls ?? []).map((roll) => roll.stat)))];
-}
 
 /**
  * The most sockets the item may have: its base's `maxSockets`, a unique's its definition's (`sockets`), a "Has N Sockets"
@@ -96,7 +78,8 @@ export function socketLimit(data: LimitData, item: ItemInstance): number {
 /**
  * The most prefixes and suffixes the item may have at a rarity: mod-extractor's `AFFIX_LIMITS` (1 + 1 magic, 3 + 3
  * rare), plus each "+N Prefix Modifier allowed" and "+N Suffix Modifier allowed" of its mods, its base's implicits
- * among them: a rare Dusk Amulet (+1 prefix, -1 suffix) takes 4 prefixes and 2 suffixes. Never below 0. A normal item
+ * among them, and of the augments in its sockets: a rare Dusk Amulet (+1 prefix, -1 suffix) takes 4 prefixes and 2
+ * suffixes, a rare bow with Serle's Triumph 3 and 4. Never below 0. A normal item
  * takes none, and so does an item of a base the data lacks beyond `AFFIX_LIMITS`.
  */
 export function affixLimits(data: LimitData, item: ItemInstance, rarity: AffixRarity): { prefixes: number; suffixes: number } {
@@ -114,7 +97,7 @@ export function affixLimits(data: LimitData, item: ItemInstance, rarity: AffixRa
 }
 
 /**
- * The most quality the item may have: a "Maximum Quality is N%" mod's, else its base's plus each "+N% to Maximum
+ * The most quality the item may have: a "Maximum Quality is N%" mod's or augment's (Legacy of Serle's Grit), else its base's plus each "+N% to Maximum
  * Quality". The base's is its `qualityCap`, which a Vaal Infuser reaches and may leave the item uncorrupted (weapons,
  * armour, rings and amulets), except on a flask or a charm (class flag `FLASK`), where only corruption reaches it (23%):
  * there it is its `maxQuality` until the item is corrupted. `0` for a base the data lacks.

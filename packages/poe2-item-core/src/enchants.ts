@@ -1,10 +1,9 @@
 /** Which items can be instilled with a notable, an enchantment a player puts on: an amulet, and what a mod or an augment makes so. */
 
 import { itemBase } from './bases.js';
-import { itemStats } from './limits.js';
-import { own } from './own.js';
-import { augmentSlots } from './slots.js';
+import { augmentStats } from './slots.js';
 import type { SocketData } from './sockets.js';
+import { itemStats } from './stats.js';
 import type { ItemInstance } from './types.js';
 
 /** The class the game instils of itself: "Can Enchant your Amulet with this notable". */
@@ -26,14 +25,5 @@ export function canBeInstilled(data: SocketData, item: ItemInstance): boolean {
     return false;
   }
 
-  return (
-    base.itemClass === AMULET ||
-    itemStats(data, item, base).includes(INSTILLABLE) ||
-    item.sockets.some((name) => {
-      const augment = name === null ? undefined : own(data.augments, name);
-      const slots = augment === undefined ? [] : augmentSlots(base, augment);
-
-      return (augment?.effectStats ?? []).some(({ slot, stats }) => slots.includes(slot) && stats.some(({ stat }) => stat === INSTILLABLE));
-    })
-  );
+  return base.itemClass === AMULET || itemStats(data, item, base).includes(INSTILLABLE) || augmentStats(data, item).some(({ stat }) => stat === INSTILLABLE);
 }

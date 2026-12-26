@@ -13,9 +13,10 @@ import { canBeInstilled } from './enchants.js';
 import { jewelProblem, jewelSocketLimit, jewelSocketsMade, socketJewel, withJewelSockets } from './jewels.js';
 import { affixLimits, qualityLimit, socketLimit } from './limits.js';
 import { own } from './own.js';
-import { carriedTags, itemTags } from './slots.js';
-import { newItem, socket, socketProblem, withSockets } from './sockets.js';
+import { itemAugmentSlots, itemTags } from './slots.js';
+import { heldProblem, newItem, put, withSockets } from './sockets.js';
 import type { SocketData } from './sockets.js';
+import { itemStats } from './stats.js';
 import type { CoreBase, CoreBaseVariant, CoreMod, CoreQualityType, ItemInstance, ItemMod, ItemRarity, JewelProblem, SocketProblem, UniqueModLine } from './types.js';
 import { checkUniqueDefinitions, newUnique } from './uniques.js';
 
@@ -200,6 +201,12 @@ export class ItemPartsError extends Error {
   }
 }
 
+/** "When stealing X, instead gain a random Shrine buff": the stats of Headhunter's own corruptions. */
+const STEAL_CORRUPTION = 'headhunter_corruption_';
+
+/** "When you kill a Rare monster, you gain its Modifiers": what those change. */
+const STEALS = 'gain_rare_monster_mods_on_kill_ms';
+
 const AFFIX_TYPES = { Prefix: 'prefixes', Suffix: 'suffixes' } as const;
 
 /** The highest item level the game gives. */
@@ -258,7 +265,7 @@ function baseImplicits(data: Assembly, base: CoreBase, given: readonly ItemMod[]
 }
 
 /** Why an enchantment does not go on the item after those kept, or `null`. */
-function enchantProblem(data: AssembleData, base: CoreBase, parts: ItemParts, kept: readonly ItemMod[], mod: ItemMod): ItemPartProblem | null {
+function enchantProblem(data: AssembleData, base: CoreBase, made: ItemInstance, parts: ItemParts, kept: readonly ItemMod[], mod: ItemMod): ItemPartProblem | null {
   const known = own(data.mods, mod.id);
   const kind = known === undefined ? null : enchantmentKind(mod.id, known);
 
@@ -277,6 +284,11 @@ function enchantProblem(data: AssembleData, base: CoreBase, parts: ItemParts, ke
 
   if (parts.corrupted !== true) {
     return 'not-corrupted';
+  }
+
+  // Headhunter's own corruptions change what it steals: they go on no item that does not steal.
+  if (known.rolls.some(({ stat }) => stat.startsWith(STEAL_CORRUPTION)) && !itemStats(data, made, base).includes(STEALS)) {
+    return 'not-on-base';
   }
 
   const item = { modDomain: base.modDomain ?? null, modDomainId: base.modDomainId ?? null, tags: base.tags ?? [] };
@@ -298,9 +310,9 @@ function isInstilled(data: AssembleData, id: string): boolean {
 }
 
 /** The enchantments as given, each kept where it goes on the item. */
-function assembledEnchants(data: Assembly, base: CoreBase, parts: ItemParts, problems: ItemProblem[]): ItemMod[] {
+function assembledEnchants(data: Assembly, base: CoreBase, made: ItemInstance, parts: ItemParts, problems: ItemProblem[]): ItemMod[] {
   return (parts.enchants ?? []).reduce<ItemMod[]>((kept, mod, index) => {
-    const problem = enchantProblem(data, base, parts, kept, mod);
+    const problem = enchantProblem(data, base, made, parts, kept, mod);
 
     return reported(data, problem === null ? null : { part: 'enchant', index, id: mod.id, problem }, problems) ? kept : [...kept, mod];
   }, []);
@@ -387,19 +399,29 @@ function baseExplicits(data: Assembly, base: CoreBase, rules: ExplicitRules, giv
 
 /**
  * The problems of the explicits of a base's item that go on, or go on above the item level, only by a tag the augments
- * given for its sockets add, where the item made does not keep the augment: one its socket did not let in, or one Cadigan's Epiphany destroyed.
+ * given for its sockets add, or only in a slot they allow ("+1 Suffix Modifier allowed"), where the item made does not keep the augment: one its socket did not let in, or one Cadigan's Epiphany destroyed.
  */
-function untaggedExplicits(data: AssembleData, base: CoreBase, item: ItemInstance, given: readonly ItemMod[]): ItemProblem[] {
+function unheldExplicits(data: AssembleData, base: CoreBase, item: ItemInstance, given: readonly ItemMod[]): ItemProblem[] {
   const bones = bonesOf(data, base, item.itemLevel);
   const on = { modDomain: base.modDomain ?? null, modDomainId: base.modDomainId ?? null, tags: itemTags(data, item), itemClass: base.itemClass };
 
+  // A unique's mods are not checked so: the rarity is an affix rarity.
+  const limits = affixLimits(data, item, item.rarity as AffixRarity);
+  const taken = { prefixes: 0, suffixes: 0 };
+
   return (item.explicits ?? []).flatMap((mod): ItemProblem[] => {
+    // A mod kept is known, and an affix.
     const known = data.mods[mod.id]!;
-    // A mod kept is known, and its rarity is an affix rarity: a unique's mods are not checked so.
+    const type = AFFIX_TYPES[known.generationType as keyof typeof AFFIX_TYPES];
+
+    taken[type] += 1;
+
     const problem = !goesOn(on, mod.id, known, data.modSources, item.rarity as AffixRarity, bones)
       ? 'not-on-base'
       : fitsItemLevel(on, mod.id, known, item.itemLevel, data.modSources)
-        ? null
+        ? taken[type] > limits[type]
+          ? 'limit'
+          : null
         : 'item-level';
 
     return problem === null ? [] : [{ part: 'explicit', index: given.indexOf(mod), id: mod.id, problem }];
@@ -515,12 +537,12 @@ function assembleBase(data: Assembly, parts: ItemParts, problems: ItemProblem[])
   // The implicits' problems come after the rarity's, as the parts are read.
   const implicitProblems: ItemProblem[] = [];
   const implicits = baseImplicits(data, base, parts.implicits ?? [], sanctified, implicitProblems);
-  // What the affix limits read: the base (its row), its implicits kept and the explicits given.
+  // What the affix limits read: the base (its row), its implicits kept, the explicits and the augments given.
   const draft: ItemInstance & { explicits: readonly ItemMod[] } = {
     base: parts.base!,
     ...(variant !== null && { baseVariant: variant.id }),
     rarity: 'normal',
-    sockets: [],
+    sockets: parts.sockets ?? [],
     implicits,
     explicits: parts.explicits ?? [],
   };
@@ -536,7 +558,7 @@ function assembleBase(data: Assembly, parts: ItemParts, problems: ItemProblem[])
   problems.push(...implicitProblems);
 
   // A warping rune in a socket gives the item a tag its mods may need: a body armour's Soul mods.
-  const tags = carriedTags(data.augments, base, parts.sockets ?? []);
+  const tags = itemTags(data, draft);
   const limits = affixLimits(data, draft, rarity);
   const rules = { rarity, limits, itemLevel: parts.itemLevel, sanctified, corrupted: parts.corrupted === true, tags };
   const explicits = baseExplicits(data, base, rules, parts.explicits ?? [], problems);
@@ -561,7 +583,7 @@ function withAssembledSockets(data: AssembleData, item: ItemInstance, parts: Ite
         return made;
       }
 
-      const problem = socketProblem(data, made, index, name);
+      const problem = heldProblem(data, made, index, name);
 
       if (problem !== null) {
         problems.push({ part: 'socket', index, id: name, problem });
@@ -569,7 +591,7 @@ function withAssembledSockets(data: AssembleData, item: ItemInstance, parts: Ite
         return made;
       }
 
-      return socket(data, made, index, name);
+      return put(data, made, index, name);
     },
     withSockets(item, Math.min(given.length, limit)),
   );
@@ -668,14 +690,14 @@ export function assembleItem(given: AssembleData, parts: ItemParts, { onLegacyVa
 
   if (parts.socketsDestroyedBy !== undefined) {
     const destroyer = own(data.augments, parts.socketsDestroyedBy);
-    const problem = destroyer === undefined ? 'unknown' : jewelSocketsMade(base, destroyer) === 0 ? 'not-on-base' : null;
+    const problem = destroyer === undefined ? 'unknown' : jewelSocketsMade(base, destroyer, itemAugmentSlots(data, made, destroyer)) === 0 ? 'not-on-base' : null;
 
     if (problem !== null) {
       invalid.push({ part: 'socketsDestroyedBy', id: parts.socketsDestroyedBy, problem });
     }
   }
 
-  const enchants = assembledEnchants(data, base, parts, invalid);
+  const enchants = assembledEnchants(data, base, made, parts, invalid);
   const flagged: ItemInstance = {
     ...made,
     ...(enchants.length > 0 && { enchants }),
@@ -688,7 +710,8 @@ export function assembleItem(given: AssembleData, parts: ItemParts, { onLegacyVa
     ...(parts.socketsDestroyedBy !== undefined && { socketsDestroyedBy: parts.socketsDestroyedBy }),
   };
   const quality = parts.quality ?? 0;
-  const most = qualityLimit(data, flagged);
+  // With the augments given: Legacy of Serle's Grit sets a mace's maximum quality.
+  const most = qualityLimit(data, { ...flagged, sockets: parts.sockets ?? [] });
 
   if (quality < 0 || quality > most) {
     invalid.push({ part: 'quality', problem: 'limit' });
@@ -712,7 +735,7 @@ export function assembleItem(given: AssembleData, parts: ItemParts, { onLegacyVa
   }
 
   if (parts.unique === undefined) {
-    invalid.push(...untaggedExplicits(data, base, item, parts.explicits ?? []));
+    invalid.push(...unheldExplicits(data, base, item, parts.explicits ?? []));
   }
 
   if (invalid.length > 0) {

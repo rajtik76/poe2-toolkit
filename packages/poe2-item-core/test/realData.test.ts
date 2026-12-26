@@ -19,6 +19,7 @@ import {
   assembleItem,
   augmentSlots,
   checkUniqueDefinitions,
+  itemAugmentSlots,
   itemTags,
   jewelProblem,
   newItem,
@@ -274,6 +275,25 @@ describe.skipIf(!available())('item-core on the real data', () => {
 
     expect(assembleItem(data, { unique: 'Tabula Rasa', jewels }).jewels).toEqual([{ base: 'Ruby', rarity: 'magic', sockets: [] }, null, null, null, null, null]);
     expect(() => assembleItem(data, { unique: 'Tabula Rasa', jewels: [...jewels, { unique: 'Grand Spectrum', picks: { jewel: 'sapphire' } }] })).toThrow('jewel 1 unique');
+  });
+
+  it('knows every gear a stat of the data says an item takes augments as, a shield by the classes the runes give it', () => {
+    const ids = Object.keys(data.mods).filter((id) => data.mods[id]!.rolls.some(({ stat }) => /^local_item_benefit_socketable_as_if_|_gain_benefits_from_\w+_as_well$/.test(stat)));
+    const core = data.augments['Soul Core of Zalatl']!;
+    const belt = { base: 'Fine Belt', rarity: 'unique' as const, sockets: [], explicits: [{ id: 'LocalItemBenefitSocketableAsIfShieldUnique__1', values: [1] }] };
+
+    expect(ids.length).toBeGreaterThan(10);
+    ids.forEach((id) => expect(() => itemAugmentSlots(data, { base: 'Vaal Cuirass', rarity: 'unique', sockets: [], explicits: [{ id, values: [1] }] }, core)).not.toThrow());
+    expect(data.augments['Ancient Rune of Retaliation']!.slotClasses.Shields).toEqual(['TowerShield', 'Targe', 'CrestShield', 'Buckler']);
+    expect(itemAugmentSlots(data, belt, data.augments['Ancient Rune of Retaliation']!)).toEqual(['Shields']);
+    expect(assembleItem(data, { unique: "Atziri's Splendour", sockets: ['Soul Core of Zalatl'] }).sockets).toEqual(['Soul Core of Zalatl']);
+  });
+
+  it("counts Serle's Triumph toward a bow's suffixes, and keeps Medved's Tending in a corrupted body armour", () => {
+    const bow = { base: 'Fanatic Bow', rarity: 'rare' as const, sockets: ["Serle's Triumph"] };
+
+    expect(affixLimits(data, bow, 'rare')).toEqual({ prefixes: 3, suffixes: 4 });
+    expect(assembleItem(data, { base: 'Vile Robe', rarity: 'rare', corrupted: true, sockets: ["Medved's Tending", null], explicits: [{ id: 'SoulInfluenceIncreasedManaPercent', values: data.mods.SoulInfluenceIncreasedManaPercent!.rolls.map(({ max }) => max) }] }).explicits).toHaveLength(1);
   });
 
   it('takes a corrupted item where its base can be, a sanctified one where it is rare, as the omen says', () => {

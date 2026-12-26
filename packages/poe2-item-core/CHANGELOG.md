@@ -20,6 +20,19 @@ follow [Semantic Versioning](https://semver.org/).
 - `mirrored`, and `foil` on a unique.
 - `assembleItem`'s `onLegacyValue` (#102): for an item a player has, a value from
   before the game changed its mod's roll is kept and told instead of refused.
+- `itemAugmentSlots(data, item, augment)`: the slots of an augment that apply to an
+  item, with the gear its mods say it takes augments as ("as though it was a Shield",
+  Darkness Enthroned; "Socketed Soul Cores as though it was also a Helmet", Atziri's
+  Splendour). `LimitData.augments`, which the limits read.
+
+### Fixed
+
+- Augments go in a unique by the gear its mods say it takes them as, not by its base's
+  alone, and `socketedAugments` and `itemTags` give those slots' lines and tags.
+- `affixLimits` and `qualityLimit` count what the augments in the item's sockets add:
+  Serle's Triumph's fourth suffix, Legacy of Serle's Grit's 40% quality.
+- `assembleItem` and `withAugments` keep an augment that goes in no corrupted or
+  sanctified item: it went in before. `socketProblem` still refuses to put one in.
 
 ## [5.2.0] - 2026-12-25
 

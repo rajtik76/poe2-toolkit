@@ -2,10 +2,36 @@
 
 import { itemBase } from './bases.js';
 import { own } from './own.js';
-import type { CoreAugment, CoreBase, ItemInstance } from './types.js';
+import { modStats } from './stats.js';
+import type { CoreAugment, CoreBase, CoreMod, ItemInstance } from './types.js';
 
 /** The item class flag of armour: the gear jewellery socketable as other gear takes augments as. */
 const ARMOUR = 'ARMOUR';
+
+/** The data an item's augments are read against: its base, its mods (what it takes augments as) and the augments. */
+interface SlotData {
+  items: Readonly<Record<string, CoreBase>>;
+  mods?: Readonly<Record<string, CoreMod>>;
+}
+
+/** "This item gains bonuses from Socketed Items as though it was a Shield" (Darkness Enthroned): the gear it is in place of its own. */
+const SOCKETABLE_AS_IF = /^local_item_benefit_socketable_as_if_([a-z_]+)$/;
+
+/**
+ * "This item gains bonuses from Socketed Soul Cores as though it was also a Helmet" (Atziri's Splendour): the kind of
+ * augment, as rune-extractor's `type` in snake case, and the gear it is beside its own.
+ */
+const GAINS_AS_WELL = /^local_([a-z_]+)_gain_benefits_from_([a-z_]+)_as_well$/;
+
+/** The gear those stats name, by the item classes and the class flags its augments go by. No table links the two. */
+const GEAR: Readonly<Record<string, { itemClasses: readonly string[]; classFlags: readonly string[] }>> = {
+  helmet: { itemClasses: ['Helmet'], classFlags: [ARMOUR] },
+  body_armour: { itemClasses: ['Body Armour'], classFlags: [ARMOUR] },
+  gloves: { itemClasses: ['Gloves'], classFlags: [ARMOUR] },
+  boots: { itemClasses: ['Boots'], classFlags: [ARMOUR] },
+  shield: { itemClasses: ['TowerShield', 'Targe', 'CrestShield', 'Buckler'], classFlags: [ARMOUR] },
+  sceptre: { itemClasses: ['Sceptre'], classFlags: [] },
+};
 
 /**
  * The slots of an augment that apply to a base, in the augment's order: those whose item classes take the base's class
@@ -18,6 +44,11 @@ export function augmentSlots(base: CoreBase, augment: CoreAugment): string[] {
   const itemClass = as ?? base.itemClass;
   const classFlags = as !== null ? [ARMOUR] : (base.classFlags ?? []);
 
+  return slotsFor(itemClass === null ? [] : [itemClass], classFlags, augment);
+}
+
+/** The augment's slots that take one of the classes or one of the flags, and those that name neither. */
+function slotsFor(itemClasses: readonly string[], classFlags: readonly string[], augment: CoreAugment): string[] {
   return Object.keys(augment.slotClasses).filter((slot) => {
     // A key of the record.
     const classes = augment.slotClasses[slot]!;
@@ -27,7 +58,64 @@ export function augmentSlots(base: CoreBase, augment: CoreAugment): string[] {
       return true;
     }
 
-    return (itemClass !== null && classes.includes(itemClass)) || (flag !== null && classFlags.includes(flag));
+    return itemClasses.some((itemClass) => classes.includes(itemClass)) || (flag !== null && classFlags.includes(flag));
+  });
+}
+
+/** The slots of an augment on the gear a stat names. */
+function gearSlots(word: string, stat: string, augment: CoreAugment): string[] {
+  const gear = own(GEAR, word);
+
+  if (gear === undefined) {
+    throw new Error(`${stat} names gear item-core does not know: ${word}`);
+  }
+
+  return slotsFor(gear.itemClasses, gear.classFlags, augment);
+}
+
+/**
+ * The slots of an augment that apply to an item, in the augment's order: its base's ({@link augmentSlots}), or those of
+ * the gear its mods say it gains bonuses as in its place ("as though it was a Shield", Darkness Enthroned), and beside
+ * them those of the gear its mods add for the augment's kind ("Socketed Soul Cores as though it was also a Helmet",
+ * Atziri's Splendour). Without `data.mods`, its base's alone; none for a base the data lacks.
+ * @throws For a stat that names gear of no kind known here.
+ */
+export function itemAugmentSlots(data: SlotData, item: ItemInstance, augment: CoreAugment): string[] {
+  const base = itemBase(data, item);
+
+  if (base === undefined) {
+    return [];
+  }
+
+  const stats = modStats(data, item, base).map(({ stat }) => stat);
+  const kind = (augment.type ?? '').toLowerCase().replace(/ /g, '_');
+  const instead = stats.flatMap((stat) => {
+    const word = SOCKETABLE_AS_IF.exec(stat)?.[1];
+
+    return word === undefined ? [] : [gearSlots(word, stat, augment)];
+  });
+  const beside = stats.flatMap((stat) => {
+    const [, augmentKind, word] = GAINS_AS_WELL.exec(stat) ?? [];
+
+    return word === undefined || augmentKind !== kind ? [] : [gearSlots(word, stat, augment)];
+  });
+  const slots = [...(instead.length > 0 ? instead : [augmentSlots(base, augment)]), ...beside].flat();
+
+  return Object.keys(augment.slotClasses).filter((slot) => slots.includes(slot));
+}
+
+/** Each stat the augments in an item's sockets give it, for the slots of theirs that apply. None without `data.augments`. */
+export function augmentStats(data: SlotData & { augments?: Readonly<Record<string, CoreAugment>> }, item: ItemInstance): { stat: string; value: number }[] {
+  return item.sockets.flatMap((name) => {
+    const augment = name === null ? undefined : own(data.augments, name);
+
+    if (augment?.effectStats === undefined) {
+      return [];
+    }
+
+    const slots = itemAugmentSlots(data, item, augment);
+
+    return augment.effectStats.flatMap(({ slot, stats }) => (slots.includes(slot) ? stats : []));
   });
 }
 
@@ -36,6 +124,11 @@ export function augmentSlots(base: CoreBase, augment: CoreAugment): string[] {
  * warping rune's `soul` on a body armour), each once. A name the data lacks gives none.
  */
 export function augmentTags(augments: Readonly<Record<string, CoreAugment>>, base: CoreBase, names: readonly (string | null)[]): string[] {
+  return tagsOf(augments, names, (augment) => augmentSlots(base, augment));
+}
+
+/** The tags the augments named give for the slots of theirs that apply, each once. */
+function tagsOf(augments: Readonly<Record<string, CoreAugment>>, names: readonly (string | null)[], slotsOf: (augment: CoreAugment) => string[]): string[] {
   const tags = names.flatMap((name) => {
     const augment = name === null ? undefined : own(augments, name);
 
@@ -43,7 +136,7 @@ export function augmentTags(augments: Readonly<Record<string, CoreAugment>>, bas
       return [];
     }
 
-    const slots = augmentSlots(base, augment);
+    const slots = slotsOf(augment);
 
     return augment.itemTags.flatMap(({ slot, tags: given }) => (slots.includes(slot) ? given : []));
   });
@@ -53,16 +146,11 @@ export function augmentTags(augments: Readonly<Record<string, CoreAugment>>, bas
 
 /**
  * The tags an item carries, which a mod's spawn weights read (mod-extractor's `canRoll`, `goesOn`): its base's
- * (item-extractor's `tags`, of the row it names) and those the augments in its sockets give it ({@link augmentTags}:
+ * (item-extractor's `tags`, of the row it names) and those the augments in its sockets give it for its slots ({@link itemAugmentSlots}:
  * Medved's Tending gives a body armour `soul`, and the Soul mods roll on it). Empty for a base the data does not have.
  */
-export function itemTags(data: { items: Readonly<Record<string, CoreBase>>; augments: Readonly<Record<string, CoreAugment>> }, item: ItemInstance): string[] {
+export function itemTags(data: SlotData & { augments: Readonly<Record<string, CoreAugment>> }, item: ItemInstance): string[] {
   const base = itemBase(data, item);
 
-  return base === undefined ? [] : carriedTags(data.augments, base, item.sockets);
-}
-
-/** The base's tags and those the augments named give an item of it, each once: {@link itemTags} of a base and names. */
-export function carriedTags(augments: Readonly<Record<string, CoreAugment>>, base: CoreBase, names: readonly (string | null)[]): string[] {
-  return [...new Set([...(base.tags ?? []), ...augmentTags(augments, base, names)])];
+  return base === undefined ? [] : [...new Set([...(base.tags ?? []), ...tagsOf(data.augments, item.sockets, (augment) => itemAugmentSlots(data, item, augment))])];
 }

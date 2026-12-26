@@ -21,7 +21,7 @@ export type {
 } from './types.js';
 export { augmentsTaken, newItem, socket, socketedAugments, socketProblem, unsocket, withAugments, withQuality, withSockets } from './sockets.js';
 export type { SocketData, SocketedAugments } from './sockets.js';
-export { augmentSlots, augmentTags, itemTags } from './slots.js';
+export { augmentSlots, augmentTags, itemAugmentSlots, itemTags } from './slots.js';
 export { jewelProblem, jewelSocketLimit, jewelSocketsMade, jewelsTaken, socketJewel, unsocketJewel, withJewels, withJewelSockets } from './jewels.js';
 export { affixLimits, qualityLimit, socketLimit } from './limits.js';
 export { checkUniqueDefinitions, newUnique, uniqueModProblems } from './uniques.js';
