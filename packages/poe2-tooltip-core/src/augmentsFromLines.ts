@@ -7,7 +7,7 @@
 
 import { renderBlock, statIndexOf } from '@poe2-toolkit/ggpk/stat-descriptions';
 import type { StatIndex } from '@poe2-toolkit/ggpk/stat-descriptions';
-import { socketedAugments, socketProblem } from '@poe2-toolkit/item-core';
+import { heldProblem, socketedAugments } from '@poe2-toolkit/item-core';
 import type { ItemInstance } from '@poe2-toolkit/item-core';
 
 import { slotStats } from './augmentTooltip.js';
@@ -67,8 +67,8 @@ function sameLines(a: readonly string[], b: readonly string[]): boolean {
  * text, the marker kept or not), each the item's `sockets` filled: the augments in socket order, the rest empty. The
  * game's text keeps no order of the sockets, so each answer is a set put in socket order, by name. Fewest augments
  * first, then by name: one answer where one combination fits, every one where several do (two Lesser Runes may sum as
- * one Greater), none where none does. Each augment goes in the item where item-core's `socketProblem` lets it in (its
- * slots, a unique, a corrupted item, its limit), the item's own augments taken out first.
+ * one Greater), none where none does. Each augment is one the item can hold by item-core's `heldProblem` (its slots,
+ * a unique, its limit; one that goes in no corrupted item may have gone in before), the item's own taken out first.
  *
  * A candidate is an augment whose own lines, alone in the item, are all lines of `lines` in kind (their numbers aside);
  * the search stops a combination once a line of it adds up past the line given, so it does not find a combination where
@@ -98,7 +98,7 @@ export function augmentsFromLines(data: ItemInstanceData, item: ItemInstance, li
     sockets === 0
       ? []
       : Object.keys(data.augments)
-          .filter((name) => socketProblem(data, empty, 0, name) === null)
+          .filter((name) => heldProblem(data, empty, 0, name) === null)
           .filter((name) => {
             const alone = linesOf(data, index, filled([name]));
 
@@ -113,7 +113,7 @@ export function augmentsFromLines(data: ItemInstanceData, item: ItemInstance, li
       // Every candidate's stats are written alone, so they are together.
       const written = linesOf(data, index, filled(names))!;
 
-      if (!within(written) || socketProblem(data, filled(picked), picked.length, candidates[at]!) !== null) {
+      if (!within(written) || heldProblem(data, filled(picked), picked.length, candidates[at]!) !== null) {
         continue;
       }
 

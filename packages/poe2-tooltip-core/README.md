@@ -585,9 +585,9 @@ rune-extractor's `effectStats` and descriptions, the item's slots only), are
 those lines. Each answer is the item's `sockets`, the augments in socket order
 by name and the rest empty: the text keeps no order of the sockets. Fewest
 augments first; one answer where one combination fits, every one where several
-do (two Lesser Runes sum as one), none where none does. Each augment goes where
-item-core's `socketProblem` lets it in (its slots, a unique, a corrupted item,
-its limit). The marker may be kept or taken off; the bonded lines, which the
+do (two Lesser Runes sum as one), none where none does. Each augment is one the
+item can hold by item-core's `heldProblem` (its slots, a unique, its limit; one
+that goes in no corrupted item may have gone in before). The marker may be kept or taken off; the bonded lines, which the
 game shows for a character who has them, are not to be given. It throws
 without `data.descriptions`.
 

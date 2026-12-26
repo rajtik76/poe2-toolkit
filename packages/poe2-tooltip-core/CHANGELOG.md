@@ -20,6 +20,11 @@ versions follow [Semantic Versioning](https://semver.org/).
 - `mirrored` ("Mirrored" under the mods) and `foil` (the game's foil frame).
   "Mirrored" is one more text of tooltip-extractor's data: extract it again.
 
+### Fixed
+
+- `augmentsFromLines` finds an augment that goes in no corrupted item in one that was
+  corrupted after it went in.
+
 ## [5.2.0] - 2026-12-25
 
 ### Changed

@@ -63,6 +63,8 @@ const DATA: ItemInstanceData = {
     'Boot Rune': rune({ fire_res: 6 }, { effectStats: [{ slot: 'Boots', stats: [{ stat: 'fire_res', value: 6 }] }] }),
     // One per item.
     'Ancient Fire Rune': rune({ fire_res: 24 }, { limit: { id: 'Ancient', shared: false, count: 1, label: '1' } }),
+    // It goes in no corrupted item.
+    'Touched Shard': rune({ life: 7 }, { canSocketInCorruptedSanctified: false }),
     // From a rune-extractor before effectStats, and a stat no description writes: never a candidate.
     'Old Rune': withoutStats(rune({})),
     'Odd Rune': rune({ unwritten: 1 }),
@@ -101,6 +103,10 @@ describe('augmentsFromLines', () => {
       ['Fire Rune', 'Greater Fire Rune', 'Greater Fire Rune'],
     ]);
     expect(found.flat()).not.toContain('Boot Rune');
+  });
+
+  it('finds in a corrupted item an augment that went in before', () => {
+    expect(augmentsFromLines(DATA, hat(1, { corrupted: true }), ['+7 to maximum Life (rune)'])).toEqual([['Touched Shard']]);
   });
 
   it('reads a line of several rows row by row', () => {
