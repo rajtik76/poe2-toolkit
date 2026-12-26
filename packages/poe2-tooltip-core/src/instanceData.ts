@@ -28,7 +28,8 @@ function pick<T>(record: Readonly<Record<string, T>>, keys: Iterable<string>): R
  *   mods have groups: the advanced view counts a tier over them;
  * - `bones`: all of them (a dozen), where the data has them;
  * - `uniques`: the definitions of the items' uniques, where the data has them;
- * - `gems`: the gems their `skill` lines name, where the data has gems.
+ * - `gems`: the gems their `skill` lines name, where the data has gems;
+ * - `qualityTypes`: the kinds of quality the items name, where the data has them.
  *
  * A key the data lacks is left out. What a paper doll reads beside these is its panel, paperdoll-extractor's layout.
  */
@@ -78,5 +79,6 @@ export function instanceData<D extends ItemInstanceData>(data: D, items: readonl
     ...(data.descriptions !== undefined && { descriptions: pickStatDescriptions(statIndexOf(data.descriptions), stats) }),
     ...(groups.size > 0 && { modLadders: ladders }),
     ...(data.bones !== undefined && { bones: data.bones }),
+    ...(data.qualityTypes !== undefined && { qualityTypes: pick(data.qualityTypes, items.flatMap((item) => item.qualityType ?? [])) }),
   };
 }

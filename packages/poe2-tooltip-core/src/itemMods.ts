@@ -3,7 +3,7 @@
  * value summed by stat, as the game sums the stats of an item's mods before it writes or applies them.
  */
 
-import type { ItemTooltipInput, TooltipItemMod, TooltipMod } from './types.js';
+import type { ItemTooltipInput, TooltipItemMod, TooltipMod, TooltipQualityType } from './types.js';
 
 /** A mod of the item, looked up, with its values, one per roll. */
 export interface ItemMod {
@@ -11,7 +11,9 @@ export interface ItemMod {
   mod: TooltipMod;
   /** The values it was given; a mod whose every roll is fixed has its own; `null` for a range not rolled, and for a mod with no rolls. */
   values: readonly number[] | null;
-  /** Whether it was given values, as against a mod with nothing to roll. */
+  /** The values as it rolled them, before the item's quality raised them: what the advanced view shows. */
+  given: readonly number[] | null;
+  /** Whether it was given values or its own were raised, as against a mod with nothing to roll. */
   rolled: boolean;
   /** Its ranges, one `[min, max]` per roll, where they are not the mod's own (a unique's); `null` for the mod's. */
   ranges: readonly (readonly [number, number])[] | null;
@@ -29,16 +31,39 @@ export interface ItemMods {
 type ModEntry = Exclude<TooltipItemMod, { text: string }>;
 
 /** What {@link itemMods} reads of the input. */
-export type ItemModsInput = Pick<ItemTooltipInput, 'item' | 'mods' | 'implicits' | 'explicits'>;
+export type ItemModsInput = Pick<ItemTooltipInput, 'item' | 'mods' | 'implicits' | 'explicits' | 'quality' | 'qualityType'>;
+
+/**
+ * A mod's values raised by the item's kind of quality, a percent for each of it, rounded towards zero as Path of Building
+ * does (`ItemTools.lua`, `formatValue`): +162 to maximum Mana at 4% is +168. A value the game never scales stays.
+ */
+function raised(mod: TooltipMod, values: readonly number[], quality: number): readonly number[] {
+  // Multiplied before it is divided: the product of two whole numbers has no rounding error to push it under a whole one.
+  return values.map((value, i) => (mod.rolls[i]!.scalable === false ? value : Math.trunc((value * (100 + quality)) / 100)));
+}
+
+/**
+ * Whether the kind of quality raises the mod: one of its tags is the mod's.
+ *
+ * @throws for a mod without `tagIds` (mod data from before them): its value would show unraised without a word.
+ */
+function raises(type: TooltipQualityType, id: string, { tagIds }: TooltipMod): boolean {
+  if (tagIds === undefined) {
+    throw new Error(`mod "${id}" has no tagIds, which the item's kind of quality is read by`);
+  }
+
+  return type.tags.some((tag) => tagIds.includes(tag));
+}
 
 /**
  * The item's mods, looked up in `mods`, and their text lines apart. The implicits are the base's own (`item.implicits`)
- * when the input names none.
+ * when the input names none. Those the item's kind of quality names have their values raised by it.
  *
- * @throws when a mod is not in `mods`, or is given another number of values or ranges than it has rolls.
+ * @throws when a mod is not in `mods`, or is given another number of values or ranges than it has rolls, or has no
+ * `tagIds` on an item of a kind of quality.
  */
-export function itemMods({ item, mods, implicits, explicits = [] }: ItemModsInput): ItemMods {
-  const lookUp = (entry: ModEntry): ItemMod => {
+export function itemMods({ item, mods, implicits, explicits = [], quality = 0, qualityType }: ItemModsInput): ItemMods {
+  const lookUp = (kind: 'implicits' | 'explicits') => (entry: ModEntry): ItemMod => {
     const { id, values = null } = typeof entry === 'string' ? { id: entry } : entry;
     const ranges = typeof entry !== 'string' && 'ranges' in entry ? entry.ranges : null;
     // Own keys only: an id like "constructor" must not find the object's prototype.
@@ -60,15 +85,18 @@ export function itemMods({ item, mods, implicits, explicits = [] }: ItemModsInpu
     // A mod with no rolls at all is text only: its own line shows.
     const fixed = mod.rolls.length > 0 && mod.rolls.every((roll) => roll.min === roll.max) ? mod.rolls.map((roll) => roll.min) : null;
 
-    return { id, mod, values: values ?? fixed, rolled: values !== null, ranges };
+    const given = values ?? fixed;
+    const raise = qualityType !== undefined && qualityType[kind] && quality > 0 && given !== null && raises(qualityType, id, mod);
+
+    return { id, mod, values: raise ? raised(mod, given, quality) : given, given, rolled: values !== null || raise, ranges };
   };
   const isText = (entry: TooltipItemMod): entry is { text: string } => typeof entry !== 'string' && 'text' in entry;
   const isMod = (entry: TooltipItemMod): entry is ModEntry => !isText(entry);
   const own = implicits ?? item.implicits ?? [];
 
   return {
-    implicits: own.filter(isMod).map(lookUp),
-    explicits: explicits.filter(isMod).map(lookUp),
+    implicits: own.filter(isMod).map(lookUp('implicits')),
+    explicits: explicits.filter(isMod).map(lookUp('explicits')),
     implicitTexts: own.filter(isText).map(({ text }) => text),
     explicitTexts: explicits.filter(isText).map(({ text }) => text),
   };

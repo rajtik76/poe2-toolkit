@@ -84,6 +84,14 @@ describe('instanceData', () => {
     expect(Object.keys(instanceData(data, [{ base: 'Iron Hat', baseVariant: 'IronHat2', rarity: 'normal', sockets: [] }]).mods)).toEqual(['Life1']);
   });
 
+  it('picks the kinds of quality the items name, where the data has them', () => {
+    const kind = (name: string) => ({ name, itemClasses: ['Helmet'], tags: ['mana'], implicits: true, explicits: true });
+    const data = { ...DATA_IN, qualityTypes: { Mana: kind('Mana'), Life: kind('Life') } };
+
+    expect(instanceData(data, [{ ...ITEMS[0]!, quality: 20, qualityType: 'Mana' }, ITEMS[1]!]).qualityTypes).toEqual({ Mana: kind('Mana') });
+    expect(instanceData(DATA_IN, ITEMS)).not.toHaveProperty('qualityTypes');
+  });
+
   it('gives each item the tooltip the whole data gives it, the advanced one too', () => {
     const picked = instanceData(DATA_IN, ITEMS);
 

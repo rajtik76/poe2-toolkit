@@ -352,6 +352,11 @@ export interface ItemTooltipInput {
   flavourText?: readonly string[] | null;
   /** The quality in percent: its line, and the defences or physical damage it raises. */
   quality?: number;
+  /**
+   * The kind of the quality, item-extractor's `qualityTypes` entry: what a Catalyst gave a ring, an amulet or a jewel. Its
+   * name is the quality's line, and the mods it names show their values raised, but in the advanced view, as rolled.
+   */
+  qualityType?: TooltipQualityType;
   corrupted?: boolean;
   /** Sanctified: "Sanctified" under the mods, as "Corrupted", its keyword linked. */
   sanctified?: boolean;
@@ -406,6 +411,16 @@ export interface ItemTooltipInput {
    * line that names no slot applies.
    */
   augmentSlots?: readonly string[];
+}
+
+/** What an item's tooltip reads of `QualityType` from `@poe2-toolkit/item-extractor`: a whole one fits. */
+export interface TooltipQualityType {
+  /** "Quality (Mana Modifiers)". */
+  name: string;
+  /** It raises a mod with any of these (`TooltipMod.tagIds`). */
+  tags: readonly string[];
+  implicits: boolean;
+  explicits: boolean;
 }
 
 /**
@@ -530,7 +545,9 @@ export interface TooltipMod {
   stats: string[];
   statsMarkup?: string[];
   /** One value per roll is what a rolled mod is given, on the scale of `min` and `max`. */
-  rolls: { stat: string; min: number; max: number }[];
+  rolls: { stat: string; min: number; max: number; /** `false` for a value the game never scales: no quality raises it. */ scalable?: false }[];
+  /** Its tags by id (mod-extractor's `tagIds`): what a kind of quality raises it by. */
+  tagIds?: readonly string[];
   /** What the advanced view's tier reads: without them a mod shows no tier. */
   domain?: string;
   group?: string | null;

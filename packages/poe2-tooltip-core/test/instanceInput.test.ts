@@ -54,6 +54,14 @@ describe('itemInstanceInput', () => {
     });
   });
 
+  it("gives a quality its kind from item-extractor's, and throws for one the data lacks", () => {
+    const mana = { name: 'Quality (Mana Modifiers)', itemClasses: ['Helmet'], tags: ['mana'], implicits: true, explicits: true };
+    const catalysed = hat({ quality: 20, qualityType: 'Mana' });
+
+    expect(itemInstanceInput({ ...DATA_IN, qualityTypes: { Mana: mana } }, catalysed)).toMatchObject({ quality: 20, qualityType: mana });
+    expect(() => itemInstanceInput(DATA_IN, catalysed)).toThrow('no quality type "Mana"');
+  });
+
   it("gives a unique by its base, the unique's name as its title and its flavour text, and a corrupted item as such", () => {
     const input = itemInstanceInput(DATA_IN, hat({ rarity: 'unique', unique: 'Crown of Eyes', corrupted: true }));
 

@@ -38,6 +38,7 @@ export type {
   TooltipPanel,
   TooltipPanelRow,
   TooltipRangeNumber,
+  TooltipQualityType,
   TooltipRarity,
   TooltipSkill,
   TooltipSkillLevel,

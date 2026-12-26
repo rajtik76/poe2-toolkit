@@ -46,9 +46,14 @@ export const RUNIC_FRAMES: Readonly<Record<TooltipRarity, string>> = {
   unique: 'RunicUnique',
 };
 
-/** "Label: value", the label as the game writes it, with the colon it leaves to the tooltip. */
+/** "Label: value", with the colon the game leaves to the tooltip. */
+function labelled(label: string, value: string, data: TooltipData, colour: string): Line {
+  return [...markupInline(`${label}: `, TOOLTIP_COLOURS.itemLabel, data), ...markupInline(value, colour, data)];
+}
+
+/** "Label: value", the label as the game writes it. */
 function row(label: TooltipString, value: string, data: TooltipData, colour: string = TOOLTIP_COLOURS.itemValue): Line {
-  return [...markupInline(`${clientString(label, data)}: `, TOOLTIP_COLOURS.itemLabel, data), ...markupInline(value, colour, data)];
+  return labelled(clientString(label, data), value, data, colour);
 }
 
 /** The item class of jewels: their tooltip ends in how they are used. */
@@ -124,7 +129,7 @@ function flaskRows(item: ItemTooltipInput['item'], flask: ItemFlaskProperties, c
 
 /** The class line, the quality, then the weapon's, the armour's and the spirit rows. */
 function propertyRows(input: ItemTooltipInput, properties: ItemProperties, data: TooltipData): Line[] {
-  const { item, quality = 0 } = input;
+  const { item, quality = 0, qualityType } = input;
   const label = item.classLabelMarkup ?? item.classLabel ?? null;
   const plain = (value: number): string => String(value);
 
@@ -138,7 +143,7 @@ function propertyRows(input: ItemTooltipInput, properties: ItemProperties, data:
 
   return [
     ...(label !== null ? [[...markupInline(label, TOOLTIP_COLOURS.itemLabel, data), ...level]] : []),
-    ...(quality > 0 ? [row('itemQuality', `+${clientString('percentage', data, String(quality))}`, data, TOOLTIP_COLOURS.itemAugmented)] : []),
+    ...(quality > 0 ? [labelled(qualityType?.name ?? clientString('itemQuality', data), `+${clientString('percentage', data, String(quality))}`, data, TOOLTIP_COLOURS.itemAugmented)] : []),
     ...weaponRows(properties, data),
     ...valueRow('blockChance', properties.block, (value) => clientString('percentage', data, String(value)), data),
     ...valueRow('armour', properties.armour, plain, data),
@@ -212,11 +217,11 @@ function renderedMods(mods: readonly ItemMod[], index: StatIndex | null): ItemMo
 
 /** One mod's lines in the advanced view: at its values with each range beside them, or its whole range. */
 function rolledLines(entry: ItemMod, rendered: boolean, index: StatIndex | null, data: TooltipData): Line[] {
-  const { mod, values, ranges } = entry;
+  const { mod, given, ranges } = entry;
   // A unique's ranges where they are not the mod's own.
   const [min, max] = [0, 1].map((end) => mod.rolls.map((roll, i) => (ranges === null ? (end === 0 ? roll.min : roll.max) : ranges[i]![end]!)));
   const lines = rendered
-    ? renderRolled(index!, mod.rolls.map((roll) => roll.stat), [...values!], min!, max!, {
+    ? renderRolled(index!, mod.rolls.map((roll) => roll.stat), [...given!], min!, max!, {
       markup: true,
       descriptionOrder: true,
     }).lines

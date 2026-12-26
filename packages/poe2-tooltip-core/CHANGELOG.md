@@ -4,6 +4,16 @@ All notable changes to `@poe2-toolkit/tooltip-core` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `ItemTooltipInput.qualityType` (#100): a Catalyst's kind of quality names the
+  quality's line ("Quality (Mana Modifiers): +4%") and raises the values of the
+  mods it is for; the advanced view shows them as rolled. `itemInstanceInput`
+  reads it from `data.qualityTypes`, `instanceData` picks it.
+- `TooltipMod.tagIds` and the rolls' `scalable`, which it reads.
+
 ## [5.2.0] - 2026-12-25
 
 ### Changed

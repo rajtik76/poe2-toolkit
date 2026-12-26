@@ -444,6 +444,50 @@ describe('an item tooltip', () => {
   });
 });
 
+describe('a kind of quality (a Catalyst)', () => {
+  const life = { name: 'Quality (Life Modifiers)', tags: ['life'], implicits: true, explicits: true };
+  const tagged: Record<string, TooltipMod> = {
+    Life: mod([['base_maximum_life', 100, 200]], { tagIds: ['resource', 'life'] }),
+    Fixed: mod([['base_maximum_life', 50, 50]], { generationType: 'Unique', tagIds: ['life'] }),
+    Unscalable: { ...mod([['base_maximum_life', 100, 200]], { tagIds: ['life'] }), rolls: [{ stat: 'base_maximum_life', min: 100, max: 200, scalable: false }] },
+    Phys: mod([['local_physical_damage_+%', 40, 49]], { tagIds: ['physical'] }),
+  };
+  const values = (input: Partial<ItemTooltipInput>) => {
+    const { implicits, explicits } = itemMods({ item: item(), mods: tagged, quality: 4, qualityType: life, ...input });
+
+    return [...implicits, ...explicits].map((entry) => entry.values);
+  };
+
+  it('raises the values of the mods it names, implicit and explicit, rounded down, and no other', () => {
+    // As the game shows +162 to maximum Mana on an amulet of 4%.
+    expect(values({ implicits: [{ id: 'Life', values: [110] }], explicits: [{ id: 'Life', values: [162] }, { id: 'Phys', values: [45] }] })).toEqual([[114], [168], [45]]);
+    // Towards zero on both sides.
+    expect(values({ explicits: [{ id: 'Life', values: [-162] }] })).toEqual([[-168]]);
+    // A value the mod does not roll is raised too; a range not rolled and a value the game never scales stay.
+    expect(values({ explicits: ['Fixed', 'Life', { id: 'Unscalable', values: [162] }] })).toEqual([[52], null, [162]]);
+  });
+
+  it('raises only where the kind says, and nothing without a quality or a kind', () => {
+    const both = { implicits: [{ id: 'Life', values: [162] }], explicits: [{ id: 'Life', values: [162] }] };
+
+    expect(values({ ...both, qualityType: { ...life, implicits: false } })).toEqual([[162], [168]]);
+    expect(values({ ...both, qualityType: { ...life, explicits: false } })).toEqual([[168], [162]]);
+    expect(values({ ...both, quality: 0 })).toEqual([[162], [162]]);
+    expect(itemMods({ item: item(), mods: tagged, quality: 4, ...both }).explicits[0]!.values).toEqual([162]);
+  });
+
+  it('refuses mod data without the tags the kind is read by', () => {
+    expect(() => values({ mods: { Old: mod([['base_maximum_life', 1, 2]]) }, explicits: [{ id: 'Old', values: [1] }] })).toThrow('mod "Old" has no tagIds');
+  });
+
+  it("names the quality's line by its kind, and shows the values raised, in the advanced view as rolled", () => {
+    const ring = { item: item({ classLabel: 'Ring' }), rarity: 'rare' as const, mods: tagged, quality: 4, qualityType: life, explicits: [{ id: 'Life', values: [162] }] };
+
+    expect(lines(build(ring))).toEqual([['Ring', 'Quality (Life Modifiers): +4%'], ['+168 to maximum Life']]);
+    expect(lines(build({ ...ring, advanced: true })).at(-1)!.join()).toContain('+162(100-200) to maximum Life');
+  });
+});
+
 describe('a flask and a charm', () => {
   const lifeFlask = item({ flask: { kind: 'life', recovery: 50, duration: 30, chargesUsed: 10, chargesMax: 60, buff: null } });
   const manaFlask = item({ flask: { kind: 'mana', recovery: 90, duration: 10, chargesUsed: 10, chargesMax: 1, buff: null } });

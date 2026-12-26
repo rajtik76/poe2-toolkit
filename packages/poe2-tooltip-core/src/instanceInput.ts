@@ -5,11 +5,11 @@
 
 import type { StatDescriptions } from '@poe2-toolkit/ggpk/stat-descriptions';
 import { itemBase, socketedAugments, uniqueDefinition, uniqueLines } from '@poe2-toolkit/item-core';
-import type { CoreAugment, CoreBase, ItemInstance, ItemMod, UniqueDefinition, UniqueModLine } from '@poe2-toolkit/item-core';
+import type { CoreAugment, CoreBase, CoreQualityType, ItemInstance, ItemMod, UniqueDefinition, UniqueModLine } from '@poe2-toolkit/item-core';
 
 import { baseSkills } from './itemSkillLines.js';
 import type {
-  ItemTooltipInput, TooltipAugment, TooltipBone, TooltipItem, TooltipItemGrantedSkill, TooltipItemMod, TooltipMod, TooltipModRung, TooltipSkillGem,
+  ItemTooltipInput, TooltipAugment, TooltipBone, TooltipItem, TooltipItemGrantedSkill, TooltipItemMod, TooltipMod, TooltipModRung, TooltipQualityType, TooltipSkillGem,
 } from './types.js';
 
 /** What an item's tooltip is built from beside the item: the extractors' data, each by its name or key. */
@@ -30,6 +30,8 @@ export interface ItemInstanceData {
   uniques?: readonly UniqueDefinition[];
   /** gem-extractor's gems, by their key: the name, icon and levels of a skill a definition's `skill` line names. */
   gems?: Readonly<Record<string, TooltipSkillGem>>;
+  /** item-extractor's `qualityTypes`: the kind of quality an item's `qualityType` names. */
+  qualityTypes?: Readonly<Record<string, TooltipQualityType & CoreQualityType>>;
 }
 
 /** The item's mods, each with its line's ranges where the definition gives its own, then the lines' texts. */
@@ -45,6 +47,19 @@ function definedMods(mods: readonly ItemMod[], lines: readonly UniqueModLine[]):
 }
 
 /**
+ * The kind of quality an item names.
+ *
+ * @throws when the data does not have it: the item's values would show unraised without a word.
+ */
+function qualityTypeOf({ qualityTypes = {} }: ItemInstanceData, id: string): TooltipQualityType {
+  if (!Object.hasOwn(qualityTypes, id)) {
+    throw new Error(`no quality type "${id}": give item-extractor's qualityTypes`);
+  }
+
+  return qualityTypes[id]!;
+}
+
+/**
  * The tooltip input of an item as item-core holds it: its base by `name` and `item` (the row of the base's name it names
  * where it names one, its `baseVariant`; a unique by its base, its name as
  * `title` and its own flavour text), its rarity, quality and corruption, the base's implicits at the values the item
@@ -56,6 +71,8 @@ function definedMods(mods: readonly ItemMod[], lines: readonly UniqueModLine[]):
  * own, beside them where it keeps its base's. `null` for a base, a row of it or a unique the
  * data does not have, and for a unique whose picks its definition does not offer. Spread it to add what the item does
  * not hold: `{ ...input, itemLevel, advanced: true }`.
+ *
+ * @throws when the item names a kind of quality (`qualityType`) the data does not have.
  */
 export function itemInstanceInput(data: ItemInstanceData, instance: ItemInstance): ({ kind: 'item' } & ItemTooltipInput) | null {
   // The row of the base's name the item names, drawn in place of the base (a Shrine Sceptre's Purity of Ice): a row of
@@ -103,6 +120,7 @@ export function itemInstanceInput(data: ItemInstanceData, instance: ItemInstance
     rarity: instance.rarity,
     ...(unique !== undefined && { title: instance.unique!, flavourText: unique.flavourText }),
     ...(instance.quality !== undefined && { quality: instance.quality }),
+    ...(instance.qualityType !== undefined && { qualityType: qualityTypeOf(data, instance.qualityType) }),
     ...(instance.corrupted === true && { corrupted: true }),
     ...(instance.sanctified === true && { sanctified: true }),
     ...(instance.itemLevel !== undefined && { itemLevel: instance.itemLevel }),

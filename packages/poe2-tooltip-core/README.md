@@ -296,7 +296,8 @@ sceptre and belts, a separator between the groups:
   for a unique: one whose base the caller knows is given by its base (`name`,
   `item`), with its own name as `title` and its `flavourText`; without one,
   by its own entry, its name alone;
-- the class line (item-extractor's `classLabel`, linked), "Quality: +20%",
+- the class line (item-extractor's `classLabel`, linked), "Quality: +20%" (a
+  Catalyst's by its kind: "Quality (Mana Modifiers): +4%"),
   then the properties: physical damage, a row per element in its colour
   ("Cold Damage: 101-142"), chaos damage, critical hit chance, attacks per
   second and a crossbow's reload time; block chance, armour, evasion rating,
@@ -377,6 +378,16 @@ sets: `[mods, runes]` with rune-extractor's for the socketed augments, a third
 of whose stats no mod rolls. The sets make one index (`statIndexOf` from
 `@poe2-toolkit/ggpk/stat-descriptions`), the lines in the file's order across
 them; the index of each set is kept, so a tooltip built again costs no parse.
+
+**A Catalyst's quality.** `qualityType` is item-extractor's `qualityTypes` entry of
+the item's kind of quality. Each percent of `quality` raises the values of the
+mods with one of its `tags` (mod-extractor's `tagIds`) by one percent, implicits
+and explicits alike: an amulet of 4% shows a mod rolled at 162 as "+168 to
+maximum Mana". The value is rounded towards zero, as Path of Building rounds it
+(`ItemTools.lua`); a value the game never scales (`scalable: false`) stays, and so
+does the range of a mod given no values. The advanced view shows the values as
+rolled, "+162(150-164)". So give the values without the bonus. A mod without
+`tagIds` (mod data from before them) throws.
 
 **Properties.** `itemProperties(input)` gives the numbers of those rows alone,
 for a planner that shows them its own way. They apply the item's `local_*`
@@ -472,7 +483,8 @@ The inputs are spelled out in this package's own types (`TooltipItem`,
 base by `name` and `item` (the row of the base's name it names, its
 `baseVariant`, in place of the base: a Shrine Sceptre that grants Purity of
 Ice; a unique by its base, its own name as `title`, its own flavour text), its
-rarity, quality and corruption, the base's implicits at the values the item
+rarity, quality (its kind from `data.qualityTypes`, item-extractor's; one the data
+lacks throws) and corruption, the base's implicits at the values the item
 rolled (`implicits`; one without a value at its whole range), its explicits,
 and the augments in its sockets with the slots of theirs that apply to it
 (item-core's `socketedAugments`). `null` for a base, a row of it or a unique
@@ -607,12 +619,13 @@ test keeps it so). It picks:
 |---|---|---|
 | `items` (item-extractor) | each item's `base` and its `unique` | `TooltipItem`: `rarity`, `classLabel`, `classLabelMarkup`, `req`, `armour`, `weapon`, `spirit`, `dropLevel`, `flavourText`, `implicits`, `tags`, `flask`, `grantedSkills`; item-core's `CoreBase`: `itemClass`, `classFlags`, `maxSockets`, `maxQuality`, `socketCap`, `qualityCap`, `width`, `height`; the paper doll's `DollItem`: `inventoryType`, `icon` |
 | `augments` (rune-extractor) | the augments in their sockets | `TooltipAugment` (all its fields); item-core's `CoreAugment`: `slotClasses`, `slotFlags`, `limit`, `socketBound`, `canSocketIn...`; the paper doll's `socketArtShown` |
-| `mods` (mod-extractor) | the base's `implicits`, the item's `implicits` and `explicits` | `TooltipMod`: `name`, `generationType`, `level`, `stats`, `statsMarkup`, `rolls`, `domain`, `group`, `tier`, `spawnWeights`, `grantedSkills` |
+| `mods` (mod-extractor) | the base's `implicits`, the item's `implicits` and `explicits` | `TooltipMod`: `name`, `generationType`, `level`, `stats`, `statsMarkup`, `rolls`, `domain`, `group`, `tier`, `spawnWeights`, `grantedSkills`, `tagIds` |
 | `modLadders` (mod-extractor's `ladders`, else its `mods`) | every mod of those mods' `group`s | `domain`, `generationType`, `group`, `level`, `tier`, `spawnWeights`: the advanced view's tier |
 | `bones` (mod-extractor's) | all of them | `itemClasses`, `tag`: the tier of a desecrated mod only a bone's tag lets on |
 | `descriptions` (mod-extractor's and rune-extractor's) | the blocks of the mods' roll stats and the augments' `effectStats` and `bondedStats` | one description set, as `pickStatDescriptions` gives it |
 | `uniques` (an app's, item-core's `UniqueDefinition`) | each item's `unique` | the whole definition: its lines' `rolls` and `text`, its choices |
 | `gems` (gem-extractor) | the gems the `skill` lines of those definitions name | `TooltipSkillGem`: `name`, `icon`, `maxLevel` |
+| `qualityTypes` (item-extractor) | each item's `qualityType` | `TooltipQualityType`: `name`, `tags`, `implicits`, `explicits`; item-core's `itemClasses` |
 
 A key the data lacks is left out. An app that picks the records itself (on a
 server in another language) picks these, and can test its pick against
