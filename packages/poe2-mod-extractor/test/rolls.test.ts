@@ -66,6 +66,7 @@ describe('enchantmentKind', () => {
     expect(kind('CorruptionIncreasedSpirit1', 'Corrupted')).toBe('corruption');
     expect(kind('CorruptionUpgradeIncreasedSpirit1', 'Unique')).toBe('corruption');
     expect(kind('HeadhunterCorruptionRandomShrineMod', 'Unique')).toBe('corruption');
+    expect(kind('SpecialCorruptionWarcrySpeed1', 'Unique')).toBe('corruption');
     expect([kind('GrantedPassive', 'Unique', 'mod_granted_passive_hash'), kind('GrantedPassive4', 'Unique', 'mod_granted_passive_hash_4')]).toEqual(['instilled', 'instilled']);
     // An essence's prefix has a stat of its own.
     expect(kind('EssenceGrantedPassive', 'Prefix', 'mod_granted_passive_hash_essence')).toBeNull();

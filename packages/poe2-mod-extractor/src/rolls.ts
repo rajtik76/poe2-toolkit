@@ -78,13 +78,14 @@ const INSTILLED = /^mod_granted_passive_hash(_\d+)?$/;
 
 /**
  * The corruption mods of another generation type (`Unique`), by the ids they share, as no table names them: the stronger
- * ones, and Headhunter's own ("When stealing X, instead gain a random Shrine buff").
+ * ones, Headhunter's own ("When stealing X, instead gain a random Shrine buff") and Glimpse of Chaos's.
  */
-const OTHER_CORRUPTIONS = ['CorruptionUpgrade', 'HeadhunterCorruption'];
+const OTHER_CORRUPTIONS = ['CorruptionUpgrade', 'HeadhunterCorruption', 'SpecialCorruption'];
 
 /**
  * Which enchantment a mod is, `null` for none: `corruption` for one a corruption puts on an item (generation type
- * `Corrupted`) its upgraded version (`CorruptionUpgrade...`) or Headhunter's own (`HeadhunterCorruption...`), `instilled` for the notable an amulet is instilled with
+ * `Corrupted`) its upgraded version (`CorruptionUpgrade...`) or one of a unique's own (Headhunter's `HeadhunterCorruption...`, Glimpse of Chaos's
+ * `SpecialCorruption...`), `instilled` for the notable an amulet is instilled with
  * (`GrantedPassive`, up to four): its one value is the notable's skill id.
  */
 export function enchantmentKind(id: string, mod: Pick<RollMod, 'generationType'> & { rolls: readonly { stat: string }[] }): 'corruption' | 'instilled' | null {

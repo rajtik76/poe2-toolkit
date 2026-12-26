@@ -11,7 +11,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 - `Mod.tagIds` (#100): all of a mod's tags by id, the ones without a shown name
   too (`defences`), which a Catalyst's kind of quality goes by.
 - `enchantmentKind` (`/rolls`, #98): whether a mod is a corruption's enchantment
-  (the upgraded ones and Headhunter's own too), an
+  (the upgraded ones, Headhunter's and Glimpse of Chaos's own too), an
   instilled notable, or neither.
 - `canCorrupt(item, id, mod)` (`/rolls`): whether a corruption's enchantment goes on an
   item.

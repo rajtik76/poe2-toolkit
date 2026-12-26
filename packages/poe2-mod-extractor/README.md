@@ -456,8 +456,8 @@ console.log(corruptions.length > 0, enchantmentKind('GrantedPassive', mods.Grant
 
 - **A corruption's** has the generation type `Corrupted`, or an id of
   `CorruptionUpgrade...` or `HeadhunterCorruption...` ("When stealing X, instead gain
-  a random Shrine buff"): the stronger versions and Headhunter's own are `Unique` in
-  the table, and nothing else marks them. Half of those weigh nothing on any item, as currency
+  a random Shrine buff") or `SpecialCorruption...` (Glimpse of Chaos's): the stronger
+  versions and those two uniques' own are `Unique` in the table, and nothing else marks them. Half of those weigh nothing on any item, as currency
   alone puts them on.
 - **Which item takes a corruption** is `canCorrupt(item, id, mod)`: by the spawn weights,
   as `canRoll`. One that weighs nothing goes on an item with a tag it names, or on
