@@ -12,6 +12,12 @@ follow [Semantic Versioning](https://semver.org/).
   quality a Catalyst gave a ring, an amulet or a jewel, a key of
   item-extractor's `qualityTypes`. `assembleItem` checks it against
   `data.qualityTypes`, `withQuality` takes it.
+- `ItemInstance.enchants` and `ItemParts.enchants` (#98): a corruption's mods and
+  the notables an amulet is instilled with, checked by `assembleItem` and counted
+  in the item's limits.
+- `mirrored`, and `foil` on a unique.
+- `assembleItem`'s `onLegacyValue` (#102): for an item a player has, a value from
+  before the game changed its mod's roll is kept and told instead of refused.
 
 ## [5.2.0] - 2026-12-25
 

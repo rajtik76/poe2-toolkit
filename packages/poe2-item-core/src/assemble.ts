@@ -4,7 +4,7 @@
  * error with every problem of the parts.
  */
 
-import { boneFits, fitsItemLevel, goesOn, isDesecrated } from '@poe2-toolkit/mod-extractor/rolls';
+import { boneFits, canRoll, enchantmentKind, fitsItemLevel, goesOn, isDesecrated } from '@poe2-toolkit/mod-extractor/rolls';
 import type { AffixMod, AffixRarity, Bone, ModSource } from '@poe2-toolkit/mod-extractor/rolls';
 
 import { itemBase } from './bases.js';
@@ -63,18 +63,54 @@ export interface ItemParts {
   corrupted?: boolean;
   /** Sanctified, a rare item only: each mod's values as far as 78% to 122% of its roll's (the game's `Sanctified` keyword). */
   sanctified?: boolean;
+  /** A mirrored copy. */
+  mirrored?: boolean;
+  /** A foil unique: a unique only. */
+  foil?: boolean;
   /** An Exceptional base: one socket more. Only where the base can be one. */
   exceptional?: boolean;
   /** The base's implicits as rolled; a unique's, its definition's at these values. */
   implicits?: readonly ItemMod[];
   /** The mods put on a magic or rare item; a unique's, its definition's at these values. */
   explicits?: readonly ItemMod[];
+  /** Its enchantments: a corrupted item's, and an amulet's instilled notables (`GrantedPassive`, the notable's skill id its value). */
+  enchants?: readonly ItemMod[];
   /** An augment's name per socket, `null` for an empty one: as many sockets as given, the base's without. */
   sockets?: readonly (string | null)[];
   /** A jewel per jewel socket, itself parts of an item. */
   jewels?: readonly (ItemParts | null)[];
   /** The augment that destroyed the item's sockets (Cadigan's Epiphany), as `ItemInstance` keeps it. */
   socketsDestroyedBy?: string;
+}
+
+/** How {@link assembleItem} reads the parts. */
+export interface AssembleOptions {
+  /**
+   * For an item a player has, whose mods may hold values from before the game changed their rolls: given, a value outside
+   * its roll is kept as it is and told here, its problem `range`, where the parts would make no item without it. A jewel's
+   * own come without its socket.
+   */
+  onLegacyValue?: (problem: ItemProblem) => void;
+}
+
+/** The data and the options, as the parts are checked. */
+type Assembly = AssembleData & AssembleOptions;
+
+/** Records why a mod does not go on the item; `false` for one kept all the same, a value from before its roll changed. */
+function reported({ onLegacyValue }: Assembly, problem: ItemProblem | null, problems: ItemProblem[]): boolean {
+  if (problem === null) {
+    return false;
+  }
+
+  if (problem.problem === 'range' && onLegacyValue !== undefined) {
+    onLegacyValue(problem);
+
+    return false;
+  }
+
+  problems.push(problem);
+
+  return true;
 }
 
 /** The part of the item a problem is with. */
@@ -89,9 +125,11 @@ export type ItemPart =
   | 'qualityType'
   | 'corrupted'
   | 'sanctified'
+  | 'foil'
   | 'exceptional'
   | 'implicit'
   | 'explicit'
+  | 'enchant'
   | 'socket'
   | 'socketsDestroyedBy'
   | 'jewel';
@@ -109,6 +147,8 @@ export type ItemPartProblem =
   | 'not-on-base'
   /** Sanctified on an item that is not rare. */
   | 'not-rare'
+  /** Foil on an item that is not a unique. */
+  | 'not-unique'
   /** A mod over the rarity's prefixes or suffixes; a quality over the item's limit, a kind of quality without any; a socket past the item's sockets. */
   | 'limit'
   /** A mod given another number of values than it has rolls. */
@@ -126,6 +166,10 @@ export type ItemPartProblem =
   | 'item-level'
   /** An explicit that is no prefix and no suffix. */
   | 'not-affix'
+  /** An enchantment that is none: neither a corruption's mod nor an instilled notable. */
+  | 'not-enchant'
+  /** A corruption's enchantment on an item that is not corrupted. */
+  | 'not-corrupted'
   /** An implicit the base does not have. */
   | 'not-implicit'
   /** A unique's mod its definition does not give at its options. */
@@ -202,18 +246,53 @@ function rarityOf(data: AssembleData, item: ItemInstance & { explicits: readonly
 }
 
 /** A base's implicits as given: each one of the base's, of a known mod, its values within its rolls. */
-function baseImplicits(data: AssembleData, base: CoreBase, given: readonly ItemMod[], sanctified: boolean, problems: ItemProblem[]): ItemMod[] {
+function baseImplicits(data: Assembly, base: CoreBase, given: readonly ItemMod[], sanctified: boolean, problems: ItemProblem[]): ItemMod[] {
   return given.filter((mod, index) => {
     const known = own(data.mods, mod.id);
     const problem =
       known === undefined ? 'unknown' : !(base.implicits ?? []).includes(mod.id) ? 'not-implicit' : valuesProblem(mod.values, rangesOf(known, undefined, sanctified));
 
-    if (problem !== null) {
-      problems.push({ part: 'implicit', index, id: mod.id, problem });
-    }
-
-    return problem === null;
+    return !reported(data, problem === null ? null : { part: 'implicit', index, id: mod.id, problem }, problems);
   });
+}
+
+/** Why an enchantment does not go on the item after those kept, or `null`. */
+function enchantProblem(data: AssembleData, base: CoreBase, parts: ItemParts, kept: readonly ItemMod[], mod: ItemMod): ItemPartProblem | null {
+  const known = own(data.mods, mod.id);
+  const kind = known === undefined ? null : enchantmentKind(mod.id, known);
+
+  if (known === undefined || kind === null) {
+    return known === undefined ? 'unknown' : 'not-enchant';
+  }
+
+  if (kept.some((other) => other.id === mod.id)) {
+    return 'duplicate';
+  }
+
+  // The value is a notable's skill id, which the mod's own roll of 0 to 0 leaves to the item.
+  if (kind === 'instilled') {
+    return mod.values.length === 1 && Number.isInteger(mod.values[0]) && mod.values[0]! > 0 ? null : 'values';
+  }
+
+  if (parts.corrupted !== true) {
+    return 'not-corrupted';
+  }
+
+  const item = { modDomain: base.modDomain ?? null, modDomainId: base.modDomainId ?? null, tags: base.tags ?? [] };
+  // Half the upgraded mods weigh nothing anywhere, as currency alone puts them on: the data does not say on what, so any
+  // item of their domain takes them.
+  const weighed = known.spawnWeights.some(({ weight }) => weight > 0);
+
+  return canRoll(item, weighed ? known : { ...known, spawnWeights: [{ tag: 'default', weight: 1 }] }) ? valuesProblem(mod.values, rangesOf(known, undefined, parts.sanctified === true)) : 'not-on-base';
+}
+
+/** The enchantments as given, each kept where it goes on the item. */
+function assembledEnchants(data: Assembly, base: CoreBase, parts: ItemParts, problems: ItemProblem[]): ItemMod[] {
+  return (parts.enchants ?? []).reduce<ItemMod[]>((kept, mod, index) => {
+    const problem = enchantProblem(data, base, parts, kept, mod);
+
+    return reported(data, problem === null ? null : { part: 'enchant', index, id: mod.id, problem }, problems) ? kept : [...kept, mod];
+  }, []);
 }
 
 /** What an explicit is checked against beside the base: the item's rarity, its item level, whether it is sanctified. */
@@ -287,17 +366,11 @@ function explicitProblem(
 }
 
 /** The explicits as given, each kept where it goes on the item after those before it. */
-function baseExplicits(data: AssembleData, base: CoreBase, rules: ExplicitRules, given: readonly ItemMod[], problems: ItemProblem[]): ItemMod[] {
+function baseExplicits(data: Assembly, base: CoreBase, rules: ExplicitRules, given: readonly ItemMod[], problems: ItemProblem[]): ItemMod[] {
   return given.reduce<ItemMod[]>((kept, mod, index) => {
     const problem = explicitProblem(data, base, rules, kept, mod);
 
-    if (problem !== null) {
-      problems.push({ part: 'explicit', index, id: mod.id, problem });
-
-      return kept;
-    }
-
-    return [...kept, mod];
+    return reported(data, problem === null ? null : { part: 'explicit', index, id: mod.id, problem }, problems) ? kept : [...kept, mod];
   }, []);
 }
 
@@ -324,7 +397,7 @@ function untaggedExplicits(data: AssembleData, base: CoreBase, item: ItemInstanc
 
 /** A unique's mods of one kind: its definition's at the values given where they fit its line, else the top of its range. */
 function uniqueMods(
-  data: AssembleData,
+  data: Assembly,
   part: 'implicit' | 'explicit',
   lines: readonly UniqueModLine[],
   made: readonly ItemMod[],
@@ -332,25 +405,22 @@ function uniqueMods(
   sanctified: boolean,
   problems: ItemProblem[],
 ): ItemMod[] {
-  given.forEach((mod, index) => {
+  const fitting = given.filter((mod, index) => {
     const line = lines.find((each) => each.id === mod.id);
     const problem = line === undefined ? 'not-in-definition' : valuesProblem(mod.values, rangesOf(data.mods[mod.id]!, line, sanctified));
 
-    if (problem !== null) {
-      problems.push({ part, index, id: mod.id, problem });
-    }
+    return !reported(data, problem === null ? null : { part, index, id: mod.id, problem }, problems);
   });
 
   return made.map((mod) => {
-    const value = given.find((each) => each.id === mod.id);
-    const line = lines.find((each) => each.id === mod.id)!;
+    const value = fitting.find((each) => each.id === mod.id);
 
-    return value !== undefined && valuesProblem(value.values, rangesOf(data.mods[mod.id]!, line, sanctified)) === null ? { id: mod.id, values: value.values } : mod;
+    return value === undefined ? mod : { id: mod.id, values: value.values };
   });
 }
 
 /** A unique from its definition at the picks it has, its mods at the values given; null where it has no definition. */
-function assembleUnique(data: AssembleData, parts: ItemParts & { unique: string }, problems: ItemProblem[]): ItemInstance {
+function assembleUnique(data: Assembly, parts: ItemParts & { unique: string }, problems: ItemProblem[]): ItemInstance {
   const definition = uniqueDefinition(data, parts.unique);
 
   if (definition === undefined || own(data.items, parts.unique) === undefined) {
@@ -420,7 +490,7 @@ function variantOf(base: CoreBase, parts: ItemParts, problems: ItemProblem[]): C
 }
 
 /** A base (or the row of it given) at its rarity with the mods that go on it. */
-function assembleBase(data: AssembleData, parts: ItemParts, problems: ItemProblem[]): ItemInstance {
+function assembleBase(data: Assembly, parts: ItemParts, problems: ItemProblem[]): ItemInstance {
   const entry = parts.base === undefined ? undefined : own(data.items, parts.base);
 
   if (entry === undefined) {
@@ -495,7 +565,7 @@ function withAssembledSockets(data: AssembleData, item: ItemInstance, parts: Ite
 }
 
 /** The item with its jewel sockets and the jewels in them, each put together and where it goes; past them reported. */
-function withAssembledJewels(data: AssembleData, item: ItemInstance, parts: ItemParts, problems: ItemProblem[]): ItemInstance {
+function withAssembledJewels(data: Assembly, item: ItemInstance, parts: ItemParts, problems: ItemProblem[]): ItemInstance {
   const limit = jewelSocketLimit(data, item);
   const given = parts.jewels ?? [];
 
@@ -509,7 +579,7 @@ function withAssembledJewels(data: AssembleData, item: ItemInstance, parts: Item
     let jewel: ItemInstance;
 
     try {
-      jewel = assembleItem(data, jewelParts);
+      jewel = assembleItem(data, jewelParts, data);
     } catch (error) {
       // Anything else is no problem of the parts: data the jewel's rules cannot be read in.
       if (!(error instanceof ItemPartsError)) {
@@ -539,20 +609,23 @@ function withAssembledJewels(data: AssembleData, item: ItemInstance, parts: Item
  * within their rolls, its explicits go on in order, each after those before it by mod-extractor's rules (a prefix or a
  * suffix, in the base's domain and spawn weights, within the item level, no family taken, a slot of its kind left at
  * the rarity, its values within its rolls); its quality within `qualityLimit`, of a kind its class takes, `exceptional` where the base can be one,
- * `corrupted` where the base can be, `sanctified` on a rare item;
+ * `corrupted` where the base can be, `sanctified` on a rare item; its enchantments a corruption's that rolls on the
+ * base, on a corrupted item, or instilled notables;
  * its sockets as many as given (to `socketLimit`), each augment where `socketProblem` lets it in; its jewel sockets with
- * the jewels, each put together the same way and checked by `jewelProblem`.
+ * the jewels, each put together the same way and checked by `jewelProblem`. An item a player has may hold a value from
+ * before the game changed its mod's roll: `onLegacyValue` keeps it.
  *
  * @throws {ItemPartsError} With every problem of the parts, once all are read: an unknown base, unique, mod or pick, a
  * definition that does not fit the data, a rarity the base or the mods do not have, a mod that does not go on the item,
  * a value outside its roll, an item level outside 1 to 100, a quality past the item's, corrupted
- * on a base that cannot be, sanctified on an item that is not rare, an augment that destroyed its
+ * on a base that cannot be, sanctified on an item that is not rare, an enchantment that is none or does not go on the item, an augment that destroyed its
  * sockets and makes no jewel socket on the base, a socket past its sockets, an augment or a jewel that does not go in its
  * socket, a jewel that is no valid item (its own problems with it).
  * @throws {Error} For data the rules cannot be read in, no problem of the parts: an item with mods and no `data.mods`, a
  * "You can only Socket ... Jewels" stat naming a jewel no base of the data is (`jewelsTaken`).
  */
-export function assembleItem(data: AssembleData, parts: ItemParts): ItemInstance {
+export function assembleItem(given: AssembleData, parts: ItemParts, { onLegacyValue }: AssembleOptions = {}): ItemInstance {
+  const data: Assembly = onLegacyValue === undefined ? given : { ...given, onLegacyValue };
   // What makes the parts no item the game can have: thrown together, once every part is read.
   const invalid: ItemProblem[] = [];
   const made = parts.unique !== undefined ? assembleUnique(data, { ...parts, unique: parts.unique }, invalid) : assembleBase(data, parts, invalid);
@@ -574,6 +647,10 @@ export function assembleItem(data: AssembleData, parts: ItemParts): ItemInstance
     invalid.push({ part: 'sanctified', problem: 'not-rare' });
   }
 
+  if (parts.foil === true && made.unique === undefined) {
+    invalid.push({ part: 'foil', problem: 'not-unique' });
+  }
+
   if (parts.itemLevel !== undefined && !(Number.isInteger(parts.itemLevel) && parts.itemLevel >= 1 && parts.itemLevel <= MAX_ITEM_LEVEL)) {
     invalid.push({ part: 'itemLevel', problem: 'range' });
   }
@@ -587,11 +664,15 @@ export function assembleItem(data: AssembleData, parts: ItemParts): ItemInstance
     }
   }
 
+  const enchants = assembledEnchants(data, base, parts, invalid);
   const flagged: ItemInstance = {
     ...made,
+    ...(enchants.length > 0 && { enchants }),
     ...(parts.itemLevel !== undefined && { itemLevel: parts.itemLevel }),
     ...(parts.corrupted === true && { corrupted: true }),
     ...(parts.sanctified === true && { sanctified: true }),
+    ...(parts.mirrored === true && { mirrored: true }),
+    ...(parts.foil === true && { foil: true }),
     ...(parts.exceptional === true && canBeExceptional && { exceptional: true }),
     ...(parts.socketsDestroyedBy !== undefined && { socketsDestroyedBy: parts.socketsDestroyedBy }),
   };

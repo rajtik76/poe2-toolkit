@@ -83,9 +83,12 @@ interface ItemInstance {
   qualityType?: string;         // the kind a Catalyst gave, a key of item-extractor's qualityTypes (JewelleryQualityMana)
   corrupted?: boolean;
   sanctified?: boolean;
+  mirrored?: boolean;
+  foil?: boolean;               // a unique's foil version
   exceptional?: boolean;        // an Exceptional base's socket: one more than the base's limit
   implicits?: { id: string; values: number[] }[]; // the base's implicits as rolled, by mod-extractor's key
   explicits?: { id: string; values: number[] }[]; // mod-extractor's keys and one value per roll
+  enchants?: { id: string; values: number[] }[];  // a corruption's mods, and an amulet's instilled notables
   sockets: (string | null)[];   // each empty or an augment's name, a key of rune-extractor's data
   jewels?: (ItemInstance | null)[]; // jewel sockets, each empty or holding a jewel, itself an item
   socketsDestroyedBy?: string;  // the augment that destroyed its sockets to make jewel sockets (Cadigan's Epiphany)
@@ -150,6 +153,14 @@ raises the mods of one kind, `qualityType`: a key of item-extractor's
 `qualityTypes`. The item keeps its mods' values as rolled, without the bonus, as
 Path of Building's exports have them; tooltip-core raises them when it shows
 the item.
+
+**Enchantments are apart from the other mods** (`enchants`), as the game shows
+them. There are two kinds (mod-extractor's `enchantmentKind`): the mods a
+corruption puts on an item (`CorruptionIncreasedSpirit1`, and the stronger
+`CorruptionUpgrade...`), and the notables an amulet is instilled with. A notable is
+the mod `GrantedPassive` (`GrantedPassive2` to `4` for a second to a fourth) with
+the notable's skill id for its value: `{ id: 'GrantedPassive', values: [57190] }`
+is Doomsayer.
 
 **`exceptional` is the socket alone.** The game calls an item Exceptional for
 "Quality over maximum or an additional Augment Socket" (`KeywordPopups`
@@ -328,6 +339,13 @@ Every part is read before it throws, so `problems` names them all, in order:
   122% of its roll (rounded out, a negative roll's either way): the game's own
   rule, its `Sanctified` keyword: "multiply the values of an items modifiers by
   a random value ranging from 78% to 122% for each modifier".
+- **Enchantments** (`enchants`) are a corruption's or an instilled notable
+  (`not-enchant`), each once (`duplicate`). A corruption's needs a `corrupted` item
+  (`not-corrupted`), goes on by its spawn weights (`not-on-base`; one that weighs
+  nothing anywhere, as half the upgraded ones, on any item of its domain) and has
+  its values within its rolls. A notable's one value is a skill id (`values`); which
+  passive it is, and whether the item can be instilled, is not checked.
+- **`mirrored`** goes on any item, **`foil`** on a unique (`not-unique`).
 - **Item level** 1 to 100 (`itemLevel`, `range`); **quality** within
   `qualityLimit` (`limit`), its kind (`qualityType`) one `data.qualityTypes` has
   (`unknown`) for the item's class (`not-on-base`), with a quality (`limit`);
@@ -360,6 +378,35 @@ picks among what the level offers.
 
 `withAugments` and `withJewels` keep an item valid without a word on what they
 leave out; `assembleItem` takes nothing out and says what does not fit.
+
+### An item from before a change
+
+The game changes the rolls of its mods and leaves the items players have as they
+are: a Voltaic Staff with "+158(209-248) to maximum Mana" is a real one.
+`assembleItem` refuses it (`range`), as no item can be made so today. For an item a
+player has, give `onLegacyValue`: each value outside its roll is kept and told,
+and every other rule holds.
+
+```ts
+import { readFileSync } from 'node:fs';
+import { assembleItem } from '@poe2-toolkit/item-core';
+import type { ItemProblem } from '@poe2-toolkit/item-core';
+
+const read = (path: string) => JSON.parse(readFileSync(path, 'utf8'));
+const data = { items: read('./public/items/items.json'), augments: read('./public/runes/runes.json'), mods: read('./public/mods/mods.json') };
+
+const old: ItemProblem[] = [];
+const staff = assembleItem(
+  data,
+  { base: 'Voltaic Staff', rarity: 'rare', explicits: [{ id: 'IncreasedManaTwoHandWeapon9', values: [158] }] },
+  { onLegacyValue: (problem) => old.push(problem) },
+);
+
+console.log(staff.explicits, old);
+// [ { id: 'IncreasedManaTwoHandWeapon9', values: [ 158 ] } ] [ { part: 'explicit', index: 0, id: 'IncreasedManaTwoHandWeapon9', problem: 'range' } ]
+```
+
+A jewel's own problems come as its parts name them, without its socket.
 
 ## Jewel sockets
 

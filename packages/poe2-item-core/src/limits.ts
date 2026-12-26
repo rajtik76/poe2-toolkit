@@ -36,11 +36,11 @@ const MORE_PREFIXES = 'local_maximum_prefixes_allowed_+';
 const MORE_SUFFIXES = 'local_maximum_suffixes_allowed_+';
 
 /**
- * Each value of a stat on the item, from its mods: the item's implicits and explicits as rolled, and the base's
+ * Each value of a stat on the item, from its mods: the item's implicits, explicits and enchantments as rolled, and the base's
  * implicits the item lists no value for at the top of their range.
  */
 export function statValues(data: LimitData, item: ItemInstance, base: CoreBase, stat: string): number[] {
-  const listed = [...(item.implicits ?? []), ...(item.explicits ?? [])];
+  const listed = [...(item.implicits ?? []), ...(item.explicits ?? []), ...(item.enchants ?? [])];
   const unlisted = (base.implicits ?? []).filter((id) => !listed.some((mod) => mod.id === id)).map((id) => ({ id, values: [] as readonly number[] }));
 
   return [...listed, ...unlisted].flatMap((mod) =>
@@ -51,12 +51,12 @@ export function statValues(data: LimitData, item: ItemInstance, base: CoreBase, 
 const sum = (values: readonly number[]): number => values.reduce((total, value) => total + value, 0);
 
 /**
- * The stats of the item's own mods (its implicits and explicits, the base's implicits), each once: what says which
+ * The stats of the item's own mods (its implicits, explicits and enchantments, the base's implicits), each once: what says which
  * augments and jewels it takes.
  * @throws When the item has mods and `data.mods` is not given: what goes in its sockets would be read wrong without them.
  */
 export function itemStats(data: LimitData, item: ItemInstance, base: CoreBase): string[] {
-  const ids = [...(item.implicits ?? []), ...(item.explicits ?? [])].map((mod) => mod.id).concat(base.implicits ?? []);
+  const ids = [...(item.implicits ?? []), ...(item.explicits ?? []), ...(item.enchants ?? [])].map((mod) => mod.id).concat(base.implicits ?? []);
 
   if (ids.length > 0 && data.mods === undefined) {
     throw new Error(`${item.unique ?? item.base} has mods, and the data has none to read what goes in its sockets: give data.mods`);

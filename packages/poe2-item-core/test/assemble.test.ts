@@ -66,6 +66,11 @@ const DATA: AssembleData = {
     Cold1: affix('Suffix', 'Cold', 1),
     Lightning1: affix('Suffix', 'Lightning', 70),
     JewelLife: affix('Prefix', 'JewelLife', 1, 5, 9, { domain: 'Jewel', spawnWeights: [{ tag: 'jewel', weight: 1000 }] }),
+    Corruption1: affix('Corrupted', 'Corruption', 1),
+    CorruptionRing: affix('Corrupted', 'CorruptionRing', 1, 1, 2, { spawnWeights: [{ tag: 'ring', weight: 1 }] }),
+    CorruptionUpgrade1: affix('Unique', 'Corruption', 1, 30, 40, { spawnWeights: [] }),
+    CorruptionSocket: affix('Corrupted', 'CorruptionSocket', 1, 1, 1, { rolls: [{ stat: 'local_item_max_sockets_+', min: 1, max: 1 }] }),
+    GrantedPassive: affix('Unique', 'GrantedPassive', 1, 0, 0, { rolls: [{ stat: 'mod_granted_passive_hash', min: 0, max: 0 }], spawnWeights: [] }),
     SpectrumLife: affix('Unique', 'SpectrumLife', 1, 2, 2),
     SpectrumSpirit: affix('Unique', 'SpectrumSpirit', 1, 2, 2),
   },
@@ -417,6 +422,85 @@ describe('assembleItem: quality, flags and sockets', () => {
     ]);
     // Exceptional and corrupted: four.
     expect(assembleItem(DATA, cuirass({ exceptional: true, corrupted: true, sockets: [null, null, null, 'Iron Rune'] })).sockets).toEqual([null, null, null, 'Iron Rune']);
+  });
+});
+
+describe('assembleItem: enchantments, copies and foils', () => {
+  const problem = (index: number, id: string, why: string) => ({ part: 'enchant', index, id, problem: why });
+
+  it("keeps a corruption's mods on a corrupted item and the notables it is instilled with", () => {
+    const enchants = [mod('Corruption1'), mod('CorruptionUpgrade1', 35), mod('GrantedPassive', 4959)];
+
+    expect(assembleItem(DATA, cuirass({ corrupted: true, enchants }))).toEqual({ base: 'Vaal Cuirass', rarity: 'normal', corrupted: true, enchants, sockets: [null, null] });
+    expect(assembleItem(DATA, cuirass({ enchants: [mod('GrantedPassive', 4959)] })).enchants).toEqual([mod('GrantedPassive', 4959)]);
+    expect(assembleItem(DATA, cuirass())).not.toHaveProperty('enchants');
+    // On a unique too.
+    expect(assembleItem(DATA, { unique: 'Tabula Rasa', corrupted: true, enchants: [mod('Corruption1')] }).enchants).toEqual([mod('Corruption1')]);
+  });
+
+  it('counts an enchantment as a mod of the item: a socket more', () => {
+    const three = cuirass({ corrupted: true, sockets: [null, null, null, null] });
+
+    expect(thrown(three)).toEqual([{ part: 'socket', index: 3, problem: 'limit' }]);
+    expect(assembleItem(DATA, { ...three, enchants: [mod('CorruptionSocket', 1)] }).sockets).toHaveLength(4);
+  });
+
+  it('throws for what is no enchantment, one the base does not take, one twice and values that do not fit', () => {
+    const enchants = [mod('Gone'), mod('Life1'), mod('CorruptionRing', 1), mod('Corruption1'), mod('Corruption1'), mod('CorruptionUpgrade1', 50), mod('GrantedPassive', 0)];
+
+    expect(thrown(cuirass({ corrupted: true, enchants }))).toEqual([
+      problem(0, 'Gone', 'unknown'),
+      problem(1, 'Life1', 'not-enchant'),
+      problem(2, 'CorruptionRing', 'not-on-base'),
+      problem(4, 'Corruption1', 'duplicate'),
+      problem(5, 'CorruptionUpgrade1', 'range'),
+      problem(6, 'GrantedPassive', 'values'),
+    ]);
+    expect(thrown(cuirass({ enchants: [mod('Corruption1')] }))).toEqual([problem(0, 'Corruption1', 'not-corrupted')]);
+    // A base of no domain and no tags takes none.
+    const bare = { ...DATA, items: { ...DATA.items, Bare: { itemClass: null, classFlags: null, maxSockets: 0, maxQuality: 0 } } };
+    expect(thrown({ base: 'Bare', corrupted: true, enchants: [mod('Corruption1')] }, bare)).toEqual([problem(0, 'Corruption1', 'not-on-base')]);
+  });
+
+  it('keeps a mirrored copy and a foil unique, and throws for a foil of no unique', () => {
+    expect(assembleItem(DATA, cuirass({ mirrored: true }))).toMatchObject({ mirrored: true });
+    expect(assembleItem(DATA, { unique: 'Tabula Rasa', foil: true })).toMatchObject({ unique: 'Tabula Rasa', foil: true });
+    expect(thrown(cuirass({ foil: true }))).toEqual([{ part: 'foil', problem: 'not-unique' }]);
+  });
+});
+
+describe("assembleItem: values from before their mods' rolls changed", () => {
+  const legacy = (parts: ItemParts) => {
+    const told: ItemProblem[] = [];
+    const made = assembleItem(DATA, parts, { onLegacyValue: (problem) => told.push(problem) });
+
+    return { made, told };
+  };
+
+  it('keeps a value outside its roll and tells it, on an implicit, an explicit, an enchantment and a unique', () => {
+    const old = cuirass({ rarity: 'rare', corrupted: true, implicits: [mod('ArmourImplicit', 99)], explicits: [mod('Life1', 158)], enchants: [mod('Corruption1', 1)] });
+    const { made, told } = legacy(old);
+
+    expect(made).toMatchObject({ implicits: old.implicits, explicits: old.explicits, enchants: old.enchants });
+    expect(told).toEqual([
+      { part: 'implicit', index: 0, id: 'ArmourImplicit', problem: 'range' },
+      { part: 'explicit', index: 0, id: 'Life1', problem: 'range' },
+      { part: 'enchant', index: 0, id: 'Corruption1', problem: 'range' },
+    ]);
+
+    const unique = legacy({ unique: 'Grand Spectrum', picks: { jewel: 'emerald' }, explicits: [mod('SpectrumSpirit', 9)] });
+
+    expect(unique.made.explicits).toEqual([mod('SpectrumSpirit', 9)]);
+    expect(unique.told).toEqual([{ part: 'explicit', index: 0, id: 'SpectrumSpirit', problem: 'range' }]);
+  });
+
+  it("keeps a jewel's, and still throws for every other problem", () => {
+    const { made, told } = legacy({ unique: 'Tabula Rasa', jewels: [{ base: 'Ruby', rarity: 'rare', explicits: [mod('JewelLife', 50)] }] });
+
+    expect(made.jewels?.[0]?.explicits).toEqual([mod('JewelLife', 50)]);
+    expect(told).toEqual([{ part: 'explicit', index: 0, id: 'JewelLife', problem: 'range' }]);
+    expect(() => legacy(cuirass({ explicits: [mod('Gone')] }))).toThrow(ItemPartsError);
+    expect(() => legacy(cuirass({ itemLevel: 101 }))).toThrow(ItemPartsError);
   });
 });
 

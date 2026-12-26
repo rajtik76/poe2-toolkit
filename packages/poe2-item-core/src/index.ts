@@ -31,4 +31,4 @@ export { itemBase } from './bases.js';
 export type { UniqueLines } from './definitions.js';
 export type { LimitData } from './limits.js';
 export { assembleItem, ItemPartsError } from './assemble.js';
-export type { AssembleData, AssembleMod, ItemPart, ItemPartProblem, ItemParts, ItemProblem } from './assemble.js';
+export type { AssembleData, AssembleMod, AssembleOptions, ItemPart, ItemPartProblem, ItemParts, ItemProblem } from './assemble.js';

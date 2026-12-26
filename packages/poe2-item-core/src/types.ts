@@ -224,6 +224,10 @@ export interface ItemInstance {
   qualityType?: string;
   corrupted?: boolean;
   sanctified?: boolean;
+  /** A copy (a Mirror of Kalandra's, or found as one), which most crafting leaves alone. */
+  mirrored?: boolean;
+  /** A unique in its foil version, which the game frames apart. */
+  foil?: boolean;
   /** An Exceptional base: one augment socket more than the base's limit. */
   exceptional?: boolean;
   /**
@@ -232,6 +236,11 @@ export interface ItemInstance {
    */
   implicits?: readonly ItemMod[];
   explicits?: readonly ItemMod[];
+  /**
+   * Its enchantments, which the game shows apart from its other mods: what a corruption put on it (`CorruptionIncreasedSpirit1`)
+   * and the notable an amulet is instilled with (`GrantedPassive`, its value the notable's skill id).
+   */
+  enchants?: readonly ItemMod[];
   /**
    * The item's sockets, each empty (`null`) or holding an augment by its name, a key of rune-extractor's data. As many as
    * the item has: the base's `maxSockets` for a dropped one, more for a unique with sockets of its own or a corrupted one.
