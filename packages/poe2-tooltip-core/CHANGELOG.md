@@ -17,6 +17,8 @@ versions follow [Semantic Versioning](https://semver.org/).
   own under the requirements, in the game's colour, marked "E" in the advanced
   view. An instilled notable is named from `passives` (tree-core's nodes) and its
   words carry `Span.passive`.
+- `TooltipItemAugment.slots`: an augment's own slots, where the item takes one as gear
+  it does not take another as (Atziri's Splendour's soul cores).
 - `mirrored` ("Mirrored" under the mods) and `foil` (the game's foil frame).
   "Mirrored" is one more text of tooltip-extractor's data: extract it again.
 

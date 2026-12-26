@@ -349,23 +349,18 @@ function sumStats(stats: readonly { stat: string; value: number }[]): Map<string
  * item's slots (`augmentSlots`), each augment's lines with their slot, as nothing says which of them the item takes.
  */
 function augmentLines(input: ItemTooltipInput, index: StatIndex | null, data: TooltipData): string[] {
-  const augments = input.augments ?? [];
-  const slots = input.augmentSlots ?? null;
+  const augments = (input.augments ?? []).map(({ augment, bonded = false, slots = input.augmentSlots ?? null }) => ({ augment, bonded, slots }));
 
-  if (slots === null) {
-    return augments.flatMap(({ augment, bonded = false }) => socketedLines(augment, null, bonded, data));
-  }
+  if (index !== null && augments.every(({ augment, slots }) => slots !== null && augment.effectStats && augment.bondedStats)) {
+    const effects = written(index, sumStats(augments.flatMap(({ augment, slots }) => slotStats(augment.effectStats!, slots))));
+    const bondedOnes = written(index, sumStats(augments.flatMap(({ augment, bonded, slots }) => (bonded ? slotStats(augment.bondedStats!, slots) : []))));
 
-  if (index !== null && augments.every(({ augment }) => augment.effectStats && augment.bondedStats)) {
-    const effects = written(index, sumStats(augments.flatMap(({ augment }) => slotStats(augment.effectStats!, slots))));
-    const bonded = written(index, sumStats(augments.flatMap(({ augment, bonded: shown = false }) => (shown ? slotStats(augment.bondedStats!, slots) : []))));
-
-    if (effects.unresolved.length === 0 && bonded.unresolved.length === 0) {
-      return [...effects.lines, ...bonded.lines.map((line) => `${clientString('bonded', data)} ${line}`)];
+    if (effects.unresolved.length === 0 && bondedOnes.unresolved.length === 0) {
+      return [...effects.lines, ...bondedOnes.lines.map((line) => `${clientString('bonded', data)} ${line}`)];
     }
   }
 
-  return augments.flatMap(({ augment, bonded = false }) => socketedLines(augment, slots, bonded, data, false));
+  return augments.flatMap(({ augment, bonded, slots }) => (slots === null ? socketedLines(augment, null, bonded, data) : socketedLines(augment, slots, bonded, data, false)));
 }
 
 /** "E", as the game marks an enchantment in the advanced view, a corruption's and an instilled notable alike: no text of its data holds it. */

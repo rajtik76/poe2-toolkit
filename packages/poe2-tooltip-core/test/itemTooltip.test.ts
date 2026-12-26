@@ -208,6 +208,10 @@ describe('an item tooltip', () => {
     expect(lines(build({ item: item(), descriptions, augmentSlots: ['Armour', 'Martial Weapon'], augments: [{ augment: rune }] }))).toEqual([
       ['+5 to maximum Life', '+10% to Fire Resistance'],
     ]);
+    // An augment's own slots over the item's: gear the item takes this one as and no other.
+    expect(lines(build({ item: item(), descriptions, augmentSlots: ['Armour', 'Martial Weapon'], augments: [{ augment: rune, slots: ['Martial Weapon'] }, { augment: rune, slots: ['Armour'] }] }))).toEqual([
+      ['+5 to maximum Life', '+10% to Fire Resistance'],
+    ]);
     // Without the item's slots nothing says which lines it takes: each with its slot, and none applied to the item.
     expect(lines(build({ item: item(), descriptions, augments: [{ augment: rune }] }))).toEqual([
       ['Armour: +10% to Fire Resistance', 'Martial Weapon: +5 to maximum Life'],

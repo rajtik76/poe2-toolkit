@@ -459,6 +459,8 @@ export type TooltipItemMod =
 /** An augment in an item's socket; `bonded` adds its bonded lines, as the game shows them for a character who has them. */
 export interface TooltipItemAugment {
   augment: TooltipAugment;
+  /** Its own slots that apply to the item, where they differ by augment (item-core's `socketedAugments` gives them); `augmentSlots` without. */
+  slots?: readonly string[];
   bonded?: boolean;
 }
 

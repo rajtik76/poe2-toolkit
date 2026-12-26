@@ -228,9 +228,7 @@ export function itemProperties(input: ItemPropertiesInput): ItemProperties {
 
   // A socketed augment's stats apply as the item's own: a rune's increase to its physical damage. Without the item's
   // slots, only a line that names none: which of a rune's weapon and armour lines the item takes is the slots' to say.
-  for (const { augment, bonded = false } of input.augments ?? []) {
-    const slots = input.augmentSlots ?? [];
-
+  for (const { augment, bonded = false, slots = input.augmentSlots ?? [] } of input.augments ?? []) {
     // An augment of an older rune-extractor has no stats.
     for (const { stat, value } of [...slotStats(augment.effectStats ?? [], slots), ...(bonded ? slotStats(augment.bondedStats ?? [], slots) : [])]) {
       totals.set(stat, (totals.get(stat) ?? 0) + value);

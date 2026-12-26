@@ -40,7 +40,7 @@ function numbers(line: string): number[] {
  * them. `null` where a stat has no description, or an augment no stats (rune-extractor from before `effectStats`).
  */
 function linesOf(data: ItemInstanceData, index: StatIndex, item: ItemInstance): string[] | null {
-  const { augments, augmentSlots } = socketedAugments(data, item);
+  const { augments } = socketedAugments(data, item);
 
   if (!augments.every(({ augment }) => augment.effectStats !== undefined)) {
     return null;
@@ -48,7 +48,7 @@ function linesOf(data: ItemInstanceData, index: StatIndex, item: ItemInstance): 
 
   const totals = new Map<string, number>();
 
-  for (const { stat, value } of augments.flatMap(({ augment }) => slotStats(augment.effectStats!, augmentSlots))) {
+  for (const { stat, value } of augments.flatMap(({ augment, slots }) => slotStats(augment.effectStats!, slots))) {
     totals.set(stat, (totals.get(stat) ?? 0) + value);
   }
 
