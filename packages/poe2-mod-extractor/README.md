@@ -443,8 +443,9 @@ console.log(corruptions.length > 0, enchantmentKind('GrantedPassive', mods.Grant
 ```
 
 - **A corruption's** has the generation type `Corrupted`, or an id of
-  `CorruptionUpgrade...`: the stronger versions are `Unique` in the table, and
-  nothing else marks them. Half of those weigh nothing on any item, as currency
+  `CorruptionUpgrade...` or `HeadhunterCorruption...` ("When stealing X, instead gain
+  a random Shrine buff"): the stronger versions and Headhunter's own are `Unique` in
+  the table, and nothing else marks them. Half of those weigh nothing on any item, as currency
   alone puts them on.
 - **An instilled notable** is `GrantedPassive` to `GrantedPassive4`. Its value is
   the notable's skill id, which the item has: the mod's own roll is 0 to 0, and it

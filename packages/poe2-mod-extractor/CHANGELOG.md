@@ -10,7 +10,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 - `Mod.tagIds` (#100): all of a mod's tags by id, the ones without a shown name
   too (`defences`), which a Catalyst's kind of quality goes by.
-- `enchantmentKind` (`/rolls`, #98): whether a mod is a corruption's enchantment, an
+- `enchantmentKind` (`/rolls`, #98): whether a mod is a corruption's enchantment
+  (the upgraded ones and Headhunter's own too), an
   instilled notable, or neither.
 - `ModRoll.scalable`: `false` on a value the game never scales.
 - Reads `Stats.IsScalable`. Decode the table again before extracting: without

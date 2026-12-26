@@ -74,16 +74,19 @@ export function canRoll(item: RollItem, mod: RollMod): boolean {
 /** The stats of an amulet's instilled notables, whose value is the notable: `mod_granted_passive_hash`, `_2` to `_4`. */
 const INSTILLED = /^mod_granted_passive_hash(_\d+)?$/;
 
-/** The stronger corruption mods, by the ids they share: `Unique` by their generation type, and no table names them. */
-const UPGRADED_CORRUPTION = 'CorruptionUpgrade';
+/**
+ * The corruption mods of another generation type (`Unique`), by the ids they share, as no table names them: the stronger
+ * ones, and Headhunter's own ("When stealing X, instead gain a random Shrine buff").
+ */
+const OTHER_CORRUPTIONS = ['CorruptionUpgrade', 'HeadhunterCorruption'];
 
 /**
  * Which enchantment a mod is, `null` for none: `corruption` for one a corruption puts on an item (generation type
- * `Corrupted`) or its upgraded version (`CorruptionUpgrade...`), `instilled` for the notable an amulet is instilled with
+ * `Corrupted`) its upgraded version (`CorruptionUpgrade...`) or Headhunter's own (`HeadhunterCorruption...`), `instilled` for the notable an amulet is instilled with
  * (`GrantedPassive`, up to four): its one value is the notable's skill id.
  */
 export function enchantmentKind(id: string, mod: Pick<RollMod, 'generationType'> & { rolls: readonly { stat: string }[] }): 'corruption' | 'instilled' | null {
-  if (mod.generationType === 'Corrupted' || id.startsWith(UPGRADED_CORRUPTION)) {
+  if (mod.generationType === 'Corrupted' || OTHER_CORRUPTIONS.some((start) => id.startsWith(start))) {
     return 'corruption';
   }
 

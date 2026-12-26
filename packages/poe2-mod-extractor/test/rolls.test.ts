@@ -60,11 +60,12 @@ describe('canRoll', () => {
 });
 
 describe('enchantmentKind', () => {
-  it("names a corruption's mod, its upgraded version and an instilled notable, and no other", () => {
+  it("names a corruption's mod, its upgraded version, Headhunter's own and an instilled notable, and no other", () => {
     const kind = (id: string, generationType: string, stat = 'base_spirit') => enchantmentKind(id, { generationType, rolls: [{ stat }] });
 
     expect(kind('CorruptionIncreasedSpirit1', 'Corrupted')).toBe('corruption');
     expect(kind('CorruptionUpgradeIncreasedSpirit1', 'Unique')).toBe('corruption');
+    expect(kind('HeadhunterCorruptionRandomShrineMod', 'Unique')).toBe('corruption');
     expect([kind('GrantedPassive', 'Unique', 'mod_granted_passive_hash'), kind('GrantedPassive4', 'Unique', 'mod_granted_passive_hash_4')]).toEqual(['instilled', 'instilled']);
     // An essence's prefix has a stat of its own.
     expect(kind('EssenceGrantedPassive', 'Prefix', 'mod_granted_passive_hash_essence')).toBeNull();
