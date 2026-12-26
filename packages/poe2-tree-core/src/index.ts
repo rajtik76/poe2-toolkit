@@ -37,6 +37,7 @@ export type { AscendancySkill, AscendancySkillOption } from './ascendancySkills.
 export { chosenAttributeOption, classOverrideNode, overrideTargetIds, shownNode } from './passives/shownNode.js';
 export { passiveNode, passiveNodes } from './passives/passiveNode.js';
 export { searchNodes } from './passives/search.js';
+export { instillableNodes } from './passives/instillable.js';
 export { equipmentOptions, EQUIPMENT_RULES } from './passives/equipment.js';
 export type { EquipmentOptions, EquipmentRule } from './passives/equipment.js';
 export { jewelRadius } from './passives/jewelRadius.js';

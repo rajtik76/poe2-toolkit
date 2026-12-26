@@ -10,6 +10,11 @@ follow [Semantic Versioning](https://semver.org/).
 
 - `TreeData.questRewards` (`QuestReward`), optional: the passives quests grant,
   from tree-extractor's data of the same release.
+- `instillableNodes(data)`: the passives an amulet can be instilled with, by name.
+
+### Fixed
+
+- `markedName` trims a name the game's data ends in a space ("Shuriken ").
 
 ## [5.2.0] - 2026-12-25
 

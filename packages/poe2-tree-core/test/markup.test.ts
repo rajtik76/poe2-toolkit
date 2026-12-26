@@ -23,6 +23,11 @@ describe('markedName and markedStats', () => {
     expect(markedStats(['Spell Damage'], ['[Spell] Damage'])).toEqual({ stats: ['Spell Damage'], statsMarkup: ['[Spell] Damage'] });
   });
 
+  it('trim a name the data ends in a space', () => {
+    expect(markedName('Shuriken ')).toEqual({ name: 'Shuriken' });
+    expect(markedName('x', '[Attack|Attacks] ')).toEqual({ name: 'Attacks', nameMarkup: '[Attack|Attacks]' });
+  });
+
   it('give no marked-up form for text without markup', () => {
     expect(markedName('Constitution')).toEqual({ name: 'Constitution' });
     expect(markedStats(undefined)).toEqual({ stats: [] });

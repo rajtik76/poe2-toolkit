@@ -16,6 +16,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 - Reads one more table, `PassiveSkillQuestStaticRewards`. Decode it before
   extracting.
 
+### Fixed
+
+- A passive's name has no space at its end: seven had one ("Shuriken ", 1.0.1.2.2).
+
 ## [5.2.0] - 2026-12-25
 
 ### Added

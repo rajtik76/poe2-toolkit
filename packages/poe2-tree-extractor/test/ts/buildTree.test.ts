@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createCdnSource } from '@poe2-toolkit/ggpk';
-import { ascendancySkills, buildAscendancySkills } from '@poe2-toolkit/tree-core';
+import { ascendancySkills, buildAscendancySkills, instillableNodes } from '@poe2-toolkit/tree-core';
 import { normalizeGggTree } from '@poe2-toolkit/tree-core/ggg';
 import type { GggTreeJson } from '@poe2-toolkit/tree-core/ggg';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -27,7 +27,8 @@ const golden = (): string => JSON.stringify(older(JSON.parse(readFileSync(GOLDEN
 function older(tree: TreeExport): TreeExport {
   const nodes = Object.fromEntries(
     Object.entries(tree.nodes).map(([id, node]) => {
-      const rest = { ...node };
+      // The space the data ends some names in, which golden data from before 5.3.0 has.
+      const rest = { ...node, name: node.name.trim() };
 
       delete rest.hideConnection;
       delete rest.statIds;
@@ -88,6 +89,15 @@ describe.skipIf(!inputsAvailable() || !goldenDataAvailable())('buildTree reprodu
     expect(hidden).toEqual(Object.entries(tree.nodes).filter(([, node]) => node.applyToArmour).map(([id]) => id));
     expect(tree.nodes['13437']?.name).toBe('Weapon Mastery: Conviction');
     expect(hidden).toContain('13437');
+  });
+
+  it("ends no name in a space, and gives a recipe to what an amulet is instilled with", () => {
+    const instillable = instillableNodes({ nodes: tree.nodes });
+
+    expect(Object.values(tree.nodes).filter((node) => node.name !== node.name.trim())).toEqual([]);
+    expect(tree.nodes['37742']?.name).toBe('Shuriken');
+    expect(instillable.length).toBeGreaterThan(900);
+    expect(instillable.map((node) => node.name)).toContain("Zarokh's Gift");
   });
 
   it('gives the stats behind the lines by id, on a node and a variant pick', () => {

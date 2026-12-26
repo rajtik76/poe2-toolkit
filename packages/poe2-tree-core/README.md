@@ -142,7 +142,7 @@ interface TreeNode {
   unlockAscendancy?: string;
   unlockNodes?: number[];          // ids that must all be allocated to reveal it
   classesStart?: string[];         // class-start node: which classes start here
-  recipe?: string[];               // crafting/recipe hint lines, when present
+  recipe?: string[];               // the Liquid Emotions that instil it on an amulet, when it can be (instillableNodes)
 }
 ```
 
@@ -601,6 +601,7 @@ and results.
 | `shownNode` | The node a build shows: the class or ascendancy override, then an attribute or variant pick. |
 | `overrideTargetIds` | Nodes that only appear as another node's override, never drawn themselves. |
 | `searchNodes` | Nodes whose shown name or stat text passes a predicate, under the tree's rules for what is on screen. |
+| `instillableNodes` | The passives an amulet can be instilled with, by name: the nodes with a `recipe`. |
 | `equipmentOptions` | What the allocated passives let the character equip: the third weapon set, the third ring, an off hand beside a two-handed weapon (`EQUIPMENT_RULES`). |
 | `jewelRadius` | The circle a socketed jewel draws: its radius, a ring's inner radius, the keystone it is around, its art. |
 | `classCatalog` | The playable classes with their ascendancies (display id, name, internal id, what an ascendancy replaces) and portrait names: what a picker, a label or a gallery needs. tree-extractor writes the same as `classes.json`. `isPlayableClass` is the rule that drops PoE1 placeholder classes. |

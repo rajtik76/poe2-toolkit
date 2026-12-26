@@ -380,7 +380,10 @@ Path of Building exports the ones a character has among its nodes, by
 
 `BlightCraftingResults.PassiveSkill` names the notable a result grants;
 `BlightCraftingRecipes` ties a result to its `BlightCraftingItems`, whose
-`NameShort` is the emotion's short name. The recipe is that list in order.
+`NameShort` is the emotion's short name. The recipe is that list in order. A passive
+with one can be instilled on an amulet: 963 on 1.0.1.2.2, two of them no notable
+(Zarokh's Gift, a jewel socket, and Shapeshifted Damage). That a recipe means so is
+read from the data; all 87 notables on the amulets of 81 players' builds have one.
 
 ## Art
 

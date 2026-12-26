@@ -10,10 +10,11 @@ export function plainText(text: string): string {
 
 /**
  * A name as the player reads it, and as written when it carries markup. `markup` is the marked-up form when the source
- * gives it apart (tree-extractor); without it the name itself may carry the markup (GGG's export).
+ * gives it apart (tree-extractor); without it the name itself may carry the markup (GGG's export). Trimmed: the game's data
+ * ends some names in a space ("Shuriken ").
  */
 export function markedName(name: string, markup?: string): { name: string; nameMarkup?: string } {
-  const written = markup ?? name;
+  const written = (markup ?? name).trim();
   const shown = plainText(written);
 
   return shown === written ? { name: shown } : { name: shown, nameMarkup: written };

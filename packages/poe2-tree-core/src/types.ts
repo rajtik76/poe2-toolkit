@@ -164,6 +164,7 @@ export interface TreeNode {
   /** Display name (e.g. "Deadeye"), translated from GGG's internal `ascendancyId`. */
   ascendancyName?: string;
   flavourText?: string;
+  /** The Liquid Emotions that instil it on an amulet, by short name, in order: what `instillableNodes` goes by. */
   recipe?: string[];
   /** Attribute nodes: the interchangeable choices. Variant nodes: the picks, in game order. */
   options?: NodeOption[];
