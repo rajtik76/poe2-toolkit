@@ -55,18 +55,26 @@ export async function buildDataDb({ extract, patch, force = false, log = console
   }
 
   const paths = indexPaths(readFileSync(indexPath));
-  const tables = tablesInPatch(kept, paths);
+  // Imported here, not on top: they need ggpk's dist/, and a current database is kept without them.
+  const { createCdnSource, exportTables } = await import('@poe2-toolkit/ggpk');
+  const { decodableTables } = await import('./decodable.mjs');
 
-  log(`Decoding ${tables.length} tables into ${tablesDir} (only those missing)...`);
   mkdirSync(tablesDir, { recursive: true });
 
-  const { exportTables } = await import('@poe2-toolkit/ggpk');
+  const source = await createCdnSource({ patch, tablesDir, cacheDir });
+  const { readable: tables, skipped } = await decodableTables(tablesInPatch(kept, paths), kept, (path) => source.file(path));
+
+  for (const { name, reason } of skipped) {
+    log(`! ${name} left out, its schema does not read it: ${reason}`);
+  }
+
+  log(`Decoding ${tables.length} tables into ${tablesDir} (only those missing)...`);
   const { schemaCreatedAt } = await exportTables({ patch, tables, tablesDir, cacheDir });
   // The export may have taken a newer schema in place of the one kept: the tables are decoded with it.
   const schema = JSON.parse(readFileSync(schemaPath, 'utf8'));
 
   log(`Building ${dbPath}...`);
-  buildDatabase({ dbPath, tablesDir, schema, tables, paths, meta: { patch, schemaCreatedAt, builtAt: new Date().toISOString() }, log: (line) => log(`  ${line}`) });
+  buildDatabase({ dbPath, tablesDir, schema, tables, skipped, paths, meta: { patch, schemaCreatedAt, builtAt: new Date().toISOString() }, log: (line) => log(`  ${line}`) });
   log(`✓ ${dbPath}`);
 
   return { dbPath, built: true };

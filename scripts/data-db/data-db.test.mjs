@@ -8,6 +8,7 @@ import { buildDataDb, dataDbPaths } from './build.mjs';
 import { unpackPaths } from './bundlePaths.mjs';
 import { dbOf } from './cli.mjs';
 import { buildDatabase, DB_FORMAT, isCurrent, poe2Tables, query, readMeta, referencesTo, tablesInPatch } from './database.mjs';
+import { decodableTables } from './decodable.mjs';
 
 /** A schema as dat-schema gives it: two PoE2 tables, one of PoE1, an enumeration of each game. */
 const SCHEMA = {
@@ -83,10 +84,24 @@ test("tablesInPatch keeps the schema's PoE2 tables whose file the index holds", 
   assert.deepEqual(tablesInPatch(SCHEMA, ['data/balance/mods.datc64', 'data/balance/tags.datc64', 'data/balance/poe1only.datc64', 'data/balance/empty.dat']), ['Tags', 'Mods']);
 });
 
+test('decodableTables leaves out a table its schema does not read or the patch does not serve, each with why', async () => {
+  // No rows: a row count of 0, then the marker the strings start with.
+  const empty = new Uint8Array([0, 0, 0, 0, ...Array(8).fill(0xbb)]);
+  // One row of a single byte, where the schema has a string (8 bytes) first.
+  const short = new Uint8Array([1, 0, 0, 0, 1, ...Array(8).fill(0xbb)]);
+  const files = { 'data/balance/empty.datc64': empty, 'data/balance/tags.datc64': short };
+  const { readable, skipped } = await decodableTables(['Empty', 'Tags', 'Mods'], SCHEMA, (path) => Promise.resolve(files[path] ?? null));
+
+  assert.deepEqual(readable, ['Empty']);
+  assert.deepEqual(skipped.map(({ name }) => name), ['Tags', 'Mods']);
+  assert.match(skipped[0].reason, /outside the 1-byte row/);
+  assert.equal(skipped[1].reason, 'the patch does not serve its file');
+});
+
 test('buildDatabase writes the rows, the columns and their keys, the enumerations, the text, the paths and the meta', (t) => {
   const paths = fixture(t);
 
-  build(paths);
+  build(paths, { skipped: [{ name: 'Odd', reason: 'its row changed' }] });
 
   const rows = (sql) => query(paths.dbPath, sql);
 
@@ -109,6 +124,7 @@ test('buildDatabase writes the rows, the columns and their keys, the enumeration
   assert.deepEqual(rows("SELECT text FROM _text WHERE _text MATCH 'soul*' ORDER BY text"), [{ text: 'SoulInfluenceLife' }, { text: 'soul_core' }]);
   assert.deepEqual(rows('SELECT path FROM _paths ORDER BY path'), [{ path: 'Art/Thing.dds' }, { path: 'data/balance/mods.datc64' }]);
   assert.deepEqual(rows('SELECT name, rows FROM _tables ORDER BY name'), [{ name: 'Empty', rows: 0 }, { name: 'Mods', rows: 2 }, { name: 'Tags', rows: 2 }]);
+  assert.deepEqual(rows('SELECT * FROM _skipped'), [{ name: 'Odd', reason: 'its row changed' }]);
   assert.deepEqual(readMeta(paths.dbPath), { patch: '1.0.0.5.3', schemaCreatedAt: String(SCHEMA.createdAt), format: String(DB_FORMAT), tables: '3', paths: '2' });
 });
 

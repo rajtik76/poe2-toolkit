@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
 /** The layout of the database: raised when it changes, so a database of an older layout is built again. */
-export const DB_FORMAT = 1;
+export const DB_FORMAT = 2;
 
 /** The schema's flag of a table PoE2 has (dat-schema's `validFor`: 1 PoE1, 2 PoE2, 3 both). */
 const POE2 = 2;
@@ -96,10 +96,10 @@ function loadTable(db, name, table, rows, statements) {
 
 /**
  * Builds the database at `dbPath` from the decoded tables in `tablesDir` (`<Name>.json`, as ggpk's `exportTables` writes
- * them), the schema they were decoded with, the bundle index's paths and the meta to record (`patch`, `schemaCreatedAt`).
+ * them), the schema they were decoded with, the tables left out (`skipped`, each with why), the bundle index's paths and the meta to record (`patch`, `schemaCreatedAt`).
  * Written to a new file first: a build stopped half way leaves the database it would replace.
  */
-export function buildDatabase({ dbPath, tablesDir, schema, tables, paths, meta, log = () => {} }) {
+export function buildDatabase({ dbPath, tablesDir, schema, tables, skipped = [], paths, meta, log = () => {} }) {
   const building = `${dbPath}.building`;
 
   rmSync(building, { force: true });
@@ -112,6 +112,7 @@ export function buildDatabase({ dbPath, tablesDir, schema, tables, paths, meta, 
       PRAGMA synchronous = OFF;
       CREATE TABLE _meta (key TEXT PRIMARY KEY, value TEXT);
       CREATE TABLE _tables (name TEXT PRIMARY KEY, rows INTEGER);
+      CREATE TABLE _skipped (name TEXT PRIMARY KEY, reason TEXT);
       CREATE TABLE _columns (tbl TEXT, col TEXT, type TEXT, array INTEGER, refs TEXT, PRIMARY KEY (tbl, col));
       CREATE TABLE _enums (enum TEXT, value INTEGER, name TEXT, PRIMARY KEY (enum, value));
       CREATE VIRTUAL TABLE _text USING fts5 (text, tbl UNINDEXED, col UNINDEXED, row UNINDEXED, tokenize = 'unicode61');
@@ -142,7 +143,13 @@ export function buildDatabase({ dbPath, tablesDir, schema, tables, paths, meta, 
       loadTable(db, name, schemaTables.get(name), JSON.parse(readFileSync(join(tablesDir, `${name}.json`), 'utf8')), statements);
     }
 
-    log(`${tables.length} tables`);
+    const skip = db.prepare('INSERT INTO _skipped VALUES (?, ?)');
+
+    for (const { name, reason } of skipped) {
+      skip.run(name, reason);
+    }
+
+    log(`${tables.length} tables, ${skipped.length} left out`);
 
     const path = db.prepare('INSERT INTO _paths VALUES (?)');
 

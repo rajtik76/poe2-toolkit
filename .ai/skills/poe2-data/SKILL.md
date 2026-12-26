@@ -10,6 +10,17 @@ description: Research Path of Exile 2 game data (GGPK tables, bundle file paths)
 every string and every file path of the bundle index. Ask it before searching
 JSON by hand: a question like "where does this tag come from" is two queries.
 
+## Only the live patch
+
+Research the patch the game runs, never an older database. Compare the two first, and build a new one when they differ:
+
+```sh
+node scripts/data-db/query.mjs "SELECT value FROM _meta WHERE key = 'patch'"
+node -e "import('@poe2-toolkit/patch-version').then(async (m) => console.log(await m.currentPatch()))"
+```
+
+A database of an older patch is for comparing the two.
+
 ## Build it
 
 ```sh
@@ -47,6 +58,7 @@ sqlite3 .ggpk-extract/db/1.0.0.5.3/poe2.db                      # where the sqli
 | `_text` | FTS5 over every string and id of every table: `text`, `tbl`, `col`, `row` |
 | `_paths` | `path`: every file of the bundle index (about five million), lower case |
 | `_tables` | `name`, `rows` |
+| `_skipped` | `name`, `reason`: tables left out, their schema does not read them on this patch |
 | `_meta` | `patch`, `schemaCreatedAt`, `format`, `builtAt`, `tables`, `paths` |
 
 ## Recipes

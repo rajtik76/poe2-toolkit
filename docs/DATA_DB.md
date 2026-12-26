@@ -50,6 +50,7 @@ stops in a second. One folder per patch, so two patches can be compared.
 | `_text` | a full-text index (FTS5) of every string and id of every table, with its table, column and row |
 | `_paths` | every file of the bundle index, lower case |
 | `_tables` | the tables and their row counts |
+| `_skipped` | the tables left out, each with why: dat-schema's columns do not fit the patch's file yet. The build names them too |
 | `_meta` | patch, schema date, layout version, when it was built |
 
 ## Use it
