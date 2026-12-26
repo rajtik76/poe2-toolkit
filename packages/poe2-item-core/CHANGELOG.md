@@ -4,6 +4,15 @@ All notable changes to `@poe2-toolkit/item-core` are documented here. Format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `ItemInstance.qualityType` and `ItemParts.qualityType` (#100): the kind of
+  quality a Catalyst gave a ring, an amulet or a jewel, a key of
+  item-extractor's `qualityTypes`. `assembleItem` checks it against
+  `data.qualityTypes`, `withQuality` takes it.
+
 ## [5.2.0] - 2026-12-25
 
 ### Changed

@@ -225,6 +225,14 @@ describe('withQuality and withAugments', () => {
     expect(withQuality(DATA, cuirass, -5)).toEqual(cuirass);
   });
 
+  it('gives the quality its kind, keeps it for another amount, and drops it with the quality', () => {
+    const mana = withQuality(DATA, cuirass, 10, 'JewelleryQualityMana');
+
+    expect(mana).toEqual({ ...cuirass, quality: 10, qualityType: 'JewelleryQualityMana' });
+    expect(withQuality(DATA, mana, 20)).toEqual({ ...mana, quality: 20 });
+    expect(withQuality(DATA, mana, 0)).toEqual(cuirass);
+  });
+
   it('puts each augment where it goes, by socket, and leaves the rest empty', () => {
     const shield: ItemInstance = { ...cuirass, sockets: ['Iron Rune', 'Iron Rune'] };
 

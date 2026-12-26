@@ -109,6 +109,12 @@ export interface CoreAugment {
   itemTags?: readonly { slot: string; tags: readonly string[] }[];
 }
 
+/** A kind of quality a Catalyst gives, item-extractor's `qualityTypes` under their key. */
+export interface CoreQualityType {
+  /** The item classes that take it: rings and amulets, or jewels. */
+  itemClasses: readonly string[];
+}
+
 /** The data an item is read against: item-extractor's items and rune-extractor's augments, each by its name. */
 export interface ItemCoreData {
   items: Readonly<Record<string, CoreBase>>;
@@ -119,6 +125,8 @@ export interface ItemCoreData {
   uniques?: readonly UniqueDefinition[];
   /** gem-extractor's gems by their key: what a definition's `skill` line must name. Without it, any key passes. */
   gems?: Readonly<Record<string, unknown>>;
+  /** item-extractor's `qualityTypes`: the kinds of quality an item's `qualityType` names. */
+  qualityTypes?: Readonly<Record<string, CoreQualityType>>;
 }
 
 /**
@@ -209,6 +217,11 @@ export interface ItemInstance {
   /** The item level: no mod of a higher level is on it. */
   itemLevel?: number;
   quality?: number;
+  /**
+   * The kind of its quality, a key of item-extractor's `qualityTypes` (`JewelleryQualityMana`): what a Catalyst gave a
+   * ring, an amulet or a jewel. Only with a `quality`. The mods' values are as rolled: the quality is on top of them.
+   */
+  qualityType?: string;
   corrupted?: boolean;
   sanctified?: boolean;
   /** An Exceptional base: one augment socket more than the base's limit. */

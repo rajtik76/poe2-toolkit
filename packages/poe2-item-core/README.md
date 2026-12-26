@@ -80,6 +80,7 @@ interface ItemInstance {
   unique?: string;              // a unique's name, for a unique on that base
   rarity: 'normal' | 'magic' | 'rare' | 'unique';
   quality?: number;
+  qualityType?: string;         // the kind a Catalyst gave, a key of item-extractor's qualityTypes (JewelleryQualityMana)
   corrupted?: boolean;
   sanctified?: boolean;
   exceptional?: boolean;        // an Exceptional base's socket: one more than the base's limit
@@ -143,6 +144,12 @@ may leave the item uncorrupted), except on a flask or a charm (class flag
 until the item is corrupted. A mod's value is the item's roll, or the top of its range for a
 base implicit the item lists no value for. The mods are mod-extractor's, given
 as `data.mods`; without them only the base counts.
+
+**A Catalyst's quality has a kind.** On a ring, an amulet or a jewel, `quality`
+raises the mods of one kind, `qualityType`: a key of item-extractor's
+`qualityTypes`. The item keeps its mods' values as rolled, without the bonus, as
+Path of Building's exports have them; tooltip-core raises them when it shows
+the item.
 
 **`exceptional` is the socket alone.** The game calls an item Exceptional for
 "Quality over maximum or an additional Augment Socket" (`KeywordPopups`
@@ -239,8 +246,9 @@ console.log(itemTags(data, armour)); // [ 'armour', 'body_armour', 'default', 's
 `withAugments(data, item, names)` puts the augments of a list in the item's
 sockets, by socket, each where `socketProblem` lets it in and the rest left
 empty: for an item read back from a link or a store, which may name an
-augment that does not go there. `withQuality(data, item, quality)` keeps the
-quality to `qualityLimit`.
+augment that does not go there. `withQuality(data, item, quality, qualityType)` keeps the
+quality to `qualityLimit`; without a `qualityType` the item keeps its own, and an
+item left with no quality has none.
 
 ## An item from its parts
 
@@ -321,7 +329,9 @@ Every part is read before it throws, so `problems` names them all, in order:
   rule, its `Sanctified` keyword: "multiply the values of an items modifiers by
   a random value ranging from 78% to 122% for each modifier".
 - **Item level** 1 to 100 (`itemLevel`, `range`); **quality** within
-  `qualityLimit` (`limit`); `corrupted` where the base can be (`not-on-base`:
+  `qualityLimit` (`limit`), its kind (`qualityType`) one `data.qualityTypes` has
+  (`unknown`) for the item's class (`not-on-base`), with a quality (`limit`);
+  `corrupted` where the base can be (`not-on-base`:
   its `canBeCorrupted`, not an omen or a soul core; not checked without the
   field); `sanctified` on a rare item (`not-rare`: the Omen of Sanctification's
   "Divine Orb used on a Rare item", so give `rarity: 'rare'` where the mods alone
@@ -563,7 +573,8 @@ item-extractor's `Item` and rune-extractor's `Rune` fit them, and a test keeps
 them so. `CoreBase` needs `itemClass`, `classFlags`, `maxSockets` and `maxQuality`
 (item-extractor 1.5 on), and the limits read `socketCap`, `qualityCap`,
 `width`, `height`, `implicits` and `baseVariants` where they are there,
-`assembleItem` `canBeCorrupted`; a mod (`CoreMod`,
+`assembleItem` `canBeCorrupted` and, for an item with a `qualityType`,
+item-extractor's `qualityTypes` (`itemClasses`) as `data.qualityTypes`; a mod (`CoreMod`,
 mod-extractor's `Mod`) needs its `rolls`; `CoreAugment` needs `slotClasses`, `slotFlags`,
 `limit` (with `id` and `shared`), `socketBound` and the three
 `canSocketIn...` (rune-extractor 1.6 on), its `type` where an item's mods

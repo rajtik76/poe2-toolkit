@@ -382,6 +382,24 @@ describe('assembleItem: quality, flags and sockets', () => {
     expect(thrown({ base: 'Iron Ring', exceptional: true })).toEqual([{ part: 'exceptional', problem: 'not-on-base' }]);
   });
 
+  it("keeps the kind of a quality its item class takes, and throws for another, an unknown one or one without quality", () => {
+    const data: AssembleData = {
+      ...DATA,
+      items: { ...DATA.items, 'Gold Ring': base('Ring', 0, { classFlags: ['JEWELLERY'], tags: ['default', 'ring'] }), Classless: base('Ring', 0, { itemClass: null }) },
+      qualityTypes: { Mana: { itemClasses: ['Ring', 'Amulet'] }, JewelMana: { itemClasses: ['Jewel'] } },
+    };
+    const ring = (qualityType: string, quality = 20): ItemParts => ({ base: 'Gold Ring', quality, qualityType });
+    const problem = (id: string, why: string) => [{ part: 'qualityType', id, problem: why }];
+
+    expect(assembleItem(data, ring('Mana'))).toEqual({ base: 'Gold Ring', rarity: 'normal', quality: 20, qualityType: 'Mana', sockets: [] });
+    expect(thrown(ring('JewelMana'), data)).toEqual(problem('JewelMana', 'not-on-base'));
+    expect(thrown({ ...ring('Mana'), base: 'Classless' }, data)).toEqual(problem('Mana', 'not-on-base'));
+    expect(thrown(ring('Gone'), data)).toEqual(problem('Gone', 'unknown'));
+    expect(thrown(ring('Mana', 0), data)).toEqual(problem('Mana', 'limit'));
+    // Data without the kinds knows none.
+    expect(thrown(cuirass({ quality: 20, qualityType: 'Mana' }))).toEqual(problem('Mana', 'unknown'));
+  });
+
   it('throws for a corrupted item of a base that cannot be, and takes one where the data does not say', () => {
     const data = { ...DATA, items: { ...DATA.items, Omen: base('Omen', 0, { canBeCorrupted: false }), Tablet: base('TowerAugmentation', 0, { canBeCorrupted: true }) } };
 

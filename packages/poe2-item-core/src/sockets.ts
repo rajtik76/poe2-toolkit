@@ -59,15 +59,17 @@ export function newItem(data: SocketData, base: string, rarity: ItemRarity = 'no
 
 /**
  * The item with its quality kept to what it may have ({@link qualityLimit}: its base's, what corruption and its mods add),
- * none at all for an item that takes none.
+ * none at all for an item that takes none. `qualityType` is the kind a Catalyst gives, a key of item-extractor's
+ * `qualityTypes`; without it the item keeps its own, and an item left with no quality has none.
  */
-export function withQuality(data: LimitData, item: ItemInstance, quality: number): ItemInstance {
+export function withQuality(data: LimitData, item: ItemInstance, quality: number, qualityType: string | undefined = item.qualityType): ItemInstance {
   const shown = Math.min(Math.max(0, quality), qualityLimit(data, item));
   const rest = { ...item };
 
   delete rest.quality;
+  delete rest.qualityType;
 
-  return shown > 0 ? { ...rest, quality: shown } : rest;
+  return shown > 0 ? { ...rest, quality: shown, ...(qualityType !== undefined && { qualityType }) } : rest;
 }
 
 /**

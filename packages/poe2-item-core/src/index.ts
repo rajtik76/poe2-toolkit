@@ -6,6 +6,7 @@ export type {
   CoreBase,
   CoreBaseVariant,
   CoreMod,
+  CoreQualityType,
   ItemCoreData,
   ItemInstance,
   ItemMod,

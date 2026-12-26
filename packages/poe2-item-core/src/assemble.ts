@@ -15,7 +15,7 @@ import { own } from './own.js';
 import { carriedTags, itemTags } from './slots.js';
 import { newItem, socket, socketProblem, withSockets } from './sockets.js';
 import type { SocketData } from './sockets.js';
-import type { CoreBase, CoreBaseVariant, CoreMod, ItemInstance, ItemMod, ItemRarity, JewelProblem, SocketProblem, UniqueModLine } from './types.js';
+import type { CoreBase, CoreBaseVariant, CoreMod, CoreQualityType, ItemInstance, ItemMod, ItemRarity, JewelProblem, SocketProblem, UniqueModLine } from './types.js';
 import { checkUniqueDefinitions, newUnique } from './uniques.js';
 
 /** A mod as {@link assembleItem} reads it: its rolls, and what says where it rolls (mod-extractor's `Mod` fits). */
@@ -35,6 +35,8 @@ export interface AssembleData extends SocketData {
    * Collarbone's `GenesisTree*` mods on jewellery among them. Without them, by its spawn weights and the item's tags alone.
    */
   bones?: readonly Bone[];
+  /** item-extractor's `qualityTypes`: the kinds of quality `ItemParts.qualityType` names, and the classes that take each. */
+  qualityTypes?: Readonly<Record<string, CoreQualityType>>;
 }
 
 /** An item as an app stores it, before it is checked. */
@@ -55,6 +57,8 @@ export interface ItemParts {
    */
   itemLevel?: number;
   quality?: number;
+  /** The kind of the quality, a key of `data.qualityTypes` (item-extractor's): one its item class takes, with a quality. */
+  qualityType?: string;
   /** Only where the base can be corrupted (its `canBeCorrupted`). */
   corrupted?: boolean;
   /** Sanctified, a rare item only: each mod's values as far as 78% to 122% of its roll's (the game's `Sanctified` keyword). */
@@ -82,6 +86,7 @@ export type ItemPart =
   | 'rarity'
   | 'itemLevel'
   | 'quality'
+  | 'qualityType'
   | 'corrupted'
   | 'sanctified'
   | 'exceptional'
@@ -99,12 +104,12 @@ export type ItemPartProblem =
   | 'unique-base'
   /**
    * The rarity a unique or a base does not have, or one the mods do not fit (a unique's not unique); a row of a base only
-   * a unique is on, given for another item; corrupted on a base that cannot be.
+   * a unique is on, given for another item; corrupted on a base that cannot be; a kind of quality its class does not take.
    */
   | 'not-on-base'
   /** Sanctified on an item that is not rare. */
   | 'not-rare'
-  /** A mod over the rarity's prefixes or suffixes; a quality over the item's limit; a socket past the item's sockets. */
+  /** A mod over the rarity's prefixes or suffixes; a quality over the item's limit, a kind of quality without any; a socket past the item's sockets. */
   | 'limit'
   /** A mod given another number of values than it has rolls. */
   | 'values'
@@ -533,7 +538,7 @@ function withAssembledJewels(data: AssembleData, item: ItemInstance, parts: Item
  * within its range). A base takes the rarity given, else the one its explicits fit; its implicits are the base's own
  * within their rolls, its explicits go on in order, each after those before it by mod-extractor's rules (a prefix or a
  * suffix, in the base's domain and spawn weights, within the item level, no family taken, a slot of its kind left at
- * the rarity, its values within its rolls); its quality within `qualityLimit`, `exceptional` where the base can be one,
+ * the rarity, its values within its rolls); its quality within `qualityLimit`, of a kind its class takes, `exceptional` where the base can be one,
  * `corrupted` where the base can be, `sanctified` on a rare item;
  * its sockets as many as given (to `socketLimit`), each augment where `socketProblem` lets it in; its jewel sockets with
  * the jewels, each put together the same way and checked by `jewelProblem`.
@@ -597,7 +602,16 @@ export function assembleItem(data: AssembleData, parts: ItemParts): ItemInstance
     invalid.push({ part: 'quality', problem: 'limit' });
   }
 
-  const qualified: ItemInstance = quality > 0 ? { ...flagged, quality } : flagged;
+  if (parts.qualityType !== undefined) {
+    const type = own(data.qualityTypes ?? {}, parts.qualityType);
+    const problem = type === undefined ? 'unknown' : base.itemClass === null || !type.itemClasses.includes(base.itemClass) ? 'not-on-base' : quality > 0 ? null : 'limit';
+
+    if (problem !== null) {
+      invalid.push({ part: 'qualityType', id: parts.qualityType, problem });
+    }
+  }
+
+  const qualified: ItemInstance = quality > 0 ? { ...flagged, quality, ...(parts.qualityType !== undefined && { qualityType: parts.qualityType }) } : flagged;
   const item = withAssembledJewels(data, withAssembledSockets(data, qualified, parts, invalid), parts, invalid);
 
   if (parts.unique === undefined) {
