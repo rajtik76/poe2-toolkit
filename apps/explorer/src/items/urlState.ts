@@ -22,6 +22,13 @@ export interface ItemsPick {
   quality: number;
   /** The kind of the quality a Catalyst gives, a key of item-extractor's `qualityTypes`; null for a plain one. */
   qualityType: string | null;
+  /** The corruption's mod on the item, by its key in mods.json: it makes the item corrupted. Null for none. */
+  enchant: string | null;
+  /** The notable an amulet is instilled with, by its skill id; null for none. */
+  notable: number | null;
+  mirrored: boolean;
+  /** A unique's foil version. */
+  foil: boolean;
   /** The augments in the item's sockets by name, each socket in order, `null` for an empty one. */
   sockets: (string | null)[];
   /** The jewels in the item's jewel sockets by their base's name, each socket in order, `null` for an empty one. */
@@ -36,7 +43,7 @@ const MAX_ITEM_LEVEL = 100;
 /** The item level an item opens at: one every mod of the game's data rolls at. */
 export const DEFAULT_ITEM_LEVEL = 82;
 
-export const NO_ITEM: ItemsPick = { item: null, baseVariant: null, rarity: 'normal', mods: [], itemLevel: DEFAULT_ITEM_LEVEL, advanced: false, quality: 0, qualityType: null, sockets: [], jewels: [], picks: {} };
+export const NO_ITEM: ItemsPick = { item: null, baseVariant: null, rarity: 'normal', mods: [], itemLevel: DEFAULT_ITEM_LEVEL, advanced: false, quality: 0, qualityType: null, enchant: null, notable: null, mirrored: false, foil: false, sockets: [], jewels: [], picks: {} };
 
 const ITEM_PARAM = 'item';
 /** The row of the base's name: `FourSceptre6b`. */
@@ -49,13 +56,19 @@ const ALT_PARAM = 'alt';
 const QUALITY_PARAM = 'quality';
 /** The kind of the quality: `JewelleryQualityMana`. */
 const QUALITY_TYPE_PARAM = 'kind';
+/** A corruption's mod: `CorruptionIncreasedSpirit1`. */
+const ENCHANT_PARAM = 'enchant';
+/** An instilled notable's skill id: `57190`. */
+const NOTABLE_PARAM = 'notable';
+const MIRRORED_PARAM = 'mirrored';
+const FOIL_PARAM = 'foil';
 /** One per socket, in order: an augment's name, or nothing for an empty one. */
 const SOCKET_PARAM = 'socket';
 /** One per jewel socket, in order: a jewel's base, or nothing for an empty one. */
 const JEWEL_PARAM = 'jewel';
 /** One per choice of a unique: `defence:energyShield`. */
 const PICK_PARAM = 'pick';
-const PARAMS = [ITEM_PARAM, VARIANT_PARAM, RARITY_PARAM, MOD_PARAM, LEVEL_PARAM, ALT_PARAM, QUALITY_PARAM, QUALITY_TYPE_PARAM, SOCKET_PARAM, JEWEL_PARAM, PICK_PARAM];
+const PARAMS = [ITEM_PARAM, VARIANT_PARAM, RARITY_PARAM, MOD_PARAM, LEVEL_PARAM, ALT_PARAM, QUALITY_PARAM, QUALITY_TYPE_PARAM, ENCHANT_PARAM, NOTABLE_PARAM, MIRRORED_PARAM, FOIL_PARAM, SOCKET_PARAM, JEWEL_PARAM, PICK_PARAM];
 
 const WHOLE = /^[1-9]\d*$/;
 
@@ -81,6 +94,7 @@ export function readItemsPick(search: string): ItemsPick {
   const shownRarity: ItemRarity = rarity === 'magic' || rarity === 'rare' ? rarity : 'normal';
   const level = params.get(LEVEL_PARAM);
   const quality = params.get(QUALITY_PARAM);
+  const notable = params.get(NOTABLE_PARAM);
 
   return {
     item: params.get(ITEM_PARAM) || null,
@@ -91,6 +105,10 @@ export function readItemsPick(search: string): ItemsPick {
     advanced: params.get(ALT_PARAM) === '1',
     quality: quality !== null && WHOLE.test(quality) ? Number(quality) : 0,
     qualityType: params.get(QUALITY_TYPE_PARAM) || null,
+    enchant: params.get(ENCHANT_PARAM) || null,
+    notable: notable !== null && WHOLE.test(notable) ? Number(notable) : null,
+    mirrored: params.get(MIRRORED_PARAM) === '1',
+    foil: params.get(FOIL_PARAM) === '1',
     sockets: params.getAll(SOCKET_PARAM).map((name) => name || null),
     jewels: params.getAll(JEWEL_PARAM).map((name) => name || null),
     picks: Object.fromEntries(
@@ -143,6 +161,22 @@ export function withItemsPick(href: string, pick: ItemsPick): string {
     if (pick.qualityType !== null) {
       url.searchParams.set(QUALITY_TYPE_PARAM, pick.qualityType);
     }
+  }
+
+  if (pick.enchant !== null) {
+    url.searchParams.set(ENCHANT_PARAM, pick.enchant);
+  }
+
+  if (pick.notable !== null) {
+    url.searchParams.set(NOTABLE_PARAM, String(pick.notable));
+  }
+
+  if (pick.mirrored) {
+    url.searchParams.set(MIRRORED_PARAM, '1');
+  }
+
+  if (pick.foil) {
+    url.searchParams.set(FOIL_PARAM, '1');
   }
 
   // Empty sockets alone say nothing the item does not.

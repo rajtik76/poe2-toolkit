@@ -9,13 +9,14 @@ import type { ItemSource } from '../data/itemBundle';
 import { tooltipArtUrl } from '../data/tooltipBundle';
 import type { TooltipSource } from '../data/tooltipBundle';
 import type { GemsState } from '../data/useGems';
+import type { PassivesState } from '../data/usePassives';
 import type { RunesState } from '../data/useRunes';
 import { SheetBar } from '../shell/SheetBar';
 import { SheetScreen } from '../shell/SheetScreen';
 import { IconButton } from '../ui/IconButton';
 import { toggled } from '../ui/toggled';
 import { useDebounced } from '../ui/useDebounced';
-import { artOf, builtBase, craftable, definitionOf, itemAssembly, itemInput, knownMods, pickLimits, qualityOf, raritiesOf, shownBase } from './itemBuild';
+import { artOf, builtBase, craftable, definitionOf, INSTILLED_CLASS, itemAssembly, itemInput, knownMods, pickLimits, qualityOf, raritiesOf, shownBase } from './itemBuild';
 import { ItemCrafter } from './ItemCrafter';
 import { ItemGrid } from './ItemGrid';
 import { ItemPanel } from './ItemPanel';
@@ -42,6 +43,10 @@ export interface ItemsScreenProps {
   runes: RunesState;
   /** Asks for the augments: an item with sockets is shown. */
   onWantRunes: () => void;
+  /** The tree's nodes, which name an amulet's instilled notable; loaded once an amulet is shown. */
+  passives: PassivesState;
+  /** Asks for the tree's nodes: an amulet is shown. */
+  onWantPassives: () => void;
   /** Where a roll's chance comes from; Math.random unless a test fixes it. */
   random?: () => number;
 }
@@ -49,7 +54,7 @@ export interface ItemsScreenProps {
 const SEARCH_DEBOUNCE_MS = 200;
 
 /** Every item the extractor returns, gear by its slot, each with its tooltip, and a base made magic or rare. */
-export function ItemsScreen({ source, tooltips, base, initialPick, onPick, gems, onWantGems, runes, onWantRunes, random = Math.random }: ItemsScreenProps) {
+export function ItemsScreen({ source, tooltips, base, initialPick, onPick, gems, onWantGems, runes, onWantRunes, passives, onWantPassives, random = Math.random }: ItemsScreenProps) {
   const [pick, setPick] = useState(initialPick);
   const [query, setQuery] = useState('');
   const [gear, setGear] = useState(true);
@@ -73,7 +78,7 @@ export function ItemsScreen({ source, tooltips, base, initialPick, onPick, gems,
   const assembly = useMemo(() => itemAssembly(source, pick, augments), [source, pick, augments]);
   const instance = assembly?.item ?? null;
   const art = item === null ? null : artOf(source, item, instance);
-  const input = useMemo(() => itemInput(source, shown, runes.source, gems.source), [source, shown, runes.source, gems.source]);
+  const input = useMemo(() => itemInput(source, shown, runes.source, gems.source, passives.source), [source, shown, runes.source, gems.source, passives.source]);
   // The skills of the base the item is put together on: a unique's row's too (Guiding Palm's Purity of Ice). The data's
   // own list, the same object while the base is.
   const granted = item === null ? null : builtBase(source, item, pick, instance).grantedSkills;
@@ -101,6 +106,14 @@ export function ItemsScreen({ source, tooltips, base, initialPick, onPick, gems,
       onWantRunes();
     }
   }, [hasSockets, onWantRunes]);
+  // An amulet's instilled notable is named from the tree: loaded only for an amulet.
+  const amulet = item !== null && builtBase(source, item, pick, instance).itemClass === INSTILLED_CLASS;
+
+  useEffect(() => {
+    if (amulet) {
+      onWantPassives();
+    }
+  }, [amulet, onWantPassives]);
   // The skill an item grants opens its gem's tooltip, from gem-extractor's data: loaded only for such an item.
   useEffect(() => {
     if (grantsSkill) {
@@ -136,7 +149,7 @@ export function ItemsScreen({ source, tooltips, base, initialPick, onPick, gems,
     const definition = definitionOf(source, name);
     const takes = next === null ? 0 : qualityOf(definition === null ? next : source.items[definition.base]!);
 
-    select({ ...pick, item: name, baseVariant: null, rarity, quality: Math.min(pick.quality, takes), qualityType: null, mods: [], sockets: [], jewels: [], picks: {} });
+    select({ ...pick, item: name, baseVariant: null, rarity, quality: Math.min(pick.quality, takes), qualityType: null, enchant: null, notable: null, foil: false, mods: [], sockets: [], jewels: [], picks: {} });
   };
 
   let stage;
@@ -165,6 +178,7 @@ export function ItemsScreen({ source, tooltips, base, initialPick, onPick, gems,
           pick={pick}
           instance={instance}
           runes={augments}
+          passives={passives.source}
           onChange={select}
           // Rolled as the game rolls (mod-extractor's rollMods): a fresh item from no mods, else the slots left.
           onRoll={(fresh) =>

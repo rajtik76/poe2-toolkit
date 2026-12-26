@@ -1,5 +1,6 @@
 import type { UniqueDefinition } from '@poe2-toolkit/item-core';
 import { sourceSetup } from '../inspector/sourceSetup';
+import type { ItemInput } from './itemBuild';
 import type { ItemsPick } from './urlState';
 
 /** The explicits of the pick, as the input spells them. */
@@ -10,6 +11,22 @@ function explicitsOf(pick: ItemsPick): string {
 /** The pick's quality as the tooltip's input spells it, its kind an entry of item-extractor's `qualityTypes`. */
 function qualityCode({ quality, qualityType }: ItemsPick): string {
   return quality === 0 ? '' : `, quality: ${quality}${qualityType === null ? '' : `, qualityType: qualityTypes[${JSON.stringify(qualityType)}]!`}`;
+}
+
+/** What the sample writes of the item's marks and enchantments. */
+export type ItemMarks = Pick<ItemInput, 'corrupted' | 'mirrored' | 'foil' | 'enchants' | 'passives'>;
+
+/** The item's marks and enchantments as the tooltip's input has them; a notable is named by its passive, as tree-core's nodes do. */
+function marksCode({ corrupted, mirrored, foil, enchants, passives }: ItemMarks): string {
+  const names = Object.entries(passives ?? {}).map(([skill, { name }]) => `${skill}: { name: ${JSON.stringify(name)} }`);
+
+  return [
+    ...(corrupted ? [', corrupted: true'] : []),
+    ...(mirrored ? [', mirrored: true'] : []),
+    ...(foil ? [', foil: true'] : []),
+    ...(enchants === undefined ? [] : [`, enchants: ${JSON.stringify(enchants)}`]),
+    ...(names.length === 0 ? [] : [`, passives: { ${names.join(', ')} }`]),
+  ].join('');
 }
 
 /** What the sample takes of item-extractor: the kinds of quality too where the pick has one (the mods a Catalyst raises). */
@@ -60,10 +77,10 @@ function socketsCode(pick: ItemsPick & { item: string }, name: string) {
 }
 
 /** The calls that produce each tab of a pick: the item and the mods, the mods that can go on it, and its tooltip. */
-export function itemCode(pick: ItemsPick & { item: string }, patch: string): string {
+export function itemCode(pick: ItemsPick & { item: string }, patch: string, marks: ItemMarks = {}): string {
   const name = JSON.stringify(pick.item);
   const made = pick.rarity === 'normal' ? '' : `, rarity: '${pick.rarity}', explicits: [${explicitsOf(pick)}]`;
-  const options = `${pick.advanced ? ', advanced: true' : ''}${qualityCode(pick)}`;
+  const options = `${pick.advanced ? ', advanced: true' : ''}${qualityCode(pick)}${marksCode(marks)}`;
   const sockets = socketsCode(pick, name);
   // The row of the base's name picked, read as the base (item-core's itemBase), else the base itself.
   const row =
@@ -112,14 +129,14 @@ const tooltip = buildTooltip(
  * The calls for a unique the explorer defines: its definition as an app supplies it, the item item-core makes of it at
  * the options picked, with the augments and the jewels in its sockets, and its tooltip.
  */
-export function uniqueCode(pick: ItemsPick & { item: string }, definition: UniqueDefinition, patch: string): string {
+export function uniqueCode(pick: ItemsPick & { item: string }, definition: UniqueDefinition, patch: string, marks: ItemMarks = {}): string {
   const name = JSON.stringify(pick.item);
   const picks = Object.keys(pick.picks).length === 0 ? '' : `, ${JSON.stringify(pick.picks)}`;
   const puts = pick.sockets.flatMap((rune, at) => (rune === null ? [] : [`made = socket(data, made, ${at}, ${JSON.stringify(rune)});`]));
   const jewels = pick.jewels.flatMap((jewel, at) =>
     jewel === null ? [] : [`made = socketJewel(data, made, ${at}, { base: ${JSON.stringify(jewel)}, rarity: 'rare', sockets: [] });`],
   );
-  const options = `${pick.advanced ? ', advanced: true' : ''}${qualityCode(pick)}`;
+  const options = `${pick.advanced ? ', advanced: true' : ''}${qualityCode(pick)}${marksCode(marks)}`;
   // A skill line names a gem: gem-extractor's gems name it in the tooltip.
   const skills = [...(definition.implicits ?? []), ...definition.explicits].some((line) => line.skill !== undefined);
   const gems = skills

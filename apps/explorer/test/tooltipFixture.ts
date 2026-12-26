@@ -30,6 +30,7 @@ export function tooltipsJson(): TooltipData {
       Magic: { header: header('ItemsHeaderMagic'), headerDouble: header('ItemsHeaderMagic'), doubleLine: false, separator: 'Art/ItemsSeparatorMagic', colour: '#8888ff' },
       Normal: { header: header('ItemsHeaderWhite'), headerDouble: header('ItemsHeaderWhite'), doubleLine: false, separator: 'Art/ItemsSeparatorWhite', colour: '#c8c8c8' },
       Unique: { header: header('ItemsHeaderUnique'), headerDouble: header('ItemsHeaderUniqueDouble'), doubleLine: true, separator: 'Art/ItemsSeparatorUnique', colour: '#af6025' },
+      Foil: { header: header('ItemsHeaderFoil'), headerDouble: header('ItemsHeaderFoilDouble'), doubleLine: true, separator: 'Art/ItemsSeparatorFoil', colour: '#82ad6a' },
       Currency: {
         header: header('ItemsHeaderCurrency'),
         headerDouble: header('ItemsHeaderCurrency'),
@@ -88,6 +89,8 @@ export function tooltipsJson(): TooltipData {
       UnifiedCraftingCategorySuffix: 'Suffix',
       ItemDisplayStringItemLevel: 'Item Level',
       ItemDisplayStringUnique: 'Unique',
+      ItemPopupCorrupted: '[Corrupted]',
+      ItemPopupMirrored: '[Mirrored]',
     },
   };
 }

@@ -53,6 +53,13 @@ const SAMPLES: Record<string, string> = {
   'tree-node.tsx': codeSample(53294, PATCH, { classId: 1, allocated: [53294] }, true),
   'tree-jewel.tsx': codeSample(42961, PATCH, withSampleJewel({ classId: 1, allocated: [] }, 42961, 'Time-Lost Ruby (Small)')),
   'item-catalyst.tsx': itemCode({ ...NO_ITEM, item: 'Gold Ring', rarity: 'rare', mods: [{ id: 'IncreasedMana1', values: [11] }], quality: 20, qualityType: 'JewelleryQualityMana' }, PATCH),
+  'item-enchants.tsx': itemCode({ ...NO_ITEM, item: 'Jade Amulet', rarity: 'rare' }, PATCH, {
+    corrupted: true,
+    mirrored: true,
+    enchants: [{ id: 'GrantedPassive', values: [57190] }, { id: 'CorruptionIncreasedSpirit1', values: [28] }],
+    passives: { 57190: { name: 'Doomsayer' } },
+  }),
+  'item-foil.tsx': uniqueCode({ ...NO_ITEM, item: 'Tabula Rasa' }, SAMPLE_UNIQUES[0]!, PATCH, { foil: true }),
   'tree-quest-rewards.tsx': questRewardsCode(PATCH),
   'class-hub.tsx': classCode({ kind: 'hub' }, 1, PATCH),
   'class-class.tsx': classCode({ kind: 'class', classId: 1 }, 1, PATCH),

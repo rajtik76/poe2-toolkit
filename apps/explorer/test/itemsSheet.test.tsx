@@ -1,3 +1,4 @@
+import type { Mod } from '@poe2-toolkit/mod-extractor';
 import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App';
@@ -34,7 +35,8 @@ import { itemCode, uniqueCode } from '../src/items/itemCode';
 import { findItems, gearCategories, itemEntries } from '../src/items/itemQuery';
 import { DEFAULT_ITEM_LEVEL, NO_ITEM, readItemsPick, withItemsPick } from '../src/items/urlState';
 import type { ItemsPick } from '../src/items/urlState';
-import { byText, change, click, flush, render } from './dom';
+import { byText, change, click, flush, render, until } from './dom';
+import { classesJson, rawTree } from './fixture';
 import { gemFiles } from './gemFixture';
 import { item, itemSheetFiles, jewelSheetFiles } from './itemFixture';
 import { runeDescriptionsJson, runesJson } from './runeFixture';
@@ -81,7 +83,7 @@ afterEach(() => {
 describe('items sheet URL state', () => {
   it('reads an item with its rarity, mods, item level, view and quality, and nothing for a value that does not read', () => {
     expect(readItemsPick('')).toEqual(NO_ITEM);
-    expect(readItemsPick('?item=Withered%20Wand&rarity=rare&mod=IncreasedMana1:11&mod=Hybrid1:7/-6&ilvl=78&alt=1&quality=20&kind=JewelleryQualityMana')).toEqual({
+    expect(readItemsPick('?item=Withered%20Wand&rarity=rare&mod=IncreasedMana1:11&mod=Hybrid1:7/-6&ilvl=78&alt=1&quality=20&kind=JewelleryQualityMana&enchant=CorruptionLife1&notable=57190&mirrored=1&foil=1')).toEqual({
       item: 'Withered Wand',
       baseVariant: null,
       rarity: 'rare',
@@ -93,6 +95,10 @@ describe('items sheet URL state', () => {
       advanced: true,
       quality: 20,
       qualityType: 'JewelleryQualityMana',
+      enchant: 'CorruptionLife1',
+      notable: 57190,
+      mirrored: true,
+      foil: true,
       sockets: [],
       jewels: [],
       picks: {},
@@ -122,6 +128,11 @@ describe('items sheet URL state', () => {
     expect(withItemsPick('https://x.dev/', pickOf({ jewels: [null] }))).toBe('https://x.dev/?item=Withered+Wand');
     // A unique's options, each choice to its option.
     expect(withItemsPick('https://x.dev/', pickOf({ picks: { slot: 'gloves', defence: 'armour' } }))).toBe('https://x.dev/?item=Withered+Wand&pick=slot%3Agloves&pick=defence%3Aarmour');
+    // Its enchantments and marks.
+    expect(withItemsPick('https://x.dev/', pickOf({ enchant: 'CorruptionLife1', notable: 57190, mirrored: true, foil: true }))).toBe(
+      'https://x.dev/?item=Withered+Wand&enchant=CorruptionLife1&notable=57190&mirrored=1&foil=1',
+    );
+    expect(readItemsPick('?item=A&notable=x').notable).toBeNull();
     // The kind of a quality, with a quality only.
     expect(withItemsPick('https://x.dev/', pickOf({ quality: 20, qualityType: 'Mana' }))).toBe('https://x.dev/?item=Withered+Wand&quality=20&kind=Mana');
     expect(withItemsPick('https://x.dev/', pickOf({ qualityType: 'Mana' }))).toBe('https://x.dev/?item=Withered+Wand');
@@ -618,6 +629,92 @@ describe('Items sheet', () => {
     expect(window.location.search).not.toContain('kind=');
   });
 
+  describe('enchantments and marks', () => {
+    /** An amulet, a corruption's mod for it, one of a wand's, and the tree with a notable of a recipe. */
+    const files = (): Record<string, unknown> => {
+      const all = served();
+      const descriptions = structuredClone(all['/d/mods/stat-descriptions.json']) as { blocks: object[]; stats: Record<string, number> };
+      const tree = rawTree();
+
+      descriptions.stats['mod_granted_passive_hash'] = descriptions.blocks.push({ stats: ['mod_granted_passive_hash'], lines: ['# "Allocates {0}" passive_hash 1'], order: 90 }) - 1;
+      tree.nodes['200']!.recipe = ['Ire'];
+      tree.nodes['400']!.recipe = ['Fear'];
+
+      const wand = (all['/d/mods/mods.json'] as Record<string, Mod>)['IncreasedMana1']!;
+      const corruption = { ...wand, name: null, generationType: 'Corrupted', spawnWeights: [{ tag: 'amulet', weight: 1 }] };
+
+      return {
+        ...all,
+        '/d/items/items.json': {
+          ...(all['/d/items/items.json'] as object),
+          'Gold Amulet': item({ itemClass: 'Amulet', gearCategory: 'Amulet', classFlags: ['JEWELLERY'], tags: ['amulet', 'default'], maxSockets: 0, inventoryType: 'Amulet', width: 1, height: 1 }),
+        },
+        '/d/mods/mods.json': {
+          ...(all['/d/mods/mods.json'] as object),
+          CorruptionMana1: corruption,
+          CorruptionWand1: { ...corruption, spawnWeights: wand.spawnWeights },
+          GrantedPassive: { ...corruption, generationType: 'Unique', stats: [], statsMarkup: [], rolls: [{ stat: 'mod_granted_passive_hash', min: 0, max: 0, displayMin: null, displayMax: null }] },
+        },
+        '/d/mods/stat-descriptions.json': descriptions,
+        '/d/tree/meta.json': { patch: '1.0.0.3.3' },
+        '/d/tree/data.json': tree,
+        '/d/tree/classes.json': classesJson(),
+      };
+    };
+    const field = (host: HTMLElement, label: string) => [...host.querySelectorAll('.ui-field')].find((each) => each.textContent?.startsWith(label))?.querySelector('select') ?? null;
+
+    it("corrupts an item by a mod of its base's, copies it, and shows both on its tooltip and in the code", async () => {
+      const host = await open('&item=Gold%20Amulet', files());
+      const corruption = () => field(host, 'Corruption')!;
+
+      expect([...corruption().options].map((option) => option.value)).toEqual(['', 'CorruptionMana1']);
+      change(corruption(), 'CorruptionMana1');
+      click(chip(host, 'mirrored'));
+      await flush();
+      expect(window.location.search).toContain('enchant=CorruptionMana1&mirrored=1');
+      expect(host.querySelector('.item-tooltip')?.textContent).toMatch(/to maximum Mana.*Corrupted.*Mirrored/s);
+      click(byText(host, '[role=tab]', 'Code'));
+      await flush();
+      expect(host.querySelector('.detail pre')?.textContent).toMatch(/corrupted: true, mirrored: true, enchants: \[\{"id":"CorruptionMana1","values":\[\d+\]\}\]/);
+      change(corruption(), '');
+      expect(window.location.search).not.toContain('enchant');
+    });
+
+    it('instils an amulet with a notable of the tree, once it loads, and no other item', async () => {
+      const host = await open('&item=Gold%20Amulet', files());
+      const notable = () => field(host, 'Instilled notable')!;
+
+      await until(() => field(host, 'Instilled notable') !== null);
+      expect([...notable().options].map((option) => option.textContent)).toEqual(['none', 'Iron Will', 'Swift Hunter']);
+      change(notable(), '200');
+      await flush();
+      expect(host.querySelector('.item-tooltip')?.textContent).toContain('Allocates Swift Hunter');
+      click(byText(host, '[role=tab]', 'Code'));
+      await flush();
+      expect(host.querySelector('.detail pre')?.textContent).toContain('passives: { 200: { name: "Swift Hunter" } }');
+      change(notable(), '');
+      expect(window.location.search).not.toContain('notable');
+      expect(field(await open('&item=Withered%20Wand', files()), 'Instilled notable')).toBeNull();
+    });
+
+    it('leaves the notable out until the tree names it, and names a corruption the data lacks as a problem', async () => {
+      const data = await loadItemSource('/d', fetchers(files()));
+      const pick = pickOf({ item: 'Gold Amulet', notable: 200 });
+
+      expect(itemInput(data, pick)?.enchants).toEqual([]);
+      expect(itemInput(data, pick, null, null, { 200: { name: 'Swift Hunter' } })).toMatchObject({ enchants: [{ id: 'GrantedPassive', values: [200] }], passives: { 200: { name: 'Swift Hunter' } } });
+      expect(itemAssembly(data, pickOf({ item: 'Gold Amulet', enchant: 'Gone' }))?.problems).toEqual([{ part: 'enchant', index: 0, id: 'Gone', problem: 'unknown' }]);
+    });
+
+    it('draws a unique the explorer defines in its foil frame', async () => {
+      const host = await open('&item=Tabula%20Rasa', { ...served(), ...jewelSheetFiles() });
+
+      click(chip(host, 'foil'));
+      expect(window.location.search).toContain('foil=1');
+      expect(chip(host, 'foil')?.getAttribute('aria-pressed')).toBe('true');
+    });
+  });
+
   it('sets the item level, the view and the quality; Alt shows the advanced view while held', async () => {
     const host = await open('&item=Withered%20Wand&rarity=magic&mod=IncreasedMana1:11');
     const level = () => host.querySelector<HTMLInputElement>('.item-crafter input[type=number]')!;
@@ -644,7 +741,7 @@ describe('Items sheet', () => {
     // A belt takes no quality: no chip.
     const belt = await open('&item=Heavy%20Belt');
 
-    expect([...belt.querySelectorAll('.item-crafter .kinds button')].map((button) => button.textContent)).toEqual(['advanced (Alt)']);
+    expect([...belt.querySelectorAll('.item-crafter .kinds button')].map((button) => button.textContent)).toEqual(['advanced (Alt)', 'mirrored']);
   });
 
   it("sets one roll of a mod of two, the other kept, and names the rarity and the slot, or none, in the panel", async () => {

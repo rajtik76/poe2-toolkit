@@ -1,13 +1,14 @@
 import { pickStatDescriptions, statIndexOf } from '@poe2-toolkit/ggpk/stat-descriptions';
 import { affixLimits, assembleItem, checkUniqueDefinitions, itemBase, ItemPartsError, itemTags, jewelProblem, socketProblem, uniqueVariant } from '@poe2-toolkit/item-core';
-import type { ItemInstance, ItemParts, ItemProblem, UniqueDefinition } from '@poe2-toolkit/item-core';
+import type { ItemInstance, ItemMod, ItemParts, ItemProblem, UniqueDefinition } from '@poe2-toolkit/item-core';
 import type { Item, ItemBaseVariant } from '@poe2-toolkit/item-extractor';
 import type { Mod } from '@poe2-toolkit/mod-extractor';
-import { addableMods, canRoll, essenceSources, fitsItemLevel, gameTier, isDesecrated, sourceFits } from '@poe2-toolkit/mod-extractor/rolls';
+import { addableMods, canRoll, enchantmentKind, essenceSources, fitsItemLevel, gameTier, isDesecrated, sourceFits } from '@poe2-toolkit/mod-extractor/rolls';
 import type { ModSource } from '@poe2-toolkit/mod-extractor/rolls';
 import type { RuneData } from '@poe2-toolkit/rune-extractor';
 import { instanceData, itemInstanceInput } from '@poe2-toolkit/tooltip-core';
 import type { TooltipInput } from '@poe2-toolkit/tooltip-core';
+import type { TreeNode } from '@poe2-toolkit/tree-core';
 import type { GemSource } from '../data/gemBundle';
 import type { ItemSource } from '../data/itemBundle';
 import type { RuneSource } from '../data/runeBundle';
@@ -34,6 +35,40 @@ export function raritiesOf(item: Item): ItemRarity[] {
 /** The quality the item's quality chip sets: the most it takes (item-extractor's `maxQuality`), 0 for none. */
 export function qualityOf(item: Item): number {
   return item.maxQuality ?? 0;
+}
+
+/** The item class an instilled notable goes on: "Can Enchant your Amulet with this notable" (the game's Instilling window). */
+export const INSTILLED_CLASS = 'Amulet';
+
+/** The mod of an amulet's first instilled notable: its value is the notable. */
+const INSTILLED_MOD = 'GrantedPassive';
+
+/** What names an instilled notable and what makes it one: tree-core's nodes. */
+export type Passives = Readonly<Record<number, Pick<TreeNode, 'name' | 'recipe'>>>;
+
+/** The notables an amulet can be instilled with, by name: the nodes with a recipe. */
+export function notableOptions(passives: Passives): { value: string; label: string }[] {
+  return Object.entries(passives)
+    .filter(([, node]) => node.recipe !== undefined)
+    .map(([skill, node]) => ({ value: skill, label: node.name }))
+    .sort((a, b) => a.label.localeCompare(b.label));
+}
+
+/** The mods a corruption puts on the base, by mod-extractor's rules. */
+export function corruptionOptions(source: ItemSource, item: Item | ItemBaseVariant): { value: string; label: string }[] {
+  return Object.entries(source.mods).flatMap(([id, mod]) =>
+    enchantmentKind(id, mod) === 'corruption' && canRoll(item, mod) ? [{ value: id, label: mod.stats.join(' / ') }] : [],
+  );
+}
+
+/** The pick's enchantments: the notable, and the corruption's mod at the top of its rolls (a mod the data lacks as named). */
+export function enchantsOf(mods: ItemSource['mods'], { enchant, notable }: Pick<ItemsPick, 'enchant' | 'notable'>): ItemMod[] {
+  const known = enchant !== null && Object.hasOwn(mods, enchant) ? mods[enchant]! : null;
+
+  return [
+    ...(notable === null ? [] : [{ id: INSTILLED_MOD, values: [notable] }]),
+    ...(enchant === null ? [] : [{ id: enchant, values: known === null ? [] : known.rolls.map((roll) => roll.max) }]),
+  ];
 }
 
 /** The kinds of quality a Catalyst gives an item of the base's class (item-extractor's `qualityTypes`), as options: none for most gear. */
@@ -116,12 +151,16 @@ export function jewelOf(base: string): ItemInstance {
  * with the mods picked, or a unique the explorer defines at its picks; once the augments load, the augments and the
  * jewels picked for its sockets (none named: the base's sockets, empty).
  */
-function partsOf(pick: ItemsPick & { item: string }, unique: boolean, augments: boolean): ItemParts {
+function partsOf(pick: ItemsPick & { item: string }, unique: boolean, augments: boolean, mods: ItemSource['mods']): ItemParts {
   return {
     ...(unique
       ? // A row a link names for a unique is checked against its definition's (unique-base for another).
         { unique: pick.item, picks: pick.picks, ...(pick.baseVariant !== null && { baseVariant: pick.baseVariant }) }
       : { base: pick.item, ...(pick.baseVariant !== null && { baseVariant: pick.baseVariant }), rarity: pick.rarity, itemLevel: pick.itemLevel, explicits: pick.mods }),
+    enchants: enchantsOf(mods, pick),
+    ...(pick.enchant !== null && { corrupted: true }),
+    mirrored: pick.mirrored,
+    foil: pick.foil,
     quality: pick.quality,
     // A kind goes with a quality: without one the pick keeps none.
     ...(pick.quality > 0 && pick.qualityType !== null && { qualityType: pick.qualityType }),
@@ -154,7 +193,7 @@ export function itemAssembly(source: ItemSource, pick: ItemsPick, runes: RuneDat
   const data = { items: source.items, augments: runes ?? {}, mods: source.mods, uniques: definition === null ? [] : [definition], modSources: modSources(source), bones: source.bones, qualityTypes: source.qualityTypes };
 
   try {
-    return { item: assembleItem(data, partsOf({ ...pick, item: pick.item! }, definition !== null, runes !== null)), problems: [] };
+    return { item: assembleItem(data, partsOf({ ...pick, item: pick.item! }, definition !== null, runes !== null, source.mods)), problems: [] };
   } catch (error) {
     // Anything else is a bug: only the parts' problems are the pick's.
     if (!(error instanceof ItemPartsError)) {
@@ -185,6 +224,11 @@ export function knownMods(source: ItemSource, mods: readonly PickedMod[]): Picke
   return mods.filter(({ id, values }) => Object.hasOwn(source.mods, id) && source.mods[id]!.rolls.length === values.length);
 }
 
+/** The item without a notable the sheet cannot name yet: the tree that names it is still loading. */
+function named(item: ItemInstance, passives: Passives | null): ItemInstance {
+  return passives === null && item.enchants !== undefined ? { ...item, enchants: item.enchants.filter(({ id }) => id !== INSTILLED_MOD) } : item;
+}
+
 /**
  * What buildTooltip is given for the pick: item-core's item with the mods put on it, as tooltip-core's
  * `itemInstanceInput` makes it (a unique or what takes no mods, its entry alone; a pick that makes no item the game can
@@ -193,7 +237,7 @@ export function knownMods(source: ItemSource, mods: readonly PickedMod[]): Picke
  * the whole files), the item level, the advanced view and the ladders it counts tiers over; with the gems loaded, those
  * a unique's definition names as skills it grants. Null for a name the data lacks.
  */
-export function itemInput(source: ItemSource, pick: ItemsPick, runes: RuneSource | null = null, gems: GemSource | null = null): ItemInput | null {
+export function itemInput(source: ItemSource, pick: ItemsPick, runes: RuneSource | null = null, gems: GemSource | null = null, passives: Passives | null = null): ItemInput | null {
   const item = pick.item !== null && Object.hasOwn(source.items, pick.item) ? source.items[pick.item]! : null;
 
   if (item === null) {
@@ -207,7 +251,7 @@ export function itemInput(source: ItemSource, pick: ItemsPick, runes: RuneSource
   // item-core's item, put together from the pick (assembleItem): the mods on it, its quality, the augments and jewels
   // in its sockets, a unique's from its definition. A pick that makes no item the game can have shows its base.
   const assembly = itemAssembly(source, pick, runes?.runes ?? null);
-  const instance = assembly?.item ?? null;
+  const instance = assembly?.item ? named(assembly.item, passives) : null;
   // An item: the records it reads, tooltip-core's instanceData, its augments' lines summed with its mods by both
   // description files, and a unique's definition (its ranges, its text lines).
   const made =
@@ -223,6 +267,8 @@ export function itemInput(source: ItemSource, pick: ItemsPick, runes: RuneSource
               descriptions: runes === null ? source.descriptions : [source.descriptions, runes.descriptions],
               uniques: fittingUniques(source),
               qualityTypes: source.qualityTypes,
+              // What names an instilled notable, once the tree loads.
+              ...(passives !== null && { passives }),
               // What names a skill a unique's definition gives (Grasp of Undeath's Mana Drain), once the gems load.
               ...(gems !== null && { gems: gems.gems }),
             },

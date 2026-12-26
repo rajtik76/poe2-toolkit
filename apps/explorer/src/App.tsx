@@ -12,6 +12,7 @@ import { tooltipArtUrl } from './data/tooltipBundle';
 import { useGems } from './data/useGems';
 import { useItems } from './data/useItems';
 import { usePaperdoll } from './data/usePaperdoll';
+import { usePassives } from './data/usePassives';
 import { useRunes } from './data/useRunes';
 import { useSkillpanel } from './data/useSkillpanel';
 import { useTooltips } from './data/useTooltips';
@@ -173,6 +174,9 @@ function ItemsSheet({ base, fetchers }: { base: string; fetchers: Fetchers }) {
   const [wantRunes, setWantRunes] = useState(false);
   const runes = useRunes(`${base}/runes`, fetchers, wantRunes);
   const onWantRunes = useCallback(() => setWantRunes(true), []);
+  const [wantPassives, setWantPassives] = useState(false);
+  const passives = usePassives(`${base}/tree`, fetchers, wantPassives);
+  const onWantPassives = useCallback(() => setWantPassives(true), []);
   const tooltips = useTooltips(`${base}/tooltips`, fetchers);
   const keepPick = useUrlKeeper<ItemsPick>(withItemsPick);
   const initialPick = useMemo(() => readItemsPick(window.location.search), []);
@@ -192,6 +196,8 @@ function ItemsSheet({ base, fetchers }: { base: string; fetchers: Fetchers }) {
           onWantGems={onWantGems}
           runes={runes}
           onWantRunes={onWantRunes}
+          passives={passives}
+          onWantPassives={onWantPassives}
         />
       )}
     </Page>

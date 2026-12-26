@@ -8,7 +8,8 @@ import { NumberInput } from '../ui/NumberInput';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { Select } from '../ui/Select';
 import { ChipButton, ToggleChip } from '../ui/ToggleChip';
-import { baseRows, definitionOf, fittingMods, jewelOptions, knownMods, modOptions, qualityKinds, qualityOf, raritiesOf, rowLabel, socketOptions, topMod } from './itemBuild';
+import { baseRows, corruptionOptions, craftable, definitionOf, fittingMods, jewelOptions, INSTILLED_CLASS, knownMods, modOptions, notableOptions, qualityKinds, qualityOf, raritiesOf, rowLabel, shownBase, socketOptions, topMod } from './itemBuild';
+import type { Passives } from './itemBuild';
 import type { ItemRarity, ItemsPick } from './urlState';
 
 export interface ItemCrafterProps {
@@ -19,6 +20,8 @@ export interface ItemCrafterProps {
   instance: ItemInstance | null;
   /** rune-extractor's augments, null until they load: what goes in a socket. */
   runes: RuneData | null;
+  /** tree-core's nodes, null until they load: the notables an amulet can be instilled with. */
+  passives: Passives | null;
   onChange: (pick: ItemsPick) => void;
   /** Rolls the item at random, as the game rolls: the slots left, or with `fresh` every mod again. */
   onRoll: (fresh: boolean) => void;
@@ -41,7 +44,7 @@ function replaced(list: readonly (string | null)[], index: number, value: string
  * view and its quality, the augments in its sockets and the jewels in its jewel sockets, and on a magic or rare item its mods, each roll's value, and the prefixes and suffixes that can
  * still go on, picked by hand or rolled.
  */
-export function ItemCrafter({ source, item, pick, instance, runes, onChange, onRoll }: ItemCrafterProps) {
+export function ItemCrafter({ source, item, pick, instance, runes, passives, onChange, onRoll }: ItemCrafterProps) {
   const rarities = raritiesOf(item);
   // A unique the explorer defines: the choices its definition offers, whatever the link picks.
   const definition = definitionOf(source, pick.item);
@@ -52,6 +55,9 @@ export function ItemCrafter({ source, item, pick, instance, runes, onChange, onR
   const base = definition === null ? item : source.items[definition.base]!;
   const quality = qualityOf(base);
   const kinds = qualityKinds(source, base);
+  // What takes mods here takes enchantments: a base of gear, a unique the explorer defines.
+  const enchantable = definition !== null || craftable(item);
+  const corruptions = enchantable ? corruptionOptions(source, definition === null ? shownBase(source, item, pick) : base) : [];
   // The item level as it is typed: the pick takes it once it is set, the mods above it going then.
   const [level, setLevel] = useState<number | null>(null);
   const mods = knownMods(source, pick.mods);
@@ -141,6 +147,46 @@ export function ItemCrafter({ source, item, pick, instance, runes, onChange, onR
               value={pick.qualityType ?? NONE}
               options={[{ value: NONE, label: 'none' }, ...kinds]}
               onChange={(value) => onChange({ ...pick, qualityType: value === NONE ? null : value })}
+              labelledBy={id}
+            />
+          )}
+        </Field>
+      )}
+      {enchantable && (
+        <Field label="Marks">
+          {(id) => (
+            <div className="kinds" role="group" aria-labelledby={id}>
+              <ToggleChip pressed={pick.mirrored} onClick={() => onChange({ ...pick, mirrored: !pick.mirrored })}>
+                mirrored
+              </ToggleChip>
+              {definition !== null && (
+                <ToggleChip pressed={pick.foil} onClick={() => onChange({ ...pick, foil: !pick.foil })}>
+                  foil
+                </ToggleChip>
+              )}
+            </div>
+          )}
+        </Field>
+      )}
+      {corruptions.length > 0 && (
+        <Field label="Corruption">
+          {(id) => (
+            <Select
+              value={pick.enchant ?? NONE}
+              options={[{ value: NONE, label: 'none' }, ...corruptions]}
+              onChange={(value) => onChange({ ...pick, enchant: value === NONE ? null : value })}
+              labelledBy={id}
+            />
+          )}
+        </Field>
+      )}
+      {enchantable && base.itemClass === INSTILLED_CLASS && passives !== null && (
+        <Field label="Instilled notable">
+          {(id) => (
+            <Select
+              value={pick.notable === null ? NONE : String(pick.notable)}
+              options={[{ value: NONE, label: 'none' }, ...notableOptions(passives)]}
+              onChange={(value) => onChange({ ...pick, notable: value === NONE ? null : Number(value) })}
               labelledBy={id}
             />
           )}
