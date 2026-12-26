@@ -62,7 +62,7 @@ JSON is that row number.
 | Source | Kind | Used for |
 |---|---|---|
 | `Mods` | table, 18 697 rows | every mod: level, domain, kind, stats and roll ranges, spawn weights |
-| `Stats` | table, 30 149 rows | stat ids behind `Mods.Stat1` ... `Stat6` |
+| `Stats` | table, 30 149 rows | stat ids behind `Mods.Stat1` ... `Stat6`, and whether the game scales a stat's value (`IsScalable`) |
 | `ModType` | table, 13 249 rows | the ladder group of a mod (`Mod.group`) |
 | `ModFamily` | table, 6 428 rows | mutual exclusion groups (`Mod.families`) |
 | `Tags` | table, 1 364 rows | tag ids that gate spawn weights, and the names the game shows for a mod's tags |
@@ -406,7 +406,11 @@ Resistance, Attribute, Ailment, Curse, Charm. The others (`resource`,
 grouping and have no name, so the game shows nothing for them. The extractor
 names each tag by its `DisplayString` and leaves out one without: `Mod.tags` is
 `["Life"]` for `IncreasedLife5` and `["Damage", "Elemental", "Fire", "Attack"]`
-for `AddedFireDamage1`. 9 877 of the 18 698 mods have at least one.
+for `AddedFireDamage1`. 9 877 of the 18 698 mods have at least one. `Mod.tagIds`
+has them all by `Tags.Id`: a Catalyst's kind of quality names the mods it raises by
+one (item-extractor's DATA.md), and the Defence one by `defences`, which has no
+name. On 1.0.1.2.2, 215 of the 1 088 mods with it have none of `armour`, `evasion`
+and `energy_shield`.
 
 ## Stat text
 

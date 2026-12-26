@@ -52,7 +52,7 @@ const CSD = [
 
 const TABLES: Record<string, TableRow[]> = {
   Stats: [
-    { Id: 'add_str' }, { Id: 'phys_pct' }, { Id: 'add_min' }, { Id: 'add_max' },
+    { Id: 'add_str', IsScalable: true }, { Id: 'phys_pct', IsScalable: false }, { Id: 'add_min' }, { Id: 'add_max' },
     { Id: 'cond' }, { Id: 'neg_stat' }, { Id: 'cap' }, { Id: 'fire_res' }, { Id: 'charm_slots' },
   ],
   Tags: [
@@ -217,6 +217,7 @@ describe('buildMods', () => {
       families: ['Strength'],
       spawnWeights: [{ tag: 'ring', weight: 1 }, { tag: 'default', weight: 0 }],
       tags: ['Attribute', 'Attack'],
+      tagIds: ['attribute', 'strength_scaling', 'attack'],
       desecrated: false,
     });
   });
@@ -233,6 +234,16 @@ describe('buildMods', () => {
 
     await expect(buildMods(withMods([{ Id: 'Old', Level: 1 }]))).rejects.toThrow('Mods has no SpawnLevel_Override column: decode the tables again');
     expect(await buildMods(withMods([]))).toEqual({});
+  });
+
+  it('marks the rolls the game never scales, and throws for tables decoded before the column was read', async () => {
+    const source = fakeSource();
+    const mods = await buildMods(source);
+    const old = { ...source, table: (name: string) => (name === 'Stats' ? Promise.resolve([{ Id: 'add_str' }]) : source.table(name)) };
+
+    expect(mods.PhysPct!.rolls).toEqual([expect.objectContaining({ stat: 'phys_pct', scalable: false })]);
+    expect(mods.StrengthTier1!.rolls[0]).not.toHaveProperty('scalable');
+    await expect(buildMods(old)).rejects.toThrow('Stats has no IsScalable column: decode the tables again');
   });
 
   it('ranks tiers within a group by ascending level', async () => {
@@ -339,6 +350,7 @@ describe('buildMods', () => {
       families: [],
       spawnWeights: [],
       tags: [],
+      tagIds: [],
       desecrated: false,
     });
   });
@@ -361,6 +373,7 @@ describe('buildMods', () => {
       families: [],
       spawnWeights: [{ tag: 'ring', weight: 1 }, { tag: 'default', weight: 0 }],
       tags: [],
+      tagIds: [],
       desecrated: false,
     });
   });

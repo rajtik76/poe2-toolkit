@@ -201,6 +201,12 @@ name. Each value is a `Mod`:
   (`elemental_damage`, `fire_resistance`) is left out, as the game shows none
   for it. Not the spawn tags: those are `spawnWeights`' `tag`s. Over half the
   mods have some (9 877 of 18 698 on 1.0.0.5.2).
+- **`tagIds`** are all of those tags by `Tags.Id`, the ones without a display
+  string too (`defences`): what a Catalyst's kind of quality raises a mod by
+  (item-extractor's `qualityTypes`).
+- **`scalable: false`** on a roll marks a value the game never scales
+  (`Stats.IsScalable`): "Deal no Elemental Damage", an amulet's instilled notable.
+  No quality raises it. A roll without the field scales.
 
 ### Joining mods to items
 

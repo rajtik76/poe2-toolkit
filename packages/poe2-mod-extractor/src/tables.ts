@@ -70,6 +70,6 @@ export const GGPK_COLUMNS: readonly { name: string; columns: readonly string[] }
   },
   { name: 'ModType', columns: ['Name'] },
   { name: 'SkillGems', columns: ['BaseItemType', 'GemEffects', 'ItemExperienceType'] },
-  { name: 'Stats', columns: ['Id'] },
+  { name: 'Stats', columns: ['Id', 'IsScalable'] },
   { name: 'Tags', columns: ['Id', 'DisplayString'] },
 ];

@@ -20,6 +20,11 @@ export interface ModRoll {
   displayMin: number | null;
   /** The high end as the mod's line shows it: see {@link ModRoll.displayMin}. */
   displayMax: number | null;
+  /**
+   * `false` where the game never scales the value (`Stats.IsScalable`): the quality of a ring raises no such roll. Only
+   * there: a roll without it scales.
+   */
+  scalable?: false;
 }
 
 /** The first `spawnWeights` entry whose tag the item carries decides: weight 0 blocks it. `default` matches every item. Order matters, so this is a list. */
@@ -74,6 +79,11 @@ export interface Mod {
    * is the game's own and is left out, as the game shows none for it.
    */
   tags: string[];
+  /**
+   * All of the mod's tags by `Tags.Id`, the ones {@link Mod.tags} leaves out too (`defences`): what item-extractor's
+   * quality types name the mods they raise by.
+   */
+  tagIds: string[];
   /**
    * Whether the mod is of the desecrated pool: `Mods.Domain` 28, which dat-schema's list (shared with PoE1) names
    * `Unveiled`. Never rolled naturally: desecration (an Abyssal bone) rolls its prefixes and suffixes on equipment,
@@ -148,7 +158,7 @@ interface ModRow {
 
 interface ModTypeRow { Name?: string }
 interface ModFamilyRow { Id?: string }
-interface StatRow { Id?: string }
+interface StatRow { Id?: string; IsScalable?: boolean }
 interface TagRow { Id?: string; DisplayString?: string }
 interface ItemClassRow { Id?: string }
 /** `TargetItemCategory` indexes `EssenceTargetItemCategories`; `Mod` and `OutcomeMods` index `Mods`. */
@@ -212,7 +222,7 @@ function readRolls(mod: ModRow, Stats: StatRow[]): RawRoll[] {
       continue;
     }
 
-    rolls.push({ stat, min: value[0], max: value[1] });
+    rolls.push({ stat, min: value[0], max: value[1], ...(Stats[statIndex]!.IsScalable === false && { scalable: false }) });
   }
 
   return rolls;
@@ -311,6 +321,11 @@ function readSpawnWeights(mod: ModRow, Tags: TagRow[]): ModSpawnWeight[] {
   return weights;
 }
 
+/** The ids of the mod's implicit tags, each once. */
+function readTagIds(mod: ModRow, Tags: TagRow[]): string[] {
+  return [...new Set((mod.ImplicitTags ?? []).map((index) => Tags[index]?.Id).filter((id): id is string => typeof id === 'string'))];
+}
+
 /** The display strings of the mod's implicit tags, each once, those without one left out. */
 function readTags(mod: ModRow, Tags: TagRow[]): string[] {
   const names = (mod.ImplicitTags ?? []).map((index) => Tags[index]?.DisplayString).filter((name): name is string => typeof name === 'string' && name !== '');
@@ -353,6 +368,13 @@ function assertSpawnLevels(Mods: ModRow[]): void {
   }
 }
 
+/** Without the column every value would read as one the game scales. */
+function assertScalable(Stats: StatRow[]): void {
+  if (Stats.length > 0 && Stats.every((stat) => stat.IsScalable === undefined)) {
+    throw new Error('Stats has no IsScalable column: decode the tables again with the GGPK_COLUMNS of this version');
+  }
+}
+
 export async function buildMods(source: GgpkSource): Promise<ModData> {
   const Mods = (await source.table('Mods')) as ModRow[];
 
@@ -362,6 +384,9 @@ export async function buildMods(source: GgpkSource): Promise<ModData> {
   const ModFamily = (await source.table('ModFamily')) as ModFamilyRow[];
   const Stats = (await source.table('Stats')) as StatRow[];
   const Tags = (await source.table('Tags')) as TagRow[];
+
+  assertScalable(Stats);
+
   const essenceItemClasses = readEssenceItemClasses(
     (await source.table('EssenceMods')) as EssenceModRow[],
     (await source.table('EssenceTargetItemCategories')) as EssenceTargetItemCategoryRow[],
@@ -404,6 +429,7 @@ export async function buildMods(source: GgpkSource): Promise<ModData> {
         .filter((familyId): familyId is string => typeof familyId === 'string'),
       spawnWeights: readSpawnWeights(mod, Tags),
       tags: readTags(mod, Tags),
+      tagIds: readTagIds(mod, Tags),
       desecrated: mod.Domain === DESECRATED_DOMAIN,
       ...(essence !== undefined && { essenceItemClasses: essence }),
       ...(granted !== undefined && { grantedSkills: granted }),

@@ -33,7 +33,7 @@ function readPatch(): string {
 
 /**
  * A mod without the fields newer than the golden data, compared on their own: the lines with keyword links kept, the
- * tags, the shown ends of each roll, whether it is desecrated, the item classes of its essences, the skills it grants,
+ * tags by name and by id, the shown ends of each roll and whether it scales, whether it is desecrated, the item classes of its essences, the skills it grants,
  * its domain's number, the item level it goes on from.
  */
 function withoutNewer(mod: ModData[string]): object {
@@ -41,6 +41,7 @@ function withoutNewer(mod: ModData[string]): object {
 
   delete older.statsMarkup;
   delete older.tags;
+  delete older.tagIds;
   delete older.desecrated;
   delete older.essenceItemClasses;
   delete older.grantedSkills;
@@ -238,11 +239,20 @@ describe.skipIf(!available())('mods 1:1 against the deployed golden', () => {
     expect(addableMods(wand, built, [], { rarity: 'rare', itemLevel: 1 }).every((id) => built[id]!.spawnLevel <= 1)).toBe(true);
   });
 
+  it("gives a mod all its tags by id, a kind of quality's among them, and marks a roll the game never scales", () => {
+    expect(built.IncreasedMana9).toMatchObject({ tags: ['Mana'], tagIds: ['resource', 'mana'] });
+    // `defences` has no text of its own: only the ids have it.
+    expect(built.LocalIncreasedEnergyShield3?.tagIds).toEqual(['defences', 'energy_shield']);
+    expect(built.IncreasedMana9?.rolls[0]).not.toHaveProperty('scalable');
+    expect(built.GrantedPassive?.rolls).toMatchObject([{ stat: 'mod_granted_passive_hash', scalable: false }]);
+    expect(built.UniqueDealNoElementalDamage1?.rolls).toMatchObject([{ stat: 'deal_no_elemental_damage', scalable: false }]);
+  });
+
   it('takes the level a mod goes on from by its override: the abyss mods from 1, the lowest deflection affixes from 30', () => {
     const overridden = Object.values(built).filter((mod) => mod.spawnLevel !== mod.level);
 
-    // 303 on 1.0.0.5.3: 206 desecrated, 8 affixes of armour, 89 of domain 40.
-    expect(overridden).toHaveLength(303);
+    // 304 on 1.0.1.2.2: 206 desecrated, 8 affixes of armour, 90 of domain 40.
+    expect(overridden).toHaveLength(304);
     expect(built.AbyssMod1HMaceAmanamuPrefixDamageAgainstFullyArmourBrokenEnemies).toMatchObject({ level: 65, spawnLevel: 1 });
     expect(built.EvasionGrantsDeflection1).toMatchObject({ level: 1, spawnLevel: 30 });
 

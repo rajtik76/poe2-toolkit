@@ -4,6 +4,16 @@ All notable changes to `@poe2-toolkit/mod-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `Mod.tagIds` (#100): all of a mod's tags by id, the ones without a shown name
+  too (`defences`), which a Catalyst's kind of quality goes by.
+- `ModRoll.scalable`: `false` on a value the game never scales.
+- Reads `Stats.IsScalable`. Decode the table again before extracting: without
+  the column `buildMods` throws.
+
 ## [5.2.0] - 2026-12-25
 
 ### Changed
