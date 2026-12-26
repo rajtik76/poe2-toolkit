@@ -364,6 +364,17 @@ describe('making an item', () => {
     expect(itemAssembly(essences, pickOf({ rarity: 'rare', mods: [{ id: 'EssenceWand', values: [10] }] }), null)!.problems).toEqual([]);
   });
 
+  it('offers an affix of the Genesis Tree on the class it names, marked so', async () => {
+    const data = await source();
+    const grown = { ...data.mods.CastSpeed1!, group: null, families: ['Grown'], spawnWeights: [{ tag: 'default', weight: 0 }, { tag: 'ring', weight: 0 }] };
+    const items: ItemSource['items'] = { ...data.items, Band: { ...data.items['Withered Wand']!, itemClass: 'Ring' } };
+    const tree = { ...data, items, mods: { ...data.mods, GenesisTreeRingGrownCrafted: grown } };
+    const labels = (base: string) => modOptions(tree, tree.items[base]!, pickOf({ item: base, rarity: 'rare' }), 'Suffix').map(({ label }) => label);
+
+    expect(labels('Band')).toContain('(9-12)% increased Cast Speed · genesis tree');
+    expect(labels('Withered Wand')).not.toContain('(9-12)% increased Cast Speed · genesis tree');
+  });
+
   it("offers as many prefixes and suffixes as the base's implicits allow: a Dusk Amulet's one prefix more", async () => {
     const data = await source();
     const dusk = {
@@ -467,12 +478,12 @@ describe('making an item', () => {
     const rare = itemCode({ ...pickOf({ rarity: 'rare', mods: [{ id: 'Hybrid1', values: [7, 6] }], advanced: true, quality: 20 }), item: 'Withered Wand' }, '1.0.0.3.3');
 
     expect(rare).toContain("const limits = affixLimits({ items, mods }, { base: \"Withered Wand\", rarity: 'rare', sockets: [] }, 'rare');");
-    expect(rare).toContain("addableMods(item, mods, [\"Hybrid1\"], { rarity: 'rare', itemLevel: 82, limits, sources: essenceSources(mods), bones })");
+    expect(rare).toContain("addableMods(item, mods, [\"Hybrid1\"], { rarity: 'rare', itemLevel: 82, limits, sources: [...essenceSources(mods), ...genesisTreeSources(mods)], bones })");
     expect(rare).toContain("rarity: 'rare', explicits: [{ id: \"Hybrid1\", values: [7, 6] }], advanced: true, quality: 20 }");
     expect(itemCode({ ...pickOf({}), item: 'Withered Wand' }, '1.0.0.3.3')).toContain(`modLadders: ladders, bones, itemLevel: ${DEFAULT_ITEM_LEVEL} },`);
     // Put together with what the sheet puts it together with: a mod only an essence or a bone puts on goes on here too.
     expect(itemCode({ ...pickOf({ rarity: 'rare', sockets: ['Iron Rune'] }), item: 'Withered Wand' }, '1.0.0.3.3')).toContain(
-      'assembleItem({ items, augments: runes, mods, modSources: essenceSources(mods), bones }, {',
+      'assembleItem({ items, augments: runes, mods, modSources: [...essenceSources(mods), ...genesisTreeSources(mods)], bones }, {',
     );
     // Cadigan's Epiphany, then a jewel in the socket it made.
     const gloves = itemCode({ ...pickOf({ rarity: 'rare', sockets: ["Cadigan's Epiphany"], jewels: [null, 'Ruby'] }), item: 'Stocky Mitts' }, '1.0.0.3.3');

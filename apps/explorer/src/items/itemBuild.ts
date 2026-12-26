@@ -3,7 +3,7 @@ import { affixLimits, assembleItem, canBeInstilled, checkUniqueDefinitions, item
 import type { ItemInstance, ItemMod, ItemParts, ItemProblem, UniqueDefinition } from '@poe2-toolkit/item-core';
 import type { Item, ItemBaseVariant } from '@poe2-toolkit/item-extractor';
 import type { Mod } from '@poe2-toolkit/mod-extractor';
-import { addableMods, canRoll, enchantmentKind, essenceSources, fitsItemLevel, gameTier, isDesecrated, sourceFits } from '@poe2-toolkit/mod-extractor/rolls';
+import { addableMods, canCorrupt, canRoll, enchantmentKind, essenceSources, fitsItemLevel, gameTier, genesisTreeSources, isDesecrated, sourceFits } from '@poe2-toolkit/mod-extractor/rolls';
 import type { ModSource } from '@poe2-toolkit/mod-extractor/rolls';
 import type { RuneData } from '@poe2-toolkit/rune-extractor';
 import { instanceData, itemInstanceInput } from '@poe2-toolkit/tooltip-core';
@@ -59,10 +59,10 @@ export function notableOptions(passives: Passives): { value: string; label: stri
     .sort((a, b) => a.label.localeCompare(b.label));
 }
 
-/** The mods a corruption puts on the base, by mod-extractor's rules. */
+/** The mods a corruption puts on the base, by mod-extractor's rules; those the data gives no weight, and so no item, left out. */
 export function corruptionOptions(source: ItemSource, item: Item | ItemBaseVariant): { value: string; label: string }[] {
   return Object.entries(source.mods).flatMap(([id, mod]) =>
-    enchantmentKind(id, mod) === 'corruption' && canRoll(item, mod) ? [{ value: id, label: mod.stats.join(' / ') }] : [],
+    enchantmentKind(id, mod) === 'corruption' && mod.spawnWeights.some(({ weight }) => weight > 0) && canCorrupt(item, id, mod) ? [{ value: id, label: mod.stats.join(' / ') }] : [],
   );
 }
 
@@ -290,7 +290,7 @@ const SOURCES = new WeakMap<object, ModSource[]>();
 
 /**
  * The ways mods go on items their spawn weights keep them off that the explorer gives item-core and the mod rules:
- * the essences' (mod-extractor's `essenceSources`, from the game's data). An app adds its own (#12: Runeforged gloves'
+ * the essences' and the Genesis Tree's (mod-extractor's `essenceSources` and `genesisTreeSources`, from the game's data). An app adds its own (#12: Runeforged gloves'
  * `HandWraps*` affixes, mods seen on trade); the explorer has none of its own.
  */
 export function modSources(source: ItemSource): ModSource[] {
@@ -300,7 +300,7 @@ export function modSources(source: ItemSource): ModSource[] {
     return known;
   }
 
-  const sources = essenceSources(source.mods);
+  const sources = [...essenceSources(source.mods), ...genesisTreeSources(source.mods)];
 
   SOURCES.set(source.mods, sources);
 

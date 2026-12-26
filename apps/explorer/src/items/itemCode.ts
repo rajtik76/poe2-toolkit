@@ -61,7 +61,7 @@ function socketsCode(pick: ItemsPick & { item: string }, name: string) {
       "// item-core: the item put together from its parts, each checked by the game's rules (Cadigan's Epiphany destroys",
       "// the sockets of gloves to make a jewel socket); for an item the game cannot have it throws ItemPartsError, every",
       '// problem listed',
-      `const made = assembleItem({ items, augments: runes, mods, modSources: essenceSources(mods), bones }, { ${parts.join(', ')} });`,
+      `const made = assembleItem({ items, augments: runes, mods, modSources: [...essenceSources(mods), ...genesisTreeSources(mods)], bones }, { ${parts.join(', ')} });`,
       'const { augments, augmentSlots } = socketedAugments({ items, augments: runes, mods }, made);',
       '',
       '// Back from its copied text (Ctrl+C), which names no augment: every way to fill its sockets that makes its "(rune)"',
@@ -96,7 +96,7 @@ export function itemCode(pick: ItemsPick & { item: string }, patch: string, mark
   return `import { createCdnSource, exportTables } from '@poe2-toolkit/ggpk';
 import { extractItems, GGPK_COLUMNS as ITEM_COLUMNS } from '@poe2-toolkit/item-extractor';
 import { extractMods, GGPK_COLUMNS as MOD_COLUMNS } from '@poe2-toolkit/mod-extractor';
-import { addableMods, essenceSources, gameTier, rollWeight } from '@poe2-toolkit/mod-extractor/rolls';
+import { addableMods, essenceSources, gameTier, genesisTreeSources, rollWeight } from '@poe2-toolkit/mod-extractor/rolls';
 import { ${core.join(', ')} } from '@poe2-toolkit/item-core';${sockets.imports}
 import { extractTooltips, GGPK_COLUMNS as TOOLTIP_COLUMNS } from '@poe2-toolkit/tooltip-extractor';
 import { ${sockets.imports === '' ? '' : 'augmentsFromLines, '}buildTooltip } from '@poe2-toolkit/tooltip-core';
@@ -115,10 +115,10 @@ const internalName = item.internalName; // a unique's name in the game's data, w
 
 // The mods that can still go on it, by the game's rules, each with its tier and the weight it rolls with (0: a bone or an essence alone puts it on)
 // limits: the prefixes and suffixes its rarity takes, with what its implicits and augments allow (a Dusk Amulet's 4 + 2, one suffix more with Serle's Triumph)
-// sources: the ways mods go on items their spawn weights keep them off; an essence's here, an app adds its own
+// sources: the ways mods go on items their spawn weights keep them off; an essence's and the Genesis Tree's here, an app adds its own
 // bones: what desecrates a rare item; an Altered Collarbone's mods go on jewellery only with them
 const limits = affixLimits({ items, mods${sockets.data} }, { ${row.read}, rarity: '${rarity}', sockets: ${sockets.sockets} }, '${rarity}');
-const options = addableMods(item, mods, [${pick.mods.map(({ id }) => JSON.stringify(id)).join(', ')}], { rarity: '${rarity}', itemLevel: ${pick.itemLevel}, limits, sources: essenceSources(mods), bones });
+const options = addableMods(item, mods, [${pick.mods.map(({ id }) => JSON.stringify(id)).join(', ')}], { rarity: '${rarity}', itemLevel: ${pick.itemLevel}, limits, sources: [...essenceSources(mods), ...genesisTreeSources(mods)], bones });
 const offered = options.map((id) => ({ id, tier: gameTier(item, ladders, id, bones), weight: rollWeight(item, mods[id]!, ${pick.itemLevel}) }));
 ${sockets.make}
 // Core: the tooltip as data; advanced: pin.frozen in a component switches to the Alt view while Alt is held

@@ -222,7 +222,7 @@ the augments, the skills `data/skillpanel/` with the gems; the search sheet all 
      a ring's and an amulet's too; no chip on a belt); on a ring, an amulet or a
      jewel with quality, the Catalyst it is from (item-extractor's
      `quality-types.json`), which raises the mods of its kind; a mod a corruption
-     puts on the base (`enchantmentKind` and `canRoll`), an instilled
+     puts on the base (`enchantmentKind` and `canCorrupt`), an instilled
      notable where `canBeInstilled` lets it (named from the tree, loaded for such an item), a mirrored copy, a foil
      unique. Its sockets, as many as the base
      rolls (`item-core`'s `newItem`), each take an augment from the ones
@@ -241,7 +241,8 @@ the augments, the skills `data/skillpanel/` with the gems; the search sheet all 
      `item-core`'s `affixLimits` gives: a Dusk Amulet's one prefix more, Serle's Triumph's one suffix more, rolling on
      the base, no family taken, the item level; a mod only an essence puts on
      the base too, marked "essence", from the essences' sources,
-     `essenceSources`; on a rare item, a desecrated mod its spawn weights let
+     `essenceSources`, and one the Genesis Tree grows a ring, an amulet or a belt
+     with, marked "genesis tree", `genesisTreeSources`; on a rare item, a desecrated mod its spawn weights let
      on, one at a time, marked "desecrated", by the bones of `mods/bones.json`
      (`canDesecrate`: an Altered Collarbone's Genesis tree mods on jewellery); the tags it rolls on are `item-core`'s
      `itemTags`, a warping rune in its sockets adding one: Medved's Tending
