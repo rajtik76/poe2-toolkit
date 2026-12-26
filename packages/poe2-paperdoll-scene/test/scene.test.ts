@@ -188,6 +188,34 @@ describe('buildScene', () => {
     expect(centres(4)).toEqual([...centres(3), [139, 272]]);
   });
 
+  it('draws the two sockets of an item one cell wide one under the other, three of them two to a row', () => {
+    const jewelled: PaperdollSceneData = { ...DATA, layout: { ...LAYOUT, jewelSockets: { ring: 'JewelRing', width: 60, height: 60, fills: {} } } };
+    const centres = (count: number, jewels: number) => {
+      const spear = item('Spear', Array.from({ length: count }, () => null), { jewels: Array.from({ length: jewels }, () => null) });
+      const shown = slotOf(buildScene(jewelled, { Weapon1: spear }).slots, 'Weapon1').item!;
+
+      return [...shown.sockets, ...shown.jewelSockets].map(({ x, y, width, height }) => [x + width / 2, y + height / 2]);
+    };
+
+    // A cell apart, centred on the spear's (178, 233).
+    expect(centres(2, 0)).toEqual([
+      [178, 194],
+      [178, 272],
+    ]);
+    expect(centres(1, 0)).toEqual([[178, 233]]);
+    expect(centres(3, 0)).toEqual([
+      [139, 194],
+      [217, 194],
+      [217, 272],
+    ]);
+    // A jewel socket goes under them, in the same column.
+    expect(centres(2, 1)).toEqual([
+      [178, 155],
+      [178, 233],
+      [178, 311],
+    ]);
+  });
+
   it("draws an item's jewel sockets two to a row, row by row, each jewel's fill over the ring", () => {
     const withJewels: PaperdollSceneData = {
       ...DATA,

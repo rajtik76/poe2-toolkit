@@ -188,5 +188,7 @@ sockets do; the screenshots show no winding (a jewel socket is not linked).
 Three sockets do not make a row: on another screenshot (a staff, gloves, boots
 and a body armour with three each) the game draws two to a row and the third
 under the second, a cell below, the three centred on the art as a block of
-two by two. A staff one cell wide gets two columns too. The fourth, under the
+two by two. A staff one cell wide gets two columns too, but its two sockets
+without a third sit one under the other, a cell apart, on a unique as on a rare
+one, where a bow, a crossbow and a helmet have them side by side. The fourth, under the
 first, follows the winding order; no item with four was on a screenshot.

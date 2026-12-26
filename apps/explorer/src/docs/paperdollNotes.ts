@@ -20,7 +20,7 @@ export const PAPERDOLL_CORE_HOW_IT_WORKS: HowItWorks = {
 };
 
 export const PAPERDOLL_SCENE_HOW_IT_WORKS: HowItWorks = {
-  text: "buildScene puts the items worn in the panel: each item's art at its base's size in cells, centred in its slot, its sockets over it, two to a row, the third under the second (the ring, and the augment's socket art: rune-extractor's socketArtShown), its jewel sockets placed as the sockets are, row by row (Tabula Rasa's six in a block of two by three: the jewel socket's ring and the jewel's fill over it), the weapon set shown in the big slots and the other sets' items in the small ones. A two-handed weapon shows its ghost in the off hand it leaves nothing to, and a charm slot the belt does not open its locked art. tooltip-core's instanceData picks the records some equipment needs, for a page that gets only those.",
+  text: "buildScene puts the items worn in the panel: each item's art at its base's size in cells, centred in its slot, its sockets over it, two to a row, the third under the second, a staff's two one under the other (the ring, and the augment's socket art: rune-extractor's socketArtShown), its jewel sockets placed as the sockets are, row by row (Tabula Rasa's six in a block of two by three: the jewel socket's ring and the jewel's fill over it), the weapon set shown in the big slots and the other sets' items in the small ones. A two-handed weapon shows its ghost in the off hand it leaves nothing to, and a charm slot the belt does not open its locked art. tooltip-core's instanceData picks the records some equipment needs, for a page that gets only those.",
   pkg: 'poe2-paperdoll-scene',
   readme: 'the-scene',
   source: 'scene.ts',

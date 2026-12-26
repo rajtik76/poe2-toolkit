@@ -110,7 +110,8 @@ beside a two-handed weapon (`OffHandRule`, see paperdoll-core's
   item-core's `uniqueVariant`) at its base's size in cells, centred in the slot (made
   smaller to fit a slot it is bigger than, its sockets with it), and its
   **`sockets`** over it: two to a row, the third under the second and the
-  fourth under the first, each socket a box with the empty socket's
+  fourth under the first, but the two of an item one cell wide (a staff) one
+  under the other, each socket a box with the empty socket's
   `ring` (a UIImages sprite, drawn first), the `augment` in it by name or
   `null`, and the `art` drawn over the ring, the augment's `socketArtShown`
   (rune-extractor: what the game shows, its kind's where no table names its
