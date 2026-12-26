@@ -8,7 +8,7 @@ import { NumberInput } from '../ui/NumberInput';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { Select } from '../ui/Select';
 import { ChipButton, ToggleChip } from '../ui/ToggleChip';
-import { baseRows, corruptionOptions, craftable, definitionOf, fittingMods, jewelOptions, knownMods, modOptions, notableOptions, qualityKinds, qualityOf, raritiesOf, rowLabel, shownBase, socketOptions, takesNotable, topMod, withCorruption } from './itemBuild';
+import { baseRows, corruptionOptions, craftable, definitionOf, fittingMods, jewelOptions, knownMods, modOptions, notableOptions, qualityKinds, qualityOf, raritiesOf, rowLabel, shownBase, socketOptions, takesNotable, topMod, withAugmentsPicked, withCorruption } from './itemBuild';
 import type { Passives } from './itemBuild';
 import type { ItemRarity, ItemsPick } from './urlState';
 
@@ -210,10 +210,7 @@ export function ItemCrafter({ source, item, pick, instance, runes, passives, onC
                       value={held ?? NONE}
                       options={[{ value: NONE, label: `Socket ${at + 1}: empty` }, ...options.map((name) => ({ value: name, label: name }))]}
                       onChange={(value) => {
-                        const next = { ...pick, sockets: replaced(instance.sockets, at, value) };
-
-                        // A warping rune taken out takes the mods of its tag with it.
-                        onChange({ ...next, mods: fittingMods(source, next, runes) });
+                        onChange(withAugmentsPicked(source, pick, replaced(instance.sockets, at, value), runes));
                       }}
                       labelledBy={id}
                     />

@@ -30,6 +30,7 @@ import {
   shownBase,
   socketOptions,
   topMod,
+  withAugmentsPicked,
   withCorruption,
 } from '../src/items/itemBuild';
 import { itemCode, uniqueCode } from '../src/items/itemCode';
@@ -747,6 +748,22 @@ describe('Items sheet', () => {
       expect(withCorruption(data, pick, null, runes).sockets).toEqual(['Desert Rune']);
       // A name it makes no item of: nothing to count its sockets by.
       expect(withCorruption(data, pickOf({ item: "Meginord's Girdle", sockets: ['Desert Rune'] }), null, runes).sockets).toEqual(['Desert Rune']);
+    });
+
+    it('opens a link to an item an augment lets be instilled, and takes the notable off with the augment', async () => {
+      const all = files();
+      const runes = runesJson();
+      const shard = { ...runes['Desert Rune']!, effectStats: [{ slot: 'Armour', stats: [{ stat: 'local_item_can_be_instilled', value: 1 }] }] };
+      const link = { ...all, '/d/runes/runes.json': { ...runes, 'Desert Rune': shard }, '/d/runes/stat-descriptions.json': all['/d/mods/stat-descriptions.json'] };
+      const host = await open('&item=Crest%20Shield&rarity=rare&socket=Desert%20Rune&notable=200', link);
+
+      await until(() => host.querySelector('.item-tooltip')?.textContent?.includes('Allocates Swift Hunter') === true);
+
+      const data = await loadItemSource('/d', fetchers(files()));
+      const pick = pickOf({ item: 'Crest Shield', rarity: 'rare', sockets: ['Desert Rune'], notable: 200 });
+
+      expect(withAugmentsPicked(data, pick, [null], { 'Desert Rune': shard })).toEqual({ ...pick, sockets: [null], notable: null });
+      expect(withAugmentsPicked(data, { ...pick, sockets: [null] }, ['Desert Rune'], { 'Desert Rune': shard })).toEqual(pick);
     });
 
     it('writes the corruption into the code of an item with augments', () => {

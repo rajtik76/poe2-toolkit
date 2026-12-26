@@ -387,6 +387,17 @@ export function topMod(id: string, mod: Mod): PickedMod {
   return { id, values: mod.rolls.map(({ max }) => max) };
 }
 
+/**
+ * The pick with these augments in its sockets: a warping rune taken out takes the mods of its tag with it, a
+ * Raven-Touched Shard the notable it let on.
+ */
+export function withAugmentsPicked(source: ItemSource, pick: ItemsPick, sockets: ItemsPick['sockets'], runes: RuneData): ItemsPick {
+  const next = { ...pick, sockets, notable: null };
+  const fitted = { ...next, mods: fittingMods(source, next, runes) };
+
+  return takesNotable(source, fitted, itemInstanceOf(source, fitted, runes), runes) ? { ...fitted, notable: pick.notable } : fitted;
+}
+
 /** The most sockets the pick may have with that corruption's mod or none (item-core's `socketLimit`); any number for what makes no item. */
 function mostSockets(source: ItemSource, pick: ItemsPick, enchant: string | null): number {
   const bare = itemInstanceOf(source, { ...pick, enchant: null, notable: null, quality: 0, mods: [], sockets: [], jewels: [] });

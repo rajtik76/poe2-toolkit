@@ -16,7 +16,7 @@ import { SheetScreen } from '../shell/SheetScreen';
 import { IconButton } from '../ui/IconButton';
 import { toggled } from '../ui/toggled';
 import { useDebounced } from '../ui/useDebounced';
-import { artOf, builtBase, craftable, definitionOf, itemAssembly, itemInput, knownMods, pickLimits, qualityOf, raritiesOf, shownBase, takesNotable } from './itemBuild';
+import { artOf, builtBase, craftable, definitionOf, itemAssembly, itemInput, knownMods, pickLimits, qualityOf, raritiesOf, shownBase, takesNotable, withAugmentsPicked } from './itemBuild';
 import { ItemCrafter } from './ItemCrafter';
 import { ItemGrid } from './ItemGrid';
 import { ItemPanel } from './ItemPanel';
@@ -95,6 +95,8 @@ export function ItemsScreen({ source, tooltips, base, initialPick, onPick, gems,
   );
   const grantsSkill = (granted !== null && granted.length > 0) || (others !== null && others.mods.length > 0) || (input?.grantedSkills ?? []).length > 0;
   const hasSockets = instance !== null && instance.sockets.length > 0;
+  // Or a pick that names one: without it the item may be none (a helmet instilled by its Raven-Touched Shard).
+  const wantsRunes = hasSockets || pick.sockets.some((name) => name !== null);
   // What the item's rune lines are read back against, once the augments load.
   const runeData = useMemo(
     () => (runes.source === null ? null : { items: source.items, augments: runes.source.runes, mods: source.mods, descriptions: [source.descriptions, runes.source.descriptions] }),
@@ -102,10 +104,10 @@ export function ItemsScreen({ source, tooltips, base, initialPick, onPick, gems,
   );
   // The augments, what goes in a socket, from rune-extractor's data: loaded only for an item with sockets.
   useEffect(() => {
-    if (hasSockets) {
+    if (wantsRunes) {
       onWantRunes();
     }
-  }, [hasSockets, onWantRunes]);
+  }, [wantsRunes, onWantRunes]);
   // An instilled notable is named from the tree: loaded only for an item that can have one.
   const instillable = takesNotable(source, pick, instance, augments);
 
@@ -202,7 +204,7 @@ export function ItemsScreen({ source, tooltips, base, initialPick, onPick, gems,
             </div>
           )}
         </div>
-        {hasSockets && runeData !== null && <RuneLines data={runeData} item={instance} onFill={(sockets) => select({ ...pick, sockets })} />}
+        {hasSockets && runeData !== null && <RuneLines data={runeData} item={instance} onFill={(sockets) => select(withAugmentsPicked(source, pick, sockets, runeData.augments))} />}
         {assembly !== null && assembly.problems.length > 0 && (
           <p className="caption item-problems">
             {`The pick makes no item the game can have (item-core's assembleItem): ${assembly.problems
