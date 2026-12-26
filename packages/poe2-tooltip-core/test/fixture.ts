@@ -109,6 +109,7 @@ export const DATA: TooltipData = {
     IntelligenceShort: '[Intelligence|Int]',
     ItemPopupCorrupted: '[Corrupted]',
     ItemPopupSanctified: '[Sanctified]',
+    ItemPopupMirrored: '[Mirrored]',
     ItemDescriptionPassiveJewel: 'Place into an allocated Jewel Socket on the Passive Skill Tree.',
     ItemDisplayGrantedSkill: 'Grants Skill: <underline>{{Level {1} {0}}}',
     ItemDisplayFlaskLifeRecovery1Second: 'Recovers {0} Life over {1} Second',
@@ -141,6 +142,7 @@ export const DESCRIPTIONS = {
     { stats: ['local_minimum_added_fire_damage', 'local_maximum_added_fire_damage'], lines: ['# # "Adds {0} to {1} [Fire] Damage"'], order: 30 },
     { stats: ['local_attack_speed_+%'], lines: ['# "{0}% increased Attack Speed"'], order: 40 },
     { stats: ['local_weapon_implicit_hidden_%_base_damage_is_cold'], lines: [], order: 50 },
+    { stats: ['mod_granted_passive_hash'], lines: ['# "Allocates {0}" passive_hash 1'], order: 60 },
   ],
   stats: {
     base_maximum_life: 0,
@@ -149,6 +151,7 @@ export const DESCRIPTIONS = {
     local_maximum_added_fire_damage: 2,
     'local_attack_speed_+%': 3,
     'local_weapon_implicit_hidden_%_base_damage_is_cold': 4,
+    mod_granted_passive_hash: 5,
   },
 };
 

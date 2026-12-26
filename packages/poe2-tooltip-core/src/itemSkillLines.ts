@@ -11,7 +11,7 @@ import { clientString } from './strings.js';
 import type { ItemTooltipInput, Line, Span, TooltipData, TooltipGrantedItemSkill, TooltipItem, TooltipItemGrantedSkill, TooltipSkillGem } from './types.js';
 
 /** What {@link itemSkillLines} reads of an item's tooltip input. */
-export type ItemSkillLinesInput = Pick<ItemTooltipInput, 'item' | 'mods' | 'implicits' | 'explicits' | 'grantedSkills' | 'gems'>;
+export type ItemSkillLinesInput = Pick<ItemTooltipInput, 'item' | 'mods' | 'implicits' | 'explicits' | 'enchants' | 'grantedSkills' | 'gems'>;
 
 /**
  * The skills a base shows of those it grants (item-extractor's `grantedSkills`): those of its implicits but one granted
@@ -83,7 +83,7 @@ export function skillLines(input: ItemSkillLinesInput, mods: readonly ItemMod[],
  * @throws as `itemTooltip` does, for a mod not in `mods`, or a game text the data lacks.
  */
 export function itemSkillLines(input: ItemSkillLinesInput, data: TooltipData): Line[] {
-  const { implicits, explicits } = itemMods(input);
+  const { implicits, explicits, enchants } = itemMods(input);
 
-  return skillLines(input, [...implicits, ...explicits], data);
+  return skillLines(input, [...implicits, ...explicits, ...enchants], data);
 }

@@ -444,6 +444,62 @@ describe('an item tooltip', () => {
   });
 });
 
+describe('enchantments', () => {
+  const enchants: Record<string, TooltipMod> = {
+    ...MODS,
+    Corruption: mod([['base_maximum_life', 20, 30]], { generationType: 'Corrupted' }),
+    CorruptionPhys: mod([['local_physical_damage_+%', 15, 25]], { generationType: 'Corrupted' }),
+    GrantedPassive: mod([['mod_granted_passive_hash', 0, 0]], { generationType: 'Unique', stats: [] }),
+  };
+  const passives = { 57190: { name: 'Doomsayer' } };
+  const amulet = { item: item({ classLabel: 'Amulet', dropLevel: 56 }), rarity: 'rare' as const, mods: enchants, passives, implicits: [{ id: 'Life', values: [15] }] };
+  const instilled = { id: 'GrantedPassive', values: [57190] };
+
+  it('shows them in a section of their own under the requirements, above the augments and the implicits', () => {
+    const rune = { augment: augment({ effects: ['+5 to Strength'] }) };
+    const tooltip = build({ ...amulet, enchants: [{ id: 'Corruption', values: [28] }, instilled, { text: 'A line of the app' }], augments: [rune] });
+
+    expect(lines(tooltip)).toEqual([['Amulet'], ['Requires: Level 56'], ['Allocates Doomsayer', '+28 to maximum Life', 'A line of the app'], ['+5 to Strength'], ['+15 to maximum Life']]);
+    expect(tooltip.sections[2]!.flat().every((span) => span.colour === 'enchanted')).toBe(true);
+    expect(tooltip.sections[2]![0]).toEqual([{ text: 'Allocates ', colour: 'enchanted' }, { text: 'Doomsayer', colour: 'enchanted', underline: true, passive: 57190 }]);
+  });
+
+  it('marks each with "E" in the advanced view, a corruption\'s with its range', () => {
+    const tooltip = build({ ...amulet, advanced: true, enchants: [instilled, { id: 'Corruption', values: [28] }, { text: 'A line of the app' }] });
+
+    expect(lines(tooltip)[2]).toEqual(['EAllocates Doomsayer', 'E+28(20-30) to maximum Life', 'A line of the app']);
+    expect(tooltip.sections[2]![1]!.map((span) => [span.edge, span.colour])).toEqual([['right', 'default'], [undefined, 'enchanted']]);
+  });
+
+  it("applies them to the item's properties, as its other mods", () => {
+    const sword = { item: SWORD, mods: enchants };
+
+    expect(itemProperties({ ...sword, enchants: [{ id: 'CorruptionPhys', values: [20] }] }).physical).toEqual({ min: 12, max: 24, modified: true });
+  });
+
+  it('shows no line for a notable not named, and refuses one it cannot name or write', () => {
+    expect(lines(build({ ...amulet, enchants: ['GrantedPassive'] }))[2]).toEqual(['+15 to maximum Life']);
+    expect(() => build({ ...amulet, enchants: [{ id: 'GrantedPassive', values: [1] }] })).toThrow('no passive 1');
+    expect(() => buildTooltip({ kind: 'item', name: 'Base', item: item(), mods: enchants, enchants: [instilled], descriptions: DESCRIPTIONS }, DATA)).toThrow('no passive 57190');
+    expect(() => buildTooltip({ kind: 'item', name: 'Base', item: item(), mods: enchants, enchants: [instilled], passives }, DATA)).toThrow('mod "GrantedPassive" has values');
+    expect(() => build({ ...amulet, enchants: [instilled], descriptions: RUNE_DESCRIPTIONS })).toThrow('the descriptions have no line for it');
+  });
+});
+
+describe('a mirrored item and a foil unique', () => {
+  it('says "Mirrored" after "Corrupted"', () => {
+    expect(lines(build({ item: item(), corrupted: true, mirrored: true }))).toEqual([['Corrupted'], ['Mirrored']]);
+  });
+
+  it('draws a foil unique in the foil frame', () => {
+    const foil = { ...DATA.frames.Unique!, headerDouble: header('foil'), colour: '#82ad6a' };
+    const tooltip = buildTooltip({ kind: 'item', name: 'Base', title: 'Svalinn', item: item(), mods: MODS, rarity: 'unique', foil: true }, { ...DATA, frames: { ...DATA.frames, Foil: foil } });
+
+    expect(tooltip.header).toEqual(foil.headerDouble);
+    expect(tooltip.title[0]!.colour).toBe('#82ad6a');
+  });
+});
+
 describe('a kind of quality (a Catalyst)', () => {
   const life = { name: 'Quality (Life Modifiers)', tags: ['life'], implicits: true, explicits: true };
   const tagged: Record<string, TooltipMod> = {

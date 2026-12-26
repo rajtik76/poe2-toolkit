@@ -164,6 +164,11 @@ export interface Span {
    * from the gem's data, which only the app has.
    */
   gem?: GemLink;
+  /**
+   * The words name a passive (an instilled amulet's "Allocates Doomsayer"): its skill id, a key of tree-core's nodes.
+   * Underlined, as the game links it.
+   */
+  passive?: number;
 }
 
 /** A gem a span names: gem-extractor's key, and the level it is at, none for its whole level range. */
@@ -332,7 +337,7 @@ export interface ItemTooltipInput {
   /** The item's key in item-extractor's data: a base's type line ("Iron Ring") or a unique's name. */
   name: string;
   item: TooltipItem;
-  /** mod-extractor's data: the mods `implicits` and `explicits` name are looked up here. */
+  /** mod-extractor's data: the mods `implicits`, `explicits` and `enchants` name are looked up here. */
   mods: Readonly<Record<string, TooltipMod>>;
   /**
    * mod-extractor's `descriptions`, and rune-extractor's for the socketed augments (`[mods, runes]`): what renders a mod
@@ -360,6 +365,10 @@ export interface ItemTooltipInput {
   corrupted?: boolean;
   /** Sanctified: "Sanctified" under the mods, as "Corrupted", its keyword linked. */
   sanctified?: boolean;
+  /** Mirrored: "Mirrored" under the mods, as "Corrupted", its keyword linked. */
+  mirrored?: boolean;
+  /** A foil unique: the game's foil frame, its name in its colour. */
+  foil?: boolean;
   /**
    * The skills the item grants, one "Grants Skill" line each, in place of its base's (`item.grantedSkills`). Without it,
    * the base's skills of its implicits show (Raise Shield), and its one inherent skill over its level range; a base that
@@ -401,6 +410,13 @@ export interface ItemTooltipInput {
   implicits?: readonly TooltipItemMod[];
   explicits?: readonly TooltipItemMod[];
   /**
+   * Its enchantments: a corruption's mods and an amulet's instilled notables (`GrantedPassive`, the notable's skill id
+   * its value), in a section of their own under the requirements.
+   */
+  enchants?: readonly TooltipItemMod[];
+  /** The passives by skill id (tree-core's `TreeData.nodes` fits): what names an instilled notable, "Allocates Doomsayer". */
+  passives?: Readonly<Record<number, TooltipPassive>>;
+  /**
    * The augments socketed in it: their lines for the item's slots, under the requirements, and their stats (rune-extractor's
    * `effectStats`) applied to its properties, as the game applies them.
    */
@@ -411,6 +427,11 @@ export interface ItemTooltipInput {
    * line that names no slot applies.
    */
   augmentSlots?: readonly string[];
+}
+
+/** What an item's tooltip reads of a passive: a `TreeNode` of `@poe2-toolkit/tree-core` fits. */
+export interface TooltipPassive {
+  name: string;
 }
 
 /** What an item's tooltip reads of `QualityType` from `@poe2-toolkit/item-extractor`: a whole one fits. */

@@ -7,6 +7,7 @@
 import { pickStatDescriptions, statIndexOf } from '@poe2-toolkit/ggpk/stat-descriptions';
 import { itemBase } from '@poe2-toolkit/item-core';
 import type { ItemInstance } from '@poe2-toolkit/item-core';
+import { enchantmentKind } from '@poe2-toolkit/mod-extractor/rolls';
 
 import type { ItemInstanceData } from './instanceInput.js';
 import type { TooltipModRung } from './types.js';
@@ -16,12 +17,19 @@ function pick<T>(record: Readonly<Record<string, T>>, keys: Iterable<string>): R
   return Object.fromEntries([...new Set(keys)].filter((key) => Object.hasOwn(record, key)).map((key) => [key, record[key]!]));
 }
 
+/** The skill ids of the notables the items are instilled with. */
+function instilledPassives(mods: ItemInstanceData['mods'], items: readonly ItemInstance[]): readonly number[] {
+  return items.flatMap((item) =>
+    (item.enchants ?? []).flatMap(({ id, values }) => (Object.hasOwn(mods, id) && enchantmentKind(id, mods[id]!) === 'instilled' ? values : [])),
+  );
+}
+
 /**
  * The records `items` read, from `data`, in its shape:
  *
  * - `items`: each item's base and its unique;
  * - `augments`: the augments in their sockets;
- * - `mods`: the base's implicits (the row's of its name the item names), and the item's implicits and explicits;
+ * - `mods`: the base's implicits (the row's of its name the item names), and the item's implicits, explicits and enchantments;
  * - `descriptions`: the blocks that write those mods' stats and the augments' effects, one description set, where the
  *   data has descriptions;
  * - `modLadders`: the rungs of the ladders of those mods (each mod of the same group), where the data has ladders or its
@@ -29,7 +37,8 @@ function pick<T>(record: Readonly<Record<string, T>>, keys: Iterable<string>): R
  * - `bones`: all of them (a dozen), where the data has them;
  * - `uniques`: the definitions of the items' uniques, where the data has them;
  * - `gems`: the gems their `skill` lines name, where the data has gems;
- * - `qualityTypes`: the kinds of quality the items name, where the data has them.
+ * - `qualityTypes`: the kinds of quality the items name, where the data has them;
+ * - `passives`: the notables the items are instilled with, where the data has passives.
  *
  * A key the data lacks is left out. What a paper doll reads beside these is its panel, paperdoll-extractor's layout.
  */
@@ -47,6 +56,7 @@ export function instanceData<D extends ItemInstanceData>(data: D, items: readonl
       ...(itemBase(data, item)?.implicits ?? []),
       ...(item.implicits ?? []).map((mod) => mod.id),
       ...(item.explicits ?? []).map((mod) => mod.id),
+      ...(item.enchants ?? []).map((mod) => mod.id),
     ]),
   );
   const groups = new Set(Object.values(mods).flatMap((mod) => (mod.group == null ? [] : [mod.group])));
@@ -79,6 +89,7 @@ export function instanceData<D extends ItemInstanceData>(data: D, items: readonl
     ...(data.descriptions !== undefined && { descriptions: pickStatDescriptions(statIndexOf(data.descriptions), stats) }),
     ...(groups.size > 0 && { modLadders: ladders }),
     ...(data.bones !== undefined && { bones: data.bones }),
+    ...(data.passives !== undefined && { passives: pick(data.passives, instilledPassives(data.mods, items).map(String)) }),
     ...(data.qualityTypes !== undefined && { qualityTypes: pick(data.qualityTypes, items.flatMap((item) => item.qualityType ?? [])) }),
   };
 }

@@ -9,7 +9,7 @@ import type { CoreAugment, CoreBase, CoreQualityType, ItemInstance, ItemMod, Uni
 
 import { baseSkills } from './itemSkillLines.js';
 import type {
-  ItemTooltipInput, TooltipAugment, TooltipBone, TooltipItem, TooltipItemGrantedSkill, TooltipItemMod, TooltipMod, TooltipModRung, TooltipQualityType, TooltipSkillGem,
+  ItemTooltipInput, TooltipAugment, TooltipBone, TooltipItem, TooltipItemGrantedSkill, TooltipItemMod, TooltipMod, TooltipModRung, TooltipPassive, TooltipQualityType, TooltipSkillGem,
 } from './types.js';
 
 /** What an item's tooltip is built from beside the item: the extractors' data, each by its name or key. */
@@ -30,6 +30,8 @@ export interface ItemInstanceData {
   uniques?: readonly UniqueDefinition[];
   /** gem-extractor's gems, by their key: the name, icon and levels of a skill a definition's `skill` line names. */
   gems?: Readonly<Record<string, TooltipSkillGem>>;
+  /** The passives by skill id (tree-core's `TreeData.nodes`): what names the notable an amulet is instilled with. */
+  passives?: Readonly<Record<number, TooltipPassive>>;
   /** item-extractor's `qualityTypes`: the kind of quality an item's `qualityType` names. */
   qualityTypes?: Readonly<Record<string, TooltipQualityType & CoreQualityType>>;
 }
@@ -63,7 +65,7 @@ function qualityTypeOf({ qualityTypes = {} }: ItemInstanceData, id: string): Too
  * The tooltip input of an item as item-core holds it: its base by `name` and `item` (the row of the base's name it names
  * where it names one, its `baseVariant`; a unique by its base, its name as
  * `title` and its own flavour text), its rarity, quality and corruption, the base's implicits at the values the item
- * rolled (`ItemInstance.implicits`, an implicit without one at its whole range), its explicits, and the augments in its
+ * rolled (`ItemInstance.implicits`, an implicit without one at its whole range), its explicits, its enchantments, and the augments in its
  * sockets with the slots of theirs that apply to it (item-core's `socketedAugments`). A unique with a definition
  * (`data.uniques`) has its own implicits in place of its base's, each mod with its line's ranges where they are not the
  * mod's own, and its text lines after them (item-core's `uniqueLines` at its `picks`); the skills its `skill` lines name
@@ -123,9 +125,13 @@ export function itemInstanceInput(data: ItemInstanceData, instance: ItemInstance
     ...(instance.qualityType !== undefined && { qualityType: qualityTypeOf(data, instance.qualityType) }),
     ...(instance.corrupted === true && { corrupted: true }),
     ...(instance.sanctified === true && { sanctified: true }),
+    ...(instance.mirrored === true && { mirrored: true }),
+    ...(instance.foil === true && { foil: true }),
     ...(instance.itemLevel !== undefined && { itemLevel: instance.itemLevel }),
     implicits,
     explicits,
+    ...(instance.enchants !== undefined && { enchants: instance.enchants }),
+    ...(data.passives !== undefined && { passives: data.passives }),
     ...(skills.length > 0 && { grantedSkills: skills }),
     ...(data.gems !== undefined && { gems: data.gems }),
     ...(socketed.augments.length > 0 && socketed),

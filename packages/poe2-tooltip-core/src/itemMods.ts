@@ -19,19 +19,21 @@ export interface ItemMod {
   ranges: readonly (readonly [number, number])[] | null;
 }
 
-/** The item's implicit and explicit mods, looked up, and the lines of each no mod of the data has. */
+/** The item's implicit and explicit mods and its enchantments, looked up, and the lines of each no mod of the data has. */
 export interface ItemMods {
   implicits: ItemMod[];
   explicits: ItemMod[];
+  enchants: ItemMod[];
   implicitTexts: string[];
   explicitTexts: string[];
+  enchantTexts: string[];
 }
 
 /** A mod of the input, as against a text line. */
 type ModEntry = Exclude<TooltipItemMod, { text: string }>;
 
 /** What {@link itemMods} reads of the input. */
-export type ItemModsInput = Pick<ItemTooltipInput, 'item' | 'mods' | 'implicits' | 'explicits' | 'quality' | 'qualityType'>;
+export type ItemModsInput = Pick<ItemTooltipInput, 'item' | 'mods' | 'implicits' | 'explicits' | 'enchants' | 'quality' | 'qualityType'>;
 
 /**
  * A mod's values raised by the item's kind of quality, a percent for each of it, rounded towards zero as Path of Building
@@ -62,8 +64,9 @@ function raises(type: TooltipQualityType, id: string, { tagIds }: TooltipMod): b
  * @throws when a mod is not in `mods`, or is given another number of values or ranges than it has rolls, or has no
  * `tagIds` on an item of a kind of quality.
  */
-export function itemMods({ item, mods, implicits, explicits = [], quality = 0, qualityType }: ItemModsInput): ItemMods {
-  const lookUp = (kind: 'implicits' | 'explicits') => (entry: ModEntry): ItemMod => {
+export function itemMods({ item, mods, implicits, explicits = [], enchants = [], quality = 0, qualityType }: ItemModsInput): ItemMods {
+  // No kind of quality for an enchantment: whether one raises it is not known.
+  const lookUp = (kind: 'implicits' | 'explicits' | null) => (entry: ModEntry): ItemMod => {
     const { id, values = null } = typeof entry === 'string' ? { id: entry } : entry;
     const ranges = typeof entry !== 'string' && 'ranges' in entry ? entry.ranges : null;
     // Own keys only: an id like "constructor" must not find the object's prototype.
@@ -86,7 +89,7 @@ export function itemMods({ item, mods, implicits, explicits = [], quality = 0, q
     const fixed = mod.rolls.length > 0 && mod.rolls.every((roll) => roll.min === roll.max) ? mod.rolls.map((roll) => roll.min) : null;
 
     const given = values ?? fixed;
-    const raise = qualityType !== undefined && qualityType[kind] && quality > 0 && given !== null && raises(qualityType, id, mod);
+    const raise = qualityType !== undefined && kind !== null && qualityType[kind] && quality > 0 && given !== null && raises(qualityType, id, mod);
 
     return { id, mod, values: raise ? raised(mod, given, quality) : given, given, rolled: values !== null || raise, ranges };
   };
@@ -97,8 +100,10 @@ export function itemMods({ item, mods, implicits, explicits = [], quality = 0, q
   return {
     implicits: own.filter(isMod).map(lookUp('implicits')),
     explicits: explicits.filter(isMod).map(lookUp('explicits')),
+    enchants: enchants.filter(isMod).map(lookUp(null)),
     implicitTexts: own.filter(isText).map(({ text }) => text),
     explicitTexts: explicits.filter(isText).map(({ text }) => text),
+    enchantTexts: enchants.filter(isText).map(({ text }) => text),
   };
 }
 

@@ -13,6 +13,12 @@ versions follow [Semantic Versioning](https://semver.org/).
   mods it is for; the advanced view shows them as rolled. `itemInstanceInput`
   reads it from `data.qualityTypes`, `instanceData` picks it.
 - `TooltipMod.tagIds` and the rolls' `scalable`, which it reads.
+- `ItemTooltipInput.enchants` (#98): the item's enchantments in a section of their
+  own under the requirements, in the game's colour, marked "E" in the advanced
+  view. An instilled notable is named from `passives` (tree-core's nodes) and its
+  words carry `Span.passive`.
+- `mirrored` ("Mirrored" under the mods) and `foil` (the game's foil frame).
+  "Mirrored" is one more text of tooltip-extractor's data: extract it again.
 
 ## [5.2.0] - 2026-12-25
 

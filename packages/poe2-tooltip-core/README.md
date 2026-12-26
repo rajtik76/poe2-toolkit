@@ -79,6 +79,7 @@ interface Span {
   text: string;
   colour: string;            // a key of tooltipData.colours, e.g. 'magic'
   keyword?: string;          // underline it; its popup is buildTooltip({ kind: 'keyword', id })
+  passive?: number;          // the words name a passive, by skill id: an instilled amulet's notable
   image?: string;            // an inline image in place of text (`text` is empty): a UI sprite name
   underline?: true;
   italic?: true;
@@ -287,7 +288,7 @@ An item's tooltip follows the game's layout, checked against the game's
 tooltips of normal, magic, rare and unique weapons, armour, a shield, a
 sceptre and belts, a separator between the groups:
 
-- the header in the rarity's frame (`ItemFrameType` `Normal`, `Magic`, `Rare`,
+- the header in the rarity's frame, a `foil` unique's in the game's `Foil` (`ItemFrameType` `Normal`, `Magic`, `Rare`,
   `Unique`; a runeforged base's, tagged `runeforged`, in the runic one,
   `RunicNormal` to `RunicUnique`, the blue header): a rare's or a unique's name (`title`) over its base in the
   two-line header (`subtitle`); a magic item without a `title` is named from
@@ -314,6 +315,12 @@ sceptre and belts, a separator between the groups:
 - "Requires: Level 54, 68 Str, 20 Int": the label grey, the rest white, a
   number above the `character`'s in the game's red (`unmet`); none on a jewel
   (`itemClass` `Jewel`), as the game shows one;
+- the item's enchantments (`enchants`), in the augments' light blue: the notables
+  an amulet is instilled with ("Allocates Doomsayer"), then a corruption's mods.
+  A notable is the mod `GrantedPassive` with its skill id for a value; its name
+  comes from `passives` (tree-core's `TreeData.nodes` fits, or `{ name }` by skill
+  id), underlined, and its words carry `passive`, the skill id. One `passives`
+  lacks throws;
 - the socketed augments' lines for the item's slots (as an augment's
   `socketed: { slots }` keeps them), as the game writes them on an item:
   without their slot, the stats of all of them summed by stat (two Greater
@@ -348,6 +355,8 @@ sceptre and belts, a separator between the groups:
   none;
 - the explicit mods;
 - "Corrupted";
+- "Mirrored" (`mirrored`), in the blue Path of Building draws it in: not measured on
+  the game's tooltip;
 - "Sanctified" (`sanctified`), as the game shows it under the mods, its
   keyword linked, in the colour it draws it in: no markup colour of the game
   is named for it, and the one measured on its tooltip is `fractured`'s.
@@ -456,7 +465,8 @@ sword's Parry) unless `grantedSkills` of the input names it.
 - the implicits, then the prefixes, the suffixes, a unique's own mods and any
   other explicit; the first line of each group with the game's "Implicit",
   "Prefix", "Suffix" or "Unique" at its left edge;
-- at the right edge of each mod's first line, "I" for an implicit, "U" for a
+- at the right edge of each mod's first line, "E" for an enchantment (a
+  corruption's and an instilled notable alike), "I" for an implicit, "U" for a
   unique's mod, and a prefix's or a suffix's tier, "T1"
   the best, as the game counts it (`gameTier` of
   `@poe2-toolkit/mod-extractor/rolls`): among the tiers of its group that roll
@@ -464,7 +474,7 @@ sword's Parry) unless `grantedSkills` of the input names it.
   mod's in its own ladder (one only a bone's tag lets on, a `GenesisTree*` mod on
   a ring, needs mod-extractor's `bones` in `bones` and the item's `itemClass`). It needs the item's `tags` (item-extractor's) and
   the ladders: mod-extractor's `ladders` in `modLadders` (`mod-ladders.json`,
-  81 KB gzipped), or its whole data in `mods`; without them no tier shows. "T", "I" and "U" are the
+  81 KB gzipped), or its whole data in `mods`; without them no tier shows. "T", "E", "I" and "U" are the
   game's own: no text of its data holds them.
 
 The labels are spans with `edge: 'left'` or `edge: 'right'`: a renderer draws
@@ -485,7 +495,8 @@ base by `name` and `item` (the row of the base's name it names, its
 Ice; a unique by its base, its own name as `title`, its own flavour text), its
 rarity, quality (its kind from `data.qualityTypes`, item-extractor's; one the data
 lacks throws) and corruption, the base's implicits at the values the item
-rolled (`implicits`; one without a value at its whole range), its explicits,
+rolled (`implicits`; one without a value at its whole range), its explicits, its
+enchantments (a notable's name from `data.passives`),
 and the augments in its sockets with the slots of theirs that apply to it
 (item-core's `socketedAugments`). `null` for a base, a row of it or a unique
 the data does not have. Spread it to add what the item does not
@@ -619,12 +630,13 @@ test keeps it so). It picks:
 |---|---|---|
 | `items` (item-extractor) | each item's `base` and its `unique` | `TooltipItem`: `rarity`, `classLabel`, `classLabelMarkup`, `req`, `armour`, `weapon`, `spirit`, `dropLevel`, `flavourText`, `implicits`, `tags`, `flask`, `grantedSkills`; item-core's `CoreBase`: `itemClass`, `classFlags`, `maxSockets`, `maxQuality`, `socketCap`, `qualityCap`, `width`, `height`; the paper doll's `DollItem`: `inventoryType`, `icon` |
 | `augments` (rune-extractor) | the augments in their sockets | `TooltipAugment` (all its fields); item-core's `CoreAugment`: `slotClasses`, `slotFlags`, `limit`, `socketBound`, `canSocketIn...`; the paper doll's `socketArtShown` |
-| `mods` (mod-extractor) | the base's `implicits`, the item's `implicits` and `explicits` | `TooltipMod`: `name`, `generationType`, `level`, `stats`, `statsMarkup`, `rolls`, `domain`, `group`, `tier`, `spawnWeights`, `grantedSkills`, `tagIds` |
+| `mods` (mod-extractor) | the base's `implicits`, the item's `implicits`, `explicits` and `enchants` | `TooltipMod`: `name`, `generationType`, `level`, `stats`, `statsMarkup`, `rolls`, `domain`, `group`, `tier`, `spawnWeights`, `grantedSkills`, `tagIds` |
 | `modLadders` (mod-extractor's `ladders`, else its `mods`) | every mod of those mods' `group`s | `domain`, `generationType`, `group`, `level`, `tier`, `spawnWeights`: the advanced view's tier |
 | `bones` (mod-extractor's) | all of them | `itemClasses`, `tag`: the tier of a desecrated mod only a bone's tag lets on |
 | `descriptions` (mod-extractor's and rune-extractor's) | the blocks of the mods' roll stats and the augments' `effectStats` and `bondedStats` | one description set, as `pickStatDescriptions` gives it |
 | `uniques` (an app's, item-core's `UniqueDefinition`) | each item's `unique` | the whole definition: its lines' `rolls` and `text`, its choices |
 | `gems` (gem-extractor) | the gems the `skill` lines of those definitions name | `TooltipSkillGem`: `name`, `icon`, `maxLevel` |
+| `passives` (tree-core's nodes) | the notables the items are instilled with | `TooltipPassive`: `name` |
 | `qualityTypes` (item-extractor) | each item's `qualityType` | `TooltipQualityType`: `name`, `tags`, `implicits`, `explicits`; item-core's `itemClasses` |
 
 A key the data lacks is left out. An app that picks the records itself (on a

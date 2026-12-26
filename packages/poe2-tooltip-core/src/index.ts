@@ -38,6 +38,7 @@ export type {
   TooltipPanel,
   TooltipPanelRow,
   TooltipRangeNumber,
+  TooltipPassive,
   TooltipQualityType,
   TooltipRarity,
   TooltipSkill,
@@ -56,7 +57,7 @@ export { augmentsFromLines } from './augmentsFromLines.js';
 export { itemInstanceInput } from './instanceInput.js';
 export type { ItemInstanceData } from './instanceInput.js';
 export { instanceData } from './instanceData.js';
-export { RARITY_FRAMES, RUNIC_FRAMES } from './itemTooltip.js';
+export { FOIL_FRAME, RARITY_FRAMES, RUNIC_FRAMES } from './itemTooltip.js';
 export { itemSkillLines } from './itemSkillLines.js';
 export type { ItemSkillLinesInput } from './itemSkillLines.js';
 export { itemProperties } from './itemProperties.js';

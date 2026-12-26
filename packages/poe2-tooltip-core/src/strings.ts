@@ -63,6 +63,7 @@ export const TOOLTIP_STRINGS = {
   intelligence: 'IntelligenceShort',
   corrupted: 'ItemPopupCorrupted',
   sanctified: 'ItemPopupSanctified',
+  mirrored: 'ItemPopupMirrored',
   grantedSkill: 'ItemDisplayGrantedSkill',
   grantedSkillNoLevel: 'ItemDisplayGrantedSkillNoScaling',
   lifeRecovery1: 'ItemDisplayFlaskLifeRecovery1Second',

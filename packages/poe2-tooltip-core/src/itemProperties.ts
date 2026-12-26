@@ -216,15 +216,15 @@ function levelOf(item: TooltipItem, { mods, augments }: Levels, totals: Totals):
 
 /**
  * The properties of an item as its tooltip shows them: the base's values with the rolled values of its mods, the stats
- * of its socketed augments and its quality applied. A value differs from the base's when the explicits, the augments or the quality change it; the implicits are the
+ * of its socketed augments and its quality applied. A value differs from the base's when the explicits, the enchantments, the augments or the quality change it; the implicits are the
  * base's own. A mod given no values (its range) changes none of them, unless it has nothing to roll; it still raises
  * the level requirement.
  *
  * @throws as {@link itemMods} does, for a mod it cannot look up.
  */
 export function itemProperties(input: ItemPropertiesInput): ItemProperties {
-  const { implicits, explicits } = itemMods(input);
-  const totals = statTotals([...implicits, ...explicits]);
+  const { implicits, explicits, enchants } = itemMods(input);
+  const totals = statTotals([...implicits, ...explicits, ...enchants]);
 
   // A socketed augment's stats apply as the item's own: a rune's increase to its physical damage. Without the item's
   // slots, only a line that names none: which of a rune's weapon and armour lines the item takes is the slots' to say.
@@ -239,7 +239,7 @@ export function itemProperties(input: ItemPropertiesInput): ItemProperties {
 
   const quality = input.quality ?? 0;
   const item = values(input.item, totals, quality);
-  // The base as it drops, its implicits on it: what the explicits and the quality change is drawn as modified.
+  // The base as it drops, its implicits on it: what the explicits, the enchantments and the quality change is drawn as modified.
   const implicitTotals = statTotals(implicits);
   const base = values(input.item, implicitTotals, 0);
 

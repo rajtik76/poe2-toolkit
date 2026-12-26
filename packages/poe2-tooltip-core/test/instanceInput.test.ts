@@ -54,6 +54,13 @@ describe('itemInstanceInput', () => {
     });
   });
 
+  it('gives its enchantments with the passives that name them, and a mirrored or foil item as such', () => {
+    const enchants = [{ id: 'HatLife', values: [15] }];
+    const passives = { 57190: { name: 'Doomsayer' } };
+
+    expect(itemInstanceInput({ ...DATA_IN, passives }, hat({ enchants, mirrored: true, foil: true }))).toMatchObject({ enchants, passives, mirrored: true, foil: true });
+  });
+
   it("gives a quality its kind from item-extractor's, and throws for one the data lacks", () => {
     const mana = { name: 'Quality (Mana Modifiers)', itemClasses: ['Helmet'], tags: ['mana'], implicits: true, explicits: true };
     const catalysed = hat({ quality: 20, qualityType: 'Mana' });

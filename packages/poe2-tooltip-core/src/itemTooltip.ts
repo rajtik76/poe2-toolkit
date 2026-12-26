@@ -1,6 +1,7 @@
 /**
  * An item's tooltip, laid out as the game lays it out: in its rarity's frame, the name (a rare's over its base), then
- * the sections, a separator between each: the class line, the quality and the properties; what it requires; the lines
+ * the sections, a separator between each: the class line, the quality and the properties; what it requires; its
+ * enchantments; the lines
  * of its socketed augments; its implicit mods; its explicit mods; "Corrupted"; a unique's flavour text. Checked against
  * the game's tooltips of normal, magic, rare and unique items: weapons, armour, a shield, a sceptre and belts.
  * The texts are the game's (`ClientStrings`), the mod lines its stat descriptions, rendered at the values the mods rolled
@@ -9,12 +10,13 @@
 
 import { renderBlock, renderRolled, statIndexOf, statOrder } from '@poe2-toolkit/ggpk/stat-descriptions';
 import type { RenderedBlock, StatIndex } from '@poe2-toolkit/ggpk/stat-descriptions';
-import { gameTier } from '@poe2-toolkit/mod-extractor/rolls';
+import { enchantmentKind, gameTier } from '@poe2-toolkit/mod-extractor/rolls';
 import type { RollMod } from '@poe2-toolkit/mod-extractor/rolls';
 
 import { slotStats, socketedLines } from './augmentTooltip.js';
 import { TOOLTIP_COLOURS } from './colours.js';
 import type { ItemFlaskProperties } from './flaskProperties.js';
+import { instilledLine } from './instilledLines.js';
 import { itemMods, statTotals } from './itemMods.js';
 import type { ItemMod } from './itemMods.js';
 import { itemProperties } from './itemProperties.js';
@@ -45,6 +47,9 @@ export const RUNIC_FRAMES: Readonly<Record<TooltipRarity, string>> = {
   rare: 'RunicRare',
   unique: 'RunicUnique',
 };
+
+/** The `ItemFrameType` row of a foil unique; the table has no runic one. */
+export const FOIL_FRAME = 'Foil';
 
 /** "Label: value", with the colon the game leaves to the tooltip. */
 function labelled(label: string, value: string, data: TooltipData, colour: string): Line {
@@ -183,7 +188,7 @@ function requiresRow(requirements: ItemProperties['requirements'], character: It
  *
  * @throws when a mod was given values and the input has no descriptions to render them.
  */
-function modLines(mods: readonly ItemMod[], index: StatIndex | null, data: TooltipData, texts: readonly string[] = []): Line[] {
+function modLines(mods: readonly ItemMod[], index: StatIndex | null, data: TooltipData, texts: readonly string[] = [], colour: string = TOOLTIP_COLOURS.itemMods): Line[] {
   const rendered = renderedMods(mods, index);
   const totals = statTotals(rendered);
   const summed = totals.size > 0 ? written(index!, totals) : { lines: [], lineStatIds: [] };
@@ -195,7 +200,7 @@ function modLines(mods: readonly ItemMod[], index: StatIndex | null, data: Toolt
   // A stable sort: lines of one place keep the order they came in (two unknown places give NaN, read as a tie).
   const ordered = index === null ? entries : [...entries].sort((a, b) => place(a) - place(b) || 0);
 
-  return [...ordered.map(({ line }) => line), ...texts].flatMap((line) => markupLines(line, TOOLTIP_COLOURS.itemMods, data));
+  return [...ordered.map(({ line }) => line), ...texts].flatMap((line) => markupLines(line, colour, data));
 }
 
 /**
@@ -216,7 +221,7 @@ function renderedMods(mods: readonly ItemMod[], index: StatIndex | null): ItemMo
 }
 
 /** One mod's lines in the advanced view: at its values with each range beside them, or its whole range. */
-function rolledLines(entry: ItemMod, rendered: boolean, index: StatIndex | null, data: TooltipData): Line[] {
+function rolledLines(entry: ItemMod, rendered: boolean, index: StatIndex | null, data: TooltipData, colour: string): Line[] {
   const { mod, given, ranges } = entry;
   // A unique's ranges where they are not the mod's own.
   const [min, max] = [0, 1].map((end) => mod.rolls.map((roll, i) => (ranges === null ? (end === 0 ? roll.min : roll.max) : ranges[i]![end]!)));
@@ -227,7 +232,7 @@ function rolledLines(entry: ItemMod, rendered: boolean, index: StatIndex | null,
     }).lines
     : (mod.statsMarkup ?? mod.stats);
 
-  return lines.flatMap((line) => markupLines(line, TOOLTIP_COLOURS.itemMods, data));
+  return lines.flatMap((line) => markupLines(line, colour, data));
 }
 
 /** The mods of each mod data that have what a tier reads, kept per data: a mod without them is no rung of a ladder. */
@@ -261,6 +266,8 @@ interface ModGroup {
   label: TooltipString | null;
   mods: readonly ItemMod[];
   mark: (entry: ItemMod) => string | null;
+  /** The lines' colour, the mods' without one. */
+  colour?: string;
 }
 
 /** "T1": a prefix's or a suffix's tier, as the game counts it. The "T" is the game's own: no text of its data holds it. */
@@ -299,9 +306,9 @@ function advancedModLines(mods: readonly ItemMod[], groups: readonly ModGroup[],
 
 /** The groups' lines in the advanced view. */
 function groupLines(rendered: readonly ItemMod[], groups: readonly ModGroup[], index: StatIndex | null, data: TooltipData): Line[] {
-  return groups.flatMap(({ label, mods: group, mark }) => {
+  return groups.flatMap(({ label, mods: group, mark, colour = TOOLTIP_COLOURS.itemMods }) => {
     const lines = group.flatMap((entry): Line[] => {
-      const [first, ...rest] = rolledLines(entry, rendered.includes(entry), index, data);
+      const [first, ...rest] = rolledLines(entry, rendered.includes(entry), index, data, colour);
       const shown = mark(entry);
 
       // A mod with no line to show (a hidden stat) has no place for its mark.
@@ -361,6 +368,31 @@ function augmentLines(input: ItemTooltipInput, index: StatIndex | null, data: To
   return augments.flatMap(({ augment, bonded = false }) => socketedLines(augment, slots, bonded, data, false));
 }
 
+/** "E", as the game marks an enchantment in the advanced view, a corruption's and an instilled notable alike: no text of its data holds it. */
+const ENCHANT_MARK: Span = { text: 'E', colour: TOOLTIP_COLOURS.itemLabel, edge: 'right' };
+
+/**
+ * The item's enchantments: the notables it is instilled with, then a corruption's mods, written as its other mods are.
+ *
+ * @throws as {@link modLines}, and for a notable `passives` does not have.
+ */
+function enchantLines(input: ItemTooltipInput, enchants: readonly ItemMod[], texts: readonly string[], index: StatIndex | null, data: TooltipData): Line[] {
+  const colour = TOOLTIP_COLOURS.itemEnchants;
+  const instilled = enchants.filter(({ id, mod }) => enchantmentKind(id, mod) === 'instilled');
+  const mods = enchants.filter((entry) => !instilled.includes(entry));
+  const notables = instilled.flatMap((entry) => instilledLine(entry, index, input.passives, data));
+
+  if (!input.advanced) {
+    return [...notables, ...modLines(mods, index, data, texts, colour)];
+  }
+
+  return [
+    ...notables.map((line): Line => [ENCHANT_MARK, ...line]),
+    ...groupLines(renderedMods(mods, index), [{ label: null, mods, mark: () => ENCHANT_MARK.text, colour }], index, data),
+    ...texts.flatMap((line) => markupLines(line, colour, data)),
+  ];
+}
+
 /** The name lines: a rare's or a unique's name over its base, a magic item's from its affixes. */
 function titleLines(input: ItemTooltipInput, rarity: TooltipRarity, explicits: readonly ItemMod[]): string[] {
   const { name, title } = input;
@@ -387,14 +419,14 @@ export function itemTooltip(input: ItemTooltipInput, data: TooltipData): Tooltip
   const frames = data.frames ?? {};
   // A runeforged base's runic frame, where the data has it (tooltip data from before it has not).
   const runic = input.item.tags?.includes('runeforged') === true && Object.hasOwn(frames, RUNIC_FRAMES[rarity]);
-  const frameId = runic ? RUNIC_FRAMES[rarity] : RARITY_FRAMES[rarity];
+  const frameId = input.foil ? FOIL_FRAME : runic ? RUNIC_FRAMES[rarity] : RARITY_FRAMES[rarity];
   const frame = Object.hasOwn(frames, frameId) ? frames[frameId] : undefined;
 
   if (!frame) {
     throw new Error(`no item frame "${frameId}"`);
   }
 
-  const { implicits, explicits, implicitTexts, explicitTexts } = itemMods(input);
+  const { implicits, explicits, enchants, implicitTexts, explicitTexts, enchantTexts } = itemMods(input);
   const properties = itemProperties(input);
   const [title, subtitle] = titleLines(input, rarity, explicits);
   const flavour = input.flavourText === undefined ? input.item.flavourText : input.flavourText;
@@ -403,15 +435,17 @@ export function itemTooltip(input: ItemTooltipInput, data: TooltipData): Tooltip
   const sections: Line[][] = [
     propertyRows(input, properties, data),
     requiresRow(properties.requirements, input.character, data),
+    enchantLines(input, enchants, enchantTexts, index, data),
     augmentLines(input, index, data).flatMap((line) => markupLines(line, TOOLTIP_COLOURS.itemAugments, data)),
     // A section of its own, after the socketed augments, as the game shows a sceptre's and a wand's.
-    skillLines(input, [...implicits, ...explicits], data),
+    skillLines(input, [...implicits, ...explicits, ...enchants], data),
     // "I", as the game marks an implicit: no text of its data holds it.
     input.advanced
       ? advancedModLines(implicits, [{ label: 'implicit', mods: implicits, mark: () => 'I' }], index, data, implicitTexts)
       : modLines(implicits, index, data, implicitTexts),
     input.advanced ? advancedModLines(explicits, explicitGroups(input, explicits), index, data, explicitTexts) : modLines(explicits, index, data, explicitTexts),
     input.corrupted ? [markupInline(clientString('corrupted', data), TOOLTIP_COLOURS.itemCorrupted, data)] : [],
+    input.mirrored ? [markupInline(clientString('mirrored', data), TOOLTIP_COLOURS.itemMirrored, data)] : [],
     input.sanctified ? [markupInline(clientString('sanctified', data), TOOLTIP_COLOURS.itemSanctified, data)] : [],
     (flavour ?? []).flatMap((line) => markupLines(line, TOOLTIP_COLOURS.itemFlavour, data, { italic: true })),
     // A flask's or a charm's line on how it is used.

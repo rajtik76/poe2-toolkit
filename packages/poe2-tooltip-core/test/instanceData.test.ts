@@ -84,6 +84,16 @@ describe('instanceData', () => {
     expect(Object.keys(instanceData(data, [{ base: 'Iron Hat', baseVariant: 'IronHat2', rarity: 'normal', sockets: [] }]).mods)).toEqual(['Life1']);
   });
 
+  it('picks the mods of their enchantments and the notables they are instilled with', () => {
+    const granted = mod([['mod_granted_passive_hash', 0, 0]]);
+    const data = { ...DATA_IN, mods: { ...DATA_IN.mods, GrantedPassive: granted }, passives: { 4959: { name: 'Heavy Frost' }, 57190: { name: 'Doomsayer' } } };
+    const picked = instanceData(data, [{ base: 'Iron Hat', rarity: 'rare', sockets: [], enchants: [{ id: 'GrantedPassive', values: [57190] }, { id: 'Life1', values: [57190] }, { id: 'Gone', values: [4959] }] }, ITEMS[0]!]);
+
+    expect(Object.keys(picked.mods)).toEqual(expect.arrayContaining(['GrantedPassive', 'Life1']));
+    expect(picked.passives).toEqual({ 57190: { name: 'Doomsayer' } });
+    expect(instanceData(DATA_IN, ITEMS)).not.toHaveProperty('passives');
+  });
+
   it('picks the kinds of quality the items name, where the data has them', () => {
     const kind = (name: string) => ({ name, itemClasses: ['Helmet'], tags: ['mana'], implicits: true, explicits: true });
     const data = { ...DATA_IN, qualityTypes: { Mana: kind('Mana'), Life: kind('Life') } };

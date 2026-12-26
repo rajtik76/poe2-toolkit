@@ -66,10 +66,14 @@ export const TOOLTIP_COLOURS = {
   itemAugmented: 'augmented',
   /** An item's implicit and explicit mod lines. */
   itemMods: 'magic',
+  /** An item's enchantments: a corruption's mods, an instilled notable. Measured on the game's, as its augments' lines. */
+  itemEnchants: 'enchanted',
   /** The lines of the augments socketed in an item. */
   itemAugments: 'enchanted',
   /** An item's "Corrupted". */
   itemCorrupted: 'corrupted',
+  /** An item's "Mirrored", as Path of Building draws it; not measured on the game's. */
+  itemMirrored: 'magic',
   /**
    * An item's "Sanctified": no markup colour of the game is named for it; the one the game draws it in, measured on its
    * tooltip (RGB 162, 145, 98 on a screenshot), is `fractured`'s (#a29162).
