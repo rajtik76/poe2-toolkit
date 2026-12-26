@@ -1,6 +1,6 @@
 {
   "name": "@poe2-toolkit/tree-scene",
-  "version": "5.2.0",
+  "version": "5.3.0",
   "description": "The geometry of the Path of Exile 2 passive tree: tree-core's data and a build's allocation in, a game-accurate, fully positioned scene out, and its projection to the screen. Framework-agnostic, no DOM.",
   "keywords": [
     "path-of-exile",
@@ -39,7 +39,7 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@poe2-toolkit/tree-core": "^5.2.0"
+    "@poe2-toolkit/tree-core": "^5.3.0"
   },
   "devDependencies": {
     "typescript": "^5.7.0",

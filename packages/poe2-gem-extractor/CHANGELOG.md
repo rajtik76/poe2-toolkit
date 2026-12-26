@@ -4,6 +4,12 @@ All notable changes to `@poe2-toolkit/gem-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [5.3.0] - 2026-12-26
+
+### Changed
+
+- No changes in this package: released with the rest of the toolkit at one version.
+
 ## [5.2.0] - 2026-12-25
 
 ### Changed

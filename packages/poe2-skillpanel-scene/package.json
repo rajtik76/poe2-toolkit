@@ -1,6 +1,6 @@
 {
   "name": "@poe2-toolkit/skillpanel-scene",
-  "version": "5.2.0",
+  "version": "5.3.0",
   "description": "The Path of Exile 2 skills window as a scene any view draws: a character's skills in their rows, expanded or collapsed, each with its support sockets and what is drawn in them, and the support gem capacity. Framework-agnostic, no DOM.",
   "keywords": [
     "path-of-exile",
@@ -39,12 +39,12 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@poe2-toolkit/gem-core": "^5.2.0"
+    "@poe2-toolkit/gem-core": "^5.3.0"
   },
   "devDependencies": {
-    "@poe2-toolkit/gem-extractor": "^5.2.0",
-    "@poe2-toolkit/ggpk": "^5.2.0",
-    "@poe2-toolkit/skillpanel-extractor": "^5.2.0",
+    "@poe2-toolkit/gem-extractor": "^5.3.0",
+    "@poe2-toolkit/ggpk": "^5.3.0",
+    "@poe2-toolkit/skillpanel-extractor": "^5.3.0",
     "@types/node": "^22.0.0",
     "typescript": "^5.7.0",
     "vitest": "^5.1.2"

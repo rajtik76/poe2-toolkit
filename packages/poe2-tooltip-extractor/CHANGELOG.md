@@ -4,6 +4,13 @@ All notable changes to `@poe2-toolkit/tooltip-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [5.3.0] - 2026-12-26
+
+### Changed
+
+- The tooltip data has one more text, "Mirrored", which tooltip-core 5.3.0 asks for:
+  extract it again.
+
 ## [5.2.0] - 2026-12-25
 
 ### Changed

@@ -1,6 +1,6 @@
 {
   "name": "@poe2-toolkit/tree-core",
-  "version": "5.2.0",
+  "version": "5.3.0",
   "description": "Headless, framework-agnostic model of the Path of Exile 2 passive tree: the tree's data, a build's allocation, and the game's rules for allocating, points, weapon sets and what each node shows. The geometry is in tree-scene.",
   "keywords": [
     "path-of-exile",
