@@ -201,7 +201,7 @@ export function ItemCrafter({ source, item, pick, instance, runes, passives, onC
               <div className="item-sockets" role="group" aria-labelledby={id}>
                 {instance.sockets.map((held, at) => {
                   // What goes in by item-core's rules: what the socket holds now is among them. The pick names it, and
-                  // item-core puts it in (withAugments): Cadigan's Epiphany then destroys the sockets.
+                  // item-core puts it in (assembleItem): Cadigan's Epiphany then destroys the sockets.
                   const options = socketOptions(source, runes, instance, at);
 
                   return (

@@ -49,6 +49,9 @@ const EXAMPLE_TABULA = {
 /** A skill of the skills sheet's example. */
 const EXAMPLE_SKILLS = [{ skill: { gem: 'SkillGemBonestorm', level: 5, supports: ['SupportGemBurgeon', null] }, weaponSet: 1 as const }, { skill: null }];
 
+/** The marks of an item a corruption put a mod on. */
+const CORRUPTED = { corrupted: true, enchants: [{ id: 'CorruptionIncreasedLife1', values: [40] }] };
+
 const SAMPLES: Record<string, string> = {
   'tree-node.tsx': codeSample(53294, PATCH, { classId: 1, allocated: [53294] }, true),
   'tree-jewel.tsx': codeSample(42961, PATCH, withSampleJewel({ classId: 1, allocated: [] }, 42961, 'Time-Lost Ruby (Small)')),
@@ -59,6 +62,13 @@ const SAMPLES: Record<string, string> = {
     enchants: [{ id: 'GrantedPassive', values: [57190] }, { id: 'CorruptionIncreasedSpirit1', values: [28] }],
     passives: { 57190: { name: 'Doomsayer' } },
   }),
+  'item-corrupted.tsx': itemCode({ ...NO_ITEM, item: 'Vaal Cuirass', rarity: 'rare', sockets: ["Medved's Tending", null, 'Iron Rune'] }, PATCH, CORRUPTED),
+  'item-corrupted-unique.tsx': uniqueCode(
+    { ...NO_ITEM, item: "Atziri's Splendour", sockets: ['Soul Core of Tacati', null, null, null, null, null] },
+    SAMPLE_UNIQUES.find(({ unique }) => unique === "Atziri's Splendour")!,
+    PATCH,
+    CORRUPTED,
+  ),
   'item-foil.tsx': uniqueCode({ ...NO_ITEM, item: 'Tabula Rasa' }, SAMPLE_UNIQUES[0]!, PATCH, { foil: true }),
   'tree-quest-rewards.tsx': questRewardsCode(PATCH),
   'class-hub.tsx': classCode({ kind: 'hub' }, 1, PATCH),

@@ -726,11 +726,39 @@ describe('Items sheet', () => {
     it('keeps the augments in an item then corrupted, one that goes in no corrupted item too', async () => {
       const data = await loadItemSource('/d', fetchers(files()));
       const runes = runesJson();
-      const shield = pickOf({ item: 'Crest Shield', rarity: 'rare', sockets: ['Desert Rune', null] });
+      const shield = pickOf({ item: 'Crest Shield', rarity: 'rare', sockets: ['Desert Rune'] });
       const strict = { ...runes, 'Desert Rune': { ...runes['Desert Rune']!, canSocketInCorruptedSanctified: false } };
 
       expect(withCorruption(data, shield, 'CorruptionWand1', strict)).toEqual({ ...shield, enchant: 'CorruptionWand1' });
-      expect(itemAssembly(data, { ...shield, sockets: ['Desert Rune'], enchant: 'CorruptionWand1' }, strict)?.problems.filter(({ part }) => part === 'socket')).toEqual([]);
+      expect(itemAssembly(data, { ...shield, enchant: 'CorruptionWand1' }, strict)?.problems.filter(({ part }) => part === 'socket')).toEqual([]);
+    });
+
+    it('offers the augment a corrupted item holds, and takes a socket it has only corrupted when it no longer is', async () => {
+      const all = files();
+      const runes = { ...runesJson(), 'Desert Rune': { ...runesJson()['Desert Rune']!, canSocketInCorruptedSanctified: false } };
+      const items = all['/d/items/items.json'] as ItemSource['items'];
+      const shield = { ...items['Crest Shield']!, maxSockets: 1, socketCap: 3, width: 2, height: 3 };
+      const data = await loadItemSource('/d', fetchers({ ...all, '/d/items/items.json': { ...items, 'Crest Shield': shield } }));
+      const pick = pickOf({ item: 'Crest Shield', rarity: 'rare', enchant: 'CorruptionWand1', sockets: ['Desert Rune', null] });
+      const held = { base: 'Crest Shield', rarity: 'rare' as const, corrupted: true, sockets: ['Desert Rune', null] };
+
+      expect([socketOptions(data, runes, held, 0), socketOptions(data, runes, held, 1)]).toEqual([['Desert Rune'], []]);
+      expect(withCorruption(data, pick, 'CorruptionMana1', runes).sockets).toEqual(['Desert Rune', null]);
+      expect(withCorruption(data, pick, null, runes).sockets).toEqual(['Desert Rune']);
+      // A name it makes no item of: nothing to count its sockets by.
+      expect(withCorruption(data, pickOf({ item: "Meginord's Girdle", sockets: ['Desert Rune'] }), null, runes).sockets).toEqual(['Desert Rune']);
+    });
+
+    it('writes the corruption into the code of an item with augments', () => {
+      const marks = { corrupted: true, enchants: [{ id: 'CorruptionMana1', values: [11] }] };
+      const enchants = 'enchants: [{"id":"CorruptionMana1","values":[11]}]';
+      const base = { ...pickOf({ rarity: 'rare', sockets: ['Iron Rune', null] }), item: 'Withered Wand' };
+      const unique = { ...pickOf({ sockets: ['Soul Core of Tacati'] }), item: "Atziri's Splendour" };
+      const splendour = SAMPLE_UNIQUES.find((each) => each.unique === unique.item)!;
+
+      expect(itemCode(base, '1.0.0.3.3', marks)).toContain(`corrupted: true, ${enchants}, sockets: ["Iron Rune",null] }`);
+      expect(uniqueCode(unique, splendour, '1.0.0.3.3', marks)).toContain(`made = withSockets({ ...made, corrupted: true, ${enchants} }, 1);\nmade = withAugments(data, made, ["Soul Core of Tacati"]);`);
+      expect(uniqueCode(unique, splendour, '1.0.0.3.3', { corrupted: true })).toContain('enchants: [] }, 1);');
     });
 
     it('draws a unique the explorer defines in its foil frame', async () => {

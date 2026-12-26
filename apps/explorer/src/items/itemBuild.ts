@@ -1,5 +1,5 @@
 import { pickStatDescriptions, statIndexOf } from '@poe2-toolkit/ggpk/stat-descriptions';
-import { affixLimits, assembleItem, canBeInstilled, checkUniqueDefinitions, itemBase, ItemPartsError, itemTags, jewelProblem, socketProblem, uniqueVariant } from '@poe2-toolkit/item-core';
+import { affixLimits, assembleItem, canBeInstilled, checkUniqueDefinitions, itemBase, ItemPartsError, itemTags, jewelProblem, socketLimit, socketProblem, uniqueVariant } from '@poe2-toolkit/item-core';
 import type { ItemInstance, ItemMod, ItemParts, ItemProblem, UniqueDefinition } from '@poe2-toolkit/item-core';
 import type { Item, ItemBaseVariant } from '@poe2-toolkit/item-extractor';
 import type { Mod } from '@poe2-toolkit/mod-extractor';
@@ -214,9 +214,12 @@ export function itemInstanceOf(source: ItemSource, pick: ItemsPick, runes: RuneD
   return itemAssembly(source, pick, runes)?.item ?? null;
 }
 
-/** The augments that go in the item's socket at `index` by item-core's `socketProblem` (the game's rules), in runes.json's order. */
+/**
+ * The augments that go in the item's socket at `index` by item-core's `socketProblem` (the game's rules), in runes.json's
+ * order, and the one it holds: in an item corrupted since, one that would not go in now.
+ */
 export function socketOptions(source: ItemSource, runes: RuneData, item: ItemInstance, index: number): string[] {
-  return Object.keys(runes).filter((name) => socketProblem({ items: source.items, augments: runes, mods: source.mods }, item, index, name) === null);
+  return Object.keys(runes).filter((name) => name === item.sockets[index] || socketProblem({ items: source.items, augments: runes, mods: source.mods }, item, index, name) === null);
 }
 
 /** The jewels that go in the item's jewel socket at `index` by item-core's `jewelProblem` (the game's rules), by base, in items.json's order. */
@@ -383,9 +386,25 @@ export function topMod(id: string, mod: Mod): PickedMod {
   return { id, values: mod.rolls.map(({ max }) => max) };
 }
 
-/** The pick with another corruption's mod or none: its augments stay, as they went in before, and the mods that no longer go on go. */
+/** The most sockets the pick may have with that corruption's mod or none (item-core's `socketLimit`); any number for what makes no item. */
+function mostSockets(source: ItemSource, pick: ItemsPick, enchant: string | null): number {
+  const bare = itemInstanceOf(source, { ...pick, enchant: null, notable: null, quality: 0, mods: [], sockets: [], jewels: [] });
+
+  if (bare === null) {
+    return Infinity;
+  }
+
+  const marked: ItemInstance = { ...bare, corrupted: enchant !== null, enchants: enchantsOf(source.mods, { enchant, notable: null }) };
+
+  return socketLimit({ items: source.items, mods: source.mods, uniques: fittingUniques(source) }, marked);
+}
+
+/**
+ * The pick with another corruption's mod or none: its augments stay, as they went in before, but for those of a socket it
+ * no longer has (a link's third on an item corrupted no more, item-core's `socketLimit`), and the mods that no longer go on go.
+ */
 export function withCorruption(source: ItemSource, pick: ItemsPick, enchant: string | null, runes: RuneData | null): ItemsPick {
-  const next = { ...pick, enchant };
+  const next = { ...pick, enchant, sockets: pick.sockets.slice(0, mostSockets(source, pick, enchant)) };
 
   return { ...next, mods: fittingMods(source, next, runes) };
 }

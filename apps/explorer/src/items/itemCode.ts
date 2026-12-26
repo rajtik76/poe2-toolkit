@@ -33,7 +33,7 @@ function marksCode({ corrupted, mirrored, foil, enchants, passives }: ItemMarks)
 const itemsExtracted = ({ qualityType }: ItemsPick): string => `{ data: items${qualityType === null ? '' : ', qualityTypes'} }`;
 
 /** The pieces of the sample for the augments in the item's sockets, all empty when it has none. */
-function socketsCode(pick: ItemsPick & { item: string }, name: string) {
+function socketsCode(pick: ItemsPick & { item: string }, name: string, { corrupted, enchants }: ItemMarks) {
   const held = pick.sockets.flatMap((rune, at) => (rune === null ? [] : [[at, rune] as const]));
 
   if (held.length === 0) {
@@ -47,6 +47,9 @@ function socketsCode(pick: ItemsPick & { item: string }, name: string) {
     `rarity: '${pick.rarity}'`,
     `itemLevel: ${pick.itemLevel}`,
     ...(pick.rarity === 'normal' ? [] : [`explicits: [${explicitsOf(pick)}]`]),
+    // The socket a corruption adds and the mods it lets on are there only on the corrupted item.
+    ...(corrupted ? ['corrupted: true'] : []),
+    ...(enchants === undefined ? [] : [`enchants: ${JSON.stringify(enchants)}`]),
     `sockets: ${JSON.stringify(pick.sockets)}`,
     ...(jewels.length > 0 ? [`jewels: [${jewels.join(', ')}]`] : []),
   ];
@@ -84,7 +87,7 @@ export function itemCode(pick: ItemsPick & { item: string }, patch: string, mark
   const name = JSON.stringify(pick.item);
   const made = pick.rarity === 'normal' ? '' : `, rarity: '${pick.rarity}', explicits: [${explicitsOf(pick)}]`;
   const options = `${pick.advanced ? ', advanced: true' : ''}${qualityCode(pick)}${marksCode(marks)}`;
-  const sockets = socketsCode(pick, name);
+  const sockets = socketsCode(pick, name, marks);
   // The row of the base's name picked, read as the base (item-core's itemBase), else the base itself.
   const row =
     pick.baseVariant === null
@@ -135,7 +138,15 @@ const tooltip = buildTooltip(
 export function uniqueCode(pick: ItemsPick & { item: string }, definition: UniqueDefinition, patch: string, marks: ItemMarks = {}): string {
   const name = JSON.stringify(pick.item);
   const picks = Object.keys(pick.picks).length === 0 ? '' : `, ${JSON.stringify(pick.picks)}`;
-  const puts = pick.sockets.flatMap((rune, at) => (rune === null ? [] : [`made = socket(data, made, ${at}, ${JSON.stringify(rune)});`]));
+  const held = pick.sockets.flatMap((rune, at) => (rune === null ? [] : [`made = socket(data, made, ${at}, ${JSON.stringify(rune)});`]));
+  // A corrupted item holds augments that went in before, which socket lets in no more: withAugments keeps them.
+  const corrupted = marks.corrupted === true && held.length > 0;
+  const puts = corrupted
+    ? [
+        `made = withSockets({ ...made, corrupted: true, enchants: ${JSON.stringify(marks.enchants ?? [])} }, ${pick.sockets.length});`,
+        `made = withAugments(data, made, ${JSON.stringify(pick.sockets)}); // the augments that went in before it was corrupted too`,
+      ]
+    : held;
   const jewels = pick.jewels.flatMap((jewel, at) =>
     jewel === null ? [] : [`made = socketJewel(data, made, ${at}, { base: ${JSON.stringify(jewel)}, rarity: 'rare', sockets: [] });`],
   );
@@ -152,7 +163,7 @@ export function uniqueCode(pick: ItemsPick & { item: string }, definition: Uniqu
     : { imports: '', columns: '', extract: '', data: '' };
 
   return `import { createCdnSource, exportTables } from '@poe2-toolkit/ggpk';${gems.imports}
-import { checkUniqueDefinitions, newUnique, socket, socketJewel, withQuality } from '@poe2-toolkit/item-core';
+import { checkUniqueDefinitions, newUnique, ${corrupted ? '' : 'socket, '}socketJewel, ${corrupted ? 'withAugments, ' : ''}withQuality${corrupted ? ', withSockets' : ''} } from '@poe2-toolkit/item-core';
 import type { UniqueDefinition } from '@poe2-toolkit/item-core';
 import { extractItems, GGPK_COLUMNS as ITEM_COLUMNS } from '@poe2-toolkit/item-extractor';
 import { extractMods, GGPK_COLUMNS as MOD_COLUMNS } from '@poe2-toolkit/mod-extractor';
