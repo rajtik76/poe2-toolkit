@@ -30,6 +30,7 @@ import {
   shownBase,
   socketOptions,
   topMod,
+  withCorruption,
 } from '../src/items/itemBuild';
 import { itemCode, uniqueCode } from '../src/items/itemCode';
 import { findItems, gearCategories, itemEntries } from '../src/items/itemQuery';
@@ -704,6 +705,19 @@ describe('Items sheet', () => {
       expect(itemInput(data, pick)?.enchants).toEqual([]);
       expect(itemInput(data, pick, null, null, { 200: { name: 'Swift Hunter' } })).toMatchObject({ enchants: [{ id: 'GrantedPassive', values: [200] }], passives: { 200: { name: 'Swift Hunter' } } });
       expect(itemAssembly(data, pickOf({ item: 'Gold Amulet', enchant: 'Gone' }))?.problems).toEqual([{ part: 'enchant', index: 0, id: 'Gone', problem: 'unknown' }]);
+    });
+
+    it('takes the augments out that a corrupted item does not take, and leaves the others', async () => {
+      const data = await loadItemSource('/d', fetchers(files()));
+      const runes = runesJson();
+      const shield = pickOf({ item: 'Crest Shield', rarity: 'rare', sockets: ['Desert Rune'] });
+      const strict = { ...runes, 'Desert Rune': { ...runes['Desert Rune']!, canSocketInCorruptedSanctified: false } };
+
+      expect(withCorruption(data, { ...shield, sockets: ['Desert Rune', null] }, 'CorruptionWand1', strict)).toEqual({ ...shield, enchant: 'CorruptionWand1', sockets: [null, null] });
+      // One it takes stays.
+      expect(withCorruption(data, shield, 'CorruptionWand1', runes)).toEqual({ ...shield, enchant: 'CorruptionWand1' });
+      // A name the data lacks is no item to check.
+      expect(withCorruption(data, pickOf({ item: "Meginord's Girdle" }), null, runes)).toMatchObject({ enchant: null, sockets: [] });
     });
 
     it('draws a unique the explorer defines in its foil frame', async () => {

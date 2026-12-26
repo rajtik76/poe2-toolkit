@@ -222,8 +222,8 @@ the augments, the skills `data/skillpanel/` with the gems; the search sheet all 
      a ring's and an amulet's too; no chip on a belt); on a ring, an amulet or a
      jewel with quality, the Catalyst it is from (item-extractor's
      `quality-types.json`), which raises the mods of its kind; a mod a corruption
-     puts on the base (`enchantmentKind` and `canRoll`), an amulet's instilled
-     notable (named from the tree, loaded for an amulet), a mirrored copy, a foil
+     puts on the base (`enchantmentKind` and `canRoll`), an instilled
+     notable where `canBeInstilled` lets it (named from the tree, loaded for such an item), a mirrored copy, a foil
      unique. Its sockets, as many as the base
      rolls (`item-core`'s `newItem`), each take an augment from the ones
      `socketProblem` lets in (the augment's slots against the base's class and

@@ -1,5 +1,5 @@
 import { pickStatDescriptions, statIndexOf } from '@poe2-toolkit/ggpk/stat-descriptions';
-import { affixLimits, assembleItem, checkUniqueDefinitions, itemBase, ItemPartsError, itemTags, jewelProblem, socketProblem, uniqueVariant } from '@poe2-toolkit/item-core';
+import { affixLimits, assembleItem, canBeInstilled, checkUniqueDefinitions, itemBase, ItemPartsError, itemTags, jewelProblem, socketProblem, uniqueVariant } from '@poe2-toolkit/item-core';
 import type { ItemInstance, ItemMod, ItemParts, ItemProblem, UniqueDefinition } from '@poe2-toolkit/item-core';
 import type { Item, ItemBaseVariant } from '@poe2-toolkit/item-extractor';
 import type { Mod } from '@poe2-toolkit/mod-extractor';
@@ -37,11 +37,16 @@ export function qualityOf(item: Item): number {
   return item.maxQuality ?? 0;
 }
 
-/** The item class an instilled notable goes on: "Can Enchant your Amulet with this notable" (the game's Instilling window). */
-export const INSTILLED_CLASS = 'Amulet';
-
 /** The mod of an amulet's first instilled notable: its value is the notable. */
 const INSTILLED_MOD = 'GrantedPassive';
+
+/** Whether the sheet asks for a notable: the item can be instilled (item-core's `canBeInstilled`), or the pick names one to take off. */
+export function takesNotable(source: ItemSource, pick: ItemsPick, instance: ItemInstance | null, runes: RuneData | null): boolean {
+  return (
+    pick.notable !== null ||
+    (instance !== null && canBeInstilled({ items: source.items, augments: runes ?? {}, mods: source.mods, uniques: fittingUniques(source) }, instance))
+  );
+}
 
 /** What names an instilled notable and what makes it one: tree-core's nodes. */
 export type Passives = Readonly<Record<number, Pick<TreeNode, 'name' | 'recipe'>>>;
@@ -377,6 +382,16 @@ export function topMod(id: string, mod: Mod): PickedMod {
   return { id, values: mod.rolls.map(({ max }) => max) };
 }
 
+/** The pick with another corruption's mod or none: the augments a corrupted item does not take come out, and the mods that no longer go on go. */
+export function withCorruption(source: ItemSource, pick: ItemsPick, enchant: string | null, runes: RuneData | null): ItemsPick {
+  const next = { ...pick, enchant };
+  const refused = new Set((itemAssembly(source, next, runes)?.problems ?? []).flatMap(({ part, index }) => (part === 'socket' ? [index] : [])));
+  // An augment out takes the jewel socket it made with it (Cadigan's Epiphany).
+  const kept = refused.size === 0 ? next : { ...next, sockets: pick.sockets.map((name, at) => (refused.has(at) ? null : name)), jewels: [] };
+
+  return { ...kept, mods: fittingMods(source, kept, runes) };
+}
+
 /**
  * The picked mods that still go on the item at its rarity and item level, as item-core's `assembleItem` keeps them by
  * the game's rules, each in turn and in order: a rare made magic keeps its first prefix and its first suffix, a lower
@@ -388,7 +403,7 @@ export function fittingMods(source: ItemSource, pick: ItemsPick, runes: RuneData
   const sockets = runes === null ? {} : { sockets: pick.sockets };
   const fits = (explicits: readonly PickedMod[]): boolean => {
     try {
-      assembleItem(data, { base: pick.item!, ...(pick.baseVariant !== null && { baseVariant: pick.baseVariant }), rarity: pick.rarity, itemLevel: pick.itemLevel, explicits, ...sockets });
+      assembleItem(data, { base: pick.item!, ...(pick.baseVariant !== null && { baseVariant: pick.baseVariant }), rarity: pick.rarity, itemLevel: pick.itemLevel, corrupted: pick.enchant !== null, explicits, ...sockets });
 
       return true;
     } catch (error) {

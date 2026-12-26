@@ -16,7 +16,7 @@ import { SheetScreen } from '../shell/SheetScreen';
 import { IconButton } from '../ui/IconButton';
 import { toggled } from '../ui/toggled';
 import { useDebounced } from '../ui/useDebounced';
-import { artOf, builtBase, craftable, definitionOf, INSTILLED_CLASS, itemAssembly, itemInput, knownMods, pickLimits, qualityOf, raritiesOf, shownBase } from './itemBuild';
+import { artOf, builtBase, craftable, definitionOf, itemAssembly, itemInput, knownMods, pickLimits, qualityOf, raritiesOf, shownBase, takesNotable } from './itemBuild';
 import { ItemCrafter } from './ItemCrafter';
 import { ItemGrid } from './ItemGrid';
 import { ItemPanel } from './ItemPanel';
@@ -43,9 +43,9 @@ export interface ItemsScreenProps {
   runes: RunesState;
   /** Asks for the augments: an item with sockets is shown. */
   onWantRunes: () => void;
-  /** The tree's nodes, which name an amulet's instilled notable; loaded once an amulet is shown. */
+  /** The tree's nodes, which name an instilled notable; loaded once an item that can have one is shown. */
   passives: PassivesState;
-  /** Asks for the tree's nodes: an amulet is shown. */
+  /** Asks for the tree's nodes: an item that can be instilled is shown. */
   onWantPassives: () => void;
   /** Where a roll's chance comes from; Math.random unless a test fixes it. */
   random?: () => number;
@@ -106,14 +106,14 @@ export function ItemsScreen({ source, tooltips, base, initialPick, onPick, gems,
       onWantRunes();
     }
   }, [hasSockets, onWantRunes]);
-  // An amulet's instilled notable is named from the tree: loaded only for an amulet.
-  const amulet = item !== null && builtBase(source, item, pick, instance).itemClass === INSTILLED_CLASS;
+  // An instilled notable is named from the tree: loaded only for an item that can have one.
+  const instillable = takesNotable(source, pick, instance, augments);
 
   useEffect(() => {
-    if (amulet) {
+    if (instillable) {
       onWantPassives();
     }
-  }, [amulet, onWantPassives]);
+  }, [instillable, onWantPassives]);
   // The skill an item grants opens its gem's tooltip, from gem-extractor's data: loaded only for such an item.
   useEffect(() => {
     if (grantsSkill) {

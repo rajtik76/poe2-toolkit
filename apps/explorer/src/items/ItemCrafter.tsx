@@ -8,7 +8,7 @@ import { NumberInput } from '../ui/NumberInput';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { Select } from '../ui/Select';
 import { ChipButton, ToggleChip } from '../ui/ToggleChip';
-import { baseRows, corruptionOptions, craftable, definitionOf, fittingMods, jewelOptions, INSTILLED_CLASS, knownMods, modOptions, notableOptions, qualityKinds, qualityOf, raritiesOf, rowLabel, shownBase, socketOptions, topMod } from './itemBuild';
+import { baseRows, corruptionOptions, craftable, definitionOf, fittingMods, jewelOptions, knownMods, modOptions, notableOptions, qualityKinds, qualityOf, raritiesOf, rowLabel, shownBase, socketOptions, takesNotable, topMod, withCorruption } from './itemBuild';
 import type { Passives } from './itemBuild';
 import type { ItemRarity, ItemsPick } from './urlState';
 
@@ -174,13 +174,13 @@ export function ItemCrafter({ source, item, pick, instance, runes, passives, onC
             <Select
               value={pick.enchant ?? NONE}
               options={[{ value: NONE, label: 'none' }, ...corruptions]}
-              onChange={(value) => onChange({ ...pick, enchant: value === NONE ? null : value })}
+              onChange={(value) => onChange(withCorruption(source, pick, value === NONE ? null : value, runes))}
               labelledBy={id}
             />
           )}
         </Field>
       )}
-      {enchantable && base.itemClass === INSTILLED_CLASS && passives !== null && (
+      {passives !== null && takesNotable(source, pick, instance, runes) && (
         <Field label="Instilled notable">
           {(id) => (
             <Select
