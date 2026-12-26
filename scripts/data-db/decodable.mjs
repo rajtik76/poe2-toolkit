@@ -2,7 +2,7 @@
 // does not decode until it does, and `exportTables` stops at the first one. Research needs the thousand others now.
 
 // The decoder itself, which the package does not export: a table is readable when it reads it.
-import { tableColumns } from '../../packages/poe2-ggpk/dist/datSchema.js';
+import { patchSchema, tableColumns } from '../../packages/poe2-ggpk/dist/datSchema.js';
 import { readDatRows } from '../../packages/poe2-ggpk/dist/datTable.js';
 
 /**
@@ -31,4 +31,13 @@ export async function decodableTables(tables, schema, readFile) {
   }
 
   return { readable, skipped };
+}
+
+/** The schema `exportTables` decodes a patch's tables with, kept in the patch's cache folder: a kept one too old for it is replaced. */
+export async function exportSchema(patchCache) {
+  const { schema, keep } = await patchSchema(patchCache);
+
+  await keep();
+
+  return schema;
 }

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -8,7 +8,7 @@ import { buildDataDb, dataDbPaths } from './build.mjs';
 import { unpackPaths } from './bundlePaths.mjs';
 import { dbOf } from './cli.mjs';
 import { buildDatabase, DB_FORMAT, isCurrent, poe2Tables, query, readMeta, referencesTo, tablesInPatch } from './database.mjs';
-import { decodableTables } from './decodable.mjs';
+import { decodableTables, exportSchema } from './decodable.mjs';
 
 /** A schema as dat-schema gives it: two PoE2 tables, one of PoE1, an enumeration of each game. */
 const SCHEMA = {
@@ -98,6 +98,20 @@ test('decodableTables leaves out a table its schema does not read or the patch d
   assert.equal(skipped[1].reason, 'the patch does not serve its file');
   // A download that fails is no fault of the table: the build stops.
   await assert.rejects(decodableTables(['Tags'], SCHEMA, () => Promise.reject(new Error('timed out'))), /timed out/);
+});
+
+test('exportSchema gives the schema kept, or the latest in place of one the export takes no more, and keeps it', async (t) => {
+  const { dir } = fixture(t);
+  const path = join(dir, 'schema.json');
+  const current = { version: 7, ...SCHEMA };
+  const latest = { ...current, createdAt: SCHEMA.createdAt + 1 };
+
+  t.mock.method(globalThis, 'fetch', () => Promise.resolve(new Response(JSON.stringify(latest))));
+  writeFileSync(path, JSON.stringify(current));
+  assert.equal((await exportSchema(dir)).createdAt, SCHEMA.createdAt);
+  writeFileSync(path, JSON.stringify({ ...current, createdAt: SCHEMA.createdAt - 1 }));
+  assert.equal((await exportSchema(dir)).createdAt, latest.createdAt);
+  assert.equal(JSON.parse(readFileSync(path, 'utf8')).createdAt, latest.createdAt);
 });
 
 test('buildDatabase writes the rows, the columns and their keys, the enumerations, the text, the paths and the meta', (t) => {
