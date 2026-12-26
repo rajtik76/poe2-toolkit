@@ -160,6 +160,20 @@ describe('TreeScreen', () => {
     expect(view.props?.resources).toBeDefined();
   });
 
+  it('lists the passives quests grant while nothing is picked, when the data has them', async () => {
+    const tree = { ...rawTree(), questRewards: [{ skill: 52660, name: 'Venom Draught', stats: [] }] };
+    const host = await open('', { ...files(), '/d/tree/data.json': tree });
+    const section = () => host.querySelector('[aria-label="Quest rewards"]');
+
+    expect(section()?.querySelector('.caption')?.textContent).toContain("data.json's 1 passives");
+    expect(section()?.textContent).toContain('Venom Draught');
+    expect(section()?.textContent).toContain('rewards.has(id)');
+    click(byText(host, '.node-row', 'Life'));
+    expect(section()).toBeNull();
+    unmountAll();
+    expect((await open()).querySelector('[aria-label="Quest rewards"]')).toBeNull();
+  });
+
   it('opens and focuses the node in the URL', async () => {
     const host = await open('?node=300');
 

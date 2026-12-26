@@ -35,6 +35,15 @@ export function repoUrl(path: string): string {
   return `${TOOLKIT_REPO}/blob/main/${path}`;
 }
 
+/** The passives quests grant, which no node of the tree stands for. */
+export const QUEST_REWARDS_HOW_IT_WORKS: HowItWorks = {
+  text: 'Passives a quest grants. The tree has no place for them, so they are no nodes, but Path of Building lists the ones a character has among its nodes. A choice names its reward in choiceOf; the reward has no lines of its own.',
+  pkg: 'poe2-tree-extractor',
+  readme: 'quest-rewards',
+  source: 'buildTree.ts',
+  also: [{ label: 'DATA.md', path: 'packages/poe2-tree-extractor/DATA.md#quest-rewards' }],
+};
+
 const NODE_KINDS: Record<NodeKind, HowItWorks> = {
   normal: {
     text: 'A plain passive. Its position is baked into the data; buildScene reads it and sizes the node from its kind.',

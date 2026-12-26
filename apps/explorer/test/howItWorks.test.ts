@@ -11,6 +11,7 @@ import {
   CONNECTIONS_HOW_IT_WORKS,
   HUB_HOW_IT_WORKS,
   nodeHowItWorks,
+  QUEST_REWARDS_HOW_IT_WORKS,
   readmeUrl,
   repoUrl,
   sourceUrl,
@@ -66,6 +67,15 @@ describe('nodeHowItWorks', () => {
   });
 });
 
+describe('the note of the quest rewards', () => {
+  it('points at a README heading and a source file that exist', () => {
+    const note = QUEST_REWARDS_HOW_IT_WORKS;
+
+    expect(anchorsIn(`packages/${note.pkg}/README.md`)).toContain(note.readme);
+    expect(existsSync(`${REPO}packages/${note.pkg}/src/${note.source}`)).toBe(true);
+  });
+});
+
 describe('the notes of the classes sheet', () => {
   it('point at a README heading and a source file that exist', () => {
     const notes: HowItWorks[] = [HUB_HOW_IT_WORKS, CLASS_HOW_IT_WORKS, ASCENDANCY_HOW_IT_WORKS, CONNECTIONS_HOW_IT_WORKS];
@@ -79,7 +89,7 @@ describe('the notes of the classes sheet', () => {
 
 describe('further reading', () => {
   it('points at a heading that exists in the file it names', () => {
-    for (const link of CONNECTIONS_HOW_IT_WORKS.also ?? []) {
+    for (const link of [...CONNECTIONS_HOW_IT_WORKS.also!, ...QUEST_REWARDS_HOW_IT_WORKS.also!]) {
       const [file = '', anchor] = link.path.split('#');
       expect(anchorsIn(file)).toContain(anchor);
       expect(repoUrl(link.path)).toBe(`https://github.com/rajtik76/poe2-toolkit/blob/main/${link.path}`);

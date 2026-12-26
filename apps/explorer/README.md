@@ -110,6 +110,9 @@ the augments, the skills `data/skillpanel/` with the gems; the search sheet all 
    - The top bar switches class, ascendancy (both from tree-extractor's
      `classes.json`), art or vector render, and node ids. The picked node is in
      the URL (`?node=52`), so it can be linked.
+   - With nothing picked, the detail panel lists the passives quests grant
+     (`questRewards`), which are not on the tree, with the code that tells them
+     from a Path of Building export's nodes.
 2. **Classes and the hub.** How the centre of the tree is put together and
    where each class starts.
    - Left, the hub, then every class with its ascendancies, from

@@ -1,7 +1,7 @@
 import { buildTooltip } from '@poe2-toolkit/tooltip-core';
 import { TooltipView } from '@poe2-toolkit/tooltip-react';
 import { classifyNode } from '@poe2-toolkit/tree-core';
-import type { BuildAllocation, TreeNode } from '@poe2-toolkit/tree-core';
+import type { BuildAllocation, QuestReward, TreeNode } from '@poe2-toolkit/tree-core';
 import type { GggTreeJson } from '@poe2-toolkit/tree-core/ggg';
 import type { PlacedConnection, PlacedEffect, PlacedJewelRadius, PlacedNode } from '@poe2-toolkit/tree-scene';
 import type { ReactNode } from 'react';
@@ -18,6 +18,7 @@ import { Field } from '../ui/Field';
 import { Select } from '../ui/Select';
 import { codeSample } from './codeSample';
 import type { TooltipKit } from './HoverTooltip';
+import { QuestRewards } from './QuestRewards';
 import { SAMPLE_JEWELS } from './sampleJewels';
 
 /** One node at each stage it passes through. */
@@ -48,10 +49,12 @@ export interface NodePanelProps {
   /** The sample jewel in the picked socket, by its label; empty for none. */
   jewel: string;
   onJewel: (label: string) => void;
+  /** The passives quests grant, shown while nothing is picked; absent in data older than them. */
+  questRewards: readonly QuestReward[] | undefined;
   onHide: () => void;
 }
 
-export function NodePanel({ stages, sprites, patch, allocation, tooltips, jewel, onJewel, onHide }: NodePanelProps) {
+export function NodePanel({ stages, sprites, patch, allocation, tooltips, jewel, onJewel, questRewards, onHide }: NodePanelProps) {
   let body: ReactNode;
 
   if (stages === null) {
@@ -61,6 +64,7 @@ export function NodePanel({ stages, sprites, patch, allocation, tooltips, jewel,
           <p>Pick a node in the tree or the list.</p>
         </DetailHead>
         <ToolkitIntroBlock intro={TREE_INTRO} />
+        {questRewards !== undefined && <QuestRewards rewards={questRewards} patch={patch} />}
       </>
     );
   } else if (stages.exported === undefined && stages.core === undefined) {

@@ -45,3 +45,19 @@ const connections = scene.connections.filter((c) => c.from === ${skill} || c.to 
 // The node as the build has it: what it shows (class overrides, attribute picks), its kind, allocated and visible or not
 const passive = passiveNode(data, ${skill}, allocation); // PassiveNode${circle}`;
 }
+
+/** The calls behind the quest rewards, and what an importer does with them: a Path of Building export lists them as nodes. */
+export function questRewardsCode(patch: string): string {
+  return `import { createCdnSource, exportTables } from '@poe2-toolkit/ggpk';
+import { extractTree, GGPK_COLUMNS } from '@poe2-toolkit/tree-extractor';
+
+${sourceSetup(patch, 'GGPK_COLUMNS')}
+
+const { data: raw } = await extractTree(source);
+const rewards = new Map(raw.questRewards.map((reward) => [reward.skill, reward])); // QuestReward by skill id
+
+// The ids of a Path of Building export's <Spec nodes>: a tree node, and Head of the Winter Wolf
+const exported = [7344, 34570];
+const nodes = exported.filter((id) => !rewards.has(id)); // what goes in an allocation
+const granted = exported.flatMap((id) => rewards.get(id) ?? []); // QuestReward[]`;
+}
