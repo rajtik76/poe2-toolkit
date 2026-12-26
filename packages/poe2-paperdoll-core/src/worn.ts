@@ -101,16 +101,24 @@ function leavesOffHand(main: DollItem, rules: readonly OffHandRule[]): boolean {
   );
 }
 
-/** The main hands beside which no one-hand weapon goes in the off hand (Path of Building's `IsItemValidForSlot`). */
+/** The main hands beside which no one-hand weapon but a sceptre goes in the off hand (Path of Building's `IsItemValidForSlot`). */
 const NO_WEAPON_BESIDE: readonly string[] = ['Wand', 'Sceptre'];
+
+const SCEPTRE = 'Sceptre';
 
 /**
  * Whether an off hand may hold `off` beside a one-hand main hand or none, as Path of Building's `IsItemValidForSlot`
- * allows it: no quiver (a bow's only), and no one-hand weapon beside a wand or a sceptre.
+ * allows it: no quiver (a bow's only), and no one-hand weapon beside a wand or a sceptre. A sceptre is no such weapon: the
+ * game lets it in the off hand beside any of them but another sceptre ("Sceptres can be equipped in your main hand or off
+ * hand, but you cannot Dual Wield two Sceptres"; Path of Building allows two).
  */
 function allowedBesideOneHand(main: DollItem | null, off: DollItem): boolean {
   if (classOf(off) === 'Quiver') {
     return false;
+  }
+
+  if (classOf(off) === SCEPTRE) {
+    return main === null || classOf(main) !== SCEPTRE;
   }
 
   return !(off.inventoryType === 'Weapon' && main !== null && NO_WEAPON_BESIDE.includes(classOf(main)));
@@ -156,6 +164,35 @@ export function charmSlots(data: PaperdollCoreData, belt: ItemInstance | undefin
   return [...(belt.explicits ?? []), ...(belt.enchants ?? [])].reduce((sum, mod) => sum + charmSlotsOf(data, mod.id, mod.values), implicits);
 }
 
+/** The stats of an item's mods that let an off hand beside a two-handed weapon, as a passive does: The Bringer of Rain's. */
+const ITEM_RULES: Readonly<Record<string, OffHandRule>> = {
+  can_wield_2h_axe_sword_mace_in_one_hand: 'giantsBlood',
+  keystone_giants_blood: 'giantsBlood',
+};
+
+/**
+ * The off hand rules the worn items give, each once: The Bringer of Rain's "You can wield Two-Handed Axes, Maces and
+ * Swords in one hand" is Giant's Blood, by the stat of its mod. An item counts where its slot takes it, by its implicits,
+ * explicits and enchantments; a mod the data lacks gives none. {@link wornEquipment} adds them to the character's own;
+ * {@link slotTakes} reads one item alone, so give it these too.
+ */
+export function equipmentOffHandRules(data: PaperdollCoreData, equipment: Equipment): OffHandRule[] {
+  const rules = data.layout.slots.flatMap((slot) => {
+    const item = equipment[slot.id];
+    const resolved = item === undefined ? null : resolve(data, item);
+
+    if (resolved === null || !fits(slot, resolved.base, [])) {
+      return [];
+    }
+
+    return [...(resolved.item.implicits ?? []), ...(resolved.item.explicits ?? []), ...(resolved.item.enchants ?? [])].flatMap(({ id }) =>
+      (own(data.mods, id)?.rolls ?? []).flatMap(({ stat }) => own(ITEM_RULES, stat) ?? []),
+    );
+  });
+
+  return [...new Set(rules)];
+}
+
 /** A set's main hand weapon, where its slot takes it: what its off hand sits beside. */
 function mainHand(data: PaperdollCoreData, equipment: Equipment, set: number, rules: readonly OffHandRule[]): WornItem | null {
   const slot = slotOf(data, `Weapon${set}`);
@@ -185,10 +222,11 @@ function besideMainHand(main: WornItem | null, off: WornItem | null, empty: bool
 /**
  * The items a character wears, each in its slot: worn when the slot takes it ({@link slotTakes}), the main hand allows it
  * beside itself and, for a charm slot, the belt opens it ({@link charmSlots}); else the slot says why (`problem`).
- * `options` says which slots only some characters have, and which passives let an off hand beside a two-handed weapon.
+ * `options` says which slots only some characters have, and which passives let an off hand beside a two-handed weapon; the
+ * items that do ({@link equipmentOffHandRules}) are read off the equipment.
  */
 export function wornEquipment(data: PaperdollCoreData, equipment: Equipment, options: WornOptions = {}): WornEquipment {
-  const rules = options.offHandRules ?? [];
+  const rules = [...new Set([...(options.offHandRules ?? []), ...equipmentOffHandRules(data, equipment)])];
   const owns = (slot: DollSlot) => !slot.unlockable || (slot.weaponSet !== undefined ? options.weaponSets === 3 : options.thirdRing === true);
   const belt = equipment['Belt1'];
   const opened = belt !== undefined && slotTakes(data, 'Belt1', belt, rules) ? charmSlots(data, belt) : 0;

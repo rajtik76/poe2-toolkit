@@ -9,6 +9,13 @@ versions follow [Semantic Versioning](https://semver.org/).
 ### Added
 
 - `charmSlots` counts a belt's enchantments (`ItemInstance.enchants`) too.
+- `equipmentOffHandRules` (#103): the off hand rules worn items give, Giant's Blood
+  from The Bringer of Rain. `wornEquipment` reads them by itself.
+
+### Fixed
+
+- A sceptre goes in the off hand beside a wand (#103), and no longer beside another
+  sceptre.
 
 ## [5.2.0] - 2026-12-25
 

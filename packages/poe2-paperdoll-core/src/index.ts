@@ -14,4 +14,4 @@ export type {
   WornOptions,
   WornSlot,
 } from './types.js';
-export { charmSlots, slotTakes, wornEquipment } from './worn.js';
+export { charmSlots, equipmentOffHandRules, slotTakes, wornEquipment } from './worn.js';

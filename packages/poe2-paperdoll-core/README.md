@@ -113,13 +113,21 @@ has it (`offHandRules`):
 | `instrumentsOfPower` | a staff | a focus |
 | `arcaneArchery` | a bow | a wand |
 
+A worn item may give a rule too, as The Bringer of Rain gives `giantsBlood`: "You can
+wield Two-Handed Axes, Maces and Swords in one hand". `wornEquipment` reads it off
+the mods of the equipment; `equipmentOffHandRules(data, equipment)` gives those rules
+alone, for `slotTakes`, which sees one item. The item must have its mods by id
+(`explicits`): a text line says nothing here.
+
 With a rule that leaves the off hand to something, no ghost, and the slot is
 not `blocked`.
 
 Beside a one-hand weapon or an empty main hand, the off hand takes no quiver
 (a bow's only), and no one-hand weapon beside a wand or a sceptre: an item
 given for it is `blocked` too, as Path of Building's `IsItemValidForSlot`
-has it.
+has it. A sceptre goes beside any of them but another sceptre: "Sceptres can be
+equipped in your main hand or off hand, but you cannot Dual Wield two Sceptres"
+(the game's `Sceptre` keyword; Path of Building allows two).
 
 ## Which slot takes which item
 

@@ -3,7 +3,7 @@
 import type { ItemInstance } from '@poe2-toolkit/item-core';
 import { describe, expect, it } from 'vitest';
 
-import { charmSlots, slotTakes, wornEquipment } from '../src/index';
+import { charmSlots, equipmentOffHandRules, slotTakes, wornEquipment } from '../src/index';
 import type { DollItem, DollSlot, Equipment, OffHandRule, PaperdollCoreData, WornOptions, WornSlot } from '../src/index';
 
 const charm = (id: string): DollSlot => ({ id, inventoryType: 'Flask', itemClasses: ['UtilityFlask'], locked: {} });
@@ -64,6 +64,8 @@ const DATA: PaperdollCoreData = {
     'Crown of Eyes': base(null, null, null, { classFlags: null, icon: 'Crown.dds' }),
   },
   mods: {
+    OneHanded: { rolls: [{ stat: 'can_wield_2h_axe_sword_mace_in_one_hand', min: 1, max: 1 }] },
+    GiantsBlood: { rolls: [{ stat: 'keystone_giants_blood', min: 1, max: 1 }] },
     FlaskLife: { rolls: [{ stat: 'flask_life_recovery_+%', min: 10, max: 20 }] },
     CharmSlots3: { rolls: [{ stat: 'local_charm_slots', min: 1, max: 3 }] },
     MoreCharms: { rolls: [{ stat: 'base_life', min: 5, max: 9 }, { stat: 'local_charm_slots', min: 1, max: 1 }] },
@@ -259,6 +261,26 @@ describe('wornEquipment, a two-handed weapon', () => {
     expect(offhand({ Weapon1: item('Wand'), Offhand1: item('Dagger') }).problem).toBe('blocked');
     expect(offhand({ Weapon1: item('Sceptre'), Offhand1: item('Focus') }).problem).toBeNull();
     expect(offhand({ Weapon1: item('Dagger'), Offhand1: item('Dagger') }).problem).toBeNull();
+  });
+
+  it('takes a sceptre in the off hand beside any one-hand weapon but a sceptre, as the game says', () => {
+    expect(['Wand', 'Dagger'].map((main) => offhand({ Weapon1: item(main), Offhand1: item('Sceptre') }).problem)).toEqual([null, null]);
+    expect(offhand({ Offhand1: item('Sceptre') }).problem).toBeNull();
+    expect(offhand({ Weapon1: item('Sceptre'), Offhand1: item('Sceptre') }).problem).toBe('blocked');
+    expect(offhand({ Weapon1: item('Greatsword'), Offhand1: item('Sceptre') }).problem).toBe('blocked');
+  });
+
+  it("reads Giant's Blood off a worn item's mods, and not off one its slot does not take", () => {
+    const rain = (id: string, more: Partial<ItemInstance> = { explicits: [{ id, values: [1] }] }) => item('Iron Hat', [], more);
+    const pair = { Weapon1: item('Greatsword'), Offhand1: item('Sceptre') };
+
+    expect(offhand({ ...pair, Helm1: rain('OneHanded') }).problem).toBeNull();
+    expect(offhand({ Weapon1: item('Greatsword'), Helm1: rain('OneHanded') })).toMatchObject({ ghost: null, blocked: false });
+    expect(offhand({ ...pair, Offhand1: item('Greatsword'), Helm1: rain('GiantsBlood') }).problem).toBeNull();
+    // Once, however many give it, by an implicit and an enchantment too.
+    const both = rain('', { implicits: [{ id: 'OneHanded', values: [1] }], enchants: [{ id: 'GiantsBlood', values: [1] }] });
+    expect(equipmentOffHandRules(DATA, { Helm1: both })).toEqual(['giantsBlood']);
+    expect(equipmentOffHandRules(DATA, { Helm1: rain('Gone'), Belt1: rain('OneHanded'), Weapon1: item('Nothing') })).toEqual([]);
   });
 
   it('asks each off hand of its own set', () => {
