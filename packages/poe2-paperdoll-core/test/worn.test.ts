@@ -178,6 +178,8 @@ describe('charmSlots', () => {
 
     expect(charmSlots(DATA, belt)).toBe(2);
     expect(charmSlots(DATA, { ...belt, explicits: [{ id: 'MoreCharms', values: [7, 1] }] })).toBe(2);
+    // An enchantment's too.
+    expect(charmSlots(DATA, { ...belt, enchants: [{ id: 'MoreCharms', values: [7, 1] }] })).toBe(3);
   });
 
   it('opens none without a belt, or for one the data does not have', () => {

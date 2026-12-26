@@ -4,6 +4,12 @@ All notable changes to `@poe2-toolkit/paperdoll-core` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `charmSlots` counts a belt's enchantments (`ItemInstance.enchants`) too.
+
 ## [5.2.0] - 2026-12-25
 
 ### Changed

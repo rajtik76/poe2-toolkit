@@ -138,7 +138,7 @@ function charmSlotsOf(data: PaperdollCoreData, id: string, values: readonly numb
 
 /**
  * How many charm slots a belt opens: the `local_charm_slots` of its base's implicits ("Has (1-3) Charm Slots") and of its
- * explicits, as rolled in the item's `implicits` and `explicits`. An implicit without a value given counts at the top
+ * explicits and enchantments, as rolled in the item's `implicits`, `explicits` and `enchants`. An implicit without a value given counts at the top
  * of its range. `0` without a belt or for one the data does not have.
  */
 export function charmSlots(data: PaperdollCoreData, belt: ItemInstance | undefined): number {
@@ -153,7 +153,7 @@ export function charmSlots(data: PaperdollCoreData, belt: ItemInstance | undefin
     0,
   );
 
-  return (belt.explicits ?? []).reduce((sum, mod) => sum + charmSlotsOf(data, mod.id, mod.values), implicits);
+  return [...(belt.explicits ?? []), ...(belt.enchants ?? [])].reduce((sum, mod) => sum + charmSlotsOf(data, mod.id, mod.values), implicits);
 }
 
 /** A set's main hand weapon, where its slot takes it: what its off hand sits beside. */

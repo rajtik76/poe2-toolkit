@@ -139,7 +139,7 @@ its base goes. What the main hand allows beside it is `wornEquipment`'s
 
 `charmSlots(data, belt)` counts the charm slots a belt opens: the
 `local_charm_slots` of its base's implicits ("Has (1-3) Charm Slots") and of
-its explicits. A roll is the item's own (`implicits` and `explicits` of the
+its explicits and enchantments. A roll is the item's own (`implicits`, `explicits` and `enchants` of the
 `ItemInstance`, one value per roll); an implicit without a value given counts
 at the top of its range. No belt opens none. `wornEquipment` counts the item in
 `Belt1` only when it is a belt, and locks the charm slots past the count.
