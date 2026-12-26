@@ -311,7 +311,7 @@ item the game cannot have, and never leaves a part out. A mod whose spawn
 weights keep it off the base goes on where a source in `data.modSources` puts
 it there (mod-extractor's `ModSource`: an app's own, Runeforged gloves'
 `HandWraps*` affixes; an essence's, `essenceSources`; the Genesis Tree's,
-`genesisTreeSources`).
+`genesisTreeSources`; a Liquid Emotion's, `liquidEmotionSources`).
 
 ```ts
 import { readFileSync } from 'node:fs';

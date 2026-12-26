@@ -29,7 +29,7 @@ export interface AssembleData extends SocketData {
   /**
    * The ways mods go on items their spawn weights keep them off, as an app supplies them (mod-extractor's `ModSource`:
    * Runeforged gloves' `HandWraps*` affixes, a mod seen on trade) and an essence's or the Genesis
-   * Tree's (its `essenceSources`, `genesisTreeSources`): an explicit one puts on the item is not `not-on-base`.
+   * Tree's or a Liquid Emotion's (its `essenceSources`, `genesisTreeSources`, `liquidEmotionSources`): an explicit one puts on the item is not `not-on-base`.
    */
   modSources?: readonly ModSource[];
   /**
@@ -322,6 +322,8 @@ interface ExplicitRules {
   sanctified: boolean;
   /** Whether it is corrupted: only then does it hold more than one desecrated mod (Omen of Putrefaction's). */
   corrupted: boolean;
+  /** The base's name, which a source of a mod may name. */
+  base: string;
   /** The tags the item carries, its base's and those of the augments given for its sockets. */
   tags: readonly string[];
 }
@@ -335,7 +337,7 @@ function bonesOf(data: AssembleData, base: CoreBase, itemLevel: number | undefin
 function explicitProblem(
   data: AssembleData,
   base: CoreBase,
-  { rarity, limits, itemLevel, sanctified, corrupted, tags }: ExplicitRules,
+  { rarity, limits, itemLevel, sanctified, corrupted, base: name, tags }: ExplicitRules,
   kept: readonly ItemMod[],
   mod: ItemMod,
 ): ItemPartProblem | null {
@@ -356,7 +358,7 @@ function explicitProblem(
     return 'duplicate';
   }
 
-  const item = { modDomain: base.modDomain ?? null, modDomainId: base.modDomainId ?? null, tags, itemClass: base.itemClass };
+  const item = { modDomain: base.modDomain ?? null, modDomainId: base.modDomainId ?? null, tags, itemClass: base.itemClass, base: name };
 
   if (!goesOn(item, mod.id, known, data.modSources, rarity, bonesOf(data, base, itemLevel))) {
     return 'not-on-base';
@@ -397,7 +399,7 @@ function baseExplicits(data: Assembly, base: CoreBase, rules: ExplicitRules, giv
  */
 function unheldExplicits(data: AssembleData, base: CoreBase, item: ItemInstance, given: readonly ItemMod[]): ItemProblem[] {
   const bones = bonesOf(data, base, item.itemLevel);
-  const on = { modDomain: base.modDomain ?? null, modDomainId: base.modDomainId ?? null, tags: itemTags(data, item), itemClass: base.itemClass };
+  const on = { modDomain: base.modDomain ?? null, modDomainId: base.modDomainId ?? null, tags: itemTags(data, item), itemClass: base.itemClass, base: item.base };
 
   // A unique's mods are not checked so: the rarity is an affix rarity.
   const limits = affixLimits(data, item, item.rarity as AffixRarity);
@@ -554,7 +556,7 @@ function assembleBase(data: Assembly, parts: ItemParts, problems: ItemProblem[])
   // A warping rune in a socket gives the item a tag its mods may need: a body armour's Soul mods.
   const tags = itemTags(data, draft);
   const limits = affixLimits(data, draft, rarity);
-  const rules = { rarity, limits, itemLevel: parts.itemLevel, sanctified, corrupted: parts.corrupted === true, tags };
+  const rules = { rarity, limits, itemLevel: parts.itemLevel, sanctified, corrupted: parts.corrupted === true, base: parts.base!, tags };
   const explicits = baseExplicits(data, base, rules, parts.explicits ?? [], problems);
 
   // As many sockets as the row rolls at most, as newItem gives the base's.

@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { createCdnSource } from '@poe2-toolkit/ggpk';
 import { buildItems } from '@poe2-toolkit/item-extractor';
 import type { ItemData } from '@poe2-toolkit/item-extractor';
-import { buildBones, buildMods, checkModSources, essenceSources, genesisTreeSources } from '@poe2-toolkit/mod-extractor';
+import { buildBones, buildMods, checkModSources, essenceSources, genesisTreeSources, liquidEmotionSources } from '@poe2-toolkit/mod-extractor';
 import type { Bone, ModData } from '@poe2-toolkit/mod-extractor';
 import { buildRunes } from '@poe2-toolkit/rune-extractor';
 import type { RuneData } from '@poe2-toolkit/rune-extractor';
@@ -158,6 +158,26 @@ describe.skipIf(!available())('item-core on the real data', () => {
 
     expect(data.mods.EssenceGlobalDefences1?.spawnLevel).toBe(72);
     expect(assembleItem({ ...data, modSources: essenceSources(data.mods) }, parts).explicits).toEqual(parts.explicits);
+  });
+
+  it("puts a Liquid Emotion's mods on each jewel it names and no other", () => {
+    const sources = liquidEmotionSources(data.mods);
+    const jewels = ['Ruby', 'Emerald', 'Sapphire', 'Diamond'].flatMap((name) => [name, `Time-Lost ${name}`]);
+    const on = (mod: string) =>
+      jewels.filter((base) => {
+        try {
+          assembleItem({ ...data, modSources: sources }, { base, rarity: 'rare', explicits: [{ id: mod, values: data.mods[mod]!.rolls.map(({ max }) => max) }] });
+
+          return true;
+        } catch {
+          return false;
+        }
+      });
+
+    expect(checkModSources(data.mods, sources)).toEqual([]);
+    expect(on('CraftedJewelPrefixEffect')).toEqual(['Ruby', 'Emerald', 'Sapphire', 'Diamond']);
+    expect(on('CraftedJewelRadiusFireResistance')).toEqual(['Time-Lost Ruby']);
+    expect(on('CraftedJewelAdditionalPrefixAllowed')).toEqual(jewels);
   });
 
   it("puts a jewel's upgraded corruption on a jewel, not on boots", () => {
