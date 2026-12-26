@@ -24,6 +24,7 @@ import {
   knownPicks,
   modOptions,
   pickLimits,
+  refitted,
   qualityOf,
   raritiesOf,
   rowLabel,
@@ -764,6 +765,11 @@ describe('Items sheet', () => {
 
       expect(withAugmentsPicked(data, pick, [null], { 'Desert Rune': shard })).toEqual({ ...pick, sockets: [null], notable: null });
       expect(withAugmentsPicked(data, { ...pick, sockets: [null] }, ['Desert Rune'], { 'Desert Rune': shard })).toEqual(pick);
+      // Another row of its base empties its sockets; a corruption leaves it as it is.
+      expect(refitted(data, { ...pick, sockets: [] }, { 'Desert Rune': shard }).notable).toBeNull();
+      expect(withCorruption(data, pick, null, { 'Desert Rune': shard })).toEqual(pick);
+      // Until the augments load, nothing says that none lets it on.
+      expect(refitted(data, pick, null).notable).toBe(200);
     });
 
     it('writes the corruption into the code of an item with augments', () => {

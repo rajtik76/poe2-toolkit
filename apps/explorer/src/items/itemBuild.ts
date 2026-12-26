@@ -386,14 +386,23 @@ export function topMod(id: string, mod: Mod): PickedMod {
 }
 
 /**
+ * The pick after a change of its base, its sockets or its corruption, with what still goes on it: the mods
+ * ({@link fittingMods}) and the notable, where it can still be instilled. The notable stays until the augments load, one of
+ * which may let it on.
+ */
+export function refitted(source: ItemSource, pick: ItemsPick, runes: RuneData | null): ItemsPick {
+  const plain = { ...pick, notable: null };
+  const fitted = { ...plain, mods: fittingMods(source, plain, runes) };
+
+  return runes === null || takesNotable(source, fitted, itemInstanceOf(source, fitted, runes), runes) ? { ...fitted, notable: pick.notable } : fitted;
+}
+
+/**
  * The pick with these augments in its sockets: a warping rune taken out takes the mods of its tag with it, a
  * Raven-Touched Shard the notable it let on.
  */
 export function withAugmentsPicked(source: ItemSource, pick: ItemsPick, sockets: ItemsPick['sockets'], runes: RuneData): ItemsPick {
-  const next = { ...pick, sockets, notable: null };
-  const fitted = { ...next, mods: fittingMods(source, next, runes) };
-
-  return takesNotable(source, fitted, itemInstanceOf(source, fitted, runes), runes) ? { ...fitted, notable: pick.notable } : fitted;
+  return refitted(source, { ...pick, sockets }, runes);
 }
 
 /** The most sockets the pick may have with that corruption's mod or none (item-core's `socketLimit`); any number for what makes no item. */
@@ -411,12 +420,11 @@ function mostSockets(source: ItemSource, pick: ItemsPick, enchant: string | null
 
 /**
  * The pick with another corruption's mod or none: its augments stay, as they went in before, but for those of a socket it
- * no longer has (a link's third on an item corrupted no more, item-core's `socketLimit`), and the mods that no longer go on go.
+ * no longer has (a link's third on an item corrupted no more, item-core's `socketLimit`), and the mods
+ * and the notable that no longer go on go.
  */
 export function withCorruption(source: ItemSource, pick: ItemsPick, enchant: string | null, runes: RuneData | null): ItemsPick {
-  const next = { ...pick, enchant, sockets: pick.sockets.slice(0, mostSockets(source, pick, enchant)) };
-
-  return { ...next, mods: fittingMods(source, next, runes) };
+  return refitted(source, { ...pick, enchant, sockets: pick.sockets.slice(0, mostSockets(source, pick, enchant)) }, runes);
 }
 
 /**

@@ -8,7 +8,7 @@ import { NumberInput } from '../ui/NumberInput';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { Select } from '../ui/Select';
 import { ChipButton, ToggleChip } from '../ui/ToggleChip';
-import { baseRows, corruptionOptions, craftable, definitionOf, fittingMods, jewelOptions, knownMods, modOptions, notableOptions, qualityKinds, qualityOf, raritiesOf, rowLabel, shownBase, socketOptions, takesNotable, topMod, withAugmentsPicked, withCorruption } from './itemBuild';
+import { baseRows, corruptionOptions, craftable, definitionOf, fittingMods, jewelOptions, knownMods, modOptions, notableOptions, qualityKinds, qualityOf, raritiesOf, refitted, rowLabel, shownBase, socketOptions, takesNotable, topMod, withAugmentsPicked, withCorruption } from './itemBuild';
 import type { Passives } from './itemBuild';
 import type { ItemRarity, ItemsPick } from './urlState';
 
@@ -98,10 +98,8 @@ export function ItemCrafter({ source, item, pick, instance, runes, passives, onC
               options={rows.map((row) => ({ value: row.id, label: rowLabel(source, row) }))}
               onChange={(value) => {
                 // Its sockets anew, as another item's: the row's may be fewer, or take other augments.
-                const next = { ...pick, baseVariant: value === rows[0]!.id ? null : value, sockets: [], jewels: [] };
-
-                // The mods the row does not take go, as for another rarity.
-                onChange({ ...next, mods: fittingMods(source, next, runes) });
+                // The mods the row does not take go, as for another rarity, and a notable an augment let on.
+                onChange(refitted(source, { ...pick, baseVariant: value === rows[0]!.id ? null : value, sockets: [], jewels: [] }, runes));
               }}
               labelledBy={id}
             />
