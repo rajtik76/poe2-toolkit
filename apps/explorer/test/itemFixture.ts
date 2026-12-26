@@ -1,5 +1,5 @@
 import type { StatDescriptions } from '@poe2-toolkit/ggpk/stat-descriptions';
-import type { Item, ItemData } from '@poe2-toolkit/item-extractor';
+import type { Item, ItemData, QualityTypes } from '@poe2-toolkit/item-extractor';
 import type { Bone, Mod, ModData } from '@poe2-toolkit/mod-extractor';
 import { rune, runeDescriptionsJson, runesJson } from './runeFixture';
 
@@ -119,6 +119,7 @@ function mod(stat: string, min: number, max: number, line: string, extra: Partia
     families: [],
     spawnWeights: [{ tag: 'default', weight: 0 }],
     tags: [],
+    tagIds: [],
     desecrated: false,
     ...extra,
   };
@@ -150,10 +151,21 @@ export function bonesJson(): Bone[] {
   return [{ id: 'Metadata/Items/Currency/AbyssalBenchTicketWeapon', name: 'Preserved Jawbone', itemClasses: ['Wand'], maxItemLevel: null, minModLevel: null, tag: null }];
 }
 
+/** item-extractor's quality-types.json, small: a ring's kind of quality and a jewel's. */
+export function qualityTypesJson(): QualityTypes {
+  const mana = { name: 'Quality (Mana Modifiers)', tags: ['mana'], implicits: true, explicits: true };
+
+  return {
+    JewelleryQualityMana: { ...mana, catalyst: 'Neural Catalyst', itemClasses: ['Ring', 'Amulet'] },
+    CurrencyJewelQualityMana: { ...mana, catalyst: 'Refined Neural Catalyst', itemClasses: ['Jewel'] },
+  };
+}
+
 export function itemFiles(): Record<string, unknown> {
   return {
     '/d/items/meta.json': { patch: '1.0.0.3.3' },
     '/d/items/items.json': itemsJson(),
+    '/d/items/quality-types.json': qualityTypesJson(),
     '/d/mods/mods.json': modsJson(),
     '/d/mods/stat-descriptions.json': modDescriptionsJson(),
     '/d/mods/mod-ladders.json': {},
@@ -187,6 +199,7 @@ function affix(
     families,
     spawnWeights: [{ tag: 'wand', weight: 1000 }, { tag: 'default', weight: 0 }],
     tags,
+    tagIds: [],
     desecrated: false,
   };
 }

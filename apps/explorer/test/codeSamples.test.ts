@@ -52,6 +52,7 @@ const EXAMPLE_SKILLS = [{ skill: { gem: 'SkillGemBonestorm', level: 5, supports:
 const SAMPLES: Record<string, string> = {
   'tree-node.tsx': codeSample(53294, PATCH, { classId: 1, allocated: [53294] }, true),
   'tree-jewel.tsx': codeSample(42961, PATCH, withSampleJewel({ classId: 1, allocated: [] }, 42961, 'Time-Lost Ruby (Small)')),
+  'item-catalyst.tsx': itemCode({ ...NO_ITEM, item: 'Gold Ring', rarity: 'rare', mods: [{ id: 'IncreasedMana1', values: [11] }], quality: 20, qualityType: 'JewelleryQualityMana' }, PATCH),
   'tree-quest-rewards.tsx': questRewardsCode(PATCH),
   'class-hub.tsx': classCode({ kind: 'hub' }, 1, PATCH),
   'class-class.tsx': classCode({ kind: 'class', classId: 1 }, 1, PATCH),

@@ -379,6 +379,7 @@ describe('item tooltips', () => {
 
     await expect(refused('/d/items/meta.json', {})).rejects.toThrow('items meta.json has no patch');
     await expect(refused('/d/items/items.json', [])).rejects.toThrow('items.json is not an object');
+    await expect(refused('/d/items/quality-types.json', [])).rejects.toThrow('quality-types.json is not an object');
     await expect(refused('/d/mods/mods.json', null)).rejects.toThrow('mods.json is not an object');
     await expect(refused('/d/mods/stat-descriptions.json', { blocks: {} })).rejects.toThrow('stat-descriptions.json is not stat descriptions');
     await expect(refused('/d/mods/stat-descriptions.json', { blocks: [] })).rejects.toThrow('stat-descriptions.json is not stat descriptions');

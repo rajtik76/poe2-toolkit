@@ -219,7 +219,9 @@ the augments, the skills `data/skillpanel/` with the gems; the search sheet all 
      gear can be made magic or rare as item-extractor's `rarities` allow (a
      flask or a charm magic only), its item level set, the advanced view (Alt,
      and while Alt is held) and the most quality it takes (`maxQuality`: 20%,
-     a ring's and an amulet's too; no chip on a belt). Its sockets, as many as the base
+     a ring's and an amulet's too; no chip on a belt); on a ring, an amulet or a
+     jewel with quality, the Catalyst it is from (item-extractor's
+     `quality-types.json`), which raises the mods of its kind. Its sockets, as many as the base
      rolls (`item-core`'s `newItem`), each take an augment from the ones
      `socketProblem` lets in (the augment's slots against the base's class and
      flags, a unique, jewellery, its limit); the tooltip shows them as

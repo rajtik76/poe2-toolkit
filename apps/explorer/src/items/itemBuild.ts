@@ -36,6 +36,13 @@ export function qualityOf(item: Item): number {
   return item.maxQuality ?? 0;
 }
 
+/** The kinds of quality a Catalyst gives an item of the base's class (item-extractor's `qualityTypes`), as options: none for most gear. */
+export function qualityKinds(source: ItemSource, { itemClass }: Item): { value: string; label: string }[] {
+  return Object.entries(source.qualityTypes).flatMap(([id, kind]) =>
+    itemClass !== null && kind.itemClasses.includes(itemClass) ? [{ value: id, label: `${kind.name} · ${kind.catalyst}` }] : [],
+  );
+}
+
 /**
  * The rows of a base's name a player's item can be (item-extractor's `baseVariants`, the ones only a unique is on left
  * out): a Two-Stone Ring's three pairs of resistances, a Shrine Sceptre's three Purities. Empty for a base of one row.
@@ -116,6 +123,8 @@ function partsOf(pick: ItemsPick & { item: string }, unique: boolean, augments: 
         { unique: pick.item, picks: pick.picks, ...(pick.baseVariant !== null && { baseVariant: pick.baseVariant }) }
       : { base: pick.item, ...(pick.baseVariant !== null && { baseVariant: pick.baseVariant }), rarity: pick.rarity, itemLevel: pick.itemLevel, explicits: pick.mods }),
     quality: pick.quality,
+    // A kind goes with a quality: without one the pick keeps none.
+    ...(pick.quality > 0 && pick.qualityType !== null && { qualityType: pick.qualityType }),
     ...(pick.sockets.length > 0 && { sockets: augments ? pick.sockets : pick.sockets.map(() => null) }),
     ...(augments && { jewels: pick.jewels.map((base) => (base === null ? null : { base, rarity: 'rare' as const })) }),
   };
@@ -142,7 +151,7 @@ export function itemAssembly(source: ItemSource, pick: ItemsPick, runes: RuneDat
     return null;
   }
 
-  const data = { items: source.items, augments: runes ?? {}, mods: source.mods, uniques: definition === null ? [] : [definition], modSources: modSources(source), bones: source.bones };
+  const data = { items: source.items, augments: runes ?? {}, mods: source.mods, uniques: definition === null ? [] : [definition], modSources: modSources(source), bones: source.bones, qualityTypes: source.qualityTypes };
 
   try {
     return { item: assembleItem(data, partsOf({ ...pick, item: pick.item! }, definition !== null, runes !== null)), problems: [] };
@@ -213,6 +222,7 @@ export function itemInput(source: ItemSource, pick: ItemsPick, runes: RuneSource
               mods: source.mods,
               descriptions: runes === null ? source.descriptions : [source.descriptions, runes.descriptions],
               uniques: fittingUniques(source),
+              qualityTypes: source.qualityTypes,
               // What names a skill a unique's definition gives (Grasp of Undeath's Mana Drain), once the gems load.
               ...(gems !== null && { gems: gems.gems }),
             },

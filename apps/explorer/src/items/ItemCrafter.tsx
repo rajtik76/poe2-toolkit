@@ -8,7 +8,7 @@ import { NumberInput } from '../ui/NumberInput';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { Select } from '../ui/Select';
 import { ChipButton, ToggleChip } from '../ui/ToggleChip';
-import { baseRows, definitionOf, fittingMods, jewelOptions, knownMods, modOptions, qualityOf, raritiesOf, rowLabel, socketOptions, topMod } from './itemBuild';
+import { baseRows, definitionOf, fittingMods, jewelOptions, knownMods, modOptions, qualityKinds, qualityOf, raritiesOf, rowLabel, socketOptions, topMod } from './itemBuild';
 import type { ItemRarity, ItemsPick } from './urlState';
 
 export interface ItemCrafterProps {
@@ -49,7 +49,9 @@ export function ItemCrafter({ source, item, pick, instance, runes, onChange, onR
   // The rows of the base's name a player's item can be (a unique's is its definition's): the first is the base itself.
   const rows = definition === null ? baseRows(item) : [];
   // A unique from its definition takes the quality its base does.
-  const quality = qualityOf(definition === null ? item : source.items[definition.base]!);
+  const base = definition === null ? item : source.items[definition.base]!;
+  const quality = qualityOf(base);
+  const kinds = qualityKinds(source, base);
   // The item level as it is typed: the pick takes it once it is set, the mods above it going then.
   const [level, setLevel] = useState<number | null>(null);
   const mods = knownMods(source, pick.mods);
@@ -125,13 +127,25 @@ export function ItemCrafter({ source, item, pick, instance, runes, onChange, onR
               advanced (Alt)
             </ToggleChip>
             {quality > 0 && (
-              <ToggleChip pressed={pick.quality > 0} onClick={() => onChange({ ...pick, quality: pick.quality > 0 ? 0 : quality })}>
+              <ToggleChip pressed={pick.quality > 0} onClick={() => onChange({ ...pick, quality: pick.quality > 0 ? 0 : quality, qualityType: null })}>
                 {quality}% quality
               </ToggleChip>
             )}
           </div>
         )}
       </Field>
+      {pick.quality > 0 && kinds.length > 0 && (
+        <Field label="Catalyst">
+          {(id) => (
+            <Select
+              value={pick.qualityType ?? NONE}
+              options={[{ value: NONE, label: 'none' }, ...kinds]}
+              onChange={(value) => onChange({ ...pick, qualityType: value === NONE ? null : value })}
+              labelledBy={id}
+            />
+          )}
+        </Field>
+      )}
       {instance !== null && instance.sockets.length > 0 && (
         <Field label={`Sockets · ${instance.sockets.length}`}>
           {(id) =>

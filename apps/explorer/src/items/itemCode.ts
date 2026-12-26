@@ -7,6 +7,14 @@ function explicitsOf(pick: ItemsPick): string {
   return pick.mods.map(({ id, values }) => `{ id: ${JSON.stringify(id)}, values: [${values.join(', ')}] }`).join(', ');
 }
 
+/** The pick's quality as the tooltip's input spells it, its kind an entry of item-extractor's `qualityTypes`. */
+function qualityCode({ quality, qualityType }: ItemsPick): string {
+  return quality === 0 ? '' : `, quality: ${quality}${qualityType === null ? '' : `, qualityType: qualityTypes[${JSON.stringify(qualityType)}]!`}`;
+}
+
+/** What the sample takes of item-extractor: the kinds of quality too where the pick has one (the mods a Catalyst raises). */
+const itemsExtracted = ({ qualityType }: ItemsPick): string => `{ data: items${qualityType === null ? '' : ', qualityTypes'} }`;
+
 /** The pieces of the sample for the augments in the item's sockets, all empty when it has none. */
 function socketsCode(pick: ItemsPick & { item: string }, name: string) {
   const held = pick.sockets.flatMap((rune, at) => (rune === null ? [] : [[at, rune] as const]));
@@ -55,7 +63,7 @@ function socketsCode(pick: ItemsPick & { item: string }, name: string) {
 export function itemCode(pick: ItemsPick & { item: string }, patch: string): string {
   const name = JSON.stringify(pick.item);
   const made = pick.rarity === 'normal' ? '' : `, rarity: '${pick.rarity}', explicits: [${explicitsOf(pick)}]`;
-  const options = `${pick.advanced ? ', advanced: true' : ''}${pick.quality > 0 ? `, quality: ${pick.quality}` : ''}`;
+  const options = `${pick.advanced ? ', advanced: true' : ''}${qualityCode(pick)}`;
   const sockets = socketsCode(pick, name);
   // The row of the base's name picked, read as the base (item-core's itemBase), else the base itself.
   const row =
@@ -76,7 +84,7 @@ import { ${sockets.imports === '' ? '' : 'augmentsFromLines, '}buildTooltip } fr
 ${sourceSetup(patch, `[...ITEM_COLUMNS, ...MOD_COLUMNS${sockets.columns}, ...TOOLTIP_COLUMNS]`)}
 
 // Extractors: the items (icons too: the items' and their granted skills'), the mods, the tooltip data
-const { data: items } = await extractItems(source);
+const ${itemsExtracted(pick)} = await extractItems(source);
 const { data: mods, descriptions, ladders, bones } = await extractMods(source);
 const { data: tooltipData } = await extractTooltips(source);${sockets.extract}
 const baseVariants = items[${name}]!.baseVariants; // the rows of the base's name, each a base of its own (Shrine Sceptre's three Purities); null for one
@@ -111,7 +119,7 @@ export function uniqueCode(pick: ItemsPick & { item: string }, definition: Uniqu
   const jewels = pick.jewels.flatMap((jewel, at) =>
     jewel === null ? [] : [`made = socketJewel(data, made, ${at}, { base: ${JSON.stringify(jewel)}, rarity: 'rare', sockets: [] });`],
   );
-  const options = `${pick.advanced ? ', advanced: true' : ''}${pick.quality > 0 ? `, quality: ${pick.quality}` : ''}`;
+  const options = `${pick.advanced ? ', advanced: true' : ''}${qualityCode(pick)}`;
   // A skill line names a gem: gem-extractor's gems name it in the tooltip.
   const skills = [...(definition.implicits ?? []), ...definition.explicits].some((line) => line.skill !== undefined);
   const gems = skills
@@ -135,7 +143,7 @@ import { extractTooltips, GGPK_COLUMNS as TOOLTIP_COLUMNS } from '@poe2-toolkit/
 ${sourceSetup(patch, `[...ITEM_COLUMNS, ...MOD_COLUMNS, ...RUNE_COLUMNS, ...TOOLTIP_COLUMNS${gems.columns}]`)}
 
 // Extractors: the items, the mods, the augments, the tooltip data
-const { data: items } = await extractItems(source);
+const ${itemsExtracted(pick)} = await extractItems(source);
 const { data: mods, descriptions, ladders } = await extractMods(source);
 const { data: runes, descriptions: runeDescriptions } = await extractRunes(source);
 const { data: tooltipData } = await extractTooltips(source);${gems.extract}

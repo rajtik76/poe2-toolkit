@@ -141,6 +141,7 @@ const itemsDir = freshDir('items');
 const items = await extractItems(source);
 
 writeJson(itemsDir, 'items.json', items.data);
+writeJson(itemsDir, 'quality-types.json', items.qualityTypes);
 writeJson(itemsDir, 'meta.json', { patch });
 writeIconTree(join(itemsDir, 'icons'), items.icons.icons);
 

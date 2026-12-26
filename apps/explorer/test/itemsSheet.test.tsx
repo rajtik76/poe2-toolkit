@@ -36,7 +36,7 @@ import { DEFAULT_ITEM_LEVEL, NO_ITEM, readItemsPick, withItemsPick } from '../sr
 import type { ItemsPick } from '../src/items/urlState';
 import { byText, change, click, flush, render } from './dom';
 import { gemFiles } from './gemFixture';
-import { itemSheetFiles, jewelSheetFiles } from './itemFixture';
+import { item, itemSheetFiles, jewelSheetFiles } from './itemFixture';
 import { runeDescriptionsJson, runesJson } from './runeFixture';
 import { tooltipsJson } from './tooltipFixture';
 
@@ -81,7 +81,7 @@ afterEach(() => {
 describe('items sheet URL state', () => {
   it('reads an item with its rarity, mods, item level, view and quality, and nothing for a value that does not read', () => {
     expect(readItemsPick('')).toEqual(NO_ITEM);
-    expect(readItemsPick('?item=Withered%20Wand&rarity=rare&mod=IncreasedMana1:11&mod=Hybrid1:7/-6&ilvl=78&alt=1&quality=20')).toEqual({
+    expect(readItemsPick('?item=Withered%20Wand&rarity=rare&mod=IncreasedMana1:11&mod=Hybrid1:7/-6&ilvl=78&alt=1&quality=20&kind=JewelleryQualityMana')).toEqual({
       item: 'Withered Wand',
       baseVariant: null,
       rarity: 'rare',
@@ -92,6 +92,7 @@ describe('items sheet URL state', () => {
       itemLevel: 78,
       advanced: true,
       quality: 20,
+      qualityType: 'JewelleryQualityMana',
       sockets: [],
       jewels: [],
       picks: {},
@@ -121,6 +122,9 @@ describe('items sheet URL state', () => {
     expect(withItemsPick('https://x.dev/', pickOf({ jewels: [null] }))).toBe('https://x.dev/?item=Withered+Wand');
     // A unique's options, each choice to its option.
     expect(withItemsPick('https://x.dev/', pickOf({ picks: { slot: 'gloves', defence: 'armour' } }))).toBe('https://x.dev/?item=Withered+Wand&pick=slot%3Agloves&pick=defence%3Aarmour');
+    // The kind of a quality, with a quality only.
+    expect(withItemsPick('https://x.dev/', pickOf({ quality: 20, qualityType: 'Mana' }))).toBe('https://x.dev/?item=Withered+Wand&quality=20&kind=Mana');
+    expect(withItemsPick('https://x.dev/', pickOf({ qualityType: 'Mana' }))).toBe('https://x.dev/?item=Withered+Wand');
     // The row of the base's name.
     expect(withItemsPick('https://x.dev/', pickOf({ baseVariant: 'Wand2' }))).toBe('https://x.dev/?item=Withered+Wand&variant=Wand2');
   });
@@ -595,6 +599,23 @@ describe('Items sheet', () => {
     change(select('Add a suffix'), 'CastSpeed1');
     click(byText(host, '.item-crafter [role=radio]', 'Normal'));
     expect(window.location.search).toBe('?sheet=items&item=Withered+Wand');
+  });
+
+  it("offers a ring's Catalysts once it has quality, and names the kind on its tooltip and in the code", async () => {
+    const files = served();
+    const ring = item({ itemClass: 'Ring', gearCategory: 'Ring', classFlags: ['JEWELLERY'], maxSockets: 0, inventoryType: 'Ring', width: 1, height: 1 });
+    const host = await open('&item=Gold%20Ring', { ...files, '/d/items/items.json': { ...(files['/d/items/items.json'] as object), 'Gold Ring': ring } });
+    const kinds = () => [...host.querySelectorAll('.ui-field')].find((field) => field.textContent?.startsWith('Catalyst'))?.querySelector('select') ?? undefined;
+
+    expect(kinds()).toBeUndefined();
+    click(chip(host, '20% quality'));
+    expect([...kinds()!.options].map((option) => option.textContent)).toEqual(['none', 'Quality (Mana Modifiers) · Neural Catalyst']);
+    change(kinds()!, 'JewelleryQualityMana');
+    await flush();
+    expect(window.location.search).toContain('quality=20&kind=JewelleryQualityMana');
+    expect(host.textContent).toContain('Quality (Mana Modifiers): +20%');
+    change(kinds()!, '');
+    expect(window.location.search).not.toContain('kind=');
   });
 
   it('sets the item level, the view and the quality; Alt shows the advanced view while held', async () => {
