@@ -20,6 +20,7 @@ export type {
   Point,
   WorldRect,
   PointBudget,
+  QuestReward,
   NodeKind,
   PassiveNode,
   BuildAllocation,

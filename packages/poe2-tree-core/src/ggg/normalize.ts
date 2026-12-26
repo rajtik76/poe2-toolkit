@@ -17,6 +17,7 @@ import type {
   JewelRadii,
   NodeOption,
   Point,
+  QuestReward,
   TreeData,
   TreeNode,
 } from '../types.js';
@@ -30,6 +31,8 @@ export interface GggTreeJson {
   jewelSlots?: (string | number)[];
   /** Not in GGG's own export; tree-extractor reads it from GGPK. */
   jewelRadii?: JewelRadii;
+  /** Not in GGG's own export; tree-extractor reads it from GGPK. */
+  questRewards?: QuestReward[];
   min_x: number;
   min_y: number;
   max_x: number;
@@ -167,6 +170,7 @@ export function normalizeGggTree(raw: GggTreeJson, version: string): TreeData {
     ),
     jewelSlots: (raw.jewelSlots ?? []).map(Number),
     ...(raw.jewelRadii ? { jewelRadii: raw.jewelRadii } : {}),
+    ...(raw.questRewards ? { questRewards: raw.questRewards } : {}),
     bounds: { minX: raw.min_x, minY: raw.min_y, maxX: raw.max_x, maxY: raw.max_y },
     ...pointBudget(raw),
   };

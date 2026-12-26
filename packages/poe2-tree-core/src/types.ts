@@ -15,9 +15,31 @@ export interface TreeData {
   jewelSlots: number[];
   /** The circles jewels draw on the tree, present only when tree-extractor gives them. Read them with {@link jewelRadius}. */
   jewelRadii?: JewelRadii;
+  /** The passives quests grant, present only when tree-extractor gives them. They are no nodes: the tree has no place for them. */
+  questRewards?: QuestReward[];
   bounds: WorldRect;
   /** Passive-point budget at the level cap, when the source carries it. Compare {@link pointUsage} against it. */
   points?: PointBudget;
+}
+
+/**
+ * A passive a quest grants. It is not on the tree and costs no point, but Path of Building lists the ones a character
+ * has among its allocated nodes, and the pick of a reward with a choice as that node's variant.
+ */
+export interface QuestReward {
+  /** The skill id (PassiveSkillGraphId), as Path of Building lists it. */
+  skill: number;
+  name: string;
+  /** With the game's keyword links, only when it carries one. */
+  nameMarkup?: string;
+  /** Empty for a reward the player picks the effect of: its choices have the lines. */
+  stats: string[];
+  /** With the game's keyword links, only when a line carries one. */
+  statsMarkup?: string[];
+  /** The stats behind the lines, by the game's id, only when it has some. */
+  statIds?: string[];
+  /** The reward this is one choice of, by skill id. Absent on the reward itself. */
+  choiceOf?: number;
 }
 
 /** The sizes a jewel's circle has, the jewel bases that have one by themselves, and the art it is drawn with. */

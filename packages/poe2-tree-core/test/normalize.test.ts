@@ -117,6 +117,13 @@ describe('normalizeGggTree', () => {
     expect(data.bounds).toEqual({ minX: -100, minY: -200, maxX: 300, maxY: 400 });
   });
 
+  it('carries the passives quests grant when the export has them', () => {
+    const questRewards = [{ skill: 40, name: 'Venom Draught', stats: [] }];
+
+    expect(data.questRewards).toBeUndefined();
+    expect(normalizeGggTree({ ...fixture(), questRewards }, '0_5').questRewards).toEqual(questRewards);
+  });
+
   it('carries the point budget when the export has both fields, and leaves it out otherwise', () => {
     expect(data.points).toBeUndefined();
     expect(normalizeGggTree({ ...fixture(), maxBasicPoints: 123, maxWeaponSetPoints: 24 }, '0_5').points).toEqual({ basic: 123, weaponSet: 24 });
