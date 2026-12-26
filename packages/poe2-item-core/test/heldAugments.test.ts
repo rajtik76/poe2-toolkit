@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { affixLimits, assembleItem, augmentTags, heldProblem, itemAugmentSlots, ItemPartsError, itemTags, qualityLimit, socket, socketedAugments, socketProblem, withAugments } from '../src/index';
+import { affixLimits, assembleItem, augmentTags, enchantLimits, heldProblem, itemAugmentSlots, ItemPartsError, itemTags, qualityLimit, socket, socketedAugments, socketProblem, withAugments } from '../src/index';
 import type { AssembleData, AssembleMod, CoreAugment, CoreBase, ItemInstance, ItemParts } from '../src/index';
 
 const base = (itemClass: string, classFlags: string[], maxSockets: number, extra: Partial<CoreBase> = {}): CoreBase => ({
@@ -48,8 +48,10 @@ const DATA: AssembleData = {
     Mace: base('One Hand Mace', ['WEAPON'], 1, { qualityCap: 30 }),
     Cuirass: base('Body Armour', ['ARMOUR'], 2, { socketCap: 4, width: 2, height: 3 }),
     Gloves: base('Gloves', ['ARMOUR'], 1, { socketCap: 3 }),
+    Amulet: base('Amulet', ['JEWELLERY'], 0),
     Belt: base('Belt', ['JEWELLERY'], 0),
     Darkness: { itemClass: null, classFlags: null, maxSockets: null, maxQuality: null, rarity: 'unique' },
+    Glimpse: { itemClass: null, classFlags: null, maxSockets: null, maxQuality: null, rarity: 'unique' },
     Headhunter: { itemClass: null, classFlags: null, maxSockets: null, maxQuality: null, rarity: 'unique' },
   },
   augments: {
@@ -59,6 +61,8 @@ const DATA: AssembleData = {
     Cadigan: augment({ Gloves: [['Gloves'], null] }, { effectStats: [{ slot: 'Gloves', stats: [{ stat: 'dummy_display_stat_rune_create_jewel_socket', value: 1 }] }] }),
     Medved: augment({ 'Body Armours': [['Body Armour'], null] }, { canSocketInCorruptedSanctified: false, itemTags: [{ slot: 'Body Armours', tags: ['soul'] }] }),
     Retaliation: augment({ Shields: [SHIELDS, null] }, { type: 'Rune' }),
+    // An idol of two exclusive kinds of shield, and of a helmet.
+    Greust: augment({ 'Parrying Shields': [['Buckler', 'Targe'], null], 'Other Shields': [['TowerShield', 'CrestShield'], null], Helmets: [['Helmet'], null] }, { type: 'Idol' }),
     Body: augment({ 'Martial Weapon': [[], 'WEAPON'], Armour: [[], 'ARMOUR'] }, { type: 'Rune' }),
     Zalatl: augment({ 'Martial Weapon': [[], 'WEAPON'], Helmets: [['Helmet'], null] }, { type: 'Soul Core' }),
     HelmetRune: augment({ Helmets: [['Helmet'], null] }, { type: 'Rune' }),
@@ -70,11 +74,16 @@ const DATA: AssembleData = {
     AsShield: mod('Unique', 'AsShield', 'local_item_benefit_socketable_as_if_shield'),
     AsNothing: mod('Unique', 'AsNothing', 'local_item_benefit_socketable_as_if_hat'),
     AlsoHelmet: mod('Unique', 'AlsoHelmet', 'local_soul_core_gain_benefits_from_helmet_as_well'),
+    Chaotic: mod('Unique', 'Chaotic', 'local_item_allow_modification_while_corrupted'),
+    ...Object.fromEntries(['A', 'B', 'C'].map((id) => [`Corruption${id}`, mod('Corrupted', `Corruption${id}`)])),
+    ...Object.fromEntries(['A', 'B', 'C'].map((id) => [`SpecialCorruption${id}`, mod('Unique', `Special${id}`, `special_${id}`, { spawnWeights: [] })])),
+    ...Object.fromEntries(['', '2', '3', '4', '5'].map((n) => [`GrantedPassive${n}`, mod('Unique', `GrantedPassive${n}`, `mod_granted_passive_hash${n && `_${n}`}`)])),
     Steals: mod('Unique', 'Steals', 'gain_rare_monster_mods_on_kill_ms'),
     HeadhunterCorruptionRandomShrineMod: mod('Unique', 'Shrine', 'headhunter_corruption_mod_index_X_into_random_shrine_mod', { spawnWeights: [] }),
   },
   uniques: [
     { unique: 'Darkness', base: 'Belt', sockets: 2, explicits: [{ id: 'AsShield' }] },
+    { unique: 'Glimpse', base: 'Cuirass', explicits: [{ id: 'Chaotic' }] },
     { unique: 'Headhunter', base: 'Belt', explicits: [{ id: 'Steals' }] },
   ],
 };
@@ -133,6 +142,15 @@ describe('itemAugmentSlots', () => {
     expect(socketedAugments(DATA, { ...darkness, sockets: ['Retaliation', 'Body'] }).augmentSlots).toEqual(['Shields', 'Armour']);
   });
 
+  it('takes no slot of one kind of shield alone: the data does not say which it is', () => {
+    expect(slots(darkness, 'Greust')).toEqual([]);
+    expect(problems({ unique: 'Darkness', sockets: ['Greust'] })).toEqual(['socket 0 slot']);
+  });
+
+  it("gives each augment its own slots: a soul core's gear is no idol's", () => {
+    expect(socketedAugments(DATA, { ...splendour, sockets: ['Zalatl', 'Body'] }).augments.map((each) => each.slots)).toEqual([['Helmets'], ['Armour']]);
+  });
+
   it('takes soul cores alone as the gear a mod adds, beside its own', () => {
     expect(slots(splendour, 'Zalatl')).toEqual(['Helmets']);
     expect(slots(splendour, 'Body')).toEqual(['Armour']);
@@ -166,6 +184,43 @@ describe('an augment that does not go in a corrupted item', () => {
     expect(problems({ base: 'Bow', corrupted: true, sockets: ['Astrid', 'Astrid', 'Astrid'] })).toEqual(['socket 2 corrupted']);
     // Its own limit holds all the same.
     expect(problems({ base: 'Bow', corrupted: true, sockets: ['Serle', 'Serle'] })).toEqual(['socket 1 limit']);
+  });
+});
+
+describe('an augment in a corrupted unique without a definition', () => {
+  it('is told by the sockets the unique has, less the one corruption may have added', () => {
+    const unique = item('Gloves', { rarity: 'unique', unique: 'Unknown', corrupted: true, sockets: ['Astrid', null, null] });
+
+    expect(heldProblem(DATA, { ...unique, base: 'Cuirass' }, 1, 'Medved')).toBeNull();
+    expect(heldProblem(DATA, { ...unique, base: 'Cuirass', sockets: ['Astrid', 'Astrid', null] }, 2, 'Medved')).toBe('corrupted');
+    // Sanctifying adds no socket.
+    expect(heldProblem(DATA, { ...unique, base: 'Cuirass', corrupted: false, sanctified: true, sockets: ['Astrid', 'Astrid', null] }, 2, 'Medved')).toBeNull();
+  });
+});
+
+describe('enchantLimits', () => {
+  const notables = (...ids: string[]) => ids.map((n) => ({ id: `GrantedPassive${n}`, values: [100] }));
+
+  it('is four notables on what can be instilled, two of a corruption on a corrupted item', () => {
+    expect(enchantLimits(DATA, item('Amulet'))).toEqual({ instilled: 4, corruptions: 0 });
+    expect(enchantLimits(DATA, item('Cuirass', { corrupted: true }))).toEqual({ instilled: 0, corruptions: 2 });
+    expect(enchantLimits(DATA, item('Cuirass', { corrupted: true, explicits: [value('Chaotic')] }))).toEqual({ instilled: 0, corruptions: 8 });
+    expect(enchantLimits(DATA, item('Nothing', { corrupted: true }))).toEqual({ instilled: 0, corruptions: 0 });
+  });
+
+  it('is kept by assembleItem, each kind on its own', () => {
+    const three = ['CorruptionA', 'CorruptionB', 'CorruptionC'].map(value);
+
+    expect(problems({ base: 'Amulet', corrupted: true, enchants: [...notables(''), ...three.slice(0, 2)] })).toEqual([]);
+    expect(problems({ base: 'Amulet', corrupted: true, enchants: [...notables('', '2'), ...three] })).toEqual(['enchant 4 limit']);
+    expect(problems({ base: 'Amulet', enchants: notables('', '2', '3', '4', '5') })).toEqual(['enchant 4 limit']);
+  });
+
+  it("lets Glimpse of Chaos have its own corruptions, past two, and no other item one", () => {
+    const special = ['SpecialCorruptionA', 'SpecialCorruptionB', 'SpecialCorruptionC'].map(value);
+
+    expect(problems({ unique: 'Glimpse', corrupted: true, enchants: special })).toEqual([]);
+    expect(problems({ base: 'Cuirass', corrupted: true, enchants: special.slice(0, 1) })).toEqual(['enchant 0 not-on-base']);
   });
 });
 

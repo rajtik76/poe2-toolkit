@@ -19,6 +19,7 @@ import {
   assembleItem,
   augmentSlots,
   checkUniqueDefinitions,
+  enchantLimits,
   itemAugmentSlots,
   itemTags,
   jewelProblem,
@@ -158,6 +159,20 @@ describe.skipIf(!available())('item-core on the real data', () => {
 
     expect(data.mods.EssenceGlobalDefences1?.spawnLevel).toBe(72);
     expect(assembleItem({ ...data, modSources: essenceSources(data.mods) }, parts).explicits).toEqual(parts.explicits);
+  });
+
+  it("holds as many notables as the data has mods for them, and as many corruptions on Glimpse of Chaos as it has of its own", () => {
+    const item = (base: string, id: string) => ({ base, rarity: 'unique' as const, corrupted: true, sockets: [], explicits: [{ id, values: [data.mods[id]!.rolls[0]!.max] }] });
+
+    expect(enchantLimits(data, item('Stellar Amulet', 'UniqueMultipleAnointments1'))).toEqual({ instilled: Object.keys(data.mods).filter((id) => /^GrantedPassive\d?$/.test(id)).length, corruptions: 2 });
+    expect(enchantLimits(data, item('Tribal Mask', 'UniqueModifyableWhileCorrupted1')).corruptions).toBe(Object.keys(data.mods).filter((id) => id.startsWith('SpecialCorruption')).length);
+  });
+
+  it('puts together a rare amulet seen on trade: two notables and a corruption', () => {
+    const corruption = 'CorruptionManaFlaskChargeGeneration1';
+    const enchants = [{ id: 'GrantedPassive', values: [49088] }, { id: 'GrantedPassive2', values: [44330] }, { id: corruption, values: data.mods[corruption]!.rolls.map(({ min }) => min) }];
+
+    expect(assembleItem(data, { base: 'Distorted Amulet', rarity: 'rare', corrupted: true, enchants }).enchants).toEqual(enchants);
   });
 
   it("puts a Liquid Emotion's mods on each jewel it names and no other", () => {

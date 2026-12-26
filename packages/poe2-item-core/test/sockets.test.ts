@@ -246,7 +246,11 @@ describe('socketedAugments', () => {
     const held = { ...cuirass, sockets: ['Iron Rune', null, 'Lesser Rune of Leadership', 'Iron Rune', 'Nothing'] };
 
     expect(socketedAugments(DATA, held)).toEqual({
-      augments: [{ augment: DATA.augments['Iron Rune'] }, { augment: DATA.augments['Lesser Rune of Leadership'] }, { augment: DATA.augments['Iron Rune'] }],
+      augments: [
+        { augment: DATA.augments['Iron Rune'], slots: ['Armour'] },
+        { augment: DATA.augments['Lesser Rune of Leadership'], slots: ['All Equipment'] },
+        { augment: DATA.augments['Iron Rune'], slots: ['Armour'] },
+      ],
       augmentSlots: ['Armour', 'All Equipment'],
     });
   });

@@ -4,6 +4,7 @@
  */
 
 import { itemBase } from './bases.js';
+import { uniqueDefinition } from './definitions.js';
 import { jewelSocketLimit, jewelSocketsMade, withJewelSockets } from './jewels.js';
 import { qualityLimit, socketLimit } from './limits.js';
 import type { LimitData } from './limits.js';
@@ -181,9 +182,12 @@ export function heldProblem(data: SocketData, item: ItemInstance, index: number,
   delete before.corrupted;
   delete before.sanctified;
 
+  // A unique's own sockets are its definition's to say; without one, those it has, less the one corruption may have added.
+  const undefinedUnique = item.unique !== undefined && uniqueDefinition(data, item.unique) === undefined;
+  const had = undefinedUnique ? Math.max(socketLimit(data, before), item.sockets.length - Number(item.corrupted === true)) : socketLimit(data, before);
   const others = item.sockets.filter((other, at) => at !== index && other !== null && own(data.augments, other)?.canSocketInCorruptedSanctified === false);
 
-  return others.length < socketLimit(data, before) ? socketProblem(data, before, index, name) : 'corrupted';
+  return others.length < had ? socketProblem(data, before, index, name) : 'corrupted';
 }
 
 /**
@@ -232,8 +236,8 @@ export function unsocket(item: ItemInstance, index: number): ItemInstance {
 
 /** What an item's tooltip reads of its sockets: tooltip-core's `augments` and `augmentSlots` of an item. */
 export interface SocketedAugments<A extends CoreAugment> {
-  /** The augments in the item's sockets, in socket order, each as the data gives it. */
-  augments: { augment: A }[];
+  /** The augments in the item's sockets, in socket order, each as the data gives it, with the slots of its own that apply. */
+  augments: { augment: A; slots: string[] }[];
   /** The slots of those augments that apply to the item, each once, in the order they first come. */
   augmentSlots: string[];
 }
@@ -246,9 +250,8 @@ export function socketedAugments<A extends CoreAugment>(data: SocketData<A>, ite
   const augments = item.sockets.flatMap((name) => {
     const augment = name === null ? undefined : own(data.augments, name);
 
-    return augment === undefined ? [] : [{ augment }];
+    return augment === undefined ? [] : [{ augment, slots: itemAugmentSlots(data, item, augment) }];
   });
-  const slots = augments.flatMap(({ augment }) => itemAugmentSlots(data, item, augment));
 
-  return { augments, augmentSlots: [...new Set(slots)] };
+  return { augments, augmentSlots: [...new Set(augments.flatMap(({ slots }) => slots))] };
 }

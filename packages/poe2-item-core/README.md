@@ -163,6 +163,17 @@ the mod `GrantedPassive` (`GrantedPassive2` to `4` for a second to a fourth) wit
 the notable's skill id for its value: `{ id: 'GrantedPassive', values: [57190] }`
 is Doomsayer.
 
+How many of each an item holds is `enchantLimits(data, item)`, `{ instilled,
+corruptions }`. Four notables where the item can be instilled (`canBeInstilled`), as many as
+the game has mods for: a unique with "Can have 3 additional Instilled Modifiers" has
+four, but amulets with two and no such mod are on trade (Distorted and Twisted ones,
+normal and not corrupted, 1.0.1.2.2), and nothing in the data says what lets them. Two of a corruption on a corrupted item: a
+Vaal Orb's and an Architect's Orb's, or both of an "On Corruption, Item gains two
+Enchantments". Eight on Glimpse of Chaos, which can be modified while corrupted. No
+table holds the two or the eight: no item of 81 players' builds (1.0.1.2.2) has more
+than two, and the eight are Glimpse of Chaos's own mods, each once, as one on trade has them. Whether an
+Architect's Orb gives an item with two a third, we have not seen.
+
 **`exceptional` is the socket alone.** The game calls an item Exceptional for
 "Quality over maximum or an additional Augment Socket" (`KeywordPopups`
 `ExceptionalItem`). Quality over the maximum needs no flag: `qualityLimit` allows
@@ -213,7 +224,8 @@ goes by:
 
 - "This item gains bonuses from Socketed Items as though it was a Shield"
   (Darkness Enthroned's `local_item_benefit_socketable_as_if_shield`): the slots of
-  that gear, in place of its own;
+  that gear, in place of its own. The data does not say which kind of shield, so a slot
+  of some kinds alone ("Parrying Shields") does not apply;
 - "...from Socketed Soul Cores as though it was also a Helmet" (Atziri's Splendour's
   `local_soul_core_gain_benefits_from_helmet_as_well`): for an augment of that kind,
   the slots of that gear beside its own.
@@ -261,7 +273,8 @@ nothing. It reads `data.mods` and throws for an item with mods without them.
 
 `heldProblem(data, item, index, name)` asks the same of an item a player has: an
 augment that goes in no corrupted or sanctified item may have gone in before, and is
-no problem there.
+no problem there. A unique's sockets come from its definition (`data.uniques`);
+without one, from the item.
 
 `socket(data, item, index, name)` puts the augment in, in place of what was
 there, and throws, saying why, where it does not go. `unsocket(item, index)`
@@ -372,17 +385,18 @@ Every part is read before it throws, so `problems` names them all, in order:
   one of `data.modSources` puts there, an essence's, goes on at any level),
   sharing no family (`family`), with a slot of its kind left at the rarity
   (`limit`: `affixLimits`, 1 + 1 magic and 3 + 3 rare with what the
-  item's mods allow, none normal), as many values as rolls
+  item's mods allow, none normal), as many values as rolls, each a number
   (`values`), each within its roll (`range`).
 - **A sanctified item** (`sanctified`) has each mod's values as far as 78% to
   122% of its roll (rounded out, a negative roll's either way): the game's own
   rule, its `Sanctified` keyword: "multiply the values of an items modifiers by
   a random value ranging from 78% to 122% for each modifier".
 - **Enchantments** (`enchants`) are a corruption's or an instilled notable
-  (`not-enchant`), each once (`duplicate`). A corruption's needs a `corrupted` item
+  (`not-enchant`), each once (`duplicate`) and as many as the item holds of its kind (`limit`:
+  `enchantLimits`). A corruption's needs a `corrupted` item
   (`not-corrupted`), goes on by its spawn weights (mod-extractor's `canCorrupt`, `not-on-base`; one that weighs
   nothing anywhere, as half the upgraded ones, on what its tags name, and with none
-  on any item of its domain; Headhunter's own only on an item that steals modifiers)
+  on any item of its domain; Headhunter's own only on an item that steals modifiers, Glimpse of Chaos's on one that can be modified while corrupted)
   and has its values within its rolls. A notable goes on
   an item that can be instilled (`canBeInstilled`: an amulet, one a mod lets be, a
   helmet with a Raven-Touched Shard; `not-on-base`), its one value a skill id

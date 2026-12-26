@@ -23,7 +23,10 @@ const SOCKETABLE_AS_IF = /^local_item_benefit_socketable_as_if_([a-z_]+)$/;
  */
 const GAINS_AS_WELL = /^local_([a-z_]+)_gain_benefits_from_([a-z_]+)_as_well$/;
 
-/** The gear those stats name, by the item classes and the class flags its augments go by. No table links the two. */
+/**
+ * The gear those stats name, by the item classes and the class flags its augments go by. No table links the two. A shield
+ * is of no kind: the data does not say which, so a slot of one kind ("Parrying Shields") does not apply.
+ */
 const GEAR: Readonly<Record<string, { itemClasses: readonly string[]; classFlags: readonly string[] }>> = {
   helmet: { itemClasses: ['Helmet'], classFlags: [ARMOUR] },
   body_armour: { itemClasses: ['Body Armour'], classFlags: [ARMOUR] },
@@ -44,11 +47,11 @@ export function augmentSlots(base: CoreBase, augment: CoreAugment): string[] {
   const itemClass = as ?? base.itemClass;
   const classFlags = as !== null ? [ARMOUR] : (base.classFlags ?? []);
 
-  return slotsFor(itemClass === null ? [] : [itemClass], classFlags, augment);
+  return slotsFor((classes) => itemClass !== null && classes.includes(itemClass), classFlags, augment);
 }
 
-/** The augment's slots that take one of the classes or one of the flags, and those that name neither. */
-function slotsFor(itemClasses: readonly string[], classFlags: readonly string[], augment: CoreAugment): string[] {
+/** The augment's slots whose classes are taken or whose flag is one of the flags, and those that name neither. */
+function slotsFor(takes: (classes: readonly string[]) => boolean, classFlags: readonly string[], augment: CoreAugment): string[] {
   return Object.keys(augment.slotClasses).filter((slot) => {
     // A key of the record.
     const classes = augment.slotClasses[slot]!;
@@ -58,7 +61,7 @@ function slotsFor(itemClasses: readonly string[], classFlags: readonly string[],
       return true;
     }
 
-    return itemClasses.some((itemClass) => classes.includes(itemClass)) || (flag !== null && classFlags.includes(flag));
+    return takes(classes) || (flag !== null && classFlags.includes(flag));
   });
 }
 
@@ -70,7 +73,7 @@ function gearSlots(word: string, stat: string, augment: CoreAugment): string[] {
     throw new Error(`${stat} names gear item-core does not know: ${word}`);
   }
 
-  return slotsFor(gear.itemClasses, gear.classFlags, augment);
+  return slotsFor((classes) => gear.itemClasses.every((itemClass) => classes.includes(itemClass)), gear.classFlags, augment);
 }
 
 /**

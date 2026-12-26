@@ -9,14 +9,13 @@ import type { AffixMod, AffixRarity, Bone, ModSource } from '@poe2-toolkit/mod-e
 
 import { itemBase } from './bases.js';
 import { uniqueDefinition, uniqueLines } from './definitions.js';
-import { canBeInstilled } from './enchants.js';
+import { corruptsAnother, enchantLimits } from './enchants.js';
 import { jewelProblem, jewelSocketLimit, jewelSocketsMade, socketJewel, withJewelSockets } from './jewels.js';
 import { affixLimits, qualityLimit, socketLimit } from './limits.js';
 import { own } from './own.js';
 import { itemAugmentSlots, itemTags } from './slots.js';
 import { heldProblem, newItem, put, withSockets } from './sockets.js';
 import type { SocketData } from './sockets.js';
-import { itemStats } from './stats.js';
 import type { CoreBase, CoreBaseVariant, CoreMod, CoreQualityType, ItemInstance, ItemMod, ItemRarity, JewelProblem, SocketProblem, UniqueModLine } from './types.js';
 import { checkUniqueDefinitions, newUnique } from './uniques.js';
 
@@ -151,9 +150,9 @@ export type ItemPartProblem =
   | 'not-rare'
   /** Foil on an item that is not a unique. */
   | 'not-unique'
-  /** A mod over the rarity's prefixes or suffixes; a quality over the item's limit, a kind of quality without any; a socket past the item's sockets. */
+  /** A mod over the rarity's prefixes or suffixes; an enchantment over what the item holds of its kind (`enchantLimits`); a quality over the item's limit, a kind of quality without any; a socket past the item's sockets. */
   | 'limit'
-  /** A mod given another number of values than it has rolls. */
+  /** A mod given another number of values than it has rolls, or one that is no number. */
   | 'values'
   /**
    * A value outside its roll (a unique's line's own range where it has one; on a sanctified item, 78% to 122% of it);
@@ -201,20 +200,15 @@ export class ItemPartsError extends Error {
   }
 }
 
-/** "When stealing X, instead gain a random Shrine buff": the stats of Headhunter's own corruptions. */
-const STEAL_CORRUPTION = 'headhunter_corruption_';
-
-/** "When you kill a Rare monster, you gain its Modifiers": what those change. */
-const STEALS = 'gain_rare_monster_mods_on_kill_ms';
-
 const AFFIX_TYPES = { Prefix: 'prefixes', Suffix: 'suffixes' } as const;
 
 /** The highest item level the game gives. */
 const MAX_ITEM_LEVEL = 100;
 
-/** Whether the values fit the ranges: as many, each within. */
+/** Whether the values fit the ranges: as many, each a number and within. */
 function valuesProblem(values: readonly number[], ranges: readonly (readonly [number, number])[]): 'values' | 'range' | null {
-  if (values.length !== ranges.length) {
+  // A value that is no number is no value from before a change either (`onLegacyValue`).
+  if (values.length !== ranges.length || !values.every(Number.isFinite)) {
     return 'values';
   }
 
@@ -286,14 +280,17 @@ function enchantProblem(data: AssembleData, base: CoreBase, made: ItemInstance, 
     return 'not-corrupted';
   }
 
-  // Headhunter's own corruptions change what it steals: they go on no item that does not steal.
-  if (known.rolls.some(({ stat }) => stat.startsWith(STEAL_CORRUPTION)) && !itemStats(data, made, base).includes(STEALS)) {
+  const item = { modDomain: base.modDomain ?? null, modDomainId: base.modDomainId ?? null, tags: base.tags ?? [], itemClass: base.itemClass };
+
+  if (corruptsAnother(data, made, base, mod.id) || !canCorrupt(item, mod.id, known)) {
     return 'not-on-base';
   }
 
-  const item = { modDomain: base.modDomain ?? null, modDomainId: base.modDomainId ?? null, tags: base.tags ?? [], itemClass: base.itemClass };
+  if (kept.filter((other) => !isInstilled(data, other.id)).length >= enchantLimits(data, { ...made, corrupted: true }).corruptions) {
+    return 'limit';
+  }
 
-  return canCorrupt(item, mod.id, known) ? valuesProblem(mod.values, rangesOf(known, undefined, parts.sanctified === true)) : 'not-on-base';
+  return valuesProblem(mod.values, rangesOf(known, undefined, parts.sanctified === true));
 }
 
 /** Whether a mod is an instilled notable. */
@@ -726,8 +723,11 @@ export function assembleItem(given: AssembleData, parts: ItemParts, { onLegacyVa
   const item = withAssembledJewels(data, withAssembledSockets(data, qualified, parts, invalid), parts, invalid);
 
   // Read off the item made: a Raven-Touched Shard in its socket lets a helmet be instilled.
-  if ((item.enchants ?? []).some(({ id }) => isInstilled(data, id)) && !canBeInstilled(data, item)) {
-    invalid.push(...parts.enchants!.flatMap(({ id }, index): ItemProblem[] => (isInstilled(data, id) ? [{ part: 'enchant', index, id, problem: 'not-on-base' }] : [])));
+  if ((item.enchants ?? []).some(({ id }) => isInstilled(data, id))) {
+    const { instilled } = enchantLimits(data, item);
+    const given = parts.enchants!.flatMap(({ id }, index) => (isInstilled(data, id) ? [{ id, index }] : []));
+
+    invalid.push(...given.slice(instilled).map(({ id, index }): ItemProblem => ({ part: 'enchant', index, id, problem: instilled === 0 ? 'not-on-base' : 'limit' })));
   }
 
   if (parts.unique === undefined) {

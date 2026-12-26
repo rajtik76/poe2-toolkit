@@ -20,6 +20,8 @@ follow [Semantic Versioning](https://semver.org/).
 - `mirrored`, and `foil` on a unique.
 - `assembleItem`'s `onLegacyValue` (#102): for an item a player has, a value from
   before the game changed its mod's roll is kept and told instead of refused.
+- `enchantLimits(data, item)`: how many notables and how many of a corruption's
+  enchantments an item holds, which `assembleItem` keeps to.
 - `heldProblem(data, item, index, name)`: `socketProblem` of an item a player has, whose
   augments may have gone in before it was corrupted.
 - `itemAugmentSlots(data, item, augment)`: the slots of an augment that apply to an
@@ -31,7 +33,8 @@ follow [Semantic Versioning](https://semver.org/).
 ### Fixed
 
 - Augments go in a unique by the gear its mods say it takes them as, not by its base's
-  alone, and `socketedAugments` and `itemTags` give those slots' lines and tags.
+  alone, and `socketedAugments` and `itemTags` give those slots' lines and tags, the
+  first each augment's own `slots` too.
 - `affixLimits` and `qualityLimit` count what the augments in the item's sockets add:
   Serle's Triumph's fourth suffix, Legacy of Serle's Grit's 40% quality.
 - `assembleItem` and `withAugments` keep an augment that goes in no corrupted or

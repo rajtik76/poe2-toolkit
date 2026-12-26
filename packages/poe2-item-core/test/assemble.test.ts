@@ -521,6 +521,12 @@ describe("assembleItem: values from before their mods' rolls changed", () => {
     expect(unique.told).toEqual([{ part: 'explicit', index: 0, id: 'SpectrumSpirit', problem: 'range' }]);
   });
 
+  it('keeps no value that is no number, whatever the option', () => {
+    for (const value of [NaN, Infinity]) {
+      expect(() => assembleItem(DATA, cuirass({ explicits: [mod('Life1', value)] }), { onLegacyValue: () => {} })).toThrow('explicit 0 Life1 values');
+    }
+  });
+
   it("keeps a jewel's, and still throws for every other problem", () => {
     const { made, told } = legacy({ unique: 'Tabula Rasa', jewels: [{ base: 'Ruby', rarity: 'rare', explicits: [mod('JewelLife', 50)] }] });
 
