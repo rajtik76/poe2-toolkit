@@ -19,7 +19,7 @@ export type {
   UniqueOption,
   UniquePicks,
 } from './types.js';
-export { augmentsTaken, newItem, socket, socketedAugments, socketProblem, unsocket, withAugments, withQuality, withSockets } from './sockets.js';
+export { augmentsTaken, heldProblem, newItem, socket, socketedAugments, socketProblem, unsocket, withAugments, withQuality, withSockets } from './sockets.js';
 export type { SocketData, SocketedAugments } from './sockets.js';
 export { augmentSlots, augmentTags, itemAugmentSlots, itemTags } from './slots.js';
 export { jewelProblem, jewelSocketLimit, jewelSocketsMade, jewelsTaken, socketJewel, unsocketJewel, withJewels, withJewelSockets } from './jewels.js';

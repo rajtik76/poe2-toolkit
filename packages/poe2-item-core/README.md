@@ -259,6 +259,10 @@ mods: `local_can_only_socket_soul_cores` and `local_can_only_socket_runes`, the
 kind as rune-extractor's `type` (`Soul Core`, `Rune`); `null` where its mods say
 nothing. It reads `data.mods` and throws for an item with mods without them.
 
+`heldProblem(data, item, index, name)` asks the same of an item a player has: an
+augment that goes in no corrupted or sanctified item may have gone in before, and is
+no problem there.
+
 `socket(data, item, index, name)` puts the augment in, in place of what was
 there, and throws, saying why, where it does not go. `unsocket(item, index)`
 empties a socket: the game takes no augment out, it only puts another in its
@@ -393,8 +397,8 @@ Every part is read before it throws, so `problems` names them all, in order:
   "Divine Orb used on a Rare item", so give `rarity: 'rare'` where the mods alone
   would make it magic); `exceptional` where the base can be one (`not-on-base`); `socketsDestroyedBy` an augment of
   the data (`unknown`) that makes jewel sockets on the base (`not-on-base`).
-- **Sockets**: as many as `sockets` gives (none given: as many as the item may
-  have, all empty), within `socketLimit` (`limit`), each augment where
+- **Sockets**: as many as `sockets` gives (none given: as many as its base
+  rolls, or its definition gives, all empty), within `socketLimit` (`limit`), each augment where
   `socketProblem` lets it in (its problem). One that goes in no corrupted or
   sanctified item (Raven-Touched Shard, a warping rune) may have gone in before, and
   stays, with the mods and the notable it lets on; the socket corruption adds is

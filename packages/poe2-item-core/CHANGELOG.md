@@ -20,6 +20,8 @@ follow [Semantic Versioning](https://semver.org/).
 - `mirrored`, and `foil` on a unique.
 - `assembleItem`'s `onLegacyValue` (#102): for an item a player has, a value from
   before the game changed its mod's roll is kept and told instead of refused.
+- `heldProblem(data, item, index, name)`: `socketProblem` of an item a player has, whose
+  augments may have gone in before it was corrupted.
 - `itemAugmentSlots(data, item, augment)`: the slots of an augment that apply to an
   item, with the gear its mods say it takes augments as ("as though it was a Shield",
   Darkness Enthroned; "Socketed Soul Cores as though it was also a Helmet", Atziri's

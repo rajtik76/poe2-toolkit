@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { affixLimits, assembleItem, augmentTags, itemAugmentSlots, ItemPartsError, itemTags, qualityLimit, socket, socketedAugments, socketProblem, withAugments } from '../src/index';
+import { affixLimits, assembleItem, augmentTags, heldProblem, itemAugmentSlots, ItemPartsError, itemTags, qualityLimit, socket, socketedAugments, socketProblem, withAugments } from '../src/index';
 import type { AssembleData, AssembleMod, CoreAugment, CoreBase, ItemInstance, ItemParts } from '../src/index';
 
 const base = (itemClass: string, classFlags: string[], maxSockets: number, extra: Partial<CoreBase> = {}): CoreBase => ({
@@ -156,6 +156,7 @@ describe('an augment that does not go in a corrupted item', () => {
   });
 
   it('does not go in one now', () => {
+    expect(heldProblem(DATA, item('Cuirass', { corrupted: true }), 0, 'Medved')).toBeNull();
     expect(socketProblem(DATA, item('Cuirass', { corrupted: true }), 0, 'Medved')).toBe('corrupted');
     expect(() => socket(DATA, item('Cuirass', { corrupted: true }), 0, 'Medved')).toThrow('corrupted');
   });
