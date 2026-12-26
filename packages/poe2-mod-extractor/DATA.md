@@ -31,6 +31,7 @@ flowchart LR
     tags["<b>Tags</b><br/>spawn weight vocabulary, shown tag names"]
     essence["<b>EssenceMods</b><br/>what an essence gives, 180 rows"]
     category["<b>EssenceTargetItemCategories</b><br/>the item classes it targets"]
+    emotion["<b>LiquidEmotionOutcomes</b><br/>what a Liquid Emotion gives, 26 rows"]
     classes["<b>ItemClasses</b><br/>item class ids"]
     granted["<b>ModGrantedSkills</b><br/>the skill a mod grants, 161 rows"]
     bones["<b>AbyssBenchTicketTypes</b><br/>the Abyssal bones, 12 rows"]
@@ -43,6 +44,7 @@ flowchart LR
     essence -- "Mod, OutcomeMods" --> mods
     essence -- "TargetItemCategory" --> category
     category -- "ItemClasses" --> classes
+    emotion -- "RubyPrefix..DiamondSuffix" --> mods
     bones -- "UsableOnItemClasses" --> classes
     bones -- "Tag" --> tags
     granted -- "Mod" --> mods
@@ -51,7 +53,8 @@ flowchart LR
 
 Everything a mod is lives in one table, `Mods`. The other tables only name what
 its row indexes point at, except `EssenceMods`, which points at the mods an
-essence gives, `ModGrantedSkills`, which points at the mods that grant a
+essence gives, `LiquidEmotionOutcomes`, which points at the mods a Liquid Emotion
+gives, `ModGrantedSkills`, which points at the mods that grant a
 skill, and `AbyssBenchTicketTypes`, which points at no mod: its tag and item
 classes say what a bone does. Foreign keys between tables are row indexes, not ids:
 `Mods.ModType = 268` means row 268 of `ModType`, and `_index` in the decoded
@@ -68,6 +71,7 @@ JSON is that row number.
 | `Tags` | table, 1 364 rows | tag ids that gate spawn weights, and the names the game shows for a mod's tags |
 | `EssenceMods` | table, 180 rows (1.0.0.5.3) | the mods an essence gives, by target category (`Mod.essenceItemClasses`) |
 | `EssenceTargetItemCategories` | table | the item classes of each target category |
+| `LiquidEmotionOutcomes` | table, 26 rows (1.0.1.2.2) | the mods a Liquid Emotion gives, by jewel (`Mod.liquidEmotionBases`) |
 | `AbyssBenchTicketTypes` | table, 12 rows (1.0.0.5.3) | the Abyssal bones (`bones`) |
 | `ItemClasses` | table | item class ids (`ItemClasses.Id`) |
 | `ModGrantedSkills` | table, 161 rows (1.0.0.5.3) | the skill gem a mod grants (`Mod.grantedSkills`) |
@@ -173,6 +177,23 @@ of them with a `DisplayMod` and no `Mod`; 202 mods get classes, 81 of them
 with no positive spawn weight (only an essence gives them,
 `EssenceLocalRuneAndSoulCoreEffect1` on `Gloves` and `Boots`). The others
 also roll naturally: an essence's outcome tiers (`Strength2`).
+
+## Liquid Emotions
+
+A Liquid Emotion "Removes a random modifier and Augments a Rare Basic Jewel with a
+new guaranteed Crafted modifier" (`CurrencyItems.Description`), an Ancient one a
+Time-Lost jewel. `LiquidEmotionOutcomes` has a row for each, with the prefix or the
+suffix it puts on each jewel:
+
+| Column | Meaning |
+|---|---|
+| `BaseItemType` | the emotion; not read |
+| `RubyPrefix`, `RubySuffix`, ... `DiamondSuffix` | `Mods` row it puts on that jewel, or null |
+| `RadiusJewel` | 1 for an Ancient one: the jewels are the Time-Lost ones |
+
+The jewels are the columns' names, so no key links them to `BaseItemTypes`; the names
+are those of its rows (a test holds them to it). Most of the mods roll naturally too;
+the `CraftedJewel*` ones and the three `JewelRadiusInc...To...` weigh 0 everywhere.
 
 ## Spawn level
 

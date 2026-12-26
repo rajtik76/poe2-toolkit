@@ -14,6 +14,8 @@ export interface RollItem {
   tags: readonly string[];
   /** Its item class (`ItemClasses.Id`): what a {@link ModSource} names. */
   itemClass?: string | null;
+  /** Its base's name (item-extractor's key): what a {@link ModSource} of certain bases names. Without it, none of those fits. */
+  base?: string;
 }
 
 /** What {@link canRoll} and {@link gameTier} read of a mod: this package's `Mod` fits. */
@@ -179,7 +181,8 @@ export function boneFits(item: Pick<RollItem, 'itemClass'>, bone: Bone, itemLeve
 /**
  * A way a mod goes on items its spawn weights keep it off, which the game's data does not hold and an app supplies: the
  * affix pool of Runeforged gloves (`HandWraps*`, spawn weight 0 everywhere), a mod seen on items on trade. Or an
- * essence's or the Genesis Tree's, which the data does hold ({@link essenceSources}, {@link genesisTreeSources}). The
+ * essence's, the Genesis Tree's or a Liquid Emotion's, which the data does hold ({@link essenceSources},
+ * {@link genesisTreeSources}, {@link liquidEmotionSources}). The
  * toolkit ships none: as a unique's definition, it is
  * the app's.
  */
@@ -190,16 +193,19 @@ export interface ModSource {
   itemClasses: readonly string[];
   /** Only on an item that has one of these tags too (Runeforged gloves: `runeforged`); on any item of the classes without. */
   tags?: readonly string[];
+  /** Only on an item of one of these bases too, by name (a Liquid Emotion's: `Ruby`); on any item of the classes without. */
+  bases?: readonly string[];
   /** How it is known, for the reader: "essence", "trade listing", "Path of Building". */
   source: string;
 }
 
-/** Whether a source puts its mod on an item: the item's class is one of its classes, and it has one of its tags if it names any. */
-export function sourceFits(item: Pick<RollItem, 'tags' | 'itemClass'>, source: ModSource): boolean {
+/** Whether a source puts its mod on an item: the item's class is one of its classes, and it has one of its tags and is of one of its bases if it names any. */
+export function sourceFits(item: Pick<RollItem, 'tags' | 'itemClass' | 'base'>, source: ModSource): boolean {
   return (
     item.itemClass != null &&
     source.itemClasses.includes(item.itemClass) &&
-    (source.tags === undefined || source.tags.some((tag) => item.tags.includes(tag)))
+    (source.tags === undefined || source.tags.some((tag) => item.tags.includes(tag))) &&
+    (source.bases === undefined || (item.base !== undefined && source.bases.includes(item.base)))
   );
 }
 
@@ -252,6 +258,23 @@ export interface EssenceMod {
 export function essenceSources(mods: Readonly<Record<string, EssenceMod>>): ModSource[] {
   return Object.entries(mods).flatMap(([mod, { essenceItemClasses }]) =>
     essenceItemClasses === undefined || essenceItemClasses.length === 0 ? [] : [{ mod, itemClasses: essenceItemClasses, source: 'essence' }],
+  );
+}
+
+/** What {@link liquidEmotionSources} reads of a mod: this package's `Mod` fits. */
+export interface LiquidEmotionMod {
+  liquidEmotionBases?: readonly string[];
+}
+
+/**
+ * The Liquid Emotions' sources of the mods: each mod one puts on jewels (`liquidEmotionBases`: "Removes a random modifier
+ * and Augments a Rare Basic Jewel with a new guaranteed Crafted modifier") on the bases it goes on, `source` "liquid
+ * emotion". They fit an item that gives its {@link RollItem.base}. For {@link addableMods}'s `sources`, as
+ * {@link essenceSources}.
+ */
+export function liquidEmotionSources(mods: Readonly<Record<string, LiquidEmotionMod>>): ModSource[] {
+  return Object.entries(mods).flatMap(([mod, { liquidEmotionBases }]) =>
+    liquidEmotionBases === undefined ? [] : [{ mod, itemClasses: [JEWEL], bases: liquidEmotionBases, source: 'liquid emotion' }],
   );
 }
 

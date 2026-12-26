@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { addableMods, boneFits, canCorrupt, canDesecrate, canRoll, enchantmentKind, isDesecrated, checkModSources, essenceSources, fitsItemLevel, gameTier, genesisTreeSources, goesOn, modLadders, rollMods, rollValues, rollWeight, sourceFits, spawnLevel, spawnWeight } from '../src/rolls';
+import { addableMods, boneFits, canCorrupt, canDesecrate, canRoll, enchantmentKind, isDesecrated, checkModSources, essenceSources, fitsItemLevel, liquidEmotionSources, gameTier, genesisTreeSources, goesOn, modLadders, rollMods, rollValues, rollWeight, sourceFits, spawnLevel, spawnWeight } from '../src/rolls';
 import type { AffixMod, Bone, ModSource, RollableMod, RollMod } from '../src/rolls';
 
 const mod = (level: number, tier: number | null, over: Partial<RollMod> = {}): RollMod => ({
@@ -332,6 +332,16 @@ describe('mod sources', () => {
     expect(essenceSources({ A: { essenceItemClasses: ['Gloves', 'Boots'] }, B: { essenceItemClasses: [] }, C: {} })).toEqual([
       { mod: 'A', itemClasses: ['Gloves', 'Boots'], source: 'essence' },
     ]);
+  });
+
+  it("gives a Liquid Emotion's mods as sources on the jewels it goes on, by the item's base", () => {
+    const sources = liquidEmotionSources({ A: { liquidEmotionBases: ['Ruby', 'Time-Lost Ruby'] }, B: {} });
+    const ruby = { itemClass: 'Jewel', tags: ['jewel'], base: 'Ruby' };
+
+    expect(sources).toEqual([{ mod: 'A', itemClasses: ['Jewel'], bases: ['Ruby', 'Time-Lost Ruby'], source: 'liquid emotion' }]);
+    expect([sourceFits(ruby, sources[0]!), sourceFits({ ...ruby, base: 'Emerald' }, sources[0]!)]).toEqual([true, false]);
+    // An item that does not say its base.
+    expect(sourceFits({ itemClass: 'Jewel', tags: ['jewel'] }, sources[0]!)).toBe(false);
   });
 
   it("gives the Genesis Tree's affixes as sources on the class their weights name", () => {

@@ -183,6 +183,10 @@ name. Each value is a `Mod`:
   (`EssenceLocalRuneAndSoulCoreEffect1` on `Gloves` and `Boots`); a mod with
   both also rolls naturally (an essence's outcome tiers, `Strength2`). 202
   mods on 1.0.0.5.3, 81 of them from an essence only.
+- **`liquidEmotionBases`** are the jewels a Liquid Emotion puts the mod on, by base
+  name (`Ruby`, `Time-Lost Ruby`), absent when none gives it. As with an essence, a
+  mod with the list and no positive spawn weight comes from an emotion only
+  (`CraftedJewelPrefixEffect`, "(40-60)% increased Effect of Prefixes").
 - **`grantedSkills`** are the skills the mod grants (`ModGrantedSkills`),
   absent when it grants none: each skill's gem by gem-extractor's key, the name
   an item's "Grants Skill" line shows (the active skill's, "Compose Requiem",
@@ -392,7 +396,10 @@ definition to item-core: the toolkit ships none. An essence's mods are sources
 the data does hold: `essenceSources(mods)` gives them from `essenceItemClasses`. So
 are the affixes an item grown on the Genesis Tree comes with
 (`GenesisTree...Crafted`): `genesisTreeSources(mods)` puts each on the ring, the
-amulet or the belt its spawn weights name, all of them 0.
+amulet or the belt its spawn weights name, all of them 0. And a Liquid Emotion's:
+`liquidEmotionSources(mods)` puts each on the jewels of its `liquidEmotionBases`. Such
+a source names `bases`, as a class does not tell a Ruby from an Emerald: give
+`addableMods` the item with its name, `{ ...items.Ruby, base: 'Ruby' }`.
 
 `addableMods` takes them as `sources`: a mod of the item's domain that a source
 puts on the item (`sourceFits`: its class, and one of its tags) is addable
@@ -406,7 +413,7 @@ item-core's `assembleItem` takes them as `data.modSources`.
 
 ```ts
 import { readFileSync } from 'node:fs';
-import { addableMods, checkModSources, essenceSources, genesisTreeSources } from '@poe2-toolkit/mod-extractor/rolls';
+import { addableMods, checkModSources, essenceSources, genesisTreeSources, liquidEmotionSources } from '@poe2-toolkit/mod-extractor/rolls';
 import type { ModSource } from '@poe2-toolkit/mod-extractor/rolls';
 
 const read = (path: string) => JSON.parse(readFileSync(path, 'utf8'));
@@ -415,7 +422,7 @@ const mods = read('./public/mods/mods.json');
 
 // The app's own: Runeforged gloves take HandWraps affixes, which no table links to them.
 const runeforged: ModSource = { mod: 'HandWrapsIncreasedLife1', itemClasses: ['Gloves'], tags: ['runeforged'], source: 'Path of Building' };
-const sources = [...essenceSources(mods), ...genesisTreeSources(mods), runeforged];
+const sources = [...essenceSources(mods), ...genesisTreeSources(mods), ...liquidEmotionSources(mods), runeforged];
 
 console.log(checkModSources(mods, sources)); // []
 
@@ -423,6 +430,7 @@ const gloves = addableMods(items['Runeforged Stocky Mitts'], mods, [], { rarity:
 
 console.log(gloves.includes('HandWrapsIncreasedLife1'), gloves.includes('EssenceLocalRuneAndSoulCoreEffect1')); // true true
 console.log(addableMods(items['Utility Belt'], mods, [], { rarity: 'rare', itemLevel: 82, sources }).includes('GenesisTreeBeltMinionMeleeSplashCrafted')); // true
+console.log(addableMods({ ...items.Ruby, base: 'Ruby' }, mods, [], { rarity: 'rare', itemLevel: 82, sources }).includes('CraftedJewelPrefixEffect')); // true
 ```
 
 ### Enchantments
@@ -585,6 +593,8 @@ they join is mapped in
 - **Essences** are read from `EssenceMods`: each row's `Mod` and
   `OutcomeMods` get the item classes of its `TargetItemCategory`
   (`EssenceTargetItemCategories.ItemClasses` to `ItemClasses.Id`).
+- **Liquid Emotions** are read from `LiquidEmotionOutcomes`: each row's prefix and
+  suffix columns get the jewel they name, the Time-Lost one where `RadiusJewel` is 1.
 - **Bones** are read from `AbyssBenchTicketTypes`: the base item's id and name, the
   item classes, the levels and the tag of each row.
 - **`descriptions`** are the blocks of the same description file that render the

@@ -12,6 +12,7 @@ export const GGPK_TABLES = [
   'GemEffects',
   'GrantedEffects',
   'ItemExperiencePerLevel',
+  'LiquidEmotionOutcomes',
   'ModFamily',
   'ModGrantedSkills',
   'Mods',
@@ -38,6 +39,10 @@ export const GGPK_COLUMNS: readonly { name: string; columns: readonly string[] }
   { name: 'GrantedEffects', columns: ['ActiveSkill'] },
   { name: 'ItemClasses', columns: ['Id'] },
   { name: 'ItemExperiencePerLevel', columns: ['ItemExperienceType'] },
+  {
+    name: 'LiquidEmotionOutcomes',
+    columns: ['RadiusJewel', 'RubyPrefix', 'RubySuffix', 'EmeraldPrefix', 'EmeraldSuffix', 'SapphirePrefix', 'SapphireSuffix', 'DiamondPrefix', 'DiamondSuffix'],
+  },
   { name: 'ModFamily', columns: ['Id'] },
   { name: 'ModGrantedSkills', columns: ['Mod', 'Skill'] },
   {

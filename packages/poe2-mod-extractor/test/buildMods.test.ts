@@ -79,6 +79,12 @@ const TABLES: Record<string, TableRow[]> = {
     { TargetItemCategory: 7, Mod: 14 },
     { TargetItemCategory: 0, Mod: null },
   ],
+  // Row 5 (CondMod) is a Ruby's prefix twice and a Time-Lost Diamond's suffix, row 6 (NegMod) an Emerald's.
+  LiquidEmotionOutcomes: [
+    { RadiusJewel: 0, RubyPrefix: 5, RubySuffix: null, EmeraldSuffix: 6 },
+    { RadiusJewel: 0, RubyPrefix: 5 },
+    { RadiusJewel: 1, DiamondSuffix: 5 },
+  ],
   // Row 11 (Desecrated) grants two skills, one with an icon a decoder lacks; a row without a mod or a skill, or with a gem
   // that names no skill, grants none.
   ModGrantedSkills: [
@@ -411,6 +417,14 @@ describe('buildMods', () => {
 
     expect(mods.Desecrated).toMatchObject({ domain: 'Unveiled', desecrated: true });
     expect(Object.entries(mods).filter(([, mod]) => mod.desecrated).map(([id]) => id)).toEqual(['Desecrated']);
+  });
+
+  it('gives a mod of the Liquid Emotions the jewels it goes on, each once, a radius one as Time-Lost', async () => {
+    const mods = await buildMods(fakeSource());
+
+    expect(mods.CondMod?.liquidEmotionBases).toEqual(['Ruby', 'Time-Lost Diamond']);
+    expect(mods.NegMod?.liquidEmotionBases).toEqual(['Emerald']);
+    expect(mods.AddedFire).not.toHaveProperty('liquidEmotionBases');
   });
 
   it("gives an essence-granted mod the item classes of its essences' categories, each once", async () => {

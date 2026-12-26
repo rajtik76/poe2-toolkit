@@ -18,6 +18,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 - `genesisTreeSources(mods)`: the affixes an item grown on the Genesis Tree comes with
   (`GenesisTree...Crafted`) as sources on rings, amulets and belts, which their spawn
   weights keep them off.
+- `Mod.liquidEmotionBases`, the jewels a Liquid Emotion puts a mod on, and
+  `liquidEmotionSources(mods)`, those as sources. `ModSource.bases` and
+  `RollItem.base`: a source may name the bases it goes on.
+- Reads the table `LiquidEmotionOutcomes`. Decode it before extracting.
 - `ModRoll.scalable`: `false` on a value the game never scales.
 - Reads `Stats.IsScalable`. Decode the table again before extracting: without
   the column `buildMods` throws.

@@ -98,6 +98,12 @@ export interface Mod {
    */
   essenceItemClasses?: string[];
   /**
+   * The jewels a Liquid Emotion can put this mod on, by base name (item-extractor's key: `Ruby`, `Time-Lost Diamond`):
+   * `LiquidEmotionOutcomes`. Absent when none gives it. A mod with this list and no positive spawn weight comes only
+   * from an emotion; one with both also rolls naturally.
+   */
+  liquidEmotionBases?: string[];
+  /**
    * The skills the mod grants (`ModGrantedSkills`), each as an item's tooltip names it on a "Grants Skill" line: its gem
    * by gem-extractor's key, its name, icon and levels (ggpk's `GemSkill`). A unique's mod among them (Herald of Ash,
    * Cast on Block), most of which write no line of their own. Absent when the mod grants none.
@@ -164,6 +170,18 @@ interface ItemClassRow { Id?: string }
 /** `TargetItemCategory` indexes `EssenceTargetItemCategories`; `Mod` and `OutcomeMods` index `Mods`. */
 interface EssenceModRow { TargetItemCategory?: number | null; Mod?: number | null; OutcomeMods?: number[] }
 interface EssenceTargetItemCategoryRow { ItemClasses?: number[] }
+/** One emotion: the prefix and the suffix it puts on each jewel, as `Mods` rows, a Time-Lost one's where `RadiusJewel` is 1. */
+interface LiquidEmotionOutcomeRow {
+  RadiusJewel?: number;
+  RubyPrefix?: number | null;
+  RubySuffix?: number | null;
+  EmeraldPrefix?: number | null;
+  EmeraldSuffix?: number | null;
+  SapphirePrefix?: number | null;
+  SapphireSuffix?: number | null;
+  DiamondPrefix?: number | null;
+  DiamondSuffix?: number | null;
+}
 /** `Mod` indexes `Mods`, `Skill` `SkillGems`. */
 interface ModGrantedSkillRow { Mod?: number | null; Skill?: number | null }
 
@@ -288,6 +306,33 @@ function readEssenceItemClasses(
   return new Map([...classesByMod].map(([mod, set]) => [mod, [...set]]));
 }
 
+/** The jewels each mod a Liquid Emotion gives goes on, by mod row: the base names, each once, in the table's order. */
+function readLiquidEmotionBases(rows: LiquidEmotionOutcomeRow[]): Map<number, string[]> {
+  const basesByMod = new Map<number, string[]>();
+
+  for (const row of rows) {
+    // The columns name the jewels; a radius jewel's base is its Time-Lost one ("Augments a Rare Time-Lost Jewel").
+    const outcomes = [
+      ['Ruby', row.RubyPrefix, row.RubySuffix],
+      ['Emerald', row.EmeraldPrefix, row.EmeraldSuffix],
+      ['Sapphire', row.SapphirePrefix, row.SapphireSuffix],
+      ['Diamond', row.DiamondPrefix, row.DiamondSuffix],
+    ] as const;
+
+    for (const [jewel, ...mods] of outcomes) {
+      const base = row.RadiusJewel === 1 ? `Time-Lost ${jewel}` : jewel;
+
+      for (const mod of mods) {
+        if (mod != null) {
+          basesByMod.set(mod, [...new Set([...(basesByMod.get(mod) ?? []), base])]);
+        }
+      }
+    }
+  }
+
+  return basesByMod;
+}
+
 /** The skills each mod grants, by mod row, in the table's order; a gem without a skill to show is left out. */
 async function readGrantedSkills(source: GgpkSource): Promise<Map<number, GemSkill[]>> {
   const rows = (await source.table('ModGrantedSkills')) as ModGrantedSkillRow[];
@@ -392,6 +437,7 @@ export async function buildMods(source: GgpkSource): Promise<ModData> {
     (await source.table('EssenceTargetItemCategories')) as EssenceTargetItemCategoryRow[],
     (await source.table('ItemClasses')) as ItemClassRow[],
   );
+  const liquidEmotionBases = readLiquidEmotionBases((await source.table('LiquidEmotionOutcomes')) as LiquidEmotionOutcomeRow[]);
   const grantedSkills = await readGrantedSkills(source);
 
   const statIndex = await statIndexOfSource(source);
@@ -409,6 +455,7 @@ export async function buildMods(source: GgpkSource): Promise<ModData> {
     const rolls = readRolls(mod, Stats);
     const group = mod.ModType != null ? ModType[mod.ModType]?.Name ?? null : null;
     const essence = essenceItemClasses.get(row);
+    const emotion = liquidEmotionBases.get(row);
     const granted = grantedSkills.get(row);
 
     mods[id] = {
@@ -432,6 +479,7 @@ export async function buildMods(source: GgpkSource): Promise<ModData> {
       tagIds: readTagIds(mod, Tags),
       desecrated: mod.Domain === DESECRATED_DOMAIN,
       ...(essence !== undefined && { essenceItemClasses: essence }),
+      ...(emotion !== undefined && { liquidEmotionBases: emotion }),
       ...(granted !== undefined && { grantedSkills: granted }),
     };
   }

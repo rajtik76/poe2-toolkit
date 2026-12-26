@@ -23,11 +23,11 @@ export { buildModDescriptions, buildMods } from './buildMods.js';
 export type { ModData, Mod, ModRoll, ModSpawnWeight } from './buildMods.js';
 
 export {
-  addableMods, AFFIX_LIMITS, boneFits, canDesecrate, canRoll, checkModSources, essenceSources, fitsItemLevel, gameTier, genesisTreeSources, goesOn, isDesecrated, MOD_COUNTS, modLadders, rollMods, rollValues, rollWeight, sourceFits,
+  addableMods, AFFIX_LIMITS, boneFits, canDesecrate, canRoll, checkModSources, essenceSources, fitsItemLevel, gameTier, genesisTreeSources, goesOn, isDesecrated, liquidEmotionSources, MOD_COUNTS, modLadders, rollMods, rollValues, rollWeight, sourceFits,
   spawnLevel, spawnWeight,
 } from './rolls.js';
 export type {
-  AddableOptions, AffixMod, AffixRarity, Bone, EssenceMod, ModLadders, ModSource, ModSourceIssue, ModSourceProblem, RollableMod, RolledMod, RollItem, RollMod, RollOptions,
+  AddableOptions, AffixMod, AffixRarity, Bone, EssenceMod, LiquidEmotionMod, ModLadders, ModSource, ModSourceIssue, ModSourceProblem, RollableMod, RolledMod, RollItem, RollMod, RollOptions,
 } from './rolls.js';
 
 export { rawModValues } from './values.js';

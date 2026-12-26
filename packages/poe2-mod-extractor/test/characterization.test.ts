@@ -33,7 +33,7 @@ function readPatch(): string {
 
 /**
  * A mod without the fields newer than the golden data, compared on their own: the lines with keyword links kept, the
- * tags by name and by id, the shown ends of each roll and whether it scales, whether it is desecrated, the item classes of its essences, the skills it grants,
+ * tags by name and by id, the shown ends of each roll and whether it scales, whether it is desecrated, the item classes of its essences, the jewels of its emotions, the skills it grants,
  * its domain's number, the item level it goes on from.
  */
 function withoutNewer(mod: ModData[string]): object {
@@ -44,6 +44,7 @@ function withoutNewer(mod: ModData[string]): object {
   delete older.tagIds;
   delete older.desecrated;
   delete older.essenceItemClasses;
+  delete older.liquidEmotionBases;
   delete older.grantedSkills;
   delete older.domainId;
   delete older.spawnLevel;
@@ -164,6 +165,18 @@ describe.skipIf(!available())('mods 1:1 against the deployed golden', () => {
     // The line an essence's own tooltip shows is not put on an item.
     expect(built.EssenceDisplayAttributes1).not.toHaveProperty('essenceItemClasses');
     expect(built.IncreasedLife10).not.toHaveProperty('essenceItemClasses');
+  });
+
+  it('gives the mods a Liquid Emotion puts on a jewel the jewels it goes on, each a jewel of the data', async () => {
+    const source = await createCdnSource({ patch: readPatch(), cacheDir: CACHE_DIR, tablesDir: TABLES_DIR });
+    const names = new Set(((await source.table('BaseItemTypes')) as { Name?: string }[]).map((base) => base.Name));
+    const emotions = Object.values(built).flatMap((mod) => mod.liquidEmotionBases ?? []);
+
+    expect(built.CraftedJewelPrefixEffect).toMatchObject({ generationType: 'Suffix', liquidEmotionBases: ['Ruby', 'Emerald', 'Sapphire', 'Diamond'] });
+    expect(built.CraftedJewelRadiusFireResistance?.liquidEmotionBases).toEqual(['Time-Lost Ruby']);
+    expect(emotions.length).toBeGreaterThan(50);
+    expect(emotions.filter((base) => !names.has(base))).toEqual([]);
+    expect(built.IncreasedLife10).not.toHaveProperty('liquidEmotionBases');
   });
 
   it('gives the mods of ModGrantedSkills the skills they grant, named as an item names them', () => {
