@@ -3,7 +3,7 @@
 import { buildStatIndex, renderBlock   } from '@poe2-toolkit/ggpk';
 import type {GgpkSource, StatIndex} from '@poe2-toolkit/ggpk';
 import { markedName, markedStats } from '@poe2-toolkit/tree-core';
-import type { JewelRadii } from '@poe2-toolkit/tree-core';
+import type { JewelRadii, QuestReward } from '@poe2-toolkit/tree-core';
 
 import { assertRequiredRows } from './assertRequiredRows.js';
 import { buildJewelRadii } from './buildJewelRadii.js';
@@ -200,6 +200,7 @@ interface BlightItemRow { NameShort?: string }
 interface JewelSlotRow { Slot?: number | null }
 interface ClassOverrideRow { SkillToOverride: number; Override: number; CharacterToOverrideFor: number }
 interface QuestStaticRewardRow { QuestFlag?: number | null; WeaponPassives?: number | null }
+interface PassiveQuestRewardRow { PassiveSkill1: number; PassiveSkill2: number | null }
 interface ExperienceLevelRow { Level?: number | null }
 interface QuestFlagRow { Id?: string | null }
 interface PassiveSkillVariantRow { Type?: number | null; Variant?: number | null }
@@ -329,6 +330,8 @@ export interface TreeExport {
   jewelSlots: number[];
   /** The circles jewels draw around their socket: sizes, the bases that have one, art. */
   jewelRadii: JewelRadii;
+  /** The passives quests grant: left out of `nodes`, since they are not on the tree. */
+  questRewards: QuestReward[];
   min_x: number;
   min_y: number;
   max_x: number;
@@ -364,6 +367,9 @@ export async function buildTree(source: GgpkSource): Promise<TreeExport> {
     ['SkillToOverride', 'Override', 'CharacterToOverrideFor'],
   );
   const QuestStaticRewards = (await source.table('QuestStaticRewards')) as QuestStaticRewardRow[];
+  const PassiveQuestRewards = assertRequiredRows<PassiveQuestRewardRow>(
+    await source.table('PassiveSkillQuestStaticRewards'), 'PassiveSkillQuestStaticRewards', ['PassiveSkill1', 'PassiveSkill2'],
+  );
   const ExperienceLevels = (await source.table('ExperienceLevels')) as ExperienceLevelRow[];
   const QuestFlags = (await source.table('QuestFlags')) as QuestFlagRow[];
   // Some nodes describe themselves via a granted skill or passive points rather
@@ -845,6 +851,20 @@ export async function buildTree(source: GgpkSource): Promise<TreeExport> {
     }
   }
 
+  // Both columns are keys into PassiveSkills, and every reward has a graph id: it is what a build lists it by.
+  const graphIdAt = (index: number): number => PassiveSkills[index]!.PassiveSkillGraphId!;
+  const questRewards = PassiveQuestRewards.map((reward): QuestReward => {
+    const row = PassiveSkills[reward.PassiveSkill1]!;
+
+    return {
+      skill: graphIdAt(reward.PassiveSkill1),
+      ...markedName(row.Name ?? ''),
+      ...markedStats(allStats(row)),
+      ...statIdsOf(row),
+      ...(reward.PassiveSkill2 !== null ? { choiceOf: graphIdAt(reward.PassiveSkill2) } : {}),
+    };
+  });
+
   const jewelSlots = JewelSlots
     .map((s) => (s.Slot != null ? PassiveSkills[s.Slot]?.PassiveSkillGraphId : undefined))
     .filter((v): v is number => v != null);
@@ -881,6 +901,7 @@ export async function buildTree(source: GgpkSource): Promise<TreeExport> {
     skillOverrides,
     jewelSlots,
     jewelRadii: await buildJewelRadii(source),
+    questRewards,
     min_x: Math.round(minX),
     min_y: Math.round(minY),
     max_x: Math.round(maxX),

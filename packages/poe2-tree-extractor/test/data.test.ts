@@ -46,8 +46,8 @@ describe.skipIf(!goldenDataAvailable())('data.json golden contract', () => {
   const data = (): TreeFile => (cache ??= readJson<TreeFile>(GOLDEN_DATA));
 
   it('has exactly the documented top-level keys', () => {
-    // `jewelRadii` is newer than the golden data.
-    expect(Object.keys(data()).filter((key) => key !== 'jewelRadii').sort()).toEqual(
+    // `jewelRadii` and `questRewards` are newer than the golden data.
+    expect(Object.keys(data()).filter((key) => key !== 'jewelRadii' && key !== 'questRewards').sort()).toEqual(
       [
         'classes',
         'edges',

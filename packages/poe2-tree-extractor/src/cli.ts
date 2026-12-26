@@ -29,6 +29,7 @@ async function main(): Promise<void> {
   writeFileSync(join(outDir, 'data.json'), JSON.stringify(data));
   writeFileSync(join(outDir, 'classes.json'), JSON.stringify(classes));
   writeFileSync(join(outDir, 'ascendancy-skills.json'), JSON.stringify(ascendancySkills));
+  writeFileSync(join(outDir, 'quest-rewards.json'), JSON.stringify(data.questRewards));
 
   for (const [name, atlas] of Object.entries(graphics.atlases)) {
     writeFileSync(join(assetsDir, `${name}.png`), atlas.png);
@@ -41,7 +42,7 @@ async function main(): Promise<void> {
 
   const { skills, masteryEffects, jewelRadii } = graphics.report;
   process.stdout.write(
-    `tree: ${Object.keys(data.nodes).length} nodes, ${data.classes.length} classes (${classes.length} playable)\n` +
+    `tree: ${Object.keys(data.nodes).length} nodes, ${data.classes.length} classes (${classes.length} playable), ${data.questRewards.length} quest rewards\n` +
       `atlases: ${skills.packed} icons (${skills.missing} missing), ` +
       `${masteryEffects.packed} mastery effects, ${jewelRadii.packed} jewel circle sprites (${jewelRadii.missing} missing)\n` +
       `centre: ${Object.keys(centre).length} images\n` +

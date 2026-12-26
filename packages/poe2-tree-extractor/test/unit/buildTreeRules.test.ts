@@ -77,6 +77,10 @@ const PASSIVES: TableRow[] = [
   // An unnamed mastery passes the node rules as a pick too.
   { PassiveSkillGraphId: 32, MasteryGroup: 0 },
   { Id: 'pick_b', PassiveSkillGraphId: 31, Name: 'Pick B', Icon_DDSFile: 'Art/PickB.dds', IsNotable: true, Ascendancy: 0 },
+  // Quest rewards: one with a choice, its pick, and one without a name.
+  { Id: 'reward', PassiveSkillGraphId: 40, Name: 'Venom Draught', IsFree: true },
+  { Id: 'reward_pick', PassiveSkillGraphId: 41, Name: '[Venom] Draught of Stone', Stats: [0], Stat1Value: 25, IsFree: true },
+  { PassiveSkillGraphId: 42, IsFree: true },
 ];
 
 const at = (id: string): number => PASSIVES.findIndex((row) => row.Id === id);
@@ -113,6 +117,11 @@ const TABLES: Record<string, TableRow[]> = {
     { AscendancyToOverrideFor: 0, SkillToOverride: at('base_two'), Override: at('replacement_two') },
     { AscendancyToOverrideFor: 1, SkillToOverride: 9999, Override: at('replacement_one') },
     { AscendancyToOverrideFor: 1, SkillToOverride: at('base_one'), Override: 9999 },
+  ],
+  PassiveSkillQuestStaticRewards: [
+    { PassiveSkill1: at('reward'), PassiveSkill2: null },
+    { PassiveSkill1: at('reward_pick'), PassiveSkill2: at('reward') },
+    { PassiveSkill1: atGraph(42), PassiveSkill2: null },
   ],
   // Campaign grants count; logbook and fishing grants do not; a missing flag counts.
   QuestStaticRewards: [
@@ -170,6 +179,22 @@ describe('buildTree rules', async () => {
       { from: 1, to: 2, orbit: 3, orbitX: Number(centre.x.toFixed(3)), orbitY: Number(centre.y.toFixed(3)) },
       { from: 2, to: 3, orbit: 0, orbitX: 0, orbitY: 0 },
     ]);
+  });
+
+  it('lists the passives quests grant beside the nodes, a pick with the reward it is a choice of', () => {
+    expect(tree.questRewards).toEqual([
+      { skill: 40, name: 'Venom Draught', stats: [] },
+      {
+        skill: 41,
+        name: 'Venom Draught of Stone',
+        nameMarkup: '[Venom] Draught of Stone',
+        stats: ['25% increased Armour'],
+        statIds: ['armour_+%'],
+        choiceOf: 40,
+      },
+      { skill: 42, name: '', stats: [] },
+    ]);
+    expect([40, 41, 42].some((skill) => tree.nodes[skill])).toBe(false);
   });
 
   it('draws no arc for a ring the table has no radius for, a spoke or a straight line', () => {

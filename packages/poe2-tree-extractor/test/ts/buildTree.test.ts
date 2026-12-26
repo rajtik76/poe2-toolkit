@@ -61,6 +61,7 @@ function older(tree: TreeExport): TreeExport {
   const rest: Partial<TreeExport> = { ...tree, nodes, skillOverrides } as TreeExport;
 
   delete rest.jewelRadii;
+  delete rest.questRewards;
 
   return rest as TreeExport;
 }
@@ -136,6 +137,28 @@ describe.skipIf(!inputsAvailable() || !goldenDataAvailable())('buildTree reprodu
     expect(sizes[0]).toMatchObject({ ringInner: 546, ringOuter: 798 });
     expect(bases).toEqual({ 'Time-Lost Ruby': 'Small', 'Time-Lost Emerald': 'Small', 'Time-Lost Sapphire': 'Small', 'Time-Lost Diamond': 'Small' });
     expect(Object.keys(art)).toEqual(['Default', 'Vaal', 'Karui', 'Maraketh', 'Templar', 'Eternal', 'Kalguuran', 'Abyss']);
+  });
+
+  it('gives the passives quests grant, none of them a node, each choice under its reward', () => {
+    const rewards = new Map(tree.questRewards.map((reward) => [reward.skill, reward]));
+
+    expect(rewards.size).toBe(34);
+    expect([...rewards.keys()].filter((skill) => tree.nodes[skill])).toEqual([]);
+    expect(rewards.get(34570)).toEqual({
+      skill: 34570,
+      name: 'Head of the Winter Wolf',
+      stats: ['+10% to Cold Resistance'],
+      statsMarkup: ['+10% to [Resistances|Cold Resistance]'],
+      statIds: ['base_cold_damage_resistance_%'],
+    });
+    expect(rewards.get(52660)).toEqual({ skill: 52660, name: 'Venom Draught', stats: [] });
+    expect(tree.questRewards.filter((reward) => reward.choiceOf === 52660).map((reward) => reward.name)).toEqual([
+      'Venom Draught of Stone', 'Venom Draught of the Veil', 'Venom Draught of Clarity',
+    ]);
+    // A reward has lines of its own or choices that have them.
+    const chosen = new Set(tree.questRewards.map((reward) => reward.choiceOf));
+
+    expect(tree.questRewards.filter((reward) => (reward.stats.length === 0) !== chosen.has(reward.skill))).toEqual([]);
   });
 
   it('serializes to the golden bytes exactly (1:1)', () => {

@@ -71,6 +71,7 @@ Path of Building use. Foreign keys between tables are row indexes, not ids.
 | `SkillGems`, `BaseItemTypes` | tables | names and ids of granted skills and items |
 | `BlightCraftingResults`, `BlightCraftingRecipes`, `BlightCraftingItems` | tables | anointment recipes |
 | `QuestStaticRewards`, `QuestFlags`, `ExperienceLevels` | tables | the passive-point budget |
+| `PassiveSkillQuestStaticRewards` | table, 34 rows | the passives quests grant |
 | `PassiveSkillTreeUIArt`, `PassiveSkillTreeNodeFrameArt` | tables | node frame sprites |
 | `art/uiimages1.txt` | text | UI sprite name to DDS file and rectangle |
 
@@ -355,6 +356,25 @@ the tree still exist; skip them.
   `QuestFlags.Id`, and so does this package. That gives 24 in 1.0.
 - Main-tree points: level points plus weapon-set points, since weapon-set
   points can be spent on the shared tree too.
+
+## Quest rewards
+
+`PassiveSkillQuestStaticRewards` has one row per passive a quest grants, 34 in
+1.0.0.5.3:
+
+| Column | Meaning |
+|---|---|
+| `PassiveSkill1` | the passive, a `PassiveSkills` row |
+| `PassiveSkill2` | on a choice, the reward it belongs to (Venom Draught of Stone: Venom Draught); null on a reward itself |
+| `QuestFlag1`, `QuestFlag2` | `QuestFlags` rows, such as `Act1BossCompleteOrInAct2Town` and `Visited-G_Endgame_Town`; not read |
+
+Their `PassiveSkills.Id` starts with `QuestFlagRewardPassive`. They are the free
+rows without an icon (`IsFree`, no `Icon_DDSFile`), which is how the tree's nodes
+leave them out: the `.psg` places some, GGG's own export has none. A reward with
+choices has no stats and a `VariantType`, whose picks are the same choices.
+
+Path of Building exports the ones a character has among its nodes, by
+`PassiveSkillGraphId`.
 
 ## Anointments
 

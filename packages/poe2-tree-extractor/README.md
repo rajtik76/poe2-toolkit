@@ -84,7 +84,7 @@ don't tell you.
 
 `data` is the `data.json` payload `@poe2-toolkit/tree-core` normalizes: `nodes`
 and `groups` keyed by numeric id, plus `classes`, arc `edges`, `roots`,
-`jewelSlots`, `jewelRadii`, the synthesized attribute `skillOverrides`, the tree bounds
+`jewelSlots`, `jewelRadii`, `questRewards`, the synthesized attribute `skillOverrides`, the tree bounds
 (`min_x`/`min_y`/`max_x`/`max_y`) and the passive-point budget. The shape a
 consumer touches most is a node in `nodes`. A notable, keyed by its skill id:
 
@@ -163,6 +163,32 @@ coordinates and stat text vary per extract. The rules the types don't spell out:
   (`"Time-Lost Ruby": "Small"`) and the `art` sets by id, each naming the sprites
   packed in the `jewel-radius` atlas. tree-core's `jewelRadius` reads it.
 
+#### Quest rewards
+
+`questRewards` lists the passives quests grant:
+
+```json
+[
+  { "skill": 52660, "name": "Venom Draught", "stats": [] },
+  {
+    "skill": 51539,
+    "name": "Venom Draught of Stone",
+    "stats": ["25% increased Stun Threshold"],
+    "statsMarkup": ["25% increased [StunThreshold|Stun Threshold]"],
+    "statIds": ["stun_threshold_+%"],
+    "choiceOf": 52660
+  }
+]
+```
+
+- **They are not in `nodes`.** The tree has no place for them and they cost no
+  point. Path of Building still lists the ones a character has in its `<Spec nodes>`,
+  so an importer that checks ids against `nodes` has to know these too.
+- **`choiceOf` marks a choice** and names the reward it belongs to, which has no
+  lines of its own. Path of Building lists the reward as the node and the choice
+  as its `<VariantOverride effectId>`.
+- `nameMarkup` and `statsMarkup` are there as on a node.
+
 ### `graphics`: the sprite atlases (`GraphicsResult`)
 
 `graphics.atlases` holds the four packed atlases - `skills`, `frame`,
@@ -220,6 +246,7 @@ It writes `data.json`, the four atlases as
 a few KB, for class pickers, labels and galleries that should not load the tree
 (and for servers in other languages), and `ascendancy-skills.json`: the ascendancies'
 nodes that grant a skill, by its gem, which tree-core's `buildAscendancySkills` reads.
+`quest-rewards.json` is `data.json`'s `questRewards` alone.
 Output is PNG + JSON; converting the PNGs to WebP for the web is a separate
 publish step left to you.
 
@@ -250,6 +277,8 @@ they join is mapped in
   `maxWeaponSetPoints`, since those points can also be spent on the shared tree.
   `QuestStaticRewards`, `QuestFlags` and `ExperienceLevels` are in
   `GGPK_COLUMNS` for this.
+- **Quest rewards** come from `PassiveSkillQuestStaticRewards`, one row per
+  passive, joined to `PassiveSkills` for the name and stat lines.
 - **Sprites** are decoded from GGPK DDS art and packed into atlases keyed exactly
   as the renderer expects. Skill icons pack a single colour sprite per node; the
   unallocated/dimmed look is a render-time tint (a grey multiply, the game's own

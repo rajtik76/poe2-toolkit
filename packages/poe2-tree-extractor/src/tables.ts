@@ -20,6 +20,7 @@ export const GGPK_TABLES = [
   'PassiveJewelRadiiArt',
   'PassiveJewelSlots',
   'PassiveSkillMasteryGroups',
+  'PassiveSkillQuestStaticRewards',
   'PassiveSkills',
   'PassiveSkillTreeMasteryArt',
   'PassiveSkillTreeNodeFrameArt',
@@ -64,6 +65,7 @@ export const GGPK_COLUMNS: readonly { name: string; columns: readonly string[] }
   { name: 'PassiveJewelRadiiArt', columns: ['Id', 'Circle1', 'Circle2', 'Inverse1', 'Inverse2'] },
   { name: 'PassiveJewelSlots', columns: ['Slot'] },
   { name: 'PassiveSkillMasteryGroups', columns: ['Id', 'Art'] },
+  { name: 'PassiveSkillQuestStaticRewards', columns: ['PassiveSkill1', 'PassiveSkill2'] },
   {
     name: 'PassiveSkills',
     columns: [

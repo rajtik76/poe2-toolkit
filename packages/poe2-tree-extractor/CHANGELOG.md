@@ -4,6 +4,18 @@ All notable changes to `@poe2-toolkit/tree-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `questRewards` in `data.json`: the passives quests grant (Venom Draught,
+  Head of the Winter Wolf, ...) by skill id, with their stat lines and, for a
+  choice, the reward it belongs to. Path of Building exports them among a
+  build's nodes; `nodes` leaves them out as before.
+- `quest-rewards.json` next to `data.json`: the same list alone, a few KB.
+- Reads one more table, `PassiveSkillQuestStaticRewards`. Decode it before
+  extracting.
+
 ## [5.2.0] - 2026-12-25
 
 ### Added
