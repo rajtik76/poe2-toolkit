@@ -7,20 +7,22 @@ import { readDatRows } from '../../packages/poe2-ggpk/dist/datTable.js';
 
 /**
  * Splits `tables` into those that decode with `schema` and those that do not, each with the decoder's reason. `readFile`
- * gives a file of the patch by its path, or null.
+ * gives a file of the patch by its path, or null; one it cannot read rejects, and so does this.
  */
 export async function decodableTables(tables, schema, readFile) {
   const readable = [];
   const skipped = [];
 
   for (const name of tables) {
+    // Outside the try: a download that fails says nothing of the table, and must stop the build.
+    const bytes = await readFile(`data/balance/${name.toLowerCase()}.datc64`);
+
+    if (!bytes) {
+      skipped.push({ name, reason: 'the patch does not serve its file' });
+      continue;
+    }
+
     try {
-      const bytes = await readFile(`data/balance/${name.toLowerCase()}.datc64`);
-
-      if (!bytes) {
-        throw new Error('the patch does not serve its file');
-      }
-
       readDatRows(bytes, tableColumns(schema, name));
       readable.push(name);
     } catch (error) {

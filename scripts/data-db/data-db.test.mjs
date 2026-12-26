@@ -96,6 +96,8 @@ test('decodableTables leaves out a table its schema does not read or the patch d
   assert.deepEqual(skipped.map(({ name }) => name), ['Tags', 'Mods']);
   assert.match(skipped[0].reason, /outside the 1-byte row/);
   assert.equal(skipped[1].reason, 'the patch does not serve its file');
+  // A download that fails is no fault of the table: the build stops.
+  await assert.rejects(decodableTables(['Tags'], SCHEMA, () => Promise.reject(new Error('timed out'))), /timed out/);
 });
 
 test('buildDatabase writes the rows, the columns and their keys, the enumerations, the text, the paths and the meta', (t) => {
