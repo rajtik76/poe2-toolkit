@@ -70,6 +70,7 @@ tables are row indexes (`_index` in the decoded JSON), not ids.
 | `FlavourText` | table, 3 682 rows | unique lore |
 | `Mods` | table | the tags an implicit mod adds (`Mods.Tags`) |
 | `AlternateQualityTypes` | table, 26 rows | the Catalysts' quality types; `ItemClass` names the classes that take them: Ring, Amulet, Jewel |
+| `ModEffectStats` | table | the tags of the mods each kind of quality raises |
 | `Metadata/Items/**.it` | files, 309 | item templates: the kind's tags, sockets, slot, rarities, quality |
 | `Art/2DItems/**.dds` | files | icons |
 
@@ -292,6 +293,21 @@ Quality 20%"). Its `qualityCap` is 30 on a ring or an amulet (class flag
 `JEWELLERY`): `CurrencyItems` "Vaal Catalysing Infuser", "Improves the quality of
 a ring or amulet, exceeding maximum quality by up to 10%". No infuser names a
 jewel. Belts have no row: no quality.
+
+What a kind raises is a join: `AlternateQualityTypes.ModEffectStat` is a row of
+`ModEffectStats`, whose `Tags` are the tags a mod must have one of
+(`Mods.ImplicitTags`) and whose `ApplyToImplicit` and `ApplyToExplicit` say on which
+mods; both are set for all thirteen effects the 26 kinds share. Path of Building
+keeps the tags by hand (`catalystTags`, `Classes/Item.lua`) and gives Defence
+`defences`, `armour`, `evasion` and `energyshield`; the table has `defences` alone.
+What no column says is the rounding.
+
+| `AlternateQualityTypes` column | Meaning |
+|---|---|
+| `Description` | the quality's line, "Quality (Mana Modifiers)" |
+| `Item` | row in `BaseItemTypes`: the Catalyst |
+| `ItemClass` | rows in `ItemClasses` that take it |
+| `ModEffectStat` | row in `ModEffectStats` |
 
 Two blocks the extractor does not read: `Base { x_size, y_size }` repeats
 `BaseItemTypes.Width` and `Height`, and `Base { description_text }` names the

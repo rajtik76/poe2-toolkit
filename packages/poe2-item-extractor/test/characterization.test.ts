@@ -11,6 +11,8 @@ import { beforeAll, describe, expect, it } from 'vitest';
 
 import { buildItems } from '../src/buildItems';
 import type { ItemData } from '../src/buildItems';
+import { buildQualityTypes } from '../src/buildQualityTypes';
+import type { QualityTypes } from '../src/buildQualityTypes';
 import { ITEM_RARITIES } from '../src/itemTemplates';
 import { uniqueList } from '../src/uniqueList';
 
@@ -81,13 +83,17 @@ describe.skipIf(!available())('items 1:1 against the deployed golden', () => {
   let built: ItemData;
   let golden: ItemData;
   let byOldKey: ItemData;
+  let qualityTypes: QualityTypes;
 
   beforeAll(async () => {
     const source = await createCdnSource({ patch: readPatch(), cacheDir: CACHE_DIR, tablesDir: TABLES_DIR });
     built = await buildItems(source);
-    golden = JSON.parse(readFileSync(GOLDEN_ITEMS, 'utf8')) as ItemData;
-    // The golden keys a unique by its internal name, `Words.Text`, as item-extractor did before #75.
-    byOldKey = Object.fromEntries(Object.entries(built).map(([name, item]) => [item.internalName ?? name, item]));
+    qualityTypes = await buildQualityTypes(source);
+    // Golden data from before #75 keys a unique by its internal name, `Words.Text`: both sides are read by it.
+    const byInternalName = (data: ItemData): ItemData => Object.fromEntries(Object.entries(data).map(([name, item]) => [item.internalName ?? name, item]));
+
+    golden = byInternalName(JSON.parse(readFileSync(GOLDEN_ITEMS, 'utf8')) as ItemData);
+    byOldKey = byInternalName(built);
   });
 
   it('reproduces every base exactly', () => {
@@ -237,7 +243,7 @@ describe.skipIf(!available())('items 1:1 against the deployed golden', () => {
     expect(built['Shrine Sceptre']?.grantedSkills.map((skill) => skill.name)).toEqual(['Purity of Fire']);
     expect(new Set(rows('Shrouded Mail')?.map(([, , implicits]) => JSON.stringify(implicits))).size).toBe(3);
     expect(rows('Two-Stone Ring')?.map(([id]) => id)).toEqual(['FourRing13a', 'FourRing13b', 'FourRing13c']);
-    expect(Object.values(built).filter((item) => item.baseVariants !== null)).toHaveLength(33);
+    expect(Object.values(built).filter((item) => item.baseVariants !== null)).toHaveLength(37);
     // One row, or rows all the same: none.
     expect(built['Rattling Sceptre']?.baseVariants).toBeNull();
     expect(built['Iron Ring']?.baseVariants).toBeNull();
@@ -372,10 +378,22 @@ describe.skipIf(!available())('items 1:1 against the deployed golden', () => {
     expect(Object.values(built).filter((item) => item.rarity === 'unique' && item.implicits.length > 0)).toEqual([]);
   });
 
-  it('lists the 509 uniques, each with its name in the data', () => {
+  it("gives the Catalysts' kinds of quality: thirteen for rings and amulets, the same for jewels, each by a tag", () => {
+    const kinds = Object.values(qualityTypes);
+
+    expect(kinds).toHaveLength(26);
+    expect(qualityTypes.JewelleryQualityMana).toEqual({
+      name: 'Quality (Mana Modifiers)', catalyst: 'Neural Catalyst', itemClasses: ['Ring', 'Amulet'], tags: ['mana'], implicits: true, explicits: true,
+    });
+    expect(qualityTypes.CurrencyJewelQualityDefences).toMatchObject({ catalyst: 'Refined Carapace Catalyst', itemClasses: ['Jewel'], tags: ['defences'] });
+    expect(new Set(kinds.map(({ itemClasses }) => itemClasses.join()))).toEqual(new Set(['Ring,Amulet', 'Jewel']));
+    expect(kinds.filter((kind) => kind.tags.length !== 1 || !kind.implicits || !kind.explicits)).toEqual([]);
+  });
+
+  it('lists the 510 uniques, each with its name in the data', () => {
     const list = uniqueList(built);
 
-    expect(list).toHaveLength(509);
+    expect(list).toHaveLength(510);
     expect(list.find(({ name }) => name === 'The Biting Gale')).toMatchObject({ internalName: 'Kingsguard', category: 'Body Armour', gearCategory: 'Body Armour' });
     expect(list.find(({ name }) => name === 'Grand Spectrum')?.variants).toHaveLength(3);
   });

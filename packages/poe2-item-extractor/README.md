@@ -463,6 +463,33 @@ Resolve by the name the game shows but Kingsguard by its internal one, so an
 app looks a name up in both and sends its definitions under `name`. The CLI
 writes the list as `uniques.json`.
 
+### `qualityTypes`: the Catalysts' kinds of quality (`QualityTypes`)
+
+A Catalyst's quality raises the mods of one kind on a ring, an amulet or a
+jewel. `qualityTypes` has the 26 kinds by `AlternateQualityTypes.Id`, thirteen for
+rings and amulets and the same for jewels:
+
+```json
+"JewelleryQualityMana": {
+  "name": "Quality (Mana Modifiers)",
+  "catalyst": "Neural Catalyst",
+  "itemClasses": ["Ring", "Amulet"],
+  "tags": ["mana"],
+  "implicits": true,
+  "explicits": true
+}
+```
+
+- **`name`** is the item's quality line, **`catalyst`** the item that gives it.
+- **`tags`**: it raises a mod with any of them, mod-extractor's `tagIds` (not its
+  `tags`: `defences` has no shown name).
+- **`implicits`** and **`explicits`** say which of the item's mods it raises; every
+  kind raises both.
+
+`@poe2-toolkit/item-core` keeps the key as an item's `qualityType`,
+`@poe2-toolkit/tooltip-core` raises the values. `buildQualityTypes(source)` gives
+them alone.
+
 ### `icons`: the decoded PNGs (`ItemIconsResult`)
 
 `icons.icons` is PNG bytes keyed by output path - each item's `icon` DDS path with
@@ -484,8 +511,8 @@ poe2-item-extract \
 ```
 
 All four flags are required. It writes `items.json`, the list of uniques
-`uniques.json` (`uniqueList`) and the icon PNG tree under
-`icons/`. Output is PNG + JSON; converting to WebP for the web is a separate
+`uniques.json` (`uniqueList`), the Catalysts' kinds of quality
+`quality-types.json` and the icon PNG tree under `icons/`. Output is PNG + JSON; converting to WebP for the web is a separate
 publish step left to you.
 
 `--patch latest` asks the patch server for the version it serves now, the
@@ -514,7 +541,7 @@ they join is mapped in
 > `UniqueStashTypes`, `FlavourText`, `Flasks`, `ComponentCharges`,
 > `UtilityFlaskBuffs`, `BuffDefinitions`, `WieldableClasses`, `Stats`, `ItemInherentSkills`,
 > `CharacterSkillDisplayMods`, `SkillGems`, `GemEffects`, `GrantedEffects`, `ActiveSkills`,
-> `ItemExperiencePerLevel`, `AlternateQualityTypes`, the item templates (`Metadata/Items/**/*.it`, files
+> `ItemExperiencePerLevel`, `AlternateQualityTypes`, `ModEffectStats`, the item templates (`Metadata/Items/**/*.it`, files
 > of the source like the stat descriptions), and the stat descriptions
 > (`data/statdescriptions/utility_flask_buff_stat_descriptions.csd` and the
 > `stat_descriptions.csd` it includes) for a charm's effect. A

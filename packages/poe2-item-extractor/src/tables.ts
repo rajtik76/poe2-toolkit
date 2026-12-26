@@ -21,6 +21,7 @@ export const GGPK_TABLES = [
   'ItemInherentSkills',
   'ItemSpirit',
   'ItemVisualIdentity',
+  'ModEffectStats',
   'Mods',
   'ModType',
   'ShieldTypes',
@@ -42,7 +43,7 @@ export const GGPK_TABLES = [
  */
 export const GGPK_COLUMNS: readonly { name: string; columns: readonly string[] }[] = [
   { name: 'ActiveSkills', columns: ['DisplayedName', 'Icon_DDSFile'] },
-  { name: 'AlternateQualityTypes', columns: ['ItemClass'] },
+  { name: 'AlternateQualityTypes', columns: ['Id', 'Description', 'Item', 'ItemClass', 'ModEffectStat'] },
   { name: 'ArmourTypes', columns: ['BaseItemType', 'Armour', 'Evasion', 'EnergyShield', 'Ward'] },
   { name: 'AttributeRequirements', columns: ['BaseItemType', 'ReqStr', 'ReqDex', 'ReqInt'] },
   {
@@ -74,6 +75,7 @@ export const GGPK_COLUMNS: readonly { name: string; columns: readonly string[] }
   { name: 'ItemInherentSkills', columns: ['BaseItemType', 'SkillsGranted'] },
   { name: 'ItemSpirit', columns: ['BaseItemType', 'SpiritGranted'] },
   { name: 'ItemVisualIdentity', columns: ['Id', 'DDSFile', 'AOFile'] },
+  { name: 'ModEffectStats', columns: ['Tags', 'ApplyToImplicit', 'ApplyToExplicit'] },
   { name: 'Mods', columns: ['Id', 'ModType', 'Tags', 'Stat1', 'Stat2', 'Stat3', 'Stat4', 'Stat5', 'Stat6'] },
   { name: 'ModType', columns: ['Name'] },
   { name: 'ShieldTypes', columns: ['BaseItemType', 'Block'] },

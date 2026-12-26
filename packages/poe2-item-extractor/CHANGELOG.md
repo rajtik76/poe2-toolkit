@@ -4,6 +4,16 @@ All notable changes to `@poe2-toolkit/item-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `qualityTypes` (`buildQualityTypes`), and `quality-types.json` from the CLI
+  (#100): the kinds of quality Catalysts give, their line, the item classes that
+  take each and the tags of the mods it raises.
+- Reads one more table, `ModEffectStats`, and more columns of
+  `AlternateQualityTypes`. Decode them again before extracting.
+
 ## [5.2.0] - 2026-12-25
 
 ### Changed

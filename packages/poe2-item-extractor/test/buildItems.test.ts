@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 import { buildItemIcons } from '../src/buildIcons';
 import { buildItems } from '../src/buildItems';
-import { extractItems, uniqueList } from '../src/index';
+import { buildQualityTypes, extractItems, uniqueList } from '../src/index';
 import { templateFile } from './templates';
 
 const TABLES: Record<string, TableRow[]> = {
@@ -802,16 +802,35 @@ describe('buildItemIcons', () => {
   });
 });
 
+describe('buildQualityTypes', () => {
+  it('names each kind of quality, its Catalyst, the classes that take it and the tags of the mods it raises', async () => {
+    const tables: Record<string, TableRow[]> = {
+      AlternateQualityTypes: [{ Id: 'JewelleryQualityMana', Description: 'Quality (Mana Modifiers)', Item: 1, ItemClass: [1, 0], ModEffectStat: 1 }],
+      ModEffectStats: [{ Tags: [0], ApplyToImplicit: false, ApplyToExplicit: true }, { Tags: [1], ApplyToImplicit: true, ApplyToExplicit: true }],
+      BaseItemTypes: [{ Name: 'Flesh Catalyst' }, { Name: 'Neural Catalyst' }],
+      ItemClasses: [{ Id: 'Amulet' }, { Id: 'Ring' }],
+      Tags: [{ Id: 'life' }, { Id: 'mana' }],
+    };
+
+    expect(await buildQualityTypes({ table: (name) => Promise.resolve(tables[name]!), file: () => Promise.resolve(null) })).toEqual({
+      JewelleryQualityMana: { name: 'Quality (Mana Modifiers)', catalyst: 'Neural Catalyst', itemClasses: ['Ring', 'Amulet'], tags: ['mana'], implicits: true, explicits: true },
+    });
+  });
+});
+
 describe('extractItems', () => {
   it('returns data and icons in one pass', async () => {
     const source = fakeSource({ 'Art/2DItems/Weapons/greatsword.dds': px() });
     const bundle = await extractItems({
       ...source,
+      // The kinds of quality have a test of their own.
+      table: (name) => (name === 'AlternateQualityTypes' ? Promise.resolve([]) : source.table(name)),
       resolveSprite: () => Promise.resolve(null),
       uiSprite: () => Promise.resolve(null),
     });
 
     expect(Object.keys(bundle.data)).toContain('Greatsword');
     expect(bundle.icons.report.packed).toBe(1);
+    expect(bundle.qualityTypes).toEqual({});
   });
 });
