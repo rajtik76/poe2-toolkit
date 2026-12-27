@@ -130,6 +130,21 @@ describe.skipIf(!available())("items' properties as the game shows them", () => 
     ], false))).toEqual(['Gain 16% of Damage as Extra Fire Damage', '+12 to maximum Mana', '+5 to Intelligence', '16% increased Mana Regeneration Rate', '+1 to Level of all Physical Spell Skills']);
   });
 
+  it('shows a magic cuirass in the advanced view, the lines of one modifier in the order of the descriptions', () => {
+    // Shelled Soldier Cuirass of Corundum Skin: the modifier has its percentage before its flat armour, the game shows them the other way.
+    const { sections } = buildTooltip({
+      kind: 'item', name: 'Soldier Cuirass', item: items['Soldier Cuirass']!, mods, descriptions, itemLevel: 68, advanced: true, rarity: 'magic',
+      explicits: [{ id: 'LocalIncreasedArmourAndBase5', values: [37, 68] }, { id: 'StunThreshold9', values: [225] }],
+    }, data);
+    const words = (section: Line[]) => section.map((line) => line.filter((span) => span.edge === undefined).map((span) => span.text).join(''));
+    const marks = (section: Line[]) => section.map((line) => line.filter((span) => span.edge !== undefined).map((span) => span.text).join(' '));
+
+    expect(words(sections[0]!)).toEqual(['Body Armour: Item Level 68', 'Armour: 773']);
+    expect(words(sections[1]!)).toEqual(['Requires: Level 65, 121 Str']);
+    expect(words(sections[2]!)).toEqual(['+68(58-75) to Armour', '37(33-38)% increased Armour', '+225(207-253) to Stun Threshold']);
+    expect(marks(sections[2]!)).toEqual(['Prefix T2', '', 'Suffix T2']);
+  });
+
   describe('jewels, as the market of the game shows them', () => {
     const ELDRITCH_BATTERY = 57513;
     const KEYSTONE = 'local_unique_jewel_disconnected_passives_can_be_allocated_around_keystone_hash';
