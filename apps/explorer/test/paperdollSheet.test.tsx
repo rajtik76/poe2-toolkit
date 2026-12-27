@@ -60,14 +60,14 @@ describe('paper doll URL state', () => {
     // A socket without a slot, or not a socket's index, is none; the third set of a character with two is the first.
     expect(readPaperdollPick('?socket=1&set=3')).toEqual(NO_PICK);
     expect(readPaperdollPick('?slot=Helm1&socket=-1')).toEqual({ ...NO_PICK, slot: 'Helm1', socket: null, set: 1 });
-    expect(readPaperdollPick('?set=3&sets=3&ring3=1')).toEqual({ ...NO_PICK, set: 3, sets: 3, ring3: true });
+    expect(readPaperdollPick('?set=3&sets=3&ring3=1&charm=1')).toEqual({ ...NO_PICK, set: 3, sets: 3, ring3: true, charm: true });
     // Known passives only, in the sheet's order.
     expect(readPaperdollPick('?rules=arcaneArchery,nope,giantsBlood').rules).toEqual(['giantsBlood', 'arcaneArchery']);
     expect(withPaperdollPick('http://x/', { ...NO_PICK, rules: ['giantsBlood', 'arcaneArchery'] })).toBe('http://x/?rules=giantsBlood%2CarcaneArchery');
 
-    const href = withPaperdollPick('http://x/?sheet=paperdoll', { ...NO_PICK, slot: 'Helm1', socket: 0, set: 3, sets: 3, ring3: true });
+    const href = withPaperdollPick('http://x/?sheet=paperdoll', { ...NO_PICK, slot: 'Helm1', socket: 0, set: 3, sets: 3, ring3: true, charm: true });
 
-    expect(href).toBe('http://x/?sheet=paperdoll&slot=Helm1&socket=0&set=3&sets=3&ring3=1');
+    expect(href).toBe('http://x/?sheet=paperdoll&slot=Helm1&socket=0&set=3&sets=3&ring3=1&charm=1');
     expect(withPaperdollPick(href, NO_PICK)).toBe('http://x/?sheet=paperdoll');
   });
 });
@@ -159,6 +159,7 @@ describe('paper doll data', () => {
       'const scene = buildScene(data, equipment, 3, { weaponSets: 3, thirdRing: true });',
     );
     expect(paperdollCode({ ...NO_PICK, ring3: true }, null, '1.0.0.5.2', {})).toContain('buildScene(data, equipment, 1, { thirdRing: true });');
+    expect(paperdollCode({ ...NO_PICK, charm: true }, null, '1.0.0.5.2', {})).toContain('buildScene(data, equipment, 1, { charmSlots: 1 });');
     expect(paperdollCode({ ...NO_PICK, rules: ['giantsBlood', 'arcaneArchery'] }, null, '1.0.0.5.2', {})).toContain(
       "buildScene(data, equipment, 1, { offHandRules: ['giantsBlood', 'arcaneArchery'] });",
     );
@@ -298,6 +299,20 @@ describe('paper doll sheet', () => {
 
     click(onDoll(host, 'Weapon set 1'));
     expect(window.location.search).not.toContain('set=');
+  });
+
+  it("opens the third charm slot with a passive's charm slot beside the belt's two, and closes it again", async () => {
+    const host = await open();
+    const toggle = byText(host, '.sidebar .ui-chip', '+1 charm slot')!;
+    const third = () => row(host, 'Charm3')!.textContent;
+
+    expect(third()).toContain('locked');
+    click(toggle);
+    expect(window.location.search).toContain('charm=1');
+    expect(third()).not.toContain('locked');
+    click(toggle);
+    expect(window.location.search).not.toContain('charm');
+    expect(third()).toContain('locked');
   });
 
   it('turns on the third weapon set and the third ring, and off again, the third set shown going back to the first', async () => {

@@ -297,11 +297,11 @@ the augments, the skills `data/skillpanel/` with the gems; the search sheet all 
    by `paperdoll-scene`'s `buildScene`, drawn by `paperdoll-react`'s
    `PaperdollView`.
    - Left, what the character has of what only some have (a third weapon
-     set, a third ring) and the passives that let an off hand beside a
+     set, a third ring, one more charm slot) and the passives that let an off hand beside a
      two-handed weapon (Giant's Blood, Lord of the Wilds, Instruments of Power,
      Arcane Archery): `buildScene`'s options. A button rolls the example's mods
-     again. Every slot with what it holds, empty or locked (a charm slot the
-     belt does not open), and the example's items the scene does not draw
+     again. Every slot with what it holds, empty or locked (a charm slot past
+     those the character has), and the example's items the scene does not draw
      (`unshown`: a slot the character has not, or none the panel has).
    - Middle, the doll, filling the stage: the wheel zooms it about the
      pointer (the tooltip with it, as in the game), a held pointer drags it, a
@@ -331,7 +331,7 @@ the augments, the skills `data/skillpanel/` with the gems; the search sheet all 
      slot's tabs: Extractor (the slot in `paperdoll.json`, the item's entry in
      `items.json`, a rune's in `runes.json`, each with its images), Core (the
      scene's slot or socket, the `ItemInstance` and the tooltip), React (what
-     `PaperdollView` is handed), the code and the docs. The pick is in the URL (`?sheet=paperdoll&slot=BodyArmour1&socket=1&set=3&sets=3&ring3=1&rules=giantsBlood`).
+     `PaperdollView` is handed), the code and the docs. The pick is in the URL (`?sheet=paperdoll&slot=BodyArmour1&socket=1&set=3&sets=3&ring3=1&charm=1&rules=giantsBlood`).
 7. **Skills.** The skills window with an example character's skills, as the game
    draws it: `skillpanel-extractor`'s window, `gem-core`'s skills placed by
    `skillpanel-scene`'s `buildScene`, drawn by `skillpanel-react`'s

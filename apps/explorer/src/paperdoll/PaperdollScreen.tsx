@@ -88,8 +88,8 @@ export function PaperdollScreen({ source, items, runes, tooltips, gems, onWantGe
     [base, items, gems],
   );
   const scene = useMemo(
-    () => buildScene(data, equipment, pick.set, { weaponSets: pick.sets, thirdRing: pick.ring3, offHandRules: pick.rules }),
-    [data, equipment, pick.set, pick.sets, pick.ring3, pick.rules],
+    () => buildScene(data, equipment, pick.set, { weaponSets: pick.sets, thirdRing: pick.ring3, charmSlots: pick.charm ? 1 : 0, offHandRules: pick.rules }),
+    [data, equipment, pick.set, pick.sets, pick.ring3, pick.charm, pick.rules],
   );
   const artUrl = useMemo(() => paperdollArtUrl(base, items.items, runes.runes), [base, items, runes]);
   // An item's tooltip from item-core's item; an augment's as the game shows it in that item's socket.
@@ -142,8 +142,10 @@ export function PaperdollScreen({ source, items, runes, tooltips, gems, onWantGe
             onPick={(next) => select({ ...pick, slot: next, socket: null })}
             sets={pick.sets}
             ring3={pick.ring3}
+            charm={pick.charm}
             onToggleThirdSet={() => select({ ...pick, sets: pick.sets === 3 ? 2 : 3, set: pick.set === 3 ? 1 : pick.set })}
             onToggleThirdRing={() => select({ ...pick, ring3: !pick.ring3 })}
+            onToggleCharm={() => select({ ...pick, charm: !pick.charm })}
             rules={pick.rules}
             onToggleRule={(rule) =>
               select({ ...pick, rules: OFF_HAND_RULES.filter((each) => (each === rule ? !pick.rules.includes(rule) : pick.rules.includes(each))) })

@@ -33,6 +33,7 @@ function sceneOptions(pick: PaperdollPick): string {
   const options = [
     ...(pick.sets === 3 ? ['weaponSets: 3'] : []),
     ...(pick.ring3 ? ['thirdRing: true'] : []),
+    ...(pick.charm ? ['charmSlots: 1'] : []),
     ...(pick.rules.length > 0 ? [`offHandRules: [${pick.rules.map((rule) => `'${rule}'`).join(', ')}]`] : []),
   ];
 
