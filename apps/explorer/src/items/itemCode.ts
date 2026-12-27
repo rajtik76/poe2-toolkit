@@ -5,7 +5,9 @@ import type { ItemsPick } from './urlState';
 
 /** The explicits of the pick, as the input spells them. */
 function explicitsOf(pick: ItemsPick): string {
-  return pick.mods.map(({ id, values }) => `{ id: ${JSON.stringify(id)}, values: [${values.join(', ')}] }`).join(', ');
+  return pick.mods
+    .map(({ id, values, ...marks }) => `{ id: ${JSON.stringify(id)}, values: [${values.join(', ')}]${Object.keys(marks).map((mark) => `, ${mark}: true`).join('')} }`)
+    .join(', ');
 }
 
 /** The pick's quality as the tooltip's input spells it, its kind an entry of item-extractor's `qualityTypes`. */

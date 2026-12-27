@@ -761,6 +761,7 @@
 
 .item-mod-list li {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   font: 12px var(--mono);
@@ -773,12 +774,18 @@
 }
 
 .item-mod-id {
-  flex: 1;
+  flex: 1 1 12em;
   overflow-wrap: anywhere;
 }
 
 .item-crafter .ui-select {
   max-width: 100%;
+}
+
+/* The marks of every mod at one width, whichever are offered. */
+.item-mod-list .ui-select {
+  flex: none;
+  width: 13em;
 }
 
 /* The picked item: its art beside its tooltip, both at the top, wrapping on a narrow stage. */

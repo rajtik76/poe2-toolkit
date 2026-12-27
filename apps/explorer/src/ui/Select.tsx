@@ -10,15 +10,18 @@ export function Select({
   value,
   options,
   onChange,
+  label,
   labelledBy,
 }: {
   value: string;
   options: readonly SelectOption[];
   onChange: (value: string) => void;
-  labelledBy: string;
+  /** Its own name, where no Field labels it. */
+  label?: string;
+  labelledBy?: string;
 }) {
   return (
-    <HeadlessSelect className="ui-select" value={value} aria-labelledby={labelledBy} onChange={(event) => onChange(event.target.value)}>
+    <HeadlessSelect className="ui-select" value={value} aria-label={label} aria-labelledby={labelledBy} onChange={(event) => onChange(event.target.value)}>
       {options.map((option) => (
         <option key={option.value} value={option.value}>
           {option.label}

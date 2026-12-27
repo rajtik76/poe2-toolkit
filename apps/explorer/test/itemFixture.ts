@@ -35,6 +35,7 @@ export function item(extra: Partial<Item>): Item {
     classFlags: ['ONE_HAND'],
     canBeCorrupted: true,
     canBeTwiceCorrupted: true,
+    canBeFractured: true,
     width: 1,
     height: 3,
     implicits: [],
@@ -93,6 +94,7 @@ export function itemsJson(): ItemData {
       classFlags: null,
       canBeCorrupted: null,
       canBeTwiceCorrupted: null,
+      canBeFractured: null,
       width: null,
       height: null,
       // Its slot hidden in the league; a second variant with art of its own.

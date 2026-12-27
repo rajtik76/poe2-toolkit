@@ -111,6 +111,7 @@ const SAMPLES: Record<string, string> = {
   'augment-alone.tsx': augmentCode('Desert Rune', null, PATCH),
   'mod-base.tsx': modCode('IncreasedMana1', [12], 'Withered Wand', PATCH),
   'mod-alone.tsx': modCode('Hybrid1', [7, 6], null, PATCH),
+  'item-marks.tsx': itemCode({ ...NO_ITEM, item: 'Withered Wand', rarity: 'rare', mods: [{ id: 'IncreasedMana1', values: [11], fractured: true, crafted: true }] }, PATCH),
   'item-rare.tsx': itemCode({ ...NO_ITEM, item: 'Withered Wand', rarity: 'rare', mods: [{ id: 'IncreasedMana1', values: [11] }], advanced: true, quality: 20 }, PATCH),
 };
 

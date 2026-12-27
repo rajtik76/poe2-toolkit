@@ -1,10 +1,35 @@
 /** An item's rarity in the items sheet: a base as it drops, or made magic or rare with the mods picked. */
 export type ItemRarity = 'normal' | 'magic' | 'rare';
 
-/** A mod put on the item, by its key in mods.json, with the value of each of its rolls. */
+/** What an item knows of a mod on it, as item-core's `ItemMod` has it; none for a mod without a mark. */
+export const MARKS = {
+  fractured: { fractured: true },
+  crafted: { crafted: true },
+  'fractured-crafted': { fractured: true, crafted: true },
+  desecrated: { desecrated: true },
+} as const;
+
+export type Mark = keyof typeof MARKS;
+
+/** A mod put on the item, by its key in mods.json, with the value of each of its rolls and its marks. */
 export interface PickedMod {
   id: string;
   values: number[];
+  fractured?: boolean;
+  crafted?: boolean;
+  desecrated?: boolean;
+}
+
+/** The mark of a mod; null for none. */
+export function markOf({ fractured = false, crafted = false, desecrated = false }: PickedMod): Mark | null {
+  const marks = Object.entries({ fractured, crafted, desecrated }).flatMap(([mark, on]) => (on ? [mark] : []));
+
+  return marks.length === 0 ? null : (marks.join('-') as Mark);
+}
+
+/** The mod with a mark in place of its own, or with none. */
+export function withMark({ id, values }: PickedMod, mark: Mark | null): PickedMod {
+  return { id, values, ...(mark !== null && MARKS[mark]) };
 }
 
 /**
@@ -51,7 +76,7 @@ const ITEM_PARAM = 'item';
 /** The row of the base's name: `FourSceptre6b`. */
 const VARIANT_PARAM = 'variant';
 const RARITY_PARAM = 'rarity';
-/** One per mod: `IncreasedMana1:11`, a mod of two rolls `AddedFire3:5/9`. */
+/** One per mod: `IncreasedMana1:11`, a mod of two rolls `AddedFire3:5/9`, a marked one `IncreasedMana1:11:fractured`. */
 const MOD_PARAM = 'mod';
 const LEVEL_PARAM = 'ilvl';
 const ALT_PARAM = 'alt';
@@ -76,8 +101,10 @@ const PARAMS = [ITEM_PARAM, VARIANT_PARAM, RARITY_PARAM, MOD_PARAM, LEVEL_PARAM,
 
 const WHOLE = /^[1-9]\d*$/;
 
-/** A mod from its parameter: its key and its values, each a whole number (a negative one too); null for anything else. */
-function readMod(value: string): PickedMod | null {
+/** A mod from its parameter: its key, its values, each a whole number (a negative one too), and its mark; null for anything else. */
+function readMod(param: string): PickedMod | null {
+  const mark = (Object.keys(MARKS) as Mark[]).find((name) => param.endsWith(`:${name}`)) ?? null;
+  const value = mark === null ? param : param.slice(0, -mark.length - 1);
   const at = value.lastIndexOf(':');
   const values = at > 0 ? value.slice(at + 1).split('/') : [];
 
@@ -85,7 +112,7 @@ function readMod(value: string): PickedMod | null {
     return null;
   }
 
-  return { id: value.slice(0, at), values: values.map(Number) };
+  return withMark({ id: value.slice(0, at), values: values.map(Number) }, mark);
 }
 
 /**
@@ -148,7 +175,9 @@ export function withItemsPick(href: string, pick: ItemsPick): string {
     url.searchParams.set(RARITY_PARAM, pick.rarity);
 
     for (const mod of pick.mods) {
-      url.searchParams.append(MOD_PARAM, `${mod.id}:${mod.values.join('/')}`);
+      const mark = markOf(mod);
+
+      url.searchParams.append(MOD_PARAM, `${mod.id}:${mod.values.join('/')}${mark === null ? '' : `:${mark}`}`);
     }
   }
 

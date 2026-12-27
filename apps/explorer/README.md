@@ -224,7 +224,8 @@ the augments, the skills `data/skillpanel/` with the gems; the search sheet all 
      jewel with quality, the Catalyst it is from (item-extractor's
      `quality-types.json`), which raises the mods of its kind; a mod a corruption
      puts on the base (`enchantmentKind` and `canCorrupt`), a second corruption where
-     its `canBeTwiceCorrupted` lets it, an instilled
+     its `canBeTwiceCorrupted` lets it, each mod marked fractured, crafted or desecrated
+     where item-core's `assembleItem` lets it be (`mod=IncreasedMana1:11:fractured`), an instilled
      notable where `canBeInstilled` lets it (named from the tree, loaded for such an item), a mirrored copy, a foil
      unique. Its sockets, as many as the base
      rolls (`item-core`'s `newItem`), each take an augment from the ones

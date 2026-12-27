@@ -8,9 +8,10 @@ import { NumberInput } from '../ui/NumberInput';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { Select } from '../ui/Select';
 import { ChipButton, ToggleChip } from '../ui/ToggleChip';
-import { baseRows, corruptionOptions, craftable, definitionOf, fittingMods, jewelOptions, knownMods, modOptions, notableOptions, qualityKinds, qualityOf, raritiesOf, refitted, rowLabel, shownBase, socketOptions, takesNotable, topMod, withAugmentsPicked, withCorruption } from './itemBuild';
+import { baseRows, corruptionOptions, craftable, definitionOf, fittingMods, jewelOptions, knownMods, markOptions, modOptions, notableOptions, qualityKinds, qualityOf, raritiesOf, refitted, rowLabel, shownBase, socketOptions, takesNotable, topMod, withAugmentsPicked, withCorruption } from './itemBuild';
 import type { Passives } from './itemBuild';
-import type { ItemRarity, ItemsPick } from './urlState';
+import { markOf, withMark } from './urlState';
+import type { ItemRarity, ItemsPick, Mark } from './urlState';
 
 export interface ItemCrafterProps {
   source: ItemSource;
@@ -290,6 +291,12 @@ export function ItemCrafter({ source, item, pick, instance, runes, passives, onC
                       onChange={(value) => setValue(at, j, value)}
                     />
                   ))}
+                  <Select
+                    value={markOf(pick.mods[at]!) ?? NONE}
+                    options={[{ value: NONE, label: 'no mark' }, ...markOptions(source, pick, at, runes).map((mark) => ({ value: mark, label: mark.replace('-', ', ') }))]}
+                    onChange={(value) => onChange({ ...pick, mods: pick.mods.map((one, i) => (i === at ? withMark(one, value === NONE ? null : (value as Mark)) : one)) })}
+                    label={`Mark of ${id}`}
+                  />
                   <ChipButton label={`Remove ${id}`} onClick={() => onChange({ ...pick, mods: pick.mods.filter((_, i) => i !== at) })}>
                     ×
                   </ChipButton>

@@ -14,7 +14,8 @@ import type { GemSource } from '../data/gemBundle';
 import type { ItemSource } from '../data/itemBundle';
 import type { RuneSource } from '../data/runeBundle';
 import { SAMPLE_UNIQUES } from '../data/sampleUniques';
-import type { ItemRarity, ItemsPick, PickedMod } from './urlState';
+import { markOf, MARKS, withMark } from './urlState';
+import type { ItemRarity, ItemsPick, Mark, PickedMod } from './urlState';
 
 /** What buildTooltip is given for an item. */
 export type ItemInput = Extract<TooltipInput, { kind: 'item' }>;
@@ -223,6 +224,18 @@ export function socketOptions(source: ItemSource, runes: RuneData, item: ItemIns
 /** The jewels that go in the item's jewel socket at `index` by item-core's `jewelProblem` (the game's rules), by base, in items.json's order. */
 export function jewelOptions(source: ItemSource, runes: RuneData, item: ItemInstance, index: number): string[] {
   return Object.keys(source.items).filter((base) => jewelProblem({ items: source.items, augments: runes, mods: source.mods }, item, index, jewelOf(base)) === null);
+}
+
+/** The marks the mod at `at` can have on the item, by item-core's rules (`assembleItem`), its own among them. */
+export function markOptions(source: ItemSource, pick: ItemsPick, at: number, runes: RuneData | null = null): Mark[] {
+  const own = markOf(pick.mods[at]!);
+
+  return (Object.keys(MARKS) as Mark[]).filter((mark) => {
+    const mods = pick.mods.map((mod, i) => (i === at ? withMark(mod, mark) : mod));
+
+    // An item with mods is a base that takes them: it always assembles, or says why not.
+    return mark === own || itemAssembly(source, { ...pick, mods }, runes)!.problems.length === 0;
+  });
 }
 
 /** The picked mods the data has: a key from an older extract, or a typo in the URL, is left out. */

@@ -116,6 +116,20 @@ describe('items sheet URL state', () => {
     expect(readItemsPick('?item=A&rarity=magic&mod=NoValues&mod=:4&mod=Bad:x&mod=Ok:3')).toMatchObject({ rarity: 'magic', mods: [{ id: 'Ok', values: [3] }] });
   });
 
+  it('reads and writes the marks of a mod', () => {
+    const search = '?item=A&rarity=rare&mod=X:1:fractured&mod=Y:2/3:crafted&mod=Z:4:fractured-crafted&mod=W:5:desecrated&mod=V:6&mod=U:7:odd';
+    const { mods } = readItemsPick(search);
+
+    expect(mods).toEqual([
+      { id: 'X', values: [1], fractured: true },
+      { id: 'Y', values: [2, 3], crafted: true },
+      { id: 'Z', values: [4], fractured: true, crafted: true },
+      { id: 'W', values: [5], desecrated: true },
+      { id: 'V', values: [6] },
+    ]);
+    expect(readItemsPick(new URL(withItemsPick('https://x.dev/', pickOf({ item: 'A', rarity: 'rare', mods }))).search).mods).toEqual(mods);
+  });
+
   it('writes the pick, each default left out, and drops it all for no item', () => {
     const pick = pickOf({ rarity: 'rare', mods: [{ id: 'Hybrid1', values: [7, 6] }], itemLevel: 78, advanced: true, quality: 20 });
 
@@ -631,6 +645,16 @@ describe('Items sheet', () => {
     click(chip(host, 're-roll'));
     expect(window.location.search).toBe('?sheet=items&item=Withered+Wand&rarity=rare&mod=IncreasedMana1%3A10&mod=CastSpeed1%3A9&mod=Rarity1%3A6');
     change(host.querySelectorAll<HTMLInputElement>('.item-mod-list input')[0]!, '11');
+    // A mod's mark, by item-core's rules: a second crafted one is not offered.
+    const markSelect = (id: string) => host.querySelector<HTMLSelectElement>(`select[aria-label="Mark of ${id}"]`)!;
+    const marks = (id: string) => [...markSelect(id).options].map((option) => option.textContent);
+
+    expect(marks('CastSpeed1')).toEqual(['no mark', 'fractured', 'crafted', 'fractured, crafted', 'desecrated']);
+    change(markSelect('CastSpeed1'), 'crafted');
+    expect(window.location.search).toContain('mod=CastSpeed1%3A9%3Acrafted');
+    expect(marks('Rarity1')).toEqual(['no mark', 'fractured', 'desecrated']);
+    change(markSelect('CastSpeed1'), '');
+    expect(window.location.search).toContain('mod=CastSpeed1%3A9&');
     click(host.querySelector('[aria-label="Remove CastSpeed1"]'));
     expect(window.location.search).toBe('?sheet=items&item=Withered+Wand&rarity=rare&mod=IncreasedMana1%3A11&mod=Rarity1%3A6');
     click(chip(host, 'clear'));
