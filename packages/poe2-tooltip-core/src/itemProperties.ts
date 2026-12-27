@@ -112,7 +112,9 @@ function weaponValues(weapon: NonNullable<TooltipItem['weapon']>, totals: Totals
     base(type, 'maximum', weapon.damageMax) + flat(type, 'maximum'),
   ];
   const attackSpeed = sum(totals, 'local_attack_speed_+%');
-  const attackRate = weapon.attackTime > 0 ? round(1000 / weapon.attackTime, 2) : null;
+  // The game shortens the attack's time to whole milliseconds, its fraction dropped: a Fanatic Bow's 833 ms with 12% more
+  // speed are 743 ms, 1.35 a second.
+  const attackTime = Math.trunc(weapon.attackTime / (1 + attackSpeed / 100));
 
   return {
     physical: has(totals, 'local_weapon_no_physical_damage')
@@ -125,7 +127,7 @@ function weaponValues(weapon: NonNullable<TooltipItem['weapon']>, totals: Totals
       (weapon.critical / 100 + sum(totals, 'local_critical_strike_chance') / 100) * (1 + sum(totals, 'local_critical_strike_chance_+%') / 100),
       2,
     )),
-    attacksPerSecond: attackRate === null ? null : round(attackRate * (1 + attackSpeed / 100), 2),
+    attacksPerSecond: attackTime > 0 ? Number(gameDecimals(1000 / attackTime, 2)) : null,
     // Attack speed speeds up reloading too.
     reloadTime: weapon.reloadTime > 0
       ? round(round(weapon.reloadTime / 1000, 2) / (1 + (sum(totals, 'local_reload_speed_+%') + attackSpeed) / 100), 2)
