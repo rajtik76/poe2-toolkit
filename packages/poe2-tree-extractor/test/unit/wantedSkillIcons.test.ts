@@ -33,6 +33,12 @@ function tree(): TreeExport {
 }
 
 describe('wantedSkillIcons', () => {
+  it('packs the notables a jewel puts in place of others, as notables', () => {
+    const jewelPassives = { 32578: { skill: 32578, name: 'Ephemeral Contact', icon: 'Art/Ephemeral.dds', stats: [] } };
+
+    expect(wantedSkillIcons({ ...tree(), jewelPassives })).toContainEqual({ variant: 'notable', icon: 'Art/Ephemeral.dds' });
+  });
+
   it('packs an override icon in the variant of the node it replaces', () => {
     const keys = wantedSkillIcons(tree()).map(({ variant, icon }) => `${variant}:${icon}`);
 

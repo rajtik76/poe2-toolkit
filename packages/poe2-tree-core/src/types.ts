@@ -34,7 +34,7 @@ export interface JewelPassive {
   name: string;
   /** With the game's keyword links, only when it carries one. */
   nameMarkup?: string;
-  /** The icon's DDS path. */
+  /** The icon's DDS path; tree-extractor's `skills` atlas has it as a notable's. */
   icon: string;
   stats: string[];
   /** With the game's keyword links, only when a line carries one. */

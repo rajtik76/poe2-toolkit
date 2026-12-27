@@ -64,7 +64,7 @@ function variantOf(node: ExportNode): string | null {
   return 'normal';
 }
 
-/** Every skill icon the renderer can ask for with its frame variant key (`<variant>Active:<icon>`): node icons, +attribute choices and class/ascendancy override icons. */
+/** Every skill icon the renderer can ask for with its frame variant key (`<variant>Active:<icon>`): node icons, +attribute choices, class/ascendancy override icons and the notables a jewel puts in place of others. */
 export function wantedSkillIcons(tree: TreeExport): { variant: string; icon: string }[] {
   // variant + icon -> entry; the same icon in the same variant is packed once.
   const wanted = new Map<string, { variant: string; icon: string }>();
@@ -94,6 +94,11 @@ export function wantedSkillIcons(tree: TreeExport): { variant: string; icon: str
     if (typeof override.icon === 'string') {
       want('normal', override.icon);
     }
+  }
+
+  // Undying Hate's: each is a notable, in the frame of the one it takes the place of. Older exports have none.
+  for (const { icon } of Object.values(tree.jewelPassives ?? {})) {
+    want('notable', icon);
   }
 
   for (const pairs of overrides) {

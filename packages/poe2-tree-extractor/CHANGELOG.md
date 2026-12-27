@@ -10,7 +10,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 - `jewelPassives` in `data.json` (#125): the notables Undying Hate puts in place of the tree's,
   by skill id, from a new table, `AlternateTreeExtraPassiveOverridesFromJewelStats`. Decode it
-  before extracting.
+  before extracting. Their icons are in the `skills` atlas, as a notable's.
 
 ## [5.4.0] - 2026-12-27
 

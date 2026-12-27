@@ -166,7 +166,8 @@ coordinates and stat text vary per extract. The rules the types don't spell out:
 - **`jewelPassives` are the notables a jewel puts in place of the tree's**, by skill
   id: Undying Hate's "One Conquered Notable Passive Skill becomes Ephemeral Contact"
   names one (`AlternateTreeExtraPassiveOverridesFromJewelStats`, 25). They are not in
-  `nodes`: give tooltip-core both, `passives: { ...nodes, ...jewelPassives }`.
+  `nodes`: give tooltip-core both, `passives: { ...nodes, ...jewelPassives }`. Their
+  icons are in the `skills` atlas under a notable's key, `notableActive:<icon>`.
 
 #### Quest rewards
 
