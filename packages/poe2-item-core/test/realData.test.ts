@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { createCdnSource } from '@poe2-toolkit/ggpk';
 import { buildItems } from '@poe2-toolkit/item-extractor';
 import type { ItemData } from '@poe2-toolkit/item-extractor';
-import { buildBones, buildMods, checkModSources, essenceSources, genesisTreeSources, liquidEmotionSources } from '@poe2-toolkit/mod-extractor';
+import { buildBones, buildMods, checkModSources, essenceSources, genesisTreeSources, liquidEmotionSources, stonefistSources } from '@poe2-toolkit/mod-extractor';
 import type { Bone, ModData } from '@poe2-toolkit/mod-extractor';
 import { buildRunes } from '@poe2-toolkit/rune-extractor';
 import type { RuneData } from '@poe2-toolkit/rune-extractor';
@@ -20,6 +20,7 @@ import {
   augmentSlots,
   checkUniqueDefinitions,
   enchantLimits,
+  isTransformed,
   itemAugmentSlots,
   itemTags,
   jewelProblem,
@@ -33,7 +34,7 @@ import {
   qualityLimit,
   uniqueModProblems,
 } from '../src/index';
-import type { UniqueDefinition } from '../src/index';
+import type { ItemParts, UniqueDefinition } from '../src/index';
 
 /**
  * Uniques as an app supplies them, from Path of Building's `src/Export/Uniques/*.lua`: Atziri's Splendour (two choices,
@@ -353,6 +354,32 @@ describe.skipIf(!available())('item-core on the real data', () => {
 
     expect(affixLimits(data, bow, 'rare')).toEqual({ prefixes: 3, suffixes: 4 });
     expect(assembleItem(data, { base: 'Vile Robe', rarity: 'rare', corrupted: true, sockets: ["Medved's Tending", null], explicits: [{ id: 'SoulInfluenceIncreasedManaPercent', values: data.mods.SoulInfluenceIncreasedManaPercent!.rolls.map(({ max }) => max) }] }).explicits).toHaveLength(1);
+  });
+
+  it("takes a Martial Artist's gloves, turned into Fists of Stone, as players' builds have them", () => {
+    const wrap = (id: string, ...values: number[]) => ({ id: `HandWraps${id}`, values: values.length > 0 ? values : data.mods[`HandWraps${id}`]!.rolls.map(({ max }) => max) });
+    const sources = { ...data, modSources: stonefistSources(data.mods) };
+    // Loath Claw: its fourth suffix by Serle's Triumph.
+    const claw: ItemParts = {
+      base: 'Fists of Stone', rarity: 'rare', itemLevel: 80, quality: 20, exceptional: true, sockets: ["Serle's Triumph", "Kolr's Hunt"],
+      explicits: ['AddedLightningDamage8', 'AddedPhysicalDamage9', 'LocalIncreasedEvasionRatingPercent6', 'IncreasedAttackSpeed4', 'Dexterity8', 'LightningResist7', 'ColdResist7'].map((id) => wrap(id)),
+    };
+    const uniques = [{
+      unique: 'Lochtonial Caress', base: 'Tempered Mitts',
+      explicits: ['UniqueIncreasedSkillSpeed1', 'UniqueLocalIncreasedPhysicalDamageReductionRating3', 'UniqueIncreasedLife9', 'UniqueMaximumManaIncrease3', 'UniqueShareChargesWithAllies1'].map((id) => ({ id })),
+    }];
+    const caress: ItemParts = {
+      unique: 'Lochtonial Caress', base: 'Fists of Stone', itemLevel: 80, quality: 9, sockets: ['Emergent Possibility', 'Idol of Kraityn'],
+      explicits: [wrap('UniqueIncreasedSkillSpeed1', 17), wrap('UniqueShareChargesWithAllies1', 10, 9, 6)],
+      enchants: [{ id: 'CorruptionMaximumFrenzyCharges1', values: [1] }],
+    };
+
+    expect(assembleItem(sources, claw).explicits).toEqual(claw.explicits);
+    expect(() => assembleItem(sources, { ...claw, base: 'Runeforged Stocky Mitts' })).toThrow('not-on-base');
+    expect(assembleItem({ ...data, uniques }, { ...caress, corrupted: true }).explicits).toHaveLength(5);
+    // The export of the build does not say it is corrupted, which its enchantment needs.
+    expect(() => assembleItem({ ...data, uniques }, caress)).toThrow('enchant 0 CorruptionMaximumFrenzyCharges1 not-corrupted');
+    expect(Object.keys(data.items).filter((name) => isTransformed(data, data.items[name]!))).toEqual(['Fists of Stone', 'Runeforged Fists of Stone']);
   });
 
   it("lets Astrid's Creativity alone allow a second crafted mod, as players' items have", () => {

@@ -4,7 +4,7 @@
  * error with every problem of the parts.
  */
 
-import { boneFits, canCorrupt, enchantmentKind, fitsItemLevel, goesOn, isDesecrated } from '@poe2-toolkit/mod-extractor/rolls';
+import { boneFits, canCorrupt, countedMod, enchantmentKind, fitsItemLevel, goesOn, isDesecrated } from '@poe2-toolkit/mod-extractor/rolls';
 import type { AffixLimits, AffixMod, AffixRarity, Bone, ModSource } from '@poe2-toolkit/mod-extractor/rolls';
 
 import { itemBase } from './bases.js';
@@ -16,8 +16,9 @@ import { own } from './own.js';
 import { itemAugmentSlots, itemTags } from './slots.js';
 import { heldProblem, newItem, put, withSockets } from './sockets.js';
 import type { SocketData } from './sockets.js';
+import { itemDefinition } from './stonefist.js';
 import type { CoreBase, CoreBaseVariant, CoreMod, CoreQualityType, ExplicitMod, ItemInstance, ItemMod, ItemRarity, JewelProblem, SocketProblem, UniqueModLine } from './types.js';
-import { checkUniqueDefinitions, newUnique, rangesFor } from './uniques.js';
+import { checkUniqueDefinitions, rangesFor, uniqueOf } from './uniques.js';
 
 /** A mod as {@link assembleItem} reads it: its rolls, and what says where it rolls (mod-extractor's `Mod` fits). */
 export type AssembleMod = CoreMod & AffixMod;
@@ -244,7 +245,12 @@ function rangesOf(mod: CoreMod, line: UniqueModLine | undefined, sanctified: boo
 /** The rarity the item's explicits fit: none normal, within a magic item's limits ({@link affixLimits}) magic, else rare, as with a desecrated one. */
 function rarityOf(data: AssembleData, item: ItemInstance & { explicits: readonly ExplicitMod[] }): ItemRarity {
   const { explicits } = item;
-  const count = (type: string) => explicits.filter((mod) => own(data.mods, mod.id)?.generationType === type).length;
+  const count = (type: string) =>
+    explicits.filter((mod) => {
+      const known = own(data.mods, mod.id);
+
+      return known !== undefined && countedMod(data.mods, known).generationType === type;
+    }).length;
   const magic = affixLimits(data, item, 'magic');
 
   if (explicits.length === 0) {
@@ -418,8 +424,9 @@ function explicitProblem(
     return 'not-affix';
   }
 
-  // The mods kept are known: a mod is kept only after this check.
-  const have = kept.map((other) => data.mods[other.id]!);
+  // The mods kept are known: a mod is kept only after this check. On Fists of Stone each counts as what it was.
+  const have = kept.map((other) => countedMod(data.mods, data.mods[other.id]!));
+  const counted = countedMod(data.mods, known);
 
   if (kept.some((other) => other.id === mod.id)) {
     return 'duplicate';
@@ -441,11 +448,11 @@ function explicitProblem(
     return 'item-level';
   }
 
-  if (have.some((other) => other.families.some((family) => known.families.includes(family)))) {
+  if (have.some((other) => other.families.some((family) => counted.families.includes(family)))) {
     return 'family';
   }
 
-  if (kept.length >= (limits.total ?? Infinity) || have.filter((other) => other.generationType === known.generationType).length >= limits[AFFIX_TYPES[known.generationType]]) {
+  if (kept.length >= (limits.total ?? Infinity) || have.filter((other) => other.generationType === counted.generationType).length >= limits[AFFIX_TYPES[counted.generationType as keyof typeof AFFIX_TYPES]]) {
     return 'limit';
   }
 
@@ -477,7 +484,7 @@ function unheldExplicits(data: AssembleData, base: CoreBase, item: ItemInstance,
   return (item.explicits ?? []).flatMap((mod: ExplicitMod): ItemProblem[] => {
     // A mod kept is known, and an affix.
     const known = data.mods[mod.id]!;
-    const type = AFFIX_TYPES[known.generationType as keyof typeof AFFIX_TYPES];
+    const type = AFFIX_TYPES[countedMod(data.mods, known).generationType as keyof typeof AFFIX_TYPES];
 
     taken[type] += 1;
     taken.crafted += Number(mod.crafted === true);
@@ -521,17 +528,19 @@ function uniqueMods(
 
 /** A unique from its definition at the picks it has, its mods at the values given; null where it has no definition. */
 function assembleUnique(data: Assembly, parts: ItemParts & { unique: string }, problems: ItemProblem[]): ItemInstance {
-  const definition = uniqueDefinition(data, parts.unique);
+  const natural = uniqueDefinition(data, parts.unique);
 
-  if (definition === undefined || own(data.items, parts.unique) === undefined) {
+  if (natural === undefined || own(data.items, parts.unique) === undefined) {
     throw new ItemPartsError([{ part: 'unique', id: parts.unique, problem: 'unknown' }]);
   }
 
   // A definition that does not fit the data makes no item: checkUniqueDefinitions says why.
-  if (checkUniqueDefinitions(data, [definition]).length > 0) {
+  if (checkUniqueDefinitions(data, [natural]).length > 0) {
     throw new ItemPartsError([{ part: 'unique', id: parts.unique, problem: 'definition' }]);
   }
 
+  // Gloves on Fists of Stone are the unique as transformed.
+  const definition = itemDefinition(data, { unique: parts.unique, base: parts.base ?? natural.base })!;
   const picks = Object.fromEntries(
     Object.entries(parts.picks ?? {}).filter(([choice, option]) => {
       const fits = (definition.choices ?? []).some(({ id, options }) => id === choice && options.some((offered) => offered.id === option));
@@ -543,7 +552,7 @@ function assembleUnique(data: Assembly, parts: ItemParts & { unique: string }, p
       return fits;
     }),
   );
-  const made = newUnique(data, parts.unique, picks);
+  const made = uniqueOf(data, definition, picks);
   const lines = uniqueLines(definition, made.picks);
 
   if (parts.base !== undefined && parts.base !== made.base) {

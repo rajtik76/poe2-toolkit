@@ -7,10 +7,10 @@ import { AFFIX_LIMITS } from '@poe2-toolkit/mod-extractor/rolls';
 import type { AffixLimits, AffixRarity } from '@poe2-toolkit/mod-extractor/rolls';
 
 import { itemBase } from './bases.js';
-import { uniqueDefinition } from './definitions.js';
 import { JEWEL } from './jewels.js';
 import { augmentStats } from './slots.js';
 import { modStats } from './stats.js';
+import { itemDefinition } from './stonefist.js';
 import type { CoreAugment, CoreBase, CoreMod, ItemInstance, UniqueDefinition } from './types.js';
 
 /**
@@ -71,7 +71,7 @@ const sum = (values: readonly number[]): number => values.reduce((total, value) 
 export function socketLimit(data: LimitData, item: ItemInstance): number {
   const base = itemBase(data, item);
 
-  const definition = item.unique === undefined ? undefined : uniqueDefinition(data, item.unique);
+  const definition = itemDefinition(data, item);
   // A unique's own jewel sockets take the place of its augment sockets: Tabula Rasa has none, corrupted or not.
   const jewelsOnly = definition !== undefined && definition.sockets === undefined && (definition.jewelSockets ?? 0) > 0;
 

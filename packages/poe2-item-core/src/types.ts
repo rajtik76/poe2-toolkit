@@ -75,6 +75,8 @@ export type CoreBaseVariant = CoreBase & {
 export interface CoreMod {
   /** `passive`: the value is a passive's skill id (mod-extractor's), 0 for none picked. */
   rolls: readonly { stat: string; min: number; max: number; passive?: true }[];
+  /** On a modifier of Fists of Stone, the ordinary one it takes the place of (mod-extractor's), `null` for none. */
+  transformedFrom?: string | null;
 }
 
 /** How many augments of a kind an item may hold, as rune-extractor gives it. */
@@ -206,9 +208,9 @@ export interface ItemMod {
 
 /** What an item knows of an explicit mod on it, and no data does. */
 export interface ModMarks {
-  /** Locked on the item for good. The item's level requirement counts half of its level. */
+  /** Locked on the item for good. The item's level requirement counts two fifths of its level, not four. */
   fractured?: boolean;
-  /** One a currency or a crafting guaranteed. An item has one at most. */
+  /** One a currency or a crafting guaranteed. An item has one, two with Astrid's Creativity (`craftedLimit`). */
   crafted?: boolean;
   /**
    * One a desecration revealed. It may be any mod of the base's: Eagle Spire's "Gain 46% of Damage as Extra Cold Damage" is

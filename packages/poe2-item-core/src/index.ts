@@ -30,6 +30,7 @@ export { checkUniqueDefinitions, newUnique, uniqueModProblems } from './uniques.
 export type { UniqueDefinitionIssue, UniqueDefinitionProblem, UniqueModIssue, UniqueModProblem } from './uniques.js';
 export { resolvePicks, uniqueBaseVariant, uniqueDefinition, uniqueLines, uniqueVariant } from './definitions.js';
 export { itemBase } from './bases.js';
+export { isTransformed, itemDefinition } from './stonefist.js';
 export { canBeInstilled, enchantLimits } from './enchants.js';
 export type { EnchantLimits } from './enchants.js';
 export type { UniqueLines } from './definitions.js';

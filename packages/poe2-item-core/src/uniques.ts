@@ -9,6 +9,7 @@ import { socketLimit } from './limits.js';
 import { own } from './own.js';
 import { withSockets } from './sockets.js';
 import type { SocketData } from './sockets.js';
+import { itemDefinition } from './stonefist.js';
 import type { CoreMod, ItemCoreData, ItemInstance, ItemMod, UniqueDefinition, UniqueModLine, UniquePicks } from './types.js';
 
 /** Why a definition does not fit the data. */
@@ -121,6 +122,15 @@ export function newUnique(data: SocketData, unique: string, picks: UniquePicks =
     throw new Error(`no definition of ${unique}`);
   }
 
+  return uniqueOf(data, definition, picks);
+}
+
+/**
+ * The unique {@link newUnique} makes, from the definition given: a transformed one too ({@link itemDefinition}).
+ * @throws as {@link newUnique}.
+ */
+export function uniqueOf(data: SocketData, definition: UniqueDefinition, picks: UniquePicks = {}): ItemInstance {
+  const { unique } = definition;
   const picked = resolvePicks(definition, picks);
   const unknown = [...(definition.implicits ?? []), ...definition.explicits].find((line) => line.id !== undefined && own(data.mods, line.id) === undefined);
 
@@ -252,7 +262,7 @@ export function checkUniqueDefinitions(data: DefinitionData, definitions: readon
  * @throws When a line of the definition gives its mod ranges for another count of rolls, as {@link newUnique} does.
  */
 export function uniqueModProblems(data: SocketData, item: ItemInstance): UniqueModIssue[] {
-  const definition = item.unique === undefined ? undefined : uniqueDefinition(data, item.unique);
+  const definition = itemDefinition(data, item);
 
   if (definition === undefined) {
     return [{ mod: null, problem: 'no-definition' }];

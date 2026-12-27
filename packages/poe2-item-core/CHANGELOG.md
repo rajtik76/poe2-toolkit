@@ -15,6 +15,9 @@ follow [Semantic Versioning](https://semver.org/).
   desecrated pool. A fractured mod is not held back by the item level.
 - `craftedLimit` (#114): the most crafted mods an item may have, one and another with
   Astrid's Creativity in a socket.
+- A Martial Artist's gloves (#129): `assembleItem` takes a unique on `Fists of Stone` with the
+  mods it turned into, and counts a rare pair's as what they were. `itemDefinition` gives the
+  definition so read, `isTransformed` tells the base.
 
 ### Changed
 

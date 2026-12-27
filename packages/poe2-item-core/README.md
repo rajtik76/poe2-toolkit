@@ -347,9 +347,9 @@ for the paper doll and the tooltip, or throws `ItemPartsError` with every
 problem of the parts (`problems`, each an `ItemProblem`): it never gives an
 item the game cannot have, and never leaves a part out. A mod whose spawn
 weights keep it off the base goes on where a source in `data.modSources` puts
-it there (mod-extractor's `ModSource`: an app's own, a mod seen on trade or the
-`HandWraps*` ones of a Martial Artist's Fists of Stone; an essence's, `essenceSources`; the Genesis Tree's,
-`genesisTreeSources`; a Liquid Emotion's, `liquidEmotionSources`).
+it there (mod-extractor's `ModSource`: an app's own, a mod seen on trade; an essence's, `essenceSources`; the Genesis Tree's,
+`genesisTreeSources`; a Liquid Emotion's, `liquidEmotionSources`; those of a
+Martial Artist's Fists of Stone, `stonefistSources`).
 
 ```ts
 import { readFileSync } from 'node:fs';
@@ -473,6 +473,28 @@ picks among what the level offers.
 
 `withAugments` and `withJewels` keep an item valid without a word on what they
 leave out; `assembleItem` takes nothing out and says what does not fit.
+
+### A Martial Artist's gloves: Fists of Stone
+
+Way of the Stonefist transforms the gloves a Martial Artist wears: their base to
+`Fists of Stone` (Runeforged ones, by the name, to `Runeforged Fists of Stone`), each
+explicit mod to a related one (mod-extractor's `transformedFrom`). An export of a
+character's equipment holds them so, and `assembleItem` takes them so:
+
+- a rare or magic pair by its base, with `stonefistSources(mods)` in `data.modSources`.
+  Its mods count as what they were on the gloves: their families, prefixes and
+  suffixes;
+- a unique with `base: 'Fists of Stone'` beside `unique`. Its definition is read as
+  transformed, `itemDefinition(data, item)`: each mod's transformed one in its place at
+  that one's own ranges, the base's implicits, its sockets and choices. A mod left out
+  of the parts is made at the top of its range, as any unique's.
+
+`isTransformed(data, base)` tells such a base, by its implicits. Checked against four
+players' pairs and two tooltips of the game (1.0.1.2.2). Not known, so not checked: what
+becomes of a mod without a transformed one (`CriticalStrikeChance1`), which is let stay
+as it is, as any ordinary mod is on a rare pair; how the values carry over. An export of a corrupted pair does not say that it
+is corrupted: give `corrupted: true` for one with a corruption's enchantment, which only
+a corrupted item has.
 
 ### An item from before a change
 
@@ -718,7 +740,7 @@ item-extractor's `Item` and rune-extractor's `Rune` fit them, and a test keeps
 them so. `CoreBase` needs `itemClass`, `classFlags`, `maxSockets` and `maxQuality`
 (item-extractor 1.5 on), and the limits read `socketCap`, `qualityCap`,
 `width`, `height`, `implicits` and `baseVariants` where they are there,
-`assembleItem` `canBeCorrupted`, `canBeTwiceCorrupted`, `canBeFractured` and, for an item with a `qualityType`,
+`assembleItem` and `itemDefinition` the mods' `transformedFrom`, `assembleItem` `canBeCorrupted`, `canBeTwiceCorrupted`, `canBeFractured` and, for an item with a `qualityType`,
 item-extractor's `qualityTypes` (`itemClasses`) as `data.qualityTypes`; a mod (`CoreMod`,
 mod-extractor's `Mod`) needs its `rolls`; `CoreAugment` needs `slotClasses`, `slotFlags`,
 `limit` (with `id` and `shared`), `socketBound` and the three
