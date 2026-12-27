@@ -73,6 +73,7 @@ describe('itemInstanceInput', () => {
     const input = itemInstanceInput(DATA_IN, hat({ rarity: 'unique', unique: 'Crown of Eyes', corrupted: true }));
 
     expect(input).toMatchObject({ name: 'Iron Hat', title: 'Crown of Eyes', flavourText: ['Eyes everywhere.'], rarity: 'unique', corrupted: true });
+    expect(itemInstanceInput(DATA_IN, hat({ corrupted: true, twiceCorrupted: true }))).toMatchObject({ corrupted: true, twiceCorrupted: true });
     expect(itemInstanceInput(DATA_IN, hat({ sanctified: true, itemLevel: 80 }))).toMatchObject({ sanctified: true, itemLevel: 80 });
   });
 

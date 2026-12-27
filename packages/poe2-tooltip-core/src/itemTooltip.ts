@@ -15,6 +15,7 @@ import type { RollMod } from '@poe2-toolkit/mod-extractor/rolls';
 
 import { slotStats, socketedLines } from './augmentTooltip.js';
 import { TOOLTIP_COLOURS } from './colours.js';
+import { corruptedLines } from './corrupted.js';
 import type { ItemFlaskProperties } from './flaskProperties.js';
 import { instilledLine } from './instilledLines.js';
 import { itemMods, statTotals } from './itemMods.js';
@@ -439,7 +440,7 @@ export function itemTooltip(input: ItemTooltipInput, data: TooltipData): Tooltip
       ? advancedModLines(implicits, [{ label: 'implicit', mods: implicits, mark: () => 'I' }], index, data, implicitTexts)
       : modLines(implicits, index, data, implicitTexts),
     input.advanced ? advancedModLines(explicits, explicitGroups(input, explicits), index, data, explicitTexts) : modLines(explicits, index, data, explicitTexts),
-    input.corrupted ? [markupInline(clientString('corrupted', data), TOOLTIP_COLOURS.itemCorrupted, data)] : [],
+    corruptedLines(input, data),
     input.mirrored ? [markupInline(clientString('mirrored', data), TOOLTIP_COLOURS.itemMirrored, data)] : [],
     input.sanctified ? [markupInline(clientString('sanctified', data), TOOLTIP_COLOURS.itemSanctified, data)] : [],
     (flavour ?? []).flatMap((line) => markupLines(line, TOOLTIP_COLOURS.itemFlavour, data, { italic: true })),

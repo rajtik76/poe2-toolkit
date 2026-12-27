@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildTooltip, itemProperties } from '../src/index.js';
+import { TOOLTIP_COLOURS, buildTooltip, itemProperties } from '../src/index.js';
 import type { ItemTooltipInput, Line, Tooltip, TooltipMod } from '../src/index.js';
 import { itemMods } from '../src/itemMods.js';
 import { augment, DATA, DESCRIPTIONS, item, mod, RUNE_DESCRIPTIONS } from './fixture.js';
@@ -493,6 +493,13 @@ describe('enchantments', () => {
 describe('a mirrored item and a foil unique', () => {
   it('says "Mirrored" after "Corrupted"', () => {
     expect(lines(build({ item: item(), corrupted: true, mirrored: true }))).toEqual([['Corrupted'], ['Mirrored']]);
+  });
+
+  it('says "Twice Corrupted" in place of "Corrupted", its keyword alone linked', () => {
+    const data = { ...DATA, keywords: { ...DATA.keywords, Corrupted: Object.values(DATA.keywords)[0]! } };
+    const tooltip = buildTooltip({ kind: 'item', name: 'Base', item: item(), mods: {}, corrupted: true, twiceCorrupted: true }, data);
+
+    expect(tooltip.sections).toEqual([[[{ text: 'Twice ', colour: TOOLTIP_COLOURS.itemCorrupted }, { text: 'Corrupted', colour: TOOLTIP_COLOURS.itemCorrupted, keyword: 'Corrupted' }]]]);
   });
 
   it('draws a foil unique in the foil frame', () => {

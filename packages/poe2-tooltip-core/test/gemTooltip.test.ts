@@ -202,6 +202,7 @@ describe('buildTooltip for a gem', () => {
         ['Corrupted'],
         ['Skills can be managed in the Skills Panel.'],
       ]);
+      expect(storm({ level: 5, corrupted: true, twiceCorrupted: true, quality: 20 })).toContainEqual(['Twice Corrupted']);
       expect(storm({ level: 4, levelFromCorruption: 1 })[0]).toEqual(['Level: 5', '{4 Levels from Gem}', '+1 Level from Corruption', 'Cost: {5}{ Mana}']);
 
       const rows = (own: number, maxLevel: number, levelFromCorruption: number) => sections(gemTip({ gem: gem({ maxLevel }), level: own, levelFromCorruption }))[0]!.slice(1);

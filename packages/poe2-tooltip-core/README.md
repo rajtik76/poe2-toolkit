@@ -102,6 +102,7 @@ buildTooltip(input, tooltipData);                  // over the gem's levels, fro
 buildTooltip({ ...input, level: 7 }, tooltipData); // the gem at level 7
 // a player's gem: level 18 with -1 from corruption and 20% quality; advanced: true is the game's Alt view
 buildTooltip({ ...input, level: 18, levelFromCorruption: -1, corrupted: true, quality: 20 }, tooltipData);
+// twiceCorrupted: true says "Twice Corrupted" in place of "Corrupted"
 ```
 
 A gem's tooltip follows the game's own, checked against screenshots of it:
@@ -370,7 +371,7 @@ sceptre and belts, a separator between the groups:
 - the implicit mods: the base's own (`item.implicits`) when the input names
   none;
 - the explicit mods;
-- "Corrupted";
+- "Corrupted", or "Twice Corrupted" (`twiceCorrupted`) in its place;
 - "Mirrored" (`mirrored`), in the blue Path of Building draws it in: not measured on
   the game's tooltip;
 - "Sanctified" (`sanctified`), as the game shows it under the mods, its

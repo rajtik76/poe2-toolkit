@@ -8,6 +8,7 @@
 import { qualityLines } from '@poe2-toolkit/gem-extractor/quality';
 
 import { TOOLTIP_COLOURS } from './colours.js';
+import { corruptedLines } from './corrupted.js';
 import { markupInline as inline, markupLines } from './markup.js';
 import { pickNumbers } from './numbers.js';
 import { clientString, hasClientString } from './strings.js';
@@ -26,6 +27,7 @@ export interface GemTooltipInput {
   levelFromCorruption?: number;
   quality?: number;
   corrupted?: boolean;
+  twiceCorrupted?: boolean;
   advanced?: boolean;
   supportPanel?: TooltipSupportPanel;
   supportBrackets?: Partial<TooltipSupportRequirement> | null;
@@ -485,7 +487,7 @@ function tooltipTab(tab: Tab, data: TooltipData): TooltipTab {
 }
 
 export function gemTooltip(
-  { gem, scaling, requirement, level, levelFromCorruption = 0, quality: percent, corrupted, advanced = false, supportPanel, supportBrackets }: GemTooltipInput,
+  { gem, scaling, requirement, level, levelFromCorruption = 0, quality: percent, corrupted, twiceCorrupted, advanced = false, supportPanel, supportBrackets }: GemTooltipInput,
   data: TooltipData,
 ): Tooltip {
   const art = data.art.gem;
@@ -544,7 +546,7 @@ export function gemTooltip(
   const after = shown([
     { lines: statLines(supportLines, data), style: { align: 'center', band: art.statLine, before: 'gap' } },
     ...qualitySections(quality, data),
-    { lines: corrupted ? [inline(clientString('corrupted', data), TOOLTIP_COLOURS.itemCorrupted, data)] : [], style: { align: 'center' } },
+    { lines: corruptedLines({ corrupted, twiceCorrupted }, data), style: { align: 'center' } },
     {
       lines: gem.flavourText ? markupLines(gem.flavourText, TOOLTIP_COLOURS.gemFlavour, data, { italic: true }) : [],
       style: { align: 'center' },

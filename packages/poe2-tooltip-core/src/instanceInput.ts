@@ -124,6 +124,7 @@ export function itemInstanceInput(data: ItemInstanceData, instance: ItemInstance
     ...(instance.quality !== undefined && { quality: instance.quality }),
     ...(instance.qualityType !== undefined && { qualityType: qualityTypeOf(data, instance.qualityType) }),
     ...(instance.corrupted === true && { corrupted: true }),
+    ...(instance.twiceCorrupted === true && { twiceCorrupted: true }),
     ...(instance.sanctified === true && { sanctified: true }),
     ...(instance.mirrored === true && { mirrored: true }),
     ...(instance.foil === true && { foil: true }),

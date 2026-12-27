@@ -317,6 +317,8 @@ export type TooltipInput =
      */
     quality?: number;
     corrupted?: boolean;
+    /** Corrupted a second time: "Twice Corrupted" in place of "Corrupted". */
+    twiceCorrupted?: boolean;
     /** The game's advanced view (Alt): the bonus of `quality` on its own, its range beside it, "+2(0-2)". */
     advanced?: boolean;
     /** For a support gem, the player's skills it does and does not support: the two boxes under its tooltip. */
@@ -378,6 +380,8 @@ export interface ItemTooltipInput {
    */
   qualityType?: TooltipQualityType;
   corrupted?: boolean;
+  /** Corrupted a second time: "Twice Corrupted" in place of "Corrupted". */
+  twiceCorrupted?: boolean;
   /** Sanctified: "Sanctified" under the mods, as "Corrupted", its keyword linked. */
   sanctified?: boolean;
   /** Mirrored: "Mirrored" under the mods, as "Corrupted", its keyword linked. */

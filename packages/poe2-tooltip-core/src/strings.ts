@@ -71,6 +71,7 @@ export const TOOLTIP_STRINGS = {
   dexterity: 'DexterityShort',
   intelligence: 'IntelligenceShort',
   corrupted: 'ItemPopupCorrupted',
+  twiceCorrupted: 'ItemPopupDoubleCorrupted',
   sanctified: 'ItemPopupSanctified',
   mirrored: 'ItemPopupMirrored',
   grantedSkill: 'ItemDisplayGrantedSkill',

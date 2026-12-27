@@ -117,6 +117,7 @@ export const DATA: TooltipData = {
     DexterityShort: '[Dexterity|Dex]',
     IntelligenceShort: '[Intelligence|Int]',
     ItemPopupCorrupted: '[Corrupted]',
+    ItemPopupDoubleCorrupted: 'Twice [Corrupted]',
     ItemPopupSanctified: '[Sanctified]',
     ItemPopupMirrored: '[Mirrored]',
     ItemDescriptionPassiveJewel: 'Place into an allocated Jewel Socket on the Passive Skill Tree.',

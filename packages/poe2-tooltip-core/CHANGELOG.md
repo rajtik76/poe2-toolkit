@@ -15,6 +15,8 @@ versions follow [Semantic Versioning](https://semver.org/).
   A `quality` needs gem data with `qualityBonuses`, and `levelFromCorruption` tooltip data with
   its texts: extract both again.
 - "Added Attack Time" in a gem's tooltip (#107). It needs tooltip data with its text.
+- `twiceCorrupted` of an item and a gem (#105): "Twice Corrupted" in place of "Corrupted".
+  `itemInstanceInput` reads it from the item. It needs tooltip data with its text.
 
 ### Changed
 
