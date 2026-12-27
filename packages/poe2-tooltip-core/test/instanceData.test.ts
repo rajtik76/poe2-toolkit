@@ -92,6 +92,12 @@ describe('instanceData', () => {
     expect(Object.keys(picked.mods)).toEqual(expect.arrayContaining(['GrantedPassive', 'Life1']));
     expect(picked.passives).toEqual({ 57190: { name: 'Doomsayer' } });
     expect(instanceData(DATA_IN, ITEMS)).not.toHaveProperty('passives');
+
+    // An app may keep the descriptions apart.
+    const { descriptions, ...apart } = data;
+
+    expect(descriptions).toBeDefined();
+    expect(instanceData(apart, [{ base: 'Iron Hat', rarity: 'rare', sockets: [], enchants: [{ id: 'GrantedPassive', values: [57190] }] }]).passives).toEqual({ 57190: { name: 'Doomsayer' } });
   });
 
   it('picks the kinds of quality the items name, where the data has them', () => {

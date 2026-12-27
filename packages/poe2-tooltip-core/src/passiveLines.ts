@@ -27,21 +27,6 @@ export function passiveNames(passives: ItemTooltipInput['passives']): PassiveNam
   };
 }
 
-/** The skill ids of the passives a mod's lines name at the values given. */
-export function passivesNamed(index: StatIndex, stats: readonly string[], values: readonly number[]): number[] {
-  const named: number[] = [];
-
-  renderBlock(index, [...stats], [...values], {
-    passiveName: (skill) => {
-      named.push(skill);
-
-      return '';
-    },
-  });
-
-  return named;
-}
-
 /**
  * The line of one instilled notable ("Allocates Doomsayer"), none for a mod given no value.
  *

@@ -1,5 +1,6 @@
 /** A jewel's limit, its size and its lines, in its tooltip and as the passive tree's `JewelInfo`. */
 
+import { newUnique } from '@poe2-toolkit/item-core';
 import type { CoreBase, ItemInstance } from '@poe2-toolkit/item-core';
 import { describe, expect, it } from 'vitest';
 
@@ -33,7 +34,7 @@ const DATA_IN: ItemInstanceData = {
   mods: {
     Small: withRadius([], 1000),
     Odd: withRadius([], 1234),
-    Around: withRadius([['around_keystone_hash', 0, 0]], 1000, { stats: [] }),
+    Around: { ...withRadius([], 1000, { stats: [] }), rolls: [{ stat: 'around_keystone_hash', min: 0, max: 0, passive: true }, radius(1000)] },
     Upgrade: withRadius([['local_jewel_display_radius_change', 2, 2]], 300, { generationType: 'Prefix', stats: ['25% reduced Effect', 'Upgrades Radius to Large'] }),
     Ring: mod([['local_jewel_variable_ring_radius_value', 1, 8]]),
     Historic: mod([['local_is_alternate_tree_jewel', 1, 1]]),
@@ -124,6 +125,15 @@ describe("a jewel's tooltip", () => {
 });
 
 describe('jewelInfo', () => {
+  it('has no line for a keystone not picked yet, as newUnique leaves it, and its size all the same', () => {
+    const uniques = [{ unique: 'From Nothing', base: 'Diamond', explicits: [{ id: 'Around', rolls: [[0, 65535], [1000, 1000]] as const }] }];
+    const fresh = newUnique({ ...DATA_IN, uniques }, 'From Nothing');
+
+    expect(fresh.explicits).toEqual([{ id: 'Around', values: [0, 1000] }]);
+    expect(jewelInfo({ ...DATA_IN, uniques }, TOOLTIPS, fresh)).toMatchObject({ mods: [], radius: 'Small' });
+    expect(sections(fresh)[0]).toEqual(['Jewel', 'Limited to: 1', 'Radius: Small']);
+  });
+
   it('gives the jewel of a socket: its name, base, rarity, plain lines and size', () => {
     expect(jewelInfo(DATA_IN, TOOLTIPS, FROM_NOTHING)).toEqual({
       name: 'From Nothing', rarity: 'UNIQUE', baseType: 'Diamond', radius: 'Small',
@@ -147,9 +157,9 @@ describe('jewelInfo', () => {
 
     expect(part.passives).toEqual({ 33979: { name: 'Conduit' } });
     expect(jewelInfo(part, TOOLTIPS, FROM_NOTHING)).toEqual(jewelInfo(DATA_IN, TOOLTIPS, FROM_NOTHING));
-    // Without descriptions nothing tells which value names a passive.
+    // Without descriptions too, which an app may keep apart.
     const { items, augments, mods, passives } = DATA_IN;
 
-    expect(instanceData({ items, augments, mods, passives: passives! }, [FROM_NOTHING]).passives).toEqual({});
+    expect(instanceData({ items, augments, mods, passives: passives! }, [FROM_NOTHING]).passives).toEqual({ 33979: { name: 'Conduit' } });
   });
 });

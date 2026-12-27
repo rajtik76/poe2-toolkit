@@ -619,7 +619,7 @@ export interface TooltipMod {
   /** The passives in a jewel's radius that get its stats (mod-extractor's `radiusPassives`), which its line then says. */
   radiusPassives?: 'small' | 'notable';
   /** One value per roll is what a rolled mod is given, on the scale of `min` and `max`. */
-  rolls: { stat: string; min: number; max: number; /** `false` for a value the game never scales: no quality raises it. */ scalable?: false; /** `false` for a stat the game writes no line for (mod-extractor's `described`). */ described?: false }[];
+  rolls: { stat: string; min: number; max: number; /** `false` for a value the game never scales: no quality raises it. */ scalable?: false; /** `false` for a stat the game writes no line for (mod-extractor's `described`). */ described?: false; /** `true` where the value is a passive's skill id (mod-extractor's `passive`). */ passive?: true }[];
   /** Its tags by id (mod-extractor's `tagIds`): what a kind of quality raises it by. */
   tagIds?: readonly string[];
   /** What the advanced view's tier reads: without them a mod shows no tier. */
