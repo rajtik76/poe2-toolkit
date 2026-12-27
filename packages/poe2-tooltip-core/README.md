@@ -481,7 +481,8 @@ sword's Parry) unless `grantedSkills` of the input names it.
 #### Fractured, crafted and desecrated mods
 
 No data says that a mod on an item is one of these: the item does, by a mark on the
-entry (`TooltipModMarks`; item-core's `ItemMod` has the same):
+entry (`TooltipModMarks`; item-core's `ExplicitMod` has the same); an implicit and an enchantment
+have none:
 
 ```ts
 import type { ItemTooltipInput } from '@poe2-toolkit/tooltip-core';

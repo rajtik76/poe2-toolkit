@@ -868,6 +868,10 @@ describe('buildTooltip, the marks of an item\'s mods', () => {
     const level = (explicit: object) => itemProperties({ item: item({ dropLevel: 1 }), mods: input.mods, explicits: [{ id: 'Plain', ...explicit }] }).requirements.level;
 
     expect([level({}), level({ crafted: true }), level({ desecrated: true }), level({ fractured: true })]).toEqual([40, 40, 40, 20]);
+    // An implicit and an enchantment have no marks: one given counts for nothing.
+    const other = (kind: 'implicits' | 'enchants') => itemProperties({ item: item({ dropLevel: 1 }), mods: input.mods, [kind]: [{ id: 'Plain', fractured: true }] }).requirements.level;
+
+    expect([other('implicits'), other('enchants')]).toEqual([40, 40]);
   });
 });
 

@@ -475,7 +475,7 @@ export type TooltipItemMod =
   | ({ id: string; values: readonly number[]; ranges: readonly (readonly [number, number])[] } & TooltipModMarks)
   | { text: string };
 
-/** What an item knows of an explicit mod on it, and no data does: item-core's `ItemMod` has the same. */
+/** What an item knows of an explicit mod on it, and no data does: item-core's `ExplicitMod` has the same. Not read of an implicit or an enchantment. */
 export interface TooltipModMarks {
   /** Locked on the item: its line first, in the game's `fractured` colour, and half its level in the item's requirement. */
   fractured?: boolean;
