@@ -230,6 +230,8 @@ describe.skipIf(!available())('item-core on the real data', () => {
 
     expect(affixLimits(data, item('Dusk Amulet'), 'rare')).toEqual({ prefixes: 4, suffixes: 2 });
     expect(affixLimits(data, item('Gold Amulet'), 'rare')).toEqual({ prefixes: 3, suffixes: 3 });
+    expect(affixLimits(data, item('Ruby'), 'rare')).toEqual({ prefixes: 2, suffixes: 2 });
+    expect(affixLimits(data, { ...item('Time-Lost Ruby'), explicits: [{ id: 'CraftedJewelAdditionalPrefixAllowed', values: [1, 0] }] }, 'rare')).toEqual({ prefixes: 3, suffixes: 2 });
     expect(['Gold Amulet', 'Iron Ring', 'Ruby', 'Heavy Belt', 'Lesser Life Flask'].map((base) => qualityLimit(data, item(base)))).toEqual([30, 30, 20, 0, 20]);
   });
 

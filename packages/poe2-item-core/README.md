@@ -194,7 +194,16 @@ mods (`local_maximum_prefixes_allowed_+`, `local_maximum_suffixes_allowed_+`),
 its base's implicits among them: a rare Dusk Amulet (+1 prefix, -1 suffix) takes
 4 prefixes and 2 suffixes, a magic one 2 and none. An augment in a socket counts
 too: Serle's Triumph ("+1 Suffix Modifier allowed") takes a rare bow to 3 and 4. Never below 0; none on a
-normal item. Give it to mod-extractor's `addableMods` and `rollMods` as
+normal item. A rare jewel takes 2 and 2, one more with a Liquid Emotion's "+1
+Prefix Modifier allowed" or "+1 Suffix Modifier allowed". Corruption
+may add one mod more of either kind: 3 + 2 or 2 + 3, and with that Liquid Emotion's
+mod 4 + 2 or 3 + 3. The limits then have a `total`, one more than the uncorrupted
+jewel's two together.
+No table or item template says the jewels' limits: they are the game's, by the
+jewels players have (1.0.1.2.2). Of 98 uncorrupted rare jewels in players' builds
+none has more than 2 of a kind; on the game's market no corrupted one has 4 of a
+kind, or 3 of each, without the Liquid Emotion's mod. A jewel from before 1.0 can
+have more. Give it to mod-extractor's `addableMods` and `rollMods` as
 `limits`.
 
 **Mods are data.** The rules of which mod rolls on an item are
@@ -385,7 +394,7 @@ Every part is read before it throws, so `problems` names them all, in order:
   desecrates an item without one; Omen of Putrefaction's up to six corrupt it), of a `spawnLevel` within `itemLevel` (`item-level`: an abyss mod's is 1, though its level is 65; a mod
   one of `data.modSources` puts there, an essence's, goes on at any level),
   sharing no family (`family`), with a slot of its kind left at the rarity
-  (`limit`: `affixLimits`, 1 + 1 magic and 3 + 3 rare with what the
+  (`limit`: `affixLimits`, 1 + 1 magic and 3 + 3 rare, 2 + 2 a rare jewel, with what the
   item's mods allow, none normal), as many values as rolls, each a number
   (`values`), each within its roll (`range`).
 - **A sanctified item** (`sanctified`) has each mod's values as far as 78% to

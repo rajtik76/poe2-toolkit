@@ -400,6 +400,11 @@ describe('making an item', () => {
     expect(pickLimits(dusk, dusk.items.Dusk!, pickOf({ item: 'Dusk', rarity: 'normal' }))).toEqual({ prefixes: 0, suffixes: 0 });
     // An explicit picked that allows one more counts too.
     expect(pickLimits(dusk, data.items['Withered Wand']!, pickOf({ rarity: 'rare', mods: [{ id: 'DuskImplicit', values: [1, -1] }] }))).toEqual({ prefixes: 4, suffixes: 2 });
+    // A rare jewel's own, and a corrupted one's.
+    const jewel = { ...data, items: { ...data.items, Ruby: { ...data.items['Withered Wand']!, itemClass: 'Jewel' } } };
+
+    expect(pickLimits(jewel, jewel.items.Ruby, pickOf({ item: 'Ruby', rarity: 'rare' }))).toEqual({ prefixes: 2, suffixes: 2 });
+    expect(pickLimits(jewel, jewel.items.Ruby, pickOf({ item: 'Ruby', rarity: 'rare', enchant: 'CorruptionLife1' }))).toEqual({ prefixes: 3, suffixes: 3, total: 5 });
     // So does an augment in the item made, once the augments load.
     const allowing = { Serle: { ...runesJson()['Desert Rune']!, slotClasses: { All: [] }, slotFlags: { All: null }, effectStats: [{ slot: 'All', stats: [{ stat: 'local_maximum_suffixes_allowed_+', value: 1 }] }] } };
     const socketed = { base: 'Withered Wand', rarity: 'rare' as const, sockets: ['Serle'] };

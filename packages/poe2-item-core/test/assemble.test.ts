@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { assembleItem, canBeInstilled, itemTags, ItemPartsError } from '../src/index';
-import type { AssembleData, AssembleMod, CoreAugment, CoreBase, ItemParts, ItemProblem } from '../src/index';
+import type { AssembleData, AssembleMod, CoreAugment, CoreBase, ItemMod, ItemParts, ItemProblem } from '../src/index';
 
 const base = (itemClass: string, maxSockets: number, extra: Partial<CoreBase> = {}): CoreBase => ({
   itemClass,
@@ -193,6 +193,21 @@ describe('assembleItem: a base and its mods', () => {
     // Two prefixes and no suffix fit a magic one: its rarity read from them.
     expect(assembleItem(data, { base: 'Dusk Amulet', explicits: [mod('Life1'), mod('Armour1')] }).rarity).toBe('magic');
     expect(thrown({ base: 'Dusk Amulet', rarity: 'magic', explicits: [mod('Fire1')] }, data)).toEqual([{ part: 'explicit', index: 0, id: 'Fire1', problem: 'limit' }]);
+  });
+
+  it('takes 2 + 2 on a rare jewel, and one mod more of either kind on a corrupted one', () => {
+    const data: AssembleData = { ...DATA, items: { ...DATA.items, Jewel: { ...base('Body Armour', 0), itemClass: 'Jewel' } } };
+    const jewel = (explicits: ItemMod[], corrupted = false): ItemParts => ({ base: 'Jewel', rarity: 'rare', itemLevel: 80, corrupted, explicits });
+    const prefixes = [mod('Life1'), mod('Armour1'), mod('Es1'), mod('Evasion1')];
+    const suffixes = [mod('Fire1'), mod('Cold1'), mod('Lightning1', 15)];
+
+    expect(assembleItem(data, jewel([...prefixes.slice(0, 2), ...suffixes.slice(0, 2)])).explicits).toHaveLength(4);
+    expect(thrown(jewel([...prefixes.slice(0, 3), ...suffixes]), data).map(({ index, problem }) => [index, problem])).toEqual([[2, 'limit'], [5, 'limit']]);
+    expect(assembleItem(data, jewel([...prefixes.slice(0, 3), ...suffixes.slice(0, 2)], true)).explicits).toHaveLength(5);
+    expect(assembleItem(data, jewel([...prefixes.slice(0, 2), ...suffixes], true)).explicits).toHaveLength(5);
+    // Three of each is one too many, and so is a fourth of a kind.
+    expect(thrown(jewel([...prefixes.slice(0, 3), ...suffixes], true), data)).toEqual([{ part: 'explicit', index: 5, id: 'Lightning1', problem: 'limit' }]);
+    expect(thrown(jewel(prefixes, true), data)).toEqual([{ part: 'explicit', index: 3, id: 'Evasion1', problem: 'limit' }]);
   });
 
   it("puts a waystone's mod on a waystone by the domain's number, which has no name", () => {

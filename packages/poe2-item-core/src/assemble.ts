@@ -5,7 +5,7 @@
  */
 
 import { boneFits, canCorrupt, enchantmentKind, fitsItemLevel, goesOn, isDesecrated } from '@poe2-toolkit/mod-extractor/rolls';
-import type { AffixMod, AffixRarity, Bone, ModSource } from '@poe2-toolkit/mod-extractor/rolls';
+import type { AffixLimits, AffixMod, AffixRarity, Bone, ModSource } from '@poe2-toolkit/mod-extractor/rolls';
 
 import { itemBase } from './bases.js';
 import { uniqueDefinition, uniqueLines } from './definitions.js';
@@ -313,7 +313,7 @@ function assembledEnchants(data: Assembly, base: CoreBase, made: ItemInstance, p
 interface ExplicitRules {
   rarity: AffixRarity;
   /** The most prefixes and suffixes at that rarity ({@link affixLimits}). */
-  limits: { prefixes: number; suffixes: number };
+  limits: AffixLimits;
   /** None given: no mod is kept off by its level. */
   itemLevel: number | undefined;
   sanctified: boolean;
@@ -374,7 +374,7 @@ function explicitProblem(
     return 'family';
   }
 
-  if (have.filter((other) => other.generationType === known.generationType).length >= limits[AFFIX_TYPES[known.generationType]]) {
+  if (kept.length >= (limits.total ?? Infinity) || have.filter((other) => other.generationType === known.generationType).length >= limits[AFFIX_TYPES[known.generationType]]) {
     return 'limit';
   }
 
@@ -538,6 +538,7 @@ function assembleBase(data: Assembly, parts: ItemParts, problems: ItemProblem[])
     sockets: parts.sockets ?? [],
     implicits,
     explicits: parts.explicits ?? [],
+    ...(parts.corrupted === true && { corrupted: true }),
   };
 
   const rarities = base.rarities ?? null;

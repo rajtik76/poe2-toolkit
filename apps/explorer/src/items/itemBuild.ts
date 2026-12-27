@@ -4,7 +4,7 @@ import type { ItemInstance, ItemMod, ItemParts, ItemProblem, UniqueDefinition } 
 import type { Item, ItemBaseVariant } from '@poe2-toolkit/item-extractor';
 import type { Mod } from '@poe2-toolkit/mod-extractor';
 import { addableMods, canCorrupt, canRoll, enchantmentKind, essenceSources, fitsItemLevel, gameTier, genesisTreeSources, isDesecrated, liquidEmotionSources, sourceFits } from '@poe2-toolkit/mod-extractor/rolls';
-import type { ModSource } from '@poe2-toolkit/mod-extractor/rolls';
+import type { AffixLimits, ModSource } from '@poe2-toolkit/mod-extractor/rolls';
 import type { RuneData } from '@poe2-toolkit/rune-extractor';
 import { instanceData, itemInstanceInput } from '@poe2-toolkit/tooltip-core';
 import type { TooltipInput } from '@poe2-toolkit/tooltip-core';
@@ -318,9 +318,9 @@ export interface ModOption {
 /**
  * The most prefixes and suffixes the picked base takes at the picked rarity (item-core's `affixLimits`): its rarity's,
  * with what its implicits, the explicits picked and the augments in the item made (`instance`) allow (a Dusk Amulet's
- * 4 + 2 on a rare, Serle's Triumph's one suffix more). None on a normal item.
+ * 4 + 2 on a rare, Serle's Triumph's one suffix more, a rare jewel's 2 + 2). None on a normal item.
  */
-export function pickLimits(source: ItemSource, item: Item, pick: ItemsPick, runes: RuneData | null = null, instance: ItemInstance | null = null): { prefixes: number; suffixes: number } {
+export function pickLimits(source: ItemSource, item: Item, pick: ItemsPick, runes: RuneData | null = null, instance: ItemInstance | null = null): AffixLimits {
   const row = shownBase(source, item, pick);
   // Its explicits picked count too: a mod that allows one more prefix.
   const read: ItemInstance = {
@@ -329,6 +329,8 @@ export function pickLimits(source: ItemSource, item: Item, pick: ItemsPick, rune
     rarity: pick.rarity,
     sockets: instance?.sockets ?? [],
     explicits: knownMods(source, pick.mods),
+    // A corrupted rare jewel takes more.
+    corrupted: pick.enchant !== null,
   };
 
   return affixLimits({ items: source.items, mods: source.mods, augments: runes ?? {} }, read, pick.rarity);

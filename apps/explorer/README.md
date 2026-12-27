@@ -238,7 +238,7 @@ the augments, the skills `data/skillpanel/` with the gems; the search sheet all 
      `augmentsFromLines`: every way to fill its sockets that makes them, each a chip that puts those
      augments in. On a magic or rare item, a prefix or a suffix is picked from
      those `addableMods` offers by the game's rules (a slot left, as many as
-     `item-core`'s `affixLimits` gives: a Dusk Amulet's one prefix more, Serle's Triumph's one suffix more, rolling on
+     `item-core`'s `affixLimits` gives: a Dusk Amulet's one prefix more, Serle's Triumph's one suffix more, a rare jewel's 2 + 2, rolling on
      the base, no family taken, the item level; a mod only an essence puts on
      the base too, marked "essence", from the essences' sources,
      `essenceSources`, and one the Genesis Tree grows a ring, an amulet or a belt

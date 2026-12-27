@@ -19,6 +19,7 @@ const DATA: LimitData = {
     'Forgehammer': base({ maxSockets: 2, socketCap: 4, width: 2, height: 4, implicits: ['HasThree'] }),
     // Data written before the caps: the base's own limits alone.
     'Old Base': base({ classFlags: null, maxSockets: 1 }),
+    Ruby: base({ itemClass: 'Jewel', classFlags: null, maxSockets: 0, maxQuality: 0, width: 1, height: 1 }),
     'Unique Base': base({ maxSockets: null, maxQuality: null }),
   },
   mods: {
@@ -30,6 +31,8 @@ const DATA: LimitData = {
     Life: { rolls: [{ stat: 'base_maximum_life', min: 10, max: 20 }, { stat: 'local_maximum_quality_+', min: 5, max: 5 }] },
     // A Dusk Amulet's: one prefix more, one suffix fewer.
     MorePrefixes: { rolls: [{ stat: 'local_maximum_prefixes_allowed_+', min: 1, max: 1 }, { stat: 'local_maximum_suffixes_allowed_+', min: -1, max: -1 }] },
+    // A Liquid Emotion's, on a jewel.
+    OneMorePrefix: roll('local_maximum_prefixes_allowed_+', 1),
     FewerSuffixes: roll('local_maximum_suffixes_allowed_+', -2),
   },
 };
@@ -75,6 +78,18 @@ describe('affixLimits', () => {
     expect(affixLimits(dusk, item('Dusk Amulet'), 'magic')).toEqual({ prefixes: 2, suffixes: 0 });
     // Never below none.
     expect(affixLimits(DATA, item('Vaal Cuirass', { explicits: [{ id: 'FewerSuffixes', values: [-2] }] }), 'magic')).toEqual({ prefixes: 1, suffixes: 0 });
+  });
+
+  it('is 2 + 2 on a rare jewel with what its mods allow, one more of either kind once corrupted', () => {
+    const more = [{ id: 'OneMorePrefix', values: [1] }];
+
+    expect(affixLimits(DATA, item('Ruby'), 'rare')).toEqual({ prefixes: 2, suffixes: 2 });
+    expect(affixLimits(DATA, item('Ruby', { explicits: more }), 'rare')).toEqual({ prefixes: 3, suffixes: 2 });
+    expect(affixLimits(DATA, item('Ruby', { corrupted: true }), 'rare')).toEqual({ prefixes: 3, suffixes: 3, total: 5 });
+    expect(affixLimits(DATA, item('Ruby', { corrupted: true, explicits: more }), 'rare')).toEqual({ prefixes: 4, suffixes: 3, total: 6 });
+    expect(affixLimits(DATA, item('Ruby', { corrupted: true }), 'magic')).toEqual({ prefixes: 1, suffixes: 1 });
+    // Corruption adds no affix to other gear.
+    expect(affixLimits(DATA, item('Vaal Cuirass', { corrupted: true }), 'rare')).toEqual({ prefixes: 3, suffixes: 3 });
   });
 
   it('is none on a normal item, and the rarity\'s for a base the data lacks', () => {

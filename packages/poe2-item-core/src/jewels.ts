@@ -15,7 +15,7 @@ import type { CoreAugment, CoreBase, ItemInstance, JewelProblem } from './types.
 const CREATE_JEWEL_SOCKET = 'dummy_display_stat_rune_create_jewel_socket';
 
 /** The item class of jewels. */
-const JEWEL = 'Jewel';
+export const JEWEL = 'Jewel';
 
 /** "You can only Socket {0} Ruby Jewel in this item" (Loreweave's, the body armour's): the jewel by its base's name, lower case. */
 const ONLY_JEWEL = /^local_can_socket_x_([a-z]+)_jewels_exclude_disallowed_types$/;

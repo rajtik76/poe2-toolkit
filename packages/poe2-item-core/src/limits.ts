@@ -4,10 +4,11 @@
  */
 
 import { AFFIX_LIMITS } from '@poe2-toolkit/mod-extractor/rolls';
-import type { AffixRarity } from '@poe2-toolkit/mod-extractor/rolls';
+import type { AffixLimits, AffixRarity } from '@poe2-toolkit/mod-extractor/rolls';
 
 import { itemBase } from './bases.js';
 import { uniqueDefinition } from './definitions.js';
+import { JEWEL } from './jewels.js';
 import { augmentStats } from './slots.js';
 import { modStats } from './stats.js';
 import type { CoreAugment, CoreBase, CoreMod, ItemInstance, UniqueDefinition } from './types.js';
@@ -36,6 +37,12 @@ const MORE_QUALITY = 'local_maximum_quality_+';
 /** "+1 Prefix Modifier allowed", "-1 Suffix Modifier allowed": a Dusk Amulet's, a Gloam Ring's implicit. */
 const MORE_PREFIXES = 'local_maximum_prefixes_allowed_+';
 const MORE_SUFFIXES = 'local_maximum_suffixes_allowed_+';
+
+/**
+ * A rare jewel's prefixes and suffixes. No table says them: they are the game's, by the jewels players have (1.0.1.2.2)
+ * and Path of Building's.
+ */
+const RARE_JEWEL: AffixLimits = { prefixes: 2, suffixes: 2 };
 
 /**
  * Each value of a stat on the item, from its own mods and then from the augments in its sockets (their effects for its
@@ -79,21 +86,25 @@ export function socketLimit(data: LimitData, item: ItemInstance): number {
  * The most prefixes and suffixes the item may have at a rarity: mod-extractor's `AFFIX_LIMITS` (1 + 1 magic, 3 + 3
  * rare), plus each "+N Prefix Modifier allowed" and "+N Suffix Modifier allowed" of its mods, its base's implicits
  * among them, and of the augments in its sockets: a rare Dusk Amulet (+1 prefix, -1 suffix) takes 4 prefixes and 2
- * suffixes, a rare bow with Serle's Triumph 3 and 4. Never below 0. A normal item
+ * suffixes, a rare bow with Serle's Triumph 3 and 4. A rare jewel takes 2 and 2, one more with a Liquid Emotion's "+1
+ * Prefix Modifier allowed"; corruption may add one mod more of either kind (3 + 2 or 2 + 3, so a `total` of 5; 4 + 2 or 3 + 3 with
+ * that mod). Never below 0. A normal item
  * takes none, and so does an item of a base the data lacks beyond `AFFIX_LIMITS`.
  */
-export function affixLimits(data: LimitData, item: ItemInstance, rarity: AffixRarity): { prefixes: number; suffixes: number } {
-  const limits = AFFIX_LIMITS[rarity];
+export function affixLimits(data: LimitData, item: ItemInstance, rarity: AffixRarity): AffixLimits {
   const base = itemBase(data, item);
+  const rareJewel = rarity === 'rare' && base?.itemClass === JEWEL;
+  const limits = rareJewel ? RARE_JEWEL : AFFIX_LIMITS[rarity];
 
   if (rarity === 'normal' || base === undefined) {
     return limits;
   }
 
-  return {
-    prefixes: Math.max(0, limits.prefixes + sum(statValues(data, item, base, MORE_PREFIXES))),
-    suffixes: Math.max(0, limits.suffixes + sum(statValues(data, item, base, MORE_SUFFIXES))),
-  };
+  const prefixes = Math.max(0, limits.prefixes + sum(statValues(data, item, base, MORE_PREFIXES)));
+  const suffixes = Math.max(0, limits.suffixes + sum(statValues(data, item, base, MORE_SUFFIXES)));
+
+  // The mod a corruption adds to a jewel is a prefix or a suffix: one slot more of either kind, not of both.
+  return rareJewel && item.corrupted === true ? { prefixes: prefixes + 1, suffixes: suffixes + 1, total: prefixes + suffixes + 1 } : { prefixes, suffixes };
 }
 
 /**

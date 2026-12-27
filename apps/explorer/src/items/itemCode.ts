@@ -117,10 +117,10 @@ const showIfEmpty = item.showIfEmpty; // whether the unique stash tab shows its 
 const internalName = item.internalName; // a unique's name in the game's data, which stays when the game renames it; null on a base
 
 // The mods that can still go on it, by the game's rules, each with its tier and the weight it rolls with (0: a bone or an essence alone puts it on)
-// limits: the prefixes and suffixes its rarity takes, with what its implicits and augments allow (a Dusk Amulet's 4 + 2, one suffix more with Serle's Triumph)
+// limits: the prefixes and suffixes its rarity takes, with what its implicits and augments allow (a Dusk Amulet's 4 + 2, one suffix more with Serle's Triumph, a rare jewel's 2 + 2)
 // sources: the ways mods go on items their spawn weights keep them off; an essence's, the Genesis Tree's and a Liquid Emotion's here, the last by the base's name; an app adds its own
 // bones: what desecrates a rare item; an Altered Collarbone's mods go on jewellery only with them
-const limits = affixLimits({ items, mods${sockets.data} }, { ${row.read}, rarity: '${rarity}', sockets: ${sockets.sockets} }, '${rarity}');
+const limits = affixLimits({ items, mods${sockets.data} }, { ${row.read}, rarity: '${rarity}', sockets: ${sockets.sockets}${marks.corrupted ? ', corrupted: true' : ''} }, '${rarity}');
 const options = addableMods({ ...item, base: ${name} }, mods, [${pick.mods.map(({ id }) => JSON.stringify(id)).join(', ')}], { rarity: '${rarity}', itemLevel: ${pick.itemLevel}, limits, sources: [...essenceSources(mods), ...genesisTreeSources(mods), ...liquidEmotionSources(mods)], bones });
 const offered = options.map((id) => ({ id, tier: gameTier(item, ladders, id, bones), weight: rollWeight(item, mods[id]!, ${pick.itemLevel}) }));
 ${sockets.make}
