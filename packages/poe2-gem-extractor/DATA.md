@@ -636,6 +636,14 @@ Death 14, Pinnacle of Power 20), and `GrantedEffectsPerLevel` has that level alo
 of each (Hydra Familiar's stat set has its one row at level 1). Path of
 Building's `naturalMaxLevel` counts the rows and gives them 1.
 
+Where the ladder of a skill gem has `Level` 0, the skill's own level is what it requires:
+`GrantedEffectsPerLevel.ActorLevel`, rounded down. It is 1 at level 1, and 60 for Pinnacle of
+Power, whose tooltip has "Requires: Level 60" in the game (1.0.1.2.2). A support's requirement
+is `SkillGems.MinLevelReq` instead: `ActorLevel` has the same 65 for most lineage supports, but
+1 for 13 of them (Uhtred's Rite). Up to gem level 15 the ladder's `Level` is `ActorLevel`
+rounded down too, above it is lower (90 for 97.7 at 20), so a ladder that has a level goes
+first.
+
 The extractor walks a gem's `GrantedEffectsPerLevel` rows in level order and
 looks each up in its ladder. Three consequences:
 

@@ -34,6 +34,8 @@ versions follow [Semantic Versioning](https://semver.org/).
   is left out, as in the game (#107).
 - `maxLevel` of the eight gems of one fixed level is that level, not 1: Pinnacle of Power 20,
   Cast on Death 14. They have it as `minLevel` too, which other gems do not have.
+- `requirements` of a skill gem whose level progression says 0: the skill's own level, 60 for
+  Pinnacle of Power as in the game, not 1.
 
 ## [5.3.0] - 2026-12-26
 

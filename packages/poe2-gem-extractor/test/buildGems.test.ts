@@ -442,6 +442,17 @@ describe('buildGems', () => {
     expect(gems.Fireball).not.toHaveProperty('minLevel');
   });
 
+  it("requires the skill's own level where the level progression says 0", async () => {
+    const source = fakeSource();
+    const zero = (level: number): GgpkSource => ({
+      ...source,
+      table: async (name) => (name === 'ItemExperiencePerLevel' ? [{ ItemExperienceType: 0, ItemCurrentLevel: 2, Level: level }] : source.table(name)),
+    });
+
+    expect((await buildGems(zero(0))).requirements.Fireball?.levels[2]?.requiredLevel).toBe(10);
+    expect((await buildGems(zero(4))).requirements.Fireball?.levels[2]?.requiredLevel).toBe(4);
+  });
+
   it('gives a gem of one fixed level that level as its lowest and its highest', async () => {
     const source = fakeSource();
     const fixed: GgpkSource = {

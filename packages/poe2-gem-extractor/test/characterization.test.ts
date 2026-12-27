@@ -332,7 +332,10 @@ describe.skipIf(!available())('gems 1:1 against the deployed golden', () => {
   });
 
   it('reproduces the per-level requirement curves exactly', () => {
-    expect(built.requirements).toEqual(goldenReqs);
+    // The golden data has 1 for Pinnacle of Power, whose level progression says 0: there the skill's own level counts.
+    const power = goldenReqs.SkillGemPinnacleOfPower!;
+
+    expect(built.requirements).toEqual({ ...goldenReqs, SkillGemPinnacleOfPower: { ...power, levels: { 20: { requiredLevel: 60, str: 0, dex: 0, int: 0 } } } });
   });
 
   it('reproduces the tooltip scaling exactly', () => {

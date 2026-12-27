@@ -85,6 +85,7 @@ export interface FlavourTextRow { Text?: string }
 export interface SupportGemFamilyRow { Id?: string; Text?: string }
 
 export interface GrantedEffectPerLevelRow {
+  ActorLevel?: number;
   GrantedEffect?: number | null;
   Level?: number | null;
   CostAmounts?: number[];

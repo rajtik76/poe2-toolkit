@@ -209,7 +209,11 @@ export const GEM_TOOLTIP_ART: GemTooltipArt = {
 };
 
 export interface GemLevel {
-  /** From the gem's level progression (`ItemExperiencePerLevel.Level`), never lower than the previous level, at least 1. */
+  /**
+   * From the gem's level progression (`ItemExperiencePerLevel.Level`), or for a skill gem where that has 0 the skill's own
+   * level (`GrantedEffectsPerLevel.ActorLevel`, rounded down: Pinnacle of Power 60); never lower than the previous level, at
+   * least 1. A support's is 1: what it requires is `req.level`.
+   */
   requiredLevel: number;
   str: number;
   dex: number;
@@ -574,7 +578,10 @@ export async function buildGems(source: GgpkSource): Promise<GemData> {
         continue;
       }
 
-      previousLevel = Math.max(playerLevels?.get(row.Level) ?? 0, previousLevel);
+      // Undefined past the progression's last level: the one before holds.
+      const own = playerLevels?.get(row.Level);
+
+      previousLevel = Math.max(own === 0 && !isSupport ? Math.floor(row.ActorLevel ?? 0) : own ?? 0, previousLevel);
 
       const requiredLevel = Math.max(1, previousLevel);
 

@@ -634,8 +634,9 @@ they join is mapped in
   `test/gameTooltips.test.ts`):
   support gems and zero-percent attributes require nothing, and a result under 8
   rounds to 0. The required character level comes from the gem's level
-  progression (`SkillGems.ItemExperienceType` -> `ItemExperiencePerLevel.Level`)
-  and never drops below the level before, as in PoB's skill export.
+  progression (`SkillGems.ItemExperienceType` -> `ItemExperiencePerLevel.Level`),
+  or from the skill's own level (`GrantedEffectsPerLevel.ActorLevel`) where that
+  has 0 (a skill gem's alone: Pinnacle of Power 60), and never drops below the level before, as in PoB's skill export.
 - **The tooltip scaling** joins a second chain rooted at `GrantedEffects.StatSet`
   and `AdditionalStatSets`: `GrantedEffectStatSets` for the level-independent
   part and `GrantedEffectStatSetsPerLevel` for the per-`GemLevel` values, plus
