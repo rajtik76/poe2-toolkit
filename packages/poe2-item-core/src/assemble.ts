@@ -62,6 +62,8 @@ export interface ItemParts {
   qualityType?: string;
   /** Only where the base can be corrupted (its `canBeCorrupted`). */
   corrupted?: boolean;
+  /** Corrupted a second time: a corrupted item only, where the base can be (its `canBeTwiceCorrupted`). */
+  twiceCorrupted?: boolean;
   /** Sanctified, a rare item only: each mod's values as far as 78% to 122% of its roll's (the game's `Sanctified` keyword). */
   sanctified?: boolean;
   /** A mirrored copy. */
@@ -125,6 +127,7 @@ export type ItemPart =
   | 'quality'
   | 'qualityType'
   | 'corrupted'
+  | 'twiceCorrupted'
   | 'sanctified'
   | 'foil'
   | 'exceptional'
@@ -143,7 +146,7 @@ export type ItemPartProblem =
   | 'unique-base'
   /**
    * The rarity a unique or a base does not have, or one the mods do not fit (a unique's not unique); a row of a base only
-   * a unique is on, given for another item; corrupted on a base that cannot be; a kind of quality its class does not take.
+   * a unique is on, given for another item; corrupted, once or twice, on a base that cannot be; a kind of quality its class does not take.
    */
   | 'not-on-base'
   /** Sanctified on an item that is not rare. */
@@ -169,7 +172,7 @@ export type ItemPartProblem =
   | 'not-affix'
   /** An enchantment that is none: neither a corruption's mod nor an instilled notable. */
   | 'not-enchant'
-  /** A corruption's enchantment on an item that is not corrupted. */
+  /** A corruption's enchantment, or a second corruption, on an item that is not corrupted. */
   | 'not-corrupted'
   /** An implicit the base does not have. */
   | 'not-implicit'
@@ -636,7 +639,7 @@ function withAssembledJewels(data: Assembly, item: ItemInstance, parts: ItemPart
  * within their rolls, its explicits go on in order, each after those before it by mod-extractor's rules (a prefix or a
  * suffix, in the base's domain and spawn weights, within the item level, no family taken, a slot of its kind left at
  * the rarity, its values within its rolls); its quality within `qualityLimit`, of a kind its class takes, `exceptional` where the base can be one,
- * `corrupted` where the base can be, `sanctified` on a rare item; its enchantments a corruption's that rolls on the
+ * `corrupted` where the base can be, `twiceCorrupted` where a corrupted one can be again, `sanctified` on a rare item; its enchantments a corruption's that rolls on the
  * base, on a corrupted item, or instilled notables;
  * its sockets as many as given (to `socketLimit`), each augment where `socketProblem` lets it in; its jewel sockets with
  * the jewels, each put together the same way and checked by `jewelProblem`. An item a player has may hold a value from
@@ -645,7 +648,7 @@ function withAssembledJewels(data: Assembly, item: ItemInstance, parts: ItemPart
  * @throws {ItemPartsError} With every problem of the parts, once all are read: an unknown base, unique, mod or pick, a
  * definition that does not fit the data, a rarity the base or the mods do not have, a mod that does not go on the item,
  * a value outside its roll, an item level outside 1 to 100, a quality past the item's, corrupted
- * on a base that cannot be, sanctified on an item that is not rare, an enchantment that is none or does not go on the item, an augment that destroyed its
+ * on a base that cannot be, twice corrupted on one that cannot be or is not corrupted, sanctified on an item that is not rare, an enchantment that is none or does not go on the item, an augment that destroyed its
  * sockets and makes no jewel socket on the base, a socket past its sockets, an augment or a jewel that does not go in its
  * socket, a jewel that is no valid item (its own problems with it).
  * @throws {Error} For data the rules cannot be read in, no problem of the parts: an item with mods and no `data.mods`, a
@@ -666,6 +669,10 @@ export function assembleItem(given: AssembleData, parts: ItemParts, { onLegacyVa
 
   if (parts.corrupted === true && base.canBeCorrupted === false) {
     invalid.push({ part: 'corrupted', problem: 'not-on-base' });
+  }
+
+  if (parts.twiceCorrupted === true && (parts.corrupted !== true || base.canBeTwiceCorrupted === false)) {
+    invalid.push({ part: 'twiceCorrupted', problem: base.canBeTwiceCorrupted === false ? 'not-on-base' : 'not-corrupted' });
   }
 
   // The one way to sanctify (`CurrencyItems`, Omen of Sanctification): "your next Divine Orb used on a Rare item will
@@ -697,6 +704,7 @@ export function assembleItem(given: AssembleData, parts: ItemParts, { onLegacyVa
     ...(enchants.length > 0 && { enchants }),
     ...(parts.itemLevel !== undefined && { itemLevel: parts.itemLevel }),
     ...(parts.corrupted === true && { corrupted: true }),
+    ...(parts.twiceCorrupted === true && { twiceCorrupted: true }),
     ...(parts.sanctified === true && { sanctified: true }),
     ...(parts.mirrored === true && { mirrored: true }),
     ...(parts.foil === true && { foil: true }),

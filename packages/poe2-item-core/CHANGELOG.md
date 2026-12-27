@@ -6,6 +6,12 @@ follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `ItemInstance.twiceCorrupted` and `ItemParts.twiceCorrupted` (#105): an item corrupted a
+  second time. `assembleItem` refuses it on an item that is not corrupted, and on a base
+  whose `canBeTwiceCorrupted` (item-extractor's) is false.
+
 ### Fixed
 
 - A rare jewel takes 2 prefixes and 2 suffixes, not 3 and 3 (#91), one more with

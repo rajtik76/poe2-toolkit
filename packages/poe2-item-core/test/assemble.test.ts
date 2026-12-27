@@ -432,6 +432,18 @@ describe('assembleItem: quality, flags and sockets', () => {
     expect(assembleItem(data, { base: 'Iron Ring', corrupted: true }).corrupted).toBe(true);
   });
 
+  it('keeps a second corruption of a corrupted item whose base can have one, and throws for another', () => {
+    const data = { ...DATA, items: { ...DATA.items, Flask: base('LifeFlask', 0, { canBeCorrupted: true, canBeTwiceCorrupted: false }), Ruby: base('Jewel', 0, { canBeCorrupted: true, canBeTwiceCorrupted: true }) } };
+    const twice = { corrupted: true, twiceCorrupted: true };
+
+    expect(assembleItem(data, { base: 'Ruby', ...twice })).toMatchObject(twice);
+    expect(assembleItem(data, { base: 'Ruby', corrupted: true })).not.toHaveProperty('twiceCorrupted');
+    // The data does not say: not checked.
+    expect(assembleItem(data, { base: 'Iron Ring', ...twice })).toMatchObject(twice);
+    expect(thrown({ base: 'Flask', ...twice }, data)).toEqual([{ part: 'twiceCorrupted', problem: 'not-on-base' }]);
+    expect(thrown({ base: 'Ruby', twiceCorrupted: true }, data)).toEqual([{ part: 'twiceCorrupted', problem: 'not-corrupted' }]);
+  });
+
   it("throws for a rune that does not go in the base, and sockets past the item's", () => {
     expect(thrown(cuirass({ sockets: ['Ring Rune', 'Iron Rune', null, 'Iron Rune'] }))).toEqual([
       { part: 'socket', index: 2, problem: 'limit' },

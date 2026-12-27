@@ -14,6 +14,8 @@ export interface CoreBase {
   classFlags: readonly string[] | null;
   /** Whether an item of the base can be corrupted (item-extractor's `canBeCorrupted`). Without it, not checked. */
   canBeCorrupted?: boolean | null;
+  /** Whether a corrupted one can be corrupted again (item-extractor's `canBeTwiceCorrupted`). Without it, not checked. */
+  canBeTwiceCorrupted?: boolean | null;
   /** The most augment sockets the base rolls. `null` on a unique. */
   maxSockets: number | null;
   /** The most quality the base takes; `0` for none (belts). `null` on a unique. */
@@ -223,6 +225,8 @@ export interface ItemInstance {
    */
   qualityType?: string;
   corrupted?: boolean;
+  /** Corrupted a second time (an Architect's Orb's), beside `corrupted`. No other part tells it: it may have one enchantment. */
+  twiceCorrupted?: boolean;
   sanctified?: boolean;
   /** A copy (a Mirror of Kalandra's, or found as one), which most crafting leaves alone. */
   mirrored?: boolean;

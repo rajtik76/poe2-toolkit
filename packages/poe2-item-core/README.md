@@ -82,6 +82,7 @@ interface ItemInstance {
   quality?: number;
   qualityType?: string;         // the kind a Catalyst gave, a key of item-extractor's qualityTypes (JewelleryQualityMana)
   corrupted?: boolean;
+  twiceCorrupted?: boolean;     // corrupted a second time, beside corrupted
   sanctified?: boolean;
   mirrored?: boolean;
   foil?: boolean;               // a unique's foil version
@@ -417,7 +418,9 @@ Every part is read before it throws, so `problems` names them all, in order:
   (`unknown`) for the item's class (`not-on-base`), with a quality (`limit`);
   `corrupted` where the base can be (`not-on-base`:
   its `canBeCorrupted`, not an omen or a soul core; not checked without the
-  field); `sanctified` on a rare item (`not-rare`: the Omen of Sanctification's
+  field); `twiceCorrupted` on a corrupted item (`not-corrupted`) where its base can be
+  corrupted again (`not-on-base`: its `canBeTwiceCorrupted`, not a flask, a waystone or
+  a tablet; not checked without the field), whatever number of enchantments it has; `sanctified` on a rare item (`not-rare`: the Omen of Sanctification's
   "Divine Orb used on a Rare item", so give `rarity: 'rare'` where the mods alone
   would make it magic); `exceptional` where the base can be one (`not-on-base`); `socketsDestroyedBy` an augment of
   the data (`unknown`) that makes jewel sockets on the base (`not-on-base`).
@@ -689,7 +692,7 @@ item-extractor's `Item` and rune-extractor's `Rune` fit them, and a test keeps
 them so. `CoreBase` needs `itemClass`, `classFlags`, `maxSockets` and `maxQuality`
 (item-extractor 1.5 on), and the limits read `socketCap`, `qualityCap`,
 `width`, `height`, `implicits` and `baseVariants` where they are there,
-`assembleItem` `canBeCorrupted` and, for an item with a `qualityType`,
+`assembleItem` `canBeCorrupted`, `canBeTwiceCorrupted` and, for an item with a `qualityType`,
 item-extractor's `qualityTypes` (`itemClasses`) as `data.qualityTypes`; a mod (`CoreMod`,
 mod-extractor's `Mod`) needs its `rolls`; `CoreAugment` needs `slotClasses`, `slotFlags`,
 `limit` (with `id` and `shared`), `socketBound` and the three

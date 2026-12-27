@@ -360,6 +360,13 @@ describe.skipIf(!available())('item-core on the real data', () => {
 
     expect(() => assembleItem(data, { base: 'Omen of Sanctification', corrupted: true })).toThrow('corrupted not-on-base');
     expect(assembleItem(data, { base: 'Vaal Cuirass', corrupted: true, rarity: 'rare', sanctified: true })).toMatchObject({ corrupted: true, sanctified: true });
+    const twice = { corrupted: true, twiceCorrupted: true };
+
+    for (const parts of [{ base: 'Vaal Cuirass' }, { base: 'Ruby' }, { unique: 'Tabula Rasa' }]) {
+      expect(assembleItem(data, { ...parts, ...twice })).toMatchObject(twice);
+    }
+
+    expect(() => assembleItem(data, { base: 'Lesser Life Flask', ...twice })).toThrow('twiceCorrupted not-on-base');
     expect(() => assembleItem(data, { unique: 'Tabula Rasa', sanctified: true })).toThrow('sanctified not-rare');
     // What `exceptional` leaves to the quality limit.
     expect(texts.find(({ Id }) => Id === 'ExceptionalItem')?.Definition).toContain('[Quality] over maximum or an additional [Augment] Socket');
