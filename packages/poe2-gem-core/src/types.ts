@@ -50,9 +50,13 @@ export type SkillSource = 'item' | 'passive' | 'weapon';
 export interface SkillInstance {
   /** The gem's key in gem-extractor's data: `SkillGemIceNova`. */
   gem: string;
-  /** Unset where the app does not know it: no rule here reads it. */
+  /** The gem's own level, what corruption adds left out. Unset where the app does not know it: no rule here reads it. */
   level?: number;
+  /** In percent. {@link gemLimits} says how much a gem may have. */
   quality?: number;
+  corrupted?: boolean;
+  /** The levels corruption added or took, 1 or -1: the skill works at `level` and these together, and requires what `level` does. */
+  levelFromCorruption?: number;
   /**
    * What gives the skill where it is no gem of the character's own. A support that takes only gems (`SupportRule.gemsOnly`)
    * does not support an item's.
@@ -60,6 +64,24 @@ export interface SkillInstance {
   source?: SkillSource;
   /** The support sockets, each empty or a support gem's key; a meta gem's, a skill gem's too. */
   supports: (string | null)[];
+}
+
+/** What a gem's limits are read from: gem-extractor's `Gem`. */
+export interface LimitedGem {
+  type: string;
+  /** The highest level of the gem's own: 20 for a skill gem, 1 for a support. */
+  maxLevel: number;
+  /** The most quality it takes uncorrupted: 20 for a skill gem, 0 for a support. */
+  maxQuality: number;
+}
+
+/** How far a gem goes. */
+export interface GemLimits {
+  /** The gem's own level. */
+  level: number;
+  /** The levels corruption adds at most, and takes at most: 0 for a gem that is not corrupted. */
+  levelFromCorruption: number;
+  quality: number;
 }
 
 /** A slot of the skills window: a skill, or none. */

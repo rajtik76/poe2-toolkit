@@ -81,6 +81,28 @@ count)` gives it fewer or more, up to that. `socketSupport` puts a support in, o
 throws saying why not; `unsocketSupport` takes one out. All give a new skill and
 leave the one they were given.
 
+## A gem's level and quality
+
+`level` is the gem's own. A corruption changes it by one, kept apart in
+`levelFromCorruption`: the skill works at both together, and requires what its own level
+does, as the game shows ("18 Levels from Gem", "-1 Level from Corruption").
+`gemLimits(gem, corrupted)` says how far each goes:
+
+```ts
+import { readFileSync } from 'node:fs';
+import { gemLimits } from '@poe2-toolkit/gem-core';
+
+const gems = JSON.parse(readFileSync('./public/gems/gems.json', 'utf8'));
+
+gemLimits(gems.SkillGemArc);       // { level: 20, levelFromCorruption: 0, quality: 20 }
+gemLimits(gems.SkillGemArc, true); // { level: 20, levelFromCorruption: 1, quality: 23 }
+```
+
+The 20 and 20% are the data's (`Gem.maxLevel`, `Gem.maxQuality`). What corruption adds is in no
+table: it is the game's (1.0.1.2.2), whose market has no gem above level 21 or 23% and no
+uncorrupted one above 20 or 20%. A gem from before 1.0 can have more. A gem corrupted twice
+goes no further.
+
 ## A skill an item or an ascendancy grants
 
 It is no gem, so no Jeweller's Orb adds a socket to it: the number grows with the
