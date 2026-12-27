@@ -9,7 +9,7 @@ import { buildItems } from '../src/buildItems';
 
 const TABLES: Record<string, TableRow[]> = {
   BaseItemTypes: [
-    { Name: 'Plain Sword', ItemClass: 0, ItemVisualIdentity: 0 },
+    { Unmodifiable: false, Name: 'Plain Sword', ItemClass: 0, ItemVisualIdentity: 0 },
     { Name: 'Classless', ItemClass: null, ItemVisualIdentity: 0 },
     { Name: 'Ghost Class', ItemClass: 99, ItemVisualIdentity: 0 },
     { Name: 'Nameless Class', ItemClass: 1, ItemVisualIdentity: 0 },

@@ -94,6 +94,7 @@ resolved.
 | `DropLevel` | the level the base starts dropping at |
 | `ModDomain` | 1-based index into the `ModDomains` enum, see [Mod domain](#mod-domain) |
 | `Implicit_Mods` | list of rows in `Mods`: the base's implicit mods, in the game's order |
+| `Unmodifiable` | true on 7 rows of 1.0.1.2.2: four Sanctum floors, a map fragment and the two `Fists of Stone` |
 
 The table has a `FlavourText` column too (779 rows set, a base's own flavour
 line, not a unique's), which the extractor does not read.

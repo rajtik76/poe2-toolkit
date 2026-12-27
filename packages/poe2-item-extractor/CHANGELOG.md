@@ -10,6 +10,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 - `Item.canBeFractured` (#114): whether a mod of an item of the base can be fractured. It reads
   one more column, `ItemClasses.CanBeFractured`: decode the tables again.
+- `Item.unmodifiable` (#129): whether an item of the base is "Unmodifiable", as Fists of Stone is.
+  It reads one more column, `BaseItemTypes.Unmodifiable`: decode the tables again.
 - `Item.limit` (#125): how many of a unique jewel count, from a new table,
   `UniqueJewelLimits`. Decode it before extracting.
 - `Item.origin` (#125): who made a unique, as its tooltip names it before its class ("Ezomyte

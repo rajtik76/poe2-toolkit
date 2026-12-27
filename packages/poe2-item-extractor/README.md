@@ -114,6 +114,7 @@ Each value is an `Item`. A normal base and a unique:
   "canBeCorrupted": true,
   "canBeTwiceCorrupted": true,
   "canBeFractured": true,
+  "unmodifiable": false,
   "limit": null,
   "origin": null,
   "width": 2,
@@ -156,6 +157,7 @@ Each value is an `Item`. A normal base and a unique:
   "canBeCorrupted": null,
   "canBeTwiceCorrupted": null,
   "canBeFractured": null,
+  "unmodifiable": null,
   "limit": null,
   "origin": null,
   "width": null,
@@ -344,6 +346,10 @@ Every field is present on every entry, but which ones carry a value follows from
   fractured**: its class's `ItemClasses.CanBeFractured` (gear, jewels, flasks,
   charms, waystones; not a tablet or a skill gem). `null` for a base without a
   class and on a unique. `buildItems` throws for tables decoded without the column.
+- **`unmodifiable` says whether an item of the base is "Unmodifiable"**, as its
+  tooltip ends (`BaseItemTypes.Unmodifiable`): `Fists of Stone` and `Runeforged
+  Fists of Stone`, which the gloves of a Martial Artist with Way of the Stonefist
+  turn into while worn. `null` on a unique.
 - **`limit` is how many of a unique jewel count** on the passive tree
   (`UniqueJewelLimits`), the "Limited to" of its tooltip: 3 for Grand Spectrum,
   its three bases together, 1 for the others (From Nothing). `null` on a base

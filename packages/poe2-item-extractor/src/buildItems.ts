@@ -203,6 +203,11 @@ export interface Item {
    */
   canBeFractured: boolean | null;
   /**
+   * Whether an item of the base is "Unmodifiable" (`BaseItemTypes.Unmodifiable`): Fists of Stone, which a Martial Artist's
+   * gloves turn into. `null` on a unique.
+   */
+  unmodifiable: boolean | null;
+  /**
    * How many of a unique jewel count on the passive tree (`UniqueJewelLimits`): Grand Spectrum's 3, From Nothing's 1.
    * `null` for a unique without a limit of its own and on a base. The timeless jewels have none here: they share one, "1
    * Historic", which their mod tells (`local_is_alternate_tree_jewel`).
@@ -388,6 +393,7 @@ interface BaseItemTypeRow {
   ModDomain?: number | null;
   DropLevel?: number;
   Tags?: number[];
+  Unmodifiable?: boolean;
 }
 
 interface ItemClassRow { Id?: string; ItemClassCategory?: number | null; ItemClassFlags?: number[]; CanBeCorrupted?: boolean; CanBeFractured?: boolean }
@@ -685,6 +691,7 @@ export async function buildItems(source: GgpkSource): Promise<ItemData> {
   const BaseItemTypes = (await source.table('BaseItemTypes')) as BaseItemTypeRow[];
   const ItemClasses = (await source.table('ItemClasses')) as ItemClassRow[];
 
+  assertColumn('BaseItemTypes', BaseItemTypes, 'Unmodifiable');
   assertColumn('ItemClasses', ItemClasses, 'CanBeCorrupted');
   assertColumn('ItemClasses', ItemClasses, 'CanBeFractured');
 
@@ -784,6 +791,7 @@ export async function buildItems(source: GgpkSource): Promise<ItemData> {
       classFlags: (itemClass?.ItemClassFlags ?? []).flatMap((flag) => itemClassFlag(flag) ?? []),
       ...corruptionOf(base.ItemClass, itemClass, corruption),
       canBeFractured: itemClass === undefined ? null : itemClass.CanBeFractured === true,
+      unmodifiable: base.Unmodifiable === true,
       limit: null,
       origin: null,
       width: base.Width ?? null,
@@ -934,6 +942,7 @@ async function addUniques(
       canBeCorrupted: null,
       canBeTwiceCorrupted: null,
       canBeFractured: null,
+      unmodifiable: null,
       limit: limits.get(row.WordsKey!) ?? null,
       origin: origins.get(row.WordsKey!) ?? null,
       width: null,

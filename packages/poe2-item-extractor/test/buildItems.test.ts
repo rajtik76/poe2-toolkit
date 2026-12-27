@@ -16,6 +16,7 @@ const TABLES: Record<string, TableRow[]> = {
     // Implicit_Mods index 9 is past the Mods table: dropped.
     {
       Id: 'Metadata/Items/Weapons/Greatsword1',
+      Unmodifiable: true,
       Name: 'Greatsword',
       ItemClass: 0,
       ItemVisualIdentity: 0,
@@ -224,6 +225,7 @@ describe('buildItems', () => {
       canBeCorrupted: true,
       canBeTwiceCorrupted: false,
       canBeFractured: true,
+      unmodifiable: true,
       limit: null,
       origin: null,
       width: 2,
@@ -303,6 +305,15 @@ describe('buildItems', () => {
 
     await expect(buildItems({ ...source, table: (name) => (name === 'ItemClasses' ? Promise.resolve(old) : source.table(name)) })).rejects.toThrow(
       `ItemClasses has no ${column} column: decode the tables again`,
+    );
+  });
+
+  it('throws for tables decoded before Unmodifiable was read, which would let every base be modified', async () => {
+    const source = fakeSource();
+    const old = TABLES.BaseItemTypes!.map((row) => ({ ...row, Unmodifiable: undefined }));
+
+    await expect(buildItems({ ...source, table: (name) => (name === 'BaseItemTypes' ? Promise.resolve(old) : source.table(name)) })).rejects.toThrow(
+      'BaseItemTypes has no Unmodifiable column: decode the tables again',
     );
   });
 
@@ -616,6 +627,7 @@ describe('buildItems - uniques', () => {
       canBeCorrupted: null,
       canBeTwiceCorrupted: null,
       canBeFractured: null,
+      unmodifiable: null,
       limit: 3,
       origin: { id: 'Ezomyte', format: 'Ezomyte {0}' },
       width: null,
@@ -832,7 +844,7 @@ describe('buildQualityTypes', () => {
     const tables: Record<string, TableRow[]> = {
       AlternateQualityTypes: [{ Id: 'JewelleryQualityMana', Description: 'Quality (Mana Modifiers)', Item: 1, ItemClass: [1, 0], ModEffectStat: 1 }],
       ModEffectStats: [{ Tags: [0], ApplyToImplicit: false, ApplyToExplicit: true }, { Tags: [1], ApplyToImplicit: true, ApplyToExplicit: true }],
-      BaseItemTypes: [{ Name: 'Flesh Catalyst' }, { Name: 'Neural Catalyst' }],
+      BaseItemTypes: [{ Unmodifiable: false, Name: 'Flesh Catalyst' }, { Name: 'Neural Catalyst' }],
       ItemClasses: [{ Id: 'Amulet' }, { Id: 'Ring' }],
       Tags: [{ Id: 'life' }, { Id: 'mana' }],
     };

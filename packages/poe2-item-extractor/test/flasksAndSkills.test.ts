@@ -21,7 +21,7 @@ function source(tables: Record<string, TableRow[]>, csd: string | null = CSD): G
 }
 
 const FLASK_TABLES: Record<string, TableRow[]> = {
-  BaseItemTypes: [{ Id: 'Flasks/Life1' }, { Id: 'Flasks/Mana1' }, { Id: 'Charms/Ruby' }, { Id: 'Charms/Thawing' }, { Id: 'Flasks/NoCharges' }],
+  BaseItemTypes: [{ Unmodifiable: false, Id: 'Flasks/Life1' }, { Id: 'Flasks/Mana1' }, { Id: 'Charms/Ruby' }, { Id: 'Charms/Thawing' }, { Id: 'Flasks/NoCharges' }],
   Flasks: [
     { BaseItemType: 0, Type: 1, LifePerUse: 50, ManaPerUse: 0, RecoveryTime: 30, UtilityBuff: [] },
     { BaseItemType: 1, Type: 2, LifePerUse: 0, ManaPerUse: 40, RecoveryTime: 25 },
@@ -95,7 +95,7 @@ describe('buildFlasks', () => {
 
 const SKILL_TABLES: Record<string, TableRow[]> = {
   BaseItemTypes: [
-    { Id: 'Weapons/RattlingSceptre' },
+    { Unmodifiable: false, Id: 'Weapons/RattlingSceptre' },
     { Id: 'Metadata/Items/Gems/SkillGemSkeletalWarriorWeaponSkill' },
     { Id: 'Metadata/Items/Gems/SkillGemFirebolt' },
     { Id: 'Amulets/Lament' },
@@ -156,7 +156,7 @@ describe('buildItems: a belt', () => {
   it('gets the charm slots its data lacks, and keeps its own where it has them', async () => {
     const items = await buildItems(source({
       BaseItemTypes: [
-        { Name: 'Heavy Belt', ItemClass: 0, ItemVisualIdentity: 0, Implicit_Mods: [0, 3] },
+        { Unmodifiable: false, Name: 'Heavy Belt', ItemClass: 0, ItemVisualIdentity: 0, Implicit_Mods: [0, 3] },
         { Name: 'Stalking Belt', ItemClass: 0, ItemVisualIdentity: 0, Implicit_Mods: [1, 0] },
         { Name: 'Iron Ring', ItemClass: 1, ItemVisualIdentity: 0, Implicit_Mods: [0] },
       ],
@@ -174,7 +174,7 @@ describe('buildItems: a belt', () => {
 
   it('gets none where the game has no such mod', async () => {
     const items = await buildItems(source({
-      BaseItemTypes: [{ Name: 'Heavy Belt', ItemClass: 0, ItemVisualIdentity: 0, Implicit_Mods: [0] }],
+      BaseItemTypes: [{ Unmodifiable: false, Name: 'Heavy Belt', ItemClass: 0, ItemVisualIdentity: 0, Implicit_Mods: [0] }],
       ItemClasses: [{ Id: 'Belt', CanBeCorrupted: true, CanBeFractured: true }],
       ItemVisualIdentity: [{ Id: 'Art' }],
       Mods: [{ Id: 'BeltImplicitStun1' }],
@@ -190,7 +190,7 @@ describe("buildItems: a base's rows of one name", () => {
   it('are its variants, each a base of its own, where they are not all the same; another class is none of them', async () => {
     const items = await buildItems(source({
       BaseItemTypes: [
-        { Id: 'Sceptres/FourSceptre6a', Name: 'Shrine Sceptre', ItemClass: 0, ItemVisualIdentity: 0, Tags: [0] },
+        { Unmodifiable: false, Id: 'Sceptres/FourSceptre6a', Name: 'Shrine Sceptre', ItemClass: 0, ItemVisualIdentity: 0, Tags: [0] },
         { Id: 'Sceptres/FourSceptre6b', Name: 'Shrine Sceptre', ItemClass: 0, ItemVisualIdentity: 1, Tags: [1] },
         // No art: not a base the game shows, so no variant.
         { Id: 'Sceptres/FourSceptre6x', Name: 'Shrine Sceptre', ItemClass: 0 },

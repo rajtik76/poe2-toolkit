@@ -64,6 +64,7 @@ export const GGPK_COLUMNS: readonly { name: string; columns: readonly string[] }
       'DropLevel',
       'ModDomain',
       'Implicit_Mods',
+      'Unmodifiable',
     ],
   },
   { name: 'BuffDefinitions', columns: ['GrantedStats', 'GrantedFlags'] },

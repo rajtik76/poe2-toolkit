@@ -69,6 +69,7 @@ function withoutNewer(item: ItemData[string]): object {
   delete older.canBeCorrupted;
   delete older.canBeTwiceCorrupted;
   delete older.canBeFractured;
+  delete older.unmodifiable;
   delete older.limit;
   delete older.origin;
 
@@ -333,6 +334,11 @@ describe.skipIf(!available())('items 1:1 against the deployed golden', () => {
     ]);
     expect(Object.keys(counted).sort()).toEqual(['Ezomyte', 'Kalguuran', 'Seven-League', 'Vaal']);
     expect(Object.values(built).filter((item) => item.rarity === 'normal' && item.origin !== null)).toEqual([]);
+  });
+
+  it("says which are unmodifiable: of the gear, what a Martial Artist's gloves turn into", () => {
+    expect(Object.entries(built).filter(([, item]) => item.unmodifiable === true && item.gearCategory !== null).map(([name]) => name)).toEqual(['Fists of Stone', 'Runeforged Fists of Stone']);
+    expect(Object.values(built).filter((item) => item.rarity === 'unique' && item.unmodifiable !== null)).toEqual([]);
   });
 
   it('says which can have a fractured mod: gear, jewels, flasks, charms and waystones', () => {
