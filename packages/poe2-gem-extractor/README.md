@@ -625,8 +625,10 @@ they join is mapped in
   icon from `SupportGems` and their text from `GemEffects.SupportText`; active
   gems take theirs from `ActiveSkills`. Gems GGG itself names as unreleased are
   dropped: `[DNT ...]`, "Coming Soon", "Playtest ..." and "Removed Skill".
-- **The per-level requirement curve** is ported verbatim from Path of Building's
-  `calcLib.getGemStatRequirement` (CalcTools.lua), so the numbers match the game:
+- **The per-level requirement curve** is in no table: the formula is Path of Building's
+  `calcLib.getGemStatRequirement` (CalcTools.lua), and its numbers are the game's (1.0.1.2.2) for
+  every split a gem an uncut gem makes has, 100%, 50 and 50, 75 and 25 (tooltip-extractor's
+  `test/gameTooltips.test.ts`):
   support gems and zero-percent attributes require nothing, and a result under 8
   rounds to 0. The required character level comes from the gem's level
   progression (`SkillGems.ItemExperienceType` -> `ItemExperiencePerLevel.Level`)
