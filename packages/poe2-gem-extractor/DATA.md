@@ -636,11 +636,14 @@ Death 14, Pinnacle of Power 20), and `GrantedEffectsPerLevel` has that level alo
 of each (Hydra Familiar's stat set has its one row at level 1). Path of
 Building's `naturalMaxLevel` counts the rows and gives them 1.
 
-Where the ladder of a skill gem has `Level` 0, the skill's own level is what it requires:
+Where the ladder has `Level` 0, the skill's own level is what it requires:
 `GrantedEffectsPerLevel.ActorLevel`, rounded down. It is 1 at level 1, and 60 for Pinnacle of
-Power, whose tooltip has "Requires: Level 60" in the game (1.0.1.2.2). A support's requirement
-is `SkillGems.MinLevelReq` instead: `ActorLevel` has the same 65 for most lineage supports, but
-1 for 13 of them (Uhtred's Rite). Up to gem level 15 the ladder's `Level` is `ActorLevel`
+Power, whose tooltip has "Requires: Level 60" in the game (1.0.1.2.2). A support requires it
+too: 65 for 78 lineage supports, 25 for two (Kurgal's Leash, Kulemak's Dominion), 1 for the
+rest. `SkillGems.MinLevelReq` is not what the game shows: it has 1 for Zarokh's Revolt and
+Innocence's Ambition, which require 65 in the game, 65 for 13 lineage supports the game shows
+no level on (Seraph's Heart, Trickster's Shard, Uhtred's Rite, Olroth's Hubris), and 5 for
+Momentum, which has none. poe2db shows it. Up to gem level 15 the ladder's `Level` is `ActorLevel`
 rounded down too, above it is lower (90 for 97.7 at 20), so a ladder that has a level goes
 first.
 
@@ -652,9 +655,7 @@ looks each up in its ladder. Three consequences:
   character level 90 from gem level 20 to 40;
 - the result never drops below 1 (`Level` 0 for gem level 1);
 - `SkillGems.MinLevelReq` (Arc: 15) is a different number and is not part of
-  this curve. For a support it is the level the game shows, "Requires: Level
-  65" on a lineage support, where the curve holds 1 (type `17`). It shows only
-  on a support with no tier: Momentum (tier 2) has 5 and shows none.
+  this curve, a support's neither.
 
 The attribute points per level come from Path of Building's formula, not from
 a table:

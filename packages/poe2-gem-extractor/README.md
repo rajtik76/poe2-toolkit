@@ -477,7 +477,8 @@ The rules the shape alone doesn't tell you:
   whose tier is above its first level; `range` stays from the first level.
 - **`label` names a skill by its first stat set**, as `additionalStatSets[].label`
   does the further ones: `GrantedEffectLabels.Text`, else the skill's name, else
-  the gem's. The game names a skill's tab in the gem tooltip by it: Freezing
+  the gem's, `"Support"` for a support (`ClientStrings.UnnamedSupportContainer`:
+  Trickster's Shard has the tabs "Support" and "Fragment Self"). The game names a skill's tab in the gem tooltip by it: Freezing
   Trap's own skill is `"Throw"`, the one it grants `"Primary Explosion"` beside
   its `"Small Explosions"` set. It reads plain; a label with a keyword link
   keeps it in `labelMarkup`: Malignant Growth's `"Malignant Growth (S)"`,
@@ -636,7 +637,7 @@ they join is mapped in
   rounds to 0. The required character level comes from the gem's level
   progression (`SkillGems.ItemExperienceType` -> `ItemExperiencePerLevel.Level`),
   or from the skill's own level (`GrantedEffectsPerLevel.ActorLevel`) where that
-  has 0 (a skill gem's alone: Pinnacle of Power 60), and never drops below the level before, as in PoB's skill export.
+  has 0 (Pinnacle of Power 60, most lineage supports 65), and never drops below the level before, as in PoB's skill export.
 - **The tooltip scaling** joins a second chain rooted at `GrantedEffects.StatSet`
   and `AdditionalStatSets`: `GrantedEffectStatSets` for the level-independent
   part and `GrantedEffectStatSetsPerLevel` for the per-`GemLevel` values, plus

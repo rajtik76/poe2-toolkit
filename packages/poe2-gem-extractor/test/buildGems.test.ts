@@ -175,7 +175,7 @@ const TABLES: Record<string, TableRow[]> = {
     { ItemClassCategory: 0 },
   ],
   ItemClassCategories: [{ Text: '[Mace|One Hand Mace]' }, { Text: '[Mace|Two Hand Mace]' }],
-  ClientStrings: [{ Text: 'Any [Shield]' }],
+  ClientStrings: [{ Text: 'Any [Shield]' }, { Id: 'UnnamedSupportContainer', Text: 'Support' }],
   // The game's lines, with its stray spaces and a blank line.
   FlavourText: [{ Text: '  Fire remembers.\r\n\r\nAnd so do I.  ' }],
   // Gem level -> required character level, per level progression. IceBolt's
@@ -440,6 +440,14 @@ describe('buildGems', () => {
     expect(gems.FrostBolt?.maxLevel).toBe(1);
     expect(gems.AddedFire?.maxLevel).toBe(1);
     expect(gems.Fireball).not.toHaveProperty('minLevel');
+  });
+
+  it('labels a support without a label of its own as the game does, by the gem where the text is missing', async () => {
+    const source = fakeSource();
+    const untitled: GgpkSource = { ...source, table: async (name) => (name === 'ClientStrings' ? [] : source.table(name)) };
+
+    expect((await buildGems(source)).scaling.FasterCasting?.label).toBe('Support');
+    expect((await buildGems(untitled)).scaling.FasterCasting?.label).toBe('Faster Casting');
   });
 
   it("requires the skill's own level where the level progression says 0", async () => {

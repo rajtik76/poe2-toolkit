@@ -146,4 +146,4 @@ export interface ActiveSkillWeaponRequirementRow { Id?: string; WieldableClasses
 export interface WieldableClassRow { ItemClass?: number | null }
 export interface ItemClassRow { Id?: string; ItemClassCategory?: number | null }
 export interface ItemClassCategoryRow { Text?: string }
-export interface ClientStringRow { Text?: string }
+export interface ClientStringRow { Id?: string; Text?: string }

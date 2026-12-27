@@ -130,7 +130,7 @@ export interface GemStatRange {
 export interface SkillScaling {
   /**
    * The label of the skill's first stat set, as `additionalStatSets[].label`: `GrantedEffectLabels.Text`, else the
-   * skill's name, else the gem's. The game names a skill's tab by it ("Throw", Freezing Trap's own skill) and, beside
+   * skill's name, else the gem's, "Support" for a support. The game names a skill's tab by it ("Throw", Freezing Trap's own skill) and, beside
    * further sets, the first set's tab. Its keyword links are in `labelMarkup`.
    */
   label: string;
@@ -178,7 +178,7 @@ export interface ScaleOptions {
   isMeta: boolean;
   /** The gem's natural max level: the end of the level range. */
   maxLevel: number;
-  /** A stat set's label when it has none and the skill has no name: the gem's name. */
+  /** A stat set's label when it has none and the skill has no name: the gem's name, "Support" for a support. */
   fallbackLabel: string;
   /** The gem's tier, the level it comes at from an uncut gem (`Gem.tier`); null or absent for a gem with none. */
   tier?: number | null;

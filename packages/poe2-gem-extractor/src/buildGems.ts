@@ -210,9 +210,9 @@ export const GEM_TOOLTIP_ART: GemTooltipArt = {
 
 export interface GemLevel {
   /**
-   * From the gem's level progression (`ItemExperiencePerLevel.Level`), or for a skill gem where that has 0 the skill's own
-   * level (`GrantedEffectsPerLevel.ActorLevel`, rounded down: Pinnacle of Power 60); never lower than the previous level, at
-   * least 1. A support's is 1: what it requires is `req.level`.
+   * From the gem's level progression (`ItemExperiencePerLevel.Level`), or where that has 0 the skill's own level
+   * (`GrantedEffectsPerLevel.ActorLevel`, rounded down: Pinnacle of Power 60, most lineage supports 65); never lower than the
+   * previous level, at least 1.
    */
   requiredLevel: number;
   str: number;
@@ -415,12 +415,15 @@ export async function buildGems(source: GgpkSource): Promise<GemData> {
     Stats: await table<StatRow>('Stats'),
     CostTypes: await table<CostTypeRow>('CostTypes'),
   }, createDescriptions(source));
+  const ClientStrings = await table<ClientStringRow>('ClientStrings');
+  // The game's name of a support's own part beside a skill it grants: "Support | Fragment Self" (Trickster's Shard).
+  const unnamedSupport = ClientStrings.find(({ Id }) => Id === 'UnnamedSupportContainer')?.Text;
   const weaponRequirement = createWeaponRequirements({
     ActiveSkillWeaponRequirement: await table<ActiveSkillWeaponRequirementRow>('ActiveSkillWeaponRequirement'),
     WieldableClasses,
     ItemClasses,
     ItemClassCategories: await table<ItemClassCategoryRow>('ItemClassCategories'),
-    ClientStrings: await table<ClientStringRow>('ClientStrings'),
+    ClientStrings,
   });
   const activeOf = (granted: GrantedEffectRow | undefined): ActiveSkillRow | undefined =>
     granted?.ActiveSkill != null ? ActiveSkills[granted.ActiveSkill] : undefined;
@@ -581,7 +584,7 @@ export async function buildGems(source: GgpkSource): Promise<GemData> {
       // Undefined past the progression's last level: the one before holds.
       const own = playerLevels?.get(row.Level);
 
-      previousLevel = Math.max(own === 0 && !isSupport ? Math.floor(row.ActorLevel ?? 0) : own ?? 0, previousLevel);
+      previousLevel = Math.max(own === 0 ? Math.floor(row.ActorLevel ?? 0) : own ?? 0, previousLevel);
 
       const requiredLevel = Math.max(1, previousLevel);
 
@@ -599,7 +602,7 @@ export async function buildGems(source: GgpkSource): Promise<GemData> {
 
     // Independent of the requirement curve: a support with no level curve can still have flat level-1 scaling.
     const isMeta = (effect?.GemTags ?? []).some((index) => GemTags[index]?.Id === 'meta');
-    const main = grantedIndex != null ? await scaleSkill(grantedIndex, { isMeta, maxLevel, fallbackLabel: base.Name ?? '', tier: gem.CraftingLevel || null }) : undefined;
+    const main = grantedIndex != null ? await scaleSkill(grantedIndex, { isMeta, maxLevel, fallbackLabel: (isSupport ? unnamedSupport : undefined) ?? base.Name ?? '', tier: gem.CraftingLevel || null }) : undefined;
 
     if (!main) {
       continue;
