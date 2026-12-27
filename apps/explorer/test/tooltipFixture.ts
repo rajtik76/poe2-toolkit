@@ -43,6 +43,10 @@ export function tooltipsJson(): TooltipData {
     strings: {
       Level: 'Level',
       Tier: 'Tier',
+      ItemDisplaySkillGemLevelsFromGem: '{0} Levels from Gem',
+      ItemDisplaySkillGemLevelsFromGemMaxLevel: '{0} Levels from Gem (Max)',
+      ItemDisplaySkillGemPlusLevelFromCorruption: '+{0} Level from Corruption',
+      ItemDisplaySkillGemMinusLevelFromCorruption: '-{0} Level from Corruption',
       ItemRequirementsLabel: 'Requires: ',
       SupportGemRequirementsLabel: '[SupportGemRequirements|Support Requirements]: ',
       SupportGemCountShortStrength: 'Str',

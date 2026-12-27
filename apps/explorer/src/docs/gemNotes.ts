@@ -71,7 +71,7 @@ export const RANGE_NOTE: HowItWorks = {
 
 export const COSTS_NOTE: HowItWorks = {
   pkg: PKG,
-  text: "costs pairs each amount with its cost type (CostTypes): the resource, the game's text, and a divisor that turns a per-minute cost into per second. reservation is flat Spirit; a support's multipliers come with it. qualityRange renders the quality bonus from 0 to 20 quality.",
+  text: "costs pairs each amount with its cost type (CostTypes): the resource, the game's text, and a divisor that turns a per-minute cost into per second. reservation is flat Spirit; a support's multipliers come with it. qualityRange renders the quality bonus from 0 to 20 quality. qualityBonuses has it as data, which qualityLines works out at any quality.",
   readme: 'data-the-gems-gemdata',
   source: 'skillScaling.ts',
   also: [{ label: 'DATA.md: per-level data', path: `${DATA}#per-level-data` }],

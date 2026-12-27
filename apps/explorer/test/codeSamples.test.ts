@@ -80,6 +80,7 @@ const SAMPLES: Record<string, string> = {
   'tooltip-keyword.tsx': tooltipCode({ kind: 'keyword', id: 'Ignite' }, PATCH),
   'tooltip-gem.tsx': tooltipCode({ kind: 'gem', key: 'SkillGemFireball', level: 5 }, PATCH),
   'tooltip-gem-range.tsx': tooltipCode({ kind: 'gem', key: 'SkillGemFireball', level: null }, PATCH),
+  'tooltip-gem-corrupted.tsx': tooltipCode({ kind: 'gem', key: 'SkillGemFireball', level: 18, quality: 23, corruption: -1, advanced: true }, PATCH),
   'tooltip-augment.tsx': tooltipCode({ kind: 'augment', name: 'Desert Rune', socketed: true, bonded: true, slot: 'Armour' }, PATCH),
   'tooltip-item.tsx': tooltipCode({ kind: 'item', name: 'Sigil Crest Shield', advanced: true, quality: 20 }, PATCH),
   'item-normal.tsx': itemCode({ ...NO_ITEM, item: 'Heavy Belt' }, PATCH),

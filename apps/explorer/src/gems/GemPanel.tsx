@@ -137,6 +137,7 @@ function GemBody({ source, gemKey, level, hasRequirement, artUrl, tooltips, onHi
                 <CaptionedJson caption="range · the stat lines from the first level to maxLevel, each change as (low-high)" value={scaling?.range} />
                 <CaptionedJson caption="grantedSkills · the further skills the gem grants, each scaled as the main one" value={scaling?.grantedSkills} />
                 <CaptionedJson caption="displayOrder · the order the game lists the skills in: 0 the main skill, k grantedSkills[k - 1]" value={scaling?.displayOrder} />
+                <CaptionedJson caption="qualityBonuses · the bonus as data, which qualityLines works out at any level and quality" value={scaling?.qualityBonuses} />
               </>
             ),
           },

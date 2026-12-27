@@ -1,3 +1,4 @@
+import { gemLimits } from '@poe2-toolkit/gem-core';
 import type { GemLink } from '@poe2-toolkit/tooltip-core';
 import { TooltipView, useTooltipPin } from '@poe2-toolkit/tooltip-react';
 import type { GemPopup, TooltipPin } from '@poe2-toolkit/tooltip-react';
@@ -28,7 +29,7 @@ import type { TooltipList } from './TooltipSidebar';
 import { tooltipStages } from './tooltipStages';
 import type { TooltipStages } from './tooltipStages';
 import { pickId } from './urlState';
-import type { TooltipPick } from './urlState';
+import type { Corruption, GemOptions, TooltipPick } from './urlState';
 
 export interface TooltipsScreenProps {
   tree: TreeData;
@@ -77,6 +78,12 @@ const NO_CHIPS: Record<TooltipList, ReadonlySet<string>> = {
 /** The level select's value for the whole range. */
 const RANGE = 'range';
 
+/** The quality select's value for no quality given: the bonus from 0 to 20. */
+const ANY_QUALITY = 'any';
+
+/** The corruption select's value for a gem that is not corrupted. */
+const UNCORRUPTED = 'none';
+
 /** The slot select's value for no slot: every line of a socketed augment. */
 const ANY_SLOT = '';
 
@@ -85,9 +92,9 @@ const QUALITY = 20;
 
 export function TooltipsScreen({ tree, tooltips, base, gems, onWantGems, runes, onWantRunes, items, onWantItems, initialPick, onPick }: TooltipsScreenProps) {
   const [pick, setPick] = useState(initialPick);
-  // Alt holds the tooltip, and turns an item's to the game's advanced view while held, as the game does.
+  // Alt holds the tooltip, and turns an item's or a gem's to the game's advanced view while held, as the game does.
   const pin = useTooltipPin();
-  const shown = useMemo(() => (pick?.kind === 'item' && pin.frozen ? { ...pick, advanced: true } : pick), [pick, pin.frozen]);
+  const shown = useMemo(() => ((pick?.kind === 'item' || pick?.kind === 'gem') && pin.frozen ? { ...pick, advanced: true as const } : pick), [pick, pin.frozen]);
   const [list, setListState] = useState<TooltipList>(initialPick === null ? 'tree' : INITIAL_LIST[initialPick.kind]);
   const [query, setQuery] = useState('');
   const [chipsPicked, setChipsPicked] = useState(NO_CHIPS);
@@ -217,6 +224,7 @@ export function TooltipsScreen({ tree, tooltips, base, gems, onWantGems, runes, 
       const source = gems.source!;
       const level = wanted === null ? undefined : shownLevel(levelsOf(source.scaling[row.id], source.requirements[row.id]), wanted);
 
+      // The quality and the corruption are the gem's own: another gem starts without.
       choose({ kind: 'gem', key: row.id, level: level ?? null });
     } else {
       choose({ kind: 'node', skill: Number(row.id) });
@@ -277,16 +285,7 @@ export function TooltipsScreen({ tree, tooltips, base, gems, onWantGems, runes, 
     );
   } else if (pick?.kind === 'gem' && levels.length > 0) {
     options = (
-      <Field label="Gem level">
-        {(id) => (
-          <Select
-            value={pick.level === null ? RANGE : String(pick.level)}
-            options={[{ value: RANGE, label: 'Range' }, ...levels.map((value) => ({ value: String(value), label: String(value) }))]}
-            onChange={(value) => choose({ ...pick, level: value === RANGE ? null : Number(value) })}
-            labelledBy={id}
-          />
-        )}
-      </Field>
+      <GemControls pick={pick} levels={levels} quality={gemLimits(gems.source!.gems[pick.key]!, pick.corruption !== undefined).quality} onChange={choose} />
     );
   }
 
@@ -340,6 +339,89 @@ export function TooltipsScreen({ tree, tooltips, base, gems, onWantGems, runes, 
         ),
       }}
     />
+  );
+}
+
+type GemPick = Extract<TooltipPick, { kind: 'gem' }>;
+
+/** A gem's level, and for one that takes quality (a support does not) its quality, its corruption and the advanced view. */
+function GemControls({
+  pick,
+  levels,
+  quality,
+  onChange,
+}: {
+  pick: GemPick;
+  levels: readonly number[];
+  /** The most quality the gem has as picked, corrupted or not (gem-core's `gemLimits`). */
+  quality: number;
+  onChange: (pick: GemPick) => void;
+}) {
+  /** The pick with these options, an option set to undefined left out. */
+  const picked = (level: number | null, options: { [K in keyof GemOptions]: GemOptions[K] | undefined }): GemPick => {
+    const next = { quality: pick.quality, corruption: pick.corruption, advanced: pick.advanced, ...options };
+
+    return {
+      kind: 'gem',
+      key: pick.key,
+      level,
+      ...(next.quality !== undefined && { quality: next.quality }),
+      // Corruption changes a level: over the range there is none to change.
+      ...(next.corruption !== undefined && { corruption: level === null ? 0 : next.corruption }),
+      ...(next.advanced && { advanced: next.advanced }),
+    };
+  };
+
+  return (
+    <>
+      <Field label="Gem level">
+        {(id) => (
+          <Select
+            value={pick.level === null ? RANGE : String(pick.level)}
+            options={[{ value: RANGE, label: 'Range' }, ...levels.map((value) => ({ value: String(value), label: String(value) }))]}
+            onChange={(value) => onChange(picked(value === RANGE ? null : Number(value), {}))}
+            labelledBy={id}
+          />
+        )}
+      </Field>
+      {quality > 0 && (
+        <>
+          <Field label="Quality">
+            {(id) => (
+              <Select
+                value={pick.quality === undefined ? ANY_QUALITY : String(pick.quality)}
+                options={[{ value: ANY_QUALITY, label: '0 to 20' }, ...Array.from({ length: quality + 1 }, (_, value) => ({ value: String(value), label: `${value}%` }))]}
+                onChange={(value) => onChange(picked(pick.level, { quality: value === ANY_QUALITY ? undefined : Number(value) }))}
+                labelledBy={id}
+              />
+            )}
+          </Field>
+          <Field label="Corruption">
+            {(id) => (
+              <Select
+                value={pick.corruption === undefined ? UNCORRUPTED : String(pick.corruption)}
+                options={[
+                  { value: UNCORRUPTED, label: 'None' },
+                  { value: '0', label: 'Corrupted' },
+                  ...(pick.level === null ? [] : [{ value: '1', label: '+1 level' }, { value: '-1', label: '-1 level' }]),
+                ]}
+                onChange={(value) => onChange(picked(pick.level, { corruption: value === UNCORRUPTED ? undefined : (Number(value) as Corruption) }))}
+                labelledBy={id}
+              />
+            )}
+          </Field>
+          <Field label="View">
+            {(id) => (
+              <div className="kinds" role="group" aria-labelledby={id}>
+                <ToggleChip pressed={pick.advanced === true} onClick={() => onChange(picked(pick.level, { advanced: pick.advanced ? undefined : true }))}>
+                  advanced (Alt)
+                </ToggleChip>
+              </div>
+            )}
+          </Field>
+        </>
+      )}
+    </>
   );
 }
 

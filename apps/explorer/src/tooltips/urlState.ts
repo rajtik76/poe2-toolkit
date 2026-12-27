@@ -1,16 +1,28 @@
 import { readSelectedNode, withSelectedNode } from '../tree/urlState';
 
 /**
- * What the tooltips sheet shows: a passive node's tooltip, a gem's (at a level, or over its levels), an augment's (a
+ * What the tooltips sheet shows: a passive node's tooltip, a gem's (at a level, or over its levels, at a quality, corrupted), an augment's (a
  * rune, soul core or idol, by its name), an item's (a base or a unique, by its name, in the game's advanced view or not,
  * at a quality) or a keyword popup.
  */
 export type TooltipPick =
   | { kind: 'node'; skill: number }
   | { kind: 'keyword'; id: string }
-  | { kind: 'gem'; key: string; level: number | null }
+  | ({ kind: 'gem'; key: string; level: number | null } & GemOptions)
   | { kind: 'augment'; name: string; socketed: boolean; bonded: boolean; slot: string | null }
   | { kind: 'item'; name: string; advanced: boolean; quality: number };
+
+/** What a gem a player has adds to its tooltip; each absent as the sheet starts. */
+export interface GemOptions {
+  /** In percent; absent shows the bonus from 0 to 20. */
+  quality?: number;
+  /** A corrupted gem, and the levels it changed. */
+  corruption?: Corruption;
+  /** The game's advanced view. */
+  advanced?: true;
+}
+
+export type Corruption = 0 | 1 | -1;
 
 /** The pick's id in its own list: the skill id, the keyword's id, the gem's key or the augment's name. */
 export function pickId(pick: TooltipPick): string {
@@ -40,10 +52,13 @@ const ITEM_PARAM = 'item';
 /** An item's options: `alt=1` for the game's advanced view, `quality=20` for its quality in percent. */
 const ALT_PARAM = 'alt';
 const QUALITY_PARAM = 'quality';
+/** A gem's corruption: `0` corrupted alone, `1` a level more, `-1` a level fewer. A change of level needs a level. */
+const CORRUPTION_PARAM = 'corruption';
+const CORRUPTIONS: Readonly<Record<string, Corruption>> = { 0: 0, 1: 1, '-1': -1 };
 
 /**
  * The pick from a query string: `?keyword=Ignite`, `?item=Heavy%20Belt&alt=1&quality=20`, `?augment=Desert%20Rune&bonded=1`,
- * `?gem=SkillGemArc&level=5`, else `?node=52847`; or none.
+ * `?gem=SkillGemArc&level=18&quality=20&corruption=-1&alt=1`, else `?node=52847`; or none.
  */
 export function readTooltipPick(search: string): TooltipPick | null {
   const params = new URLSearchParams(search);
@@ -72,9 +87,20 @@ export function readTooltipPick(search: string): TooltipPick | null {
   const gem = params.get(GEM_PARAM);
 
   if (gem) {
-    const level = params.get(LEVEL_PARAM);
+    const asked = params.get(LEVEL_PARAM);
+    const level = asked !== null && /^[1-9]\d*$/.test(asked) ? Number(asked) : null;
+    const quality = params.get(QUALITY_PARAM);
+    const named = params.get(CORRUPTION_PARAM);
+    const corruption = named !== null && Object.hasOwn(CORRUPTIONS, named) ? CORRUPTIONS[named]! : null;
 
-    return { kind: 'gem', key: gem, level: level !== null && /^[1-9]\d*$/.test(level) ? Number(level) : null };
+    return {
+      kind: 'gem',
+      key: gem,
+      level,
+      ...(quality !== null && /^\d+$/.test(quality) && { quality: Number(quality) }),
+      ...(corruption !== null && { corruption: level === null ? 0 : corruption }),
+      ...(params.get(ALT_PARAM) === '1' && { advanced: true }),
+    };
   }
 
   const skill = readSelectedNode(search);
@@ -86,7 +112,7 @@ export function readTooltipPick(search: string): TooltipPick | null {
 export function withTooltipPick(href: string, pick: TooltipPick | null): string {
   const url = new URL(withSelectedNode(href, pick?.kind === 'node' ? pick.skill : null));
 
-  for (const param of [KEYWORD_PARAM, GEM_PARAM, LEVEL_PARAM, AUGMENT_PARAM, SOCKETED_PARAM, BONDED_PARAM, SLOT_PARAM, ITEM_PARAM, ALT_PARAM, QUALITY_PARAM]) {
+  for (const param of [KEYWORD_PARAM, GEM_PARAM, LEVEL_PARAM, AUGMENT_PARAM, SOCKETED_PARAM, BONDED_PARAM, SLOT_PARAM, ITEM_PARAM, ALT_PARAM, QUALITY_PARAM, CORRUPTION_PARAM]) {
     url.searchParams.delete(param);
   }
 
@@ -125,6 +151,18 @@ export function withTooltipPick(href: string, pick: TooltipPick | null): string 
 
     if (pick.level !== null) {
       url.searchParams.set(LEVEL_PARAM, String(pick.level));
+    }
+
+    if (pick.quality !== undefined) {
+      url.searchParams.set(QUALITY_PARAM, String(pick.quality));
+    }
+
+    if (pick.corruption !== undefined) {
+      url.searchParams.set(CORRUPTION_PARAM, String(pick.corruption));
+    }
+
+    if (pick.advanced) {
+      url.searchParams.set(ALT_PARAM, '1');
     }
   }
 

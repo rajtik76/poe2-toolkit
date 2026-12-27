@@ -181,7 +181,8 @@ the augments, the skills `data/skillpanel/` with the gems; the search sheet all 
      (`src/data/sampleBuild.ts`: the skills of the in-game screenshot they were
      checked against, and a few other kinds), since the explorer has no
      player; a support's requirement row counts its brackets from the same
-     character's socketed supports (`supportBrackets`). Above it, what changes it: a gem's level,
+     character's socketed supports (`supportBrackets`). Above it, what changes it: a gem's level, its
+     quality and corruption (as far as gem-core's `gemLimits` lets it) and the advanced view,
      or Range for its whole level range; an augment's options, socketed (as in
      an item's socket, and with a slot picked only that slot's lines, as the
      game shows a socketed augment) and bonded (its bonded effects added, as a

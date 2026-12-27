@@ -12,6 +12,7 @@ export const gem = (fields: Partial<Gem> & Pick<Gem, 'name' | 'kind' | 'color'>)
   lineage: false,
   socketArt: null,
   maxSupportSockets: fields.kind === 'support' ? 0 : 5,
+  maxQuality: fields.kind === 'support' ? 0 : 20,
   maxLevel: 1,
   families: [],
   weaponRequirement: null,
@@ -179,6 +180,11 @@ export function scalingJson(): Record<string, GemScaling> {
       },
       qualityStats: [line('20% more Damage with Hits against Enemies that are Chilled', 0, 20)],
       qualityRange: ['(0-20)% more Damage with Hits against Enemies that are Chilled'],
+      qualityBonuses: [{
+        set: 0,
+        stats: [{ id: 'hit_damage_vs_chilled', permille: 1000 }],
+        descriptions: { blocks: [{ stats: ['hit_damage_vs_chilled'], lines: ['# "{0}% more Damage with Hits against Enemies that are Chilled"'], order: 0 }], stats: { hit_damage_vs_chilled: 0 } },
+      }],
       // A further skill the game lists first, and a support it applies to itself, listed last.
       grantedSkills: [
         {

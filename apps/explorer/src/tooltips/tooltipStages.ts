@@ -81,16 +81,31 @@ export function tooltipStages(
   }
 
   if (pick.kind === 'gem') {
-    const input = gems === null ? null : gemTooltipInput(gems, pick.key, pick.level ?? undefined);
+    const base = gems === null ? null : gemTooltipInput(gems, pick.key, pick.level ?? undefined);
 
-    if (input === null) {
+    if (base === null) {
       return null;
     }
 
-    // The gem's kind, not its key: the key is in the URL and the extractor's JSON, and the title names the gem.
-    const badges = ['gem', input.gem.kind, pick.level === null ? 'level range' : `level ${pick.level}`];
+    const { quality, corruption, advanced } = pick;
+    const input: TooltipInput = {
+      ...base,
+      ...(quality !== undefined && { quality }),
+      ...(corruption !== undefined && { corrupted: true, levelFromCorruption: corruption }),
+      ...(advanced && { advanced }),
+    };
 
-    return withUse({ title: input.gem.name, badges, input }, buildTooltip(input, tooltips), tooltips);
+    // The gem's kind, not its key: the key is in the URL and the extractor's JSON, and the title names the gem.
+    const badges = [
+      'gem',
+      base.gem.kind,
+      pick.level === null ? 'level range' : `level ${pick.level}`,
+      ...(quality === undefined ? [] : [`${quality}% quality`]),
+      ...(corruption === undefined ? [] : ['corrupted']),
+      ...(advanced ? ['advanced (Alt)'] : []),
+    ];
+
+    return withUse({ title: base.gem.name, badges, input }, buildTooltip(input, tooltips), tooltips);
   }
 
   if (pick.kind === 'keyword') {

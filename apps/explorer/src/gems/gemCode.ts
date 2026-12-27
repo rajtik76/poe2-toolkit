@@ -68,6 +68,10 @@ const at = requirement?.levels[${level}]; // GemLevel, if the curve has this lev
 scaling?.levels.find((l) => l.level === ${level}); // GemLevelScaling, if the scaling has it
 scaling?.levels.find((l) => l.level === ${level})?.qualityStats; // GemStatLine[]: the quality bonus at 20 quality, at this level
 scaling?.levels.find((l) => l.level === ${level})?.qualityRange; // string[]: the same from 0 to 20 quality, "(0-x)"
+// The bonus at any other quality, its range beside it, and the skill's own lines it adds to (a page imports the subpath)
+import { qualityLines } from '@poe2-toolkit/gem-extractor/quality';
+qualityLines(scaling?.qualityBonuses ?? [], ${level}, 23); // { set, bonus: "+2(0-2)", own, total }[]
+gem.maxQuality; // number: the most quality it takes uncorrupted, 0 for a support
 scaling?.levels.find((l) => l.level === ${level})?.costs; // GemCost[]: what the level costs, resource by resource
 scaling?.range; // GemStatRange: the stat lines from level 1 to gem.maxLevel (${gem.maxLevel}), as one range; none for a gem of one level
 scaling?.levels.find((l) => l.level === ${level})?.attackDamage; // an attack's "Attack Damage: X% of base", or null

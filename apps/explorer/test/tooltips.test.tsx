@@ -119,6 +119,13 @@ describe('tooltip URL state', () => {
     expect(withTooltipPick('https://x.dev/?node=4', { kind: 'gem', key: 'SkillGemArc', level: 5 })).toBe('https://x.dev/?gem=SkillGemArc&level=5');
     expect(withTooltipPick('https://x.dev/?gem=A&level=5', { kind: 'gem', key: 'B', level: null })).toBe('https://x.dev/?gem=B');
     expect(withTooltipPick('https://x.dev/?gem=A&level=5', { kind: 'keyword', id: 'Hit' })).toBe('https://x.dev/?keyword=Hit');
+    // A quality, 0 too, a corruption and the advanced view; a change of level only at a level.
+    const corrupted = { kind: 'gem', key: 'SkillGemArc', level: 18, quality: 20, corruption: -1, advanced: true } as const;
+
+    expect(readTooltipPick('?gem=SkillGemArc&level=18&quality=20&corruption=-1&alt=1')).toEqual(corrupted);
+    expect(withTooltipPick('https://x.dev/', corrupted)).toBe('https://x.dev/?gem=SkillGemArc&level=18&quality=20&corruption=-1&alt=1');
+    expect(readTooltipPick('?gem=SkillGemArc&quality=0&corruption=1')).toEqual({ kind: 'gem', key: 'SkillGemArc', level: null, quality: 0, corruption: 0 });
+    expect(readTooltipPick('?gem=SkillGemArc&quality=x&corruption=constructor')).toEqual({ kind: 'gem', key: 'SkillGemArc', level: null });
     expect([pickId({ kind: 'node', skill: 4 }), pickId({ kind: 'keyword', id: 'Hit' }), pickId({ kind: 'gem', key: 'A', level: null })]).toEqual(['4', 'Hit', 'A']);
   });
 });
@@ -529,6 +536,10 @@ describe('tooltip queries and stages', () => {
       'Art/GemBand',
     ]);
     expect(tooltipStages({ kind: 'gem', key: 'SkillGemIceNova', level: null }, tree(), tooltipsJson(), gems)!.badges).toContain('level range');
+    const corrupted = tooltipStages({ kind: 'gem', key: 'SkillGemIceNova', level: 20, quality: 23, corruption: 1, advanced: true }, tree(), tooltipsJson(), gems)!;
+
+    expect(corrupted.badges).toEqual(['gem', 'active', 'level 20', '23% quality', 'corrupted', 'advanced (Alt)']);
+    expect(corrupted.input).toMatchObject({ level: 20, quality: 23, corrupted: true, levelFromCorruption: 1, advanced: true });
     expect(tooltipStages({ kind: 'gem', key: 'Nope', level: null }, tree(), tooltipsJson(), gems)).toBeNull();
     expect(tooltipStages({ kind: 'gem', key: 'SkillGemIceNova', level: null }, tree(), tooltipsJson())).toBeNull();
   });
@@ -745,6 +756,46 @@ describe('Tooltips sheet', () => {
     expect(window.location.search).toBe('?sheet=tooltips&gem=SkillGemBare');
     tab(host, 'Code');
     expect(host.querySelector('.detail pre')?.textContent).toContain("extractGems(source)");
+  });
+
+  it("shows a gem at a quality, corrupted and in the advanced view, as far as gem-core's limits go", async () => {
+    const host = await open('?sheet=tooltips&gem=SkillGemIceNova&level=20', { ...files(), ...gemFiles() });
+    const selects = () => [...host.querySelectorAll<HTMLSelectElement>('.stage-options select')];
+    const values = (at: number) => [...selects()[at]!.options].map((option) => option.textContent);
+    const shown = () => host.querySelector('.tooltip-stage .poe2-tooltip')!.textContent;
+
+    expect(values(1).at(-1)).toBe('20%');
+    expect(values(2)).toEqual(['None', 'Corrupted', '+1 level', '-1 level']);
+    change(selects()[2], '1');
+    expect(values(1).at(-1)).toBe('23%');
+    change(selects()[1], '23');
+    expect(window.location.search).toBe('?sheet=tooltips&gem=SkillGemIceNova&level=20&quality=23&corruption=1');
+    expect(shown()).toContain('20 Levels from Gem (Max)');
+    expect(shown()).toContain('+1 Level from Corruption');
+    expect(shown()).not.toContain('Additional Effects From Quality');
+
+    const advanced = () => byText(host, '.stage-options button', 'advanced (Alt)');
+
+    click(advanced());
+    expect(window.location.search).toContain('&alt=1');
+    // Under the tab of the stat set the bonus is added to.
+    expect(shown()).not.toContain('Additional Effects From Quality');
+    click(byText(host, '.tooltip-stage [role=tab]', 'Ice Nova'));
+    expect(shown()).toContain('Additional Effects From Quality');
+    click(advanced());
+    expect(window.location.search).not.toContain('alt');
+
+    // Over the range there is no level to change; what is picked stays otherwise.
+    change(selects()[0], 'range');
+    expect(window.location.search).toBe('?sheet=tooltips&gem=SkillGemIceNova&quality=23&corruption=0');
+    expect(values(2)).toEqual(['None', 'Corrupted']);
+    change(selects()[2], 'none');
+    change(selects()[1], 'any');
+    expect(window.location.search).toBe('?sheet=tooltips&gem=SkillGemIceNova');
+
+    // A support takes neither.
+    click(byText(host, '.node-row .name', 'Fire Attunement')?.closest('button'));
+    expect(selects()).toHaveLength(1);
   });
 
   it('switches the list in the bar, and keeps the options of the shown pick in the stage whatever the list', async () => {

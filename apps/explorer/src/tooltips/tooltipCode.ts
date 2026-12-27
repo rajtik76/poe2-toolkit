@@ -12,15 +12,22 @@ const node = shownNode(data, ${pick.skill})!; // undefined for an id the tree do
 const tooltip = buildTooltip({ kind: 'node', node }, tooltipData); // Tooltip`;
     case 'gem': {
       const key = JSON.stringify(pick.key);
-      const level = pick.level === null ? '' : `, level: ${pick.level}`;
+      const options = [
+        ...(pick.level === null ? [] : [`, level: ${pick.level}`]),
+        ...(pick.quality === undefined ? [] : [`, quality: ${pick.quality}`]),
+        ...(pick.corruption === undefined ? [] : [', corrupted: true']),
+        ...(pick.corruption ? [`, levelFromCorruption: ${pick.corruption}`] : []),
+        ...(pick.advanced ? [', advanced: true'] : []),
+      ].join('');
 
-      return `// The gem's three entries under its key; no level spans the gem's levels
+      return `// The gem's three entries under its key; no level spans the gem's levels, no quality shows its bonus from 0 to 20;
+// in the component, advanced: pin.frozen switches to the game's advanced view while Alt is held
 const { data: gemData, icons: gemIcons } = await extractGems(source); // its hover image is in gemIcons
 const gem = gemData.gems[${key}]!; // undefined for a key the data lacks
 const scaling = gemData.scaling[${key}]; // a gem without levels has none
 const requirement = gemData.requirements[${key}];
 const tooltip = buildTooltip(
-  { kind: 'gem', gem, ...(scaling && { scaling }), ...(requirement && { requirement })${level} },
+  { kind: 'gem', gem, ...(scaling && { scaling }), ...(requirement && { requirement })${options} },
   tooltipData,
 ); // Tooltip
 
