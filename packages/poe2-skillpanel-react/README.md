@@ -58,10 +58,12 @@ export function Skills({ data, tooltipData }: { data: GemData & { layout: PanelL
 
   // A support's tooltip over its levels, a skill's (and its commands') at its own.
   const tooltip = (target: SkillPanelTarget) => {
-    const key = target.kind === 'support' ? target.socket.support! : target.row.skill!.gem;
+    // What the skill has of its own (its level, quality and corruption), all of it the tooltip's.
+    const { gem: own, supports: _supports, source: _source, ...options } = target.row.skill!;
+    const key = target.kind === 'support' ? target.socket.support! : own;
     const gem = data.gems[key]!;
 
-    return buildTooltip({ kind: 'gem', gem, scaling: data.scaling[key]!, ...(target.kind !== 'support' && { level: target.row.skill!.level! }) }, tooltipData);
+    return buildTooltip({ kind: 'gem', gem, scaling: data.scaling[key]!, ...(target.kind !== 'support' && options) }, tooltipData);
   };
 
   return (

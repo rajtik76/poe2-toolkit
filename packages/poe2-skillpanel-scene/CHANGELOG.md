@@ -4,6 +4,13 @@ All notable changes to `@poe2-toolkit/skillpanel-scene` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- A row's level is the one the skill works at (#106): the gem's own with
+  `SkillInstance.levelFromCorruption`, as the game's skills window shows it.
+
 ## [5.3.0] - 2026-12-26
 
 ### Changed
