@@ -49,12 +49,14 @@ const added = ({ permille }: QualityStat, quality: number): number => Math.trunc
 const ids = (stats: readonly QualityStat[]): string[] => stats.map(({ id }) => id);
 
 /**
- * The lines of a bonus alone, worded as the game picks them for the bonus at 20 quality: quality 0 is a value like a
- * roll's, and shows on the same line. A stat of the skill beside it shows the skill's value (`own`).
+ * The lines of a bonus alone. `ownFirst` words each by its value at the quality, 0 too, as the game does ("+0(0-1)
+ * Targets"), else by its value at 20: also where the game has no line for the value ("+0(0-1) time"). A stat of the skill
+ * beside it shows the skill's value (`own`).
  */
-export function bonusLines(index: StatIndex | StatIndex[], stats: readonly QualityStat[], own: readonly number[], quality: number): string[] {
+export function bonusLines(index: StatIndex | StatIndex[], stats: readonly QualityStat[], own: readonly number[], quality: number, ownFirst = false): string[] {
   return renderBlock(index, ids(stats), stats.map((stat, i) => (stat.permille === 0 ? own[i]! : added(stat, quality))), {
     quality: true,
+    ...(ownFirst && { selectFirst: stats.map((stat) => added(stat, quality)) }),
     selectBy: stats.map((stat) => added(stat, RANGE_QUALITY)),
     markup: true,
   }).lines;
@@ -71,7 +73,7 @@ function linesOf({ set, stats, own = [], descriptions }: QualityBonus, level: nu
   const index = statIndexOf(descriptions);
   const values = own.filter((step) => step.level <= level).at(-1)?.values ?? stats.map(() => 0);
   const shown = (add: number): string[] => renderBlock(index, ids(stats), stats.map((stat, i) => values[i]! + added(stat, add)), { markup: true }).lines;
-  const alone = bonusLines(index, stats, values, quality);
+  const alone = bonusLines(index, stats, values, quality, true);
   const range = bonusRange(index, stats, values);
   const before = shown(0);
   const after = shown(quality);
