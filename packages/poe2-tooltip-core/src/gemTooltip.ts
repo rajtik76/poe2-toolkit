@@ -6,6 +6,7 @@
  */
 
 import { qualityLines } from '@poe2-toolkit/gem-extractor/quality';
+import { gameDecimals } from '@poe2-toolkit/ggpk/stat-descriptions';
 
 import { TOOLTIP_COLOURS } from './colours.js';
 import { corruptedLines } from './corrupted.js';
@@ -53,9 +54,6 @@ function panels(panel: TooltipSupportPanel, data: TooltipData): TooltipPanel[] {
   return [box('supportable', panel.supportable), box('unsupportable', panel.unsupportable)];
 }
 
-/** The label of a support's families. No `ClientStrings` row words it: it is Path of Building's. */
-const CATEGORY_LABEL = 'Category';
-
 /** The numbers a skill's rows read at the two ends of what the tooltip shows. */
 type RangedKey = 'cooldown' | 'storedUses' | 'reservation' | 'attackSpeed' | 'attackTime' | 'addedAttackTime' | 'attackDamage' | 'spellCritChance' | 'attackCritChance';
 
@@ -85,7 +83,7 @@ interface Section {
 
 const NUMBERS = { value: TOOLTIP_COLOURS.gemValue, dash: TOOLTIP_COLOURS.gemMuted };
 
-const twoDecimals = (value: number): string => value.toFixed(2);
+const twoDecimals = (value: number): string => gameDecimals(value, 2);
 
 /** One number, or `(low-high)` where the two ends differ: the extractor writes its ranges the same way. */
 function rangeText([low, high]: Ends, format: (value: number) => string = String): string {
@@ -514,7 +512,7 @@ export function gemTooltip(
 
   const head: Line[] = [
     ...(tags.length > 1 ? [inline(tags.slice(1).join(', '), TOOLTIP_COLOURS.gemTags, data)] : []),
-    ...(gem.families.length > 0 ? [labelled(CATEGORY_LABEL, gem.families.map((family) => family.name).join(', '), data)] : []),
+    ...(gem.families.length > 0 ? [labelled(clientString('category', data), gem.families.map((family) => family.name).join(', '), data)] : []),
     ...(main.levels ? levelRows(gem, main.levels, level, levelFromCorruption, data) : []),
     ...qualityRow(percent ?? 0, data),
     ...effectRows(main, { attack, support }, data),

@@ -309,10 +309,10 @@ describe('buildTooltip for a gem', () => {
     const rows = (extra: Parameters<typeof level>[1]): string[] =>
       sections(gemTip({ gem: support, scaling: scaling({ levels: [level(1, extra)] }) }))[0]!;
 
-    expect(rows({ costMultiplier: 120, reservationMultiplier: 120 })).toEqual(['Category: {Seal, Area}', 'Cost & Reservation Multiplier: {120}{%}']);
-    expect(rows({ costMultiplier: 120, reservationMultiplier: 110 })).toEqual(['Category: {Seal, Area}', 'Reservation Multiplier: {110}{%}']);
-    expect(rows({ costMultiplier: 120 })).toEqual(['Category: {Seal, Area}', 'Cost Multiplier: {120}{%}']);
-    expect(rows({ reservation: 15 })).toEqual(['Category: {Seal, Area}', 'Additional Reservation: {15}{ }[Spirit]']);
+    expect(rows({ costMultiplier: 120, reservationMultiplier: 120 })).toEqual(['[Category]: {Seal, Area}', 'Cost & Reservation Multiplier: {120}{%}']);
+    expect(rows({ costMultiplier: 120, reservationMultiplier: 110 })).toEqual(['[Category]: {Seal, Area}', 'Reservation Multiplier: {110}{%}']);
+    expect(rows({ costMultiplier: 120 })).toEqual(['[Category]: {Seal, Area}', 'Cost Multiplier: {120}{%}']);
+    expect(rows({ reservation: 15 })).toEqual(['[Category]: {Seal, Area}', 'Additional Reservation: {15}{ }[Spirit]']);
   });
 
   it("shows a support's requirement after its level requirement, with the brackets the consumer gives", () => {
@@ -320,10 +320,10 @@ describe('buildTooltip for a gem', () => {
     const lineage = gem({ kind: 'support', families: [{ name: 'Seal' }], req: { level: 65 }, supportRequirement: { str: 0, dex: 0, int: 5 } });
     const tooltip = gemTip({ gem: lineage, supportBrackets: { int: 10 } });
 
-    expect(sections(tooltip)[0]).toEqual(['Category: {Seal}', 'Requires: {Level }{65}', '[Support Requirements]: {+5}{ Int (}{10}{)}']);
+    expect(sections(tooltip)[0]).toEqual(['[Category]: {Seal}', 'Requires: {Level }{65}', '[Support Requirements]: {+5}{ Int (}{10}{)}']);
     expect(tooltip.sections[0]![2]![0]).toMatchObject({ text: 'Support Requirements', keyword: 'SupportGemRequirements', colour: TOOLTIP_COLOURS.gemTags });
     // Without brackets, and with two attributes, the brackets of the one given.
-    expect(sections(gemTip({ gem: iceBite }))[0]).toEqual(['Category: {Ice Bite}', '[Support Requirements]: {+5}{ Int}']);
+    expect(sections(gemTip({ gem: iceBite }))[0]).toEqual(['[Category]: {Ice Bite}', '[Support Requirements]: {+5}{ Int}']);
     expect(sections(gemTip({ gem: iceBite, supportBrackets: null }))[0]).toEqual(sections(gemTip({ gem: iceBite }))[0]);
     expect(sections(gemTip({ gem: gem({ supportRequirement: { str: 0, dex: 5, int: 5 } }), supportBrackets: { dex: 15 } }))[0]).toEqual([
       '[Support Requirements]: {+5}{ Dex (}{15}{), }{+5}{ Int}',

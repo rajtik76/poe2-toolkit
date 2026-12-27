@@ -20,6 +20,7 @@ export const DATA: TooltipData = {
     Rune: { term: 'Runes', definition: 'An augment.' },
     SocketBound: { term: 'Socket-bound', definition: 'Cannot be replaced.' },
     ShamanOnlyMods: { term: 'Bonded Modifiers', definition: 'Active for a Shaman.' },
+    SupportGemCategory: { term: 'Support Gem Category', definition: 'One support of a category per skill.' },
     SupportGemRequirements: { term: 'Support Gem Requirements', definition: 'A cumulative Attribute requirement.' },
   },
   art: {
@@ -62,6 +63,7 @@ export const DATA: TooltipData = {
     ItemDisplaySkillGemMinusLevelFromCorruption: '-{0} Level from Corruption',
     ItemDisplaySkillGemMinusLevelsFromCorruption: '-{0} Levels from Corruption',
     ItemRequirementsLabel: 'Requires: ',
+    SupportFamilyDisplayString: '[SupportGemCategory|Category]',
     SupportGemRequirementsLabel: '[SupportGemRequirements|Support Requirements]: ',
     SupportGemCountShortStrength: 'Str',
     SupportGemCountShortDexterity: 'Dex',
