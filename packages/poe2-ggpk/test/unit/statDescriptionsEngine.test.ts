@@ -6,6 +6,7 @@ import {
   blockStats,
   buildStatIndex,
   csdInclude,
+  gameDecimals,
   mergeRangeLine,
   mergeRolledLine,
   pickStatDescriptions,
@@ -845,5 +846,14 @@ describe('shownRange', () => {
     expect(shownValues(fixed, ['bleed_25'], [1])).toEqual([1]);
     // "{1}" and the bare "{}" (index 0) both print.
     expect(shownRange(fixed, ['one', 'two'], [1, 2], [3, 4])).toEqual([{ min: 1, max: 3 }, { min: 2, max: 4 }]);
+  });
+});
+
+describe('gameDecimals', () => {
+  it('writes a number as the game does: a 32-bit float, an exact half to the even digit', () => {
+    // Bonestorm 13 and Perfect Strike 14, exact halves; Flameblast 12 and Gathering Storm 13, floats beside a half.
+    expect([29.25, 25.75, 24.85, 30.05].map((value) => gameDecimals(value, 1))).toEqual(['29.2', '25.8', '24.9', '30.0']);
+    // Bonestorm's cast time, and one that is no half.
+    expect([0.125, 1.1].map((value) => gameDecimals(value, 2))).toEqual(['0.12', '1.10']);
   });
 });

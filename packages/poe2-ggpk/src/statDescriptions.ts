@@ -199,6 +199,22 @@ interface ValueHandler {
   format?: ValueFormat;
 }
 
+/**
+ * A number to a fixed count of decimals as the game writes a cost and a time: a 32-bit float, an exact half to the even
+ * digit. A cost of 24.85 is "24.9" (as a float a little more) and 30.05 is "30.0" (a little less); 25.75 is "25.8" and
+ * 29.25 is "29.2" (exact halves), a cast time of 0.125 is "0.12". Seen in the game (1.0.1.2.2); not known for the numbers
+ * of stat lines, which keep their own rounding.
+ */
+export function gameDecimals(value: number, places: number): string {
+  const factor = 10 ** places;
+  // A 32-bit float times 100 has no rounding error in the 64 bits here: a half is a half.
+  const scaled = Math.fround(value) * factor;
+  const below = Math.floor(scaled);
+  const half = scaled - below === 0.5;
+
+  return ((half ? below + (below % 2 === 0 ? 0 : 1) : Math.round(scaled)) / factor).toFixed(places);
+}
+
 function roundTo(value: number, decimals = 0): number {
   const factor = 10 ** decimals;
 

@@ -298,6 +298,10 @@ reads them:
   the seconds a full turn takes (`360 / value`: Blade Vortex's 540 is "every
   0.67 seconds"). Handlers that look a value up in another table
   (`passive_hash`, `display_indexable_support`, ...) leave it as it is.
+- **`gameDecimals(value, places)`** writes a number as the game writes a gem's
+  cost and times: a 32-bit float to that many decimals, an exact half to the even
+  digit (29.25 is `"29.2"`, 25.75 is `"25.8"`). The numbers of stat lines keep
+  their handlers' own rounding: how the game rounds a half there is not known.
 - **`blockStats(index, statId)`** gives the stats one block renders together,
   so a caller can render a stat with the others its line needs.
 - **A two-line stat** has a literal `\n` in its template; the rendered line has

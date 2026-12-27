@@ -24,6 +24,7 @@ export {
   blockStats,
   buildStatIndex,
   csdInclude,
+  gameDecimals,
   mergeRangeLine,
   mergeRolledLine,
   pickStatDescriptions,
