@@ -11,7 +11,7 @@ export interface SkillGemRow {
   GemEffects?: number[];
   ItemExperienceType?: number | null;
   UI_Image?: string;
-  /** The tier the tooltip shows ("Tier: 5"). dat-schema names it `CraftingLevel`; its `Tier` column is another. */
+  /** The gem's tier, 5 for Arc. dat-schema names it `CraftingLevel`; its `Tier` column is another. */
   CraftingLevel?: number;
   /** Non-empty for a gem the uncut gems cut into. */
   CraftingTypes?: number[];

@@ -26,6 +26,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 - A later stat set's attack damage adds to the first one's where the game's data says so
   (#107): Vaulting Impact against Dazed enemies deals 390% at level 13, not none. It reads one
   more column, `GrantedEffectStatSets.UseSetAttackMulti`: decode the tables again.
+- Tables decoded without those two columns are refused, not read as if no gem had them.
 - A later stat set with one row for all levels has it at each of them, and one without a label
   is left out, as in the game (#107).
 

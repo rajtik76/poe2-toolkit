@@ -125,8 +125,8 @@ flowchart LR
 | `GemEffects` | list of `GemEffects` rows. Every row holds exactly one, so the extractor reads the first |
 | `ItemExperienceType` | which `ItemExperiencePerLevel` ladder the gem levels on, see [Requirements](#requirements-and-the-level-curve) |
 | `UI_Image` | hover background art, see [Art](#art) |
-| `CraftingLevel` | the tier the tooltip shows ("Tier: 5" for Arc), which Path of Building reads as `Tier`: dat-schema's name for the column is off. 0 for none |
-| `Tier` | `0` to `3`: dat-schema's name, but not the tier a tooltip shows (Path of Building reads it as `SupportTier`). Not used |
+| `CraftingLevel` | the gem's tier, the lowest level of an uncut gem that makes it (5 for Arc; poe2db's tooltip shows it, the game's does not), which Path of Building reads as `Tier`: dat-schema's name for the column is off. 0 for none |
+| `Tier` | `0` to `3`: dat-schema's name, but not the gem's tier (Path of Building reads it as `SupportTier`). Not used |
 
 `GemEffects`, the columns that matter:
 
@@ -801,7 +801,7 @@ its flavour text though it is no lineage gem.
   `ReservationMultiplier`. A table can also grow wider than dat-schema
   describes after a patch until dat-schema catches up; see
   [Tables](../poe2-ggpk/DATA.md#tables) in the shared basics.
-- **The tier is not `SkillGems.Tier`.** The tier a tooltip shows is the
+- **The tier is not `SkillGems.Tier`.** A gem's tier is the
   column dat-schema calls `CraftingLevel`, which Path of Building's own table
   spec (`Export/spec.lua`) names `Tier`; dat-schema's `Tier` is the column Path
   of Building calls `SupportTier`, 0 to 3. On 1.0.0.3.3 `CraftingLevel` matches

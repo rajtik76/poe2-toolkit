@@ -44,7 +44,7 @@ const TABLES: Record<string, TableRow[]> = {
     { GrantedEffect: 0, AdditionalGrantedEffects: [1, 0] },
   ],
   GemTags: [{ Id: 'minion' }, { Id: 'meta', Name: 'Meta' }],
-  GrantedEffectStatSets: [{}, { ConstantStats: [0], ConstantStatsValues: [7] }],
+  GrantedEffectStatSets: [{ UseSetAttackMulti: false }, { ConstantStats: [0], ConstantStatsValues: [7] }],
   GrantedEffectStatSetsPerLevel: [
     { StatSet: 0, GemLevel: 1 },
     { StatSet: 1, GemLevel: 1 },
@@ -53,7 +53,7 @@ const TABLES: Record<string, TableRow[]> = {
   // Progression 5 holds a row with no required level.
   ItemExperiencePerLevel: [{ ItemExperienceType: 5, ItemCurrentLevel: 1 }],
   GrantedEffectsPerLevel: [
-    { GrantedEffect: 4, Level: 2 },
+    { GrantedEffect: 4, Level: 2, AdditionalAttackTime: 0 },
     { GrantedEffect: 4 },
     { GrantedEffect: 4, Level: 1 },
   ],

@@ -189,7 +189,7 @@ const TABLES: Record<string, TableRow[]> = {
     { ItemCurrentLevel: 3, Level: 1 },
   ],
   GrantedEffectsPerLevel: [
-    { GrantedEffect: 0, Level: 1, ActorLevel: 1, CostAmounts: [8, 270, 5, 0], AttackTime: 0, CostMultiplier: 100, ReservationMultiplier: 100, AttackSpeedMultiplier: -20 },
+    { GrantedEffect: 0, Level: 1, ActorLevel: 1, CostAmounts: [8, 270, 5, 0], AttackTime: 0, CostMultiplier: 100, ReservationMultiplier: 100, AttackSpeedMultiplier: -20, AdditionalAttackTime: 0 },
     { GrantedEffect: 0, Level: 2, ActorLevel: 10.5, CostAmounts: [10], AttackTime: 0, Cooldown: 4000, StoredUses: 2, CostMultiplier: 120, ReservationMultiplier: 90 },
     { GrantedEffect: 2, Level: 1, ActorLevel: 1, AttackTime: 900, Reservation: 50 },
     { GrantedEffect: 2, Level: 2, ActorLevel: 5, AttackTime: 0, Cooldown: 0, Reservation: 0 },
@@ -218,7 +218,7 @@ const TABLES: Record<string, TableRow[]> = {
   ],
   GrantedEffectLabels: [{ Id: 'Hidden', Text: 'Hidden' }, { Id: 'Explosion', Text: 'Explosion' }],
   GrantedEffectStatSets: [
-    { ConstantStats: [0], ConstantStatsValues: [50], ImplicitStats: [8, 9] },
+    { ConstantStats: [0], ConstantStatsValues: [50], ImplicitStats: [8, 9], UseSetAttackMulti: false },
     // general_only_stat resolves only in the general file; stage_seconds_test shares its block with a quality bonus.
     { ConstantStats: [6, 14], ConstantStatsValues: [42, 3000] },
     // A hidden set: internal mechanics, never shown, but it still holds position 1.
@@ -400,7 +400,7 @@ describe('buildGems', () => {
     expect([gems.Fireball, gems.AddedFire, gems.IceBolt].map((gem) => gem?.maxSupportSockets)).toEqual([5, 0, 0]);
   });
 
-  it.each([['BaseItemTypes', 'InheritsFrom'], ['SupportGems', 'VisualIdentity']])('refuses %s decoded without %s', async (name, column) => {
+  it.each([['BaseItemTypes', 'InheritsFrom'], ['SupportGems', 'VisualIdentity'], ['GrantedEffectStatSets', 'UseSetAttackMulti'], ['GrantedEffectsPerLevel', 'AdditionalAttackTime']])('refuses %s decoded without %s', async (name, column) => {
     const source = fakeSource();
     const older: GgpkSource = {
       table: async (asked) => (await source.table(asked)).map((row) => (asked === name ? Object.fromEntries(Object.entries(row).filter(([key]) => key !== column)) : row)),

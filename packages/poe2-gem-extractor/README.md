@@ -261,7 +261,8 @@ The rules the shape alone doesn't tell you:
 - **`lineage` marks a lineage support** (`SupportGems.IsLineage`), whose
   tooltip takes `tooltipArt.titleLineage`. Use it rather than the `Lineage` tag,
   which three lineage supports lack.
-- **`tier` is the tier the tooltip shows**, "Tier: 5" for Arc: the column
+- **`tier` is the lowest level of an uncut gem that makes the gem**, 5 for Arc
+  (poe2db shows it as "Tier: 5"; the game's tooltip does not): the column
   Path of Building reads as `Tier`, which dat-schema names
   `SkillGems.CraftingLevel` (its own `Tier` column is another, 0 to 3). It
   matches Path of Building for every gem it has. `null` for a gem with none;

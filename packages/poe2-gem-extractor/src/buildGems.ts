@@ -124,8 +124,8 @@ export interface Gem {
   /** The weapons the gem's skill needs, shown in its tooltip as "Requires: ...". Null for a skill any weapon can use. */
   weaponRequirement: WeaponRequirement | null;
   /**
-   * The tier the tooltip shows, "Tier: 5" (`SkillGems.CraftingLevel`, which Path of Building reads as `Tier`). Null for a
-   * gem with none. Path of Building does not show it on a lineage gem.
+   * The lowest level of an uncut gem that makes the gem, 5 for Arc (`SkillGems.CraftingLevel`, which Path of Building reads
+   * as `Tier`). poe2db shows it in a gem's tooltip, the game does not. Null for a gem with none. Path of Building does not show it on a lineage gem.
    */
   tier: number | null;
   /** A support's flavour text (`SupportGems.FlavourText`), shown at the foot of its tooltip: the game's lines, each trimmed, joined by `\n`. Null for a gem with none. */
@@ -397,11 +397,12 @@ export async function buildGems(source: GgpkSource): Promise<GemData> {
     Expedition2Recipes: await table<Expedition2RecipeRow>('Expedition2Recipes'),
   });
 
+  const GrantedEffectStatSets = await table<GrantedEffectStatSetRow>('GrantedEffectStatSets');
   const scaleSkill = createSkillScaler({
     GrantedEffects,
     GrantedEffectsPerLevel,
     ActiveSkills,
-    GrantedEffectStatSets: await table<GrantedEffectStatSetRow>('GrantedEffectStatSets'),
+    GrantedEffectStatSets,
     GrantedEffectStatSetsPerLevel: await table<GrantedEffectStatSetPerLevelRow>('GrantedEffectStatSetsPerLevel'),
     GrantedEffectQualityStats: await table<GrantedEffectQualityStatRow>('GrantedEffectQualityStats'),
     GrantedEffectLabels: await table<GrantedEffectLabelRow>('GrantedEffectLabels'),
@@ -468,6 +469,9 @@ export async function buildGems(source: GgpkSource): Promise<GemData> {
   // Without them every skill would have no support sockets, and every lineage support no socket art.
   requireColumns('BaseItemTypes', BaseItemTypes, ['InheritsFrom']);
   requireColumns('SupportGems', SupportGems, ['VisualIdentity']);
+  // Without them a later stat set's own attack damage would be added to the first one's, and no attack would take added time.
+  requireColumns('GrantedEffectStatSets', GrantedEffectStatSets, ['UseSetAttackMulti']);
+  requireColumns('GrantedEffectsPerLevel', GrantedEffectsPerLevel, ['AdditionalAttackTime']);
 
   const gems: Record<string, Gem> = {};
   const requirements: Record<string, GemRequirement> = {};
