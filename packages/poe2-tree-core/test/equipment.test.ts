@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { normalizeGggTree } from '../src/ggg/normalize.js';
 import type { GggTreeJson } from '../src/ggg/normalize.js';
 import { equipmentOptions, shownNode } from '../src/index.js';
-import type { ClassDef, TreeData, TreeNode } from '../src/index.js';
+import type { ClassDef, JewelInfo, TreeData, TreeNode } from '../src/index.js';
 
 function node(skill: number, extra: Partial<TreeNode> = {}): TreeNode {
   return { skill, group: 0, orbit: 0, orbitIndex: 0, x: 0, y: 0, connections: [], name: '', icon: '', stats: [], ...extra };
@@ -15,8 +15,8 @@ function data(): TreeData {
     constants: { centreInnerRadius: 130 },
     groups: { 0: { x: 0, y: 0, orbits: [0], nodes: [] } },
     nodes: {
-      1: node(1, { name: "Giant's Blood", statIds: ['keystone_giants_blood'] }),
-      2: node(2, { name: 'Arcane Archery', statIds: ['keystone_arcane_archery'] }),
+      1: node(1, { name: "Giant's Blood", isKeystone: true, statIds: ['keystone_giants_blood'] }),
+      2: node(2, { name: 'Arcane Archery', isKeystone: true, statIds: ['keystone_arcane_archery'] }),
       3: node(3, { name: 'Manifold Master', statIds: ['enable_third_weapon_set', 'global_weapon_attribute_requirements_+%'] }),
       4: node(4, { name: 'Unfurled Finger', statIds: ['enable_ring_slot_3'] }),
       5: node(5, { name: 'Life' }),
@@ -73,6 +73,22 @@ describe('equipmentOptions', () => {
   it("counts a variant node's pick, its first without one", () => {
     expect(equipmentOptions(data(), { allocated: [6] }).offHandRules).toEqual(['instrumentsOfPower']);
     expect(equipmentOptions(data(), { allocated: [6], variantChoices: { 6: 61 } }).offHandRules).toEqual(['lordOfTheWilds']);
+  });
+
+  it('counts the keystone a jewel gives by its line, in an allocated socket alone', () => {
+    const crucible = (...mods: string[]): JewelInfo => ({ name: 'Flesh Crucible', rarity: 'UNIQUE', baseType: 'Diamond', mods });
+    const rules = (allocated: number[], jewels: Record<number, JewelInfo>) => equipmentOptions(data(), { allocated, jewels }).offHandRules;
+
+    expect(rules([5], { 5: crucible("Giant's Blood") })).toEqual(['giantsBlood']);
+    // With the game's markup, or both lines in one.
+    expect(rules([5], { 5: crucible("[GiantsBlood|Giant's Blood]\nArcane Archery") })).toEqual(['giantsBlood', 'arcaneArchery']);
+    // The keystone allocated too: one rule.
+    expect(rules([1, 5], { 5: crucible("Giant's Blood") })).toEqual(['giantsBlood']);
+    expect(rules([1], { 5: crucible("Giant's Blood") })).toEqual(['giantsBlood']);
+    expect(rules([4], { 5: crucible("Giant's Blood") })).toEqual([]);
+    // From Nothing names one without giving it; a node of another kind is none.
+    expect(rules([5], { 5: crucible("Passives in Radius of Giant's Blood can be Allocated") })).toEqual([]);
+    expect(equipmentOptions(data(), { allocated: [5], jewels: { 5: crucible('Manifold Master') } }).weaponSets).toBe(2);
   });
 
   it('shows a pick with its stat ids, a pick of none without the node\'s', () => {

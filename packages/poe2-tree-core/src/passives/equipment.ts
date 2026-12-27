@@ -1,6 +1,7 @@
-/** What the allocated passives let a character equip: the third weapon set, the third ring, more charms, an off hand beside a two-handed weapon. */
+/** What the allocated passives and the jewels in them let a character equip: the third weapon set, the third ring, more charms, an off hand beside a two-handed weapon. */
 
-import type { BuildAllocation, QuestReward, TreeData } from '../types.js';
+import { plainText } from '../markup.js';
+import type { BuildAllocation, QuestReward, TreeData, TreeNode } from '../types.js';
 import { nodeShower } from './shownNode.js';
 
 /**
@@ -17,7 +18,7 @@ export interface EquipmentOptions {
   thirdRing: boolean;
   /** The charm slots the passives add, summed ("+1 Charm Slot": Hunter's Talisman, Intricate Sigils, a quest's Kabala Clan Relic). */
   charmSlots: number;
-  /** The passives that let an off hand beside a two-handed weapon, in the order of {@link EQUIPMENT_RULES}. */
+  /** The passives, a jewel's keystone among them, that let an off hand beside a two-handed weapon, in the order of {@link EQUIPMENT_RULES}. */
   offHandRules: EquipmentRule[];
 }
 
@@ -48,7 +49,17 @@ function takenRewards(data: TreeData, { allocated, variantChoices }: BuildAlloca
 }
 
 /**
- * What the allocated nodes and the quest rewards among them let the character equip, read from their stats by id (`TreeNode.statIds`, from
+ * The keystones the socketed jewels give, as Flesh Crucible gives Giant's Blood: a line that is a keystone's name alone, as
+ * the game writes each modifier that gives one. Only a jewel in an allocated socket counts: the game puts none in another.
+ */
+function jewelKeystones(data: TreeData, { allocated, jewels = {} }: BuildAllocation): TreeNode[] {
+  const lines = new Set(allocated.flatMap((socket) => jewels[socket]?.mods ?? []).flatMap((mod) => plainText(mod).split('\n')));
+
+  return lines.size === 0 ? [] : Object.values(data.nodes).filter((node) => node.isKeystone && lines.has(node.name));
+}
+
+/**
+ * What the allocated nodes, the quest rewards among them and the keystones of the jewels socketed in them let the character equip, read from their stats by id (`TreeNode.statIds`, from
  * tree-extractor), the charm slots from their lines: a node as the build shows it (a class's override, a variant node's pick), so a pick that gives one
  * counts. Hand it to paperdoll-core's `buildScene` as its options. A tree without `statIds` (GGG's export) gives the charm slots alone.
  */
@@ -59,7 +70,7 @@ export function equipmentOptions(data: TreeData, allocation: BuildAllocation): E
 
     return node === undefined ? [] : [show(node)];
   });
-  const shown = [...nodes, ...takenRewards(data, allocation)];
+  const shown = [...nodes, ...takenRewards(data, allocation), ...jewelKeystones(data, allocation)];
   const stats = new Set(shown.flatMap((node) => node.statIds ?? []));
 
   return {

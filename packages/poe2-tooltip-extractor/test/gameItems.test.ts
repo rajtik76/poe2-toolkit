@@ -257,6 +257,12 @@ describe.skipIf(!available())("items' properties as the game shows them", () => 
       expect(jewelInfo({ ...known(), passives }, data, hate)!.mods).toEqual([expect.stringContaining('Ephemeral Contact')]);
     });
 
+    it("writes a keystone a jewel gives as its name alone, which tree-core's equipmentOptions reads", () => {
+      const lines = (id: string) => jewelInfo(known(), data, jewel('Diamond', [rolled(id)], 'Flesh Crucible'))!.mods;
+
+      expect(lines('UniqueGiantsBlood1')).toEqual(["Giant's Blood"]);
+    });
+
     it('gives each to the passive tree with its size', () => {
       const size = (item: ItemInstance) => jewelInfo(known(), data, item)?.radius;
 

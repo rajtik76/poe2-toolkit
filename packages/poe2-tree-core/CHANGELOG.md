@@ -11,6 +11,11 @@ follow [Semantic Versioning](https://semver.org/).
 - `TreeData.jewelPassives` (`JewelPassive`), optional (#125): the notables Undying Hate puts in
   place of the tree's, by skill id, from tree-extractor's data of the same release.
 
+### Fixed
+
+- `equipmentOptions` counts a keystone a jewel in an allocated socket gives (#123): Giant's Blood
+  of Flesh Crucible lets an off hand beside a two-handed weapon.
+
 ## [5.4.0] - 2026-12-27
 
 ### Added

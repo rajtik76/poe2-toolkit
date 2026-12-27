@@ -312,7 +312,10 @@ export interface WorldRect {
 
 // A node as a build has it
 
-/** Display-only: the engine never applies a jewel's effect to the nodes in its radius. {@link jewelRadius} gives the circle to draw. */
+/**
+ * The engine never applies a jewel's effect to the nodes in its radius: {@link jewelRadius} gives the circle to draw, and
+ * {@link equipmentOptions} counts a keystone the jewel gives.
+ */
 export interface JewelInfo {
   name: string;
   /** Upper-case PoB form: NORMAL / MAGIC / RARE / UNIQUE. */
@@ -396,7 +399,7 @@ export interface BuildAllocation {
    * entry takes its first option, as in PoB.
    */
   variantChoices?: Record<number, number>;
-  /** Keyed by socket node id. Display-only. */
+  /** Keyed by socket node id. Shown, and read by {@link equipmentOptions}: see {@link JewelInfo}. */
   jewels?: Record<number, JewelInfo>;
   /** Tree/patch version the allocation was made against, e.g. "0_5". */
   treeVersion?: string;

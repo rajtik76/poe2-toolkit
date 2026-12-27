@@ -76,7 +76,7 @@ what is worn in each.
 **`charmSlots`** the charm slots its passives add ("+1 Charm Slot": Hunter's
 Talisman; 0 by default), and **`offHandRules`** the passives that let an off hand
 beside a two-handed weapon (below). tree-core's `equipmentOptions(data, allocation)`
-gives all four from the allocated passives.
+gives all four from the allocated passives and the keystones of socketed jewels.
 
 Each of **`slots`** has:
 
