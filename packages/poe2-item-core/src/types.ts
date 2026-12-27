@@ -16,6 +16,8 @@ export interface CoreBase {
   canBeCorrupted?: boolean | null;
   /** Whether a corrupted one can be corrupted again (item-extractor's `canBeTwiceCorrupted`). Without it, not checked. */
   canBeTwiceCorrupted?: boolean | null;
+  /** Whether a mod of an item of the base can be fractured (item-extractor's `canBeFractured`). Without it, not checked. */
+  canBeFractured?: boolean | null;
   /** The most augment sockets the base rolls. `null` on a unique. */
   maxSockets: number | null;
   /** The most quality the base takes; `0` for none (belts). `null` on a unique. */
@@ -195,10 +197,19 @@ export interface UniqueOption {
 /** The options picked: a choice's id to the id of its option. */
 export type UniquePicks = Readonly<Record<string, string>>;
 
-/** A mod on the item: mod-extractor's key and one value per roll. */
+/** A mod on the item: mod-extractor's key and one value per roll. The marks are what the item knows of it, no data does. */
 export interface ItemMod {
   id: string;
   values: readonly number[];
+  /** Locked on the item for good. The item's level requirement counts half of its level. */
+  fractured?: boolean;
+  /** One a currency or a crafting guaranteed. An item has one at most. */
+  crafted?: boolean;
+  /**
+   * One a desecration revealed. It may be any mod of the base's: Eagle Spire's "Gain 46% of Damage as Extra Cold Damage" is
+   * a staff's usual one. A mod of the desecrated pool (mod-extractor's `desecrated`) is one without the mark.
+   */
+  desecrated?: boolean;
 }
 
 /**

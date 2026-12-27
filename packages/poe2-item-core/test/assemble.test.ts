@@ -262,6 +262,36 @@ describe('assembleItem: a base and its mods', () => {
     expect(assembleItem(data, { ...parts, corrupted: true }).explicits).toEqual([mod('DarkA', 7), mod('DarkB', 7)]);
   });
 
+  it('keeps the marks of its mods, one crafted at most, a fractured one whatever the item level', () => {
+    const marked = (id: string, marks: object): ItemMod => ({ id, values: [15], ...marks });
+    const parts = (explicits: ItemMod[], more: Partial<ItemParts> = {}): ItemParts => ({ base: 'Garment', rarity: 'rare', explicits, ...more });
+    const problem = (explicits: ItemMod[], more: Partial<ItemParts> = {}, data = DATA): string[] => {
+      try {
+        assembleItem(data, parts(explicits, more));
+      } catch (error) {
+        return (error as ItemPartsError).problems.map((one) => one.problem);
+      }
+
+      return [];
+    };
+    const [fractured, crafted, desecrated] = [{ fractured: true }, { crafted: true }, { desecrated: true }];
+    const all = [marked('Lightning1', fractured), marked('Life1', {}), marked('Armour1', desecrated), marked('Fire1', crafted), marked('Es1', { fractured: true, crafted: false })];
+
+    // Lightning1 is of level 70: only fractured is it on an item of level 8.
+    expect(assembleItem(DATA, parts(all, { itemLevel: 8 })).explicits).toEqual(all);
+    expect(problem([marked('Lightning1', {})], { itemLevel: 8 })).toEqual(['item-level']);
+    expect(problem([marked('Fire1', crafted), marked('Life1', crafted)])).toEqual(['limit']);
+    expect(problem([marked('Fire1', desecrated), marked('Life1', desecrated)])).toEqual(['limit']);
+    expect(problem([marked('Fire1', desecrated), marked('Life1', desecrated)], { corrupted: true })).toEqual([]);
+    expect(problem([marked('Fire1', { fractured: true, desecrated: true })])).toEqual(['not-fracturable']);
+    expect(problem([marked('Fire1', desecrated)], { rarity: 'magic' })).toEqual(['not-rare']);
+
+    const never = { ...DATA, items: { ...DATA.items, Garment: { ...DATA.items.Garment!, canBeFractured: false } } };
+
+    expect(problem([marked('Fire1', fractured)], {}, never)).toEqual(['not-fracturable']);
+    expect(problem([marked('Fire1', crafted)], {}, never)).toEqual([]);
+  });
+
   it('lets a desecrated mod on only where a bone given puts it, by its class, level and tag', () => {
     const breach = affix('Suffix', 'Breach', 1, 5, 9, { domain: 'Unveiled', spawnWeights: [{ tag: 'breach_desecration', weight: 1 }] });
     const bone = { id: 'Bone', name: 'Bone', itemClasses: ['Body Armour'], maxItemLevel: 64, minModLevel: null, tag: 'breach_desecration' };

@@ -4,6 +4,15 @@ All notable changes to `@poe2-toolkit/item-core` are documented here. Format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `ItemMod.fractured`, `crafted` and `desecrated` (#114): what an item knows of a mod on it.
+  `assembleItem` keeps them and their rules: one crafted mod, no fractured one on a desecrated
+  mod or on a base it cannot be on (`not-fracturable`), a mod marked desecrated as one of the
+  desecrated pool. A fractured mod is not held back by the item level.
+
 ## [5.4.0] - 2026-12-27
 
 ### Added

@@ -176,6 +176,13 @@ table holds the two or the eight: no item of 81 players' builds (1.0.1.2.2) has 
 than two, and the eight are Glimpse of Chaos's own mods, each once, as one on trade has them. Whether an
 Architect's Orb gives an item with two a third, we have not seen.
 
+**Three marks of a mod are the item's to say** (`fractured`, `crafted`,
+`desecrated` of an `ItemMod`): no data tells them from the mod itself. A fractured
+mod is locked on the item, and the item's level requirement counts half of its level.
+A crafted one was guaranteed by a currency. A desecrated one was revealed by a
+desecration: it may be of the desecrated pool or any mod of the base's, so an app keeps
+the mark for the second kind.
+
 **`exceptional` is the socket alone.** The game calls an item Exceptional for
 "Quality over maximum or an additional Augment Socket" (`KeywordPopups`
 `ExceptionalItem`). Quality over the maximum needs no flag: `qualityLimit` allows
@@ -402,6 +409,12 @@ Every part is read before it throws, so `problems` names them all, in order:
   122% of its roll (rounded out, a negative roll's either way): the game's own
   rule, its `Sanctified` keyword: "multiply the values of an items modifiers by
   a random value ranging from 78% to 122% for each modifier".
+- **Marks**: one `crafted` mod (`limit`), as the game's text says; a `fractured` one not on
+  a base whose `canBeFractured` is false nor on a desecrated mod (`not-fracturable`), any
+  number of them (a Holy Longsword on the market has five); a mod marked `desecrated` as one of the
+  desecrated pool, one on an item that is not corrupted (`limit`), on a rare item
+  (`not-rare`). A fractured mod may be of a level above the item's: a wand of item level
+  8 has one of level 16 in the game (1.0.1.2.2).
 - **Enchantments** (`enchants`) are a corruption's or an instilled notable
   (`not-enchant`), each once (`duplicate`) and as many as the item holds of its kind (`limit`:
   `enchantLimits`). A corruption's needs a `corrupted` item
@@ -692,7 +705,7 @@ item-extractor's `Item` and rune-extractor's `Rune` fit them, and a test keeps
 them so. `CoreBase` needs `itemClass`, `classFlags`, `maxSockets` and `maxQuality`
 (item-extractor 1.5 on), and the limits read `socketCap`, `qualityCap`,
 `width`, `height`, `implicits` and `baseVariants` where they are there,
-`assembleItem` `canBeCorrupted`, `canBeTwiceCorrupted` and, for an item with a `qualityType`,
+`assembleItem` `canBeCorrupted`, `canBeTwiceCorrupted`, `canBeFractured` and, for an item with a `qualityType`,
 item-extractor's `qualityTypes` (`itemClasses`) as `data.qualityTypes`; a mod (`CoreMod`,
 mod-extractor's `Mod`) needs its `rolls`; `CoreAugment` needs `slotClasses`, `slotFlags`,
 `limit` (with `id` and `shared`), `socketBound` and the three

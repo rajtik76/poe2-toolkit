@@ -149,11 +149,11 @@ export type ItemPartProblem =
    * a unique is on, given for another item; corrupted, once or twice, on a base that cannot be; a kind of quality its class does not take.
    */
   | 'not-on-base'
-  /** Sanctified on an item that is not rare. */
+  /** Sanctified, or a mod marked desecrated, on an item that is not rare. */
   | 'not-rare'
   /** Foil on an item that is not a unique. */
   | 'not-unique'
-  /** A mod over the rarity's prefixes or suffixes; an enchantment over what the item holds of its kind (`enchantLimits`); a quality over the item's limit, a kind of quality without any; a socket past the item's sockets. */
+  /** A mod over the rarity's prefixes or suffixes; a second crafted one, a second desecrated one on an item not corrupted; an enchantment over what the item holds of its kind (`enchantLimits`); a quality over the item's limit, a kind of quality without any; a socket past the item's sockets. */
   | 'limit'
   /** A mod given another number of values than it has rolls, or one that is no number. */
   | 'values'
@@ -166,8 +166,10 @@ export type ItemPartProblem =
   | 'family'
   /** A mod kept already. */
   | 'duplicate'
-  /** A mod that goes on from an item level above the item's (mod-extractor's `spawnLevel`), put on by no source. */
+  /** A mod that goes on from an item level above the item's (mod-extractor's `spawnLevel`), put on by no source and not fractured. */
   | 'item-level'
+  /** A mod marked fractured on a base none can be fractured on (its `canBeFractured`), or on a desecrated mod. */
+  | 'not-fracturable'
   /** An explicit that is no prefix and no suffix. */
   | 'not-affix'
   /** An enchantment that is none: neither a corruption's mod nor an instilled notable. */
@@ -333,14 +335,46 @@ function bonesOf(data: AssembleData, base: CoreBase, itemLevel: number | undefin
   return data.bones?.filter((bone) => boneFits(base, bone, itemLevel));
 }
 
+/** Whether a mod on an item is desecrated: marked so, or of the desecrated pool. */
+const desecratedOn = (mod: ItemMod, known: AssembleMod): boolean => mod.desecrated === true || isDesecrated(known);
+
+/**
+ * Whether the item level lets a mod on. It does not hold a fractured one back: Grim Scratch, a wand of item level 8, has a
+ * fractured mod of level 16 in the game (1.0.1.2.2).
+ */
+function levelLets(on: Parameters<typeof fitsItemLevel>[0], mod: ItemMod, known: AssembleMod, itemLevel: number | undefined, sources: AssembleData['modSources']): boolean {
+  return mod.fractured === true || fitsItemLevel(on, mod.id, known, itemLevel, sources);
+}
+
+/** Why an explicit's marks do not go on the item after those kept, or `null`. */
+function markProblem(data: AssembleData, base: CoreBase, { rarity, corrupted }: ExplicitRules, kept: readonly ItemMod[], mod: ItemMod, known: AssembleMod): ItemPartProblem | null {
+  const desecrated = desecratedOn(mod, known);
+
+  if (mod.fractured === true && (desecrated || base.canBeFractured === false)) {
+    return 'not-fracturable';
+  }
+
+  // A mod of the desecrated pool is kept off by its own rule (not-on-base).
+  if (desecrated && rarity !== 'rare') {
+    return 'not-rare';
+  }
+
+  // One crafted mod. A bone desecrates an item without a desecrated mod; Omen of Putrefaction's up to six corrupt it.
+  return (mod.crafted === true && kept.some((other) => other.crafted === true)) ||
+    (desecrated && !corrupted && kept.some((other) => desecratedOn(other, data.mods[other.id]!)))
+    ? 'limit'
+    : null;
+}
+
 /** Why an explicit does not go on the item after those kept, or `null`: the game's rules of mods, in order. */
 function explicitProblem(
   data: AssembleData,
   base: CoreBase,
-  { rarity, limits, itemLevel, sanctified, corrupted, base: name, tags }: ExplicitRules,
+  rules: ExplicitRules,
   kept: readonly ItemMod[],
   mod: ItemMod,
 ): ItemPartProblem | null {
+  const { rarity, limits, itemLevel, sanctified, base: name, tags } = rules;
   const known = own(data.mods, mod.id);
 
   if (known === undefined) {
@@ -364,12 +398,13 @@ function explicitProblem(
     return 'not-on-base';
   }
 
-  // A bone desecrates an item without a desecrated mod; Omen of Putrefaction's up to six corrupt it.
-  if (isDesecrated(known) && !corrupted && have.some(isDesecrated)) {
-    return 'limit';
+  const marked = markProblem(data, base, rules, kept, mod, known);
+
+  if (marked !== null) {
+    return marked;
   }
 
-  if (!fitsItemLevel(item, mod.id, known, itemLevel, data.modSources)) {
+  if (!levelLets(item, mod, known, itemLevel, data.modSources)) {
     return 'item-level';
   }
 
@@ -414,7 +449,7 @@ function unheldExplicits(data: AssembleData, base: CoreBase, item: ItemInstance,
 
     const problem = !goesOn(on, mod.id, known, data.modSources, item.rarity as AffixRarity, bones)
       ? 'not-on-base'
-      : fitsItemLevel(on, mod.id, known, item.itemLevel, data.modSources)
+      : levelLets(on, mod, known, item.itemLevel, data.modSources)
         ? taken[type] > limits[type]
           ? 'limit'
           : null
@@ -444,7 +479,7 @@ function uniqueMods(
   return made.map((mod) => {
     const value = fitting.find((each) => each.id === mod.id);
 
-    return value === undefined ? mod : { id: mod.id, values: value.values };
+    return value ?? mod;
   });
 }
 
