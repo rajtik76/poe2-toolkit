@@ -336,9 +336,9 @@ sceptre and belts, a separator between the groups:
   to: 1" (`limit`, item-extractor's; "1 Historic" for a timeless one, by its mod),
   and "Radius: Large", the size its mods or its base give, by its name in
   `jewelRadii`. A Time-Lost jewel's is the one an "Upgrades Radius to" mod names,
-  Controlled Metamorphosis's "Variable", in the `augmented` colour. The game's
-  class line of Heroic Tragedy is "Kalguuran Jewel"; here it is "Jewel", as no
-  data is known to say so;
+  Controlled Metamorphosis's "Variable", in the `augmented` colour. A unique's
+  class line names who made it, where the game does (`origin`, item-extractor's):
+  "Ezomyte Wand" on Adonia's Ego, "Kalguuran Jewel" on Heroic Tragedy;
 - "Requires: Level 54, 68 Str, 20 Int": the label grey, the rest white, a
   number above the `character`'s in the game's red (`unmet`); none on a jewel
   (`itemClass` `Jewel`), as the game shows one;
@@ -739,7 +739,7 @@ test keeps it so). It picks:
 
 | Record | Keys | Fields read |
 |---|---|---|
-| `items` (item-extractor) | each item's `base` and its `unique` | `TooltipItem`: `rarity`, `classLabel`, `classLabelMarkup`, `req`, `armour`, `weapon`, `spirit`, `dropLevel`, `flavourText`, `implicits`, `tags`, `flask`, `grantedSkills`, `limit`; item-core's `CoreBase`: `itemClass`, `classFlags`, `maxSockets`, `maxQuality`, `socketCap`, `qualityCap`, `width`, `height`; the paper doll's `DollItem`: `inventoryType`, `icon` |
+| `items` (item-extractor) | each item's `base` and its `unique` | `TooltipItem`: `rarity`, `classLabel`, `classLabelMarkup`, `req`, `armour`, `weapon`, `spirit`, `dropLevel`, `flavourText`, `implicits`, `tags`, `flask`, `grantedSkills`, `limit`, `origin`; item-core's `CoreBase`: `itemClass`, `classFlags`, `maxSockets`, `maxQuality`, `socketCap`, `qualityCap`, `width`, `height`; the paper doll's `DollItem`: `inventoryType`, `icon` |
 | `augments` (rune-extractor) | the augments in their sockets | `TooltipAugment` (all its fields); item-core's `CoreAugment`: `slotClasses`, `slotFlags`, `limit`, `socketBound`, `canSocketIn...`; the paper doll's `socketArtShown` |
 | `mods` (mod-extractor) | the base's `implicits`, the item's `implicits`, `explicits` and `enchants` | `TooltipMod`: `name`, `generationType`, `level`, `stats`, `statsMarkup`, `rolls`, `domain`, `group`, `tier`, `spawnWeights`, `grantedSkills`, `tagIds`, `radiusPassives` |
 | `modLadders` (mod-extractor's `ladders`, else its `mods`) | every mod of those mods' `group`s | `domain`, `generationType`, `group`, `level`, `tier`, `spawnWeights`: the advanced view's tier |

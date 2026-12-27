@@ -449,6 +449,8 @@ export interface ItemTooltipInput {
    * "1 Historic" with or without it.
    */
   limit?: number | null;
+  /** Who made a unique given by its base (item-extractor's `origin`): "Ezomyte Wand", the class at the format's `{0}`. */
+  origin?: { format: string } | null;
   /**
    * The augments socketed in it: their lines for the item's slots, under the requirements, and their stats (rune-extractor's
    * `effectStats`) applied to its properties, as the game applies them.
@@ -532,6 +534,8 @@ export interface TooltipItem {
   itemClass?: string | null;
   /** How many of a unique jewel count (item-extractor's `limit`): its "Limited to" line. */
   limit?: number | null;
+  /** Who made a unique (item-extractor's `origin`), named before its class: "Ezomyte Wand". */
+  origin?: { format: string } | null;
   /** The skills the base grants, item-extractor's `grantedSkills`: its "Grants Skill" line. */
   grantedSkills?: TooltipGrantedItemSkill[];
 }

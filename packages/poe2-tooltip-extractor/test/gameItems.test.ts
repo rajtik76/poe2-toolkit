@@ -130,6 +130,33 @@ describe.skipIf(!available())("items' properties as the game shows them", () => 
     ], false))).toEqual(['Gain 16% of Damage as Extra Fire Damage', '+12 to maximum Mana', '+5 to Intelligence', '16% increased Mana Regeneration Rate', '+1 to Level of all Physical Spell Skills']);
   });
 
+  it("shows Adonia's Ego in the advanced view, who made it before its class", () => {
+    const rolled = (id: string, ...values: number[]) => ({ id, values: values.length > 0 ? values : mods[id]!.rolls.map((roll) => roll.max) });
+    const ego: ItemInstance = {
+      base: 'Siphoning Wand', unique: "Adonia's Ego", rarity: 'unique', sockets: [],
+      explicits: [
+        rolled('UniqueGrantsElementalPowerSkill'), rolled('UniqueIncreasedMana52', 112), rolled('UniqueGlobalSpellGemsLevel2'),
+        rolled('UniqueIncreasedCastSpeed17', 24), rolled('UniqueElementalResistancesPerPowerCharge1'),
+      ],
+    };
+    const { title, subtitle, sections } = buildTooltip({
+      ...itemInstanceInput({ items, augments: {}, mods, descriptions }, ego)!,
+      itemLevel: 81, advanced: true, grantedSkills: [{ gem: 'SkillGemPowerSiphon', level: 18 }], character: { level: 60, str: 99, dex: 99, int: 99 },
+    }, data);
+    const words = (line: Line) => line.filter((span) => span.edge === undefined).map((span) => span.text).join('').trim();
+
+    expect([words(title), words(subtitle!)]).toEqual(["Adonia's Ego", 'Siphoning Wand']);
+    // The game has a line more, "+0(-1-+1) to Maximum Power Charges" of UniqueMaximumPowerChargesWand_1: ours shows none at 0.
+    expect(sections.map((section) => section.map(words))).toEqual([
+      ['Ezomyte Wand: Item Level 81'],
+      ['Requires: Level 65, 23 Int'],
+      ['Grants Skill: Level 18 Power Siphon', 'Grants Skill: Pinnacle of Power'],
+      ['+112(100-150) to maximum Mana', '+3 to Level of all Spell Skills', '24(15-30)% increased Cast Speed', '-10% to all Elemental Resistances per Power Charge'],
+      ['Adonia rose with eyes afire, emanating a ghastly aura, and', 'broke off a carving from the wall of the Throne Room.', '"You think me powerless without my wand? Insult me again!"'],
+    ]);
+    expect(sections[1]![0]!.filter((span) => span.colour === 'unmet').map((span) => span.text)).toEqual(['65']);
+  });
+
   it('shows a magic cuirass in the advanced view, the lines of one modifier in the order of the descriptions', () => {
     // Shelled Soldier Cuirass of Corundum Skin: the modifier has its percentage before its flat armour, the game shows them the other way.
     const { title, sections } = buildTooltip({
@@ -185,8 +212,7 @@ describe.skipIf(!available())("items' properties as the game shows them", () => 
     it('Heroic Tragedy: the one limit of the Historic jewels, and the values it rolled', () => {
       const { sections } = tooltip(tragedy());
 
-      // The game's class line is "Kalguuran Jewel": where it has the word from is not known.
-      expect(words(sections[0]!)).toEqual(['Jewel', 'Limited to: 1 Historic', 'Radius: Very Large']);
+      expect(words(sections[0]!)).toEqual(['Kalguuran Jewel', 'Limited to: 1 Historic', 'Radius: Very Large']);
       expect(words(sections[1]!)).toEqual(['Remembrancing 2241 songworthy deeds by the line of Medved', 'Passives in radius are Conquered by the Kalguur', 'Historic']);
     });
 

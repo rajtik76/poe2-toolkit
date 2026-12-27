@@ -140,8 +140,9 @@ function flaskRows(item: ItemTooltipInput['item'], flask: ItemFlaskProperties, c
 
 /** The class line, the quality, then the weapon's, the armour's and the spirit rows. */
 function propertyRows(input: ItemTooltipInput, properties: ItemProperties, data: TooltipData): Line[] {
-  const { item, quality = 0, qualityType } = input;
-  const label = item.classLabelMarkup ?? item.classLabel ?? null;
+  const { item, quality = 0, qualityType, origin = item.origin } = input;
+  const itemClass = item.classLabelMarkup ?? item.classLabel ?? null;
+  const label = itemClass !== null && origin ? origin.format.replace('{0}', itemClass) : itemClass;
   const plain = (value: number): string => String(value);
 
   // The advanced view adds the item level: "Wand: Item Level 78".

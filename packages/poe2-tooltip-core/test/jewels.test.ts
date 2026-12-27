@@ -63,6 +63,18 @@ describe("a jewel's tooltip", () => {
     expect(sections(jewel())[0]).toEqual(['Jewel']);
   });
 
+  it('names who made a unique before its class', () => {
+    const origin = { id: 'Kalguuran', format: 'Kalguuran {0}' };
+    const items = { ...DATA_IN.items, 'Heroic Tragedy': { ...unique(null), origin } };
+    const first = (more: object) => text(buildTooltip({ ...itemInstanceInput({ ...DATA_IN, items }, jewel({ rarity: 'unique', unique: 'Heroic Tragedy' }))!, ...more }, TOOLTIPS).sections[0]![0]!);
+
+    expect(first({})).toBe('Kalguuran Jewel');
+    expect(first({ advanced: true, itemLevel: 82 })).toBe('Kalguuran Jewel: Item Level 82');
+    // An entry of its own class, and one without a class.
+    expect(sections(jewel(), { item: { ...DATA_IN.items.Diamond!, origin } })[0]).toEqual(['Kalguuran Jewel']);
+    expect(sections(jewel(), { item: { ...DATA_IN.items.Diamond!, classLabel: null, origin } }).flat()).not.toContain('Kalguuran ');
+  });
+
   it('shows the one limit of the Historic jewels, which their mod tells', () => {
     const tragedy = jewel({ rarity: 'unique', unique: 'Heroic Tragedy', explicits: [{ id: 'Historic', values: [1] }] });
     const strings = Object.fromEntries(Object.entries(TOOLTIPS.strings).filter(([id]) => id !== 'HistoricJewelLimit'));

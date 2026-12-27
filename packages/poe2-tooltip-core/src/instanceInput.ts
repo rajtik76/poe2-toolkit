@@ -123,7 +123,7 @@ export function itemInstanceInput(data: ItemInstanceData, instance: ItemInstance
     ...(data.modLadders !== undefined && { modLadders: data.modLadders }),
     ...(data.bones !== undefined && { bones: data.bones }),
     rarity: instance.rarity,
-    ...(unique !== undefined && { title: instance.unique!, flavourText: unique.flavourText, ...(unique.limit != null && { limit: unique.limit }) }),
+    ...(unique !== undefined && { title: instance.unique!, flavourText: unique.flavourText, ...(unique.limit != null && { limit: unique.limit }), ...(unique.origin != null && { origin: unique.origin }) }),
     ...(instance.quality !== undefined && { quality: instance.quality }),
     ...(instance.qualityType !== undefined && { qualityType: qualityTypeOf(data, instance.qualityType) }),
     ...(instance.corrupted === true && { corrupted: true }),
