@@ -591,6 +591,19 @@ describe('a flask and a charm', () => {
     expect(lines(build({ item: charm })).at(-1)).toEqual(['Used automatically when condition is met.']);
   });
 
+  it('takes off "less Life Recovered", from a life flask alone, and words a flask that works all the time "every"', () => {
+    const mods: Record<string, TooltipMod> = {
+      Less: mod([['local_flask_life_to_recover_+%_final', -90, -90]], { generationType: 'Unique' }),
+      Always: mod([['local_flask_always_drinking', 1, 1]], { generationType: 'Unique' }),
+    };
+    const row = (flask: typeof lifeFlask, ...explicits: string[]) => build({ item: flask, mods, quality: 20, explicits }).sections[0]!.map(text)[1];
+
+    expect(row(lifeFlask, 'Less')).toBe('Recovers 6 Life over 3 Seconds');
+    expect(row(manaFlask, 'Less')).toBe('Recovers 108 Mana over 1 Second');
+    expect(row(lifeFlask, 'Always')).toBe('Recovers 60 Life every 3 Seconds');
+    expect(row(manaFlask, 'Always')).toBe('Recovers 108 Mana every 1 Second');
+  });
+
   it("shows a charm's duration, charges and effect, and raises its duration by quality", () => {
     expect(lines(build({ item: charm }))[0]).toEqual(['Lasts 4 Seconds', 'Consumes 20 of 40 Charges on use', '+25% to Fire Resistance']);
     expect(lines(build({ item: item({ flask: { ...charm.flask!, duration: 10, buff: { lines: ['Immune to Freeze'] } } }) }))[0]).toEqual([
@@ -625,6 +638,7 @@ describe('a flask and a charm', () => {
       kind: 'life',
       recovery: { value: 74, modified: true },
       duration: { value: 2.1, modified: true },
+      constant: false,
       chargesUsed: { value: 8, modified: true },
       chargesMax: { value: 75, modified: true },
     });
@@ -641,6 +655,7 @@ describe('a flask and a charm', () => {
       kind: 'charm',
       recovery: null,
       duration: { value: 4.8, modified: true },
+      constant: false,
       chargesUsed: { value: 20, modified: false },
       chargesMax: { value: 40, modified: false },
     });

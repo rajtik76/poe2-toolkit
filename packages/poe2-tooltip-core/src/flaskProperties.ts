@@ -16,6 +16,8 @@ export interface ItemFlaskProperties {
   recovery: ItemValue | null;
   /** In seconds: a flask's recovery time, a charm's duration. */
   duration: ItemValue;
+  /** The flask is not used but works all the time (Lavianga's Spirits): it recovers so much every duration, not over it. */
+  constant: boolean;
   chargesUsed: ItemValue;
   chargesMax: ItemValue;
 }
@@ -37,7 +39,8 @@ function values(flask: NonNullable<TooltipItem['flask']>, totals: Totals, qualit
   const seconds = flask.duration / 10;
   const durationMore = 1 + sum(totals, 'local_flask_duration_+%_final') / 100;
   const resource = flask.kind === 'mana' ? 'local_flask_mana_to_recover_+%' : 'local_flask_life_to_recover_+%';
-  const amount = 1 + sum(totals, 'local_flask_amount_to_recover_+%', resource) / 100;
+  const less = flask.kind === 'life' ? sum(totals, 'local_flask_life_to_recover_+%_final') : 0;
+  const amount = (1 + sum(totals, 'local_flask_amount_to_recover_+%', resource) / 100) * (1 + less / 100);
   // The part a mod recovers at once is no part of the recovery over time.
   const instant = Math.min(sum(totals, 'local_flask_recovery_amount_%_to_recover_instantly') + 100 * sum(totals, 'local_flask_recovers_instantly'), 100);
 
@@ -67,6 +70,7 @@ export function flaskProperties(item: TooltipItem, totals: Totals, base: Totals,
     kind: item.flask.kind,
     recovery: item.flask.kind === 'charm' ? null : value(own.recovery, plain.recovery),
     duration: value(own.duration, plain.duration),
+    constant: sum(totals, 'local_flask_always_drinking') !== 0,
     chargesUsed: value(own.chargesUsed, plain.chargesUsed),
     chargesMax: value(own.chargesMax, plain.chargesMax),
   };

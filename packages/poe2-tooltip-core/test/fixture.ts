@@ -127,6 +127,8 @@ export const DATA: TooltipData = {
     ItemDisplayFlaskLifeRecoveryNSeconds: 'Recovers {0} Life over {1} Seconds',
     ItemDisplayFlaskManaRecovery1Second: 'Recovers {0} Mana over {1} Second',
     ItemDisplayFlaskManaRecoveryNSeconds: 'Recovers {0} Mana over {1} Seconds',
+    ItemDisplayFlaskLifeRecoveryPerNSeconds: 'Recovers {0} Life every {1} Seconds',
+    ItemDisplayFlaskManaRecoveryPer1Second: 'Recovers {0} Mana every {1} Second',
     ItemDisplayFlaskBuffDuration1Second: 'Lasts {0} Second',
     ItemDisplayFlaskBuffDurationNSeconds: 'Lasts {0} Seconds',
     ItemDisplayChargesConsumptionOnUse1Charge: 'Consumes {0} of {1} Charge on use',

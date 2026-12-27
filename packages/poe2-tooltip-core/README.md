@@ -432,8 +432,9 @@ stats:
   two decimals; attack speed speeds reloading too;
 - spirit: `round(base x (1 + increased / 100))`;
 - a flask's recovery: `round(base x (1 + quality / 100) x (1 + increased
-  amount / 100))`, less the part a mod recovers at once (a flask that
-  recovers all at once shows no recovery row); rounded as the game
+  amount / 100) x (1 + less / 100))` ("90% less Life Recovered"), less the part a mod recovers at once (a flask that
+  recovers all at once shows no recovery row; one that works all the time,
+  Lavianga's Spirits, has `constant` and reads "every 2 Seconds"); rounded as the game
   shows it (an Ultimate Life Flask with 20% quality and 96% increased Life
   Recovered: 920 x 1.2 x 1.96 = 2163.84, the game's 2164), where Path of
   Building floors; its duration: `round(base /

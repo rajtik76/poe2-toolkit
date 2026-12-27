@@ -28,6 +28,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 - Every mod raises an item's level requirement (#109), an implicit and a unique's too, not only
   a prefix and a suffix: Defiance of Destiny requires 56, a normal Visceral Quiver 64.
 - A charm's quality adds to its increased duration (#110) instead of multiplying it.
+- A flask's "less Life Recovered" counts (#113): Blood of the Warrior recovers 87, not 873. One that
+  "applies its Effect constantly" recovers "every 2 Seconds" (`ItemFlaskProperties.constant`), not
+  "over". It needs tooltip data with the texts: extract it again.
 - A time or a chance of a gem that is an exact half of its last decimal goes to the even digit, as
   in the game (#108): a cast time of 0.125 is "0.12s".
 - A support's "Category" is the game's own text, linked to its popup (#108). It needs tooltip data

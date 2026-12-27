@@ -104,9 +104,15 @@ const marked = ({ value, modified }: ItemValue, text = String(value)): string =>
 /** Seconds as the game writes them: a whole number alone, else to two places ("3", "3.50"). */
 const seconds = (value: ItemValue): string => marked(value, Number.isInteger(value.value) ? String(value.value) : value.value.toFixed(2));
 
+/** The texts of a flask's recovery, for one second and for more: "over 3 Seconds", or "every" for one that works all the time. */
+const RECOVERY = {
+  life: { over: ['lifeRecovery1', 'lifeRecoveryN'], every: ['lifeRecoveryPer1', 'lifeRecoveryPerN'] },
+  mana: { over: ['manaRecovery1', 'manaRecoveryN'], every: ['manaRecoveryPer1', 'manaRecoveryPerN'] },
+} as const;
+
 /**
  * A flask's "Recovers 50 Life over 3 Seconds", a charm's "Lasts 3 Seconds", then "Consumes 10 of 60 Charges on use" and
- * a charm's effect, as Path of Building orders them. The singular text where the number is 1, as the game has both.
+ * a charm's effect, in the game's order. The singular text where the number is 1, as the game has both.
  */
 function flaskRows(item: ItemTooltipInput['item'], flask: ItemFlaskProperties, charges: number | undefined, data: TooltipData): Line[] {
   const one = (value: ItemValue): boolean => value.value === 1;
@@ -114,7 +120,7 @@ function flaskRows(item: ItemTooltipInput['item'], flask: ItemFlaskProperties, c
   // A flask that recovers all at once has no recovery over time to show.
   const recovery = flask.recovery
     ? flask.recovery.value === 0 ? [] : [line(clientString(
-      flask.kind === 'mana' ? (one(flask.duration) ? 'manaRecovery1' : 'manaRecoveryN') : (one(flask.duration) ? 'lifeRecovery1' : 'lifeRecoveryN'),
+      RECOVERY[flask.kind === 'mana' ? 'mana' : 'life'][flask.constant ? 'every' : 'over'][one(flask.duration) ? 0 : 1],
       data,
       marked(flask.recovery),
       seconds(flask.duration),
