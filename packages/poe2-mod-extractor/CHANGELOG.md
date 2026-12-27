@@ -4,6 +4,13 @@ All notable changes to `@poe2-toolkit/mod-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `addableMods`' and `rollMods`' option `desecrated` (#114): the item has a usual mod a
+  desecration revealed, so no other desecrated mod is offered.
+
 ## [5.4.0] - 2026-12-27
 
 ### Added

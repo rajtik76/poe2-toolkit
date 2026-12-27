@@ -251,7 +251,8 @@ not in it:
   by one bone where it is given too (see [The bones](#bones-what-desecrates-an-item));
   `isDesecrated(mod)` says whether a mod is one. `goesOn` and `addableMods`
   take these mods beside those that roll, `addableMods` one at a time (none on
-  an item that has one already: a bone desecrates such an item no more; Omen of
+  an item that has one already, or a usual mod a desecration revealed, which only the
+  item knows: the option `desecrated`; a bone desecrates such an item no more; Omen of
   Putrefaction's up to six replace all its mods at once and corrupt it), and
   `rollMods` never rolls them.
 - **An essence's mod** has no positive spawn weight when only an essence gives

@@ -475,6 +475,11 @@ export interface AddableOptions {
    * one of them that fits the item's class and level puts it. Without them, by its spawn weights and the item's tags alone.
    */
   bones?: readonly Bone[];
+  /**
+   * Whether the item has a desecrated mod that is not of the desecrated pool: a usual mod a desecration revealed, which its
+   * id does not tell. No other desecrated mod is offered then, as beside one of the pool.
+   */
+  desecrated?: boolean;
 }
 
 const AFFIX_TYPES = { Prefix: 'prefixes', Suffix: 'suffixes' } as const;
@@ -492,7 +497,7 @@ export function addableMods(
   item: RollItem,
   mods: Readonly<Record<string, AffixMod>>,
   current: readonly string[],
-  { rarity, itemLevel, limits = AFFIX_LIMITS[rarity], sources = [], bones }: AddableOptions,
+  { rarity, itemLevel, limits = AFFIX_LIMITS[rarity], sources = [], bones, desecrated: revealed = false }: AddableOptions,
 ): string[] {
   const usable = bones?.filter((bone) => boneFits(item, bone, itemLevel));
   const have = current.flatMap((id) => (Object.hasOwn(mods, id) ? [mods[id]!] : []));
@@ -503,7 +508,7 @@ export function addableMods(
   const left = (type: keyof typeof AFFIX_TYPES): number => (any ? limits[AFFIX_TYPES[type]] - count(type) : 0);
   const open = { Prefix: left('Prefix') > 0, Suffix: left('Suffix') > 0 };
   // A bone desecrates an item that has no desecrated mod yet: one at a time.
-  const desecrated = have.some(isDesecrated);
+  const desecrated = revealed || have.some(isDesecrated);
 
   return Object.entries(mods)
     .filter(

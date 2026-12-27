@@ -99,6 +99,15 @@ describe('canCorrupt', () => {
 describe('canDesecrate', () => {
   const desecrated = mod(65, 1, { domain: 'Unveiled', spawnWeights: [{ tag: 'ring', weight: 1 }, { tag: 'default', weight: 0 }] });
 
+  it('offers no desecrated mod beside a usual one a desecration revealed', () => {
+    const ring = { ...desecrated, domain: 'Item' };
+    const mods = { Usual: { ...ring, families: ['Usual'] }, Other: { ...ring, families: ['Other'] }, Desecrated: { ...desecrated, families: ['Desecrated'] } };
+    const offered = (options: { desecrated?: boolean }) => addableMods(RING, mods, ['Usual'], { rarity: 'rare', ...options });
+
+    expect(offered({})).toEqual(['Other', 'Desecrated']);
+    expect(offered({ desecrated: true })).toEqual(['Other']);
+  });
+
   it('puts a desecrated mod on an item that takes mods, where its spawn weights let it, never rolled', () => {
     expect(canDesecrate(RING, desecrated)).toBe(true);
     expect(canRoll(RING, desecrated)).toBe(false);
