@@ -302,6 +302,8 @@ reads them:
   cost and times: a 32-bit float to that many decimals, an exact half to the even
   digit (29.25 is `"29.2"`, 25.75 is `"25.8"`). The numbers of stat lines keep
   their handlers' own rounding: how the game rounds a half there is not known.
+- **`options.selectFirst`** picks a block's line by other values, 0 too, before
+  `selectBy`: a gem's quality bonus is worded by its own value ("+0(0-1) Targets").
 - **`blockStats(index, statId)`** gives the stats one block renders together,
   so a caller can render a stat with the others its line needs.
 - **A two-line stat** has a literal `\n` in its template; the rendered line has

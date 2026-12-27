@@ -857,3 +857,16 @@ describe('gameDecimals', () => {
     expect([0.125, 1.1].map((value) => gameDecimals(value, 2))).toEqual(['0.12', '1.10']);
   });
 });
+
+describe('renderBlock, selectFirst', () => {
+  const index = buildStatIndex([
+    'description', '\t1 targets', '\t3', '\t\t0 "up to {0:+d} Targets"', '\t\t1 "up to {0:+d} Target"', '\t\t2|# "up to {0:+d} Targets"', '',
+    'description', '\t1 strikes', '\t2', '\t\t1 gem_quality "Strikes {0:+d} time"', '\t\t# "Strikes {0} times"', '',
+  ].join('\n'));
+  const line = (stat: string, value: number) => renderBlock(index, [stat], [value], { quality: true, selectBy: [1], selectFirst: [value] }).lines;
+
+  it('words a value the file has a line for, 0 too, and another by selectBy, among the lines for quality', () => {
+    expect([line('targets', 0), line('targets', 1)]).toEqual([['up to +0 Targets'], ['up to +1 Target']]);
+    expect([line('strikes', 0), line('strikes', 1)]).toEqual([['Strikes +0 time'], ['Strikes +1 time']]);
+  });
+});

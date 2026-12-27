@@ -41,6 +41,12 @@ export interface StatIndex {
 }
 
 export interface RenderOptions {
+  /**
+   * Values (parallel to `statIds`) that pick a block's line first, 0 too; `selectBy` picks only where no line takes them.
+   * How the game words a gem's quality bonus: "+0(0-1) Targets" where the file words 0, "+0(0-1) time" where it words 1
+   * alone. A block with lines for the quality bonus (`gem_quality`) is picked among those.
+   */
+  selectFirst?: number[];
   /** Values (parallel to `statIds`) that pick each block's line and whether it shows, instead of the rendered values. Lets a range renderer give a zero end the line of its other end. */
   selectBy?: number[];
   /**
@@ -704,6 +710,8 @@ function eachBlock(index: StatIndex | StatIndex[], statIds: string[], vals: numb
   const chain = Array.isArray(index) ? index : [index];
   const valueByStat = new Map(statIds.map((id, i) => [id, vals[i]!]));
   const selectByStat = new Map(statIds.map((id, i) => [id, (options.selectBy ?? vals)[i]!]));
+  const selectFirst = options.selectFirst;
+  const firstByStat = selectFirst ? new Map(statIds.map((id, i) => [id, selectFirst[i]!])) : null;
   const selectWith = options.selectWith;
   const otherEndByStat = selectWith ? new Map(statIds.map((id, i) => [id, selectWith[i]!])) : null;
   const consumed = new Set<string>();
@@ -734,7 +742,9 @@ function eachBlock(index: StatIndex | StatIndex[], statIds: string[], vals: numb
     const rawValues = record.statIds.map((id) => lookup(valueByStat, id));
     const selectValues = record.statIds.map((id) => lookup(selectByStat, id));
     const otherEnd = otherEndByStat ? record.statIds.map((id) => lookup(otherEndByStat, id)) : undefined;
-    const variant = selectValues.some((value) => value !== 0) ? selectVariant(record.variants, selectValues, options, otherEnd) : null;
+    const forQuality = record.variants.filter((line) => line.gemQuality);
+    const own = firstByStat ? selectVariant(forQuality.length > 0 ? forQuality : record.variants, record.statIds.map((id) => lookup(firstByStat, id)), options) : null;
+    const variant = own ?? (selectValues.some((value) => value !== 0) ? selectVariant(record.variants, selectValues, options, otherEnd) : null);
 
     visit({ record, variant, rawValues, supplied, depth });
 
@@ -810,7 +820,7 @@ function printedIndexes(text: string): Set<number> {
 }
 
 /** How {@link renderRange} reads the two ends of a range. */
-export interface RangeOptions extends Omit<RenderOptions, 'selectBy' | 'selectWith'> {
+export interface RangeOptions extends Omit<RenderOptions, 'selectBy' | 'selectWith' | 'selectFirst'> {
   /**
    * Whether a zero end takes the line of the other end. True for a roll, where 0 is a value like any other ("+(0-2)
    * Charm Slots"); false for a skill from one gem level to another, where 0 means the game shows no line at that level
@@ -1035,7 +1045,7 @@ export function renderRolled(
   values: number[],
   mins: number[],
   maxs: number[],
-  options: Omit<RenderOptions, 'selectBy' | 'selectWith'> = {},
+  options: Omit<RenderOptions, 'selectBy' | 'selectWith' | 'selectFirst'> = {},
 ): RenderedBlock {
   const rolled = renderBlock(index, statIds, values, options);
   const range = renderRange(index, statIds, mins, maxs, options);

@@ -10,6 +10,7 @@ All notable changes to `@poe2-toolkit/ggpk` are documented here. Format follows
 
 - `gameDecimals(value, places)` (#108): a number to a fixed count of decimals as the game
   writes a cost and a time, an exact half to the even digit.
+- `RenderOptions.selectFirst` (#118): the values that pick a block's line first, 0 too.
 - `templateMaxQuality(chain)` (#106): the most quality an item template takes.
 - `GrantedEffectsPerLevel.AdditionalAttackTime`, a column dat-schema leaves unnamed (#107).
 
