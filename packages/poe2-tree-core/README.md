@@ -384,8 +384,9 @@ The rules, checked in the game:
 - A Ruby, Emerald, Sapphire or Diamond has none: `null`.
 
 Baryanic Leylines (Disciple of Varashta) enlarges the non-unique Time-Lost
-jewels by 40%: pass the build's allocation as the third argument to count it.
-That one is Path of Building's reading, not yet checked in the game.
+jewels by 40%, as its line says ("Non-Unique Time-Lost Jewels have 40% increased
+radius"): pass the build's allocation as the third argument to count it. Which nodes
+that reaches was not checked in the game.
 
 ## Interactive editing
 
@@ -406,8 +407,12 @@ const graph = buildTreeGraph(data, classStartNode);
 const next = toggleAllocation(data, classStartNode, new Set(allocated), clickedSkill, graph);
 ```
 
-The model follows Path of Building's `PassiveSpec`, rule for rule, and
-`test/pob-parity.test.ts` checks it against PoB's own specs on the real tree:
+The game's own help on the tree (`ClientStrings` `PassiveSkillTreeInfo`) says the two rules
+the rest follows from: "You can only allocate skill points on passives that are
+connected to your other allocated passives", and "Weapon set points cannot allocate
+jewel sockets or keystone passive skills". The details follow Path of Building's
+`PassiveSpec`, and `test/pob-parity.test.ts` checks them against PoB's own specs on
+the real tree:
 
 - **Connected:** a basic node reaches the class start through basic nodes alone,
   a weapon-set node through basic nodes and its own set. An ascendancy node
@@ -443,7 +448,7 @@ its own set and never crosses another set. A basic path may root on a set's
 branch, which is then promoted to basic back to the basic tree. Keystones,
 jewel sockets and ascendancy nodes are always basic, so a set path never steps
 on an unallocated keystone or socket nor ends on one: it detours around them,
-and a set click on one allocates nothing, as PoB does since its #2624.
+and a set click on one allocates nothing.
 `weaponSetRemovalSet` is the set-aware `removalSet`.
 
 Ascendancy points are a separate pool.
@@ -459,6 +464,11 @@ ascendancy when switching to another.
 
 Point counting is the caller's, as in PoB: multiple-choice options and free
 nodes cost no ascendancy point.
+
+Not modelled: the game says of a node "Can only be allocated to one Weapon Set"
+(`PassiveNodeCanOnlyBeAllocatedToWeaponSets`), which no column of the data ties to one.
+Master at Arms' "Weapon Mastery" nodes are the likely ones; here they are basic, as every
+ascendancy node.
 
 Two cases deliberately differ from PoB. On an ascendancy switch PoB keeps a
 conditional node the old ascendancy unlocked, hidden yet allocated; this drops
