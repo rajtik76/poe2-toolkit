@@ -286,8 +286,7 @@ The hidden socket of jewellery that gains bonuses from socketed items as though
 it was other gear is in no template (a Grasping Ring's chain is any ring's, `0`
 sockets): its implicit (`BaseItemTypes.Implicit_Mods`, a row of `Mods`) names a
 `local_item_benefit_socketable_as_if_*` stat in `Mods.Stat1` to `Stat6`
-(`Stats.Id`), and such jewellery has one socket (poe2wiki, "Has 1 Augment Socket
-(Hidden)"). `socketCap` and `qualityCap` add what no table holds: the Exceptional
+(`Stats.Id`), and such jewellery has one socket (a Corona Amulet in the game, 1.0.1.2.2). `socketCap` and `qualityCap` add what no table holds: the Exceptional
 base's socket, the corruption outcomes and the Vaal Infuser (see the README).
 
 A Bejewelled base (`KeywordPopups` 1088: "Bejewelled items have one or more

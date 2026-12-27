@@ -271,10 +271,9 @@ Every field is present on every entry, but which ones carry a value follows from
   can set more ("Has 3 Sockets"): `@poe2-toolkit/item-core` counts those. The
   Artificer's Orb's own text names martial weapons, wands, staves and armour, no
   sceptre: a sceptre's two more are the Exceptional and the corrupted one. No
-  table holds the corruption outcomes; they are the poe2wiki's
-  ([Corrupted](https://www.poe2wiki.net/wiki/Corrupted),
-  [Augment socket](https://www.poe2wiki.net/wiki/Augment_socket)) and the
-  0.2.0g patch notes' (wands, staves and sceptres). `null` on a unique.
+  table holds the corruption outcomes. Seen in the game (1.0.1.2.2): helmets with 3
+  sockets are corrupted, and only a unique has 4 (The Bringer of Rain); wands, staves and
+  sceptres are the 0.2.0g patch notes'. `null` on a unique.
 - **`socketsAs` is the item class jewellery takes augments as**, where it gains
   bonuses from socketed items as though it was other gear: `Gloves` (Grasping
   Ring), `Helmet` (Corona Amulet), `Boots` (Stalking Belt), named from its

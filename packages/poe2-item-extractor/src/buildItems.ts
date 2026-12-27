@@ -458,7 +458,8 @@ const JEWELLERY_FLAG = 'JEWELLERY';
 
 /**
  * A stat of jewellery that gains bonuses from socketed items as though it was other gear: such jewellery has one hidden
- * socket (poe2wiki, "Augment socket": Corona Amulet, Grasping Ring, Stalking Belt, "Has 1 Augment Socket (Hidden)").
+ * socket, which no table holds: a Corona Amulet has one in the game (1.0.1.2.2); a Grasping Ring and a Stalking Belt
+ * have the same stat.
  */
 const SOCKETABLE_AS_IF = /^local_item_benefit_socketable_as_if_/;
 
