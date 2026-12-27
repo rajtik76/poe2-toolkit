@@ -43,7 +43,10 @@ export interface AssembleData extends SocketData {
 
 /** An item as an app stores it, before it is checked. */
 export interface ItemParts {
-  /** item-extractor's key of the base; a unique's is its definition's. */
+  /**
+   * item-extractor's key of the base. A unique's is its definition's and may be left out, but for gloves a Martial Artist
+   * wears: give `Fists of Stone` or `Runeforged Fists of Stone`, or their mods are checked against the gloves' own.
+   */
   base?: string;
   /** The row of the base's name it is (an id of the base's `baseVariants`); a unique's is its definition's. */
   baseVariant?: string;
