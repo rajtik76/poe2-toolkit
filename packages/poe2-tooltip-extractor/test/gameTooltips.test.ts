@@ -326,6 +326,26 @@ describe.skipIf(!available())('gem tooltips as the game shows them', () => {
     ]);
   });
 
+  it('Bonestorm and Perfect Strike: an exact half to the even digit', () => {
+    // At level 13 by +3 from the character: what it requires is of the gem's own 10.
+    expect(lines('Bonestorm', { level: 13 }).slice(2, 5)).toEqual(['Cost: 29.2 Mana per second', 'Cast Time: 0.12s', 'Critical Hit Chance: 15.00%']);
+    expect(lines('Bonestorm', { level: 10 })).toContain('Requires: Level 36, 65 Int');
+    expect(lines('Perfect Strike', { level: 14, quality: 0, advanced: true })).toEqual([
+      'Melee, Strike, AoE, Fire, Channelling',
+      'Level: 14',
+      'Cost: 25.8 Mana per second',
+      'Attack Speed: 30% of base',
+      'Attack Damage: 256%',
+      'Requires: Level 58, 103 Str',
+      'Requires: One Hand Mace, Two Hand Mace',
+      'Converts 40% of Physical damage to Fire damage',
+      // Two lines of one stat.
+      "While Dual Wielding, both weapons Hit separately with 30% less damage Modifiers to Attack speed also affect this Skill's cost",
+      'Additional Effects From Quality:',
+      'Inflicts 0(0-20)% more Flammability Magnitude',
+    ]);
+  });
+
   it('Arctic Armour 13, -1 level from corruption', () => {
     expect(lines('Arctic Armour', { level: 13, levelFromCorruption: -1, corrupted: true, quality: 0 })).toEqual([
       'Spell, Persistent, Sustained, Cold, Staged',
