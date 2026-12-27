@@ -105,17 +105,6 @@ describe.skipIf(!goldenDataAvailable())('data.json golden contract', () => {
     }
   });
 
-  // KNOWN BUG, pinned deliberately: the data-only override nodes appended after
-  // the bounds pass carry no x/y, so min/max collapse to NaN and serialize to
-  // null. The TypeScript pipeline reproduces this exactly; fixing it is a
-  // separate change that will update this fixture and assertion together.
-  it('pins the null tree bounds (override-node NaN bug)', () => {
-    expect(data().min_x).toBeNull();
-    expect(data().min_y).toBeNull();
-    expect(data().max_x).toBeNull();
-    expect(data().max_y).toBeNull();
-  });
-
   it('gives every graph node a skill id, a position and both edge lists', () => {
     for (const [key, node] of Object.entries(data().nodes)) {
       // Data-only override nodes (no geometry) are the documented exception.

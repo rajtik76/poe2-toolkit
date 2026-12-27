@@ -68,6 +68,9 @@ function older(tree: TreeExport): TreeExport {
   return rest as TreeExport;
 }
 
+/** The file without the tree's bounds, which golden data of a release before 5.6 has as null. */
+const unbounded = (json: string): string => json.replace(/"(min|max)_[xy]":(null|-?\d+),/g, '');
+
 describe.skipIf(!inputsAvailable() || !goldenDataAvailable())('buildTree reproduces the golden data.json', () => {
   let tree: TreeExport;
 
@@ -77,9 +80,17 @@ describe.skipIf(!inputsAvailable() || !goldenDataAvailable())('buildTree reprodu
   });
 
   it('matches the golden structure', () => {
-    // Serialize then reparse so the pinned NaN bounds normalize to null, exactly
-    // as the written file does - an in-memory NaN would spuriously differ.
-    expect(JSON.parse(JSON.stringify(older(tree)))).toEqual(JSON.parse(golden()));
+    expect(JSON.parse(unbounded(JSON.stringify(older(tree))))).toEqual(JSON.parse(unbounded(golden())));
+  });
+
+  it('gives the extent of the nodes that are on the tree', () => {
+    const placed = Object.values(tree.nodes).filter((node) => node.x !== undefined);
+    const inside = placed.filter(({ x, y }) => x! >= tree.min_x - 1 && x! <= tree.max_x + 1 && y! >= tree.min_y - 1 && y! <= tree.max_y + 1);
+
+    expect([tree.min_x, tree.min_y, tree.max_x, tree.max_y].every(Number.isFinite)).toBe(true);
+    // The override nodes have no place.
+    expect(placed.length).toBeLessThan(Object.keys(tree.nodes).length);
+    expect(inside).toHaveLength(placed.length);
   });
 
   it("marks the nodes GGG's export draws no line to, where the older field marked them too", () => {
@@ -177,6 +188,6 @@ describe.skipIf(!inputsAvailable() || !goldenDataAvailable())('buildTree reprodu
   });
 
   it('serializes to the golden bytes exactly (1:1)', () => {
-    expect(sha(JSON.stringify(older(tree)))).toBe(sha(golden()));
+    expect(sha(unbounded(JSON.stringify(older(tree))))).toBe(sha(unbounded(golden())));
   });
 });

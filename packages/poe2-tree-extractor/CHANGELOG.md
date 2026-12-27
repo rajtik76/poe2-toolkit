@@ -4,6 +4,14 @@ All notable changes to `@poe2-toolkit/tree-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- `min_x`, `min_y`, `max_x` and `max_y` of `data.json` are the extent of the tree. They were `null`:
+  the nodes an ascendancy shows in place of another's have no place, and were counted too. So
+  tree-core's `TreeData.bounds` and tree-scene's `Scene.bounds` had none either.
+
 ## [5.5.0] - 2026-12-27
 
 ### Added

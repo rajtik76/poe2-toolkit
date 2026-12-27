@@ -335,6 +335,7 @@ export interface TreeExport {
   questRewards: QuestReward[];
   /** The passives a jewel puts in place of the tree's (Undying Hate's notables), by skill id: not in `nodes`. */
   jewelPassives: Record<number, JewelPassive>;
+  /** The extent of the nodes on the tree, the ascendancies' among them. */
   min_x: number;
   min_y: number;
   max_x: number;
@@ -884,15 +885,15 @@ export async function buildTree(source: GgpkSource): Promise<TreeExport> {
     .map((s) => (s.Slot != null ? PassiveSkills[s.Slot]?.PassiveSkillGraphId : undefined))
     .filter((v): v is number => v != null);
 
-  // KNOWN BUG, preserved for parity: the data-only override nodes appended above
-  // carry no x/y, so these collapse to NaN and serialize to null.
+  // Of the nodes on the tree: the override nodes appended above have no place.
+  const placed = Object.values(nodes).filter((n): n is ExportNode & { x: number; y: number } => n.x !== undefined && n.y !== undefined);
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
 
-  for (const n of Object.values(nodes)) {
-    minX = Math.min(minX, n.x as number);
-    minY = Math.min(minY, n.y as number);
-    maxX = Math.max(maxX, n.x as number);
-    maxY = Math.max(maxY, n.y as number);
+  for (const n of placed) {
+    minX = Math.min(minX, n.x);
+    minY = Math.min(minY, n.y);
+    maxX = Math.max(maxX, n.x);
+    maxY = Math.max(maxY, n.y);
   }
 
   // Level points: (maxLevel - 1) from ExperienceLevels. Weapon-set quest points: every campaign grant from
