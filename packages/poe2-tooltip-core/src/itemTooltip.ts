@@ -531,7 +531,8 @@ export function itemTooltip(input: ItemTooltipInput, data: TooltipData): Tooltip
       ? advancedModLines(implicits, [{ label: 'implicit', mods: implicits, mark: () => 'I' }], writer, implicitTexts)
       : modLines(implicits, writer, implicitTexts),
     input.advanced ? advancedModLines(explicits, explicitGroups(input, explicits), writer, explicitTexts) : explicitLines(explicits, writer, explicitTexts),
-    corruptedLines(input, data),
+    // On Fists of Stone "Unmodifiable" alone: an export of corrupted gloves so worn does not have "Corrupted".
+    input.item.unmodifiable === true ? [markupInline(clientString('unmodifiable', data), TOOLTIP_COLOURS.itemUnmodifiable, data)] : corruptedLines(input, data),
     input.mirrored ? [markupInline(clientString('mirrored', data), TOOLTIP_COLOURS.itemMirrored, data)] : [],
     input.sanctified ? [markupInline(clientString('sanctified', data), TOOLTIP_COLOURS.itemSanctified, data)] : [],
     (flavour ?? []).flatMap((line) => markupLines(line, TOOLTIP_COLOURS.itemFlavour, data, { italic: true })),

@@ -81,6 +81,7 @@ export const TOOLTIP_STRINGS = {
   twiceCorrupted: 'ItemPopupDoubleCorrupted',
   sanctified: 'ItemPopupSanctified',
   mirrored: 'ItemPopupMirrored',
+  unmodifiable: 'ItemPopupUnmodifiable',
   grantedSkill: 'ItemDisplayGrantedSkill',
   grantedSkillNoLevel: 'ItemDisplayGrantedSkillNoScaling',
   lifeRecovery1: 'ItemDisplayFlaskLifeRecovery1Second',

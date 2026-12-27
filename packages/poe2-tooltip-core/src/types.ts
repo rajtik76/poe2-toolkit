@@ -429,7 +429,7 @@ export interface ItemTooltipInput {
   itemLevel?: number;
   /** The charges a flask or a charm holds now, a value of the item: "Currently has 93 Charges". */
   charges?: number;
-  /** The character's level and attributes: a requirement above them is drawn in the game's red. */
+  /** The character's level and attributes: a requirement above them is drawn in the game's red. Fists of Stone's defences go by the level, and show only with it. */
   character?: { level: number; str: number; dex: number; int: number };
   /** The implicit mods; the base's own (`item.implicits`), at their whole range, when unset. */
   implicits?: readonly TooltipItemMod[];
@@ -536,6 +536,8 @@ export interface TooltipItem {
   limit?: number | null;
   /** Who made a unique (item-extractor's `origin`), named before its class: "Ezomyte Wand". */
   origin?: { format: string } | null;
+  /** Whether its tooltip says "Unmodifiable" (item-extractor's `unmodifiable`): Fists of Stone. */
+  unmodifiable?: boolean | null;
   /** The skills the base grants, item-extractor's `grantedSkills`: its "Grants Skill" line. */
   grantedSkills?: TooltipGrantedItemSkill[];
 }
@@ -633,6 +635,8 @@ export interface TooltipMod {
   spawnWeights?: { tag: string; weight: number }[];
   /** The skills it grants (mod-extractor's `grantedSkills`): a "Grants Skill" line each, as a base's skill has. */
   grantedSkills?: readonly TooltipGemSkill[];
+  /** On a modifier of Fists of Stone, the ordinary one it takes the place of (mod-extractor's): what a unique pair of gloves is read by there. */
+  transformedFrom?: string | null;
 }
 
 /** The socket an augment is shown in: the slots of the item it is in. */

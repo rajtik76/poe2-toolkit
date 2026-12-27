@@ -506,6 +506,12 @@ describe('a mirrored item and a foil unique', () => {
     expect(tooltip.sections).toEqual([[[{ text: 'Twice ', colour: TOOLTIP_COLOURS.itemCorrupted }, { text: 'Corrupted', colour: TOOLTIP_COLOURS.itemCorrupted, keyword: 'Corrupted' }]]]);
   });
 
+  it('says "Unmodifiable" alone on Fists of Stone, a corrupted pair too', () => {
+    const { sections } = build({ item: item({ unmodifiable: true }), corrupted: true });
+
+    expect(sections).toEqual([[[{ text: 'Unmodifiable', colour: TOOLTIP_COLOURS.itemUnmodifiable }]]]);
+  });
+
   it('draws a foil unique in the foil frame', () => {
     const foil = { ...DATA.frames.Unique!, headerDouble: header('foil'), colour: '#82ad6a' };
     const tooltip = buildTooltip({ kind: 'item', name: 'Base', title: 'Svalinn', item: item(), mods: MODS, rarity: 'unique', foil: true }, { ...DATA, frames: { ...DATA.frames, Foil: foil } });
@@ -666,6 +672,21 @@ describe('a flask and a charm', () => {
 });
 
 describe('itemProperties', () => {
+  it("counts Fists of Stone's defences by the character's level, and the level a mod sets in place of the others'", () => {
+    const mods: Record<string, TooltipMod> = {
+      Base: mod([['local_hand_wraps_evasion_rating_per_2_levels', 2, 2], ['local_hand_wraps_energy_shield_per_2_levels', 1, 1], ['local_hand_wraps_ward_per_2_levels', 1, 1], ['local_level_requirement_override', 1, 1]], { level: 1 }),
+      More: mod([['local_hand_wraps_evasion_rating_per_2_levels', 1, 1]], { level: 60 }),
+    };
+    const fists = { item: item({ armour: null, implicits: ['Base'] }), mods, explicits: [{ id: 'More', values: [1] }], quality: 20 };
+    const got = itemProperties({ ...fists, character: { level: 97, str: 0, dex: 0, int: 0 } });
+
+    // 3 x 97 / 2 = 145.5, its fraction dropped, x 1.2 = 174; 48 x 1.2 = 57.6.
+    expect([got.evasion, got.energyShield, got.ward]).toEqual([{ value: 174, modified: true }, { value: 58, modified: true }, { value: 58, modified: true }]);
+    expect(got.requirements).toEqual({ level: 1, str: 0, dex: 0, int: 0 });
+    // Without the character: none to show.
+    expect(itemProperties(fists).evasion).toBeNull();
+  });
+
   it('scales the defences by the local mods and the quality, as Path of Building does', () => {
     const armour = item({ armour: { armour: 100, evasion: 100, energyShield: 40, ward: 0, block: 20 } });
     const mods: Record<string, TooltipMod> = {

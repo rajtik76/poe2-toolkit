@@ -10,12 +10,13 @@ import { fileURLToPath } from 'node:url';
 
 import { createCdnSource } from '@poe2-toolkit/ggpk';
 import type { StatDescriptions } from '@poe2-toolkit/ggpk';
-import type { ItemInstance } from '@poe2-toolkit/item-core';
+import { assembleItem } from '@poe2-toolkit/item-core';
+import type { AssembleData, ItemInstance, ItemParts, UniqueDefinition } from '@poe2-toolkit/item-core';
 import { buildItems } from '@poe2-toolkit/item-extractor';
 import type { ItemData } from '@poe2-toolkit/item-extractor';
-import { buildModDescriptions, buildMods } from '@poe2-toolkit/mod-extractor';
+import { buildModDescriptions, buildMods, stonefistSources } from '@poe2-toolkit/mod-extractor';
 import type { ModData } from '@poe2-toolkit/mod-extractor';
-import { buildTooltip, itemInstanceInput, itemProperties, itemSkillLines, jewelInfo } from '@poe2-toolkit/tooltip-core';
+import { buildTooltip, instanceData, itemInstanceInput, itemProperties, itemSkillLines, jewelInfo } from '@poe2-toolkit/tooltip-core';
 import type { ItemInstanceData, ItemProperties, Line, TooltipData, TooltipItemGrantedSkill, TooltipItemMod } from '@poe2-toolkit/tooltip-core';
 import { beforeAll, describe, expect, it } from 'vitest';
 
@@ -174,6 +175,72 @@ describe.skipIf(!available())("items' properties as the game shows them", () => 
     expect(title.map((span) => span.text).join('')).toBe('Shelled Soldier Cuirass of Corundum Skin');
     expect(words(sections[2]!)).toEqual(['+68(58-75) to Armour', '37(33-38)% increased Armour', '+225(207-253) to Stun Threshold']);
     expect(marks(sections[2]!)).toEqual(['Prefix T2', '', 'Suffix T2']);
+  });
+
+  describe("a Martial Artist's gloves, turned into Fists of Stone while worn", () => {
+    const character = { level: 97, str: 50, dex: 100, int: 100 };
+    const uniques: UniqueDefinition[] = [
+      {
+        unique: 'Lochtonial Caress', base: 'Tempered Mitts',
+        explicits: ['UniqueIncreasedSkillSpeed1', 'UniqueLocalIncreasedPhysicalDamageReductionRating3', 'UniqueIncreasedLife9', 'UniqueMaximumManaIncrease3', 'UniqueShareChargesWithAllies1'].map((id) => ({ id })),
+      },
+      {
+        unique: "Maligaro's Virtuosity", base: 'Fine Bracers',
+        explicits: ['UniqueLocalIncreasedEvasionRatingPercent12', 'UniqueCriticalStrikeChance5', 'UniqueIncreasedAttackSpeed3', 'UniqueDexterity19', 'UniqueCriticalStrikesCannotBeRerolled1', 'UniqueCriticalStrikeMultiplierOverride1'].map((id) => ({ id })),
+      },
+    ];
+    const known = (): AssembleData & ItemInstanceData => ({ items, augments: {}, mods, descriptions, uniques, modSources: stonefistSources(mods) });
+    const worn = (parts: ItemParts) => {
+      const { title, subtitle, sections } = buildTooltip({ ...itemInstanceInput(known(), assembleItem(known(), parts))!, character }, data);
+
+      return { names: [title, subtitle!].map((line) => line.map((span) => span.text).join('')), sections: sections.map((section) => section.map((line) => line.map((span) => span.text).join(''))), lines: sections };
+    };
+    const value = (id: string, ...values: number[]) => ({ id: `HandWraps${id}`, values });
+
+    it("Maligaro's Virtuosity: its defences by the character's level, no requirement, \"Unmodifiable\"", () => {
+      const { names, sections, lines } = worn({
+        unique: "Maligaro's Virtuosity", base: 'Fists of Stone', quality: 20,
+        explicits: [
+          value('UniqueLocalIncreasedEvasionRatingPercent12', 12), value('UniqueCriticalStrikeChance5', 29), value('UniqueIncreasedAttackSpeed3', 10),
+          value('UniqueDexterity19', 51), value('UniqueCriticalStrikeMultiplierOverride1', 30),
+        ],
+      });
+
+      expect(names).toEqual(["Maligaro's Virtuosity", 'Fists of Stone']);
+      // Its "Destroys all Augment Sockets on the item to create a Jewel Socket", of Cadigan's Epiphany, aside.
+      expect(sections).toEqual([
+        ['Gloves', 'Quality: +20%', 'Evasion Rating: 174', 'Energy Shield: 58'],
+        ['Has +3 to Evasion Rating per 2 player levels', 'Has +1 to maximum Energy Shield per 2 player levels'],
+        [
+          '12% more Global Evasion Rating and Energy Shield', '29% increased Critical Damage Bonus', '10% chance to gain Onslaught for 4 seconds on Hit',
+          'Critical Hit chance for Attacks is 30%', '+51% Surpassing chance to fire an additional Projectile',
+        ],
+        ['Unmodifiable'],
+      ]);
+      expect(lines.at(-1)![0]![0]!.colour).toBe('magic');
+    });
+
+    it('shows the same from the records of the item alone', () => {
+      const item = assembleItem(known(), { unique: 'Lochtonial Caress', base: 'Fists of Stone' });
+      const shown = (from: ItemInstanceData) => [false, true].map((advanced) => buildTooltip({ ...itemInstanceInput(from, item)!, character, advanced }, data));
+
+      expect(shown(instanceData(known(), [item]))).toEqual(shown(known()));
+    });
+
+    it('Lochtonial Caress: a modifier of the gloves counts in its defences', () => {
+      expect(worn({
+        unique: 'Lochtonial Caress', base: 'Fists of Stone',
+        explicits: [value('UniqueIncreasedSkillSpeed1', 15), value('UniqueIncreasedLife9', -9), value('UniqueShareChargesWithAllies1', 8, 9, 10)],
+      }).sections).toEqual([
+        ['Gloves', 'Evasion Rating: 194', 'Energy Shield: 97'],
+        ['Has +3 to Evasion Rating per 2 player levels', 'Has +1 to maximum Energy Shield per 2 player levels'],
+        [
+          'Has +1 to Evasion Rating per 2 player levels', 'Has +1 to maximum Energy Shield per 2 player levels', '9% less damage taken while on Low Life', '15% increased Attack Speed', 'Cannot Leech Mana',
+          '9% chance to grant a Endurance Charge to Allies in your Presence on Hit', '8% chance to grant a Frenzy Charge to Allies in your Presence on Hit', '10% chance to grant a Power Charge to Allies in your Presence on Hit',
+        ],
+        ['Unmodifiable'],
+      ]);
+    });
   });
 
   describe('jewels, as the market of the game shows them', () => {

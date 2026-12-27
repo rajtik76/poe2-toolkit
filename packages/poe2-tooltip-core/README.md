@@ -382,7 +382,10 @@ sceptre and belts, a separator between the groups:
 - the implicit mods: the base's own (`item.implicits`) when the input names
   none;
 - the explicit mods;
-- "Corrupted", or "Twice Corrupted" (`twiceCorrupted`) in its place;
+- "Corrupted", or "Twice Corrupted" (`twiceCorrupted`) in its place; on `Fists of Stone`
+  (item-extractor's `unmodifiable`) "Unmodifiable" alone. Those show no requirement and no
+  flavour text, and their defences go by the level of the `character`, without which they
+  have none to show;
 - "Mirrored" (`mirrored`), in the blue of the mods, as the game's market shows it (not
   seen on an item's own tooltip; the market draws a corruption's enchantment in
   another colour than the tooltip does);

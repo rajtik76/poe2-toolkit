@@ -81,6 +81,8 @@ export const TOOLTIP_COLOURS = {
   itemAugments: 'enchanted',
   /** An item's "Corrupted". */
   itemCorrupted: 'corrupted',
+  /** The "Unmodifiable" of Fists of Stone: on two of the game's tooltips the colour of the item's implicits. */
+  itemUnmodifiable: 'magic',
   /** An item's "Mirrored", seen on three items of the game's market. */
   itemMirrored: 'magic',
   /**

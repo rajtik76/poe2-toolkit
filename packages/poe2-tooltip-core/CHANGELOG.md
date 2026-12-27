@@ -17,6 +17,9 @@ versions follow [Semantic Versioning](https://semver.org/).
   `limit` and tooltip-extractor's `jewelRadii`.
 - A unique's class line names who made it (#125): "Ezomyte Wand" on Adonia's Ego. It needs
   item-extractor's `origin`.
+- `Fists of Stone`, a Martial Artist's gloves while worn, as the game shows them (#129):
+  "Unmodifiable", no requirement and no flavour text, their defences by the level of the
+  `character`. It needs item-extractor's `unmodifiable` and the tooltip data extracted again.
 - Undying Hate's "Can be Desecrated 4 Times." and "Item becomes Unstable when Desecrated" (#125).
 
 ### Fixed

@@ -77,6 +77,18 @@ describe('itemInstanceInput', () => {
     expect(itemInstanceInput(DATA_IN, hat({ sanctified: true, itemLevel: 80 }))).toMatchObject({ sanctified: true, itemLevel: 80 });
   });
 
+  it('gives a unique pair of gloves on Fists of Stone its transformed mods, and no flavour text', () => {
+    const data: ItemInstanceData = {
+      ...DATA_IN,
+      items: { ...DATA_IN.items, Fists: base({ implicits: ['Wrap'] }) },
+      mods: { ...DATA_IN.mods, Wrap: { ...mod([['base_maximum_life', 3, 3]]), transformedFrom: null }, WrapFire: { ...mod([['base_maximum_mana', 7, 9]]), transformedFrom: 'Fire' } },
+      uniques: [{ unique: 'Crown of Eyes', base: 'Iron Hat', explicits: [{ id: 'Fire', rolls: [[1, 2]] }] }],
+    };
+    const worn = hat({ base: 'Fists', rarity: 'unique', unique: 'Crown of Eyes', implicits: [{ id: 'Wrap', values: [3] }], explicits: [{ id: 'WrapFire', values: [8] }] });
+
+    expect(itemInstanceInput(data, worn)).toMatchObject({ name: 'Fists', title: 'Crown of Eyes', flavourText: null, implicits: [{ id: 'Wrap', values: [3] }], explicits: [{ id: 'WrapFire', values: [8] }] });
+  });
+
   it('gives the augments in its sockets and their slots that apply to it, and what writes them', () => {
     const descriptions = DESCRIPTIONS as unknown as NonNullable<ItemInstanceData['descriptions']>;
     const input = itemInstanceInput({ ...DATA_IN, descriptions, modLadders: {} }, hat({ sockets: ['Iron Rune'] }));

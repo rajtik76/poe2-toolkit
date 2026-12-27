@@ -54,7 +54,7 @@ export interface ItemProperties {
 }
 
 /** What {@link itemProperties} reads of the tooltip's input. */
-export type ItemPropertiesInput = ItemModsInput & Pick<ItemTooltipInput, 'quality' | 'augments' | 'augmentSlots'>;
+export type ItemPropertiesInput = ItemModsInput & Pick<ItemTooltipInput, 'quality' | 'augments' | 'augmentSlots' | 'character'>;
 
 type Totals = ReadonlyMap<string, number>;
 
@@ -71,6 +71,12 @@ const HIDDEN = 'local_weapon_implicit_hidden_';
  * a Garment, has both; the game's tooltip shows neither.
  */
 const TABULA_RASA = 'local_unique_tabula_rasa_no_requirement_or_energy_shield';
+
+/** "Has +3 to Evasion Rating per 2 player levels": Fists of Stone's defences, by the level of the character that wears them. */
+const PER_LEVELS = { evasion: 'local_hand_wraps_evasion_rating_per_2_levels', energyShield: 'local_hand_wraps_energy_shield_per_2_levels', ward: 'local_hand_wraps_ward_per_2_levels' } as const;
+
+/** Sets the level an item requires, whatever its mods: 1 on Fists of Stone. */
+const LEVEL_IS = 'local_level_requirement_override';
 
 const sum = (totals: Totals, ...stats: string[]): number => stats.reduce((total, stat) => total + (totals.get(stat) ?? 0), 0);
 
@@ -135,9 +141,11 @@ function weaponValues(weapon: NonNullable<TooltipItem['weapon']>, totals: Totals
   };
 }
 
-function values(item: TooltipItem, totals: Totals, quality: number): Values {
+function values(item: TooltipItem, totals: Totals, quality: number, level: number): Values {
   const armour = item.armour ?? { armour: 0, evasion: 0, energyShield: 0, ward: 0, block: 0 };
   const all = 'local_armour_and_evasion_and_energy_shield_+%';
+  // Its fraction dropped before the quality: 145.5 at level 97, 174 with 20% in the game.
+  const byLevel = (defence: keyof typeof PER_LEVELS): number => Math.floor((sum(totals, PER_LEVELS[defence]) * level) / 2);
   const noWeapon: WeaponValues = {
     physical: null,
     elemental: { fire: [0, 0], cold: [0, 0], lightning: [0, 0] },
@@ -156,18 +164,18 @@ function values(item: TooltipItem, totals: Totals, quality: number): Values {
       quality,
     ),
     evasion: scaled(
-      armour.evasion + sum(totals, 'local_base_evasion_rating'),
+      armour.evasion + byLevel('evasion') + sum(totals, 'local_base_evasion_rating'),
       sum(totals, 'local_evasion_rating_+%', 'local_armour_and_evasion_+%', 'local_evasion_and_energy_shield_+%', all),
       quality,
     ),
     energyShield: has(totals, 'local_hidden_no_energy_shield') || has(totals, TABULA_RASA)
       ? 0
       : scaled(
-        armour.energyShield + sum(totals, 'local_energy_shield'),
+        armour.energyShield + byLevel('energyShield') + sum(totals, 'local_energy_shield'),
         sum(totals, 'local_energy_shield_+%', 'local_armour_and_energy_shield_+%', 'local_evasion_and_energy_shield_+%', all),
         quality,
       ),
-    ward: scaled(armour.ward + sum(totals, 'local_ward'), sum(totals, 'local_ward_+%'), quality),
+    ward: scaled(armour.ward + byLevel('ward') + sum(totals, 'local_ward'), sum(totals, 'local_ward_+%'), quality),
     spirit: has(totals, 'local_cannot_give_spirit') ? 0 : scaled(item.spirit, sum(totals, 'local_spirit_+%')),
   };
 }
@@ -218,9 +226,14 @@ const LEVEL_TENTHS = { normal: 8, fractured: 4 } as const;
  * The base's drop level, raised by each mod to four fifths of its level, rounded down (two fifths of a fractured one's: a
  * Bone Wand with one of level 16 requires 6 in the game), and by each socketed augment to
  * the level it requires. Every mod counts, an implicit and a unique's too: a Visceral Quiver (61) with its implicit of
- * level 80 requires 64 in the game, Defiance of Destiny (8) with a mod of level 71 requires 56.
+ * level 80 requires 64 in the game, Defiance of Destiny (8) with a mod of level 71 requires 56. A mod may set the level
+ * in place of all these ({@link LEVEL_IS}).
  */
 function levelOf(item: TooltipItem, { mods, augments }: Levels, totals: Totals): number {
+  if (has(totals, LEVEL_IS)) {
+    return sum(totals, LEVEL_IS);
+  }
+
   const required = mods.map(({ mod, fractured }) => Math.floor((mod.level * LEVEL_TENTHS[fractured ? 'fractured' : 'normal']) / 10));
 
   return Math.max(item.dropLevel, ...required, ...augments) + sum(totals, 'local_level_requirement_+');
@@ -230,7 +243,7 @@ function levelOf(item: TooltipItem, { mods, augments }: Levels, totals: Totals):
  * The properties of an item as its tooltip shows them: the base's values with the rolled values of its mods, the stats
  * of its socketed augments and its quality applied. A value differs from the base's when the explicits, the enchantments, the augments or the quality change it; the implicits are the
  * base's own. A mod given no values (its range) counts by what it does not roll alone; it still raises
- * the level requirement.
+ * the level requirement. The defences of Fists of Stone go by the level of the `character`: without one it shows none.
  *
  * @throws as {@link itemMods} does, for a mod it cannot look up.
  */
@@ -248,10 +261,11 @@ export function itemProperties(input: ItemPropertiesInput): ItemProperties {
   }
 
   const quality = input.quality ?? 0;
-  const item = values(input.item, totals, quality);
+  const level = input.character?.level ?? 0;
+  const item = values(input.item, totals, quality, level);
   // The base as it drops, its implicits on it: what the explicits, the enchantments and the quality change is drawn as modified.
   const implicitTotals = statTotals(implicits);
-  const base = values(input.item, implicitTotals, 0);
+  const base = values(input.item, implicitTotals, 0, level);
 
   return {
     physical: damage(item.physical, base.physical),

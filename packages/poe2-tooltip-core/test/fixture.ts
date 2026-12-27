@@ -131,6 +131,7 @@ export const DATA: TooltipData = {
     ItemPopupDoubleCorrupted: 'Twice [Corrupted]',
     ItemPopupSanctified: '[Sanctified]',
     ItemPopupMirrored: '[Mirrored]',
+    ItemPopupUnmodifiable: 'Unmodifiable',
     ItemDescriptionPassiveJewel: 'Place into an allocated Jewel Socket on the Passive Skill Tree.',
     ItemDisplayGrantedSkill: 'Grants Skill: <underline>{{Level {1} {0}}}',
     ItemDisplayFlaskLifeRecovery1Second: 'Recovers {0} Life over {1} Second',

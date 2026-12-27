@@ -4,7 +4,7 @@
  */
 
 import type { StatDescriptions } from '@poe2-toolkit/ggpk/stat-descriptions';
-import { itemBase, socketedAugments, uniqueDefinition, uniqueLines } from '@poe2-toolkit/item-core';
+import { isTransformed, itemBase, itemDefinition, socketedAugments, uniqueLines } from '@poe2-toolkit/item-core';
 import type { CoreAugment, CoreBase, CoreQualityType, ItemInstance, ItemMod, UniqueDefinition, UniqueModLine } from '@poe2-toolkit/item-core';
 
 import { baseSkills } from './itemSkillLines.js';
@@ -73,7 +73,8 @@ function qualityTypeOf({ qualityTypes = {} }: ItemInstanceData, id: string): Too
  * (`data.uniques`) has its own implicits in place of its base's, each mod with its line's ranges where they are not the
  * mod's own, and its text lines after them (item-core's `uniqueLines` at its `picks`); the skills its `skill` lines name
  * are its granted skills (their names and icons from `data.gems`), in place of its base's where it has implicits of its
- * own, beside them where it keeps its base's. `null` for a base, a row of it or a unique the
+ * own, beside them where it keeps its base's. A unique pair of gloves on Fists of Stone is read by its definition as
+ * transformed (item-core's `itemDefinition`) and has no flavour text. `null` for a base, a row of it or a unique the
  * data does not have, and for a unique whose picks its definition does not offer. Spread it to add what the item does
  * not hold: `{ ...input, itemLevel, advanced: true }`.
  *
@@ -89,7 +90,7 @@ export function itemInstanceInput(data: ItemInstanceData, instance: ItemInstance
     return null;
   }
 
-  const definition = instance.unique === undefined ? undefined : uniqueDefinition(data, instance.unique);
+  const definition = itemDefinition(data, instance);
   let lines: ReturnType<typeof uniqueLines> | undefined;
 
   try {
@@ -113,6 +114,8 @@ export function itemInstanceInput(data: ItemInstanceData, instance: ItemInstance
   );
   const skills = named.length === 0 || definition?.implicits !== undefined ? named : [...baseSkills(item), ...named];
   const socketed = socketedAugments(data, instance);
+  // As a Martial Artist wears them: the game shows no flavour text on Fists of Stone.
+  const transformed = isTransformed(data, item);
 
   return {
     kind: 'item',
@@ -123,7 +126,7 @@ export function itemInstanceInput(data: ItemInstanceData, instance: ItemInstance
     ...(data.modLadders !== undefined && { modLadders: data.modLadders }),
     ...(data.bones !== undefined && { bones: data.bones }),
     rarity: instance.rarity,
-    ...(unique !== undefined && { title: instance.unique!, flavourText: unique.flavourText, ...(unique.limit != null && { limit: unique.limit }), ...(unique.origin != null && { origin: unique.origin }) }),
+    ...(unique !== undefined && { title: instance.unique!, flavourText: transformed ? null : unique.flavourText, ...(unique.limit != null && { limit: unique.limit }), ...(unique.origin != null && { origin: unique.origin }) }),
     ...(instance.quality !== undefined && { quality: instance.quality }),
     ...(instance.qualityType !== undefined && { qualityType: qualityTypeOf(data, instance.qualityType) }),
     ...(instance.corrupted === true && { corrupted: true }),
