@@ -69,6 +69,7 @@ tables are row indexes (`_index` in the decoded JSON), not ids.
 | `Words` | table, 3 340 rows | unique names |
 | `UniqueStashTypes` | table, 34 rows | the stash slot a unique lives in |
 | `UniqueJewelLimits` | table, 13 rows | how many of a unique jewel count |
+| `UniqueOrigins`, `Origin` | tables, 150 and 4 rows | who made a unique, and how its class is written with it |
 | `FlavourText` | table, 3 682 rows | unique lore |
 | `Mods` | table | the tags an implicit mod adds (`Mods.Tags`) |
 | `AlternateQualityTypes` | table, 26 rows | the Catalysts' quality types; `ItemClass` names the classes that take them: Ring, Amulet, Jewel |
@@ -433,6 +434,11 @@ flowchart LR
 no slot in `UniqueStashLayout`. Heroic Tragedy and Undying Hate have none: their
 shared limit is the text `HistoricJewelLimit` of `ClientStrings`, "1 Historic", for
 any jewel with the stat `local_is_alternate_tree_jewel`.
+
+`UniqueOrigins` joins the same way: `Unique` is the `Words` row, `Origin` a row of
+`Origin`, whose `Format` ("Kalguuran {0}") writes the class line. Seen on Adonia's
+Ego ("Ezomyte Wand") and Heroic Tragedy ("Kalguuran Jewel"); Undying Hate, From
+Nothing and Controlled Metamorphosis have no row, and "Jewel" alone.
 
 "Kaom's Heart" as an example: layout row 9 → `Words` 67 (`Kaom's Heart`),
 `UniqueStashTypes` 15 (`Body Armour`), `ItemVisualIdentity` 15482

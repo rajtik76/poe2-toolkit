@@ -115,6 +115,7 @@ Each value is an `Item`. A normal base and a unique:
   "canBeTwiceCorrupted": true,
   "canBeFractured": true,
   "limit": null,
+  "origin": null,
   "width": 2,
   "height": 3,
   "implicits": [],
@@ -156,6 +157,7 @@ Each value is an `Item`. A normal base and a unique:
   "canBeTwiceCorrupted": null,
   "canBeFractured": null,
   "limit": null,
+  "origin": null,
   "width": null,
   "height": null,
   "implicits": [],
@@ -348,6 +350,10 @@ Every field is present on every entry, but which ones carry a value follows from
   and on any other unique. **The timeless jewels have `null` too**: Heroic
   Tragedy and Undying Hate share one limit, "1 Historic", which only their mod
   tells (the stat `local_is_alternate_tree_jewel`).
+- **`origin` is who made a unique** (`UniqueOrigins`): `{ "id": "Ezomyte", "format":
+  "Ezomyte {0}" }`, the class at `{0}`, as its tooltip names it: Adonia's Ego is an
+  "Ezomyte Wand". 150 uniques have one: Ezomyte, Vaal, Kalguuran, and Seven-League
+  Step its own ("Socketless Boots"). `null` for the others and on a base.
 - **`width` and `height` are the base's size in inventory cells**
   (`BaseItemTypes.Width`, `Height`): a body armour 2x3, a crossbow 2x4. `null` on a
   unique.
@@ -559,7 +565,7 @@ they join is mapped in
 > `BaseItemTypes`, `ItemClasses`, `ItemClassCategories`, `ItemVisualIdentity`,
 > `AttributeRequirements`, `ArmourTypes`, `ShieldTypes`, `WeaponTypes`,
 > `ItemSpirit`, `Tags`, `Mods`, `ModType`, `UniqueStashLayout`, `Words`,
-> `UniqueStashTypes`, `UniqueJewelLimits`, `FlavourText`, `Flasks`, `ComponentCharges`,
+> `UniqueStashTypes`, `UniqueJewelLimits`, `UniqueOrigins`, `Origin`, `FlavourText`, `Flasks`, `ComponentCharges`,
 > `UtilityFlaskBuffs`, `BuffDefinitions`, `WieldableClasses`, `Stats`, `ItemInherentSkills`,
 > `CharacterSkillDisplayMods`, `SkillGems`, `GemEffects`, `GrantedEffects`, `ActiveSkills`,
 > `ItemExperiencePerLevel`, `AlternateQualityTypes`, `ModEffectStats`, `Incursion2CorruptionCurrencies`, the item templates (`Metadata/Items/**/*.it`, files

@@ -47,6 +47,13 @@ export interface ItemShowIfEmpty {
   league: boolean;
 }
 
+/** The people a unique is of (`Origin`): `Ezomyte`, `Vaal`, `Kalguuran`, and Seven-League Step's own. */
+export interface ItemOrigin {
+  id: string;
+  /** How its class is written with it, the class at `{0}`: `Ezomyte {0}`, and `Socketless {0}` for `Seven-League`. */
+  format: string;
+}
+
 /** One art variant of a unique: a row of `UniqueStashLayout` (Grand Spectrum's Ruby, Emerald and Sapphire). */
 export interface ItemVariant {
   /** The variant's art (`ItemVisualIdentity.DDSFile`); `null` where the row has none. */
@@ -201,6 +208,11 @@ export interface Item {
    * Historic", which their mod tells (`local_is_alternate_tree_jewel`).
    */
   limit: number | null;
+  /**
+   * Who made the unique (`UniqueOrigins`), which its tooltip names before its class: Adonia's Ego is an "Ezomyte Wand".
+   * `null` for a unique of none and on a base.
+   */
+  origin: ItemOrigin | null;
   /** The base's size in inventory cells (`BaseItemTypes.Width`, `Height`). `null` on a unique. */
   width: number | null;
   height: number | null;
@@ -556,6 +568,8 @@ interface ShieldTypeRow { BaseItemType?: number | null; Block?: number }
 interface WeaponTypeRow { BaseItemType?: number | null; CritChance?: number; Speed?: number; DamageMin?: number; DamageMax?: number; RangeMax?: number; ReloadTime?: number }
 interface ItemSpiritRow { BaseItemType?: number | null; SpiritGranted?: number }
 
+interface UniqueOriginRow { Unique: number; Origin: number }
+interface OriginRow { Id: string; Format: string }
 interface UniqueJewelLimitRow { JewelName: number; Limit: number }
 interface UniqueStashLayoutRow {
   WordsKey?: number | null;
@@ -771,6 +785,7 @@ export async function buildItems(source: GgpkSource): Promise<ItemData> {
       ...corruptionOf(base.ItemClass, itemClass, corruption),
       canBeFractured: itemClass === undefined ? null : itemClass.CanBeFractured === true,
       limit: null,
+      origin: null,
       width: base.Width ?? null,
       height: base.Height ?? null,
       implicits: implicitsOf(base, classId, Mods, ModType),
@@ -833,6 +848,13 @@ async function addUniques(
       flavourByUniqueId.set(key, lines);
     }
   }
+
+  const Origins = (await source.table('Origin')) as unknown as OriginRow[];
+  const origins = new Map(((await source.table('UniqueOrigins')) as unknown as UniqueOriginRow[]).map((row): [number, ItemOrigin] => {
+    const { Id, Format } = Origins[row.Origin]!;
+
+    return [row.Unique, { id: Id, format: Format }];
+  }));
 
   // The uniques this table made: a later row of one is another of its variants.
   const uniques = new Set<string>();
@@ -913,6 +935,7 @@ async function addUniques(
       canBeTwiceCorrupted: null,
       canBeFractured: null,
       limit: limits.get(row.WordsKey!) ?? null,
+      origin: origins.get(row.WordsKey!) ?? null,
       width: null,
       height: null,
       implicits: [],

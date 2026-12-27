@@ -147,6 +147,8 @@ const TABLES: Record<string, TableRow[]> = {
   // Two two-handed uniques, a [DNT] placeholder, a name clashing
   // with a base, and three unique flasks (life, mana, model-less).
   UniqueJewelLimits: [{ JewelName: 0, Limit: 3 }],
+  Origin: [{ Id: 'Vaal', Format: 'Vaal {0}' }, { Id: 'Ezomyte', Format: 'Ezomyte {0}' }],
+  UniqueOrigins: [{ Unique: 0, Origin: 1 }],
   UniqueStashLayout: [
     { WordsKey: 0, ItemVisualIdentityKey: 3, UniqueStashTypesKey: 0, ShowIfEmptyStandard: true, ShowIfEmptyChallengeLeague: true },
     { WordsKey: 3, ItemVisualIdentityKey: 4, UniqueStashTypesKey: 1, ShowIfEmptyStandard: true, ShowIfEmptyChallengeLeague: true },
@@ -223,6 +225,7 @@ describe('buildItems', () => {
       canBeTwiceCorrupted: false,
       canBeFractured: true,
       limit: null,
+      origin: null,
       width: 2,
       height: 4,
       implicits: ['TwoHandSwordImplicit2', 'TwoHandSwordImplicit1'],
@@ -614,6 +617,7 @@ describe('buildItems - uniques', () => {
       canBeTwiceCorrupted: null,
       canBeFractured: null,
       limit: 3,
+      origin: { id: 'Ezomyte', format: 'Ezomyte {0}' },
       width: null,
       height: null,
       implicits: [],

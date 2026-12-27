@@ -12,6 +12,8 @@ versions follow [Semantic Versioning](https://semver.org/).
   one more column, `ItemClasses.CanBeFractured`: decode the tables again.
 - `Item.limit` (#125): how many of a unique jewel count, from a new table,
   `UniqueJewelLimits`. Decode it before extracting.
+- `Item.origin` (#125): who made a unique, as its tooltip names it before its class ("Ezomyte
+  Wand"), from two new tables, `UniqueOrigins` and `Origin`.
 
 ## [5.4.0] - 2026-12-27
 

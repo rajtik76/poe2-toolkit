@@ -10,7 +10,7 @@ import { buildQualityTypes } from './buildQualityTypes.js';
 import type { QualityTypes } from './buildQualityTypes.js';
 
 export { buildItems } from './buildItems.js';
-export type { ItemData, Item, ItemReq, ItemArmour, ItemBaseVariant, ItemShowIfEmpty, ItemVariant, ItemWeapon } from './buildItems.js';
+export type { ItemData, Item, ItemReq, ItemArmour, ItemBaseVariant, ItemShowIfEmpty, ItemOrigin, ItemVariant, ItemWeapon } from './buildItems.js';
 export { buildFlasks } from './buildFlasks.js';
 export type { ItemFlask, ItemFlaskBuff } from './buildFlasks.js';
 export { buildGrantedSkills } from './buildGrantedSkills.js';

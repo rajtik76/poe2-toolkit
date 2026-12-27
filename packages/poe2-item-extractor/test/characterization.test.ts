@@ -70,6 +70,7 @@ function withoutNewer(item: ItemData[string]): object {
   delete older.canBeTwiceCorrupted;
   delete older.canBeFractured;
   delete older.limit;
+  delete older.origin;
 
   if (item.rarity === 'unique' && ['Sword', 'Axe', 'Mace'].includes(item.category ?? '')) {
     delete older.twoHanded;
@@ -320,6 +321,18 @@ describe.skipIf(!available())('items 1:1 against the deployed golden', () => {
     expect(Object.entries(built).filter(([, item]) => item.gearCategory === 'Jewel' && item.rarity === 'unique' && item.limit === null).map(([name]) => name).sort()).toEqual([
       'Heroic Tragedy', 'Undying Hate',
     ]);
+  });
+
+  it('says who made a unique, where the game does', () => {
+    const of = (name: string) => built[name]!.origin?.format ?? null;
+    const counted = Object.values(built).reduce<Record<string, number>>((sum, { origin }) => (origin === null ? sum : { ...sum, [origin.id]: (sum[origin.id] ?? 0) + 1 }), {});
+
+    // Seen in the game: the first five.
+    expect(["Adonia's Ego", 'Heroic Tragedy', 'Undying Hate', 'From Nothing', 'Controlled Metamorphosis', 'Seven-League Step'].map(of)).toEqual([
+      'Ezomyte {0}', 'Kalguuran {0}', null, null, null, 'Socketless {0}',
+    ]);
+    expect(Object.keys(counted).sort()).toEqual(['Ezomyte', 'Kalguuran', 'Seven-League', 'Vaal']);
+    expect(Object.values(built).filter((item) => item.rarity === 'normal' && item.origin !== null)).toEqual([]);
   });
 
   it('says which can have a fractured mod: gear, jewels, flasks, charms and waystones', () => {
