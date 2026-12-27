@@ -163,6 +163,8 @@ export function scalingJson(): Record<string, GemScaling> {
           stats: [line('Deals 131 to 196 Cold Damage', 131, 196)],
           additionalStatSets: [{ label: 'Cold-Infused', stats: [line('Deals 448 to 672 Cold Damage', 448, 672)], attackDamage: 130 }],
         },
+        // What a level more from corruption makes of 20.
+        { level: 21, ...level, ...chilled, stats: [line('Deals 140 to 210 Cold Damage', 140, 210)] },
       ],
       range: {
         from: 1,

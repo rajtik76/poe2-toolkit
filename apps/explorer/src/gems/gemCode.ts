@@ -79,7 +79,7 @@ scaling?.grantedSkills; // GrantedSkill[]: the further skills the gem grants, ea
 scaling?.displayOrder; // number[]: the order the game lists the skills in, 0 the main skill
 gem.families; // GemFamily[]: a support's families; supports sharing one do not stack
 gem.weaponRequirement; // WeaponRequirement | null: the weapons the skill needs, "Requires: ..."
-gem.tier; // number | null: "Tier: N", from the column dat-schema names CraftingLevel
+gem.tier; // number | null: the lowest level of an uncut gem that makes it, from the column dat-schema names CraftingLevel
 gem.flavourText; // string | null: a support's flavour text, its lines joined by \\n
 gem.weaponPairs; // WeaponPair[]: a default attack's main and off hand item classes, empty for other gems
 gem.origins; // GemOrigin[]: the ways a player gets it, ${gem.origins ? JSON.stringify(gem.origins) : 'absent from data before gem-extractor 2.10'}; empty for a gem the game no longer gives

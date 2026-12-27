@@ -110,7 +110,7 @@ export const FAMILIES_NOTE: HowItWorks = {
 
 export const TIER_NOTE: HowItWorks = {
   pkg: PKG,
-  text: "tier is the tier the tooltip shows. It is the column dat-schema names SkillGems.CraftingLevel, which Path of Building reads as Tier; dat-schema's own Tier column is another.",
+  text: "tier is the lowest level of an uncut gem that makes the gem; the game's tooltip does not show it. It is the column dat-schema names SkillGems.CraftingLevel, which Path of Building reads as Tier; dat-schema's own Tier column is another.",
   readme: 'data-the-gems-gemdata',
   source: 'buildGems.ts',
   also: [{ label: 'DATA.md: pitfalls', path: `${DATA}#pitfalls` }],

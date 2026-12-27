@@ -10,6 +10,8 @@ import { itemTooltipArtUrl, loadItemSource, skillIcons } from '../src/data/itemB
 import { loadRuneSource } from '../src/data/runeBundle';
 import { SAMPLE_SKILLS, samplePanelSkills } from '../src/data/sampleBuild';
 import { loadTooltipSource, tooltipArtUrl } from '../src/data/tooltipBundle';
+import { fittedGem } from '../src/tooltips/gemPick';
+import type { GemPick } from '../src/tooltips/gemPick';
 import { tooltipCode } from '../src/tooltips/tooltipCode';
 import { augmentChips, augmentRows, gemChips, gemRows, itemChips, itemRows, keywordRows, nodeRows } from '../src/tooltips/tooltipQuery';
 import { tooltipStages } from '../src/tooltips/tooltipStages';
@@ -748,7 +750,7 @@ describe('Tooltips sheet', () => {
     const select = () => host.querySelector<HTMLSelectElement>('.stage-options select')!;
 
     expect(select().value).toBe('range');
-    expect([...select().options].map((option) => option.textContent)).toEqual(['Range', '1', '20']);
+    expect([...select().options].map((option) => option.textContent)).toEqual(['Range', '1', '20', '21']);
     change(select(), '20');
     expect(window.location.search).toBe('?sheet=tooltips&gem=SkillGemIceNova&level=20');
     expect(host.querySelector('.detail .badges')?.textContent).toContain('level 20');
@@ -766,6 +768,27 @@ describe('Tooltips sheet', () => {
     expect(host.querySelector('.detail pre')?.textContent).toContain("extractGems(source)");
   });
 
+  it('leaves out of a link what the gem cannot have', async () => {
+    const source = await loadGemSource('/d/gems', fetchers(gemFiles()));
+    const ice = (options: Omit<GemPick, 'kind' | 'key'> & { key?: string }): GemPick => ({ kind: 'gem', key: 'SkillGemIceNova', ...options });
+    const expectFitted = (asked: Parameters<typeof ice>[0], fitted: Parameters<typeof ice>[0]) => expect(fittedGem(source, ice(asked))).toEqual(ice(fitted));
+
+    expectFitted({ level: 20, quality: 99 }, { level: 20, quality: 20 });
+    expectFitted({ level: 20, quality: 99, corruption: 1, twiceCorrupted: true, advanced: true }, { level: 20, quality: 23, corruption: 1, twiceCorrupted: true, advanced: true });
+    // Level 0, a level 22 of a gem whose own go to 20, and a change over the range.
+    expectFitted({ level: 1, corruption: -1 }, { level: 1, corruption: 0 });
+    expectFitted({ level: 21, corruption: 1 }, { level: 21, corruption: 0 });
+    expectFitted({ level: null, corruption: 1 }, { level: null, corruption: 0 });
+    // A support has neither, a gem without levels no change of one; a key the data lacks is as asked.
+    expectFitted({ key: 'SupportGemFire', level: 1, quality: 20, corruption: 1, twiceCorrupted: true }, { key: 'SupportGemFire', level: 1 });
+    expectFitted({ key: 'SkillGemBare', level: 1, corruption: 1 }, { key: 'SkillGemBare', level: 1, corruption: 0 });
+    expectFitted({ key: 'Gone', level: 1, quality: 99 }, { key: 'Gone', level: 1, quality: 99 });
+
+    const host = await open('?sheet=tooltips&gem=SkillGemIceNova&level=20&quality=99', { ...files(), ...gemFiles() });
+
+    expect(host.querySelector('.tooltip-stage .poe2-tooltip')!.textContent).toContain('Quality: +20%');
+  });
+
   it("shows a gem at a quality, corrupted and in the advanced view, as far as gem-core's limits go", async () => {
     const host = await open('?sheet=tooltips&gem=SkillGemIceNova&level=20', { ...files(), ...gemFiles() });
     const selects = () => [...host.querySelectorAll<HTMLSelectElement>('.stage-options select')];
@@ -773,7 +796,8 @@ describe('Tooltips sheet', () => {
     const shown = () => host.querySelector('.tooltip-stage .poe2-tooltip')!.textContent;
 
     expect(values(1).at(-1)).toBe('20%');
-    expect(values(2)).toEqual(['None', 'Corrupted', '+1 level', '-1 level']);
+    // The gem has no level 19 here to go down to.
+    expect(values(2)).toEqual(['None', 'Corrupted', '+1 level']);
     change(selects()[2], '1');
     expect(values(1).at(-1)).toBe('23%');
     change(selects()[1], '23');
@@ -807,7 +831,10 @@ describe('Tooltips sheet', () => {
     expect(window.location.search).toBe('?sheet=tooltips&gem=SkillGemIceNova&quality=23&corruption=0');
     expect(values(2)).toEqual(['None', 'Corrupted']);
     click(twice());
+    // Uncorrupted again, it has 20% at most.
     change(selects()[2], 'none');
+    expect(window.location.search).toBe('?sheet=tooltips&gem=SkillGemIceNova&quality=20');
+    expect(shown()).toContain('Quality: +20%');
     change(selects()[1], 'any');
     expect(window.location.search).toBe('?sheet=tooltips&gem=SkillGemIceNova');
 

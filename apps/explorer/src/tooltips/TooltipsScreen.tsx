@@ -1,4 +1,3 @@
-import { gemLimits } from '@poe2-toolkit/gem-core';
 import type { GemLink } from '@poe2-toolkit/tooltip-core';
 import { TooltipView, useTooltipPin } from '@poe2-toolkit/tooltip-react';
 import type { GemPopup, TooltipPin } from '@poe2-toolkit/tooltip-react';
@@ -20,6 +19,8 @@ import { SegmentedControl } from '../ui/SegmentedControl';
 import { Select } from '../ui/Select';
 import { ToggleChip } from '../ui/ToggleChip';
 import { useDebounced } from '../ui/useDebounced';
+import { corruptionsOf, fittedGem, mostQuality } from './gemPick';
+import type { GemPick } from './gemPick';
 import { PanArea } from './PanArea';
 import { TooltipPanel } from './TooltipPanel';
 import { augmentChips, augmentRows, gemChips, gemRows, itemChips, itemRows, keywordRows, nodeRows, ofKinds, rowKinds } from './tooltipQuery';
@@ -84,6 +85,8 @@ const ANY_QUALITY = 'any';
 /** The corruption select's value for a gem that is not corrupted. */
 const UNCORRUPTED = 'none';
 
+const CORRUPTION_LABELS: Readonly<Record<Corruption, string>> = { 0: 'Corrupted', 1: '+1 level', [-1]: '-1 level' };
+
 /** The slot select's value for no slot: every line of a socketed augment. */
 const ANY_SLOT = '';
 
@@ -91,7 +94,9 @@ const ANY_SLOT = '';
 const QUALITY = 20;
 
 export function TooltipsScreen({ tree, tooltips, base, gems, onWantGems, runes, onWantRunes, items, onWantItems, initialPick, onPick }: TooltipsScreenProps) {
-  const [pick, setPick] = useState(initialPick);
+  const [asked, setPick] = useState(initialPick);
+  // A link may ask for what the gem cannot have, which only the gems tell.
+  const pick = useMemo(() => (asked?.kind === 'gem' && gems.source !== null ? fittedGem(gems.source, asked) : asked), [asked, gems.source]);
   // Alt holds the tooltip, and turns an item's or a gem's to the game's advanced view while held, as the game does.
   const pin = useTooltipPin();
   const shown = useMemo(() => ((pick?.kind === 'item' || pick?.kind === 'gem') && pin.frozen ? { ...pick, advanced: true as const } : pick), [pick, pin.frozen]);
@@ -285,7 +290,13 @@ export function TooltipsScreen({ tree, tooltips, base, gems, onWantGems, runes, 
     );
   } else if (pick?.kind === 'gem' && levels.length > 0) {
     options = (
-      <GemControls pick={pick} levels={levels} quality={gemLimits(gems.source!.gems[pick.key]!, pick.corruption !== undefined).quality} onChange={choose} />
+      <GemControls
+        pick={pick}
+        levels={levels}
+        quality={mostQuality(gems.source!, pick)}
+        corruptions={corruptionsOf(gems.source!, pick)}
+        onChange={(next) => choose(fittedGem(gems.source!, next))}
+      />
     );
   }
 
@@ -342,19 +353,20 @@ export function TooltipsScreen({ tree, tooltips, base, gems, onWantGems, runes, 
   );
 }
 
-type GemPick = Extract<TooltipPick, { kind: 'gem' }>;
-
 /** A gem's level, and for one that takes quality (a support does not) its quality, its corruption and the advanced view. */
 function GemControls({
   pick,
   levels,
   quality,
+  corruptions,
   onChange,
 }: {
   pick: GemPick;
   levels: readonly number[];
   /** The most quality the gem has as picked, corrupted or not (gem-core's `gemLimits`). */
   quality: number;
+  /** The corruptions it can have at the level picked. */
+  corruptions: readonly Corruption[];
   onChange: (pick: GemPick) => void;
 }) {
   /** The pick with these options, an option set to undefined left out. */
@@ -366,8 +378,7 @@ function GemControls({
       key: pick.key,
       level,
       ...(next.quality !== undefined && { quality: next.quality }),
-      // Corruption changes a level: over the range there is none to change.
-      ...(next.corruption !== undefined && { corruption: level === null ? 0 : next.corruption, ...(next.twiceCorrupted && { twiceCorrupted: next.twiceCorrupted }) }),
+      ...(next.corruption !== undefined && { corruption: next.corruption, ...(next.twiceCorrupted && { twiceCorrupted: next.twiceCorrupted }) }),
       ...(next.advanced && { advanced: next.advanced }),
     };
   };
@@ -402,8 +413,7 @@ function GemControls({
                 value={pick.corruption === undefined ? UNCORRUPTED : String(pick.corruption)}
                 options={[
                   { value: UNCORRUPTED, label: 'None' },
-                  { value: '0', label: 'Corrupted' },
-                  ...(pick.level === null ? [] : [{ value: '1', label: '+1 level' }, { value: '-1', label: '-1 level' }]),
+                  ...corruptions.map((change) => ({ value: String(change), label: CORRUPTION_LABELS[change] })),
                 ]}
                 onChange={(value) => onChange(picked(pick.level, { corruption: value === UNCORRUPTED ? undefined : (Number(value) as Corruption) }))}
                 labelledBy={id}
