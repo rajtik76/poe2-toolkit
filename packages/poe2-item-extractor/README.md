@@ -112,6 +112,7 @@ Each value is an `Item`. A normal base and a unique:
   "qualityCap": 30,
   "classFlags": ["ARMOUR"],
   "canBeCorrupted": true,
+  "canBeTwiceCorrupted": true,
   "width": 2,
   "height": 3,
   "implicits": [],
@@ -150,6 +151,7 @@ Each value is an `Item`. A normal base and a unique:
   "qualityCap": null,
   "classFlags": null,
   "canBeCorrupted": null,
+  "canBeTwiceCorrupted": null,
   "width": null,
   "height": null,
   "implicits": [],
@@ -324,9 +326,15 @@ Every field is present on every entry, but which ones carry a value follows from
   class's `ItemClasses.CanBeCorrupted` (gear, jewels, flasks, waystones, skill
   gems; not a soul core, an omen, a support gem or currency). A tablet's class
   says no, yet the Ancient Infuser "Modifies a Tablet unpredictably and Corrupts
-  it" (`CurrencyItems`), so a tablet has `true`. `null` for a base without a
+  it" (`CurrencyItems`; its classes in `Incursion2CorruptionCurrencies`), so a
+  tablet has `true`. `null` for a base without a
   class and on a unique. `buildItems` throws for tables decoded without the
   column (by item-extractor 2.2 or older): decode them again.
+- **`canBeTwiceCorrupted` says whether a corrupted item of the base can be
+  corrupted again**, "Twice Corrupted" in the game: gear and jewels by an
+  Architect's Orb, skill gems by a Crystallised Corruption, whose classes
+  `Incursion2CorruptionCurrencies` lists; not a flask, a charm, a waystone or a
+  tablet. `null` where `canBeCorrupted` is.
 - **`width` and `height` are the base's size in inventory cells**
   (`BaseItemTypes.Width`, `Height`): a body armour 2x3, a crossbow 2x4. `null` on a
   unique.
@@ -541,7 +549,7 @@ they join is mapped in
 > `UniqueStashTypes`, `FlavourText`, `Flasks`, `ComponentCharges`,
 > `UtilityFlaskBuffs`, `BuffDefinitions`, `WieldableClasses`, `Stats`, `ItemInherentSkills`,
 > `CharacterSkillDisplayMods`, `SkillGems`, `GemEffects`, `GrantedEffects`, `ActiveSkills`,
-> `ItemExperiencePerLevel`, `AlternateQualityTypes`, `ModEffectStats`, the item templates (`Metadata/Items/**/*.it`, files
+> `ItemExperiencePerLevel`, `AlternateQualityTypes`, `ModEffectStats`, `Incursion2CorruptionCurrencies`, the item templates (`Metadata/Items/**/*.it`, files
 > of the source like the stat descriptions), and the stat descriptions
 > (`data/statdescriptions/utility_flask_buff_stat_descriptions.csd` and the
 > `stat_descriptions.csd` it includes) for a charm's effect. A

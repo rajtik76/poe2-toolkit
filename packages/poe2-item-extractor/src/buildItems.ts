@@ -184,6 +184,12 @@ export interface Item {
    * no though the Ancient Infuser corrupts it. `null` for a base without a class and on a unique.
    */
   canBeCorrupted: boolean | null;
+  /**
+   * Whether a corrupted item of the base can be corrupted once more, "Twice Corrupted": the classes the Architect's Orb
+   * (gear, jewels) and Crystallised Corruption (skill gems) go on, by `Incursion2CorruptionCurrencies`. `null` as
+   * `canBeCorrupted` is.
+   */
+  canBeTwiceCorrupted: boolean | null;
   /** The base's size in inventory cells (`BaseItemTypes.Width`, `Height`). `null` on a unique. */
   width: number | null;
   height: number | null;
@@ -380,11 +386,14 @@ interface ModRow {
 }
 interface StatRow { Id?: string }
 
+/** `ItemClasses` lists the `ItemClasses` rows the currency goes on. */
+interface CorruptionCurrencyRow { BaseItemType?: number | null; ItemClasses?: number[] }
+
 /**
- * Tablets: `ItemClasses.CanBeCorrupted` is false for them, yet the Ancient Infuser "Modifies a Tablet unpredictably and
- * Corrupts it" (`CurrencyItems`).
+ * In the id of a currency for an item already corrupted (`CurrencyIncursionDoubleCorrupt`, the Architect's Orb). The
+ * table's other one, the Ancient Infuser, corrupts a tablet that is not: "Modifies a Tablet unpredictably and Corrupts it".
  */
-const TABLET_CLASS = 'TowerAugmentation';
+const SECOND_CORRUPTION = 'DoubleCorrupt';
 
 /**
  * Tables decoded before a column was read lack it in every row: read on, its flag would be false for all, no base
@@ -396,9 +405,30 @@ function assertColumn<Row extends object>(table: string, rows: readonly Row[], c
   }
 }
 
-/** Whether an item of the class can be corrupted, by its column or, a tablet, by its own currency. */
-function canBeCorrupted(itemClass: ItemClassRow | undefined): boolean | null {
-  return itemClass === undefined ? null : itemClass.CanBeCorrupted === true || itemClass.Id === TABLET_CLASS;
+/** The item classes with a currency of their own that corrupts them, and those with one that does it again, by `ItemClasses` row. */
+function corruptedByCurrency(rows: readonly CorruptionCurrencyRow[], bases: readonly BaseItemTypeRow[]): { once: Set<number>; twice: Set<number> } {
+  const isSecond = (row: CorruptionCurrencyRow) => row.BaseItemType != null && bases[row.BaseItemType]?.Id?.includes(SECOND_CORRUPTION) === true;
+  const classesOf = (some: readonly CorruptionCurrencyRow[]) => new Set(some.flatMap((row) => row.ItemClasses ?? []));
+
+  return { once: classesOf(rows.filter((row) => !isSecond(row))), twice: classesOf(rows.filter(isSecond)) };
+}
+
+/**
+ * Whether an item of the class can be corrupted, by its column or, a tablet, whose class says no, by its own currency;
+ * and corrupted again. Crystallised Corruption lists the support gems too, which nothing corrupts a first time.
+ */
+function corruptionOf(
+  index: number | null | undefined,
+  itemClass: ItemClassRow | undefined,
+  { once, twice }: ReturnType<typeof corruptedByCurrency>,
+): Pick<Item, 'canBeCorrupted' | 'canBeTwiceCorrupted'> {
+  if (index == null || itemClass === undefined) {
+    return { canBeCorrupted: null, canBeTwiceCorrupted: null };
+  }
+
+  const corrupted = itemClass.CanBeCorrupted === true || once.has(index);
+
+  return { canBeCorrupted: corrupted, canBeTwiceCorrupted: corrupted && twice.has(index) };
 }
 
 /** The slots of weapons (martial and caster) and armour, where the Artificer's Orb, Exceptional bases and corruption add sockets. */
@@ -630,6 +660,8 @@ export async function buildItems(source: GgpkSource): Promise<ItemData> {
 
   assertColumn('ItemClasses', ItemClasses, 'CanBeCorrupted');
 
+  const corruption = corruptedByCurrency((await source.table('Incursion2CorruptionCurrencies')) as CorruptionCurrencyRow[], BaseItemTypes);
+
   const ItemVisualIdentity = (await source.table('ItemVisualIdentity')) as ItemVisualIdentityRow[];
   const AttributeRequirements = (await source.table('AttributeRequirements')) as AttributeRequirementRow[];
   const ArmourTypes = (await source.table('ArmourTypes')) as ArmourTypeRow[];
@@ -722,7 +754,7 @@ export async function buildItems(source: GgpkSource): Promise<ItemData> {
       inventoryType: template.inventoryType,
       rarities: template.rarities,
       classFlags: (itemClass?.ItemClassFlags ?? []).flatMap((flag) => itemClassFlag(flag) ?? []),
-      canBeCorrupted: canBeCorrupted(itemClass),
+      ...corruptionOf(base.ItemClass, itemClass, corruption),
       width: base.Width ?? null,
       height: base.Height ?? null,
       implicits: implicitsOf(base, classId, Mods, ModType),
@@ -861,6 +893,7 @@ async function addUniques(
       qualityCap: null,
       classFlags: null,
       canBeCorrupted: null,
+      canBeTwiceCorrupted: null,
       width: null,
       height: null,
       implicits: [],

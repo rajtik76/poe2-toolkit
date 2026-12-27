@@ -219,6 +219,7 @@ describe('buildItems', () => {
       qualityCap: 30,
       classFlags: ['MELEE', 'WEAPON'],
       canBeCorrupted: true,
+      canBeTwiceCorrupted: false,
       width: 2,
       height: 4,
       implicits: ['TwoHandSwordImplicit2', 'TwoHandSwordImplicit1'],
@@ -268,12 +269,26 @@ describe('buildItems', () => {
     });
   });
 
-  it('says whether a base can be corrupted by its class, and a tablet though its class says no', async () => {
+  it('says whether a base can be corrupted, by its class or a currency of its own, a tablet, and again by one for corrupted items', async () => {
     const source = fakeSource();
-    const tablet = { Name: 'Breach Tablet', ItemClass: 13, ItemVisualIdentity: 0 };
-    const items = await buildItems({ ...source, table: (name) => Promise.resolve(name === 'BaseItemTypes' ? [...TABLES.BaseItemTypes!, tablet] : (TABLES[name] ?? [])) });
+    const bases = [
+      ...TABLES.BaseItemTypes!,
+      { Name: 'Breach Tablet', ItemClass: 13, ItemVisualIdentity: 0 },
+      { Id: 'Metadata/Items/Currency/CurrencyIncursionDoubleCorrupt' },
+      { Id: 'Metadata/Items/Currency/CurrencyIncursionCorruptTablet' },
+      {},
+    ];
+    const at = TABLES.BaseItemTypes!.length;
+    const tables: typeof TABLES = {
+      ...TABLES,
+      BaseItemTypes: bases,
+      // The helmet's class (3) cannot be corrupted a first time, as a support gem's. Rows without a base or classes add nothing.
+      Incursion2CorruptionCurrencies: [{ BaseItemType: at + 1, ItemClasses: [0, 3] }, { BaseItemType: at + 2, ItemClasses: [13] }, { BaseItemType: at + 3 }, { BaseItemType: null }],
+    };
+    const items = await buildItems({ ...source, table: (name) => Promise.resolve(tables[name] ?? []) });
+    const flags = (name: string) => [items[name]!.canBeCorrupted, items[name]!.canBeTwiceCorrupted];
 
-    expect(['Greatsword', 'Viper Cap', 'Breach Tablet'].map((name) => items[name]!.canBeCorrupted)).toEqual([true, false, true]);
+    expect(['Greatsword', 'Viper Cap', 'Breach Tablet'].map(flags)).toEqual([[true, true], [false, false], [true, false]]);
   });
 
   it('throws for tables decoded before the column was read, which would let no base be corrupted', async () => {
@@ -593,6 +608,7 @@ describe('buildItems - uniques', () => {
       qualityCap: null,
       classFlags: null,
       canBeCorrupted: null,
+      canBeTwiceCorrupted: null,
       width: null,
       height: null,
       implicits: [],

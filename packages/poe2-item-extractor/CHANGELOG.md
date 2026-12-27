@@ -4,6 +4,17 @@ All notable changes to `@poe2-toolkit/item-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `Item.canBeTwiceCorrupted` (#105): whether a corrupted item of the base can be corrupted
+  again, from a new table, `Incursion2CorruptionCurrencies`. Decode it before extracting.
+
+### Changed
+
+- That a tablet can be corrupted is read from the same table.
+
 ## [5.3.0] - 2026-12-26
 
 ### Added

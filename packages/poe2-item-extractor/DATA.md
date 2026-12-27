@@ -56,6 +56,7 @@ tables are row indexes (`_index` in the decoded JSON), not ids.
 |---|---|---|
 | `BaseItemTypes` | table, 5 921 rows | every base: name, class, tags, drop level, mod domain, visual identity |
 | `ItemClasses` | table, 124 rows | class id (`Body Armour`, `Bow`, ...) |
+| `Incursion2CorruptionCurrencies` | table, 3 rows | the classes each currency of the Vaal temple corrupts, a second time or a tablet a first |
 | `Tags` | table, 1 364 rows | tag ids behind `BaseItemTypes.Tags` |
 | `ItemVisualIdentity` | table, 17 661 rows | icon DDS path, model `.ao` path, art id |
 | `AttributeRequirements` | table, 1 788 rows | str / dex / int to equip |
@@ -135,11 +136,25 @@ wand `[1]` (`ONE_HAND`, no `WEAPON`: it is no martial weapon), a buckler
 no class takes the classes with its flag (rune-extractor's DATA.md).
 `CanBeCorrupted` says whether a class's items can be corrupted (`canBeCorrupted`).
 It is false for `TowerAugmentation` (tablets), though `CurrencyItems` has the
-Ancient Infuser, which corrupts one: the extractor counts tablets in. The extractor reads `ItemClassCategory`: a row of
+Ancient Infuser, which corrupts one: the extractor counts tablets in by the table below. The extractor reads `ItemClassCategory`: a row of
 `ItemClassCategories`, whose `Text` is the singular name the item tooltip
 shows, with a keyword link where the game has one (`[Quarterstaff]`,
 `[Mace|One Hand Mace]`, plain `Body Armour`). It ignores `Name`. Many rows are leftovers
 (`DONOTUSE1` to `DONOTUSE11`, `Crossbow Attachment REMOVE`).
+
+`Incursion2CorruptionCurrencies` pairs a currency (`BaseItemType`) with the
+classes it goes on (`ItemClasses`, rows):
+
+| Currency | `BaseItemTypes.Id` ends in | Classes | What it does (`CurrencyItems.Description`) |
+|---|---|---|---|
+| Architect's Orb | `CurrencyIncursionDoubleCorrupt` | gear, `Jewel` | "Modifies a Corrupted Equipment or Jewel item" |
+| Crystallised Corruption | `CurrencyIncursionDoubleCorruptGem` | `Active Skill Gem`, `Support Skill Gem`, `Meta Skill Gem` | "Modifies a Corrupted Skill Gem" |
+| Ancient Infuser | `CurrencyIncursionCorruptTablet` | `TowerAugmentation` | "Modifies a Tablet unpredictably and Corrupts it" |
+
+The two `DoubleCorrupt` ones make an item "Twice Corrupted" (`canBeTwiceCorrupted`);
+a support gem is listed but cannot be corrupted a first time, so it is left out.
+`ItemClasses.CanBeDoubleCorrupted` is not what says it: it is false for jewels and
+skill gems, which the game's market has twice corrupted (1.0.1.2.2).
 
 Class ids are not tidy. Shields come in five classes: `TowerShield`, `Buckler`,
 `Targe`, `CrestShield` (all four have a `ShieldTypes` row) plus `Focus`

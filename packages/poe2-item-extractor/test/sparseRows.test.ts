@@ -58,7 +58,7 @@ describe('buildItems with columns left out', () => {
   it('leaves the class of a base without one, with one past the table or with no id, null', async () => {
     const items = await buildItems(source);
 
-    expect(items.Classless).toMatchObject({ itemClass: null, classLabel: null, gearCategory: null, classFlags: [], canBeCorrupted: null });
+    expect(items.Classless).toMatchObject({ itemClass: null, classLabel: null, gearCategory: null, classFlags: [], canBeCorrupted: null, canBeTwiceCorrupted: null });
     expect(items['Ghost Class']).toMatchObject({ itemClass: null, classLabel: null });
     expect(items['Nameless Class']).toMatchObject({ itemClass: null, classLabel: null });
   });

@@ -67,6 +67,7 @@ function withoutNewer(item: ItemData[string]): object {
   delete older.modDomainId;
   delete older.jewelSockets;
   delete older.canBeCorrupted;
+  delete older.canBeTwiceCorrupted;
 
   if (item.rarity === 'unique' && ['Sword', 'Axe', 'Mace'].includes(item.category ?? '')) {
     delete older.twoHanded;
@@ -305,6 +306,19 @@ describe.skipIf(!available())('items 1:1 against the deployed golden', () => {
     // All gear can be.
     expect(Object.values(built).filter((item) => item.gearCategory !== null && item.rarity === 'normal' && item.canBeCorrupted !== true)).toEqual([]);
     expect(Object.values(built).filter((item) => item.rarity === 'unique' && item.canBeCorrupted !== null)).toEqual([]);
+  });
+
+  it('says which can be corrupted twice: gear, jewels and skill gems, no flask, waystone, tablet or support gem', () => {
+    const classes = (twice: boolean) => new Set(Object.values(built).filter((item) => item.canBeCorrupted === true && item.canBeTwiceCorrupted === twice).map((item) => item.itemClass));
+    const again = classes(true);
+    const once = classes(false);
+
+    expect(['Body Armour', 'Ring', 'Amulet', 'Belt', 'Quiver', 'Talisman', 'Jewel', 'Active Skill Gem', 'Meta Skill Gem'].filter((name) => !again.has(name))).toEqual([]);
+    expect(['LifeFlask', 'ManaFlask', 'UtilityFlask', 'Map', 'TowerAugmentation'].filter((name) => !once.has(name))).toEqual([]);
+    // A class is one or the other; what cannot be corrupted cannot be twice.
+    expect([...again].filter((name) => once.has(name))).toEqual([]);
+    expect(Object.values(built).filter((item) => item.canBeCorrupted !== true && item.canBeTwiceCorrupted === true)).toEqual([]);
+    expect(new Set(Object.values(built).filter((item) => item.itemClass === 'Support Skill Gem').map((item) => item.canBeTwiceCorrupted))).toEqual(new Set([false]));
   });
 
   it('keeps every tag the golden data has and adds the ones the hand list missed', () => {
