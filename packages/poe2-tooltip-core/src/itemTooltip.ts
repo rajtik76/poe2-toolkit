@@ -22,7 +22,7 @@ import type { ItemMod } from './itemMods.js';
 import { itemProperties } from './itemProperties.js';
 import type { ItemDamage, ItemProperties, ItemValue } from './itemProperties.js';
 import { skillLines } from './itemSkillLines.js';
-import { JEWEL, jewelLimit, jewelSize } from './jewels.js';
+import { desecrationTexts, JEWEL, jewelLimit, jewelSize } from './jewels.js';
 import { markupInline, markupLines } from './markup.js';
 import { instilledLine, passiveNames } from './passiveLines.js';
 import type { PassiveName } from './passiveLines.js';
@@ -539,7 +539,9 @@ export function itemTooltip(input: ItemTooltipInput, data: TooltipData): Tooltip
       ? markupLines(clientString(input.item.flask.kind === 'charm' ? 'charmDescription' : 'flaskDescription', data), TOOLTIP_COLOURS.itemDescription, data, { italic: true })
       : [],
     // A jewel's line on how it is used, as the game shows it, in a socket of an item too.
-    input.item.itemClass === JEWEL ? markupLines(clientString('jewelDescription', data), TOOLTIP_COLOURS.itemDescription, data, { italic: true }) : [],
+    input.item.itemClass === JEWEL
+      ? [clientString('jewelDescription', data), ...desecrationTexts(explicits, data)].flatMap((text) => markupLines(text, TOOLTIP_COLOURS.itemDescription, data, { italic: true }))
+      : [],
   ];
 
   return {

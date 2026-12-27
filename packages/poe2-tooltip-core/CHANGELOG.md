@@ -15,6 +15,7 @@ versions follow [Semantic Versioning](https://semver.org/).
   (tree-core's `JewelInfo`), its lines and the size of its circle worked out from its mods.
 - A jewel's "Limited to: 1" and "Radius: Large" under its class (#125). They need item-extractor's
   `limit` and tooltip-extractor's `jewelRadii`.
+- Undying Hate's "Can be Desecrated 4 Times." and "Item becomes Unstable when Desecrated" (#125).
 
 ### Fixed
 

@@ -396,7 +396,9 @@ sceptre and belts, a separator between the groups:
 - a flask's or a charm's line on how it is used ("Right click to drink. ..."),
   in italics; a jewel's ("Place into an allocated Jewel Socket on the Passive
   Skill Tree. ...", `ItemDescriptionPassiveJewel`, by its `itemClass`), as the
-  game shows it in an item's jewel socket too.
+  game shows it in an item's jewel socket too. Under it, on Undying Hate, how often it
+  can still be desecrated ("Can be Desecrated 1 Time.": four less the desecrated mods
+  on it) and "Item becomes Unstable when Desecrated".
 
 **A jewel's mods.** From Nothing's line names a keystone, by its skill id in the
 mod's values: its name comes from `passives`, as an instilled notable's does, and

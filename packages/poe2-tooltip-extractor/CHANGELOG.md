@@ -13,8 +13,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
-- The tooltip data has the texts of a jewel's "Radius" and "1 Historic" and of its mods that
-  give their stats to passives in its radius, which tooltip-core asks for: extract it again.
+- The tooltip data has the texts of a jewel's "Radius" and "1 Historic", of its mods that
+  give their stats to passives in its radius and of the desecrations it has left, which tooltip-core asks for: extract it again.
 
 ## [5.4.0] - 2026-12-27
 

@@ -34,6 +34,29 @@ export function jewelLimit({ item, limit = item.limit }: Pick<ItemTooltipInput, 
   return limit == null ? null : String(limit);
 }
 
+/** The popup a jewel's mod links that says a desecration may destroy it (Undying Hate's "Desecration makes this item unstable"). */
+const UNSTABLE_LINK = '[UnstableDesecration|';
+
+/**
+ * How often such a jewel can be desecrated: its desecrated mods are of four pools, a tag each (`historic_abyss_jewel_1` to
+ * `_4`), one of a pool on it. Seen in the game with none and with three of them: 4 and 1 left (1.0.1.2.2).
+ */
+const DESECRATIONS = 4;
+
+/**
+ * "Can be Desecrated 1 Time." and "Item becomes Unstable when Desecrated", under the description of a jewel a desecration
+ * makes unstable. None with all four on it, which is not seen, and with tooltip data from before the texts.
+ */
+export function desecrationTexts(mods: readonly ItemMod[], data: TooltipData): string[] {
+  const left = DESECRATIONS - mods.filter(({ desecrated }) => desecrated).length;
+
+  if (left < 1 || !hasClientString('unstableDesecration', data) || !mods.some(({ mod }) => mod.statsMarkup?.some((line) => line.includes(UNSTABLE_LINK)))) {
+    return [];
+  }
+
+  return [clientString(left === 1 ? 'desecrationsLeft1' : 'desecrationsLeftN', data, String(left)), clientString('unstableDesecration', data)];
+}
+
 /** The size of a jewel's circle by its name: "Small", "Very Large", or "Variable" for a ring its own line names. */
 export interface JewelSize {
   name: string;

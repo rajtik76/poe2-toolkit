@@ -39,6 +39,8 @@ const DATA_IN: ItemInstanceData = {
     Ring: mod([['local_jewel_variable_ring_radius_value', 1, 8]]),
     Historic: mod([['local_is_alternate_tree_jewel', 1, 1]]),
     Life: mod([['base_maximum_life', 1, 9]]),
+    Unstable: mod([['base_maximum_life', 1, 9]], { statsMarkup: ['[UnstableDesecration|Desecration makes this item unstable]'] }),
+    Dark: mod([['base_maximum_life', 1, 9]], { domain: 'Unveiled' }),
     SmallLife: mod([['base_maximum_life', 1, 9]], { radiusPassives: 'small' }),
     NotableLife: mod([['base_maximum_life', 1, 9]], { radiusPassives: 'notable' }),
   },
@@ -98,6 +100,18 @@ describe("a jewel's tooltip", () => {
     expect(sections(jewel({ base: 'Iron Hat', explicits: [{ id: 'Small', values: [1000] }] }))[0]).toEqual(['Jewel']);
     expect(sections(jewel({ base: 'Time-Lost Ruby' }), {}, DATA)[0]).toEqual(['Jewel']);
     expect(() => sections(jewel({ explicits: [{ id: 'Odd', values: [1234] }] }))).toThrow('no jewel size of the radius 1234');
+  });
+
+  it('says how often a jewel a desecration makes unstable can be desecrated, by the desecrated mods on it', () => {
+    const texts = (data = TOOLTIPS, ...ids: string[]) => sections(jewel({ explicits: ids.map((id) => ({ id, values: [5] })) }), {}, data).at(-1)!.slice(1);
+    const strings = Object.fromEntries(Object.entries(TOOLTIPS.strings).filter(([id]) => !id.includes('Desecration')));
+
+    expect(texts(TOOLTIPS, 'Unstable', 'Dark')).toEqual(['Can be Desecrated 3 Times.', 'Item becomes Unstable when Desecrated']);
+    expect(texts(TOOLTIPS, 'Unstable', 'Dark', 'Dark', 'Dark')).toEqual(['Can be Desecrated 1 Time.', 'Item becomes Unstable when Desecrated']);
+    expect(texts(TOOLTIPS, 'Unstable', 'Dark', 'Dark', 'Dark', 'Dark')).toEqual([]);
+    expect(texts(TOOLTIPS, 'Life', 'Dark')).toEqual([]);
+    // Tooltip data from before the texts.
+    expect(texts({ ...TOOLTIPS, strings }, 'Unstable')).toEqual([]);
   });
 
   it('names the keystone a mod is around, a link to it, in the usual and the advanced view', () => {
