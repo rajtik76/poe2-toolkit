@@ -224,6 +224,19 @@ describe('buildStatIndex', () => {
     expect(out.unresolved).toEqual([]);
   });
 
+  it('shows no line of a block with a stat a more specific file hides, whichever of its stats leads to it', () => {
+    const included = buildStatIndex(['description', '\t2 radius radius_is_gem', '\t1', '\t\t# # "Radius is {0}"'].join('\n'));
+    const hiding = buildStatIndex('no_description radius');
+    const out = renderBlock([hiding, included], ['radius', 'radius_is_gem'], [18, 1]);
+
+    expect(out).toEqual({ lines: [], lineStatIds: [], unresolved: [] });
+    expect(renderBlock(included, ['radius', 'radius_is_gem'], [18, 1]).lines).toEqual(['Radius is 18']);
+    // As data too.
+    const picked = pickStatDescriptions([hiding, included], ['radius', 'radius_is_gem']);
+
+    expect(renderBlock(statIndexOf(picked), ['radius', 'radius_is_gem'], [18, 1]).lines).toEqual([]);
+  });
+
   it('keeps the later block for a stat described twice', () => {
     const twice = buildStatIndex(
       ['description', '\t1 bleed_duration', '\t1', '\t\t# "{0}% old"', 'description', '\t1 bleed_duration', '\t1', '\t\t# "{0}% new"'].join('\n'),

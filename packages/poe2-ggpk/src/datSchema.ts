@@ -55,6 +55,22 @@ export interface TableSchema {
   enumerations?: SchemaEnumeration[];
 }
 
+interface Correction {
+  table: string;
+  index: number;
+  name: string;
+  type: string;
+}
+
+/**
+ * Columns known by position only. Each is named while the schema has it unnamed, at that index and of that type: once the
+ * schema names it, or the index moves, the correction does nothing and the column is reported missing.
+ */
+const CORRECTIONS: readonly Correction[] = [
+  // Milliseconds an attack takes beyond its weapon's, "Added Attack Time: +1.00s". Path of Building's spec names it so.
+  { table: 'GrantedEffectsPerLevel', index: 23, name: 'AdditionalAttackTime', type: 'i32' },
+];
+
 /**
  * Old names of columns, read by them still: a column a release of the toolkit named one way and the schema another. A column list naming the old name keeps decoding, its value the column's.
  */
@@ -126,7 +142,7 @@ export async function patchSchema(dir: string, refresh = false): Promise<PatchSc
 }
 
 /**
- * The columns of a Path of Exile 2 table, each with the old names it is read by too.
+ * The columns of a Path of Exile 2 table, corrections applied, each with the old names it is read by too.
  *
  * @throws If the schema has no such table.
  */
@@ -138,10 +154,12 @@ export function tableColumns(schema: TableSchema, name: string): DatColumn[] {
     throw new Error(`the schema has no table "${name}"`);
   }
 
-  return table.columns.map((column) => {
-    const aliases = ALIASES.filter((entry) => entry.table === name && entry.name === column.name).map((entry) => entry.alias);
+  return table.columns.map((column, index) => {
+    const correction = CORRECTIONS.find((entry) => entry.table === name && entry.index === index);
+    const named = correction && !column.name && column.type === correction.type && !column.array ? { ...column, name: correction.name } : column;
+    const aliases = ALIASES.filter((entry) => entry.table === name && entry.name === named.name).map((entry) => entry.alias);
 
-    return aliases.length > 0 ? { ...column, aliases } : column;
+    return aliases.length > 0 ? { ...named, aliases } : named;
   });
 }
 

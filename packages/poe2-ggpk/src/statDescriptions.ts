@@ -429,6 +429,24 @@ function findRecord(index: StatIndex, statId: string): StatRecord | undefined {
 }
 
 /**
+ * The block of a chain that describes a stat, and how far down the chain it is. A block one of whose stats a more specific
+ * index hides (`no_description`) shows no line, whichever of its stats leads to it: Gas Arrow's explosion hides its radius,
+ * and the flag stat described with it does not bring the line back.
+ */
+function resolveRecord(chain: readonly StatIndex[], statId: string): { record: StatRecord; depth: number } | null {
+  const depth = chain.findIndex((scope) => findRecord(scope, statId));
+
+  if (depth === -1) {
+    return null;
+  }
+
+  const record = findRecord(chain[depth]!, statId)!;
+  const hidden = record.statIds.some((id) => chain.slice(0, depth).some((scope) => findRecord(scope, id)?.variants.length === 0));
+
+  return { record: hidden ? { ...record, variants: [] } : record, depth };
+}
+
+/**
  * The stats the block describing `statId` renders together, as {@link renderBlock} finds it (the most specific index of a
  * chain first), in the block's order and as the file names them (a stat may carry a `base_` prefix there). Empty when
  * no index describes it. Lets a caller render one stat with the others its line needs: a gem's quality bonus with the
@@ -489,16 +507,10 @@ export function pickStatDescriptions(index: StatIndex | StatIndex[], statIds: It
   const chain = Array.isArray(index) ? index : [index];
   // The block a stat resolves to, as renderBlock resolves it: the first scope that describes it, by the id or "base_" id.
   const resolve = (statId: string): { record: StatRecord; depth: number; at: string } | null => {
-    for (const [depth, scope] of chain.entries()) {
-      const record = scope.byStat.get(statId) ?? scope.byStat.get(`base_${statId}`);
+    const found = resolveRecord(chain, statId);
 
-      if (record) {
-        // By depth and order: the index holds a copy of a block under each stat it renders, so identity does not tell them apart.
-        return { record, depth, at: `${depth}:${record.order}` };
-      }
-    }
-
-    return null;
+    // By depth and order: the index holds a copy of a block under each stat it renders, so identity does not tell them apart.
+    return found && { ...found, at: `${found.depth}:${found.record.order}` };
   };
   const picked = new Map<string, { record: StatRecord; depth: number }>();
   const blockOf = new Map<string, string>();
@@ -686,14 +698,14 @@ function eachBlock(index: StatIndex | StatIndex[], statIds: string[], vals: numb
       continue;
     }
 
-    const depth = chain.findIndex((scope) => findRecord(scope, statId));
-    const record = depth >= 0 ? findRecord(chain[depth]!, statId) : undefined;
+    const found = resolveRecord(chain, statId);
 
-    if (!record) {
+    if (!found) {
       unresolved.push(statId);
       continue;
     }
 
+    const { record, depth } = found;
     const supplied = record.statIds.flatMap((id) => {
       const stripped = id.replace(/^base_/, '');
 

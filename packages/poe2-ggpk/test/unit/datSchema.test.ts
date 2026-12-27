@@ -170,6 +170,16 @@ describe('tableColumns', () => {
     expect(() => tableColumns(schemaOf(), 'Nope')).toThrow('the schema has no table "Nope"');
   });
 
+  it('names a column the toolkit knows by position, only while the schema leaves it unnamed there and of that type', () => {
+    const at = (last: DatColumn) => tableColumns(schemaOf({ name: 'GrantedEffectsPerLevel', validFor: POE2, columns: [...Array.from({ length: 23 }, () => column(null, 'i32')), last] }), 'GrantedEffectsPerLevel');
+
+    expect(at(column(null, 'i32')).at(-1)).toEqual(column('AdditionalAttackTime', 'i32'));
+    expect(at(column(null, 'i32'))[22]).toEqual(column(null, 'i32'));
+    expect([column('Named', 'i32'), column(null, 'f32'), column(null, 'i32', true)].map((last) => at(last).at(-1))).toEqual([
+      column('Named', 'i32'), column(null, 'f32'), column(null, 'i32', true),
+    ]);
+  });
+
   it('does not change the schema it was given, and names no column the schema leaves unnamed', () => {
     const schema = schemaOf({ name: 'PassiveSkills', validFor: POE2, columns: [column(null, 'bool'), column('HideConnection', 'bool')] });
 
