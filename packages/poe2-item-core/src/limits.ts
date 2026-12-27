@@ -37,6 +37,11 @@ const MORE_QUALITY = 'local_maximum_quality_+';
 /** "+1 Prefix Modifier allowed", "-1 Suffix Modifier allowed": a Dusk Amulet's, a Gloam Ring's implicit. */
 const MORE_PREFIXES = 'local_maximum_prefixes_allowed_+';
 const MORE_SUFFIXES = 'local_maximum_suffixes_allowed_+';
+/** "Can have 1 additional Crafted Modifier": Astrid's Creativity's, the one source of it. */
+const MORE_CRAFTED = 'local_can_have_additional_crafted_mods';
+
+/** "An item can only have one Crafted Modifier" (`KeywordPopups` `Crafted`). */
+const CRAFTED = 1;
 
 /**
  * A rare jewel's prefixes and suffixes. No table says them: they are the game's, by the jewels players have (1.0.1.2.2)
@@ -105,6 +110,16 @@ export function affixLimits(data: LimitData, item: ItemInstance, rarity: AffixRa
 
   // The mod a corruption adds to a jewel is a prefix or a suffix: one slot more of either kind, not of both.
   return rareJewel && item.corrupted === true ? { prefixes: prefixes + 1, suffixes: suffixes + 1, total: prefixes + suffixes + 1 } : { prefixes, suffixes };
+}
+
+/**
+ * The most crafted mods the item may have: one, and each "additional Crafted Modifier" of its mods and of the augments in
+ * its sockets (Astrid's Creativity). `0` for a base the data lacks.
+ */
+export function craftedLimit(data: LimitData, item: ItemInstance): number {
+  const base = itemBase(data, item);
+
+  return base === undefined ? 0 : CRAFTED + sum(statValues(data, item, base, MORE_CRAFTED));
 }
 
 /**

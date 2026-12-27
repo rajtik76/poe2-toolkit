@@ -355,6 +355,20 @@ describe.skipIf(!available())('item-core on the real data', () => {
     expect(assembleItem(data, { base: 'Vile Robe', rarity: 'rare', corrupted: true, sockets: ["Medved's Tending", null], explicits: [{ id: 'SoulInfluenceIncreasedManaPercent', values: data.mods.SoulInfluenceIncreasedManaPercent!.rolls.map(({ max }) => max) }] }).explicits).toHaveLength(1);
   });
 
+  it("lets Astrid's Creativity alone allow a second crafted mod, as players' items have", () => {
+    const more = 'local_can_have_additional_crafted_mods';
+    const augments = Object.keys(data.augments).filter((name) => data.augments[name]!.effectStats?.some(({ stats }) => stats.some(({ stat }) => stat === more)));
+    // Brood Cry of a player's build (1.0.1.2.2): two essences' mods.
+    const explicits = ['EssenceAttackSkillLevel2H1', 'EssenceOnslaughtonKill1'].map((id) => ({ id, values: data.mods[id]!.rolls.map(({ max }) => max), crafted: true }));
+    const essences = { ...data, modSources: essenceSources(data.mods) };
+    const brood = { base: 'Sinister Quarterstaff', rarity: 'rare' as const, explicits };
+
+    expect(augments).toEqual(["Astrid's Creativity"]);
+    expect(Object.keys(data.mods).filter((id) => data.mods[id]!.rolls.some(({ stat }) => stat === more))).toEqual([]);
+    expect(assembleItem(essences, { ...brood, sockets: ["Astrid's Creativity", null] }).explicits).toEqual(explicits);
+    expect(() => assembleItem(essences, brood)).toThrow('explicit 1 EssenceOnslaughtonKill1 limit');
+  });
+
   it('takes a corrupted item where its base can be, a sanctified one where it is rare, as the omen says', () => {
     const texts = JSON.parse(readFileSync(join(TABLES_DIR, 'KeywordPopups.json'), 'utf8')) as { Id?: string; Definition?: string }[];
 

@@ -11,7 +11,7 @@ import { itemBase } from './bases.js';
 import { uniqueDefinition, uniqueLines } from './definitions.js';
 import { corruptsAnother, enchantLimits } from './enchants.js';
 import { jewelProblem, jewelSocketLimit, jewelSocketsMade, socketJewel, withJewelSockets } from './jewels.js';
-import { affixLimits, qualityLimit, socketLimit } from './limits.js';
+import { affixLimits, craftedLimit, qualityLimit, socketLimit } from './limits.js';
 import { own } from './own.js';
 import { itemAugmentSlots, itemTags } from './slots.js';
 import { heldProblem, newItem, put, withSockets } from './sockets.js';
@@ -153,7 +153,7 @@ export type ItemPartProblem =
   | 'not-rare'
   /** Foil on an item that is not a unique. */
   | 'not-unique'
-  /** A mod over the rarity's prefixes or suffixes; a second crafted one, a second desecrated one on an item not corrupted; an enchantment over what the item holds of its kind (`enchantLimits`); a quality over the item's limit, a kind of quality without any; a socket past the item's sockets. */
+  /** A mod over the rarity's prefixes or suffixes; a crafted one over the item's (`craftedLimit`), a second desecrated one on an item not corrupted; an enchantment over what the item holds of its kind (`enchantLimits`); a quality over the item's limit, a kind of quality without any; a socket past the item's sockets. */
   | 'limit'
   /** A mod given another number of values than it has rolls, or one that is no number. */
   | 'values'
@@ -336,6 +336,8 @@ interface ExplicitRules {
   rarity: AffixRarity;
   /** The most prefixes and suffixes at that rarity ({@link affixLimits}). */
   limits: AffixLimits;
+  /** The most crafted mods ({@link craftedLimit}). */
+  crafted: number;
   /** None given: no mod is kept off by its level. */
   itemLevel: number | undefined;
   sanctified: boolean;
@@ -368,7 +370,7 @@ function levelLets(on: Parameters<typeof fitsItemLevel>[0], mod: ExplicitMod, kn
 function markProblem(
   data: AssembleData,
   base: CoreBase,
-  { rarity, corrupted }: { rarity: ItemRarity; corrupted: boolean },
+  { rarity, corrupted, crafted }: { rarity: ItemRarity; corrupted: boolean; crafted: number },
   kept: readonly ExplicitMod[],
   mod: ExplicitMod,
   known: AssembleMod,
@@ -390,8 +392,8 @@ function markProblem(
     return 'not-on-base';
   }
 
-  // One crafted mod. A bone desecrates an item without a desecrated mod; Omen of Putrefaction's up to six corrupt it.
-  return (mod.crafted === true && kept.some((other) => other.crafted === true)) ||
+  // A bone desecrates an item without a desecrated mod; Omen of Putrefaction's up to six corrupt it.
+  return (mod.crafted === true && kept.filter((other) => other.crafted === true).length >= crafted) ||
     (desecrated && !itsOwn && !corrupted && kept.some((other) => desecratedOn(other, data.mods[other.id]!)))
     ? 'limit'
     : null;
@@ -461,7 +463,7 @@ function baseExplicits(data: Assembly, base: CoreBase, rules: ExplicitRules, giv
 
 /**
  * The problems of the explicits of a base's item that go on, or go on above the item level, only by a tag the augments
- * given for its sockets add, or only in a slot they allow ("+1 Suffix Modifier allowed"), where the item made does not keep the augment: one its socket did not let in, or one Cadigan's Epiphany destroyed.
+ * given for its sockets add, or only in a slot they allow ("+1 Suffix Modifier allowed", "1 additional Crafted Modifier"), where the item made does not keep the augment: one its socket did not let in, or one Cadigan's Epiphany destroyed.
  */
 function unheldExplicits(data: AssembleData, base: CoreBase, item: ItemInstance, given: readonly ItemMod[]): ItemProblem[] {
   const bones = bonesOf(data, base, item.itemLevel);
@@ -469,19 +471,21 @@ function unheldExplicits(data: AssembleData, base: CoreBase, item: ItemInstance,
 
   // A unique's mods are not checked so: the rarity is an affix rarity.
   const limits = affixLimits(data, item, item.rarity as AffixRarity);
-  const taken = { prefixes: 0, suffixes: 0 };
+  const most = craftedLimit(data, item);
+  const taken = { prefixes: 0, suffixes: 0, crafted: 0 };
 
-  return (item.explicits ?? []).flatMap((mod): ItemProblem[] => {
+  return (item.explicits ?? []).flatMap((mod: ExplicitMod): ItemProblem[] => {
     // A mod kept is known, and an affix.
     const known = data.mods[mod.id]!;
     const type = AFFIX_TYPES[known.generationType as keyof typeof AFFIX_TYPES];
 
     taken[type] += 1;
+    taken.crafted += Number(mod.crafted === true);
 
     const problem = !goesOn(on, mod.id, known, data.modSources, item.rarity as AffixRarity, bones)
       ? 'not-on-base'
       : levelLets(on, mod, known, item.itemLevel, data.modSources)
-        ? taken[type] > limits[type]
+        ? taken[type] > limits[type] || (mod.crafted === true && taken.crafted > most)
           ? 'limit'
           : null
         : 'item-level';
@@ -556,7 +560,7 @@ function assembleUnique(data: Assembly, parts: ItemParts & { unique: string }, p
 
   const sanctified = parts.sanctified === true;
   const base = itemBase(data, made)!;
-  const rules = { rarity: 'unique', corrupted: parts.corrupted === true } as const;
+  const rules = { rarity: 'unique', corrupted: parts.corrupted === true, crafted: craftedLimit(data, made) } as const;
   const implicits = uniqueMods(data, 'implicit', lines.implicits, made.implicits ?? [], parts.implicits ?? [], sanctified, (_, mod) => (isMarked(mod) ? 'not-explicit' : null), problems);
   const explicits = uniqueMods(
     data, 'explicit', lines.explicits, made.explicits ?? [], parts.explicits ?? [], sanctified,
@@ -629,7 +633,7 @@ function assembleBase(data: Assembly, parts: ItemParts, problems: ItemProblem[])
   // A warping rune in a socket gives the item a tag its mods may need: a body armour's Soul mods.
   const tags = itemTags(data, draft);
   const limits = affixLimits(data, draft, rarity);
-  const rules = { rarity, limits, itemLevel: parts.itemLevel, sanctified, corrupted: parts.corrupted === true, base: parts.base!, tags };
+  const rules = { rarity, limits, crafted: craftedLimit(data, draft), itemLevel: parts.itemLevel, sanctified, corrupted: parts.corrupted === true, base: parts.base!, tags };
   const explicits = baseExplicits(data, base, rules, parts.explicits ?? [], problems);
 
   // As many sockets as the row rolls at most, as newItem gives the base's.

@@ -195,6 +195,12 @@ or text of the data at all: a corrupted flask's 23% quality, the one socket more
 of a corrupted item (the only text near it, the Tainted Jeweller's Orb's, says
 "adds or removes"), and that no unique jewel goes in an item's jewel socket.
 
+**One crafted mod, and one more with Astrid's Creativity.** `craftedLimit(data, item)` is
+the one of the game's text ("An item can only have one Crafted Modifier", `KeywordPopups`
+`Crafted`), plus each `local_can_have_additional_crafted_mods` ("Can have 1 additional
+Crafted Modifier") of the item's mods and of the augments in its sockets. That rune alone
+has the stat (1.0.1.2.2), and no augment replaces it: it is socket-bound.
+
 **So do prefixes and suffixes.** `affixLimits(data, item, rarity)` is
 mod-extractor's `AFFIX_LIMITS` for the rarity (1 + 1 magic, 3 + 3 rare), plus
 each "+N Prefix Modifier allowed" and "+N Suffix Modifier allowed" of the item's
@@ -409,7 +415,7 @@ Every part is read before it throws, so `problems` names them all, in order:
   122% of its roll (rounded out, a negative roll's either way): the game's own
   rule, its `Sanctified` keyword: "multiply the values of an items modifiers by
   a random value ranging from 78% to 122% for each modifier".
-- **Marks**: one `crafted` mod (`limit`), as the game's text says; a `fractured` one not on
+- **Marks**: one `crafted` mod, a second with Astrid's Creativity in a socket (`limit`: `craftedLimit`); a `fractured` one not on
   a base whose `canBeFractured` is false nor on a desecrated mod (`not-fracturable`), any
   number of them (a Holy Longsword on the market has five); a mod marked `desecrated` as one of the
   desecrated pool, one on an item that is not corrupted (`limit`), on a rare item

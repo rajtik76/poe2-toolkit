@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { affixLimits, assembleItem, augmentTags, enchantLimits, heldProblem, itemAugmentSlots, ItemPartsError, itemTags, qualityLimit, socket, socketedAugments, socketProblem, withAugments } from '../src/index';
+import { affixLimits, assembleItem, augmentTags, craftedLimit, enchantLimits, heldProblem, itemAugmentSlots, ItemPartsError, itemTags, qualityLimit, socket, socketedAugments, socketProblem, withAugments } from '../src/index';
 import type { AssembleData, AssembleMod, CoreAugment, CoreBase, ItemInstance, ItemParts } from '../src/index';
 
 const base = (itemClass: string, classFlags: string[], maxSockets: number, extra: Partial<CoreBase> = {}): CoreBase => ({
@@ -57,7 +57,7 @@ const DATA: AssembleData = {
   },
   augments: {
     Serle: augment(ALL, { limit: once, socketBound: true, canSocketInCorruptedSanctified: false, effectStats: [{ slot: 'All Equipment', stats: [{ stat: 'local_maximum_suffixes_allowed_+', value: 1 }] }] }),
-    Astrid: augment(ALL, { canSocketInCorruptedSanctified: false }),
+    Astrid: augment(ALL, { socketBound: true, canSocketInCorruptedSanctified: false, effectStats: [{ slot: 'All Equipment', stats: [{ stat: 'local_can_have_additional_crafted_mods', value: 1 }] }] }),
     Grit: augment({ 'One Hand Maces': [['One Hand Mace'], null] }, { effectStats: [{ slot: 'One Hand Maces', stats: [{ stat: 'local_maximum_quality_is_%', value: 40 }] }] }),
     Cadigan: augment({ Gloves: [['Gloves'], null] }, { effectStats: [{ slot: 'Gloves', stats: [{ stat: 'dummy_display_stat_rune_create_jewel_socket', value: 1 }] }] }),
     Medved: augment({ 'Body Armours': [['Body Armour'], null] }, { canSocketInCorruptedSanctified: false, itemTags: [{ slot: 'Body Armours', tags: ['soul'] }] }),
@@ -121,6 +121,20 @@ describe("an augment's effect on the item's limits", () => {
 
   it('counts none of an augment the item does not keep', () => {
     expect(problems({ base: 'Bow', rarity: 'rare', explicits: suffixes.slice(0, 4), sockets: [null, null, 'Serle'] })).toEqual(['socket 2 limit', 'explicit 3 limit']);
+  });
+
+  it("allows a second crafted mod with Astrid's Creativity in a socket, not a third, nor one without it", () => {
+    const crafted = suffixes.slice(0, 3).map((each) => ({ ...each, crafted: true }));
+    const bow = { base: 'Bow', rarity: 'rare' } as const;
+
+    expect(craftedLimit(DATA, item('Bow'))).toBe(1);
+    expect(craftedLimit(DATA, item('Bow', { sockets: ['Astrid', null] }))).toBe(2);
+    expect(craftedLimit(DATA, item('Nothing'))).toBe(0);
+    expect(problems({ ...bow, explicits: crafted.slice(0, 2), sockets: ['Astrid', null] })).toEqual([]);
+    expect(problems({ ...bow, explicits: crafted, sockets: ['Astrid', null] })).toEqual(['explicit 2 limit']);
+    expect(problems({ ...bow, explicits: crafted.slice(0, 2) })).toEqual(['explicit 1 limit']);
+    // A socket the bow does not have holds no rune; a mod not crafted beside the two is no problem of theirs.
+    expect(problems({ ...bow, explicits: [...crafted.slice(0, 2), value('SuffixC')], sockets: [null, null, 'Astrid'] })).toEqual(['socket 2 limit', 'explicit 1 limit']);
   });
 
   it("takes a mace's quality to what Legacy of Serle's Grit sets", () => {

@@ -10,9 +10,11 @@ follow [Semantic Versioning](https://semver.org/).
 
 - `ExplicitMod.fractured`, `crafted` and `desecrated` (#114): what an item knows of an explicit
   mod on it.
-  `assembleItem` keeps them and their rules: one crafted mod, no fractured one on a desecrated
+  `assembleItem` keeps them and their rules: as many crafted mods as `craftedLimit` gives, no fractured one on a desecrated
   mod or on a base it cannot be on (`not-fracturable`), a mod marked desecrated as one of the
   desecrated pool. A fractured mod is not held back by the item level.
+- `craftedLimit` (#114): the most crafted mods an item may have, one and another with
+  Astrid's Creativity in a socket.
 
 ### Changed
 
