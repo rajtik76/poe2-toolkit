@@ -16,7 +16,7 @@ import { SheetScreen } from '../shell/SheetScreen';
 import { IconButton } from '../ui/IconButton';
 import { toggled } from '../ui/toggled';
 import { useDebounced } from '../ui/useDebounced';
-import { artOf, builtBase, craftable, definitionOf, itemAssembly, itemInput, knownMods, pickLimits, qualityOf, raritiesOf, shownBase, takesNotable, withAugmentsPicked } from './itemBuild';
+import { artOf, builtBase, craftable, definitionOf, itemAssembly, itemInput, knownMods, marksDesecrated, pickLimits, qualityOf, raritiesOf, shownBase, takesNotable, withAugmentsPicked } from './itemBuild';
 import { ItemCrafter } from './ItemCrafter';
 import { ItemGrid } from './ItemGrid';
 import { ItemPanel } from './ItemPanel';
@@ -184,7 +184,7 @@ export function ItemsScreen({ source, tooltips, base, initialPick, onPick, gems,
           onChange={select}
           // Rolled as the game rolls (mod-extractor's rollMods): a fresh item from no mods, else the slots left.
           onRoll={(fresh) =>
-            select({ ...pick, mods: rollMods(shownBase(source, item, pick), source.mods, fresh ? [] : knownMods(source, pick.mods), { rarity: pick.rarity, itemLevel: pick.itemLevel, limits: pickLimits(source, item, pick, augments, instance) }, random) })
+            select({ ...pick, mods: rollMods(shownBase(source, item, pick), source.mods, fresh ? [] : knownMods(source, pick.mods), { rarity: pick.rarity, itemLevel: pick.itemLevel, limits: pickLimits(source, item, pick, augments, instance), desecrated: !fresh && marksDesecrated(pick) }, random) })
           }
         />
         <div className="item-view">

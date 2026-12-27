@@ -293,7 +293,7 @@ export function ItemCrafter({ source, item, pick, instance, runes, passives, onC
                   ))}
                   <Select
                     value={markOf(pick.mods[at]!) ?? NONE}
-                    options={[{ value: NONE, label: 'no mark' }, ...markOptions(source, pick, at, runes).map((mark) => ({ value: mark, label: mark.replace('-', ', ') }))]}
+                    options={markOptions(source, pick, at, runes).map((mark) => ({ value: mark ?? NONE, label: mark?.replace('-', ', ') ?? 'no mark' }))}
                     onChange={(value) => onChange({ ...pick, mods: pick.mods.map((one, i) => (i === at ? withMark(one, value === NONE ? null : (value as Mark)) : one)) })}
                     label={`Mark of ${id}`}
                   />

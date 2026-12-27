@@ -226,16 +226,23 @@ export function jewelOptions(source: ItemSource, runes: RuneData, item: ItemInst
   return Object.keys(source.items).filter((base) => jewelProblem({ items: source.items, augments: runes, mods: source.mods }, item, index, jewelOf(base)) === null);
 }
 
-/** The marks the mod at `at` can have on the item, by item-core's rules (`assembleItem`), its own among them. */
-export function markOptions(source: ItemSource, pick: ItemsPick, at: number, runes: RuneData | null = null): Mark[] {
+/**
+ * The marks the mod at `at` can have on the item, by item-core's rules (`assembleItem`), `null` for none and its own among
+ * them: a fractured mod above the item level cannot go without. An item that takes no mods (a link's) has its own alone.
+ */
+export function markOptions(source: ItemSource, pick: ItemsPick, at: number, runes: RuneData | null = null): (Mark | null)[] {
   const own = markOf(pick.mods[at]!);
 
-  return (Object.keys(MARKS) as Mark[]).filter((mark) => {
+  return [null, ...(Object.keys(MARKS) as Mark[])].filter((mark) => {
     const mods = pick.mods.map((mod, i) => (i === at ? withMark(mod, mark) : mod));
 
-    // An item with mods is a base that takes them: it always assembles, or says why not.
-    return mark === own || itemAssembly(source, { ...pick, mods }, runes)!.problems.length === 0;
+    return mark === own || itemAssembly(source, { ...pick, mods }, runes)?.problems.length === 0;
   });
+}
+
+/** Whether a mod of the pick is marked desecrated: what mod-extractor's `addableMods` cannot tell from its id. */
+export function marksDesecrated({ mods }: ItemsPick): boolean {
+  return mods.some(({ desecrated }) => desecrated === true);
 }
 
 /** The picked mods the data has: a key from an older extract, or a typo in the URL, is left out. */
@@ -377,7 +384,7 @@ export function modOptions(
 
   const sources = modSources(source);
 
-  return addableMods(base, source.mods, ids, { rarity: pick.rarity, itemLevel: pick.itemLevel, limits: pickLimits(source, item, pick, runes, instance), sources, bones: source.bones })
+  return addableMods(base, source.mods, ids, { rarity: pick.rarity, itemLevel: pick.itemLevel, limits: pickLimits(source, item, pick, runes, instance), sources, bones: source.bones, desecrated: marksDesecrated(pick) })
     .filter((id) => source.mods[id]!.generationType === type)
     .map((id) => {
       const mod = source.mods[id]!;

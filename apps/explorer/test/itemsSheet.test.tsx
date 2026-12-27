@@ -32,8 +32,7 @@ import {
   socketOptions,
   topMod,
   withAugmentsPicked,
-  withCorruption,
-} from '../src/items/itemBuild';
+  withCorruption, markOptions, marksDesecrated } from '../src/items/itemBuild';
 import { itemCode, uniqueCode } from '../src/items/itemCode';
 import { findItems, gearCategories, itemEntries } from '../src/items/itemQuery';
 import { DEFAULT_ITEM_LEVEL, NO_ITEM, readItemsPick, withItemsPick } from '../src/items/urlState';
@@ -393,6 +392,21 @@ describe('making an item', () => {
 
     expect(labels('Band')).toContain('(9-12)% increased Cast Speed · genesis tree');
     expect(labels('Withered Wand')).not.toContain('(9-12)% increased Cast Speed · genesis tree');
+  });
+
+  it('offers the marks of a mod that leave an item the game can have', async () => {
+    const data = await source();
+    // Rolls from level 60: on a wand of item level 5 only fractured.
+    const high = { ...data, mods: { ...data.mods, IncreasedMana1: { ...data.mods.IncreasedMana1!, level: 60, spawnLevel: 60 } } };
+    const mana = { id: 'IncreasedMana1', values: [11] };
+
+    expect(markOptions(high, pickOf({ rarity: 'rare', itemLevel: 5, mods: [{ ...mana, fractured: true }] }), 0)).toEqual(['fractured', 'fractured-crafted']);
+    // A mod a link puts on an item that takes none has its own mark alone.
+    expect(markOptions(data, pickOf({ item: "Meginord's Girdle", rarity: 'rare', mods: [mana] }), 0)).toEqual([null]);
+    // The sheet shows such a link too: the item it is, and its mod to take off.
+    expect((await open("&item=Meginord's%20Girdle&rarity=rare&mod=IncreasedMana1:11")).querySelector('[aria-label="Remove IncreasedMana1"]')).not.toBeNull();
+    expect(marksDesecrated(pickOf({ mods: [mana] }))).toBe(false);
+    expect(marksDesecrated(pickOf({ mods: [{ ...mana, desecrated: true }] }))).toBe(true);
   });
 
   it("offers as many prefixes and suffixes as the base's implicits allow: a Dusk Amulet's one prefix more", async () => {

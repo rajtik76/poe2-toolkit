@@ -125,7 +125,7 @@ const internalName = item.internalName; // a unique's name in the game's data, w
 // sources: the ways mods go on items their spawn weights keep them off; an essence's, the Genesis Tree's and a Liquid Emotion's here, the last by the base's name; an app adds its own
 // bones: what desecrates a rare item; an Altered Collarbone's mods go on jewellery only with them
 const limits = affixLimits({ items, mods${sockets.data} }, { ${row.read}, rarity: '${rarity}', sockets: ${sockets.sockets}${marks.corrupted ? ', corrupted: true' : ''} }, '${rarity}');
-const options = addableMods({ ...item, base: ${name} }, mods, [${pick.mods.map(({ id }) => JSON.stringify(id)).join(', ')}], { rarity: '${rarity}', itemLevel: ${pick.itemLevel}, limits, sources: [...essenceSources(mods), ...genesisTreeSources(mods), ...liquidEmotionSources(mods)], bones });
+const options = addableMods({ ...item, base: ${name} }, mods, [${pick.mods.map(({ id }) => JSON.stringify(id)).join(', ')}], { rarity: '${rarity}', itemLevel: ${pick.itemLevel}, limits, sources: [...essenceSources(mods), ...genesisTreeSources(mods), ...liquidEmotionSources(mods)], bones${pick.mods.some(({ desecrated }) => desecrated) ? ', desecrated: true' : ''} });
 const offered = options.map((id) => ({ id, tier: gameTier(item, ladders, id, bones), weight: rollWeight(item, mods[id]!, ${pick.itemLevel}) }));
 ${sockets.make}
 // Core: the tooltip as data; advanced: pin.frozen in a component switches to the Alt view while Alt is held
