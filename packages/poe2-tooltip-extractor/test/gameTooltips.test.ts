@@ -385,6 +385,35 @@ describe.skipIf(!available())('gem tooltips as the game shows them', () => {
     ]);
   });
 
+  it("Life Remnants 13 and Exsanguinate 16, a Blood Mage's", () => {
+    expect(lines('Life Remnants', { level: 13, quality: 0, advanced: true })).toEqual([
+      'Persistent, Remnant',
+      'Level: 13',
+      'Requires: Level 52',
+      'Remnants last for 8 seconds',
+      '25% chance to spawn a Remnant on killing an enemy',
+      'Spawn a Remnant on Hitting a target, no more than once every 3 seconds',
+      'Each Remnant grants 176 Life',
+      'Additional Effects From Quality:',
+      '0(0-10)% chance to spawn a Remnant on killing an enemy',
+    ]);
+    // Its own 13 and three from the character, which the toolkit has no row for: the requirement is of 13.
+    expect(lines('Exsanguinate', { level: 16, quality: 0, advanced: true }).filter((line) => !line.startsWith('Requires'))).toEqual([
+      'Physical, Chaining, Repeatable',
+      'Level: 16',
+      'Cost: 5% Life',
+      'Cast Time: 1.00s',
+      'Critical Hit Chance: 15.00%',
+      'Deals 127 to 191 Physical Damage',
+      '20% more Damage with Hits for each time this Skill has Chained',
+      'Inflicts Corrupted Blood on Hit equal to 200% of Damage Dealt',
+      'Fires tendrils at up to 3 Targets',
+      'Chains 2 times',
+      'Additional Effects From Quality:',
+      'Fires tendrils at up to +0(0-1) Targets',
+    ]);
+  });
+
   it('Arctic Armour 13, -1 level from corruption', () => {
     expect(lines('Arctic Armour', { level: 13, levelFromCorruption: -1, corrupted: true, quality: 0 })).toEqual([
       'Spell, Persistent, Sustained, Cold, Staged',
