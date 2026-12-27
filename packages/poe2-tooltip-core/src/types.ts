@@ -543,6 +543,8 @@ export interface TooltipModRung {
   level: number;
   tier: number | null;
   spawnWeights: readonly { tag: string; weight: number }[];
+  /** The item classes an essence puts it on, whatever its spawn weights. */
+  essenceItemClasses?: readonly string[];
 }
 
 /** A skill gem, as an item that grants its skill names it: gem-extractor's `Gem` fits. */
