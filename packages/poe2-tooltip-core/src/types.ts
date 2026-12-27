@@ -1,3 +1,4 @@
+import type { QualityBonus } from '@poe2-toolkit/gem-extractor/quality';
 import type { StatDescriptions } from '@poe2-toolkit/ggpk/stat-descriptions';
 import type { Bone } from '@poe2-toolkit/mod-extractor/rolls';
 import type { NodeKindFlags, TreeNode } from '@poe2-toolkit/tree-core';
@@ -303,7 +304,21 @@ export type TooltipInput =
     gem: TooltipGem;
     scaling?: TooltipGemScaling;
     requirement?: TooltipGemRequirement;
+    /** The gem's own level: what it requires is this level's. */
     level?: number;
+    /**
+     * The levels corruption added or took, 1 or -1: the rows and lines are of `level` and these together, and the two are
+     * written apart under the level, as the game does. Needs a `level`.
+     */
+    levelFromCorruption?: number;
+    /**
+     * The gem's quality in percent: its row, and its bonus as the game shows it, added into the skill's own lines. Without it
+     * the bonus shows from 0 to 20 quality.
+     */
+    quality?: number;
+    corrupted?: boolean;
+    /** The game's advanced view (Alt): the bonus of `quality` on its own, its range beside it, "+2(0-2)". */
+    advanced?: boolean;
     /** For a support gem, the player's skills it does and does not support: the two boxes under its tooltip. */
     supportPanel?: TooltipSupportPanel;
     /**
@@ -657,6 +672,8 @@ export interface TooltipGem {
    * row reads its level curve instead. Absent shows a support none.
    */
   req?: { level: number };
+  /** The highest level of its own, gem-extractor's `maxLevel`: marked "(Max)" where corruption changed the level. */
+  maxLevel?: number;
   /** The support's "Support Requirements" row; null or absent shows none (gem data from before gem-extractor 2.9). */
   supportRequirement?: TooltipSupportRequirement | null;
 }
@@ -729,6 +746,8 @@ export interface TooltipSkill {
   tierRange?: TooltipSkillRange;
   qualityRange: string[];
   qualityRangeMarkup?: string[];
+  /** The bonus as data, what a given `quality` is worked out from. */
+  qualityBonuses?: QualityBonus[];
 }
 
 /** A further skill a gem grants: gem-extractor's `GrantedSkill`. */

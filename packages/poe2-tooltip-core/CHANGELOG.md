@@ -4,6 +4,22 @@ All notable changes to `@poe2-toolkit/tooltip-core` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- A gem's tooltip as the player's gem has it (#106): `quality`, its row and its bonus added
+  into the skill's lines, as the game shows it; `levelFromCorruption`, "18 Levels from Gem" and
+  "-1 Level from Corruption" under the level, the gem's own level read for what it requires;
+  `corrupted`; `advanced`, the game's advanced view, with the bonus on its own and its range.
+  A `quality` needs gem data with `qualityBonuses`, and `levelFromCorruption` tooltip data with
+  its texts: extract both again.
+
+### Changed
+
+- `@poe2-toolkit/gem-extractor` is a dependency: its `quality` module, which reads no game
+  files.
+
 ## [5.3.0] - 2026-12-26
 
 ### Added

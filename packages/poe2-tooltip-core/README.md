@@ -100,6 +100,8 @@ const input = { kind: 'gem', gem: gems[key], scaling: scaling[key], requirement:
 
 buildTooltip(input, tooltipData);                  // over the gem's levels, from its tier to 20
 buildTooltip({ ...input, level: 7 }, tooltipData); // the gem at level 7
+// a player's gem: level 18 with -1 from corruption and 20% quality; advanced: true is the game's Alt view
+buildTooltip({ ...input, level: 18, levelFromCorruption: -1, corrupted: true, quality: 20 }, tooltipData);
 ```
 
 A gem's tooltip follows the game's own, checked against screenshots of it:
@@ -122,16 +124,28 @@ A gem's tooltip follows the game's own, checked against screenshots of it:
   its stat set when it has one ("Throw"), by the skill when its sets get tabs of
   their own ("Freezing Trap": "Primary Explosion | Small Explosions"), each
   set's attack damage under its tab;
-- the quality bonus from 0 to 20 quality, the flavour text, and the game's line
+- the quality bonus from 0 to 20 quality, "Corrupted", the flavour text, and the game's line
   on how the gem is used.
+
+**A quality** (`quality`) shows as the game shows it: its row, and its bonus added into
+the skill's own line ("Chains 10 times"), or a line more where the skill has none. At 0
+there is neither. The advanced view (`advanced`) has the bonus on its own, "Chains
++2(0-2) times", at 0 too, under the tab of each stat set it is added to. Over the level range, whose lines are ranges, it is on its own
+as well. The bonus is worked out from gem-extractor's `qualityBonuses`; data without
+them throws.
+
+**A level corruption changed** (`levelFromCorruption`) is written as the game writes it:
+"Level: 17", "18 Levels from Gem", "-1 Level from Corruption". Costs and lines are of level
+17, what the gem requires of its own 18.
 
 Over the level range a number that changes reads `(3-20)`, its dash drawn as
 an em dash; the range starts at the gem's tier where gem-extractor gives
 `tierRange`, as poe2db shows it. The game shows one level at a time.
 
 The gem input is spelled out in this package's own types (`TooltipGem`,
-`TooltipGemScaling`, `TooltipGemRequirement`) so the package needs no
-extractor; gem-extractor's output fits them (a test keeps it so).
+`TooltipGemScaling`, `TooltipGemRequirement`), which gem-extractor's output fits (a
+test keeps it so). Of gem-extractor the package uses only its `quality` module, which
+reads no game files.
 
 #### A support's level and requirement
 

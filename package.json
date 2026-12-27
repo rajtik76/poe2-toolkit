@@ -10,7 +10,7 @@
     "apps/*"
   ],
   "scripts": {
-    "build": "npm run build:tree && npm run build:tooltip && npm run build -w @poe2-toolkit/item-extractor && npm run build -w @poe2-toolkit/gem-extractor && npm run build -w @poe2-toolkit/gem-core && npm run build -w @poe2-toolkit/skillpanel-extractor && npm run build -w @poe2-toolkit/skillpanel-scene && npm run build -w @poe2-toolkit/skillpanel-react && npm run build -w @poe2-toolkit/rune-extractor && npm run build -w @poe2-toolkit/paperdoll-extractor && npm run build -w @poe2-toolkit/paperdoll-core && npm run build -w @poe2-toolkit/paperdoll-scene && npm run build -w @poe2-toolkit/paperdoll-react",
+    "build": "npm run build:tree && npm run build:tooltip && npm run build -w @poe2-toolkit/item-extractor && npm run build -w @poe2-toolkit/gem-core && npm run build -w @poe2-toolkit/skillpanel-extractor && npm run build -w @poe2-toolkit/skillpanel-scene && npm run build -w @poe2-toolkit/skillpanel-react && npm run build -w @poe2-toolkit/rune-extractor && npm run build -w @poe2-toolkit/paperdoll-extractor && npm run build -w @poe2-toolkit/paperdoll-core && npm run build -w @poe2-toolkit/paperdoll-scene && npm run build -w @poe2-toolkit/paperdoll-react",
     "build:tree": "npm run build -w @poe2-toolkit/patch-version && npm run build -w @poe2-toolkit/ggpk && npm run build -w @poe2-toolkit/tree-core && npm run build -w @poe2-toolkit/tree-scene && npm run build -w @poe2-toolkit/tree-react && npm run build -w @poe2-toolkit/tree-extractor",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "check:versions": "node scripts/check-versions.mjs",
@@ -22,7 +22,7 @@
     "ci": "npm run build && npm run typecheck && npm run lint && npm run check:readme && npm run check:versions && npm run test:coverage",
     "fixtures:extract": "node scripts/golden-fixtures/setup.mjs",
     "fixtures:bless": "node scripts/golden-fixtures/setup.mjs --bless",
-    "build:tooltip": "npm run build -w @poe2-toolkit/mod-extractor && npm run build -w @poe2-toolkit/item-core && npm run build -w @poe2-toolkit/tooltip-core && npm run build -w @poe2-toolkit/tooltip-extractor && npm run build -w @poe2-toolkit/tooltip-react",
+    "build:tooltip": "npm run build -w @poe2-toolkit/gem-extractor && npm run build -w @poe2-toolkit/mod-extractor && npm run build -w @poe2-toolkit/item-core && npm run build -w @poe2-toolkit/tooltip-core && npm run build -w @poe2-toolkit/tooltip-extractor && npm run build -w @poe2-toolkit/tooltip-react",
     "data:db": "node scripts/data-db/build.mjs"
   },
   "devDependencies": {

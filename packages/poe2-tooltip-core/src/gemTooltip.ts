@@ -5,6 +5,8 @@
  * Path of Building's order (`Classes/GemTooltip.lua`); the labels and value templates are the game's own (`ClientStrings`).
  */
 
+import { qualityLines } from '@poe2-toolkit/gem-extractor/quality';
+
 import { TOOLTIP_COLOURS } from './colours.js';
 import { markupInline as inline, markupLines } from './markup.js';
 import { pickNumbers } from './numbers.js';
@@ -21,6 +23,10 @@ export interface GemTooltipInput {
   scaling?: TooltipGemScaling;
   requirement?: TooltipGemRequirement;
   level?: number;
+  levelFromCorruption?: number;
+  quality?: number;
+  corrupted?: boolean;
+  advanced?: boolean;
   supportPanel?: TooltipSupportPanel;
   supportBrackets?: Partial<TooltipSupportRequirement> | null;
 }
@@ -62,7 +68,10 @@ interface SkillView {
   costs: string[];
   stats: string[];
   sets: { label: string; stats: string[]; attackDamage: Ends | null }[];
+  /** The bonus from 0 to 20 quality, after every tab. */
   quality: string[];
+  /** The bonus of a given quality on its own, under the tab of each stat set it is added to: the first set's, then `sets`'. */
+  setQuality: string[][];
   /** The gem levels the tooltip spans; null for a skill with one level shown without a level asked for. */
   levels: Ends | null;
 }
@@ -106,6 +115,7 @@ function levelView(row: TooltipSkillLevel | undefined, levels: Ends | null, qual
       attackDamage: oneEnd(set.attackDamage),
     })),
     quality,
+    setQuality: [],
     levels,
   };
 }
@@ -123,6 +133,7 @@ function rangeView(skill: TooltipSkill, range: TooltipSkillRange): SkillView {
       attackDamage: bothEnds(set.attackDamage),
     })),
     quality: skill.qualityRangeMarkup ?? skill.qualityRange,
+    setQuality: [],
     levels: [range.from, range.to],
   };
 }
@@ -140,6 +151,42 @@ function viewOf(skill: TooltipSkill, level: number | undefined): SkillView {
   return range ? rangeView(skill, range) : levelView(skill.levels[0], null, skill.qualityRangeMarkup ?? skill.qualityRange);
 }
 
+/** A set's lines with a bonus in them: in place of the skill's own lines it adds to, else after them all. */
+function withBonus(stats: string[], own: string[], total: string[]): string[] {
+  const at = own.length === 0 ? -1 : stats.indexOf(own[0]!);
+
+  return at === -1 ? [...stats, ...total] : stats.flatMap((line, i) => (i === at ? total : own.includes(line) ? [] : [line]));
+}
+
+/**
+ * The view of a gem with a quality. The game adds the bonus into the skill's lines; its advanced view (`advanced`) shows it
+ * on its own with its range, under the tab of each stat set it is added to. Over a level range the lines are ranges, which it is not added into: on its own too, at
+ * the last level.
+ *
+ * @throws when the gem data has a quality bonus but not as data: from before gem-extractor gave `qualityBonuses`.
+ */
+function withQuality(skill: TooltipSkill, view: SkillView, { level, quality, advanced }: { level: number | undefined; quality: number | undefined; advanced: boolean }): SkillView {
+  if (quality === undefined) {
+    return view;
+  }
+
+  if (skill.qualityBonuses === undefined && skill.qualityRange.length > 0) {
+    throw new Error('the gem data has no qualityBonuses, which a tooltip at a quality is worked out from');
+  }
+
+  const bonuses = qualityLines(skill.qualityBonuses ?? [], view.levels?.[1] ?? 1, quality);
+
+  if (advanced || level === undefined) {
+    const ofSet = (set: number): string[] => bonuses.flatMap((line) => (line.set === set ? line.bonus : []));
+
+    return { ...view, quality: [], setQuality: [ofSet(0), ...view.sets.map((_, i) => ofSet(i + 1))] };
+  }
+
+  const into = (stats: string[], set: number): string[] =>
+    quality === 0 ? stats : bonuses.reduce((lines, line) => (line.set === set ? withBonus(lines, line.own, line.total) : lines), stats);
+
+  return { ...view, quality: [], stats: into(view.stats, 0), sets: view.sets.map((set, i) => ({ ...set, stats: into(set.stats, i + 1) })) };
+}
 
 /** "Label: value", the label in `labelColour`, the value's numbers picked out. */
 function row(label: string, value: string, data: TooltipData, labelColour: string = TOOLTIP_COLOURS.gemLabel): Line {
@@ -165,6 +212,37 @@ function multiplierRow(level: TooltipSkillLevel | undefined, data: TooltipData):
   }
 
   return cost !== null ? [labelled(clientString('costMultiplier', data), `${cost}%`, data)] : [];
+}
+
+/** "Level: 17", and where corruption changed it "18 Levels from Gem" and "-1 Level from Corruption" under it. */
+function levelRows(gem: TooltipGem, levels: Ends, level: number | undefined, fromCorruption: number, data: TooltipData): Line[] {
+  if (level === undefined || fromCorruption === 0) {
+    return [labelled(clientString('level', data), rangeText(levels), data)];
+  }
+
+  const line = (text: string, colour: string): Line => inline(text, colour, data);
+  const count = Math.abs(fromCorruption);
+  const maximum = level === gem.maxLevel;
+  const own = level === 1 ? (maximum ? 'levelFromGemMax' : 'levelFromGem') : maximum ? 'levelsFromGemMax' : 'levelsFromGem';
+  const change = fromCorruption > 0
+    ? (count === 1 ? 'levelFromCorruption' : 'levelsFromCorruption')
+    : (count === 1 ? 'levelLostToCorruption' : 'levelsLostToCorruption');
+
+  return [
+    [...inline(`${clientString('level', data)}: `, TOOLTIP_COLOURS.gemLabel, data), ...line(rangeText(levels), TOOLTIP_COLOURS.gemStats)],
+    line(clientString(own, data, String(level)), TOOLTIP_COLOURS.gemValue),
+    line(clientString(change, data, String(count)), TOOLTIP_COLOURS.gemStats),
+  ];
+}
+
+/** "Quality: +20%". None at 0, as the game. */
+function qualityRow(quality: number, data: TooltipData): Line[] {
+  return quality > 0
+    ? [[
+      ...inline(`${clientString('itemQuality', data)}: `, TOOLTIP_COLOURS.gemLabel, data),
+      ...inline(`+${clientString('percentage', data, String(quality))}`, TOOLTIP_COLOURS.gemStats, data),
+    ]]
+    : [];
 }
 
 /**
@@ -306,10 +384,20 @@ function setSections(attackDamage: Ends | null, stats: string[], band: string, d
   ];
 }
 
-/** A tab and what it shows: its own sections, then the tabs under it. */
+/** "Additional Effects From Quality:" and the bonus's lines. */
+function qualitySections(lines: string[], data: TooltipData): Section[] {
+  return [
+    // The game's heading starts on a line of its own ("\n<white>{...}"): the gap before the section is that line.
+    { lines: lines.length > 0 ? [inline(clientString('quality', data).trim(), TOOLTIP_COLOURS.gemValue, data)] : [], style: { align: 'center', before: 'gap' } },
+    { lines: statLines(lines, data), style: { align: 'center', band: data.art.gem.statLine, before: 'none' } },
+  ];
+}
+
+/** A tab and what it shows: its own sections, the quality bonus on its own under them, then the tabs under it. */
 interface Tab {
   label: string;
   sections: Section[];
+  quality: string[];
   tabs: Tab[];
 }
 
@@ -319,15 +407,16 @@ interface Tab {
  */
 function skillTab(view: SkillView, name: string, firstLabel: string, band: string, data: TooltipData): Tab {
   if (view.sets.length === 0) {
-    return { label: firstLabel, sections: setSections(null, view.stats, band, data), tabs: [] };
+    return { label: firstLabel, sections: setSections(null, view.stats, band, data), quality: view.setQuality[0] ?? [], tabs: [] };
   }
 
   return {
     label: name,
     sections: [],
+    quality: [],
     tabs: [
-      { label: firstLabel, sections: setSections(view.ends('attackDamage'), view.stats, band, data), tabs: [] },
-      ...view.sets.map((set) => ({ label: set.label, sections: setSections(set.attackDamage, set.stats, band, data), tabs: [] })),
+      { label: firstLabel, sections: setSections(view.ends('attackDamage'), view.stats, band, data), quality: view.setQuality[0] ?? [], tabs: [] },
+      ...view.sets.map((set, i) => ({ label: set.label, sections: setSections(set.attackDamage, set.stats, band, data), quality: view.setQuality[i + 1] ?? [], tabs: [] })),
     ],
   };
 }
@@ -336,8 +425,7 @@ function skillTab(view: SkillView, name: string, firstLabel: string, band: strin
  * A further skill's tab: its rows, its weapon where the gem's rows do not already say it, its description, then its
  * stat sets.
  */
-function grantedTab(skill: TooltipGrantedSkill, gem: TooltipGem, level: number | undefined, data: TooltipData): Tab {
-  const view = viewOf(skill, level);
+function grantedTab(skill: TooltipGrantedSkill, view: SkillView, gem: TooltipGem, data: TooltipData): Tab {
   // The skill's own kind, not the gem's: a spell gem can grant an attack, and an attack gem a spell or a mark.
   const attack = skill.levels.some((entry) => entry.attackSpeed !== null || entry.attackTime !== null || entry.attackDamage !== null);
   const name = skill.nameMarkup ?? skill.name ?? gem.name;
@@ -376,7 +464,7 @@ function shown(sections: Section[]): Section[] {
 }
 
 function tooltipTab(tab: Tab, data: TooltipData): TooltipTab {
-  const sections = shown(tab.sections);
+  const sections = shown([...tab.sections, ...qualitySections(tab.quality, data)]);
 
   return {
     label: inline(tab.label, TOOLTIP_COLOURS.gemLabel, data),
@@ -387,7 +475,7 @@ function tooltipTab(tab: Tab, data: TooltipData): TooltipTab {
 }
 
 export function gemTooltip(
-  { gem, scaling, requirement, level, supportPanel, supportBrackets }: GemTooltipInput,
+  { gem, scaling, requirement, level, levelFromCorruption = 0, quality: percent, corrupted, advanced = false, supportPanel, supportBrackets }: GemTooltipInput,
   data: TooltipData,
 ): Tooltip {
   const art = data.art.gem;
@@ -395,17 +483,21 @@ export function gemTooltip(
   const tags = gem.tagsMarkup ?? gem.tags;
   const support = gem.kind === 'support';
   const attack = gem.tags.includes('Attack');
-  const main = scaling ? viewOf(scaling, level) : levelView(undefined, level === undefined ? null : [level, level], []);
+  // What the skill works at. The gem requires what its own level does.
+  const worksAt = level === undefined ? undefined : level + levelFromCorruption;
+  const seen = (skill: TooltipSkill): SkillView => withQuality(skill, viewOf(skill, worksAt), { level, quality: percent, advanced });
+  const main = scaling ? seen(scaling) : levelView(undefined, worksAt === undefined ? null : [worksAt, worksAt], []);
+  const requiredAt: Ends | null = level === undefined || levelFromCorruption === 0 ? main.levels : [level, level];
   const granted = scaling?.grantedSkills ?? [];
-  const quality = [...main.quality, ...granted.flatMap((skill) => viewOf(skill, level).quality)];
 
   const head: Line[] = [
     ...(tags.length > 1 ? [inline(tags.slice(1).join(', '), TOOLTIP_COLOURS.gemTags, data)] : []),
     ...(gem.families.length > 0 ? [labelled(CATEGORY_LABEL, gem.families.map((family) => family.name).join(', '), data)] : []),
     ...(gem.tier !== null ? [labelled(clientString('tier', data), String(gem.tier), data)] : []),
-    ...(main.levels ? [labelled(clientString('level', data), rangeText(main.levels), data)] : []),
+    ...(main.levels ? levelRows(gem, main.levels, level, levelFromCorruption, data) : []),
+    ...qualityRow(percent ?? 0, data),
     ...effectRows(main, { attack, support, attackDamage: main.sets.length === 0 }, data),
-    ...(support ? supportRequiresRow(gem, data) : requiresRow(requirement, main.levels, data)),
+    ...(support ? supportRequiresRow(gem, data) : requiresRow(requirement, requiredAt, data)),
     // After "Requires", as poe2db places it on Greatwolf's Bane.
     ...supportRequirementRow(gem.supportRequirement, supportBrackets, data),
     ...weaponRow(gem.weaponRequirement, data),
@@ -420,15 +512,18 @@ export function gemTooltip(
       return [skillTab(main, gem.name, scaling?.labelMarkup ?? scaling?.label ?? gem.name, art.statLine, data)];
     }
 
-    return skill && !skill.support ? [grantedTab(skill, gem, level, data)] : [];
+    return skill && !skill.support ? [grantedTab(skill, seen(skill), gem, data)] : [];
   });
   const supportLines = order.flatMap((index) => {
     const skill = index === 0 ? undefined : granted[index - 1];
 
-    return skill?.support ? [...viewOf(skill, level).stats, ...viewOf(skill, level).sets.flatMap((set) => set.stats)] : [];
+    return skill?.support ? [...seen(skill).stats, ...seen(skill).sets.flatMap((set) => set.stats)] : [];
   });
   // One skill shows its stats, or its sets' tabs, in place; several show a tab each.
   const single = skills.length === 1 ? skills[0]! : undefined;
+
+  // Of one skill with no tabs, the bonus on its own is after a granted support's lines.
+  const quality = [...main.quality, ...granted.flatMap((skill) => seen(skill).quality), ...(single?.quality ?? [])];
 
   const before = shown([
     { lines: head, style: { align: 'left' } },
@@ -438,9 +533,8 @@ export function gemTooltip(
   ]);
   const after = shown([
     { lines: statLines(supportLines, data), style: { align: 'center', band: art.statLine, before: 'gap' } },
-    // The game's heading starts on a line of its own ("\n<white>{...}"): the gap before the section is that line.
-    { lines: quality.length > 0 ? [inline(clientString('quality', data).trim(), TOOLTIP_COLOURS.gemValue, data)] : [], style: { align: 'center', before: 'gap' } },
-    { lines: statLines(quality, data), style: { align: 'center', band: art.statLine, before: 'none' } },
+    ...qualitySections(quality, data),
+    { lines: corrupted ? [inline(clientString('corrupted', data), TOOLTIP_COLOURS.itemCorrupted, data)] : [], style: { align: 'center' } },
     {
       lines: gem.flavourText ? markupLines(gem.flavourText, TOOLTIP_COLOURS.gemFlavour, data, { italic: true }) : [],
       style: { align: 'center' },

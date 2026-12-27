@@ -7,6 +7,14 @@ import type { TooltipData } from './types.js';
 
 export const TOOLTIP_STRINGS = {
   level: 'Level',
+  levelFromGem: 'ItemDisplaySkillGemLevelFromGem',
+  levelsFromGem: 'ItemDisplaySkillGemLevelsFromGem',
+  levelFromGemMax: 'ItemDisplaySkillGemLevelFromGemMaxLevel',
+  levelsFromGemMax: 'ItemDisplaySkillGemLevelsFromGemMaxLevel',
+  levelFromCorruption: 'ItemDisplaySkillGemPlusLevelFromCorruption',
+  levelsFromCorruption: 'ItemDisplaySkillGemPlusLevelsFromCorruption',
+  levelLostToCorruption: 'ItemDisplaySkillGemMinusLevelFromCorruption',
+  levelsLostToCorruption: 'ItemDisplaySkillGemMinusLevelsFromCorruption',
   tier: 'Tier',
   requires: 'ItemRequirementsLabel',
   supportRequirements: 'SupportGemRequirementsLabel',
