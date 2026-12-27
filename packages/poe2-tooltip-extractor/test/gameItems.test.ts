@@ -132,8 +132,8 @@ describe.skipIf(!available())("items' properties as the game shows them", () => 
 
   it('shows a magic cuirass in the advanced view, the lines of one modifier in the order of the descriptions', () => {
     // Shelled Soldier Cuirass of Corundum Skin: the modifier has its percentage before its flat armour, the game shows them the other way.
-    const { sections } = buildTooltip({
-      kind: 'item', name: 'Soldier Cuirass', item: items['Soldier Cuirass']!, mods, descriptions, itemLevel: 68, advanced: true, rarity: 'magic',
+    const { title, sections } = buildTooltip({
+      kind: 'item', name: 'Soldier Cuirass', item: items['Soldier Cuirass']!, mods, descriptions, itemLevel: 68, advanced: true, rarity: 'magic', character: { level: 1, str: 1, dex: 1, int: 1 },
       explicits: [{ id: 'LocalIncreasedArmourAndBase5', values: [37, 68] }, { id: 'StunThreshold9', values: [225] }],
     }, data);
     const words = (section: Line[]) => section.map((line) => line.filter((span) => span.edge === undefined).map((span) => span.text).join(''));
@@ -141,6 +141,10 @@ describe.skipIf(!available())("items' properties as the game shows them", () => 
 
     expect(words(sections[0]!)).toEqual(['Body Armour: Item Level 68', 'Armour: 773']);
     expect(words(sections[1]!)).toEqual(['Requires: Level 65, 121 Str']);
+    // Both numbers above the character's, in red; the armour its mods raise in blue.
+    expect(sections[1]![0]!.filter((span) => span.colour === 'unmet').map((span) => span.text)).toEqual(['65', '121']);
+    expect(sections[0]![1]!.at(-1)).toEqual({ text: '773', colour: 'augmented' });
+    expect(title.map((span) => span.text).join('')).toBe('Shelled Soldier Cuirass of Corundum Skin');
     expect(words(sections[2]!)).toEqual(['+68(58-75) to Armour', '37(33-38)% increased Armour', '+225(207-253) to Stun Threshold']);
     expect(marks(sections[2]!)).toEqual(['Prefix T2', '', 'Suffix T2']);
   });
@@ -247,6 +251,25 @@ describe.skipIf(!available())("items' properties as the game shows them", () => 
       expect(words(sections[1]!)).toEqual([
         'Glorifying the defilement of 30169 souls in tribute to Kulemak', 'Passives in radius are Conquered by the Abyssals', 'Desecration makes this item unstable', 'Historic',
       ]);
+      expect(words(sections.at(-1)!).slice(1)).toEqual(['Can be Desecrated 4 Times.', 'Item becomes Unstable when Desecrated']);
+    });
+
+    it('Undying Hate desecrated three times: those mods under "Historic", one desecration left', () => {
+      const hate = jewel('Timeless Jewel', [
+        rolled('UniqueJewelAlternateTreeInRadiusAbyssal', { local_unique_jewel_alternate_tree_seed: 27562, local_unique_jewel_alternate_tree_keystone: 4 }),
+        { id: 'HistoricAbyssJewelAttributesGrantExtraTribute', values: [2] }, { id: 'HistoricAbyssJewelSmallGrantManaRegenerationRateIncrease', values: [2] },
+        { id: 'HistoricAbyssJewelNotableOverride1', values: [9390] },
+      ], 'Undying Hate');
+      const { sections } = buildTooltip(itemInstanceInput({ ...known(), passives: { 9390: { name: 'Calloused Marrow' } } }, hate)!, data);
+
+      expect(words(sections[1]!)).toEqual([
+        'Glorifying the defilement of 27562 souls in tribute to Tecrod', 'Passives in radius are Conquered by the Abyssals', 'Desecration makes this item unstable', 'Historic',
+        'Conquered Attribute Passive Skills also grant +2 to Tribute', 'Conquered Small Passive Skills also grant 2% increased Mana Regeneration rate',
+        'One Conquered Notable Passive Skill becomes Calloused Marrow',
+      ]);
+      expect(words(sections.at(-1)!)).toEqual([
+        'Place into an allocated Jewel Socket on the Passive Skill Tree. Right click to remove from the Socket.', 'Can be Desecrated 1 Time.', 'Item becomes Unstable when Desecrated',
+      ]);
     });
 
     it('names the notable Undying Hate puts in place of another', () => {
@@ -261,6 +284,32 @@ describe.skipIf(!available())("items' properties as the game shows them", () => 
       const lines = (id: string) => jewelInfo(known(), data, jewel('Diamond', [rolled(id)], 'Flesh Crucible'))!.mods;
 
       expect(lines('UniqueGiantsBlood1')).toEqual(["Giant's Blood"]);
+    });
+
+    it('the rest of each: its frame, its names, the colours, "Corrupted", its flavour text and how it is used', () => {
+      const USE = 'default Place into an allocated Jewel Socket on the Passive Skill Tree. Right click to remove from the Socket.';
+      const whole = (item: ItemInstance, title?: string) => {
+        const { title: name, subtitle, header, sections } = buildTooltip({ ...itemInstanceInput(known(), item)!, ...(title !== undefined && { title }) }, data);
+
+        return {
+          names: words([name, subtitle!]),
+          framed: header === data.frames[item.rarity === 'unique' ? 'Unique' : 'Rare']!.headerDouble,
+          // The jewel's rows and its mods are above.
+          mods: [...new Set(sections[1]!.flat().map((span) => span.colour))],
+          rest: sections.slice(2).flat().map((line) => `${line[0]!.colour} ${line.map((span) => span.text).join('')}`),
+        };
+      };
+      const unique = (item: ItemInstance, ...rest: string[]) =>
+        expect(whole(item)).toEqual({ names: [item.unique, item.base], framed: true, mods: ['magic'], rest });
+
+      unique({ ...fromNothing(), corrupted: true }, 'corrupted Corrupted', 'unique They clawed their way up from the agonising depths of nonexistence,', 'unique breathing deep with joy the exquisite light of meaning.', USE);
+      unique(tragedy(), 'unique They believed themselves courageous and selfless,', 'unique but that bravery became the doom at their door.', USE);
+      unique(metamorphosis(), 'unique Our world was dying, but we chose to survive.', 'unique We broke free from the chains within.', USE);
+      unique(
+        jewel('Timeless Jewel', [rolled('UniqueJewelAlternateTreeInRadiusAbyssal')], 'Undying Hate'),
+        'unique They believed themselves driven by necessity,', 'unique but that desperation made them monstrous.', USE, 'default Can be Desecrated 4 Times.', 'default Item becomes Unstable when Desecrated',
+      );
+      expect(whole(maelstrom(), 'Maelstr\u00f6m Eye')).toEqual({ names: ['Maelstr\u00f6m Eye', 'Time-Lost Ruby'], framed: true, mods: ['magic'], rest: [USE] });
     });
 
     it('gives each to the passive tree with its size', () => {
