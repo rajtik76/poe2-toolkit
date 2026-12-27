@@ -30,7 +30,10 @@ export interface ItemInstanceData {
   uniques?: readonly UniqueDefinition[];
   /** gem-extractor's gems, by their key: the name, icon and levels of a skill a definition's `skill` line names. */
   gems?: Readonly<Record<string, TooltipSkillGem>>;
-  /** The passives by skill id (tree-core's `TreeData.nodes`): what names the notable an amulet is instilled with. */
+  /**
+   * The passives by skill id (tree-core's `TreeData.nodes`): what names the notable an amulet is instilled with and the
+   * keystone of a jewel's mod (From Nothing).
+   */
   passives?: Readonly<Record<number, TooltipPassive>>;
   /** item-extractor's `qualityTypes`: the kind of quality an item's `qualityType` names. */
   qualityTypes?: Readonly<Record<string, TooltipQualityType & CoreQualityType>>;
@@ -120,7 +123,7 @@ export function itemInstanceInput(data: ItemInstanceData, instance: ItemInstance
     ...(data.modLadders !== undefined && { modLadders: data.modLadders }),
     ...(data.bones !== undefined && { bones: data.bones }),
     rarity: instance.rarity,
-    ...(unique !== undefined && { title: instance.unique!, flavourText: unique.flavourText }),
+    ...(unique !== undefined && { title: instance.unique!, flavourText: unique.flavourText, ...(unique.limit != null && { limit: unique.limit }) }),
     ...(instance.quality !== undefined && { quality: instance.quality }),
     ...(instance.qualityType !== undefined && { qualityType: qualityTypeOf(data, instance.qualityType) }),
     ...(instance.corrupted === true && { corrupted: true }),

@@ -37,6 +37,12 @@ export interface TooltipData {
    * line between its sections and its colour.
    */
   frames: Record<string, ItemFrame>;
+  /**
+   * The names of the jewels' sizes ("Small", "Very Large"), by the radius a jewel's mods give
+   * (`local_jewel_effect_base_radius`). From `PassiveJewelRadii` and `ClientStrings`. Missing in tooltip data from before
+   * the "Radius" line of a jewel.
+   */
+  jewelRadii?: Record<string, string>;
 }
 
 /** One row of `ItemFrameType`: how the game frames an item's tooltip. */
@@ -166,7 +172,7 @@ export interface Span {
    */
   gem?: GemLink;
   /**
-   * The words name a passive (an instilled amulet's "Allocates Doomsayer"): its skill id, a key of tree-core's nodes.
+   * The words name a passive (an instilled amulet's "Allocates Doomsayer", the keystone of From Nothing): its skill id, a key of tree-core's nodes.
    * Underlined, as the game links it.
    */
   passive?: number;
@@ -433,8 +439,16 @@ export interface ItemTooltipInput {
    * its value), in a section of their own under the requirements.
    */
   enchants?: readonly TooltipItemMod[];
-  /** The passives by skill id (tree-core's `TreeData.nodes` fits): what names an instilled notable, "Allocates Doomsayer". */
+  /**
+   * The passives by skill id (tree-core's `TreeData.nodes` fits): what names an instilled notable ("Allocates Doomsayer")
+   * and the keystone of a jewel's mod ("Passives in Radius of Eldritch Battery can be Allocated").
+   */
   passives?: Readonly<Record<number, TooltipPassive>>;
+  /**
+   * How many of a unique jewel count (item-extractor's `limit`): its "Limited to" line. A Historic one, by its mod, shows
+   * "1 Historic" with or without it.
+   */
+  limit?: number | null;
   /**
    * The augments socketed in it: their lines for the item's slots, under the requirements, and their stats (rune-extractor's
    * `effectStats`) applied to its properties, as the game applies them.
@@ -516,6 +530,8 @@ export interface TooltipItem {
   flask?: TooltipFlask | null;
   /** Its item class (item-extractor's `itemClass`): a jewel's tooltip ends in how it is used. */
   itemClass?: string | null;
+  /** How many of a unique jewel count (item-extractor's `limit`): its "Limited to" line. */
+  limit?: number | null;
   /** The skills the base grants, item-extractor's `grantedSkills`: its "Grants Skill" line. */
   grantedSkills?: TooltipGrantedItemSkill[];
 }
@@ -600,8 +616,10 @@ export interface TooltipMod {
   level: number;
   stats: string[];
   statsMarkup?: string[];
+  /** The passives in a jewel's radius that get its stats (mod-extractor's `radiusPassives`), which its line then says. */
+  radiusPassives?: 'small' | 'notable';
   /** One value per roll is what a rolled mod is given, on the scale of `min` and `max`. */
-  rolls: { stat: string; min: number; max: number; /** `false` for a value the game never scales: no quality raises it. */ scalable?: false }[];
+  rolls: { stat: string; min: number; max: number; /** `false` for a value the game never scales: no quality raises it. */ scalable?: false; /** `false` for a stat the game writes no line for (mod-extractor's `described`). */ described?: false }[];
   /** Its tags by id (mod-extractor's `tagIds`): what a kind of quality raises it by. */
   tagIds?: readonly string[];
   /** What the advanced view's tier reads: without them a mod shows no tier. */

@@ -17,17 +17,19 @@ import { slotStats, socketedLines } from './augmentTooltip.js';
 import { TOOLTIP_COLOURS } from './colours.js';
 import { corruptedLines } from './corrupted.js';
 import type { ItemFlaskProperties } from './flaskProperties.js';
-import { instilledLine } from './instilledLines.js';
 import { itemMods, statTotals } from './itemMods.js';
 import type { ItemMod } from './itemMods.js';
 import { itemProperties } from './itemProperties.js';
 import type { ItemDamage, ItemProperties, ItemValue } from './itemProperties.js';
 import { skillLines } from './itemSkillLines.js';
+import { JEWEL, jewelLimit, jewelSize } from './jewels.js';
 import { markupInline, markupLines } from './markup.js';
+import { instilledLine, passiveNames } from './passiveLines.js';
+import type { PassiveName } from './passiveLines.js';
 import { clientString } from './strings.js';
 import type { TooltipString } from './strings.js';
 import type {
-  ItemTooltipInput, Line, Span, Tooltip, TooltipData, TooltipRarity,
+  ItemTooltipInput, Line, Span, Tooltip, TooltipData, TooltipMod, TooltipRarity,
 } from './types.js';
 
 /** The `ItemFrameType` row each rarity is framed in: the one whose `Rarity` it is, which tooltip-extractor's test holds it to. */
@@ -61,9 +63,6 @@ function labelled(label: string, value: string, data: TooltipData, colour: strin
 function row(label: TooltipString, value: string, data: TooltipData, colour: string = TOOLTIP_COLOURS.itemValue): Line {
   return labelled(clientString(label, data), value, data, colour);
 }
-
-/** The item class of jewels: their tooltip ends in how they are used. */
-const JEWEL = 'Jewel';
 
 const valueColour = ({ modified }: { modified: boolean }): string => (modified ? TOOLTIP_COLOURS.itemAugmented : TOOLTIP_COLOURS.itemValue);
 
@@ -167,6 +166,17 @@ function propertyRows(input: ItemTooltipInput, properties: ItemProperties, data:
   ];
 }
 
+/** A jewel's "Limited to: 1" and "Radius: Large" under its class. "Variable" is in the colour of what a mod sets, as in the game. */
+function jewelRows(input: ItemTooltipInput, mods: readonly ItemMod[], data: TooltipData): Line[] {
+  const limit = jewelLimit(input, mods, data);
+  const size = jewelSize(input, mods, data);
+
+  return [
+    ...(limit !== null ? [row('limitedTo', limit, data)] : []),
+    ...(size !== null ? [row('radius', size.name, data, size.variable ? TOOLTIP_COLOURS.itemAugmented : TOOLTIP_COLOURS.itemValue)] : []),
+  ];
+}
+
 /**
  * "Requires: Level 54, 68 Str, 20 Int": the level when above 1, each attribute it needs. The label is in the label
  * colour, the rest in the value colour; a number above the character's is in the game's red.
@@ -187,27 +197,58 @@ function requiresRow(requirements: ItemProperties['requirements'], character: It
     : [];
 }
 
+/** What an item's mods are written with. */
+interface ModWriter {
+  /** The stat descriptions, `null` for an input without them. */
+  index: StatIndex | null;
+  /** What a line shows for a passive's skill id. */
+  passiveName: PassiveName;
+  data: TooltipData;
+}
+
+function modWriter({ descriptions, passives }: ItemTooltipInput, data: TooltipData): ModWriter {
+  return { index: descriptions === undefined ? null : statIndexOf(descriptions), passiveName: passiveNames(passives), data };
+}
+
+/**
+ * Whom a mod gives its stats: a kind of the passives in a jewel's radius, or the item's own. One stat of two of them is
+ * not summed, and their lines come in this order: seen on one Time-Lost Ruby with all three (1.0.1.2.2), no data says so.
+ */
+const RADIUS_KINDS: readonly TooltipMod['radiusPassives'][] = ['small', undefined, 'notable'];
+
+/** A line of a mod that gives it to passives in a jewel's radius: "Small Passive Skills in Radius also grant ...". */
+function inRadius(kind: TooltipMod['radiusPassives'], line: string, data: TooltipData): string {
+  return kind === undefined ? line : clientString(kind === 'small' ? 'radiusSmall' : 'radiusNotable', data, line);
+}
+
 /**
  * The mods' lines: those with values summed by stat and rendered through the stat descriptions; those without, their
  * whole range as the mod extractor wrote it. With the descriptions, all of them in the order the game lists them (a
  * base's "Has (1-3) Charm Slots" before its "(20-30)% increased Stun Threshold"), a range by its mod's first stat, one
  * the descriptions do not know last. Without them a mod that has nothing to roll shows its own line.
  *
- * @throws when a mod was given values and the input has no descriptions to render them.
+ * @throws when a mod was given values and the input has no descriptions to render them, and for a passive a line names
+ * that `passives` does not have.
  */
-function modLines(mods: readonly ItemMod[], index: StatIndex | null, data: TooltipData, texts: readonly string[] = [], colour: string = TOOLTIP_COLOURS.itemMods): Line[] {
+function modLines(mods: readonly ItemMod[], writer: ModWriter, texts: readonly string[] = [], colour: string = TOOLTIP_COLOURS.itemMods): Line[] {
+  const { index, data } = writer;
   const rendered = renderedMods(mods, index);
-  const totals = statTotals(rendered);
-  const summed = totals.size > 0 ? written(index!, totals) : { lines: [], lineStatIds: [] };
-  const entries = [
-    ...summed.lines.map((line, i) => ({ line, stat: summed.lineStatIds[i]![0] })),
-    ...mods.filter((mod) => !rendered.includes(mod)).flatMap(({ mod }) => (mod.statsMarkup ?? mod.stats).map((line) => ({ line, stat: mod.rolls[0]?.stat }))),
-  ];
   const place = ({ stat }: { stat: string | undefined }): number => (stat === undefined ? Infinity : (statOrder(index!, stat) ?? Infinity));
-  // A stable sort: lines of one place keep the order they came in (two unknown places give NaN, read as a tie).
-  const ordered = index === null ? entries : [...entries].sort((a, b) => place(a) - place(b) || 0);
+  const lines = RADIUS_KINDS.flatMap((kind) => {
+    const ofKind = mods.filter(({ mod }) => mod.radiusPassives === kind);
+    const totals = statTotals(ofKind.filter((mod) => rendered.includes(mod)));
+    const summed = totals.size > 0 ? written(index!, totals, writer.passiveName) : { lines: [], lineStatIds: [] };
+    const entries = [
+      ...summed.lines.map((line, i) => ({ line, stat: summed.lineStatIds[i]![0] })),
+      ...ofKind.filter((mod) => !rendered.includes(mod)).flatMap(({ mod }) => (mod.statsMarkup ?? mod.stats).map((line) => ({ line, stat: mod.rolls[0]?.stat }))),
+    ];
+    // A stable sort: lines of one place keep the order they came in (two unknown places give NaN, read as a tie).
+    const ordered = index === null ? entries : [...entries].sort((a, b) => place(a) - place(b) || 0);
 
-  return [...ordered.map(({ line }) => line), ...texts].flatMap((line) => markupLines(line, colour, data));
+    return ordered.map(({ line }) => inRadius(kind, line, data));
+  });
+
+  return [...lines, ...texts].flatMap((line) => markupLines(line, colour, data));
 }
 
 /**
@@ -226,17 +267,18 @@ const MOD_KINDS: readonly { is: (mod: ItemMod) => boolean; colour: string }[] = 
 const kindOf = (mod: ItemMod): number => MOD_KINDS.findIndex(({ is }) => is(mod));
 
 /** The explicit mods' lines, each kind's summed and ordered on its own, then the text lines. */
-function explicitLines(mods: readonly ItemMod[], index: StatIndex | null, data: TooltipData, texts: readonly string[]): Line[] {
+function explicitLines(mods: readonly ItemMod[], writer: ModWriter, texts: readonly string[]): Line[] {
   return [
-    ...MOD_KINDS.flatMap(({ colour }, kind) => modLines(mods.filter((mod) => kindOf(mod) === kind), index, data, [], colour)),
-    ...modLines([], index, data, texts),
+    ...MOD_KINDS.flatMap(({ colour }, kind) => modLines(mods.filter((mod) => kindOf(mod) === kind), writer, [], colour)),
+    ...modLines([], writer, texts),
   ];
 }
 
 /**
  * The mods that render through the descriptions: those with values, unless only fixed ones and no descriptions. A mod
  * with a stat the descriptions do not know (descriptions of another set, or older than the mod data) shows its own line
- * instead, as a mod given no values does: rendering it would drop that stat without a word.
+ * instead, as a mod given no values does: rendering it would drop that stat without a word. A stat the game itself
+ * writes no line for (`described: false`: the radius of a jewel) does not count: Heroic Tragedy shows what it rolled.
  *
  * @throws as {@link modLines}.
  */
@@ -247,11 +289,11 @@ function renderedMods(mods: readonly ItemMod[], index: StatIndex | null): ItemMo
     throw new Error(`mod "${rendered[0]!.id}" has values, and the input has no descriptions to render them`);
   }
 
-  return rendered.filter(({ mod }) => mod.rolls.every((roll) => statOrder(index!, roll.stat) !== null));
+  return rendered.filter(({ mod }) => mod.rolls.every((roll) => roll.described === false || statOrder(index!, roll.stat) !== null));
 }
 
 /** One mod's lines in the advanced view: at its values with each range beside them, or its whole range. */
-function rolledLines(entry: ItemMod, rendered: boolean, index: StatIndex | null, data: TooltipData, colour: string): Line[] {
+function rolledLines(entry: ItemMod, rendered: boolean, { index, passiveName, data }: ModWriter, colour: string): Line[] {
   const { mod, given, ranges } = entry;
   // A unique's ranges where they are not the mod's own.
   const [min, max] = [0, 1].map((end) => mod.rolls.map((roll, i) => (ranges === null ? (end === 0 ? roll.min : roll.max) : ranges[i]![end]!)));
@@ -259,10 +301,11 @@ function rolledLines(entry: ItemMod, rendered: boolean, index: StatIndex | null,
     ? renderRolled(index!, mod.rolls.map((roll) => roll.stat), [...given!], min!, max!, {
       markup: true,
       descriptionOrder: true,
+      passiveName,
     }).lines
     : (mod.statsMarkup ?? mod.stats);
 
-  return lines.flatMap((line) => markupLines(line, colour, data));
+  return lines.flatMap((line) => markupLines(inRadius(mod.radiusPassives, line, data), colour, data));
 }
 
 /** The mods of each mod data that have what a tier reads, kept per data: a mod without them is no rung of a ladder. */
@@ -332,18 +375,18 @@ function explicitGroups(input: ItemTooltipInput, given: readonly ItemMod[]): Mod
  *
  * @throws as {@link modLines}.
  */
-function advancedModLines(mods: readonly ItemMod[], groups: readonly ModGroup[], index: StatIndex | null, data: TooltipData, texts: readonly string[] = []): Line[] {
-  const rendered = renderedMods(mods, index);
-  const textLines = texts.flatMap((line) => markupLines(line, TOOLTIP_COLOURS.itemMods, data));
+function advancedModLines(mods: readonly ItemMod[], groups: readonly ModGroup[], writer: ModWriter, texts: readonly string[] = []): Line[] {
+  const rendered = renderedMods(mods, writer.index);
+  const textLines = texts.flatMap((line) => markupLines(line, TOOLTIP_COLOURS.itemMods, writer.data));
 
-  return [...groupLines(rendered, groups, index, data), ...textLines];
+  return [...groupLines(rendered, groups, writer), ...textLines];
 }
 
 /** The groups' lines in the advanced view. */
-function groupLines(rendered: readonly ItemMod[], groups: readonly ModGroup[], index: StatIndex | null, data: TooltipData): Line[] {
+function groupLines(rendered: readonly ItemMod[], groups: readonly ModGroup[], writer: ModWriter): Line[] {
   return groups.flatMap(({ label, mods: group, mark, colour = () => TOOLTIP_COLOURS.itemMods }) => {
     const lines = group.flatMap((entry): Line[] => {
-      const [first, ...rest] = rolledLines(entry, rendered.includes(entry), index, data, colour(entry));
+      const [first, ...rest] = rolledLines(entry, rendered.includes(entry), writer, colour(entry));
       const shown = mark(entry);
 
       // A mod with no line to show (a hidden stat) has no place for its mark.
@@ -356,14 +399,14 @@ function groupLines(rendered: readonly ItemMod[], groups: readonly ModGroup[], i
 
     // The group's label by its first line that shows.
     return label !== null && lines.length > 0
-      ? [[{ text: clientString(label, data), colour: TOOLTIP_COLOURS.itemLabel, edge: 'left' as const }, ...lines[0]!], ...lines.slice(1)]
+      ? [[{ text: clientString(label, writer.data), colour: TOOLTIP_COLOURS.itemLabel, edge: 'left' as const }, ...lines[0]!], ...lines.slice(1)]
       : lines;
   });
 }
 
 /** Stats summed by stat, written through the descriptions in the order the game lists them, keyword links kept. */
-function written(index: StatIndex, totals: ReadonlyMap<string, number>): RenderedBlock {
-  return renderBlock(index, [...totals.keys()], [...totals.values()], { markup: true, descriptionOrder: true });
+function written(index: StatIndex, totals: ReadonlyMap<string, number>, passiveName: PassiveName): RenderedBlock {
+  return renderBlock(index, [...totals.keys()], [...totals.values()], { markup: true, descriptionOrder: true, passiveName });
 }
 
 function sumStats(stats: readonly { stat: string; value: number }[]): Map<string, number> {
@@ -383,12 +426,12 @@ function sumStats(stats: readonly { stat: string; value: number }[]): Map<string
  * of an older rune-extractor, a stat the descriptions lack), each augment's own lines without their slot. Without the
  * item's slots (`augmentSlots`), each augment's lines with their slot, as nothing says which of them the item takes.
  */
-function augmentLines(input: ItemTooltipInput, index: StatIndex | null, data: TooltipData): string[] {
+function augmentLines(input: ItemTooltipInput, { index, passiveName, data }: ModWriter): string[] {
   const augments = (input.augments ?? []).map(({ augment, bonded = false, slots = input.augmentSlots ?? null }) => ({ augment, bonded, slots }));
 
   if (index !== null && augments.every(({ augment, slots }) => slots !== null && augment.effectStats && augment.bondedStats)) {
-    const effects = written(index, sumStats(augments.flatMap(({ augment, slots }) => slotStats(augment.effectStats!, slots))));
-    const bondedOnes = written(index, sumStats(augments.flatMap(({ augment, bonded, slots }) => (bonded ? slotStats(augment.bondedStats!, slots) : []))));
+    const effects = written(index, sumStats(augments.flatMap(({ augment, slots }) => slotStats(augment.effectStats!, slots))), passiveName);
+    const bondedOnes = written(index, sumStats(augments.flatMap(({ augment, bonded, slots }) => (bonded ? slotStats(augment.bondedStats!, slots) : []))), passiveName);
 
     if (effects.unresolved.length === 0 && bondedOnes.unresolved.length === 0) {
       return [...effects.lines, ...bondedOnes.lines.map((line) => `${clientString('bonded', data)} ${line}`)];
@@ -406,20 +449,20 @@ const ENCHANT_MARK: Span = { text: 'E', colour: TOOLTIP_COLOURS.itemLabel, edge:
  *
  * @throws as {@link modLines}, and for a notable `passives` does not have.
  */
-function enchantLines(input: ItemTooltipInput, enchants: readonly ItemMod[], texts: readonly string[], index: StatIndex | null, data: TooltipData): Line[] {
+function enchantLines(input: ItemTooltipInput, enchants: readonly ItemMod[], texts: readonly string[], writer: ModWriter): Line[] {
   const colour = TOOLTIP_COLOURS.itemEnchants;
   const instilled = enchants.filter(({ id, mod }) => enchantmentKind(id, mod) === 'instilled');
   const mods = enchants.filter((entry) => !instilled.includes(entry));
-  const notables = instilled.flatMap((entry) => instilledLine(entry, index, input.passives, data));
+  const notables = instilled.flatMap((entry) => instilledLine(entry, writer.index, writer.passiveName, writer.data));
 
   if (!input.advanced) {
-    return [...notables, ...modLines(mods, index, data, texts, colour)];
+    return [...notables, ...modLines(mods, writer, texts, colour)];
   }
 
   return [
     ...notables.map((line): Line => [ENCHANT_MARK, ...line]),
-    ...groupLines(renderedMods(mods, index), [{ label: null, mods, mark: () => ENCHANT_MARK.text, colour: () => colour }], index, data),
-    ...texts.flatMap((line) => markupLines(line, colour, data)),
+    ...groupLines(renderedMods(mods, writer.index), [{ label: null, mods, mark: () => ENCHANT_MARK.text, colour: () => colour }], writer),
+    ...texts.flatMap((line) => markupLines(line, colour, writer.data)),
   ];
 }
 
@@ -438,6 +481,18 @@ function titleLines(input: ItemTooltipInput, rarity: TooltipRarity, explicits: r
   }
 
   return [title ?? name];
+}
+
+/** The lines of the item's enchantments, implicits and explicits, in the tooltip's order and as its usual view has them. */
+export function itemModLines(input: ItemTooltipInput, data: TooltipData): Line[] {
+  const { implicits, explicits, enchants, implicitTexts, explicitTexts, enchantTexts } = itemMods(input);
+  const writer = modWriter(input, data);
+
+  return [
+    ...enchantLines({ ...input, advanced: false }, enchants, enchantTexts, writer),
+    ...modLines(implicits, writer, implicitTexts),
+    ...explicitLines(explicits, writer, explicitTexts),
+  ];
 }
 
 /**
@@ -460,20 +515,20 @@ export function itemTooltip(input: ItemTooltipInput, data: TooltipData): Tooltip
   const properties = itemProperties(input);
   const [title, subtitle] = titleLines(input, rarity, explicits);
   const flavour = input.flavourText === undefined ? input.item.flavourText : input.flavourText;
-  const index = input.descriptions === undefined ? null : statIndexOf(input.descriptions);
+  const writer = modWriter(input, data);
 
   const sections: Line[][] = [
-    propertyRows(input, properties, data),
+    [...propertyRows(input, properties, data), ...jewelRows(input, [...implicits, ...explicits], data)],
     requiresRow(properties.requirements, input.character, data),
-    enchantLines(input, enchants, enchantTexts, index, data),
-    augmentLines(input, index, data).flatMap((line) => markupLines(line, TOOLTIP_COLOURS.itemAugments, data)),
+    enchantLines(input, enchants, enchantTexts, writer),
+    augmentLines(input, writer).flatMap((line) => markupLines(line, TOOLTIP_COLOURS.itemAugments, data)),
     // A section of its own, after the socketed augments, as the game shows a sceptre's and a wand's.
     skillLines(input, [...implicits, ...explicits, ...enchants], data),
     // "I", as the game marks an implicit: no text of its data holds it.
     input.advanced
-      ? advancedModLines(implicits, [{ label: 'implicit', mods: implicits, mark: () => 'I' }], index, data, implicitTexts)
-      : modLines(implicits, index, data, implicitTexts),
-    input.advanced ? advancedModLines(explicits, explicitGroups(input, explicits), index, data, explicitTexts) : explicitLines(explicits, index, data, explicitTexts),
+      ? advancedModLines(implicits, [{ label: 'implicit', mods: implicits, mark: () => 'I' }], writer, implicitTexts)
+      : modLines(implicits, writer, implicitTexts),
+    input.advanced ? advancedModLines(explicits, explicitGroups(input, explicits), writer, explicitTexts) : explicitLines(explicits, writer, explicitTexts),
     corruptedLines(input, data),
     input.mirrored ? [markupInline(clientString('mirrored', data), TOOLTIP_COLOURS.itemMirrored, data)] : [],
     input.sanctified ? [markupInline(clientString('sanctified', data), TOOLTIP_COLOURS.itemSanctified, data)] : [],

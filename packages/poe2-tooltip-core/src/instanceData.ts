@@ -7,9 +7,9 @@
 import { pickStatDescriptions, statIndexOf } from '@poe2-toolkit/ggpk/stat-descriptions';
 import { itemBase } from '@poe2-toolkit/item-core';
 import type { ItemInstance } from '@poe2-toolkit/item-core';
-import { enchantmentKind } from '@poe2-toolkit/mod-extractor/rolls';
 
 import type { ItemInstanceData } from './instanceInput.js';
+import { passivesNamed } from './passiveLines.js';
 import type { TooltipModRung } from './types.js';
 
 /** The entries of a record under some keys, own keys only, in the order given, each once. */
@@ -17,10 +17,18 @@ function pick<T>(record: Readonly<Record<string, T>>, keys: Iterable<string>): R
   return Object.fromEntries([...new Set(keys)].filter((key) => Object.hasOwn(record, key)).map((key) => [key, record[key]!]));
 }
 
-/** The skill ids of the notables the items are instilled with. */
-function instilledPassives(mods: ItemInstanceData['mods'], items: readonly ItemInstance[]): readonly number[] {
+/** The skill ids of the passives the items' mods name: a notable an amulet is instilled with, From Nothing's keystone. */
+function namedPassives({ mods, descriptions }: ItemInstanceData, items: readonly ItemInstance[]): readonly number[] {
+  if (descriptions === undefined) {
+    return [];
+  }
+
+  const index = statIndexOf(descriptions);
+
   return items.flatMap((item) =>
-    (item.enchants ?? []).flatMap(({ id, values }) => (Object.hasOwn(mods, id) && enchantmentKind(id, mods[id]!) === 'instilled' ? values : [])),
+    [...(item.implicits ?? []), ...(item.explicits ?? []), ...(item.enchants ?? [])].flatMap(({ id, values }) =>
+      Object.hasOwn(mods, id) ? passivesNamed(index, mods[id]!.rolls.map((roll) => roll.stat), values) : [],
+    ),
   );
 }
 
@@ -38,7 +46,8 @@ function instilledPassives(mods: ItemInstanceData['mods'], items: readonly ItemI
  * - `uniques`: the definitions of the items' uniques, where the data has them;
  * - `gems`: the gems their `skill` lines name, where the data has gems;
  * - `qualityTypes`: the kinds of quality the items name, where the data has them;
- * - `passives`: the notables the items are instilled with, where the data has passives.
+ * - `passives`: those the items' mods name (a notable an amulet is instilled with, From Nothing's keystone), where the
+ *   data has passives and the descriptions that tell which.
  *
  * A key the data lacks is left out. What a paper doll reads beside these is its panel, paperdoll-extractor's layout.
  */
@@ -89,7 +98,7 @@ export function instanceData<D extends ItemInstanceData>(data: D, items: readonl
     ...(data.descriptions !== undefined && { descriptions: pickStatDescriptions(statIndexOf(data.descriptions), stats) }),
     ...(groups.size > 0 && { modLadders: ladders }),
     ...(data.bones !== undefined && { bones: data.bones }),
-    ...(data.passives !== undefined && { passives: pick(data.passives, instilledPassives(data.mods, items).map(String)) }),
+    ...(data.passives !== undefined && { passives: pick(data.passives, namedPassives(data, items).map(String)) }),
     ...(data.qualityTypes !== undefined && { qualityTypes: pick(data.qualityTypes, items.flatMap((item) => item.qualityType ?? [])) }),
   };
 }

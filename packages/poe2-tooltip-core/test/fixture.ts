@@ -94,6 +94,11 @@ export const DATA: TooltipData = {
     ItemDescriptionMetaSkillGem: 'Place Skill Gems into this Meta Gem\'s sockets.',
     ItemDisplayStackSize: 'Stack Size',
     JewelItemLimit: 'Limited to',
+    HistoricJewelLimit: '1 Historic',
+    JewelRadiusLabel: 'Radius',
+    JewelRadiusVariable: 'Variable',
+    ModStatJewelAddToSmall: 'Small Passive Skills in Radius also grant {0}',
+    ModStatJewelAddToNotable: 'Notable Passive Skills in Radius also grant {0}',
     ItemDescriptionSoulCore: 'Place into an empty [Augment] Socket in a Weapon or Armour.',
     SoulCoreCannotBeRemoved: '[SocketBound|Socket-bound]',
     ItemDisplayShamanOnly: '[ShamanOnlyMods|Bonded]:',
@@ -158,6 +163,8 @@ export const DESCRIPTIONS = {
     { stats: ['local_attack_speed_+%'], lines: ['# "{0}% increased Attack Speed"'], order: 40 },
     { stats: ['local_weapon_implicit_hidden_%_base_damage_is_cold'], lines: [], order: 50 },
     { stats: ['mod_granted_passive_hash'], lines: ['# "Allocates {0}" passive_hash 1'], order: 60 },
+    { stats: ['around_keystone_hash'], lines: ['# "Passives in Radius of {} can be Allocated\\nwithout being connected to your tree" passive_hash 1'], order: 70 },
+    { stats: ['local_jewel_display_radius_change'], lines: ['2 "Upgrades Radius to Large"'], order: 80 },
   ],
   stats: {
     base_maximum_life: 0,
@@ -167,6 +174,8 @@ export const DESCRIPTIONS = {
     'local_attack_speed_+%': 3,
     'local_weapon_implicit_hidden_%_base_damage_is_cold': 4,
     mod_granted_passive_hash: 5,
+    around_keystone_hash: 6,
+    local_jewel_display_radius_change: 7,
   },
 };
 

@@ -23,6 +23,14 @@ const OPEN_TAG = /^<([A-Za-z_]+)([^<>{}]*)>\{/;
 
 const INLINE_ICON = /^<<([A-Za-z_]+)>>/;
 
+/** The key of a link to a passive, which a line that names one is written with: see {@link passiveLink}. */
+const PASSIVE_KEY = /^passive:(\d+)$/;
+
+/** A passive's name as a link a line can hold, `[passive:57190|Doomsayer]`: no text of the game has such a key. */
+export function passiveLink(skill: number, name: string): string {
+  return `[passive:${skill}|${name}]`;
+}
+
 /** Splits on line breaks (a CRLF counts as one) and reads each line in `colour`, plus any `style` flags. */
 export function markupLines(text: string, colour: string, data: TooltipData, style: Omit<Style, 'colour'> = {}): Line[] {
   return text.replace(/\r/g, '').split('\n').map((line) => markupLine(line, { ...style, colour }, data));
@@ -104,6 +112,11 @@ function linkSpan(inner: string, style: Style, data: TooltipData): Span {
   const pipe = inner.indexOf('|');
   const key = pipe === -1 ? inner : inner.slice(0, pipe);
   const shown = pipe === -1 ? inner : inner.slice(pipe + 1);
+  const passive = PASSIVE_KEY.exec(key);
+
+  if (passive) {
+    return { ...style, text: shown, underline: true, passive: Number(passive[1]) };
+  }
 
   // A link the data has no popup for reads as plain text: nothing would open.
   return Object.hasOwn(data.keywords, key) ? { ...style, text: shown, keyword: key } : { ...style, text: shown };
@@ -133,7 +146,7 @@ function merge(spans: Span[]): Span[] {
   for (const span of spans) {
     const last = merged.at(-1);
 
-    if (last && !last.keyword && !span.keyword && !last.image && !span.image && sameStyle(last, span)) {
+    if (last && !last.keyword && !span.keyword && last.passive === undefined && span.passive === undefined && !last.image && !span.image && sameStyle(last, span)) {
       last.text += span.text;
     } else {
       merged.push({ ...span });

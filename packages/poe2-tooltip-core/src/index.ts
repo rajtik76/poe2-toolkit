@@ -59,6 +59,7 @@ export { augmentsFromLines } from './augmentsFromLines.js';
 export { itemInstanceInput } from './instanceInput.js';
 export type { ItemInstanceData } from './instanceInput.js';
 export { instanceData } from './instanceData.js';
+export { jewelInfo } from './jewelInfo.js';
 export { FOIL_FRAME, RARITY_FRAMES, RUNIC_FRAMES } from './itemTooltip.js';
 export { itemSkillLines } from './itemSkillLines.js';
 export type { ItemSkillLinesInput } from './itemSkillLines.js';

@@ -79,7 +79,7 @@ interface Span {
   text: string;
   colour: string;            // a key of tooltipData.colours, e.g. 'magic'
   keyword?: string;          // underline it; its popup is buildTooltip({ kind: 'keyword', id })
-  passive?: number;          // the words name a passive, by skill id: an instilled amulet's notable
+  passive?: number;          // the words name a passive, by skill id: an instilled amulet's notable, From Nothing's keystone
   image?: string;            // an inline image in place of text (`text` is empty): a UI sprite name
   underline?: true;
   italic?: true;
@@ -332,6 +332,13 @@ sceptre and belts, a separator between the groups:
   Tabula Rasa's own stat (`local_unique_tabula_rasa_no_requirement_or_energy_shield`,
   its mod `RemoveStatsFromTabulaRasa`) leaves it no energy shield and no
   requirement, though its base, a Garment, has both, as the game shows it;
+- a jewel's limit and size, under its class, as the game shows them: "Limited
+  to: 1" (`limit`, item-extractor's; "1 Historic" for a timeless one, by its mod),
+  and "Radius: Large", the size its mods or its base give, by its name in
+  `jewelRadii`. A Time-Lost jewel's is the one an "Upgrades Radius to" mod names,
+  Controlled Metamorphosis's "Variable", in the `augmented` colour. The game's
+  class line of Heroic Tragedy is "Kalguuran Jewel"; here it is "Jewel", as no
+  data is known to say so;
 - "Requires: Level 54, 68 Str, 20 Int": the label grey, the rest white, a
   number above the `character`'s in the game's red (`unmet`); none on a jewel
   (`itemClass` `Jewel`), as the game shows one;
@@ -390,6 +397,13 @@ sceptre and belts, a separator between the groups:
   in italics; a jewel's ("Place into an allocated Jewel Socket on the Passive
   Skill Tree. ...", `ItemDescriptionPassiveJewel`, by its `itemClass`), as the
   game shows it in an item's jewel socket too.
+
+**A jewel's mods.** From Nothing's line names a keystone, by its skill id in the
+mod's values: its name comes from `passives`, as an instilled notable's does, and
+one they lack throws. A mod that gives its stats to passives in the jewel's radius
+(mod-extractor's `radiusPassives`) says so: "Small Passive Skills in Radius also
+grant 2% increased Warcry Speed". The small passives' lines come first and the
+notable ones' last, as seen on one Time-Lost Ruby; no data tells the order.
 
 **Mods.** A mod is named by its key in `mods`, alone or with the values it
 rolled, one per roll on the scale of mod-extractor's `rolls`. The rolled mods
@@ -594,6 +608,44 @@ console.log(tooltip.sections.flat().map((line) => line.map((span) => span.text).
 //   '16% increased Armour, Evasion and Energy Shield' ]
 ```
 
+#### A jewel for the passive tree
+
+`jewelInfo(data, tooltipData, item)` gives an item as a socket of the passive tree
+holds it, tree-core's `JewelInfo` (`BuildAllocation.jewels`): its name, base and
+rarity, its lines as plain text (enchantments, implicits, explicits, as its tooltip
+shows them) and the size of its circle, which its mods give. tree-core's
+`jewelRadius` reads the circle off it. `null` for an item that is not a jewel or not
+in the data. The icon is the app's to add.
+
+```ts
+import { readFileSync } from 'node:fs';
+import { jewelInfo } from '@poe2-toolkit/tooltip-core';
+import { jewelRadius } from '@poe2-toolkit/tree-core';
+
+const read = (path: string) => JSON.parse(readFileSync(path, 'utf8'));
+const tree = read('./public/tree/data.json');
+const data = {
+  items: read('./public/items/items.json'),
+  augments: {},
+  mods: read('./public/mods/mods.json'),
+  descriptions: read('./public/mods/stat-descriptions.json'),
+  passives: tree.nodes, // what names From Nothing's keystone
+};
+
+const jewel = jewelInfo(data, read('./public/tooltips/tooltips.json'), {
+  base: 'Diamond',
+  unique: 'From Nothing',
+  rarity: 'unique',
+  sockets: [],
+  // Its keystone by skill id, then its radius.
+  explicits: [{ id: 'JewelUniqueAllocateDisconnectedPassivesAroundKeystone', values: [57513, 1000] }],
+})!;
+
+console.log(jewel.radius, jewel.mods);
+// Small [ 'Passives in Radius of Eldritch Battery can be Allocated', 'without being connected to your tree' ]
+console.log(jewelRadius(tree, jewel)!.keystone); // 57513
+```
+
 #### An item's "Grants Skill" lines
 
 `itemSkillLines(input, data)` gives the "Grants Skill" lines of an item input on
@@ -683,15 +735,15 @@ test keeps it so). It picks:
 
 | Record | Keys | Fields read |
 |---|---|---|
-| `items` (item-extractor) | each item's `base` and its `unique` | `TooltipItem`: `rarity`, `classLabel`, `classLabelMarkup`, `req`, `armour`, `weapon`, `spirit`, `dropLevel`, `flavourText`, `implicits`, `tags`, `flask`, `grantedSkills`; item-core's `CoreBase`: `itemClass`, `classFlags`, `maxSockets`, `maxQuality`, `socketCap`, `qualityCap`, `width`, `height`; the paper doll's `DollItem`: `inventoryType`, `icon` |
+| `items` (item-extractor) | each item's `base` and its `unique` | `TooltipItem`: `rarity`, `classLabel`, `classLabelMarkup`, `req`, `armour`, `weapon`, `spirit`, `dropLevel`, `flavourText`, `implicits`, `tags`, `flask`, `grantedSkills`, `limit`; item-core's `CoreBase`: `itemClass`, `classFlags`, `maxSockets`, `maxQuality`, `socketCap`, `qualityCap`, `width`, `height`; the paper doll's `DollItem`: `inventoryType`, `icon` |
 | `augments` (rune-extractor) | the augments in their sockets | `TooltipAugment` (all its fields); item-core's `CoreAugment`: `slotClasses`, `slotFlags`, `limit`, `socketBound`, `canSocketIn...`; the paper doll's `socketArtShown` |
-| `mods` (mod-extractor) | the base's `implicits`, the item's `implicits`, `explicits` and `enchants` | `TooltipMod`: `name`, `generationType`, `level`, `stats`, `statsMarkup`, `rolls`, `domain`, `group`, `tier`, `spawnWeights`, `grantedSkills`, `tagIds` |
+| `mods` (mod-extractor) | the base's `implicits`, the item's `implicits`, `explicits` and `enchants` | `TooltipMod`: `name`, `generationType`, `level`, `stats`, `statsMarkup`, `rolls`, `domain`, `group`, `tier`, `spawnWeights`, `grantedSkills`, `tagIds`, `radiusPassives` |
 | `modLadders` (mod-extractor's `ladders`, else its `mods`) | every mod of those mods' `group`s | `domain`, `generationType`, `group`, `level`, `tier`, `spawnWeights`: the advanced view's tier |
 | `bones` (mod-extractor's) | all of them | `itemClasses`, `tag`: the tier of a desecrated mod only a bone's tag lets on |
 | `descriptions` (mod-extractor's and rune-extractor's) | the blocks of the mods' roll stats and the augments' `effectStats` and `bondedStats` | one description set, as `pickStatDescriptions` gives it |
 | `uniques` (an app's, item-core's `UniqueDefinition`) | each item's `unique` | the whole definition: its lines' `rolls` and `text`, its choices |
 | `gems` (gem-extractor) | the gems the `skill` lines of those definitions name | `TooltipSkillGem`: `name`, `icon`, `maxLevel`, `minLevel` |
-| `passives` (tree-core's nodes) | the notables the items are instilled with | `TooltipPassive`: `name` |
+| `passives` (tree-core's nodes) | those the items' mods name: an instilled notable, From Nothing's keystone | `TooltipPassive`: `name` |
 | `qualityTypes` (item-extractor) | each item's `qualityType` | `TooltipQualityType`: `name`, `tags`, `implicits`, `explicits`; item-core's `itemClasses` |
 
 A key the data lacks is left out. An app that picks the records itself (on a

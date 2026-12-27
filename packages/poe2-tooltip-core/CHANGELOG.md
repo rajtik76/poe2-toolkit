@@ -11,10 +11,20 @@ versions follow [Semantic Versioning](https://semver.org/).
 - `fractured`, `crafted` and `desecrated` of an item's mod (#114, `TooltipModMarks`), as the
   game shows them: a fractured mod first, a crafted one last, each in its colour, and half the
   level of a fractured one in the item's level requirement. `itemInstanceInput` reads them from the item.
+- `jewelInfo(data, tooltips, item)` (#125): an item as the jewel of a passive tree's socket
+  (tree-core's `JewelInfo`), its lines and the size of its circle worked out from its mods.
+- A jewel's "Limited to: 1" and "Radius: Large" under its class (#125). They need item-extractor's
+  `limit` and tooltip-extractor's `jewelRadii`.
 
 ### Fixed
 
 - A desecrated mod's line comes after the other mods', as in the game, not among them.
+- A mod with a stat the game writes no line for shows the values it rolled (#125): Heroic
+  Tragedy had always its highest ones. It needs mods extracted again.
+- From Nothing has its line, with the name of its keystone (#125). As an instilled notable, it
+  needs `passives`: without them an item with one throws.
+- A Time-Lost jewel's mods say whom they give their stats, "Small Passive Skills in Radius also
+  grant 2% increased Warcry Speed" (#125).
 
 ## [5.4.0] - 2026-12-27
 
