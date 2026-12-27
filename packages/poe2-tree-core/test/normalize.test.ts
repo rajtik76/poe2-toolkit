@@ -124,6 +124,13 @@ describe('normalizeGggTree', () => {
     expect(normalizeGggTree({ ...fixture(), questRewards }, '0_5').questRewards).toEqual(questRewards);
   });
 
+  it('keeps the passives a jewel puts in place of others, when the source has them', () => {
+    const jewelPassives = { 32578: { skill: 32578, name: 'Ephemeral Contact', icon: 'a.dds', stats: [] } };
+
+    expect(normalizeGggTree(fixture(), '0_5')).not.toHaveProperty('jewelPassives');
+    expect(normalizeGggTree({ ...fixture(), jewelPassives }, '0_5').jewelPassives).toEqual(jewelPassives);
+  });
+
   it('carries the point budget when the export has both fields, and leaves it out otherwise', () => {
     expect(data.points).toBeUndefined();
     expect(normalizeGggTree({ ...fixture(), maxBasicPoints: 123, maxWeaponSetPoints: 24 }, '0_5').points).toEqual({ basic: 123, weaponSet: 24 });

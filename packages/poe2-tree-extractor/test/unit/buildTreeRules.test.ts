@@ -118,6 +118,7 @@ const TABLES: Record<string, TableRow[]> = {
     { AscendancyToOverrideFor: 1, SkillToOverride: 9999, Override: at('replacement_one') },
     { AscendancyToOverrideFor: 1, SkillToOverride: at('base_one'), Override: 9999 },
   ],
+  AlternateTreeExtraPassiveOverridesFromJewelStats: [{ PassiveSkill: at('reward_pick') }, { PassiveSkill: atGraph(42) }],
   PassiveSkillQuestStaticRewards: [
     { PassiveSkill1: at('reward'), PassiveSkill2: null },
     { PassiveSkill1: at('reward_pick'), PassiveSkill2: at('reward') },
@@ -195,6 +196,13 @@ describe('buildTree rules', async () => {
       { skill: 42, name: '', stats: [] },
     ]);
     expect([40, 41, 42].some((skill) => tree.nodes[skill])).toBe(false);
+  });
+
+  it('lists the passives a jewel puts in place of others by skill id', () => {
+    expect(tree.jewelPassives).toEqual({
+      41: { skill: 41, name: 'Venom Draught of Stone', nameMarkup: '[Venom] Draught of Stone', icon: '', stats: ['25% increased Armour'], statIds: ['armour_+%'] },
+      42: { skill: 42, name: '', icon: '', stats: [] },
+    });
   });
 
   it('draws no arc for a ring the table has no radius for, a spoke or a straight line', () => {

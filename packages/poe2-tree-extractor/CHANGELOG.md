@@ -4,6 +4,14 @@ All notable changes to `@poe2-toolkit/tree-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `jewelPassives` in `data.json` (#125): the notables Undying Hate puts in place of the tree's,
+  by skill id, from a new table, `AlternateTreeExtraPassiveOverridesFromJewelStats`. Decode it
+  before extracting.
+
 ## [5.4.0] - 2026-12-27
 
 ### Changed

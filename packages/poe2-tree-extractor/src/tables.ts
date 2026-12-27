@@ -4,6 +4,7 @@
  */
 export const GGPK_TABLES = [
   'AlternateTreeArt',
+  'AlternateTreeExtraPassiveOverridesFromJewelStats',
   'Ascendancy',
   'AscendancyPassiveSkillOverrides',
   'BaseItemTypes',
@@ -39,6 +40,7 @@ export const GGPK_TABLES = [
  */
 export const GGPK_COLUMNS: readonly { name: string; columns: readonly string[] }[] = [
   { name: 'AlternateTreeArt', columns: ['JewelRadiiArt'] },
+  { name: 'AlternateTreeExtraPassiveOverridesFromJewelStats', columns: ['PassiveSkill'] },
   { name: 'Ascendancy', columns: ['Id', 'Character', 'Name', 'PassiveTreeImage', 'BaseAscendancy', 'Disabled'] },
   { name: 'AscendancyPassiveSkillOverrides', columns: ['AscendancyToOverrideFor', 'SkillToOverride', 'Override'] },
   { name: 'BaseItemTypes', columns: ['Id', 'Name', 'FlavourText', 'Implicit_Mods'] },

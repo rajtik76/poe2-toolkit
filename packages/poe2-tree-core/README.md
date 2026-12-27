@@ -92,6 +92,7 @@ interface TreeData {
   jewelSlots: number[];            // skill ids that are jewel sockets
   jewelRadii?: JewelRadii;         // the circles jewels draw (sizes, bases, art), when tree-extractor gives them
   questRewards?: QuestReward[];    // the passives quests grant, off the tree, when tree-extractor gives them
+  jewelPassives?: Record<number, JewelPassive>; // the passives Undying Hate puts in place of notables, off the tree
   bounds: WorldRect;               // world extent of the whole tree
   points?: PointBudget;            // passive points at the level cap: { basic, weaponSet }, when the source carries it
 }

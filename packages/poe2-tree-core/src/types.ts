@@ -17,9 +17,30 @@ export interface TreeData {
   jewelRadii?: JewelRadii;
   /** The passives quests grant, present only when tree-extractor gives them. They are no nodes: the tree has no place for them. */
   questRewards?: QuestReward[];
+  /**
+   * The passives a jewel puts in place of the tree's (Undying Hate's "One Conquered Notable Passive Skill becomes Ephemeral
+   * Contact"), by skill id: not on the tree. Present only when tree-extractor gives them.
+   */
+  jewelPassives?: Record<number, JewelPassive>;
   bounds: WorldRect;
   /** Passive-point budget at the level cap, when the source carries it. Compare {@link pointUsage} against it. */
   points?: PointBudget;
+}
+
+/** A passive a jewel puts in place of one of the tree's: a notable Undying Hate names. It is not on the tree. */
+export interface JewelPassive {
+  /** The skill id (PassiveSkillGraphId), which the jewel's mod has for a value. */
+  skill: number;
+  name: string;
+  /** With the game's keyword links, only when it carries one. */
+  nameMarkup?: string;
+  /** The icon's DDS path. */
+  icon: string;
+  stats: string[];
+  /** With the game's keyword links, only when a line carries one. */
+  statsMarkup?: string[];
+  /** The stats behind the lines, by the game's id, only when it has some. */
+  statIds?: string[];
 }
 
 /**

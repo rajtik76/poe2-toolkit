@@ -20,6 +20,7 @@ export type {
   Point,
   WorldRect,
   PointBudget,
+  JewelPassive,
   QuestReward,
   NodeKind,
   PassiveNode,

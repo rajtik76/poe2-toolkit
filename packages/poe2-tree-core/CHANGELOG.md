@@ -4,6 +4,13 @@ All notable changes to `@poe2-toolkit/tree-core` are documented here. Format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `TreeData.jewelPassives` (`JewelPassive`), optional (#125): the notables Undying Hate puts in
+  place of the tree's, by skill id, from tree-extractor's data of the same release.
+
 ## [5.4.0] - 2026-12-27
 
 ### Added

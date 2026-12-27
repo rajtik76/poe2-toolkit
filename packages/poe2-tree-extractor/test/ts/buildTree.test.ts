@@ -63,6 +63,7 @@ function older(tree: TreeExport): TreeExport {
 
   delete rest.jewelRadii;
   delete rest.questRewards;
+  delete rest.jewelPassives;
 
   return rest as TreeExport;
 }
@@ -162,6 +163,10 @@ describe.skipIf(!inputsAvailable() || !goldenDataAvailable())('buildTree reprodu
       statIds: ['base_cold_damage_resistance_%'],
     });
     expect(rewards.get(52660)).toEqual({ skill: 52660, name: 'Venom Draught', stats: [] });
+    // Undying Hate's notables, none of them on the tree.
+    expect(Object.keys(tree.jewelPassives)).toHaveLength(25);
+    expect(tree.jewelPassives[32578]).toMatchObject({ skill: 32578, name: 'Ephemeral Contact' });
+    expect(Object.values(tree.jewelPassives).filter(({ skill, name, icon, stats }) => tree.nodes[skill] || !name || !icon || stats.length === 0)).toEqual([]);
     expect(tree.questRewards.filter((reward) => reward.choiceOf === 52660).map((reward) => reward.name)).toEqual([
       'Venom Draught of Stone', 'Venom Draught of the Veil', 'Venom Draught of Clarity',
     ]);

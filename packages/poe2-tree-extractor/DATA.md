@@ -72,6 +72,7 @@ Path of Building use. Foreign keys between tables are row indexes, not ids.
 | `BlightCraftingResults`, `BlightCraftingRecipes`, `BlightCraftingItems` | tables | anointment recipes |
 | `QuestStaticRewards`, `QuestFlags`, `ExperienceLevels` | tables | the passive-point budget |
 | `PassiveSkillQuestStaticRewards` | table, 34 rows | the passives quests grant |
+| `AlternateTreeExtraPassiveOverridesFromJewelStats` | table, 25 rows | the notables Undying Hate puts in place of others (`PassiveSkill`, a row of `PassiveSkills` off the tree) |
 | `PassiveSkillTreeUIArt`, `PassiveSkillTreeNodeFrameArt` | tables | node frame sprites |
 | `art/uiimages1.txt` | text | UI sprite name to DDS file and rectangle |
 

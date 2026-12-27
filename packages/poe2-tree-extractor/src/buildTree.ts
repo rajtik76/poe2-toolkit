@@ -3,7 +3,7 @@
 import { buildStatIndex, renderBlock   } from '@poe2-toolkit/ggpk';
 import type {GgpkSource, StatIndex} from '@poe2-toolkit/ggpk';
 import { markedName, markedStats } from '@poe2-toolkit/tree-core';
-import type { JewelRadii, QuestReward } from '@poe2-toolkit/tree-core';
+import type { JewelPassive, JewelRadii, QuestReward } from '@poe2-toolkit/tree-core';
 
 import { assertRequiredRows } from './assertRequiredRows.js';
 import { buildJewelRadii } from './buildJewelRadii.js';
@@ -200,6 +200,7 @@ interface BlightItemRow { NameShort?: string }
 interface JewelSlotRow { Slot?: number | null }
 interface ClassOverrideRow { SkillToOverride: number; Override: number; CharacterToOverrideFor: number }
 interface QuestStaticRewardRow { QuestFlag?: number | null; WeaponPassives?: number | null }
+interface JewelOverrideRow { PassiveSkill: number }
 interface PassiveQuestRewardRow { PassiveSkill1: number; PassiveSkill2: number | null }
 interface ExperienceLevelRow { Level?: number | null }
 interface QuestFlagRow { Id?: string | null }
@@ -332,6 +333,8 @@ export interface TreeExport {
   jewelRadii: JewelRadii;
   /** The passives quests grant: left out of `nodes`, since they are not on the tree. */
   questRewards: QuestReward[];
+  /** The passives a jewel puts in place of the tree's (Undying Hate's notables), by skill id: not in `nodes`. */
+  jewelPassives: Record<number, JewelPassive>;
   min_x: number;
   min_y: number;
   max_x: number;
@@ -367,6 +370,9 @@ export async function buildTree(source: GgpkSource): Promise<TreeExport> {
     ['SkillToOverride', 'Override', 'CharacterToOverrideFor'],
   );
   const QuestStaticRewards = (await source.table('QuestStaticRewards')) as QuestStaticRewardRow[];
+  const JewelOverrides = assertRequiredRows<JewelOverrideRow>(
+    await source.table('AlternateTreeExtraPassiveOverridesFromJewelStats'), 'AlternateTreeExtraPassiveOverridesFromJewelStats', ['PassiveSkill'],
+  );
   const PassiveQuestRewards = assertRequiredRows<PassiveQuestRewardRow>(
     await source.table('PassiveSkillQuestStaticRewards'), 'PassiveSkillQuestStaticRewards', ['PassiveSkill1', 'PassiveSkill2'],
   );
@@ -865,6 +871,15 @@ export async function buildTree(source: GgpkSource): Promise<TreeExport> {
     };
   });
 
+  const jewelPassives = Object.fromEntries(
+    JewelOverrides.map(({ PassiveSkill }): [number, JewelPassive] => {
+      const row = PassiveSkills[PassiveSkill]!;
+      const skill = graphIdAt(PassiveSkill);
+
+      return [skill, { skill, ...markedName(row.Name ?? ''), icon: row.Icon_DDSFile ?? '', ...markedStats(allStats(row)), ...statIdsOf(row) }];
+    }),
+  );
+
   const jewelSlots = JewelSlots
     .map((s) => (s.Slot != null ? PassiveSkills[s.Slot]?.PassiveSkillGraphId : undefined))
     .filter((v): v is number => v != null);
@@ -902,6 +917,7 @@ export async function buildTree(source: GgpkSource): Promise<TreeExport> {
     jewelSlots,
     jewelRadii: await buildJewelRadii(source),
     questRewards,
+    jewelPassives,
     min_x: Math.round(minX),
     min_y: Math.round(minY),
     max_x: Math.round(maxX),

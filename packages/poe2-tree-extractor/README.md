@@ -84,7 +84,7 @@ don't tell you.
 
 `data` is the `data.json` payload `@poe2-toolkit/tree-core` normalizes: `nodes`
 and `groups` keyed by numeric id, plus `classes`, arc `edges`, `roots`,
-`jewelSlots`, `jewelRadii`, `questRewards`, the synthesized attribute `skillOverrides`, the tree bounds
+`jewelSlots`, `jewelRadii`, `questRewards`, `jewelPassives`, the synthesized attribute `skillOverrides`, the tree bounds
 (`min_x`/`min_y`/`max_x`/`max_y`) and the passive-point budget. The shape a
 consumer touches most is a node in `nodes`. A notable, keyed by its skill id:
 
@@ -162,6 +162,11 @@ coordinates and stat text vary per extract. The rules the types don't spell out:
   already in the tree's coordinates), the `bases` with a size of their own
   (`"Time-Lost Ruby": "Small"`) and the `art` sets by id, each naming the sprites
   packed in the `jewel-radius` atlas. tree-core's `jewelRadius` reads it.
+
+- **`jewelPassives` are the notables a jewel puts in place of the tree's**, by skill
+  id: Undying Hate's "One Conquered Notable Passive Skill becomes Ephemeral Contact"
+  names one (`AlternateTreeExtraPassiveOverridesFromJewelStats`, 25). They are not in
+  `nodes`: give tooltip-core both, `passives: { ...nodes, ...jewelPassives }`.
 
 #### Quest rewards
 
