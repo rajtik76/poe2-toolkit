@@ -106,6 +106,8 @@ describe("a jewel's tooltip", () => {
     expect(sections(FROM_NOTHING)[1]).toEqual(lines);
     expect(first![1]).toEqual({ text: 'Conduit', colour: 'magic', underline: true, passive: 33979 });
     expect(sections(FROM_NOTHING, { advanced: true })[1]!.map((line) => line.replace(/^UniqueU/, ''))).toEqual(lines);
+    // Its definition's range, which item-core lets the keystone be in: its ends are no passives.
+    expect(sections(FROM_NOTHING, { advanced: true, explicits: [{ ...AROUND, ranges: [[0, 65535], [1000, 1000]] }] })[1]!.map((line) => line.replace(/^UniqueU/, ''))).toEqual(lines);
     expect(() => sections(jewel({ explicits: [{ id: 'Around', values: [7, 1000] }] }))).toThrow('no passive 7');
   });
 

@@ -20,7 +20,7 @@ export type PassiveName = (skill: number) => string;
 export function passiveNames(passives: ItemTooltipInput['passives']): PassiveName {
   return (skill) => {
     if (passives === undefined || !Object.hasOwn(passives, skill)) {
-      throw new Error(`no passive ${skill}, which the item names: give tree-core's nodes as passives`);
+      throw new Error(`no passive ${skill}, which the item names: give tree-core's nodes and jewelPassives as passives`);
     }
 
     return passiveLink(skill, passives[skill]!.name);

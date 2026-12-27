@@ -440,7 +440,7 @@ export interface ItemTooltipInput {
    */
   enchants?: readonly TooltipItemMod[];
   /**
-   * The passives by skill id (tree-core's `TreeData.nodes` fits): what names an instilled notable ("Allocates Doomsayer")
+   * The passives by skill id (tree-core's `TreeData.nodes`, and its `jewelPassives` for Undying Hate, fit): what names an instilled notable ("Allocates Doomsayer")
    * and the keystone of a jewel's mod ("Passives in Radius of Eldritch Battery can be Allocated").
    */
   passives?: Readonly<Record<number, TooltipPassive>>;

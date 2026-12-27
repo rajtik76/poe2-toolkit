@@ -249,6 +249,14 @@ describe.skipIf(!available())("items' properties as the game shows them", () => 
       ]);
     });
 
+    it('names the notable Undying Hate puts in place of another', () => {
+      // Off the tree: tree-extractor's `jewelPassives` have it.
+      const passives = { 32578: { name: 'Ephemeral Contact' } };
+      const hate = jewel('Timeless Jewel', [{ id: 'HistoricAbyssJewelNotableOverride1', values: [32578] }], 'Undying Hate');
+
+      expect(jewelInfo({ ...known(), passives }, data, hate)!.mods).toEqual([expect.stringContaining('Ephemeral Contact')]);
+    });
+
     it('gives each to the passive tree with its size', () => {
       const size = (item: ItemInstance) => jewelInfo(known(), data, item)?.radius;
 

@@ -400,7 +400,8 @@ sceptre and belts, a separator between the groups:
 
 **A jewel's mods.** From Nothing's line names a keystone, by its skill id in the
 mod's values: its name comes from `passives`, as an instilled notable's does, and
-one they lack throws. A mod that gives its stats to passives in the jewel's radius
+one they lack throws. Undying Hate's may name a notable that is not on the tree: give
+both, `passives: { ...tree.nodes, ...tree.jewelPassives }`. A mod that gives its stats to passives in the jewel's radius
 (mod-extractor's `radiusPassives`) says so: "Small Passive Skills in Radius also
 grant 2% increased Warcry Speed". The lines for the small passives, for the
 notable ones and the jewel's own each come together, the kind of the item's first
@@ -630,7 +631,7 @@ const data = {
   augments: {},
   mods: read('./public/mods/mods.json'),
   descriptions: read('./public/mods/stat-descriptions.json'),
-  passives: tree.nodes, // what names From Nothing's keystone
+  passives: { ...tree.nodes, ...tree.jewelPassives }, // what names From Nothing's keystone, Undying Hate's notable
 };
 
 const jewel = jewelInfo(data, read('./public/tooltips/tooltips.json'), {

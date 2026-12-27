@@ -22,7 +22,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 - A mod with a stat the game writes no line for shows the values it rolled (#125): Heroic
   Tragedy had always its highest ones. It needs mods extracted again.
 - From Nothing has its line, with the name of its keystone (#125). As an instilled notable, it
-  needs `passives`: without them an item with one throws.
+  needs `passives`: without them an item with one throws. So does Undying Hate's line of a
+  notable off the tree: give tree-core's `jewelPassives` beside the nodes.
 - A Time-Lost jewel's mods say whom they give their stats, "Small Passive Skills in Radius also
   grant 2% increased Warcry Speed" (#125).
 
