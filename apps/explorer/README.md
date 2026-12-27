@@ -250,7 +250,8 @@ the augments, the skills `data/skillpanel/` with the gems; the search sheet all 
      the base too, marked "essence", from the essences' sources,
      `essenceSources`, and one the Genesis Tree grows a ring, an amulet or a belt
      with, marked "genesis tree", `genesisTreeSources`, and one a Liquid Emotion puts
-     on a jewel, marked "liquid emotion", `liquidEmotionSources`; on a rare item, a desecrated mod its spawn weights let
+     on a jewel, marked "liquid emotion", `liquidEmotionSources`, and on Fists of Stone those
+     a Martial Artist's gloves turn into, marked "way of the stonefist", `stonefistSources`; on a rare item, a desecrated mod its spawn weights let
      on, one at a time, marked "desecrated", by the bones of `mods/bones.json`
      (`canDesecrate`: an Altered Collarbone's Genesis tree mods on jewellery); the tags it rolls on are `item-core`'s
      `itemTags`, a warping rune in its sockets adding one: Medved's Tending

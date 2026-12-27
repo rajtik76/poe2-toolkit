@@ -3,7 +3,7 @@ import { affixLimits, assembleItem, canBeInstilled, checkUniqueDefinitions, item
 import type { ItemInstance, ItemMod, ItemParts, ItemProblem, UniqueDefinition } from '@poe2-toolkit/item-core';
 import type { Item, ItemBaseVariant } from '@poe2-toolkit/item-extractor';
 import type { Mod } from '@poe2-toolkit/mod-extractor';
-import { addableMods, canCorrupt, canRoll, enchantmentKind, essenceSources, fitsItemLevel, gameTier, genesisTreeSources, isDesecrated, liquidEmotionSources, sourceFits } from '@poe2-toolkit/mod-extractor/rolls';
+import { addableMods, canCorrupt, canRoll, enchantmentKind, essenceSources, fitsItemLevel, gameTier, genesisTreeSources, isDesecrated, liquidEmotionSources, sourceFits, stonefistSources } from '@poe2-toolkit/mod-extractor/rolls';
 import type { AffixLimits, ModSource } from '@poe2-toolkit/mod-extractor/rolls';
 import type { RuneData } from '@poe2-toolkit/rune-extractor';
 import { instanceData, itemInstanceInput, jewelInfo } from '@poe2-toolkit/tooltip-core';
@@ -322,9 +322,9 @@ const SOURCES = new WeakMap<object, ModSource[]>();
 
 /**
  * The ways mods go on items their spawn weights keep them off that the explorer gives item-core and the mod rules:
- * the essences', the Genesis Tree's and the Liquid Emotions' (mod-extractor's `essenceSources`, `genesisTreeSources` and
- * `liquidEmotionSources`, from the game's data). An app adds its own (#12: mods seen on trade, the `HandWraps*`
- * ones of a Martial Artist's Fists of Stone); the explorer has none of its own.
+ * the essences', the Genesis Tree's, the Liquid Emotions' and those of a Martial Artist's Fists of Stone (mod-extractor's
+ * `essenceSources`, `genesisTreeSources`, `liquidEmotionSources` and `stonefistSources`, from the game's data). An app
+ * adds its own (#12: mods seen on trade); the explorer has none of its own.
  */
 export function modSources(source: ItemSource): ModSource[] {
   const known = SOURCES.get(source.mods);
@@ -333,7 +333,7 @@ export function modSources(source: ItemSource): ModSource[] {
     return known;
   }
 
-  const sources = [...essenceSources(source.mods), ...genesisTreeSources(source.mods), ...liquidEmotionSources(source.mods)];
+  const sources = [...essenceSources(source.mods), ...genesisTreeSources(source.mods), ...liquidEmotionSources(source.mods), ...stonefistSources(source.mods)];
 
   SOURCES.set(source.mods, sources);
 

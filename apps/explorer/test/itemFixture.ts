@@ -36,6 +36,7 @@ export function item(extra: Partial<Item>): Item {
     canBeCorrupted: true,
     canBeTwiceCorrupted: true,
     canBeFractured: true,
+    unmodifiable: false,
     limit: null,
     origin: null,
     width: 1,
@@ -97,6 +98,7 @@ export function itemsJson(): ItemData {
       canBeCorrupted: null,
       canBeTwiceCorrupted: null,
       canBeFractured: null,
+      unmodifiable: null,
       width: null,
       height: null,
       // Its slot hidden in the league; a second variant with art of its own.
