@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { assembleItem, canBeInstilled, itemTags, ItemPartsError } from '../src/index';
+import { assembleItem, canBeInstilled, itemTags, ItemPartsError, uniqueModProblems } from '../src/index';
 import type { AssembleData, AssembleMod, CoreAugment, CoreBase, ExplicitMod, ItemMod, ItemParts, ItemProblem } from '../src/index';
 
 const base = (itemClass: string, maxSockets: number, extra: Partial<CoreBase> = {}): CoreBase => ({
@@ -320,6 +320,24 @@ describe('assembleItem: a base and its mods', () => {
     expect(assembleItem(DATA, unique({ fractured: true })).explicits).toEqual([{ id: 'SpectrumLife', values: [2], fractured: true }]);
     expect(problems(unique({ desecrated: true }))).toEqual(['explicit not-rare']);
     expect(problems(unique({ desecrated: true, fractured: true }))).toEqual(['explicit not-fracturable']);
+
+    // A passive its definition gives a range for is not picked until the item names it (From Nothing's keystone).
+    const nothing = {
+      ...DATA,
+      mods: { ...DATA.mods, Around: { ...affix('Unique', 'Around', 1, 0, 0), rolls: [{ stat: 'keystone_hash', min: 0, max: 0, passive: true }, { stat: 'radius', min: 9, max: 9 }] } },
+      uniques: [{ unique: 'Tabula Rasa', base: 'Garment', explicits: [{ id: 'Around', rolls: [[100, 65535], [9, 9]] }] }, ...DATA.uniques!.slice(1)],
+    } as unknown as typeof DATA;
+    const around = (value: number) => assembleItem(nothing, { unique: 'Tabula Rasa', explicits: [{ id: 'Around', values: [value, 9] }] });
+
+    expect(assembleItem(nothing, { unique: 'Tabula Rasa' }).explicits).toEqual([{ id: 'Around', values: [0, 9] }]);
+    expect(around(0).explicits).toEqual([{ id: 'Around', values: [0, 9] }]);
+    expect(uniqueModProblems(nothing, around(0))).toEqual([]);
+    expect(around(57513).explicits).toEqual([{ id: 'Around', values: [57513, 9] }]);
+    expect(() => around(5)).toThrow('range');
+    // A definition of one passive names it.
+    const fixed = { ...nothing, uniques: [{ unique: 'Tabula Rasa', base: 'Garment', explicits: [{ id: 'Around', rolls: [[57513, 57513], [9, 9]] }] }] } as unknown as typeof DATA;
+
+    expect(assembleItem(fixed, { unique: 'Tabula Rasa' }).explicits).toEqual([{ id: 'Around', values: [57513, 9] }]);
 
     // Heart of the Well's own mods are of the desecrated pool, several of them.
     const pool = affix('Unique', 'Heart', 1, 1, 9, { domain: 'Unveiled' });

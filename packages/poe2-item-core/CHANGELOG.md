@@ -14,6 +14,12 @@ follow [Semantic Versioning](https://semver.org/).
   mod or on a base it cannot be on (`not-fracturable`), a mod marked desecrated as one of the
   desecrated pool. A fractured mod is not held back by the item level.
 
+### Changed
+
+- `newUnique` and `assembleItem` leave a passive a unique's mod names unpicked, `0`, where its
+  definition gives a range (#125): From Nothing's keystone. It was the top of the range, a number
+  of no passive. It needs mods extracted again.
+
 ## [5.4.0] - 2026-12-27
 
 ### Added

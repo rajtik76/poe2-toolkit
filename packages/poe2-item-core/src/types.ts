@@ -73,7 +73,8 @@ export type CoreBaseVariant = CoreBase & {
 
 /** A mod as mod-extractor gives it under its id: the stat of each roll, in order, and its range. */
 export interface CoreMod {
-  rolls: readonly { stat: string; min: number; max: number }[];
+  /** `passive`: the value is a passive's skill id (mod-extractor's), 0 for none picked. */
+  rolls: readonly { stat: string; min: number; max: number; passive?: true }[];
 }
 
 /** How many augments of a kind an item may hold, as rune-extractor gives it. */

@@ -17,7 +17,7 @@ import { itemAugmentSlots, itemTags } from './slots.js';
 import { heldProblem, newItem, put, withSockets } from './sockets.js';
 import type { SocketData } from './sockets.js';
 import type { CoreBase, CoreBaseVariant, CoreMod, CoreQualityType, ExplicitMod, ItemInstance, ItemMod, ItemRarity, JewelProblem, SocketProblem, UniqueModLine } from './types.js';
-import { checkUniqueDefinitions, newUnique } from './uniques.js';
+import { checkUniqueDefinitions, newUnique, rangesFor } from './uniques.js';
 
 /** A mod as {@link assembleItem} reads it: its rolls, and what says where it rolls (mod-extractor's `Mod` fits). */
 export type AssembleMod = CoreMod & AffixMod;
@@ -501,7 +501,7 @@ function uniqueMods(
 ): ExplicitMod[] {
   const fitting = given.reduce<ExplicitMod[]>((kept, mod, index) => {
     const line = lines.find((each) => each.id === mod.id);
-    const problem = line === undefined ? 'not-in-definition' : (marked(kept, mod) ?? valuesProblem(mod.values, rangesOf(data.mods[mod.id]!, line, sanctified)));
+    const problem = line === undefined ? 'not-in-definition' : (marked(kept, mod) ?? valuesProblem(mod.values, rangesFor(rangesOf(data.mods[mod.id]!, line, sanctified), data.mods[mod.id]!, mod.values)));
 
     return reported(data, problem === null ? null : { part, index, id: mod.id, problem }, problems) ? kept : [...kept, mod];
   }, []);

@@ -80,14 +80,28 @@ function activeMods(data: SocketData, lines: readonly UniqueModLine[], picked: U
   });
 }
 
-/** The lines as the item's mods: each at the top of its range, as a base implicit counts without a value. */
+/**
+ * The ranges the values are checked by: a passive not picked yet (From Nothing's keystone, 0) is in the range of any, as
+ * {@link newUnique} leaves it.
+ */
+export function rangesFor(ranges: readonly (readonly [number, number])[], mod: CoreMod, values: readonly number[]): readonly (readonly [number, number])[] {
+  return ranges.map((range, roll) => (mod.rolls[roll]!.passive === true && values[roll] === 0 ? [0, 0] : range));
+}
+
+/**
+ * The lines as the item's mods: each at the top of its range, as a base implicit counts without a value. A range of
+ * passives has no top: none is picked, 0.
+ */
 function topMods(data: SocketData, lines: readonly UniqueModLine[], picked: UniquePicks): ItemMod[] {
-  return activeMods(data, lines, picked).map(({ line, id, mod }) => ({ id, values: rangesOf(line, mod).map(([, max]) => max) }));
+  return activeMods(data, lines, picked).map(({ line, id, mod }) => ({
+    id,
+    values: rangesOf(line, mod).map(([min, max], roll) => (mod.rolls[roll]!.passive === true && min !== max ? 0 : max)),
+  }));
 }
 
 /**
  * A new unique from its definition (`data.uniques`) at the options picked (each choice its first option where `picks`
- * names none): on the base the options put it on (the row of it they name, `baseVariant`), its implicits and explicits at the top of their ranges (a line's
+ * names none): on the base the options put it on (the row of it they name, `baseVariant`), its implicits and explicits at the top of their ranges, a passive one names not picked (0: From Nothing's keystone) (a line's
  * `text` is the tooltip's, not a mod), its sockets as many as it may have ({@link socketLimit}: the definition's) and its
  * jewel sockets, all empty, and the options picked as `picks`.
  * @throws When the data has no definition of it, `picks` names a choice or an option it does not offer, or a line names a
@@ -259,7 +273,7 @@ export function uniqueModProblems(data: SocketData, item: ItemInstance): UniqueM
         return [{ mod: mod.id, problem: 'not-in-definition' }];
       }
 
-      return rangesOf(line.line, line.mod).flatMap(([min, max], roll): UniqueModIssue[] => {
+      return rangesFor(rangesOf(line.line, line.mod), line.mod, mod.values).flatMap(([min, max], roll): UniqueModIssue[] => {
         const value = mod.values[roll];
 
         return value !== undefined && (value < min || value > max) ? [{ mod: mod.id, problem: 'out-of-range', roll }] : [];

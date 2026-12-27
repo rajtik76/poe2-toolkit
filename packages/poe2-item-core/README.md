@@ -672,7 +672,8 @@ choices; old versions of a unique (its `{version}`) are not part of one.
 
 - `newUnique(data, unique, picks?)` makes the unique at the options picked,
   each choice its first option where `picks` names none: on the base they put
-  it on, its implicits and explicits at the top of their ranges, its sockets
+  it on, its implicits and explicits at the top of their ranges (a passive one names,
+  mod-extractor's `passive`, not picked yet: `0`, which the tooltip shows no line for), its sockets
   (`socketLimit`: the definition's `sockets`, else its base's) and jewel
   sockets, all empty, the options kept as `picks`. It throws for a unique
   without a definition, an option it does not offer and a mod the data lacks.
