@@ -15,6 +15,11 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 - That a tablet can be corrupted is read from the same table.
 
+### Fixed
+
+- A granted skill of one fixed level has that level as its `maxLevel`, not 1, and as its
+  `minLevel` (Pinnacle of Power, 20).
+
 ## [5.3.0] - 2026-12-26
 
 ### Added

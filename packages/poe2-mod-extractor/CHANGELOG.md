@@ -15,6 +15,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 - `gameTier` gives the tier of a mod an essence puts on the item (#117), T1 for nearly all, and
   `modLadders` keeps those mods: give the item its `itemClass`, and extract the ladders again.
+- A granted skill of one fixed level has that level as its `maxLevel`, not 1, and as its
+  `minLevel` (Pinnacle of Power, 20).
 
 ## [5.3.0] - 2026-12-26
 

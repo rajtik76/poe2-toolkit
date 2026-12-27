@@ -399,7 +399,7 @@ Every field is present on every entry, but which ones carry a value follows from
   (an implicit display mod linked to its skill by `CharacterSkillDisplayMods`,
   `source: 'implicit'`). Each has its `gem` (gem-extractor's key), the `name`
   the tooltip shows (the active skill's, "Skeletal Warrior Minion", where the
-  gem is "Skeletal Warrior"), its `icon`, the gem's `maxLevel`, and
+  gem is "Skeletal Warrior"), its `icon`, the gem's `maxLevel` (and `minLevel`, where that is not 1), and
   `offHandOnly` for a skill granted only in the off hand (a one hand sword's
   and the parrying dagger's Parry). The level an item grants an inherent skill
   at belongs to the item; no table holds it. The game names an implicit one

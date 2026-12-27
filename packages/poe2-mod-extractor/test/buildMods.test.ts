@@ -123,7 +123,7 @@ const TABLES: Record<string, TableRow[]> = {
     { DisplayedName: 'Herald of Ash', Icon_DDSFile: 'Art/2DArt/SkillIcons/HeraldOfAshSkill.dds' },
     { DisplayedName: 'Cast on Block', Icon_DDSFile: 'Art/2DArt/SkillIcons/Missing.dds' },
   ],
-  ItemExperiencePerLevel: [{ ItemExperienceType: 1 }, { ItemExperienceType: 1 }],
+  ItemExperiencePerLevel: [{ ItemExperienceType: 1, ItemCurrentLevel: 1 }, { ItemExperienceType: 1, ItemCurrentLevel: 2 }],
   Mods: [
     // Same group as StrengthTier2 -> tier ladder. Invalid family index 9 is dropped.
     {

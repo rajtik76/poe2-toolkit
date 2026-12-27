@@ -52,7 +52,7 @@ function Sources({ mod }: { mod: Mod }) {
       )}
       {jewels !== undefined && <p className="caption">{`From a Liquid Emotion · on ${jewels.join(', ')} (liquidEmotionBases)`}</p>}
       {skills !== undefined && (
-        <p className="caption">{`Grants Skill · ${skills.map((skill) => `${skill.name} (${skill.gem}, level 1-${skill.maxLevel})`).join(', ')} (grantedSkills)`}</p>
+        <p className="caption">{`Grants Skill · ${skills.map((skill) => `${skill.name} (${skill.gem}, ${skill.minLevel === skill.maxLevel ? 'level' : 'level 1 to'} ${skill.maxLevel})`).join(', ')} (grantedSkills)`}</p>
       )}
     </>
   );

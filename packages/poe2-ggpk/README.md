@@ -278,7 +278,8 @@ one place rather than being reimplemented per extractor:
 | `itemTemplateChain(source, id, files?)` | The item template files of a base (`BaseItemTypes.InheritsFrom`) and of those it extends, root first, parsed (`ItemTemplateFile`). `files` caches them across bases. Throws for a file the bundles lack. |
 | `templateField(chain, component, field)`, `templateMaxSockets(chain)`, `templateMaxQuality(chain)` | A field's value down that chain, the child's over the parent's; the most sockets its `Sockets { socket_info }` rolls; and the most quality it takes (`Quality { max_quality }`). |
 | `parseItemTemplate(text)`, `templatePath(id)` | One `.it` file's text as its components, and a template's path in the bundles. |
-| `gemSkills(source)`, `GEM_SKILL_COLUMNS` | A function from a `SkillGems` row to the skill as an item's "Grants Skill" line names it (`GemSkill`: the gem by gem-extractor's key, `ActiveSkills.DisplayedName`, its icon, its levels), `null` for a row without one; and the tables and columns it reads, for an extractor's own `GGPK_COLUMNS`. item-extractor reads a base's skills with it, mod-extractor a mod's. |
+| `gemSkills(source)`, `GEM_SKILL_COLUMNS` | A function from a `SkillGems` row to the skill as an item's "Grants Skill" line names it (`GemSkill`: the gem by gem-extractor's key, `ActiveSkills.DisplayedName`, its icon, its highest level and, where that is not 1, its lowest), `null` for a row without one; and the tables and columns it reads, for an extractor's own `GGPK_COLUMNS`. item-extractor reads a base's skills with it, mod-extractor a mod's. |
+| `gemProgressions(rows)` | The lowest and highest level of each gem progression (`GemLevels`), from `ItemExperiencePerLevel` rows: one of a fixed level (`FixedLevel20`) has one row, of that level. |
 
 `buildStatIndex` returns a `StatIndex`; pass it to `renderBlock` along with
 parallel `statIds`/`vals` arrays. `renderBlock` returns a `RenderedBlock` with

@@ -127,7 +127,7 @@ const SKILL_TABLES: Record<string, TableRow[]> = {
   GemEffects: [{ GrantedEffect: 0 }, { GrantedEffect: 1 }, { GrantedEffect: null }],
   GrantedEffects: [{ ActiveSkill: 0 }, { ActiveSkill: 1 }],
   ActiveSkills: [{ DisplayedName: 'Skeletal Warrior Minion', Icon_DDSFile: 'Art/Skeleton.dds' }, { DisplayedName: 'Firebolt', Icon_DDSFile: '' }],
-  ItemExperiencePerLevel: [{ ItemExperienceType: 0 }, { ItemExperienceType: 0 }, { ItemExperienceType: null }],
+  ItemExperiencePerLevel: [{ ItemExperienceType: 0, ItemCurrentLevel: 1 }, { ItemExperienceType: 0, ItemCurrentLevel: 2 }, { ItemExperienceType: null }],
 };
 
 describe('buildGrantedSkills', () => {

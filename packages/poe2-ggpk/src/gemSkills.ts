@@ -15,10 +15,18 @@ export interface GemSkill {
   /** The skill's icon, a DDS path (`ActiveSkills.Icon_DDSFile`); `null` without one. */
   icon: string | null;
   /**
-   * The gem's levels (its `ItemExperiencePerLevel` rows): an item gives it at one of them, which no table holds, so a
+   * The gem's highest level ({@link gemProgressions}): an item gives it at one of its levels, which no table holds, so a
    * tooltip shows the range, "Level (1-20)", as Path of Building does.
    */
   maxLevel: number;
+  /** Its lowest level, only where that is not 1: a skill of one fixed level (Pinnacle of Power, 20) has it as both. */
+  minLevel?: number;
+}
+
+/** The levels a gem has of its own. */
+export interface GemLevels {
+  lowest: number;
+  highest: number;
 }
 
 /**
@@ -30,7 +38,7 @@ export const GEM_SKILL_COLUMNS: readonly { name: string; columns: readonly strin
   { name: 'BaseItemTypes', columns: ['Id'] },
   { name: 'GemEffects', columns: ['GrantedEffect'] },
   { name: 'GrantedEffects', columns: ['ActiveSkill'] },
-  { name: 'ItemExperiencePerLevel', columns: ['ItemExperienceType'] },
+  { name: 'ItemExperiencePerLevel', columns: ['ItemExperienceType', 'ItemCurrentLevel'] },
   { name: 'SkillGems', columns: ['BaseItemType', 'GemEffects', 'ItemExperienceType'] },
 ];
 
@@ -38,12 +46,38 @@ interface SkillGemRow { BaseItemType?: number | null; GemEffects?: number[]; Ite
 interface GemEffectRow { GrantedEffect?: number | null }
 interface GrantedEffectRow { ActiveSkill?: number | null }
 interface ActiveSkillRow { DisplayedName?: string; Icon_DDSFile?: string }
-interface ItemExperiencePerLevelRow { ItemExperienceType?: number | null }
+interface ItemExperiencePerLevelRow { ItemExperienceType?: number | null; ItemCurrentLevel?: number | null }
 interface BaseItemTypeRow { Id?: string }
 
 /** The last `/` segment of a game id: the key gem-extractor files a gem under. */
 function lastSegment(id: string): string {
   return id.slice(id.lastIndexOf('/') + 1);
+}
+
+/**
+ * The levels of each gem progression (`SkillGems.ItemExperienceType`), from its `ItemExperiencePerLevel` rows' own
+ * `ItemCurrentLevel`, not from their count: `FixedLevel20` has one row, of level 20.
+ *
+ * @throws when the rows were decoded without `ItemCurrentLevel`.
+ */
+export function gemProgressions(rows: readonly { ItemExperienceType?: number | null; ItemCurrentLevel?: number | null }[]): Map<number, GemLevels> {
+  const progressions = new Map<number, GemLevels>();
+
+  for (const { ItemExperienceType: type, ItemCurrentLevel: level } of rows) {
+    if (type == null) {
+      continue;
+    }
+
+    if (level == null) {
+      throw new Error('ItemExperiencePerLevel was decoded without ItemCurrentLevel: decode the tables again');
+    }
+
+    const known = progressions.get(type) ?? { lowest: level, highest: level };
+
+    progressions.set(type, { lowest: Math.min(known.lowest, level), highest: Math.max(known.highest, level) });
+  }
+
+  return progressions;
 }
 
 /**
@@ -58,13 +92,7 @@ export async function gemSkills(source: GgpkSource): Promise<(gemRow: number) =>
   const ItemExperiencePerLevel = (await source.table('ItemExperiencePerLevel')) as ItemExperiencePerLevelRow[];
   const BaseItemTypes = (await source.table('BaseItemTypes')) as BaseItemTypeRow[];
 
-  const levels = new Map<number, number>();
-
-  for (const row of ItemExperiencePerLevel) {
-    if (row.ItemExperienceType != null) {
-      levels.set(row.ItemExperienceType, (levels.get(row.ItemExperienceType) ?? 0) + 1);
-    }
-  }
+  const progressions = gemProgressions(ItemExperiencePerLevel);
 
   return (gemRow) => {
     const gem = SkillGems[gemRow];
@@ -78,11 +106,14 @@ export async function gemSkills(source: GgpkSource): Promise<(gemRow: number) =>
       return null;
     }
 
+    const levels = progressions.get(gem!.ItemExperienceType ?? -1) ?? { lowest: 1, highest: 1 };
+
     return {
       gem: lastSegment(id),
       name: active.DisplayedName,
       icon: active.Icon_DDSFile || null,
-      maxLevel: Math.max(1, levels.get(gem!.ItemExperienceType ?? -1) ?? 0),
+      maxLevel: levels.highest,
+      ...(levels.lowest > 1 && { minLevel: levels.lowest }),
     };
   };
 }

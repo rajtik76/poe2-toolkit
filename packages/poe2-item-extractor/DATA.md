@@ -205,8 +205,8 @@ many and grant one. The name a tooltip shows is the gem's first effect's
 active skill: `SkillGems.GemEffects[0]` -> `GemEffects.GrantedEffect` ->
 `GrantedEffects.ActiveSkill` -> `ActiveSkills.DisplayedName` ("Skeletal Warrior
 Minion"; the gem's own name is "Skeletal Warrior"), its icon
-`ActiveSkills.Icon_DDSFile`. The gem's levels are its `ItemExperiencePerLevel`
-rows. The level an item grants it at is in no table. A shield's, a buckler's,
+`ActiveSkills.Icon_DDSFile`. The gem's levels are the `ItemCurrentLevel` of its
+`ItemExperiencePerLevel` rows. The level an item grants it at is in no table. A shield's, a buckler's,
 a sword's, a spear's and a trap's skill ("Grants Skill: Raise Shield") is an
 implicit mod without stats (`BaseItemTypes.Implicit_Mods`), linked to its
 skill by `CharacterSkillDisplayMods` (`Mod` -> `Mods`, `SkillGem` -> `SkillGems`,

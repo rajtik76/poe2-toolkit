@@ -628,6 +628,14 @@ The other ladders are short (1 to 10 rows) and serve a handful of gems each;
 types 1 to 30 hold `Level` 0 throughout, types 32 to 45 one row each with
 `Level` 3 up to 64.
 
+A ladder's levels are its rows' `ItemCurrentLevel`, not their count: types 31 to 46 are
+`FixedLevel1` to `FixedLevel20` (`ItemExperienceTypes.Id`), one row each, of that level. On
+1.0.1.2.2 eight gems are on one above 1 (Cast on Melee Kill, Cast on Melee Stun and Hydra
+Familiar 8, Cast when Stunned, Cast when Damage Taken and Cast while Channelling 11, Cast on
+Death 14, Pinnacle of Power 20), and `GrantedEffectsPerLevel` has that level alone for the skill
+of each (Hydra Familiar's stat set has its one row at level 1). Path of
+Building's `naturalMaxLevel` counts the rows and gives them 1.
+
 The extractor walks a gem's `GrantedEffectsPerLevel` rows in level order and
 looks each up in its ladder. Three consequences:
 

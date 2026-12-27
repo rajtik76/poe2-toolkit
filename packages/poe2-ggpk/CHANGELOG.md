@@ -13,12 +13,16 @@ All notable changes to `@poe2-toolkit/ggpk` are documented here. Format follows
 - `RenderOptions.selectFirst` (#118): the values that pick a block's line first, 0 too.
 - `templateMaxQuality(chain)` (#106): the most quality an item template takes.
 - `GrantedEffectsPerLevel.AdditionalAttackTime`, a column dat-schema leaves unnamed (#107).
+- `gemProgressions(rows)`: the lowest and highest level of each gem progression.
 
 ### Fixed
 
 - `renderBlock` and the rest show no line of a block with a stat a more specific file hides
   (`no_description`), also when another stat of the block leads to it (#107): Gas Arrow's
   Explosion has no "Impact radius", as in the game.
+- `gemSkills` gives a skill of one fixed level that level, not 1: Pinnacle of Power has
+  `maxLevel` 20, and `minLevel` 20. It reads one more column,
+  `ItemExperiencePerLevel.ItemCurrentLevel`.
 
 ## [5.3.0] - 2026-12-26
 

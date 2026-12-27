@@ -560,6 +560,8 @@ export interface TooltipSkillGem {
   icon: string | null;
   /** Its highest level: the line shows the range, "Level (1-20)". */
   maxLevel: number;
+  /** Its lowest level, 1 without it: a skill of one fixed level shows that alone, "Level 20". */
+  minLevel?: number;
 }
 
 /** A skill an item's base or one of its mods grants: ggpk's `GemSkill`, as item-extractor and mod-extractor give it. */

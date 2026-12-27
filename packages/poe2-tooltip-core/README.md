@@ -351,7 +351,7 @@ sceptre and belts, a separator between the groups:
   lines, without their slot;
 - "Grants Skill: Level 5 Skeletal Warrior Minion" with the skill's icon, in a
   section of its own, one line per skill: the base's one inherent skill
-  (item-extractor's `grantedSkills`) over the gem's levels ("Level (1-20)", as
+  (item-extractor's `grantedSkills`) over the gem's levels ("Level (1-20)", "Level 20" for a skill of that one level, as
   Path of Building shows it) and the skills of its implicits without a level
   ("Grants Skill: Raise Shield", `source: 'implicit'`; not one granted only in
   the off hand), or the skills `grantedSkills` of the input gives
@@ -659,7 +659,7 @@ test keeps it so). It picks:
 | `bones` (mod-extractor's) | all of them | `itemClasses`, `tag`: the tier of a desecrated mod only a bone's tag lets on |
 | `descriptions` (mod-extractor's and rune-extractor's) | the blocks of the mods' roll stats and the augments' `effectStats` and `bondedStats` | one description set, as `pickStatDescriptions` gives it |
 | `uniques` (an app's, item-core's `UniqueDefinition`) | each item's `unique` | the whole definition: its lines' `rolls` and `text`, its choices |
-| `gems` (gem-extractor) | the gems the `skill` lines of those definitions name | `TooltipSkillGem`: `name`, `icon`, `maxLevel` |
+| `gems` (gem-extractor) | the gems the `skill` lines of those definitions name | `TooltipSkillGem`: `name`, `icon`, `maxLevel`, `minLevel` |
 | `passives` (tree-core's nodes) | the notables the items are instilled with | `TooltipPassive`: `name` |
 | `qualityTypes` (item-extractor) | each item's `qualityType` | `TooltipQualityType`: `name`, `tags`, `implicits`, `explicits`; item-core's `itemClasses` |
 

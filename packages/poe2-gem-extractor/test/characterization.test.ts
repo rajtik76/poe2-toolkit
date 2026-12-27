@@ -53,6 +53,18 @@ function withoutMarkup<T>(value: T): T {
   ) as T;
 }
 
+/** The gems whose progression has one level above 1 (`FixedLevel8` and the like). */
+const FIXED_LEVELS: Readonly<Record<string, number>> = {
+  SkillGemCastOnMeleeKill: 8,
+  SkillGemCastOnMeleeStun: 8,
+  SkillGemHydra: 8,
+  SkillGemCastWhenStunned: 11,
+  SkillGemCastWhenDamageTaken: 11,
+  SkillGemCastWhileChannelling: 11,
+  SkillGemCastOnDeath: 14,
+  SkillGemPinnacleOfPower: 20,
+};
+
 function available(): boolean {
   return existsSync(join(TABLES_DIR, 'SkillGems.json')) && existsSync(GOLDEN_GEMS) && existsSync(GOLDEN_REQS) && existsSync(GOLDEN_SCALING);
 }
@@ -123,7 +135,14 @@ describe.skipIf(!available())('gems 1:1 against the deployed golden', () => {
   });
 
   it('reproduces every gem', () => {
-    expect(withoutMarkup(built.gems)).toEqual(withoutMarkup(goldenGems));
+    // The golden data counts the rows of a level progression: 1 for the eight gems of one fixed level.
+    const golden = Object.fromEntries(Object.entries(goldenGems).map(([key, gem]) => {
+      const level = FIXED_LEVELS[key];
+
+      return [key, level === undefined ? gem : { ...gem, minLevel: level, maxLevel: level }];
+    }));
+
+    expect(withoutMarkup(built.gems)).toEqual(withoutMarkup(golden));
   });
 
   it("gives a gem the tier Path of Building shows, from the column dat-schema calls CraftingLevel", () => {
@@ -557,11 +576,14 @@ describe.skipIf(!available())('gems 1:1 against the deployed golden', () => {
     expect(built.scaling.SkillGemArcaneParry?.qualityRange).toEqual([]);
   });
 
-  it('gives skill gems their natural max level of 20, supports 1, as Path of Building does', () => {
+  it('gives skill gems their natural max level of 20, supports 1, and the gems of one fixed level that one', () => {
     const gems = Object.values(built.gems);
 
     expect(gems.filter((gem) => gem.kind === 'support').every((gem) => gem.maxLevel === 1)).toBe(true);
     expect(built.gems.SkillGemArc?.maxLevel).toBe(20);
+    // The one level of its progression, which is the one its skill has data for.
+    expect(Object.fromEntries(Object.entries(built.gems).flatMap(([key, gem]) => (gem.minLevel === undefined ? [] : [[key, gem.maxLevel]])))).toEqual(FIXED_LEVELS);
+    expect(built.scaling.SkillGemPinnacleOfPower?.levels.map(({ level }) => level)).toEqual([20]);
   });
 
   it('gives costs by resource and the quality bonus as a range, as Path of Building shows them', () => {

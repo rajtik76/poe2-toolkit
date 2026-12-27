@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { GEM_SKILL_COLUMNS, gemSkills } from '../../src/index';
+import { GEM_SKILL_COLUMNS, gemProgressions, gemSkills } from '../../src/index';
 import type { GgpkSource, TableRow } from '../../src/index';
 
 const TABLES: Record<string, TableRow[]> = {
@@ -19,6 +19,8 @@ const TABLES: Record<string, TableRow[]> = {
     { BaseItemType: 0, GemEffects: [2] },
     { BaseItemType: 0, GemEffects: [3] },
     { BaseItemType: 0, GemEffects: [4] },
+    // One fixed level.
+    { BaseItemType: 0, GemEffects: [0], ItemExperienceType: 46 },
   ],
   GemEffects: [{ GrantedEffect: 0 }, { GrantedEffect: 1 }, { GrantedEffect: null }, { GrantedEffect: 2 }, { GrantedEffect: 3 }],
   GrantedEffects: [{ ActiveSkill: 0 }, { ActiveSkill: 1 }, { ActiveSkill: null }, { ActiveSkill: 2 }],
@@ -27,7 +29,13 @@ const TABLES: Record<string, TableRow[]> = {
     { DisplayedName: 'No Icon', Icon_DDSFile: '' },
     { DisplayedName: '' },
   ],
-  ItemExperiencePerLevel: [{ ItemExperienceType: 7 }, { ItemExperienceType: 7 }, { ItemExperienceType: 7 }, { ItemExperienceType: null }],
+  ItemExperiencePerLevel: [
+    { ItemExperienceType: 7, ItemCurrentLevel: 2 },
+    { ItemExperienceType: 7, ItemCurrentLevel: 1 },
+    { ItemExperienceType: 7, ItemCurrentLevel: 3 },
+    { ItemExperienceType: null },
+    { ItemExperienceType: 46, ItemCurrentLevel: 20 },
+  ],
 };
 
 const source: GgpkSource = {
@@ -42,6 +50,14 @@ describe('gemSkills', () => {
     expect(skillOf(0)).toEqual({ gem: 'SkillGemSkeletalWarrior', name: 'Skeletal Warrior Minion', icon: 'Art/Skeleton.dds', maxLevel: 3 });
     // No icon is null; a gem without levels has one.
     expect(skillOf(1)).toEqual({ gem: 'SkillGemNoIcon', name: 'No Icon', icon: null, maxLevel: 1 });
+  });
+
+  it('gives a skill of one fixed level that level, not the count of its rows', async () => {
+    expect((await gemSkills(source))(8)).toMatchObject({ minLevel: 20, maxLevel: 20 });
+  });
+
+  it('refuses rows decoded without the level', () => {
+    expect(() => gemProgressions([{ ItemExperienceType: 7 }])).toThrow('without ItemCurrentLevel');
   });
 
   it('has nothing for a row without a gem item or a named active skill', async () => {

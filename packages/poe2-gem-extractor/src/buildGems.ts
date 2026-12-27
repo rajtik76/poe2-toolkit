@@ -4,7 +4,7 @@
  * (decoded by {@link buildGemIcons}). Requirements and tooltip scaling follow PoB's formulas so the numbers match the game.
  */
 
-import { itemTemplateChain, templateMaxQuality, templateMaxSockets } from '@poe2-toolkit/ggpk';
+import { gemProgressions, itemTemplateChain, templateMaxQuality, templateMaxSockets } from '@poe2-toolkit/ggpk';
 import type { GgpkSource, ItemTemplateFile } from '@poe2-toolkit/ggpk';
 
 import { createDescriptions } from './descriptions.js';
@@ -111,11 +111,13 @@ export interface Gem {
    */
   maxQuality: number;
   /**
-   * The highest level the gem reaches without `+level` bonuses, as Path of Building's `naturalMaxLevel`: the number of
-   * `ItemExperiencePerLevel` rows for its level progression (20 for a skill gem in 1.0), and 1 for a support, whose
-   * progression the data gets wrong. The per-level data runs further.
+   * The highest level the gem reaches without `+level` bonuses: the highest `ItemExperiencePerLevel.ItemCurrentLevel` of
+   * its level progression (20 for a skill gem in 1.0), and 1 for a support, whose progression the data gets wrong. The
+   * per-level data runs further.
    */
   maxLevel: number;
+  /** The lowest level, only where that is not 1: a gem of one fixed level (Pinnacle of Power, 20; Cast on Death, 14) has it as both. */
+  minLevel?: number;
   /**
    * A support's families (`SupportGems.Family`), empty for a skill gem. Supports that share a family do not stack on one
    * skill: only one of them applies (Path of Building keeps the one socketed later, `CalcSetup.lua`'s `addBestSupport`).
@@ -419,6 +421,7 @@ export async function buildGems(source: GgpkSource): Promise<GemData> {
   const activeOf = (granted: GrantedEffectRow | undefined): ActiveSkillRow | undefined =>
     granted?.ActiveSkill != null ? ActiveSkills[granted.ActiveSkill] : undefined;
 
+  const levelsOf = gemProgressions(ItemExperiencePerLevel);
   // Level progression -> gem level -> the character level it requires.
   const progression = new Map<number, Map<number, number>>();
 
@@ -509,8 +512,8 @@ export async function buildGems(source: GgpkSource): Promise<GemData> {
     // Raw GGPK DDS path - no resolution-variant fixup; decoding is buildGemIcons'.
     const icon = isSupport ? support?.Icon || null : active?.Icon_DDSFile ?? null;
 
-    // Path of Building's naturalMaxLevel: supports stay at 1, whatever their progression says.
-    const maxLevel = isSupport ? 1 : Math.max(1, progression.get(gem.ItemExperienceType ?? -1)?.size ?? 0);
+    // Supports stay at 1, whatever their progression says.
+    const { lowest, highest: maxLevel } = (isSupport ? undefined : levelsOf.get(gem.ItemExperienceType ?? -1)) ?? { lowest: 1, highest: 1 };
 
     const segment = lastSegment(base.Id);
     const named = gemName(base.Name ?? '');
@@ -543,6 +546,7 @@ export async function buildGems(source: GgpkSource): Promise<GemData> {
       maxSupportSockets: templateMaxSockets(template),
       maxQuality: templateMaxQuality(template),
       maxLevel,
+      ...(lowest > 1 && { minLevel: lowest }),
       families: (support?.Family ?? []).flatMap((index) => {
         const family = SupportGemFamily[index];
 

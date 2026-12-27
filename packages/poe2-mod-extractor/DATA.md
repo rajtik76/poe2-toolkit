@@ -250,7 +250,7 @@ key; the first of `GemEffects` to its `GrantedEffect`, to
 `GrantedEffects.ActiveSkill`, to `ActiveSkills.DisplayedName` (the name, which
 is not always the gem's: `SkillGemCrossbowRequiem` is the gem "Requiem" and the
 skill "Compose Requiem") and `Icon_DDSFile`; the gem's levels are the
-`ItemExperiencePerLevel` rows of its `ItemExperienceType`.
+`ItemCurrentLevel` of the `ItemExperiencePerLevel` rows of its `ItemExperienceType`.
 
 On 1.0.0.5.3: 161 rows, each a mod of its own. 131 are unique mods of the
 `Item` domain, 6 desecrated prefixes, 24 `Sentinel` suffixes. Most unique ones

@@ -64,7 +64,7 @@ export const SCALING_NOTE: HowItWorks = {
 
 export const RANGE_NOTE: HowItWorks = {
   pkg: PKG,
-  text: "maxLevel is the level the gem reaches without +level bonuses, as Path of Building counts it. range renders each stat set at the first level and at maxLevel and merges them through ggpk's renderRange, so the numbers pair by stat, not by their place in the text.",
+  text: "maxLevel is the level the gem reaches without +level bonuses; a gem of one fixed level (Pinnacle of Power, 20) has it as minLevel too. range renders each stat set at the first level and at maxLevel and merges them through ggpk's renderRange, so the numbers pair by stat, not by their place in the text.",
   readme: 'data-the-gems-gemdata',
   source: 'skillScaling.ts',
 };

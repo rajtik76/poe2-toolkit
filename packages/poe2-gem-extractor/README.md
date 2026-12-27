@@ -253,10 +253,13 @@ The rules the shape alone doesn't tell you:
 - **`maxQuality` is the most quality a gem takes uncorrupted**, 20 for a skill and a
   meta gem and 0 for a support, from its item template (`Quality { max_quality }`).
   gem-core's `gemLimits` has what corruption adds.
-- **`maxLevel` is the level a gem reaches without `+level` bonuses**, as Path
-  of Building's `naturalMaxLevel`: the number of `ItemExperiencePerLevel` rows
-  for the gem's level progression (20 for a skill gem in 1.0), and 1 for every
-  support, whose progression Path of Building notes the data gets wrong. The
+- **`maxLevel` is the level a gem reaches without `+level` bonuses**: the
+  highest `ItemExperiencePerLevel.ItemCurrentLevel` of the gem's level
+  progression (20 for a skill gem in 1.0), and 1 for every support, whose
+  progression the data gets wrong. A gem of one fixed level has that one
+  (Pinnacle of Power 20, Cast on Death 14), and `minLevel` too, which is there
+  only where the lowest level is not 1. Path of Building counts the rows
+  instead, and has 1 for those. The
   per-level data in `requirements` and `scaling` runs past it (to 40).
 - **`lineage` marks a lineage support** (`SupportGems.IsLineage`), whose
   tooltip takes `tooltipArt.titleLineage`. Use it rather than the `Lineage` tag,

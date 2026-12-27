@@ -55,8 +55,8 @@ export type { SpriteSource } from './decodeSpriteIcons.js';
 
 export { iconFile } from './iconFile/index.js';
 
-export { GEM_SKILL_COLUMNS, gemSkills } from './gemSkills.js';
-export type { GemSkill } from './gemSkills.js';
+export { GEM_SKILL_COLUMNS, gemProgressions, gemSkills } from './gemSkills.js';
+export type { GemLevels, GemSkill } from './gemSkills.js';
 
 export { itemTemplateChain, parseItemTemplate, templateField, templateMaxQuality, templateMaxSockets, templatePath } from './itemTemplates.js';
 export type { ItemTemplateFile } from './itemTemplates.js';

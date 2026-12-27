@@ -431,7 +431,7 @@ describe('buildGems', () => {
     expect(gems.Fireball?.supportRequirement).toBeNull();
   });
 
-  it('gives a gem its natural max level as Path of Building does: its progression rows, 1 for a support', async () => {
+  it('gives a gem the highest level of its progression, 1 for a support', async () => {
     const { gems } = await buildGems(fakeSource());
 
     expect(gems.Fireball?.maxLevel).toBe(2);
@@ -439,6 +439,17 @@ describe('buildGems', () => {
     // No progression at all, and a support whatever its progression: 1.
     expect(gems.FrostBolt?.maxLevel).toBe(1);
     expect(gems.AddedFire?.maxLevel).toBe(1);
+    expect(gems.Fireball).not.toHaveProperty('minLevel');
+  });
+
+  it('gives a gem of one fixed level that level as its lowest and its highest', async () => {
+    const source = fakeSource();
+    const fixed: GgpkSource = {
+      ...source,
+      table: async (name) => (name === 'ItemExperiencePerLevel' ? [{ ItemExperienceType: 0, ItemCurrentLevel: 2, Level: 10 }] : source.table(name)),
+    };
+
+    expect((await buildGems(fixed)).gems.Fireball).toMatchObject({ minLevel: 2, maxLevel: 2 });
   });
 
   it('renders the stat lines and the numbers from the first level to the max level as one range, extra sets included', async () => {

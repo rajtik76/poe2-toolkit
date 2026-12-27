@@ -48,6 +48,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 - A gem's rows are in the game's order (#107): the critical hit chance before the attack damage,
   the first stat set's attack damage among the rows, with tabs too, and none under the tab of a
   later set that has the same.
+- An item's "Grants Skill" line shows a skill of one fixed level at that level, "Level 20
+  Pinnacle of Power", not "Level (1-1)" (`TooltipSkillGem.minLevel`).
 
 ## [5.3.0] - 2026-12-26
 

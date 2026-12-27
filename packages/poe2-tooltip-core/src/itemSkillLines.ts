@@ -28,8 +28,13 @@ export function baseSkills(item: Pick<TooltipItem, 'grantedSkills'>): TooltipIte
 }
 
 /** A skill gem named by its skill, as an item's "Grants Skill" line names it, else by the gem. */
-function bySkillName({ name, skillName, icon, maxLevel }: TooltipSkillGem): TooltipSkillGem {
-  return { name: skillName ?? name, icon, maxLevel };
+function bySkillName({ name, skillName, icon, maxLevel, minLevel }: TooltipSkillGem): TooltipSkillGem {
+  return { name: skillName ?? name, icon, maxLevel, ...(minLevel !== undefined && { minLevel }) };
+}
+
+/** The levels a skill can have where the item's is not known: "(1-20)", or its one fixed level. */
+function levelSpan({ minLevel = 1, maxLevel }: TooltipSkillGem): string {
+  return minLevel === maxLevel ? String(maxLevel) : `(${minLevel}-${maxLevel})`;
 }
 
 /** {@link itemSkillLines} of the item's mods, looked up already. */
@@ -57,7 +62,7 @@ export function skillLines(input: ItemSkillLinesInput, mods: readonly ItemMod[],
     }
 
     // A level, a levelled skill's range, or none for a base's implicit one or a skill known by its name alone.
-    const shown = level !== undefined ? String(level) : skill && skill.source !== 'implicit' ? `(1-${skill.maxLevel})` : undefined;
+    const shown = level !== undefined ? String(level) : skill && skill.source !== 'implicit' ? levelSpan(skill) : undefined;
     // The game words a skill with a highest level of the item's apart: "Level 12 Chaos Bolt (Max Level 17)".
     const text = shown === undefined
       ? clientString('grantedSkillNoLevel', data, shownName)

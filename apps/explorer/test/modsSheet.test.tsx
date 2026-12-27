@@ -278,9 +278,9 @@ describe('mods sheet', () => {
     expect(stage(desecrated)).not.toContain('Liquid Emotion');
     mods.Emotion = { ...mods.IncreasedMana1, liquidEmotionBases: ['Ruby', 'Time-Lost Ruby'] };
     expect(stage(await open('&mod=Emotion', files))).toContain('From a Liquid Emotion · on Ruby, Time-Lost Ruby (liquidEmotionBases)');
-    mods.Herald = { ...mods.IncreasedMana1, grantedSkills: [{ gem: 'UniqueSkillGemHeraldOfAsh', name: 'Herald of Ash', icon: null, maxLevel: 20 }] };
+    mods.Herald = { ...mods.IncreasedMana1, grantedSkills: [{ gem: 'UniqueSkillGemHeraldOfAsh', name: 'Herald of Ash', icon: null, maxLevel: 20 }, { gem: 'SkillGemPinnacleOfPower', name: 'Pinnacle of Power', icon: null, minLevel: 20, maxLevel: 20 }] };
     expect(stage(await open('&mod=Herald', files))).toContain(
-      'Grants Skill · Herald of Ash (UniqueSkillGemHeraldOfAsh, level 1-20) (grantedSkills)',
+      'Grants Skill · Herald of Ash (UniqueSkillGemHeraldOfAsh, level 1 to 20), Pinnacle of Power (SkillGemPinnacleOfPower, level 20) (grantedSkills)',
     );
   });
 

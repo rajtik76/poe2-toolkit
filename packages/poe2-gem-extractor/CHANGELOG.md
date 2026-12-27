@@ -32,6 +32,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 - Tables decoded without those two columns are refused, not read as if no gem had them.
 - A later stat set with one row for all levels has it at each of them, and one without a label
   is left out, as in the game (#107).
+- `maxLevel` of the eight gems of one fixed level is that level, not 1: Pinnacle of Power 20,
+  Cast on Death 14. They have it as `minLevel` too, which other gems do not have.
 
 ## [5.3.0] - 2026-12-26
 

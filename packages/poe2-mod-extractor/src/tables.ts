@@ -38,7 +38,7 @@ export const GGPK_COLUMNS: readonly { name: string; columns: readonly string[] }
   { name: 'GemEffects', columns: ['GrantedEffect'] },
   { name: 'GrantedEffects', columns: ['ActiveSkill'] },
   { name: 'ItemClasses', columns: ['Id'] },
-  { name: 'ItemExperiencePerLevel', columns: ['ItemExperienceType'] },
+  { name: 'ItemExperiencePerLevel', columns: ['ItemExperienceType', 'ItemCurrentLevel'] },
   {
     name: 'LiquidEmotionOutcomes',
     columns: ['RadiusJewel', 'RubyPrefix', 'RubySuffix', 'EmeraldPrefix', 'EmeraldSuffix', 'SapphirePrefix', 'SapphireSuffix', 'DiamondPrefix', 'DiamondSuffix'],

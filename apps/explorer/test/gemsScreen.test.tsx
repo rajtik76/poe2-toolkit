@@ -120,6 +120,18 @@ describe('GemsScreen', () => {
     expect([...host.querySelectorAll('.gem-grid button')].map((button) => button.getAttribute('aria-label'))).toEqual(['Bare', 'Ice Nova']);
   });
 
+  it('names the level of a gem of one fixed level as fixed', async () => {
+    const files = gemFiles();
+    const gems = files['/d/gems/gems.json'] as Record<string, Gem>;
+
+    gems.SkillGemIceNova = { ...gems.SkillGemIceNova!, minLevel: 20, maxLevel: 20 };
+    window.history.replaceState(null, '', '/?sheet=gems&gem=SkillGemIceNova');
+    const host = render(<App base="/d" fetchers={fetchers(files)} />);
+
+    await flush();
+    expect(host.querySelector('.badges')?.textContent).toContain('fixed level 20');
+  });
+
   it('gives the card art in CSS variables an absolute URL, so a relative base is not re-based on the stylesheet', async () => {
     window.history.replaceState(null, '', '/explorer/?sheet=gems&gem=SkillGemIceNova');
     const host = render(<App base="./data" fetchers={fetchers(gemFiles('./data/gems'))} />);
