@@ -391,6 +391,27 @@ jewels by 40%, as its line says ("Non-Unique Time-Lost Jewels have 40% increased
 radius"): pass the build's allocation as the third argument to count it. Which nodes
 that reaches was not checked in the game.
 
+## Which jewel goes in a socket
+
+`jewelSocketProblem(data, skill, jewel)` says why a jewel does not go in a socket, or
+`null` when it does. It reads the jewel's `rarity` and `baseType`:
+
+| Socket | Takes | Where the game says so |
+| --- | --- | --- |
+| a plain one | any jewel | no text limits it |
+| a Sinister one (`noRadius`) | no unique (`unique`) | the popup `SinisterJewelSockets` |
+| the Lich's Crystalline Phylactery (`containJewelSocket`) | a Ruby, an Emerald, a Sapphire or a Diamond (`not-basic`), no unique (`unique`) | its line "Can Socket a non-Unique Basic Jewel", the popup `BasicJewel` |
+
+`no-socket` is for a node that holds none. A foil unique, Path of Building's `RELIC`,
+is a unique. The Phylactery is told by its stat (`statIds`), which GGG's export has
+not. The game puts a jewel in an allocated socket alone, which is the caller's to
+check, as is how many of a unique count (item-extractor's `limit`).
+
+```ts
+jewelSocketProblem(data, 17788, { rarity: 'RARE', baseType: 'Ruby' }); // null
+jewelSocketProblem(data, 17788, { rarity: 'RARE', baseType: 'Time-Lost Ruby' }); // 'not-basic'
+```
+
 ## Interactive editing
 
 For a build editor, the allocation helpers turn clicks into a new allocated set.
@@ -623,6 +644,7 @@ and results.
 | `instillableNodes` | The passives an amulet can be instilled with, by name: the nodes with a `recipe`. |
 | `equipmentOptions` | What the allocated passives and the keystones of socketed jewels let the character equip: the third weapon set, the third ring, more charm slots, an off hand beside a two-handed weapon (`EQUIPMENT_RULES`). |
 | `jewelRadius` | The circle a socketed jewel draws: its radius, a ring's inner radius, the keystone it is around, its art. |
+| `jewelSocketProblem` | Why a jewel does not go in a socket: a unique in a Sinister one, a Time-Lost one in the Phylactery. |
 | `classCatalog` | The playable classes with their ascendancies (display id, name, internal id, what an ascendancy replaces) and portrait names: what a picker, a label or a gallery needs. tree-extractor writes the same as `classes.json`. `isPlayableClass` is the rule that drops PoE1 placeholder classes. |
 | `ascendancySkills` | The nodes of every ascendancy that grant a skill, as a small list. tree-extractor writes the same as `ascendancy-skills.json`. |
 | `buildAscendancySkills` | The gems of the skills a build's ascendancy grants, from that list alone. |

@@ -154,7 +154,7 @@ export interface TreeNode {
   isNotable?: boolean;
   isKeystone?: boolean;
   isJewelSocket?: boolean;
-  /** Anointment-only sockets, not part of the base tree and hidden from the render. */
+  /** Anointment-only sockets (Sinister ones), not part of the base tree and hidden from the render. */
   noRadius?: boolean;
   /** Mastery hub: a background pattern, not a connectable node. */
   isMastery?: boolean;

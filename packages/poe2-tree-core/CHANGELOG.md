@@ -8,6 +8,8 @@ follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `jewelSocketProblem(data, skill, jewel)` (#125): why a jewel does not go in a socket of the
+  tree: no unique in a Sinister one, a Basic Jewel alone in the Lich's Crystalline Phylactery.
 - `TreeData.jewelPassives` (`JewelPassive`), optional (#125): the notables Undying Hate puts in
   place of the tree's, by skill id, from tree-extractor's data of the same release.
 
