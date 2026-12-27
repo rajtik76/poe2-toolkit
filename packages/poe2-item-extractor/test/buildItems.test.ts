@@ -66,12 +66,12 @@ const TABLES: Record<string, TableRow[]> = {
   // Hand Sword) or none (the rest).
   ItemClasses: [
     // Flags by the enum's index: WEAPON, MELEE; 99 is past the enum and dropped.
-    { Id: 'Two Hand Sword', ItemClassCategory: 0, ItemClassFlags: [2, 0, 99], CanBeCorrupted: true }, { Id: 'One Hand Sword', ItemClassCategory: 9 },
+    { Id: 'Two Hand Sword', ItemClassCategory: 0, ItemClassFlags: [2, 0, 99], CanBeCorrupted: true, CanBeFractured: true }, { Id: 'One Hand Sword', ItemClassCategory: 9 },
     { Id: 'Jewel', ItemClassCategory: 2 }, { Id: 'Helmet', ItemClassCategory: 1 },
     { Id: 'Shield' }, { Id: 'Focus' }, { Id: 'Buckler' }, { Id: 'Bow' }, { Id: 'Crossbow' }, { Id: 'Sceptre' },
     // Ring: JEWELLERY.
     { Id: 'Active Skill Gem' }, { Id: 'Ring', ItemClassFlags: [6] }, { Id: 'LifeFlask' },
-    { Id: 'TowerAugmentation', CanBeCorrupted: false },
+    { Id: 'TowerAugmentation', CanBeCorrupted: false, CanBeFractured: false },
   ],
   // The two-handed sword's class, a one-handed one's, and a row of no class.
   WieldableClasses: [{ ItemClass: 0, TwoWeaponSlots: true }, { ItemClass: 1, TwoWeaponSlots: false }, { ItemClass: null, TwoWeaponSlots: true }],
@@ -220,6 +220,7 @@ describe('buildItems', () => {
       classFlags: ['MELEE', 'WEAPON'],
       canBeCorrupted: true,
       canBeTwiceCorrupted: false,
+      canBeFractured: true,
       width: 2,
       height: 4,
       implicits: ['TwoHandSwordImplicit2', 'TwoHandSwordImplicit1'],
@@ -291,12 +292,12 @@ describe('buildItems', () => {
     expect(['Greatsword', 'Viper Cap', 'Breach Tablet'].map(flags)).toEqual([[true, true], [false, false], [true, false]]);
   });
 
-  it('throws for tables decoded before the column was read, which would let no base be corrupted', async () => {
+  it.each(['CanBeCorrupted', 'CanBeFractured'])('throws for tables decoded before %s was read, which would let no base be', async (column) => {
     const source = fakeSource();
-    const old = TABLES.ItemClasses!.map((row) => ({ ...row, CanBeCorrupted: undefined }));
+    const old = TABLES.ItemClasses!.map((row) => ({ ...row, [column]: undefined }));
 
     await expect(buildItems({ ...source, table: (name) => (name === 'ItemClasses' ? Promise.resolve(old) : source.table(name)) })).rejects.toThrow(
-      'ItemClasses has no CanBeCorrupted column: decode the tables again',
+      `ItemClasses has no ${column} column: decode the tables again`,
     );
   });
 
@@ -609,6 +610,7 @@ describe('buildItems - uniques', () => {
       classFlags: null,
       canBeCorrupted: null,
       canBeTwiceCorrupted: null,
+      canBeFractured: null,
       width: null,
       height: null,
       implicits: [],

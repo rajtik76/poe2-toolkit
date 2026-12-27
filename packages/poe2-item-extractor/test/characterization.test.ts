@@ -68,6 +68,7 @@ function withoutNewer(item: ItemData[string]): object {
   delete older.jewelSockets;
   delete older.canBeCorrupted;
   delete older.canBeTwiceCorrupted;
+  delete older.canBeFractured;
 
   if (item.rarity === 'unique' && ['Sword', 'Axe', 'Mace'].includes(item.category ?? '')) {
     delete older.twoHanded;
@@ -306,6 +307,15 @@ describe.skipIf(!available())('items 1:1 against the deployed golden', () => {
     // All gear can be.
     expect(Object.values(built).filter((item) => item.gearCategory !== null && item.rarity === 'normal' && item.canBeCorrupted !== true)).toEqual([]);
     expect(Object.values(built).filter((item) => item.rarity === 'unique' && item.canBeCorrupted !== null)).toEqual([]);
+  });
+
+  it('says which can have a fractured mod: gear, jewels, flasks, charms and waystones', () => {
+    const classes = new Set(Object.values(built).filter((item) => item.canBeFractured === true).map((item) => item.itemClass));
+
+    expect(['Body Armour', 'Ring', 'Belt', 'Quiver', 'Talisman', 'Jewel', 'LifeFlask', 'UtilityFlask', 'Map'].filter((name) => !classes.has(name))).toEqual([]);
+    expect(['TowerAugmentation', 'SoulCore', 'Active Skill Gem', 'StackableCurrency'].filter((name) => classes.has(name))).toEqual([]);
+    expect(Object.values(built).filter((item) => item.gearCategory !== null && item.rarity === 'normal' && item.canBeFractured !== true)).toEqual([]);
+    expect(Object.values(built).filter((item) => item.rarity === 'unique' && item.canBeFractured !== null)).toEqual([]);
   });
 
   it('says which can be corrupted twice: gear, jewels and skill gems, no flask, waystone, tablet or support gem', () => {

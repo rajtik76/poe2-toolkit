@@ -71,7 +71,7 @@ export const GGPK_COLUMNS: readonly { name: string; columns: readonly string[] }
   { name: 'GemEffects', columns: ['GrantedEffect'] },
   { name: 'GrantedEffects', columns: ['ActiveSkill'] },
   { name: 'ItemClassCategories', columns: ['Text'] },
-  { name: 'ItemClasses', columns: ['Id', 'Name', 'ItemClassCategory', 'ItemClassFlags', 'CanBeCorrupted'] },
+  { name: 'ItemClasses', columns: ['Id', 'Name', 'ItemClassCategory', 'ItemClassFlags', 'CanBeCorrupted', 'CanBeFractured'] },
   { name: 'ItemExperiencePerLevel', columns: ['ItemExperienceType', 'ItemCurrentLevel'] },
   { name: 'Incursion2CorruptionCurrencies', columns: ['BaseItemType', 'ItemClasses'] },
   { name: 'ItemInherentSkills', columns: ['BaseItemType', 'SkillsGranted'] },

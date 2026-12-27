@@ -136,7 +136,8 @@ wand `[1]` (`ONE_HAND`, no `WEAPON`: it is no martial weapon), a buckler
 no class takes the classes with its flag (rune-extractor's DATA.md).
 `CanBeCorrupted` says whether a class's items can be corrupted (`canBeCorrupted`).
 It is false for `TowerAugmentation` (tablets), though `CurrencyItems` has the
-Ancient Infuser, which corrupts one: the extractor counts tablets in by the table below. The extractor reads `ItemClassCategory`: a row of
+Ancient Infuser, which corrupts one: the extractor counts tablets in by the table below.
+`CanBeFractured` says it for a fractured mod (`canBeFractured`): 44 classes. The extractor reads `ItemClassCategory`: a row of
 `ItemClassCategories`, whose `Text` is the singular name the item tooltip
 shows, with a keyword link where the game has one (`[Quarterstaff]`,
 `[Mace|One Hand Mace]`, plain `Body Armour`). It ignores `Name`. Many rows are leftovers

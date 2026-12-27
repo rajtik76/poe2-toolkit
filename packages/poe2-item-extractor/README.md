@@ -113,6 +113,7 @@ Each value is an `Item`. A normal base and a unique:
   "classFlags": ["ARMOUR"],
   "canBeCorrupted": true,
   "canBeTwiceCorrupted": true,
+  "canBeFractured": true,
   "width": 2,
   "height": 3,
   "implicits": [],
@@ -152,6 +153,7 @@ Each value is an `Item`. A normal base and a unique:
   "classFlags": null,
   "canBeCorrupted": null,
   "canBeTwiceCorrupted": null,
+  "canBeFractured": null,
   "width": null,
   "height": null,
   "implicits": [],
@@ -334,6 +336,10 @@ Every field is present on every entry, but which ones carry a value follows from
   Architect's Orb, skill gems by a Crystallised Corruption, whose classes
   `Incursion2CorruptionCurrencies` lists; not a flask, a charm, a waystone or a
   tablet. `null` where `canBeCorrupted` is.
+- **`canBeFractured` says whether a mod of an item of the base can be
+  fractured**: its class's `ItemClasses.CanBeFractured` (gear, jewels, flasks,
+  charms, waystones; not a tablet or a skill gem). `null` for a base without a
+  class and on a unique. `buildItems` throws for tables decoded without the column.
 - **`width` and `height` are the base's size in inventory cells**
   (`BaseItemTypes.Width`, `Height`): a body armour 2x3, a crossbow 2x4. `null` on a
   unique.

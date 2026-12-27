@@ -190,6 +190,11 @@ export interface Item {
    * `canBeCorrupted` is.
    */
   canBeTwiceCorrupted: boolean | null;
+  /**
+   * Whether a mod of an item of the base can be fractured: its class's `ItemClasses.CanBeFractured` (gear, jewels, flasks,
+   * charms, waystones). `null` for a base without a class and on a unique.
+   */
+  canBeFractured: boolean | null;
   /** The base's size in inventory cells (`BaseItemTypes.Width`, `Height`). `null` on a unique. */
   width: number | null;
   height: number | null;
@@ -367,7 +372,7 @@ interface BaseItemTypeRow {
   Tags?: number[];
 }
 
-interface ItemClassRow { Id?: string; ItemClassCategory?: number | null; ItemClassFlags?: number[]; CanBeCorrupted?: boolean }
+interface ItemClassRow { Id?: string; ItemClassCategory?: number | null; ItemClassFlags?: number[]; CanBeCorrupted?: boolean; CanBeFractured?: boolean }
 /** `TwoWeaponSlots` marks a class that takes both hands. */
 interface WieldableClassRow { ItemClass?: number | null; TwoWeaponSlots?: boolean }
 interface ItemClassCategoryRow { Text?: string }
@@ -660,6 +665,7 @@ export async function buildItems(source: GgpkSource): Promise<ItemData> {
   const ItemClasses = (await source.table('ItemClasses')) as ItemClassRow[];
 
   assertColumn('ItemClasses', ItemClasses, 'CanBeCorrupted');
+  assertColumn('ItemClasses', ItemClasses, 'CanBeFractured');
 
   const corruption = corruptedByCurrency((await source.table('Incursion2CorruptionCurrencies')) as CorruptionCurrencyRow[], BaseItemTypes);
 
@@ -756,6 +762,7 @@ export async function buildItems(source: GgpkSource): Promise<ItemData> {
       rarities: template.rarities,
       classFlags: (itemClass?.ItemClassFlags ?? []).flatMap((flag) => itemClassFlag(flag) ?? []),
       ...corruptionOf(base.ItemClass, itemClass, corruption),
+      canBeFractured: itemClass === undefined ? null : itemClass.CanBeFractured === true,
       width: base.Width ?? null,
       height: base.Height ?? null,
       implicits: implicitsOf(base, classId, Mods, ModType),
@@ -895,6 +902,7 @@ async function addUniques(
       classFlags: null,
       canBeCorrupted: null,
       canBeTwiceCorrupted: null,
+      canBeFractured: null,
       width: null,
       height: null,
       implicits: [],

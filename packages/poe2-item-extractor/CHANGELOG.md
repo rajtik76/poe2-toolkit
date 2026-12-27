@@ -4,6 +4,13 @@ All notable changes to `@poe2-toolkit/item-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `Item.canBeFractured` (#114): whether a mod of an item of the base can be fractured. It reads
+  one more column, `ItemClasses.CanBeFractured`: decode the tables again.
+
 ## [5.4.0] - 2026-12-27
 
 ### Added

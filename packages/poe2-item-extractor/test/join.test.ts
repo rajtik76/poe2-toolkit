@@ -42,11 +42,11 @@ const TABLES: Record<string, TableRow[]> = {
     { Name: 'Chaos Orb', ItemClass: 4, ItemVisualIdentity: 4 },
   ],
   ItemClasses: [
-    { Id: 'Body Armour', CanBeCorrupted: true },
-    { Id: 'LifeFlask', CanBeCorrupted: true },
-    { Id: 'Ring', CanBeCorrupted: true },
-    { Id: 'Map', CanBeCorrupted: true },
-    { Id: 'StackableCurrency', CanBeCorrupted: false },
+    { Id: 'Body Armour', CanBeCorrupted: true, CanBeFractured: true },
+    { Id: 'LifeFlask', CanBeCorrupted: true, CanBeFractured: true },
+    { Id: 'Ring', CanBeCorrupted: true, CanBeFractured: true },
+    { Id: 'Map', CanBeCorrupted: true, CanBeFractured: true },
+    { Id: 'StackableCurrency', CanBeCorrupted: false, CanBeFractured: false },
   ],
   Tags: [{ Id: 'str_armour' }],
   ItemVisualIdentity: [

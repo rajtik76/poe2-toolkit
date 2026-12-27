@@ -17,7 +17,7 @@ const TABLES: Record<string, TableRow[]> = {
     { Name: 'Bare Bow', ItemClass: 0, ItemVisualIdentity: 0 },
     { Name: 'Bare Sceptre', ItemClass: 0, ItemVisualIdentity: 0 },
   ],
-  ItemClasses: [{ Id: 'One Hand Sword', ItemClassCategory: 0, CanBeCorrupted: true }, {}],
+  ItemClasses: [{ Id: 'One Hand Sword', ItemClassCategory: 0, CanBeCorrupted: true, CanBeFractured: true }, {}],
   // A link with no shown text: the label is the key, the markup is kept.
   ItemClassCategories: [{ Text: '[Sword]' }],
   AttributeRequirements: [{ ReqStr: 9 }], // no BaseItemType -> skipped
