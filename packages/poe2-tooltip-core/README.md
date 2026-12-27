@@ -429,7 +429,7 @@ stats:
   base's own;
 - elemental and chaos damage: the added damage and the base's hidden share;
 - critical hit chance in percent, attacks per second and reload time, each to
-  two decimals; attack speed speeds reloading too;
+  two decimals (a chance's exact half to the even digit: 8.125 is 8.12); attack speed speeds reloading too;
 - spirit: `round(base x (1 + increased / 100))`;
 - a flask's recovery: `round(base x (1 + quality / 100) x (1 + increased
   amount / 100) x (1 + less / 100))` ("90% less Life Recovered"), less the part a mod recovers at once (a flask that
@@ -451,8 +451,8 @@ game's 205-570. The defences, the levels, a flask and the charms are compared wi
 items of the game in tooltip-extractor's `test/gameItems.test.ts`.
 
 A value differs from the base's (`modified`) when the explicits or the quality
-change it; the implicits are the base's own. A mod given no values changes no
-property, unless it has nothing to roll.
+change it; the implicits are the base's own. A mod given no values counts
+by what it does not roll alone: a Molten Shortsword's 30% of its damage as fire.
 
 A socketed augment's stats (rune-extractor's `effectStats`, and `bondedStats`
 with `bonded`) for the item's slots apply as the item's own: a rune's 40%

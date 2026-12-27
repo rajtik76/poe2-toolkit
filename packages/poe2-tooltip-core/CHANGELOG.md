@@ -31,6 +31,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 - A flask's "less Life Recovered" counts (#113): Blood of the Warrior recovers 87, not 873. One that
   "applies its Effect constantly" recovers "every 2 Seconds" (`ItemFlaskProperties.constant`), not
   "over". It needs tooltip data with the texts: extract it again.
+- A mod given no values counts by what it does not roll (#115): a Molten Shortsword's base shows
+  its 18-34 fire damage. A critical hit chance's exact half goes to the even digit, 8.12% for 8.125.
 - A time or a chance of a gem that is an exact half of its last decimal goes to the even digit, as
   in the game (#108): a cast time of 0.125 is "0.12s".
 - A support's "Category" is the game's own text, linked to its popup (#108). It needs tooltip data

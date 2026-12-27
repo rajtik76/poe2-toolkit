@@ -711,6 +711,18 @@ describe('itemProperties', () => {
     expect(itemProperties({ item: item({ spirit: 100 }), mods, explicits: [{ id: 'Spirit', values: [25] }] }).spirit).toEqual({ value: 125, modified: true });
   });
 
+  it("counts what a mod without values does not roll, and rounds a chance's exact half to the even digit", () => {
+    const sword = item({ weapon: { damageMin: 62, damageMax: 114, critical: 650, attackTime: 690, reloadTime: 0 } });
+    const mods = {
+      Molten: mod([['local_weapon_implicit_hidden_%_base_damage_is_fire', 30, 30], ['faster_burn_%', 15, 25]]),
+      Crit: mod([['local_critical_strike_chance_+%', 20, 30]]),
+    };
+
+    expect(itemProperties({ item: sword, mods, implicits: ['Molten'], explicits: [{ id: 'Crit', values: [25] }] })).toMatchObject({
+      physical: { min: 43, max: 79 }, elemental: [{ element: 'fire', min: 18, max: 34 }], critChance: { value: 8.12 },
+    });
+  });
+
   it("gives a weapon's hidden implicit its share of the base damage, as the base's own", () => {
     const dagger = item({ weapon: { damageMin: 10, damageMax: 21, critical: 650, attackTime: 0, reloadTime: 0 } });
     const got = itemProperties({ item: dagger, mods: MODS, implicits: ['ColdSplit'] });

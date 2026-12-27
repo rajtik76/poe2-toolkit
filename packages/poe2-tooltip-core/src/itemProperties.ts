@@ -5,6 +5,8 @@
  * tooltip-extractor).
  */
 
+import { gameDecimals } from '@poe2-toolkit/ggpk/stat-descriptions';
+
 import { slotStats } from './augmentTooltip.js';
 import { flaskProperties } from './flaskProperties.js';
 import type { ItemFlaskProperties } from './flaskProperties.js';
@@ -118,10 +120,11 @@ function weaponValues(weapon: NonNullable<TooltipItem['weapon']>, totals: Totals
       : [physical(weapon.damageMin, 'minimum'), physical(weapon.damageMax, 'maximum')],
     elemental: { fire: ends('fire'), cold: ends('cold'), lightning: ends('lightning') },
     chaos: ends('chaos'),
-    critChance: round(
+    // An exact half to the even digit: a Greatbow's 6.5 x 1.25 = 8.125 is 8.12 in the game.
+    critChance: Number(gameDecimals(
       (weapon.critical / 100 + sum(totals, 'local_critical_strike_chance') / 100) * (1 + sum(totals, 'local_critical_strike_chance_+%') / 100),
       2,
-    ),
+    )),
     attacksPerSecond: attackRate === null ? null : round(attackRate * (1 + attackSpeed / 100), 2),
     // Attack speed speeds up reloading too.
     reloadTime: weapon.reloadTime > 0
@@ -218,7 +221,7 @@ function levelOf(item: TooltipItem, { mods, augments }: Levels, totals: Totals):
 /**
  * The properties of an item as its tooltip shows them: the base's values with the rolled values of its mods, the stats
  * of its socketed augments and its quality applied. A value differs from the base's when the explicits, the enchantments, the augments or the quality change it; the implicits are the
- * base's own. A mod given no values (its range) changes none of them, unless it has nothing to roll; it still raises
+ * base's own. A mod given no values (its range) counts by what it does not roll alone; it still raises
  * the level requirement.
  *
  * @throws as {@link itemMods} does, for a mod it cannot look up.

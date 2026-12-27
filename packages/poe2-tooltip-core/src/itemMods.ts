@@ -107,14 +107,19 @@ export function itemMods({ item, mods, implicits, explicits = [], enchants = [],
   };
 }
 
-/** The rolled values of `mods` summed by stat, in the order the stats first come. A mod without values adds none. */
+/**
+ * The rolled values of `mods` summed by stat, in the order the stats first come. A mod without values adds what it does
+ * not roll: a Molten Shortsword's implicit its 30% of the damage as fire, not how much faster its ignites burn.
+ */
 export function statTotals(mods: readonly ItemMod[]): Map<string, number> {
   const totals = new Map<string, number>();
 
   for (const { mod, values } of mods) {
     mod.rolls.forEach((roll, i) => {
-      if (values !== null) {
-        totals.set(roll.stat, (totals.get(roll.stat) ?? 0) + values[i]!);
+      const value = values !== null ? values[i]! : roll.min === roll.max ? roll.min : null;
+
+      if (value !== null) {
+        totals.set(roll.stat, (totals.get(roll.stat) ?? 0) + value);
       }
     });
   }
