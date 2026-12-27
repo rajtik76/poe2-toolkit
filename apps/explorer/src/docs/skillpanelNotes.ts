@@ -11,7 +11,7 @@ export const SKILLPANEL_HOW_IT_WORKS: readonly HowItWorks[] = [
     also: [{ label: 'Which sprite is what, and how the places were measured (DATA.md)', path: 'packages/poe2-skillpanel-extractor/DATA.md' }],
   },
   {
-    text: "gem-core has a skill as the player does: its gem, level and support sockets. supportProblem says why a support does not go in one: it supports neither the skill nor a further skill it grants, or the skill has another support of its category. A meta gem (Blasphemy, Spell Totem) takes skill gems in its sockets too, those its own rule in the data allows, and the supports of any of them. characterSupportProblem adds the character's limits: one copy of a lineage support, and the Kalguuran supports its level allows.",
+    text: "gem-core has a skill as the player does: its gem, level and support sockets. supportProblem says why a support does not go in one: it supports neither the skill nor a further skill it grants, or the skill has another support of its category. A meta gem (Blasphemy, Spell Totem) takes skill gems in its sockets too, those its own rule in the data allows, and the supports of any of them. characterSupportProblem adds the character's limits: the copies of a lineage support it may have (one, or lineageLimit), and the Kalguuran supports its level allows.",
     pkg: 'poe2-gem-core',
     readme: 'which-support-goes-in-a-socket',
     source: 'skills.ts',

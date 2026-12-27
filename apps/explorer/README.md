@@ -66,9 +66,10 @@ files kept in a build cache. The extract runs the tree and the gems side by
 side, in two processes.
 
 It runs on a self-hosted Coolify server. A push to `main` rebuilds it. A new
-game patch does too: `.github/workflows/explorer-patch.yml` compares the live
-patch with the deployed `data/tree/meta.json` every half hour and, when they
-differ, asks Coolify for one deploy without the build cache. A failed build
+game patch does too: a cron job on that server compares the live patch with the
+deployed `data/tree/meta.json` every 15 minutes and, when they differ, has Coolify
+deploy once without the build cache. `.github/workflows/explorer-patch.yml` does the
+same as a fallback, a few times a day, as often as GitHub runs its schedule. A failed build
 leaves the last good site up and is not retried until the next push or patch.
 
 ## Screens
@@ -83,7 +84,8 @@ another object. Each sheet loads only its own data: the tree sheets
 `data/tree/`, the gems sheet `data/gems/`, the items and the mods sheets
 `data/items/` and `data/mods/`, the augments sheet `data/runes/` (with the
 items, for where they go), the paper doll `data/paperdoll/` with the items and
-the augments, the skills `data/skillpanel/` with the gems; the search sheet all of them.
+the augments, the skills `data/skillpanel/` with the gems; the search sheet the tree, the gems,
+the items, the mods, the augments and the tooltips.
 
 1. **Passive tree.** One node at its three stages: the extractor's
    `ExportNode`, the `TreeNode` after `normalizeGggTree` (both with the skill the
@@ -91,7 +93,8 @@ the augments, the skills `data/skillpanel/` with the gems; the search sheet all 
    from `buildScene`, plus a Code tab with the calls that produce each.
    - Left, the parts list: search by name, stat text or id, filter by node
      kind, every node in a virtualised list with a sticky Name / Id header.
-   - Middle, `TreeView`: search hits and the picked node get a ring; picking
+   - Middle, `TreeView`: search hits and the picked node get a ring (a mastery, which
+     takes none, its lit pattern); picking
      from the list pans to the node.
    - Right, the detail panel: the node's kind and id, its tooltip as
      `tooltip-react` draws it (with a link to the Tooltips sheet; its plain
@@ -191,7 +194,7 @@ the augments, the skills `data/skillpanel/` with the gems; the search sheet all 
      planner's list shows them); an item's options, advanced (the game's Alt
      view: each mod on its own with its range, Implicit, Prefix, Suffix or
      Unique at the left edge, the mark or the tier at the right) and 20%
-     quality (the properties it raises). Holding Alt turns an item's tooltip to
+     quality (the properties it raises). Holding Alt turns an item's or a gem's tooltip to
      the advanced view while held, as in the game, and holds it. A base shows
      its implicits at their range; a unique shows what the game's data has, as
      its mods are not in it. A skill an item grants opens its gem's tooltip on
@@ -291,7 +294,8 @@ the augments, the skills `data/skillpanel/` with the gems; the search sheet all 
      size and quality (`inventoryType`, `maxSockets`, `width` and `height`,
      `maxQuality`), and the most sockets and quality it can have by every route
      the game has (`socketCap`, `qualityCap`: "1 socket, 3 at most") under its
-     name, a renamed unique's name in the game's data (`internalName`), and its tabs: Item (its entry in `items.json`, its icons and
+     name, how many of a unique jewel count on the passive tree (`limit`), a renamed unique's
+     name in the game's data (`internalName`), and its tabs: Item (its entry in `items.json`, its icons and
      `item-core`'s `ItemInstance` for the pick), Mods
      (the mods it names and has), Tooltip (`buildTooltip`'s output and its
      input, the ladders counted), the code and the docs. The pick is in the URL
@@ -328,7 +332,8 @@ the augments, the skills `data/skillpanel/` with the gems; the search sheet all 
      (tooltip-core's `itemInstanceInput`; a skill icon from the bundle that packs
      it, the gems loaded once a unique of the example names a skill in its
      definition), a socketed rune's beside its
-     socket, shown as socketed in that item; a click picks either, or an empty
+     socket, shown as socketed in that item; while Alt is held, an item's and a
+     jewel's turn to the advanced view; a click picks either, or an empty
      slot. The
      example's items are of the highest rarity their bases take, their mods
      rolled by mod-extractor's `rollMods`, with the runes where the game's rules
@@ -344,7 +349,7 @@ the augments, the skills `data/skillpanel/` with the gems; the search sheet all 
    `SkillPanelView`.
    - Left, the slots, each with its skill, what gives it and how many of its sockets
      hold a support. While a support socket is picked, every support that goes in it
-     (`characterSupportProblem`): a click puts it there (`socketSupport`), another
+     (`characterSupportProblem`), and for a meta gem's the skill gems it takes: a click puts it there (`socketSupport`), another
      empties the socket (`unsocketSupport`).
    - Middle, the window, filling the stage, its rows scrolled by the wheel: skills
      of an ascendancy, of a sceptre and gems of the character's own, a minion skill
@@ -391,7 +396,8 @@ the augments, the skills `data/skillpanel/` with the gems; the search sheet all 
      keep, by name with its key, the picked one marked.
    - Middle, every mod the filters keep: its name (its key where it has
      none), its generation type and key, its tags as the game names them
-     (mod-extractor's `tags`), its lines as the game writes their
+     (mod-extractor's `tags`), whom in a jewel's radius it gives its stats to
+     (`radiusPassives`), its lines as the game writes their
      range, in the game's text (tooltip-react's `TooltipText`: the font, the
      mods' colour, a keyword underlined with its popup; plain until the
      tooltip data loads), its numbers in the light colour of a tooltip's
@@ -400,7 +406,7 @@ the augments, the skills `data/skillpanel/` with the gems; the search sheet all 
      game's look), and its level and its tier in its ladder. A pick
      shows whether it is desecrated (`desecrated`) and the item classes an
      essence puts it on (`essenceItemClasses`), the jewels a Liquid Emotion does
-     (`liquidEmotionBases`), its lines over its range
+     (`liquidEmotionBases`), the skills it grants (`grantedSkills`), its lines over its range
      (`renderRange` over mod-extractor's `descriptions`), each roll's range as
      its line shows it (`displayMin`, `displayMax`), a value for each roll (the
      top of its range until set)
@@ -439,7 +445,7 @@ the augments, the skills `data/skillpanel/` with the gems; the search sheet all 
 | `src/items/` | The items screen: search and filters, the item made of its base (rarity, mods, item level, quality, sockets) and its URL state, the icon grid, the detail panel, the code sample. |
 | `src/augments/` | The augments screen: search and filters, the kinds of base asked for their slots, the pick and its URL state, the icon grid, the detail panel, the code sample. |
 | `src/mods/` | The mods screen: search and filters, the mod's lines, roll and base and their URL state, the list, the detail panel, the code sample. |
-| `src/tooltips/` | The tooltips screen: the node, gem, augment and keyword lists, the pick and its URL state, the stage the tooltip is moved around in, the stages of a tooltip, the detail panel, the code sample. |
+| `src/tooltips/` | The tooltips screen: the node, gem, augment, item and keyword lists, the pick and its URL state, the stage the tooltip is moved around in, the stages of a tooltip, the detail panel, the code sample. |
 | `src/paperdoll/` | The paper doll screen: the example's items, the pick and its URL state, the slot list, the detail panel, the code sample. |
 | `src/skillpanel/` | The skills screen: the example's skills, the pick and its URL state, the skill list with the supports a socket takes, the detail panel, the code sample. |
 | `src/search/` | The search screen: the text search across every sheet's data, where each hit opens, the query and its URL state. |

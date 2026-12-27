@@ -30,7 +30,7 @@ export const SAMPLE: readonly SampleItem[] = [
   { slot: 'Weapon1', base: 'Makeshift Crossbow', augments: ['Soul Core of Vizoma', 'Lesser Desert Rune'] },
   { slot: 'Weapon2', base: 'Hunting Spear', augments: ['Iron Rune'] },
   { slot: 'Offhand2', base: 'Wooden Buckler', augments: ['Idol of Silk'] },
-  // A Druid's third set: a talisman. And a Ritualist's third ring.
+  // Master at Arms' third set: a talisman. And a Ritualist's third ring.
   { slot: 'Weapon3', base: 'Changeling Talisman' },
   { slot: 'Ring3', base: 'Sapphire Ring' },
   { slot: 'Helm1', base: 'Rusted Greathelm', augments: ["Amanamu's Gaze"] },

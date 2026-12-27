@@ -3,7 +3,7 @@
 import type { HowItWorks } from './howItWorks';
 
 export const TOOLTIP_EXTRACTOR_HOW_IT_WORKS: HowItWorks = {
-  text: "tooltip-extractor reads what every tooltip shares: the game's text colours from uisettings.xml, the keyword popups from KeywordPopups, the header and gem art as UI sprites, the anointment oils with their icons, the ClientStrings (and ClientStrings2) a gem's, an augment's and an item's rows are worded with, and the item frames of ItemFrameType (an augment's is Currency, an item's its rarity's).",
+  text: "tooltip-extractor reads what every tooltip shares: the game's text colours from uisettings.xml, the keyword popups from KeywordPopups, the header and gem art as UI sprites, the anointment oils with their icons, the ClientStrings (and ClientStrings2) a gem's, an augment's and an item's rows are worded with, and the item frames of ItemFrameType (an augment's is Currency, an item's its rarity's), and the names of the jewels' sizes by their radius (jewelRadii, from PassiveJewelRadii).",
   pkg: 'poe2-tooltip-extractor',
   readme: 'the-contract',
   source: 'index.ts',

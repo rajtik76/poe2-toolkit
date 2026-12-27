@@ -12,7 +12,7 @@ export interface PaperdollPick {
   socket: number | null;
   /** The weapon set shown. */
   set: 1 | 2 | 3;
-  /** How many weapon sets the character has: a third is a Druid's. */
+  /** How many weapon sets the character has: a third is Master at Arms' (Manifold Master). */
   sets: 2 | 3;
   /** The third ring, the Ritualist's. */
   ring3: boolean;

@@ -63,7 +63,7 @@ const GEM_LINES: Record<GemTabKey, string> = {
 
 /** The gems sheet's tour: one extractor, three maps under one key per gem, and the icons. */
 export const GEMS_INTRO: Intro = {
-  text: "gem-extractor reads every gem from GGG's patch server and returns three maps under the same key per gem, plus the icons. Pick a gem and its tabs show each:",
+  text: "gem-extractor reads every gem from GGG's patch server and returns three maps under the same key per gem, plus the tooltip art, the character's limits of Kalguuran supports, the support sockets of granted skills and the icons. Pick a gem and its tabs show each:",
   tabs: GEM_TABS.map((tab) => ({ ...tab, line: GEM_LINES[tab.key] })),
   link: { href: `${TOOLKIT_REPO}/tree/main/packages/poe2-gem-extractor#the-contract`, label: "gem-extractor's README" },
 };
@@ -87,7 +87,7 @@ export const ITEMS_INTRO: Intro = {
 /** What each tooltip tab shows, one line per tab. */
 const TOOLTIP_LINES: Record<TooltipTabKey, string> = {
   extractor: "tooltip-extractor reads the game's text colours, keyword popups, tooltip art and UI texts: the parts one tooltip uses.",
-  core: 'buildTooltip turns a node, a gem or a keyword into the tooltip as data: runs of text, each with its colour and keyword, and a gem\'s tabs.',
+  core: 'buildTooltip turns a node, a gem, an augment, an item or a keyword into the tooltip as data: runs of text, each with its colour and keyword, and a gem\'s tabs.',
   react: 'TooltipView draws that data, restyled through CSS variables. The drawing in the middle is it.',
   code: 'The calls from the game files to the drawn tooltip.',
   docs: 'How each package does its part, with the README sections and DATA.md behind it.',
