@@ -210,7 +210,12 @@ export interface SceneRow extends PanelBox {
   /** The skill's name; `null` on a collapsed row, as its level. */
   name: SceneText | null;
   /** `null` too for a skill given without one. */
-  level: { label: SceneText; value: SceneText } | null;
+  level: {
+    label: SceneText;
+    value: SceneText;
+    /** Whether something changes the skill's own level (corruption): the game draws the number in blue. */
+    changed: boolean;
+  } | null;
   /** `null` for an empty slot. */
   stat: SceneStat | null;
   effect: { pieces: PanelPiece[] } | null;

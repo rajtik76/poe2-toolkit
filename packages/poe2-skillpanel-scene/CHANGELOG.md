@@ -11,6 +11,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 - A row's level is the one the skill works at (#106): the gem's own with
   `SkillInstance.levelFromCorruption`, as the game's skills window shows it.
 
+### Fixed
+
+- `SceneRow.level.changed` (#118): whether corruption changes the level, which the game draws in blue.
+
 ## [5.3.0] - 2026-12-26
 
 ### Changed

@@ -256,7 +256,7 @@ function skillRow(data: SkillPanelSceneData, panelSkill: PanelSkill, skills: rea
     label: name,
     icon: iconOf(data, panelSkill, origin),
     name: collapsed ? null : label(name, row.name, origin, 'left'),
-    level: collapsed || skill.level === undefined ? null : { label: label('Level:', row.level.label, origin, 'left'), value: label(String(skill.level + (skill.levelFromCorruption ?? 0)), row.level.value, origin, 'middle') },
+    level: collapsed || skill.level === undefined ? null : { label: label('Level:', row.level.label, origin, 'left'), value: label(String(skill.level + (skill.levelFromCorruption ?? 0)), row.level.value, origin, 'middle'), changed: (skill.levelFromCorruption ?? 0) !== 0 },
     stat: statOf(data, panelSkill, origin),
     effect:
       panelSkill.effect === true

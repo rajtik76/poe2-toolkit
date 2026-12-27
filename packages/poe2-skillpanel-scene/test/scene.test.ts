@@ -190,7 +190,8 @@ describe('buildScene', () => {
   it('shows the level corruption changed, as the game does: Arctic Armour 13 with -1 level is 12', () => {
     const [row] = buildScene(data, [{ skill: { gem: 'Nova', level: 13, corrupted: true, levelFromCorruption: -1, supports: [] } }], { character: { level: 1, attributes: { str: 0, dex: 0, int: 0 } } }).rows;
 
-    expect(row!.level?.value.text).toBe('12');
+    expect([row!.level?.value.text, row!.level?.changed]).toEqual(['12', true]);
+    expect(buildScene(data, [{ skill: { gem: 'Nova', level: 13, supports: [] } }]).rows[0]!.level).toMatchObject({ value: { text: '13' }, changed: false });
   });
 
   it('shows no level where the app gives none, and marks a support the data lacks', () => {
