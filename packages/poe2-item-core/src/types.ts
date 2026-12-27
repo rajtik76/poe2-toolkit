@@ -197,10 +197,14 @@ export interface UniqueOption {
 /** The options picked: a choice's id to the id of its option. */
 export type UniquePicks = Readonly<Record<string, string>>;
 
-/** A mod on the item: mod-extractor's key and one value per roll. The marks are what the item knows of it, no data does. */
+/** A mod on the item: mod-extractor's key and one value per roll. */
 export interface ItemMod {
   id: string;
   values: readonly number[];
+}
+
+/** What an item knows of an explicit mod on it, and no data does. */
+export interface ModMarks {
   /** Locked on the item for good. The item's level requirement counts half of its level. */
   fractured?: boolean;
   /** One a currency or a crafting guaranteed. An item has one at most. */
@@ -211,6 +215,9 @@ export interface ItemMod {
    */
   desecrated?: boolean;
 }
+
+/** An explicit mod on the item, with its marks. An implicit and an enchantment have none. */
+export interface ExplicitMod extends ItemMod, ModMarks {}
 
 /**
  * An item as a player has it. A plain object: keep it, send it, store it as JSON. A unique is given by its base, as
@@ -250,7 +257,7 @@ export interface ItemInstance {
    * Charm Slots" as rolled. An implicit not listed has no value given; what that stands for is the reader's rule.
    */
   implicits?: readonly ItemMod[];
-  explicits?: readonly ItemMod[];
+  explicits?: readonly ExplicitMod[];
   /**
    * Its enchantments, which the game shows apart from its other mods: what a corruption put on it (`CorruptionIncreasedSpirit1`)
    * and the notable an amulet is instilled with (`GrantedPassive`, its value the notable's skill id).

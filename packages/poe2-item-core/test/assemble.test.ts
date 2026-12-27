@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { assembleItem, canBeInstilled, itemTags, ItemPartsError } from '../src/index';
-import type { AssembleData, AssembleMod, CoreAugment, CoreBase, ItemMod, ItemParts, ItemProblem } from '../src/index';
+import type { AssembleData, AssembleMod, CoreAugment, CoreBase, ExplicitMod, ItemMod, ItemParts, ItemProblem } from '../src/index';
 
 const base = (itemClass: string, maxSockets: number, extra: Partial<CoreBase> = {}): CoreBase => ({
   itemClass,
@@ -263,9 +263,9 @@ describe('assembleItem: a base and its mods', () => {
   });
 
   it('keeps the marks of its mods, one crafted at most, a fractured one whatever the item level', () => {
-    const marked = (id: string, marks: object): ItemMod => ({ id, values: [15], ...marks });
-    const parts = (explicits: ItemMod[], more: Partial<ItemParts> = {}): ItemParts => ({ base: 'Garment', rarity: 'rare', explicits, ...more });
-    const problem = (explicits: ItemMod[], more: Partial<ItemParts> = {}, data = DATA): string[] => {
+    const marked = (id: string, marks: object): ExplicitMod => ({ id, values: [15], ...marks });
+    const parts = (explicits: ExplicitMod[], more: Partial<ItemParts> = {}): ItemParts => ({ base: 'Garment', rarity: 'rare', explicits, ...more });
+    const problem = (explicits: ExplicitMod[], more: Partial<ItemParts> = {}, data = DATA): string[] => {
       try {
         assembleItem(data, parts(explicits, more));
       } catch (error) {
@@ -290,6 +290,40 @@ describe('assembleItem: a base and its mods', () => {
 
     expect(problem([marked('Fire1', fractured)], {}, never)).toEqual(['not-fracturable']);
     expect(problem([marked('Fire1', crafted)], {}, never)).toEqual([]);
+  
+    // Only on a class a bone desecrates, whatever the item level; without the bones it is not checked.
+    const bone = { id: 'Rib', name: 'Rib', itemClasses: ['Body Armour'], maxItemLevel: 64, minModLevel: null, tag: null };
+
+    expect(problem([marked('Fire1', desecrated)], { itemLevel: 80 }, { ...DATA, bones: [bone] })).toEqual([]);
+    expect(problem([marked('Fire1', desecrated)], {}, { ...DATA, bones: [{ ...bone, itemClasses: ['Ring'] }] })).toEqual(['not-on-base']);
+    // It makes the item rare where no rarity is given.
+    expect(assembleItem(DATA, { base: 'Garment', explicits: [marked('Fire1', desecrated)] }).rarity).toBe('rare');
+    expect(assembleItem(DATA, { base: 'Garment', explicits: [marked('Fire1', crafted)] }).rarity).toBe('magic');
+  });
+
+  it('checks the marks of a unique by the same rules, and lets no implicit or enchantment have one', () => {
+    // Tabula Rasa with an implicit of its own.
+    const data = { ...DATA, uniques: [{ unique: 'Tabula Rasa', base: 'Garment', implicits: [{ id: 'ArmourImplicit' }], explicits: [] }, ...DATA.uniques!.slice(1)] };
+    const problems = (parts: ItemParts): string[] => {
+      try {
+        assembleItem(data, parts);
+      } catch (error) {
+        return (error as ItemPartsError).problems.map(({ part, problem }) => `${part} ${problem}`);
+      }
+
+      return [];
+    };
+    const unique = (marks: object): ItemParts => ({ unique: 'Grand Spectrum', explicits: [{ id: 'SpectrumLife', values: [2], ...marks }] });
+    const implicit: ExplicitMod = { id: 'ArmourImplicit', values: [7], fractured: true };
+    const enchant: ExplicitMod = { id: 'Corruption1', values: [15], crafted: true };
+
+    expect(assembleItem(DATA, unique({ fractured: true })).explicits).toEqual([{ id: 'SpectrumLife', values: [2], fractured: true }]);
+    expect(problems(unique({ desecrated: true }))).toEqual(['explicit not-rare']);
+    expect(problems(unique({ desecrated: true, fractured: true }))).toEqual(['explicit not-fracturable']);
+    expect(problems({ base: 'Vaal Cuirass', implicits: [implicit] })).toEqual(['implicit not-explicit']);
+    expect(problems({ unique: 'Tabula Rasa', implicits: [implicit] })).toEqual(['implicit not-explicit']);
+    expect(problems({ unique: 'Tabula Rasa', implicits: [{ id: 'ArmourImplicit', values: [7] }] })).toEqual([]);
+    expect(problems({ base: 'Vaal Cuirass', corrupted: true, enchants: [enchant] })).toEqual(['enchant not-explicit']);
   });
 
   it('lets a desecrated mod on only where a bone given puts it, by its class, level and tag', () => {

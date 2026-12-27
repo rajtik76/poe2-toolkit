@@ -177,7 +177,7 @@ than two, and the eight are Glimpse of Chaos's own mods, each once, as one on tr
 Architect's Orb gives an item with two a third, we have not seen.
 
 **Three marks of a mod are the item's to say** (`fractured`, `crafted`,
-`desecrated` of an `ItemMod`): no data tells them from the mod itself. A fractured
+`desecrated` of an `ExplicitMod`): no data tells them from the mod itself. A fractured
 mod is locked on the item, and the item's level requirement counts half of its level.
 A crafted one was guaranteed by a currency. A desecrated one was revealed by a
 desecration: it may be of the desecrated pool or any mod of the base's, so an app keeps
@@ -413,7 +413,9 @@ Every part is read before it throws, so `problems` names them all, in order:
   a base whose `canBeFractured` is false nor on a desecrated mod (`not-fracturable`), any
   number of them (a Holy Longsword on the market has five); a mod marked `desecrated` as one of the
   desecrated pool, one on an item that is not corrupted (`limit`), on a rare item
-  (`not-rare`). A fractured mod may be of a level above the item's: a wand of item level
+  (`not-rare`, and one makes the item rare where no rarity is given) of a class a bone of
+  `data.bones` desecrates (`not-on-base`). A unique's mods by the same rules; an implicit and an
+  enchantment have no mark (`not-explicit`). A fractured mod may be of a level above the item's: a wand of item level
   8 has one of level 16 in the game (1.0.1.2.2).
 - **Enchantments** (`enchants`) are a corruption's or an instilled notable
   (`not-enchant`), each once (`duplicate`) and as many as the item holds of its kind (`limit`:

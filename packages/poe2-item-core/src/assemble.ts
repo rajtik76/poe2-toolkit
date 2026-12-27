@@ -16,7 +16,7 @@ import { own } from './own.js';
 import { itemAugmentSlots, itemTags } from './slots.js';
 import { heldProblem, newItem, put, withSockets } from './sockets.js';
 import type { SocketData } from './sockets.js';
-import type { CoreBase, CoreBaseVariant, CoreMod, CoreQualityType, ItemInstance, ItemMod, ItemRarity, JewelProblem, SocketProblem, UniqueModLine } from './types.js';
+import type { CoreBase, CoreBaseVariant, CoreMod, CoreQualityType, ExplicitMod, ItemInstance, ItemMod, ItemRarity, JewelProblem, SocketProblem, UniqueModLine } from './types.js';
 import { checkUniqueDefinitions, newUnique } from './uniques.js';
 
 /** A mod as {@link assembleItem} reads it: its rolls, and what says where it rolls (mod-extractor's `Mod` fits). */
@@ -74,8 +74,8 @@ export interface ItemParts {
   exceptional?: boolean;
   /** The base's implicits as rolled; a unique's, its definition's at these values. */
   implicits?: readonly ItemMod[];
-  /** The mods put on a magic or rare item; a unique's, its definition's at these values. */
-  explicits?: readonly ItemMod[];
+  /** The mods put on a magic or rare item, with their marks; a unique's, its definition's at these values. */
+  explicits?: readonly ExplicitMod[];
   /** Its enchantments: a corrupted item's, and an amulet's instilled notables (`GrantedPassive`, the notable's skill id its value). */
   enchants?: readonly ItemMod[];
   /** An augment's name per socket, `null` for an empty one: as many sockets as given, the base's without. */
@@ -170,6 +170,8 @@ export type ItemPartProblem =
   | 'item-level'
   /** A mod marked fractured on a base none can be fractured on (its `canBeFractured`), or on a desecrated mod. */
   | 'not-fracturable'
+  /** An implicit or an enchantment marked fractured, crafted or desecrated: only an explicit mod is. */
+  | 'not-explicit'
   /** An explicit that is no prefix and no suffix. */
   | 'not-affix'
   /** An enchantment that is none: neither a corruption's mod nor an instilled notable. */
@@ -239,8 +241,8 @@ function rangesOf(mod: CoreMod, line: UniqueModLine | undefined, sanctified: boo
     : ranges;
 }
 
-/** The rarity the item's explicits fit: none normal, within a magic item's limits ({@link affixLimits}) magic, else rare. */
-function rarityOf(data: AssembleData, item: ItemInstance & { explicits: readonly ItemMod[] }): ItemRarity {
+/** The rarity the item's explicits fit: none normal, within a magic item's limits ({@link affixLimits}) magic, else rare, as with a desecrated one. */
+function rarityOf(data: AssembleData, item: ItemInstance & { explicits: readonly ExplicitMod[] }): ItemRarity {
   const { explicits } = item;
   const count = (type: string) => explicits.filter((mod) => own(data.mods, mod.id)?.generationType === type).length;
   const magic = affixLimits(data, item, 'magic');
@@ -249,15 +251,26 @@ function rarityOf(data: AssembleData, item: ItemInstance & { explicits: readonly
     return 'normal';
   }
 
+  // The bones desecrate a rare item alone.
+  if (explicits.some((mod) => desecratedOn(mod, own(data.mods, mod.id)))) {
+    return 'rare';
+  }
+
   return count('Prefix') <= magic.prefixes && count('Suffix') <= magic.suffixes ? 'magic' : 'rare';
 }
 
-/** A base's implicits as given: each one of the base's, of a known mod, its values within its rolls. */
+/** Whether a mod on an item is desecrated: marked so, or of the desecrated pool. */
+const desecratedOn = (mod: ExplicitMod, known: AssembleMod | undefined): boolean => mod.desecrated === true || (known !== undefined && isDesecrated(known));
+
+/** Whether a mod has a mark, which only an explicit's type lets it: data from elsewhere may still give one. */
+const isMarked = ({ fractured, crafted, desecrated }: ExplicitMod): boolean => fractured === true || crafted === true || desecrated === true;
+
+/** A base's implicits as given: each one of the base's, of a known mod, without a mark, its values within its rolls. */
 function baseImplicits(data: Assembly, base: CoreBase, given: readonly ItemMod[], sanctified: boolean, problems: ItemProblem[]): ItemMod[] {
   return given.filter((mod, index) => {
     const known = own(data.mods, mod.id);
     const problem =
-      known === undefined ? 'unknown' : !(base.implicits ?? []).includes(mod.id) ? 'not-implicit' : valuesProblem(mod.values, rangesOf(known, undefined, sanctified));
+      known === undefined ? 'unknown' : !(base.implicits ?? []).includes(mod.id) ? 'not-implicit' : isMarked(mod) ? 'not-explicit' : valuesProblem(mod.values, rangesOf(known, undefined, sanctified));
 
     return !reported(data, problem === null ? null : { part: 'implicit', index, id: mod.id, problem }, problems);
   });
@@ -274,6 +287,10 @@ function enchantProblem(data: AssembleData, base: CoreBase, made: ItemInstance, 
 
   if (kept.some((other) => other.id === mod.id)) {
     return 'duplicate';
+  }
+
+  if (isMarked(mod)) {
+    return 'not-explicit';
   }
 
   // The value is a notable's skill id, which the mod's own roll of 0 to 0 leaves to the item.
@@ -335,28 +352,37 @@ function bonesOf(data: AssembleData, base: CoreBase, itemLevel: number | undefin
   return data.bones?.filter((bone) => boneFits(base, bone, itemLevel));
 }
 
-/** Whether a mod on an item is desecrated: marked so, or of the desecrated pool. */
-const desecratedOn = (mod: ItemMod, known: AssembleMod): boolean => mod.desecrated === true || isDesecrated(known);
-
 /**
  * Whether the item level lets a mod on. It does not hold a fractured one back: Grim Scratch, a wand of item level 8, has a
  * fractured mod of level 16 in the game (1.0.1.2.2).
  */
-function levelLets(on: Parameters<typeof fitsItemLevel>[0], mod: ItemMod, known: AssembleMod, itemLevel: number | undefined, sources: AssembleData['modSources']): boolean {
+function levelLets(on: Parameters<typeof fitsItemLevel>[0], mod: ExplicitMod, known: AssembleMod, itemLevel: number | undefined, sources: AssembleData['modSources']): boolean {
   return mod.fractured === true || fitsItemLevel(on, mod.id, known, itemLevel, sources);
 }
 
-/** Why an explicit's marks do not go on the item after those kept, or `null`. */
-function markProblem(data: AssembleData, base: CoreBase, { rarity, corrupted }: ExplicitRules, kept: readonly ItemMod[], mod: ItemMod, known: AssembleMod): ItemPartProblem | null {
+/** Why an explicit's marks do not go on the item after those kept, or `null`; a unique's too. */
+function markProblem(
+  data: AssembleData,
+  base: CoreBase,
+  { rarity, corrupted }: { rarity: ItemRarity; corrupted: boolean },
+  kept: readonly ExplicitMod[],
+  mod: ExplicitMod,
+  known: AssembleMod,
+): ItemPartProblem | null {
   const desecrated = desecratedOn(mod, known);
 
   if (mod.fractured === true && (desecrated || base.canBeFractured === false)) {
     return 'not-fracturable';
   }
 
-  // A mod of the desecrated pool is kept off by its own rule (not-on-base).
+  // "Desecrates a Rare Weapon or Quiver": a mod of the desecrated pool is kept off by its own rule before (not-on-base).
   if (desecrated && rarity !== 'rare') {
     return 'not-rare';
+  }
+
+  // Every class a bone desecrates has one without a limit of level, so the class alone says it.
+  if (desecrated && data.bones?.some((bone) => boneFits(base, bone)) === false) {
+    return 'not-on-base';
   }
 
   // One crafted mod. A bone desecrates an item without a desecrated mod; Omen of Putrefaction's up to six corrupt it.
@@ -371,8 +397,8 @@ function explicitProblem(
   data: AssembleData,
   base: CoreBase,
   rules: ExplicitRules,
-  kept: readonly ItemMod[],
-  mod: ItemMod,
+  kept: readonly ExplicitMod[],
+  mod: ExplicitMod,
 ): ItemPartProblem | null {
   const { rarity, limits, itemLevel, sanctified, base: name, tags } = rules;
   const known = own(data.mods, mod.id);
@@ -420,8 +446,8 @@ function explicitProblem(
 }
 
 /** The explicits as given, each kept where it goes on the item after those before it. */
-function baseExplicits(data: Assembly, base: CoreBase, rules: ExplicitRules, given: readonly ItemMod[], problems: ItemProblem[]): ItemMod[] {
-  return given.reduce<ItemMod[]>((kept, mod, index) => {
+function baseExplicits(data: Assembly, base: CoreBase, rules: ExplicitRules, given: readonly ExplicitMod[], problems: ItemProblem[]): ExplicitMod[] {
+  return given.reduce<ExplicitMod[]>((kept, mod, index) => {
     const problem = explicitProblem(data, base, rules, kept, mod);
 
     return reported(data, problem === null ? null : { part: 'explicit', index, id: mod.id, problem }, problems) ? kept : [...kept, mod];
@@ -459,7 +485,7 @@ function unheldExplicits(data: AssembleData, base: CoreBase, item: ItemInstance,
   });
 }
 
-/** A unique's mods of one kind: its definition's at the values given where they fit its line, else the top of its range. */
+/** A unique's mods of one kind: its definition's at the values and with the marks given where they fit its line, else at the top of its range. */
 function uniqueMods(
   data: Assembly,
   part: 'implicit' | 'explicit',
@@ -467,14 +493,15 @@ function uniqueMods(
   made: readonly ItemMod[],
   given: readonly ItemMod[],
   sanctified: boolean,
+  marked: (kept: readonly ExplicitMod[], mod: ExplicitMod) => ItemPartProblem | null,
   problems: ItemProblem[],
-): ItemMod[] {
-  const fitting = given.filter((mod, index) => {
+): ExplicitMod[] {
+  const fitting = given.reduce<ExplicitMod[]>((kept, mod, index) => {
     const line = lines.find((each) => each.id === mod.id);
-    const problem = line === undefined ? 'not-in-definition' : valuesProblem(mod.values, rangesOf(data.mods[mod.id]!, line, sanctified));
+    const problem = line === undefined ? 'not-in-definition' : (marked(kept, mod) ?? valuesProblem(mod.values, rangesOf(data.mods[mod.id]!, line, sanctified)));
 
-    return !reported(data, problem === null ? null : { part, index, id: mod.id, problem }, problems);
-  });
+    return reported(data, problem === null ? null : { part, index, id: mod.id, problem }, problems) ? kept : [...kept, mod];
+  }, []);
 
   return made.map((mod) => {
     const value = fitting.find((each) => each.id === mod.id);
@@ -523,8 +550,13 @@ function assembleUnique(data: Assembly, parts: ItemParts & { unique: string }, p
   }
 
   const sanctified = parts.sanctified === true;
-  const implicits = uniqueMods(data, 'implicit', lines.implicits, made.implicits ?? [], parts.implicits ?? [], sanctified, problems);
-  const explicits = uniqueMods(data, 'explicit', lines.explicits, made.explicits ?? [], parts.explicits ?? [], sanctified, problems);
+  const base = itemBase(data, made)!;
+  const rules = { rarity: 'unique', corrupted: parts.corrupted === true } as const;
+  const implicits = uniqueMods(data, 'implicit', lines.implicits, made.implicits ?? [], parts.implicits ?? [], sanctified, (_, mod) => (isMarked(mod) ? 'not-explicit' : null), problems);
+  const explicits = uniqueMods(
+    data, 'explicit', lines.explicits, made.explicits ?? [], parts.explicits ?? [], sanctified,
+    (kept, mod) => markProblem(data, base, rules, kept, mod, data.mods[mod.id]!), problems,
+  );
   const rest: ItemInstance = { ...made };
 
   delete rest.implicits;

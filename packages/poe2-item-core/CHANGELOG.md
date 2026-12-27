@@ -8,7 +8,8 @@ follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- `ItemMod.fractured`, `crafted` and `desecrated` (#114): what an item knows of a mod on it.
+- `ExplicitMod.fractured`, `crafted` and `desecrated` (#114): what an item knows of an explicit
+  mod on it.
   `assembleItem` keeps them and their rules: one crafted mod, no fractured one on a desecrated
   mod or on a base it cannot be on (`not-fracturable`), a mod marked desecrated as one of the
   desecrated pool. A fractured mod is not held back by the item level.
