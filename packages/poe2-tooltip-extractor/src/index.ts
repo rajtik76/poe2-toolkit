@@ -8,6 +8,7 @@ import { buildTooltipIcons, TOOLTIP_ART } from './art.js';
 import type { TooltipIconsResult } from './art.js';
 import { parseMarkupColours, parseMarkupImages, readUiSettings } from './colours.js';
 import { buildFrames } from './frames.js';
+import { buildJewelRadii } from './jewelRadii.js';
 import { buildKeywords } from './keywords.js';
 import { buildStrings } from './strings.js';
 
@@ -17,6 +18,7 @@ export type { TooltipIconsResult } from './art.js';
 export { parseMarkupColours, parseMarkupImages, readMarkupColours, readUiSettings, UI_SETTINGS_PATH } from './colours.js';
 export { buildFrames } from './frames.js';
 export type { FrameSource } from './frames.js';
+export { buildJewelRadii } from './jewelRadii.js';
 export { buildKeywords } from './keywords.js';
 export { buildStrings } from './strings.js';
 export { GGPK_COLUMNS, GGPK_TABLES } from './tables.js';
@@ -31,16 +33,17 @@ export type TooltipSource = GgpkSource & GgpkImageSource;
 
 /** The source is queried for everything; writing the result is the caller's concern. */
 export async function extractTooltips(source: TooltipSource): Promise<TooltipBundle> {
-  const [uiSettings, keywords, anointments, strings, frames] = await Promise.all([
+  const [uiSettings, keywords, anointments, strings, frames, jewelRadii] = await Promise.all([
     readUiSettings(source),
     buildKeywords(source),
     buildAnointments(source),
     buildStrings(source),
     buildFrames(source),
+    buildJewelRadii(source),
   ]);
   const colours = parseMarkupColours(uiSettings);
   const images = parseMarkupImages(uiSettings);
   const icons = await buildTooltipIcons(source, anointments, TOOLTIP_ART, images, frames);
 
-  return { data: { colours, keywords, art: TOOLTIP_ART, anointments, strings, images, frames }, icons };
+  return { data: { colours, keywords, art: TOOLTIP_ART, anointments, strings, images, frames, jewelRadii }, icons };
 }

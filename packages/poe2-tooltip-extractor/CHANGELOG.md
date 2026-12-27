@@ -4,6 +4,18 @@ All notable changes to `@poe2-toolkit/tooltip-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `TooltipData.jewelRadii` (#125): the names of the jewels' sizes by their radius, from a new
+  table, `PassiveJewelRadii`; `buildJewelRadii` gives it alone. Decode it before extracting.
+
+### Changed
+
+- The tooltip data has the texts of a jewel's "Radius" and "1 Historic" and of its mods that
+  give their stats to passives in its radius, which tooltip-core asks for: extract it again.
+
 ## [5.4.0] - 2026-12-27
 
 ### Changed

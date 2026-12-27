@@ -6,6 +6,7 @@ What `@poe2-toolkit/tooltip-extractor` reads, and how. Patch 1.0.0.3.3.
 | --- | --- | --- |
 | `metadata/ui/uisettings.xml` | file, UTF-16LE XML | the game's UI settings; its `MarkupColours` block maps each markup tag to a colour |
 | `KeywordPopups` | table, 1171 rows | the popup an underlined word opens |
+| `PassiveJewelRadii`, `ClientStrings` | tables | the jewels' sizes (`Radius`) and their names (`JewelRadius<ID>`) |
 | `BlightCraftingItems` | table, 13 rows | the items that anoint a notable |
 | `BaseItemTypes`, `ItemVisualIdentity` | tables | an anointment item's name and icon |
 | `art/uiimages1.txt` | UI image index | sprite name -> texture and rectangle, read by `@poe2-toolkit/ggpk`'s `uiSprite` |

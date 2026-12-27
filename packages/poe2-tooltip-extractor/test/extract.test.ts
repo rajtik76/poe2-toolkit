@@ -4,7 +4,7 @@ import type { RgbaImage } from '@poe2-toolkit/ggpk';
 import { describe, expect, it } from 'vitest';
 
 import {
-  buildAnointments, buildFrames, buildKeywords, buildStrings, buildTooltipIcons, extractTooltips, parseMarkupColours, parseMarkupImages, readMarkupColours,
+  buildAnointments, buildFrames, buildJewelRadii, buildKeywords, buildStrings, buildTooltipIcons, extractTooltips, parseMarkupColours, parseMarkupImages, readMarkupColours,
   SUPPORT_BOXES_SPRITE, TOOLTIP_ART, UI_SETTINGS_PATH,
 } from '../src/index.js';
 import type { TooltipSource } from '../src/index.js';
@@ -74,7 +74,10 @@ const TABLES: Record<string, unknown[]> = {
     { Id: 'ItemDisplaySkillGemCastTimeValue' },
     { Id: 'Unrelated', Text: 'Not read' },
     { Text: 'No id' },
+    { Id: 'JewelRadiusSmall', Text: 'Small' },
+    { Id: 'JewelRadiusVeryLarge', Text: 'Very Large' },
   ],
+  PassiveJewelRadii: [{ ID: 'Small', Radius: 1000 }, { ID: 'VeryLarge', Radius: 1500 }],
   // The second table holds a granted skill's text; an id the first has keeps the first's.
   ClientStrings2: [
     { Id: 'ItemDisplayGrantsSkillModified', Text: 'Level {1} {0} (Max Level {2})' },
@@ -245,5 +248,18 @@ describe('extractTooltips', () => {
 
   it('throws when the patch has no uisettings.xml', async () => {
     await expect(extractTooltips(source([], {}))).rejects.toThrow(`${UI_SETTINGS_PATH} not found`);
+  });
+});
+
+describe('buildJewelRadii', () => {
+  it("names each size by the radius a jewel's mods give", async () => {
+    expect(await buildJewelRadii(source())).toEqual({ 1000: 'Small', 1500: 'Very Large' });
+    expect((await extractTooltips(source())).data.jewelRadii).toEqual({ 1000: 'Small', 1500: 'Very Large' });
+  });
+
+  it('throws for a size without a text', async () => {
+    const nameless = { ...source(), table: async (name: string) => (name === 'PassiveJewelRadii' ? [{ ID: 'Huge', Radius: 9 }] : []) };
+
+    await expect(buildJewelRadii(nameless)).rejects.toThrow('ClientStrings has no JewelRadiusHuge');
   });
 });

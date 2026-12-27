@@ -67,6 +67,7 @@ interface TooltipData {
   strings: Record<string, string>;   // ClientStrings id -> text: { ItemDisplaySkillGemCastTime: 'Cast Time', ... }
   images: Record<string, string>;    // inline mark -> UI sprite: { support_context_spell: 'Art/.../SupportContextTriggerSpell', ... }
   frames: Record<string, ItemFrame>; // ItemFrameType id -> { header, headerDouble, doubleLine, separator, colour }
+  jewelRadii?: Record<string, string>; // a jewel's radius -> its size: { 1000: 'Small', 1500: 'Very Large', ... }
 }
 ```
 
@@ -117,12 +118,15 @@ interface TooltipData {
   name PoE1 headers PoE2 does not ship (`DivinationCard`,
   `RunicSupporterFoil`), so `frames` has 15 of the 17 rows and no sprite of a
   frame counts as missing.
+- **`jewelRadii`** are the names of the jewels' sizes, a jewel's "Radius" line, by
+  the radius its mods give (`local_jewel_effect_base_radius`), from
+  `PassiveJewelRadii`.
 - **`anointments`** are the items that anoint a notable onto an amulet
   (`BlightCraftingItems`), keyed by the short name a tree node's `recipe` lists
   (`Ire`): the base's name (`Diluted Liquid Ire`) and its icon, a DDS path.
   `icons` holds each icon as a PNG keyed by `iconFile(icon)`.
 
-`buildKeywords`, `buildAnointments`, `buildStrings`, `buildFrames`, `readMarkupColours`,
+`buildKeywords`, `buildAnointments`, `buildStrings`, `buildFrames`, `buildJewelRadii`, `readMarkupColours`,
 `parseMarkupColours` and `buildTooltipIcons` are exported for a caller that needs
 one part.
 
@@ -133,7 +137,7 @@ one part.
 `ItemVisualIdentity`: `DDSFile`. `ClientStrings` and `ClientStrings2`: `Id`,
 `Text`.
 `ItemFrameType`: `Id`, `DoubleLine`, `HeaderSingle`, `HeaderDouble`, `Color`,
-`Separator`. `GGPK_COLUMNS` lists them for `exportTables`. The colours come
+`Separator`. `PassiveJewelRadii`: `ID`, `Radius`. `GGPK_COLUMNS` lists them for `exportTables`. The colours come
 from a file, not a table:
 `metadata/ui/uisettings.xml`, fetched through the source.
 

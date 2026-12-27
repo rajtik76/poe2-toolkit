@@ -10,12 +10,13 @@ import { fileURLToPath } from 'node:url';
 
 import { createCdnSource } from '@poe2-toolkit/ggpk';
 import type { StatDescriptions } from '@poe2-toolkit/ggpk';
+import type { ItemInstance } from '@poe2-toolkit/item-core';
 import { buildItems } from '@poe2-toolkit/item-extractor';
 import type { ItemData } from '@poe2-toolkit/item-extractor';
 import { buildModDescriptions, buildMods } from '@poe2-toolkit/mod-extractor';
 import type { ModData } from '@poe2-toolkit/mod-extractor';
-import { buildTooltip, itemProperties, itemSkillLines } from '@poe2-toolkit/tooltip-core';
-import type { ItemProperties, TooltipData, TooltipItemGrantedSkill, TooltipItemMod } from '@poe2-toolkit/tooltip-core';
+import { buildTooltip, itemInstanceInput, itemProperties, itemSkillLines, jewelInfo } from '@poe2-toolkit/tooltip-core';
+import type { ItemInstanceData, ItemProperties, Line, TooltipData, TooltipItemGrantedSkill, TooltipItemMod } from '@poe2-toolkit/tooltip-core';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { extractTooltips } from '../src/index.js';
@@ -127,6 +128,87 @@ describe.skipIf(!available())("items' properties as the game shows them", () => 
       { id: 'GlobalPhysicalSpellGemsLevelWeaponPrefix1', values: [1] },
       { id: 'SpellDamageGainedAsFire2', values: [16], fractured: true },
     ], false))).toEqual(['Gain 16% of Damage as Extra Fire Damage', '+12 to maximum Mana', '+5 to Intelligence', '16% increased Mana Regeneration Rate', '+1 to Level of all Physical Spell Skills']);
+  });
+
+  describe('jewels, as the market of the game shows them', () => {
+    const ELDRITCH_BATTERY = 57513;
+    const KEYSTONE = 'local_unique_jewel_disconnected_passives_can_be_allocated_around_keystone_hash';
+    /** A mod at the values given by stat, the others as the mod has them. */
+    const rolled = (id: string, values: Record<string, number> = {}) => ({ id, values: mods[id]!.rolls.map((roll) => values[roll.stat] ?? roll.max) });
+    const jewel = (base: string, explicits: ReturnType<typeof rolled>[], unique?: string): ItemInstance => ({
+      base, rarity: unique === undefined ? 'rare' : 'unique', ...(unique !== undefined && { unique }), sockets: [], explicits,
+    });
+    const known = (): ItemInstanceData => ({ items, augments: {}, mods, descriptions, passives: { [ELDRITCH_BATTERY]: { name: 'Eldritch Battery' } } });
+    const tooltip = (item: ItemInstance, more: { itemLevel?: number; advanced?: boolean } = {}) => buildTooltip({ ...itemInstanceInput(known(), item)!, ...more }, data);
+    const words = (lines: Line[]) => lines.map((line) => line.filter((span) => span.edge === undefined).map((span) => span.text).join(''));
+
+    const fromNothing = () => jewel('Diamond', [rolled('JewelUniqueAllocateDisconnectedPassivesAroundKeystone', { [KEYSTONE]: ELDRITCH_BATTERY })], 'From Nothing');
+    const tragedy = () => jewel('Timeless Jewel', [
+      rolled('UniqueJewelAlternateTreeInRadiusKalguur', { local_unique_jewel_alternate_tree_seed: 2241, local_unique_jewel_alternate_tree_keystone: 2 }),
+    ], 'Heroic Tragedy');
+    const metamorphosis = () => jewel('Diamond', [
+      rolled('JewelRingRadiusValuesUnique__1'), rolled('JewelUniqueAllocateDisconnectedPassives'), rolled('UniqueAllResistances12'),
+    ], 'Controlled Metamorphosis');
+    const maelstrom = () => jewel('Time-Lost Ruby', [
+      { id: 'JewelRadiusPlantDamage', values: [1] }, rolled('JewelRadiusLargeSize'),
+      { id: 'JewelRadiusWarcryCooldown', values: [4] }, { id: 'JewelRadiusWarcrySpeed', values: [2] },
+    ]);
+
+    it('From Nothing: its limit, its size and its keystone, a link', () => {
+      const { sections } = tooltip(fromNothing());
+
+      expect(words(sections[0]!)).toEqual(['Jewel', 'Limited to: 1', 'Radius: Small']);
+      expect(words(sections[1]!)).toEqual(['Passives in Radius of Eldritch Battery can be Allocated', 'without being connected to your tree']);
+      expect(sections[1]![0]![1]).toEqual({ text: 'Eldritch Battery', colour: 'magic', underline: true, passive: ELDRITCH_BATTERY });
+      expect(words(tooltip(fromNothing(), { itemLevel: 81, advanced: true }).sections[0]!)).toEqual(['Jewel: Item Level 81', 'Limited to: 1', 'Radius: Small']);
+    });
+
+    it('Heroic Tragedy: the one limit of the Historic jewels, and the values it rolled', () => {
+      const { sections } = tooltip(tragedy());
+
+      // The game's class line is "Kalguuran Jewel": where it has the word from is not known.
+      expect(words(sections[0]!)).toEqual(['Jewel', 'Limited to: 1 Historic', 'Radius: Very Large']);
+      expect(words(sections[1]!)).toEqual(['Remembrancing 2241 songworthy deeds by the line of Medved', 'Passives in radius are Conquered by the Kalguur', 'Historic']);
+    });
+
+    it('Controlled Metamorphosis: a variable size, in the colour of its mods', () => {
+      const { sections } = tooltip(metamorphosis());
+
+      expect(words(sections[0]!)).toEqual(['Jewel', 'Limited to: 1', 'Radius: Variable']);
+      expect(sections[0]!.map((line) => data.colours[line.at(-1)!.colour])).toEqual([data.colours.default, data.colours.valuedefault, data.colours.magic]);
+      expect(words(sections[1]!)).toEqual([
+        'Only affects Passives in Massive Ring', 'Passives in Radius can be Allocated without being connected to your tree', '-5% to all Elemental Resistances',
+      ]);
+    });
+
+    it('a Time-Lost Ruby: the size it is upgraded to, and whom its mods give their stats', () => {
+      const { sections } = tooltip(maelstrom());
+
+      expect(words(sections[0]!)).toEqual(['Jewel', 'Radius: Large']);
+      expect(words(sections[1]!)).toEqual([
+        'Small Passive Skills in Radius also grant 2% increased Warcry Speed',
+        'Small Passive Skills in Radius also grant 1% increased Damage with Plant Skills',
+        'Upgrades Radius to Large',
+        '25% reduced Effect of Small Passive Skills in Radius',
+        'Notable Passive Skills in Radius also grant 4% increased Warcry Cooldown Recovery Rate',
+      ]);
+      expect(words(tooltip(maelstrom(), { itemLevel: 67, advanced: true }).sections[1]!)).toEqual([
+        'Small Passive Skills in Radius also grant 1(1-2)% increased Damage with Plant Skills',
+        'Upgrades Radius to Large',
+        '25% reduced Effect of Small Passive Skills in Radius',
+        'Notable Passive Skills in Radius also grant 4(4-6)% increased Warcry Cooldown Recovery Rate',
+        'Small Passive Skills in Radius also grant 2(2-3)% increased Warcry Speed',
+      ]);
+    });
+
+    it('gives each to the passive tree with its size', () => {
+      const size = (item: ItemInstance) => jewelInfo(known(), data, item)?.radius;
+
+      expect([fromNothing(), tragedy(), metamorphosis(), maelstrom()].map(size)).toEqual(['Small', 'Very Large', 'Variable', 'Large']);
+      // Its base's own, which its definition does not repeat.
+      expect(size(jewel('Time-Lost Diamond', [], 'Against the Darkness'))).toBe('Small');
+      expect(size(jewel('Ruby', []))).toBeUndefined();
+    });
   });
 
   it("names the skills Adonia's Ego and Screamcatcher grant, one of a single level without it", () => {

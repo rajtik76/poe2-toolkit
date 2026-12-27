@@ -2,7 +2,7 @@
  * The GGPK tables the tooltip extractor reads. A caller that decodes the tables itself (the repo's setup script, a build
  * that only needs tooltips) decodes these and nothing else. A test keeps the list in step with the code.
  */
-export const GGPK_TABLES = ['BaseItemTypes', 'BlightCraftingItems', 'ClientStrings', 'ClientStrings2', 'ItemFrameType', 'ItemVisualIdentity', 'KeywordPopups'] as const;
+export const GGPK_TABLES = ['BaseItemTypes', 'BlightCraftingItems', 'ClientStrings', 'ClientStrings2', 'ItemFrameType', 'ItemVisualIdentity', 'KeywordPopups', 'PassiveJewelRadii'] as const;
 
 /**
  * The columns the extractor reads, per table of {@link GGPK_TABLES}. Give it to `@poe2-toolkit/ggpk`'s `exportTables` to
@@ -17,4 +17,5 @@ export const GGPK_COLUMNS: readonly { name: string; columns: readonly string[] }
   { name: 'ItemFrameType', columns: ['Id', 'DoubleLine', 'HeaderSingle', 'HeaderDouble', 'Color', 'Separator'] },
   { name: 'ItemVisualIdentity', columns: ['Id', 'DDSFile'] },
   { name: 'KeywordPopups', columns: ['Id', 'Term', 'Definition'] },
+  { name: 'PassiveJewelRadii', columns: ['ID', 'Radius'] },
 ];
