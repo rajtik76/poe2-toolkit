@@ -51,6 +51,25 @@ describe('equipmentOptions', () => {
     expect(equipmentOptions(data(), { allocated: [7, 8, 5] }).charmSlots).toBe(2);
   });
 
+  it('counts the charm slot of a quest reward, listed itself or as the pick of its choice, once', () => {
+    const tree: TreeData = {
+      ...data(),
+      questRewards: [
+        { skill: 70, name: 'Clan Relics', stats: [] },
+        { skill: 71, name: 'Kabala Clan Relic', stats: ['+1 Charm Slot', '30% increased Charm Charges gained'], choiceOf: 70 },
+        { skill: 72, name: 'Sun Clan Relic', stats: ['30% increased Charm Effect Duration', '+1 Charm Slot'], choiceOf: 70 },
+      ],
+    };
+    const slots = (allocated: number[], variantChoices?: Record<number, number>): number => equipmentOptions(tree, { allocated, ...(variantChoices && { variantChoices }) }).charmSlots;
+
+    expect(slots([71])).toBe(1);
+    expect(slots([70], { 70: 72 })).toBe(1);
+    expect(slots([70, 72], { 70: 72 })).toBe(1);
+    expect(slots([70, 7], { 70: 71 })).toBe(2);
+    expect(slots([70])).toBe(0);
+    expect(slots([5])).toBe(0);
+  });
+
   it("counts a variant node's pick, its first without one", () => {
     expect(equipmentOptions(data(), { allocated: [6] }).offHandRules).toEqual(['instrumentsOfPower']);
     expect(equipmentOptions(data(), { allocated: [6], variantChoices: { 6: 61 } }).offHandRules).toEqual(['lordOfTheWilds']);

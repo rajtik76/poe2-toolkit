@@ -1,6 +1,6 @@
 /** What the allocated passives let a character equip: the third weapon set, the third ring, more charms, an off hand beside a two-handed weapon. */
 
-import type { BuildAllocation, TreeData } from '../types.js';
+import type { BuildAllocation, QuestReward, TreeData } from '../types.js';
 import { nodeShower } from './shownNode.js';
 
 /**
@@ -15,7 +15,7 @@ export interface EquipmentOptions {
   weaponSets: 2 | 3;
   /** A node that gives a third ring slot (the Ritualist's Unfurled Finger). */
   thirdRing: boolean;
-  /** The charm slots the passives add, summed ("+1 Charm Slot": Hunter's Talisman, Intricate Sigils). */
+  /** The charm slots the passives add, summed ("+1 Charm Slot": Hunter's Talisman, Intricate Sigils, a quest's Kabala Clan Relic). */
   charmSlots: number;
   /** The passives that let an off hand beside a two-handed weapon, in the order of {@link EQUIPMENT_RULES}. */
   offHandRules: EquipmentRule[];
@@ -37,17 +37,29 @@ const THIRD_RING = 'enable_ring_slot_3';
 const CHARM_SLOTS = /^\+(\d+) charm slots?$/i;
 
 /**
- * What the allocated nodes let the character equip, read from their stats by id (`TreeNode.statIds`, from
+ * The quest rewards a build has (`TreeData.questRewards`, which are not among the nodes): one it lists as allocated, and the
+ * picked choice of one it lists. A choice listed both ways is one reward.
+ */
+function takenRewards(data: TreeData, { allocated, variantChoices }: BuildAllocation): QuestReward[] {
+  const listed = new Set(allocated);
+
+  return (data.questRewards ?? []).filter(({ skill, choiceOf }) =>
+    listed.has(skill) || (choiceOf !== undefined && listed.has(choiceOf) && variantChoices?.[choiceOf] === skill));
+}
+
+/**
+ * What the allocated nodes and the quest rewards among them let the character equip, read from their stats by id (`TreeNode.statIds`, from
  * tree-extractor), the charm slots from their lines: a node as the build shows it (a class's override, a variant node's pick), so a pick that gives one
  * counts. Hand it to paperdoll-core's `buildScene` as its options. A tree without `statIds` (GGG's export) gives the charm slots alone.
  */
 export function equipmentOptions(data: TreeData, allocation: BuildAllocation): EquipmentOptions {
   const show = nodeShower(data, allocation);
-  const shown = allocation.allocated.flatMap((skill) => {
+  const nodes = allocation.allocated.flatMap((skill) => {
     const node = data.nodes[skill];
 
     return node === undefined ? [] : [show(node)];
   });
+  const shown = [...nodes, ...takenRewards(data, allocation)];
   const stats = new Set(shown.flatMap((node) => node.statIds ?? []));
 
   return {

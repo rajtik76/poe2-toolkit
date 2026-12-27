@@ -508,7 +508,9 @@ character equip, read from their stats by id (`TreeNode.statIds`, which
 tree-extractor gives; GGG's export has none): `weaponSets` 3 with a third
 weapon set (`enable_third_weapon_set`, the Druid's Manifold Master),
 `thirdRing` (`enable_ring_slot_3`, the Ritualist's Unfurled Finger),
-`charmSlots`, the sum of their "+1 Charm Slot" lines (Hunter's Talisman), and
+`charmSlots`, the sum of their "+1 Charm Slot" lines (Hunter's Talisman; a
+quest's Kabala Clan Relic, from `questRewards`, listed among the allocated ids
+or picked in `variantChoices`), and
 `offHandRules`, the passives that let an off hand beside a two-handed weapon
 (`EQUIPMENT_RULES`: Giant's Blood, Lord of the Wilds, Instruments of Power,
 Arcane Archery). A node counts as the build shows it, a variant node by its

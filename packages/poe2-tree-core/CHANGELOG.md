@@ -8,7 +8,8 @@ follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- `equipmentOptions` gives `charmSlots` (#112), the charm slots the passives add.
+- `equipmentOptions` gives `charmSlots` (#112), the charm slots the passives add, a quest's
+  reward too (Kabala Clan Relic).
 
 ## [5.3.0] - 2026-12-26
 
