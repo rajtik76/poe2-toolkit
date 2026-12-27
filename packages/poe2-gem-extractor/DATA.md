@@ -337,6 +337,10 @@ counts when numbering `statset_k`.
 | `ApplyToStatSets` | which sets the bonus belongs to; empty means the first |
 | `AltStats`, `AltStatValuesPermille`, `AltApplyToStatSets` | the alternate quality (Gemling). Not read |
 
+The most a gem takes is its item template's `Quality { max_quality }`: 20
+(`abstractskillgem.it`), 0 on a support (`supportskillgem.it`). A corrupted gem reaches 23,
+which no table says.
+
 At quality 20 the bonus is `trunc(permille × 20 / 1000)`: Arc gets 2 chains
 (`100 × 20 / 1000`), Ice Nova's `1000` gives 20 (% more damage against chilled
 enemies). Each bonus stat is rendered on its own with the quality flag set, in

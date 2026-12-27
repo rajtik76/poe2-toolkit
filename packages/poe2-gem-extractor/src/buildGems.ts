@@ -4,7 +4,7 @@
  * (decoded by {@link buildGemIcons}). Requirements and tooltip scaling follow PoB's formulas so the numbers match the game.
  */
 
-import { itemTemplateChain, templateMaxSockets } from '@poe2-toolkit/ggpk';
+import { itemTemplateChain, templateMaxQuality, templateMaxSockets } from '@poe2-toolkit/ggpk';
 import type { GgpkSource, ItemTemplateFile } from '@poe2-toolkit/ggpk';
 
 import { createDescriptions } from './descriptions.js';
@@ -105,6 +105,11 @@ export interface Gem {
    * gem, 0 for a support.
    */
   maxSupportSockets: number;
+  /**
+   * The most quality the gem takes, from its item template's `Quality { max_quality }`: 20 for a skill and a meta gem, 0 for a
+   * support. Corruption takes it past that (gem-core's `gemLimits`).
+   */
+  maxQuality: number;
   /**
    * The highest level the gem reaches without `+level` bonuses, as Path of Building's `naturalMaxLevel`: the number of
    * `ItemExperiencePerLevel` rows for its level progression (20 for a skill gem in 1.0), and 1 for a support, whose
@@ -514,6 +519,8 @@ export async function buildGems(source: GgpkSource): Promise<GemData> {
       level: gem.MinLevelReq ?? 0,
     };
 
+    const template = await itemTemplateChain(source, base.InheritsFrom ?? '', templateFiles);
+
     // Last segment wins on collision - matches the consumer's lookup behaviour.
     gems[segment] = {
       ...named,
@@ -529,7 +536,8 @@ export async function buildGems(source: GgpkSource): Promise<GemData> {
       itemArt: (base.ItemVisualIdentity != null ? ItemVisualIdentity[base.ItemVisualIdentity]?.DDSFile : undefined) || null,
       lineage: Boolean(support?.IsLineage),
       socketArt: socketArtOf(support),
-      maxSupportSockets: templateMaxSockets(await itemTemplateChain(source, base.InheritsFrom ?? '', templateFiles)),
+      maxSupportSockets: templateMaxSockets(template),
+      maxQuality: templateMaxQuality(template),
       maxLevel,
       families: (support?.Family ?? []).flatMap((index) => {
         const family = SupportGemFamily[index];

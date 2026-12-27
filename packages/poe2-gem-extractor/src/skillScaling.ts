@@ -4,9 +4,11 @@
  * and tooltip (`Classes/GemTooltip.lua`) so the numbers match the game.
  */
 
-import { blockStats, mergeRangeLine, renderBlock, renderRange } from '@poe2-toolkit/ggpk';
+import { blockStats, pickStatDescriptions, renderRange } from '@poe2-toolkit/ggpk';
 
 import type { Descriptions, GemStatLine } from './descriptions.js';
+import { bonusLines, bonusRange, RANGE_QUALITY } from './quality.js';
+import type { QualityBonus, QualityStat } from './quality.js';
 import type {
   ActiveSkillRow, CostTypeRow, GrantedEffectLabelRow, GrantedEffectPerLevelRow, GrantedEffectQualityStatRow,
   GrantedEffectRow, GrantedEffectStatSetPerLevelRow, GrantedEffectStatSetRow, StatRow,
@@ -148,6 +150,11 @@ export interface SkillScaling {
   qualityRange: string[];
   /** `qualityRange` with the game's keyword links, only when a line carries one. */
   qualityRangeMarkup?: string[];
+  /**
+   * The bonus as data, once for all levels and qualities: `qualityLines` (`@poe2-toolkit/gem-extractor/quality`) words it at
+   * the quality of the gem a player has. Absent for a skill with none.
+   */
+  qualityBonuses?: QualityBonus[];
 }
 
 /** The tables a skill's scaling reads. */
@@ -173,8 +180,6 @@ export interface ScaleOptions {
   /** The gem's tier, the level it comes at from an uncut gem (`Gem.tier`); null or absent for a gem with none. */
   tier?: number | null;
 }
-
-const MAX_QUALITY = 20;
 
 /** Groups rows by a key, dropping rows without one. */
 function groupBy<T>(rows: readonly T[], key: (row: T) => number | null | undefined): Map<number, T[]> {
@@ -330,7 +335,7 @@ export function createSkillScaler(tables: SkillTables, descriptions: Description
       return stats;
     };
 
-    // Quality bonus at MAX_QUALITY. PoB gives supports none. Each bonus renders through the scope of the first set it applies
+    // PoB gives supports no quality bonus. Each bonus renders through the scope of the first set it applies
     // to, then of the skill's other shown sets: some stats only another set's file describes (Blade Vortex's hits per blade,
     // in its Blades set). PoB adds the bonus to every set's stats (CalcTools' buildSkillInstanceStats), so its 20-quality
     // tooltip shows that line in the Blades set, while its 0-20 range (GemTooltip's addQualityRangeInfo) drops it.
@@ -338,27 +343,48 @@ export function createSkillScaler(tables: SkillTables, descriptions: Description
     const appliedTo = quality?.ApplyToStatSets?.length ? quality.ApplyToStatSets : [0];
     // A hidden set's file is never a fallback: its wording is not on the tooltip.
     const candidateSets = [...appliedTo, ...shown];
-    const bonuses = (quality?.Stats ?? []).flatMap((index, i) => {
-      const id = statId(index);
-      const k = candidateSets.find((set) => descriptions.describingScope(id, [scopes[set]]) !== undefined);
+    const bonusStats = (quality?.Stats ?? []).map((index, i) => ({ id: statId(index), permille: quality?.StatsValuesPermille?.[i] ?? 0 }));
+    const worded = (id: string, k: number): boolean => descriptions.describingScope(id, [scopes[k]]) !== undefined;
 
-      // Stat values are whole numbers: a bonus keeps the integer part (PoB's math.modf).
-      return k === undefined ? [] : [{ id, k, value: Math.trunc(((quality?.StatsValuesPermille?.[i] ?? 0) * MAX_QUALITY) / 1000) }];
-    });
+    /** Bonuses by the set each is worded in, one entry per line: those one block describes together ("Adds {0} to {1}") are one. */
+    const linesOfBonuses = (bonuses: { id: string; k: number; permille: number }[]): { k: number; stats: QualityStat[] }[] => {
+      const blocks: { k: number; bonus: Map<string, number> }[] = [];
 
-    // Bonuses one block describes together ("Adds {0} to {1}" with both quality stats) render as one line, once.
-    const bonusBlocks: { k: number; bonus: Map<string, number> }[] = [];
+      for (const { id, k, permille } of bonuses) {
+        const block = blockStats(scopes[k]!, id);
+        const shared = blocks.find((group) => group.k === k && block.some((stat) => group.bonus.has(stat.replace(/^base_/, '')) || group.bonus.has(stat)));
 
-    for (const { id, k, value } of bonuses) {
-      const block = blockStats(scopes[k]!, id);
-      const shared = bonusBlocks.find((group) => group.k === k && block.some((stat) => group.bonus.has(stat.replace(/^base_/, '')) || group.bonus.has(stat)));
-
-      if (shared) {
-        shared.bonus.set(id, value);
-      } else {
-        bonusBlocks.push({ k, bonus: new Map([[id, value]]) });
+        if (shared) {
+          shared.bonus.set(id, permille);
+        } else {
+          blocks.push({ k, bonus: new Map([[id, permille]]) });
+        }
       }
-    }
+
+      // Each line's stats as the file names them, maybe base_-prefixed: the bonuses, and the skill's stats read with them.
+      return blocks.map(({ k, bonus }) => {
+        const [first] = bonus.keys();
+        const ids = [first!, ...blockStats(scopes[k]!, first!).filter((stat) => stat !== first && stat !== `base_${first}`)];
+
+        return { k, stats: ids.map((id): QualityStat => ({ id, permille: bonus.get(id) ?? bonus.get(id.replace(/^base_/, '')) ?? 0 })) };
+      });
+    };
+
+    const bonusLineStats = linesOfBonuses(bonusStats.flatMap(({ id, permille }) => {
+      const k = candidateSets.find((set) => worded(id, set));
+
+      return k === undefined ? [] : [{ id, k, permille }];
+    }));
+    // The game adds the bonus to every set the row names, to all of them where it names none, and shows it in each one's tab.
+    const everySet = shown.filter((k) => !quality?.ApplyToStatSets?.length || quality.ApplyToStatSets.includes(k));
+    const bonusesOfSets = linesOfBonuses(everySet.flatMap((k) => bonusStats.flatMap(({ id, permille }) => (worded(id, k) ? [{ id, k, permille }] : []))));
+
+    /** The skill's own values of a line's stats at a level. */
+    const ownValues = (k: number, stats: readonly QualityStat[], level: number): number[] => {
+      const values = statsAt(k, level);
+
+      return stats.map(({ id }) => values.get(id) ?? values.get(id.replace(/^base_/, '')) ?? 0);
+    };
 
     /**
      * The quality lines at a level. The line is the one the game picks for the bonus alone, the block's other stats at
@@ -368,42 +394,44 @@ export function createSkillScaler(tables: SkillTables, descriptions: Description
      */
     const qualityAt = (level: number): Pick<GemLevelScaling, 'qualityStats' | 'qualityRange' | 'qualityRangeMarkup'> => {
       const qualityStats: GemStatLine[] = [];
-      // From 0 to 20 quality, as Path of Building shows it. Quality 0 is a value like a roll's, so a 0 end takes the
-      // other end's line and the range reads low to high: "Chains +(0-2) times".
       const qualityRange: string[] = [];
 
-      for (const { k, bonus } of bonusBlocks) {
+      for (const { k, stats } of bonusLineStats) {
         const scope = scopes[k]!;
-        const stats = statsAt(k, level);
-        // The block's stats as the file names them, maybe base_-prefixed: its bonuses take their value, the rest the level's.
-        const [first] = bonus.keys();
-        const ids = [first!, ...blockStats(scope, first!).filter((stat) => stat !== first && stat !== `base_${first}`)];
-        const bonusOf = (stat: string): number | undefined => bonus.get(stat) ?? bonus.get(stat.replace(/^base_/, ''));
-        const levelValue = (stat: string): number => stats.get(stat) ?? stats.get(stat.replace(/^base_/, '')) ?? 0;
-        // The game's pick: the bonuses alone. Quality 0 is a value like a roll's, so both ends pick the 20-quality line.
-        const selectBy = ids.map((stat) => bonusOf(stat) ?? 0);
-        const linesAt = (scale: number): string[] =>
-          renderBlock(scope, ids, ids.map((stat) => {
-            const value = bonusOf(stat);
+        const own = ownValues(k, stats, level);
+        const max = Math.trunc((stats.filter(({ permille }) => permille !== 0).at(-1)?.permille ?? 0) * RANGE_QUALITY / 1000);
 
-            return value === undefined ? levelValue(stat) : value * scale;
-          }), { quality: true, selectBy, markup: true }).lines;
-        const high = linesAt(1);
-        const low = linesAt(0);
-        const max = [...bonus.values()].at(-1)!;
-
-        qualityStats.push(...high.map((written) => {
+        qualityStats.push(...bonusLines(scope, stats, own, RANGE_QUALITY).map((written) => {
           const markup = markupOf(written);
 
           return { text: plainText(written), ...(markup !== undefined && { markup }), min: 0, max };
         }));
-        // The range reads low to high: "Chains +(0-2) times".
-        // Both ends render the same blocks with the same variant picks, so they give as many lines.
-        qualityRange.push(...high.map((line, i) => mergeRangeLine(low[i]!, line)));
+        qualityRange.push(...bonusRange(scope, stats, own));
       }
 
       return { qualityStats, ...markedLines('qualityRange', qualityRange) };
     };
+
+    /** The same as data, once for the skill: `qualityLines` words it at any quality. */
+    const qualityBonuses = bonusesOfSets.map(({ k, stats }): QualityBonus => {
+      const own: NonNullable<QualityBonus['own']> = [];
+
+      for (const level of [...levelRows[0]!.keys()].sort((a, b) => a - b)) {
+        const values = ownValues(k, stats, level);
+        const last = own.at(-1)?.values ?? stats.map(() => 0);
+
+        if (values.some((value, i) => value !== last[i])) {
+          own.push({ level, values });
+        }
+      }
+
+      return {
+        set: shown.indexOf(k),
+        stats,
+        ...(own.length > 0 && { own }),
+        descriptions: pickStatDescriptions(scopes[k]!, stats.map(({ id }) => id)),
+      };
+    });
 
     const levels: GemLevelScaling[] = [];
 
@@ -526,6 +554,7 @@ export function createSkillScaler(tables: SkillTables, descriptions: Description
       qualityStats,
       qualityRange,
       ...(qualityRangeMarkup && { qualityRangeMarkup }),
+      ...(qualityBonuses.length > 0 && { qualityBonuses }),
     };
   };
 }

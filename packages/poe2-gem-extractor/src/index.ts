@@ -16,6 +16,9 @@ export type {
   GrantedSkill, SkillScaling, WeaponRequirement, GemRangeNumber, GemRangeCost, GemRangeStatSet,
 } from './buildGems.js';
 
+export { qualityLines } from './quality.js';
+export type { QualityBonus, QualityLines, QualityStat } from './quality.js';
+
 export { GEM_ORIGINS } from './origins.js';
 export type { GemAscendancy, GemOrigin, WeaponPair } from './origins.js';
 

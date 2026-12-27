@@ -10,6 +10,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 
 import { buildGems, GEM_COLOR, GEM_TOOLTIP_ART, GEM_TYPE, stripBbcode } from '../src/buildGems';
 import type { Gem, GemData, GemLevelScaling } from '../src/buildGems';
+import { qualityLines } from '../src/quality';
 import { plainText } from '../src/text';
 
 const REPO_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
@@ -37,7 +38,7 @@ function readPatch(): string {
  * Fields newer than the golden data, compared on their own: the ones that keep the game's keyword links, a skill's
  * first stat set label, the level range from the gem's tier, the skill types and support rules, the support
  * requirement, the ways to get a gem with a default attack's weapon pairs, the name of its skill, its type beside its kind, a lineage support's
- * socket art and a gem's support sockets.
+ * socket art, a gem's support sockets and its most quality, and the quality bonus as data.
  */
 function withoutMarkup<T>(value: T): T {
   return JSON.parse(
@@ -45,7 +46,7 @@ function withoutMarkup<T>(value: T): T {
       const newer = key === 'markup' || key.endsWith('Markup') || key === 'tierRange' || (key === 'label' && 'levels' in this)
         || key === 'skillTypes' || key === 'supportRule' || key === 'supportRequirement'
         || key === 'origins' || key === 'ascendancies' || key === 'weaponPairs' || key === 'skillName'
-        || key === 'socketArt' || key === 'maxSupportSockets' || (key === 'type' && 'kind' in this);
+        || key === 'socketArt' || key === 'maxSupportSockets' || key === 'maxQuality' || key === 'qualityBonuses' || (key === 'type' && 'kind' in this);
 
       return newer ? undefined : field;
     }),
@@ -469,6 +470,66 @@ describe.skipIf(!available())('gems 1:1 against the deployed golden', () => {
     // blade_vortex_blade_rotation_degrees_per_second 540, through degrees_per_second_to_degrees_2dp_if_required: 360 / 540.
     expect(built.scaling.SkillGemBladeVortex?.levels[0]?.additionalStatSets?.[0]?.stats.map((line) => line.text))
       .toContain('Blades orbit you every 0.67 seconds');
+  });
+
+  it('works a quality bonus out as the game shows it, copied from its tooltips (1.0.1.2.2)', () => {
+    const at = (key: string, level: number, quality: number) =>
+      qualityLines(built.scaling[key]!.qualityBonuses!, level, quality).filter(({ set }) => set === 0).map(({ set, bonus, own, total }) => ({ set, bonus: bonus.map(plainText), own: own.map(plainText), total: total.map(plainText) }));
+    const alone = (bonus: string, total: string) => [{ set: 0, bonus: [bonus], own: [], total: [total] }];
+
+    // Added to the skill's own line. Mantra of Destruction's -1.15 Combo keeps its integer part.
+    expect(at('SkillGemArc', 17, 20)).toEqual([{ set: 0, bonus: ['Chains +2(0-2) times'], own: ['Chains 8 times'], total: ['Chains 10 times'] }]);
+    expect(at('SkillGemMantraOfDestruction', 19, 23)).toMatchObject([{ own: ['Requires 8 Combo to use'], total: ['Requires 7 Combo to use'] }]);
+    // A line of its own, past 20 quality too: the range stays the one to 20.
+    expect(at('SkillGemLightningArrow', 19, 22)).toEqual(alone('44(0-40)% more chance to Shock', '44% more chance to Shock'));
+    expect(at('SkillGemRollingSlam', 14, 23)).toEqual(alone('115(0-100)% increased Stun Threshold while using Skill', '115% increased Stun Threshold while using Skill'));
+    expect(at('SkillGemOilGrenade', 18, 20)).toEqual(alone('20(0-20)% increased Cooldown Recovery Rate', '20% increased Cooldown Recovery Rate'));
+    expect(at('SkillGemFlameblast', 12, 23)).toMatchObject([{ total: ['23% more Cast Speed'] }]);
+    // Without quality only the advanced view shows it.
+    const none = (key: string, level: number) => at(key, level, 0).map(({ bonus, own, total }) => [bonus, own, total]);
+
+    expect(none('SkillGemAnimusSplinters', 21)).toEqual([[['0(0-20)% increased Cost Efficiency'], [], []]]);
+    expect(none('SkillGemIceNova', 3)).toEqual([[['0(0-20)% more Damage with Hits against Enemies that are Chilled'], [], []]]);
+    expect(none('SkillGemEarthshatter', 9)).toEqual([[['0(0-6)% more Damage with Hits for each Earthen Pillar'], [], []]]);
+  });
+
+  it('adds a bonus to every stat set its row names, to all of them where it names none, as the game does', () => {
+    const at = (key: string, level: number, quality: number) =>
+      qualityLines(built.scaling[key]!.qualityBonuses!, level, quality).map(({ set, bonus, total }) => [set, bonus.map(plainText).join(), total.map(plainText).join()]);
+
+    // ApplyToStatSets [0, 1]: nothing under the third tab, Explosion.
+    expect(at('SkillGemGasArrow', 18, 22)).toEqual([
+      [0, '+0.4(0-0.4) metres to impact radius', 'Impact radius is 2.2 metres'],
+      [1, '+0.4(0-0.4) metres to cloud radius', 'Cloud radius is 2.2 metres'],
+    ]);
+    // [1]: under Perfect Dash alone.
+    expect(at('SkillGemGatheringStorm', 13, 0)).toEqual([[1, 'Skills have a 0(0-20)% longer Perfect Timing window', '']]);
+    // [0, 1, 2], and none named: both tabs of Shield Charge.
+    expect(at('SkillGemRollingSlam', 14, 23).map(([set]) => set)).toEqual([0, 1, 2]);
+    expect(at('SkillGemShieldCharge', 21, 23)).toEqual([0, 1].map((set) => [
+      set, 'Deals up to an additional +46(0-40)% more Damage, based on the distance travelled', 'Deals up to an additional +146% more Damage, based on the distance travelled',
+    ]));
+  });
+
+  it('gives a skill gem 20 quality at most and a support none, from their templates', () => {
+    expect(new Set(Object.values(built.gems).map((gem) => `${gem.type} ${gem.maxQuality}`))).toEqual(new Set(['active 20', 'meta 20', 'support 0']));
+  });
+
+  it('agrees with the lines written at 20 quality, for every skill at every level', () => {
+    const skills = Object.values(built.scaling).flatMap((entry) => [entry, ...entry.grantedSkills]);
+    const lost: string[] = [];
+
+    for (const skill of skills) {
+      for (const level of skill.levels) {
+        // "+2(0-2)" without its value is the range of the line.
+        const range = qualityLines(skill.qualityBonuses ?? [], level.level, 20).flatMap(({ bonus }) => bonus.map((line) => plainText(line).replace(/-?\d+(?:\.\d+)?(?=\(-?\d)/g, '')));
+
+        // The lines of `qualityRange` are those of one set, the bonuses' of every set.
+        lost.push(...level.qualityRange.filter((line) => !range.includes(line)).map((line) => `${skill.label}: ${line}`));
+      }
+    }
+
+    expect([...new Set(lost)]).toEqual([]);
   });
 
   it('words a quality bonus through another set of the gem when the first does not describe it', () => {

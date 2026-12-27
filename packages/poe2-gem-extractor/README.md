@@ -250,6 +250,9 @@ The rules the shape alone doesn't tell you:
   treat a missing `hoverImage` as "no background art for this gem (yet)," not as
   an extraction failure, and should expect this to fill in over future patches.
   The game paints `tooltipArt.hoverFallback` behind those gems (below).
+- **`maxQuality` is the most quality a gem takes uncorrupted**, 20 for a skill and a
+  meta gem and 0 for a support, from its item template (`Quality { max_quality }`).
+  gem-core's `gemLimits` has what corruption adds.
 - **`maxLevel` is the level a gem reaches without `+level` bonuses**, as Path
   of Building's `naturalMaxLevel`: the number of `ItemExperiencePerLevel` rows
   for the gem's level progression (20 for a skill gem in 1.0), and 1 for every
@@ -492,6 +495,30 @@ The rules the shape alone doesn't tell you:
   each bonus kept whole as the game's integer stat holds it; `min` is always
   `0`. Support gems carry none, and the alternate quality (`AltStats`, only
   active with Gemling) is left out.
+- **The bonus at any other quality comes from `qualityBonuses`**, the same bonus as
+  data, once per skill: the stats it adds, in thousandths per percent, the values the skill
+  has of them itself and the description block that words them. `qualityLines` works
+  it out, with no game files, so a page can:
+
+  ```ts
+  import { readFileSync } from 'node:fs';
+  import { qualityLines } from '@poe2-toolkit/gem-extractor/quality';
+
+  const scaling = JSON.parse(readFileSync('./public/gems/gem_scaling.json', 'utf8'));
+
+  // Arc at level 17 with 20% quality
+  qualityLines(scaling.SkillGemArc.qualityBonuses, 17, 20);
+  // [{ set: 0, bonus: ['Chains +2(0-2) times'], own: ['[Chain|Chains] 8 times'], total: ['[Chain|Chains] 10 times'] }]
+  ```
+
+  `bonus` is what the game's advanced view (Alt) shows, its range always the one to 20
+  quality; `total` is what the skill shows without it, in place of the lines in `own`, or
+  as a line more where `own` is empty. A bonus keeps its integer part: 23 quality of
+  -0.05 Combo each is -1. The lines keep the game's keyword links (`stripBbcode`). Checked
+  against the game (1.0.1.2.2). A bonus is
+  added to every stat set the game's row names (`ApplyToStatSets`), to all of them where
+  it names none, and is there once for each (`set`): Gas Arrow's is on its Arrow and
+  Gas Cloud and not on its Explosion. The lines of `qualityRange` are of one set.
 - **A quality line is the one the game picks for the bonus alone**, the other
   stats of its description block at 0. GGG words many bonuses that way on
   purpose: Detonate Dead's `"+(0-0.4) metres to explosion radius"`, where the
@@ -501,7 +528,7 @@ The rules the shape alone doesn't tell you:
   up to a maximum of (0-1) Stages"` at level 20, `"every 1.25 seconds"` at
   level 1. Path of Building prints 0 there (#35). No gem is handled by name:
   the description files decide.
-- **A quality bonus renders through the first stat set it applies to**
+- **A line of `qualityRange` renders through the first stat set its bonus applies to**
   (`ApplyToStatSets`, the first set when empty). When that set's file does not
   describe the stat, the gem's other shown sets are tried in order (never a
   `Hidden` one): Blade Vortex's
@@ -647,7 +674,7 @@ without one of these throws: a missing column would read as no route), for `asce
 `Ascendancy.Id`/`Name`/`Disabled`, and for `itemArt`
 `BaseItemTypes.ItemVisualIdentity` and `ItemVisualIdentity.DDSFile`, for `socketArt`
 `SupportGems.VisualIdentity` and `SupportGemSocketedVisualIdentity.BackingIcon`/`ItemIcon`, and for
-`maxSupportSockets` `BaseItemTypes.InheritsFrom` with the item templates it names
+`maxSupportSockets` and `maxQuality` `BaseItemTypes.InheritsFrom` with the item templates it names
 (`Metadata/Items/Gems/*.it`), and
 `KalguuranSupportGemLimitPerLevel.Level`/`SupportCount` and
 `GrantedSkillSocketNumbers.Level`/`Sockets`. The

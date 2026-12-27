@@ -21,6 +21,10 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./quality": {
+      "types": "./dist/quality.d.ts",
+      "default": "./dist/quality.js"
+    },
     "./skill-types": {
       "types": "./dist/skillTypes.d.ts",
       "default": "./dist/skillTypes.js"

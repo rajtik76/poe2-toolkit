@@ -4,6 +4,18 @@ All notable changes to `@poe2-toolkit/gem-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `qualityBonuses` of every skill (#106): its quality bonus as data, kept once for all levels
+  and qualities. `qualityLines(bonuses, level, quality)`, exported alone from
+  `@poe2-toolkit/gem-extractor/quality` for a page, words it at the quality of a gem: the
+  bonus with its range ("Chains +2(0-2) times"), the skill's own lines it adds to ("Chains 8
+  times") and what the skill shows instead ("Chains 10 times").
+- `Gem.maxQuality` (#106): the most quality it takes uncorrupted, 20 for a skill gem and 0 for
+  a support.
+
 ## [5.3.0] - 2026-12-26
 
 ### Changed
