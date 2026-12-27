@@ -403,8 +403,9 @@ console.log(rolled[0], rolled.length); // { id: 'IncreasedMana1', values: [ 11 ]
 ### Mods the spawn weights keep off an item: sources
 
 Some mods go on items their spawn weights keep them off, by a way the game's
-data does not hold: the affixes of Runeforged gloves (`HandWraps*`, spawn
-weight 0 everywhere), mods seen on items on trade. An app that knows them gives
+data does not hold: the modifiers of Fists of Stone, which the gloves of a Martial
+Artist with Way of the Stonefist turn into (`HandWraps*`, spawn weight 0
+everywhere; no other gloves have them), mods seen on items on trade. An app that knows them gives
 them as sources (`ModSource`: the mod, the item classes it goes on, the tags an
 item needs too where it names any, and how it is known), as it gives a unique's
 definition to item-core: the toolkit ships none. An essence's mods are sources
@@ -435,13 +436,13 @@ const read = (path: string) => JSON.parse(readFileSync(path, 'utf8'));
 const items = read('./public/items/items.json');
 const mods = read('./public/mods/mods.json');
 
-// The app's own: Runeforged gloves take HandWraps affixes, which no table links to them.
-const runeforged: ModSource = { mod: 'HandWrapsIncreasedLife1', itemClasses: ['Gloves'], tags: ['runeforged'], source: 'Path of Building' };
-const sources = [...essenceSources(mods), ...genesisTreeSources(mods), ...liquidEmotionSources(mods), runeforged];
+// The app's own: a Martial Artist's Fists of Stone have HandWraps modifiers, which no table links to them.
+const fists: ModSource = { mod: 'HandWrapsIncreasedLife1', itemClasses: ['Gloves'], bases: ['Fists of Stone', 'Runeforged Fists of Stone'], source: 'a player\'s item' };
+const sources = [...essenceSources(mods), ...genesisTreeSources(mods), ...liquidEmotionSources(mods), fists];
 
 console.log(checkModSources(mods, sources)); // []
 
-const gloves = addableMods(items['Runeforged Stocky Mitts'], mods, [], { rarity: 'rare', itemLevel: 82, sources });
+const gloves = addableMods({ ...items['Fists of Stone'], base: 'Fists of Stone' }, mods, [], { rarity: 'rare', itemLevel: 82, sources });
 
 console.log(gloves.includes('HandWrapsIncreasedLife1'), gloves.includes('EssenceLocalRuneAndSoulCoreEffect1')); // true true
 console.log(addableMods(items['Utility Belt'], mods, [], { rarity: 'rare', itemLevel: 82, sources }).includes('GenesisTreeBeltMinionMeleeSplashCrafted')); // true

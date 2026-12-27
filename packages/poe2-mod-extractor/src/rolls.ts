@@ -183,7 +183,7 @@ export function boneFits(item: Pick<RollItem, 'itemClass'>, bone: Bone, itemLeve
 
 /**
  * A way a mod goes on items its spawn weights keep it off, which the game's data does not hold and an app supplies: the
- * affix pool of Runeforged gloves (`HandWraps*`, spawn weight 0 everywhere), a mod seen on items on trade. Or an
+ * modifiers of a Martial Artist's Fists of Stone (`HandWraps*`, spawn weight 0 everywhere), a mod seen on items on trade. Or an
  * essence's, the Genesis Tree's or a Liquid Emotion's, which the data does hold ({@link essenceSources},
  * {@link genesisTreeSources}, {@link liquidEmotionSources}). The
  * toolkit ships none: as a unique's definition, it is

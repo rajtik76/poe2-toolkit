@@ -346,8 +346,8 @@ for the paper doll and the tooltip, or throws `ItemPartsError` with every
 problem of the parts (`problems`, each an `ItemProblem`): it never gives an
 item the game cannot have, and never leaves a part out. A mod whose spawn
 weights keep it off the base goes on where a source in `data.modSources` puts
-it there (mod-extractor's `ModSource`: an app's own, Runeforged gloves'
-`HandWraps*` affixes; an essence's, `essenceSources`; the Genesis Tree's,
+it there (mod-extractor's `ModSource`: an app's own, a mod seen on trade or the
+`HandWraps*` ones of a Martial Artist's Fists of Stone; an essence's, `essenceSources`; the Genesis Tree's,
 `genesisTreeSources`; a Liquid Emotion's, `liquidEmotionSources`).
 
 ```ts

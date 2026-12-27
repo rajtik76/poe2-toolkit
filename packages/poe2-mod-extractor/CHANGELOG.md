@@ -16,6 +16,12 @@ versions follow [Semantic Versioning](https://semver.org/).
 - `described: false` on a roll whose stat no line of the game writes, `passive: true` on one
   whose value is a passive's skill id (#125).
 
+### Fixed
+
+- The README took the `HandWraps*` mods for the affixes of Runeforged gloves (#129). They are those
+  of Fists of Stone, which a Martial Artist's gloves turn into: a `ModSource` that puts them on
+  gloves with the tag `runeforged` is wrong, name the bases instead.
+
 ## [5.4.0] - 2026-12-27
 
 ### Added

@@ -27,7 +27,7 @@ export interface AssembleData extends SocketData {
   mods: Readonly<Record<string, AssembleMod>>;
   /**
    * The ways mods go on items their spawn weights keep them off, as an app supplies them (mod-extractor's `ModSource`:
-   * Runeforged gloves' `HandWraps*` affixes, a mod seen on trade) and an essence's or the Genesis
+   * a mod seen on trade, the `HandWraps*` ones of a Martial Artist's Fists of Stone) and an essence's or the Genesis
    * Tree's or a Liquid Emotion's (its `essenceSources`, `genesisTreeSources`, `liquidEmotionSources`): an explicit one puts on the item is not `not-on-base`.
    */
   modSources?: readonly ModSource[];

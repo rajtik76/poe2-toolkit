@@ -323,8 +323,8 @@ const SOURCES = new WeakMap<object, ModSource[]>();
 /**
  * The ways mods go on items their spawn weights keep them off that the explorer gives item-core and the mod rules:
  * the essences', the Genesis Tree's and the Liquid Emotions' (mod-extractor's `essenceSources`, `genesisTreeSources` and
- * `liquidEmotionSources`, from the game's data). An app adds its own (#12: Runeforged gloves'
- * `HandWraps*` affixes, mods seen on trade); the explorer has none of its own.
+ * `liquidEmotionSources`, from the game's data). An app adds its own (#12: mods seen on trade, the `HandWraps*`
+ * ones of a Martial Artist's Fists of Stone); the explorer has none of its own.
  */
 export function modSources(source: ItemSource): ModSource[] {
   const known = SOURCES.get(source.mods);

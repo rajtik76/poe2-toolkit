@@ -307,14 +307,14 @@ describe('addableMods', () => {
 describe('mod sources', () => {
   const GLOVES = { modDomain: 'Item', tags: ['gloves', 'runeforged', 'default'], itemClass: 'Gloves' };
   const PLAIN_GLOVES = { ...GLOVES, tags: ['gloves', 'default'] };
-  const wraps: ModSource = { mod: 'HandWrapsLife', itemClasses: ['Gloves'], tags: ['runeforged'], source: 'Path of Building' };
+  const wraps: ModSource = { mod: 'SourcedLife', itemClasses: ['Gloves'], tags: ['runeforged'], source: 'Path of Building' };
   const belt: ModSource = { mod: 'BeltRecovery', itemClasses: ['Belt'], source: 'trade listing' };
   const zero = (generationType = 'Prefix', over: Partial<AffixMod> = {}): AffixMod => ({
     ...mod(1, 1, { generationType, spawnWeights: [{ tag: 'default', weight: 0 }] }),
     families: [],
     ...over,
   });
-  const MODS: Record<string, AffixMod> = { HandWrapsLife: zero(), BeltRecovery: zero('Suffix'), Elsewhere: zero('Prefix', { domain: 'Monster' }) };
+  const MODS: Record<string, AffixMod> = { SourcedLife: zero(), BeltRecovery: zero('Suffix'), Elsewhere: zero('Prefix', { domain: 'Monster' }) };
 
   it("fits an item of one of its classes, with one of its tags where it names any", () => {
     expect([sourceFits(GLOVES, wraps), sourceFits(PLAIN_GLOVES, wraps), sourceFits({ ...GLOVES, itemClass: 'Boots' }, wraps)]).toEqual([true, false, false]);
@@ -322,14 +322,14 @@ describe('mod sources', () => {
   });
 
   it('puts a mod of the item\'s domain on it where a source of it fits, beside the ones that roll there', () => {
-    expect(goesOn(GLOVES, 'HandWrapsLife', MODS.HandWrapsLife!, [wraps])).toBe(true);
-    expect(goesOn(GLOVES, 'HandWrapsLife', MODS.HandWrapsLife!)).toBe(false);
+    expect(goesOn(GLOVES, 'SourcedLife', MODS.SourcedLife!, [wraps])).toBe(true);
+    expect(goesOn(GLOVES, 'SourcedLife', MODS.SourcedLife!)).toBe(false);
     // A source of another mod, and a mod of another domain.
     expect(goesOn(GLOVES, 'BeltRecovery', MODS.BeltRecovery!, [wraps])).toBe(false);
     expect(goesOn(GLOVES, 'Elsewhere', MODS.Elsewhere!, [{ ...wraps, mod: 'Elsewhere' }])).toBe(false);
     // One that rolls there needs no source.
     expect(goesOn(WAND, 'Mana1', mod(1, 1))).toBe(true);
-    expect(addableMods(GLOVES, MODS, [], { rarity: 'rare', sources: [wraps, belt] })).toEqual(['HandWrapsLife']);
+    expect(addableMods(GLOVES, MODS, [], { rarity: 'rare', sources: [wraps, belt] })).toEqual(['SourcedLife']);
     expect(addableMods(PLAIN_GLOVES, MODS, [], { rarity: 'rare', sources: [wraps, belt] })).toEqual([]);
   });
 
@@ -346,11 +346,11 @@ describe('mod sources', () => {
     const roll = (itemLevel: number) => rollMods(GLOVES, { High: high }, [], { rarity: 'rare', itemLevel, sources: [source] }, () => 0).length;
 
     expect([roll(32), roll(72)]).toEqual([0, 1]);
-    expect([rollWeight(GLOVES, high, 32), rollWeight(GLOVES, high, 72), rollWeight(GLOVES, high), rollWeight(PLAIN_GLOVES, MODS.HandWrapsLife!, 80)]).toEqual([0, 5, 5, 0]);
+    expect([rollWeight(GLOVES, high, 32), rollWeight(GLOVES, high, 72), rollWeight(GLOVES, high), rollWeight(PLAIN_GLOVES, MODS.SourcedLife!, 80)]).toEqual([0, 5, 5, 0]);
   });
 
   it('never rolls a mod only a source puts on the item: it has no weight there', () => {
-    const rollable = { HandWrapsLife: { ...MODS.HandWrapsLife!, rolls: [{ min: 1, max: 2 }] } };
+    const rollable = { SourcedLife: { ...MODS.SourcedLife!, rolls: [{ min: 1, max: 2 }] } };
 
     expect(rollMods(GLOVES, rollable, [], { rarity: 'rare', sources: [wraps] }, () => 0)).toEqual([]);
   });
@@ -394,7 +394,7 @@ describe('mod sources', () => {
       { mod: 'Gone', problem: 'unknown-mod', source: 'trade listing' },
       { mod: 'Implicit', problem: 'not-affix', source: 'trade listing' },
       { mod: 'constructor', problem: 'unknown-mod', source: 'trade listing' },
-      { mod: 'HandWrapsLife', problem: 'no-item-class', source: 'Path of Building' },
+      { mod: 'SourcedLife', problem: 'no-item-class', source: 'Path of Building' },
     ]);
   });
 });
