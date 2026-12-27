@@ -144,6 +144,7 @@ warning (`.poe2-skillpanel-refused`). Set these on `.poe2-skillpanel`:
 | `--poe2-skillpanel-font-size` | `26px` | in the window's reference pixels |
 | `--poe2-skillpanel-text` | `#b9ab8d` | names, numbers, stats |
 | `--poe2-skillpanel-label` | `#7b6750` | "Level:" |
+| `--poe2-skillpanel-level-changed` | `#8888ff` | the level's number where corruption changes it |
 | `--poe2-skillpanel-title`, `-dim`, `-over` | `#e8dcc0`, `#7d7464`, `#d20000` | the capacity's attributes, its numbers, and those over |
 | `--poe2-skillpanel-ink` | `#1d1408` | the window's title |
 | `--poe2-skillpanel-off` | `#4c4c4c` | a plus or a minus that does nothing |

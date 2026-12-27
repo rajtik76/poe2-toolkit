@@ -4,6 +4,13 @@ All notable changes to `@poe2-toolkit/skillpanel-react` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- The level's number is blue where corruption changes it, as in the game (#118):
+  `--poe2-skillpanel-level-changed`.
+
 ## [5.3.0] - 2026-12-26
 
 ### Changed

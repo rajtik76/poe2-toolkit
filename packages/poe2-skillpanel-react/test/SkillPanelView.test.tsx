@@ -28,7 +28,7 @@ const row = (index: number, more: Partial<SceneRow> = {}): SceneRow => ({
   toggle: { ...piece('', 6, 10), art: button('Collapse') },
   icon: { ...piece('', 91, 32 + index * 220, 64, 64), pieces: [piece('Icon')] },
   name: text(`Skill ${index}`),
-  level: { label: text('Level:'), value: text('7', 'middle') },
+  level: { label: text('Level:'), value: text('7', 'middle'), changed: false },
   stat: { ...piece('Stat'), text: null, arrow: piece('Arrow'), weaponSet: null, minions: null },
   effect: null,
   socket: { ...piece('', 73, 110 + index * 220, 98, 98), pieces: [piece('Ring')] },
@@ -125,6 +125,14 @@ describe('SkillPanelView', () => {
     expect(all.at(-1)).toBe('Title');
     // The art larger than its socket, seen through its hole: 24 px round its own middle.
     expect(host.querySelector<HTMLElement>('img[src="/art/TempoItem"]')!.style.clipPath).toBe('circle(24px at 40px 40px)');
+  });
+
+  it("draws a level something changes in its own colour, as the game does in blue", () => {
+    draw({ scene: { ...SCENE, rows: [row(0), row(1, { level: { label: text('Level:'), value: text('12', 'middle'), changed: true } })] } });
+
+    const values = [...host.querySelectorAll<HTMLElement>('.poe2-skillpanel-level')].filter((element) => element.textContent !== 'Level:');
+
+    expect(values.map((element) => [element.textContent, element.outerHTML.includes('--poe2-skillpanel-level-changed')])).toEqual([['7', false], ['12', true]]);
   });
 
   it("writes each skill's name, level and stat, and the capacity with too many in red", () => {

@@ -305,7 +305,7 @@ function Row({
       {row.level !== null && (
         <>
           <Text text={row.level.label} className="poe2-skillpanel-level" style={{ color: 'var(--poe2-skillpanel-label, #7b6750)' }} />
-          <Text text={row.level.value} className="poe2-skillpanel-level" />
+          <Text text={row.level.value} className="poe2-skillpanel-level" style={row.level.changed ? { color: 'var(--poe2-skillpanel-level-changed, #8888ff)' } : {}} />
         </>
       )}
       {stat !== null && (
