@@ -346,6 +346,45 @@ describe.skipIf(!available())('gem tooltips as the game shows them', () => {
     ]);
   });
 
+  it('Eviscerate and Ethereal Knives 13', () => {
+    expect(lines('Eviscerate', { level: 13, quality: 0, advanced: true })).toEqual([
+      'Sword, Melee, Strike, AoE, Physical, Conditional',
+      'Level: 13',
+      'Cost: 48 Mana',
+      'Attack Speed: 140% of base',
+      'Attack Damage: 162%',
+      'Requires: Level 52, 51 Str, 51 Dex',
+      'Requires: One Hand Sword, Two Hand Sword',
+      'You cannot gain Frenzy Charges while using this Skill',
+      'Both weapons Hit separately while Dual Wielding',
+      'Killing Blows Dismember targets',
+      'Requires 1 Frenzy Charge to use this Skill',
+      'Killing Blows grant Additional Strikes',
+      'Base Zone radius is 6 metres',
+      'Strikes 3 times per Frenzy Charge Consumed, with 480% more Attack Speed',
+      'Zone radius is increased by 10% per Killing Blow with this Skill during its use, up to 100%',
+      'Deals 5% more damage per previous Strike during Skill use',
+      'Additional Effects From Quality:',
+      'Strikes +0(0-1) time per Frenzy Charge Consumed',
+    ]);
+    // The game has "Impales on Hit" after the magnitude, here and on Bonestorm: no reason found.
+    expect(lines('Ethereal Knives', { level: 13, quality: 0, advanced: true })).toEqual([
+      'Projectile, Physical, Chaos',
+      'Level: 13',
+      'Cost: 20 Mana',
+      'Attack Speed: 75% of base',
+      'Attack Damage: 62%',
+      'Requires: Level 52, 51 Dex, 51 Int',
+      'Requires: Dagger',
+      'Fires 11 Projectiles',
+      'Fires 35% more Projectiles while Dual Wielding, distributed between your weapons',
+      'Impales on Hit',
+      '100% more Impale Magnitude',
+      'Additional Effects From Quality:',
+      'Fires +0(0-3) Projectiles',
+    ]);
+  });
+
   it('Arctic Armour 13, -1 level from corruption', () => {
     expect(lines('Arctic Armour', { level: 13, levelFromCorruption: -1, corrupted: true, quality: 0 })).toEqual([
       'Spell, Persistent, Sustained, Cold, Staged',

@@ -85,10 +85,39 @@ describe.skipIf(!available())("items' properties as the game shows them", () => 
     expect(properties('Decorated Helm', []).requirements).toEqual({ level: 54, str: 42, dex: 42, int: 0 });
   });
 
+  it("works out a weapon's damage, speed and critical hit chance, and a shield's block, rounded down", () => {
+    const weapon = (...input: Parameters<typeof properties>) => {
+      const { physical, elemental, critChance, attacksPerSecond } = properties(...input);
+
+      return [physical?.min, physical?.max, ...elemental.flatMap(({ min, max }) => [min, max]), critChance?.value, attacksPerSecond?.value];
+    };
+
+    // Two of a Glass Shank, whose 1.85 is rounded before the increase: 10% of the unrounded 1.848 would be 2.03.
+    expect(weapon('Glass Shank', [['LocalAddedFireDamage2', 5, 7], ['LocalAddedColdDamage2', 5, 8], ['LocalIncreasedAttackSpeed2', 9]])).toEqual([4, 7, 5, 7, 5, 8, 15, 2.02]);
+    expect(weapon('Glass Shank', [
+      ['LocalIncreasedPhysicalDamagePercent2', 55], ['LocalAddedColdDamage2', 4, 7], ['LocalAddedLightningDamage2', 1, 17], ['LocalIncreasedAttackSpeed2', 10], ['LocalIncreasedCriticalStrikeChance2', 26],
+    ], 20)).toEqual([7, 13, 4, 7, 1, 17, 18.9, 2.04]);
+    // Two of a Greatbow at 40% quality; the second has a rune's 36% beside its 66%.
+    expect(weapon('Greatbow', [['LocalAddedPhysicalDamage4', 9, 20], ['LocalAddedLightningDamage3', 1, 25]], 40)).toEqual([59, 123, 1, 25, 6.5, 1.1]);
+    expect(weapon('Greatbow', [['LocalIncreasedPhysicalDamagePercent3', 66 + 36], ['LocalIncreasedAttackSpeed2', 10]], 40)).toEqual([93, 192, 6.5, 1.21]);
+
+    const shield = (armour: number, quality: number) => {
+      const got = properties('Blacksteel Tower Shield', [['LocalBlockChance1', 18], ['LocalIncreasedPhysicalDamageReductionRating6', armour]], quality);
+
+      return [got.block?.value, got.armour?.value];
+    };
+
+    expect([shield(132, 0), shield(132, 20), shield(155, 0), shield(155, 20)]).toEqual([[30, 324], [30, 389], [30, 347], [30, 416]]);
+  });
+
   it("works out a flask's recovery and charges, and a charm's duration, to which its quality adds", () => {
     const flask = properties('Ultimate Life Flask', [['FlaskExtraLifeCostsMana5_', 96, 15], ['FlaskExtraCharges1', 25]], 20).flask;
 
     expect([flask?.recovery?.value, flask?.duration.value, flask?.chargesUsed.value, flask?.chargesMax.value]).toEqual([2164, 3, 10, 93]);
+    // Blood of the Warrior at two rolls and qualities, Lavianga's Spirits.
+    const blood = (quality: number, duration: number) => properties('Gargantuan Life Flask', ['UniqueFlaskMoreLife__1', ['UniqueFlaskDuration__1', duration]], quality).flask;
+    expect([blood(23, 37), blood(21, 44)].map((one) => [one?.recovery?.value, one?.duration.value])).toEqual([[87, 6.9], [86, 7.2]]);
+    expect(properties('Gargantuan Mana Flask', ['UniqueAlwaysDrinkingFlask1', ['UniqueFlaskRecoveryAmount1', -75]], 20).flask).toMatchObject({ recovery: { value: 56 }, duration: { value: 2 }, constant: true });
     // Nascent Hope by its 10% quality alone, a Stone Charm with 38% increased Duration and 20% quality.
     expect(properties('Thawing Charm', [], 10).flask?.duration.value).toBe(3.3);
     expect(properties('Stone Charm', [['CharmIncreasedDuration5', 38]], 20).flask?.duration.value).toBe(4.7);
