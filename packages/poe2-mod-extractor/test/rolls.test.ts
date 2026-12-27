@@ -395,6 +395,13 @@ describe('mod sources', () => {
     expect(addableMods(fists, mods, ['WrapArmour'], { rarity: 'rare', sources })).toEqual(['WrapEvasion', 'WrapPierce', 'WrapGone']);
     // A magic pair's one suffix is taken by what is a prefix there.
     expect(addableMods(fists, mods, ['WrapPierce'], { rarity: 'magic', sources })).toEqual(['WrapArmour', 'WrapEvasion']);
+    // One that was desecrated: one at a time, on a rare pair.
+    const abyss = { ...mods, Abyss: { ...affix('Suffix', 'Abyss'), domain: 'Unveiled', domainId: 28 }, Lord: { ...affix('Suffix', 'Lord'), domain: 'Unveiled' }, WrapAbyss: affix('Suffix', 'Abyss', 'Abyss'), WrapLord: affix('Suffix', 'Lord', 'Lord') };
+    const lords = ['WrapAbyss', 'WrapLord'].map((id): ModSource => ({ mod: id, itemClasses: ['Gloves'], source: 'way of the stonefist' }));
+
+    expect(addableMods(fists, abyss, [], { rarity: 'rare', sources: lords })).toEqual(['WrapAbyss', 'WrapLord']);
+    expect(addableMods(fists, abyss, ['WrapAbyss'], { rarity: 'rare', sources: lords })).toEqual([]);
+    expect(addableMods(fists, abyss, [], { rarity: 'magic', sources: lords })).toEqual([]);
     expect(countedMod(mods, mods.WrapPierce)).toMatchObject({ generationType: 'Suffix', families: ['Pierce'] });
     expect(countedMod(mods, mods.WrapGone)).toBe(mods.WrapGone);
     expect(countedMod(mods, mods.Armour)).toBe(mods.Armour);

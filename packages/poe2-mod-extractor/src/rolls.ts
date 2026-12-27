@@ -485,9 +485,9 @@ export interface AffixMod extends RollMod {
 }
 
 /**
- * A mod as an item's prefixes, suffixes and families count it: one of Fists of Stone as the ordinary one it was on the
- * gloves (`transformedFrom`), where the data has that, as two mods of two families may turn into two of one there. Any
- * other mod as it is.
+ * A mod as an item's prefixes, suffixes, families and desecrated mods count it: one of Fists of Stone as the ordinary one
+ * it was on the gloves (`transformedFrom`), where the data has that. Two mods of two families may turn into two of one
+ * there, and a desecrated one is of the ordinary domain. Any other mod as it is.
  */
 export function countedMod<M extends AffixMod>(mods: Readonly<Record<string, AffixMod>>, mod: M): M {
   const { transformedFrom } = mod;
@@ -496,9 +496,9 @@ export function countedMod<M extends AffixMod>(mods: Readonly<Record<string, Aff
     return mod;
   }
 
-  const { generationType, families } = mods[transformedFrom]!;
+  const { generationType, families, domain, domainId = null } = mods[transformedFrom]!;
 
-  return { ...mod, generationType, families };
+  return { ...mod, generationType, families, domain, domainId };
 }
 
 export interface AddableOptions {
@@ -554,7 +554,8 @@ export function addableMods(
 
   return Object.entries(mods)
     .filter(([id, mod]) => {
-      const { generationType, families } = countedMod(mods, mod);
+      const counted = countedMod(mods, mod);
+      const { generationType, families } = counted;
 
       return (
         !on.has(id) &&
@@ -562,7 +563,8 @@ export function addableMods(
         open[generationType] &&
         fitsItemLevel(item, id, mod, itemLevel, sources) &&
         goesOn(item, id, mod, sources, rarity, usable) &&
-        !(desecrated && isDesecrated(mod)) &&
+        // A source puts one of Fists of Stone there, whatever the rarity.
+        !((desecrated || rarity !== 'rare') && isDesecrated(counted)) &&
         !families.some((family) => taken.has(family))
       );
     })

@@ -482,8 +482,8 @@ explicit mod to a related one (mod-extractor's `transformedFrom`). An export of 
 character's equipment holds them so, and `assembleItem` takes them so:
 
 - a rare or magic pair by its base, with `stonefistSources(mods)` in `data.modSources`.
-  Its mods count as what they were on the gloves: their families, prefixes and
-  suffixes;
+  Its mods count as what they were on the gloves: their families, prefixes,
+  suffixes and desecrated ones;
 - a unique with `base: 'Fists of Stone'` beside `unique`. Its definition is read as
   transformed, `itemDefinition(data, item)`: each mod's transformed one in its place at
   that one's own ranges, the base's implicits, its sockets and choices. A mod left out
@@ -493,8 +493,8 @@ character's equipment holds them so, and `assembleItem` takes them so:
 players' pairs and two tooltips of the game (1.0.1.2.2). Not known, so not checked: what
 becomes of a mod without a transformed one (`CriticalStrikeChance1`), which is let stay
 as it is, as any ordinary mod is on a rare pair; how the values carry over. An export of a corrupted pair does not say that it
-is corrupted: give `corrupted: true` for one with a corruption's enchantment, which only
-a corrupted item has.
+is corrupted: give `corrupted: true` for one with a corruption's enchantment or with more
+than one desecrated mod, which only a corrupted item has.
 
 ### An item from before a change
 

@@ -258,15 +258,16 @@ function rarityOf(data: AssembleData, item: ItemInstance & { explicits: readonly
   }
 
   // The bones desecrate a rare item alone.
-  if (explicits.some((mod) => desecratedOn(mod, own(data.mods, mod.id)))) {
+  if (explicits.some((mod) => desecratedOn(data, mod, own(data.mods, mod.id)))) {
     return 'rare';
   }
 
   return count('Prefix') <= magic.prefixes && count('Suffix') <= magic.suffixes ? 'magic' : 'rare';
 }
 
-/** Whether a mod on an item is desecrated: marked so, or of the desecrated pool. */
-const desecratedOn = (mod: ExplicitMod, known: AssembleMod | undefined): boolean => mod.desecrated === true || (known !== undefined && isDesecrated(known));
+/** Whether a mod on an item is desecrated: marked so, or of the desecrated pool, one of Fists of Stone as what it was. */
+const desecratedOn = (data: AssembleData, mod: ExplicitMod, known: AssembleMod | undefined): boolean =>
+  mod.desecrated === true || (known !== undefined && isDesecrated(countedMod(data.mods, known)));
 
 /** Whether a mod has a mark, which only an explicit's type lets it: data from elsewhere may still give one. */
 const isMarked = ({ fractured, crafted, desecrated }: ExplicitMod): boolean => fractured === true || crafted === true || desecrated === true;
@@ -381,8 +382,8 @@ function markProblem(
   mod: ExplicitMod,
   known: AssembleMod,
 ): ItemPartProblem | null {
-  const itsOwn = rarity === 'unique' && isDesecrated(known);
-  const desecrated = rarity === 'unique' ? mod.desecrated === true : desecratedOn(mod, known);
+  const itsOwn = rarity === 'unique' && isDesecrated(countedMod(data.mods, known));
+  const desecrated = rarity === 'unique' ? mod.desecrated === true : desecratedOn(data, mod, known);
 
   if (mod.fractured === true && (desecrated || base.canBeFractured === false)) {
     return 'not-fracturable';
@@ -400,7 +401,7 @@ function markProblem(
 
   // A bone desecrates an item without a desecrated mod; Omen of Putrefaction's up to six corrupt it.
   return (mod.crafted === true && kept.filter((other) => other.crafted === true).length >= crafted) ||
-    (desecrated && !itsOwn && !corrupted && kept.some((other) => desecratedOn(other, data.mods[other.id]!)))
+    (desecrated && !itsOwn && !corrupted && kept.some((other) => desecratedOn(data, other, data.mods[other.id]!)))
     ? 'limit'
     : null;
 }

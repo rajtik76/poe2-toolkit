@@ -30,6 +30,8 @@ const DATA: AssembleData = {
     ...Object.fromEntries(ordinary.map((id) => [id, mod('Prefix', id, 1, 5)])),
     // Every one of them is of one family there, and one a suffix.
     ...Object.fromEntries(ordinary.map((id) => [`Wrap${id}`, mod(id === 'A' ? 'Suffix' : 'Prefix', 'Defences', 10, 20, id)])),
+    // Two desecrated ones, which are of the ordinary domain there.
+    ...Object.fromEntries(['Abyss', 'Lord'].flatMap((id) => [[id, { ...mod('Suffix', id, 1, 5), domain: 'Unveiled' }], [`Wrap${id}`, mod('Suffix', id, 10, 20, id)]])),
     WrapGone: mod('Suffix', 'Gone', 1, 1, 'Gone'),
     WrapImplicit: mod('Unique', 'Implicit', 3, 3, null),
     Speed: mod('Unique', 'Speed', 10, 15),
@@ -46,7 +48,7 @@ const DATA: AssembleData = {
     },
     { unique: 'Stride', base: 'Sandals', explicits: [{ id: 'Speed' }] },
   ],
-  modSources: ['WrapA', 'WrapB', 'WrapC', 'WrapD', 'WrapGone'].map((id) => ({ mod: id, itemClasses: ['Gloves'], bases: ['Fists'], source: 'way of the stonefist' })),
+  modSources: ['WrapA', 'WrapB', 'WrapC', 'WrapD', 'WrapAbyss', 'WrapLord', 'WrapGone'].map((id) => ({ mod: id, itemClasses: ['Gloves'], bases: ['Fists'], source: 'way of the stonefist' })),
 };
 
 function problems(parts: ItemParts): string[] {
@@ -118,6 +120,11 @@ describe('assembleItem on Fists of Stone', () => {
     // A prefix there too, though a suffix here.
     expect(problems({ base: 'Fists', rarity: 'rare', explicits: wraps('B', 'C', 'D', 'A') })).toEqual(['explicit WrapA limit']);
     expect(problems({ base: 'Mitts', rarity: 'rare', explicits: wraps('B') })).toEqual(['explicit WrapB not-on-base']);
+    // Desecrated on the gloves: one, on a rare pair, any number once corrupted.
+    expect(assembleItem(DATA, { base: 'Fists', explicits: wraps('Abyss') }).rarity).toBe('rare');
+    expect(problems({ base: 'Fists', rarity: 'magic', explicits: wraps('Abyss') })).toEqual(['explicit WrapAbyss not-rare']);
+    expect(problems({ base: 'Fists', rarity: 'rare', explicits: wraps('Abyss', 'Lord') })).toEqual(['explicit WrapLord limit']);
+    expect(problems({ base: 'Fists', rarity: 'rare', corrupted: true, explicits: wraps('Abyss', 'Lord') })).toEqual([]);
     // Data without the ordinary one: as it is.
     expect(problems({ base: 'Fists', rarity: 'rare', explicits: [{ id: 'WrapGone', values: [1] }] })).toEqual([]);
   });
