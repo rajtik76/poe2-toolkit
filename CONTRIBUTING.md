@@ -56,8 +56,10 @@ Run the full gate. It is what CI runs, and it is cheap:
 npm run ci
 ```
 
-That covers build, typecheck, lint, the README package-table check and tests with
-coverage. Coverage thresholds are enforced per package, so a new file with no
+That covers build, typecheck, lint, the README package-table check, the docs
+against the code (`npm run check:docs`: every public function and table read is
+named, every link leads somewhere, every example type-checks), the shared version
+and tests with coverage. Coverage thresholds are enforced per package, so a new file with no
 tests will fail the build rather than quietly lower the bar. Every package is
 held at 100 %, measured without game data. A fallback for something the code
 itself guarantees is not a branch to test: state the invariant (`!` and a short
@@ -81,6 +83,8 @@ Worth knowing before you put code somewhere:
   geometry.
 - `tree-scene`, `paperdoll-scene` and `skillpanel-scene` place what the cores hold: a positioned scene
   out, no rendering concerns.
+- `tooltip-core` turns a node, a gem, an augment or an item into its tooltip as
+  data; `tooltip-react` draws it, in the other views too.
 - `tree-react`, `paperdoll-react` and `skillpanel-react` draw what the scene holds
   and report clicks and drags; `tree-react` owns pan and zoom too. Engine logic
   does not belong here.
@@ -92,7 +96,7 @@ Each package has its own README describing its contract in detail.
 Commit messages follow Conventional Commits, scoped by package where it makes
 sense: `fix(ggpk): ...`, `feat(item-extractor): ...`, `docs: ...`.
 
-Releases are per package, not repo wide: see
+All packages share one version and are released together: see
 [docs/RELEASING.md](./docs/RELEASING.md).
 
 ## License

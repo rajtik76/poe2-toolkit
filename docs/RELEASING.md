@@ -1,12 +1,22 @@
-# Releasing a package
+# Releasing
 
-To release a package, bump its version in `packages/<pkg>/package.json` and
-write the changes since its last release under `## [<version>]` in
-`packages/<pkg>/CHANGELOG.md`, in the same commit. Push it to `main`. Do not tag
-by hand: the workflow creates the tags.
+All packages share one version and are released together, unchanged ones too:
+
+1. Read the docs of every package that changed since the last release (its
+   `README.md` and `DATA.md`, and the Explorer's `README.md` and Docs notes in
+   `apps/explorer/src/docs/`) against `git diff <last release>..main -- packages/<pkg>`.
+   `npm run check:docs`, which CI runs, finds a function or a table no doc names, a
+   broken link and an example that does not compile. It cannot tell whether a sentence
+   still says what the code does: that is this step.
+2. `node scripts/set-version.mjs <version>`, then `npm install`. CI fails when the
+   versions differ (`npm run check:versions`).
+3. Write the changes since the last release under `## [<version>]` in every
+   `packages/<pkg>/CHANGELOG.md`; a package without any says so.
+4. Commit it all and push `main` once. Do not tag by hand: the workflow creates the
+   tags.
 
 A push to `main` that touches a `packages/*/package.json` runs
-`.github/workflows/release.yml`, once however many packages it bumps. It builds
+`.github/workflows/release.yml`, once for all of them. It builds
 and tests the workspaces,
 publishes the versions missing from npm in dependency order, then tags each one
 `<package>-v<version>` and publishes its GitHub Release with that changelog
