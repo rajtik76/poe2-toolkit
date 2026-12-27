@@ -68,6 +68,7 @@ tables are row indexes (`_index` in the decoded JSON), not ids.
 | `UniqueStashLayout` | table, 517 rows | the list of uniques |
 | `Words` | table, 3 340 rows | unique names |
 | `UniqueStashTypes` | table, 34 rows | the stash slot a unique lives in |
+| `UniqueJewelLimits` | table, 13 rows | how many of a unique jewel count |
 | `FlavourText` | table, 3 682 rows | unique lore |
 | `Mods` | table | the tags an implicit mod adds (`Mods.Tags`) |
 | `AlternateQualityTypes` | table, 26 rows | the Catalysts' quality types; `ItemClass` names the classes that take them: Ring, Amulet, Jewel |
@@ -426,6 +427,12 @@ flowchart LR
 | `RenamedVersion`, `BaseVersion` | row of `UniqueStashLayout`: a renamed unique and the one it was renamed from. Null in every row of 1.0.0.5.3; not read |
 | `IsAlternateArt` | false in every row of 1.0.0.5.3; not read |
 | `OverrideWidth`, `OverrideHeight` | 0 in every row of 1.0.0.5.3; not read |
+
+`UniqueJewelLimits` joins by the name too: its `JewelName` is the `Words` row
+`WordsKey` names, its `Limit` the count (`limit`). Unnatural Instinct has a row and
+no slot in `UniqueStashLayout`. Heroic Tragedy and Undying Hate have none: their
+shared limit is the text `HistoricJewelLimit` of `ClientStrings`, "1 Historic", for
+any jewel with the stat `local_is_alternate_tree_jewel`.
 
 "Kaom's Heart" as an example: layout row 9 → `Words` 67 (`Kaom's Heart`),
 `UniqueStashTypes` 15 (`Body Armour`), `ItemVisualIdentity` 15482

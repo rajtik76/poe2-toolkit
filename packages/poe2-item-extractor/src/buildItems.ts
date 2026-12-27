@@ -195,6 +195,12 @@ export interface Item {
    * charms, waystones). `null` for a base without a class and on a unique.
    */
   canBeFractured: boolean | null;
+  /**
+   * How many of a unique jewel count on the passive tree (`UniqueJewelLimits`): Grand Spectrum's 3, From Nothing's 1.
+   * `null` for a unique without a limit of its own and on a base. The timeless jewels have none here: they share one, "1
+   * Historic", which their mod tells (`local_is_alternate_tree_jewel`).
+   */
+  limit: number | null;
   /** The base's size in inventory cells (`BaseItemTypes.Width`, `Height`). `null` on a unique. */
   width: number | null;
   height: number | null;
@@ -550,6 +556,7 @@ interface ShieldTypeRow { BaseItemType?: number | null; Block?: number }
 interface WeaponTypeRow { BaseItemType?: number | null; CritChance?: number; Speed?: number; DamageMin?: number; DamageMax?: number; RangeMax?: number; ReloadTime?: number }
 interface ItemSpiritRow { BaseItemType?: number | null; SpiritGranted?: number }
 
+interface UniqueJewelLimitRow { JewelName: number; Limit: number }
 interface UniqueStashLayoutRow {
   WordsKey?: number | null;
   ItemVisualIdentityKey?: number | null;
@@ -763,6 +770,7 @@ export async function buildItems(source: GgpkSource): Promise<ItemData> {
       classFlags: (itemClass?.ItemClassFlags ?? []).flatMap((flag) => itemClassFlag(flag) ?? []),
       ...corruptionOf(base.ItemClass, itemClass, corruption),
       canBeFractured: itemClass === undefined ? null : itemClass.CanBeFractured === true,
+      limit: null,
       width: base.Width ?? null,
       height: base.Height ?? null,
       implicits: implicitsOf(base, classId, Mods, ModType),
@@ -808,6 +816,7 @@ async function addUniques(
   const Words = (await source.table('Words')) as WordsRow[];
   const UniqueStashTypes = (await source.table('UniqueStashTypes')) as UniqueStashTypesRow[];
   const FlavourText = (await source.table('FlavourText')) as FlavourTextRow[];
+  const limits = new Map(((await source.table('UniqueJewelLimits')) as unknown as UniqueJewelLimitRow[]).map((row) => [row.JewelName, row.Limit]));
 
   // Flavour text has no foreign key; it lines up by the normalized ItemVisualIdentity/FlavourText id. First row wins.
   const flavourByUniqueId = new Map<string, string[]>();
@@ -903,6 +912,7 @@ async function addUniques(
       canBeCorrupted: null,
       canBeTwiceCorrupted: null,
       canBeFractured: null,
+      limit: limits.get(row.WordsKey!) ?? null,
       width: null,
       height: null,
       implicits: [],

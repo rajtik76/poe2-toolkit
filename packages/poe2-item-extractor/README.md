@@ -114,6 +114,7 @@ Each value is an `Item`. A normal base and a unique:
   "canBeCorrupted": true,
   "canBeTwiceCorrupted": true,
   "canBeFractured": true,
+  "limit": null,
   "width": 2,
   "height": 3,
   "implicits": [],
@@ -154,6 +155,7 @@ Each value is an `Item`. A normal base and a unique:
   "canBeCorrupted": null,
   "canBeTwiceCorrupted": null,
   "canBeFractured": null,
+  "limit": null,
   "width": null,
   "height": null,
   "implicits": [],
@@ -340,6 +342,12 @@ Every field is present on every entry, but which ones carry a value follows from
   fractured**: its class's `ItemClasses.CanBeFractured` (gear, jewels, flasks,
   charms, waystones; not a tablet or a skill gem). `null` for a base without a
   class and on a unique. `buildItems` throws for tables decoded without the column.
+- **`limit` is how many of a unique jewel count** on the passive tree
+  (`UniqueJewelLimits`), the "Limited to" of its tooltip: 3 for Grand Spectrum,
+  its three bases together, 1 for the others (From Nothing). `null` on a base
+  and on any other unique. **The timeless jewels have `null` too**: Heroic
+  Tragedy and Undying Hate share one limit, "1 Historic", which only their mod
+  tells (the stat `local_is_alternate_tree_jewel`).
 - **`width` and `height` are the base's size in inventory cells**
   (`BaseItemTypes.Width`, `Height`): a body armour 2x3, a crossbow 2x4. `null` on a
   unique.
@@ -551,7 +559,7 @@ they join is mapped in
 > `BaseItemTypes`, `ItemClasses`, `ItemClassCategories`, `ItemVisualIdentity`,
 > `AttributeRequirements`, `ArmourTypes`, `ShieldTypes`, `WeaponTypes`,
 > `ItemSpirit`, `Tags`, `Mods`, `ModType`, `UniqueStashLayout`, `Words`,
-> `UniqueStashTypes`, `FlavourText`, `Flasks`, `ComponentCharges`,
+> `UniqueStashTypes`, `UniqueJewelLimits`, `FlavourText`, `Flasks`, `ComponentCharges`,
 > `UtilityFlaskBuffs`, `BuffDefinitions`, `WieldableClasses`, `Stats`, `ItemInherentSkills`,
 > `CharacterSkillDisplayMods`, `SkillGems`, `GemEffects`, `GrantedEffects`, `ActiveSkills`,
 > `ItemExperiencePerLevel`, `AlternateQualityTypes`, `ModEffectStats`, `Incursion2CorruptionCurrencies`, the item templates (`Metadata/Items/**/*.it`, files

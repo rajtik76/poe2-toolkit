@@ -10,6 +10,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 - `Item.canBeFractured` (#114): whether a mod of an item of the base can be fractured. It reads
   one more column, `ItemClasses.CanBeFractured`: decode the tables again.
+- `Item.limit` (#125): how many of a unique jewel count, from a new table,
+  `UniqueJewelLimits`. Decode it before extracting.
 
 ## [5.4.0] - 2026-12-27
 

@@ -69,6 +69,7 @@ function withoutNewer(item: ItemData[string]): object {
   delete older.canBeCorrupted;
   delete older.canBeTwiceCorrupted;
   delete older.canBeFractured;
+  delete older.limit;
 
   if (item.rarity === 'unique' && ['Sword', 'Axe', 'Mace'].includes(item.category ?? '')) {
     delete older.twoHanded;
@@ -307,6 +308,18 @@ describe.skipIf(!available())('items 1:1 against the deployed golden', () => {
     // All gear can be.
     expect(Object.values(built).filter((item) => item.gearCategory !== null && item.rarity === 'normal' && item.canBeCorrupted !== true)).toEqual([]);
     expect(Object.values(built).filter((item) => item.rarity === 'unique' && item.canBeCorrupted !== null)).toEqual([]);
+  });
+
+  it('gives the unique jewels their limits, and none to the timeless ones, whose limit is shared', () => {
+    const limits = Object.fromEntries(Object.entries(built).filter(([, item]) => item.limit !== null).map(([name, item]) => [name, item.limit]));
+
+    expect(limits).toEqual({
+      'Against the Darkness': 1, 'Controlled Metamorphosis': 1, 'Flesh Crucible': 1, 'From Nothing': 1, 'Grand Spectrum': 3, 'Heart of the Well': 1,
+      Megalomaniac: 1, "Pale Sovereign's Demand": 1, 'Prism of Belief': 1, 'Split Personality': 1, 'The Adorned': 1, Voices: 1,
+    });
+    expect(Object.entries(built).filter(([, item]) => item.gearCategory === 'Jewel' && item.rarity === 'unique' && item.limit === null).map(([name]) => name).sort()).toEqual([
+      'Heroic Tragedy', 'Undying Hate',
+    ]);
   });
 
   it('says which can have a fractured mod: gear, jewels, flasks, charms and waystones', () => {

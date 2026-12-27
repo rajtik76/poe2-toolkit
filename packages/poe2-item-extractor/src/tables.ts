@@ -29,6 +29,7 @@ export const GGPK_TABLES = [
   'SkillGems',
   'Stats',
   'Tags',
+  'UniqueJewelLimits',
   'UniqueStashLayout',
   'UniqueStashTypes',
   'UtilityFlaskBuffs',
@@ -84,6 +85,7 @@ export const GGPK_COLUMNS: readonly { name: string; columns: readonly string[] }
   { name: 'SkillGems', columns: ['BaseItemType', 'GemEffects', 'ItemExperienceType'] },
   { name: 'Stats', columns: ['Id'] },
   { name: 'Tags', columns: ['Id'] },
+  { name: 'UniqueJewelLimits', columns: ['JewelName', 'Limit'] },
   {
     name: 'UniqueStashLayout',
     columns: ['WordsKey', 'ItemVisualIdentityKey', 'UniqueStashTypesKey', 'ShowIfEmptyStandard', 'ShowIfEmptyChallengeLeague'],
