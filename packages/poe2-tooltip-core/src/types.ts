@@ -678,8 +678,8 @@ export interface TooltipGem {
   tier: number | null;
   flavourText: string | null;
   /**
-   * The gem's own level requirement, gem-extractor's `req.level`: a support's "Requires: Level 65". A skill gem's
-   * row reads its level curve instead. Absent shows a support none.
+   * @deprecated Not read: a support's "Requires: Level 65" is of its `requirement`, as a skill gem's. `SkillGems.MinLevelReq`,
+   * which this holds, has 65 for Seraph's Heart too, and the game shows no level on it.
    */
   req?: { level: number };
   /** The highest level of its own, gem-extractor's `maxLevel`: marked "(Max)" where corruption changed the level. */

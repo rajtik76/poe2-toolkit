@@ -156,12 +156,11 @@ reads no game files.
 
 #### A support's level and requirement
 
-A skill gem's "Requires" row reads its level curve. A support's curve holds
-level 1 throughout, so a support's row reads the gem's own level instead,
-`req.level` (`SkillGems.MinLevelReq`): "Requires: Level 65" on a lineage
-support. The game shows it only on a support with no tier and a level above 1;
-a support with a tier has none (Momentum's level 5 does not show), checked
-against the game and poe2db.
+A support's "Requires" row reads `requirement`, as a skill gem's does, and shows
+above level 1 only: "Requires: Level 65" on most lineage supports (Zarokh's
+Revolt), none on the others (Seraph's Heart, Uhtred's Rite) and on Momentum, as in
+the game (1.0.1.2.2). `req.level` (`SkillGems.MinLevelReq`) is not read: it differs
+from the game on all of those, and poe2db follows it.
 
 
 A support gem's tooltip shows what it takes of the character's support gem

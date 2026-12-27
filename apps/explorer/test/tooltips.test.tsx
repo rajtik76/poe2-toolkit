@@ -578,7 +578,7 @@ describe('tooltip queries and stages', () => {
     expect(stages.used.art).toEqual(expect.arrayContaining(['Art/BoxOn', 'Art/BoxOff', 'Art/Branch', 'Art/BranchLast']));
     expect(stages.tooltip.panels?.map((panel) => panel.rows.length)).toEqual([0, 0]);
     // Its support requirement row, from gem-extractor's field; no brackets, as the explorer has no character.
-    // Its own level before it, from req.level, as the game shows a lineage support's. The sample skills have no Str
+    // The level it requires before it, as the game shows most lineage supports'. The sample skills have no Str
     // support the fixture knows: the gem counts as one in the inventory, its own 5 in brackets.
     expect(stages.tooltip.sections[0]?.map((line) => line.map((span) => span.text).join('')).slice(-2)).toEqual(['Requires: Level 65', 'Support Requirements: +5 Str (5)']);
     // A sample skill the data has comes in a box; its colours are read like the rest of the tooltip's.

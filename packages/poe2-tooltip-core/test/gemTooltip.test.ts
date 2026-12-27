@@ -324,8 +324,8 @@ describe('buildTooltip for a gem', () => {
 
   it("shows a support's requirement after its level requirement, with the brackets the consumer gives", () => {
     const iceBite = gem({ kind: 'support', families: [{ name: 'Ice Bite' }], supportRequirement: { str: 0, dex: 0, int: 5 } });
-    const lineage = gem({ kind: 'support', families: [{ name: 'Seal' }], req: { level: 65 }, supportRequirement: { str: 0, dex: 0, int: 5 } });
-    const tooltip = gemTip({ gem: lineage, supportBrackets: { int: 10 } });
+    const lineage = gem({ kind: 'support', families: [{ name: 'Seal' }], supportRequirement: { str: 0, dex: 0, int: 5 } });
+    const tooltip = gemTip({ gem: lineage, requirement: { levels: { 1: { requiredLevel: 65, str: 0, dex: 0, int: 0 } } }, supportBrackets: { int: 10 } });
 
     expect(sections(tooltip)[0]).toEqual(['[Category]: {Seal}', 'Requires: {Level }{65}', '[Support Requirements]: {+5}{ Int (}{10}{)}']);
     expect(tooltip.sections[0]![2]![0]).toMatchObject({ text: 'Support Requirements', keyword: 'SupportGemRequirements', colour: TOOLTIP_COLOURS.gemTags });
@@ -337,20 +337,16 @@ describe('buildTooltip for a gem', () => {
     ]);
   });
 
-  it("shows a support's own level requirement only without a tier and above level 1, never its level curve", () => {
-    const requires = (extra: Parameters<typeof gem>[0]): string[] => {
-      const support = gem({ kind: 'support', ...extra });
-      // A support's curve holds 1 for every level: never its row.
-      const requirement = { levels: { 1: { requiredLevel: 1, str: 0, dex: 0, int: 0 } } };
+  it('shows the level a support requires above level 1 only, from its requirement', () => {
+    const requires = (requiredLevel?: number): string[] => {
+      const requirement = requiredLevel === undefined ? {} : { requirement: { levels: { 1: { requiredLevel, str: 0, dex: 0, int: 0 } } } };
 
-      return sections(gemTip({ gem: support, level: 1, requirement }))[0]!.filter((line) => line.startsWith('Requires'));
+      return sections(gemTip({ gem: gem({ kind: 'support', req: { level: 5 } }), level: 1, ...requirement }))[0]!.filter((line) => line.startsWith('Requires'));
     };
 
-    expect(requires({ req: { level: 15 } })).toEqual(['Requires: {Level }{15}']);
-    // Momentum: tier 2, level 5, no row in the game.
-    expect(requires({ tier: 2, req: { level: 5 } })).toEqual([]);
-    expect(requires({ req: { level: 1 } })).toEqual([]);
-    expect(requires({})).toEqual([]);
+    expect(requires(65)).toEqual(['Requires: {Level }{65}']);
+    expect(requires(1)).toEqual([]);
+    expect(requires()).toEqual([]);
   });
 
   it('shows no support requirement for a gem without one, or with tooltip data from before its label', () => {

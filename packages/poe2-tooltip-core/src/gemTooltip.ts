@@ -329,17 +329,11 @@ function requiresRow(requirement: TooltipGemRequirement | undefined, levels: End
   return [row(clientString('requires', data), parts.join(', '), data, TOOLTIP_COLOURS.gemTags)];
 }
 
-/**
- * A support's "Requires: Level 65": the gem's own level (`req.level`, `SkillGems.MinLevelReq`), not its level curve,
- * which holds 1 for every support. The game shows it on a support with no tier only (a lineage support, Pinpoint
- * Critical); a support with a tier has none, Momentum's 5 included, and neither has one at level 1.
- */
-function supportRequiresRow(gem: TooltipGem, data: TooltipData): Line[] {
-  const level = gem.req?.level ?? 0;
+/** A support's "Requires: Level 65", none at level 1: most lineage supports have it, Seraph's Heart and Momentum do not. */
+function supportRequiresRow(requirement: TooltipGemRequirement | undefined, data: TooltipData): Line[] {
+  const level = requirement?.levels[1]?.requiredLevel ?? 1;
 
-  return gem.tier === null && level > 1
-    ? [row(clientString('requires', data), `${clientString('level', data)} ${level}`, data, TOOLTIP_COLOURS.gemTags)]
-    : [];
+  return level > 1 ? [row(clientString('requires', data), `${clientString('level', data)} ${level}`, data, TOOLTIP_COLOURS.gemTags)] : [];
 }
 
 /**
@@ -545,7 +539,7 @@ export function gemTooltip(
     ...(main.levels ? levelRows(gem, main.levels, level, levelFromCorruption, data) : []),
     ...qualityRow(percent ?? 0, data),
     ...effectRows(main, { attack, support, types: support ? undefined : gem.skillTypes?.types }, data),
-    ...(support ? supportRequiresRow(gem, data) : requiresRow(requirement, requiredAt, data)),
+    ...(support ? supportRequiresRow(requirement, data) : requiresRow(requirement, requiredAt, data)),
     // After "Requires", as poe2db places it on Greatwolf's Bane.
     ...supportRequirementRow(gem.supportRequirement, supportBrackets, data),
     ...weaponRow(gem.weaponRequirement, data),

@@ -109,7 +109,7 @@ export function requirementsJson(): Record<string, GemRequirement> {
     // More requirement levels than scaling levels, as for a support with flat bonuses.
     SupportGemFire: {
       name: 'Fire Attunement',
-      levels: { 1: { requiredLevel: 1, str: 0, dex: 0, int: 0 }, 2: { requiredLevel: 10, str: 0, dex: 0, int: 0 } },
+      levels: { 1: { requiredLevel: 65, str: 0, dex: 0, int: 0 }, 2: { requiredLevel: 65, str: 0, dex: 0, int: 0 } },
     },
     SkillGemSummonSpectre: {
       name: 'Spectre',

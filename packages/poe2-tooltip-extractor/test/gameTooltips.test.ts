@@ -494,6 +494,27 @@ describe.skipIf(!available())('gem tooltips as the game shows them', () => {
     ]);
   });
 
+  it('six lineage supports: the level two of them require, and the tabs of one', () => {
+    /** The rows above the description, and the names of the tabs. */
+    const support = (name: string, supportBrackets = {}) => {
+      const [key, gem] = Object.entries(gems.gems).find(([, one]) => one.name === name)!;
+      const tooltip = buildTooltip({ kind: 'gem', gem, scaling: gems.scaling[key]!, requirement: gems.requirements[key]!, supportBrackets }, data);
+
+      return { rows: tooltip.sections[0]!.map(text), tabs: tooltip.tabs?.map(({ label }) => text(label)) };
+    };
+
+    expect(support("Zarokh's Revolt", { int: 45 }).rows).toEqual([
+      'Spell', 'Category: Seal', 'Cost Multiplier: 200%', 'Cooldown Time: 10.00s', 'Requires: Level 65', 'Support Requirements: +5 Int (45)',
+    ]);
+    expect(support("Innocence's Ambition", { str: 30 }).rows).toEqual([
+      'Lineage, Projectile, Fire', "Category: Innocence's Ambition", 'Requires: Level 65', 'Support Requirements: +5 Str (30)',
+    ]);
+    expect(support("Seraph's Heart").rows).toEqual(['Lineage, Buff, Persistent', "Category: Seraph's Heart", 'Additional Reservation: 45 Spirit']);
+    expect(support("Trickster's Shard")).toEqual({ rows: ['Lineage, Spell, Trigger, AoE, Duration', 'Category: Spell Echo'], tabs: ['Support', 'Fragment Self'] });
+    expect(support("Uhtred's Rite").rows).toEqual(['Lineage, Duration', "Category: Uhtred's Rite"]);
+    expect(support("Olroth's Hubris").rows).toEqual(['Lineage', 'Category: Runic Infusion']);
+  });
+
   it('Arctic Armour 13, -1 level from corruption', () => {
     expect(lines('Arctic Armour', { level: 13, levelFromCorruption: -1, corrupted: true, quality: 0 })).toEqual([
       'Spell, Persistent, Sustained, Cold, Staged',
