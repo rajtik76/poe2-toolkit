@@ -21,7 +21,7 @@ export interface GemCost {
   resource: string;
   /** The amount divided by `CostTypes.Divisor` (60 for a per-minute cost, giving it per second), to 2 decimals as Path of Building rounds it. */
   amount: number;
-  /** `CostTypes.FormatText` with the amount filled in: "7 Mana", "4.5 Mana per second". */
+  /** `CostTypes.FormatText` with the amount filled in as the game rounds it, to one decimal: "7 Mana", "27.8 Mana per second". */
   text: string;
 }
 
@@ -36,7 +36,7 @@ export interface GemLevelScaling {
   level: number;
   /** The first amount of `CostAmounts`, as the table holds it. `costs` says what each amount is paid in. */
   cost: number | null;
-  /** Every resource the skill costs at this level, in the game's order; a zero amount left out, so empty for a skill that costs nothing. */
+  /** Every resource the skill costs at this level, in the game's order, 0 too ("0 Mana"), as the game shows it. Empty for a skill with no cost type. */
   costs: GemCost[];
   /** Spells read `GrantedEffects.CastTime`; attack skills read the per-level `AttackTime` when nonzero. */
   castTime: number | null;
@@ -53,6 +53,8 @@ export interface GemLevelScaling {
   attackSpeed: number | null;
   /** `AttackTime` in seconds, an attack's fixed time: "Attack Time: 1.00 sec". Null where the level has none. */
   attackTime: number | null;
+  /** Seconds an attack takes beyond its weapon's attack time: "Added Attack Time: +1.00s". Null where the level has none. */
+  addedAttackTime: number | null;
   /** An attack's damage against its weapon in percent, `100 + BaseMultiplier / 100` of the first set: "Attack Damage: 150% of base". Null where the level has none. */
   attackDamage: number | null;
   spellCritChance: number;
@@ -118,6 +120,7 @@ export interface GemStatRange {
   reservation: GemRangeNumber;
   attackSpeed: GemRangeNumber;
   attackTime: GemRangeNumber;
+  addedAttackTime: GemRangeNumber;
   attackDamage: GemRangeNumber;
   spellCritChance: GemRangeNumber;
   attackCritChance: GemRangeNumber;
@@ -210,10 +213,11 @@ export function createSkillScaler(tables: SkillTables, descriptions: Description
   const statId = (index: number): string => Stats[index]?.Id ?? '';
   const multiplier = (value: number | undefined): number | null => (value === undefined || value === 100 ? null : value);
 
-  /** An amount as the game shows it: divided by its cost type's divisor, to 2 decimals as Path of Building rounds it. */
+  /** An amount divided by its cost type's divisor, to 2 decimals as Path of Building rounds it. The game shows a 0 too: Raise Shield's "0 Mana, 0 Mana per second". */
   const amountOf = (type: CostTypeRow, raw: number | undefined): number | null =>
-    // A zero amount costs nothing (Shield Block and Parry list Mana at 0), and the game shows no cost for it.
-    raw ? Math.round((raw / (type.Divisor || 1)) * 100) / 100 : null;
+    raw === undefined ? null : Math.round((raw / (type.Divisor || 1)) * 100) / 100;
+  /** The amount as the game writes it: a 32-bit float to one decimal, so 24.85 is "24.9" and 30.05 is "30". */
+  const amountText = (type: CostTypeRow, raw: number): string => String(Number(Math.fround(raw / (type.Divisor || 1)).toFixed(1)));
   const costText = (type: CostTypeRow, amount: string): string => (type.FormatText ?? '{0}').replace('{0}', amount).trim();
 
   /** A level's costs, each amount against its cost type (the two lists run in parallel), as Path of Building pairs them. */
@@ -222,7 +226,7 @@ export function createSkillScaler(tables: SkillTables, descriptions: Description
       const type = CostTypes[typeIndex];
       const amount = type?.Id ? amountOf(type, amounts[i]) : null;
 
-      return amount === null ? [] : [{ resource: type!.Id!, amount, text: costText(type!, String(amount)) }];
+      return amount === null ? [] : [{ resource: type!.Id!, amount, text: costText(type!, amountText(type!, amounts[i]!)) }];
     });
 
   /** The same over a level range: each cost type's amount at both ends, paired by its place in the list. */
@@ -241,7 +245,8 @@ export function createSkillScaler(tables: SkillTables, descriptions: Description
         return [];
       }
 
-      const amount = from !== null && to !== null && from !== to ? `(${from}-${to})` : String(from ?? to);
+      const [low, high] = [first[i], last[i]].map((raw) => (raw === undefined ? undefined : amountText(type, raw)));
+      const amount = low !== undefined && high !== undefined && low !== high ? `(${low}-${high})` : (low ?? high)!;
 
       return [{ resource: type.Id, from, to, text: costText(type, amount) }];
     });
@@ -273,12 +278,26 @@ export function createSkillScaler(tables: SkillTables, descriptions: Description
         .filter((row) => row.GemLevel != null)
         .map((row) => [row.GemLevel!, row] as const),
     ));
+    /** Set `k`'s row at a gem level. A later set may have one row for several levels: Vaulting Impact's "Vs Dazed" one for them all. */
+    const setRow = (k: number, level: number): GrantedEffectStatSetPerLevelRow | undefined => {
+      const rows = levelRows[k]!;
+
+      return k === 0 ? rows.get(level) : rows.get(Math.max(...[...rows.keys()].filter((from) => from <= level)));
+    };
+    /** Set `k`'s attack damage in hundredths of a percent over 100%: a later set's its own, or added to the first's (`UseSetAttackMulti`). */
+    const damageOf = (k: number, level: number): number =>
+      (setRow(k, level)?.BaseMultiplier ?? 0) + (k > 0 && !statSets[k]!.UseSetAttackMulti ? damageOf(0, level) : 0);
     const label = (set: GrantedEffectStatSetRow): string =>
       (set.Label != null ? GrantedEffectLabels[set.Label]?.Text : undefined) || active?.DisplayedName || options.fallbackLabel;
-    // Sets labelled "Hidden" are left out of the tooltip (as in PoB) but still count for scope numbering.
+    // Sets labelled "Hidden" are left out of the tooltip (as in PoB), and so is a later one with no label (Earthrend's), as in
+    // the game; both still count for scope numbering.
     const shown = statSets
       .map((set, k) => k)
-      .filter((k) => GrantedEffectLabels[statSets[k]!.Label ?? -1]?.Id !== 'Hidden');
+      .filter((k) => {
+        const named = GrantedEffectLabels[statSets[k]!.Label ?? -1];
+
+        return named?.Id !== 'Hidden' && (k === 0 || Boolean(named?.Text));
+      });
 
     /** Set `k`'s stats at a gem level, summed as PoB's `buildSkillInstanceStats`: per-level values, then flags at 1 (if unset), then constants. A later set inherits the first set's stats minus the ones it ignores. */
     const statsAt = (k: number, level: number): Map<string, number> => {
@@ -292,7 +311,7 @@ export function createSkillScaler(tables: SkillTables, descriptions: Description
       };
 
       parts.forEach((setK, part) => {
-        const row = levelRows[setK]!.get(level);
+        const row = setRow(setK, level);
 
         (row?.FloatStats ?? []).forEach((index, i) => {
           const id = statId(index);
@@ -316,7 +335,7 @@ export function createSkillScaler(tables: SkillTables, descriptions: Description
         }
       };
 
-      (levelRows[k]!.get(level)?.AdditionalFlags ?? []).map(statId).forEach(flag);
+      (setRow(k, level)?.AdditionalFlags ?? []).map(statId).forEach(flag);
       parts.forEach((setK, part) => {
         (statSets[setK]!.ImplicitStats ?? []).map(statId).filter((id) => keep(part, id)).forEach(flag);
       });
@@ -445,8 +464,7 @@ export function createSkillScaler(tables: SkillTables, descriptions: Description
       const rendered = shown.map((k): GemStatSet => ({
         label: label(statSets[k]!),
         stats: scopes[k] ? descriptions.renderStats(scopes[k]!, statsAt(k, level)) : [],
-        // Path of Building and poe2db both show a later set's own multiplier, not added to the first set's.
-        attackDamage: percentOfBase(levelRows[k]!.get(level)?.BaseMultiplier),
+        attackDamage: percentOfBase(damageOf(k, level)),
       }));
       const additionalStatSets = rendered.slice(1);
 
@@ -462,6 +480,7 @@ export function createSkillScaler(tables: SkillTables, descriptions: Description
         reservationMultiplier: multiplier(costRow?.ReservationMultiplier),
         attackSpeed: costRow?.AttackSpeedMultiplier ? 100 + costRow.AttackSpeedMultiplier : null,
         attackTime: attackTimeMs > 0 ? attackTimeMs / 1000 : null,
+        addedAttackTime: costRow?.AdditionalAttackTime ? costRow.AdditionalAttackTime / 1000 : null,
         attackDamage: percentOfBase(row.BaseMultiplier),
         spellCritChance: (row.SpellCritChance ?? 0) / 100,
         attackCritChance: (row.AttackCritChance ?? 0) / 100,
@@ -499,14 +518,14 @@ export function createSkillScaler(tables: SkillTables, descriptions: Description
         label: label(statSets[k]!),
         ...markedLines('stats', rangeLines(k)),
         attackDamage: {
-          from: percentOfBase(levelRows[k]!.get(from)?.BaseMultiplier),
-          to: percentOfBase(levelRows[k]!.get(to)?.BaseMultiplier),
+          from: percentOfBase(damageOf(k, from)),
+          to: percentOfBase(damageOf(k, to)),
         },
       }));
       const additional = rangeSets.slice(1);
       const first = levels.find((entry) => entry.level === from)!;
       const last = levels.find((entry) => entry.level === to)!;
-      const ends = (key: 'cooldown' | 'storedUses' | 'reservation' | 'attackSpeed' | 'attackTime' | 'attackDamage' | 'spellCritChance' | 'attackCritChance'): GemRangeNumber =>
+      const ends = (key: 'cooldown' | 'storedUses' | 'reservation' | 'attackSpeed' | 'attackTime' | 'addedAttackTime' | 'attackDamage' | 'spellCritChance' | 'attackCritChance'): GemRangeNumber =>
         ({ from: first[key], to: last[key] });
 
       return {
@@ -525,6 +544,7 @@ export function createSkillScaler(tables: SkillTables, descriptions: Description
         reservation: ends('reservation'),
         attackSpeed: ends('attackSpeed'),
         attackTime: ends('attackTime'),
+        addedAttackTime: ends('addedAttackTime'),
         attackDamage: ends('attackDamage'),
         spellCritChance: ends('spellCritChance'),
         attackCritChance: ends('attackCritChance'),

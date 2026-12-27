@@ -213,6 +213,7 @@ resource side:
 | `CostAmounts` | the costs, one per entry of `GrantedEffects.CostTypes`, in the same order (Arc: 8 Mana at level 1, 494 at level 40) |
 | `CostMultiplier`, `ReservationMultiplier` | a support's multipliers in percent, 100 for none (Acceleration: cost 120) |
 | `AttackTime` | milliseconds. Nonzero for attack skills, 0 for spells |
+| `AdditionalAttackTime` | milliseconds an attack takes beyond its weapon's, 0 for none (Rolling Slam 1000). dat-schema leaves it unnamed; ggpk names it, after Path of Building |
 | `AttackSpeedMultiplier` | an attack's speed against its weapon, in percent over 100: -20 is 80% of base, 0 for none |
 | `Cooldown` | milliseconds, 0 for none |
 | `StoredUses` | how many uses of its cooldown a skill stores, 0 for none. 24 live gems store more than one (the grenades 3) |
@@ -224,8 +225,8 @@ What each cost is paid in comes from `GrantedEffects.CostTypes`, a list into
 `ManaPerMinute`, ...), the game's `FormatText` (`{0} Mana`,
 `{0} Mana per second`) and a `Divisor` the amount is divided by (60 for a
 per-minute cost, which the text shows per second). 14 skills in 1.0.0.2 pay two
-resources at once (Volcano: Mana and Mana per second). Shield Block and Parry
-list Mana at 0, which the game shows as no cost.
+resources at once (Volcano: Mana and Mana per second). The game shows
+every cost type a skill lists, 0 too: Raise Shield's "0 Mana, 0 Mana per second".
 
 `GrantedEffectStatSetsPerLevel` is keyed by the **stat set** and the column
 `GemLevel`:
@@ -245,7 +246,7 @@ list Mana at 0, which the game shows as no cost.
 |---|---|
 | `ConstantStats` + `ConstantStatsValues` | fixed stats and values (Arc: `shock_effect_+%`, 50) |
 | `ImplicitStats` | flag stats that always hold, value 1 (Arc: `base_is_projectile`, `is_source_of_chaining_lightning_damage`, ...) |
-| `IgnoredStats` | on a later set: first-set stats it does not inherit |
+| `IgnoredStats` | on a later set: first-set stats it does not inherit. In the game (1.0.1.2.2) the later tabs of Rolling Slam, Earthshatter, Earthquake and Supercharged Slam show none of the inherited lines, those of ten other skills do, other Slams (Forge Hammer, Vaulting Impact, Furious Slam) among them: no column found, unnamed ones too, tells them apart |
 | `Label` | a `GrantedEffectLabels` row, null on a plain first set |
 
 `GrantedEffectLabels.Text` names an extra set ("Cold-Infused"); a label whose
@@ -269,7 +270,7 @@ overrides it when nonzero. Both are milliseconds.
 
 ### Attack data
 
-An attack's tooltip shows how it scales its weapon. Path of Building reads three
+An attack's tooltip shows how it scales its weapon. Path of Building reads four
 columns for it (`Export/Scripts/skills.lua`) and shows them on a gem tagged
 `attack` (`Classes/GemTooltip.lua`):
 
@@ -277,6 +278,7 @@ columns for it (`Export/Scripts/skills.lua`) and shows them on a gem tagged
 |---|---|---|
 | `attackSpeed` | `GrantedEffectsPerLevel.AttackSpeedMultiplier` | "Attack Speed: (100 + value)% of base" |
 | `attackTime` | `GrantedEffectsPerLevel.AttackTime` | "Attack Time: value / 1000 sec" |
+| `addedAttackTime` | `GrantedEffectsPerLevel.AdditionalAttackTime` | "Added Attack Time: +(value / 1000)s" |
 | `attackDamage` | `GrantedEffectStatSetsPerLevel.BaseMultiplier` | "Attack Damage: (100 + value / 100)% of base" |
 
 In 1.0.0.3.3, 5 963 of 50 012 per-level rows have an attack speed, 804 an
@@ -289,14 +291,19 @@ Over a level range Path of Building shows each of these as `(first-last)`
 Spirit reservation, crit chance and costs), and the extractor gives them on
 `range`, each from the first level and the last.
 
-A later stat set has a `BaseMultiplier` of its own, and so its own attack
-damage. `GrantedEffectStatSets.UseSetAttackMulti` reads as if it chose between
-that value and the sum of the first set's and the set's (Path of Building's
-comment says so), but Path of Building's code ends up with the set's value either
-way, and poe2db shows the same: Forge Hammer at level 9 deals 337% with its
-Impact and 132% with its Fissures (`UseSetAttackMulti` on) and its hidden set
-154% (off), each the set's own value. The extractor gives every later set its
-own value and does not read the flag.
+A later stat set has a `BaseMultiplier` of its own.
+`GrantedEffectStatSets.UseSetAttackMulti` says how it counts: on, it is the set's
+whole attack damage (Forge Hammer at level 13: 410% with its Impact, 155% with its
+Fissures); off, it adds to the first set's (Vaulting Impact at level 13: 23000, 330%,
+and 6000 more for its Vs Dazed, 390%; Charged Slash's Readied Spin, 144% and 188%). Both
+as in the game (1.0.1.2.2). Path of Building's comment says the same, its code and poe2db
+show the set's own value either way.
+
+A later set may have fewer rows than the skill has levels: one of level 1 holds for all
+of them (Vs Dazed again, Falling Thunder's Projectile).
+
+A later set with no label is no tab in the game (Earthrend's second), and is left out as a
+`Hidden` one is.
 
 ## Stat text: which `.csd` file a gem uses
 

@@ -89,6 +89,8 @@ export interface GrantedEffectPerLevelRow {
   Level?: number | null;
   CostAmounts?: number[];
   AttackTime?: number;
+  /** Milliseconds an attack takes beyond its weapon's; the schema leaves the column unnamed, ggpk names it. */
+  AdditionalAttackTime?: number;
   AttackSpeedMultiplier?: number;
   Cooldown?: number;
   /** How many uses of a cooldown the skill stores. */
@@ -106,6 +108,8 @@ export interface GrantedEffectStatSetRow {
   ImplicitStats?: number[];
   ConstantStats?: number[];
   ConstantStatsValues?: number[];
+  /** A later set's attack damage is its own; without it, what it adds to the first set's. */
+  UseSetAttackMulti?: boolean;
   /** Stats a later set drops from those it inherits from the first set. */
   IgnoredStats?: number[];
 }

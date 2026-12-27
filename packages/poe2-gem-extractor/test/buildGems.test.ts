@@ -452,20 +452,22 @@ describe('buildGems', () => {
         {
           label: 'Explosion',
           stats: ['Chain Count Test (2-4)', 'Deals (1-3) to (10-20) Test Damage', 'Flag Test', 'Explosion radius is (18-20)'],
-          attackDamage: { from: 120.5, to: null },
+          // Its 20.5 added to the first set's 50.
+          attackDamage: { from: 170.5, to: null },
         },
       ],
-      // Paired by place in CostTypes: Mana at both ends, Mana per second at the first only; a type with no row and a
-      // zero amount are left out.
+      // Paired by place in CostTypes: Mana at both ends, Mana per second at the first only; a type with no row is left out.
       costs: [
         { resource: 'Mana', from: 8, to: 10, text: '(8-10) Mana' },
         { resource: 'ManaPerMinute', from: 4.5, to: null, text: '4.5 Mana per second' },
+        { resource: 'Mana', from: 0, to: null, text: '0 Mana' },
       ],
       cooldown: { from: null, to: 4 },
       storedUses: { from: null, to: 2 },
       reservation: { from: null, to: null },
       attackSpeed: { from: 80, to: null },
       attackTime: { from: null, to: null },
+      addedAttackTime: { from: null, to: null },
       attackDamage: { from: 150, to: null },
       spellCritChance: { from: 5, to: 5 },
       attackCritChance: { from: 0, to: 0 },
@@ -484,6 +486,7 @@ describe('buildGems', () => {
     expect(first?.costs).toEqual([
       { resource: 'Mana', amount: 8, text: '8 Mana' },
       { resource: 'ManaPerMinute', amount: 4.5, text: '4.5 Mana per second' },
+      { resource: 'Mana', amount: 0, text: '0 Mana' },
     ]);
     expect(first).toMatchObject({ cost: 8, costMultiplier: null, reservationMultiplier: null });
     expect(second?.costs).toEqual([{ resource: 'Mana', amount: 10, text: '10 Mana' }]);
@@ -730,7 +733,7 @@ describe('buildGems scaling', () => {
           { text: 'Flag Test', min: 1, max: 1 },
           { text: 'Explosion radius is 18', min: 18, max: 18 },
         ],
-        attackDamage: 120.5,
+        attackDamage: 170.5,
       },
     ]);
   });

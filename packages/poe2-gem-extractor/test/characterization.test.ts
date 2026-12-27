@@ -317,13 +317,31 @@ describe.skipIf(!available())('gems 1:1 against the deployed golden', () => {
   });
 
   it('reproduces the tooltip scaling exactly', () => {
-    // The golden data predates the fix of a further skill's name, which carried the game's marks: compared as fixed.
+    // The golden data predates the costs of 0 and their rounding, and the lines a set's
+    // file hides (#107), a later set's damage added to the first's: left out on both sides, and held to the game in tooltip-extractor's gameTooltips.
+    const CHANGED = /Dual Wielding|Modifiers to Attack speed|previous Ember|^Ice Crystal has|^Impact radius is|^Fires \d+ Arrows|^Fires \(.*\) Arrows|^Empowered Spells Gain/;
+    const RESET = new Set(['Earthrend', 'Parry', 'Forge of the Molten One', 'Conduit of the Stormy Seas', 'Tempest of the Snowy Peaks', 'Projectile', 'Blood Ground']);
+    const same = (value: unknown): unknown => JSON.parse(JSON.stringify(value, (key, field: unknown) => {
+      if (key === 'costs' || key === 'addedAttackTime') {
+        return undefined;
+      }
+
+      // Skills whose later set has no label, which is left out now, or one row for all levels, which holds for each now.
+      if (key === 'additionalStatSets') {
+        const kept = (field as { label: string; attackDamage: unknown }[]).filter((set) => !RESET.has(set.label)).map((set) => ({ ...set, attackDamage: undefined }));
+
+        return kept.length > 0 ? kept : undefined;
+      }
+
+      return key === 'stats' ? (field as (string | { text: string })[]).filter((line) => !CHANGED.test(typeof line === 'string' ? line : line.text)) : field;
+    }));
+    // It predates the fix of a further skill's name too, which carried the game's marks: compared as fixed.
     const fixed = Object.fromEntries(Object.entries(goldenScaling).map(([key, entry]) => [
       key,
       { ...entry, grantedSkills: entry.grantedSkills.map((skill) => ({ ...skill, name: skill.name === null ? null : plainText(skill.name) })) },
     ]));
 
-    expect(withoutMarkup(built.scaling)).toEqual(withoutMarkup(fixed));
+    expect(same(withoutMarkup(built.scaling))).toEqual(same(withoutMarkup(fixed)));
   });
 
   it('gives the level range from the gem\'s tier, as poe2db shows it', () => {

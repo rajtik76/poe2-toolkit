@@ -75,12 +75,32 @@ describe('scaleSkill stats of a level', () => {
     const scale = scalerOf(block('chain_test', 'Chain {0}'), {
       Stats: ids('chain_test'),
       GrantedEffects: [{ ActiveSkill: 0, StatSet: 0, AdditionalStatSets: [1] }],
-      GrantedEffectStatSets: [{ ConstantStats: [0], ConstantStatsValues: [2] }, {}],
+      GrantedEffectStatSets: [{ ConstantStats: [0], ConstantStatsValues: [2] }, { Label: 0 }],
+      GrantedEffectLabels: [{ Id: 'Second', Text: 'Second' }],
       GrantedEffectStatSetsPerLevel: [{ StatSet: 0, GemLevel: 1 }],
     });
     const skill = await scale(0, options);
 
     expect(skill?.levels[0]?.additionalStatSets?.[0]?.stats).toEqual([{ text: 'Chain 2', min: 2, max: 2 }]);
+  });
+
+  it("adds a later set's attack damage to the first one's, or has its own, from the last row it has", async () => {
+    const scale = scalerOf([], {
+      GrantedEffects: [{ ActiveSkill: 0, StatSet: 0, AdditionalStatSets: [1, 2, 3, 4] }],
+      GrantedEffectStatSets: [{}, { Label: 0 }, { Label: 0, UseSetAttackMulti: true }, { Label: 0 }, {}],
+      GrantedEffectLabels: [{ Id: 'Vs Dazed', Text: 'Vs Dazed' }],
+      GrantedEffectStatSetsPerLevel: [
+        { StatSet: 0, GemLevel: 1, BaseMultiplier: 12000 },
+        { StatSet: 0, GemLevel: 13, BaseMultiplier: 23000 },
+        ...[1, 2, 4].map((StatSet) => ({ StatSet, GemLevel: 1, BaseMultiplier: 6000 })),
+      ],
+    });
+    const skill = await scale(0, options);
+    const damage = skill?.levels.map((level) => [level.attackDamage, level.additionalStatSets?.map((set) => set.attackDamage)]);
+
+    // Its own added, its own alone, none of its own; the one without a label is no tab.
+    expect(damage).toEqual([[220, [280, 160, 220]], [330, [390, 160, 330]]]);
+    expect(skill?.range?.additionalStatSets?.map((set) => set.attackDamage)).toEqual([{ from: 280, to: 390 }, { from: 160, to: 160 }, { from: 220, to: 330 }]);
   });
 
   it('shows a stat that only the last level of the range has', async () => {
@@ -118,11 +138,35 @@ describe('scaleSkill costs', () => {
     GrantedEffectsPerLevel: [{ GrantedEffect: 0, Level: 1, CostAmounts: [0] }, { GrantedEffect: 0, Level: 2, CostAmounts: [10] }],
   };
 
-  it('words a cost type with no format or divisor as the bare amount, and a cost paid at the last level only as that amount', async () => {
+  it("shows a cost of 0, and rounds one to a decimal as the game does, a 32-bit float's half either way", async () => {
+    const minute = { ...costed, CostTypes: [{ Id: 'ManaPerMinute', FormatText: '{0} Mana per second', Divisor: 60 }] };
+    const text = async (raw: number) =>
+      (await scalerOf([], { ...minute, GrantedEffectsPerLevel: [{ GrantedEffect: 0, Level: 1, CostAmounts: [raw] }] })(0, { ...options, maxLevel: 1 }))?.levels[0]?.costs[0];
+
+    // Raise Shield, Flameblast 13 and 12, Shield Charge 11, Gathering Storm 13 in the game (1.0.1.2.2).
+    expect(await Promise.all([0, 1667, 1491, 1371, 1803].map(async (raw) => (await text(raw))?.text))).toEqual(
+      ['0', '27.8', '24.9', '22.9', '30'].map((amount) => `${amount} Mana per second`),
+    );
+    expect((await text(1667))?.amount).toBe(27.78);
+  });
+
+  it("gives the seconds an attack takes beyond its weapon's, null for none", async () => {
+    const scale = scalerOf([], { ...costed, GrantedEffectsPerLevel: [{ GrantedEffect: 0, Level: 1, AdditionalAttackTime: 650 }, { GrantedEffect: 0, Level: 2 }] });
+    const skill = await scale(0, { ...options, maxLevel: 2 });
+
+    expect(skill?.levels.map(({ addedAttackTime }) => addedAttackTime)).toEqual([0.65, null]);
+    expect(skill?.range?.addedAttackTime).toEqual({ from: 0.65, to: null });
+  });
+
+  it('words a cost type with no format or divisor as the bare amount, and a cost one end lacks as the other', async () => {
     const skill = await scalerOf([], costed)(0, { ...options, maxLevel: 2 });
 
-    expect(skill?.levels.map((level) => level.costs)).toEqual([[], [{ resource: 'Mana', amount: 10, text: '10' }]]);
-    expect(skill?.range?.costs).toEqual([{ resource: 'Mana', from: null, to: 10, text: '10' }]);
+    expect(skill?.levels.map((level) => level.costs)).toEqual([[{ resource: 'Mana', amount: 0, text: '0' }], [{ resource: 'Mana', amount: 10, text: '10' }]]);
+    expect(skill?.range?.costs).toEqual([{ resource: 'Mana', from: 0, to: 10, text: '(0-10)' }]);
+
+    const late = await scalerOf([], { ...costed, GrantedEffectsPerLevel: [costed.GrantedEffectsPerLevel[1]!] })(0, { ...options, maxLevel: 2 });
+
+    expect(late?.range?.costs).toEqual([{ resource: 'Mana', from: null, to: 10, text: '10' }]);
   });
 });
 

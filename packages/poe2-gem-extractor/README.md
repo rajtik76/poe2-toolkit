@@ -419,11 +419,13 @@ The rules the shape alone doesn't tell you:
 - **An attack's numbers against its weapon** are their own fields, as Path of
   Building reads them: `attackSpeed` is `100 + AttackSpeedMultiplier`
   ("Attack Speed: 80% of base"), `attackTime` the fixed `AttackTime` in seconds
-  ("Attack Time: 0.60 sec"), `attackDamage` `100 + BaseMultiplier / 100` of the
+  ("Attack Time: 0.60 sec"), `addedAttackTime` the seconds it takes beyond its weapon's
+  ("Added Attack Time: +1.00s", Rolling Slam), `attackDamage` `100 + BaseMultiplier / 100` of the
   first set ("Attack Damage: 212% of base"). Each is `null` where the level has
   none. The game shows them on a gem tagged Attack. A further stat set has its
-  own `attackDamage` (Forge Hammer's Fissures: 132% at level 9), not added to
-  the first set's, as Path of Building and poe2db show it.
+  own `attackDamage` (Forge Hammer's Fissures: 132% at level 9), or one added to the
+  first set's where the game's data says so (`UseSetAttackMulti`; Vaulting Impact: 330%,
+  390% against Dazed enemies at level 13).
 - **`stats` sums a stat set's stats at the level and renders them together**:
   `GrantedEffectStatSetsPerLevel` `FloatStats` (with `BaseResolvedValues`) and
   `AdditionalStats` (with their values), flag stats at 1 (`AdditionalFlags`,
@@ -439,7 +441,11 @@ The rules the shape alone doesn't tell you:
 - **`additionalStatSets`** carries the granted effect's further stat sets
   (`GrantedEffects.AdditionalStatSets`, e.g. Ice Nova's "Cold-Infused"), each
   with its label and full lines: it inherits the first set's stats, minus its
-  `IgnoredStats`. Sets labelled "Hidden" are internal and left out.
+  `IgnoredStats`. Sets labelled "Hidden", or not labelled at all, are
+  internal and left out, as in the game. Four skills are known where the game shows no
+  inherited line under a later tab and this does: Rolling Slam, Earthshatter, Earthquake and
+  Supercharged Slam ("While Dual Wielding, ...", "Detonation Time is 4 seconds"). Nothing in the data
+  tells them from the 14 tabs checked that do show theirs (1.0.1.2.2).
 - **`range` is the stat lines over the gem's natural level range**, from the
   first level to `maxLevel` (1 to 20 for a skill gem in 1.0), each number that
   changes as `(first-last)`: `"Deals (1-31) to (20-585) Lightning Damage"`,
@@ -454,7 +460,7 @@ The rules the shape alone doesn't tell you:
   support) has no `range`.
 - **`range` also carries the tooltip's numbers at both ends**, as Path of
   Building shows a level range: `cooldown`, `storedUses`, `reservation`,
-  `attackSpeed`, `attackTime`, `attackDamage` and the crit chances, each
+  `attackSpeed`, `attackTime`, `addedAttackTime`, `attackDamage` and the crit chances, each
   `{ from, to }` (null where that level has none), and each further set's own
   `attackDamage`. `costs` pairs each cost type's amount at both ends by its
   place in `CostTypes` and fills the game's text: `"(8-81) Mana"` for Arc,
@@ -482,8 +488,10 @@ The rules the shape alone doesn't tell you:
   (`GrantedEffects.CostTypes` against `CostAmounts`): `{ resource: 'Mana',
   amount: 81, text: '81 Mana' }`, the amount divided by the cost type's divisor
   (a per-minute cost becomes per second) and the game's text filled in. A skill
-  can pay two at once (Volcano: `"7 Mana"` and `"6 Mana per second"`); a zero
-  amount is left out. `cost` stays the first raw amount. `reservation` is a
+  can pay two at once (Volcano: `"7 Mana"` and `"6 Mana per second"`). A cost of 0
+  is there too, as the game shows it (Raise Shield's `"0 Mana, 0 Mana per second"`); a
+  skill with no cost type has none. `text` is rounded as the game rounds it, a 32-bit
+  float to one decimal (24.85 is `"24.9"`, 30.05 is `"30"`), `amount` to two. `cost` stays the first raw amount. `reservation` is a
   flat Spirit reservation. `costMultiplier` and `reservationMultiplier` are a
   support's multipliers in percent, `null` at 100.
 - **The quality bonus is given at every level** (`levels[].qualityStats` and

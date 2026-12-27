@@ -121,6 +121,7 @@ export const GGPK_COLUMNS: readonly { name: string; columns: readonly string[] }
       'CostAmounts',
       'CostMultiplier',
       'AttackTime',
+      'AdditionalAttackTime',
       'Cooldown',
       'Reservation',
       'ReservationMultiplier',
@@ -137,6 +138,7 @@ export const GGPK_COLUMNS: readonly { name: string; columns: readonly string[] }
       'Label',
       'ImplicitStats',
       'IgnoredStats',
+      'UseSetAttackMulti',
     ],
   },
   {

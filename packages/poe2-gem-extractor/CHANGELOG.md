@@ -15,6 +15,19 @@ versions follow [Semantic Versioning](https://semver.org/).
   times") and what the skill shows instead ("Chains 10 times").
 - `Gem.maxQuality` (#106): the most quality it takes uncorrupted, 20 for a skill gem and 0 for
   a support.
+- `addedAttackTime`, "Added Attack Time: +1.00s" (#107), on a level and over the range. It reads
+  one more column, `GrantedEffectsPerLevel.AdditionalAttackTime`: decode the tables again.
+
+### Fixed
+
+- `costs` has the costs of 0, as the game shows them (#107): "0 Mana, 0 Mana per second". Their
+  `text` is rounded to one decimal, as the game's: "27.8 Mana per second", not "27.78".
+- A stat set shows no line its description file hides (#107).
+- A later stat set's attack damage adds to the first one's where the game's data says so
+  (#107): Vaulting Impact against Dazed enemies deals 390% at level 13, not none. It reads one
+  more column, `GrantedEffectStatSets.UseSetAttackMulti`: decode the tables again.
+- A later stat set with one row for all levels has it at each of them, and one without a label
+  is left out, as in the game (#107).
 
 ## [5.3.0] - 2026-12-26
 
