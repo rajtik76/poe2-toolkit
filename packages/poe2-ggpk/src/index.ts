@@ -57,7 +57,7 @@ export { iconFile } from './iconFile/index.js';
 export { GEM_SKILL_COLUMNS, gemSkills } from './gemSkills.js';
 export type { GemSkill } from './gemSkills.js';
 
-export { itemTemplateChain, parseItemTemplate, templateField, templateMaxSockets, templatePath } from './itemTemplates.js';
+export { itemTemplateChain, parseItemTemplate, templateField, templateMaxQuality, templateMaxSockets, templatePath } from './itemTemplates.js';
 export type { ItemTemplateFile } from './itemTemplates.js';
 
 export { ITEM_CLASS_FLAGS, itemClassFlag } from './itemClassFlags.js';

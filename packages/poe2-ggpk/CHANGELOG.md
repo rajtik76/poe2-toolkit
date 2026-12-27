@@ -4,6 +4,12 @@ All notable changes to `@poe2-toolkit/ggpk` are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `templateMaxQuality(chain)` (#106): the most quality an item template takes.
+
 ## [5.3.0] - 2026-12-26
 
 ### Changed

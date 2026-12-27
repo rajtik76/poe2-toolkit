@@ -120,3 +120,10 @@ export function templateMaxSockets(chain: ItemTemplateFile[]): number {
 
   return Math.max(0, ...counts.filter(Number.isFinite));
 }
+
+/** The most quality a template takes, `Quality { max_quality }`. `0` without one. */
+export function templateMaxQuality(chain: ItemTemplateFile[]): number {
+  const quality = Number(templateField(chain, 'Quality', 'max_quality'));
+
+  return Number.isFinite(quality) ? quality : 0;
+}

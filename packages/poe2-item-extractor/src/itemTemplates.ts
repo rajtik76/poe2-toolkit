@@ -3,7 +3,7 @@
  * can have, the slot it goes in, its rarities and its quality.
  */
 
-import { itemTemplateChain, templateField, templateMaxSockets } from '@poe2-toolkit/ggpk';
+import { itemTemplateChain, templateField, templateMaxQuality, templateMaxSockets } from '@poe2-toolkit/ggpk';
 import type { GgpkSource, ItemTemplateFile } from '@poe2-toolkit/ggpk';
 
 export { parseItemTemplate, templatePath } from '@poe2-toolkit/ggpk';
@@ -81,13 +81,12 @@ export async function loadItemTemplate(
   files: Map<string, Promise<ItemTemplateFile | null>> = new Map(),
 ): Promise<ItemTemplate> {
   const chain = await itemTemplateChain(source, id, files);
-  const quality = templateField(chain, 'Quality', 'max_quality');
 
   return {
     tags: tagsOf(chain),
     maxSockets: templateMaxSockets(chain),
     inventoryType: templateField(chain, 'Mods', 'inventory_type') ?? null,
     rarities: raritiesOf(chain),
-    maxQuality: quality !== undefined && Number.isFinite(Number(quality)) ? Number(quality) : 0,
+    maxQuality: templateMaxQuality(chain),
   };
 }

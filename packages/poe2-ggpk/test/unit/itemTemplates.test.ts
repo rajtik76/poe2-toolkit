@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { itemTemplateChain, parseItemTemplate, templateField, templateMaxSockets, templatePath } from '../../src/itemTemplates.js';
+import { itemTemplateChain, parseItemTemplate, templateField, templateMaxQuality, templateMaxSockets, templatePath } from '../../src/itemTemplates.js';
 import type { ItemTemplateFile } from '../../src/itemTemplates.js';
 import type { GgpkSource } from '../../src/source.js';
 
@@ -98,6 +98,14 @@ describe('templateField', () => {
 
     expect([support, active].map((chain) => templateField(chain, 'Quality', 'max_quality'))).toEqual(['0', '20']);
     expect(templateField(active, 'Quality', 'min_quality')).toBeUndefined();
+  });
+});
+
+describe('templateMaxQuality', () => {
+  it("is the template's, 0 without a Quality component", async () => {
+    expect(templateMaxQuality(await itemTemplateChain(sourceOf(), 'Metadata/Items/Gems/ActiveSkillGem'))).toBe(20);
+    expect(templateMaxQuality(await itemTemplateChain(sourceOf(), 'Metadata/Items/Gems/SupportSkillGem'))).toBe(0);
+    expect(templateMaxQuality(await itemTemplateChain(sourceOf(), 'Metadata/Items/Item'))).toBe(0);
   });
 });
 
