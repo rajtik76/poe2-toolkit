@@ -133,7 +133,8 @@ name. Each value is a `Mod`:
   (`min: 126, max: 180`) and shown per second (`displayMin: 2.1, displayMax: 3`,
   "(2.1-3) Life Regeneration per second"); a "reduced" line shows a raw -15 as
   15. The display pair is the line's `(low-high)`, low to high, for an input
-  bounded by what the player reads. The raw pair is what an item's mod values,
+  bounded by what the player reads: a "reduced" roll of -20 to -10 is 10 to 20, so
+  `displayMin` is there the end of `max`. The raw pair is what an item's mod values,
   `renderBlock` and `rawModValues` take. A display end is `null` where the
   line shows no number for it: a stat with no line ("Instant Recovery", a
   hidden stat), or a value its line prints in words ("Loads an additional

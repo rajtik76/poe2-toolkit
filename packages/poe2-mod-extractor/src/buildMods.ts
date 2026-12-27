@@ -15,7 +15,8 @@ export interface ModRoll {
   /**
    * The low end as the mod's line shows it, the description's handlers applied: 7 for a leech roll the table holds as
    * 700, 10 for a "reduced" roll of -10. With {@link ModRoll.displayMax} it is the `(low-high)` of {@link Mod.stats},
-   * low to high as the line writes it. `null` where no line shows that end.
+   * low to high as the line writes it, a negative roll's too: -20 to -10 is 10 to 20, so this end may be
+   * {@link ModRoll.max}'s. `null` where no line shows that end.
    */
   displayMin: number | null;
   /** The high end as the mod's line shows it: see {@link ModRoll.displayMin}. */
