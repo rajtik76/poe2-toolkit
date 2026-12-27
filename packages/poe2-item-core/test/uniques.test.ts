@@ -98,6 +98,21 @@ describe('newUnique', () => {
     );
   });
 
+  it('throws for a definition with ranges for another count of rolls than the mod has, as uniqueModProblems does', () => {
+    const item: ItemInstance = { base: 'Regalia', rarity: 'unique', unique: 'Plain', sockets: [], explicits: [{ id: 'Resist', values: [12] }] };
+
+    for (const [id, rolls, message] of [
+      ['Resist', [[10, 20], [1, 2]], 'Plain has 2 ranges for the 1 rolls of Resist'],
+      ['Two', [[1, 2]], 'Plain has 1 ranges for the 2 rolls of Two'],
+    ] as const) {
+      const data = { ...DATA, uniques: [{ unique: 'Plain', base: 'Regalia', explicits: [{ id, rolls }] }] };
+
+      expect(() => newUnique(data, 'Plain')).toThrow(message);
+      expect(() => uniqueModProblems(data, item)).toThrow(message);
+      expect(checkUniqueDefinitions(data)).toMatchObject([{ unique: 'Plain', problem: 'roll-count' }]);
+    }
+  });
+
   it("keeps a unique's sockets to its definition's, its corruption counted, its base's without one", () => {
     expect(socketLimit(DATA, newUnique(DATA, 'Splendour'))).toBe(4);
     expect(socketLimit({ ...DATA, items: { ...DATA.items, Regalia: base(2, { socketCap: 4 }) } }, { ...newUnique(DATA, 'Splendour'), corrupted: true })).toBe(5);

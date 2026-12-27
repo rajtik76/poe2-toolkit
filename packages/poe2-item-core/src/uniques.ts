@@ -71,10 +71,17 @@ function rangesOf(line: UniqueModLine, mod: CoreMod): readonly (readonly [number
   return line.rolls ?? mod.rolls.map((roll) => [roll.min, roll.max] as const);
 }
 
-/** The definition's mod lines of one kind at the options picked, each with its mod (text lines left out). */
-function activeMods(data: SocketData, lines: readonly UniqueModLine[], picked: UniquePicks): { line: UniqueModLine; id: string; mod: CoreMod }[] {
+/**
+ * The mod lines of one kind of a unique's definition at the options picked, each with its mod (text lines left out).
+ * @throws When a line has ranges for another count of rolls than its mod: which value is whose is not known.
+ */
+function activeMods(data: SocketData, unique: string, lines: readonly UniqueModLine[], picked: UniquePicks): { line: UniqueModLine; id: string; mod: CoreMod }[] {
   return lines.flatMap((line) => {
     const mod = line.id === undefined ? undefined : own(data.mods, line.id);
+
+    if (mod !== undefined && line.rolls !== undefined && line.rolls.length !== mod.rolls.length) {
+      throw new Error(`${unique} has ${line.rolls.length} ranges for the ${mod.rolls.length} rolls of ${line.id}`);
+    }
 
     return mod !== undefined && lineActive(line, picked) ? [{ line, id: line.id!, mod }] : [];
   });
@@ -82,7 +89,7 @@ function activeMods(data: SocketData, lines: readonly UniqueModLine[], picked: U
 
 /**
  * The ranges the values are checked by: a passive not picked yet (From Nothing's keystone, 0) is in the range of any, as
- * {@link newUnique} leaves it.
+ * {@link newUnique} leaves it. As many ranges as the mod has rolls: a definition with another count is refused before.
  */
 export function rangesFor(ranges: readonly (readonly [number, number])[], mod: CoreMod, values: readonly number[]): readonly (readonly [number, number])[] {
   return ranges.map((range, roll) => (mod.rolls[roll]!.passive === true && values[roll] === 0 ? [0, 0] : range));
@@ -92,8 +99,8 @@ export function rangesFor(ranges: readonly (readonly [number, number])[], mod: C
  * The lines as the item's mods: each at the top of its range, as a base implicit counts without a value. A range of
  * passives has no top: none is picked, 0.
  */
-function topMods(data: SocketData, lines: readonly UniqueModLine[], picked: UniquePicks): ItemMod[] {
-  return activeMods(data, lines, picked).map(({ line, id, mod }) => ({
+function topMods(data: SocketData, unique: string, lines: readonly UniqueModLine[], picked: UniquePicks): ItemMod[] {
+  return activeMods(data, unique, lines, picked).map(({ line, id, mod }) => ({
     id,
     values: rangesOf(line, mod).map(([min, max], roll) => (mod.rolls[roll]!.passive === true && min !== max ? 0 : max)),
   }));
@@ -105,7 +112,7 @@ function topMods(data: SocketData, lines: readonly UniqueModLine[], picked: Uniq
  * `text` is the tooltip's, not a mod), its sockets as many as it may have ({@link socketLimit}: the definition's) and its
  * jewel sockets, all empty, and the options picked as `picks`.
  * @throws When the data has no definition of it, `picks` names a choice or an option it does not offer, or a line names a
- * mod the data does not have ({@link checkUniqueDefinitions} says so before).
+ * mod the data does not have or gives it ranges for another count of rolls ({@link checkUniqueDefinitions} says so before).
  */
 export function newUnique(data: SocketData, unique: string, picks: UniquePicks = {}): ItemInstance {
   const definition = uniqueDefinition(data, unique);
@@ -121,8 +128,8 @@ export function newUnique(data: SocketData, unique: string, picks: UniquePicks =
     throw new Error(`${unique} names a mod the data does not have: ${unknown.id}`);
   }
 
-  const implicits = topMods(data, definition.implicits ?? [], picked);
-  const explicits = topMods(data, definition.explicits, picked);
+  const implicits = topMods(data, unique, definition.implicits ?? [], picked);
+  const explicits = topMods(data, unique, definition.explicits, picked);
   const baseVariant = uniqueBaseVariant(definition, picked);
   const made: ItemInstance = {
     base: definitionBase(definition, picked),
@@ -242,6 +249,7 @@ export function checkUniqueDefinitions(data: DefinitionData, definitions: readon
  * definition does not give there, a value outside its line's range (the line's `rolls`, else the mod's), a mod the
  * definition gives that the item lacks. `no-definition` for an item that names no unique or one with no definition.
  * Empty when the item fits.
+ * @throws When a line of the definition gives its mod ranges for another count of rolls, as {@link newUnique} does.
  */
 export function uniqueModProblems(data: SocketData, item: ItemInstance): UniqueModIssue[] {
   const definition = item.unique === undefined ? undefined : uniqueDefinition(data, item.unique);
@@ -265,7 +273,7 @@ export function uniqueModProblems(data: SocketData, item: ItemInstance): UniqueM
       [definition.explicits, item.explicits ?? []],
     ] as const
   ).flatMap(([lines, mods]) => {
-    const active = activeMods(data, lines, picked);
+    const active = activeMods(data, definition.unique, lines, picked);
     const extra = mods.flatMap((mod): UniqueModIssue[] => {
       const line = active.find(({ id }) => id === mod.id);
 

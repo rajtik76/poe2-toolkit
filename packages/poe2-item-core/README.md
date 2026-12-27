@@ -683,7 +683,8 @@ choices; old versions of a unique (its `{version}`) are not part of one.
   mod-extractor's `passive`, not picked yet: `0`, which the tooltip shows no line for), its sockets
   (`socketLimit`: the definition's `sockets`, else its base's) and jewel
   sockets, all empty, the options kept as `picks`. It throws for a unique
-  without a definition, an option it does not offer and a mod the data lacks.
+  without a definition, an option it does not offer, a mod the data lacks and
+  ranges for another count of rolls than the mod has.
 - `checkUniqueDefinitions(data, definitions?)` reports what does not fit the
   data, throwing nothing: a key `uniqueList` does not give (`unknown-unique`:
   an internal name such as Kingsguard, which is The Biting Gale), a second
@@ -699,7 +700,8 @@ choices; old versions of a unique (its `{version}`) are not part of one.
   lacks (`missing`); `no-definition` for an item without one. An item without
   `picks` (read back from a link) is read at the options `newUnique` picks,
   each choice its first; `unknown-pick` for a choice or an option the
-  definition does not have.
+  definition does not have. It throws for ranges of another count, as
+  `newUnique` does: `checkUniqueDefinitions` finds them all before.
 - `uniqueDefinition(data, unique)` finds a definition, `resolvePicks(definition,
   picks)` the option of each choice, `uniqueLines(definition, picks)` its lines
   at those options: what tooltip-core's `itemInstanceInput` shows of a unique

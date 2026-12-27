@@ -21,6 +21,9 @@ follow [Semantic Versioning](https://semver.org/).
 - `newUnique` and `assembleItem` leave a passive a unique's mod names unpicked, `0`, where its
   definition gives a range (#125): From Nothing's keystone. It was the top of the range, a number
   of no passive. It needs mods extracted again.
+- `newUnique` and `uniqueModProblems` throw for a definition whose line has ranges for another
+  count of rolls than its mod (`checkUniqueDefinitions`' `roll-count`). They made and checked
+  values that belong to no roll.
 
 ## [5.4.0] - 2026-12-27
 
