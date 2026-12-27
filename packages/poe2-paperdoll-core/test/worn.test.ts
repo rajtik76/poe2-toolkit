@@ -49,6 +49,7 @@ const DATA: PaperdollCoreData = {
     'Tall Hat': base('Helm', 2, 4),
     // A base with no size of its own, and one with no class flags: one cell, a slot of its type only.
     Odd: base('Weapon', null, null, { classFlags: null }),
+    'Gold Ring': base('Ring', 1, 1),
     'Rawhide Belt': base('Belt', 2, 1, { implicits: ['FlaskLife', 'CharmSlots3', 'Gone'] }),
     'Life Flask': base('Flask', 1, 2, { itemClass: 'LifeFlask' }),
     'Mana Flask': base('Flask', 1, 2, { itemClass: 'ManaFlask' }),
@@ -205,6 +206,11 @@ describe('charmSlots', () => {
     // A belt's own "Has +1 Charm Slot" is the belt's alone.
     expect(opened({ Belt1, Helm1: item('Iron Hat', [], { explicits: [{ id: 'BeltCharm', values: [1] }] }) })).toBe(1);
     expect(opened({ Belt1, Helm1: item('Dagger', [], more), LifeFlask: item('Nothing', [], more) })).toBe(1);
+    // Nor one the character does not wear: in a slot not unlocked, or an off hand its main hand blocks.
+    const ring = item('Gold Ring', [], more);
+    const shield = item('Buckler', [], more);
+    expect([opened({ Belt1, Ring3: ring }), opened({ Belt1, Ring3: ring }, { thirdRing: true })]).toEqual([1, 2]);
+    expect([opened({ Belt1, Weapon1: item('Greatsword'), Offhand1: shield }), opened({ Belt1, Weapon1: item('Mace'), Offhand1: shield })]).toEqual([1, 2]);
     expect(opened({ Belt1 }, { charmSlots: 1 })).toBe(2);
     expect(opened({ Belt1, Helm1: item('Iron Hat', [], more) }, { charmSlots: 5 })).toBe(3);
   });

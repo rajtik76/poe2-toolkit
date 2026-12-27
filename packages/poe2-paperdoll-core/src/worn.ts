@@ -173,18 +173,12 @@ export function charmSlots(data: PaperdollCoreData, belt: ItemInstance | undefin
   return resolved === null ? 0 : Math.min(MAX_CHARM_SLOTS, statSum(data, resolved, [...BELT_CHARM_SLOTS, MORE_CHARM_SLOTS]));
 }
 
-/** The charm slots the character has: the belt's, and each "+1 Charm Slot" of the other items worn and of the passives. */
-function openedCharmSlots(data: PaperdollCoreData, equipment: Equipment, passives: number, rules: readonly OffHandRule[]): number {
-  const slots = data.layout.slots.reduce((sum, slot) => {
-    const item = equipment[slot.id];
-    const resolved = item === undefined ? null : resolve(data, item);
-
-    if (item === undefined || resolved === null || !fits(slot, resolved.base, rules)) {
-      return sum;
-    }
-
-    return sum + (slot.id === 'Belt1' ? charmSlots(data, item) : statSum(data, resolved, [MORE_CHARM_SLOTS]));
-  }, passives);
+/**
+ * The charm slots the character has: the belt's, and each "+1 Charm Slot" of the passives and of the other items worn. An
+ * item its slot does not take, a blocked off hand and one in a slot the character has not are not worn, and add none.
+ */
+function openedCharmSlots(data: PaperdollCoreData, worn: readonly { slot: DollSlot; item: WornItem }[], passives: number): number {
+  const slots = worn.reduce((sum, { slot, item }) => sum + (slot.id === 'Belt1' ? charmSlots(data, item.item) : statSum(data, item, [MORE_CHARM_SLOTS])), passives);
 
   return Math.min(MAX_CHARM_SLOTS, slots);
 }
@@ -254,18 +248,28 @@ function besideMainHand(main: WornItem | null, off: WornItem | null, empty: bool
 export function wornEquipment(data: PaperdollCoreData, equipment: Equipment, options: WornOptions = {}): WornEquipment {
   const rules = [...new Set([...(options.offHandRules ?? []), ...equipmentOffHandRules(data, equipment)])];
   const owns = (slot: DollSlot) => !slot.unlockable || (slot.weaponSet !== undefined ? options.weaponSets === 3 : options.thirdRing === true);
-  const opened = openedCharmSlots(data, equipment, options.charmSlots ?? 0, rules);
   const charms = data.layout.slots.filter((slot) => slot.locked !== undefined).map((slot) => slot.id);
 
-  const slots = data.layout.slots.filter(owns).map((slot): WornSlot => {
+  const beside = data.layout.slots.filter(owns).map((slot) => {
     const { id, weaponSet } = slot;
     const item = equipment[id];
     const resolved = item !== undefined ? resolve(data, item) : null;
-    const locked = slot.locked !== undefined && charms.indexOf(id) >= opened;
     const { itemBlocked, blocked, ghost } =
       slot.inventoryType === 'Offhand' && weaponSet !== undefined
         ? besideMainHand(mainHand(data, equipment, weaponSet, rules), resolved, item === undefined, rules)
         : { itemBlocked: false, blocked: false, ghost: null };
+
+    return { slot, item, resolved, itemBlocked, blocked, ghost };
+  });
+  const opened = openedCharmSlots(
+    data,
+    beside.flatMap(({ slot, resolved, itemBlocked }) => (resolved !== null && problemOf(slot, resolved, itemBlocked, false, rules) === null ? [{ slot, item: resolved }] : [])),
+    options.charmSlots ?? 0,
+  );
+
+  const slots = beside.map(({ slot, item, resolved, itemBlocked, blocked, ghost }): WornSlot => {
+    const { id, weaponSet } = slot;
+    const locked = slot.locked !== undefined && charms.indexOf(id) >= opened;
     const problem = item === undefined ? null : problemOf(slot, resolved, itemBlocked, locked, rules);
 
     return { id, ...(weaponSet !== undefined ? { weaponSet } : {}), worn: problem === null ? resolved : null, problem, locked, ghost, blocked };
