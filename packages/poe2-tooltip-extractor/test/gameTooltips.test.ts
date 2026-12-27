@@ -329,6 +329,12 @@ describe.skipIf(!available())('gem tooltips as the game shows them', () => {
     ]);
   });
 
+  it('Flameblast corrupted twice: "Twice Corrupted" in place of "Corrupted"', () => {
+    expect(lines('Flameblast', { level: 20, levelFromCorruption: -1, corrupted: true, twiceCorrupted: true, quality: 23 }).filter((line) => /orrupt|Quality/.test(line))).toEqual([
+      '-1 Level from Corruption', 'Quality: +23%', 'Twice Corrupted',
+    ]);
+  });
+
   it('Ice Nova 3 without quality, in the advanced view', () => {
     expect(lines('Ice Nova', { level: 3, quality: 0, advanced: true }).slice(0, 5)).toEqual([
       'AoE, Cold, Duration, Nova, Repeatable', 'Level: 3', 'Cost: 10 Mana', 'Cast Time: 1.00s', 'Critical Hit Chance: 12.00%',

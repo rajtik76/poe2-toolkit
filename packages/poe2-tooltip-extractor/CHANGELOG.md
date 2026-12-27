@@ -8,8 +8,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
-- The tooltip data has the texts of a gem's level changed by corruption (#106) and "Added
-  Attack Time" (#107), which tooltip-core asks for: extract it again.
+- The tooltip data has the texts of a gem's level changed by corruption (#106), "Added
+  Attack Time" (#107) and "Twice Corrupted" (#105), which tooltip-core asks for: extract it again.
 
 ## [5.3.0] - 2026-12-26
 
