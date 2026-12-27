@@ -22,8 +22,8 @@ flowchart LR
 
 | Source | Kind | Used for |
 |---|---|---|
-| `ItemBoxPaperDollInventoryLayout` | table, 10 rows | the ten equipment slots: size in cells, place in pixels, the cell |
-| `Inventories` | table, 134 rows | the slot's id (`Helm1`) |
+| `ItemBoxPaperDollInventoryLayout` | table | the ten equipment slots: size in cells, place in pixels, the cell |
+| `Inventories` | table | the slot's id (`Helm1`) |
 | `Art/Textures/Interface/2D/2DArt/UIImages/InGame/InventoryPanel/` | files | the panel and its pieces, each with a `4K/` variant |
 | `.../InGame/InventoryPanelWeaponSwapMini.dds`, `.../InGame/4K/...` | files | the small slot of the other weapon set |
 
@@ -34,7 +34,8 @@ places) and `Data/Balance/*.datc64` of other inventories.
 ## The layout table
 
 `ItemBoxPaperDollInventoryLayout` has one row per equipment slot. dat-schema
-names only its first column; the others were read by their values:
+names the columns read here since dat-schema#273; what they mean was read from their
+values:
 
 | Column | Type | Meaning | Helm1 |
 |---|---|---|---|
@@ -45,7 +46,7 @@ names only its first column; the others were read by their values:
 | 7 `CellSize` | i32 | a cell in pixels, 78 on every row | 78 |
 | 8 | bool | `true` on every row (not read) | true |
 
-`@poe2-toolkit/ggpk` names columns 3 to 7. The ten rows:
+The ten rows:
 
 | Inventory | Width x Height | X, Y |
 |---|---|---|

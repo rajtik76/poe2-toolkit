@@ -42,7 +42,7 @@ happens to use.
 | node positions, sizes, hub geometry, arcs, hit-test math | tree-scene |
 | the tree's data, a build's allocation, the game's rules | tree-core |
 | WebGL canvas (PixiJS), device-pixel sizing, scene graph, layer order | this package |
-| pan, zoom, wheel, fullscreen, pointer hover and click | this package |
+| pan, zoom, wheel, pointer hover and click | this package |
 | loading atlas bitmaps, colors, tooltips, surrounding UI | you |
 
 ## Install
@@ -121,6 +121,10 @@ example, which leaves the atlases in `graphics`:
 
 ```ts
 import { mkdir, writeFile } from 'node:fs/promises';
+import type { TreeBundle } from '@poe2-toolkit/tree-extractor';
+
+// extractTree's: const { graphics } = await extractTree(source);
+declare const graphics: TreeBundle['graphics'];
 
 await mkdir('./public/assets', { recursive: true });
 
@@ -182,9 +186,10 @@ from the gold basic tree: set I red, set II green by default (the in-game
 colours) and set III light blue (as in PoB), on both the node frame and its
 active rail. A rail bridging two sets is drawn inactive, since it belongs to
 neither set's view. The set tints
-and the removal-preview colour are tunable through the `colors` prop; the
-defaults are also exported as `DEFAULT_TREE_COLORS` if you want to extend
-rather than replace them.
+and the removal-preview colour are tunable through the `colors` prop (`weaponSet1`, `weaponSet2`,
+`weaponSet3`, `removePreview`, each a number like `0xe05252`): give only the
+ones you change, the others keep their default. The defaults are exported as
+`DEFAULT_TREE_COLORS`, for a legend: `weaponSet[1]` to `[3]` and `removePreview`.
 
 **Jewel circles.** A jewel with a radius draws its circle (`scene.jewelRadii`)
 from the `jewel-radius` atlas, or as a plain line without it. The circle is a
@@ -249,17 +254,17 @@ for a renderer that wants to draw those instead; `TreeView` does not use them.
   debugIds                      // overlay each node's skill id (debug; off by default)
   zoom={{ maxScale, minFitFactor, overscroll }} // tune zoom-in cap, zoom-out floor, pan slack
   controls={controlsRef}        // imperative zoomIn() / zoomOut()
-  onNodeClick={(skill, screen) => …}
-  onNodeDoubleClick={(skill) => …}
-  onNodeHover={(skill, screen) => …}
-  onInteractStart={() => …}     // a press started on the canvas (e.g. close popovers)
+  onNodeClick={onClick}         // (skill, screen)
+  onNodeDoubleClick={onDouble}  // (skill)
+  onNodeHover={onHover}         // (skill, screen)
+  onInteractStart={onStart}     // a press started on the canvas (e.g. close popovers)
   className={className}         // forwarded to the canvas wrapper element
   style={style}                 // forwarded to the canvas wrapper element
 />
 ```
 
 Exported types: `TreeViewProps`, `TreeViewControls`, `AllocationPreview`,
-`EdgeOverlay`, `CentreSprite`, `ZoomLimits`, `HighlightStyle`, `RenderResources`.
+`EdgeOverlay`, `CentreSprite`, `CentreSprites`, `TreeColors`, `ZoomLimits`, `HighlightStyle`, `RenderResources`.
 Every prop and every field on these types carries its own doc-comment, shown on
 hover in your editor and shipped in the package's `.d.ts` - so the per-field
 detail lives there, not duplicated here.

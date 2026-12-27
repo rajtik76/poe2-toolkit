@@ -84,8 +84,8 @@ don't tell you.
 
 `data` is the `data.json` payload `@poe2-toolkit/tree-core` normalizes: `nodes`
 and `groups` keyed by numeric id, plus `classes`, arc `edges`, `roots`,
-`jewelSlots`, `jewelRadii`, `questRewards`, `jewelPassives`, the synthesized attribute `skillOverrides`, the tree bounds
-(`min_x`/`min_y`/`max_x`/`max_y`) and the passive-point budget. The shape a
+`jewelSlots`, `jewelRadii`, `questRewards`, `jewelPassives`, the synthesized attribute `skillOverrides`, the extent of the nodes on
+the tree (`min_x`/`min_y`/`max_x`/`max_y`) and the passive-point budget. The shape a
 consumer touches most is a node in `nodes`. A notable, keyed by its skill id:
 
 ```json
@@ -94,7 +94,8 @@ consumer touches most is a node in `nodes`. A notable, keyed by its skill id:
   "name": "Life from Death",
   "icon": "Art/2DArt/SkillIcons/passives/HiredKiller2.dds",
   "stats": ["Recover 3% of maximum Life on Kill"],
-  "group": 1300,
+  "statIds": ["recover_%_maximum_life_on_kill"],
+  "group": 1305,
   "orbit": 3,
   "orbitIndex": 4,
   "x": 3224.817,
@@ -136,13 +137,14 @@ coordinates and stat text vary per extract. The rules the types don't spell out:
   its popup. Each is there only when it carries a link, on a node, a
   `skillOverrides` entry and a `variantEffects` pick. GGG's own export writes
   the links straight into `name` and `stats`; `tree-core` reads both forms.
-- **Released content only.** Unnamed and `[DNT ...]` nodes and every node of a
+- **Released content only.** Unnamed nodes, a mastery aside, and `[DNT ...]` ones and every node of a
   disabled or `[DNT ...]` ascendancy are left out, together with their edges and
   any group they leave empty.
 - **Geometry is optional.** Graph nodes carry `group`/`orbit`/`orbitIndex`/`x`/`y`
   and `out`; data-only override nodes (swapped in per class, or per ascendancy
-  that replaces another, like Abyssal Lich for Lich) carry only
-  `skill`/`name`/`icon`/`stats`, no coordinates or edges. An override whose base
+  that replaces another, like Abyssal Lich for Lich) carry only what they show
+  (`skill`, `name`, `icon`, `stats`, their marked-up forms, `statIds`,
+  `grantedSkill`), no coordinates, edges or kind flags. An override whose base
   node GGG has taken off the tree is left out.
 - **Variant nodes (1.0).** A node whose effect the player picks (Infernal
   Covenant, Lessons in War, ...) carries `isMultipleChoiceVariant` and
@@ -293,6 +295,24 @@ they join is mapped in
 
 Released PoE2 classes and ascendancies only; the GGPK's leftover PoE1 placeholder
 classes are filtered out from the data.
+
+### Tables this needs
+
+- the nodes, the classes and what they show: `PassiveSkills`, `Characters`,
+  `Ascendancy`, `ClassPassiveSkillOverrides`, `AscendancyPassiveSkillOverrides`,
+  `PassiveSkillVariants`, `PassiveSkillMasteryGroups`, `Stats`, `SkillGems`,
+  `BaseItemTypes`, `ClientStrings`, `GameConstants`;
+- the points and the quests' passives: `ExperienceLevels`, `QuestStaticRewards`,
+  `QuestFlags`, `PassiveSkillQuestStaticRewards`;
+- a node's anointment recipe: `BlightCraftingRecipes`, `BlightCraftingResults`,
+  `BlightCraftingItems`, `Mods`;
+- the jewels: `PassiveJewelSlots`, `PassiveJewelRadii`, `PassiveJewelRadiiArt`,
+  `AlternateTreeArt`, `AlternateTreeExtraPassiveOverridesFromJewelStats`;
+- the art: `PassiveSkillTreeUIArt`, `PassiveSkillTreeNodeFrameArt`,
+  `PassiveSkillTreeMasteryArt`.
+
+A source whose `tablesDir` lacks one throws. `GGPK_COLUMNS` lists the columns of
+each, [DATA.md](./DATA.md) says what they mean.
 
 ## Attributions and legal
 

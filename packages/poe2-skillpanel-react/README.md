@@ -121,7 +121,9 @@ export function Skills({ data, tooltipData }: { data: GemData & { layout: PanelL
   element marked `data-problem`.
 
 With `onMoveSupport`, a support is dragged out of its socket by a held pointer or a
-touch and let go on another, of its skill or of another. With `onMoveSkill`, a
+touch and let go on another, of its skill or of another. A press becomes a drag once
+the pointer has moved `DRAG_SLOP` (4 px); `RELEASE_WAIT` (100 ms) is how long a release
+the browser did not report is waited for. With `onMoveSkill`, a
 skill is dragged by its own socket, its supports with it, and let go anywhere on
 another row, an empty slot's too; one an item, a weapon or a passive gives is not,
 unless both `buildScene` and `skillMoveProblem` are given `moveGranted: true`.

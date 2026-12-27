@@ -101,7 +101,9 @@ Every box is in the window's reference pixels. Draw, in this order:
 2. **`rows`**, at `viewport` and cut at its edges. Their boxes are the scrolled
    content's, from the viewport's top left: move them up by the scroll.
    `contentHeight` is how far there is to scroll.
-3. **`frame`**, **`titleBar`**, **`close`**, and the texts at `title` and
+3. **`frame`**, **`titleBar`**, **`close`**, the **`scrollbar`** (its box, the
+   art of its `track` and `thumb`; how long the thumb is and where it sits is the
+   view's to say, from `contentHeight` and the scroll), and the texts at `title` and
    `capacity.lines`, from `capacity.counts` (gem-core's `supportCapacity`; `null`
    without a character).
 
@@ -111,7 +113,8 @@ A row has:
 - **`toggle`**: the button that collapses or expands it, its art by state.
 - **`icon`**: `pieces`, to draw in order.
 - **`name`**, **`level`**: a text and where it goes, `null` on a collapsed row; `level` also for a
-  skill given without one.
+  skill given without one. `level.changed` where corruption changed it: the game
+  draws the number in blue.
 - **`stat`**: the box, its text, its arrow, the weapon set, and the minions' buttons,
   white art to tint.
 - **`socket`**: the skill's own, its `pieces` in order.

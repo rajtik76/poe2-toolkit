@@ -12,7 +12,7 @@ export type EquipmentRule = 'giantsBlood' | 'lordOfTheWilds' | 'instrumentsOfPow
 
 /** What a character can equip by its passives, in the shape of paperdoll-core's `WornOptions`. */
 export interface EquipmentOptions {
-  /** 3 with a node that gives a third weapon set (the Druid's Manifold Master), else 2. */
+  /** 3 with a node that gives a third weapon set (Master at Arms' Manifold Master), else 2. */
   weaponSets: 2 | 3;
   /** A node that gives a third ring slot (the Ritualist's Unfurled Finger). */
   thirdRing: boolean;

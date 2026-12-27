@@ -29,8 +29,9 @@ Under `InGame/SkillPanel/` unless it says otherwise:
 | `SkillEffectRecommends/SkinRec`, `SkinRecIcon` | the skill effect button |
 
 A socket shows the **gem's item art** (`ItemVisualIdentity.DDSFile`, gem-extractor's
-`itemArt`), not its skill icon, the skill's own and the supports' alike. A
-support's is drawn larger than its socket and cut by the socket's circle.
+`itemArt`), not its skill icon, the skill's own and the supports' alike, but for a lineage
+support's: that shows its own plate and item (gem-extractor's `socketArt`; from the
+data, not seen in the game). A support's is drawn larger than its socket and cut by the socket's circle.
 
 ## How the places were measured
 

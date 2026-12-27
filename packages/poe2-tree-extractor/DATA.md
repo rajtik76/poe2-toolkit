@@ -54,25 +54,25 @@ Path of Building use. Foreign keys between tables are row indexes, not ids.
 | Source | Kind | Used for |
 |---|---|---|
 | `metadata/passiveskillgraph.psg` | binary | groups, node positions, edges, class-start roots |
-| `PassiveSkills` | table, 10 948 rows | every node's name, icon, stats, flags, ascendancy |
+| `PassiveSkills` | table | every node's name, icon, stats, flags, ascendancy |
 | `Stats` | table | stat ids behind `PassiveSkills.Stats` |
 | `data/statdescriptions/stat_descriptions.csd` | text | stat id + value to an English line |
 | `data/statdescriptions/passive_skill_stat_descriptions.csd` | text | passive wording that supersedes the base file |
-| `Characters` | table, 12 rows | classes, base attributes, class portrait |
-| `Ascendancy` | table, 37 rows | ascendancies, their class, portrait, replacement |
-| `ClassPassiveSkillOverrides` | table, 255 rows | per-class node swaps |
-| `AscendancyPassiveSkillOverrides` | table, 13 rows | per-ascendancy node swaps (Abyssal Lich over Lich) |
-| `PassiveSkillVariants`, `PassiveSkillVariantTypes` | tables, 416 and 140 rows | 1.0 variant nodes and their picks |
+| `Characters` | table | classes, base attributes, class portrait |
+| `Ascendancy` | table | ascendancies, their class, portrait, replacement |
+| `ClassPassiveSkillOverrides` | table | per-class node swaps |
+| `AscendancyPassiveSkillOverrides` | table | per-ascendancy node swaps (Abyssal Lich over Lich) |
+| `PassiveSkillVariants`, `PassiveSkillVariantTypes` | tables | 1.0 variant nodes and their picks |
 | `PassiveSkillMasteryGroups`, `PassiveSkillTreeMasteryArt` | tables | mastery background patterns |
-| `PassiveJewelSlots` | table, 68 rows | which nodes are jewel sockets |
+| `PassiveJewelSlots` | table | which nodes are jewel sockets |
 | `PassiveJewelRadii`, `GameConstants`, `ClientStrings` | tables | the sizes of the jewels' circles, their scale and their names |
 | `Mods` | table | the size a jewel base's implicit sets |
 | `PassiveJewelRadiiArt`, `AlternateTreeArt` | tables | the circles' art, and which sets are the timeless jewels' |
 | `SkillGems`, `BaseItemTypes` | tables | names and ids of granted skills and items |
 | `BlightCraftingResults`, `BlightCraftingRecipes`, `BlightCraftingItems` | tables | anointment recipes |
 | `QuestStaticRewards`, `QuestFlags`, `ExperienceLevels` | tables | the passive-point budget |
-| `PassiveSkillQuestStaticRewards` | table, 34 rows | the passives quests grant |
-| `AlternateTreeExtraPassiveOverridesFromJewelStats` | table, 25 rows | the notables Undying Hate puts in place of others (`PassiveSkill`, a row of `PassiveSkills` off the tree) |
+| `PassiveSkillQuestStaticRewards` | table | the passives quests grant |
+| `AlternateTreeExtraPassiveOverridesFromJewelStats` | table | the notables Undying Hate puts in place of others (`PassiveSkill`, a row of `PassiveSkills` off the tree) |
 | `PassiveSkillTreeUIArt`, `PassiveSkillTreeNodeFrameArt` | tables | node frame sprites |
 | `art/uiimages1.txt` | text | UI sprite name to DDS file and rectangle |
 

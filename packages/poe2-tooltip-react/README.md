@@ -62,7 +62,8 @@ const tooltip = buildTooltip({ kind: 'node', node }, tooltipData);
 | --- | --- |
 | `tooltip` | what `buildTooltip` returned |
 | `data` | the tooltip data it was built from: the colours, and the keyword popups a linked word opens |
-| `artUrl` | the URL of an image's PNG, given a UI sprite name or an anointment item's DDS path. `tooltip-extractor` writes each as `iconFile(reference)` |
+| `artUrl` | the URL of an image's PNG, given a UI sprite name or a DDS path: an anointment item's icon, and from the gems' data a gem's icon and hover image and the skills' icons in a support's boxes. Each extractor writes its own as `iconFile(reference)`: `tooltip-extractor` the tooltips' art, `gem-extractor` the gems' |
+| `gemTooltip` | the tooltip of a gem a line links ("Grants Skill"), see [A gem's tooltip on its skill](#a-gems-tooltip-on-its-skill) |
 | `children` | the app's own content, drawn after the sections: a socketed jewel, a picker |
 | `className` | added to the root's `poe2-tooltip` |
 | `pin` | `{ pinned, onToggle }`: draws the pin button, see below |
@@ -200,8 +201,11 @@ export function View({ data, tooltipOf }: { data: TooltipData; tooltipOf: (keywo
 }
 ```
 
-`tooltip` is asked again at every render, so it says what the view shows now;
-`anchor` gives the part's box in the root's pixels.
+`tooltip` is asked again at every render, so it says what the view shows now, and
+given `{ alt, held }`: `alt` while Alt is down (build an item's tooltip with
+`advanced: alt`), `held` while Alt or the pin holds it. `anchor` gives the part's box
+in the root's pixels. `scale` draws the tooltip larger or smaller than the page's
+text (1 by default), `className` goes on the element that places it.
 
 ### A gem's tooltip on its skill
 
@@ -282,7 +286,7 @@ from its own stylesheet, without a prop:
 | `--poe2-tooltip-panel-border` | `1px solid rgba(111, 154, 152, 0.45)`, a support's skill box without the game's art, and the line under its title |
 | `--poe2-tooltip-panel-stripe` | `#161616`, every other row of a box, as the game shades it |
 | `--poe2-tooltip-edge-background` | `rgba(0, 0, 0, 0.6)`, the box of a label at a line's edge: "Prefix" at the left, a mod's tier at the right |
-| `--poe2-tooltip-border-outset` | `13px`, how far a gem tooltip's frame (its shadow) reaches past the tooltip |
+| `--poe2-tooltip-border-outset` | `0.575em`, how far a gem tooltip's frame (its shadow) reaches past the tooltip |
 | `--poe2-tooltip-title-white-space` | `pre-line`: a name too long for the tooltip's width breaks onto a second line, each line centred; `nowrap` keeps it on one line, as the game does (its tooltip grows as wide as the name) |
 | `--poe2-tooltip-number-colour`, `--poe2-tooltip-number-dash-colour` | `TooltipText` with `numbers`: the colour of a number and of a range's dash. Unset, each its line's colour, so the line reads as the game's but for the dash |
 | `--poe2-tooltip-line-white-space` | `pre-line`: a line keeps the breaks of its text and wraps at the tooltip's width; `nowrap` keeps each on one line, for a list of mods in `TooltipText` |
@@ -290,13 +294,16 @@ from its own stylesheet, without a prop:
 | `--poe2-tooltip-underline-offset` | `0.16em`, how far a linked word's underline is below the letters: on the game's tooltips about a quarter of a capital's height below the baseline, further than a browser's own |
 | `--poe2-tooltip-underline-thickness` | `0.08em`, the underline's thickness, two pixels of the game's text |
 
+`spanColour(colour, data)` is a span's colour as the tooltip draws it, its CSS variable
+with the game's colour behind it, for text an app draws itself.
+
 The root carries `data-frame` (`normal`, `notable`, `keystone`, `jewel`, `gem`, `item`),
 so a stylesheet can size a notable's title as the game does. The parts have class
 names: `poe2-tooltip__header`, `__title`, `__subtitle`, `__icon`, `__anointment`,
 `__pin`, `__body`, `__section`, `__line`, `__gap`, `__separator`, `__tabs`,
 `__tablist`, `__tab`, `__tabpanel`, `__image` (an inline image in a line),
 `__keyword`, `__edge` (a label at a line's edge, `__edge--left` or `__edge--right`), `__popup`, `__anointment-name`, `__panels`, `__panel`,
-`__panel-box`, `__panel-title`, `__panel-row`, `__panel-granted`, `__border`.
+`__panel-box`, `__panel-title`, `__panel-row`, `__panel-icon-frame`, `__panel-granted`, `__border`.
 A rare's or a unique's name over its base is the title and the subtitle, both in the
 header art made for two lines. The game sets a gem's and an item's tooltip (`data-frame=item`, an augment's too)
 in Fontin SmallCaps throughout; set `--poe2-tooltip-font` for `[data-frame=gem]`

@@ -12,6 +12,7 @@ and links back here:
 - [runes, soul cores and idols](../poe2-rune-extractor/DATA.md)
 - [tooltips](../poe2-tooltip-extractor/DATA.md)
 - [paper doll](../poe2-paperdoll-extractor/DATA.md)
+- [skills window](../poe2-skillpanel-extractor/DATA.md)
 
 Checked against patch **1.0.0.2** (2026-12-11). The binary container is
 documented well in the

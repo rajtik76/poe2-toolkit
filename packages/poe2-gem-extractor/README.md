@@ -59,7 +59,7 @@ columns this extractor reads per table, so nothing else is decoded, and
 
 ```ts
 interface GemBundle {
-  data: GemData;         // gems + per-level requirement curves + tooltip scaling + tooltip art
+  data: GemData;         // gems, requirements, scaling; tooltipArt, kalguuranSupportLimits, grantedSkillSockets
   icons: GemIconsResult; // decoded icon PNGs + hover art + a pack/skip report
 }
 ```
@@ -138,11 +138,13 @@ this section is the shape and the rules that the types alone don't tell you.
 
 ### `data`: the gems (`GemData`)
 
-`GemData` has two maps, both keyed by the **last path segment of the base item
+`GemData` has three maps, `gems`, `requirements` and `scaling`, all keyed by the **last path segment of the base item
 id** (Path of Building's `normalizeGemId`, e.g. `SkillGemIceNova`); the last
-segment wins on a collision, matching how a consumer looks gems up.
+segment wins on a collision, matching how a consumer looks gems up. Beside them it has `tooltipArt`,
+`kalguuranSupportLimits` and `grantedSkillSockets`, described below.
 
-`data.gems` maps that key to a `Gem`. An active gem and a support gem:
+`data.gems` maps that key to a `Gem`. An active gem and a support gem, some
+of their fields:
 
 ```json
 "SkillGemIceNova": {
@@ -378,7 +380,8 @@ stat line (`statLineBg`), the section line (`separator`) and the icon's frame
 report.
 
 `data.scaling` maps the same key to a `GemScaling` - the resolved tooltip
-scaling per gem level, plus quality bonus lines:
+scaling per gem level, plus quality bonus lines. Some of its fields, without the
+levels between (each line also has its `markup`, the keyword links kept):
 
 ```json
 "SkillGemArc": {
@@ -388,16 +391,16 @@ scaling per gem level, plus quality bonus lines:
       "level": 1, "cost": 8, "castTime": 1.1, "cooldown": null, "reservation": null,
       "spellCritChance": 9, "attackCritChance": 0,
       "stats": [
-        { "text": "Deals 1 to 13 Lightning Damage", "min": 1, "max": 13 },
-        { "text": "Chains 5 times", "min": 5, "max": 5 },
+        { "text": "Deals 1 to 20 Lightning Damage", "min": 1, "max": 20 },
         { "text": "Chains 6 additional times when Lightning Infused", "min": 6, "max": 6 },
-        { "text": "200% more damage when Lightning Infused", "min": 200, "max": 200 },
+        { "text": "100% more damage when Lightning Infused", "min": 100, "max": 100 },
+        { "text": "Chains 5 times", "min": 5, "max": 5 },
         { "text": "50% increased Magnitude of Shock inflicted", "min": 50, "max": 50 }
       ]
     },
     { "level": 20, "cost": 81, "castTime": 1.1, "spellCritChance": 9,
       "stats": [
-        { "text": "Deals 20 to 386 Lightning Damage", "min": 20, "max": 386 },
+        { "text": "Deals 31 to 585 Lightning Damage", "min": 31, "max": 585 },
         { "text": "Chains 9 times", "min": 9, "max": 9 }
       ] }
   ],
@@ -524,6 +527,9 @@ The rules the shape alone doesn't tell you:
   qualityLines(scaling.SkillGemArc.qualityBonuses, 17, 20);
   // [{ set: 0, bonus: ['Chains +2(0-2) times'], own: ['[Chain|Chains] 8 times'], total: ['[Chain|Chains] 10 times'] }]
   ```
+
+  `bonusLines` and `bonusRange` of the same entry word a bonus alone, at a quality and
+  from 0 to `RANGE_QUALITY` (20), the range the game writes whatever a corrupted gem has.
 
   `bonus` is what the game's advanced view (Alt) shows, its range always the one to 20
   quality; `total` is what the skill shows without it, in place of the lines in `own`, or
@@ -667,7 +673,7 @@ they join is mapped in
 `tablesDir` lacks one will throw reading the missing table file. Beyond the
 gem build's own columns this reads
 `GrantedEffects.Id`/`CastTime`/`IsSupport`/`AdditionalStatSets`/`CostTypes`,
-`GrantedEffectsPerLevel.CostMultiplier`/`ReservationMultiplier`/`AttackSpeedMultiplier`,
+`GrantedEffectsPerLevel.CostMultiplier`/`ReservationMultiplier`/`AttackSpeedMultiplier`/`AdditionalAttackTime`,
 `CostTypes.Id`/`FormatText`/`Divisor`,
 `ActiveSkills.StatDescription`/`WeaponRequirements`,
 `GemEffects.AdditionalGrantedEffects`/`GrantedEffectDisplayOrder`,
@@ -681,7 +687,7 @@ gem build's own columns this reads
 `GrantedEffects.AllowedActiveSkillTypes`/`ExcludedActiveSkillTypes`/`AddedActiveSkillTypes`/`AddedMinionActiveSkillTypes`/`SupportsGemsOnly`/`IgnoreMinionTypes`/`CannotBeSupported`,
 `ActiveSkillType.Id`,
 `GemTags.Id`, `SkillGems.ItemExperienceType`,
-`GrantedEffectStatSets.Label`/`ImplicitStats`/`IgnoredStats`,
+`GrantedEffectStatSets.Label`/`ImplicitStats`/`IgnoredStats`/`UseSetAttackMulti`,
 `GrantedEffectStatSetsPerLevel.AdditionalFlags`/`BaseMultiplier` and
 `GrantedEffectQualityStats.ApplyToStatSets`, for `origins`
 `SkillGems.CraftingTypes`/`BaseSkillGem`, `PassiveSkills.GrantedSkill`,

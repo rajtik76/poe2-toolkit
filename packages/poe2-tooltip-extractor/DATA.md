@@ -1,13 +1,16 @@
 # Where the tooltip data lives
 
-What `@poe2-toolkit/tooltip-extractor` reads, and how. Patch 1.0.0.3.3.
+What `@poe2-toolkit/tooltip-extractor` reads, and how. The counts are of 1.0.0.3.3
+where no other patch is named.
 
 | Source | Kind | What it gives |
 | --- | --- | --- |
-| `metadata/ui/uisettings.xml` | file, UTF-16LE XML | the game's UI settings; its `MarkupColours` block maps each markup tag to a colour |
-| `KeywordPopups` | table, 1171 rows | the popup an underlined word opens |
+| `metadata/ui/uisettings.xml` | file, UTF-16LE XML | the game's UI settings; its `MarkupColours` block maps each markup tag to a colour, its `MarkupImages` block each inline mark to an image |
+| `KeywordPopups` | table | the popup an underlined word opens |
 | `PassiveJewelRadii`, `ClientStrings` | tables | the jewels' sizes (`Radius`) and their names (`JewelRadius<ID>`) |
-| `BlightCraftingItems` | table, 13 rows | the items that anoint a notable |
+| `ClientStrings`, `ClientStrings2` | tables | the UI's texts: a row's label, "Corrupted", "Grants Skill" |
+| `ItemFrameType` | table | an item tooltip's header, separator and name colour, by rarity |
+| `BlightCraftingItems` | table | the items that anoint a notable |
 | `BaseItemTypes`, `ItemVisualIdentity` | tables | an anointment item's name and icon |
 | `art/uiimages1.txt` | UI image index | sprite name -> texture and rectangle, read by `@poe2-toolkit/ggpk`'s `uiSprite` |
 
@@ -40,8 +43,8 @@ client's decision, not the data's. `tooltip-core` sets it, by these ids.
 | `Id` | the key a link names: `[Hit|Hits]` links `Hit`, `[Fire]` links `Fire` |
 | `Term` | the popup's title; empty when the popup shows an item or a modifier |
 | `Definition` | the popup's text, with markup: links, `<tag>{...}`, `<rgb(r,g,b)>{...}`, `<font:'fontin'>{...}`, inline icons `<<ExpedRuneFire>>`; paragraphs split by a blank line (CRLF) |
-| `ItemReference` | `KeywordPopupItemReference`: the item a popup without a title shows (214 rows) |
-| `ModReference` | `KeywordPopupModReference`: the modifier such a popup shows (37 rows) |
+| `ItemReference` | `KeywordPopupItemReference`: the item a popup without a title shows |
+| `ModReference` | `KeywordPopupModReference`: the modifier such a popup shows |
 
 A definition links others, and densely: following the links from `Ignite` or
 `Totem` reaches 126 of the 1171 popups. A link can name an id with no row (`Hits`,
@@ -65,7 +68,7 @@ ItemDescriptionActiveSkillGem      "Skills can be managed in the Skills Panel."
 ```
 
 `TOOLTIP_STRINGS` in tooltip-core lists them all. "Category" (a support's
-families) has no row; tooltip-core sets it.
+families) is `SupportFamilyDisplayString`.
 
 Some texts are only in `ClientStrings2`, a second table of the same shape
 (`Id`, `Text`): a granted skill's "Level {1} {0} (Max Level {2})"

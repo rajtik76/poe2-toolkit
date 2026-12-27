@@ -24,17 +24,17 @@ Three things are not repeated here because they are documented elsewhere:
 
 ```mermaid
 flowchart LR
-    mods["<b>Mods</b><br/>one row per mod, 18 697 rows"]
+    mods["<b>Mods</b><br/>one row per mod"]
     stats["<b>Stats</b><br/>stat ids behind Stat1..Stat6"]
     text["<b>stat_descriptions.csd</b><br/>stat id + value to a line"]
     group["<b>ModType, ModFamily</b><br/>ladder group, exclusion group"]
     tags["<b>Tags</b><br/>spawn weight vocabulary, shown tag names"]
-    essence["<b>EssenceMods</b><br/>what an essence gives, 180 rows"]
+    essence["<b>EssenceMods</b><br/>what an essence gives"]
     category["<b>EssenceTargetItemCategories</b><br/>the item classes it targets"]
-    emotion["<b>LiquidEmotionOutcomes</b><br/>what a Liquid Emotion gives, 26 rows"]
+    emotion["<b>LiquidEmotionOutcomes</b><br/>what a Liquid Emotion gives"]
     classes["<b>ItemClasses</b><br/>item class ids"]
-    granted["<b>ModGrantedSkills</b><br/>the skill a mod grants, 161 rows"]
-    bones["<b>AbyssBenchTicketTypes</b><br/>the Abyssal bones, 12 rows"]
+    granted["<b>ModGrantedSkills</b><br/>the skill a mod grants"]
+    bones["<b>AbyssBenchTicketTypes</b><br/>the Abyssal bones"]
     gems["<b>SkillGems</b> to <b>ActiveSkills</b><br/>the skill's gem, name, icon"]
 
     mods -- "Stat1..Stat6" --> stats
@@ -64,17 +64,17 @@ JSON is that row number.
 
 | Source | Kind | Used for |
 |---|---|---|
-| `Mods` | table, 18 697 rows | every mod: level, domain, kind, stats and roll ranges, spawn weights |
-| `Stats` | table, 30 149 rows | stat ids behind `Mods.Stat1` ... `Stat6`, and whether the game scales a stat's value (`IsScalable`) |
-| `ModType` | table, 13 249 rows | the ladder group of a mod (`Mod.group`) |
-| `ModFamily` | table, 6 428 rows | mutual exclusion groups (`Mod.families`) |
-| `Tags` | table, 1 364 rows | tag ids that gate spawn weights, and the names the game shows for a mod's tags |
-| `EssenceMods` | table, 180 rows (1.0.0.5.3) | the mods an essence gives, by target category (`Mod.essenceItemClasses`) |
+| `Mods` | table | every mod: level, domain, kind, stats and roll ranges, spawn weights |
+| `Stats` | table | stat ids behind `Mods.Stat1` ... `Stat6`, and whether the game scales a stat's value (`IsScalable`) |
+| `ModType` | table | the ladder group of a mod (`Mod.group`) |
+| `ModFamily` | table | mutual exclusion groups (`Mod.families`) |
+| `Tags` | table | tag ids that gate spawn weights, and the names the game shows for a mod's tags |
+| `EssenceMods` | table (1.0.0.5.3) | the mods an essence gives, by target category (`Mod.essenceItemClasses`) |
 | `EssenceTargetItemCategories` | table | the item classes of each target category |
-| `LiquidEmotionOutcomes` | table, 26 rows (1.0.1.2.2) | the mods a Liquid Emotion gives, by jewel (`Mod.liquidEmotionBases`) |
-| `AbyssBenchTicketTypes` | table, 12 rows (1.0.0.5.3) | the Abyssal bones (`bones`) |
+| `LiquidEmotionOutcomes` | table (1.0.1.2.2) | the mods a Liquid Emotion gives, by jewel (`Mod.liquidEmotionBases`) |
+| `AbyssBenchTicketTypes` | table (1.0.0.5.3) | the Abyssal bones (`bones`) |
 | `ItemClasses` | table | item class ids (`ItemClasses.Id`) |
-| `ModGrantedSkills` | table, 161 rows (1.0.0.5.3) | the skill gem a mod grants (`Mod.grantedSkills`) |
+| `ModGrantedSkills` | table (1.0.0.5.3) | the skill gem a mod grants (`Mod.grantedSkills`) |
 | `SkillGems`, `GemEffects`, `GrantedEffects`, `ActiveSkills`, `ItemExperiencePerLevel`, `BaseItemTypes` | tables | the granted skill's gem key, name, icon and levels, read by ggpk's `gemSkills` |
 | `data/statdescriptions/stat_descriptions.csd` | text | stat id + value to an English line |
 
@@ -96,13 +96,13 @@ One row per mod. Columns the extractor reads (the package exports the list as
 | `Domain` | what the mod is for (equipment, flask, monster, ...), a 1-based enum index. See [Domain and GenerationType](#domain-and-generationtype) |
 | `GenerationType` | what kind of mod it is (prefix, suffix, ...), a 1-based enum index. Same section |
 | `ModType` | row of `ModType`; the mod's ladder group, see [Groups, families and tiers](#groups-families-and-tiers) |
-| `Families` | list of `ModFamily` rows; the exclusion groups. 1 entry for 18 436 mods, 0 for 198, 2 for 62, 3 for 1 |
+| `Families` | list of `ModFamily` rows; the exclusion groups. Nearly every mod has one; some have none, a few two or three |
 | `Stat1` ... `Stat6` | `Stats` row or null: up to six stats the mod grants |
 | `Stat1Value` ... `Stat6Value` | `[min, max]` roll for the stat in the same slot |
 | `SpawnWeight_Tags`, `SpawnWeight_Values` | parallel lists: tag row and weight, see [Spawn weights](#spawn-weights) |
 | `ImplicitTags` | list of `Tags` rows: the mod's own tags, see [A mod's tags](#a-mods-tags) |
 | `RadiusJewelType` | which passives in a jewel's radius get the stats: 1 the small ones (102 mods of 1.0.1.2.2), 2 the notable ones (124), 3 none. The sentences are `ClientStrings` `ModStatJewelAddToSmall` and `ModStatJewelAddToNotable` |
-| `CraftingItemClassRestrictions` | exported, not read; empty in every row of 1.0.0.2 |
+| `CraftingItemClassRestrictions` | not read; empty in every row |
 
 ### Stats and roll ranges
 
@@ -173,9 +173,9 @@ mods only an essence gives have no positive spawn weight anywhere. The gate is
 `EssenceTargetItemCategories.ItemClasses` lists `ItemClasses` rows, named by
 their `Id` (`Gloves`, `Body Armour`, `One Hand Sword`). The extractor gives
 every mod a row names in `Mod` or `OutcomeMods` the classes of that row's
-category, each class once, as `essenceItemClasses`. On 1.0.0.5.3: 180 rows, 8
-of them with a `DisplayMod` and no `Mod`; 202 mods get classes, 81 of them
-with no positive spawn weight (only an essence gives them,
+category, each class once, as `essenceItemClasses`. Some rows have a
+`DisplayMod` and no `Mod`. Of the mods that get classes some have no positive spawn
+weight (only an essence gives them,
 `EssenceLocalRuneAndSoulCoreEffect1` on `Gloves` and `Boots`). The others
 also roll naturally: an essence's outcome tiers (`Strength2`).
 
@@ -253,8 +253,8 @@ is not always the gem's: `SkillGemCrossbowRequiem` is the gem "Requiem" and the
 skill "Compose Requiem") and `Icon_DDSFile`; the gem's levels are the
 `ItemCurrentLevel` of the `ItemExperiencePerLevel` rows of its `ItemExperienceType`.
 
-On 1.0.0.5.3: 161 rows, each a mod of its own. 131 are unique mods of the
-`Item` domain, 6 desecrated prefixes, 24 `Sentinel` suffixes. Most unique ones
+Each row is a mod of its own: unique mods of the `Item` domain, a few desecrated
+prefixes, `Sentinel` suffixes. Most unique ones
 write no line: their only stat is `dummy_stat_display_nothing`, or they have
 none (`UniqueGrantsHeraldOfAsh1`, `UniqueGrantsCastOnBlock1`), so the "Grants
 Skill" line is all the game shows of them. A few have a line of their own
@@ -272,25 +272,25 @@ the 1-based position in that list. So `Domain` 1 is the first name, `Item`.
 
 What the data supports in 1.0.0.2:
 
-| `Domain` | Rows | Seen in the data |
-|---|---|---|
-| 1 | 9 344 | equipment: `Strength1`, `LocalIncreasedPhysicalDamagePercent8`, uniques' rolls, implicits |
-| 2 | 182 | flasks and charms: `FlaskChargesAddedIncreasePercent1`, `CharmGuardWhileActive4` |
-| 3 | 2 462 | monsters: `MonsterVaalFlameBlastDaemon` |
-| 4 | 370 | chests: `LabyrinthChestTier0` |
-| 5 | 203 | areas and strongboxes: `StrongboxChestIncreasedRarityImplicit1` |
+| `Domain` | Seen in the data |
+|---|---|
+| 1 | equipment: `Strength1`, `LocalIncreasedPhysicalDamagePercent8`, uniques' rolls, implicits |
+| 2 | flasks and charms: `FlaskChargesAddedIncreasePercent1`, `CharmGuardWhileActive4` |
+| 3 | monsters: `MonsterVaalFlameBlastDaemon` |
+| 4 | chests: `LabyrinthChestTier0` |
+| 5 | areas and strongboxes: `StrongboxChestIncreasedRarityImplicit1` |
 
-| `GenerationType` | Rows | Seen in the data |
-|---|---|---|
-| 1 | 3 074 | prefixes (`IncreasedLife1`, "Hale") |
-| 2 | 2 820 | suffixes (`Strength1`, "of the Brute") |
-| 3 | 11 691 | everything else that is not a rollable affix, see the pitfall below |
-| 5 | 126 | corruption mods (`CorruptionIntelligence1`) |
+| `GenerationType` | Seen in the data |
+|---|---|
+| 1 | prefixes (`IncreasedLife1`, "Hale") |
+| 2 | suffixes (`Strength1`, "of the Brute") |
+| 3 | everything else that is not a rollable affix, see the pitfall below |
+| 5 | corruption mods (`CorruptionIntelligence1`) |
 
-The item-affix pool is `Domain` 1 with `GenerationType` 1 or 2: 2 703 rows. The
-other 33 domains (up to 40) and 17 other generation types are mostly map,
-monster, league and leftover content. Domain 1 also holds 6 533 rows of type 3
-and 108 of type 5.
+The item-affix pool is `Domain` 1 with `GenerationType` 1 or 2, some 2 700
+rows. The other domains (up to 40) and generation types are mostly map, monster,
+league and leftover content. Domain 1 also holds over 6 000 rows of type 3 and the
+corruption mods of type 5.
 
 The extractor maps these through two name tables copied from dat-schema
 (`MOD_DOMAINS` of `@poe2-toolkit/ggpk`, `MOD_GENERATION_TYPES` in
@@ -407,14 +407,14 @@ unless blocked earlier".
 
 How the data looks in 1.0.0.2:
 
-- 10 515 mods have an empty list. These are uniques' fixed rolls, implicits and
+- Over half of the mods have an empty list. These are uniques' fixed rolls, implicits and
   other mods that are never rolled from a pool.
-- 7 885 mods end with `default`. 289 mods have `default` somewhere before the
+- Most of the others end with `default`. Some have `default` somewhere before the
   end, with more tags after it (the Abyss suffix above ends with `ulaman_mod`).
   Keep the list order as it is; never sort it or turn it into a map.
-- 1 733 mods end with `default` and a positive weight.
-- 8 mods have tags and no `default` at all.
-- 253 of the 1 364 tags appear in some spawn list.
+- Some end with `default` and a positive weight: they roll on any item of the domain
+  that no tag before it rules out.
+- A few have tags and no `default` at all.
 
 Items carry tags too (`BaseItemTypes.Tags`, read by the item extractor), in the
 same `Tags.Id` vocabulary, which is what joins mods to items. The extractor
@@ -437,10 +437,10 @@ Resistance, Attribute, Ailment, Curse, Charm. The others (`resource`,
 grouping and have no name, so the game shows nothing for them. The extractor
 names each tag by its `DisplayString` and leaves out one without: `Mod.tags` is
 `["Life"]` for `IncreasedLife5` and `["Damage", "Elemental", "Fire", "Attack"]`
-for `AddedFireDamage1`. 9 877 of the 18 698 mods have at least one. `Mod.tagIds`
+for `AddedFireDamage1`. Over half of the mods have at least one. `Mod.tagIds`
 has them all by `Tags.Id`: a Catalyst's kind of quality names the mods it raises by
 one (item-extractor's DATA.md), and the Defence one by `defences`, which has no
-name. On 1.0.1.2.2, 215 of the 1 088 mods with it have none of `armour`, `evasion`
+name. On 1.0.1.2.2, 30 of the 1 088 mods with it have none of `armour`, `evasion`
 and `energy_shield`.
 
 ## Stat text
@@ -480,16 +480,16 @@ block each stat resolves to, every line as the file writes it.
   notables an amulet is instilled with are the mods `GrantedPassive` to
   `GrantedPassive4`, `GenerationType` 3, stats `mod_granted_passive_hash` to `_4`:
   the value, a `PassiveSkillGraphId`, is the item's.
-- **`GenerationType` 3 ("Unique") is a catch-all.** Of its 11 691 rows, 6 533
-  are in domain 1: uniques' rolls (`Unique...`) and 398 ids that say `Implicit`
+- **`GenerationType` 3 ("Unique") is a catch-all.** Over half of its rows
+  are in domain 1: uniques' rolls (`Unique...`) and some 400 ids that say `Implicit`
   (`QuiverImplicitPhysicalDamage1`), plus other implicits that do not name
   themselves. The rest are map, monster and league mods
   (`MapInvasionMonsterPacks`). The label is not a reliable "is a unique's mod".
 - **Gaps in the enum.** Domain 6 and 8, and generation type 33, have no name in
   the lists, so they come out as `"6"`, `"8"` and `"33"`. Domains 39 and 40
-  (14 and 353 rows) are past the end of the list and also come out as numbers.
+  are past the end of the list and also come out as numbers.
 - **Domain comes from the item too.** `BaseItemTypes.ModDomain` uses the same
-  numbers, and 3 718 base items have 41, which is not a domain any mod has. The
+  numbers, and most base items have 41, which is not a domain any mod has. The
   item extractor outputs `null` for them. Join on domain first, then tags, and
   on the number (`domainId`, item-extractor's `modDomainId`): a name does not
   join an unnamed domain, which is `"6"` here and `null` on the item. Domain 6
@@ -497,7 +497,7 @@ block each stat resolves to, every line as the file writes it.
   to 15, 34 lines) is a domain 6 prefix or suffix, its value in the mod's range
   (1.0.0.5.3). Domain 8 holds the relics' (`Urn Relic`, `Vase Relic`, ...).
 - **Prefix and suffix is not the whole affix story.** Domain 1 type 1 and 2 hold
-  2 703 rows, but a rollable pool still needs the spawn gate: a mod with an
+  some 2 700 rows, but a rollable pool still needs the spawn gate: a mod with an
   empty spawn list or all-zero weights is never rolled.
 - **Fists of Stone.** The modifiers a Martial Artist's gloves turn into are rows of
   their own, 628 on 1.0.1.2.2, of level 1 and with every weight 0. No table links

@@ -33,11 +33,16 @@ Node 22+ or any bundler. ESM only. TypeScript types are included.
 import { readFileSync } from 'node:fs';
 import { newItem, socket, socketedAugments, socketProblem } from '@poe2-toolkit/item-core';
 import { buildTooltip } from '@poe2-toolkit/tooltip-core';
+import type { ItemInstanceData } from '@poe2-toolkit/tooltip-core';
 
 const read = (path: string) => JSON.parse(readFileSync(path, 'utf8'));
 
-// item-extractor's and rune-extractor's data, as their CLIs write it.
-const data = { items: read('./public/items/items.json'), augments: read('./public/runes/runes.json') };
+// item-extractor's, rune-extractor's and mod-extractor's data, as their CLIs write it.
+const data: ItemInstanceData = {
+  items: read('./public/items/items.json'),
+  augments: read('./public/runes/runes.json'),
+  mods: read('./public/mods/mods.json'),
+};
 
 // A rare body armour: as many empty sockets as its base rolls (2).
 let armour = newItem(data, 'Vaal Cuirass', 'rare');
@@ -54,13 +59,13 @@ const { augments, augmentSlots } = socketedAugments(data, armour);
 console.log(augmentSlots); // ['Armour']
 
 // tooltip-core then shows the augments' lines for the item's slots, summed, as the game does.
-// mod-extractor's mods and stat descriptions and tooltip-extractor's data, as their CLIs write them.
+// mod-extractor's stat descriptions and tooltip-extractor's data, as their CLIs write them.
 const tooltip = buildTooltip(
   {
     kind: 'item',
     name: armour.base,
-    item: data.items[armour.base],
-    mods: read('./public/mods/mods.json'),
+    item: data.items[armour.base]!,
+    mods: data.mods,
     descriptions: read('./public/mods/stat-descriptions.json'),
     rarity: armour.rarity,
     augments,
@@ -79,6 +84,7 @@ interface ItemInstance {
   baseVariant?: string;         // the row of the base's name it is (item-extractor's baseVariants), the base itself without
   unique?: string;              // a unique's name, for a unique on that base
   rarity: 'normal' | 'magic' | 'rare' | 'unique';
+  itemLevel?: number;           // no mod of a higher level is on it
   quality?: number;
   qualityType?: string;         // the kind a Catalyst gave, a key of item-extractor's qualityTypes (JewelleryQualityMana)
   corrupted?: boolean;
@@ -88,10 +94,11 @@ interface ItemInstance {
   foil?: boolean;               // a unique's foil version
   exceptional?: boolean;        // an Exceptional base's socket: one more than the base's limit
   implicits?: { id: string; values: number[] }[]; // the base's implicits as rolled, by mod-extractor's key
-  explicits?: { id: string; values: number[] }[]; // mod-extractor's keys and one value per roll
+  explicits?: { id: string; values: number[] }[]; // mod-extractor's keys and one value per roll, with its marks (fractured, crafted, desecrated)
   enchants?: { id: string; values: number[] }[];  // a corruption's mods, and an amulet's instilled notables
   sockets: (string | null)[];   // each empty or an augment's name, a key of rune-extractor's data
   jewels?: (ItemInstance | null)[]; // jewel sockets, each empty or holding a jewel, itself an item
+  picks?: Record<string, string>; // a unique's options, as picked for it (each choice of its definition to an option)
   socketsDestroyedBy?: string;  // the augment that destroyed its sockets to make jewel sockets (Cadigan's Epiphany)
 }
 ```
@@ -131,7 +138,8 @@ weapons, 1 on other armour and weapons, 0 on jewellery, 1 on jewellery with a
 hidden socket), and `newItem` gives that many. How many it may have is
 `socketLimit(data, item)`:
 
-- the base's `maxSockets`, or a "Has 3 Sockets" mod's count in its place, or
+- the base's `maxSockets`, a unique's its definition's `sockets` where it gives
+  them, or a "Has 3 Sockets" mod's count in its place, or
   none with "Has no Sockets", and none on a unique with jewel sockets of its
   own (Tabula Rasa);
 - plus each "+1 to maximum Sockets" mod;
@@ -384,7 +392,7 @@ try {
 Every part is read before it throws, so `problems` names them all, in order:
 
 - **A unique** (`unique`) comes from its definition (`data.uniques`) at its
-  `picks` (`pick` for an option it does not offer); a definition that does not
+  `picks` (part `pick`, `unknown`, for an option it does not offer); a definition that does not
   fit the data is a `definition` problem. Its mods are its definition's, at the
   values given (the top of the line's range where none is), each one of its
   lines (`not-in-definition`) within its range; a `base` other than its
@@ -458,7 +466,7 @@ Every part is read before it throws, so `problems` names them all, in order:
   checked by `jewelProblem`.
 
 An unknown base, unique or mod is `unknown`. Values are raw, as `ItemMod` holds
-them. The data is `{ items, augments, mods, uniques?, modSources?, bones? }` (`AssembleData`); a mod
+them. The data is `{ items, augments, mods, uniques?, modSources?, bones?, qualityTypes? }` (`AssembleData`); a mod
 needs mod-extractor's `domain`, `generationType`, `families`, `level`,
 `spawnWeights` and `rolls` (`spawnLevel` where it has one), a base its `modDomain`, `tags` and `rarities`
 (item-extractor's). With mod-extractor's `domainId` and item-extractor's
@@ -711,11 +719,13 @@ choices; old versions of a unique (its `{version}`) are not part of one.
 - `checkUniqueDefinitions(data, definitions?)` reports what does not fit the
   data, throwing nothing: a key `uniqueList` does not give (`unknown-unique`:
   an internal name such as Kingsguard, which is The Biting Gale), a second
-  definition of one (`duplicate`), an unknown base or mod, ranges for another
+  definition of one (`duplicate`), an unknown base or mod (`unknown-base`,
+  `unknown-mod`), ranges for another
   count of rolls (`roll-count`), a line with none or more than one of an id,
   a text and a skill (`empty-line`), a skill gem `data.gems` lacks, where it
-  is given (`unknown-skill`), a choice without options, a `when` naming a choice or an
-  option there is not, an art variant the unique lacks, a row of a base
+  is given (`unknown-skill`), a choice without options (`no-options`), a `when` naming a
+  choice or an option there is not (`unknown-choice`), an art variant the unique lacks
+  (`unknown-variant`), a row of a base
   (`baseVariant`) the base lacks (`unknown-base-variant`).
 - `uniqueModProblems(data, item)` checks a unique item's mods against its
   definition at its `picks`: a mod it does not give (`not-in-definition`), a
@@ -739,16 +749,17 @@ item-core reads, spelled out as `CoreBase` and `CoreAugment`:
 item-extractor's `Item` and rune-extractor's `Rune` fit them, and a test keeps
 them so. `CoreBase` needs `itemClass`, `classFlags`, `maxSockets` and `maxQuality`
 (item-extractor 1.5 on), and the limits read `socketCap`, `qualityCap`,
-`width`, `height`, `implicits` and `baseVariants` where they are there,
+`width`, `height`, `implicits`, `baseVariants`, `jewelSockets` and `socketsAs` where they
+are there,
 `assembleItem` and `itemDefinition` the mods' `transformedFrom`, `assembleItem` `canBeCorrupted`, `canBeTwiceCorrupted`, `canBeFractured` and, for an item with a `qualityType`,
 item-extractor's `qualityTypes` (`itemClasses`) as `data.qualityTypes`; a mod (`CoreMod`,
 mod-extractor's `Mod`) needs its `rolls`; `CoreAugment` needs `slotClasses`, `slotFlags`,
 `limit` (with `id` and `shared`), `socketBound` and the three
 `canSocketIn...` (rune-extractor 1.6 on), its `type` where an item's mods
 let in one kind, and its `itemTags` where it gives the item tags
-(rune-extractor 1.7 on). The jewel sockets read a jewel's
-`itemClass`, an augment's `effectStats` where it is there, and the item's mods
-(`data.mods`). The uniques read the definitions (`data.uniques`), a unique
+(rune-extractor 1.7 on). The limits, `canBeInstilled` and the
+jewel sockets read an augment's `effectStats` where it is there and the item's mods
+(`data.mods`), the jewel sockets a jewel's `itemClass`. The uniques read the definitions (`data.uniques`), a unique
 entry's `rarity` and `variants` (item-extractor's), the mods' `rolls` and,
 where given, gem-extractor's `gems` by key (`data.gems`), which a definition's
 `skill` line is checked against.

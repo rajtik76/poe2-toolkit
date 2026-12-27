@@ -108,6 +108,7 @@ name. Each value is a `Mod`:
     { "tag": "default", "weight": 0 }
   ],
   "tags": ["Damage", "Physical", "Attack"],
+  "tagIds": ["physical_damage", "damage", "physical", "attack"],
   "desecrated": false
 }
 ```
@@ -285,7 +286,7 @@ the `SoulInfluence` mods roll on it); item-core's `assembleItem` adds them. A
 bone gives one while it desecrates (`breach_desecration`: see
 [The bones](#bones-what-desecrates-an-item)). The Genesis tree's other tags,
 `genesis_tree_caster` and `genesis_tree_minion`, are given to jewellery by no
-table: the only row that names them is the Grasping Mail's implicit
+table: the only row that gives them is the Grasping Mail's implicit
 (`ItemCanAlsoRollRingMods`). An app that knows an item has them adds them to
 `tags`.
 
@@ -374,7 +375,9 @@ below), shares no family with a mod it has
 item level. `rollWeight(item, mod, itemLevel)` is the weight it rolls with there, the
 first of its spawn weights whose tag the item has (`spawnWeight`): the game picks
 among the addable mods by it. It is 0 for one that does not roll there at that level,
-which a bone or a source alone puts on.
+which a bone or a source alone puts on. A modifier of Fists of Stone counts as the
+ordinary one it was on the gloves, for its slot, its families and desecration:
+`countedMod(mods, mod)` gives it so, and any other mod as it is.
 
 ```ts
 import { addableMods, rollWeight } from '@poe2-toolkit/mod-extractor/rolls';
@@ -594,6 +597,15 @@ poe2-export-tables \
   --tables ./tables/English \
   --cache ./.cache
 ```
+
+### Tables this needs
+
+`Mods`, `ModType`, `ModFamily`, `Stats`, `Tags`, `EssenceMods`,
+`EssenceTargetItemCategories`, `ItemClasses`, `LiquidEmotionOutcomes`,
+`AbyssBenchTicketTypes`, and for the skills a mod grants `ModGrantedSkills`,
+`SkillGems`, `BaseItemTypes`, `GemEffects`, `GrantedEffects`, `ActiveSkills` and
+`ItemExperiencePerLevel`. A source whose `tablesDir` lacks one throws. Which
+columns of each: `GGPK_COLUMNS`; what they mean: [DATA.md](./DATA.md).
 
 
 ## How it works

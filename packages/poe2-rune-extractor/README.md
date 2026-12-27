@@ -85,7 +85,8 @@ The rest of this section is the shape and the rules the types alone don't tell y
 ### `data`: the runes (`RuneData`)
 
 `RuneData` is a plain object keyed by **display name** - the soul core's
-`BaseItemTypes.Name`. Each value is a `Rune`:
+`BaseItemTypes.Name`. Each value is a `Rune` (here with one of its three slots in
+`effectsMarkup`, `bondedMarkup`, `effectStats` and `bondedStats`):
 
 ```json
 "Desert Rune": {
@@ -95,13 +96,24 @@ The rest of this section is the shape and the rules the types alone don't tell y
     "Wand or Staff: Gain 14% of Damage as Extra Fire Damage",
     "Armour: +14% to Fire Resistance"
   ],
+  "effectsMarkup": ["Armour: +14% to [Resistances|Fire Resistance]"],
   "bonded": [
     "Martial Weapon: 30% increased Ignite Magnitude",
     "Wand or Staff: 30% increased Ignite Magnitude",
     "Armour: +20 to maximum Life",
     "Armour: +20 to maximum Mana"
   ],
+  "bondedMarkup": ["Armour: +20 to maximum Life", "Armour: +20 to maximum Mana"],
+  "effectStats": [{ "slot": "Armour", "stats": [{ "stat": "base_fire_damage_resistance_%", "value": 14 }] }],
+  "bondedStats": [
+    { "slot": "Armour", "stats": [{ "stat": "base_maximum_life", "value": 20 }, { "stat": "base_maximum_mana", "value": 20 }] }
+  ],
+  "slotClasses": { "Martial Weapon": [], "Wand or Staff": ["Wand", "Staff"], "Armour": [] },
+  "slotFlags": { "Martial Weapon": "WEAPON", "Wand or Staff": null, "Armour": "ARMOUR" },
+  "slotIds": { "Martial Weapon": "Martial Weapon", "Wand or Staff": "Wand or Staff", "Armour": "Armour" },
   "icon": "Art/2DItems/Currency/Runes/FireRune.dds",
+  "socketArt": "Art/2DArt/UIImages/InGame/RuneSocketFilled",
+  "socketArtShown": "Art/2DArt/UIImages/InGame/RuneSocketFilled",
   "type": "Rune",
   "typeMarkup": "[Rune|Rune]",
   "limit": null,
@@ -220,13 +232,13 @@ The rest of this section is the shape and the rules the types alone don't tell y
   item's sockets, so item-core does not read it. `buildRunes` throws for tables decoded without the
   column: decode them again.
 - **`socketBound`** is `true` for an augment that, once socketed, cannot be
-  replaced (91 in 1.0.0.3.3); its tooltip says "Socket-bound".
+  replaced (91 on 1.0.1.2.2, Astrid's Creativity among them); its tooltip says "Socket-bound".
 
 ### `icons`: the decoded PNGs (`RuneIconsResult`)
 
 `icons.icons` is PNG bytes keyed by output path - each rune's `icon` DDS path with
 its extension swapped to `.png`, which the CLI writes as files under `icons/`.
-Each rune's `socketArt` sprite name is decoded too (`buildSocketArtIcons`), keyed
+Each rune's `socketArtShown` sprite name is decoded too (`buildSocketArtIcons`), keyed
 by the name plus `.png`. Icons are deduplicated, so it's one PNG per distinct `icon`. `icons.report` counts
 what happened: `packed` decoded successfully, `missing` could not be served or
 decoded (skipped, never substituted), and `missingRefs` names them. Rune art lives under `Art/2DItems/...` as
@@ -310,7 +322,7 @@ they join is mapped in
 `SoulCoreStatCategories` (`Id`, `Display`, `TargetItemClasses`, and
 `ItemClassFlag`, which dat-schema names since dat-schema#273), `ItemClasses`
 (`Id`, `Name`), `SoulCoreTypes` (`Id`, `Name`),
-`SoulCoreLimits` (`Limit`, `Text`), `ClientStrings2` (`Text`), `CurrencyItems`
+`SoulCoreLimits` (`Id`, `Limit`, `Text`), `ClientStrings2` (`Text`), `CurrencyItems`
 (`BaseItemType`, `StackSize`, `Description`), `BaseItemTypes` (`Name`,
 `ItemVisualIdentity`, `FlavourText`, `Tags`), `FlavourText` (`Text`), `ItemVisualIdentity`
 (`DDSFile`), `CustomSocketArt` (`BaseItemType`, `Art`), `Expedition2WarpingRuneStatToTag`

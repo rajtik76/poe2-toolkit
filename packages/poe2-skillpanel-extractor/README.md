@@ -48,6 +48,10 @@ await writeFile('./public/skillpanel/skillpanel.json', JSON.stringify(data));
 
 It reads no table, only the sprite index, so `tablesDir` may be empty.
 
+The two steps are exported apart too: `buildSkillPanel(source)` for the data,
+`buildSkillPanelIcons(source)` for the PNGs. `skillPanelArt` lists the sprite names
+the data uses, `MEASURED` the places that were measured on the game's window.
+
 ## The contract
 
 ### `data`: the window (`SkillPanelData`)

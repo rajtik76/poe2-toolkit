@@ -20,8 +20,9 @@ Three things are not repeated here because they are documented well elsewhere:
 - the toolkit-wide topics (file paths and the bundle index, `.csd` stat
   descriptions, DDS decoding including the uncompressed RGBA formats item icons
   use, the sprite index) live in [`../poe2-ggpk/DATA.md`](../poe2-ggpk/DATA.md).
-  Items use none of the stat text and none of the sprite index; they only need
-  the DDS decoder.
+  Items use none of the sprite index, and of the stat text only a charm's effect
+  (`utility_flask_buff_stat_descriptions.csd`, `stat_descriptions.csd`); beside that
+  they need the DDS decoder.
 
 ## At a glance
 
@@ -54,27 +55,29 @@ tables are row indexes (`_index` in the decoded JSON), not ids.
 
 | Source | Kind | Used for |
 |---|---|---|
-| `BaseItemTypes` | table, 5 921 rows | every base: name, class, tags, drop level, mod domain, visual identity |
-| `ItemClasses` | table, 124 rows | class id (`Body Armour`, `Bow`, ...) |
-| `Incursion2CorruptionCurrencies` | table, 3 rows | the classes each currency of the Vaal temple corrupts, a second time or a tablet a first |
-| `Tags` | table, 1 364 rows | tag ids behind `BaseItemTypes.Tags` |
-| `ItemVisualIdentity` | table, 17 661 rows | icon DDS path, model `.ao` path, art id |
-| `AttributeRequirements` | table, 1 788 rows | str / dex / int to equip |
-| `ArmourTypes` | table, 1 284 rows | armour, evasion, energy shield, ward |
-| `ShieldTypes` | table, 203 rows | block |
-| `WeaponTypes` | table, 456 rows | physical damage, crit, attack time, range, reload |
+| `BaseItemTypes` | table | every base: name, class, tags, drop level, mod domain, visual identity |
+| `ItemClasses`, `ItemClassCategories` | tables | class id (`Body Armour`, `Bow`, ...), and the name its tooltip shows |
+| `Incursion2CorruptionCurrencies` | table | the classes each currency of the Vaal temple corrupts, a second time or a tablet a first |
+| `Tags` | table | tag ids behind `BaseItemTypes.Tags` |
+| `ItemVisualIdentity` | table | icon DDS path, model `.ao` path, art id |
+| `AttributeRequirements` | table | str / dex / int to equip |
+| `ArmourTypes` | table | armour, evasion, energy shield, ward |
+| `ShieldTypes` | table | block |
+| `WeaponTypes` | table | physical damage, crit, attack time, range, reload |
 | `WieldableClasses` | table | the item classes that take both hands (`TwoWeaponSlots`) |
-| `ItemSpirit` | table, 16 rows | spirit granted (sceptres) |
-| `UniqueStashLayout` | table, 517 rows | the list of uniques |
-| `Words` | table, 3 340 rows | unique names |
-| `UniqueStashTypes` | table, 34 rows | the stash slot a unique lives in |
-| `UniqueJewelLimits` | table, 13 rows | how many of a unique jewel count |
-| `UniqueOrigins`, `Origin` | tables, 150 and 4 rows | who made a unique, and how its class is written with it |
-| `FlavourText` | table, 3 682 rows | unique lore |
-| `Mods` | table | the tags an implicit mod adds (`Mods.Tags`) |
-| `AlternateQualityTypes` | table, 26 rows | the Catalysts' quality types; `ItemClass` names the classes that take them: Ring, Amulet, Jewel |
+| `ItemSpirit` | table | spirit granted (sceptres) |
+| `UniqueStashLayout` | table | the list of uniques |
+| `Words` | table | unique names |
+| `UniqueStashTypes` | table | the stash slot a unique lives in |
+| `UniqueJewelLimits` | table | how many of a unique jewel count |
+| `UniqueOrigins`, `Origin` | tables | who made a unique, and how its class is written with it |
+| `FlavourText` | table | unique lore |
+| `Mods`, `ModType`, `Stats` | tables | the implicit mods, the tags one adds (`Mods.Tags`), the stats of a flask |
+| `Flasks`, `ComponentCharges`, `UtilityFlaskBuffs`, `BuffDefinitions` | tables | a flask's and a charm's values, charges and effect |
+| `ItemInherentSkills`, `CharacterSkillDisplayMods`, `SkillGems`, `GemEffects`, `GrantedEffects`, `ActiveSkills`, `ItemExperiencePerLevel` | tables | the skills a base grants: their gem, name, icon and levels |
+| `AlternateQualityTypes` | table | the Catalysts' quality types; `ItemClass` names the classes that take them: Ring, Amulet, Jewel |
 | `ModEffectStats` | table | the tags of the mods each kind of quality raises |
-| `Metadata/Items/**.it` | files, 309 | item templates: the kind's tags, sockets, slot, rarities, quality |
+| `Metadata/Items/**.it` | files | item templates: the kind's tags, sockets, slot, rarities, quality |
 | `Art/2DItems/**.dds` | files | icons |
 
 Tables are `Data/Balance/<Name>.datc64`; see the ggpk notes for how paths are
@@ -85,7 +88,7 @@ resolved.
 | Column | Meaning |
 |---|---|
 | `Id` | metadata path, e.g. `Metadata/Items/Armours/BodyArmours/FourBodyStr8`; no file of its own |
-| `Name` | display name; empty on 421 rows |
+| `Name` | display name; empty on some rows |
 | `ItemClass` | row in `ItemClasses` |
 | `InheritsFrom` | the base's item template, e.g. `Metadata/Items/Armours/BodyArmours/AbstractBodyArmour`, see [Item templates](#item-templates) |
 | `Width`, `Height` | size in inventory cells |
@@ -96,10 +99,10 @@ resolved.
 | `Implicit_Mods` | list of rows in `Mods`: the base's implicit mods, in the game's order |
 | `Unmodifiable` | true on 7 rows of 1.0.1.2.2: four Sanctum floors, a map fragment and the two `Fists of Stone` |
 
-The table has a `FlavourText` column too (779 rows set, a base's own flavour
-line, not a unique's), which the extractor does not read.
+The table has a `FlavourText` column too (a base's own flavour line, not a
+unique's), which the extractor does not read.
 
-A worked example, "Vaal Cuirass":
+A worked example, "Vaal Cuirass" (the row numbers are of 1.0.0.2):
 
 | Table | Row | Relevant values |
 |---|---|---|
@@ -112,11 +115,10 @@ A worked example, "Vaal Cuirass":
 
 **What the extractor keeps.** A row needs a non-empty `Name` that is not a dev
 placeholder and an `ItemVisualIdentity`. Placeholders are marked in the name,
-in more than one way: 66 rows say `[DNT]` and 91 say `[DNT-UNUSED]` (unreleased
-attacks such as `[DNT-UNUSED] Axe Chop`). That leaves 5 343 rows, not just
-equipment: skill gems, currency, quest items and soul cores all have a visual
-identity too. Of the 93 item classes among the kept rows, only some are gear.
-Names repeat: 202 names are used by more than one row (a currency item and a
+in more than one way: `[DNT]` and `[DNT-UNUSED]` (unreleased attacks such as
+`[DNT-UNUSED] Axe Chop`). What is left is not just equipment: skill gems, currency, quest items and soul cores all have a visual
+identity too.
+Names repeat: some 200 are used by more than one row (a currency item and a
 quest item both called "Silver Coin"; "Orb of Extraction" twice in
 `StackableCurrency`). The first row wins, so the bases give 4 866 distinct
 names.
@@ -341,18 +343,20 @@ README's "Joining items to mods".
 
 `BaseItemTypes.ModDomain` is a 1-based index into the `ModDomains` enum (the
 enum is not a table; dat-schema lists its values). `Item` is 1, `Flask` is 2.
-In 1.0.0.2 the column holds a value the enum list does not name (41) on 3 718
-of the 5 921 rows: currency, gems, quest items. The extractor maps those to
-`null`, so 2 853 of the 4 863 output bases have no `modDomain`.
+On more than half of the rows (currency, gems, quest items) the column holds a value
+the enum list does not name, 41. The extractor maps those to `null`: such a base has
+no `modDomain`.
 
 `modDomainId` keeps the number, which `Mods.Domain` matches: the join to
-mod-extractor is by number, as some domains have no name. On 1.0.0.5.3:
+mod-extractor is by number, as some domains have no name:
 
 | `ModDomain` | Bases | Their mods (`Mods.Domain`) |
 | --- | --- | --- |
-| 6 (unnamed) | waystones, Expedition Logbook, the Invitations (36) | 2 263, `Map*`: a waystone's affixes, checked in the game |
-| 8 (unnamed) | Urn Relic, Vase Relic, ... (7) | 167, `Sanctum*` |
-| 41 (unnamed in our list; dat-schema now names it `MERCENARY`) | currency, gems, Keyblade, Ethereal Blade (3 718) | none |
+| 6 (unnamed) | waystones, Expedition Logbook, the Invitations | `Map*`: a waystone's affixes, checked in the game |
+| 8 (unnamed) | Urn Relic, Vase Relic, ... | `Sanctum*` |
+| 39 (unnamed) | Guarding Arm, Combat Arm, ... | `Incursion*` |
+| 40 (unnamed) | Prospero's Coin | `AssassinCoin*` |
+| 41 (unnamed in our list; dat-schema now names it `MERCENARY`) | currency, gems, Keyblade, Ethereal Blade | none |
 
 dat-schema's names fit PoE2 up to about 10 and drift above it (11, its
 `ATLAS`, holds the jewels; 36, `NECROPOLIS_MONSTER`, the tablets): the number
@@ -492,8 +496,7 @@ Rings, amulets, belts and jewels share a model among many bases. Loreweave has t
 visual identity of Ornate Ringmail, of Ancient Mail and of their Runemastered
 variants. The extractor gives no base from it.
 
-**One name, several rows.** `UniqueStashLayout` has 517 rows but only 509
-distinct names. A unique with several art variants has one row per variant:
+**One name, several rows.** `UniqueStashLayout` has more rows than names. A unique with several art variants has one row per variant:
 
 | Name | Rows | Art ids |
 |---|---|---|
@@ -508,10 +511,10 @@ stash flags. The art ids above name the files: `GrandSpectrum_Ruby.dds`,
 `TokenOfPassage01.dds` to `05`.
 
 **Hidden slots.** `ShowIfEmptyStandard` and `ShowIfEmptyChallengeLeague` say
-whether the stash tab shows a slot while it is empty. On 1.0.0.5.3, 16 rows
-are hidden in Standard and 9 in the league: Forbidden Gaze, The Wailing Wall,
-Merit of Service, Molten Tenet, Wylund's Stake, The Fallen Formation and The
-Deepest Tower in both, and Guiding Palm's Cold and Lightning rows; Belmund's
+whether the stash tab shows a slot while it is empty. On 1.0.1.2.2, 18 rows
+are hidden in Standard and 11 in the league: Forbidden Gaze, The Wailing Wall,
+Merit of Service, Molten Tenet, Wylund's Stake, The Fallen Formation, The
+Deepest Tower, Echo of Kalandra and Silver Wolves Heirloom in both, and Guiding Palm's Cold and Lightning rows; Belmund's
 Bane, Belmund's Bandolier, Reins of the Lord, Cradle of Blood, Penance, Sable
 Edge and Pale Sovereign's Demand in Standard only. That a hidden slot means a
 unique that no longer drops is a guess the data does not make, so the field is
@@ -525,14 +528,14 @@ equals a `FlavourText.Id`. Two wrinkles:
 
 - Some ids carry a `_` suffix: `FourUniqueRing33_a` against `FourUniqueRing33`.
   Both sides are cut at the first underscore before comparing. That is the same
-  join Path of Building uses. 165 of the 3 682 `FlavourText` ids contain an
-  underscore, and 13 normalised ids occur more than once; the first row wins.
-- The text uses CRLF line breaks (2 335 rows contain a `\r`). They are explicit
+  join Path of Building uses. Some normalised ids occur more than once;
+  the first row wins.
+- The text uses CRLF line breaks. They are explicit
   line breaks, so the extractor splits on them and trims each line.
 
 The table also holds ids that no unique uses (`KeybladeText`, quest fragments
-like `AtziriFragment1_1`). 508 of the 509 output uniques have flavour text; the
-exception is "Tabula Rasa".
+like `AtziriFragment1_1`). Every output unique but Tabula Rasa and
+Caged Mammoth has flavour text (1.0.1.2.2).
 
 ### The name the game shows
 
@@ -602,14 +605,12 @@ axe or mace (see [Uniques](#uniques)).
 
 ## Pitfalls
 
-- **Three unique icons do not exist.** In 1.0.0.2 the art for Zalatl's Ire
-  (`.../Offhand/Talismans/Uniques/VaalWolfTalisman.dds`), Gatecrasher
-  (`.../Crossbows/Uniques/ImpactCrossbow.dds`) and Silver Wolves Heirloom
+- **An icon may not exist.** On 1.0.1.2.2 the art of Silver Wolves Heirloom
   (`.../OneHandSwords/Uniques/DomhansDespair.dds`) is not in the bundle index at
-  all: the table rows point at paths GGG did not ship. These show up as
-  `missing` in the icon report, not as an error.
+  all: the table row points at a path GGG did not ship. It shows up as `missing`
+  in the icon report, not as an error.
 - **A name is not an identity.** Uniques with several art rows collapse to one,
-  three uniques share a name with a skill gem, and 202 base names are used by
+  some uniques share a name with a skill gem, and some 200 base names are used by
   more than one row. Nothing in the data says which row is "the" item. The
   first displayable row makes the base; where rows of a gear base's name and
   item class differ (other implicits, granted skills, tags, defences or art),
@@ -631,7 +632,7 @@ axe or mace (see [Uniques](#uniques)).
   dat-schema describes after a patch until dat-schema catches up. See
   [Tables](../poe2-ggpk/DATA.md#tables) in the shared basics.
 - **Placeholders are marked more than one way.** Filtering on `[DNT]` alone
-  lets 91 `[DNT-UNUSED]` bases through; match the `[DNT` prefix.
+  lets the `[DNT-UNUSED]` bases through; match the `[DNT` prefix.
 
 ## How this was verified
 

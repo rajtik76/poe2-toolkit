@@ -1,6 +1,6 @@
 # Research database: every GGG table in SQLite
 
-The extractors read about 80 of the tables a patch has. Research into GGG's data
+The extractors read less than a tenth of the tables a patch has. Research into GGG's data
 needs the rest too: where a tag comes from, which table holds a string, what
 points at a row, which file exists. `scripts/data-db` builds a SQLite database of
 every table a patch has, for that. It is a tool of this repository, not an npm

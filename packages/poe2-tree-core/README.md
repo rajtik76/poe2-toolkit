@@ -530,7 +530,7 @@ const hits = searchNodes(data, (text) => text.toLowerCase().includes(needle), al
 `equipmentOptions(data, allocation)` says what the allocated passives let the
 character equip, read from their stats by id (`TreeNode.statIds`, which
 tree-extractor gives; GGG's export has none): `weaponSets` 3 with a third
-weapon set (`enable_third_weapon_set`, the Druid's Manifold Master),
+weapon set (`enable_third_weapon_set`, Master at Arms' Manifold Master),
 `thirdRing` (`enable_ring_slot_3`, the Ritualist's Unfurled Finger),
 `charmSlots`, the sum of their "+1 Charm Slot" lines (Hunter's Talisman; a
 quest's Kabala Clan Relic, from `questRewards`, listed among the allocated ids
@@ -686,7 +686,15 @@ and results.
 | `alternateClassStarts` | Class starts the allocated nodes open to pathing ("Can Allocate Passive Skills from the Warrior's starting point"). |
 | `effectivePick` | The skill id an allocated variant node counts as: its pick, else its first option. |
 | `effectiveStats` | An allocated node's stat lines, a variant node's from its pick. |
+| `migrateVariantChoices` | An allocation saved when a node was a variant, read against data where it is a pick-one parent (Path Seeker). |
 | `withVariantPicks` | The allocated ids plus each variant node's pick, as unlock constraints read them. |
+
+**Text**
+
+| Export | Purpose |
+| --- | --- |
+| `plainText` | GGG's markup reduced to what the player reads: `[Armour\|Armour]` and `<tag>{text}` to their text. |
+| `markedName`, `markedStats` | A name or stat lines as the player reads them, and as written where they carry markup (`nameMarkup`, `statsMarkup`). |
 
 All types are exported from the main entry as well (`TreeData`, `TreeNode`,
 `PassiveNode`, `BuildAllocation`, `WeaponSet`, `AllocMode`,

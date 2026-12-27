@@ -38,7 +38,7 @@ const node = shownNode(tree, skill, allocation);            // the node as the b
 const tooltip = node && buildTooltip({ kind: 'node', node }, tooltipData); // undefined for an id the tree does not have
 
 // A node known outside the tree (a planner's reference) needs only what the tooltip reads:
-buildTooltip({ kind: 'node', node: { name, nameMarkup, stats, statsMarkup, isNotable: true, recipe } }, tooltipData);
+buildTooltip({ kind: 'node', node: { name: 'Life from Death', stats: ['Recover 3% of maximum Life on Kill'], isNotable: true } }, tooltipData);
 ```
 
 `tooltipData` is the `data` of `extractTooltips` from the extractor. One call
@@ -84,6 +84,8 @@ interface Span {
   underline?: true;
   italic?: true;
   bold?: true;
+  edge?: 'left' | 'right';   // at the line's edge, in small type: the advanced view's "Prefix" and "T1"
+  gem?: { key: string; level?: number }; // the words name a gem's skill ("Grants Skill"): a renderer opens the gem's tooltip
 }
 ```
 
@@ -111,7 +113,8 @@ A gem's tooltip follows the game's own, checked against screenshots of it:
   the gem title bar (`banner`, `icon`, `subtitle`); its hover image behind the
   tooltip (`background`), the common one for a gem without;
 - the rows, in the game's order: further tags, category (a support's families),
-  level (no tier: poe2db shows one, the game does not), reservation, cost, cooldown with stored uses,
+  level (no tier: poe2db shows one, the game does not), a support's cost and reservation
+  multiplier, reservation, cost, cooldown with stored uses,
   attack speed, time and added time (for a spell its cast time, "Instant" for none; for
   another skill its "Use Time"; none for a persistent skill, by the skill's types,
   `skillTypes`), crit chance, an attack's
@@ -200,12 +203,11 @@ const skills = build.map(({ key, supports }) => panelSkill({ gems, scaling }, ke
 buildTooltip({ ...input, supportPanel: supportPanel(gems[key].supportRule, skills) }, tooltipData);
 ```
 
-The tooltip gets `panels`: a box per non-empty list, its title the game's
+The tooltip gets `panels`: a box per list, an empty one too, its title the game's
 (`TOOLTIP_STRINGS.supportable`, `unsupportable`), a row per skill with its icon,
 and under a skill the support takes only through a further skill, that skill
 (Wind Dancer, then Gale Force; an empty line for one with no name, as the game
-shows Charged Mark's trigger). Both boxes are drawn, an empty one too, as the
-game does. Each carries its art (`art`: the box with its title bar and mark,
+shows Charged Mark's trigger). Each carries its art (`art`: the box with its title bar and mark,
 the branch lines) from tooltip-extractor's
 `art.gem.supportBox`. A skill gem's tooltip has no boxes.
 
@@ -219,6 +221,8 @@ neither: the tooltip is built without them.
 import { buildTooltip } from '@poe2-toolkit/tooltip-core';
 
 // rune-extractor's entry under the augment's name
+const name = 'Desert Rune';
+
 buildTooltip({ kind: 'augment', name, augment: runes[name] }, tooltipData);
 buildTooltip({ kind: 'augment', name, augment: runes[name], socketed: true }, tooltipData); // in an item's socket
 buildTooltip({ kind: 'augment', name, augment: runes[name], socketed: { slots: ['All Equipment', 'Armour', 'Boots'] } }, tooltipData); // in boots
@@ -310,7 +314,8 @@ sceptre and belts, a separator between the groups:
 
 - the header in the rarity's frame, a `foil` unique's in the game's `Foil` (`ItemFrameType` `Normal`, `Magic`, `Rare`,
   `Unique`; a runeforged base's, tagged `runeforged`, in the runic one,
-  `RunicNormal` to `RunicUnique`, the blue header): a rare's or a unique's name (`title`) over its base in the
+  `RunicNormal` to `RunicUnique`, the blue header; `RARITY_FRAMES`, `RUNIC_FRAMES` and
+  `FOIL_FRAME` name the rows): a rare's or a unique's name (`title`) over its base in the
   two-line header (`subtitle`); a magic item without a `title` is named from
   its affixes, prefixes, the base, suffixes ("Hale Iron Ring of the Fox", from
   mod-extractor's `name`), as the game names it. item-extractor has no base
@@ -463,10 +468,11 @@ stats:
   Lavianga's Spirits, has `constant` and reads "every 2 Seconds"); rounded as the game
   shows it (an Ultimate Life Flask with 20% quality and 96% increased Life
   Recovered: 920 x 1.2 x 1.96 = 2163.84, the game's 2164), where Path of
-  Building floors; its duration: `round(base /
-  (1 + increased recovery speed / 100), 1)` seconds, quality aside; a charm's
-  duration: `round(base x (1 + (increased duration + quality) / 100), 1)`, its
-  quality added to its mods (3 seconds with 38% and 20% quality are 4.7); charges used and held: `floor(base x (1 + increased / 100))`;
+  Building floors; its duration: `round(base x (1 + increased duration / 100) /
+  (1 + increased recovery speed / 100) x (1 + more duration / 100), 1)` seconds, quality
+  aside; a charm's duration: `round(base x (1 + (increased duration + quality) / 100) x
+  (1 + more duration / 100), 1)`, its quality added to its mods (3 seconds with 38% and
+  20% quality are 4.7); charges used and held: `floor(base x (1 + increased / 100))`;
 - the level requirement: the base's drop level, raised by each mod to four
   fifths of its level, rounded down, and by each socketed augment to its own; the attributes
   changed by the local requirement mods.
@@ -476,8 +482,8 @@ and its mods' 116% increased physical damage and 41 to 67 added gives the
 game's 205-570. The defences, the levels, a flask and the charms are compared with
 items of the game in tooltip-extractor's `test/gameItems.test.ts`.
 
-A value differs from the base's (`modified`) when the explicits or the quality
-change it; the implicits are the base's own. A mod given no values counts
+A value differs from the base's (`modified`) when the explicits, the
+enchantments, the socketed augments or the quality change it; the implicits are the base's own. A mod given no values counts
 by what it does not roll alone: a Molten Shortsword's 30% of its damage as fire.
 
 A socketed augment's stats (rune-extractor's `effectStats`, and `bondedStats`
@@ -575,8 +581,8 @@ rolled (`implicits`; one without a value at its whole range), its explicits, its
 enchantments (a notable's name from `data.passives`),
 and the augments in its sockets with the slots of theirs that apply to it
 (item-core's `socketedAugments`). `null` for a base, a row of it or a unique
-the data does not have. Spread it to add what the item does not
-hold: the item level, the advanced view, the character.
+the data does not have. The item level goes with it where the item has one. Spread it
+to add what the item does not hold: the advanced view, the character.
 
 A unique from a definition an app supplies (item-core's `data.uniques`, given
 here as `data.uniques` too) has its own implicits in place of its base's, each
@@ -742,14 +748,14 @@ test keeps it so). It picks:
 
 | Record | Keys | Fields read |
 |---|---|---|
-| `items` (item-extractor) | each item's `base` and its `unique` | `TooltipItem`: `rarity`, `classLabel`, `classLabelMarkup`, `req`, `armour`, `weapon`, `spirit`, `dropLevel`, `flavourText`, `implicits`, `tags`, `flask`, `grantedSkills`, `limit`, `origin`; item-core's `CoreBase`: `itemClass`, `classFlags`, `maxSockets`, `maxQuality`, `socketCap`, `qualityCap`, `width`, `height`; the paper doll's `DollItem`: `inventoryType`, `icon` |
+| `items` (item-extractor) | each item's `base` and its `unique` | `TooltipItem`: `rarity`, `classLabel`, `classLabelMarkup`, `req`, `armour`, `weapon`, `spirit`, `dropLevel`, `flavourText`, `implicits`, `tags`, `flask`, `grantedSkills`, `limit`, `origin`, `unmodifiable`; item-core's `CoreBase`: `itemClass`, `classFlags`, `maxSockets`, `maxQuality`, `jewelSockets`, `socketCap`, `socketsAs`, `qualityCap`, `width`, `height`, `baseVariants` (each with these fields too); the paper doll's `DollItem`: `inventoryType`, `icon`, `twoHanded`, `variants` |
 | `augments` (rune-extractor) | the augments in their sockets | `TooltipAugment` (all its fields); item-core's `CoreAugment`: `slotClasses`, `slotFlags`, `limit`, `socketBound`, `canSocketIn...`; the paper doll's `socketArtShown` |
-| `mods` (mod-extractor) | the base's `implicits`, the item's `implicits`, `explicits` and `enchants` | `TooltipMod`: `name`, `generationType`, `level`, `stats`, `statsMarkup`, `rolls`, `domain`, `group`, `tier`, `spawnWeights`, `grantedSkills`, `tagIds`, `radiusPassives` |
-| `modLadders` (mod-extractor's `ladders`, else its `mods`) | every mod of those mods' `group`s | `domain`, `generationType`, `group`, `level`, `tier`, `spawnWeights`: the advanced view's tier |
+| `mods` (mod-extractor) | the base's `implicits`, the item's `implicits`, `explicits` and `enchants` | `TooltipMod`: `name`, `generationType`, `level`, `stats`, `statsMarkup`, `rolls`, `domain`, `group`, `tier`, `spawnWeights`, `grantedSkills`, `tagIds`, `radiusPassives`, `transformedFrom` |
+| `modLadders` (mod-extractor's `ladders`, else its `mods`) | every mod of those mods' `group`s | `domain`, `generationType`, `group`, `level`, `tier`, `spawnWeights`, `essenceItemClasses`: the advanced view's tier |
 | `bones` (mod-extractor's) | all of them | `itemClasses`, `tag`: the tier of a desecrated mod only a bone's tag lets on |
 | `descriptions` (mod-extractor's and rune-extractor's) | the blocks of the mods' roll stats and the augments' `effectStats` and `bondedStats` | one description set, as `pickStatDescriptions` gives it |
 | `uniques` (an app's, item-core's `UniqueDefinition`) | each item's `unique` | the whole definition: its lines' `rolls` and `text`, its choices |
-| `gems` (gem-extractor) | the gems the `skill` lines of those definitions name | `TooltipSkillGem`: `name`, `icon`, `maxLevel`, `minLevel` |
+| `gems` (gem-extractor) | the gems the `skill` lines of those definitions name | `TooltipSkillGem`: `name`, `skillName`, `icon`, `maxLevel`, `minLevel` |
 | `passives` (tree-core's nodes) | those the items' mods name: an instilled notable, From Nothing's keystone | `TooltipPassive`: `name` |
 | `qualityTypes` (item-extractor) | each item's `qualityType` | `TooltipQualityType`: `name`, `tags`, `implicits`, `explicits`; item-core's `itemClasses` |
 
@@ -827,6 +833,14 @@ attributes and class starts, which draw the normal one: `NODE_FRAMES` holds it. 
 | "Socket-bound" | `enchanted` (`#b8daf2`), measured from the game |
 | an augment's effects | `magic` |
 | an augment's flavour text, in italics | `unique` |
+| an item's class line and its rows' labels, a jewel's or a flask's line on its use | `default` |
+| an item row's value; one its mods or quality change | `valuedefault`; `augmented` |
+| a requirement the character does not meet | `unmet` |
+| an item's mods; a fractured, a crafted one | `magic`; `fractured`, `crafted` |
+| its enchantments and its socketed augments' lines | `enchanted` |
+| "Corrupted"; "Mirrored" and "Unmodifiable"; "Sanctified" | `corrupted`; `magic`; `fractured` |
+| its fire, cold, lightning and chaos damage | `fire`, `cold`, `lightning`, `chaos` |
+| the title of a support's skill box; a skill in it | `#6f9a98`, measured; `bracketvalues` |
 
 | Node kind | Header |
 | --- | --- |
@@ -865,6 +879,12 @@ const lines = markupLines(mod.statsMarkup[0]!, TOOLTIP_COLOURS.itemMods, tooltip
   pickNumbers(line, { value: TOOLTIP_COLOURS.itemValue, dash: TOOLTIP_COLOURS.gemMuted }),
 );
 ```
+
+### The game's own words
+
+`clientString(name, data, ...values)` is a text of the game's UI by its name in
+`TOOLTIP_STRINGS`, its slots filled: `clientString('corrupted', tooltipData)`. It
+throws where the data lacks the text; `hasClientString(name, data)` asks first.
 
 ## What a node tooltip shows
 

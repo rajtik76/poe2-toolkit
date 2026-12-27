@@ -71,7 +71,7 @@ wears, each under the id of its slot (`Helm1`, `BodyArmour1`, `Weapon1`,
 what is worn in each.
 
 `options` (`WornOptions`) says what the character has of what only some have:
-**`weaponSets: 3`** the third weapon set (a Druid's; 2 by default),
+**`weaponSets: 3`** the third weapon set (Master at Arms' Manifold Master; 2 by default),
 **`thirdRing: true`** the third ring (the Ritualist's Unfurled Finger),
 **`charmSlots`** the charm slots its passives add ("+1 Charm Slot": Hunter's
 Talisman; 0 by default), and **`offHandRules`** the passives that let an off hand
@@ -171,7 +171,8 @@ those without a belt was not tried.
 
 `PaperdollCoreData` is `{ layout, items, mods }`: the `slots` of
 paperdoll-extractor's `PaperdollData`, item-extractor's items (`itemClass`,
-`inventoryType`, `classFlags`, `twoHanded`, `icon`, `implicits`, and `width` and
+`inventoryType`, `classFlags`, `twoHanded`, `icon`, `implicits`, a unique's
+`variants`, a base's `baseVariants`, and `width` and
 `height` handed on) and mod-extractor's mods (`rolls`), each by its name or key,
 and the uniques' definitions an app supplies (`uniques`, optional: the art an
 option picks). The shapes are spelled out in the package (`DollSlot`,

@@ -58,41 +58,41 @@ ids. The extractor keys its output by the last segment of
 
 | Source | Kind | Used for |
 |---|---|---|
-| `SkillGems` | table, 1 492 rows | one row per gem item: kind, colour, attribute weights, level, hover art |
-| `BaseItemTypes` | table, 5 921 rows | the gem's `Id` (output key) and `Name` |
-| `GemEffects` | table, 1 494 rows | the gem's effect, tags, support description |
-| `GemTags` | table, 72 rows | tag ids and display names |
-| `GrantedEffects` | table, 9 963 rows | the skill or support behind a gem: cast time, stat sets |
-| `ActiveSkills` | table, 1 430 rows | skill name, description, icon, stat description file |
-| `SupportGems` | table, 734 rows | a support gem's icon, lineage flag and families |
-| `SupportGemSocketedVisualIdentity` | table, 100 rows | the art a lineage support shows in a socket |
+| `SkillGems` | table | one row per gem item: kind, colour, attribute weights, level, hover art |
+| `BaseItemTypes` | table | the gem's `Id` (output key) and `Name` |
+| `GemEffects` | table | the gem's effect, tags, support description |
+| `GemTags` | table | tag ids and display names |
+| `GrantedEffects` | table | the skill or support behind a gem: cast time, stat sets |
+| `ActiveSkills` | table | skill name, description, icon, stat description file |
+| `SupportGems` | table | a support gem's icon, lineage flag and families |
+| `SupportGemSocketedVisualIdentity` | table | the art a lineage support shows in a socket |
 | `Metadata/Items/Gems/*.it` | files | the gems' item templates: how many supports a skill takes |
-| `KalguuranSupportGemLimitPerLevel` | table, 6 rows | how many Kalguuran supports a character may socket, by level |
-| `GrantedSkillSocketNumbers` | table, 4 rows | how many support sockets a granted skill has, by the skill's level |
+| `KalguuranSupportGemLimitPerLevel` | table | how many Kalguuran supports a character may socket, by level |
+| `GrantedSkillSocketNumbers` | table | how many support sockets a granted skill has, by the skill's level |
 | `FlavourText` | table | a support's flavour text, by `SupportGems.FlavourText` |
-| `SupportGemFamily` | table, 451 rows | support families: id and the name the game shows |
-| `ActiveSkillWeaponRequirement` | table, 64 rows | the weapons a skill needs: classes, and the game's text for some |
-| `WieldableClasses` | table, 31 rows | a weapon class, pointing at its item class |
-| `ItemClasses`, `ItemClassCategories` | tables, 124 and 78 rows | an item class's id and the category name a requirement shows |
-| `ClientStrings` | table, 9 932 rows | the game's own text of a weapon requirement ("Any Melee Martial Weapon") |
-| `GrantedEffectsPerLevel` | table, 50 012 rows | cost, attack time, cooldown, reservation per gem level |
-| `GrantedEffectStatSets` | table, 9 970 rows | a stat set's constant stats, flags, label |
-| `GrantedEffectStatSetsPerLevel` | table, 60 229 rows | a stat set's values per gem level, crit chances |
-| `GrantedEffectQualityStats` | table, 607 rows | quality bonuses |
-| `GrantedEffectLabels` | table, 249 rows | names of the extra stat sets ("Cold-Infused") |
-| `ItemExperiencePerLevel` | table, 375 rows | gem level to required character level |
-| `Stats` | table, 30 149 rows | stat ids behind every stat column |
+| `SupportGemFamily` | table | support families: id and the name the game shows |
+| `ActiveSkillWeaponRequirement` | table | the weapons a skill needs: classes, and the game's text for some |
+| `WieldableClasses` | table | a weapon class, pointing at its item class |
+| `ItemClasses`, `ItemClassCategories` | tables | an item class's id and the category name a requirement shows |
+| `ClientStrings` | table | the game's own text of a weapon requirement ("Any Melee Martial Weapon") |
+| `GrantedEffectsPerLevel` | table | cost, attack time, cooldown, reservation per gem level |
+| `GrantedEffectStatSets` | table | a stat set's constant stats, flags, label |
+| `GrantedEffectStatSetsPerLevel` | table | a stat set's values per gem level, crit chances |
+| `GrantedEffectQualityStats` | table | quality bonuses |
+| `GrantedEffectLabels` | table | names of the extra stat sets ("Cold-Infused") |
+| `ItemExperiencePerLevel` | table | gem level to required character level |
+| `Stats` | table | stat ids behind every stat column |
 | `Data/StatDescriptions/specific_skill_stat_descriptions/...` | `.csd` text | a skill's own stat wording |
 | `Data/StatDescriptions/skill_stat_descriptions.csd` | `.csd` text | the shared skill file the specific ones include |
 | `Data/StatDescriptions/gem_stat_descriptions.csd`, `meta_gem_stat_descriptions.csd` | `.csd` text | stat wording for supports and for meta gems |
 | `art/uiimages1.txt` | text | UI sprite name to DDS file and rectangle (hover art) |
 | `PassiveSkills` | table | `GrantedSkill`: a skill a passive grants, see [How a player gets a gem](#how-a-player-gets-a-gem); `Ascendancy`: whose passive it is |
-| `Ascendancy` | table, 37 rows | the id and name of the ascendancy that grants a skill |
-| `ModGrantedSkills` | table, 162 rows | a mod and the skill it grants |
-| `ItemInherentSkills` | table, 58 rows | an item base and the skills it has of its own |
-| `CharacterSkillDisplayMods` | table, 7 rows | a base's implicit and the skill it grants |
-| `CharacterMeleeSkills` | table, 44 rows | a weapon pair and its default attacks |
-| `Expedition2Recipes` | table, 324 rows | a Kalguuran Remnant recipe and its reward |
+| `Ascendancy` | table | the id and name of the ascendancy that grants a skill |
+| `ModGrantedSkills` | table | a mod and the skill it grants |
+| `ItemInherentSkills` | table | an item base and the skills it has of its own |
+| `CharacterSkillDisplayMods` | table | a base's implicit and the skill it grants |
+| `CharacterMeleeSkills` | table | a weapon pair and its default attacks |
+| `Expedition2Recipes` | table | a Kalguuran Remnant recipe and its reward |
 
 Tables are `Data/Balance/<Name>.datc64`. The exact columns the extractor reads
 are its `GGPK_COLUMNS`.
@@ -161,8 +161,8 @@ five visible tags.
 | `StatDescription` | the `.csd` file that words this skill's stats |
 | `GrantedEffect` | a string id pointing back to `GrantedEffects.Id`. The extractor goes the other way, through `GrantedEffects.ActiveSkill` |
 
-`ActiveSkills` has 1 430 rows while 9 178 of the 9 963 `GrantedEffects` rows
-point at one, so the two tables are far from one to one; always enter through
+`ActiveSkills` has some 1 400 rows while over 9 000 `GrantedEffects` rows point at
+one, so the two tables are far from one to one; always enter through
 the gem.
 
 **What counts as a released gem.** `SkillGems` also holds content that never
@@ -173,7 +173,7 @@ shipped. The extractor drops a row whose item `Name` matches `[DNT`, is
 last id segments are unique, so keying by it loses nothing today.
 
 **Support text versus active text.** A support's description is
-`GemEffects.SupportText` (728 rows non-empty); an active or spirit gem's is
+`GemEffects.SupportText`; an active or spirit gem's is
 `ActiveSkills.Description`. 15 live gems have none and come out with a null
 description (for example "Spinning Inferno", "Cast on Death", "Chance to
 Freeze"). 29 texts end in a space and one starts with one; the extractor trims
@@ -218,7 +218,7 @@ resource side:
 | `Cooldown` | milliseconds, 0 for none |
 | `StoredUses` | how many uses of its cooldown a skill stores, 0 for none. 24 live gems store more than one (the grenades 3) |
 | `Reservation` | a flat Spirit reservation, 0 for none. A percentage (a Companion's) comes from the bound monster, not from here |
-| `ActorLevel` | a float (Arc level 2 is 3.452), not the character level a player needs. Not used |
+| `ActorLevel` | a float (Arc level 2 is 3.452), not the character level a player needs, which the experience ladder gives. Used, rounded down, only where the ladder has none (Pinnacle of Power 60) |
 
 What each cost is paid in comes from `GrantedEffects.CostTypes`, a list into
 `CostTypes`: its `Id` (`Mana`, `Life`, `Rage`, `ManaPercent`,
@@ -260,8 +260,8 @@ through the set's description scope. Lines come out in description-file order,
 not in column order.
 
 The `FloatStatsValues`, `StatInterpolations` and `InterpolationBases` columns of
-`GrantedEffectStatSetsPerLevel` are exported but not used; `BaseResolvedValues`
-already holds the resolved numbers.
+`GrantedEffectStatSetsPerLevel` are not read; `BaseResolvedValues` already holds
+the resolved numbers.
 
 ### Cast time
 
@@ -320,7 +320,7 @@ chain). What is specific to gems is *which file*:
 
 `ActiveSkills.StatDescription` points at a skill-specific file in most cases
 (`.../specific_skill_stat_descriptions/firebolt.csd`) and at the shared
-`skill_stat_descriptions.csd` otherwise; 640 distinct paths across 1 430 rows.
+`skill_stat_descriptions.csd` otherwise.
 Skills with several stat sets give a `.../ice_nova/statset_0.csd` path, and the
 sibling files `statset_1.csd`, `statset_2.csd` hold the wording of the other
 sets. 103 of the 641 live active and spirit gems use a `statset_0` path. If the
@@ -335,13 +335,13 @@ counts when numbering `statset_k`.
 
 ## Quality
 
-`GrantedEffectQualityStats` has at most one row per granted effect (607 rows).
+`GrantedEffectQualityStats` has at most one row per granted effect.
 
 | Column | Meaning |
 |---|---|
 | `GrantedEffect` | the effect |
 | `Stats` + `StatsValuesPermille` | bonus stats and their value **per 1 quality, in thousandths** (Arc: `number_of_chains`, 100) |
-| `ApplyToStatSets` | which sets the bonus belongs to; empty means the first |
+| `ApplyToStatSets` | which sets the bonus belongs to; empty means every set (`qualityRange` writes it once, by the first set that describes it) |
 | `AltStats`, `AltStatValuesPermille`, `AltApplyToStatSets` | the alternate quality (Gemling). Not read |
 
 The most a gem takes is its item template's `Quality { max_quality }`: 20
@@ -400,8 +400,8 @@ stat sets, per-level rows and quality, so the extractor scales it the same way.
 A granted support (45 of the 297) has no `ActiveSkill`: no name, no description, and
 its stats render through `gem_stat_descriptions.csd`.
 
-`GemEffects.GrantedEffectDisplayOrder` (39 rows; 36 live gems list their skills
-in another order than they come) is the order the game lists the
+`GemEffects.GrantedEffectDisplayOrder` (set on some 40 rows, of gems that list their
+skills in another order than they come) is the order the game lists the
 skills in, as indexes into the main skill (0) followed by the further ones.
 Path of Building (`Modules/Data.lua`) takes the listed skills first and the
 rest after them in order: Black Powder Blitz lists `[1]`, its Black Powder Blitz
@@ -522,7 +522,7 @@ Building retries the supports until none is left that applies
 `ActiveSkills.WeaponRequirements` points at an `ActiveSkillWeaponRequirement`
 row (64 in 1.0.0.3.3). Its `WieldableClasses` lists `WieldableClasses` rows,
 each pointing at an `ItemClasses` row: the item classes the skill works with.
-16 rows also point at a `ClientStrings` row, the game's own wording ("Any Melee
+Some rows also point at a `ClientStrings` row, the game's own wording ("Any Melee
 [MartialWeapon|Martial Weapon]").
 
 The text after "Requires:" is that wording where there is one, otherwise the
@@ -548,10 +548,10 @@ patch 1.0.0.3.3:
 | `uncut` | `SkillGems.CraftingTypes` non-empty | the row itself |
 | `lineage` | `SupportGems.IsLineage` | `SupportGems.SkillGem` |
 | `passive` | `PassiveSkills.GrantedSkill` | a `SkillGems` row |
-| `itemMod` | `ModGrantedSkills` (162 rows): `Mod`, `Skill` | `Skill`, a `SkillGems` row |
-| `itemBase` | `ItemInherentSkills` (58 rows): `BaseItemType`, `SkillsGranted` | `SkillsGranted`, `SkillGems` rows |
-| `itemBase` | `CharacterSkillDisplayMods` (7 rows): `Mod`, an implicit of bases, and `SkillGem` | `SkillGem`, a `SkillGems` row: Parry on a Parrying Dagger, Flourished and Balanced Longsword, Raise Shield on shields, Spear Throw on spears |
-| `weapon` | `CharacterMeleeSkills` (44 rows): `MainHand`, `OffHand`, `SkillGems` | `SkillGems` |
+| `itemMod` | `ModGrantedSkills`: `Mod`, `Skill` | `Skill`, a `SkillGems` row |
+| `itemBase` | `ItemInherentSkills`: `BaseItemType`, `SkillsGranted` | `SkillsGranted`, `SkillGems` rows |
+| `itemBase` | `CharacterSkillDisplayMods`: `Mod`, an implicit of bases, and `SkillGem` | `SkillGem`, a `SkillGems` row: Parry on a Parrying Dagger, Flourished and Balanced Longsword, Raise Shield on shields, Spear Throw on spears |
+| `weapon` | `CharacterMeleeSkills`: `MainHand`, `OffHand`, `SkillGems` | `SkillGems` |
 | `remnant` | `Expedition2Recipes.Reward` (324 recipes, 51 give a gem) | the reward's `BaseItemTypes` row = `SkillGems.BaseItemType` |
 | `fromGem` | `SkillGems.BaseSkillGem` | the row itself: "Spectre: {0}" points at Bind Spectre |
 
@@ -620,9 +620,9 @@ flowchart LR
 | `ItemCurrentLevel` | the gem level, from 1 |
 | `Level` | the character level needed for it |
 
-The ladder most gems use is type `0` (851 of 1 492 rows, 20 rows): gem levels
+The ladder most gems use is type `0`, of 20 rows: gem levels
 1 to 20 need character levels `0, 3, 6, 10, 14, 18, 22, 26, 31, 36, 41, 46, 52,
-58, 64, 66, 72, 78, 84, 90`. Type `17` (539 live supports and one active gem)
+58, 64, 66, 72, 78, 84, 90`. Type `17` (most supports)
 has one row with `Level` 0, so those gems have no level requirement from it.
 The other ladders are short (1 to 10 rows) and serve a handful of gems each;
 types 1 to 30 hold `Level` 0 throughout, types 32 to 45 one row each with
@@ -686,7 +686,7 @@ no table, only in the game's text:
 Every support with a weight takes 5, a 50% weight too (Greatwolf's Bane shows
 "+5 Str" on poe2db). One with no weight shows no row: lineage supports such
 as Seraph's Heart and the Kalguuran ones. The unnamed `SupportGems` column 1
-holds 50 on 717 rows and 0 on 17 (the Kalguuran supports and "Coming Soon"
+holds 50 on most rows and 0 on a few (the Kalguuran supports and "Coming Soon"
 slots), but Seraph's Heart has 50 and no row, so it is not the source. Two
 supports weigh two attributes, Enervation and Chance to Freeze, both without a
 `SupportGems` row; the game shows neither. Path of Building does not model the
@@ -731,11 +731,9 @@ icon under `Art/2DArt/BuffIcons/` (Consecrate, Beetle Swarm, Batwing Brume,
 Engulf in Darkness), and one lineage support (Oisín's Oath) a gem item texture
 under `Art/2DItems/Gems/`.
 
-**`SupportGems` is not complete.** It has 734 rows against 708 live supports,
-and 703 of the live supports have a row; 5 live supports have none
-(Enervation, Chance to Freeze, Invocation, Spreading Frost, Infusion). 34 more
-rows have an empty `Icon`. Together that leaves 39 gems with a null `icon`, all
-supports.
+**`SupportGems` is not complete.** A few live supports have no row (Enervation,
+Chance to Freeze, Invocation, Spreading Frost, Infusion), and some rows have an
+empty `Icon`. Those gems come out with a null `icon`, all of them supports.
 
 **`UI_Image` is a sprite name** in 1.0.0.2, e.g.
 `Art/2DArt/UIImages/InGame/SmartHover/GemHoverImage/GemHoverImageArc` with no
@@ -810,8 +808,9 @@ its flavour text though it is no lineage gem.
 - **Supports still have a curve row.** Every live gem has at least one
   `GrantedEffectsPerLevel` row (696 gems have exactly one), so the output has a
   requirement entry for every gem in 1.0.0.2.
-- **`ActorLevel` is not a requirement.** In `GrantedEffectsPerLevel` it is a
-  float (Arc level 2: 3.452), not the character level.
+- **`ActorLevel` is not the requirement.** In `GrantedEffectsPerLevel` it is a
+  float (Arc level 2: 3.452), not the character level, which the experience ladder
+  gives. It stands in only where the ladder has none.
 - **Meta gems are not supports.** `GemType 2`, `IsSupport` false.
 - **Stat order lies.** The order of `FloatStats` is not the order of the
   tooltip. Render through the description file and use its order.

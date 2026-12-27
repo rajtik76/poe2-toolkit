@@ -165,8 +165,8 @@ There are two spaces, and the boundary between them is `project`:
 
 ```ts
 const screen = project(scene, viewport, { width, height });
-// screen.nodes / .connections / .masteryEffects are in pixels and culled
-// to the viewport. screen.scale is provided for line widths and LOD.
+// screen.nodes / .connections / .masteryEffects / .jewelRadii are in pixels and
+// culled to the viewport. screen.scale is provided for line widths and LOD.
 ```
 
 Going the other way:
@@ -179,7 +179,9 @@ Going the other way:
 
 `project` culls to the viewport and drops nodes whose projected radius is below
 a fraction of a pixel (a cheap level-of-detail pass), so it stays fast even fully
-zoomed out.
+zoomed out. It leaves every ascendancy's nodes and edges out too, as they are
+placed far off the tree: a renderer draws the active disc from the scene, moved
+by `ascendancyOffset` (see [Ascendancy discs](#ascendancy-discs)).
 
 ## Framing the view
 
@@ -230,7 +232,7 @@ Everything the engine computes is derived from the data. The rules worth knowing
   Path of Building's `GetNodeTargetSize` (the reference renderer). The first
   matching type wins.
 - **The 2× rule.** The game draws each sprite at twice its native width, centred
-  on the node, so the world diameter is `2 × targetWidth`. `buildScene` folds the
+  on the node, so the world diameter is twice the size `nodeTargetSize` gives. `buildScene` folds the
   factor in; the renderer just scales by the viewport.
 - **Connections are lines or arcs.** Each edge carries its arc centre when it
   bows; the renderer sweeps the minor arc around that centre, and draws a straight
@@ -273,7 +275,8 @@ adapter puts those on the connection as `arcCentre` and `arcOrbit`.
 - `ascendancy` on an edge inside a disc, which moves with the disc (see
   [ascendancy discs](#ascendancy-discs)).
 
-Edges to masteries and class starts, to hidden nodes, and across the line
+Edges to masteries and class starts, to hidden nodes, to nodes the game draws no
+line to (`hideConnection`), and across the line
 between the main tree and an ascendancy are not placed (see
 [What gets filtered out](#what-gets-filtered-out)). How they are drawn is the
 renderer's choice: tree-react draws each as a twin rail (see its README).
@@ -334,6 +337,9 @@ And these edges:
 
 - **Mastery edges:** masteries render as a background pattern, not a connectable
   node, so edges to and from them are dropped.
+- **Edges the game draws no line for:** those to and from a node with
+  `hideConnection` (the Smith of Kitava's notables, the Duelist's weapon
+  masteries).
 - **Main-tree to ascendancy edges:** the ascendancy is a separate, relocated
   panel, so the link crossing that boundary is not drawn.
 

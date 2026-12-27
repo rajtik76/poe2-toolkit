@@ -55,18 +55,22 @@ columns this extractor reads per table, so nothing else is decoded, and
 `GGPK_TABLES` the tables alone: see
 [Decoding the tables](../poe2-ggpk#decoding-the-tables).
 
-`extractItems(source)` resolves to an `ItemBundle` - the item `data` plus decoded
-`icons`:
+`extractItems(source)` resolves to an `ItemBundle` - the item `data`, decoded `icons` and
+the kinds of quality:
 
 ```ts
 interface ItemBundle {
   data: ItemData;         // items keyed by display name (bases + uniques)
   icons: ItemIconsResult; // decoded icon PNGs + a pack/skip report
+  qualityTypes: QualityTypes; // the kinds of quality Catalysts give, and the mods each raises
 }
 ```
 
-The two steps are exported separately too: `buildItems(source)` for the data and
-`buildItemIcons(source, data)` for the PNGs.
+The steps are exported separately too: `buildItems(source)` for the data,
+`buildItemIcons(source, data)` for the PNGs, `buildQualityTypes(source)` for the
+quality, and `buildFlasks` and `buildGrantedSkills`, which `buildItems` calls for the
+flask values and the skills. `templatePath` is the path of an item template,
+`ITEM_RARITIES` the rarities `rarities` names.
 
 Field-level docs live on the exported types themselves - `Item`, `ItemReq`,
 `ItemArmour`, `ItemWeapon`, `ItemIconsResult` - so your editor shows each field's meaning on hover and they
@@ -173,7 +177,8 @@ Each value is an `Item`. A normal base and a unique:
 }
 ```
 
-Every field is present on every entry, but which ones carry a value follows from
+Every field is present on every entry (but `classLabelMarkup`, only there where it
+differs from `classLabel`), but which ones carry a value follows from
 `rarity`:
 
 - **`itemClass` vs `category` are mutually exclusive.** A base has `itemClass`
@@ -243,8 +248,8 @@ Every field is present on every entry, but which ones carry a value follows from
   item of the mod's own domain, so the domain is the **first** filter when joining to
   [`@poe2-toolkit/mod-extractor`](../poe2-mod-extractor) - match it by
   `modDomainId`, *then* the `tags`. `null` on uniques and on bases whose domain has no name: a
-  waystone's (6), a relic's (8), and the domain no mod has (41: currency, gems,
-  a Keyblade).
+  waystone's (6), a relic's (8), the Incursion limbs' (39), Prospero's Coin's (40),
+  and the domain no mod has (41: currency, gems, a Keyblade).
 - **`modDomainId` is the number `modDomain` names** (`BaseItemTypes.ModDomain`),
   named or not: `1` on ordinary equipment, `6` on a waystone. Join by it, not by
   the name: a waystone's mods are `domainId` 6 in mod-extractor, whose `domain`
@@ -309,7 +314,7 @@ Every field is present on every entry, but which ones carry a value follows from
   flasks and charms have no rare, jewels no normal; currency and gems none.
   `null` on a unique.
 - **`maxQuality` is the most quality the base takes**, its template's
-  `Quality { max_quality }`: 20 on weapons, armour, flasks and gems. Rings,
+  `Quality { max_quality }`: 20 on weapons, armour, flasks and skill gems, 0 on supports. Rings,
   amulets and jewels have no `Quality` in their template, yet take quality by the
   Catalysts: `AlternateQualityTypes` names their classes, and they take the
   game's default maximum, 20 (`KeywordPopups` "MaximumQuality"). `0` on belts and
@@ -358,7 +363,7 @@ Every field is present on every entry, but which ones carry a value follows from
   tells (the stat `local_is_alternate_tree_jewel`).
 - **`origin` is who made a unique** (`UniqueOrigins`): `{ "id": "Ezomyte", "format":
   "Ezomyte {0}" }`, the class at `{0}`, as its tooltip names it: Adonia's Ego is an
-  "Ezomyte Wand". 150 uniques have one: Ezomyte, Vaal, Kalguuran, and Seven-League
+  "Ezomyte Wand". Some 140 uniques have one: Ezomyte, Vaal, Kalguuran, and Seven-League
   Step its own ("Socketless Boots"). `null` for the others and on a base.
 - **`width` and `height` are the base's size in inventory cells**
   (`BaseItemTypes.Width`, `Height`): a body armour 2x3, a crossbow 2x4. `null` on a
@@ -386,7 +391,7 @@ Every field is present on every entry, but which ones carry a value follows from
   item class, and the base itself is the first. Each variant is a base of its
   own (every field of an `Item`, `baseVariants` aside) with its `id`, the last
   segment of its `BaseItemTypes.Id` (`FourSceptre6b`), and `uniqueOnly`, the
-  rows only a unique is on. On 1.0.0.5.3, 33 gear bases have them: Two-Stone
+  rows only a unique is on. On 1.0.1.2.2, 37 gear bases have them: Two-Stone
   Ring three (fire and cold, fire and lightning, cold and lightning
   resistances), Shrine Sceptre four (Purity of Fire, of Ice, of Lightning, and
   Impurity, a unique's), Shrouded Mail three of other implicits, the Runeforged
@@ -405,8 +410,8 @@ Every field is present on every entry, but which ones carry a value follows from
 - **`showIfEmpty` is whether the unique stash tab shows the unique's slot
   while it is empty**, in Standard and in the challenge league
   (`UniqueStashLayout.ShowIfEmptyStandard`, `ShowIfEmptyChallengeLeague`): the
-  first variant's. On 1.0.0.5.3, 14 of 509 uniques are hidden in Standard and
-  7 in the league (Molten Tenet, The Deepest Tower), and Guiding Palm's Cold
+  first variant's. On 1.0.1.2.2, 16 uniques are hidden in Standard and
+  9 in the league (Molten Tenet, The Deepest Tower), and Guiding Palm's Cold
   and Lightning variants in both. The data names what the tab does, not why:
   read it as "the stash tab hides the empty slot", not as "no longer drops".
   `null` on a base.
@@ -450,6 +455,8 @@ Heist, Atlas, ...). Match the number: a domain without a name (a waystone's) has
 none to match by:
 
 ```ts
+import type { ModData } from '@poe2-toolkit/mod-extractor';
+
 function compatibleMods(item: { modDomainId: number | null; tags: string[] }, mods: ModData): string[] {
   return Object.entries(mods)
     .filter(([, mod]) => {

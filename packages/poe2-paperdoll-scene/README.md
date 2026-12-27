@@ -86,12 +86,13 @@ character wears, each under the id of its slot (`Helm1`, `BodyArmour1`,
 `Charm3`), and gives `PaperdollScene`.
 
 `options` (`SceneOptions`) says what the character has of what only some have:
-**`weaponSets: 3`** the third weapon set (a Druid's; 2 by default), with its
+**`weaponSets: 3`** the third weapon set (Master at Arms' Manifold Master; 2 by default), with its
 slots, its tabs and the panel's small slots for two sets not shown, and
 **`thirdRing: true`** the third ring (the Ritualist's Unfurled Finger). Without
 them their slots are left out, an item given for them listed in `unshown`. A
 `weaponSet` the character does not have (3 of two sets) shows the first.
-**`offHandRules`** are the passives the character has that let an off hand
+**`charmSlots`** is how many charm slots the passives add ("+1 Charm Slot"; 0 by
+default). **`offHandRules`** are the passives the character has that let an off hand
 beside a two-handed weapon (`OffHandRule`, see paperdoll-core's
 [two-handed weapons](../poe2-paperdoll-core#two-handed-weapons)).
 

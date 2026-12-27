@@ -85,7 +85,7 @@ export type OffHandRule = 'giantsBlood' | 'lordOfTheWilds' | 'instrumentsOfPower
 
 /** What a character has of what only some have: a third weapon set, a third ring, more charm slots. */
 export interface WornOptions {
-  /** How many weapon sets: 2, or 3 (a Druid's). 2 by default. */
+  /** How many weapon sets: 2, or 3 (Master at Arms' Manifold Master). 2 by default. */
   weaponSets?: 2 | 3;
   /** The third ring (the Ritualist's Unfurled Finger). */
   thirdRing?: boolean;

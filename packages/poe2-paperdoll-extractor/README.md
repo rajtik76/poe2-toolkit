@@ -41,7 +41,7 @@ const { data, icons } = await extractPaperdoll(source);
 
 console.log(data.slots.find((slot) => slot.id === 'Helm1'));
 // { id: 'Helm1', inventoryType: 'Helm', x: 408, y: 62, width: 156, height: 156, cells: { width: 2, height: 2 }, source: 'data' }
-console.log(icons.report); // { packed: 27, missing: 0, missingRefs: [] }
+console.log(icons.report); // { packed: 32, missing: 0, missingRefs: [] }
 
 await mkdir('./public', { recursive: true });
 await writeFile('./public/paperdoll.json', JSON.stringify(data));
@@ -129,9 +129,13 @@ right of the art and 74 px above it; the slots are given on the art.
 ### `icons`: the decoded PNGs
 
 `icons.icons` is the PNG of every piece of art the data names, 1x and 4K,
-keyed by `iconFile(image)`, and of the socket ring, keyed by its name plus
-`.png`; `icons.report` counts what was `packed` and what
+keyed by `iconFile(image)`, and of the socket's and the jewel socket's rings and the jewels' fills, keyed by their
+name plus `.png`; `icons.report` counts what was `packed` and what
 the patch could not serve (`missing`, skipped, by name in `missingRefs`).
+
+The steps are exported apart too: `buildPaperdoll(source)` for the data,
+`buildPaperdollIcons(source, data)` for the PNGs, `paperdollArt(data)` for the names of
+the art the data uses.
 
 ## How it works
 
@@ -143,7 +147,7 @@ Where the data lives and how it was found and measured:
 `Inventories` (`Id`) and `ItemBoxPaperDollInventoryLayout` (`Inventory`,
 `Width`, `Height`, `X`, `Y`, `CellSize`, which dat-schema names since
 dat-schema#273). `GGPK_COLUMNS` lists them: give it
-to `exportTables`. The art is read as files of the source (`source.dds`), the
+to `exportTables` (`GGPK_TABLES` is the tables alone). The art is read as files of the source (`source.dds`), the
 socket ring through the sprite index (`source.uiSprite`).
 
 ## License
