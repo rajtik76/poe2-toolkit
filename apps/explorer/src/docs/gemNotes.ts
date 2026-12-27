@@ -71,7 +71,7 @@ export const RANGE_NOTE: HowItWorks = {
 
 export const COSTS_NOTE: HowItWorks = {
   pkg: PKG,
-  text: "costs pairs each amount with its cost type (CostTypes): the resource, the game's text, and a divisor that turns a per-minute cost into per second. reservation is flat Spirit; a support's multipliers come with it. qualityRange renders the quality bonus from 0 to 20 quality. qualityBonuses has it as data, which qualityLines works out at any quality.",
+  text: "costs pairs each amount with its cost type (CostTypes): the resource, the game's text, and a divisor that turns a per-minute cost into per second. A cost of 0 is there too, as the game shows it. reservation is flat Spirit; a support's multipliers come with it. qualityRange renders the quality bonus from 0 to 20 quality. qualityBonuses has it as data, which qualityLines works out at any quality.",
   readme: 'data-the-gems-gemdata',
   source: 'skillScaling.ts',
   also: [{ label: 'DATA.md: per-level data', path: `${DATA}#per-level-data` }],
@@ -86,7 +86,7 @@ export const STAT_SETS_NOTE: HowItWorks = {
 
 export const ATTACK_NOTE: HowItWorks = {
   pkg: PKG,
-  text: "An attack's numbers against its weapon, as Path of Building reads them: attackSpeed is 100 plus AttackSpeedMultiplier, attackDamage 100 plus BaseMultiplier / 100, attackTime the fixed AttackTime in seconds. A further stat set has its own attackDamage.",
+  text: "An attack's numbers against its weapon, as Path of Building reads them: attackSpeed is 100 plus AttackSpeedMultiplier, attackDamage 100 plus BaseMultiplier / 100, attackTime the fixed AttackTime in seconds, addedAttackTime what the attack takes beyond its weapon's. A further stat set has its own attackDamage.",
   readme: 'data-the-gems-gemdata',
   source: 'skillScaling.ts',
   also: [{ label: 'DATA.md: attack data', path: `${DATA}#attack-data` }],

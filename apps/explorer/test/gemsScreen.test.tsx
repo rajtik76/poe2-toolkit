@@ -191,7 +191,7 @@ describe('GemsScreen', () => {
     );
     expect(card().querySelector('.gem-granted .gem-fields.types')?.textContent).toBe('Skill typestypesAttack HitminionTypesnullcannotBeSupportedfalse');
     expect([...card().querySelectorAll(':scope > .gem-fields:not(.types)')].slice(0, 2).flatMap((fields) => [...fields.querySelectorAll('dd')]).map((dd) => dd.textContent)).toEqual(
-      ['90', '0', '0', '157', '74', '74 Mana', 'null', 'null', '1', 'null', '2', 'null', 'null', 'null', '150', '12', '0'],
+      ['90', '0', '0', '157', '74', '74 Mana', 'null', 'null', '1', 'null', '2', 'null', 'null', 'null', 'null', '150', '12', '0'],
     );
     expect(card().textContent).toContain('Bursts for 50 Cold Damage');
     // The granted skill's own quality bonus at this level.
