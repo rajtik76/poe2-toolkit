@@ -4,6 +4,19 @@ All notable changes to `@poe2-toolkit/paperdoll-core` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `WornOptions.charmSlots` (#112): the charm slots the character's passives add.
+
+### Fixed
+
+- Which one-hand weapon goes in the off hand (#111), as the game has it: any alone, a spear
+  too; a wand, a spear and a flail beside a sceptre only; a claw with a claw only.
+- Charm slots (#112): "Has +1 Charm Slot" and "+1 Charm Slot" of a belt count, and in
+  `wornEquipment` those of the other items worn; never more than 3.
+
 ## [5.3.0] - 2026-12-26
 
 ### Added

@@ -70,25 +70,27 @@ export type SlotProblem =
   | 'unknown'
   /** The slot does not take the item. */
   | 'slot'
-  /** A charm slot the belt does not open. */
+  /** A charm slot past those the character has. */
   | 'locked'
   /** An off hand slot beside a two-handed weapon, which leaves no off hand (a bow's quiver aside). */
   | 'blocked';
 
 /**
  * A passive that lets an off hand beside a two-handed weapon: Giant's Blood (a two-handed sword, axe or mace in one
- * hand, beside any off hand but a quiver, another of them too), Lord of the Wilds (a sceptre that is no unique beside a
- * talisman), Instruments of Power (a focus beside a staff), Arcane Archery (a wand beside a bow). As Path of Building
- * has them (`CalcSetup`).
+ * hand, beside what goes with a one-handed one, another of them too), Lord of the Wilds (a sceptre that is no unique
+ * beside a talisman), Instruments of Power (a focus beside a staff), Arcane Archery (a wand beside a bow), as their own
+ * texts say.
  */
 export type OffHandRule = 'giantsBlood' | 'lordOfTheWilds' | 'instrumentsOfPower' | 'arcaneArchery';
 
-/** What a character has of what only some have: a third weapon set, a third ring. */
+/** What a character has of what only some have: a third weapon set, a third ring, more charm slots. */
 export interface WornOptions {
   /** How many weapon sets: 2, or 3 (a Druid's). 2 by default. */
   weaponSets?: 2 | 3;
   /** The third ring (the Ritualist's Unfurled Finger). */
   thirdRing?: boolean;
+  /** The charm slots the character's passives add ("+1 Charm Slot", Hunter's Talisman). 0 by default. */
+  charmSlots?: number;
   /** The passives the character has that let an off hand beside a two-handed weapon. */
   offHandRules?: readonly OffHandRule[];
 }
@@ -119,7 +121,7 @@ export interface WornSlot {
   worn: WornItem | null;
   /** Why the item given for the slot is not worn, or `null`. */
   problem: SlotProblem | null;
-  /** A charm slot the belt does not open. */
+  /** A charm slot past those the character has. */
   locked: boolean;
   /** The set's two-handed weapon, on its empty off hand slot it leaves nothing to; `null` elsewhere. */
   ghost: WornItem | null;

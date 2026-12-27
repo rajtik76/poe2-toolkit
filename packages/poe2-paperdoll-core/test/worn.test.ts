@@ -42,6 +42,9 @@ const DATA: PaperdollCoreData = {
     Bow: base('Weapon', 2, 4, { classFlags: ['WEAPON'], icon: 'Bow.dds' }),
     Buckler: base('Offhand', 2, 2, { icon: 'Buckler.dds' }),
     Spear: base('Weapon', 1, 4, { itemClass: 'Spear', classFlags: ['ONE_HAND', 'MELEE', 'WEAPON'] }),
+    Mace: base('Weapon', 1, 3, { itemClass: 'One Hand Mace', classFlags: ['ONE_HAND', 'MELEE', 'WEAPON'] }),
+    Flail: base('Weapon', 2, 3, { itemClass: 'Flail', classFlags: ['ONE_HAND', 'MELEE', 'WEAPON'] }),
+    Claw: base('Weapon', 2, 2, { itemClass: 'Claw', classFlags: ['ONE_HAND', 'MELEE', 'WEAPON'] }),
     // A helmet bigger than its slot: its art and sockets drawn at half size.
     'Tall Hat': base('Helm', 2, 4),
     // A base with no size of its own, and one with no class flags: one cell, a slot of its type only.
@@ -69,6 +72,8 @@ const DATA: PaperdollCoreData = {
     FlaskLife: { rolls: [{ stat: 'flask_life_recovery_+%', min: 10, max: 20 }] },
     CharmSlots3: { rolls: [{ stat: 'local_charm_slots', min: 1, max: 3 }] },
     MoreCharms: { rolls: [{ stat: 'base_life', min: 5, max: 9 }, { stat: 'local_charm_slots', min: 1, max: 1 }] },
+    BeltCharm: { rolls: [{ stat: 'local_additional_charm_slots', min: 1, max: 1 }] },
+    GlobalCharm: { rolls: [{ stat: 'num_charm_slots', min: 1, max: 1 }] },
   },
 };
 
@@ -184,6 +189,26 @@ describe('charmSlots', () => {
     expect(charmSlots(DATA, { ...belt, enchants: [{ id: 'MoreCharms', values: [7, 1] }] })).toBe(3);
   });
 
+  it('counts "Has +1 Charm Slot" and "+1 Charm Slot" too, 3 slots at most, as the game caps them', () => {
+    const belt = (...ids: string[]) => item('Rawhide Belt', [], { implicits: [{ id: 'CharmSlots3', values: [1] }], explicits: ids.map((id) => ({ id, values: [1] })) });
+
+    expect([belt(), belt('BeltCharm'), belt('GlobalCharm'), belt('BeltCharm', 'GlobalCharm', 'MoreCharms')].map((one) => charmSlots(DATA, one))).toEqual([1, 2, 2, 3]);
+  });
+
+  it('opens the slots other items and passives add, an item its slot does not take aside', () => {
+    const opened = (equipment: Equipment, options?: WornOptions) => wornEquipment(DATA, equipment, options).slots.filter(({ id, locked }) => id.startsWith('Charm') && !locked).length;
+    const Belt1 = item('Rawhide Belt', [], { implicits: [{ id: 'CharmSlots3', values: [1] }] });
+    const more = { explicits: [{ id: 'GlobalCharm', values: [1] }] };
+
+    expect(opened({ Belt1 })).toBe(1);
+    expect(opened({ Belt1, Helm1: item('Iron Hat', [], more) })).toBe(2);
+    // A belt's own "Has +1 Charm Slot" is the belt's alone.
+    expect(opened({ Belt1, Helm1: item('Iron Hat', [], { explicits: [{ id: 'BeltCharm', values: [1] }] }) })).toBe(1);
+    expect(opened({ Belt1, Helm1: item('Dagger', [], more), LifeFlask: item('Nothing', [], more) })).toBe(1);
+    expect(opened({ Belt1 }, { charmSlots: 1 })).toBe(2);
+    expect(opened({ Belt1, Helm1: item('Iron Hat', [], more) }, { charmSlots: 5 })).toBe(3);
+  });
+
   it('opens none without a belt, or for one the data does not have', () => {
     expect(charmSlots(DATA, undefined)).toBe(0);
     expect(charmSlots(DATA, item('Nothing'))).toBe(0);
@@ -199,8 +224,7 @@ describe('slotTakes', () => {
     expect(slotTakes(DATA, 'Offhand1', item('Dagger'))).toBe(true);
     expect(slotTakes(DATA, 'Offhand1', item('Buckler'))).toBe(true);
     expect(slotTakes(DATA, 'Offhand1', item('Bow'))).toBe(false);
-    // A spear is a one-hand weapon no off hand takes.
-    expect(slotTakes(DATA, 'Offhand1', item('Spear'))).toBe(false);
+    expect(slotTakes(DATA, 'Offhand1', item('Spear'))).toBe(true);
     expect(slotTakes(DATA, 'Weapon1', item('Spear'))).toBe(true);
     expect(slotTakes(DATA, 'LifeFlask', item('Life Flask'))).toBe(true);
     expect(slotTakes(DATA, 'LifeFlask', item('Mana Flask'))).toBe(false);
@@ -253,7 +277,26 @@ describe('wornEquipment, a two-handed weapon', () => {
     expect(slotTakes(DATA, 'Offhand1', item('Greatsword'), ['giantsBlood'])).toBe(true);
   });
 
-  it('keeps a quiver for a bow, and a one-hand weapon from beside a wand or a sceptre, as Path of Building does', () => {
+  it('takes any one-hand weapon in the off hand alone', () => {
+    expect(['Dagger', 'Mace', 'Wand', 'Spear', 'Flail', 'Claw', 'Sceptre'].map((off) => offhand({ Offhand1: item(off) }).problem)).toEqual(Array(7).fill(null));
+  });
+
+  it('lets two one-hand weapons together as the game does (tried in 1.0.1.2.2, the flail and the claw by its texts)', () => {
+    const goes = (main: string, off: string) => offhand({ Weapon1: item(main), Offhand1: item(off) }).problem === null;
+
+    // Seen in the game.
+    expect(goes('Mace', 'Wand')).toBe(false);
+    expect([goes('Sceptre', 'Wand'), goes('Wand', 'Sceptre'), goes('Sceptre', 'Spear'), goes('Sceptre', 'Mace')]).toEqual([true, true, true, true]);
+    // By the game's keywords.
+    expect([goes('Wand', 'Wand'), goes('Spear', 'Mace'), goes('Mace', 'Spear'), goes('Flail', 'Flail'), goes('Mace', 'Flail')]).toEqual([false, false, false, false, false]);
+    expect([goes('Mace', 'Mace'), goes('Flail', 'Buckler'), goes('Spear', 'Buckler')]).toEqual([true, true, true]);
+    expect([goes('Claw', 'Claw'), goes('Claw', 'Buckler'), goes('Claw', 'Mace'), goes('Mace', 'Claw'), goes('Claw', 'Sceptre')]).toEqual([true, false, false, false, false]);
+    // Giant's Blood wields a two-handed one in one hand: the same pairs.
+    const giant = (off: string) => offhand({ Weapon1: item('Greatsword'), Offhand1: item(off) }, ['giantsBlood']).problem;
+    expect([giant('Mace'), giant('Wand'), giant('Buckler')]).toEqual([null, 'blocked', null]);
+  });
+
+  it('keeps a quiver for a bow', () => {
     expect(offhand({ Weapon1: item('Dagger'), Offhand1: item('Quiver') })).toMatchObject({ worn: null, problem: 'blocked', blocked: false });
     // An empty main hand takes no quiver either, but a shield.
     expect(offhand({ Offhand1: item('Quiver') }).problem).toBe('blocked');

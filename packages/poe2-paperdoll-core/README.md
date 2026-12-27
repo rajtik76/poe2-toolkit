@@ -72,10 +72,11 @@ what is worn in each.
 
 `options` (`WornOptions`) says what the character has of what only some have:
 **`weaponSets: 3`** the third weapon set (a Druid's; 2 by default),
-**`thirdRing: true`** the third ring (the Ritualist's Unfurled Finger), and
-**`offHandRules`** the passives that let an off hand beside a two-handed weapon
-(below). tree-core's `equipmentOptions(data, allocation)` gives all three from
-the allocated passives.
+**`thirdRing: true`** the third ring (the Ritualist's Unfurled Finger),
+**`charmSlots`** the charm slots its passives add ("+1 Charm Slot": Hunter's
+Talisman; 0 by default), and **`offHandRules`** the passives that let an off hand
+beside a two-handed weapon (below). tree-core's `equipmentOptions(data, allocation)`
+gives all four from the allocated passives.
 
 Each of **`slots`** has:
 
@@ -85,8 +86,8 @@ Each of **`slots`** has:
 - **`problem`**: why the item given for the slot is not worn, or `null`:
   `unknown` (no such base or unique, or a unique whose `picks` its definition no
   longer offers), `slot` (the slot does not take it), `blocked` (an off hand its
-  main hand does not allow), `locked` (a charm slot the belt does not open).
-- **`locked`**: a charm slot the belt does not open, empty or not.
+  main hand does not allow), `locked` (a charm slot past those the character has).
+- **`locked`**: a charm slot past those the character has, empty or not.
 - **`ghost`**: on an empty off hand slot, its set's two-handed weapon that leaves
   nothing to it, or `null`.
 - **`blocked`**: an off hand slot that takes nothing beside its set's two-handed
@@ -103,12 +104,11 @@ A two-handed weapon (item-extractor's `twoHanded`: two-hand swords, axes and
 maces, bows, crossbows, staves, quarterstaves, talismans) leaves its set's off
 hand empty: an item given for it is `blocked`, and the empty slot shows the
 weapon's `ghost`. A bow takes a quiver there, so its off hand stays empty
-without a ghost. What some passives let in, as Path of Building's `CalcSetup`
-has it (`offHandRules`):
+without a ghost. What some passives let in, by their own texts (`offHandRules`):
 
 | Rule | Beside | Off hand |
 |---|---|---|
-| `giantsBlood` | a two-hand sword, axe or mace | anything but a quiver, another of them too |
+| `giantsBlood` | a two-hand sword, axe or mace | what goes beside a one-hand one (below), another of them too |
 | `lordOfTheWilds` | a talisman | a sceptre that is no unique |
 | `instrumentsOfPower` | a staff | a focus |
 | `arcaneArchery` | a bow | a wand |
@@ -122,12 +122,22 @@ alone, for `slotTakes`, which sees one item. The item must have its mods by id
 With a rule that leaves the off hand to something, no ghost, and the slot is
 not `blocked`.
 
-Beside a one-hand weapon or an empty main hand, the off hand takes no quiver
-(a bow's only), and no one-hand weapon beside a wand or a sceptre: an item
-given for it is `blocked` too, as Path of Building's `IsItemValidForSlot`
-has it. A sceptre goes beside any of them but another sceptre: "Sceptres can be
-equipped in your main hand or off hand, but you cannot Dual Wield two Sceptres"
-(the game's `Sceptre` keyword; Path of Building allows two).
+## Two one-hand weapons
+
+Alone, any one-hand weapon goes in the off hand: a wand and a spear too. Beside
+a main hand weapon the game lets in fewer; an item it does not is `blocked`:
+
+- a sceptre goes with any other weapon, in either hand, but another sceptre;
+- two others go together only when both can be dual wielded, which a wand, a
+  spear and a flail cannot;
+- a claw goes with another claw, and with nothing else in the off hand;
+- a shield or a focus goes beside any weapon but a claw, a quiver beside a bow
+  only.
+
+The rules are the game's keywords' (`Sceptre`, `Wand`, `Spear`, `Flail`, `Claw`),
+tried in the game (1.0.1.2.2) with wands, spears, maces and sceptres. Flails and
+claws were not tried. Path of Building has other rules: it keeps a spear out of
+the off hand, and lets a wand in beside a mace.
 
 ## Which slot takes which item
 
@@ -136,21 +146,26 @@ equipped in your main hand or off hand, but you cannot Dual Wield two Sceptres"
 template), the item class where the slot names some (`LifeFlask`,
 `ManaFlask`, `UtilityFlask` for a charm), and in an off hand slot also a
 one-hand weapon (its item class's `ONE_HAND` flag: a dagger, a claw, a
-one-hand sword, axe or mace, a flail, a sceptre, a wand), but a spear, which
-Path of Building keeps out of the off hand and the game's data does not say.
+one-hand sword, axe or mace, a spear, a flail, a sceptre, a wand).
 With Giant's Blood among `rules` (`slotTakes(data, slotId, item, rules)`),
 a two-hand sword, axe or mace goes in the off hand too. A unique goes where
 its base goes. What the main hand allows beside it is `wornEquipment`'s
-(two-handed weapons, above).
+(above).
 
 ## Charm slots
 
-`charmSlots(data, belt)` counts the charm slots a belt opens: the
-`local_charm_slots` of its base's implicits ("Has (1-3) Charm Slots") and of
-its explicits and enchantments. A roll is the item's own (`implicits`, `explicits` and `enchants` of the
+`charmSlots(data, belt)` counts the charm slots a belt opens: those of its
+base's implicits ("Has (1-3) Charm Slots", `local_charm_slots`) and of its
+explicits and enchantments ("Has +1 Charm Slot", `local_additional_charm_slots`;
+"+1 Charm Slot", `num_charm_slots`), 3 at most, the game's cap (its `Charm`
+keyword). A roll is the item's own (`implicits`, `explicits` and `enchants` of the
 `ItemInstance`, one value per roll); an implicit without a value given counts
-at the top of its range. No belt opens none. `wornEquipment` counts the item in
-`Belt1` only when it is a belt, and locks the charm slots past the count.
+at the top of its range. No belt opens none.
+
+`wornEquipment` counts the item in `Belt1` only when it is a belt, adds the "+1
+Charm Slot" of the other items worn and of the passives (`options.charmSlots`), 3
+in all at most, and locks the charm slots past the count. Whether the game opens
+those without a belt was not tried.
 
 ## What it reads of the data
 
