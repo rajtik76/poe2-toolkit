@@ -492,7 +492,8 @@ The rules the shape alone doesn't tell you:
   can pay two at once (Volcano: `"7 Mana"` and `"6 Mana per second"`). A cost of 0
   is there too, as the game shows it (Raise Shield's `"0 Mana, 0 Mana per second"`); a
   skill with no cost type has none. `text` is rounded as the game rounds it, a 32-bit
-  float to one decimal (24.85 is `"24.9"`, 30.05 is `"30"`), `amount` to two. `cost` stays the first raw amount. `reservation` is a
+  float to one decimal, an exact half to the even digit (24.85 is `"24.9"`, 30.05
+  is `"30"`, 29.25 is `"29.2"`), `amount` to two. `cost` stays the first raw amount. `reservation` is a
   flat Spirit reservation. `costMultiplier` and `reservationMultiplier` are a
   support's multipliers in percent, `null` at 100.
 - **The quality bonus is given at every level** (`levels[].qualityStats` and

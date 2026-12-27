@@ -4,7 +4,7 @@
  * and tooltip (`Classes/GemTooltip.lua`) so the numbers match the game.
  */
 
-import { blockStats, pickStatDescriptions, renderRange } from '@poe2-toolkit/ggpk';
+import { blockStats, gameDecimals, pickStatDescriptions, renderRange } from '@poe2-toolkit/ggpk';
 
 import type { Descriptions, GemStatLine } from './descriptions.js';
 import { bonusLines, bonusRange, RANGE_QUALITY } from './quality.js';
@@ -216,8 +216,8 @@ export function createSkillScaler(tables: SkillTables, descriptions: Description
   /** An amount divided by its cost type's divisor, to 2 decimals as Path of Building rounds it. The game shows a 0 too: Raise Shield's "0 Mana, 0 Mana per second". */
   const amountOf = (type: CostTypeRow, raw: number | undefined): number | null =>
     raw === undefined ? null : Math.round((raw / (type.Divisor || 1)) * 100) / 100;
-  /** The amount as the game writes it: a 32-bit float to one decimal, so 24.85 is "24.9" and 30.05 is "30". */
-  const amountText = (type: CostTypeRow, raw: number): string => String(Number(Math.fround(raw / (type.Divisor || 1)).toFixed(1)));
+  /** The amount as the game writes it, to one decimal: 24.85 is "24.9", 29.25 is "29.2" and 30.05 is "30". */
+  const amountText = (type: CostTypeRow, raw: number): string => String(Number(gameDecimals(raw / (type.Divisor || 1), 1)));
   const costText = (type: CostTypeRow, amount: string): string => (type.FormatText ?? '{0}').replace('{0}', amount).trim();
 
   /** A level's costs, each amount against its cost type (the two lists run in parallel), as Path of Building pairs them. */

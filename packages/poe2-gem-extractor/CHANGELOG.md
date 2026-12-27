@@ -21,7 +21,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 ### Fixed
 
 - `costs` has the costs of 0, as the game shows them (#107): "0 Mana, 0 Mana per second". Their
-  `text` is rounded to one decimal, as the game's: "27.8 Mana per second", not "27.78".
+  `text` is rounded to one decimal, as the game's: "27.8 Mana per second", not "27.78", an exact
+  half to the even digit (29.25 is "29.2").
 - A stat set shows no line its description file hides (#107).
 - A later stat set's attack damage adds to the first one's where the game's data says so
   (#107): Vaulting Impact against Dazed enemies deals 390% at level 13, not none. It reads one

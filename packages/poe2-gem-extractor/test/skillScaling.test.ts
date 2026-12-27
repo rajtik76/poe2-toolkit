@@ -143,9 +143,10 @@ describe('scaleSkill costs', () => {
     const text = async (raw: number) =>
       (await scalerOf([], { ...minute, GrantedEffectsPerLevel: [{ GrantedEffect: 0, Level: 1, CostAmounts: [raw] }] })(0, { ...options, maxLevel: 1 }))?.levels[0]?.costs[0];
 
-    // Raise Shield, Flameblast 13 and 12, Shield Charge 11, Gathering Storm 13 in the game (1.0.1.2.2).
-    expect(await Promise.all([0, 1667, 1491, 1371, 1803].map(async (raw) => (await text(raw))?.text))).toEqual(
-      ['0', '27.8', '24.9', '22.9', '30'].map((amount) => `${amount} Mana per second`),
+    // Raise Shield, Flameblast 13 and 12, Shield Charge 11, Gathering Storm 13 in the game (1.0.1.2.2); then two exact
+    // halves, which go to the even digit: Bonestorm 13 and Perfect Strike 14.
+    expect(await Promise.all([0, 1667, 1491, 1371, 1803, 1755, 1545].map(async (raw) => (await text(raw))?.text))).toEqual(
+      ['0', '27.8', '24.9', '22.9', '30', '29.2', '25.8'].map((amount) => `${amount} Mana per second`),
     );
     expect((await text(1667))?.amount).toBe(27.78);
   });
