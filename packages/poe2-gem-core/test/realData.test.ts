@@ -63,6 +63,9 @@ describe.skipIf(!existsSync(join(TABLES_DIR, 'GrantedSkillSocketNumbers.json')))
       expect([35, 36, 64, 90, 100].map((level) => grantedSkillLevel(data, gem, level))).toEqual([9, 10, 15, 20, 20]);
     }
 
+    // Of a level 55 character: both level 13, three sockets each; a staff's skills of "(Max Level 18)" have four.
+    expect(grantedSkillLevel(data, 'SkillGemExsanguinate', 55)).toBe(13);
+    expect([13, 18].map((level) => grantedSocketCount(data, level))).toEqual([3, 4]);
     expect([1, 9, 10, 15, 20].map((level) => grantedSocketCount(data, level))).toEqual([2, 2, 3, 4, 5]);
   });
 

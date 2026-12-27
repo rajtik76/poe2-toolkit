@@ -13,6 +13,11 @@ versions follow [Semantic Versioning](https://semver.org/).
 - `SkillInstance.corrupted` and `SkillInstance.levelFromCorruption`.
 - `SkillInstance.twiceCorrupted` (#105): a gem corrupted a second time.
 
+### Fixed
+
+- The docs of `grantedSocketCount` (#118): for an item's skill it takes the highest level the item
+  allows, not the level the character has the skill at.
+
 ## [5.3.0] - 2026-12-26
 
 ### Changed

@@ -108,9 +108,12 @@ goes no further.
 
 ## A skill an item or an ascendancy grants
 
-It is no gem, so no Jeweller's Orb adds a socket to it: the number grows with the
-skill's level, 2 from level 1, 3 from 10, 4 from 15 and 5 from 20.
-`grantedSocketCount(data, skillLevel)` says how many. An item's skill has the level
+It is no gem, so no Jeweller's Orb adds a socket to it: "Item and Ascendancy Skill
+socket number only increases with item or player level", 2 from skill level 1, 3 from
+10, 4 from 15 and 5 from 20. `grantedSocketCount(data, skillLevel)` says how many: at
+the level of an ascendancy's skill, and at the highest level the item allows for an
+item's, 18 of "Level 12 Unleash (Max Level 18)": 4 sockets, though the character has it
+at 12. A bonus to the level of skills adds none. An item's skill has the level
 the item says; `grantedSkillLevel(data, gem, characterLevel)` gives an ascendancy's,
 the highest whose required level the character has, or `null` for a gem with no
 levels in the data. A bonus to the level of skills is yours to add.
@@ -136,7 +139,7 @@ console.log(withSupportSockets(data, skill, grantedSocketCount(data, level)));
 
 `newSkill` and the rules below do not apply this by themselves: they know the most
 sockets of a gem, not what grants it. The rule for the level is Path of Building's,
-checked in the game on one character (see gem-extractor's
+checked in the game on two characters, of level 33 and 55 (see gem-extractor's
 [DATA.md](../poe2-gem-extractor/DATA.md#support-sockets-of-a-granted-skill)).
 
 ## Which support goes in a socket

@@ -463,13 +463,16 @@ with item or player level" (`ClientStrings.ItemErrorJewellersOrbInGrantedSkills`
 numbers are `GrantedSkillSocketNumbers` (`Level`, `Sockets`): 2 from level 1, 3 from 10,
 4 from 15, 5 from 20.
 
-No column says whose `Level` it is. It is read as the skill's: in the game Exsanguinate
-and Life Remnants of a level 33 character are level 9 and have 2 sockets, where the
-character's level would give 5.
+No column says whose `Level` it is. For an ascendancy's skill it is the skill's: in the game
+Exsanguinate and Life Remnants of a level 33 character are level 9 and have 2 sockets, where
+the character's level would give 5; of a level 55 character level 13 and 3 sockets, also with
+three levels more from bonuses. For an item's it is the highest the item allows: Unleash and
+Eternal Screams of a staff that says "(Max Level 18)" have 4 on the same level 55 character,
+who has them at 13.
 
 No table says which level an ascendancy's skill has either. Path of Building takes the
 highest one whose required level (`ItemExperiencePerLevel`) the character has, and the
-same level 33 character agrees: 9 needs level 31, 10 needs 36. An item's skill has the
+same two characters agree: 9 needs level 31, 10 needs 36, 13 needs 52, 14 needs 58. An item's skill has the
 level its "Grants Skill" line says.
 
 ## Skill types and support rules
