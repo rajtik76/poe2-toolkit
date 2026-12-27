@@ -11,7 +11,7 @@ import { slotStats } from './augmentTooltip.js';
 import { flaskProperties } from './flaskProperties.js';
 import type { ItemFlaskProperties } from './flaskProperties.js';
 import { itemMods, statTotals } from './itemMods.js';
-import type { ItemModsInput } from './itemMods.js';
+import type { ItemMod, ItemModsInput } from './itemMods.js';
 import type { ItemTooltipInput, TooltipItem } from './types.js';
 
 /** A value of the item, and whether its mods or quality change it from the base's: the game draws that one in blue. */
@@ -207,17 +207,23 @@ function requirements(item: TooltipItem, levels: Levels, totals: Totals): ItemPr
 
 /** The levels that raise an item's requirement: those of all its mods, and those its socketed augments require. */
 interface Levels {
-  mods: readonly number[];
+  mods: readonly Pick<ItemMod, 'mod' | 'fractured'>[];
   augments: readonly number[];
 }
 
+/** The part of a mod's level the item requires, in tenths: four fifths, and half of that of a fractured one (`GameConstants.FracturedModLevelRequirementMultiplier`, 0.5). */
+const LEVEL_TENTHS = { normal: 8, fractured: 4 } as const;
+
 /**
- * The base's drop level, raised by each mod to four fifths of its level, rounded down, and by each socketed augment to
+ * The base's drop level, raised by each mod to four fifths of its level, rounded down (two fifths of a fractured one's: a
+ * Bone Wand with one of level 16 requires 6 in the game), and by each socketed augment to
  * the level it requires. Every mod counts, an implicit and a unique's too: a Visceral Quiver (61) with its implicit of
  * level 80 requires 64 in the game, Defiance of Destiny (8) with a mod of level 71 requires 56.
  */
 function levelOf(item: TooltipItem, { mods, augments }: Levels, totals: Totals): number {
-  return Math.max(item.dropLevel, ...mods.map((level) => Math.floor(level * 0.8)), ...augments) + sum(totals, 'local_level_requirement_+');
+  const required = mods.map(({ mod, fractured }) => Math.floor((mod.level * LEVEL_TENTHS[fractured ? 'fractured' : 'normal']) / 10));
+
+  return Math.max(item.dropLevel, ...required, ...augments) + sum(totals, 'local_level_requirement_+');
 }
 
 /**
@@ -268,7 +274,7 @@ export function itemProperties(input: ItemPropertiesInput): ItemProperties {
     requirements: requirements(
       input.item,
       {
-        mods: [...implicits, ...explicits, ...enchants].map(({ mod }) => mod.level),
+        mods: [...implicits, ...explicits, ...enchants],
         augments: (input.augments ?? []).flatMap(({ augment }) => augment.levelRequirement ?? []),
       },
       totals,

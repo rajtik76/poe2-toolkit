@@ -66,6 +66,12 @@ export const TOOLTIP_COLOURS = {
   itemAugmented: 'augmented',
   /** An item's implicit and explicit mod lines. */
   itemMods: 'magic',
+  /** A fractured mod's line, `#a39261` measured on the game's tooltip. */
+  itemFractured: 'fractured',
+  /** A crafted mod's line, `#b9dbf2` measured. */
+  itemCrafted: 'crafted',
+  /** The line of a mod both fractured and crafted (Essence of the Breach's): by the colour's name, not seen in the game. */
+  itemFracturedCrafted: 'FracturedCraftedModBase',
   /**
    * An item's enchantments: a corruption's mods, an instilled notable. Measured on the game's tooltip, as its augments'
    * lines; the market draws a corruption's in the mods' blue.

@@ -4,6 +4,18 @@ All notable changes to `@poe2-toolkit/tooltip-core` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `fractured`, `crafted` and `desecrated` of an item's mod (#114, `TooltipModMarks`), as the
+  game shows them: a fractured mod first, a crafted one last, each in its colour, and half the
+  level of a fractured one in the item's level requirement. `itemInstanceInput` reads them from the item.
+
+### Fixed
+
+- A desecrated mod's line comes after the other mods', as in the game, not among them.
+
 ## [5.4.0] - 2026-12-27
 
 ### Added

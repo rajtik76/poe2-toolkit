@@ -33,6 +33,7 @@ export type {
   TooltipItem,
   TooltipItemAugment,
   TooltipItemMod,
+  TooltipModMarks,
   TooltipMod,
   TooltipNode,
   TooltipPanel,

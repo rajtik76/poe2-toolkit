@@ -835,6 +835,42 @@ describe('itemProperties', () => {
   });
 });
 
+describe('buildTooltip, the marks of an item\'s mods', () => {
+  // Every mod of its own stat; Pool is of the desecrated pool.
+  const mods = Object.fromEntries(['Plain', 'Fractured', 'Crafted', 'Desecrated', 'Both'].map((id) => [id, mod([], { stats: [id], level: 50 })]));
+  const input = {
+    item: item(),
+    mods: { ...mods, Pool: mod([], { stats: ['Pool'], domain: 'Unveiled' }), Last: mod([], { stats: ['Last'], generationType: 'Suffix' }) },
+    explicits: [
+      { id: 'Crafted', crafted: true }, { id: 'Desecrated', desecrated: true }, 'Pool', 'Plain', { text: 'A line of the app' }, { id: 'Fractured', fractured: true }, 'Last', { id: 'Both', fractured: true, crafted: true },
+    ],
+  } satisfies Partial<ItemTooltipInput>;
+  const words = (tooltip: Tooltip) => tooltip.sections.at(-1)!.map((line) => line.filter((span) => span.edge === undefined).map((span) => span.text).join(''));
+
+  it('shows them in the order of the game: fractured, the others, desecrated, crafted', () => {
+    expect(words(build(input))).toEqual(['Both', 'Fractured', 'Plain', 'Last', 'Desecrated', 'Pool', 'Crafted', 'A line of the app']);
+  });
+
+  it('keeps that order in each group of the advanced view', () => {
+    expect(words(build({ ...input, advanced: true }))).toEqual(['Both', 'Fractured', 'Plain', 'Desecrated', 'Pool', 'Crafted', 'Last', 'A line of the app']);
+  });
+
+  it("draws them in the game's colours, a desecrated one in the mods'", () => {
+    const of = (one: Tooltip) => Object.fromEntries(one.sections.at(-1)!.map((line) => [line.at(-1)!.text, line.at(-1)!.colour]));
+    const tooltip = build(input);
+    const advanced = build({ ...input, advanced: true });
+
+    expect(of(tooltip)).toMatchObject({ Both: 'FracturedCraftedModBase', Fractured: 'fractured', Plain: 'magic', Desecrated: 'magic', Crafted: 'crafted' });
+    expect(of(advanced)).toEqual(of(tooltip));
+  });
+
+  it('counts half the level of a fractured one in the requirement', () => {
+    const level = (explicit: object) => itemProperties({ item: item({ dropLevel: 1 }), mods: input.mods, explicits: [{ id: 'Plain', ...explicit }] }).requirements.level;
+
+    expect([level({}), level({ crafted: true }), level({ desecrated: true }), level({ fractured: true })]).toEqual([40, 40, 40, 20]);
+  });
+});
+
 describe("an item tooltip's advanced view (Alt)", () => {
   /** A line's text with its edge labels apart: `[left, text, right]`. */
   const edged = (line: Line): [string, string, string] => [

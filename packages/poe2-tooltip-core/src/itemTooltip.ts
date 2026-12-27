@@ -211,6 +211,29 @@ function modLines(mods: readonly ItemMod[], index: StatIndex | null, data: Toolt
 }
 
 /**
+ * An item's explicit mods in the order the game shows them, those of a kind together, and the colour of their lines:
+ * fractured, the others, desecrated, crafted. Seen on Eagle Spire, a staff with one of each (1.0.1.2.2); the market's
+ * website has other orders.
+ */
+const MOD_KINDS: readonly { is: (mod: ItemMod) => boolean; colour: string }[] = [
+  { is: ({ fractured, crafted }) => fractured && crafted, colour: TOOLTIP_COLOURS.itemFracturedCrafted },
+  { is: ({ fractured }) => fractured, colour: TOOLTIP_COLOURS.itemFractured },
+  { is: ({ crafted, desecrated }) => !crafted && !desecrated, colour: TOOLTIP_COLOURS.itemMods },
+  { is: ({ crafted }) => !crafted, colour: TOOLTIP_COLOURS.itemMods },
+  { is: () => true, colour: TOOLTIP_COLOURS.itemCrafted },
+];
+
+const kindOf = (mod: ItemMod): number => MOD_KINDS.findIndex(({ is }) => is(mod));
+
+/** The explicit mods' lines, each kind's summed and ordered on its own, then the text lines. */
+function explicitLines(mods: readonly ItemMod[], index: StatIndex | null, data: TooltipData, texts: readonly string[]): Line[] {
+  return [
+    ...MOD_KINDS.flatMap(({ colour }, kind) => modLines(mods.filter((mod) => kindOf(mod) === kind), index, data, [], colour)),
+    ...modLines([], index, data, texts),
+  ];
+}
+
+/**
  * The mods that render through the descriptions: those with values, unless only fixed ones and no descriptions. A mod
  * with a stat the descriptions do not know (descriptions of another set, or older than the mod data) shows its own line
  * instead, as a mod given no values does: rendering it would drop that stat without a word.
@@ -273,8 +296,8 @@ interface ModGroup {
   label: TooltipString | null;
   mods: readonly ItemMod[];
   mark: (entry: ItemMod) => string | null;
-  /** The lines' colour, the mods' without one. */
-  colour?: string;
+  /** The colour of a mod's lines, the mods' without one. */
+  colour?: (entry: ItemMod) => string;
 }
 
 /** "T1": a prefix's or a suffix's tier, as the game counts it. The "T" is the game's own: no text of its data holds it. */
@@ -284,16 +307,21 @@ const tierMark = (input: ItemTooltipInput) => (entry: ItemMod): string | null =>
   return tier === null ? null : `T${tier}`;
 };
 
-/** The explicit mods' groups, in the advanced view's order: prefixes, suffixes, a unique's own mods, then any other. */
-function explicitGroups(input: ItemTooltipInput, mods: readonly ItemMod[]): ModGroup[] {
+/**
+ * The explicit mods' groups, in the advanced view's order: prefixes, suffixes, a unique's own mods, then any other; in a
+ * group by {@link MOD_KINDS}, those of a kind as the item has them.
+ */
+function explicitGroups(input: ItemTooltipInput, given: readonly ItemMod[]): ModGroup[] {
+  const mods = [...given].sort((a, b) => kindOf(a) - kindOf(b));
   const of = (type: string): ItemMod[] => mods.filter((entry) => entry.mod.generationType === type);
+  const colour = (entry: ItemMod): string => MOD_KINDS[kindOf(entry)]!.colour;
 
   return [
-    { label: 'prefix', mods: of('Prefix'), mark: tierMark(input) },
-    { label: 'suffix', mods: of('Suffix'), mark: tierMark(input) },
+    { label: 'prefix', mods: of('Prefix'), mark: tierMark(input), colour },
+    { label: 'suffix', mods: of('Suffix'), mark: tierMark(input), colour },
     // "U", as the game marks a unique's mod: no text of its data holds it.
-    { label: 'unique', mods: of('Unique'), mark: () => 'U' },
-    { label: null, mods: mods.filter((entry) => !['Prefix', 'Suffix', 'Unique'].includes(entry.mod.generationType)), mark: () => null },
+    { label: 'unique', mods: of('Unique'), mark: () => 'U', colour },
+    { label: null, mods: mods.filter((entry) => !['Prefix', 'Suffix', 'Unique'].includes(entry.mod.generationType)), mark: () => null, colour },
   ];
 }
 
@@ -313,9 +341,9 @@ function advancedModLines(mods: readonly ItemMod[], groups: readonly ModGroup[],
 
 /** The groups' lines in the advanced view. */
 function groupLines(rendered: readonly ItemMod[], groups: readonly ModGroup[], index: StatIndex | null, data: TooltipData): Line[] {
-  return groups.flatMap(({ label, mods: group, mark, colour = TOOLTIP_COLOURS.itemMods }) => {
+  return groups.flatMap(({ label, mods: group, mark, colour = () => TOOLTIP_COLOURS.itemMods }) => {
     const lines = group.flatMap((entry): Line[] => {
-      const [first, ...rest] = rolledLines(entry, rendered.includes(entry), index, data, colour);
+      const [first, ...rest] = rolledLines(entry, rendered.includes(entry), index, data, colour(entry));
       const shown = mark(entry);
 
       // A mod with no line to show (a hidden stat) has no place for its mark.
@@ -390,7 +418,7 @@ function enchantLines(input: ItemTooltipInput, enchants: readonly ItemMod[], tex
 
   return [
     ...notables.map((line): Line => [ENCHANT_MARK, ...line]),
-    ...groupLines(renderedMods(mods, index), [{ label: null, mods, mark: () => ENCHANT_MARK.text, colour }], index, data),
+    ...groupLines(renderedMods(mods, index), [{ label: null, mods, mark: () => ENCHANT_MARK.text, colour: () => colour }], index, data),
     ...texts.flatMap((line) => markupLines(line, colour, data)),
   ];
 }
@@ -445,7 +473,7 @@ export function itemTooltip(input: ItemTooltipInput, data: TooltipData): Tooltip
     input.advanced
       ? advancedModLines(implicits, [{ label: 'implicit', mods: implicits, mark: () => 'I' }], index, data, implicitTexts)
       : modLines(implicits, index, data, implicitTexts),
-    input.advanced ? advancedModLines(explicits, explicitGroups(input, explicits), index, data, explicitTexts) : modLines(explicits, index, data, explicitTexts),
+    input.advanced ? advancedModLines(explicits, explicitGroups(input, explicits), index, data, explicitTexts) : explicitLines(explicits, index, data, explicitTexts),
     corruptedLines(input, data),
     input.mirrored ? [markupInline(clientString('mirrored', data), TOOLTIP_COLOURS.itemMirrored, data)] : [],
     input.sanctified ? [markupInline(clientString('sanctified', data), TOOLTIP_COLOURS.itemSanctified, data)] : [],

@@ -470,10 +470,20 @@ export interface TooltipQualityType {
  */
 export type TooltipItemMod =
   | string
-  | { id: string; values?: readonly number[]; ranges?: never }
+  | ({ id: string; values?: readonly number[]; ranges?: never } & TooltipModMarks)
   // Ranges only with the values they are the ranges of: a mod alone shows its own whole range.
-  | { id: string; values: readonly number[]; ranges: readonly (readonly [number, number])[] }
+  | ({ id: string; values: readonly number[]; ranges: readonly (readonly [number, number])[] } & TooltipModMarks)
   | { text: string };
+
+/** What an item knows of an explicit mod on it, and no data does: item-core's `ItemMod` has the same. */
+export interface TooltipModMarks {
+  /** Locked on the item: its line first, in the game's `fractured` colour, and half its level in the item's requirement. */
+  fractured?: boolean;
+  /** Its line last, in the game's `crafted` colour. */
+  crafted?: boolean;
+  /** Revealed by a desecration: its line after the other mods', before a crafted one's. A mod of the desecrated pool is one without the mark. */
+  desecrated?: boolean;
+}
 
 /** An augment in an item's socket; `bonded` adds its bonded lines, as the game shows them for a character who has them. */
 export interface TooltipItemAugment {

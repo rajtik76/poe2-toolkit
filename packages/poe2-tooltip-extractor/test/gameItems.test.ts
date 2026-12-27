@@ -9,12 +9,13 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { createCdnSource } from '@poe2-toolkit/ggpk';
+import type { StatDescriptions } from '@poe2-toolkit/ggpk';
 import { buildItems } from '@poe2-toolkit/item-extractor';
 import type { ItemData } from '@poe2-toolkit/item-extractor';
-import { buildMods } from '@poe2-toolkit/mod-extractor';
+import { buildModDescriptions, buildMods } from '@poe2-toolkit/mod-extractor';
 import type { ModData } from '@poe2-toolkit/mod-extractor';
-import { itemProperties, itemSkillLines } from '@poe2-toolkit/tooltip-core';
-import type { ItemProperties, TooltipData, TooltipItemGrantedSkill } from '@poe2-toolkit/tooltip-core';
+import { buildTooltip, itemProperties, itemSkillLines } from '@poe2-toolkit/tooltip-core';
+import type { ItemProperties, TooltipData, TooltipItemGrantedSkill, TooltipItemMod } from '@poe2-toolkit/tooltip-core';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { extractTooltips } from '../src/index.js';
@@ -32,6 +33,7 @@ describe.skipIf(!available())("items' properties as the game shows them", () => 
   let items: ItemData;
   let mods: ModData;
   let data: TooltipData;
+  let descriptions: StatDescriptions;
 
   beforeAll(async () => {
     const { patch } = JSON.parse(readFileSync(CONFIG, 'utf8')) as { patch: string };
@@ -42,6 +44,7 @@ describe.skipIf(!available())("items' properties as the game shows them", () => 
     items = builtItems;
     mods = builtMods;
     data = tooltips.data;
+    descriptions = await buildModDescriptions(source, mods);
   }, 60_000);
 
   /** The properties of a base with mods, each by its id alone (its level counts) or with the values it rolled. */
@@ -74,6 +77,56 @@ describe.skipIf(!available())("items' properties as the game shows them", () => 
     // The base's own where it is higher: Bramble Jack, Grim Visage.
     expect(level('Sleek Jacket', 'ReducedPoisonDuration5', 'LocalBaseEvasionRatingAndEnergyShield8___')).toBe(65);
     expect(level('Divine Crown', 'IncreasedLife9')).toBe(75);
+  });
+
+  it('requires two fifths of the level of a fractured mod', () => {
+    const level = (base: string, id: string, fractured: boolean) => itemProperties({ item: items[base]!, mods, explicits: [{ id, fractured }] }).requirements.level;
+
+    // Grim Scratch and a Glass Shank, whose other mods are of level 2 at most and of 8.
+    expect([level('Bone Wand', 'SpellDamageGainedAsFire2', true), level('Bone Wand', 'SpellDamageGainedAsFire2', false)]).toEqual([6, 12]);
+    expect(level('Glass Shank', 'LocalIncreasedCriticalStrikeChance2', true)).toBe(8);
+  });
+
+  it('shows the mods of Eagle Spire and Grim Scratch in the order and the colours of the game', () => {
+    const shown = (base: string, itemLevel: number, explicits: TooltipItemMod[], advanced: boolean) =>
+      buildTooltip({ kind: 'item', name: base, item: items[base]!, mods, descriptions, itemLevel, explicits, advanced, rarity: 'rare' }, data)
+        .sections.at(-1)!.map((line) => line.filter((span) => span.edge === undefined));
+    const words = (lines: { text: string }[][]) => lines.map((line) => line.map((span) => span.text).join(''));
+    const spire: TooltipItemMod[] = [
+      { id: 'IncreasedManaTwoHandWeapon4', values: [91] },
+      { id: 'MoreSpellDamageOnTwoHandWeapon3', values: [48] },
+      { id: 'SpellDamageGainedAsColdTwoHand4', values: [46], desecrated: true },
+      { id: 'LifeGainedFromEnemyDeath1', values: [4], fractured: true },
+      { id: 'ManaRegenerationTwoHand4', values: [74] },
+      { id: 'SpellCriticalStrikeChanceTwoHand3', values: [68], crafted: true },
+    ];
+    const normal = shown('Roaring Staff', 53, spire, false);
+
+    expect(words(normal)).toEqual([
+      'Gain 4 Life per enemy killed',
+      '48% more Spell Damage',
+      '+91 to maximum Mana',
+      '74% increased Mana Regeneration Rate',
+      'Gain 46% of Damage as Extra Cold Damage',
+      '68% increased Critical Hit Chance for Spells',
+    ]);
+    // As measured on its screenshot: #a39261, #8888ff and #b9dbf2, a shade off by the screenshot.
+    expect(normal.map((line) => data.colours[line[0]!.colour])).toEqual(['#a29162', '#8888ff', '#8888ff', '#8888ff', '#8888ff', '#b8daf2']);
+    expect(words(shown('Roaring Staff', 53, spire, true)).map((line) => line.replace(/\u2014/g, '-'))).toEqual([
+      '+91(69-108) to maximum Mana',
+      '48(44-50)% more Spell Damage',
+      'Gain 46(43-48)% of Damage as Extra Cold Damage',
+      'Gain 4(4-6) Life per enemy killed',
+      '74(60-74)% increased Mana Regeneration Rate',
+      '68(60-69)% increased Critical Hit Chance for Spells',
+    ]);
+    expect(words(shown('Bone Wand', 8, [
+      { id: 'IncreasedMana1', values: [12] },
+      { id: 'Intelligence1', values: [5] },
+      { id: 'ManaRegeneration1', values: [16] },
+      { id: 'GlobalPhysicalSpellGemsLevelWeaponPrefix1', values: [1] },
+      { id: 'SpellDamageGainedAsFire2', values: [16], fractured: true },
+    ], false))).toEqual(['Gain 16% of Damage as Extra Fire Damage', '+12 to maximum Mana', '+5 to Intelligence', '16% increased Mana Regeneration Rate', '+1 to Level of all Physical Spell Skills']);
   });
 
   it("names the skills Adonia's Ego and Screamcatcher grant, one of a single level without it", () => {

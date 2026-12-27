@@ -3,6 +3,8 @@
  * value summed by stat, as the game sums the stats of an item's mods before it writes or applies them.
  */
 
+import { isDesecrated } from '@poe2-toolkit/mod-extractor/rolls';
+
 import type { ItemTooltipInput, TooltipItemMod, TooltipMod, TooltipQualityType } from './types.js';
 
 /** A mod of the item, looked up, with its values, one per roll. */
@@ -17,6 +19,10 @@ export interface ItemMod {
   rolled: boolean;
   /** Its ranges, one `[min, max]` per roll, where they are not the mod's own (a unique's); `null` for the mod's. */
   ranges: readonly (readonly [number, number])[] | null;
+  fractured: boolean;
+  crafted: boolean;
+  /** Marked so, or of the desecrated pool. */
+  desecrated: boolean;
 }
 
 /** The item's implicit and explicit mods and its enchantments, looked up, and the lines of each no mod of the data has. */
@@ -67,8 +73,10 @@ function raises(type: TooltipQualityType, id: string, { tagIds }: TooltipMod): b
 export function itemMods({ item, mods, implicits, explicits = [], enchants = [], quality = 0, qualityType }: ItemModsInput): ItemMods {
   // No kind of quality for an enchantment: whether one raises it is not known.
   const lookUp = (kind: 'implicits' | 'explicits' | null) => (entry: ModEntry): ItemMod => {
-    const { id, values = null } = typeof entry === 'string' ? { id: entry } : entry;
-    const ranges = typeof entry !== 'string' && 'ranges' in entry ? entry.ranges : null;
+    const input: Exclude<ModEntry, string> = typeof entry === 'string' ? { id: entry } : entry;
+    const { id, fractured = false, crafted = false, desecrated = false } = input;
+    const values = input.values ?? null;
+    const ranges = input.ranges ?? null;
     // Own keys only: an id like "constructor" must not find the object's prototype.
     const mod = Object.hasOwn(mods, id) ? mods[id] : undefined;
 
@@ -91,7 +99,7 @@ export function itemMods({ item, mods, implicits, explicits = [], enchants = [],
     const given = values ?? fixed;
     const raise = qualityType !== undefined && kind !== null && qualityType[kind] && quality > 0 && given !== null && raises(qualityType, id, mod);
 
-    return { id, mod, values: raise ? raised(mod, given, quality) : given, given, rolled: values !== null || raise, ranges };
+    return { id, mod, values: raise ? raised(mod, given, quality) : given, given, rolled: values !== null || raise, ranges, fractured, crafted, desecrated: desecrated || isDesecrated({ domain: mod.domain ?? '' }) };
   };
   const isText = (entry: TooltipItemMod): entry is { text: string } => typeof entry !== 'string' && 'text' in entry;
   const isMod = (entry: TooltipItemMod): entry is ModEntry => !isText(entry);

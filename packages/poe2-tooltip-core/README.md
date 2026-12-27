@@ -478,6 +478,35 @@ weapon range, a belt's charm slots as a row (they are its implicit "Has 2
 Charm Slots"), a skill granted only in the off hand (`offHandOnly`, a one hand
 sword's Parry) unless `grantedSkills` of the input names it.
 
+#### Fractured, crafted and desecrated mods
+
+No data says that a mod on an item is one of these: the item does, by a mark on the
+entry (`TooltipModMarks`; item-core's `ItemMod` has the same):
+
+```ts
+import type { ItemTooltipInput } from '@poe2-toolkit/tooltip-core';
+
+const explicits: ItemTooltipInput['explicits'] = [
+  { id: 'IncreasedManaTwoHandWeapon4', values: [91] },
+  { id: 'SpellDamageGainedAsColdTwoHand4', values: [46], desecrated: true },
+  { id: 'LifeGainedFromEnemyDeath1', values: [4], fractured: true },
+  { id: 'SpellCriticalStrikeChanceTwoHand3', values: [68], crafted: true },
+];
+```
+
+- **Order**, whatever the input's: fractured, the others, desecrated, crafted, each kind
+  summed and sorted on its own; in the advanced view the same in each group. Checked in
+  the game on a staff with one of each (1.0.1.2.2); the market's website orders them otherwise.
+  A mod of the desecrated pool is desecrated without the mark.
+- **Colour**: `fractured` and `crafted` of the game's markup, a desecrated one's the
+  other mods'. One both fractured and crafted has `FracturedCraftedModBase`, by its
+  name: not seen in the game.
+- **Level requirement**: a fractured mod counts two fifths of its level, not four
+  (`GameConstants.FracturedModLevelRequirementMultiplier`). Checked on two items.
+
+The game's marks of a league's mods (the gem in the header, the band, "CoW" for the tier)
+are not drawn.
+
 #### The advanced view (Alt)
 
 `advanced: true` lays the item out as the game does while Alt is held:
