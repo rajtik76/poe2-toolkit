@@ -66,7 +66,10 @@ export const TOOLTIP_COLOURS = {
   itemAugmented: 'augmented',
   /** An item's implicit and explicit mod lines. */
   itemMods: 'magic',
-  /** An item's enchantments: a corruption's mods, an instilled notable. Measured on the game's, as its augments' lines. */
+  /**
+   * An item's enchantments: a corruption's mods, an instilled notable. Measured on the game's tooltip, as its augments'
+   * lines; the market draws a corruption's in the mods' blue.
+   */
   itemEnchants: 'enchanted',
   /** The lines of the augments socketed in an item. */
   itemAugments: 'enchanted',

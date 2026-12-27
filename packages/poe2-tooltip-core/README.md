@@ -375,7 +375,9 @@ sceptre and belts, a separator between the groups:
   none;
 - the explicit mods;
 - "Corrupted", or "Twice Corrupted" (`twiceCorrupted`) in its place;
-- "Mirrored" (`mirrored`), in the blue of the mods, as the game draws it;
+- "Mirrored" (`mirrored`), in the blue of the mods, as the game's market shows it (not
+  seen on an item's own tooltip; the market draws a corruption's enchantment in
+  another colour than the tooltip does);
 - "Sanctified" (`sanctified`), as the game shows it under the mods, its
   keyword linked, in the colour it draws it in: no markup colour of the game
   is named for it, and the one measured on its tooltip is `fractured`'s.
