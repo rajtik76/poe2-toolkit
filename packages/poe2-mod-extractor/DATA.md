@@ -373,7 +373,9 @@ on an `Item` item and is T1 of its own one-rung ladder, as the game shows
 text of a wand, a body armour, two rings, a belt and a helmet.
 
 **The affix limits are the `Rarity` table's.** `MaxPrefix` and `MaxSuffix`: a
-magic item carries at most 1 prefix and 1 suffix, a rare 3 and 3. `MinMods` and
+magic item carries at most 1 prefix and 1 suffix, a rare 3 and 3. The table has one
+row per rarity for every item class, and no other table found says that a rare jewel
+carries 2 and 2 (item-core's `affixLimits` does). `MinMods` and
 `MaxMods`: a magic item is made with 1 or 2 mods, a rare with 4 to 6; no table
 found gives the odds of each. The extractor does not read the table: a browser needs the
 numbers without it, so they are constants (`AFFIX_LIMITS`, `MOD_COUNTS`) that a test

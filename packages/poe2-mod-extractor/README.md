@@ -343,7 +343,8 @@ console.log(genesis({}), genesis({ bones })); // false true
 `addableMods(item, mods, current, { rarity, itemLevel })` gives the ids of the
 mods that can still go on an item that has `current`, by the game's rules: a
 prefix or a suffix with a slot of its kind left (`AFFIX_LIMITS`: none on a
-normal item, 1 + 1 on a magic one, 3 + 3 on a rare; `limits` sets others), not
+normal item, 1 + 1 on a magic one, 3 + 3 on a rare; `limits` sets others, with a `total` the most of both
+together: give item-core's `affixLimits`, which knows a rare jewel's 2 + 2), not
 on it already, that `canRoll` on the item (or desecration puts there,
 `canDesecrate`, on a rare item without a desecrated mod, or a source: see
 below), shares no family with a mod it has

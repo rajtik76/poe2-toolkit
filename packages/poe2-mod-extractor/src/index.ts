@@ -27,7 +27,7 @@ export {
   spawnLevel, spawnWeight,
 } from './rolls.js';
 export type {
-  AddableOptions, AffixMod, AffixRarity, Bone, EssenceMod, LiquidEmotionMod, ModLadders, ModSource, ModSourceIssue, ModSourceProblem, RollableMod, RolledMod, RollItem, RollMod, RollOptions,
+  AddableOptions, AffixLimits, AffixMod, AffixRarity, Bone, EssenceMod, LiquidEmotionMod, ModLadders, ModSource, ModSourceIssue, ModSourceProblem, RollableMod, RolledMod, RollItem, RollMod, RollOptions,
 } from './rolls.js';
 
 export { rawModValues } from './values.js';

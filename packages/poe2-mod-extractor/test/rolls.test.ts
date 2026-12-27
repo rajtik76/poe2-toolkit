@@ -275,6 +275,11 @@ describe('addableMods', () => {
     expect(addableMods(WAND, loose, ['Loose'], { rarity: 'rare', itemLevel: 50 })).not.toContain('Loose');
     // Limits of its own, and an id the data lacks takes nothing.
     expect(addableMods(WAND, AFFIXES, ['Gone', 'Fire'], { rarity: 'rare', itemLevel: 50, limits: { prefixes: 0, suffixes: 2 } })).toEqual(['Cold', 'Lightning', 'Chaos']);
+    // A total closes both kinds once reached, a slot of each left or not.
+    const total = { rarity: 'rare' as const, itemLevel: 50, limits: { prefixes: 4, suffixes: 4, total: 2 } };
+
+    expect(addableMods(WAND, AFFIXES, ['Life'], total)).toEqual(['Armour', 'Mana', 'Fire', 'Cold', 'Lightning', 'Chaos']);
+    expect(addableMods(WAND, AFFIXES, ['Life', 'Fire'], total)).toEqual([]);
   });
 });
 

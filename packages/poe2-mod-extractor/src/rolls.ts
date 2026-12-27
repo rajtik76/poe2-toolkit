@@ -417,6 +417,13 @@ export function modLadders(mods: Readonly<Record<string, RollMod>>): ModLadders 
 /** An item's rarity, as far as its affixes go. */
 export type AffixRarity = 'normal' | 'magic' | 'rare';
 
+/** The most prefixes and suffixes an item carries, and the most of both together where that is fewer than their sum. */
+export interface AffixLimits {
+  prefixes: number;
+  suffixes: number;
+  total?: number;
+}
+
 /**
  * The most prefixes and the most suffixes an item of each rarity carries: `Rarity.MaxPrefix` and `MaxSuffix`, kept here for
  * a browser, which reads no table (a test holds them to it).
@@ -447,8 +454,8 @@ export interface AddableOptions {
   rarity: AffixRarity;
   /** The item level: a mod of a higher {@link spawnLevel} goes on by a source alone ({@link fitsItemLevel}). No limit without it. */
   itemLevel?: number;
-  /** The most prefixes and suffixes, in place of {@link AFFIX_LIMITS} for the rarity. */
-  limits?: { prefixes: number; suffixes: number };
+  /** The most prefixes and suffixes, in place of {@link AFFIX_LIMITS} for the rarity. A `total` closes both once reached. */
+  limits?: AffixLimits;
   /**
    * The ways mods go on items their spawn weights keep them off ({@link ModSource}): an app's, an essence's
    * ({@link essenceSources}). A mod only a source puts there has no {@link rollWeight}, so {@link rollMods} never rolls it.
@@ -482,8 +489,9 @@ export function addableMods(
   const have = current.flatMap((id) => (Object.hasOwn(mods, id) ? [mods[id]!] : []));
   const on = new Set(current);
   const taken = new Set(have.flatMap((mod) => mod.families));
-  const left = (type: keyof typeof AFFIX_TYPES): number =>
-    limits[AFFIX_TYPES[type]] - have.filter((mod) => mod.generationType === type).length;
+  const count = (type: keyof typeof AFFIX_TYPES): number => have.filter((mod) => mod.generationType === type).length;
+  const any = count('Prefix') + count('Suffix') < (limits.total ?? Infinity);
+  const left = (type: keyof typeof AFFIX_TYPES): number => (any ? limits[AFFIX_TYPES[type]] - count(type) : 0);
   const open = { Prefix: left('Prefix') > 0, Suffix: left('Suffix') > 0 };
   // A bone desecrates an item that has no desecrated mod yet: one at a time.
   const desecrated = have.some(isDesecrated);

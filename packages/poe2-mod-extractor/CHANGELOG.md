@@ -4,6 +4,13 @@ All notable changes to `@poe2-toolkit/mod-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `AffixLimits`, the type of `addableMods`' and `rollMods`' `limits`, with an optional
+  `total` (#91): the most prefixes and suffixes together, a corrupted rare jewel's 5.
+
 ## [5.3.0] - 2026-12-26
 
 ### Added
