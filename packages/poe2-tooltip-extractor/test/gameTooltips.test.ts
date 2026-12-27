@@ -1,7 +1,7 @@
 /**
  * Gem tooltips copied from the game (1.0.1.2.2, the league of that patch) against the toolkit's, built from a real GGPK
  * extract: the toolkit compared with the game, not with its own older output. What the toolkit shows another way is
- * named in `OURS` and `INHERITED`. The game shows the tabs of a gem in its advanced view (Alt) alone.
+ * named in `INHERITED`. The game shows the tabs of a gem in its advanced view (Alt) alone.
  */
 
 import { existsSync, readFileSync } from 'node:fs';
@@ -21,9 +21,6 @@ const REPO_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 const EXTRACT = process.env.POE2_GGPK_EXTRACT ?? join(REPO_ROOT, '.ggpk-extract');
 const TABLES_DIR = join(EXTRACT, 'tables/English');
 const CONFIG = join(EXTRACT, 'config.json');
-
-/** Rows the game has not: the gem's tier, which poe2db shows. */
-const OURS = /^Tier: /;
 
 /** Lines the toolkit has under a later tab of these skills as inherited from the first, and the game has not. No data says why. */
 const INHERITED: Readonly<Record<string, RegExp>> = {
@@ -61,7 +58,7 @@ describe.skipIf(!available())('gem tooltips as the game shows them', () => {
     const open = tab === undefined ? tooltip.tabs?.[0] : tooltip.tabs!.flatMap((one) => [...(one.tabs ?? []), one]).find(({ label }) => text(label) === tab)!;
     const sections = [...tooltip.sections.slice(0, at), ...(open?.sections ?? []), ...tooltip.sections.slice(at)];
 
-    return sections.flatMap((section) => section.filter((line) => !line.some((span) => span.italic)).map(text)).filter((line) => !OURS.test(line) && !(tab !== undefined && INHERITED[name]?.test(line)));
+    return sections.flatMap((section) => section.filter((line) => !line.some((span) => span.italic)).map(text)).filter((line) => !(tab !== undefined && INHERITED[name]?.test(line)));
   }
 
   it('Arc 18, -1 level from corruption, 20% quality: the bonus in its line, the requirement of level 18', () => {
@@ -326,6 +323,24 @@ describe.skipIf(!available())('gem tooltips as the game shows them', () => {
 
     expect([cost('Flameblast', 13), cost('Flameblast', 12), cost('Volcano', 9), cost('Shield Charge', 11), cost('Shield Charge', 21)]).toEqual([
       'Cost: 27.8 Mana per second', 'Cost: 24.9 Mana per second', 'Cost: 22 Mana, 18.7 Mana per second', 'Cost: 22.9 Mana per second', 'Cost: 52.5 Mana per second',
+    ]);
+  });
+
+  it('Arctic Armour 13, -1 level from corruption', () => {
+    expect(lines('Arctic Armour', { level: 13, levelFromCorruption: -1, corrupted: true, quality: 0 })).toEqual([
+      'Spell, Persistent, Sustained, Cold, Staged',
+      'Level: 12',
+      '13 Levels from Gem',
+      '-1 Level from Corruption',
+      'Reservation: 30 Spirit',
+      'Cooldown Time: 0.25s',
+      'Critical Hit Chance: 11.00%',
+      'Requires: Level 52, 92 Int',
+      'Deals 48 to 72 Cold Damage',
+      '300% more Magnitude of Chill inflicted',
+      '200% more Freeze Buildup',
+      'Gains a Stage every 0.93 seconds, up to a maximum of 4 Stages',
+      'Corrupted',
     ]);
   });
 
