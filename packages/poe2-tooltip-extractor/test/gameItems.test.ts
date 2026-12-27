@@ -82,6 +82,10 @@ describe.skipIf(!available())("items' properties as the game shows them", () => 
     expect(defences('Decorated Helm', [['UniqueLocalIncreasedArmourAndEvasion27', 646 + 18]], 20)).toEqual([1384, 1256, null, null]);
     expect(defences('Decorated Helm', [['UniqueLocalIncreasedArmourAndEvasion27', 706]])).toEqual([1217, 1104, null, null]);
     expect(defences('Decorated Helm', [['UniqueLocalIncreasedArmourAndEvasion27', 706]], 20)).toEqual([1460, 1325, null, null]);
+    // Grim Halo, as it is and at 20% quality (its rune's 18% as a mod of the same increase), and Damnation Bastion.
+    const halo: [string, ...number[]][] = [['LocalIncreasedPhysicalDamageReductionRating5', 80], ['LocalIncreasedEvasionRating5', 71], ['LocalIncreasedArmourAndEvasion1', 18]];
+    expect([defences('Closed Helm', halo), defences('Closed Helm', halo, 20)]).toEqual([[245, 219, null, null], [295, 263, null, null]]);
+    expect(properties('Desert Buckler', [['LocalBlockChance3', 25], ['LocalIncreasedEvasionRating3', 68]])).toMatchObject({ block: { value: 25 }, evasion: { value: 260 } });
     expect(properties('Decorated Helm', []).requirements).toEqual({ level: 54, str: 42, dex: 42, int: 0 });
   });
 
@@ -100,6 +104,14 @@ describe.skipIf(!available())("items' properties as the game shows them", () => 
     // Two of a Greatbow at 40% quality; the second has a rune's 36% beside its 66%.
     expect(weapon('Greatbow', [['LocalAddedPhysicalDamage4', 9, 20], ['LocalAddedLightningDamage3', 1, 25]], 40)).toEqual([59, 123, 1, 25, 6.5, 1.1]);
     expect(weapon('Greatbow', [['LocalIncreasedPhysicalDamagePercent3', 66 + 36], ['LocalIncreasedAttackSpeed2', 10]], 40)).toEqual([93, 192, 6.5, 1.21]);
+
+    // Pain Twine at 44%, Dread Nock at 50% (a rune's 36% beside its 127%), the most of a Greatbow.
+    expect(weapon('Greatbow', [['LocalIncreasedPhysicalDamagePercent5', 120], ['LocalIncreasedAttackSpeed1', 5]], 44)).toEqual([105, 215, 6.5, 1.16]);
+    expect(weapon('Greatbow', [['LocalIncreasedPhysicalDamagePercent5', 127 + 36], ['LocalAddedPhysicalDamage5', 15, 25], ['LocalIncreasedCriticalStrikeChance2', 25]], 50)).toEqual([189, 367, 8.12, 1.1]);
+    // Bases that turn a part of their damage into fire.
+    expect(weapon('Molten Shortsword', [['LocalAddedColdDamage5', 26, 34]])).toEqual([43, 79, 18, 34, 26, 34, 5, 1.45]);
+    expect(weapon('Molten Shortsword', [['LocalAddedFireDamage5', 32, 38], ['LocalAddedColdDamage5', 25, 44]])).toEqual([43, 79, 50, 72, 25, 44, 5, 1.45]);
+    expect(weapon('Blackfire Crossbow', [['LocalAddedFireDamage1', 3, 5]])).toEqual([11, 66, 9, 41, 5, 1.5]);
 
     const shield = (armour: number, quality: number) => {
       const got = properties('Blacksteel Tower Shield', [['LocalBlockChance1', 18], ['LocalIncreasedPhysicalDamageReductionRating6', armour]], quality);
