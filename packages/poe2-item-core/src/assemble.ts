@@ -360,7 +360,10 @@ function levelLets(on: Parameters<typeof fitsItemLevel>[0], mod: ExplicitMod, kn
   return mod.fractured === true || fitsItemLevel(on, mod.id, known, itemLevel, sources);
 }
 
-/** Why an explicit's marks do not go on the item after those kept, or `null`; a unique's too. */
+/**
+ * Why an explicit's marks do not go on the item after those kept, or `null`; a unique's too. A mod of the desecrated pool
+ * is a unique's own where its definition gives it (Heart of the Well's `UniqueHeart*`): only the mark counts on one.
+ */
 function markProblem(
   data: AssembleData,
   base: CoreBase,
@@ -369,7 +372,7 @@ function markProblem(
   mod: ExplicitMod,
   known: AssembleMod,
 ): ItemPartProblem | null {
-  const desecrated = desecratedOn(mod, known);
+  const desecrated = rarity === 'unique' ? mod.desecrated === true : desecratedOn(mod, known);
 
   if (mod.fractured === true && (desecrated || base.canBeFractured === false)) {
     return 'not-fracturable';

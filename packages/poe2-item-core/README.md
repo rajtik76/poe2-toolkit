@@ -414,8 +414,8 @@ Every part is read before it throws, so `problems` names them all, in order:
   number of them (a Holy Longsword on the market has five); a mod marked `desecrated` as one of the
   desecrated pool, one on an item that is not corrupted (`limit`), on a rare item
   (`not-rare`, and one makes the item rare where no rarity is given) of a class a bone of
-  `data.bones` desecrates (`not-on-base`). A unique's mods by the same rules; an implicit and an
-  enchantment have no mark (`not-explicit`). A fractured mod may be of a level above the item's: a wand of item level
+  `data.bones` desecrates (`not-on-base`). A unique's mods by the same rules, by their marks alone: Heart of the
+  Well's own are of the desecrated pool. An implicit and an enchantment have no mark (`not-explicit`). A fractured mod may be of a level above the item's: a wand of item level
   8 has one of level 16 in the game (1.0.1.2.2).
 - **Enchantments** (`enchants`) are a corruption's or an instilled notable
   (`not-enchant`), each once (`duplicate`) and as many as the item holds of its kind (`limit`:

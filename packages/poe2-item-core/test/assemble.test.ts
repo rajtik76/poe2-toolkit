@@ -320,6 +320,18 @@ describe('assembleItem: a base and its mods', () => {
     expect(assembleItem(DATA, unique({ fractured: true })).explicits).toEqual([{ id: 'SpectrumLife', values: [2], fractured: true }]);
     expect(problems(unique({ desecrated: true }))).toEqual(['explicit not-rare']);
     expect(problems(unique({ desecrated: true, fractured: true }))).toEqual(['explicit not-fracturable']);
+
+    // Heart of the Well's own mods are of the desecrated pool, several of them.
+    const pool = affix('Unique', 'Heart', 1, 1, 9, { domain: 'Unveiled' });
+    const heart = {
+      ...DATA,
+      mods: { ...DATA.mods, HeartA: pool, HeartB: pool },
+      bones: [{ itemClasses: ['Ring'], minItemLevel: 1, maxItemLevel: 100, tag: null }],
+      uniques: [{ unique: 'Tabula Rasa', base: 'Garment', explicits: [{ id: 'HeartA' }, { id: 'HeartB' }] }, ...DATA.uniques!.slice(1)],
+    } as unknown as typeof DATA;
+    const explicits = [{ id: 'HeartA', values: [5] }, { id: 'HeartB', values: [6] }];
+
+    expect(assembleItem(heart, { unique: 'Tabula Rasa', explicits }).explicits).toEqual(explicits);
     expect(problems({ base: 'Vaal Cuirass', implicits: [implicit] })).toEqual(['implicit not-explicit']);
     expect(problems({ unique: 'Tabula Rasa', implicits: [implicit] })).toEqual(['implicit not-explicit']);
     expect(problems({ unique: 'Tabula Rasa', implicits: [{ id: 'ArmourImplicit', values: [7] }] })).toEqual([]);
