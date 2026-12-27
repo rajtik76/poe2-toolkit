@@ -11,10 +11,12 @@ export function mostQuality(source: GemSource, pick: GemPick): number {
 
 /** The corruptions the gem can have at the level picked: a change of level only of its own levels, to one it has data of. None for a support. */
 export function corruptionsOf(source: GemSource, { key, level }: Pick<GemPick, 'key' | 'level'>): Corruption[] {
-  const limits = gemLimits(source.gems[key]!, true);
+  const gem = source.gems[key]!;
+  const limits = gemLimits(gem, true);
   const levels = new Set(source.scaling[key]?.levels.map((entry) => entry.level));
 
-  if (limits.levelFromCorruption === 0) {
+  // Corruption takes it no further: it cannot be corrupted. A skill of one fixed level can, for its quality.
+  if (limits.levelFromCorruption === 0 && limits.quality === gemLimits(gem).quality) {
     return [];
   }
 

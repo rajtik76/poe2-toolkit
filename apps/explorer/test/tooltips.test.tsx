@@ -10,7 +10,7 @@ import { itemTooltipArtUrl, loadItemSource, skillIcons } from '../src/data/itemB
 import { loadRuneSource } from '../src/data/runeBundle';
 import { SAMPLE_SKILLS, samplePanelSkills } from '../src/data/sampleBuild';
 import { loadTooltipSource, tooltipArtUrl } from '../src/data/tooltipBundle';
-import { fittedGem } from '../src/tooltips/gemPick';
+import { corruptionsOf, fittedGem } from '../src/tooltips/gemPick';
 import type { GemPick } from '../src/tooltips/gemPick';
 import { tooltipCode } from '../src/tooltips/tooltipCode';
 import { augmentChips, augmentRows, gemChips, gemRows, itemChips, itemRows, keywordRows, nodeRows } from '../src/tooltips/tooltipQuery';
@@ -766,6 +766,15 @@ describe('Tooltips sheet', () => {
     expect(window.location.search).toBe('?sheet=tooltips&gem=SkillGemBare');
     tab(host, 'Code');
     expect(host.querySelector('.detail pre')?.textContent).toContain("extractGems(source)");
+  });
+
+  it('lets a skill of one fixed level be corrupted for its quality, with no change of level, and a support not at all', async () => {
+    const source = await loadGemSource('/d/gems', fetchers(gemFiles()));
+    const iceNova = source.gems.SkillGemIceNova!;
+    const fixed = { ...source, gems: { ...source.gems, SkillGemIceNova: { ...iceNova, minLevel: 20, maxLevel: 20 } } };
+
+    expect(corruptionsOf(fixed, { key: 'SkillGemIceNova', level: 20 })).toContain(0);
+    expect(corruptionsOf(fixed, { key: 'SupportGemFire', level: 1 })).toEqual([]);
   });
 
   it('leaves out of a link what the gem cannot have', async () => {

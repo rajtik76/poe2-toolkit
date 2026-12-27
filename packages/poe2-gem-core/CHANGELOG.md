@@ -9,7 +9,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 ### Added
 
 - `gemLimits(gem, corrupted)` (#106): how far a gem's level and quality go, 20 and 20%, and a
-  corrupted one's, a level more or fewer and 23%.
+  corrupted one's, a level more or fewer and 23%. A gem of one fixed level (`minLevel`) stays at it.
 - `SkillInstance.corrupted` and `SkillInstance.levelFromCorruption`.
 - `SkillInstance.twiceCorrupted` (#105): a gem corrupted a second time.
 

@@ -73,6 +73,8 @@ export interface LimitedGem {
   type: string;
   /** The highest level of the gem's own: 20 for a skill gem, 1 for a support. */
   maxLevel: number;
+  /** The lowest, gem-extractor gives it where it is not 1: a gem of one fixed level (Pinnacle of Power, 20) has it as both. */
+  minLevel?: number;
   /** The most quality it takes uncorrupted: 20 for a skill gem, 0 for a support. */
   maxQuality: number;
 }

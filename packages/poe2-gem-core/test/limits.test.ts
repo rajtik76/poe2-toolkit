@@ -13,4 +13,8 @@ describe('gemLimits', () => {
   it('gives a support one level and no quality, which corruption does not change', () => {
     expect(gemLimits({ type: 'support', maxLevel: 1, maxQuality: 0 }, true)).toEqual({ level: 1, levelFromCorruption: 0, quality: 0 });
   });
+
+  it('leaves a gem of one fixed level at it', () => {
+    expect(gemLimits({ type: 'active', minLevel: 20, maxLevel: 20, maxQuality: 20 }, true)).toEqual({ level: 20, levelFromCorruption: 0, quality: 23 });
+  });
 });

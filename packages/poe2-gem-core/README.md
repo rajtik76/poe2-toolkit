@@ -104,7 +104,8 @@ gemLimits(gems.SkillGemArc, true); // { level: 20, levelFromCorruption: 1, quali
 The 20 and 20% are the data's (`Gem.maxLevel`, `Gem.maxQuality`). What corruption adds is in no
 table: it is the game's (1.0.1.2.2), whose market has no gem above level 21 or 23% and no
 uncorrupted one above 20 or 20%. A gem from before 1.0 can have more. A gem corrupted twice
-goes no further.
+goes no further. A gem of one fixed level (`minLevel` and `maxLevel` alike: Pinnacle of Power, 20)
+stays at it: its skill has data for no other.
 
 ## A skill an item or an ascendancy grants
 
