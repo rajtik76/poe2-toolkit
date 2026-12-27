@@ -1,4 +1,4 @@
-/** What the allocated passives let a character equip: the third weapon set, the third ring, an off hand beside a two-handed weapon. */
+/** What the allocated passives let a character equip: the third weapon set, the third ring, more charms, an off hand beside a two-handed weapon. */
 
 import type { BuildAllocation, TreeData } from '../types.js';
 import { nodeShower } from './shownNode.js';
@@ -15,6 +15,8 @@ export interface EquipmentOptions {
   weaponSets: 2 | 3;
   /** A node that gives a third ring slot (the Ritualist's Unfurled Finger). */
   thirdRing: boolean;
+  /** The charm slots the passives add, summed ("+1 Charm Slot": Hunter's Talisman, Intricate Sigils). */
+  charmSlots: number;
   /** The passives that let an off hand beside a two-handed weapon, in the order of {@link EQUIPMENT_RULES}. */
   offHandRules: EquipmentRule[];
 }
@@ -31,24 +33,27 @@ export const EQUIPMENT_RULES: readonly { rule: EquipmentRule; stat: string }[] =
 const THIRD_WEAPON_SET = 'enable_third_weapon_set';
 const THIRD_RING = 'enable_ring_slot_3';
 
+/** The line of a node that adds charm slots. */
+const CHARM_SLOTS = /^\+(\d+) charm slots?$/i;
+
 /**
  * What the allocated nodes let the character equip, read from their stats by id (`TreeNode.statIds`, from
- * tree-extractor): a node as the build shows it (a class's override, a variant node's pick), so a pick that gives one
- * counts. Hand it to paperdoll-core's `buildScene` as its options. A tree without `statIds` (GGG's export) gives none.
+ * tree-extractor), the charm slots from their lines: a node as the build shows it (a class's override, a variant node's pick), so a pick that gives one
+ * counts. Hand it to paperdoll-core's `buildScene` as its options. A tree without `statIds` (GGG's export) gives the charm slots alone.
  */
 export function equipmentOptions(data: TreeData, allocation: BuildAllocation): EquipmentOptions {
   const show = nodeShower(data, allocation);
-  const stats = new Set(
-    allocation.allocated.flatMap((skill) => {
-      const node = data.nodes[skill];
+  const shown = allocation.allocated.flatMap((skill) => {
+    const node = data.nodes[skill];
 
-      return node === undefined ? [] : (show(node).statIds ?? []);
-    }),
-  );
+    return node === undefined ? [] : [show(node)];
+  });
+  const stats = new Set(shown.flatMap((node) => node.statIds ?? []));
 
   return {
     weaponSets: stats.has(THIRD_WEAPON_SET) ? 3 : 2,
     thirdRing: stats.has(THIRD_RING),
+    charmSlots: shown.flatMap((node) => node.stats).reduce((sum, line) => sum + Number(CHARM_SLOTS.exec(line)?.[1] ?? 0), 0),
     offHandRules: EQUIPMENT_RULES.filter(({ stat }) => stats.has(stat)).map(({ rule }) => rule),
   };
 }

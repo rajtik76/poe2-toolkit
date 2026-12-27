@@ -20,6 +20,8 @@ function data(): TreeData {
       3: node(3, { name: 'Manifold Master', statIds: ['enable_third_weapon_set', 'global_weapon_attribute_requirements_+%'] }),
       4: node(4, { name: 'Unfurled Finger', statIds: ['enable_ring_slot_3'] }),
       5: node(5, { name: 'Life' }),
+      7: node(7, { name: "Hunter's Talisman", stats: ['+1 Charm Slot'], statIds: ['num_charm_slots'] }),
+      8: node(8, { name: 'Intricate Sigils', stats: ['+1 Charm Slot', '20% more Charm Charges gained'] }),
       6: node(6, {
         name: 'Choice',
         isMultipleChoiceVariant: true,
@@ -37,11 +39,16 @@ function data(): TreeData {
 
 describe('equipmentOptions', () => {
   it('gives two weapon sets, no third ring and no off hand rule for a tree of none', () => {
-    expect(equipmentOptions(data(), { allocated: [5, 99] })).toEqual({ weaponSets: 2, thirdRing: false, offHandRules: [] });
+    expect(equipmentOptions(data(), { allocated: [5, 99] })).toEqual({ weaponSets: 2, thirdRing: false, charmSlots: 0, offHandRules: [] });
   });
 
   it('reads the allocated nodes by their stats: the third set, the third ring, the off hand rules in their order', () => {
-    expect(equipmentOptions(data(), { allocated: [2, 1, 3, 4] })).toEqual({ weaponSets: 3, thirdRing: true, offHandRules: ['giantsBlood', 'arcaneArchery'] });
+    expect(equipmentOptions(data(), { allocated: [2, 1, 3, 4] })).toEqual({ weaponSets: 3, thirdRing: true, charmSlots: 0, offHandRules: ['giantsBlood', 'arcaneArchery'] });
+  });
+
+  it('sums the charm slots the nodes add', () => {
+    expect(equipmentOptions(data(), { allocated: [7] }).charmSlots).toBe(1);
+    expect(equipmentOptions(data(), { allocated: [7, 8, 5] }).charmSlots).toBe(2);
   });
 
   it("counts a variant node's pick, its first without one", () => {

@@ -4,6 +4,12 @@ All notable changes to `@poe2-toolkit/tree-core` are documented here. Format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `equipmentOptions` gives `charmSlots` (#112), the charm slots the passives add.
+
 ## [5.3.0] - 2026-12-26
 
 ### Added

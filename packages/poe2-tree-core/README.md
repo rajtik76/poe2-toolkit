@@ -497,7 +497,8 @@ const hits = searchNodes(data, (text) => text.toLowerCase().includes(needle), al
 character equip, read from their stats by id (`TreeNode.statIds`, which
 tree-extractor gives; GGG's export has none): `weaponSets` 3 with a third
 weapon set (`enable_third_weapon_set`, the Druid's Manifold Master),
-`thirdRing` (`enable_ring_slot_3`, the Ritualist's Unfurled Finger) and
+`thirdRing` (`enable_ring_slot_3`, the Ritualist's Unfurled Finger),
+`charmSlots`, the sum of their "+1 Charm Slot" lines (Hunter's Talisman), and
 `offHandRules`, the passives that let an off hand beside a two-handed weapon
 (`EQUIPMENT_RULES`: Giant's Blood, Lord of the Wilds, Instruments of Power,
 Arcane Archery). A node counts as the build shows it, a variant node by its
@@ -602,7 +603,7 @@ and results.
 | `overrideTargetIds` | Nodes that only appear as another node's override, never drawn themselves. |
 | `searchNodes` | Nodes whose shown name or stat text passes a predicate, under the tree's rules for what is on screen. |
 | `instillableNodes` | The passives an amulet can be instilled with, by name: the nodes with a `recipe`. |
-| `equipmentOptions` | What the allocated passives let the character equip: the third weapon set, the third ring, an off hand beside a two-handed weapon (`EQUIPMENT_RULES`). |
+| `equipmentOptions` | What the allocated passives let the character equip: the third weapon set, the third ring, more charm slots, an off hand beside a two-handed weapon (`EQUIPMENT_RULES`). |
 | `jewelRadius` | The circle a socketed jewel draws: its radius, a ring's inner radius, the keystone it is around, its art. |
 | `classCatalog` | The playable classes with their ascendancies (display id, name, internal id, what an ascendancy replaces) and portrait names: what a picker, a label or a gallery needs. tree-extractor writes the same as `classes.json`. `isPlayableClass` is the rule that drops PoE1 placeholder classes. |
 | `ascendancySkills` | The nodes of every ascendancy that grant a skill, as a small list. tree-extractor writes the same as `ascendancy-skills.json`. |
