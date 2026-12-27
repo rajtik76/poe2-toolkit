@@ -258,6 +258,7 @@ export function TreeScreen({ source, base, resources, initialNode, onSelect, too
             jewel={jewel}
             onJewel={setJewel}
             questRewards={data.questRewards}
+            jewelPassives={data.jewelPassives}
             onHide={hide}
           />
         ),

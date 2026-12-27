@@ -1,7 +1,7 @@
 import { buildTooltip } from '@poe2-toolkit/tooltip-core';
 import { TooltipView } from '@poe2-toolkit/tooltip-react';
 import { classifyNode } from '@poe2-toolkit/tree-core';
-import type { BuildAllocation, QuestReward, TreeNode } from '@poe2-toolkit/tree-core';
+import type { BuildAllocation, QuestReward, TreeData, TreeNode } from '@poe2-toolkit/tree-core';
 import type { GggTreeJson } from '@poe2-toolkit/tree-core/ggg';
 import type { PlacedConnection, PlacedEffect, PlacedJewelRadius, PlacedNode } from '@poe2-toolkit/tree-scene';
 import type { ReactNode } from 'react';
@@ -51,10 +51,12 @@ export interface NodePanelProps {
   onJewel: (label: string) => void;
   /** The passives quests grant, shown while nothing is picked; absent in data older than them. */
   questRewards: readonly QuestReward[] | undefined;
+  /** The notables Undying Hate puts in place of the tree's, undefined in data from before them. */
+  jewelPassives: TreeData['jewelPassives'];
   onHide: () => void;
 }
 
-export function NodePanel({ stages, sprites, patch, allocation, tooltips, jewel, onJewel, questRewards, onHide }: NodePanelProps) {
+export function NodePanel({ stages, sprites, patch, allocation, tooltips, jewel, onJewel, questRewards, jewelPassives, onHide }: NodePanelProps) {
   let body: ReactNode;
 
   if (stages === null) {
@@ -65,6 +67,9 @@ export function NodePanel({ stages, sprites, patch, allocation, tooltips, jewel,
         </DetailHead>
         <ToolkitIntroBlock intro={TREE_INTRO} />
         {questRewards !== undefined && <QuestRewards rewards={questRewards} patch={patch} />}
+        {jewelPassives !== undefined && (
+          <CaptionedJson caption={`jewelPassives · data.json's ${Object.keys(jewelPassives).length} notables Undying Hate puts in place of the tree's, by skill id`} value={jewelPassives} />
+        )}
       </>
     );
   } else if (stages.exported === undefined && stages.core === undefined) {

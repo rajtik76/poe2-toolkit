@@ -86,6 +86,15 @@ function socketsCode(pick: ItemsPick & { item: string }, name: string, { corrupt
   };
 }
 
+/** What a jewel's instance holds beside its base and mods that its lines read: its quality, its corruption. */
+function jewelMarks({ quality, qualityType }: ItemsPick, { corrupted, enchants }: ItemMarks): string {
+  return [
+    ...(quality === 0 ? [] : [`, quality: ${quality}${qualityType === null ? '' : `, qualityType: ${JSON.stringify(qualityType)}`}`]),
+    ...(corrupted ? [', corrupted: true'] : []),
+    ...(enchants === undefined ? [] : [`, enchants: ${JSON.stringify(enchants)}`]),
+  ].join('');
+}
+
 /** The call that makes a jewel of `item` for a socket of the passive tree. */
 const jewelCode = (data: string, item: string): string => `
 
@@ -138,7 +147,7 @@ ${sockets.make}
 const tooltip = buildTooltip(
   { kind: 'item', name: ${name}, item, mods, ${sockets.descriptions}, modLadders: ladders, bones, itemLevel: ${pick.itemLevel}${made}${options}${sockets.input} },
   tooltipData,
-); // Tooltip${jewel ? jewelCode('{ items, augments: {}, mods, descriptions }', `{ ${row.read}, rarity: '${pick.rarity}', sockets: []${pick.rarity === 'normal' ? '' : `, explicits: [${explicitsOf(pick)}]`} }`) : ''}`;
+); // Tooltip${jewel ? jewelCode(`{ items, augments: {}, mods, descriptions${pick.qualityType === null ? '' : ', qualityTypes'} }`, `{ ${row.read}, rarity: '${pick.rarity}', sockets: []${pick.rarity === 'normal' ? '' : `, explicits: [${explicitsOf(pick)}]`}${jewelMarks(pick, marks)} }`) : ''}`;
 }
 
 /**
@@ -205,6 +214,6 @@ const input = itemInstanceInput({ ...data, descriptions: [descriptions, runeDesc
 const tooltip = buildTooltip({ ...input, modLadders: ladders, itemLevel: ${pick.itemLevel}${options} }, tooltipData); // Tooltip
 
 // Its "Grants Skill" lines on their own, as its tooltip draws them, for a text of the item outside the tooltip
-const skillLines = itemSkillLines(input, tooltipData).map((line) => line.filter((span) => !span.image).map((span) => span.text).join('').trim());${jewel ? jewelCode('{ ...data, descriptions }', 'made') : ''}
+const skillLines = itemSkillLines(input, tooltipData).map((line) => line.filter((span) => !span.image).map((span) => span.text).join('').trim());${jewel ? jewelCode(`{ ...data, descriptions${pick.qualityType === null ? '' : ', qualityTypes'} }`, jewelMarks(pick, marks) === '' ? 'made' : `{ ...made${jewelMarks(pick, marks)} }`) : ''}
 `;
 }

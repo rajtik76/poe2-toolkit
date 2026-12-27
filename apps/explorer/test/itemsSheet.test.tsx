@@ -269,6 +269,14 @@ describe('making an item', () => {
       `const jewel = jewelInfo({ items, augments: {}, mods, descriptions }, tooltipData, { base: "Ruby", rarity: 'rare', sockets: [], explicits: [{ id: "IncreasedMana1", values: [11] }] });`,
     );
     expect(uniqueCode({ ...pick, item: 'Grand Spectrum' }, spectrum, '1.0.0.3.3', {}, true)).toContain('const jewel = jewelInfo({ ...data, descriptions }, tooltipData, made);');
+    // Its quality and its corruption too, which its lines read.
+    const worn = { ...pick, quality: 20, qualityType: 'CurrencyJewelQualityMana' };
+    const marks = { corrupted: true, enchants: [{ id: 'CorruptionLife1', values: [5] }] };
+    const written = `quality: 20, qualityType: "CurrencyJewelQualityMana", corrupted: true, enchants: [{"id":"CorruptionLife1","values":[5]}] }); // JewelInfo`;
+
+    expect(itemCode(worn, '1.0.0.3.3', marks, true)).toContain(`jewelInfo({ items, augments: {}, mods, descriptions, qualityTypes }, tooltipData, { base: "Ruby", rarity: 'rare', sockets: [], explicits: [{ id: "IncreasedMana1", values: [11] }], ${written}`);
+    expect(uniqueCode({ ...worn, item: 'Grand Spectrum' }, spectrum, '1.0.0.3.3', marks, true)).toContain(`jewelInfo({ ...data, descriptions, qualityTypes }, tooltipData, { ...made, ${written}`);
+    expect(itemCode({ ...pick, quality: 20 }, '1.0.0.3.3', {}, true)).toContain('values: [11] }], quality: 20 }); // JewelInfo');
     expect([itemCode(pick, '1.0.0.3.3'), uniqueCode({ ...pick, item: 'Grand Spectrum' }, spectrum, '1.0.0.3.3')].some((code) => code.includes('jewelInfo'))).toBe(false);
   });
 

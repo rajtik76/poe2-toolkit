@@ -161,13 +161,15 @@ describe('TreeScreen', () => {
   });
 
   it('lists the passives quests grant while nothing is picked, when the data has them', async () => {
-    const tree = { ...rawTree(), questRewards: [{ skill: 52660, name: 'Venom Draught', stats: [] }] };
+    const tree = { ...rawTree(), questRewards: [{ skill: 52660, name: 'Venom Draught', stats: [] }], jewelPassives: { 32578: { skill: 32578, name: 'Ephemeral Contact', icon: '', stats: [] } } };
     const host = await open('', { ...files(), '/d/tree/data.json': tree });
     const section = () => host.querySelector('[aria-label="Quest rewards"]');
 
     expect(section()?.querySelector('.caption')?.textContent).toContain("data.json's 1 passives");
     expect(section()?.textContent).toContain('Venom Draught');
     expect(section()?.textContent).toContain('rewards.has(id)');
+    expect(host.querySelector('.detail')?.textContent).toContain("data.json's 1 notables Undying Hate puts in place");
+    expect(host.querySelector('.detail')?.textContent).toContain('Ephemeral Contact');
     click(byText(host, '.node-row', 'Life'));
     expect(section()).toBeNull();
     unmountAll();
