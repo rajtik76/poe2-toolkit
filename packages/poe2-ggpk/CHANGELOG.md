@@ -10,6 +10,7 @@ All notable changes to `@poe2-toolkit/ggpk` are documented here. Format follows
 
 - `RenderOptions.passiveName` (#125): what a line shows for a passive's skill id
   (`passive_hash`), "Passives in Radius of Eldritch Battery can be Allocated".
+- `isPassiveStat(index, statId)` (#125): whether a line writes the stat's value as a passive.
 
 ## [5.4.0] - 2026-12-27
 

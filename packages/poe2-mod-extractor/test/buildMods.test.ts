@@ -276,6 +276,21 @@ describe('buildMods', () => {
     expect((await buildMods(hidden)).Radius!.rolls.map((roll) => roll.described)).toEqual([undefined, false]);
   });
 
+  it("marks the rolls whose value is a passive's skill id", async () => {
+    const source = fakeSource();
+    const around = `${CSD}description\n\t1 around_hash\n\t1\n\t\t# "Around {0}" passive_hash 1\n`;
+    const naming = {
+      ...source,
+      file: () => Promise.resolve(new Uint8Array(Buffer.from(around, 'utf16le'))),
+      table: (name: string) =>
+        name === 'Stats' ? Promise.resolve([{ Id: 'add_str', IsScalable: true }, { Id: 'around_hash' }])
+          : name === 'Mods' ? Promise.resolve([{ Id: 'Around', SpawnLevel_Override: 0, RadiusJewelType: 3, Stat1: 0, Stat1Value: [5, 8], Stat2: 1, Stat2Value: [0, 0] }])
+            : source.table(name),
+    };
+
+    expect((await buildMods(naming)).Around!.rolls.map((roll) => roll.passive)).toEqual([undefined, true]);
+  });
+
   it('ranks tiers within a group by ascending level', async () => {
     const mods = await buildMods(fakeSource());
 

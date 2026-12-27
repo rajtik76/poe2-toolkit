@@ -307,6 +307,8 @@ reads them:
   their handlers' own rounding: how the game rounds a half there is not known.
 - **`options.selectFirst`** picks a block's line by other values, 0 too, before
   `selectBy`: a gem's quality bonus is worded by its own value ("+0(0-1) Targets").
+- **`isPassiveStat(index, statId)`** says whether a line writes the stat's value as
+  a passive (`passive_hash`): the value is a passive's skill id.
 - **`blockStats(index, statId)`** gives the stats one block renders together,
   so a caller can render a stat with the others its line needs.
 - **A two-line stat** has a literal `\n` in its template; the rendered line has

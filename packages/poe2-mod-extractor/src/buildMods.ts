@@ -4,7 +4,7 @@
  * `spawnWeights` use the `Tags.Id` vocabulary of `item-extractor`'s item `tags`, so the datasets join on tags.
  */
 
-import { buildStatIndex, gemSkills, modDomainName, pickStatDescriptions, renderRange, shownRange, statOrder } from '@poe2-toolkit/ggpk';
+import { buildStatIndex, gemSkills, isPassiveStat, modDomainName, pickStatDescriptions, renderRange, shownRange, statOrder } from '@poe2-toolkit/ggpk';
 import type { GemSkill, GgpkSource, StatDescriptions, StatIndex } from '@poe2-toolkit/ggpk';
 
 export interface ModRoll {
@@ -31,6 +31,11 @@ export interface ModRoll {
    * lacks because it is of another patch.
    */
   described?: false;
+  /**
+   * `true` where the value is a passive's skill id (From Nothing's keystone, an instilled notable). The mod's own range is 0
+   * to 0, which names none: the game picks the passive for each item.
+   */
+  passive?: true;
 }
 
 /** The first `spawnWeights` entry whose tag the item carries decides: weight 0 blocks it. `default` matches every item. Order matters, so this is a list. */
@@ -295,6 +300,7 @@ function withDisplay(statIndex: StatIndex, rolls: RawRoll[]): ModRoll[] {
     displayMin: shown[i]!.min,
     displayMax: shown[i]!.max,
     ...(statOrder(statIndex, roll.stat) === null && { described: false as const }),
+    ...(isPassiveStat(statIndex, roll.stat) && { passive: true as const }),
   }));
 }
 

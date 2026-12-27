@@ -511,6 +511,20 @@ export function blockStats(index: StatIndex | StatIndex[], statId: string): stri
   return [];
 }
 
+/**
+ * Whether a line writes the stat's value as a passive (`passive_hash`): the value is a passive's skill id, which
+ * {@link RenderOptions.passiveName} names. False for a stat the index does not describe.
+ */
+export function isPassiveStat(index: StatIndex, statId: string): boolean {
+  const record = findRecord(index, statId);
+
+  return record?.variants.some(({ handlers }) => handlers.some((name, at) => {
+    const named = name === PASSIVE_HANDLER ? record.statIds[Number(handlers[at + 1]) - 1] : undefined;
+
+    return named === statId || named === `base_${statId}`;
+  })) ?? false;
+}
+
 /** One description block as plain data: the stats it renders together and its lines, as the file writes them. */
 export interface StatDescriptionBlock {
   /** The stats the block renders together, as the file names them (a stat may carry a `base_` prefix there). */

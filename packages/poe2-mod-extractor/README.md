@@ -215,6 +215,8 @@ name. Each value is a `Mod`:
   no line for (the size of a jewel's circle, `local_jewel_effect_base_radius`):
   it writes nothing on an item. A stat a set of descriptions lacks without the
   mark is one of another patch.
+- **`passive: true`** on a roll marks a passive's skill id: From Nothing's keystone,
+  an amulet's instilled notable. The mod's own range is 0 to 0, which names none.
 - **`radiusPassives`** is on the mods that give their stats to passives in a
   jewel's radius (a Time-Lost jewel's, Against the Darkness's): `small` or
   `notable` (`Mods.RadiusJewelType`). `stats` has the stat's own line, "(2-3)%

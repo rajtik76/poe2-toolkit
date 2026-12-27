@@ -7,6 +7,7 @@ import {
   buildStatIndex,
   csdInclude,
   gameDecimals,
+  isPassiveStat,
   mergeRangeLine,
   mergeRolledLine,
   pickStatDescriptions,
@@ -534,6 +535,12 @@ describe('renderRange', () => {
 });
 
 describe("a passive's name", () => {
+  it('tells the stats whose value is a passive', () => {
+    const both = buildStatIndex('description\n\t2 count base_which\n\t1\n\t\t# # "{0} of {1}" negate 1 passive_hash 2');
+
+    expect(['count', 'which', 'base_which', 'unknown'].map((stat) => isPassiveStat(both, stat))).toEqual([false, true, true, false]);
+  });
+
   const around = buildStatIndex('description\n\t1 around\n\t1\n\t\t# "In Radius of {} {0}" passive_hash 1 passive_hash 2');
 
   it("fills the place of its skill id, which stays without a name for it", () => {
