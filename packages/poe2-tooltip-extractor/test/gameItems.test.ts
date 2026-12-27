@@ -66,6 +66,19 @@ describe.skipIf(!available())("items' properties as the game shows them", () => 
     expect(level('Divine Crown', 'IncreasedLife9')).toBe(75);
   });
 
+  it('lowers the attributes it requires, rounded down', () => {
+    const attributes = (...mod: [string, number]) => {
+      const { str, dex } = properties('Molten Shortsword', [mod]).requirements;
+
+      return [str, dex];
+    };
+
+    expect(attributes('ReducedLocalAttributeRequirements1', -15)).toEqual([69, 86]);
+    expect(attributes('ReducedLocalAttributeRequirements3', -25)).toEqual([61, 76]);
+    expect(attributes('ReducedLocalAttributeRequirements4', -30)).toEqual([57, 71]);
+    expect(attributes('ReducedLocalAttributeRequirements5', -35)).toEqual([53, 66]);
+  });
+
   it('works out the defences with the local mods and the quality', () => {
     const defences = (...input: Parameters<typeof properties>) => {
       const { armour, evasion, energyShield, ward } = properties(...input);
@@ -96,7 +109,7 @@ describe.skipIf(!available())("items' properties as the game shows them", () => 
       return [physical?.min, physical?.max, ...elemental.flatMap(({ min, max }) => [min, max]), critChance?.value, attacksPerSecond?.value];
     };
 
-    // Two of a Glass Shank, whose 1.85 is rounded before the increase: 10% of the unrounded 1.848 would be 2.03.
+    // Two of a Glass Shank.
     expect(weapon('Glass Shank', [['LocalAddedFireDamage2', 5, 7], ['LocalAddedColdDamage2', 5, 8], ['LocalIncreasedAttackSpeed2', 9]])).toEqual([4, 7, 5, 7, 5, 8, 15, 2.02]);
     expect(weapon('Glass Shank', [
       ['LocalIncreasedPhysicalDamagePercent2', 55], ['LocalAddedColdDamage2', 4, 7], ['LocalAddedLightningDamage2', 1, 17], ['LocalIncreasedAttackSpeed2', 10], ['LocalIncreasedCriticalStrikeChance2', 26],
@@ -108,6 +121,10 @@ describe.skipIf(!available())("items' properties as the game shows them", () => 
     // Pain Twine at 44%, Dread Nock at 50% (a rune's 36% beside its 127%), the most of a Greatbow.
     expect(weapon('Greatbow', [['LocalIncreasedPhysicalDamagePercent5', 120], ['LocalIncreasedAttackSpeed1', 5]], 44)).toEqual([105, 215, 6.5, 1.16]);
     expect(weapon('Greatbow', [['LocalIncreasedPhysicalDamagePercent5', 127 + 36], ['LocalAddedPhysicalDamage5', 15, 25], ['LocalIncreasedCriticalStrikeChance2', 25]], 50)).toEqual([189, 367, 8.12, 1.1]);
+    // Two of a Fanatic Bow, whose 833 ms are 743 with 12% increased Attack Speed.
+    expect(weapon('Fanatic Bow', [['LocalAddedColdDamage6', 48, 63], ['LocalIncreasedAttackSpeed3', 12]])).toEqual([45, 75, 48, 63, 6.5, 1.35]);
+    expect(weapon('Fanatic Bow', [['LocalAddedPhysicalDamage4', 8, 18], ['LocalAddedColdDamage4', 18, 28], ['LocalIncreasedAttackSpeed3', 12]])).toEqual([53, 93, 18, 28, 6.5, 1.35]);
+    expect(properties('Fanatic Bow', []).chaos).toMatchObject({ min: 28, max: 64 });
     // Bases that turn a part of their damage into fire.
     expect(weapon('Molten Shortsword', [['LocalAddedColdDamage5', 26, 34]])).toEqual([43, 79, 18, 34, 26, 34, 5, 1.45]);
     expect(weapon('Molten Shortsword', [['LocalAddedFireDamage5', 32, 38], ['LocalAddedColdDamage5', 25, 44]])).toEqual([43, 79, 50, 72, 25, 44, 5, 1.45]);
