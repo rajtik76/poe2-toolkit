@@ -94,6 +94,7 @@ export function tooltipsJson(): TooltipData {
       ItemDisplayStringItemLevel: 'Item Level',
       ItemDisplayStringUnique: 'Unique',
       ItemPopupCorrupted: '[Corrupted]',
+      ItemPopupDoubleCorrupted: 'Twice [Corrupted]',
       ItemPopupMirrored: '[Mirrored]',
     },
   };

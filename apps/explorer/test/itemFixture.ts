@@ -34,6 +34,7 @@ export function item(extra: Partial<Item>): Item {
     qualityCap: 30,
     classFlags: ['ONE_HAND'],
     canBeCorrupted: true,
+    canBeTwiceCorrupted: true,
     width: 1,
     height: 3,
     implicits: [],
@@ -91,6 +92,7 @@ export function itemsJson(): ItemData {
       maxQuality: null,
       classFlags: null,
       canBeCorrupted: null,
+      canBeTwiceCorrupted: null,
       width: null,
       height: null,
       // Its slot hidden in the league; a second variant with art of its own.

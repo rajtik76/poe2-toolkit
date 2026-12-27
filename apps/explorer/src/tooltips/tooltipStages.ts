@@ -87,11 +87,12 @@ export function tooltipStages(
       return null;
     }
 
-    const { quality, corruption, advanced } = pick;
+    const { quality, corruption, twiceCorrupted, advanced } = pick;
     const input: TooltipInput = {
       ...base,
       ...(quality !== undefined && { quality }),
       ...(corruption !== undefined && { corrupted: true, levelFromCorruption: corruption }),
+      ...(twiceCorrupted && { twiceCorrupted }),
       ...(advanced && { advanced }),
     };
 
@@ -101,7 +102,7 @@ export function tooltipStages(
       base.gem.kind,
       pick.level === null ? 'level range' : `level ${pick.level}`,
       ...(quality === undefined ? [] : [`${quality}% quality`]),
-      ...(corruption === undefined ? [] : ['corrupted']),
+      ...(corruption === undefined ? [] : [twiceCorrupted ? 'twice corrupted' : 'corrupted']),
       ...(advanced ? ['advanced (Alt)'] : []),
     ];
 

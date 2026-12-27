@@ -16,6 +16,7 @@ const tooltip = buildTooltip({ kind: 'node', node }, tooltipData); // Tooltip`;
         ...(pick.level === null ? [] : [`, level: ${pick.level}`]),
         ...(pick.quality === undefined ? [] : [`, quality: ${pick.quality}`]),
         ...(pick.corruption === undefined ? [] : [', corrupted: true']),
+        ...(pick.twiceCorrupted ? [', twiceCorrupted: true'] : []),
         ...(pick.corruption ? [`, levelFromCorruption: ${pick.corruption}`] : []),
         ...(pick.advanced ? [', advanced: true'] : []),
       ].join('');

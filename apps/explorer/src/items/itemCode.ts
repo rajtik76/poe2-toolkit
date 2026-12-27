@@ -14,14 +14,15 @@ function qualityCode({ quality, qualityType }: ItemsPick): string {
 }
 
 /** What the sample writes of the item's marks and enchantments. */
-export type ItemMarks = Pick<ItemInput, 'corrupted' | 'mirrored' | 'foil' | 'enchants' | 'passives'>;
+export type ItemMarks = Pick<ItemInput, 'corrupted' | 'twiceCorrupted' | 'mirrored' | 'foil' | 'enchants' | 'passives'>;
 
 /** The item's marks and enchantments as the tooltip's input has them; a notable is named by its passive, as tree-core's nodes do. */
-function marksCode({ corrupted, mirrored, foil, enchants, passives }: ItemMarks): string {
+function marksCode({ corrupted, twiceCorrupted, mirrored, foil, enchants, passives }: ItemMarks): string {
   const names = Object.entries(passives ?? {}).map(([skill, { name }]) => `${skill}: { name: ${JSON.stringify(name)} }`);
 
   return [
     ...(corrupted ? [', corrupted: true'] : []),
+    ...(twiceCorrupted ? [', twiceCorrupted: true'] : []),
     ...(mirrored ? [', mirrored: true'] : []),
     ...(foil ? [', foil: true'] : []),
     ...(enchants === undefined ? [] : [`, enchants: ${JSON.stringify(enchants)}`]),
@@ -33,7 +34,7 @@ function marksCode({ corrupted, mirrored, foil, enchants, passives }: ItemMarks)
 const itemsExtracted = ({ qualityType }: ItemsPick): string => `{ data: items${qualityType === null ? '' : ', qualityTypes'} }`;
 
 /** The pieces of the sample for the augments in the item's sockets, all empty when it has none. */
-function socketsCode(pick: ItemsPick & { item: string }, name: string, { corrupted, enchants }: ItemMarks) {
+function socketsCode(pick: ItemsPick & { item: string }, name: string, { corrupted, twiceCorrupted, enchants }: ItemMarks) {
   const held = pick.sockets.flatMap((rune, at) => (rune === null ? [] : [[at, rune] as const]));
 
   if (held.length === 0) {
@@ -49,6 +50,7 @@ function socketsCode(pick: ItemsPick & { item: string }, name: string, { corrupt
     ...(pick.rarity === 'normal' ? [] : [`explicits: [${explicitsOf(pick)}]`]),
     // The socket a corruption adds and the mods it lets on are there only on the corrupted item.
     ...(corrupted ? ['corrupted: true'] : []),
+    ...(twiceCorrupted ? ['twiceCorrupted: true'] : []),
     ...(enchants === undefined ? [] : [`enchants: ${JSON.stringify(enchants)}`]),
     `sockets: ${JSON.stringify(pick.sockets)}`,
     ...(jewels.length > 0 ? [`jewels: [${jewels.join(', ')}]`] : []),

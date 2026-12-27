@@ -18,6 +18,8 @@ export interface GemOptions {
   quality?: number;
   /** A corrupted gem, and the levels it changed. */
   corruption?: Corruption;
+  /** Corrupted a second time: a corrupted gem only. */
+  twiceCorrupted?: true;
   /** The game's advanced view. */
   advanced?: true;
 }
@@ -54,6 +56,8 @@ const ALT_PARAM = 'alt';
 const QUALITY_PARAM = 'quality';
 /** A gem's corruption: `0` corrupted alone, `1` a level more, `-1` a level fewer. A change of level needs a level. */
 const CORRUPTION_PARAM = 'corruption';
+/** `1` on a gem corrupted a second time. */
+const TWICE_PARAM = 'twice';
 const CORRUPTIONS: Readonly<Record<string, Corruption>> = { 0: 0, 1: 1, '-1': -1 };
 
 /**
@@ -98,7 +102,7 @@ export function readTooltipPick(search: string): TooltipPick | null {
       key: gem,
       level,
       ...(quality !== null && /^\d+$/.test(quality) && { quality: Number(quality) }),
-      ...(corruption !== null && { corruption: level === null ? 0 : corruption }),
+      ...(corruption !== null && { corruption: level === null ? 0 : corruption, ...(params.get(TWICE_PARAM) === '1' && { twiceCorrupted: true }) }),
       ...(params.get(ALT_PARAM) === '1' && { advanced: true }),
     };
   }
@@ -112,7 +116,7 @@ export function readTooltipPick(search: string): TooltipPick | null {
 export function withTooltipPick(href: string, pick: TooltipPick | null): string {
   const url = new URL(withSelectedNode(href, pick?.kind === 'node' ? pick.skill : null));
 
-  for (const param of [KEYWORD_PARAM, GEM_PARAM, LEVEL_PARAM, AUGMENT_PARAM, SOCKETED_PARAM, BONDED_PARAM, SLOT_PARAM, ITEM_PARAM, ALT_PARAM, QUALITY_PARAM, CORRUPTION_PARAM]) {
+  for (const param of [KEYWORD_PARAM, GEM_PARAM, LEVEL_PARAM, AUGMENT_PARAM, SOCKETED_PARAM, BONDED_PARAM, SLOT_PARAM, ITEM_PARAM, ALT_PARAM, QUALITY_PARAM, CORRUPTION_PARAM, TWICE_PARAM]) {
     url.searchParams.delete(param);
   }
 
@@ -159,6 +163,10 @@ export function withTooltipPick(href: string, pick: TooltipPick | null): string 
 
     if (pick.corruption !== undefined) {
       url.searchParams.set(CORRUPTION_PARAM, String(pick.corruption));
+    }
+
+    if (pick.twiceCorrupted) {
+      url.searchParams.set(TWICE_PARAM, '1');
     }
 
     if (pick.advanced) {

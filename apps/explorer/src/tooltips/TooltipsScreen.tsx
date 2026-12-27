@@ -359,7 +359,7 @@ function GemControls({
 }) {
   /** The pick with these options, an option set to undefined left out. */
   const picked = (level: number | null, options: { [K in keyof GemOptions]: GemOptions[K] | undefined }): GemPick => {
-    const next = { quality: pick.quality, corruption: pick.corruption, advanced: pick.advanced, ...options };
+    const next = { quality: pick.quality, corruption: pick.corruption, twiceCorrupted: pick.twiceCorrupted, advanced: pick.advanced, ...options };
 
     return {
       kind: 'gem',
@@ -367,7 +367,7 @@ function GemControls({
       level,
       ...(next.quality !== undefined && { quality: next.quality }),
       // Corruption changes a level: over the range there is none to change.
-      ...(next.corruption !== undefined && { corruption: level === null ? 0 : next.corruption }),
+      ...(next.corruption !== undefined && { corruption: level === null ? 0 : next.corruption, ...(next.twiceCorrupted && { twiceCorrupted: next.twiceCorrupted }) }),
       ...(next.advanced && { advanced: next.advanced }),
     };
   };
@@ -410,6 +410,17 @@ function GemControls({
               />
             )}
           </Field>
+          {pick.corruption !== undefined && (
+            <Field label="Marks">
+              {(id) => (
+                <div className="kinds" role="group" aria-labelledby={id}>
+                  <ToggleChip pressed={pick.twiceCorrupted === true} onClick={() => onChange(picked(pick.level, { twiceCorrupted: pick.twiceCorrupted ? undefined : true }))}>
+                    twice corrupted
+                  </ToggleChip>
+                </div>
+              )}
+            </Field>
+          )}
           <Field label="View">
             {(id) => (
               <div className="kinds" role="group" aria-labelledby={id}>

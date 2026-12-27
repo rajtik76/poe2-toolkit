@@ -57,7 +57,8 @@ export function ItemCrafter({ source, item, pick, instance, runes, passives, onC
   const kinds = qualityKinds(source, base);
   // What takes mods here takes enchantments: a base of gear, a unique the explorer defines.
   const enchantable = definition !== null || craftable(item);
-  const corruptions = enchantable ? corruptionOptions(source, definition === null ? shownBase(source, item, pick) : base) : [];
+  const row = definition === null ? shownBase(source, item, pick) : base;
+  const corruptions = enchantable ? corruptionOptions(source, row) : [];
   // The item level as it is typed: the pick takes it once it is set, the mods above it going then.
   const [level, setLevel] = useState<number | null>(null);
   const mods = knownMods(source, pick.mods);
@@ -157,6 +158,11 @@ export function ItemCrafter({ source, item, pick, instance, runes, passives, onC
               <ToggleChip pressed={pick.mirrored} onClick={() => onChange({ ...pick, mirrored: !pick.mirrored })}>
                 mirrored
               </ToggleChip>
+              {pick.enchant !== null && row.canBeTwiceCorrupted && (
+                <ToggleChip pressed={pick.twiceCorrupted} onClick={() => onChange({ ...pick, twiceCorrupted: !pick.twiceCorrupted })}>
+                  twice corrupted
+                </ToggleChip>
+              )}
               {definition !== null && (
                 <ToggleChip pressed={pick.foil} onClick={() => onChange({ ...pick, foil: !pick.foil })}>
                   foil

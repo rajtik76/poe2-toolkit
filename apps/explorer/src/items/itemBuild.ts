@@ -161,7 +161,7 @@ function partsOf(pick: ItemsPick & { item: string }, unique: boolean, augments: 
         { unique: pick.item, picks: pick.picks, ...(pick.baseVariant !== null && { baseVariant: pick.baseVariant }) }
       : { base: pick.item, ...(pick.baseVariant !== null && { baseVariant: pick.baseVariant }), rarity: pick.rarity, itemLevel: pick.itemLevel, explicits: pick.mods }),
     enchants: enchantsOf(mods, pick),
-    ...(pick.enchant !== null && { corrupted: true }),
+    ...(pick.enchant !== null && { corrupted: true, twiceCorrupted: pick.twiceCorrupted }),
     mirrored: pick.mirrored,
     foil: pick.foil,
     quality: pick.quality,
@@ -423,10 +423,10 @@ function mostSockets(source: ItemSource, pick: ItemsPick, enchant: string | null
 /**
  * The pick with another corruption's mod or none: its augments stay, as they went in before, but for those of a socket it
  * no longer has (a link's third on an item corrupted no more, item-core's `socketLimit`), and the mods
- * and the notable that no longer go on go.
+ * and the notable that no longer go on go. Without a corruption there is no second one.
  */
 export function withCorruption(source: ItemSource, pick: ItemsPick, enchant: string | null, runes: RuneData | null): ItemsPick {
-  return refitted(source, { ...pick, enchant, sockets: pick.sockets.slice(0, mostSockets(source, pick, enchant)) }, runes);
+  return refitted(source, { ...pick, enchant, twiceCorrupted: enchant !== null && pick.twiceCorrupted, sockets: pick.sockets.slice(0, mostSockets(source, pick, enchant)) }, runes);
 }
 
 /**

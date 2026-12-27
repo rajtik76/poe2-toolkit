@@ -182,7 +182,7 @@ the augments, the skills `data/skillpanel/` with the gems; the search sheet all 
      checked against, and a few other kinds), since the explorer has no
      player; a support's requirement row counts its brackets from the same
      character's socketed supports (`supportBrackets`). Above it, what changes it: a gem's level, its
-     quality and corruption (as far as gem-core's `gemLimits` lets it) and the advanced view,
+     quality and corruption (as far as gem-core's `gemLimits` lets it), a second one too, and the advanced view,
      or Range for its whole level range; an augment's options, socketed (as in
      an item's socket, and with a slot picked only that slot's lines, as the
      game shows a socketed augment) and bonded (its bonded effects added, as a
@@ -223,7 +223,8 @@ the augments, the skills `data/skillpanel/` with the gems; the search sheet all 
      a ring's and an amulet's too; no chip on a belt); on a ring, an amulet or a
      jewel with quality, the Catalyst it is from (item-extractor's
      `quality-types.json`), which raises the mods of its kind; a mod a corruption
-     puts on the base (`enchantmentKind` and `canCorrupt`), an instilled
+     puts on the base (`enchantmentKind` and `canCorrupt`), a second corruption where
+     its `canBeTwiceCorrupted` lets it, an instilled
      notable where `canBeInstilled` lets it (named from the tree, loaded for such an item), a mirrored copy, a foil
      unique. Its sockets, as many as the base
      rolls (`item-core`'s `newItem`), each take an augment from the ones

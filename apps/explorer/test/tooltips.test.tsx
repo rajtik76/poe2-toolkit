@@ -124,6 +124,10 @@ describe('tooltip URL state', () => {
 
     expect(readTooltipPick('?gem=SkillGemArc&level=18&quality=20&corruption=-1&alt=1')).toEqual(corrupted);
     expect(withTooltipPick('https://x.dev/', corrupted)).toBe('https://x.dev/?gem=SkillGemArc&level=18&quality=20&corruption=-1&alt=1');
+    // A second corruption, of a corrupted gem only.
+    expect(readTooltipPick('?gem=SkillGemArc&corruption=0&twice=1')).toEqual({ kind: 'gem', key: 'SkillGemArc', level: null, corruption: 0, twiceCorrupted: true });
+    expect(withTooltipPick('https://x.dev/', { kind: 'gem', key: 'SkillGemArc', level: null, corruption: 0, twiceCorrupted: true })).toBe('https://x.dev/?gem=SkillGemArc&corruption=0&twice=1');
+    expect(readTooltipPick('?gem=SkillGemArc&twice=1')).toEqual({ kind: 'gem', key: 'SkillGemArc', level: null });
     expect(readTooltipPick('?gem=SkillGemArc&quality=0&corruption=1')).toEqual({ kind: 'gem', key: 'SkillGemArc', level: null, quality: 0, corruption: 0 });
     expect(readTooltipPick('?gem=SkillGemArc&quality=x&corruption=constructor')).toEqual({ kind: 'gem', key: 'SkillGemArc', level: null });
     expect([pickId({ kind: 'node', skill: 4 }), pickId({ kind: 'keyword', id: 'Hit' }), pickId({ kind: 'gem', key: 'A', level: null })]).toEqual(['4', 'Hit', 'A']);
@@ -540,6 +544,10 @@ describe('tooltip queries and stages', () => {
 
     expect(corrupted.badges).toEqual(['gem', 'active', 'level 20', '23% quality', 'corrupted', 'advanced (Alt)']);
     expect(corrupted.input).toMatchObject({ level: 20, quality: 23, corrupted: true, levelFromCorruption: 1, advanced: true });
+    const twice = tooltipStages({ kind: 'gem', key: 'SkillGemIceNova', level: 20, corruption: 0, twiceCorrupted: true }, tree(), tooltipsJson(), gems)!;
+
+    expect(twice.badges).toContain('twice corrupted');
+    expect(twice.input).toMatchObject({ corrupted: true, twiceCorrupted: true });
     expect(tooltipStages({ kind: 'gem', key: 'Nope', level: null }, tree(), tooltipsJson(), gems)).toBeNull();
     expect(tooltipStages({ kind: 'gem', key: 'SkillGemIceNova', level: null }, tree(), tooltipsJson())).toBeNull();
   });
@@ -774,6 +782,15 @@ describe('Tooltips sheet', () => {
     expect(shown()).toContain('+1 Level from Corruption');
     expect(shown()).not.toContain('Additional Effects From Quality');
 
+    const twice = () => byText(host, '.stage-options button', 'twice corrupted');
+
+    click(twice());
+    expect(window.location.search).toContain('corruption=1&twice=1');
+    expect(shown()).toContain('Twice Corrupted');
+    click(twice());
+    expect(window.location.search).not.toContain('twice');
+    expect(shown()).not.toContain('Twice');
+
     const advanced = () => byText(host, '.stage-options button', 'advanced (Alt)');
 
     click(advanced());
@@ -789,6 +806,7 @@ describe('Tooltips sheet', () => {
     change(selects()[0], 'range');
     expect(window.location.search).toBe('?sheet=tooltips&gem=SkillGemIceNova&quality=23&corruption=0');
     expect(values(2)).toEqual(['None', 'Corrupted']);
+    click(twice());
     change(selects()[2], 'none');
     change(selects()[1], 'any');
     expect(window.location.search).toBe('?sheet=tooltips&gem=SkillGemIceNova');

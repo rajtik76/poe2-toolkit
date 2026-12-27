@@ -86,7 +86,7 @@ afterEach(() => {
 describe('items sheet URL state', () => {
   it('reads an item with its rarity, mods, item level, view and quality, and nothing for a value that does not read', () => {
     expect(readItemsPick('')).toEqual(NO_ITEM);
-    expect(readItemsPick('?item=Withered%20Wand&rarity=rare&mod=IncreasedMana1:11&mod=Hybrid1:7/-6&ilvl=78&alt=1&quality=20&kind=JewelleryQualityMana&enchant=CorruptionLife1&notable=57190&mirrored=1&foil=1')).toEqual({
+    expect(readItemsPick('?item=Withered%20Wand&rarity=rare&mod=IncreasedMana1:11&mod=Hybrid1:7/-6&ilvl=78&alt=1&quality=20&kind=JewelleryQualityMana&enchant=CorruptionLife1&twice=1&notable=57190&mirrored=1&foil=1')).toEqual({
       item: 'Withered Wand',
       baseVariant: null,
       rarity: 'rare',
@@ -99,6 +99,7 @@ describe('items sheet URL state', () => {
       quality: 20,
       qualityType: 'JewelleryQualityMana',
       enchant: 'CorruptionLife1',
+      twiceCorrupted: true,
       notable: 57190,
       mirrored: true,
       foil: true,
@@ -135,6 +136,9 @@ describe('items sheet URL state', () => {
     expect(withItemsPick('https://x.dev/', pickOf({ enchant: 'CorruptionLife1', notable: 57190, mirrored: true, foil: true }))).toBe(
       'https://x.dev/?item=Withered+Wand&enchant=CorruptionLife1&notable=57190&mirrored=1&foil=1',
     );
+    expect(withItemsPick('https://x.dev/', pickOf({ enchant: 'CorruptionLife1', twiceCorrupted: true }))).toBe('https://x.dev/?item=Withered+Wand&enchant=CorruptionLife1&twice=1');
+    // No second corruption without a first.
+    expect(readItemsPick('?item=A&twice=1').twiceCorrupted).toBe(false);
     expect(readItemsPick('?item=A&notable=x').notable).toBeNull();
     // The kind of a quality, with a quality only.
     expect(withItemsPick('https://x.dev/', pickOf({ quality: 20, qualityType: 'Mana' }))).toBe('https://x.dev/?item=Withered+Wand&quality=20&kind=Mana');
@@ -700,8 +704,18 @@ describe('Items sheet', () => {
       click(byText(host, '[role=tab]', 'Code'));
       await flush();
       expect(host.querySelector('.detail pre')?.textContent).toMatch(/corrupted: true, mirrored: true, enchants: \[\{"id":"CorruptionMana1","values":\[\d+\]\}\]/);
+      expect(host.querySelector('.item-tooltip')?.textContent).not.toContain('Twice');
+
+      const twice = () => chip(host, 'twice corrupted');
+
+      click(twice());
+      await flush();
+      expect(window.location.search).toContain('enchant=CorruptionMana1&twice=1');
+      expect(host.querySelector('.item-tooltip')?.textContent).toMatch(/to maximum Mana.*Twice Corrupted.*Mirrored/s);
+      expect(host.querySelector('.detail pre')?.textContent).toContain('corrupted: true, twiceCorrupted: true, mirrored: true');
       change(corruption(), '');
-      expect(window.location.search).not.toContain('enchant');
+      expect(window.location.search).not.toMatch(/enchant|twice/);
+      expect(byText(host, 'button', 'twice corrupted')).toBeUndefined();
     });
 
     it('instils an amulet with a notable of the tree, once it loads, and no other item', async () => {
@@ -785,6 +799,7 @@ describe('Items sheet', () => {
       const splendour = SAMPLE_UNIQUES.find((each) => each.unique === unique.item)!;
 
       expect(itemCode(base, '1.0.0.3.3', marks)).toContain(`corrupted: true, ${enchants}, sockets: ["Iron Rune",null] }`);
+      expect(itemCode(base, '1.0.0.3.3', { ...marks, twiceCorrupted: true })).toContain(`corrupted: true, twiceCorrupted: true, ${enchants}, sockets:`);
       expect(uniqueCode(unique, splendour, '1.0.0.3.3', marks)).toContain(`made = withSockets({ ...made, corrupted: true, ${enchants} }, 1);\nmade = withAugments(data, made, ["Soul Core of Tacati"]);`);
       expect(uniqueCode(unique, splendour, '1.0.0.3.3', { corrupted: true })).toContain('enchants: [] }, 1);');
     });

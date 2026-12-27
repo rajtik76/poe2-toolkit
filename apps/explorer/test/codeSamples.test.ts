@@ -58,11 +58,12 @@ const SAMPLES: Record<string, string> = {
   'item-catalyst.tsx': itemCode({ ...NO_ITEM, item: 'Gold Ring', rarity: 'rare', mods: [{ id: 'IncreasedMana1', values: [11] }], quality: 20, qualityType: 'JewelleryQualityMana' }, PATCH),
   'item-enchants.tsx': itemCode({ ...NO_ITEM, item: 'Jade Amulet', rarity: 'rare' }, PATCH, {
     corrupted: true,
+    twiceCorrupted: true,
     mirrored: true,
     enchants: [{ id: 'GrantedPassive', values: [57190] }, { id: 'CorruptionIncreasedSpirit1', values: [28] }],
     passives: { 57190: { name: 'Doomsayer' } },
   }),
-  'item-corrupted.tsx': itemCode({ ...NO_ITEM, item: 'Vaal Cuirass', rarity: 'rare', sockets: ["Medved's Tending", null, 'Iron Rune'] }, PATCH, CORRUPTED),
+  'item-corrupted.tsx': itemCode({ ...NO_ITEM, item: 'Vaal Cuirass', rarity: 'rare', sockets: ["Medved's Tending", null, 'Iron Rune'] }, PATCH, { ...CORRUPTED, twiceCorrupted: true }),
   'item-corrupted-unique.tsx': uniqueCode(
     { ...NO_ITEM, item: "Atziri's Splendour", sockets: ['Soul Core of Tacati', null, null, null, null, null] },
     SAMPLE_UNIQUES.find(({ unique }) => unique === "Atziri's Splendour")!,
@@ -80,7 +81,7 @@ const SAMPLES: Record<string, string> = {
   'tooltip-keyword.tsx': tooltipCode({ kind: 'keyword', id: 'Ignite' }, PATCH),
   'tooltip-gem.tsx': tooltipCode({ kind: 'gem', key: 'SkillGemFireball', level: 5 }, PATCH),
   'tooltip-gem-range.tsx': tooltipCode({ kind: 'gem', key: 'SkillGemFireball', level: null }, PATCH),
-  'tooltip-gem-corrupted.tsx': tooltipCode({ kind: 'gem', key: 'SkillGemFireball', level: 18, quality: 23, corruption: -1, advanced: true }, PATCH),
+  'tooltip-gem-corrupted.tsx': tooltipCode({ kind: 'gem', key: 'SkillGemFireball', level: 18, quality: 23, corruption: -1, twiceCorrupted: true, advanced: true }, PATCH),
   'tooltip-augment.tsx': tooltipCode({ kind: 'augment', name: 'Desert Rune', socketed: true, bonded: true, slot: 'Armour' }, PATCH),
   'tooltip-item.tsx': tooltipCode({ kind: 'item', name: 'Sigil Crest Shield', advanced: true, quality: 20 }, PATCH),
   'item-normal.tsx': itemCode({ ...NO_ITEM, item: 'Heavy Belt' }, PATCH),

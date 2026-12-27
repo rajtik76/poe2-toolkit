@@ -24,6 +24,8 @@ export interface ItemsPick {
   qualityType: string | null;
   /** The corruption's mod on the item, by its key in mods.json: it makes the item corrupted. Null for none. */
   enchant: string | null;
+  /** Corrupted a second time: with a corruption's mod only. */
+  twiceCorrupted: boolean;
   /** The notable an amulet is instilled with, by its skill id; null for none. */
   notable: number | null;
   mirrored: boolean;
@@ -43,7 +45,7 @@ const MAX_ITEM_LEVEL = 100;
 /** The item level an item opens at: one every mod of the game's data rolls at. */
 export const DEFAULT_ITEM_LEVEL = 82;
 
-export const NO_ITEM: ItemsPick = { item: null, baseVariant: null, rarity: 'normal', mods: [], itemLevel: DEFAULT_ITEM_LEVEL, advanced: false, quality: 0, qualityType: null, enchant: null, notable: null, mirrored: false, foil: false, sockets: [], jewels: [], picks: {} };
+export const NO_ITEM: ItemsPick = { item: null, baseVariant: null, rarity: 'normal', mods: [], itemLevel: DEFAULT_ITEM_LEVEL, advanced: false, quality: 0, qualityType: null, enchant: null, twiceCorrupted: false, notable: null, mirrored: false, foil: false, sockets: [], jewels: [], picks: {} };
 
 const ITEM_PARAM = 'item';
 /** The row of the base's name: `FourSceptre6b`. */
@@ -58,6 +60,8 @@ const QUALITY_PARAM = 'quality';
 const QUALITY_TYPE_PARAM = 'kind';
 /** A corruption's mod: `CorruptionIncreasedSpirit1`. */
 const ENCHANT_PARAM = 'enchant';
+/** `1` on an item corrupted a second time. */
+const TWICE_PARAM = 'twice';
 /** An instilled notable's skill id: `57190`. */
 const NOTABLE_PARAM = 'notable';
 const MIRRORED_PARAM = 'mirrored';
@@ -68,7 +72,7 @@ const SOCKET_PARAM = 'socket';
 const JEWEL_PARAM = 'jewel';
 /** One per choice of a unique: `defence:energyShield`. */
 const PICK_PARAM = 'pick';
-const PARAMS = [ITEM_PARAM, VARIANT_PARAM, RARITY_PARAM, MOD_PARAM, LEVEL_PARAM, ALT_PARAM, QUALITY_PARAM, QUALITY_TYPE_PARAM, ENCHANT_PARAM, NOTABLE_PARAM, MIRRORED_PARAM, FOIL_PARAM, SOCKET_PARAM, JEWEL_PARAM, PICK_PARAM];
+const PARAMS = [ITEM_PARAM, VARIANT_PARAM, RARITY_PARAM, MOD_PARAM, LEVEL_PARAM, ALT_PARAM, QUALITY_PARAM, QUALITY_TYPE_PARAM, ENCHANT_PARAM, TWICE_PARAM, NOTABLE_PARAM, MIRRORED_PARAM, FOIL_PARAM, SOCKET_PARAM, JEWEL_PARAM, PICK_PARAM];
 
 const WHOLE = /^[1-9]\d*$/;
 
@@ -106,6 +110,7 @@ export function readItemsPick(search: string): ItemsPick {
     quality: quality !== null && WHOLE.test(quality) ? Number(quality) : 0,
     qualityType: params.get(QUALITY_TYPE_PARAM) || null,
     enchant: params.get(ENCHANT_PARAM) || null,
+    twiceCorrupted: Boolean(params.get(ENCHANT_PARAM)) && params.get(TWICE_PARAM) === '1',
     notable: notable !== null && WHOLE.test(notable) ? Number(notable) : null,
     mirrored: params.get(MIRRORED_PARAM) === '1',
     foil: params.get(FOIL_PARAM) === '1',
@@ -165,6 +170,10 @@ export function withItemsPick(href: string, pick: ItemsPick): string {
 
   if (pick.enchant !== null) {
     url.searchParams.set(ENCHANT_PARAM, pick.enchant);
+
+    if (pick.twiceCorrupted) {
+      url.searchParams.set(TWICE_PARAM, '1');
+    }
   }
 
   if (pick.notable !== null) {
