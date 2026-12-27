@@ -540,6 +540,16 @@ describe("a passive's name", () => {
     expect(renderBlock(around, ['around'], [33979]).lines).toEqual(['In Radius of 33979 33979']);
     expect(renderBlock(around, ['around'], [33979], { passiveName: (skill) => `Passive ${skill}` }).lines).toEqual(['In Radius of Passive 33979 Passive 33979']);
     expect(renderRolled(around, ['around'], [33979], [0], [0], { passiveName: () => 'Conduit' }).lines).toEqual(['In Radius of Conduit Conduit']);
+    // The ends of a definition's range are no passives.
+    const passiveName = (skill: number): string => {
+      if (skill !== 33979) {
+        throw new Error(`no passive ${skill}`);
+      }
+
+      return `[passive:${skill}|Conduit]`;
+    };
+
+    expect(renderRolled(around, ['around'], [33979], [0], [65535], { markup: true, passiveName }).lines).toEqual(['In Radius of [passive:33979|Conduit] [passive:33979|Conduit]']);
   });
 });
 

@@ -1056,11 +1056,14 @@ export function mergeRolledLine(valueLine: string, rangeLine: string): string {
   }, valueSegments[0]!);
 }
 
+/** Stands for a passive's name, to tell the lines that have one: no text of the game has it. */
+const NAMED = '\u0000';
+
 /**
  * Renders a mod at its rolled values with each roll's range beside it, as the game's advanced tooltip (Alt) shows a
  * mod: "50(45-54)% increased Spell Damage", "+3 to Level of all Chaos Spell Skills" for a fixed roll. Renders the values
  * ({@link renderBlock}) and the range ({@link renderRange}) and merges each line with the range line of the same stats
- * ({@link mergeRolledLine}); a line the range has not stays as the values render it.
+ * ({@link mergeRolledLine}); a line the range has not stays as the values render it, and so does one with a passive's name.
  */
 export function renderRolled(
   index: StatIndex | StatIndex[],
@@ -1070,8 +1073,11 @@ export function renderRolled(
   maxs: number[],
   options: Omit<RenderOptions, 'selectBy' | 'selectWith' | 'selectFirst'> = {},
 ): RenderedBlock {
+  const { passiveName, ...unnamed } = options;
   const rolled = renderBlock(index, statIds, values, options);
-  const range = renderRange(index, statIds, mins, maxs, options);
+  // The ends of a range are no passives, so nothing names them; a line that names one is kept whole, as it rolled.
+  const range = renderRange(index, statIds, mins, maxs, unnamed);
+  const naming = passiveName ? renderBlock(index, statIds, values, { ...unnamed, passiveName: () => NAMED }).lines : [];
   const key = (stats: string[]): string => stats.join('\u0000');
   const rangeLines = new Map(range.lineStatIds.map((stats, i) => [key(stats), range.lines[i]!]));
 
@@ -1080,7 +1086,7 @@ export function renderRolled(
     lines: rolled.lines.map((line, i) => {
       const other = rangeLines.get(key(rolled.lineStatIds[i]!));
 
-      return other === undefined ? line : mergeRolledLine(line, other);
+      return other === undefined || naming[i]?.includes(NAMED) ? line : mergeRolledLine(line, other);
     }),
   };
 }
