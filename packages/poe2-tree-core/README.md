@@ -373,9 +373,11 @@ The rules, checked in the game:
 
 - The size is what the item's "Radius:" line says (`JewelInfo.radius`: `"Small"`,
   `"Very Large"`). Without it, the size an "Upgrades Radius to ..." mod names,
-  else the base's own (the Time-Lost jewels start at Small). **A unique's size
-  is in its "Radius:" line alone**, so pass that line on: without it Heroic
-  Tragedy or From Nothing gives `null`.
+  else the base's own (the Time-Lost jewels start at Small). **A unique's other
+  lines do not tell its size**, so pass that line on: without it Heroic
+  Tragedy or From Nothing gives `null`. For an item of `@poe2-toolkit/item-core`,
+  `jewelInfo` of `@poe2-toolkit/tooltip-core` makes the whole `JewelInfo`, its
+  size from its mods.
 - "Only affects Passives in ... Ring" gives a ring, with an `innerRadius`.
 - "Passives in Radius of Conduit can be Allocated" (From Nothing) puts the circle
   around that keystone (`keystone`), not the socket.

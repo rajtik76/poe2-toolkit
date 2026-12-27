@@ -300,8 +300,9 @@ export interface JewelInfo {
   /** The mod lines as the item shows them. */
   mods: string[];
   /**
-   * What the item's "Radius:" line says: "Small", "Very Large", "Variable". A unique's size is nowhere else, so give
-   * it; a Time-Lost jewel's is worked out from its base and mods without it.
+   * What the item's "Radius:" line says: "Small", "Very Large", "Variable". The lines of a unique do not tell it, so give
+   * it (tooltip-core's `jewelInfo` works it out from the item's mods); a Time-Lost jewel's is read off its base and lines
+   * without it.
    */
   radius?: string;
   /** Item-icon URL, when resolved. */

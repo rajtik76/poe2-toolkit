@@ -214,8 +214,9 @@ A jewel with a radius draws a circle around its socket.
   item shows ("Very Large").
 - **A jewel's size** is the stat `local_jewel_effect_base_radius` of its mods,
   whose value is a `Radius`. `BaseItemTypes.Implicit_Mods` of the four Time-Lost
-  bases has it (1000). A unique's mod has it too, but nothing links a unique to
-  its mods, so its size has to come from the item's "Radius:" line.
+  bases has it (1000). A unique's mod has it too, but no table links a unique to
+  its mods: its size comes from the mods of the item (tooltip-core's `jewelInfo`)
+  or its "Radius:" line.
 - **The upgrade prefixes do not add up.** `JewelRadiusMediumSize`,
   `JewelRadiusLargeSize` and `CraftedJewelRadiusExtraLargeSize` add 150, 300 and
   300 to the stat, so Very Large would be 1300, the same as Large. The game draws
