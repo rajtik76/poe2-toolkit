@@ -50,6 +50,7 @@ versions follow [Semantic Versioning](https://semver.org/).
   later set that has the same.
 - An item's "Grants Skill" line names a skill of one fixed level without it, as in the game:
   "Grants Skill: Pinnacle of Power" on Adonia's Ego, not "Level (1-1)" (`TooltipSkillGem.minLevel`).
+- A gem of one fixed level (`TooltipGem.minLevel`) has no "Level" row, as in the game.
 
 ## [5.3.0] - 2026-12-26
 

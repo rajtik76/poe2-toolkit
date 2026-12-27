@@ -215,8 +215,15 @@ function multiplierRow(level: TooltipSkillLevel | undefined, data: TooltipData):
   return cost !== null ? [labelled(clientString('costMultiplier', data), `${cost}%`, data)] : [];
 }
 
-/** "Level: 17", and where corruption changed it "18 Levels from Gem" and "-1 Level from Corruption" under it. */
+/**
+ * "Level: 17", and where corruption changed it "18 Levels from Gem" and "-1 Level from Corruption" under it. None for a gem
+ * of one fixed level, as the game's Pinnacle of Power.
+ */
 function levelRows(gem: TooltipGem, levels: Ends, level: number | undefined, fromCorruption: number, data: TooltipData): Line[] {
+  if (gem.minLevel !== undefined && gem.minLevel === gem.maxLevel) {
+    return [];
+  }
+
   if (level === undefined || fromCorruption === 0) {
     return [labelled(clientString('level', data), rangeText(levels), data)];
   }

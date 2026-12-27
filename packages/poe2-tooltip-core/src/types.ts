@@ -684,6 +684,8 @@ export interface TooltipGem {
   req?: { level: number };
   /** The highest level of its own, gem-extractor's `maxLevel`: marked "(Max)" where corruption changed the level. */
   maxLevel?: number;
+  /** The lowest level of its own, gem-extractor's `minLevel`: a gem of one fixed level (`maxLevel` too) has no "Level" row. */
+  minLevel?: number;
   /** The support's "Support Requirements" row; null or absent shows none (gem data from before gem-extractor 2.9). */
   supportRequirement?: TooltipSupportRequirement | null;
 }

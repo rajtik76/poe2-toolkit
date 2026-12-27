@@ -439,6 +439,21 @@ describe.skipIf(!available())('gem tooltips as the game shows them', () => {
     ]);
   });
 
+  it('Pinnacle of Power, a skill of one level: no level, and what its skill requires', () => {
+    expect(lines('Pinnacle of Power', { level: 20, quality: 0, advanced: true })).toEqual([
+      'Buff, Lightning, Cold, Fire, Duration, Conditional',
+      'Cost: 93 Mana',
+      'Cooldown Time: 4.00s',
+      'Cast Time: Instant',
+      'Requires: Level 60',
+      'Buff duration is 12 seconds',
+      // Two lines of one stat.
+      '15% more Elemental Damage per Power Charge Consumed Buff causes all Elemental Damage to Contribute to Flammability and Ignite Magnitudes, Shock chance, and Freeze buildup',
+      'Additional Effects From Quality:',
+      '+0(0-2)% more Elemental Damage per Power Charge Consumed',
+    ]);
+  });
+
   it('Time of Need 13, with and without quality: the one gem of 75% and 25%', () => {
     const rows = ['8.8 seconds between Blessings', 'Modifiers to Cooldown Recovery Rate also apply to Blessing frequency', 'Blessing recovers 262 Life and removes Curses and Elemental Ailments', 'Additional Effects From Quality:'];
 

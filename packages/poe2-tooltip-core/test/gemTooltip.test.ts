@@ -133,6 +133,13 @@ describe('buildTooltip for a gem', () => {
     expect(tooltip.sections[5]![0]).toEqual([{ text: 'Old', colour: 'unique', italic: true }]);
   });
 
+  it('has no level row for a gem of one fixed level', () => {
+    const rows = (own: object) => sections(gemTip({ gem: gem({ maxLevel: 20, ...own }), level: 20 })).flat();
+
+    expect(rows({ minLevel: 20 }).some((line) => line.startsWith('Level'))).toBe(false);
+    expect(rows({}).some((line) => line.startsWith('Level'))).toBe(true);
+  });
+
   it('shows the gem at a level: its own rows, lines and quality, and the highest level below one it lacks', () => {
     const at5 = gemTip({ gem: ARC, scaling: ARC_SCALING, requirement: ARC_REQUIREMENT, level: 5 });
 

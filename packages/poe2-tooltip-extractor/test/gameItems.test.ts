@@ -14,7 +14,7 @@ import type { ItemData } from '@poe2-toolkit/item-extractor';
 import { buildMods } from '@poe2-toolkit/mod-extractor';
 import type { ModData } from '@poe2-toolkit/mod-extractor';
 import { itemProperties, itemSkillLines } from '@poe2-toolkit/tooltip-core';
-import type { ItemProperties, TooltipData } from '@poe2-toolkit/tooltip-core';
+import type { ItemProperties, TooltipData, TooltipItemGrantedSkill } from '@poe2-toolkit/tooltip-core';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { extractTooltips } from '../src/index.js';
@@ -76,10 +76,22 @@ describe.skipIf(!available())("items' properties as the game shows them", () => 
     expect(level('Divine Crown', 'IncreasedLife9')).toBe(75);
   });
 
-  it("names the skills Adonia's Ego grants, the one of a single level without it", () => {
-    const lines = itemSkillLines({ item: items['Siphoning Wand']!, mods, explicits: ['UniqueGrantsElementalPowerSkill'], grantedSkills: [{ gem: 'SkillGemPowerSiphon', level: 18 }] }, data);
+  it("names the skills Adonia's Ego and Screamcatcher grant, one of a single level without it", () => {
+    const named = (base: string, explicits: string[], grantedSkills: TooltipItemGrantedSkill[]) =>
+      itemSkillLines({ item: items[base]!, mods, explicits, grantedSkills }, data).map((line) => line.map((span) => span.text).join('').trim());
 
-    expect(lines.map((line) => line.map((span) => span.text).join('').trim())).toEqual(['Grants Skill: Level 18 Power Siphon', 'Grants Skill: Pinnacle of Power']);
+    expect(named('Siphoning Wand', ['UniqueGrantsElementalPowerSkill'], [{ gem: 'SkillGemPowerSiphon', level: 18 }])).toEqual([
+      'Grants Skill: Level 18 Power Siphon',
+      'Grants Skill: Pinnacle of Power',
+    ]);
+    // The second is of a unique's own mod.
+    const screams = mods.UniqueEternalScreamsSkill1!.grantedSkills![0]!.gem;
+    expect(named('Roaring Staff', ['UniqueEternalScreamsSkill1'], [{ gem: items['Roaring Staff']!.grantedSkills![0]!.gem, level: 13, maxLevel: 18 }, { gem: screams, level: 13, maxLevel: 18 }])).toEqual([
+      'Grants Skill: Level 13 Unleash (Max Level 18)',
+      'Grants Skill: Level 13 Eternal Screams (Max Level 18)',
+    ]);
+    // Screamcatcher's mods are of level 1: the base's own requirement.
+    expect(properties('Roaring Staff', ['UniqueEternalScreamsSkill1', 'UniqueTriggerEternalScreamsOnApplyingPin1']).requirements).toMatchObject({ level: 49, int: 87 });
   });
 
   it('has the one socket of jewellery socketable as other gear', () => {
