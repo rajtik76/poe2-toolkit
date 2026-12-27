@@ -58,12 +58,18 @@ describe.skipIf(!available())("items' properties as the game shows them", () => 
     expect(level('Jade Amulet', 'UniqueMaximumLifeIncrease6')).toBe(56);
     expect(level('Gold Ring', 'UniqueIncreasedLife39')).toBe(64);
     expect(level('Gargantuan Mana Flask', 'UniqueAlwaysDrinkingFlask1', 'UniqueFlaskRecoveryAmount1')).toBe(49);
+    // Three of a Corona Amulet.
+    expect([level('Corona Amulet', 'IncreasedEnergyShield10', 'ColdResist7'), level('Corona Amulet', 'CastSpeedJewellery4'), level('Corona Amulet', 'FireResist7')]).toEqual([64, 40, 56]);
     // A normal item, by its implicit.
     expect(level('Visceral Quiver')).toBe(64);
     expect(level('Pearlescent Amulet')).toBe(30);
     // The base's own where it is higher: Bramble Jack, Grim Visage.
     expect(level('Sleek Jacket', 'ReducedPoisonDuration5', 'LocalBaseEvasionRatingAndEnergyShield8___')).toBe(65);
     expect(level('Divine Crown', 'IncreasedLife9')).toBe(75);
+  });
+
+  it('has the one socket of jewellery socketable as other gear', () => {
+    expect([items['Corona Amulet']?.maxSockets, items['Corona Amulet']?.socketsAs]).toEqual([1, 'Helmet']);
   });
 
   it('lowers the attributes it requires, rounded down', () => {
@@ -125,6 +131,8 @@ describe.skipIf(!available())("items' properties as the game shows them", () => 
     expect(weapon('Fanatic Bow', [['LocalAddedColdDamage6', 48, 63], ['LocalIncreasedAttackSpeed3', 12]])).toEqual([45, 75, 48, 63, 6.5, 1.35]);
     expect(weapon('Fanatic Bow', [['LocalAddedPhysicalDamage4', 8, 18], ['LocalAddedColdDamage4', 18, 28], ['LocalIncreasedAttackSpeed3', 12]])).toEqual([53, 93, 18, 28, 6.5, 1.35]);
     expect(properties('Fanatic Bow', []).chaos).toMatchObject({ min: 28, max: 64 });
+    // Eagle Blunt at 30% quality, a rune's 40% beside its 258%.
+    expect(weapon('Massive Greathammer', [['LocalIncreasedPhysicalDamagePercent8', 258 + 40], ['LocalAddedPhysicalDamageTwoHand9', 44, 84]], 30)).toEqual([792, 1195, 5, 1.1]);
     // Bases that turn a part of their damage into fire.
     expect(weapon('Molten Shortsword', [['LocalAddedColdDamage5', 26, 34]])).toEqual([43, 79, 18, 34, 26, 34, 5, 1.45]);
     expect(weapon('Molten Shortsword', [['LocalAddedFireDamage5', 32, 38], ['LocalAddedColdDamage5', 25, 44]])).toEqual([43, 79, 50, 72, 25, 44, 5, 1.45]);

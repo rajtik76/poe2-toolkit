@@ -439,6 +439,17 @@ describe.skipIf(!available())('gem tooltips as the game shows them', () => {
     ]);
   });
 
+  it('Time of Need 13, with and without quality: the one gem of 75% and 25%', () => {
+    const rows = ['8.8 seconds between Blessings', 'Modifiers to Cooldown Recovery Rate also apply to Blessing frequency', 'Blessing recovers 262 Life and removes Curses and Elemental Ailments', 'Additional Effects From Quality:'];
+
+    expect(lines('Time of Need', { level: 13, quality: 0, advanced: true })).toEqual([
+      'Persistent', 'Level: 13', 'Reservation: 30 Spirit', 'Requires: Level 52, 72 Str, 29 Int', ...rows, 'Blessing recovers 0(0-40) Life and removes Curses and Elemental Ailments',
+    ]);
+    expect(lines('Time of Need', { level: 13, quality: 22, corrupted: true, advanced: true })).toEqual([
+      'Persistent', 'Level: 13', 'Quality: +22%', 'Reservation: 30 Spirit', 'Requires: Level 52, 72 Str, 29 Int', ...rows, 'Blessing recovers 44(0-40) Life and removes Curses and Elemental Ailments', 'Corrupted',
+    ]);
+  });
+
   it("Life Remnants 13 and Exsanguinate 16, a Blood Mage's", () => {
     expect(lines('Life Remnants', { level: 13, quality: 0, advanced: true })).toEqual([
       'Persistent, Remnant',

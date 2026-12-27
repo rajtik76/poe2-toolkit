@@ -32,6 +32,12 @@ const SEEN: Readonly<Record<string, Readonly<Record<string, number>>>> = {
   'Fanatic Bow': { LocalAddedColdDamage8: 3, LocalCriticalMultiplier2: 5, LocalIncreasedAttackSpeed3: 3, LifeGainedFromEnemyDeath7: 2, LocalAddedPhysicalDamage4: 6, LocalAddedColdDamage5: 6, LocalIncreasedAccuracy7: 4, LifeLeechLocal3: 3, ManaLeechLocal5: 1 },
   'Saintly Crown': { IncreasedMana9: 2, FireResist4: 5, LifeRegeneration5: 4 },
   'Magus Tiara': { LocalIncreasedEnergyShield3: 6, Intelligence1: 9, LightningResist5: 4, ChaosResist1: 6 },
+  'Corona Amulet': {
+    IncreasedEvasionRatingPercent4: 4, IncreasedEnergyShield10: 1, IncreasedMana11: 3, ColdResist7: 2, LightningResist4: 5, LifeRegeneration6: 5, SpellDamage3: 4,
+    IncreasedEnergyShieldPercent3: 5, CastSpeedJewellery4: 3, Dexterity3: 6, FireResist4: 5, IncreasedEnergyShieldPercent4: 4, CriticalMultiplier3: 4, FireResist7: 2,
+  },
+  'Massive Greathammer': { ReducedLocalAttributeRequirements5: 1, LocalAddedPhysicalDamageTwoHand9: 1, GlobalMeleeSkillGemLevelTwoHandWeapon5: 1, AdditionalFissure1: 1, AftershockChance2: 1 },
+  'Breach Ring': { ItemFoundRarityIncrease3: 1, AllResistances5: 1, AddedFireDamage9: 1, AddedLightningDamage9: 1, AddedColdDamage9: 1, AlloyAttackSpeedRing1: 1 },
   'Stone Charm': { CharmIncreasedDuration5: 1, FlaskFillChargesPerMinute1: 3 },
 };
 
