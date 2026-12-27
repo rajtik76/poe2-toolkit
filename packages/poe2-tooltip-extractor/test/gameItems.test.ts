@@ -201,6 +201,39 @@ describe.skipIf(!available())("items' properties as the game shows them", () => 
       ]);
     });
 
+    it("a Time-Lost Ruby with the notable passives' lines first", () => {
+      // Its suffixes listed first: the game's own order of its mods is not seen, and Alt shows its small prefix first.
+      const splinter = jewel('Time-Lost Ruby', [
+        { id: 'JewelRadiusCriticalDamage', values: [9] }, { id: 'JewelRadiusRagewhenHit', values: [1] },
+        { id: 'JewelRadiusPlantDamage', values: [1] }, { id: 'JewelRadiusPresenceRadius', values: [12] },
+      ]);
+
+      expect(words(tooltip(splinter).sections[0]!)).toEqual(['Jewel', 'Radius: Small']);
+      expect(words(tooltip(splinter).sections[1]!)).toEqual([
+        'Notable Passive Skills in Radius also grant 9% increased Critical Damage Bonus',
+        'Notable Passive Skills in Radius also grant 12% increased Presence Area of Effect',
+        'Notable Passive Skills in Radius also grant Gain 1 Rage when Hit by an Enemy',
+        'Small Passive Skills in Radius also grant 1% increased Damage with Plant Skills',
+      ]);
+      expect(words(tooltip(splinter, { itemLevel: 77, advanced: true }).sections[1]!)).toEqual([
+        'Small Passive Skills in Radius also grant 1(1-2)% increased Damage with Plant Skills',
+        'Notable Passive Skills in Radius also grant 12(8-12)% increased Presence Area of Effect',
+        'Notable Passive Skills in Radius also grant 9(6-9)% increased Critical Damage Bonus',
+        'Notable Passive Skills in Radius also grant Gain 1(1-2) Rage when Hit by an Enemy',
+      ]);
+    });
+
+    it('Undying Hate: the shared limit, and the values it rolled', () => {
+      const { sections } = tooltip(jewel('Timeless Jewel', [
+        rolled('UniqueJewelAlternateTreeInRadiusAbyssal', { local_unique_jewel_alternate_tree_seed: 30169, local_unique_jewel_alternate_tree_keystone: 2 }),
+      ], 'Undying Hate'));
+
+      expect(words(sections[0]!)).toEqual(['Jewel', 'Limited to: 1 Historic', 'Radius: Very Large']);
+      expect(words(sections[1]!)).toEqual([
+        'Glorifying the defilement of 30169 souls in tribute to Kulemak', 'Passives in radius are Conquered by the Abyssals', 'Desecration makes this item unstable', 'Historic',
+      ]);
+    });
+
     it('gives each to the passive tree with its size', () => {
       const size = (item: ItemInstance) => jewelInfo(known(), data, item)?.radius;
 

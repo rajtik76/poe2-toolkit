@@ -211,10 +211,11 @@ function modWriter({ descriptions, passives }: ItemTooltipInput, data: TooltipDa
 }
 
 /**
- * Whom a mod gives its stats: a kind of the passives in a jewel's radius, or the item's own. One stat of two of them is
- * not summed, and their lines come in this order: seen on one Time-Lost Ruby with all three (1.0.1.2.2), no data says so.
+ * Whom the mods give their stats: a kind of the passives in a jewel's radius, or the item itself. One stat of two of them
+ * is not summed, and the lines of each come together. In which order is not known: of two Time-Lost Rubies of the game
+ * (1.0.1.2.2) one has its small passives' first, the other its notable ones'. Here as the item has its mods.
  */
-const RADIUS_KINDS: readonly TooltipMod['radiusPassives'][] = ['small', undefined, 'notable'];
+const radiusKinds = (mods: readonly ItemMod[]): TooltipMod['radiusPassives'][] => [...new Set(mods.map(({ mod }) => mod.radiusPassives))];
 
 /** A line of a mod that gives it to passives in a jewel's radius: "Small Passive Skills in Radius also grant ...". */
 function inRadius(kind: TooltipMod['radiusPassives'], line: string, data: TooltipData): string {
@@ -234,7 +235,7 @@ function modLines(mods: readonly ItemMod[], writer: ModWriter, texts: readonly s
   const { index, data } = writer;
   const rendered = renderedMods(mods, index);
   const place = ({ stat }: { stat: string | undefined }): number => (stat === undefined ? Infinity : (statOrder(index!, stat) ?? Infinity));
-  const lines = RADIUS_KINDS.flatMap((kind) => {
+  const lines = radiusKinds(mods).flatMap((kind) => {
     const ofKind = mods.filter(({ mod }) => mod.radiusPassives === kind);
     const totals = statTotals(ofKind.filter((mod) => rendered.includes(mod)));
     const summed = totals.size > 0 ? written(index!, totals, writer.passiveName) : { lines: [], lineStatIds: [] };

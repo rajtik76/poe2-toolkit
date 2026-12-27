@@ -109,11 +109,11 @@ describe("a jewel's tooltip", () => {
     expect(() => sections(jewel({ explicits: [{ id: 'Around', values: [7, 1000] }] }))).toThrow('no passive 7');
   });
 
-  it("writes whom a mod gives its stats, the small passives' lines first, the notable ones' last, none of them summed", () => {
-    const given = ['NotableLife', 'Life', 'SmallLife'].map((id, i) => ({ id, values: [i + 1] }));
+  it("writes whom a mod gives its stats, the lines of each together as the item has its mods, none of them summed", () => {
+    const given = ['NotableLife', 'Life', 'SmallLife', 'NotableLife'].map((id, i) => ({ id, values: [i + 1] }));
 
     expect(sections(jewel({ explicits: given }))[1]).toEqual([
-      'Small Passive Skills in Radius also grant +3 to maximum Life', '+2 to maximum Life', 'Notable Passive Skills in Radius also grant +1 to maximum Life',
+      'Notable Passive Skills in Radius also grant +5 to maximum Life', '+2 to maximum Life', 'Small Passive Skills in Radius also grant +3 to maximum Life',
     ]);
     // Not rolled: their whole range, as the mod has it.
     expect(sections(jewel(), { explicits: ['SmallLife'] })[1]).toEqual(['Small Passive Skills in Radius also grant base_maximum_life (1-9)']);

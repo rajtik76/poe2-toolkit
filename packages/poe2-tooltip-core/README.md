@@ -402,8 +402,9 @@ sceptre and belts, a separator between the groups:
 mod's values: its name comes from `passives`, as an instilled notable's does, and
 one they lack throws. A mod that gives its stats to passives in the jewel's radius
 (mod-extractor's `radiusPassives`) says so: "Small Passive Skills in Radius also
-grant 2% increased Warcry Speed". The small passives' lines come first and the
-notable ones' last, as seen on one Time-Lost Ruby; no data tells the order.
+grant 2% increased Warcry Speed". The lines for the small passives, for the
+notable ones and the jewel's own each come together, the kind of the item's first
+mod first. The game groups them so, but how it orders the groups is not known.
 
 **Mods.** A mod is named by its key in `mods`, alone or with the values it
 rolled, one per roll on the scale of mod-extractor's `rolls`. The rolled mods
