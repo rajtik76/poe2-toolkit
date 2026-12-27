@@ -211,6 +211,16 @@ name. Each value is a `Mod`:
 - **`scalable: false`** on a roll marks a value the game never scales
   (`Stats.IsScalable`): "Deal no Elemental Damage", an amulet's instilled notable.
   No quality raises it. A roll without the field scales.
+- **`described: false`** on a roll marks a stat the game's description file has
+  no line for (the size of a jewel's circle, `local_jewel_effect_base_radius`):
+  it writes nothing on an item. A stat a set of descriptions lacks without the
+  mark is one of another patch.
+- **`radiusPassives`** is on the mods that give their stats to passives in a
+  jewel's radius (a Time-Lost jewel's, Against the Darkness's): `small` or
+  `notable` (`Mods.RadiusJewelType`). `stats` has the stat's own line, "(2-3)%
+  increased Warcry Speed"; the item shows it in the game's sentence, "Small
+  Passive Skills in Radius also grant (2-3)% increased Warcry Speed", which
+  `@poe2-toolkit/tooltip-core` writes.
 
 ### Joining mods to items
 

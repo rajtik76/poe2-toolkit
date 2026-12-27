@@ -101,6 +101,7 @@ One row per mod. Columns the extractor reads (the package exports the list as
 | `Stat1Value` ... `Stat6Value` | `[min, max]` roll for the stat in the same slot |
 | `SpawnWeight_Tags`, `SpawnWeight_Values` | parallel lists: tag row and weight, see [Spawn weights](#spawn-weights) |
 | `ImplicitTags` | list of `Tags` rows: the mod's own tags, see [A mod's tags](#a-mods-tags) |
+| `RadiusJewelType` | which passives in a jewel's radius get the stats: 1 the small ones (102 mods of 1.0.1.2.2), 2 the notable ones (124), 3 none. The sentences are `ClientStrings` `ModStatJewelAddToSmall` and `ModStatJewelAddToNotable` |
 | `CraftingItemClassRestrictions` | exported, not read; empty in every row of 1.0.0.2 |
 
 ### Stats and roll ranges

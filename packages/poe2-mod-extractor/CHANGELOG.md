@@ -10,6 +10,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 - `addableMods`' and `rollMods`' option `desecrated` (#114): the item has a usual mod a
   desecration revealed, so no other desecrated mod is offered.
+- `Mod.radiusPassives` (#125): whether the mod gives its stats to the small or the notable
+  passives in a jewel's radius. It reads one more column, `Mods.RadiusJewelType`: decode the
+  tables again.
+- `described: false` on a roll whose stat no line of the game writes (#125).
 
 ## [5.4.0] - 2026-12-27
 

@@ -48,6 +48,7 @@ function withoutNewer(mod: ModData[string]): object {
   delete older.grantedSkills;
   delete older.domainId;
   delete older.spawnLevel;
+  delete older.radiusPassives;
   older.rolls = mod.rolls.map(({ stat, min, max }) => ({ stat, min, max }));
 
   return older;

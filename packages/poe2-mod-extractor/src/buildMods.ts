@@ -4,7 +4,7 @@
  * `spawnWeights` use the `Tags.Id` vocabulary of `item-extractor`'s item `tags`, so the datasets join on tags.
  */
 
-import { buildStatIndex, gemSkills, modDomainName, pickStatDescriptions, renderRange, shownRange } from '@poe2-toolkit/ggpk';
+import { buildStatIndex, gemSkills, modDomainName, pickStatDescriptions, renderRange, shownRange, statOrder } from '@poe2-toolkit/ggpk';
 import type { GemSkill, GgpkSource, StatDescriptions, StatIndex } from '@poe2-toolkit/ggpk';
 
 export interface ModRoll {
@@ -25,6 +25,12 @@ export interface ModRoll {
    * there: a roll without it scales.
    */
   scalable?: false;
+  /**
+   * `false` where the game's description file has no line for the stat (a jewel's `local_jewel_effect_base_radius`): it
+   * writes nothing on an item, whatever its value. Only there: tells such a stat from one that a set of descriptions
+   * lacks because it is of another patch.
+   */
+  described?: false;
 }
 
 /** The first `spawnWeights` entry whose tag the item carries decides: weight 0 blocks it. `default` matches every item. Order matters, so this is a list. */
@@ -67,6 +73,13 @@ export interface Mod {
    * the word and opens its popup. One entry per line of `stats`.
    */
   statsMarkup: string[];
+  /**
+   * Which passives in a jewel's radius the mod gives its stats to (`Mods.RadiusJewelType`): a Time-Lost jewel's and Against
+   * the Darkness's. {@link Mod.stats} has the stat's own line ("(2-3)% increased Warcry Speed"); the item shows it in the
+   * game's sentence for the kind, "Small Passive Skills in Radius also grant (2-3)% increased Warcry Speed"
+   * (`ClientStrings` `ModStatJewelAddToSmall`, `ModStatJewelAddToNotable`). Absent on every other mod.
+   */
+  radiusPassives?: RadiusPassives;
   /** Structured rolls backing {@link Mod.stats}; a two-stat line (added damage) yields two. */
   rolls: ModRoll[];
   /** From `ModFamily.Id`. Mods sharing a family cannot both roll on one item (e.g. flat and hybrid life). */
@@ -111,12 +124,18 @@ export interface Mod {
   grantedSkills?: GemSkill[];
 }
 
+/** The small passives in a jewel's radius, or the notable ones. */
+export type RadiusPassives = 'small' | 'notable';
+
 export type ModData = Record<string, Mod>;
 
 
 const STAT_DESCRIPTIONS_PATH = 'data/statdescriptions/stat_descriptions.csd';
 
 const STAT_SLOTS = 6;
+
+/** `Mods.RadiusJewelType` by its value: 3, on every other mod, is none. */
+const RADIUS_PASSIVES: Readonly<Record<number, RadiusPassives>> = { 1: 'small', 2: 'notable' };
 
 /** `Mods.Domain` of the desecrated mods (dat-schema's `Unveiled`). */
 const DESECRATED_DOMAIN = 28;
@@ -160,6 +179,7 @@ interface ModRow {
   Stat6?: number | null;
   Stat6Value?: [number, number];
   ImplicitTags?: number[];
+  RadiusJewelType?: number;
 }
 
 interface ModTypeRow { Name?: string }
@@ -270,7 +290,12 @@ function withDisplay(statIndex: StatIndex, rolls: RawRoll[]): ModRoll[] {
   );
 
   // `shownRange` is parallel to the rolls.
-  return rolls.map((roll, i) => ({ ...roll, displayMin: shown[i]!.min, displayMax: shown[i]!.max }));
+  return rolls.map((roll, i) => ({
+    ...roll,
+    displayMin: shown[i]!.min,
+    displayMax: shown[i]!.max,
+    ...(statOrder(statIndex, roll.stat) === null && { described: false as const }),
+  }));
 }
 
 /**
@@ -413,6 +438,13 @@ function assertSpawnLevels(Mods: ModRow[]): void {
   }
 }
 
+/** Without the column a Time-Lost jewel's mods would read as the character's own. */
+function assertRadiusPassives(Mods: ModRow[]): void {
+  if (Mods.length > 0 && Mods.every((mod) => mod.RadiusJewelType === undefined)) {
+    throw new Error('Mods has no RadiusJewelType column: decode the tables again with the GGPK_COLUMNS of this version');
+  }
+}
+
 /** Without the column every value would read as one the game scales. */
 function assertScalable(Stats: StatRow[]): void {
   if (Stats.length > 0 && Stats.every((stat) => stat.IsScalable === undefined)) {
@@ -424,6 +456,7 @@ export async function buildMods(source: GgpkSource): Promise<ModData> {
   const Mods = (await source.table('Mods')) as ModRow[];
 
   assertSpawnLevels(Mods);
+  assertRadiusPassives(Mods);
 
   const ModType = (await source.table('ModType')) as ModTypeRow[];
   const ModFamily = (await source.table('ModFamily')) as ModFamilyRow[];
@@ -457,6 +490,7 @@ export async function buildMods(source: GgpkSource): Promise<ModData> {
     const essence = essenceItemClasses.get(row);
     const emotion = liquidEmotionBases.get(row);
     const granted = grantedSkills.get(row);
+    const radiusPassives = RADIUS_PASSIVES[mod.RadiusJewelType ?? 0];
 
     mods[id] = {
       name: mod.Name && mod.Name !== '' ? mod.Name : null,
@@ -470,6 +504,7 @@ export async function buildMods(source: GgpkSource): Promise<ModData> {
       spawnLevel: mod.SpawnLevel_Override || (mod.Level ?? 0),
       stats: renderStats(statIndex, rolls, false),
       statsMarkup: renderStats(statIndex, rolls, true),
+      ...(radiusPassives !== undefined && { radiusPassives }),
       rolls: withDisplay(statIndex, rolls),
       families: (mod.Families ?? [])
         .map((index) => ModFamily[index]?.Id)

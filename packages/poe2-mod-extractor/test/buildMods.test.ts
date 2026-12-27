@@ -127,18 +127,18 @@ const TABLES: Record<string, TableRow[]> = {
   Mods: [
     // Same group as StrengthTier2 -> tier ladder. Invalid family index 9 is dropped.
     {
-      Id: 'StrengthTier1', Name: 'of the Brute', Domain: 1, GenerationType: 2, ModType: 0, Families: [0, 9], Level: 1, SpawnLevel_Override: 0,
+      Id: 'StrengthTier1', Name: 'of the Brute', Domain: 1, GenerationType: 2, ModType: 0, Families: [0, 9], Level: 1, SpawnLevel_Override: 0, RadiusJewelType: 3,
       Stat1: 0, Stat1Value: [5, 8], SpawnWeight_Tags: [0, 1], SpawnWeight_Values: [1, 0],
       // A tag without a display string is the game's own; a repeat and a bad index are left out.
       ImplicitTags: [3, 4, 5, 3, 99],
     },
     {
-      Id: 'StrengthTier2', Name: 'of the Wrestler', Domain: 1, GenerationType: 2, ModType: 0, Families: [0], Level: 11, SpawnLevel_Override: 30,
+      Id: 'StrengthTier2', Name: 'of the Wrestler', Domain: 1, GenerationType: 2, ModType: 0, Families: [0], Level: 11, SpawnLevel_Override: 30, RadiusJewelType: 1,
       Stat1: 0, Stat1Value: [9, 12], SpawnWeight_Tags: [0, 1], SpawnWeight_Values: [1, 0],
     },
     // Invalid spawn tag index 9 is dropped from the gates.
     {
-      Id: 'PhysPct', Name: 'Merciless', Domain: 1, GenerationType: 1, ModType: 1, Families: [1], Level: 82,
+      Id: 'PhysPct', Name: 'Merciless', Domain: 1, GenerationType: 1, ModType: 1, Families: [1], Level: 82, RadiusJewelType: 2,
       Stat1: 1, Stat1Value: [170, 179], SpawnWeight_Tags: [2, 9, 1], SpawnWeight_Values: [1, 5, 0],
     },
     // Two-stat added-damage block; a blank name becomes null.
@@ -250,6 +250,30 @@ describe('buildMods', () => {
     expect(mods.PhysPct!.rolls).toEqual([expect.objectContaining({ stat: 'phys_pct', scalable: false })]);
     expect(mods.StrengthTier1!.rolls[0]).not.toHaveProperty('scalable');
     await expect(buildMods(old)).rejects.toThrow('Stats has no IsScalable column: decode the tables again');
+  });
+
+  it("says which passives in a jewel's radius a mod gives its stats to, and throws for tables decoded before the column was read", async () => {
+    const source = fakeSource();
+    const mods = await buildMods(source);
+    const old = { ...source, table: (name: string) => (name === 'Mods' ? Promise.resolve([{ Id: 'Old', SpawnLevel_Override: 0 }]) : source.table(name)) };
+
+    expect([mods.StrengthTier2, mods.PhysPct].map((mod) => mod!.radiusPassives)).toEqual(['small', 'notable']);
+    expect(mods.StrengthTier1).not.toHaveProperty('radiusPassives');
+    expect(mods.AddedFire).not.toHaveProperty('radiusPassives');
+    await expect(buildMods(old)).rejects.toThrow('Mods has no RadiusJewelType column: decode the tables again');
+  });
+
+  it('marks the rolls no line of the description file writes', async () => {
+    const source = fakeSource();
+    const hidden = {
+      ...source,
+      table: (name: string) =>
+        name === 'Stats' ? Promise.resolve([{ Id: 'add_str', IsScalable: true }, { Id: 'base_radius' }])
+          : name === 'Mods' ? Promise.resolve([{ Id: 'Radius', SpawnLevel_Override: 0, RadiusJewelType: 3, Stat1: 0, Stat1Value: [5, 8], Stat2: 1, Stat2Value: [1000, 1000] }])
+            : source.table(name),
+    };
+
+    expect((await buildMods(hidden)).Radius!.rolls.map((roll) => roll.described)).toEqual([undefined, false]);
   });
 
   it('ranks tiers within a group by ascending level', async () => {

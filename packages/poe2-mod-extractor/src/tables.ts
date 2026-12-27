@@ -71,6 +71,7 @@ export const GGPK_COLUMNS: readonly { name: string; columns: readonly string[] }
       'Stat5Value',
       'Stat6Value',
       'ImplicitTags',
+      'RadiusJewelType',
     ],
   },
   { name: 'ModType', columns: ['Name'] },
