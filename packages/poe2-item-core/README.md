@@ -178,7 +178,8 @@ Architect's Orb gives an item with two a third, we have not seen.
 
 **Three marks of a mod are the item's to say** (`fractured`, `crafted`,
 `desecrated` of an `ExplicitMod`): no data tells them from the mod itself. A fractured
-mod is locked on the item, and the item's level requirement counts half of its level.
+mod is locked on the item, and the item's level requirement counts two fifths of its
+level, not four.
 A crafted one was guaranteed by a currency. A desecrated one was revealed by a
 desecration: it may be of the desecrated pool or any mod of the base's, so an app keeps
 the mark for the second kind.

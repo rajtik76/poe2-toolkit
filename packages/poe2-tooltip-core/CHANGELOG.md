@@ -9,8 +9,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 ### Added
 
 - `fractured`, `crafted` and `desecrated` of an item's mod (#114, `TooltipModMarks`), as the
-  game shows them: a fractured mod first, a crafted one last, each in its colour, and half the
-  level of a fractured one in the item's level requirement. `itemInstanceInput` reads them from the item.
+  game shows them: a fractured mod first, a crafted one last, each in its colour, and two
+  fifths of a fractured one's level in the item's level requirement, not four. `itemInstanceInput` reads them from the item.
 - `jewelInfo(data, tooltips, item)` (#125): an item as the jewel of a passive tree's socket
   (tree-core's `JewelInfo`), its lines and the size of its circle worked out from its mods.
 - A jewel's "Limited to: 1" and "Radius: Large" under its class (#125). They need item-extractor's

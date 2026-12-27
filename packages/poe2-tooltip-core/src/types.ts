@@ -493,7 +493,7 @@ export type TooltipItemMod =
 
 /** What an item knows of an explicit mod on it, and no data does: item-core's `ExplicitMod` has the same. Not read of an implicit or an enchantment. */
 export interface TooltipModMarks {
-  /** Locked on the item: its line first, in the game's `fractured` colour, and half its level in the item's requirement. */
+  /** Locked on the item: its line first, in the game's `fractured` colour, and two fifths of its level in the item's requirement, not four. */
   fractured?: boolean;
   /** Its line last, in the game's `crafted` colour. */
   crafted?: boolean;
