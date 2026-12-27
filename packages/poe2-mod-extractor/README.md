@@ -482,12 +482,15 @@ Ceremonial Robe. The item's domain is not asked, as the mod is on the item
 already: a desecrated mod (domain `Unveiled`) on a helmet is T1 of its own
 ladder, as the game shows it. A `GenesisTree*` one needs the bones too, for the tag
 one gives the item: `gameTier(item, mods, id, bones)`, the item with its
-`itemClass`. `null` for a mod without a group or one whose
-spawn weights keep it off the item.
+`itemClass`. A mod only an essence puts on (`essenceItemClasses`), whose spawn
+weights are all 0, is counted among those that roll there when the item has its
+`itemClass`: "+2 to Level of all Attack Skills" is T1 on a dagger. `null` for a mod
+without a group or one whose spawn weights keep it off the item otherwise.
+Checked against 99 mods on 12 bases of the game's market (1.0.1.2.2).
 
 A page need not load every mod for it. `modLadders(mods)` (the bundle's
 `ladders`, `mod-ladders.json` from the CLI) keeps only the rungs: each mod
-with a group that some item rolls, with only what a tier reads. On patch
+with a group that some item rolls or an essence gives, with only what a tier reads. On patch
 1.0.0.3.3 that is 5805 of 18697 mods, 1.4 MB, 81 KB gzipped; `gameTier` over it
 gives the same tiers.
 

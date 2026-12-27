@@ -31,6 +31,8 @@ export interface RollMod {
   /** The tier by the id's ladder, which breaks a tie of levels. */
   tier: number | null;
   spawnWeights: readonly { tag: string; weight: number }[];
+  /** The item classes an essence puts it on (this package's `essenceItemClasses`), whatever its spawn weights. */
+  essenceItemClasses?: readonly string[];
 }
 
 /**
@@ -371,8 +373,9 @@ const ranksAbove = (a: RollMod, b: RollMod): boolean => a.level > b.level || (a.
  * {@link RollMod.tier} counts from the lowest. The item's domain is not asked: the mod is on the item already, and a
  * desecrated one (domain `Unveiled`) sits on an item of the `Item` domain, T1 of its own ladder as the game shows it.
  * Given the bones, a desecrated mod is counted with the tags those of the item's class give it: a `GenesisTree*` mod on a
- * ring needs the Altered Collarbone's. `null` for a mod not in `mods`, without a group, or whose spawn weights keep it off
- * the item.
+ * ring needs the Altered Collarbone's. A mod an essence puts on items of the class (`itemClass`) is counted among those that
+ * roll there too: T1 for nearly all, as the game shows "+2 to Level of all Attack Skills". `null` for a mod not in `mods`,
+ * without a group, or whose spawn weights keep it off the item otherwise.
  */
 export function gameTier(
   item: Pick<RollItem, 'tags' | 'itemClass'>,
@@ -390,7 +393,9 @@ export function gameTier(
   const given = isDesecrated(mod) ? bones.flatMap(({ itemClasses, tag }) => (tag !== null && item.itemClass != null && itemClasses.includes(item.itemClass) ? [tag] : [])) : [];
   const read = { tags: [...item.tags, ...given] };
 
-  if (!spawnsOn(read, mod)) {
+  const byEssence = item.itemClass != null && (mod.essenceItemClasses ?? []).includes(item.itemClass);
+
+  if (!spawnsOn(read, mod) && !byEssence) {
     return null;
   }
 
@@ -402,15 +407,19 @@ export type ModLadders = Record<string, RollMod>;
 
 /**
  * The rungs of every ladder, for {@link gameTier} in place of the whole mod data: each mod with a group that some item
- * can roll (a spawn weight above 0), with only its domain, generation type, group, level, tier and spawn weights. A
+ * can roll (a spawn weight above 0) or an essence puts on one, with only its domain, generation type, group, level, tier,
+ * spawn weights and the essence's item classes. A
  * sixth of the data's size (patch 1.0.0.3.3: 5805 of 18697 mods, 1.4 MB, 81 KB gzipped), for a page that shows tiers
  * without loading every mod. A mod no item can roll has no tier anyway.
  */
 export function modLadders(mods: Readonly<Record<string, RollMod>>): ModLadders {
   return Object.fromEntries(
     Object.entries(mods)
-      .filter(([, mod]) => mod.group !== null && mod.spawnWeights.some((weight) => weight.weight > 0))
-      .map(([id, { domain, generationType, group, level, tier, spawnWeights }]) => [id, { domain, generationType, group, level, tier, spawnWeights }]),
+      .filter(([, mod]) => mod.group !== null && (mod.essenceItemClasses !== undefined || mod.spawnWeights.some((weight) => weight.weight > 0)))
+      .map(([id, { domain, generationType, group, level, tier, spawnWeights, essenceItemClasses }]) => [
+        id,
+        { domain, generationType, group, level, tier, spawnWeights, ...(essenceItemClasses !== undefined && { essenceItemClasses }) },
+      ]),
   );
 }
 

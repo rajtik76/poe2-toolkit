@@ -195,6 +195,18 @@ describe('gameTier', () => {
     expect([gameTier({ ...ring, itemClass: 'Belt' }, mods, 'Low', bones), gameTier(RING, mods, 'Low', bones), gameTier(ring, mods, 'Natural', bones)]).toEqual([null, null, null]);
   });
 
+  it("counts a mod an essence puts on the item's class, whose spawn weights are 0, and keeps it in the ladders", () => {
+    const essence = (level: number) => mod(level, 1, { group: 'Skills', spawnWeights: [{ tag: 'default', weight: 0 }], essenceItemClasses: ['Wand'] });
+    const mods = { ...MODS, Essence: essence(72), Low: essence(1), Rolls: mod(40, 2, { group: 'Skills' }) };
+    const wand = { ...WAND, itemClass: 'Wand' };
+
+    // Among those that roll there: T1 above them all, below the one of a higher level.
+    expect([gameTier(wand, mods, 'Essence'), gameTier(wand, mods, 'Low')]).toEqual([1, 2]);
+    expect([gameTier(wand, modLadders(mods), 'Essence'), gameTier(wand, modLadders(mods), 'Low')]).toEqual([1, 2]);
+    // Not on another class, nor on an item of none.
+    expect([gameTier({ ...wand, itemClass: 'Ring' }, mods, 'Essence'), gameTier(WAND, mods, 'Essence')]).toEqual([null, null]);
+  });
+
   it('has none for a mod it cannot place', () => {
     expect(gameTier(WAND, MODS, 'Ungrouped')).toBeNull();
     expect(gameTier(WAND, MODS, 'ManaRing')).toBeNull();

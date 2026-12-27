@@ -11,6 +11,11 @@ versions follow [Semantic Versioning](https://semver.org/).
 - `AffixLimits`, the type of `addableMods`' and `rollMods`' `limits`, with an optional
   `total` (#91): the most prefixes and suffixes together, a corrupted rare jewel's 5.
 
+### Fixed
+
+- `gameTier` gives the tier of a mod an essence puts on the item (#117), T1 for nearly all, and
+  `modLadders` keeps those mods: give the item its `itemClass`, and extract the ladders again.
+
 ## [5.3.0] - 2026-12-26
 
 ### Added
