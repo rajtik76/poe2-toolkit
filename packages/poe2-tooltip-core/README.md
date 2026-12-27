@@ -375,8 +375,7 @@ sceptre and belts, a separator between the groups:
   none;
 - the explicit mods;
 - "Corrupted", or "Twice Corrupted" (`twiceCorrupted`) in its place;
-- "Mirrored" (`mirrored`), in the blue Path of Building draws it in: not measured on
-  the game's tooltip;
+- "Mirrored" (`mirrored`), in the blue of the mods, as the game draws it;
 - "Sanctified" (`sanctified`), as the game shows it under the mods, its
   keyword linked, in the colour it draws it in: no markup colour of the game
   is named for it, and the one measured on its tooltip is `fractured`'s.

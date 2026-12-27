@@ -72,7 +72,7 @@ export const TOOLTIP_COLOURS = {
   itemAugments: 'enchanted',
   /** An item's "Corrupted". */
   itemCorrupted: 'corrupted',
-  /** An item's "Mirrored", as Path of Building draws it; not measured on the game's. */
+  /** An item's "Mirrored", seen on three items of the game's market. */
   itemMirrored: 'magic',
   /**
    * An item's "Sanctified": no markup colour of the game is named for it; the one the game draws it in, measured on its
