@@ -37,6 +37,7 @@ export function item(extra: Partial<Item>): Item {
     canBeTwiceCorrupted: true,
     canBeFractured: true,
     limit: null,
+    origin: null,
     width: 1,
     height: 3,
     implicits: [],
