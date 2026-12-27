@@ -560,7 +560,7 @@ export interface TooltipSkillGem {
   icon: string | null;
   /** Its highest level: the line shows the range, "Level (1-20)". */
   maxLevel: number;
-  /** Its lowest level, 1 without it: a skill of one fixed level shows that alone, "Level 20". */
+  /** Its lowest level, 1 without it: a skill of one fixed level is named without it, as in the game. */
   minLevel?: number;
 }
 

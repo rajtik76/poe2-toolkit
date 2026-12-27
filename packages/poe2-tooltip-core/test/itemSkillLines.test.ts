@@ -24,12 +24,12 @@ describe('itemSkillLines', () => {
     expect(itemSkillLines({ item: item(), mods: {} }, DATA)).toEqual([]);
   });
 
-  it('shows a skill of one fixed level at that level, from the mod and from the gem', () => {
+  it("names a skill of one fixed level without it, as Adonia's Ego does in the game", () => {
     const power = { name: 'Pinnacle of Power', icon: null, minLevel: 20, maxLevel: 20 };
     const text = (input: Parameters<typeof itemSkillLines>[0]) => itemSkillLines(input, DATA).map((line) => line.map((span) => span.text).join(''));
 
-    expect(text({ item: item(), mods: { Power: mod([], { stats: [], grantedSkills: [{ gem: 'SkillGemPinnacleOfPower', ...power }] }) }, explicits: ['Power'] })).toEqual(['Grants Skill: Level 20 Pinnacle of Power']);
-    expect(text({ item: item(), mods: {}, gems: { SkillGemPinnacleOfPower: power }, grantedSkills: [{ gem: 'SkillGemPinnacleOfPower' }] })).toEqual(['Grants Skill: Level 20 Pinnacle of Power']);
+    expect(text({ item: item(), mods: { Power: mod([], { stats: [], grantedSkills: [{ gem: 'SkillGemPinnacleOfPower', ...power }] }) }, explicits: ['Power'] })).toEqual(['Grants Skill: Pinnacle of Power']);
+    expect(text({ item: item(), mods: {}, gems: { SkillGemPinnacleOfPower: power }, grantedSkills: [{ gem: 'SkillGemPinnacleOfPower', level: 20 }] })).toEqual(['Grants Skill: Pinnacle of Power']);
   });
 
   it('throws for a mod the data does not have', () => {

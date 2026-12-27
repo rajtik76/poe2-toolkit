@@ -32,9 +32,9 @@ function bySkillName({ name, skillName, icon, maxLevel, minLevel }: TooltipSkill
   return { name: skillName ?? name, icon, maxLevel, ...(minLevel !== undefined && { minLevel }) };
 }
 
-/** The levels a skill can have where the item's is not known: "(1-20)", or its one fixed level. */
-function levelSpan({ minLevel = 1, maxLevel }: TooltipSkillGem): string {
-  return minLevel === maxLevel ? String(maxLevel) : `(${minLevel}-${maxLevel})`;
+/** Whether a skill has one level alone: the game names it without one ("Grants Skill: Pinnacle of Power" on Adonia's Ego). */
+function hasOneLevel({ minLevel = 1, maxLevel }: TooltipSkillGem): boolean {
+  return minLevel === maxLevel;
 }
 
 /** {@link itemSkillLines} of the item's mods, looked up already. */
@@ -61,8 +61,9 @@ export function skillLines(input: ItemSkillLinesInput, mods: readonly ItemMod[],
       return [];
     }
 
-    // A level, a levelled skill's range, or none for a base's implicit one or a skill known by its name alone.
-    const shown = level !== undefined ? String(level) : skill && skill.source !== 'implicit' ? levelSpan(skill) : undefined;
+    // A level, a levelled skill's range, or none for a base's implicit one, a skill of one level or one known by its name alone.
+    const range = skill && skill.source !== 'implicit' ? `(${skill.minLevel ?? 1}-${skill.maxLevel})` : undefined;
+    const shown = skill && hasOneLevel(skill) ? undefined : level !== undefined ? String(level) : range;
     // The game words a skill with a highest level of the item's apart: "Level 12 Chaos Bolt (Max Level 17)".
     const text = shown === undefined
       ? clientString('grantedSkillNoLevel', data, shownName)

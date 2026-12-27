@@ -13,9 +13,11 @@ import { buildItems } from '@poe2-toolkit/item-extractor';
 import type { ItemData } from '@poe2-toolkit/item-extractor';
 import { buildMods } from '@poe2-toolkit/mod-extractor';
 import type { ModData } from '@poe2-toolkit/mod-extractor';
-import { itemProperties } from '@poe2-toolkit/tooltip-core';
-import type { ItemProperties } from '@poe2-toolkit/tooltip-core';
+import { itemProperties, itemSkillLines } from '@poe2-toolkit/tooltip-core';
+import type { ItemProperties, TooltipData } from '@poe2-toolkit/tooltip-core';
 import { beforeAll, describe, expect, it } from 'vitest';
+
+import { extractTooltips } from '../src/index.js';
 
 const REPO_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 const EXTRACT = process.env.POE2_GGPK_EXTRACT ?? join(REPO_ROOT, '.ggpk-extract');
@@ -29,12 +31,17 @@ function available(): boolean {
 describe.skipIf(!available())("items' properties as the game shows them", () => {
   let items: ItemData;
   let mods: ModData;
+  let data: TooltipData;
 
   beforeAll(async () => {
     const { patch } = JSON.parse(readFileSync(CONFIG, 'utf8')) as { patch: string };
     const source = await createCdnSource({ patch, cacheDir: join(EXTRACT, '.cache'), tablesDir: TABLES_DIR });
 
-    [items, mods] = await Promise.all([buildItems(source), buildMods(source)]);
+    const [builtItems, builtMods, tooltips] = await Promise.all([buildItems(source), buildMods(source), extractTooltips(source)]);
+
+    items = builtItems;
+    mods = builtMods;
+    data = tooltips.data;
   }, 60_000);
 
   /** The properties of a base with mods, each by its id alone (its level counts) or with the values it rolled. */
@@ -54,9 +61,10 @@ describe.skipIf(!available())("items' properties as the game shows them", () => 
     expect(level('Voltaic Staff', 'IncreasedManaTwoHandWeapon9', 'ManaGainedFromEnemyDeath6')).toBe(48);
     expect(level('Ultimate Life Flask', 'FlaskExtraLifeCostsMana5_', 'FlaskExtraCharges1')).toBe(64);
     expect(level('Stone Charm', 'CharmIncreasedDuration5')).toBe(62);
-    // Uniques: Defiance of Destiny, Ventor's Gamble, Lavianga's Spirits.
+    // Uniques: Defiance of Destiny, Ventor's Gamble, Adonia's Ego, Lavianga's Spirits.
     expect(level('Jade Amulet', 'UniqueMaximumLifeIncrease6')).toBe(56);
     expect(level('Gold Ring', 'UniqueIncreasedLife39')).toBe(64);
+    expect(level('Siphoning Wand', 'UniqueGlobalSpellGemsLevel2')).toBe(65);
     expect(level('Gargantuan Mana Flask', 'UniqueAlwaysDrinkingFlask1', 'UniqueFlaskRecoveryAmount1')).toBe(49);
     // Three of a Corona Amulet.
     expect([level('Corona Amulet', 'IncreasedEnergyShield10', 'ColdResist7'), level('Corona Amulet', 'CastSpeedJewellery4'), level('Corona Amulet', 'FireResist7')]).toEqual([64, 40, 56]);
@@ -66,6 +74,12 @@ describe.skipIf(!available())("items' properties as the game shows them", () => 
     // The base's own where it is higher: Bramble Jack, Grim Visage.
     expect(level('Sleek Jacket', 'ReducedPoisonDuration5', 'LocalBaseEvasionRatingAndEnergyShield8___')).toBe(65);
     expect(level('Divine Crown', 'IncreasedLife9')).toBe(75);
+  });
+
+  it("names the skills Adonia's Ego grants, the one of a single level without it", () => {
+    const lines = itemSkillLines({ item: items['Siphoning Wand']!, mods, explicits: ['UniqueGrantsElementalPowerSkill'], grantedSkills: [{ gem: 'SkillGemPowerSiphon', level: 18 }] }, data);
+
+    expect(lines.map((line) => line.map((span) => span.text).join('').trim())).toEqual(['Grants Skill: Level 18 Power Siphon', 'Grants Skill: Pinnacle of Power']);
   });
 
   it('has the one socket of jewellery socketable as other gear', () => {

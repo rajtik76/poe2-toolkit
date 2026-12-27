@@ -351,8 +351,9 @@ sceptre and belts, a separator between the groups:
   lines, without their slot;
 - "Grants Skill: Level 5 Skeletal Warrior Minion" with the skill's icon, in a
   section of its own, one line per skill: the base's one inherent skill
-  (item-extractor's `grantedSkills`) over the gem's levels ("Level (1-20)", "Level 20" for a skill of that one level, as
-  Path of Building shows it) and the skills of its implicits without a level
+  (item-extractor's `grantedSkills`) over the gem's levels ("Level (1-20)", as
+  Path of Building shows it; none for a skill of one fixed level, "Grants Skill:
+  Pinnacle of Power" on Adonia's Ego) and the skills of its implicits without a level
   ("Grants Skill: Raise Shield", `source: 'implicit'`; not one granted only in
   the off hand), or the skills `grantedSkills` of the input gives
   in place of the base's: an item's own level (`level`, a value of the item no
