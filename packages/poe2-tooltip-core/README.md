@@ -109,9 +109,10 @@ A gem's tooltip follows the game's own, checked against screenshots of it:
 - the header: the gem's icon in its frame, its name, its first tag under it, on
   the gem title bar (`banner`, `icon`, `subtitle`); its hover image behind the
   tooltip (`background`), the common one for a gem without;
-- the rows: further tags, category (a support's families), tier, level, cost,
-  reservation, cooldown with stored uses, attack speed, time and damage (cast
-  time for a spell), crit chance, the level and attributes it requires (a
+- the rows, in the game's order: further tags, category (a support's families), tier
+  (poe2db's, the game has none), level, reservation, cost, cooldown with stored uses,
+  attack speed, time and added time (cast time for a spell), crit chance, an attack's
+  damage (the first stat set's), the level and attributes it requires (a
   support's own level, below), a support's requirement ("Support Requirements: +5 Int", below), the weapon it
   needs. The labels and value templates are the game's
   (`ClientStrings`, `TOOLTIP_STRINGS`): `"Cast Time"`, `"{0}s"`,
@@ -119,11 +120,12 @@ A gem's tooltip follows the game's own, checked against screenshots of it:
 - the separator, then the description;
 - the stat lines, every other one on the band (`SectionStyle.band`). A gem with
   several skills (Freezing Trap's own and the two it grants) or a skill with
-  several stat sets shows them as **tabs**, one at a time as the game does
+  several stat sets shows them as **tabs**, one at a time as the game does in its
+  advanced view (Alt; without it the game shows the first alone)
   (`tabs`, drawn after the first `tabsAt` sections): a skill's tab is named by
   its stat set when it has one ("Throw"), by the skill when its sets get tabs of
   their own ("Freezing Trap": "Primary Explosion | Small Explosions"), each
-  set's attack damage under its tab;
+  later set's attack damage under its tab, unless it is the first one's;
 - the quality bonus from 0 to 20 quality, "Corrupted", the flavour text, and the game's line
   on how the gem is used.
 

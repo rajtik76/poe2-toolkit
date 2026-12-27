@@ -361,6 +361,7 @@ describe('buildTooltip for a gem', () => {
           storedUses: { from: 2, to: 3 },
           attackSpeed: { from: 80, to: 80 },
           attackTime: { from: 0.6, to: 0.6 },
+          addedAttackTime: { from: 1, to: 1 },
           attackDamage: { from: 30, to: 94 },
           spellCritChance: { from: 0, to: 0 },
           attackCritChance: { from: 5, to: 5 },
@@ -376,12 +377,13 @@ describe('buildTooltip for a gem', () => {
       'Cooldown Time: {(5.00}\u2014{4.50)}{s (}{(2}\u2014{3)}{ uses)}',
       'Attack Speed: {80}{% of base}',
       'Attack Time: {0.60}{s}',
-      'Attack Damage: {(30}\u2014{94)}{%}',
+      'Added Attack Time: {+1.00}{s}',
       '[Critical Hit] Chance: {5.00}{%}',
+      'Attack Damage: {(30}\u2014{94)}{%}',
       'Requires: {Level }{(1}\u2014{90)}{, }{(0}\u2014{98)}{ Str, }{(0}\u2014{50)}{ Dex}',
       'Requires: {One Hand Mace}',
     ]);
-    expect(tooltip.sections[0]![8]).toEqual([
+    expect(tooltip.sections[0]![9]).toEqual([
       { text: 'Requires: ', colour: TOOLTIP_COLOURS.gemTags },
       { text: 'One Hand Mace', colour: TOOLTIP_COLOURS.gemValue },
     ]);
@@ -417,21 +419,23 @@ describe('buildTooltip for a gem', () => {
           additionalStatSets: [
             { label: 'Collision', stats: ['Hit'], statsMarkup: ['[Hit]'], attackDamage: { from: 70, to: 254 } },
             { label: 'Bare', stats: ['Plain'], attackDamage: { from: null, to: null } },
+            { label: 'Same', stats: ['Wave'], attackDamage: { from: 30, to: 94 } },
           ],
         }),
       }),
     });
 
-    // The attack damage moves from the rows to each set's tab.
-    expect(sections(tooltip)[0]).toEqual(['Level: {(1}\u2014{20)}']);
+    // The first set's attack damage is a row, a later one's under its tab, unless it is the first's.
+    expect(sections(tooltip)[0]).toEqual(['Level: {(1}\u2014{20)}', 'Attack Damage: {(30}\u2014{94)}{%}']);
     expect(tooltip.tabsAt).toBe(1);
     expect(tooltip.tabArt).toEqual({ active: DATA.art.gem.tabActive, inactive: DATA.art.gem.tabInactive, divider: 'tab-line' });
     expect(tooltip.tabs?.map(tabText)).toEqual([
-      { label: 'Main', sections: [['Attack Damage: {(30}\u2014{94)}{%}'], ['[First]']] },
+      { label: 'Main', sections: [['[First]']] },
       { label: 'Collision', sections: [['Attack Damage: {(70}\u2014{254)}{%}'], ['[Hit]']] },
       { label: 'Bare', sections: [['Plain']] },
+      { label: 'Same', sections: [['Wave']] },
     ]);
-    expect(tooltip.tabs![0]!.sectionStyles).toEqual([
+    expect(tooltip.tabs![1]!.sectionStyles).toEqual([
       { align: 'center', before: 'none' },
       { align: 'center', band: 'gem-band', before: 'none' },
     ]);

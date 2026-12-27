@@ -79,6 +79,7 @@ export const DATA: TooltipData = {
     ItemDisplaySkillGemCooldownValueCount: '{0}s ({1} uses)',
     ItemDisplaySkillGemAttackSpeedMultiplier: 'Attack Speed',
     ItemDisplaySkillGemAttackTimeOverride: 'Attack Time',
+    ItemDisplaySkillGemAddedAttackTime: 'Added Attack Time',
     ItemDisplaySkillGemAttackDamageEffectiveness: 'Attack Damage',
     PercentageOfBase: '{0}% of base',
     ItemDisplaySkillGemCastTime: 'Cast Time',

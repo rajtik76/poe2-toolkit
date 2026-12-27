@@ -33,6 +33,7 @@ export const TOOLTIP_STRINGS = {
   cooldownUses: 'ItemDisplaySkillGemCooldownValueCount',
   attackSpeed: 'ItemDisplaySkillGemAttackSpeedMultiplier',
   attackTime: 'ItemDisplaySkillGemAttackTimeOverride',
+  addedAttackTime: 'ItemDisplaySkillGemAddedAttackTime',
   attackDamage: 'ItemDisplaySkillGemAttackDamageEffectiveness',
   ofBase: 'PercentageOfBase',
   castTime: 'ItemDisplaySkillGemCastTime',

@@ -2,7 +2,7 @@
  * A gem's tooltip, laid out as poe2db lays it out: the icon by the title, the gem's rows (tier, level, cost, cast time,
  * ...), its description under the separator, the stat lines of each of its skills in the game's order with each stat
  * set under its label, the quality bonus, the flavour text and the game's line on how a gem is used. The rows follow
- * Path of Building's order (`Classes/GemTooltip.lua`); the labels and value templates are the game's own (`ClientStrings`).
+ * the game's order; the labels and value templates are the game's own (`ClientStrings`).
  */
 
 import { qualityLines } from '@poe2-toolkit/gem-extractor/quality';
@@ -55,7 +55,7 @@ function panels(panel: TooltipSupportPanel, data: TooltipData): TooltipPanel[] {
 const CATEGORY_LABEL = 'Category';
 
 /** The numbers a skill's rows read at the two ends of what the tooltip shows. */
-type RangedKey = 'cooldown' | 'storedUses' | 'reservation' | 'attackSpeed' | 'attackTime' | 'attackDamage' | 'spellCritChance' | 'attackCritChance';
+type RangedKey = 'cooldown' | 'storedUses' | 'reservation' | 'attackSpeed' | 'attackTime' | 'addedAttackTime' | 'attackDamage' | 'spellCritChance' | 'attackCritChance';
 
 /** A value at the first and the last level the tooltip shows. */
 type Ends = readonly [number, number];
@@ -90,8 +90,8 @@ function rangeText([low, high]: Ends, format: (value: number) => string = String
   return low === high ? format(low) : `(${format(low)}-${format(high)})`;
 }
 
-function bothEnds(range: TooltipRangeNumber): Ends | null {
-  return range.from !== null && range.to !== null ? [range.from, range.to] : null;
+function bothEnds(range: TooltipRangeNumber | undefined): Ends | null {
+  return range && range.from !== null && range.to !== null ? [range.from, range.to] : null;
 }
 
 function oneEnd(value: number | null | undefined): Ends | null {
@@ -246,12 +246,12 @@ function qualityRow(quality: number, data: TooltipData): Line[] {
 }
 
 /**
- * A skill's rows in Path of Building's order: a support's multiplier, reservation, cost, cooldown with its stored uses,
- * the attack rows of an attack (the cast time otherwise), and the critical hit chance.
+ * A skill's rows in the game's order: a support's multiplier, reservation, cost, cooldown with its stored uses,
+ * the attack's speed and times (the cast time otherwise), the critical hit chance, and an attack's damage, as the game does.
  */
 function effectRows(
   view: SkillView,
-  { attack, support, attackDamage }: { attack: boolean; support: boolean; attackDamage: boolean },
+  { attack, support }: { attack: boolean; support: boolean },
   data: TooltipData,
 ): Line[] {
   const rows: Line[] = support ? multiplierRow(view.first, data) : [];
@@ -278,9 +278,9 @@ function effectRows(
     add(clientString('attackSpeed', data), view.ends('attackSpeed'), ofBase);
     add(clientString('attackTime', data), view.ends('attackTime'), seconds, twoDecimals);
 
-    // A skill with further stat sets shows each set's attack damage under its tab instead.
-    if (attackDamage) {
-      add(clientString('attackDamage', data), view.ends('attackDamage'), (text) => `${text}%`);
+    // Asked for only where there is one: tooltip data from before the row lacks its label.
+    if (view.ends('addedAttackTime')) {
+      add(clientString('addedAttackTime', data), view.ends('addedAttackTime'), (text) => `+${seconds(text)}`, twoDecimals);
     }
   } else {
     add(clientString('castTime', data), oneEnd(view.first?.castTime), seconds, twoDecimals);
@@ -291,6 +291,11 @@ function effectRows(
 
   if (crit && crit[1] > 0) {
     add(clientString('critChance', data), crit, (text) => `${text}%`, twoDecimals);
+  }
+
+  // The first stat set's, whether the sets have tabs or not: a later set's is under its own.
+  if (attack) {
+    add(clientString('attackDamage', data), view.ends('attackDamage'), (text) => `${text}%`);
   }
 
   return rows;
@@ -371,6 +376,11 @@ function description(text: string | null, markup: string | undefined, data: Tool
   return text === null ? [] : markupLines(markup ?? text, TOOLTIP_COLOURS.gemDescription, data, { italic: true });
 }
 
+/** Whether two values are one: the game leaves out a later set's attack damage where it is the first's. */
+function sameEnds(a: Ends | null, b: Ends | null): boolean {
+  return a?.[0] === b?.[0] && a?.[1] === b?.[1];
+}
+
 /** "Attack Damage: 55%", as the game words a set's attack damage (no "of base", which is the attack speed's). */
 function attackDamageRow(ends: Ends, data: TooltipData): Line {
   return labelled(clientString('attackDamage', data), `${rangeText(ends)}%`, data);
@@ -415,8 +425,8 @@ function skillTab(view: SkillView, name: string, firstLabel: string, band: strin
     sections: [],
     quality: [],
     tabs: [
-      { label: firstLabel, sections: setSections(view.ends('attackDamage'), view.stats, band, data), quality: view.setQuality[0] ?? [], tabs: [] },
-      ...view.sets.map((set, i) => ({ label: set.label, sections: setSections(set.attackDamage, set.stats, band, data), quality: view.setQuality[i + 1] ?? [], tabs: [] })),
+      { label: firstLabel, sections: setSections(null, view.stats, band, data), quality: view.setQuality[0] ?? [], tabs: [] },
+      ...view.sets.map((set, i) => ({ label: set.label, sections: setSections(sameEnds(set.attackDamage, view.ends('attackDamage')) ? null : set.attackDamage, set.stats, band, data), quality: view.setQuality[i + 1] ?? [], tabs: [] })),
     ],
   };
 }
@@ -436,7 +446,7 @@ function grantedTab(skill: TooltipGrantedSkill, view: SkillView, gem: TooltipGem
     ...tab,
     sections: [
       {
-        lines: [...effectRows(view, { attack, support: false, attackDamage: view.sets.length === 0 }, data), ...weaponRow(weapon, data)],
+        lines: [...effectRows(view, { attack, support: false }, data), ...weaponRow(weapon, data)],
         // Under the tabs the game centres a skill's rows, as it centres a set's attack damage.
         style: { align: 'center', before: 'none' },
       },
@@ -496,7 +506,7 @@ export function gemTooltip(
     ...(gem.tier !== null ? [labelled(clientString('tier', data), String(gem.tier), data)] : []),
     ...(main.levels ? levelRows(gem, main.levels, level, levelFromCorruption, data) : []),
     ...qualityRow(percent ?? 0, data),
-    ...effectRows(main, { attack, support, attackDamage: main.sets.length === 0 }, data),
+    ...effectRows(main, { attack, support }, data),
     ...(support ? supportRequiresRow(gem, data) : requiresRow(requirement, requiredAt, data)),
     // After "Requires", as poe2db places it on Greatwolf's Bane.
     ...supportRequirementRow(gem.supportRequirement, supportBrackets, data),

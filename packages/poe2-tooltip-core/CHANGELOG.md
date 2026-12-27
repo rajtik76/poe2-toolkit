@@ -14,11 +14,18 @@ versions follow [Semantic Versioning](https://semver.org/).
   `corrupted`; `advanced`, the game's advanced view, with the bonus on its own and its range.
   A `quality` needs gem data with `qualityBonuses`, and `levelFromCorruption` tooltip data with
   its texts: extract both again.
+- "Added Attack Time" in a gem's tooltip (#107). It needs tooltip data with its text.
 
 ### Changed
 
 - `@poe2-toolkit/gem-extractor` is a dependency: its `quality` module, which reads no game
   files.
+
+### Fixed
+
+- A gem's rows are in the game's order (#107): the critical hit chance before the attack damage,
+  the first stat set's attack damage among the rows, with tabs too, and none under the tab of a
+  later set that has the same.
 
 ## [5.3.0] - 2026-12-26
 

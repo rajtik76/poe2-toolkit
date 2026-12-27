@@ -708,6 +708,8 @@ export interface TooltipSkillLevel {
   reservationMultiplier: number | null;
   attackSpeed: number | null;
   attackTime: number | null;
+  /** Absent in gem data from before gem-extractor gave it. */
+  addedAttackTime?: number | null;
   attackDamage: number | null;
   spellCritChance: number;
   attackCritChance: number;
@@ -730,6 +732,8 @@ export interface TooltipSkillRange {
   reservation: TooltipRangeNumber;
   attackSpeed: TooltipRangeNumber;
   attackTime: TooltipRangeNumber;
+  /** Absent in gem data from before gem-extractor gave it. */
+  addedAttackTime?: TooltipRangeNumber;
   attackDamage: TooltipRangeNumber;
   spellCritChance: TooltipRangeNumber;
   attackCritChance: TooltipRangeNumber;
