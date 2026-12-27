@@ -440,6 +440,8 @@ describe.skipIf(!available())('gem tooltips as the game shows them', () => {
   });
 
   it('Pinnacle of Power, a skill of one level: no level, and what its skill requires', () => {
+    // Given its level or not.
+    expect(lines('Pinnacle of Power', { quality: 0, advanced: true })).toEqual(lines('Pinnacle of Power', { level: 20, quality: 0, advanced: true }));
     expect(lines('Pinnacle of Power', { level: 20, quality: 0, advanced: true })).toEqual([
       'Buff, Lightning, Cold, Fire, Duration, Conditional',
       'Cost: 93 Mana',

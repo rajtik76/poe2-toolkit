@@ -142,7 +142,7 @@ them throws.
 
 **A level corruption changed** (`levelFromCorruption`) is written as the game writes it:
 "Level: 17", "18 Levels from Gem", "-1 Level from Corruption". A gem of one fixed
-level (`minLevel` and `maxLevel` alike: Pinnacle of Power) has no such row. Costs and lines are of level
+level (`minLevel` and `maxLevel` alike: Pinnacle of Power) has no such row, and needs no `level` given. Costs and lines are of level
 17, what the gem requires of its own 18.
 
 Over the level range a number that changes reads `(3-20)`, its dash drawn as

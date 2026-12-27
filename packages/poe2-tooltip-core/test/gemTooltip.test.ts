@@ -133,11 +133,14 @@ describe('buildTooltip for a gem', () => {
     expect(tooltip.sections[5]![0]).toEqual([{ text: 'Old', colour: 'unique', italic: true }]);
   });
 
-  it('has no level row for a gem of one fixed level', () => {
-    const rows = (own: object) => sections(gemTip({ gem: gem({ maxLevel: 20, ...own }), level: 20 })).flat();
+  it('has no level row for a gem of one fixed level, and requires what that level does without being given it', () => {
+    const requirement = { levels: { 20: { requiredLevel: 60, str: 0, dex: 0, int: 0 } } };
+    const rows = (own: object, given: object) => sections(gemTip({ gem: gem({ maxLevel: 20, ...own }), scaling: scaling({ levels: [level(20)] }), requirement, ...given })).flat().filter((line) => /^(Level|Requires)/.test(line));
 
-    expect(rows({ minLevel: 20 }).some((line) => line.startsWith('Level'))).toBe(false);
-    expect(rows({}).some((line) => line.startsWith('Level'))).toBe(true);
+    expect(rows({ minLevel: 20 }, { level: 20 })).toEqual(['Requires: {Level }{60}']);
+    expect(rows({ minLevel: 20 }, {})).toEqual(['Requires: {Level }{60}']);
+    expect(rows({}, { level: 20 })).toHaveLength(2);
+    expect(rows({}, {})).toEqual([]);
   });
 
   it('shows the gem at a level: its own rows, lines and quality, and the highest level below one it lacks', () => {

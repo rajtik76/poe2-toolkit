@@ -215,12 +215,17 @@ function multiplierRow(level: TooltipSkillLevel | undefined, data: TooltipData):
   return cost !== null ? [labelled(clientString('costMultiplier', data), `${cost}%`, data)] : [];
 }
 
+/** The level of a gem that has one alone above 1 (Pinnacle of Power's 20). */
+function fixedLevel({ minLevel, maxLevel }: TooltipGem): number | undefined {
+  return minLevel === maxLevel ? minLevel : undefined;
+}
+
 /**
  * "Level: 17", and where corruption changed it "18 Levels from Gem" and "-1 Level from Corruption" under it. None for a gem
  * of one fixed level, as the game's Pinnacle of Power.
  */
 function levelRows(gem: TooltipGem, levels: Ends, level: number | undefined, fromCorruption: number, data: TooltipData): Line[] {
-  if (gem.minLevel !== undefined && gem.minLevel === gem.maxLevel) {
+  if (fixedLevel(gem) !== undefined) {
     return [];
   }
 
@@ -512,7 +517,7 @@ function tooltipTab(tab: Tab, data: TooltipData): TooltipTab {
  * `withQuality` too.
  */
 export function gemTooltip(
-  { gem, scaling, requirement, level, levelFromCorruption = 0, quality: percent, corrupted, twiceCorrupted, advanced = false, supportPanel, supportBrackets }: GemTooltipInput,
+  { gem, scaling, requirement, level: given, levelFromCorruption = 0, quality: percent, corrupted, twiceCorrupted, advanced = false, supportPanel, supportBrackets }: GemTooltipInput,
   data: TooltipData,
 ): Tooltip {
   const art = data.art.gem;
@@ -520,6 +525,8 @@ export function gemTooltip(
   const tags = gem.tagsMarkup ?? gem.tags;
   const support = gem.kind === 'support';
   const attack = gem.tags.includes('Attack');
+  const fixed = fixedLevel(gem);
+  const level = given ?? fixed;
   // What the skill works at. The gem requires what its own level does.
   const worksAt = level === undefined ? undefined : level + levelFromCorruption;
   const has = (at: number | undefined): boolean => scaling?.levels.some((entry) => entry.level === at) === true;
@@ -530,7 +537,8 @@ export function gemTooltip(
 
   const seen = (skill: TooltipSkill): SkillView => withQuality(skill, viewOf(skill, worksAt), { level, quality: percent, advanced });
   const main = scaling ? seen(scaling) : levelView(undefined, worksAt === undefined ? null : [worksAt, worksAt], []);
-  const requiredAt: Ends | null = level === undefined || levelFromCorruption === 0 ? main.levels : [level, level];
+  const own = fixed ?? (levelFromCorruption === 0 ? undefined : level);
+  const requiredAt: Ends | null = own === undefined ? main.levels : [own, own];
   const granted = scaling?.grantedSkills ?? [];
 
   const head: Line[] = [
