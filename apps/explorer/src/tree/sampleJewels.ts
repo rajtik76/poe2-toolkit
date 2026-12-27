@@ -1,4 +1,5 @@
-import type { BuildAllocation, JewelInfo } from '@poe2-toolkit/tree-core';
+import { jewelSocketProblem } from '@poe2-toolkit/tree-core';
+import type { BuildAllocation, JewelInfo, TreeData } from '@poe2-toolkit/tree-core';
 
 const timeLost = (mods: string[]): JewelInfo => ({ name: 'Time-Lost Ruby', rarity: 'RARE', baseType: 'Time-Lost Ruby', mods });
 
@@ -51,9 +52,14 @@ export const SAMPLE_JEWELS: readonly { label: string; jewel: JewelInfo }[] = [
   { label: 'Ruby (no circle)', jewel: { name: 'Ruby', rarity: 'RARE', baseType: 'Ruby', mods: [] } },
 ];
 
-/** The build with the sample `label` in `socket`, which it allocates; as it was for no such sample. */
-export function withSampleJewel(allocation: BuildAllocation, socket: number, label: string): BuildAllocation {
-  const sample = SAMPLE_JEWELS.find((candidate) => candidate.label === label);
+/** The samples the socket takes, by tree-core's `jewelSocketProblem`. */
+export function jewelsFor(data: TreeData, socket: number): typeof SAMPLE_JEWELS {
+  return SAMPLE_JEWELS.filter(({ jewel }) => jewelSocketProblem(data, socket, jewel) === null);
+}
+
+/** The build with the sample `label` in `socket`, which it allocates; as it was for no such sample, or one the socket does not take. */
+export function withSampleJewel(data: TreeData, allocation: BuildAllocation, socket: number, label: string): BuildAllocation {
+  const sample = jewelsFor(data, socket).find((candidate) => candidate.label === label);
 
   return sample ? { ...allocation, allocated: [...allocation.allocated, socket], jewels: { [socket]: sample.jewel } } : allocation;
 }

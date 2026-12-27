@@ -12,6 +12,9 @@ export function codeSample(skill: number, patch: string, allocation: BuildAlloca
   const circle = jewel
     ? `
 
+// Whether the socket takes the jewel, and why not: a unique, or one that is not basic
+const problem = jewelSocketProblem(data, ${skill}, allocation.jewels[${skill}]); // JewelSocketProblem | null
+
 // The jewel's circle: its radius from the jewel's base and lines, then placed, with the nodes inside
 const radius = jewelRadius(data, allocation.jewels[${skill}], allocation); // JewelRadius | null
 const circle = scene.jewelRadii.find((c) => c.skill === ${skill}); // PlacedJewelRadius`
@@ -19,7 +22,7 @@ const circle = scene.jewelRadii.find((c) => c.skill === ${skill}); // PlacedJewe
 
   return `import { createCdnSource, exportTables } from '@poe2-toolkit/ggpk';
 import { extractTree, GGPK_COLUMNS } from '@poe2-toolkit/tree-extractor';
-import { ${jewel ? 'jewelRadius, ' : ''}passiveNode } from '@poe2-toolkit/tree-core';
+import { ${jewel ? 'jewelRadius, jewelSocketProblem, ' : ''}passiveNode } from '@poe2-toolkit/tree-core';
 import { normalizeGggTree } from '@poe2-toolkit/tree-core/ggg';
 import { buildScene } from '@poe2-toolkit/tree-scene';
 

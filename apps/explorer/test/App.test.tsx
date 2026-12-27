@@ -333,6 +333,27 @@ describe('TreeScreen', () => {
     expect(view.props?.scene.jewelRadii).toEqual([]);
   });
 
+  it('offers a picked socket the jewels it takes: the Phylactery a Basic Jewel alone', async () => {
+    const tree = rawTree();
+    tree.groups['3']!.nodes!.push(500, 501);
+    tree.nodes['500'] = { skill: 500, group: 3, orbit: 0, orbitIndex: 0, x: 0, y: 0, name: 'Jewel Socket', icon: '', stats: [], isJewelSocket: true };
+    tree.nodes['501'] = {
+      skill: 501, group: 3, orbit: 0, orbitIndex: 0, x: 0, y: 0, name: 'Phylactery', icon: '', stats: [], isNotable: true, containJewelSocket: true,
+      statIds: ['phylactery_can_only_contain_non_unique_jewel'],
+    };
+    const host = await open('?node=500', { ...files(), '/d/tree/data.json': tree });
+    const jewels = () => host.querySelector<HTMLSelectElement>('.socket-jewel select')!;
+
+    change(jewels(), 'Time-Lost Ruby (Small)');
+    click(byText(host, '.node-row', 'Phylactery'));
+    // The one tried before does not go in: none is.
+    expect([...jewels().options].map((option) => option.textContent)).toEqual(['none', 'Ruby (no circle)']);
+    expect(jewels().value).toBe('');
+    change(jewels(), 'Ruby (no circle)');
+    click(byText(host, '[role=tab]', 'Code'));
+    expect(host.querySelector('pre')?.textContent).toContain('jewelSocketProblem(data, 501, allocation.jewels[501])');
+  });
+
   it('draws the hub without art when the atlases are missing', async () => {
     await open('', files(false));
 

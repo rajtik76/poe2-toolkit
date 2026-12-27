@@ -18,7 +18,7 @@ import type { NodeStages } from './NodePanel';
 import { findNodes, listNodes, nodeKinds } from './nodeQuery';
 import { NodeSidebar } from './NodeSidebar';
 import { nodeSprites } from './nodeSprites';
-import { withSampleJewel } from './sampleJewels';
+import { jewelsFor, withSampleJewel } from './sampleJewels';
 import { TopBar } from './TopBar';
 
 /** Rings in the brand's orange (--orange in tokens.css), a lighter core over a soft glow. */
@@ -74,12 +74,13 @@ export function TreeScreen({ source, base, resources, initialNode, onSelect, too
   }
 
   const picked = selected === null ? undefined : data.nodes[selected];
-  const socket = picked && classifyNode(picked) === 'jewel' ? picked.skill : null;
+  // A plain socket, or a notable that holds one (Crystalline Phylactery).
+  const socket = picked && (classifyNode(picked) === 'jewel' || picked.containJewelSocket) ? picked.skill : null;
   const allocation = useMemo<BuildAllocation>(() => {
     const build = { classId, ...(ascendId !== undefined && { ascendId }), allocated: [] };
 
-    return socket === null ? build : withSampleJewel(build, socket, jewel);
-  }, [classId, ascendId, socket, jewel]);
+    return socket === null ? build : withSampleJewel(data, build, socket, jewel);
+  }, [data, classId, ascendId, socket, jewel]);
   const scene = useMemo(() => buildScene(data, { allocation }), [data, allocation]);
   const hub = useMemo(() => {
     const art = hubArt(data, classId, ascendId);
@@ -136,7 +137,7 @@ export function TreeScreen({ source, base, resources, initialNode, onSelect, too
             edges: (raw.edges ?? []).filter((edge) => Number(edge.from) === selected || Number(edge.to) === selected),
             connections: scene.connections.filter((conn) => conn.from === selected || conn.to === selected),
             shown: shownNode(data, selected, allocation),
-            socket: socket === null ? null : { radii: raw.jewelRadii, placed: scene.jewelRadii.find((circle) => circle.skill === socket) },
+            socket: socket === null ? null : { radii: raw.jewelRadii, placed: scene.jewelRadii.find((circle) => circle.skill === socket), takes: jewelsFor(data, socket).map(({ label }) => label) },
           },
     [selected, socket, raw, data, scene, placed, effects, allocation],
   );

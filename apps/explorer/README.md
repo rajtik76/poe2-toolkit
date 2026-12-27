@@ -98,7 +98,8 @@ the augments, the skills `data/skillpanel/` with the gems; the search sheet all 
      stat lines until the tooltip data loads), the stage tabs, the code and the
      docs. It resizes from its left edge (drag, or the arrow keys); both side
      panels can be hidden.
-   - A picked jewel socket takes a sample jewel (`src/tree/sampleJewels.ts`): its
+   - A picked jewel socket takes a sample jewel (`src/tree/sampleJewels.ts`), of those
+     `jewelSocketProblem` lets in (the Lich's Crystalline Phylactery a Ruby alone): its
      circle shows on the tree, with rings around the nodes inside while the socket
      is picked (`activeJewel`) or hovered, its `PlacedJewelRadius` on the Scene tab and `jewelRadius` in the
      code.

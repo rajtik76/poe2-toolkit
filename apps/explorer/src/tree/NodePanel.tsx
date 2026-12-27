@@ -19,7 +19,6 @@ import { Select } from '../ui/Select';
 import { codeSample } from './codeSample';
 import type { TooltipKit } from './HoverTooltip';
 import { QuestRewards } from './QuestRewards';
-import { SAMPLE_JEWELS } from './sampleJewels';
 
 /** One node at each stage it passes through. */
 export interface NodeStages {
@@ -35,7 +34,7 @@ export interface NodeStages {
   connections: readonly PlacedConnection[];
   shown: TreeNode | undefined;
   /** A jewel socket's own: the export's sizes and art of the circles, and the circle of the jewel in it. */
-  socket: { radii: GggTreeJson['jewelRadii']; placed: PlacedJewelRadius | undefined } | null;
+  socket: { radii: GggTreeJson['jewelRadii']; placed: PlacedJewelRadius | undefined; /** The sample jewels it takes, by label. */ takes: readonly string[] } | null;
 }
 
 export interface NodePanelProps {
@@ -103,8 +102,8 @@ export function NodePanel({ stages, sprites, patch, allocation, tooltips, jewel,
               <Field label="Jewel in the socket">
                 {(id) => (
                   <Select
-                    value={jewel}
-                    options={[{ value: '', label: 'none' }, ...SAMPLE_JEWELS.map(({ label }) => ({ value: label, label }))]}
+                    value={stages.socket!.takes.includes(jewel) ? jewel : ''}
+                    options={[{ value: '', label: 'none' }, ...stages.socket!.takes.map((label) => ({ value: label, label }))]}
                     onChange={onJewel}
                     labelledBy={id}
                   />

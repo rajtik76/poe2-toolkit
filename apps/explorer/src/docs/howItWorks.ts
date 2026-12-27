@@ -67,7 +67,7 @@ const NODE_KINDS: Record<NodeKind, HowItWorks> = {
     source: 'scene/buildScene.ts',
   },
   jewel: {
-    text: "A jewel socket. A socketed jewel comes with the build (allocation.jewels) and its effect on other nodes is not applied; equipmentOptions counts a keystone it gives (Flesh Crucible's Giant's Blood). jewelRadius reads the circle it draws off its base and lines; buildScene places it in scene.jewelRadii with the nodes inside, and tree-react draws it and rings those nodes while the socket is hovered or passed as activeJewel.",
+    text: "A jewel socket. A socketed jewel comes with the build (allocation.jewels) and its effect on other nodes is not applied; equipmentOptions counts a keystone it gives (Flesh Crucible's Giant's Blood). jewelSocketProblem says which jewel a socket takes: no unique in a Sinister one, a Ruby, Emerald, Sapphire or Diamond alone in the Lich's Crystalline Phylactery, by the game's own texts. jewelRadius reads the circle it draws off its base and lines; buildScene places it in scene.jewelRadii with the nodes inside, and tree-react draws it and rings those nodes while the socket is hovered or passed as activeJewel.",
     readme: 'the-circle-a-jewel-draws',
     source: 'passives/jewelRadius.ts',
   },

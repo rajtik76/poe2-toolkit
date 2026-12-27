@@ -8,6 +8,7 @@
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import type { TreeData } from '@poe2-toolkit/tree-core';
 import ts from 'typescript';
 import { afterAll, describe, expect, it } from 'vitest';
 import { augmentCode } from '../src/augments/augmentCode';
@@ -54,7 +55,7 @@ const CORRUPTED = { corrupted: true, enchants: [{ id: 'CorruptionIncreasedLife1'
 
 const SAMPLES: Record<string, string> = {
   'tree-node.tsx': codeSample(53294, PATCH, { classId: 1, allocated: [53294] }, true),
-  'tree-jewel.tsx': codeSample(42961, PATCH, withSampleJewel({ classId: 1, allocated: [] }, 42961, 'Time-Lost Ruby (Small)')),
+  'tree-jewel.tsx': codeSample(42961, PATCH, withSampleJewel({ nodes: { 42961: { isJewelSocket: true } } } as unknown as TreeData, { classId: 1, allocated: [] }, 42961, 'Time-Lost Ruby (Small)')),
   'item-catalyst.tsx': itemCode({ ...NO_ITEM, item: 'Gold Ring', rarity: 'rare', mods: [{ id: 'IncreasedMana1', values: [11] }], quality: 20, qualityType: 'JewelleryQualityMana' }, PATCH),
   'item-enchants.tsx': itemCode({ ...NO_ITEM, item: 'Jade Amulet', rarity: 'rare' }, PATCH, {
     corrupted: true,
