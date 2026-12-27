@@ -9,7 +9,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 ### Changed
 
 - The tooltip data has the texts of a gem's level changed by corruption (#106), "Added
-  Attack Time" (#107), "Twice Corrupted" (#105), a support's "Category" (#108) and
+  Attack Time" (#107), "Twice Corrupted" (#105), a support's "Category" (#108), a skill's "Use Time" and "Instant" (#119) and
   a flask that recovers "every 2 Seconds" (#113), which tooltip-core asks for: extract it again.
 
 ## [5.3.0] - 2026-12-26

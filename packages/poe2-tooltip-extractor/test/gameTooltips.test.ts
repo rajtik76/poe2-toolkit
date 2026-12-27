@@ -385,6 +385,60 @@ describe.skipIf(!available())('gem tooltips as the game shows them', () => {
     ]);
   });
 
+  it('Wind Dancer, Scavenged Plating and Freezing Mark 13, Eternal Screams 16: the time by the kind of skill', () => {
+    expect(lines('Wind Dancer', { level: 13, quality: 0, advanced: true })).toEqual([
+      'Attack, Persistent, Trigger, AoE, Staged',
+      'Level: 13',
+      'Reservation: 30 Spirit',
+      'Requires: Level 52, 92 Dex',
+      'Requires: Any Martial Weapon',
+      '3 maximum stages',
+      'Gain a stage every 1.26 seconds',
+      // Two lines of one stat.
+      '10% more Evasion Rating per stage Lose all stages when Hit by an Enemy to Trigger Gale Force',
+    ]);
+    expect(lines('Scavenged Plating', { level: 13, quality: 0, advanced: true })).toEqual([
+      'Persistent, Physical, Duration',
+      'Level: 13',
+      'Reservation: 30 Spirit',
+      'Requires: Level 52, 92 Str',
+      'Scavenged Plating duration is 8 seconds',
+      '4% more Armour per Scavenged Plating',
+      'Maximum 10 Scavenged Plating',
+      '23 to 35 Thorns per Scavenged Plating',
+      'Additional Effects From Quality:',
+      '+0(0-2) seconds to Scavenged Plating duration',
+    ]);
+    expect(lines('Freezing Mark', { level: 13, quality: 0, advanced: true })).toEqual([
+      'Buff, Cold, Duration',
+      'Level: 13',
+      'Cost: 52 Mana',
+      'Cooldown Time: 0.50s',
+      'Use Time: 0.50s',
+      'Requires: Level 52, 51 Dex, 51 Int',
+      'Limit 1 Marked target',
+      'Hits against Marked enemy cause 31% more Freeze buildup',
+      'Marked enemy becomes Frozen when Hit while Primed for Freeze',
+      'Mark duration is 8 seconds',
+      'Buff grants 30% of damage Gained as Cold damage',
+      'Buff duration is 10 seconds',
+      'Additional Effects From Quality:',
+      'Hits against Marked enemy cause +0(0-20)% more Freeze buildup',
+    ]);
+    expect(lines('Eternal Screams', { level: 16, quality: 0, advanced: true }).filter((line) => !line.startsWith('Requires'))).toEqual([
+      'Trigger, Physical, Duration',
+      'Level: 16',
+      'Cast Time: Instant',
+      'Critical Hit Chance: 15.00%',
+      'Deals 248 to 372 Physical Damage',
+      'Extracts up to 2 additional Impales on Hit',
+      'Hits affected enemies every 0.5 seconds until the affected Pin expires',
+      'Can Extract Impale',
+      'Additional Effects From Quality:',
+      'Deals 0(0-10)% more damage',
+    ]);
+  });
+
   it("Life Remnants 13 and Exsanguinate 16, a Blood Mage's", () => {
     expect(lines('Life Remnants', { level: 13, quality: 0, advanced: true })).toEqual([
       'Persistent, Remnant',
