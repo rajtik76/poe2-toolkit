@@ -69,7 +69,10 @@ console.log(supportCapacity(data, character, skills).kalguuran); // { used: 0, l
 interface SkillInstance {
   gem: string;                  // the gem's key, as in gem-extractor's data
   level?: number;               // unset where you do not know it: no rule reads it
-  quality?: number;
+  quality?: number;             // in percent
+  corrupted?: boolean;
+  twiceCorrupted?: boolean;     // corrupted a second time, beside corrupted
+  levelFromCorruption?: number; // 1 or -1
   source?: 'item' | 'passive' | 'weapon'; // what gives it, when it is no gem of the character's own
   supports: (string | null)[];  // each socket empty or a support gem's key, a skill gem's too in a meta gem
 }

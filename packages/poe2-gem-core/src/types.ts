@@ -55,6 +55,8 @@ export interface SkillInstance {
   /** In percent. {@link gemLimits} says how much a gem may have. */
   quality?: number;
   corrupted?: boolean;
+  /** Corrupted a second time (Crystallised Corruption's), beside `corrupted`: its limits are a corrupted gem's. */
+  twiceCorrupted?: boolean;
   /** The levels corruption added or took, 1 or -1: the skill works at `level` and these together, and requires what `level` does. */
   levelFromCorruption?: number;
   /**
