@@ -533,6 +533,16 @@ describe('renderRange', () => {
   });
 });
 
+describe("a passive's name", () => {
+  const around = buildStatIndex('description\n\t1 around\n\t1\n\t\t# "In Radius of {} {0}" passive_hash 1 passive_hash 2');
+
+  it("fills the place of its skill id, which stays without a name for it", () => {
+    expect(renderBlock(around, ['around'], [33979]).lines).toEqual(['In Radius of 33979 33979']);
+    expect(renderBlock(around, ['around'], [33979], { passiveName: (skill) => `Passive ${skill}` }).lines).toEqual(['In Radius of Passive 33979 Passive 33979']);
+    expect(renderRolled(around, ['around'], [33979], [0], [0], { passiveName: () => 'Conduit' }).lines).toEqual(['In Radius of Conduit Conduit']);
+  });
+});
+
 describe('unknownHandlers', () => {
   it('names the handlers no line of which is counted, each once, and none the renderer knows', () => {
     const lines = (...handlers: string[]) => handlers.map((handler, at) => `description\n\t1 stat_${at}\n\t1\n\t\t# "{0} shown" ${handler}`).join('\n');

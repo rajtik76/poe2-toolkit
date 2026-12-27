@@ -4,6 +4,13 @@ All notable changes to `@poe2-toolkit/ggpk` are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `RenderOptions.passiveName` (#125): what a line shows for a passive's skill id
+  (`passive_hash`), "Passives in Radius of Eldritch Battery can be Allocated".
+
 ## [5.4.0] - 2026-12-27
 
 ### Added

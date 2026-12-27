@@ -298,7 +298,9 @@ reads them:
   follow PyPoE: `add_one`, and `degrees_per_second_to_degrees_2dp_if_required`,
   the seconds a full turn takes (`360 / value`: Blade Vortex's 540 is "every
   0.67 seconds"). Handlers that look a value up in another table
-  (`passive_hash`, `display_indexable_support`, ...) leave it as it is.
+  (`passive_hash`, `display_indexable_support`, ...) leave it as it is. A
+  passive's skill id (`passive_hash`) takes the name `options.passiveName`
+  gives: "Passives in Radius of Eldritch Battery can be Allocated".
 - **`gameDecimals(value, places)`** writes a number as the game writes a gem's
   cost and times: a 32-bit float to that many decimals, an exact half to the even
   digit (29.25 is `"29.2"`, 25.75 is `"25.8"`). The numbers of stat lines keep

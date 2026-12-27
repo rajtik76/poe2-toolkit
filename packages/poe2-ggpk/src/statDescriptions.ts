@@ -58,6 +58,11 @@ export interface RenderOptions {
   quality?: boolean;
   descriptionOrder?: boolean;
   /**
+   * What a line shows for a passive's skill id (the `passive_hash` handler: "Passives in Radius of {} can be Allocated").
+   * The file holds the id alone, the game's client fills in the name; without this the id stays.
+   */
+  passiveName?: (skill: number) => string;
+  /**
    * Keep the game's keyword links in the line (`[Hit|Hits]`, `[Totem]`) instead of reducing them to the text they show.
    * A tooltip renderer reads the key to underline the word and open its popup.
    */
@@ -198,7 +203,12 @@ type ValueFormat = 'd' | 'g' | '.2f';
 interface DisplayValue {
   value: number;
   format: ValueFormat;
+  /** Shown in place of the number. */
+  text?: string;
 }
+
+/** The handler of a passive's skill id, which {@link RenderOptions.passiveName} names. */
+const PASSIVE_HANDLER = 'passive_hash';
 
 interface ValueHandler {
   apply: (value: number) => number;
@@ -335,7 +345,7 @@ export function unknownHandlers(index: StatIndex): string[] {
 }
 
 /** Runs a line's handlers in order. They come as `name argument` pairs, except the bare marker `canonical_line`. */
-function applyHandlers(values: number[], handlers: string[]): DisplayValue[] {
+function applyHandlers(values: number[], handlers: string[], passiveName?: RenderOptions['passiveName']): DisplayValue[] {
   const out = values.map((value): DisplayValue => ({ value, format: 'd' }));
 
   let h = 0;
@@ -353,11 +363,20 @@ function applyHandlers(values: number[], handlers: string[]): DisplayValue[] {
 
     h += 2;
 
-    if (!handler || !(index >= 0 && index < out.length)) {
+    if (!(index >= 0 && index < out.length)) {
       continue;
     }
 
     const current = out[index]!;
+
+    if (name === PASSIVE_HANDLER && passiveName) {
+      out[index] = { ...current, text: passiveName(current.value) };
+      continue;
+    }
+
+    if (!handler) {
+      continue;
+    }
 
     out[index] = { value: handler.apply(current.value), format: handler.format ?? current.format };
   }
@@ -365,7 +384,11 @@ function applyHandlers(values: number[], handlers: string[]): DisplayValue[] {
   return out;
 }
 
-function formatValue({ value, format }: DisplayValue): string {
+function formatValue({ value, format, text }: DisplayValue): string {
+  if (text !== undefined) {
+    return text;
+  }
+
   if (format === '.2f') {
     return value.toFixed(2);
   }
@@ -668,7 +691,7 @@ export function renderBlock(
     if (variant?.text) {
       rendered.push({
         // GGG writes a two-line stat with a literal "\n" in the template: the line comes out with a real line break.
-        line: keepOrStrip(fillTemplate(variant.text, applyHandlers(rawValues, variant.handlers)), options.markup).replace(
+        line: keepOrStrip(fillTemplate(variant.text, applyHandlers(rawValues, variant.handlers, options.passiveName)), options.markup).replace(
           /\\n/g,
           '\n',
         ),
