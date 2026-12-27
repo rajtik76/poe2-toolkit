@@ -671,6 +671,8 @@ export interface TooltipGem {
   lineage: boolean;
   families: { name: string }[];
   weaponRequirement: TooltipWeaponRequirement | null;
+  /** The skill's types, gem-extractor's `skillTypes`: a spell has a "Cast Time", another skill a "Use Time", a persistent one neither. Absent, "Cast Time". */
+  skillTypes?: TooltipSkillTypes | null;
   tier: number | null;
   flavourText: string | null;
   /**
@@ -689,6 +691,11 @@ export interface TooltipSupportRequirement {
   str: number;
   dex: number;
   int: number;
+}
+
+/** A skill's types by `ActiveSkillType.Id`: gem-extractor's `SkillTypes` fits. */
+export interface TooltipSkillTypes {
+  types: readonly string[];
 }
 
 export interface TooltipWeaponRequirement {
@@ -769,6 +776,8 @@ export interface TooltipGrantedSkill extends TooltipSkill {
   descriptionMarkup?: string;
   support: boolean;
   weaponRequirement: TooltipWeaponRequirement | null;
+  /** As {@link TooltipGem.skillTypes}. */
+  skillTypes?: TooltipSkillTypes | null;
 }
 
 /** A gem's skills: gem-extractor's `GemScaling`. */

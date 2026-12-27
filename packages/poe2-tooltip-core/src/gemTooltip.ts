@@ -13,6 +13,7 @@ import { corruptedLines } from './corrupted.js';
 import { markupInline as inline, markupLines } from './markup.js';
 import { pickNumbers } from './numbers.js';
 import { clientString, hasClientString } from './strings.js';
+import type { TooltipString } from './strings.js';
 import type {
   Line, SectionStyle, Tooltip, TooltipData, TooltipGem, TooltipGemRequirement, TooltipGemScaling, TooltipGrantedSkill,
   TooltipPanel, TooltipRangeNumber, TooltipSkill, TooltipSkillLevel, TooltipSkillRange, TooltipSupportPanel,
@@ -251,7 +252,7 @@ function qualityRow(quality: number, data: TooltipData): Line[] {
  */
 function effectRows(
   view: SkillView,
-  { attack, support }: { attack: boolean; support: boolean },
+  { attack, support, types }: { attack: boolean; support: boolean; types: readonly string[] | undefined },
   data: TooltipData,
 ): Line[] {
   const rows: Line[] = support ? multiplierRow(view.first, data) : [];
@@ -283,7 +284,7 @@ function effectRows(
       add(clientString('addedAttackTime', data), view.ends('addedAttackTime'), (text) => `+${seconds(text)}`, twoDecimals);
     }
   } else {
-    add(clientString('castTime', data), oneEnd(view.first?.castTime), seconds, twoDecimals);
+    rows.push(...timeRow(view, types, data));
   }
 
   const spell = view.ends('spellCritChance');
@@ -412,6 +413,27 @@ interface Tab {
 }
 
 /**
+ * How long the skill takes to use, as the game shows it by the skill's types: a spell's "Cast Time", "Instant" for one that
+ * takes none; another skill's "Use Time", no row for none; none for a persistent skill, whatever its data has, but where a
+ * type says so. A skill with no types given has a "Cast Time".
+ */
+function timeRow(view: SkillView, types: readonly string[] | undefined, data: TooltipData): Line[] {
+  if (types?.includes('Persistent') && !types.includes('PersistentShowsCastTime')) {
+    return [];
+  }
+
+  const time = view.first?.castTime ?? null;
+  const row = (label: TooltipString, value: string): Line[] => [labelled(clientString(label, data), value, data)];
+
+  if (time !== null) {
+    return row(types === undefined || types.includes('Spell') ? 'castTime' : 'useTime', clientString('seconds', data, twoDecimals(time)));
+  }
+
+  // Without its types, whether a skill with no time is instant or none of the kind is not known.
+  return view.first !== undefined && types?.includes('Spell') ? row('castTime', clientString('instant', data)) : [];
+}
+
+/**
  * A skill as a tab, as the game shows Freezing Trap's: one stat set shows in the tab, named by the set ("Throw"); several
  * show as a tab each under the skill's name ("Freezing Trap": "Primary Explosion | Small Explosions").
  */
@@ -446,7 +468,7 @@ function grantedTab(skill: TooltipGrantedSkill, view: SkillView, gem: TooltipGem
     ...tab,
     sections: [
       {
-        lines: [...effectRows(view, { attack, support: false }, data), ...weaponRow(weapon, data)],
+        lines: [...effectRows(view, { attack, support: false, types: skill.skillTypes?.types }, data), ...weaponRow(weapon, data)],
         // Under the tabs the game centres a skill's rows, as it centres a set's attack damage.
         style: { align: 'center', before: 'none' },
       },
@@ -515,7 +537,7 @@ export function gemTooltip(
     ...(gem.families.length > 0 ? [labelled(clientString('category', data), gem.families.map((family) => family.name).join(', '), data)] : []),
     ...(main.levels ? levelRows(gem, main.levels, level, levelFromCorruption, data) : []),
     ...qualityRow(percent ?? 0, data),
-    ...effectRows(main, { attack, support }, data),
+    ...effectRows(main, { attack, support, types: support ? undefined : gem.skillTypes?.types }, data),
     ...(support ? supportRequiresRow(gem, data) : requiresRow(requirement, requiredAt, data)),
     // After "Requires", as poe2db places it on Greatwolf's Bane.
     ...supportRequirementRow(gem.supportRequirement, supportBrackets, data),

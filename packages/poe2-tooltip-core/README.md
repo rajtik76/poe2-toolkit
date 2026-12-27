@@ -112,7 +112,9 @@ A gem's tooltip follows the game's own, checked against screenshots of it:
   tooltip (`background`), the common one for a gem without;
 - the rows, in the game's order: further tags, category (a support's families),
   level (no tier: poe2db shows one, the game does not), reservation, cost, cooldown with stored uses,
-  attack speed, time and added time (cast time for a spell), crit chance, an attack's
+  attack speed, time and added time (for a spell its cast time, "Instant" for none; for
+  another skill its "Use Time"; none for a persistent skill, by the skill's types,
+  `skillTypes`), crit chance, an attack's
   damage (the first stat set's), the level and attributes it requires (a
   support's own level, below), a support's requirement ("Support Requirements: +5 Int", below), the weapon it
   needs. The labels and value templates are the game's

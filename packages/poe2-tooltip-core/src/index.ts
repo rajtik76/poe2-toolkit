@@ -48,6 +48,7 @@ export type {
   TooltipSupportRequirement,
   TooltipSupportRow,
   TooltipTab,
+  TooltipSkillTypes,
   TooltipWeaponRequirement,
 } from './types.js';
 export type { TooltipString } from './strings.js';

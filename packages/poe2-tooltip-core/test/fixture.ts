@@ -63,6 +63,8 @@ export const DATA: TooltipData = {
     ItemDisplaySkillGemMinusLevelFromCorruption: '-{0} Level from Corruption',
     ItemDisplaySkillGemMinusLevelsFromCorruption: '-{0} Levels from Corruption',
     ItemRequirementsLabel: 'Requires: ',
+    ItemDisplaySkillGemUseTime: 'Use Time',
+    SkillIsInstant: 'Instant',
     SupportFamilyDisplayString: '[SupportGemCategory|Category]',
     SupportGemRequirementsLabel: '[SupportGemRequirements|Support Requirements]: ',
     SupportGemCountShortStrength: 'Str',

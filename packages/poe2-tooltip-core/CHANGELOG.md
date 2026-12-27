@@ -36,6 +36,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 - Attacks per second come from the attack's time in whole milliseconds (#116), as in the game: a
   Fanatic Bow with 12% increased Attack Speed has 1.35, not 1.34.
 - The advanced view shows the tier of a mod an essence gave (#117), with the ladders extracted again.
+- A skill's time as the game shows it, by the skill's types (#119): a spell's "Cast Time", "Instant" for
+  one that takes none, another skill's "Use Time" (Freezing Mark), no row for a persistent one (Wind
+  Dancer). It needs gem data with `skillTypes` and tooltip data with the texts: extract it again.
 - A time or a chance of a gem that is an exact half of its last decimal goes to the even digit, as
   in the game (#108): a cast time of 0.125 is "0.12s".
 - A support's "Category" is the game's own text, linked to its popup (#108). It needs tooltip data

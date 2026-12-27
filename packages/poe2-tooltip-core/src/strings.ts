@@ -37,6 +37,8 @@ export const TOOLTIP_STRINGS = {
   attackDamage: 'ItemDisplaySkillGemAttackDamageEffectiveness',
   ofBase: 'PercentageOfBase',
   castTime: 'ItemDisplaySkillGemCastTime',
+  useTime: 'ItemDisplaySkillGemUseTime',
+  instant: 'SkillIsInstant',
   seconds: 'ItemDisplaySkillGemCastTimeValue',
   critChance: 'ItemDisplaySkillGemCriticalStrikeChance',
   quality: 'ItemDescriptionGemQualityStatDivider',

@@ -455,6 +455,21 @@ describe('buildTooltip for a gem', () => {
     ]);
   });
 
+  it("shows a skill's time by its types, as the game does", () => {
+    const time = (types: string[] | null | undefined, castTime: number | null) =>
+      sections(gemTip({ gem: gem({ tags: ['Buff'], ...(types !== undefined && { skillTypes: types && { types } }) }), scaling: scaling({ levels: [level(1, { castTime })] }) }))
+        .flat()
+        .filter((line) => /Time/.test(line));
+
+    expect([time(['Spell'], 1), time(['Spell'], null)]).toEqual([['Cast Time: {1.00}{s}'], ['Cast Time: {Instant}']]);
+    // Freezing Mark, Animus Splinters.
+    expect([time(['Mark'], 0.5), time(['Meta'], null)]).toEqual([['Use Time: {0.50}{s}'], []]);
+    // Wind Dancer, Arctic Armour; Temporal Rift by the type that shows it.
+    expect([time(['Persistent'], 1), time(['Spell', 'Persistent'], null), time(['Spell', 'Persistent', 'PersistentShowsCastTime'], 0.1)]).toEqual([[], [], ['Cast Time: {0.10}{s}']]);
+    // Gem data without the types: a cast time, none for none.
+    expect([time(undefined, 1), time(null, null)]).toEqual([['Cast Time: {1.00}{s}'], []]);
+  });
+
   it("shows several skills as a tab each, in the game's order: a further one with its rows, weapon and description", () => {
     const wave = granted({
       name: 'Arcane Wave',
