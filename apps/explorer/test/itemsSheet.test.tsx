@@ -261,6 +261,17 @@ describe('making an item', () => {
     });
   });
 
+  it('writes the call that makes a jewel for the passive tree, for a jewel alone', () => {
+    const spectrum = SAMPLE_UNIQUES.find(({ unique }) => unique === 'Grand Spectrum')!;
+    const pick = { ...pickOf({ rarity: 'rare', mods: [{ id: 'IncreasedMana1', values: [11] }] }), item: 'Ruby' };
+
+    expect(itemCode(pick, '1.0.0.3.3', {}, true)).toContain(
+      `const jewel = jewelInfo({ items, augments: {}, mods, descriptions }, tooltipData, { base: "Ruby", rarity: 'rare', sockets: [], explicits: [{ id: "IncreasedMana1", values: [11] }] });`,
+    );
+    expect(uniqueCode({ ...pick, item: 'Grand Spectrum' }, spectrum, '1.0.0.3.3', {}, true)).toContain('const jewel = jewelInfo({ ...data, descriptions }, tooltipData, made);');
+    expect([itemCode(pick, '1.0.0.3.3'), uniqueCode({ ...pick, item: 'Grand Spectrum' }, spectrum, '1.0.0.3.3')].some((code) => code.includes('jewelInfo'))).toBe(false);
+  });
+
   it("writes the calls for a unique the explorer defines: its definition, newUnique at the picks, its sockets, its tooltip", () => {
     const splendour = SAMPLE_UNIQUES.find(({ unique }) => unique === "Atziri's Splendour")!;
     const code = uniqueCode(
@@ -990,10 +1001,14 @@ describe('Items sheet', () => {
     expect(window.location.search).toContain('pick=jewel%3Aemerald');
     expect(host.textContent).toContain("made by item-core's newUnique from the explorer's own definition of it");
     expect(byText(host, '.detail *', 'UniqueDefinition · the explorer')).toBeTruthy();
+    // How many count on the passive tree, and the jewel as a socket of it holds it.
+    expect(byText(host, '.item-facts', 'Counts at most')!.textContent).toBe('Counts at most 3 times on the passive tree');
+    expect(byText(host, '.detail *', 'JewelInfo · tooltip-core')).toBeTruthy();
     // A unique from its definition takes the quality its base does: Tabula Rasa's Garment, 20%.
     const tabula = await open('&item=Tabula%20Rasa', files);
 
     expect(chip(tabula, '20% quality')).toBeDefined();
+    expect(byText(tabula, '.detail *', 'JewelInfo · tooltip-core')).toBeFalsy();
     expect(chip(host, '20% quality')).toBeUndefined();
     // Another item drops the picks.
     click(host.querySelector<HTMLElement>('.item-head button')!);

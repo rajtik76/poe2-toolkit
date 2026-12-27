@@ -86,6 +86,8 @@ const SAMPLES: Record<string, string> = {
   'tooltip-item.tsx': tooltipCode({ kind: 'item', name: 'Sigil Crest Shield', advanced: true, quality: 20 }, PATCH),
   'item-normal.tsx': itemCode({ ...NO_ITEM, item: 'Heavy Belt' }, PATCH),
   'item-sockets.tsx': itemCode({ ...NO_ITEM, item: 'Vaal Cuirass', rarity: 'rare', sockets: ['Iron Rune', null, 'Desert Rune'] }, PATCH),
+  'item-jewel.tsx': itemCode({ ...NO_ITEM, item: 'Time-Lost Ruby', rarity: 'rare', mods: [{ id: 'JewelRadiusWarcrySpeed', values: [2] }] }, PATCH, {}, true),
+  'item-jewel-normal.tsx': itemCode({ ...NO_ITEM, item: 'Ruby' }, PATCH, {}, true),
   'item-variant.tsx': itemCode({ ...NO_ITEM, item: 'Two-Stone Ring', baseVariant: 'FourRing13b' }, PATCH),
   'item-variant-sockets.tsx': itemCode({ ...NO_ITEM, item: 'Shrine Sceptre', baseVariant: 'FourSceptre6b', rarity: 'magic', sockets: ['Iron Rune'] }, PATCH),
   'item-unique.tsx': uniqueCode(
@@ -93,6 +95,7 @@ const SAMPLES: Record<string, string> = {
     SAMPLE_UNIQUES.find(({ unique }) => unique === "Atziri's Splendour")!,
     PATCH,
   ),
+  'item-spectrum.tsx': uniqueCode({ ...NO_ITEM, item: 'Grand Spectrum' }, SAMPLE_UNIQUES.find(({ unique }) => unique === 'Grand Spectrum')!, PATCH, {}, true),
   'item-tabula.tsx': uniqueCode({ ...NO_ITEM, item: 'Tabula Rasa', jewels: ['Ruby'] }, SAMPLE_UNIQUES[0]!, PATCH),
   'item-grasp.tsx': uniqueCode({ ...NO_ITEM, item: 'Grasp of Undeath' }, SAMPLE_UNIQUES.find(({ unique }) => unique === 'Grasp of Undeath')!, PATCH),
   'item-jewels.tsx': itemCode({ ...NO_ITEM, item: 'Stocky Mitts', rarity: 'rare', sockets: ["Cadigan's Epiphany"], jewels: ['Ruby'] }, PATCH),

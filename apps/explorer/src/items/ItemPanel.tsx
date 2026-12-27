@@ -1,6 +1,7 @@
 import { iconFile } from '@poe2-toolkit/ggpk/icon-file';
 import type { ItemInstance } from '@poe2-toolkit/item-core';
 import type { Tooltip } from '@poe2-toolkit/tooltip-core';
+import type { JewelInfo } from '@poe2-toolkit/tree-core';
 import type { ItemSource } from '../data/itemBundle';
 import { ITEM_HOW_IT_WORKS } from '../docs/itemNotes';
 import { ITEMS_INTRO } from '../docs/toolkitIntro';
@@ -23,6 +24,8 @@ export interface ItemPanelProps {
   instance: ItemInstance | null;
   /** The pick's tooltip, null until the tooltip data loads or when it did not build. */
   tooltip: Tooltip | null;
+  /** A jewel as a socket of the passive tree holds it, null for any other item and until the tooltip data loads. */
+  jewel: JewelInfo | null;
   /** Why the tooltip did not build, null when it did or has not yet. */
   error: string | null;
   /** Where item-extractor's icons are served: the item's own and its granted skills'. */
@@ -52,7 +55,7 @@ function itemFacts(item: ItemSource['items'][string]): string {
   return [`${item.inventoryType} slot`, sockets, `${item.width}x${item.height} cells`, quality].join(' · ');
 }
 
-export function ItemPanel({ source, pick, input, instance, tooltip, error, iconUrl, onHide }: ItemPanelProps) {
+export function ItemPanel({ source, pick, input, instance, tooltip, jewel, error, iconUrl, onHide }: ItemPanelProps) {
   if (pick.item === null) {
     return (
       <DetailPanel drawing="items" patch={source.patch}>
@@ -99,6 +102,7 @@ export function ItemPanel({ source, pick, input, instance, tooltip, error, iconU
       <DetailHead badges={[pick.rarity === 'normal' ? item.rarity : pick.rarity, item.gearCategory ?? 'not gear']} title={pick.item} onHide={onHide}>
         {item.classLabel && <p className="gem-key">{item.classLabel}</p>}
         {item.inventoryType !== null && <p className="item-facts">{itemFacts(item)}</p>}
+        {item.limit !== null && <p className="item-facts">Counts at most {item.limit} times on the passive tree</p>}
         {item.internalName !== null && item.internalName !== pick.item && <p className="item-facts">In the game's data: {item.internalName}</p>}
       </DetailHead>
       <StageTabs
@@ -114,6 +118,7 @@ export function ItemPanel({ source, pick, input, instance, tooltip, error, iconU
                   <CaptionedJson caption="UniqueDefinition · the explorer's own definition of it, as an app supplies one to item-core (data.uniques)" value={definition} />
                 )}
                 {instance !== null && <CaptionedJson caption="ItemInstance · item-core's item for the pick: its sockets with the augments in them, its jewel sockets with the jewels" value={instance} />}
+                {jewel !== null && <CaptionedJson caption="JewelInfo · tooltip-core's jewelInfo: the jewel for a socket of the passive tree (tree-core's allocation.jewels)" value={jewel} />}
               </>
             ),
           },
@@ -123,7 +128,7 @@ export function ItemPanel({ source, pick, input, instance, tooltip, error, iconU
             value: tooltip,
             extra: <CaptionedJson caption="TooltipInput · what buildTooltip was given (the ladders counted, the augments by name)" value={shownInput(input, instance)} />,
           },
-          code: definition !== null ? uniqueCode({ ...shown, picks: instance?.picks ?? pick.picks }, definition, source.patch, input!) : itemCode(shown, source.patch, input!),
+          code: definition !== null ? uniqueCode({ ...shown, picks: instance?.picks ?? pick.picks }, definition, source.patch, input!, jewel !== null) : itemCode(shown, source.patch, input!, jewel !== null),
           docs: ITEM_HOW_IT_WORKS,
         }}
       />

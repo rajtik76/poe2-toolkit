@@ -2,6 +2,7 @@ import { rollMods } from '@poe2-toolkit/mod-extractor/rolls';
 import { buildTooltip } from '@poe2-toolkit/tooltip-core';
 import type { Tooltip } from '@poe2-toolkit/tooltip-core';
 import { TooltipView, useTooltipPin } from '@poe2-toolkit/tooltip-react';
+import type { JewelInfo } from '@poe2-toolkit/tree-core';
 import { useEffect, useMemo, useState } from 'react';
 import { gemPopupOf } from '../data/gemTooltip';
 import { itemTooltipArtUrl, skillIcons } from '../data/itemBundle';
@@ -16,7 +17,7 @@ import { SheetScreen } from '../shell/SheetScreen';
 import { IconButton } from '../ui/IconButton';
 import { toggled } from '../ui/toggled';
 import { useDebounced } from '../ui/useDebounced';
-import { artOf, builtBase, craftable, definitionOf, itemAssembly, itemInput, knownMods, marksDesecrated, pickLimits, qualityOf, raritiesOf, shownBase, takesNotable, withAugmentsPicked } from './itemBuild';
+import { artOf, builtBase, craftable, definitionOf, itemAssembly, itemInput, knownMods, marksDesecrated, pickLimits, qualityOf, raritiesOf, shownBase, takesNotable, treeJewel, withAugmentsPicked } from './itemBuild';
 import { ItemCrafter } from './ItemCrafter';
 import { ItemGrid } from './ItemGrid';
 import { ItemPanel } from './ItemPanel';
@@ -126,18 +127,18 @@ export function ItemsScreen({ source, tooltips, base, initialPick, onPick, gems,
     () => (tooltips === null ? undefined : gemPopupOf(gems.source, tooltips.data, `${base}/gems`, `${base}/tooltips`)),
     [gems.source, tooltips, base],
   );
-  const built = useMemo((): { tooltip: Tooltip | null; error: string | null } => {
+  const built = useMemo((): { tooltip: Tooltip | null; jewel: JewelInfo | null; error: string | null } => {
     if (input === null || tooltips === null) {
-      return { tooltip: null, error: null };
+      return { tooltip: null, jewel: null, error: null };
     }
 
     // Tooltip data from before item tooltips lacks the game texts an item's reads: the error shows, the sheet stays.
     try {
-      return { tooltip: buildTooltip(input, tooltips.data), error: null };
+      return { tooltip: buildTooltip(input, tooltips.data), jewel: treeJewel(source, tooltips.data, instance), error: null };
     } catch (error) {
-      return { tooltip: null, error: String(error) };
+      return { tooltip: null, jewel: null, error: String(error) };
     }
-  }, [input, tooltips]);
+  }, [source, input, instance, tooltips]);
 
   const select = (next: ItemsPick) => {
     setPick(next);
@@ -252,7 +253,7 @@ export function ItemsScreen({ source, tooltips, base, initialPick, onPick, gems,
       canvas={<div className="item-stage">{stage}</div>}
       right={{
         label: 'detail panel',
-        content: (hide) => <ItemPanel source={source} pick={pick} input={input} instance={instance} tooltip={built.tooltip} error={built.error} iconUrl={iconUrl} onHide={hide} />,
+        content: (hide) => <ItemPanel source={source} pick={pick} input={input} instance={instance} tooltip={built.tooltip} jewel={built.jewel} error={built.error} iconUrl={iconUrl} onHide={hide} />,
       }}
     />
   );

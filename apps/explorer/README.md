@@ -236,7 +236,8 @@ the augments, the skills `data/skillpanel/` with the gems; the search sheet all 
      (`socketsDestroyedBy`, a chip takes it out again); a Bejewelled base
      (Twilight Longsword) comes with a jewel socket beside its one augment
      socket (item-extractor's `jewelSockets`); each jewel socket
-     takes a rare jewel of a base `jewelProblem` lets in. Under the tooltip of an item with sockets, the
+     takes a rare jewel of a base `jewelProblem` lets in. A jewel's Item tab has it as a
+     socket of the passive tree holds it too (tooltip-core's `jewelInfo`). Under the tooltip of an item with sockets, the
      "(rune)" lines of its copied text (Ctrl+C), which names no augment, are read back by tooltip-core's
      `augmentsFromLines`: every way to fill its sockets that makes them, each a chip that puts those
      augments in. On a magic or rare item, a prefix or a suffix is picked from

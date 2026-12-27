@@ -1,3 +1,4 @@
+import type { ModData } from '@poe2-toolkit/mod-extractor';
 import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App';
@@ -136,7 +137,14 @@ describe('mods sheet', () => {
     const tooltips = tooltipsJson();
 
     tooltips.keywords.StunThreshold = { term: 'Stun Threshold', definition: 'How hard you are to stun.' };
-    const host = await open('', { ...itemSheetFiles(), '/d/tooltips/meta.json': { patch: '1.0.0.3.3' }, '/d/tooltips/tooltips.json': tooltips });
+    const files = itemSheetFiles();
+    const mods = files['/d/mods/mods.json'] as ModData;
+    const host = await open('', {
+      ...files,
+      '/d/mods/mods.json': { ...mods, Rarity1: { ...mods.Rarity1!, radiusPassives: 'small' } },
+      '/d/tooltips/meta.json': { patch: '1.0.0.3.3' },
+      '/d/tooltips/tooltips.json': tooltips,
+    });
     const row = byText(host, '.mod-row', 'BeltImplicitIncreasedStunThreshold1')!;
 
     // Each line through TooltipText, its keyword a link with its popup.
@@ -149,6 +157,8 @@ describe('mods sheet', () => {
     // Its tags as the game names them, at the end of its name line; none for a mod without.
     expect([...byText(host, '.mod-row', 'Hybrid1')!.querySelectorAll('.mod-tag')].map((tag) => tag.textContent)).toEqual(['Caster', 'Damage', 'Mana']);
     expect(row.querySelector('.mod-tags')).toBeNull();
+    // Whom a radius jewel's mod gives its stats to.
+    expect([...byText(host, '.mod-row', 'Rarity1')!.querySelectorAll('.mod-tag')].map((tag) => tag.textContent)).toEqual(['small passives in radius']);
 
     click(byText(host, '.mod-row', 'IncreasedMana1'));
     expect(host.querySelector('.mod-card .mod-tags')!.textContent).toBe('Mana');

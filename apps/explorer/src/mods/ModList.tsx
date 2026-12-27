@@ -25,6 +25,7 @@ export function ModList({ mods, kit, onPick }: { mods: readonly ModEntry[]; kit:
               <span className="name">{mod.name ?? id}</span>
               {/* A mod without a name shows its key as its name: the key again would say nothing. */}
               <span className="id">{mod.name === null ? mod.generationType : `${mod.generationType} · ${id}`}</span>
+              {mod.radiusPassives !== undefined && <span className="mod-tag">{mod.radiusPassives} passives in radius</span>}
               {mod.tags.length > 0 && (
                 <span className="mod-tags">
                   {mod.tags.map((tag) => (

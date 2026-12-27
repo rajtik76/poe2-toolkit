@@ -86,8 +86,14 @@ function socketsCode(pick: ItemsPick & { item: string }, name: string, { corrupt
   };
 }
 
+/** The call that makes a jewel of `item` for a socket of the passive tree. */
+const jewelCode = (data: string, item: string): string => `
+
+// The jewel as a socket of the passive tree holds it (tree-core's allocation.jewels): its lines, and its circle's size from its mods
+const jewel = jewelInfo(${data}, tooltipData, ${item}); // JewelInfo | null`;
+
 /** The calls that produce each tab of a pick: the item and the mods, the mods that can go on it, and its tooltip. */
-export function itemCode(pick: ItemsPick & { item: string }, patch: string, marks: ItemMarks = {}): string {
+export function itemCode(pick: ItemsPick & { item: string }, patch: string, marks: ItemMarks = {}, jewel = false): string {
   const name = JSON.stringify(pick.item);
   const made = pick.rarity === 'normal' ? '' : `, rarity: '${pick.rarity}', explicits: [${explicitsOf(pick)}]`;
   const options = `${pick.advanced ? ', advanced: true' : ''}${qualityCode(pick)}${marksCode(marks)}`;
@@ -106,7 +112,7 @@ import { extractMods, GGPK_COLUMNS as MOD_COLUMNS } from '@poe2-toolkit/mod-extr
 import { addableMods, essenceSources, gameTier, genesisTreeSources, liquidEmotionSources, rollWeight } from '@poe2-toolkit/mod-extractor/rolls';
 import { ${core.join(', ')} } from '@poe2-toolkit/item-core';${sockets.imports}
 import { extractTooltips, GGPK_COLUMNS as TOOLTIP_COLUMNS } from '@poe2-toolkit/tooltip-extractor';
-import { ${sockets.imports === '' ? '' : 'augmentsFromLines, '}buildTooltip } from '@poe2-toolkit/tooltip-core';
+import { ${sockets.imports === '' ? '' : 'augmentsFromLines, '}buildTooltip${jewel ? ', jewelInfo' : ''} } from '@poe2-toolkit/tooltip-core';
 
 ${sourceSetup(patch, `[...ITEM_COLUMNS, ...MOD_COLUMNS${sockets.columns}, ...TOOLTIP_COLUMNS]`)}
 
@@ -132,14 +138,14 @@ ${sockets.make}
 const tooltip = buildTooltip(
   { kind: 'item', name: ${name}, item, mods, ${sockets.descriptions}, modLadders: ladders, bones, itemLevel: ${pick.itemLevel}${made}${options}${sockets.input} },
   tooltipData,
-); // Tooltip`;
+); // Tooltip${jewel ? jewelCode('{ items, augments: {}, mods, descriptions }', `{ ${row.read}, rarity: '${pick.rarity}', sockets: []${pick.rarity === 'normal' ? '' : `, explicits: [${explicitsOf(pick)}]`} }`) : ''}`;
 }
 
 /**
  * The calls for a unique the explorer defines: its definition as an app supplies it, the item item-core makes of it at
  * the options picked, with the augments and the jewels in its sockets, and its tooltip.
  */
-export function uniqueCode(pick: ItemsPick & { item: string }, definition: UniqueDefinition, patch: string, marks: ItemMarks = {}): string {
+export function uniqueCode(pick: ItemsPick & { item: string }, definition: UniqueDefinition, patch: string, marks: ItemMarks = {}, jewel = false): string {
   const name = JSON.stringify(pick.item);
   const picks = Object.keys(pick.picks).length === 0 ? '' : `, ${JSON.stringify(pick.picks)}`;
   const held = pick.sockets.flatMap((rune, at) => (rune === null ? [] : [`made = socket(data, made, ${at}, ${JSON.stringify(rune)});`]));
@@ -172,7 +178,7 @@ import type { UniqueDefinition } from '@poe2-toolkit/item-core';
 import { extractItems, GGPK_COLUMNS as ITEM_COLUMNS } from '@poe2-toolkit/item-extractor';
 import { extractMods, GGPK_COLUMNS as MOD_COLUMNS } from '@poe2-toolkit/mod-extractor';
 import { extractRunes, GGPK_COLUMNS as RUNE_COLUMNS } from '@poe2-toolkit/rune-extractor';
-import { buildTooltip, itemInstanceInput, itemSkillLines } from '@poe2-toolkit/tooltip-core';
+import { buildTooltip, itemInstanceInput, itemSkillLines${jewel ? ', jewelInfo' : ''} } from '@poe2-toolkit/tooltip-core';
 import { extractTooltips, GGPK_COLUMNS as TOOLTIP_COLUMNS } from '@poe2-toolkit/tooltip-extractor';
 
 ${sourceSetup(patch, `[...ITEM_COLUMNS, ...MOD_COLUMNS, ...RUNE_COLUMNS, ...TOOLTIP_COLUMNS${gems.columns}]`)}
@@ -199,6 +205,6 @@ const input = itemInstanceInput({ ...data, descriptions: [descriptions, runeDesc
 const tooltip = buildTooltip({ ...input, modLadders: ladders, itemLevel: ${pick.itemLevel}${options} }, tooltipData); // Tooltip
 
 // Its "Grants Skill" lines on their own, as its tooltip draws them, for a text of the item outside the tooltip
-const skillLines = itemSkillLines(input, tooltipData).map((line) => line.filter((span) => !span.image).map((span) => span.text).join('').trim());
+const skillLines = itemSkillLines(input, tooltipData).map((line) => line.filter((span) => !span.image).map((span) => span.text).join('').trim());${jewel ? jewelCode('{ ...data, descriptions }', 'made') : ''}
 `;
 }

@@ -6,10 +6,10 @@ import type { Mod } from '@poe2-toolkit/mod-extractor';
 import { addableMods, canCorrupt, canRoll, enchantmentKind, essenceSources, fitsItemLevel, gameTier, genesisTreeSources, isDesecrated, liquidEmotionSources, sourceFits } from '@poe2-toolkit/mod-extractor/rolls';
 import type { AffixLimits, ModSource } from '@poe2-toolkit/mod-extractor/rolls';
 import type { RuneData } from '@poe2-toolkit/rune-extractor';
-import { instanceData, itemInstanceInput } from '@poe2-toolkit/tooltip-core';
-import type { TooltipInput } from '@poe2-toolkit/tooltip-core';
+import { instanceData, itemInstanceInput, jewelInfo } from '@poe2-toolkit/tooltip-core';
+import type { TooltipData, TooltipInput } from '@poe2-toolkit/tooltip-core';
 import { instillableNodes } from '@poe2-toolkit/tree-core';
-import type { TreeNode } from '@poe2-toolkit/tree-core';
+import type { JewelInfo, TreeNode } from '@poe2-toolkit/tree-core';
 import type { GemSource } from '../data/gemBundle';
 import type { ItemSource } from '../data/itemBundle';
 import type { RuneSource } from '../data/runeBundle';
@@ -304,6 +304,17 @@ export function itemInput(source: ItemSource, pick: ItemsPick, runes: RuneSource
         )!;
 
   return { ...made, modLadders: source.ladders, bones: source.bones, itemLevel: pick.itemLevel, ...(pick.advanced && { advanced: true }) };
+}
+
+/** The pick as a socket of the passive tree holds it (tooltip-core's `jewelInfo`), null for what is not a jewel. */
+export function treeJewel(source: ItemSource, tooltips: TooltipData, instance: ItemInstance | null): JewelInfo | null {
+  if (instance === null) {
+    return null;
+  }
+
+  const { items, mods, descriptions, qualityTypes } = source;
+
+  return jewelInfo({ items, augments: {}, mods, descriptions, qualityTypes, uniques: fittingUniques(source) }, tooltips, instance);
 }
 
 /** The sources of each mod data, made once. */
