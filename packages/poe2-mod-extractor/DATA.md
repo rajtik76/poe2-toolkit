@@ -499,6 +499,12 @@ block each stat resolves to, every line as the file writes it.
 - **Prefix and suffix is not the whole affix story.** Domain 1 type 1 and 2 hold
   2 703 rows, but a rollable pool still needs the spawn gate: a mod with an
   empty spawn list or all-zero weights is never rolled.
+- **Fists of Stone.** The modifiers a Martial Artist's gloves turn into are rows of
+  their own, 628 on 1.0.1.2.2, of level 1 and with every weight 0. No table links
+  one to the ordinary modifier it takes the place of: its `Id` is `HandWraps` and
+  the ordinary one's, without the underscores some of those end with
+  (`LocalIncreasedEvasionRating7_`). 617 pair so; of the rest 3 are the implicits of
+  the two bases and 8 are uniques'.
 - **Values without a stat.** 104 slots hold a value with no stat. Reading values
   by `StatNValue` alone would invent rolls.
 - **Renamed columns.** dat-schema renamed `Mods.IsEssenceOnlyModifier` to

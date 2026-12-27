@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { addableMods, boneFits, canCorrupt, canDesecrate, canRoll, enchantmentKind, isDesecrated, checkModSources, essenceSources, fitsItemLevel, liquidEmotionSources, gameTier, genesisTreeSources, goesOn, modLadders, rollMods, rollValues, rollWeight, sourceFits, spawnLevel, spawnWeight } from '../src/rolls';
+import { addableMods, boneFits, canCorrupt, canDesecrate, canRoll, enchantmentKind, isDesecrated, checkModSources, essenceSources, fitsItemLevel, liquidEmotionSources, gameTier, genesisTreeSources, goesOn, modLadders, rollMods, rollValues, rollWeight, sourceFits, countedMod, stonefistSources, spawnLevel, spawnWeight } from '../src/rolls';
 import type { AffixMod, Bone, ModSource, RollableMod, RollMod } from '../src/rolls';
 
 const mod = (level: number, tier: number | null, over: Partial<RollMod> = {}): RollMod => ({
@@ -369,6 +369,35 @@ describe('mod sources', () => {
     expect([sourceFits(ruby, sources[0]!), sourceFits({ ...ruby, base: 'Emerald' }, sources[0]!)]).toEqual([true, false]);
     // An item that does not say its base.
     expect(sourceFits({ itemClass: 'Jewel', tags: ['jewel'] }, sources[0]!)).toBe(false);
+  });
+
+  it("gives the modifiers a Martial Artist's gloves turn into as sources on Fists of Stone, an affix's alone", () => {
+    const from = (generationType: string, transformedFrom?: string | null) => ({ generationType, ...(transformedFrom !== undefined && { transformedFrom }) });
+    const sources = stonefistSources({
+      Life: from('Prefix'), Speed: from('Unique'), HandWrapsLife: from('Prefix', 'Life'),
+      // A unique's, one of a unique that is an affix itself, one of no ordinary modifier, one the data does not have.
+      HandWrapsSpeed: from('Unique', 'Speed'), HandWrapsVaal: from('Suffix', 'Speed'), HandWrapsOdd: from('Suffix', null), HandWrapsGone: from('Suffix', 'Gone'),
+    });
+
+    expect(sources).toEqual([{ mod: 'HandWrapsLife', itemClasses: ['Gloves'], bases: ['Fists of Stone', 'Runeforged Fists of Stone'], source: 'way of the stonefist' }]);
+    expect(['Fists of Stone', 'Runeforged Fists of Stone', 'Runeforged Stocky Mitts'].map((base) => sourceFits({ itemClass: 'Gloves', tags: ['gloves'], base }, sources[0]!))).toEqual([true, true, false]);
+  });
+
+  it('counts a modifier of Fists of Stone as the ordinary one it was: its family, prefix or suffix', () => {
+    const affix = (generationType: string, family: string, from?: string): AffixMod => ({ ...zero(generationType), families: [family], ...(from !== undefined && { transformedFrom: from }) });
+    const mods = {
+      Armour: affix('Prefix', 'Armour'), Evasion: affix('Prefix', 'Evasion'), Pierce: affix('Suffix', 'Pierce'),
+      WrapArmour: affix('Prefix', 'More', 'Armour'), WrapEvasion: affix('Prefix', 'More', 'Evasion'), WrapPierce: affix('Prefix', 'Pierce', 'Pierce'), WrapGone: affix('Suffix', 'Gone', 'Gone'),
+    };
+    const fists = { ...PLAIN_GLOVES, base: 'Fists of Stone' };
+    const sources = ['WrapArmour', 'WrapEvasion', 'WrapPierce', 'WrapGone'].map((id): ModSource => ({ mod: id, itemClasses: ['Gloves'], bases: ['Fists of Stone'], source: 'way of the stonefist' }));
+
+    expect(addableMods(fists, mods, ['WrapArmour'], { rarity: 'rare', sources })).toEqual(['WrapEvasion', 'WrapPierce', 'WrapGone']);
+    // A magic pair's one suffix is taken by what is a prefix there.
+    expect(addableMods(fists, mods, ['WrapPierce'], { rarity: 'magic', sources })).toEqual(['WrapArmour', 'WrapEvasion']);
+    expect(countedMod(mods, mods.WrapPierce)).toMatchObject({ generationType: 'Suffix', families: ['Pierce'] });
+    expect(countedMod(mods, mods.WrapGone)).toBe(mods.WrapGone);
+    expect(countedMod(mods, mods.Armour)).toBe(mods.Armour);
   });
 
   it("gives the Genesis Tree's affixes as sources on the class their weights name", () => {

@@ -225,6 +225,14 @@ name. Each value is a `Mod`:
   Passive Skills in Radius also grant (2-3)% increased Warcry Speed", which
   `@poe2-toolkit/tooltip-core` writes.
 
+- **`transformedFrom`** is on the 628 modifiers of Fists of Stone (`HandWraps*`), which
+  the gloves of a Martial Artist with Way of the Stonefist turn into while worn: the id
+  of the ordinary modifier each takes the place of, `IncreasedLife1` on
+  `HandWrapsIncreasedLife1`. No table links the two, the ids do; the names of the affixes
+  are the same, and Lochtonial Caress and Maligaro's Virtuosity have in the game what
+  theirs give (1.0.1.2.2). `null` on 11: the bases' 3 implicits and 8 of uniques. How a
+  value of the one becomes a value of the other is not known.
+
 ### Joining mods to items
 
 A mod and an item from [`@poe2-toolkit/item-extractor`](../poe2-item-extractor) share
@@ -403,9 +411,7 @@ console.log(rolled[0], rolled.length); // { id: 'IncreasedMana1', values: [ 11 ]
 ### Mods the spawn weights keep off an item: sources
 
 Some mods go on items their spawn weights keep them off, by a way the game's
-data does not hold: the modifiers of Fists of Stone, which the gloves of a Martial
-Artist with Way of the Stonefist turn into (`HandWraps*`, spawn weight 0
-everywhere; no other gloves have them), mods seen on items on trade. An app that knows them gives
+data does not hold: mods seen on items on trade. An app that knows them gives
 them as sources (`ModSource`: the mod, the item classes it goes on, the tags an
 item needs too where it names any, and how it is known), as it gives a unique's
 definition to item-core: the toolkit ships none. An essence's mods are sources
@@ -413,8 +419,11 @@ the data does hold: `essenceSources(mods)` gives them from `essenceItemClasses`.
 are the affixes an item grown on the Genesis Tree comes with
 (`GenesisTree...Crafted`): `genesisTreeSources(mods)` puts each on the ring, the
 amulet or the belt its spawn weights name, all of them 0. And a Liquid Emotion's:
-`liquidEmotionSources(mods)` puts each on the jewels of its `liquidEmotionBases`. Such
-a source names `bases`, as a class does not tell a Ruby from an Emerald: give
+`liquidEmotionSources(mods)` puts each on the jewels of its `liquidEmotionBases`. And
+the modifiers of Fists of Stone, which the gloves of a Martial Artist with Way of the
+Stonefist turn into (`HandWraps*`; no other gloves have them): `stonefistSources(mods)`
+puts each that an affix turns into (`transformedFrom`) on the bases `Fists of Stone` and
+`Runeforged Fists of Stone`. The last two name `bases`, as a class does not tell a Ruby from an Emerald: give
 `addableMods` the item with its name, `{ ...items.Ruby, base: 'Ruby' }`.
 
 `addableMods` takes them as `sources`: a mod of the item's domain that a source
@@ -429,16 +438,16 @@ item-core's `assembleItem` takes them as `data.modSources`.
 
 ```ts
 import { readFileSync } from 'node:fs';
-import { addableMods, checkModSources, essenceSources, genesisTreeSources, liquidEmotionSources } from '@poe2-toolkit/mod-extractor/rolls';
+import { addableMods, checkModSources, essenceSources, genesisTreeSources, liquidEmotionSources, stonefistSources } from '@poe2-toolkit/mod-extractor/rolls';
 import type { ModSource } from '@poe2-toolkit/mod-extractor/rolls';
 
 const read = (path: string) => JSON.parse(readFileSync(path, 'utf8'));
 const items = read('./public/items/items.json');
 const mods = read('./public/mods/mods.json');
 
-// The app's own: a Martial Artist's Fists of Stone have HandWraps modifiers, which no table links to them.
-const fists: ModSource = { mod: 'HandWrapsIncreasedLife1', itemClasses: ['Gloves'], bases: ['Fists of Stone', 'Runeforged Fists of Stone'], source: 'a player\'s item' };
-const sources = [...essenceSources(mods), ...genesisTreeSources(mods), ...liquidEmotionSources(mods), fists];
+// The app's own, a mod it has seen on an item.
+const seen: ModSource = { mod: 'IncreasedMana1', itemClasses: ['Crossbow'], source: 'trade listing' };
+const sources = [...essenceSources(mods), ...genesisTreeSources(mods), ...liquidEmotionSources(mods), ...stonefistSources(mods), seen];
 
 console.log(checkModSources(mods, sources)); // []
 

@@ -12,7 +12,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { buildBones } from '../src/buildBones';
 import { buildMods, MOD_GENERATION_TYPES } from '../src/buildMods';
 import type { ModData } from '../src/buildMods';
-import { addableMods, AFFIX_LIMITS, gameTier, MOD_COUNTS, modLadders } from '../src/rolls';
+import { addableMods, AFFIX_LIMITS, checkModSources, gameTier, MOD_COUNTS, modLadders, stonefistSources } from '../src/rolls';
 import type { AffixRarity, Bone } from '../src/rolls';
 
 const REPO_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
@@ -49,6 +49,7 @@ function withoutNewer(mod: ModData[string]): object {
   delete older.domainId;
   delete older.spawnLevel;
   delete older.radiusPassives;
+  delete older.transformedFrom;
   older.rolls = mod.rolls.map(({ stat, min, max }) => ({ stat, min, max }));
 
   return older;
@@ -81,6 +82,19 @@ describe.skipIf(!available())('mods 1:1 against the deployed golden', () => {
     // Compared mod by mod, naming the ones that differ: a diff of the whole map would not fit in memory.
     expect(Object.keys(built)).toEqual(Object.keys(golden));
     expect(Object.keys(built).filter((id) => !isDeepStrictEqual(withoutNewer(built[id]!), withoutNewer(golden[id]!)))).toEqual([]);
+  });
+
+  it("pairs the modifiers of Fists of Stone with the ordinary ones, an affix's by its name too", () => {
+    const transformed = Object.entries(built).filter(([, mod]) => mod.transformedFrom !== undefined);
+    const paired = transformed.flatMap(([id, mod]) => (mod.transformedFrom == null ? [] : [{ id, mod, ordinary: built[mod.transformedFrom]! }]));
+
+    expect(transformed.every(([id]) => id.startsWith('HandWraps'))).toBe(true);
+    // 628 and 617 on 1.0.1.2.2.
+    expect(transformed.length).toBeGreaterThan(600);
+    expect(transformed.length - paired.length).toBe(11);
+    expect(paired.filter(({ mod, ordinary }) => mod.name !== ordinary.name).map(({ id }) => id)).toEqual([]);
+    expect(stonefistSources(built).length).toBeGreaterThan(350);
+    expect(checkModSources(built, stonefistSources(built))).toEqual([]);
   });
 
   it('knows every handler the description file names', () => {

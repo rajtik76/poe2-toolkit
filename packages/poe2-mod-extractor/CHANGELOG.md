@@ -13,6 +13,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 - `Mod.radiusPassives` (#125): whether the mod gives its stats to the small or the notable
   passives in a jewel's radius. It reads one more column, `Mods.RadiusJewelType`: decode the
   tables again.
+- `Mod.transformedFrom` (#129): the ordinary modifier a modifier of Fists of Stone takes the place
+  of, and `stonefistSources(mods)`, which puts those of affixes on the two bases that have them.
 - `described: false` on a roll whose stat no line of the game writes, `passive: true` on one
   whose value is a passive's skill id (#125).
 
@@ -20,7 +22,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 - The README took the `HandWraps*` mods for the affixes of Runeforged gloves (#129). They are those
   of Fists of Stone, which a Martial Artist's gloves turn into: a `ModSource` that puts them on
-  gloves with the tag `runeforged` is wrong, name the bases instead.
+  gloves with the tag `runeforged` is wrong, take `stonefistSources` in its place.
 
 ## [5.4.0] - 2026-12-27
 

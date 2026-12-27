@@ -33,6 +33,8 @@ export interface RollMod {
   spawnWeights: readonly { tag: string; weight: number }[];
   /** The item classes an essence puts it on (this package's `essenceItemClasses`), whatever its spawn weights. */
   essenceItemClasses?: readonly string[];
+  /** On a modifier of Fists of Stone, the ordinary one it takes the place of (this package's `transformedFrom`): see {@link countedMod}. */
+  transformedFrom?: string | null;
 }
 
 /**
@@ -182,12 +184,10 @@ export function boneFits(item: Pick<RollItem, 'itemClass'>, bone: Bone, itemLeve
 }
 
 /**
- * A way a mod goes on items its spawn weights keep it off, which the game's data does not hold and an app supplies: the
- * modifiers of a Martial Artist's Fists of Stone (`HandWraps*`, spawn weight 0 everywhere), a mod seen on items on trade. Or an
- * essence's, the Genesis Tree's or a Liquid Emotion's, which the data does hold ({@link essenceSources},
- * {@link genesisTreeSources}, {@link liquidEmotionSources}). The
- * toolkit ships none: as a unique's definition, it is
- * the app's.
+ * A way a mod goes on items its spawn weights keep it off, which the game's data does not hold and an app supplies: a
+ * mod seen on items on trade. Or an essence's, the Genesis Tree's, a Liquid Emotion's or a Martial Artist's Fists of
+ * Stone's, which the data does hold ({@link essenceSources}, {@link genesisTreeSources}, {@link liquidEmotionSources},
+ * {@link stonefistSources}). The toolkit ships none of the first: as a unique's definition, it is the app's.
  */
 export interface ModSource {
   /** mod-extractor's id of the mod. */
@@ -297,6 +297,31 @@ export function genesisTreeSources(mods: Readonly<Record<string, Pick<RollMod, '
   return Object.entries(mods).flatMap(([mod, { spawnWeights }]) =>
     GENESIS_TREE.test(mod)
       ? [{ mod, itemClasses: spawnWeights.flatMap(({ tag }) => (Object.hasOwn(GENESIS_TREE_CLASSES, tag) ? [GENESIS_TREE_CLASSES[tag]!] : [])), source: 'genesis tree' }]
+      : [],
+  );
+}
+
+/** What {@link stonefistSources} reads of a mod: this package's `Mod` fits. */
+export interface TransformedMod {
+  generationType: string;
+  transformedFrom?: string | null;
+}
+
+/** The bases a Martial Artist's gloves turn into, by name: Runeforged gloves into the second. */
+const FISTS_OF_STONE = ['Fists of Stone', 'Runeforged Fists of Stone'];
+
+const isAffix = (mod: TransformedMod | undefined): boolean => mod?.generationType === 'Prefix' || mod?.generationType === 'Suffix';
+
+/**
+ * Way of the Stonefist's sources of the mods: each modifier an affix of gloves turns into (`transformedFrom`) on the bases
+ * they turn into, `source` "way of the stonefist". Every weight of theirs is 0, and no other gloves have them. A
+ * unique's are its definition's. For {@link addableMods}'s `sources`, as {@link essenceSources}, and as
+ * {@link liquidEmotionSources} they fit an item that gives its {@link RollItem.base}.
+ */
+export function stonefistSources(mods: Readonly<Record<string, TransformedMod>>): ModSource[] {
+  return Object.entries(mods).flatMap(([mod, entry]) =>
+    isAffix(entry) && typeof entry.transformedFrom === 'string' && isAffix(mods[entry.transformedFrom])
+      ? [{ mod, itemClasses: ['Gloves'], bases: FISTS_OF_STONE, source: 'way of the stonefist' }]
       : [],
   );
 }
@@ -459,6 +484,23 @@ export interface AffixMod extends RollMod {
   families: readonly string[];
 }
 
+/**
+ * A mod as an item's prefixes, suffixes and families count it: one of Fists of Stone as the ordinary one it was on the
+ * gloves (`transformedFrom`), where the data has that, as two mods of two families may turn into two of one there. Any
+ * other mod as it is.
+ */
+export function countedMod<M extends AffixMod>(mods: Readonly<Record<string, AffixMod>>, mod: M): M {
+  const { transformedFrom } = mod;
+
+  if (typeof transformedFrom !== 'string' || !Object.hasOwn(mods, transformedFrom)) {
+    return mod;
+  }
+
+  const { generationType, families } = mods[transformedFrom]!;
+
+  return { ...mod, generationType, families };
+}
+
 export interface AddableOptions {
   rarity: AffixRarity;
   /** The item level: a mod of a higher {@link spawnLevel} goes on by a source alone ({@link fitsItemLevel}). No limit without it. */
@@ -491,7 +533,7 @@ const AFFIX_TYPES = { Prefix: 'prefixes', Suffix: 'suffixes' } as const;
  * source of `sources` puts there ({@link goesOn}),
  * shares no family with a mod it has (flat life
  * and the life hybrid never roll together) and whose {@link spawnLevel} is within the item level, or which a source puts there ({@link fitsItemLevel}). In the order of `mods`. An id of
- * `current` the data does not have takes no slot and no family.
+ * `current` the data does not have takes no slot and no family. A mod of Fists of Stone counts as {@link countedMod} says.
  */
 export function addableMods(
   item: RollItem,
@@ -500,7 +542,7 @@ export function addableMods(
   { rarity, itemLevel, limits = AFFIX_LIMITS[rarity], sources = [], bones, desecrated: revealed = false }: AddableOptions,
 ): string[] {
   const usable = bones?.filter((bone) => boneFits(item, bone, itemLevel));
-  const have = current.flatMap((id) => (Object.hasOwn(mods, id) ? [mods[id]!] : []));
+  const have = current.flatMap((id) => (Object.hasOwn(mods, id) ? [countedMod(mods, mods[id]!)] : []));
   const on = new Set(current);
   const taken = new Set(have.flatMap((mod) => mod.families));
   const count = (type: keyof typeof AFFIX_TYPES): number => have.filter((mod) => mod.generationType === type).length;
@@ -511,16 +553,19 @@ export function addableMods(
   const desecrated = revealed || have.some(isDesecrated);
 
   return Object.entries(mods)
-    .filter(
-      ([id, mod]) =>
+    .filter(([id, mod]) => {
+      const { generationType, families } = countedMod(mods, mod);
+
+      return (
         !on.has(id) &&
-        (mod.generationType === 'Prefix' || mod.generationType === 'Suffix') &&
-        open[mod.generationType] &&
+        (generationType === 'Prefix' || generationType === 'Suffix') &&
+        open[generationType] &&
         fitsItemLevel(item, id, mod, itemLevel, sources) &&
         goesOn(item, id, mod, sources, rarity, usable) &&
         !(desecrated && isDesecrated(mod)) &&
-        !mod.families.some((family) => taken.has(family)),
-    )
+        !families.some((family) => taken.has(family))
+      );
+    })
     .map(([id]) => id);
 }
 

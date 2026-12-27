@@ -86,6 +86,13 @@ export interface Mod {
    * (`ClientStrings` `ModStatJewelAddToSmall`, `ModStatJewelAddToNotable`). Absent on every other mod.
    */
   radiusPassives?: RadiusPassives;
+  /**
+   * On a modifier of Fists of Stone (`HandWraps...`), which the gloves of a Martial Artist with Way of the Stonefist turn
+   * into while worn: the id of the ordinary modifier it takes the place of, `IncreasedLife1` for `HandWrapsIncreasedLife1`.
+   * `null` for one without (the base's implicits, eight of uniques). No table links the two, their ids do. Absent on every
+   * other mod.
+   */
+  transformedFrom?: string | null;
   /** Structured rolls backing {@link Mod.stats}; a two-stat line (added damage) yields two. */
   rolls: ModRoll[];
   /** From `ModFamily.Id`. Mods sharing a family cannot both roll on one item (e.g. flat and hybrid life). */
@@ -338,6 +345,20 @@ function readEssenceItemClasses(
   return new Map([...classesByMod].map(([mod, set]) => [mod, [...set]]));
 }
 
+/** What the id of a modifier of Fists of Stone has before the ordinary one's. */
+const TRANSFORMED = 'HandWraps';
+
+/** An id without the underscores some end with, which the id of the modifier's transformed twin lacks. */
+const bareId = (id: string): string => id.replace(/_+$/, '');
+
+/** The ordinary modifier each one of Fists of Stone takes the place of, by its id; `null` for one without. */
+function readTransformed(Mods: readonly ModRow[]): Map<string, string | null> {
+  const ids = Mods.flatMap(({ Id }) => (typeof Id === 'string' ? [Id] : []));
+  const ordinary = new Map(ids.map((id) => [bareId(id), id]));
+
+  return new Map(ids.filter((id) => id.startsWith(TRANSFORMED)).map((id) => [id, ordinary.get(bareId(id.slice(TRANSFORMED.length))) ?? null]));
+}
+
 /** The jewels each mod a Liquid Emotion gives goes on, by mod row: the base names, each once, in the table's order. */
 function readLiquidEmotionBases(rows: LiquidEmotionOutcomeRow[]): Map<number, string[]> {
   const basesByMod = new Map<number, string[]>();
@@ -479,6 +500,7 @@ export async function buildMods(source: GgpkSource): Promise<ModData> {
   );
   const liquidEmotionBases = readLiquidEmotionBases((await source.table('LiquidEmotionOutcomes')) as LiquidEmotionOutcomeRow[]);
   const grantedSkills = await readGrantedSkills(source);
+  const transformed = readTransformed(Mods);
 
   const statIndex = await statIndexOfSource(source);
   const tierById = computeTiers(Mods);
@@ -497,6 +519,7 @@ export async function buildMods(source: GgpkSource): Promise<ModData> {
     const essence = essenceItemClasses.get(row);
     const emotion = liquidEmotionBases.get(row);
     const granted = grantedSkills.get(row);
+    const transformedFrom = transformed.get(id);
     const radiusPassives = RADIUS_PASSIVES[mod.RadiusJewelType ?? 0];
 
     mods[id] = {
@@ -512,6 +535,7 @@ export async function buildMods(source: GgpkSource): Promise<ModData> {
       stats: renderStats(statIndex, rolls, false),
       statsMarkup: renderStats(statIndex, rolls, true),
       ...(radiusPassives !== undefined && { radiusPassives }),
+      ...(transformedFrom !== undefined && { transformedFrom }),
       rolls: withDisplay(statIndex, rolls),
       families: (mod.Families ?? [])
         .map((index) => ModFamily[index]?.Id)

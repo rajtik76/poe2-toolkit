@@ -263,6 +263,18 @@ describe('buildMods', () => {
     await expect(buildMods(old)).rejects.toThrow('Mods has no RadiusJewelType column: decode the tables again');
   });
 
+  it("names the ordinary modifier one of Fists of Stone takes the place of, by its id", async () => {
+    const source = fakeSource();
+    const ids = ['Life1', 'Evasion7_', 'HandWrapsLife1', 'HandWrapsEvasion7', 'HandWrapsImplicit'];
+    const mods = await buildMods({
+      ...source,
+      table: (name) => (name === 'Mods' ? Promise.resolve([...ids.map((Id) => ({ Id, SpawnLevel_Override: 0, RadiusJewelType: 3 })), {}]) : source.table(name)),
+    });
+
+    expect(ids.map((id) => mods[id]!.transformedFrom)).toEqual([undefined, undefined, 'Life1', 'Evasion7_', null]);
+    expect(mods.Life1).not.toHaveProperty('transformedFrom');
+  });
+
   it('marks the rolls no line of the description file writes', async () => {
     const source = fakeSource();
     const hidden = {
