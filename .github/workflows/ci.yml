@@ -36,6 +36,8 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run check:readme
+      # The docs against the code: public functions, tables read, names, links, the examples' types. Needs the build.
+      - run: npm run check:docs
       - run: npm run check:versions
       # Coverage thresholds live in each package's vitest.config.ts; a package
       # dropping below its floor fails this step.
