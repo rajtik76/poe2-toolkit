@@ -350,6 +350,12 @@ describe('assembleItem: a base and its mods', () => {
     const explicits = [{ id: 'HeartA', values: [5] }, { id: 'HeartB', values: [6] }];
 
     expect(assembleItem(heart, { unique: 'Tabula Rasa', explicits }).explicits).toEqual(explicits);
+
+    // Marked as the game shows them on Undying Hate, all of them.
+    const revealed = explicits.map((mod) => ({ ...mod, desecrated: true }));
+
+    expect(assembleItem(heart, { unique: 'Tabula Rasa', explicits: revealed }).explicits).toEqual(revealed);
+    expect(() => assembleItem(heart, { unique: 'Tabula Rasa', explicits: [{ ...revealed[0]!, fractured: true }] })).toThrow('not-fracturable');
     expect(problems({ base: 'Vaal Cuirass', implicits: [implicit] })).toEqual(['implicit not-explicit']);
     expect(problems({ unique: 'Tabula Rasa', implicits: [implicit] })).toEqual(['implicit not-explicit']);
     expect(problems({ unique: 'Tabula Rasa', implicits: [{ id: 'ArmourImplicit', values: [7] }] })).toEqual([]);

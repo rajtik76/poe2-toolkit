@@ -362,7 +362,8 @@ function levelLets(on: Parameters<typeof fitsItemLevel>[0], mod: ExplicitMod, kn
 
 /**
  * Why an explicit's marks do not go on the item after those kept, or `null`; a unique's too. A mod of the desecrated pool
- * is a unique's own where its definition gives it (Heart of the Well's `UniqueHeart*`): only the mark counts on one.
+ * is a unique's own where its definition gives it (Heart of the Well's `UniqueHeart*`, those a desecration puts on Undying
+ * Hate, up to four): marked or not it goes on, and only the mark on another mod is held to a rare item's rules.
  */
 function markProblem(
   data: AssembleData,
@@ -372,6 +373,7 @@ function markProblem(
   mod: ExplicitMod,
   known: AssembleMod,
 ): ItemPartProblem | null {
+  const itsOwn = rarity === 'unique' && isDesecrated(known);
   const desecrated = rarity === 'unique' ? mod.desecrated === true : desecratedOn(mod, known);
 
   if (mod.fractured === true && (desecrated || base.canBeFractured === false)) {
@@ -379,18 +381,18 @@ function markProblem(
   }
 
   // "Desecrates a Rare Weapon or Quiver": a mod of the desecrated pool is kept off by its own rule before (not-on-base).
-  if (desecrated && rarity !== 'rare') {
+  if (desecrated && !itsOwn && rarity !== 'rare') {
     return 'not-rare';
   }
 
   // Every class a bone desecrates has one without a limit of level, so the class alone says it.
-  if (desecrated && data.bones?.some((bone) => boneFits(base, bone)) === false) {
+  if (desecrated && !itsOwn && data.bones?.some((bone) => boneFits(base, bone)) === false) {
     return 'not-on-base';
   }
 
   // One crafted mod. A bone desecrates an item without a desecrated mod; Omen of Putrefaction's up to six corrupt it.
   return (mod.crafted === true && kept.some((other) => other.crafted === true)) ||
-    (desecrated && !corrupted && kept.some((other) => desecratedOn(other, data.mods[other.id]!)))
+    (desecrated && !itsOwn && !corrupted && kept.some((other) => desecratedOn(other, data.mods[other.id]!)))
     ? 'limit'
     : null;
 }
