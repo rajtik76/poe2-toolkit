@@ -88,7 +88,6 @@ describe('buildTooltip for a gem', () => {
     expect(sections(tooltip)).toEqual([
       [
         'Lightning, Chaining',
-        'Tier: {5}',
         'Level: {(1}\u2014{20)}',
         'Cost: {(8}\u2014{81)}{ Mana}',
         'Cast Time: {1.10}{s}',
@@ -117,14 +116,14 @@ describe('buildTooltip for a gem', () => {
   it('colours each part: a label, its value, a range\'s dash, a stat line, the description and the flavour', () => {
     const tooltip = gemTip({ gem: ARC, scaling: ARC_SCALING, requirement: ARC_REQUIREMENT });
 
-    expect(tooltip.sections[0]![2]).toEqual([
+    expect(tooltip.sections[0]![1]).toEqual([
       { text: 'Level: ', colour: TOOLTIP_COLOURS.gemLabel },
       { text: '(1', colour: TOOLTIP_COLOURS.gemValue },
       { text: '\u2014', colour: TOOLTIP_COLOURS.gemMuted },
       { text: '20)', colour: TOOLTIP_COLOURS.gemValue },
     ]);
     expect(tooltip.sections[0]![0]).toEqual([{ text: 'Lightning, Chaining', colour: TOOLTIP_COLOURS.gemTags }]);
-    expect(tooltip.sections[0]![6]![0]).toEqual({ text: 'Requires: ', colour: TOOLTIP_COLOURS.gemTags });
+    expect(tooltip.sections[0]![5]![0]).toEqual({ text: 'Requires: ', colour: TOOLTIP_COLOURS.gemTags });
     expect(tooltip.sections[1]).toEqual([[{ text: 'Hits', colour: TOOLTIP_COLOURS.gemDescription, italic: true, keyword: 'Hit' }, { text: ' enemies.', colour: TOOLTIP_COLOURS.gemDescription, italic: true }]]);
     expect(tooltip.sections[2]![1]).toEqual([
       { text: 'Two', colour: 'magic' },
@@ -138,7 +137,7 @@ describe('buildTooltip for a gem', () => {
     const at5 = gemTip({ gem: ARC, scaling: ARC_SCALING, requirement: ARC_REQUIREMENT, level: 5 });
 
     expect(sections(at5).slice(0, 3)).toEqual([
-      ['Lightning, Chaining', 'Tier: {5}', 'Level: {5}', 'Cost: {14}{ Mana}', 'Cast Time: {1.10}{s}', '[Critical Hit] Chance: {9.00}{%}', 'Requires: {Level }{14}{, }{28}{ Int}'],
+      ['Lightning, Chaining', 'Level: {5}', 'Cost: {14}{ Mana}', 'Cast Time: {1.10}{s}', '[Critical Hit] Chance: {9.00}{%}', 'Requires: {Level }{14}{, }{28}{ Int}'],
       ['[Hits] enemies.'],
       ['Deals {3} to {59} Lightning Damage'],
     ]);
@@ -204,6 +203,10 @@ describe('buildTooltip for a gem', () => {
       ]);
       expect(storm({ level: 5, corrupted: true, twiceCorrupted: true, quality: 20 })).toContainEqual(['Twice Corrupted']);
       expect(storm({ level: 4, levelFromCorruption: 1 })[0]).toEqual(['Level: 5', '{4 Levels from Gem}', '+1 Level from Corruption', 'Cost: {5}{ Mana}']);
+
+      // A level the skill has no data of.
+      expect(() => storm({ level: 5, levelFromCorruption: 1 })).toThrow('has no level 6, which corruption changes its level 5 to');
+      expect(() => storm({ level: 4, levelFromCorruption: -1 })).toThrow('has no level 3');
 
       const rows = (own: number, maxLevel: number, levelFromCorruption: number) => sections(gemTip({ gem: gem({ maxLevel }), level: own, levelFromCorruption }))[0]!.slice(1);
 
@@ -274,7 +277,7 @@ describe('buildTooltip for a gem', () => {
     expect(sections(gemTip({ gem: gem(), level: 3 }))).toEqual([['Level: {3}'], ['Skills can be managed in the Skills Panel.']]);
     expect(gemTip({ gem: gem() }).subtitle).toBeUndefined();
     expect(gemTip({ gem: ARC, scaling: scaling({ levels: [] }), level: 2 }).sections).toEqual([
-      [[{ text: 'Lightning, Chaining', colour: TOOLTIP_COLOURS.gemTags }], [{ text: 'Tier: ', colour: TOOLTIP_COLOURS.gemLabel }, { text: '5', colour: TOOLTIP_COLOURS.gemValue }]],
+      [[{ text: 'Lightning, Chaining', colour: TOOLTIP_COLOURS.gemTags }]],
       expect.anything(),
       expect.anything(),
       expect.anything(),
@@ -597,8 +600,8 @@ describe('buildTooltip for a gem', () => {
   it('throws for a game text the data lacks, as tooltip data from before gem tooltips does', () => {
     const old = { ...DATA, strings: undefined } as unknown as TooltipData;
 
-    expect(() => gemTip({ gem: gem({ tier: 1 }) }, old)).toThrow('no client string "Tier"');
-    expect(() => gemTip({ gem: gem({ tier: 1 }) }, { ...DATA, strings: {} })).toThrow('no client string "Tier"');
+    expect(() => gemTip({ gem: gem(), level: 3 }, old)).toThrow('no client string');
+    expect(() => gemTip({ gem: gem(), level: 3 }, { ...DATA, strings: {} })).toThrow('no client string');
   });
 });
 

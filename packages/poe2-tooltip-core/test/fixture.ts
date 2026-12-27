@@ -53,7 +53,6 @@ export const DATA: TooltipData = {
   // The rows of ClientStrings the gem tooltip reads, as the game words them.
   strings: {
     Level: 'Level',
-    Tier: 'Tier',
     ItemDisplaySkillGemLevelFromGem: '{0} Level from Gem',
     ItemDisplaySkillGemLevelsFromGem: '{0} Levels from Gem',
     ItemDisplaySkillGemLevelFromGemMaxLevel: '{0} Level from Gem (Max)',

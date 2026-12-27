@@ -37,7 +37,7 @@ export const NODE_FRAMES: Readonly<Record<NodeKind, PassiveFrame>> = {
  * ({@link Span.keyword}): `buildTooltip({ kind: 'keyword', id })` builds that one the same way.
  *
  * @throws when a keyword id is not in `data.keywords`, when a gem's or an augment's tooltip needs a game text
- * `data.strings` lacks, when an augment's or an item's needs a frame `data.frames` lacks, or when an item names a mod
+ * `data.strings` lacks, when a gem's corruption changes its level to one its data lacks, when an augment's or an item's needs a frame `data.frames` lacks, or when an item names a mod
  * its `mods` lack or gives one values without the `descriptions` to render them.
  */
 export function buildTooltip(input: TooltipInput, data: TooltipData): Tooltip {

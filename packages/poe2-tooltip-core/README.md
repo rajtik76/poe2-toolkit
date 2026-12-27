@@ -110,8 +110,8 @@ A gem's tooltip follows the game's own, checked against screenshots of it:
 - the header: the gem's icon in its frame, its name, its first tag under it, on
   the gem title bar (`banner`, `icon`, `subtitle`); its hover image behind the
   tooltip (`background`), the common one for a gem without;
-- the rows, in the game's order: further tags, category (a support's families), tier
-  (poe2db's, the game has none), level, reservation, cost, cooldown with stored uses,
+- the rows, in the game's order: further tags, category (a support's families),
+  level (no tier: poe2db shows one, the game does not), reservation, cost, cooldown with stored uses,
   attack speed, time and added time (cast time for a spell), crit chance, an attack's
   damage (the first stat set's), the level and attributes it requires (a
   support's own level, below), a support's requirement ("Support Requirements: +5 Int", below), the weapon it

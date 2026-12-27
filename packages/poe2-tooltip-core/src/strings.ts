@@ -15,7 +15,6 @@ export const TOOLTIP_STRINGS = {
   levelsFromCorruption: 'ItemDisplaySkillGemPlusLevelsFromCorruption',
   levelLostToCorruption: 'ItemDisplaySkillGemMinusLevelFromCorruption',
   levelsLostToCorruption: 'ItemDisplaySkillGemMinusLevelsFromCorruption',
-  tier: 'Tier',
   requires: 'ItemRequirementsLabel',
   supportRequirements: 'SupportGemRequirementsLabel',
   str: 'SupportGemCountShortStrength',

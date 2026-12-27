@@ -11,7 +11,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 - A gem's tooltip as the player's gem has it (#106): `quality`, its row and its bonus added
   into the skill's lines, as the game shows it; `levelFromCorruption`, "18 Levels from Gem" and
   "-1 Level from Corruption" under the level, the gem's own level read for what it requires;
-  `corrupted`; `advanced`, the game's advanced view, with the bonus on its own and its range.
+  a level the skill has no data of throws; `corrupted`; `advanced`, the game's advanced view, with the bonus on its own and its range.
   A `quality` needs gem data with `qualityBonuses`, and `levelFromCorruption` tooltip data with
   its texts: extract both again.
 - "Added Attack Time" in a gem's tooltip (#107). It needs tooltip data with its text.
@@ -25,6 +25,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- No "Tier" row in a gem's tooltip (#107): poe2db shows one, the game does not. `Gem.tier` stays
+  in gem-extractor's data for an app to show.
 - A gem's rows are in the game's order (#107): the critical hit chance before the attack damage,
   the first stat set's attack damage among the rows, with tabs too, and none under the tab of a
   later set that has the same.

@@ -1,5 +1,5 @@
 /**
- * A gem's tooltip, laid out as poe2db lays it out: the icon by the title, the gem's rows (tier, level, cost, cast time,
+ * A gem's tooltip, laid out as poe2db lays it out: the icon by the title, the gem's rows (level, cost, cast time,
  * ...), its description under the separator, the stat lines of each of its skills in the game's order with each stat
  * set under its label, the quality bonus, the flavour text and the game's line on how a gem is used. The rows follow
  * the game's order; the labels and value templates are the game's own (`ClientStrings`).
@@ -486,6 +486,10 @@ function tooltipTab(tab: Tab, data: TooltipData): TooltipTab {
   };
 }
 
+/**
+ * @throws when corruption changes the level to one the skill's data does not have: its rows would be another level's. As
+ * `withQuality` too.
+ */
 export function gemTooltip(
   { gem, scaling, requirement, level, levelFromCorruption = 0, quality: percent, corrupted, twiceCorrupted, advanced = false, supportPanel, supportBrackets }: GemTooltipInput,
   data: TooltipData,
@@ -497,6 +501,12 @@ export function gemTooltip(
   const attack = gem.tags.includes('Attack');
   // What the skill works at. The gem requires what its own level does.
   const worksAt = level === undefined ? undefined : level + levelFromCorruption;
+  const has = (at: number | undefined): boolean => scaling?.levels.some((entry) => entry.level === at) === true;
+
+  if (levelFromCorruption !== 0 && has(level) && !has(worksAt)) {
+    throw new Error(`"${gem.name}" has no level ${worksAt}, which corruption changes its level ${level} to`);
+  }
+
   const seen = (skill: TooltipSkill): SkillView => withQuality(skill, viewOf(skill, worksAt), { level, quality: percent, advanced });
   const main = scaling ? seen(scaling) : levelView(undefined, worksAt === undefined ? null : [worksAt, worksAt], []);
   const requiredAt: Ends | null = level === undefined || levelFromCorruption === 0 ? main.levels : [level, level];
@@ -505,7 +515,6 @@ export function gemTooltip(
   const head: Line[] = [
     ...(tags.length > 1 ? [inline(tags.slice(1).join(', '), TOOLTIP_COLOURS.gemTags, data)] : []),
     ...(gem.families.length > 0 ? [labelled(CATEGORY_LABEL, gem.families.map((family) => family.name).join(', '), data)] : []),
-    ...(gem.tier !== null ? [labelled(clientString('tier', data), String(gem.tier), data)] : []),
     ...(main.levels ? levelRows(gem, main.levels, level, levelFromCorruption, data) : []),
     ...qualityRow(percent ?? 0, data),
     ...effectRows(main, { attack, support }, data),
