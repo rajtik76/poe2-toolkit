@@ -711,6 +711,17 @@ describe('itemProperties', () => {
     expect(itemProperties({ item: item({ spirit: 100 }), mods, explicits: [{ id: 'Spirit', values: [25] }] }).spirit).toEqual({ value: 125, modified: true });
   });
 
+  it("shortens an attack's time to whole milliseconds, one that comes out whole left whole", () => {
+    const mods = { Speed: mod([['local_attack_speed_+%', 0, 100]]) };
+    const speed = (attackTime: number, increased: number) =>
+      itemProperties({
+        item: item({ weapon: { damageMin: 1, damageMax: 2, critical: 500, attackTime, reloadTime: 0 } }), mods, explicits: [{ id: 'Speed', values: [increased] }],
+      }).attacksPerSecond?.value;
+
+    // 743.75 ms are 743, as on a Fanatic Bow; 556 / 1.39 is 400 and 588 / 1.68 is 350, no millisecond less.
+    expect([speed(833, 12), speed(556, 39), speed(588, 68), speed(714, 68)]).toEqual([1.35, 2.5, 2.86, 2.35]);
+  });
+
   it("counts what a mod without values does not roll, and rounds a chance's exact half to the even digit", () => {
     const sword = item({ weapon: { damageMin: 62, damageMax: 114, critical: 650, attackTime: 690, reloadTime: 0 } });
     const mods = {

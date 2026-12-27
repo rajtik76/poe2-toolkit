@@ -433,7 +433,7 @@ stats:
 - elemental and chaos damage: the added damage and the base's hidden share;
 - critical hit chance in percent, attacks per second and reload time, each to
   two decimals (a chance's exact half to the even digit: 8.125 is 8.12), the attacks
-  from the attack's time in whole milliseconds, `1000 / trunc(ms / (1 + increased / 100))`; attack speed speeds reloading too;
+  from the attack's time in whole milliseconds, `1000 / trunc(ms x 100 / (100 + increased))`; attack speed speeds reloading too;
 - spirit: `round(base x (1 + increased / 100))`;
 - a flask's recovery: `round(base x (1 + quality / 100) x (1 + increased
   amount / 100) x (1 + less / 100))` ("90% less Life Recovered"), less the part a mod recovers at once (a flask that
