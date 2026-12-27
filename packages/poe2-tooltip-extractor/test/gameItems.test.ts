@@ -280,6 +280,28 @@ describe.skipIf(!available())("items' properties as the game shows them", () => 
       expect(words(sections.at(-1)!).slice(1)).toEqual(['Can be Desecrated 4 Times.', 'Item becomes Unstable when Desecrated']);
     });
 
+    it('a corrupted Undying Hate: the desecrations it can no longer have stay on it, in both views', () => {
+      const hate = { ...jewel('Timeless Jewel', [
+        rolled('UniqueJewelAlternateTreeInRadiusAbyssal', { local_unique_jewel_alternate_tree_seed: 3068, local_unique_jewel_alternate_tree_keystone: 3 }),
+      ], 'Undying Hate'), corrupted: true };
+      const rest = [
+        ['Corrupted'],
+        ['They believed themselves driven by necessity,', 'but that desperation made them monstrous.'],
+        ['Place into an allocated Jewel Socket on the Passive Skill Tree. Right click to remove from the Socket.', 'Can be Desecrated 4 Times.', 'Item becomes Unstable when Desecrated'],
+      ];
+
+      expect(tooltip(hate).sections.map(words)).toEqual([
+        ['Jewel', 'Limited to: 1 Historic', 'Radius: Very Large'],
+        ['Glorifying the defilement of 3068 souls in tribute to Kurgal', 'Passives in radius are Conquered by the Abyssals', 'Desecration makes this item unstable', 'Historic'],
+        ...rest,
+      ]);
+
+      const advanced = tooltip(hate, { itemLevel: 86, advanced: true }).sections.map(words);
+
+      // Its own mod's lines differ from the game's in the advanced view: the order, the ranges (#127), "Unscalable Value" (#101).
+      expect([advanced[0], ...advanced.slice(2)]).toEqual([['Jewel: Item Level 86', 'Limited to: 1 Historic', 'Radius: Very Large'], ...rest]);
+    });
+
     it('Undying Hate desecrated three times: those mods under "Historic", one desecration left', () => {
       const hate = jewel('Timeless Jewel', [
         rolled('UniqueJewelAlternateTreeInRadiusAbyssal', { local_unique_jewel_alternate_tree_seed: 27562, local_unique_jewel_alternate_tree_keystone: 4 }),
