@@ -1,8 +1,8 @@
 /**
  * An item's properties as its tooltip shows them: the base's defences, damage and spirit with the item's local mods and
  * its quality applied, and what it requires. The stats are GGG's `local_*` ids, which apply to the item itself and not
- * to the character. The formulas and their rounding follow Path of Building (`Classes/Item.lua`, `BuildModList`), which
- * matches the game; where PoB reads a mod by its text, this reads the stat the mod rolls.
+ * to the character. The defences and the level are checked against items copied from the game (`gameItems.test.ts` of
+ * tooltip-extractor).
  */
 
 import { slotStats } from './augmentTooltip.js';
@@ -200,15 +200,16 @@ function requirements(item: TooltipItem, levels: Levels, totals: Totals): ItemPr
   };
 }
 
-/** The levels that raise an item's requirement: its mods' own, and those its socketed augments require. */
+/** The levels that raise an item's requirement: those of all its mods, and those its socketed augments require. */
 interface Levels {
   mods: readonly number[];
   augments: readonly number[];
 }
 
 /**
- * The base's drop level, raised by each prefix and suffix to four fifths of its level and by each socketed augment to
- * the level it requires, as Path of Building raises it (`Item.lua`): an implicit or a unique's mod does not raise it.
+ * The base's drop level, raised by each mod to four fifths of its level, rounded down, and by each socketed augment to
+ * the level it requires. Every mod counts, an implicit and a unique's too: a Visceral Quiver (61) with its implicit of
+ * level 80 requires 64 in the game, Defiance of Destiny (8) with a mod of level 71 requires 56.
  */
 function levelOf(item: TooltipItem, { mods, augments }: Levels, totals: Totals): number {
   return Math.max(item.dropLevel, ...mods.map((level) => Math.floor(level * 0.8)), ...augments) + sum(totals, 'local_level_requirement_+');
@@ -262,8 +263,7 @@ export function itemProperties(input: ItemPropertiesInput): ItemProperties {
     requirements: requirements(
       input.item,
       {
-        // A prefix or a suffix only, as Path of Building counts them: a base's implicit does not raise it.
-        mods: explicits.filter(({ mod }) => mod.generationType === 'Prefix' || mod.generationType === 'Suffix').map(({ mod }) => mod.level),
+        mods: [...implicits, ...explicits, ...enchants].map(({ mod }) => mod.level),
         augments: (input.augments ?? []).flatMap(({ augment }) => augment.levelRequirement ?? []),
       },
       totals,

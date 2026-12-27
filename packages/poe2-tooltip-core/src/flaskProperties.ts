@@ -1,8 +1,9 @@
 /**
  * A flask's or a charm's properties as its tooltip shows them: the life or mana it recovers over how long, how long a
  * charm lasts, the charges it holds and uses, with its local mods and quality applied. The stats are GGG's `local_*`
- * ids; the formulas follow Path of Building (`Classes/Item.lua`): quality raises a flask's recovery and a charm's
- * duration, not a flask's. The recovery is rounded where Path of Building floors it, as the game's tooltips show.
+ * ids. By the game's `Quality` keyword a flask recovers 1% more per quality, and a charm has 1% increased duration, which
+ * adds to its mods' (3 seconds with 38% increased and 20% quality are 4.7 in the game). The recovery is rounded, as the
+ * game's tooltips show.
  */
 
 import type { ItemValue } from './itemProperties.js';
@@ -41,10 +42,10 @@ function values(flask: NonNullable<TooltipItem['flask']>, totals: Totals, qualit
   const instant = Math.min(sum(totals, 'local_flask_recovery_amount_%_to_recover_instantly') + 100 * sum(totals, 'local_flask_recovers_instantly'), 100);
 
   return {
-    // Rounded, as the game shows it (an Ultimate Life Flask's 920 x 1.2 x 1.96 = 2163.84 is 2164); Path of Building floors.
+    // An Ultimate Life Flask's 920 x 1.2 x 1.96 = 2163.84 is 2164 in the game.
     recovery: round(flask.recovery * (1 + quality / 100) * amount * (1 - instant / 100)),
     duration: flask.kind === 'charm'
-      ? round(seconds * (1 + sum(totals, 'local_charm_duration_+%') / 100) * (1 + quality / 100) * durationMore, 1)
+      ? round(seconds * (1 + (sum(totals, 'local_charm_duration_+%') + quality) / 100) * durationMore, 1)
       : round((seconds * (1 + sum(totals, 'local_flask_duration_+%') / 100) / (1 + sum(totals, 'local_flask_recovery_speed_+%') / 100)) * durationMore, 1),
     chargesUsed: Math.floor(flask.chargesUsed * (1 + sum(totals, 'local_charges_used_+%') / 100)),
     chargesMax: Math.floor(flask.chargesMax * (1 + sum(totals, 'local_max_charges_+%') / 100)),

@@ -37,8 +37,8 @@ describe('an item tooltip', () => {
     expect(text(tooltip.title)).toBe('Base');
     expect(tooltip.title[0]!.colour).toBe('#c8c8c8');
     expect(tooltip).not.toHaveProperty('subtitle');
-    // An implicit does not raise the level requirement, as Path of Building counts it.
-    expect(lines(tooltip)).toEqual([['Ring'], ['base_maximum_life (10-20)']]);
+    // Its implicit's level raises the one it requires.
+    expect(lines(tooltip)).toEqual([['Ring'], ['Requires: Level 40'], ['base_maximum_life (10-20)']]);
   });
 
   it('frames a runeforged base in the runic frame of its rarity, where the data has it', () => {
@@ -51,13 +51,17 @@ describe('an item tooltip', () => {
     expect(build({ item: runeforged, rarity: 'rare', title: 'Armageddon Talons' }).header).toEqual(DATA.frames.Rare!.headerDouble);
   });
 
-  it("raises the level requirement by a prefix's or a suffix's level only, not an implicit's or a unique mod's", () => {
+  it("raises the level requirement by every mod's level: a prefix's, an implicit's, a unique's and an enchantment's", () => {
     const level = (input: Partial<ItemTooltipInput>): number => properties({ item: item(), ...input }).requirements.level;
 
     expect(level({ explicits: ['Life'] })).toBe(40);
     expect(level({ explicits: ['LifeAgain'] })).toBe(8);
-    expect(level({ implicits: ['Life'] })).toBe(1);
-    expect(level({ mods: { ...MODS, High: mod([['base_maximum_life', 1, 2]], { generationType: 'Unique', level: 80 }) }, explicits: ['High'] })).toBe(1);
+    expect(level({ implicits: ['Life'] })).toBe(40);
+
+    const mods = { ...MODS, High: mod([['base_maximum_life', 1, 2]], { generationType: 'Unique', level: 71 }) };
+
+    expect(level({ mods, explicits: ['High'] })).toBe(56);
+    expect(level({ mods, enchants: ['High'] })).toBe(56);
   });
 
   it('keeps the link of a class line, and shows none for a class without one', () => {
@@ -598,7 +602,7 @@ describe('a flask and a charm', () => {
     expect(quality[1]![1]).toEqual({ text: '4.80', colour: 'augmented' });
   });
 
-  it("applies a flask's and a charm's local mods as Path of Building does", () => {
+  it("applies a flask's and a charm's local mods", () => {
     const mods: Record<string, TooltipMod> = {
       Amount: mod([['local_flask_amount_to_recover_+%', 40, 50], ['local_flask_life_to_recover_+%', 0, 50]]),
       Speed: mod([['local_flask_recovery_speed_+%', 40, 50], ['local_flask_duration_+%', 0, 50]]),
@@ -640,6 +644,8 @@ describe('a flask and a charm', () => {
       chargesUsed: { value: 20, modified: false },
       chargesMax: { value: 40, modified: false },
     });
+    // Its quality adds to its increased duration: 4 x 1.58 = 6.32, not 4 x 1.38 x 1.2 = 6.62.
+    expect(itemProperties({ item: charm, mods, quality: 20, explicits: [{ id: 'Duration', values: [38] }] }).flask?.duration).toEqual({ value: 6.3, modified: true });
     expect(itemProperties({ item: item(), mods }).flask).toBeNull();
   });
 });

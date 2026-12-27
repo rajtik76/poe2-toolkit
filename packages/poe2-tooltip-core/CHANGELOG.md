@@ -25,6 +25,13 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Every mod raises an item's level requirement (#109), an implicit and a unique's too, not only
+  a prefix and a suffix: Defiance of Destiny requires 56, a normal Visceral Quiver 64.
+- A charm's quality adds to its increased duration (#110) instead of multiplying it.
+- A time or a chance of a gem that is an exact half of its last decimal goes to the even digit, as
+  in the game (#108): a cast time of 0.125 is "0.12s".
+- A support's "Category" is the game's own text, linked to its popup (#108). It needs tooltip data
+  with the text: extract it again.
 - No "Tier" row in a gem's tooltip (#107): poe2db shows one, the game does not. `Gem.tier` stays
   in gem-extractor's data for an app to show.
 - A gem's rows are in the game's order (#107): the critical hit chance before the attack damage,

@@ -117,7 +117,8 @@ A gem's tooltip follows the game's own, checked against screenshots of it:
   support's own level, below), a support's requirement ("Support Requirements: +5 Int", below), the weapon it
   needs. The labels and value templates are the game's
   (`ClientStrings`, `TOOLTIP_STRINGS`): `"Cast Time"`, `"{0}s"`,
-  `"{0}% of base"`;
+  `"{0}% of base"`. Times and chances have two decimals, an exact half going to
+  the even digit, as in the game: a cast time of 0.125 is "0.12s";
 - the separator, then the description;
 - the stat lines, every other one on the band (`SectionStyle.band`). A gem with
   several skills (Freezing Trap's own and the two it grants) or a skill with
@@ -417,7 +418,7 @@ rolled, "+162(150-164)". So give the values without the bonus. A mod without
 
 **Properties.** `itemProperties(input)` gives the numbers of those rows alone,
 for a planner that shows them its own way. They apply the item's `local_*`
-stats, as Path of Building does (`Classes/Item.lua`) and the game shows:
+stats:
 
 - defences: `round((base + flat) x (1 + increased / 100) x (1 + quality / 100))`,
   the hybrid increases ("Armour and Evasion") added to each defence they name;
@@ -437,15 +438,16 @@ stats, as Path of Building does (`Classes/Item.lua`) and the game shows:
   Recovered: 920 x 1.2 x 1.96 = 2163.84, the game's 2164), where Path of
   Building floors; its duration: `round(base /
   (1 + increased recovery speed / 100), 1)` seconds, quality aside; a charm's
-  duration: `round(base x (1 + increased duration / 100) x (1 + quality /
-  100), 1)`; charges used and held: `floor(base x (1 + increased / 100))`;
+  duration: `round(base x (1 + (increased duration + quality) / 100), 1)`, its
+  quality added to its mods (3 seconds with 38% and 20% quality are 4.7); charges used and held: `floor(base x (1 + increased / 100))`;
 - the level requirement: the base's drop level, raised by each mod to four
-  fifths of its level and by each socketed augment to its own; the attributes
+  fifths of its level, rounded down, and by each socketed augment to its own; the attributes
   changed by the local requirement mods.
 
 Checked against the game: a rare Siege Crossbow with 23% quality, a rune's 40%
 and its mods' 116% increased physical damage and 41 to 67 added gives the
-game's 205-570.
+game's 205-570. The defences, the levels, a flask and the charms are compared with
+items of the game in tooltip-extractor's `test/gameItems.test.ts`.
 
 A value differs from the base's (`modified`) when the explicits or the quality
 change it; the implicits are the base's own. A mod given no values changes no
@@ -454,9 +456,9 @@ property, unless it has nothing to roll.
 A socketed augment's stats (rune-extractor's `effectStats`, and `bondedStats`
 with `bonded`) for the item's slots apply as the item's own: a rune's 40%
 increased physical damage is in the weapon's damage row, as in the game. An
-augment raises the level requirement to the level it requires, a prefix or a
-suffix to four fifths of its level; an implicit or a unique's mod does not
-raise it, as Path of Building counts it.
+augment raises the level requirement to the level it requires, every mod to four
+fifths of its level, an implicit and a unique's too: a normal Visceral Quiver (61)
+requires 64 by its implicit, Defiance of Destiny on a Jade Amulet (8) 56.
 
 Give the item's slots (`augmentSlots`, as the augments' lines name them: the
 keys of rune-extractor's `slotClasses`): item-core's `socketedAugments` gives them
