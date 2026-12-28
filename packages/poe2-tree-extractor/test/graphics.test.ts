@@ -13,7 +13,7 @@ interface AtlasJson {
 }
 
 const ATLASES: { name: string; frames: number }[] = [
-  { name: 'skills', frames: 806 },
+  { name: 'skills', frames: 809 },
   { name: 'frame', frames: 17 },
   { name: 'mastery-effect-active', frames: 68 },
   { name: 'jewel-radius', frames: 16 },

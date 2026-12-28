@@ -332,15 +332,9 @@ describe.skipIf(!available())('gems 1:1 against the deployed golden', () => {
   });
 
   it('reproduces the per-level requirement curves exactly', () => {
-    // The golden data has 1 where the level progression says 0: there the skill's own level counts. A support has one level.
-    const first = (requirements: GemData['requirements'], key: string) => Object.values(requirements[key]!.levels)[0]!.requiredLevel;
-    const raised = Object.keys(built.requirements).filter((key) => first(built.requirements, key) !== first(goldenReqs, key));
-    const others = (requirements: GemData['requirements']) => Object.fromEntries(Object.entries(requirements).filter(([key]) => !raised.includes(key)));
-
-    expect(others(built.requirements)).toEqual(others(goldenReqs));
-    expect(first(built.requirements, 'SkillGemPinnacleOfPower')).toBe(60);
-    expect(raised.filter((key) => key !== 'SkillGemPinnacleOfPower' && !built.gems[key]!.lineage)).toEqual([]);
-    expect([25, 65].map((level) => raised.filter((key) => first(built.requirements, key) === level).length)).toEqual([2, 78]);
+    expect(built.requirements).toEqual(goldenReqs);
+    // The level progression says 0 for a support: there the skill's own level counts.
+    expect(Object.values(built.requirements['SkillGemPinnacleOfPower']!.levels)[0]!.requiredLevel).toBe(60);
   });
 
   it('reproduces the tooltip scaling exactly', () => {

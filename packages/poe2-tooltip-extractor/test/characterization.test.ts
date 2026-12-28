@@ -10,7 +10,7 @@ import type { TooltipData } from '@poe2-toolkit/tooltip-core';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import {
-  buildAnointments, buildFrames, buildKeywords, buildStrings, buildTooltipIcons, parseMarkupImages, readMarkupColours, readUiSettings, TOOLTIP_ART,
+  buildAnointments, buildFrames, buildJewelRadii, buildKeywords, buildStrings, buildTooltipIcons, parseMarkupImages, readMarkupColours, readUiSettings, TOOLTIP_ART,
 } from '../src/index.js';
 
 const REPO_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
@@ -55,22 +55,13 @@ describe.skipIf(!available())('tooltips 1:1 against the golden', () => {
       strings: await buildStrings(source),
       images: parseMarkupImages(await readUiSettings(source)),
       frames: await buildFrames(source),
+      jewelRadii: await buildJewelRadii(source),
     };
     golden = JSON.parse(readFileSync(GOLDEN_TOOLTIPS, 'utf8')) as TooltipData;
   });
 
-  it('reproduces the colours, keywords, art and anointment items exactly', () => {
-    // The gem art, the game texts, the inline images and the item frames are newer than the golden data: compared on
-    // their own below.
-    const older = (data: TooltipData): object => ({
-      ...data,
-      strings: undefined,
-      images: undefined,
-      frames: undefined,
-      art: { ...data.art, gem: undefined, pin: { ...data.art.pin, pin4k: undefined, close4k: undefined } },
-    });
-
-    expect(older(built)).toEqual(older(golden));
+  it('reproduces the tooltip data exactly', () => {
+    expect(built).toEqual(golden);
   });
 
   const nodeFrames = testRows('PassiveSkillTreeNodeFrameArt', 'Header');

@@ -28,9 +28,9 @@ describe.skipIf(!inputsAvailable() || !goldenArtAvailable())('buildGraphics repr
     manifest = parseShaManifest(readFileSync(join(GOLDEN_DIR, 'png.sha256'), 'utf8'));
     const source = await createCdnSource({ patch: PATCH, cacheDir: CACHE_DIR, tablesDir: TABLES_DIR });
     tree = await buildTree(source);
-    // Without the notables of a jewel, which are newer than the golden data (below), and with the default set alone: the CDN drops the bundles of an old patch, and this one's Abyss circles are gone.
+    // With the default set of jewel circles alone: the CDN drops the bundles of an old patch, and this one's Abyss circles are gone.
     const { Default } = tree.jewelRadii.art;
-    atlases = (await buildGraphics(source, { ...tree, jewelPassives: {}, jewelRadii: { ...tree.jewelRadii, art: { Default: Default! } } })).atlases;
+    atlases = (await buildGraphics(source, { ...tree, jewelRadii: { ...tree.jewelRadii, art: { Default: Default! } } })).atlases;
   });
 
   it.each(ATLAS_NAMES)('reproduces the %s frame-map', (name) => {
