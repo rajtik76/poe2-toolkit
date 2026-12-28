@@ -14,6 +14,11 @@ All packages share one version and are released together, unchanged ones too:
    `packages/<pkg>/CHANGELOG.md`; a package without any says so.
 4. Commit it all and push `main` once. Do not tag by hand: the workflow creates the
    tags.
+5. Once npm has every package at the new version, bless the golden data with it and run
+   the suites: `node scripts/golden-fixtures/setup.mjs --bless --bless-release`, then
+   `npm test`. A suite that held a change back as newer than the golden data fails now
+   that the release has it: compare it with the golden data like the rest. The weekly
+   Golden workflow fails on it otherwise.
 
 A push to `main` that touches a `packages/*/package.json` runs
 `.github/workflows/release.yml`, once for all of them. It builds
