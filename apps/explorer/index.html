@@ -36,12 +36,17 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600;700&family=JetBrains+Mono:wght@400;500&family=Archivo:wdth,wght@62..125,900&display=swap"
     />
-    <!-- Umami (self-hosted, cookieless). data-domains keeps localhost and previews out of the stats. -->
+    <!--
+      Umami (self-hosted, cookieless). data-domains keeps localhost, previews and other people's copies out of the stats.
+      It sends nothing on its own: src/shell/usage.ts tells it what to count, and no query of an address ever goes out.
+    -->
     <script
       defer
       src="https://stats.rajtik.com/script.js"
       data-website-id="e2279fa4-6627-407d-af1f-aa055841c5cc"
       data-domains="poe2-toolkit.rajtik.com"
+      data-auto-track="false"
+      data-exclude-search="true"
     ></script>
   </head>
   <body>

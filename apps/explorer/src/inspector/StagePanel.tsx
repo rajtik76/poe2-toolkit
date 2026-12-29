@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import type { HowItWorks } from '../docs/howItWorks';
 import { HowItWorksBlock } from '../docs/HowItWorksBlock';
 import { TOOLKIT_REPO } from '../shell/links';
+import { countTab } from '../shell/usage';
 import { Badge } from '../ui/Badge';
 import { HideButton } from '../ui/Panel';
 import { Tabs } from '../ui/Tabs';
@@ -70,8 +71,13 @@ export function DetailHead({
 export function StageTabs<K extends string>({ tabs, stages }: { tabs: readonly Tab<K | FixedKey>[]; stages: Stages<K> }) {
   const [tab, setTab] = useState<K | FixedKey>(tabs[0]!.key);
 
+  const open = (next: K | FixedKey): void => {
+    setTab(next);
+    countTab(next);
+  };
+
   return (
-    <Tabs tabs={tabs} active={tab} onChange={setTab}>
+    <Tabs tabs={tabs} active={tab} onChange={open}>
       {tab === 'code' && (
         <>
           <p className="caption">The calls that produce each stage</p>

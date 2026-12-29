@@ -72,6 +72,20 @@ deploy once without the build cache. `.github/workflows/explorer-patch.yml` does
 same as a fallback, a few times a day, as often as GitHub runs its schedule. A failed build
 leaves the last good site up and is not retried until the next push or patch.
 
+## What the site measures
+
+The live site counts its use with [Umami](https://umami.is), self-hosted and without cookies
+(`src/shell/usage.ts`, the script in `index.html`):
+
+- which sheet was opened, each under an address of its own (`/tree`, `/items`);
+- an event `time` on leaving a sheet: how long it was on screen, in a band (`0-10 s`, `10-30 s`, `30 s-2 min`,
+  `over 2 min`). A phone that ends the browser in the background sends none;
+- an event `tab` for a tab opened in the detail panel (`code`, `docs`).
+
+With them goes what Umami reads of every visit: the browser, the language, the size of the screen, the country and the
+site the visitor came from. What was searched or picked is never sent: the query of the address is left out. The script
+runs on `poe2-toolkit.rajtik.com` alone (`data-domains`), so a local run or a copy of the site elsewhere sends nothing.
+
 ## Screens
 
 The screens are numbered like the sheets of a drawing set; `?sheet=classes`
@@ -464,7 +478,7 @@ the items, the mods, the augments and the tooltips.
 | `src/classes/` | The classes screen: the pick and its URL state, the class list, the detail panel, the code sample. |
 | `src/inspector/` | The JSON and code views, the tokenizer that colours them, the stage panel both screens use, and the lines every code sample opens with (the tables decoded with `exportTables`, then the source). |
 | `src/docs/` | The Docs tab: the notes per kind of object and their links into each package's README, DATA.md and source, and the tours shown before a pick. |
-| `src/shell/` | The sheets, their shared layout and bar, the navigation, the footer and the outbound links. |
+| `src/shell/` | The sheets, their shared layout and bar, the navigation, the footer, the outbound links, and what the site measures (`usage.ts`). |
 | `src/ui/` | Shared controls and their styles, used by every screen. |
 | `scripts/extract-data.mjs` | Writes `public/data/tree/`, `gems/`, `tooltips/`, `runes/` (with the augments' socket art), `items/`, `mods/`, `paperdoll/` and `skillpanel/` from the GGPK extract. |
 | `Dockerfile`, `nginx.conf` | The production image: extraction at build time, static nginx. |
