@@ -18,7 +18,7 @@ import { tooltipStages } from '../src/tooltips/tooltipStages';
 import { nodeTooltipHref, pickId, readTooltipPick, withTooltipPick } from '../src/tooltips/urlState';
 import { placeHoverTooltip } from '../src/tree/hoverPlacement';
 import { byText, change, click, flush, layOutStage, render } from './dom';
-import { classesJson, rawTree } from './fixture';
+import { classesJson, QUEST_REWARDS, rawTree } from './fixture';
 import { gemFiles, gemsJson } from './gemFixture';
 import { itemFiles, itemsJson } from './itemFixture';
 import { runeFiles, runesJson } from './runeFixture';
@@ -984,6 +984,19 @@ describe('Tree sheet tooltips', () => {
     expect(host.querySelector('.panel-tooltip .poe2-tooltip__title')?.textContent).toBe('Swift Hunter');
     expect(host.querySelector('.panel-tooltip-link')?.getAttribute('href')).toBe('./?sheet=tooltips&node=200');
     expect(host.querySelector('.stat-block')).toBeNull();
+  });
+
+  it("shows a quest reward's options in the panel and over the ring", async () => {
+    const host = await open('?node=52660', { ...files(), '/d/tree/data.json': { ...rawTree(), questRewards: QUEST_REWARDS } });
+    const options = (at: string) => [...host.querySelectorAll(`${at} .poe2-tooltip__option`)].map((option) => option.textContent);
+
+    expect(options('.panel-tooltip')).toEqual(['125% increased Stun Threshold', '230% increased Elemental Ailment Threshold']);
+    expect(host.querySelector('.stat-block')).toBeNull();
+
+    act(() => view.props?.onQuestRewardHover?.(52660, { x: 40, y: 50 }));
+    expect(options('.hover-tooltip')).toHaveLength(2);
+    act(() => view.props?.onQuestRewardHover?.(null));
+    expect(host.querySelector('.hover-tooltip')).toBeNull();
   });
 
   it('shows the hovered node beside the pointer, gone when the pointer leaves', async () => {

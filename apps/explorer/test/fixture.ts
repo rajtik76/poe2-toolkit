@@ -1,5 +1,5 @@
 import { classCatalog } from '@poe2-toolkit/tree-core';
-import type { CatalogClass } from '@poe2-toolkit/tree-core';
+import type { CatalogClass, QuestReward } from '@poe2-toolkit/tree-core';
 import { normalizeGggTree } from '@poe2-toolkit/tree-core/ggg';
 import type { GggTreeJson } from '@poe2-toolkit/tree-core/ggg';
 
@@ -117,6 +117,14 @@ export function rawTree(): GggTreeJson {
     max_y: 2000,
   };
 }
+
+/** A quest reward without a choice, and one with two: the first has an icon of its own, the second the reward's. */
+export const QUEST_REWARDS: QuestReward[] = [
+  { skill: 34570, name: 'Head of the Winter Wolf', stats: ['+10% to Cold Resistance'], x: 583.6, y: -1512.6, icon: 'Art/Wolf', unlockText: 'Unlocked in Act 1', description: 'Find Beira in Clearfell' },
+  { skill: 52660, name: 'Venom Draught', stats: [], x: 1029.7, y: 1257.5, icon: 'Art/Potion' },
+  { skill: 51539, name: 'Venom Draught of Stone', stats: ['25% increased Stun Threshold'], choiceOf: 52660, icon: 'Art/PotionRed' },
+  { skill: 1322, name: 'Venom Draught of the Veil', stats: ['30% increased Elemental Ailment Threshold'], choiceOf: 52660, icon: 'Art/Potion' },
+];
 
 /** The classes.json tree-extractor writes for {@link rawTree}. */
 export function classesJson(): CatalogClass[] {

@@ -1,6 +1,6 @@
-import type { PlacedEffect, PlacedNode } from '@poe2-toolkit/tree-scene';
+import type { PlacedEffect, PlacedNode, PlacedQuestReward } from '@poe2-toolkit/tree-scene';
 import { describe, expect, it } from 'vitest';
-import { nodeSprites } from '../src/tree/nodeSprites';
+import { nodeSprites, questRewardSprites } from '../src/tree/nodeSprites';
 
 const url = (atlas: string) => `/d/assets/${atlas}.png`;
 
@@ -40,5 +40,16 @@ describe('nodeSprites', () => {
   it('leaves out what a node does not draw and keys the atlases lack', () => {
     expect(nodeSprites(node({ kind: 'mastery' }), undefined, resources, url)).toEqual([]);
     expect(nodeSprites(node({ kind: 'keystone' }), undefined, resources, url)).toEqual([]);
+  });
+});
+
+describe('questRewardSprites', () => {
+  const reward: PlacedQuestReward = { skill: 40, x: 0, y: 0, icon: 'Art/Potion', iconSize: 120, frameSize: 180, radius: 90, taken: false, hasChoices: true, numberSize: 100 };
+  const keys = ['QuestRewardChoiceFrameAllocated', 'questRewardActive:Art/Potion', 'questRewardNumber:2', 'QuestRewardChoiceFrameUnallocated', 'questRewardInactive:Art/Potion'];
+  const quests = { manifest: { frames: Object.fromEntries(keys.map((key, x) => [key, frame('quest-rewards', x)])) }, atlases: {} };
+
+  it('cuts the sprites of its state: the frame, the icon and the number of its pick', () => {
+    expect(questRewardSprites({ ...reward, taken: true, picked: 42, number: 2 }, quests, url).map(({ name }) => name)).toEqual(keys.slice(0, 3));
+    expect(questRewardSprites(reward, quests, url).map(({ name }) => name)).toEqual(keys.slice(3));
   });
 });

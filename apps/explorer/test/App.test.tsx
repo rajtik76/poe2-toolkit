@@ -5,7 +5,7 @@ import { App } from '../src/App';
 import type { Fetchers } from '../src/data/fetchers';
 import { ATLAS_NAMES } from '../src/data/treeBundle';
 import { byText, change, click, flush, render, unmountAll } from './dom';
-import { classesJson, rawTree } from './fixture';
+import { classesJson, QUEST_REWARDS, rawTree } from './fixture';
 
 // Pixi needs WebGL; the screen only hands TreeView its props, so the tests read those.
 const view: { props: TreeViewProps | null } = { props: null };
@@ -167,13 +167,72 @@ describe('TreeScreen', () => {
 
     expect(section()?.querySelector('.caption')?.textContent).toContain("data.json's 1 passives");
     expect(section()?.textContent).toContain('Venom Draught');
-    expect(section()?.textContent).toContain('rewards.has(id)');
+    expect(section()?.textContent).toContain('questPassives(data, allocation)');
     expect(host.querySelector('.detail')?.textContent).toContain("data.json's 1 notables Undying Hate puts in place");
     expect(host.querySelector('.detail')?.textContent).toContain('Ephemeral Contact');
     click(byText(host, '.node-row', 'Life'));
     expect(section()).toBeNull();
     unmountAll();
     expect((await open()).querySelector('[aria-label="Quest rewards"]')).toBeNull();
+  });
+
+  describe('quest rewards', () => {
+    const quests = (frames: Record<string, unknown> = {}) => ({
+      ...files(),
+      '/d/tree/data.json': { ...rawTree(), questRewards: QUEST_REWARDS },
+      '/d/tree/assets/quest-rewards.json': { frames },
+    });
+    const inBuild = (host: HTMLElement) => host.querySelector<HTMLSelectElement>('.detail-head select')!;
+
+    it('lists them, picks one from the list or the ring, and frames it', async () => {
+      const host = await open('', quests());
+
+      click(byText(host, '.node-row', 'Head of the Winter Wolf'));
+      expect(heading(host)).toBe('Head of the Winter Wolf');
+      expect(badges(host)).toEqual(['questReward', '34570']);
+      expect(window.location.search).toContain('node=34570');
+      expect(view.props?.focus).toMatchObject({ minX: 583.6 - 90 - 1200 });
+      expect(host.querySelector('.stat-block li')?.textContent).toBe('+10% to Cold Resistance');
+
+      act(() => view.props?.onQuestRewardClick?.(52660, { x: 0, y: 0 }));
+      expect(heading(host)).toBe('Venom Draught');
+    });
+
+    it('takes one, or one of its choices, and gives it back', async () => {
+      const host = await open('?node=34570', quests());
+      const drawn = (skill: number) => view.props?.scene.questRewards.find((reward) => reward.skill === skill);
+
+      expect([...inBuild(host).options].map((option) => option.text)).toEqual(['not taken', 'taken']);
+      change(inBuild(host), '34570');
+      expect(drawn(34570)?.taken).toBe(true);
+      expect(inBuild(host).value).toBe('34570');
+
+      act(() => view.props?.onQuestRewardClick?.(52660, { x: 0, y: 0 }));
+      expect([...inBuild(host).options].map((option) => option.text)).toEqual(['not taken', '1 · Venom Draught of Stone', '2 · Venom Draught of the Veil']);
+      change(inBuild(host), '1322');
+      expect(heading(host)).toBe('Venom Draught of the Veil');
+      expect(drawn(52660)).toMatchObject({ taken: true, picked: 1322, number: 2 });
+      change(inBuild(host), '');
+      expect(drawn(52660)?.taken).toBe(false);
+      expect(drawn(34570)?.taken).toBe(true);
+    });
+
+    it('shows one at each stage, with the sprites it is drawn by', async () => {
+      const cut = { frame: { x: 0, y: 0, w: 1, h: 1 } };
+      const host = await open('?node=52660', quests({ QuestRewardChoiceFrameUnallocated: cut, 'questRewardInactive:Art/Potion': cut }));
+      const pre = () => host.querySelector('.detail pre')?.textContent;
+
+      expect(pre()).toContain('"choiceOf": 52660');
+      expect([...host.querySelectorAll('.art-strip span')].map((name) => name.textContent)).toEqual(['QuestRewardChoiceFrameUnallocated', 'questRewardInactive:Art/Potion']);
+      click(byText(host, '[role=tab]', 'Core'));
+      expect(pre()).toContain('"taken": false');
+      click(byText(host, '[role=tab]', 'Scene'));
+      expect(pre()).toContain('"frameSize": 180');
+      click(byText(host, '[role=tab]', 'Code'));
+      expect(pre()).toContain('toggleQuestReward(data, allocation, 52660)');
+      click(byText(host, '[role=tab]', 'Docs'));
+      expect(host.querySelector('.detail')?.textContent).toContain('on the ring around the ascendancy');
+    });
   });
 
   it('opens and focuses the node in the URL', async () => {

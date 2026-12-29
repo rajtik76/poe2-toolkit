@@ -106,7 +106,8 @@ interface RenderResources {
 ```
 
 To draw a node, the renderer turns it into a sprite key with the helpers in
-[`spriteKeys`](src/spriteKeys.ts) (`iconKeyFor`, `frameKeyFor`, `effectKeyFor`, `jewelRadiusKeyFor`, `questRewardIconKeyFor`, ...),
+[`spriteKeys`](src/spriteKeys.ts) (`iconKeyFor`, `frameKeyFor`, `effectKeyFor`, `jewelRadiusKeyFor`,
+`questRewardIconKeyFor`, `questRewardFrameKeyFor`, `questRewardNumberKeyFor`),
 looks that key up in your `manifest`, and blits the rect from the
 matching atlas. The keys follow GGG's atlas naming, so pointing the renderer at a
 different atlas set comes down to swapping that one file. Leave `resources` out

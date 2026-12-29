@@ -35,13 +35,16 @@ export function repoUrl(path: string): string {
   return `${TOOLKIT_REPO}/blob/main/${path}`;
 }
 
-/** The passives quests grant, which no node of the tree stands for. */
+/** The passives quests grant, on the ring around the ascendancy. */
 export const QUEST_REWARDS_HOW_IT_WORKS: HowItWorks = {
-  text: 'Passives a quest grants. The tree has no place for them, so they are no nodes, but Path of Building lists the ones a character has among its nodes. A choice names its reward in choiceOf; the reward has no lines of its own.',
-  pkg: 'poe2-tree-extractor',
+  text: "Passives a quest grants, on the ring around the ascendancy. Nothing connects to them and they cost no point, so they are no nodes: the export has them in questRewards, questPassives says which a build has and with which choice, and toggleQuestReward takes one or gives it back. A choice names its reward in choiceOf; the reward has no lines of its own. The game hides what a character has not found; the toolkit shows all, since a build does not say what that is. scene.questRewards places them with the icon, frame and number the game draws, in sizes measured on its screenshots.",
+  pkg: TREE_CORE,
   readme: 'quest-rewards',
-  source: 'buildTree.ts',
-  also: [{ label: 'DATA.md', path: 'packages/poe2-tree-extractor/DATA.md#quest-rewards' }],
+  source: 'passives/questRewards.ts',
+  also: [
+    { label: 'the export', path: 'packages/poe2-tree-extractor/README.md#quest-rewards' },
+    { label: 'DATA.md', path: 'packages/poe2-tree-extractor/DATA.md#quest-rewards' },
+  ],
 };
 
 const NODE_KINDS: Record<NodeKind, HowItWorks> = {

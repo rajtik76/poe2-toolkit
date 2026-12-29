@@ -28,6 +28,8 @@ describe('NodePanel', () => {
         onHide={() => undefined}
         tooltips={null}
         jewel=""
+        questReward={null}
+        onQuestReward={() => undefined}
         questRewards={undefined}
         jewelPassives={undefined}
         onJewel={() => undefined}
@@ -70,6 +72,8 @@ describe('NodePanel sprites', () => {
         allocation={{ classId: 0, allocated: [] }}
         tooltips={null}
         jewel=""
+        questReward={null}
+        onQuestReward={() => undefined}
         questRewards={undefined}
         jewelPassives={undefined}
         onJewel={() => undefined}

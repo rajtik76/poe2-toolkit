@@ -1,18 +1,17 @@
-import type { NodeKind } from '@poe2-toolkit/tree-core';
-import type { PlacedNode } from '@poe2-toolkit/tree-scene';
 import { Chips } from '../ui/Chips';
 import { Filters, SearchField } from '../ui/Filters';
 import { Label } from '../ui/Label';
 import { Sidebar } from '../ui/Sidebar';
 import { VirtualList } from '../ui/VirtualList';
+import type { Part, PartKind } from './nodeQuery';
 
 export interface NodeSidebarProps {
   query: string;
   onQuery: (query: string) => void;
-  kinds: readonly NodeKind[];
-  picked: ReadonlySet<NodeKind>;
-  onToggleKind: (kind: NodeKind) => void;
-  nodes: readonly PlacedNode[];
+  kinds: readonly PartKind[];
+  picked: ReadonlySet<PartKind>;
+  onToggleKind: (kind: PartKind) => void;
+  nodes: readonly Part[];
   selected: number | null;
   nameOf: (skill: number) => string;
   onPick: (skill: number) => void;

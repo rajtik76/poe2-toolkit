@@ -92,7 +92,7 @@ the items, the mods, the augments and the tooltips.
    node grants, `grantedSkill`), and the `PlacedNode`
    from `buildScene`, plus a Code tab with the calls that produce each.
    - Left, the parts list: search by name, stat text or id, filter by node
-     kind, every node in a virtualised list with a sticky Name / Id header.
+     kind, every node in a virtualised list with a sticky Name / Id header. The quests' passives are in it too, a kind of their own.
    - Middle, `TreeView`: search hits and the picked node get a ring (a mastery, which
      takes none, its lit pattern); picking
      from the list pans to the node.
@@ -114,9 +114,12 @@ the items, the mods, the augments and the tooltips.
    - The top bar switches class, ascendancy (both from tree-extractor's
      `classes.json`), art or vector render, and node ids. The picked node is in
      the URL (`?node=52`), so it can be linked.
-   - With nothing picked, the detail panel lists the passives quests grant
-     (`questRewards`), which are not on the tree, with the code that tells them
-     from a Path of Building export's nodes, and the notables Undying Hate puts
+   - The passives quests grant are on the ring around the ascendancy, hovered and
+     picked as nodes are. The panel of one says whether the build has it and with
+     which choice (`toggleQuestReward`), which the tree then draws, and shows the
+     reward at each stage: `QuestReward`, `QuestPassive`, `PlacedQuestReward`.
+   - With nothing picked, the detail panel lists all of them (`questRewards`), with
+     the code that takes what a Path of Building export lists, and the notables Undying Hate puts
      in place of the tree's (`jewelPassives`).
 2. **Classes and the hub.** How the centre of the tree is put together and
    where each class starts.

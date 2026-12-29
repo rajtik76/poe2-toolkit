@@ -1,6 +1,7 @@
+import type { TooltipInput } from '@poe2-toolkit/tooltip-core';
 import { useTooltipPin } from '@poe2-toolkit/tooltip-react';
-import { classifyNode, hubArt, shownNode } from '@poe2-toolkit/tree-core';
-import type { BuildAllocation, NodeKind, WorldRect } from '@poe2-toolkit/tree-core';
+import { classifyNode, hubArt, questPassives, shownNode, toggleQuestReward } from '@poe2-toolkit/tree-core';
+import type { BuildAllocation, WorldRect } from '@poe2-toolkit/tree-core';
 import { centreSprites, TreeView } from '@poe2-toolkit/tree-react';
 import type { HighlightStyle, RenderResources } from '@poe2-toolkit/tree-react';
 import { buildScene, nodeBounds } from '@poe2-toolkit/tree-scene';
@@ -15,9 +16,11 @@ import type { TooltipKit } from './HoverTooltip';
 import { masteryKey, withLitMasteries } from './litMasteries';
 import { NodePanel } from './NodePanel';
 import type { NodeStages } from './NodePanel';
-import { findNodes, listNodes, nodeKinds } from './nodeQuery';
+import { findNodes, listNodes, nodeKinds, sceneParts } from './nodeQuery';
+import type { PartKind } from './nodeQuery';
 import { NodeSidebar } from './NodeSidebar';
-import { nodeSprites } from './nodeSprites';
+import { nodeSprites, questRewardSprites } from './nodeSprites';
+import type { QuestRewardStages } from './QuestRewardDetail';
 import { jewelsFor, withSampleJewel } from './sampleJewels';
 import { TopBar } from './TopBar';
 
@@ -57,10 +60,12 @@ export function TreeScreen({ source, base, resources, initialNode, onSelect, too
   const [art, setArt] = useState(true);
   const [ids, setIds] = useState(false);
   const [query, setQuery] = useState('');
-  const [kinds, setKinds] = useState<ReadonlySet<NodeKind>>(new Set());
+  const [kinds, setKinds] = useState<ReadonlySet<PartKind>>(new Set());
   const [selected, setSelected] = useState(initialNode);
   // The sample jewel tried in the picked socket, by its label; it moves along to the next socket picked.
   const [jewel, setJewel] = useState('');
+  // The quest rewards taken in the panel: all of the build there is, as no node is allocated here.
+  const [quests, setQuests] = useState<Pick<BuildAllocation, 'allocated' | 'variantChoices'>>({ allocated: [] });
   // The latest report from the tree, and what the tooltip shows: the same, except while the pin holds it.
   const [hover, setHover] = useState<Hover | null>(null);
   const [shown, setShown] = useState<Hover | null>(null);
@@ -77,10 +82,10 @@ export function TreeScreen({ source, base, resources, initialNode, onSelect, too
   // A plain socket, or a notable that holds one (Crystalline Phylactery).
   const socket = picked && (classifyNode(picked) === 'jewel' || picked.containJewelSocket) ? picked.skill : null;
   const allocation = useMemo<BuildAllocation>(() => {
-    const build = { classId, ...(ascendId !== undefined && { ascendId }), allocated: [] };
+    const build = { classId, ...(ascendId !== undefined && { ascendId }), ...quests };
 
     return socket === null ? build : withSampleJewel(data, build, socket, jewel);
-  }, [data, classId, ascendId, socket, jewel]);
+  }, [data, classId, ascendId, socket, jewel, quests]);
   const scene = useMemo(() => buildScene(data, { allocation }), [data, allocation]);
   const hub = useMemo(() => {
     const art = hubArt(data, classId, ascendId);
@@ -88,22 +93,24 @@ export function TreeScreen({ source, base, resources, initialNode, onSelect, too
     return art && centreSprites(art, centreArtUrl(base));
   }, [data, classId, ascendId, base]);
   const placed = useMemo(() => new Map(scene.nodes.map((node) => [node.skill, node])), [scene]);
+  const parts = useMemo(() => sceneParts(scene), [scene]);
+  const passives = useMemo(() => new Map(questPassives(data, allocation).map((passive) => [passive.skill, passive])), [data, allocation]);
   const effects = useMemo(() => new Map(scene.masteryEffects.map((effect) => [effect.skill, effect])), [scene]);
   // A new set of found masteries rebuilds the whole tree scene, too costly to do on every keystroke.
   const settledQuery = useDebounced(query, SEARCH_DEBOUNCE_MS);
   const hits = useMemo(() => findNodes(data, allocation, settledQuery), [data, allocation, settledQuery]);
   // Kinds of the nodes the list can show at all, so no chip filters down to nothing.
   const kindOptions = useMemo(
-    () => nodeKinds(listNodes(findNodes(data, allocation, ''), placed, new Set())),
-    [data, allocation, placed],
+    () => nodeKinds(listNodes(findNodes(data, allocation, ''), parts, new Set())),
+    [data, allocation, parts],
   );
   // A picked kind whose chip went away (its nodes left with the ascendancy) stops filtering, or the list could empty
   // with no chip left to turn it off.
-  const activeKinds = useMemo<ReadonlySet<NodeKind>>(
+  const activeKinds = useMemo<ReadonlySet<PartKind>>(
     () => new Set(kindOptions.filter((kind) => kinds.has(kind))),
     [kindOptions, kinds],
   );
-  const listed = useMemo(() => listNodes(hits, placed, activeKinds), [hits, placed, activeKinds]);
+  const listed = useMemo(() => listNodes(hits, parts, activeKinds), [hits, parts, activeKinds]);
   const boundsOf = (skill: number) =>
     nodeBounds(scene, [skill], { padding: FOCUS_PADDING, ...(ascendId !== undefined && { ascendancy: ascendId }) });
   // Set only by a pick (and the URL's node on load), so a class or ascendancy switch never moves the view.
@@ -121,8 +128,21 @@ export function TreeScreen({ source, base, resources, initialNode, onSelect, too
   // A mastery gets no ring, so a marked one shows by its lit pattern instead (see withLitMasteries).
   const litKey = useMemo(() => masteryKey(rings, placed), [rings, placed]);
   const drawnScene = useMemo(() => withLitMasteries(scene, litKey), [scene, litKey]);
-  // Every listed id comes from searchNodes over this tree, so the node is always there.
-  const nameOf = useCallback((skill: number) => shownNode(data, skill, allocation)!.name, [data, allocation]);
+  // Every listed id is a quest reward's or comes from searchNodes over this tree, so it is always there.
+  const nameOf = useCallback((skill: number) => (passives.get(skill)?.reward ?? shownNode(data, skill, allocation)!).name, [data, allocation, passives]);
+
+  const questReward = useMemo<QuestRewardStages | null>(() => {
+    const core = selected === null ? undefined : passives.get(selected);
+
+    return core
+      ? {
+          // Data with rewards for the core has them in the export.
+          exported: raw.questRewards!.filter(({ skill, choiceOf }) => skill === core.skill || choiceOf === core.skill),
+          core,
+          placed: scene.questRewards.find(({ skill }) => skill === core.skill),
+        }
+      : null;
+  }, [selected, passives, raw, scene]);
 
   const stages = useMemo<NodeStages | null>(
     () =>
@@ -145,8 +165,12 @@ export function TreeScreen({ source, base, resources, initialNode, onSelect, too
   const sprites = useMemo(() => {
     const node = selected === null ? undefined : placed.get(selected);
 
+    if (questReward?.placed && resources) {
+      return questRewardSprites(questReward.placed, resources, atlasUrl(base));
+    }
+
     return node && resources ? nodeSprites(node, effects.get(node.skill), resources, atlasUrl(base)) : [];
-  }, [selected, placed, effects, resources, base]);
+  }, [selected, placed, effects, questReward, resources, base]);
 
   // A touch reports no leave, so a tooltip opened by a tap would stay: on touch the panel shows the node instead.
   const hovered = (skill: number | null, screen?: { x: number; y: number }) => {
@@ -164,7 +188,13 @@ export function TreeScreen({ source, base, resources, initialNode, onSelect, too
   const notePointer = (event: { pointerType: string }) => {
     pointerType.current = event.pointerType;
   };
-  const hoveredNode = shown === null ? undefined : shownNode(data, shown.skill, allocation);
+  const tooltipOf = (skill: number): TooltipInput | undefined => {
+    const quest = passives.get(skill);
+    const node = shownNode(data, skill, allocation);
+
+    return quest ? { kind: 'questReward', ...quest } : node && { kind: 'node', node };
+  };
+  const hoveredInput = shown === null ? undefined : tooltipOf(shown.skill);
 
   const select = (skill: number) => {
     setSelected(skill);
@@ -176,7 +206,7 @@ export function TreeScreen({ source, base, resources, initialNode, onSelect, too
     setFocus(boundsOf(skill));
   };
 
-  const toggleKind = (kind: NodeKind) => {
+  const toggleKind = (kind: PartKind) => {
     const next = new Set(activeKinds);
 
     if (!next.delete(kind)) {
@@ -241,9 +271,11 @@ export function TreeScreen({ source, base, resources, initialNode, onSelect, too
           wheelZoom
           onNodeClick={select}
           onNodeHover={hovered}
+          onQuestRewardClick={select}
+          onQuestRewardHover={hovered}
         />
-        {shown !== null && hoveredNode !== undefined && tooltips !== null && (
-          <HoverTooltip node={hoveredNode} pointer={shown.pointer} area={shown.area} kit={tooltips} pin={pin} />
+        {shown !== null && hoveredInput !== undefined && tooltips !== null && (
+          <HoverTooltip input={hoveredInput} pointer={shown.pointer} area={shown.area} kit={tooltips} pin={pin} />
         )}
         </div>
       }
@@ -258,6 +290,8 @@ export function TreeScreen({ source, base, resources, initialNode, onSelect, too
             tooltips={tooltips}
             jewel={jewel}
             onJewel={setJewel}
+            questReward={questReward}
+            onQuestReward={(skill) => setQuests((current) => toggleQuestReward(data, current, skill))}
             questRewards={data.questRewards}
             jewelPassives={data.jewelPassives}
             onHide={hide}

@@ -1,6 +1,6 @@
-import { effectKeyFor, frameKeyFor, iconKeyFor } from '@poe2-toolkit/tree-react';
+import { effectKeyFor, frameKeyFor, iconKeyFor, questRewardFrameKeyFor, questRewardIconKeyFor, questRewardNumberKeyFor } from '@poe2-toolkit/tree-react';
 import type { RenderResources } from '@poe2-toolkit/tree-react';
-import type { PlacedEffect, PlacedNode } from '@poe2-toolkit/tree-scene';
+import type { PlacedEffect, PlacedNode, PlacedQuestReward } from '@poe2-toolkit/tree-scene';
 import type { StripImage } from '../inspector/ImageStrip';
 
 /**
@@ -14,13 +14,27 @@ export function nodeSprites(
   resources: RenderResources,
   atlasUrl: (atlas: string) => string,
 ): StripImage[] {
-  const keys = [
-    iconKeyFor(node.kind, node.icon),
-    frameKeyFor(node.kind, false),
-    frameKeyFor(node.kind, true),
-    effect && effectKeyFor(effect.patternKey),
-  ];
+  return cut(
+    [iconKeyFor(node.kind, node.icon), frameKeyFor(node.kind, false), frameKeyFor(node.kind, true), effect && effectKeyFor(effect.patternKey)],
+    resources,
+    atlasUrl,
+  );
+}
 
+/** The sprites TreeView draws a quest reward with as the build has it: its frame, its icon and the number of its pick. */
+export function questRewardSprites(
+  { icon, taken, hasChoices, number }: PlacedQuestReward,
+  resources: RenderResources,
+  atlasUrl: (atlas: string) => string,
+): StripImage[] {
+  return cut(
+    [questRewardFrameKeyFor(hasChoices, taken), questRewardIconKeyFor(icon, taken), number === undefined ? undefined : questRewardNumberKeyFor(number)],
+    resources,
+    atlasUrl,
+  );
+}
+
+function cut(keys: readonly (string | null | undefined)[], resources: RenderResources, atlasUrl: (atlas: string) => string): StripImage[] {
   return keys.flatMap((key) => {
     const frame = key ? resources.manifest.frames[key] : undefined;
 

@@ -2,8 +2,8 @@ import type { BuildAllocation } from '@poe2-toolkit/tree-core';
 import { normalizeGggTree } from '@poe2-toolkit/tree-core/ggg';
 import { buildScene } from '@poe2-toolkit/tree-scene';
 import { describe, expect, it } from 'vitest';
-import { findNodes, listNodes, nodeKinds } from '../src/tree/nodeQuery';
-import { rawTree } from './fixture';
+import { findNodes, listNodes, nodeKinds, sceneParts } from '../src/tree/nodeQuery';
+import { QUEST_REWARDS, rawTree } from './fixture';
 
 const data = normalizeGggTree(rawTree(), 'test');
 const ranger: BuildAllocation = { classId: 0, allocated: [] };
@@ -30,9 +30,29 @@ describe('findNodes', () => {
   });
 });
 
+describe('the quest rewards among the parts', () => {
+  const quests = normalizeGggTree({ ...rawTree(), questRewards: QUEST_REWARDS }, 'test');
+
+  it('finds them as nodes: by name, a line, a choice\'s line or the id', () => {
+    expect([...findNodes(quests, ranger, '')]).toEqual([200, 300, 400, 34570, 52660]);
+    expect([...findNodes(quests, ranger, 'winter')]).toEqual([34570]);
+    expect([...findNodes(quests, ranger, 'stun')]).toEqual([52660]);
+    expect([...findNodes(quests, ranger, '52660')]).toEqual([52660]);
+  });
+
+  it('lists them as a kind of their own', () => {
+    const parts = sceneParts(buildScene(quests, { allocation: ranger }));
+
+    expect(listNodes(findNodes(quests, ranger, ''), parts, new Set(['questReward']))).toEqual([
+      { skill: 34570, kind: 'questReward' },
+      { skill: 52660, kind: 'questReward' },
+    ]);
+  });
+});
+
 describe('listNodes and nodeKinds', () => {
   const scene = buildScene(data, { allocation: ranger });
-  const placed = new Map(scene.nodes.map((node) => [node.skill, node]));
+  const placed = sceneParts(scene);
 
   it('sorts by id and keeps the picked kinds', () => {
     const hits = new Set([400, 200, 300]);

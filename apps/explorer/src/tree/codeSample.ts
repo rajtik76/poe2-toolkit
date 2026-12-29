@@ -49,18 +49,47 @@ const connections = scene.connections.filter((c) => c.from === ${skill} || c.to 
 const passive = passiveNode(data, ${skill}, allocation); // PassiveNode${circle}`;
 }
 
-/** The calls behind the quest rewards, and what an importer does with them: a Path of Building export lists them as nodes. */
+/** The calls behind one quest reward: the export, the reward as the build has it, and its place on the ring. */
+export function questRewardCode(skill: number, patch: string, allocation: BuildAllocation): string {
+  return `import { createCdnSource, exportTables } from '@poe2-toolkit/ggpk';
+import { extractTree, GGPK_COLUMNS } from '@poe2-toolkit/tree-extractor';
+import { questPassives, toggleQuestReward } from '@poe2-toolkit/tree-core';
+import { normalizeGggTree } from '@poe2-toolkit/tree-core/ggg';
+import { buildScene } from '@poe2-toolkit/tree-scene';
+
+${sourceSetup(patch, 'GGPK_COLUMNS')}
+
+// Extractor: the reward and its choices, from data.json
+const { data: raw } = await extractTree(source);
+const exported = raw.questRewards.filter((reward) => reward.skill === ${skill} || reward.choiceOf === ${skill}); // QuestReward[]
+
+// Core data: the reward as the build has it, taken or not, with its choices and the picked one
+const data = normalizeGggTree(raw, patch);
+const allocation = ${JSON.stringify(allocation)};
+const quest = questPassives(data, allocation).find((passive) => passive.skill === ${skill}); // QuestPassive
+
+// Scene: its place on the ring, and what the game draws it by
+const scene = buildScene(data, { allocation });
+const placed = scene.questRewards.find((reward) => reward.skill === ${skill}); // PlacedQuestReward
+
+// A click on it: the build with the reward taken, or without it
+const next = toggleQuestReward(data, allocation, ${skill});`;
+}
+
+/** The calls behind all the quest rewards, and what an importer does with them: a Path of Building export lists them as nodes. */
 export function questRewardsCode(patch: string): string {
   return `import { createCdnSource, exportTables } from '@poe2-toolkit/ggpk';
 import { extractTree, GGPK_COLUMNS } from '@poe2-toolkit/tree-extractor';
+import { questPassives } from '@poe2-toolkit/tree-core';
+import { normalizeGggTree } from '@poe2-toolkit/tree-core/ggg';
 
 ${sourceSetup(patch, 'GGPK_COLUMNS')}
 
 const { data: raw } = await extractTree(source);
-const rewards = new Map(raw.questRewards.map((reward) => [reward.skill, reward])); // QuestReward by skill id
+const data = normalizeGggTree(raw, patch);
 
-// The ids of a Path of Building export's <Spec nodes>: a tree node, and Head of the Winter Wolf
-const exported = [7344, 34570];
-const nodes = exported.filter((id) => !rewards.has(id)); // what goes in an allocation
-const granted = exported.flatMap((id) => rewards.get(id) ?? []); // QuestReward[]`;
+// The ids of a Path of Building export's <Spec nodes>: a tree node, Head of the Winter Wolf, and Venom Draught with its pick
+const allocation = { allocated: [7344, 34570, 52660], variantChoices: { 52660: 51539 } };
+const taken = questPassives(data, allocation).filter((quest) => quest.taken); // QuestPassive[]
+const granted = taken.map((quest) => quest.picked ?? quest.reward); // QuestReward[], with the lines the build gets`;
 }

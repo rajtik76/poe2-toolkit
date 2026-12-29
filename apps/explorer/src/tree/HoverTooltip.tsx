@@ -1,8 +1,7 @@
-import type { TooltipData } from '@poe2-toolkit/tooltip-core';
+import type { TooltipData, TooltipInput } from '@poe2-toolkit/tooltip-core';
 import { buildTooltip } from '@poe2-toolkit/tooltip-core';
 import { TooltipView } from '@poe2-toolkit/tooltip-react';
 import type { TooltipPin } from '@poe2-toolkit/tooltip-react';
-import type { TreeNode } from '@poe2-toolkit/tree-core';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { placeHoverTooltip } from './hoverPlacement';
 
@@ -13,17 +12,17 @@ export interface TooltipKit {
 }
 
 /**
- * A node's tooltip over the tree, as an app shows it: beside the pointer, kept inside the area. While the pin holds it
+ * The tooltip of a node or a quest reward over the tree, as an app shows it: beside the pointer, kept inside the area. While the pin holds it
  * (Alt down, or pinned) it takes the pointer, so its keyword popups and its pin can be reached.
  */
 export function HoverTooltip({
-  node,
+  input,
   pointer,
   area,
   kit,
   pin,
 }: {
-  node: TreeNode;
+  input: TooltipInput;
   pointer: { x: number; y: number };
   area: { w: number; h: number };
   kit: TooltipKit;
@@ -53,7 +52,7 @@ export function HoverTooltip({
 
   return (
     <div ref={box} className="hover-tooltip" style={{ left, top, pointerEvents: pin.held ? 'auto' : 'none' }}>
-      <TooltipView tooltip={buildTooltip({ kind: 'node', node }, kit.data)} data={kit.data} artUrl={kit.artUrl} pin={{ pinned: pin.pinned, onToggle: pin.toggle }} />
+      <TooltipView tooltip={buildTooltip(input, kit.data)} data={kit.data} artUrl={kit.artUrl} pin={{ pinned: pin.pinned, onToggle: pin.toggle }} />
     </div>
   );
 }

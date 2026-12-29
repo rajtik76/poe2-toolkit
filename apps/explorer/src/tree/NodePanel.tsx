@@ -18,6 +18,8 @@ import { Field } from '../ui/Field';
 import { Select } from '../ui/Select';
 import { codeSample } from './codeSample';
 import type { TooltipKit } from './HoverTooltip';
+import { QuestRewardDetail } from './QuestRewardDetail';
+import type { QuestRewardStages } from './QuestRewardDetail';
 import { QuestRewards } from './QuestRewards';
 
 /** One node at each stage it passes through. */
@@ -48,6 +50,9 @@ export interface NodePanelProps {
   /** The sample jewel in the picked socket, by its label; empty for none. */
   jewel: string;
   onJewel: (label: string) => void;
+  /** The picked quest reward, in place of a node. */
+  questReward: QuestRewardStages | null;
+  onQuestReward: (skill: number) => void;
   /** The passives quests grant, shown while nothing is picked; absent in data older than them. */
   questRewards: readonly QuestReward[] | undefined;
   /** The notables Undying Hate puts in place of the tree's, undefined in data from before them. */
@@ -55,10 +60,12 @@ export interface NodePanelProps {
   onHide: () => void;
 }
 
-export function NodePanel({ stages, sprites, patch, allocation, tooltips, jewel, onJewel, questRewards, jewelPassives, onHide }: NodePanelProps) {
+export function NodePanel({ stages, sprites, patch, allocation, tooltips, jewel, onJewel, questReward, onQuestReward, questRewards, jewelPassives, onHide }: NodePanelProps) {
   let body: ReactNode;
 
-  if (stages === null) {
+  if (questReward !== null) {
+    body = <QuestRewardDetail stages={questReward} sprites={sprites} patch={patch} allocation={allocation} tooltips={tooltips} onToggle={onQuestReward} onHide={onHide} />;
+  } else if (stages === null) {
     body = (
       <>
         <DetailHead badges={['No selection']} title="No node picked" onHide={onHide}>

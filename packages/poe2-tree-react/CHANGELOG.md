@@ -11,6 +11,8 @@ follow [Semantic Versioning](https://semver.org/).
 - `TreeView` draws the quests' passives on the ring around the ascendancy (#133). Load the
   `quest-rewards` atlas with the others; without it they are plain discs. `highlight` rings them
   too.
+- `questRewardIconKeyFor`, `questRewardFrameKeyFor` and `questRewardNumberKeyFor`: the atlas keys they
+  are drawn by.
 - `onQuestRewardClick` and `onQuestRewardHover`: they are no nodes, so `onNodeClick` and
   `onNodeHover` do not report them.
 

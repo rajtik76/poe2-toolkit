@@ -23,7 +23,7 @@ import { NO_PICK } from '../src/paperdoll/urlState';
 import { skillpanelCode } from '../src/skillpanel/skillpanelCode';
 import { NO_SKILL } from '../src/skillpanel/urlState';
 import { tooltipCode } from '../src/tooltips/tooltipCode';
-import { codeSample, questRewardsCode } from '../src/tree/codeSample';
+import { codeSample, questRewardCode, questRewardsCode } from '../src/tree/codeSample';
 import { withSampleJewel } from '../src/tree/sampleJewels';
 import { gemsJson } from './gemFixture';
 
@@ -73,6 +73,8 @@ const SAMPLES: Record<string, string> = {
   ),
   'item-foil.tsx': uniqueCode({ ...NO_ITEM, item: 'Tabula Rasa' }, SAMPLE_UNIQUES[0]!, PATCH, { foil: true }),
   'tree-quest-rewards.tsx': questRewardsCode(PATCH),
+  'tree-quest-reward.tsx': questRewardCode(34570, PATCH, { classId: 0, allocated: [] }),
+  'tree-quest-reward-pick.tsx': questRewardCode(52660, PATCH, { classId: 0, allocated: [52660], variantChoices: { 52660: 51539 } }),
   'class-hub.tsx': classCode({ kind: 'hub' }, 1, PATCH),
   'class-class.tsx': classCode({ kind: 'class', classId: 1 }, 1, PATCH),
   'class-ascendancy.tsx': classCode({ kind: 'ascendancy', classId: 1, ascendancy: 'Deadeye' }, 1, PATCH),

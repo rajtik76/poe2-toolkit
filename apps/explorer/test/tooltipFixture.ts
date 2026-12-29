@@ -95,6 +95,7 @@ export function tooltipsJson(): TooltipData {
       UnifiedCraftingCategorySuffix: 'Suffix',
       ItemDisplayStringItemLevel: 'Item Level',
       ItemDisplayStringUnique: 'Unique',
+      PassiveSkillMultiSelectionNodePopupDescription: 'Select one option to allocate',
       ItemPopupCorrupted: '[Corrupted]',
       ItemPopupDoubleCorrupted: 'Twice [Corrupted]',
       ItemPopupMirrored: '[Mirrored]',
