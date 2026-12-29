@@ -1,4 +1,5 @@
 import type { Mod } from '@poe2-toolkit/mod-extractor';
+import type { Line } from '@poe2-toolkit/tooltip-core';
 import { MOD_HOW_IT_WORKS } from '../docs/modNotes';
 import { MODS_INTRO } from '../docs/toolkitIntro';
 import { ToolkitIntroBlock } from '../docs/ToolkitIntroBlock';
@@ -16,11 +17,13 @@ export interface ModPanelProps {
   mod: Mod | null;
   values: readonly number[];
   lines: ModLines | null;
+  /** Its lines at the roll as an item shows them; null until the tooltip data loads. */
+  itemLines: readonly Line[] | null;
   onBase: ModOnBase | null;
   onHide: () => void;
 }
 
-export function ModPanel({ patch, id, mod, values, lines, onBase, onHide }: ModPanelProps) {
+export function ModPanel({ patch, id, mod, values, lines, itemLines, onBase, onHide }: ModPanelProps) {
   if (id === null) {
     return (
       <DetailPanel drawing="mods" patch={patch}>
@@ -54,12 +57,16 @@ export function ModPanel({ patch, id, mod, values, lines, onBase, onHide }: ModP
           core: {
             caption: `Lines · renderRange over its range, renderBlock at [${values.join(', ')}], shownValues and rawModValues back`,
             value: lines,
-            extra:
-              onBase === null ? (
-                <p className="caption">It rolls on no base: no weight or tier to read.</p>
-              ) : (
-                <CaptionedJson caption="On a base · spawnWeight(item, mod), gameTier(item, ladders, id)" value={onBase} />
-              ),
+            extra: (
+              <>
+                {itemLines !== null && <CaptionedJson caption="As an item shows it · tooltip-core's modLines at the roll" value={itemLines} />}
+                {onBase === null ? (
+                  <p className="caption">It rolls on no base: no weight or tier to read.</p>
+                ) : (
+                  <CaptionedJson caption="On a base · spawnWeight(item, mod), gameTier(item, ladders, id)" value={onBase} />
+                )}
+              </>
+            ),
           },
           code: modCode(id, values, onBase?.base ?? null, patch),
           docs: MOD_HOW_IT_WORKS,

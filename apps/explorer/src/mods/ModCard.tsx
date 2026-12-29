@@ -1,10 +1,11 @@
 import type { Mod } from '@poe2-toolkit/mod-extractor';
+import type { Line } from '@poe2-toolkit/tooltip-core';
 import { Field } from '../ui/Field';
 import { IconButton } from '../ui/IconButton';
 import { NumberInput } from '../ui/NumberInput';
 import { Select } from '../ui/Select';
 import type { ModLines, ModOnBase } from './modBuild';
-import { ModText } from './ModText';
+import { markedLines, ModText } from './ModText';
 import type { ModTextKit } from './ModText';
 import { NO_MOD } from './urlState';
 import type { ModsPick } from './urlState';
@@ -16,6 +17,8 @@ export interface ModCardProps {
   /** The value of each roll shown. */
   values: readonly number[];
   lines: ModLines;
+  /** Its lines at the roll as an item shows them (tooltip-core's `modLines`); null until the tooltip data loads. */
+  itemLines: readonly Line[] | null;
   /** The bases it rolls on, by name; the select's options. */
   bases: readonly string[];
   /** The mod on the base shown; null where it rolls on none. */
@@ -31,7 +34,7 @@ function Lines({ markup, plain, kit }: { markup: readonly string[]; plain: reado
     <p className="caption">No line: the stat descriptions write none.</p>
   ) : (
     <div className="mod-lines">
-      <ModText markup={markup} plain={plain} kit={kit} />
+      <ModText lines={markedLines(markup)} plain={plain} kit={kit} />
     </div>
   );
 }
@@ -70,7 +73,7 @@ function Raises({ mod }: { mod: Mod }) {
 }
 
 /** The picked mod: its lines over its range, a value for each roll and its lines there, and on a base its weight and tier. */
-export function ModCard({ id, mod, pick, values, lines, bases, onBase, onChange, kit }: ModCardProps) {
+export function ModCard({ id, mod, pick, values, lines, itemLines, bases, onBase, onChange, kit }: ModCardProps) {
   return (
     <>
       <header className="item-head">
@@ -122,6 +125,14 @@ export function ModCard({ id, mod, pick, values, lines, bases, onBase, onChange,
         ))}
         <p className="caption">At the roll · renderBlock</p>
         <Lines markup={lines.rolledMarkup} plain={lines.rolled} kit={kit} />
+        {itemLines !== null && itemLines.length > 0 && (
+          <>
+            <p className="caption">As an item shows it · modLines</p>
+            <div className="mod-lines">
+              <ModText lines={() => itemLines} plain={[]} kit={kit} />
+            </div>
+          </>
+        )}
         <p className="caption">{`Shown ${JSON.stringify(lines.shown)} · back to raw values by rawModValues ${JSON.stringify(lines.raw)}`}</p>
         {onBase === null ? (
           <p className="caption">It rolls on no base of the data: its domain or its spawn weights keep it off every item.</p>

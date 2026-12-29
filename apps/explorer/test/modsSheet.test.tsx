@@ -137,6 +137,7 @@ describe('mods sheet', () => {
     const tooltips = tooltipsJson();
 
     tooltips.keywords.StunThreshold = { term: 'Stun Threshold', definition: 'How hard you are to stun.' };
+    tooltips.strings.ModStatJewelAddToSmall = 'Small Passive Skills in Radius also grant {0}';
     const files = itemSheetFiles();
     const mods = files['/d/mods/mods.json'] as ModData;
     const host = await open('', {
@@ -159,10 +160,20 @@ describe('mods sheet', () => {
     expect(row.querySelector('.mod-tags')).toBeNull();
     // Whom a radius jewel's mod gives its stats to.
     expect([...byText(host, '.mod-row', 'Rarity1')!.querySelectorAll('.mod-tag')].map((tag) => tag.textContent)).toEqual(['small passives in radius']);
+    expect(byText(host, '.mod-row', 'Rarity1')!.querySelector('.mod-text')!.textContent).toMatch(/^Small Passive Skills in Radius also grant /);
 
     click(byText(host, '.mod-row', 'IncreasedMana1'));
     expect(host.querySelector('.mod-card .mod-tags')!.textContent).toBe('Mana');
-    expect([...host.querySelectorAll('.mod-card .poe2-tooltip-text')].map((text) => text.textContent)).toEqual(['+(10—14) to maximum Mana', '+14 to maximum Mana']);
+    expect([...host.querySelectorAll('.mod-card .poe2-tooltip-text')].map((text) => text.textContent)).toEqual(['+(10—14) to maximum Mana', '+14 to maximum Mana', '+14 to maximum Mana']);
+
+    // At the roll, the stat's line alone, then as an item shows it.
+    click(host.querySelector('.item-head button'));
+    click(byText(host, '.mod-row', 'Rarity1'));
+    const [, rolled, onItem] = [...host.querySelectorAll('.mod-card .poe2-tooltip-text')].map((text) => text.textContent);
+
+    expect(onItem).toBe(`Small Passive Skills in Radius also grant ${rolled}`);
+    click(byText(host, '[role=tab]', 'Core'));
+    expect(host.querySelector('.detail')!.textContent).toContain("As an item shows it · tooltip-core's modLines at the roll");
   });
 
   it('lists the mods with their lines, filters them, and picks one', async () => {

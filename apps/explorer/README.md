@@ -402,8 +402,8 @@ the items, the mods, the augments and the tooltips.
    - Middle, every mod the filters keep: its name (its key where it has
      none), its generation type and key, its tags as the game names them
      (mod-extractor's `tags`), whom in a jewel's radius it gives its stats to
-     (`radiusPassives`), its lines as the game writes their
-     range, in the game's text (tooltip-react's `TooltipText`: the font, the
+     (`radiusPassives`), its lines as an item shows them over their
+     range (tooltip-core's `modLines`), in the game's text (tooltip-react's `TooltipText`: the font, the
      mods' colour, a keyword underlined with its popup; plain until the
      tooltip data loads), its numbers in the light colour of a tooltip's
      values (`TooltipText`'s `numbers`, coloured by the sheet's CSS through
@@ -416,7 +416,8 @@ the items, the mods, the augments and the tooltips.
      (`renderRange` over mod-extractor's `descriptions`), each roll's range as
      its line shows it (`displayMin`, `displayMax`) and the unit it writes it in (`unit`), a value for each roll (the
      top of its range until set)
-     and its lines there (`renderBlock`), both in the game's text, the numbers those
+     and its lines there (`renderBlock`), then as an item shows them (`modLines`: "Small
+     Passive Skills in Radius also grant ..."), all in the game's text, the numbers those
      lines show (`shownValues`) and the raw values `rawModValues` reads back
      from them; then a base it rolls on (`canRoll`, the domain matched by its
      number, mod-extractor's `domainId` to item-extractor's `modDomainId`: a
@@ -425,7 +426,7 @@ the items, the mods, the augments and the tooltips.
      (`gameTier` over the ladders).
    - Right, before a pick, a tour of the tabs; then its domain and generation
      type, and its tabs: Mod (its entry in `mods.json`), Core (its lines, the
-     numbers shown and the raw values back, the mod on the base), the code
+     numbers shown and the raw values back, its lines as an item shows them, the mod on the base), the code
      and the docs. The pick is in the URL
      (`?sheet=mods&mod=IncreasedLife5&base=Absent%20Amulet&roll=72`).
 10. **Search.** Every sheet's data in one text search, each searched as it

@@ -17,4 +17,11 @@ export const MOD_TEXT_HOW_IT_WORKS: HowItWorks = {
   source: 'TooltipView.tsx',
 };
 
-export const MOD_HOW_IT_WORKS = [MOD_EXTRACTOR_HOW_IT_WORKS, STAT_DESCRIPTIONS_HOW_IT_WORKS, MOD_TEXT_HOW_IT_WORKS] as const;
+export const MOD_LINES_HOW_IT_WORKS: HowItWorks = {
+  text: "A mod's lines as an item shows them, outside a whole tooltip, are tooltip-core's modLines: at its values, or over its whole range without them (the list). They say what the stat descriptions alone do not: whom in a jewel's radius the mod gives its stats to (radiusPassives: Small Passive Skills in Radius also grant ...) and the passive a value names (From Nothing's keystone, from passives). Where a value picks the words (the size of a ring, a conqueror's name), the range has those of its top: call it at each value to list them all.",
+  pkg: 'poe2-tooltip-core',
+  readme: 'one-mods-lines',
+  source: 'modLines.ts',
+};
+
+export const MOD_HOW_IT_WORKS = [MOD_EXTRACTOR_HOW_IT_WORKS, STAT_DESCRIPTIONS_HOW_IT_WORKS, MOD_LINES_HOW_IT_WORKS, MOD_TEXT_HOW_IT_WORKS] as const;

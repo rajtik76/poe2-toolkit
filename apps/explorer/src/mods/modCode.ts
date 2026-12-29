@@ -23,7 +23,7 @@ import { extractItems, GGPK_COLUMNS as ITEM_COLUMNS } from '@poe2-toolkit/item-e
 import { extractMods, GGPK_COLUMNS as MOD_COLUMNS } from '@poe2-toolkit/mod-extractor';
 import { canRoll, gameTier, spawnWeight } from '@poe2-toolkit/mod-extractor/rolls';
 import { rawModValues } from '@poe2-toolkit/mod-extractor/values';
-import { markupLines, TOOLTIP_COLOURS } from '@poe2-toolkit/tooltip-core';
+import { markupLines, modLines, TOOLTIP_COLOURS } from '@poe2-toolkit/tooltip-core';
 import { extractTooltips, GGPK_COLUMNS as TOOLTIP_COLUMNS } from '@poe2-toolkit/tooltip-extractor';
 import { TooltipText } from '@poe2-toolkit/tooltip-react';
 
@@ -51,7 +51,10 @@ const lines = renderBlock(index, stats, values).lines;
 
 // The way back: the numbers the lines show, and the raw values they come from
 const shown = shownValues(index, stats, values);
-const raw = rawModValues(index, mod, shown, lines);${onBase}
+const raw = rawModValues(index, mod, shown, lines);
+
+// Its lines as an item shows them, with whom in a jewel's radius it gives its stats to; over its range without values
+const itemLines = modLines({ id: ${key}, values, mods, descriptions }, tooltipData);${onBase}
 
 // React: its lines in the game's text, a keyword underlined with its popup (the range kept with its links: markup);
 // numbers picks the numbers out for the page's CSS to colour (--poe2-tooltip-number-colour), the line's colour until set

@@ -1,3 +1,4 @@
+import { modLines as itemModLines } from '@poe2-toolkit/tooltip-core';
 import { useMemo, useState } from 'react';
 import type { ItemSource } from '../data/itemBundle';
 import { tooltipArtUrl } from '../data/tooltipBundle';
@@ -47,6 +48,10 @@ export function ModsScreen({ source, tooltips, base: root, initialPick, onPick }
   const mod = pick.mod !== null && Object.hasOwn(source.mods, pick.mod) ? source.mods[pick.mod]! : null;
   const values = useMemo(() => (mod === null ? [] : rollOf(mod, pick.roll)), [mod, pick.roll]);
   const lines = useMemo(() => (mod === null ? null : modLines(source.descriptions, mod, values)), [source, mod, values]);
+  const itemLines = useMemo(
+    () => (mod === null || kit === null ? null : itemModLines({ id: pick.mod!, values, mods: source.mods, descriptions: source.descriptions }, kit.data)),
+    [source, mod, values, kit, pick.mod],
+  );
   const bases = useMemo(() => (mod === null ? [] : fittingBases(source.items, mod)), [source, mod]);
   // The base picked where the mod rolls on it, else the first it rolls on.
   const base = pick.base !== null && bases.includes(pick.base) ? pick.base : (bases[0] ?? null);
@@ -76,7 +81,7 @@ export function ModsScreen({ source, tooltips, base: root, initialPick, onPick }
   } else {
     stage = (
       <div className="item-stage">
-        <ModCard id={pick.mod!} mod={mod} pick={pick} values={values} lines={lines!} bases={bases} onBase={onBase} onChange={select} kit={kit} />
+        <ModCard id={pick.mod!} mod={mod} pick={pick} values={values} lines={lines!} itemLines={itemLines} bases={bases} onBase={onBase} onChange={select} kit={kit} />
       </div>
     );
   }
@@ -109,7 +114,7 @@ export function ModsScreen({ source, tooltips, base: root, initialPick, onPick }
       canvas={stage}
       right={{
         label: 'detail panel',
-        content: (hide) => <ModPanel patch={source.patch} id={pick.mod} mod={mod} values={values} lines={lines} onBase={onBase} onHide={hide} />,
+        content: (hide) => <ModPanel patch={source.patch} id={pick.mod} mod={mod} values={values} lines={lines} itemLines={itemLines} onBase={onBase} onHide={hide} />,
       }}
     />
   );

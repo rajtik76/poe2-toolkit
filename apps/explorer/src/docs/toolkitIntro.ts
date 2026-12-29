@@ -152,7 +152,7 @@ export const AUGMENTS_INTRO: Intro = {
 /** What each mod tab shows, one line per tab. */
 const MOD_LINES: Record<ModTabKey, string> = {
   mod: 'mods.json: the mod as mod-extractor writes it, its rolls, families and spawn weights.',
-  core: "Its lines rendered from descriptions over its range and at a roll, the way back to raw values, and on a base its weight and the tier the game shows.",
+  core: "Its lines rendered from descriptions over its range and at a roll, as an item shows them, the way back to raw values, and on a base its weight and the tier the game shows.",
   code: 'The calls from the game files to the lines, the tier and the weight.',
   docs: 'How mod-extractor and the stat descriptions do their part, with the README sections behind it.',
 };
