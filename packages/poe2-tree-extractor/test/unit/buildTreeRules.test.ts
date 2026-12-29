@@ -94,10 +94,10 @@ const TABLES: Record<string, TableRow[]> = {
   PassiveSkillMasteryGroups: [{}, { Art: null }, { Art: 0 }],
   PassiveSkillTreeMasteryArt: [{ ActiveEffectImage: '' }],
   Characters: [
-    { Name: 'Witch', BaseStrength: 7, BaseDexterity: 7, BaseIntelligence: 15 },
-    { Name: 'Mercenary', BaseStrength: 10, BaseDexterity: 10, BaseIntelligence: 5 },
-    { Name: 'Ranger', BaseStrength: 7, BaseDexterity: 15, BaseIntelligence: 7 },
-    { Name: 'Marauder', BaseStrength: 20, BaseDexterity: 5, BaseIntelligence: 5 },
+    { Name: 'Witch', IntegerId: 1, BaseStrength: 7, BaseDexterity: 7, BaseIntelligence: 15 },
+    { Name: 'Mercenary', IntegerId: 9, BaseStrength: 10, BaseDexterity: 10, BaseIntelligence: 5 },
+    { Name: 'Ranger', IntegerId: 2, BaseStrength: 7, BaseDexterity: 15, BaseIntelligence: 7 },
+    { Name: 'Marauder', IntegerId: 0, BaseStrength: 20, BaseDexterity: 5, BaseIntelligence: 5 },
   ],
   Ascendancy: [
     { Id: 'Witch1', Name: 'Lich', Character: 0 },
@@ -293,6 +293,8 @@ describe('buildTree rules', async () => {
   it('drops the start index of a class the tree does not keep', () => {
     expect(tree.nodes[4]!.classStartIndex).toEqual([1]);
     expect(tree.classes.map((cls) => cls.name)).toEqual(['Witch', 'Mercenary', 'Ranger']);
+    // The game's own number, not the index.
+    expect(tree.classes.map((cls) => cls.integerId)).toEqual([1, 9, 2]);
   });
 
   it('lists the jewel slots that resolve to a node', () => {

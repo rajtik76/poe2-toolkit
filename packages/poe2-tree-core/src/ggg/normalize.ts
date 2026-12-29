@@ -127,6 +127,7 @@ interface GggAscendancy {
 
 interface GggClass {
   name: string;
+  integerId?: number;
   base_str: number;
   base_dex: number;
   base_int: number;
@@ -421,6 +422,7 @@ function normalizeClass(
   return {
     name: raw.name,
     id: index,
+    ...(raw.integerId !== undefined ? { integerId: raw.integerId } : {}),
     baseStr: raw.base_str,
     baseDex: raw.base_dex,
     baseInt: raw.base_int,

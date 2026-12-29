@@ -52,6 +52,7 @@ export const GGPK_COLUMNS: readonly { name: string; columns: readonly string[] }
     columns: [
       'Id',
       'Name',
+      'IntegerId',
       'BaseStrength',
       'BaseDexterity',
       'BaseIntelligence',

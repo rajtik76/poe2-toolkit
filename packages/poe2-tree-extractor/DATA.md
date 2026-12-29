@@ -58,7 +58,7 @@ Path of Building use. Foreign keys between tables are row indexes, not ids.
 | `Stats` | table | stat ids behind `PassiveSkills.Stats` |
 | `data/statdescriptions/stat_descriptions.csd` | text | stat id + value to an English line |
 | `data/statdescriptions/passive_skill_stat_descriptions.csd` | text | passive wording that supersedes the base file |
-| `Characters` | table | classes, base attributes, class portrait |
+| `Characters` | table | classes, their numbers, base attributes, class portrait |
 | `Ascendancy` | table | ascendancies, their class, portrait, replacement |
 | `ClassPassiveSkillOverrides` | table | per-class node swaps |
 | `AscendancyPassiveSkillOverrides` | table | per-ascendancy node swaps (Abyssal Lich over Lich) |
@@ -332,6 +332,10 @@ flowchart LR
 if it has a released ascendancy; before 1.0, Duelist and Shadow were
 placeholders too. Base attributes are
 `BaseStrength`, `BaseDexterity`, `BaseIntelligence`.
+
+`IntegerId` is the game's number of the class (Witch 1, Warrior 6, Druid 11),
+which Path of Building uses too. The output keeps it as `integerId`: a class's
+index in the output's `classes` is another number, as the placeholders are left out.
 
 A class's start node is the node whose `PassiveSkills.Characters` lists the
 class. Several classes share a start (Ranger and Huntress, for one), which is

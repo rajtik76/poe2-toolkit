@@ -33,7 +33,7 @@ function playerClass(id: number, name: string, ascendancies: AscendancyDef[]): C
 const data = {
   classes: [
     playerClass(0, 'Marauder', []),
-    playerClass(1, 'Witch', [ascendancy('Lich', 'Witch3'), ascendancy('Abyssal Lich', 'Witch3b', 'Lich')]),
+    { ...playerClass(1, 'Witch', [ascendancy('Lich', 'Witch3'), ascendancy('Abyssal Lich', 'Witch3b', 'Lich')]), integerId: 7 },
     playerClass(2, 'Ranger', [ascendancy('Deadeye', 'Ranger1')]),
   ],
 } as unknown as TreeData;
@@ -43,6 +43,7 @@ describe('classCatalog', () => {
     expect(classCatalog(data)).toEqual([
       {
         id: 1,
+        integerId: 7,
         name: 'Witch',
         portrait: 'portrait-witch',
         ascendancies: [

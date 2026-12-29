@@ -6,6 +6,12 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `integerId` on every class of `data.json` and `classes.json`: the game's number of the class (Witch
+  1, Warrior 6), which Path of Building uses too. It reads one more column, `Characters.IntegerId`:
+  decode the tables again.
+
 ### Fixed
 
 - `min_x`, `min_y`, `max_x` and `max_y` of `data.json` are the extent of the tree. They were `null`:

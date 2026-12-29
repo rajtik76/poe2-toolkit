@@ -21,8 +21,10 @@ export interface CatalogAscendancy {
 }
 
 export interface CatalogClass {
-  /** {@link ClassDef.id}: the index in GGG's classes, which a build's class id refers to. */
+  /** {@link ClassDef.id}: the index in the tree file's classes, which `BuildAllocation.classId` refers to. */
   id: number;
+  /** {@link ClassDef.integerId}: the game's number of the class, as Path of Building has it. */
+  integerId?: number;
   name: string;
   /** Its portrait in tree-extractor's `centre/`. */
   portrait: string;
@@ -41,6 +43,7 @@ export function isPlayableClass(cls: ClassDef): boolean {
 export function classCatalog(data: TreeData): CatalogClass[] {
   return data.classes.filter(isPlayableClass).map((cls) => ({
     id: cls.id,
+    ...(cls.integerId !== undefined ? { integerId: cls.integerId } : {}),
     name: cls.name,
     portrait: classPortraitArt(cls.name),
     ascendancies: cls.ascendancies.map((asc) => ({

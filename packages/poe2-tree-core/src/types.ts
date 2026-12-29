@@ -232,8 +232,13 @@ export interface Size {
 
 export interface ClassDef {
   name: string;
-  /** Index in GGG's `classes` array (Witch = 1). */
+  /** Index in the tree file's `classes` (Witch is 0 in tree-extractor's), what `BuildAllocation.classId` takes. */
   id: number;
+  /**
+   * The game's number of the class, `Characters.IntegerId` (Witch 1, Warrior 6), which Path of Building uses too. Absent
+   * when the tree file has none: GGG's own export, tree-extractor's before this field.
+   */
+  integerId?: number;
   baseStr: number;
   baseDex: number;
   baseInt: number;

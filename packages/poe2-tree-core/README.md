@@ -555,6 +555,10 @@ const scene = buildScene(dollData, equipment, 1, equipmentOptions(data, allocati
 `classCatalog(data)` lists the playable classes with their released
 ascendancies: display id (the build key, as Path of Building writes it), name,
 GGG internal id, what an ascendancy replaces, and the portrait names.
+A class has two numbers: `id` is its index in the tree file, which an
+allocation's `classId` takes (Witch 0 in tree-extractor's), and `integerId` is
+the game's own (Witch 1, Warrior 6), which Path of Building uses. `integerId`
+is absent when the tree file has none, as GGG's own export.
 `isPlayableClass` drops the PoE1 placeholder classes GGG still ships.
 tree-extractor writes the same list as `classes.json`, a few KB, so a picker, a
 label or a server in another language reads it without the tree.
@@ -645,7 +649,7 @@ and results.
 | `equipmentOptions` | What the allocated passives and the keystones of socketed jewels let the character equip: the third weapon set, the third ring, more charm slots, an off hand beside a two-handed weapon (`EQUIPMENT_RULES`). |
 | `jewelRadius` | The circle a socketed jewel draws: its radius, a ring's inner radius, the keystone it is around, its art. |
 | `jewelSocketProblem` | Why a jewel does not go in a socket: a unique in a Sinister one, a Time-Lost one in the Phylactery. |
-| `classCatalog` | The playable classes with their ascendancies (display id, name, internal id, what an ascendancy replaces) and portrait names: what a picker, a label or a gallery needs. tree-extractor writes the same as `classes.json`. `isPlayableClass` is the rule that drops PoE1 placeholder classes. |
+| `classCatalog` | The playable classes with their ascendancies (display id, name, internal id, what an ascendancy replaces), the game's number of a class (`integerId`) and portrait names: what a picker, a label or a gallery needs. tree-extractor writes the same as `classes.json`. `isPlayableClass` is the rule that drops PoE1 placeholder classes. |
 | `ascendancySkills` | The nodes of every ascendancy that grant a skill, as a small list. tree-extractor writes the same as `ascendancy-skills.json`. |
 | `buildAscendancySkills` | The gems of the skills a build's ascendancy grants, from that list alone. |
 | `hubArt` | Names of the hub images a build shows in the extractor's `centre/`: its ascendancy's portrait (else its class's) and both rings. `classPortraitArt`, `ascendancyPortraitArt` and `HUB_RING_ART` are the naming rule the extractor writes by. |

@@ -251,8 +251,9 @@ poe2-export-tables \
 It writes `data.json`, the four atlases as
 `assets/<name>.png` + `<name>.json`, the centre art as `centre/<name>.png`, and
 `classes.json`: the playable classes with their ascendancies and portrait names,
-a few KB, for class pickers, labels and galleries that should not load the tree
-(and for servers in other languages), and `ascendancy-skills.json`: the ascendancies'
+with the game's number of each class (`integerId`), a few KB, for class pickers,
+labels and galleries that should not load the tree (and for servers in other
+languages), and `ascendancy-skills.json`: the ascendancies'
 nodes that grant a skill, by its gem, which tree-core's `buildAscendancySkills` reads.
 `quest-rewards.json` is `data.json`'s `questRewards` alone.
 Output is PNG + JSON; converting the PNGs to WebP for the web is a separate

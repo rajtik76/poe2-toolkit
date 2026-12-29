@@ -78,6 +78,7 @@ function fixture(): GggTreeJson {
     classes: [
       {
         name: 'Ranger',
+        integerId: 2,
         base_str: 7,
         base_dex: 15,
         base_int: 7,
@@ -216,6 +217,7 @@ describe('normalizeGggTree', () => {
   it('resolves each class start node, id-by-index and central art layers', () => {
     const ranger = data.classes.find((c) => c.name === 'Ranger');
     expect(ranger?.id).toBe(0);
+    expect(ranger?.integerId).toBe(2);
     expect(ranger?.startNode).toBe(50459);
     expect(ranger?.centre.art).toEqual({ width: 1500, height: 1500 });
     expect(ranger?.centre.active).toEqual({ width: 2000, height: 2000 });
@@ -268,6 +270,8 @@ describe('normalizeGggTree: tolerance for sparse exports', () => {
   it('gives a class with no start node and no ascendancies the plain defaults', () => {
     const raw = bare({ classes: [{ name: 'Witch', base_str: 7, base_dex: 7, base_int: 15 }] });
     const witch = normalizeGggTree(raw, '0_5').classes[0]!;
+
+    expect(witch).not.toHaveProperty('integerId');
 
     expect(witch.startNode).toBe(-1);
     expect(witch.ascendancies).toEqual([]);

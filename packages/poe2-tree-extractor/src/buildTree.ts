@@ -185,7 +185,7 @@ export function grantedStats(row: PassiveSkillRow, skillGems: SkillGemRow[], bas
 interface StatRow { Id?: string }
 interface MasteryGroupRow { Art?: number | null }
 interface MasteryArtRow { ActiveEffectImage?: string }
-interface CharacterRow { Name: string; BaseStrength: number; BaseDexterity: number; BaseIntelligence: number }
+interface CharacterRow { Name: string; IntegerId: number; BaseStrength: number; BaseDexterity: number; BaseIntelligence: number }
 interface AscendancyRow {
   Id: string;
   Name?: string;
@@ -283,6 +283,8 @@ export interface ExportAscendancy {
 
 export interface ExportClass {
   name: string;
+  /** The game's number of the class, `Characters.IntegerId` (Witch 1, Warrior 6), not its index here. */
+  integerId: number;
   base_str: number;
   base_dex: number;
   base_int: number;
@@ -362,7 +364,7 @@ export async function buildTree(source: GgpkSource): Promise<TreeExport> {
   const MasteryGroups = (await source.table('PassiveSkillMasteryGroups')) as MasteryGroupRow[];
   const MasteryArt = (await source.table('PassiveSkillTreeMasteryArt')) as MasteryArtRow[];
   const Characters = assertRequiredRows<CharacterRow>(
-    await source.table('Characters'), 'Characters', ['Name', 'BaseStrength', 'BaseDexterity', 'BaseIntelligence'],
+    await source.table('Characters'), 'Characters', ['Name', 'IntegerId', 'BaseStrength', 'BaseDexterity', 'BaseIntelligence'],
   );
   const Ascendancy = assertRequiredRows<AscendancyRow>(await source.table('Ascendancy'), 'Ascendancy', ['Id']);
   const JewelSlots = (await source.table('PassiveJewelSlots')) as JewelSlotRow[];
@@ -780,6 +782,7 @@ export async function buildTree(source: GgpkSource): Promise<TreeExport> {
 
     return {
       name: character.Name,
+      integerId: character.IntegerId,
       base_str: character.BaseStrength,
       base_dex: character.BaseDexterity,
       base_int: character.BaseIntelligence,

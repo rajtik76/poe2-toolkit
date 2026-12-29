@@ -120,7 +120,7 @@ const TABLES: Record<string, TableRow[]> = {
   Stats: [{ Id: 'armour_+%' }, { Id: 'life_regeneration_rate_per_minute_%' }, { Id: 'maximum_stacks' }, { Id: 'local_jewel_effect_base_radius' }],
   PassiveSkillMasteryGroups: [{ Art: 0 }],
   PassiveSkillTreeMasteryArt: [{ ActiveEffectImage: 'Art/MasteryPattern' }],
-  Characters: [{ Name: 'Witch', BaseStrength: 7, BaseDexterity: 7, BaseIntelligence: 15 }],
+  Characters: [{ Name: 'Witch', IntegerId: 1, BaseStrength: 7, BaseDexterity: 7, BaseIntelligence: 15 }],
   Ascendancy: [
     { Id: 'Witch3', Name: 'Lich', Character: 0 },
     { Id: 'Witch3b', Name: 'Abyssal Lich', Character: 0, BaseAscendancy: 0 },

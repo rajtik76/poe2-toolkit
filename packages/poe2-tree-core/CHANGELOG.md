@@ -4,6 +4,18 @@ All notable changes to `@poe2-toolkit/tree-core` are documented here. Format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `ClassDef.integerId` and `CatalogClass.integerId`, optional: the game's number of the class (Witch
+  1, Warrior 6), which Path of Building uses too, from tree-extractor's data of the same release.
+
+### Fixed
+
+- The docs of `ClassDef.id` and `CatalogClass.id` gave the game's number as the example. It is the
+  index in the tree file: Witch is 0 in tree-extractor's.
+
 ## [5.5.0] - 2026-12-27
 
 ### Added

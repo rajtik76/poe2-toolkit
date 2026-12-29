@@ -37,7 +37,7 @@ const sprites = centreSprites(art, (name) => \`/tree/centre/\${name}.png\`);`;
 const scene = buildScene(data, { allocation: { classId: ${classId}, allocated: [] } });
 
 raw.classes[${classId}]; // ExportClass
-data.classes.find((c) => c.id === ${classId}); // ClassDef
+data.classes.find((c) => c.id === ${classId}); // ClassDef: id is the index in the file, integerId the game's number
 scene.centre.classes.find((c) => c.classId === ${classId}); // ClassAnchor: start angle, ring rotation
 hubArt(data, ${classId}); // HubArt: the portrait and both rings`;
   }

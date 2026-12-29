@@ -128,7 +128,7 @@ export const HUB_HOW_IT_WORKS: HowItWorks = {
 };
 
 export const CLASS_HOW_IT_WORKS: HowItWorks = {
-  text: "A class sits on the hub rim in the direction of its start node (startAngle). The gold ring turns onto it by ringRotation = π/2 + startAngle; its socket in the frame lies the same way.",
+  text: "A class sits on the hub rim in the direction of its start node (startAngle). The gold ring turns onto it by ringRotation = π/2 + startAngle; its socket in the frame lies the same way. id is the class's index in the tree file; integerId is the game's own number, which Path of Building uses.",
   pkg: TREE_SCENE,
   readme: 'class-anchors',
   source: 'geometry/centre.ts',
