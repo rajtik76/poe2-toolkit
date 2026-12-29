@@ -48,13 +48,34 @@ interface Raise extends TooltipModRaise {
   percent: number;
 }
 
+/** What a value of a roll is raised by: the roll, or a unique's own range in its place. */
+export interface RaisedRoll {
+  min: number;
+  max: number;
+  /** `false` for a value the game never scales (mod-extractor's): nothing raises it. */
+  scalable?: false;
+}
+
 /**
- * A mod's values raised by `percent`, rounded towards zero as the game does: +36% to Fire Resistance at 41% is +50%. A
+ * A rolled value raised by `percent`, rounded towards zero as the game does: +36% to Fire Resistance at 41% is +50%. A
  * value the game never scales stays.
  */
-function raised(mod: TooltipMod, values: readonly number[], percent: number): readonly number[] {
+function raisedValue({ scalable }: Pick<RaisedRoll, 'scalable'>, value: number, percent: number): number {
   // Multiplied before it is divided: the product of two whole numbers has no rounding error to push it under a whole one.
-  return values.map((value, i) => (mod.rolls[i]!.scalable === false ? value : Math.trunc((value * (100 + percent)) / 100)));
+  return scalable === false ? value : Math.trunc((value * (100 + percent)) / 100);
+}
+
+/**
+ * The values a roll may have had for an item to show `shown` at `percent` ({@link itemModIncreases}), low to high: every
+ * whole number of its range that is raised to it. None where no roll gives it: the value is of another mod, percent or
+ * version of the game. `shown` is on the scale of `min` and `max`, as `rawModValues` of mod-extractor gives it, not as a
+ * line words it.
+ */
+export function rolledValues(roll: RaisedRoll, shown: number, percent: number): number[] {
+  const low = Math.min(roll.min, roll.max);
+  const length = Math.abs(roll.max - roll.min) + 1;
+
+  return Array.from({ length }, (_, i) => low + i).filter((value) => raisedValue(roll, value, percent) === shown);
 }
 
 /**
@@ -153,7 +174,7 @@ export function itemMods(input: ItemModsInput): ItemMods {
 
     const increase = by.reduce((sum, { percent }) => sum + percent, 0);
 
-    const values = raised(mod, given, increase);
+    const values = given.map((value, i) => raisedValue(mod.rolls[i]!, value, increase));
 
     // A fixed mod whose values stay the same still reads as its own line.
     return { ...entry, values, increase, rolled: entry.rolled || values.some((value, i) => value !== given[i]) };

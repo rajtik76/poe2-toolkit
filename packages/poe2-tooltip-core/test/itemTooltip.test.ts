@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import { TOOLTIP_COLOURS, buildTooltip, itemModIncreases, itemProperties } from '../src/index.js';
-import type { ItemModsInput, ItemTooltipInput, Line, Tooltip, TooltipMod, TooltipModRaise } from '../src/index.js';
+import EXAMPLES from '../examples/raised-values.json' with { type: 'json' };
+
+import { TOOLTIP_COLOURS, buildTooltip, itemModIncreases, itemProperties, rolledValues } from '../src/index.js';
+import type { ItemModsInput, ItemTooltipInput, Line, RaisedRoll, Tooltip, TooltipMod, TooltipModRaise } from '../src/index.js';
 import { itemMods } from '../src/itemMods.js';
 import { augment, DATA, DESCRIPTIONS, item, mod, RUNE_DESCRIPTIONS } from './fixture.js';
 
@@ -609,6 +611,22 @@ describe("a mod that raises the item's other mods", () => {
   it('raises nothing while it has no value itself, nor a mod given none', () => {
     expect(read({ explicits: [fire, 'Resistance'] }).explicits).toEqual([[36], null]);
     expect(read({ explicits: ['Fire', { id: 'Resistance', values: [21] }] })).toMatchObject({ explicits: [null, [21]], by: { explicits: [0, 0] } });
+  });
+
+  it.each(EXAMPLES)('keeps to the example in the package: $name', ({ roll, percent, shown, rolled }) => {
+    const range: RaisedRoll = { min: roll.min, max: roll.max, ...(roll.scalable === false && { scalable: false }) };
+    const mods = { ...pool, One: { ...mod([['one', 0, 0]], { tagIds: ['resistance'] }), rolls: [{ stat: 'one', ...range }] } };
+
+    expect(rolledValues(range, shown, percent)).toEqual(rolled);
+
+    for (const value of rolled) {
+      expect(read({ mods, explicits: [{ id: 'One', values: [value] }, { id: 'Resistance', values: [percent] }] }).explicits[0]).toEqual([shown]);
+    }
+  });
+
+  it('gives every roll that shows so where a range is lowered, its ends in either order', () => {
+    expect(rolledValues({ min: 10, max: 20 }, 7, -50)).toEqual([14, 15]);
+    expect(rolledValues({ min: 20, max: 10 }, 18, 20)).toEqual([15]);
   });
 
   it('marks a property as modified where an explicit raises the implicit behind it', () => {

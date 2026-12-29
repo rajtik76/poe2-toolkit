@@ -20,12 +20,14 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
-    }
+    },
+    "./examples/raised-values.json": "./examples/raised-values.json"
   },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "files": [
     "dist",
+    "examples",
     "README.md",
     "LICENSE"
   ],
