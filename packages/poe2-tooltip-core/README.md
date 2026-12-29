@@ -440,11 +440,33 @@ them; the index of each set is kept, so a tooltip built again costs no parse.
 the item's kind of quality. Each percent of `quality` raises the values of the
 mods with one of its `tags` (mod-extractor's `tagIds`) by one percent, implicits
 and explicits alike: an amulet of 4% shows a mod rolled at 162 as "+168 to
-maximum Mana". The value is rounded towards zero, as Path of Building rounds it
-(`ItemTools.lua`); a value the game never scales (`scalable: false`) stays, and so
+maximum Mana". The value is rounded towards zero, as the game rounds it; a value the game never scales (`scalable: false`) stays, and so
 does the range of a mod given no values. The advanced view shows the values as
 rolled, "+162(150-164)". So give the values without the bonus. A mod without
 `tagIds` (mod data from before them) throws.
+
+**A mod that raises other mods.** "29% increased Explicit Resistance Modifier
+magnitudes" raises the item's explicit resistances by its value (mod-extractor's
+`raises` of its roll), so the tooltip needs nothing but the mods. The percents add up,
+a Catalyst's quality among them: +36% to Fire Resistance at 20% of quality and 21% of
+such a mod shows +50%. The rest is as for the quality: rounded towards zero, the
+advanced view as rolled, the values given without the bonus. One given no value raises
+nothing. Nothing raises an enchantment.
+
+`itemModIncreases(input)` gives the percent each mod is raised by, for an app that
+reads the shown values off an item and stores the rolled ones:
+
+```ts
+import { itemModIncreases } from '@poe2-toolkit/tooltip-core';
+import type { ItemModsInput } from '@poe2-toolkit/tooltip-core';
+
+declare const input: ItemModsInput; // itemInstanceInput's, or your own: item, mods, explicits, ...
+
+const { implicits, explicits } = itemModIncreases(input); // [41, 21, 0]: one per entry of the input
+```
+
+A shown value is `trunc(rolled x (100 + percent) / 100)`, but for a roll with
+`scalable: false`, which stays as rolled.
 
 **Properties.** `itemProperties(input)` gives the numbers of those rows alone,
 for a planner that shows them its own way. They apply the item's `local_*`

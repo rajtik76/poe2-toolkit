@@ -12,11 +12,11 @@ import { createCdnSource } from '@poe2-toolkit/ggpk';
 import type { StatDescriptions } from '@poe2-toolkit/ggpk';
 import { assembleItem } from '@poe2-toolkit/item-core';
 import type { AssembleData, ItemInstance, ItemParts, UniqueDefinition } from '@poe2-toolkit/item-core';
-import { buildItems } from '@poe2-toolkit/item-extractor';
-import type { ItemData } from '@poe2-toolkit/item-extractor';
+import { buildItems, buildQualityTypes } from '@poe2-toolkit/item-extractor';
+import type { ItemData, QualityTypes } from '@poe2-toolkit/item-extractor';
 import { buildModDescriptions, buildMods, stonefistSources } from '@poe2-toolkit/mod-extractor';
 import type { ModData } from '@poe2-toolkit/mod-extractor';
-import { buildTooltip, instanceData, itemInstanceInput, itemProperties, itemSkillLines, jewelInfo } from '@poe2-toolkit/tooltip-core';
+import { buildTooltip, instanceData, itemInstanceInput, itemModIncreases, itemProperties, itemSkillLines, jewelInfo } from '@poe2-toolkit/tooltip-core';
 import type { ItemInstanceData, ItemProperties, Line, TooltipData, TooltipItemGrantedSkill, TooltipItemMod } from '@poe2-toolkit/tooltip-core';
 import { beforeAll, describe, expect, it } from 'vitest';
 
@@ -36,6 +36,7 @@ describe.skipIf(!available())("items' properties as the game shows them", () => 
   let mods: ModData;
   let data: TooltipData;
   let descriptions: StatDescriptions;
+  let qualityTypes: QualityTypes;
 
   beforeAll(async () => {
     const { patch } = JSON.parse(readFileSync(CONFIG, 'utf8')) as { patch: string };
@@ -47,6 +48,7 @@ describe.skipIf(!available())("items' properties as the game shows them", () => 
     mods = builtMods;
     data = tooltips.data;
     descriptions = await buildModDescriptions(source, mods);
+    qualityTypes = await buildQualityTypes(source);
   }, 60_000);
 
   /** The properties of a base with mods, each by its id alone (its level counts) or with the values it rolled. */
@@ -532,6 +534,30 @@ describe.skipIf(!available())("items' properties as the game shows them", () => 
     };
 
     expect([shield(132, 0), shield(132, 20), shield(155, 0), shield(155, 20)]).toEqual([[30, 324], [30, 389], [30, 347], [30, 416]]);
+  });
+
+  it('raises the resistances of a ring by "increased Explicit Resistance Modifier magnitudes" and its quality added up', () => {
+    // The values each rolled, and what the game shows. A tooltip sums two mods of a stat into one line: one mod a time.
+    const shown = (base: string, magnitude: number, id: string, value: number, fireQuality = 0) => {
+      const explicits = [{ id, values: [value] }, { id: 'AlloyEffectOfResistanceMods1', values: [magnitude] }];
+      const input = {
+        item: items[base]!, mods, explicits,
+        ...(fireQuality > 0 && { quality: fireQuality, qualityType: qualityTypes.JewelleryQualityFire! }),
+      };
+      const { sections } = buildTooltip({ kind: 'item', name: base, descriptions, rarity: 'rare', ...input }, data);
+      const line = sections.at(-1)!.map((spans) => spans.map((span) => span.text).join('')).find((text) => text.startsWith('+'))!;
+
+      return [Number.parseInt(line.slice(1), 10), itemModIncreases(input).explicits[0]];
+    };
+
+    // Miracle Whorl, copied with Ctrl+Alt+C: "29% Increased", 13(12-14) and 21(21-25).
+    expect([shown('Ruby Ring', 29, 'AllResistances4', 13), shown('Ruby Ring', 29, 'FireResist4', 21)]).toEqual([[16, 29], [27, 29]]);
+    // Blood Eye.
+    expect(shown('Amethyst Ring', 25, 'LightningResist6', 31)).toEqual([38, 25]);
+    // Rune Whorl, Bramble Grip and Horror Circle: a Catalyst's quality of fire beside it. The rolls are the ones their tiers leave.
+    expect([shown('Prismatic Ring', 21, 'FireResist7', 36, 20), shown('Prismatic Ring', 21, 'ColdResist8', 44, 20)]).toEqual([[50, 41], [53, 21]]);
+    expect([shown('Breach Ring', 26, 'AllResistances4', 12, 40), shown('Breach Ring', 26, 'FireResist6', 33, 40), shown('Breach Ring', 26, 'ColdResist7', 37, 40)]).toEqual([[19, 66], [54, 66], [46, 26]]);
+    expect([shown('Lazuli Ring', 20, 'AllResistances5', 15, 20), shown('Lazuli Ring', 20, 'FireResist6', 31, 20), shown('Lazuli Ring', 20, 'ColdResist5', 28, 20)]).toEqual([[21, 40], [43, 40], [33, 20]]);
   });
 
   it("works out a flask's recovery and charges, and a charm's duration, to which its quality adds", () => {

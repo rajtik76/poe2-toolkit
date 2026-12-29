@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { TOOLTIP_COLOURS, buildTooltip, itemProperties } from '../src/index.js';
-import type { ItemTooltipInput, Line, Tooltip, TooltipMod } from '../src/index.js';
+import { TOOLTIP_COLOURS, buildTooltip, itemModIncreases, itemProperties } from '../src/index.js';
+import type { ItemModsInput, ItemTooltipInput, Line, Tooltip, TooltipMod, TooltipModRaise } from '../src/index.js';
 import { itemMods } from '../src/itemMods.js';
 import { augment, DATA, DESCRIPTIONS, item, mod, RUNE_DESCRIPTIONS } from './fixture.js';
 
@@ -562,6 +562,60 @@ describe('a kind of quality (a Catalyst)', () => {
 
     expect(lines(build(ring))).toEqual([['Ring', 'Quality (Life Modifiers): +4%'], ['+168 to maximum Life']]);
     expect(lines(build({ ...ring, advanced: true })).at(-1)!.join()).toContain('+162(100-200) to maximum Life');
+  });
+});
+
+describe("a mod that raises the item's other mods", () => {
+  const percent = (raises: TooltipModRaise, min = 20, max = 30): TooltipMod => ({ ...mod([['effect_+%', min, max]], { tagIds: [] }), rolls: [{ stat: 'effect_+%', min, max, scalable: false, raises }] });
+  const explicit = { implicits: false, explicits: true };
+  const pool: Record<string, TooltipMod> = {
+    Fire: mod([['fire', 36, 40]], { generationType: 'Suffix', tagIds: ['fire', 'resistance'] }),
+    Life: mod([['base_maximum_life', 100, 200]], { generationType: 'Prefix', tagIds: ['life'] }),
+    Resistance: percent({ tags: ['resistance'], ...explicit }),
+    Prefixes: percent({ tags: [], ...explicit, generationType: 'Prefix' }),
+    Suffixes: percent({ tags: [], ...explicit, generationType: 'Suffix' }),
+    Implicits: percent({ tags: [], implicits: true, explicits: false }, 100, 100),
+  };
+  const fireQuality = { name: 'Quality (Fire Modifiers)', tags: ['fire'], implicits: true, explicits: true };
+  const fire = { id: 'Fire', values: [36] };
+  const life = { id: 'Life', values: [150] };
+  const read = (input: Partial<ItemModsInput>) => {
+    const whole = { item: item(), mods: pool, ...input };
+    const { implicits, explicits } = itemMods(whole);
+
+    return { implicits: implicits.map(({ values }) => values), explicits: explicits.map(({ values }) => values), by: itemModIncreases(whole) };
+  };
+
+  it('raises the explicits of its tag, rounded down, and neither itself, the implicits nor the enchantments', () => {
+    const shown = read({ implicits: [fire], explicits: [fire, life, { id: 'Resistance', values: [21] }] });
+
+    expect(shown).toEqual({ implicits: [[36]], explicits: [[43], [150], [21]], by: { implicits: [0], explicits: [21, 0, 0] } });
+    expect(itemMods({ item: item(), mods: pool, explicits: [{ id: 'Resistance', values: [21] }], enchants: [fire] }).enchants[0]!.values).toEqual([36]);
+  });
+
+  it("adds up with the item's kind of quality and with another such mod", () => {
+    // Rune Whorl: 36 at 20% and 21% shows 50; one after the other would show 52.
+    expect(read({ quality: 20, qualityType: fireQuality, explicits: [fire, { id: 'Resistance', values: [21] }] })).toMatchObject({ explicits: [[50], [21]], by: { explicits: [41, 0] } });
+    expect(read({ explicits: [fire, { id: 'Resistance', values: [21] }, { id: 'Suffixes', values: [20] }] }).by.explicits[0]).toBe(41);
+  });
+
+  it('raises the prefixes or the suffixes alone, or the implicits', () => {
+    expect(read({ explicits: [fire, life, { id: 'Prefixes', values: [20] }] }).explicits).toEqual([[36], [180], [20]]);
+    expect(read({ explicits: [fire, life, { id: 'Suffixes', values: [20] }] }).explicits).toEqual([[43], [150], [20]]);
+    // Fixed at 100, so given no value.
+    expect(read({ implicits: [fire], explicits: [fire, 'Implicits'] })).toMatchObject({ implicits: [[72]], explicits: [[36], [100]] });
+  });
+
+  it('raises nothing while it has no value itself, nor a mod given none', () => {
+    expect(read({ explicits: [fire, 'Resistance'] }).explicits).toEqual([[36], null]);
+    expect(read({ explicits: ['Fire', { id: 'Resistance', values: [21] }] })).toMatchObject({ explicits: [null, [21]], by: { explicits: [0, 0] } });
+  });
+
+  it('gives the percents in the order of the input, 0 for a line of text, the base\'s own implicits where it names none', () => {
+    const { by } = read({ item: item({ implicits: ['Fire'] }), explicits: [{ text: 'A line' }, fire, { id: 'Resistance', values: [21] }] });
+
+    expect(by).toEqual({ implicits: [0], explicits: [0, 21, 0] });
+    expect(itemModIncreases({ item: item(), mods: pool })).toEqual({ implicits: [], explicits: [] });
   });
 });
 

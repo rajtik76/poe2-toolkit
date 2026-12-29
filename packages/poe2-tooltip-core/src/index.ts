@@ -35,6 +35,7 @@ export type {
   TooltipItemMod,
   TooltipModMarks,
   TooltipMod,
+  TooltipModRaise,
   TooltipNode,
   TooltipPanel,
   TooltipPanelRow,
@@ -63,6 +64,8 @@ export { jewelInfo } from './jewelInfo.js';
 export { FOIL_FRAME, RARITY_FRAMES, RUNIC_FRAMES } from './itemTooltip.js';
 export { itemSkillLines } from './itemSkillLines.js';
 export type { ItemSkillLinesInput } from './itemSkillLines.js';
+export { itemModIncreases } from './itemMods.js';
+export type { ItemModIncreases, ItemModsInput } from './itemMods.js';
 export { itemProperties } from './itemProperties.js';
 export type { ItemDamage, ItemElement, ItemProperties, ItemPropertiesInput, ItemValue } from './itemProperties.js';
 export type { ItemFlaskProperties } from './flaskProperties.js';

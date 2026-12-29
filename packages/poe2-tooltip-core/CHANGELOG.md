@@ -4,6 +4,17 @@ All notable changes to `@poe2-toolkit/tooltip-core` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- A mod that raises other mods of its item (#132, mod-extractor's `raises`) does so on the tooltip
+  and in `itemProperties`: "29% increased Explicit Resistance Modifier magnitudes" shows a
+  resistance rolled at 21% as 27%. Its percent adds up with a Catalyst's quality. Extract the mods
+  again for it.
+- `itemModIncreases(input)` (#132): by how many percent each mod of an item is raised, to turn a
+  value read off an item back into its roll.
+
 ## [5.6.0] - 2026-12-29
 
 ### Changed

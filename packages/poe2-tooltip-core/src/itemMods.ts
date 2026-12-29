@@ -5,7 +5,7 @@
 
 import { isDesecrated } from '@poe2-toolkit/mod-extractor/rolls';
 
-import type { ItemTooltipInput, TooltipItemMod, TooltipMod, TooltipModMarks, TooltipQualityType } from './types.js';
+import type { ItemTooltipInput, TooltipItemMod, TooltipMod, TooltipModMarks, TooltipModRaise } from './types.js';
 
 /** A mod of the item, looked up, with its values, one per roll. */
 export interface ItemMod {
@@ -13,8 +13,10 @@ export interface ItemMod {
   mod: TooltipMod;
   /** The values it was given; a mod whose every roll is fixed has its own; `null` for a range not rolled, and for a mod with no rolls. */
   values: readonly number[] | null;
-  /** The values as it rolled them, before the item's quality raised them: what the advanced view shows. */
+  /** The values as it rolled them, before the item's quality or another mod raised them: what the advanced view shows. */
   given: readonly number[] | null;
+  /** By how many percent `values` are raised over `given`: 0 where nothing raises them. */
+  increase: number;
   /** Whether it was given values or its own were raised, as against a mod with nothing to roll. */
   rolled: boolean;
   /** Its ranges, one `[min, max]` per roll, where they are not the mod's own (a unique's); `null` for the mod's. */
@@ -41,44 +43,77 @@ type ModEntry = Exclude<TooltipItemMod, { text: string }>;
 /** What {@link itemMods} reads of the input. */
 export type ItemModsInput = Pick<ItemTooltipInput, 'item' | 'mods' | 'implicits' | 'explicits' | 'enchants' | 'quality' | 'qualityType'>;
 
-/**
- * A mod's values raised by the item's kind of quality, a percent for each of it, rounded towards zero as Path of Building
- * does (`ItemTools.lua`, `formatValue`): +162 to maximum Mana at 4% is +168. A value the game never scales stays.
- */
-function raised(mod: TooltipMod, values: readonly number[], quality: number): readonly number[] {
-  // Multiplied before it is divided: the product of two whole numbers has no rounding error to push it under a whole one.
-  return values.map((value, i) => (mod.rolls[i]!.scalable === false ? value : Math.trunc((value * (100 + quality)) / 100)));
+/** Something of the item that raises its mods' values: its kind of quality, or a mod of it. */
+interface Raise extends TooltipModRaise {
+  percent: number;
 }
 
 /**
- * Whether the kind of quality raises the mod: one of its tags is the mod's.
+ * A mod's values raised by `percent`, rounded towards zero as the game does: +36% to Fire Resistance at 41% is +50%. A
+ * value the game never scales stays.
+ */
+function raised(mod: TooltipMod, values: readonly number[], percent: number): readonly number[] {
+  // Multiplied before it is divided: the product of two whole numbers has no rounding error to push it under a whole one.
+  return values.map((value, i) => (mod.rolls[i]!.scalable === false ? value : Math.trunc((value * (100 + percent)) / 100)));
+}
+
+/**
+ * Whether it raises the mod: one of its tags is the mod's, or it names none, and the mod is a prefix or a suffix where
+ * it asks for one.
  *
  * @throws for a mod without `tagIds` (mod data from before them): its value would show unraised without a word.
  */
-function raises(type: TooltipQualityType, id: string, { tagIds }: TooltipMod): boolean {
-  if (tagIds === undefined) {
-    throw new Error(`mod "${id}" has no tagIds, which the item's kind of quality is read by`);
+function raises({ tags, generationType }: TooltipModRaise, id: string, mod: TooltipMod): boolean {
+  if (generationType !== undefined && mod.generationType !== generationType) {
+    return false;
   }
 
-  return type.tags.some((tag) => tagIds.includes(tag));
+  if (tags.length === 0) {
+    return true;
+  }
+
+  const { tagIds } = mod;
+
+  if (tagIds === undefined) {
+    throw new Error(`mod "${id}" has no tagIds, which what raises it is read by`);
+  }
+
+  return tags.some((tag) => tagIds.includes(tag));
+}
+
+/** What raises the item's mods: its kind of quality, and each value of its mods that raises others. */
+function raisesOf(mods: readonly ItemMod[], { quality = 0, qualityType }: ItemModsInput): Raise[] {
+  return [
+    ...(qualityType !== undefined ? [{ ...qualityType, percent: quality }] : []),
+    ...mods.flatMap(({ mod, given }) => mod.rolls.flatMap((roll, i): Raise[] => (roll.raises === undefined || given === null ? [] : [{ ...roll.raises, percent: given[i]! }]))),
+  ].filter(({ percent }) => percent !== 0);
+}
+
+const isText = (entry: TooltipItemMod): entry is { text: string } => typeof entry !== 'string' && 'text' in entry;
+const isMod = (entry: TooltipItemMod): entry is ModEntry => !isText(entry);
+
+/** The item's implicits as given: the base's own where the input names none. */
+function implicitsOf({ item, implicits }: ItemModsInput): readonly TooltipItemMod[] {
+  return implicits ?? item.implicits ?? [];
 }
 
 /**
  * The item's mods, looked up in `mods`, and their text lines apart. The implicits are the base's own (`item.implicits`)
- * when the input names none. Those the item's kind of quality names have their values raised by it.
+ * when the input names none. Those the item's kind of quality or another of its mods names have their values raised:
+ * what raises one adds up, 20% of quality and 21% of a mod raise it by 41%.
  *
  * @throws when a mod is not in `mods`, or is given another number of values or ranges than it has rolls, or has no
- * `tagIds` on an item of a kind of quality.
+ * `tagIds` on an item with something that raises mods by them.
  */
-export function itemMods({ item, mods, implicits, explicits = [], enchants = [], quality = 0, qualityType }: ItemModsInput): ItemMods {
-  // No kind of quality for an enchantment: whether one raises it is not known.
-  const lookUp = (kind: 'implicits' | 'explicits' | null) => (entry: ModEntry): ItemMod => {
-    const input: Exclude<ModEntry, string> = typeof entry === 'string' ? { id: entry } : entry;
-    const { id } = input;
+export function itemMods(input: ItemModsInput): ItemMods {
+  const { mods, explicits = [], enchants = [] } = input;
+  const lookUp = (kind: 'implicits' | 'explicits' | 'enchants') => (entry: ModEntry): ItemMod => {
+    const given: Exclude<ModEntry, string> = typeof entry === 'string' ? { id: entry } : entry;
+    const { id } = given;
     // An implicit and an enchantment have no marks.
-    const { fractured = false, crafted = false, desecrated = false }: TooltipModMarks = kind === 'explicits' ? input : {};
-    const values = input.values ?? null;
-    const ranges = input.ranges ?? null;
+    const { fractured = false, crafted = false, desecrated = false }: TooltipModMarks = kind === 'explicits' ? given : {};
+    const values = given.values ?? null;
+    const ranges = given.ranges ?? null;
     // Own keys only: an id like "constructor" must not find the object's prototype.
     const mod = Object.hasOwn(mods, id) ? mods[id] : undefined;
 
@@ -97,24 +132,67 @@ export function itemMods({ item, mods, implicits, explicits = [], enchants = [],
     // A mod with nothing to roll has its values already: a ring's "Adds 1 to 4 Physical Damage to Attacks".
     // A mod with no rolls at all is text only: its own line shows.
     const fixed = mod.rolls.length > 0 && mod.rolls.every((roll) => roll.min === roll.max) ? mod.rolls.map((roll) => roll.min) : null;
+    const own = values ?? fixed;
 
-    const given = values ?? fixed;
-    const raise = qualityType !== undefined && kind !== null && qualityType[kind] && quality > 0 && given !== null && raises(qualityType, id, mod);
-
-    return { id, mod, values: raise ? raised(mod, given, quality) : given, given, rolled: values !== null || raise, ranges, fractured, crafted, desecrated: desecrated || (kind === 'explicits' && isDesecrated({ domain: mod.domain ?? '' })) };
+    return { id, mod, values: own, given: own, increase: 0, rolled: values !== null, ranges, fractured, crafted, desecrated: desecrated || (kind === 'explicits' && isDesecrated({ domain: mod.domain ?? '' })) };
   };
-  const isText = (entry: TooltipItemMod): entry is { text: string } => typeof entry !== 'string' && 'text' in entry;
-  const isMod = (entry: TooltipItemMod): entry is ModEntry => !isText(entry);
-  const own = implicits ?? item.implicits ?? [];
-
-  return {
+  const own = implicitsOf(input);
+  const found = {
     implicits: own.filter(isMod).map(lookUp('implicits')),
     explicits: explicits.filter(isMod).map(lookUp('explicits')),
-    enchants: enchants.filter(isMod).map(lookUp(null)),
+    enchants: enchants.filter(isMod).map(lookUp('enchants')),
+  };
+  const all = raisesOf([...found.implicits, ...found.explicits, ...found.enchants], input);
+  const raise = (kind: 'implicits' | 'explicits') => (entry: ItemMod): ItemMod => {
+    const { id, mod, given } = entry;
+    const by = given === null ? [] : all.filter((one) => one[kind] && raises(one, id, mod));
+
+    if (given === null || by.length === 0) {
+      return entry;
+    }
+
+    const increase = by.reduce((sum, { percent }) => sum + percent, 0);
+
+    return { ...entry, values: raised(mod, given, increase), increase, rolled: true };
+  };
+
+  return {
+    implicits: found.implicits.map(raise('implicits')),
+    explicits: found.explicits.map(raise('explicits')),
+    // Nothing raises an enchantment: whether a kind of quality does is not known, and the mods name implicits and explicits.
+    enchants: found.enchants,
     implicitTexts: own.filter(isText).map(({ text }) => text),
     explicitTexts: explicits.filter(isText).map(({ text }) => text),
     enchantTexts: enchants.filter(isText).map(({ text }) => text),
   };
+}
+
+/** By how many percent each mod of an item is raised, in the order the input has them. */
+export interface ItemModIncreases {
+  implicits: number[];
+  explicits: number[];
+}
+
+/**
+ * By how many percent the item raises the values of each of its implicits and explicits, one number per entry of the
+ * input: its kind of quality and the mods that raise others ("increased Explicit Resistance Modifier magnitudes") added
+ * up. `0` for one that nothing raises, a text line and a mod given no values. A value shown is
+ * `trunc(rolled x (100 + percent) / 100)`, but one of a roll with `scalable: false` is as rolled: what turns a value
+ * read off an item back into its roll. It is read by the mods and the values of those that raise others, so the values
+ * of the rest may be the shown ones.
+ *
+ * @throws as `buildTooltip` does, on a mod that is not in `mods` or has another number of values than rolls.
+ */
+export function itemModIncreases(input: ItemModsInput): ItemModIncreases {
+  const { implicits, explicits } = itemMods(input);
+  const aligned = (entries: readonly TooltipItemMod[], found: readonly ItemMod[]): number[] => {
+    const left = found.values();
+
+    // One mod was found per entry that is not a text line, in the same order.
+    return entries.map((entry) => (isText(entry) ? 0 : left.next().value!.increase));
+  };
+
+  return { implicits: aligned(implicitsOf(input), implicits), explicits: aligned(input.explicits ?? [], explicits) };
 }
 
 /**
