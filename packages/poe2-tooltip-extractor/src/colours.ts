@@ -5,6 +5,7 @@
  */
 
 import type { GgpkSource } from '@poe2-toolkit/ggpk';
+import { TOOLTIP_COLOURS } from '@poe2-toolkit/tooltip-core';
 
 export const UI_SETTINGS_PATH = 'metadata/ui/uisettings.xml';
 
@@ -32,10 +33,20 @@ export function parseMarkupColours(xml: string): Record<string, string> {
   const colours: Record<string, string> = {};
 
   for (const [, id, value] of block.matchAll(COLOUR)) {
-    colours[id!] = toHex(value!.split(',').map((part) => Number(part.trim())));
+    colours[id!] = hexOf(value!);
   }
 
   return colours;
+}
+
+/** The colours a tooltip reads that no markup tag stands for: settings of the UI outside the `MarkupColours` block. */
+const UI_COLOURS: readonly string[] = [TOOLTIP_COLOURS.itemDesecratedMark];
+
+/** Those colours by their id, as {@link parseMarkupColours} gives a tag's; one the file lacks is left out. */
+export function parseUiColours(xml: string): Record<string, string> {
+  return Object.fromEntries(
+    [...xml.matchAll(COLOUR)].flatMap(([, id, value]) => (UI_COLOURS.includes(id!) ? [[id!, hexOf(value!)]] : [])),
+  );
 }
 
 /**
@@ -54,6 +65,9 @@ export function parseMarkupImages(xml: string): Record<string, string> {
 
   return images;
 }
+
+/** A setting's value, "167,216,86", as {@link toHex} writes it. */
+const hexOf = (value: string): string => toHex(value.split(',').map((part) => Number(part.trim())));
 
 /** Three values as `#rrggbb`; four, alpha first, as `#rrggbbaa`. */
 export function toHex(values: number[]): string {

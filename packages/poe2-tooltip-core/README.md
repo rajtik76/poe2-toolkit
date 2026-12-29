@@ -48,6 +48,7 @@ gives the whole tooltip:
 interface Tooltip {
   frame: 'normal' | 'notable' | 'keystone' | 'jewel' | 'gem' | 'item' | null; // the header's kind
   header: { left: string; middle: string; right: string } | null; // its art
+  symbol?: string;           // over the header's art at both ends: the green gem of an item with a desecrated mod
   title: Line;
   sections: Line[][];        // a gap between two of them
   anointment: { name: string; icon: string }[]; // a notable's anointment items, shown by the title
@@ -86,6 +87,7 @@ interface Span {
   italic?: true;
   bold?: true;
   edge?: 'left' | 'right';   // at the line's edge, in small type: the advanced view's "Prefix" and "T1"
+  band?: string;             // an image behind the whole line, at both its ends (`text` is empty): a desecrated mod's
   gem?: { key: string; level?: number }; // the words name a gem's skill ("Grants Skill"): a renderer opens the gem's tooltip
 }
 ```
@@ -604,8 +606,15 @@ const explicits: ItemTooltipInput['explicits'] = [
 - **Level requirement**: a fractured mod counts two fifths of its level, not four
   (`GameConstants.FracturedModLevelRequirementMultiplier`). Checked on two items.
 
-The game's marks of a league's mods (the gem in the header, the band, "CoW" for the tier)
-are not drawn.
+- **Marks of a desecrated mod**, as the game draws them on Eagle Spire: a green gem at both ends
+  of the header (`Tooltip.symbol`), a green band behind each of the mod's lines, in both views (a
+  first span with `band`, its `text` empty), and its tier in green in the advanced view. The band's
+  image is its right end; the left one is the same image turned by half a turn. The art is
+  `art.item` of the tooltip data and the green `colours.VeiledModAbyssHighlighted`: data from before
+  them gives none of the marks. An item with a fractured mod too has the green gem.
+
+The red marks of a mod of the Conquerors of Wraeclast (the gem, the band, "CoW" for the tier) are not
+drawn: no data says which mods they are.
 
 #### The advanced view (Alt)
 
@@ -909,6 +918,7 @@ attributes and class starts, which draw the normal one: `NODE_FRAMES` holds it. 
 | an item row's value; one its mods or quality change | `valuedefault`; `augmented` |
 | a requirement the character does not meet | `unmet` |
 | an item's mods; a fractured, a crafted one | `magic`; `fractured`, `crafted` |
+| the advanced view's labels and marks; a desecrated mod's mark | `default`; `VeiledModAbyssHighlighted` (`#a7d856`) |
 | its enchantments and its socketed augments' lines | `enchanted` |
 | "Corrupted"; "Mirrored" and "Unmodifiable"; "Sanctified" | `corrupted`; `magic`; `fractured` |
 | its fire, cold, lightning and chaos damage | `fire`, `cold`, `lightning`, `chaos` |

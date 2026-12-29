@@ -12,6 +12,10 @@ versions follow [Semantic Versioning](https://semver.org/).
   its choices as numbered options (`Tooltip.options`, `TooltipOptions`, `TooltipOption`), the picked
   one lit. A reward with choices needs the text `selectOption` and tooltip-extractor's data decoded
   again. The options' art is `TooltipArt.options` (`OptionArt`), optional.
+- The marks of an item with a desecrated mod (#130), as the game draws them: the green gem in the
+  header (`Tooltip.symbol`), the band behind each of the mod's lines (`Span.band`, a span of its own
+  with no text, first in the line) and its tier in green in the advanced view. Their art is
+  `TooltipArt.item` (`ItemArt`), optional: they show with tooltip-extractor's data decoded again.
 
 ## [5.7.0] - 2026-12-29
 

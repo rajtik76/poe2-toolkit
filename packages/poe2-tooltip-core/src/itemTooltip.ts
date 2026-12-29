@@ -258,20 +258,34 @@ function modLines(mods: readonly ItemMod[], writer: ModWriter, texts: readonly s
  * fractured, the others, desecrated, crafted. Seen on Eagle Spire, a staff with one of each (1.0.1.2.2); the market's
  * website has other orders.
  */
-const MOD_KINDS: readonly { is: (mod: ItemMod) => boolean; colour: string }[] = [
+const MOD_KINDS: readonly { is: (mod: ItemMod) => boolean; colour: string; desecrated?: true }[] = [
   { is: ({ fractured, crafted }) => fractured && crafted, colour: TOOLTIP_COLOURS.itemFracturedCrafted },
   { is: ({ fractured }) => fractured, colour: TOOLTIP_COLOURS.itemFractured },
   { is: ({ crafted, desecrated }) => !crafted && !desecrated, colour: TOOLTIP_COLOURS.itemMods },
-  { is: ({ crafted }) => !crafted, colour: TOOLTIP_COLOURS.itemMods },
+  { is: ({ crafted }) => !crafted, colour: TOOLTIP_COLOURS.itemMods, desecrated: true },
   { is: () => true, colour: TOOLTIP_COLOURS.itemCrafted },
 ];
 
 const kindOf = (mod: ItemMod): number => MOD_KINDS.findIndex(({ is }) => is(mod));
 
+/** Whether the game marks the mod as a desecrated one: the gem in the header, the band behind its lines, its green tier. */
+const markedDesecrated = (mod: ItemMod): boolean => MOD_KINDS[kindOf(mod)]!.desecrated === true;
+
+/** A desecrated mod's lines on their band, where the data has its art. */
+function onBand(lines: readonly Line[], data: TooltipData): Line[] {
+  const band = data.art.item?.desecratedBand;
+
+  return lines.map((line) => (band === undefined ? line : [{ text: '', colour: TOOLTIP_COLOURS.itemMods, band }, ...line]));
+}
+
 /** The explicit mods' lines, each kind's summed and ordered on its own, then the text lines. */
 function explicitLines(mods: readonly ItemMod[], writer: ModWriter, texts: readonly string[]): Line[] {
   return [
-    ...MOD_KINDS.flatMap(({ colour }, kind) => modLines(mods.filter((mod) => kindOf(mod) === kind), writer, [], colour)),
+    ...MOD_KINDS.flatMap(({ colour, desecrated }, kind) => {
+      const lines = modLines(mods.filter((mod) => kindOf(mod) === kind), writer, [], colour);
+
+      return desecrated ? onBand(lines, writer.data) : lines;
+    }),
     ...modLines([], writer, texts),
   ];
 }
@@ -388,17 +402,23 @@ function advancedModLines(mods: readonly ItemMod[], groups: readonly ModGroup[],
 
 /** The groups' lines in the advanced view. */
 function groupLines(rendered: readonly ItemMod[], groups: readonly ModGroup[], writer: ModWriter): Line[] {
+  // Tooltip data from before the green one has the label's alone.
+  const green = Object.hasOwn(writer.data.colours, TOOLTIP_COLOURS.itemDesecratedMark) ? TOOLTIP_COLOURS.itemDesecratedMark : TOOLTIP_COLOURS.itemLabel;
+
   return groups.flatMap(({ label, mods: group, mark, colour = () => TOOLTIP_COLOURS.itemMods }) => {
     const lines = group.flatMap((entry): Line[] => {
       const [first, ...rest] = rolledLines(entry, rendered.includes(entry), writer, colour(entry));
       const shown = mark(entry);
+      const desecrated = markedDesecrated(entry);
 
       // A mod with no line to show (a hidden stat) has no place for its mark.
       if (first === undefined) {
         return [];
       }
 
-      return [[...(shown !== null ? [{ text: shown, colour: TOOLTIP_COLOURS.itemLabel, edge: 'right' as const }] : []), ...first], ...rest];
+      const marked: Line = [...(shown !== null ? [{ text: shown, colour: desecrated ? green : TOOLTIP_COLOURS.itemLabel, edge: 'right' as const }] : []), ...first];
+
+      return desecrated ? onBand([marked, ...rest], writer.data) : [marked, ...rest];
     });
 
     // The group's label by its first line that shows.
@@ -520,6 +540,7 @@ export function itemTooltip(input: ItemTooltipInput, data: TooltipData): Tooltip
   const [title, subtitle] = titleLines(input, rarity, explicits);
   const flavour = input.flavourText === undefined ? input.item.flavourText : input.flavourText;
   const writer = modWriter(input, data);
+  const symbol = explicits.some(markedDesecrated) ? data.art.item?.desecratedSymbol : undefined;
 
   const sections: Line[][] = [
     [...propertyRows(input, properties, data), ...jewelRows(input, [...implicits, ...explicits], data)],
@@ -551,6 +572,7 @@ export function itemTooltip(input: ItemTooltipInput, data: TooltipData): Tooltip
   return {
     frame: 'item',
     header: subtitle === undefined ? frame.header : frame.headerDouble,
+    ...(symbol !== undefined && { symbol }),
     title: markupInline(title!, frame.colour, data),
     ...(subtitle !== undefined && { subtitle: markupInline(subtitle, frame.colour, data) }),
     sections: sections.filter((section) => section.length > 0),

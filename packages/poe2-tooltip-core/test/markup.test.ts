@@ -93,6 +93,12 @@ describe('markupLines', () => {
 });
 
 describe('pickNumbers', () => {
+  it("keeps a line's band, which has no text", () => {
+    const line = [{ text: '', colour: 'magic', band: 'green' }, { text: '2 more', colour: 'magic' }];
+
+    expect(pickNumbers(line, { value: 'valuedefault', dash: '#777' })[0]).toBe(line[0]);
+  });
+
   it("picks out a line's numbers and a range's dash, leaving a linked word and the text around them", () => {
     const [line] = markupLines('+(10-14) to maximum [Hit|Hits], 2 more', 'magic', DATA);
 

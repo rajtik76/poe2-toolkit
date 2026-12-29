@@ -75,6 +75,8 @@ interface TooltipData {
   `metadata/ui/uisettings.xml`, the colour each markup tag in the game's text
   (`<magic>{...}`, `<unmet>{...}`) stands for, 181 of them. Three values give
   `#rrggbb`; the outline colours have four, alpha first, and give `#rrggbbaa`.
+  One more is no tag's but a setting of the same file, `VeiledModAbyssHighlighted`:
+  the green of a desecrated mod's tier (`parseUiColours`).
 - **`keywords`** are the popups an underlined word opens, keyed by the id a link
   in the text names (`[Hit|Hits]` links `Hit`). A `definition` keeps the game's
   markup, so it links further keywords; paragraphs are split by a blank line.
@@ -86,7 +88,8 @@ interface TooltipData {
   middle strip and a right cap), the gem tooltip's art (`art.gem`: the title bar,
   the lineage one, the common background, the stat line band, the separator, the
   icon frame, the tabs (`tabActive`, `tabInactive`, `tabDivider`), the same sprites as gem-extractor's `tooltipArt`), the options
-  of a quest reward (`art.options`: a row, the box of a number and the numbers, plain and lit), and the pin
+  of a quest reward (`art.options`: a row, the box of a number and the numbers, plain and lit), what marks
+  an item's desecrated mod (`art.item`: the header's green gem and the band behind the mod's lines), and the pin
   button (`art.pin`: the pin, the cross and their square background, and
   `pin4k`, `close4k`, the outlined 4K sprites of the pin and the cross that
   GGG's web tree draws). `art.gem`

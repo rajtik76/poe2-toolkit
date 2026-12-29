@@ -10,7 +10,8 @@ export type TooltipBone = Pick<Bone, 'itemClasses' | 'tag'>;
 export interface TooltipData {
   /**
    * The game's text colours by markup tag (`magic`, `default`, `skillpopuptitle`, ...), as CSS colours. From
-   * `<Props id="MarkupColours">` in `metadata/ui/uisettings.xml`.
+   * `<Props id="MarkupColours">` in `metadata/ui/uisettings.xml`; the green of a desecrated mod's tier
+   * (`VeiledModAbyssHighlighted`) from the same file, outside that block.
    */
   colours: Record<string, string>;
   /** The game's keyword popups (`KeywordPopups`) by `Id`, the key a link in the text names (`[Hit|Hits]` -> `Hit`). */
@@ -91,6 +92,8 @@ export interface TooltipArt {
   gem: GemArt;
   /** The art of the options a player picks one of ({@link TooltipOptions}). Absent in tooltip data from before it. */
   options?: OptionArt;
+  /** What marks an item's desecrated mods. Absent in tooltip data from before it. */
+  item?: ItemArt;
   /** The button in a tooltip's corner: a pin while it can be pinned open, a cross while it is, on a square background. */
   pin: {
     pin: string;
@@ -112,6 +115,14 @@ export interface OptionArt {
   /** The numbers, the first is 1's, and the lit ones of a picked option. */
   numbers: string[];
   numbersPicked: string[];
+}
+
+/** What marks an item with a desecrated mod, as UIImages sprite names. */
+export interface ItemArt {
+  /** The green gem at both ends of the header ({@link Tooltip.symbol}). */
+  desecratedSymbol: string;
+  /** The green band behind each line of a desecrated mod ({@link Span.band}): its right end, fading to the left. */
+  desecratedBand: string;
 }
 
 /** The art every gem tooltip is drawn with. No table points to it: the client draws it for every gem. */
@@ -180,6 +191,11 @@ export interface Span {
    */
   edge?: 'left' | 'right';
   /**
+   * An image behind the whole line, not a part of its text (`text` is empty): a UI sprite name. A renderer draws it at
+   * both ends of the line, as tall as the line: at the right as it is, at the left turned by half a turn.
+   */
+  band?: string;
+  /**
    * The words name a gem's skill (an item's "Grants Skill: Level 5 Skeletal Warrior Minion"): its key in gem-extractor's
    * data, and its level where the item gives one. The game shows the gem's tooltip on it; a renderer opens it, built
    * from the gem's data, which only the app has.
@@ -222,6 +238,8 @@ export interface Tooltip {
   title: Line;
   /** Groups of lines, a gap between two of them (GGG's tree draws no line there). */
   sections: Line[][];
+  /** A small image over the header's art at both of its ends, the same way up at each: the gem of an item with a desecrated mod. */
+  symbol?: string;
   /** The items that anoint a notable onto an amulet, in the recipe's order: the game shows their icons by the title. */
   anointment: AnointmentItem[];
   /**

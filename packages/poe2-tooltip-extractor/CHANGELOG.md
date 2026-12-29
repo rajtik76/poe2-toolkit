@@ -10,6 +10,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 - `art.options` (#133): the art of a quest reward's numbered options, its PNGs among the icons, and
   the text over them in `strings`.
+- `art.item` (#130): the green gem and the band of an item's desecrated mod, their PNGs among the icons.
+- `colours.VeiledModAbyssHighlighted` (#130), the green of a desecrated mod's tier, and
+  `parseUiColours`, which reads it from the UI's settings outside the `MarkupColours` block.
 
 ## [5.7.0] - 2026-12-29
 

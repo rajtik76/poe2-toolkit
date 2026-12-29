@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import EXAMPLES from '../examples/raised-values.json' with { type: 'json' };
 
 import { TOOLTIP_COLOURS, buildTooltip, itemModIncreases, itemProperties, rolledValues } from '../src/index.js';
-import type { ItemModsInput, ItemTooltipInput, Line, RaisedRoll, Tooltip, TooltipMod, TooltipModRaise } from '../src/index.js';
+import type { ItemModsInput, ItemTooltipInput, Line, RaisedRoll, Tooltip, TooltipData, TooltipMod, TooltipModRaise } from '../src/index.js';
 import { itemMods } from '../src/itemMods.js';
 import { augment, DATA, DESCRIPTIONS, item, mod, RUNE_DESCRIPTIONS } from './fixture.js';
 
@@ -977,6 +977,44 @@ describe('buildTooltip, the marks of an item\'s mods', () => {
 
     expect(of(tooltip)).toMatchObject({ Both: 'FracturedCraftedModBase', Fractured: 'fractured', Plain: 'magic', Desecrated: 'magic', Crafted: 'crafted' });
     expect(of(advanced)).toEqual(of(tooltip));
+  });
+
+  // The data of a tooltip-extractor that has the marks' art and colour.
+  const green: TooltipData = {
+    ...DATA,
+    art: { ...DATA.art, item: { desecratedSymbol: 'green-gem', desecratedBand: 'green-band' } },
+    colours: { ...DATA.colours, VeiledModAbyssHighlighted: '#a7d856' },
+  };
+  const marked = (extra: Partial<ItemTooltipInput>, data = green) => buildTooltip({ kind: 'item', name: 'Base', descriptions: DESCRIPTIONS, ...input, ...extra }, data);
+  const banded = (tooltip: Tooltip) => tooltip.sections.flat().flatMap((line) => line.flatMap(({ band }) => (band === undefined ? [] : [[band, text(line.filter((span) => span.edge === undefined))]])));
+
+  it('marks an item with a desecrated mod: the gem in the header, the band behind each of its lines, in both views', () => {
+    const two = { ...input.mods, Desecrated: mod([], { stats: ['One', 'Two'] }) };
+
+    for (const advanced of [false, true]) {
+      const tooltip = marked({ advanced, mods: two });
+
+      expect(tooltip.symbol).toBe('green-gem');
+      expect(banded(tooltip)).toEqual([['green-band', 'One'], ['green-band', 'Two'], ['green-band', 'Pool']]);
+    }
+  });
+
+  it('marks no other item, nor one drawn from data without the art', () => {
+    const others = marked({ explicits: ['Plain', { id: 'Fractured', fractured: true }, { id: 'Crafted', crafted: true }], implicits: ['Pool'] });
+
+    expect(others).not.toHaveProperty('symbol');
+    expect(banded(others)).toEqual([]);
+    expect(marked({}, DATA)).not.toHaveProperty('symbol');
+    expect(banded(marked({}, DATA))).toEqual([]);
+  });
+
+  it("draws a desecrated mod's mark at the right edge in green, in the label's colour without it", () => {
+    const uniques = { Plain: mod([], { stats: ['Plain'], generationType: 'Unique' }), Pool: mod([], { stats: ['Pool'], generationType: 'Unique', domain: 'Unveiled' }) };
+    const marks = (data: TooltipData) =>
+      marked({ advanced: true, mods: uniques, explicits: ['Plain', 'Pool'] }, data).sections.at(-1)!.map((line) => line.find((span) => span.edge === 'right')!.colour);
+
+    expect(marks(green)).toEqual(['default', 'VeiledModAbyssHighlighted']);
+    expect(marks(DATA)).toEqual(['default', 'default']);
   });
 
   it('counts half the level of a fractured one in the requirement', () => {

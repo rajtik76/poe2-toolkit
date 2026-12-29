@@ -52,6 +52,12 @@ export const TOOLTIP_ART: TooltipArt = {
     numbers: OPTION_NUMBERS.map((number) => `${COMMON}/GoldenNumber${number}`),
     numbersPicked: OPTION_NUMBERS.map((number) => `${COMMON}/GoldenNumber${number}Hover`),
   },
+  // In no table: laid over the game's own tooltips, the gem and the band of a desecrated mod come out the same. The gem is
+  // the 4K one, crisper than the 44 pixels of the other.
+  item: {
+    desecratedSymbol: `${IN_GAME}/4K/VeiledItemSymbol`,
+    desecratedBand: `${SMART_HOVER}/HoverModBgAbyss`,
+  },
   passive: {
     headers: {
       normal: passiveHeader('Normal'),
@@ -160,6 +166,7 @@ export async function buildTooltipIcons(
     ...Object.values({ ...art.gem, supportBox: undefined }).flatMap((sprite) => (sprite ? spriteNames(sprite) : [])),
     ...(art.gem.supportBox ? [art.gem.supportBox.branch, art.gem.supportBox.lastBranch] : []),
     ...(art.options ? [art.options.row, art.options.numberFrame, art.options.numberFramePicked, ...art.options.numbers, ...art.options.numbersPicked] : []),
+    ...(art.item ? [art.item.desecratedSymbol, art.item.desecratedBand] : []),
     art.pin.pin,
     art.pin.close,
     art.pin.background,

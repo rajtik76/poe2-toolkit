@@ -33,6 +33,11 @@ The game's text marks a run with one of these ids: `<magic>{...}`. A colour with
 four values is an outline colour, alpha first. A `<Colour>` with the same id also
 appears outside the block (`crafted` is `0,96,191` there): only the block counts.
 
+One colour comes from outside it, by its name: `VeiledModAbyssHighlighted`
+(`167,216,86`), the tier of a desecrated mod in the advanced view. "Veiled" is what the
+game's files call a desecrated mod. On the game's tooltip it measures `#a8d953`, as
+`cowmod` (`#ad3340`) measures `#ae2e3b`.
+
 Which colour a part of a tooltip is in (a passive's name, its stat lines) is the
 client's decision, not the data's. `tooltip-core` sets it, by these ids.
 
@@ -129,6 +134,20 @@ Art/2DArt/UIImages/InGame/AtlasScreen/AtlasMultinodeNumberFrameActive  the picke
 Art/2DArt/UIImages/Common/GoldenNumber<n>                              the number, 1 to 15
 Art/2DArt/UIImages/Common/GoldenNumber<n>Hover                         the picked option's, with a glow
 ```
+
+The marks of an item with a desecrated mod. No table names them; both were laid over the
+game's tooltips of Eagle Spire (1.0.1.2.2), where they come out the same:
+
+```
+Art/2DArt/UIImages/InGame/4K/VeiledItemSymbol         the green gem at both ends of the header (`VeiledItemSymbol` is its 44 px version)
+Art/2DArt/UIImages/InGame/SmartHover/HoverModBgAbyss  the right end of the band behind a desecrated line, 140 x 28
+```
+
+The gem is 44 units tall on a header of 88, its middle 25 units from the tooltip's edge. The
+band is as tall as its line; at the line's left end the game draws the same image turned by
+half a turn, not mirrored. Beside them are the red ones of the Conquerors of Wraeclast
+(`CoWItemSymbol`, `HoverModBgCoW`) and a `HoverModBgBreach`, which are not extracted: no data
+says which mods they mark.
 
 A gem's tooltip, the set Path of Building's gem tooltip draws and gem-extractor
 names in its `tooltipArt`:

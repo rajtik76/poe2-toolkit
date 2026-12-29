@@ -5,12 +5,12 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { createCdnSource } from '@poe2-toolkit/ggpk';
-import { NODE_FRAMES, RARITY_FRAMES, TOOLTIP_STRINGS } from '@poe2-toolkit/tooltip-core';
+import { NODE_FRAMES, RARITY_FRAMES, TOOLTIP_COLOURS, TOOLTIP_STRINGS } from '@poe2-toolkit/tooltip-core';
 import type { TooltipData } from '@poe2-toolkit/tooltip-core';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import {
-  buildAnointments, buildFrames, buildJewelRadii, buildKeywords, buildStrings, buildTooltipIcons, parseMarkupImages, readMarkupColours, readUiSettings, TOOLTIP_ART,
+  buildAnointments, buildFrames, buildJewelRadii, buildKeywords, buildStrings, buildTooltipIcons, parseMarkupImages, parseUiColours, readMarkupColours, readUiSettings, TOOLTIP_ART,
 } from '../src/index.js';
 
 const REPO_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
@@ -48,7 +48,7 @@ describe.skipIf(!available())('tooltips 1:1 against the golden', () => {
   beforeAll(async () => {
     const source = await createCdnSource({ patch: readPatch(), cacheDir: CACHE_DIR, tablesDir: TABLES_DIR });
     built = {
-      colours: await readMarkupColours(source),
+      colours: { ...(await readMarkupColours(source)), ...parseUiColours(await readUiSettings(source)) },
       keywords: await buildKeywords(source),
       art: TOOLTIP_ART,
       anointments: await buildAnointments(source),
@@ -61,10 +61,12 @@ describe.skipIf(!available())('tooltips 1:1 against the golden', () => {
   });
 
   it('reproduces the tooltip data exactly', () => {
-    // The options' art and their text are newer than the golden data.
+    // The options' art and their text, and a desecrated mod's art and colour, are newer than the golden data.
     const older = (data: TooltipData): TooltipData => {
       const copy = structuredClone(data);
       delete copy.art.options;
+      delete copy.art.item;
+      delete copy.colours[TOOLTIP_COLOURS.itemDesecratedMark];
       delete copy.strings[TOOLTIP_STRINGS.selectOption];
 
       return copy;
@@ -101,6 +103,10 @@ describe.skipIf(!available())('tooltips 1:1 against the golden', () => {
     const linked = itemFrames!.flatMap((row) => (typeof row.Rarity === 'number' ? [[rarities[row.Rarity], row.Id]] : []));
 
     expect(Object.fromEntries(linked)).toEqual(RARITY_FRAMES);
+  });
+
+  it("reads the green of a desecrated mod's mark from the UI's settings", () => {
+    expect(built.colours[TOOLTIP_COLOURS.itemDesecratedMark]).toBe('#a7d856');
   });
 
   it("names the pin's and the cross's 4K sprites, which GGG's web tree draws", () => {

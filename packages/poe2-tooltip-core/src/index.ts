@@ -41,6 +41,7 @@ export type {
   TooltipPanelRow,
   TooltipRangeNumber,
   TooltipPassive,
+  ItemArt,
   OptionArt,
   TooltipOption,
   TooltipOptions,
