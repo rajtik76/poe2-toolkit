@@ -349,7 +349,7 @@ describe('item tooltips', () => {
 
     // The band of the advanced view is among the art it is drawn with.
     const json = tooltipsJson();
-    const art = { ...json.art, item: { modBand: 'Art/ModBand', desecratedSymbol: 'Art/Gem', desecratedBand: 'Art/Green', breachBand: 'Art/Purple' } };
+    const art = { ...json.art, item: { modBand: 'Art/ModBand', desecratedSymbol: 'Art/Gem', desecratedBand: 'Art/Green', breachBand: 'Art/Purple', vaalSymbol: 'Art/Mask', hinekorasLock: 'Art/Eye' } };
     const usedArt = (more: object) => tooltipStages(pickOf('Heavy Belt', more), tree(), { ...json, art }, null, null, items)!.used.art;
 
     expect(usedArt({ advanced: true })).toContain('Art/ModBand');

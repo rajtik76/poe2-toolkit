@@ -32,7 +32,7 @@ import {
   socketOptions,
   topMod,
   withAugmentsPicked,
-  withCorruption, markOptions, marksDesecrated } from '../src/items/itemBuild';
+  withCorruption, markOptions, marksDesecrated, vaalRows } from '../src/items/itemBuild';
 import { itemCode, uniqueCode } from '../src/items/itemCode';
 import { findItems, gearCategories, itemEntries } from '../src/items/itemQuery';
 import { DEFAULT_ITEM_LEVEL, NO_ITEM, readItemsPick, withItemsPick } from '../src/items/urlState';
@@ -85,7 +85,7 @@ afterEach(() => {
 describe('items sheet URL state', () => {
   it('reads an item with its rarity, mods, item level, view and quality, and nothing for a value that does not read', () => {
     expect(readItemsPick('')).toEqual(NO_ITEM);
-    expect(readItemsPick('?item=Withered%20Wand&rarity=rare&mod=IncreasedMana1:11&mod=Hybrid1:7/-6&ilvl=78&alt=1&quality=20&kind=JewelleryQualityMana&enchant=CorruptionLife1&twice=1&notable=57190&mirrored=1&foil=1')).toEqual({
+    expect(readItemsPick('?item=Withered%20Wand&rarity=rare&mod=IncreasedMana1:11&mod=Hybrid1:7/-6&ilvl=78&alt=1&quality=20&kind=JewelleryQualityMana&enchant=CorruptionLife1&twice=1&notable=57190&mirrored=1&lock=1&foil=1&vaal=Own1:Vaal1&vaal=bad')).toEqual({
       item: 'Withered Wand',
       baseVariant: null,
       rarity: 'rare',
@@ -101,10 +101,12 @@ describe('items sheet URL state', () => {
       twiceCorrupted: true,
       notable: 57190,
       mirrored: true,
+      hinekorasLock: true,
       foil: true,
       sockets: [],
       jewels: [],
       picks: {},
+      vaal: { Own1: 'Vaal1' },
     });
     expect(readItemsPick('?item=Grand%20Spectrum&pick=jewel:emerald&pick=bad&pick=:x&pick=y:').picks).toEqual({ jewel: 'emerald' });
     expect(readItemsPick('?item=Crest%20Shield&socket=&socket=Desert%20Rune').sockets).toEqual([null, 'Desert Rune']);
@@ -150,6 +152,7 @@ describe('items sheet URL state', () => {
       'https://x.dev/?item=Withered+Wand&enchant=CorruptionLife1&notable=57190&mirrored=1&foil=1',
     );
     expect(withItemsPick('https://x.dev/', pickOf({ enchant: 'CorruptionLife1', twiceCorrupted: true }))).toBe('https://x.dev/?item=Withered+Wand&enchant=CorruptionLife1&twice=1');
+    expect(withItemsPick('https://x.dev/', pickOf({ hinekorasLock: true, vaal: { Own1: 'Vaal1', Own2: 'Vaal2' } }))).toBe('https://x.dev/?item=Withered+Wand&lock=1&vaal=Own1%3AVaal1&vaal=Own2%3AVaal2');
     // No second corruption without a first.
     expect(readItemsPick('?item=A&twice=1').twiceCorrupted).toBe(false);
     expect(readItemsPick('?item=A&notable=x').notable).toBeNull();
@@ -861,6 +864,92 @@ describe('Items sheet', () => {
       expect(uniqueCode(unique, splendour, '1.0.0.3.3', { corrupted: true })).toContain('enchants: [] }, 1);');
     });
 
+    it("puts an item under Hinekora's Lock, on its tooltip and in the code", async () => {
+      const host = await open('&item=Gold%20Amulet', files());
+
+      click(chip(host, "Hinekora's Lock"));
+      await flush();
+      expect(window.location.search).toContain('lock=1');
+      expect(host.querySelector('.item-tooltip')?.textContent).toMatch(/The Lock foresees\.$/);
+      click(byText(host, '[role=tab]', 'Code'));
+      await flush();
+      expect(host.querySelector('.detail pre')?.textContent).toContain('hinekorasLock: true');
+    });
+
+    describe('a unique a Vaal Cultivation Orb changes', () => {
+      const OWN = ['UniqueIncreasedEnergyShield2', 'UniqueIntelligence11', 'UniqueLoseEnergyShieldPerSecond1', 'UniqueLifeLeechExcessToEnergyShield1'];
+      /** Soul Tether as the explorer defines it, and three Vaal unique modifiers, one of Fists of Stone beside them. */
+      const vaalFiles = (origin: string) => {
+        const all = files();
+        const items = all['/d/items/items.json'] as ItemSource['items'];
+        const mods = all['/d/mods/mods.json'] as ItemSource['mods'];
+        const plain = mods.CorruptionMana1!;
+        const own = (id: string) => ({ ...plain, generationType: 'Unique', spawnWeights: [], stats: [id], statsMarkup: [id] });
+
+        return {
+          ...all,
+          '/d/items/items.json': {
+            ...items,
+            'Long Belt': { ...items['Heavy Belt']!, implicits: [] },
+            'Soul Tether': { ...items["Meginord's Girdle"]!, origin: { id: origin, format: `${origin} {0}` } },
+          },
+          '/d/mods/mods.json': {
+            ...mods,
+            ...Object.fromEntries(['BeltImplicitIncreasedCharmDuration1', 'BeltImplicitCharmSlots3', ...OWN].map((id) => [id, own(id)])),
+            ...Object.fromEntries(['VaalOne', 'VaalTwo'].map((id) => [id, { ...own(id), tagIds: ['mutatedunique_vaal'] }])),
+            HandWrapsVaal: { ...own('HandWrapsVaal'), generationType: 'Prefix', tagIds: ['mutatedunique_vaal'] },
+          },
+        };
+      };
+      const rows = (host: HTMLElement) => [...([...host.querySelectorAll('.ui-field')].find((each) => each.textContent?.startsWith('Vaal Cultivation Orb'))?.querySelectorAll('select') ?? [])];
+
+      it('replaces two of its own modifiers at most, corrupts it and writes it into the code', async () => {
+        const host = await open('&item=Soul%20Tether', vaalFiles('Vaal'));
+
+        expect(rows(host)).toHaveLength(4);
+        expect([...rows(host)[1]!.options].map((option) => option.value)).toEqual(['', 'VaalOne', 'VaalTwo']);
+        change(rows(host)[1]!, 'VaalOne');
+        await flush();
+        expect(window.location.search).toContain('vaal=UniqueIntelligence11%3AVaalOne');
+        expect(host.querySelector('.item-tooltip')?.textContent).toContain('Corrupted');
+        click(byText(host, '[role=tab]', 'Code'));
+        await flush();
+
+        const code = host.querySelector('.detail pre')?.textContent;
+
+        expect(code).toMatch(/assembleItem\(data, \{ unique: "Soul Tether", corrupted: true, explicits: \[\{"id":"UniqueIncreasedEnergyShield2".*\{"id":"VaalOne"/);
+        expect(code).not.toContain('newUnique');
+
+        change(rows(host)[2]!, 'VaalTwo');
+        await flush();
+        expect(rows(host).map((select) => select.value)).toEqual(['VaalOne', 'VaalTwo']);
+        change(rows(host)[0]!, '');
+        await flush();
+        expect(window.location.search).not.toContain('VaalOne');
+        expect(rows(host)).toHaveLength(4);
+      });
+
+      it('is not offered on a unique of another origin, and names what a link asks of it as a problem', async () => {
+        expect(rows(await open('&item=Soul%20Tether', vaalFiles('Ezomyte')))).toEqual([]);
+
+        const data = await loadItemSource('/d', fetchers(vaalFiles('Vaal')));
+        const problems = (vaal: Record<string, string>) => itemAssembly(data, pickOf({ item: 'Soul Tether', vaal }))?.problems;
+
+        expect(problems({ Gone: 'VaalOne' })).toEqual([]);
+        expect(problems({ UniqueIntelligence11: 'Gone' })).toEqual([{ part: 'explicit', index: 1, id: 'Gone', problem: 'not-in-definition' }]);
+        // No modifier of the kind in the data: nothing to offer.
+        expect(vaalRows({ ...data, mods: Object.fromEntries(Object.entries(data.mods).filter(([id]) => !id.includes('Vaal'))) }, pickOf({ item: 'Soul Tether' }))).toEqual([]);
+        expect(vaalRows(data, pickOf({ item: "Meginord's Girdle" }))).toEqual([]);
+      });
+
+      it('has the choices of a unique in the code beside its Vaal modifiers', () => {
+        const splendour = SAMPLE_UNIQUES.find((each) => each.unique === "Atziri's Splendour")!;
+        const code = uniqueCode({ ...pickOf({ picks: { slot: 'gloves' } }), item: splendour.unique }, splendour, '1.0.0.3.3', {}, false, [{ id: 'VaalOne', values: [1] }]);
+
+        expect(code).toContain('{ unique: "Atziri\'s Splendour", picks: {"slot":"gloves"}, corrupted: true, explicits: [{"id":"VaalOne","values":[1]}] }');
+      });
+    });
+
     it('draws a unique the explorer defines in its foil frame', async () => {
       const host = await open('&item=Tabula%20Rasa', { ...served(), ...jewelSheetFiles() });
 
@@ -896,7 +985,7 @@ describe('Items sheet', () => {
     // A belt takes no quality: no chip.
     const belt = await open('&item=Heavy%20Belt');
 
-    expect([...belt.querySelectorAll('.item-crafter .kinds button')].map((button) => button.textContent)).toEqual(['advanced (Alt)', 'mirrored']);
+    expect([...belt.querySelectorAll('.item-crafter .kinds button')].map((button) => button.textContent)).toEqual(['advanced (Alt)', 'mirrored', "Hinekora's Lock"]);
   });
 
   it("sets one roll of a mod of two, the other kept, and names the rarity and the slot, or none, in the panel", async () => {

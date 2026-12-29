@@ -782,6 +782,12 @@
   max-width: 100%;
 }
 
+/* No wider than the stage, however long the longest of a select's options is. */
+.item-crafter .ui-field {
+  min-width: 0;
+  max-width: 100%;
+}
+
 /* The marks of every mod at one width, whichever are offered. */
 .item-mod-list .ui-select {
   flex: none;

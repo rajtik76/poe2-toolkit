@@ -1,4 +1,4 @@
-import type { UniqueDefinition } from '@poe2-toolkit/item-core';
+import type { ItemMod, UniqueDefinition } from '@poe2-toolkit/item-core';
 import { sourceSetup } from '../inspector/sourceSetup';
 import type { ItemInput } from './itemBuild';
 import type { ItemsPick } from './urlState';
@@ -16,16 +16,17 @@ function qualityCode({ quality, qualityType }: ItemsPick): string {
 }
 
 /** What the sample writes of the item's marks and enchantments. */
-export type ItemMarks = Pick<ItemInput, 'corrupted' | 'twiceCorrupted' | 'mirrored' | 'foil' | 'enchants' | 'passives'>;
+export type ItemMarks = Pick<ItemInput, 'corrupted' | 'twiceCorrupted' | 'mirrored' | 'hinekorasLock' | 'foil' | 'enchants' | 'passives'>;
 
 /** The item's marks and enchantments as the tooltip's input has them; a notable is named by its passive, as tree-core's nodes do. */
-function marksCode({ corrupted, twiceCorrupted, mirrored, foil, enchants, passives }: ItemMarks): string {
+function marksCode({ corrupted, twiceCorrupted, mirrored, hinekorasLock, foil, enchants, passives }: ItemMarks): string {
   const names = Object.entries(passives ?? {}).map(([skill, { name }]) => `${skill}: { name: ${JSON.stringify(name)} }`);
 
   return [
     ...(corrupted ? [', corrupted: true'] : []),
     ...(twiceCorrupted ? [', twiceCorrupted: true'] : []),
     ...(mirrored ? [', mirrored: true'] : []),
+    ...(hinekorasLock ? [', hinekorasLock: true'] : []),
     ...(foil ? [', foil: true'] : []),
     ...(enchants === undefined ? [] : [`, enchants: ${JSON.stringify(enchants)}`]),
     ...(names.length === 0 ? [] : [`, passives: { ${names.join(', ')} }`]),
@@ -152,9 +153,10 @@ const tooltip = buildTooltip(
 
 /**
  * The calls for a unique the explorer defines: its definition as an app supplies it, the item item-core makes of it at
- * the options picked, with the augments and the jewels in its sockets, and its tooltip.
+ * the options picked, with the augments and the jewels in its sockets, and its tooltip. With `explicits`, those of a unique
+ * with Vaal unique modifiers, it is put together from its parts.
  */
-export function uniqueCode(pick: ItemsPick & { item: string }, definition: UniqueDefinition, patch: string, marks: ItemMarks = {}, jewel = false): string {
+export function uniqueCode(pick: ItemsPick & { item: string }, definition: UniqueDefinition, patch: string, marks: ItemMarks = {}, jewel = false, explicits: readonly ItemMod[] | null = null): string {
   const name = JSON.stringify(pick.item);
   const picks = Object.keys(pick.picks).length === 0 ? '' : `, ${JSON.stringify(pick.picks)}`;
   const held = pick.sockets.flatMap((rune, at) => (rune === null ? [] : [`made = socket(data, made, ${at}, ${JSON.stringify(rune)});`]));
@@ -182,7 +184,7 @@ export function uniqueCode(pick: ItemsPick & { item: string }, definition: Uniqu
     : { imports: '', columns: '', extract: '', data: '' };
 
   return `import { createCdnSource, exportTables } from '@poe2-toolkit/ggpk';${gems.imports}
-import { checkUniqueDefinitions, newUnique, ${corrupted ? '' : 'socket, '}socketJewel, ${corrupted ? 'withAugments, ' : ''}withQuality${corrupted ? ', withSockets' : ''} } from '@poe2-toolkit/item-core';
+import { ${explicits === null ? '' : 'assembleItem, '}checkUniqueDefinitions, ${explicits === null ? 'newUnique, ' : ''}${corrupted ? '' : 'socket, '}socketJewel, ${corrupted ? 'withAugments, ' : ''}withQuality${corrupted ? ', withSockets' : ''} } from '@poe2-toolkit/item-core';
 import type { UniqueDefinition } from '@poe2-toolkit/item-core';
 import { extractItems, GGPK_COLUMNS as ITEM_COLUMNS } from '@poe2-toolkit/item-extractor';
 import { extractMods, GGPK_COLUMNS as MOD_COLUMNS } from '@poe2-toolkit/mod-extractor';
@@ -205,8 +207,8 @@ const data = { items, augments: runes, mods, uniques: [definition]${gems.data} }
 
 console.log(checkUniqueDefinitions(data)); // []: it fits the data
 
-// item-core: the unique at the options picked, its mods at the top of their ranges, its sockets and jewel sockets
-let made = withQuality(data, newUnique(data, ${name}${picks}), ${pick.quality});
+// item-core: the unique at the options picked, ${explicits === null ? 'its mods at the top of their ranges' : 'up to two of its mods replaced by a Vaal Cultivation Orb (ItemPartsError for what the orb does not do)'}, its sockets and jewel sockets
+let made = withQuality(data, ${explicits === null ? `newUnique(data, ${name}${picks})` : `assembleItem(data, { unique: ${name}${picks === '' ? '' : `, picks: ${JSON.stringify(pick.picks)}`}, corrupted: true, explicits: ${JSON.stringify(explicits)} })`}, ${pick.quality});
 ${[...puts, ...jewels].join('\n')}
 
 // Core: its tooltip, its properties computed from its mods; its definition's ranges, text lines and skills

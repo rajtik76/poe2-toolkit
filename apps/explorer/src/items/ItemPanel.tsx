@@ -128,7 +128,7 @@ export function ItemPanel({ source, pick, input, instance, tooltip, jewel, error
             value: tooltip,
             extra: <CaptionedJson caption="TooltipInput · what buildTooltip was given (the ladders counted, the augments by name)" value={shownInput(input, instance)} />,
           },
-          code: definition !== null ? uniqueCode({ ...shown, picks: instance?.picks ?? pick.picks }, definition, source.patch, input!, jewel !== null) : itemCode(shown, source.patch, input!, jewel !== null),
+          code: definition !== null ? uniqueCode({ ...shown, picks: instance?.picks ?? pick.picks }, definition, source.patch, input!, jewel !== null, Object.keys(pick.vaal).length > 0 && instance !== null ? instance.explicits! : null) : itemCode(shown, source.patch, input!, jewel !== null),
           docs: ITEM_HOW_IT_WORKS,
         }}
       />

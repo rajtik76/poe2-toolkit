@@ -3,7 +3,7 @@ import { affixLimits, assembleItem, canBeInstilled, checkUniqueDefinitions, item
 import type { ItemInstance, ItemMod, ItemParts, ItemProblem, UniqueDefinition } from '@poe2-toolkit/item-core';
 import type { Item, ItemBaseVariant } from '@poe2-toolkit/item-extractor';
 import type { Mod } from '@poe2-toolkit/mod-extractor';
-import { addableMods, canCorrupt, canRoll, enchantmentKind, essenceSources, fitsItemLevel, gameTier, genesisTreeSources, isDesecrated, liquidEmotionSources, sourceFits, stonefistSources } from '@poe2-toolkit/mod-extractor/rolls';
+import { addableMods, canCorrupt, canRoll, enchantmentKind, essenceSources, fitsItemLevel, gameTier, genesisTreeSources, isDesecrated, isVaalUnique, liquidEmotionSources, sourceFits, stonefistSources } from '@poe2-toolkit/mod-extractor/rolls';
 import type { AffixLimits, ModSource } from '@poe2-toolkit/mod-extractor/rolls';
 import type { RuneData } from '@poe2-toolkit/rune-extractor';
 import { instanceData, itemInstanceInput, jewelInfo } from '@poe2-toolkit/tooltip-core';
@@ -164,6 +164,7 @@ function partsOf(pick: ItemsPick & { item: string }, unique: boolean, augments: 
     enchants: enchantsOf(mods, pick),
     ...(pick.enchant !== null && { corrupted: true, twiceCorrupted: pick.twiceCorrupted }),
     mirrored: pick.mirrored,
+    hinekorasLock: pick.hinekorasLock,
     foil: pick.foil,
     quality: pick.quality,
     // A kind goes with a quality: without one the pick keeps none.
@@ -171,6 +172,18 @@ function partsOf(pick: ItemsPick & { item: string }, unique: boolean, augments: 
     ...(pick.sockets.length > 0 && { sockets: augments ? pick.sockets : pick.sockets.map(() => null) }),
     ...(augments && { jewels: pick.jewels.map((base) => (base === null ? null : { base, rarity: 'rare' as const })) }),
   };
+}
+
+/**
+ * The unique's own modifiers with the Vaal ones picked in the place of theirs, at the top of their rolls, on an item
+ * corrupted for them; nothing for a pick with none, or one whose modifiers the unique does not have.
+ */
+function vaalParts(mods: ItemSource['mods'], { vaal }: ItemsPick, own: readonly ItemMod[]): Pick<ItemParts, 'corrupted' | 'explicits'> {
+  if (!own.some(({ id }) => Object.hasOwn(vaal, id))) {
+    return {};
+  }
+
+  return { corrupted: true, explicits: own.map((mod) => (Object.hasOwn(vaal, mod.id) ? { id: vaal[mod.id]!, values: (mods[vaal[mod.id]!]?.rolls ?? []).map(({ max }) => max) } : mod)) };
 }
 
 /** The pick put together: the item, or the problems that make it no item the game can have (a link edited by hand). */
@@ -197,7 +210,12 @@ export function itemAssembly(source: ItemSource, pick: ItemsPick, runes: RuneDat
   const data = { items: source.items, augments: runes ?? {}, mods: source.mods, uniques: definition === null ? [] : [definition], modSources: modSources(source), bones: source.bones, qualityTypes: source.qualityTypes };
 
   try {
-    return { item: assembleItem(data, partsOf({ ...pick, item: pick.item! }, definition !== null, runes !== null, source.mods)), problems: [] };
+    const parts = partsOf({ ...pick, item: pick.item! }, definition !== null, runes !== null, source.mods);
+    const plain = assembleItem(data, parts);
+    // Every definition of the explorer's has a mod among its explicits.
+    const vaal = definition === null ? {} : vaalParts(source.mods, pick, plain.explicits!);
+
+    return { item: vaal.explicits === undefined ? plain : assembleItem(data, { ...parts, ...vaal }), problems: [] };
   } catch (error) {
     // Anything else is a bug: only the parts' problems are the pick's.
     if (!(error instanceof ItemPartsError)) {
@@ -211,6 +229,38 @@ export function itemAssembly(source: ItemSource, pick: ItemsPick, runes: RuneDat
 /** The pick as item-core's item, put together by {@link itemAssembly}; null as there. */
 export function itemInstanceOf(source: ItemSource, pick: ItemsPick, runes: RuneData | null = null): ItemInstance | null {
   return itemAssembly(source, pick, runes)?.item ?? null;
+}
+
+/** A modifier of a unique's own and the Vaal unique modifiers that can take its place. */
+export interface VaalRow {
+  own: string;
+  label: string;
+  options: { value: string; label: string }[];
+}
+
+/**
+ * The own modifiers of a unique a Vaal one can take the place of, by item-core's rules (`assembleItem`: a Vaal unique, two
+ * at most), and the ones that took it. Every Vaal unique modifier is offered for each: the data does not say which goes
+ * for which.
+ */
+export function vaalRows(source: ItemSource, pick: ItemsPick, runes: RuneData | null = null): VaalRow[] {
+  const own = itemInstanceOf(source, { ...pick, vaal: {} }, runes);
+
+  if (own?.unique === undefined) {
+    return [];
+  }
+
+  const options = Object.entries(source.mods).flatMap(([id, mod]) => (isVaalUnique(mod) && mod.generationType === 'Unique' ? [{ value: id, label: mod.stats.join(' / ') }] : []));
+
+  // One the item does not have yet, to ask item-core whether another goes on.
+  const another = options.find(({ value }) => !Object.values(pick.vaal).includes(value))?.value;
+
+  // Every definition of the explorer's has a mod among its explicits.
+  return own.explicits!.flatMap(({ id }) => {
+    const goes = Object.hasOwn(pick.vaal, id) || (another !== undefined && itemInstanceOf(source, { ...pick, vaal: { ...pick.vaal, [id]: another } }, runes) !== null);
+
+    return goes ? [{ own: id, label: source.mods[id]!.stats.join(' / '), options }] : [];
+  });
 }
 
 /**

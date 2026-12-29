@@ -200,7 +200,7 @@ function withUse(head: Pick<TooltipStages, 'title' | 'badges' | 'input'>, toolti
         ...panels.flatMap((panel) => (panel.art ? [panel.art.box, panel.art.branch, panel.art.lastBranch] : [])),
         ...styles.map((style) => style.band),
         ...spans.map((span) => span.image),
-        // An item's bands and the gem of a desecrated mod.
+        // An item's bands, and the gem of a desecrated mod or the mask of a Vaal unique.
         tooltip.symbol,
         ...spans.map((span) => span.band),
       ].flatMap((sprite) => (sprite === undefined ? [] : [sprite])),

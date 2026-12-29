@@ -102,6 +102,7 @@ export function tooltipsJson(): TooltipData {
       ItemPopupCorrupted: '[Corrupted]',
       ItemPopupDoubleCorrupted: 'Twice [Corrupted]',
       ItemPopupMirrored: '[Mirrored]',
+      ItemPopupHinekorasLockFunctionText: 'The Lock foresees.',
     },
   };
 }

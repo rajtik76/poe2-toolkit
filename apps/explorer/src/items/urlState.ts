@@ -54,6 +54,8 @@ export interface ItemsPick {
   /** The notable an amulet is instilled with, by its skill id; null for none. */
   notable: number | null;
   mirrored: boolean;
+  /** Under Hinekora's Lock. */
+  hinekorasLock: boolean;
   /** A unique's foil version. */
   foil: boolean;
   /** The augments in the item's sockets by name, each socket in order, `null` for an empty one. */
@@ -62,6 +64,8 @@ export interface ItemsPick {
   jewels: (string | null)[];
   /** A unique's options picked: a choice of its definition to one of its options. */
   picks: Record<string, string>;
+  /** The Vaal unique modifiers on a unique, each under the key of its own modifier it replaced. */
+  vaal: Record<string, string>;
 }
 
 /** The highest item level the game gives: a link's above it is not read. */
@@ -70,7 +74,7 @@ const MAX_ITEM_LEVEL = 100;
 /** The item level an item opens at: one every mod of the game's data rolls at. */
 export const DEFAULT_ITEM_LEVEL = 82;
 
-export const NO_ITEM: ItemsPick = { item: null, baseVariant: null, rarity: 'normal', mods: [], itemLevel: DEFAULT_ITEM_LEVEL, advanced: false, quality: 0, qualityType: null, enchant: null, twiceCorrupted: false, notable: null, mirrored: false, foil: false, sockets: [], jewels: [], picks: {} };
+export const NO_ITEM: ItemsPick = { item: null, baseVariant: null, rarity: 'normal', mods: [], itemLevel: DEFAULT_ITEM_LEVEL, advanced: false, quality: 0, qualityType: null, enchant: null, twiceCorrupted: false, notable: null, mirrored: false, hinekorasLock: false, foil: false, sockets: [], jewels: [], picks: {}, vaal: {} };
 
 const ITEM_PARAM = 'item';
 /** The row of the base's name: `FourSceptre6b`. */
@@ -90,6 +94,7 @@ const TWICE_PARAM = 'twice';
 /** An instilled notable's skill id: `57190`. */
 const NOTABLE_PARAM = 'notable';
 const MIRRORED_PARAM = 'mirrored';
+const LOCK_PARAM = 'lock';
 const FOIL_PARAM = 'foil';
 /** One per socket, in order: an augment's name, or nothing for an empty one. */
 const SOCKET_PARAM = 'socket';
@@ -97,7 +102,9 @@ const SOCKET_PARAM = 'socket';
 const JEWEL_PARAM = 'jewel';
 /** One per choice of a unique: `defence:energyShield`. */
 const PICK_PARAM = 'pick';
-const PARAMS = [ITEM_PARAM, VARIANT_PARAM, RARITY_PARAM, MOD_PARAM, LEVEL_PARAM, ALT_PARAM, QUALITY_PARAM, QUALITY_TYPE_PARAM, ENCHANT_PARAM, TWICE_PARAM, NOTABLE_PARAM, MIRRORED_PARAM, FOIL_PARAM, SOCKET_PARAM, JEWEL_PARAM, PICK_PARAM];
+/** One per Vaal unique modifier: `UniqueIntelligence11:UniqueMutatedVaalEnergyShieldRecoveryRate`, the replaced one first. */
+const VAAL_PARAM = 'vaal';
+const PARAMS = [ITEM_PARAM, VARIANT_PARAM, RARITY_PARAM, MOD_PARAM, LEVEL_PARAM, ALT_PARAM, QUALITY_PARAM, QUALITY_TYPE_PARAM, ENCHANT_PARAM, TWICE_PARAM, NOTABLE_PARAM, MIRRORED_PARAM, LOCK_PARAM, FOIL_PARAM, SOCKET_PARAM, JEWEL_PARAM, PICK_PARAM, VAAL_PARAM];
 
 const WHOLE = /^[1-9]\d*$/;
 
@@ -113,6 +120,17 @@ function readMod(param: string): PickedMod | null {
   }
 
   return withMark({ id: value.slice(0, at), values: values.map(Number) }, mark);
+}
+
+/** The `key:value` pairs of a parameter given once for each; one without either is left out. */
+function readPairs(params: URLSearchParams, name: string): Record<string, string> {
+  return Object.fromEntries(
+    params.getAll(name).flatMap((value) => {
+      const at = value.indexOf(':');
+
+      return at > 0 && at < value.length - 1 ? [[value.slice(0, at), value.slice(at + 1)]] : [];
+    }),
+  );
 }
 
 /**
@@ -140,16 +158,12 @@ export function readItemsPick(search: string): ItemsPick {
     twiceCorrupted: Boolean(params.get(ENCHANT_PARAM)) && params.get(TWICE_PARAM) === '1',
     notable: notable !== null && WHOLE.test(notable) ? Number(notable) : null,
     mirrored: params.get(MIRRORED_PARAM) === '1',
+    hinekorasLock: params.get(LOCK_PARAM) === '1',
     foil: params.get(FOIL_PARAM) === '1',
     sockets: params.getAll(SOCKET_PARAM).map((name) => name || null),
     jewels: params.getAll(JEWEL_PARAM).map((name) => name || null),
-    picks: Object.fromEntries(
-      params.getAll(PICK_PARAM).flatMap((value) => {
-        const at = value.indexOf(':');
-
-        return at > 0 && at < value.length - 1 ? [[value.slice(0, at), value.slice(at + 1)]] : [];
-      }),
-    ),
+    picks: readPairs(params, PICK_PARAM),
+    vaal: readPairs(params, VAAL_PARAM),
   };
 }
 
@@ -213,6 +227,10 @@ export function withItemsPick(href: string, pick: ItemsPick): string {
     url.searchParams.set(MIRRORED_PARAM, '1');
   }
 
+  if (pick.hinekorasLock) {
+    url.searchParams.set(LOCK_PARAM, '1');
+  }
+
   if (pick.foil) {
     url.searchParams.set(FOIL_PARAM, '1');
   }
@@ -226,6 +244,10 @@ export function withItemsPick(href: string, pick: ItemsPick): string {
 
   for (const [choice, option] of Object.entries(pick.picks)) {
     url.searchParams.append(PICK_PARAM, `${choice}:${option}`);
+  }
+
+  for (const [own, vaal] of Object.entries(pick.vaal)) {
+    url.searchParams.append(VAAL_PARAM, `${own}:${vaal}`);
   }
 
   if (pick.jewels.some((name) => name !== null)) {

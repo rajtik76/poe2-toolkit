@@ -8,7 +8,7 @@ import { NumberInput } from '../ui/NumberInput';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { Select } from '../ui/Select';
 import { ChipButton, ToggleChip } from '../ui/ToggleChip';
-import { baseRows, corruptionOptions, craftable, definitionOf, fittingMods, jewelOptions, knownMods, markOptions, modOptions, notableOptions, qualityKinds, qualityOf, raritiesOf, refitted, rowLabel, shownBase, socketOptions, takesNotable, topMod, withAugmentsPicked, withCorruption } from './itemBuild';
+import { baseRows, corruptionOptions, craftable, definitionOf, fittingMods, jewelOptions, knownMods, markOptions, modOptions, notableOptions, qualityKinds, qualityOf, raritiesOf, refitted, rowLabel, shownBase, socketOptions, takesNotable, topMod, vaalRows, withAugmentsPicked, withCorruption } from './itemBuild';
 import type { Passives } from './itemBuild';
 import { markOf, withMark } from './urlState';
 import type { ItemRarity, ItemsPick, Mark } from './urlState';
@@ -60,6 +60,8 @@ export function ItemCrafter({ source, item, pick, instance, runes, passives, onC
   const enchantable = definition !== null || craftable(item);
   const row = definition === null ? shownBase(source, item, pick) : base;
   const corruptions = enchantable ? corruptionOptions(source, row) : [];
+  // A Vaal unique's own modifiers, each with those a Vaal Cultivation Orb can put in its place.
+  const vaal = definition === null ? [] : vaalRows(source, pick, runes);
   // The item level as it is typed: the pick takes it once it is set, the mods above it going then.
   const [level, setLevel] = useState<number | null>(null);
   const mods = knownMods(source, pick.mods);
@@ -159,6 +161,9 @@ export function ItemCrafter({ source, item, pick, instance, runes, passives, onC
               <ToggleChip pressed={pick.mirrored} onClick={() => onChange({ ...pick, mirrored: !pick.mirrored })}>
                 mirrored
               </ToggleChip>
+              <ToggleChip pressed={pick.hinekorasLock} onClick={() => onChange({ ...pick, hinekorasLock: !pick.hinekorasLock })}>
+                Hinekora's Lock
+              </ToggleChip>
               {pick.enchant !== null && row.canBeTwiceCorrupted && (
                 <ToggleChip pressed={pick.twiceCorrupted} onClick={() => onChange({ ...pick, twiceCorrupted: !pick.twiceCorrupted })}>
                   twice corrupted
@@ -182,6 +187,27 @@ export function ItemCrafter({ source, item, pick, instance, runes, passives, onC
               onChange={(value) => onChange(withCorruption(source, pick, value === NONE ? null : value, runes))}
               labelledBy={id}
             />
+          )}
+        </Field>
+      )}
+      {vaal.length > 0 && (
+        <Field label="Vaal Cultivation Orb">
+          {(id) => (
+            <div className="item-sockets" role="group" aria-labelledby={id}>
+              {vaal.map(({ own, label, options }) => (
+                <Select
+                  key={own}
+                  value={pick.vaal[own] ?? NONE}
+                  options={[{ value: NONE, label: `keeps ${label}` }, ...options]}
+                  onChange={(value) => {
+                    const others = Object.fromEntries(Object.entries(pick.vaal).filter(([id]) => id !== own));
+
+                    onChange({ ...pick, vaal: value === NONE ? others : { ...others, [own]: value } });
+                  }}
+                  labelledBy={id}
+                />
+              ))}
+            </div>
           )}
         </Field>
       )}

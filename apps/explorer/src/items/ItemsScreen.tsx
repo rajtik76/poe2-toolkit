@@ -152,7 +152,7 @@ export function ItemsScreen({ source, tooltips, base, initialPick, onPick, gems,
     const definition = definitionOf(source, name);
     const takes = next === null ? 0 : qualityOf(definition === null ? next : source.items[definition.base]!);
 
-    select({ ...pick, item: name, baseVariant: null, rarity, quality: Math.min(pick.quality, takes), qualityType: null, enchant: null, twiceCorrupted: false, notable: null, foil: false, mods: [], sockets: [], jewels: [], picks: {} });
+    select({ ...pick, item: name, baseVariant: null, rarity, quality: Math.min(pick.quality, takes), qualityType: null, enchant: null, twiceCorrupted: false, notable: null, foil: false, mods: [], sockets: [], jewels: [], picks: {}, vaal: {} });
   };
 
   let stage;

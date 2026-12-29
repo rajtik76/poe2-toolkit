@@ -239,8 +239,10 @@ the items, the mods, the augments and the tooltips.
      its `canBeTwiceCorrupted` lets it, each mod marked fractured, crafted or desecrated
      where item-core's `assembleItem` lets it be (`mod=IncreasedMana1:11:fractured`; a second crafted one with
      Astrid's Creativity in a socket; a desecrated one gives the tooltip the game's green gem, band and tier, one of the Genesis Tree a purple band and tier), an instilled
-     notable where `canBeInstilled` lets it (named from the tree, loaded for such an item), a mirrored copy, a foil
-     unique. Its sockets, as many as the base
+     notable where `canBeInstilled` lets it (named from the tree, loaded for such an item), a mirrored copy, one
+     under Hinekora's Lock (`lock=1`), a foil unique, and on a Vaal unique the explorer defines (Soul Tether, Atziri's Splendour) up to two of its own
+     modifiers replaced by Vaal ones (`vaal=UniqueIntelligence11:UniqueMutatedVaalEnergyShieldRecoveryRate`), where `assembleItem` lets them be:
+     every such modifier is offered, as the data does not say which goes on which unique. Its sockets, as many as the base
      rolls (`item-core`'s `newItem`), each take an augment from the ones
      `socketProblem` lets in (the augment's slots against the base's class and
      flags, a unique, jewellery, its limit; one in an item then corrupted stays); the tooltip shows them as
