@@ -1,5 +1,5 @@
 import { pickStatDescriptions, statIndexOf } from '@poe2-toolkit/ggpk/stat-descriptions';
-import { affixLimits, assembleItem, canBeInstilled, checkUniqueDefinitions, itemBase, ItemPartsError, itemTags, jewelProblem, socketLimit, socketProblem, uniqueVariant } from '@poe2-toolkit/item-core';
+import { affixLimits, assembleItem, canBeInstilled, checkUniqueDefinitions, itemBase, ItemPartsError, itemTags, jewelProblem, newUnique, socketLimit, socketProblem, uniqueVariant } from '@poe2-toolkit/item-core';
 import type { ItemInstance, ItemMod, ItemParts, ItemProblem, UniqueDefinition } from '@poe2-toolkit/item-core';
 import type { Item, ItemBaseVariant } from '@poe2-toolkit/item-extractor';
 import type { Mod } from '@poe2-toolkit/mod-extractor';
@@ -174,11 +174,20 @@ function partsOf(pick: ItemsPick & { item: string }, unique: boolean, augments: 
   };
 }
 
+/** The modifiers of a unique's own at the options picked, at the top of their rolls, whatever is in its sockets. */
+function ownMods(source: ItemSource, definition: UniqueDefinition, picks: ItemsPick['picks']): readonly ItemMod[] {
+  // Every definition of the explorer's has a mod among its explicits.
+  return newUnique({ items: source.items, augments: {}, mods: source.mods, uniques: [definition] }, definition.unique, knownPicks(definition, picks)).explicits!;
+}
+
 /**
  * The unique's own modifiers with the Vaal ones picked in the place of theirs, at the top of their rolls, on an item
  * corrupted for them; nothing for a pick with none, or one whose modifiers the unique does not have.
  */
-function vaalParts(mods: ItemSource['mods'], { vaal }: ItemsPick, own: readonly ItemMod[]): Pick<ItemParts, 'corrupted' | 'explicits'> {
+function vaalParts(source: ItemSource, { vaal, picks }: ItemsPick, definition: UniqueDefinition): Pick<ItemParts, 'corrupted' | 'explicits'> {
+  const { mods } = source;
+  const own = ownMods(source, definition, picks);
+
   if (!own.some(({ id }) => Object.hasOwn(vaal, id))) {
     return {};
   }
@@ -211,11 +220,8 @@ export function itemAssembly(source: ItemSource, pick: ItemsPick, runes: RuneDat
 
   try {
     const parts = partsOf({ ...pick, item: pick.item! }, definition !== null, runes !== null, source.mods);
-    const plain = assembleItem(data, parts);
-    // Every definition of the explorer's has a mod among its explicits.
-    const vaal = definition === null ? {} : vaalParts(source.mods, pick, plain.explicits!);
 
-    return { item: vaal.explicits === undefined ? plain : assembleItem(data, { ...parts, ...vaal }), problems: [] };
+    return { item: assembleItem(data, { ...parts, ...(definition !== null && vaalParts(source, pick, definition)) }), problems: [] };
   } catch (error) {
     // Anything else is a bug: only the parts' problems are the pick's.
     if (!(error instanceof ItemPartsError)) {
@@ -240,27 +246,42 @@ export interface VaalRow {
 
 /**
  * The own modifiers of a unique a Vaal one can take the place of, by item-core's rules (`assembleItem`: a Vaal unique, two
- * at most), and the ones that took it. Every Vaal unique modifier is offered for each: the data does not say which goes
- * for which.
+ * at most), and the ones that took it. Every Vaal unique modifier but those in the other rows is offered for each: the
+ * data does not say which goes for which. What is in its sockets keeps none out: {@link withUnique} takes out what no
+ * longer goes in.
  */
-export function vaalRows(source: ItemSource, pick: ItemsPick, runes: RuneData | null = null): VaalRow[] {
-  const own = itemInstanceOf(source, { ...pick, vaal: {} }, runes);
-
-  if (own?.unique === undefined) {
-    return [];
-  }
+export function vaalRows(source: ItemSource, pick: ItemsPick, definition: UniqueDefinition): VaalRow[] {
+  const bare = { ...pick, sockets: [], jewels: [] };
 
   const options = Object.entries(source.mods).flatMap(([id, mod]) => (isVaalUnique(mod) && mod.generationType === 'Unique' ? [{ value: id, label: mod.stats.join(' / ') }] : []));
 
   // One the item does not have yet, to ask item-core whether another goes on.
   const another = options.find(({ value }) => !Object.values(pick.vaal).includes(value))?.value;
 
-  // Every definition of the explorer's has a mod among its explicits.
-  return own.explicits!.flatMap(({ id }) => {
-    const goes = Object.hasOwn(pick.vaal, id) || (another !== undefined && itemInstanceOf(source, { ...pick, vaal: { ...pick.vaal, [id]: another } }, runes) !== null);
+  return ownMods(source, definition, pick.picks).flatMap(({ id }) => {
+    const goes = Object.hasOwn(pick.vaal, id) || (another !== undefined && itemInstanceOf(source, { ...bare, vaal: { ...pick.vaal, [id]: another } }) !== null);
+    const elsewhere = Object.entries(pick.vaal).flatMap(([other, value]) => (other === id ? [] : [value]));
 
-    return goes ? [{ own: id, label: source.mods[id]!.stats.join(' / '), options }] : [];
+    return goes ? [{ own: id, label: source.mods[id]!.stats.join(' / '), options: options.filter(({ value }) => value === pick.vaal[id] || !elsewhere.includes(value)) }] : [];
   });
+}
+
+/**
+ * The pick of a unique with other options of its definition or other Vaal modifiers, and what still goes with them: the
+ * Vaal modifiers in the place of one it has now, and the augments that go in its sockets now, as a modifier may be what
+ * lets one in (Atziri's Splendour's soul cores as gloves').
+ */
+export function withUnique(source: ItemSource, pick: ItemsPick, change: Partial<Pick<ItemsPick, 'picks' | 'vaal'>>, definition: UniqueDefinition, runes: RuneData | null): ItemsPick {
+  const changed = { ...pick, ...change };
+  const own = ownMods(source, definition, changed.picks);
+  const bare = { ...changed, vaal: Object.fromEntries(Object.entries(changed.vaal).filter(([id]) => own.some((mod) => mod.id === id))), jewels: [], notable: null };
+  const sockets = pick.sockets.reduce<ItemsPick['sockets']>((kept, name, at) => {
+    const next = kept.map((held, i) => (i === at ? name : held));
+
+    return itemInstanceOf(source, { ...bare, sockets: next }, runes) === null ? kept : next;
+  }, pick.sockets.map(() => null));
+
+  return refitted(source, { ...bare, sockets, jewels: pick.jewels, notable: pick.notable }, runes);
 }
 
 /**

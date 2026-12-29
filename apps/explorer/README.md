@@ -242,7 +242,8 @@ the items, the mods, the augments and the tooltips.
      notable where `canBeInstilled` lets it (named from the tree, loaded for such an item), a mirrored copy, one
      under Hinekora's Lock (`lock=1`), a foil unique, and on a Vaal unique the explorer defines (Soul Tether, Atziri's Splendour) up to two of its own
      modifiers replaced by Vaal ones (`vaal=UniqueIntelligence11:UniqueMutatedVaalEnergyShieldRecoveryRate`), where `assembleItem` lets them be:
-     every such modifier is offered, as the data does not say which goes on which unique. Its sockets, as many as the base
+     every such modifier is offered, once on an item, as the data does not say which goes on which unique; an augment only the replaced
+     modifier let in goes with it. Its sockets, as many as the base
      rolls (`item-core`'s `newItem`), each take an augment from the ones
      `socketProblem` lets in (the augment's slots against the base's class and
      flags, a unique, jewellery, its limit; one in an item then corrupted stays); the tooltip shows them as

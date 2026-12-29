@@ -8,7 +8,7 @@ import { NumberInput } from '../ui/NumberInput';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { Select } from '../ui/Select';
 import { ChipButton, ToggleChip } from '../ui/ToggleChip';
-import { baseRows, corruptionOptions, craftable, definitionOf, fittingMods, jewelOptions, knownMods, markOptions, modOptions, notableOptions, qualityKinds, qualityOf, raritiesOf, refitted, rowLabel, shownBase, socketOptions, takesNotable, topMod, vaalRows, withAugmentsPicked, withCorruption } from './itemBuild';
+import { baseRows, corruptionOptions, craftable, definitionOf, fittingMods, jewelOptions, knownMods, markOptions, modOptions, notableOptions, qualityKinds, qualityOf, raritiesOf, refitted, rowLabel, shownBase, socketOptions, takesNotable, topMod, vaalRows, withAugmentsPicked, withCorruption, withUnique } from './itemBuild';
 import type { Passives } from './itemBuild';
 import { markOf, withMark } from './urlState';
 import type { ItemRarity, ItemsPick, Mark } from './urlState';
@@ -61,7 +61,7 @@ export function ItemCrafter({ source, item, pick, instance, runes, passives, onC
   const row = definition === null ? shownBase(source, item, pick) : base;
   const corruptions = enchantable ? corruptionOptions(source, row) : [];
   // A Vaal unique's own modifiers, each with those a Vaal Cultivation Orb can put in its place.
-  const vaal = definition === null ? [] : vaalRows(source, pick, runes);
+  const vaal = definition === null ? [] : vaalRows(source, pick, definition);
   // The item level as it is typed: the pick takes it once it is set, the mods above it going then.
   const [level, setLevel] = useState<number | null>(null);
   const mods = knownMods(source, pick.mods);
@@ -116,7 +116,7 @@ export function ItemCrafter({ source, item, pick, instance, runes, passives, onC
             <Select
               value={instance?.picks?.[choice.id] ?? choice.options.find(({ id: option }) => option === pick.picks[choice.id])?.id ?? choice.options[0]!.id}
               options={choice.options.map((option) => ({ value: option.id, label: option.label }))}
-              onChange={(value) => onChange({ ...pick, picks: { ...pick.picks, [choice.id]: value } })}
+              onChange={(value) => onChange(withUnique(source, pick, { picks: { ...pick.picks, [choice.id]: value } }, definition!, runes))}
               labelledBy={id}
             />
           )}
@@ -202,7 +202,7 @@ export function ItemCrafter({ source, item, pick, instance, runes, passives, onC
                   onChange={(value) => {
                     const others = Object.fromEntries(Object.entries(pick.vaal).filter(([id]) => id !== own));
 
-                    onChange({ ...pick, vaal: value === NONE ? others : { ...others, [own]: value } });
+                    onChange(withUnique(source, pick, { vaal: value === NONE ? others : { ...others, [own]: value } }, definition!, runes));
                   }}
                   labelledBy={id}
                 />

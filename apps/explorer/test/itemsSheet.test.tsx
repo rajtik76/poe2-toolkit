@@ -32,7 +32,7 @@ import {
   socketOptions,
   topMod,
   withAugmentsPicked,
-  withCorruption, markOptions, marksDesecrated, vaalRows } from '../src/items/itemBuild';
+  withCorruption, markOptions, marksDesecrated, vaalRows, withUnique } from '../src/items/itemBuild';
 import { itemCode, uniqueCode } from '../src/items/itemCode';
 import { findItems, gearCategories, itemEntries } from '../src/items/itemQuery';
 import { DEFAULT_ITEM_LEVEL, NO_ITEM, readItemsPick, withItemsPick } from '../src/items/urlState';
@@ -41,7 +41,7 @@ import { byText, change, click, flush, render, until } from './dom';
 import { classesJson, rawTree } from './fixture';
 import { gemFiles } from './gemFixture';
 import { item, itemSheetFiles, jewelSheetFiles } from './itemFixture';
-import { runeDescriptionsJson, runesJson } from './runeFixture';
+import { rune, runeDescriptionsJson, runesJson } from './runeFixture';
 import { tooltipsJson } from './tooltipFixture';
 
 function fetchers(served: Record<string, unknown>): Fetchers {
@@ -901,14 +901,14 @@ describe('Items sheet', () => {
           },
         };
       };
-      const rows = (host: HTMLElement) => [...([...host.querySelectorAll('.ui-field')].find((each) => each.textContent?.startsWith('Vaal Cultivation Orb'))?.querySelectorAll('select') ?? [])];
+      const vaalSelects = (host: HTMLElement) => [...([...host.querySelectorAll('.ui-field')].find((each) => each.textContent?.startsWith('Vaal Cultivation Orb'))?.querySelectorAll('select') ?? [])];
 
       it('replaces two of its own modifiers at most, corrupts it and writes it into the code', async () => {
         const host = await open('&item=Soul%20Tether', vaalFiles('Vaal'));
 
-        expect(rows(host)).toHaveLength(4);
-        expect([...rows(host)[1]!.options].map((option) => option.value)).toEqual(['', 'VaalOne', 'VaalTwo']);
-        change(rows(host)[1]!, 'VaalOne');
+        expect(vaalSelects(host)).toHaveLength(4);
+        expect([...vaalSelects(host)[1]!.options].map((option) => option.value)).toEqual(['', 'VaalOne', 'VaalTwo']);
+        change(vaalSelects(host)[1]!, 'VaalOne');
         await flush();
         expect(window.location.search).toContain('vaal=UniqueIntelligence11%3AVaalOne');
         expect(host.querySelector('.item-tooltip')?.textContent).toContain('Corrupted');
@@ -920,17 +920,17 @@ describe('Items sheet', () => {
         expect(code).toMatch(/assembleItem\(data, \{ unique: "Soul Tether", corrupted: true, explicits: \[\{"id":"UniqueIncreasedEnergyShield2".*\{"id":"VaalOne"/);
         expect(code).not.toContain('newUnique');
 
-        change(rows(host)[2]!, 'VaalTwo');
+        change(vaalSelects(host)[2]!, 'VaalTwo');
         await flush();
-        expect(rows(host).map((select) => select.value)).toEqual(['VaalOne', 'VaalTwo']);
-        change(rows(host)[0]!, '');
+        expect(vaalSelects(host).map((select) => select.value)).toEqual(['VaalOne', 'VaalTwo']);
+        change(vaalSelects(host)[0]!, '');
         await flush();
         expect(window.location.search).not.toContain('VaalOne');
-        expect(rows(host)).toHaveLength(4);
+        expect(vaalSelects(host)).toHaveLength(4);
       });
 
       it('is not offered on a unique of another origin, and names what a link asks of it as a problem', async () => {
-        expect(rows(await open('&item=Soul%20Tether', vaalFiles('Ezomyte')))).toEqual([]);
+        expect(vaalSelects(await open('&item=Soul%20Tether', vaalFiles('Ezomyte')))).toEqual([]);
 
         const data = await loadItemSource('/d', fetchers(vaalFiles('Vaal')));
         const problems = (vaal: Record<string, string>) => itemAssembly(data, pickOf({ item: 'Soul Tether', vaal }))?.problems;
@@ -938,8 +938,99 @@ describe('Items sheet', () => {
         expect(problems({ Gone: 'VaalOne' })).toEqual([]);
         expect(problems({ UniqueIntelligence11: 'Gone' })).toEqual([{ part: 'explicit', index: 1, id: 'Gone', problem: 'not-in-definition' }]);
         // No modifier of the kind in the data: nothing to offer.
-        expect(vaalRows({ ...data, mods: Object.fromEntries(Object.entries(data.mods).filter(([id]) => !id.includes('Vaal'))) }, pickOf({ item: 'Soul Tether' }))).toEqual([]);
-        expect(vaalRows(data, pickOf({ item: "Meginord's Girdle" }))).toEqual([]);
+        expect(vaalRows({ ...data, mods: Object.fromEntries(Object.entries(data.mods).filter(([id]) => !id.includes('Vaal'))) }, pickOf({ item: 'Soul Tether' }), definitionOf(data, 'Soul Tether')!)).toEqual([]);
+      });
+
+      it('offers none twice, and takes one a link names twice off again', async () => {
+        const host = await open('&item=Soul%20Tether&vaal=UniqueIntelligence11:VaalOne', vaalFiles('Vaal'));
+        const offered = () => vaalSelects(host).map((select) => [...select.options].slice(1).map((option) => option.value));
+
+        expect(offered()).toEqual([['VaalTwo'], ['VaalOne', 'VaalTwo'], ['VaalTwo'], ['VaalTwo']]);
+
+        const twice = await open('&item=Soul%20Tether&vaal=UniqueIntelligence11:VaalOne&vaal=UniqueIncreasedEnergyShield2:VaalOne', vaalFiles('Vaal'));
+
+        expect(vaalSelects(twice).map((select) => select.value)).toEqual(['VaalOne', 'VaalOne']);
+        change(vaalSelects(twice)[0]!, '');
+        await flush();
+        expect(vaalSelects(twice).map((select) => select.value)).toEqual(['', 'VaalOne', '', '']);
+        expect(twice.querySelector('.item-tooltip')?.textContent).toContain('Corrupted');
+      });
+
+      it('shows the item uncorrupted in the code where the link names a modifier it does not have', async () => {
+        const host = await open('&item=Soul%20Tether&vaal=Gone:VaalOne', vaalFiles('Vaal'));
+
+        click(byText(host, '[role=tab]', 'Code'));
+        await flush();
+        expect(host.querySelector('.detail pre')?.textContent).toContain('newUnique(data, "Soul Tether")');
+        expect(host.querySelector('.detail pre')?.textContent).not.toContain('corrupted: true');
+      });
+
+      describe('with what its modifiers let in its sockets', () => {
+        const AS_GLOVES = 'VaalSoulCoresAsGloves';
+        const splendour = SAMPLE_UNIQUES.find(({ unique }) => unique === "Atziri's Splendour")!;
+        /** Atziri's Splendour, a soul core of body armours and one of gloves. */
+        const splendourFiles = () => {
+          const all = vaalFiles('Vaal');
+          const items = all['/d/items/items.json'] as ItemSource['items'];
+          const mods = all['/d/mods/mods.json'] as ItemSource['mods'];
+          const plain = { ...mods.VaalOne!, tagIds: [] };
+          const core = (itemClass: string) => rune({ type: 'Soul Core', slotClasses: { [itemClass]: [itemClass] }, slotFlags: { [itemClass]: null } });
+
+          return {
+            ...all,
+            '/d/items/items.json': {
+              ...items,
+              'Sacrificial Regalia': { ...items['Crest Shield']!, itemClass: 'Body Armour', height: 3, implicits: [] },
+              [splendour.unique]: items['Soul Tether']!,
+            },
+            '/d/mods/mods.json': {
+              ...mods,
+              ...Object.fromEntries(splendour.explicits.map(({ id }) => [id!, { ...plain, stats: [id!], statsMarkup: [id!] }])),
+              [AS_GLOVES]: { ...mods.VaalOne!, rolls: [{ stat: 'local_soul_core_gain_benefits_from_gloves_as_well', min: 1, max: 1, displayMin: null, displayMax: null }] },
+            },
+            '/d/runes/meta.json': { patch: '1.0.0.3.3' },
+            '/d/runes/stat-descriptions.json': runeDescriptionsJson(),
+            '/d/runes/runes.json': { 'Body Core': core('Body Armour'), 'Glove Core': core('Gloves') },
+          };
+        };
+        const loaded = async () => {
+          const all = splendourFiles();
+
+          return { data: await loadItemSource('/d', fetchers(all)), runes: all['/d/runes/runes.json'] };
+        };
+        const sockets = ['Glove Core', 'Body Core', null, null, null, null];
+
+        it('keeps the item with an augment a Vaal modifier lets in, and takes it out with the modifier', async () => {
+          const { data, runes } = await loaded();
+          const pick = pickOf({ item: splendour.unique, sockets, vaal: { UniqueAllResistances27: AS_GLOVES } });
+
+          expect(itemAssembly(data, pick, runes)).toMatchObject({ item: { corrupted: true, sockets }, problems: [] });
+          expect(vaalRows(data, pick, splendour)).toHaveLength(6);
+          expect(withUnique(data, pick, { vaal: {} }, splendour, runes)).toEqual({ ...pick, vaal: {}, sockets: [null, 'Body Core', null, null, null, null] });
+          // Until the augments load, none is known not to go in.
+          expect(withUnique(data, pick, { vaal: {} }, splendour, null).sockets).toEqual(sockets);
+        });
+
+        it('drops the Vaal modifier of one another option takes away', async () => {
+          const { data, runes } = await loaded();
+          const pick = pickOf({ item: splendour.unique, vaal: { UniqueAtziriSplendourArmourEvasionAndEnergyShield1: 'VaalOne', UniqueAllResistances27: 'VaalTwo' } });
+
+          expect(withUnique(data, pick, { picks: { defence: 'evasion' } }, splendour, runes)).toMatchObject({ picks: { defence: 'evasion' }, vaal: { UniqueAllResistances27: 'VaalTwo' } });
+        });
+
+        it('writes both into the link as they are picked', async () => {
+          const search = `&item=Atziri%27s%20Splendour&socket=Glove%20Core&vaal=UniqueAllResistances27:${AS_GLOVES}&vaal=UniqueAtziriSplendourArmourEvasionAndEnergyShield1:VaalOne`;
+          const host = await open(search, splendourFiles());
+          const defence = [...host.querySelectorAll('.ui-field')].find((field) => field.textContent?.startsWith('Defence'))!.querySelector('select')!;
+
+          change(defence, 'evasion');
+          await flush();
+          expect(window.location.search).not.toContain('VaalOne');
+          expect(window.location.search).toContain('socket=Glove');
+          change(vaalSelects(host).find((select) => select.value === AS_GLOVES)!, '');
+          await flush();
+          expect(window.location.search).not.toContain('Glove');
+        });
       });
 
       it('has the choices of a unique in the code beside its Vaal modifiers', () => {

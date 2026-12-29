@@ -95,6 +95,8 @@ export function ItemPanel({ source, pick, input, instance, tooltip, jewel, error
     sockets: instance?.socketsDestroyedBy !== undefined ? [instance.socketsDestroyedBy] : [...(instance?.sockets ?? [])],
     jewels: (instance?.jewels ?? []).map((jewel) => jewel?.base ?? null),
   };
+  // Its modifiers, where a Vaal one is on it: one the pick names for a modifier the unique does not have is not.
+  const changed = instance?.explicits?.some(({ id }) => Object.values(pick.vaal).includes(id)) ? instance.explicits : null;
   const icons = [item.icon, ...item.grantedSkills.map((skill) => skill.icon)].flatMap((icon) => (icon ? [{ name: iconFile(icon), src: iconUrl(icon) }] : []));
 
   return (
@@ -128,7 +130,7 @@ export function ItemPanel({ source, pick, input, instance, tooltip, jewel, error
             value: tooltip,
             extra: <CaptionedJson caption="TooltipInput · what buildTooltip was given (the ladders counted, the augments by name)" value={shownInput(input, instance)} />,
           },
-          code: definition !== null ? uniqueCode({ ...shown, picks: instance?.picks ?? pick.picks }, definition, source.patch, input!, jewel !== null, Object.keys(pick.vaal).length > 0 && instance !== null ? instance.explicits! : null) : itemCode(shown, source.patch, input!, jewel !== null),
+          code: definition !== null ? uniqueCode({ ...shown, picks: instance?.picks ?? pick.picks }, definition, source.patch, input!, jewel !== null, changed) : itemCode(shown, source.patch, input!, jewel !== null),
           docs: ITEM_HOW_IT_WORKS,
         }}
       />
