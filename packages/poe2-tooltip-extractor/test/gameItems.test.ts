@@ -16,8 +16,8 @@ import { buildItems, buildQualityTypes } from '@poe2-toolkit/item-extractor';
 import type { ItemData, QualityTypes } from '@poe2-toolkit/item-extractor';
 import { buildModDescriptions, buildMods, stonefistSources } from '@poe2-toolkit/mod-extractor';
 import type { ModData } from '@poe2-toolkit/mod-extractor';
-import { buildTooltip, instanceData, itemInstanceInput, itemModIncreases, itemProperties, itemSkillLines, jewelInfo } from '@poe2-toolkit/tooltip-core';
-import type { ItemInstanceData, ItemProperties, Line, TooltipData, TooltipItemGrantedSkill, TooltipItemMod } from '@poe2-toolkit/tooltip-core';
+import { buildTooltip, instanceData, itemInstanceInput, itemModIncreases, itemProperties, itemSkillLines, jewelInfo, TOOLTIP_COLOURS } from '@poe2-toolkit/tooltip-core';
+import type { ItemInstanceData, ItemProperties, Line, Tooltip, TooltipData, TooltipItemGrantedSkill, TooltipItemMod } from '@poe2-toolkit/tooltip-core';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { extractTooltips } from '../src/index.js';
@@ -387,6 +387,57 @@ describe.skipIf(!available())("items' properties as the game shows them", () => 
       expect(words(sections.at(-1)!)).toEqual([
         'Place into an allocated Jewel Socket on the Passive Skill Tree. Right click to remove from the Socket.', 'Can be Desecrated 1 Time.', 'Item becomes Unstable when Desecrated',
       ]);
+    });
+
+    /** The lines on the green band of a desecrated mod, and the marks at the right edge in green. */
+    const inGreen = ({ symbol, sections }: Tooltip) => {
+      const lines = sections.flat();
+
+      return {
+        gem: symbol === data.art.item!.desecratedSymbol,
+        lines: words(lines.filter((line) => line.some((span) => span.band !== undefined))),
+        marks: lines.flat().filter((span) => span.edge === 'right' && span.colour === TOOLTIP_COLOURS.itemDesecratedMark).map((span) => span.text),
+      };
+    };
+
+    it('Heart of the Well: every mod of its own is a desecrated one, marked in green', () => {
+      const heart = jewel('Diamond', [
+        { id: 'UniqueHeartPrefixCullingStrikeThreshold', values: [15] }, { id: 'UniqueHeartPrefixLuckyLightningDamageChancePercent', values: [23] },
+        { id: 'UniqueHeartSuffixDebuffTimePassed', values: [4] }, { id: 'UniqueHeartSuffixFasterAilmentDamageForJewel', values: [2] },
+      ], 'Heart of the Well');
+
+      expect(inGreen(tooltip(heart))).toEqual({
+        gem: true,
+        lines: ['Damaging Ailments deal damage 2% faster', '23% chance for Lightning Damage with Hits to be Lucky', '15% increased Culling Strike Threshold', 'Debuffs on you expire 4% faster'],
+        marks: [],
+      });
+      expect(inGreen(tooltip(heart, { advanced: true }))).toEqual({
+        gem: true,
+        lines: [
+          '15(15-25)% increased Culling Strike Threshold', '23(15-25)% chance for Lightning Damage with Hits to be Lucky', 'Debuffs on you expire 4(4-8)% faster', 'Damaging Ailments deal damage 2(2-4)% faster',
+        ],
+        marks: ['U', 'U', 'U', 'U'],
+      });
+    });
+
+    it('Undying Hate desecrated four times: those mods alone in green, and no more said of desecration', () => {
+      const hate = jewel('Timeless Jewel', [
+        rolled('UniqueJewelAlternateTreeInRadiusAbyssal', { local_unique_jewel_alternate_tree_seed: 14544, local_unique_jewel_alternate_tree_keystone: 5 }),
+        { id: 'HistoricAbyssJewelAttributesGrantExtraAllAttributes', values: [3] }, { id: 'HistoricAbyssJewelSmallGrantPhysicalDamageIncrease', values: [5] },
+        { id: 'HistoricAbyssJewelNotableOverride1', values: [1] }, { id: 'HistoricAbyssJewelNotableOverride2', values: [2] },
+      ], 'Undying Hate');
+      const passives = { 1: { name: 'Heightened Shadows' }, 2: { name: 'Toll of Agony' } };
+      const shown = buildTooltip({ ...itemInstanceInput({ ...known(), passives }, hate)!, advanced: true }, data);
+
+      expect(inGreen(shown)).toEqual({
+        gem: true,
+        lines: [
+          'Conquered Attribute Passive Skills also grant +3(2-3) to all Attributes', 'Conquered Small Passive Skills also grant 5(3-5)% increased Physical damage',
+          'One Conquered Notable Passive Skill becomes Heightened Shadows', 'One Conquered Notable Passive Skill becomes Toll of Agony',
+        ],
+        marks: ['U', 'U', 'U', 'U'],
+      });
+      expect(words(shown.sections.at(-1)!)).toEqual(['Place into an allocated Jewel Socket on the Passive Skill Tree. Right click to remove from the Socket.']);
     });
 
     it('names the notable Undying Hate puts in place of another', () => {
