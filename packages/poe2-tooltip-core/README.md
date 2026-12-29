@@ -789,6 +789,53 @@ console.log(lines.map((line) => line.filter((span) => !span.image).map((span) =>
 // [ 'Grants Skill: Level (1-20) Purity of Fire' ]
 ```
 
+#### One mod's lines
+
+`modLines({ id, values, mods, descriptions, passives }, data)` gives the lines an
+item with that mod alone shows for it in its usual view, for an app that lists mods
+to pick from or matches an item's text to them. mod-extractor's `stats` are the lines
+of the stats alone; on an item the game says more, and `modLines` writes it:
+
+- a mod for the passives in a jewel's radius (`radiusPassives`) says so: "Small
+  Passive Skills in Radius also grant 1% increased Accuracy Rating";
+- a value that picks words shows its own: each size of a ring, each conqueror's name;
+- a value that is a passive's skill id (`passive: true`) shows its name, from
+  `passives` (tree-core's `nodes` and `jewelPassives`): "Allocates Doomsayer".
+
+`values` has one value per roll and needs `descriptions`. Without it the lines are
+over the mod's whole range, "(1-2)%": words a value picks are then those of the top
+of the range, and a passive has no line. Call it at each value to list them all. A mod
+with a stat the descriptions do not know shows its range, values or not.
+
+The lines are in the mods' colour, without what the item adds: no quality raises them,
+and a fractured, crafted or desecrated mod has no colour or band of its own. The skill
+a mod grants is [`itemSkillLines`](#an-items-grants-skill-lines)'s to write.
+
+```ts
+import { readFileSync } from 'node:fs';
+import { modLines } from '@poe2-toolkit/tooltip-core';
+
+const read = (path: string) => JSON.parse(readFileSync(path, 'utf8'));
+const tooltipData = read('./public/tooltips/tooltips.json');
+const mods = read('./public/mods/mods.json');
+const descriptions = read('./public/mods/stat-descriptions.json');
+const text = (id: string, values?: number[]) =>
+  modLines({ id, mods, descriptions, ...(values && { values }) }, tooltipData)
+    .map((line) => line.map((span) => span.text).join(''));
+
+console.log(text('JewelRadiusAccuracy'));
+// [ 'Small Passive Skills in Radius also grant (1-2)% increased Accuracy Rating' ]
+console.log(text('JewelRadiusAccuracy', [1]));
+// [ 'Small Passive Skills in Radius also grant 1% increased Accuracy Rating' ]
+
+// Every ring the mod can have.
+const { min, max } = mods.JewelRingRadiusValuesUnique__1.rolls[0];
+
+for (let size = min; size <= max; size++) {
+  console.log(text('JewelRingRadiusValuesUnique__1', [size])[0]); // Only affects Passives in Very Small Ring, ...
+}
+```
+
 #### The augments from an item's copied text
 
 The text the game copies of an item (Ctrl+C, Ctrl+Alt+C) names no augment in its

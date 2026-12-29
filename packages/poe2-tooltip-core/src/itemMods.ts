@@ -138,6 +138,44 @@ function implicitsOf({ item, implicits }: ItemModsInput): readonly TooltipItemMo
   return implicits ?? item.implicits ?? [];
 }
 
+/** Where an item has a mod. */
+type ModKind = 'implicits' | 'explicits' | 'enchants';
+
+/**
+ * A mod of the input, looked up in `mods`, its values as given: nothing raises them yet.
+ *
+ * @throws when it is not in `mods`, or is given another number of values or ranges than it has rolls.
+ */
+export function lookUpMod(mods: ItemModsInput['mods'], kind: ModKind, entry: ModEntry): ItemMod {
+  const given: Exclude<ModEntry, string> = typeof entry === 'string' ? { id: entry } : entry;
+  const { id } = given;
+  // An implicit and an enchantment have no marks.
+  const { fractured = false, crafted = false, desecrated = false }: TooltipModMarks = kind === 'explicits' ? given : {};
+  const values = given.values ?? null;
+  const ranges = given.ranges ?? null;
+  // Own keys only: an id like "constructor" must not find the object's prototype.
+  const mod = Object.hasOwn(mods, id) ? mods[id] : undefined;
+
+  if (!mod) {
+    throw new Error(`no mod "${id}"`);
+  }
+
+  if (values !== null && values.length !== mod.rolls.length) {
+    throw new Error(`mod "${id}" has ${mod.rolls.length} rolls, given ${values.length} values`);
+  }
+
+  if (ranges !== null && ranges.length !== mod.rolls.length) {
+    throw new Error(`mod "${id}" has ${mod.rolls.length} rolls, given ${ranges.length} ranges`);
+  }
+
+  // A mod with nothing to roll has its values already: a ring's "Adds 1 to 4 Physical Damage to Attacks".
+  // A mod with no rolls at all is text only: its own line shows.
+  const fixed = mod.rolls.length > 0 && mod.rolls.every((roll) => roll.min === roll.max) ? mod.rolls.map((roll) => roll.min) : null;
+  const own = values ?? fixed;
+
+  return { id, mod, values: own, given: own, increase: 0, rolled: values !== null, ranges, fractured, crafted, desecrated: desecrated || (kind === 'explicits' && isDesecrated({ domain: mod.domain ?? '' })) };
+}
+
 /**
  * The item's mods, looked up in `mods`, and their text lines apart. The implicits are the base's own (`item.implicits`)
  * when the input names none. Those the item's kind of quality or another of its mods names have their values raised:
@@ -148,35 +186,7 @@ function implicitsOf({ item, implicits }: ItemModsInput): readonly TooltipItemMo
  */
 export function itemMods(input: ItemModsInput): ItemMods {
   const { mods, explicits = [], enchants = [] } = input;
-  const lookUp = (kind: 'implicits' | 'explicits' | 'enchants') => (entry: ModEntry): ItemMod => {
-    const given: Exclude<ModEntry, string> = typeof entry === 'string' ? { id: entry } : entry;
-    const { id } = given;
-    // An implicit and an enchantment have no marks.
-    const { fractured = false, crafted = false, desecrated = false }: TooltipModMarks = kind === 'explicits' ? given : {};
-    const values = given.values ?? null;
-    const ranges = given.ranges ?? null;
-    // Own keys only: an id like "constructor" must not find the object's prototype.
-    const mod = Object.hasOwn(mods, id) ? mods[id] : undefined;
-
-    if (!mod) {
-      throw new Error(`no mod "${id}"`);
-    }
-
-    if (values !== null && values.length !== mod.rolls.length) {
-      throw new Error(`mod "${id}" has ${mod.rolls.length} rolls, given ${values.length} values`);
-    }
-
-    if (ranges !== null && ranges.length !== mod.rolls.length) {
-      throw new Error(`mod "${id}" has ${mod.rolls.length} rolls, given ${ranges.length} ranges`);
-    }
-
-    // A mod with nothing to roll has its values already: a ring's "Adds 1 to 4 Physical Damage to Attacks".
-    // A mod with no rolls at all is text only: its own line shows.
-    const fixed = mod.rolls.length > 0 && mod.rolls.every((roll) => roll.min === roll.max) ? mod.rolls.map((roll) => roll.min) : null;
-    const own = values ?? fixed;
-
-    return { id, mod, values: own, given: own, increase: 0, rolled: values !== null, ranges, fractured, crafted, desecrated: desecrated || (kind === 'explicits' && isDesecrated({ domain: mod.domain ?? '' })) };
-  };
+  const lookUp = (kind: ModKind) => (entry: ModEntry): ItemMod => lookUpMod(mods, kind, entry);
   const own = implicitsOf(input);
   const found = {
     implicits: own.filter(isMod).map(lookUp('implicits')),

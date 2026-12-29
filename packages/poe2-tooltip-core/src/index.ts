@@ -71,6 +71,8 @@ export { itemSkillLines } from './itemSkillLines.js';
 export type { ItemSkillLinesInput } from './itemSkillLines.js';
 export { itemModIncreases, rolledValues } from './itemMods.js';
 export type { ItemModIncreases, ItemModsInput, RaisedRoll } from './itemMods.js';
+export { modLines } from './modLines.js';
+export type { ModLinesInput } from './modLines.js';
 export { itemProperties } from './itemProperties.js';
 export type { ItemDamage, ItemElement, ItemProperties, ItemPropertiesInput, ItemValue } from './itemProperties.js';
 export type { ItemFlaskProperties } from './flaskProperties.js';

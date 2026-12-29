@@ -21,6 +21,9 @@ versions follow [Semantic Versioning](https://semver.org/).
   right behind each mod's. `Span.lines` says how many lines a band or a mark is for: a mod of
   several has one band, and its mark level with their middle. A band with an `edge` is at that end alone.
 - `TOOLTIP_COLOURS.itemEdge` and `itemBreachMark`.
+- `modLines({ id, values, mods, descriptions, passives }, data)` (#128): one mod's lines as an item shows
+  them, outside a whole tooltip: with "Small Passive Skills in Radius also grant ..." for a radius jewel's
+  mod, the words its value picks and the passive it names.
 
 ### Changed
 

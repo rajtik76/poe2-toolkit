@@ -207,7 +207,7 @@ function requiresRow(requirements: ItemProperties['requirements'], character: It
 }
 
 /** What an item's mods are written with. */
-interface ModWriter {
+export interface ModWriter {
   /** The stat descriptions, `null` for an input without them. */
   index: StatIndex | null;
   /** What a line shows for a passive's skill id. */
@@ -215,7 +215,7 @@ interface ModWriter {
   data: TooltipData;
 }
 
-function modWriter({ descriptions, passives }: ItemTooltipInput, data: TooltipData): ModWriter {
+export function modWriter({ descriptions, passives }: Pick<ItemTooltipInput, 'descriptions' | 'passives'>, data: TooltipData): ModWriter {
   return { index: descriptions === undefined ? null : statIndexOf(descriptions), passiveName: passiveNames(passives), data };
 }
 
@@ -240,7 +240,7 @@ function inRadius(kind: TooltipMod['radiusPassives'], line: string, data: Toolti
  * @throws when a mod was given values and the input has no descriptions to render them, and for a passive a line names
  * that `passives` does not have.
  */
-function modLines(mods: readonly ItemMod[], writer: ModWriter, texts: readonly string[] = [], colour: string = TOOLTIP_COLOURS.itemMods): Line[] {
+export function summedLines(mods: readonly ItemMod[], writer: ModWriter, texts: readonly string[] = [], colour: string = TOOLTIP_COLOURS.itemMods): Line[] {
   const { index, data } = writer;
   const rendered = renderedMods(mods, index);
   const place = ({ stat }: { stat: string | undefined }): number => (stat === undefined ? Infinity : (statOrder(index!, stat) ?? Infinity));
@@ -306,12 +306,12 @@ function band(art: Exclude<keyof ItemArt, 'desecratedSymbol'>, lines: number, da
 function explicitLines(mods: readonly ItemMod[], writer: ModWriter, texts: readonly string[]): Line[] {
   return [
     ...MOD_KINDS.flatMap(({ colour, marks }, kind) => {
-      const lines = modLines(mods.filter((mod) => kindOf(mod) === kind), writer, [], colour);
+      const lines = summedLines(mods.filter((mod) => kindOf(mod) === kind), writer, [], colour);
 
       // Each on a band of its own: the lines are summed, so none is one mod's.
       return marks ? lines.map((line) => [...band(marks.band, 1, writer.data), ...line]) : lines;
     }),
-    ...modLines([], writer, texts),
+    ...summedLines([], writer, texts),
   ];
 }
 
@@ -321,7 +321,7 @@ function explicitLines(mods: readonly ItemMod[], writer: ModWriter, texts: reado
  * instead, as a mod given no values does: rendering it would drop that stat without a word. A stat the game itself
  * writes no line for (`described: false`: the radius of a jewel) does not count: Heroic Tragedy shows what it rolled.
  *
- * @throws as {@link modLines}.
+ * @throws as {@link summedLines}.
  */
 function renderedMods(mods: readonly ItemMod[], index: StatIndex | null): ItemMod[] {
   const rendered = mods.filter((mod) => mod.values !== null && (index !== null || mod.rolled));
@@ -417,7 +417,7 @@ function explicitGroups(input: ItemTooltipInput, given: readonly ItemMod[]): Mod
  * mod's mark ("I", "T1", "U") at the right edge, level with the middle of its lines. The dark band is one for the whole
  * group at the left, one for each mod at the right.
  *
- * @throws as {@link modLines}.
+ * @throws as {@link summedLines}.
  */
 function advancedModLines(mods: readonly ItemMod[], groups: readonly ModGroup[], writer: ModWriter, texts: readonly string[] = []): Line[] {
   const rendered = renderedMods(mods, writer.index);
@@ -502,7 +502,7 @@ const ENCHANT_MARK = 'E';
 /**
  * The item's enchantments: the notables it is instilled with, then a corruption's mods, written as its other mods are.
  *
- * @throws as {@link modLines}, and for a notable `passives` does not have.
+ * @throws as {@link summedLines}, and for a notable `passives` does not have.
  */
 function enchantLines(input: ItemTooltipInput, enchants: readonly ItemMod[], texts: readonly string[], writer: ModWriter): Line[] {
   const colour = TOOLTIP_COLOURS.itemEnchants;
@@ -511,7 +511,7 @@ function enchantLines(input: ItemTooltipInput, enchants: readonly ItemMod[], tex
   const notables = instilled.flatMap((entry) => instilledLine(entry, writer.index, writer.passiveName, writer.data));
 
   if (!input.advanced) {
-    return [...notables, ...modLines(mods, writer, texts, colour)];
+    return [...notables, ...summedLines(mods, writer, texts, colour)];
   }
 
   const rendered = renderedMods(mods, writer.index);
@@ -550,14 +550,14 @@ export function itemModLines(input: ItemTooltipInput, data: TooltipData): Line[]
 
   return [
     ...enchantLines({ ...input, advanced: false }, enchants, enchantTexts, writer),
-    ...modLines(implicits, writer, implicitTexts),
+    ...summedLines(implicits, writer, implicitTexts),
     ...explicitLines(explicits, writer, explicitTexts),
   ];
 }
 
 /**
  * @throws when the data has no frame for the rarity, or lacks a game text the tooltip reads (tooltip data from before
- * item tooltips); as `itemMods` and {@link modLines} do, for a mod it cannot look up or render.
+ * item tooltips); as `itemMods` and {@link summedLines} do, for a mod it cannot look up or render.
  */
 export function itemTooltip(input: ItemTooltipInput, data: TooltipData): Tooltip {
   const rarity = input.rarity ?? input.item.rarity;
@@ -591,7 +591,7 @@ export function itemTooltip(input: ItemTooltipInput, data: TooltipData): Tooltip
     // "I", as the game marks an implicit: no text of its data holds it.
     input.advanced
       ? advancedModLines(implicits, [{ label: 'implicit', mods: implicits, mark: () => 'I' }], writer, implicitTexts)
-      : modLines(implicits, writer, implicitTexts),
+      : summedLines(implicits, writer, implicitTexts),
     input.advanced ? advancedModLines(explicits, explicitGroups(input, explicits), writer, explicitTexts) : explicitLines(explicits, writer, explicitTexts),
     // On Fists of Stone "Unmodifiable" alone: an export of corrupted gloves so worn does not have "Corrupted".
     input.item.unmodifiable === true ? [markupInline(clientString('unmodifiable', data), TOOLTIP_COLOURS.itemUnmodifiable, data)] : corruptedLines(input, data),

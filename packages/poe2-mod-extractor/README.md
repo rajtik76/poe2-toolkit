@@ -240,7 +240,7 @@ name. Each value is a `Mod`:
   `notable` (`Mods.RadiusJewelType`). `stats` has the stat's own line, "(2-3)%
   increased Warcry Speed"; the item shows it in the game's sentence, "Small
   Passive Skills in Radius also grant (2-3)% increased Warcry Speed", which
-  `@poe2-toolkit/tooltip-core` writes.
+  `@poe2-toolkit/tooltip-core` writes, for one mod alone its `modLines`.
 
 - **`transformedFrom`** is on the 628 modifiers of Fists of Stone (`HandWraps*`), which
   the gloves of a Martial Artist with Way of the Stonefist turn into while worn: the id
