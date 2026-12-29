@@ -52,14 +52,16 @@ from `GemEffects` and `SupportGems`), and everything that depends on the gem
 level from three more tables. Foreign keys between tables are row indexes, not
 ids. The extractor keys its output by the last segment of
 `BaseItemTypes.Id` (`SkillGemIceNova`), which is also Path of Building's
-`normalizeGemId`.
+`normalizeGemId`, and keeps the whole id as `itemId`: the folder before that segment
+(`Metadata/Items/Gems/`, `Metadata/Items/Gem/`, `Metadata/items/Gems/`) differs from gem to
+gem.
 
 ## Sources
 
 | Source | Kind | Used for |
 |---|---|---|
 | `SkillGems` | table | one row per gem item: kind, colour, attribute weights, level, hover art |
-| `BaseItemTypes` | table | the gem's `Id` (output key) and `Name` |
+| `BaseItemTypes` | table | the gem's `Id` (`itemId`, its last segment the output key) and `Name` |
 | `GemEffects` | table | the gem's effect, tags, support description |
 | `GemTags` | table | tag ids and display names |
 | `GrantedEffects` | table | the skill or support behind a gem: cast time, stat sets |

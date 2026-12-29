@@ -148,6 +148,7 @@ of their fields:
 
 ```json
 "SkillGemIceNova": {
+  "itemId": "Metadata/Items/Gems/SkillGemIceNova",
   "name": "Ice Nova",
   "kind": "active",
   "type": "active",
@@ -160,6 +161,7 @@ of their fields:
 }
 
 "SupportGemFireInfusion": {
+  "itemId": "Metadata/Items/Gems/SupportGemFireInfusion",
   "name": "Fire Attunement",
   "kind": "support",
   "type": "support",
@@ -188,6 +190,11 @@ attribute/level curve, keyed by gem level:
 
 The rules the shape alone doesn't tell you:
 
+- **`itemId` is the whole id of the gem's item**, `BaseItemTypes.Id` as the
+  table has it; the key is its last segment. The folder does not follow from the
+  key: most gems are under `Metadata/Items/Gems/` or `Metadata/Items/Gem/`, and
+  a few under `Metadata/items/Gems/`, with a lower-case `i`. Path of Building
+  looks a gem up by this id, so an export writes `itemId`, not the key.
 - **A gem named after its monster has a `nameTemplate`.** The game names three
   gems with a slot it fills per gem instance: `"Spectre: {0}"`,
   `"Companion: {0}"`, `"Soul Crystal: {0}"`. For those `name` is the part

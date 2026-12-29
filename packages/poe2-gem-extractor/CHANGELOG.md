@@ -4,6 +4,14 @@ All notable changes to `@poe2-toolkit/gem-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `Gem.itemId`: the whole `BaseItemTypes.Id` of the gem's item, "Metadata/Items/Gem/SkillGemParry".
+  The key is its last segment alone, and the folder does not follow from it. Path of Building looks
+  a gem up by the whole id.
+
 ## [5.5.0] - 2026-12-27
 
 ### Changed

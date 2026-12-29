@@ -342,6 +342,7 @@ describe('buildGems', () => {
     const fireball = gems.Fireball;
 
     expect(fireball).toMatchObject({
+      itemId: 'Metadata/Items/Gems/Fireball',
       name: 'Fireball',
       kind: 'active',
       type: 'active',

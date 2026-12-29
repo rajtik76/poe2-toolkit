@@ -60,6 +60,7 @@ gemStatRequirement(at!.requiredLevel, gem.req.${attribute}, gem.kind === 'suppor
   return `${HEAD(patch)}
 
 const gem = data.gems[${id}]!; // Gem; undefined for a key the data lacks
+gem.itemId; // string: the whole id of its item, the key its last segment; Path of Building looks a gem up by it
 const requirement = data.requirements[${id}]; // GemRequirement
 const scaling = data.scaling[${id}]; // GemScaling
 

@@ -57,6 +57,11 @@ export interface GemReq {
 }
 
 export interface Gem {
+  /**
+   * `BaseItemTypes.Id` of the gem's item, whole: "Metadata/Items/Gem/SkillGemParry". The gem's key is its last segment; the
+   * folder differs from gem to gem, so it does not follow from the key. Path of Building looks a gem up by this id.
+   */
+  itemId: string;
   /** Display name. For a gem whose game name is a template, the template without its slot: "Spectre", not "Spectre: {0}". */
   name: string;
   /**
@@ -537,6 +542,7 @@ export async function buildGems(source: GgpkSource): Promise<GemData> {
 
     // Last segment wins on collision - matches the consumer's lookup behaviour.
     gems[segment] = {
+      itemId: base.Id,
       ...named,
       skillName: isSupport ? null : active?.DisplayedName || null,
       kind,

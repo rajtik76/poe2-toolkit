@@ -37,7 +37,7 @@ function readPatch(): string {
 /**
  * Fields newer than the golden data, compared on their own: the ones that keep the game's keyword links, a skill's
  * first stat set label, the level range from the gem's tier, the skill types and support rules, the support
- * requirement, the ways to get a gem with a default attack's weapon pairs, the name of its skill, its type beside its kind, a lineage support's
+ * requirement, the ways to get a gem with a default attack's weapon pairs, the name of its skill, the whole id of its item, its type beside its kind, a lineage support's
  * socket art, a gem's support sockets and its most quality, and the quality bonus as data.
  */
 function withoutMarkup<T>(value: T): T {
@@ -45,7 +45,7 @@ function withoutMarkup<T>(value: T): T {
     JSON.stringify(value, function (this: Record<string, unknown>, key, field: unknown) {
       const newer = key === 'markup' || key.endsWith('Markup') || key === 'tierRange' || (key === 'label' && 'levels' in this)
         || key === 'skillTypes' || key === 'supportRule' || key === 'supportRequirement'
-        || key === 'origins' || key === 'ascendancies' || key === 'weaponPairs' || key === 'skillName'
+        || key === 'origins' || key === 'ascendancies' || key === 'weaponPairs' || key === 'skillName' || key === 'itemId'
         || key === 'socketArt' || key === 'maxSupportSockets' || key === 'maxQuality' || key === 'qualityBonuses' || (key === 'type' && 'kind' in this);
 
       return newer ? undefined : field;
@@ -283,6 +283,13 @@ describe.skipIf(!available())('gems 1:1 against the deployed golden', () => {
     expect([triggered.name, triggered.supportRule]).toEqual([null, null]);
     expect(triggered.skillTypes?.types).toEqual(expect.arrayContaining(['Spell', 'Hit', 'Triggered']));
     expect(Object.values(built.scaling).flatMap((entry) => entry.grantedSkills).filter((skill) => skill.support !== (skill.supportRule !== null))).toEqual([]);
+  });
+
+  it('gives every gem the whole id of its item, whose folder differs from gem to gem', () => {
+    expect(Object.entries(built.gems).filter(([key, gem]) => !gem.itemId.endsWith(`/${key}`))).toEqual([]);
+    expect(built.gems.SkillGemParry?.itemId).toBe('Metadata/Items/Gem/SkillGemParry');
+    expect(built.gems.SkillGemIceNova?.itemId).toBe('Metadata/Items/Gems/SkillGemIceNova');
+    expect(built.gems.SkillGemStaffConsecrate?.itemId).toBe('Metadata/items/Gems/SkillGemStaffConsecrate');
   });
 
   it('gives every gem its item art', () => {
