@@ -73,7 +73,7 @@ what only the app knows of it.
 
 | Field | |
 |---|---|
-| `skill` | the gem, its level and supports; the row shows the level it works at, `level` with `levelFromCorruption`. Its `source` says what gives a skill that is no gem of the character's: its own socket then shows the crossed weapons (`item`, `weapon`) or the clover (`passive`) in the gem's place |
+| `skill` | the gem, its level and supports; the row shows the level it works at, `level` with `levelFromCorruption` and `levelFromGlobalModifiers`. Its `source` says what gives a skill that is no gem of the character's: its own socket then shows the crossed weapons (`item`, `weapon`) or the clover (`passive`) in the gem's place |
 | `collapsed` | the row is one line: the sockets smaller, no name, level or commands |
 | `active` | a persistent skill that is on: the light round its icon, and the ornate frame of a buff |
 | `weaponSet` | the weapon set it is used with, shown in the stat box |
@@ -113,8 +113,8 @@ A row has:
 - **`toggle`**: the button that collapses or expands it, its art by state.
 - **`icon`**: `pieces`, to draw in order.
 - **`name`**, **`level`**: a text and where it goes, `null` on a collapsed row; `level` also for a
-  skill given without one. `level.changed` where corruption changed it: the game
-  draws the number in blue.
+  skill given without one. `level.changed` where corruption or the character's modifiers
+  changed it: the game draws the number in blue.
 - **`stat`**: the box, its text, its arrow, the weapon set, and the minions' buttons,
   white art to tint.
 - **`socket`**: the skill's own, its `pieces` in order.

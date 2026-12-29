@@ -238,6 +238,22 @@ function emptyRow(data: SkillPanelSceneData, index: number, collapsed: boolean, 
   };
 }
 
+/** The level the skill works at: its own, and what corruption and the character's modifiers change of it. `null` where the app gives none. */
+function levelOf(data: SkillPanelSceneData, { level, levelFromCorruption = 0, levelFromGlobalModifiers = 0 }: SkillInstance, origin: PanelPoint): SceneRow['level'] {
+  if (level === undefined) {
+    return null;
+  }
+
+  const places = data.layout.row.level;
+  const change = levelFromCorruption + levelFromGlobalModifiers;
+
+  return {
+    label: label('Level:', places.label, origin, 'left'),
+    value: label(String(level + change), places.value, origin, 'middle'),
+    changed: change !== 0,
+  };
+}
+
 function skillRow(data: SkillPanelSceneData, panelSkill: PanelSkill, skills: readonly SkillSlot[], index: number, origin: PanelPoint, options: SceneOptions): SceneRow {
   const { row } = data.layout;
   const { skill } = panelSkill;
@@ -256,7 +272,7 @@ function skillRow(data: SkillPanelSceneData, panelSkill: PanelSkill, skills: rea
     label: name,
     icon: iconOf(data, panelSkill, origin),
     name: collapsed ? null : label(name, row.name, origin, 'left'),
-    level: collapsed || skill.level === undefined ? null : { label: label('Level:', row.level.label, origin, 'left'), value: label(String(skill.level + (skill.levelFromCorruption ?? 0)), row.level.value, origin, 'middle'), changed: (skill.levelFromCorruption ?? 0) !== 0 },
+    level: collapsed ? null : levelOf(data, skill, origin),
     stat: statOf(data, panelSkill, origin),
     effect:
       panelSkill.effect === true

@@ -213,7 +213,7 @@ export interface SceneRow extends PanelBox {
   level: {
     label: SceneText;
     value: SceneText;
-    /** Whether something changes the skill's own level (corruption): the game draws the number in blue. */
+    /** Whether something changes the skill's own level (corruption, the character's modifiers): the game draws the number in blue. */
     changed: boolean;
   } | null;
   /** `null` for an empty slot. */

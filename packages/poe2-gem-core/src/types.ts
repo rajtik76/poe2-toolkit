@@ -60,6 +60,11 @@ export interface SkillInstance {
   /** The levels corruption added or took, 1 or -1: the skill works at `level` and these together, and requires what `level` does. */
   levelFromCorruption?: number;
   /**
+   * The levels the character's modifiers add to the skill ("+3 to Level of all Spell Skills"), or take: the app sums them. The
+   * skill works at them too, and what it requires and its sockets stay those of `level`.
+   */
+  levelFromGlobalModifiers?: number;
+  /**
    * What gives the skill where it is no gem of the character's own. A support that takes only gems (`SupportRule.gemsOnly`)
    * does not support an item's.
    */

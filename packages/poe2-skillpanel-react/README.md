@@ -58,7 +58,7 @@ export function Skills({ data, tooltipData }: { data: GemData & { layout: PanelL
 
   // A support's tooltip over its levels, a skill's (and its commands') at its own.
   const tooltip = (target: SkillPanelTarget) => {
-    // What the skill has of its own (its level, quality and corruption), all of it the tooltip's.
+    // What the skill has of its own (its level and what changes it, its quality and corruption), all of it the tooltip's.
     const { gem: own, supports: _supports, source: _source, ...options } = target.row.skill!;
     const key = target.kind === 'support' ? target.socket.support! : own;
     const gem = data.gems[key]!;
@@ -146,7 +146,7 @@ warning (`.poe2-skillpanel-refused`). Set these on `.poe2-skillpanel`:
 | `--poe2-skillpanel-font-size` | `26px` | in the window's reference pixels |
 | `--poe2-skillpanel-text` | `#b9ab8d` | names, numbers, stats |
 | `--poe2-skillpanel-label` | `#7b6750` | "Level:" |
-| `--poe2-skillpanel-level-changed` | `#8888ff` | the level's number where corruption changes it |
+| `--poe2-skillpanel-level-changed` | `#8888ff` | the level's number where corruption or the character's modifiers change it |
 | `--poe2-skillpanel-title`, `-dim`, `-over` | `#e8dcc0`, `#7d7464`, `#d20000` | the capacity's attributes, its numbers, and those over |
 | `--poe2-skillpanel-ink` | `#1d1408` | the window's title |
 | `--poe2-skillpanel-off` | `#4c4c4c` | a plus or a minus that does nothing |

@@ -194,6 +194,14 @@ describe('buildScene', () => {
     expect(buildScene(data, [{ skill: { gem: 'Nova', level: 13, supports: [] } }]).rows[0]!.level).toMatchObject({ value: { text: '13' }, changed: false });
   });
 
+  it("shows the level the character's modifiers change, as the game does: Exsanguinate 13 with 3 levels more is 16", () => {
+    const level = (skill: object) => buildScene(data, [{ skill: { gem: 'Nova', level: 13, supports: [], ...skill } }]).rows[0]!.level;
+
+    expect(level({ levelFromGlobalModifiers: 3 })).toMatchObject({ value: { text: '16' }, changed: true });
+    expect(level({ levelFromGlobalModifiers: 3, levelFromCorruption: -1 })).toMatchObject({ value: { text: '15' }, changed: true });
+    expect(level({ levelFromGlobalModifiers: 1, levelFromCorruption: -1 })).toMatchObject({ value: { text: '13' }, changed: false });
+  });
+
   it('shows no level where the app gives none, and marks a support the data lacks', () => {
     const [row] = buildScene(data, [{ skill: { gem: 'Nova', supports: ['Gone'] } }], { character: { level: 1, attributes: { str: 0, dex: 0, int: 0 } } }).rows;
 

@@ -73,6 +73,7 @@ interface SkillInstance {
   corrupted?: boolean;
   twiceCorrupted?: boolean;     // corrupted a second time, beside corrupted
   levelFromCorruption?: number; // 1 or -1
+  levelFromGlobalModifiers?: number; // what the character's modifiers add
   source?: 'item' | 'passive' | 'weapon'; // what gives it, when it is no gem of the character's own
   supports: (string | null)[];  // each socket empty or a support gem's key, a skill gem's too in a meta gem
 }
@@ -106,6 +107,10 @@ table: it is the game's (1.0.1.2.2), whose market has no gem above level 21 or 2
 uncorrupted one above 20 or 20%. A gem from before 1.0 can have more. A gem corrupted twice
 goes no further. A gem of one fixed level (`minLevel` and `maxLevel` alike: Pinnacle of Power, 20)
 stays at it: its skill has data for no other.
+
+The levels the character's modifiers add ("+3 to Level of all Spell Skills") are kept apart in
+`levelFromGlobalModifiers`, summed by the app: the skill works at them too, and neither what it
+requires nor its sockets change ("13 Levels from Gem", "+3 Levels from Global Modifiers").
 
 ## A skill an item or an ascendancy grants
 

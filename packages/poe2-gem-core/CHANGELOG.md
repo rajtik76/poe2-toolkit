@@ -4,6 +4,12 @@ All notable changes to `@poe2-toolkit/gem-core` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `SkillInstance.levelFromGlobalModifiers` (#121): the levels the character's modifiers add to a skill.
+
 ## [5.7.0] - 2026-12-29
 
 ### Changed
