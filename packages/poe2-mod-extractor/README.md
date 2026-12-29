@@ -221,7 +221,7 @@ name. Each value is a `Mod`:
   (item-extractor's `qualityTypes`).
 - **`scalable: false`** on a roll marks a value the game never scales
   (`Stats.IsScalable`): "Deal no Elemental Damage", an amulet's instilled notable.
-  No quality raises it. A roll without the field scales.
+  Neither a quality nor another mod raises it. A roll without the field scales.
 - **`raises`** on a roll says which other mods of the same item its value raises, in
   percent (`ModEffectStats`). "(20-30)% increased Explicit Resistance Modifier
   magnitudes" (`AlloyEffectOfResistanceMods1`) has
