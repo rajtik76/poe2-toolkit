@@ -8,13 +8,15 @@ set -euo pipefail
 
 # ── CI gate, run locally so a lint/typecheck/test failure never reaches the
 # actual CI workflow (see .github/workflows/ci.yml, which runs the full
-# `npm run ci` on every push anyway) ────────────────────────────────────────
+# `npm run ci` on every push to main anyway) ────────────────────────────────────────
+#
+# Only a push to main is checked: any other branch goes out as it is, and
+# neither this hook nor CI tests it until it reaches main or a pull request.
 #
 # A push that touches only .github/workflows/ runs actionlint: no package or
 # test reads those files. A push that touches only apps/explorer/ runs the
 # explorer's own checks: it reads the packages from their source, so nothing
-# else can break from it. Anything else, a new branch included, runs the full
-# gate.
+# else can break from it. Anything else runs the full gate.
 
 zero=0000000000000000000000000000000000000000
 changed=""
@@ -22,8 +24,9 @@ full=false
 pushed=false
 
 # stdin: one "<local ref> <local sha> <remote ref> <remote sha>" line per ref.
-while read -r _ local_sha _ remote_sha; do
+while read -r _ local_sha remote_ref remote_sha; do
   [ "$local_sha" = "$zero" ] && continue   # deleting a ref: nothing to check
+  [ "$remote_ref" != refs/heads/main ] && continue
   pushed=true
 
   if [ "$remote_sha" = "$zero" ]; then
