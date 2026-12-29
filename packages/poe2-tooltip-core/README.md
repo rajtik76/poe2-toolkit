@@ -427,8 +427,8 @@ among them by its first stat (a range the descriptions do not know comes
 last); one with nothing to roll counts at its value; one with no rolls at all
 (a line of text) shows its own line, last. A mod with a stat the
 descriptions do not know (descriptions of another set, or older than the mod
-data) shows its own line too, its range, rather than losing that stat. Values without `descriptions` throw: nothing could
-write them.
+data) shows its own line too, its range, rather than losing that stat. Values without `descriptions` throw, and so does a mod
+the item raises (below): nothing could write them.
 
 **Descriptions.** `descriptions` is mod-extractor's `descriptions`, or several
 sets: `[mods, runes]` with rune-extractor's for the socketed augments, a third

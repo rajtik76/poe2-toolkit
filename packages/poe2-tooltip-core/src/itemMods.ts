@@ -153,7 +153,10 @@ export function itemMods(input: ItemModsInput): ItemMods {
 
     const increase = by.reduce((sum, { percent }) => sum + percent, 0);
 
-    return { ...entry, values: raised(mod, given, increase), increase, rolled: true };
+    const values = raised(mod, given, increase);
+
+    // A fixed mod whose values stay the same still reads as its own line.
+    return { ...entry, values, increase, rolled: entry.rolled || values.some((value, i) => value !== given[i]) };
   };
 
   return {

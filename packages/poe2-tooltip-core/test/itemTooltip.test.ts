@@ -611,6 +611,22 @@ describe("a mod that raises the item's other mods", () => {
     expect(read({ explicits: ['Fire', { id: 'Resistance', values: [21] }] })).toMatchObject({ explicits: [null, [21]], by: { explicits: [0, 0] } });
   });
 
+  it('marks a property as modified where an explicit raises the implicit behind it', () => {
+    const bow = { ...SWORD, implicits: ['Flat'] };
+    const mods = { ...pool, Flat: mod([['local_minimum_added_chaos_damage', 7, 7], ['local_maximum_added_chaos_damage', 11, 11]], { tagIds: ['chaos'] }) };
+
+    expect(itemProperties({ item: bow, mods }).chaos).toEqual({ min: 7, max: 11, modified: false });
+    expect(itemProperties({ item: bow, mods, explicits: ['Implicits'] }).chaos).toEqual({ min: 14, max: 22, modified: true });
+  });
+
+  it('needs the descriptions for a fixed mod it raises, and not for one it leaves as it is', () => {
+    const fixed = (scalable?: false): TooltipMod => ({ ...mod([['fixed', 5, 5]], { stats: ['Fixed line'], statsMarkup: ['Fixed line'] }), rolls: [{ stat: 'fixed', min: 5, max: 5, ...(scalable === false && { scalable }) }] });
+    const shown = (one: TooltipMod) => buildTooltip({ kind: 'item', name: 'Base', item: item(), mods: { ...pool, Fixed: one }, implicits: ['Fixed'], explicits: ['Implicits'] }, DATA);
+
+    expect(() => shown(fixed())).toThrow('mod "Fixed" has values the item raises by 100%, and the input has no descriptions to render them');
+    expect(shown(fixed(false)).sections.flat().map((line) => line.map((span) => span.text).join(''))).toContain('Fixed line');
+  });
+
   it('gives the percents in the order of the input, 0 for a line of text, the base\'s own implicits where it names none', () => {
     const { by } = read({ item: item({ implicits: ['Fire'] }), explicits: [{ text: 'A line' }, fire, { id: 'Resistance', values: [21] }] });
 

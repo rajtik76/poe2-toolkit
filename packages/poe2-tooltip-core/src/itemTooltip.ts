@@ -288,7 +288,9 @@ function renderedMods(mods: readonly ItemMod[], index: StatIndex | null): ItemMo
   const rendered = mods.filter((mod) => mod.values !== null && (index !== null || mod.rolled));
 
   if (rendered.length > 0 && index === null) {
-    throw new Error(`mod "${rendered[0]!.id}" has values, and the input has no descriptions to render them`);
+    const { id, increase } = rendered[0]!;
+
+    throw new Error(`mod "${id}" has values${increase === 0 ? '' : ` the item raises by ${increase}%`}, and the input has no descriptions to render them`);
   }
 
   return rendered.filter(({ mod }) => mod.rolls.every((roll) => roll.described === false || statOrder(index!, roll.stat) !== null));

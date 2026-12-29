@@ -263,8 +263,9 @@ export function itemProperties(input: ItemPropertiesInput): ItemProperties {
   const quality = input.quality ?? 0;
   const level = input.character?.level ?? 0;
   const item = values(input.item, totals, quality, level);
-  // The base as it drops, its implicits on it: what the explicits, the enchantments and the quality change is drawn as modified.
-  const implicitTotals = statTotals(implicits);
+  // The base as it drops, its implicits on it as they rolled: what the explicits, the enchantments and the quality change
+  // is drawn as modified, an implicit an explicit raises too.
+  const implicitTotals = statTotals(implicits.map((mod) => ({ ...mod, values: mod.given })));
   const base = values(input.item, implicitTotals, 0, level);
 
   return {
