@@ -4,8 +4,8 @@
  * `spawnWeights` use the `Tags.Id` vocabulary of `item-extractor`'s item `tags`, so the datasets join on tags.
  */
 
-import { buildStatIndex, gemSkills, isPassiveStat, modDomainName, pickStatDescriptions, renderRange, shownRange, statOrder } from '@poe2-toolkit/ggpk';
-import type { GemSkill, GgpkSource, StatDescriptions, StatIndex } from '@poe2-toolkit/ggpk';
+import { buildStatIndex, gemSkills, isPassiveStat, modDomainName, pickStatDescriptions, renderRange, shownRange, shownUnits, statOrder } from '@poe2-toolkit/ggpk';
+import type { GemSkill, GgpkSource, StatDescriptions, StatIndex, ValueUnit } from '@poe2-toolkit/ggpk';
 
 /** Which mods of its item a roll raises: see {@link ModRoll.raises}. */
 export interface ModRaise {
@@ -33,6 +33,12 @@ export interface ModRoll {
   displayMin: number | null;
   /** The high end as the mod's line shows it: see {@link ModRoll.displayMin}. */
   displayMax: number | null;
+  /**
+   * How the mod's line writes the raw value, {@link ModRoll.displayMin} out of `min`: divided by `divisor`, rounded to
+   * `decimals` where it has them. Not there where it writes the raw value itself, or no number; `null` where its rule is no
+   * unit, and the line has to be rendered to know.
+   */
+  unit?: ValueUnit | null;
   /**
    * `false` where the game never scales the value (`Stats.IsScalable`): the quality of a ring raises no such roll. Only
    * there: a roll without it scales.
@@ -282,7 +288,7 @@ function statIndexOfSource(source: GgpkSource): Promise<StatIndex> {
 }
 
 /** A mod's roll as the table holds it, before its line is known. */
-type RawRoll = Omit<ModRoll, 'displayMin' | 'displayMax'>;
+type RawRoll = Omit<ModRoll, 'displayMin' | 'displayMax' | 'unit'>;
 
 /**
  * What each stat that raises an item's mods raises, by its row in `Stats`.
@@ -371,11 +377,19 @@ function withDisplay(statIndex: StatIndex, rolls: RawRoll[]): ModRoll[] {
     rolls.map((roll) => roll.max),
   );
 
-  // `shownRange` is parallel to the rolls.
+  const units = shownUnits(
+    statIndex,
+    rolls.map((roll) => roll.stat),
+    rolls.map((roll) => roll.min),
+    rolls.map((roll) => roll.max),
+  );
+
+  // `shownRange` and `shownUnits` are parallel to the rolls.
   return rolls.map((roll, i) => ({
     ...roll,
     displayMin: shown[i]!.min,
     displayMax: shown[i]!.max,
+    ...(units[i] !== undefined && { unit: units[i] }),
     ...(statOrder(statIndex, roll.stat) === null && { described: false as const }),
     ...(isPassiveStat(statIndex, roll.stat) && { passive: true as const }),
   }));

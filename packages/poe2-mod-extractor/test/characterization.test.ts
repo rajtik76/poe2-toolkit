@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 
-import { buildStatIndex, createCdnSource, MOD_DOMAINS, schemaEnum, unknownHandlers } from '@poe2-toolkit/ggpk';
+import { buildStatIndex, createCdnSource, inUnit, MOD_DOMAINS, schemaEnum, unknownHandlers } from '@poe2-toolkit/ggpk';
 import type { TableSchema } from '@poe2-toolkit/ggpk';
 import { beforeAll, describe, expect, it } from 'vitest';
 
@@ -97,6 +97,22 @@ describe.skipIf(!available())('mods 1:1 against the deployed golden', () => {
     expect(checkModSources(built, stonefistSources(built))).toEqual([]);
   });
 
+  it('gives every roll its unit: the ends its line shows come out of the raw ones by it', () => {
+    const rolls = Object.entries(built).flatMap(([id, mod]) => mod.rolls.map((roll) => ({ id, roll })));
+    const shownEnds = rolls.filter(({ roll }) => roll.displayMin !== null && roll.displayMax !== null && roll.unit !== null);
+    const wrong = shownEnds.filter(({ roll: { min, max, unit, displayMin, displayMax } }) => {
+      const ends = [min, max].map((end) => (unit ? inUnit(unit, end) : end)).sort((a, b) => a - b);
+
+      return ends[0] !== displayMin || ends[1] !== displayMax;
+    });
+
+    expect(shownEnds.length).toBeGreaterThan(14_000);
+    expect(wrong.map(({ id }) => id)).toEqual([]);
+    // Their lines write the value by a rule that is no division: no affix an item rolls.
+    expect(rolls.filter(({ id, roll }) => roll.unit === null && ['Prefix', 'Suffix'].includes(built[id]!.generationType) && built[id]!.domain === 'Item').map(({ id }) => id)).toEqual([]);
+    expect([built.LifeLeech3!.rolls[0]!.unit, built.LifeRegeneration1!.rolls[0]!.unit]).toEqual([{ divisor: 100 }, { divisor: 60, decimals: 1, rounding: 'down' }]);
+  });
+
   it('knows every handler the description file names', () => {
     expect(unknownHandlers(buildStatIndex(Buffer.from(descriptions!).toString('utf16le')))).toEqual([]);
   });
@@ -122,7 +138,7 @@ describe.skipIf(!available())('mods 1:1 against the deployed golden', () => {
   it('gives each roll the range its line shows, the range of every ranged affix line', () => {
     // Stored per minute, shown per second.
     expect(built.LifeRegeneration2?.rolls).toEqual([
-      { stat: 'base_life_regeneration_rate_per_minute', min: 126, max: 180, displayMin: 2.1, displayMax: 3 },
+      { stat: 'base_life_regeneration_rate_per_minute', min: 126, max: 180, displayMin: 2.1, displayMax: 3, unit: { divisor: 60, decimals: 1, rounding: 'down' } },
     ]);
     expect(built.LifeRegeneration2?.stats).toEqual(['(2.1-3) Life Regeneration per second']);
     // A "reduced" line shows the negated value.
@@ -212,7 +228,7 @@ describe.skipIf(!available())('mods 1:1 against the deployed golden', () => {
   it('takes one off a value the description marks subtract_one, as Path of Building does', () => {
     // map_num_extra_stone_circles 2 is "1 Reactivation Runes", the second line of a two-line stat.
     expect(built.EndgamePlayerHideoutStoneCircleAdditionalStoneCircles?.rolls).toEqual([
-      { stat: 'map_num_extra_stone_circles', min: 2, max: 2, displayMin: 1, displayMax: 1 },
+      { stat: 'map_num_extra_stone_circles', min: 2, max: 2, displayMin: 1, displayMax: 1, unit: null },
     ]);
     expect(built.EndgamePlayerHideoutStoneCircleAdditionalStoneCircles?.stats[0]).toBe(
       'Area contains a Summoning Circle\nArea contains 1 Reactivation Runes',

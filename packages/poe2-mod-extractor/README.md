@@ -140,6 +140,15 @@ name. Each value is a `Mod`:
   line shows no number for it: a stat with no line ("Instant Recovery", a
   hidden stat), or a value its line prints in words ("Loads an additional
   bolt" at 1). Each end is read with `shownRange` from `@poe2-toolkit/ggpk`.
+- **`unit` on a roll is how its line writes the raw value**, for a reader without this
+  library: the raw value divided by `divisor`, then rounded to `decimals`, `nearest` (a
+  half up) or `down`, where the unit has them. Life Regeneration has
+  `{ "divisor": 60, "decimals": 1, "rounding": "down" }`, a leech held in hundredths of a
+  percent `{ "divisor": 100 }` (711 is 7.11), a "reduced" line `{ "divisor": -1 }`. A roll
+  without it is written as it is, or not at all. `null` where the line's rule is no
+  division (the count of a map's Reactivation Runes, one less than the value): render it. Where the wording changes within a range
+  ("reduced" at one end, "increased" at the other), it is of the high end's line, as the
+  display pair is.
 - **`statsMarkup` are the same lines as the game writes them**, its keyword
   links kept (`(15-26)% increased [Armour|Armour]`), one entry per line of
   `stats`: for a tooltip that underlines the word and opens its popup, as

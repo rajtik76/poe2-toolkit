@@ -139,7 +139,8 @@ extractor reads each end as the line shows it (`shownRange` of
 `@poe2-toolkit/ggpk`) into `displayMin` and `displayMax`. On 1.0.0.5.3,
 1 297 of 28 185 rolls show other numbers than their raw ones, and 13 510 show
 none at all (a stat with no line, a flag the line words without a number);
-every ranged roll of an item affix reads as its line's `(low-high)`. Where a
+every ranged roll of an item affix reads as its line's `(low-high)`. `ModRoll.unit` has the
+handlers as one division (`shownUnits`), and gives the same two ends out of the raw ones. Where a
 range's ends are worded apart (-30 to 30: "reduced" at one end, "increased"
 at the other, 49 rolls of uniques), the text keeps the high end's line, and
 both ends are read through it: -30 to 30, the sign kept.

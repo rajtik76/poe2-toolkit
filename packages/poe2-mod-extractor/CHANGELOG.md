@@ -8,6 +8,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `ModRoll.unit` (#132): how the roll's line writes the raw value, as a divisor and a rounding:
+  hundredths, per minute, the turned sign of a "reduced" line.
 - `ModRoll.raises` (#132, `ModRaise`): which other mods of the item a roll raises, as "increased
   Explicit Resistance Modifier magnitudes" does. It reads one more table, `ModEffectStats`: decode
   it, with its `Multiplier` column, before extracting.

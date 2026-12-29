@@ -480,7 +480,7 @@ describe('buildMods', () => {
 
     expect(mods.StrengthTier1?.rolls).toEqual([{ stat: 'add_str', min: 5, max: 8, displayMin: 5, displayMax: 8 }]);
     // "(-10--5)% reduced Bar": the negated ends, low to high as the line writes them.
-    expect(mods.NegMod?.rolls).toEqual([{ stat: 'neg_stat', min: 5, max: 10, displayMin: -10, displayMax: -5 }]);
+    expect(mods.NegMod?.rolls).toEqual([{ stat: 'neg_stat', min: 5, max: 10, displayMin: -10, displayMax: -5, unit: { divisor: -1 } }]);
     // A zero end shows on the other end's line.
     expect(mods.ZeroStartCharms?.rolls).toEqual([{ stat: 'charm_slots', min: 0, max: 2, displayMin: 0, displayMax: 2 }]);
     // The high end's line is empty: no number there.
