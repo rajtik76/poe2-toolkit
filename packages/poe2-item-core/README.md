@@ -91,6 +91,7 @@ interface ItemInstance {
   twiceCorrupted?: boolean;     // corrupted a second time, beside corrupted
   sanctified?: boolean;
   mirrored?: boolean;
+  hinekorasLock?: boolean;      // under Hinekora's Lock
   foil?: boolean;               // a unique's foil version
   exceptional?: boolean;        // an Exceptional base's socket: one more than the base's limit
   implicits?: { id: string; values: number[] }[]; // the base's implicits as rolled, by mod-extractor's key
@@ -397,6 +398,14 @@ Every part is read before it throws, so `problems` names them all, in order:
   values given (the top of the line's range where none is), each one of its
   lines (`not-in-definition`) within its range; a `base` other than its
   definition's is `unique-base`, a rarity other than `unique` `not-on-base`.
+- **A Vaal unique modifier** (mod-extractor's `isVaalUnique`) is one a Vaal Cultivation Orb puts on a unique:
+  "Replaces up to 2 modifiers on a Corrupted Vaal Unique". It goes on a unique of the `Vaal` (the `id` of
+  item-extractor's `origin`; `not-in-definition` on another), `corrupted` (`not-corrupted`), two at most
+  (`limit`), each within its roll, and takes the place of one of the unique's own the parts leave out. With one among the
+  explicits, give every modifier the unique still has: those left out are the replaced ones. Where more are left out
+  than there are Vaal ones, nothing says which were replaced, and each is `missing`. Fewer may be: some uniques have a hidden modifier to
+  replace. The data does not say which Vaal modifier goes on which unique, so that is not checked. A definition's
+  `text` line cannot be replaced: no mod stands for it.
 - **A row of a base** (`baseVariant`) is one of the base's `baseVariants`
   (`unknown` throws at once, as an unknown base does), and none only a unique
   is on (`not-on-base`); the base is read as that row. A unique's is its
@@ -443,7 +452,7 @@ Every part is read before it throws, so `problems` names them all, in order:
   an item that can be instilled (`canBeInstilled`: an amulet, one a mod lets be, a
   helmet with a Raven-Touched Shard; `not-on-base`), its one value a skill id
   (`values`): which passive it is, is not checked.
-- **`mirrored`** goes on any item, **`foil`** on a unique (`not-unique`).
+- **`mirrored`** and **`hinekorasLock`** go on any item, **`foil`** on a unique (`not-unique`).
 - **Item level** 1 to 100 (`itemLevel`, `range`); **quality** within
   `qualityLimit` (`limit`), its kind (`qualityType`) one `data.qualityTypes` has
   (`unknown`) for the item's class (`not-on-base`), with a quality (`limit`);
@@ -730,7 +739,8 @@ choices; old versions of a unique (its `{version}`) are not part of one.
 - `uniqueModProblems(data, item)` checks a unique item's mods against its
   definition at its `picks`: a mod it does not give (`not-in-definition`), a
   value outside its line's range (`out-of-range`), a mod it gives the item
-  lacks (`missing`); `no-definition` for an item without one. An item without
+  lacks (`missing`); `no-definition` for an item without one. A Vaal unique modifier may stand in the place of
+  one it gives, by the rules of `assembleItem` (`not-corrupted`, `limit`). An item without
   `picks` (read back from a link) is read at the options `newUnique` picks,
   each choice its first; `unknown-pick` for a choice or an option the
   definition does not have. It throws for ranges of another count, as
@@ -760,7 +770,8 @@ let in one kind, and its `itemTags` where it gives the item tags
 (rune-extractor 1.7 on). The limits, `canBeInstilled` and the
 jewel sockets read an augment's `effectStats` where it is there and the item's mods
 (`data.mods`), the jewel sockets a jewel's `itemClass`. The uniques read the definitions (`data.uniques`), a unique
-entry's `rarity` and `variants` (item-extractor's), the mods' `rolls` and,
+entry's `rarity`, `variants` and `origin` (item-extractor's), the mods' `rolls` and `tagIds` (both what tells a Vaal unique
+modifier and where it goes) and,
 where given, gem-extractor's `gems` by key (`data.gems`), which a definition's
 `skill` line is checked against.
 

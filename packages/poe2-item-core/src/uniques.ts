@@ -11,6 +11,7 @@ import { withSockets } from './sockets.js';
 import type { SocketData } from './sockets.js';
 import { itemDefinition } from './stonefist.js';
 import type { CoreMod, ItemCoreData, ItemInstance, ItemMod, UniqueDefinition, UniqueModLine, UniquePicks } from './types.js';
+import { isVaalMod, notReplaced, vaalModProblem } from './vaal.js';
 
 /** Why a definition does not fit the data. */
 export type UniqueDefinitionProblem =
@@ -48,11 +49,15 @@ export interface UniqueDefinitionIssue {
 export type UniqueModProblem =
   /** The item names no unique, or the data has no definition of it. */
   | 'no-definition'
-  /** The item has a mod the definition does not give at its options. */
+  /** The item has a mod the definition does not give at its options, nor a Vaal Cultivation Orb puts on it. */
   | 'not-in-definition'
+  /** A Vaal unique modifier on an item that is not corrupted. */
+  | 'not-corrupted'
+  /** A Vaal unique modifier over the two an item holds. */
+  | 'limit'
   /** A value is outside the line's range (its `rolls`, else the mod's). */
   | 'out-of-range'
-  /** The definition gives a mod at the item's options the item does not have. */
+  /** The definition gives a mod at the item's options the item does not have, and no Vaal unique modifier replaced it. */
   | 'missing'
   /** The item's `picks` name a choice the definition does not offer, or an option it does not have. */
   | 'unknown-pick';
@@ -257,7 +262,8 @@ export function checkUniqueDefinitions(data: DefinitionData, definitions: readon
  * What does not fit its definition in a unique item's mods, at the options it was picked with (`picks`, each choice its
  * first option where they name none, as {@link newUnique} picks; `unknown-pick` for a choice or an option there is not): a mod the
  * definition does not give there, a value outside its line's range (the line's `rolls`, else the mod's), a mod the
- * definition gives that the item lacks. `no-definition` for an item that names no unique or one with no definition.
+ * definition gives that the item lacks. On a corrupted Vaal unique up to two Vaal unique modifiers may stand in the place
+ * of as many of its own, each within its roll. `no-definition` for an item that names no unique or one with no definition.
  * Empty when the item fits.
  * @throws When a line of the definition gives its mod ranges for another count of rolls, as {@link newUnique} does.
  */
@@ -279,13 +285,20 @@ export function uniqueModProblems(data: SocketData, item: ItemInstance): UniqueM
 
   return (
     [
-      [definition.implicits ?? [], item.implicits ?? []],
-      [definition.explicits, item.explicits ?? []],
+      [definition.implicits ?? [], item.implicits ?? [], false],
+      [definition.explicits, item.explicits ?? [], true],
     ] as const
-  ).flatMap(([lines, mods]) => {
+  ).flatMap(([lines, mods, explicit]) => {
     const active = activeMods(data, definition.unique, lines, picked);
+    const vaal = explicit ? mods.filter(({ id }) => isVaalMod(data, id) && !active.some((line) => line.id === id)) : [];
     const extra = mods.flatMap((mod): UniqueModIssue[] => {
-      const line = active.find(({ id }) => id === mod.id);
+      const problem = vaal.includes(mod) ? vaalModProblem(data, item, vaal.indexOf(mod)) : null;
+
+      if (problem !== null) {
+        return [{ mod: mod.id, problem }];
+      }
+
+      const line = vaal.includes(mod) ? { line: {}, mod: own(data.mods, mod.id)! } : active.find(({ id }) => id === mod.id);
 
       if (line === undefined) {
         return [{ mod: mod.id, problem: 'not-in-definition' }];
@@ -297,7 +310,7 @@ export function uniqueModProblems(data: SocketData, item: ItemInstance): UniqueM
         return value !== undefined && (value < min || value > max) ? [{ mod: mod.id, problem: 'out-of-range', roll }] : [];
       });
     });
-    const missing = active.filter(({ id }) => !mods.some((mod) => mod.id === id)).map(({ id }): UniqueModIssue => ({ mod: id, problem: 'missing' }));
+    const missing = notReplaced(active, mods, vaal.length).map(({ id }): UniqueModIssue => ({ mod: id, problem: 'missing' }));
 
     return [...extra, ...missing];
   });

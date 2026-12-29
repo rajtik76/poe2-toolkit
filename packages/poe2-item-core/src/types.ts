@@ -46,6 +46,8 @@ export interface CoreBase {
   implicits?: readonly string[];
   /** `unique` on a unique's entry (item-extractor's `rarity`): what a definition's `unique` must name. */
   rarity?: 'normal' | 'unique';
+  /** Who made a unique (item-extractor's `origin`): only one of the `Vaal` holds Vaal unique modifiers. */
+  origin?: { id?: string } | null;
   /** A unique's art variants (item-extractor's `variants`), which an option of its definition picks by index. */
   variants?: readonly unknown[] | null;
   /** The mods' domain it rolls in (item-extractor's `modDomain`): an explicit of another does not go on it. */
@@ -77,6 +79,8 @@ export interface CoreMod {
   rolls: readonly { stat: string; min: number; max: number; passive?: true }[];
   /** On a modifier of Fists of Stone, the ordinary one it takes the place of (mod-extractor's), `null` for none. */
   transformedFrom?: string | null;
+  /** Its tags by id (mod-extractor's): what tells a Vaal unique modifier. Without them, none is one. */
+  tagIds?: readonly string[];
 }
 
 /** How many augments of a kind an item may hold, as rune-extractor gives it. */
@@ -251,6 +255,8 @@ export interface ItemInstance {
   sanctified?: boolean;
   /** A copy (a Mirror of Kalandra's, or found as one), which most crafting leaves alone. */
   mirrored?: boolean;
+  /** Under Hinekora's Lock, which any change of the item removes. */
+  hinekorasLock?: boolean;
   /** A unique in its foil version, which the game frames apart. */
   foil?: boolean;
   /** An Exceptional base: one augment socket more than the base's limit. */

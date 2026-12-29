@@ -19,6 +19,7 @@ import type { SocketData } from './sockets.js';
 import { itemDefinition } from './stonefist.js';
 import type { CoreBase, CoreBaseVariant, CoreMod, CoreQualityType, ExplicitMod, ItemInstance, ItemMod, ItemRarity, JewelProblem, SocketProblem, UniqueModLine } from './types.js';
 import { checkUniqueDefinitions, rangesFor, uniqueOf } from './uniques.js';
+import { isVaalMod, notReplaced, vaalModProblem } from './vaal.js';
 
 /** A mod as {@link assembleItem} reads it: its rolls, and what says where it rolls (mod-extractor's `Mod` fits). */
 export type AssembleMod = CoreMod & AffixMod;
@@ -72,13 +73,18 @@ export interface ItemParts {
   sanctified?: boolean;
   /** A mirrored copy. */
   mirrored?: boolean;
+  /** Under Hinekora's Lock. */
+  hinekorasLock?: boolean;
   /** A foil unique: a unique only. */
   foil?: boolean;
   /** An Exceptional base: one socket more. Only where the base can be one. */
   exceptional?: boolean;
   /** The base's implicits as rolled; a unique's, its definition's at these values. */
   implicits?: readonly ItemMod[];
-  /** The mods put on a magic or rare item, with their marks; a unique's, its definition's at these values. */
+  /**
+   * The mods put on a magic or rare item, with their marks; a unique's, its definition's at these values. With a Vaal
+   * unique modifier among them, name all of the unique's own it still has: those left out are the ones replaced.
+   */
   explicits?: readonly ExplicitMod[];
   /** Its enchantments: a corrupted item's, and an amulet's instilled notables (`GrantedPassive`, the notable's skill id its value). */
   enchants?: readonly ItemMod[];
@@ -157,7 +163,7 @@ export type ItemPartProblem =
   | 'not-rare'
   /** Foil on an item that is not a unique. */
   | 'not-unique'
-  /** A mod over the rarity's prefixes or suffixes; a crafted one over the item's (`craftedLimit`), a second desecrated one on an item not corrupted; an enchantment over what the item holds of its kind (`enchantLimits`); a quality over the item's limit, a kind of quality without any; a socket past the item's sockets. */
+  /** A mod over the rarity's prefixes or suffixes; a crafted one over the item's (`craftedLimit`), a second desecrated one on an item not corrupted; an enchantment over what the item holds of its kind (`enchantLimits`); a Vaal unique modifier over the two a unique holds; a quality over the item's limit, a kind of quality without any; a socket past the item's sockets. */
   | 'limit'
   /** A mod given another number of values than it has rolls, or one that is no number. */
   | 'values'
@@ -180,12 +186,14 @@ export type ItemPartProblem =
   | 'not-affix'
   /** An enchantment that is none: neither a corruption's mod nor an instilled notable. */
   | 'not-enchant'
-  /** A corruption's enchantment, or a second corruption, on an item that is not corrupted. */
+  /** A corruption's enchantment, a second corruption or a Vaal unique modifier on an item that is not corrupted. */
   | 'not-corrupted'
   /** An implicit the base does not have. */
   | 'not-implicit'
-  /** A unique's mod its definition does not give at its options. */
+  /** A unique's mod its definition does not give at its options, nor a Vaal Cultivation Orb puts on it. */
   | 'not-in-definition'
+  /** A mod of its own that a unique with Vaal unique modifiers lacks, where it lacks more than those can have replaced. */
+  | 'missing'
   /** A jewel whose own parts do not all fit: see its `problems`. */
   | 'jewel'
   /** A unique whose definition does not fit the data (`checkUniqueDefinitions` says why). */
@@ -518,6 +526,12 @@ function uniqueMods(
 ): ExplicitMod[] {
   const fitting = given.reduce<ExplicitMod[]>((kept, mod, index) => {
     const line = lines.find((each) => each.id === mod.id);
+
+    // Read with the unique's own mods, once those are known.
+    if (part === 'explicit' && line === undefined && isVaalMod(data, mod.id)) {
+      return kept;
+    }
+
     const problem = line === undefined ? 'not-in-definition' : (marked(kept, mod) ?? valuesProblem(mod.values, rangesFor(rangesOf(data.mods[mod.id]!, line, sanctified), data.mods[mod.id]!, mod.values)));
 
     return reported(data, problem === null ? null : { part, index, id: mod.id, problem }, problems) ? kept : [...kept, mod];
@@ -528,6 +542,40 @@ function uniqueMods(
 
     return value ?? mod;
   });
+}
+
+/**
+ * A unique's explicits with the Vaal unique modifiers given among them, each in the place of one of its own the parts
+ * leave out, in order (Soul Tether's second line, where its Intelligence was), one more than those at the end.
+ */
+function withVaalMods(
+  data: Assembly,
+  parts: ItemParts & { unique: string },
+  ofOwn: readonly ExplicitMod[],
+  marked: (kept: readonly ExplicitMod[], mod: ExplicitMod) => ItemPartProblem | null,
+  problems: ItemProblem[],
+): ExplicitMod[] {
+  const given = parts.explicits ?? [];
+  const isOwn = ({ id }: ItemMod): boolean => ofOwn.some((mod) => mod.id === id);
+  const vaal = given.filter((mod) => isVaalMod(data, mod.id) && !isOwn(mod));
+
+  if (vaal.length === 0) {
+    return [...ofOwn];
+  }
+
+  const left = vaal.filter((mod, at) => {
+    const problem =
+      vaal.findIndex(({ id }) => id === mod.id) < at
+        ? 'duplicate'
+        : (vaalModProblem(data, parts, at) ?? marked(ofOwn, mod) ?? valuesProblem(mod.values, rangesOf(data.mods[mod.id]!, undefined, false)));
+
+    return !reported(data, problem === null ? null : { part: 'explicit', index: given.indexOf(mod), id: mod.id, problem }, problems);
+  });
+
+  problems.push(...notReplaced(ofOwn, given, vaal.length).map(({ id }): ItemProblem => ({ part: 'explicit', id, problem: 'missing' })));
+
+  // Taken one by one into the places left, the rest at the end.
+  return [...ofOwn.flatMap((mod) => (given.some(({ id }) => id === mod.id) ? [mod] : left.splice(0, 1))), ...left];
 }
 
 /** A unique from its definition at the picks it has, its mods at the values given; null where it has no definition. */
@@ -574,11 +622,13 @@ function assembleUnique(data: Assembly, parts: ItemParts & { unique: string }, p
   const sanctified = parts.sanctified === true;
   const base = itemBase(data, made)!;
   const rules = { rarity: 'unique', corrupted: parts.corrupted === true, crafted: craftedLimit(data, made) } as const;
+  const marked = (kept: readonly ExplicitMod[], mod: ExplicitMod) => markProblem(data, base, rules, kept, mod, data.mods[mod.id]!);
   const implicits = uniqueMods(data, 'implicit', lines.implicits, made.implicits ?? [], parts.implicits ?? [], sanctified, (_, mod) => (isMarked(mod) ? 'not-explicit' : null), problems);
-  const explicits = uniqueMods(
+  const ofOwn = uniqueMods(
     data, 'explicit', lines.explicits, made.explicits ?? [], parts.explicits ?? [], sanctified,
-    (kept, mod) => markProblem(data, base, rules, kept, mod, data.mods[mod.id]!), problems,
+    marked, problems,
   );
+  const explicits = withVaalMods(data, parts, ofOwn, marked, problems);
   const rest: ItemInstance = { ...made };
 
   delete rest.implicits;
@@ -796,6 +846,7 @@ export function assembleItem(given: AssembleData, parts: ItemParts, { onLegacyVa
     ...(parts.twiceCorrupted === true && { twiceCorrupted: true }),
     ...(parts.sanctified === true && { sanctified: true }),
     ...(parts.mirrored === true && { mirrored: true }),
+    ...(parts.hinekorasLock === true && { hinekorasLock: true }),
     ...(parts.foil === true && { foil: true }),
     ...(parts.exceptional === true && canBeExceptional && { exceptional: true }),
     ...(parts.socketsDestroyedBy !== undefined && { socketsDestroyedBy: parts.socketsDestroyedBy }),

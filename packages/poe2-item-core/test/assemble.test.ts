@@ -795,3 +795,70 @@ describe('itemTags', () => {
     expect(itemTags({ ...data, items: { Bare: bare } }, { base: 'Bare', rarity: 'normal', sockets: ['Warping'] })).toEqual(['soul', 'armour']);
   });
 });
+
+describe('assembleItem: the modifiers a Vaal Cultivation Orb puts on a unique', () => {
+  const ofVaal = { spawnWeights: [], tagIds: ['mutatedunique_vaal'] };
+  const TETHER = ['TetherShield', 'TetherIntelligence', 'TetherLoss'];
+  const data: AssembleData = {
+    ...DATA,
+    items: { ...DATA.items, Tether: { ...DATA.items['Tabula Rasa']!, origin: { id: 'Vaal' } }, Other: { ...DATA.items['Tabula Rasa']!, origin: { id: 'Ezomyte' } } },
+    mods: {
+      ...DATA.mods,
+      ...Object.fromEntries(TETHER.map((id) => [id, affix('Unique', id, 1)])),
+      ...Object.fromEntries(['Recovery', 'Degeneration', 'Third'].map((id) => [id, affix('Unique', id, 1, 10, 15, ofVaal)])),
+    },
+    uniques: ['Tether', 'Other'].map((unique) => ({ unique, base: 'Garment', explicits: TETHER.map((id) => ({ id })) })),
+  };
+  const tether = (...explicits: ExplicitMod[]): ItemParts => ({ unique: 'Tether', corrupted: true, explicits });
+  const [shield, loss] = [mod('TetherShield'), mod('TetherLoss')];
+  const own = [shield, mod('TetherIntelligence'), loss];
+
+  it('puts each in the place of one of its own, wherever it is given', () => {
+    expect(assembleItem(data, tether(shield, mod('Recovery', 11), loss)).explicits).toEqual([shield, mod('Recovery', 11), loss]);
+    expect(assembleItem(data, tether(loss, shield, mod('Recovery', 11))).explicits).toEqual([shield, mod('Recovery', 11), loss]);
+    expect(assembleItem(data, tether(mod('Recovery', 11), mod('Degeneration', 12), loss)).explicits).toEqual([mod('Recovery', 11), mod('Degeneration', 12), loss]);
+  });
+
+  it('adds one that replaced none of its own, as one in the place of a hidden modifier', () => {
+    expect(assembleItem(data, tether(...own, mod('Recovery', 11))).explicits).toEqual([...own, mod('Recovery', 11)]);
+  });
+
+  it('refuses one on an item not corrupted, on a unique of another origin and on none', () => {
+    expect(thrown({ ...tether(shield, mod('Recovery'), loss), corrupted: false }, data)).toEqual([{ part: 'explicit', index: 1, id: 'Recovery', problem: 'not-corrupted' }]);
+    expect(thrown({ ...tether(shield, mod('Recovery'), loss), unique: 'Other' }, data)).toEqual([{ part: 'explicit', index: 1, id: 'Recovery', problem: 'not-in-definition' }]);
+    expect(thrown(cuirass({ corrupted: true, explicits: [mod('Recovery')] }), data)).toEqual([{ part: 'explicit', index: 0, id: 'Recovery', problem: 'not-affix' }]);
+  });
+
+  it('refuses a third, one given twice, a value outside its roll and a mark it cannot have', () => {
+    expect(thrown(tether(mod('Recovery'), mod('Degeneration'), mod('Third')), data)).toEqual([{ part: 'explicit', index: 2, id: 'Third', problem: 'limit' }]);
+    expect(thrown(tether(shield, mod('Recovery'), mod('Recovery')), data)).toEqual([{ part: 'explicit', index: 2, id: 'Recovery', problem: 'duplicate' }]);
+    expect(thrown(tether(shield, mod('Recovery', 16), loss), data)).toEqual([{ part: 'explicit', index: 1, id: 'Recovery', problem: 'range' }]);
+    expect(thrown(tether(shield, { ...mod('Recovery'), desecrated: true }, loss), data)).toEqual([{ part: 'explicit', index: 1, id: 'Recovery', problem: 'not-rare' }]);
+  });
+
+  it('asks for its own modifiers where it lacks more than were replaced: nothing says which those are', () => {
+    expect(thrown(tether(mod('Recovery'), loss), data)).toEqual([
+      { part: 'explicit', id: 'TetherShield', problem: 'missing' },
+      { part: 'explicit', id: 'TetherIntelligence', problem: 'missing' },
+    ]);
+    // Without a Vaal one, those left out are at the top of their rolls, as before.
+    expect(assembleItem(data, tether(loss)).explicits).toEqual([mod('TetherShield', 20), mod('TetherIntelligence', 20), loss]);
+  });
+
+  it('finds the same problems on an item already made', () => {
+    const item = { ...assembleItem(data, tether(...own)), explicits: [shield, mod('Recovery', 11), loss] };
+    const problems = (extra: object) => uniqueModProblems(data, { ...item, ...extra }).map(({ mod: id, problem }) => `${id} ${problem}`);
+
+    expect(problems({})).toEqual([]);
+    expect(problems({ corrupted: false })).toEqual(['Recovery not-corrupted']);
+    expect(problems({ unique: 'Other' })).toEqual(['Recovery not-in-definition']);
+    expect(problems({ explicits: [mod('Recovery', 9), mod('Degeneration'), mod('Third')] })).toEqual(['Recovery out-of-range', 'Third limit']);
+    expect(problems({ explicits: [mod('Recovery'), loss] })).toEqual(['TetherShield missing', 'TetherIntelligence missing']);
+    expect(problems({ explicits: own, implicits: [mod('Recovery')] })).toEqual(['Recovery not-in-definition']);
+  });
+
+  it("keeps Hinekora's Lock on any item", () => {
+    expect(assembleItem(DATA, cuirass({ hinekorasLock: true }))).toMatchObject({ hinekorasLock: true });
+    expect(assembleItem(DATA, cuirass({ hinekorasLock: false }))).not.toHaveProperty('hinekorasLock');
+  });
+});
