@@ -151,13 +151,57 @@ describe.skipIf(!available())("items' properties as the game shows them", () => 
     expect([words(title), words(subtitle!)]).toEqual(["Adonia's Ego", 'Siphoning Wand']);
     // The game has a line more, "+0(-1-+1) to Maximum Power Charges" of UniqueMaximumPowerChargesWand_1: ours shows none at 0.
     expect(sections.map((section) => section.map(words))).toEqual([
-      ['Ezomyte Wand: Item Level 81'],
-      ['Requires: Level 65, 23 Int'],
+      ['Ezomyte Wand: Item Level 81', 'Requires: Level 65, 23 Int'],
       ['Grants Skill: Level 18 Power Siphon', 'Grants Skill: Pinnacle of Power'],
       ['+112(100-150) to maximum Mana', '+3 to Level of all Spell Skills', '24(15-30)% increased Cast Speed', '-10% to all Elemental Resistances per Power Charge'],
       ['Adonia rose with eyes afire, emanating a ghastly aura, and', 'broke off a carving from the wall of the Throne Room.', '"You think me powerless without my wand? Insult me again!"'],
     ]);
-    expect(sections[1]![0]!.filter((span) => span.colour === 'unmet').map((span) => span.text)).toEqual(['65']);
+    expect(sections[0]![1]!.filter((span) => span.colour === 'unmet').map((span) => span.text)).toEqual(['65']);
+  });
+
+  /** The bands of an advanced view, each as its art, the edge it is at, the line it starts at and how many it is behind. */
+  const bands = (section: Line[]) => section.flatMap((line, i) => line.flatMap(({ band, edge = 'both', lines = 1 }) => (band === undefined ? [] : [`${band.split('/').at(-1)} ${edge} ${i}+${lines}`])));
+
+  it('shows Blight Strap, a desecrated modifier of the Genesis Tree in purple under a green gem', () => {
+    const base = items['Ornate Belt']!;
+    const belt = (advanced: boolean) => buildTooltip({
+      kind: 'item', name: 'Ornate Belt', title: 'Blight Strap', item: base, mods, descriptions, rarity: 'rare', itemLevel: 86, advanced, character: { level: 50, str: 1, dex: 1, int: 1 },
+      bones: [{ itemClasses: [base.itemClass!], tag: 'breach_desecration' }],
+      implicits: base.implicits.map((id) => ({ id, values: mods[id]!.rolls.map((roll) => roll.min) })),
+      explicits: [
+        { id: 'GenesisTreeBeltMinionsGiganticRevivedRecently', desecrated: true }, { id: 'IncreasedMana9', values: [118] }, { id: 'BeltIncreasedCharmDuration4', values: [26] },
+        { id: 'LightningResist7', values: [39] }, { id: 'Strength8', values: [31] }, { id: 'LifeRegeneration9', values: [1452] },
+      ],
+    }, data);
+    const { symbol, sections } = belt(true);
+    const words = (line: Line) => line.filter((span) => span.edge === undefined).map((span) => span.text).join('');
+    const marks = sections[2]!.map((line) => line.filter((span) => span.edge !== undefined && span.band === undefined));
+
+    expect(symbol).toBe(data.art.item!.desecratedSymbol);
+    expect(sections[0]!.map(words)).toEqual(['Belt: Item Level 86', 'Requires: Level 59']);
+    // The game has "Unscalable Value" after the third (#101).
+    expect(sections[2]!.map(words)).toEqual([
+      '+118(105-124) to maximum Mana', '26(22-27)% increased Charm Effect Duration', 'Your Minions are Gigantic if they have Revived Recently',
+      '+39(36-40)% to Lightning Resistance', '+31(31-33) to Strength', '24.2(23.1-29) Life Regeneration per second',
+    ]);
+    expect(marks.map((line) => line.map((span) => span.text).join(' '))).toEqual(['Prefix T1', 'T2', 'T1', 'Suffix T2', 'T2', 'T1']);
+    // 170, 170, 170 and 209, 115, 204 on its screenshot.
+    expect(marks.map((line) => data.colours[line.at(-1)!.colour] ?? line.at(-1)!.colour)).toEqual(['#aaaaaa', '#aaaaaa', '#d073cb', '#aaaaaa', '#aaaaaa', '#aaaaaa']);
+    // One band for a group at the left, one for a modifier at the right.
+    expect(bands(sections[1]!)).toEqual(['HoverModBg left 0+2', 'HoverModBg right 0+1', 'HoverModBg right 1+1']);
+    expect(bands(sections[2]!)).toEqual([
+      'HoverModBg left 0+3', 'HoverModBg right 0+1', 'HoverModBg right 1+1', 'HoverModBgBreach both 2+1',
+      'HoverModBg left 3+3', 'HoverModBg right 3+1', 'HoverModBg right 4+1', 'HoverModBg right 5+1',
+    ]);
+    expect(belt(false).sections.flatMap(bands)).toEqual(['HoverModBgBreach both 5+1']);
+  });
+
+  it('knows a desecrated modifier of the Genesis Tree by the tag of an Altered Collarbone', () => {
+    const desecrated = Object.entries(mods).filter(([, mod]) => mod.domainId === 28);
+    const purple = desecrated.filter(([, mod]) => mod.spawnWeights.some(({ tag, weight }) => tag === 'breach_desecration' && weight > 0)).map(([id]) => id);
+
+    expect(purple.length).toBeGreaterThan(0);
+    expect(purple.filter((id) => !id.startsWith('GenesisTree'))).toEqual([]);
   });
 
   it('shows a magic cuirass in the advanced view, the lines of one modifier in the order of the descriptions', () => {
@@ -176,7 +220,10 @@ describe.skipIf(!available())("items' properties as the game shows them", () => 
     expect(sections[0]![1]!.at(-1)).toEqual({ text: '773', colour: 'augmented' });
     expect(title.map((span) => span.text).join('')).toBe('Shelled Soldier Cuirass of Corundum Skin');
     expect(words(sections[2]!)).toEqual(['+68(58-75) to Armour', '37(33-38)% increased Armour', '+225(207-253) to Stun Threshold']);
-    expect(marks(sections[2]!)).toEqual(['Prefix T2', '', 'Suffix T2']);
+    expect(marks(sections[2]!).map((mark) => mark.trim())).toEqual(['Prefix  T2', '', 'Suffix  T2']);
+    // The first modifier's two lines have one band at each end and the tier level with their middle.
+    expect(bands(sections[2]!)).toEqual(['HoverModBg left 0+2', 'HoverModBg right 0+2', 'HoverModBg left 2+1', 'HoverModBg right 2+1']);
+    expect(sections[2]![0]!.find((span) => span.text === 'T2')!.lines).toBe(2);
   });
 
   describe("a Martial Artist's gloves, turned into Fists of Stone while worn", () => {
@@ -392,10 +439,11 @@ describe.skipIf(!available())("items' properties as the game shows them", () => 
     /** The lines on the green band of a desecrated mod, and the marks at the right edge in green. */
     const inGreen = ({ symbol, sections }: Tooltip) => {
       const lines = sections.flat();
+      const { desecratedSymbol, desecratedBand } = data.art.item!;
 
       return {
-        gem: symbol === data.art.item!.desecratedSymbol,
-        lines: words(lines.filter((line) => line.some((span) => span.band !== undefined))),
+        gem: symbol === desecratedSymbol,
+        lines: words(lines.filter((line) => line.some((span) => span.band === desecratedBand))),
         marks: lines.flat().filter((span) => span.edge === 'right' && span.colour === TOOLTIP_COLOURS.itemDesecratedMark).map((span) => span.text),
       };
     };

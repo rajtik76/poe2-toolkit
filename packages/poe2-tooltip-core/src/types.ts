@@ -92,7 +92,7 @@ export interface TooltipArt {
   gem: GemArt;
   /** The art of the options a player picks one of ({@link TooltipOptions}). Absent in tooltip data from before it. */
   options?: OptionArt;
-  /** What marks an item's desecrated mods. Absent in tooltip data from before it. */
+  /** The bands of an item's mods and the gem of a desecrated one. Absent in tooltip data from before it. */
   item?: ItemArt;
   /** The button in a tooltip's corner: a pin while it can be pinned open, a cross while it is, on a square background. */
   pin: {
@@ -117,12 +117,19 @@ export interface OptionArt {
   numbersPicked: string[];
 }
 
-/** What marks an item with a desecrated mod, as UIImages sprite names. */
+/**
+ * What an item's mods are drawn over, and what marks its desecrated ones, as UIImages sprite names. Each band is its
+ * right end, fading to the left ({@link Span.band}).
+ */
 export interface ItemArt {
+  /** The dark band of a mod in the advanced view. */
+  modBand: string;
   /** The green gem at both ends of the header ({@link Tooltip.symbol}). */
   desecratedSymbol: string;
-  /** The green band behind each line of a desecrated mod ({@link Span.band}): its right end, fading to the left. */
+  /** The green band of a desecrated mod. */
   desecratedBand: string;
+  /** The purple band of a desecrated mod of the Genesis Tree. */
+  breachBand: string;
 }
 
 /** The art every gem tooltip is drawn with. No table points to it: the client draws it for every gem. */
@@ -191,10 +198,16 @@ export interface Span {
    */
   edge?: 'left' | 'right';
   /**
-   * An image behind the whole line, not a part of its text (`text` is empty): a UI sprite name. A renderer draws it at
-   * both ends of the line, as tall as the line: at the right as it is, at the left turned by half a turn.
+   * An image behind the line, not a part of its text (`text` is empty): a UI sprite name. A renderer draws it at both ends
+   * of the line, or at its `edge` alone, as tall as the line: at the right as it is, at the left turned by half a turn.
+   * One at the left edge alone lies over one of both ends, as in the game.
    */
   band?: string;
+  /**
+   * How many lines of the section it is for, this one the first: a `band` is as tall as all of them, a label at the
+   * right edge is level with their middle. This line alone without it.
+   */
+  lines?: number;
   /**
    * The words name a gem's skill (an item's "Grants Skill: Level 5 Skeletal Warrior Minion"): its key in gem-extractor's
    * data, and its level where the item gives one. The game shows the gem's tooltip on it; a renderer opens it, built

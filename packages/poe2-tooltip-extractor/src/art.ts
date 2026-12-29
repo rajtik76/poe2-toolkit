@@ -2,7 +2,7 @@
 
 import { decodeDdsIcons, decodeSpriteIcons, encodePng, iconFile, iconsResult, mergeIcons } from '@poe2-toolkit/ggpk';
 import type { DdsIconsResult, DdsSource, RgbaImage, SpriteSource } from '@poe2-toolkit/ggpk';
-import type { AnointmentItem, HeaderArt, ItemFrame, SupportBoxArt, TooltipArt } from '@poe2-toolkit/tooltip-core';
+import type { AnointmentItem, HeaderArt, ItemArt, ItemFrame, SupportBoxArt, TooltipArt } from '@poe2-toolkit/tooltip-core';
 
 const IN_GAME = 'Art/2DArt/UIImages/InGame';
 const SMART_HOVER = `${IN_GAME}/SmartHover`;
@@ -52,11 +52,13 @@ export const TOOLTIP_ART: TooltipArt = {
     numbers: OPTION_NUMBERS.map((number) => `${COMMON}/GoldenNumber${number}`),
     numbersPicked: OPTION_NUMBERS.map((number) => `${COMMON}/GoldenNumber${number}Hover`),
   },
-  // In no table: laid over the game's own tooltips, the gem and the band of a desecrated mod come out the same. The gem is
-  // the 4K one, crisper than the 44 pixels of the other.
+  // In no table: laid over the game's own tooltips, the gem and the bands come out the same. The gem is the 4K one,
+  // crisper than the 44 pixels of the other.
   item: {
+    modBand: `${SMART_HOVER}/HoverModBg`,
     desecratedSymbol: `${IN_GAME}/4K/VeiledItemSymbol`,
     desecratedBand: `${SMART_HOVER}/HoverModBgAbyss`,
+    breachBand: `${SMART_HOVER}/HoverModBgBreach`,
   },
   passive: {
     headers: {
@@ -147,6 +149,33 @@ async function supportBoxes(source: SpriteSource, box: SupportBoxArt): Promise<T
 }
 
 /**
+ * The image with its colours as a PNG has them. The game's texture holds them multiplied by the alpha, and adds them to
+ * what is behind: a PNG of it as it is comes out too dark where it is half transparent, which a band is all over.
+ */
+function straightAlpha({ width, height, rgba }: RgbaImage): RgbaImage {
+  return {
+    width,
+    height,
+    rgba: rgba.map((value, i) => {
+      const alpha = rgba[i - (i % 4) + 3]!;
+
+      return i % 4 === 3 || alpha === 0 ? value : Math.min(255, Math.round((value * 255) / alpha));
+    }),
+  };
+}
+
+/** The gem and the bands of an item's mods, in {@link straightAlpha}. */
+function itemIcons(source: SpriteSource, item: ItemArt): Promise<TooltipIconsResult> {
+  const uiSprite = async (name: string): Promise<RgbaImage | null> => {
+    const image = await source.uiSprite(name);
+
+    return image && straightAlpha(image);
+  };
+
+  return decodeSpriteIcons({ uiSprite }, Object.values(item));
+}
+
+/**
  * Every sprite of `art` and of the item `frames`, every inline image (`images`) and every anointment item's icon as a PNG,
  * keyed by `iconFile` of its name or path: a UI sprite through the sprite index, a DDS path (an item's icon, some inline images) decoded as it
  * is. An image the patch lacks is skipped and reported.
@@ -166,7 +195,6 @@ export async function buildTooltipIcons(
     ...Object.values({ ...art.gem, supportBox: undefined }).flatMap((sprite) => (sprite ? spriteNames(sprite) : [])),
     ...(art.gem.supportBox ? [art.gem.supportBox.branch, art.gem.supportBox.lastBranch] : []),
     ...(art.options ? [art.options.row, art.options.numberFrame, art.options.numberFramePicked, ...art.options.numbers, ...art.options.numbersPicked] : []),
-    ...(art.item ? [art.item.desecratedSymbol, art.item.desecratedBand] : []),
     art.pin.pin,
     art.pin.close,
     art.pin.background,
@@ -179,6 +207,7 @@ export async function buildTooltipIcons(
     ...(await Promise.all([
       decodeSpriteIcons(source, names),
       decodeDdsIcons(source, [...Object.values(anointments).map((item) => item.icon), ...inline.filter(isDds)]),
+      art.item ? itemIcons(source, art.item) : iconsResult({}, []),
       art.gem.supportBox ? supportBoxes(source, art.gem.supportBox) : iconsResult({}, []),
     ])),
   );

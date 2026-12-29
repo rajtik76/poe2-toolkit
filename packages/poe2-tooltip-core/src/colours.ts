@@ -78,10 +78,17 @@ export const TOOLTIP_COLOURS = {
   /** A crafted mod's line, `#b9dbf2` measured. */
   itemCrafted: 'crafted',
   /**
-   * The mark of a desecrated mod in the advanced view ("T3"), where another's is in the label's colour. No markup colour:
+   * The labels at the edges of the advanced view ("Prefix", "T4"). No colour of the game's UI settings is this one: it is
+   * measured from the game's tooltips.
+   */
+  itemEdge: '#aaaaaa',
+  /**
+   * The mark of a desecrated mod in the advanced view ("T3"), where another's is in `itemEdge`. No markup colour:
    * a colour of the game's UI settings, `#a8d953` measured on the game's tooltip.
    */
   itemDesecratedMark: 'VeiledModAbyssHighlighted',
+  /** The mark of a desecrated mod of the Genesis Tree, a colour of the UI settings too, `#d173cc` measured. */
+  itemBreachMark: 'VeiledModBreachHighlighted',
   /** The line of a mod both fractured and crafted (Essence of the Breach's): by the colour's name, not seen in the game. */
   itemFracturedCrafted: 'FracturedCraftedModBase',
   /**

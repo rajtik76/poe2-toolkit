@@ -1,9 +1,9 @@
 /**
  * An item's tooltip, laid out as the game lays it out: in its rarity's frame, the name (a rare's over its base), then
- * the sections, a separator between each: the class line, the quality and the properties; what it requires; its
- * enchantments; the lines
- * of its socketed augments; its implicit mods; its explicit mods; "Corrupted"; a unique's flavour text. Checked against
- * the game's tooltips of normal, magic, rare and unique items: weapons, armour, a shield, a sceptre and belts.
+ * the sections, a separator between each: the class line, the quality and the properties; what it requires (with the
+ * class line where nothing stands between them); its enchantments; the lines of its socketed augments; its implicit
+ * mods; its explicit mods; "Corrupted"; a unique's flavour text. Checked against the game's tooltips of normal, magic,
+ * rare and unique items: weapons, armour, a shield, a sceptre and belts.
  * The texts are the game's (`ClientStrings`), the mod lines its stat descriptions, rendered at the values the mods rolled
  * and summed by stat, as the game writes an item's mods.
  */
@@ -29,7 +29,7 @@ import type { PassiveName } from './passiveLines.js';
 import { clientString } from './strings.js';
 import type { TooltipString } from './strings.js';
 import type {
-  ItemTooltipInput, Line, Span, Tooltip, TooltipData, TooltipMod, TooltipRarity,
+  ItemArt, ItemTooltipInput, Line, Span, Tooltip, TooltipData, TooltipMod, TooltipRarity,
 } from './types.js';
 
 /** The `ItemFrameType` row each rarity is framed in: the one whose `Rarity` it is, which tooltip-extractor's test holds it to. */
@@ -138,23 +138,31 @@ function flaskRows(item: ItemTooltipInput['item'], flask: ItemFlaskProperties, c
   ];
 }
 
-/** The class line, the quality, then the weapon's, the armour's and the spirit rows. */
-function propertyRows(input: ItemTooltipInput, properties: ItemProperties, data: TooltipData): Line[] {
-  const { item, quality = 0, qualityType, origin = item.origin } = input;
+/** The class line, where the item has one. The advanced view adds the item level: "Wand: Item Level 78". */
+function classRow({ item, origin = item.origin, advanced, itemLevel }: ItemTooltipInput, data: TooltipData): Line[] {
   const itemClass = item.classLabelMarkup ?? item.classLabel ?? null;
-  const label = itemClass !== null && origin ? origin.format.replace('{0}', itemClass) : itemClass;
-  const plain = (value: number): string => String(value);
 
-  // The advanced view adds the item level: "Wand: Item Level 78".
-  const level: Span[] = input.advanced && input.itemLevel !== undefined
+  if (itemClass === null) {
+    return [];
+  }
+
+  const label = origin ? origin.format.replace('{0}', itemClass) : itemClass;
+  const level: Span[] = advanced && itemLevel !== undefined
     ? [
-      { text: `: ${clientString('itemLevel', data)} `, colour: TOOLTIP_COLOURS.itemLabel },
-      { text: String(input.itemLevel), colour: TOOLTIP_COLOURS.itemValue },
+      { text: ': ', colour: TOOLTIP_COLOURS.itemLabel },
+      { text: `${clientString('itemLevel', data)} ${itemLevel}`, colour: TOOLTIP_COLOURS.itemValue },
     ]
     : [];
 
+  return [[...markupInline(label, TOOLTIP_COLOURS.itemLabel, data), ...level]];
+}
+
+/** The quality, then the weapon's, the armour's and the spirit rows. */
+function propertyRows(input: ItemTooltipInput, properties: ItemProperties, data: TooltipData): Line[] {
+  const { item, quality = 0, qualityType } = input;
+  const plain = (value: number): string => String(value);
+
   return [
-    ...(label !== null ? [[...markupInline(label, TOOLTIP_COLOURS.itemLabel, data), ...level]] : []),
     ...(quality > 0 ? [labelled(qualityType?.name ?? clientString('itemQuality', data), `+${clientString('percentage', data, String(quality))}`, data, TOOLTIP_COLOURS.itemAugmented)] : []),
     ...weaponRows(properties, data),
     ...valueRow('blockChance', properties.block, (value) => clientString('percentage', data, String(value)), data),
@@ -253,42 +261,55 @@ function modLines(mods: readonly ItemMod[], writer: ModWriter, texts: readonly s
   return [...lines, ...texts].flatMap((line) => markupLines(line, colour, data));
 }
 
+/** What the game marks a desecrated mod with: the band behind its lines and the colour of its tier. */
+interface DesecratedMarks {
+  band: 'desecratedBand' | 'breachBand';
+  tier: string;
+}
+
+/** The tag an Altered Collarbone gives an item while it desecrates it: only the desecrated mods of the Genesis Tree weigh on it. */
+const BREACH_DESECRATION = 'breach_desecration';
+
+const ofGenesisTree = ({ mod }: ItemMod): boolean => mod.spawnWeights?.some(({ tag, weight }) => tag === BREACH_DESECRATION && weight > 0) === true;
+
 /**
  * An item's explicit mods in the order the game shows them, those of a kind together, and the colour of their lines:
  * fractured, the others, desecrated, crafted. Seen on Eagle Spire, a staff with one of each (1.0.1.2.2); the market's
- * website has other orders.
+ * website has other orders. An item has desecrated mods of the Genesis Tree or others, not both seen: their order is not known.
  */
-const MOD_KINDS: readonly { is: (mod: ItemMod) => boolean; colour: string; desecrated?: true }[] = [
+const MOD_KINDS: readonly { is: (mod: ItemMod) => boolean; colour: string; marks?: DesecratedMarks }[] = [
   { is: ({ fractured, crafted }) => fractured && crafted, colour: TOOLTIP_COLOURS.itemFracturedCrafted },
   { is: ({ fractured }) => fractured, colour: TOOLTIP_COLOURS.itemFractured },
   { is: ({ crafted, desecrated }) => !crafted && !desecrated, colour: TOOLTIP_COLOURS.itemMods },
-  { is: ({ crafted }) => !crafted, colour: TOOLTIP_COLOURS.itemMods, desecrated: true },
+  { is: (mod) => !mod.crafted && ofGenesisTree(mod), colour: TOOLTIP_COLOURS.itemMods, marks: { band: 'breachBand', tier: TOOLTIP_COLOURS.itemBreachMark } },
+  { is: ({ crafted }) => !crafted, colour: TOOLTIP_COLOURS.itemMods, marks: { band: 'desecratedBand', tier: TOOLTIP_COLOURS.itemDesecratedMark } },
   { is: () => true, colour: TOOLTIP_COLOURS.itemCrafted },
 ];
 
 const kindOf = (mod: ItemMod): number => MOD_KINDS.findIndex(({ is }) => is(mod));
 
 /**
- * Whether the game marks the mod as a desecrated one: the gem in the header, the band behind its lines, its green tier.
+ * How the game marks the mod when it is a desecrated one: the gem in the header, the band behind its lines, its tier's colour.
  * No mod is desecrated and fractured or crafted: "Desecrated Modifiers cannot be Fractured" (`KeywordPopups` `Abyssalify`),
  * and a crafting and a desecration each add a mod of their own. One an input marks so is drawn by the other mark.
  */
-const markedDesecrated = (mod: ItemMod): boolean => MOD_KINDS[kindOf(mod)]!.desecrated === true;
+const desecratedMarks = (mod: ItemMod): DesecratedMarks | undefined => MOD_KINDS[kindOf(mod)]!.marks;
 
-/** A desecrated mod's lines on their band, where the data has its art. */
-function onBand(lines: readonly Line[], data: TooltipData): Line[] {
-  const band = data.art.item?.desecratedBand;
-
-  return lines.map((line) => (band === undefined ? line : [{ text: '', colour: TOOLTIP_COLOURS.itemMods, band }, ...line]));
+/** A band behind so many lines, at both their ends or at one, as a span of the first of them; none where the data lacks its art. */
+function band(art: Exclude<keyof ItemArt, 'desecratedSymbol'>, lines: number, data: TooltipData, edge?: Span['edge']): Span[] {
+  return data.art.item === undefined
+    ? []
+    : [{ text: '', colour: TOOLTIP_COLOURS.itemMods, band: data.art.item[art], ...(edge && { edge }), ...(lines > 1 && { lines }) }];
 }
 
 /** The explicit mods' lines, each kind's summed and ordered on its own, then the text lines. */
 function explicitLines(mods: readonly ItemMod[], writer: ModWriter, texts: readonly string[]): Line[] {
   return [
-    ...MOD_KINDS.flatMap(({ colour, desecrated }, kind) => {
+    ...MOD_KINDS.flatMap(({ colour, marks }, kind) => {
       const lines = modLines(mods.filter((mod) => kindOf(mod) === kind), writer, [], colour);
 
-      return desecrated ? onBand(lines, writer.data) : lines;
+      // Each on a band of its own: the lines are summed, so none is one mod's.
+      return marks ? lines.map((line) => [...band(marks.band, 1, writer.data), ...line]) : lines;
     }),
     ...modLines([], writer, texts),
   ];
@@ -356,7 +377,7 @@ function tierOf(input: ItemTooltipInput, id: string): number | null {
   return item.tags === undefined ? null : gameTier({ tags: item.tags, itemClass: item.itemClass ?? null }, modLadders ?? rungsOf(mods), id, bones);
 }
 
-/** A group of mods in the advanced view: the label by its first line, the mark at the right of each mod's first line. */
+/** A group of mods in the advanced view: the label by its first line, the mark at the right of each mod's lines. */
 interface ModGroup {
   label: TooltipString | null;
   mods: readonly ItemMod[];
@@ -393,7 +414,8 @@ function explicitGroups(input: ItemTooltipInput, given: readonly ItemMod[]): Mod
 /**
  * The mods in the game's advanced view (Alt): each on its own, not summed, in groups (the implicits; or the prefixes,
  * the suffixes, a unique's mods), the group's label ("Implicit", "Prefix") at the left edge of its first line and each
- * mod's mark ("I", "T1", "U") at the right edge of its first line.
+ * mod's mark ("I", "T1", "U") at the right edge, level with the middle of its lines. The dark band is one for the whole
+ * group at the left, one for each mod at the right.
  *
  * @throws as {@link modLines}.
  */
@@ -406,30 +428,35 @@ function advancedModLines(mods: readonly ItemMod[], groups: readonly ModGroup[],
 
 /** The groups' lines in the advanced view. */
 function groupLines(rendered: readonly ItemMod[], groups: readonly ModGroup[], writer: ModWriter): Line[] {
-  // Tooltip data from before the green one has the label's alone.
-  const green = Object.hasOwn(writer.data.colours, TOOLTIP_COLOURS.itemDesecratedMark) ? TOOLTIP_COLOURS.itemDesecratedMark : TOOLTIP_COLOURS.itemLabel;
+  return groups.flatMap(({ label, mods, mark, colour = () => TOOLTIP_COLOURS.itemMods }) =>
+    grouped(mods.flatMap((entry) => markedMod(rolledLines(entry, rendered.includes(entry), writer, colour(entry)), mark(entry), writer.data, desecratedMarks(entry))), label, writer.data));
+}
 
-  return groups.flatMap(({ label, mods: group, mark, colour = () => TOOLTIP_COLOURS.itemMods }) => {
-    const lines = group.flatMap((entry): Line[] => {
-      const [first, ...rest] = rolledLines(entry, rendered.includes(entry), writer, colour(entry));
-      const shown = mark(entry);
-      const desecrated = markedDesecrated(entry);
+/** Spans of a mod or of a group in front of its first line; a mod with no line to show (a hidden stat) has no place for them. */
+function inFront(spans: readonly Span[], [first, ...rest]: readonly Line[]): Line[] {
+  return first === undefined ? [] : [[...spans, ...first], ...rest];
+}
 
-      // A mod with no line to show (a hidden stat) has no place for its mark.
-      if (first === undefined) {
-        return [];
-      }
+/**
+ * A mod's lines in the advanced view: its mark at the right, over a band at that end; a desecrated one's in its colour,
+ * over its band at both ends.
+ */
+function markedMod(lines: readonly Line[], mark: string | null, data: TooltipData, desecrated?: DesecratedMarks): Line[] {
+  // Tooltip data from before the colour of a desecrated mod's tier has the other mods' alone.
+  const colour = desecrated && Object.hasOwn(data.colours, desecrated.tier) ? desecrated.tier : TOOLTIP_COLOURS.itemEdge;
 
-      const marked: Line = [...(shown !== null ? [{ text: shown, colour: desecrated ? green : TOOLTIP_COLOURS.itemLabel, edge: 'right' as const }] : []), ...first];
+  return inFront([
+    ...(desecrated ? band(desecrated.band, lines.length, data) : band('modBand', lines.length, data, 'right')),
+    ...(mark !== null ? [{ text: mark, colour, edge: 'right' as const, ...(lines.length > 1 && { lines: lines.length }) }] : []),
+  ], lines);
+}
 
-      return desecrated ? onBand([marked, ...rest], writer.data) : [marked, ...rest];
-    });
-
-    // The group's label by its first line that shows.
-    return label !== null && lines.length > 0
-      ? [[{ text: clientString(label, writer.data), colour: TOOLTIP_COLOURS.itemLabel, edge: 'left' as const }, ...lines[0]!], ...lines.slice(1)]
-      : lines;
-  });
+/** A group's lines in the advanced view: one band at the left behind all of them, its label by the first. */
+function grouped(lines: readonly Line[], label: TooltipString | null, data: TooltipData): Line[] {
+  return inFront([
+    ...band('modBand', lines.length, data, 'left'),
+    ...(label !== null ? [{ text: clientString(label, data), colour: TOOLTIP_COLOURS.itemEdge, edge: 'left' as const }] : []),
+  ], lines);
 }
 
 /** Stats summed by stat, written through the descriptions in the order the game lists them, keyword links kept. */
@@ -470,7 +497,7 @@ function augmentLines(input: ItemTooltipInput, { index, passiveName, data }: Mod
 }
 
 /** "E", as the game marks an enchantment in the advanced view, a corruption's and an instilled notable alike: no text of its data holds it. */
-const ENCHANT_MARK: Span = { text: 'E', colour: TOOLTIP_COLOURS.itemLabel, edge: 'right' };
+const ENCHANT_MARK = 'E';
 
 /**
  * The item's enchantments: the notables it is instilled with, then a corruption's mods, written as its other mods are.
@@ -487,9 +514,14 @@ function enchantLines(input: ItemTooltipInput, enchants: readonly ItemMod[], tex
     return [...notables, ...modLines(mods, writer, texts, colour)];
   }
 
+  const rendered = renderedMods(mods, writer.index);
+
   return [
-    ...notables.map((line): Line => [ENCHANT_MARK, ...line]),
-    ...groupLines(renderedMods(mods, writer.index), [{ label: null, mods, mark: () => ENCHANT_MARK.text, colour: () => colour }], writer),
+    // One group without a label: Screamcatcher's has the band at the left too.
+    ...grouped([
+      ...notables.flatMap((line) => markedMod([line], ENCHANT_MARK, writer.data)),
+      ...mods.flatMap((entry) => markedMod(rolledLines(entry, rendered.includes(entry), writer, colour), ENCHANT_MARK, writer.data)),
+    ], null, writer.data),
     ...texts.flatMap((line) => markupLines(line, colour, writer.data)),
   ];
 }
@@ -544,11 +576,14 @@ export function itemTooltip(input: ItemTooltipInput, data: TooltipData): Tooltip
   const [title, subtitle] = titleLines(input, rarity, explicits);
   const flavour = input.flavourText === undefined ? input.item.flavourText : input.flavourText;
   const writer = modWriter(input, data);
-  const symbol = explicits.some(markedDesecrated) ? data.art.item?.desecratedSymbol : undefined;
+  const itemClass = classRow(input, data);
+  const rows = [...propertyRows(input, properties, data), ...jewelRows(input, [...implicits, ...explicits], data)];
+  const requires = requiresRow(properties.requirements, input.character, data);
+  const symbol = explicits.some(desecratedMarks) ? data.art.item?.desecratedSymbol : undefined;
 
   const sections: Line[][] = [
-    [...propertyRows(input, properties, data), ...jewelRows(input, [...implicits, ...explicits], data)],
-    requiresRow(properties.requirements, input.character, data),
+    // The game sets what an item requires apart from its rows, not from its class line alone.
+    ...(rows.length > 0 ? [[...itemClass, ...rows], requires] : [[...itemClass, ...requires]]),
     enchantLines(input, enchants, enchantTexts, writer),
     augmentLines(input, writer).flatMap((line) => markupLines(line, TOOLTIP_COLOURS.itemAugments, data)),
     // A section of its own, after the socketed augments, as the game shows a sceptre's and a wand's.

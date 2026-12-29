@@ -87,7 +87,8 @@ interface Span {
   italic?: true;
   bold?: true;
   edge?: 'left' | 'right';   // at the line's edge, in small type: the advanced view's "Prefix" and "T1"
-  band?: string;             // an image behind the whole line, at both its ends (`text` is empty): a desecrated mod's
+  band?: string;             // an image behind the line (`text` is empty), at both its ends or at its `edge` alone: a mod's
+  lines?: number;            // how many lines, this one the first, a `band` or a label at the right is for; 1 without it
   gem?: { key: string; level?: number }; // the words name a gem's skill ("Grants Skill"): a renderer opens the gem's tooltip
 }
 ```
@@ -365,7 +366,8 @@ sceptre and belts, a separator between the groups:
   Controlled Metamorphosis's "Variable", in the `augmented` colour. A unique's
   class line names who made it, where the game does (`origin`, item-extractor's):
   "Ezomyte Wand" on Adonia's Ego, "Kalguuran Jewel" on Heroic Tragedy;
-- "Requires: Level 54, 68 Str, 20 Int": the label grey, the rest white, a
+- "Requires: Level 54, 68 Str, 20 Int", with no separator above it where only the class line
+  is there (a ring without quality, a staff): the label grey, the rest white, a
   number above the `character`'s in the game's red (`unmet`); none on a jewel
   (`itemClass` `Jewel`), as the game shows one;
 - the item's enchantments (`enchants`), in the augments' light blue: the notables
@@ -607,11 +609,15 @@ const explicits: ItemTooltipInput['explicits'] = [
   (`GameConstants.FracturedModLevelRequirementMultiplier`). Checked on two items.
 
 - **Marks of a desecrated mod**, as the game draws them on Eagle Spire: a green gem at both ends
-  of the header (`Tooltip.symbol`), a green band behind each of the mod's lines, in both views (a
-  first span with `band`, its `text` empty), and its tier in green in the advanced view. The band's
-  image is its right end; the left one is the same image turned by half a turn. The art is
+  of the header (`Tooltip.symbol`), a green band behind the mod's lines, in both views (a
+  span with `band`, its `text` empty), and its tier in green in the advanced view. The band's
+  image is its right end; the left one is the same image turned by half a turn. The usual view has a
+  band for each line, the advanced one a band for each mod (a desecrated mod of several lines is not
+  seen in the game in either). The art is
   `art.item` of the tooltip data and the green `colours.VeiledModAbyssHighlighted`: data from before
-  them gives none of the marks. An item with a fractured mod too has the green gem.
+  them gives none of the marks. A desecrated mod of the Genesis Tree, one with a spawn weight on
+  `breach_desecration`, has its band and tier in purple (`art.item.breachBand`,
+  `colours.VeiledModBreachHighlighted`) under the same green gem, as on Blight Strap. An item with a fractured mod too has the green gem.
   No mod is desecrated and also fractured or crafted: the game says a desecrated one cannot be fractured, and
   a crafting and a desecration each add a mod of their own. One marked as both is drawn as the fractured or
   crafted one, without the green marks.
@@ -624,14 +630,14 @@ drawn: no data says which mods they are.
 `advanced: true` lays the item out as the game does while Alt is held:
 
 - the class line with the item level, `itemLevel` of the input: "Wand: Item
-  Level 78";
+  Level 78", "Item Level 78" in white;
 - each mod on its own, not summed, at its values with each roll's range
   beside them (`renderRolled` of `@poe2-toolkit/ggpk`): "50(45-54)% increased
   Spell Damage", a fixed roll as its number;
 - the implicits, then the prefixes, the suffixes, a unique's own mods and any
   other explicit; the first line of each group with the game's "Implicit",
   "Prefix", "Suffix" or "Unique" at its left edge;
-- at the right edge of each mod's first line, "E" for an enchantment (a
+- at the right edge of each mod, level with the middle of its lines, "E" for an enchantment (a
   corruption's and an instilled notable alike), "I" for an implicit, "U" for a
   unique's mod, and a prefix's or a suffix's tier, "T1"
   the best, as the game counts it (`gameTier` of
@@ -644,7 +650,12 @@ drawn: no data says which mods they are.
   game's own: no text of its data holds them.
 
 The labels are spans with `edge: 'left'` or `edge: 'right'`: a renderer draws
-them at the line's edges in small type, apart from its centred text. A value
+them at the line's edges in small type, apart from its centred text. Behind them
+is the game's dark band (`art.item.modBand`), a span with `band` and an `edge`:
+at the left one behind all the lines of a group (the enchantments are a group
+without a label), at the right one behind each mod's. A band or a mark for
+several lines is a span of the first of them, with their number in `lines`. A
+desecrated mod's own band is at both ends, at the left under the group's. A value
 the file words apart keeps its words: "Has 1(1-3) Charm Slot". Everything
 else reads as in the normal view.
 
@@ -921,7 +932,8 @@ attributes and class starts, which draw the normal one: `NODE_FRAMES` holds it. 
 | an item row's value; one its mods or quality change | `valuedefault`; `augmented` |
 | a requirement the character does not meet | `unmet` |
 | an item's mods; a fractured, a crafted one | `magic`; `fractured`, `crafted` |
-| the advanced view's labels and marks; a desecrated mod's mark | `default`; `VeiledModAbyssHighlighted` (`#a7d856`) |
+| the advanced view's labels and marks | `#aaaaaa`, measured from the game |
+| a desecrated mod's mark; one of the Genesis Tree | `VeiledModAbyssHighlighted` (`#a7d856`); `VeiledModBreachHighlighted` (`#d073cb`) |
 | its enchantments and its socketed augments' lines | `enchanted` |
 | "Corrupted"; "Mirrored" and "Unmodifiable"; "Sanctified" | `corrupted`; `magic`; `fractured` |
 | its fire, cold, lightning and chaos damage | `fire`, `cold`, `lightning`, `chaos` |

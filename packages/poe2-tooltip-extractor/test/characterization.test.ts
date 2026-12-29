@@ -61,12 +61,13 @@ describe.skipIf(!available())('tooltips 1:1 against the golden', () => {
   });
 
   it('reproduces the tooltip data exactly', () => {
-    // The options' art and their text, and a desecrated mod's art and colour, are newer than the golden data.
+    // The options' art and their text, and the art and the colours of an item's mods, are newer than the golden data.
     const older = (data: TooltipData): TooltipData => {
       const copy = structuredClone(data);
       delete copy.art.options;
       delete copy.art.item;
       delete copy.colours[TOOLTIP_COLOURS.itemDesecratedMark];
+      delete copy.colours[TOOLTIP_COLOURS.itemBreachMark];
       delete copy.strings[TOOLTIP_STRINGS.selectOption];
 
       return copy;

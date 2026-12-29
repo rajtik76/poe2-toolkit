@@ -13,6 +13,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 - `art.item` (#130): the green gem and the band of an item's desecrated mod, their PNGs among the icons.
 - `colours.VeiledModAbyssHighlighted` (#130), the green of a desecrated mod's tier, and
   `parseUiColours`, which reads it from the UI's settings outside the `MarkupColours` block.
+- `art.item.modBand` (#137), the dark band of every mod in the advanced view, and `art.item.breachBand`
+  with `colours.VeiledModBreachHighlighted` (#140), the purple of a desecrated mod of the Genesis Tree.
+  The PNGs of `art.item` have straight alpha: the game's textures hold colours multiplied by it.
 
 ## [5.7.0] - 2026-12-29
 

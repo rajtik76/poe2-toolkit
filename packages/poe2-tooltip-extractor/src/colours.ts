@@ -40,7 +40,7 @@ export function parseMarkupColours(xml: string): Record<string, string> {
 }
 
 /** The colours a tooltip reads that no markup tag stands for: settings of the UI outside the `MarkupColours` block. */
-const UI_COLOURS: readonly string[] = [TOOLTIP_COLOURS.itemDesecratedMark];
+const UI_COLOURS: readonly string[] = [TOOLTIP_COLOURS.itemDesecratedMark, TOOLTIP_COLOURS.itemBreachMark];
 
 /** Those colours by their id, as {@link parseMarkupColours} gives a tag's; one the file lacks is left out. */
 export function parseUiColours(xml: string): Record<string, string> {

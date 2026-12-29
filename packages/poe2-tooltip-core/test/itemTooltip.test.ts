@@ -41,7 +41,20 @@ describe('an item tooltip', () => {
     expect(tooltip.title[0]!.colour).toBe('#c8c8c8');
     expect(tooltip).not.toHaveProperty('subtitle');
     // Its implicit's level raises the one it requires.
-    expect(lines(tooltip)).toEqual([['Ring'], ['Requires: Level 40'], ['base_maximum_life (10-20)']]);
+    expect(lines(tooltip)).toEqual([['Ring', 'Requires: Level 40'], ['base_maximum_life (10-20)']]);
+  });
+
+  it('sets what it requires apart from its rows, not from the class line alone', () => {
+    const ring = item({ classLabel: 'Ring', dropLevel: 40 });
+
+    for (const advanced of [false, true]) {
+      expect(build({ item: ring, itemLevel: 56, advanced }).sections).toHaveLength(1);
+      expect(lines(build({ item: ring, quality: 20, itemLevel: 56, advanced }))[1]).toEqual(['Requires: Level 40']);
+    }
+
+    // No class line: a row stands above it, or nothing does.
+    expect(lines(build({ item: item({ dropLevel: 40 }), quality: 20 }))).toEqual([['Quality: +20%'], ['Requires: Level 40']]);
+    expect(lines(build({ item: item({ dropLevel: 40 }) }))).toEqual([['Requires: Level 40']]);
   });
 
   it('frames a runeforged base in the runic frame of its rarity, where the data has it', () => {
@@ -470,16 +483,16 @@ describe('enchantments', () => {
     const rune = { augment: augment({ effects: ['+5 to Strength'] }) };
     const tooltip = build({ ...amulet, enchants: [{ id: 'Corruption', values: [28] }, instilled, { text: 'A line of the app' }], augments: [rune] });
 
-    expect(lines(tooltip)).toEqual([['Amulet'], ['Requires: Level 56'], ['Allocates Doomsayer', '+28 to maximum Life', 'A line of the app'], ['+5 to Strength'], ['+15 to maximum Life']]);
-    expect(tooltip.sections[2]!.flat().every((span) => span.colour === 'enchanted')).toBe(true);
-    expect(tooltip.sections[2]![0]).toEqual([{ text: 'Allocates ', colour: 'enchanted' }, { text: 'Doomsayer', colour: 'enchanted', underline: true, passive: 57190 }]);
+    expect(lines(tooltip)).toEqual([['Amulet', 'Requires: Level 56'], ['Allocates Doomsayer', '+28 to maximum Life', 'A line of the app'], ['+5 to Strength'], ['+15 to maximum Life']]);
+    expect(tooltip.sections[1]!.flat().every((span) => span.colour === 'enchanted')).toBe(true);
+    expect(tooltip.sections[1]![0]).toEqual([{ text: 'Allocates ', colour: 'enchanted' }, { text: 'Doomsayer', colour: 'enchanted', underline: true, passive: 57190 }]);
   });
 
   it('marks each with "E" in the advanced view, a corruption\'s with its range', () => {
     const tooltip = build({ ...amulet, advanced: true, enchants: [instilled, { id: 'Corruption', values: [28] }, { text: 'A line of the app' }] });
 
-    expect(lines(tooltip)[2]).toEqual(['EAllocates Doomsayer', 'E+28(20-30) to maximum Life', 'A line of the app']);
-    expect(tooltip.sections[2]![1]!.map((span) => [span.edge, span.colour])).toEqual([['right', 'default'], [undefined, 'enchanted']]);
+    expect(lines(tooltip)[1]).toEqual(['EAllocates Doomsayer', 'E+28(20-30) to maximum Life', 'A line of the app']);
+    expect(tooltip.sections[1]![1]!.map((span) => [span.edge, span.colour])).toEqual([['right', '#aaaaaa'], [undefined, 'enchanted']]);
   });
 
   it("applies them to the item's properties, as its other mods", () => {
@@ -489,7 +502,7 @@ describe('enchantments', () => {
   });
 
   it('shows no line for a notable not named, and refuses one it cannot name or write', () => {
-    expect(lines(build({ ...amulet, enchants: ['GrantedPassive'] }))[2]).toEqual(['+15 to maximum Life']);
+    expect(lines(build({ ...amulet, enchants: ['GrantedPassive'] }))[1]).toEqual(['+15 to maximum Life']);
     expect(() => build({ ...amulet, enchants: [{ id: 'GrantedPassive', values: [1] }] })).toThrow('no passive 1');
     expect(() => buildTooltip({ kind: 'item', name: 'Base', item: item(), mods: enchants, enchants: [instilled], descriptions: DESCRIPTIONS }, DATA)).toThrow('no passive 57190');
     expect(() => buildTooltip({ kind: 'item', name: 'Base', item: item(), mods: enchants, enchants: [instilled], passives }, DATA)).toThrow('mod "GrantedPassive" has values');
@@ -979,24 +992,58 @@ describe('buildTooltip, the marks of an item\'s mods', () => {
     expect(of(advanced)).toEqual(of(tooltip));
   });
 
-  // The data of a tooltip-extractor that has the marks' art and colour.
+  // The data of a tooltip-extractor that has the marks' art and colours.
   const green: TooltipData = {
     ...DATA,
-    art: { ...DATA.art, item: { desecratedSymbol: 'green-gem', desecratedBand: 'green-band' } },
-    colours: { ...DATA.colours, VeiledModAbyssHighlighted: '#a7d856' },
+    art: { ...DATA.art, item: { modBand: 'dark-band', desecratedSymbol: 'green-gem', desecratedBand: 'green-band', breachBand: 'purple-band' } },
+    colours: { ...DATA.colours, VeiledModAbyssHighlighted: '#a7d856', VeiledModBreachHighlighted: '#d073cb' },
   };
   const marked = (extra: Partial<ItemTooltipInput>, data = green) => buildTooltip({ kind: 'item', name: 'Base', descriptions: DESCRIPTIONS, ...input, ...extra }, data);
-  const banded = (tooltip: Tooltip) => tooltip.sections.flat().flatMap((line) => line.flatMap(({ band }) => (band === undefined ? [] : [[band, text(line.filter((span) => span.edge === undefined))]])));
+  /** Each band with the line it starts at, how many lines it is behind and the edge it is at. */
+  const banded = (tooltip: Tooltip) =>
+    tooltip.sections.flat().flatMap((line) => line.flatMap(({ band, lines: count = 1, edge = 'both' }) => (band === undefined ? [] : [[band, text(line.filter((span) => span.edge === undefined)), count, edge]])));
+  const two = { ...input.mods, Desecrated: mod([], { stats: ['One', 'Two'] }) };
 
-  it('marks an item with a desecrated mod: the gem in the header, the band behind each of its lines, in both views', () => {
-    const two = { ...input.mods, Desecrated: mod([], { stats: ['One', 'Two'] }) };
+  it('marks an item with a desecrated mod: the gem in the header, a band behind each of its lines', () => {
+    const tooltip = marked({ mods: two });
 
-    for (const advanced of [false, true]) {
-      const tooltip = marked({ advanced, mods: two });
+    expect(tooltip.symbol).toBe('green-gem');
+    expect(banded(tooltip)).toEqual([['green-band', 'One', 1, 'both'], ['green-band', 'Two', 1, 'both'], ['green-band', 'Pool', 1, 'both']]);
+  });
 
-      expect(tooltip.symbol).toBe('green-gem');
-      expect(banded(tooltip)).toEqual([['green-band', 'One'], ['green-band', 'Two'], ['green-band', 'Pool']]);
-    }
+  it('draws the bands of the advanced view: one at the left for a group, one at the right for a mod, a desecrated one at both ends', () => {
+    const tooltip = marked({ advanced: true, mods: two, explicits: ['Plain', { id: 'Desecrated', desecrated: true }, 'Last', { text: 'A line of the app' }], implicits: ['Plain'] });
+
+    expect(tooltip.symbol).toBe('green-gem');
+    expect(banded(tooltip)).toEqual([
+      ['dark-band', 'Plain', 1, 'left'], ['dark-band', 'Plain', 1, 'right'],
+      ['dark-band', 'Plain', 3, 'left'], ['dark-band', 'Plain', 1, 'right'], ['green-band', 'One', 2, 'both'],
+      ['dark-band', 'Last', 1, 'left'], ['dark-band', 'Last', 1, 'right'],
+    ]);
+    // The label is the first line's, whatever the group's height.
+    expect(tooltip.sections.at(-1)![0]!.slice(0, 2)).toEqual([
+      { text: '', colour: 'magic', band: 'dark-band', edge: 'left', lines: 3 }, { text: 'Prefix', colour: '#aaaaaa', edge: 'left' },
+    ]);
+  });
+
+  it('draws the enchantments as one group without a label', () => {
+    const enchants = { Notable: mod([['mod_granted_passive_hash', 0, 0]], { generationType: 'Unique', stats: [] }), Corruption: mod([], { stats: ['One', 'Two'], generationType: 'Corrupted' }) };
+    const tooltip = marked({ advanced: true, mods: enchants, explicits: [], enchants: [{ id: 'Notable', values: [1] }, 'Corruption'], passives: { 1: { name: 'Doomsayer' } } });
+
+    expect(banded(tooltip)).toEqual([['dark-band', 'Allocates Doomsayer', 3, 'left'], ['dark-band', 'Allocates Doomsayer', 1, 'right'], ['dark-band', 'One', 2, 'right']]);
+    expect(tooltip.sections.at(-1)!.flat().filter((span) => span.text === 'E').map((span) => span.lines)).toEqual([undefined, 2]);
+  });
+
+  it('marks a desecrated mod of the Genesis Tree in purple, the gem green all the same', () => {
+    const weighs = (weight: number) => mod([], { stats: ['Gigantic'], generationType: 'Unique', domain: 'Unveiled', spawnWeights: [{ tag: 'breach_desecration', weight }, { tag: 'belt', weight: 1 }] });
+    const shown = (weight: number, advanced: boolean) => marked({ advanced, mods: { Genesis: weighs(weight) }, explicits: ['Genesis'] });
+    const mark = (tooltip: Tooltip) => tooltip.sections.at(-1)![0]!.find((span) => span.text === 'U')!.colour;
+
+    expect(shown(1, false).symbol).toBe('green-gem');
+    expect(banded(shown(1, false))).toEqual([['purple-band', 'Gigantic', 1, 'both']]);
+    expect(mark(shown(1, true))).toBe('VeiledModBreachHighlighted');
+    expect(banded(shown(0, false))).toEqual([['green-band', 'Gigantic', 1, 'both']]);
+    expect(mark(shown(0, true))).toBe('VeiledModAbyssHighlighted');
   });
 
   it('marks no other item, nor one drawn from data without the art', () => {
@@ -1006,15 +1053,16 @@ describe('buildTooltip, the marks of an item\'s mods', () => {
     expect(banded(others)).toEqual([]);
     expect(marked({}, DATA)).not.toHaveProperty('symbol');
     expect(banded(marked({}, DATA))).toEqual([]);
+    expect(banded(marked({ advanced: true }, DATA))).toEqual([]);
   });
 
-  it("draws a desecrated mod's mark at the right edge in green, in the label's colour without it", () => {
+  it("draws a desecrated mod's mark at the right edge in green, in the other marks' colour without it", () => {
     const uniques = { Plain: mod([], { stats: ['Plain'], generationType: 'Unique' }), Pool: mod([], { stats: ['Pool'], generationType: 'Unique', domain: 'Unveiled' }) };
     const marks = (data: TooltipData) =>
-      marked({ advanced: true, mods: uniques, explicits: ['Plain', 'Pool'] }, data).sections.at(-1)!.map((line) => line.find((span) => span.edge === 'right')!.colour);
+      marked({ advanced: true, mods: uniques, explicits: ['Plain', 'Pool'] }, data).sections.at(-1)!.map((line) => line.find((span) => span.edge === 'right' && span.band === undefined)!.colour);
 
-    expect(marks(green)).toEqual(['default', 'VeiledModAbyssHighlighted']);
-    expect(marks(DATA)).toEqual(['default', 'default']);
+    expect(marks(green)).toEqual(['#aaaaaa', 'VeiledModAbyssHighlighted']);
+    expect(marks(DATA)).toEqual(['#aaaaaa', '#aaaaaa']);
   });
 
   it('counts half the level of a fractured one in the requirement', () => {
@@ -1051,8 +1099,8 @@ describe("an item tooltip's advanced view (Alt)", () => {
   it('names the item level by the class', () => {
     expect(advanced({ itemLevel: 78 }).sections[0]![0]).toEqual([
       { text: 'Bow', colour: 'default' },
-      { text: ': Item Level ', colour: 'default' },
-      { text: '78', colour: 'valuedefault' },
+      { text: ': ', colour: 'default' },
+      { text: 'Item Level 78', colour: 'valuedefault' },
     ]);
     expect(lines(advanced({}))[0]).toEqual(['Bow']);
     expect(lines(build({ item: BOW, itemLevel: 78 }))[0]).toEqual(['Bow']);

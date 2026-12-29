@@ -13,9 +13,25 @@ versions follow [Semantic Versioning](https://semver.org/).
   one lit. A reward with choices needs the text `selectOption` and tooltip-extractor's data decoded
   again. The options' art is `TooltipArt.options` (`OptionArt`), optional.
 - The marks of an item with a desecrated mod (#130), as the game draws them: the green gem in the
-  header (`Tooltip.symbol`), the band behind each of the mod's lines (`Span.band`, a span of its own
-  with no text, first in the line) and its tier in green in the advanced view. Their art is
+  header (`Tooltip.symbol`), the band behind the mod's lines (`Span.band`, a span of its own
+  with no text) and its tier in green in the advanced view. Their art is
   `TooltipArt.item` (`ItemArt`), optional: they show with tooltip-extractor's data decoded again.
+- The band and the tier of a desecrated mod of the Genesis Tree in purple (#140).
+- The dark bands of the advanced view (#137): one at the left behind a group's lines, one at the
+  right behind each mod's. `Span.lines` says how many lines a band or a mark is for: a mod of
+  several has one band, and its mark level with their middle. A band with an `edge` is at that end alone.
+- `TOOLTIP_COLOURS.itemEdge` and `itemBreachMark`.
+
+### Changed
+
+- An item's class line and "Requires" are one section where nothing stands between them (#136), as
+  the game draws no separator there: the sections after them are one place nearer.
+
+### Fixed
+
+- "Prefix", "Suffix" and the marks at the right edge of the advanced view are `#aaaaaa`, not the
+  darker grey of a row's label (#134).
+- "Item Level 53" of the advanced view's class line is all in white, not its number alone (#135).
 
 ## [5.7.0] - 2026-12-29
 
