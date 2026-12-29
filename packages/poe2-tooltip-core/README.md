@@ -600,7 +600,7 @@ const explicits: ItemTooltipInput['explicits'] = [
 
 - **Order**, whatever the input's: fractured, the others, desecrated, crafted, each kind
   summed and sorted on its own; in the advanced view the same in each group. Checked in
-  the game on a staff with one of each (1.0.1.2.2); the market's website orders them otherwise.
+  the game on a staff with one of each (1.0.1.2.2); the game's market, a layout of its own, orders them otherwise.
   A mod of the desecrated pool is desecrated without the mark.
 - **Colour**: `fractured` and `crafted` of the game's markup, a desecrated one's the
   other mods'. One both fractured and crafted has `FracturedCraftedModBase`, by its

@@ -274,8 +274,8 @@ const ofGenesisTree = ({ mod }: ItemMod): boolean => mod.spawnWeights?.some(({ t
 
 /**
  * An item's explicit mods in the order the game shows them, those of a kind together, and the colour of their lines:
- * fractured, the others, desecrated, crafted. Seen on Eagle Spire, a staff with one of each (1.0.1.2.2); the market's
- * website has other orders. An item has desecrated mods of the Genesis Tree or others, not both seen: their order is not known.
+ * fractured, the others, desecrated, crafted. Seen on Eagle Spire, a staff with one of each (1.0.1.2.2); the game's
+ * market, a layout of its own, has other orders. An item has desecrated mods of the Genesis Tree or others, not both seen: their order is not known.
  */
 const MOD_KINDS: readonly { is: (mod: ItemMod) => boolean; colour: string; marks?: DesecratedMarks }[] = [
   { is: ({ fractured, crafted }) => fractured && crafted, colour: TOOLTIP_COLOURS.itemFracturedCrafted },
