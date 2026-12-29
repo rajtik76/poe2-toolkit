@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { OverlayState } from '../src/overlay.js';
 import { Graphics } from './fakePixi.js';
-import { DEADEYE, line, makeScene, placedNode } from './scene.js';
+import { DEADEYE, line, makeScene, placedNode, placedReward } from './scene.js';
 
 vi.mock('pixi.js', () => import('./fakePixi.js'));
 
@@ -111,5 +111,12 @@ describe('drawOverlay', () => {
     ['an id the scene lacks', 99],
   ])('outlines nothing when hovering %s', (_, hover) => {
     expect(draw({ hover }).drawn).toEqual([]);
+  });
+
+  it('rings a hovered quest reward around its frame', () => {
+    const quests = makeScene({ questRewards: [placedReward({ skill: 40, x: 50, y: 60 })] });
+
+    expect(draw({ scene: quests, hover: 40 }).drawn).toContainEqual(['circle', 50, 60, 90 + 1.5]);
+    expect(draw({ scene: quests, hover: 41 }).drawn).toEqual([]);
   });
 });

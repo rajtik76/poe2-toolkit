@@ -75,10 +75,15 @@ export function drawOverlay(g: Graphics, state: OverlayState): void {
     }
   }
 
-  const hovered = hover === null ? undefined : scene.nodes.find((candidate) => candidate.skill === hover);
+  if (hover === null) {
+    return;
+  }
 
-  if (hovered && hovered.kind !== 'mastery') {
-    const [ox, oy] = offsetFor(hovered.ascendancy);
+  const node = scene.nodes.find((candidate) => candidate.skill === hover && candidate.kind !== 'mastery');
+  const hovered = node ?? scene.questRewards.find((reward) => reward.skill === hover);
+
+  if (hovered) {
+    const [ox, oy] = offsetFor(node?.ascendancy);
     const px = (value: number): number => value / viewport.scale;
     g.circle(hovered.x + ox, hovered.y + oy, outlineBase(hovered) + px(3)).stroke({ width: px(2), color: 0xffffff });
   }

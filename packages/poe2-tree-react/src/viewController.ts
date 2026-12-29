@@ -1,4 +1,5 @@
-import type { PlacedNode, Scene, Viewport, WorldRect } from '@poe2-toolkit/tree-scene';
+import { projectPoint, questRewardAt } from '@poe2-toolkit/tree-scene';
+import type { Scene, Viewport, WorldRect } from '@poe2-toolkit/tree-scene';
 import { isDragMotion, pinchSpread, wheelZoomFactor, zoomedViewport } from './interaction.js';
 import type { ResolvedZoom } from './viewport.js';
 import { centreViewport, clampViewport, hitTest, nodeScreenPoint, viewportForRect } from './viewport.js';
@@ -20,7 +21,17 @@ export interface ViewOptions {
   onNodeClick: ((skill: number, screen: ScreenPoint) => void) | undefined;
   onNodeDoubleClick: ((skill: number) => void) | undefined;
   onNodeHover: ((skill: number | null, screen?: ScreenPoint) => void) | undefined;
+  onQuestRewardClick: ((skill: number, screen: ScreenPoint) => void) | undefined;
+  onQuestRewardHover: ((skill: number | null, screen?: ScreenPoint) => void) | undefined;
   onInteractStart: (() => void) | undefined;
+}
+
+/** What the pointer is over: a node, or a quest reward, which is reported apart, as it is no node of the tree. */
+interface Target {
+  kind: 'node' | 'questReward';
+  skill: number;
+  /** Its centre on screen. */
+  screen: ScreenPoint;
 }
 
 /** The fields of a mouse event the controller reads, so a test can hand in a plain object. */
@@ -59,8 +70,7 @@ interface Press {
 export class ViewController {
   /** The world-to-screen transform; null until the host first has a size. */
   viewport: Viewport | null = null;
-  /** The hovered node's skill id. */
-  hover: number | null = null;
+  private hovered: Target | null = null;
   private options!: ViewOptions;
   // Last pan position of the held pointer; dropped when the button is up or capture is lost.
   private drag: ScreenPoint | null = null;
@@ -71,6 +81,11 @@ export class ViewController {
   private readonly pointers = new Map<number, ScreenPoint>();
   // Spread between the pinch pointers on the previous move.
   private pinch: number | null = null;
+
+  /** The skill id of the hovered node or quest reward. */
+  get hover(): number | null {
+    return this.hovered?.skill ?? null;
+  }
 
   configure(options: ViewOptions): void {
     this.options = options;
@@ -170,8 +185,8 @@ export class ViewController {
     }
 
     // A press that turns into a pan ends the hover, so the caller's hover UI goes with it.
-    if (markPressMoved(this.press, event) && this.hover !== null) {
-      this.endHover();
+    if (markPressMoved(this.press, event)) {
+      this.setHover(null);
     }
 
     const pinched = pinchPair(this.pointers);
@@ -202,28 +217,14 @@ export class ViewController {
       return;
     }
 
-    const node = this.nodeAt(viewport, event);
-
-    if ((node?.skill ?? null) === this.hover) {
-      return;
-    }
-
-    if (!node) {
-      this.endHover();
-
-      return;
-    }
-
-    this.hover = node.skill;
-    this.options.onNodeHover?.(node.skill, this.screenPoint(viewport, node));
-    this.options.sync();
+    this.setHover(this.targetAt(viewport, event));
   }
 
   // Leaving the canvas ends the hover, or a tooltip stays pinned to the last node. Touch pointers are
   // exempt: they always "leave" on lift, which would wipe the tap-driven detail the caller just showed.
   pointerLeave(event: { pointerType: string }): void {
-    if (event.pointerType !== 'touch' && this.hover !== null) {
-      this.endHover();
+    if (event.pointerType !== 'touch') {
+      this.setHover(null);
     }
   }
 
@@ -247,16 +248,16 @@ export class ViewController {
     this.press = null;
     markPressMoved(press, event);
     const viewport = this.viewport;
-    const onNodeClick = this.options.onNodeClick;
 
-    if (!press || press.pointerId !== event.pointerId || press.moved || !viewport || !onNodeClick) {
+    if (!press || press.pointerId !== event.pointerId || press.moved || !viewport) {
       return;
     }
 
-    const node = this.nodeAt(viewport, event);
+    const target = this.targetAt(viewport, event);
 
-    if (node) {
-      onNodeClick(node.skill, this.screenPoint(viewport, node));
+    if (target) {
+      const { onNodeClick, onQuestRewardClick } = this.options;
+      (target.kind === 'node' ? onNodeClick : onQuestRewardClick)?.(target.skill, target.screen);
     }
   }
 
@@ -277,10 +278,10 @@ export class ViewController {
       return;
     }
 
-    const node = this.nodeAt(viewport, event);
+    const target = this.targetAt(viewport, event);
 
-    if (node) {
-      onNodeDoubleClick(node.skill);
+    if (target?.kind === 'node') {
+      onNodeDoubleClick(target.skill);
     }
   }
 
@@ -295,22 +296,43 @@ export class ViewController {
     this.pinch = dist;
   }
 
-  private endHover(): void {
-    this.hover = null;
-    this.options.onNodeHover?.(null);
-    this.options.sync();
+  /** Reports the change of what is hovered: its own callback hears a target, and `null` when the hover leaves for nothing or for the other kind. */
+  private setHover(target: Target | null): void {
+    const previous = this.hovered;
+
+    if ((target?.skill ?? null) === (previous?.skill ?? null)) {
+      return;
+    }
+
+    const { onNodeHover, onQuestRewardHover, sync } = this.options;
+    this.hovered = target;
+
+    if (previous && previous.kind !== target?.kind) {
+      (previous.kind === 'node' ? onNodeHover : onQuestRewardHover)?.(null);
+    }
+
+    if (target) {
+      (target.kind === 'node' ? onNodeHover : onQuestRewardHover)?.(target.skill, target.screen);
+    }
+
+    sync();
   }
 
-  private nodeAt(viewport: Viewport, event: MouseInput): PlacedNode | null {
+  private targetAt(viewport: Viewport, event: MouseInput): Target | null {
     const { scene, activeAscendancy } = this.options;
     const rect = event.currentTarget.getBoundingClientRect();
-    const skill = hitTest(scene, viewport, event.clientX - rect.left, event.clientY - rect.top, activeAscendancy);
+    const [x, y] = [event.clientX - rect.left, event.clientY - rect.top];
+    const skill = hitTest(scene, viewport, x, y, activeAscendancy);
+    const node = scene.nodes.find((candidate) => candidate.skill === skill);
 
-    return scene.nodes.find((candidate) => candidate.skill === skill) ?? null;
-  }
+    if (node) {
+      return { kind: 'node', skill: node.skill, screen: nodeScreenPoint(scene, viewport, node, activeAscendancy) };
+    }
 
-  private screenPoint(viewport: Viewport, node: PlacedNode): ScreenPoint {
-    return nodeScreenPoint(this.options.scene, viewport, node, this.options.activeAscendancy);
+    const rewardSkill = questRewardAt(scene, viewport, x, y);
+    const reward = scene.questRewards.find((candidate) => candidate.skill === rewardSkill);
+
+    return reward ? { kind: 'questReward', skill: reward.skill, screen: projectPoint(viewport, reward) } : null;
   }
 
   private clamp(viewport: Viewport): void {

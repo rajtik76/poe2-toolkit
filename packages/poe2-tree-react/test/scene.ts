@@ -1,7 +1,11 @@
-import type { JewelInfo, PlacedNode, Scene } from '@poe2-toolkit/tree-scene';
+import type { JewelInfo, PlacedNode, PlacedQuestReward, Scene } from '@poe2-toolkit/tree-scene';
 
 export function placedNode(over: Partial<PlacedNode> & Pick<PlacedNode, 'skill'>): PlacedNode {
   return { x: 0, y: 0, kind: 'normal', icon: '', iconSize: 40, frameSize: 0, radius: 20, allocated: false, ...over };
+}
+
+export function placedReward(over: Partial<PlacedQuestReward> & Pick<PlacedQuestReward, 'skill'>): PlacedQuestReward {
+  return { x: 0, y: 0, icon: 'Art/Wolf', iconSize: 120, frameSize: 180, radius: 90, taken: false, hasChoices: false, numberSize: 100, ...over };
 }
 
 export function jewelInfo(over: Partial<JewelInfo> = {}): JewelInfo {
@@ -30,7 +34,7 @@ export const DEADEYE = {
   size: { width: 1500, height: 1500 },
 };
 
-export function makeScene(over: Partial<Pick<Scene, 'nodes' | 'connections' | 'masteryEffects' | 'jewelRadii'>> & { classes?: Scene['centre']['classes']; ascendancies?: Scene['centre']['ascendancies'] } = {}): Scene {
+export function makeScene(over: Partial<Pick<Scene, 'nodes' | 'connections' | 'masteryEffects' | 'jewelRadii' | 'questRewards'>> & { classes?: Scene['centre']['classes']; ascendancies?: Scene['centre']['ascendancies'] } = {}): Scene {
   const mainBounds = { minX: 0, minY: 0, maxX: 1000, maxY: 500 };
 
   return {
@@ -38,6 +42,7 @@ export function makeScene(over: Partial<Pick<Scene, 'nodes' | 'connections' | 'm
     connections: over.connections ?? [],
     masteryEffects: over.masteryEffects ?? [],
     jewelRadii: over.jewelRadii ?? [],
+    questRewards: over.questRewards ?? [],
     bounds: mainBounds,
     mainBounds,
     centre: {

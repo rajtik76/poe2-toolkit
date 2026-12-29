@@ -4,6 +4,16 @@ All notable changes to `@poe2-toolkit/tree-react` are documented here. Format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `TreeView` draws the quests' passives on the ring around the ascendancy (#133). Load the
+  `quest-rewards` atlas with the others; without it they are plain discs. `highlight` rings them
+  too.
+- `onQuestRewardClick` and `onQuestRewardHover`: they are no nodes, so `onNodeClick` and
+  `onNodeHover` do not report them.
+
 ## [5.7.0] - 2026-12-29
 
 ### Changed

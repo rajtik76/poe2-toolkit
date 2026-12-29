@@ -4,7 +4,7 @@ import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, 
 import type { CSSProperties, Ref } from 'react';
 import { resolveZoomLimits, ZOOM_STEP } from './interaction.js';
 import { drawOverlay } from './overlay.js';
-import { ringedNodes } from './pulseRings.js';
+import { ringedNodes, ringedQuestRewards } from './pulseRings.js';
 import type { RenderResources } from './resources.js';
 import { buildScene, createLayers } from './sceneGraph.js';
 import type { SceneLayers } from './sceneGraph.js';
@@ -30,6 +30,13 @@ export interface TreeViewProps {
    * canvas px, to anchor UI to it.
    */
   onNodeHover?: (skill: number | null, screen?: { x: number; y: number }) => void;
+  /**
+   * A click on a quest reward of the ring, by its skill id: tree-core's `toggleQuestReward` takes it. It is no node, so
+   * `onNodeClick` does not hear of it.
+   */
+  onQuestRewardClick?: (skill: number, screen: { x: number; y: number }) => void;
+  /** As `onNodeHover`, for the quest rewards. */
+  onQuestRewardHover?: (skill: number | null, screen?: { x: number; y: number }) => void;
   preview?: AllocationPreview | null;
   /** Edge groups painted over the base render, each in its own colour, in array order (a later group wins on a shared edge). Drawn under the rings. */
   edgeOverlays?: EdgeOverlay[] | null;
@@ -38,6 +45,7 @@ export interface TreeViewProps {
   wheelZoom?: boolean;
   /** World rect to frame. Re-frames whenever the object reference changes; `null` keeps the current view. */
   focus?: WorldRect | null;
+  /** Skill ids to ring, of nodes and quest rewards. */
   highlight?: Set<number> | null;
   highlightStyle?: HighlightStyle;
   /**
@@ -97,6 +105,8 @@ export function TreeView({
   onNodeDoubleClick,
   onInteractStart,
   onNodeHover,
+  onQuestRewardClick,
+  onQuestRewardHover,
   preview,
   edgeOverlays,
   controls,
@@ -166,7 +176,9 @@ export function TreeView({
       jewelStyle,
       activeJewel: activeJewel ?? null,
       // A set of masteries alone rings nothing, and a still ring is drawn once by `sync()`.
-      pulsing: resolvedHighlightStyle.pulseMs > 0 && ringedNodes(scene, highlight ?? null, activeAscendancy).length > 0,
+      pulsing:
+        resolvedHighlightStyle.pulseMs > 0 &&
+        ringedNodes(scene, highlight ?? null, activeAscendancy).length + ringedQuestRewards(scene, highlight ?? null).length > 0,
     }),
     [scene, highlight, preview, edgeOverlays, activeAscendancy, resolvedColors, resolvedHighlightStyle, jewelNodes, jewelStyle, activeJewel],
   );
@@ -235,6 +247,8 @@ export function TreeView({
       onNodeClick,
       onNodeDoubleClick,
       onNodeHover,
+      onQuestRewardClick,
+      onQuestRewardHover,
       onInteractStart,
     });
   });

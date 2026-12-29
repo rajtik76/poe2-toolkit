@@ -2,7 +2,7 @@
 
 import { WEAPON_SETS } from '@poe2-toolkit/tree-scene';
 import type { NodeKind, Scene } from '@poe2-toolkit/tree-scene';
-import { frameKeyFor, iconKeyFor, jewelRadiusKeyFor } from './spriteKeys.js';
+import { frameKeyFor, iconKeyFor, jewelRadiusKeyFor, questRewardFrameKeyFor, questRewardIconKeyFor, questRewardNumberKeyFor } from './spriteKeys.js';
 import type { AllocationPreview, HighlightStyle, ResolvedHighlightStyle, ResolvedTreeColors, TreeColors } from './types.js';
 
 /** Defaults for {@link HighlightStyle}: the teal search pulse. */
@@ -180,6 +180,27 @@ export function nodeVisual(node: Scene['nodes'][number], colors: ResolvedTreeCol
   return visual;
 }
 
+/** What a quest reward is drawn with, back to front, and the disc that stands in without its art. */
+export interface QuestRewardVisual {
+  sprites: { key: string; size: number }[];
+  fallback: { radius: number; color: number; alpha: number };
+}
+
+/** The gold of a reward's icon, for drawing one without its art. */
+const QUEST_REWARD_COLOR = 0xc79a4b;
+
+/** The frame is a disc, so it goes under the icon. The grey of one not taken is in its icon: no tint. */
+export function questRewardVisual({ icon, iconSize, frameSize, radius, taken, hasChoices, number, numberSize }: Scene['questRewards'][number]): QuestRewardVisual {
+  return {
+    sprites: [
+      { key: questRewardFrameKeyFor(hasChoices, taken), size: frameSize },
+      { key: questRewardIconKeyFor(icon, taken), size: iconSize },
+      ...(number === undefined ? [] : [{ key: questRewardNumberKeyFor(number), size: numberSize }]),
+    ],
+    fallback: { radius, color: QUEST_REWARD_COLOR, alpha: taken ? 1 : 0.4 },
+  };
+}
+
 export const EDGE_OVERLAY_GLOW_WIDTH = RAIL_GAP + RAIL_WIDTH * 2.5;
 export const EDGE_OVERLAY_CORE_WIDTH = RAIL_GAP + RAIL_WIDTH * 1.5;
 
@@ -281,6 +302,6 @@ export function highlightPulse(style: ResolvedHighlightStyle, now: number): High
   };
 }
 
-export function outlineBase(node: Scene['nodes'][number]): number {
+export function outlineBase(node: Pick<Scene['nodes'][number], 'frameSize' | 'iconSize'>): number {
   return (node.frameSize > 0 ? node.frameSize : node.iconSize) / 2;
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { arcConnectorKeyFor, effectKeyFor, frameKeyFor, iconKeyFor, lineConnectorKeyFor } from '../src/spriteKeys.js';
+import { arcConnectorKeyFor, effectKeyFor, frameKeyFor, iconKeyFor, lineConnectorKeyFor, questRewardFrameKeyFor, questRewardIconKeyFor, questRewardNumberKeyFor } from '../src/spriteKeys.js';
 
 const ICON = 'Art/2DArt/SkillIcons/passives/Foo.png';
 
@@ -16,6 +16,15 @@ describe('iconKeyFor', () => {
     expect(iconKeyFor('mastery', ICON)).toBeNull(); //         drawn as an effect pattern
     expect(iconKeyFor('ascendancyStart', ICON)).toBeNull(); // frame-only node
     expect(iconKeyFor('normal', '')).toBeNull(); //            no icon path at all
+  });
+});
+
+describe('quest reward keys', () => {
+  it("names tree-extractor's sprites by state and by having choices", () => {
+    expect([questRewardIconKeyFor('Art/Wolf', true), questRewardIconKeyFor('Art/Wolf', false)]).toEqual(['questRewardActive:Art/Wolf', 'questRewardInactive:Art/Wolf']);
+    expect([questRewardFrameKeyFor(false, true), questRewardFrameKeyFor(false, false)]).toEqual(['QuestRewardFrameAllocated', 'QuestRewardFrameUnallocated']);
+    expect([questRewardFrameKeyFor(true, true), questRewardFrameKeyFor(true, false)]).toEqual(['QuestRewardChoiceFrameAllocated', 'QuestRewardChoiceFrameUnallocated']);
+    expect(questRewardNumberKeyFor(2)).toBe('questRewardNumber:2');
   });
 });
 

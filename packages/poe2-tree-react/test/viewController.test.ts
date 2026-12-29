@@ -3,7 +3,7 @@ import { resolveZoomLimits } from '../src/interaction.js';
 import { ViewController } from '../src/viewController.js';
 import type { PointerInput, ViewOptions } from '../src/viewController.js';
 import { centreViewport } from '../src/viewport.js';
-import { DEADEYE, makeScene, placedNode } from './scene.js';
+import { DEADEYE, makeScene, placedNode, placedReward } from './scene.js';
 
 // One node at (100, 100), radius 20. The views start at scale 1 with no shift, so screen and world coincide.
 const node = placedNode({ skill: 7, x: 100, y: 100 });
@@ -28,6 +28,8 @@ function setup(over: Partial<ViewOptions> = {}) {
     onNodeClick: vi.fn(),
     onNodeDoubleClick: vi.fn(),
     onNodeHover: vi.fn(),
+    onQuestRewardClick: vi.fn(),
+    onQuestRewardHover: vi.fn(),
     onInteractStart: vi.fn(),
     ...over,
   };
@@ -415,5 +417,48 @@ describe('ViewController double click', () => {
 
     const bare = setup({ onNodeDoubleClick: undefined });
     expect(() => bare.view.doubleClick({ clientX: 100, clientY: 100, currentTarget: target })).not.toThrow();
+  });
+});
+
+describe('ViewController quest rewards', () => {
+  const quests = makeScene({ nodes: [node], questRewards: [placedReward({ skill: 40, x: 400, y: 100 }), placedReward({ skill: 41, x: 600, y: 100 })] });
+  const move = (view: ViewController, x: number): void => view.pointerMove(pointer(x, 100, { buttons: 0 }));
+
+  it('reports a click on one apart from the nodes, and no double click', () => {
+    const { view, onNodeClick, onNodeDoubleClick, onQuestRewardClick } = setup({ scene: quests });
+    view.viewport = { scale: 1, tx: 5, ty: 0 };
+
+    view.pointerDown(pointer(450, 100));
+    view.pointerUp(pointer(450, 100));
+    view.doubleClick({ clientX: 450, clientY: 100, currentTarget: target });
+
+    expect(onQuestRewardClick).toHaveBeenCalledExactlyOnceWith(40, { x: 405, y: 100 });
+    expect(onNodeClick).not.toHaveBeenCalled();
+    expect(onNodeDoubleClick).not.toHaveBeenCalled();
+  });
+
+  it('ends the hover of a node before that of a reward starts, and the other way round', () => {
+    const calls: unknown[] = [];
+    const { view, sync } = setup({ scene: quests, onNodeHover: (skill) => calls.push(['node', skill]), onQuestRewardHover: (skill) => calls.push(['reward', skill]) });
+
+    for (const x of [100, 400, 410, 600, 100, 250]) {
+      move(view, x);
+    }
+
+    expect(calls).toEqual([['node', 7], ['node', null], ['reward', 40], ['reward', 41], ['reward', null], ['node', 7], ['node', null]]);
+    expect(sync).toHaveBeenCalledTimes(5);
+    expect(view.hover).toBeNull();
+  });
+
+  it('works without the callbacks, the hover still drawn', () => {
+    const { view } = setup({ scene: quests, onNodeHover: undefined, onQuestRewardHover: undefined, onQuestRewardClick: undefined });
+
+    move(view, 100);
+    move(view, 400);
+    expect(view.hover).toBe(40);
+    view.pointerDown(pointer(400, 100));
+    expect(() => view.pointerUp(pointer(400, 100))).not.toThrow();
+    move(view, 250);
+    expect(view.hover).toBeNull();
   });
 });

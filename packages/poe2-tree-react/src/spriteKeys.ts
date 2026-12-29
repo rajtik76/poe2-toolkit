@@ -26,6 +26,21 @@ export function jewelRadiusKeyFor(sprite: string): string {
   return `jewelRadius:${sprite}`;
 }
 
+/** A quest reward's icon: in colour when taken, else the grey one. */
+export function questRewardIconKeyFor(icon: string, taken: boolean): string {
+  return `questReward${taken ? 'Active' : 'Inactive'}:${icon}`;
+}
+
+/** A quest reward's frame: one with choices has its own. */
+export function questRewardFrameKeyFor(hasChoices: boolean, taken: boolean): string {
+  return `QuestReward${hasChoices ? 'Choice' : ''}Frame${taken ? 'Allocated' : 'Unallocated'}`;
+}
+
+/** The number of a picked choice. */
+export function questRewardNumberKeyFor(number: number): string {
+  return `questRewardNumber:${number}`;
+}
+
 export function arcConnectorKeyFor(orbit: number, active: boolean): string {
   return `Orbit${orbit}${active ? 'Active' : 'Normal'}`;
 }

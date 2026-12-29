@@ -106,7 +106,7 @@ interface RenderResources {
 ```
 
 To draw a node, the renderer turns it into a sprite key with the helpers in
-[`spriteKeys`](src/spriteKeys.ts) (`iconKeyFor`, `frameKeyFor`, `effectKeyFor`, `jewelRadiusKeyFor`),
+[`spriteKeys`](src/spriteKeys.ts) (`iconKeyFor`, `frameKeyFor`, `effectKeyFor`, `jewelRadiusKeyFor`, `questRewardIconKeyFor`, ...),
 looks that key up in your `manifest`, and blits the rect from the
 matching atlas. The keys follow GGG's atlas naming, so pointing the renderer at a
 different atlas set comes down to swapping that one file. Leave `resources` out
@@ -114,8 +114,8 @@ and you get a plain vector render of discs and rails, which is handy for
 debugging without art. Connections are vectors either way (see
 [Connections](#connections) below).
 
-[`@poe2-toolkit/tree-extractor`](../poe2-tree-extractor) makes the four atlases
-(`skills`, `frame`, `mastery-effect-active`, `jewel-radius`), each a PNG and its frame map. Write
+[`@poe2-toolkit/tree-extractor`](../poe2-tree-extractor) makes the five atlases
+(`skills`, `frame`, `mastery-effect-active`, `jewel-radius`, `quest-rewards`), each a PNG and its frame map. Write
 them where your app serves static files. This goes after the extractor's own
 example, which leaves the atlases in `graphics`:
 
@@ -145,7 +145,7 @@ import { spriteManifest } from '@poe2-toolkit/tree-scene';
 import type { AtlasFrameMap } from '@poe2-toolkit/tree-scene';
 import type { RenderResources } from '@poe2-toolkit/tree-react';
 
-const ATLASES = ['skills', 'frame', 'mastery-effect-active', 'jewel-radius'];
+const ATLASES = ['skills', 'frame', 'mastery-effect-active', 'jewel-radius', 'quest-rewards'];
 
 function loadImage(url: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
@@ -202,6 +202,25 @@ pass `null` (a hovered jewel socket goes before it). A node in `highlight` keeps
 ring alone. The rings pulse through
 alpha alone and only while there is such a socket, so an idle tree stays idle.
 
+**Quest rewards.** The passives quests grant (`scene.questRewards`) are drawn on the
+ring around the ascendancy from the `quest-rewards` atlas, or as plain discs without
+it: one the build has in colour, the others in grey. The game hides what a character
+has not found; `TreeView` draws all, since a build does not say what that is. A scene
+without them, `{ ...scene, questRewards: [] }`, draws none. They are no nodes, so they
+report through callbacks of their own, and tree-core's `toggleQuestReward` does what a
+click means:
+
+```tsx
+import { toggleQuestReward } from '@poe2-toolkit/tree-core';
+
+<TreeView
+  scene={scene}
+  resources={resources}
+  onNodeClick={(skill) => toggle(skill)}
+  onQuestRewardClick={(skill) => setAllocation((current) => toggleQuestReward(data, current, skill))}
+/>;
+```
+
 The hub artwork (class portrait and ornate ring) comes in through the optional
 `centreSprites` prop, holding up to three `CentreSprite`s (`portrait`,
 `ringStatic`, `ringActive`). Each is a source image `url`, optionally with the
@@ -245,7 +264,7 @@ for a renderer that wants to draw those instead; `TreeView` does not use them.
   centreSprites={centreSprites} // optional portrait + ring artwork
   preview={preview}             // hover highlight: pending add (gold, or the set's tint) / remove (magenta, ringing each removed node)
   edgeOverlays={overlays}       // paint groups of edges, each in its own colour (a diff, a route, a plan)
-  highlight={searchHits}        // skill ids to ring with a standing teal ring (e.g. search hits)
+  highlight={searchHits}        // skill ids of nodes and quest rewards to ring with a standing teal ring (e.g. search hits)
   highlightStyle={ringStyle}    // tune the highlight rings' colours, widths and pulse
   activeJewel={socketId}        // a jewel socket picked by a tap: rings the nodes in its radius, as hovering it does
   colors={palette}              // tune the weapon-set tints + removal-preview colour (defaults: set I red, set II green, set III light blue, removal magenta)
@@ -257,6 +276,8 @@ for a renderer that wants to draw those instead; `TreeView` does not use them.
   onNodeClick={onClick}         // (skill, screen)
   onNodeDoubleClick={onDouble}  // (skill)
   onNodeHover={onHover}         // (skill, screen)
+  onQuestRewardClick={onQuest}  // (skill, screen), a quest's passive on the ring; onNodeClick does not hear of it
+  onQuestRewardHover={onHoverQuest} // (skill, screen)
   onInteractStart={onStart}     // a press started on the canvas (e.g. close popovers)
   className={className}         // forwarded to the canvas wrapper element
   style={style}                 // forwarded to the canvas wrapper element

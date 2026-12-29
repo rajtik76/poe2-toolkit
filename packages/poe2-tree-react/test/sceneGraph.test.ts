@@ -4,7 +4,7 @@ import type { SceneInput, SceneLayers } from '../src/sceneGraph.js';
 import type { TextureContext } from '../src/textures.js';
 import { Graphics, Sprite, sprites } from './fakePixi.js';
 import type { BitmapText, Container } from './fakePixi.js';
-import { DEADEYE, jewelCircle, jewelInfo, line, makeScene, placedNode } from './scene.js';
+import { DEADEYE, jewelCircle, jewelInfo, line, makeScene, placedNode, placedReward } from './scene.js';
 
 vi.mock('pixi.js', () => import('./fakePixi.js'));
 
@@ -61,6 +61,28 @@ describe('buildScene', () => {
     expect(before.every((child) => child.destroy.mock.calls.length === 1)).toBe(true);
     expect(children(layers.nodes)).toHaveLength(0);
     expect((layers.connections as unknown as Graphics).clears).toBe(2);
+  });
+
+  it('draws a quest reward as its frame, the icon on it and the number of its pick, in their sizes', () => {
+    const scene = makeScene({ questRewards: [placedReward({ skill: 40, x: 10, y: 20, taken: true, hasChoices: true, picked: 42, number: 2 })] });
+    const resources = resourcesWith('questRewardNumber:2', 'questRewardActive:Art/Wolf', 'QuestRewardChoiceFrameAllocated');
+
+    const drawn = children(build({ scene, resources }).nodes) as unknown as Sprite[];
+
+    expect(drawn.map((sprite) => sprite.setSize.mock.calls[0]![0])).toEqual([180, 120, 100]);
+    expect(drawn.map((sprite) => sprite.position.set.mock.calls[0])).toEqual([[10, 20], [10, 20], [10, 20]]);
+  });
+
+  it('draws a quest reward as a disc without its art, fainter when it is not taken, and labels it', () => {
+    const scene = makeScene({ questRewards: [placedReward({ skill: 40, x: 10, y: 20 }), placedReward({ skill: 41, taken: true })] });
+    const layers = build({ scene, debugIds: true });
+    const discs = children(layers.nodes) as unknown as Graphics[];
+
+    expect(discs[0]!.drawn).toEqual([['circle', 10, 20, 90]]);
+    expect(discs.map((disc) => (disc.fills[0] as { alpha: number }).alpha)).toEqual([0.4, 1]);
+    expect(children(layers.labels)).toHaveLength(2);
+    // Atlases from before the quest rewards.
+    expect(children(build({ scene, resources: resourcesWith('PSSkillFrame') }).nodes)).toHaveLength(2);
   });
 
   it('draws each mastery pattern, faded while its group is unallocated', () => {

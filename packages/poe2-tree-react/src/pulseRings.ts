@@ -1,5 +1,5 @@
 import { ascendancyDiscOwner } from '@poe2-toolkit/tree-scene';
-import type { PlacedNode, Scene } from '@poe2-toolkit/tree-scene';
+import type { PlacedNode, PlacedQuestReward, Scene } from '@poe2-toolkit/tree-scene';
 import { Container, Graphics } from 'pixi.js';
 import type { GraphicsContext } from 'pixi.js';
 import { highlightPulse, outlineBase } from './sceneStyle.js';
@@ -67,23 +67,30 @@ export function ringedNodes(scene: Scene, highlight: Set<number> | null, activeA
   );
 }
 
+/** The highlighted quest rewards: each gets a ring. */
+export function ringedQuestRewards(scene: Scene, highlight: Set<number> | null): PlacedQuestReward[] {
+  return highlight ? scene.questRewards.filter(({ skill }) => highlight.has(skill)) : [];
+}
+
 /** Glow and core apart, so the pulse can fade each through its own alpha. */
 function drawRings(glow: GraphicsContext, core: GraphicsContext, input: PulseRingInput): void {
   const { scene, highlight, activeAscendancy, scale, style } = input;
-  const nodes = ringedNodes(scene, highlight, activeAscendancy);
+  const rings = [
+    ...ringedNodes(scene, highlight, activeAscendancy).map((node) => ({ ...nodeWorldPoint(scene, node, activeAscendancy), base: outlineBase(node) })),
+    ...ringedQuestRewards(scene, highlight).map((reward) => ({ x: reward.x, y: reward.y, base: outlineBase(reward) })),
+  ];
   const gap = (style.radius + style.pulseGrow) / scale;
 
   glow.clear();
   core.clear();
 
-  if (nodes.length === 0) {
+  if (rings.length === 0) {
     return;
   }
 
-  for (const node of nodes) {
-    const { x, y } = nodeWorldPoint(scene, node, activeAscendancy);
-    glow.circle(x, y, outlineBase(node) + gap);
-    core.circle(x, y, outlineBase(node) + gap);
+  for (const { x, y, base } of rings) {
+    glow.circle(x, y, base + gap);
+    core.circle(x, y, base + gap);
   }
 
   glow.stroke({ width: style.glowWidth / scale, color: style.glowColor });

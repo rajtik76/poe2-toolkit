@@ -3,7 +3,7 @@ import type { ClassAnchor, HubRim, Point, Scene } from '@poe2-toolkit/tree-scene
 import { BitmapText, Container, Graphics } from 'pixi.js';
 import { PulseRings } from './pulseRings.js';
 import type { RenderResources } from './resources.js';
-import { jewelRadiusSprites, nodeVisual, railPasses } from './sceneStyle.js';
+import { jewelRadiusSprites, nodeVisual, questRewardVisual, railPasses } from './sceneStyle.js';
 import { effectKeyFor } from './spriteKeys.js';
 import { atlasSprite, centreSprite, urlSprite } from './textures.js';
 import type { TextureContext } from './textures.js';
@@ -97,6 +97,14 @@ export function buildScene(layers: SceneLayers, input: SceneInput, tex: TextureC
 
     if (debugIds) {
       layers.labels.addChild(idLabel(node.skill, node.x, node.y));
+    }
+  }
+
+  for (const reward of scene.questRewards) {
+    buildQuestReward(layers.nodes, reward, resources, tex);
+
+    if (debugIds) {
+      layers.labels.addChild(idLabel(reward.skill, reward.x, reward.y));
     }
   }
 
@@ -194,6 +202,18 @@ function buildNode(layer: Container, node: Scene['nodes'][number], resources: Re
     const sprite = visual.jewel.iconUrl ? urlSprite(visual.jewel.iconUrl, node.x, node.y, visual.jewel.spriteSize, tex) : null;
     layer.addChild(sprite ?? new Graphics().circle(node.x, node.y, visual.jewel.gemRadius).fill({ color: visual.jewel.gemColor }));
   }
+}
+
+function buildQuestReward(layer: Container, reward: Scene['questRewards'][number], resources: RenderResources | undefined, tex: TextureContext): void {
+  const { sprites, fallback } = questRewardVisual(reward);
+  const drawn = sprites.flatMap(({ key, size }) => {
+    const sprite = resources ? atlasSprite(resources, key, reward.x, reward.y, size, tex) : null;
+
+    return sprite ? [sprite] : [];
+  });
+
+  // Without the art, or with atlases from before the quest rewards.
+  layer.addChild(...(drawn.length > 0 ? drawn : [new Graphics().circle(reward.x, reward.y, fallback.radius).fill({ color: fallback.color, alpha: fallback.alpha })]));
 }
 
 /** The blue of the game's circle, for drawing it without its art. */

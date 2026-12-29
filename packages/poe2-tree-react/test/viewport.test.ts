@@ -39,6 +39,7 @@ function makeScene(over: {
     connections: [],
     masteryEffects: [],
     jewelRadii: [],
+    questRewards: [],
     bounds: mainBounds,
     mainBounds,
     centre: {

@@ -55,6 +55,7 @@ const scene: Scene = {
   ],
   connections: [],
   jewelRadii: [],
+  questRewards: [{ skill: 40, x: 500, y: 200, icon: '', iconSize: 120, frameSize: 180, radius: 90, taken: false, hasChoices: false, numberSize: 100 }],
   masteryEffects: [],
   bounds: { minX: 0, minY: 0, maxX: 1000, maxY: 500 },
   mainBounds: { minX: 0, minY: 0, maxX: 1000, maxY: 500 },
@@ -111,6 +112,14 @@ describe('PulseRings', () => {
     expect(core.context.circles).toEqual(glow.context.circles);
     expect(glow.context.strokes).toEqual([{ width: style.glowWidth / 0.5, color: style.glowColor }]);
     expect(core.context.strokes).toEqual([{ width: style.coreWidth / 0.5, color: style.coreColor }]);
+  });
+
+  it('rings a highlighted quest reward around its frame', () => {
+    const rings = new PulseRings();
+
+    rings.show(input(new Set([40]), 1), 0);
+
+    expect(parts(rings).glow.context.circles).toEqual([[500, 200, 90 + gap]]);
   });
 
   it('rings a node of the active ascendancy disc where the hub draws it', () => {
