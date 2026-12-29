@@ -1047,7 +1047,7 @@ describe('buildTooltip, the marks of an item\'s mods', () => {
     expect(mark(shown(0, true))).toBe('VeiledModAbyssHighlighted');
   });
 
-  it("draws a Vaal unique modifier white and last, among the unique's own with a red V in the advanced view", () => {
+  it("draws the Vaal unique modifiers white and together, among the unique's own with a red V in the advanced view", () => {
     const own = (text: string, extra: object = {}) => mod([], { stats: [text], generationType: 'Unique', ...extra });
     const changed = {
       item: item({ origin: { id: 'Vaal', format: 'Vaal {0}' } }),
@@ -1060,6 +1060,8 @@ describe('buildTooltip, the marks of an item\'s mods', () => {
 
     expect(usual.symbol).toBe('mask');
     expect(usual.sections.at(-1)!.map((line) => [line[0]!.text, line[0]!.colour])).toEqual([['First', 'magic'], ['Third', 'magic'], ['Changed', '#ffffff']]);
+    // Before the unique's own where the item has a Vaal one first.
+    expect(marked({ ...changed, explicits: ['Changed', 'First', 'Third'] }).sections.at(-1)!.map((line) => line[0]!.text)).toEqual(['Changed', 'First', 'Third']);
     expect(advanced.sections.at(-1)!.map((line) => [line.at(-1)!.text, line.at(-1)!.colour])).toEqual([['First', 'magic'], ['Changed', '#ffffff'], ['Third', 'magic']]);
     expect(banded(advanced).slice(-4)).toEqual([['dark-band', 'First', 3, 'left'], ['dark-band', 'First', 1, 'right'], ['dark-band', 'Changed', 1, 'right'], ['dark-band', 'Third', 1, 'right']]);
     expect(marks(green)).toEqual([[['U', '#aaaaaa']], [['V', 'vaalmutated']], [['U', '#aaaaaa']]]);

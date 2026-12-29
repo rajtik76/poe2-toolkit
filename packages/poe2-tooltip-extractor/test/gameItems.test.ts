@@ -303,6 +303,21 @@ describe.skipIf(!available())("items' properties as the game shows them", () => 
       expect(bands(advanced.sections[2]!)).toEqual(['HoverModBg left 0+4', 'HoverModBg right 0+1', 'HoverModBg right 1+1', 'HoverModBg right 2+1', 'HoverModBg right 3+1']);
     });
 
+    it('shows Soul Tether whose first two modifiers were replaced: both Vaal ones before its own', () => {
+      const { usual } = shown(tether, {
+        corrupted: true, implicits: [own('BeltImplicitIncreasedCharmDuration1', 20), own('BeltImplicitCharmSlots3', 2)],
+        // 173 a minute is 2.88 a second.
+        explicits: [own('UniqueMutatedVaalEnergyShieldRecoveryRate', 15), own('UniqueMutatedVaalLifeDegenerationPercentGracePeriod', 173), loss, excess],
+      });
+
+      expect(usual.sections[2]!.map((line) => [words(line), line[0]!.colour])).toEqual([
+        ['15% increased Energy Shield Recovery rate', '#ffffff'],
+        ['Lose 2.88% of maximum Life per second', '#ffffff'],
+        ['You lose 5% of maximum Energy Shield per second', TOOLTIP_COLOURS.itemMods],
+        ['Excess Life Recovery from Leech is applied to Energy Shield', TOOLTIP_COLOURS.itemMods],
+      ]);
+    });
+
     it("shows Atziri's Rule, corrupted, with values outside the ranges it shows (#156)", () => {
       const { usual, advanced } = shown(rule, {
         itemLevel: 79, quality: 20, corrupted: true,

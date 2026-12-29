@@ -637,8 +637,9 @@ const explicits: ItemTooltipInput['explicits'] = [
   crafted one, without the green marks.
 
 **A Vaal unique modifier**, one a Vaal Cultivation Orb put on a corrupted Vaal unique, is told by its tag
-(mod-extractor's `isVaalUnique`, from `tagIds`). Its line is white and after the unique's other mods; in the advanced
-view it stays where the item has it, in the place of the one it replaced, with a red "V" for the "U". Seen on a Soul Tether with one of them
+(mod-extractor's `isVaalUnique`, from `tagIds`). Its line is white, the lines of such modifiers together: before the unique's own where
+the item has a Vaal one first, else after them, so keep the item's modifiers in the order it has them. In the advanced
+view each stays where the item has it, in the place of the one it replaced, with a red "V" for the "U". Seen on two Soul Tethers, with one and with two of them
 (1.0.1.2.2); the game's market draws it otherwise, red and first. Not seen: one on Fists of Stone, drawn as white with its tier.
 
 The red marks of a mod of the Conquerors of Wraeclast (the gem, the band, "CoW" for the tier) are not

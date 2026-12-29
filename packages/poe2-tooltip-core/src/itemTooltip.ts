@@ -291,15 +291,15 @@ const ofGenesisTree = ({ mod }: ItemMod): boolean => mod.spawnWeights?.some(({ t
 /**
  * An item's explicit mods in the order the game shows them, those of a kind together, and the colour of their lines:
  * fractured, the others, desecrated, crafted. Seen on Eagle Spire, a staff with one of each (1.0.1.2.2). A Vaal unique
- * modifier is after a unique's own: seen on Soul Tether. The game's market, a layout of its own, has other orders. An item has desecrated mods of the Genesis Tree or others, not both seen: their order is not known.
+ * modifier is of a kind beside a unique's own ({@link kindsOf}). The game's market, a layout of its own, has other orders. An item has desecrated mods of the Genesis Tree or others, not both seen: their order is not known.
  */
 const MOD_KINDS: readonly { is: (mod: ItemMod) => boolean; colour: string; marks?: DesecratedMarks }[] = [
   { is: ({ fractured, crafted }) => fractured && crafted, colour: TOOLTIP_COLOURS.itemFracturedCrafted },
   { is: ({ fractured }) => fractured, colour: TOOLTIP_COLOURS.itemFractured },
   { is: (mod) => !mod.crafted && !mod.desecrated && !ofVaal(mod), colour: TOOLTIP_COLOURS.itemMods },
+  { is: (mod) => !mod.crafted && !mod.desecrated && ofVaal(mod), colour: TOOLTIP_COLOURS.itemVaalMods },
   { is: (mod) => !mod.crafted && ofGenesisTree(mod), colour: TOOLTIP_COLOURS.itemMods, marks: { band: 'breachBand', tier: TOOLTIP_COLOURS.itemBreachMark } },
   { is: ({ crafted, desecrated }) => !crafted && desecrated, colour: TOOLTIP_COLOURS.itemMods, marks: { band: 'desecratedBand', tier: TOOLTIP_COLOURS.itemDesecratedMark } },
-  { is: ({ crafted }) => !crafted, colour: TOOLTIP_COLOURS.itemVaalMods },
   { is: () => true, colour: TOOLTIP_COLOURS.itemCrafted },
 ];
 
@@ -307,6 +307,21 @@ const kindOf = (mod: ItemMod): number => MOD_KINDS.findIndex(({ is }) => is(mod)
 
 /** The kind of the mods without a mark, a unique's own among them. */
 const OWN_KIND = MOD_KINDS.findIndex(({ colour }) => colour === TOOLTIP_COLOURS.itemMods);
+
+/** The kind of the Vaal unique modifiers, the next one. */
+const VAAL_KIND = OWN_KIND + 1;
+
+/**
+ * The kinds in the order the usual view has them on an item: {@link MOD_KINDS}, but of a unique's own modifiers and the Vaal
+ * ones those come first whose modifier the item has first. Two Soul Tethers of the game (1.0.1.2.2): one that lost its
+ * second modifier has the Vaal one last, one that lost its first two has both Vaal ones first.
+ */
+function kindsOf(mods: readonly ItemMod[]): number[] {
+  const kinds = [...MOD_KINDS.keys()];
+  const first = mods.map(kindOf).find((kind) => kind === OWN_KIND || kind === VAAL_KIND);
+
+  return first === VAAL_KIND ? kinds.map((kind) => (kind === OWN_KIND ? VAAL_KIND : kind === VAAL_KIND ? OWN_KIND : kind)) : kinds;
+}
 
 /**
  * How the game marks the mod when it is a desecrated one: the gem in the header, the band behind its lines, its tier's colour.
@@ -325,7 +340,8 @@ function band(art: Exclude<keyof ItemArt, 'desecratedSymbol' | 'vaalSymbol' | 'h
 /** The explicit mods' lines, each kind's summed and ordered on its own, then the text lines. */
 function explicitLines(mods: readonly ItemMod[], writer: ModWriter, texts: readonly string[]): Line[] {
   return [
-    ...MOD_KINDS.flatMap(({ colour, marks }, kind) => {
+    ...kindsOf(mods).flatMap((kind) => {
+      const { colour, marks } = MOD_KINDS[kind]!;
       const lines = summedLines(mods.filter((mod) => kindOf(mod) === kind), writer, [], colour);
 
       // Each on a band of its own: the lines are summed, so none is one mod's.
@@ -416,7 +432,7 @@ const tierMark = (input: ItemTooltipInput) => (entry: ItemMod): string | null =>
 /**
  * The explicit mods' groups, in the advanced view's order: prefixes, suffixes, a unique's own mods, then any other; in a
  * group by {@link MOD_KINDS}, those of a kind as the item has them. A Vaal unique modifier stays among the unique's own,
- * where the one it replaced was: the usual view alone has it last.
+ * where the one it replaced was: the usual view alone has the Vaal ones together.
  */
 function explicitGroups(input: ItemTooltipInput, given: readonly ItemMod[]): ModGroup[] {
   const place = (entry: ItemMod): number => (ofVaal(entry) ? OWN_KIND : kindOf(entry));

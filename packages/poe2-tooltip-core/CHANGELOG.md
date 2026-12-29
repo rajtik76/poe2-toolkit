@@ -27,8 +27,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 - `levelFromGlobalModifiers` of a gem's tooltip (#121): the levels a character's modifiers add, on a row
   of their own, "+3 Levels from Global Modifiers". Needs tooltip-extractor's data extracted again.
 - The mask in the header of a Vaal unique (#122, `Tooltip.symbol`), by the `id` of its `origin`.
-- A Vaal unique modifier (#122) in white after the unique's other mods, in the advanced view in its place
-  among them with a red "V". `TOOLTIP_COLOURS.itemVaalMods` and `itemVaalMark`.
+- The Vaal unique modifiers (#122) in white, together before or after the unique's own, as the item has them;
+  in the advanced view each in its place among them with a red "V". `TOOLTIP_COLOURS.itemVaalMods` and `itemVaalMark`.
 - `hinekorasLock` of an item (#122): the eye and the text of Hinekora's Lock, the tooltip's last section.
   `Span.imageHeight` says how tall an image is against the text. Needs tooltip-extractor's data extracted again.
 
