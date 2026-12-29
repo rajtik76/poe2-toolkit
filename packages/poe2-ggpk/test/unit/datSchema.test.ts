@@ -180,6 +180,13 @@ describe('tableColumns', () => {
     ]);
   });
 
+  it("names the texts and the icon of a quest's passive", () => {
+    const types = ['foreignrow', 'foreignrow', 'string', 'foreignrow', 'string', 'bool', 'string'];
+    const columns = tableColumns(schemaOf({ name: 'PassiveSkillQuestStaticRewards', validFor: POE2, columns: types.map((type) => column(null, type)) }), 'PassiveSkillQuestStaticRewards');
+
+    expect(columns.map(({ name }) => name)).toEqual([null, null, 'UnlockText', null, 'Description', null, 'Icon']);
+  });
+
   it('does not change the schema it was given, and names no column the schema leaves unnamed', () => {
     const schema = schemaOf({ name: 'PassiveSkills', validFor: POE2, columns: [column(null, 'bool'), column('HideConnection', 'bool')] });
 

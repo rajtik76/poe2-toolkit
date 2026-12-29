@@ -69,6 +69,10 @@ interface Correction {
 const CORRECTIONS: readonly Correction[] = [
   // Milliseconds an attack takes beyond its weapon's, "Added Attack Time: +1.00s". Path of Building's spec names it so.
   { table: 'GrantedEffectsPerLevel', index: 23, name: 'AdditionalAttackTime', type: 'i32' },
+  // What the passive tree says of a quest's passive, and its icon: "Unlocked in Act 1", "Find Beira in Clearfell". Named as in Path of Building's spec.
+  { table: 'PassiveSkillQuestStaticRewards', index: 2, name: 'UnlockText', type: 'string' },
+  { table: 'PassiveSkillQuestStaticRewards', index: 4, name: 'Description', type: 'string' },
+  { table: 'PassiveSkillQuestStaticRewards', index: 6, name: 'Icon', type: 'string' },
 ];
 
 /**

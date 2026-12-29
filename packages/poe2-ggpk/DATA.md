@@ -98,8 +98,9 @@ Things that matter when reading them:
 - **Unnamed columns.** Some columns are known by position and type only, until
   someone works out what they are and dat-schema names them. Every column the
   toolkit reads is named there since poe-tool-dev/dat-schema#273
-  (2026-12-17), but `GrantedEffectsPerLevel.AdditionalAttackTime`, which
-  this package names by its position until the schema does; a patch whose kept schema is older is decoded with the
+  (2026-12-17), but `GrantedEffectsPerLevel.AdditionalAttackTime` and
+  `PassiveSkillQuestStaticRewards.UnlockText`, `Description` and `Icon`, which
+  this package names by their position until the schema does; a patch whose kept schema is older is decoded with the
   latest build in its place.
 - **Renamed columns.** dat-schema renames a column once someone works out what
   it is. A column list that still names the old column fails with `no column

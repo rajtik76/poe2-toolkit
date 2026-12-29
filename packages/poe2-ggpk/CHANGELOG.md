@@ -4,6 +4,13 @@ All notable changes to `@poe2-toolkit/ggpk` are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `PassiveSkillQuestStaticRewards.UnlockText`, `Description` and `Icon`, columns dat-schema leaves
+  unnamed (#133).
+
 ## [5.7.0] - 2026-12-29
 
 ### Added
