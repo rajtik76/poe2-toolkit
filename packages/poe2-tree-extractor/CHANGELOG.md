@@ -4,6 +4,17 @@ All notable changes to `@poe2-toolkit/tree-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `x`, `y`, `icon`, `unlockText` and `description` on the quest rewards of `data.json` (#133): the
+  place on the ring around the ascendancy, the icon and the game's words on how to get one. It
+  reads three more columns of `PassiveSkillQuestStaticRewards`, `UnlockText`, `Description` and
+  `Icon`: decode the tables again.
+- The `quest-rewards` atlas (#133): the icons in colour and in grey, the frames and the numbers the
+  rewards are drawn with, and its counts in the report.
+
 ## [5.7.0] - 2026-12-29
 
 ### Changed

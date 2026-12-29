@@ -24,6 +24,8 @@ const golden = (): string => JSON.stringify(older(JSON.parse(readFileSync(GOLDEN
  * The tree less the fields newer than the oldest golden data, which are compared on their own. Both sides lose them, so
  * golden data from before them and golden data from a release that has them compare the same.
  */
+const BONUS_ICONS = 'Art/2DArt/UIImages/InGame/PassiveTree/BonusIcons/';
+
 function older(tree: TreeExport): TreeExport {
   const nodes = Object.fromEntries(
     Object.entries(tree.nodes).map(([id, node]) => {
@@ -175,8 +177,13 @@ describe.skipIf(!inputsAvailable() || !goldenDataAvailable())('buildTree reprodu
       stats: ['+10% to Cold Resistance'],
       statsMarkup: ['+10% to [Resistances|Cold Resistance]'],
       statIds: ['base_cold_damage_resistance_%'],
+      x: 583.585,
+      y: -1512.555,
+      icon: `${BONUS_ICONS}A1WolfHead`,
+      unlockText: 'Unlocked in Act 1',
+      description: 'Find Beira in Clearfell',
     });
-    expect(rewards.get(52660)).toEqual({ skill: 52660, name: 'Venom Draught', stats: [] });
+    expect(rewards.get(52660)).toMatchObject({ skill: 52660, name: 'Venom Draught', stats: [], icon: `${BONUS_ICONS}A3Potion` });
     // Undying Hate's notables, none of them on the tree.
     expect(Object.keys(tree.jewelPassives)).toHaveLength(25);
     expect(tree.jewelPassives[32578]).toMatchObject({ skill: 32578, name: 'Ephemeral Contact' });
@@ -188,6 +195,32 @@ describe.skipIf(!inputsAvailable() || !goldenDataAvailable())('buildTree reprodu
     const chosen = new Set(tree.questRewards.map((reward) => reward.choiceOf));
 
     expect(tree.questRewards.filter((reward) => (reward.stats.length === 0) !== chosen.has(reward.skill))).toEqual([]);
+  });
+
+  it('places every reward on the ring around the ascendancy, and no choice', () => {
+    const placed = tree.questRewards.filter((reward) => reward.x !== undefined);
+
+    expect(placed).toHaveLength(19);
+    expect(placed.filter((reward) => reward.choiceOf !== undefined)).toEqual([]);
+    expect(tree.questRewards.filter((reward) => reward.x === undefined && reward.choiceOf === undefined)).toEqual([]);
+
+    for (const { x, y } of placed) {
+      expect(Math.hypot(x!, y!)).toBeGreaterThan(1610);
+      expect(Math.hypot(x!, y!)).toBeLessThan(1635);
+    }
+  });
+
+  it("orders a reward's choices as PassiveSkillVariants does, the numbers of the game's tooltip", async () => {
+    const source = await createCdnSource({ patch: PATCH, cacheDir: CACHE_DIR, tablesDir: TABLES_DIR });
+    const rows = (await source.table('PassiveSkillVariants')) as { Type: number; Variant: number }[];
+    const passives = (await source.table('PassiveSkills')) as { PassiveSkillGraphId: number; VariantType: number | null }[];
+
+    for (const reward of tree.questRewards.filter(({ choiceOf }) => choiceOf === undefined)) {
+      const type = passives.find((row) => row.PassiveSkillGraphId === reward.skill)!.VariantType;
+      const variants = type === null ? [] : rows.filter((row) => row.Type === type).map((row) => passives[row.Variant]!.PassiveSkillGraphId);
+
+      expect(tree.questRewards.filter(({ choiceOf }) => choiceOf === reward.skill).map(({ skill }) => skill), reward.name).toEqual(variants);
+    }
   });
 
   it('serializes to the golden bytes exactly (1:1)', () => {

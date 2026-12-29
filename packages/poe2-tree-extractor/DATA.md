@@ -180,7 +180,7 @@ export:
   (Waterman, Trawler, Boatman, ...); GGG's export lists their 170 nodes, Path of
   Building does not;
 - a node with `IsFree` and no icon is a quest reward ("Medved's Boon" and 18
-  more) that the `.psg` places but the game never draws.
+  more): it goes in `questRewards`, see [Quest rewards](#quest-rewards).
 
 **Names.** `Name` and stat text carry GGG markup: `[ref|display]` shows
 `display`, `[ref]` shows `ref`, `<tag>{text}` shows `text`. An ascendancy start
@@ -372,12 +372,35 @@ the tree still exist; skip them.
 |---|---|
 | `PassiveSkill1` | the passive, a `PassiveSkills` row |
 | `PassiveSkill2` | on a choice, the reward it belongs to (Venom Draught of Stone: Venom Draught); null on a reward itself |
+| `UnlockText` (2) | where it unlocks: "Unlocked in Act 1" |
+| `Description` (4) | how to get it: "Find Beira in Clearfell" |
+| `Icon` (6) | its icon, a UI sprite name: `Art/2DArt/UIImages/InGame/PassiveTree/BonusIcons/A1WolfHead` |
 | `QuestFlag1`, `QuestFlag2` | `QuestFlags` rows, such as `Act1BossCompleteOrInAct2Town` and `Visited-G_Endgame_Town`; not read |
+| index 5, a bool | not known, not read: false on the rewards with choices and on the choices of Clan Relics and Goddess of Justice, true on the rest |
+
+dat-schema leaves the columns 2, 4, 5 and 6 unnamed; `@poe2-toolkit/ggpk` names the three
+that are read, as Path of Building's spec does.
 
 Their `PassiveSkills.Id` starts with `QuestFlagRewardPassive`. They are the free
-rows without an icon (`IsFree`, no `Icon_DDSFile`), which is how the tree's nodes
-leave them out: the `.psg` places some, GGG's own export has none. A reward with
-choices has no stats and a `VariantType`, whose picks are the same choices.
+rows without an icon in that table (`IsFree`, no `Icon_DDSFile`), which is how the
+tree's nodes leave them out, as GGG's own export does. A reward with choices has no
+stats and a `VariantType`, whose picks are the same choices in the same order: the
+numbers of the game's tooltip.
+
+The `.psg` places every reward, each in a group of its own on orbit 0, without
+connections, on a circle of about 1610 to 1635 units around the origin. It does not
+place a choice, which takes the place of its reward.
+
+What they are drawn with, checked against screenshots of the game on 1.0.1.2.2:
+
+| What | Where it comes from |
+|---|---|
+| the icon | `PassiveSkillQuestStaticRewards.Icon`, 160x160 |
+| the grey icon | the same name with `Unallocated` after it, in no table; `Unknown`, the icon of the three Boons, and the icons of single choices have none. Not seen in the game |
+| the number of a pick | `Art/2DArt/UIImages/Common/GoldenNumber<n>`, in no table, 100x100. The game draws it over a pick whose icon is its reward's |
+| the frame, under the icon | `PassiveSkillTreeNodeFrameArt` rows `Bonus` and `BonusMultiChoice`, 180x180, which no table points to. `Active` is the frame of a taken one and `Bonus`'s `Normal` that of one not taken, both seen in the game; `BonusMultiChoice` for a reward with choices is a reading of its name |
+
+`BonusLocked` is in the same table; where the game draws it is not known.
 
 Path of Building exports the ones a character has among its nodes, by
 `PassiveSkillGraphId`.
@@ -399,6 +422,7 @@ read from the data; all 87 notables on the amulets of 81 players' builds have on
 | node frames | `PassiveSkillTreeUIArt` row `Character` (main tree) or `Ascendancy` (discs) → its `PassiveFrame`, `NotableFrame`, `KeystoneFrame`, `JewelFrame`, `AscendancyStart` → `PassiveSkillTreeNodeFrameArt` row → `Normal`, `CanAllocate`, `Active` sprite names |
 | mastery patterns | `PassiveSkillTreeMasteryArt.ActiveEffectImage`, a sprite name |
 | jewel circles | `PassiveJewelRadiiArt.Circle1`, `Circle2`, `Inverse1`, `Inverse2`, sprite names |
+| quest rewards | see [Quest rewards](#quest-rewards) |
 | class portraits | `Characters.PassiveTreeImage`, a DDS path |
 | ascendancy portraits | `Ascendancy.PassiveTreeImage`, a DDS path |
 | hub rings | under `Art/2DArt/UIImages/InGame/PassiveTree/`, the static frame uses `PassiveTreeMainCircleBonuses` and falls back to `PassiveTreeMainCircle` if that sprite is absent. The gold highlight uses `PassiveTreeMainCircleActive2`. |

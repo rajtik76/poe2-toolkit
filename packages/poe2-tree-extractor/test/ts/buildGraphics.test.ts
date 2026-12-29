@@ -14,7 +14,7 @@ import { parseShaManifest, readJson  } from '../helpers';
 import type {ManifestEntry} from '../helpers';
 import { CACHE_DIR, GOLDEN_DIR, PATCH, TABLES_DIR, goldenArtAvailable, inputsAvailable } from '../pipeline';
 
-/** The atlases the golden data has; the jewel circles are newer. */
+/** The atlases the golden data has; the jewel circles and the quest rewards are newer. */
 const ATLAS_NAMES: (keyof TreeAtlases)[] = ['skills', 'frame', 'mastery-effect-active'];
 
 const sha = (buf: Uint8Array): string => createHash('sha256').update(buf).digest('hex');
@@ -42,6 +42,15 @@ describe.skipIf(!inputsAvailable() || !goldenArtAvailable())('buildGraphics repr
     const added = wantedSkillIcons(tree).filter(({ variant, icon }) => !older.has(`${variant}:${icon}`));
 
     expect(added.map(({ variant, icon }) => [variant, /Abyss\w+NotableConverted/.test(icon)])).toEqual([['notable', true], ['notable', true], ['notable', true]]);
+  });
+
+  it('packs what the quest rewards are drawn with: two frames in two states, the icons, the grey ones and the numbers', () => {
+    const frames = atlases['quest-rewards'].frames;
+    const sizes = (start: string): string[] => [...new Set(Object.entries(frames).filter(([key]) => key.startsWith(start)).map(([, { frame }]) => `${frame.w}x${frame.h}`))];
+    const count = (start: string): number => Object.keys(frames).filter((key) => key.startsWith(start)).length;
+
+    expect([count('QuestReward'), count('questRewardActive:'), count('questRewardInactive:'), count('questRewardNumber:')]).toEqual([4, 24, 17, 3]);
+    expect([sizes('QuestReward'), sizes('questRewardActive:'), sizes('questRewardInactive:'), sizes('questRewardNumber:')]).toEqual([['180x180'], ['160x160'], ['160x160'], ['100x100']]);
   });
 
   it('packs the circle and the ring edge of a jewel', () => {

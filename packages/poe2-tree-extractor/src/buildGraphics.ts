@@ -1,6 +1,6 @@
 /**
  * Builds the passive-tree sprite atlases from GGPK art: skill icons (`skills`), node frames (`frame`), mastery effect
- * patterns (`mastery-effect-active`), jewel circles (`jewel-radius`). Keys mirror the engine's `spriteKeys`. The dimmed look is a render-time tint, so no
+ * patterns (`mastery-effect-active`), jewel circles (`jewel-radius`), quest rewards (`quest-rewards`). Keys mirror the engine's `spriteKeys`. The dimmed look is a render-time tint, so no
  * disabled atlas is baked. A sprite the source can't serve is skipped and reported, with no vendored fallback.
  */
 
@@ -16,6 +16,7 @@ export interface TreeAtlases {
   frame: PackedAtlas;
   'mastery-effect-active': PackedAtlas;
   'jewel-radius': PackedAtlas;
+  'quest-rewards': PackedAtlas;
 }
 
 /** Sprites packed and sources missing. `frames` has no `missing` on purpose: its set is a fixed list of UIArt rows. */
@@ -24,6 +25,7 @@ export interface GraphicsReport {
   frames: { packed: number };
   masteryEffects: { packed: number; missing: number };
   jewelRadii: { packed: number; missing: number };
+  questRewards: { packed: number; missing: number };
 }
 
 export interface GraphicsResult {
@@ -114,16 +116,62 @@ export function wantedSkillIcons(tree: TreeExport): { variant: string; icon: str
   return [...wanted.values()];
 }
 
-/** UI sprites by name, each under the key `keyOf` gives it, and how many the source cannot serve. */
-async function uiSprites(source: GraphicsSource, paths: Iterable<string>, keyOf: (path: string) => string): Promise<{ sprites: AtlasSprite[]; missing: number }> {
-  const slots = await mapConcurrent([...paths], CONCURRENCY, async (path) => {
-    const img = await source.uiSprite(path);
+/** A UI sprite to pack: its key, its name, and the one that stands in where the game has none of that name. */
+interface WantedSprite {
+  key: string;
+  path: string;
+  fallback?: string;
+}
 
-    return img ? { key: keyOf(path), width: img.width, height: img.height, rgba: img.rgba } : null;
+/** The sprites wanted, and how many the source cannot serve. */
+async function uiSprites(source: GraphicsSource, wanted: readonly WantedSprite[]): Promise<{ sprites: AtlasSprite[]; missing: number }> {
+  const slots = await mapConcurrent(wanted, CONCURRENCY, async ({ key, path, fallback }) => {
+    const img = (await source.uiSprite(path)) ?? (fallback === undefined ? null : await source.uiSprite(fallback));
+
+    return img ? { key, width: img.width, height: img.height, rgba: img.rgba } : null;
   });
   const sprites = slots.filter((slot): slot is AtlasSprite => slot !== null);
 
   return { sprites, missing: slots.length - sprites.length };
+}
+
+/** The rows of `PassiveSkillTreeNodeFrameArt` the quest rewards are framed with; no table points to them. */
+const QUEST_REWARD_FRAMES = [
+  { row: 'Bonus', key: 'QuestRewardFrame' },
+  { row: 'BonusMultiChoice', key: 'QuestRewardChoiceFrame' },
+] as const;
+
+/** The number the game draws over the icon of a picked choice that has no icon of its own; no table names it. */
+const PICK_NUMBER = 'Art/2DArt/UIImages/Common/GoldenNumber';
+
+/**
+ * What the quest rewards are drawn with: their frames, each icon in colour (`questRewardActive:<icon>`), a reward's in grey
+ * too (`questRewardInactive:<icon>`), and the numbers of the choices (`questRewardNumber:1`). The grey icon is the
+ * `...Unallocated` twin, which no table names; the Boons' "?" has none, so the icon itself takes its place.
+ */
+function questRewardSprites(rewards: TreeExport['questRewards'], frameArt: readonly NodeFrameArtRow[]): WantedSprite[] {
+  if (rewards.length === 0) {
+    return [];
+  }
+
+  // buildTree gives every reward its icon; it is optional for the data of older versions.
+  const icons = new Set(rewards.map((reward) => reward.icon!));
+  const grey = new Set(rewards.filter((reward) => reward.choiceOf === undefined).map((reward) => reward.icon!));
+  // GGG's own two rows, always there: an extraction without them would draw every reward without its frame.
+  const frames = QUEST_REWARD_FRAMES.flatMap(({ row, key }) => {
+    const art = frameArt.find(({ Id }) => Id === row)!;
+
+    return [{ key: `${key}Unallocated`, path: art.Normal! }, { key: `${key}Allocated`, path: art.Active! }];
+  });
+  // The numbers go up to the most choices a reward has.
+  const most = Math.max(...rewards.map(({ skill }) => rewards.filter(({ choiceOf }) => choiceOf === skill).length));
+
+  return [
+    ...frames,
+    ...[...icons].map((icon) => ({ key: `questRewardActive:${icon}`, path: icon })),
+    ...[...grey].map((icon) => ({ key: `questRewardInactive:${icon}`, path: `${icon}Unallocated`, fallback: icon })),
+    ...Array.from({ length: most }, (_, index) => ({ key: `questRewardNumber:${index + 1}`, path: `${PICK_NUMBER}${index + 1}` })),
+  ];
 }
 
 export async function buildGraphics(source: GraphicsSource, tree: TreeExport): Promise<GraphicsResult> {
@@ -187,11 +235,13 @@ export async function buildGraphics(source: GraphicsSource, tree: TreeExport): P
     }
   }
 
-  const mastery = await uiSprites(source, effectImages, (path) => `masteryEffectActive:${path}.png`);
+  const mastery = await uiSprites(source, [...effectImages].map((path) => ({ key: `masteryEffectActive:${path}.png`, path })));
 
   // jewel circles, keyed `jewelRadius:<sprite name>`. The sets share sprites, so each is packed once.
   const circleImages = new Set(Object.values(tree.jewelRadii.art).flatMap((art) => [...art.circles, ...art.inverse]));
-  const circles = await uiSprites(source, circleImages, (path) => `jewelRadius:${path}`);
+  const circles = await uiSprites(source, [...circleImages].map((path) => ({ key: `jewelRadius:${path}`, path })));
+
+  const rewards = await uiSprites(source, questRewardSprites(tree.questRewards, NodeFrameArt));
 
   // Patterns are large (~775²); a wide sheet keeps both dimensions under webp's
   // 16383px cap.
@@ -200,6 +250,7 @@ export async function buildGraphics(source: GraphicsSource, tree: TreeExport): P
     'frame': packAtlas(frameSprites),
     'mastery-effect-active': packAtlas(mastery.sprites, 6000),
     'jewel-radius': packAtlas(circles.sprites),
+    'quest-rewards': packAtlas(rewards.sprites),
   };
 
   return {
@@ -209,6 +260,7 @@ export async function buildGraphics(source: GraphicsSource, tree: TreeExport): P
       frames: { packed: frameSprites.length },
       masteryEffects: { packed: mastery.sprites.length, missing: mastery.missing },
       jewelRadii: { packed: circles.sprites.length, missing: circles.missing },
+      questRewards: { packed: rewards.sprites.length, missing: rewards.missing },
     },
   };
 }

@@ -15,13 +15,14 @@ const LINE = 2147483647;
  * Group 0 (0,0): the Witch start (1), two nodes on ring 1 (2, 3). Group 1 (300,400): the Mercenary start (4) and a mastery
  * only pointing out (6). Group 2 (700,0): a node on an orbit the ring table lacks (7), a variant node (9), a node revealed
  * by an unlock (10), a Sinister socket without an id (11), a variant node whose type has no picks (12), override bases and
- * a target (13, 14, 15) and a jewel socket (16). Group 3 (900,0): a mastery pointed into from both ring nodes (5).
+ * a target (13, 14, 15) and a jewel socket (16). Group 3 (900,0): a mastery pointed into from both ring nodes (5). Groups 4
+ * and 5: the quest rewards (40, 42), the first beyond every node.
  */
 function graph(): Uint8Array {
   const w = new PsgWriter();
   w.u8(3).u8(1).u8(2).u8(1).u8(12); // version, graphType, rings of 1 and 12 slots
   w.u32(1).u32(1).u32(7); // one root: id 1, curvature 7
-  w.u32(4);
+  w.u32(6);
 
   w.f32(0).f32(0).u32(0).u32(0).u8(0).u32(3);
   w.u32(1).u32(0).u32(0).u32(2).u32(2).i32(-3).u32(3).i32(11);
@@ -45,6 +46,11 @@ function graph(): Uint8Array {
 
   w.f32(900).f32(0).u32(0).u32(0).u8(0).u32(1);
   w.u32(5).u32(0).u32(0).u32(0);
+
+  w.f32(1607.2654).f32(-149.625).u32(0).u32(0).u8(0).u32(1);
+  w.u32(40).u32(0).u32(0).u32(0);
+  w.f32(-10).f32(20).u32(0).u32(0).u8(0).u32(1);
+  w.u32(42).u32(0).u32(0).u32(0);
 
   return w.build();
 }
@@ -120,9 +126,9 @@ const TABLES: Record<string, TableRow[]> = {
   ],
   AlternateTreeExtraPassiveOverridesFromJewelStats: [{ PassiveSkill: at('reward_pick') }, { PassiveSkill: atGraph(42) }],
   PassiveSkillQuestStaticRewards: [
-    { PassiveSkill1: at('reward'), PassiveSkill2: null },
-    { PassiveSkill1: at('reward_pick'), PassiveSkill2: at('reward') },
-    { PassiveSkill1: atGraph(42), PassiveSkill2: null },
+    { PassiveSkill1: at('reward'), UnlockText: 'Unlocked in Act 3', Description: 'Find the source', Icon: 'Art/A3Potion', PassiveSkill2: null },
+    { PassiveSkill1: at('reward_pick'), UnlockText: 'Unlocked in Act 3', Description: 'Find the source', Icon: 'Art/A3PotionRed', PassiveSkill2: at('reward') },
+    { PassiveSkill1: atGraph(42), UnlockText: '', Description: '', Icon: 'Art/Unknown', PassiveSkill2: null },
   ],
   // Campaign grants count; logbook and fishing grants do not; a missing flag counts.
   QuestStaticRewards: [
@@ -184,7 +190,7 @@ describe('buildTree rules', async () => {
 
   it('lists the passives quests grant beside the nodes, a pick with the reward it is a choice of', () => {
     expect(tree.questRewards).toEqual([
-      { skill: 40, name: 'Venom Draught', stats: [] },
+      { skill: 40, name: 'Venom Draught', stats: [], x: 1607.265, y: -149.625, icon: 'Art/A3Potion', unlockText: 'Unlocked in Act 3', description: 'Find the source' },
       {
         skill: 41,
         name: 'Venom Draught of Stone',
@@ -192,10 +198,15 @@ describe('buildTree rules', async () => {
         stats: ['25% increased Armour'],
         statIds: ['armour_+%'],
         choiceOf: 40,
+        icon: 'Art/A3PotionRed',
+        unlockText: 'Unlocked in Act 3',
+        description: 'Find the source',
       },
-      { skill: 42, name: '', stats: [] },
+      { skill: 42, name: '', stats: [], x: -10, y: 20, icon: 'Art/Unknown', unlockText: '', description: '' },
     ]);
     expect([40, 41, 42].some((skill) => tree.nodes[skill])).toBe(false);
+    // Beyond every node, and outside the extent all the same: a view fitted to the tree stays as it was.
+    expect(tree.max_x).toBeLessThan(1607);
   });
 
   it('lists the passives a jewel puts in place of others by skill id', () => {

@@ -201,7 +201,7 @@ interface JewelSlotRow { Slot?: number | null }
 interface ClassOverrideRow { SkillToOverride: number; Override: number; CharacterToOverrideFor: number }
 interface QuestStaticRewardRow { QuestFlag?: number | null; WeaponPassives?: number | null }
 interface JewelOverrideRow { PassiveSkill: number }
-interface PassiveQuestRewardRow { PassiveSkill1: number; PassiveSkill2: number | null }
+interface PassiveQuestRewardRow { PassiveSkill1: number; UnlockText: string; Description: string; Icon: string; PassiveSkill2: number | null }
 interface ExperienceLevelRow { Level?: number | null }
 interface QuestFlagRow { Id?: string | null }
 interface PassiveSkillVariantRow { Type?: number | null; Variant?: number | null }
@@ -333,7 +333,7 @@ export interface TreeExport {
   jewelSlots: number[];
   /** The circles jewels draw around their socket: sizes, the bases that have one, art. */
   jewelRadii: JewelRadii;
-  /** The passives quests grant: left out of `nodes`, since they are not on the tree. */
+  /** The passives quests grant, on the ring around the ascendancy: apart from `nodes`, as nothing connects to them. */
   questRewards: QuestReward[];
   /** The passives a jewel puts in place of the tree's (Undying Hate's notables), by skill id: not in `nodes`. */
   jewelPassives: Record<number, JewelPassive>;
@@ -377,7 +377,7 @@ export async function buildTree(source: GgpkSource): Promise<TreeExport> {
     await source.table('AlternateTreeExtraPassiveOverridesFromJewelStats'), 'AlternateTreeExtraPassiveOverridesFromJewelStats', ['PassiveSkill'],
   );
   const PassiveQuestRewards = assertRequiredRows<PassiveQuestRewardRow>(
-    await source.table('PassiveSkillQuestStaticRewards'), 'PassiveSkillQuestStaticRewards', ['PassiveSkill1', 'PassiveSkill2'],
+    await source.table('PassiveSkillQuestStaticRewards'), 'PassiveSkillQuestStaticRewards', ['PassiveSkill1', 'UnlockText', 'Description', 'Icon', 'PassiveSkill2'],
   );
   const ExperienceLevels = (await source.table('ExperienceLevels')) as ExperienceLevelRow[];
   const QuestFlags = (await source.table('QuestFlags')) as QuestFlagRow[];
@@ -458,8 +458,8 @@ export async function buildTree(source: GgpkSource): Promise<TreeExport> {
 
   // Released content only, as PoB's passivetree export keeps it: nodes with a name
   // that isn't a [DNT ...] placeholder, outside disabled or [DNT ...] ascendancies.
-  // Free nodes without an icon are quest rewards (1.0's "Boon" nodes) that the .psg
-  // places but GGG's own tree export leaves out. A mastery needs no name: 1.0 ships
+  // Free nodes without an icon in `PassiveSkills` are quest rewards, which GGG's own tree
+  // export leaves out: they go in `questRewards`, with the icon their own table has. A mastery needs no name: 1.0 ships
   // one unnamed (the bleeding pattern by "Rivers of Blood"), and GGG's export keeps it.
   const DNT = (s: unknown): boolean => typeof s === 'string' && s.startsWith('[DNT');
   const isReleasedAscendancy = (a: AscendancyRow): boolean => Boolean(a.Name) && !DNT(a.Name) && !a.Disabled;
@@ -582,6 +582,13 @@ export async function buildTree(source: GgpkSource): Promise<TreeExport> {
     return { x: group.x + radius * Math.sin(angle), y: group.y - radius * Math.cos(angle) };
   }
 
+  /** {@link position} as the export writes it, to three decimals. */
+  function placeOf(node: PsgNode): { x: number; y: number } {
+    const { x, y } = position(node);
+
+    return { x: Number(x.toFixed(3)), y: Number(y.toFixed(3)) };
+  }
+
   // Real PoE2 classes only: GGPK still carries PoE1 placeholder classes whose
   // ascendancies are all [DNT-UNUSED]. Keep classes with a released ascendancy;
   // remap the class-start indices a node lists onto the filtered class array.
@@ -599,7 +606,6 @@ export async function buildTree(source: GgpkSource): Promise<TreeExport> {
       continue;
     }
 
-    const { x, y } = position(pnode);
     const ascendancy = row.Ascendancy != null ? Ascendancy[row.Ascendancy] : undefined;
     const characters = Array.isArray(row.Characters) ? row.Characters : [];
     const classStart = characters.filter((i) => classRemap.has(i)).map((i) => classRemap.get(i)!);
@@ -638,8 +644,7 @@ export async function buildTree(source: GgpkSource): Promise<TreeExport> {
       group: pnode.group,
       orbit: pnode.orbit,
       orbitIndex: pnode.orbitIndex,
-      x: Number(x.toFixed(3)),
-      y: Number(y.toFixed(3)),
+      ...placeOf(pnode),
       out: connections,
       in: [],
       ...(row.Id ? { stringId: row.Id } : {}),
@@ -865,13 +870,18 @@ export async function buildTree(source: GgpkSource): Promise<TreeExport> {
   const graphIdAt = (index: number): number => PassiveSkills[index]!.PassiveSkillGraphId!;
   const questRewards = PassiveQuestRewards.map((reward): QuestReward => {
     const row = PassiveSkills[reward.PassiveSkill1]!;
+    const skill = graphIdAt(reward.PassiveSkill1);
 
     return {
-      skill: graphIdAt(reward.PassiveSkill1),
+      skill,
       ...markedName(row.Name ?? ''),
       ...markedStats(allStats(row)),
       ...statIdsOf(row),
-      ...(reward.PassiveSkill2 !== null ? { choiceOf: graphIdAt(reward.PassiveSkill2) } : {}),
+      // The .psg places every reward, and no choice: it takes its reward's place.
+      ...(reward.PassiveSkill2 !== null ? { choiceOf: graphIdAt(reward.PassiveSkill2) } : placeOf(psgById.get(skill)!)),
+      icon: reward.Icon,
+      unlockText: reward.UnlockText,
+      description: reward.Description,
     };
   });
 

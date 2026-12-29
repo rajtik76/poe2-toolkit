@@ -15,7 +15,10 @@ export interface TreeData {
   jewelSlots: number[];
   /** The circles jewels draw on the tree, present only when tree-extractor gives them. Read them with {@link jewelRadius}. */
   jewelRadii?: JewelRadii;
-  /** The passives quests grant, present only when tree-extractor gives them. They are no nodes: the tree has no place for them. */
+  /**
+   * The passives quests grant, present only when tree-extractor gives them. The game draws them on the ring around the
+   * ascendancy; they are not among {@link TreeData.nodes}. Read what a build has of them with {@link questPassives}.
+   */
   questRewards?: QuestReward[];
   /**
    * The passives a jewel puts in place of the tree's (Undying Hate's "One Conquered Notable Passive Skill becomes Ephemeral
@@ -44,8 +47,9 @@ export interface JewelPassive {
 }
 
 /**
- * A passive a quest grants. It is not on the tree and costs no point, but Path of Building lists the ones a character
- * has among its allocated nodes, and the pick of a reward with a choice as that node's variant.
+ * A passive a quest grants, on the ring around the ascendancy. It has no connections and costs no point. A build lists
+ * the ones it has among its allocated nodes, and the pick of a reward with a choice as that node's variant, as Path of
+ * Building does.
  */
 export interface QuestReward {
   /** The skill id (PassiveSkillGraphId), as Path of Building lists it. */
@@ -61,6 +65,15 @@ export interface QuestReward {
   statIds?: string[];
   /** The reward this is one choice of, by skill id. Absent on the reward itself. */
   choiceOf?: number;
+  /** Its place on the ring, in tree coordinates. A choice has none: it takes its reward's. Absent in data from before it. */
+  x?: number;
+  y?: number;
+  /** The icon, a UI sprite name (`Art/2DArt/UIImages/InGame/PassiveTree/BonusIcons/A1WolfHead`). Absent in data from before it. */
+  icon?: string;
+  /** Where it unlocks, the game's text: "Unlocked in Act 1". Absent in data from before it. */
+  unlockText?: string;
+  /** How to get it, the game's text: "Find Beira in Clearfell". Absent in data from before it. */
+  description?: string;
 }
 
 /** The sizes a jewel's circle has, the jewel bases that have one by themselves, and the art it is drawn with. */

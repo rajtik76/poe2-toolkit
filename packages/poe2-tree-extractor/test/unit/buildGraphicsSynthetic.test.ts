@@ -55,6 +55,16 @@ function tree(): TreeExport {
         Vaal: { circles: ['Art/Lost', 'Art/Circle'], inverse: ['Art/Inverse', 'Art/Inverse'] },
       },
     },
+    questRewards: [
+      { skill: 40, name: 'Potion', stats: [], icon: 'Art/Potion' },
+      // The first has an icon of its own, the second the reward's.
+      { skill: 41, name: 'Red', stats: [], icon: 'Art/PotionRed', choiceOf: 40 },
+      { skill: 42, name: 'Blue', stats: [], icon: 'Art/Potion', choiceOf: 40 },
+      // The game has no grey icon for it.
+      { skill: 43, name: 'Boon', stats: [], icon: 'Art/Unknown' },
+      // The CDN lacks its icon, in both looks.
+      { skill: 44, name: 'Lost', stats: [], icon: 'Art/LostReward' },
+    ],
   } as unknown as TreeExport;
 }
 
@@ -77,6 +87,8 @@ const TABLES = {
     { Normal: 'Frame/P.n', CanAllocate: 'Frame/P.c.missing', Active: 'Frame/P.a' },
     { Normal: 'Frame/A.n', Active: 'Frame/A.a' },
     { Active: 'Frame/S.a' },
+    { Id: 'Bonus', Normal: 'Frame/B.n', CanAllocate: 'Frame/B.c', Active: 'Frame/B.a' },
+    { Id: 'BonusMultiChoice', Normal: 'Frame/M.n', CanAllocate: 'Frame/M.c', Active: 'Frame/M.a' },
   ],
 };
 
@@ -93,6 +105,17 @@ const SPRITES = {
   'Art/PatternA': solid(10, 10, GREEN),
   'Art/Circle': solid(9, 9, RED),
   'Art/Inverse': solid(9, 9, GREEN),
+  'Frame/B.n': solid(6, 6, RED),
+  'Frame/B.a': solid(6, 6, GREEN),
+  'Frame/M.n': solid(6, 6, RED),
+  'Frame/M.a': solid(6, 6, GREEN),
+  'Art/Potion': solid(5, 5, GREEN),
+  'Art/PotionUnallocated': solid(5, 5, RED),
+  'Art/PotionRed': solid(5, 5, RED),
+  'Art/Unknown': solid(5, 5, GREEN),
+  'Art/2DArt/UIImages/Common/GoldenNumber1': solid(3, 3, RED),
+  'Art/2DArt/UIImages/Common/GoldenNumber2': solid(3, 3, RED),
+  'Art/2DArt/UIImages/Common/GoldenNumber3': solid(3, 3, RED),
 };
 
 describe('buildGraphics', () => {
@@ -150,8 +173,36 @@ describe('buildGraphics', () => {
     expect(report.jewelRadii).toEqual({ packed: 2, missing: 1 });
   });
 
+  it('packs the frames of the quest rewards, their icons in colour and in grey, and as many numbers as a reward has choices', async () => {
+    const { atlases, report } = await buildGraphics(source(TABLES, DDS, SPRITES), tree());
+    const { frames, png } = atlases['quest-rewards'];
+    const sheet = decodePng(png);
+    const colourOf = (key: string): number[] => {
+      const { x, y } = frames[key]!.frame;
+
+      return [...sheet.rgba.subarray((y * sheet.width + x) * 4, (y * sheet.width + x) * 4 + 4)];
+    };
+
+    expect(Object.keys(frames).sort()).toEqual([
+      'QuestRewardChoiceFrameAllocated',
+      'QuestRewardChoiceFrameUnallocated',
+      'QuestRewardFrameAllocated',
+      'QuestRewardFrameUnallocated',
+      'questRewardActive:Art/Potion',
+      'questRewardActive:Art/PotionRed',
+      'questRewardActive:Art/Unknown',
+      'questRewardInactive:Art/Potion',
+      'questRewardInactive:Art/Unknown',
+      'questRewardNumber:1',
+      'questRewardNumber:2',
+    ]);
+    expect([colourOf('questRewardInactive:Art/Potion'), colourOf('questRewardInactive:Art/Unknown')]).toEqual([RED, GREEN]);
+    expect([colourOf('QuestRewardFrameUnallocated'), colourOf('QuestRewardFrameAllocated')]).toEqual([RED, GREEN]);
+    expect(report.questRewards).toEqual({ packed: 11, missing: 2 });
+  });
+
   it('builds nothing from an export with no nodes and a source with no tables', async () => {
-    const empty = { nodes: {}, skillOverrides: {}, classes: [], jewelRadii: { art: {} } } as unknown as TreeExport;
+    const empty = { nodes: {}, skillOverrides: {}, classes: [], jewelRadii: { art: {} }, questRewards: [] } as unknown as TreeExport;
     const { atlases, report } = await buildGraphics(source({}, {}, {}), empty);
 
     expect(report).toEqual({
@@ -159,6 +210,7 @@ describe('buildGraphics', () => {
       frames: { packed: 0 },
       masteryEffects: { packed: 0, missing: 0 },
       jewelRadii: { packed: 0, missing: 0 },
+      questRewards: { packed: 0, missing: 0 },
     });
     expect(atlases.skills.frames).toEqual({});
     expect(atlases.frame.frames).toEqual({});

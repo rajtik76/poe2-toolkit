@@ -62,7 +62,7 @@ columns this extractor reads per table, so nothing else is decoded, and
 ```ts
 interface TreeBundle {
   data: TreeExport;               // the data.json payload (tree-core's normalize input)
-  graphics: GraphicsResult;       // four packed sprite atlases + a pack/skip report
+  graphics: GraphicsResult;       // five packed sprite atlases + a pack/skip report
   centre: Record<string, Buffer>; // centre art PNGs keyed by output name
   classes: CatalogClass[];        // playable classes + their ascendancies (tree-core's classCatalog)
   ascendancySkills: AscendancySkill[]; // the ascendancies' nodes that grant a skill (tree-core's ascendancySkills)
@@ -173,40 +173,71 @@ coordinates and stat text vary per extract. The rules the types don't spell out:
 
 #### Quest rewards
 
-`questRewards` lists the passives quests grant:
+`questRewards` lists the passives quests grant, which the game draws on the ring
+around the ascendancy:
 
 ```json
 [
-  { "skill": 52660, "name": "Venom Draught", "stats": [] },
+  {
+    "skill": 52660,
+    "name": "Venom Draught",
+    "stats": [],
+    "x": 1029.725,
+    "y": 1257.455,
+    "icon": "Art/2DArt/UIImages/InGame/PassiveTree/BonusIcons/A3Potion",
+    "unlockText": "Unlocked in Act 3",
+    "description": "Find the source of the Orok poison in the Venom Crypts"
+  },
   {
     "skill": 51539,
     "name": "Venom Draught of Stone",
     "stats": ["25% increased Stun Threshold"],
     "statsMarkup": ["25% increased [StunThreshold|Stun Threshold]"],
     "statIds": ["stun_threshold_+%"],
-    "choiceOf": 52660
+    "choiceOf": 52660,
+    "icon": "Art/2DArt/UIImages/InGame/PassiveTree/BonusIcons/A3PotionRed",
+    "unlockText": "Unlocked in Act 3",
+    "description": "Find the source of the Orok poison in the Venom Crypts"
   }
 ]
 ```
 
-- **They are not in `nodes`.** The tree has no place for them and they cost no
-  point. Path of Building still lists the ones a character has in its `<Spec nodes>`,
+- **They are not in `nodes`.** Nothing connects to them and they cost no
+  point, and `min_x` ... `max_y` leave them out. Path of Building still lists the ones a character has in its `<Spec nodes>`,
   so an importer that checks ids against `nodes` has to know these too.
 - **`choiceOf` marks a choice** and names the reward it belongs to, which has no
   lines of its own. Path of Building lists the reward as the node and the choice
-  as its `<VariantOverride effectId>`.
+  as its `<VariantOverride effectId>`. The choices are in the order the game
+  numbers them in, 1 first.
+- **`x` and `y`** are the reward's place in tree coordinates. A choice has none:
+  it takes its reward's.
+- **`icon`** is a UI sprite name, not a DDS path as a node's. The `quest-rewards`
+  atlas has it packed. A choice may have the icon of its reward, and the game then
+  draws its number over it.
+- **`unlockText` and `description`** are the game's words on where a reward unlocks
+  and how to get it. Where the game shows them is not known.
 - `nameMarkup` and `statsMarkup` are there as on a node.
 
 ### `graphics`: the sprite atlases (`GraphicsResult`)
 
-`graphics.atlases` holds the four packed atlases - `skills`, `frame`,
-`mastery-effect-active` and `jewel-radius` (the circles jewels draw, keyed
-`jewelRadius:<sprite name>`) - each a `PackedAtlas` (PNG bytes plus a frame-map keyed
+`graphics.atlases` holds the five packed atlases - `skills`, `frame`,
+`mastery-effect-active`, `jewel-radius` (the circles jewels draw, keyed
+`jewelRadius:<sprite name>`) and `quest-rewards` - each a `PackedAtlas` (PNG bytes plus a frame-map keyed
 by the renderer's sprite key). `graphics.report` counts what happened per atlas:
 `packed` decoded successfully, `missing` could not be served (skipped, never
 substituted from a vendored asset). Note the `frames` report has no `missing`
 count - the frame set is a fixed known list, so there is nothing to miss; the
-asymmetry with `skills`/`masteryEffects`/`jewelRadii` is intentional.
+asymmetry with the other four is intentional.
+
+`quest-rewards` has all the quests' passives are drawn with:
+
+| Key | Sprite |
+|---|---|
+| `questRewardActive:<icon>` | the icon in colour, of every reward and choice |
+| `questRewardInactive:<icon>` | a reward's icon in grey, for one not taken; the "?" of the three Boons has no grey twin, so it is the same sprite |
+| `questRewardNumber:<n>` | the golden number of a choice |
+| `QuestRewardFrameAllocated`, `QuestRewardFrameUnallocated` | the frame of a reward without choices, drawn under the icon |
+| `QuestRewardChoiceFrameAllocated`, `QuestRewardChoiceFrameUnallocated` | the frame of one with choices |
 
 ### `centre`: the centre art (`Record<string, Buffer>`)
 
@@ -248,7 +279,7 @@ poe2-export-tables \
   --cache ./.cache
 ```
 
-It writes `data.json`, the four atlases as
+It writes `data.json`, the five atlases as
 `assets/<name>.png` + `<name>.json`, the centre art as `centre/<name>.png`, and
 `classes.json`: the playable classes with their ascendancies and portrait names,
 with the game's number of each class (`integerId`), a few KB, for class pickers,
@@ -287,7 +318,8 @@ they join is mapped in
   `QuestStaticRewards`, `QuestFlags` and `ExperienceLevels` are in
   `GGPK_COLUMNS` for this.
 - **Quest rewards** come from `PassiveSkillQuestStaticRewards`, one row per
-  passive, joined to `PassiveSkills` for the name and stat lines.
+  passive, joined to `PassiveSkills` for the name and stat lines, and to the `.psg`
+  for a reward's place.
 - **Sprites** are decoded from GGPK DDS art and packed into atlases keyed exactly
   as the renderer expects. Skill icons pack a single colour sprite per node; the
   unallocated/dimmed look is a render-time tint (a grey multiply, the game's own
