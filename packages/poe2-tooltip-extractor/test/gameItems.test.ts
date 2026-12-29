@@ -227,7 +227,7 @@ describe.skipIf(!available())("items' properties as the game shows them", () => 
       'HoverModBg left 0+4', 'HoverModBgAbyss both 0+1', 'HoverModBgAbyss both 1+2', 'HoverModBgAbyss both 3+1',
       'HoverModBg left 4+3', 'HoverModBgAbyss both 4+1', 'HoverModBgAbyss both 5+1', 'HoverModBgAbyss both 6+1',
     ]);
-    // In the usual view a band for each line, as the market's website has it.
+    // In the usual view a band for each line, as the game's market has it.
     expect(bands(shown(false).sections[3]!)).toEqual([0, 1, 2, 3, 4, 5, 6].map((line) => `HoverModBgAbyss both ${line}+1`));
   });
 

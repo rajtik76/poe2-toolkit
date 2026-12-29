@@ -613,7 +613,7 @@ const explicits: ItemTooltipInput['explicits'] = [
   span with `band`, its `text` empty), and its tier in green in the advanced view. The band's
   image is its right end; the left one is the same image turned by half a turn. The usual view has a
   band for each line, the advanced one a band for each mod. A desecrated mod of two lines was seen in
-  the game's advanced view (Armageddon Fang); in the usual one on the market's website alone. The art is
+  the game's advanced view (Armageddon Fang); in the usual one in the game's market alone, which has a layout of its own. The art is
   `art.item` of the tooltip data and the green `colours.VeiledModAbyssHighlighted`: data from before
   them gives none of the marks. A desecrated mod of the Genesis Tree, one with a spawn weight on
   `breach_desecration`, has its band and tier in purple (`art.item.breachBand`,
