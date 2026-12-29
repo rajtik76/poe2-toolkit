@@ -4,6 +4,12 @@ All notable changes to `@poe2-toolkit/mod-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `isVaalUnique(mod)` (#122): whether a mod is a Vaal unique modifier, by its tag.
+
 ## [5.7.0] - 2026-12-29
 
 ### Added

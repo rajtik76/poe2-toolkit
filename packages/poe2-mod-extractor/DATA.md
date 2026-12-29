@@ -445,6 +445,14 @@ one (item-extractor's DATA.md), and the Defence one by `defences`, which has no
 name. On 1.0.1.2.2, 30 of the 1 088 mods with it have none of `armour`, `evasion`
 and `energy_shield`.
 
+One tag tells where a mod comes from: `mutatedunique_vaal`, on every modifier a Vaal Cultivation Orb puts on a
+unique (`UniqueMutatedVaal*`, and `HandWrapsUniqueMutatedVaal*`, what they are on Fists of Stone). Three
+named alike have it not: `UniqueMutatedVaalHiddenNonStat` and `...HiddenNonStat1`, which show no line, and
+`UniqueMutatedGlobalCorruptedSpellSkillLevel1`, not seen in the game. The table
+`Incursion2MutatedUniqueModsClient` is about the other side: its one row, `OriginalMods`, lists modifiers of the
+Vaal uniques as they drop (Soul Tether's four are there), by its name and content those an orb can replace. No
+table found joins a new modifier to the one it replaces, or to a unique, so the extractor does not read it.
+
 ## Mods that raise other mods
 
 A few stats raise the values of the item's other mods: "(20-30)% increased Explicit

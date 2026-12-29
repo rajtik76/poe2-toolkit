@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { addableMods, boneFits, canCorrupt, canDesecrate, canRoll, enchantmentKind, isDesecrated, checkModSources, essenceSources, fitsItemLevel, liquidEmotionSources, gameTier, genesisTreeSources, goesOn, modLadders, rollMods, rollValues, rollWeight, sourceFits, countedMod, stonefistSources, spawnLevel, spawnWeight } from '../src/rolls';
+import { addableMods, boneFits, canCorrupt, canDesecrate, canRoll, enchantmentKind, isDesecrated, isVaalUnique, checkModSources, essenceSources, fitsItemLevel, liquidEmotionSources, gameTier, genesisTreeSources, goesOn, modLadders, rollMods, rollValues, rollWeight, sourceFits, countedMod, stonefistSources, spawnLevel, spawnWeight } from '../src/rolls';
 import type { AffixMod, Bone, ModSource, RollableMod, RollMod } from '../src/rolls';
 
 const mod = (level: number, tier: number | null, over: Partial<RollMod> = {}): RollMod => ({
@@ -503,5 +503,13 @@ describe('rollMods', () => {
     expect(rolled.map(({ id }) => id).sort()).toEqual(['Fire', 'Life', 'Mana']);
     expect(rollValues(MODS.Life!)[0]).toBeGreaterThanOrEqual(10);
     expect(rollValues(MODS.Life!)[0]).toBeLessThanOrEqual(19);
+  });
+});
+
+describe('isVaalUnique', () => {
+  it('knows a Vaal unique modifier by its tag, none without tags', () => {
+    expect(isVaalUnique({ tagIds: ['defences', 'mutatedunique_vaal'] })).toBe(true);
+    expect(isVaalUnique({ tagIds: ['defences'] })).toBe(false);
+    expect(isVaalUnique({})).toBe(false);
   });
 });

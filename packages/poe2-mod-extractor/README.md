@@ -277,7 +277,7 @@ without the number. The number is what joins a domain without a name: a
 waystone (`modDomain: null`, `modDomainId: 6`) rolls the waystone mods
 (`domain: "6"`, `domainId: 6`), which no name matches.
 
-`canRoll` is the natural pool, so two kinds of mod that do go on an item are
+`canRoll` is the natural pool, so three kinds of mod that do go on an item are
 not in it:
 
 - **A desecrated mod** is in its own domain (`Unveiled`), yet desecration puts
@@ -293,6 +293,9 @@ not in it:
   item knows: the option `desecrated`; a bone desecrates such an item no more; Omen of
   Putrefaction's up to six replace all its mods at once and corrupt it), and
   `rollMods` never rolls them.
+- **A Vaal unique modifier** has no spawn weight at all: a Vaal Cultivation Orb puts it on a corrupted Vaal
+  unique. `isVaalUnique(mod)` says whether a mod is one, by its tag `mutatedunique_vaal`. No function here
+  offers one: the data does not say on which unique it goes.
 - **An essence's mod** has no positive spawn weight when only an essence gives
   it. Its `essenceItemClasses` gate it, by the item's class.
 

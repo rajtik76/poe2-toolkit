@@ -140,6 +140,19 @@ export function isDesecrated(mod: Pick<RollMod, 'domain' | 'domainId'>): boolean
   return mod.domainId != null ? mod.domainId === DESECRATED_DOMAIN.id : mod.domain === DESECRATED_DOMAIN.name;
 }
 
+/** The tag every Vaal unique modifier has (`Mods.ImplicitTags`), but for one: see {@link isVaalUnique}. */
+const VAAL_UNIQUE = 'mutatedunique_vaal';
+
+/**
+ * Whether a mod is a Vaal unique modifier: one a Vaal Cultivation Orb puts on a corrupted Vaal unique in place of its own,
+ * and the one of Fists of Stone it turns into. By its tag (this package's `tagIds`), so `false` without them.
+ * `UniqueMutatedGlobalCorruptedSpellSkillLevel1` has none, though it is named as the others are: what the game makes of
+ * it we have not seen.
+ */
+export function isVaalUnique({ tagIds }: { tagIds?: readonly string[] | undefined }): boolean {
+  return tagIds?.includes(VAAL_UNIQUE) === true;
+}
+
 /**
  * Whether desecration puts a mod on an item: a desecrated mod (domain `Unveiled`) where the first of its spawn weights
  * whose tag the item has is above 0, as {@link canRoll} reads them, whatever the item's domain. It never rolls
