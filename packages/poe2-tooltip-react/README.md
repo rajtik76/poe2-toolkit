@@ -110,9 +110,9 @@ In the game, Alt also turns an item's tooltip to its advanced view: each mod on
 its own with its range, "Prefix" and "Suffix" at the left edge, each mod's tier
 at the right. Build the item's tooltip with `advanced: pin.frozen` (tooltip-core)
 and it changes while Alt is held. The labels at a line's edge (`Span.edge`) are
-drawn in small type in the body's margin; such a line keeps a
-margin on both sides, so a label never covers its text. Behind them is the game's dark
-band (`Span.band`), one for a group of mods at the left and one for each mod at the right. A
+drawn in small type in the body's margin. Behind them is the game's dark
+band (`Span.band`), one for a group of mods at the left and one for each mod at the right.
+A line with a label or a dark band keeps a margin on both sides, so neither covers its text. A
 mod of several lines has one band, and its tier level with their middle (`Span.lines`), also
 where a line wraps. With tooltip data that lacks the band's art, each label is on a dark box of its own.
 
@@ -251,7 +251,9 @@ of mods, a stat line beside a picker. The lines are what tooltip-core reads the
 game's markup into (`markupLines`), drawn as a tooltip's body draws them, through
 the same CSS variables: the font, each span's colour, a linked word underlined
 with its popup on hover or focus, a gem's tooltip through `gemTooltip`. No frame,
-header or background: the page's own shows behind it.
+header or background: the page's own shows behind it. The bands and the labels of a
+tooltip's own lines reach `1em` out of it at both sides, as into a tooltip's margin: leave
+them that room.
 
 ```tsx
 import { markupLines, TOOLTIP_COLOURS } from '@poe2-toolkit/tooltip-core';

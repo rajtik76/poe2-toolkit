@@ -16,11 +16,13 @@ versions follow [Semantic Versioning](https://semver.org/).
 - `TooltipView` draws the dark bands of an item's advanced view (#137), one behind all the lines of
   a mod or of a group, and a mod's mark level with the middle of its lines (`Span.lines`). Such
   lines are in an element of their own, `poe2-tooltip__block`. `--poe2-tooltip-mod-band-width` sets
-  how far in the dark band reaches.
+  how far in the dark band reaches. `TooltipText` draws them the same way.
 
 ### Changed
 
 - A label at a line's edge has no dark box of its own where a band is behind it (#137).
+- A line with a band at one of its edges keeps the margin of a line with a label, so the band never
+  covers its text (#137).
 
 ## [5.7.0] - 2026-12-29
 

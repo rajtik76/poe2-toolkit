@@ -1,5 +1,5 @@
 import { buildTooltip, markupLines } from '@poe2-toolkit/tooltip-core';
-import type { GemLink, Tooltip, TooltipData } from '@poe2-toolkit/tooltip-core';
+import type { GemLink, Line, Tooltip, TooltipData } from '@poe2-toolkit/tooltip-core';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Root } from 'react-dom/client';
@@ -287,6 +287,28 @@ describe('TooltipView for a gem', () => {
     expect([first, second, desecrated, plain].map((element) => element.style.paddingInline)).toEqual(['3.5em', '3.5em', '3.5em', '']);
     expect([first, second, desecrated].map((element) => (element.lastElementChild as HTMLElement).style.position)).toEqual(['relative', 'relative', 'relative']);
     expect([...document.querySelectorAll<HTMLElement>('.poe2-tooltip__edge')].map((label) => label.style.background)).toEqual(['', '', '']);
+  });
+
+  it('keeps the margin of a line whose only mark is a band at its edge, so the band never covers the text', () => {
+    const side = (more: object) => ({ text: '', colour: 'magic', band: 'dark-band', ...more });
+
+    render({
+      ...GEM,
+      sections: [[
+        // A group of two mods without a tier: the label is by the first alone.
+        [side({ edge: 'left', lines: 2 }), { text: 'Prefix', colour: 'default', edge: 'left' }, side({ edge: 'right' }), ...line('One')],
+        [side({ edge: 'right' }), ...line('Two')],
+        // A group with no label, of one mod.
+        [side({ edge: 'left' }), side({ edge: 'right' }), ...line('Three')],
+        // A group with no label, of one mod of two lines.
+        [side({ edge: 'left', lines: 2 }), side({ edge: 'right', lines: 2 }), ...line('Four')],
+        line('Five'),
+        line('Plain'),
+      ]],
+      sectionStyles: [],
+    });
+
+    expect([...document.querySelectorAll<HTMLElement>('.poe2-tooltip__body .poe2-tooltip__line')].map(({ style }) => style.paddingInline)).toEqual(['3.5em', '3.5em', '3.5em', '3.5em', '3.5em', '']);
   });
 
   it('draws a band for more lines than there are behind those there are', () => {
@@ -855,6 +877,22 @@ describe('TooltipText', () => {
     );
     act(() => q('.poe2-tooltip__keyword').dispatchEvent(new MouseEvent('mouseover', { bubbles: true })));
     expect(q('.poe2-tooltip__popup .poe2-tooltip__title').textContent).toBe('Chaos Bolt');
+  });
+});
+
+describe("TooltipText with a tooltip's own lines", () => {
+  it.each([false, true])('draws the band and the tier of a mod of two lines against both, numbers picked out: %s', (numbers) => {
+    const lines: Line[] = [
+      [{ text: '', colour: 'magic', band: 'dark-band', edge: 'right', lines: 2 }, { text: 'T2', colour: 'default', edge: 'right', lines: 2 }, { text: '+56 to Armour', colour: 'magic' }],
+      [{ text: '+44 to Evasion Rating', colour: 'magic' }],
+    ];
+
+    act(() => root.render(<TooltipText lines={lines} data={DATA} artUrl={artUrl} numbers={numbers} />));
+
+    const block = q('.poe2-tooltip-text > .poe2-tooltip__block');
+
+    expect([...block.children].map((child) => child.className)).toEqual(['poe2-tooltip__band', 'poe2-tooltip__edge poe2-tooltip__edge--right', 'poe2-tooltip__line', 'poe2-tooltip__line']);
+    expect([...block.children].map((child) => child.textContent)).toEqual(['', 'T2', '+56 to Armour', '+44 to Evasion Rating']);
   });
 });
 

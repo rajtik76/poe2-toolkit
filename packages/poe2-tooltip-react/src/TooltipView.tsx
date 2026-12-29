@@ -178,9 +178,7 @@ export function TooltipText({ lines, data, artUrl, gemTooltip, numbers = false, 
   return (
     <GemTooltips.Provider value={gemTooltip ?? inherited}>
       <div className={className ? `poe2-tooltip-text ${className}` : 'poe2-tooltip-text'} style={TEXT}>
-        {shown.map((line, index) => (
-          <LineView key={index} line={line} data={data} artUrl={artUrl} />
-        ))}
+        <Lines lines={shown} style={undefined} data={data} artUrl={artUrl} />
       </div>
     </GemTooltips.Provider>
   );
@@ -315,7 +313,7 @@ function Sections({
   });
 }
 
-/** What lies round a line: whether a label is at its edge and whether a band is behind it, its own or its block's. */
+/** What lies round a line: whether a label or a band is at one of its edges and whether a band is behind it, its own or its block's. */
 interface Surroundings {
   edged?: boolean;
   banded?: boolean;
@@ -353,7 +351,7 @@ function Lines({
       drawn.push(<LineView key={place} line={line} data={data} artUrl={artUrl} band={lineBand(style, place, artUrl)} edged={edged} banded={banded} />);
     } else {
       const over = line.filter((span) => spanLines(span) >= height);
-      const within = { edged: edged || over.some(isLabel), banded: banded || over.some(isBand) };
+      const within = { edged: edged || over.some(isAtEdge), banded: banded || over.some(isBand) };
 
       drawn.push(
         <div key={place} className="poe2-tooltip__block" style={PLACED}>
@@ -371,7 +369,8 @@ function Lines({
 
 const spanLines = (span: Span): number => span.lines ?? 1;
 const isBand = (span: Span): boolean => span.band !== undefined;
-const isLabel = (span: Span): boolean => span.edge !== undefined && !isBand(span);
+const isAtEdge = (span: Span): boolean => span.edge !== undefined;
+const isLabel = (span: Span): boolean => isAtEdge(span) && !isBand(span);
 
 /** The bands and the labels at the ends of a line or of a block of lines. */
 function LineEdges({ spans, banded, data, artUrl }: { spans: readonly Span[]; banded: boolean; data: TooltipData; artUrl: TooltipViewProps['artUrl'] }) {
@@ -676,7 +675,7 @@ function LineView({
   );
 
   return (
-    <div className="poe2-tooltip__line" style={{ ...style, ...(edges.length > 0 && PLACED), ...((edged || edges.some(isLabel)) && EDGED) }}>
+    <div className="poe2-tooltip__line" style={{ ...style, ...(edges.length > 0 && PLACED), ...((edged || edges.some(isAtEdge)) && EDGED) }}>
       <LineEdges spans={edges} banded={onBand} data={data} artUrl={artUrl} />
       {onBand ? <span style={OVER_BAND}>{text}</span> : text}
     </div>
@@ -1088,8 +1087,8 @@ const OVER_BANDS: CSSProperties = { zIndex: 1 };
 const OVER_BAND: CSSProperties = { position: 'relative' };
 
 /**
- * A line with labels at its edges (an item's advanced view), its own or its block's: a margin kept free on both sides, so
- * a label never covers the text and the text stays centred, as the game keeps them in a column of their own.
+ * A line with a label or a band at one of its edges (an item's advanced view), its own or its block's: a margin kept free
+ * on both sides, so neither covers the text and the text stays centred, as the game keeps them in a column of their own.
  */
 const EDGED: CSSProperties = { paddingInline: '3.5em' };
 
