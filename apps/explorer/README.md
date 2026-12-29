@@ -411,7 +411,7 @@ the items, the mods, the augments and the tooltips.
      (`liquidEmotionBases`), the skills it grants (`grantedSkills`), which other mods of its
      item a roll raises (`raises`), its lines over its range
      (`renderRange` over mod-extractor's `descriptions`), each roll's range as
-     its line shows it (`displayMin`, `displayMax`), a value for each roll (the
+     its line shows it (`displayMin`, `displayMax`) and the unit it writes it in (`unit`), a value for each roll (the
      top of its range until set)
      and its lines there (`renderBlock`), both in the game's text, the numbers those
      lines show (`shownValues`) and the raw values `rawModValues` reads back

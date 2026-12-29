@@ -289,8 +289,10 @@ describe('mods sheet', () => {
     mods.Emotion = { ...mods.IncreasedMana1, liquidEmotionBases: ['Ruby', 'Time-Lost Ruby'] };
     expect(stage(await open('&mod=Emotion', files))).toContain('From a Liquid Emotion · on Ruby, Time-Lost Ruby (liquidEmotionBases)');
     expect(stage(desecrated)).not.toContain('Raises');
-    mods.Magnitudes = { ...mods.IncreasedMana1, rolls: [{ stat: 'effect_+%', min: 20, max: 30, displayMin: 20, displayMax: 30, raises: { tags: ['resistance'], implicits: false, explicits: true } }] };
+    mods.Magnitudes = { ...mods.IncreasedMana1, rolls: [{ stat: 'effect_+%', min: 20, max: 30, displayMin: 20, displayMax: 30, unit: { divisor: 100 }, raises: { tags: ['resistance'], implicits: false, explicits: true } }] };
     expect(stage(await open('&mod=Magnitudes', files))).toContain('Raises the item\'s other mods · {"tags":["resistance"],"implicits":false,"explicits":true} (raises)');
+    expect(stage(await open('&mod=Magnitudes', files))).toContain('Written in its unit {"divisor":100} · unit');
+    expect(stage(desecrated)).not.toContain('Written in its unit');
     mods.Herald = { ...mods.IncreasedMana1, grantedSkills: [{ gem: 'UniqueSkillGemHeraldOfAsh', name: 'Herald of Ash', icon: null, maxLevel: 20 }, { gem: 'SkillGemPinnacleOfPower', name: 'Pinnacle of Power', icon: null, minLevel: 20, maxLevel: 20 }] };
     expect(stage(await open('&mod=Herald', files))).toContain(
       'Grants Skill · Herald of Ash (UniqueSkillGemHeraldOfAsh, level 1 to 20), Pinnacle of Power (SkillGemPinnacleOfPower, level 20) (grantedSkills)',
@@ -306,6 +308,7 @@ describe('mods sheet', () => {
     expect(code).toContain('mod.liquidEmotionBases');
     expect(code).toContain('mod.grantedSkills');
     expect(code).toContain('roll.raises');
+    expect(code).toContain('roll.unit');
   });
 
   it('says what did not load', async () => {

@@ -117,6 +117,9 @@ export function ModCard({ id, mod, pick, values, lines, bases, onBase, onChange,
         {mod.rolls.length > 0 && (
           <p className="caption">{`Shown over its range ${JSON.stringify(mod.rolls.map((roll) => [roll.displayMin, roll.displayMax]))} · displayMin, displayMax`}</p>
         )}
+        {mod.rolls.map(({ stat, unit }) => unit !== undefined && (
+          <p key={stat} className="caption">{`Written in its unit ${JSON.stringify(unit)} · unit`}</p>
+        ))}
         <p className="caption">At the roll · renderBlock</p>
         <Lines markup={lines.rolledMarkup} plain={lines.rolled} kit={kit} />
         <p className="caption">{`Shown ${JSON.stringify(lines.shown)} · back to raw values by rawModValues ${JSON.stringify(lines.raw)}`}</p>

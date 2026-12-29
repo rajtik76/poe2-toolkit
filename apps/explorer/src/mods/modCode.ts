@@ -35,6 +35,7 @@ const { data: items } = await extractItems(source);
 const { data: tooltipData } = await extractTooltips(source); // the colours and the keyword popups of its lines
 const mod = mods[${key}]!; // undefined for a key the data lacks
 const shownRange = mod.rolls.map((roll) => [roll.displayMin, roll.displayMax]); // each roll's range as its line shows it
+const units = mod.rolls.map((roll) => roll.unit); // how the line writes each raw value (its divisor, its rounding); undefined where as it is
 const desecrated = mod.desecrated; // of the desecrated pool, never rolled naturally
 const essenceClasses = mod.essenceItemClasses; // the item classes an essence puts it on; undefined for none
 const emotionBases = mod.liquidEmotionBases; // the jewels a Liquid Emotion puts it on, by base name; undefined for none
