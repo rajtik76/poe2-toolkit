@@ -14,9 +14,9 @@ export interface NumberColours {
   dash: string;
 }
 
-/** The line with every number of its plain runs split out; a linked word and an inline image stay as they are. */
+/** The line with every number of its plain runs split out; a linked word, an inline image, a band and a label at the line's edge ("T1") stay as they are. */
 export function pickNumbers(line: Line, colours: NumberColours): Line {
-  return line.flatMap((span) => (span.keyword || span.image || span.band ? [span] : splitSpan(span, colours)));
+  return line.flatMap((span) => (span.keyword || span.image || span.band || span.edge ? [span] : splitSpan(span, colours)));
 }
 
 function splitSpan(span: Span, { value, dash }: NumberColours): Span[] {

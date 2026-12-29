@@ -32,6 +32,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 - "Prefix", "Suffix" and the marks at the right edge of the advanced view are `#aaaaaa`, not the
   darker grey of a row's label (#134).
 - "Item Level 53" of the advanced view's class line is all in white, not its number alone (#135).
+- `pickNumbers` leaves a label at a line's edge whole: "T2" came out as two labels, one over the other.
 
 ## [5.7.0] - 2026-12-29
 

@@ -99,6 +99,12 @@ describe('pickNumbers', () => {
     expect(pickNumbers(line, { value: 'valuedefault', dash: '#777' })[0]).toBe(line[0]);
   });
 
+  it("keeps a label at a line's edge whole", () => {
+    const line = [{ text: 'T2', colour: 'default', edge: 'right' as const }, { text: 'more', colour: 'magic' }];
+
+    expect(pickNumbers(line, { value: 'valuedefault', dash: '#777' })).toEqual(line);
+  });
+
   it("picks out a line's numbers and a range's dash, leaving a linked word and the text around them", () => {
     const [line] = markupLines('+(10-14) to maximum [Hit|Hits], 2 more', 'magic', DATA);
 

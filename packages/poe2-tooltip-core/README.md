@@ -965,8 +965,8 @@ colour, data)` gives the same as one line, its lines joined.
 
 `pickNumbers(line, { value, dash })` picks the numbers out of a line's plain
 runs, as a gem's tooltip draws them: each number (`+2`, `0.75`) in `value`, a
-range `(8-81)` with its dash an em dash in `dash`; a linked word and an image
-stay as they are. An app picks out the numbers of other lines the same way, a
+range `(8-81)` with its dash an em dash in `dash`; a linked word, an image, a
+band and a label at the line's edge ("T1") stay as they are. An app picks out the numbers of other lines the same way, a
 list of mods read at a glance:
 
 ```ts
