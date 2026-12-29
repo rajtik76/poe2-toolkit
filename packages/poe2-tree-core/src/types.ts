@@ -76,6 +76,18 @@ export interface QuestReward {
   description?: string;
 }
 
+/** A quest reward as a build has it, see {@link questPassives}. */
+export interface QuestPassive {
+  /** The reward's skill id, also where a choice of it is picked. */
+  skill: number;
+  reward: QuestReward;
+  /** What the player picks one of, in the order the game numbers them: the first is 1. Empty for a reward without a choice. */
+  choices: QuestReward[];
+  taken: boolean;
+  /** The picked one of `choices`. Absent on a reward not taken, without a choice, or taken with no pick known. */
+  picked?: QuestReward;
+}
+
 /** The sizes a jewel's circle has, the jewel bases that have one by themselves, and the art it is drawn with. */
 export interface JewelRadii {
   sizes: JewelRadiusSize[];

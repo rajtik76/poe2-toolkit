@@ -7,6 +7,7 @@ import {
   pruneAllocation,
   reachable,
   removalSet,
+  toggleAllocationInMode,
   weaponSetRemovalSet,
 } from '../src/index.js';
 import type { TreeData, TreeNode } from '../src/index.js';
@@ -82,6 +83,17 @@ describe('pruneAllocation: nodes that stay without a connection', () => {
     const current = { allocated: [1, 4, 7], weaponSets: {} };
 
     expect(pruneAllocation(data, 0, current).allocated).toEqual([1, 7]);
+  });
+
+  it('keeps a quest reward and a choice of one, the pick with it, whatever a click does to the nodes', () => {
+    const data: TreeData = {
+      ...tree([start([1]), node(1, [0]), node(4, [])]),
+      questRewards: [{ skill: 70, name: 'Clan Relics', stats: [] }, { skill: 71, name: 'Kabala Clan Relic', stats: [], choiceOf: 70 }],
+    };
+    const current = { allocated: [4, 70, 71], weaponSets: {}, variantChoices: { 70: 71 } };
+
+    expect(pruneAllocation(data, 0, current)).toEqual({ allocated: [70, 71], weaponSets: {}, variantChoices: { 70: 71 } });
+    expect(toggleAllocationInMode(data, 0, { ...current, allocated: [70] }, 1, 0).allocated).toEqual([70, 1]);
   });
 
   it('drops an allocated conditional node that has no neighbours at all', () => {

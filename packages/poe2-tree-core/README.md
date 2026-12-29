@@ -31,6 +31,7 @@ not every field.
 - [The data model (`TreeData`)](#the-data-model-treedata)
 - [Build allocation](#build-allocation)
 - [A node as a build has it](#a-node-as-a-build-has-it)
+- [Quest rewards](#quest-rewards)
 - [Node kinds](#node-kinds)
 - [The circle a jewel draws](#the-circle-a-jewel-draws)
 - [Interactive editing](#interactive-editing)
@@ -91,7 +92,7 @@ interface TreeData {
   classes: ClassDef[];             // central art + ascendancy metadata per class
   jewelSlots: number[];            // skill ids that are jewel sockets
   jewelRadii?: JewelRadii;         // the circles jewels draw (sizes, bases, art), when tree-extractor gives them
-  questRewards?: QuestReward[];    // the passives quests grant, off the tree, when tree-extractor gives them
+  questRewards?: QuestReward[];    // the passives quests grant, on the ring around the ascendancy, when tree-extractor gives them
   jewelPassives?: Record<number, JewelPassive>; // the passives Undying Hate puts in place of notables, off the tree
   bounds: WorldRect;               // world extent of the whole tree
   points?: PointBudget;            // passive points at the level cap: { basic, weaponSet }, when the source carries it
@@ -319,6 +320,49 @@ interface PassiveNode {
 
 tree-scene's `buildScene` places the visible ones, and `searchNodes` finds only
 those.
+
+## Quest rewards
+
+The game draws the passives quests grant on the ring around the ascendancy: 19
+rewards, seven of them with a choice. They are in `data.questRewards`, not among the
+nodes: nothing connects to them and they cost no point. A build lists the ones it has
+in `allocated`, and the choice it picked in `variantChoices`, under the reward's id, as
+Path of Building's export does.
+
+`questPassives(data, allocation)` gives every reward as the build has it, the ones not
+taken included:
+
+```ts
+interface QuestPassive {
+  skill: number;          // the reward's skill id
+  reward: QuestReward;    // its name, lines, place on the ring (x, y), icon, unlockText, description
+  choices: QuestReward[]; // in the order the game numbers them, 1 first; empty without a choice
+  taken: boolean;
+  picked?: QuestReward;   // the picked one of choices
+}
+```
+
+A reward with choices has no lines of its own: the picked one has them. Taken with no
+pick known, it has none, unlike a variant node, which takes its first option.
+
+`toggleQuestReward(data, allocation, skill)` is a click on one. A reward's id takes it
+or gives it back; a choice's id takes the reward with that pick, or changes the pick,
+or gives the reward back when it was the pick already:
+
+```ts
+import { questPassives, toggleQuestReward } from '@poe2-toolkit/tree-core';
+
+const taken = toggleQuestReward(data, allocation, 34570);  // Head of the Winter Wolf
+const picked = toggleQuestReward(data, taken, 51539);      // Venom Draught, "of Stone"
+const mine = questPassives(data, picked).filter((quest) => quest.taken);
+```
+
+The other editing functions leave them alone: no click on a node drops one, and
+`pointUsage` does not count them. `searchQuestRewards(data, matches)` finds them by name
+or line, their choices' too, as `searchNodes` finds nodes.
+
+The game hides what a character has not found yet; a build does not say what that is,
+so `questPassives` lists all.
 
 ## Node kinds
 
@@ -646,6 +690,8 @@ and results.
 | `overrideTargetIds` | Nodes that only appear as another node's override, never drawn themselves. |
 | `searchNodes` | Nodes whose shown name or stat text passes a predicate, under the tree's rules for what is on screen. |
 | `instillableNodes` | The passives an amulet can be instilled with, by name: the nodes with a `recipe`. |
+| `questPassives` | Every quest reward as a build has it: taken or not, its choices and the picked one. |
+| `searchQuestRewards` | Quest rewards whose name or a line, a choice's too, passes a predicate. |
 | `equipmentOptions` | What the allocated passives and the keystones of socketed jewels let the character equip: the third weapon set, the third ring, more charm slots, an off hand beside a two-handed weapon (`EQUIPMENT_RULES`). |
 | `jewelRadius` | The circle a socketed jewel draws: its radius, a ring's inner radius, the keystone it is around, its art. |
 | `jewelSocketProblem` | Why a jewel does not go in a socket: a unique in a Sinister one, a Time-Lost one in the Phylactery. |
@@ -684,6 +730,7 @@ and results.
 | `ASCENDANCY_POINT_LIMIT` | The ascendancy point cap (8). |
 | `passivePointBonus` | Extra passive points the allocated nodes grant ("Grants N Passive Skill Points"). |
 | `effectiveStatLines` | The allocated nodes' stat lines, each variant node's from its pick, one line each. |
+| `toggleQuestReward` | Take a quest reward or give it back, or pick one of its choices. |
 | `chooseVariant` | Pick a variant node's effect, pruning what the old pick rooted (a Pathfinder path's nodes). |
 | `chosenVariantOption` | The option a variant node shows, given the picks and whether it is allocated. |
 | `allocatedVariantOption` | `chosenVariantOption` for a node of a `BuildAllocation`. |

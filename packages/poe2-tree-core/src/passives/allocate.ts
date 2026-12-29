@@ -8,7 +8,7 @@
  *   alone, a weapon-set node through basic nodes and its own set. Unlock constraints don't matter here.
  * - Starts: the class start; for ascendancy nodes their ascendancy's start; for the main tree also an allocated
  *   ascendancy node that links into it (0.5's "Path of the Warrior") or opens another class's start (1.0's picked
- *   Pathfinder path, PoB's `AlternateClassStart`). Free nodes (`isFreeAllocate`) always stay.
+ *   Pathfinder path, PoB's `AlternateClassStart`). Free nodes (`isFreeAllocate`) and quest rewards always stay.
  * - Pruning (`BuildAllDependsAndPaths`): every allocated node that is not connected goes, after every change.
  * - Removal (`DeallocNode`): the node, the conditional nodes it helps unlock, then the pruning above.
  * - Allocation (`BuildNodePathsToRootNodes`, `GetEffectiveAllocationPath`): the shortest path from any allocated node
@@ -245,6 +245,8 @@ interface DataIndex {
   conditionals: TreeNode[];
   /** Neighbours of every node, both ways: an edge may be listed on one end only. */
   neighbours: Map<number, Set<number>>;
+  /** The quest rewards and their choices: nothing connects to them, so nothing prunes them. */
+  rewards: ReadonlySet<number>;
   /** Ascendancy nodes linked to a main-tree node (Pathfinder's paths): allocated, they root main-tree paths. */
   gateways: Set<number>;
   ascendancies: Map<string, { graph: TreeGraph; start: number | undefined }>;
@@ -274,6 +276,7 @@ function indexOf(data: TreeData): DataIndex {
     index = {
       conditionals: nodes.filter((node) => node.conditional),
       neighbours,
+      rewards: new Set((data.questRewards ?? []).map((reward) => reward.skill)),
       gateways: new Set(
         nodes
           .filter((node) => node.ascendancyName && [...(neighbours.get(node.skill) ?? [])].some((id) => isMain(data.nodes[id])))
@@ -337,7 +340,7 @@ function withNodes(graph: TreeGraph, data: TreeData, extra: Iterable<number>): T
   return out;
 }
 
-/** Allocated ascendancy nodes connected to their ascendancy's start, the start itself when allocated (PoB allocates it), and allocated free nodes. */
+/** Allocated ascendancy nodes connected to their ascendancy's start, the start itself when allocated (PoB allocates it), allocated free nodes and quest rewards. */
 function ascendancyKept(data: TreeData, allocated: ReadonlySet<number>): Set<number> {
   const byOwner = new Map<string, Set<number>>();
   const kept = new Set<number>();
@@ -362,7 +365,7 @@ function ascendancyKept(data: TreeData, allocated: ReadonlySet<number>): Set<num
   }
 
   for (const id of allocated) {
-    if (data.nodes[id]?.isFreeAllocate) {
+    if (data.nodes[id]?.isFreeAllocate || indexOf(data).rewards.has(id)) {
       kept.add(id);
     }
   }

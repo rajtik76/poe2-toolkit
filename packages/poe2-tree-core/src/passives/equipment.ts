@@ -1,7 +1,8 @@
 /** What the allocated passives and the jewels in them let a character equip: the third weapon set, the third ring, more charms, an off hand beside a two-handed weapon. */
 
 import { plainText } from '../markup.js';
-import type { BuildAllocation, QuestReward, TreeData, TreeNode } from '../types.js';
+import type { BuildAllocation, TreeData, TreeNode } from '../types.js';
+import { takenRewards } from './questRewards.js';
 import { nodeShower } from './shownNode.js';
 
 /**
@@ -36,17 +37,6 @@ const THIRD_RING = 'enable_ring_slot_3';
 
 /** The line of a node that adds charm slots. */
 const CHARM_SLOTS = /^\+(\d+) charm slots?$/i;
-
-/**
- * The quest rewards a build has (`TreeData.questRewards`, which are not among the nodes): one it lists as allocated, and the
- * picked choice of one it lists. A choice listed both ways is one reward.
- */
-function takenRewards(data: TreeData, { allocated, variantChoices }: BuildAllocation): QuestReward[] {
-  const listed = new Set(allocated);
-
-  return (data.questRewards ?? []).filter(({ skill, choiceOf }) =>
-    listed.has(skill) || (choiceOf !== undefined && listed.has(choiceOf) && variantChoices?.[choiceOf] === skill));
-}
 
 /**
  * The keystones the socketed jewels give, as Flesh Crucible gives Giant's Blood: a line that is a keystone's name alone, as

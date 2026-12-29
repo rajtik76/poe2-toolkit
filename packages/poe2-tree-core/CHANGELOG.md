@@ -4,6 +4,21 @@ All notable changes to `@poe2-toolkit/tree-core` are documented here. Format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `questPassives(data, allocation)` (#133, `QuestPassive`): every quest reward as a build has it,
+  taken or not, with its choices and the picked one.
+- `toggleQuestReward(data, allocation, skill)`: takes a reward or gives it back, or picks a choice.
+- `searchQuestRewards(data, matches)`: finds rewards by name or line.
+- `QuestReward.x`, `y`, `icon`, `unlockText` and `description`, optional: from tree-extractor.
+
+### Fixed
+
+- A click in the editor (`toggleAllocation`, `pruneAllocation` and the rest) no longer drops the
+  quest rewards a build lists among its allocated ids.
+
 ## [5.7.0] - 2026-12-29
 
 ### Changed
