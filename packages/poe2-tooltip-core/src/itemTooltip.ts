@@ -268,7 +268,11 @@ const MOD_KINDS: readonly { is: (mod: ItemMod) => boolean; colour: string; desec
 
 const kindOf = (mod: ItemMod): number => MOD_KINDS.findIndex(({ is }) => is(mod));
 
-/** Whether the game marks the mod as a desecrated one: the gem in the header, the band behind its lines, its green tier. */
+/**
+ * Whether the game marks the mod as a desecrated one: the gem in the header, the band behind its lines, its green tier.
+ * No mod is desecrated and fractured or crafted: "Desecrated Modifiers cannot be Fractured" (`KeywordPopups` `Abyssalify`),
+ * and a crafting and a desecration each add a mod of their own. One an input marks so is drawn by the other mark.
+ */
 const markedDesecrated = (mod: ItemMod): boolean => MOD_KINDS[kindOf(mod)]!.desecrated === true;
 
 /** A desecrated mod's lines on their band, where the data has its art. */

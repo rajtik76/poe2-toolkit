@@ -612,6 +612,9 @@ const explicits: ItemTooltipInput['explicits'] = [
   image is its right end; the left one is the same image turned by half a turn. The art is
   `art.item` of the tooltip data and the green `colours.VeiledModAbyssHighlighted`: data from before
   them gives none of the marks. An item with a fractured mod too has the green gem.
+  No mod is desecrated and also fractured or crafted: the game says a desecrated one cannot be fractured, and
+  a crafting and a desecration each add a mod of their own. One marked as both is drawn as the fractured or
+  crafted one, without the green marks.
 
 The red marks of a mod of the Conquerors of Wraeclast (the gem, the band, "CoW" for the tier) are not
 drawn: no data says which mods they are.
