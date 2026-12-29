@@ -3,7 +3,7 @@
 import type { HowItWorks } from './howItWorks';
 
 export const TOOLTIP_EXTRACTOR_HOW_IT_WORKS: HowItWorks = {
-  text: "tooltip-extractor reads what every tooltip shares: the game's text colours from uisettings.xml, the keyword popups from KeywordPopups, the header and gem art as UI sprites, the anointment oils with their icons, the ClientStrings (and ClientStrings2) a gem's, an augment's and an item's rows are worded with, and the item frames of ItemFrameType (an augment's is Currency, an item's its rarity's), and the names of the jewels' sizes by their radius (jewelRadii, from PassiveJewelRadii).",
+  text: "tooltip-extractor reads what every tooltip shares: the game's text colours from uisettings.xml, the keyword popups from KeywordPopups, the header and gem art as UI sprites, the anointment oils with their icons, the ClientStrings (and ClientStrings2) a gem's, an augment's and an item's rows are worded with, and the item frames of ItemFrameType (an augment's is Currency, an item's its rarity's), the names of the jewels' sizes by their radius (jewelRadii, from PassiveJewelRadii), and the art and the green of the marks a desecrated mod gives an item (art.item).",
   pkg: 'poe2-tooltip-extractor',
   readme: 'the-contract',
   source: 'index.ts',
@@ -29,7 +29,7 @@ export const TOOLTIP_CORE_HOW_IT_WORKS: HowItWorks = {
 };
 
 export const TOOLTIP_REACT_HOW_IT_WORKS: HowItWorks = {
-  text: 'TooltipView draws it: the header art with the title over it, every run in its colour through a CSS variable, a popup on hover or focus kept inside the window, and the pin. Holding Alt freezes the tooltip so the pointer can reach it.',
+  text: 'TooltipView draws it: the header art with the title over it, every run in its colour through a CSS variable, on an item with a desecrated mod the green gem over both ends of the header and the band behind the lines of that mod, a popup on hover or focus kept inside the window, and the pin. Holding Alt freezes the tooltip so the pointer can reach it.',
   pkg: 'poe2-tooltip-react',
   readme: 'usage',
   source: 'TooltipView.tsx',

@@ -236,7 +236,7 @@ the items, the mods, the augments and the tooltips.
      puts on the base (`enchantmentKind` and `canCorrupt`), a second corruption where
      its `canBeTwiceCorrupted` lets it, each mod marked fractured, crafted or desecrated
      where item-core's `assembleItem` lets it be (`mod=IncreasedMana1:11:fractured`; a second crafted one with
-     Astrid's Creativity in a socket), an instilled
+     Astrid's Creativity in a socket; a desecrated one gives the tooltip the game's green gem, band and tier), an instilled
      notable where `canBeInstilled` lets it (named from the tree, loaded for such an item), a mirrored copy, a foil
      unique. Its sockets, as many as the base
      rolls (`item-core`'s `newItem`), each take an augment from the ones
