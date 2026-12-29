@@ -28,6 +28,8 @@ export interface Scene {
   masteryEffects: PlacedEffect[];
   /** The circles of the jewels in allocated sockets, for those that have one. */
   jewelRadii: PlacedJewelRadius[];
+  /** The passives quests grant, on the ring around the ascendancy: every one, taken or not. None in data without their places. */
+  questRewards: PlacedQuestReward[];
   centre: CentreLayout;
   /** Extent of the whole tree, including the far-flung ascendancy discs. */
   bounds: WorldRect;
@@ -113,6 +115,31 @@ export interface PlacedJewelRadius {
   art: JewelRadiusArt;
 }
 
+/** A quest's passive on the ring around the ascendancy. No node: a build takes it with tree-core's `toggleQuestReward`. */
+export interface PlacedQuestReward {
+  /** The reward's skill id, also where a choice of it is picked. */
+  skill: number;
+  x: number;
+  y: number;
+  /** The icon to draw, a UI sprite name: the picked choice's, else the reward's. */
+  icon: string;
+  /** World diameter of the icon. */
+  iconSize: number;
+  /** World diameter of the frame, which is a disc: it goes under the icon. */
+  frameSize: number;
+  /** Hit-test radius: half the frame. */
+  radius: number;
+  taken: boolean;
+  /** The player picks one of its effects: it has a frame of its own. */
+  hasChoices: boolean;
+  /** Skill id of the picked choice. */
+  picked?: number;
+  /** The picked choice's number, where the icon does not tell which it is: the game draws it over the icon. */
+  number?: number;
+  /** World diameter of the number's sprite. */
+  numberSize: number;
+}
+
 /** Hub layout, all derived from the data. */
 export interface CentreLayout {
   centre: Point;
@@ -177,6 +204,7 @@ export interface ScreenScene {
   connections: ScreenConnection[];
   masteryEffects: ScreenEffect[];
   jewelRadii: ScreenJewelRadius[];
+  questRewards: ScreenQuestReward[];
 }
 
 /** A {@link PlacedNode} in screen pixels. */
@@ -219,3 +247,6 @@ export interface ScreenEffect {
 
 /** A {@link PlacedJewelRadius} in screen pixels. */
 export type ScreenJewelRadius = PlacedJewelRadius;
+
+/** A {@link PlacedQuestReward} in screen pixels. */
+export type ScreenQuestReward = PlacedQuestReward;

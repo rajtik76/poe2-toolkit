@@ -100,7 +100,7 @@ const witch = data.classes.find((cls) => cls.name === 'Witch')!;
 const allocation = { classId: witch.id, allocated: [] as number[] };
 const scene = buildScene(data, { allocation });
 
-// 3. Project to the viewport, then draw `screen.nodes` / `.connections` / `.masteryEffects` / `.jewelRadii` however you like.
+// 3. Project to the viewport, then draw `screen.nodes` / `.connections` / `.masteryEffects` / `.jewelRadii` / `.questRewards` however you like.
 const viewport = { tx: 640, ty: 360, scale: 0.1 };
 const screen = project(scene, viewport, { width: 1280, height: 720 });
 console.log(screen.nodes.length > 0); // true
@@ -127,6 +127,7 @@ interface Scene {
   connections: PlacedConnection[]; // each resolved to a line or an arc
   masteryEffects: PlacedEffect[];  // background patterns (notables + masteries)
   jewelRadii: PlacedJewelRadius[]; // the circles of the socketed jewels, with the nodes inside
+  questRewards: PlacedQuestReward[]; // the quests' passives on the ring around the ascendancy
   centre: CentreLayout;            // hub geometry, visible frame (rim) + per-class ring rotation
   bounds: WorldRect;               // whole tree, including far ascendancy discs
   mainBounds: WorldRect;           // main tree only (use this to fit the view)
@@ -150,6 +151,16 @@ tree shows, up to and including the edge, without the one in the centre,
 masteries and ascendancy nodes. It needs tree-extractor's data; on GGG's own
 export the list is empty.
 
+`questRewards` has a `PlacedQuestReward` for every passive a quest grants, taken by
+the build or not (tree-core's [quest rewards](../poe2-tree-core#quest-rewards)): its
+`skill`, its place, `taken`, `hasChoices`, the `picked` choice, and what the game draws
+it by. That is a frame (`frameSize`), a disc that goes under the icon; the `icon`, the
+picked choice's own where it has one; and over it the `number` of a picked choice whose
+icon is the reward's. The sizes are not in the data: they are measured on screenshots of
+the game. A reward is no node, so it is not in `nodes`, and `bounds` and `mainBounds`
+do not count it. The list is empty on GGG's own export and on tree-extractor's data
+from before the rewards had a place.
+
 > Use `mainBounds`, not `bounds`, to frame the initial view. Ascendancy discs sit
 > thousands of world units out from the main tree, so fitting `bounds` would
 > leave the main tree a tiny speck in the middle.
@@ -165,8 +176,8 @@ There are two spaces, and the boundary between them is `project`:
 
 ```ts
 const screen = project(scene, viewport, { width, height });
-// screen.nodes / .connections / .masteryEffects / .jewelRadii are in pixels and
-// culled to the viewport. screen.scale is provided for line widths and LOD.
+// screen.nodes / .connections / .masteryEffects / .jewelRadii / .questRewards are in
+// pixels and culled to the viewport. screen.scale is provided for line widths and LOD.
 ```
 
 Going the other way:
@@ -176,6 +187,8 @@ Going the other way:
 - `nodeAt(scene, viewport, sx, sy)`: the skill id under a pixel, or `null`
   (the closest node whose footprint contains the point). Masteries and ascendancy
   nodes are excluded from hit-testing.
+- `questRewardAt(scene, viewport, sx, sy)`: the skill id of the quest reward under a
+  pixel, or `null`.
 
 `project` culls to the viewport and drops nodes whose projected radius is below
 a fraction of a pixel (a cheap level-of-detail pass), so it stays fast even fully
@@ -191,7 +204,7 @@ allocated nodes (handy to zoom to a freshly imported build), and
 tree. `nodeBounds(scene, skills, { padding?, ascendancy? })` returns the bounds
 of any nodes you pick, e.g. to focus a search hit. Ascendancy nodes count only
 when `ascendancy` names their disc, and then at the hub position the renderer
-draws them at (`ascendancyOffset`).
+draws them at (`ascendancyOffset`). A quest reward's id counts as well.
 
 ## Graphics: the sprite manifest
 
@@ -211,7 +224,7 @@ The extractor writes each atlas as its own frame map
 into one manifest, keyed by atlas name:
 
 ```ts
-const manifest = spriteManifest({ skills: skillsJson, frame: frameJson, 'mastery-effect-active': effectsJson });
+const manifest = spriteManifest({ skills: skillsJson, frame: frameJson, 'mastery-effect-active': effectsJson, 'quest-rewards': questsJson });
 ```
 
 Fetching the JSON and decoding the bitmaps stays with you: that part needs a
@@ -354,6 +367,7 @@ These are skipped in the scene; the data still contains them.
 | `projectPoint` | World point to pixels. |
 | `screenToWorld` | Pixels to a world point. |
 | `nodeAt` | Skill id under a pixel, or `null`. |
+| `questRewardAt` | Skill id of the quest reward under a pixel, or `null`. |
 | `nodePosition` | World position of a node by skill id. |
 | `computeCentreLayout` | Hub geometry + per-class ring rotation. |
 | `placeConnection` | Resolve one edge to a line or an arc. |

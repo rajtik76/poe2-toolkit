@@ -4,6 +4,15 @@ All notable changes to `@poe2-toolkit/tree-scene` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `Scene.questRewards` (#133, `PlacedQuestReward`): every quest's passive on the ring around the
+  ascendancy, with the icon, frame and number the game draws it by. `project` projects them
+  (`ScreenScene.questRewards`, `ScreenQuestReward`) and `nodeBounds` frames one by its id.
+- `questRewardAt(scene, viewport, sx, sy)`: the quest reward under a pixel.
+
 ## [5.7.0] - 2026-12-29
 
 ### Changed

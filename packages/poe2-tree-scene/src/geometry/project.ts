@@ -1,7 +1,7 @@
 /** World <-> screen projection and hit-testing. */
 
 import type { Point, Size } from '@poe2-toolkit/tree-core';
-import type { Scene, ScreenConnection, ScreenEffect, ScreenJewelRadius, ScreenNode, ScreenScene, Viewport } from '../types.js';
+import type { Scene, ScreenConnection, ScreenEffect, ScreenJewelRadius, ScreenNode, ScreenQuestReward, ScreenScene, Viewport } from '../types.js';
 
 export function projectPoint(viewport: Viewport, p: Point): Point {
   return { x: p.x * viewport.scale + viewport.tx, y: p.y * viewport.scale + viewport.ty };
@@ -120,7 +120,18 @@ export function project(scene: Scene, viewport: Viewport, size: Size): ScreenSce
       ...(circle.innerRadius !== undefined ? { innerRadius: circle.innerRadius * scale } : {}),
     }));
 
-  return { scale, nodes, connections, masteryEffects, jewelRadii };
+  const questRewards: ScreenQuestReward[] = scene.questRewards
+    .filter((reward) => reward.radius * scale >= MIN_VISIBLE_RADIUS_PX && within(view, reward.x, reward.y, reward.radius))
+    .map((reward) => ({
+      ...reward,
+      ...projectPoint(viewport, reward),
+      iconSize: reward.iconSize * scale,
+      frameSize: reward.frameSize * scale,
+      radius: reward.radius * scale,
+      numberSize: reward.numberSize * scale,
+    }));
+
+  return { scale, nodes, connections, masteryEffects, jewelRadii, questRewards };
 }
 
 /** Closest node whose footprint contains the point (topmost on overlap), or null. */
@@ -146,6 +157,15 @@ export function nodeAt(scene: Scene, viewport: Viewport, sx: number, sy: number)
   }
 
   return best;
+}
+
+/** The quest reward at the point, or null. Apart from {@link nodeAt}: it is no node, and a click on it allocates none. */
+export function questRewardAt(scene: Scene, viewport: Viewport, sx: number, sy: number): number | null {
+  const world = screenToWorld(viewport, sx, sy);
+  // Their frames do not overlap, so one at most contains the point.
+  const hit = scene.questRewards.find(({ x, y, radius }) => Math.hypot(x - world.x, y - world.y) <= radius);
+
+  return hit?.skill ?? null;
 }
 
 interface WorldRect {

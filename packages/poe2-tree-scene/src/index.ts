@@ -8,6 +8,7 @@ export type {
   PlacedConnection,
   PlacedEffect,
   PlacedJewelRadius,
+  PlacedQuestReward,
   CentreLayout,
   ClassAnchor,
   HubRim,
@@ -18,6 +19,7 @@ export type {
   ScreenConnection,
   ScreenEffect,
   ScreenJewelRadius,
+  ScreenQuestReward,
 } from './types.js';
 
 export { buildScene } from './scene/buildScene.js';
@@ -27,7 +29,7 @@ export type { NodeSize } from './scene/nodeSize.js';
 
 export { nodePosition } from './geometry/orbit.js';
 export { computeCentreLayout } from './geometry/centre.js';
-export { project, projectPoint, screenToWorld, nodeAt } from './geometry/project.js';
+export { project, projectPoint, screenToWorld, nodeAt, questRewardAt } from './geometry/project.js';
 export { allocatedBounds, allocatedBoundsWithCentre, classBounds, hubBounds, nodeBounds } from './geometry/framing.js';
 export type { NodeBoundsOptions } from './geometry/framing.js';
 export { ascendancyDiscOwner, ascendancyOffset } from './geometry/ascendancyDisc.js';

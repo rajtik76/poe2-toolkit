@@ -9,6 +9,7 @@ import type { PlacedConnection, PlacedEffect, PlacedNode, Scene, SceneOptions } 
 import { placeConnection } from './connections.js';
 import { placeJewelRadii } from './jewelRadii.js';
 import { nodeTargetSize } from './nodeSize.js';
+import { placeQuestRewards } from './questRewards.js';
 
 export function buildScene(data: TreeData, opts: SceneOptions = {}): Scene {
   const passives = passiveNodes(data, opts.allocation);
@@ -124,6 +125,7 @@ export function buildScene(data: TreeData, opts: SceneOptions = {}): Scene {
     connections,
     masteryEffects,
     jewelRadii: placeJewelRadii(data, passives, opts.allocation),
+    questRewards: placeQuestRewards(data, opts.allocation),
     centre: computeCentreLayout(data),
     bounds: data.bounds,
     mainBounds: mainExtent.toRect(data.bounds),

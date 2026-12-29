@@ -28,6 +28,7 @@ function scene(): Scene {
       { skill: 3, x: 10, y: 0, radius: 840, nodes: [], art: ART },
       { skill: 2, x: 100000, y: 100000, radius: 840, nodes: [], art: ART },
     ],
+    questRewards: [],
     centre: { centre: { x: 0, y: 0 }, innerRadius: 130, ring: { artRadius: 0, activeRadius: 0, frameRadius: 0 }, rim: { inner: 0, outer: 0, socketReach: 0, socketHalfAngle: 0 }, classes: [], ascendancies: [] },
     bounds: { minX: -1000, minY: -1000, maxX: 1000, maxY: 1000 },
     mainBounds: { minX: -1000, minY: -1000, maxX: 1000, maxY: 1000 },

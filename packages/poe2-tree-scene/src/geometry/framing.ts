@@ -4,7 +4,7 @@ import type { Point, WorldRect } from '@poe2-toolkit/tree-core';
 import type { PlacedNode, Scene } from '../types.js';
 import { ascendancyDiscOwner, ascendancyOffset } from './ascendancyDisc.js';
 
-function extend(rect: MutableRect, node: PlacedNode, shift: Point = { x: 0, y: 0 }): void {
+function extend(rect: MutableRect, node: Pick<PlacedNode, 'x' | 'y' | 'radius'>, shift: Point = { x: 0, y: 0 }): void {
   const reach = node.radius > 0 ? node.radius : 1;
   const x = node.x + shift.x;
   const y = node.y + shift.y;
@@ -132,7 +132,7 @@ export interface NodeBoundsOptions {
 
 /**
  * Box around the given nodes, e.g. to focus the view on a search hit or a selection. Ascendancy nodes count only on
- * the active disc, shifted into the hub as the renderer draws it. `null` when none of the ids is in the scene.
+ * the active disc, shifted into the hub as the renderer draws it. A quest reward's id counts too. `null` when none of the ids is in the scene.
  */
 export function nodeBounds(scene: Scene, skills: Iterable<number>, options: NodeBoundsOptions = {}): WorldRect | null {
   const wanted = new Set(skills);
@@ -149,6 +149,12 @@ export function nodeBounds(scene: Scene, skills: Iterable<number>, options: Node
       extend(rect, node);
     } else if (discShift && node.ascendancy === discOwner) {
       extend(rect, node, discShift);
+    }
+  }
+
+  for (const reward of scene.questRewards) {
+    if (wanted.has(reward.skill)) {
+      extend(rect, reward);
     }
   }
 
