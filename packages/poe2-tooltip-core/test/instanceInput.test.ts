@@ -58,7 +58,7 @@ describe('itemInstanceInput', () => {
     const enchants = [{ id: 'HatLife', values: [15] }];
     const passives = { 57190: { name: 'Doomsayer' } };
 
-    expect(itemInstanceInput({ ...DATA_IN, passives }, hat({ enchants, mirrored: true, foil: true }))).toMatchObject({ enchants, passives, mirrored: true, foil: true });
+    expect(itemInstanceInput({ ...DATA_IN, passives }, hat({ enchants, mirrored: true, hinekorasLock: true, foil: true }))).toMatchObject({ enchants, passives, mirrored: true, hinekorasLock: true, foil: true });
   });
 
   it("gives a quality its kind from item-extractor's, and throws for one the data lacks", () => {

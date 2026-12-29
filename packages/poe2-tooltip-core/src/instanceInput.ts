@@ -133,6 +133,7 @@ export function itemInstanceInput(data: ItemInstanceData, instance: ItemInstance
     ...(instance.twiceCorrupted === true && { twiceCorrupted: true }),
     ...(instance.sanctified === true && { sanctified: true }),
     ...(instance.mirrored === true && { mirrored: true }),
+    ...(instance.hinekorasLock === true && { hinekorasLock: true }),
     ...(instance.foil === true && { foil: true }),
     ...(instance.itemLevel !== undefined && { itemLevel: instance.itemLevel }),
     implicits,

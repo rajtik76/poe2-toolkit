@@ -1,5 +1,5 @@
 /**
- * Items of the game (1.0.1.2.2, copied with Ctrl+Alt+C or seen on the market in the league of that patch) against the
+ * Items of the game (1.0.1.2.2, copied with Ctrl+C or seen on the market in the league of that patch) against the
  * properties the toolkit works out, from a real GGPK extract: the toolkit compared with the game, not with its own older
  * output. The expected numbers are the game's.
  */
@@ -229,6 +229,120 @@ describe.skipIf(!available())("items' properties as the game shows them", () => 
     ]);
     // In the usual view a band for each line, as the game's market has it.
     expect(bands(shown(false).sections[3]!)).toEqual([0, 1, 2, 3, 4, 5, 6].map((line) => `HoverModBgAbyss both ${line}+1`));
+  });
+
+  describe('a Vaal unique', () => {
+    /** The spans of a line at the edge, as their text, and the line's own words. */
+    const words = (line: Line) => line.filter((span) => span.edge === undefined).map((span) => span.text).join('');
+    const marks = (section: Line[]) => section.map((line) => line.filter((span) => span.edge !== undefined && span.band === undefined).map((span) => span.text).join(' '));
+    const own = (id: string, ...values: number[]) => ({ id, values });
+    const tether: UniqueDefinition = {
+      unique: 'Soul Tether',
+      base: 'Long Belt',
+      implicits: [{ id: 'BeltImplicitIncreasedCharmDuration1' }, { id: 'BeltImplicitCharmSlots3', rolls: [[1, 2]] }],
+      explicits: ['UniqueIncreasedEnergyShield2', 'UniqueIntelligence11', 'UniqueLoseEnergyShieldPerSecond1', 'UniqueLifeLeechExcessToEnergyShield1'].map((id) => ({ id })),
+    };
+    const rule: UniqueDefinition = {
+      unique: "Atziri's Rule",
+      base: 'Reflecting Staff',
+      explicits: ['UniqueMaximumLifeIncrease8', 'UniqueGlobalCorruptedSpellSkillLevel1', 'UniqueIncreasedCastSpeed20', 'UniqueIntelligence11', 'UniqueSpellsThatCostLifeGainDamageAsExtraPhys1'].map((id) => ({ id })),
+    };
+
+    /** The unique as the game shows it: its tooltip in both views. */
+    function shown(definition: UniqueDefinition, parts: ItemParts, extra: object = {}): { usual: Tooltip; advanced: Tooltip } {
+      const known: AssembleData & ItemInstanceData = { items, augments: {}, mods, descriptions, uniques: [definition] };
+      const item = assembleItem(known, { unique: definition.unique, ...parts }, { onLegacyValue: () => undefined });
+      const tooltip = (advanced: boolean) => buildTooltip({ ...itemInstanceInput(known, item)!, ...extra, advanced }, data);
+
+      return { usual: tooltip(false), advanced: tooltip(true) };
+    }
+
+    const flavour = ['Vaal bloodpriests were among the earliest intellectuals on record.', 'It was they who found that a newly freed soul would', 'desperately cling to any other source of life.'];
+    const loss = own('UniqueLoseEnergyShieldPerSecond1', 300);
+    const excess = own('UniqueLifeLeechExcessToEnergyShield1', 1);
+
+    it('shows Soul Tether with the mask, changed by no orb and not corrupted', () => {
+      const { usual, advanced } = shown(tether, {
+        itemLevel: 70, implicits: [own('BeltImplicitIncreasedCharmDuration1', 19), own('BeltImplicitCharmSlots3', 1)],
+        explicits: [own('UniqueIncreasedEnergyShield2', 60), own('UniqueIntelligence11', 23), loss, excess],
+      });
+
+      expect([usual.symbol, advanced.symbol]).toEqual([data.art.item!.vaalSymbol, data.art.item!.vaalSymbol]);
+      expect(usual.sections.map((section) => section.map(words))).toEqual([
+        ['Vaal Belt', 'Requires: Level 20'],
+        ['19% increased Charm Effect Duration', 'Has 1 Charm Slot'],
+        ['+60 to maximum Energy Shield', '+23 to Intelligence', 'You lose 5% of maximum Energy Shield per second', 'Excess Life Recovery from Leech is applied to Energy Shield'],
+        flavour,
+      ]);
+      expect(advanced.sections[0]!.map(words)).toEqual(['Vaal Belt: Item Level 70', 'Requires: Level 20']);
+      expect(marks(advanced.sections[2]!)).toEqual(['Unique U', 'U', 'U', 'U']);
+    });
+
+    it('shows Soul Tether changed by a Vaal Cultivation Orb: the new modifier white and last, in its place and with a red V in the advanced view', () => {
+      const { usual, advanced } = shown(tether, {
+        itemLevel: 53, corrupted: true, implicits: [own('BeltImplicitIncreasedCharmDuration1', 18), own('BeltImplicitCharmSlots3', 2)],
+        explicits: [own('UniqueIncreasedEnergyShield2', 49), own('UniqueMutatedVaalEnergyShieldRecoveryRate', 11), loss, excess],
+      });
+      const line = usual.sections[2]!.at(-1)!;
+
+      expect(usual.sections.map((section) => section.map(words))).toEqual([
+        ['Vaal Belt', 'Requires: Level 20'],
+        ['18% increased Charm Effect Duration', 'Has 2 Charm Slots'],
+        ['+49 to maximum Energy Shield', 'You lose 5% of maximum Energy Shield per second', 'Excess Life Recovery from Leech is applied to Energy Shield', '11% increased Energy Shield Recovery rate'],
+        ['Corrupted'],
+        flavour,
+      ]);
+      expect([...new Set(line.map((span) => span.colour))]).toEqual(['#ffffff']);
+      // The game has "Unscalable Value" after the last of them (#101).
+      expect(advanced.sections.slice(1, 3).map((section) => section.map(words))).toEqual([
+        ['18(15-20)% increased Charm Effect Duration', 'Has 2(1-2) Charm Slots'],
+        ['+49(40-60) to maximum Energy Shield', '11(10-15)% increased Energy Shield Recovery rate', 'You lose 5% of maximum Energy Shield per second', 'Excess Life Recovery from Leech is applied to Energy Shield'],
+      ]);
+      expect(marks(advanced.sections[2]!)).toEqual(['Unique U', 'V', 'U', 'U']);
+      expect(data.colours[advanced.sections[2]![1]!.find((span) => span.text === 'V')!.colour]).toBe('#ad3340');
+      expect(bands(advanced.sections[2]!)).toEqual(['HoverModBg left 0+4', 'HoverModBg right 0+1', 'HoverModBg right 1+1', 'HoverModBg right 2+1', 'HoverModBg right 3+1']);
+    });
+
+    it("shows Atziri's Rule, corrupted, with values outside the ranges it shows (#156)", () => {
+      const { usual, advanced } = shown(rule, {
+        itemLevel: 79, quality: 20, corrupted: true,
+        explicits: [own('UniqueMaximumLifeIncrease8', 9), own('UniqueGlobalCorruptedSpellSkillLevel1', 2), own('UniqueIncreasedCastSpeed20', 11), own('UniqueIntelligence11', 25), own('UniqueSpellsThatCostLifeGainDamageAsExtraPhys1', 71)],
+      }, { grantedSkills: [{ gem: 'SkillGemMirrorOfRefraction', level: 17 }] });
+
+      expect(advanced.symbol).toBe(data.art.item!.vaalSymbol);
+      expect(usual.sections.map((section) => section.map(words))).toEqual([
+        ['Vaal Staff', 'Quality: +20%'],
+        ['Requires: Level 70, 114 Int'],
+        [' Grants Skill: Level 17 Mirror of Refraction'],
+        ['9% increased maximum Life', '+2 to Level of all Corrupted Spell Skill Gems', '11% increased Cast Speed', '+25 to Intelligence', 'Spells which cost Life Gain 71% of Damage as Extra Physical Damage'],
+        ['Corrupted'],
+        ['Bow before her... or suffer the most gruelling death imaginable.'],
+      ]);
+      expect(advanced.sections[3]!.map(words)).toEqual([
+        '9(10-20)% increased maximum Life', '+2(3-5) to Level of all Corrupted Spell Skill Gems', '11(10-20)% increased Cast Speed', '+25(20-30) to Intelligence',
+        'Spells which cost Life Gain 71(80-120)% of Damage as Extra Physical Damage',
+      ]);
+      expect(marks(advanced.sections[3]!)).toEqual(['Unique U', 'U', 'U', 'U', 'U']);
+    });
+  });
+
+  it("shows Temporalis under Hinekora's Lock, its eye and text after the flavour text", () => {
+    const { symbol, sections } = buildTooltip({
+      kind: 'item', name: 'Silk Robe', title: 'Temporalis', item: items['Silk Robe']!, mods, descriptions, rarity: 'unique', quality: 30, flavourText: items.Temporalis!.flavourText, hinekorasLock: true,
+      explicits: [{ id: 'UniqueLocalIncreasedEnergyShield9', values: [124] }, { id: 'UniqueAllResistances1', values: [13] }],
+    }, data);
+    const words = (line: Line) => line.map((span) => span.text).join('');
+
+    expect(symbol).toBeUndefined();
+    // Without the lines of its augments, its recoup and its cooldown ("-2.00 seconds", #157), which the test leaves out.
+    expect(sections.map((section) => section.map(words))).toEqual([
+      ['Body Armour', 'Quality: +30%', 'Energy Shield: 244'],
+      ['Requires: Level 64, 37 Int'],
+      ['+124 to maximum Energy Shield', '+13% to all Elemental Resistances'],
+      ['The final element the tale-women', 'mastered was Time itself.'],
+      ['', "Hinekora's Lock allows you to forsee the result of the next Currency Item used on this item. The Lock is removed when this item is modified."],
+    ]);
+    expect(sections.at(-1)![0]![0]!.image).toBe(data.art.item!.hinekorasLock);
   });
 
   it('knows a desecrated modifier of the Genesis Tree by the tag of an Altered Collarbone', () => {

@@ -657,7 +657,7 @@ function LineView({
   const style = band ? { ...base, ...BAND, backgroundImage: `url("${band}")` } : base;
   const text = line.filter((span) => !edges.includes(span)).map((span, index) =>
     span.image ? (
-      <img key={index} aria-hidden alt="" className="poe2-tooltip__image" src={artUrl(span.image)} style={INLINE_IMAGE} />
+      <img key={index} aria-hidden alt="" className="poe2-tooltip__image" src={artUrl(span.image)} style={span.imageHeight === undefined ? INLINE_IMAGE : { ...INLINE_IMAGE, height: `${span.imageHeight}em` }} />
     ) : span.keyword ? (
       <PopupLink
         key={index}

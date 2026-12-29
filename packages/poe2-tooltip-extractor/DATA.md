@@ -160,6 +160,18 @@ The textures hold their colours multiplied by the alpha: the game's line of the 
 `58,54,44` over black, which is the texture's own value at an alpha of 116. The PNGs have straight
 alpha, so the extractor divides by it.
 
+Two more images of an item's tooltip are in no table either, found by their look on the game's tooltips of
+Soul Tether, Atziri's Rule and Temporalis (1.0.1.2.2):
+
+```
+Art/2DArt/UIImages/InGame/4K/VaalItemIcon              the mask at both ends of a Vaal unique's header (`VaalItemIcon` is its 44 px version)
+Art/2DArt/UIImages/InGame/HinekoraForesightPopupIcon   the eye over the line of Hinekora's Lock, 372 x 236
+```
+
+The mask is on every unique of the `Vaal` (`UniqueOrigins`, item-extractor's `origin`), in the place and at the size of the gem. No
+other origin has such an image. The eye is drawn 1.6 times as tall as the text; its line is `ClientStrings`
+`ItemPopupHinekorasLockFunctionText`. The colour of a Vaal unique modifier's mark is the markup colour `vaalmutated`.
+
 Beside them are the red ones of the Conquerors of Wraeclast (`CoWItemSymbol`, `HoverModBgCoW`),
 which are not extracted: no data says which mods they mark.
 

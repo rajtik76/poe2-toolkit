@@ -2,7 +2,7 @@
  * An item's tooltip, laid out as the game lays it out: in its rarity's frame, the name (a rare's over its base), then
  * the sections, a separator between each: the class line, the quality and the properties; what it requires (with the
  * class line where nothing stands between them); its enchantments; the lines of its socketed augments; its implicit
- * mods; its explicit mods; "Corrupted"; a unique's flavour text. Checked against the game's tooltips of normal, magic,
+ * mods; its explicit mods; "Corrupted"; a unique's flavour text; Hinekora's Lock. Checked against the game's tooltips of normal, magic,
  * rare and unique items: weapons, armour, a shield, a sceptre and belts.
  * The texts are the game's (`ClientStrings`), the mod lines its stat descriptions, rendered at the values the mods rolled
  * and summed by stat, as the game writes an item's mods.
@@ -10,7 +10,7 @@
 
 import { renderBlock, renderRange, renderRolled, statIndexOf, statOrder } from '@poe2-toolkit/ggpk/stat-descriptions';
 import type { RenderedBlock, StatIndex } from '@poe2-toolkit/ggpk/stat-descriptions';
-import { enchantmentKind, gameTier } from '@poe2-toolkit/mod-extractor/rolls';
+import { enchantmentKind, gameTier, isVaalUnique } from '@poe2-toolkit/mod-extractor/rolls';
 import type { RollMod } from '@poe2-toolkit/mod-extractor/rolls';
 
 import { slotStats, socketedLines } from './augmentTooltip.js';
@@ -281,6 +281,8 @@ interface DesecratedMarks {
   tier: string;
 }
 
+const ofVaal = ({ mod }: ItemMod): boolean => isVaalUnique(mod);
+
 /** The tag an Altered Collarbone gives an item while it desecrates it: only the desecrated mods of the Genesis Tree weigh on it. */
 const BREACH_DESECRATION = 'breach_desecration';
 
@@ -288,19 +290,23 @@ const ofGenesisTree = ({ mod }: ItemMod): boolean => mod.spawnWeights?.some(({ t
 
 /**
  * An item's explicit mods in the order the game shows them, those of a kind together, and the colour of their lines:
- * fractured, the others, desecrated, crafted. Seen on Eagle Spire, a staff with one of each (1.0.1.2.2); the game's
- * market, a layout of its own, has other orders. An item has desecrated mods of the Genesis Tree or others, not both seen: their order is not known.
+ * fractured, the others, desecrated, crafted. Seen on Eagle Spire, a staff with one of each (1.0.1.2.2). A Vaal unique
+ * modifier is after a unique's own: seen on Soul Tether. The game's market, a layout of its own, has other orders. An item has desecrated mods of the Genesis Tree or others, not both seen: their order is not known.
  */
 const MOD_KINDS: readonly { is: (mod: ItemMod) => boolean; colour: string; marks?: DesecratedMarks }[] = [
   { is: ({ fractured, crafted }) => fractured && crafted, colour: TOOLTIP_COLOURS.itemFracturedCrafted },
   { is: ({ fractured }) => fractured, colour: TOOLTIP_COLOURS.itemFractured },
-  { is: ({ crafted, desecrated }) => !crafted && !desecrated, colour: TOOLTIP_COLOURS.itemMods },
+  { is: (mod) => !mod.crafted && !mod.desecrated && !ofVaal(mod), colour: TOOLTIP_COLOURS.itemMods },
   { is: (mod) => !mod.crafted && ofGenesisTree(mod), colour: TOOLTIP_COLOURS.itemMods, marks: { band: 'breachBand', tier: TOOLTIP_COLOURS.itemBreachMark } },
-  { is: ({ crafted }) => !crafted, colour: TOOLTIP_COLOURS.itemMods, marks: { band: 'desecratedBand', tier: TOOLTIP_COLOURS.itemDesecratedMark } },
+  { is: ({ crafted, desecrated }) => !crafted && desecrated, colour: TOOLTIP_COLOURS.itemMods, marks: { band: 'desecratedBand', tier: TOOLTIP_COLOURS.itemDesecratedMark } },
+  { is: ({ crafted }) => !crafted, colour: TOOLTIP_COLOURS.itemVaalMods },
   { is: () => true, colour: TOOLTIP_COLOURS.itemCrafted },
 ];
 
 const kindOf = (mod: ItemMod): number => MOD_KINDS.findIndex(({ is }) => is(mod));
+
+/** The kind of the mods without a mark, a unique's own among them. */
+const OWN_KIND = MOD_KINDS.findIndex(({ colour }) => colour === TOOLTIP_COLOURS.itemMods);
 
 /**
  * How the game marks the mod when it is a desecrated one: the gem in the header, the band behind its lines, its tier's colour.
@@ -310,7 +316,7 @@ const kindOf = (mod: ItemMod): number => MOD_KINDS.findIndex(({ is }) => is(mod)
 const desecratedMarks = (mod: ItemMod): DesecratedMarks | undefined => MOD_KINDS[kindOf(mod)]!.marks;
 
 /** A band behind so many lines, at both their ends or at one, as a span of the first of them; none where the data lacks its art. */
-function band(art: Exclude<keyof ItemArt, 'desecratedSymbol'>, lines: number, data: TooltipData, edge?: Span['edge']): Span[] {
+function band(art: Exclude<keyof ItemArt, 'desecratedSymbol' | 'vaalSymbol' | 'hinekorasLock'>, lines: number, data: TooltipData, edge?: Span['edge']): Span[] {
   return data.art.item === undefined
     ? []
     : [{ text: '', colour: TOOLTIP_COLOURS.itemMods, band: data.art.item[art], ...(edge && { edge }), ...(lines > 1 && { lines }) }];
@@ -409,18 +415,20 @@ const tierMark = (input: ItemTooltipInput) => (entry: ItemMod): string | null =>
 
 /**
  * The explicit mods' groups, in the advanced view's order: prefixes, suffixes, a unique's own mods, then any other; in a
- * group by {@link MOD_KINDS}, those of a kind as the item has them.
+ * group by {@link MOD_KINDS}, those of a kind as the item has them. A Vaal unique modifier stays among the unique's own,
+ * where the one it replaced was: the usual view alone has it last.
  */
 function explicitGroups(input: ItemTooltipInput, given: readonly ItemMod[]): ModGroup[] {
-  const mods = [...given].sort((a, b) => kindOf(a) - kindOf(b));
+  const place = (entry: ItemMod): number => (ofVaal(entry) ? OWN_KIND : kindOf(entry));
+  const mods = [...given].sort((a, b) => place(a) - place(b));
   const of = (type: string): ItemMod[] => mods.filter((entry) => entry.mod.generationType === type);
   const colour = (entry: ItemMod): string => MOD_KINDS[kindOf(entry)]!.colour;
 
   return [
     { label: 'prefix', mods: of('Prefix'), mark: tierMark(input), colour },
     { label: 'suffix', mods: of('Suffix'), mark: tierMark(input), colour },
-    // "U", as the game marks a unique's mod: no text of its data holds it.
-    { label: 'unique', mods: of('Unique'), mark: () => 'U', colour },
+    // "U", as the game marks a unique's mod, and "V" a Vaal unique modifier: no text of its data holds them.
+    { label: 'unique', mods: of('Unique'), mark: (entry) => (ofVaal(entry) ? 'V' : 'U'), colour },
     { label: null, mods: mods.filter((entry) => !['Prefix', 'Suffix', 'Unique'].includes(entry.mod.generationType)), mark: () => null, colour },
   ];
 }
@@ -443,7 +451,7 @@ function advancedModLines(mods: readonly ItemMod[], groups: readonly ModGroup[],
 /** The groups' lines in the advanced view. */
 function groupLines(rendered: readonly ItemMod[], groups: readonly ModGroup[], writer: ModWriter): Line[] {
   return groups.flatMap(({ label, mods, mark, colour = () => TOOLTIP_COLOURS.itemMods }) =>
-    grouped(mods.flatMap((entry) => markedMod(rolledLines(entry, rendered.includes(entry), writer, colour(entry)), mark(entry), writer.data, desecratedMarks(entry))), label, writer.data));
+    grouped(mods.flatMap((entry) => markedMod(rolledLines(entry, rendered.includes(entry), writer, colour(entry)), mark(entry), writer.data, { desecrated: desecratedMarks(entry), vaal: ofVaal(entry) && entry.mod.generationType === 'Unique' })), label, writer.data));
 }
 
 /** Spans of a mod or of a group in front of its first line; a mod with no line to show (a hidden stat) has no place for them. */
@@ -453,11 +461,12 @@ function inFront(spans: readonly Span[], [first, ...rest]: readonly Line[]): Lin
 
 /**
  * A mod's lines in the advanced view: its mark at the right, over a band at that end; a desecrated one's in its colour,
- * over its band at both ends.
+ * over its band at both ends; a Vaal unique modifier's "V" in its own.
  */
-function markedMod(lines: readonly Line[], mark: string | null, data: TooltipData, desecrated?: DesecratedMarks): Line[] {
+function markedMod(lines: readonly Line[], mark: string | null, data: TooltipData, { desecrated, vaal = false }: { desecrated?: DesecratedMarks | undefined; vaal?: boolean } = {}): Line[] {
+  const own = desecrated?.tier ?? (vaal ? TOOLTIP_COLOURS.itemVaalMark : undefined);
   // Tooltip data from before the colour of a desecrated mod's tier has the other mods' alone.
-  const colour = desecrated && Object.hasOwn(data.colours, desecrated.tier) ? desecrated.tier : TOOLTIP_COLOURS.itemEdge;
+  const colour = own !== undefined && Object.hasOwn(data.colours, own) ? own : TOOLTIP_COLOURS.itemEdge;
 
   return inFront([
     ...(desecrated ? band(desecrated.band, lines.length, data) : band('modBand', lines.length, data, 'right')),
@@ -557,6 +566,30 @@ function titleLines(input: ItemTooltipInput, rarity: TooltipRarity, explicits: r
   return [title ?? name];
 }
 
+/** The origin whose uniques have a symbol: `Origin.Id`. */
+const VAAL = 'Vaal';
+
+/**
+ * The symbol in the header: the gem of an item with a desecrated mod, else the mask of a Vaal unique, changed by an orb
+ * or not. No other origin has one. An item with both was not seen: no Vaal unique takes a desecration.
+ */
+function headerSymbol({ item, origin = item.origin }: ItemTooltipInput, explicits: readonly ItemMod[], data: TooltipData): string | undefined {
+  return explicits.some(desecratedMarks) ? data.art.item?.desecratedSymbol : origin?.id === VAAL ? data.art.item?.vaalSymbol : undefined;
+}
+
+/** The eye of Hinekora's Lock against the height of the text, measured on the game's tooltip. */
+const LOCK_HEIGHT = 1.6;
+
+/** Hinekora's Lock: the eye on a line of its own (none where the data lacks its art), what the Lock does under it. */
+function lockLines(data: TooltipData): Line[] {
+  const image = data.art.item?.hinekorasLock;
+
+  return [
+    ...(image === undefined ? [] : [[{ text: '', colour: TOOLTIP_COLOURS.itemDescription, image, imageHeight: LOCK_HEIGHT }]]),
+    ...markupLines(clientString('hinekorasLock', data), TOOLTIP_COLOURS.itemDescription, data, { italic: true }),
+  ];
+}
+
 /** The lines of the item's enchantments, implicits and explicits, in the tooltip's order and as its usual view has them. */
 export function itemModLines(input: ItemTooltipInput, data: TooltipData): Line[] {
   const { implicits, explicits, enchants, implicitTexts, explicitTexts, enchantTexts } = itemMods(input);
@@ -593,7 +626,7 @@ export function itemTooltip(input: ItemTooltipInput, data: TooltipData): Tooltip
   const itemClass = classRow(input, data);
   const rows = [...propertyRows(input, properties, data), ...jewelRows(input, [...implicits, ...explicits], data)];
   const requires = requiresRow(properties.requirements, input.character, data);
-  const symbol = explicits.some(desecratedMarks) ? data.art.item?.desecratedSymbol : undefined;
+  const symbol = headerSymbol(input, explicits, data);
 
   const sections: Line[][] = [
     // The game sets what an item requires apart from its rows, not from its class line alone.
@@ -620,6 +653,7 @@ export function itemTooltip(input: ItemTooltipInput, data: TooltipData): Tooltip
     input.item.itemClass === JEWEL
       ? [clientString('jewelDescription', data), ...desecrationTexts(explicits, data)].flatMap((text) => markupLines(text, TOOLTIP_COLOURS.itemDescription, data, { italic: true }))
       : [],
+    input.hinekorasLock ? lockLines(data) : [],
   ];
 
   return {

@@ -52,13 +52,15 @@ export const TOOLTIP_ART: TooltipArt = {
     numbers: OPTION_NUMBERS.map((number) => `${COMMON}/GoldenNumber${number}`),
     numbersPicked: OPTION_NUMBERS.map((number) => `${COMMON}/GoldenNumber${number}Hover`),
   },
-  // In no table: laid over the game's own tooltips, the gem and the bands come out the same. The gem is the 4K one,
-  // crisper than the 44 pixels of the other.
+  // In no table: laid over the game's own tooltips, the symbols, the bands and the eye come out the same. The symbols are the
+  // 4K ones, crisper than the 44 pixels of the others.
   item: {
     modBand: `${SMART_HOVER}/HoverModBg`,
     desecratedSymbol: `${IN_GAME}/4K/VeiledItemSymbol`,
     desecratedBand: `${SMART_HOVER}/HoverModBgAbyss`,
     breachBand: `${SMART_HOVER}/HoverModBgBreach`,
+    vaalSymbol: `${IN_GAME}/4K/VaalItemIcon`,
+    hinekorasLock: `${IN_GAME}/HinekoraForesightPopupIcon`,
   },
   passive: {
     headers: {
@@ -164,7 +166,7 @@ function straightAlpha({ width, height, rgba }: RgbaImage): RgbaImage {
   };
 }
 
-/** The gem and the bands of an item's mods, in {@link straightAlpha}. */
+/** The symbols of an item's header, the bands of its mods and the eye of Hinekora's Lock, in {@link straightAlpha}. */
 function itemIcons(source: SpriteSource, item: ItemArt): Promise<TooltipIconsResult> {
   const uiSprite = async (name: string): Promise<RgbaImage | null> => {
     const image = await source.uiSprite(name);

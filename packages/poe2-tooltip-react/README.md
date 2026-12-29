@@ -118,7 +118,8 @@ where a line wraps. With tooltip data that lacks the band's art, each label is o
 
 An item with a desecrated mod has the game's green gem over both ends of its header
 (`Tooltip.symbol`) and a green band at both ends of the mod's lines (`Span.band`; purple for a
-mod of the Genesis Tree), from the tooltip's edge inwards, as tall as the lines.
+mod of the Genesis Tree), from the tooltip's edge inwards, as tall as the lines. A Vaal unique has
+its mask in the place of the gem.
 
 A click inside the tooltip (the pin, a tab, a linked word) stops there: it does
 not bubble to what the tooltip sits in, an item tile that opens on click, even

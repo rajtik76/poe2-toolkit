@@ -17,6 +17,8 @@ versions follow [Semantic Versioning](https://semver.org/).
   a mod or of a group, and a mod's mark level with the middle of its lines (`Span.lines`). Such
   lines are in an element of their own, `poe2-tooltip__block`. `--poe2-tooltip-mod-band-width` sets
   how far in the dark band reaches. `TooltipText` draws them the same way.
+- `TooltipView` draws the mask over both ends of a Vaal unique's header, and an image as tall as its
+  `Span.imageHeight` says (#122): the eye of Hinekora's Lock.
 
 ### Changed
 

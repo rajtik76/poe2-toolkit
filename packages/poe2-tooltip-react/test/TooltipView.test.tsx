@@ -248,8 +248,16 @@ describe('TooltipView for a gem', () => {
     expect([...edged!.children].map((child) => child.textContent)).toEqual(['', '', 'T3', '+23 to Dexterity']);
   });
 
+  it("draws an image as tall as its text, or as its height says (Hinekora's Lock)", () => {
+    const eye = { text: '', colour: 'default', image: 'eye' };
+
+    render({ ...GEM, sections: [[[eye], [{ ...eye, imageHeight: 1.6 }]]], sectionStyles: [] });
+
+    expect([...document.querySelectorAll<HTMLImageElement>('.poe2-tooltip__image')].map((image) => image.style.height)).toEqual(['1em', '1.6em']);
+  });
+
   it("draws the bands of an item's advanced view: one behind a group's lines at the left, one behind a mod's at the right", () => {
-    const item = { modBand: 'dark-band', desecratedSymbol: 'gem', desecratedBand: 'green-band', breachBand: 'purple-band' };
+    const item = { modBand: 'dark-band', desecratedSymbol: 'gem', desecratedBand: 'green-band', breachBand: 'purple-band', vaalSymbol: 'mask', hinekorasLock: 'eye' };
     const words = (text: string) => ({ text, colour: 'magic' });
     const band = (name: string, more: object = {}) => ({ text: '', colour: 'magic', band: name, ...more });
     const tooltip: Tooltip = {

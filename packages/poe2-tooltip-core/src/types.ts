@@ -130,6 +130,10 @@ export interface ItemArt {
   desecratedBand: string;
   /** The purple band of a desecrated mod of the Genesis Tree. */
   breachBand: string;
+  /** The mask at both ends of a Vaal unique's header ({@link Tooltip.symbol}). */
+  vaalSymbol: string;
+  /** The eye over the line of Hinekora's Lock. */
+  hinekorasLock: string;
 }
 
 /** The art every gem tooltip is drawn with. No table points to it: the client draws it for every gem. */
@@ -189,6 +193,8 @@ export interface Span {
   keyword?: string;
   /** An inline image in place of text (`text` is empty): a UI sprite name, the game's `<<support_context_spell>>`. */
   image?: string;
+  /** How tall the image is, in heights of the text (`em`); as tall as the text without it. */
+  imageHeight?: number;
   underline?: true;
   italic?: true;
   bold?: true;
@@ -251,7 +257,7 @@ export interface Tooltip {
   title: Line;
   /** Groups of lines, a gap between two of them (GGG's tree draws no line there). */
   sections: Line[][];
-  /** A small image over the header's art at both of its ends, the same way up at each: the gem of an item with a desecrated mod. */
+  /** A small image over the header's art at both of its ends, the same way up at each: the gem of an item with a desecrated mod, the mask of a Vaal unique. */
   symbol?: string;
   /** The items that anoint a notable onto an amulet, in the recipe's order: the game shows their icons by the title. */
   anointment: AnointmentItem[];
@@ -464,6 +470,8 @@ export interface ItemTooltipInput {
   sanctified?: boolean;
   /** Mirrored: "Mirrored" under the mods, as "Corrupted", its keyword linked. */
   mirrored?: boolean;
+  /** Under Hinekora's Lock: the eye and what the Lock does, the tooltip's last section. */
+  hinekorasLock?: boolean;
   /** A foil unique: the game's foil frame, its name in its colour. */
   foil?: boolean;
   /**
@@ -521,8 +529,11 @@ export interface ItemTooltipInput {
    * "1 Historic" with or without it.
    */
   limit?: number | null;
-  /** Who made a unique given by its base (item-extractor's `origin`): "Ezomyte Wand", the class at the format's `{0}`. */
-  origin?: { format: string } | null;
+  /**
+   * Who made a unique given by its base (item-extractor's `origin`): "Ezomyte Wand", the class at the format's `{0}`. One
+   * of the `Vaal` (its `id`) has their mask at both ends of its header.
+   */
+  origin?: { id?: string; format: string } | null;
   /**
    * The augments socketed in it: their lines for the item's slots, under the requirements, and their stats (rune-extractor's
    * `effectStats`) applied to its properties, as the game applies them.
@@ -607,7 +618,7 @@ export interface TooltipItem {
   /** How many of a unique jewel count (item-extractor's `limit`): its "Limited to" line. */
   limit?: number | null;
   /** Who made a unique (item-extractor's `origin`), named before its class: "Ezomyte Wand". */
-  origin?: { format: string } | null;
+  origin?: { id?: string; format: string } | null;
   /** Whether its tooltip says "Unmodifiable" (item-extractor's `unmodifiable`): Fists of Stone. */
   unmodifiable?: boolean | null;
   /** The skills the base grants, item-extractor's `grantedSkills`: its "Grants Skill" line. */
@@ -708,7 +719,7 @@ export interface TooltipMod {
   radiusPassives?: 'small' | 'notable';
   /** One value per roll is what a rolled mod is given, on the scale of `min` and `max`. */
   rolls: { stat: string; min: number; max: number; /** `false` for a value the game never scales: no quality raises it. */ scalable?: false; /** `false` for a stat the game writes no line for (mod-extractor's `described`). */ described?: false; /** `true` where the value is a passive's skill id (mod-extractor's `passive`). */ passive?: true; /** The other mods of the item its value raises, in percent (mod-extractor's `raises`). */ raises?: TooltipModRaise }[];
-  /** Its tags by id (mod-extractor's `tagIds`): what a kind of quality, or another mod of the item, raises it by. */
+  /** Its tags by id (mod-extractor's `tagIds`): what a kind of quality, or another mod of the item, raises it by, and what tells a Vaal unique modifier. */
   tagIds?: readonly string[];
   /** What the advanced view's tier reads: without them a mod shows no tier. */
   domain?: string;

@@ -85,6 +85,7 @@ export const TOOLTIP_STRINGS = {
   twiceCorrupted: 'ItemPopupDoubleCorrupted',
   sanctified: 'ItemPopupSanctified',
   mirrored: 'ItemPopupMirrored',
+  hinekorasLock: 'ItemPopupHinekorasLockFunctionText',
   unmodifiable: 'ItemPopupUnmodifiable',
   grantedSkill: 'ItemDisplayGrantedSkill',
   grantedSkillNoLevel: 'ItemDisplayGrantedSkillNoScaling',

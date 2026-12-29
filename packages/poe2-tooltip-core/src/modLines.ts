@@ -21,7 +21,7 @@ export interface ModLinesInput extends Pick<ItemTooltipInput, 'mods' | 'descript
  * for the game's order of its lines: without them they are in the order of the mod's `stats`.
  *
  * In the mods' colour, without what the item adds: its quality raises nothing, and a fractured, crafted or desecrated
- * mod has no colour or band of its own. A skill the mod grants is `itemSkillLines`'s to write.
+ * mod and a Vaal unique modifier have no colour or band of their own. A skill the mod grants is `itemSkillLines`'s to write.
  *
  * @throws for a mod not in `mods` or given another number of values than it has rolls, for values without `descriptions`,
  * a passive `passives` does not have, and a game text the data lacks.

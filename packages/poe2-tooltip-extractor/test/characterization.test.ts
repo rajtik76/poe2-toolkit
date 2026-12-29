@@ -63,7 +63,7 @@ describe.skipIf(!available())('tooltips 1:1 against the golden', () => {
   });
 
   it('reproduces the tooltip data exactly', () => {
-    // The options' art and their text, the art and the colours of an item's mods, and the rows of a character's levels are newer than the golden data.
+    // The options' art and their text, the art and the colours of an item's mods, the text of Hinekora's Lock and the rows of a character's levels are newer than the golden data.
     const older = (data: TooltipData): TooltipData => {
       const copy = structuredClone(data);
       delete copy.art.options;
@@ -71,7 +71,7 @@ describe.skipIf(!available())('tooltips 1:1 against the golden', () => {
       delete copy.colours[TOOLTIP_COLOURS.itemDesecratedMark];
       delete copy.colours[TOOLTIP_COLOURS.itemBreachMark];
 
-      for (const name of ['selectOption', ...GLOBAL_LEVELS] as const) {
+      for (const name of ['selectOption', 'hinekorasLock', ...GLOBAL_LEVELS] as const) {
         delete copy.strings[TOOLTIP_STRINGS[name]];
       }
 
@@ -85,6 +85,10 @@ describe.skipIf(!available())('tooltips 1:1 against the golden', () => {
     expect(GLOBAL_LEVELS.map((name) => built.strings[TOOLTIP_STRINGS[name]])).toEqual([
       '+{0} Level from Global Modifiers', '+{0} Levels from Global Modifiers', '-{0} Level from Global Modifiers', '-{0} Levels from Global Modifiers',
     ]);
+  });
+
+  it("reads the text of Hinekora's Lock as the game shows it", () => {
+    expect(built.strings[TOOLTIP_STRINGS.hinekorasLock]).toBe("Hinekora's Lock allows you to forsee the result of the next Currency Item used on this item. The Lock is removed when this item is modified.");
   });
 
   const nodeFrames = testRows('PassiveSkillTreeNodeFrameArt', 'Header');

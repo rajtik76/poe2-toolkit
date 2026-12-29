@@ -48,7 +48,7 @@ gives the whole tooltip:
 interface Tooltip {
   frame: 'normal' | 'notable' | 'keystone' | 'jewel' | 'gem' | 'item' | null; // the header's kind
   header: { left: string; middle: string; right: string } | null; // its art
-  symbol?: string;           // over the header's art at both ends: the green gem of an item with a desecrated mod
+  symbol?: string;           // over the header's art at both ends: the green gem of an item with a desecrated mod, the mask of a Vaal unique
   title: Line;
   sections: Line[][];        // a gap between two of them
   anointment: { name: string; icon: string }[]; // a notable's anointment items, shown by the title
@@ -83,6 +83,7 @@ interface Span {
   keyword?: string;          // underline it; its popup is buildTooltip({ kind: 'keyword', id })
   passive?: number;          // the words name a passive, by skill id: an instilled amulet's notable, From Nothing's keystone
   image?: string;            // an inline image in place of text (`text` is empty): a UI sprite name
+  imageHeight?: number;      // how tall the image is against the text; as tall without it
   underline?: true;
   italic?: true;
   bold?: true;
@@ -375,7 +376,8 @@ sceptre and belts, a separator between the groups:
   `jewelRadii`. A Time-Lost jewel's is the one an "Upgrades Radius to" mod names,
   Controlled Metamorphosis's "Variable", in the `augmented` colour. A unique's
   class line names who made it, where the game does (`origin`, item-extractor's):
-  "Ezomyte Wand" on Adonia's Ego, "Kalguuran Jewel" on Heroic Tragedy;
+  "Ezomyte Wand" on Adonia's Ego, "Kalguuran Jewel" on Heroic Tragedy. One of the `Vaal` (the origin's `id`)
+  has their mask at both ends of the header, whether an orb changed it or not;
 - "Requires: Level 54, 68 Str, 20 Int", with no separator above it where only the class line
   is there (a ring without quality, a staff): the label grey, the rest white, a
   number above the `character`'s in the game's red (`unmet`); none on a jewel
@@ -439,7 +441,9 @@ sceptre and belts, a separator between the groups:
   Skill Tree. ...", `ItemDescriptionPassiveJewel`, by its `itemClass`), as the
   game shows it in an item's jewel socket too. Under it, on Undying Hate, how often it
   can still be desecrated ("Can be Desecrated 1 Time.": four less the desecrated mods
-  on it) and "Item becomes Unstable when Desecrated".
+  on it) and "Item becomes Unstable when Desecrated";
+- Hinekora's Lock (`hinekorasLock`): its eye on a line of its own (`art.item.hinekorasLock`, `imageHeight` 1.6), and what the
+  Lock does under it in grey italics, as on Temporalis (1.0.1.2.2).
 
 **A jewel's mods.** From Nothing's line names a keystone, by its skill id in the
 mod's values: its name comes from `passives`, as an instilled notable's does, and
@@ -632,6 +636,11 @@ const explicits: ItemTooltipInput['explicits'] = [
   a crafting and a desecration each add a mod of their own. One marked as both is drawn as the fractured or
   crafted one, without the green marks.
 
+**A Vaal unique modifier**, one a Vaal Cultivation Orb put on a corrupted Vaal unique, is told by its tag
+(mod-extractor's `isVaalUnique`, from `tagIds`). Its line is white and after the unique's other mods; in the advanced
+view it stays where the item has it, in the place of the one it replaced, with a red "V" for the "U". Seen on a Soul Tether with one of them
+(1.0.1.2.2); the game's market draws it otherwise, red and first. Not seen: one on Fists of Stone, drawn as white with its tier.
+
 The red marks of a mod of the Conquerors of Wraeclast (the gem, the band, "CoW" for the tier) are not
 drawn: no data says which mods they are.
 
@@ -649,14 +658,14 @@ drawn: no data says which mods they are.
   "Prefix", "Suffix" or "Unique" at its left edge;
 - at the right edge of each mod, level with the middle of its lines, "E" for an enchantment (a
   corruption's and an instilled notable alike), "I" for an implicit, "U" for a
-  unique's mod, and a prefix's or a suffix's tier, "T1"
+  unique's mod ("V" for a Vaal unique modifier), and a prefix's or a suffix's tier, "T1"
   the best, as the game counts it (`gameTier` of
   `@poe2-toolkit/mod-extractor/rolls`): among the tiers of its group that roll
   on this base, so "+11(10-14) to maximum Mana" is T11 on a wand, a desecrated
   mod's in its own ladder (one only a bone's tag lets on, a `GenesisTree*` mod on
   a ring, needs mod-extractor's `bones` in `bones` and the item's `itemClass`). It needs the item's `tags` (item-extractor's) and
   the ladders: mod-extractor's `ladders` in `modLadders` (`mod-ladders.json`,
-  81 KB gzipped), or its whole data in `mods`; without them no tier shows. "T", "E", "I" and "U" are the
+  81 KB gzipped), or its whole data in `mods`; without them no tier shows. "T", "E", "I", "U" and "V" are the
   game's own: no text of its data holds them.
 
 The labels are spans with `edge: 'left'` or `edge: 'right'`: a renderer draws
@@ -992,6 +1001,7 @@ attributes and class starts, which draw the normal one: `NODE_FRAMES` holds it. 
 | an item row's value; one its mods or quality change | `valuedefault`; `augmented` |
 | a requirement the character does not meet | `unmet` |
 | an item's mods; a fractured, a crafted one | `magic`; `fractured`, `crafted` |
+| a Vaal unique modifier; its mark | `#ffffff`, measured from the game; `vaalmutated` (`#ad3340`) |
 | the advanced view's labels and marks | `#aaaaaa`, measured from the game |
 | a desecrated mod's mark; one of the Genesis Tree | `VeiledModAbyssHighlighted` (`#a7d856`); `VeiledModBreachHighlighted` (`#d073cb`) |
 | its enchantments and its socketed augments' lines | `enchanted` |

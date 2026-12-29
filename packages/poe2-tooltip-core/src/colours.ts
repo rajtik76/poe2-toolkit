@@ -89,6 +89,13 @@ export const TOOLTIP_COLOURS = {
   itemDesecratedMark: 'VeiledModAbyssHighlighted',
   /** The mark of a desecrated mod of the Genesis Tree, a colour of the UI settings too, `#d173cc` measured. */
   itemBreachMark: 'VeiledModBreachHighlighted',
+  /**
+   * The line of a Vaal unique modifier, white on the game's tooltip (`#ffffff` measured, paler than `valuedefault`); the
+   * game's market draws it in `vaalmutated`.
+   */
+  itemVaalMods: '#ffffff',
+  /** The mark of a Vaal unique modifier in the advanced view ("V"). */
+  itemVaalMark: 'vaalmutated',
   /** The line of a mod both fractured and crafted (Essence of the Breach's): by the colour's name, not seen in the game. */
   itemFracturedCrafted: 'FracturedCraftedModBase',
   /**

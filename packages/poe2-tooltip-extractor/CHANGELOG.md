@@ -18,6 +18,8 @@ versions follow [Semantic Versioning](https://semver.org/).
   The PNGs of `art.item` have straight alpha: the game's textures hold colours multiplied by it.
 - `strings` has the rows of the levels a character's modifiers change (#121),
   `ItemDisplaySkillGemPlusLevelsFromGlobalStats` and its three siblings.
+- `art.item.vaalSymbol`, the mask of a Vaal unique, and `art.item.hinekorasLock`, the eye of Hinekora's Lock,
+  with its text in `strings` (#122).
 
 ## [5.7.0] - 2026-12-29
 

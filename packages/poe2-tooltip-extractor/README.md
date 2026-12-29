@@ -91,7 +91,8 @@ interface TooltipData {
   icon frame, the tabs (`tabActive`, `tabInactive`, `tabDivider`), the same sprites as gem-extractor's `tooltipArt`), the options
   of a quest reward (`art.options`: a row, the box of a number and the numbers, plain and lit), what an
   item's mods are drawn over (`art.item`: the dark band of the advanced view, the green one of a
-  desecrated mod, the purple one of the Genesis Tree's, and the green gem of the header), and the pin
+  desecrated mod, the purple one of the Genesis Tree's, the green gem of the header, the mask of a Vaal
+  unique's and the eye of Hinekora's Lock), and the pin
   button (`art.pin`: the pin, the cross and their square background, and
   `pin4k`, `close4k`, the outlined 4K sprites of the pin and the cross that
   GGG's web tree draws). `art.gem`

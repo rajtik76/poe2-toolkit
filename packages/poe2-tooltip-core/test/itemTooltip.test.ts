@@ -995,8 +995,9 @@ describe('buildTooltip, the marks of an item\'s mods', () => {
   // The data of a tooltip-extractor that has the marks' art and colours.
   const green: TooltipData = {
     ...DATA,
-    art: { ...DATA.art, item: { modBand: 'dark-band', desecratedSymbol: 'green-gem', desecratedBand: 'green-band', breachBand: 'purple-band' } },
-    colours: { ...DATA.colours, VeiledModAbyssHighlighted: '#a7d856', VeiledModBreachHighlighted: '#d073cb' },
+    art: { ...DATA.art, item: { modBand: 'dark-band', desecratedSymbol: 'green-gem', desecratedBand: 'green-band', breachBand: 'purple-band', vaalSymbol: 'mask', hinekorasLock: 'eye' } },
+    strings: { ...DATA.strings, ItemPopupHinekorasLockFunctionText: 'The Lock foresees.' },
+    colours: { ...DATA.colours, vaalmutated: '#ad3340', VeiledModAbyssHighlighted: '#a7d856', VeiledModBreachHighlighted: '#d073cb' },
   };
   const marked = (extra: Partial<ItemTooltipInput>, data = green) => buildTooltip({ kind: 'item', name: 'Base', descriptions: DESCRIPTIONS, ...input, ...extra }, data);
   /** Each band with the line it starts at, how many lines it is behind and the edge it is at. */
@@ -1044,6 +1045,46 @@ describe('buildTooltip, the marks of an item\'s mods', () => {
     expect(mark(shown(1, true))).toBe('VeiledModBreachHighlighted');
     expect(banded(shown(0, false))).toEqual([['green-band', 'Gigantic', 1, 'both']]);
     expect(mark(shown(0, true))).toBe('VeiledModAbyssHighlighted');
+  });
+
+  it("draws a Vaal unique modifier white and last, among the unique's own with a red V in the advanced view", () => {
+    const own = (text: string, extra: object = {}) => mod([], { stats: [text], generationType: 'Unique', ...extra });
+    const changed = {
+      item: item({ origin: { id: 'Vaal', format: 'Vaal {0}' } }),
+      mods: { First: own('First'), Changed: own('Changed', { tagIds: ['mutatedunique_vaal'] }), Third: own('Third') },
+      explicits: ['First', 'Changed', 'Third'],
+    };
+    const usual = marked(changed);
+    const advanced = marked({ ...changed, advanced: true });
+    const marks = (data: TooltipData) => marked({ ...changed, advanced: true }, data).sections.at(-1)!.map((line) => line.filter((span) => span.edge === 'right' && span.text !== '').map((span) => [span.text, span.colour]));
+
+    expect(usual.symbol).toBe('mask');
+    expect(usual.sections.at(-1)!.map((line) => [line[0]!.text, line[0]!.colour])).toEqual([['First', 'magic'], ['Third', 'magic'], ['Changed', '#ffffff']]);
+    expect(advanced.sections.at(-1)!.map((line) => [line.at(-1)!.text, line.at(-1)!.colour])).toEqual([['First', 'magic'], ['Changed', '#ffffff'], ['Third', 'magic']]);
+    expect(banded(advanced).slice(-4)).toEqual([['dark-band', 'First', 3, 'left'], ['dark-band', 'First', 1, 'right'], ['dark-band', 'Changed', 1, 'right'], ['dark-band', 'Third', 1, 'right']]);
+    expect(marks(green)).toEqual([[['U', '#aaaaaa']], [['V', 'vaalmutated']], [['U', '#aaaaaa']]]);
+    expect(marks(DATA)[1]).toEqual([['V', '#aaaaaa']]);
+  });
+
+  it('draws the mask on every Vaal unique, on no unique of another origin, and the gem over it', () => {
+    const plain = { explicits: ['Plain'] };
+    const vaal = { id: 'Vaal', format: 'Vaal {0}' };
+
+    expect(marked({ ...plain, origin: vaal }).symbol).toBe('mask');
+    expect(marked({ ...plain, origin: { id: 'Ezomyte', format: 'Ezomyte {0}' } })).not.toHaveProperty('symbol');
+    expect(marked({ ...plain, origin: null, item: item({ origin: vaal }) })).not.toHaveProperty('symbol');
+    expect(marked({ ...plain, origin: vaal }, DATA)).not.toHaveProperty('symbol');
+    expect(marked({ explicits: ['Pool'], origin: vaal }).symbol).toBe('green-gem');
+  });
+
+  it("ends in Hinekora's Lock, its eye on a line of its own, after the flavour text", () => {
+    const { sections } = marked({ explicits: ['Plain'], flavourText: ['Flavour'], hinekorasLock: true });
+    const words = { text: 'The Lock foresees.', colour: 'default', italic: true };
+
+    expect(sections.at(-2)!.map(text)).toEqual(['Flavour']);
+    expect(sections.at(-1)).toEqual([[{ text: '', colour: 'default', image: 'eye', imageHeight: 1.6 }], [words]]);
+    expect(marked({ explicits: ['Plain'], hinekorasLock: true }, { ...green, art: DATA.art }).sections.at(-1)).toEqual([[words]]);
+    expect(() => marked({ explicits: ['Plain'], hinekorasLock: true }, DATA)).toThrow('no client string "ItemPopupHinekorasLockFunctionText"');
   });
 
   it('marks no other item, nor one drawn from data without the art', () => {

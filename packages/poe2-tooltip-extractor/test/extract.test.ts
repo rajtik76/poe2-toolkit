@@ -195,7 +195,7 @@ describe('buildTooltipIcons', () => {
     const result = await buildTooltipIcons(source([TOOLTIP_ART.passive.headers.jewel.left, 'Art/Fear.dds']), anointments);
 
     // 45 sprites (the frame, the two branch lines, the nine of the options and an item's four among them), the two boxes cut from one, and one anointment icon.
-    expect(result.report).toEqual({ packed: 48, missing: 2, missingRefs: ['Art/Fear.dds', TOOLTIP_ART.passive.headers.jewel.left].sort() });
+    expect(result.report).toEqual({ packed: 50, missing: 2, missingRefs: ['Art/Fear.dds', TOOLTIP_ART.passive.headers.jewel.left].sort() });
     expect(Object.keys(result.icons)).toContain(iconFile(TOOLTIP_ART.passive.headers.notable.left));
     expect(Object.keys(result.icons)).toContain(iconFile(TOOLTIP_ART.gem.statLine));
     expect(Object.keys(result.icons)).toContain(iconFile(TOOLTIP_ART.pin.close));
@@ -217,20 +217,20 @@ describe('buildTooltipIcons', () => {
   it('counts both boxes missing when the patch lacks their texture, and asks for none without box art', async () => {
     const box = TOOLTIP_ART.gem.supportBox!;
 
-    expect((await buildTooltipIcons(source([SUPPORT_BOXES_SPRITE]), {})).report).toEqual({ packed: 46, missing: 2, missingRefs: [box.supportable, box.unsupportable].sort() });
+    expect((await buildTooltipIcons(source([SUPPORT_BOXES_SPRITE]), {})).report).toEqual({ packed: 48, missing: 2, missingRefs: [box.supportable, box.unsupportable].sort() });
 
     const { supportBox, ...gem } = TOOLTIP_ART.gem;
     const result = await buildTooltipIcons(source(), {}, { ...TOOLTIP_ART, gem });
 
     expect(supportBox).toBeDefined();
-    expect(result.report).toEqual({ packed: 44, missing: 0, missingRefs: [] });
+    expect(result.report).toEqual({ packed: 46, missing: 0, missingRefs: [] });
   });
 
   it('asks for the art of the options, and for none of an art written before it had them', async () => {
     const { options, ...art } = TOOLTIP_ART;
 
     expect(Object.keys((await buildTooltipIcons(source(), {})).icons)).toContain(iconFile(options!.numbersPicked[2]!));
-    expect((await buildTooltipIcons(source(), {}, art)).report).toEqual({ packed: 39, missing: 0, missingRefs: [] });
+    expect((await buildTooltipIcons(source(), {}, art)).report).toEqual({ packed: 41, missing: 0, missingRefs: [] });
   });
 
   it("asks for the art of an item's mods, and for none of an art written before it had them", async () => {
@@ -255,7 +255,7 @@ describe('buildTooltipIcons', () => {
     const result = await buildTooltipIcons(source(), {}, { ...TOOLTIP_ART, pin });
 
     expect([pin4k, close4k].every(Boolean)).toBe(true);
-    expect(result.report).toEqual({ packed: 46, missing: 0, missingRefs: [] });
+    expect(result.report).toEqual({ packed: 48, missing: 0, missingRefs: [] });
   });
 });
 
@@ -273,7 +273,7 @@ describe('extractTooltips', () => {
     expect(Object.keys(data.frames)).toEqual(['Currency', 'Rare', 'Bare']);
     // The art, the three inline images (one a DDS file), the two anointment icons, the gem frame, the box art (the two
     // branch lines and the two boxes cut from one sprite), and the frames' 3 + 6 + 3 header sprites and 3 separators.
-    expect(icons.report).toEqual({ packed: 48 + 5 + 12 + 3, missing: 0, missingRefs: [] });
+    expect(icons.report).toEqual({ packed: 50 + 5 + 12 + 3, missing: 0, missingRefs: [] });
     expect(Object.keys(icons.icons)).toContain(iconFile('Art/2DArt/UIImages/InGame/ItemsHeaderCurrencyLeft'));
     expect(Object.keys(icons.icons)).toContain(iconFile('Art/Spell'));
     expect(Object.keys(icons.icons)).toContain(iconFile('Art/GamepadActions/Take.dds'));
