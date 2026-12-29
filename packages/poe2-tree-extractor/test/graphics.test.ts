@@ -1,4 +1,4 @@
-/** Golden-contract tests for the rendered half of the extract: the four sprite atlases (`assets/`) and the centre art (`centre/`). */
+/** Golden-contract tests for the rendered half of the extract: the five sprite atlases (`assets/`) and the centre art (`centre/`). */
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -17,6 +17,7 @@ const ATLASES: { name: string; frames: number }[] = [
   { name: 'frame', frames: 17 },
   { name: 'mastery-effect-active', frames: 68 },
   { name: 'jewel-radius', frames: 16 },
+  { name: 'quest-rewards', frames: 48 },
 ];
 
 describe.skipIf(!goldenArtAvailable())('graphics golden contract', () => {
@@ -43,9 +44,9 @@ describe.skipIf(!goldenArtAvailable())('graphics golden contract', () => {
     }
   });
 
-  it('pins the full set of rendered PNGs (4 atlases + 39 centre)', () => {
-    expect(manifest()).toHaveLength(43);
-    expect(manifest().filter((entry) => entry.path.startsWith('assets/'))).toHaveLength(4);
+  it('pins the full set of rendered PNGs (5 atlases + 39 centre)', () => {
+    expect(manifest()).toHaveLength(44);
+    expect(manifest().filter((entry) => entry.path.startsWith('assets/'))).toHaveLength(5);
     expect(manifest().filter((entry) => entry.path.startsWith('centre/'))).toHaveLength(39);
   });
 

@@ -63,22 +63,7 @@ describe.skipIf(!available())('tooltips 1:1 against the golden', () => {
   });
 
   it('reproduces the tooltip data exactly', () => {
-    // The options' art and their text, the art and the colours of an item's mods, the text of Hinekora's Lock and the rows of a character's levels are newer than the golden data.
-    const older = (data: TooltipData): TooltipData => {
-      const copy = structuredClone(data);
-      delete copy.art.options;
-      delete copy.art.item;
-      delete copy.colours[TOOLTIP_COLOURS.itemDesecratedMark];
-      delete copy.colours[TOOLTIP_COLOURS.itemBreachMark];
-
-      for (const name of ['selectOption', 'hinekorasLock', ...GLOBAL_LEVELS] as const) {
-        delete copy.strings[TOOLTIP_STRINGS[name]];
-      }
-
-      return copy;
-    };
-
-    expect(older(built)).toEqual(older(golden));
+    expect(built).toEqual(golden);
   });
 
   it("reads the texts of the levels a character's modifiers change", () => {
