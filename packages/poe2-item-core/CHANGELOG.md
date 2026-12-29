@@ -10,8 +10,8 @@ follow [Semantic Versioning](https://semver.org/).
 
 - `assembleItem` and `uniqueModProblems` take the modifiers a Vaal Cultivation Orb puts on a corrupted
   Vaal unique (#122): up to two (`limit`), each in the place of one of its own. New problems: `missing`
-  of `assembleItem`, where the parts leave out more of its own than were replaced, and `not-corrupted`
-  and `limit` of `uniqueModProblems`. They read `CoreBase.origin` and `CoreMod.tagIds`: without them such
+  of `assembleItem`, where the parts leave out more of its own than were replaced, and `not-corrupted`,
+  `duplicate` and `limit` of `uniqueModProblems`. The ones of Fists of Stone go on gloves worn as them alone. They read `CoreBase.origin` and `CoreMod.tagIds`: without them such
   a modifier is `not-in-definition`, as before.
 - `ItemInstance.hinekorasLock` (#122): the item is under Hinekora's Lock.
 

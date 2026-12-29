@@ -401,9 +401,11 @@ Every part is read before it throws, so `problems` names them all, in order:
 - **A Vaal unique modifier** (mod-extractor's `isVaalUnique`) is one a Vaal Cultivation Orb puts on a unique:
   "Replaces up to 2 modifiers on a Corrupted Vaal Unique". It goes on a unique of the `Vaal` (the `id` of
   item-extractor's `origin`; `not-in-definition` on another), `corrupted` (`not-corrupted`), two at most
-  (`limit`), each within its roll, and takes the place of one of the unique's own the parts leave out. With one among the
-  explicits, give every modifier the unique still has: those left out are the replaced ones. Where more are left out
-  than there are Vaal ones, nothing says which were replaced, and each is `missing`. Fewer may be: some uniques have a hidden modifier to
+  (`limit`), none twice (`duplicate`), each within its roll, and takes the place of one of the unique's own the parts
+  leave out. The modifiers of Fists of Stone (`transformedFrom`) go on gloves worn as them alone, and there the ones they
+  come from do not (`not-in-definition`). With one among the explicits, give every modifier the unique still has: those
+  left out are the replaced ones. Where more are left out than there are Vaal ones that go on, nothing says which were
+  replaced, and each is `missing`. Fewer may be: some uniques have a hidden modifier to
   replace. The data does not say which Vaal modifier goes on which unique, so that is not checked. A definition's
   `text` line cannot be replaced: no mod stands for it.
 - **A row of a base** (`baseVariant`) is one of the base's `baseVariants`
@@ -740,7 +742,8 @@ choices; old versions of a unique (its `{version}`) are not part of one.
   definition at its `picks`: a mod it does not give (`not-in-definition`), a
   value outside its line's range (`out-of-range`), a mod it gives the item
   lacks (`missing`); `no-definition` for an item without one. A Vaal unique modifier may stand in the place of
-  one it gives, by the rules of `assembleItem` (`not-corrupted`, `limit`). An item without
+  one it gives, by the rules of `assembleItem` (`not-corrupted`, `duplicate`, `limit`); one that breaks them replaced
+  none, so the modifier the item lacks is `missing` too. An item without
   `picks` (read back from a link) is read at the options `newUnique` picks,
   each choice its first; `unknown-pick` for a choice or an option the
   definition does not have. It throws for ranges of another count, as

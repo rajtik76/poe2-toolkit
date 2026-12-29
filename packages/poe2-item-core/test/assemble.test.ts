@@ -830,10 +830,50 @@ describe('assembleItem: the modifiers a Vaal Cultivation Orb puts on a unique', 
   });
 
   it('refuses a third, one given twice, a value outside its roll and a mark it cannot have', () => {
-    expect(thrown(tether(mod('Recovery'), mod('Degeneration'), mod('Third')), data)).toEqual([{ part: 'explicit', index: 2, id: 'Third', problem: 'limit' }]);
-    expect(thrown(tether(shield, mod('Recovery'), mod('Recovery')), data)).toEqual([{ part: 'explicit', index: 2, id: 'Recovery', problem: 'duplicate' }]);
+    const again = mod('Recovery');
+
+    expect(thrown(tether(shield, mod('Recovery'), mod('Degeneration'), mod('Third')), data)).toEqual([{ part: 'explicit', index: 3, id: 'Third', problem: 'limit' }]);
+    expect(thrown(tether(shield, again, again, loss), data)).toEqual([{ part: 'explicit', index: 2, id: 'Recovery', problem: 'duplicate' }]);
     expect(thrown(tether(shield, mod('Recovery', 16), loss), data)).toEqual([{ part: 'explicit', index: 1, id: 'Recovery', problem: 'range' }]);
     expect(thrown(tether(shield, { ...mod('Recovery'), desecrated: true }, loss), data)).toEqual([{ part: 'explicit', index: 1, id: 'Recovery', problem: 'not-rare' }]);
+  });
+
+  it('counts the crafted ones together', () => {
+    const crafted = (id: string): ExplicitMod => ({ ...mod(id), crafted: true });
+
+    expect(assembleItem(data, tether(shield, crafted('Recovery'), loss)).explicits).toEqual([shield, crafted('Recovery'), loss]);
+    expect(thrown(tether(crafted('Recovery'), crafted('Degeneration'), loss), data)).toEqual([{ part: 'explicit', index: 1, id: 'Degeneration', problem: 'limit' }]);
+  });
+
+  it('counts none that does not go on as one that replaced a modifier', () => {
+    const missing = (...ids: string[]) => ids.map((id) => ({ part: 'explicit', id, problem: 'missing' }));
+
+    expect(thrown(tether(mod('Recovery'), mod('Degeneration'), mod('Third')), data)).toEqual([{ part: 'explicit', index: 2, id: 'Third', problem: 'limit' }, ...missing(...TETHER)]);
+    expect(thrown(tether(shield, mod('Recovery'), mod('Recovery')), data)).toEqual([
+      { part: 'explicit', index: 2, id: 'Recovery', problem: 'duplicate' },
+      ...missing('TetherIntelligence', 'TetherLoss'),
+    ]);
+  });
+
+  it('takes one of Fists of Stone on them alone, and there no other that has such a one', () => {
+    const hands: AssembleData = {
+      ...data,
+      items: { ...data.items, Garment: { ...data.items.Garment!, implicits: [] }, Fists: { ...data.items.Garment!, implicits: ['HandsImplicit'] } },
+      mods: {
+        ...data.mods,
+        Implicit: affix('Unique', 'Implicit', 1),
+        HandsImplicit: { ...affix('Unique', 'HandsImplicit', 1), transformedFrom: 'Implicit' },
+        HandsRecovery: { ...affix('Suffix', 'HandsRecovery', 1, 10, 15, ofVaal), transformedFrom: 'Recovery' },
+      },
+    };
+    const problems = (parts: ItemParts) => thrown(parts, hands).map(({ id, problem }) => `${id} ${problem}`);
+    const onFists = (...explicits: ExplicitMod[]): ItemParts => ({ ...tether(...explicits), base: 'Fists' });
+
+    expect(problems(tether(shield, mod('HandsRecovery'), loss))).toEqual(['HandsRecovery not-in-definition']);
+    expect(problems(onFists(shield, mod('Recovery'), loss))).toEqual(['Recovery not-in-definition']);
+    expect(assembleItem(hands, onFists(shield, mod('HandsRecovery'), loss)).explicits).toEqual([shield, mod('HandsRecovery'), loss]);
+    // One without such a one stays as it is.
+    expect(assembleItem(hands, onFists(shield, mod('Degeneration'), loss)).explicits).toEqual([shield, mod('Degeneration'), loss]);
   });
 
   it('asks for its own modifiers where it lacks more than were replaced: nothing says which those are', () => {
@@ -850,9 +890,13 @@ describe('assembleItem: the modifiers a Vaal Cultivation Orb puts on a unique', 
     const problems = (extra: object) => uniqueModProblems(data, { ...item, ...extra }).map(({ mod: id, problem }) => `${id} ${problem}`);
 
     expect(problems({})).toEqual([]);
-    expect(problems({ corrupted: false })).toEqual(['Recovery not-corrupted']);
-    expect(problems({ unique: 'Other' })).toEqual(['Recovery not-in-definition']);
-    expect(problems({ explicits: [mod('Recovery', 9), mod('Degeneration'), mod('Third')] })).toEqual(['Recovery out-of-range', 'Third limit']);
+    expect(problems({ corrupted: false })).toEqual(['Recovery not-corrupted', 'TetherIntelligence missing']);
+    expect(problems({ unique: 'Other' })).toEqual(['Recovery not-in-definition', 'TetherIntelligence missing']);
+    expect(problems({ explicits: [shield, mod('Recovery', 9), mod('Degeneration'), mod('Third')] })).toEqual(['Recovery out-of-range', 'Third limit']);
+    expect(problems({ explicits: [mod('Recovery'), mod('Degeneration'), mod('Third')] })).toEqual(['Third limit', ...TETHER.map((id) => `${id} missing`)]);
+    expect(problems({ explicits: [mod('Recovery'), mod('Recovery'), loss] })).toEqual(['Recovery duplicate', 'TetherShield missing', 'TetherIntelligence missing']);
+    // A base the data lacks is read as none gloves turn into.
+    expect(problems({ base: 'Gone' })).toEqual([]);
     expect(problems({ explicits: [mod('Recovery'), loss] })).toEqual(['TetherShield missing', 'TetherIntelligence missing']);
     expect(problems({ explicits: own, implicits: [mod('Recovery')] })).toEqual(['Recovery not-in-definition']);
   });

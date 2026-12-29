@@ -19,7 +19,7 @@ import type { SocketData } from './sockets.js';
 import { itemDefinition } from './stonefist.js';
 import type { CoreBase, CoreBaseVariant, CoreMod, CoreQualityType, ExplicitMod, ItemInstance, ItemMod, ItemRarity, JewelProblem, SocketProblem, UniqueModLine } from './types.js';
 import { checkUniqueDefinitions, rangesFor, uniqueOf } from './uniques.js';
-import { isVaalMod, notReplaced, vaalModProblem } from './vaal.js';
+import { isVaalMod, notReplaced, vaalModProblems } from './vaal.js';
 
 /** A mod as {@link assembleItem} reads it: its rolls, and what says where it rolls (mod-extractor's `Mod` fits). */
 export type AssembleMod = CoreMod & AffixMod;
@@ -550,29 +550,31 @@ function uniqueMods(
  */
 function withVaalMods(
   data: Assembly,
-  parts: ItemParts & { unique: string },
+  parts: ItemParts & { unique: string; base: string },
   ofOwn: readonly ExplicitMod[],
   marked: (kept: readonly ExplicitMod[], mod: ExplicitMod) => ItemPartProblem | null,
   problems: ItemProblem[],
 ): ExplicitMod[] {
   const given = parts.explicits ?? [];
   const isOwn = ({ id }: ItemMod): boolean => ofOwn.some((mod) => mod.id === id);
-  const vaal = given.filter((mod) => isVaalMod(data, mod.id) && !isOwn(mod));
+  const vaal = given.flatMap((mod, index) => (isVaalMod(data, mod.id) && !isOwn(mod) ? [{ mod, index }] : []));
 
   if (vaal.length === 0) {
     return [...ofOwn];
   }
 
-  const left = vaal.filter((mod, at) => {
-    const problem =
-      vaal.findIndex(({ id }) => id === mod.id) < at
-        ? 'duplicate'
-        : (vaalModProblem(data, parts, at) ?? marked(ofOwn, mod) ?? valuesProblem(mod.values, rangesOf(data.mods[mod.id]!, undefined, false)));
+  const found = vaalModProblems(data, parts, vaal.map(({ mod }) => mod));
+  const left = vaal.reduce<ExplicitMod[]>((kept, { mod, index }, at) => {
+    const problem = found[at] ?? marked([...ofOwn, ...kept], mod) ?? valuesProblem(mod.values, rangesOf(data.mods[mod.id]!, undefined, false));
 
-    return !reported(data, problem === null ? null : { part: 'explicit', index: given.indexOf(mod), id: mod.id, problem }, problems);
-  });
+    return reported(data, problem === null ? null : { part: 'explicit', index, id: mod.id, problem }, problems) ? kept : [...kept, mod];
+  }, []);
+  const replaced = found.filter((problem) => problem === null).length;
 
-  problems.push(...notReplaced(ofOwn, given, vaal.length).map(({ id }): ItemProblem => ({ part: 'explicit', id, problem: 'missing' })));
+  // With none that goes on, its own left out are at the top of their rolls, as without one.
+  if (replaced > 0) {
+    problems.push(...notReplaced(ofOwn, given, replaced).map(({ id }): ItemProblem => ({ part: 'explicit', id, problem: 'missing' })));
+  }
 
   // Taken one by one into the places left, the rest at the end.
   return [...ofOwn.flatMap((mod) => (given.some(({ id }) => id === mod.id) ? [mod] : left.splice(0, 1))), ...left];
@@ -628,7 +630,7 @@ function assembleUnique(data: Assembly, parts: ItemParts & { unique: string }, p
     data, 'explicit', lines.explicits, made.explicits ?? [], parts.explicits ?? [], sanctified,
     marked, problems,
   );
-  const explicits = withVaalMods(data, parts, ofOwn, marked, problems);
+  const explicits = withVaalMods(data, { ...parts, base: definition.base }, ofOwn, marked, problems);
   const rest: ItemInstance = { ...made };
 
   delete rest.implicits;

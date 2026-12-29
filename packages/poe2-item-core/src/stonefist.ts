@@ -37,6 +37,14 @@ export function isTransformed(data: Pick<StonefistData, 'mods'>, base: Pick<Core
 }
 
 /**
+ * Whether a mod is one of the hands it is on: on a base gloves turn into, none that has a transformed one, on any other
+ * base none that is one.
+ */
+export function ofItsHands(mods: Readonly<Record<string, CoreMod>>, id: string, transformed: boolean): boolean {
+  return transformed ? !twinsOf(mods).has(id) : typeof own(mods, id)?.transformedFrom !== 'string';
+}
+
+/**
  * The definition a unique item is read by: its unique's (`data.uniques`), or, for gloves on a base they turn into, that
  * definition as transformed: on that base with its implicits, each explicit's transformed modifier in its place at the
  * modifier's own ranges, its sockets and its choices kept. A line without a transformed modifier stays as it is; what the

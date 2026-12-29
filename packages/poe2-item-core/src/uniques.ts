@@ -11,7 +11,7 @@ import { withSockets } from './sockets.js';
 import type { SocketData } from './sockets.js';
 import { itemDefinition } from './stonefist.js';
 import type { CoreMod, ItemCoreData, ItemInstance, ItemMod, UniqueDefinition, UniqueModLine, UniquePicks } from './types.js';
-import { isVaalMod, notReplaced, vaalModProblem } from './vaal.js';
+import { isVaalMod, notReplaced, vaalModProblems } from './vaal.js';
 
 /** Why a definition does not fit the data. */
 export type UniqueDefinitionProblem =
@@ -53,6 +53,8 @@ export type UniqueModProblem =
   | 'not-in-definition'
   /** A Vaal unique modifier on an item that is not corrupted. */
   | 'not-corrupted'
+  /** A Vaal unique modifier the item has already. */
+  | 'duplicate'
   /** A Vaal unique modifier over the two an item holds. */
   | 'limit'
   /** A value is outside the line's range (its `rolls`, else the mod's). */
@@ -290,15 +292,17 @@ export function uniqueModProblems(data: SocketData, item: ItemInstance): UniqueM
     ] as const
   ).flatMap(([lines, mods, explicit]) => {
     const active = activeMods(data, definition.unique, lines, picked);
-    const vaal = explicit ? mods.filter(({ id }) => isVaalMod(data, id) && !active.some((line) => line.id === id)) : [];
-    const extra = mods.flatMap((mod): UniqueModIssue[] => {
-      const problem = vaal.includes(mod) ? vaalModProblem(data, item, vaal.indexOf(mod)) : null;
+    // The Vaal ones by their places among the mods, as the item may have one twice.
+    const vaal = mods.flatMap(({ id }, at) => (explicit && isVaalMod(data, id) && !active.some((line) => line.id === id) ? [at] : []));
+    const found = vaalModProblems(data, { ...item, unique: definition.unique }, vaal.map((at) => mods[at]!));
+    const extra = mods.flatMap((mod, at): UniqueModIssue[] => {
+      const problem = found[vaal.indexOf(at)] ?? null;
 
       if (problem !== null) {
         return [{ mod: mod.id, problem }];
       }
 
-      const line = vaal.includes(mod) ? { line: {}, mod: own(data.mods, mod.id)! } : active.find(({ id }) => id === mod.id);
+      const line = vaal.includes(at) ? { line: {}, mod: own(data.mods, mod.id)! } : active.find(({ id }) => id === mod.id);
 
       if (line === undefined) {
         return [{ mod: mod.id, problem: 'not-in-definition' }];
@@ -310,7 +314,7 @@ export function uniqueModProblems(data: SocketData, item: ItemInstance): UniqueM
         return value !== undefined && (value < min || value > max) ? [{ mod: mod.id, problem: 'out-of-range', roll }] : [];
       });
     });
-    const missing = notReplaced(active, mods, vaal.length).map(({ id }): UniqueModIssue => ({ mod: id, problem: 'missing' }));
+    const missing = notReplaced(active, mods, found.filter((problem) => problem === null).length).map(({ id }): UniqueModIssue => ({ mod: id, problem: 'missing' }));
 
     return [...extra, ...missing];
   });
