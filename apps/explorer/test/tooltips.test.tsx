@@ -332,13 +332,21 @@ describe('item tooltips', () => {
     expect(Object.keys((stages.input as { descriptions: { stats: object } }).descriptions.stats).sort()).toEqual(['charm_slots', 'stun_threshold_+%']);
     expect(stages.input).not.toHaveProperty('advanced');
     // The normal view writes the implicits in the game's order, the descriptions'; the advanced one in the item's.
-    expect(linesOf(stages)).toEqual([['Belt'], ['Requires: Level 50'], ['Has (1-3) Charm Slots', '(20-30)% increased Stun Threshold']]);
+    expect(linesOf(stages)).toEqual([['Belt', 'Requires: Level 50'], ['Has (1-3) Charm Slots', '(20-30)% increased Stun Threshold']]);
 
     const advanced = tooltipStages(pickOf('Heavy Belt', { advanced: true, quality: 20 }), tree(), tooltipsJson(), null, null, items)!;
 
     expect(advanced.badges).toEqual(['item', 'base', 'Belt', 'advanced (Alt)', '20% quality']);
     expect(advanced.input).toMatchObject({ advanced: true, quality: 20 });
     expect(linesOf(advanced).at(-1)).toEqual(['ImplicitI(20-30)% increased Stun Threshold', 'IHas (1-3) Charm Slots']);
+
+    // The band of the advanced view is among the art it is drawn with.
+    const json = tooltipsJson();
+    const art = { ...json.art, item: { modBand: 'Art/ModBand', desecratedSymbol: 'Art/Gem', desecratedBand: 'Art/Green', breachBand: 'Art/Purple' } };
+    const usedArt = (more: object) => tooltipStages(pickOf('Heavy Belt', more), tree(), { ...json, art }, null, null, items)!.used.art;
+
+    expect(usedArt({ advanced: true })).toContain('Art/ModBand');
+    expect(usedArt({})).not.toContain('Art/ModBand');
 
     const unique = tooltipStages(pickOf("Meginord's Girdle"), tree(), tooltipsJson(), null, null, items)!;
 

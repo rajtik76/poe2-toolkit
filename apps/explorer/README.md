@@ -198,7 +198,7 @@ the items, the mods, the augments and the tooltips.
      game shows a socketed augment) and bonded (its bonded effects added, as a
      planner's list shows them); an item's options, advanced (the game's Alt
      view: each mod on its own with its range, Implicit, Prefix, Suffix or
-     Unique at the left edge, the mark or the tier at the right) and 20%
+     Unique at the left edge, the mark or the tier at the right, on the game's dark bands) and 20%
      quality (the properties it raises). Holding Alt turns an item's or a gem's tooltip to
      the advanced view while held, as in the game, and holds it. A base shows
      its implicits at their range; a unique shows what the game's data has, as
@@ -236,7 +236,7 @@ the items, the mods, the augments and the tooltips.
      puts on the base (`enchantmentKind` and `canCorrupt`), a second corruption where
      its `canBeTwiceCorrupted` lets it, each mod marked fractured, crafted or desecrated
      where item-core's `assembleItem` lets it be (`mod=IncreasedMana1:11:fractured`; a second crafted one with
-     Astrid's Creativity in a socket; a desecrated one gives the tooltip the game's green gem, band and tier), an instilled
+     Astrid's Creativity in a socket; a desecrated one gives the tooltip the game's green gem, band and tier, one of the Genesis Tree a purple band and tier), an instilled
      notable where `canBeInstilled` lets it (named from the tree, loaded for such an item), a mirrored copy, a foil
      unique. Its sockets, as many as the base
      rolls (`item-core`'s `newItem`), each take an augment from the ones
