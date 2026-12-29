@@ -75,6 +75,10 @@ function raisedValue({ scalable }: Pick<RaisedRoll, 'scalable'>, value: number, 
  * version of the game. `shown` is the number the item's line shows, 8.53 for a leech whose `unit` is hundredths; a line
  * that rounds may leave several.
  *
+ * A range that crosses zero is worded by its sign: -20 of a roll of -30 to 30 reads "20% reduced", 20 reads "20%
+ * increased". The number alone does not say which, so give it there with the sign of the wording the high end has: -20 for
+ * the "reduced" line.
+ *
  * @throws for a roll whose line writes its value by a rule that is no unit (`unit: null`).
  */
 export function rolledValues(roll: RaisedRoll, shown: number, percent: number): number[] {

@@ -479,12 +479,18 @@ other way, from the number the line shows: every raw value of the range that sho
 none where no roll does, several where the line rounds. A unique whose range is not the mod's own gives its own `min` and
 `max`.
 
+**A range that crosses zero needs the sign.** A unique's roll of -30 to 30 reads "20%
+reduced" at -20 and "20% increased" at 20, and the number alone does not say which. Give it
+with the sign of the wording the high end has, "increased" here: -20 for the "reduced" line. A bare 20
+gives the roll 20. Mod-extractor's `rawModValues` reads the wording itself, given the line, for values nothing raises.
+
 ```ts
 import { rolledValues } from '@poe2-toolkit/tooltip-core';
 
 rolledValues({ min: 36, max: 40 }, 50, 41); // [36]
 rolledValues({ min: 31, max: 45 }, 44, 29); // []: 34 shows 43, 35 shows 45
 rolledValues({ min: 700, max: 790, unit: { divisor: 100 } }, 8.53, 20); // [711]
+rolledValues({ min: -30, max: 30 }, -24, 20); // [-20]: the line says "24% reduced"
 ```
 
 `examples/raised-values.json` in the package (`@poe2-toolkit/tooltip-core/examples/raised-values.json`)
