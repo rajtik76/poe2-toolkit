@@ -79,7 +79,7 @@ interface ModBundle {
 `modLadders(mods)` the `ladders`, `buildBones(source)` the `bones`.
 
 Field-level docs live on the exported types themselves - `Mod`, `ModRoll`,
-`ModSpawnWeight` - so your editor shows each field's meaning on hover and they ship
+`ModRaise`, `ModSpawnWeight` - so your editor shows each field's meaning on hover and they ship
 in the `.d.ts`. The rest of this section is the shape and the rules the types alone
 don't tell you.
 
@@ -213,6 +213,13 @@ name. Each value is a `Mod`:
 - **`scalable: false`** on a roll marks a value the game never scales
   (`Stats.IsScalable`): "Deal no Elemental Damage", an amulet's instilled notable.
   No quality raises it. A roll without the field scales.
+- **`raises`** on a roll says which other mods of the same item its value raises, in
+  percent (`ModEffectStats`). "(20-30)% increased Explicit Resistance Modifier
+  magnitudes" (`AlloyEffectOfResistanceMods1`) has
+  `{ "tags": ["resistance"], "implicits": false, "explicits": true }`: the explicits with one of
+  `tags` among their `tagIds`, every one where `tags` is empty. `generationType` is there
+  where it raises the prefixes or the suffixes alone (`CraftedJewelPrefixEffect`).
+  `@poe2-toolkit/tooltip-core` applies it.
 - **`described: false`** on a roll marks a stat the game's description file has
   no line for (the size of a jewel's circle, `local_jewel_effect_base_radius`):
   it writes nothing on an item. A stat a set of descriptions lacks without the
@@ -601,7 +608,7 @@ poe2-export-tables \
 ### Tables this needs
 
 `Mods`, `ModType`, `ModFamily`, `Stats`, `Tags`, `EssenceMods`,
-`EssenceTargetItemCategories`, `ItemClasses`, `LiquidEmotionOutcomes`,
+`EssenceTargetItemCategories`, `ItemClasses`, `LiquidEmotionOutcomes`, `ModEffectStats`,
 `AbyssBenchTicketTypes`, and for the skills a mod grants `ModGrantedSkills`,
 `SkillGems`, `BaseItemTypes`, `GemEffects`, `GrantedEffects`, `ActiveSkills` and
 `ItemExperiencePerLevel`. A source whose `tablesDir` lacks one throws. Which
@@ -635,6 +642,8 @@ they join is mapped in
   (`EssenceTargetItemCategories.ItemClasses` to `ItemClasses.Id`).
 - **Liquid Emotions** are read from `LiquidEmotionOutcomes`: each row's prefix and
   suffix columns get the jewel they name, the Time-Lost one where `RadiusJewel` is 1.
+- **`raises`** is read from `ModEffectStats`: the stat of a row, on any roll, raises the
+  mods with the row's `Tags`.
 - **Bones** are read from `AbyssBenchTicketTypes`: the base item's id and name, the
   item classes, the levels and the tag of each row.
 - **`descriptions`** are the blocks of the same description file that render the

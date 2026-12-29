@@ -20,7 +20,7 @@ export { buildModIcons } from './buildIcons.js';
 export type { ModIconsResult } from './buildIcons.js';
 
 export { buildModDescriptions, buildMods } from './buildMods.js';
-export type { ModData, Mod, ModRoll, ModSpawnWeight, RadiusPassives } from './buildMods.js';
+export type { ModData, Mod, ModRaise, ModRoll, ModSpawnWeight, RadiusPassives } from './buildMods.js';
 
 export {
   addableMods, AFFIX_LIMITS, boneFits, canDesecrate, canRoll, checkModSources, countedMod, essenceSources, fitsItemLevel, gameTier, genesisTreeSources, goesOn, isDesecrated, liquidEmotionSources, MOD_COUNTS, modLadders, rollMods, rollValues, rollWeight, sourceFits,

@@ -4,6 +4,14 @@ All notable changes to `@poe2-toolkit/mod-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `ModRoll.raises` (#132, `ModRaise`): which other mods of the item a roll raises, as "increased
+  Explicit Resistance Modifier magnitudes" does. It reads one more table, `ModEffectStats`: decode
+  it, with its `Multiplier` column, before extracting.
+
 ## [5.6.0] - 2026-12-29
 
 ### Changed

@@ -66,6 +66,7 @@ JSON is that row number.
 |---|---|---|
 | `Mods` | table | every mod: level, domain, kind, stats and roll ranges, spawn weights |
 | `Stats` | table | stat ids behind `Mods.Stat1` ... `Stat6`, and whether the game scales a stat's value (`IsScalable`) |
+| `ModEffectStats` | table (1.0.1.2.2) | the stats that raise an item's other mods, and which (`ModRoll.raises`) |
 | `ModType` | table | the ladder group of a mod (`Mod.group`) |
 | `ModFamily` | table | mutual exclusion groups (`Mod.families`) |
 | `Tags` | table | tag ids that gate spawn weights, and the names the game shows for a mod's tags |
@@ -442,6 +443,32 @@ has them all by `Tags.Id`: a Catalyst's kind of quality names the mods it raises
 one (item-extractor's DATA.md), and the Defence one by `defences`, which has no
 name. On 1.0.1.2.2, 30 of the 1 088 mods with it have none of `armour`, `evasion`
 and `energy_shield`.
+
+## Mods that raise other mods
+
+A few stats raise the values of the item's other mods: "(20-30)% increased Explicit
+Resistance Modifier magnitudes" is `heist_enchantment_resistance_mod_effect_+%`. What
+each raises is a row of `ModEffectStats`:
+
+| Column | Meaning |
+|---|---|
+| `Stat` | row in `Stats`: the stat that raises, by its value in percent |
+| `Tags` | rows in `Tags`: it raises a mod with one of them in `Mods.ImplicitTags`; every mod where the list is empty |
+| `ApplyToImplicit`, `ApplyToExplicit` | whether it raises the implicits, the explicits |
+| `Multiplier` | dat-schema's name, no multiplier: 1 on the stat that raises the prefixes, 2 on the one of the suffixes, as in `Mods.GenerationType`; 35 on every other |
+
+The join is `Mods.StatN` = `ModEffectStats.Stat`. The same table holds the Catalysts'
+kinds of quality (`AlternateQualityTypes`, item-extractor's DATA.md; the `JewelleryQuality*` mods
+have their stats, fixed at 1, and write no line), and two
+stats that raise nothing (`item_generation_cannot_roll_*`, both `ApplyTo` columns
+false). `Stats.IsScalable` is false on every stat of the table, so none raises itself or another.
+What the value of `Multiplier` means is read from the ids of the two stats
+(`local_non_unique_item_explicit_prefix_mod_magnitudes_+%`) and was not seen in the game.
+
+No column says how two of them combine or how the result is rounded. Six rings of the
+game do (1.0.1.2.2): the percents add up, a Catalyst's among them, and the value is
+rounded down. +36% to Fire Resistance at 20% of quality and 21% of the mod shows +50%.
+Only the resistances were seen.
 
 ## Stat text
 

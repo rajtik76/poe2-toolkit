@@ -7,6 +7,18 @@
 import { buildStatIndex, gemSkills, isPassiveStat, modDomainName, pickStatDescriptions, renderRange, shownRange, statOrder } from '@poe2-toolkit/ggpk';
 import type { GemSkill, GgpkSource, StatDescriptions, StatIndex } from '@poe2-toolkit/ggpk';
 
+/** Which mods of its item a roll raises: see {@link ModRoll.raises}. */
+export interface ModRaise {
+  /** It raises a mod with any of these tags ({@link Mod.tagIds}); every mod where there are none. */
+  tags: string[];
+  /** Whether it raises the item's implicits. */
+  implicits: boolean;
+  /** Whether it raises the item's explicits. */
+  explicits: boolean;
+  /** Only the prefixes or only the suffixes. Only there where it is so. */
+  generationType?: 'Prefix' | 'Suffix';
+}
+
 export interface ModRoll {
   stat: string;
   /** The raw stat value at the low end, as the table holds it: what an item's mod values and `renderBlock` take. */
@@ -37,6 +49,11 @@ export interface ModRoll {
    * to 0, which names none: the game picks the passive for each item.
    */
   passive?: true;
+  /**
+   * The other mods of the same item whose values it raises, by its own value in percent ("(20-30)% increased Explicit
+   * Resistance Modifier magnitudes"), from `ModEffectStats`. Only there on such a roll.
+   */
+  raises?: ModRaise;
 }
 
 /** The first `spawnWeights` entry whose tag the item carries decides: weight 0 blocks it. `default` matches every item. Order matters, so this is a list. */
@@ -150,6 +167,16 @@ const STAT_SLOTS = 6;
 /** `Mods.RadiusJewelType` by its value: 3, on every other mod, is none. */
 const RADIUS_PASSIVES: Readonly<Record<number, RadiusPassives>> = { 1: 'small', 2: 'notable' };
 
+/**
+ * `ModEffectStats.Multiplier` by its value, a `Mods.GenerationType` in spite of its name: 1 on the stat that raises the
+ * prefixes, 2 on the one that raises the suffixes, 35 on every other, which asks for neither.
+ */
+const RAISED_GENERATION_TYPES: Readonly<Record<number, { generationType?: 'Prefix' | 'Suffix' }>> = {
+  1: { generationType: 'Prefix' },
+  2: { generationType: 'Suffix' },
+  35: {},
+};
+
 /** `Mods.Domain` of the desecrated mods (dat-schema's `Unveiled`). */
 const DESECRATED_DOMAIN = 28;
 
@@ -199,6 +226,8 @@ interface ModTypeRow { Name?: string }
 interface ModFamilyRow { Id?: string }
 interface StatRow { Id?: string; IsScalable?: boolean }
 interface TagRow { Id?: string; DisplayString?: string }
+/** `Stat` indexes `Stats`, `Tags` `Tags`. `Multiplier` is dat-schema's name; see {@link RAISED_GENERATION_TYPES} for what it holds. */
+interface ModEffectStatRow { Stat: number; Tags: number[]; ApplyToImplicit: boolean; ApplyToExplicit: boolean; Multiplier?: number }
 interface ItemClassRow { Id?: string }
 /** `TargetItemCategory` indexes `EssenceTargetItemCategories`; `Mod` and `OutcomeMods` index `Mods`. */
 interface EssenceModRow { TargetItemCategory?: number | null; Mod?: number | null; OutcomeMods?: number[] }
@@ -255,7 +284,39 @@ function statIndexOfSource(source: GgpkSource): Promise<StatIndex> {
 /** A mod's roll as the table holds it, before its line is known. */
 type RawRoll = Omit<ModRoll, 'displayMin' | 'displayMax'>;
 
-function readRolls(mod: ModRow, Stats: StatRow[]): RawRoll[] {
+/**
+ * What each stat that raises an item's mods raises, by its row in `Stats`.
+ *
+ * @throws when the table was decoded without its `Multiplier`, or holds a value of it that is not known: a stat of the
+ * prefixes would read as one of every mod.
+ */
+function readRaises(rows: ModEffectStatRow[], Tags: TagRow[]): Map<number, ModRaise> {
+  const raises = new Map<number, ModRaise>();
+
+  for (const row of rows) {
+    // The two stats that only keep attack or caster mods off an item.
+    if (!row.ApplyToImplicit && !row.ApplyToExplicit) {
+      continue;
+    }
+
+    if (row.Multiplier === undefined) {
+      throw new Error('ModEffectStats has no Multiplier column: decode the tables again with the GGPK_COLUMNS of this version');
+    }
+
+    const only = RAISED_GENERATION_TYPES[row.Multiplier];
+
+    if (only === undefined) {
+      throw new Error(`ModEffectStats has a Multiplier of ${row.Multiplier}, which is not known`);
+    }
+
+    // Every key of a row points at a row of its table.
+    raises.set(row.Stat, { tags: row.Tags.map((index) => Tags[index]!.Id!), implicits: row.ApplyToImplicit, explicits: row.ApplyToExplicit, ...only });
+  }
+
+  return raises;
+}
+
+function readRolls(mod: ModRow, Stats: StatRow[], raises: ReadonlyMap<number, ModRaise>): RawRoll[] {
   const rolls: RawRoll[] = [];
 
   for (let slot = 1; slot <= STAT_SLOTS; slot += 1) {
@@ -273,7 +334,15 @@ function readRolls(mod: ModRow, Stats: StatRow[]): RawRoll[] {
       continue;
     }
 
-    rolls.push({ stat, min: value[0], max: value[1], ...(Stats[statIndex]!.IsScalable === false && { scalable: false }) });
+    const raise = raises.get(statIndex);
+
+    rolls.push({
+      stat,
+      min: value[0],
+      max: value[1],
+      ...(Stats[statIndex]!.IsScalable === false && { scalable: false }),
+      ...(raise !== undefined && { raises: raise }),
+    });
   }
 
   return rolls;
@@ -493,6 +562,7 @@ export async function buildMods(source: GgpkSource): Promise<ModData> {
 
   assertScalable(Stats);
 
+  const raises = readRaises((await source.table('ModEffectStats')) as unknown as ModEffectStatRow[], Tags);
   const essenceItemClasses = readEssenceItemClasses(
     (await source.table('EssenceMods')) as EssenceModRow[],
     (await source.table('EssenceTargetItemCategories')) as EssenceTargetItemCategoryRow[],
@@ -514,7 +584,7 @@ export async function buildMods(source: GgpkSource): Promise<ModData> {
       continue;
     }
 
-    const rolls = readRolls(mod, Stats);
+    const rolls = readRolls(mod, Stats, raises);
     const group = mod.ModType != null ? ModType[mod.ModType]?.Name ?? null : null;
     const essence = essenceItemClasses.get(row);
     const emotion = liquidEmotionBases.get(row);

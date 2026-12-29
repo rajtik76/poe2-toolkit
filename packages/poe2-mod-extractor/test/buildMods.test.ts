@@ -252,6 +252,33 @@ describe('buildMods', () => {
     await expect(buildMods(old)).rejects.toThrow('Stats has no IsScalable column: decode the tables again');
   });
 
+  it("says which of the item's other mods a roll raises", async () => {
+    const source = fakeSource();
+    // `cond` raises the implicits and explicits of one tag, `neg_stat` every prefix, `cap` every suffix, `phys_pct` no mod.
+    const effects = [
+      { Stat: 4, Tags: [3], ApplyToImplicit: true, ApplyToExplicit: true, Multiplier: 35 },
+      { Stat: 5, Tags: [], ApplyToImplicit: false, ApplyToExplicit: true, Multiplier: 1 },
+      { Stat: 6, Tags: [], ApplyToImplicit: false, ApplyToExplicit: true, Multiplier: 2 },
+      { Stat: 1, Tags: [5], ApplyToImplicit: false, ApplyToExplicit: false, Multiplier: 35 },
+    ];
+    const mods = await buildMods({ ...source, table: (name) => (name === 'ModEffectStats' ? Promise.resolve(effects) : source.table(name)) });
+
+    expect(mods.CondMod!.rolls[0]!.raises).toEqual({ tags: ['attribute'], implicits: true, explicits: true });
+    expect(mods.NegMod!.rolls[0]!.raises).toEqual({ tags: [], implicits: false, explicits: true, generationType: 'Prefix' });
+    expect(mods.CapMod!.rolls[0]!.raises).toEqual({ tags: [], implicits: false, explicits: true, generationType: 'Suffix' });
+    // A stat of the table that raises neither kind, and one that is not in it.
+    expect(mods.PhysPct!.rolls[0]).not.toHaveProperty('raises');
+    expect(mods.StrengthTier1!.rolls[0]).not.toHaveProperty('raises');
+  });
+
+  it('throws for a kind of mods to raise it does not know, and for tables decoded before the column was read', async () => {
+    const source = fakeSource();
+    const withEffect = (row: TableRow): GgpkSource => ({ ...source, table: (name) => (name === 'ModEffectStats' ? Promise.resolve([{ Stat: 4, Tags: [], ApplyToImplicit: false, ApplyToExplicit: true, ...row }]) : source.table(name)) });
+
+    await expect(buildMods(withEffect({ Multiplier: 3 }))).rejects.toThrow('ModEffectStats has a Multiplier of 3, which is not known');
+    await expect(buildMods(withEffect({}))).rejects.toThrow('ModEffectStats has no Multiplier column: decode the tables again');
+  });
+
   it("says which passives in a jewel's radius a mod gives its stats to, and throws for tables decoded before the column was read", async () => {
     const source = fakeSource();
     const mods = await buildMods(source);

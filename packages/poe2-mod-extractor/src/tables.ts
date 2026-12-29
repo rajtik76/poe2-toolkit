@@ -13,6 +13,7 @@ export const GGPK_TABLES = [
   'GrantedEffects',
   'ItemExperiencePerLevel',
   'LiquidEmotionOutcomes',
+  'ModEffectStats',
   'ModFamily',
   'ModGrantedSkills',
   'Mods',
@@ -43,6 +44,7 @@ export const GGPK_COLUMNS: readonly { name: string; columns: readonly string[] }
     name: 'LiquidEmotionOutcomes',
     columns: ['RadiusJewel', 'RubyPrefix', 'RubySuffix', 'EmeraldPrefix', 'EmeraldSuffix', 'SapphirePrefix', 'SapphireSuffix', 'DiamondPrefix', 'DiamondSuffix'],
   },
+  { name: 'ModEffectStats', columns: ['Stat', 'Tags', 'ApplyToImplicit', 'ApplyToExplicit', 'Multiplier'] },
   { name: 'ModFamily', columns: ['Id'] },
   { name: 'ModGrantedSkills', columns: ['Mod', 'Skill'] },
   {
