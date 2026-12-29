@@ -10,6 +10,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 - `TooltipView` draws a quest reward's options (#133): numbered rows, the picked one lit, on the
   game's art. `--poe2-tooltip-option-dimmed` sets the filter on the others' art.
+- `TooltipView` draws the marks of an item with a desecrated mod (#130): the green gem over both
+  ends of the header and the band at both ends of each of the mod's lines.
+  `--poe2-tooltip-band-width` sets how far in the band reaches.
 
 ## [5.7.0] - 2026-12-29
 

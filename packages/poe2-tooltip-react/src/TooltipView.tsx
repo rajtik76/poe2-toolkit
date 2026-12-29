@@ -8,7 +8,7 @@
  * `--poe2-tooltip-colour-<tag>` (one per colour of `TooltipData.colours`), `--poe2-tooltip-font`,
  * `--poe2-tooltip-background`, `--poe2-tooltip-background-size`, `--poe2-tooltip-header-height`,
  * `--poe2-tooltip-header-double-height`,
- * `--poe2-tooltip-separator-height`, `--poe2-tooltip-max-width`, `--poe2-tooltip-icon-size`, `--poe2-tooltip-tab-height`,
+ * `--poe2-tooltip-separator-height`, `--poe2-tooltip-band-width`, `--poe2-tooltip-max-width`, `--poe2-tooltip-icon-size`, `--poe2-tooltip-tab-height`,
  * `--poe2-tooltip-tab-line-height`, `--poe2-tooltip-tab-closed-opacity`, `--poe2-tooltip-popup-width`,
  * `--poe2-tooltip-panel-border`, `--poe2-tooltip-panel-stripe`, `--poe2-tooltip-option-dimmed`, `--poe2-tooltip-border-outset`,
  * `--poe2-tooltip-underline-offset`, `--poe2-tooltip-underline-thickness`, `--poe2-tooltip-title-padding`,
@@ -522,13 +522,29 @@ function Header({ tooltip, data, artUrl }: { tooltip: Tooltip; data: TooltipData
 
   return (
     <div className="poe2-tooltip__header" style={second ? DOUBLE_HEADER : HEADER}>
-      <img aria-hidden alt="" src={artUrl(left)} style={CAP} />
+      <Cap side="left" image={left} symbol={tooltip.symbol} artUrl={artUrl} />
       <div style={{ ...MIDDLE, ...(second && TWO_LINES), backgroundImage: `url("${artUrl(middle)}")` }}>
         {title}
         {second}
       </div>
-      <img aria-hidden alt="" src={artUrl(right)} style={CAP} />
+      <Cap side="right" image={right} symbol={tooltip.symbol} artUrl={artUrl} />
     </div>
+  );
+}
+
+/** A header's cap, with the tooltip's symbol over its ornament when it has one. */
+function Cap({ side, image, symbol, artUrl }: { side: 'left' | 'right'; image: string; symbol: string | undefined; artUrl: TooltipViewProps['artUrl'] }) {
+  const cap = (style: CSSProperties) => <img aria-hidden alt="" src={artUrl(image)} style={style} />;
+
+  if (symbol === undefined) {
+    return cap(CAP);
+  }
+
+  return (
+    <span aria-hidden className="poe2-tooltip__cap" style={CAP_WITH_SYMBOL}>
+      {cap(CAP_IMAGE)}
+      <img alt="" className="poe2-tooltip__symbol" src={artUrl(symbol)} style={side === 'left' ? SYMBOL_LEFT : SYMBOL_RIGHT} />
+    </span>
   );
 }
 
@@ -553,11 +569,34 @@ function LineView({
   }
 
   const edges = line.filter((span) => span.edge !== undefined);
+  const ends = line.find((span) => span.band !== undefined)?.band;
   const base = own ? { ...LINE, ...own } : LINE;
   const style = band ? { ...base, ...BAND, backgroundImage: `url("${band}")` } : base;
+  const text = line.filter((span) => span.edge === undefined && span.band === undefined).map((span, index) =>
+    span.image ? (
+      <img key={index} aria-hidden alt="" className="poe2-tooltip__image" src={artUrl(span.image)} style={INLINE_IMAGE} />
+    ) : span.keyword ? (
+      <PopupLink
+        key={index}
+        span={span}
+        data={data}
+        popup={() => <TooltipView tooltip={buildTooltip({ kind: 'keyword', id: span.keyword! }, data)} data={data} artUrl={artUrl} />}
+      />
+    ) : span.gem && gemTooltip ? (
+      <PopupLink key={index} span={span} data={data} popup={() => gemPopup(gemTooltip(span.gem!), data)} />
+    ) : (
+      <span key={index} style={spanStyle(span, data)}>
+        {span.text}
+      </span>
+    ),
+  );
 
   return (
-    <div className="poe2-tooltip__line" style={edges.length > 0 ? { ...style, ...EDGED } : style}>
+    <div className="poe2-tooltip__line" style={{ ...style, ...(ends !== undefined && BANDED), ...(edges.length > 0 && EDGED) }}>
+      {ends !== undefined &&
+        [BAND_LEFT, BAND_RIGHT].map((end, index) => (
+          <span key={`band${index}`} aria-hidden className="poe2-tooltip__band" style={{ ...end, backgroundImage: `url("${artUrl(ends)}")` }} />
+        ))}
       {edges.map((span, index) => (
         <span
           key={`edge${index}`}
@@ -567,24 +606,7 @@ function LineView({
           {span.text}
         </span>
       ))}
-      {line.filter((span) => span.edge === undefined).map((span, index) =>
-        span.image ? (
-          <img key={index} aria-hidden alt="" className="poe2-tooltip__image" src={artUrl(span.image)} style={INLINE_IMAGE} />
-        ) : span.keyword ? (
-          <PopupLink
-            key={index}
-            span={span}
-            data={data}
-            popup={() => <TooltipView tooltip={buildTooltip({ kind: 'keyword', id: span.keyword! }, data)} data={data} artUrl={artUrl} />}
-          />
-        ) : span.gem && gemTooltip ? (
-          <PopupLink key={index} span={span} data={data} popup={() => gemPopup(gemTooltip(span.gem!), data)} />
-        ) : (
-          <span key={index} style={spanStyle(span, data)}>
-            {span.text}
-          </span>
-        ),
-      )}
+      {ends === undefined ? text : <span style={OVER_BAND}>{text}</span>}
     </div>
   );
 }
@@ -755,6 +777,21 @@ const PLAIN_HEADER: CSSProperties = { padding: '0.5em 1em 0' };
  * a pixel, and the seam would show the dark under it as a thin line.
  */
 const CAP: CSSProperties = { height: '100%', width: 'auto', flexShrink: 0, position: 'relative', zIndex: 1 };
+
+/** The same cap with a symbol placed over it. */
+const CAP_WITH_SYMBOL: CSSProperties = { ...CAP, display: 'flex' };
+
+const CAP_IMAGE: CSSProperties = { height: '100%', width: 'auto' };
+
+/**
+ * The symbol as the game's screenshots have it: 44 units tall on a header of 88, level with its middle, and its own
+ * middle 25 units in from the tooltip's edge, on a cap 71 wide.
+ */
+const SYMBOL: CSSProperties = { position: 'absolute', top: '25%', height: '50%', width: 'auto', maxWidth: 'none' };
+
+const SYMBOL_LEFT: CSSProperties = { ...SYMBOL, left: '35.2%', transform: 'translateX(-50%)' };
+
+const SYMBOL_RIGHT: CSSProperties = { ...SYMBOL, right: '35.2%', transform: 'translateX(50%)' };
 
 /** The middle strip reaches a pixel under each cap, so no seam is left between them at any scale. */
 const UNDER_CAPS: CSSProperties = { margin: '0 -1px' };
@@ -942,6 +979,22 @@ const INLINE_IMAGE: CSSProperties = { display: 'inline', height: '1em', width: '
 const LINE: CSSProperties = { whiteSpace: 'var(--poe2-tooltip-line-white-space, pre-line)' as CSSProperties['whiteSpace'] };
 
 const BAND: CSSProperties = { backgroundSize: '100% 100%', backgroundRepeat: 'no-repeat' };
+
+const BANDED: CSSProperties = { position: 'relative' };
+
+/**
+ * One end of a line's own band, out in the body's padding to the tooltip's edge, as tall as the line: 140 units wide on
+ * a line of 33 in the game's screenshots, 4.23 times the line's height.
+ */
+const BAND_END: CSSProperties = { ...BAND, position: 'absolute', top: 0, bottom: 0, width: 'var(--poe2-tooltip-band-width, 5.5em)', pointerEvents: 'none' };
+
+/** The left end is the right one turned by half a turn, not mirrored: its ornament is at the bottom, as in the game. */
+const BAND_LEFT: CSSProperties = { ...BAND_END, left: '-1em', transform: 'rotate(180deg)' };
+
+const BAND_RIGHT: CSSProperties = { ...BAND_END, right: '-1em' };
+
+/** The text over the band: positioned after it, with no layer of its own that would hold a popup in. */
+const OVER_BAND: CSSProperties = { position: 'relative' };
 
 /**
  * A line with labels at its edges (an item's advanced view): they are placed against it, in a margin kept free on both

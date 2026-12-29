@@ -228,6 +228,46 @@ describe('TooltipView for a gem', () => {
     expect(plain!.style.position).toBe('');
   });
 
+  it("draws a line's own band at both its ends, the left one turned, and the text over it", () => {
+    const band = { text: '', colour: 'magic', band: 'green-band' };
+
+    render({ ...GEM, sections: [[[band, { text: '17% increased Attack Speed', colour: 'magic' }], [band, { text: 'T3', colour: 'magic', edge: 'right' }, { text: '+23 to Dexterity', colour: 'magic' }]]], sectionStyles: [] });
+
+    const [plain, edged] = [...document.querySelectorAll<HTMLElement>('.poe2-tooltip__body .poe2-tooltip__line')];
+    const ends = [...plain!.querySelectorAll<HTMLElement>('.poe2-tooltip__band')];
+
+    expect(plain!.style.position).toBe('relative');
+    expect(plain!.style.paddingInline).toBe('');
+    expect(ends.map((end) => end.style.backgroundImage)).toEqual(['url("/art/green-band.png")', 'url("/art/green-band.png")']);
+    expect(ends.map(({ style }) => [style.left, style.right, style.transform])).toEqual([['-1em', '', 'rotate(180deg)'], ['', '-1em', '']]);
+    // After the band, so drawn over it, with no layer that would hold a popup in.
+    expect((plain!.lastElementChild as HTMLElement).style.position).toBe('relative');
+    expect((plain!.lastElementChild as HTMLElement).style.zIndex).toBe('');
+    expect(plain!.textContent).toBe('17% increased Attack Speed');
+    expect(edged!.style.paddingInline).toBe('3.5em');
+    expect([...edged!.children].map((child) => child.textContent)).toEqual(['', '', 'T3', '+23 to Dexterity']);
+  });
+
+  it("draws the symbol over both of the header's caps, the caps alone without one", () => {
+    const item: Tooltip = { ...GEM, frame: 'item', header: header('rare'), sections: [], symbol: 'green-gem' };
+
+    delete item.banner;
+    render(item);
+
+    const caps = [...document.querySelectorAll<HTMLElement>('.poe2-tooltip__cap')];
+
+    expect(caps.map((cap) => [...cap.querySelectorAll('img')].map((image) => image.getAttribute('src')))).toEqual([
+      ['/art/rare-left.png', '/art/green-gem.png'],
+      ['/art/rare-right.png', '/art/green-gem.png'],
+    ]);
+    expect([...document.querySelectorAll<HTMLElement>('.poe2-tooltip__symbol')].map(({ style }) => [style.left, style.right])).toEqual([['35.2%', ''], ['', '35.2%']]);
+
+    delete item.symbol;
+    render(item);
+    expect(q('.poe2-tooltip__cap')).toBeNull();
+    expect(document.querySelectorAll('.poe2-tooltip__header > img')).toHaveLength(2);
+  });
+
   it('sets no common ligatures, which Fontin draws as a gap ("Su x")', () => {
     render(GEM);
 

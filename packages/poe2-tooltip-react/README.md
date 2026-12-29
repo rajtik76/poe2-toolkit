@@ -113,6 +113,10 @@ and it changes while Alt is held. The labels at a line's edge (`Span.edge`) are
 drawn in small type on a dark box in the body's margin; such a line keeps a
 margin on both sides, so a label never covers its text.
 
+An item with a desecrated mod has the game's green gem over both ends of its header
+(`Tooltip.symbol`) and a green band at both ends of each of the mod's lines (`Span.band`),
+from the tooltip's edge inwards, as tall as the line.
+
 A click inside the tooltip (the pin, a tab, a linked word) stops there: it does
 not bubble to what the tooltip sits in, an item tile that opens on click, even
 through a React portal.
@@ -294,6 +298,7 @@ from its own stylesheet, without a prop:
 | `--poe2-tooltip-panel-stripe` | `#161616`, every other row of a box, as the game shades it |
 | `--poe2-tooltip-option-dimmed` | `saturate(0.5) brightness(0.8)`, the filter on the art of a quest reward's option not picked |
 | `--poe2-tooltip-edge-background` | `rgba(0, 0, 0, 0.6)`, the box of a label at a line's edge: "Prefix" at the left, a mod's tier at the right |
+| `--poe2-tooltip-band-width` | `5.5em`, how far the band of a desecrated mod's line reaches in from each edge |
 | `--poe2-tooltip-border-outset` | `0.575em`, how far a gem tooltip's frame (its shadow) reaches past the tooltip |
 | `--poe2-tooltip-title-white-space` | `pre-line`: a name too long for the tooltip's width breaks onto a second line, each line centred; `nowrap` keeps it on one line, as the game does (its tooltip grows as wide as the name) |
 | `--poe2-tooltip-number-colour`, `--poe2-tooltip-number-dash-colour` | `TooltipText` with `numbers`: the colour of a number and of a range's dash. Unset, each its line's colour, so the line reads as the game's but for the dash |
@@ -308,7 +313,7 @@ with the game's colour behind it, for text an app draws itself.
 The root carries `data-frame` (`normal`, `notable`, `keystone`, `jewel`, `gem`, `item`),
 so a stylesheet can size a notable's title as the game does. The parts have class
 names: `poe2-tooltip__header`, `__title`, `__subtitle`, `__icon`, `__anointment`,
-`__pin`, `__body`, `__section`, `__line`, `__gap`, `__separator`, `__tabs`,
+`__pin`, `__cap` and `__symbol` (a header's cap with a symbol over it, and the symbol), `__body`, `__section`, `__line`, `__band` (one end of a line's band), `__gap`, `__separator`, `__tabs`,
 `__tablist`, `__tab`, `__tabpanel`, `__image` (an inline image in a line),
 `__keyword`, `__edge` (a label at a line's edge, `__edge--left` or `__edge--right`), `__popup`, `__anointment-name`, `__panels`, `__panel`,
 `__panel-box`, `__panel-title`, `__panel-row`, `__panel-icon-frame`, `__panel-granted`, `__border`, `__options`, `__option`, `__option-row`, `__option-number`.
