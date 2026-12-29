@@ -127,7 +127,8 @@ the items, the mods, the augments and the tooltips.
      disc moved into the hub, its nodes as plain placeholders. Vector render
      shows the frame the scene describes (`centre.rim`).
    - Right, the hub (`classes.json`, `CentreArt`, `scene.centre`), a class
-     (`ExportClass`, `ClassDef`, its `ClassAnchor`) or an ascendancy (its
+     (`ExportClass` with the game's number of it, `integerId`, `ClassDef`, its
+     `ClassAnchor`) or an ascendancy (its
      export, `AscendancyDef`, its nodes that grant a skill by `ascendancySkills`,
      where its disc lands), each with the images
      `hubArt` names. The pick is in the URL (`?sheet=classes&class=0&ascendancy=Lich`).
@@ -156,7 +157,8 @@ the items, the mods, the augments and the tooltips.
      each value as the data has it. The picture is the icon, or the item art for
      a gem with none. A close button goes back to the bundle, filters kept.
    - Right, the bundle (the tooltip art, the icon report, which the CLI only
-     prints, and the calls behind it all) or a gem: `Gem` with its PNGs
+     prints, and the calls behind it all) or a gem: `Gem` with the whole id of its
+     item (`itemId`) and its PNGs
      (a lineage support's socket art too),
      `GemRequirement`, `GemLevelScaling` at the picked level with the quality
      bonus, the level range, the granted skills and their display order, the
