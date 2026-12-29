@@ -4,6 +4,13 @@ All notable changes to `@poe2-toolkit/tooltip-react` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `TooltipView` draws a quest reward's options (#133): numbered rows, the picked one lit, on the
+  game's art. `--poe2-tooltip-option-dimmed` sets the filter on the others' art.
+
 ## [5.7.0] - 2026-12-29
 
 ### Changed

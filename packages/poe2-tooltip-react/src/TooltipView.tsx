@@ -10,14 +10,14 @@
  * `--poe2-tooltip-header-double-height`,
  * `--poe2-tooltip-separator-height`, `--poe2-tooltip-max-width`, `--poe2-tooltip-icon-size`, `--poe2-tooltip-tab-height`,
  * `--poe2-tooltip-tab-line-height`, `--poe2-tooltip-tab-closed-opacity`, `--poe2-tooltip-popup-width`,
- * `--poe2-tooltip-panel-border`, `--poe2-tooltip-panel-stripe`, `--poe2-tooltip-border-outset`,
+ * `--poe2-tooltip-panel-border`, `--poe2-tooltip-panel-stripe`, `--poe2-tooltip-option-dimmed`, `--poe2-tooltip-border-outset`,
  * `--poe2-tooltip-underline-offset`, `--poe2-tooltip-underline-thickness`, `--poe2-tooltip-title-padding`,
  * `--poe2-tooltip-title-white-space`, `--poe2-tooltip-line-white-space`, and TooltipText's `--poe2-tooltip-number-colour`,
  * `--poe2-tooltip-number-dash-colour`.
  */
 
 import { buildTooltip, pickNumbers } from '@poe2-toolkit/tooltip-core';
-import type { AnointmentItem, GemLink, Line, SectionStyle, Span, Tooltip, TooltipData, TooltipPanel, TooltipTab } from '@poe2-toolkit/tooltip-core';
+import type { AnointmentItem, GemLink, Line, SectionStyle, Span, Tooltip, TooltipData, TooltipOptions, TooltipPanel, TooltipTab } from '@poe2-toolkit/tooltip-core';
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, FocusEvent, ReactNode } from 'react';
 
@@ -112,9 +112,10 @@ export function TooltipView({ tooltip, data, artUrl, children, className, pin, g
         <Header tooltip={tooltip} data={data} artUrl={artUrl} />
       )}
       {pin && <PinButton pinned={pin.pinned} onToggle={pin.onToggle} art={data.art.pin} artUrl={artUrl} />}
-      {(tooltip.sections.length > 0 || (tooltip.tabs?.length ?? 0) > 0 || children) && (
+      {(tooltip.sections.length > 0 || (tooltip.tabs?.length ?? 0) > 0 || tooltip.options || children) && (
         <div className="poe2-tooltip__body" style={{ ...BODY, textAlign: tooltip.align }}>
           {sections}
+          {tooltip.options && <Options options={tooltip.options} data={data} artUrl={artUrl} />}
           {children}
         </div>
       )}
@@ -182,6 +183,40 @@ export function TooltipText({ lines, data, artUrl, gemTooltip, numbers = false, 
         ))}
       </div>
     </GemTooltips.Provider>
+  );
+}
+
+/**
+ * The options a player picks one of, a row each with its number in a box, as the game draws them: the picked one lit, the
+ * others dimmed. Without the game's art the number is text.
+ */
+function Options({ options: { items, art }, data, artUrl }: { options: TooltipOptions; data: TooltipData; artUrl: TooltipViewProps['artUrl'] }) {
+  return (
+    <ol className="poe2-tooltip__options" style={OPTIONS}>
+      {items.map(({ number, picked, lines }) => {
+        const sprite = (picked ? art?.numbersPicked : art?.numbers)?.[number - 1];
+        // On the art alone: a filter over the row would dim the popup of a word in it too.
+        const dimmed = picked ? {} : OPTION_DIMMED;
+        const drawn = (image: string): CSSProperties => ({ ...BAND, backgroundImage: `url("${artUrl(image)}")` });
+
+        return (
+          <li key={number} className="poe2-tooltip__option" data-picked={picked} style={OPTION}>
+            {art && <span aria-hidden className="poe2-tooltip__option-row" style={{ ...OPTION_ROW, ...drawn(art.row), ...dimmed }} />}
+            <span
+              className="poe2-tooltip__option-number"
+              style={{ ...OPTION_NUMBER, ...(art ? drawn(picked ? art.numberFramePicked : art.numberFrame) : {}), ...dimmed }}
+            >
+              {sprite ? <img alt={String(number)} src={artUrl(sprite)} style={OPTION_NUMBER_IMAGE} /> : number}
+            </span>
+            <div style={OPTION_LINES}>
+              {lines.map((line, index) => (
+                <LineView key={index} line={line} data={data} artUrl={artUrl} />
+              ))}
+            </div>
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 
@@ -772,6 +807,39 @@ const BODY: CSSProperties = { padding: '0.5em 1em 0.75em' };
 function unit(units: number): string {
   return `${+(units / 22.6).toFixed(4)}em`;
 }
+
+/** Out in the body's padding, near the tooltip's edge. The sizes of the options are measured from the game's screenshots. */
+const OPTIONS: CSSProperties = { listStyle: 'none', margin: '0.2em -0.64em 0', padding: 0, display: 'grid', gap: '0.22em', textAlign: 'left' };
+
+const OPTION: CSSProperties = {
+  position: 'relative',
+  display: 'flex',
+  alignItems: 'center',
+  gap: '0.22em',
+  minHeight: '2.07em',
+  padding: '0.12em 0.4em 0.12em 0.18em',
+  boxSizing: 'border-box',
+};
+
+/** The row's art, behind the number and the lines: they are positioned after it, with no layer of their own that would hold a popup in. */
+const OPTION_ROW: CSSProperties = { position: 'absolute', inset: 0 };
+
+/** The art of an option not picked: half as saturated and a shade darker, as measured. */
+const OPTION_DIMMED: CSSProperties = { filter: 'var(--poe2-tooltip-option-dimmed, saturate(0.5) brightness(0.8))' };
+
+const OPTION_NUMBER: CSSProperties = {
+  position: 'relative',
+  width: '1.62em',
+  height: '1.62em',
+  flexShrink: 0,
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+};
+
+const OPTION_LINES: CSSProperties = { position: 'relative' };
+
+const OPTION_NUMBER_IMAGE: CSSProperties = { width: '90%', height: '90%' };
 
 /** The boxes side by side, both as tall as the taller one, 20 units apart, as the game draws them. */
 const PANELS: CSSProperties = { display: 'flex', gap: unit(20), padding: `${unit(6)} 1em 1em`, alignItems: 'stretch' };

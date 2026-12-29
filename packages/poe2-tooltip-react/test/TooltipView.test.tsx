@@ -570,6 +570,41 @@ describe('TooltipView', () => {
   });
 });
 
+describe("TooltipView for a quest reward's options", () => {
+  const items = [
+    { number: 1, picked: false, lines: [line('One')] },
+    { number: 2, picked: true, lines: [line('Two'), line('More')] },
+  ];
+  const OPTIONS: Tooltip = { frame: null, header: null, title: line('Venom Draught'), sections: [], anointment: [], align: 'left', options: { items } };
+  const art = { row: 'row', numberFrame: 'frame', numberFramePicked: 'frame-on', numbers: ['n1', 'n2'], numbersPicked: ['n1-on', 'n2-on'] };
+
+  it('draws a row each with its number, the picked one lit', () => {
+    render({ ...OPTIONS, sections: [[line('Select one')]], options: { items, art } });
+
+    const rows = [...host.querySelectorAll<HTMLElement>('.poe2-tooltip__option')];
+    const numbers = rows.map((row) => row.querySelector<HTMLElement>('.poe2-tooltip__option-number')!);
+
+    expect(rows.map((row) => row.dataset['picked'])).toEqual(['false', 'true']);
+    expect(rows.map((row) => row.querySelectorAll('.poe2-tooltip__line').length)).toEqual([1, 2]);
+    expect(numbers.map((number) => number.style.backgroundImage)).toEqual(['url("/art/frame.png")', 'url("/art/frame-on.png")']);
+    expect(numbers.map((number) => number.querySelector('img')!.getAttribute('src'))).toEqual(['/art/n1.png', '/art/n2-on.png']);
+    expect(numbers.map((number) => number.querySelector('img')!.alt)).toEqual(['1', '2']);
+    expect(rows.map((row) => row.querySelector<HTMLElement>('.poe2-tooltip__option-row')!.style.backgroundImage)).toEqual(['url("/art/row.png")', 'url("/art/row.png")']);
+    // The art alone is dimmed: a filter over the row would take the popup of a word in it along.
+    expect(numbers.map((number) => number.style.filter !== '')).toEqual([true, false]);
+    expect(rows.map((row) => row.style.filter)).toEqual(['', '']);
+  });
+
+  it('writes the number without the art, or past the numbers it has', () => {
+    render(OPTIONS);
+    expect(q('.poe2-tooltip__body').textContent).toBe('1One2TwoMore');
+    expect(q('.poe2-tooltip__option-row')).toBeNull();
+
+    render({ ...OPTIONS, options: { items, art: { ...art, numbersPicked: [] } } });
+    expect([...host.querySelectorAll('.poe2-tooltip__option-number')].map((number) => number.textContent)).toEqual(['', '2']);
+  });
+});
+
 describe('TooltipView without sections', () => {
   it('draws no body for a node with nothing to say, unless the app adds content', () => {
     const socket = { frame: 'jewel' as const, header: DATA.art.passive.headers.jewel, title: [{ text: 'Jewel Socket', colour: 'skillpopuptitle' }], sections: [], anointment: [], align: 'left' as const };

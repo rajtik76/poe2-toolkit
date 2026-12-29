@@ -127,6 +127,13 @@ game's line), the first open, and the open tab's content under it, which
 may hold a row of its own (Freezing Trap's skills, then the open skill's stat
 sets). A click opens another tab; another skill's sets open on their first.
 
+## A quest reward's options
+
+`tooltip.options` (see tooltip-core) are drawn under the sections, a row each on the
+game's art: its number in a box and its lines beside it, the picked one lit, the art of
+the others dimmed. Without the art (tooltip data from before it) the number is text. A
+row carries `data-picked`.
+
 ## A support's skill boxes
 
 A support gem's `tooltip.panels` (see tooltip-core) are drawn side by side under
@@ -285,6 +292,7 @@ from its own stylesheet, without a prop:
 | `--poe2-tooltip-tab-closed-opacity` | `0.65`, a closed tab |
 | `--poe2-tooltip-panel-border` | `1px solid rgba(111, 154, 152, 0.45)`, a support's skill box without the game's art, and the line under its title |
 | `--poe2-tooltip-panel-stripe` | `#161616`, every other row of a box, as the game shades it |
+| `--poe2-tooltip-option-dimmed` | `saturate(0.5) brightness(0.8)`, the filter on the art of a quest reward's option not picked |
 | `--poe2-tooltip-edge-background` | `rgba(0, 0, 0, 0.6)`, the box of a label at a line's edge: "Prefix" at the left, a mod's tier at the right |
 | `--poe2-tooltip-border-outset` | `0.575em`, how far a gem tooltip's frame (its shadow) reaches past the tooltip |
 | `--poe2-tooltip-title-white-space` | `pre-line`: a name too long for the tooltip's width breaks onto a second line, each line centred; `nowrap` keeps it on one line, as the game does (its tooltip grows as wide as the name) |
@@ -303,7 +311,7 @@ names: `poe2-tooltip__header`, `__title`, `__subtitle`, `__icon`, `__anointment`
 `__pin`, `__body`, `__section`, `__line`, `__gap`, `__separator`, `__tabs`,
 `__tablist`, `__tab`, `__tabpanel`, `__image` (an inline image in a line),
 `__keyword`, `__edge` (a label at a line's edge, `__edge--left` or `__edge--right`), `__popup`, `__anointment-name`, `__panels`, `__panel`,
-`__panel-box`, `__panel-title`, `__panel-row`, `__panel-icon-frame`, `__panel-granted`, `__border`.
+`__panel-box`, `__panel-title`, `__panel-row`, `__panel-icon-frame`, `__panel-granted`, `__border`, `__options`, `__option`, `__option-row`, `__option-number`.
 A rare's or a unique's name over its base is the title and the subtitle, both in the
 header art made for two lines. The game sets a gem's and an item's tooltip (`data-frame=item`, an augment's too)
 in Fontin SmallCaps throughout; set `--poe2-tooltip-font` for `[data-frame=gem]`
