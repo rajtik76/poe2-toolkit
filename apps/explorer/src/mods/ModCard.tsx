@@ -58,6 +58,17 @@ function Sources({ mod }: { mod: Mod }) {
   );
 }
 
+/** Which other mods of its item each roll raises, one line per roll that does. */
+function Raises({ mod }: { mod: Mod }) {
+  return mod.rolls.map(({ stat, raises }) =>
+    raises === undefined ? null : (
+      <p key={stat} className="caption">
+        {`Raises the item's other mods · ${JSON.stringify(raises)} (raises)`}
+      </p>
+    ),
+  );
+}
+
 /** The picked mod: its lines over its range, a value for each roll and its lines there, and on a base its weight and tier. */
 export function ModCard({ id, mod, pick, values, lines, bases, onBase, onChange, kit }: ModCardProps) {
   return (
@@ -82,6 +93,7 @@ export function ModCard({ id, mod, pick, values, lines, bases, onBase, onChange,
           </p>
         )}
         <Sources mod={mod} />
+        <Raises mod={mod} />
         <p className="caption">Over its range · renderRange</p>
         <Lines markup={lines.rangeMarkup} plain={lines.range} kit={kit} />
         {mod.rolls.length > 0 && (

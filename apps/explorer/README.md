@@ -408,7 +408,8 @@ the items, the mods, the augments and the tooltips.
      game's look), and its level and its tier in its ladder. A pick
      shows whether it is desecrated (`desecrated`) and the item classes an
      essence puts it on (`essenceItemClasses`), the jewels a Liquid Emotion does
-     (`liquidEmotionBases`), the skills it grants (`grantedSkills`), its lines over its range
+     (`liquidEmotionBases`), the skills it grants (`grantedSkills`), which other mods of its
+     item a roll raises (`raises`), its lines over its range
      (`renderRange` over mod-extractor's `descriptions`), each roll's range as
      its line shows it (`displayMin`, `displayMax`), a value for each roll (the
      top of its range until set)

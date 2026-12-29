@@ -38,6 +38,7 @@ const shownRange = mod.rolls.map((roll) => [roll.displayMin, roll.displayMax]); 
 const desecrated = mod.desecrated; // of the desecrated pool, never rolled naturally
 const essenceClasses = mod.essenceItemClasses; // the item classes an essence puts it on; undefined for none
 const emotionBases = mod.liquidEmotionBases; // the jewels a Liquid Emotion puts it on, by base name; undefined for none
+const raises = mod.rolls.map((roll) => roll.raises); // which other mods of its item each roll raises; undefined for none
 const grantedSkills = mod.grantedSkills; // the skills it grants, each its gem, name, icon and levels; undefined for none
 
 // Its lines over its range, and at a roll
