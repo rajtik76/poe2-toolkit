@@ -26,6 +26,7 @@ export {
   buildStatIndex,
   csdInclude,
   gameDecimals,
+  inUnit,
   mergeRangeLine,
   mergeRolledLine,
   pickStatDescriptions,
@@ -33,6 +34,7 @@ export {
   renderRange,
   renderRolled,
   shownRange,
+  shownUnits,
   shownValues,
   statIndexOf,
   statOrder,
@@ -46,6 +48,7 @@ export type {
   StatDescriptionBlock,
   StatDescriptions,
   StatIndex,
+  ValueUnit,
 } from './statDescriptions.js';
 
 export { decodeDdsIcons, iconsResult, mergeIcons } from './decodeDdsIcons.js';

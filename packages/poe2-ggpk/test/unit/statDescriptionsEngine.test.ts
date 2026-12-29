@@ -7,6 +7,7 @@ import {
   buildStatIndex,
   csdInclude,
   gameDecimals,
+  inUnit,
   isPassiveStat,
   mergeRangeLine,
   mergeRolledLine,
@@ -16,6 +17,7 @@ import {
   unknownHandlers,
   renderRolled,
   shownRange,
+  shownUnits,
   shownValues,
   statIndexOf,
   statOrder,
@@ -815,6 +817,45 @@ describe('templates and conditions beyond the values given', () => {
     const short = buildStatIndex(['description', '\t1 first_stat', '\t1', '\t\t# 0 "first only: {0}"'].join('\n'));
 
     expect(renderBlock(short, ['first_stat'], [5]).lines).toEqual(['first only: 5']);
+  });
+});
+
+describe('shownUnits and inUnit', () => {
+  const unitsOf = (handlers: string, min = 1, max = 10) => shownUnits(buildStatIndex(['description', '\t1 foo', '\t1', `\t\t# "{0} Foo" ${handlers}`, ''].join('\n')), ['foo'], [min], [max])[0];
+
+  it('gives the division a line writes its value by, with its rounding', () => {
+    expect(unitsOf('divide_by_one_hundred 1')).toEqual({ divisor: 100 });
+    expect(unitsOf('per_minute_to_per_second 1')).toEqual({ divisor: 60, decimals: 1, rounding: 'down' });
+    expect(unitsOf('milliseconds_to_seconds_2dp 1')).toEqual({ divisor: 1000, decimals: 2, rounding: 'nearest' });
+    expect(unitsOf('divide_by_ten_0dp 1')).toEqual({ divisor: 10, decimals: 0, rounding: 'nearest' });
+    expect(unitsOf('canonical_line negate 1')).toEqual({ divisor: -1 });
+    expect(unitsOf('negate 1 divide_by_ten_1dp 1')).toEqual({ divisor: -10, decimals: 1, rounding: 'nearest' });
+  });
+
+  it('gives none for a raw value, null for a rule that is no division', () => {
+    expect(unitsOf('')).toBeUndefined();
+    // Of another value of the line.
+    expect(unitsOf('negate 2')).toBeUndefined();
+    expect(unitsOf('add_one 1')).toBeNull();
+    expect(unitsOf('add_one 1 negate 1')).toBeNull();
+    expect(unitsOf('negate 1 add_one 1')).toBeNull();
+    // Rounded before it is divided again.
+    expect(unitsOf('divide_by_ten_1dp 1 negate 1')).toBeNull();
+  });
+
+  it('gives none where no line writes the number: no block, no line, a line without it', () => {
+    const index = buildStatIndex(['description', '\t1 base_foo', '\t2', '\t\t1|5 "Instant" negate 1', '\t\t6|# "{0} Foo" negate 1', ''].join('\n'));
+
+    expect(shownUnits(index, ['other', 'foo'], [1, 1], [2, 2])).toEqual([undefined, undefined]);
+    expect(shownUnits(index, ['base_foo'], [-9], [-7])).toEqual([undefined]);
+    expect([shownUnits(index, ['base_foo'], [6], [8]), shownUnits(index, ['foo'], [6], [8])]).toEqual([[{ divisor: -1 }], [{ divisor: -1 }]]);
+  });
+
+  it('writes a raw value in a unit, as the lines do', () => {
+    expect([inUnit({ divisor: 100 }, 711), inUnit({ divisor: 100 }, 853), inUnit({ divisor: -1 }, -10)]).toEqual([7.11, 8.53, 10]);
+    expect([inUnit({ divisor: 60, decimals: 1, rounding: 'down' }, 179), inUnit({ divisor: 60, decimals: 1, rounding: 'nearest' }, 179)]).toEqual([2.9, 3]);
+    expect(inUnit({ divisor: 3 }, 10)).toBe(3.33333);
+    expect(Object.is(inUnit({ divisor: -1 }, 0), 0)).toBe(true);
   });
 });
 

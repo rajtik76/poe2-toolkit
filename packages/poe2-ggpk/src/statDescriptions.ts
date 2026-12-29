@@ -210,7 +210,21 @@ interface DisplayValue {
 /** The handler of a passive's skill id, which {@link RenderOptions.passiveName} names. */
 const PASSIVE_HANDLER = 'passive_hash';
 
+/**
+ * How a line writes a raw value: divided by `divisor` (100 for a leech held in hundredths, 60 for a regeneration held per
+ * minute, -1 for a "reduced" line of a negative value). {@link inUnit} applies it.
+ */
+export interface ValueUnit {
+  divisor: number;
+  /** The decimals it is rounded to; without it the line writes the whole fraction, to six digits. Trailing zeros are not written. */
+  decimals?: number;
+  /** Only there with `decimals`: to the nearest, a half up, or down. */
+  rounding?: 'nearest' | 'down';
+}
+
 interface ValueHandler {
+  /** What it does as a unit; none for one that is no division ("100 more than", "one in"). */
+  unit?: ValueUnit;
   apply: (value: number) => number;
   format?: ValueFormat;
 }
@@ -243,12 +257,13 @@ function floorTo(value: number, decimals: number): number {
   return Math.floor(value * factor + 0.0001) / factor;
 }
 
-const divideBy = (divisor: number): ValueHandler => ({ apply: (v) => v / divisor, format: 'g' });
+const divideBy = (divisor: number): ValueHandler => ({ unit: { divisor }, apply: (v) => v / divisor, format: 'g' });
 const divideRounded = (divisor: number, decimals: number): ValueHandler => ({
+  unit: { divisor, decimals, rounding: 'nearest' },
   apply: (v) => roundTo(v / divisor, decimals),
   format: 'g',
 });
-const divideToInteger = (divisor: number): ValueHandler => ({ apply: (v) => roundTo(v / divisor) });
+const divideToInteger = (divisor: number): ValueHandler => ({ unit: { divisor, decimals: 0, rounding: 'nearest' }, apply: (v) => roundTo(v / divisor) });
 
 /**
  * GGG's numeric value handlers by name. `_Ndp` rounds to N decimals, otherwise a division keeps its full fraction.
@@ -257,10 +272,10 @@ const divideToInteger = (divisor: number): ValueHandler => ({ apply: (v) => roun
  * (`mod_100`, `divide_by_ten_thousand_0dp`): left out, as nothing shows what they should give.
  */
 const VALUE_HANDLERS: Record<string, ValueHandler> = {
-  negate: { apply: (v) => -v },
-  negate_and_double: { apply: (v) => -2 * v },
+  negate: { unit: { divisor: -1 }, apply: (v) => -v },
+  negate_and_double: { unit: { divisor: -0.5 }, apply: (v) => -2 * v },
   invert_chance: { apply: (v) => 100 - v },
-  double: { apply: (v) => v * 2 },
+  double: { unit: { divisor: 0.5 }, apply: (v) => v * 2 },
   times_one_point_five: { apply: (v) => v * 1.5 },
   multiply_by_four: { apply: (v) => v * 4 },
   multiply_by_four_and_negate: { apply: (v) => -v * 4 },
@@ -293,11 +308,11 @@ const VALUE_HANDLERS: Record<string, ValueHandler> = {
   divide_by_one_hundred_1dp: divideRounded(100, 1),
   divide_by_one_hundred_2dp: divideRounded(100, 2),
   divide_by_one_hundred_2dp_if_required: divideRounded(100, 2),
-  divide_by_one_hundred_and_negate: { apply: (v) => -v / 100, format: 'g' },
+  divide_by_one_hundred_and_negate: { unit: { divisor: -100 }, apply: (v) => -v / 100, format: 'g' },
   divide_by_one_thousand: divideBy(1000),
   divide_by_ten_thousand_1dp: divideRounded(10000, 1),
   // Stored per minute, described per second. The undecorated variant rounds down.
-  per_minute_to_per_second: { apply: (v) => floorTo(v / 60, 1), format: 'g' },
+  per_minute_to_per_second: { unit: { divisor: 60, decimals: 1, rounding: 'down' }, apply: (v) => floorTo(v / 60, 1), format: 'g' },
   per_minute_to_per_second_0dp: divideToInteger(60),
   per_minute_to_per_second_1dp: divideRounded(60, 1),
   per_minute_to_per_second_2dp: divideRounded(60, 2),
@@ -342,6 +357,35 @@ export function unknownHandlers(index: StatIndex): string[] {
   }
 
   return [...unknown].sort();
+}
+
+/**
+ * The unit a line's handlers write its value `at` in: `undefined` where none changes it, `null` where they do what no unit
+ * says.
+ */
+function unitOf(handlers: readonly string[], at: number): ValueUnit | null | undefined {
+  // Each handler is followed by the place of its value; the marker `canonical_line`, by none, is no value handler.
+  return handlers
+    .filter((name, h) => Object.hasOwn(VALUE_HANDLERS, name) && Number(handlers[h + 1]) - 1 === at)
+    .reduce<ValueUnit | null | undefined>((before, name) => {
+      const { unit } = VALUE_HANDLERS[name]!;
+
+      if (before === undefined) {
+        return unit ?? null;
+      }
+
+      // One after another is one division as long as nothing was rounded between them.
+      return before === null || unit === undefined || before.decimals !== undefined ? null : { ...unit, divisor: before.divisor * unit.divisor };
+    }, undefined);
+}
+
+/** A raw value as a line writes it in its unit ({@link shownUnits}, mod-extractor's `ModRoll.unit`): 711 in hundredths is 7.11. */
+export function inUnit({ divisor, decimals, rounding }: ValueUnit, value: number): number {
+  const divided = value / divisor;
+  const written = decimals === undefined ? Number(divided.toPrecision(6)) : rounding === 'down' ? floorTo(divided, decimals) : roundTo(divided, decimals);
+
+  // Never -0.
+  return written + 0;
 }
 
 /** Runs a line's handlers in order. They come as `name argument` pairs, except the bare marker `canonical_line`. */
@@ -839,6 +883,30 @@ function shownWith(
   });
 
   return statIds.map((id) => shown.get(id) ?? null);
+}
+
+/**
+ * The unit each stat's line writes its value in, over the range of a roll, parallel to `statIds`: `undefined` where the
+ * line writes the raw value or no number for it, `null` where it writes one by a rule that is no unit ("one in"). Read
+ * from the line {@link shownRange} reads both ends through: the high end's.
+ */
+export function shownUnits(index: StatIndex | StatIndex[], statIds: string[], mins: number[], maxs: number[]): (ValueUnit | null | undefined)[] {
+  const units = new Map<string, ValueUnit | null | undefined>();
+
+  eachBlock(index, statIds, maxs, rangeEnds(mins, maxs, true, {}).high, ({ record, variant }) => {
+    if (variant?.text) {
+      const printed = printedIndexes(variant.text);
+
+      record.statIds.forEach((id, i) => {
+        const unit = printed.has(i) ? unitOf(variant.handlers, i) : undefined;
+
+        units.set(id, unit);
+        units.set(id.replace(/^base_/, ''), unit);
+      });
+    }
+  });
+
+  return statIds.map((id) => units.get(id));
 }
 
 /** How {@link shownWith} reads the lines of a range's end. */
