@@ -61,7 +61,16 @@ describe.skipIf(!available())('tooltips 1:1 against the golden', () => {
   });
 
   it('reproduces the tooltip data exactly', () => {
-    expect(built).toEqual(golden);
+    // The options' art and their text are newer than the golden data.
+    const older = (data: TooltipData): TooltipData => {
+      const copy = structuredClone(data);
+      delete copy.art.options;
+      delete copy.strings[TOOLTIP_STRINGS.selectOption];
+
+      return copy;
+    };
+
+    expect(older(built)).toEqual(older(golden));
   });
 
   const nodeFrames = testRows('PassiveSkillTreeNodeFrameArt', 'Header');
@@ -138,6 +147,7 @@ describe.skipIf(!available())('tooltips 1:1 against the golden', () => {
   it('finds every game text a tooltip reads', () => {
     expect(Object.keys(built.strings).sort()).toEqual(Object.values(TOOLTIP_STRINGS).sort());
     expect(built.strings[TOOLTIP_STRINGS.castTime]).toBe('Cast Time');
+    expect(built.strings[TOOLTIP_STRINGS.selectOption]).toBe('Select one option to allocate');
     expect(built.strings[TOOLTIP_STRINGS.critChance]).toBe('[Critical|Critical Hit] Chance');
     expect(built.strings[TOOLTIP_STRINGS.stackSize]).toBe('Stack Size');
     expect(built.strings[TOOLTIP_STRINGS.limitedTo]).toBe('Limited to');

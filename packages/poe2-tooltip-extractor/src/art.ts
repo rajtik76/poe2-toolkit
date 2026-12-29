@@ -39,8 +39,19 @@ const SUPPORT_BOX: SupportBoxArt = {
   lastBranch: `${SMART_HOVER}/SupportableSubSkillIconBot`,
 };
 
+/** As many as a quest reward has choices at most (Venom Draught); the game has them up to 15. */
+const OPTION_NUMBERS = [1, 2, 3];
+
 /** The game's own names: sprites of the UI image index, each a rectangle of a texture. */
 export const TOOLTIP_ART: TooltipArt = {
+  // In no table: found by the look of the game's tooltips, which draw the atlas tree's art for the passive tree too.
+  options: {
+    row: `${IN_GAME}/AtlasScreen/AtlasMultinodeButton`,
+    numberFrame: `${IN_GAME}/AtlasScreen/AtlasMultinodeNumberFrame`,
+    numberFramePicked: `${IN_GAME}/AtlasScreen/AtlasMultinodeNumberFrameActive`,
+    numbers: OPTION_NUMBERS.map((number) => `${COMMON}/GoldenNumber${number}`),
+    numbersPicked: OPTION_NUMBERS.map((number) => `${COMMON}/GoldenNumber${number}Hover`),
+  },
   passive: {
     headers: {
       normal: passiveHeader('Normal'),
@@ -148,6 +159,7 @@ export async function buildTooltipIcons(
     ...Object.values(art.passive.headers).flatMap(spriteNames),
     ...Object.values({ ...art.gem, supportBox: undefined }).flatMap((sprite) => (sprite ? spriteNames(sprite) : [])),
     ...(art.gem.supportBox ? [art.gem.supportBox.branch, art.gem.supportBox.lastBranch] : []),
+    ...(art.options ? [art.options.row, art.options.numberFrame, art.options.numberFramePicked, ...art.options.numbers, ...art.options.numbersPicked] : []),
     art.pin.pin,
     art.pin.close,
     art.pin.background,

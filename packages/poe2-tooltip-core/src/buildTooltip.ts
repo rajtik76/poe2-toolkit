@@ -11,7 +11,8 @@ import { TOOLTIP_COLOURS } from './colours.js';
 import { gemTooltip } from './gemTooltip.js';
 import { itemTooltip } from './itemTooltip.js';
 import { markupLines } from './markup.js';
-import type { PassiveFrame, Tooltip, TooltipData, TooltipInput, TooltipNode } from './types.js';
+import { clientString } from './strings.js';
+import type { Line, PassiveFrame, Tooltip, TooltipData, TooltipInput, TooltipNode, TooltipOption, TooltipQuestReward } from './types.js';
 
 /**
  * The header each node kind draws, as `PassiveSkillTreeNodeFrameArt.Header` has it for the kind's frame: normal, notable,
@@ -33,10 +34,10 @@ export const NODE_FRAMES: Readonly<Record<NodeKind, PassiveFrame>> = {
 
 
 /**
- * The tooltip for a passive tree node, a gem, an augment, an item or a keyword popup. A linked word in it carries the key of its popup
+ * The tooltip for a passive tree node, a quest's passive, a gem, an augment, an item or a keyword popup. A linked word in it carries the key of its popup
  * ({@link Span.keyword}): `buildTooltip({ kind: 'keyword', id })` builds that one the same way.
  *
- * @throws when a keyword id is not in `data.keywords`, when a gem's or an augment's tooltip needs a game text
+ * @throws when a keyword id is not in `data.keywords`, when a gem's or an augment's tooltip, or that of a quest reward with choices, needs a game text
  * `data.strings` lacks, when a gem's corruption changes its level to one its data lacks, when an augment's or an item's needs a frame `data.frames` lacks, or when an item names a mod
  * its `mods` lack or gives one values without the `descriptions` to render them.
  */
@@ -44,6 +45,8 @@ export function buildTooltip(input: TooltipInput, data: TooltipData): Tooltip {
   switch (input.kind) {
     case 'node':
       return nodeTooltip(input.node, data);
+    case 'questReward':
+      return questRewardTooltip(input, data);
     case 'gem':
       return gemTooltip(input, data);
     case 'augment':
@@ -55,9 +58,36 @@ export function buildTooltip(input: TooltipInput, data: TooltipData): Tooltip {
   }
 }
 
+function statLines(node: Pick<TooltipNode, 'stats' | 'statsMarkup'>, colour: string, data: TooltipData): Line[] {
+  return (node.statsMarkup ?? node.stats).flatMap((stat) => markupLines(stat, colour, data));
+}
+
+/**
+ * A quest reward's: that of a small passive, and one with choices has them all as numbered options, named by the picked
+ * one ("Venom Draught of the Veil"), as in the game. The game has "???" for one not found yet, which a build does not tell.
+ */
+function questRewardTooltip({ reward, choices = [], picked }: Extract<TooltipInput, { kind: 'questReward' }>, data: TooltipData): Tooltip {
+  if (choices.length === 0) {
+    return nodeTooltip(reward, data);
+  }
+
+  const item = (choice: TooltipQuestReward, index: number): TooltipOption => {
+    const isPicked = choice.skill === picked?.skill;
+
+    return { number: index + 1, picked: isPicked, lines: statLines(choice, isPicked ? TOOLTIP_COLOURS.nodeStats : TOOLTIP_COLOURS.optionUnpicked, data) };
+  };
+
+  return {
+    ...nodeTooltip({ ...(picked ?? reward), stats: [], statsMarkup: [] }, data),
+    sections: [markupLines(clientString('selectOption', data), TOOLTIP_COLOURS.optionsHint, data, { italic: true })],
+    sectionStyles: [{ align: 'center' }],
+    options: { items: choices.map(item), ...(data.art.options ? { art: data.art.options } : {}) },
+  };
+}
+
 function nodeTooltip(node: TooltipNode, data: TooltipData): Tooltip {
   const frame = NODE_FRAMES[classifyNode(node)];
-  const stats = (node.statsMarkup ?? node.stats).flatMap((stat) => markupLines(stat, TOOLTIP_COLOURS.nodeStats, data));
+  const stats = statLines(node, TOOLTIP_COLOURS.nodeStats, data);
   const flavour = node.flavourText ? markupLines(node.flavourText, TOOLTIP_COLOURS.nodeFlavour, data, { italic: true }) : [];
 
   return {

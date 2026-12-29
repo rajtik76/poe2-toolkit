@@ -4,6 +4,13 @@ All notable changes to `@poe2-toolkit/tooltip-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `art.options` (#133): the art of a quest reward's numbered options, its PNGs among the icons, and
+  the text over them in `strings`.
+
 ## [5.7.0] - 2026-12-29
 
 ### Changed

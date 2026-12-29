@@ -4,6 +4,15 @@ All notable changes to `@poe2-toolkit/tooltip-core` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `buildTooltip({ kind: 'questReward', ...questPassive })` (#133): the tooltip of a quest's passive,
+  its choices as numbered options (`Tooltip.options`, `TooltipOptions`, `TooltipOption`), the picked
+  one lit. A reward with choices needs the text `selectOption` and tooltip-extractor's data decoded
+  again. The options' art is `TooltipArt.options` (`OptionArt`), optional.
+
 ## [5.7.0] - 2026-12-29
 
 ### Added

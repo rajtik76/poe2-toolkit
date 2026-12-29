@@ -8,6 +8,13 @@ export const TOOLTIP_COLOURS = {
   nodeStats: 'magic',
   /** A passive node's flavour text, in italics. */
   nodeFlavour: 'unique',
+  /** The line over a quest reward's options, in italics. */
+  optionsHint: 'default',
+  /**
+   * The lines of an option not picked: the picked one's are `nodeStats`, these are dimmed and paler. No markup colour is
+   * this one: it is measured from the game's tooltips.
+   */
+  optionUnpicked: '#7474ae',
   /** A keyword popup's title. */
   keywordTitle: 'skillpopuptitle',
   /**

@@ -1,7 +1,7 @@
 import type { QualityBonus } from '@poe2-toolkit/gem-extractor/quality';
 import type { StatDescriptions } from '@poe2-toolkit/ggpk/stat-descriptions';
 import type { Bone } from '@poe2-toolkit/mod-extractor/rolls';
-import type { NodeKindFlags, TreeNode } from '@poe2-toolkit/tree-core';
+import type { NodeKindFlags, QuestReward, TreeNode } from '@poe2-toolkit/tree-core';
 
 /** What a tier reads of an Abyssal bone: mod-extractor's `Bone` fits. */
 export type TooltipBone = Pick<Bone, 'itemClasses' | 'tag'>;
@@ -89,6 +89,8 @@ export interface TooltipArt {
   };
   /** A gem tooltip's art, as UIImages sprite names. */
   gem: GemArt;
+  /** The art of the options a player picks one of ({@link TooltipOptions}). Absent in tooltip data from before it. */
+  options?: OptionArt;
   /** The button in a tooltip's corner: a pin while it can be pinned open, a cross while it is, on a square background. */
   pin: {
     pin: string;
@@ -98,6 +100,18 @@ export interface TooltipArt {
     pin4k?: string;
     close4k?: string;
   };
+}
+
+/** What the options of a quest reward are drawn with, as UIImages sprite names. */
+export interface OptionArt {
+  /** An option's row, stretched to the tooltip's width. */
+  row: string;
+  /** The box round an option's number, and the lit one of the picked option. */
+  numberFrame: string;
+  numberFramePicked: string;
+  /** The numbers, the first is 1's, and the lit ones of a picked option. */
+  numbers: string[];
+  numbersPicked: string[];
 }
 
 /** The art every gem tooltip is drawn with. No table points to it: the client draws it for every gem. */
@@ -243,6 +257,23 @@ export interface Tooltip {
   panels?: TooltipPanel[];
   /** The frame round the whole tooltip, drawn in nine slices: a gem's `GemArt.border`. */
   border?: string;
+  /** The numbered options the player picks one of, under the sections: a quest reward's with a choice. */
+  options?: TooltipOptions;
+}
+
+/** The options of a tooltip, a row each. */
+export interface TooltipOptions {
+  items: TooltipOption[];
+  /** Their art. Absent with tooltip data from before it: a renderer draws the rows its own way. */
+  art?: OptionArt;
+}
+
+export interface TooltipOption {
+  /** From 1, as the game numbers them. */
+  number: number;
+  /** The game draws the picked one lit, the others dimmed. */
+  picked: boolean;
+  lines: Line[];
 }
 
 /** A box of rows under a tooltip, with its title: one of a support gem's skill lists. */
@@ -297,10 +328,15 @@ export interface TooltipTab {
 export type TooltipNode = NodeKindFlags &
   Pick<TreeNode, 'name' | 'nameMarkup' | 'stats' | 'statsMarkup' | 'flavourText' | 'recipe'>;
 
+/** What a quest reward's tooltip reads of the reward and of each choice: a `QuestReward` of tree-core fits. */
+export type TooltipQuestReward = Pick<QuestReward, 'skill' | 'name' | 'nameMarkup' | 'stats' | 'statsMarkup'>;
+
 /** What {@link buildTooltip} is given. */
 export type TooltipInput =
   /** A passive tree node, as `tree-core`'s `shownNode` gives it (the override or pick a build shows). */
   | { kind: 'node'; node: TooltipNode }
+  /** A quest's passive as a build has it: tree-core's `QuestPassive` fits, `{ kind: 'questReward', ...passive }`. */
+  | { kind: 'questReward'; reward: TooltipQuestReward; choices?: readonly TooltipQuestReward[]; picked?: TooltipQuestReward }
   /**
    * A gem, its scaling and its requirement curve, as `@poe2-toolkit/gem-extractor` gives them under one key. Without
    * a `level`, the tooltip shows the gem's level range; with one, the gem at that level.

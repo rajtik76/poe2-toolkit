@@ -85,7 +85,8 @@ interface TooltipData {
   tree headers (normal, notable, keystone, jewel socket; each a left cap, a
   middle strip and a right cap), the gem tooltip's art (`art.gem`: the title bar,
   the lineage one, the common background, the stat line band, the separator, the
-  icon frame, the tabs (`tabActive`, `tabInactive`, `tabDivider`), the same sprites as gem-extractor's `tooltipArt`), and the pin
+  icon frame, the tabs (`tabActive`, `tabInactive`, `tabDivider`), the same sprites as gem-extractor's `tooltipArt`), the options
+  of a quest reward (`art.options`: a row, the box of a number and the numbers, plain and lit), and the pin
   button (`art.pin`: the pin, the cross and their square background, and
   `pin4k`, `close4k`, the outlined 4K sprites of the pin and the cross that
   GGG's web tree draws). `art.gem`

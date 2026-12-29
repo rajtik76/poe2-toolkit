@@ -99,3 +99,49 @@ describe('buildTooltip for a keyword popup', () => {
     expect(buildTooltip({ kind: 'node', node: node({ recipe: ['toString'] }) }, DATA).anointment).toEqual([]);
   });
 });
+
+describe('buildTooltip for a quest reward', () => {
+  const draught = { skill: 40, name: 'Venom Draught', stats: [] };
+  const stone = { skill: 41, name: 'Venom Draught of Stone', stats: ['25% increased Stun Threshold'] };
+  const veil = { skill: 42, name: 'Venom Draught of the Veil', stats: ['30% increased Hits', 'Second line'], statsMarkup: ['30% increased [Hit|Hits]', 'Second line'] };
+
+  it('shows one without a choice as a small passive', () => {
+    const wolf = { skill: 34, name: 'Head of the Winter Wolf', stats: ['+10% to Cold Resistance'] };
+
+    expect(buildTooltip({ kind: 'questReward', reward: wolf }, DATA)).toEqual(buildTooltip({ kind: 'node', node: wolf }, DATA));
+    expect(buildTooltip({ kind: 'questReward', reward: wolf, choices: [] }, DATA)).not.toHaveProperty('options');
+  });
+
+  it('names one with choices by the picked one, over all of them numbered, the others dimmed', () => {
+    const tooltip = buildTooltip({ kind: 'questReward', reward: draught, choices: [stone, veil], picked: veil }, DATA);
+
+    expect(tooltip).toMatchObject({
+      frame: 'normal',
+      title: [{ text: 'Venom Draught of the Veil', colour: 'skillpopuptitle' }],
+      sections: [[[{ text: 'Select one option to allocate', colour: 'default', italic: true }]]],
+      sectionStyles: [{ align: 'center' }],
+    });
+    expect(tooltip.options).toEqual({
+      items: [
+        { number: 1, picked: false, lines: [[{ text: '25% increased Stun Threshold', colour: '#7474ae' }]] },
+        {
+          number: 2,
+          picked: true,
+          lines: [
+            [{ text: '30% increased ', colour: 'magic' }, { text: 'Hits', colour: 'magic', keyword: 'Hit' }],
+            [{ text: 'Second line', colour: 'magic' }],
+          ],
+        },
+      ],
+    });
+  });
+
+  it('names one without a pick by itself, and hands the art of the options on', () => {
+    const options = { row: 'row', numberFrame: 'frame', numberFramePicked: 'frame-on', numbers: ['1'], numbersPicked: ['1-on'] };
+    const tooltip = buildTooltip({ kind: 'questReward', reward: draught, choices: [stone, veil] }, { ...DATA, art: { ...DATA.art, options } });
+
+    expect(tooltip.title).toEqual([{ text: 'Venom Draught', colour: 'skillpopuptitle' }]);
+    expect(tooltip.options!.items.map(({ picked }) => picked)).toEqual([false, false]);
+    expect(tooltip.options!.art).toBe(options);
+  });
+});

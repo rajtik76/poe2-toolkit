@@ -64,6 +64,7 @@ interface Tooltip {
   tabsAt?: number;
   tabArt?: { active: HeaderArt; inactive: HeaderArt; divider: string }; // the game's tab corners, strip and line
   panels?: TooltipPanel[];   // a support's "Supportable Skills" and "Unsupportable Skills" boxes, given the player's skills
+  options?: TooltipOptions;  // a quest reward's numbered choices, under the sections: { items: { number, picked, lines }[], art? }
 }
 
 interface TooltipTab {
@@ -91,6 +92,24 @@ interface Span {
 
 The art is UI sprite names, an anointment item's icon a DDS path. The extractor
 writes each as a PNG named by `iconFile(reference)` from `@poe2-toolkit/ggpk`.
+
+### A quest reward
+
+A passive a quest grants, as tree-core's `questPassives` gives it:
+
+```ts
+import { buildTooltip } from '@poe2-toolkit/tooltip-core';
+import { questPassives } from '@poe2-toolkit/tree-core';
+
+const quest = questPassives(tree, allocation).find((passive) => passive.skill === skill);
+const tooltip = quest && buildTooltip({ kind: 'questReward', ...quest }, tooltipData);
+```
+
+One without a choice reads as a small passive. One with choices is named by the picked
+one ("Venom Draught of the Veil"), or by itself without a pick, says "Select one option
+to allocate" and lists every choice in `options`, numbered as the game numbers them, the
+picked one lit and the others in a dimmed colour. The game shows "???" for a reward the
+character has not found; a build does not say which those are, so the whole tooltip shows.
 
 ### A gem
 

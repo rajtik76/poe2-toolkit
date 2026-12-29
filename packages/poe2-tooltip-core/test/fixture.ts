@@ -155,6 +155,7 @@ export const DATA: TooltipData = {
     UnifiedCraftingCategorySuffix: 'Suffix',
     UnifiedCraftingCategoryImplicit: 'Implicit',
     ItemDisplayStringUnique: 'Unique',
+    PassiveSkillMultiSelectionNodePopupDescription: 'Select one option to allocate',
   },
 };
 

@@ -118,6 +118,18 @@ Art/2DArt/UIImages/Common/4K/FourButtonPinFlat  the pin at 4K, outlined: what GG
 Art/2DArt/UIImages/Common/4K/FourButtonCloseFlat  the cross at 4K, outlined
 ```
 
+The numbered options of a quest reward ("Select one option to allocate",
+`ClientStrings` `PassiveSkillMultiSelectionNodePopupDescription`). No table names their
+art; it is the atlas tree's, found by its look on the game's tooltips of 1.0.1.2.2:
+
+```
+Art/2DArt/UIImages/InGame/AtlasScreen/AtlasMultinodeButton             an option's row
+Art/2DArt/UIImages/InGame/AtlasScreen/AtlasMultinodeNumberFrame        the box round its number
+Art/2DArt/UIImages/InGame/AtlasScreen/AtlasMultinodeNumberFrameActive  the picked option's
+Art/2DArt/UIImages/Common/GoldenNumber<n>                              the number, 1 to 15
+Art/2DArt/UIImages/Common/GoldenNumber<n>Hover                         the picked option's, with a glow
+```
+
 A gem's tooltip, the set Path of Building's gem tooltip draws and gem-extractor
 names in its `tooltipArt`:
 
