@@ -8,7 +8,7 @@
  * `--poe2-tooltip-colour-<tag>` (one per colour of `TooltipData.colours`), `--poe2-tooltip-font`,
  * `--poe2-tooltip-background`, `--poe2-tooltip-background-size`, `--poe2-tooltip-header-height`,
  * `--poe2-tooltip-header-double-height`,
- * `--poe2-tooltip-separator-height`, `--poe2-tooltip-band-width`, `--poe2-tooltip-max-width`, `--poe2-tooltip-icon-size`, `--poe2-tooltip-tab-height`,
+ * `--poe2-tooltip-separator-height`, `--poe2-tooltip-band-width`, `--poe2-tooltip-mod-band-width`, `--poe2-tooltip-edge-background`, `--poe2-tooltip-max-width`, `--poe2-tooltip-icon-size`, `--poe2-tooltip-tab-height`,
  * `--poe2-tooltip-tab-line-height`, `--poe2-tooltip-tab-closed-opacity`, `--poe2-tooltip-popup-width`,
  * `--poe2-tooltip-panel-border`, `--poe2-tooltip-panel-stripe`, `--poe2-tooltip-option-dimmed`, `--poe2-tooltip-border-outset`,
  * `--poe2-tooltip-underline-offset`, `--poe2-tooltip-underline-thickness`, `--poe2-tooltip-title-padding`,
@@ -309,12 +309,94 @@ function Sections({
     return (
       <div key={index} className="poe2-tooltip__section" style={style ? { textAlign: style.align } : undefined}>
         {first + index > 0 && <SectionBreak before={style?.before} separator={separator} artUrl={artUrl} />}
-        {section.map((line, lineIndex) => (
-          <LineView key={lineIndex} line={line} data={data} artUrl={artUrl} band={lineBand(style, lineIndex, artUrl)} />
-        ))}
+        <Lines lines={section} style={style} data={data} artUrl={artUrl} />
       </div>
     );
   });
+}
+
+/** What lies round a line: whether a label is at its edge and whether a band is behind it, its own or its block's. */
+interface Surroundings {
+  edged?: boolean;
+  banded?: boolean;
+}
+
+/**
+ * Lines of a section, one under another. Those a band or a label is for together (`Span.lines`) are in a block of their
+ * own, which it is placed against: its height is the lines', however many rows each wraps to.
+ */
+function Lines({
+  lines,
+  style,
+  first = 0,
+  edged = false,
+  banded = false,
+  data,
+  artUrl,
+}: Surroundings & {
+  lines: readonly Line[];
+  style: SectionStyle | undefined;
+  /** The place of the first of them in their section. */
+  first?: number;
+  data: TooltipData;
+  artUrl: TooltipViewProps['artUrl'];
+}): ReactNode {
+  const drawn: ReactNode[] = [];
+  let next = 0;
+
+  while (next < lines.length) {
+    const line = lines[next]!;
+    const place = first + next;
+    const height = Math.min(lines.length - next, Math.max(1, ...line.map(spanLines)));
+
+    if (height === 1) {
+      drawn.push(<LineView key={place} line={line} data={data} artUrl={artUrl} band={lineBand(style, place, artUrl)} edged={edged} banded={banded} />);
+    } else {
+      const over = line.filter((span) => spanLines(span) >= height);
+      const within = { edged: edged || over.some(isLabel), banded: banded || over.some(isBand) };
+
+      drawn.push(
+        <div key={place} className="poe2-tooltip__block" style={PLACED}>
+          <LineEdges spans={over} banded={within.banded} data={data} artUrl={artUrl} />
+          <Lines lines={[line.filter((span) => !over.includes(span)), ...lines.slice(next + 1, next + height)]} style={style} first={place} {...within} data={data} artUrl={artUrl} />
+        </div>,
+      );
+    }
+
+    next += height;
+  }
+
+  return drawn;
+}
+
+const spanLines = (span: Span): number => span.lines ?? 1;
+const isBand = (span: Span): boolean => span.band !== undefined;
+const isLabel = (span: Span): boolean => span.edge !== undefined && !isBand(span);
+
+/** The bands and the labels at the ends of a line or of a block of lines. */
+function LineEdges({ spans, banded, data, artUrl }: { spans: readonly Span[]; banded: boolean; data: TooltipData; artUrl: TooltipViewProps['artUrl'] }) {
+  return (
+    <>
+      {spans.filter(isBand).flatMap(({ band, edge }, index) => {
+        const width = band === data.art.item?.modBand ? MOD_BAND_WIDTH : BAND_WIDTH;
+        const end = { ...width, borderImageSource: `url("${artUrl(band!)}")` };
+
+        return [
+          edge !== 'right' && <span key={`left${index}`} aria-hidden className="poe2-tooltip__band" style={{ ...BAND_LEFT, ...end, ...(edge && OVER_BANDS) }} />,
+          edge !== 'left' && <span key={`right${index}`} aria-hidden className="poe2-tooltip__band" style={{ ...BAND_RIGHT, ...end }} />,
+        ];
+      })}
+      {spans.filter(isLabel).map((span, index) => (
+        <span
+          key={`edge${index}`}
+          className={`poe2-tooltip__edge poe2-tooltip__edge--${span.edge}`}
+          style={{ ...spanStyle(span, data), ...(span.edge === 'left' ? EDGE_LEFT : EDGE_RIGHT), ...(!banded && EDGE_BOX) }}
+        >
+          {span.text}
+        </span>
+      ))}
+    </>
+  );
 }
 
 type TabArt = NonNullable<Tooltip['tabArt']>;
@@ -553,8 +635,10 @@ function LineView({
   data,
   artUrl,
   band,
+  edged = false,
+  banded = false,
   style: own,
-}: {
+}: Surroundings & {
   line: Line;
   data: TooltipData;
   artUrl: TooltipViewProps['artUrl'];
@@ -568,11 +652,11 @@ function LineView({
     return <div className="poe2-tooltip__line" style={GAP} />;
   }
 
-  const edges = line.filter((span) => span.edge !== undefined);
-  const ends = line.find((span) => span.band !== undefined)?.band;
+  const edges = line.filter((span) => isBand(span) || isLabel(span));
+  const onBand = banded || edges.some(isBand);
   const base = own ? { ...LINE, ...own } : LINE;
   const style = band ? { ...base, ...BAND, backgroundImage: `url("${band}")` } : base;
-  const text = line.filter((span) => span.edge === undefined && span.band === undefined).map((span, index) =>
+  const text = line.filter((span) => !edges.includes(span)).map((span, index) =>
     span.image ? (
       <img key={index} aria-hidden alt="" className="poe2-tooltip__image" src={artUrl(span.image)} style={INLINE_IMAGE} />
     ) : span.keyword ? (
@@ -592,21 +676,9 @@ function LineView({
   );
 
   return (
-    <div className="poe2-tooltip__line" style={{ ...style, ...(ends !== undefined && BANDED), ...(edges.length > 0 && EDGED) }}>
-      {ends !== undefined &&
-        [BAND_LEFT, BAND_RIGHT].map((end, index) => (
-          <span key={`band${index}`} aria-hidden className="poe2-tooltip__band" style={{ ...end, backgroundImage: `url("${artUrl(ends)}")` }} />
-        ))}
-      {edges.map((span, index) => (
-        <span
-          key={`edge${index}`}
-          className={`poe2-tooltip__edge poe2-tooltip__edge--${span.edge}`}
-          style={{ ...spanStyle(span, data), ...(span.edge === 'left' ? EDGE_LEFT : EDGE_RIGHT) }}
-        >
-          {span.text}
-        </span>
-      ))}
-      {ends === undefined ? text : <span style={OVER_BAND}>{text}</span>}
+    <div className="poe2-tooltip__line" style={{ ...style, ...(edges.length > 0 && PLACED), ...((edged || edges.some(isLabel)) && EDGED) }}>
+      <LineEdges spans={edges} banded={onBand} data={data} artUrl={artUrl} />
+      {onBand ? <span style={OVER_BAND}>{text}</span> : text}
     </div>
   );
 }
@@ -980,46 +1052,67 @@ const LINE: CSSProperties = { whiteSpace: 'var(--poe2-tooltip-line-white-space, 
 
 const BAND: CSSProperties = { backgroundSize: '100% 100%', backgroundRepeat: 'no-repeat' };
 
-const BANDED: CSSProperties = { position: 'relative' };
+/** What a band or a label is placed against: a line, or a block of them. */
+const PLACED: CSSProperties = { position: 'relative' };
 
 /**
- * One end of a line's own band, out in the body's padding to the tooltip's edge, as tall as the line: 140 units wide on
- * a line of 33 in the game's screenshots, 4.23 times the line's height.
+ * One end of a band, out in the body's padding to the tooltip's edge, as tall as its lines. Drawn in slices, as the game
+ * draws it: the line round it stays as thin as it is behind any number of lines.
  */
-const BAND_END: CSSProperties = { ...BAND, position: 'absolute', top: 0, bottom: 0, width: 'var(--poe2-tooltip-band-width, 5.5em)', pointerEvents: 'none' };
+const BAND_END: CSSProperties = {
+  position: 'absolute',
+  top: 0,
+  bottom: 0,
+  pointerEvents: 'none',
+  borderStyle: 'solid',
+  borderWidth: 0,
+  borderImageSlice: '1 1 1 0 fill',
+  borderImageWidth: '1px 1px 1px 0',
+};
+
+/** 140 units wide on a line of 33 in the game's screenshots, 4.23 times the line's height. */
+const BAND_WIDTH: CSSProperties = { width: 'var(--poe2-tooltip-band-width, 5.5em)' };
+
+/** The dark band of every mod: 84 units on the same line. */
+const MOD_BAND_WIDTH: CSSProperties = { width: 'var(--poe2-tooltip-mod-band-width, 3.3em)' };
 
 /** The left end is the right one turned by half a turn, not mirrored: its ornament is at the bottom, as in the game. */
 const BAND_LEFT: CSSProperties = { ...BAND_END, left: '-1em', transform: 'rotate(180deg)' };
 
 const BAND_RIGHT: CSSProperties = { ...BAND_END, right: '-1em' };
 
+/** A group's band at the left lies over a desecrated mod's, as in the game, and under the labels and a word's popup. */
+const OVER_BANDS: CSSProperties = { zIndex: 1 };
+
 /** The text over the band: positioned after it, with no layer of its own that would hold a popup in. */
 const OVER_BAND: CSSProperties = { position: 'relative' };
 
 /**
- * A line with labels at its edges (an item's advanced view): they are placed against it, in a margin kept free on both
- * sides, so a label never covers the text and the text stays centred, as the game keeps them in a column of their own.
+ * A line with labels at its edges (an item's advanced view), its own or its block's: a margin kept free on both sides, so
+ * a label never covers the text and the text stays centred, as the game keeps them in a column of their own.
  */
-const EDGED: CSSProperties = { position: 'relative', paddingInline: '3.5em' };
+const EDGED: CSSProperties = { paddingInline: '3.5em' };
 
 /**
- * A label at a line's edge, out in the body's padding (-1.6em of its own size is near the tooltip's edge), in small type
- * on a dark box, as the game sets "Prefix" at the
- * left and a mod's tier ("T1") at the right: readable over whatever shows through the tooltip's background.
+ * A label at a line's edge, out in the body's padding (-1.6em of its own size is near the tooltip's edge), in small type,
+ * as the game sets "Prefix" at the left and a mod's tier ("T1") at the right.
  */
 const EDGE: CSSProperties = {
   position: 'absolute',
+  zIndex: 1,
   fontSize: '0.6em',
   lineHeight: 1,
   whiteSpace: 'nowrap',
   padding: '0.2em 0.35em',
-  background: 'var(--poe2-tooltip-edge-background, rgba(0, 0, 0, 0.6))',
 };
+
+/** The dark box of a label with no band behind it: readable over whatever shows through the tooltip's background. */
+const EDGE_BOX: CSSProperties = { background: 'var(--poe2-tooltip-edge-background, rgba(0, 0, 0, 0.6))' };
 
 /** "Prefix": level with the line's top, as the game sets it. */
 const EDGE_LEFT: CSSProperties = { ...EDGE, left: '-1.6em', top: 0 };
 
-/** A mod's tier: level with the line. */
+/** A mod's tier: level with the middle of its lines. */
 const EDGE_RIGHT: CSSProperties = { ...EDGE, right: '-1.6em', top: '50%', transform: 'translateY(-50%)' };
 
 /** The art behind a gem's tooltip, from its top right corner, as the game and Path of Building draw it. */

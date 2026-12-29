@@ -11,8 +11,16 @@ versions follow [Semantic Versioning](https://semver.org/).
 - `TooltipView` draws a quest reward's options (#133): numbered rows, the picked one lit, on the
   game's art. `--poe2-tooltip-option-dimmed` sets the filter on the others' art.
 - `TooltipView` draws the marks of an item with a desecrated mod (#130): the green gem over both
-  ends of the header and the band at both ends of each of the mod's lines.
-  `--poe2-tooltip-band-width` sets how far in the band reaches.
+  ends of the header and the band at both ends of the mod's lines, purple for a mod of the Genesis
+  Tree (#140). `--poe2-tooltip-band-width` sets how far in the band reaches.
+- `TooltipView` draws the dark bands of an item's advanced view (#137), one behind all the lines of
+  a mod or of a group, and a mod's mark level with the middle of its lines (`Span.lines`). Such
+  lines are in an element of their own, `poe2-tooltip__block`. `--poe2-tooltip-mod-band-width` sets
+  how far in the dark band reaches.
+
+### Changed
+
+- A label at a line's edge has no dark box of its own where a band is behind it (#137).
 
 ## [5.7.0] - 2026-12-29
 

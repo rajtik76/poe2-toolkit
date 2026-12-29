@@ -91,8 +91,8 @@ afterEach(() => {
   host.remove();
 });
 
-function render(tooltip: Tooltip, extra: { className?: string; children?: React.ReactNode; gemTooltip?: (gem: GemLink) => GemPopup | null } = {}): void {
-  act(() => root.render(<TooltipView tooltip={tooltip} data={DATA} artUrl={artUrl} {...extra} />));
+function render(tooltip: Tooltip, extra: { className?: string; children?: React.ReactNode; gemTooltip?: (gem: GemLink) => GemPopup | null } = {}, data = DATA): void {
+  act(() => root.render(<TooltipView tooltip={tooltip} data={data} artUrl={artUrl} {...extra} />));
 }
 
 const q = (selector: string): HTMLElement => host.querySelector(selector) as HTMLElement;
@@ -238,7 +238,7 @@ describe('TooltipView for a gem', () => {
 
     expect(plain!.style.position).toBe('relative');
     expect(plain!.style.paddingInline).toBe('');
-    expect(ends.map((end) => end.style.backgroundImage)).toEqual(['url("/art/green-band.png")', 'url("/art/green-band.png")']);
+    expect(ends.map((end) => end.style.borderImageSource)).toEqual(['url("/art/green-band.png")', 'url("/art/green-band.png")']);
     expect(ends.map(({ style }) => [style.left, style.right, style.transform])).toEqual([['-1em', '', 'rotate(180deg)'], ['', '-1em', '']]);
     // After the band, so drawn over it, with no layer that would hold a popup in.
     expect((plain!.lastElementChild as HTMLElement).style.position).toBe('relative');
@@ -246,6 +246,54 @@ describe('TooltipView for a gem', () => {
     expect(plain!.textContent).toBe('17% increased Attack Speed');
     expect(edged!.style.paddingInline).toBe('3.5em');
     expect([...edged!.children].map((child) => child.textContent)).toEqual(['', '', 'T3', '+23 to Dexterity']);
+  });
+
+  it("draws the bands of an item's advanced view: one behind a group's lines at the left, one behind a mod's at the right", () => {
+    const item = { modBand: 'dark-band', desecratedSymbol: 'gem', desecratedBand: 'green-band', breachBand: 'purple-band' };
+    const words = (text: string) => ({ text, colour: 'magic' });
+    const band = (name: string, more: object = {}) => ({ text: '', colour: 'magic', band: name, ...more });
+    const tooltip: Tooltip = {
+      ...GEM,
+      sections: [[
+        [
+          band('dark-band', { edge: 'left', lines: 3 }), { text: 'Prefix', colour: 'default', edge: 'left' },
+          band('dark-band', { edge: 'right', lines: 2 }), { text: 'T2', colour: 'default', edge: 'right', lines: 2 },
+          words('+56 to Armour'),
+        ],
+        [words('+44 to Evasion Rating')],
+        [band('green-band'), { text: 'T7', colour: 'default', edge: 'right' }, words('+83 to Accuracy Rating')],
+        [words('A line of the app')],
+      ]],
+      sectionStyles: [],
+    };
+
+    render(tooltip, {}, { ...DATA, art: { ...DATA.art, item } });
+
+    const section = q('.poe2-tooltip__body .poe2-tooltip__section');
+    const own = (element: Element) => [...element.children].filter((child) => child.matches('.poe2-tooltip__band, .poe2-tooltip__edge')).map((child) => child.textContent || (child as HTMLElement).style.borderImageSource.replace(/^.*\/|\.png.*$/g, ''));
+    const [group, plain] = [...section.children] as [HTMLElement, HTMLElement];
+    const [groupBand, mod, desecrated] = [...group.children] as [HTMLElement, HTMLElement, HTMLElement];
+    const [first, second] = [...mod.querySelectorAll<HTMLElement>('.poe2-tooltip__line')] as [HTMLElement, HTMLElement];
+
+    // Each band and mark in the block of the lines it is for, the group's label in its first line.
+    expect(section.children).toHaveLength(2);
+    expect([group.className, mod.className, desecrated.className, plain.className]).toEqual(['poe2-tooltip__block', 'poe2-tooltip__block', 'poe2-tooltip__line', 'poe2-tooltip__line']);
+    expect([own(group), own(mod), own(first), own(second), own(desecrated), own(plain)]).toEqual([['dark-band'], ['dark-band', 'T2'], ['Prefix'], [], ['green-band', 'green-band', 'T7'], []]);
+    expect([groupBand.style.left, groupBand.style.zIndex, (mod.firstElementChild as HTMLElement).style.right]).toEqual(['-1em', '1', '-1em']);
+    expect(q('.poe2-tooltip__edge--right').style.top).toBe('50%');
+    // The dark band is narrower than a desecrated mod's.
+    expect([groupBand, desecrated.firstElementChild as HTMLElement].map((end) => end.style.width)).toEqual(['var(--poe2-tooltip-mod-band-width, 3.3em)', 'var(--poe2-tooltip-band-width, 5.5em)']);
+    // Every line of the group keeps the labels' margin and has its text over the band; no label has a box of its own there.
+    expect([first, second, desecrated, plain].map((element) => element.style.paddingInline)).toEqual(['3.5em', '3.5em', '3.5em', '']);
+    expect([first, second, desecrated].map((element) => (element.lastElementChild as HTMLElement).style.position)).toEqual(['relative', 'relative', 'relative']);
+    expect([...document.querySelectorAll<HTMLElement>('.poe2-tooltip__edge')].map((label) => label.style.background)).toEqual(['', '', '']);
+  });
+
+  it('draws a band for more lines than there are behind those there are', () => {
+    render({ ...GEM, sections: [[[{ text: '', colour: 'magic', band: 'green-band', lines: 9 }, ...line('One')], line('Two')]], sectionStyles: [] });
+
+    expect(document.querySelectorAll('.poe2-tooltip__block .poe2-tooltip__line')).toHaveLength(2);
+    expect(document.querySelectorAll('.poe2-tooltip__band')).toHaveLength(2);
   });
 
   it("draws the symbol over both of the header's caps, the caps alone without one", () => {
