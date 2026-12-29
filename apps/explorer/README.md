@@ -192,7 +192,8 @@ the items, the mods, the augments and the tooltips.
      checked against, and a few other kinds), since the explorer has no
      player; a support's requirement row counts its brackets from the same
      character's socketed supports (`supportBrackets`). Above it, what changes it: a gem's level, its
-     quality and corruption (as far as gem-core's `gemLimits` lets it), a second one too, and the advanced view,
+     quality and corruption (as far as gem-core's `gemLimits` lets it), a second one too, the levels global
+     modifiers add (as far as the data goes) and the advanced view,
      or Range for its whole level range; an augment's options, socketed (as in
      an item's socket, and with a slot picked only that slot's lines, as the
      game shows a socketed augment) and bonded (its bonded effects added, as a
@@ -215,6 +216,7 @@ the items, the mods, the augments and the tooltips.
      code and the docs of all three packages. The pick is in the URL
      (`?sheet=tooltips&node=53294`, `?sheet=tooltips&keyword=Ignite`,
      `?sheet=tooltips&gem=SkillGemFreezingTrap&level=2`,
+     `?sheet=tooltips&gem=SkillGemArc&level=13&global=3`,
      `?sheet=tooltips&augment=Desert%20Rune&bonded=1`,
      `?sheet=tooltips&item=Heavy%20Belt&alt=1&quality=20`).
 5. **Items.** An item database: every base and unique of `item-extractor`,
@@ -357,7 +359,7 @@ the items, the mods, the augments and the tooltips.
      (`characterSupportProblem`), and for a meta gem's the skill gems it takes: a click puts it there (`socketSupport`), another
      empties the socket (`unsocketSupport`).
    - Middle, the window, filling the stage, its rows scrolled by the wheel: skills
-     of an ascendancy, of a sceptre and gems of the character's own, a minion skill
+     of an ascendancy (one with three levels from global modifiers, its number in blue), of a sceptre and gems of the character's own, a minion skill
      with a command, a meta gem with a skill in it, a row collapsed, two free slots. The rows' buttons expand and
      collapse them, the plus and the minus change the minions. A support is dragged
      to another socket (`moveProblem`, `moveSupport`), a skill by its own socket to

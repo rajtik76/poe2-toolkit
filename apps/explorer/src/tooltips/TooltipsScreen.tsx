@@ -19,7 +19,7 @@ import { SegmentedControl } from '../ui/SegmentedControl';
 import { Select } from '../ui/Select';
 import { ToggleChip } from '../ui/ToggleChip';
 import { useDebounced } from '../ui/useDebounced';
-import { corruptionsOf, fittedGem, mostQuality } from './gemPick';
+import { corruptionsOf, fittedGem, globalLevelsOf, mostQuality } from './gemPick';
 import type { GemPick } from './gemPick';
 import { PanArea } from './PanArea';
 import { TooltipPanel } from './TooltipPanel';
@@ -84,6 +84,9 @@ const ANY_QUALITY = 'any';
 
 /** The corruption select's value for a gem that is not corrupted. */
 const UNCORRUPTED = 'none';
+
+/** The select's value for no levels from the character's modifiers. */
+const NO_LEVELS = 'none';
 
 const CORRUPTION_LABELS: Readonly<Record<Corruption, string>> = { 0: 'Corrupted', 1: '+1 level', [-1]: '-1 level' };
 
@@ -295,6 +298,7 @@ export function TooltipsScreen({ tree, tooltips, base, gems, onWantGems, runes, 
         levels={levels}
         quality={mostQuality(gems.source!, pick)}
         corruptions={corruptionsOf(gems.source!, pick)}
+        globalLevels={globalLevelsOf(gems.source!, pick)}
         onChange={(next) => choose(fittedGem(gems.source!, next))}
       />
     );
@@ -353,12 +357,13 @@ export function TooltipsScreen({ tree, tooltips, base, gems, onWantGems, runes, 
   );
 }
 
-/** A gem's level, and for one that takes quality (a support does not) its quality, its corruption and the advanced view. */
+/** A gem's level, and for one that takes quality (a support does not) its quality, its corruption, the levels a character's modifiers add and the advanced view. */
 function GemControls({
   pick,
   levels,
   quality,
   corruptions,
+  globalLevels,
   onChange,
 }: {
   pick: GemPick;
@@ -367,11 +372,13 @@ function GemControls({
   quality: number;
   /** The corruptions it can have at the level picked. */
   corruptions: readonly Corruption[];
+  /** The levels a character's modifiers can add to it as picked. */
+  globalLevels: readonly number[];
   onChange: (pick: GemPick) => void;
 }) {
   /** The pick with these options, an option set to undefined left out. */
   const picked = (level: number | null, options: { [K in keyof GemOptions]: GemOptions[K] | undefined }): GemPick => {
-    const next = { quality: pick.quality, corruption: pick.corruption, twiceCorrupted: pick.twiceCorrupted, advanced: pick.advanced, ...options };
+    const next = { quality: pick.quality, corruption: pick.corruption, twiceCorrupted: pick.twiceCorrupted, globalLevels: pick.globalLevels, advanced: pick.advanced, ...options };
 
     return {
       kind: 'gem',
@@ -379,6 +386,7 @@ function GemControls({
       level,
       ...(next.quality !== undefined && { quality: next.quality }),
       ...(next.corruption !== undefined && { corruption: next.corruption, ...(next.twiceCorrupted && { twiceCorrupted: next.twiceCorrupted }) }),
+      ...(next.globalLevels !== undefined && { globalLevels: next.globalLevels }),
       ...(next.advanced && { advanced: next.advanced }),
     };
   };
@@ -428,6 +436,18 @@ function GemControls({
                     twice corrupted
                   </ToggleChip>
                 </div>
+              )}
+            </Field>
+          )}
+          {globalLevels.length > 0 && (
+            <Field label="Global modifiers">
+              {(id) => (
+                <Select
+                  value={pick.globalLevels === undefined ? NO_LEVELS : String(pick.globalLevels)}
+                  options={[{ value: NO_LEVELS, label: 'None' }, ...globalLevels.map((value) => ({ value: String(value), label: `+${value} level${value === 1 ? '' : 's'}` }))]}
+                  onChange={(value) => onChange(picked(pick.level, { globalLevels: value === NO_LEVELS ? undefined : Number(value) }))}
+                  labelledBy={id}
+                />
               )}
             </Field>
           )}

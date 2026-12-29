@@ -10,7 +10,7 @@ import { itemTooltipArtUrl, loadItemSource, skillIcons } from '../src/data/itemB
 import { loadRuneSource } from '../src/data/runeBundle';
 import { SAMPLE_SKILLS, samplePanelSkills } from '../src/data/sampleBuild';
 import { loadTooltipSource, tooltipArtUrl } from '../src/data/tooltipBundle';
-import { corruptionsOf, fittedGem } from '../src/tooltips/gemPick';
+import { corruptionsOf, fittedGem, globalLevelsOf } from '../src/tooltips/gemPick';
 import type { GemPick } from '../src/tooltips/gemPick';
 import { tooltipCode } from '../src/tooltips/tooltipCode';
 import { augmentChips, augmentRows, gemChips, gemRows, itemChips, itemRows, keywordRows, nodeRows } from '../src/tooltips/tooltipQuery';
@@ -132,6 +132,13 @@ describe('tooltip URL state', () => {
     expect(readTooltipPick('?gem=SkillGemArc&twice=1')).toEqual({ kind: 'gem', key: 'SkillGemArc', level: null });
     expect(readTooltipPick('?gem=SkillGemArc&quality=0&corruption=1')).toEqual({ kind: 'gem', key: 'SkillGemArc', level: null, quality: 0, corruption: 0 });
     expect(readTooltipPick('?gem=SkillGemArc&quality=x&corruption=constructor')).toEqual({ kind: 'gem', key: 'SkillGemArc', level: null });
+    // The levels a character's modifiers add, only at a level.
+    const raised = { kind: 'gem', key: 'SkillGemArc', level: 18, globalLevels: 3 } as const;
+
+    expect(readTooltipPick('?gem=SkillGemArc&level=18&global=3')).toEqual(raised);
+    expect(withTooltipPick('https://x.dev/?global=5', raised)).toBe('https://x.dev/?gem=SkillGemArc&level=18&global=3');
+    expect(readTooltipPick('?gem=SkillGemArc&global=3')).toEqual({ kind: 'gem', key: 'SkillGemArc', level: null });
+    expect(readTooltipPick('?gem=SkillGemArc&level=18&global=-3')).toEqual({ kind: 'gem', key: 'SkillGemArc', level: 18 });
     expect([pickId({ kind: 'node', skill: 4 }), pickId({ kind: 'keyword', id: 'Hit' }), pickId({ kind: 'gem', key: 'A', level: null })]).toEqual(['4', 'Hit', 'A']);
   });
 });
@@ -556,6 +563,10 @@ describe('tooltip queries and stages', () => {
     expect(corrupted.input).toMatchObject({ level: 20, quality: 23, corrupted: true, levelFromCorruption: 1, advanced: true });
     const twice = tooltipStages({ kind: 'gem', key: 'SkillGemIceNova', level: 20, corruption: 0, twiceCorrupted: true }, tree(), tooltipsJson(), gems)!;
 
+    const raised = tooltipStages({ kind: 'gem', key: 'SkillGemIceNova', level: 20, globalLevels: 1 }, tree(), tooltipsJson(), gems)!;
+
+    expect(raised.badges).toContain('+1 from global modifiers');
+    expect(raised.input).toMatchObject({ level: 20, levelFromGlobalModifiers: 1 });
     expect(twice.badges).toContain('twice corrupted');
     expect(twice.input).toMatchObject({ corrupted: true, twiceCorrupted: true });
     expect(tooltipStages({ kind: 'gem', key: 'Nope', level: null }, tree(), tooltipsJson(), gems)).toBeNull();
@@ -783,6 +794,8 @@ describe('Tooltips sheet', () => {
 
     expect(corruptionsOf(fixed, { key: 'SkillGemIceNova', level: 20 })).toContain(0);
     expect(corruptionsOf(fixed, { key: 'SupportGemFire', level: 1 })).toEqual([]);
+    expect(globalLevelsOf(source, { key: 'SkillGemIceNova', level: 1 })).toEqual([19, 20]);
+    expect(globalLevelsOf(source, { key: 'SupportGemFire', level: 1 })).toEqual([]);
   });
 
   it('leaves out of a link what the gem cannot have', async () => {
@@ -796,6 +809,11 @@ describe('Tooltips sheet', () => {
     expectFitted({ level: 1, corruption: -1 }, { level: 1, corruption: 0 });
     expectFitted({ level: 21, corruption: 1 }, { level: 21, corruption: 0 });
     expectFitted({ level: null, corruption: 1 }, { level: null, corruption: 0 });
+    // Global modifiers add no more levels than it has data of, corruption's counted, and none over the range.
+    expectFitted({ level: 1, globalLevels: 99 }, { level: 1, globalLevels: 20 });
+    expectFitted({ level: 20, corruption: 1, globalLevels: 1 }, { level: 20, corruption: 1 });
+    expectFitted({ level: null, globalLevels: 3 }, { level: null });
+    expectFitted({ key: 'SkillGemBare', level: 1, globalLevels: 3 }, { key: 'SkillGemBare', level: 1 });
     // A support has neither, a gem without levels no change of one; a key the data lacks is as asked.
     expectFitted({ key: 'SupportGemFire', level: 1, quality: 20, corruption: 1, twiceCorrupted: true }, { key: 'SupportGemFire', level: 1 });
     expectFitted({ key: 'SkillGemBare', level: 1, corruption: 1 }, { key: 'SkillGemBare', level: 1, corruption: 0 });
@@ -858,6 +876,25 @@ describe('Tooltips sheet', () => {
     // A support takes neither.
     click(byText(host, '.node-row .name', 'Fire Attunement')?.closest('button'));
     expect(selects()).toHaveLength(1);
+  });
+
+  it("adds the levels of a character's modifiers to a gem, on a row of their own", async () => {
+    const host = await open('?sheet=tooltips&gem=SkillGemIceNova&level=1', { ...files(), ...gemFiles() });
+    const select = () => host.querySelectorAll<HTMLSelectElement>('.stage-options select')[3];
+    const shown = () => host.querySelector('.tooltip-stage .poe2-tooltip')!.textContent;
+
+    expect([...select()!.options].map((option) => option.textContent)).toEqual(['None', '+19 levels', '+20 levels']);
+    change(select(), '19');
+    expect(window.location.search).toBe('?sheet=tooltips&gem=SkillGemIceNova&level=1&global=19');
+    expect(shown()).toContain('+19 Levels from Global Modifiers');
+    change(select(), 'none');
+    expect(window.location.search).toBe('?sheet=tooltips&gem=SkillGemIceNova&level=1');
+    expect(shown()).not.toContain('Global Modifiers');
+    // At the last level there is data of, none can be added.
+    change(host.querySelector<HTMLSelectElement>('.stage-options select')!, '20');
+    expect([...select()!.options].map((option) => option.textContent)).toEqual(['None', '+1 level']);
+    change(host.querySelector<HTMLSelectElement>('.stage-options select')!, '21');
+    expect(select()).toBeUndefined();
   });
 
   it('switches the list in the bar, and keeps the options of the shown pick in the stage whatever the list', async () => {

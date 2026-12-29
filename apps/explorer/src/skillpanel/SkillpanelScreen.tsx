@@ -1,4 +1,5 @@
 import { characterSupportProblem, moveProblem, moveSkill, moveSupport, skillMoveProblem, socketedSkillProblem, socketSupport, swapSocketedSkill, unsocketSupport } from '@poe2-toolkit/gem-core';
+import type { SkillInstance } from '@poe2-toolkit/gem-core';
 import { SkillPanelView } from '@poe2-toolkit/skillpanel-react';
 import type { SkillPanelTarget } from '@poe2-toolkit/skillpanel-react';
 import { buildScene } from '@poe2-toolkit/skillpanel-scene';
@@ -57,15 +58,15 @@ export function SkillpanelScreen({ source, gems, tooltips, base, initialPick, on
   };
   const instances = skills.map(({ skill }) => skill);
   const held = instances.flatMap((skill) => (skill === null ? [] : [{ gem: skill.gem, supports: skill.supports.filter((support) => support !== null) }]));
-  const gemTooltip = (key: string, level: number | undefined): Tooltip | null => {
+  const gemTooltip = (key: string, { level, levelFromGlobalModifiers = 0 }: Pick<SkillInstance, 'level' | 'levelFromGlobalModifiers'>): Tooltip | null => {
     // A support's boxes list the skills of this window, and its brackets count its supports.
     const input = gemTooltipInput(gems, key, level, held);
 
-    return input === null || tooltips === null ? null : buildTooltip(input, tooltips.data);
+    return input === null || tooltips === null ? null : buildTooltip({ ...input, levelFromGlobalModifiers }, tooltips.data);
   };
   // A command's is its minion's: the data has no tooltip of its own for it.
   const tooltipOf = (target: SkillPanelTarget): Tooltip | null =>
-    target.kind === 'support' ? gemTooltip(target.socket.support!, undefined) : gemTooltip(target.row.skill!.gem, target.row.skill!.level);
+    target.kind === 'support' ? gemTooltip(target.socket.support!, {}) : gemTooltip(target.row.skill!.gem, target.row.skill!);
 
   const row = pick.skill === null ? undefined : scene.rows[pick.skill];
   const socket = row === undefined || pick.socket === null ? undefined : row.supports[pick.socket];

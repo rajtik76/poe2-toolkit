@@ -42,8 +42,11 @@ export function tooltipsJson(): TooltipData {
     // The rows of ClientStrings a gem's tooltip reads, as the game words them.
     strings: {
       Level: 'Level',
+      ItemDisplaySkillGemLevelFromGem: '{0} Level from Gem',
       ItemDisplaySkillGemLevelsFromGem: '{0} Levels from Gem',
       ItemDisplaySkillGemLevelsFromGemMaxLevel: '{0} Levels from Gem (Max)',
+      ItemDisplaySkillGemPlusLevelFromGlobalStats: '+{0} Level from Global Modifiers',
+      ItemDisplaySkillGemPlusLevelsFromGlobalStats: '+{0} Levels from Global Modifiers',
       ItemDisplaySkillGemPlusLevelFromCorruption: '+{0} Level from Corruption',
       ItemDisplaySkillGemMinusLevelFromCorruption: '-{0} Level from Corruption',
       ItemRequirementsLabel: 'Requires: ',

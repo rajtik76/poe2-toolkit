@@ -166,6 +166,8 @@ describe('the skills sheet', () => {
     });
     const detail = () => host.querySelector('.detail')?.textContent;
 
+    // Its own 7 and the 3 of the character's modifiers.
+    expect(view(host).textContent).toContain('Level:10');
     click(tab(host, 'Core'));
     expect(title(host)).toBe('Exsanguinate');
     expect(detail()).toMatch(/grantedSkillLevel · the skill's level for a level 22 character\D*7/);

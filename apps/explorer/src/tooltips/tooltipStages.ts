@@ -87,12 +87,13 @@ export function tooltipStages(
       return null;
     }
 
-    const { quality, corruption, twiceCorrupted, advanced } = pick;
+    const { quality, corruption, twiceCorrupted, globalLevels, advanced } = pick;
     const input: TooltipInput = {
       ...base,
       ...(quality !== undefined && { quality }),
       ...(corruption !== undefined && { corrupted: true, levelFromCorruption: corruption }),
       ...(twiceCorrupted && { twiceCorrupted }),
+      ...(globalLevels !== undefined && { levelFromGlobalModifiers: globalLevels }),
       ...(advanced && { advanced }),
     };
 
@@ -103,6 +104,7 @@ export function tooltipStages(
       pick.level === null ? 'level range' : `level ${pick.level}`,
       ...(quality === undefined ? [] : [`${quality}% quality`]),
       ...(corruption === undefined ? [] : [twiceCorrupted ? 'twice corrupted' : 'corrupted']),
+      ...(globalLevels === undefined ? [] : [`+${globalLevels} from global modifiers`]),
       ...(advanced ? ['advanced (Alt)'] : []),
     ];
 

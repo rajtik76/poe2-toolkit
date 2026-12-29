@@ -48,7 +48,7 @@ const EXAMPLE_TABULA = {
 };
 
 /** A skill of the skills sheet's example. */
-const EXAMPLE_SKILLS = [{ skill: { gem: 'SkillGemBonestorm', level: 5, supports: ['SupportGemBurgeon', null] }, weaponSet: 1 as const }, { skill: null }];
+const EXAMPLE_SKILLS = [{ skill: { gem: 'SkillGemBonestorm', level: 5, supports: ['SupportGemBurgeon', null] }, weaponSet: 1 as const }, { skill: null }, { skill: { gem: 'SkillGemExsanguinate', level: 13, levelFromGlobalModifiers: 3, source: 'passive' as const, supports: [] } }];
 
 /** The marks of an item a corruption put a mod on. */
 const CORRUPTED = { corrupted: true, enchants: [{ id: 'CorruptionIncreasedLife1', values: [40] }] };
@@ -84,6 +84,7 @@ const SAMPLES: Record<string, string> = {
   'tooltip-keyword.tsx': tooltipCode({ kind: 'keyword', id: 'Ignite' }, PATCH),
   'tooltip-gem.tsx': tooltipCode({ kind: 'gem', key: 'SkillGemFireball', level: 5 }, PATCH),
   'tooltip-gem-range.tsx': tooltipCode({ kind: 'gem', key: 'SkillGemFireball', level: null }, PATCH),
+  'tooltip-gem-levels.tsx': tooltipCode({ kind: 'gem', key: 'SkillGemFireball', level: 13, globalLevels: 3 }, PATCH),
   'tooltip-gem-corrupted.tsx': tooltipCode({ kind: 'gem', key: 'SkillGemFireball', level: 18, quality: 23, corruption: -1, twiceCorrupted: true, advanced: true }, PATCH),
   'tooltip-augment.tsx': tooltipCode({ kind: 'augment', name: 'Desert Rune', socketed: true, bonded: true, slot: 'Armour' }, PATCH),
   'tooltip-item.tsx': tooltipCode({ kind: 'item', name: 'Sigil Crest Shield', advanced: true, quality: 20 }, PATCH),
@@ -122,6 +123,7 @@ const SAMPLES: Record<string, string> = {
   'paperdoll-augment.tsx': paperdollCode({ ...NO_PICK, slot: 'BodyArmour1', socket: 1, set: 1 }, 'Lesser Ward Rune', PATCH, { BodyArmour1: EXAMPLE_ARMOUR }),
   'skills-window.tsx': skillpanelCode(NO_SKILL, EXAMPLE_SKILLS, PATCH),
   'skills-skill.tsx': skillpanelCode({ skill: 0, socket: null }, EXAMPLE_SKILLS, PATCH),
+  'skills-levels.tsx': skillpanelCode({ skill: 2, socket: null }, EXAMPLE_SKILLS, PATCH),
   'skills-socket.tsx': skillpanelCode({ skill: 0, socket: 1 }, EXAMPLE_SKILLS, PATCH),
   // A place the example has no skill at: the window alone.
   'skills-none.tsx': skillpanelCode({ skill: 9, socket: null }, EXAMPLE_SKILLS, PATCH),

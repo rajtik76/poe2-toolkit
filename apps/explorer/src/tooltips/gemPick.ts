@@ -23,20 +23,34 @@ export function corruptionsOf(source: GemSource, { key, level }: Pick<GemPick, '
   return ([0, 1, -1] as const).filter((change) => change === 0 || (level !== null && level <= limits.level && levels.has(level + change)));
 }
 
-/** The pick with what the gem cannot have left out, from a link or after another choice: a corruption, a quality past its most. */
+/** The levels a character's modifiers can add to the gem as picked, to those it has data of. None over its range, for a support or a skill of one fixed level. */
+export function globalLevelsOf(source: GemSource, { key, level, corruption = 0 }: Pick<GemPick, 'key' | 'level' | 'corruption'>): number[] {
+  if (level === null || source.gems[key]!.type === 'support') {
+    return [];
+  }
+
+  const own = level + corruption;
+
+  return (source.scaling[key]?.levels ?? []).flatMap((entry) => (entry.level > own ? [entry.level - own] : []));
+}
+
+/** The pick with what the gem cannot have left out, from a link or after another choice: a corruption, a quality past its most, levels past those it has data of. */
 export function fittedGem(source: GemSource, pick: GemPick): GemPick {
   if (!Object.hasOwn(source.gems, pick.key)) {
     return pick;
   }
 
-  const { corruption, twiceCorrupted, quality, ...rest } = pick;
+  const { corruption: asked, twiceCorrupted, quality, globalLevels = 0, ...rest } = pick;
   const offered = corruptionsOf(source, pick);
-  const corrupted = corruption !== undefined && offered.length > 0;
-  const most = mostQuality(source, { ...rest, ...(corrupted && { corruption }) });
+  const corruption = asked === undefined || offered.length === 0 ? undefined : offered.includes(asked) ? asked : 0;
+  const corrupted = corruption !== undefined && { corruption, ...(twiceCorrupted && { twiceCorrupted }) };
+  const most = mostQuality(source, { ...rest, ...corrupted });
+  const added = globalLevelsOf(source, { ...rest, ...corrupted }).filter((levels) => levels <= globalLevels).at(-1);
 
   return {
     ...rest,
     ...(quality !== undefined && most > 0 && { quality: Math.min(quality, most) }),
-    ...(corrupted && { corruption: offered.includes(corruption) ? corruption : 0, ...(twiceCorrupted && { twiceCorrupted }) }),
+    ...corrupted,
+    ...(added !== undefined && { globalLevels: added }),
   };
 }

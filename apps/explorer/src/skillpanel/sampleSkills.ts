@@ -6,11 +6,12 @@ export const SAMPLE_CHARACTER: SupportCharacter = { level: 22, attributes: { str
 /**
  * The example character's skills, those of the screenshots with the supports they had: two of an ascendancy, one a sceptre
  * grants, gems of its own, a minion skill with a command, a meta gem with a skill in it, and two free slots. The stat boxes stay empty: the game shows
- * its damage numbers there, which the toolkit does not compute.
+ * its damage numbers there, which the toolkit does not compute. The three levels Exsanguinate has
+ * from global modifiers are of a later screenshot of the character.
  */
 const SAMPLE: readonly PanelSlot[] = [
   { skill: { gem: 'SkillGemAscendancyLifeRemnants', level: 7, source: 'passive', supports: ['SupportGemAdditionalRemnant', null] }, active: true, weaponSet: 1 },
-  { skill: { gem: 'SkillGemExsanguinate', level: 7, source: 'passive', supports: ['SupportGemArcaneTempo', 'SupportGemBrutality'] }, weaponSet: 1 },
+  { skill: { gem: 'SkillGemExsanguinate', level: 7, levelFromGlobalModifiers: 3, source: 'passive', supports: ['SupportGemArcaneTempo', 'SupportGemBrutality'] }, weaponSet: 1 },
   { skill: { gem: 'SkillGemSkeletalWarriorWeaponSkill', level: 6, source: 'item', supports: [null, null] }, active: true, weaponSet: 1, minions: 6 },
   { skill: { gem: 'SkillGemBonestorm', level: 5, supports: ['SupportGemBurgeon', 'SupportGemBrutality', null] }, weaponSet: 1, effect: true },
   { skill: { gem: 'SkillGemBoneCage', level: 7, supports: ['SupportGemSpellCascade', 'SupportGemBrutality', null] }, weaponSet: 1, effect: true },

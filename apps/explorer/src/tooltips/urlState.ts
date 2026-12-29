@@ -20,6 +20,8 @@ export interface GemOptions {
   corruption?: Corruption;
   /** Corrupted a second time: a corrupted gem only. */
   twiceCorrupted?: true;
+  /** The levels the character's modifiers add, over one level alone. */
+  globalLevels?: number;
   /** The game's advanced view. */
   advanced?: true;
 }
@@ -58,11 +60,13 @@ const QUALITY_PARAM = 'quality';
 const CORRUPTION_PARAM = 'corruption';
 /** `1` on a gem corrupted a second time. */
 const TWICE_PARAM = 'twice';
+/** The levels the character's modifiers add to a gem at a level: `3`. */
+const GLOBAL_PARAM = 'global';
 const CORRUPTIONS: Readonly<Record<string, Corruption>> = { 0: 0, 1: 1, '-1': -1 };
 
 /**
  * The pick from a query string: `?keyword=Ignite`, `?item=Heavy%20Belt&alt=1&quality=20`, `?augment=Desert%20Rune&bonded=1`,
- * `?gem=SkillGemArc&level=18&quality=20&corruption=-1&alt=1`, else `?node=52847`; or none.
+ * `?gem=SkillGemArc&level=18&quality=20&corruption=-1&global=3&alt=1`, else `?node=52847`; or none.
  */
 export function readTooltipPick(search: string): TooltipPick | null {
   const params = new URLSearchParams(search);
@@ -94,6 +98,7 @@ export function readTooltipPick(search: string): TooltipPick | null {
     const asked = params.get(LEVEL_PARAM);
     const level = asked !== null && /^[1-9]\d*$/.test(asked) ? Number(asked) : null;
     const quality = params.get(QUALITY_PARAM);
+    const global = params.get(GLOBAL_PARAM);
     const named = params.get(CORRUPTION_PARAM);
     const corruption = named !== null && Object.hasOwn(CORRUPTIONS, named) ? CORRUPTIONS[named]! : null;
 
@@ -103,6 +108,7 @@ export function readTooltipPick(search: string): TooltipPick | null {
       level,
       ...(quality !== null && /^\d+$/.test(quality) && { quality: Number(quality) }),
       ...(corruption !== null && { corruption: level === null ? 0 : corruption, ...(params.get(TWICE_PARAM) === '1' && { twiceCorrupted: true }) }),
+      ...(level !== null && global !== null && /^[1-9]\d*$/.test(global) && { globalLevels: Number(global) }),
       ...(params.get(ALT_PARAM) === '1' && { advanced: true }),
     };
   }
@@ -116,7 +122,7 @@ export function readTooltipPick(search: string): TooltipPick | null {
 export function withTooltipPick(href: string, pick: TooltipPick | null): string {
   const url = new URL(withSelectedNode(href, pick?.kind === 'node' ? pick.skill : null));
 
-  for (const param of [KEYWORD_PARAM, GEM_PARAM, LEVEL_PARAM, AUGMENT_PARAM, SOCKETED_PARAM, BONDED_PARAM, SLOT_PARAM, ITEM_PARAM, ALT_PARAM, QUALITY_PARAM, CORRUPTION_PARAM, TWICE_PARAM]) {
+  for (const param of [KEYWORD_PARAM, GEM_PARAM, LEVEL_PARAM, AUGMENT_PARAM, SOCKETED_PARAM, BONDED_PARAM, SLOT_PARAM, ITEM_PARAM, ALT_PARAM, QUALITY_PARAM, CORRUPTION_PARAM, TWICE_PARAM, GLOBAL_PARAM]) {
     url.searchParams.delete(param);
   }
 
@@ -167,6 +173,10 @@ export function withTooltipPick(href: string, pick: TooltipPick | null): string 
 
     if (pick.twiceCorrupted) {
       url.searchParams.set(TWICE_PARAM, '1');
+    }
+
+    if (pick.globalLevels !== undefined) {
+      url.searchParams.set(GLOBAL_PARAM, String(pick.globalLevels));
     }
 
     if (pick.advanced) {

@@ -30,7 +30,7 @@ export const SKILLPANEL_HOW_IT_WORKS: readonly HowItWorks[] = [
     source: 'character.ts',
   },
   {
-    text: "buildScene puts the skills in the window, a row each, expanded or collapsed: the icon with the light of a skill that is on, the skill's own socket (its gem's item art, or the crossed weapons of an item's skill and the clover of an ascendancy's), and in each support socket the ring, the support's item art and the ring over it; a meta gem's rings are gold. A minion's command is a band of its own between the head and the sockets, and a free slot a row with nothing in it. The stat box is empty: the game shows its damage there, which the toolkit does not compute.",
+    text: "buildScene puts the skills in the window, a row each, expanded or collapsed: the icon with the light of a skill that is on, the skill's own socket (its gem's item art, or the crossed weapons of an item's skill and the clover of an ascendancy's), and in each support socket the ring, the support's item art and the ring over it; a meta gem's rings are gold. A minion's command is a band of its own between the head and the sockets, and a free slot a row with nothing in it. The level is the one the skill works at: its own with corruption's and the character's modifiers' (levelFromGlobalModifiers, summed by the app), in blue where they change it. The stat box is empty: the game shows its damage there, which the toolkit does not compute.",
     pkg: 'poe2-skillpanel-scene',
     readme: 'the-scene',
     source: 'scene.ts',
