@@ -15,6 +15,8 @@ const MODS: ModLinesInput['mods'] = {
   Dark: mod([['base_maximum_life', 1, 9]], { domain: 'Unveiled' }),
   // A mod that raises every other of its item, itself among them.
   Raising: { ...mod([]), rolls: [{ stat: 'base_maximum_life', min: 50, max: 100, raises: { tags: [], implicits: true, explicits: true } }] },
+  // Its stats the other way round than the descriptions list them.
+  Turned: mod([['local_attack_speed_+%', 1, 5], ['base_maximum_life', 1, 9]], { stats: ['(1-5)% increased Attack Speed', '+(1-9) to maximum Life'] }),
   Unknown: mod([['of_another_patch', 1, 9]], { stats: ['(1-9) of another patch'] }),
 };
 const WITH_RING = {
@@ -31,6 +33,12 @@ describe('modLines', () => {
     expect(lines('Life')).toEqual(['+(1-9) to maximum Life']);
     // The range needs no descriptions.
     expect(modLines({ id: 'Life', mods: MODS }, DATA).map(text)).toEqual(['+(1-9) to maximum Life']);
+  });
+
+  it("lists a mod's lines in the game's order, a range without descriptions in the order of its stats", () => {
+    expect(modLines({ id: 'Turned', mods: MODS }, DATA).map(text)).toEqual(['(1-5)% increased Attack Speed', '+(1-9) to maximum Life']);
+    expect(lines('Turned')).toEqual(['+(1-9) to maximum Life', '(1-5)% increased Attack Speed']);
+    expect(lines('Turned', [5, 9])).toEqual(['+9 to maximum Life', '5% increased Attack Speed']);
   });
 
   it("says whom in a jewel's radius it gives its stats", () => {

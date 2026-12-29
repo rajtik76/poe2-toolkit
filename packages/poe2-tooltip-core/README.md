@@ -445,8 +445,8 @@ rolled, one per roll on the scale of mod-extractor's `rolls`. The rolled mods
 of a group are summed by stat and written through the game's stat descriptions,
 as the game writes an item's mods: two mods of maximum life make one line, and
 the lines come in the order the description file lists them. A mod given no
-values shows its whole range, mod-extractor's `statsMarkup`, in its place
-among them by its first stat (a range the descriptions do not know comes
+values shows its whole range, mod-extractor's `statsMarkup`, each line in its
+place among them by its own stat (a range the descriptions do not know comes
 last); one with nothing to roll counts at its value; one with no rolls at all
 (a line of text) shows its own line, last. A mod with a stat the
 descriptions do not know (descriptions of another set, or older than the mod
@@ -806,6 +806,9 @@ of the stats alone; on an item the game says more, and `modLines` writes it:
 over the mod's whole range, "(1-2)%": words a value picks are then those of the top
 of the range, and a passive has no line. Call it at each value to list them all. A mod
 with a stat the descriptions do not know shows its range, values or not.
+
+Pass `descriptions` for a range too: they put a mod's lines in the game's order.
+Without them the lines are in the order of the mod's `stats`, for some mods another one.
 
 The lines are in the mods' colour, without what the item adds: no quality raises them,
 and a fractured, crafted or desecrated mod has no colour or band of its own. The skill

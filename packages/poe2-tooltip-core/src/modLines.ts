@@ -17,7 +17,8 @@ export interface ModLinesInput extends Pick<ItemTooltipInput, 'mods' | 'descript
  * to ("Small Passive Skills in Radius also grant ..."), at its values the words they pick (the size of a ring, the
  * name of a conqueror) and the passive they name (From Nothing's keystone, from `passives`). Without values its whole
  * range, "(1-2)%", as mod-extractor's `statsMarkup` has it: words a value picks are those of the top of the range, and a
- * passive has no line. So is a mod with a stat the descriptions do not know, values or not.
+ * passive has no line. So is a mod with a stat the descriptions do not know, values or not. A range needs `descriptions`
+ * for the game's order of its lines: without them they are in the order of the mod's `stats`.
  *
  * In the mods' colour, without what the item adds: its quality raises nothing, and a fractured, crafted or desecrated
  * mod has no colour or band of its own. A skill the mod grants is `itemSkillLines`'s to write.

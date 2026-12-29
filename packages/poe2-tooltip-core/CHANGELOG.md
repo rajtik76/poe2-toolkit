@@ -36,6 +36,8 @@ versions follow [Semantic Versioning](https://semver.org/).
   darker grey of a row's label (#134).
 - "Item Level 53" of the advanced view's class line is all in white, not its number alone (#135).
 - `pickNumbers` leaves a label at a line's edge whole: "T2" came out as two labels, one over the other.
+- The lines of a mod given no values are each in the game's order, not by the mod's first stat (#128):
+  "+(5-9) to Armour" before "(6-13)% increased Armour", as at its values.
 
 ## [5.7.0] - 2026-12-29
 

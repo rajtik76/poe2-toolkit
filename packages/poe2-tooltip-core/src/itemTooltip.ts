@@ -8,7 +8,7 @@
  * and summed by stat, as the game writes an item's mods.
  */
 
-import { renderBlock, renderRolled, statIndexOf, statOrder } from '@poe2-toolkit/ggpk/stat-descriptions';
+import { renderBlock, renderRange, renderRolled, statIndexOf, statOrder } from '@poe2-toolkit/ggpk/stat-descriptions';
 import type { RenderedBlock, StatIndex } from '@poe2-toolkit/ggpk/stat-descriptions';
 import { enchantmentKind, gameTier } from '@poe2-toolkit/mod-extractor/rolls';
 import type { RollMod } from '@poe2-toolkit/mod-extractor/rolls';
@@ -232,9 +232,23 @@ function inRadius(kind: TooltipMod['radiusPassives'], line: string, data: Toolti
 }
 
 /**
+ * A mod's own lines, its whole range, each with the stat that places it among the others: the one the descriptions write
+ * the line from, the mod's first for a line they write otherwise.
+ */
+function ownLines(mod: TooltipMod, index: StatIndex | null): { line: string; stat: string | undefined }[] {
+  const lines = mod.statsMarkup ?? mod.stats;
+  const range = index === null || lines.length < 2
+    ? { lines: [], lineStatIds: [] }
+    : renderRange(index, mod.rolls.map((roll) => roll.stat), mod.rolls.map((roll) => roll.min), mod.rolls.map((roll) => roll.max), { markup: mod.statsMarkup !== undefined });
+  const statOf = new Map(range.lines.map((line, i) => [line, range.lineStatIds[i]![0]]));
+
+  return lines.map((line) => ({ line, stat: statOf.get(line) ?? mod.rolls[0]?.stat }));
+}
+
+/**
  * The mods' lines: those with values summed by stat and rendered through the stat descriptions; those without, their
  * whole range as the mod extractor wrote it. With the descriptions, all of them in the order the game lists them (a
- * base's "Has (1-3) Charm Slots" before its "(20-30)% increased Stun Threshold"), a range by its mod's first stat, one
+ * base's "Has (1-3) Charm Slots" before its "(20-30)% increased Stun Threshold"), a range line by its own stat too, one
  * the descriptions do not know last. Without them a mod that has nothing to roll shows its own line.
  *
  * @throws when a mod was given values and the input has no descriptions to render them, and for a passive a line names
@@ -250,7 +264,7 @@ export function summedLines(mods: readonly ItemMod[], writer: ModWriter, texts: 
     const summed = totals.size > 0 ? written(index!, totals, writer.passiveName) : { lines: [], lineStatIds: [] };
     const entries = [
       ...summed.lines.map((line, i) => ({ line, stat: summed.lineStatIds[i]![0] })),
-      ...ofKind.filter((mod) => !rendered.includes(mod)).flatMap(({ mod }) => (mod.statsMarkup ?? mod.stats).map((line) => ({ line, stat: mod.rolls[0]?.stat }))),
+      ...ofKind.filter((mod) => !rendered.includes(mod)).flatMap(({ mod }) => ownLines(mod, index)),
     ];
     // A stable sort: lines of one place keep the order they came in (two unknown places give NaN, read as a tie).
     const ordered = index === null ? entries : [...entries].sort((a, b) => place(a) - place(b) || 0);
