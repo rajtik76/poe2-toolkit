@@ -24,6 +24,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 - `modLines({ id, values, mods, descriptions, passives }, data)` (#128): one mod's lines as an item shows
   them, outside a whole tooltip: with "Small Passive Skills in Radius also grant ..." for a radius jewel's
   mod, the words its value picks and the passive it names.
+- `levelFromGlobalModifiers` of a gem's tooltip (#121): the levels a character's modifiers add, on a row
+  of their own, "+3 Levels from Global Modifiers". Needs tooltip-extractor's data extracted again.
 
 ### Changed
 

@@ -16,6 +16,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 - `art.item.modBand` (#137), the dark band of every mod in the advanced view, and `art.item.breachBand`
   with `colours.VeiledModBreachHighlighted` (#140), the purple of a desecrated mod of the Genesis Tree.
   The PNGs of `art.item` have straight alpha: the game's textures hold colours multiplied by it.
+- `strings` has the rows of the levels a character's modifiers change (#121),
+  `ItemDisplaySkillGemPlusLevelsFromGlobalStats` and its three siblings.
 
 ## [5.7.0] - 2026-12-29
 

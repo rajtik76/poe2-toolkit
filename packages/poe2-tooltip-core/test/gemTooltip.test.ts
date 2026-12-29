@@ -215,7 +215,7 @@ describe('buildTooltip for a gem', () => {
       expect(storm({ level: 4, levelFromCorruption: 1 })[0]).toEqual(['Level: 5', '{4 Levels from Gem}', '+1 Level from Corruption', 'Cost: {5}{ Mana}']);
 
       // A level the skill has no data of.
-      expect(() => storm({ level: 5, levelFromCorruption: 1 })).toThrow('has no level 6, which corruption changes its level 5 to');
+      expect(() => storm({ level: 5, levelFromCorruption: 1 })).toThrow('has no level 6, which its level 5 is changed to');
       expect(() => storm({ level: 4, levelFromCorruption: -1 })).toThrow('has no level 3');
 
       const rows = (own: number, maxLevel: number, levelFromCorruption: number) => sections(gemTip({ gem: gem({ maxLevel }), level: own, levelFromCorruption }))[0]!.slice(1);
@@ -224,6 +224,28 @@ describe('buildTooltip for a gem', () => {
       expect(rows(1, 1, -2)).toEqual(['{1 Level from Gem (Max)}', '-2 Levels from Corruption']);
       // The changed level in the colour of a changed value.
       expect(gemTip({ gem: gem(), level: 5, levelFromCorruption: 1 }).sections[0]![0]).toEqual([{ text: 'Level: ', colour: TOOLTIP_COLOURS.gemLabel }, { text: '6', colour: TOOLTIP_COLOURS.gemStats }]);
+    });
+
+    it("works at the level the character's modifiers change too, with a row of its own before corruption's", () => {
+      const requirement = { levels: { 4: { requiredLevel: 10, str: 0, dex: 0, int: 0 }, 5: { requiredLevel: 14, str: 0, dex: 0, int: 0 } } };
+
+      expect(storm({ level: 4, levelFromGlobalModifiers: 1, requirement })[0]).toEqual([
+        'Level: 5', '{4 Levels from Gem}', '+1 Level from Global Modifiers', 'Cost: {5}{ Mana}', 'Requires: {Level }{10}',
+      ]);
+      expect(storm({ level: 5, levelFromGlobalModifiers: 3, levelFromCorruption: -4 }).at(0)).toEqual([
+        'Level: 4', '{5 Levels from Gem (Max)}', '+3 Levels from Global Modifiers', '-4 Levels from Corruption', 'Cost: {4}{ Mana}',
+      ]);
+      // Two that cancel out: the number is of a value nothing changed.
+      expect(storm({ level: 5, levelFromGlobalModifiers: 1, levelFromCorruption: -1, requirement })[0]).toEqual([
+        'Level: {5}', '{5 Levels from Gem (Max)}', '+1 Level from Global Modifiers', '-1 Level from Corruption', 'Cost: {5}{ Mana}', 'Requires: {Level }{14}',
+      ]);
+      expect(() => storm({ level: 5, levelFromGlobalModifiers: 3 })).toThrow('has no level 8, which its level 5 is changed to');
+
+      const rows = (levelFromGlobalModifiers: number) => sections(gemTip({ gem: gem(), level: 5, levelFromGlobalModifiers }))[0]!.at(-1);
+
+      expect([rows(-1), rows(-2)]).toEqual(['-1 Level from Global Modifiers', '-2 Levels from Global Modifiers']);
+      // Over the level range there is no level to change.
+      expect(storm({ levelFromGlobalModifiers: 3 })[0]![0]).toBe('Level: {(4}\u2014{5)}');
     });
 
     it("adds a bonus to the set it is of, and to a further skill's lines", () => {

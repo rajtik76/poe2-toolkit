@@ -385,6 +385,11 @@ export type TooltipInput =
      */
     levelFromCorruption?: number;
     /**
+     * The levels the character's modifiers add to the skill ("+3 to Level of all Spell Skills"), or take, summed by the app:
+     * shown as corruption's are. Needs a `level`.
+     */
+    levelFromGlobalModifiers?: number;
+    /**
      * The gem's quality in percent: its row, and its bonus as the game shows it, added into the skill's own lines. Without it
      * the bonus shows from 0 to 20 quality.
      */

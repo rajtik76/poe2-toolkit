@@ -21,6 +21,8 @@ const TABLES_DIR = join(EXTRACT, 'tables/English');
 const CACHE_DIR = join(EXTRACT, '.cache');
 const GOLDEN_TOOLTIPS = join(GOLDEN, 'tooltips.json');
 
+const GLOBAL_LEVELS = ['levelFromGlobalModifiers', 'levelsFromGlobalModifiers', 'levelLostToGlobalModifiers', 'levelsLostToGlobalModifiers'] as const;
+
 function readPatch(): string {
   try {
     return JSON.parse(readFileSync(join(EXTRACT, 'config.json'), 'utf8')).patch as string;
@@ -61,19 +63,28 @@ describe.skipIf(!available())('tooltips 1:1 against the golden', () => {
   });
 
   it('reproduces the tooltip data exactly', () => {
-    // The options' art and their text, and the art and the colours of an item's mods, are newer than the golden data.
+    // The options' art and their text, the art and the colours of an item's mods, and the rows of a character's levels are newer than the golden data.
     const older = (data: TooltipData): TooltipData => {
       const copy = structuredClone(data);
       delete copy.art.options;
       delete copy.art.item;
       delete copy.colours[TOOLTIP_COLOURS.itemDesecratedMark];
       delete copy.colours[TOOLTIP_COLOURS.itemBreachMark];
-      delete copy.strings[TOOLTIP_STRINGS.selectOption];
+
+      for (const name of ['selectOption', ...GLOBAL_LEVELS] as const) {
+        delete copy.strings[TOOLTIP_STRINGS[name]];
+      }
 
       return copy;
     };
 
     expect(older(built)).toEqual(older(golden));
+  });
+
+  it("reads the texts of the levels a character's modifiers change", () => {
+    expect(GLOBAL_LEVELS.map((name) => built.strings[TOOLTIP_STRINGS[name]])).toEqual([
+      '+{0} Level from Global Modifiers', '+{0} Levels from Global Modifiers', '-{0} Level from Global Modifiers', '-{0} Levels from Global Modifiers',
+    ]);
   });
 
   const nodeFrames = testRows('PassiveSkillTreeNodeFrameArt', 'Header');

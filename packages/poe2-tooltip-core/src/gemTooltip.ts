@@ -27,6 +27,7 @@ export interface GemTooltipInput {
   requirement?: TooltipGemRequirement;
   level?: number;
   levelFromCorruption?: number;
+  levelFromGlobalModifiers?: number;
   quality?: number;
   corrupted?: boolean;
   twiceCorrupted?: boolean;
@@ -220,31 +221,58 @@ function fixedLevel({ minLevel, maxLevel }: TooltipGem): number | undefined {
   return minLevel === maxLevel ? minLevel : undefined;
 }
 
+/** The levels added to a gem's own, or taken, by what changes them. */
+interface LevelChanges {
+  globalModifiers: number;
+  corruption: number;
+}
+
+/** What the row of a change reads: one level more, several more, one fewer, several fewer. */
+const CHANGE_ROWS: Readonly<Record<keyof LevelChanges, readonly [TooltipString, TooltipString, TooltipString, TooltipString]>> = {
+  globalModifiers: ['levelFromGlobalModifiers', 'levelsFromGlobalModifiers', 'levelLostToGlobalModifiers', 'levelsLostToGlobalModifiers'],
+  corruption: ['levelFromCorruption', 'levelsFromCorruption', 'levelLostToCorruption', 'levelsLostToCorruption'],
+};
+
+/** "-1 Level from Corruption"; none for no change. */
+function changeRow(change: keyof LevelChanges, levels: number, data: TooltipData): Line[] {
+  if (levels === 0) {
+    return [];
+  }
+
+  const count = Math.abs(levels);
+  const [oneMore, more, oneFewer, fewer] = CHANGE_ROWS[change];
+  const text = levels > 0 ? (count === 1 ? oneMore : more) : (count === 1 ? oneFewer : fewer);
+
+  return [inline(clientString(text, data, String(count)), TOOLTIP_COLOURS.gemStats, data)];
+}
+
 /**
- * "Level: 17", and where corruption changed it "18 Levels from Gem" and "-1 Level from Corruption" under it. None for a gem
+ * "Level: 17", and where something changed it "18 Levels from Gem" and "-1 Level from Corruption" under it. None for a gem
  * of one fixed level, as the game's Pinnacle of Power.
  */
-function levelRows(gem: TooltipGem, levels: Ends, level: number | undefined, fromCorruption: number, data: TooltipData): Line[] {
+function levelRows(gem: TooltipGem, levels: Ends, level: number | undefined, changes: LevelChanges, data: TooltipData): Line[] {
   if (fixedLevel(gem) !== undefined) {
     return [];
   }
 
-  if (level === undefined || fromCorruption === 0) {
-    return [labelled(clientString('level', data), rangeText(levels), data)];
+  // The order of the game's texts (`ClientStrings`): not seen in the game with both.
+  const changed = [...changeRow('globalModifiers', changes.globalModifiers, data), ...changeRow('corruption', changes.corruption, data)];
+  const plain = labelled(clientString('level', data), rangeText(levels), data);
+
+  if (level === undefined || changed.length === 0) {
+    return [plain];
   }
 
-  const line = (text: string, colour: string): Line => inline(text, colour, data);
-  const count = Math.abs(fromCorruption);
   const maximum = level === gem.maxLevel;
   const own = level === 1 ? (maximum ? 'levelFromGemMax' : 'levelFromGem') : maximum ? 'levelsFromGemMax' : 'levelsFromGem';
-  const change = fromCorruption > 0
-    ? (count === 1 ? 'levelFromCorruption' : 'levelsFromCorruption')
-    : (count === 1 ? 'levelLostToCorruption' : 'levelsLostToCorruption');
 
   return [
-    [...inline(`${clientString('level', data)}: `, TOOLTIP_COLOURS.gemLabel, data), ...line(rangeText(levels), TOOLTIP_COLOURS.gemStats)],
-    line(clientString(own, data, String(level)), TOOLTIP_COLOURS.gemValue),
-    line(clientString(change, data, String(count)), TOOLTIP_COLOURS.gemStats),
+    // Two changes that cancel out leave the number as it was.
+    changes.globalModifiers + changes.corruption === 0
+      ? plain
+      : [...inline(`${clientString('level', data)}: `, TOOLTIP_COLOURS.gemLabel, data), ...inline(rangeText(levels), TOOLTIP_COLOURS.gemStats, data)],
+    inline(clientString(own, data, String(level)), TOOLTIP_COLOURS.gemValue, data),
+    ...changed,
   ];
 }
 
@@ -513,11 +541,14 @@ function tooltipTab(tab: Tab, data: TooltipData): TooltipTab {
 }
 
 /**
- * @throws when corruption changes the level to one the skill's data does not have: its rows would be another level's. As
- * `withQuality` too.
+ * @throws when corruption and global modifiers change the level to one the skill's data does not have: its rows would be
+ * another level's. As `withQuality` too.
  */
 export function gemTooltip(
-  { gem, scaling, requirement, level: given, levelFromCorruption = 0, quality: percent, corrupted, twiceCorrupted, advanced = false, supportPanel, supportBrackets }: GemTooltipInput,
+  {
+    gem, scaling, requirement, level: given, levelFromCorruption = 0, levelFromGlobalModifiers = 0, quality: percent, corrupted, twiceCorrupted,
+    advanced = false, supportPanel, supportBrackets,
+  }: GemTooltipInput,
   data: TooltipData,
 ): Tooltip {
   const art = data.art.gem;
@@ -528,23 +559,24 @@ export function gemTooltip(
   const fixed = fixedLevel(gem);
   const level = given ?? fixed;
   // What the skill works at. The gem requires what its own level does.
-  const worksAt = level === undefined ? undefined : level + levelFromCorruption;
+  const change = levelFromCorruption + levelFromGlobalModifiers;
+  const worksAt = level === undefined ? undefined : level + change;
   const has = (at: number | undefined): boolean => scaling?.levels.some((entry) => entry.level === at) === true;
 
-  if (levelFromCorruption !== 0 && has(level) && !has(worksAt)) {
-    throw new Error(`"${gem.name}" has no level ${worksAt}, which corruption changes its level ${level} to`);
+  if (change !== 0 && has(level) && !has(worksAt)) {
+    throw new Error(`"${gem.name}" has no level ${worksAt}, which its level ${level} is changed to`);
   }
 
   const seen = (skill: TooltipSkill): SkillView => withQuality(skill, viewOf(skill, worksAt), { level, quality: percent, advanced });
   const main = scaling ? seen(scaling) : levelView(undefined, worksAt === undefined ? null : [worksAt, worksAt], []);
-  const own = fixed ?? (levelFromCorruption === 0 ? undefined : level);
+  const own = fixed ?? (change === 0 ? undefined : level);
   const requiredAt: Ends | null = own === undefined ? main.levels : [own, own];
   const granted = scaling?.grantedSkills ?? [];
 
   const head: Line[] = [
     ...(tags.length > 1 ? [inline(tags.slice(1).join(', '), TOOLTIP_COLOURS.gemTags, data)] : []),
     ...(gem.families.length > 0 ? [labelled(clientString('category', data), gem.families.map((family) => family.name).join(', '), data)] : []),
-    ...(main.levels ? levelRows(gem, main.levels, level, levelFromCorruption, data) : []),
+    ...(main.levels ? levelRows(gem, main.levels, level, { globalModifiers: levelFromGlobalModifiers, corruption: levelFromCorruption }, data) : []),
     ...qualityRow(percent ?? 0, data),
     ...effectRows(main, { attack, support, types: support ? undefined : gem.skillTypes?.types }, data),
     ...(support ? supportRequiresRow(requirement, data) : requiresRow(requirement, requiredAt, data)),

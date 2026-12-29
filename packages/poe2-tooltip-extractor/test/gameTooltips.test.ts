@@ -385,7 +385,7 @@ describe.skipIf(!available())('gem tooltips as the game shows them', () => {
     ]);
   });
 
-  it('Wind Dancer, Scavenged Plating and Freezing Mark 13, Eternal Screams 16: the time by the kind of skill', () => {
+  it('Wind Dancer, Scavenged Plating and Freezing Mark 13, Eternal Screams 13 with 3 levels more: the time by the kind of skill', () => {
     expect(lines('Wind Dancer', { level: 13, quality: 0, advanced: true })).toEqual([
       'Attack, Persistent, Trigger, AoE, Staged',
       'Level: 13',
@@ -425,11 +425,14 @@ describe.skipIf(!available())('gem tooltips as the game shows them', () => {
       'Additional Effects From Quality:',
       'Hits against Marked enemy cause +0(0-20)% more Freeze buildup',
     ]);
-    expect(lines('Eternal Screams', { level: 16, quality: 0, advanced: true }).filter((line) => !line.startsWith('Requires'))).toEqual([
+    expect(lines('Eternal Screams', { level: 13, levelFromGlobalModifiers: 3, quality: 0, advanced: true })).toEqual([
       'Trigger, Physical, Duration',
       'Level: 16',
+      '13 Levels from Gem',
+      '+3 Levels from Global Modifiers',
       'Cast Time: Instant',
       'Critical Hit Chance: 15.00%',
+      'Requires: Level 52',
       'Deals 248 to 372 Physical Damage',
       'Extracts up to 2 additional Impales on Hit',
       'Hits affected enemies every 0.5 seconds until the affected Pin expires',
@@ -467,7 +470,7 @@ describe.skipIf(!available())('gem tooltips as the game shows them', () => {
     ]);
   });
 
-  it("Life Remnants 13 and Exsanguinate 16, a Blood Mage's", () => {
+  it("Life Remnants 13 and Exsanguinate 13 with 3 levels more, a Blood Mage's", () => {
     expect(lines('Life Remnants', { level: 13, quality: 0, advanced: true })).toEqual([
       'Persistent, Remnant',
       'Level: 13',
@@ -479,13 +482,15 @@ describe.skipIf(!available())('gem tooltips as the game shows them', () => {
       'Additional Effects From Quality:',
       '0(0-10)% chance to spawn a Remnant on killing an enemy',
     ]);
-    // Its own 13 and three from the character, which the toolkit has no row for: the requirement is of 13.
-    expect(lines('Exsanguinate', { level: 16, quality: 0, advanced: true }).filter((line) => !line.startsWith('Requires'))).toEqual([
+    expect(lines('Exsanguinate', { level: 13, levelFromGlobalModifiers: 3, quality: 0, advanced: true })).toEqual([
       'Physical, Chaining, Repeatable',
       'Level: 16',
+      '13 Levels from Gem',
+      '+3 Levels from Global Modifiers',
       'Cost: 5% Life',
       'Cast Time: 1.00s',
       'Critical Hit Chance: 15.00%',
+      'Requires: Level 52',
       'Deals 127 to 191 Physical Damage',
       '20% more Damage with Hits for each time this Skill has Chained',
       'Inflicts Corrupted Blood on Hit equal to 200% of Damage Dealt',

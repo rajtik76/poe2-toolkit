@@ -126,6 +126,8 @@ buildTooltip(input, tooltipData);                  // over the gem's levels, fro
 buildTooltip({ ...input, level: 7 }, tooltipData); // the gem at level 7
 // a player's gem: level 18 with -1 from corruption and 20% quality; advanced: true is the game's Alt view
 buildTooltip({ ...input, level: 18, levelFromCorruption: -1, corrupted: true, quality: 20 }, tooltipData);
+// a skill of level 13 with +3 from the character's modifiers
+buildTooltip({ ...input, level: 13, levelFromGlobalModifiers: 3 }, tooltipData);
 // twiceCorrupted: true says "Twice Corrupted" in place of "Corrupted"
 ```
 
@@ -169,6 +171,14 @@ them throws.
 "Level: 17", "18 Levels from Gem", "-1 Level from Corruption". A gem of one fixed
 level (`minLevel` and `maxLevel` alike: Pinnacle of Power) has no such row, and needs no `level` given. Costs and lines are of level
 17, what the gem requires of its own 18.
+
+**Levels from the character's modifiers** (`levelFromGlobalModifiers`: "+3 to Level of all
+Spell Skills") are written the same way: "Level: 16", "13 Levels from Gem", "+3 Levels from
+Global Modifiers", the requirement that of 13. The app sums them: the package does not know
+the character. With a corruption's too there is a row for each, the global modifiers' first,
+in the order of the game's texts; the game was not seen with both. A level the skill has no
+data of throws (a skill gem has 40, a gem of one fixed level that one). Tooltip data from
+before these rows lacks their texts and throws: extract it again.
 
 Over the level range a number that changes reads `(3-20)`, its dash drawn as
 an em dash; the range starts at the gem's tier where gem-extractor gives
