@@ -1,3 +1,4 @@
+import { inUnit } from '@poe2-toolkit/ggpk/stat-descriptions';
 import { describe, expect, it } from 'vitest';
 
 import EXAMPLES from '../examples/raised-values.json' with { type: 'json' };
@@ -614,19 +615,24 @@ describe("a mod that raises the item's other mods", () => {
   });
 
   it.each(EXAMPLES)('keeps to the example in the package: $name', ({ roll, percent, shown, rolled }) => {
-    const range: RaisedRoll = { min: roll.min, max: roll.max, ...(roll.scalable === false && { scalable: false }) };
-    const mods = { ...pool, One: { ...mod([['one', 0, 0]], { tagIds: ['resistance'] }), rolls: [{ stat: 'one', ...range }] } };
+    // The JSON's strings and booleans are wider than the types.
+    const range = roll as RaisedRoll;
+    const { min, max, scalable } = range;
+    const mods = { ...pool, One: { ...mod([['one', 0, 0]], { tagIds: ['resistance'] }), rolls: [{ stat: 'one', min, max, ...(scalable === false && { scalable }) }] } };
 
     expect(rolledValues(range, shown, percent)).toEqual(rolled);
 
     for (const value of rolled) {
-      expect(read({ mods, explicits: [{ id: 'One', values: [value] }, { id: 'Resistance', values: [percent] }] }).explicits[0]).toEqual([shown]);
+      const [raw] = read({ mods, explicits: [{ id: 'One', values: [value] }, { id: 'Resistance', values: [percent] }] }).explicits[0]!;
+
+      expect(range.unit ? inUnit(range.unit, raw!) : raw).toBe(shown);
     }
   });
 
   it('gives every roll that shows so where a range is lowered, its ends in either order', () => {
     expect(rolledValues({ min: 10, max: 20 }, 7, -50)).toEqual([14, 15]);
     expect(rolledValues({ min: 20, max: 10 }, 18, 20)).toEqual([15]);
+    expect(() => rolledValues({ min: 1, max: 2, unit: null }, 1, 20)).toThrow('a rule that is no unit');
   });
 
   it('marks a property as modified where an explicit raises the implicit behind it', () => {

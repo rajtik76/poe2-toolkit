@@ -560,6 +560,34 @@ describe.skipIf(!available())("items' properties as the game shows them", () => 
     expect([shown('Lazuli Ring', 20, 'AllResistances5', 15, 20), shown('Lazuli Ring', 20, 'FireResist6', 31, 20), shown('Lazuli Ring', 20, 'ColdResist5', 28, 20)]).toEqual([[21, 40], [43, 40], [33, 20]]);
   });
 
+  it('raises a value held in hundredths in hundredths, and shows Honour Knuckle as the game does', () => {
+    const ring = (advanced: boolean) => buildTooltip({
+      kind: 'item', name: 'Gold Ring', item: items['Gold Ring']!, mods, descriptions, rarity: 'rare', itemLevel: 80, quality: 20, qualityType: qualityTypes.JewelleryQualityLife!, advanced,
+      implicits: [{ id: items['Gold Ring']!.implicits![0]!, values: [9] }],
+      explicits: [
+        { id: 'AddedLightningDamage9', values: [2, 70] }, { id: 'AddedColdDamage6', values: [12, 21] }, { id: 'AbyssModRingAmuletAmanamuPrefixRemnantEffect', values: [12] },
+        { id: 'LifeLeech3', values: [711] }, { id: 'LifeGainedFromEnemyDeath6', values: [53] }, { id: 'ItemFoundRarityIncrease3', values: [16], crafted: true },
+      ],
+    }, data).sections.at(-1)!.map((line) => line.filter((span) => span.edge === undefined).map((span) => span.text).join(''));
+
+    expect(ring(false)).toEqual([
+      'Adds 12 to 21 Cold damage to Attacks',
+      'Adds 2 to 70 Lightning damage to Attacks',
+      'Leech 8.53% of Physical Attack Damage as Life',
+      'Gain 63 Life per enemy killed',
+      'Remnants you create have 12% increased effect',
+      '16% increased Rarity of Items found',
+    ]);
+    expect(ring(true)).toEqual([
+      'Adds 2(1-4) to 70(60-71) Lightning damage to Attacks',
+      'Adds 12(11-13) to 21(18-21) Cold damage to Attacks',
+      'Remnants you create have 12(8-15)% increased effect',
+      'Leech 7.11(7-7.9)% of Physical Attack Damage as Life',
+      'Gain 53(41-53) Life per enemy killed',
+      '16(15-18)% increased Rarity of Items found',
+    ]);
+  });
+
   it("works out a flask's recovery and charges, and a charm's duration, to which its quality adds", () => {
     const flask = properties('Ultimate Life Flask', [['FlaskExtraLifeCostsMana5_', 96, 15], ['FlaskExtraCharges1', 25]], 20).flask;
 

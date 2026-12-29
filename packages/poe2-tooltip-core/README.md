@@ -472,23 +472,26 @@ second time. The rule, for a reader in another language:
 - the shown value is `trunc(rolled x (100 + percent) / 100)`, rounded towards zero;
 - a roll with `scalable: false` stays as rolled.
 
-The values are raw, on the scale of the roll's `min` and `max`. `rolledValues(roll, shown,
-percent)` goes the other way: every value of the range that shows so, none where no
-roll does. A unique whose range is not the mod's own gives its own `min` and `max`.
+The rule works on raw values, on the scale of the roll's `min` and `max`, before the line
+writes them in their `unit` (mod-extractor's): a leech rolled at 7.11 is raw 711, raised by
+20% it is 853, and the line shows 8.53. `rolledValues(roll, shown, percent)` goes the
+other way, from the number the line shows: every raw value of the range that shows so,
+none where no roll does, several where the line rounds. A unique whose range is not the mod's own gives its own `min` and
+`max`.
 
 ```ts
 import { rolledValues } from '@poe2-toolkit/tooltip-core';
 
 rolledValues({ min: 36, max: 40 }, 50, 41); // [36]
 rolledValues({ min: 31, max: 45 }, 44, 29); // []: 34 shows 43, 35 shows 45
+rolledValues({ min: 700, max: 790, unit: { divisor: 100 } }, 8.53, 20); // [711]
 ```
 
 `examples/raised-values.json` in the package (`@poe2-toolkit/tooltip-core/examples/raised-values.json`)
 has the rule as cases for the tests of a reader in any language: the `roll`, the
 `percent`, the `shown` value and the `rolled` ones it may come from. `proof` is `game`
-where the shown value was seen in the game, `rule` where the rule gives it. How the game
-rounds a raised value that its line shows with decimals (a leech, a regeneration) was
-not seen, and no case has one.
+where the shown value was seen in the game, `rule` where the rule gives it: a raised
+regeneration, whose line rounds too, was not seen.
 
 **Properties.** `itemProperties(input)` gives the numbers of those rows alone,
 for a planner that shows them its own way. They apply the item's `local_*`

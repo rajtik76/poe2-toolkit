@@ -14,8 +14,8 @@ versions follow [Semantic Versioning](https://semver.org/).
   again for it.
 - `itemModIncreases(input)` (#132): by how many percent each mod of an item is raised, to turn a
   value read off an item back into its roll.
-- `rolledValues(roll, shown, percent)` (#132): the rolls that show as a value at a percent, none
-  where no roll does.
+- `rolledValues(roll, shown, percent)` (#132): the rolls that show as a number at a percent, read
+  in the roll's `unit`, none where no roll does.
 - `examples/raised-values.json` (#132): rolls, percents and shown values, for the tests of a
   reader in any language.
 

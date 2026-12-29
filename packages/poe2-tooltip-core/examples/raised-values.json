@@ -4,6 +4,8 @@
   {"name": "Miracle Whorl: all elemental resistances", "proof": "game", "roll": {"min": 12, "max": 14}, "percent": 29, "shown": 16, "rolled": [13]},
   {"name": "Bramble Grip: all elemental resistances, 40% of quality and 26% of a mod", "proof": "game", "roll": {"min": 12, "max": 14}, "percent": 66, "shown": 19, "rolled": [12]},
   {"name": "Horror Circle: fire resistance", "proof": "game", "roll": {"min": 31, "max": 35}, "percent": 40, "shown": 43, "rolled": [31]},
+  {"name": "Honour Knuckle: a leech held in hundredths of a percent", "proof": "game", "roll": {"min": 700, "max": 790, "unit": {"divisor": 100}}, "percent": 20, "shown": 8.53, "rolled": [711]},
+  {"name": "Honour Knuckle: life gained per enemy killed", "proof": "game", "roll": {"min": 41, "max": 53}, "percent": 20, "shown": 63, "rolled": [53]},
   {"name": "Utility Belt: cold resistance", "proof": "rule", "roll": {"min": 41, "max": 45}, "percent": 29, "shown": 52, "rolled": [41]},
   {"name": "Utility Belt: lightning resistance", "proof": "rule", "roll": {"min": 31, "max": 35}, "percent": 29, "shown": 45, "rolled": [35]},
   {"name": "Utility Belt: fire resistance", "proof": "rule", "roll": {"min": 21, "max": 25}, "percent": 29, "shown": 28, "rolled": [22]},
@@ -11,5 +13,7 @@
   {"name": "a negative roll, rounded towards zero", "proof": "rule", "roll": {"min": -20, "max": -10}, "percent": 25, "shown": -13, "rolled": [-11]},
   {"name": "a value the game never scales", "proof": "rule", "roll": {"min": 20, "max": 30, "scalable": false}, "percent": 41, "shown": 29, "rolled": [29]},
   {"name": "a shown value no roll gives", "proof": "rule", "roll": {"min": 31, "max": 45}, "percent": 29, "shown": 44, "rolled": []},
-  {"name": "a shown value of a roll outside the range", "proof": "rule", "roll": {"min": 36, "max": 40}, "percent": 41, "shown": 49, "rolled": []}
+  {"name": "a shown value of a roll outside the range", "proof": "rule", "roll": {"min": 36, "max": 40}, "percent": 41, "shown": 49, "rolled": []},
+  {"name": "a regeneration held per minute, whose line rounds down: several rolls show the same", "proof": "rule", "roll": {"min": 1386, "max": 1740, "unit": {"divisor": 60, "decimals": 1, "rounding": "down"}}, "percent": 20, "shown": 30.0, "rolled": [1500, 1501, 1502, 1503, 1504]},
+  {"name": "a negative roll whose line says \"reduced\"", "proof": "rule", "roll": {"min": -20, "max": -10, "unit": {"divisor": -1}}, "percent": 25, "shown": 13, "rolled": [-11]}
 ]

@@ -3,6 +3,8 @@
  * value summed by stat, as the game sums the stats of an item's mods before it writes or applies them.
  */
 
+import { inUnit } from '@poe2-toolkit/ggpk/stat-descriptions';
+import type { ValueUnit } from '@poe2-toolkit/ggpk/stat-descriptions';
 import { isDesecrated } from '@poe2-toolkit/mod-extractor/rolls';
 
 import type { ItemTooltipInput, TooltipItemMod, TooltipMod, TooltipModMarks, TooltipModRaise } from './types.js';
@@ -48,12 +50,14 @@ interface Raise extends TooltipModRaise {
   percent: number;
 }
 
-/** What a value of a roll is raised by: the roll, or a unique's own range in its place. */
+/** What {@link rolledValues} reads of a roll: mod-extractor's whole, or a unique's own range in place of its ends. */
 export interface RaisedRoll {
   min: number;
   max: number;
   /** `false` for a value the game never scales (mod-extractor's): nothing raises it. */
   scalable?: false;
+  /** How its line writes the raw value (mod-extractor's): without it, as it is. */
+  unit?: ValueUnit | null;
 }
 
 /**
@@ -68,14 +72,26 @@ function raisedValue({ scalable }: Pick<RaisedRoll, 'scalable'>, value: number, 
 /**
  * The values a roll may have had for an item to show `shown` at `percent` ({@link itemModIncreases}), low to high: every
  * whole number of its range that is raised to it. None where no roll gives it: the value is of another mod, percent or
- * version of the game. `shown` is on the scale of `min` and `max`, as `rawModValues` of mod-extractor gives it, not as a
- * line words it.
+ * version of the game. `shown` is the number the item's line shows, 8.53 for a leech whose `unit` is hundredths; a line
+ * that rounds may leave several.
+ *
+ * @throws for a roll whose line writes its value by a rule that is no unit (`unit: null`).
  */
 export function rolledValues(roll: RaisedRoll, shown: number, percent: number): number[] {
+  const { unit } = roll;
+
+  if (unit === null) {
+    throw new Error('the line of the roll writes its value by a rule that is no unit: render it to read it back');
+  }
+
   const low = Math.min(roll.min, roll.max);
   const length = Math.abs(roll.max - roll.min) + 1;
 
-  return Array.from({ length }, (_, i) => low + i).filter((value) => raisedValue(roll, value, percent) === shown);
+  return Array.from({ length }, (_, i) => low + i).filter((value) => {
+    const now = raisedValue(roll, value, percent);
+
+    return (unit === undefined ? now : inUnit(unit, now)) === shown;
+  });
 }
 
 /**
