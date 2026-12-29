@@ -196,6 +196,41 @@ describe.skipIf(!available())("items' properties as the game shows them", () => 
     expect(belt(false).sections.flatMap(bands)).toEqual(['HoverModBgBreach both 5+1']);
   });
 
+  it('shows Armageddon Fang, whose every modifier is desecrated: one green band and one tier for the one of two lines', () => {
+    const known: AssembleData & ItemInstanceData = { items, augments: {}, mods, descriptions };
+    // Usual modifiers of the sword, revealed by a desecration that corrupted it.
+    const sword = assembleItem(known, {
+      base: 'Ancestral Sword', rarity: 'rare', itemLevel: 80, quality: 20, corrupted: true, implicits: [{ id: 'SwordImplicitAncestralBoostedBuriedBlades1', values: mods.SwordImplicitAncestralBoostedBuriedBlades1!.rolls.map((roll) => roll.max) }],
+      explicits: [
+        { id: 'LocalAddedFireDamageTwoHand4', values: [19, 29] }, { id: 'LocalIncreasedPhysicalDamagePercentAndAccuracyRating5', values: [50, 119] }, { id: 'LocalAddedPhysicalDamageTwoHand2', values: [5, 13] },
+        { id: 'LifeLeechLocal3', values: [722] }, { id: 'LocalIncreasedAttackSpeed4', values: [15] }, { id: 'LifeGainedFromEnemyDeath7', values: [65] },
+      ].map((mod) => ({ ...mod, desecrated: true })),
+    });
+    const shown = (advanced: boolean) => buildTooltip({ ...itemInstanceInput(known, sword)!, itemLevel: 80, advanced, character: { level: 60, str: 90, dex: 99, int: 99 } }, data);
+    const { symbol, sections } = shown(true);
+    const words = (line: Line) => line.filter((span) => span.edge === undefined).map((span) => span.text).join('');
+    const marks = sections[3]!.map((line) => line.filter((span) => span.edge !== undefined && span.band === undefined).map(({ text, lines = 1 }) => `${text}+${lines}`).join(' '));
+
+    expect(symbol).toBe(data.art.item!.desecratedSymbol);
+    expect(sections.map((section) => section.map(words))).toEqual([
+      ['Two Hand Sword: Item Level 80', 'Quality: +20%', 'Physical Damage: 115-221', 'Fire Damage: 19-29', 'Critical Hit Chance: 5.00%', 'Attacks per Second: 1.44'],
+      ['Requires: Level 76, 98 Str, 70 Dex'],
+      ['Buried Blades are Ancestrally Boosted'],
+      [
+        'Adds 19(17-25) to 29(27-39) Fire Damage', '50(45-54)% increased Physical Damage', '+119(98-123) to Accuracy Rating', 'Adds 5(5-8) to 13(9-14) Physical Damage',
+        'Leeches 7.22(7-7.9)% of Physical Damage as Life', '15(14-16)% increased Attack Speed', 'Gain 65(54-68) Life per enemy killed',
+      ],
+      ['Corrupted'],
+    ]);
+    expect(marks).toEqual(['Prefix+1 T7+1', 'T4+2', '', 'T8+1', 'Suffix+1 T3+1', 'T5+1', 'T2+1']);
+    expect(bands(sections[3]!)).toEqual([
+      'HoverModBg left 0+4', 'HoverModBgAbyss both 0+1', 'HoverModBgAbyss both 1+2', 'HoverModBgAbyss both 3+1',
+      'HoverModBg left 4+3', 'HoverModBgAbyss both 4+1', 'HoverModBgAbyss both 5+1', 'HoverModBgAbyss both 6+1',
+    ]);
+    // In the usual view a band for each line, as the market's website has it.
+    expect(bands(shown(false).sections[3]!)).toEqual([0, 1, 2, 3, 4, 5, 6].map((line) => `HoverModBgAbyss both ${line}+1`));
+  });
+
   it('knows a desecrated modifier of the Genesis Tree by the tag of an Altered Collarbone', () => {
     const desecrated = Object.entries(mods).filter(([, mod]) => mod.domainId === 28);
     const purple = desecrated.filter(([, mod]) => mod.spawnWeights.some(({ tag, weight }) => tag === 'breach_desecration' && weight > 0)).map(([id]) => id);
