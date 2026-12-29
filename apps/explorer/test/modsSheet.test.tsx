@@ -59,7 +59,8 @@ describe('mods sheet URL state', () => {
 
 describe('mod list', () => {
   it('lists every mod by key, with the domains and generation types for the chips', async () => {
-    const entries = modEntries((await source()).mods);
+    const { mods, descriptions } = await source();
+    const entries = modEntries(mods, descriptions, null);
 
     expect(entries[0]!.id).toBe('BeltImplicitCharmSlots3');
     expect(modDomains(entries)).toEqual(['Item']);
@@ -68,7 +69,8 @@ describe('mod list', () => {
   });
 
   it('keeps the mods of the search (name, key, stat line), a picked domain and type', async () => {
-    const entries = modEntries((await source()).mods);
+    const { mods, descriptions } = await source();
+    const entries = modEntries(mods, descriptions, null);
     const none = new Set<string>();
     const ids = (filter: Parameters<typeof findMods>[1]) => findMods(entries, filter).map(({ id }) => id);
 
@@ -79,6 +81,33 @@ describe('mod list', () => {
     expect(ids({ query: '', domains: new Set(['Monster']), types: none, tags: none })).toEqual([]);
     // A tag keeps a mod with it, any of the picked ones.
     expect(ids({ query: '', domains: none, types: none, tags: new Set(['Speed', 'Damage']) })).toEqual(['CastSpeed1', 'Hybrid1']);
+  });
+});
+
+describe('the lines of the list', () => {
+  const none = new Set<string>();
+  const listed = async () => {
+    const { mods, descriptions } = await source();
+    const data = tooltipsJson();
+    const belt = mods.BeltImplicitCharmSlots3!;
+    const stun = mods.BeltImplicitIncreasedStunThreshold1!;
+
+    data.strings.ModStatJewelAddToSmall = 'Small Passive Skills in Radius also grant {0}';
+
+    // Its stats the other way round than the descriptions list them.
+    const both = { ...stun, rolls: [...stun.rolls, ...belt.rolls], stats: [...stun.stats, ...belt.stats], statsMarkup: [...stun.statsMarkup!, ...belt.statsMarkup!] };
+
+    return modEntries({ Both: both, Small: { ...stun, radiusPassives: 'small' }, Stun: stun }, descriptions, data);
+  };
+
+  it("are in the game's order, as on an item", async () => {
+    expect((await listed())[0]!.texts).toEqual(['Has (1-3) Charm Slots', '(20-30)% increased Stun Threshold']);
+  });
+
+  it('are what the search reads', async () => {
+    const ids = (await listed().then((entries) => findMods(entries, { query: 'small passive skills in radius', domains: none, types: none, tags: none }))).map(({ id }) => id);
+
+    expect(ids).toEqual(['Small']);
   });
 });
 

@@ -38,8 +38,8 @@ export function ModsScreen({ source, tooltips, base: root, initialPick, onPick }
   const [tags, setTags] = useState<ReadonlySet<string>>(new Set());
   const settledQuery = useDebounced(query, SEARCH_DEBOUNCE_MS);
 
-  const entries = useMemo(() => modEntries(source.mods), [source]);
   const kit = useMemo(() => (tooltips === null ? null : { data: tooltips.data, artUrl: tooltipArtUrl(`${root}/tooltips`) }), [tooltips, root]);
+  const entries = useMemo(() => modEntries(source.mods, source.descriptions, tooltips?.data ?? null), [source, tooltips]);
   const domainValues = useMemo(() => modDomains(entries), [entries]);
   const typeValues = useMemo(() => generationTypes(entries), [entries]);
   const tagValues = useMemo(() => modTags(entries), [entries]);

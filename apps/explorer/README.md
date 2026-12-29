@@ -394,7 +394,7 @@ the items, the mods, the augments and the tooltips.
      (`?sheet=augments&augment=Desert%20Rune`).
 9. **Mods.** Every mod mod-extractor reads, with its lines, the way back from
    them to its raw values, and its weight and tier on a base.
-   - Left, the search (a name, a key or a stat line), the domains (Item,
+   - Left, the search (a name, a key or a line its row shows), the domains (Item,
      Flask, Monster, ...), the generation types (Prefix, Suffix, Unique,
      Corrupted, ...) and the tags (Life, Fire, Attack, ...), each in a
      dropdown of checkboxes, then every mod they

@@ -1,13 +1,12 @@
-import { modLines } from '@poe2-toolkit/tooltip-core';
 import { VirtualList } from '../ui/VirtualList';
 import type { ModEntry } from './modQuery';
 import { ModText } from './ModText';
 import type { ModTextKit } from './ModText';
 
-/** A row's name line and its padding, then a line of the game's text per stat line. */
+/** A row's name line and its padding, then a line of the game's text per line it shows. */
 const HEAD = 34;
 const LINE = 20;
-const rowHeight = ({ mod }: ModEntry) => HEAD + LINE * Math.max(1, mod.stats.length);
+const rowHeight = ({ texts }: ModEntry) => HEAD + LINE * Math.max(1, texts.length);
 
 /**
  * Every mod the filters keep: its name (its key for one without), its kind and key, its tags as the game names them, its lines as an item shows them
@@ -20,7 +19,7 @@ export function ModList({ mods, kit, onPick }: { mods: readonly ModEntry[]; kit:
       <VirtualList
         items={mods}
         rowHeight={rowHeight}
-        renderRow={({ id, mod }) => (
+        renderRow={({ id, mod, lines, texts }) => (
           <button type="button" className="node-row mod-row" onClick={() => onPick(id)}>
             <span className="mod-head">
               <span className="name">{mod.name ?? id}</span>
@@ -37,7 +36,7 @@ export function ModList({ mods, kit, onPick }: { mods: readonly ModEntry[]; kit:
                 </span>
               )}
             </span>
-            <ModText lines={(data) => modLines({ id, mods: { [id]: mod } }, data)} plain={mod.stats} kit={kit} />
+            <ModText lines={() => lines} plain={texts} kit={kit} />
             <span className="mod-level" title="The level the mod needs on an item, and its place in its ladder, counted from the lowest level">
               {mod.tier === null ? `level ${mod.level}` : `level ${mod.level} · tier ${mod.tier}`}
             </span>
