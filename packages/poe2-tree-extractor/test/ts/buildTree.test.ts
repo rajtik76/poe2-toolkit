@@ -10,7 +10,7 @@ import type { GggTreeJson } from '@poe2-toolkit/tree-core/ggg';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { buildTree  } from '../../src/buildTree';
-import type { ExportClass, TreeExport } from '../../src/buildTree';
+import type { TreeExport } from '../../src/buildTree';
 import { CACHE_DIR, GOLDEN_DIR, PATCH, TABLES_DIR, goldenDataAvailable, inputsAvailable } from '../pipeline';
 
 const GOLDEN_DATA = join(GOLDEN_DIR, 'data.json');
@@ -59,15 +59,7 @@ function older(tree: TreeExport): TreeExport {
     }),
   );
 
-  const classes = tree.classes.map((cls) => {
-    const plain: Partial<ExportClass> = { ...cls };
-
-    delete plain.integerId;
-
-    return plain;
-  });
-
-  const rest = { ...tree, nodes, skillOverrides, classes } as Partial<TreeExport>;
+  const rest: Partial<TreeExport> = { ...tree, nodes, skillOverrides } as TreeExport;
 
   delete rest.jewelRadii;
   delete rest.questRewards;
@@ -75,9 +67,6 @@ function older(tree: TreeExport): TreeExport {
 
   return rest as TreeExport;
 }
-
-/** The file without the tree's bounds, which golden data of a release before 5.6 has as null. */
-const unbounded = (json: string): string => json.replace(/"(min|max)_[xy]":(null|-?\d+),/g, '');
 
 describe.skipIf(!inputsAvailable() || !goldenDataAvailable())('buildTree reproduces the golden data.json', () => {
   let tree: TreeExport;
@@ -88,7 +77,7 @@ describe.skipIf(!inputsAvailable() || !goldenDataAvailable())('buildTree reprodu
   });
 
   it('matches the golden structure', () => {
-    expect(JSON.parse(unbounded(JSON.stringify(older(tree))))).toEqual(JSON.parse(unbounded(golden())));
+    expect(JSON.parse(JSON.stringify(older(tree)))).toEqual(JSON.parse(golden()));
   });
 
   it("gives every class the game's number, not its index", () => {
@@ -202,6 +191,6 @@ describe.skipIf(!inputsAvailable() || !goldenDataAvailable())('buildTree reprodu
   });
 
   it('serializes to the golden bytes exactly (1:1)', () => {
-    expect(sha(unbounded(JSON.stringify(older(tree))))).toBe(sha(unbounded(golden())));
+    expect(sha(JSON.stringify(older(tree)))).toBe(sha(golden()));
   });
 });

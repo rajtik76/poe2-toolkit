@@ -37,7 +37,7 @@ function readPatch(): string {
 /**
  * Fields newer than the golden data, compared on their own: the ones that keep the game's keyword links, a skill's
  * first stat set label, the level range from the gem's tier, the skill types and support rules, the support
- * requirement, the ways to get a gem with a default attack's weapon pairs, the name of its skill, the whole id of its item, its type beside its kind, a lineage support's
+ * requirement, the ways to get a gem with a default attack's weapon pairs, the name of its skill, its type beside its kind, a lineage support's
  * socket art, a gem's support sockets and its most quality, and the quality bonus as data.
  */
 function withoutMarkup<T>(value: T): T {
@@ -45,7 +45,7 @@ function withoutMarkup<T>(value: T): T {
     JSON.stringify(value, function (this: Record<string, unknown>, key, field: unknown) {
       const newer = key === 'markup' || key.endsWith('Markup') || key === 'tierRange' || (key === 'label' && 'levels' in this)
         || key === 'skillTypes' || key === 'supportRule' || key === 'supportRequirement'
-        || key === 'origins' || key === 'ascendancies' || key === 'weaponPairs' || key === 'skillName' || key === 'itemId'
+        || key === 'origins' || key === 'ascendancies' || key === 'weaponPairs' || key === 'skillName'
         || key === 'socketArt' || key === 'maxSupportSockets' || key === 'maxQuality' || key === 'qualityBonuses' || (key === 'type' && 'kind' in this);
 
       return newer ? undefined : field;
