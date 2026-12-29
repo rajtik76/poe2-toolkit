@@ -107,6 +107,14 @@ interface ItemInstance {
 A plain object: keep it, send it, store it as JSON. The functions never change
 the item they are given; they return a new one.
 
+**Hinekora's Lock goes with the first change.** The game's text says "The Lock is
+removed when this item is modified", so `socket`, `unsocket`, `socketJewel` and
+`unsocketJewel` give the item without `hinekorasLock`. The functions that put an
+item together or read one back (`assembleItem`, `withQuality`, `withAugments`,
+`withSockets`, `withJewels`, `withJewelSockets`) keep it. An app that changes an
+item in another way, a new mod or a quality a currency added, takes the Lock off
+itself.
+
 A unique is given by its base: item-extractor has no base for a unique (the
 game's data does not link them), so the caller says which base it is on.
 

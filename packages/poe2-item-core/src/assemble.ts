@@ -10,7 +10,7 @@ import type { AffixLimits, AffixMod, AffixRarity, Bone, ModSource } from '@poe2-
 import { itemBase } from './bases.js';
 import { uniqueDefinition, uniqueLines } from './definitions.js';
 import { corruptsAnother, enchantLimits } from './enchants.js';
-import { jewelProblem, jewelSocketLimit, jewelSocketsMade, socketJewel, withJewelSockets } from './jewels.js';
+import { jewelProblem, jewelSocketLimit, jewelSocketsMade, putJewel, withJewelSockets } from './jewels.js';
 import { affixLimits, craftedLimit, qualityLimit, socketLimit } from './limits.js';
 import { own } from './own.js';
 import { itemAugmentSlots, itemTags } from './slots.js';
@@ -769,7 +769,7 @@ function withAssembledJewels(data: Assembly, item: ItemInstance, parts: ItemPart
       problems.push({ part: 'jewel', index, problem });
     }
 
-    return problem !== null ? made : socketJewel(data, made, index, jewel);
+    return problem !== null ? made : putJewel(made, index, jewel);
   }, withJewelSockets(item, limit));
 }
 

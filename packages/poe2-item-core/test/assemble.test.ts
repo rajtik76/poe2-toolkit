@@ -904,5 +904,7 @@ describe('assembleItem: the modifiers a Vaal Cultivation Orb puts on a unique', 
   it("keeps Hinekora's Lock on any item", () => {
     expect(assembleItem(DATA, cuirass({ hinekorasLock: true }))).toMatchObject({ hinekorasLock: true });
     expect(assembleItem(DATA, cuirass({ hinekorasLock: false }))).not.toHaveProperty('hinekorasLock');
+    expect(assembleItem(DATA, cuirass({ hinekorasLock: true, sockets: ['Iron Rune'] }))).toMatchObject({ hinekorasLock: true, sockets: ['Iron Rune'] });
+    expect(assembleItem(DATA, { unique: 'Tabula Rasa', hinekorasLock: true, jewels: [{ base: 'Ruby', rarity: 'magic' }] })).toMatchObject({ hinekorasLock: true, jewels: [{ base: 'Ruby' }, null] });
   });
 });

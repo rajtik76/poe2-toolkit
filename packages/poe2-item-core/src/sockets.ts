@@ -8,6 +8,7 @@ import { uniqueDefinition } from './definitions.js';
 import { jewelSocketLimit, jewelSocketsMade, withJewelSockets } from './jewels.js';
 import { qualityLimit, socketLimit } from './limits.js';
 import type { LimitData } from './limits.js';
+import { unlocked } from './lock.js';
 import { own } from './own.js';
 import { itemAugmentSlots } from './slots.js';
 import { itemStats, modStats } from './stats.js';
@@ -194,7 +195,7 @@ export function heldProblem(data: SocketData, item: ItemInstance, index: number,
  * The item with the augment of that name in its socket at `index`, in place of what was there. An augment that destroys
  * the item's augment sockets to make jewel sockets (Cadigan's Epiphany on gloves) leaves it none, as the game destroys
  * them all, a socket-bound augment in another socket too; its jewel sockets are those it makes beside the item's own,
- * and it is kept as `socketsDestroyedBy`.
+ * and it is kept as `socketsDestroyedBy`. Hinekora's Lock goes, as with any change of an item.
  * @throws When it does not go there ({@link socketProblem}), saying why.
  */
 export function socket(data: SocketData, item: ItemInstance, index: number, name: string): ItemInstance {
@@ -204,10 +205,10 @@ export function socket(data: SocketData, item: ItemInstance, index: number, name
     throw new Error(`${name} does not go in socket ${index} of ${item.base}: ${problem}`);
   }
 
-  return put(data, item, index, name);
+  return put(data, unlocked(item), index, name);
 }
 
-/** The item with an augment that goes in its socket at `index` there ({@link socket}). */
+/** The item with an augment that goes in its socket at `index` there ({@link socket}), under Hinekora's Lock still: to put an item together. */
 export function put(data: SocketData, item: ItemInstance, index: number, name: string): ItemInstance {
   // Both in the data: the caller asked whether it goes there.
   const augment = own(data.augments, name)!;
@@ -225,13 +226,14 @@ export function put(data: SocketData, item: ItemInstance, index: number, name: s
 /**
  * The item with its socket at `index` empty; the item itself when it has no such socket. The game takes no augment out
  * of a socket, it only puts another in its place (never in place of a socket-bound one); a planner empties one freely.
+ * Hinekora's Lock goes, as with any change of an item.
  */
 export function unsocket(item: ItemInstance, index: number): ItemInstance {
   if (index < 0 || index >= item.sockets.length) {
     return item;
   }
 
-  return { ...item, sockets: item.sockets.map((content, at) => (at === index ? null : content)) };
+  return { ...unlocked(item), sockets: item.sockets.map((content, at) => (at === index ? null : content)) };
 }
 
 /** What an item's tooltip reads of its sockets: tooltip-core's `augments` and `augmentSlots` of an item. */

@@ -214,6 +214,15 @@ describe('socket and unsocket', () => {
       'Soul Core of Tacati does not go in socket 0 of Withered Wand: slot',
     );
   });
+
+  it("takes Hinekora's Lock off the item changed, not off the one given or one left as it is", () => {
+    const locked: ItemInstance = { ...cuirass, sockets: ['Iron Rune', null], hinekorasLock: true };
+
+    expect(socket(DATA, locked, 1, 'Iron Rune')).toEqual({ ...cuirass, sockets: ['Iron Rune', 'Iron Rune'] });
+    expect(unsocket(locked, 0)).toEqual(cuirass);
+    expect(unsocket(locked, 2)).toBe(locked);
+    expect(locked.hinekorasLock).toBe(true);
+  });
 });
 
 describe('withQuality and withAugments', () => {
@@ -238,6 +247,14 @@ describe('withQuality and withAugments', () => {
 
     expect(withAugments(DATA, shield, ['Soul Core of Tacati', 'Soul Core of Tacati']).sockets).toEqual(['Soul Core of Tacati', null]);
     expect(withAugments(DATA, shield, [null, 'Nothing', 'Iron Rune']).sockets).toEqual([null, null]);
+  });
+
+  it("keeps Hinekora's Lock on an item put together", () => {
+    const locked: ItemInstance = { ...cuirass, hinekorasLock: true };
+
+    expect(withAugments(DATA, locked, ['Iron Rune'])).toEqual({ ...locked, sockets: ['Iron Rune', null] });
+    expect(withQuality(DATA, locked, 20)).toEqual({ ...locked, quality: 20 });
+    expect(withSockets(locked, 1)).toEqual({ ...locked, sockets: [null] });
   });
 });
 

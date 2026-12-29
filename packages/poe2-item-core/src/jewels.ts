@@ -5,6 +5,7 @@
 
 import { itemBase } from './bases.js';
 import { uniqueDefinition } from './definitions.js';
+import { unlocked } from './lock.js';
 import { own } from './own.js';
 import { augmentSlots, itemAugmentSlots } from './slots.js';
 import type { SocketData } from './sockets.js';
@@ -135,7 +136,8 @@ export function jewelProblem(data: SocketData, item: ItemInstance, index: number
 }
 
 /**
- * The item with the jewel in its jewel socket at `index`, in place of what was there.
+ * The item with the jewel in its jewel socket at `index`, in place of what was there. Hinekora's Lock goes, as with any
+ * change of an item.
  * @throws When it does not go there ({@link jewelProblem}), saying why.
  */
 export function socketJewel(data: SocketData, item: ItemInstance, index: number, jewel: ItemInstance): ItemInstance {
@@ -145,11 +147,19 @@ export function socketJewel(data: SocketData, item: ItemInstance, index: number,
     throw new Error(`${jewel.base} does not go in jewel socket ${index} of ${item.unique ?? item.base}: ${problem}`);
   }
 
-  // A socket within the item's: jewelProblem found it.
+  return putJewel(unlocked(item), index, jewel);
+}
+
+/** The item with a jewel that goes in its jewel socket at `index` there ({@link socketJewel}), under Hinekora's Lock still: to put an item together. */
+export function putJewel(item: ItemInstance, index: number, jewel: ItemInstance): ItemInstance {
+  // A socket within the item's: the caller asked whether it goes there.
   return { ...item, jewels: item.jewels!.map((content, at) => (at === index ? jewel : content)) };
 }
 
-/** The item with its jewel socket at `index` empty; the item itself when it has no such socket. */
+/**
+ * The item with its jewel socket at `index` empty; the item itself when it has no such socket. Hinekora's Lock goes, as
+ * with any change of an item.
+ */
 export function unsocketJewel(item: ItemInstance, index: number): ItemInstance {
   const jewels = item.jewels ?? [];
 
@@ -157,7 +167,7 @@ export function unsocketJewel(item: ItemInstance, index: number): ItemInstance {
     return item;
   }
 
-  return { ...item, jewels: jewels.map((content, at) => (at === index ? null : content)) };
+  return { ...unlocked(item), jewels: jewels.map((content, at) => (at === index ? null : content)) };
 }
 
 /**
@@ -167,7 +177,7 @@ export function unsocketJewel(item: ItemInstance, index: number): ItemInstance {
  */
 export function withJewels(data: SocketData, item: ItemInstance, jewels: readonly (ItemInstance | null)[]): ItemInstance {
   return jewels.reduce<ItemInstance>(
-    (made, jewel, index) => (jewel !== null && jewelProblem(data, made, index, jewel) === null ? socketJewel(data, made, index, jewel) : made),
+    (made, jewel, index) => (jewel !== null && jewelProblem(data, made, index, jewel) === null ? putJewel(made, index, jewel) : made),
     withJewelSockets({ ...item, jewels: [] }, Math.min((item.jewels ?? []).length, jewelSocketLimit(data, item))),
   );
 }

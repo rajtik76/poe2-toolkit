@@ -255,7 +255,10 @@ export interface ItemInstance {
   sanctified?: boolean;
   /** A copy (a Mirror of Kalandra's, or found as one), which most crafting leaves alone. */
   mirrored?: boolean;
-  /** Under Hinekora's Lock, which any change of the item removes. */
+  /**
+   * Under Hinekora's Lock, which any change of the item removes: `socket`, `unsocket`, `socketJewel` and `unsocketJewel`
+   * do. The `with...` functions put an item together and keep it; an app that changes a field itself takes it off.
+   */
   hinekorasLock?: boolean;
   /** A unique in its foil version, which the game frames apart. */
   foil?: boolean;

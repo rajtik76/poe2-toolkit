@@ -13,7 +13,8 @@ follow [Semantic Versioning](https://semver.org/).
   of `assembleItem`, where the parts leave out more of its own than were replaced, and `not-corrupted`,
   `duplicate` and `limit` of `uniqueModProblems`. The ones of Fists of Stone go on gloves worn as them alone. They read `CoreBase.origin` and `CoreMod.tagIds`: without them such
   a modifier is `not-in-definition`, as before.
-- `ItemInstance.hinekorasLock` (#122): the item is under Hinekora's Lock.
+- `ItemInstance.hinekorasLock` (#122): the item is under Hinekora's Lock. `socket`, `unsocket`, `socketJewel` and
+  `unsocketJewel` take it off, as a change of the item does in the game; `assembleItem` and the `with...` functions keep it.
 
 ## [5.7.0] - 2026-12-29
 

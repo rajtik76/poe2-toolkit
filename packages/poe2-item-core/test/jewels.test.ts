@@ -246,6 +246,16 @@ describe('socketJewel and unsocketJewel', () => {
     expect(unsocketJewel(cuirass, 0)).toBe(cuirass);
     expect(unsocketJewel(tabula(), -1)).toEqual(tabula());
   });
+
+  it("takes Hinekora's Lock off the item changed; one put together keeps it", () => {
+    const locked: ItemInstance = { ...tabula(), hinekorasLock: true };
+    const filled = withJewels(DATA, locked, [rare('Ruby')]);
+
+    expect(filled).toEqual({ ...locked, jewels: [rare('Ruby'), null, null, null, null, null] });
+    expect(socketJewel(DATA, locked, 0, rare('Ruby'))).toEqual({ ...tabula(), jewels: filled.jewels });
+    expect(unsocketJewel(filled, 0)).toEqual(tabula());
+    expect(unsocketJewel(filled, 6)).toBe(filled);
+  });
 });
 
 describe('withJewelSockets and withJewels', () => {
