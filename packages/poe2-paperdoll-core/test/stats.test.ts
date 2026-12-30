@@ -2,7 +2,7 @@ import type { CoreBase, ItemInstance } from '@poe2-toolkit/item-core';
 import { statTotals } from '@poe2-toolkit/item-core';
 import { describe, expect, it } from 'vitest';
 
-import { characterAttributes, equipmentStats } from '../src/index';
+import { characterAttributes, characterResistances, equipmentStats } from '../src/index';
 import type { DollItem, EquipmentStatsData } from '../src/index';
 
 const base = (inventoryType: string, itemClass: string): DollItem & CoreBase => ({
@@ -100,5 +100,50 @@ describe('characterAttributes', () => {
     const life = { ...stat('life', 5), radiusPassives: 'small' as const };
 
     expect(characterAttributes(BASE, [strength, flat, life])).toMatchObject({ attributes: BASE, notApplied: [strength, flat] });
+  });
+});
+
+describe('characterResistances', () => {
+  const stat = (name: string, value: number) => ({ stat: name, value, source: name });
+  const values = (stats: ReturnType<typeof stat>[], areaPenalty?: number) => {
+    const { fire, cold, lightning, chaos } = characterResistances(stats, areaPenalty === undefined ? {} : { areaPenalty }).resistances;
+
+    return [fire, cold, lightning, chaos].map(({ value, uncapped, maximum }) => [value, uncapped, maximum]);
+  };
+
+  it('adds up what gives each resistance, one stat to each it names, with its sources', () => {
+    const [fire, all, both, chaos] = [stat('base_fire_damage_resistance_%', 30), stat('base_resist_all_elements_%', 10), stat('cold_and_chaos_damage_resistance_%', 15), stat('base_chaos_damage_resistance_%', -5)];
+    const { resistances, notApplied } = characterResistances([fire, all, both, chaos, stat('mana', 99)]);
+
+    expect(values([fire, all, both, chaos])).toEqual([[40, 40, 75], [25, 25, 75], [10, 10, 75], [10, 10, 75]]);
+    expect(resistances.cold).toEqual({ value: 25, uncapped: 25, maximum: 75, areaPenalty: 0, added: [all, both], addedToMaximum: [] });
+    expect(notApplied).toEqual([]);
+  });
+
+  it('holds a resistance at its maximum, 75 with what adds to it and never over 90, and says what it is without one', () => {
+    const stats = [stat('base_resist_all_elements_%', 100), stat('base_maximum_fire_damage_resistance_%', 3), stat('additional_maximum_all_elemental_resistances_%', 1), stat('additional_maximum_all_resistances_%', 1)];
+
+    expect(values(stats)).toEqual([[80, 100, 80], [77, 100, 77], [77, 100, 77], [0, 0, 76]]);
+    expect(values([...stats, stat('base_maximum_cold_damage_resistance_%', 20)])[1]).toEqual([90, 100, 90]);
+  });
+
+  it("takes the area's penalty off the elemental ones, but one it does not affect", () => {
+    const stats = [stat('base_resist_all_elements_%', 30), stat('base_chaos_damage_resistance_%', 30), stat('cold_resist_unaffected_by_area_penalties', 1)];
+
+    expect(values(stats, 40)).toEqual([[-10, -10, 75], [30, 30, 75], [-10, -10, 75], [30, 30, 75]]);
+    expect(characterResistances(stats, { areaPenalty: 40 }).resistances).toMatchObject({ fire: { areaPenalty: 40 }, cold: { areaPenalty: 0 }, chaos: { areaPenalty: 0 } });
+    expect(() => characterResistances(stats, { areaPenalty: -40 })).toThrow('40 and not -40');
+  });
+
+  it("gives back what changes them and is not counted: a rule of its own, what changes other parts, a value for the passives in a jewel's radius", () => {
+    const doubled = stat('chaos_damage_resistance_is_doubled', 1);
+    const rings = stat('equipped_rings_effect_of_bonuses_+%', 40);
+    const radius = { ...stat('base_fire_damage_resistance_%', 5), radiusPassives: 'small' as const };
+    const maximum = { ...radius, stat: 'base_maximum_fire_damage_resistance_%' };
+    const life = { ...radius, stat: 'life' };
+    const { resistances, notApplied } = characterResistances([doubled, rings, radius, maximum, life, stat('gemling_all_attributes_+%_final', -20)]);
+
+    expect(notApplied).toEqual([doubled, rings, radius, maximum]);
+    expect(resistances.fire).toMatchObject({ uncapped: 0, maximum: 75 });
   });
 });

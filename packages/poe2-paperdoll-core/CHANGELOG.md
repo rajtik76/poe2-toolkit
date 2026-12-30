@@ -12,6 +12,8 @@ versions follow [Semantic Versioning](https://semver.org/).
   with its slot and what of the item gives it, the runes on the body among them (#93).
 - `characterAttributes(base, stats)`: Strength, Dexterity and Intelligence out of the class's own and the stats of the tree and the
   equipment, each with what it is made of, and the stats that change them and are not counted (#93).
+- `characterResistances(stats, { areaPenalty })`: Fire, Cold, Lightning and Chaos Resistance as the character panel shows them,
+  held at the maximum and uncapped, each with what it is made of, and the stats that change them and are not counted (#173).
 
 ## [5.9.0] - 2026-12-30
 

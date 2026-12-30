@@ -24,3 +24,5 @@ export { equipmentStats } from './equipmentStats.js';
 export type { EquipmentStat, EquipmentStatsData, EquipmentStatsOptions, EquipmentStatSource } from './equipmentStats.js';
 export { characterAttributes } from './attributes.js';
 export type { Attribute, AttributeTotal, CharacterAttributes } from './attributes.js';
+export { characterResistances } from './resistances.js';
+export type { CharacterResistances, CharacterResistancesOptions, Resistance, ResistanceTotal } from './resistances.js';

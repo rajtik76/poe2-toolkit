@@ -1,4 +1,4 @@
-/** The attributes of a real character as the game's character panel shows them. Skipped without a local GGPK extract. */
+/** The attributes and the resistances of a real character as the game's character panel shows them. Skipped without a local GGPK extract. */
 
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -16,7 +16,7 @@ import type { GggTreeJson } from '@poe2-toolkit/tree-core/ggg';
 import { buildTree } from '@poe2-toolkit/tree-extractor';
 import { beforeAll, describe, expect, it } from 'vitest';
 
-import { characterAttributes, equipmentStats } from '../src/index';
+import { characterAttributes, characterResistances, equipmentStats } from '../src/index';
 import type { DollSlot, EquipmentStatsData } from '../src/index';
 
 const EXTRACT = process.env.POE2_GGPK_EXTRACT ?? join(fileURLToPath(new URL('../../../', import.meta.url)), '.ggpk-extract');
@@ -43,14 +43,23 @@ const ALLOCATION: Omit<BuildAllocation, 'classId'> = {
   variantChoices: { 7855: 47471, 22820: 59392, 30762: 24890, 52660: 1322, 61559: 37405, 61963: 53541, 64768: 37114 },
 };
 
+/** A worn item as the sums need it, a rare whatever it is in the game. */
+const item = (base: string, ...mods: [id: string, value: number][]): ItemInstance => ({ base, rarity: 'rare', sockets: [], explicits: mods.map(([id, value]) => ({ id, values: [value] })) });
+
 const SLOTS: DollSlot[] = [
+  { id: 'BodyArmour1', inventoryType: 'BodyArmour' },
+  { id: 'Gloves1', inventoryType: 'Gloves' },
+  { id: 'Belt1', inventoryType: 'Belt' },
+  { id: 'Amulet1', inventoryType: 'Amulet' },
+  { id: 'Ring1', inventoryType: 'Ring' },
+  { id: 'Ring2', inventoryType: 'Ring' },
   { id: 'Helm1', inventoryType: 'Helm' },
   { id: 'Boots1', inventoryType: 'Boots' },
   { id: 'Weapon1', inventoryType: 'Weapon', weaponSet: 1 },
   { id: 'Weapon2', inventoryType: 'Weapon', weaponSet: 2 },
 ];
 
-describe.skipIf(!available)("a real character's attributes", () => {
+describe.skipIf(!available)('a real character', () => {
   let data: EquipmentStatsData;
   let tree: TreeData;
 
@@ -62,17 +71,15 @@ describe.skipIf(!available)("a real character's attributes", () => {
     tree = normalizeGggTree((await buildTree(source)) as unknown as GggTreeJson, patch);
   }, 60_000);
 
-  it('are 32, 70 and 162, as its character panel shows', () => {
+  it('has the attributes 32, 70 and 162, as its character panel shows', () => {
     const witch = tree.classes.find(({ name }) => name === 'Witch')!;
     const allocation = { ...ALLOCATION, classId: witch.id };
-    const mod = (id: string, value: number) => ({ id, values: [value] });
-    const item = (base: string, rarity: ItemInstance['rarity'], ...explicits: ReturnType<typeof mod>[]): ItemInstance => ({ base, rarity, sockets: [], explicits });
     // The worn items that have an attribute. The boots and the staff are uniques, here a rare of the base with the same value.
     const equipment = {
-      Helm1: item('Shielded Helm', 'rare', mod('Intelligence3', 14)),
-      Boots1: item('Lizardscale Boots', 'rare', mod('Dexterity3', 18)),
-      Weapon1: item('Roaring Staff', 'rare', mod('Intelligence6', 30)),
-      Weapon2: item('Siphoning Wand', 'magic', mod('Intelligence1', 5)),
+      Helm1: item('Shielded Helm', ['Intelligence3', 14]),
+      Boots1: item('Lizardscale Boots', ['Dexterity3', 18]),
+      Weapon1: item('Roaring Staff', ['Intelligence6', 30]),
+      Weapon2: item('Siphoning Wand', ['Intelligence1', 5]),
     };
     const held = (weaponSet: 1 | 2, more: readonly number[] = []) =>
       characterAttributes({ str: witch.baseStr, dex: witch.baseDex, int: witch.baseInt }, [
@@ -88,7 +95,41 @@ describe.skipIf(!available)("a real character's attributes", () => {
     expect(held(2).attributes).toEqual({ str: 32, dex: 70, int: 137 });
   });
 
-  it('knows every stat of the passives, the mods and the augments that changes an attribute', () => {
+  it('has the resistances its character panel shows in three areas', () => {
+    const allocation = { ...ALLOCATION, classId: tree.classes.find(({ name }) => name === 'Witch')!.id };
+    // Every worn item with a resistance.
+    const equipment = {
+      Gloves1: item('Hardened Bracers', ['LightningResist5', 28], ['ChaosResist5', 21]),
+      Ring1: item('Topaz Ring', ['FireResist5', 26], ['ColdResist4', 23], ['LightningResist3', 16]),
+      Belt1: item('Rawhide Belt', ['ColdResist1', 9], ['LightningResist3', 16], ['ChaosResist4', 19]),
+      Helm1: item('Shielded Helm', ['ColdResist3', 19], ['LightningResist1', 9]),
+      Ring2: item('Ruby Ring', ['FireResist4', 24], ['ColdResist4', 22]),
+      Amulet1: item('Bloodstone Amulet', ['AllResistances3', 11], ['FireResist2', 11], ['ChaosResist3', 13]),
+      BodyArmour1: item('Imperial Robe', ['FireResist4', 24], ['ColdResist3', 17], ['ChaosResist5', 22]),
+    };
+    const implicits = { Ring1: 20, Ring2: 29 };
+
+    for (const [slot, value] of Object.entries(implicits) as [keyof typeof implicits, number][]) {
+      equipment[slot].implicits = [{ id: data.items[equipment[slot].base]!.implicits![0]!, values: [value] }];
+    }
+
+    const stats = [...treeStats(tree, allocation), ...equipmentStats(data, equipment)];
+    const uncapped = (areaPenalty: number) => {
+      const { resistances, notApplied } = characterResistances(stats, { areaPenalty });
+
+      expect(notApplied).toEqual([]);
+      expect(Object.values(resistances).map(({ value }) => value)).toEqual([75, 75, 75, 75]);
+
+      return Object.values(resistances).map((each) => each.uncapped);
+    };
+
+    // Its hideout, Valley of the Titans in Act 2, Plaza of Patrons in Act 5: Fire, Cold, Lightning, Chaos.
+    expect(uncapped(0)).toEqual([140, 116, 115, 88]);
+    expect(uncapped(10)).toEqual([130, 106, 105, 88]);
+    expect(uncapped(40)).toEqual([100, 76, 75, 88]);
+  });
+
+  it('knows every stat of the passives, the mods and the augments that changes an attribute or a resistance', () => {
     const named = /(^|_)(strength|dexterity|intelligence|attributes)(_and_(dexterity|intelligence))?($|_\+|_-)/;
     // They name an attribute and change none of the character's.
     const others = /requirement|gem_level|_gem_|display|^map_|monster|heist|_ratio_|fishing|equal_to|satisfy|minions?_|companions|cannot_be|higher_than|_per_(\d+_)?(strength|dexterity|intelligence)|essence_grants|in_radius|inherent_bonus|total_attributes|_(least|over)_\d+_|_per_X_|_is_%_of_/;
@@ -101,10 +142,16 @@ describe.skipIf(!available)("a real character's attributes", () => {
     ]);
     // They change what a passive, a jewel or an item gives, and with it any attribute of theirs.
     const changing = /passives?_(in_radius_)?(effect|does|grant_nothing|applied)|passives_in_radius_(applied|grant_nothing)|copy_stats|nearby_passives_|alternate_tree_version|effect_of_bonuses|(socket|quiver|focus)_(mod_)?effect_\+%|socket_mod_effect|instead_of_you|arcane_archery/;
+    // They name a resistance and change none of the character's own.
+    const notOwn = /penetrat|enem|minion|totem|companion|zombie|^allies_|leech|^map_|monster|heist|honour|abyssal_wasting|ignore|resisted_by|_resist_(aura|gem)|exposure|ignites?_|freeze_applies|curse|^support_|^skill_|increased_by_(un|over)capped|lowest_uncapped|_per_(\d+%_|1%_)?(cold|chaos|lightning|fire)_resistance|_per_x_capped|_above_75|also_grants|does_not_apply/;
     const unknown = [...stats].filter((stat) => {
-      const { breakdown, notApplied } = characterAttributes({ str: 0, dex: 0, int: 0 }, [{ stat, value: 1 }]);
+      const met = [{ stat, value: 1 }];
+      const attributes = characterAttributes({ str: 0, dex: 0, int: 0 }, met);
+      const { resistances, notApplied } = characterResistances(met, { areaPenalty: 1 });
+      const inAttributes = attributes.notApplied.length > 0 || Object.values(attributes.breakdown).some(({ flat, increased }) => flat.length + increased.length > 0);
+      const inResistances = notApplied.length > 0 || Object.values(resistances).slice(0, 3).some(({ areaPenalty }) => areaPenalty === 0) || Object.values(resistances).some(({ added, addedToMaximum }) => added.length + addedToMaximum.length > 0);
 
-      return ((named.test(stat) && !others.test(stat)) || changing.test(stat)) && notApplied.length === 0 && Object.values(breakdown).every(({ flat, increased }) => flat.length + increased.length === 0);
+      return (((named.test(stat) && !others.test(stat)) || changing.test(stat)) && !inAttributes) || (((/resist/.test(stat) && !notOwn.test(stat)) || changing.test(stat)) && !inResistances);
     });
 
     expect(unknown).toEqual([]);

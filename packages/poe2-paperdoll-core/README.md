@@ -287,6 +287,55 @@ of `treeStats` and `equipmentStats` stay with their values.
   conquered by a historic jewel. And so is an attribute a jewel gives to the passives in its radius (item-core's
   `radiusPassives`). With any there, the attributes are not certain.
 
+## Fire, Cold, Lightning and Chaos Resistance
+
+`characterResistances(stats, options?)` works the four resistances out of the same stats: those of the tree and the
+equipment together. It knows which stats add to a resistance (`base_fire_damage_resistance_%`,
+`base_resist_all_elements_%`, `cold_and_chaos_damage_resistance_%`) and to its maximum:
+
+```ts
+import { characterResistances } from '@poe2-toolkit/paperdoll-core';
+
+const { resistances, notApplied } = characterResistances(
+  [
+    { stat: 'base_fire_damage_resistance_%', value: 125, from: 'the items' }, // equipmentStats
+    { stat: 'base_fire_damage_resistance_%', value: 10, from: 'a quest' }, // tree-core's treeStats
+    { stat: 'base_maximum_fire_damage_resistance_%', value: 1, from: 'a passive' },
+  ],
+  { areaPenalty: 40 },
+);
+
+console.log(resistances.fire.value, resistances.fire.uncapped, resistances.fire.maximum); // 76 95 76
+console.log(resistances.fire.added.map(({ from }) => from)); // ['the items', 'a quest']
+console.log(resistances.cold.value, resistances.chaos.value); // -40 0
+console.log(notApplied); // []
+```
+
+- **`uncapped`** is the panel's number in brackets, **`value`** the one before it: `uncapped`, no higher than `maximum`.
+  The maximum is 75 with what adds to it, 90 at most, as the game's own text says.
+- **`areaPenalty`** is of the area the character is in, not of the character, so you say it: a positive number, as the game
+  writes it. A resistance "unaffected by Area Penalties" and Chaos do not get it: `areaPenalty` in the result is what each got.
+
+| Area | Penalty | Known from |
+|---|---|---|
+| a hideout | 0 | the game's panel |
+| Act 1 | 0 | Path of Building |
+| Act 2 | 10 | the game's panel |
+| Act 3 | 20 | Path of Building |
+| Act 4 | 30 | Path of Building |
+| areas of level 54 to 59 (Act 5) | 40 | the game's panel and its text |
+| areas of level 60 to 64 | 50 | the game's text |
+| areas of level 65 and up | 60 | the game's text |
+
+The numbers are in no table of the game's data: the text is `ClientStrings` `ActIntroInterludeResistancePenalty`.
+
+- **Proved in the game:** the sums and the penalty. A level 57 Blood Mage's four resistances in its hideout, in Act 2 and in Act 5 are
+  a test.
+- **Not seen in the game:** a raised maximum, and a resistance unaffected by area penalties. They go by the game's texts.
+- **`notApplied`** is as for the attributes: the stats met that change a resistance and are not counted. They have a rule of
+  their own ("Chaos Resistance is doubled", "Your Maximum Resistances are 75%"), hang on a condition ("while on Low Life", "per
+  Power Charge"), or change what other parts give. With any there, the resistances are not certain.
+
 ## What it reads of the data
 
 `PaperdollCoreData` is `{ layout, items, mods, augments }`: the `slots` of
