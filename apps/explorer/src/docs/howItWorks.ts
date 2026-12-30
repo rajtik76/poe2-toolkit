@@ -75,9 +75,9 @@ const NODE_KINDS: Record<NodeKind, HowItWorks> = {
     source: 'passives/jewelRadius.ts',
   },
   attribute: {
-    text: "A generic +attribute node. What it shows depends on the build's pick (allocation.attributeChoices); shownNode resolves it.",
-    readme: 'node-kinds',
-    source: 'passives/shownNode.ts',
+    text: "A generic +attribute node. What it shows depends on the build's pick: Str, Dex or Int (allocation.attributeChoices), or an option a passive opens, as the Pathfinder's Traveller's Wisdom does (allocation.variantChoices). attributeOptions lists what a build may pick, chooseAttribute picks it, and shownNode resolves it.",
+    readme: 'attribute-nodes',
+    source: 'passives/attributes.ts',
   },
   classStart: {
     text: "A class's launch point on the hub rim. buildScene filters it out; its direction from the centre is the class's anchor.",

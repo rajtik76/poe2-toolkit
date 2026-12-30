@@ -3,7 +3,7 @@ import type { BuildAllocation } from '@poe2-toolkit/tree-core';
 import { sourceSetup } from '../inspector/sourceSetup';
 
 /** The imports and calls that produce the three stages the panel shows, for one node, and its background pattern. */
-export function codeSample(skill: number, patch: string, allocation: BuildAllocation, hasEffect = false): string {
+export function codeSample(skill: number, patch: string, allocation: BuildAllocation, hasEffect = false, isAttribute = false): string {
   const effect = hasEffect
     ? `\nconst effect = scene.masteryEffects.find((e) => e.skill === ${skill}); // PlacedEffect, lit once a neighbour is allocated`
     : '';
@@ -20,9 +20,19 @@ const radius = jewelRadius(data, allocation.jewels[${skill}], allocation); // Je
 const circle = scene.jewelRadii.find((c) => c.skill === ${skill}); // PlacedJewelRadius`
     : '';
 
+  const attribute = isAttribute
+    ? `
+
+// What an allocated attribute node may be: Str/Dex/Int, and the options a passive opens (Traveller's Wisdom)
+const options = attributeOptions(node!, allocation.allocated); // NodeOption[]
+
+// The build with the last of them picked, or the same build when the node is not allocated
+const picked = chooseAttribute(data, allocation, ${skill}, options.at(-1)!.id);`
+    : '';
+
   return `import { createCdnSource, exportTables } from '@poe2-toolkit/ggpk';
 import { extractTree, GGPK_COLUMNS } from '@poe2-toolkit/tree-extractor';
-import { ${jewel ? 'jewelRadius, jewelSocketProblem, ' : ''}passiveNode } from '@poe2-toolkit/tree-core';
+import { ${isAttribute ? 'attributeOptions, chooseAttribute, ' : ''}${jewel ? 'jewelRadius, jewelSocketProblem, ' : ''}passiveNode } from '@poe2-toolkit/tree-core';
 import { normalizeGggTree } from '@poe2-toolkit/tree-core/ggg';
 import { buildScene } from '@poe2-toolkit/tree-scene';
 
@@ -46,7 +56,7 @@ const bowing = raw.edges?.filter((e) => e.from === ${skill} || e.to === ${skill}
 const connections = scene.connections.filter((c) => c.from === ${skill} || c.to === ${skill}); // PlacedConnection[]
 
 // The node as the build has it: what it shows (class overrides, attribute picks), its kind, allocated and visible or not
-const passive = passiveNode(data, ${skill}, allocation); // PassiveNode${circle}`;
+const passive = passiveNode(data, ${skill}, allocation); // PassiveNode${circle}${attribute}`;
 }
 
 /** The calls behind one quest reward: the export, the reward as the build has it, and its place on the ring. */

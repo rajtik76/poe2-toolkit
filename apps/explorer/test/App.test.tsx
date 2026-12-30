@@ -392,6 +392,45 @@ describe('TreeScreen', () => {
     expect(view.props?.scene.jewelRadii).toEqual([]);
   });
 
+  it("tries an option on a picked attribute node, one a passive of the ascendancy opens too", async () => {
+    const tree = rawTree();
+    tree.groups['3']!.nodes!.push(600);
+    tree.nodes['600'] = { skill: 600, group: 3, orbit: 0, orbitIndex: 0, x: 0, y: 0, name: 'Attribute', icon: 'Art/any.png', stats: ['+5 to any Attribute'], isGenericAttribute: true };
+    tree.skillOverrides = {
+      26297: { id: 'generic_attribute_strength', skill: 26297, name: 'Strength', icon: 'Art/str.png', stats: ['+5 to Strength'] },
+      46793: { skill: 46793, name: 'Damage', icon: 'Art/extra.png', stats: ['5% increased Damage'] },
+    };
+    tree.extraAttributeOptions = [{ effect: 46793, unlockNodes: [17] }];
+    const host = await open('?node=600', { ...files(), '/d/tree/data.json': tree });
+    const inBuild = () => host.querySelector<HTMLSelectElement>('.socket-jewel select');
+    const offered = () => [...inBuild()!.options].map((option) => option.text);
+    const placed = (skill: number) => view.props?.scene.nodes.find((node) => node.skill === skill);
+
+    expect(offered()).toEqual(['not picked', 'Strength']);
+    change(inBuild(), '26297');
+    expect(heading(host)).toBe('Strength');
+    expect(placed(600)).toMatchObject({ allocated: true, icon: 'Art/str.png' });
+
+    change(selects(host)[1], 'Pathfinder');
+    expect(offered()).toEqual(['not picked', 'Strength', 'Damage']);
+    change(inBuild(), '46793');
+    expect(heading(host)).toBe('Damage');
+    expect(placed(600)).toMatchObject({ allocated: true, icon: 'Art/extra.png' });
+    expect(placed(17)?.allocated).toBe(true);
+    click(byText(host, '[role=tab]', 'Code'));
+    expect(host.querySelector('pre')?.textContent).toContain('chooseAttribute(data, allocation, 600,');
+
+    // Without the ascendancy nothing opens it, and another node has no options.
+    change(selects(host)[1], '');
+    expect(heading(host)).toBe('Attribute');
+    expect(inBuild()!.value).toBe('');
+    change(inBuild(), '26297');
+    change(inBuild(), '');
+    expect(heading(host)).toBe('Attribute');
+    click(byText(host, '.node-row', 'Swift Hunter'));
+    expect(inBuild()).toBeNull();
+  });
+
   it('offers a picked socket the jewels it takes: the Phylactery a Basic Jewel alone', async () => {
     const tree = rawTree();
     tree.groups['3']!.nodes!.push(500, 501);

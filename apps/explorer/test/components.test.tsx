@@ -20,6 +20,7 @@ describe('NodePanel', () => {
           shown: undefined,
           edges: [],
           connections: [],
+          attributes: [],
           socket: null,
         }}
         sprites={[]}
@@ -28,6 +29,8 @@ describe('NodePanel', () => {
         onHide={() => undefined}
         tooltips={null}
         jewel=""
+        attribute={null}
+        onAttribute={() => undefined}
         questReward={null}
         onQuestReward={() => undefined}
         questRewards={undefined}
@@ -66,12 +69,14 @@ describe('NodePanel sprites', () => {
     const placed = { skill: 7, x: 0, y: 0, kind: 'notable' as const, icon: 'Art/a.dds', iconSize: 40, frameSize: 60, radius: 30, allocated: false };
     const host = render(
       <NodePanel
-        stages={{ skill: 7, exported: { skill: 7, name: 'Raw', icon: 'Art/a.dds', stats: [] }, core: undefined, placed, effect: undefined, shown: undefined, edges: [], connections: [], socket: null }}
+        stages={{ skill: 7, exported: { skill: 7, name: 'Raw', icon: 'Art/a.dds', stats: [] }, core: undefined, placed, effect: undefined, shown: undefined, edges: [], connections: [], attributes: [], socket: null }}
         sprites={[{ name: 'notableActive:Art/a.dds', src: '/d/assets/skills.png', crop: { x: 10, y: 20, w: 30, h: 40, width: 512, height: 256 } }]}
         patch="1.0.0.2"
         allocation={{ classId: 0, allocated: [] }}
         tooltips={null}
         jewel=""
+        attribute={null}
+        onAttribute={() => undefined}
         questReward={null}
         onQuestReward={() => undefined}
         questRewards={undefined}

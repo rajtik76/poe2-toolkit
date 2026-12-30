@@ -120,6 +120,9 @@ the items, the mods, the augments and the tooltips.
      circle shows on the tree, with rings around the nodes inside while the socket
      is picked (`activeJewel`) or hovered, its `PlacedJewelRadius` on the Scene tab and `jewelRadius` in the
      code.
+   - A picked attribute node takes one of its options (`attributeOptions`, `chooseAttribute`): Strength,
+     Dexterity or Intelligence, and with the Pathfinder picked also Damage, Defences and Cost Efficiency, which
+     Traveller's Wisdom opens. The tree and the tooltip then show it.
    - Over the tree, the hovered node's tooltip beside the pointer, as an app
      shows it. Holding Alt (Option) keeps it still so the pointer can reach its
      keyword popups and its pin; pinned, it stays until its cross or Escape

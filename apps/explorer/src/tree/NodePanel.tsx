@@ -1,7 +1,7 @@
 import { buildTooltip } from '@poe2-toolkit/tooltip-core';
 import { TooltipView } from '@poe2-toolkit/tooltip-react';
 import { classifyNode } from '@poe2-toolkit/tree-core';
-import type { BuildAllocation, QuestReward, TreeData, TreeNode } from '@poe2-toolkit/tree-core';
+import type { BuildAllocation, NodeOption, QuestReward, TreeData, TreeNode } from '@poe2-toolkit/tree-core';
 import type { GggTreeJson } from '@poe2-toolkit/tree-core/ggg';
 import type { PlacedConnection, PlacedEffect, PlacedJewelRadius, PlacedNode } from '@poe2-toolkit/tree-scene';
 import type { ReactNode } from 'react';
@@ -35,6 +35,8 @@ export interface NodeStages {
   /** The node's edges as the scene places them. */
   connections: readonly PlacedConnection[];
   shown: TreeNode | undefined;
+  /** An attribute node's options, the ones a passive of the picked ascendancy opens among them; empty for any other node. */
+  attributes: readonly NodeOption[];
   /** A jewel socket's own: the export's sizes and art of the circles, and the circle of the jewel in it. */
   socket: { radii: GggTreeJson['jewelRadii']; placed: PlacedJewelRadius | undefined; /** The sample jewels it takes, by label. */ takes: readonly string[] } | null;
 }
@@ -50,6 +52,9 @@ export interface NodePanelProps {
   /** The sample jewel in the picked socket, by its label; empty for none. */
   jewel: string;
   onJewel: (label: string) => void;
+  /** The option tried on the picked attribute node, by its skill id. */
+  attribute: number | null;
+  onAttribute: (option: number | null) => void;
   /** The picked quest reward, in place of a node. */
   questReward: QuestRewardStages | null;
   onQuestReward: (skill: number) => void;
@@ -60,7 +65,7 @@ export interface NodePanelProps {
   onHide: () => void;
 }
 
-export function NodePanel({ stages, sprites, patch, allocation, tooltips, jewel, onJewel, questReward, onQuestReward, questRewards, jewelPassives, onHide }: NodePanelProps) {
+export function NodePanel({ stages, sprites, patch, allocation, tooltips, jewel, onJewel, attribute, onAttribute, questReward, onQuestReward, questRewards, jewelPassives, onHide }: NodePanelProps) {
   let body: ReactNode;
 
   if (questReward !== null) {
@@ -103,6 +108,20 @@ export function NodePanel({ stages, sprites, patch, allocation, tooltips, jewel,
             </div>
           ) : (
             <StatBlock label="Stats · game text" stats={stages.shown?.stats ?? []} />
+          )}
+          {stages.attributes.length > 0 && (
+            <div className="socket-jewel">
+              <Field label="In the build">
+                {(id) => (
+                  <Select
+                    value={stages.attributes.some((option) => option.id === attribute) ? String(attribute) : ''}
+                    options={[{ value: '', label: 'not picked' }, ...stages.attributes.map((option) => ({ value: String(option.id), label: option.name }))]}
+                    onChange={(value) => onAttribute(value === '' ? null : Number(value))}
+                    labelledBy={id}
+                  />
+                )}
+              </Field>
+            </div>
           )}
           {stages.socket !== null && (
             <div className="socket-jewel">
@@ -171,7 +190,7 @@ export function NodePanel({ stages, sprites, patch, allocation, tooltips, jewel,
                 </>
               ),
             },
-            code: codeSample(stages.skill, patch, allocation, stages.effect !== undefined),
+            code: codeSample(stages.skill, patch, allocation, stages.effect !== undefined, stages.attributes.length > 0),
             // A node the scene does not draw (a class start) still has a kind, from its core data.
             docs: kind === undefined ? [] : [nodeHowItWorks(kind), CONNECTIONS_HOW_IT_WORKS],
           }}

@@ -11,6 +11,7 @@ import { atlasUrl, centreArtUrl } from '../data/treeBundle';
 import type { TreeSource } from '../data/treeBundle';
 import { SheetScreen } from '../shell/SheetScreen';
 import { useDebounced } from '../ui/useDebounced';
+import { attributePicksFor, withAttributePick } from './attributePick';
 import { HoverTooltip } from './HoverTooltip';
 import type { TooltipKit } from './HoverTooltip';
 import { masteryKey, withLitMasteries } from './litMasteries';
@@ -64,7 +65,9 @@ export function TreeScreen({ source, base, resources, initialNode, onSelect, too
   const [selected, setSelected] = useState(initialNode);
   // The sample jewel tried in the picked socket, by its label; it moves along to the next socket picked.
   const [jewel, setJewel] = useState('');
-  // The quest rewards taken in the panel: all of the build there is, as no node is allocated here.
+  // The option tried on the picked attribute node, by its skill id; it moves along to the next one picked.
+  const [attribute, setAttribute] = useState<number | null>(null);
+  // The quest rewards taken in the panel: all of the build there is, with the picked socket or attribute node.
   const [quests, setQuests] = useState<Pick<BuildAllocation, 'allocated' | 'variantChoices'>>({ allocated: [] });
   // The latest report from the tree, and what the tooltip shows: the same, except while the pin holds it.
   const [hover, setHover] = useState<Hover | null>(null);
@@ -84,8 +87,12 @@ export function TreeScreen({ source, base, resources, initialNode, onSelect, too
   const allocation = useMemo<BuildAllocation>(() => {
     const build = { classId, ...(ascendId !== undefined && { ascendId }), ...quests };
 
-    return socket === null ? build : withSampleJewel(data, build, socket, jewel);
-  }, [data, classId, ascendId, socket, jewel, quests]);
+    if (socket !== null) {
+      return withSampleJewel(data, build, socket, jewel);
+    }
+
+    return selected === null ? build : withAttributePick(data, build, selected, attribute);
+  }, [data, classId, ascendId, socket, jewel, quests, selected, attribute]);
   const scene = useMemo(() => buildScene(data, { allocation }), [data, allocation]);
   const hub = useMemo(() => {
     const art = hubArt(data, classId, ascendId);
@@ -157,9 +164,10 @@ export function TreeScreen({ source, base, resources, initialNode, onSelect, too
             edges: (raw.edges ?? []).filter((edge) => Number(edge.from) === selected || Number(edge.to) === selected),
             connections: scene.connections.filter((conn) => conn.from === selected || conn.to === selected),
             shown: shownNode(data, selected, allocation),
+            attributes: attributePicksFor(data, selected, ascendId),
             socket: socket === null ? null : { radii: raw.jewelRadii, placed: scene.jewelRadii.find((circle) => circle.skill === socket), takes: jewelsFor(data, socket).map(({ label }) => label) },
           },
-    [selected, socket, raw, data, scene, placed, effects, allocation],
+    [selected, socket, raw, data, scene, placed, effects, allocation, ascendId],
   );
 
   const sprites = useMemo(() => {
@@ -290,6 +298,8 @@ export function TreeScreen({ source, base, resources, initialNode, onSelect, too
             tooltips={tooltips}
             jewel={jewel}
             onJewel={setJewel}
+            attribute={attribute}
+            onAttribute={setAttribute}
             questReward={questReward}
             onQuestReward={(skill) => setQuests((current) => toggleQuestReward(data, current, skill))}
             questRewards={data.questRewards}
