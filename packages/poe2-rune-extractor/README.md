@@ -185,7 +185,9 @@ The rest of this section is the shape and the rules the types alone don't tell y
   the slot keyed as in `slotClasses` (empty for a line without one), the values
   raw. An item applies them as it applies its own mods: an Iron Rune's
   `local_physical_damage_+%` raises a weapon's physical damage, which
-  tooltip-core's item tooltip shows.
+  tooltip-core's item tooltip shows. A stat the game never scales (`Stats.IsScalable`)
+  has `scalable: false`: an item's "increased effect of Socketed Augment Items" does not
+  raise it (Legacy of Northpaw's "Base Critical Hit Chance").
 - **`itemTags`**, only on an augment that has them, are the tags it gives the
   item it is socketed in, one entry per slot: `{ slot, tags }`, the slot keyed
   as in `slotClasses`. The six warping runes give one each: Medved's Tending's
@@ -330,7 +332,7 @@ they join is mapped in
 (`BaseItemType`, `StackSize`, `Description`), `BaseItemTypes` (`Name`,
 `ItemVisualIdentity`, `FlavourText`, `Tags`), `FlavourText` (`Text`), `ItemVisualIdentity`
 (`DDSFile`), `CustomSocketArt` (`BaseItemType`, `Art`), `Expedition2WarpingRuneStatToTag`
-(`Stat`, `Tag`), `Tags` (`Id`) and `Stats` (`Id`) are
+(`Stat`, `Tag`), `Tags` (`Id`) and `Stats` (`Id`, `IsScalable`) are
 required - a source whose `tablesDir` lacks one will throw reading the
 missing table file. `GGPK_COLUMNS` lists these tables with the columns the
 extractor reads: give it to `@poe2-toolkit/ggpk`'s `exportTables`.

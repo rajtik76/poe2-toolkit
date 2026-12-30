@@ -67,7 +67,7 @@ keys between tables are row indexes, not ids.
 | `SoulCoreStatCategories` | table | the slot an effect applies to, and its display text |
 | `BaseItemTypes` | table | the name and the link to the art |
 | `ItemVisualIdentity` | table | the icon's DDS path |
-| `Stats` | table | stat ids behind the stat columns |
+| `Stats` | table | stat ids behind the stat columns, and whether the game scales a stat's value (`IsScalable`) |
 | `SoulCoreTypes` | table (1.0.0.3.3) | the kind's name: Rune, Soul Core, Idol, Abyssal Eye, Congealed Mist |
 | `SoulCoreLimits` | table (1.0.0.3.3) | the "Limited to" count and text |
 | `ClientStrings2` | table (1.0.0.3.3) | the description of the unique augments and the Aldur runes' extra line |

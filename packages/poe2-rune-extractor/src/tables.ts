@@ -64,6 +64,6 @@ export const GGPK_COLUMNS: readonly { name: string; columns: readonly string[] }
     ],
   },
   { name: 'SoulCoreTypes', columns: ['Id', 'Name', 'EffectStat'] },
-  { name: 'Stats', columns: ['Id'] },
+  { name: 'Stats', columns: ['Id', 'IsScalable'] },
   { name: 'Tags', columns: ['Id'] },
 ];

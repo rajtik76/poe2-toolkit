@@ -90,7 +90,7 @@ const TABLES: Record<string, TableRow[]> = {
     { BaseItemType: null, Art: 'Art/2DArt/UIImages/InGame/RuneSocketFilled' },
     { BaseItemType: 1, Art: '' },
   ],
-  Stats: [{ Id: 'additional_dexterity' }, { Id: 'experience_gain_+%' }, { Id: 'infusion_chance_%' }, { Id: 'warping_rune_add_item_tag_2' }],
+  Stats: [{ Id: 'additional_dexterity', IsScalable: true }, { Id: 'experience_gain_+%' }, { Id: 'infusion_chance_%' }, { Id: 'warping_rune_add_item_tag_2' }],
   // A stat that gives the item a tag; a row without a stat or a tag is skipped.
   Expedition2WarpingRuneStatToTag: [{ Stat: 3, Tag: 3 }, { Stat: null, Tag: 3 }, { Stat: 0, Tag: null }],
   SoulCoreStats: [
@@ -253,6 +253,22 @@ describe('buildRunes', () => {
       { slot: 'Helmets', stats: [{ stat: 'infusion_chance_%', value: 12 }] },
       { slot: 'Martial Weapon', stats: [{ stat: 'additional_dexterity', value: 3 }] },
     ]);
+  });
+
+  it('leaves out a stat the table does not have, the next one keeping its own value', async () => {
+    const tables: Record<string, TableRow[]> = { ...TABLES, SoulCoreStats: [{ SoulCore: 4, StatCategory: 2, Stats: [99, 0], StatsValues: [7, 1] }] };
+    const rune = (await buildRunes({ ...fakeSource(), table: (name: string) => Promise.resolve(tables[name] ?? []) }))['Rune of Memory']!;
+
+    expect(rune.effectStats).toEqual([{ slot: 'Helmets', stats: [{ stat: 'additional_dexterity', value: 1 }] }]);
+  });
+
+  it('marks a stat the game never scales, and throws on a Stats table without the column', async () => {
+    const withStats = (Stats: TableRow[]) => ({ ...fakeSource(), table: (name: string) => Promise.resolve(name === 'Stats' ? Stats : (TABLES[name] ?? [])) });
+    const [first, ...rest] = TABLES.Stats!;
+    const rune = (await buildRunes(withStats([{ ...first, IsScalable: false }, ...rest])))['Rune of Memory']!;
+
+    expect(rune.effectStats[0]!.stats).toEqual([{ stat: 'additional_dexterity', value: 1, scalable: false }, { stat: 'experience_gain_+%', value: 2 }]);
+    await expect(buildRunes(withStats([{ Id: 'additional_dexterity' }]))).rejects.toThrow('Stats has no IsScalable column: decode the tables again');
   });
 
   it('treats RequiredLevel 0 as null and strips bbcode from the slot', async () => {

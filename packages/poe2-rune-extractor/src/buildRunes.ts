@@ -136,7 +136,18 @@ export interface Rune {
 export interface RuneSlotStats {
   /** The slot as the player reads it in `effectsMarkup`, a key of `slotClasses` ("Helmets"); empty for a line with none. */
   slot: string;
-  stats: { stat: string; value: number }[];
+  stats: RuneStat[];
+}
+
+/** A stat with its raw value. */
+export interface RuneStat {
+  stat: string;
+  value: number;
+  /**
+   * `false` where the game never scales the value (`Stats.IsScalable`): an item's "increased effect of Socketed Augment
+   * Items" does not raise it. Only on such a stat.
+   */
+  scalable?: false;
 }
 
 /** The tags an augment gives its item in one slot. */
@@ -208,7 +219,7 @@ interface TagRow { Id?: string }
 interface FlavourTextRow { Text?: string }
 interface CustomSocketArtRow { BaseItemType?: number | null; Art?: string }
 interface ItemVisualIdentityRow { DDSFile?: string }
-interface StatRow { Id?: string }
+interface StatRow { Id?: string; IsScalable?: boolean }
 interface WarpingRuneStatToTagRow { Stat?: number | null; Tag?: number | null }
 
 function stripBbcode(text: string): string {
@@ -291,6 +302,13 @@ export async function buildRuneDescriptions(source: GgpkSource, runes: RuneData)
   return pickStatDescriptions(await statIndexOfSource(source), stats);
 }
 
+/** Without the column every value would read as one the game scales. */
+function assertScalable(Stats: StatRow[]): void {
+  if (Stats.length > 0 && Stats.every((stat) => stat.IsScalable === undefined)) {
+    throw new Error('Stats has no IsScalable column: decode the tables again with the GGPK_COLUMNS of this version');
+  }
+}
+
 export async function buildRunes(source: GgpkSource): Promise<RuneData> {
   const SoulCores = (await source.table('SoulCores')) as SoulCoreRow[];
 
@@ -311,6 +329,9 @@ export async function buildRunes(source: GgpkSource): Promise<RuneData> {
   const Tags = (await source.table('Tags')) as TagRow[];
   const ItemVisualIdentity = (await source.table('ItemVisualIdentity')) as ItemVisualIdentityRow[];
   const Stats = (await source.table('Stats')) as StatRow[];
+
+  assertScalable(Stats);
+
   const FlavourText = (await source.table('FlavourText')) as FlavourTextRow[];
   const CustomSocketArt = (await source.table('CustomSocketArt')) as CustomSocketArtRow[];
   const WarpingRuneStatToTag = (await source.table('Expedition2WarpingRuneStatToTag')) as WarpingRuneStatToTagRow[];
@@ -365,15 +386,19 @@ export async function buildRunes(source: GgpkSource): Promise<RuneData> {
   const runes: RuneData = {};
 
   /** A row's stats paired with their values, unresolvable ones dropped. */
-  function statPairs(stats: number[] | undefined, values: number[] | undefined): { stat: string; value: number }[] {
+  function statPairs(stats: number[] | undefined, values: number[] | undefined): RuneStat[] {
     // Pair each stat with its value before dropping unresolvable stat rows, so a gap never shifts values onto the wrong stats.
     return (stats ?? [])
-      .map((index, slotIndex) => ({ stat: Stats[index]?.Id, value: values?.[slotIndex] ?? 0 }))
-      .filter((pair): pair is { stat: string; value: number } => Boolean(pair.stat));
+      .flatMap((index, slotIndex): RuneStat[] => {
+        const { Id, IsScalable } = Stats[index] ?? {};
+
+        // A row has a value for each of its stats (DATA.md).
+        return Id ? [{ stat: Id, value: values![slotIndex]!, ...(IsScalable === false && { scalable: false }) }] : [];
+      });
   }
 
   /** A row's lines as the game writes them, keyword links kept, without the slot. */
-  function statLines(pairs: { stat: string; value: number }[]): string[] {
+  function statLines(pairs: readonly RuneStat[]): string[] {
     const { lines } = renderBlock(statIndex, pairs.map((pair) => pair.stat), pairs.map((pair) => pair.value), {
       descriptionOrder: true,
       markup: true,

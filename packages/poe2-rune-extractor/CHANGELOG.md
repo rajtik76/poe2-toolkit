@@ -9,6 +9,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 ### Added
 
 - `effectStat` of an augment: the stat of an item that raises the effect of its kind, from `SoulCoreTypes.EffectStat` (#153).
+- `scalable: false` on a stat of `effectStats` and `bondedStats` the game never scales, from `Stats.IsScalable` (#153). Decode
+  the table again before extracting: without the column `buildRunes` throws.
 
 ## [5.8.0] - 2026-12-29
 
