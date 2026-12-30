@@ -93,6 +93,12 @@ export interface Rune {
   type: string | null;
   /** `type` as the game writes it, keyword link kept (`[SoulCore|Soul Core]`); only when it carries one. */
   typeMarkup?: string;
+  /**
+   * The stat of an item that raises the effect of its socketed augments of this kind (`SoulCoreTypes.EffectStat`):
+   * `local_rune_effect_+%` for a rune ("100% increased effect of Socketed Runes"), `local_soul_core_effect_+%` for a soul
+   * core. `null` for a kind that has none; `local_socketed_items_effect_+%` raises every kind.
+   */
+  effectStat: string | null;
   /** The socketing limit, or `null` when the augment has none. */
   limit: RuneLimit | null;
   /** `CurrencyItems.StackSize` of the augment's base, or `null` when the base is no currency item (the unique augments). */
@@ -193,7 +199,7 @@ interface SoulCoreStatRow {
 }
 interface SoulCoreStatCategoryRow { Id?: string; Display?: string; TargetItemClasses?: number[]; ItemClassFlag?: number }
 interface ItemClassRow { Id?: string; Name?: string }
-interface SoulCoreTypeRow { Id?: string; Name?: string }
+interface SoulCoreTypeRow { Id?: string; Name?: string; EffectStat?: number | null }
 interface SoulCoreLimitRow { Id?: string; Limit: number; Text: string }
 interface ClientStringRow { Text?: string }
 interface CurrencyItemRow { BaseItemType?: number | null; StackSize?: number; Description?: string }
@@ -454,6 +460,7 @@ export async function buildRunes(source: GgpkSource): Promise<RuneData> {
         socketArtByBase.get(core.BaseItemType!) ??
         defaultSocketArt(core.Type != null ? SoulCoreTypes[core.Type]?.Id : undefined, (base.Tags ?? []).flatMap((tag) => Tags[tag]?.Id ?? [])),
       ...marked('type', core.Type != null ? SoulCoreTypes[core.Type]?.Name : undefined),
+      effectStat: Stats[SoulCoreTypes[core.Type ?? -1]?.EffectStat ?? -1]?.Id ?? null,
       limit: runeLimit(core.Limit != null ? SoulCoreLimits[core.Limit] : undefined),
       stackSize: currency?.StackSize ?? null,
       ...marked('description', clientString(core.Description) || currency?.Description),

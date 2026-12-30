@@ -4,6 +4,12 @@ All notable changes to `@poe2-toolkit/rune-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `effectStat` of an augment: the stat of an item that raises the effect of its kind, from `SoulCoreTypes.EffectStat` (#153).
+
 ## [5.8.0] - 2026-12-29
 
 ### Changed

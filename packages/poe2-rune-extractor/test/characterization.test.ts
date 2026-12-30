@@ -43,6 +43,7 @@ const NEWER = new Set([
   'bondedMarkup',
   'type',
   'typeMarkup',
+  'effectStat',
   'limit',
   'stackSize',
   'description',
@@ -90,6 +91,10 @@ describe.skipIf(!available())('runes 1:1 against the deployed golden', () => {
     });
     expect(built['Idol of Maxarius']).toMatchObject({ type: 'Idol', limit: { count: 1 } });
     expect(built['Lesser Adept Rune']).toMatchObject({ type: 'Rune', limit: null, stackSize: 10 });
+    // What raises the effect of its kind: runes and soul cores have a stat, the rest none.
+    expect([...new Set(Object.values(built).map(({ type, effectStat }) => `${type}: ${effectStat}`))].sort()).toEqual([
+      'Abyssal Eye: null', 'Congealed Mist: null', 'Idol: null', 'Rune: local_rune_effect_+%', 'Soul Core: local_soul_core_effect_+%',
+    ]);
   });
 
   it('keeps the keyword links of an effect line', () => {

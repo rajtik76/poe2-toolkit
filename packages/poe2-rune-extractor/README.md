@@ -201,6 +201,10 @@ The rest of this section is the shape and the rules the types alone don't tell y
   `Idol`, `Abyssal Eye` (the gazes) or `Congealed Mist` (`Raven-Touched Shard`).
   `typeMarkup` keeps the link. Go by this field, not the name: 18 idols have a
   `Talisman` base id, and the unique augments name no kind at all.
+- **`effectStat`** is the stat of an item that raises the effect of its augments of
+  this kind: `local_rune_effect_+%` ("100% increased effect of Socketed Runes") for a
+  rune, `local_soul_core_effect_+%` for a soul core, `null` for the other kinds. One
+  stat raises every kind: `local_socketed_items_effect_+%` ("Socketed Augment Items").
 - **`limit`** is how many of the augment an item may hold, or `null` when there
   is no limit: `count`, and `label`, what the game writes after "Limited to"
   (`1`, or `1 Ancient Augment` for the unique augments; `labelMarkup` keeps its
@@ -321,7 +325,7 @@ they join is mapped in
 `Stats`, `StatsValues`, `BondedStats`, `BondedStatsValues`),
 `SoulCoreStatCategories` (`Id`, `Display`, `TargetItemClasses`, and
 `ItemClassFlag`, which dat-schema names since dat-schema#273), `ItemClasses`
-(`Id`, `Name`), `SoulCoreTypes` (`Id`, `Name`),
+(`Id`, `Name`), `SoulCoreTypes` (`Id`, `Name`, `EffectStat`),
 `SoulCoreLimits` (`Id`, `Limit`, `Text`), `ClientStrings2` (`Text`), `CurrencyItems`
 (`BaseItemType`, `StackSize`, `Description`), `BaseItemTypes` (`Name`,
 `ItemVisualIdentity`, `FlavourText`, `Tags`), `FlavourText` (`Text`), `ItemVisualIdentity`

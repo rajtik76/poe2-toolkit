@@ -102,7 +102,9 @@ shard. Every row has a base item and a name of its own.
 
 `Type` is a row in `SoulCoreTypes` (`Id`, `Name`, `EffectStat`,
 `SocketedStat`); the package reads `Name`, which carries a keyword link
-(`[SoulCore|Soul Core]`), into `type` and `typeMarkup`. The groups:
+(`[SoulCore|Soul Core]`), into `type` and `typeMarkup`, and
+`EffectStat`, a row in `Stats`, into `effectStat`: what raises the effect of the
+kind on an item. Runes and soul cores have one. The groups:
 
 | `Type` | `SoulCoreTypes.Id` | Shown | Contents (by name) |
 |---|---|---|---|
