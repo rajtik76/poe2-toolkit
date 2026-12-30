@@ -238,6 +238,26 @@ describe('an item tooltip', () => {
     ]);
   });
 
+  it("raises each augment by the item's mods that raise its effect, the bonded lines and the properties too", () => {
+    const core = augment({
+      effectStat: 'local_soul_core_effect_+%',
+      effectStats: [{ slot: 'Armour', stats: [{ stat: 'base_fire_damage_resistance_%', value: 10 }] }],
+      bondedStats: [{ slot: 'Armour', stats: [{ stat: 'base_maximum_mana', value: 7 }] }],
+    });
+    const mods = { ...MODS, Cores: mod([['local_soul_core_effect_+%', 10, 20]], { stats: [] }), Runes: mod([['local_rune_effect_+%', 100, 100]], { stats: [] }) };
+    const shield = { ...core, effectStats: [{ slot: 'Armour', stats: [{ stat: 'local_energy_shield', value: 10 }] }] };
+    const six = (one: typeof core) => Array.from({ length: 6 }, () => ({ augment: one, bonded: true }));
+    const input = (id: string, value: number, one = core) => ({ item: item({ armour: { armour: 0, evasion: 0, energyShield: 40, ward: 0, block: 0 } }), mods, explicits: [{ id, values: [value] }], augmentSlots: ['Armour'], augments: six(one) });
+    const text = (id: string, value: number) => lines(build({ ...input(id, value), descriptions: [DESCRIPTIONS, RUNE_DESCRIPTIONS] })).flat();
+
+    // Six of 11.6 are 66 in the game (Atziri's Splendour, 1.0.1.2.2), and of 8.12 are 48.
+    expect(text('Cores', 16)).toEqual(expect.arrayContaining(['+66% to Fire Resistance', 'Bonded: +48 to maximum Mana']));
+    expect(itemProperties(input('Cores', 16, shield)).energyShield?.value).toBe(106);
+    // What raises another kind does not.
+    expect(text('Runes', 100)).toContain('+60% to Fire Resistance');
+    expect(itemProperties(input('Runes', 100, shield)).energyShield?.value).toBe(100);
+  });
+
   it("falls back on an augment's own lines where its stats cannot be written", () => {
     const rune = augment({
       effects: ['Armour: +10% to Fire Resistance'],

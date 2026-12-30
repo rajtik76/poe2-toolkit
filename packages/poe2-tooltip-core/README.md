@@ -392,7 +392,8 @@ sceptre and belts, a separator between the groups:
   `socketed: { slots }` keeps them), as the game writes them on an item:
   without their slot, the stats of all of them summed by stat (two Greater
   Iron Runes in a body armour are one "36% increased Armour, Evasion and
-  Energy Shield"), the bonded ones with `bonded` after "Bonded:". Where that
+  Energy Shield"), each raised by the item's "increased effect of Socketed Augment
+  Items", "Runes" or "Soul Cores" (item-core's `augmentEffect`), the bonded ones with `bonded` after "Bonded:". Where that
   cannot be written (no descriptions, an augment of an older rune-extractor
   without `effectStats`, a stat the descriptions lack), each augment's own
   lines, without their slot;
@@ -578,7 +579,8 @@ by what it does not roll alone: a Molten Shortsword's 30% of its damage as fire.
 
 A socketed augment's stats (rune-extractor's `effectStats`, and `bondedStats`
 with `bonded`) for the item's slots apply as the item's own: a rune's 40%
-increased physical damage is in the weapon's damage row, as in the game. An
+increased physical damage is in the weapon's damage row, as in the game, raised by
+what raises the effect of the item's augments. An
 augment raises the level requirement to the level it requires, every mod to four
 fifths of its level, an implicit and a unique's too: a normal Visceral Quiver (61)
 requires 64 by its implicit, Defiance of Destiny on a Jade Amulet (8) 56.

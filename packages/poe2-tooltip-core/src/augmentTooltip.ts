@@ -6,6 +6,8 @@
  * request, as the game words them there ("Bonded: ...").
  */
 
+import { augmentEffect, raisedStats } from '@poe2-toolkit/item-core';
+
 import { TOOLTIP_COLOURS } from './colours.js';
 import { markupInline, markupLines } from './markup.js';
 import { labelledRow } from './rows.js';
@@ -71,6 +73,19 @@ export function slotStats(
   slots: readonly string[] | null,
 ): { stat: string; value: number }[] {
   return entries.filter(({ slot }) => slot === '' || slots === null || slots.includes(slot)).flatMap((entry) => entry.stats);
+}
+
+/**
+ * The stats of `entries` an item of `slots` takes ({@link slotStats}), raised by the item's own mods (`totals`, their
+ * stats summed) that raise the effect of the augment.
+ */
+export function socketedStats(
+  augment: Pick<TooltipAugment, 'effectStat'>,
+  entries: Parameters<typeof slotStats>[0],
+  slots: readonly string[] | null,
+  totals: ReadonlyMap<string, number>,
+): { stat: string; value: number }[] {
+  return raisedStats(slotStats(entries, slots), augmentEffect([...totals].map(([stat, value]) => ({ stat, value })), augment));
 }
 
 /** "Label: value", the label in the label colour, the value in the value colour. */

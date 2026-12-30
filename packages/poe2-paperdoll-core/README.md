@@ -207,7 +207,8 @@ paperdoll-extractor's `PaperdollData`, item-extractor's items (`itemClass`,
 `variants`, a base's `baseVariants`, and `width` and
 `height` handed on) and mod-extractor's mods (`rolls`), each by its name or key,
 rune-extractor's augments (`augments`, optional: without them the charm slots
-they add are not counted; `slotClasses`, `slotFlags`, `type`, `effectStats`)
+they add are not counted; `slotClasses`, `slotFlags`, `type`, `effectStat`,
+`effectStats`)
 and the uniques' definitions an app supplies (`uniques`, optional: the art an
 option picks). The shapes are spelled out in the package (`DollSlot`,
 `DollItem`, `DollMod`), so it depends on no extractor; a test keeps the

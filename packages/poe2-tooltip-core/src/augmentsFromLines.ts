@@ -7,10 +7,9 @@
 
 import { renderBlock, statIndexOf } from '@poe2-toolkit/ggpk/stat-descriptions';
 import type { StatIndex } from '@poe2-toolkit/ggpk/stat-descriptions';
-import { heldProblem, socketedAugments } from '@poe2-toolkit/item-core';
+import { augmentStats, heldProblem, socketedAugments } from '@poe2-toolkit/item-core';
 import type { ItemInstance } from '@poe2-toolkit/item-core';
 
-import { slotStats } from './augmentTooltip.js';
 import type { ItemInstanceData } from './instanceInput.js';
 
 /** The marker the copied text puts after an augment's line. */
@@ -36,7 +35,7 @@ function numbers(line: string): number[] {
 
 /**
  * The lines of the augments in the item's sockets as the item's tooltip writes them without the character's bonded
- * ones: their stats for the item's slots summed by stat, in the descriptions' order, a line of several rows split into
+ * ones: their stats for the item's slots, raised by its mods that raise them, summed by stat, in the descriptions' order, a line of several rows split into
  * them. `null` where a stat has no description, or an augment no stats (rune-extractor from before `effectStats`).
  */
 function linesOf(data: ItemInstanceData, index: StatIndex, item: ItemInstance): string[] | null {
@@ -48,7 +47,7 @@ function linesOf(data: ItemInstanceData, index: StatIndex, item: ItemInstance): 
 
   const totals = new Map<string, number>();
 
-  for (const { stat, value } of augments.flatMap(({ augment, slots }) => slotStats(augment.effectStats!, slots))) {
+  for (const { stat, value } of augmentStats(data, item)) {
     totals.set(stat, (totals.get(stat) ?? 0) + value);
   }
 

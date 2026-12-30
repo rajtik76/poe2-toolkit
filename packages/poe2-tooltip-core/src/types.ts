@@ -536,7 +536,8 @@ export interface ItemTooltipInput {
   origin?: { id?: string; format: string } | null;
   /**
    * The augments socketed in it: their lines for the item's slots, under the requirements, and their stats (rune-extractor's
-   * `effectStats`) applied to its properties, as the game applies them.
+   * `effectStats`) applied to its properties, as the game applies them, both raised by the item's mods that raise the
+   * effect of its augments ("increased effect of Socketed Runes").
    */
   augments?: readonly TooltipItemAugment[];
   /**
@@ -765,6 +766,8 @@ export interface TooltipAugment {
   /** "Rune", "Soul Core", "Idol", ... */
   type: string | null;
   typeMarkup?: string;
+  /** The stat of an item that raises the effect of its augments of this kind (rune-extractor's): `local_rune_effect_+%`. */
+  effectStat?: string | null;
   /** What follows "Limited to: ", or `null` for no limit. */
   limit: { label: string; labelMarkup?: string } | null;
   /** The stack size, `null` for an augment that is no currency item. */

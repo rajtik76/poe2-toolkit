@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import { augmentsFromLines } from '../src/index';
 import type { ItemInstanceData, TooltipAugment, TooltipItem } from '../src/index';
-import { augment, item } from './fixture';
+import { augment, item, mod } from './fixture';
 
 const DESCRIPTIONS = {
   blocks: [
@@ -103,6 +103,17 @@ describe('augmentsFromLines', () => {
       ['Fire Rune', 'Greater Fire Rune', 'Greater Fire Rune'],
     ]);
     expect(found.flat()).not.toContain('Boot Rune');
+  });
+
+  it("reads lines the item's mods have raised", () => {
+    const data = { ...DATA, mods: { Every: mod([['local_socketed_items_effect_+%', 60, 60]]) } };
+
+    // 12 by 60% more, its fraction dropped, is 19; two are 38.
+    expect(augmentsFromLines(data, hat(2, { explicits: [{ id: 'Every', values: [60] }] }), ['+38% to Fire Resistance (rune)'])).toEqual([
+      // 24 alone is 38 too.
+      ['Ancient Fire Rune', null],
+      ['Fire Rune', 'Fire Rune'],
+    ]);
   });
 
   it('finds in a corrupted item an augment that went in before', () => {

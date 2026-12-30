@@ -13,7 +13,7 @@ import type { RenderedBlock, StatIndex } from '@poe2-toolkit/ggpk/stat-descripti
 import { enchantmentKind, gameTier, isVaalUnique } from '@poe2-toolkit/mod-extractor/rolls';
 import type { RollMod } from '@poe2-toolkit/mod-extractor/rolls';
 
-import { slotStats, socketedLines } from './augmentTooltip.js';
+import { socketedLines, socketedStats } from './augmentTooltip.js';
 import { TOOLTIP_COLOURS } from './colours.js';
 import { corruptedLines } from './corrupted.js';
 import type { ItemFlaskProperties } from './flaskProperties.js';
@@ -516,16 +516,18 @@ function sumStats(stats: readonly { stat: string; value: number }[]): Map<string
 /**
  * The socketed augments' lines, as the game writes them on an item: without their slot, the stats of every augment
  * for the item's slots summed by stat (two Greater Iron Runes are one "36% increased Armour, Evasion and Energy
- * Shield"), the bonded ones after the game's "Bonded:" label. Where that cannot be written (no descriptions, an augment
- * of an older rune-extractor, a stat the descriptions lack), each augment's own lines without their slot. Without the
+ * Shield"), each augment's raised by the item's `mods` that raise its effect, the bonded ones too, after the game's
+ * "Bonded:" label. Where that cannot be written (no descriptions, an augment
+ * of an older rune-extractor, a stat the descriptions lack), each augment's own lines without their slot, not raised. Without the
  * item's slots (`augmentSlots`), each augment's lines with their slot, as nothing says which of them the item takes.
  */
-function augmentLines(input: ItemTooltipInput, { index, passiveName, data }: ModWriter): string[] {
+function augmentLines(input: ItemTooltipInput, mods: readonly ItemMod[], { index, passiveName, data }: ModWriter): string[] {
+  const own = statTotals(mods);
   const augments = (input.augments ?? []).map(({ augment, bonded = false, slots = input.augmentSlots ?? null }) => ({ augment, bonded, slots }));
 
   if (index !== null && augments.every(({ augment, slots }) => slots !== null && augment.effectStats && augment.bondedStats)) {
-    const effects = written(index, sumStats(augments.flatMap(({ augment, slots }) => slotStats(augment.effectStats!, slots))), passiveName);
-    const bondedOnes = written(index, sumStats(augments.flatMap(({ augment, bonded, slots }) => (bonded ? slotStats(augment.bondedStats!, slots) : []))), passiveName);
+    const effects = written(index, sumStats(augments.flatMap(({ augment, slots }) => socketedStats(augment, augment.effectStats!, slots, own))), passiveName);
+    const bondedOnes = written(index, sumStats(augments.flatMap(({ augment, bonded, slots }) => (bonded ? socketedStats(augment, augment.bondedStats!, slots, own) : []))), passiveName);
 
     if (effects.unresolved.length === 0 && bondedOnes.unresolved.length === 0) {
       return [...effects.lines, ...bondedOnes.lines.map((line) => `${clientString('bonded', data)} ${line}`)];
@@ -648,7 +650,7 @@ export function itemTooltip(input: ItemTooltipInput, data: TooltipData): Tooltip
     // The game sets what an item requires apart from its rows, not from its class line alone.
     ...(rows.length > 0 ? [[...itemClass, ...rows], requires] : [[...itemClass, ...requires]]),
     enchantLines(input, enchants, enchantTexts, writer),
-    augmentLines(input, writer).flatMap((line) => markupLines(line, TOOLTIP_COLOURS.itemAugments, data)),
+    augmentLines(input, [...implicits, ...explicits, ...enchants], writer).flatMap((line) => markupLines(line, TOOLTIP_COLOURS.itemAugments, data)),
     // A section of its own, after the socketed augments, as the game shows a sceptre's and a wand's.
     skillLines(input, [...implicits, ...explicits, ...enchants], data),
     // "I", as the game marks an implicit: no text of its data holds it.

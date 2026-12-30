@@ -4,6 +4,14 @@ All notable changes to `@poe2-toolkit/tooltip-core` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- "Increased effect of Socketed Runes", "Soul Cores" and "Augment Items" raise the socketed augments (#153): their lines,
+  the bonded ones too, the item's properties, and what `augmentsFromLines` looks for. For runes and soul cores it needs
+  rune-extractor's data extracted again (`effectStat`).
+
 ## [5.8.0] - 2026-12-29
 
 ### Added

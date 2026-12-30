@@ -17,6 +17,7 @@ export function rune(extra: Partial<Rune>): Rune {
     socketArt: null,
     socketArtShown: null,
     type: 'Rune',
+    effectStat: 'local_rune_effect_+%',
     limit: null,
     stackSize: 10,
     description: null,
