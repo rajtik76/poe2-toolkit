@@ -198,6 +198,25 @@ The jewels are the columns' names, so no key links them to `BaseItemTypes`; the 
 are those of its rows (a test holds them to it). Most of the mods roll naturally too;
 the `CraftedJewel*` ones and the three `JewelRadiusInc...To...` weigh 0 everywhere.
 
+## Bloodforged mods
+
+Domain 30 holds the mods "of Blood", ids `Conquerors*`: suffixes of level 65, each with
+spawn weights of 1 on the tags it goes on and 0 on `default` (a few have 0 on all: no item
+takes those). Four `ImplicitTags` name whose they are (`conquerors_karui_mod`, `_ezomyte_`,
+`_maraketh_`, `_vampire_`). No table links them to what puts them on; the texts do:
+
+- `CurrencyItems`: a Bloodvial "Applies a Bloodmark in place of a suffix modifier of your
+  choice", Komaki's on a weapon, Eldra's on armour, Rithva's on an amulet or a ring,
+  Sevira's on an amulet or a belt: the items the four tags' mods weigh on;
+- `KeywordPopups` `Bloodmark`: it behaves as a Forgemark "but transform into exclusive
+  Bloodforged Modifiers when the item is Reforged. An item may only have a single Bloodmark";
+- `KeywordPopups` `Forgemark`: it transforms into a Fractured Modifier; an item that has one
+  already takes no Forgemark, but any number of them before it is reforged.
+
+Checked on 298 builds of players (Path of Building's export, 1.0 to 1.0.1): 103 items have
+such a mod marked fractured. Each has one, each on a base its spawn weights let it on, all
+rare, of item level 78 and above.
+
 ## Spawn level
 
 `Mods.SpawnLevel_Override` is above 0 on 303 rows of 1.0.0.5.3, and there it, not
@@ -313,6 +332,7 @@ rows do not follow it. Join and compare by the number (`domainId`). On 1.0.0.5.3
 | 24 | `Heist Trinket` | Heist equipment, `HeistAgilityExperienceGain1_` | no |
 | 25 | `Watchstone` | `HeistTrinket*` | no |
 | 28 | `Unveiled` | the desecrated mods, `AbyssMod*` | in part: revealed at the Well of Souls |
+| 30 | `Sentinel` | the Bloodforged mods, `Conquerors*` | no |
 | 31 | `Memory Line` | `ExpeditionRelic*` | no |
 | 34 | `Tincture` | `MemoryLine*` | no |
 | 36 | `Necropolis Monster` | tablets, `Tower*` | no |

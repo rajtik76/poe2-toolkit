@@ -4,6 +4,14 @@ All notable changes to `@poe2-toolkit/mod-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- The Bloodforged mods, those a Bloodmark turns into ("of Blood", domain 30) (#164): `Mod.bloodforged`,
+  `isBloodforged(mod)` and `canBloodforge(item, mod)`. `goesOn` and `addableMods` take them, one on an item: an app that
+  puts on what `addableMods` offers must mark them fractured.
+
 ## [5.8.0] - 2026-12-29
 
 ### Added

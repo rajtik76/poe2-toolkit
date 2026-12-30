@@ -187,6 +187,10 @@ name. Each value is a `Mod`:
   domain `Unveiled`, so `domain` says `"Unveiled"`; branch on `desecrated`,
   not on that name. 470 mods on 1.0.0.5.3: 377 prefixes and suffixes (17 of
   them for waystones) and 93 of type `Unique`.
+- **`bloodforged`** is `true` on a Bloodforged mod ("of Blood", domain 30, which
+  dat-schema names `Sentinel`), absent on the rest: suffixes a Bloodmark turns into,
+  always fractured (`ConquerorsBootsImmuneToChill1`). Their spawn weights say on
+  which items.
 - **`essenceItemClasses`** are the item classes (`ItemClasses.Id`) an essence
   puts the mod on, absent when no essence gives it. An essence picks by item
   class, not by spawn tag, so its mods are gated by this list: a mod with the
@@ -277,7 +281,7 @@ without the number. The number is what joins a domain without a name: a
 waystone (`modDomain: null`, `modDomainId: 6`) rolls the waystone mods
 (`domain: "6"`, `domainId: 6`), which no name matches.
 
-`canRoll` is the natural pool, so three kinds of mod that do go on an item are
+`canRoll` is the natural pool, so four kinds of mod that do go on an item are
 not in it:
 
 - **A desecrated mod** is in its own domain (`Unveiled`), yet desecration puts
@@ -293,6 +297,13 @@ not in it:
   item knows: the option `desecrated`; a bone desecrates such an item no more; Omen of
   Putrefaction's up to six replace all its mods at once and corrupt it), and
   `rollMods` never rolls them.
+- **A Bloodforged mod** is in its own domain too (30). A Bloodvial puts a Bloodmark in
+  place of a suffix, and reforging the item turns that into one of these, by its spawn
+  weights, whatever the item's domain. `canBloodforge(item, mod)` is that filter,
+  `isBloodforged(mod)` says whether a mod is one. The game's keywords `Bloodmark` and
+  `Forgemark` have the rest: it is always fractured, and an item has one at most.
+  `goesOn` and `addableMods` take these mods, `addableMods` none beside another; the
+  item has it marked fractured, which only the item says. `rollMods` never rolls them.
 - **A Vaal unique modifier** has no spawn weight at all: a Vaal Cultivation Orb puts it on a corrupted Vaal
   unique. `isVaalUnique(mod)` says whether a mod is one, by its tag `mutatedunique_vaal`. No function here
   offers one: the data does not say on which unique it goes.
@@ -388,7 +399,8 @@ prefix or a suffix with a slot of its kind left (`AFFIX_LIMITS`: none on a
 normal item, 1 + 1 on a magic one, 3 + 3 on a rare; `limits` sets others, with a `total` the most of both
 together: give item-core's `affixLimits`, which knows a rare jewel's 2 + 2), not
 on it already, that `canRoll` on the item (or desecration puts there,
-`canDesecrate`, on a rare item without a desecrated mod, or a source: see
+`canDesecrate`, on a rare item without a desecrated mod, a Bloodmark,
+`canBloodforge`, on an item without a Bloodforged one, or a source: see
 below), shares no family with a mod it has
 (`families`: flat life and the life hybrid never roll together) and is of a `spawnLevel` within the
 item level. `rollWeight(item, mod, itemLevel)` is the weight it rolls with there, the

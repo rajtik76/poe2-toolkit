@@ -141,6 +141,11 @@ export interface Mod {
    */
   desecrated: boolean;
   /**
+   * On a Bloodforged mod ("of Blood"): `Mods.Domain` 30, which dat-schema's list names `Sentinel`. Never rolled naturally:
+   * a Bloodmark becomes one when its item is reforged, always fractured, one on an item, where its spawn weights let it.
+   */
+  bloodforged?: true;
+  /**
    * The item classes (`ItemClasses.Id`) an essence can put this mod on: `EssenceMods` through
    * `EssenceTargetItemCategories`. Absent when no essence grants it. A mod with this list and no positive spawn weight
    * comes only from an essence; one with both also rolls naturally (an essence's outcome tiers).
@@ -185,6 +190,9 @@ const RAISED_GENERATION_TYPES: Readonly<Record<number, { generationType?: 'Prefi
 
 /** `Mods.Domain` of the desecrated mods (dat-schema's `Unveiled`). */
 const DESECRATED_DOMAIN = 28;
+
+/** `Mods.Domain` of the Bloodforged mods (dat-schema's `Sentinel`). */
+const BLOODFORGED_DOMAIN = 30;
 
 /**
  * The schema's `ModGenerationType` enum by its value less 1, as its names stood when this list was made. The names it has
@@ -628,6 +636,7 @@ export async function buildMods(source: GgpkSource): Promise<ModData> {
       tags: readTags(mod, Tags),
       tagIds: readTagIds(mod, Tags),
       desecrated: mod.Domain === DESECRATED_DOMAIN,
+      ...(mod.Domain === BLOODFORGED_DOMAIN && { bloodforged: true as const }),
       ...(essence !== undefined && { essenceItemClasses: essence }),
       ...(emotion !== undefined && { liquidEmotionBases: emotion }),
       ...(granted !== undefined && { grantedSkills: granted }),

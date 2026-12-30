@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { addableMods, boneFits, canCorrupt, canDesecrate, canRoll, enchantmentKind, isDesecrated, isVaalUnique, checkModSources, essenceSources, fitsItemLevel, liquidEmotionSources, gameTier, genesisTreeSources, goesOn, modLadders, rollMods, rollValues, rollWeight, sourceFits, countedMod, stonefistSources, spawnLevel, spawnWeight } from '../src/rolls';
+import { addableMods, boneFits, canBloodforge, canCorrupt, isBloodforged, canDesecrate, canRoll, enchantmentKind, isDesecrated, isVaalUnique, checkModSources, essenceSources, fitsItemLevel, liquidEmotionSources, gameTier, genesisTreeSources, goesOn, modLadders, rollMods, rollValues, rollWeight, sourceFits, countedMod, stonefistSources, spawnLevel, spawnWeight } from '../src/rolls';
 import type { AffixMod, Bone, ModSource, RollableMod, RollMod } from '../src/rolls';
 
 const mod = (level: number, tier: number | null, over: Partial<RollMod> = {}): RollMod => ({
@@ -93,6 +93,30 @@ describe('canCorrupt', () => {
     const upgraded = weights(['default', 1]);
 
     expect([canCorrupt(jewel, 'CorruptionUpgradeJewelColdResist1', upgraded), canCorrupt(RING, 'CorruptionUpgradeJewelColdResist1', upgraded)]).toEqual([true, false]);
+  });
+});
+
+describe('canBloodforge', () => {
+  const blood = (tag: string, over: Partial<RollMod> = {}): RollMod =>
+    mod(65, 1, { domain: 'Sentinel', domainId: 30, generationType: 'Suffix', spawnWeights: [{ tag, weight: 1 }, { tag: 'default', weight: 0 }], ...over });
+
+  it("puts a Bloodforged mod where its spawn weights let it, whatever the item's domain, never rolled", () => {
+    const item = { ...RING, modDomainId: 1 };
+
+    expect([canBloodforge(item, blood('ring')), canBloodforge(item, blood('boots')), canBloodforge(item, mod(65, 1, { spawnWeights: [{ tag: 'ring', weight: 1 }] }))]).toEqual([true, false, false]);
+    expect([goesOn(item, 'Blood', blood('ring')), canRoll(item, blood('ring')), rollWeight(item, blood('ring'), 80)]).toEqual([true, false, 0]);
+    // By the number where the mod has it, else by name.
+    expect([isBloodforged({ domain: 'Renamed', domainId: 30 }), isBloodforged({ domain: 'Sentinel', domainId: 1 }), isBloodforged({ domain: 'Sentinel' })]).toEqual([true, false, true]);
+  });
+
+  it('is offered in a suffix left, one on an item, from its level', () => {
+    const affixes = { Chill: { ...blood('ring'), families: ['Chill'] }, Freeze: { ...blood('ring'), families: ['Freeze'] } };
+    const offered = (current: string[], options: { rarity: 'magic' | 'rare'; itemLevel?: number }) => addableMods(RING, affixes, current, options);
+
+    expect(offered([], { rarity: 'rare', itemLevel: 65 })).toEqual(['Chill', 'Freeze']);
+    expect(offered([], { rarity: 'rare', itemLevel: 64 })).toEqual([]);
+    expect(offered(['Chill'], { rarity: 'rare' })).toEqual([]);
+    expect(offered([], { rarity: 'magic' })).toEqual(['Chill', 'Freeze']);
   });
 });
 

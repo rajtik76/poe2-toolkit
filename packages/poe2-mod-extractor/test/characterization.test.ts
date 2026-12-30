@@ -33,7 +33,7 @@ function readPatch(): string {
 
 /**
  * A mod without the fields newer than the golden data, compared on their own: the lines with keyword links kept, the
- * tags by name and by id, the shown ends of each roll and whether it scales, whether it is desecrated, the item classes of its essences, the jewels of its emotions, the skills it grants,
+ * tags by name and by id, the shown ends of each roll and whether it scales, whether it is desecrated or Bloodforged, the item classes of its essences, the jewels of its emotions, the skills it grants,
  * its domain's number, the item level it goes on from.
  */
 function withoutNewer(mod: ModData[string]): object {
@@ -43,6 +43,7 @@ function withoutNewer(mod: ModData[string]): object {
   delete older.tags;
   delete older.tagIds;
   delete older.desecrated;
+  delete older.bloodforged;
   delete older.essenceItemClasses;
   delete older.liquidEmotionBases;
   delete older.grantedSkills;
@@ -153,6 +154,16 @@ describe.skipIf(!available())('mods 1:1 against the deployed golden', () => {
     // Worded apart at its ends ("reduced", "increased"): read through the line the text keeps, its sign kept.
     expect(built.UniqueManaRegeneration31?.stats).toEqual(['30% increased Mana Regeneration Rate']);
     expect(built.UniqueManaRegeneration31?.rolls[0]).toMatchObject({ min: -30, max: 30, displayMin: -30, displayMax: 30 });
+  });
+
+  it('marks the mods of domain 30 Bloodforged: suffixes of one name, kept to their items by their tags alone', () => {
+    const blood = Object.values(built).filter((mod) => mod.bloodforged);
+
+    // 74 on 1.0.1.2.2.
+    expect(blood.length).toBeGreaterThan(50);
+    expect(blood.every((mod) => mod.domainId === 30 && mod.generationType === 'Suffix' && mod.name === 'of Blood')).toBe(true);
+    expect(Object.values(built).filter((mod) => mod.domainId === 30 && !mod.bloodforged)).toEqual([]);
+    expect(blood.filter((mod) => mod.spawnWeights.some(({ tag, weight }) => tag === 'default' && weight > 0))).toEqual([]);
   });
 
   it('marks the mods of domain 28 desecrated: equipment, jewel and waystone affixes, abyss unique jewel mods', () => {

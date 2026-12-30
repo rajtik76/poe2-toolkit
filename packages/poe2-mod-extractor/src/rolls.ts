@@ -140,6 +140,27 @@ export function isDesecrated(mod: Pick<RollMod, 'domain' | 'domainId'>): boolean
   return mod.domainId != null ? mod.domainId === DESECRATED_DOMAIN.id : mod.domain === DESECRATED_DOMAIN.name;
 }
 
+/** The Bloodforged modifiers' domain: `Mods.Domain` 30 (`domainId`), which dat-schema names `Sentinel` (`domain`). */
+const BLOODFORGED_DOMAIN = { id: 30, name: 'Sentinel' } as const;
+
+/**
+ * Whether a mod is a Bloodforged one ("of Blood", domain 30, this package's `bloodforged`): what a Bloodmark turns into
+ * when its item is reforged. By {@link RollMod.domainId} where the mod has it, else by name.
+ */
+export function isBloodforged(mod: Pick<RollMod, 'domain' | 'domainId'>): boolean {
+  return mod.domainId != null ? mod.domainId === BLOODFORGED_DOMAIN.id : mod.domain === BLOODFORGED_DOMAIN.name;
+}
+
+/**
+ * Whether a Bloodmark puts a mod on an item: a Bloodforged mod ({@link isBloodforged}) where the first of its spawn
+ * weights whose tag the item has is above 0, whatever the item's domain. It never rolls naturally: a Bloodvial puts a
+ * Bloodmark in place of a suffix, and the Reforging Bench makes it such a mod. It is always fractured, and an item has
+ * one at most ("An item may only have a single Bloodmark", `KeywordPopups` `Bloodmark`).
+ */
+export function canBloodforge(item: Pick<RollItem, 'tags'>, mod: RollMod): boolean {
+  return isBloodforged(mod) && spawnsOn(item, mod);
+}
+
 /** The tag every Vaal unique modifier has (`Mods.ImplicitTags`), but for one: see {@link isVaalUnique}. */
 const VAAL_UNIQUE = 'mutatedunique_vaal';
 
@@ -227,13 +248,14 @@ export function sourceFits(item: Pick<RollItem, 'tags' | 'itemClass' | 'base'>, 
 
 /**
  * Whether a mod goes on an item: it rolls there ({@link canRoll}), desecration puts it there ({@link canDesecrate}, on a
- * rare item where `rarity` is given), or a source of it puts it there ({@link sourceFits}) and it is of the item's domain.
+ * rare item where `rarity` is given), a Bloodmark does ({@link canBloodforge}), or a source of it puts it there ({@link sourceFits}) and it is of the item's domain.
  * Given `bones`, a desecrated mod goes on only where one of them puts it: give those that fit the item's level
  * ({@link boneFits}). Without, by its spawn weights and the item's own tags alone.
  */
 export function goesOn(item: RollItem, id: string, mod: RollMod, sources: readonly ModSource[] = [], rarity?: AffixRarity, bones?: readonly Bone[]): boolean {
   return (
     canRoll(item, mod) ||
+    canBloodforge(item, mod) ||
     (bones === undefined ? canDesecrate(item, mod, rarity) : bones.some((bone) => canDesecrate(item, mod, rarity, bone))) ||
     sourced(item, id, mod, sources)
   );
@@ -542,7 +564,8 @@ const AFFIX_TYPES = { Prefix: 'prefixes', Suffix: 'suffixes' } as const;
 /**
  * The ids of the mods that can still go on an item that has `current`, by the game's rules: a prefix or a suffix with
  * a slot of its kind left (1 + 1 on a magic item, 3 + 3 on a rare), not on it already, that rolls on the item
- * ({@link canRoll}), desecration puts there on a rare item that has no desecrated mod yet ({@link canDesecrate}) or a
+ * ({@link canRoll}), desecration puts there on a rare item that has no desecrated mod yet ({@link canDesecrate}), a
+ * Bloodmark puts there on an item that has no Bloodforged mod yet ({@link canBloodforge}; the item has it fractured) or a
  * source of `sources` puts there ({@link goesOn}),
  * shares no family with a mod it has (flat life
  * and the life hybrid never roll together) and whose {@link spawnLevel} is within the item level, or which a source puts there ({@link fitsItemLevel}). In the order of `mods`. An id of
@@ -564,6 +587,8 @@ export function addableMods(
   const open = { Prefix: left('Prefix') > 0, Suffix: left('Suffix') > 0 };
   // A bone desecrates an item that has no desecrated mod yet: one at a time.
   const desecrated = revealed || have.some(isDesecrated);
+  // One Bloodmark an item.
+  const bloodforged = have.some(isBloodforged);
 
   return Object.entries(mods)
     .filter(([id, mod]) => {
@@ -578,6 +603,7 @@ export function addableMods(
         goesOn(item, id, mod, sources, rarity, usable) &&
         // A source puts one of Fists of Stone there, whatever the rarity.
         !((desecrated || rarity !== 'rare') && isDesecrated(counted)) &&
+        !(bloodforged && isBloodforged(mod)) &&
         !families.some((family) => taken.has(family))
       );
     })
@@ -613,7 +639,7 @@ export function rollValues(mod: Pick<RollableMod, 'rolls'>, random: () => number
  * The mods of an item that has `current`, its slots for the rarity filled at random as the game rolls them: each mod
  * picked among those that can still go on ({@link addableMods}) by the weight it rolls with there ({@link rollWeight}),
  * each of its rolls at a random value ({@link rollValues}), until no mod can go on or the item has `count`. A mod that does not roll there
- * ({@link canRoll}: a desecrated one, a source's) is never picked. The mods of `current` stay, first.
+ * ({@link canRoll}: a desecrated one, a Bloodforged one, a source's) is never picked. The mods of `current` stay, first.
  * A normal item takes none. `random` gives numbers in [0, 1): give a seeded one for the same item each time.
  */
 export function rollMods(

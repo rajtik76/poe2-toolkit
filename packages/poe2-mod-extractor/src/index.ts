@@ -23,7 +23,7 @@ export { buildModDescriptions, buildMods } from './buildMods.js';
 export type { ModData, Mod, ModRaise, ModRoll, ModSpawnWeight, RadiusPassives } from './buildMods.js';
 
 export {
-  addableMods, AFFIX_LIMITS, boneFits, canDesecrate, canRoll, checkModSources, countedMod, essenceSources, fitsItemLevel, gameTier, genesisTreeSources, goesOn, isDesecrated, isVaalUnique, liquidEmotionSources, MOD_COUNTS, modLadders, rollMods, rollValues, rollWeight, sourceFits,
+  addableMods, AFFIX_LIMITS, boneFits, canBloodforge, canDesecrate, canRoll, checkModSources, countedMod, essenceSources, fitsItemLevel, gameTier, genesisTreeSources, goesOn, isBloodforged, isDesecrated, isVaalUnique, liquidEmotionSources, MOD_COUNTS, modLadders, rollMods, rollValues, rollWeight, sourceFits,
   spawnLevel, spawnWeight, stonefistSources,
 } from './rolls.js';
 export type {
