@@ -94,6 +94,13 @@ describe('characterAttributes', () => {
     expect(characterAttributes(BASE, [less])).toMatchObject({ attributes: BASE, notApplied: [less] });
   });
 
+  it('gives back a ring that reflects or disables the other one', () => {
+    const rings = [stat('local_ring_duplicate_other_ring', 1), stat('local_ring_disable_other_ring', 1)];
+
+    expect(characterAttributes(BASE, rings).notApplied).toEqual(rings);
+    expect(characterResistances(rings).notApplied).toEqual(rings);
+  });
+
   it("gives back an attribute of the passives in a jewel's radius, not counted, and no other stat of theirs", () => {
     const strength = { ...stat('strength_+%', 3), radiusPassives: 'notable' as const };
     const flat = { ...stat('base_strength', 5), radiusPassives: 'small' as const };
@@ -145,5 +152,11 @@ describe('characterResistances', () => {
 
     expect(notApplied).toEqual([doubled, rings, radius, maximum]);
     expect(resistances.fire).toMatchObject({ uncapped: 0, maximum: 75 });
+  });
+
+  it('gives back a stat whose value names what it grants, and one that needs an active totem', () => {
+    const stats = [stat('unique_jewel_conquerors_demand_greater_affinity_selection', 1), stat('local_unique_mages_legacy_1', 9), stat('chaos_damage_resistance_%_while_totem_active', 10)];
+
+    expect(characterResistances(stats).notApplied).toEqual(stats);
   });
 });

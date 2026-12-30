@@ -83,6 +83,14 @@ const NOT_APPLIED: ReadonlySet<string> = new Set([
   'maximum_block_modifiers_apply_to_maximum_resistances_instead',
   // "Body Armour grants +75% to Fire Resistance".
   'body_armour_grants_x_base_fire_damage_resistance_%',
+  // The value names a row of a table, and the row has the stats: "Grants Lesser Glacial Affinity", "Legacy of Ruby".
+  'unique_jewel_conquerors_demand_lesser_affinity_selection',
+  'unique_jewel_conquerors_demand_medium_affinity_selection',
+  'unique_jewel_conquerors_demand_greater_affinity_selection',
+  'local_unique_mages_legacy_1',
+  'local_unique_mages_legacy_2',
+  'local_unique_mages_legacy_3',
+  'local_unique_mages_legacy_4',
   // For each of something the character has.
   'all_resistances_%_per_equipped_corrupted_item',
   'base_chaos_damage_resistance_%_per_equipped_corrupted_item',

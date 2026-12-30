@@ -17,6 +17,9 @@ const CHANGES_OTHERS: ReadonlySet<string> = new Set([
   'equipped_ring2_effect_of_bonuses_+%',
   'equipped_amulet_effect_of_bonuses_+%',
   'empowered_medallion_amulet_effect_of_bonuses_+%',
+  // "Reflects opposite Ring", "Disables opposite Ring".
+  'local_ring_duplicate_other_ring',
+  'local_ring_disable_other_ring',
   'phylactery_jewel_socket_effect_+%',
   'quiver_mod_effect_+%',
   'focus_mod_effect_+%',

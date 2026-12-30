@@ -141,7 +141,9 @@ describe.skipIf(!available)('a real character', () => {
       ...Object.values(augments).flatMap(({ effectStats = [] }) => effectStats.flatMap((entry) => entry.stats.map(({ stat }) => stat))),
     ]);
     // They change what a passive, a jewel or an item gives, and with it any attribute of theirs.
-    const changing = /passives?_(in_radius_)?(effect|does|grant_nothing|applied)|passives_in_radius_(applied|grant_nothing)|copy_stats|nearby_passives_|alternate_tree_version|effect_of_bonuses|(socket|quiver|focus)_(mod_)?effect_\+%|socket_mod_effect|instead_of_you|arcane_archery/;
+    const changing = /passives?_(in_radius_)?(effect|does|grant_nothing|applied)|passives_in_radius_(applied|grant_nothing)|copy_stats|nearby_passives_|alternate_tree_version|effect_of_bonuses|(socket|quiver|focus)_(mod_)?effect_\+%|socket_mod_effect|instead_of_you|arcane_archery|_other_ring$/;
+    // Their value names a row of a table, and some of its rows give resistances.
+    const byRow = /affinity_selection$|mages_legacy_\d/;
     // They name a resistance and change none of the character's own.
     const notOwn = /penetrat|enem|minion|^totems?_|companion|zombie|^allies_|leech|^map_|monster|heist|honour|abyssal_wasting|ignore|resisted_by|_resist_(aura|gem)|exposure|ignites?_|freeze_applies|curse|^support_|^skill_|increased_by_(un|over)capped|lowest_uncapped|_per_(\d+%_|1%_)?(cold|chaos|lightning|fire)_resistance|_per_x_capped|_above_75|also_grants|does_not_apply/;
     const unknown = [...stats].filter((stat) => {
@@ -151,7 +153,7 @@ describe.skipIf(!available)('a real character', () => {
       const inAttributes = attributes.notApplied.length > 0 || Object.values(attributes.breakdown).some(({ flat, increased }) => flat.length + increased.length > 0);
       const inResistances = notApplied.length > 0 || Object.values(resistances).slice(0, 3).some(({ areaPenalty }) => areaPenalty === 0) || Object.values(resistances).some(({ added, addedToMaximum }) => added.length + addedToMaximum.length > 0);
 
-      return (((named.test(stat) && !others.test(stat)) || changing.test(stat)) && !inAttributes) || (((/resist/.test(stat) && !notOwn.test(stat)) || changing.test(stat)) && !inResistances);
+      return (((named.test(stat) && !others.test(stat)) || changing.test(stat)) && !inAttributes) || (((/resist/.test(stat) && !notOwn.test(stat)) || changing.test(stat) || byRow.test(stat)) && !inResistances);
     });
 
     expect(unknown).toEqual([]);

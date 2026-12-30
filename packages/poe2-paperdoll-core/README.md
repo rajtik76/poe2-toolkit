@@ -283,7 +283,7 @@ of `treeStats` and `equipmentStats` stay with their values.
 - **`notApplied`** lists the stats met that change an attribute and are not counted, as how the game counts them was not
   seen: "20% less Attributes", "Body Armour grants 20% increased Strength", "5% increased Attributes per Socket filled".
   So are what changes all that an item, a jewel or a passive gives, whether or not that has an attribute: the bonuses of
-  the rings raised, the effect of small passives, Strength from passives in a jewel's radius made Dexterity, passives
+  the rings raised, a ring that reflects or disables the other one (Kalandra's Touch), the effect of small passives, Strength from passives in a jewel's radius made Dexterity, passives
   conquered by a historic jewel. And so is an attribute a jewel gives to the passives in its radius (item-core's
   `radiusPassives`). With any there, the attributes are not certain.
 
@@ -333,8 +333,9 @@ The numbers are in no table of the game's data: the text is `ClientStrings` `Act
   a test.
 - **Not seen in the game:** a raised maximum, and a resistance unaffected by area penalties. They go by the game's texts.
 - **`notApplied`** is as for the attributes: the stats met that change a resistance and are not counted. They have a rule of
-  their own ("Chaos Resistance is doubled", "Your Maximum Resistances are 75%"), hang on a condition ("while on Low Life", "per
-  Power Charge"), or change what other parts give. With any there, the resistances are not certain.
+  their own ("Chaos Resistance is doubled", "Your Maximum Resistances are 75%"), hang on a condition ("while on Low Life", "while
+  you have a Totem", "per Power Charge"), have a value that only names what they grant (the affinities of Pale Sovereign's
+  Demand, the legacies of Mageblood), or change what other parts give. With any there, the resistances are not certain.
 
 ## What it reads of the data
 
