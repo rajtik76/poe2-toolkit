@@ -11,6 +11,9 @@ const PANEL = `${UI}InventoryPanel/InventoryPanelUpperBackground.dds`;
 
 const TABLES: Record<string, TableRow[]> = {
   Inventories: [{ Id: 'MainInventory1' }, { Id: 'BodyArmour1' }, { Id: 'Weapon1' }, { Id: 'Offhand1' }, { Id: 'Ring2' }, {}, ...['ArmLeft', 'ArmRight', 'LegLeft', 'LegRight'].map((limb) => ({ Id: `Incursion${limb}` }))],
+  ItemClasses: [{ Id: 'Gloves' }, { Id: 'Boots' }, { Id: 'Body Armour' }, { Id: 'Helmet' }],
+  // Not in their order.
+  ChakraSlots: [{ Id: 4, ItemClass: 1 }, { Id: 0, ItemClass: 3 }, { Id: 1, ItemClass: 2 }, { Id: 2, ItemClass: 2 }, { Id: 3, ItemClass: 0 }],
   ItemBoxPaperDollInventoryLayout: [
     { Inventory: 1, Width: 2, Height: 3, X: 407, Y: 312, CellSize: 78 },
     { Inventory: 2, Width: 2, Height: 4, X: 101, Y: 156, CellSize: 78 },
@@ -44,7 +47,7 @@ function source(
     file: () => Promise.resolve(null),
     dds: (path: string) => Promise.resolve(path === PANEL ? panel : path === RING_FRAME ? ringFrame : pixel(2, 2)),
     // The jewels' fills the patch has decode as any sprite; another name is not in the patch.
-    uiSprite: (name: string) => Promise.resolve(name === RING ? ring : name === JEWEL_RING ? jewelRing : fills.includes(name) ? pixel(62, 62) : null),
+    uiSprite: (name: string) => Promise.resolve(name === RING ? ring : name === JEWEL_RING ? jewelRing : fills.includes(name) || /MonkChakra|FourIconButton/.test(name) ? pixel(62, 62) : null),
   };
 }
 
@@ -173,6 +176,32 @@ describe('buildPaperdoll', () => {
     await expect(buildPaperdoll(source({ ...TABLES, Inventories: TABLES.Inventories!.slice(0, 7) }))).rejects.toThrow('Inventories has no IncursionArmRight');
   });
 
+  it("gives the runes on the body their button, their panel and its five sockets, each the item class of the game's order", async () => {
+    const { tattoos } = await buildPaperdoll(source());
+
+    expect(tattoos).toMatchObject({
+      stat: 'enable_chakras',
+      button: {
+        x: 52,
+        y: 662,
+        width: 62,
+        image: 'Art/2DArt/UIImages/InGame/MonkChakraOpenButton',
+        image4k: 'Art/2DArt/UIImages/InGame/4K/MonkChakraOpenButton',
+        frame: { normal: { image: 'Art/2DArt/UIImages/Common/FourIconButtonNormal' }, hover: {}, pressed: { image4k: 'Art/2DArt/UIImages/Common/4K/FourIconButtonPressed' } },
+      },
+      panel: { x: -322, y: 745, width: 332, height: 448, image: `${UI}MonkChakraBG.dds` },
+      source: 'measured',
+    });
+    expect(tattoos.sockets.map(({ itemClass, x, y, width }) => [itemClass, x, y, width])).toEqual([
+      ['Helmet', 137, 69, 62],
+      ['Body Armour', 96, 144, 62],
+      ['Body Armour', 179, 144, 62],
+      ['Gloves', 137, 219, 62],
+      ['Boots', 137, 294, 62],
+    ]);
+    await expect(buildPaperdoll(source({ ...TABLES, ChakraSlots: [{ Id: 0, ItemClass: 3 }] }))).rejects.toThrow("ChakraSlots has 1 sockets, the panel's art 5");
+  });
+
   it('places the weapon set tabs over both weapon slots and the small slots of the other set beside them', async () => {
     const data = await buildPaperdoll(source());
 
@@ -252,6 +281,7 @@ describe('buildPaperdoll', () => {
 
   it('places the third ring over the left ring, level with the amulet, in its own frame, and none without both', async () => {
     const withRings = {
+      ...TABLES,
       Inventories: [...TABLES.Inventories!, { Id: 'Ring1' }, { Id: 'Amulet1' }],
       ItemBoxPaperDollInventoryLayout: [
         ...TABLES.ItemBoxPaperDollInventoryLayout!,
@@ -304,15 +334,17 @@ describe('paperdollArt and extractPaperdoll', () => {
     const data = await buildPaperdoll(source());
     const art = paperdollArt(data);
 
-    // The panel, four frames, the charm lock, four limbs, six tab images and the small slot: seventeen, each in two sizes.
-    expect(art).toHaveLength(34);
-    expect(new Set(art).size).toBe(34);
+    // The panel, four frames, the charm lock, four limbs, six tab images, the small slot and the panel of the body's runes: eighteen,
+    // each in two sizes.
+    expect(art).toHaveLength(36);
+    expect(new Set(art).size).toBe(36);
 
     const bundle = await extractPaperdoll(source());
 
     expect(bundle.data).toEqual(data);
-    // And the sprites: the socket ring, the jewel socket's and the four jewels' fills.
-    expect(Object.keys(bundle.icons.icons)).toHaveLength(40);
+    // And the sprites: the socket ring, the jewel socket's, the four jewels' fills, the button of the body's runes and its
+    // frame's three states in two sizes each.
+    expect(Object.keys(bundle.icons.icons)).toHaveLength(50);
     expect(bundle.icons.icons[PANEL.replace(/\.dds$/, '.png')]).toBeDefined();
     expect(bundle.icons.icons[`${RING}.png`]).toBeDefined();
     expect(bundle.icons.icons[`${JEWEL_RING}.png`]).toBeDefined();

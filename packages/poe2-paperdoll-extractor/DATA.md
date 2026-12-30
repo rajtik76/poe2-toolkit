@@ -162,6 +162,28 @@ there:
 Two arms, and a leg alone, were not seen: they are placed as the other pair is. Which
 picture is the left limb's no table says: the first is taken for it.
 
+### The runes on the body
+
+`ChakraSlots` (`Id`, `ItemClass`, a row in `ItemClasses`) has the five sockets the Martial Artist's Runic
+Meridians (`enable_chakras`) gives: a helmet's, two of a body armour, gloves' and
+boots'. The game's own item data numbers them the same way: a character's runes there
+are in the inventory `Chakra` at 0 to 4 (raw items on poe.ninja, 1.0.1.2.2), a helmet's
+rune at 0, a boots' at 4. A character that gave the passive up still has its runes
+there.
+
+What goes in one is `SoulCores.CanSocketInMartialArtistSlots` (rune-extractor's
+`canSocketInMartialArtistSlots`) and a line for the socket's item class, for armour or
+for all equipment: 70 to 75 runes a socket.
+
+The art is `InGame/MonkChakraOpenButton`, the sign alone, over the frame of a small button,
+`Common/FourIconButtonNormal` (`Hover`, `Pressed`), and `InGame/MonkChakraBG`, which has the five
+empty sockets drawn in. On screenshots of the game (#169, the panel at 0.902) the
+button is at 52, 662 and the panel at -322, 745, its drawing matched at a correlation of
+0.96. The frame is the best of
+1057 small square sprites matched on the button's border, on the sign's own middle. The sockets were found in the art itself, by the empty socket's ring. The game's
+button says "Show Tattooed Runes" and "Hide Tattooed Runes" (`ClientStrings`). Whether
+it is there without the passive was not seen.
+
 ### The third weapon set
 
 `Inventories` has `Weapon3` and `Offhand3`, and the art a third tab

@@ -28,18 +28,23 @@ describe.skipIf(!available())('the paper doll against the golden', () => {
     built = await buildPaperdoll(await createCdnSource({ patch, tablesDir: TABLES_DIR, cacheDir: join(EXTRACT, '.cache') }));
   });
 
-  it('reproduces it exactly, the jewel sockets, the charm slots past the third and the limbs newer than the golden', () => {
+  it('reproduces it exactly, the jewel sockets, the charm slots past the third, the limbs and the runes on the body newer than the golden', () => {
     // Both sides lose them, so golden data from before them and from a release that has them compare the same.
     const older = (data: PaperdollData): Partial<PaperdollData> => {
       const rest: Partial<PaperdollData> = { ...data };
 
       delete rest.jewelSockets;
       delete rest.charms;
+      delete rest.tattoos;
 
       return { ...rest, slots: data.slots.filter(({ id }) => !/^(Charm[4-6]|Incursion)/.test(id)) };
     };
 
     expect(older(built)).toEqual(older(JSON.parse(readFileSync(GOLDEN, 'utf8')) as PaperdollData));
+  });
+
+  it('gives the sockets on the body in the order the game has them', () => {
+    expect(built.tattoos.sockets.map(({ itemClass }) => itemClass)).toEqual(['Helmet', 'Body Armour', 'Body Armour', 'Gloves', 'Boots']);
   });
 
   it("draws the jewel sockets with the game's jewel socket sprite, at its size", () => {

@@ -5,7 +5,7 @@ import type { PaperdollIconsResult } from './buildIcons.js';
 import { buildPaperdoll } from './buildPaperdoll.js';
 import type { PaperdollData, PaperdollSource } from './buildPaperdoll.js';
 
-export { buildPaperdoll, MEASURED, paperdollArt } from './buildPaperdoll.js';
+export { buildPaperdoll, MEASURED, paperdollArt, paperdollSprites } from './buildPaperdoll.js';
 export type {
   PaperdollArt,
   PaperdollBox,
@@ -18,6 +18,7 @@ export type {
   PaperdollSlot,
   PaperdollSockets,
   PaperdollSource,
+  PaperdollTattoos,
   PaperdollWeaponSetTab,
 } from './buildPaperdoll.js';
 export { buildPaperdollIcons } from './buildIcons.js';

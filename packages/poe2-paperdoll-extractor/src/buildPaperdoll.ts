@@ -151,6 +151,28 @@ export interface PaperdollJewelSockets {
   source: PaperdollOrigin;
 }
 
+/**
+ * The runes tattooed on the body ("Tattooed Runes"), which the Martial Artist's Runic Meridians gives sockets for: a
+ * button on the doll opens a panel of its own beside the inventory.
+ */
+export interface PaperdollTattoos {
+  /** The stat of the passive that gives the sockets, by tree-extractor's `statIds`: `enable_chakras`. */
+  stat: string;
+  /**
+   * The button, on the doll: its sign, and under it the game's frame of a small button, by its state. All are UIImages
+   * sprite names, decoded to the name plus `.png`.
+   */
+  button: PaperdollBox & PaperdollArt & { frame: { normal: PaperdollArt; hover: PaperdollArt; pressed: PaperdollArt } };
+  /** The panel, its place counted from the doll's top left as every box is: left of it, level with the inventory's grid. */
+  panel: PaperdollBox & PaperdollArt;
+  /**
+   * The sockets in the game's order (`ChakraSlots`), each on the panel's art, from its top left, which draws the empty
+   * ones; a rune's art goes over it. A socket takes the runes that go in `itemClass` (item-extractor's).
+   */
+  sockets: (PaperdollBox & { itemClass: string })[];
+  source: PaperdollOrigin;
+}
+
 export interface PaperdollData {
   /** The panel's size: its art's. */
   width: number;
@@ -167,6 +189,7 @@ export interface PaperdollData {
   slots: PaperdollSlot[];
   pieces: PaperdollPiece[];
   charms: PaperdollCharms;
+  tattoos: PaperdollTattoos;
   weaponSetTabs: PaperdollWeaponSetTab[];
   otherSetSlots: PaperdollOtherSetSlot[];
   sockets: PaperdollSockets;
@@ -198,6 +221,8 @@ const BACKGROUND = art('InventoryPanel/InventoryPanelUpperBackground');
  * `largeCharms` and `limbs` from screenshots of videos, scaled down: to a pixel or two. The large frame is level with the
  * flasks', and its lines fall on the shot's. A limb's art is drawn at its size: one arm alone level with the gloves'
  * middle, two legs one over the other about the boots' middle. Two arms, and a leg alone, are placed as the other pair is.
+ * `tattoos` from a screenshot scaled down, the button and the panel matched by their art (the panel's drawing at a
+ * correlation of 0.96); its sockets are where the empty ones are in the panel's own art, by the socket's ring.
  * `sockets` from the sockets of a crossbow, a body armour and a helmet: the ring sprite drawn at its size, one cell from
  * one socket's centre to the next, the sockets' centre 2 px left of and 5 px above the art's (to a pixel of the shot).
  */
@@ -213,6 +238,11 @@ export const MEASURED = {
   charmsInside: { x: 7, y: 7, width: 232, height: 74 },
   largeCharmsInside: { x: 7, y: 7, width: 232, height: 152 },
   limbs: { arm: 151, leg: 758, y: [426, 486], alone: 456, size: 68 },
+  tattoos: {
+    button: { x: 52, y: 662, width: 62, height: 62 },
+    panel: { x: -322, y: 745, width: 332, height: 448 },
+    sockets: [{ x: 137, y: 69 }, { x: 96, y: 144 }, { x: 179, y: 144 }, { x: 137, y: 219 }, { x: 137, y: 294 }],
+  },
   tabs: { weapon: [131, 179], offhand: [743, 790], y: 48, width: 56, height: 48 },
   // With a third weapon set the tabs sit further apart, still centred over the slot, and the small slots are two.
   tabs3: { weapon: [110, 157, 204], offhand: [721, 769, 816] },
@@ -436,6 +466,36 @@ function beltSlots(cell: number): { slots: PaperdollSlot[]; pieces: PaperdollPie
   };
 }
 
+/** A UIImages sprite and its 4K variant, by name: cut to what is drawn of it, where the textures of a small one leave a margin of another part in each size. */
+function sprite(folder: string, name: string): PaperdollArt {
+  return { image: `Art/2DArt/UIImages/${folder}/${name}`, image4k: `Art/2DArt/UIImages/${folder}/4K/${name}` };
+}
+
+interface ChakraSlotRow { Id: number; ItemClass: number }
+
+/** The tattooed runes' button and panel, the item class of each socket from `ChakraSlots`; fails for another number of them than the panel's art has. */
+async function tattoos(source: PaperdollSource, ring: { width: number; height: number }): Promise<PaperdollTattoos> {
+  const ItemClasses = (await source.table('ItemClasses')) as { Id: string }[];
+  const rows = [...((await source.table('ChakraSlots')) as unknown as ChakraSlotRow[])].sort((a, b) => a.Id - b.Id);
+  const { button, panel, sockets } = MEASURED.tattoos;
+
+  if (rows.length !== sockets.length) {
+    throw new Error(`ChakraSlots has ${rows.length} sockets, the panel's art ${sockets.length}`);
+  }
+
+  return {
+    stat: 'enable_chakras',
+    button: {
+      ...button,
+      ...sprite('InGame', 'MonkChakraOpenButton'),
+      frame: { normal: sprite('Common', 'FourIconButtonNormal'), hover: sprite('Common', 'FourIconButtonHover'), pressed: sprite('Common', 'FourIconButtonPressed') },
+    },
+    panel: { ...panel, ...art('MonkChakraBG') },
+    sockets: sockets.map((at, index) => ({ ...at, width: ring.width, height: ring.height, itemClass: ItemClasses[rows[index]!.ItemClass]!.Id })),
+    source: 'measured',
+  };
+}
+
 /** The tabs of the panel of two weapon sets, then the panel of three's. */
 function weaponSetTabs(): PaperdollWeaponSetTab[] {
   const { y, width, height } = MEASURED.tabs;
@@ -565,11 +625,19 @@ export async function buildPaperdoll(source: PaperdollSource): Promise<Paperdoll
     slots: [...equipment, ...thirdRing(equipment, ringFrame), ...belt.slots, ...limbSlots(Inventories)],
     pieces: belt.pieces,
     charms: belt.charms,
+    tattoos: await tattoos(source, ring),
     weaponSetTabs: weaponSetTabs(),
     otherSetSlots: otherSetSlots(),
     sockets: { ring: SOCKET_RING, width: ring.width, height: ring.height, ...MEASURED.sockets, source: 'measured' },
     jewelSockets: { ring: JEWEL_RING, width: jewelRing.width, height: jewelRing.height, fills: { ...JEWEL_FILLS }, source: 'inferred' },
   };
+}
+
+/** Every sprite the data names: what {@link buildPaperdollIcons} decodes beside the DDS files. */
+export function paperdollSprites({ sockets, jewelSockets, tattoos: { button } }: PaperdollData): string[] {
+  const buttonArt = [button, ...Object.values(button.frame)].flatMap(({ image, image4k }) => [image, image4k]);
+
+  return [sockets.ring, jewelSockets.ring, ...Object.values(jewelSockets.fills), ...buttonArt];
 }
 
 /** Every DDS the data names: what {@link buildPaperdollIcons} decodes, beside the socket ring's sprite. */
@@ -578,6 +646,7 @@ export function paperdollArt(data: PaperdollData): string[] {
     data.background,
     ...data.pieces,
     data.charms.largeFrame,
+    data.tattoos.panel,
     ...data.slots.flatMap((slot) => (slot.itemArt ? [slot.itemArt] : [])),
     ...data.slots.flatMap((slot) => (slot.locked ? [slot.locked] : [])),
     ...data.slots.flatMap((slot) => (slot.frame ? [slot.frame] : [])),

@@ -8,6 +8,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `tattoos`: the runes tattooed on the body, their button, their panel and its five sockets (#169). It reads two tables
+  more, `ChakraSlots` and `ItemClasses`.
 - The slots `Charm4` to `Charm6` (`unlockable`) and `charms`: the most charm slots there can be, the stats that add them,
   and the large frame the panel shows from the fourth on, with each slot's place in it (#104).
 - The slots of the Transcendent limbs, `IncursionArmLeft`, `IncursionArmRight`, `IncursionLegLeft` and

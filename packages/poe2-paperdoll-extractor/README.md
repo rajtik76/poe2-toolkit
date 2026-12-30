@@ -106,6 +106,14 @@ scaled by screen height / 1600 (0.9 at 1440p). The panel is its art,
   `largeFrom`, the number of them (4) from which the panel shows the
   **`largeFrame`** in place of the piece `Charms`, with the box of each charm slot
   in it (`slots`).
+- **`tattoos`** are the runes tattooed on the body, which the Martial Artist's Runic
+  Meridians gives sockets for (`stat`, `enable_chakras`): the `button` on the doll (its sign, and the
+  game's `frame` under it by its state, all sprite names),
+  the `panel` it opens, and its five `sockets`, each on the panel's art with the
+  `itemClass` whose runes go in it. The art has the empty sockets; a rune's
+  `socketArtShown` goes over one. The panel's box is where the game has it, left of
+  the doll and level with the inventory's grid: an app without an inventory puts it
+  where it likes.
 - **`weaponSetTabs`** are the tabs over each weapon slot that swap the set
   shown, each with its `active` art (its set is shown) and its `inactive` art,
   and `sets`, the panel it is on: of two weapon sets, or of three, whose tabs
@@ -147,7 +155,7 @@ name plus `.png`; `icons.report` counts what was `packed` and what
 the patch could not serve (`missing`, skipped, by name in `missingRefs`).
 
 The steps are exported apart too: `buildPaperdoll(source)` for the data,
-`buildPaperdollIcons(source, data)` for the PNGs, `paperdollArt(data)` for the names of
+`buildPaperdollIcons(source, data)` for the PNGs, `paperdollArt(data)` and `paperdollSprites(data)` for the names of
 the art the data uses.
 
 ## How it works
@@ -157,9 +165,9 @@ Where the data lives and how it was found and measured:
 
 ### Tables and columns this needs
 
-`Inventories` (`Id`) and `ItemBoxPaperDollInventoryLayout` (`Inventory`,
+`Inventories` (`Id`), `ItemBoxPaperDollInventoryLayout` (`Inventory`,
 `Width`, `Height`, `X`, `Y`, `CellSize`, which dat-schema names since
-dat-schema#273). `GGPK_COLUMNS` lists them: give it
+dat-schema#273), `ChakraSlots` (`Id`, `ItemClass`) and `ItemClasses` (`Id`). `GGPK_COLUMNS` lists them: give it
 to `exportTables` (`GGPK_TABLES` is the tables alone). The art is read as files of the source (`source.dds`), the
 socket ring through the sprite index (`source.uiSprite`).
 
