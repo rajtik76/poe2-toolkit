@@ -59,6 +59,31 @@ const connections = scene.connections.filter((c) => c.from === ${skill} || c.to 
 const passive = passiveNode(data, ${skill}, allocation); // PassiveNode${circle}${attribute}`;
 }
 
+/** The calls that say what a build's tree gives, and the attributes out of it. */
+export function treeStatsCode(patch: string, allocation: BuildAllocation): string {
+  return `import { createCdnSource, exportTables } from '@poe2-toolkit/ggpk';
+import { statTotals } from '@poe2-toolkit/item-core';
+import { characterAttributes } from '@poe2-toolkit/paperdoll-core';
+import { extractTree, GGPK_COLUMNS } from '@poe2-toolkit/tree-extractor';
+import { treeStats, type BuildAllocation } from '@poe2-toolkit/tree-core';
+import { normalizeGggTree } from '@poe2-toolkit/tree-core/ggg';
+
+${sourceSetup(patch, 'GGPK_COLUMNS')}
+
+const { data: raw } = await extractTree(source);
+const data = normalizeGggTree(raw, patch);
+const allocation = ${JSON.stringify(allocation)} satisfies BuildAllocation;
+
+// Core: each value with the passive, the quest reward or the jewel it comes from, with weapon set 1 held.
+// Options: jewels, item-core's itemStats of each by its socket; granted, an amulet's instilled notable
+const stats = treeStats(data, allocation, { weaponSet: 1 }); // TreeStat[]
+const totals = statTotals(stats); // Record<string, number>, by stat id
+
+// The attributes: the class's own with the stats; for a whole character add paperdoll-core's equipmentStats to them
+const { baseStr, baseDex, baseInt } = data.classes.find(({ id }) => id === allocation.classId)!;
+const { attributes, breakdown, notApplied } = characterAttributes({ str: baseStr, dex: baseDex, int: baseInt }, stats);`;
+}
+
 /** The calls behind one quest reward: the export, the reward as the build has it, and its place on the ring. */
 export function questRewardCode(skill: number, patch: string, allocation: BuildAllocation): string {
   return `import { createCdnSource, exportTables } from '@poe2-toolkit/ggpk';

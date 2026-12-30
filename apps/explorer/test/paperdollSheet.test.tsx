@@ -215,6 +215,18 @@ describe('paper doll sheet', () => {
     expect(title(host)).toBe('No slot picked');
   });
 
+  it('gives what the equipment does by stat id, the whole doll with its runes on the body, and one slot alone', async () => {
+    const host = await open('&tattoos=1');
+    const sources = () => [...host.querySelectorAll('.detail .stat-breakdown li span')].map((each) => each.textContent!);
+
+    expect(sources().some((each) => each.startsWith('body '))).toBe(true);
+    expect(sources().some((each) => each.startsWith('Belt1 · '))).toBe(true);
+    click(row(host, 'Belt1'));
+    click(tab(host, 'Core'));
+    expect(sources().length).toBeGreaterThan(0);
+    expect(sources().every((each) => each.startsWith('Belt1 · '))).toBe(true);
+  });
+
   it('keeps every slot in the list that scrolls, so a low window does not push them out of the panel', async () => {
     const host = await open();
     const rows = [...host.querySelectorAll('.sidebar .node-row:not(.bundle-row)')];

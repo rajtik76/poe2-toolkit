@@ -30,19 +30,26 @@ const slots = picked ? itemAugmentSlots(data, picked.item, augment) : [];
 const tooltip = buildTooltip({ kind: 'augment', name: ${name}, augment, socketed: { slots } }, tooltipData); // Tooltip`;
 }
 
-/**
- * `buildScene`'s options for what the character has of what only some have, and the slots shown on request beside those
- * the game would show; none for the common two sets and two rings.
- */
-function sceneOptions(pick: PaperdollPick): string {
-  const options = [
+/** What the character has of what only some have, as an options object's fields. */
+function characterOptions(pick: PaperdollPick): string[] {
+  return [
     ...(pick.sets === 3 ? ['weaponSets: 3'] : []),
     ...(pick.ring3 ? ['thirdRing: true'] : []),
     ...(pick.charm ? ['charmSlots: 1'] : []),
     ...(pick.tattoos ? ['tattoos: true'] : []),
     ...(pick.rules.length > 0 ? [`offHandRules: [${pick.rules.map((rule) => `'${rule}'`).join(', ')}]`] : []),
   ];
+}
 
+/** The same after another field, with the runes on the body: what `equipmentStats` takes. */
+const statsOptions = (pick: PaperdollPick): string => withRunes(characterOptions(pick).map((option) => `, ${option}`).join(''));
+
+/**
+ * `buildScene`'s options for what the character has of what only some have, and the slots shown on request beside those
+ * the game would show; none for the common two sets and two rings.
+ */
+function sceneOptions(pick: PaperdollPick): string {
+  const options = characterOptions(pick);
   const has = options.length === 0 ? '' : `, { ${options.join(', ')} }`;
 
   if (pick.show.length === 0) {
@@ -67,10 +74,10 @@ export function paperdollCode(pick: PaperdollPick, augment: string | null, patch
 
   return `import { createCdnSource, exportTables } from '@poe2-toolkit/ggpk';
 import { iconFile } from '@poe2-toolkit/ggpk/icon-file';
-import { itemAugmentSlots } from '@poe2-toolkit/item-core';
+import { itemAugmentSlots, statTotals } from '@poe2-toolkit/item-core';
 import { extractItems, GGPK_COLUMNS as ITEM_COLUMNS } from '@poe2-toolkit/item-extractor';
 import { extractMods, GGPK_COLUMNS as MOD_COLUMNS } from '@poe2-toolkit/mod-extractor';
-import { wornEquipment } from '@poe2-toolkit/paperdoll-core';
+import { equipmentStats, wornEquipment } from '@poe2-toolkit/paperdoll-core';
 import type { Equipment } from '@poe2-toolkit/paperdoll-core';
 import { extractPaperdoll, GGPK_COLUMNS as PAPERDOLL_COLUMNS } from '@poe2-toolkit/paperdoll-extractor';
 import { PaperdollView } from '@poe2-toolkit/paperdoll-react';
@@ -98,6 +105,11 @@ ${items}
 
 // Core: every slot of the character, what is worn in it, and why an item is not
 const worn = wornEquipment(data, equipment${sceneOptions(pick)});
+
+// Core: what everything worn gives, each value with its slot and what of the item gives it, and the sums by stat id;
+// characterAttributes makes Strength, Dexterity and Intelligence of these and tree-core's treeStats
+const stats = equipmentStats(data, equipment, { weaponSet: ${pick.set}${statsOptions(pick)} }); // EquipmentStat[]
+const totals = statTotals(stats); // Record<string, number>
 
 // Scene: the panel with the items in it, weapon set ${pick.set} shown
 const scene = buildScene(data, equipment, ${pick.set}${pick.tattoos ? withRunes(sceneOptions(pick)) : sceneOptions(pick)});

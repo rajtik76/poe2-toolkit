@@ -1,4 +1,5 @@
 import { itemAugmentSlots } from '@poe2-toolkit/item-core';
+import { equipmentStats } from '@poe2-toolkit/paperdoll-core';
 import { PaperdollView } from '@poe2-toolkit/paperdoll-react';
 import type { PaperdollTarget } from '@poe2-toolkit/paperdoll-react';
 import { buildScene, shownSlots } from '@poe2-toolkit/paperdoll-scene';
@@ -88,16 +89,20 @@ export function PaperdollScreen({ source, items, runes, tooltips, gems, onWantGe
       ]),
     [base, items, gems],
   );
+  const has = useMemo(
+    (): SceneOptions => ({ weaponSets: pick.sets, thirdRing: pick.ring3, charmSlots: pick.charm ? 1 : 0, offHandRules: pick.rules, tattoos: pick.tattoos, tattooedRunes: SAMPLE_TATTOOS }),
+    [pick.sets, pick.ring3, pick.charm, pick.tattoos, pick.rules],
+  );
   const scene = useMemo(
     () => {
-      const has: SceneOptions = { weaponSets: pick.sets, thirdRing: pick.ring3, charmSlots: pick.charm ? 1 : 0, offHandRules: pick.rules, tattoos: pick.tattoos, tattooedRunes: SAMPLE_TATTOOS };
       // Beside the slots the game would show, those asked for: shown, not opened.
       const slots = [...shownSlots(data, equipment, has), ...pick.show.flatMap((kind) => SHOWN_SLOTS[kind])];
 
       return buildScene(data, equipment, pick.set, pick.show.length > 0 ? { ...has, slots } : has);
     },
-    [data, equipment, pick.set, pick.sets, pick.ring3, pick.charm, pick.tattoos, pick.rules, pick.show],
+    [data, equipment, has, pick.set, pick.show],
   );
+  const stats = useMemo(() => equipmentStats(data, equipment, { ...has, weaponSet: pick.set }), [data, equipment, has, pick.set]);
   const artUrl = useMemo(() => paperdollArtUrl(base, items.items, runes.runes), [base, items, runes]);
   // An item's tooltip from item-core's item; an augment's as the game shows it in that item's socket.
   const tooltipOf = useMemo(
@@ -198,7 +203,7 @@ export function PaperdollScreen({ source, items, runes, tooltips, gems, onWantGe
       }
       right={{
         label: 'detail panel',
-        content: (hide) => <PaperdollPanel source={source} scene={scene} equipment={equipment} items={items.items} runes={runes.runes} pick={pick} tooltip={tooltip} artUrl={artUrl} onHide={hide} />,
+        content: (hide) => <PaperdollPanel source={source} scene={scene} stats={stats} equipment={equipment} items={items.items} runes={runes.runes} pick={pick} tooltip={tooltip} artUrl={artUrl} onHide={hide} />,
       }}
     />
   );

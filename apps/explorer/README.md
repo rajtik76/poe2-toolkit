@@ -135,6 +135,9 @@ the items, the mods, the augments and the tooltips.
      picked as nodes are. The panel of one says whether the build has it and with
      which choice (`toggleQuestReward`), which the tree then draws, and shows the
      reward at each stage: `QuestReward`, `QuestPassive`, `PlacedQuestReward`.
+   - With nothing picked, and on a node's Core tab with that node taken, what the build gives by stat id (`treeStats`), each total
+     opened to the passives and the quest rewards it is made of, and the attributes of its class with
+     them (paperdoll-core's `characterAttributes`).
    - With nothing picked, the detail panel lists all of them (`questRewards`), with
      the code that takes what a Path of Building export lists, and the notables Undying Hate puts
      in place of the tree's (`jewelPassives`).
@@ -375,6 +378,8 @@ the items, the mods, the augments and the tooltips.
      `items.json`, a rune's in `runes.json`, each with its images), Core (the
      scene's slot or socket, the `ItemInstance` and the tooltip), React (what
      `PaperdollView` is handed), the code and the docs. The pick is in the URL (`?sheet=paperdoll&slot=BodyArmour1&socket=1&set=3&sets=3&ring3=1&charm=1&tattoos=1&rules=giantsBlood&show=charms,limbs`).
+   - What everything worn gives by stat id (paperdoll-core's `equipmentStats`), each total opened to the slot and
+     what of its item gives it: with no slot picked the whole doll's, of the weapon set shown, else the slot's on its Core tab.
 7. **Skills.** The skills window with an example character's skills, as the game
    draws it: `skillpanel-extractor`'s window, `gem-core`'s skills placed by
    `skillpanel-scene`'s `buildScene`, drawn by `skillpanel-react`'s

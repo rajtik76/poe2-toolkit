@@ -294,6 +294,7 @@ export function TreeScreen({ source, base, resources, initialNode, onSelect, too
             stages={stages}
             sprites={sprites}
             patch={patch}
+            data={data}
             allocation={allocation}
             tooltips={tooltips}
             jewel={jewel}

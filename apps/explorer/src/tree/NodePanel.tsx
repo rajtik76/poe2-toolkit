@@ -21,6 +21,7 @@ import type { TooltipKit } from './HoverTooltip';
 import { QuestRewardDetail } from './QuestRewardDetail';
 import type { QuestRewardStages } from './QuestRewardDetail';
 import { QuestRewards } from './QuestRewards';
+import { TreeStats } from './TreeStats';
 
 /** One node at each stage it passes through. */
 export interface NodeStages {
@@ -46,6 +47,7 @@ export interface NodePanelProps {
   /** The node's sprites, cut from the atlases; none while they load or when the node draws none. */
   sprites: readonly StripImage[];
   patch: string;
+  data: TreeData;
   allocation: BuildAllocation;
   /** The tooltip data; without it the panel lists the stat lines as plain text. */
   tooltips: TooltipKit | null;
@@ -65,7 +67,7 @@ export interface NodePanelProps {
   onHide: () => void;
 }
 
-export function NodePanel({ stages, sprites, patch, allocation, tooltips, jewel, onJewel, attribute, onAttribute, questReward, onQuestReward, questRewards, jewelPassives, onHide }: NodePanelProps) {
+export function NodePanel({ stages, sprites, patch, data, allocation, tooltips, jewel, onJewel, attribute, onAttribute, questReward, onQuestReward, questRewards, jewelPassives, onHide }: NodePanelProps) {
   let body: ReactNode;
 
   if (questReward !== null) {
@@ -77,6 +79,7 @@ export function NodePanel({ stages, sprites, patch, allocation, tooltips, jewel,
           <p>Pick a node in the tree or the list.</p>
         </DetailHead>
         <ToolkitIntroBlock intro={TREE_INTRO} />
+        <TreeStats data={data} allocation={allocation} patch={patch} />
         {questRewards !== undefined && <QuestRewards rewards={questRewards} patch={patch} />}
         {jewelPassives !== undefined && (
           <CaptionedJson caption={`jewelPassives · data.json's ${Object.keys(jewelPassives).length} notables Undying Hate puts in place of the tree's, by skill id`} value={jewelPassives} />
@@ -90,6 +93,8 @@ export function NodePanel({ stages, sprites, patch, allocation, tooltips, jewel,
       </DetailHead>
     );
   } else {
+    // The build with the picked node taken, so its own stats are among what the tree gives.
+    const withNode = { ...allocation, allocated: [...new Set([...allocation.allocated, stages.skill])] };
     const kind = stages.placed?.kind ?? (stages.core && classifyNode(stages.core));
 
     body = (
@@ -165,7 +170,7 @@ export function NodePanel({ stages, sprites, patch, allocation, tooltips, jewel,
                 </>
               ),
             },
-            core: { caption: 'TreeNode · after normalizeGggTree', value: stages.core },
+            core: { caption: 'TreeNode · after normalizeGggTree', value: stages.core, extra: <TreeStats data={data} allocation={withNode} patch={patch} /> },
             scene: {
               caption: 'PlacedNode · placed and sized by buildScene',
               value: stages.placed,

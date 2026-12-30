@@ -34,4 +34,12 @@ export const PAPERDOLL_REACT_HOW_IT_WORKS: HowItWorks = {
   also: [{ label: "An item as item-core holds it (tooltip-core)", path: 'packages/poe2-tooltip-core/README.md#an-item-as-item-core-holds-it' }],
 };
 
-export const PAPERDOLL_HOW_IT_WORKS = [PAPERDOLL_EXTRACTOR_HOW_IT_WORKS, PAPERDOLL_CORE_HOW_IT_WORKS, PAPERDOLL_SCENE_HOW_IT_WORKS, PAPERDOLL_REACT_HOW_IT_WORKS, ITEM_CORE_HOW_IT_WORKS] as const;
+export const EQUIPMENT_STATS_HOW_IT_WORKS: HowItWorks = {
+  text: "equipmentStats lists what everything worn gives with one weapon set held: each item's itemStats with its slot, and the runes on the body, each value with its source; an item its slot does not take gives nothing. A local_ stat is of its item, not of the character. characterAttributes makes Strength, Dexterity and Intelligence of these, the tree's treeStats and the class's own, with what each is made of, and gives back in notApplied the stats that change them and are not counted.",
+  pkg: 'poe2-paperdoll-core',
+  readme: 'what-the-equipment-gives-its-stats',
+  source: 'equipmentStats.ts',
+  also: [{ label: 'the attributes', path: 'packages/poe2-paperdoll-core/README.md#strength-dexterity-and-intelligence' }],
+};
+
+export const PAPERDOLL_HOW_IT_WORKS = [PAPERDOLL_EXTRACTOR_HOW_IT_WORKS, PAPERDOLL_CORE_HOW_IT_WORKS, EQUIPMENT_STATS_HOW_IT_WORKS, PAPERDOLL_SCENE_HOW_IT_WORKS, PAPERDOLL_REACT_HOW_IT_WORKS, ITEM_CORE_HOW_IT_WORKS] as const;

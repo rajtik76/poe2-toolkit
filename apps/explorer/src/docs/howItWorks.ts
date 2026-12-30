@@ -47,6 +47,15 @@ export const QUEST_REWARDS_HOW_IT_WORKS: HowItWorks = {
   ],
 };
 
+/** What the tree gives, by stat. */
+export const TREE_STATS_HOW_IT_WORKS: HowItWorks = {
+  text: "tree-extractor gives each passive's stats by id with what each is worth (statIds, statValues). treeStats lists those of the allocated passives as the build shows them (a class's override, an attribute or a variant pick), of the taken quest rewards and of the jewels it is handed, with one weapon set held, each value with its source. A total is their sum by stat id, not a character's final value. characterAttributes knows which stats give and raise Strength, Dexterity and Intelligence, and gives back in notApplied those it does not count.",
+  pkg: TREE_CORE,
+  readme: 'what-the-tree-gives-its-stats',
+  source: 'passives/treeStats.ts',
+  also: [{ label: 'the attributes', path: 'packages/poe2-paperdoll-core/README.md#strength-dexterity-and-intelligence' }],
+};
+
 const NODE_KINDS: Record<NodeKind, HowItWorks> = {
   normal: {
     text: 'A plain passive. Its position is baked into the data; buildScene reads it and sizes the node from its kind.',

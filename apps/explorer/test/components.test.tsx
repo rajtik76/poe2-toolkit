@@ -1,9 +1,49 @@
+import { normalizeGggTree } from '@poe2-toolkit/tree-core/ggg';
 import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { JsonView } from '../src/inspector/JsonView';
 import { NodePanel } from '../src/tree/NodePanel';
+import { treeSourceName } from '../src/tree/treeSourceName';
+import { TreeStats } from '../src/tree/TreeStats';
 import { VirtualList } from '../src/ui/VirtualList';
 import { byText, click, flush, render } from './dom';
+import { rawTree } from './fixture';
+
+const TREE = normalizeGggTree(rawTree(), '1.0.0.2');
+
+describe('TreeStats', () => {
+  const raw = rawTree();
+
+  Object.assign(raw.nodes['300']!, { statIds: ['base_strength'], statValues: [10] });
+  const data = normalizeGggTree(raw, '1.0.0.2');
+
+  it("gives the build's totals with their passives, and the attributes of its class with them", () => {
+    const host = render(<TreeStats data={data} allocation={{ classId: 0, allocated: [300] }} patch="1.0.0.2" />);
+    const base = data.classes.find(({ id }) => id === 0)!.baseStr;
+
+    expect(host.querySelector('.stat-breakdown summary')?.textContent).toBe('base_strength10');
+    expect(host.querySelector('.stat-breakdown li')?.textContent).toBe('Life · passive 30010');
+    expect(host.querySelector('pre')?.textContent).toContain(`"str": ${base + 10}`);
+  });
+
+  it('says when the tree data is from before the values', () => {
+    const host = render(<TreeStats data={TREE} allocation={{ classId: 0, allocated: [300] }} patch="1.0.0.2" />);
+
+    expect(host.querySelector('.caption')?.textContent).toContain('extract it again');
+    expect(host.querySelector('.stat-breakdown')).toBeNull();
+  });
+
+  it('gives no attributes for a tree without the class', () => {
+    const host = render(<TreeStats data={data} allocation={{ classId: 9, allocated: [300] }} patch="1.0.0.2" />);
+
+    expect(host.textContent).not.toContain('attributes · ');
+  });
+
+  it('names what gives a stat', () => {
+    expect(treeSourceName({ kind: 'jewel', socket: 21984, source: null })).toBe('jewel in 21984');
+    expect(treeSourceName({ kind: 'quest', skill: 34570, name: 'Head of the Winter Wolf' })).toBe('Head of the Winter Wolf · quest 34570');
+  });
+});
 
 describe('NodePanel', () => {
   const allocation = { classId: 0, allocated: [] };
@@ -25,6 +65,7 @@ describe('NodePanel', () => {
         }}
         sprites={[]}
         patch="1.0.0.2"
+        data={TREE}
         allocation={allocation}
         onHide={() => undefined}
         tooltips={null}
@@ -72,6 +113,7 @@ describe('NodePanel sprites', () => {
         stages={{ skill: 7, exported: { skill: 7, name: 'Raw', icon: 'Art/a.dds', stats: [] }, core: undefined, placed, effect: undefined, shown: undefined, edges: [], connections: [], attributes: [], socket: null }}
         sprites={[{ name: 'notableActive:Art/a.dds', src: '/d/assets/skills.png', crop: { x: 10, y: 20, w: 30, h: 40, width: 512, height: 256 } }]}
         patch="1.0.0.2"
+        data={TREE}
         allocation={{ classId: 0, allocated: [] }}
         tooltips={null}
         jewel=""

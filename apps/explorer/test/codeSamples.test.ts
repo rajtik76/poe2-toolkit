@@ -23,7 +23,7 @@ import { NO_PICK } from '../src/paperdoll/urlState';
 import { skillpanelCode } from '../src/skillpanel/skillpanelCode';
 import { NO_SKILL } from '../src/skillpanel/urlState';
 import { tooltipCode } from '../src/tooltips/tooltipCode';
-import { codeSample, questRewardCode, questRewardsCode } from '../src/tree/codeSample';
+import { codeSample, questRewardCode, questRewardsCode, treeStatsCode } from '../src/tree/codeSample';
 import { withSampleJewel } from '../src/tree/sampleJewels';
 import { gemsJson } from './gemFixture';
 
@@ -83,6 +83,7 @@ const SAMPLES: Record<string, string> = {
     [{ id: 'UniqueMutatedVaalAtziriSplendourArmour1', values: [150] }],
   ),
   'item-lock.tsx': itemCode({ ...NO_ITEM, item: 'Gold Ring' }, PATCH, { hinekorasLock: true }),
+  'tree-stats.tsx': treeStatsCode(PATCH, { classId: 1, allocated: [722], attributeChoices: { 722: 'str' } }),
   'tree-quest-rewards.tsx': questRewardsCode(PATCH),
   'tree-quest-reward.tsx': questRewardCode(34570, PATCH, { classId: 0, allocated: [] }),
   'tree-quest-reward-strength.tsx': questRewardCode(34570, PATCH, { classId: 0, allocated: [722], attributeChoices: { 722: 'str' } }),

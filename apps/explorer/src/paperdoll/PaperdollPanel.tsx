@@ -1,4 +1,5 @@
 import type { ItemData } from '@poe2-toolkit/item-extractor';
+import type { EquipmentStat, EquipmentStatSource } from '@poe2-toolkit/paperdoll-core';
 import type { Equipment, PaperdollScene } from '@poe2-toolkit/paperdoll-scene';
 import type { RuneData } from '@poe2-toolkit/rune-extractor';
 import type { Tooltip } from '@poe2-toolkit/tooltip-core';
@@ -9,7 +10,9 @@ import { ToolkitIntroBlock } from '../docs/ToolkitIntroBlock';
 import { CaptionedJson } from '../inspector/CaptionedJson';
 import { ImageStrip } from '../inspector/ImageStrip';
 import { DetailHead, DetailPanel, StageTabs } from '../inspector/StagePanel';
+import { StatBreakdown } from '../inspector/StatBreakdown';
 import { artIn, stripOf } from '../inspector/stripOf';
+import { statSourceName } from '../items/itemBuild';
 import { holds, itemName } from './names';
 import { paperdollCode } from './paperdollCode';
 import { PAPERDOLL_REACT_STAGE, PAPERDOLL_TABS } from './paperdollTabs';
@@ -18,6 +21,8 @@ import type { PaperdollPick } from './urlState';
 export interface PaperdollPanelProps {
   source: PaperdollSource;
   scene: PaperdollScene;
+  /** What everything worn gives, stat by stat, each value with its slot. */
+  stats: readonly EquipmentStat[];
   /** The example's items, what the code builds the scene from. */
   equipment: Equipment;
   items: ItemData;
@@ -30,7 +35,11 @@ export interface PaperdollPanelProps {
   onHide: () => void;
 }
 
-export function PaperdollPanel({ source, scene, equipment, items, runes, pick, tooltip, artUrl, onHide }: PaperdollPanelProps) {
+/** What of the equipment gives a stat, in words: "Helm1 · explicit Strength1", "body 2: Robust Rune". */
+const sourceName = (source: EquipmentStatSource): string =>
+  source.kind === 'item' ? `${source.slot} · ${statSourceName(source.source)}` : `body ${source.socket + 1}: ${source.name}`;
+
+export function PaperdollPanel({ source, scene, stats, equipment, items, runes, pick, tooltip, artUrl, onHide }: PaperdollPanelProps) {
   const layoutSlot = pick.slot === null ? undefined : source.layout.slots.find((slot) => slot.id === pick.slot);
 
   if (pick.slot === null || layoutSlot === undefined) {
@@ -40,6 +49,8 @@ export function PaperdollPanel({ source, scene, equipment, items, runes, pick, t
           <p>{pick.slot === null ? 'Pick a slot in the list, or an item or a rune on the doll.' : 'The panel has no slot of that name.'}</p>
         </DetailHead>
         <ToolkitIntroBlock intro={PAPERDOLL_INTRO} />
+        <p className="caption">EquipmentStat[] · equipmentStats(data, equipment, options): what everything worn gives with weapon set {pick.set} held, each total with its sources</p>
+        <StatBreakdown stats={stats} nameOf={sourceName} />
         <ImageStrip caption="icons/ · the panel's art, each piece in 4K too, as paperdoll-extractor decoded it" images={stripOf(artIn(source.layout), artUrl)} />
       </DetailPanel>
     );
@@ -50,6 +61,7 @@ export function PaperdollPanel({ source, scene, equipment, items, runes, pick, t
   const socket = item !== null && pick.socket !== null ? (item.sockets[pick.socket] ?? null) : null;
   const augment = socket?.augment ?? null;
   const base = item === null ? null : items[item.item.base]!;
+  const given = stats.filter((each) => each.source.kind === 'item' && each.source.slot === pick.slot);
   const slotImages = stripOf(artIn(layoutSlot), artUrl);
   const itemImages = stripOf([item?.image ?? null], artUrl);
   const title = augment ?? (item === null ? pick.slot : itemName(item.item));
@@ -100,6 +112,12 @@ export function PaperdollPanel({ source, scene, equipment, items, runes, pick, t
             extra: (
               <>
                 {item !== null && <CaptionedJson caption="ItemInstance · item-core's item in the slot" value={item.item} />}
+                {given.length > 0 && (
+                  <>
+                    <p className="caption">EquipmentStat[] · what equipmentStats gives from this slot</p>
+                    <StatBreakdown stats={given} nameOf={sourceName} />
+                  </>
+                )}
                 {tooltip !== null && <CaptionedJson caption="Tooltip · buildTooltip of the item (itemInstanceInput) or of the augment in its socket" value={tooltip} />}
               </>
             ),

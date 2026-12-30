@@ -132,7 +132,7 @@ export function paperdollSheetFiles(): Record<string, unknown> {
       ...runesJson(),
       'Iron Rune': rune({ socketArt: 'Art/2DArt/UIImages/InGame/RuneSocketFilled', socketArtShown: 'Art/2DArt/UIImages/InGame/RuneSocketFilled', icon: 'Art/IronRune.dds', effects: ['Armour: 16% increased Armour'], slotClasses: { Armour: [] }, slotFlags: { Armour: 'ARMOUR' } }),
       // The one of the example's runes on the body the fixture has.
-      'Greater Robust Rune': rune({ icon: 'Art/Robust.dds', canSocketInMartialArtistSlots: true, effects: ['All Equipment: +12 to Strength'], slotClasses: { 'All Equipment': [] }, slotFlags: { 'All Equipment': null } }),
+      'Greater Robust Rune': rune({ icon: 'Art/Robust.dds', canSocketInMartialArtistSlots: true, effects: ['All Equipment: +12 to Strength'], effectStats: [{ slot: 'All Equipment', stats: [{ stat: 'additional_strength', value: 12 }] }], slotClasses: { 'All Equipment': [] }, slotFlags: { 'All Equipment': null } }),
       'Lesser Ward Rune': rune({ socketArtShown: 'Art/2DArt/UIImages/InGame/RuneSocketFilled', icon: 'Art/WardRune.dds', effects: ['Armour: +15 to maximum Runic Ward'], slotClasses: { Armour: [] }, slotFlags: { Armour: 'ARMOUR' } }),
     },
     '/d/runes/stat-descriptions.json': runeDescriptionsJson(),
