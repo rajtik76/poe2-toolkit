@@ -293,6 +293,23 @@ const belt: ItemInstance = {
 console.log(itemAugmentSlots(data, belt, data.augments['Ancient Rune of Retaliation'])); // [ 'Shields' ]
 ```
 
+`augmentStats(data, item)` gives each stat the augments in the item's sockets give
+it, with its value, for those slots alone, in socket order; a stat two of them give
+comes twice. None without `data.augments`. The values are the augments' own: an
+"increased effect of Socketed Runes" of the item is not applied.
+
+```ts
+import { readFileSync } from 'node:fs';
+import { augmentStats, newItem } from '@poe2-toolkit/item-core';
+
+const read = (path: string) => JSON.parse(readFileSync(path, 'utf8'));
+const data = { items: read('./public/items/items.json'), augments: read('./public/runes/runes.json'), mods: read('./public/mods/mods.json') };
+
+const crossbow = { ...newItem(data, 'Makeshift Crossbow', 'rare'), sockets: ['Rune of Liberation'] };
+
+console.log(augmentStats(data, crossbow)); // [ { stat: 'num_charm_slots', value: 1 } ]
+```
+
 `socketProblem(data, item, index, name)` says why an augment does not go in a
 socket, or `null` when it does:
 

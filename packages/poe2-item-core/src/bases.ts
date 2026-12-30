@@ -12,6 +12,14 @@ export function itemBase<B extends CoreBase>(
   data: { items: Readonly<Record<string, B>> },
   item: Pick<ItemInstance, 'base' | 'baseVariant'>,
 ): B | NonNullable<B['baseVariants']>[number] | undefined {
+  return baseRow(data, item);
+}
+
+/** {@link itemBase} for bases of any shape: what a function that reads a few fields of a base goes by. */
+export function baseRow<B extends { baseVariants?: readonly { id: string }[] | null }>(
+  data: { items: Readonly<Record<string, B>> },
+  item: Pick<ItemInstance, 'base' | 'baseVariant'>,
+): B | NonNullable<B['baseVariants']>[number] | undefined {
   const base = own(data.items, item.base);
 
   return item.baseVariant === undefined ? base : base?.baseVariants?.find((variant) => variant.id === item.baseVariant);

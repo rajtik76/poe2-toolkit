@@ -1,6 +1,6 @@
 /** Which of an augment's slots apply to a base: what its effects do on that item, and the tags they give it. */
 
-import { itemBase } from './bases.js';
+import { baseRow } from './bases.js';
 import { own } from './own.js';
 import { modStats } from './stats.js';
 import type { CoreAugment, CoreBase, CoreMod, ItemInstance } from './types.js';
@@ -8,9 +8,15 @@ import type { CoreAugment, CoreBase, CoreMod, ItemInstance } from './types.js';
 /** The item class flag of armour: the gear jewellery socketable as other gear takes augments as. */
 const ARMOUR = 'ARMOUR';
 
-/** The data an item's augments are read against: its base, its mods (what it takes augments as) and the augments. */
-interface SlotData {
-  items: Readonly<Record<string, CoreBase>>;
+/** What of a base says which augments' slots apply to it, and its tags. */
+export type SlotBase = Pick<CoreBase, 'itemClass' | 'classFlags' | 'socketsAs' | 'implicits' | 'tags'>;
+
+/** What of an augment says what it does to the item it is in. */
+export type AugmentEffects = Pick<CoreAugment, 'slotClasses' | 'slotFlags' | 'type' | 'effectStats'>;
+
+/** The data an item's augments are read against: its base and its mods (what it takes augments as). */
+export interface SlotData {
+  items: Readonly<Record<string, SlotBase & { baseVariants?: readonly (SlotBase & { id: string })[] | null }>>;
   mods?: Readonly<Record<string, CoreMod>>;
 }
 
@@ -41,7 +47,7 @@ const GEAR: Readonly<Record<string, { itemClasses: readonly string[]; classFlags
  * (rune-extractor's `slotClasses`), those whose flag the class has (`slotFlags`: "Martial Weapon" a `WEAPON`, "Armour"
  * an `ARMOUR`), and one that names neither ("All Equipment"), which applies to any.
  */
-export function augmentSlots(base: CoreBase, augment: CoreAugment): string[] {
+export function augmentSlots(base: SlotBase, augment: AugmentEffects): string[] {
   // Jewellery socketable as other gear takes augments as that gear, which is armour.
   const as = base.socketsAs ?? null;
   const itemClass = as ?? base.itemClass;
@@ -51,7 +57,7 @@ export function augmentSlots(base: CoreBase, augment: CoreAugment): string[] {
 }
 
 /** The augment's slots whose classes are taken or whose flag is one of the flags, and those that name neither. */
-function slotsFor(takes: (classes: readonly string[]) => boolean, classFlags: readonly string[], augment: CoreAugment): string[] {
+function slotsFor(takes: (classes: readonly string[]) => boolean, classFlags: readonly string[], augment: AugmentEffects): string[] {
   return Object.keys(augment.slotClasses).filter((slot) => {
     // A key of the record.
     const classes = augment.slotClasses[slot]!;
@@ -66,7 +72,7 @@ function slotsFor(takes: (classes: readonly string[]) => boolean, classFlags: re
 }
 
 /** The slots of an augment on the gear a stat names. */
-function gearSlots(word: string, stat: string, augment: CoreAugment): string[] {
+function gearSlots(word: string, stat: string, augment: AugmentEffects): string[] {
   const gear = own(GEAR, word);
 
   if (gear === undefined) {
@@ -83,8 +89,8 @@ function gearSlots(word: string, stat: string, augment: CoreAugment): string[] {
  * Atziri's Splendour). Without `data.mods`, its base's alone; none for a base the data lacks.
  * @throws For a stat that names gear of no kind known here.
  */
-export function itemAugmentSlots(data: SlotData, item: ItemInstance, augment: CoreAugment): string[] {
-  const base = itemBase(data, item);
+export function itemAugmentSlots(data: SlotData, item: ItemInstance, augment: AugmentEffects): string[] {
+  const base = baseRow(data, item);
 
   if (base === undefined) {
     return [];
@@ -107,8 +113,12 @@ export function itemAugmentSlots(data: SlotData, item: ItemInstance, augment: Co
   return Object.keys(augment.slotClasses).filter((slot) => slots.includes(slot));
 }
 
-/** Each stat the augments in an item's sockets give it, for the slots of theirs that apply. None without `data.augments`. */
-export function augmentStats(data: SlotData & { augments?: Readonly<Record<string, CoreAugment>> }, item: ItemInstance): { stat: string; value: number }[] {
+/**
+ * Each stat the augments in an item's sockets give it, with its value, for the slots of theirs that apply
+ * ({@link itemAugmentSlots}), in socket order; a stat two of them give comes twice. None without `data.augments`. The
+ * values are the augments' own: an "increased effect of Socketed Runes" of the item is not in them.
+ */
+export function augmentStats(data: SlotData & { augments?: Readonly<Record<string, AugmentEffects>> }, item: ItemInstance): { stat: string; value: number }[] {
   return item.sockets.flatMap((name) => {
     const augment = name === null ? undefined : own(data.augments, name);
 
@@ -153,7 +163,7 @@ function tagsOf(augments: Readonly<Record<string, CoreAugment>>, names: readonly
  * Medved's Tending gives a body armour `soul`, and the Soul mods roll on it). Empty for a base the data does not have.
  */
 export function itemTags(data: SlotData & { augments: Readonly<Record<string, CoreAugment>> }, item: ItemInstance): string[] {
-  const base = itemBase(data, item);
+  const base = baseRow(data, item);
 
   return base === undefined ? [] : [...new Set([...(base.tags ?? []), ...tagsOf(data.augments, item.sockets, (augment) => itemAugmentSlots(data, item, augment))])];
 }

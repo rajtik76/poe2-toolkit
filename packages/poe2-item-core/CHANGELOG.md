@@ -4,6 +4,13 @@ All notable changes to `@poe2-toolkit/item-core` are documented here. Format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `augmentStats(data, item)`: each stat the augments in an item's sockets give it, with its value (#166). The types
+  of what it and `itemAugmentSlots` read are exported (`SlotData`, `SlotBase`, `AugmentEffects`).
+
 ## [5.8.0] - 2026-12-29
 
 ### Added

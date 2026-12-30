@@ -12,7 +12,7 @@ interface ModsData {
  * Each stat of the item's own mods with its value: its implicits, explicits and enchantments as rolled, and the base's
  * implicits the item lists no value for at the top of their range. None without `data.mods`.
  */
-export function modStats(data: ModsData, item: ItemInstance, base: CoreBase): { stat: string; value: number }[] {
+export function modStats(data: ModsData, item: ItemInstance, base: Pick<CoreBase, 'implicits'>): { stat: string; value: number }[] {
   const listed = [...(item.implicits ?? []), ...(item.explicits ?? []), ...(item.enchants ?? [])];
   const unlisted = (base.implicits ?? []).filter((id) => !listed.some((mod) => mod.id === id)).map((id) => ({ id, values: [] as readonly number[] }));
 
