@@ -8,6 +8,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `itemId`: the whole `BaseItemTypes.Id` of a base and of each of its `baseVariants`, whose `id` is its last part (#170).
 - `flavourText` of a base that has its own (#168): the Transcendent limbs, Breach's rings, amulets and belts. It was
   `null` on every base. tooltip-core shows it, as the game does; a unique on such a base keeps its own.
 

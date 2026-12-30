@@ -192,6 +192,7 @@ describe('buildItems', () => {
 
     expect(items.Greatsword).toEqual({
       rarity: 'normal',
+      itemId: expect.any(String),
       internalName: null,
       icon: 'Art/2DItems/Weapons/greatsword.dds',
       itemClass: 'Two Hand Sword',
@@ -595,6 +596,7 @@ describe('buildItems - uniques', () => {
 
     expect(items["Oro's Sacrifice"]).toEqual({
       rarity: 'unique',
+      itemId: null,
       internalName: "Oro's Sacrifice",
       icon: 'Art/2DItems/Weapons/oro.dds',
       itemClass: null,

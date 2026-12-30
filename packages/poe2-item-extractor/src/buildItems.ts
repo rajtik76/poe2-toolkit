@@ -78,6 +78,12 @@ export type ItemBaseVariant = Omit<Item, 'baseVariants'> & {
 export interface Item {
   rarity: 'normal' | 'unique';
   /**
+   * The base's whole id, `BaseItemTypes.Id` (`Metadata/Items/Armours/Shields/FourShieldStr9VerisiumUnique2`), as
+   * gem-extractor's `itemId` of a gem: what other tools name the row by (Path of Building's "Base Type Id"). `null` on a
+   * unique.
+   */
+  itemId: string | null;
+  /**
    * A unique's name in the game's data, `Words.Text`, where its key is the name the game shows (`Words.Text2`): the same
    * for most, an older or inner one for a few (The Biting Gale's is `Kingsguard`, Safrin's Resolve's `Sekhema's Resolve
    * Fire`). It stays when the game renames a unique, so data keyed by it still maps. `null` on a base.
@@ -764,6 +770,7 @@ export async function buildItems(source: GgpkSource): Promise<ItemData> {
     const template = templates.get(base.InheritsFrom ?? '')!;
     const fields: Omit<Item, 'baseVariants'> = {
       rarity: 'normal',
+      itemId: base.Id ?? null,
       internalName: null,
       icon: ItemVisualIdentity[base.ItemVisualIdentity]?.DDSFile ?? null,
       itemClass: classId,
@@ -815,8 +822,8 @@ export async function buildItems(source: GgpkSource): Promise<ItemData> {
   });
 
   for (const [name, rows] of rowsByName) {
-    // Gear only (a quest key's rows are no item a player puts together); one base when all are the same.
-    if (items[name]!.gearCategory !== null && new Set(rows.map(({ fields }) => JSON.stringify(fields))).size > 1) {
+    // Gear only (a quest key's rows are no item a player puts together); one base when all are the same but for their ids.
+    if (items[name]!.gearCategory !== null && new Set(rows.map(({ fields }) => JSON.stringify({ ...fields, itemId: null }))).size > 1) {
       items[name]!.baseVariants = rows.map(({ row, fields }) => {
         // Every BaseItemTypes row has an id.
         const id = BaseItemTypes[row]!.Id!.slice(BaseItemTypes[row]!.Id!.lastIndexOf('/') + 1);
@@ -914,6 +921,7 @@ async function addUniques(
     uniques.add(name);
     items[name] = {
       rarity: 'unique',
+      itemId: null,
       internalName,
       icon: variant.icon,
       itemClass: null,

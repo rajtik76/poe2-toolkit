@@ -64,6 +64,7 @@ function withoutNewer(item: ItemData[string]): object {
   delete older.variants;
   delete older.internalName;
   delete older.baseVariants;
+  delete older.itemId;
   delete older.modDomainId;
   delete older.jewelSockets;
   delete older.canBeCorrupted;
@@ -110,6 +111,17 @@ describe.skipIf(!available())('items 1:1 against the deployed golden', () => {
     // Compared item by item, naming the ones that differ: a diff of the whole map would not fit in memory.
     expect(Object.keys(byOldKey)).toEqual(Object.keys(golden));
     expect(Object.keys(byOldKey).filter((name) => !isDeepStrictEqual(withoutNewer(byOldKey[name]!), withoutNewer(golden[name]!)))).toEqual([]);
+  });
+
+  it("gives a base and each of its rows its whole id, a unique none", () => {
+    expect(built['Runemastered Crucible Tower Shield']?.baseVariants?.map(({ itemId }) => itemId)).toEqual(
+      [1, 2, 3, 4].map((row) => `Metadata/Items/Armours/Shields/FourShieldStr9VerisiumUnique${row}`),
+    );
+    // A row's short id is the end of it.
+    const rows = Object.values(built).flatMap((item) => item.baseVariants ?? []);
+
+    expect(rows.filter(({ id, itemId }) => itemId?.split('/').at(-1) !== id)).toEqual([]);
+    expect(Object.values(built).filter((item) => (item.itemId === null) !== (item.rarity === 'unique'))).toEqual([]);
   });
 
   it("gives the Transcendent limbs and Breach's jewellery their flavour text, as the game shows it, and an ordinary ring none", () => {

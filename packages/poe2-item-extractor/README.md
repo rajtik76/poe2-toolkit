@@ -240,6 +240,10 @@ differs from `classLabel`), but which ones carry a value follows from
   `ItemVisualIdentity.AOFile` identifies two-handed weapons by its
   `TwoHandSwords`, `TwoHandAxes` or `TwoHandMaces` folder. A missing model path
   in one of these shared categories yields `false`.
+- **`itemId` is the base's whole id**, `BaseItemTypes.Id`
+  (`Metadata/Items/Armours/Shields/FourShieldStr9VerisiumUnique2`), on each of its
+  `baseVariants` too: what Path of Building writes as "Base Type Id". `null` on a
+  unique.
 - **`flavourText` is the lore under the item**, as separate lines (GGG stores explicit
   line breaks), `null` without one. A unique has its own; of the equipment bases the
   Transcendent limbs and Breach's rings, amulets and belts (a Grasping Ring) have
@@ -391,7 +395,7 @@ differs from `classLabel`), but which ones carry a value follows from
   the same: the game gives one name to several `BaseItemTypes` rows of one
   item class, and the base itself is the first. Each variant is a base of its
   own (every field of an `Item`, `baseVariants` aside) with its `id`, the last
-  segment of its `BaseItemTypes.Id` (`FourSceptre6b`), and `uniqueOnly`, the
+  segment of its `itemId` (`FourSceptre6b`), and `uniqueOnly`, the
   rows only a unique is on. On 1.0.1.2.2, 37 gear bases have them: Two-Stone
   Ring three (fire and cold, fire and lightning, cold and lightning
   resistances), Shrine Sceptre four (Purity of Fire, of Ice, of Lightning, and

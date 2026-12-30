@@ -46,6 +46,7 @@ export function item(extra: Partial<Item>): Item {
     variants: null,
     baseVariants: null,
     internalName: null,
+    itemId: 'Metadata/Items/Test/Base',
     ...extra,
   };
 }
