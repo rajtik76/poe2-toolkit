@@ -65,6 +65,18 @@ describe('treeStats', () => {
     expect(treeStats(DATA, { allocated: [] }, { jewels })).toEqual([]);
   });
 
+  it('counts a passive and a jewel once though the allocation lists the node twice', () => {
+    const jewels = { 3: [{ stat: 'life', value: 5, source: 'a mod' }] };
+
+    expect(treeStats(DATA, { allocated: [3, 5, 3, 5] }, { jewels }).map(({ stat }) => stat)).toEqual(['mana', 'life']);
+  });
+
+  it("keeps the mark of what a jewel gives to the passives in its radius", () => {
+    const jewels = { 3: [{ stat: 'life', value: 5, source: 'a mod', radiusPassives: 'notable' as const }] };
+
+    expect(treeStats(DATA, { allocated: [3] }, { jewels })).toEqual([{ stat: 'life', value: 5, source: { kind: 'jewel', socket: 3, source: 'a mod' }, radiusPassives: 'notable' }]);
+  });
+
   it('throws for a tree that does not say what its stats are worth', () => {
     expect(() => treeStats({ ...DATA, nodes: { 4: DATA.nodes[4]! } }, { allocated: [4] })).toThrow('no statValues');
   });

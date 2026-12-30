@@ -452,7 +452,9 @@ What it does not do:
 
 - **A total is a sum, not the character's final value.** A stat that acts on another part ("increased bonuses gained from
   Equipped Rings", the Crystalline Phylactery's effect of its jewel) is one more value, applied to nothing.
-- **What a jewel gives to the passives in its radius** is not counted ([#177](https://github.com/rajtik76/poe2-toolkit/issues/177)).
+- **What a jewel gives to the passives in its radius** is not added for each of them
+  ([#177](https://github.com/rajtik76/poe2-toolkit/issues/177)): it is in the list once, with item-core's
+  `radiusPassives`, and `statTotals` leaves it out. Leave it out too when you sum the entries yourself.
 - **An allocated id the data does not have** gives nothing, as everywhere in this package.
 
 It needs `statValues`, which tree-extractor gives and GGG's export has not: without them it throws.
