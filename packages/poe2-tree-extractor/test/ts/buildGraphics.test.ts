@@ -30,10 +30,7 @@ describe.skipIf(!inputsAvailable() || !goldenArtAvailable())('buildGraphics repr
     tree = await buildTree(source);
     // With the default set of jewel circles alone: the CDN drops the bundles of an old patch, and this one's Abyss circles are gone.
     const { Default } = tree.jewelRadii.art;
-    // Without the options of Traveller's Wisdom too: the golden atlas is from before them, and one more icon moves the others.
-    const extra = new Set(tree.extraAttributeOptions.map(({ effect }) => String(effect)));
-    const skillOverrides = Object.fromEntries(Object.entries(tree.skillOverrides).filter(([id]) => !extra.has(id)));
-    atlases = (await buildGraphics(source, { ...tree, skillOverrides, jewelRadii: { ...tree.jewelRadii, art: { Default: Default! } } })).atlases;
+    atlases = (await buildGraphics(source, { ...tree, jewelRadii: { ...tree.jewelRadii, art: { Default: Default! } } })).atlases;
   });
 
   it.each(ATLAS_NAMES)('reproduces the %s frame-map', (name) => {

@@ -50,6 +50,7 @@ describe.skipIf(!goldenDataAvailable())('data.json golden contract', () => {
       [
         'classes',
         'edges',
+        'extraAttributeOptions',
         'groups',
         'jewelPassives',
         'jewelRadii',
@@ -75,8 +76,8 @@ describe.skipIf(!goldenDataAvailable())('data.json golden contract', () => {
     expect(Object.keys(data().groups)).toHaveLength(2024);
     expect(data().classes).toHaveLength(10);
     expect(data().jewelSlots).toHaveLength(68);
-    // 3 attribute choices + the 45 picks of the 14 variant nodes (1.0.0.5 made Pathfinder's two paths nodes of their own).
-    expect(Object.keys(data().skillOverrides)).toHaveLength(48);
+    // 3 attribute choices + the 3 Traveller's Wisdom adds + the 45 picks of the 14 variant nodes (1.0.0.5 made Pathfinder's two paths nodes of their own).
+    expect(Object.keys(data().skillOverrides)).toHaveLength(51);
     expect(data().classes.reduce((sum, cls) => sum + cls.ascendancies.length, 0)).toBe(27);
     expect(data().edges).toHaveLength(3034);
     expect(data().roots.length).toBeGreaterThan(0);
