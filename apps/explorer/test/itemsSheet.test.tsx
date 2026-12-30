@@ -8,6 +8,7 @@ import { gemPopupOf } from '../src/data/gemTooltip';
 import { loadItemSource } from '../src/data/itemBundle';
 import type { ItemSource } from '../src/data/itemBundle';
 import { SAMPLE_UNIQUES } from '../src/data/sampleUniques';
+import { StatBreakdown } from '../src/inspector/StatBreakdown';
 import {
   artOf,
   baseRows,
@@ -28,6 +29,7 @@ import {
   qualityOf,
   raritiesOf,
   rowLabel,
+  statSourceName,
   shownBase,
   socketOptions,
   topMod,
@@ -553,7 +555,7 @@ describe('making an item', () => {
     // Cadigan's Epiphany, then a jewel in the socket it made.
     const gloves = itemCode({ ...pickOf({ rarity: 'rare', sockets: ["Cadigan's Epiphany"], jewels: [null, 'Ruby'] }), item: 'Stocky Mitts' }, '1.0.0.3.3');
 
-    expect(gloves).toContain("import { affixLimits, assembleItem, socketedAugments } from '@poe2-toolkit/item-core';");
+    expect(gloves).toContain("import { affixLimits, assembleItem, itemStats, socketedAugments, statTotals } from '@poe2-toolkit/item-core';");
     expect(gloves).toContain(`sockets: ["Cadigan's Epiphany"], jewels: [null, { base: "Ruby", rarity: 'rare' }] });`);
     expect(itemCode({ ...pickOf({ sockets: ['Desert Rune'] }), item: 'Crest Shield' }, '1.0.0.3.3')).not.toContain('jewels:');
   });
@@ -1353,6 +1355,35 @@ describe('Items sheet', () => {
     expect(pre()).toContain('extractItems(source)');
     tab('Docs');
     expect(host.querySelector('.detail')?.textContent).toContain('addableMods');
+  });
+
+  it('gives what the item does by stat id, each total with what it is made of', async () => {
+    const host = await open('&item=Withered%20Wand&rarity=rare&mod=IncreasedMana1:11');
+
+    click(byText(host, '[role=tab]', 'Stats'));
+    const mana = [...host.querySelectorAll('.stat-breakdown details')].find((row) => row.textContent?.includes('IncreasedMana1'));
+
+    expect(mana?.querySelector('summary b')?.textContent).toBe('11');
+    expect([...mana!.querySelectorAll('li')].map((row) => row.textContent)).toEqual(['explicit IncreasedMana111']);
+    // A unique the explorer does not define: its mods are not known.
+    const unique = await open("&item=Meginord's%20Girdle");
+
+    click(byText(unique, '[role=tab]', 'Stats'));
+    expect(unique.querySelector('.detail .caption')?.textContent).toContain('No stats');
+    expect(unique.querySelector('.stat-breakdown')).toBeNull();
+  });
+
+  it("keeps each stat's sources apart, those of one stat together", () => {
+    const from = (stat: string, value: number, id: string) => ({ stat, value, source: id });
+    const host = render(<StatBreakdown stats={[from('mana', 11, 'first'), from('life', 5, 'second'), from('mana', 4, 'third')]} nameOf={(id) => id} />);
+
+    expect([...host.querySelectorAll('summary')].map((row) => row.textContent)).toEqual(['mana15', 'life5']);
+    expect([...host.querySelectorAll('ul')].map((list) => [...list.querySelectorAll('li')].map((row) => row.textContent))).toEqual([['first11', 'third4'], ['second5']]);
+  });
+
+  it('names what gives a stat', () => {
+    expect(statSourceName({ kind: 'augment', name: 'Iron Rune', socket: 1 })).toBe('socket 2: Iron Rune');
+    expect(statSourceName({ kind: 'jewel', socket: 0, source: { kind: 'explicit', id: 'Strength1', index: 0 } })).toBe('jewel 1: explicit Strength1');
   });
 
   it("says when the item is not in the data, when a unique's mods are not, and while the tooltip data loads", async () => {

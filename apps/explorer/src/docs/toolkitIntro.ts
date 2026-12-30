@@ -73,6 +73,7 @@ const ITEM_LINES: Record<(typeof ITEM_TABS)[number]['key'], string> = {
   item: "items.json: the base or the unique as item-extractor writes it, its gear slot, implicits, flask values and granted skills, and its icons.",
   mods: 'mods.json: the mods it names and the ones put on it, under their keys.',
   tooltip: "buildTooltip's output for it, and the input it was given: rarity, mods and their values, the advanced view.",
+  stats: "item-core's itemStats: what the item gives by stat id, each total opened to the mods, augments and jewels it is made of.",
   code: 'The calls from the game files to the tooltip, with the mods that can still go on it and their tiers.',
   docs: 'How item-extractor, mod-extractor and tooltip-core do their part, with the README sections behind it.',
 };

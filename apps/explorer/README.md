@@ -326,7 +326,8 @@ the items, the mods, the augments and the tooltips.
      name in the game's data (`internalName`), and its tabs: Item (its entry in `items.json`, its icons and
      `item-core`'s `ItemInstance` for the pick), Mods
      (the mods it names and has), Tooltip (`buildTooltip`'s output and its
-     input, the ladders counted), the code and the docs. The pick is in the URL
+     input, the ladders counted), Stats (what the item gives by stat id, `item-core`'s `itemStats` and `statTotals`,
+     each total opened to the mods, the augments and the jewels it is made of), the code and the docs. The pick is in the URL
      (`?sheet=items&item=Withered%20Wand&rarity=rare&mod=IncreasedMana1:11&ilvl=78&alt=1`,
      the jewels as `&jewel=Ruby`, a unique's options as `&pick=jewel:emerald`). A defined unique's
      Item tab shows its definition, its Code tab the definition and the calls.

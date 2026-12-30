@@ -102,6 +102,16 @@ const jewelCode = (data: string, item: string): string => `
 // The jewel as a socket of the passive tree holds it (tree-core's allocation.jewels): its lines, and its circle's size from its mods
 const jewel = jewelInfo(${data}, tooltipData, ${item}); // JewelInfo | null`;
 
+/** The call that lists what `item` gives, and its totals. */
+const statsCode = (data: string, item: string): string => `
+
+// item-core: what the item gives, each value with the mod, the augment or the jewel it comes from, and the sums by stat id
+const stats = itemStats(${data}, ${item}); // ItemStat[]
+const totals = statTotals(stats); // Record<string, number>`;
+
+/** `made` with the marks its parts did not have. */
+const madeCode = (marks: string): string => (marks === '' ? 'made' : `{ ...made${marks} }`);
+
 /** The calls that produce each tab of a pick: the item and the mods, the mods that can go on it, and its tooltip. */
 export function itemCode(pick: ItemsPick & { item: string }, patch: string, marks: ItemMarks = {}, jewel = false): string {
   const name = JSON.stringify(pick.item);
@@ -113,7 +123,9 @@ export function itemCode(pick: ItemsPick & { item: string }, patch: string, mark
     pick.baseVariant === null
       ? { core: [], item: `items[${name}]!`, read: `base: ${name}` }
       : { core: ['itemBase'], item: `itemBase({ items }, { base: ${name}, baseVariant: ${JSON.stringify(pick.baseVariant)} })!`, read: `base: ${name}, baseVariant: ${JSON.stringify(pick.baseVariant)}` };
-  const core = ['affixLimits', ...row.core, ...sockets.core].sort();
+  const core = ['affixLimits', 'itemStats', 'statTotals', ...row.core, ...sockets.core].sort();
+  const kinds = pick.qualityType === null ? '' : ', qualityTypes';
+  const literal = `{ ${row.read}, rarity: '${pick.rarity}', sockets: []${pick.rarity === 'normal' ? '' : `, explicits: [${explicitsOf(pick)}]`}${jewelMarks(pick, marks)} }`;
   const rarity = pick.rarity === 'normal' ? 'rare' : pick.rarity;
 
   return `import { createCdnSource, exportTables } from '@poe2-toolkit/ggpk';
@@ -148,7 +160,7 @@ ${sockets.make}
 const tooltip = buildTooltip(
   { kind: 'item', name: ${name}, item, mods, ${sockets.descriptions}, modLadders: ladders, bones, itemLevel: ${pick.itemLevel}${made}${options}${sockets.input} },
   tooltipData,
-); // Tooltip${jewel ? jewelCode(`{ items, augments: {}, mods, descriptions${pick.qualityType === null ? '' : ', qualityTypes'} }`, `{ ${row.read}, rarity: '${pick.rarity}', sockets: []${pick.rarity === 'normal' ? '' : `, explicits: [${explicitsOf(pick)}]`}${jewelMarks(pick, marks)} }`) : ''}`;
+); // Tooltip${jewel ? jewelCode(`{ items, augments: {}, mods, descriptions${kinds} }`, literal) : ''}${statsCode(`{ items, augments: ${sockets.imports === '' ? '{}' : 'runes'}, mods${kinds} }`, sockets.imports === '' ? literal : madeCode(jewelMarks(pick, marks)))}`;
 }
 
 /**
@@ -172,6 +184,7 @@ export function uniqueCode(pick: ItemsPick & { item: string }, definition: Uniqu
     jewel === null ? [] : [`made = socketJewel(data, made, ${at}, { base: ${JSON.stringify(jewel)}, rarity: 'rare', sockets: [] });`],
   );
   const options = `${pick.advanced ? ', advanced: true' : ''}${qualityCode(pick)}${marksCode(marks)}`;
+  const kinds = pick.qualityType === null ? '' : ', qualityTypes';
   // A skill line names a gem: gem-extractor's gems name it in the tooltip.
   const skills = [...(definition.implicits ?? []), ...definition.explicits].some((line) => line.skill !== undefined);
   const gems = skills
@@ -184,7 +197,7 @@ export function uniqueCode(pick: ItemsPick & { item: string }, definition: Uniqu
     : { imports: '', columns: '', extract: '', data: '' };
 
   return `import { createCdnSource, exportTables } from '@poe2-toolkit/ggpk';${gems.imports}
-import { ${explicits === null ? '' : 'assembleItem, '}checkUniqueDefinitions, ${explicits === null ? 'newUnique, ' : ''}${corrupted ? '' : 'socket, '}socketJewel, ${corrupted ? 'withAugments, ' : ''}withQuality${corrupted ? ', withSockets' : ''} } from '@poe2-toolkit/item-core';
+import { ${explicits === null ? '' : 'assembleItem, '}checkUniqueDefinitions, itemStats, ${explicits === null ? 'newUnique, ' : ''}${corrupted ? '' : 'socket, '}socketJewel, statTotals, ${corrupted ? 'withAugments, ' : ''}withQuality${corrupted ? ', withSockets' : ''} } from '@poe2-toolkit/item-core';
 import type { UniqueDefinition } from '@poe2-toolkit/item-core';
 import { extractItems, GGPK_COLUMNS as ITEM_COLUMNS } from '@poe2-toolkit/item-extractor';
 import { extractMods, GGPK_COLUMNS as MOD_COLUMNS } from '@poe2-toolkit/mod-extractor';
@@ -216,6 +229,6 @@ const input = itemInstanceInput({ ...data, descriptions: [descriptions, runeDesc
 const tooltip = buildTooltip({ ...input, modLadders: ladders, itemLevel: ${pick.itemLevel}${options} }, tooltipData); // Tooltip
 
 // Its "Grants Skill" lines on their own, as its tooltip draws them, for a text of the item outside the tooltip
-const skillLines = itemSkillLines(input, tooltipData).map((line) => line.filter((span) => !span.image).map((span) => span.text).join('').trim());${jewel ? jewelCode(`{ ...data, descriptions${pick.qualityType === null ? '' : ', qualityTypes'} }`, jewelMarks(pick, marks) === '' ? 'made' : `{ ...made${jewelMarks(pick, marks)} }`) : ''}
+const skillLines = itemSkillLines(input, tooltipData).map((line) => line.filter((span) => !span.image).map((span) => span.text).join('').trim());${jewel ? jewelCode(`{ ...data, descriptions${kinds} }`, madeCode(jewelMarks(pick, marks))) : ''}${statsCode(kinds === '' ? 'data' : `{ ...data${kinds} }`, madeCode(jewelMarks(pick, marks)))}
 `;
 }

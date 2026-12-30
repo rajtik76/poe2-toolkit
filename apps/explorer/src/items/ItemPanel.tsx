@@ -1,5 +1,6 @@
 import { iconFile } from '@poe2-toolkit/ggpk/icon-file';
-import type { ItemInstance } from '@poe2-toolkit/item-core';
+import { statTotals } from '@poe2-toolkit/item-core';
+import type { ItemInstance, ItemStat } from '@poe2-toolkit/item-core';
 import type { Tooltip } from '@poe2-toolkit/tooltip-core';
 import type { JewelInfo } from '@poe2-toolkit/tree-core';
 import type { ItemSource } from '../data/itemBundle';
@@ -9,7 +10,8 @@ import { ToolkitIntroBlock } from '../docs/ToolkitIntroBlock';
 import { CaptionedJson } from '../inspector/CaptionedJson';
 import { ImageStrip } from '../inspector/ImageStrip';
 import { DetailHead, DetailPanel, StageTabs } from '../inspector/StagePanel';
-import { definitionOf } from './itemBuild';
+import { StatBreakdown } from '../inspector/StatBreakdown';
+import { definitionOf, statSourceName } from './itemBuild';
 import type { ItemInput } from './itemBuild';
 import { itemCode, uniqueCode } from './itemCode';
 import { ITEM_TABS } from './itemTabs';
@@ -22,6 +24,8 @@ export interface ItemPanelProps {
   input: ItemInput | null;
   /** The pick as item-core's item, null for what takes no mods. */
   instance: ItemInstance | null;
+  /** What the item gives, stat by stat, null without an instance. */
+  stats: ItemStat[] | null;
   /** The pick's tooltip, null until the tooltip data loads or when it did not build. */
   tooltip: Tooltip | null;
   /** A jewel as a socket of the passive tree holds it, null for any other item and until the tooltip data loads. */
@@ -55,7 +59,7 @@ function itemFacts(item: ItemSource['items'][string]): string {
   return [`${item.inventoryType} slot`, sockets, `${item.width}x${item.height} cells`, quality].join(' · ');
 }
 
-export function ItemPanel({ source, pick, input, instance, tooltip, jewel, error, iconUrl, onHide }: ItemPanelProps) {
+export function ItemPanel({ source, pick, input, instance, stats, tooltip, jewel, error, iconUrl, onHide }: ItemPanelProps) {
   if (pick.item === null) {
     return (
       <DetailPanel drawing="items" patch={source.patch}>
@@ -129,6 +133,16 @@ export function ItemPanel({ source, pick, input, instance, tooltip, jewel, error
             caption: error === null ? 'Tooltip · buildTooltip(input, tooltipData)' : `Tooltip · buildTooltip failed: ${error}`,
             value: tooltip,
             extra: <CaptionedJson caption="TooltipInput · what buildTooltip was given (the ladders counted, the augments by name)" value={shownInput(input, instance)} />,
+          },
+          stats: {
+            caption: stats === null ? 'No stats: the base or the mods of this item are not known here' : 'Totals · statTotals(itemStats(data, item)): sums by stat id, not the final values of a character',
+            value: stats === null ? null : statTotals(stats),
+            extra: stats !== null && (
+              <>
+                <p className="caption">ItemStat[] · itemStats(data, item): each total and what it is made of</p>
+                <StatBreakdown stats={stats} nameOf={statSourceName} />
+              </>
+            ),
           },
           code: definition !== null ? uniqueCode({ ...shown, picks: instance?.picks ?? pick.picks }, definition, source.patch, input!, jewel !== null, changed) : itemCode(shown, source.patch, input!, jewel !== null),
           docs: ITEM_HOW_IT_WORKS,

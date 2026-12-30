@@ -1,6 +1,6 @@
 import { pickStatDescriptions, statIndexOf } from '@poe2-toolkit/ggpk/stat-descriptions';
-import { affixLimits, assembleItem, canBeInstilled, checkUniqueDefinitions, itemBase, ItemPartsError, itemTags, jewelProblem, newUnique, socketLimit, socketProblem, uniqueVariant } from '@poe2-toolkit/item-core';
-import type { ItemInstance, ItemMod, ItemParts, ItemProblem, UniqueDefinition } from '@poe2-toolkit/item-core';
+import { affixLimits, assembleItem, canBeInstilled, checkUniqueDefinitions, itemBase, ItemPartsError, itemStats, itemTags, jewelProblem, newUnique, socketLimit, socketProblem, uniqueVariant } from '@poe2-toolkit/item-core';
+import type { ItemInstance, ItemMod, ItemParts, ItemProblem, ItemStat, ItemStatSource, UniqueDefinition } from '@poe2-toolkit/item-core';
 import type { Item, ItemBaseVariant } from '@poe2-toolkit/item-extractor';
 import type { Mod } from '@poe2-toolkit/mod-extractor';
 import { addableMods, canCorrupt, canRoll, enchantmentKind, essenceSources, fitsItemLevel, gameTier, genesisTreeSources, isBloodforged, isDesecrated, isVaalUnique, liquidEmotionSources, sourceFits, stonefistSources } from '@poe2-toolkit/mod-extractor/rolls';
@@ -235,6 +235,25 @@ export function itemAssembly(source: ItemSource, pick: ItemsPick, runes: RuneDat
 /** The pick as item-core's item, put together by {@link itemAssembly}; null as there. */
 export function itemInstanceOf(source: ItemSource, pick: ItemsPick, runes: RuneData | null = null): ItemInstance | null {
   return itemAssembly(source, pick, runes)?.item ?? null;
+}
+
+/** What the item gives, stat by stat (item-core's itemStats); null without an item. */
+export function itemStatsOf(source: ItemSource, instance: ItemInstance | null, runes: RuneData | null): ItemStat[] | null {
+  const { items, mods, qualityTypes } = source;
+
+  return instance === null ? null : itemStats({ items, mods, qualityTypes, augments: runes ?? {}, uniques: fittingUniques(source) }, instance);
+}
+
+/** What of the item gives a stat, in words: "explicit Strength1", "socket 2: Iron Rune", "jewel 1: explicit Strength1". */
+export function statSourceName(source: ItemStatSource): string {
+  switch (source.kind) {
+    case 'augment':
+      return `socket ${source.socket + 1}: ${source.name}`;
+    case 'jewel':
+      return `jewel ${source.socket + 1}: ${statSourceName(source.source)}`;
+    default:
+      return `${source.kind} ${source.id}`;
+  }
 }
 
 /** A modifier of a unique's own and the Vaal unique modifiers that can take its place. */

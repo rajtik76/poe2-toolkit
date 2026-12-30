@@ -146,7 +146,7 @@ describe('the notes of the items sheet', () => {
     }
 
     expect(anchorsIn('packages/poe2-item-extractor/README.md')).toContain(ITEMS_INTRO.link.href.split('#')[1]);
-    expect(ITEMS_INTRO.tabs.map((tab) => tab.key)).toEqual(['item', 'mods', 'tooltip', 'code', 'docs']);
+    expect(ITEMS_INTRO.tabs.map((tab) => tab.key)).toEqual(['item', 'mods', 'tooltip', 'stats', 'code', 'docs']);
   });
 });
 

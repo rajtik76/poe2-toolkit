@@ -17,7 +17,7 @@ import { SheetScreen } from '../shell/SheetScreen';
 import { IconButton } from '../ui/IconButton';
 import { toggled } from '../ui/toggled';
 import { useDebounced } from '../ui/useDebounced';
-import { artOf, builtBase, craftable, definitionOf, itemAssembly, itemInput, knownMods, marksDesecrated, pickLimits, qualityOf, raritiesOf, shownBase, takesNotable, treeJewel, withAugmentsPicked } from './itemBuild';
+import { artOf, builtBase, craftable, definitionOf, itemAssembly, itemInput, itemStatsOf, knownMods, marksDesecrated, pickLimits, qualityOf, raritiesOf, shownBase, takesNotable, treeJewel, withAugmentsPicked } from './itemBuild';
 import { ItemCrafter } from './ItemCrafter';
 import { ItemGrid } from './ItemGrid';
 import { ItemPanel } from './ItemPanel';
@@ -78,6 +78,7 @@ export function ItemsScreen({ source, tooltips, base, initialPick, onPick, gems,
   const augments = runes.source?.runes ?? null;
   const assembly = useMemo(() => itemAssembly(source, pick, augments), [source, pick, augments]);
   const instance = assembly?.item ?? null;
+  const stats = useMemo(() => itemStatsOf(source, instance, augments), [source, instance, augments]);
   const art = item === null ? null : artOf(source, item, instance);
   const input = useMemo(() => itemInput(source, shown, runes.source, gems.source, passives.source), [source, shown, runes.source, gems.source, passives.source]);
   // The skills of the base the item is put together on: a unique's row's too (Guiding Palm's Purity of Ice). The data's
@@ -253,7 +254,7 @@ export function ItemsScreen({ source, tooltips, base, initialPick, onPick, gems,
       canvas={<div className="item-stage">{stage}</div>}
       right={{
         label: 'detail panel',
-        content: (hide) => <ItemPanel source={source} pick={pick} input={input} instance={instance} tooltip={built.tooltip} jewel={built.jewel} error={built.error} iconUrl={iconUrl} onHide={hide} />,
+        content: (hide) => <ItemPanel source={source} pick={pick} input={input} instance={instance} stats={stats} tooltip={built.tooltip} jewel={built.jewel} error={built.error} iconUrl={iconUrl} onHide={hide} />,
       }}
     />
   );

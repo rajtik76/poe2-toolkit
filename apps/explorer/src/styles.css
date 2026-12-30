@@ -405,6 +405,32 @@
   color: var(--muted);
 }
 
+/* A stat's total, opened to what it is made of. */
+.stat-breakdown {
+  margin: 10px 20px 20px;
+  font: 12px/1.6 var(--mono);
+}
+
+.stat-breakdown summary {
+  cursor: pointer;
+}
+
+.stat-breakdown :is(summary, li) b {
+  float: right;
+  margin-left: 12px;
+}
+
+.stat-breakdown :is(summary, li) span {
+  overflow-wrap: anywhere;
+}
+
+.stat-breakdown ul {
+  margin: 0 0 8px;
+  padding-left: 18px;
+  list-style: none;
+  color: var(--muted);
+}
+
 /* Classes sheet: the hub, then each class with its ascendancies under it. */
 
 .class-list,
@@ -1132,7 +1158,7 @@
     margin-left: 14px;
   }
 
-  :is(.art-strip, .ui-code) {
+  :is(.art-strip, .ui-code, .stat-breakdown) {
     margin-right: 14px;
     margin-left: 14px;
   }

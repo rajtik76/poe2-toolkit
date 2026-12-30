@@ -26,4 +26,11 @@ export const ITEM_CORE_HOW_IT_WORKS: HowItWorks = {
   source: 'sockets.ts',
 };
 
-export const ITEM_HOW_IT_WORKS = [ITEM_EXTRACTOR_HOW_IT_WORKS, MOD_EXTRACTOR_HOW_IT_WORKS, ITEM_CORE_HOW_IT_WORKS, TOOLTIP_CORE_HOW_IT_WORKS] as const;
+export const ITEM_STATS_HOW_IT_WORKS: HowItWorks = {
+  text: "itemStats lists what the item gives, one entry per value: its implicits, explicits and enchantments, raised by its kind of quality and by the mods that raise others; the augments in its sockets for the slots that apply, raised by the item's mods; the jewels in its jewel sockets. Each names its source, and statTotals sums them by stat id (Stats.Id), so a total and its breakdown never differ. A total is a sum, not a character's final value: a local_ stat is of the item itself, and nothing is multiplied by a percent. Left out are an implicit's range without a value, a passive's skill id (an instilled notable), the mods a jewel gives to the passives in its radius and the augments' bonded effects.",
+  pkg: 'poe2-item-core',
+  readme: 'what-an-item-gives-its-stats',
+  source: 'itemStats.ts',
+};
+
+export const ITEM_HOW_IT_WORKS = [ITEM_EXTRACTOR_HOW_IT_WORKS, MOD_EXTRACTOR_HOW_IT_WORKS, ITEM_CORE_HOW_IT_WORKS, ITEM_STATS_HOW_IT_WORKS, TOOLTIP_CORE_HOW_IT_WORKS] as const;
