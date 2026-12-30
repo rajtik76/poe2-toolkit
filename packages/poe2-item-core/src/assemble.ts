@@ -4,7 +4,7 @@
  * error with every problem of the parts.
  */
 
-import { boneFits, canCorrupt, countedMod, enchantmentKind, fitsItemLevel, goesOn, isDesecrated } from '@poe2-toolkit/mod-extractor/rolls';
+import { boneFits, canCorrupt, countedMod, enchantmentKind, fitsItemLevel, goesOn, isBloodforged, isDesecrated } from '@poe2-toolkit/mod-extractor/rolls';
 import type { AffixLimits, AffixMod, AffixRarity, Bone, ModSource } from '@poe2-toolkit/mod-extractor/rolls';
 
 import { itemBase } from './bases.js';
@@ -163,7 +163,7 @@ export type ItemPartProblem =
   | 'not-rare'
   /** Foil on an item that is not a unique. */
   | 'not-unique'
-  /** A mod over the rarity's prefixes or suffixes; a crafted one over the item's (`craftedLimit`), a second desecrated one on an item not corrupted; an enchantment over what the item holds of its kind (`enchantLimits`); a Vaal unique modifier over the two a unique holds; a quality over the item's limit, a kind of quality without any; a socket past the item's sockets. */
+  /** A mod over the rarity's prefixes or suffixes; a crafted one over the item's (`craftedLimit`), a second desecrated one on an item not corrupted; a second Bloodforged one; an enchantment over what the item holds of its kind (`enchantLimits`); a Vaal unique modifier over the two a unique holds; a quality over the item's limit, a kind of quality without any; a socket past the item's sockets. */
   | 'limit'
   /** A mod given another number of values than it has rolls, or one that is no number. */
   | 'values'
@@ -180,6 +180,8 @@ export type ItemPartProblem =
   | 'item-level'
   /** A mod marked fractured on a base none can be fractured on (its `canBeFractured`), or on a desecrated mod. */
   | 'not-fracturable'
+  /** A Bloodforged mod (mod-extractor's `isBloodforged`) not marked fractured: a Bloodmark makes a fractured one. */
+  | 'not-fractured'
   /** An implicit or an enchantment marked fractured, crafted or desecrated: only an explicit mod is. */
   | 'not-explicit'
   /** An explicit that is no prefix and no suffix. */
@@ -400,6 +402,13 @@ function markProblem(
     return 'not-fracturable';
   }
 
+  // A unique has the mods its definition gives, marked as the item has them.
+  const bloodforged = rarity !== 'unique' && isBloodforged(known);
+
+  if (bloodforged && mod.fractured !== true) {
+    return 'not-fractured';
+  }
+
   // "Desecrates a Rare Weapon or Quiver": a mod of the desecrated pool is kept off by its own rule before (not-on-base).
   if (desecrated && !itsOwn && rarity !== 'rare') {
     return 'not-rare';
@@ -412,7 +421,9 @@ function markProblem(
 
   // A bone desecrates an item without a desecrated mod; Omen of Putrefaction's up to six corrupt it.
   return (mod.crafted === true && kept.filter((other) => other.crafted === true).length >= crafted) ||
-    (desecrated && !itsOwn && !corrupted && kept.some((other) => desecratedOn(data, other, data.mods[other.id]!)))
+    (desecrated && !itsOwn && !corrupted && kept.some((other) => desecratedOn(data, other, data.mods[other.id]!))) ||
+    // "An item may only have a single Bloodmark."
+    (bloodforged && kept.some((other) => isBloodforged(data.mods[other.id]!)))
     ? 'limit'
     : null;
 }

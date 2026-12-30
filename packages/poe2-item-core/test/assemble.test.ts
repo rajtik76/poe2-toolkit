@@ -262,6 +262,19 @@ describe('assembleItem: a base and its mods', () => {
     expect(assembleItem(data, { ...parts, corrupted: true }).explicits).toEqual([mod('DarkA', 7), mod('DarkB', 7)]);
   });
 
+  it('puts on one Bloodforged mod, fractured, where its spawn weights let it', () => {
+    const blood = (family: string, tag = 'armour') => affix('Suffix', family, 65, 1, 1, { domain: 'Sentinel', domainId: 30, spawnWeights: [{ tag, weight: 1 }, { tag: 'default', weight: 0 }] });
+    const data = { ...DATA, mods: { ...DATA.mods, Chill: blood('Chill'), Freeze: blood('Freeze'), Ring: blood('Ring', 'ring') } };
+    const fractured = (id: string): ExplicitMod => ({ id, values: [1], fractured: true });
+    const parts = (...explicits: ExplicitMod[]): ItemParts => cuirass({ rarity: 'rare', itemLevel: 80, explicits });
+
+    // Another fractured mod may be beside it: a Forgemark makes those.
+    expect(assembleItem(data, parts(fractured('Chill'), { ...mod('Fire1', 15), fractured: true })).explicits).toHaveLength(2);
+    expect(thrown(parts(mod('Chill', 1)), data)).toEqual([{ part: 'explicit', index: 0, id: 'Chill', problem: 'not-fractured' }]);
+    expect(thrown(parts(fractured('Chill'), fractured('Freeze')), data)).toEqual([{ part: 'explicit', index: 1, id: 'Freeze', problem: 'limit' }]);
+    expect(thrown(parts(fractured('Ring')), data)).toEqual([{ part: 'explicit', index: 0, id: 'Ring', problem: 'not-on-base' }]);
+  });
+
   it('keeps the marks of its mods, one crafted at most, a fractured one whatever the item level', () => {
     const marked = (id: string, marks: object): ExplicitMod => ({ id, values: [15], ...marks });
     const parts = (explicits: ExplicitMod[], more: Partial<ItemParts> = {}): ItemParts => ({ base: 'Garment', rarity: 'rare', explicits, ...more });

@@ -446,7 +446,7 @@ Every part is read before it throws, so `problems` names them all, in order:
   spawn weights against the item's tags, the base's and those the augments
   in the item made add (`itemTags`: not a rune its socket does not let in, nor
   one Cadigan's Epiphany destroys), or desecrated on a rare item where those
-  spawn weights let it on (mod-extractor's `goesOn`; with `data.bones`, its
+  spawn weights let it on, or Bloodforged (mod-extractor's `goesOn`; with `data.bones`, its
   `bones`, where one of them puts it: the `GenesisTree*` mods on jewellery only so)
   (`not-on-base`), one
   desecrated mod at most unless the item is corrupted (`limit`: a bone
@@ -462,7 +462,8 @@ Every part is read before it throws, so `problems` names them all, in order:
   a random value ranging from 78% to 122% for each modifier".
 - **Marks**: one `crafted` mod, a second with Astrid's Creativity in a socket (`limit`: `craftedLimit`); a `fractured` one not on
   a base whose `canBeFractured` is false nor on a desecrated mod (`not-fracturable`), any
-  number of them (a Holy Longsword on the market has five); a mod marked `desecrated` as one of the
+  number of them (a Holy Longsword on the market has five); a Bloodforged mod ("of Blood") is always
+  `fractured` (`not-fractured`) and one on an item (`limit`), as the game's Bloodmark says; a mod marked `desecrated` as one of the
   desecrated pool, one on an item that is not corrupted (`limit`), on a rare item
   (`not-rare`, and one makes the item rare where no rarity is given) of a class a bone of
   `data.bones` desecrates (`not-on-base`). A unique's mods by the same rules, by their marks alone, and one of the
