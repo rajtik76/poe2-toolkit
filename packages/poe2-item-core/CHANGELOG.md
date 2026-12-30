@@ -9,8 +9,9 @@ follow [Semantic Versioning](https://semver.org/).
 ### Added
 
 - `itemStats(data, item)`: what an item gives, stat by stat, each value with the mod, the augment or the jewel it comes
-  from (#93). Raised by its kind of quality and by the mods that raise others.
-- `statTotals(stats)`: such values summed by stat id.
+  from (#93). Raised by its kind of quality and by the mods that raise others. What a jewel gives to the passives in its
+  radius is marked (`radiusPassives`).
+- `statTotals(stats)`: such values summed by stat id, without those of the passives in a jewel's radius.
 - `modRaises`, `modIncrease` and `raisedValue`: by how many percent an item's mods are raised, from tooltip-core.
   `CoreMod` has the optional fields they read.
 

@@ -716,7 +716,7 @@ console.log(statTotals(stats)['additional_strength']); // 7
 
 | `source.kind` | What gives the value |
 |---|---|
-| `implicit`, `explicit`, `enchant` | a mod by its `id`, at `index` in the item's list of them (`null` for an implicit of the base the item does not list) |
+| `implicit`, `explicit`, `enchant` | a mod by its `id`, at `index` in the item's list of them (`null` for an implicit of its base, or of its unique's definition, the item does not list) |
 | `augment` | the augment by its `name`, in the socket `socket` |
 | `jewel` | the jewel in the jewel socket `socket`, with the `source` in the jewel |
 
@@ -729,11 +729,15 @@ console.log(statTotals(stats)['additional_strength']); // 7
 - **A `local_...` stat is of the item itself** (its armour, its sockets), not of the
   character. It is in the list: leave it out when you add items together.
 - **Left out:** an implicit with a range the item gives no value for; a value that is a
-  passive's skill id (an instilled notable, From Nothing's keystone); the mods a jewel gives to
-  the passives in its radius (mod-extractor's `radiusPassives`), which each of them gets
-  on its own; an augment's bonded effects, which only some characters get.
-- **It throws** for a base, a mod, an augment or a kind of quality the data lacks, in place
-  of a sum without it.
+  passive's skill id (an instilled notable, From Nothing's keystone); an augment's bonded
+  effects, which only some characters get.
+- **What a jewel gives to the passives in its radius** has `radiusPassives`, `small` or `notable`
+  (mod-extractor's): each of them gets it on its own, the character does not. `statTotals` leaves
+  it out; leave it out too when you sum the entries yourself.
+- **An implicit with one possible value** is there though the item does not list it: its base's, or, for
+  a unique with a definition, the definition's at the item's `picks`.
+- **It throws** for a base, a mod, an augment, a kind of quality or a unique's pick the data lacks,
+  in place of a sum without it.
 
 ## Uniques
 

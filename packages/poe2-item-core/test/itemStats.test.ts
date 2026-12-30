@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { itemStats, modIncrease, modRaises, raisedValue, statTotals } from '../src/index.js';
-import type { CoreAugment, CoreBase, CoreMod, ItemInstance, ItemStatsData } from '../src/index.js';
+import type { CoreAugment, CoreBase, CoreMod, ItemInstance, ItemStatsData, UniqueDefinition } from '../src/index.js';
 
 const base = (extra: Partial<CoreBase> = {}): CoreBase => ({ itemClass: 'Ring', classFlags: ['JEWELLERY'], maxSockets: 1, maxQuality: 20, ...extra });
 const augment = (value: number, extra: Partial<CoreAugment> = {}): CoreAugment => ({
@@ -88,7 +88,15 @@ describe('itemStats', () => {
 
     expect(itemStats(DATA, item({ jewels: [null, ruby] }))).toEqual([
       { stat: 'mana', value: 12, source: { kind: 'jewel', socket: 1, source: { kind: 'explicit', id: 'Mana', index: 0 } } },
+      { stat: 'additional_strength', value: 2, source: { kind: 'jewel', socket: 1, source: { kind: 'explicit', id: 'Radius', index: 1 } }, radiusPassives: 'small' },
     ]);
+  });
+
+  it("marks what a jewel gives to the passives in its radius, and sums none of it", () => {
+    const stats = itemStats(DATA, { base: 'Ruby', rarity: 'rare', sockets: [], explicits: [{ id: 'Radius', values: [2] }, { id: 'Strength', values: [9] }] });
+
+    expect(stats.map(({ value, radiusPassives }) => [value, radiusPassives])).toEqual([[2, 'small'], [9, undefined]]);
+    expect(statTotals(stats)).toEqual({ additional_strength: 9 });
   });
 
   it("leaves out a passive's skill id", () => {
@@ -100,6 +108,24 @@ describe('itemStats', () => {
 
     expect(totals(unique)).toEqual({ fire: 7 });
     expect(totals(unique, { ...DATA, uniques: [{ unique: 'The Ring', base: 'Ring', explicits: [] }] })).toEqual({});
+  });
+
+  it("gives the fixed implicits of a unique's definition the item does not list, at its picks and its own ranges", () => {
+    const definition: UniqueDefinition = {
+      unique: 'The Ring',
+      base: 'Ring',
+      choices: [{ id: 'kind', label: 'Kind', options: [{ id: 'fire', label: 'Fire' }, { id: 'mana', label: 'Mana' }] }],
+      implicits: [{ id: 'Fixed', when: { kind: ['fire'] } }, { id: 'Mana', rolls: [[15, 15]], when: { kind: ['mana'] } }, { id: 'Strength' }, { text: 'A line' }],
+      explicits: [],
+    };
+    const of = (extra: Partial<ItemInstance>, uniques = [definition]) => itemStats({ ...DATA, uniques }, item({ unique: 'The Ring', rarity: 'unique', ...extra }));
+
+    expect(of({})).toEqual([{ stat: 'fire', value: 7, source: { kind: 'implicit', id: 'Fixed', index: null } }]);
+    expect(of({ picks: { kind: 'mana' } })).toEqual([{ stat: 'mana', value: 15, source: { kind: 'implicit', id: 'Mana', index: null } }]);
+    expect(of({ implicits: [{ id: 'Fixed', values: [7] }] })).toEqual([{ stat: 'fire', value: 7, source: { kind: 'implicit', id: 'Fixed', index: 0 } }]);
+    // A range of its own is no value, though the mod has one.
+    expect(of({}, [{ ...definition, implicits: [{ id: 'Fixed', rolls: [[5, 9]] }] }])).toEqual([]);
+    expect(() => of({}, [{ ...definition, implicits: [{ id: 'Fixed', rolls: [] }] }])).toThrow('mod "Fixed" has 1 rolls, given 0 ranges');
   });
 
   it('throws for what the data lacks, in place of a sum without it', () => {

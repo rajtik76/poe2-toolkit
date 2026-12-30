@@ -147,7 +147,7 @@ describe.skipIf(!available())('item-core on the real data', () => {
     const failed = Object.entries(data.mods).filter(([id, { rolls, radiusPassives }]) => {
       const given = itemStats(data, { ...ring, explicits: [{ id, values: rolls.map(({ max }) => max) }] }).filter(({ source }) => source.kind === 'explicit');
 
-      return given.length !== (radiusPassives === undefined ? rolls.filter(({ passive }) => passive !== true).length : 0);
+      return given.length !== rolls.filter(({ passive }) => passive !== true).length || given.some((each) => each.radiusPassives !== radiusPassives);
     });
 
     expect(failed.map(([id]) => id)).toEqual([]);
