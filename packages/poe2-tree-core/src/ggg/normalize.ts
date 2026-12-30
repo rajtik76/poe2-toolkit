@@ -13,6 +13,7 @@ import { markedName, markedStats, plainText } from '../markup.js';
 import type {
   AscendancyDef,
   ClassDef,
+  ConditionalOption,
   Group,
   JewelRadii,
   NodeOption,
@@ -29,6 +30,8 @@ export interface GggTreeJson {
   classes: GggClass[];
   edges?: GggEdge[];
   skillOverrides?: Record<string, GggSkillOverride>;
+  /** Not in GGG's own export, which has the options in `skillOverrides` but not what opens them; tree-extractor reads both from GGPK. */
+  extraAttributeOptions?: { effect: number; unlockNodes: number[] }[];
   jewelSlots?: (string | number)[];
   /** Not in GGG's own export; tree-extractor reads it from GGPK. */
   jewelRadii?: JewelRadii;
@@ -147,7 +150,7 @@ const CENTRE_INNER_RADIUS = 130;
  */
 export function normalizeGggTree(raw: GggTreeJson, version: string): TreeData {
   const ascendancyNames = mapAscendancyNames(raw.classes);
-  const attributeOptions = mapAttributeOptions(raw.skillOverrides);
+  const attributeOptions = { options: mapAttributeOptions(raw.skillOverrides), conditionalOptions: mapConditionalOptions(raw) };
   const classNames = raw.classes.map((cls) => cls.name);
   const edgeArcs = mapEdgeArcs(raw.edges);
   const nodes = normalizeNodes(raw, ascendancyNames, attributeOptions, classNames, edgeArcs);
@@ -229,10 +232,16 @@ function mapEdgeArcs(edges: GggEdge[] | undefined): Map<string, EdgeArc> {
   return arcs;
 }
 
+/** What every generic +attribute node can be: Str/Dex/Int, and what a passive opens. */
+interface AttributeOptions {
+  options: NodeOption[];
+  conditionalOptions: ConditionalOption[];
+}
+
 function normalizeNodes(
   raw: GggTreeJson,
   ascendancyNames: Map<string, string>,
-  attributeOptions: NodeOption[],
+  attributeOptions: AttributeOptions,
   classNames: string[],
   edgeArcs: Map<string, EdgeArc>,
 ): Record<number, TreeNode> {
@@ -250,7 +259,7 @@ function normalizeNode(
   skill: number,
   raw: GggNode,
   ascendancyNames: Map<string, string>,
-  attributeOptions: NodeOption[],
+  { options, conditionalOptions }: AttributeOptions,
   classNames: string[],
   edgeArcs: Map<string, EdgeArc>,
 ): TreeNode {
@@ -303,8 +312,9 @@ function normalizeNode(
     ...(ascendancyName !== undefined ? { ascendancyName } : {}),
     ...(raw.flavourText !== undefined ? { flavourText: joinFlavour(raw.flavourText) } : {}),
     ...(raw.recipe !== undefined ? { recipe: raw.recipe } : {}),
-    // Generic +attribute nodes share the three global Str/Dex/Int choices.
-    ...(raw.isGenericAttribute && attributeOptions.length > 0 ? { options: attributeOptions } : {}),
+    // Generic +attribute nodes share the three global Str/Dex/Int choices, and the ones a passive opens.
+    ...(raw.isGenericAttribute && options.length > 0 ? { options } : {}),
+    ...(raw.isGenericAttribute && conditionalOptions.length > 0 ? { conditionalOptions } : {}),
     ...(raw.unlockConstraint ? { conditional: true } : {}),
     ...(raw.unlockConstraint?.ascendancy !== undefined ? { unlockAscendancy: raw.unlockConstraint.ascendancy } : {}),
     ...(raw.unlockConstraint?.nodes?.length ? { unlockNodes: raw.unlockConstraint.nodes.map(Number) } : {}),
@@ -336,7 +346,7 @@ function mapAscendancyNames(classes: GggClass[]): Map<string, string> {
 
 const ATTRIBUTE_ORDER = ['Strength', 'Dexterity', 'Intelligence'];
 
-/** The Str/Dex/Int choices from `skillOverrides`, filtered to `generic_attribute` (the table also holds Pathfinder alternates and per-class swaps). */
+/** The Str/Dex/Int choices from `skillOverrides`, filtered to `generic_attribute` (the table also holds the Pathfinder's options, see {@link mapConditionalOptions}, and per-class swaps). */
 function mapAttributeOptions(overrides: Record<string, GggSkillOverride> | undefined): NodeOption[] {
   if (!overrides) {
     return [];
@@ -344,13 +354,28 @@ function mapAttributeOptions(overrides: Record<string, GggSkillOverride> | undef
 
   return Object.entries(overrides)
     .filter(([, override]) => override.id?.startsWith('generic_attribute'))
-    .map(([key, override]) => ({
-      id: override.skill ?? Number(key),
-      name: plainText(override.nameMarkup ?? override.name ?? ''),
-      ...markedStats(override.stats, override.statsMarkup),
-      icon: override.icon ?? '',
-    }))
+    .map(([key, override]) => overrideOption(key, override))
     .sort((a, b) => orderIndex(a.name) - orderIndex(b.name));
+}
+
+/** The attribute options a passive opens (the Pathfinder's), in game order. */
+function mapConditionalOptions({ extraAttributeOptions = [], skillOverrides }: GggTreeJson): ConditionalOption[] {
+  return extraAttributeOptions.map(({ effect, unlockNodes }) => {
+    // tree-extractor writes an entry for every option it lists.
+    const override = skillOverrides![effect]!;
+
+    return { ...overrideOption(String(effect), override), ...(override.statIds ? { statIds: override.statIds } : {}), unlockNodes };
+  });
+}
+
+/** What a `skillOverrides` entry shows, as an option of an attribute node. */
+function overrideOption(key: string, override: GggSkillOverride): NodeOption {
+  return {
+    id: override.skill ?? Number(key),
+    name: plainText(override.nameMarkup ?? override.name ?? ''),
+    ...markedStats(override.stats, override.statsMarkup),
+    icon: override.icon ?? '',
+  };
 }
 
 /** A variant node's picks in game order: name and icon from `skillOverrides`, stats from there too when it has them. */

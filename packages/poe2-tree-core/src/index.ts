@@ -6,6 +6,7 @@ export type {
   Group,
   TreeNode,
   NodeOption,
+  ConditionalOption,
   AttributeChoice,
   JewelInfo,
   JewelRadii,
@@ -36,7 +37,9 @@ export { classCatalog, isPlayableClass } from './classCatalog.js';
 export type { CatalogAscendancy, CatalogClass } from './classCatalog.js';
 export { ascendancySkills, buildAscendancySkills } from './ascendancySkills.js';
 export type { AscendancySkill, AscendancySkillOption } from './ascendancySkills.js';
-export { chosenAttributeOption, classOverrideNode, overrideTargetIds, shownNode } from './passives/shownNode.js';
+export { attributeOptions, chooseAttribute, chosenAttributeOption } from './passives/attributes.js';
+export type { AttributePicks } from './passives/attributes.js';
+export { classOverrideNode, overrideTargetIds, shownNode } from './passives/shownNode.js';
 export { passiveNode, passiveNodes } from './passives/passiveNode.js';
 export { searchNodes } from './passives/search.js';
 export { instillableNodes } from './passives/instillable.js';

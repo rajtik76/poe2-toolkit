@@ -214,6 +214,11 @@ export interface TreeNode {
   recipe?: string[];
   /** Attribute nodes: the interchangeable choices. Variant nodes: the picks, in game order. */
   options?: NodeOption[];
+  /**
+   * Attribute nodes: the options open only while a passive is allocated, each with its {@link ConditionalOption.unlockNodes}
+   * (the Pathfinder's Damage, Defences and Cost Efficiency). `attributeOptions` gives the ones a build may pick.
+   */
+  conditionalOptions?: ConditionalOption[];
   /** GGG `unlockConstraint`: hidden in the default tree, shown only when unlocked. */
   conditional?: boolean;
   unlockAscendancy?: string;
@@ -238,6 +243,12 @@ export interface NodeOption {
   /** A variant pick's own flavour text, when it has one. */
   flavourText?: string;
   icon: string;
+}
+
+/** An option of an attribute node that is open only while its passives are allocated. */
+export interface ConditionalOption extends NodeOption {
+  /** Skill ids that must ALL be allocated. */
+  unlockNodes: number[];
 }
 
 /** An edge to a neighbouring node. Edges without `arcCentre` draw as a straight line (tree-scene's `placeConnection`). */
@@ -426,7 +437,8 @@ export interface BuildAllocation {
   attributeChoices?: Record<number, AttributeChoice>;
   /**
    * Variant node id -> skill id of the picked effect (one of its `options`). An allocated variant node without an
-   * entry takes its first option, as in PoB.
+   * entry takes its first option, as in PoB. An attribute node's pick among its `conditionalOptions` is here too, and
+   * wins over its `attributeChoices` while it is open.
    */
   variantChoices?: Record<number, number>;
   /** Keyed by socket node id. Shown, and read by {@link equipmentOptions}: see {@link JewelInfo}. */

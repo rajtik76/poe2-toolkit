@@ -30,6 +30,7 @@ not every field.
 - [Quick start](#quick-start)
 - [The data model (`TreeData`)](#the-data-model-treedata)
 - [Build allocation](#build-allocation)
+- [Attribute nodes](#attribute-nodes)
 - [A node as a build has it](#a-node-as-a-build-has-it)
 - [Quest rewards](#quest-rewards)
 - [Node kinds](#node-kinds)
@@ -140,6 +141,7 @@ interface TreeNode {
   ascendancyName?: string;         // e.g. "Deadeye"
   flavourText?: string;            // keystone lore
   options?: NodeOption[];          // attribute nodes: Str / Dex / Int choices
+  conditionalOptions?: ConditionalOption[]; // attribute nodes: the options a passive opens (Traveller's Wisdom)
   conditional?: boolean;           // hidden unless unlocked (e.g. by ascendancy)
   unlockAscendancy?: string;
   unlockNodes?: number[];          // ids that must all be allocated to reveal it
@@ -187,7 +189,7 @@ interface BuildAllocation {
   allocated: number[];             // allocated skill ids (basic + every weapon set)
   weaponSets?: Record<number, 1 | 2 | 3>; // node id -> weapon set; absent = basic/shared
   attributeChoices?: Record<number, 'str' | 'dex' | 'int'>;
-  variantChoices?: Record<number, number>; // variant node id -> skill id of the picked effect
+  variantChoices?: Record<number, number>; // variant node id -> skill id of the picked effect; an attribute node's extra option too
   jewels?: Record<number, JewelInfo>; // display-only, keyed by socket node id
   treeVersion?: string;
 }
@@ -239,7 +241,8 @@ build that needs nothing comes back as the same object, so it is safe to run on
 every build a planner loads.
 
 `attributeChoices` lets a generic `+attribute` node render its chosen Str/Dex/Int
-icon and stat instead of the generic "any". `jewels` is display-only metadata
+icon and stat instead of the generic "any"; see [attribute nodes](#attribute-nodes)
+for the options a passive adds to them. `jewels` is display-only metadata
 keyed by socket node id; the engine never applies a jewel's effect to the nodes
 in its radius. Each entry is a `JewelInfo` - `name`, `rarity`, `baseType`,
 `mods`, and an optional `radius` and `icon` - enough to render a socket tooltip
@@ -291,6 +294,50 @@ usage.ascendancy <= ASCENDANCY_POINT_LIMIT; // 8, not in the game data
 `data.points` is the budget at the level cap. The GGG adapter fills it from
 `maxBasicPoints` and `maxWeaponSetPoints`, which tree-extractor writes into its
 export; GGG's own `data.json` has neither, so there it stays `undefined`.
+
+## Attribute nodes
+
+A generic `+attribute` node grants Strength, Dexterity or Intelligence, whichever
+the player picks. The Pathfinder's Traveller's Wisdom adds three options to every
+one of them: 5% increased Damage, Defences or Cost Efficiency.
+
+- `options` of the node are the ones every build has, Str, Dex and Int.
+  `conditionalOptions` are the ones a passive opens, each with the passives it
+  needs (`unlockNodes`). tree-extractor's data has them; GGG's own export does
+  not say what opens them, so there is no `conditionalOptions` from it.
+- `attributeOptions(node, allocated)` gives the ones a build may pick now.
+- `chooseAttribute(data, allocation, node, option)` picks one by its skill id. An
+  attribute goes to `attributeChoices` as `'str'`, `'dex'` or `'int'`; an option a
+  passive opens goes to `variantChoices` under the node's id, by its skill id. A
+  node has one pick at a time.
+- `chosenAttributeOption` and `shownNode` read the pick: one a passive opens
+  counts only while that passive is allocated.
+- When the passive goes, the pick goes with it, on the same click
+  (`toggleAscendancyAllocation`, `clearAscendancyAllocation`), and
+  `pruneAllocation` drops one a build should not have. The node is then without a
+  pick, as in Path of Building; what the game does then has not been checked.
+
+```ts
+import { readFileSync } from 'node:fs';
+import { attributeOptions, chooseAttribute, shownNode } from '@poe2-toolkit/tree-core';
+import type { BuildAllocation } from '@poe2-toolkit/tree-core';
+import { normalizeGggTree } from '@poe2-toolkit/tree-core/ggg';
+
+const data = normalizeGggTree(JSON.parse(readFileSync('./public/data.json', 'utf8')), '1_0');
+
+// An attribute node (722), and Traveller's Wisdom (46454).
+const build: BuildAllocation = { ascendId: 'Pathfinder', allocated: [722, 46454] };
+const options = attributeOptions(data.nodes[722]!, build.allocated);
+console.log(options.map((option) => option.name));
+// ['Strength', 'Dexterity', 'Intelligence', 'Damage', 'Defences', 'Cost Efficiency']
+
+const picked = chooseAttribute(data, build, 722, 46793);
+console.log(picked.variantChoices); // { 722: 46793 }
+console.log(shownNode(data, 722, picked)?.stats); // ['5% increased Damage']
+```
+
+An importer of a Path of Building code finds the pick by its name:
+`<AttributeOverride><other id="722" dn="Damage"/>` is the option of that name.
 
 ## A node as a build has it
 
@@ -379,7 +426,7 @@ renderer draws it.
 | `mastery` | A mastery: the art behind a cluster of nodes. | No node: only its background pattern, lit (`active`) once any node linked to it is allocated. Its edges are dropped. |
 | `keystone` | A keystone. | The largest frame. |
 | `classStart` | A class's launch point on the hub rim. | Nothing: it is never `visible`. |
-| `attribute` | A generic +attribute node. | Its pick from `allocation.attributeChoices` (Str, Dex or Int), the generic "any" without one. |
+| `attribute` | A generic +attribute node. | Its pick (Str, Dex or Int, or [an option a passive opens](#attribute-nodes)), the generic "any" without one. |
 | `normal` | Any other passive. | The small frame. |
 
 What a build shows on a node (a class's
@@ -554,7 +601,7 @@ class's on the same node, and only an ascendancy of the active class counts.
 
 To show a node the way a build shows it (tooltip, list, search), use
 `shownNode(data, skill, allocation)`. It applies the class or ascendancy
-override, then the Str/Dex/Int pick of an attribute node or the pick of an
+override, then the pick of an attribute node or the pick of an
 allocated variant node. Geometry and kind flags stay the base node's.
 `overrideTargetIds(data)` lists the nodes that only ever appear as an override
 of another node; they are never drawn themselves.
@@ -686,7 +733,8 @@ and results.
 | --- | --- |
 | `passiveNode`, `passiveNodes` | A node, or every node, as a build has it: what it shows, its kind, its state. |
 | `classifyNode` | A node's `kind`. |
-| `chosenAttributeOption` | The Str/Dex/Int option a build picked for a node. |
+| `attributeOptions` | The options an attribute node may take with the given nodes allocated: Str/Dex/Int, and the ones a passive opens. |
+| `chosenAttributeOption` | The option a build picked for an attribute node. |
 | `classOverrideNode` | The node shown at a position: the name/stats/icon override of the active class, or of the active ascendancy (optional `ascendId`). |
 | `shownNode` | The node a build shows: the class or ascendancy override, then an attribute or variant pick. |
 | `overrideTargetIds` | Nodes that only appear as another node's override, never drawn themselves. |
@@ -733,6 +781,7 @@ and results.
 | `passivePointBonus` | Extra passive points the allocated nodes grant ("Grants N Passive Skill Points"). |
 | `effectiveStatLines` | The allocated nodes' stat lines, each variant node's from its pick, one line each. |
 | `toggleQuestReward` | Take a quest reward or give it back, or pick one of its choices. |
+| `chooseAttribute` | Pick an attribute node's option: Str/Dex/Int, or one a passive opens. |
 | `chooseVariant` | Pick a variant node's effect, pruning what the old pick rooted (a Pathfinder path's nodes). |
 | `chosenVariantOption` | The option a variant node shows, given the picks and whether it is allocated. |
 | `allocatedVariantOption` | `chosenVariantOption` for a node of a `BuildAllocation`. |

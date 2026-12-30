@@ -4,6 +4,22 @@ All notable changes to `@poe2-toolkit/tree-core` are documented here. Format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- The options Traveller's Wisdom adds to the attribute nodes: Damage, Defences and Cost Efficiency (#131).
+  `TreeNode.conditionalOptions` holds them with the passive that opens them (`ConditionalOption`), apart from
+  `options`, which stays Str/Dex/Int. It needs tree-extractor's data of the same release.
+- `attributeOptions(node, allocated)`: the options a build may pick for an attribute node.
+- `chooseAttribute(data, allocation, node, option)`: picks one. An option a passive opens is stored in
+  `variantChoices`; Str/Dex/Int stays in `attributeChoices`, so saved builds work as they are.
+
+### Changed
+
+- `chosenAttributeOption`, and with it `shownNode`, reads such a pick from `variantChoices` while its passive is
+  allocated. The pick goes when the passive does.
+
 ## [5.9.0] - 2026-12-30
 
 ### Added

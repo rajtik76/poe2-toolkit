@@ -21,6 +21,7 @@
 
 import type { AllocMode, BuildAllocation, TreeData, TreeNode, WeaponSet } from '../types.js';
 import { ascendancyNodeOwner } from './ascendancy.js';
+import { isClosedPick } from './attributes.js';
 import { alternateClassStarts, effectivePick, withVariantPicks } from './variants.js';
 import type { VariantChoices } from './variants.js';
 import { WEAPON_SETS } from './weaponSets.js';
@@ -30,7 +31,7 @@ export type TreeGraph = Map<number, Set<number>>;
 export interface WeaponSetAllocation {
   allocated: number[];
   weaponSets: Record<number, WeaponSet>;
-  /** Picks of the allocated variant nodes, see {@link BuildAllocation.variantChoices}. Kept only for allocated nodes. */
+  /** Picks of the allocated variant and attribute nodes, see {@link BuildAllocation.variantChoices}. Kept only for allocated nodes. */
   variantChoices?: Record<number, number>;
 }
 
@@ -462,8 +463,8 @@ function settle(
   }
 }
 
-/** `alloc` cut down to `keep`, its weapon-set tags and variant picks included. */
-function keepOnly(alloc: WeaponSetAllocation, keep: ReadonlySet<number>): WeaponSetAllocation {
+/** `alloc` cut down to `keep`, its weapon-set tags and variant picks included. An attribute node's pick goes with the passive that opened it. */
+function keepOnly(data: TreeData, alloc: WeaponSetAllocation, keep: ReadonlySet<number>): WeaponSetAllocation {
   const weaponSets: Record<number, WeaponSet> = {};
   const variantChoices: Record<number, number> = {};
 
@@ -472,8 +473,10 @@ function keepOnly(alloc: WeaponSetAllocation, keep: ReadonlySet<number>): Weapon
       weaponSets[id] = alloc.weaponSets[id]!;
     }
 
-    if (keep.has(id) && alloc.variantChoices?.[id] !== undefined) {
-      variantChoices[id] = alloc.variantChoices[id]!;
+    const pick = alloc.variantChoices?.[id];
+
+    if (keep.has(id) && pick !== undefined && !isClosedPick(data, id, pick, keep)) {
+      variantChoices[id] = pick;
     }
   }
 
@@ -504,7 +507,7 @@ function plan(
 ): Plan | null {
   const node = data.nodes[target];
   const kept = settle(data, graph, startNode, new Set(current.allocated), current);
-  const base = keepOnly(current, kept);
+  const base = keepOnly(data, current, kept);
   const locked = lockedNodes(data, withVariantPicks(data, kept, base.variantChoices));
 
   if (!node || target === startNode || node.isAscendancyStart || kept.has(target) || locked.has(target)) {
@@ -574,7 +577,7 @@ function apply(data: TreeData, graph: TreeGraph, startNode: number, p: Plan, mod
     .flatMap((id) => choiceSiblings(data, id))
     .filter((id) => ids.has(id));
 
-  return keepOnly(next, settle(data, graph, startNode, ids, next, siblings));
+  return keepOnly(data, next, settle(data, graph, startNode, ids, next, siblings));
 }
 
 /** The other options of every multiple-choice parent `option` hangs off. */
@@ -728,7 +731,7 @@ function toggle(
 
   if (editable && !isStart(data, startNode, target)) {
     if (allocated.has(target)) {
-      return keepOnly(current, settle(data, graph, startNode, allocated, current, [target]));
+      return keepOnly(data, current, settle(data, graph, startNode, allocated, current, [target]));
     }
 
     const p = plan(data, graph, startNode, current, target, mode);
@@ -756,7 +759,9 @@ export function pruneAllocation(
   const allocated = new Set(current.allocated);
   const kept = settle(data, graph, startNode, allocated, current);
 
-  return kept.size === allocated.size ? current : keepOnly(current, kept);
+  const closed = Object.entries(current.variantChoices ?? {}).some(([id, pick]) => isClosedPick(data, Number(id), pick, kept));
+
+  return kept.size === allocated.size && !closed ? current : keepOnly(data, current, kept);
 }
 
 /**
@@ -826,7 +831,7 @@ export function clearAscendancyAllocation(
   const allocated = new Set(current.allocated);
   const removed = current.allocated.filter((id) => data.nodes[id]?.ascendancyName === owner);
 
-  return keepOnly(current, settle(data, buildTreeGraph(data, mainStart, allocated), mainStart, allocated, current, removed));
+  return keepOnly(data, current, settle(data, buildTreeGraph(data, mainStart, allocated), mainStart, allocated, current, removed));
 }
 
 /**
@@ -857,5 +862,5 @@ export function chooseVariant(
   // The old pick goes, so do the nodes it unlocked.
   const old = effectivePick(data, node, current.variantChoices);
 
-  return keepOnly(next, settle(data, graph, mainStart, new Set(next.allocated), next, old !== effect && old !== undefined ? [old] : []));
+  return keepOnly(data, next, settle(data, graph, mainStart, new Set(next.allocated), next, old !== effect && old !== undefined ? [old] : []));
 }

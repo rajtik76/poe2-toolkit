@@ -5,26 +5,8 @@
 
 import type { BuildAllocation, NodeOption, TreeData, TreeNode } from '../types.js';
 import { activeOverrides } from './ascendancy.js';
+import { chosenAttributeOption } from './attributes.js';
 import { allocatedVariantOption } from './variants.js';
-
-const ATTRIBUTE_OPTION_NAME = { str: 'Strength', dex: 'Dexterity', int: 'Intelligence' } as const;
-
-/** The attribute option a build assigned to a generic +attribute node, if any. */
-export function chosenAttributeOption(node: TreeNode, allocation: BuildAllocation | undefined): NodeOption | undefined {
-  if (!node.isAttribute || !node.options) {
-    return undefined;
-  }
-
-  const choice = allocation?.attributeChoices?.[node.skill];
-
-  if (!choice) {
-    return undefined;
-  }
-
-  const wanted = ATTRIBUTE_OPTION_NAME[choice];
-
-  return node.options.find((option) => option.name === wanted);
-}
 
 /**
  * `node` showing `source`'s name and stat lines: their marked-up forms, the skill it grants, its flavour text and its anointment recipe go
@@ -109,7 +91,7 @@ export function nodeShower(data: TreeData, allocation: BuildAllocation | undefin
 }
 
 /**
- * The node a build shows at `skill`: the class or ascendancy override (`classId`, `ascendId`), then the Str/Dex/Int
+ * The node a build shows at `skill`: the class or ascendancy override (`classId`, `ascendId`), then the
  * pick of an attribute node or the pick of an allocated variant node. Without an allocation, the base node.
  * `undefined` for an unknown id.
  */
