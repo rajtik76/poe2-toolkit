@@ -4,6 +4,12 @@ All notable changes to `@poe2-toolkit/tree-core` are documented here. Format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `equipmentOptions` has `tattoos`: whether a passive gives the sockets of the runes on the body (#169).
+
 ## [5.8.0] - 2026-12-29
 
 ### Added

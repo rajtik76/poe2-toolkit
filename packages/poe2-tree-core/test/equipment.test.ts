@@ -39,11 +39,18 @@ function data(): TreeData {
 
 describe('equipmentOptions', () => {
   it('gives two weapon sets, no third ring and no off hand rule for a tree of none', () => {
-    expect(equipmentOptions(data(), { allocated: [5, 99] })).toEqual({ weaponSets: 2, thirdRing: false, charmSlots: 0, offHandRules: [] });
+    expect(equipmentOptions(data(), { allocated: [5, 99] })).toEqual({ weaponSets: 2, thirdRing: false, charmSlots: 0, offHandRules: [], tattoos: false });
   });
 
   it('reads the allocated nodes by their stats: the third set, the third ring, the off hand rules in their order', () => {
-    expect(equipmentOptions(data(), { allocated: [2, 1, 3, 4] })).toEqual({ weaponSets: 3, thirdRing: true, charmSlots: 0, offHandRules: ['giantsBlood', 'arcaneArchery'] });
+    expect(equipmentOptions(data(), { allocated: [2, 1, 3, 4] })).toEqual({ weaponSets: 3, thirdRing: true, charmSlots: 0, offHandRules: ['giantsBlood', 'arcaneArchery'], tattoos: false });
+  });
+
+  it('says whether a node gives the sockets of the runes on the body', () => {
+    const tree = data();
+
+    tree.nodes[9] = node(9, { name: 'Runic Meridians', statIds: ['enable_chakras'] });
+    expect([equipmentOptions(tree, { allocated: [9] }).tattoos, equipmentOptions(tree, { allocated: [5] }).tattoos]).toEqual([true, false]);
   });
 
   it('sums the charm slots the nodes add', () => {

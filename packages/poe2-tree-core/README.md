@@ -578,7 +578,9 @@ weapon set (`enable_third_weapon_set`, Master at Arms' Manifold Master),
 `thirdRing` (`enable_ring_slot_3`, the Ritualist's Unfurled Finger),
 `charmSlots`, the sum of their "+1 Charm Slot" lines (Hunter's Talisman; a
 quest's Kabala Clan Relic, from `questRewards`, listed among the allocated ids
-or picked in `variantChoices`), and
+or picked in `variantChoices`),
+`tattoos`, whether one gives the sockets of the runes on the body (`enable_chakras`, the
+Martial Artist's Runic Meridians), and
 `offHandRules`, the passives that let an off hand beside a two-handed weapon
 (`EQUIPMENT_RULES`: Giant's Blood, Lord of the Wilds, Instruments of Power,
 Arcane Archery). A node counts as the build shows it, a variant node by its
@@ -692,7 +694,7 @@ and results.
 | `instillableNodes` | The passives an amulet can be instilled with, by name: the nodes with a `recipe`. |
 | `questPassives` | Every quest reward as a build has it: taken or not, its choices and the picked one. |
 | `searchQuestRewards` | Quest rewards whose name or a line, a choice's too, passes a predicate. |
-| `equipmentOptions` | What the allocated passives and the keystones of socketed jewels let the character equip: the third weapon set, the third ring, more charm slots, an off hand beside a two-handed weapon (`EQUIPMENT_RULES`). |
+| `equipmentOptions` | What the allocated passives and the keystones of socketed jewels let the character equip: the third weapon set, the third ring, more charm slots, an off hand beside a two-handed weapon (`EQUIPMENT_RULES`), runes on the body. |
 | `jewelRadius` | The circle a socketed jewel draws: its radius, a ring's inner radius, the keystone it is around, its art. |
 | `jewelSocketProblem` | Why a jewel does not go in a socket: a unique in a Sinister one, a Time-Lost one in the Phylactery. |
 | `classCatalog` | The playable classes with their ascendancies (display id, name, internal id, what an ascendancy replaces), the game's number of a class (`integerId`) and portrait names: what a picker, a label or a gallery needs. tree-extractor writes the same as `classes.json`. `isPlayableClass` is the rule that drops PoE1 placeholder classes. |

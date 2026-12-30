@@ -1,4 +1,4 @@
-/** What the allocated passives and the jewels in them let a character equip: the third weapon set, the third ring, more charms, an off hand beside a two-handed weapon. */
+/** What the allocated passives and the jewels in them let a character equip: the third weapon set, the third ring, more charms, an off hand beside a two-handed weapon, runes on the body. */
 
 import { plainText } from '../markup.js';
 import type { BuildAllocation, TreeData, TreeNode } from '../types.js';
@@ -21,6 +21,8 @@ export interface EquipmentOptions {
   charmSlots: number;
   /** The passives, a jewel's keystone among them, that let an off hand beside a two-handed weapon, in the order of {@link EQUIPMENT_RULES}. */
   offHandRules: EquipmentRule[];
+  /** A node that gives sockets for runes tattooed on the body (the Martial Artist's Runic Meridians). */
+  tattoos: boolean;
 }
 
 /** Each rule by the stat the game gives it with (`PassiveSkills.Stats`), in the order the result lists them. */
@@ -34,6 +36,9 @@ export const EQUIPMENT_RULES: readonly { rule: EquipmentRule; stat: string }[] =
 /** The stat of a node that gives a third weapon set, and of one that gives a third ring slot. */
 const THIRD_WEAPON_SET = 'enable_third_weapon_set';
 const THIRD_RING = 'enable_ring_slot_3';
+
+/** The stat of the node that gives the sockets of the runes on the body. */
+const TATTOOS = 'enable_chakras';
 
 /** The line of a node that adds charm slots. */
 const CHARM_SLOTS = /^\+(\d+) charm slots?$/i;
@@ -68,5 +73,6 @@ export function equipmentOptions(data: TreeData, allocation: BuildAllocation): E
     thirdRing: stats.has(THIRD_RING),
     charmSlots: shown.flatMap((node) => node.stats).reduce((sum, line) => sum + Number(CHARM_SLOTS.exec(line)?.[1] ?? 0), 0),
     offHandRules: EQUIPMENT_RULES.filter(({ stat }) => stats.has(stat)).map(({ rule }) => rule),
+    tattoos: stats.has(TATTOOS),
   };
 }
