@@ -8,6 +8,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `PaperdollScene.tattoos`, the runes on the body with their panel, by the options `tattoos` and `tattooedRunes` (#169).
 - The charms' large frame and its six slots, the Transcendent limbs' slots, and `options.slots`, the slots to show in place
   of those the game would; `shownSlots` is handed on from paperdoll-core (#104).
 - `SceneSlot.emptyArt`, the picture of an empty limb slot, and `SceneSlot.closed`, a slot shown that the character has not.

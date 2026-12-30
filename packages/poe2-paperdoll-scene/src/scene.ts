@@ -5,7 +5,7 @@
  */
 
 import type { ItemInstance } from '@poe2-toolkit/item-core';
-import { wornEquipment } from '@poe2-toolkit/paperdoll-core';
+import { wornEquipment, wornTattoos } from '@poe2-toolkit/paperdoll-core';
 import type { Equipment, WornItem, WornSlot } from '@poe2-toolkit/paperdoll-core';
 
 import type {
@@ -20,6 +20,7 @@ import type {
   SceneOtherSetSlot,
   SceneSlot,
   SceneSocket,
+  SceneTattoos,
 } from './types.js';
 
 /** The entry of a name, own keys only: a name such as `toString` must not find the prototype. */
@@ -175,6 +176,26 @@ function otherSetSlotId(side: 'weapon' | 'offhand', shown: number, sets: number,
   return `${side === 'weapon' ? 'Weapon' : 'Offhand'}${others[place - 1]}`;
 }
 
+/** The runes on the body, for a character that has the sockets. */
+function tattoosOf(data: PaperdollSceneData, { tattoos = false, tattooedRunes = [] }: SceneOptions): SceneTattoos | null {
+  const layout = data.layout.tattoos;
+
+  if (!tattoos || layout === undefined) {
+    return null;
+  }
+
+  return {
+    button: layout.button,
+    panel: layout.panel,
+    sockets: wornTattoos(data, tattooedRunes).map((worn, index) => {
+      // A socket of the layout's.
+      const { x, y, width, height } = layout.sockets[index]!;
+
+      return { x, y, width, height, ...worn, art: worn.rune === null || worn.problem !== null ? null : data.augments[worn.rune]!.socketArtShown };
+    }),
+  };
+}
+
 /**
  * The paper doll with `equipment` in it, `weaponSet` shown: the items paperdoll-core's `wornEquipment` says are worn, each
  * drawn in its slot. A slot whose item is not worn says why (`problem`), and a charm slot the belt does not open carries
@@ -257,6 +278,7 @@ export function buildScene(data: PaperdollSceneData, equipment: Equipment, weapo
         art: set === shownSet ? active : inactive,
       })),
     otherSetSlots,
+    tattoos: tattoosOf(data, options),
     // A set the panel has no tab for is drawn nowhere, asked for or not: its items are hidden too.
     unshown: [
       ...unshown,

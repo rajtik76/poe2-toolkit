@@ -102,6 +102,27 @@ describe('buildScene', () => {
     expect(scene.otherSetSlots.map((slot) => [slot.slot, slot.item])).toEqual([['Weapon2', null], ['Offhand2', null]]);
   });
 
+  it("draws the runes on the body for a character with the sockets, each rune's art in its socket", () => {
+    const button = { x: 52, y: 662, width: 62, height: 62, ...art('Button'), frame: { normal: art('Frame'), hover: art('FrameHover'), pressed: art('FramePressed') } };
+    const panel = { x: -322, y: 745, width: 332, height: 448, ...art('Panel') };
+    const sockets = [{ x: 137, y: 69, width: 62, height: 62, itemClass: 'Helmet' }, { x: 96, y: 144, width: 62, height: 62, itemClass: 'Body Armour' }];
+    const rune = { socketArtShown: 'StormArt', slotClasses: { Helmets: ['Helmet'] }, slotFlags: { Helmets: null }, canSocketInMartialArtistSlots: true };
+    const data: PaperdollSceneData = { ...DATA, layout: { ...LAYOUT, tattoos: { button, panel, sockets } }, augments: { Storm: rune } };
+    const options = { tattoos: true, tattooedRunes: ['Storm', 'Storm'] };
+
+    expect(buildScene(data, {}, 1, options).tattoos).toEqual({
+      button,
+      panel,
+      sockets: [
+        { ...sockets[0], rune: 'Storm', slots: ['Helmets'], problem: null, art: 'StormArt' },
+        { ...sockets[1], rune: 'Storm', slots: [], problem: 'slot', art: null },
+      ],
+    });
+    expect(buildScene(data, {}, 1, { tattoos: true }).tattoos!.sockets.map(({ rune: each, art: shown }) => [each, shown])).toEqual([[null, null], [null, null]]);
+    // Without the passive, and with data from before them.
+    expect([buildScene(data, {}, 1, { tattooedRunes: ['Storm'] }).tattoos, buildScene(DATA, {}, 1, options).tattoos]).toEqual([null, null]);
+  });
+
   describe('the charm slots past the third and the limbs', () => {
     const arm = (id: string, y: number, name: string) => ({
       id,

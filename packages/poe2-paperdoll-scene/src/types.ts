@@ -3,8 +3,8 @@
  * none of them: paperdoll-extractor's `PaperdollData` and rune-extractor's `Rune` fit these shapes (a test keeps them so).
  */
 
-import type { AugmentEffects, ItemInstance } from '@poe2-toolkit/item-core';
-import type { DollSlot, PaperdollCoreData, SlotProblem, UnshownItem, WornOptions } from '@poe2-toolkit/paperdoll-core';
+import type { ItemInstance } from '@poe2-toolkit/item-core';
+import type { DollAugmentRules, DollSlot, DollTattooSocket, PaperdollCoreData, SlotProblem, UnshownItem, WornOptions, WornTattoo } from '@poe2-toolkit/paperdoll-core';
 
 /** A place on the panel, in its reference pixels from its top left. */
 export interface DollBox {
@@ -35,6 +35,16 @@ export interface DollLayoutSlot extends DollSlot, DollBox {
 /** The charm slots past the third: the frame of two rows, drawn in place of the piece `Charms` once one of them is shown. */
 export interface DollLayoutCharms {
   largeFrame: DollBox & DollArt & { slots: Readonly<Record<string, DollBox>> };
+}
+
+/** The button of the runes on the body: its sign, over the frame of a small button by its state; UIImages sprite names. */
+export type DollTattooButton = DollBox & DollArt & { frame: { normal: DollArt; hover: DollArt; pressed: DollArt } };
+
+/** The runes tattooed on the body: the button on the doll, the panel it opens and the sockets on the panel's art. */
+export interface DollLayoutTattoos {
+  button: DollTattooButton;
+  panel: DollBox & DollArt;
+  sockets: readonly (DollBox & DollTattooSocket)[];
 }
 
 /** A tab that swaps to a weapon set. */
@@ -92,6 +102,8 @@ export interface DollLayout {
   pieces: readonly (DollBox & DollArt & { id: string })[];
   /** The large frame of the charms; without it (paperdoll-extractor before 5.9) there are three charm slots. */
   charms?: DollLayoutCharms;
+  /** The runes on the body; without it (paperdoll-extractor before 5.9) none are drawn. */
+  tattoos?: DollLayoutTattoos;
   weaponSetTabs: readonly DollLayoutTab[];
   otherSetSlots: readonly DollLayoutOtherSetSlot[];
   sockets: DollLayoutSockets;
@@ -100,7 +112,7 @@ export interface DollLayout {
 }
 
 /** An augment, as rune-extractor gives it under its name. */
-export interface DollAugment extends AugmentEffects {
+export interface DollAugment extends DollAugmentRules {
   /** What the game shows in a socket holding it, over the ring: a UIImages sprite name; `null` where that is not known. */
   socketArtShown: string | null;
 }
@@ -115,7 +127,10 @@ export interface PaperdollSceneData extends PaperdollCoreData {
  * What a character has of what only some have: a third weapon set, a third ring, an off hand beside a two-handed weapon;
  * and the slots to show, where not those the game would (`slots`).
  */
-export type SceneOptions = WornOptions;
+export interface SceneOptions extends WornOptions {
+  /** The runes tattooed on the body, by socket in the game's order; drawn for a character that has the sockets (`tattoos`). */
+  tattooedRunes?: readonly (string | null)[];
+}
 
 /** A socket on an item's art. */
 export interface SceneSocket extends DollBox {
@@ -150,6 +165,21 @@ export interface SceneItem extends DollBox {
   sockets: SceneSocket[];
   /** Its jewel sockets (Tabula Rasa's six), two to a row, row by row. */
   jewelSockets: SceneJewelSocket[];
+}
+
+/** A socket on the body as drawn, on the panel's art, which has the empty ones. */
+export interface SceneTattoo extends DollBox, WornTattoo {
+  /** What the rune shows in the socket (rune-extractor's `socketArtShown`), `null` for an empty socket, a rune that does not go there or one whose art is not known. */
+  art: string | null;
+}
+
+/** The runes tattooed on the body: a button on the doll, and the panel it opens. */
+export interface SceneTattoos {
+  button: DollTattooButton;
+  /** The panel. Its place, counted from the doll's top left, is the game's, left of the doll: an app may put it anywhere. */
+  panel: DollBox & DollArt;
+  /** The sockets, from the top left of the panel. */
+  sockets: SceneTattoo[];
 }
 
 /** A slot as drawn. */
@@ -220,6 +250,8 @@ export interface PaperdollScene {
   slots: SceneSlot[];
   tabs: SceneTab[];
   otherSetSlots: SceneOtherSetSlot[];
+  /** The runes on the body, `null` for a character without the sockets (`options.tattoos`). */
+  tattoos: SceneTattoos | null;
   /** The items given for slots it does not draw, so an app can say a planned item is hidden. */
   unshown: UnshownItem[];
 }

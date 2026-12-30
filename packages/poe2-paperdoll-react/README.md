@@ -85,6 +85,8 @@ export function Doll({ data, tooltipData }: { data: PaperdollSceneData & ItemIns
 | `highlighted` | the ids of the slots to outline (`.poe2-paperdoll-highlight`, `--poe2-paperdoll-highlight`) |
 | `tooltipScale` | how big the tooltip is drawn against the page's text, 1 by default: give the doll's zoom to scale the tooltip with it, as the game scales both |
 | `itemLabel` | the name an item is read out by; its unique's or its base's by default |
+| `tattoos` | of the panel of the runes on the body: `tooltips` (`{ data, artUrl, tooltip(socket, index, { alt, held }) }`) and `onSelect(index)`, which makes an empty socket a button too |
+| `onTattoos` | called by the button of those runes in place of opening the panel, for an app that draws `TattooPanel` itself |
 | `className` | added to the root's `poe2-paperdoll` |
 
 ## What it draws
@@ -99,6 +101,13 @@ export function Doll({ data, tooltipData }: { data: PaperdollSceneData & ItemIns
   ring alone. An empty socket is drawn and takes no pointer; a socket with an
   augment takes it 8 reference pixels past its ring (`SOCKET_REACH`), so a rune
   is not lost by a pixel off it.
+- The button of the runes on the body, where the scene has them (`scene.tattoos`), in the
+  game's frame, which lights up under the pointer. It opens
+  their panel over the doll (`.poe2-tattoos-modal`, `--poe2-tattoos-backdrop`), nearly as
+  high as the doll, so its sockets are large enough for a finger on a phone; its cross,
+  Escape or a press beside it closes it. The game has the panel beside its inventory, which
+  a doll alone has not: an app with room for it takes `onTattoos` and draws `TattooPanel`
+  (`tattoos`, `artUrl`, `width`, `hiRes`, `onSelect`, `tooltips`) where it likes.
 - A charm slot that is not opened: its locked art.
 - An empty limb slot, where the app asked for it: the slot's picture dimmed
   (`.poe2-paperdoll-empty`, `--poe2-paperdoll-empty-opacity`, 0.35). The game shows none.

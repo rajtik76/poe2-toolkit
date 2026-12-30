@@ -96,6 +96,8 @@ them their slots are left out, an item given for them listed in `unshown`. A
 default). **`offHandRules`** are the passives the character has that let an off hand
 beside a two-handed weapon (`OffHandRule`, see paperdoll-core's
 [two-handed weapons](../poe2-paperdoll-core#two-handed-weapons)).
+**`tattoos: true`** gives the character the sockets of the runes on the body, and
+**`tattooedRunes`** the runes in them, by socket.
 **`slots`** are the ids of the slots to show, for a planner that shows all six charm
 slots or an empty limb slot; without it, those the game would show (`shownSlots`,
 handed on from paperdoll-core: see
@@ -157,6 +159,11 @@ not, and their items are `unshown`.
   item of a set not shown (`slot`: `Weapon2`, `Offhand1`) scaled into the
   inside of its frame, its sockets with it, an off hand's `ghost` as in a big
   slot. Of three sets, two in a column, the sets not shown in their order.
+- **`tattoos`**: the runes on the body, `null` without the sockets: the `button` on the
+  doll, the `panel` it opens and its `sockets`, each from the panel's top left with its
+  `rune`, the rune's `art` in it, its `slots` that apply (for its tooltip) and the
+  `problem` of one that does not go there. The panel's own box is the game's, left of
+  the doll: draw it where there is room.
 - **`weaponSet`**, **`weaponSets`**: the set shown, and how many there are.
 - **`unshown`**: the items given for slots the scene does not draw, each with
   its `slot` and why: `not-unlocked` (a third set's, the third ring's or a fourth
@@ -173,7 +180,7 @@ down, the sockets' centre 2 px left of the art's and 5 px above it
 ## What it reads of the data
 
 `PaperdollSceneData` is `{ layout, items, augments, mods }`: paperdoll-extractor's
-`PaperdollData` (`jewelSockets` and `charms` read where they are there), rune-extractor's
+`PaperdollData` (`jewelSockets`, `charms` and `tattoos` read where they are there), rune-extractor's
 augments (`socketArtShown`, and the effects paperdoll-core reads), and what
 [paperdoll-core reads](../poe2-paperdoll-core#what-it-reads-of-the-data) of
 item-extractor's items, mod-extractor's mods and an app's `uniques`. The shapes

@@ -8,6 +8,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The runes on the body (#169): their button on the doll, which opens the panel over it, and `TattooPanel` for an app that
+  draws it elsewhere. It reads `PaperdollScene.tattoos`: a scene made by hand needs it, `null` for none.
 - An empty limb slot's picture, dimmed (`.poe2-paperdoll-empty`, `--poe2-paperdoll-empty-opacity`) (#104). It reads
   `SceneSlot.emptyArt`: a scene made by hand needs it.
 

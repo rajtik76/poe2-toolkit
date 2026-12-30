@@ -1,5 +1,5 @@
 import type { ItemInstance } from '@poe2-toolkit/item-core';
-import type { PaperdollScene, SceneItem, SceneJewelSocket, SceneSocket } from '@poe2-toolkit/paperdoll-scene';
+import type { PaperdollScene, SceneItem, SceneJewelSocket, SceneSocket, SceneTattoos } from '@poe2-toolkit/paperdoll-scene';
 import { buildTooltip } from '@poe2-toolkit/tooltip-core';
 import type { Tooltip, TooltipData } from '@poe2-toolkit/tooltip-core';
 import { POPUP_CLOSE_DELAY } from '@poe2-toolkit/tooltip-react';
@@ -8,7 +8,7 @@ import { createRoot } from 'react-dom/client';
 import type { Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { PaperdollView, SOCKET_REACH } from '../src/index.js';
+import { PaperdollView, SOCKET_REACH, TattooPanel } from '../src/index.js';
 import type { PaperdollTarget, PaperdollViewProps } from '../src/index.js';
 import { resized } from './setup.js';
 
@@ -95,6 +95,7 @@ const SCENE: PaperdollScene = {
     { side: 'offhand', slot: 'Offhand2', x: 867, y: 73, width: 84, height: 140, ...art('Mini'), item: { ...BOW, image: null, sockets: [], jewelSockets: [] }, ghost: null, blocked: false },
     { side: 'offhand', slot: 'Offhand3', x: 867, y: 233, width: 84, height: 140, ...art('Mini'), item: null, ghost: { ...BOW, x: 880, y: 240, sockets: [], jewelSockets: [] }, blocked: true },
   ],
+  tattoos: null,
   unshown: [],
 };
 
@@ -518,5 +519,96 @@ describe('PaperdollView', () => {
     expect([outline.length, outline[0]!.style.left, outline[0]!.style.boxShadow]).toEqual([1, '408px', 'var(--poe2-paperdoll-highlight, inset 0 0 0 3px #e7b478)']);
     draw();
     expect(host.querySelector('.poe2-paperdoll-overlay')).toBeNull();
+  });
+
+  describe('the runes on the body', () => {
+    const tattoo = (x: number, rune: string | null, shown: string | null = null, problem: 'slot' | null = null) => ({ x, y: 69, width: 62, height: 62, itemClass: 'Helmet', rune, slots: [], problem, art: shown });
+    const TATTOOS: SceneTattoos = {
+      button: { x: 52, y: 662, width: 62, height: 62, ...art('Button'), frame: { normal: art('Frame'), hover: art('FrameHover'), pressed: art('FramePressed') } },
+      panel: { x: -322, y: 745, width: 332, height: 448, ...art('Panel') },
+      sockets: [tattoo(100, 'Fire Rune', 'FireArt'), tattoo(180, null), tattoo(260, 'Wrong', null, 'slot')],
+    };
+    const scene = { ...SCENE, tattoos: TATTOOS };
+    const modal = () => host.querySelector<HTMLElement>('[role="dialog"]');
+    const escape = (key: string) => act(() => window.dispatchEvent(new KeyboardEvent('keydown', { key })));
+
+    it('opens the panel over the doll by its button, as high as the doll lets it, and closes it by its cross, Escape or a click beside it', () => {
+      draw();
+      expect(button('Tattooed Runes')).toBeNull();
+      draw({ scene, width: 490 });
+      expect([modal(), srcs().includes(url('Button.dds'))]).toEqual([null, true]);
+      button('Tattooed Runes').focus();
+      act(() => button('Tattooed Runes').click());
+      // 0.94 of the doll's 367 px, at the panel's proportions.
+      expect(parseFloat(host.querySelector<HTMLElement>('.poe2-tattoos')!.style.width)).toBeCloseTo((367 * 0.94 * 332) / 448, 3);
+      expect(document.activeElement).toBe(button('Close'));
+      escape('a');
+      act(() => host.querySelector<HTMLElement>('.poe2-tattoos')!.click());
+      expect(modal()).not.toBeNull();
+      escape('Escape');
+      expect([modal(), document.activeElement]).toEqual([null, button('Tattooed Runes')]);
+      act(() => button('Tattooed Runes').click());
+      act(() => modal()!.click());
+      expect(modal()).toBeNull();
+      act(() => button('Tattooed Runes').click());
+      act(() => button('Close').click());
+      expect(modal()).toBeNull();
+    });
+
+    it('is no wider than the doll, draws the 4K art, and is gone with the sockets', () => {
+      draw({ scene: { ...scene, view: { x: 0, y: 0, width: 100, height: 764 } }, width: 100, hiRes: true });
+      expect(srcs()).toContain(url('4K/Button.dds'));
+      act(() => button('Tattooed Runes').click());
+      expect(host.querySelector<HTMLElement>('.poe2-tattoos')!.style.width).toBe('100px');
+      expect(srcs()).toContain(url('4K/Panel.dds'));
+      draw();
+      expect(modal()).toBeNull();
+    });
+
+    it("draws the button's frame by its state, the sign over it", () => {
+      draw({ scene });
+      const shown = () => [...button('Tattooed Runes').querySelectorAll('img')].map((img) => img.getAttribute('src'));
+      const fire = (type: string) => act(() => button('Tattooed Runes').dispatchEvent(new PointerEvent(type, { bubbles: true })));
+
+      expect(shown()).toEqual([url('Frame.dds'), url('Button.dds')]);
+      fire('pointerover');
+      expect(shown()[0]).toBe(url('FrameHover.dds'));
+      fire('pointerdown');
+      expect(shown()[0]).toBe(url('FramePressed.dds'));
+      fire('pointerup');
+      expect(shown()[0]).toBe(url('FrameHover.dds'));
+      fire('pointerout');
+      expect(shown()[0]).toBe(url('Frame.dds'));
+    });
+
+    it('leaves the opening to an app that asks for it', () => {
+      const onTattoos = vi.fn();
+
+      draw({ scene, onTattoos });
+      act(() => button('Tattooed Runes').click());
+      expect([onTattoos.mock.calls.length, modal()]).toEqual([1, null]);
+    });
+
+    it('draws each rune in its socket, its tooltip beside it, an empty socket a button only where one is picked', () => {
+      const onSelect = vi.fn();
+      const tooltip = vi.fn(({ rune }: { rune: string | null }) => (rune === 'Wrong' ? null : TOOLTIP('augment')));
+      const panel = (props = {}) => act(() => root.render(<TattooPanel tattoos={TATTOOS} artUrl={url} {...props} />));
+
+      panel();
+      expect(srcs()).toEqual([url('Panel.dds'), url('FireArt')]);
+      expect([button('Fire Rune').style.left, button('Fire Rune').style.width, button('Empty Helmet socket')]).toEqual(['94px', '74px', null]);
+      expect(button('Wrong').dataset.problem).toBe('slot');
+      act(() => button('Fire Rune').click());
+      panel({ onSelect, tooltips: { data: DATA, artUrl: url, tooltip }, className: 'mine' });
+      act(() => button('Empty Helmet socket').click());
+      expect(onSelect).toHaveBeenCalledWith(1);
+      enter(button('Fire Rune'));
+      expect(popup()!.textContent).toContain('augment');
+      expect(tooltip).toHaveBeenLastCalledWith(TATTOOS.sockets[0], 0, expect.objectContaining({ alt: false }));
+      away(button('Fire Rune'));
+      enter(button('Empty Helmet socket'));
+      expect(popup()).toBeNull();
+      expect(host.querySelector('.poe2-tattoos')!.classList.contains('mine')).toBe(true);
+    });
   });
 });

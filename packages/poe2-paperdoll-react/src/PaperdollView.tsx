@@ -11,12 +11,15 @@
  * `-item`, `-socket`, `-jewel`, `-tab`, `-other` and `-tooltip` parts.
  */
 
-import type { DollArt, DollBox, PaperdollScene, SceneItem, SceneJewelSocket, SceneSlot, SceneSocket } from '@poe2-toolkit/paperdoll-scene';
+import type { DollArt, DollBox, DollTattooButton, PaperdollScene, SceneItem, SceneJewelSocket, SceneSlot, SceneSocket } from '@poe2-toolkit/paperdoll-scene';
 import type { Tooltip } from '@poe2-toolkit/tooltip-core';
 import { useHoverTooltip } from '@poe2-toolkit/tooltip-react';
 import type { HoverTooltipLook, HoverTooltipProps, Rect } from '@poe2-toolkit/tooltip-react';
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
+
+import { TattooModal } from './TattooModal.js';
+import type { TattooPanelProps } from './TattooPanel.js';
 
 /** What a tooltip is asked for: an item in its slot, an augment in one of its sockets, or a jewel in a jewel socket. */
 export type PaperdollTarget =
@@ -66,6 +69,10 @@ export interface PaperdollViewProps {
   tooltipScale?: number;
   /** The name an item is read out by (its `aria-label`): the item's unique or base by default. */
   itemLabel?: (item: SceneItem) => string;
+  /** The panel of the runes on the body, which the button on the doll opens over it: the tooltips of its runes, what a click on a socket does. */
+  tattoos?: Pick<TattooPanelProps, 'onSelect' | 'tooltips'>;
+  /** Called by that button in place of opening the panel: for an app that draws `TattooPanel` itself. */
+  onTattoos?: () => void;
   className?: string;
 }
 
@@ -182,6 +189,29 @@ function SocketArt({ socket, artUrl }: { socket: Pick<SceneSocket | SceneJewelSo
   );
 }
 
+/** The button of the runes on the body: the game's frame of a small button by its state, its sign over it. */
+function TattooButton({ button, hiRes, artUrl, onClick }: { button: DollTattooButton; hiRes: boolean; artUrl: (reference: string) => string; onClick: () => void }) {
+  const [state, setState] = useState<keyof DollTattooButton['frame']>('normal');
+  const inside = { x: 0, y: 0, width: button.width, height: button.height };
+
+  return (
+    <button
+      type="button"
+      className="poe2-paperdoll-tattoos"
+      aria-label="Tattooed Runes"
+      style={{ ...placed(button), padding: 0, border: 0, background: 'none' }}
+      onPointerEnter={() => setState('hover')}
+      onPointerLeave={() => setState('normal')}
+      onPointerDown={() => setState('pressed')}
+      onPointerUp={() => setState('hover')}
+      onClick={onClick}
+    >
+      <Art art={button.frame[state]} hiRes={hiRes} artUrl={artUrl} box={inside} />
+      <Art art={button} hiRes={hiRes} artUrl={artUrl} box={inside} />
+    </button>
+  );
+}
+
 export function PaperdollView({
   scene,
   artUrl,
@@ -194,8 +224,11 @@ export function PaperdollView({
   highlighted = [],
   tooltipScale = 1,
   itemLabel = nameOf,
+  tattoos,
+  onTattoos,
   className,
 }: PaperdollViewProps) {
+  const [tattoosOpen, setTattoosOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   // The width is the view's: the panel shown from its top frame down.
   const scale = width / scene.view.width;
@@ -322,6 +355,9 @@ export function PaperdollView({
               <img src={artUrl(hiRes ? tab.art.image4k : tab.art.image)} alt="" draggable={false} style={{ width: '100%', height: '100%' }} />
             </button>
           ))}
+          {scene.tattoos !== null && (
+            <TattooButton button={scene.tattoos.button} hiRes={hiRes} artUrl={artUrl} onClick={onTattoos ?? (() => setTattoosOpen(true))} />
+          )}
           {scene.otherSetSlots.map((small) => (
             <div key={`${small.side}-${small.slot}`} data-slot={small.slot}>
               <Art art={small} hiRes={hiRes} artUrl={artUrl} box={small} />
@@ -341,6 +377,17 @@ export function PaperdollView({
         </div>
       </div>
       {tips.popup}
+      {scene.tattoos !== null && tattoosOpen && (
+        <TattooModal
+          {...tattoos}
+          tattoos={scene.tattoos}
+          artUrl={artUrl}
+          hiRes={hiRes}
+          tooltipScale={tooltipScale}
+          size={{ width, height: scene.view.height * scale }}
+          onClose={() => setTattoosOpen(false)}
+        />
+      )}
     </div>
   );
 }
