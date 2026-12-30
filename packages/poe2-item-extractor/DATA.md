@@ -99,8 +99,8 @@ resolved.
 | `Implicit_Mods` | list of rows in `Mods`: the base's implicit mods, in the game's order |
 | `Unmodifiable` | true on 7 rows of 1.0.1.2.2: four Sanctum floors, a map fragment and the two `Fists of Stone` |
 
-The table has a `FlavourText` column too (a base's own flavour line, not a
-unique's), which the extractor does not read.
+`FlavourText` is a row in `FlavourText`: the base's own flavour text, not a unique's.
+All twelve Transcendent limbs share `VaalLimbReplacements`.
 
 A worked example, "Vaal Cuirass" (the row numbers are of 1.0.0.2):
 
@@ -522,8 +522,8 @@ named after the columns (`showIfEmpty`).
 
 ### Flavour text
 
-`FlavourText` (`Id`, `Text`) has no foreign key to anything. It joins to a unique
-by *id*: the `ItemVisualIdentity.Id` of the unique's art (`FourUniqueBodyStr14`)
+A base names its row (`BaseItemTypes.FlavourText`); nothing links a unique to its
+own. It joins by *id*: the `ItemVisualIdentity.Id` of the unique's art (`FourUniqueBodyStr14`)
 equals a `FlavourText.Id`. Two wrinkles:
 
 - Some ids carry a `_` suffix: `FourUniqueRing33_a` against `FourUniqueRing33`.

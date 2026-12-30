@@ -73,6 +73,11 @@ function withoutNewer(item: ItemData[string]): object {
   delete older.limit;
   delete older.origin;
 
+  // A base's own flavour text is newer; a unique's is not.
+  if (item.rarity !== 'unique') {
+    delete older.flavourText;
+  }
+
   if (item.rarity === 'unique' && ['Sword', 'Axe', 'Mace'].includes(item.category ?? '')) {
     delete older.twoHanded;
   }
@@ -105,6 +110,13 @@ describe.skipIf(!available())('items 1:1 against the deployed golden', () => {
     // Compared item by item, naming the ones that differ: a diff of the whole map would not fit in memory.
     expect(Object.keys(byOldKey)).toEqual(Object.keys(golden));
     expect(Object.keys(byOldKey).filter((name) => !isDeepStrictEqual(withoutNewer(byOldKey[name]!), withoutNewer(golden[name]!)))).toEqual([]);
+  });
+
+  it("gives the Transcendent limbs and Breach's jewellery their flavour text, as the game shows it, and an ordinary ring none", () => {
+    expect(built['Surefooted Leg']?.flavourText).toEqual(['"Behold! A marvel of innovation! Pay no mind the cost of flesh..."', '- Guatelitzi, Architect of Flesh']);
+    // A rare Vitalic Ring has it in the game (1.0.1.2.2).
+    expect(built['Vitalic Ring']?.flavourText).toEqual(['Grow the flesh, so that it may endure.']);
+    expect(built['Ruby Ring']?.flavourText).toBeNull();
   });
 
   it("keys a unique by the name the game shows, its name in the data beside it", () => {

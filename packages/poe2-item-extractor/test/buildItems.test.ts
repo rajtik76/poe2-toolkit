@@ -29,7 +29,7 @@ const TABLES: Record<string, TableRow[]> = {
       Height: 4,
     },
     // No ModDomain -> modDomain is null.
-    { Name: 'Rapier', ItemClass: 1, ItemVisualIdentity: 1, InheritsFrom: 'Metadata/Items/Weapons/OneHandWeapons/OneHandSwords/AbstractOneHandSword' },
+    { Name: 'Rapier', FlavourText: 3, ItemClass: 1, ItemVisualIdentity: 1, InheritsFrom: 'Metadata/Items/Weapons/OneHandWeapons/OneHandSwords/AbstractOneHandSword' },
     // Another row of the name, other art and no template: a variant of the base.
     { Id: 'Metadata/Items/Weapons/Greatsword2Unique', Name: 'Greatsword', ItemClass: 0, ItemVisualIdentity: 2 },
     { Name: 'No Art', ItemClass: 1, ItemVisualIdentity: null },
@@ -144,6 +144,7 @@ const TABLES: Record<string, TableRow[]> = {
     { Id: 'UniqueSwordOro', Text: 'A blade of fire.\r\nForged in endless war.' },
     { Id: 'UniqueSwordBehemoth', Text: 'Heavy is the blade.' },
     { Text: 'Orphan flavour with no Id -> skipped.' }, // malformed row: no string Id
+    { Id: 'RapierText', Text: 'A base has its own.\r\n- A Smith' },
   ],
   // Two two-handed uniques, a [DNT] placeholder, a name clashing
   // with a base, and three unique flasks (life, mana, model-less).
@@ -657,10 +658,11 @@ describe('buildItems - uniques', () => {
     expect(items.Rapier).toMatchObject({ showIfEmpty: null, variants: null });
   });
 
-  it('leaves flavourText null on bases and populates it only for uniques', async () => {
+  it("gives a base the flavour text its row names, null without one, and a unique its own", async () => {
     const items = await buildItems(fakeSource());
 
-    expect(items.Rapier?.flavourText).toBeNull();
+    expect(items.Rapier?.flavourText).toEqual(['A base has its own.', '- A Smith']);
+    expect(Object.values(items).filter((item) => item.rarity !== 'unique' && item.flavourText !== null)).toHaveLength(1);
     expect(items.Behemoth?.flavourText).toEqual(['Heavy is the blade.']);
   });
 

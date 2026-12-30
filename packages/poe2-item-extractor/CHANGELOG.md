@@ -4,6 +4,13 @@ All notable changes to `@poe2-toolkit/item-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `flavourText` of a base that has its own (#168): the Transcendent limbs, Breach's rings, amulets and belts. It was
+  `null` on every base. tooltip-core shows it, as the game does; a unique on such a base keeps its own.
+
 ## [5.8.0] - 2026-12-29
 
 ### Changed

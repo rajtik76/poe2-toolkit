@@ -240,9 +240,10 @@ differs from `classLabel`), but which ones carry a value follows from
   `ItemVisualIdentity.AOFile` identifies two-handed weapons by its
   `TwoHandSwords`, `TwoHandAxes` or `TwoHandMaces` folder. A missing model path
   in one of these shared categories yields `false`.
-- **`flavourText` is the unique's lore**, as separate lines (GGG stores explicit
-  line breaks). It is `null` on bases and on any unique without one - only uniques
-  carry it.
+- **`flavourText` is the lore under the item**, as separate lines (GGG stores explicit
+  line breaks), `null` without one. A unique has its own; of the equipment bases the
+  Transcendent limbs and Breach's rings, amulets and belts (a Grasping Ring) have
+  one, which a unique on such a base does not show.
 - **`modDomain` is the base's mod domain** (`ModDomains` vocabulary: `Item` for
   ordinary equipment, `Flask` for flasks *and* charms, ...). A mod only rolls on an
   item of the mod's own domain, so the domain is the **first** filter when joining to
@@ -628,7 +629,8 @@ they join is mapped in
   name and item class, each built as a base. `uniqueOnly` is Path of
   Building's rule (`Export/Scripts/bases.lua` hides a base whose id names it
   `Unique`), as no table says which bases only a unique is on.
-- **Flavour text** comes from `FlavourText`, which has no foreign key to the
+- **Flavour text** comes from `FlavourText`: a base names its row
+  (`BaseItemTypes.FlavourText`), which nothing does for a
   unique: it lines up by the `ItemVisualIdentity` / `FlavourText` id with the
   `_`-suffixed art variant dropped (`FourUniqueRing33_a` -> `FourUniqueRing33`),
   the same join Path of Building uses.

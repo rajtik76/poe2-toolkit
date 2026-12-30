@@ -394,6 +394,7 @@ interface BaseItemTypeRow {
   DropLevel?: number;
   Tags?: number[];
   Unmodifiable?: boolean;
+  FlavourText?: number | null;
 }
 
 interface ItemClassRow { Id?: string; ItemClassCategory?: number | null; ItemClassFlags?: number[]; CanBeCorrupted?: boolean; CanBeFractured?: boolean }
@@ -710,6 +711,7 @@ export async function buildItems(source: GgpkSource): Promise<ItemData> {
   const ModType = (await source.table('ModType')) as ModTypeRow[];
   const AlternateQualityTypes = (await source.table('AlternateQualityTypes')) as AlternateQualityTypeRow[];
   const WieldableClasses = (await source.table('WieldableClasses')) as WieldableClassRow[];
+  const FlavourText = (await source.table('FlavourText')) as FlavourTextRow[];
 
   assertColumn('WieldableClasses', WieldableClasses, 'TwoWeaponSlots');
 
@@ -781,7 +783,7 @@ export async function buildItems(source: GgpkSource): Promise<ItemData> {
       flask: flaskByBase.get(baseIndex) ?? null,
       grantedSkills: skillsByBase.get(baseIndex) ?? [],
       dropLevel: base.DropLevel ?? 0,
-      flavourText: null,
+      flavourText: splitFlavourText(FlavourText[base.FlavourText ?? -1]?.Text ?? ''),
       modDomain: modDomainName(base.ModDomain),
       modDomainId: base.ModDomain ?? null,
       tags: effectiveTags(base, template, Tags, Mods),
@@ -841,7 +843,7 @@ async function addUniques(
   const FlavourText = (await source.table('FlavourText')) as FlavourTextRow[];
   const limits = new Map(((await source.table('UniqueJewelLimits')) as unknown as UniqueJewelLimitRow[]).map((row) => [row.JewelName, row.Limit]));
 
-  // Flavour text has no foreign key; it lines up by the normalized ItemVisualIdentity/FlavourText id. First row wins.
+  // Nothing links a unique to its flavour text, as a base is to its own; it lines up by the normalized ItemVisualIdentity/FlavourText id. First row wins.
   const flavourByUniqueId = new Map<string, string[]>();
 
   for (const row of FlavourText) {
