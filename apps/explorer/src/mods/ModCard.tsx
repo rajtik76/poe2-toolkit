@@ -39,7 +39,7 @@ function Lines({ markup, plain, kit }: { markup: readonly string[]; plain: reado
   );
 }
 
-/** Where else the mod comes from: desecration (desecrated), an essence and the item classes it goes on, a Liquid Emotion and the jewels; the skills it grants. */
+/** Where else the mod comes from: desecration (desecrated), a Bloodmark (bloodforged), an essence and the item classes it goes on, a Liquid Emotion and the jewels; the skills it grants. */
 function Sources({ mod }: { mod: Mod }) {
   const classes = mod.essenceItemClasses;
   const jewels = mod.liquidEmotionBases;
@@ -48,6 +48,7 @@ function Sources({ mod }: { mod: Mod }) {
   return (
     <>
       {mod.desecrated && <p className="caption">Desecrated · of the desecrated pool, never rolled naturally (desecrated)</p>}
+      {mod.bloodforged && <p className="caption">Bloodforged · from a Bloodmark, always fractured, one on an item (bloodforged)</p>}
       {classes !== undefined && (
         <p className="caption">
           {`From an essence · on ${classes.length === 0 ? 'no item class the data names' : classes.join(', ')} (essenceItemClasses)`}

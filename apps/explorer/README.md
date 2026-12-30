@@ -282,7 +282,8 @@ the items, the mods, the augments and the tooltips.
      on, one at a time, marked "desecrated", by the bones of `mods/bones.json`
      (`canDesecrate`: an Altered Collarbone's Genesis tree mods on jewellery); the tags it rolls on are `item-core`'s
      `itemTags`, a warping rune in its sockets adding one: Medved's Tending
-     lets a body armour's Soul mods on), each with the tier
+     lets a body armour's Soul mods on), and a mod a Bloodmark becomes, marked "bloodforged"
+     (`canBloodforge`), one at a time and put on fractured, each with the tier
      `gameTier` gives, starting at the top of its range; each roll's value is
      set by hand, a mod taken off, or the slots left rolled at random by
      `rollWeight`, as the game rolls (a full item rolled again from no mods).
@@ -430,7 +431,7 @@ the items, the mods, the augments and the tooltips.
      values (`TooltipText`'s `numbers`, coloured by the sheet's CSS through
      `--poe2-tooltip-number-colour`: a reading aid, as poe2db has, not the
      game's look), and its level and its tier in its ladder. A pick
-     shows whether it is desecrated (`desecrated`) and the item classes an
+     shows whether it is desecrated (`desecrated`) or Bloodforged (`bloodforged`), and the item classes an
      essence puts it on (`essenceItemClasses`), the jewels a Liquid Emotion does
      (`liquidEmotionBases`), the skills it grants (`grantedSkills`), which other mods of its
      item a roll raises (`raises`), its lines over its range

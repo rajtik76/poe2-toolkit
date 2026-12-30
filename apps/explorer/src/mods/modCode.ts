@@ -37,6 +37,7 @@ const mod = mods[${key}]!; // undefined for a key the data lacks
 const shownRange = mod.rolls.map((roll) => [roll.displayMin, roll.displayMax]); // each roll's range as its line shows it
 const units = mod.rolls.map((roll) => roll.unit); // how the line writes each raw value (its divisor, its rounding); undefined where as it is
 const desecrated = mod.desecrated; // of the desecrated pool, never rolled naturally
+const bloodforged = mod.bloodforged; // from a Bloodmark, always fractured; undefined where not
 const essenceClasses = mod.essenceItemClasses; // the item classes an essence puts it on; undefined for none
 const emotionBases = mod.liquidEmotionBases; // the jewels a Liquid Emotion puts it on, by base name; undefined for none
 const raises = mod.rolls.map((roll) => roll.raises); // which other mods of its item each roll raises; undefined for none

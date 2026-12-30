@@ -3,7 +3,7 @@ import { affixLimits, assembleItem, canBeInstilled, checkUniqueDefinitions, item
 import type { ItemInstance, ItemMod, ItemParts, ItemProblem, UniqueDefinition } from '@poe2-toolkit/item-core';
 import type { Item, ItemBaseVariant } from '@poe2-toolkit/item-extractor';
 import type { Mod } from '@poe2-toolkit/mod-extractor';
-import { addableMods, canCorrupt, canRoll, enchantmentKind, essenceSources, fitsItemLevel, gameTier, genesisTreeSources, isDesecrated, isVaalUnique, liquidEmotionSources, sourceFits, stonefistSources } from '@poe2-toolkit/mod-extractor/rolls';
+import { addableMods, canCorrupt, canRoll, enchantmentKind, essenceSources, fitsItemLevel, gameTier, genesisTreeSources, isBloodforged, isDesecrated, isVaalUnique, liquidEmotionSources, sourceFits, stonefistSources } from '@poe2-toolkit/mod-extractor/rolls';
 import type { AffixLimits, ModSource } from '@poe2-toolkit/mod-extractor/rolls';
 import type { RuneData } from '@poe2-toolkit/rune-extractor';
 import { instanceData, itemInstanceInput, jewelInfo } from '@poe2-toolkit/tooltip-core';
@@ -471,12 +471,14 @@ export function modOptions(
     .map((id) => {
       const mod = source.mods[id]!;
       const tier = gameTier(base, source.ladders, id, source.bones);
-      // A mod that does not roll here, or not at this item level, goes on by desecration or by a source: named after its lines.
+      // A mod that does not roll here, or not at this item level, goes on by desecration, a Bloodmark or a source: named after its lines.
       const by = canRoll(base, mod) && fitsItemLevel(base, id, mod, pick.itemLevel)
         ? undefined
         : isDesecrated(mod)
           ? 'desecrated'
-          : sources.find((each) => each.mod === id && sourceFits(base, each))!.source;
+          : isBloodforged(mod)
+            ? 'bloodforged'
+            : sources.find((each) => each.mod === id && sourceFits(base, each))!.source;
 
       return { id, mod, tier, by, group: mod.group ?? '', rank: tier ?? Infinity };
     })
@@ -484,9 +486,9 @@ export function modOptions(
     .map(({ id, mod, tier, by }) => ({ id, label: `${tier === null ? '' : `T${tier} · `}${mod.stats.join(' / ')}${by === undefined ? '' : ` · ${by}`}` }));
 }
 
-/** The mod with each roll at the top of its range: what a mod picked by hand starts at. */
+/** The mod with each roll at the top of its range: what a mod picked by hand starts at. A Bloodforged one is always fractured. */
 export function topMod(id: string, mod: Mod): PickedMod {
-  return { id, values: mod.rolls.map(({ max }) => max) };
+  return { id, values: mod.rolls.map(({ max }) => max), ...(isBloodforged(mod) && { fractured: true }) };
 }
 
 /**

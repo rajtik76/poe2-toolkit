@@ -319,9 +319,12 @@ describe('mods sheet', () => {
     mods.Desecrated = { ...mods.IncreasedMana1, domain: 'Unveiled', domainId: 28, desecrated: true, essenceItemClasses: ['Wand', 'Ring'] };
     mods.Essence = { ...mods.IncreasedMana1, essenceItemClasses: [] };
 
+    mods.Blood = { ...mods.IncreasedMana1, domain: 'Sentinel', domainId: 30, bloodforged: true };
     const desecrated = await open('&mod=Desecrated', files);
 
     expect(stage(desecrated)).toContain('Desecrated · of the desecrated pool, never rolled naturally (desecrated)');
+    expect(stage(desecrated)).not.toContain('Bloodforged');
+    expect(stage(await open('&mod=Blood', files))).toContain('Bloodforged · from a Bloodmark, always fractured, one on an item (bloodforged)');
     expect(stage(desecrated)).toContain('From an essence · on Wand, Ring (essenceItemClasses)');
     expect(stage(await open('&mod=Essence', files))).toContain('From an essence · on no item class the data names (essenceItemClasses)');
     expect(stage(desecrated)).not.toContain('grantedSkills');

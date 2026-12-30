@@ -478,6 +478,7 @@ describe('making an item', () => {
     const mods = {
       ...data.mods,
       Desecrated: { ...cast, domain: 'Unveiled', domainId: 28, group: null, families: ['Desecrated'] },
+      Blood: { ...cast, domain: 'Sentinel', domainId: 30, group: null, families: ['Blood'] },
       Destruction: { ...cast, group: null, families: ['Destruction'], spawnWeights: [{ tag: 'destruction', weight: 1 }, { tag: 'default', weight: 0 }] },
     };
     const warped = { ...data, mods };
@@ -488,6 +489,9 @@ describe('making an item', () => {
       modOptions(warped, wand, pick, 'Suffix', augments, instance).map(({ id, label }) => [id, label]);
 
     expect(ids(pickOf({ rarity: 'rare' }), null)).toContainEqual(['Desecrated', '(9-12)% increased Cast Speed · desecrated']);
+    // What a Bloodmark becomes, which goes on fractured.
+    expect(ids(pickOf({ rarity: 'rare' }), null)).toContainEqual(['Blood', '(9-12)% increased Cast Speed · bloodforged']);
+    expect(topMod('Blood', mods.Blood)).toEqual({ id: 'Blood', values: [12], fractured: true });
     // A bone desecrates a rare item only.
     expect(ids(pickOf({ rarity: 'magic' }), null).map(([id]) => id)).not.toContain('Desecrated');
     expect(ids(pickOf({ rarity: 'rare', sockets: ['Warping'] }), null, made).map(([id]) => id)).not.toContain('Destruction');
