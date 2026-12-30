@@ -376,10 +376,11 @@ function bonesOf(data: AssembleData, base: CoreBase, itemLevel: number | undefin
 
 /**
  * Whether the item level lets a mod on. It does not hold a fractured one back: Grim Scratch, a wand of item level 8, has a
- * fractured mod of level 16 in the game (1.0.1.2.2).
+ * fractured mod of level 16 in the game (1.0.1.2.2). It does a Bloodforged one, fractured as it always is: reforging puts
+ * it on, and none of the 85 items of players seen with one is below its level (65; the lowest is 78).
  */
 function levelLets(on: Parameters<typeof fitsItemLevel>[0], mod: ExplicitMod, known: AssembleMod, itemLevel: number | undefined, sources: AssembleData['modSources']): boolean {
-  return mod.fractured === true || fitsItemLevel(on, mod.id, known, itemLevel, sources);
+  return (mod.fractured === true && !isBloodforged(known)) || fitsItemLevel(on, mod.id, known, itemLevel, sources);
 }
 
 /**

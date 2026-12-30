@@ -273,6 +273,9 @@ describe('assembleItem: a base and its mods', () => {
     expect(thrown(parts(mod('Chill', 1)), data)).toEqual([{ part: 'explicit', index: 0, id: 'Chill', problem: 'not-fractured' }]);
     expect(thrown(parts(fractured('Chill'), fractured('Freeze')), data)).toEqual([{ part: 'explicit', index: 1, id: 'Freeze', problem: 'limit' }]);
     expect(thrown(parts(fractured('Ring')), data)).toEqual([{ part: 'explicit', index: 0, id: 'Ring', problem: 'not-on-base' }]);
+    // Its level holds, as no other fractured mod's does.
+    expect(thrown({ ...parts(fractured('Chill')), itemLevel: 64 }, data)).toEqual([{ part: 'explicit', index: 0, id: 'Chill', problem: 'item-level' }]);
+    expect(assembleItem(data, { ...parts(fractured('Chill')), itemLevel: 65 }).explicits).toHaveLength(1);
   });
 
   it('keeps the marks of its mods, one crafted at most, a fractured one whatever the item level', () => {
