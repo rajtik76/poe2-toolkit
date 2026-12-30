@@ -95,6 +95,7 @@ consumer touches most is a node in `nodes`. A notable, keyed by its skill id:
   "icon": "Art/2DArt/SkillIcons/passives/HiredKiller2.dds",
   "stats": ["Recover 3% of maximum Life on Kill"],
   "statIds": ["recover_%_maximum_life_on_kill"],
+  "statValues": [3],
   "group": 1305,
   "orbit": 3,
   "orbitIndex": 4,
@@ -125,6 +126,10 @@ coordinates and stat text vary per extract. The rules the types don't spell out:
   when it has some. A rule reads them, not the words: tree-core's
   `equipmentOptions` finds the keystones that let an off hand beside a
   two-handed weapon, the third weapon set and the third ring by them.
+- **`statValues` is what each of those stats is worth**, raw, in the order of
+  `statIds` and as many (`Stat1Value` to `Stat7Value`), wherever `statIds` is.
+  Where a stat comes twice, the two add up. Raw is the game's unit,
+  not always the line's: a stat id that ends in `per_minute` is written per second.
 - **`grantedSkill` is the skill the node grants**, by its gem's key in
   gem-extractor's data (`"SkillGemExsanguinate"` on Blood Barbs), on a node, an
   override's node and a variant pick (`variantEffects`, `skillOverrides`), only when
@@ -144,7 +149,7 @@ coordinates and stat text vary per extract. The rules the types don't spell out:
   and `out`; data-only override nodes (swapped in per class, or per ascendancy
   that replaces another, like Abyssal Lich for Lich) carry only what they show
   (`skill`, `name`, `icon`, `stats`, their marked-up forms, `statIds`,
-  `grantedSkill`), no coordinates, edges or kind flags. An override whose base
+  `statValues`, `grantedSkill`), no coordinates, edges or kind flags. An override whose base
   node GGG has taken off the tree is left out.
 - **Variant nodes (1.0).** A node whose effect the player picks (Infernal
   Covenant, Lessons in War, ...) carries `isMultipleChoiceVariant` and
@@ -200,6 +205,7 @@ around the ascendancy:
     "stats": ["25% increased Stun Threshold"],
     "statsMarkup": ["25% increased [StunThreshold|Stun Threshold]"],
     "statIds": ["stun_threshold_+%"],
+    "statValues": [25],
     "choiceOf": 52660,
     "icon": "Art/2DArt/UIImages/InGame/PassiveTree/BonusIcons/A3PotionRed",
     "unlockText": "Unlocked in Act 3",

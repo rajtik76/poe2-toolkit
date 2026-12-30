@@ -230,6 +230,8 @@ export interface ExportNode {
    * node has some: what a rule reads instead of the words.
    */
   statIds?: string[];
+  /** What each of {@link ExportNode.statIds} is worth, raw, in the same order and as many. A stat that comes twice adds up. */
+  statValues?: number[];
   /**
    * The skill the node grants, by its gem's key in gem-extractor's data (`"SkillGemExsanguinate"`), only when it grants
    * one. A variant node's picks and an override's node each have their own.
@@ -258,7 +260,7 @@ export interface ExportNode {
   /** 1.0: one node whose effect is picked among {@link ExportNode.variantEffects}, as in GGG's export. */
   isMultipleChoiceVariant?: true;
   /** The picks, in game order; each `effect` is a `skillOverrides` key carrying its name, icon and stats. */
-  variantEffects?: { effect: number; stats: string[]; statsMarkup?: string[]; statIds?: string[]; grantedSkill?: string }[];
+  variantEffects?: { effect: number; stats: string[]; statsMarkup?: string[]; statIds?: string[]; statValues?: number[]; grantedSkill?: string }[];
   isFreeAllocate?: true;
   /** The game draws no line to the node, as in GGG's export. */
   hideConnection?: true;
@@ -437,27 +439,34 @@ export async function buildTree(source: GgpkSource): Promise<TreeExport> {
     return typeof row.FlavourText === 'string' && row.FlavourText ? { flavourText: row.FlavourText.replace(/\r/g, '') } : {};
   }
 
-  /** Stat lines, then what the node grants (a skill, an item, passive points) as PoB's export words it. */
-  /** The ids of the row's stats, in order, as `statIds` carries them: none for a row of none. */
-  function statIdsOf(row: PassiveSkillRow): { statIds?: string[] } {
-    const ids = (row.Stats ?? []).flatMap((index) => (Stats[index]?.Id ? [Stats[index]!.Id!] : []));
+  /**
+   * The row's stats, each with its value, in order. Paired before a stat the table lacks is dropped, so a gap never shifts
+   * the values onto the wrong stats.
+   */
+  function statsOf(row: PassiveSkillRow): { id: string; value: number }[] {
+    const values = [
+      row.Stat1Value, row.Stat2Value, row.Stat3Value, row.Stat4Value, row.Stat5Value, row.Stat6Value, row.Stat7Value,
+    ];
 
-    return ids.length > 0 ? { statIds: ids } : {};
+    return (row.Stats ?? [])
+      .map((index, slot) => ({ id: Stats[index]?.Id, value: values[slot] ?? 0 }))
+      .filter((pair): pair is { id: string; value: number } => Boolean(pair.id));
   }
 
+  /** The row's stats as `statIds` and `statValues` carry them, one value per id: neither for a row of none. */
+  function statFieldsOf(row: PassiveSkillRow): Pick<ExportNode, 'statIds' | 'statValues'> {
+    const stats = statsOf(row);
+
+    return stats.length > 0 ? { statIds: stats.map(({ id }) => id), statValues: stats.map(({ value }) => value) } : {};
+  }
+
+  /** Stat lines, then what the node grants (a skill, an item, passive points) as PoB's export words it. */
   function allStats(row: PassiveSkillRow): string[] {
     return [...renderStats(row), ...grantedStats(row, SkillGems, BaseItemTypes)];
   }
 
   function renderStats(row: PassiveSkillRow): string[] {
-    const values = [
-      row.Stat1Value, row.Stat2Value, row.Stat3Value, row.Stat4Value, row.Stat5Value, row.Stat6Value, row.Stat7Value,
-    ];
-    // Pair each stat with its value before dropping unresolvable stat rows, so a
-    // gap never shifts the values onto the wrong stats.
-    const pairs = (row.Stats ?? [])
-      .map((index, slot) => ({ id: Stats[index]?.Id, value: values[slot] ?? 0 }))
-      .filter((pair): pair is { id: string; value: number } => Boolean(pair.id));
+    const pairs = statsOf(row);
 
     if (!pairs.length) {
       return [];
@@ -651,7 +660,7 @@ export async function buildTree(source: GgpkSource): Promise<TreeExport> {
       ...markedName(row.IsAscendancyStartingNode && ascendancy?.Name ? ascendancy.Name : row.Name ?? ''),
       icon: row.Icon_DDSFile ?? '',
       ...markedStats(allStats(row)),
-      ...statIdsOf(row),
+      ...statFieldsOf(row),
       ...grantedSkillOf(row, SkillGems, BaseItemTypes),
       group: pnode.group,
       orbit: pnode.orbit,
@@ -673,7 +682,7 @@ export async function buildTree(source: GgpkSource): Promise<TreeExport> {
       ...(variants.length
         ? {
           isMultipleChoiceVariant: true,
-          variantEffects: variants.map((variant) => ({ effect: variant.PassiveSkillGraphId!, ...markedStats(allStats(variant)), ...statIdsOf(variant), ...grantedSkillOf(variant, SkillGems, BaseItemTypes) })),
+          variantEffects: variants.map((variant) => ({ effect: variant.PassiveSkillGraphId!, ...markedStats(allStats(variant)), ...statFieldsOf(variant), ...grantedSkillOf(variant, SkillGems, BaseItemTypes) })),
         }
         : {}),
       ...(row.IsFree ? { isFreeAllocate: true } : {}),
@@ -828,7 +837,7 @@ export async function buildTree(source: GgpkSource): Promise<TreeExport> {
         ...markedName(row.Name ?? ''),
         icon: row.Icon_DDSFile ?? '',
         ...markedStats(renderStats(row)),
-        ...statIdsOf(row),
+        ...statFieldsOf(row),
         ...grantedSkillOf(row, SkillGems, BaseItemTypes),
         ...(recipe ? { recipe } : {}),
       };
@@ -854,6 +863,8 @@ export async function buildTree(source: GgpkSource): Promise<TreeExport> {
       icon: `Art/2DArt/SkillIcons/passives/${choice.icon}.dds`,
       [choice.grant]: attributeValue,
       stats: [`+${attributeValue} to ${choice.name}`],
+      // Each has its own row, off the tree.
+      ...statFieldsOf(byGraphId.get(choice.skill)!),
     };
   }
 
@@ -869,7 +880,7 @@ export async function buildTree(source: GgpkSource): Promise<TreeExport> {
       ...(variant.IsNotable ? { isNotable: true } : {}),
       ...(ascendancy ? { ascendancyId: ascendancy.Id } : {}),
       ...markedStats(allStats(variant)),
-      ...statIdsOf(variant),
+      ...statFieldsOf(variant),
       ...grantedSkillOf(variant, SkillGems, BaseItemTypes),
       ...flavourOf(variant),
     };
@@ -906,7 +917,7 @@ export async function buildTree(source: GgpkSource): Promise<TreeExport> {
       skill,
       ...markedName(row.Name ?? ''),
       ...markedStats(allStats(row)),
-      ...statIdsOf(row),
+      ...statFieldsOf(row),
       // The .psg places every reward, and no choice: it takes its reward's place.
       ...(reward.PassiveSkill2 !== null ? { choiceOf: graphIdAt(reward.PassiveSkill2) } : placeOf(psgById.get(skill)!)),
       icon: reward.Icon,
@@ -920,7 +931,7 @@ export async function buildTree(source: GgpkSource): Promise<TreeExport> {
       const row = PassiveSkills[PassiveSkill]!;
       const skill = graphIdAt(PassiveSkill);
 
-      return [skill, { skill, ...markedName(row.Name ?? ''), icon: row.Icon_DDSFile ?? '', ...markedStats(allStats(row)), ...statIdsOf(row) }];
+      return [skill, { skill, ...markedName(row.Name ?? ''), icon: row.Icon_DDSFile ?? '', ...markedStats(allStats(row)), ...statFieldsOf(row) }];
     }),
   );
 

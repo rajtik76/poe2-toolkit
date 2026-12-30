@@ -34,6 +34,7 @@ function older(tree: TreeExport): TreeExport {
 
       delete rest.hideConnection;
       delete rest.statIds;
+      delete rest.statValues;
       delete rest.grantedSkill;
 
       if (rest.variantEffects) {
@@ -41,6 +42,7 @@ function older(tree: TreeExport): TreeExport {
           const plain = { ...effect };
 
           delete plain.statIds;
+          delete plain.statValues;
           delete plain.grantedSkill;
 
           return plain;
@@ -57,6 +59,7 @@ function older(tree: TreeExport): TreeExport {
       const rest = { ...override };
 
       delete rest['statIds'];
+      delete rest['statValues'];
       delete rest['grantedSkill'];
 
       return [id, rest];
@@ -128,6 +131,17 @@ describe.skipIf(!inputsAvailable() || !goldenDataAvailable())('buildTree reprodu
     expect(Object.values(tree.nodes).some((node) => node.statIds?.length === 0)).toBe(false);
   });
 
+  it('gives what each stat is worth beside its id, wherever it gives the ids', () => {
+    const picks = Object.values(tree.nodes).flatMap((node) => node.variantEffects ?? []);
+    const all = [...Object.values(tree.nodes), ...picks, ...Object.values(tree.skillOverrides), ...tree.questRewards, ...Object.values(tree.jewelPassives)] as {
+      statIds?: string[];
+      statValues?: number[];
+    }[];
+
+    expect(all.filter(({ statIds, statValues }) => statIds?.length !== statValues?.length)).toEqual([]);
+    expect(tree.nodes['7344']).toMatchObject({ stats: ['Recover 3% of maximum Life on Kill'], statIds: ['recover_%_maximum_life_on_kill'], statValues: [3] });
+  });
+
   it("gives the options Traveller's Wisdom adds to an attribute node, which tree-core opens with it", () => {
     expect(tree.nodes['46454']?.name).toBe("Traveller's Wisdom");
     expect(tree.extraAttributeOptions).toEqual([46793, 44242, 5375].map((effect) => ({ effect, unlockNodes: [46454] })));
@@ -136,6 +150,9 @@ describe.skipIf(!inputsAvailable() || !goldenDataAvailable())('buildTree reprodu
     const attribute = Object.values(data.nodes).find((node) => node.isAttribute)!;
 
     expect(attributeOptions(attribute, []).map(({ name }) => name)).toEqual(['Strength', 'Dexterity', 'Intelligence']);
+    expect(attributeOptions(attribute, []).map(({ statIds, statValues }) => [statIds, statValues])).toEqual([
+      [['base_strength'], [5]], [['base_dexterity'], [5]], [['base_intelligence'], [5]],
+    ]);
     expect(attributeOptions(attribute, [46454]).slice(3)).toMatchObject([
       { name: 'Damage', stats: ['5% increased Damage'], statIds: ['damage_+%'] },
       { name: 'Defences', stats: ['5% increased Armour, Evasion and Energy Shield'] },
@@ -195,6 +212,7 @@ describe.skipIf(!inputsAvailable() || !goldenDataAvailable())('buildTree reprodu
       stats: ['+10% to Cold Resistance'],
       statsMarkup: ['+10% to [Resistances|Cold Resistance]'],
       statIds: ['base_cold_damage_resistance_%'],
+      statValues: [10],
       x: 583.585,
       y: -1512.555,
       icon: `${BONUS_ICONS}A1WolfHead`,

@@ -11,6 +11,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 - `extraAttributeOptions` of `data.json`: the options a passive adds to every attribute node, in game order, with that
   passive (the Pathfinder's Traveller's Wisdom), and an entry of each in `skillOverrides` (#131). Their icon is in
   the `skills` atlas: extract the art again with the data.
+- `statValues` beside `statIds` (#93): what each stat of a passive is worth, raw, on a node, a variant pick, a
+  `skillOverrides` entry, a quest reward and a jewel's passive.
 
 ## [5.9.0] - 2026-12-30
 

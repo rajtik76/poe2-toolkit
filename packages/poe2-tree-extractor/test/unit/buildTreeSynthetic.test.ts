@@ -115,6 +115,10 @@ const PASSIVES: TableRow[] = [
   // The options a passive adds to the attribute nodes.
   { Id: 'pathfinder_alternate_generic_attribute_defences', PassiveSkillGraphId: 91, Name: 'Defences', Icon_DDSFile: 'Art/Extra.dds', Stats: [0], Stat1Value: 5 },
   { Id: 'pathfinder_alternate_generic_attribute_cost', PassiveSkillGraphId: 90, Name: 'Cost', Icon_DDSFile: 'Art/Extra.dds' },
+  // The three picks of an attribute node, off the graph.
+  { Id: 'generic_attribute_strength', PassiveSkillGraphId: 26297, Name: 'Strength', Stats: [0], Stat1Value: 5 },
+  { Id: 'generic_attribute_dexterity', PassiveSkillGraphId: 14927, Name: 'Dexterity' },
+  { Id: 'generic_attribute_intelligence_', PassiveSkillGraphId: 57022, Name: 'Intelligence' },
 ];
 
 const TABLES: Record<string, TableRow[]> = {
@@ -193,7 +197,7 @@ describe('buildTree', async () => {
 
     expect(wisdom.extraAttributeOptions).toEqual([{ effect: 91, unlockNodes: [31] }, { effect: 90, unlockNodes: [31] }]);
     expect(wisdom.skillOverrides[91]).toEqual({
-      id: 'pathfinder_alternate_generic_attribute_defences', skill: 91, name: 'Defences', icon: 'Art/Extra.dds', stats: ['5% more Armour'], statIds: ['armour_+%'],
+      id: 'pathfinder_alternate_generic_attribute_defences', skill: 91, name: 'Defences', icon: 'Art/Extra.dds', stats: ['5% more Armour'], statIds: ['armour_+%'], statValues: [5],
     });
   });
 
@@ -258,7 +262,7 @@ describe('buildTree', async () => {
       expect.objectContaining({ id: 'Witch3', name: 'Lich' }),
       expect.objectContaining({ id: 'Witch3b', name: 'Abyssal Lich', replaces: 'Witch3', overridePairs: { 32: 33 } }),
     ]);
-    expect(tree.nodes[33]).toEqual({ skill: 33, name: 'Abyssal Life', nameMarkup: '[Abyss|Abyssal] Life', icon: '', stats: ['5% more Armour'], statIds: ['armour_+%'] });
+    expect(tree.nodes[33]).toEqual({ skill: 33, name: 'Abyssal Life', nameMarkup: '[Abyss|Abyssal] Life', icon: '', stats: ['5% more Armour'], statIds: ['armour_+%'], statValues: [5] });
   });
 });
 

@@ -87,6 +87,10 @@ const PASSIVES: TableRow[] = [
   { Id: 'reward', PassiveSkillGraphId: 40, Name: 'Venom Draught', IsFree: true },
   { Id: 'reward_pick', PassiveSkillGraphId: 41, Name: '[Venom] Draught of Stone', Stats: [0], Stat1Value: 25, IsFree: true },
   { PassiveSkillGraphId: 42, IsFree: true },
+  // The three picks of an attribute node, off the graph.
+  { Id: 'generic_attribute_strength', PassiveSkillGraphId: 26297, Name: 'Strength', Stats: [0], Stat1Value: 5 },
+  { Id: 'generic_attribute_dexterity', PassiveSkillGraphId: 14927, Name: 'Dexterity' },
+  { Id: 'generic_attribute_intelligence_', PassiveSkillGraphId: 57022, Name: 'Intelligence' },
 ];
 
 const at = (id: string): number => PASSIVES.findIndex((row) => row.Id === id);
@@ -197,6 +201,7 @@ describe('buildTree rules', async () => {
         nameMarkup: '[Venom] Draught of Stone',
         stats: ['25% increased Armour'],
         statIds: ['armour_+%'],
+        statValues: [25],
         choiceOf: 40,
         icon: 'Art/A3PotionRed',
         unlockText: 'Unlocked in Act 3',
@@ -211,7 +216,7 @@ describe('buildTree rules', async () => {
 
   it('lists the passives a jewel puts in place of others by skill id', () => {
     expect(tree.jewelPassives).toEqual({
-      41: { skill: 41, name: 'Venom Draught of Stone', nameMarkup: '[Venom] Draught of Stone', icon: '', stats: ['25% increased Armour'], statIds: ['armour_+%'] },
+      41: { skill: 41, name: 'Venom Draught of Stone', nameMarkup: '[Venom] Draught of Stone', icon: '', stats: ['25% increased Armour'], statIds: ['armour_+%'], statValues: [25] },
       42: { skill: 42, name: '', icon: '', stats: [] },
     });
   });
@@ -241,7 +246,7 @@ describe('buildTree rules', async () => {
   });
 
   it('names a stat only when its row resolves, and exports none for a node of none', () => {
-    expect(tree.nodes[2]).toMatchObject({ stats: ['3% increased Armour'], statIds: ['armour_+%'] });
+    expect(tree.nodes[2]).toMatchObject({ stats: ['3% increased Armour'], statIds: ['armour_+%'], statValues: [3] });
     expect(tree.nodes[3]).toMatchObject({ stats: [] });
     expect(tree.nodes[3]).not.toHaveProperty('statIds');
   });
