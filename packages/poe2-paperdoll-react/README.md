@@ -99,7 +99,9 @@ export function Doll({ data, tooltipData }: { data: PaperdollSceneData & ItemIns
   ring alone. An empty socket is drawn and takes no pointer; a socket with an
   augment takes it 8 reference pixels past its ring (`SOCKET_REACH`), so a rune
   is not lost by a pixel off it.
-- A charm slot the belt does not open: its locked art.
+- A charm slot that is not opened: its locked art.
+- An empty limb slot, where the app asked for it: the slot's picture dimmed
+  (`.poe2-paperdoll-empty`, `--poe2-paperdoll-empty-opacity`, 0.35). The game shows none.
 - A two-handed weapon's `ghost` in its empty off hand (big or small slot): its
   art dimmed (`.poe2-paperdoll-ghost`, `--poe2-paperdoll-ghost-opacity`, 0.35),
   without sockets, taking no pointer.

@@ -79,12 +79,12 @@ const SCENE: PaperdollScene = {
   weaponSets: 2,
   pieces: [{ id: 'LifeFlask', x: 232, y: 577, width: 128, height: 176, ...art('LifeFrame') }],
   slots: [
-    { id: 'Helm1', x: 408, y: 62, width: 156, height: 156, frame: null, item: HAT, locked: null, problem: null, ghost: null, blocked: false },
-    { id: 'Offhand1', x: 714, y: 82, width: 156, height: 312, frame: null, item: CROWN, locked: null, problem: null, ghost: null, blocked: false },
-    { id: 'Belt1', x: 408, y: 490, width: 156, height: 78, frame: null, item: null, locked: null, problem: null, ghost: null, blocked: false },
-    { id: 'Charm3', x: 528, y: 622, width: 78, height: 78, frame: null, item: null, locked: art('CharmBlocker'), problem: null, ghost: null, blocked: false },
+    { id: 'Helm1', x: 408, y: 62, width: 156, height: 156, frame: null, item: HAT, emptyArt: null, locked: null, closed: false, problem: null, ghost: null, blocked: false },
+    { id: 'Offhand1', x: 714, y: 82, width: 156, height: 312, frame: null, item: CROWN, emptyArt: null, locked: null, closed: false, problem: null, ghost: null, blocked: false },
+    { id: 'Belt1', x: 408, y: 490, width: 156, height: 78, frame: null, item: null, emptyArt: null, locked: null, closed: false, problem: null, ghost: null, blocked: false },
+    { id: 'Charm3', x: 528, y: 622, width: 78, height: 78, frame: null, item: null, emptyArt: null, locked: art('CharmBlocker'), closed: true, problem: null, ghost: null, blocked: false },
     // The third ring: its own frame, drawn where the panel's art has none.
-    { id: 'Ring3', x: 294, y: 218, width: 78, height: 78, frame: { x: 283, y: 207, width: 100, height: 100, ...art('RingFrame') }, item: null, locked: null, problem: null, ghost: null, blocked: false },
+    { id: 'Ring3', x: 294, y: 218, width: 78, height: 78, frame: { x: 283, y: 207, width: 100, height: 100, ...art('RingFrame') }, item: null, emptyArt: null, locked: null, closed: false, problem: null, ghost: null, blocked: false },
   ],
   tabs: [
     { set: 1, side: 'weapon', x: 131, y: 48, width: 56, height: 48, active: true, art: art('Tab1Active') },
@@ -468,6 +468,17 @@ describe('PaperdollView', () => {
     // A ghost with no art: none drawn.
     draw({ scene: { ...scene, slots: [{ ...scene.slots[0]!, ghost: { ...ghost, image: null } }] } });
     expect(host.querySelector('[data-slot="Offhand1"] img.poe2-paperdoll-ghost')).toBeNull();
+  });
+
+  it("draws an empty limb slot's picture dimmed, in 4K too", () => {
+    const limb = { id: 'IncursionArmLeft', x: 151, y: 456, width: 68, height: 68, frame: null, item: null, emptyArt: art('Hand1'), locked: null, closed: false, problem: null, ghost: null, blocked: false };
+    const empty = () => host.querySelector<HTMLImageElement>('img.poe2-paperdoll-empty')!;
+
+    draw({ scene: { ...SCENE, slots: [limb] } });
+    expect(empty().getAttribute('src')).toContain('Hand1');
+    expect(empty().style.left).toBe('151px');
+    draw({ scene: { ...SCENE, slots: [limb] }, hiRes: true });
+    expect(empty().getAttribute('src')).toContain('4K');
   });
 
   it('picks an empty slot with a handler, and has no button for it without one', () => {

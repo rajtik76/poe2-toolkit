@@ -5,6 +5,7 @@ export type {
   DollAugment,
   DollBox,
   DollLayout,
+  DollLayoutCharms,
   DollLayoutJewelSockets,
   DollLayoutOtherSetSlot,
   DollLayoutSlot,
@@ -22,5 +23,7 @@ export type {
 } from './types.js';
 export { buildScene } from './scene.js';
 
-// What a scene speaks in of paperdoll-core, handed on so a view takes this package alone.
+// What a scene speaks in of paperdoll-core, and the slots the game would show, to add an app's own to (`options.slots`),
+// handed on so a view takes this package alone.
+export { shownSlots } from '@poe2-toolkit/paperdoll-core';
 export type { Equipment, OffHandRule, SlotProblem, UnshownItem } from '@poe2-toolkit/paperdoll-core';

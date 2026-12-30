@@ -241,6 +241,15 @@ export function PaperdollView({
             return (
               <div key={slot.id} data-slot={slot.id}>
                 {slot.frame !== null && <Art art={slot.frame} hiRes={hiRes} artUrl={artUrl} box={slot.frame} />}
+                {slot.emptyArt !== null && (
+                  <img
+                    className="poe2-paperdoll-empty"
+                    src={artUrl(hiRes ? slot.emptyArt.image4k : slot.emptyArt.image)}
+                    alt=""
+                    draggable={false}
+                    style={{ ...placed(slot), opacity: 'var(--poe2-paperdoll-empty-opacity, 0.35)', pointerEvents: 'none' }}
+                  />
+                )}
                 {item === null && slot.locked !== null && <Art art={slot.locked} hiRes={hiRes} artUrl={artUrl} box={slot} />}
                 {slot.ghost !== null && <Ghost ghost={slot.ghost} artUrl={artUrl} />}
                 {item === null && onSelect !== undefined && (

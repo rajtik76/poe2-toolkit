@@ -83,7 +83,8 @@ character wears, each under the id of its slot (`Helm1`, `BodyArmour1`,
 `Weapon1`, `Offhand1`, `Weapon2` and `Offhand2` for the second weapon set,
 `Weapon3` and `Offhand3` for the third, `Ring1`, `Ring2`, `Ring3`, `Amulet1`,
 `Belt1`, `Gloves1`, `Boots1`, `LifeFlask`, `ManaFlask`, `Charm1` to
-`Charm3`), and gives `PaperdollScene`.
+`Charm6`, `IncursionArmLeft`, `IncursionArmRight`, `IncursionLegLeft`,
+`IncursionLegRight`), and gives `PaperdollScene`.
 
 `options` (`SceneOptions`) says what the character has of what only some have:
 **`weaponSets: 3`** the third weapon set (Master at Arms' Manifold Master; 2 by default), with its
@@ -95,13 +96,18 @@ them their slots are left out, an item given for them listed in `unshown`. A
 default). **`offHandRules`** are the passives the character has that let an off hand
 beside a two-handed weapon (`OffHandRule`, see paperdoll-core's
 [two-handed weapons](../poe2-paperdoll-core#two-handed-weapons)).
+**`slots`** are the ids of the slots to show, for a planner that shows all six charm
+slots or an empty limb slot; without it, those the game would show (`shownSlots`,
+handed on from paperdoll-core: see
+[which slots are shown](../poe2-paperdoll-core#which-slots-are-shown)).
 
 - **`width`, `height`**: the panel, 980 x 764. Every box is `{ x, y, width,
   height }` in these reference pixels; draw the scene at any size by scaling
   every box alike.
 - **`view`**: the part of the panel to show, its top frame down: above it the
   art's corners stick out from under the header the game draws over them.
-- **`background`** and **`pieces`** (the flask and charm frames): art drawn
+- **`background`** and **`pieces`** (the flask and charm frames; the charms' large
+  one, its slots moved into it, once a charm slot past the third is shown): art drawn
   first, `{ image, image4k }` DDS paths.
 - **`slots`**: each slot as drawn, the weapon slots of the set shown only. A
   slot's **`item`** is the item's art, `image` (item-extractor's `icon`, the
@@ -127,7 +133,12 @@ beside a two-handed weapon (`OffHandRule`, see paperdoll-core's
   `jewelSockets` (its data before 0.2).
   **`frame`** is the slot's own frame, drawn under the item where the panel's
   art has none (the third ring's), else `null`.
-  **`locked`** is the art over a charm slot the belt does not open, and
+  A Transcendent limb's `image` is its slot's picture (a golden hand or foot);
+  **`emptyArt`** is that picture on an empty limb slot, for the view to dim, which
+  the game does not show: it is there only when `options.slots` asks. One limb of a
+  pair sits between the two places.
+  **`locked`** is the art over a charm slot that is not opened, **`closed`** says
+  the character has not the slot, one without such art too (a third ring's), and
   **`problem`** says why an item given for the slot is not drawn: `unknown`
   (no such base or unique, or a unique whose `picks` its definition no longer
   offers), `slot` (the slot does not take it), `blocked` (an
@@ -145,8 +156,8 @@ beside a two-handed weapon (`OffHandRule`, see paperdoll-core's
   slot. Of three sets, two in a column, the sets not shown in their order.
 - **`weaponSet`**, **`weaponSets`**: the set shown, and how many there are.
 - **`unshown`**: the items given for slots the scene does not draw, each with
-  its `slot` and why: `not-unlocked` (a third set's or the third ring's slot
-  the character has not), `no-slot` (the panel has no such slot). An app can
+  its `slot` and why: `not-unlocked` (a third set's, the third ring's or a fourth
+  charm slot the character has not), `not-shown` (left out of `options.slots`), `no-slot` (the panel has no such slot). An app can
   say a planned item is hidden, or keep the slot shown while it holds one.
 
 ## Where the sockets sit
@@ -159,7 +170,7 @@ down, the sockets' centre 2 px left of the art's and 5 px above it
 ## What it reads of the data
 
 `PaperdollSceneData` is `{ layout, items, augments, mods }`: paperdoll-extractor's
-`PaperdollData` (`jewelSockets` read where it is there), rune-extractor's
+`PaperdollData` (`jewelSockets` and `charms` read where they are there), rune-extractor's
 augments (`socketArtShown`, and the effects paperdoll-core reads), and what
 [paperdoll-core reads](../poe2-paperdoll-core#what-it-reads-of-the-data) of
 item-extractor's items, mod-extractor's mods and an app's `uniques`. The shapes

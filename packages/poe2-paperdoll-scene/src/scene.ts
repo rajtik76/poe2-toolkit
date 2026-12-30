@@ -10,6 +10,8 @@ import type { Equipment, WornItem, WornSlot } from '@poe2-toolkit/paperdoll-core
 
 import type {
   DollBox,
+  DollLayout,
+  DollLayoutSlot,
   PaperdollScene,
   PaperdollSceneData,
   SceneItem,
@@ -146,6 +148,19 @@ function ghostOf(data: PaperdollSceneData, ghost: WornItem | null, frame: DollBo
   return ghost === null ? null : { ...placed(data, ghost, frame), sockets: [], jewelSockets: [] };
 }
 
+/** The charms' large frame, where a charm slot is shown that the small one lacks. */
+function largeCharms({ slots, charms }: DollLayout, shown: ReadonlyMap<string, WornSlot>): NonNullable<DollLayout['charms']>['largeFrame'] | null {
+  return charms !== undefined && slots.some((slot) => slot.locked !== undefined && slot.unlockable && shown.has(slot.id)) ? charms.largeFrame : null;
+}
+
+/** Where a slot is: a charm slot by the frame drawn, a limb's in the middle of the two while the other is not shown, else its own place. */
+function placeOf(layout: DollLayout, slot: DollLayoutSlot, shown: ReadonlyMap<string, WornSlot>, large: ReturnType<typeof largeCharms>): DollBox {
+  const paired = layout.slots.some((other) => other.id !== slot.id && other.inventoryType === slot.inventoryType && shown.has(other.id));
+  const { x, y, width, height } = (large === null ? undefined : own(large.slots, slot.id)) ?? (slot.alone !== undefined && !paired ? slot.alone : slot);
+
+  return { x, y, width, height };
+}
+
 /** The slot of the set a small slot shows: the sets not shown, in their order, one a place down the column. */
 function otherSetSlotId(side: 'weapon' | 'offhand', shown: number, sets: number, place: number): string {
   const others = [1, 2, 3].slice(0, sets).filter((set) => set !== shown);
@@ -156,7 +171,7 @@ function otherSetSlotId(side: 'weapon' | 'offhand', shown: number, sets: number,
 /**
  * The paper doll with `equipment` in it, `weaponSet` shown: the items paperdoll-core's `wornEquipment` says are worn, each
  * drawn in its slot. A slot whose item is not worn says why (`problem`), and a charm slot the belt does not open carries
- * its `locked` art.
+ * its `locked` art. The slots are those the game would show, or those of `options.slots`.
  */
 export function buildScene(data: PaperdollSceneData, equipment: Equipment, weaponSet: 1 | 2 | 3 = 1, options: SceneOptions = {}): PaperdollScene {
   const { layout } = data;
@@ -166,26 +181,31 @@ export function buildScene(data: PaperdollSceneData, equipment: Equipment, weapo
   const { slots: wornSlots, unshown } = wornEquipment(data, equipment, options);
   const wornIn = new Map<string, WornSlot>(wornSlots.map((slot) => [slot.id, slot]));
 
+  const large = largeCharms(layout, wornIn);
+
   const slots = layout.slots.flatMap((slot): SceneSlot[] => {
-    const { id, x, y, width, height } = slot;
+    const { id } = slot;
     const state = wornIn.get(id);
 
     if (state === undefined || (state.weaponSet !== undefined && state.weaponSet !== shownSet)) {
       return [];
     }
 
+    const box = placeOf(layout, slot, wornIn, large);
+    // A limb shows its slot's picture, not its own art, which the game leaves a stand-in.
+    const worn = state.worn === null || slot.itemArt === undefined ? state.worn : { ...state.worn, image: slot.itemArt.image };
+
     return [
       {
         id,
-        x,
-        y,
-        width,
-        height,
+        ...box,
         frame: slot.frame ?? null,
-        item: state.worn === null ? null : placed(data, state.worn, slot),
-        locked: state.locked ? slot.locked! : null,
+        item: worn === null ? null : placed(data, worn, box),
+        emptyArt: worn === null ? (slot.itemArt ?? null) : null,
+        locked: state.locked ? (slot.locked ?? null) : null,
+        closed: state.locked,
         problem: state.problem,
-        ghost: ghostOf(data, state.ghost, slot),
+        ghost: ghostOf(data, state.ghost, box),
         blocked: state.blocked,
       },
     ];
@@ -216,7 +236,7 @@ export function buildScene(data: PaperdollSceneData, equipment: Equipment, weapo
     background: layout.background,
     weaponSet: shownSet,
     weaponSets: sets,
-    pieces: layout.pieces,
+    pieces: large === null ? layout.pieces : layout.pieces.map((piece) => (piece.id === 'Charms' ? { id: piece.id, x: large.x, y: large.y, width: large.width, height: large.height, image: large.image, image4k: large.image4k } : piece)),
     slots,
     tabs: layout.weaponSetTabs
       .filter((tab) => (tab.sets ?? 2) === sets)

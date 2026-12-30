@@ -26,6 +26,15 @@ export interface DollLayoutSlot extends DollSlot, DollBox {
   locked?: DollArt;
   /** The slot's own frame, drawn under its item where the panel's art has none (the third ring's). */
   frame?: DollBox & DollArt;
+  /** What the slot shows for any item in it, in place of the item's own art: a limb's golden hand or foot. */
+  itemArt?: DollArt;
+  /** Its place while the other slot of its `inventoryType` is not shown (a limb's). */
+  alone?: DollBox;
+}
+
+/** The charm slots past the third: the frame of two rows, drawn in place of the piece `Charms` once one of them is shown. */
+export interface DollLayoutCharms {
+  largeFrame: DollBox & DollArt & { slots: Readonly<Record<string, DollBox>> };
 }
 
 /** A tab that swaps to a weapon set. */
@@ -81,6 +90,8 @@ export interface DollLayout {
   background: DollArt;
   slots: readonly DollLayoutSlot[];
   pieces: readonly (DollBox & DollArt & { id: string })[];
+  /** The large frame of the charms; without it (paperdoll-extractor before 5.9) there are three charm slots. */
+  charms?: DollLayoutCharms;
   weaponSetTabs: readonly DollLayoutTab[];
   otherSetSlots: readonly DollLayoutOtherSetSlot[];
   sockets: DollLayoutSockets;
@@ -100,7 +111,10 @@ export interface PaperdollSceneData extends PaperdollCoreData {
   augments: Readonly<Record<string, DollAugment>>;
 }
 
-/** What a character has of what only some have: a third weapon set, a third ring, an off hand beside a two-handed weapon. */
+/**
+ * What a character has of what only some have: a third weapon set, a third ring, an off hand beside a two-handed weapon;
+ * and the slots to show, where not those the game would (`slots`).
+ */
 export type SceneOptions = WornOptions;
 
 /** A socket on an item's art. */
@@ -129,7 +143,7 @@ export interface SceneJewelSocket extends DollBox {
 /** An item drawn on the panel: its art's box, its sockets over it. */
 export interface SceneItem extends DollBox {
   item: ItemInstance;
-  /** Its art, a DDS path (item-extractor's `icon`, a unique's own), or `null` for an item without art. */
+  /** Its art, a DDS path (item-extractor's `icon`, a unique's own; a limb's the picture of its slot), or `null` for an item without art. */
   image: string | null;
   sockets: SceneSocket[];
   /** Its jewel sockets (Tabula Rasa's six), two to a row, row by row. */
@@ -142,8 +156,18 @@ export interface SceneSlot extends DollBox {
   /** Its own frame, drawn under the item (the third ring's), or `null`. */
   frame: (DollBox & DollArt) | null;
   item: SceneItem | null;
+  /**
+   * The picture of an empty limb slot, for the view to draw dimmed; `null` elsewhere and with an item in it. The game
+   * shows no empty limb slot: one is here only when the app asked for it (`options.slots`).
+   */
+  emptyArt: DollArt | null;
   /** The art drawn over a charm slot the belt does not open, or `null`. */
   locked: DollArt | null;
+  /**
+   * The character has not the slot, which is shown all the same: a charm slot past those opened, or one the app asked for
+   * (`options.slots`), a third ring's among them, which has no `locked` art.
+   */
+  closed: boolean;
   /** Why the item given for the slot is not drawn, or `null`. */
   problem: SlotProblem | null;
   /**
@@ -188,7 +212,7 @@ export interface PaperdollScene {
   /** The weapon set shown, and how many there are. */
   weaponSet: 1 | 2 | 3;
   weaponSets: 2 | 3;
-  /** The flask and charm frames, drawn over the background, under the items. */
+  /** The flask and charm frames, the charms' large one once a fourth charm slot is shown, drawn over the background, under the items. */
   pieces: DollLayout['pieces'];
   /** The slots, the shown weapon set's weapon slots only. */
   slots: SceneSlot[];

@@ -96,10 +96,78 @@ describe('buildScene', () => {
 
     expect([scene.width, scene.height, scene.weaponSet, scene.background, scene.pieces]).toEqual([980, 764, 1, LAYOUT.background, LAYOUT.pieces]);
     expect(scene.slots.map((slot) => slot.id)).toEqual(['Helm1', 'Weapon1', 'Offhand1', 'Belt1', 'LifeFlask', 'Charm1', 'Charm2', 'Charm3']);
-    expect(slotOf(scene.slots, 'Helm1')).toEqual({ id: 'Helm1', x: 408, y: 62, width: 156, height: 156, frame: null, item: null, locked: null, problem: null, ghost: null, blocked: false });
+    expect(slotOf(scene.slots, 'Helm1')).toEqual({ id: 'Helm1', x: 408, y: 62, width: 156, height: 156, frame: null, item: null, emptyArt: null, locked: null, closed: false, problem: null, ghost: null, blocked: false });
     expect(scene.slots.filter((slot) => slot.locked !== null).map((slot) => slot.id)).toEqual(['Charm1', 'Charm2', 'Charm3']);
     expect(scene.tabs.map((tab) => [tab.set, tab.active, tab.art])).toEqual([[1, true, art('Tab1Active')], [2, false, art('Tab2')]]);
     expect(scene.otherSetSlots.map((slot) => [slot.slot, slot.item])).toEqual([['Weapon2', null], ['Offhand2', null]]);
+  });
+
+  describe('the charm slots past the third and the limbs', () => {
+    const arm = (id: string, y: number, name: string) => ({
+      id,
+      inventoryType: 'IncursionArm',
+      x: 151,
+      y,
+      width: 68,
+      height: 68,
+      unlockable: true as const,
+      wornOnly: true as const,
+      itemArt: art(name),
+      alone: { x: 151, y: 456, width: 68, height: 68 },
+    });
+    const large = { x: 361, y: 577, width: 256, height: 176, ...art('LargeFrame') };
+    const layout: DollLayout = {
+      ...LAYOUT,
+      slots: [
+        ...LAYOUT.slots,
+        { id: 'Charm4', inventoryType: 'Flask', itemClasses: ['UtilityFlask'], x: 367, y: 660, width: 78, height: 78, locked: LOCKED, unlockable: true },
+        { id: 'Ring3', inventoryType: 'Ring', x: 294, y: 218, width: 78, height: 78, unlockable: true },
+        arm('IncursionArmLeft', 426, 'Hand1'),
+        arm('IncursionArmRight', 486, 'Hand2'),
+      ],
+      pieces: [...LAYOUT.pieces, { id: 'Charms', x: 361, y: 616, width: 256, height: 96, ...art('SmallFrame') }],
+      charms: { largeFrame: { ...large, slots: { Charm1: { x: 367, y: 582, width: 78, height: 78 }, Charm4: { x: 367, y: 660, width: 78, height: 78 } } } },
+    };
+    const data: PaperdollSceneData = { ...DATA, layout, items: { ...DATA.items, 'Combat Arm': base('IncursionArm', 1, 1, { icon: 'StandIn.dds' }) } };
+    const belt = item('Rawhide Belt', [], { implicits: [{ id: 'CharmSlots3', values: [3] }] });
+
+    it('draws the large frame, the charm slots at their places in it, once a fourth is opened, else the small one', () => {
+      const opened = buildScene(data, { Belt1: belt, Charm4: item('Thawing Charm') }, 1, { charmSlots: 1 });
+
+      expect(opened.pieces).toEqual([LAYOUT.pieces[0], { id: 'Charms', ...large }]);
+      expect(slotOf(opened.slots, 'Charm1')).toMatchObject({ x: 367, y: 582 });
+      expect(slotOf(opened.slots, 'Charm4')).toMatchObject({ closed: false, item: { x: 367, y: 660, width: 78 } });
+
+      const three = buildScene(data, { Belt1: belt });
+
+      expect(three.pieces).toEqual(layout.pieces);
+      expect([slotOf(three.slots, 'Charm1').y, three.slots.some((slot) => slot.id === 'Charm4')]).toEqual([622, false]);
+    });
+
+    it("draws one limb between the two places, two at their own, each by its slot's picture", () => {
+      const limbs = (equipment: Record<string, ItemInstance>) =>
+        buildScene(data, equipment).slots.filter((slot) => slot.id.startsWith('Incursion')).map(({ id, y, item: drawn }) => [id, y, drawn?.image, drawn?.width]);
+
+      expect(limbs({})).toEqual([]);
+      expect(limbs({ IncursionArmRight: item('Combat Arm') })).toEqual([['IncursionArmRight', 456, 'Hand2.dds', 68]]);
+      expect(limbs({ IncursionArmLeft: item('Combat Arm'), IncursionArmRight: item('Combat Arm') })).toEqual([
+        ['IncursionArmLeft', 426, 'Hand1.dds', 68],
+        ['IncursionArmRight', 486, 'Hand2.dds', 68],
+      ]);
+    });
+
+    it('draws the slots an app asks for: closed where the character has them not, a limb empty with its picture', () => {
+      const { slots } = buildScene(data, { IncursionArmLeft: item('Combat Arm') }, 1, { slots: ['Helm1', 'Charm4', 'Ring3', 'IncursionArmLeft', 'IncursionArmRight'] });
+
+      expect(slots.map(({ id, closed, locked, emptyArt }) => [id, closed, locked, emptyArt])).toEqual([
+        ['Helm1', false, null, null],
+        ['Charm4', true, LOCKED, null],
+        // The third ring has no locked art: closed alone says it.
+        ['Ring3', true, null, null],
+        ['IncursionArmLeft', false, null, null],
+        ['IncursionArmRight', false, null, art('Hand2')],
+      ]);
+    });
   });
 
   it("places an item's art at its size in cells, centred in its slot, and its sockets over it", () => {
