@@ -8,6 +8,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `tattooProblem`, `wornTattoos` and `tattooStats`: which rune goes in which socket on the body, and what they give; the
+  option `tattoos`, that the character has them (#169).
 - `shownSlots(data, equipment, options)`: the slots the game would show for a character. `WornOptions.slots`: the slots to
   show in their place, for a planner; it opens none (#104).
 - The slots of a fourth to a sixth charm and of the Transcendent limbs (#104). `UnshownItem.reason` may be `not-shown`.

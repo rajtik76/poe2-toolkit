@@ -55,14 +55,39 @@ export interface DollMod {
   rolls: readonly { stat: string; min: number; max: number }[];
 }
 
+/** A socket of the runes tattooed on the body, by the item class whose runes go in it. */
+export interface DollTattooSocket {
+  itemClass: string;
+}
+
+/** What the rules read of an augment: what it does to an item, and whether it goes on the body. */
+export type DollAugmentRules = AugmentEffects & {
+  /** Whether it goes in a socket on the body (rune-extractor's). Without it, it goes in none. */
+  canSocketInMartialArtistSlots?: boolean;
+};
+
+/** Why a rune does not go in a socket on the body: the data has no such augment, the body no such socket, or the socket does not take it. */
+export type TattooProblem = 'unknown' | 'no-socket' | 'slot';
+
+/** A socket on the body, and the rune in it. */
+export interface WornTattoo {
+  /** The item class whose runes go in it. */
+  itemClass: string;
+  /** The rune given for it, whether it goes there or not, or `null`. */
+  rune: string | null;
+  /** The rune's own slots that apply there: what its tooltip and its stats are read by. None with a `problem`. */
+  slots: string[];
+  problem: TattooProblem | null;
+}
+
 /** The data the rules read. */
 export interface PaperdollCoreData {
   /** The panel, its slots only. */
-  layout: { slots: readonly DollSlot[] };
+  layout: { slots: readonly DollSlot[]; tattoos?: { sockets: readonly DollTattooSocket[] } };
   items: Readonly<Record<string, DollItem>>;
   mods: Readonly<Record<string, DollMod>>;
   /** The augments (rune-extractor's), for the charm slots those in an item's sockets add. Without them, none are added. */
-  augments?: Readonly<Record<string, AugmentEffects>>;
+  augments?: Readonly<Record<string, DollAugmentRules>>;
   /** The uniques' definitions an app supplies (item-core's `data.uniques`): the art an option of one picks. */
   uniques?: readonly UniqueDefinition[];
 }
@@ -99,6 +124,8 @@ export interface WornOptions {
   charmSlots?: number;
   /** The passives the character has that let an off hand beside a two-handed weapon. */
   offHandRules?: readonly OffHandRule[];
+  /** The sockets of the runes on the body (the Martial Artist's Runic Meridians). Without it a character has none. */
+  tattoos?: boolean;
   /**
    * The slots to show, by id, in place of those the game would (`shownSlots`): a planner's six charm slots and four limb
    * slots, empty or not. It shows a slot and opens none: one the character has not stays `locked`, its item not worn. An

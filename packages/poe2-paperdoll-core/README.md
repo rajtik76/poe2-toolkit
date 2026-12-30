@@ -83,8 +83,10 @@ what is worn in each.
 **`charmSlots`** the charm slots its passives add ("+1 Charm Slot": Hunter's
 Talisman; 0 by default), and **`offHandRules`** the passives that let an off hand
 beside a two-handed weapon (below). tree-core's `equipmentOptions(data, allocation)`
-gives all four from the allocated passives and the keystones of socketed jewels.
+gives the first four from the allocated passives and the keystones of socketed jewels.
 **`slots`** are the slots to show in place of those the game would (below).
+**`tattoos`** says the character has the sockets of the [runes on the body](#runes-on-the-body);
+it is `equipmentOptions`' too.
 
 Each of **`slots`** has:
 
@@ -199,6 +201,40 @@ held at a time, so the set that adds the most counts, not the sets together. Whe
 the game opens those without a belt, and what it does with a charm when the other set
 is taken, was not tried.
 
+## Runes on the body
+
+The Martial Artist's Runic Meridians gives five sockets for runes on the body ("Tattooed
+Runes"): a helmet's, two of a body armour, gloves' and boots', in that order
+(paperdoll-extractor's `tattoos`).
+
+- `tattooProblem(data, index, name)` says why a rune does not go in one, or `null`:
+  `unknown`, `no-socket`, or `slot`: the game keeps it off the body
+  (`canSocketInMartialArtistSlots`), or it has no line for the socket's item class, for
+  armour or for all equipment.
+- `wornTattoos(data, runes)` gives each socket with the rune given for it, the rune's
+  slots that apply there and its `problem`.
+- `tattooStats(data, runes)` gives the stats of those that go there, each with its value.
+
+```ts
+import { readFileSync } from 'node:fs';
+import { tattooProblem, tattooStats } from '@poe2-toolkit/paperdoll-core';
+
+const read = (path: string) => JSON.parse(readFileSync(path, 'utf8'));
+const data = {
+  layout: read('./public/paperdoll/paperdoll.json'),
+  items: read('./public/items/items.json'),
+  augments: read('./public/runes/runes.json'),
+  mods: read('./public/mods/mods.json'),
+};
+
+console.log(tattooProblem(data, 0, "Farrul's Rune of the Chase"), tattooProblem(data, 4, "Farrul's Rune of the Chase")); // slot null
+console.log(tattooStats(data, ['Greater Robust Rune'])); // [ { stat: 'additional_strength', value: 12 } ]
+```
+
+A character without the passive may still have runes there, as in the game's data: they
+do nothing, so ask for the stats only with the sockets. A rune's limit is not checked:
+whether the game counts it over the five was not seen.
+
 ## What it reads of the data
 
 `PaperdollCoreData` is `{ layout, items, mods, augments }`: the `slots` of
@@ -208,7 +244,7 @@ paperdoll-extractor's `PaperdollData`, item-extractor's items (`itemClass`,
 `height` handed on) and mod-extractor's mods (`rolls`), each by its name or key,
 rune-extractor's augments (`augments`, optional: without them the charm slots
 they add are not counted; `slotClasses`, `slotFlags`, `type`, `effectStat`,
-`effectStats`)
+`effectStats`, `canSocketInMartialArtistSlots`)
 and the uniques' definitions an app supplies (`uniques`, optional: the art an
 option picks). The shapes are spelled out in the package (`DollSlot`,
 `DollItem`, `DollMod`), so it depends on no extractor; a test keeps the
