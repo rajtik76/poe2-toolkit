@@ -1,4 +1,4 @@
-import { characterAttributes } from '@poe2-toolkit/paperdoll-core';
+import { characterAttributes, characterResistances } from '@poe2-toolkit/paperdoll-core';
 import { treeStats } from '@poe2-toolkit/tree-core';
 import type { BuildAllocation, TreeData, TreeStat } from '@poe2-toolkit/tree-core';
 import { useMemo } from 'react';
@@ -37,6 +37,10 @@ export function TreeStats({ data, allocation, patch }: TreeStatsProps) {
       {stats !== null && (
         <>
           <StatBreakdown stats={stats} nameOf={treeSourceName} />
+          <CaptionedJson
+            caption="CharacterResistances · characterResistances(stats): what the tree gives with no area penalty; an app adds its equipmentStats and the area's { areaPenalty }"
+            value={characterResistances(stats)}
+          />
           {totals !== null && (
             <CaptionedJson
               caption="attributes, notApplied · characterAttributes(base, stats): the class's own with what the tree gives; an app adds its equipmentStats. With anything in notApplied they are not certain: it changes them and is not counted"

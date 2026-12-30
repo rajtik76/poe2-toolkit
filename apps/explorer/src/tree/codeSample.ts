@@ -63,7 +63,7 @@ const passive = passiveNode(data, ${skill}, allocation); // PassiveNode${circle}
 export function treeStatsCode(patch: string, allocation: BuildAllocation): string {
   return `import { createCdnSource, exportTables } from '@poe2-toolkit/ggpk';
 import { statTotals } from '@poe2-toolkit/item-core';
-import { characterAttributes } from '@poe2-toolkit/paperdoll-core';
+import { characterAttributes, characterResistances } from '@poe2-toolkit/paperdoll-core';
 import { extractTree, GGPK_COLUMNS } from '@poe2-toolkit/tree-extractor';
 import { treeStats, type BuildAllocation } from '@poe2-toolkit/tree-core';
 import { normalizeGggTree } from '@poe2-toolkit/tree-core/ggg';
@@ -81,7 +81,10 @@ const totals = statTotals(stats); // Record<string, number>, by stat id
 
 // The attributes: the class's own with the stats; for a whole character add paperdoll-core's equipmentStats to them
 const { baseStr, baseDex, baseInt } = data.classes.find(({ id }) => id === allocation.classId)!;
-const { attributes, breakdown, notApplied } = characterAttributes({ str: baseStr, dex: baseDex, int: baseInt }, stats);`;
+const { attributes, breakdown, notApplied } = characterAttributes({ str: baseStr, dex: baseDex, int: baseInt }, stats);
+
+// The resistances, held at their maximum and uncapped; the penalty is of the area the character is in: 40 in Act 5, none in a hideout
+const { resistances } = characterResistances(stats, { areaPenalty: 40 });`;
 }
 
 /** The calls behind one quest reward: the export, the reward as the build has it, and its place on the ring. */

@@ -35,11 +35,11 @@ export const PAPERDOLL_REACT_HOW_IT_WORKS: HowItWorks = {
 };
 
 export const EQUIPMENT_STATS_HOW_IT_WORKS: HowItWorks = {
-  text: "equipmentStats lists what everything worn gives with one weapon set held: each item's itemStats with its slot, and the runes on the body, each value with its source; an item its slot does not take gives nothing. A local_ stat is of its item, not of the character. characterAttributes makes Strength, Dexterity and Intelligence of these, the tree's treeStats and the class's own, with what each is made of, and gives back in notApplied the stats that change them and are not counted.",
+  text: "equipmentStats lists what everything worn gives with one weapon set held: each item's itemStats with its slot, and the runes on the body, each value with its source; an item its slot does not take gives nothing. A local_ stat is of its item, not of the character. characterAttributes makes Strength, Dexterity and Intelligence of these, the tree's treeStats and the class's own, with what each is made of, and gives back in notApplied the stats that change them and are not counted. characterResistances makes the four resistances of the same stats, held at their maximum and uncapped, with the penalty of the area the character is in.",
   pkg: 'poe2-paperdoll-core',
   readme: 'what-the-equipment-gives-its-stats',
   source: 'equipmentStats.ts',
-  also: [{ label: 'the attributes', path: 'packages/poe2-paperdoll-core/README.md#strength-dexterity-and-intelligence' }],
+  also: [{ label: 'the attributes', path: 'packages/poe2-paperdoll-core/README.md#strength-dexterity-and-intelligence' }, { label: 'the resistances', path: 'packages/poe2-paperdoll-core/README.md#fire-cold-lightning-and-chaos-resistance' }],
 };
 
 export const PAPERDOLL_HOW_IT_WORKS = [PAPERDOLL_EXTRACTOR_HOW_IT_WORKS, PAPERDOLL_CORE_HOW_IT_WORKS, EQUIPMENT_STATS_HOW_IT_WORKS, PAPERDOLL_SCENE_HOW_IT_WORKS, PAPERDOLL_REACT_HOW_IT_WORKS, ITEM_CORE_HOW_IT_WORKS] as const;

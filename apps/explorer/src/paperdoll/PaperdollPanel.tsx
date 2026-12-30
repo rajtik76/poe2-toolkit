@@ -1,4 +1,5 @@
 import type { ItemData } from '@poe2-toolkit/item-extractor';
+import { characterResistances } from '@poe2-toolkit/paperdoll-core';
 import type { EquipmentStat, EquipmentStatSource } from '@poe2-toolkit/paperdoll-core';
 import type { Equipment, PaperdollScene } from '@poe2-toolkit/paperdoll-scene';
 import type { RuneData } from '@poe2-toolkit/rune-extractor';
@@ -51,6 +52,10 @@ export function PaperdollPanel({ source, scene, stats, equipment, items, runes, 
         <ToolkitIntroBlock intro={PAPERDOLL_INTRO} />
         <p className="caption">EquipmentStat[] · equipmentStats(data, equipment, options): what everything worn gives with weapon set {pick.set} held, each total with its sources</p>
         <StatBreakdown stats={stats} nameOf={sourceName} />
+        <CaptionedJson
+          caption="CharacterResistances · characterResistances(stats): what the equipment gives with no area penalty; an app adds its treeStats and the area's { areaPenalty }"
+          value={characterResistances(stats)}
+        />
         <ImageStrip caption="icons/ · the panel's art, each piece in 4K too, as paperdoll-extractor decoded it" images={stripOf(artIn(source.layout), artUrl)} />
       </DetailPanel>
     );

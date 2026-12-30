@@ -77,7 +77,7 @@ import { iconFile } from '@poe2-toolkit/ggpk/icon-file';
 import { itemAugmentSlots, statTotals } from '@poe2-toolkit/item-core';
 import { extractItems, GGPK_COLUMNS as ITEM_COLUMNS } from '@poe2-toolkit/item-extractor';
 import { extractMods, GGPK_COLUMNS as MOD_COLUMNS } from '@poe2-toolkit/mod-extractor';
-import { equipmentStats, wornEquipment } from '@poe2-toolkit/paperdoll-core';
+import { characterResistances, equipmentStats, wornEquipment } from '@poe2-toolkit/paperdoll-core';
 import type { Equipment } from '@poe2-toolkit/paperdoll-core';
 import { extractPaperdoll, GGPK_COLUMNS as PAPERDOLL_COLUMNS } from '@poe2-toolkit/paperdoll-extractor';
 import { PaperdollView } from '@poe2-toolkit/paperdoll-react';
@@ -110,6 +110,8 @@ const worn = wornEquipment(data, equipment${sceneOptions(pick)});
 // characterAttributes makes Strength, Dexterity and Intelligence of these and tree-core's treeStats
 const stats = equipmentStats(data, equipment, { weaponSet: ${pick.set}${statsOptions(pick)} }); // EquipmentStat[]
 const totals = statTotals(stats); // Record<string, number>
+// The resistances of these alone, in an area of Act 5; for a whole character add tree-core's treeStats to them
+const { resistances, notApplied } = characterResistances(stats, { areaPenalty: 40 });
 
 // Scene: the panel with the items in it, weapon set ${pick.set} shown
 const scene = buildScene(data, equipment, ${pick.set}${pick.tattoos ? withRunes(sceneOptions(pick)) : sceneOptions(pick)});

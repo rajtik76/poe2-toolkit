@@ -221,6 +221,7 @@ describe('paper doll sheet', () => {
 
     expect(sources().some((each) => each.startsWith('body '))).toBe(true);
     expect(sources().some((each) => each.startsWith('Belt1 · '))).toBe(true);
+    expect(host.querySelector('.detail')?.textContent).toContain('"uncapped"');
     click(row(host, 'Belt1'));
     click(tab(host, 'Core'));
     expect(sources().length).toBeGreaterThan(0);

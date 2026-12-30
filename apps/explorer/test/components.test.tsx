@@ -23,7 +23,8 @@ describe('TreeStats', () => {
 
     expect(host.querySelector('.stat-breakdown summary')?.textContent).toBe('base_strength10');
     expect(host.querySelector('.stat-breakdown li')?.textContent).toBe('Life · passive 30010');
-    expect(host.querySelector('pre')?.textContent).toContain(`"str": ${base + 10}`);
+    expect(host.textContent).toContain('characterResistances(stats)');
+    expect(host.textContent).toContain(`"str": ${base + 10}`);
   });
 
   it('says when the tree data is from before the values', () => {
@@ -46,7 +47,7 @@ describe('TreeStats', () => {
     const host = render(<TreeStats data={normalizeGggTree(less, '1.0.0.2')} allocation={{ classId: 0, allocated: [300] }} patch="1.0.0.2" />);
 
     expect(host.textContent).toContain('characterAttributes(base');
-    expect(host.querySelector('pre')?.textContent).toMatch(/"notApplied": \[\s*\{\s*"stat": "gemling_all_attributes_\+%_final"/);
+    expect(host.textContent).toMatch(/"notApplied": \[\s*\{\s*"stat": "gemling_all_attributes_\+%_final"/);
   });
 
   it('names what gives a stat', () => {

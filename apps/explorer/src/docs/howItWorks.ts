@@ -49,11 +49,11 @@ export const QUEST_REWARDS_HOW_IT_WORKS: HowItWorks = {
 
 /** What the tree gives, by stat. */
 export const TREE_STATS_HOW_IT_WORKS: HowItWorks = {
-  text: "tree-extractor gives each passive's stats by id with what each is worth (statIds, statValues). treeStats lists those of the allocated passives as the build shows them (a class's override, an attribute or a variant pick), of the taken quest rewards and of the jewels it is handed, with one weapon set held, each value with its source. A total is their sum by stat id, not a character's final value. characterAttributes knows which stats give and raise Strength, Dexterity and Intelligence, and gives back in notApplied those it does not count.",
+  text: "tree-extractor gives each passive's stats by id with what each is worth (statIds, statValues). treeStats lists those of the allocated passives as the build shows them (a class's override, an attribute or a variant pick), of the taken quest rewards and of the jewels it is handed, with one weapon set held, each value with its source. A total is their sum by stat id, not a character's final value. characterAttributes knows which stats give and raise Strength, Dexterity and Intelligence, and gives back in notApplied those it does not count. characterResistances makes the four resistances of the same stats, held at their maximum and uncapped, with the penalty of the area the character is in.",
   pkg: TREE_CORE,
   readme: 'what-the-tree-gives-its-stats',
   source: 'passives/treeStats.ts',
-  also: [{ label: 'the attributes', path: 'packages/poe2-paperdoll-core/README.md#strength-dexterity-and-intelligence' }],
+  also: [{ label: 'the attributes', path: 'packages/poe2-paperdoll-core/README.md#strength-dexterity-and-intelligence' }, { label: 'the resistances', path: 'packages/poe2-paperdoll-core/README.md#fire-cold-lightning-and-chaos-resistance' }],
 };
 
 const NODE_KINDS: Record<NodeKind, HowItWorks> = {
