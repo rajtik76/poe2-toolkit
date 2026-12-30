@@ -33,6 +33,7 @@ not every field.
 - [Attribute nodes](#attribute-nodes)
 - [A node as a build has it](#a-node-as-a-build-has-it)
 - [Quest rewards](#quest-rewards)
+- [What the tree gives: its stats](#what-the-tree-gives-its-stats)
 - [Node kinds](#node-kinds)
 - [The circle a jewel draws](#the-circle-a-jewel-draws)
 - [Interactive editing](#interactive-editing)
@@ -412,6 +413,50 @@ or line, their choices' too, as `searchNodes` finds nodes.
 The game hides what a character has not found yet; a build does not say what that is,
 so `questPassives` lists all.
 
+## What the tree gives: its stats
+
+`treeStats(data, allocation, options?)` lists what the allocated tree gives with one
+weapon set held, one entry per value, each with its `source`. Sum the entries by stat
+id for the totals (item-core's `statTotals` does), so a total and its breakdown never differ:
+
+```ts
+import { readFileSync } from 'node:fs';
+import { statTotals } from '@poe2-toolkit/item-core';
+import { treeStats } from '@poe2-toolkit/tree-core';
+import type { BuildAllocation } from '@poe2-toolkit/tree-core';
+import { normalizeGggTree } from '@poe2-toolkit/tree-core/ggg';
+
+const data = normalizeGggTree(JSON.parse(readFileSync('./public/tree/data.json', 'utf8')), '1.0.1.2.2');
+// An attribute node picked as Strength, and a quest's Head of the Winter Wolf.
+const allocation: BuildAllocation = { classId: 0, allocated: [722, 34570], attributeChoices: { 722: 'str' } };
+const stats = treeStats(data, allocation, { weaponSet: 1 });
+
+console.log(stats[0]); // { stat: 'base_strength', value: 5, source: { kind: 'passive', skill: 722, name: 'Strength' } }
+console.log(statTotals(stats)); // { base_strength: 5, 'base_cold_damage_resistance_%': 10 }
+```
+
+| `source.kind` | What gives the value |
+|---|---|
+| `passive` | a node by its `skill`, `name` as the build shows it: a class's override, an attribute or a variant pick |
+| `quest` | a taken quest reward, a picked choice in place of its reward |
+| `jewel` | the jewel in the socket `socket`, with the jewel's own `source` |
+
+The options say what the allocation does not:
+
+- `weaponSet`: the set held, 1 without it. The passives of the other sets give nothing; for both, call it twice.
+- `jewels`: each jewel's stats by the skill id of its socket, as item-core's `itemStats` gives them
+  (tree-core does not read items). Only those in an allocated socket count.
+- `granted`: passives an item grants and no point pays, by skill id: an amulet's instilled notable.
+
+What it does not do:
+
+- **A total is a sum, not the character's final value.** A stat that acts on another part ("increased bonuses gained from
+  Equipped Rings", the Crystalline Phylactery's effect of its jewel) is one more value, applied to nothing.
+- **What a jewel gives to the passives in its radius** is not counted ([#177](https://github.com/rajtik76/poe2-toolkit/issues/177)).
+- **An allocated id the data does not have** gives nothing, as everywhere in this package.
+
+It needs `statValues`, which tree-extractor gives and GGG's export has not: without them it throws.
+
 ## Node kinds
 
 `classifyNode` gives each node one `kind`, the first that matches in this order;
@@ -741,6 +786,7 @@ and results.
 | `overrideTargetIds` | Nodes that only appear as another node's override, never drawn themselves. |
 | `searchNodes` | Nodes whose shown name or stat text passes a predicate, under the tree's rules for what is on screen. |
 | `instillableNodes` | The passives an amulet can be instilled with, by name: the nodes with a `recipe`. |
+| `treeStats` | What the allocated tree gives with one weapon set held, stat by stat, each value with its source. |
 | `questPassives` | Every quest reward as a build has it: taken or not, its choices and the picked one. |
 | `searchQuestRewards` | Quest rewards whose name or a line, a choice's too, passes a predicate. |
 | `equipmentOptions` | What the allocated passives and the keystones of socketed jewels let the character equip: the third weapon set, the third ring, more charm slots, an off hand beside a two-handed weapon (`EQUIPMENT_RULES`), runes on the body. |

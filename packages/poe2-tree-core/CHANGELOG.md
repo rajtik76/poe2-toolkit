@@ -14,6 +14,8 @@ follow [Semantic Versioning](https://semver.org/).
 - `attributeOptions(node, allocated)`: the options a build may pick for an attribute node.
 - `chooseAttribute(data, allocation, node, option)`: picks one. An option a passive opens is stored in
   `variantChoices`; Str/Dex/Int stays in `attributeChoices`, so saved builds work as they are.
+- `treeStats(data, allocation, options)`: what the allocated tree gives with one weapon set held, stat by stat, each value
+  with the passive, the quest reward or the jewel it comes from (#93).
 - `statValues` beside `statIds` on `TreeNode`, `NodeOption`, `QuestReward` and `JewelPassive` (#93): what each stat is
   worth, raw. The Str/Dex/Int options of an attribute node have both now. It needs tree-extractor's data of the same release.
 

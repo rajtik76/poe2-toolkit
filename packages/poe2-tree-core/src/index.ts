@@ -45,6 +45,8 @@ export { searchNodes } from './passives/search.js';
 export { instillableNodes } from './passives/instillable.js';
 export { equipmentOptions, EQUIPMENT_RULES } from './passives/equipment.js';
 export type { EquipmentOptions, EquipmentRule } from './passives/equipment.js';
+export { treeStats } from './passives/treeStats.js';
+export type { TreeStat, TreeStatsOptions, TreeStatSource } from './passives/treeStats.js';
 export { questPassives, searchQuestRewards, toggleQuestReward } from './passives/questRewards.js';
 export { jewelRadius } from './passives/jewelRadius.js';
 export { jewelSocketProblem } from './passives/jewelSocket.js';
