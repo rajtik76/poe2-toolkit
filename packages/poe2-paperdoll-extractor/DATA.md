@@ -79,7 +79,9 @@ Item art is drawn at the 4K scale (about 105 px a cell), as the `4K/` panel is.
 |---|---|---|
 | life flask's frame | `InventoryPanelPotionLifeLeft` | 128 x 176 |
 | mana flask's frame | `InventoryPanelPotionManaRight` | 128 x 176 |
-| the charms' frame | `InventoryPanelCharmSlots3x1` (`3x2` for two rows) | 256 x 96 |
+| the charms' frame | `InventoryPanelCharmSlots3x1` | 256 x 96 |
+| the charms' large frame, two rows | `InventoryPanelCharmSlots3x2` | 256 x 176 |
+| a limb's slot | `InGame/Incursion2/ImplantTable/ImplantInventoryHand1`, `Hand2`, `Leg1`, `Leg2` | 68 x 68 |
 | a locked charm | `InventoryPanelCharmBlocker` | 88 x 88 |
 | weapon set tabs | `InventoryPanelWeaponSwap1Active`, `1Inactive`, `2Active`, `2Inactive` (`3...` for a third set) | 56 x 48 |
 | other set's slot | `InGame/InventoryPanelWeaponSwapMini` (its 4K variant in `InGame/4K/`, 112 x 188) | 84 x 140 |
@@ -122,6 +124,43 @@ inside dark):
 The flasks' art matched on the screenshot (an Ultimate Life Flask and
 Lavianga's Spirits, each at its 1 x 2 cells) sits at 253.3, 582.2 and 637.8,
 582.2: the slots are at 253, 582 and 638, 582.
+
+### The charm slots past the third
+
+The `Charm` keyword (`KeywordPopups`) says the slots are "capped at 3", but the
+art has a frame of two rows, and a screenshot of the game (a Chinese client, #104)
+shows it: six is the most the panel can hold. What adds the slots are three stats:
+`local_charm_slots` and `local_additional_charm_slots` of a belt, `num_charm_slots`
+of anything (mods, passives, `SoulCoreStats`: Rune of Liberation, Idol of Maxarius).
+
+The screenshot is scaled down (the panel at 0.896), so the frame was placed by its
+lines: at 3, 82 and 162 px of the art, they fall on 582, 661 and 741.5 of the panel,
+the frame at y 577 to 579 and x 361 to 363. The flasks measured on the same shot come
+out 1 px right of and 1.5 px below their known places, so it is taken at 361, 577: the
+small frame's x, the flasks' y and height. Not seen: a panel of four or five slots, so
+from which slot on the large frame shows (taken: the fourth), and what the six like
+stone tiles in the slots of that screenshot are (no art of the panel's).
+
+### The Transcendent limbs
+
+`Inventories` has `IncursionArmLeft`, `IncursionArmRight`, `IncursionLegLeft` and
+`IncursionLegRight`, and the item classes `IncursionArm` and `IncursionLeg` go in
+them. The game's `KeywordPopups` say a Transcension Device replaces a body part, and
+that the limb is lost on resurrection: no item or passive opens a slot. The items' own
+art is a stand-in (`Art/2DItems/Maps/TempleMap.dds`); the panel shows the pictures
+above.
+
+A screenshot with one arm and two legs (#104, the panel at 0.897) shows only the
+slots that hold a limb. Each picture matched on it, moved by what the flasks are off
+there:
+
+| Piece | x, y on the art | match |
+|---|---|---|
+| an arm alone | 151, 456 | drawn at its own size, its middle the gloves' |
+| two legs | 758; 426 and 486 | at their own size, `Leg1` over `Leg2`, their middle the boots' |
+
+Two arms, and a leg alone, were not seen: they are placed as the other pair is. Which
+picture is the left limb's no table says: the first is taken for it.
 
 ### The third weapon set
 

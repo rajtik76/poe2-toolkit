@@ -11,7 +11,7 @@ import type { PaperdollData } from './buildPaperdoll.js';
 
 export type PaperdollIconsResult = DdsIconsResult;
 
-/** The panel's art, the flask and charm frames, the weapon set tabs and the small slots, 1x and 4K, the socket rings and the jewels' fills. */
+/** The panel's art, the flask and charm frames, the limbs' pictures, the weapon set tabs and the small slots, 1x and 4K, the socket rings and the jewels' fills. */
 export async function buildPaperdollIcons(source: DdsSource & SpriteSource, data: PaperdollData): Promise<PaperdollIconsResult> {
   const sprites = [data.sockets.ring, data.jewelSockets.ring, ...Object.values(data.jewelSockets.fills)];
 

@@ -4,6 +4,16 @@ All notable changes to `@poe2-toolkit/paperdoll-extractor` are documented
 here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- The slots `Charm4` to `Charm6` (`unlockable`) and `charms`: the most charm slots there can be, the stats that add them,
+  and the large frame the panel shows from the fourth on, with each slot's place in it (#104).
+- The slots of the Transcendent limbs, `IncursionArmLeft`, `IncursionArmRight`, `IncursionLegLeft` and
+  `IncursionLegRight` (#104): `wornOnly`, with `itemArt`, the picture the slot shows for any limb, and `alone`, its place
+  while the other of the pair is not shown. An app that draws every slot of the data must leave out the `unlockable` ones.
+
 ## [5.8.0] - 2026-12-29
 
 ### Changed

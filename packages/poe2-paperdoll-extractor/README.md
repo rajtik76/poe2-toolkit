@@ -87,12 +87,25 @@ scaled by screen height / 1600 (0.9 at 1440p). The panel is its art,
     panel's art has none for it), over the left ring as the amulet is over the
     right one (`source: 'inferred'`: no data places it, and only an older
     panel was seen with it);
-  - `LifeFlask`, `ManaFlask` and `Charm1` to `Charm3`, which take `Flask`
+  - `LifeFlask`, `ManaFlask` and `Charm1` to `Charm6`, which take `Flask`
     items of one class each (`itemClasses`: `LifeFlask`, `ManaFlask`,
-    `UtilityFlask`). A charm slot the belt does not open shows its `locked`
-    art over it; how many it opens is the belt's "Has N Charm Slots".
+    `UtilityFlask`). A charm slot not opened shows its `locked` art over it;
+    `Charm4` to `Charm6` are `unlockable`, placed in the large frame (`charms`);
+  - `IncursionArmLeft`, `IncursionArmRight`, `IncursionLegLeft` and
+    `IncursionLegRight`, the Transcendent limbs beside the gloves and the boots
+    (`inventoryType` `IncursionArm`, `IncursionLeg`): `unlockable` and
+    **`wornOnly`**, as nothing opens them and the game draws one only while a
+    limb is in it. The slot shows **`itemArt`**, a golden hand or foot, for any
+    limb (an item's own `icon` is a stand-in), and sits at **`alone`** while the
+    other of its pair is not shown.
 - **`pieces`** are art drawn over the background, under the items: the two
-  flasks' frames and the charms' frame.
+  flasks' frames and the charms' frame, for three charm slots.
+- **`charms`** is the rule of the charm slots, for an app that does not use
+  paperdoll-core: `cap`, the most there can be (6); `stats`, what adds them, by
+  the stats' names, of a `belt` and of `any` item, augment or passive;
+  `largeFrom`, the number of them (4) from which the panel shows the
+  **`largeFrame`** in place of the piece `Charms`, with the box of each charm slot
+  in it (`slots`).
 - **`weaponSetTabs`** are the tabs over each weapon slot that swap the set
   shown, each with its `active` art (its set is shown) and its `inactive` art,
   and `sets`, the panel it is on: of two weapon sets, or of three, whose tabs
@@ -120,7 +133,7 @@ scaled by screen height / 1600 (0.9 at 1440p). The panel is its art,
   links a jewel to its fill; the four match the trade site's Tabula Rasa.
 
 **`source`** on each says where its place comes from: `data` for the layout
-table's slots, `inferred` for the third ring and the jewel sockets' fills, `measured` for the rest, which no table or file of the game
+table's slots, `inferred` for the third ring, the arms' slots, when the charms' large frame shows and the jewel sockets' fills, `measured` for the rest, which no table or file of the game
 places (the bundles hold no `.ui` file of the inventory). Those were measured
 on the game: its art matched against a screenshot of the panel, to a pixel
 (`MEASURED`). The layout table counts its coordinates from a panel origin 1 px

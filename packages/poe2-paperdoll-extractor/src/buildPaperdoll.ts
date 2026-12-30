@@ -36,7 +36,7 @@ export type PaperdollOrigin = 'data' | 'measured' | 'inferred';
 export interface PaperdollSlot extends PaperdollBox {
   /**
    * The slot: its `Inventories.Id` for an equipment slot (`Helm1`, `Weapon1`, `Weapon2` the second weapon set's),
-   * `LifeFlask`, `ManaFlask` and `Charm1` to `Charm3` for the belt's.
+   * `LifeFlask`, `ManaFlask` and `Charm1` to `Charm6` for the belt's.
    */
   id: string;
   /** The items it takes, by item-extractor's `inventoryType`: `Weapon`, `Offhand`, `Helm`, `Ring`, `Flask`. */
@@ -51,10 +51,16 @@ export interface PaperdollSlot extends PaperdollBox {
   locked?: PaperdollArt;
   /**
    * A slot a character has only once something gives it: `Ring3` (the Ritualist's Unfurled Finger), the third weapon
-   * set's `Weapon3` and `Offhand3`. The panel shows it then (the ring with its {@link PaperdollSlot.frame}, which its art
-   * does not have).
+   * set's `Weapon3` and `Offhand3`, `Charm4` to `Charm6` ({@link PaperdollCharms}), the limbs ({@link PaperdollSlot.wornOnly}).
+   * The panel shows it then (the ring with its {@link PaperdollSlot.frame}, which its art does not have).
    */
   unlockable?: true;
+  /** A limb's slot: nothing opens it, the game draws it only while an item is in it. */
+  wornOnly?: true;
+  /** What the slot shows for any item in it, in place of the item's own art: a limb's golden hand or foot. */
+  itemArt?: PaperdollArt;
+  /** Its place while the other slot of its `inventoryType` is not shown: one limb of two sits in their middle. */
+  alone?: PaperdollBox;
   /** The slot's own frame, drawn under its item where the panel's art has none, centred on the slot. */
   frame?: PaperdollBox & PaperdollArt;
   source: PaperdollOrigin;
@@ -63,6 +69,23 @@ export interface PaperdollSlot extends PaperdollBox {
 /** Art drawn over the background, under the items: a flask's frame, the charms'. */
 export interface PaperdollPiece extends PaperdollBox, PaperdollArt {
   id: string;
+  source: PaperdollOrigin;
+}
+
+/**
+ * The charm slots past the third: how many there can be, what adds them, and the frame of two rows the panel changes to.
+ * An app that does not use paperdoll-core has the rule here.
+ */
+export interface PaperdollCharms {
+  /** The most charm slots a character can have: what the large frame holds. */
+  cap: number;
+  /** The stats that add charm slots, by mod-extractor's names: a belt's own (`belt`), and any item's, augment's or passive's (`any`). */
+  stats: { belt: string[]; any: string[] };
+  /** The number of charm slots from which the panel shows the large frame: one more than the frame of one row holds. */
+  largeFrom: number;
+  /** The frame of two rows, drawn in place of the piece `Charms`, and the place of each charm slot in it. */
+  largeFrame: PaperdollBox & PaperdollArt & { slots: Record<string, PaperdollBox> };
+  /** `inferred`: the frame was measured, when the game changes to it was not seen. */
   source: PaperdollOrigin;
 }
 
@@ -143,6 +166,7 @@ export interface PaperdollData {
   background: PaperdollArt;
   slots: PaperdollSlot[];
   pieces: PaperdollPiece[];
+  charms: PaperdollCharms;
   weaponSetTabs: PaperdollWeaponSetTab[];
   otherSetSlots: PaperdollOtherSetSlot[];
   sockets: PaperdollSockets;
@@ -171,6 +195,9 @@ const BACKGROUND = art('InventoryPanel/InventoryPanelUpperBackground');
  * the art. Each frame is matched on its border alone, where an item covers its inside.
  * The flasks and the charms are centred on the inside of their frame's border (`flaskInside`, `charmsInside`, found
  * in the frames' art), as the game's flasks are on the screenshot.
+ * `largeCharms` and `limbs` from screenshots of videos, scaled down: to a pixel or two. The large frame is level with the
+ * flasks', and its lines fall on the shot's. A limb's art is drawn at its size: one arm alone level with the gloves'
+ * middle, two legs one over the other about the boots' middle. Two arms, and a leg alone, are placed as the other pair is.
  * `sockets` from the sockets of a crossbow, a body armour and a helmet: the ring sprite drawn at its size, one cell from
  * one socket's centre to the next, the sockets' centre 2 px left of and 5 px above the art's (to a pixel of the shot).
  */
@@ -179,10 +206,13 @@ export const MEASURED = {
   lifeFlask: { x: 232, y: 577, width: 128, height: 176 },
   manaFlask: { x: 617, y: 577, width: 128, height: 176 },
   charms: { x: 361, y: 616, width: 256, height: 96 },
+  largeCharms: { x: 361, y: 577, width: 256, height: 176 },
   // The inside of a frame's border in its art, where the slot sits: the art has an ornament on one side and a
   // transparent margin on the other, so its middle is not the frame's. The same in both flask frames.
   flaskInside: { x: 22, y: 7, width: 76, height: 152 },
   charmsInside: { x: 7, y: 7, width: 232, height: 74 },
+  largeCharmsInside: { x: 7, y: 7, width: 232, height: 152 },
+  limbs: { arm: 151, leg: 758, y: [426, 486], alone: 456, size: 68 },
   tabs: { weapon: [131, 179], offhand: [743, 790], y: 48, width: 56, height: 48 },
   // With a third weapon set the tabs sit further apart, still centred over the slot, and the small slots are two.
   tabs3: { weapon: [110, 157, 204], offhand: [721, 769, 816] },
@@ -219,7 +249,23 @@ const FLASKS = [
   { id: 'ManaFlask', itemClass: 'ManaFlask', frame: 'manaFlask', image: 'InventoryPanel/InventoryPanelPotionManaRight' },
 ] as const;
 
+/** The charm slots in a row of either frame, and the rows of the large one. */
 const CHARMS = 3;
+const CHARM_ROWS = 2;
+
+/** The stats that add charm slots: "Has 2 Charm Slots" and "Has +1 Charm Slot" of a belt, "+1 Charm Slot" of anything. */
+const CHARM_STATS = { belt: ['local_charm_slots', 'local_additional_charm_slots'], any: ['num_charm_slots'] };
+
+/**
+ * The limbs' slots, by `Inventories.Id`, and the art each shows. Which of the two pictures is the left one's no table
+ * says: the first is taken for it, on top.
+ */
+const LIMBS = [
+  { id: 'IncursionArmLeft', inventoryType: 'IncursionArm', side: 'arm', place: 0, image: 'Incursion2/ImplantTable/ImplantInventoryHand1' },
+  { id: 'IncursionArmRight', inventoryType: 'IncursionArm', side: 'arm', place: 1, image: 'Incursion2/ImplantTable/ImplantInventoryHand2' },
+  { id: 'IncursionLegLeft', inventoryType: 'IncursionLeg', side: 'leg', place: 0, image: 'Incursion2/ImplantTable/ImplantInventoryLeg1' },
+  { id: 'IncursionLegRight', inventoryType: 'IncursionLeg', side: 'leg', place: 1, image: 'Incursion2/ImplantTable/ImplantInventoryLeg2' },
+] as const;
 
 interface InventoryRow { Id?: string }
 interface LayoutRow { Inventory?: number | null; Width?: number; Height?: number; X?: number; Y?: number; CellSize?: number }
@@ -310,8 +356,46 @@ function thirdRing(slots: readonly PaperdollSlot[], frame: { width: number; heig
   ];
 }
 
-/** The two flasks and the three charms, in their frames. */
-function beltSlots(cell: number): { slots: PaperdollSlot[]; pieces: PaperdollPiece[] } {
+/** The Transcendent limbs' slots beside the gloves and the boots; fails for one the patch's inventories do not have. */
+function limbSlots(Inventories: InventoryRow[]): PaperdollSlot[] {
+  const { size, y, alone } = MEASURED.limbs;
+
+  return LIMBS.map(({ id, inventoryType, side, place, image }) => {
+    if (!Inventories.some((inventory) => inventory.Id === id)) {
+      throw new Error(`Inventories has no ${id}`);
+    }
+
+    const box = { x: MEASURED.limbs[side], width: size, height: size };
+
+    return {
+      id,
+      inventoryType,
+      ...box,
+      y: y[place],
+      cells: { width: 1, height: 1 },
+      unlockable: true,
+      wornOnly: true,
+      itemArt: art(image),
+      alone: { ...box, y: alone },
+      source: side === 'leg' ? 'measured' : 'inferred',
+    };
+  });
+}
+
+/** The boxes of `rows` rows of charm slots centred in `frame`, by the slot's id. */
+function charmBoxes(frame: PaperdollBox, rows: number, cell: number): Record<string, PaperdollBox> {
+  const grid = centred(frame, CHARMS * cell, rows * cell);
+
+  return Object.fromEntries(
+    Array.from({ length: CHARMS * rows }, (_, index) => [
+      `Charm${index + 1}`,
+      { x: grid.x + (index % CHARMS) * cell, y: grid.y + Math.floor(index / CHARMS) * cell, width: cell, height: cell },
+    ]),
+  );
+}
+
+/** The two flasks and the charms, in their frames: three in the frame of one row, all six in the large one. */
+function beltSlots(cell: number): { slots: PaperdollSlot[]; pieces: PaperdollPiece[]; charms: PaperdollCharms } {
   const flasks = FLASKS.map(({ id, itemClass, frame }): PaperdollSlot => ({
     id,
     inventoryType: 'Flask',
@@ -320,18 +404,18 @@ function beltSlots(cell: number): { slots: PaperdollSlot[]; pieces: PaperdollPie
     cells: { width: 1, height: 2 },
     source: 'measured',
   }));
-  const row = centred(inside(MEASURED.charms, MEASURED.charmsInside), CHARMS * cell, cell);
+  const small = charmBoxes(inside(MEASURED.charms, MEASURED.charmsInside), 1, cell);
+  const large = charmBoxes(inside(MEASURED.largeCharms, MEASURED.largeCharmsInside), CHARM_ROWS, cell);
   const locked = art('InventoryPanel/InventoryPanelCharmBlocker');
-  const charms = Array.from({ length: CHARMS }, (_, index): PaperdollSlot => ({
-    id: `Charm${index + 1}`,
+  // The fourth on has its place in the large frame alone.
+  const charms = Object.entries({ ...large, ...small }).map(([id, box]): PaperdollSlot => ({
+    id,
     inventoryType: 'Flask',
     itemClasses: ['UtilityFlask'],
-    x: row.x + index * cell,
-    y: row.y,
-    width: cell,
-    height: cell,
+    ...box,
     cells: { width: 1, height: 1 },
     locked,
+    ...(id in small ? {} : { unlockable: true as const }),
     source: 'measured',
   }));
   const pieces: PaperdollPiece[] = [
@@ -339,7 +423,17 @@ function beltSlots(cell: number): { slots: PaperdollSlot[]; pieces: PaperdollPie
     { id: 'Charms', ...MEASURED.charms, ...art('InventoryPanel/InventoryPanelCharmSlots3x1'), source: 'measured' },
   ];
 
-  return { slots: [...flasks, ...charms], pieces };
+  return {
+    slots: [...flasks, ...charms],
+    pieces,
+    charms: {
+      cap: CHARMS * CHARM_ROWS,
+      stats: CHARM_STATS,
+      largeFrom: CHARMS + 1,
+      largeFrame: { ...MEASURED.largeCharms, ...art('InventoryPanel/InventoryPanelCharmSlots3x2'), slots: large },
+      source: 'inferred',
+    },
+  };
 }
 
 /** The tabs of the panel of two weapon sets, then the panel of three's. */
@@ -468,8 +562,9 @@ export async function buildPaperdoll(source: PaperdollSource): Promise<Paperdoll
     view: { x: 0, y: top, width: panel.width, height: panel.height - top },
     cell,
     background: BACKGROUND,
-    slots: [...equipment, ...thirdRing(equipment, ringFrame), ...belt.slots],
+    slots: [...equipment, ...thirdRing(equipment, ringFrame), ...belt.slots, ...limbSlots(Inventories)],
     pieces: belt.pieces,
+    charms: belt.charms,
     weaponSetTabs: weaponSetTabs(),
     otherSetSlots: otherSetSlots(),
     sockets: { ring: SOCKET_RING, width: ring.width, height: ring.height, ...MEASURED.sockets, source: 'measured' },
@@ -482,6 +577,8 @@ export function paperdollArt(data: PaperdollData): string[] {
   const arts: PaperdollArt[] = [
     data.background,
     ...data.pieces,
+    data.charms.largeFrame,
+    ...data.slots.flatMap((slot) => (slot.itemArt ? [slot.itemArt] : [])),
     ...data.slots.flatMap((slot) => (slot.locked ? [slot.locked] : [])),
     ...data.slots.flatMap((slot) => (slot.frame ? [slot.frame] : [])),
     ...data.weaponSetTabs.flatMap((tab) => [tab.active, tab.inactive]),

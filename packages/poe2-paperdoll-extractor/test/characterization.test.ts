@@ -28,14 +28,15 @@ describe.skipIf(!available())('the paper doll against the golden', () => {
     built = await buildPaperdoll(await createCdnSource({ patch, tablesDir: TABLES_DIR, cacheDir: join(EXTRACT, '.cache') }));
   });
 
-  it('reproduces it exactly, the jewel sockets newer than the golden', () => {
+  it('reproduces it exactly, the jewel sockets, the charm slots past the third and the limbs newer than the golden', () => {
     // Both sides lose them, so golden data from before them and from a release that has them compare the same.
     const older = (data: PaperdollData): Partial<PaperdollData> => {
       const rest: Partial<PaperdollData> = { ...data };
 
       delete rest.jewelSockets;
+      delete rest.charms;
 
-      return rest;
+      return { ...rest, slots: data.slots.filter(({ id }) => !/^(Charm[4-6]|Incursion)/.test(id)) };
     };
 
     expect(older(built)).toEqual(older(JSON.parse(readFileSync(GOLDEN, 'utf8')) as PaperdollData));
@@ -56,7 +57,8 @@ describe.skipIf(!available())('the paper doll against the golden', () => {
     expect(built.view).toEqual({ x: 0, y: 30, width: 980, height: 734 });
     expect(built.slots.map((slot) => slot.id)).toEqual([
       'BodyArmour1', 'Weapon1', 'Offhand1', 'Helm1', 'Amulet1', 'Ring1', 'Ring2', 'Belt1', 'Gloves1', 'Boots1',
-      'Weapon2', 'Offhand2', 'Weapon3', 'Offhand3', 'Ring3', 'LifeFlask', 'ManaFlask', 'Charm1', 'Charm2', 'Charm3',
+      'Weapon2', 'Offhand2', 'Weapon3', 'Offhand3', 'Ring3', 'LifeFlask', 'ManaFlask', 'Charm1', 'Charm2', 'Charm3', 'Charm4', 'Charm5', 'Charm6',
+      'IncursionArmLeft', 'IncursionArmRight', 'IncursionLegLeft', 'IncursionLegRight',
     ]);
     // The third ring: over the left ring, level with the amulet, in its 100 px frame.
     expect(built.slots.find((slot) => slot.id === 'Ring3')).toMatchObject({ x: 294, y: 218, unlockable: true, frame: { x: 283, y: 207, width: 100, height: 100 }, source: 'inferred' });

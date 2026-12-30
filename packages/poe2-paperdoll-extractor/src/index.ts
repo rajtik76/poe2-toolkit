@@ -9,6 +9,7 @@ export { buildPaperdoll, MEASURED, paperdollArt } from './buildPaperdoll.js';
 export type {
   PaperdollArt,
   PaperdollBox,
+  PaperdollCharms,
   PaperdollData,
   PaperdollJewelSockets,
   PaperdollOrigin,

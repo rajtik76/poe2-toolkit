@@ -10,7 +10,7 @@ const UI = 'Art/Textures/Interface/2D/2DArt/UIImages/InGame/';
 const PANEL = `${UI}InventoryPanel/InventoryPanelUpperBackground.dds`;
 
 const TABLES: Record<string, TableRow[]> = {
-  Inventories: [{ Id: 'MainInventory1' }, { Id: 'BodyArmour1' }, { Id: 'Weapon1' }, { Id: 'Offhand1' }, { Id: 'Ring2' }, {}],
+  Inventories: [{ Id: 'MainInventory1' }, { Id: 'BodyArmour1' }, { Id: 'Weapon1' }, { Id: 'Offhand1' }, { Id: 'Ring2' }, {}, ...['ArmLeft', 'ArmRight', 'LegLeft', 'LegRight'].map((limb) => ({ Id: `Incursion${limb}` }))],
   ItemBoxPaperDollInventoryLayout: [
     { Inventory: 1, Width: 2, Height: 3, X: 407, Y: 312, CellSize: 78 },
     { Inventory: 2, Width: 2, Height: 4, X: 101, Y: 156, CellSize: 78 },
@@ -119,6 +119,60 @@ describe('buildPaperdoll', () => {
     expect(data.pieces[0]!.image4k).toBe(`${UI}InventoryPanel/4K/InventoryPanelPotionLifeLeft.dds`);
   });
 
+  it('gives six charm slots, the fourth on in the large frame alone, and the rule of what opens them', async () => {
+    const data = await buildPaperdoll(source());
+    const at = (y: number) => [367, 445, 523].map((x) => ({ x, y, width: 78, height: 78 }));
+    const [first, second] = [at(582), at(660)];
+
+    expect(data.charms).toEqual({
+      cap: 6,
+      stats: { belt: ['local_charm_slots', 'local_additional_charm_slots'], any: ['num_charm_slots'] },
+      largeFrom: 4,
+      largeFrame: {
+        x: 361,
+        y: 577,
+        width: 256,
+        height: 176,
+        image: `${UI}InventoryPanel/InventoryPanelCharmSlots3x2.dds`,
+        image4k: `${UI}InventoryPanel/4K/InventoryPanelCharmSlots3x2.dds`,
+        slots: { Charm1: first[0], Charm2: first[1], Charm3: first[2], Charm4: second[0], Charm5: second[1], Charm6: second[2] },
+      },
+      source: 'inferred',
+    });
+    expect(data.slots.filter((slot) => slot.id.startsWith('Charm')).map((slot) => [slot.id, slot.y, slot.unlockable])).toEqual([
+      ['Charm1', 621, undefined],
+      ['Charm2', 621, undefined],
+      ['Charm3', 621, undefined],
+      ['Charm4', 660, true],
+      ['Charm5', 660, true],
+      ['Charm6', 660, true],
+    ]);
+  });
+
+  it("gives the limbs' slots beside the gloves and the boots, each with its picture and its place alone", async () => {
+    const { slots } = await buildPaperdoll(source());
+
+    expect(slots.find((slot) => slot.id === 'IncursionLegRight')).toEqual({
+      id: 'IncursionLegRight',
+      inventoryType: 'IncursionLeg',
+      x: 758,
+      y: 486,
+      width: 68,
+      height: 68,
+      cells: { width: 1, height: 1 },
+      unlockable: true,
+      wornOnly: true,
+      itemArt: { image: `${UI}Incursion2/ImplantTable/ImplantInventoryLeg2.dds`, image4k: `${UI}Incursion2/ImplantTable/4K/ImplantInventoryLeg2.dds` },
+      alone: { x: 758, y: 456, width: 68, height: 68 },
+      source: 'measured',
+    });
+    expect(slots.filter((slot) => slot.inventoryType === 'IncursionArm').map(({ id, x, y, source: from }) => [id, x, y, from])).toEqual([
+      ['IncursionArmLeft', 151, 426, 'inferred'],
+      ['IncursionArmRight', 151, 486, 'inferred'],
+    ]);
+    await expect(buildPaperdoll(source({ ...TABLES, Inventories: TABLES.Inventories!.slice(0, 7) }))).rejects.toThrow('Inventories has no IncursionArmRight');
+  });
+
   it('places the weapon set tabs over both weapon slots and the small slots of the other set beside them', async () => {
     const data = await buildPaperdoll(source());
 
@@ -201,8 +255,8 @@ describe('buildPaperdoll', () => {
       Inventories: [...TABLES.Inventories!, { Id: 'Ring1' }, { Id: 'Amulet1' }],
       ItemBoxPaperDollInventoryLayout: [
         ...TABLES.ItemBoxPaperDollInventoryLayout!,
-        { Inventory: 6, Width: 1, Height: 1, X: 293, Y: 389, CellSize: 78 },
-        { Inventory: 7, Width: 1, Height: 1, X: 599, Y: 292, CellSize: 78 },
+        { Inventory: 10, Width: 1, Height: 1, X: 293, Y: 389, CellSize: 78 },
+        { Inventory: 11, Width: 1, Height: 1, X: 599, Y: 292, CellSize: 78 },
       ],
     };
     const built = await buildPaperdoll(source(withRings));
@@ -250,15 +304,15 @@ describe('paperdollArt and extractPaperdoll', () => {
     const data = await buildPaperdoll(source());
     const art = paperdollArt(data);
 
-    // The panel, three frames, the charm lock, six tab images and the small slot: twelve, each in two sizes.
-    expect(art).toHaveLength(24);
-    expect(new Set(art).size).toBe(24);
+    // The panel, four frames, the charm lock, four limbs, six tab images and the small slot: seventeen, each in two sizes.
+    expect(art).toHaveLength(34);
+    expect(new Set(art).size).toBe(34);
 
     const bundle = await extractPaperdoll(source());
 
     expect(bundle.data).toEqual(data);
     // And the sprites: the socket ring, the jewel socket's and the four jewels' fills.
-    expect(Object.keys(bundle.icons.icons)).toHaveLength(30);
+    expect(Object.keys(bundle.icons.icons)).toHaveLength(40);
     expect(bundle.icons.icons[PANEL.replace(/\.dds$/, '.png')]).toBeDefined();
     expect(bundle.icons.icons[`${RING}.png`]).toBeDefined();
     expect(bundle.icons.icons[`${JEWEL_RING}.png`]).toBeDefined();
