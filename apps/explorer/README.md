@@ -137,7 +137,7 @@ the items, the mods, the augments and the tooltips.
      reward at each stage: `QuestReward`, `QuestPassive`, `PlacedQuestReward`.
    - With nothing picked, and on a node's Core tab with that node taken, what the build gives by stat id (`treeStats`), each total
      opened to the passives and the quest rewards it is made of, and the attributes of its class with
-     them (paperdoll-core's `characterAttributes`).
+     them, with the stats that change those and are not counted (paperdoll-core's `characterAttributes`, `notApplied`).
    - With nothing picked, the detail panel lists all of them (`questRewards`), with
      the code that takes what a Path of Building export lists, and the notables Undying Hate puts
      in place of the tree's (`jewelPassives`).

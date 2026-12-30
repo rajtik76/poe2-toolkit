@@ -27,6 +27,7 @@ export function TreeStats({ data, allocation, patch }: TreeStatsProps) {
     }
   }, [data, allocation]);
   const cls = data.classes.find(({ id }) => id === allocation.classId);
+  const totals = stats === null || cls === undefined ? null : characterAttributes({ str: cls.baseStr, dex: cls.baseDex, int: cls.baseInt }, stats);
 
   return (
     <section aria-label="What the build gives">
@@ -36,10 +37,10 @@ export function TreeStats({ data, allocation, patch }: TreeStatsProps) {
       {stats !== null && (
         <>
           <StatBreakdown stats={stats} nameOf={treeSourceName} />
-          {cls !== undefined && (
+          {totals !== null && (
             <CaptionedJson
-              caption="attributes · characterAttributes(base, stats): the class's own with what the tree gives; an app adds its equipmentStats"
-              value={characterAttributes({ str: cls.baseStr, dex: cls.baseDex, int: cls.baseInt }, stats).attributes}
+              caption="attributes, notApplied · characterAttributes(base, stats): the class's own with what the tree gives; an app adds its equipmentStats. With anything in notApplied they are not certain: it changes them and is not counted"
+              value={{ attributes: totals.attributes, notApplied: totals.notApplied }}
             />
           )}
         </>

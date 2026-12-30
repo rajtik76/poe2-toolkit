@@ -36,7 +36,17 @@ describe('TreeStats', () => {
   it('gives no attributes for a tree without the class', () => {
     const host = render(<TreeStats data={data} allocation={{ classId: 9, allocated: [300] }} patch="1.0.0.2" />);
 
-    expect(host.textContent).not.toContain('attributes · ');
+    expect(host.textContent).not.toContain('characterAttributes(base');
+  });
+
+  it('shows what changes the attributes and is not counted beside them', () => {
+    const less = rawTree();
+
+    Object.assign(less.nodes['300']!, { statIds: ['gemling_all_attributes_+%_final'], statValues: [-20] });
+    const host = render(<TreeStats data={normalizeGggTree(less, '1.0.0.2')} allocation={{ classId: 0, allocated: [300] }} patch="1.0.0.2" />);
+
+    expect(host.textContent).toContain('characterAttributes(base');
+    expect(host.querySelector('pre')?.textContent).toMatch(/"notApplied": \[\s*\{\s*"stat": "gemling_all_attributes_\+%_final"/);
   });
 
   it('names what gives a stat', () => {

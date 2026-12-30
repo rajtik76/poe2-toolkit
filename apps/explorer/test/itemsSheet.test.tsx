@@ -1381,6 +1381,14 @@ describe('Items sheet', () => {
     expect([...host.querySelectorAll('ul')].map((list) => [...list.querySelectorAll('li')].map((row) => row.textContent))).toEqual([['first11', 'third4'], ['second5']]);
   });
 
+  it("lists what goes to the passives in a jewel's radius apart, in no total", () => {
+    const life = { stat: 'life', value: 5, source: 'own' };
+    const host = render(<StatBreakdown stats={[life, { ...life, value: 2, source: 'radius', radiusPassives: 'small' }]} nameOf={(id) => id} />);
+
+    expect([...host.querySelectorAll('summary')].map((row) => row.textContent)).toEqual(['life5']);
+    expect([...host.querySelectorAll('li')].map((row) => row.textContent)).toEqual(['own5', 'life · small · radius2']);
+  });
+
   it('names what gives a stat', () => {
     expect(statSourceName({ kind: 'augment', name: 'Iron Rune', socket: 1 })).toBe('socket 2: Iron Rune');
     expect(statSourceName({ kind: 'jewel', socket: 0, source: { kind: 'explicit', id: 'Strength1', index: 0 } })).toBe('jewel 1: explicit Strength1');
