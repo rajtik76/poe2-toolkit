@@ -44,6 +44,8 @@ export interface JewelPassive {
   statsMarkup?: string[];
   /** The stats behind the lines, by the game's id, only when it has some. */
   statIds?: string[];
+  /** What each of `statIds` is worth, raw, in the same order. Absent in data from before it. */
+  statValues?: number[];
 }
 
 /**
@@ -63,6 +65,8 @@ export interface QuestReward {
   statsMarkup?: string[];
   /** The stats behind the lines, by the game's id, only when it has some. */
   statIds?: string[];
+  /** What each of `statIds` is worth, raw, in the same order. Absent in data from before it. */
+  statValues?: number[];
   /** The reward this is one choice of, by skill id. Absent on the reward itself. */
   choiceOf?: number;
   /** Its place on the ring, in tree coordinates. A choice has none: it takes its reward's. Absent in data from before it. */
@@ -172,6 +176,8 @@ export interface TreeNode {
   statsMarkup?: string[];
   /** The stats behind the lines by id (`"keystone_giants_blood"`), present only when tree-extractor gives them. */
   statIds?: string[];
+  /** What each of `statIds` is worth, raw, in the same order: a stat that comes twice adds up. Present only when tree-extractor gives them. */
+  statValues?: number[];
   /** The skill the node grants, by its gem's key in gem-extractor's data (`"SkillGemExsanguinate"`), present only when tree-extractor gives it. */
   grantedSkill?: string;
 
@@ -238,6 +244,8 @@ export interface NodeOption {
   statsMarkup?: string[];
   /** As {@link TreeNode.statIds}. */
   statIds?: string[];
+  /** As {@link TreeNode.statValues}. */
+  statValues?: number[];
   /** As {@link TreeNode.grantedSkill}, for this pick. */
   grantedSkill?: string;
   /** A variant pick's own flavour text, when it has one. */

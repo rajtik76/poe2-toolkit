@@ -47,6 +47,12 @@ function withText(node: TreeNode, source: TreeNode | NodeOption): TreeNode {
     delete shown.statIds;
   }
 
+  if (source.statValues) {
+    shown.statValues = source.statValues;
+  } else {
+    delete shown.statValues;
+  }
+
   if (source.grantedSkill) {
     shown.grantedSkill = source.grantedSkill;
   } else {

@@ -118,6 +118,7 @@ interface TreeNode {
   statsMarkup?: string[];          // the same lines with keyword links: "20% increased [Spell] Damage"
 
   statIds?: string[];              // the stats behind the lines, by id (tree-extractor's data only)
+  statValues?: number[];           // what each of them is worth, raw, in the same order
   grantedSkill?: string;           // the skill it grants, a gem-extractor key: "SkillGemExsanguinate" (tree-extractor's data only)
 
   // kind flags (optional; absence = plain small node)

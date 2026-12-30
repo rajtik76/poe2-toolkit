@@ -102,8 +102,11 @@ describe('equipmentOptions', () => {
     const tree = data();
 
     expect(shownNode(tree, 6, { allocated: [6], variantChoices: { 6: 60 } })?.statIds).toEqual(['can_equip_staff_with_focus']);
-    tree.nodes[6] = { ...tree.nodes[6]!, statIds: ['stale'], options: [{ id: 62, name: 'Bare', icon: '', stats: [] }] };
+    tree.nodes[6] = { ...tree.nodes[6]!, options: [{ id: 61, name: 'Valued', icon: '', stats: ['A'], statIds: ['a'], statValues: [7] }] };
+    expect(shownNode(tree, 6, { allocated: [6], variantChoices: { 6: 61 } })?.statValues).toEqual([7]);
+    tree.nodes[6] = { ...tree.nodes[6]!, statIds: ['stale'], statValues: [1], options: [{ id: 62, name: 'Bare', icon: '', stats: [] }] };
     expect(shownNode(tree, 6, { allocated: [6] })?.statIds).toBeUndefined();
+    expect(shownNode(tree, 6, { allocated: [6] })?.statValues).toBeUndefined();
   });
 });
 
@@ -114,7 +117,7 @@ describe('normalizeGggTree, stat ids', () => {
       classes: [],
       groups: { 1: { x: 0, y: 0, orbits: [0], nodes: ['1', '2'] } },
       nodes: {
-        1: { skill: 1, name: "Giant's Blood", stats: ['You can wield Two-Handed Axes, Maces and Swords in one hand'], statIds: ['keystone_giants_blood'], group: 1, orbit: 0, orbitIndex: 0 },
+        1: { skill: 1, name: "Giant's Blood", stats: ['You can wield Two-Handed Axes, Maces and Swords in one hand'], statIds: ['keystone_giants_blood'], statValues: [1], group: 1, orbit: 0, orbitIndex: 0 },
         2: {
           skill: 2,
           name: 'Choice',
@@ -123,13 +126,13 @@ describe('normalizeGggTree, stat ids', () => {
           orbitIndex: 0,
           isMultipleChoiceVariant: true,
           variantEffects: [
-            { effect: 20, stats: ['A'], statIds: ['from_variant'] },
-            { effect: 21, stats: ['B'], statIds: ['from_variant'] },
+            { effect: 20, stats: ['A'], statIds: ['from_variant'], statValues: [2] },
+            { effect: 21, stats: ['B'], statIds: ['from_variant'], statValues: [3] },
             { effect: 22, stats: ['C'] },
           ],
         },
       },
-      skillOverrides: { 21: { skill: 21, name: 'B', stats: ['B'], statIds: ['from_override'] } },
+      skillOverrides: { 21: { skill: 21, name: 'B', stats: ['B'], statIds: ['from_override'], statValues: [4] } },
       min_x: 0,
       min_y: 0,
       max_x: 0,
@@ -138,7 +141,9 @@ describe('normalizeGggTree, stat ids', () => {
     const tree = normalizeGggTree(raw, '1.0');
 
     expect(tree.nodes[1]?.statIds).toEqual(['keystone_giants_blood']);
+    expect(tree.nodes[1]?.statValues).toEqual([1]);
     expect(tree.nodes[2]?.statIds).toBeUndefined();
+    expect(tree.nodes[2]?.options?.map((option) => option.statValues)).toEqual([[2], [4], undefined]);
     expect(tree.nodes[2]?.options?.map((option) => option.statIds)).toEqual([['from_variant'], ['from_override'], undefined]);
   });
 });

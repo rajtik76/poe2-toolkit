@@ -72,6 +72,8 @@ interface GggNode {
   statsMarkup?: string[];
   /** tree-extractor: the stats behind the lines by id; GGG's export has none. */
   statIds?: string[];
+  /** tree-extractor: what each of them is worth, raw. */
+  statValues?: number[];
   /** tree-extractor: the gem of the skill the node grants; GGG's export has none. */
   grantedSkill?: string;
   x?: number;
@@ -91,7 +93,7 @@ interface GggNode {
   isMultipleChoice?: boolean;
   isMultipleChoiceOption?: boolean;
   isMultipleChoiceVariant?: boolean;
-  variantEffects?: { effect: number | string; stats?: string[]; statsMarkup?: string[]; statIds?: string[]; grantedSkill?: string }[];
+  variantEffects?: { effect: number | string; stats?: string[]; statsMarkup?: string[]; statIds?: string[]; statValues?: number[]; grantedSkill?: string }[];
   isFreeAllocate?: boolean;
   containJewelSocket?: boolean;
   /** GGG's export: the game draws no line to the node. */
@@ -115,6 +117,7 @@ interface GggSkillOverride {
   stats?: string[];
   statsMarkup?: string[];
   statIds?: string[];
+  statValues?: number[];
   grantedSkill?: string;
   flavourText?: string[] | string;
 }
@@ -290,7 +293,7 @@ function normalizeNode(
     ...(nameMarkup !== undefined ? { nameMarkup } : {}),
     icon: raw.icon ?? '',
     ...markedStats(raw.stats, raw.statsMarkup),
-    ...(raw.statIds?.length ? { statIds: raw.statIds } : {}),
+    ...statFields(raw),
     ...(raw.grantedSkill !== undefined ? { grantedSkill: raw.grantedSkill } : {}),
     ...(raw.isNotable ? { isNotable: true } : {}),
     ...(raw.isKeystone ? { isKeystone: true } : {}),
@@ -364,8 +367,13 @@ function mapConditionalOptions({ extraAttributeOptions = [], skillOverrides }: G
     // tree-extractor writes an entry for every option it lists.
     const override = skillOverrides![effect]!;
 
-    return { ...overrideOption(String(effect), override), ...(override.statIds ? { statIds: override.statIds } : {}), unlockNodes };
+    return { ...overrideOption(String(effect), override), unlockNodes };
   });
+}
+
+/** The stats behind the lines and what each is worth, of one source: its ids never go with another's values. None for a source of none. */
+function statFields({ statIds, statValues }: Pick<GggNode, 'statIds' | 'statValues'>): Pick<TreeNode, 'statIds' | 'statValues'> {
+  return statIds?.length ? { statIds, ...(statValues ? { statValues } : {}) } : {};
 }
 
 /** What a `skillOverrides` entry shows, as an option of an attribute node. */
@@ -374,6 +382,7 @@ function overrideOption(key: string, override: GggSkillOverride): NodeOption {
     id: override.skill ?? Number(key),
     name: plainText(override.nameMarkup ?? override.name ?? ''),
     ...markedStats(override.stats, override.statsMarkup),
+    ...statFields(override),
     icon: override.icon ?? '',
   };
 }
@@ -393,7 +402,7 @@ function variantOptions(node: GggNode, overrides: Record<string, GggSkillOverrid
       id,
       name: plainText(override?.nameMarkup ?? override?.name ?? ''),
       ...(override?.stats ? markedStats(override.stats, override.statsMarkup) : markedStats(variant.stats, variant.statsMarkup)),
-      ...((override?.statIds ?? variant.statIds)?.length ? { statIds: (override?.statIds ?? variant.statIds)! } : {}),
+      ...statFields(override?.statIds ? override : variant),
       ...(grantedSkill !== undefined ? { grantedSkill } : {}),
       ...(override?.flavourText !== undefined ? { flavourText: joinFlavour(override.flavourText) } : {}),
       icon: override?.icon ?? '',
