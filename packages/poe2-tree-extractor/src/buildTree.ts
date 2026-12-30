@@ -85,6 +85,13 @@ export function edgeArcCentre(psg: Psg, owner: PsgNode, other: PsgNode | undefin
 
 const ASC_RADIUS = 1332;
 
+/**
+ * The stat of the passive that adds options to every attribute node (the Pathfinder's Traveller's Wisdom), and what the
+ * ids of those options begin with. No key of the tables leads from the one to the other.
+ */
+const EXTRA_ATTRIBUTE_OPTIONS_STAT = 'display_travellers_wisdom_extra_attribute_options';
+const EXTRA_ATTRIBUTE_OPTION_ID = 'pathfinder_alternate_generic_attribute';
+
 const PSG_PATH = 'metadata/passiveskillgraph.psg';
 const BASE_STATS_PATH = 'data/statdescriptions/stat_descriptions.csd';
 const PASSIVE_STATS_PATH = 'data/statdescriptions/passive_skill_stat_descriptions.csd';
@@ -326,10 +333,15 @@ export interface TreeExport {
   edges: ExportEdge[];
   roots: ExportRoot[];
   /**
-   * By skill id: the synthesized +attribute choices (allocating a generic attribute node forces Str/Dex/Int) and the
-   * effects of every variant node.
+   * By skill id: the synthesized +attribute choices (allocating a generic attribute node forces Str/Dex/Int), the
+   * options a passive adds to them ({@link TreeExport.extraAttributeOptions}) and the effects of every variant node.
    */
   skillOverrides: Record<number, Record<string, unknown>>;
+  /**
+   * What every generic attribute node may grant instead of Str/Dex/Int, in game order: `effect` is a `skillOverrides` key,
+   * `unlockNodes` the passives that must be allocated for it (the Pathfinder's Traveller's Wisdom).
+   */
+  extraAttributeOptions: { effect: number; unlockNodes: number[] }[];
   jewelSlots: number[];
   /** The circles jewels draw around their socket: sizes, the bases that have one, art. */
   jewelRadii: JewelRadii;
@@ -845,24 +857,42 @@ export async function buildTree(source: GgpkSource): Promise<TreeExport> {
     };
   }
 
+  /** A pick as a `skillOverrides` entry, the way GGG's export writes it. */
+  function overrideOf(variant: PassiveSkillRow): Record<string, unknown> {
+    const ascendancy = variant.Ascendancy != null ? Ascendancy[variant.Ascendancy] : undefined;
+
+    return {
+      ...(variant.Id ? { id: variant.Id } : {}),
+      skill: variant.PassiveSkillGraphId,
+      ...markedName(variant.Name ?? ''),
+      icon: variant.Icon_DDSFile ?? '',
+      ...(variant.IsNotable ? { isNotable: true } : {}),
+      ...(ascendancy ? { ascendancyId: ascendancy.Id } : {}),
+      ...markedStats(allStats(variant)),
+      ...statIdsOf(variant),
+      ...grantedSkillOf(variant, SkillGems, BaseItemTypes),
+      ...flavourOf(variant),
+    };
+  }
+
+  // The options a passive adds to every attribute node (the Pathfinder's).
+  const attributeUnlockers = Object.values(nodes)
+    .filter((node) => node.statIds?.includes(EXTRA_ATTRIBUTE_OPTIONS_STAT))
+    .map((node) => node.skill);
+
+  const extraOptions = attributeUnlockers.length === 0 ? [] : [...variantsByType.values()].flat().filter((row) => row.Id?.startsWith(EXTRA_ATTRIBUTE_OPTION_ID));
+
+  for (const option of extraOptions) {
+    skillOverrides[option.PassiveSkillGraphId!] = overrideOf(option);
+  }
+
+  const extraAttributeOptions = extraOptions.map((option) => ({ effect: option.PassiveSkillGraphId!, unlockNodes: attributeUnlockers }));
+
   // A variant node's picks, keyed by skill id the way GGG's export keys them.
   for (const node of Object.values(nodes)) {
     // Every node was made from its row.
     for (const variant of variantsOf(byGraphId.get(node.skill)!)) {
-      const ascendancy = variant.Ascendancy != null ? Ascendancy[variant.Ascendancy] : undefined;
-
-      skillOverrides[variant.PassiveSkillGraphId!] = {
-        ...(variant.Id ? { id: variant.Id } : {}),
-        skill: variant.PassiveSkillGraphId,
-        ...markedName(variant.Name ?? ''),
-        icon: variant.Icon_DDSFile ?? '',
-        ...(variant.IsNotable ? { isNotable: true } : {}),
-        ...(ascendancy ? { ascendancyId: ascendancy.Id } : {}),
-        ...markedStats(allStats(variant)),
-        ...statIdsOf(variant),
-        ...grantedSkillOf(variant, SkillGems, BaseItemTypes),
-        ...flavourOf(variant),
-      };
+      skillOverrides[variant.PassiveSkillGraphId!] = overrideOf(variant);
     }
   }
 
@@ -928,6 +958,7 @@ export async function buildTree(source: GgpkSource): Promise<TreeExport> {
     edges,
     roots: psg.roots.map((root) => ({ id: root.id, curvature: root.curvature })),
     skillOverrides,
+    extraAttributeOptions,
     jewelSlots,
     jewelRadii: await buildJewelRadii(source),
     questRewards,

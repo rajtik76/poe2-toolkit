@@ -4,6 +4,14 @@ All notable changes to `@poe2-toolkit/tree-extractor` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `extraAttributeOptions` of `data.json`: the options a passive adds to every attribute node, in game order, with that
+  passive (the Pathfinder's Traveller's Wisdom), and an entry of each in `skillOverrides` (#131). Their icon is in
+  the `skills` atlas: extract the art again with the data.
+
 ## [5.9.0] - 2026-12-30
 
 ### Changed

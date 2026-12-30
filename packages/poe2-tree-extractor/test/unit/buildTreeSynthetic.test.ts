@@ -112,6 +112,9 @@ const PASSIVES: TableRow[] = [
   { Id: 'unnamed', PassiveSkillGraphId: 81, Name: '', Stats: [0], Stat1Value: 1 },
   // An unreleased pick under the seeker's variant type.
   { Id: 'seeker_dnt', PassiveSkillGraphId: 73, Name: '[DNT] Path of Nothing', Icon_DDSFile: 'Art/Dnt.dds', Ascendancy: 0 },
+  // The options a passive adds to the attribute nodes.
+  { Id: 'pathfinder_alternate_generic_attribute_defences', PassiveSkillGraphId: 91, Name: 'Defences', Icon_DDSFile: 'Art/Extra.dds', Stats: [0], Stat1Value: 5 },
+  { Id: 'pathfinder_alternate_generic_attribute_cost', PassiveSkillGraphId: 90, Name: 'Cost', Icon_DDSFile: 'Art/Extra.dds' },
 ];
 
 const TABLES: Record<string, TableRow[]> = {
@@ -138,7 +141,7 @@ const TABLES: Record<string, TableRow[]> = {
   BlightCraftingRecipes: [{ BlightCraftingResult: 0, BlightCraftingItems: [0, 1, 0] }],
   BlightCraftingItems: [{ NameShort: 'Fear' }, { NameShort: 'Guilt' }],
   // Type 0 is the seeker's; type 1 the generic attribute type, which a node with IsAttribute ignores.
-  PassiveSkillVariants: [{ Type: 0, Variant: 14 }, { Type: 0, Variant: 15 }, { Type: 1, Variant: 14 }, { Type: 0, Variant: 18 }],
+  PassiveSkillVariants: [{ Type: 0, Variant: 14 }, { Type: 0, Variant: 15 }, { Type: 1, Variant: 14 }, { Type: 0, Variant: 18 }, { Type: 2, Variant: 19 }, { Type: 2, Variant: 20 }],
 };
 
 const FILES: Record<string, Uint8Array> = {
@@ -173,6 +176,30 @@ describe('buildTree', async () => {
       stats: ['Grants 4 Passive Skill Points'], flavourText: 'Walk\nfar',
     });
     expect(tree.nodes[71]).toBeUndefined();
+  });
+
+  it('exports the options a passive adds to the attribute nodes in game order, with that passive', async () => {
+    const wisdom = await buildTree({
+      ...source,
+      table: (name) =>
+        Promise.resolve(
+          name === 'Stats'
+            ? [...TABLES['Stats']!, { Id: 'display_travellers_wisdom_extra_attribute_options' }]
+            : name === 'PassiveSkills'
+              ? PASSIVES.map((row) => (row['Id'] === 'phylactery' ? { ...row, Stats: [4], Stat1Value: 1 } : row))
+              : TABLES[name] ?? [],
+        ),
+    });
+
+    expect(wisdom.extraAttributeOptions).toEqual([{ effect: 91, unlockNodes: [31] }, { effect: 90, unlockNodes: [31] }]);
+    expect(wisdom.skillOverrides[91]).toEqual({
+      id: 'pathfinder_alternate_generic_attribute_defences', skill: 91, name: 'Defences', icon: 'Art/Extra.dds', stats: ['5% more Armour'], statIds: ['armour_+%'],
+    });
+  });
+
+  it('exports no such option when no passive on the tree adds them', () => {
+    expect(tree.extraAttributeOptions).toEqual([]);
+    expect(tree.skillOverrides[91]).toBeUndefined();
   });
 
   it('leaves an unreleased pick out of a variant node', () => {

@@ -84,7 +84,7 @@ don't tell you.
 
 `data` is the `data.json` payload `@poe2-toolkit/tree-core` normalizes: `nodes`
 and `groups` keyed by numeric id, plus `classes`, arc `edges`, `roots`,
-`jewelSlots`, `jewelRadii`, `questRewards`, `jewelPassives`, the synthesized attribute `skillOverrides`, the extent of the nodes on
+`jewelSlots`, `jewelRadii`, `questRewards`, `jewelPassives`, the `skillOverrides` a node's pick is found in, `extraAttributeOptions`, the extent of the nodes on
 the tree (`min_x`/`min_y`/`max_x`/`max_y`) and the passive-point budget. The shape a
 consumer touches most is a node in `nodes`. A notable, keyed by its skill id:
 
@@ -154,6 +154,12 @@ coordinates and stat text vary per extract. The rules the types don't spell out:
   the `VariantType` column of `PassiveSkills`; generic +attribute nodes carry a
   `VariantType` too but keep their Str/Dex/Int choice. Both tables are in
   `GGPK_COLUMNS`.
+- **Attribute nodes have options a passive adds.** Every `isGenericAttribute` node
+  grants Str, Dex or Int, three entries of `skillOverrides`. `extraAttributeOptions:
+  [{ effect, unlockNodes }]` lists what it may grant instead while all of
+  `unlockNodes` are allocated: Damage, Defences and Cost Efficiency with the
+  Pathfinder's Traveller's Wisdom. `effect` is a `skillOverrides` key too. GGG's
+  own export has the three entries, but nothing that says what opens them.
 - **The passive-point budget is split.** `maxWeaponSetPoints` is every campaign
   weapon-set passive point; `maxBasicPoints` is the level-based budget **plus**
   `maxWeaponSetPoints` folded in, so it already covers spending those points on

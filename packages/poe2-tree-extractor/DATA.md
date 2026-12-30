@@ -269,6 +269,12 @@ So a node's picks are the `PassiveSkillVariants` rows whose `Type` equals its
 - The 305 generic attribute nodes carry a `VariantType` too (`GenericAttribute`,
   with Strength, Dexterity and Intelligence as picks). They are not variant
   nodes in GGG's export; keep them as attribute nodes.
+- The type `PathfinderAlternateAttribute` has three more picks for those same
+  nodes: Damage, Defences and Cost Efficiency. No node names that type and the
+  picks have no `UnlockedBy`. The one thing that tells who opens them is a stat,
+  `display_travellers_wisdom_extra_attribute_options` on Traveller's Wisdom, so
+  the extractor names that stat and what the picks' ids begin with
+  (`pathfinder_alternate_generic_attribute`).
 - The type's `Id` usually equals the node's `Id`, but not always (Lessons in
   War is `AscendancyDuelist1StyleSelection2`, its type
   `AscendancyDuelist1ReservationSelection`). Join on the key, not the name.

@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createCdnSource } from '@poe2-toolkit/ggpk';
-import { ascendancySkills, buildAscendancySkills, instillableNodes } from '@poe2-toolkit/tree-core';
+import { ascendancySkills, attributeOptions, buildAscendancySkills, instillableNodes } from '@poe2-toolkit/tree-core';
 import { normalizeGggTree } from '@poe2-toolkit/tree-core/ggg';
 import type { GggTreeJson } from '@poe2-toolkit/tree-core/ggg';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -50,8 +50,10 @@ function older(tree: TreeExport): TreeExport {
       return [id, rest];
     }),
   );
+  // Golden data from before the options of Traveller's Wisdom has no list of them.
+  const extra = new Set(((tree.extraAttributeOptions as TreeExport['extraAttributeOptions'] | undefined) ?? []).map(({ effect }) => effect));
   const skillOverrides = Object.fromEntries(
-    Object.entries(tree.skillOverrides).map(([id, override]) => {
+    Object.entries(tree.skillOverrides).filter(([id]) => !extra.has(Number(id))).map(([id, override]) => {
       const rest = { ...override };
 
       delete rest['statIds'];
@@ -66,6 +68,7 @@ function older(tree: TreeExport): TreeExport {
   delete rest.jewelRadii;
   delete rest.questRewards;
   delete rest.jewelPassives;
+  delete rest.extraAttributeOptions;
 
   return rest as TreeExport;
 }
@@ -123,6 +126,21 @@ describe.skipIf(!inputsAvailable() || !goldenDataAvailable())('buildTree reprodu
     expect(tree.nodes['50042']?.statIds).toEqual(['enable_third_weapon_set', 'global_weapon_attribute_requirements_+%']);
     // A node of no stats has none.
     expect(Object.values(tree.nodes).some((node) => node.statIds?.length === 0)).toBe(false);
+  });
+
+  it("gives the options Traveller's Wisdom adds to an attribute node, which tree-core opens with it", () => {
+    expect(tree.nodes['46454']?.name).toBe("Traveller's Wisdom");
+    expect(tree.extraAttributeOptions).toEqual([46793, 44242, 5375].map((effect) => ({ effect, unlockNodes: [46454] })));
+
+    const data = normalizeGggTree(tree as unknown as GggTreeJson, tree.tree);
+    const attribute = Object.values(data.nodes).find((node) => node.isAttribute)!;
+
+    expect(attributeOptions(attribute, []).map(({ name }) => name)).toEqual(['Strength', 'Dexterity', 'Intelligence']);
+    expect(attributeOptions(attribute, [46454]).slice(3)).toMatchObject([
+      { name: 'Damage', stats: ['5% increased Damage'], statIds: ['damage_+%'] },
+      { name: 'Defences', stats: ['5% increased Armour, Evasion and Energy Shield'] },
+      { name: 'Cost Efficiency', stats: ['5% increased Cost Efficiency'] },
+    ]);
   });
 
   it("gives the skill a node, a variant pick and an override's node grants, by its gem", () => {

@@ -30,7 +30,10 @@ describe.skipIf(!inputsAvailable() || !goldenArtAvailable())('buildGraphics repr
     tree = await buildTree(source);
     // With the default set of jewel circles alone: the CDN drops the bundles of an old patch, and this one's Abyss circles are gone.
     const { Default } = tree.jewelRadii.art;
-    atlases = (await buildGraphics(source, { ...tree, jewelRadii: { ...tree.jewelRadii, art: { Default: Default! } } })).atlases;
+    // Without the options of Traveller's Wisdom too: the golden atlas is from before them, and one more icon moves the others.
+    const extra = new Set(tree.extraAttributeOptions.map(({ effect }) => String(effect)));
+    const skillOverrides = Object.fromEntries(Object.entries(tree.skillOverrides).filter(([id]) => !extra.has(id)));
+    atlases = (await buildGraphics(source, { ...tree, skillOverrides, jewelRadii: { ...tree.jewelRadii, art: { Default: Default! } } })).atlases;
   });
 
   it.each(ATLAS_NAMES)('reproduces the %s frame-map', (name) => {
@@ -42,6 +45,13 @@ describe.skipIf(!inputsAvailable() || !goldenArtAvailable())('buildGraphics repr
     const added = wantedSkillIcons(tree).filter(({ variant, icon }) => !older.has(`${variant}:${icon}`));
 
     expect(added.map(({ variant, icon }) => [variant, /Abyss\w+NotableConverted/.test(icon)])).toEqual([['notable', true], ['notable', true], ['notable', true]]);
+  });
+
+  it("wants the icon of Traveller's Wisdom's options in the frame of an attribute node, one for the three", () => {
+    const icons = new Set(tree.extraAttributeOptions.map(({ effect }) => tree.skillOverrides[effect]!['icon']));
+
+    expect([...icons]).toEqual(['Art/2DArt/SkillIcons/passives/PathFinder/PathfinderAdditionalPoints.dds']);
+    expect(wantedSkillIcons(tree)).toContainEqual({ variant: 'normal', icon: [...icons][0] });
   });
 
   it('packs what the quest rewards are drawn with: two frames in two states, the icons, the grey ones and the numbers', () => {
