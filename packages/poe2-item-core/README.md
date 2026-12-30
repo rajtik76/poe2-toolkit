@@ -10,7 +10,8 @@
 A **Path of Exile 2 item as a player has it**: its base, rarity, quality, mods,
 sockets with the augments in them (runes, soul cores, idols) and jewel sockets
 with the jewels in them (Tabula Rasa's six). And which augment or jewel goes in
-which item, by the game's data, not by a hand list.
+which item, by the game's data, not by a hand list. And what the item gives, stat
+by stat, each value with its source.
 Framework-agnostic, no DOM. Its one dependency is
 [`@poe2-toolkit/mod-extractor`](../poe2-mod-extractor)'s `rolls`, the game's
 rules of mods (pure code, no file read), which `assembleItem` checks mods by.
@@ -170,8 +171,8 @@ the augments in the item's sockets add, from `data.augments`.
 **A Catalyst's quality has a kind.** On a ring, an amulet or a jewel, `quality`
 raises the mods of one kind, `qualityType`: a key of item-extractor's
 `qualityTypes`. The item keeps its mods' values as rolled, without the bonus, as
-Path of Building's exports have them; tooltip-core raises them when it shows
-the item.
+Path of Building's exports have them; [`itemStats`](#what-an-item-gives-its-stats)
+gives them raised, and tooltip-core shows them so.
 
 **Enchantments are apart from the other mods** (`enchants`), as the game shows
 them. There are two kinds (mod-extractor's `enchantmentKind`): the mods a

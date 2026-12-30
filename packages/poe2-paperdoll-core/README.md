@@ -9,7 +9,9 @@
 
 The **items a Path of Exile 2 character wears**, by the game's rules: which
 slot takes which item, what an off hand may hold beside a two-handed weapon,
-which charm slots the belt opens, which slots only some characters have.
+which charm slots the belt opens, which slots only some characters have. And what
+it all gives, stat by stat with the sources, and the character's attributes and
+resistances out of it and the passive tree.
 Framework-agnostic, no DOM, no geometry: where a slot sits on the panel and how
 an item is drawn in it is
 [`@poe2-toolkit/paperdoll-scene`](../poe2-paperdoll-scene)'s.

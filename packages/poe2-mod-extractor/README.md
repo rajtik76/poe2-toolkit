@@ -232,7 +232,8 @@ name. Each value is a `Mod`:
   `{ "tags": ["resistance"], "implicits": false, "explicits": true }`: the explicits with one of
   `tags` among their `tagIds`, every one where `tags` is empty. `generationType` is there
   where it raises the prefixes or the suffixes alone (`CraftedJewelPrefixEffect`).
-  `@poe2-toolkit/tooltip-core` applies it.
+  `@poe2-toolkit/item-core` applies it (`modRaises`), in an item's stats and in
+  `@poe2-toolkit/tooltip-core`'s tooltip.
 - **`described: false`** on a roll marks a stat the game's description file has
   no line for (the size of a jewel's circle, `local_jewel_effect_base_radius`):
   it writes nothing on an item. A stat a set of descriptions lacks without the

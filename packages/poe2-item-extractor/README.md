@@ -532,8 +532,8 @@ rings and amulets and the same for jewels:
 - **`implicits`** and **`explicits`** say which of the item's mods it raises; every
   kind raises both.
 
-`@poe2-toolkit/item-core` keeps the key as an item's `qualityType`,
-`@poe2-toolkit/tooltip-core` raises the values. `buildQualityTypes(source)` gives
+`@poe2-toolkit/item-core` keeps the key as an item's `qualityType` and raises the
+values in its `itemStats`; `@poe2-toolkit/tooltip-core` shows them raised. `buildQualityTypes(source)` gives
 them alone.
 
 ### `icons`: the decoded PNGs (`ItemIconsResult`)
