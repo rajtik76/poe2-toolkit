@@ -336,8 +336,8 @@ The numbers are in no table of the game's data: the text is `ClientStrings` `Act
   their own ("Chaos Resistance is doubled", "Your Maximum Resistances are 75%"), hang on a condition ("while on Low Life", "while
   you have a Totem", "per Power Charge"), have a value that only names what they grant (the affinities of Pale Sovereign's
   Demand, the legacies of Mageblood), or change what other parts give. With any there, the resistances are not certain.
-- **The buffs of skills are not in it.** Purity of Fire and the like are in no stat of the tree or the equipment, so
-  `notApplied` does not name them either.
+- **What is active at the moment is not in it:** the buffs of skills (Purity of Fire), a curse on the character, a charm in
+  effect. They are in no stat of the tree or the equipment, so `notApplied` does not name them either.
 
 ## What it reads of the data
 
