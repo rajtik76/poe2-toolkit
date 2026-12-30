@@ -101,7 +101,8 @@ export interface Item {
   category: string | null;
   /**
    * The slot of a piece of gear, in the uniques' `category` vocabulary (`UniqueStashTypes.Id`, a flask's split into
-   * `Life Flask` and `Mana Flask`): "Body Armour", "Ring", "Focii", "Sword", "Charm". A base's comes from its item
+   * `Life Flask` and `Mana Flask`): "Body Armour", "Ring", "Focii", "Sword", "Charm"; a limb's, which
+   * the stash has none for, is its class's name: "Transcendent Arm", "Transcendent Leg". A base's comes from its item
    * class by {@link GEAR_CATEGORY_BY_CLASS}, as no table links the two; a unique's is its `category`. `null` for what is
    * not gear: currency, gems, quest items, maps, heist items.
    */
@@ -311,6 +312,9 @@ const GEAR_CATEGORY_BY_CLASS: Readonly<Record<string, string>> = {
   ManaFlask: 'Mana Flask',
   UtilityFlask: 'Charm',
   Jewel: 'Jewel',
+  // The stash has no category of theirs and no unique is one: `ItemClasses.Name`.
+  IncursionArm: 'Transcendent Arm',
+  IncursionLeg: 'Transcendent Leg',
 };
 
 /** Every gear category: a unique's `category` among them is its gear category too, a flask not split as well. */

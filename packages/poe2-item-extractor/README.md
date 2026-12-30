@@ -199,7 +199,8 @@ differs from `classLabel`), but which ones carry a value follows from
   comes from its item class by a hand list (`CrestShield`, `Buckler` and the
   other shields are `Shield`, `UtilityFlask` is `Charm`), as no table links the
   two: PoE2's client has no `TradeMarketCategory`, and `UniqueStashTypes` names
-  no class. `null` for what is not gear: currency, gems, quest items, maps,
+  no class. The Transcendent limbs, which the stash has no category for, have their
+  class's name: "Transcendent Arm", "Transcendent Leg". `null` for what is not gear: currency, gems, quest items, maps,
   heist items. A two-handed base is filed under its one-handed category
   (`Mace` for a Two Hand Mace), as the stash files the two-handed uniques
   (Brain Rattler is a `Mace`; no unique is a `MaceTwoHand`): `twoHanded` tells

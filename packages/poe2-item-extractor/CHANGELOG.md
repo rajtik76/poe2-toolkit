@@ -12,6 +12,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 - `flavourText` of a base that has its own (#168): the Transcendent limbs, Breach's rings, amulets and belts. It was
   `null` on every base. tooltip-core shows it, as the game does; a unique on such a base keeps its own.
 
+### Fixed
+
+- `gearCategory` of the Transcendent limbs: `Transcendent Arm` and `Transcendent Leg` (#104). It was `null`, as if they were no gear.
+
 ## [5.8.0] - 2026-12-29
 
 ### Changed

@@ -468,7 +468,9 @@ uniques under `Sword`, `Mace` and `Axe`: no unique is a `SwordTwoHand`, a
 `Focii`, the shields to `Shield`, `TrapTool` to `Trap`, `LifeFlask` and
 `ManaFlask` to the uniques' refined `Life Flask` and `Mana Flask`,
 `UtilityFlask` to `Charm`), as exile2exile and Path of Building keep such a
-list; a class absent from it is not gear. The keyword key of
+list; a class absent from it is not gear. The Transcendent limbs have no stash
+category, so `IncursionArm` and `IncursionLeg` map to their class's own name
+(`ItemClasses.Name`: `Transcendent Arm`, `Transcendent Leg`). The keyword key of
 `ItemClassCategories.Text` (`[Sword|One Hand Sword]`) or its plain text is the
 stash category for 27 of the 36 classes, but not for the shields, `Focus`,
 `Warstaff` (`[Quarterstaff]`) and the flasks (`[Flask]`): read from there, the list

@@ -90,6 +90,9 @@ function available(): boolean {
   return existsSync(join(TABLES_DIR, 'BaseItemTypes.json')) && existsSync(GOLDEN_ITEMS);
 }
 
+/** The gear that is neither corrupted nor fractured. */
+const LIMBS = new Set(['Transcendent Arm', 'Transcendent Leg']);
+
 describe.skipIf(!available())('items 1:1 against the deployed golden', () => {
   let built: ItemData;
   let golden: ItemData;
@@ -304,6 +307,8 @@ describe.skipIf(!available())('items 1:1 against the deployed golden', () => {
     expect(['Heavy Belt', 'Sigil Crest Shield', 'Arced Blade', 'Withered Wand', 'Ultimate Life Flask', 'Stone Charm', "Meginord's Girdle"].map(gear)).toEqual([
       'Belt', 'Shield', 'Sword', 'Wand', 'Life Flask', 'Charm', 'Belt',
     ]);
+    // The stash has no category of the limbs: their class's name.
+    expect(['Combat Arm', "Maligaro's Perfection", 'Calm Leg'].map(gear)).toEqual(['Transcendent Arm', 'Transcendent Arm', 'Transcendent Leg']);
     // Every category a unique of gear has, some base has too: the two vocabularies meet.
     const ofBases = new Set(Object.values(built).filter((item) => item.rarity === 'normal').map((item) => item.gearCategory));
     const ofUniques = new Set(Object.values(built).filter((item) => item.rarity === 'unique').map((item) => item.gearCategory));
@@ -331,8 +336,8 @@ describe.skipIf(!available())('items 1:1 against the deployed golden', () => {
 
     expect(ofClass('SoulCore')).toEqual(new Set([false]));
     expect(ofClass('TowerAugmentation')).toEqual(new Set([true]));
-    // All gear can be.
-    expect(Object.values(built).filter((item) => item.gearCategory !== null && item.rarity === 'normal' && item.canBeCorrupted !== true)).toEqual([]);
+    // All gear can be but the Transcendent limbs.
+    expect(new Set(Object.values(built).filter((item) => item.gearCategory !== null && item.rarity === 'normal' && item.canBeCorrupted !== true).map((item) => item.gearCategory))).toEqual(LIMBS);
     expect(Object.values(built).filter((item) => item.rarity === 'unique' && item.canBeCorrupted !== null)).toEqual([]);
   });
 
@@ -370,7 +375,7 @@ describe.skipIf(!available())('items 1:1 against the deployed golden', () => {
 
     expect(['Body Armour', 'Ring', 'Belt', 'Quiver', 'Talisman', 'Jewel', 'LifeFlask', 'UtilityFlask', 'Map'].filter((name) => !classes.has(name))).toEqual([]);
     expect(['TowerAugmentation', 'SoulCore', 'Active Skill Gem', 'StackableCurrency'].filter((name) => classes.has(name))).toEqual([]);
-    expect(Object.values(built).filter((item) => item.gearCategory !== null && item.rarity === 'normal' && item.canBeFractured !== true)).toEqual([]);
+    expect(new Set(Object.values(built).filter((item) => item.gearCategory !== null && item.rarity === 'normal' && item.canBeFractured !== true).map((item) => item.gearCategory))).toEqual(LIMBS);
     expect(Object.values(built).filter((item) => item.rarity === 'unique' && item.canBeFractured !== null)).toEqual([]);
   });
 
