@@ -78,6 +78,13 @@ describe('instanceData', () => {
     ]);
   });
 
+  it('picks the runes on the body, given beside the items, and the blocks that write them', () => {
+    const picked = instanceData(DATA_IN, [], ['Iron Rune', null, 'Gone']);
+
+    expect(Object.keys(picked.augments)).toEqual(['Iron Rune']);
+    expect((picked.descriptions as { blocks: { stats: string[] }[] }).blocks.map((block) => block.stats[0])).toEqual(['local_attack_speed_+%']);
+  });
+
   it("picks the implicits of the row of its base's name an item is, not its base's", () => {
     const data: ItemInstanceData = { ...DATA_IN, items: { ...DATA_IN.items, 'Iron Hat': { ...DATA_IN.items['Iron Hat']!, baseVariants: [{ ...base({ implicits: ['Life1'] }), id: 'IronHat2' }] } } };
 

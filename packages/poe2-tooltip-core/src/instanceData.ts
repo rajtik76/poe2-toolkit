@@ -35,7 +35,7 @@ function namedPassives(mods: ItemInstanceData['mods'], items: readonly ItemInsta
  * The records `items` read, from `data`, in its shape:
  *
  * - `items`: each item's base and its unique;
- * - `augments`: the augments in their sockets;
+ * - `augments`: the augments in their sockets, and the runes on the body (`tattooedRunes`, as `buildScene` takes them);
  * - `mods`: the base's implicits (the row's of its name the item names), and the item's implicits, explicits and enchantments;
  * - `descriptions`: the blocks that write those mods' stats and the augments' effects, one description set, where the
  *   data has descriptions;
@@ -50,12 +50,12 @@ function namedPassives(mods: ItemInstanceData['mods'], items: readonly ItemInsta
  *
  * A key the data lacks is left out. What a paper doll reads beside these is its panel, paperdoll-extractor's layout.
  */
-export function instanceData<D extends ItemInstanceData>(data: D, items: readonly ItemInstance[]): ItemInstanceData {
+export function instanceData<D extends ItemInstanceData>(data: D, items: readonly ItemInstance[], tattooedRunes: readonly (string | null)[] = []): ItemInstanceData {
   const names = items.flatMap((item) => (item.unique === undefined ? [item.base] : [item.base, item.unique]));
   const bases = pick(data.items, names);
   const augments = pick(
     data.augments,
-    items.flatMap((item) => item.sockets.flatMap((augment) => (augment === null ? [] : [augment]))),
+    [...items.flatMap((item) => item.sockets), ...tattooedRunes].filter((augment) => augment !== null),
   );
   const mods = pick(
     data.mods,

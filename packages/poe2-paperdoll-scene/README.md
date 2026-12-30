@@ -186,7 +186,7 @@ augments (`socketArtShown`, and the effects paperdoll-core reads), and what
 item-extractor's items, mod-extractor's mods and an app's `uniques`. The shapes
 are spelled out (`DollLayout`, `DollAugment`), so it depends on no extractor; a
 test keeps the extractors' types fitting them. To send a page only the records
-some equipment needs, tooltip-core's `instanceData(data, items)` picks them:
+some equipment needs, tooltip-core's `instanceData(data, items, tattooedRunes)` picks them:
 what the scene reads is among what the items' tooltips read, the layout aside.
 
 What a scene speaks in of paperdoll-core is handed on, so a view takes this
