@@ -341,7 +341,7 @@ differs from `classLabel`), but which ones carry a value follows from
   `slotFlags`: "Martial Weapon", "Armour") applies to the classes that have it.
   Empty for a class without flags, `null` on a unique.
 - **`canBeCorrupted` says whether an item of the base can be corrupted**: its
-  class's `ItemClasses.CanBeCorrupted` (gear, jewels, flasks, waystones, skill
+  class's `ItemClasses.CanBeCorrupted` (gear but the Transcendent limbs, jewels, flasks, waystones, skill
   gems; not a soul core, an omen, a support gem or currency). A tablet's class
   says no, yet the Ancient Infuser "Modifies a Tablet unpredictably and Corrupts
   it" (`CurrencyItems`; its classes in `Incursion2CorruptionCurrencies`), so a
@@ -354,7 +354,7 @@ differs from `classLabel`), but which ones carry a value follows from
   `Incursion2CorruptionCurrencies` lists; not a flask, a charm, a waystone or a
   tablet. `null` where `canBeCorrupted` is.
 - **`canBeFractured` says whether a mod of an item of the base can be
-  fractured**: its class's `ItemClasses.CanBeFractured` (gear, jewels, flasks,
+  fractured**: its class's `ItemClasses.CanBeFractured` (gear but the limbs, jewels, flasks,
   charms, waystones; not a tablet or a skill gem). `null` for a base without a
   class and on a unique. `buildItems` throws for tables decoded without the column.
 - **`unmodifiable` says whether an item of the base is "Unmodifiable"**, as its
