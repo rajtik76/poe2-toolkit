@@ -48,6 +48,9 @@ export const SAMPLE: readonly SampleItem[] = [
   { slot: 'IncursionArmLeft', base: 'Combat Arm' },
 ];
 
+/** The example's runes on the body, by socket: a helmet's, two of a body armour, gloves' and boots'. */
+export const SAMPLE_TATTOOS = ["Saqawal's Rune of Memory", "Craiceann's Rune of Warding", 'Greater Robust Rune', 'Greater Robust Rune', "Farrul's Rune of the Chase"] as const;
+
 /** The seed the sheet opens with, so the example is the same each time it loads. */
 export const SAMPLE_SEED = 1;
 

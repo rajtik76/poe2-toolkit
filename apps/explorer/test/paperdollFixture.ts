@@ -53,6 +53,11 @@ export function paperdollJson(): DollLayout {
       { side: 'weapon', sets: 3, place: 1, x: 2, y: 70, width: 112, height: 188, inside: { x: 11, y: 77, width: 84, height: 161 }, ...art('Mini') },
       { side: 'weapon', sets: 3, place: 2, x: 2, y: 233, width: 112, height: 188, inside: { x: 11, y: 240, width: 84, height: 161 }, ...art('Mini') },
     ],
+    tattoos: {
+      button: { x: 52, y: 662, width: 62, height: 62, ...art('TattooButton'), frame: { normal: art('ButtonFrame'), hover: art('ButtonFrameHover'), pressed: art('ButtonFramePressed') } },
+      panel: { x: -322, y: 745, width: 332, height: 448, ...art('TattooPanel') },
+      sockets: ['Helmet', 'Body Armour', 'Body Armour', 'Gloves', 'Boots'].map((itemClass, index) => ({ x: 20 + index * 60, y: 69, width: 62, height: 62, itemClass })),
+    },
     sockets: { ring: 'Art/2DArt/UIImages/InGame/SoulCoresSocketEmpty', width: 62, height: 62, pitch: 78, offset: { x: -2, y: -5 } },
     jewelSockets: {
       ring: 'Art/2DArt/UIImages/InGame/JewelSocketEmpty',
@@ -126,6 +131,8 @@ export function paperdollSheetFiles(): Record<string, unknown> {
     '/d/runes/runes.json': {
       ...runesJson(),
       'Iron Rune': rune({ socketArt: 'Art/2DArt/UIImages/InGame/RuneSocketFilled', socketArtShown: 'Art/2DArt/UIImages/InGame/RuneSocketFilled', icon: 'Art/IronRune.dds', effects: ['Armour: 16% increased Armour'], slotClasses: { Armour: [] }, slotFlags: { Armour: 'ARMOUR' } }),
+      // The one of the example's runes on the body the fixture has.
+      'Greater Robust Rune': rune({ icon: 'Art/Robust.dds', canSocketInMartialArtistSlots: true, effects: ['All Equipment: +12 to Strength'], slotClasses: { 'All Equipment': [] }, slotFlags: { 'All Equipment': null } }),
       'Lesser Ward Rune': rune({ socketArtShown: 'Art/2DArt/UIImages/InGame/RuneSocketFilled', icon: 'Art/WardRune.dds', effects: ['Armour: +15 to maximum Runic Ward'], slotClasses: { Armour: [] }, slotFlags: { Armour: 'ARMOUR' } }),
     },
     '/d/runes/stat-descriptions.json': runeDescriptionsJson(),

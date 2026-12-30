@@ -64,6 +64,8 @@ describe('paper doll URL state', () => {
     // Known passives only, in the sheet's order.
     expect(readPaperdollPick('?rules=arcaneArchery,nope,giantsBlood').rules).toEqual(['giantsBlood', 'arcaneArchery']);
     // The slots shown on request, known ones only.
+    expect(readPaperdollPick('?tattoos=1').tattoos).toBe(true);
+    expect(withPaperdollPick('http://x/', { ...NO_PICK, tattoos: true })).toBe('http://x/?tattoos=1');
     expect(readPaperdollPick('?show=limbs,nope,charms').show).toEqual(['charms', 'limbs']);
     expect(withPaperdollPick('http://x/', { ...NO_PICK, show: ['limbs'] })).toBe('http://x/?show=limbs');
     expect(withPaperdollPick('http://x/', { ...NO_PICK, rules: ['giantsBlood', 'arcaneArchery'] })).toBe('http://x/?rules=giantsBlood%2CarcaneArchery');
@@ -169,6 +171,9 @@ describe('paper doll data', () => {
     expect(paperdollCode({ ...NO_PICK, show: ['charms'] }, null, '1.0.0.5.2', {})).toContain(
       "buildScene(data, equipment, 1, { slots: [...shownSlots(data, equipment), 'Charm4', 'Charm5', 'Charm6'] });",
     );
+    // The scene draws the runes, wornEquipment has no use for them.
+    expect(paperdollCode({ ...NO_PICK, tattoos: true }, null, '1.0.0.5.2', {})).toContain('wornEquipment(data, equipment, { tattoos: true });');
+    expect(paperdollCode({ ...NO_PICK, tattoos: true }, null, '1.0.0.5.2', {})).toContain('buildScene(data, equipment, 1, { tattoos: true, tattooedRunes: ["Saqawal\'s Rune of Memory",');
     expect(paperdollCode({ ...NO_PICK, charm: true, show: ['charms'] }, null, '1.0.0.5.2', {})).toContain(
       "{ charmSlots: 1, slots: [...shownSlots(data, equipment, { charmSlots: 1 }), 'Charm4', 'Charm5', 'Charm6'] }",
     );
@@ -341,6 +346,26 @@ describe('paper doll sheet', () => {
     click(toggle('four limb slots'));
     expect(window.location.search).not.toContain('show');
     expect(drawn('LargeCharms')).toBe(false);
+  });
+
+  it("opens the runes on the body over the doll, each with its tooltip, one the data lacks with none", async () => {
+    const host = await open();
+    const toggle = byText(host, '.sidebar .ui-chip', 'runes on the body')!;
+
+    expect(onDoll(host, 'Tattooed Runes')).toBeNull();
+    click(toggle);
+    expect(window.location.search).toContain('tattoos=1');
+    click(onDoll(host, 'Tattooed Runes'));
+    const runes = () => [...host.querySelectorAll('.poe2-tattoo')];
+
+    expect(runes().map((each) => each.getAttribute('aria-label'))).toEqual(["Saqawal's Rune of Memory", "Craiceann's Rune of Warding", 'Greater Robust Rune', 'Greater Robust Rune', "Farrul's Rune of the Chase"]);
+    enter(runes()[0]!);
+    expect(host.querySelector('.poe2-tattoos .poe2-paperdoll-tooltip')).toBeNull();
+    enter(runes()[2]!);
+    expect(host.querySelector('.poe2-tattoos .poe2-paperdoll-tooltip')!.textContent).toContain('Greater Robust Rune');
+    click(toggle);
+    expect(window.location.search).not.toContain('tattoos');
+    expect(host.querySelector('.poe2-tattoos')).toBeNull();
   });
 
   it('turns on the third weapon set and the third ring, and off again, the third set shown going back to the first', async () => {

@@ -332,7 +332,8 @@ the items, the mods, the augments and the tooltips.
    by `paperdoll-scene`'s `buildScene`, drawn by `paperdoll-react`'s
    `PaperdollView`.
    - Left, what the character has of what only some have (a third weapon
-     set, a third ring, one more charm slot) and the passives that let an off hand beside a
+     set, a third ring, one more charm slot, the runes on the body, whose button on
+     the doll opens their panel over it) and the passives that let an off hand beside a
      two-handed weapon (Giant's Blood, Lord of the Wilds, Instruments of Power,
      Arcane Archery): `buildScene`'s options. Six charm slots and four limb slots
      shown on request, as a planner does, the closed ones locked (`options.slots`
@@ -369,7 +370,7 @@ the items, the mods, the augments and the tooltips.
      slot's tabs: Extractor (the slot in `paperdoll.json`, the item's entry in
      `items.json`, a rune's in `runes.json`, each with its images), Core (the
      scene's slot or socket, the `ItemInstance` and the tooltip), React (what
-     `PaperdollView` is handed), the code and the docs. The pick is in the URL (`?sheet=paperdoll&slot=BodyArmour1&socket=1&set=3&sets=3&ring3=1&charm=1&rules=giantsBlood&show=charms,limbs`).
+     `PaperdollView` is handed), the code and the docs. The pick is in the URL (`?sheet=paperdoll&slot=BodyArmour1&socket=1&set=3&sets=3&ring3=1&charm=1&tattoos=1&rules=giantsBlood&show=charms,limbs`).
 7. **Skills.** The skills window with an example character's skills, as the game
    draws it: `skillpanel-extractor`'s window, `gem-core`'s skills placed by
    `skillpanel-scene`'s `buildScene`, drawn by `skillpanel-react`'s

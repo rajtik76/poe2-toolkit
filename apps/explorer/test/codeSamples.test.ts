@@ -129,6 +129,7 @@ const SAMPLES: Record<string, string> = {
   'paperdoll-item.tsx': paperdollCode({ ...NO_PICK, slot: 'BodyArmour1', socket: null, set: 2 }, null, PATCH, { BodyArmour1: EXAMPLE_ARMOUR }),
   'paperdoll-jewels.tsx': paperdollCode({ ...NO_PICK, slot: 'BodyArmour1', socket: null, set: 1 }, null, PATCH, { BodyArmour1: EXAMPLE_TABULA }),
   'paperdoll-third.tsx': paperdollCode({ ...NO_PICK, set: 3, sets: 3, ring3: true, charm: true, rules: ['giantsBlood'] }, null, PATCH, {}),
+  'paperdoll-tattoos.tsx': paperdollCode({ ...NO_PICK, tattoos: true, rules: ['giantsBlood'] }, null, PATCH, {}),
   'paperdoll-planner.tsx': paperdollCode({ ...NO_PICK, charm: true, show: ['charms', 'limbs'] }, null, PATCH, {}),
   'paperdoll-augment.tsx': paperdollCode({ ...NO_PICK, slot: 'BodyArmour1', socket: 1, set: 1 }, 'Lesser Ward Rune', PATCH, { BodyArmour1: EXAMPLE_ARMOUR }),
   'skills-window.tsx': skillpanelCode(NO_SKILL, EXAMPLE_SKILLS, PATCH),

@@ -17,7 +17,7 @@ const RULE_NAMES: Record<OffHandRule, string> = {
 };
 
 /** What only some characters have, the chips of the first filter. */
-const HAS = ['a third weapon set', 'a third ring', '+1 charm slot'] as const;
+const HAS = ['a third weapon set', 'a third ring', '+1 charm slot', 'runes on the body'] as const;
 
 /** What is shown on request, as the sheet names it. */
 const SHOWN_NAMES: Record<ShownKind, string> = { charms: 'six charm slots', limbs: 'four limb slots' };
@@ -27,13 +27,15 @@ export interface PaperdollSidebarProps {
   /** The slot picked, null for none. */
   picked: string | null;
   onPick: (slot: string | null) => void;
-  /** How many weapon sets, whether the third ring and one more charm slot: the toggles' state. */
+  /** How many weapon sets, whether the third ring, one more charm slot and the runes on the body: the toggles' state. */
   sets: 2 | 3;
   ring3: boolean;
   charm: boolean;
+  tattoos: boolean;
   onToggleThirdSet: () => void;
   onToggleThirdRing: () => void;
   onToggleCharm: () => void;
+  onToggleTattoos: () => void;
   /** The passives that let an off hand beside a two-handed weapon, and their toggle. */
   rules: readonly OffHandRule[];
   onToggleRule: (rule: OffHandRule) => void;
@@ -45,12 +47,13 @@ export interface PaperdollSidebarProps {
   onHide: () => void;
 }
 
-/** What the character has (a third weapon set, a third ring, one more charm slot), the slots shown as a planner does, the example's rolls, then every slot with what it holds. */
-export function PaperdollSidebar({ scene, picked, onPick, sets, ring3, charm, onToggleThirdSet, onToggleThirdRing, onToggleCharm, rules, onToggleRule, show, onToggleShow, onRoll, onHide }: PaperdollSidebarProps) {
+/** What the character has (a third weapon set, a third ring, one more charm slot, the runes on the body), the slots shown as a planner does, the example's rolls, then every slot with what it holds. */
+export function PaperdollSidebar({ scene, picked, onPick, sets, ring3, charm, tattoos, onToggleThirdSet, onToggleThirdRing, onToggleCharm, onToggleTattoos, rules, onToggleRule, show, onToggleShow, onRoll, onHide }: PaperdollSidebarProps) {
   const has: Record<(typeof HAS)[number], { on: boolean; toggle: () => void }> = {
     'a third weapon set': { on: sets === 3, toggle: onToggleThirdSet },
     'a third ring': { on: ring3, toggle: onToggleThirdRing },
     '+1 charm slot': { on: charm, toggle: onToggleCharm },
+    'runes on the body': { on: tattoos, toggle: onToggleTattoos },
   };
 
   return (

@@ -1,5 +1,6 @@
 import type { Equipment } from '@poe2-toolkit/paperdoll-scene';
 import { sourceSetup } from '../inspector/sourceSetup';
+import { SAMPLE_TATTOOS } from './sampleEquipment';
 import { SHOWN_SLOTS } from './shownKinds';
 import type { PaperdollPick } from './urlState';
 
@@ -38,6 +39,7 @@ function sceneOptions(pick: PaperdollPick): string {
     ...(pick.sets === 3 ? ['weaponSets: 3'] : []),
     ...(pick.ring3 ? ['thirdRing: true'] : []),
     ...(pick.charm ? ['charmSlots: 1'] : []),
+    ...(pick.tattoos ? ['tattoos: true'] : []),
     ...(pick.rules.length > 0 ? [`offHandRules: [${pick.rules.map((rule) => `'${rule}'`).join(', ')}]`] : []),
   ];
 
@@ -50,6 +52,11 @@ function sceneOptions(pick: PaperdollPick): string {
   const asked = pick.show.flatMap((kind) => SHOWN_SLOTS[kind]).map((slot) => `'${slot}'`);
 
   return `, { ${[...options, `slots: [...shownSlots(data, equipment${has}), ${asked.join(', ')}]`].join(', ')} }`;
+}
+
+/** The options with the example's runes on the body, which the scene draws. */
+function withRunes(options: string): string {
+  return options.replace('tattoos: true', `tattoos: true, tattooedRunes: ${JSON.stringify(SAMPLE_TATTOOS)}`);
 }
 
 /** The calls that produce each tab: the extractors' data, the example's items, the scene, a tooltip, the drawn doll. */
@@ -93,7 +100,7 @@ ${items}
 const worn = wornEquipment(data, equipment${sceneOptions(pick)});
 
 // Scene: the panel with the items in it, weapon set ${pick.set} shown
-const scene = buildScene(data, equipment, ${pick.set}${sceneOptions(pick)});
+const scene = buildScene(data, equipment, ${pick.set}${pick.tattoos ? withRunes(sceneOptions(pick)) : sceneOptions(pick)});
 ${tooltipCode(pick, augment)}
 
 // React: the doll drawn (its tooltips prop shows an item's and an augment's tooltip on hover)

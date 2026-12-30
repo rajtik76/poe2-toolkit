@@ -18,7 +18,7 @@ import { SheetBar } from '../shell/SheetBar';
 import { SheetScreen } from '../shell/SheetScreen';
 import { PaperdollPanel } from './PaperdollPanel';
 import { PaperdollSidebar } from './PaperdollSidebar';
-import { SAMPLE_SEED, sampleEquipment, seededRandom } from './sampleEquipment';
+import { SAMPLE_SEED, SAMPLE_TATTOOS, sampleEquipment, seededRandom } from './sampleEquipment';
 import { SHOWN_SLOTS } from './shownKinds';
 import { OFF_HAND_RULES, SHOWN_KINDS } from './urlState';
 import type { PaperdollPick } from './urlState';
@@ -90,13 +90,13 @@ export function PaperdollScreen({ source, items, runes, tooltips, gems, onWantGe
   );
   const scene = useMemo(
     () => {
-      const has: SceneOptions = { weaponSets: pick.sets, thirdRing: pick.ring3, charmSlots: pick.charm ? 1 : 0, offHandRules: pick.rules };
+      const has: SceneOptions = { weaponSets: pick.sets, thirdRing: pick.ring3, charmSlots: pick.charm ? 1 : 0, offHandRules: pick.rules, tattoos: pick.tattoos, tattooedRunes: SAMPLE_TATTOOS };
       // Beside the slots the game would show, those asked for: shown, not opened.
       const slots = [...shownSlots(data, equipment, has), ...pick.show.flatMap((kind) => SHOWN_SLOTS[kind])];
 
       return buildScene(data, equipment, pick.set, pick.show.length > 0 ? { ...has, slots } : has);
     },
-    [data, equipment, pick.set, pick.sets, pick.ring3, pick.charm, pick.rules, pick.show],
+    [data, equipment, pick.set, pick.sets, pick.ring3, pick.charm, pick.tattoos, pick.rules, pick.show],
   );
   const artUrl = useMemo(() => paperdollArtUrl(base, items.items, runes.runes), [base, items, runes]);
   // An item's tooltip from item-core's item; an augment's as the game shows it in that item's socket.
@@ -150,9 +150,11 @@ export function PaperdollScreen({ source, items, runes, tooltips, gems, onWantGe
             sets={pick.sets}
             ring3={pick.ring3}
             charm={pick.charm}
+            tattoos={pick.tattoos}
             onToggleThirdSet={() => select({ ...pick, sets: pick.sets === 3 ? 2 : 3, set: pick.set === 3 ? 1 : pick.set })}
             onToggleThirdRing={() => select({ ...pick, ring3: !pick.ring3 })}
             onToggleCharm={() => select({ ...pick, charm: !pick.charm })}
+            onToggleTattoos={() => select({ ...pick, tattoos: !pick.tattoos })}
             rules={pick.rules}
             onToggleRule={(rule) =>
               select({ ...pick, rules: OFF_HAND_RULES.filter((each) => (each === rule ? !pick.rules.includes(rule) : pick.rules.includes(each))) })
@@ -179,7 +181,18 @@ export function PaperdollScreen({ source, items, runes, tooltips, gems, onWantGe
             highlighted={pick.slot === null ? [] : [pick.slot]}
             // Why an item given for a slot is not drawn, over the slot (the scene's problem).
             slotOverlay={(slot) => (slot.problem === null ? null : <span className="paperdoll-problem">{slot.problem}</span>)}
-            {...(tooltips !== null && { tooltips: { data: tooltips.data, artUrl: tooltipArt, tooltip: tooltipOf } })}
+            {...(tooltips !== null && {
+              tooltips: { data: tooltips.data, artUrl: tooltipArt, tooltip: tooltipOf },
+              // A rune on the body as the game shows it in that socket; none for one the data lacks.
+              tattoos: {
+                tooltips: {
+                  data: tooltips.data,
+                  artUrl: tooltipArt,
+                  tooltip: ({ rune, slots, problem }) =>
+                    problem === 'unknown' ? null : buildTooltip({ kind: 'augment', name: rune!, augment: data.augments[rune!]!, socketed: { slots } }, tooltips.data),
+                },
+              },
+            })}
           />
         </div>
       }
