@@ -6,7 +6,7 @@ const art = (name: string): DollArt => ({ image: `Art/${name}.dds`, image4k: `Ar
 
 /**
  * paperdoll-extractor's paperdoll.json, small: a body armour slot, boots, a belt, the weapon sets (the third a Druid's), three
- * charm slots, the third ring (a Ritualist's).
+ * charm slots and a fourth in the large frame, the third ring (a Ritualist's), two arms.
  */
 export function paperdollJson(): DollLayout {
   const weapon = (id: string, x: number, set: 1 | 2 | 3) => ({
@@ -40,8 +40,12 @@ export function paperdollJson(): DollLayout {
       { id: 'Charm1', inventoryType: 'Flask', itemClasses: ['UtilityFlask'], x: 367, y: 618, width: 78, height: 78, locked: art('CharmBlocker') },
       { id: 'Charm2', inventoryType: 'Flask', itemClasses: ['UtilityFlask'], x: 445, y: 618, width: 78, height: 78, locked: art('CharmBlocker') },
       { id: 'Charm3', inventoryType: 'Flask', itemClasses: ['UtilityFlask'], x: 523, y: 618, width: 78, height: 78, locked: art('CharmBlocker') },
+      { id: 'Charm4', inventoryType: 'Flask', itemClasses: ['UtilityFlask'], x: 367, y: 660, width: 78, height: 78, locked: art('CharmBlocker'), unlockable: true },
+      { id: 'IncursionArmLeft', inventoryType: 'IncursionArm', x: 151, y: 426, width: 68, height: 68, unlockable: true, wornOnly: true, itemArt: art('Hand1'), alone: { x: 151, y: 456, width: 68, height: 68 } },
+      { id: 'IncursionArmRight', inventoryType: 'IncursionArm', x: 151, y: 486, width: 68, height: 68, unlockable: true, wornOnly: true, itemArt: art('Hand2'), alone: { x: 151, y: 456, width: 68, height: 68 } },
     ],
     pieces: [{ id: 'Charms', x: 361, y: 613, width: 256, height: 96, ...art('Charms') }],
+    charms: { largeFrame: { x: 361, y: 577, width: 256, height: 176, ...art('LargeCharms'), slots: { Charm1: { x: 367, y: 582, width: 78, height: 78 } } } },
     weaponSetTabs: [tab(1, 131), tab(2, 179), tab(1, 110, 3), tab(2, 157, 3), tab(3, 204, 3)],
     otherSetSlots: [
       { side: 'weapon', x: 8, y: 73, width: 84, height: 140, ...art('Mini') },

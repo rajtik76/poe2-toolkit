@@ -63,6 +63,9 @@ describe('paper doll URL state', () => {
     expect(readPaperdollPick('?set=3&sets=3&ring3=1&charm=1')).toEqual({ ...NO_PICK, set: 3, sets: 3, ring3: true, charm: true });
     // Known passives only, in the sheet's order.
     expect(readPaperdollPick('?rules=arcaneArchery,nope,giantsBlood').rules).toEqual(['giantsBlood', 'arcaneArchery']);
+    // The slots shown on request, known ones only.
+    expect(readPaperdollPick('?show=limbs,nope,charms').show).toEqual(['charms', 'limbs']);
+    expect(withPaperdollPick('http://x/', { ...NO_PICK, show: ['limbs'] })).toBe('http://x/?show=limbs');
     expect(withPaperdollPick('http://x/', { ...NO_PICK, rules: ['giantsBlood', 'arcaneArchery'] })).toBe('http://x/?rules=giantsBlood%2CarcaneArchery');
 
     const href = withPaperdollPick('http://x/?sheet=paperdoll', { ...NO_PICK, slot: 'Helm1', socket: 0, set: 3, sets: 3, ring3: true, charm: true });
@@ -147,9 +150,9 @@ describe('paper doll data', () => {
       'Iron Ring',
     ]);
 
-    const slot = { id: 'Charm3', x: 0, y: 0, width: 78, height: 78, frame: null, item: null, locked: null, problem: null, ghost: null, blocked: false };
+    const slot = { id: 'Charm3', x: 0, y: 0, width: 78, height: 78, frame: null, item: null, locked: null, problem: null, ghost: null, blocked: false, emptyArt: null, closed: false };
 
-    expect([holds(slot), holds({ ...slot, locked: { image: 'a', image4k: 'b' } })]).toEqual(['empty', 'locked']);
+    expect([holds(slot), holds({ ...slot, closed: true })]).toEqual(['empty', 'locked']);
   });
 
   it('writes the code for the whole doll, an item and an augment in its socket', () => {
@@ -162,6 +165,12 @@ describe('paper doll data', () => {
     expect(paperdollCode({ ...NO_PICK, charm: true }, null, '1.0.0.5.2', {})).toContain('buildScene(data, equipment, 1, { charmSlots: 1 });');
     expect(paperdollCode({ ...NO_PICK, rules: ['giantsBlood', 'arcaneArchery'] }, null, '1.0.0.5.2', {})).toContain(
       "buildScene(data, equipment, 1, { offHandRules: ['giantsBlood', 'arcaneArchery'] });",
+    );
+    expect(paperdollCode({ ...NO_PICK, show: ['charms'] }, null, '1.0.0.5.2', {})).toContain(
+      "buildScene(data, equipment, 1, { slots: [...shownSlots(data, equipment), 'Charm4', 'Charm5', 'Charm6'] });",
+    );
+    expect(paperdollCode({ ...NO_PICK, charm: true, show: ['charms'] }, null, '1.0.0.5.2', {})).toContain(
+      "{ charmSlots: 1, slots: [...shownSlots(data, equipment, { charmSlots: 1 }), 'Charm4', 'Charm5', 'Charm6'] }",
     );
     expect(paperdollCode({ ...NO_PICK, slot: 'BodyArmour1', socket: null, set: 2 }, null, '1.0.0.5.2', {})).toContain('itemInstanceInput(data, picked.item)');
     expect(paperdollCode({ ...NO_PICK, slot: 'BodyArmour1', socket: 1, set: 1 }, 'Lesser Ward Rune', '1.0.0.5.2', {})).toContain(
@@ -176,7 +185,7 @@ describe('paper doll sheet', () => {
 
     expect(doll(host)).not.toBeNull();
     // Of the sample, the fixture has Tabula Rasa, the boots, the crossbow, the belt, two charms and two rings.
-    expect(host.textContent).toContain('13 slots · 8 items in the example');
+    expect(host.textContent).toContain('16 slots · 8 items in the example');
     expect(onDoll(host, 'Tabula Rasa')).not.toBeNull();
     expect(onDoll(host, 'Lesser Ward Rune')).not.toBeNull();
     expect(onDoll(host, 'Thawing Charm')).not.toBeNull();
@@ -313,6 +322,25 @@ describe('paper doll sheet', () => {
     click(toggle);
     expect(window.location.search).not.toContain('charm');
     expect(third()).toContain('locked');
+  });
+
+  it('shows all the charm slots and the limb slots on request, locked or empty, and hides them again', async () => {
+    const host = await open();
+    const toggle = (label: string) => byText(host, '.sidebar .ui-chip', label)!;
+    const drawn = (name: string) => [...doll(host).querySelectorAll('img')].some((img) => img.getAttribute('src')!.includes(name));
+
+    expect(doll(host).querySelector('[data-slot="Charm4"]')).toBeNull();
+    click(toggle('six charm slots'));
+    expect(row(host, 'Charm4').textContent).toContain('locked');
+    expect(drawn('LargeCharms')).toBe(true);
+    click(toggle('four limb slots'));
+    expect(window.location.search).toContain('show=charms%2Climbs');
+    expect(row(host, 'IncursionArmRight').textContent).toContain('empty');
+    expect(drawn('Hand2')).toBe(true);
+    click(toggle('six charm slots'));
+    click(toggle('four limb slots'));
+    expect(window.location.search).not.toContain('show');
+    expect(drawn('LargeCharms')).toBe(false);
   });
 
   it('turns on the third weapon set and the third ring, and off again, the third set shown going back to the first', async () => {

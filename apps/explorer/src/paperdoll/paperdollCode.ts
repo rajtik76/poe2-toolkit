@@ -1,5 +1,6 @@
 import type { Equipment } from '@poe2-toolkit/paperdoll-scene';
 import { sourceSetup } from '../inspector/sourceSetup';
+import { SHOWN_SLOTS } from './shownKinds';
 import type { PaperdollPick } from './urlState';
 
 /** The tooltip lines of the sample for the pick: the item's, or the augment's in its socket; none without a pick. */
@@ -28,7 +29,10 @@ const slots = picked ? itemAugmentSlots(data, picked.item, augment) : [];
 const tooltip = buildTooltip({ kind: 'augment', name: ${name}, augment, socketed: { slots } }, tooltipData); // Tooltip`;
 }
 
-/** `buildScene`'s options for what the character has of what only some have; none for the common two sets and two rings. */
+/**
+ * `buildScene`'s options for what the character has of what only some have, and the slots shown on request beside those
+ * the game would show; none for the common two sets and two rings.
+ */
 function sceneOptions(pick: PaperdollPick): string {
   const options = [
     ...(pick.sets === 3 ? ['weaponSets: 3'] : []),
@@ -37,7 +41,15 @@ function sceneOptions(pick: PaperdollPick): string {
     ...(pick.rules.length > 0 ? [`offHandRules: [${pick.rules.map((rule) => `'${rule}'`).join(', ')}]`] : []),
   ];
 
-  return options.length === 0 ? '' : `, { ${options.join(', ')} }`;
+  const has = options.length === 0 ? '' : `, { ${options.join(', ')} }`;
+
+  if (pick.show.length === 0) {
+    return has;
+  }
+
+  const asked = pick.show.flatMap((kind) => SHOWN_SLOTS[kind]).map((slot) => `'${slot}'`);
+
+  return `, { ${[...options, `slots: [...shownSlots(data, equipment${has}), ${asked.join(', ')}]`].join(', ')} }`;
 }
 
 /** The calls that produce each tab: the extractors' data, the example's items, the scene, a tooltip, the drawn doll. */
@@ -55,7 +67,7 @@ import { wornEquipment } from '@poe2-toolkit/paperdoll-core';
 import type { Equipment } from '@poe2-toolkit/paperdoll-core';
 import { extractPaperdoll, GGPK_COLUMNS as PAPERDOLL_COLUMNS } from '@poe2-toolkit/paperdoll-extractor';
 import { PaperdollView } from '@poe2-toolkit/paperdoll-react';
-import { buildScene } from '@poe2-toolkit/paperdoll-scene';
+import { buildScene${pick.show.length > 0 ? ', shownSlots' : ''} } from '@poe2-toolkit/paperdoll-scene';
 import { extractRunes, GGPK_COLUMNS as RUNE_COLUMNS } from '@poe2-toolkit/rune-extractor';
 import { buildTooltip, itemInstanceInput } from '@poe2-toolkit/tooltip-core';
 import { extractTooltips, GGPK_COLUMNS as TOOLTIP_COLUMNS } from '@poe2-toolkit/tooltip-extractor';

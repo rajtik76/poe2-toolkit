@@ -5,7 +5,8 @@ import { Filters } from '../ui/Filters';
 import { Sidebar } from '../ui/Sidebar';
 import { ChipButton } from '../ui/ToggleChip';
 import { holds } from './names';
-import { OFF_HAND_RULES } from './urlState';
+import { OFF_HAND_RULES, SHOWN_KINDS } from './urlState';
+import type { ShownKind } from './urlState';
 
 /** Each passive as the game names it. */
 const RULE_NAMES: Record<OffHandRule, string> = {
@@ -17,6 +18,9 @@ const RULE_NAMES: Record<OffHandRule, string> = {
 
 /** What only some characters have, the chips of the first filter. */
 const HAS = ['a third weapon set', 'a third ring', '+1 charm slot'] as const;
+
+/** What is shown on request, as the sheet names it. */
+const SHOWN_NAMES: Record<ShownKind, string> = { charms: 'six charm slots', limbs: 'four limb slots' };
 
 export interface PaperdollSidebarProps {
   scene: PaperdollScene;
@@ -33,13 +37,16 @@ export interface PaperdollSidebarProps {
   /** The passives that let an off hand beside a two-handed weapon, and their toggle. */
   rules: readonly OffHandRule[];
   onToggleRule: (rule: OffHandRule) => void;
+  /** The slots shown though the game would not, and their toggle. */
+  show: readonly ShownKind[];
+  onToggleShow: (kind: ShownKind) => void;
   /** Rolls the example's mods again. */
   onRoll: () => void;
   onHide: () => void;
 }
 
-/** What the character has (a third weapon set, a third ring, one more charm slot), the example's rolls, then every slot with what it holds. */
-export function PaperdollSidebar({ scene, picked, onPick, sets, ring3, charm, onToggleThirdSet, onToggleThirdRing, onToggleCharm, rules, onToggleRule, onRoll, onHide }: PaperdollSidebarProps) {
+/** What the character has (a third weapon set, a third ring, one more charm slot), the slots shown as a planner does, the example's rolls, then every slot with what it holds. */
+export function PaperdollSidebar({ scene, picked, onPick, sets, ring3, charm, onToggleThirdSet, onToggleThirdRing, onToggleCharm, rules, onToggleRule, show, onToggleShow, onRoll, onHide }: PaperdollSidebarProps) {
   const has: Record<(typeof HAS)[number], { on: boolean; toggle: () => void }> = {
     'a third weapon set': { on: sets === 3, toggle: onToggleThirdSet },
     'a third ring': { on: ring3, toggle: onToggleThirdRing },
@@ -51,6 +58,7 @@ export function PaperdollSidebar({ scene, picked, onPick, sets, ring3, charm, on
       <Filters>
         <Chips label="The character has" values={HAS} picked={new Set(HAS.filter((what) => has[what].on))} onToggle={(what) => has[what].toggle()} />
         <Chips label="Beside a two-handed weapon" values={OFF_HAND_RULES} picked={new Set(rules)} onToggle={onToggleRule} name={(rule) => RULE_NAMES[rule]} />
+        <Chips label="Show, as a planner does" values={SHOWN_KINDS} picked={new Set(show)} onToggle={onToggleShow} name={(kind) => SHOWN_NAMES[kind]} />
         <Field label="Example">
           {() => (
             // A row as the chips have, so the button keeps its own width.

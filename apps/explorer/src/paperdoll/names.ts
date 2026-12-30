@@ -12,5 +12,5 @@ export function holds(slot: SceneSlot): string {
     return itemName(slot.item.item);
   }
 
-  return slot.locked !== null ? 'locked' : 'empty';
+  return slot.closed ? 'locked' : 'empty';
 }

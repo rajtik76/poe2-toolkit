@@ -24,7 +24,7 @@ type SampleItem = ({ base: string; unique?: never } | { unique: string; base?: n
  * the third (shown once the character has one), a third ring (likewise), armour with
  * runes, an Abyss eye, a soul core and an idol (the Ward Rune, the soul core and the idol have no socket art of their
  * own in the game's data: they show their kind's), Tabula Rasa with four jewels in its six jewel sockets, gloves
- * Cadigan's Epiphany gave a jewel socket, a belt that rolled two charm slots, flasks and charms.
+ * Cadigan's Epiphany gave a jewel socket, a belt that rolled two charm slots, flasks and charms, one Transcendent arm.
  */
 export const SAMPLE: readonly SampleItem[] = [
   { slot: 'Weapon1', base: 'Makeshift Crossbow', augments: ['Soul Core of Vizoma', 'Lesser Desert Rune'] },
@@ -45,6 +45,7 @@ export const SAMPLE: readonly SampleItem[] = [
   { slot: 'ManaFlask', base: 'Lesser Mana Flask' },
   { slot: 'Charm1', base: 'Thawing Charm' },
   { slot: 'Charm2', base: 'Ruby Charm' },
+  { slot: 'IncursionArmLeft', base: 'Combat Arm' },
 ];
 
 /** The seed the sheet opens with, so the example is the same each time it loads. */

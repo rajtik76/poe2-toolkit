@@ -1,8 +1,8 @@
 import { itemAugmentSlots } from '@poe2-toolkit/item-core';
 import { PaperdollView } from '@poe2-toolkit/paperdoll-react';
 import type { PaperdollTarget } from '@poe2-toolkit/paperdoll-react';
-import { buildScene } from '@poe2-toolkit/paperdoll-scene';
-import type { PaperdollSceneData } from '@poe2-toolkit/paperdoll-scene';
+import { buildScene, shownSlots } from '@poe2-toolkit/paperdoll-scene';
+import type { PaperdollSceneData, SceneOptions } from '@poe2-toolkit/paperdoll-scene';
 import { buildTooltip, itemInstanceInput } from '@poe2-toolkit/tooltip-core';
 import type { ItemInstanceData, Tooltip } from '@poe2-toolkit/tooltip-core';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -19,7 +19,8 @@ import { SheetScreen } from '../shell/SheetScreen';
 import { PaperdollPanel } from './PaperdollPanel';
 import { PaperdollSidebar } from './PaperdollSidebar';
 import { SAMPLE_SEED, sampleEquipment, seededRandom } from './sampleEquipment';
-import { OFF_HAND_RULES } from './urlState';
+import { SHOWN_SLOTS } from './shownKinds';
+import { OFF_HAND_RULES, SHOWN_KINDS } from './urlState';
 import type { PaperdollPick } from './urlState';
 import { useFitWidth } from './useFitWidth';
 
@@ -88,8 +89,14 @@ export function PaperdollScreen({ source, items, runes, tooltips, gems, onWantGe
     [base, items, gems],
   );
   const scene = useMemo(
-    () => buildScene(data, equipment, pick.set, { weaponSets: pick.sets, thirdRing: pick.ring3, charmSlots: pick.charm ? 1 : 0, offHandRules: pick.rules }),
-    [data, equipment, pick.set, pick.sets, pick.ring3, pick.charm, pick.rules],
+    () => {
+      const has: SceneOptions = { weaponSets: pick.sets, thirdRing: pick.ring3, charmSlots: pick.charm ? 1 : 0, offHandRules: pick.rules };
+      // Beside the slots the game would show, those asked for: shown, not opened.
+      const slots = [...shownSlots(data, equipment, has), ...pick.show.flatMap((kind) => SHOWN_SLOTS[kind])];
+
+      return buildScene(data, equipment, pick.set, pick.show.length > 0 ? { ...has, slots } : has);
+    },
+    [data, equipment, pick.set, pick.sets, pick.ring3, pick.charm, pick.rules, pick.show],
   );
   const artUrl = useMemo(() => paperdollArtUrl(base, items.items, runes.runes), [base, items, runes]);
   // An item's tooltip from item-core's item; an augment's as the game shows it in that item's socket.
@@ -150,6 +157,8 @@ export function PaperdollScreen({ source, items, runes, tooltips, gems, onWantGe
             onToggleRule={(rule) =>
               select({ ...pick, rules: OFF_HAND_RULES.filter((each) => (each === rule ? !pick.rules.includes(rule) : pick.rules.includes(each))) })
             }
+            show={pick.show}
+            onToggleShow={(kind) => select({ ...pick, show: SHOWN_KINDS.filter((each) => (each === kind ? !pick.show.includes(kind) : pick.show.includes(each))) })}
             onRoll={() => setSeed(seed + 1)}
             onHide={hide}
           />
