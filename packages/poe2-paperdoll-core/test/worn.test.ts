@@ -3,7 +3,7 @@
 import type { ItemInstance } from '@poe2-toolkit/item-core';
 import { describe, expect, it } from 'vitest';
 
-import { charmSlots, equipmentOffHandRules, slotTakes, wornEquipment } from '../src/index';
+import { charmSlots, equipmentOffHandRules, shownSlots, slotTakes, wornEquipment } from '../src/index';
 import type { DollItem, DollSlot, Equipment, OffHandRule, PaperdollCoreData, WornOptions, WornSlot } from '../src/index';
 
 const charm = (id: string): DollSlot => ({ id, inventoryType: 'Flask', itemClasses: ['UtilityFlask'], locked: {} });
@@ -21,6 +21,8 @@ const SLOTS: DollSlot[] = [
   charm('Charm2'),
   charm('Charm3'),
   { id: 'Ring3', inventoryType: 'Ring', unlockable: true },
+  ...['Charm4', 'Charm5', 'Charm6'].map((id) => ({ ...charm(id), unlockable: true as const })),
+  ...['IncursionArmLeft', 'IncursionArmRight'].map((id) => ({ id, inventoryType: 'IncursionArm', unlockable: true as const, wornOnly: true as const })),
 ];
 
 const base = (inventoryType: string | null, width: number | null, height: number | null, more: Partial<DollItem> = {}): DollItem => ({
@@ -55,6 +57,7 @@ const DATA: PaperdollCoreData = {
     'Mana Flask': base('Flask', 1, 2, { itemClass: 'ManaFlask' }),
     'Plain Flask': base('Flask', 1, 2),
     'Thawing Charm': base('Flask', 1, 1, { itemClass: 'UtilityFlask', icon: 'Charm.dds' }),
+    'Combat Arm': base('IncursionArm', 1, 1),
     // Two-handed weapons, and what goes beside them by a passive's leave.
     Greatsword: base('Weapon', 2, 4, { itemClass: 'Two Hand Sword', classFlags: ['MELEE', 'WEAPON'], twoHanded: true, icon: 'Greatsword.dds' }),
     'Long Bow': base('Weapon', 2, 4, { itemClass: 'Bow', classFlags: ['WEAPON'], twoHanded: true, icon: 'LongBow.dds' }),
@@ -178,6 +181,45 @@ describe('wornEquipment', () => {
   });
 });
 
+describe('shownSlots, and the slots an app asks for', () => {
+  const Belt1 = item('Rawhide Belt', [], { implicits: [{ id: 'CharmSlots3', values: [2] }] });
+  const special = (ids: string[]) => ids.filter((id) => /Charm|Incursion|3$/.test(id));
+
+  it("shows the charm slots past the third once a fourth is opened, and a limb's slot while it holds an item", () => {
+    expect(special(shownSlots(DATA, { Belt1 }))).toEqual(['Charm1', 'Charm2', 'Charm3']);
+    expect(special(shownSlots(DATA, { Belt1 }, { charmSlots: 1 }))).toEqual(['Charm1', 'Charm2', 'Charm3']);
+    expect(special(shownSlots(DATA, { Belt1 }, { charmSlots: 2, thirdRing: true }))).toEqual(['Charm1', 'Charm2', 'Charm3', 'Ring3', 'Charm4', 'Charm5', 'Charm6']);
+
+    const { slots } = wornEquipment(DATA, { Belt1, Charm4: item('Thawing Charm'), Charm5: item('Thawing Charm'), IncursionArmRight: item('Combat Arm') }, { charmSlots: 2 });
+
+    expect(slots.filter(({ id }) => /Charm[4-6]|Incursion/.test(id)).map(({ id, worn, problem, locked }) => [id, worn?.item.base ?? null, problem, locked])).toEqual([
+      ['Charm4', 'Thawing Charm', null, false],
+      ['Charm5', null, 'locked', true],
+      ['Charm6', null, null, true],
+      ['IncursionArmRight', 'Combat Arm', null, false],
+    ]);
+  });
+
+  it('shows the slots asked for in place of them, and opens none by it', () => {
+    const equipment = { Belt1, Charm3: item('Thawing Charm'), Charm4: item('Thawing Charm'), Ring3: item('Gold Ring', [], { explicits: [{ id: 'GlobalCharm', values: [1] }] }) };
+    const slots = ['Charm3', 'Charm4', 'Ring3', 'IncursionArmLeft', 'Nowhere'];
+    const worn = wornEquipment(DATA, equipment, { slots });
+
+    // The ring the character has no slot for is not worn, so its charm slot is not opened.
+    expect(worn.slots.map(({ id, problem, locked }) => [id, problem, locked])).toEqual([
+      ['Charm3', 'locked', true],
+      ['Ring3', 'locked', true],
+      ['Charm4', 'locked', true],
+      ['IncursionArmLeft', null, false],
+    ]);
+    // What the character has that the app left out, and what it has not.
+    expect(worn.unshown.map(({ slot, reason }) => [slot, reason])).toEqual([['Belt1', 'not-shown']]);
+    expect(wornEquipment(DATA, equipment).unshown.map(({ slot, reason }) => [slot, reason])).toEqual([['Charm4', 'not-unlocked'], ['Ring3', 'not-unlocked']]);
+    // The app's list changes nothing of what the game would show.
+    expect(shownSlots(DATA, equipment, { slots })).toEqual(shownSlots(DATA, equipment));
+  });
+});
+
 describe('charmSlots', () => {
   it("counts a belt's charm slots: its implicit as rolled, else at the top of its range", () => {
     expect(charmSlots(DATA, item('Rawhide Belt'))).toBe(3);
@@ -193,10 +235,10 @@ describe('charmSlots', () => {
     expect(charmSlots(DATA, { ...belt, enchants: [{ id: 'MoreCharms', values: [7, 1] }] })).toBe(3);
   });
 
-  it('counts "Has +1 Charm Slot" and "+1 Charm Slot" too, 3 slots at most, as the game caps them', () => {
+  it('counts "Has +1 Charm Slot" and "+1 Charm Slot" too, 6 slots at most, all the panel holds', () => {
     const belt = (...ids: string[]) => item('Rawhide Belt', [], { implicits: [{ id: 'CharmSlots3', values: [1] }], explicits: ids.map((id) => ({ id, values: [1] })) });
 
-    expect([belt(), belt('BeltCharm'), belt('GlobalCharm'), belt('BeltCharm', 'GlobalCharm', 'MoreCharms')].map((one) => charmSlots(DATA, one))).toEqual([1, 2, 2, 3]);
+    expect([belt(), belt('BeltCharm'), belt('GlobalCharm'), belt('BeltCharm', 'GlobalCharm', 'MoreCharms'), belt(...Array<string>(9).fill('GlobalCharm'))].map((one) => charmSlots(DATA, one))).toEqual([1, 2, 2, 4, 6]);
   });
 
   it('opens the slots other items and passives add, an item its slot does not take aside', () => {
@@ -215,7 +257,7 @@ describe('charmSlots', () => {
     expect([opened({ Belt1, Ring3: ring }), opened({ Belt1, Ring3: ring }, { thirdRing: true })]).toEqual([1, 2]);
     expect([opened({ Belt1, Weapon1: item('Greatsword'), Offhand1: shield }), opened({ Belt1, Weapon1: item('Mace'), Offhand1: shield })]).toEqual([1, 2]);
     expect(opened({ Belt1 }, { charmSlots: 1 })).toBe(2);
-    expect(opened({ Belt1, Helm1: item('Iron Hat', [], more) }, { charmSlots: 5 })).toBe(3);
+    expect(opened({ Belt1, Helm1: item('Iron Hat', [], more) }, { charmSlots: 5 })).toBe(6);
   });
 
   it('opens those the augments of a worn item add, for the slots of theirs that apply', () => {

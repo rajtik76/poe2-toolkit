@@ -33,7 +33,7 @@ Node 22+ or any bundler. ESM only. TypeScript types are included.
 ```ts
 import { readFileSync } from 'node:fs';
 import { newItem } from '@poe2-toolkit/item-core';
-import { charmSlots, slotTakes, wornEquipment } from '@poe2-toolkit/paperdoll-core';
+import { charmSlots, shownSlots, slotTakes, wornEquipment } from '@poe2-toolkit/paperdoll-core';
 
 const read = (path: string) => JSON.parse(readFileSync(path, 'utf8'));
 
@@ -58,6 +58,12 @@ console.log(slots.filter((slot) => slot.worn).map((slot) => [slot.id, slot.worn!
 // [ [ 'Weapon1', 'Makeshift Crossbow' ], [ 'Belt1', 'Rawhide Belt' ] ]
 console.log(slots.filter((slot) => slot.blocked).map((slot) => slot.id)); // [ 'Offhand1' ]
 console.log(slots.filter((slot) => slot.locked).map((slot) => slot.id)); // [ 'Charm3' ]
+
+// A planner shows the fourth charm slot too, though the character has two: beside the slots the game would show.
+const shown = [...shownSlots(data, { Belt1: belt }), 'Charm4'];
+const planner = wornEquipment(data, { Belt1: belt }, { slots: shown });
+
+console.log(planner.slots.filter((slot) => slot.locked).map((slot) => slot.id)); // [ 'Charm3', 'Charm4' ]
 ```
 
 ## The items worn
@@ -66,8 +72,9 @@ console.log(slots.filter((slot) => slot.locked).map((slot) => slot.id)); // [ 'C
 wears, each under the id of its slot (`Helm1`, `BodyArmour1`, `Weapon1`,
 `Offhand1`, `Weapon2` and `Offhand2` for the second weapon set, `Weapon3` and
 `Offhand3` for the third, `Ring1`, `Ring2`, `Ring3`, `Amulet1`, `Belt1`,
-`Gloves1`, `Boots1`, `LifeFlask`, `ManaFlask`, `Charm1` to `Charm3`), and gives
-`WornEquipment`: every slot the character has, those of all its weapon sets, and
+`Gloves1`, `Boots1`, `LifeFlask`, `ManaFlask`, `Charm1` to `Charm6`, `IncursionArmLeft`,
+`IncursionArmRight`, `IncursionLegLeft`, `IncursionLegRight`), and gives
+`WornEquipment`: every slot the game would show, those of all the weapon sets, and
 what is worn in each.
 
 `options` (`WornOptions`) says what the character has of what only some have:
@@ -77,6 +84,7 @@ what is worn in each.
 Talisman; 0 by default), and **`offHandRules`** the passives that let an off hand
 beside a two-handed weapon (below). tree-core's `equipmentOptions(data, allocation)`
 gives all four from the allocated passives and the keystones of socketed jewels.
+**`slots`** are the slots to show in place of those the game would (below).
 
 Each of **`slots`** has:
 
@@ -86,17 +94,35 @@ Each of **`slots`** has:
 - **`problem`**: why the item given for the slot is not worn, or `null`:
   `unknown` (no such base or unique, or a unique whose `picks` its definition no
   longer offers), `slot` (the slot does not take it), `blocked` (an off hand its
-  main hand does not allow), `locked` (a charm slot past those the character has).
-- **`locked`**: a charm slot past those the character has, empty or not.
+  main hand does not allow), `locked` (a slot the character has not, as below).
+- **`locked`**: a charm slot past those the character has, or another slot it has
+  not that `options.slots` shows, empty or not.
 - **`ghost`**: on an empty off hand slot, its set's two-handed weapon that leaves
   nothing to it, or `null`.
 - **`blocked`**: an off hand slot that takes nothing beside its set's two-handed
   weapon, empty or not. An app keeps it from being edited.
 - **`weaponSet`**: the set of a weapon or an off hand slot.
 
-**`unshown`** lists the items given for slots the character does not have, each
-with its `slot` and why: `not-unlocked` (a third set's or the third ring's slot),
-`no-slot` (the panel has no such slot).
+**`unshown`** lists the items given for slots that are not shown, each with its
+`slot` and why: `not-unlocked` (a third set's, the third ring's or a fourth charm
+slot the character has not), `not-shown` (one it has that `options.slots` leaves
+out), `no-slot` (the panel has no such slot).
+
+## Which slots are shown
+
+`shownSlots(data, equipment, options = {})` gives the ids of the slots the game would
+show for the character, and those are what `wornEquipment` gives by itself:
+
+- `Charm4` to `Charm6` once a fourth charm slot is opened, all three, those past the
+  count locked. When the game changes to its frame of six was not seen;
+- a Transcendent limb's slot while an item is given for it: nothing opens it;
+- the third weapon set's and the third ring's by `options`.
+
+An app that shows others, a planner's six charm slots and four limb slots, names every
+slot it wants in **`options.slots`**, or adds its own to `shownSlots`' ids. That shows a
+slot and opens none: a charm slot past the count and a third ring the character has not
+are `locked`, an item in them is not worn and adds nothing. A limb's slot is never
+locked.
 
 ## Two-handed weapons
 
@@ -157,15 +183,16 @@ its base goes. What the main hand allows beside it is `wornEquipment`'s
 `charmSlots(data, belt)` counts the charm slots a belt opens: those of its
 base's implicits ("Has (1-3) Charm Slots", `local_charm_slots`) and of its
 explicits and enchantments ("Has +1 Charm Slot", `local_additional_charm_slots`;
-"+1 Charm Slot", `num_charm_slots`), 3 at most, the game's cap (its `Charm`
-keyword). A roll is the item's own (`implicits`, `explicits` and `enchants` of the
+"+1 Charm Slot", `num_charm_slots`), 6 at most: the game's panel has a frame of six,
+seen on a screenshot of it, and no larger one, though its `Charm` keyword says "capped
+at 3". A roll is the item's own (`implicits`, `explicits` and `enchants` of the
 `ItemInstance`, one value per roll); an implicit without a value given counts
 at the top of its range. The augments in its sockets count too
 (`augmentStats` of item-core). No belt opens none.
 
 `wornEquipment` counts the item in `Belt1` only when it is a belt, adds the "+1
 Charm Slot" of the other items worn, of the augments in their sockets (Rune of
-Liberation, Idol of Maxarius) and of the passives (`options.charmSlots`), 3
+Liberation, Idol of Maxarius) and of the passives (`options.charmSlots`), 6
 in all at most, and locks the charm slots past the count. One weapon set is
 held at a time, so the set that adds the most counts, not the sets together. Whether
 the game opens those without a belt, and what it does with a charm when the other set

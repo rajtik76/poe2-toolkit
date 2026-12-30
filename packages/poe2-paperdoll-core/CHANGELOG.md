@@ -6,12 +6,22 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `shownSlots(data, equipment, options)`: the slots the game would show for a character. `WornOptions.slots`: the slots to
+  show in their place, for a planner; it opens none (#104).
+- The slots of a fourth to a sixth charm and of the Transcendent limbs (#104). `UnshownItem.reason` may be `not-shown`.
+
 ### Fixed
 
 - `charmSlots` and `wornEquipment` count the "+1 Charm Slot" of the augments in an item's sockets, Rune of Liberation's
   and Idol of Maxarius' (#166). They read them from `data.augments` (rune-extractor's), new and optional: without it
   they are not counted, as before.
 - Charm slots that weapons add are counted for the weapon set that adds the most, not for all the sets together (#166).
+
+### Changed
+
+- `charmSlots` and `wornEquipment` count up to 6 charm slots, not 3 (#104): the game's panel has a frame of six.
 
 ## [5.8.0] - 2026-12-29
 

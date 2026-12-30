@@ -14,8 +14,11 @@ const BELT_CHARM_SLOTS: readonly string[] = ['local_charm_slots', 'local_additio
 /** The character's "+1 Charm Slot", on any item. */
 const MORE_CHARM_SLOTS = 'num_charm_slots';
 
-/** "The maximum number of Charm slots is capped at 3" (`KeywordPopups` `Charm`). */
-const MAX_CHARM_SLOTS = 3;
+/**
+ * The most charm slots: the game's panel has a frame of six (seen on a screenshot), and no larger one. Its `Charm` keyword
+ * still says "capped at 3".
+ */
+const MAX_CHARM_SLOTS = 6;
 
 /** The entry of a name, own keys only: a name such as `toString` must not find the prototype. */
 function own<T>(record: Readonly<Record<string, T>>, name: string): T | undefined {
@@ -167,7 +170,7 @@ function statSum(data: PaperdollCoreData, { item, base }: WornItem, stats: reado
 /**
  * How many charm slots a belt opens: those of its base's implicits ("Has (1-3) Charm Slots") and of its explicits and
  * enchantments ("Has +1 Charm Slot", "+1 Charm Slot"), as rolled in the item's `implicits`, `explicits` and `enchants`,
- * and those the augments in its sockets add, 3 at most, the game's cap. An implicit without a value given counts at the
+ * and those the augments in its sockets add, 6 at most, all the panel holds. An implicit without a value given counts at the
  * top of its range. `0` without a belt or for one the data does not have. What other items and passives add is
  * {@link wornEquipment}'s.
  */
@@ -246,20 +249,31 @@ function besideMainHand(main: WornItem | null, off: WornItem | null, empty: bool
   return { itemBlocked: off !== null && !allowedBeside(main.base, off.base, off.item, rules), blocked, ghost: empty && blocked ? main : null };
 }
 
-/**
- * The items a character wears, each in its slot: worn when the slot takes it ({@link slotTakes}), the main hand allows it
- * beside itself and, for a charm slot, the belt ({@link charmSlots}) or a "+1 Charm Slot" of an item or a passive opens
- * it; else the slot says why (`problem`).
- * `options` says which slots only some characters have, and which passives let an off hand beside a two-handed weapon; the
- * items that do ({@link equipmentOffHandRules}) are read off the equipment.
- */
-export function wornEquipment(data: PaperdollCoreData, equipment: Equipment, options: WornOptions = {}): WornEquipment {
-  const rules = [...new Set([...(options.offHandRules ?? []), ...equipmentOffHandRules(data, equipment)])];
-  const owns = (slot: DollSlot) => !slot.unlockable || (slot.weaponSet !== undefined ? options.weaponSets === 3 : options.thirdRing === true);
-  const charms = data.layout.slots.filter((slot) => slot.locked !== undefined).map((slot) => slot.id);
+/** A slot as the rules see it: whether the game would show it, whether the app wants it shown, and what is worn in it. */
+interface JudgedSlot {
+  state: WornSlot;
+  /** The game would show it for this character. */
+  inGame: boolean;
+  shown: boolean;
+}
 
-  const beside = data.layout.slots.filter(owns).map((slot) => {
+/** Every slot the character may have or the app asked for, judged; a third set's or a third ring's of neither is left out. */
+function judge(data: PaperdollCoreData, equipment: Equipment, options: WornOptions): JudgedSlot[] {
+  const rules = [...new Set([...(options.offHandRules ?? []), ...equipmentOffHandRules(data, equipment)])];
+  const charms = data.layout.slots.filter((slot) => slot.locked !== undefined);
+  const asked = (slot: DollSlot) => options.slots?.includes(slot.id) === true;
+  // A charm slot is counted below, and a limb needs nothing.
+  const owns = (slot: DollSlot) =>
+    !slot.unlockable || slot.locked !== undefined || slot.wornOnly === true || (slot.weaponSet !== undefined ? options.weaponSets === 3 : options.thirdRing === true);
+
+  const beside = data.layout.slots.flatMap((slot) => {
     const { id, weaponSet } = slot;
+    const owned = owns(slot);
+
+    if (!owned && !asked(slot)) {
+      return [];
+    }
+
     const item = equipment[id];
     const resolved = item !== undefined ? resolve(data, item) : null;
     const { itemBlocked, blocked, ghost } =
@@ -267,29 +281,63 @@ export function wornEquipment(data: PaperdollCoreData, equipment: Equipment, opt
         ? besideMainHand(mainHand(data, equipment, weaponSet, rules), resolved, item === undefined, rules)
         : { itemBlocked: false, blocked: false, ghost: null };
 
-    return { slot, item, resolved, itemBlocked, blocked, ghost };
+    return [{ slot, owned, item, resolved, itemBlocked, blocked, ghost }];
   });
   const opened = openedCharmSlots(
     data,
-    beside.flatMap(({ slot, resolved, itemBlocked }) => (resolved !== null && problemOf(slot, resolved, itemBlocked, false, rules) === null ? [{ slot, item: resolved }] : [])),
+    beside.flatMap(({ slot, owned, resolved, itemBlocked }) =>
+      resolved !== null && problemOf(slot, resolved, itemBlocked, !owned, rules) === null ? [{ slot, item: resolved }] : [],
+    ),
     options.charmSlots ?? 0,
   );
+  // The panel shows all the charm slots of its large frame once one of them is opened that the small one lacks.
+  const largeFrame = opened > charms.filter((slot) => !slot.unlockable).length;
 
-  const slots = beside.map(({ slot, item, resolved, itemBlocked, blocked, ghost }): WornSlot => {
+  return beside.map(({ slot, owned, item, resolved, itemBlocked, blocked, ghost }) => {
     const { id, weaponSet } = slot;
-    const locked = slot.locked !== undefined && charms.indexOf(id) >= opened;
+    const locked = slot.locked !== undefined ? charms.indexOf(slot) >= opened : !owned;
     const problem = item === undefined ? null : problemOf(slot, resolved, itemBlocked, locked, rules);
+    const inGame = owned && (slot.wornOnly === true ? item !== undefined : slot.locked === undefined || !slot.unlockable || largeFrame);
 
-    return { id, ...(weaponSet !== undefined ? { weaponSet } : {}), worn: problem === null ? resolved : null, problem, locked, ghost, blocked };
+    return {
+      state: { id, ...(weaponSet !== undefined ? { weaponSet } : {}), worn: problem === null ? resolved : null, problem, locked, ghost, blocked },
+      inGame,
+      shown: options.slots === undefined ? inGame : asked(slot),
+    };
   });
+}
 
+/**
+ * The slots the game would show for a character, by id, in the panel's order, those of all its weapon sets: the charm
+ * slots of its large frame once a fourth is opened (when the game changes to it was not seen), a limb's slot while an item
+ * is given for it, a third set's and a third ring's by `options`. `options.slots` changes nothing here: an app adds its
+ * own to these and gives them back as that.
+ */
+export function shownSlots(data: PaperdollCoreData, equipment: Equipment, options: WornOptions = {}): string[] {
+  return judge(data, equipment, options).flatMap(({ state, inGame }) => (inGame ? [state.id] : []));
+}
+
+/**
+ * The items a character wears, each in its slot: worn when the slot takes it ({@link slotTakes}), the main hand allows it
+ * beside itself and, for a charm slot, the belt ({@link charmSlots}) or a "+1 Charm Slot" of an item or a passive opens
+ * it; else the slot says why (`problem`).
+ * `options` says which slots only some characters have, and which passives let an off hand beside a two-handed weapon; the
+ * items that do ({@link equipmentOffHandRules}) are read off the equipment. The slots are those the game would show
+ * ({@link shownSlots}), or those of `options.slots`.
+ */
+export function wornEquipment(data: PaperdollCoreData, equipment: Equipment, options: WornOptions = {}): WornEquipment {
+  const judged = judge(data, equipment, options);
   const unshown = Object.entries(equipment).flatMap(([slot, item]): UnshownItem[] => {
-    const known = slotOf(data, slot);
+    const known = judged.find(({ state }) => state.id === slot);
 
-    return item === undefined || (known !== undefined && owns(known)) ? [] : [{ slot, item, reason: known === undefined ? 'no-slot' : 'not-unlocked' }];
+    if (item === undefined || known?.shown === true) {
+      return [];
+    }
+
+    return [{ slot, item, reason: slotOf(data, slot) === undefined ? 'no-slot' : known?.inGame === true ? 'not-shown' : 'not-unlocked' }];
   });
 
-  return { slots, unshown };
+  return { slots: judged.flatMap(({ state, shown }) => (shown ? [state] : [])), unshown };
 }
 
 function problemOf(slot: DollSlot, item: WornItem | null, blocked: boolean, locked: boolean, rules: readonly OffHandRule[]): SlotProblem | null {

@@ -17,8 +17,10 @@ export interface DollSlot {
   weaponSet?: 1 | 2 | 3;
   /** Set on a charm slot, which the belt opens: paperdoll-extractor's art for one it does not. */
   locked?: object;
-  /** A slot a character has only once something gives it: the third ring, the third weapon set's. */
+  /** A slot a character has only once something gives it: the third ring, the third weapon set's, the fourth charm slot on, a limb's. */
   unlockable?: true;
+  /** A limb's slot: nothing opens it, the game shows it only while an item is in it. */
+  wornOnly?: true;
 }
 
 /** A base or a unique, as item-extractor gives it under its name. */
@@ -74,7 +76,7 @@ export type SlotProblem =
   | 'unknown'
   /** The slot does not take the item. */
   | 'slot'
-  /** A charm slot past those the character has. */
+  /** A charm slot past those the character has, or another slot it has not, shown because the app asked for it. */
   | 'locked'
   /** An off hand slot beside a two-handed weapon, which leaves no off hand (a bow's quiver aside). */
   | 'blocked';
@@ -97,14 +99,23 @@ export interface WornOptions {
   charmSlots?: number;
   /** The passives the character has that let an off hand beside a two-handed weapon. */
   offHandRules?: readonly OffHandRule[];
+  /**
+   * The slots to show, by id, in place of those the game would (`shownSlots`): a planner's six charm slots and four limb
+   * slots, empty or not. It shows a slot and opens none: one the character has not stays `locked`, its item not worn. An
+   * id the panel lacks shows nothing.
+   */
+  slots?: readonly string[];
 }
 
-/** An item given for a slot the character does not have. */
+/** An item given for a slot that is not shown. */
 export interface UnshownItem {
   slot: string;
   item: ItemInstance;
-  /** `not-unlocked`: a slot the character has not (a third set's, a third ring); `no-slot`: the panel has no such slot. */
-  reason: 'not-unlocked' | 'no-slot';
+  /**
+   * `not-unlocked`: a slot the character has not (a third set's, a third ring, a fourth charm slot); `not-shown`: one it
+   * has that the app left out of {@link WornOptions.slots}; `no-slot`: the panel has no such slot.
+   */
+  reason: 'not-unlocked' | 'not-shown' | 'no-slot';
 }
 
 /** An item with its data. */
@@ -116,7 +127,7 @@ export interface WornItem {
   image: string | null;
 }
 
-/** A slot the character has, and what is worn in it. */
+/** A slot shown, and what is worn in it. */
 export interface WornSlot {
   id: string;
   /** The weapon set of a weapon or an off hand slot. */
@@ -125,7 +136,7 @@ export interface WornSlot {
   worn: WornItem | null;
   /** Why the item given for the slot is not worn, or `null`. */
   problem: SlotProblem | null;
-  /** A charm slot past those the character has. */
+  /** A charm slot past those the character has, or another slot it has not, shown because the app asked for it. */
   locked: boolean;
   /** The set's two-handed weapon, on its empty off hand slot it leaves nothing to; `null` elsewhere. */
   ghost: WornItem | null;
@@ -138,8 +149,8 @@ export interface WornSlot {
 
 /** The items a character wears, checked by the game's rules. */
 export interface WornEquipment {
-  /** Every slot the character has, those of all its weapon sets, in the panel's order. */
+  /** Every slot the game would show, those of all the weapon sets, or those the app asked for, in the panel's order. */
   slots: WornSlot[];
-  /** The items given for slots it does not have, so an app can say a planned item is hidden. */
+  /** The items given for slots that are not shown, so an app can say a planned item is hidden. */
   unshown: UnshownItem[];
 }
