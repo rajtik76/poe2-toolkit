@@ -143,7 +143,7 @@ describe.skipIf(!available)('a real character', () => {
     // They change what a passive, a jewel or an item gives, and with it any attribute of theirs.
     const changing = /passives?_(in_radius_)?(effect|does|grant_nothing|applied)|passives_in_radius_(applied|grant_nothing)|copy_stats|nearby_passives_|alternate_tree_version|effect_of_bonuses|(socket|quiver|focus)_(mod_)?effect_\+%|socket_mod_effect|instead_of_you|arcane_archery/;
     // They name a resistance and change none of the character's own.
-    const notOwn = /penetrat|enem|minion|totem|companion|zombie|^allies_|leech|^map_|monster|heist|honour|abyssal_wasting|ignore|resisted_by|_resist_(aura|gem)|exposure|ignites?_|freeze_applies|curse|^support_|^skill_|increased_by_(un|over)capped|lowest_uncapped|_per_(\d+%_|1%_)?(cold|chaos|lightning|fire)_resistance|_per_x_capped|_above_75|also_grants|does_not_apply/;
+    const notOwn = /penetrat|enem|minion|^totems?_|companion|zombie|^allies_|leech|^map_|monster|heist|honour|abyssal_wasting|ignore|resisted_by|_resist_(aura|gem)|exposure|ignites?_|freeze_applies|curse|^support_|^skill_|increased_by_(un|over)capped|lowest_uncapped|_per_(\d+%_|1%_)?(cold|chaos|lightning|fire)_resistance|_per_x_capped|_above_75|also_grants|does_not_apply/;
     const unknown = [...stats].filter((stat) => {
       const met = [{ stat, value: 1 }];
       const attributes = characterAttributes({ str: 0, dex: 0, int: 0 }, met);
