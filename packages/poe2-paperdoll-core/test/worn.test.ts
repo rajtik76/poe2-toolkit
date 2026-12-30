@@ -200,6 +200,14 @@ describe('shownSlots, and the slots an app asks for', () => {
     ]);
   });
 
+  it("shows no limb's slot for an item that is no limb, but where the app asks for it", () => {
+    const equipment = { IncursionArmLeft: item('Iron Hat'), IncursionArmRight: item('Nothing') };
+
+    expect(special(shownSlots(DATA, equipment)).filter((id) => id.startsWith('Incursion'))).toEqual([]);
+    expect(wornEquipment(DATA, equipment).unshown.map(({ slot, reason }) => [slot, reason])).toEqual([['IncursionArmLeft', 'not-unlocked'], ['IncursionArmRight', 'not-unlocked']]);
+    expect(wornEquipment(DATA, equipment, { slots: ['IncursionArmLeft'] }).slots.map(({ id, problem }) => [id, problem])).toEqual([['IncursionArmLeft', 'slot']]);
+  });
+
   it('shows the slots asked for in place of them, and opens none by it', () => {
     const equipment = { Belt1, Charm3: item('Thawing Charm'), Charm4: item('Thawing Charm'), Ring3: item('Gold Ring', [], { explicits: [{ id: 'GlobalCharm', values: [1] }] }) };
     const slots = ['Charm3', 'Charm4', 'Ring3', 'IncursionArmLeft', 'Nowhere'];

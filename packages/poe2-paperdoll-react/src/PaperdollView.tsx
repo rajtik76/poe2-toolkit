@@ -272,7 +272,7 @@ export function PaperdollView({
                       {...hover({ slot: slot.id, socket: null }, { kind: 'item', slot: slot.id, item })}
                     >
                       {item.image !== null && (
-                        <img src={artUrl(item.image)} alt="" draggable={false} style={placed({ ...item, x: item.x - slot.x, y: item.y - slot.y })} />
+                        <img src={artUrl(hiRes ? (item.image4k ?? item.image) : item.image)} alt="" draggable={false} style={placed({ ...item, x: item.x - slot.x, y: item.y - slot.y })} />
                       )}
                     </button>
                     {item.sockets.map((socket, index) =>

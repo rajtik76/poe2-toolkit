@@ -145,6 +145,8 @@ export interface SceneItem extends DollBox {
   item: ItemInstance;
   /** Its art, a DDS path (item-extractor's `icon`, a unique's own; a limb's the picture of its slot), or `null` for an item without art. */
   image: string | null;
+  /** The 4K variant of a limb's picture, for a panel drawn large; not set on an item's own art, which has one size. */
+  image4k?: string;
   sockets: SceneSocket[];
   /** Its jewel sockets (Tabula Rasa's six), two to a row, row by row. */
   jewelSockets: SceneJewelSocket[];

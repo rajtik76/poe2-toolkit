@@ -99,7 +99,9 @@ beside a two-handed weapon (`OffHandRule`, see paperdoll-core's
 **`slots`** are the ids of the slots to show, for a planner that shows all six charm
 slots or an empty limb slot; without it, those the game would show (`shownSlots`,
 handed on from paperdoll-core: see
-[which slots are shown](../poe2-paperdoll-core#which-slots-are-shown)).
+[which slots are shown](../poe2-paperdoll-core#which-slots-are-shown)). A third
+weapon set's slots are drawn with `weaponSets: 3` alone: asked for without it, they are
+not, and their items are `unshown`.
 
 - **`width`, `height`**: the panel, 980 x 764. Every box is `{ x, y, width,
   height }` in these reference pixels; draw the scene at any size by scaling
@@ -133,7 +135,8 @@ handed on from paperdoll-core: see
   `jewelSockets` (its data before 0.2).
   **`frame`** is the slot's own frame, drawn under the item where the panel's
   art has none (the third ring's), else `null`.
-  A Transcendent limb's `image` is its slot's picture (a golden hand or foot);
+  A Transcendent limb's `image` is its slot's picture (a golden hand or foot),
+  with `image4k` beside it;
   **`emptyArt`** is that picture on an empty limb slot, for the view to dim, which
   the game does not show: it is there only when `options.slots` asks. One limb of a
   pair sits between the two places.

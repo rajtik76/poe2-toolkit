@@ -112,7 +112,8 @@ export interface UnshownItem {
   slot: string;
   item: ItemInstance;
   /**
-   * `not-unlocked`: a slot the character has not (a third set's, a third ring, a fourth charm slot); `not-shown`: one it
+   * `not-unlocked`: a slot the character has not (a third set's, a third ring, a fourth charm slot, a limb's given an item
+   * that is no limb); `not-shown`: one it
    * has that the app left out of {@link WornOptions.slots}; `no-slot`: the panel has no such slot.
    */
   reason: 'not-unlocked' | 'not-shown' | 'no-slot';

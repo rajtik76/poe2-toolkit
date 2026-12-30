@@ -156,6 +156,28 @@ describe('buildScene', () => {
       ]);
     });
 
+    it('gives the 4K variant of a limb\'s picture, and none of an item\'s own art', () => {
+      const { slots } = buildScene(data, { IncursionArmLeft: item('Combat Arm'), Helm1: item('Iron Hat') });
+
+      expect(slotOf(slots, 'IncursionArmLeft').item).toMatchObject(art('Hand1'));
+      expect(slotOf(slots, 'Helm1').item).not.toHaveProperty('image4k');
+    });
+
+    it("keeps a limb alone in the middle beside an item that is no limb, which is not shown", () => {
+      const scene = buildScene(data, { IncursionArmLeft: item('Combat Arm'), IncursionArmRight: item('Iron Hat') });
+
+      expect(scene.slots.filter((slot) => slot.id.startsWith('Incursion')).map(({ id, y }) => [id, y])).toEqual([['IncursionArmLeft', 456]]);
+      expect(scene.unshown.map(({ slot }) => slot)).toEqual(['IncursionArmRight']);
+    });
+
+    it("lists the item of a third weapon set's slot asked for without the set, which is drawn nowhere", () => {
+      const third: PaperdollSceneData = { ...data, layout: { ...layout, slots: [...layout.slots, { id: 'Weapon3', inventoryType: 'Weapon', x: 102, y: 82, width: 156, height: 312, weaponSet: 3, unlockable: true }] } };
+      const scene = buildScene(third, { Weapon3: item('Bow'), Weapon2: item('Bow') }, 3, { slots: ['Weapon1', 'Weapon2', 'Weapon3'] });
+
+      expect(scene.slots.map((slot) => slot.id)).toEqual(['Weapon1']);
+      expect(scene.unshown.map(({ slot, reason }) => [slot, reason])).toEqual([['Weapon3', 'not-unlocked']]);
+    });
+
     it('draws the slots an app asks for: closed where the character has them not, a limb empty with its picture', () => {
       const { slots } = buildScene(data, { IncursionArmLeft: item('Combat Arm') }, 1, { slots: ['Helm1', 'Charm4', 'Ring3', 'IncursionArmLeft', 'IncursionArmRight'] });
 

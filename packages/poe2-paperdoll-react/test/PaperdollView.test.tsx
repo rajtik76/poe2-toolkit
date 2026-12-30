@@ -481,6 +481,18 @@ describe('PaperdollView', () => {
     expect(empty().getAttribute('src')).toContain('4K');
   });
 
+  it("draws a limb's 4K picture on a large panel, an item's one art at any size", () => {
+    const limb = { ...SCENE.slots[0]!, id: 'IncursionArmLeft', item: { ...HAT, ...art('Hand1') } };
+    const drawn = (id: string) => host.querySelector(`[data-slot="${id}"] .poe2-paperdoll-item img`)!.getAttribute('src');
+
+    draw({ scene: { ...SCENE, slots: [limb, SCENE.slots[0]!] } });
+    expect(drawn('IncursionArmLeft')).not.toContain('4K');
+    const own = drawn('Helm1');
+    draw({ scene: { ...SCENE, slots: [limb, SCENE.slots[0]!] }, hiRes: true });
+    expect(drawn('IncursionArmLeft')).toContain('4K');
+    expect(drawn('Helm1')).toBe(own);
+  });
+
   it('picks an empty slot with a handler, and has no button for it without one', () => {
     const onSelect = vi.fn();
 

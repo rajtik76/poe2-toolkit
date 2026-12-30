@@ -297,7 +297,7 @@ function judge(data: PaperdollCoreData, equipment: Equipment, options: WornOptio
     const { id, weaponSet } = slot;
     const locked = slot.locked !== undefined ? charms.indexOf(slot) >= opened : !owned;
     const problem = item === undefined ? null : problemOf(slot, resolved, itemBlocked, locked, rules);
-    const inGame = owned && (slot.wornOnly === true ? item !== undefined : slot.locked === undefined || !slot.unlockable || largeFrame);
+    const inGame = owned && (slot.wornOnly === true ? item !== undefined && problem === null : slot.locked === undefined || !slot.unlockable || largeFrame);
 
     return {
       state: { id, ...(weaponSet !== undefined ? { weaponSet } : {}), worn: problem === null ? resolved : null, problem, locked, ghost, blocked },
@@ -309,8 +309,8 @@ function judge(data: PaperdollCoreData, equipment: Equipment, options: WornOptio
 
 /**
  * The slots the game would show for a character, by id, in the panel's order, those of all its weapon sets: the charm
- * slots of its large frame once a fourth is opened (when the game changes to it was not seen), a limb's slot while an item
- * is given for it, a third set's and a third ring's by `options`. `options.slots` changes nothing here: an app adds its
+ * slots of its large frame once a fourth is opened (when the game changes to it was not seen), a limb's slot while a
+ * limb is in it, a third set's and a third ring's by `options`. `options.slots` changes nothing here: an app adds its
  * own to these and gives them back as that.
  */
 export function shownSlots(data: PaperdollCoreData, equipment: Equipment, options: WornOptions = {}): string[] {

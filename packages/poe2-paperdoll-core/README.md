@@ -115,7 +115,8 @@ show for the character, and those are what `wornEquipment` gives by itself:
 
 - `Charm4` to `Charm6` once a fourth charm slot is opened, all three, those past the
   count locked. When the game changes to its frame of six was not seen;
-- a Transcendent limb's slot while an item is given for it: nothing opens it;
+- a Transcendent limb's slot while a limb is in it: nothing opens it, and another item
+  given for it is `unshown`;
 - the third weapon set's and the third ring's by `options`.
 
 An app that shows others, a planner's six charm slots and four limb slots, names every

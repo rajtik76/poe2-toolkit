@@ -143,6 +143,13 @@ function placed(data: PaperdollSceneData, { item, base, image }: WornItem, frame
   return { item, image, ...art, sockets: sockets(data, art, item, scale, block), jewelSockets: jewelSockets(data, art, item, scale, block) };
 }
 
+/** A limb in its slot, drawn by the slot's picture and not its own art, which the game leaves a stand-in; any other item as {@link placed}. */
+function inSlot(data: PaperdollSceneData, worn: WornItem, slot: DollLayoutSlot, box: DollBox): SceneItem {
+  const item = placed(data, worn, box);
+
+  return slot.itemArt === undefined ? item : { ...item, ...slot.itemArt };
+}
+
 /** A two-handed weapon in its empty off hand, without its sockets. */
 function ghostOf(data: PaperdollSceneData, ghost: WornItem | null, frame: DollBox): SceneItem | null {
   return ghost === null ? null : { ...placed(data, ghost, frame), sockets: [], jewelSockets: [] };
@@ -192,15 +199,14 @@ export function buildScene(data: PaperdollSceneData, equipment: Equipment, weapo
     }
 
     const box = placeOf(layout, slot, wornIn, large);
-    // A limb shows its slot's picture, not its own art, which the game leaves a stand-in.
-    const worn = state.worn === null || slot.itemArt === undefined ? state.worn : { ...state.worn, image: slot.itemArt.image };
+    const { worn } = state;
 
     return [
       {
         id,
         ...box,
         frame: slot.frame ?? null,
-        item: worn === null ? null : placed(data, worn, box),
+        item: worn === null ? null : inSlot(data, worn, slot, box),
         emptyArt: worn === null ? (slot.itemArt ?? null) : null,
         locked: state.locked ? (slot.locked ?? null) : null,
         closed: state.locked,
@@ -251,6 +257,14 @@ export function buildScene(data: PaperdollSceneData, equipment: Equipment, weapo
         art: set === shownSet ? active : inactive,
       })),
     otherSetSlots,
-    unshown,
+    // A set the panel has no tab for is drawn nowhere, asked for or not: its items are hidden too.
+    unshown: [
+      ...unshown,
+      ...wornSlots.flatMap(({ id, weaponSet: set }) => {
+        const item = equipment[id];
+
+        return item !== undefined && set !== undefined && set > sets ? [{ slot: id, item, reason: 'not-unlocked' as const }] : [];
+      }),
+    ],
   };
 }
