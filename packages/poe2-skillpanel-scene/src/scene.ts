@@ -165,6 +165,19 @@ function iconOf(data: SkillPanelSceneData, { skill, active, warning }: PanelSkil
   return { ...box, pieces };
 }
 
+/** The free space between a name and the place of the level. */
+const NAME_GAP = 8;
+
+/**
+ * A name in the column before the level, a command's too, though its band has none: the game breaks "Command: Ruzhan's
+ * Trap" there (a screenshot of 1.0.1.2.2, which puts the column's width between 242 and 294).
+ */
+function nameLabel(data: SkillPanelSceneData, text: string, at: PanelPoint, origin: PanelPoint): SceneText {
+  const { name, level } = data.layout.row;
+
+  return { ...label(text, at, origin, 'left'), width: level.label.x - name.x - NAME_GAP };
+}
+
 /** A command's band, under the row's head. */
 function commandOf(data: SkillPanelSceneData, command: NonNullable<PanelSkill['commands']>[number], band: PanelPiece): SceneCommand {
   const { command: layout } = data.layout;
@@ -174,7 +187,7 @@ function commandOf(data: SkillPanelSceneData, command: NonNullable<PanelSkill['c
     icon: command.icon === null ? null : { image: command.icon, ...moved(boxOf(layout.icon), band) },
     frame: moved(layout.icon.frame, band),
     crown: moved(layout.crown, band),
-    name: label(command.name, layout.name, band, 'left'),
+    name: nameLabel(data, command.name, layout.name, band),
     stat: { ...moved(boxOf(layout.stat), band), text: command.stat === undefined ? null : label(command.stat, layout.stat.text, band, 'middle') },
   };
 }
@@ -271,7 +284,7 @@ function skillRow(data: SkillPanelSceneData, panelSkill: PanelSkill, skills: rea
     meta: gemOf(data, skill.gem)?.type === 'meta',
     label: name,
     icon: iconOf(data, panelSkill, origin),
-    name: collapsed ? null : label(name, row.name, origin, 'left'),
+    name: collapsed ? null : nameLabel(data, name, row.name, origin),
     level: collapsed ? null : levelOf(data, skill, origin),
     stat: statOf(data, panelSkill, origin),
     effect:

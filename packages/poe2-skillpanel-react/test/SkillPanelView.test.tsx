@@ -127,6 +127,19 @@ describe('SkillPanelView', () => {
     expect(host.querySelector<HTMLElement>('img[src="/art/TempoItem"]')!.style.clipPath).toBe('circle(24px at 40px 40px)');
   });
 
+  it("breaks a name longer than the scene's width into two lines, a command's too, and leaves one without a width in one", () => {
+    const long = (words: string) => ({ ...text(words), width: 270 });
+    const [, second] = SCENE.rows;
+    const rows = [row(0, { name: long('Whispers of the Damned') }), row(1, { commands: [{ ...second!.commands[0]!, name: long("Command: Ruzhan's Trap") }] })];
+
+    draw({ scene: { ...SCENE, rows } });
+    expect([...host.querySelectorAll<HTMLElement>('.poe2-skillpanel-name')].map(({ textContent, style }) => [textContent, style.width, style.whiteSpace])).toEqual([
+      ['Whispers of the Damned', '270px', 'normal'],
+      ['Skill 1', '', 'nowrap'],
+      ["Command: Ruzhan's Trap", '270px', 'normal'],
+    ]);
+  });
+
   it("draws a level something changes in its own colour, as the game does in blue", () => {
     draw({ scene: { ...SCENE, rows: [row(0), row(1, { level: { label: text('Level:'), value: text('12', 'middle'), changed: true } })] } });
 

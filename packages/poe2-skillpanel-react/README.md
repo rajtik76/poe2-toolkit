@@ -112,7 +112,10 @@ export function Skills({ data, tooltipData }: { data: GemData & { layout: PanelL
 - The window's background, the rows in its viewport, then its frame and its title
   bar over them. The rows scroll by the wheel, a touch or the keyboard; the game's
   scrollbar shows where they are, and is not drawn where they all fit.
-- Each row as the scene has it. A support's art is cut by its socket's circle (the
+- Each row as the scene has it. A skill's name too long for the place before its level
+  goes on on a second line, and so does a command's, as in the game (the scene's
+  `width`).
+  A support's art is cut by its socket's circle (the
   piece's `hole`). The plus and the minus of minions are white art, drawn in the
   text's colour.
 - The "Support Gem Capacity" text, red where there are more supports than the

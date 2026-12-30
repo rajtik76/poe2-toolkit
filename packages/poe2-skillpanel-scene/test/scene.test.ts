@@ -89,7 +89,7 @@ describe('buildScene', () => {
   it('shows the name and the level on an expanded row only, the button that changes it on both', () => {
     const [open, closed] = buildScene(data, [shown('Nova'), shown('Nova', [], { collapsed: true })]).rows;
 
-    expect(open!.name).toEqual({ text: 'Ice Nova', at: { x: 17 + 174, y: 25 + 40 }, align: 'left' });
+    expect(open!.name).toEqual({ text: 'Ice Nova', at: { x: 17 + 174, y: 25 + 40 }, align: 'left', width: 270 });
     expect(open!.level).toMatchObject({ label: { text: 'Level:' }, value: { text: '7', align: 'middle' } });
     expect([closed!.name, closed!.level]).toEqual([null, null]);
     expect([open!.toggle.art, closed!.toggle.art]).toEqual([layout.row.toggle.collapse, layout.row.toggle.expand]);
@@ -172,6 +172,14 @@ describe('buildScene', () => {
     // The sockets two bands lower.
     expect(row!.supports[0]!.y).toBe(25 + 134 - 36 + 136);
     expect([collapsed!.commands, collapsed!.height]).toEqual([[], 80]);
+  });
+
+  it("gives a skill's name and a command's the width before the level, where the game breaks a long one", () => {
+    const [row] = buildScene(data, [shown('Nova', [], { commands: [{ name: "Command: Ruzhan's Trap", icon: null }] })]).rows;
+    const { name, level } = data.layout.row;
+
+    expect([row!.name!.width, row!.commands[0]!.name.width]).toEqual([level.label.x - name.x - 8, level.label.x - name.x - 8]);
+    expect(row!.level!.label).not.toHaveProperty('width');
   });
 
   it("draws a meta gem's rings, a skill in its socket", () => {

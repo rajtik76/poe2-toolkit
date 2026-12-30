@@ -4,6 +4,12 @@ All notable changes to `@poe2-toolkit/skillpanel-scene` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `SceneText.width` on a skill's and a command's name: the width it has before the place of the level (#171).
+
 ## [5.8.0] - 2026-12-29
 
 ### Added

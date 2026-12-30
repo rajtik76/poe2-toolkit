@@ -113,7 +113,8 @@ A row has:
 - **`toggle`**: the button that collapses or expands it, its art by state.
 - **`icon`**: `pieces`, to draw in order.
 - **`name`**, **`level`**: a text and where it goes, `null` on a collapsed row; `level` also for a
-  skill given without one. `level.changed` where corruption or the character's modifiers
+  skill given without one. A name, a command's too, has a `width`, up to the place of the level:
+  the game breaks a longer one into two lines. `level.changed` where corruption or the character's modifiers
   changed it: the game draws the number in blue.
 - **`stat`**: the box, its text, its arrow, the weapon set, and the minions' buttons,
   white art to tint.

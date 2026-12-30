@@ -135,6 +135,11 @@ function Piece({ piece, artUrl }: { piece: PanelPiece; artUrl: (reference: strin
   return <img src={artUrl(piece.image)} alt="" draggable={false} style={{ ...placed(piece), maxWidth: 'none', ...clip, pointerEvents: 'none' }} />;
 }
 
+/** A name in the width the scene gives it, a longer one in two lines, as the game has them; in one line without. */
+function wrapped({ width }: SceneText): CSSProperties {
+  return width === undefined ? {} : { whiteSpace: 'normal', width, lineHeight: 0.9 };
+}
+
 /** A text where the scene puts it, at its middle height: from its left end, or round its middle. */
 function Text({ text, className, style }: { text: SceneText; className: string; style?: CSSProperties }) {
   return (
@@ -301,7 +306,7 @@ function Row({
       {row.skill !== null && (
         <button type="button" className="poe2-skillpanel-skill" aria-label={name} style={{ ...placed(row.icon), ...BARE }} {...hover({ row: index, part: 'icon' })} onClick={pick({ kind: 'skill', row })} />
       )}
-      {row.name !== null && <Text text={row.name} className="poe2-skillpanel-name" />}
+      {row.name !== null && <Text text={row.name} className="poe2-skillpanel-name" style={wrapped(row.name)} />}
       {row.level !== null && (
         <>
           <Text text={row.level.label} className="poe2-skillpanel-level" style={{ color: 'var(--poe2-skillpanel-label, #7b6750)' }} />
@@ -328,7 +333,7 @@ function Row({
           {command.icon !== null && <Piece piece={command.icon} artUrl={artUrl} />}
           <Piece piece={command.frame} artUrl={artUrl} />
           <Piece piece={command.crown} artUrl={artUrl} />
-          <Text text={command.name} className="poe2-skillpanel-name" style={{ whiteSpace: 'normal', width: command.stat.x - command.name.at.x, lineHeight: 0.85 }} />
+          <Text text={command.name} className="poe2-skillpanel-name" style={wrapped(command.name)} />
           <span style={{ ...placed(command.stat), boxSizing: 'border-box', background: '#0b0a09', border: '1px solid var(--poe2-skillpanel-border, #6b5a34)', pointerEvents: 'none' }} />
           {command.stat.text !== null && <Text text={command.stat.text} className="poe2-skillpanel-stat" />}
           <button

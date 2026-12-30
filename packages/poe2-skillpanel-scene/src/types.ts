@@ -152,6 +152,8 @@ export interface SceneText {
   text: string;
   at: PanelPoint;
   align: 'left' | 'middle';
+  /** On a skill's or a command's name: the width it has, before the place of the level. The game breaks a longer one into two lines. */
+  width?: number;
 }
 
 /** A support socket as drawn. */

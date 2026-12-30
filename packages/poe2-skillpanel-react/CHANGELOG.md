@@ -4,6 +4,14 @@ All notable changes to `@poe2-toolkit/skillpanel-react` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- A long skill name ran under its level ("Whispers of the Damned"): it goes on on a second line, as in the game (#171).
+  A command's breaks at the same width ("Command: Ruzhan's Trap"), not at its box, its lines a little further apart.
+  It needs `SceneText.width` of skillpanel-scene: without it a name stays in one line.
+
 ## [5.8.0] - 2026-12-29
 
 ### Changed
