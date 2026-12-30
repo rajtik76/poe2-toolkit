@@ -65,6 +65,14 @@ describe('treeStats', () => {
     expect(treeStats(DATA, { allocated: [] }, { jewels })).toEqual([]);
   });
 
+  it('counts the jewel in a socket an item grants, once with an allocated one', () => {
+    const jewels = { 3: [{ stat: 'life', value: 5, source: 'a mod' }] };
+    const given = [{ stat: 'life', value: 5, source: { kind: 'jewel', socket: 3, source: 'a mod' } }];
+
+    expect(treeStats(DATA, { allocated: [] }, { jewels, granted: [3] })).toEqual(given);
+    expect(treeStats(DATA, { allocated: [3] }, { jewels, granted: [3] })).toEqual(given);
+  });
+
   it('counts a passive and a jewel once though the allocation lists the node twice', () => {
     const jewels = { 3: [{ stat: 'life', value: 5, source: 'a mod' }] };
 

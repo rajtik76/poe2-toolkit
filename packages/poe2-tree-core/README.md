@@ -445,8 +445,9 @@ The options say what the allocation does not:
 
 - `weaponSet`: the set held, 1 without it. The passives of the other sets give nothing; for both, call it twice.
 - `jewels`: each jewel's stats by the skill id of its socket, as item-core's `itemStats` gives them
-  (tree-core does not read items). Only those in an allocated socket count.
-- `granted`: passives an item grants and no point pays, by skill id: an amulet's instilled notable.
+  (tree-core does not read items). Only those in an allocated or a `granted` socket count.
+- `granted`: passives an item grants and no point pays, by skill id: an amulet's instilled notable, or the
+  jewel socket it opens (Zarokh's Gift, 11184), whose jewel then counts too.
 
 What it does not do:
 
