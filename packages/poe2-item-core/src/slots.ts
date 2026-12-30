@@ -3,7 +3,7 @@
 import { baseRow } from './bases.js';
 import { own } from './own.js';
 import { modStats } from './stats.js';
-import type { CoreAugment, CoreBase, CoreMod, ItemInstance } from './types.js';
+import type { AugmentStat, CoreAugment, CoreBase, CoreMod, ItemInstance } from './types.js';
 
 /** The item class flag of armour: the gear jewellery socketable as other gear takes augments as. */
 const ARMOUR = 'ARMOUR';
@@ -127,22 +127,20 @@ export function augmentEffect(stats: Iterable<{ stat: string; value: number }>, 
 
 /**
  * An augment's stats raised by that many percent, each value's fraction dropped, a negative one's too (-20 by 28% is -25).
- * Each augment is raised alone, before they are summed: six Soul Cores of Azcapa of 10% with 16% more give 66% in the
+ * A value the game never scales (`scalable: false`: Legacy of Northpaw's critical hit chance) stays. Each augment is raised alone, before they are summed: six Soul Cores of Azcapa of 10% with 16% more give 66% in the
  * game, not 69%.
  */
-export function raisedStats(stats: readonly { stat: string; value: number }[], effect: number): { stat: string; value: number }[] {
-  return stats.map(({ stat, value }) => ({ stat, value: Math.trunc((value * (100 + effect)) / 100) }));
+export function raisedStats(stats: readonly AugmentStat[], effect: number): { stat: string; value: number }[] {
+  return stats.map(({ stat, value, scalable }) => ({ stat, value: scalable === false ? value : Math.trunc((value * (100 + effect)) / 100) }));
 }
 
 /**
  * Each stat the augments in an item's sockets give it, with its value, for the slots of theirs that apply
- * ({@link itemAugmentSlots}), in socket order; a stat two of them give comes twice. None without `data.augments`. Each
- * value is raised by the item's mods that raise it ({@link augmentEffect}), which need `data.mods`.
+ * ({@link itemAugmentSlots}), in socket order; a stat two of them give comes twice. None without `data.augments`. The
+ * values are the augments' own, not raised by the item's mods ({@link augmentEffect}): the limits read them, and no item
+ * seen in the game says whether a limit is raised.
  */
 export function augmentStats(data: SlotData & { augments?: Readonly<Record<string, AugmentEffects>> }, item: ItemInstance): { stat: string; value: number }[] {
-  const base = baseRow(data, item);
-  const stats = base === undefined ? [] : modStats(data, item, base);
-
   return item.sockets.flatMap((name) => {
     const augment = name === null ? undefined : own(data.augments, name);
 
@@ -152,7 +150,7 @@ export function augmentStats(data: SlotData & { augments?: Readonly<Record<strin
 
     const slots = itemAugmentSlots(data, item, augment);
 
-    return raisedStats(augment.effectStats.flatMap((entry) => (slots.includes(entry.slot) ? entry.stats : [])), augmentEffect(stats, augment));
+    return augment.effectStats.flatMap((entry) => (slots.includes(entry.slot) ? entry.stats.map(({ stat, value }) => ({ stat, value })) : []));
   });
 }
 

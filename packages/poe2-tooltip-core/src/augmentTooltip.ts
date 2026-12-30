@@ -7,6 +7,7 @@
  */
 
 import { augmentEffect, raisedStats } from '@poe2-toolkit/item-core';
+import type { AugmentStat } from '@poe2-toolkit/item-core';
 
 import { TOOLTIP_COLOURS } from './colours.js';
 import { markupInline, markupLines } from './markup.js';
@@ -69,9 +70,9 @@ export function socketedLines(
 
 /** The stats of `entries` (an augment's `effectStats` or `bondedStats`) an item of `slots` takes, as {@link socketedLines} keeps the lines. */
 export function slotStats(
-  entries: readonly { slot: string; stats: { stat: string; value: number }[] }[],
+  entries: readonly { slot: string; stats: AugmentStat[] }[],
   slots: readonly string[] | null,
-): { stat: string; value: number }[] {
+): AugmentStat[] {
   return entries.filter(({ slot }) => slot === '' || slots === null || slots.includes(slot)).flatMap((entry) => entry.stats);
 }
 

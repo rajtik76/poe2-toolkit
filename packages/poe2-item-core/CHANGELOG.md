@@ -9,10 +9,12 @@ follow [Semantic Versioning](https://semver.org/).
 ### Added
 
 - `assembleItem` takes a Bloodforged mod ("Immune to Chill" of blood on boots) on an item its spawn weights let it on
-  (#164): fractured (new problem `not-fractured`), one on an item (`limit`). Before, each was `not-on-base`.
-- `augmentStats(data, item)`: each stat the augments in an item's sockets give it, with its value (#166), raised by the
-  item's mods that raise it (#153: `augmentEffect`, `raisedStats`, `CoreAugment.effectStat`). The types
-  of what it and `itemAugmentSlots` read are exported (`SlotData`, `SlotBase`, `AugmentEffects`).
+  (#164): fractured (new problem `not-fractured`), one on an item (`limit`), of its level or above (`item-level`).
+  Before, each was `not-on-base`.
+- `augmentStats(data, item)`: each stat the augments in an item's sockets give it, with its value (#166). The types
+  of what it and `itemAugmentSlots` read are exported (`SlotData`, `SlotBase`, `AugmentEffects`, `AugmentStat`).
+- `augmentEffect` and `raisedStats`: by how many percent an item's mods raise an augment, and its stats raised by it
+  (#153). They read `CoreAugment.effectStat` and `AugmentStat.scalable`.
 
 ## [5.8.0] - 2026-12-29
 

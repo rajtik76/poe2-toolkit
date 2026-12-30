@@ -1,6 +1,7 @@
 /** `@poe2-toolkit/item-core`: an item as a player has it, its sockets with the augments in them and its jewel sockets with their jewels, by the game's data, and put together from its parts and checked. No DOM. */
 
 export type {
+  AugmentStat,
   CoreAugment,
   CoreAugmentLimit,
   CoreBase,

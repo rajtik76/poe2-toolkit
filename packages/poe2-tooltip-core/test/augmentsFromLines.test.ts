@@ -116,6 +116,24 @@ describe('augmentsFromLines', () => {
     ]);
   });
 
+  it("raises them by the effect as the item's tooltip has it, another mod's raise in it, and leaves what the game never scales", () => {
+    const mods = {
+      Runes: mod([['local_socketed_items_effect_+%', 20, 20]]),
+      Magnitudes: { ...mod([['explicit_magnitudes', 50, 50]]), rolls: [{ stat: 'explicit_magnitudes', min: 50, max: 50, raises: { tags: [], implicits: false, explicits: true } }] },
+    };
+    const fixed = rune({}, { effectStats: [{ slot: 'Helmets', stats: [{ stat: 'life', value: 40, scalable: false }] }] });
+    const data = { ...DATA, augments: { 'Big Rune': rune({ fire_res: 40 }), 'Fixed Rune': fixed }, mods };
+    const raised = hat(1, { explicits: [{ id: 'Runes', values: [20] }, { id: 'Magnitudes', values: [50] }] });
+
+    // 20% raised by 50% is 30%: 40 is 52, not 48.
+    expect(augmentsFromLines(data, raised, ['+52% to Fire Resistance (rune)'])).toEqual([['Big Rune']]);
+    expect(augmentsFromLines(data, raised, ['+40 to maximum Life (rune)'])).toEqual([['Fixed Rune']]);
+  });
+
+  it('finds none for a base the data does not have', () => {
+    expect(augmentsFromLines(DATA, { base: 'Nowhere', rarity: 'rare', sockets: [null] }, ['+12% to Fire Resistance (rune)'])).toEqual([]);
+  });
+
   it('finds in a corrupted item an augment that went in before', () => {
     expect(augmentsFromLines(DATA, hat(1, { corrupted: true }), ['+7 to maximum Life (rune)'])).toEqual([['Touched Shard']]);
   });

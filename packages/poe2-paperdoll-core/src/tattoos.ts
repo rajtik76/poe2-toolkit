@@ -51,6 +51,6 @@ export function wornTattoos(data: PaperdollCoreData, runes: readonly (string | n
 export function tattooStats(data: PaperdollCoreData, runes: readonly (string | null)[]): { stat: string; value: number }[] {
   return wornTattoos(data, runes).flatMap(({ rune, slots }) =>
     // A rune with slots is one the data has.
-    slots.length === 0 ? [] : (data.augments![rune!]!.effectStats ?? []).flatMap((entry) => (slots.includes(entry.slot) ? [...entry.stats] : [])),
+    slots.length === 0 ? [] : (data.augments![rune!]!.effectStats ?? []).flatMap((entry) => (slots.includes(entry.slot) ? entry.stats.map(({ stat, value }) => ({ stat, value })) : [])),
   );
 }

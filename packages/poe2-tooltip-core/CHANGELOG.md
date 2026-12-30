@@ -6,11 +6,20 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `instanceData` takes the runes on the body, `buildScene`'s `tattooedRunes`, as a third argument (#169).
+
 ### Fixed
 
 - "Increased effect of Socketed Runes", "Soul Cores" and "Augment Items" raise the socketed augments (#153): their lines,
   the bonded ones too, the item's properties, and what `augmentsFromLines` looks for. For runes and soul cores it needs
-  rune-extractor's data extracted again (`effectStat`).
+  rune-extractor's data extracted again (`effectStat`), and so does a value the game never scales to stay (`scalable`).
+
+### Changed
+
+- `augmentsFromLines` reads the item's mods as its tooltip does, so it throws for a mod or a kind of quality the data does
+  not have (#153).
 
 ## [5.8.0] - 2026-12-29
 

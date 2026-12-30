@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { affixLimits, augmentEffect, augmentStats, qualityLimit, raisedStats, socketLimit, withQuality } from '../src/index.js';
-import type { CoreBase, CoreMod, ItemInstance, LimitData } from '../src/index.js';
+import type { CoreAugment, CoreBase, CoreMod, ItemInstance, LimitData } from '../src/index.js';
 
 const base = (extra: Partial<CoreBase>): CoreBase => ({ itemClass: 'Body Armour', classFlags: ['ARMOUR'], maxSockets: 2, maxQuality: 20, ...extra });
 const roll = (stat: string, min: number, max = min): CoreMod => ({ rolls: [{ stat, min, max }] });
@@ -44,20 +44,34 @@ describe('augmentStats', () => {
     Core: { slotClasses: { All: [] }, slotFlags: { All: null }, effectStat: 'local_soul_core_effect_+%', effectStats: [{ slot: 'All', stats: [{ stat: 'gold', value: 10 }, { stat: 'regen', value: -20 }] }] },
     Idol: { slotClasses: { All: [] }, slotFlags: { All: null }, effectStats: [{ slot: 'All', stats: [{ stat: 'gold', value: 5 }] }] },
   };
-  const data = { items: DATA.items, augments, mods: { Cores: roll('local_soul_core_effect_+%', 10, 20), Every: roll('local_socketed_items_effect_+%', 60) } };
+  const data = { items: DATA.items, augments, mods: { Every: roll('local_socketed_items_effect_+%', 60) } };
   const stats = (name: string, ...explicits: { id: string; values: number[] }[]) => augmentStats(data, item('Vaal Cuirass', { sockets: [name, null], explicits })).map(({ value }) => value);
 
-  it("raises each augment alone by the item's mods for its kind and for every kind, the fraction dropped", () => {
+  it("gives the augments' own values, whatever raises their effect", () => {
     expect(stats('Core')).toEqual([10, -20]);
-    // 11.6 and -23.2: six of these are 66 in the game, not 69.
-    expect(stats('Core', { id: 'Cores', values: [16] })).toEqual([11, -23]);
-    expect(stats('Core', { id: 'Every', values: [60] })).toEqual([16, -32]);
-    expect(stats('Core', { id: 'Cores', values: [10] }, { id: 'Every', values: [60] })).toEqual([17, -34]);
-    // An idol has no stat of its kind.
-    expect(stats('Idol', { id: 'Cores', values: [16] })).toEqual([5]);
-    expect([augmentEffect([], augments.Core), raisedStats([{ stat: 'a', value: 7 }], 0)]).toEqual([0, [{ stat: 'a', value: 7 }]]);
+    expect(stats('Core', { id: 'Every', values: [60] })).toEqual([10, -20]);
+    expect(stats('Idol')).toEqual([5]);
     // A base the data lacks takes none.
     expect(augmentStats(data, item('Nowhere', { sockets: ['Core'] }))).toEqual([]);
+  });
+});
+
+describe('augmentEffect', () => {
+  const [cores, every] = [{ stat: 'local_soul_core_effect_+%', value: 10 }, { stat: 'local_socketed_items_effect_+%', value: 60 }];
+
+  it("adds up what raises the augment's kind and what raises every kind", () => {
+    expect(augmentEffect([cores, every, { stat: 'gold', value: 5 }], { effectStat: cores.stat })).toBe(70);
+    // An idol has no stat of its kind.
+    expect(augmentEffect([cores, every], {})).toBe(60);
+    expect(augmentEffect([], { effectStat: cores.stat })).toBe(0);
+  });
+});
+
+describe('raisedStats', () => {
+  it('drops the fraction of each value and leaves one the game never scales', () => {
+    // 11.6 and -23.2: six of the first are 66 in the game, not 69.
+    expect(raisedStats([{ stat: 'gold', value: 10 }, { stat: 'regen', value: -20 }], 16)).toEqual([{ stat: 'gold', value: 11 }, { stat: 'regen', value: -23 }]);
+    expect(raisedStats([{ stat: 'crit', value: 700, scalable: false }], 60)).toEqual([{ stat: 'crit', value: 700 }]);
   });
 });
 
@@ -148,5 +162,14 @@ describe('qualityLimit', () => {
   it('keeps withQuality to it', () => {
     expect(withQuality(DATA, item('Life Flask', { corrupted: true }), 99).quality).toBe(23);
     expect(withQuality(DATA, item('Life Flask'), 99).quality).toBe(20);
+  });
+});
+
+describe('the limits an augment sets', () => {
+  it("are its own values, not raised by the item's effect of socketed augments", () => {
+    const augments = { Grit: { ...({} as CoreAugment), slotClasses: { All: [] }, slotFlags: { All: null }, effectStats: [{ slot: 'All', stats: [{ stat: 'local_maximum_quality_is_%', value: 40 }] }] } };
+    const data = { ...DATA, augments, mods: { ...DATA.mods, Every: roll('local_socketed_items_effect_+%', 60) } };
+
+    expect(qualityLimit(data, item('Vaal Cuirass', { sockets: ['Grit'], explicits: [{ id: 'Every', values: [60] }] }))).toBe(40);
   });
 });

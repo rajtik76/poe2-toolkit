@@ -83,6 +83,14 @@ export interface CoreMod {
   tagIds?: readonly string[];
 }
 
+/** A stat an augment gives, with its raw value. */
+export interface AugmentStat {
+  stat: string;
+  value: number;
+  /** `false` for a value the game never scales (rune-extractor's): no effect of socketed augments raises it. */
+  scalable?: false;
+}
+
 /** How many augments of a kind an item may hold, as rune-extractor gives it. */
 export interface CoreAugmentLimit {
   /** The limit's row: augments of a `shared` limit with the same id are counted together. */
@@ -117,7 +125,7 @@ export interface CoreAugment {
    * The stats of its effects by slot, as rune-extractor gives them: what an augment does to the item beside its lines,
    * Cadigan's Epiphany's `dummy_display_stat_rune_create_jewel_socket` on gloves. Missing for none.
    */
-  effectStats?: readonly { slot: string; stats: readonly { stat: string; value: number }[] }[];
+  effectStats?: readonly { slot: string; stats: readonly AugmentStat[] }[];
   /**
    * The tags it gives the item it is socketed in, by slot, as rune-extractor gives them (`itemTags`): a warping rune's
    * `soul` on a body armour. Missing for none.

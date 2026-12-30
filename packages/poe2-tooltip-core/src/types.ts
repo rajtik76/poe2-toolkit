@@ -1,5 +1,6 @@
 import type { QualityBonus } from '@poe2-toolkit/gem-extractor/quality';
 import type { StatDescriptions } from '@poe2-toolkit/ggpk/stat-descriptions';
+import type { AugmentStat } from '@poe2-toolkit/item-core';
 import type { Bone } from '@poe2-toolkit/mod-extractor/rolls';
 import type { NodeKindFlags, QuestReward, TreeNode } from '@poe2-toolkit/tree-core';
 
@@ -760,9 +761,9 @@ export interface TooltipAugment {
   /** As `effectsMarkup`, for `bonded`. */
   bondedMarkup?: string[];
   /** The stats behind `effects`, one entry per slot, keyed as the lines name it: what an item applies of it. */
-  effectStats?: { slot: string; stats: { stat: string; value: number }[] }[];
+  effectStats?: { slot: string; stats: AugmentStat[] }[];
   /** The same behind `bonded`. */
-  bondedStats?: { slot: string; stats: { stat: string; value: number }[] }[];
+  bondedStats?: { slot: string; stats: AugmentStat[] }[];
   /** "Rune", "Soul Core", "Idol", ... */
   type: string | null;
   typeMarkup?: string;

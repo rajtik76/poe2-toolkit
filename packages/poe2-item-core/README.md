@@ -295,11 +295,15 @@ console.log(itemAugmentSlots(data, belt, data.augments['Ancient Rune of Retaliat
 
 `augmentStats(data, item)` gives each stat the augments in the item's sockets give
 it, with its value, for those slots alone, in socket order; a stat two of them give
-comes twice. None without `data.augments`. The item's mods that raise
-the effect of its augments are applied (`augmentEffect`: "increased effect of Socketed
-Augment Items", and that of the augment's kind, rune-extractor's `effectStat`): each
-value of each augment alone, its fraction dropped (`raisedStats`), before anything is
-summed. Six Soul Cores of Azcapa of 10% with 16% more are 66% in the game; Path of
+comes twice. None without `data.augments`. The values are the augments' own: the limits
+(`qualityLimit`, `affixLimits`, `craftedLimit`) read them, and no item seen in the game says
+whether a limit is raised.
+
+What the item shows of its augments is raised by its mods, and tooltip-core does it with two
+functions of this package. `augmentEffect(stats, augment)` is by how many percent: "increased
+effect of Socketed Augment Items", and that of the augment's kind (rune-extractor's
+`effectStat`). `raisedStats(stats, effect)` raises each value of one augment, its fraction
+dropped, before anything is summed; a value the game never scales (`scalable: false`) stays. Six Soul Cores of Azcapa of 10% with 16% more are 66% in the game; Path of
 Building, which raises their sum, has 69%.
 
 ```ts
@@ -473,7 +477,7 @@ Every part is read before it throws, so `problems` names them all, in order:
   `data.bones` desecrates (`not-on-base`). A unique's mods by the same rules, by their marks alone, and one of the
   desecrated pool may have the mark, any number of them: Heart of the Well's own are of it, and
   those a desecration puts on Undying Hate. An implicit and an enchantment have no mark (`not-explicit`). A fractured mod may be of a level above the item's: a wand of item level
-  8 has one of level 16 in the game (1.0.1.2.2).
+  8 has one of level 16 in the game (1.0.1.2.2). A Bloodforged one may not (`item-level`).
 - **Enchantments** (`enchants`) are a corruption's or an instilled notable
   (`not-enchant`), each once (`duplicate`) and as many as the item holds of its kind (`limit`:
   `enchantLimits`). A corruption's needs a `corrupted` item

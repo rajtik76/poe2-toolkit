@@ -7,10 +7,13 @@
 
 import { renderBlock, statIndexOf } from '@poe2-toolkit/ggpk/stat-descriptions';
 import type { StatIndex } from '@poe2-toolkit/ggpk/stat-descriptions';
-import { augmentStats, heldProblem, socketedAugments } from '@poe2-toolkit/item-core';
+import { heldProblem, socketedAugments } from '@poe2-toolkit/item-core';
 import type { ItemInstance } from '@poe2-toolkit/item-core';
 
+import { socketedStats } from './augmentTooltip.js';
+import { itemInstanceInput } from './instanceInput.js';
 import type { ItemInstanceData } from './instanceInput.js';
+import { itemMods, statTotals } from './itemMods.js';
 
 /** The marker the copied text puts after an augment's line. */
 const RUNE_MARKER = /\s*\(rune\)\s*$/;
@@ -33,22 +36,37 @@ function numbers(line: string): number[] {
   return [...line.matchAll(NUMBER)].map(([number]) => Math.abs(Number(number)));
 }
 
+/** The stats of the item's own mods, summed, their values raised as its tooltip raises them: what raises its augments. */
+function ownStats(data: ItemInstanceData, item: ItemInstance): Map<string, number> {
+  const input = itemInstanceInput(data, item);
+
+  if (input === null) {
+    return new Map();
+  }
+
+  const { implicits, explicits, enchants } = itemMods(input);
+
+  return statTotals([...implicits, ...explicits, ...enchants]);
+}
+
 /**
  * The lines of the augments in the item's sockets as the item's tooltip writes them without the character's bonded
- * ones: their stats for the item's slots, raised by its mods that raise them, summed by stat, in the descriptions' order, a line of several rows split into
- * them. `null` where a stat has no description, or an augment no stats (rune-extractor from before `effectStats`).
+ * ones: their stats for the item's slots, raised by its mods that raise them (`own`, {@link ownStats}), summed by stat, in
+ * the descriptions' order, a line of several rows split into them. `null` where a stat has no description, or an augment no stats (rune-extractor from before `effectStats`).
  */
-function linesOf(data: ItemInstanceData, index: StatIndex, item: ItemInstance): string[] | null {
+function linesOf(data: ItemInstanceData, index: StatIndex, own: ReadonlyMap<string, number>, item: ItemInstance): string[] | null {
   const { augments } = socketedAugments(data, item);
-
-  if (!augments.every(({ augment }) => augment.effectStats !== undefined)) {
-    return null;
-  }
 
   const totals = new Map<string, number>();
 
-  for (const { stat, value } of augmentStats(data, item)) {
-    totals.set(stat, (totals.get(stat) ?? 0) + value);
+  for (const { augment, slots } of augments) {
+    if (augment.effectStats === undefined) {
+      return null;
+    }
+
+    for (const { stat, value } of socketedStats(augment, augment.effectStats, slots, own)) {
+      totals.set(stat, (totals.get(stat) ?? 0) + value);
+    }
   }
 
   const written = renderBlock(index, [...totals.keys()], [...totals.values()], { descriptionOrder: true });
@@ -72,7 +90,8 @@ function sameLines(a: readonly string[], b: readonly string[]): boolean {
  * A candidate is an augment whose own lines, alone in the item, are all lines of `lines` in kind (their numbers aside);
  * the search stops a combination once a line of it adds up past the line given, so it does not find a combination where
  * one augment lowers what another raises.
- * @throws When `data` has no `descriptions` (rune-extractor's), which write the lines.
+ * @throws When `data` has no `descriptions` (rune-extractor's), which write the lines, and as `buildTooltip` does for a
+ * mod or a kind of quality of the item the data does not have.
  */
 export function augmentsFromLines(data: ItemInstanceData, item: ItemInstance, lines: readonly string[]): (string | null)[][] {
   if (data.descriptions === undefined) {
@@ -81,6 +100,7 @@ export function augmentsFromLines(data: ItemInstanceData, item: ItemInstance, li
 
   const index = statIndexOf(data.descriptions);
   const empty: ItemInstance = { ...item, sockets: item.sockets.map(() => null) };
+  const own = ownStats(data, empty);
   const sockets = empty.sockets.length;
   const target = lines.map(normal).filter((line) => line !== '');
   const kinds = new Map<string, number[][]>();
@@ -99,7 +119,7 @@ export function augmentsFromLines(data: ItemInstanceData, item: ItemInstance, li
       : Object.keys(data.augments)
           .filter((name) => heldProblem(data, empty, 0, name) === null)
           .filter((name) => {
-            const alone = linesOf(data, index, filled([name]));
+            const alone = linesOf(data, index, own, filled([name]));
 
             return alone !== null && alone.length > 0 && within(alone);
           })
@@ -110,7 +130,7 @@ export function augmentsFromLines(data: ItemInstanceData, item: ItemInstance, li
     for (let at = from; at < candidates.length && picked.length < sockets; at += 1) {
       const names = [...picked, candidates[at]!];
       // Every candidate's stats are written alone, so they are together.
-      const written = linesOf(data, index, filled(names))!;
+      const written = linesOf(data, index, own, filled(names))!;
 
       if (!within(written) || heldProblem(data, filled(picked), picked.length, candidates[at]!) !== null) {
         continue;

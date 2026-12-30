@@ -393,7 +393,7 @@ sceptre and belts, a separator between the groups:
   without their slot, the stats of all of them summed by stat (two Greater
   Iron Runes in a body armour are one "36% increased Armour, Evasion and
   Energy Shield"), each raised by the item's "increased effect of Socketed Augment
-  Items", "Runes" or "Soul Cores" (item-core's `augmentEffect`), the bonded ones with `bonded` after "Bonded:". Where that
+  Items", "Runes" or "Soul Cores" (item-core's `augmentEffect`; not a value the game never scales), the bonded ones with `bonded` after "Bonded:". Where that
   cannot be written (no descriptions, an augment of an older rune-extractor
   without `effectStats`, a stat the descriptions lack), each augment's own
   lines, without their slot;
@@ -876,7 +876,7 @@ do (two Lesser Runes sum as one), none where none does. Each augment is one the
 item can hold by item-core's `heldProblem` (its slots, a unique, its limit; one
 that goes in no corrupted item may have gone in before). The marker may be kept or taken off; the bonded lines, which the
 game shows for a character who has them, are not to be given. It throws
-without `data.descriptions`.
+without `data.descriptions`, and as `buildTooltip` does for a mod of the item the data does not have.
 
 A candidate is an augment whose own lines, alone in the item, are all of the
 kinds the lines have (their numbers aside), and a combination stops once one of
@@ -907,16 +907,17 @@ console.log(found);
 
 #### The data some items need
 
-`instanceData(data, items)` picks out of the extractors' data what the items'
+`instanceData(data, items, tattooedRunes?)` picks out of the extractors' data what the items'
 tooltips read, and what a paper doll of them reads (paperdoll-scene's
 `buildScene`, beside its panel): for a page that gets only the records of the
 items it shows. Their tooltips come out the same as from the whole data (a
-test keeps it so). It picks:
+test keeps it so). The runes on the character's body (`buildScene`'s `tattooedRunes`) are in
+no item's sockets, so they are given apart. It picks:
 
 | Record | Keys | Fields read |
 |---|---|---|
 | `items` (item-extractor) | each item's `base` and its `unique` | `TooltipItem`: `rarity`, `classLabel`, `classLabelMarkup`, `req`, `armour`, `weapon`, `spirit`, `dropLevel`, `flavourText`, `implicits`, `tags`, `flask`, `grantedSkills`, `limit`, `origin`, `unmodifiable`; item-core's `CoreBase`: `itemClass`, `classFlags`, `maxSockets`, `maxQuality`, `jewelSockets`, `socketCap`, `socketsAs`, `qualityCap`, `width`, `height`, `baseVariants` (each with these fields too); the paper doll's `DollItem`: `inventoryType`, `icon`, `twoHanded`, `variants` |
-| `augments` (rune-extractor) | the augments in their sockets | `TooltipAugment` (all its fields); item-core's `CoreAugment`: `slotClasses`, `slotFlags`, `limit`, `socketBound`, `canSocketIn...`; the paper doll's `socketArtShown` |
+| `augments` (rune-extractor) | the augments in their sockets, and the `tattooedRunes` | `TooltipAugment` (all its fields); item-core's `CoreAugment`: `slotClasses`, `slotFlags`, `limit`, `socketBound`, `canSocketIn...`; the paper doll's `socketArtShown` |
 | `mods` (mod-extractor) | the base's `implicits`, the item's `implicits`, `explicits` and `enchants` | `TooltipMod`: `name`, `generationType`, `level`, `stats`, `statsMarkup`, `rolls`, `domain`, `group`, `tier`, `spawnWeights`, `grantedSkills`, `tagIds`, `radiusPassives`, `transformedFrom` |
 | `modLadders` (mod-extractor's `ladders`, else its `mods`) | every mod of those mods' `group`s | `domain`, `generationType`, `group`, `level`, `tier`, `spawnWeights`, `essenceItemClasses`: the advanced view's tier |
 | `bones` (mod-extractor's) | all of them | `itemClasses`, `tag`: the tier of a desecrated mod only a bone's tag lets on |
