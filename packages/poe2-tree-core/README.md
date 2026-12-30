@@ -315,7 +315,7 @@ one of them: 5% increased Damage, Defences or Cost Efficiency.
 - When the passive goes, the pick goes with it, on the same click
   (`toggleAscendancyAllocation`, `clearAscendancyAllocation`), and
   `pruneAllocation` drops one a build should not have. The node is then without a
-  pick, as in Path of Building; what the game does then has not been checked.
+  pick; what the game does then has not been checked.
 
 ```ts
 import { readFileSync } from 'node:fs';
