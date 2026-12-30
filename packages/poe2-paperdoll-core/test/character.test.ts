@@ -99,10 +99,12 @@ describe.skipIf(!available)("a real character's attributes", () => {
       ...Object.values(mods).flatMap(({ rolls }) => rolls.map(({ stat }) => stat)),
       ...Object.values(augments).flatMap(({ effectStats = [] }) => effectStats.flatMap((entry) => entry.stats.map(({ stat }) => stat))),
     ]);
+    // They change what a passive, a jewel or an item gives, and with it any attribute of theirs.
+    const changing = /passives?_(in_radius_)?(effect|does|grant_nothing|applied)|passives_in_radius_(applied|grant_nothing)|copy_stats|nearby_passives_|alternate_tree_version|effect_of_bonuses|(socket|quiver|focus)_(mod_)?effect_\+%|socket_mod_effect|instead_of_you|arcane_archery/;
     const unknown = [...stats].filter((stat) => {
       const { breakdown, notApplied } = characterAttributes({ str: 0, dex: 0, int: 0 }, [{ stat, value: 1 }]);
 
-      return named.test(stat) && !others.test(stat) && notApplied.length === 0 && Object.values(breakdown).every(({ flat, increased }) => flat.length + increased.length === 0);
+      return ((named.test(stat) && !others.test(stat)) || changing.test(stat)) && notApplied.length === 0 && Object.values(breakdown).every(({ flat, increased }) => flat.length + increased.length === 0);
     });
 
     expect(unknown).toEqual([]);

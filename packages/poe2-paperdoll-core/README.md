@@ -281,8 +281,11 @@ of `treeStats` and `equipmentStats` stay with their values.
 - **Not seen in the game:** several percents on one attribute, which are added up here, and a fraction under a half, which is
   rounded down here: to the nearest whole number, as Path of Building does it.
 - **`notApplied`** lists the stats met that change an attribute and are not counted, as how the game counts them was not
-  seen: "20% less Attributes", "Body Armour grants 20% increased Strength", "5% increased Attributes per Socket filled",
-  or what raises all bonuses of the rings. With any there, the attributes are not certain.
+  seen: "20% less Attributes", "Body Armour grants 20% increased Strength", "5% increased Attributes per Socket filled".
+  So are what changes all that an item, a jewel or a passive gives, whether or not that has an attribute: the bonuses of
+  the rings raised, the effect of small passives, Strength from passives in a jewel's radius made Dexterity, passives
+  conquered by a historic jewel. And so is an attribute a jewel gives to the passives in its radius (item-core's
+  `radiusPassives`). With any there, the attributes are not certain.
 
 ## What it reads of the data
 

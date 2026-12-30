@@ -93,4 +93,12 @@ describe('characterAttributes', () => {
 
     expect(characterAttributes(BASE, [less])).toMatchObject({ attributes: BASE, notApplied: [less] });
   });
+
+  it("gives back an attribute of the passives in a jewel's radius, not counted, and no other stat of theirs", () => {
+    const strength = { ...stat('strength_+%', 3), radiusPassives: 'notable' as const };
+    const flat = { ...stat('base_strength', 5), radiusPassives: 'small' as const };
+    const life = { ...stat('life', 5), radiusPassives: 'small' as const };
+
+    expect(characterAttributes(BASE, [strength, flat, life])).toMatchObject({ attributes: BASE, notApplied: [strength, flat] });
+  });
 });

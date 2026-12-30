@@ -9,6 +9,8 @@ const ATTRIBUTES: readonly Attribute[] = ['str', 'dex', 'int'];
 interface StatValue {
   stat: string;
   value: number;
+  /** Each passive in a jewel's radius gets it, the character does not (item-core's `ItemStat`). */
+  radiusPassives?: 'small' | 'notable';
 }
 
 /** One attribute and what it is made of. */
@@ -46,7 +48,7 @@ const NAMED: readonly (readonly [words: string, attributes: readonly Attribute[]
 const FLAT = new Map(NAMED.flatMap(([words, attributes]) => [`base_${words}`, `additional_${words}`].map((stat) => [stat, attributes] as const)));
 
 /** What raises an attribute: `strength_+%`. */
-const INCREASED = new Map(NAMED.map(([words, attributes]) => [`${words}_+%`, attributes] as const));
+const INCREASED: ReadonlyMap<string, readonly Attribute[]> = new Map(NAMED.map(([words, attributes]) => [`${words}_+%`, attributes] as const));
 
 /**
  * The stats that change an attribute by something other than their own value, or change what other parts give: how the
@@ -75,7 +77,30 @@ const NOT_APPLIED: ReadonlySet<string> = new Set([
   'equipped_amulet_effect_of_bonuses_+%',
   'empowered_medallion_amulet_effect_of_bonuses_+%',
   'phylactery_jewel_socket_effect_+%',
+  'quiver_mod_effect_+%',
+  'focus_mod_effect_+%',
+  // "50% less bonuses gained from Equipped Wand".
+  'keystone_arcane_archery',
+  'local_unique_jewel_passive_jewel_socket_mod_effect_+%_with_corrupted_magic_jewel_socketed',
+  'local_unique_jewel_passive_jewel_socket_mod_effect_+%_with_corrupted_rare_jewel_socketed',
   'minions_get_amulet_stats_instead_of_you',
+  // What raises, takes away, copies or changes what passives give.
+  'small_passives_effect_+%',
+  'local_jewel_small_passive_in_radius_effect_+%',
+  'local_jewel_notable_passive_in_radius_effect_+%',
+  'local_unique_jewel_non_keystone_passive_in_radius_effect_+%',
+  'local_unique_jewel_notable_passive_in_radius_does_nothing',
+  'local_jewel_allocated_non_notable_passives_in_radius_grant_nothing',
+  'local_jewel_copy_stats_from_unallocated_non_notable_passives_in_radius',
+  'local_unique_jewel_passives_in_radius_applied_to_minions_instead',
+  'local_jewel_nearby_passives_str_to_dex',
+  'local_jewel_nearby_passives_str_to_int',
+  'local_jewel_nearby_passives_dex_to_str',
+  'local_jewel_nearby_passives_dex_to_int',
+  'local_jewel_nearby_passives_int_to_str',
+  'local_jewel_nearby_passives_int_to_dex',
+  // "Passives in radius are Conquered by the Vaal".
+  'local_unique_jewel_alternate_tree_version',
 ]);
 
 /**
@@ -83,11 +108,13 @@ const NOT_APPLIED: ReadonlySet<string> = new Set([
  * stats of its tree and its equipment together (tree-core's `treeStats`, {@link equipmentStats}, or an app's own list):
  * what adds to an attribute is summed, then raised by the sum of what increases it, rounded to the nearest whole
  * number, never below 0. The entries come back as given in the breakdown, so a source stays with its value. Every other
- * stat is left alone.
+ * stat is left alone. An attribute a jewel gives to the passives in its radius (`radiusPassives`) is not counted either,
+ * and is in `notApplied`.
  */
 export function characterAttributes<S extends StatValue>(base: Readonly<Record<Attribute, number>>, stats: readonly S[]): CharacterAttributes<S> {
+  const counted = stats.filter(({ radiusPassives }) => radiusPassives === undefined);
   const total = (attribute: Attribute): AttributeTotal<S> => {
-    const of = (names: ReadonlyMap<string, readonly Attribute[]>) => stats.filter(({ stat }) => names.get(stat)?.includes(attribute) === true);
+    const of = (names: ReadonlyMap<string, readonly Attribute[]>) => counted.filter(({ stat }) => names.get(stat)?.includes(attribute) === true);
     const sum = (entries: readonly S[]) => entries.reduce((all, { value }) => all + value, 0);
     const [flat, increased] = [of(FLAT), of(INCREASED)];
 
@@ -98,6 +125,6 @@ export function characterAttributes<S extends StatValue>(base: Readonly<Record<A
   return {
     attributes: { str: breakdown.str.value, dex: breakdown.dex.value, int: breakdown.int.value },
     breakdown,
-    notApplied: stats.filter(({ stat }) => NOT_APPLIED.has(stat)),
+    notApplied: stats.filter(({ stat, radiusPassives }) => NOT_APPLIED.has(stat) || (radiusPassives !== undefined && (FLAT.has(stat) || INCREASED.has(stat)))),
   };
 }

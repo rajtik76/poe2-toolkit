@@ -20,6 +20,8 @@ export interface EquipmentStat {
   stat: string;
   value: number;
   source: EquipmentStatSource;
+  /** Of a jewel in an item: item-core's mark of what goes to the passives in its radius, in no total. */
+  radiusPassives?: 'small' | 'notable';
 }
 
 /** What the character has of what only some have, which weapon set it holds, and the runes on its body. */
@@ -44,7 +46,7 @@ export function equipmentStats(data: EquipmentStatsData, equipment: Equipment, o
   const items = wornEquipment(data, equipment, worn).slots.flatMap(({ id, weaponSet: set, worn: item }): EquipmentStat[] =>
     item === null || (set !== undefined && set !== weaponSet)
       ? []
-      : itemStats(data, item.item).map(({ stat, value, source }) => ({ stat, value, source: { kind: 'item', slot: id, source } })),
+      : itemStats(data, item.item).map((each) => ({ ...each, source: { kind: 'item', slot: id, source: each.source } })),
   );
   const tattoos = options.tattoos === true ? tattooSocketStats(data, tattooedRunes) : [];
 
