@@ -9,7 +9,7 @@ import { unlocked } from './lock.js';
 import { own } from './own.js';
 import { augmentSlots, itemAugmentSlots } from './slots.js';
 import type { SocketData } from './sockets.js';
-import { itemStats, modStats } from './stats.js';
+import { itemStatIds, modStats } from './stats.js';
 import type { CoreAugment, CoreBase, ItemInstance, JewelProblem } from './types.js';
 
 /** "Destroys all Augment Sockets on the item to create a Jewel Socket": Cadigan's Epiphany's stat, its value the count. */
@@ -93,7 +93,7 @@ export function jewelsTaken(data: SocketData, item: ItemInstance): string[] | nu
  * `strict` for a stat only jewels have, which must name a jewel base.
  */
 function onlyStats(data: SocketData, item: ItemInstance, base: CoreBase): { word: string; strict: boolean; stat: string }[] {
-  return itemStats(data, item, base).flatMap((stat) => {
+  return itemStatIds(data, item, base).flatMap((stat) => {
     const jewel = ONLY_JEWEL.exec(stat)?.[1];
     const word = jewel ?? ONLY_GEMS.exec(stat)?.[1];
 

@@ -73,13 +73,43 @@ export type CoreBaseVariant = CoreBase & {
   uniqueOnly?: boolean;
 };
 
+/** Which mods of its item something raises: a value of a mod (mod-extractor's `ModRaise`), a kind of quality (item-extractor's `QualityType`). */
+export interface ModRaise {
+  /** Those with any of these tags; every one where there are none. */
+  tags: readonly string[];
+  implicits: boolean;
+  explicits: boolean;
+  /** Only the prefixes or only the suffixes. */
+  generationType?: 'Prefix' | 'Suffix';
+}
+
+/** What of a mod says what it raises and what raises it. */
+export interface RaisableMod {
+  rolls: readonly { raises?: ModRaise }[];
+  generationType?: string | null;
+  tagIds?: readonly string[];
+}
+
 /** A mod as mod-extractor gives it under its id: the stat of each roll, in order, and its range. */
 export interface CoreMod {
   /** `passive`: the value is a passive's skill id (mod-extractor's), 0 for none picked. */
-  rolls: readonly { stat: string; min: number; max: number; passive?: true }[];
+  rolls: readonly {
+    stat: string;
+    min: number;
+    max: number;
+    passive?: true;
+    /** `false` for a value the game never scales: nothing raises it. */
+    scalable?: false;
+    /** The other mods of the item its value raises, in percent. */
+    raises?: ModRaise;
+  }[];
+  /** `Prefix`, `Suffix` or another (mod-extractor's): what some of `raises` ask for. */
+  generationType?: string | null;
+  /** The passives in a jewel's radius that get its stats (mod-extractor's), in place of the character. */
+  radiusPassives?: 'small' | 'notable';
   /** On a modifier of Fists of Stone, the ordinary one it takes the place of (mod-extractor's), `null` for none. */
   transformedFrom?: string | null;
-  /** Its tags by id (mod-extractor's): what tells a Vaal unique modifier. Without them, none is one. */
+  /** Its tags by id (mod-extractor's): what tells a Vaal unique modifier (without them, none is one) and what raises its values. */
   tagIds?: readonly string[];
 }
 

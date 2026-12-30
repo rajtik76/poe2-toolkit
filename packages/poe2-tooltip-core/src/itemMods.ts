@@ -5,9 +5,10 @@
 
 import { inUnit } from '@poe2-toolkit/ggpk/stat-descriptions';
 import type { ValueUnit } from '@poe2-toolkit/ggpk/stat-descriptions';
+import { modIncrease, modRaises, raisedValue } from '@poe2-toolkit/item-core';
 import { isDesecrated } from '@poe2-toolkit/mod-extractor/rolls';
 
-import type { ItemTooltipInput, TooltipItemMod, TooltipMod, TooltipModMarks, TooltipModRaise } from './types.js';
+import type { ItemTooltipInput, TooltipItemMod, TooltipMod, TooltipModMarks } from './types.js';
 
 /** A mod of the item, looked up, with its values, one per roll. */
 export interface ItemMod {
@@ -45,11 +46,6 @@ type ModEntry = Exclude<TooltipItemMod, { text: string }>;
 /** What {@link itemMods} reads of the input. */
 export type ItemModsInput = Pick<ItemTooltipInput, 'item' | 'mods' | 'implicits' | 'explicits' | 'enchants' | 'quality' | 'qualityType'>;
 
-/** Something of the item that raises its mods' values: its kind of quality, or a mod of it. */
-interface Raise extends TooltipModRaise {
-  percent: number;
-}
-
 /** What {@link rolledValues} reads of a roll: mod-extractor's whole, or a unique's own range in place of its ends. */
 export interface RaisedRoll {
   min: number;
@@ -58,15 +54,6 @@ export interface RaisedRoll {
   scalable?: false;
   /** How its line writes the raw value (mod-extractor's): without it, as it is. */
   unit?: ValueUnit | null;
-}
-
-/**
- * A rolled value raised by `percent`, rounded towards zero as the game does: +36% to Fire Resistance at 41% is +50%. A
- * value the game never scales stays.
- */
-function raisedValue({ scalable }: Pick<RaisedRoll, 'scalable'>, value: number, percent: number): number {
-  // Multiplied before it is divided: the product of two whole numbers has no rounding error to push it under a whole one.
-  return scalable === false ? value : Math.trunc((value * (100 + percent)) / 100);
 }
 
 /**
@@ -96,38 +83,6 @@ export function rolledValues(roll: RaisedRoll, shown: number, percent: number): 
 
     return (unit === undefined ? now : inUnit(unit, now)) === shown;
   });
-}
-
-/**
- * Whether it raises the mod: one of its tags is the mod's, or it names none, and the mod is a prefix or a suffix where
- * it asks for one.
- *
- * @throws for a mod without `tagIds` (mod data from before them): its value would show unraised without a word.
- */
-function raises({ tags, generationType }: TooltipModRaise, id: string, mod: TooltipMod): boolean {
-  if (generationType !== undefined && mod.generationType !== generationType) {
-    return false;
-  }
-
-  if (tags.length === 0) {
-    return true;
-  }
-
-  const { tagIds } = mod;
-
-  if (tagIds === undefined) {
-    throw new Error(`mod "${id}" has no tagIds, which what raises it is read by`);
-  }
-
-  return tags.some((tag) => tagIds.includes(tag));
-}
-
-/** What raises the item's mods: its kind of quality, and each value of its mods that raises others. */
-function raisesOf(mods: readonly ItemMod[], { quality = 0, qualityType }: ItemModsInput): Raise[] {
-  return [
-    ...(qualityType !== undefined ? [{ ...qualityType, percent: quality }] : []),
-    ...mods.flatMap(({ mod, given }) => mod.rolls.flatMap((roll, i): Raise[] => (roll.raises === undefined || given === null ? [] : [{ ...roll.raises, percent: given[i]! }]))),
-  ].filter(({ percent }) => percent !== 0);
 }
 
 const isText = (entry: TooltipItemMod): entry is { text: string } => typeof entry !== 'string' && 'text' in entry;
@@ -193,16 +148,18 @@ export function itemMods(input: ItemModsInput): ItemMods {
     explicits: explicits.filter(isMod).map(lookUp('explicits')),
     enchants: enchants.filter(isMod).map(lookUp('enchants')),
   };
-  const all = raisesOf([...found.implicits, ...found.explicits, ...found.enchants], input);
+  const { quality = 0, qualityType } = input;
+  const all = modRaises(
+    [...found.implicits, ...found.explicits, ...found.enchants].map(({ mod, given }) => ({ mod, values: given })),
+    qualityType && { ...qualityType, percent: quality },
+  );
   const raise = (kind: 'implicits' | 'explicits') => (entry: ItemMod): ItemMod => {
     const { id, mod, given } = entry;
-    const by = given === null ? [] : all.filter((one) => one[kind] && raises(one, id, mod));
+    const increase = given === null ? 0 : modIncrease(all, kind, id, mod);
 
-    if (given === null || by.length === 0) {
+    if (given === null || increase === 0) {
       return entry;
     }
-
-    const increase = by.reduce((sum, { percent }) => sum + percent, 0);
 
     const values = given.map((value, i) => raisedValue(mod.rolls[i]!, value, increase));
 

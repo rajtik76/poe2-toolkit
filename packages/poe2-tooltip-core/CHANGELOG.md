@@ -4,6 +4,13 @@ All notable changes to `@poe2-toolkit/tooltip-core` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- What raises an item's mods is read by item-core (`modRaises`, `modIncrease`, `raisedValue`), which the stats of an item
+  need too (#93). Every tooltip is the same.
+
 ## [5.9.0] - 2026-12-30
 
 ### Added

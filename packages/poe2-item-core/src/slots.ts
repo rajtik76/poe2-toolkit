@@ -2,6 +2,7 @@
 
 import { baseRow } from './bases.js';
 import { own } from './own.js';
+import { raisedValue } from './raise.js';
 import { modStats } from './stats.js';
 import type { AugmentStat, CoreAugment, CoreBase, CoreMod, ItemInstance } from './types.js';
 
@@ -131,7 +132,18 @@ export function augmentEffect(stats: Iterable<{ stat: string; value: number }>, 
  * game, not 69%.
  */
 export function raisedStats(stats: readonly AugmentStat[], effect: number): { stat: string; value: number }[] {
-  return stats.map(({ stat, value, scalable }) => ({ stat, value: scalable === false ? value : Math.trunc((value * (100 + effect)) / 100) }));
+  return stats.map((each) => ({ stat: each.stat, value: raisedValue(each, each.value, effect) }));
+}
+
+/** The stats an augment gives an item, for the slots of its effects that apply ({@link itemAugmentSlots}), as the augment has them: nothing raises them yet. */
+export function appliedStats(data: SlotData, item: ItemInstance, augment: AugmentEffects): AugmentStat[] {
+  if (augment.effectStats === undefined) {
+    return [];
+  }
+
+  const slots = itemAugmentSlots(data, item, augment);
+
+  return augment.effectStats.flatMap((entry) => (slots.includes(entry.slot) ? entry.stats : []));
 }
 
 /**
@@ -144,13 +156,7 @@ export function augmentStats(data: SlotData & { augments?: Readonly<Record<strin
   return item.sockets.flatMap((name) => {
     const augment = name === null ? undefined : own(data.augments, name);
 
-    if (augment?.effectStats === undefined) {
-      return [];
-    }
-
-    const slots = itemAugmentSlots(data, item, augment);
-
-    return augment.effectStats.flatMap((entry) => (slots.includes(entry.slot) ? entry.stats.map(({ stat, value }) => ({ stat, value })) : []));
+    return augment === undefined ? [] : appliedStats(data, item, augment).map(({ stat, value }) => ({ stat, value }));
   });
 }
 

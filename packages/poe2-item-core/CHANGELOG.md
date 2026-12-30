@@ -4,6 +4,16 @@ All notable changes to `@poe2-toolkit/item-core` are documented here. Format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `itemStats(data, item)`: what an item gives, stat by stat, each value with the mod, the augment or the jewel it comes
+  from (#93). Raised by its kind of quality and by the mods that raise others.
+- `statTotals(stats)`: such values summed by stat id.
+- `modRaises`, `modIncrease` and `raisedValue`: by how many percent an item's mods are raised, from tooltip-core.
+  `CoreMod` has the optional fields they read.
+
 ## [5.9.0] - 2026-12-30
 
 ### Added

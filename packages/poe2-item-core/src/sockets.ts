@@ -11,7 +11,7 @@ import type { LimitData } from './limits.js';
 import { unlocked } from './lock.js';
 import { own } from './own.js';
 import { itemAugmentSlots } from './slots.js';
-import { itemStats, modStats } from './stats.js';
+import { itemStatIds, modStats } from './stats.js';
 import type { CoreAugment, CoreBase, CoreMod, ItemInstance, ItemRarity, SocketProblem, UniqueDefinition } from './types.js';
 
 /** The data the functions read: the bases and the augments by name, any shape that has what item-core reads. */
@@ -40,11 +40,11 @@ const kindOf = (type: string): string => `${type.toLowerCase().replace(/ /g, '_'
 /**
  * The kinds of augment the item takes where its mods say ("Only Soul Cores can be Socketed in this item"), each as the
  * stat names it (`soul_cores`); `null` where they say nothing.
- * @throws As `itemStats`, when the item has mods and `data.mods` is not given.
+ * @throws As `itemStatIds`, when the item has mods and `data.mods` is not given.
  */
 export function augmentsTaken(data: SocketData, item: ItemInstance): string[] | null {
   const base = itemBase(data, item);
-  const kinds = (base === undefined ? [] : itemStats(data, item, base)).flatMap((stat) => {
+  const kinds = (base === undefined ? [] : itemStatIds(data, item, base)).flatMap((stat) => {
     const kind = ONLY_AUGMENT.exec(stat)?.[1];
 
     return kind === undefined || kind.endsWith('_gems') || !modStats(data, item, base!).some((each) => each.stat === stat && each.value > 0) ? [] : [kind];

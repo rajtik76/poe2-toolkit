@@ -14,6 +14,8 @@ export type {
   ItemMod,
   ModMarks,
   ItemRarity,
+  ModRaise,
+  RaisableMod,
   JewelProblem,
   SocketProblem,
   UniqueChoice,
@@ -39,3 +41,7 @@ export type { UniqueLines } from './definitions.js';
 export type { LimitData } from './limits.js';
 export { assembleItem, ItemPartsError } from './assemble.js';
 export type { AssembleData, AssembleMod, AssembleOptions, ItemPart, ItemPartProblem, ItemParts, ItemProblem } from './assemble.js';
+export { itemStats, statTotals } from './itemStats.js';
+export type { ItemStat, ItemStatsData, ItemStatSource } from './itemStats.js';
+export { modIncrease, modRaises, raisedValue } from './raise.js';
+export type { ActiveRaise } from './raise.js';

@@ -24,7 +24,7 @@ export function modStats(data: ModsData, item: ItemInstance, base: Pick<CoreBase
  * augments and jewels it takes.
  * @throws When the item has mods and `data.mods` is not given: what goes in its sockets would be read wrong without them.
  */
-export function itemStats(data: ModsData, item: ItemInstance, base: CoreBase): string[] {
+export function itemStatIds(data: ModsData, item: ItemInstance, base: CoreBase): string[] {
   const mods = [...(item.implicits ?? []), ...(item.explicits ?? []), ...(item.enchants ?? []), ...(base.implicits ?? [])];
 
   if (mods.length > 0 && data.mods === undefined) {

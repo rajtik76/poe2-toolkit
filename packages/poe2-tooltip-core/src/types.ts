@@ -1,6 +1,6 @@
 import type { QualityBonus } from '@poe2-toolkit/gem-extractor/quality';
 import type { StatDescriptions } from '@poe2-toolkit/ggpk/stat-descriptions';
-import type { AugmentStat } from '@poe2-toolkit/item-core';
+import type { AugmentStat, ModRaise } from '@poe2-toolkit/item-core';
 import type { Bone } from '@poe2-toolkit/mod-extractor/rolls';
 import type { NodeKindFlags, QuestReward, TreeNode } from '@poe2-toolkit/tree-core';
 
@@ -695,14 +695,7 @@ export interface TooltipGrantedItemSkill extends TooltipGemSkill {
 }
 
 /** Which mods of its item a mod's value raises: mod-extractor's `ModRaise`. */
-export interface TooltipModRaise {
-  /** Those with any of these tags; every one where there are none. */
-  tags: readonly string[];
-  implicits: boolean;
-  explicits: boolean;
-  /** Only the prefixes or only the suffixes. */
-  generationType?: 'Prefix' | 'Suffix';
-}
+export type TooltipModRaise = ModRaise;
 
 /**
  * What an item's tooltip reads of `Mod` from `@poe2-toolkit/mod-extractor`: a whole `Mod` fits. The fields are spelled

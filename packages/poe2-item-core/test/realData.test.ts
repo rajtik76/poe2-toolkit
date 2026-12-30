@@ -22,6 +22,7 @@ import {
   enchantLimits,
   isTransformed,
   itemAugmentSlots,
+  itemStats,
   itemTags,
   jewelProblem,
   newItem,
@@ -31,6 +32,7 @@ import {
   socketJewel,
   socketLimit,
   socketProblem,
+  statTotals,
   qualityLimit,
   uniqueModProblems,
 } from '../src/index';
@@ -119,6 +121,36 @@ describe.skipIf(!available())('item-core on the real data', () => {
       ['Armour'],
       [],
     ]);
+  });
+
+  it('gives what an item does stat by stat, as the README has it', () => {
+    const armour = { ...socket(data, newItem(data, 'Vaal Cuirass', 'rare'), 0, 'Iron Rune'), explicits: [{ id: 'Strength1', values: [7] }] };
+    const stats = itemStats(data, armour);
+
+    expect(stats[0]).toEqual({ stat: 'additional_strength', value: 7, source: { kind: 'explicit', id: 'Strength1', index: 0 } });
+    expect(stats.slice(1).every(({ source }) => source.kind === 'augment' && source.name === 'Iron Rune' && source.socket === 0)).toBe(true);
+    expect(statTotals(stats)['additional_strength']).toBe(7);
+  });
+
+  it('raises six Soul Cores of Azcapa on gloves by 16% to the 66 the game shows, not 69', () => {
+    const gloves = {
+      ...newItem(data, 'Stocky Mitts', 'rare'),
+      sockets: Array.from({ length: 6 }, () => 'Soul Core of Azcapa'),
+      explicits: [{ id: 'UniqueMutatedVaalLocalSoulCoreEffect', values: [16] }],
+    };
+
+    expect(statTotals(itemStats(data, gloves))).toEqual({ 'local_soul_core_effect_+%': 16, 'gold_+%_from_enemies': 66 });
+  });
+
+  it('reads every mod of the data', () => {
+    const ring = newItem(data, 'Iron Ring', 'rare');
+    const failed = Object.entries(data.mods).filter(([id, { rolls, radiusPassives }]) => {
+      const given = itemStats(data, { ...ring, explicits: [{ id, values: rolls.map(({ max }) => max) }] }).filter(({ source }) => source.kind === 'explicit');
+
+      return given.length !== (radiusPassives === undefined ? rolls.filter(({ passive }) => passive !== true).length : 0);
+    });
+
+    expect(failed.map(([id]) => id)).toEqual([]);
   });
 
   it("puts a body armour's Soul mods on it with Medved's Tending in a socket, and a desecrated mod its tags let on", () => {

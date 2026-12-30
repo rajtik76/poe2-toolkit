@@ -685,6 +685,56 @@ link or a store.
 What a socketed jewel does to the character is not item-core's: its mods are
 the jewel's, as on the passive tree.
 
+## What an item gives: its stats
+
+`itemStats(data, item)` lists what the item gives, one entry per value, each with
+its `source`. `statTotals` sums them by stat id, so a total and its breakdown
+never differ:
+
+```ts
+import { readFileSync } from 'node:fs';
+import { itemStats, newItem, socket, statTotals } from '@poe2-toolkit/item-core';
+import type { ItemInstance, ItemStatsData } from '@poe2-toolkit/item-core';
+
+const read = (path: string) => JSON.parse(readFileSync(path, 'utf8'));
+const data: ItemStatsData = {
+  items: read('./public/items/items.json'),
+  augments: read('./public/runes/runes.json'),
+  mods: read('./public/mods/mods.json'),
+  qualityTypes: read('./public/items/quality-types.json'), // for an item with a Catalyst's quality
+};
+
+const armour: ItemInstance = {
+  ...socket(data, newItem(data, 'Vaal Cuirass', 'rare'), 0, 'Iron Rune'),
+  explicits: [{ id: 'Strength1', values: [7] }],
+};
+const stats = itemStats(data, armour);
+
+console.log(stats[0]); // { stat: 'additional_strength', value: 7, source: { kind: 'explicit', id: 'Strength1', index: 0 } }
+console.log(statTotals(stats)['additional_strength']); // 7
+```
+
+| `source.kind` | What gives the value |
+|---|---|
+| `implicit`, `explicit`, `enchant` | a mod by its `id`, at `index` in the item's list of them (`null` for an implicit of the base the item does not list) |
+| `augment` | the augment by its `name`, in the socket `socket` |
+| `jewel` | the jewel in the jewel socket `socket`, with the `source` in the jewel |
+
+- **Values are raw**, as the data has them, after what raises them: the item's kind of
+  quality and the mods that raise others, added up (`modRaises`, `modIncrease`),
+  each value rounded towards zero (`raisedValue`); an augment's by the item's "increased effect of
+  Socketed Augment Items" (`augmentEffect`).
+- **A total is a sum, not the character's final value.** `strength_+%` is one more stat
+  beside `additional_strength`; nothing is multiplied by it.
+- **A `local_...` stat is of the item itself** (its armour, its sockets), not of the
+  character. It is in the list: leave it out when you add items together.
+- **Left out:** an implicit with a range the item gives no value for; a value that is a
+  passive's skill id (an instilled notable, From Nothing's keystone); the mods a jewel gives to
+  the passives in its radius (mod-extractor's `radiusPassives`), which each of them gets
+  on its own; an augment's bonded effects, which only some characters get.
+- **It throws** for a base, a mod, an augment or a kind of quality the data lacks, in place
+  of a sum without it.
+
 ## Uniques
 
 The game's data has no unique's base, mods or sockets: they are the server's.
@@ -800,7 +850,8 @@ them so. `CoreBase` needs `itemClass`, `classFlags`, `maxSockets` and `maxQualit
 are there,
 `assembleItem` and `itemDefinition` the mods' `transformedFrom`, `assembleItem` `canBeCorrupted`, `canBeTwiceCorrupted`, `canBeFractured` and, for an item with a `qualityType`,
 item-extractor's `qualityTypes` (`itemClasses`) as `data.qualityTypes`; a mod (`CoreMod`,
-mod-extractor's `Mod`) needs its `rolls`; `CoreAugment` needs `slotClasses`, `slotFlags`,
+mod-extractor's `Mod`) needs its `rolls`, and `itemStats` reads its `radiusPassives`, `generationType` and `tagIds`,
+and of each roll `raises`, `scalable` and `passive`; `CoreAugment` needs `slotClasses`, `slotFlags`,
 `limit` (with `id` and `shared`), `socketBound` and the three
 `canSocketIn...` (rune-extractor 1.6 on), its `type` where an item's mods
 let in one kind, and its `itemTags` where it gives the item tags

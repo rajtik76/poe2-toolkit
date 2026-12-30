@@ -3,7 +3,7 @@
 import { itemBase } from './bases.js';
 import { augmentStats } from './slots.js';
 import type { SocketData } from './sockets.js';
-import { itemStats, modStats } from './stats.js';
+import { itemStatIds, modStats } from './stats.js';
 import type { CoreBase, ItemInstance } from './types.js';
 
 /** The class the game instils of itself: "Can Enchant your Amulet with this notable". */
@@ -47,7 +47,7 @@ const CORRUPTIONS_OF_ONE = [
 export function corruptsAnother(data: SocketData, item: ItemInstance, base: CoreBase, id: string): boolean {
   const own = CORRUPTIONS_OF_ONE.find((each) => id.startsWith(each.id));
 
-  return own !== undefined && !itemStats(data, item, base).includes(own.stat);
+  return own !== undefined && !itemStatIds(data, item, base).includes(own.stat);
 }
 
 /**
@@ -63,7 +63,7 @@ export function canBeInstilled(data: SocketData, item: ItemInstance): boolean {
     return false;
   }
 
-  return base.itemClass === AMULET || itemStats(data, item, base).includes(INSTILLABLE) || augmentStats(data, item).some(({ stat }) => stat === INSTILLABLE);
+  return base.itemClass === AMULET || itemStatIds(data, item, base).includes(INSTILLABLE) || augmentStats(data, item).some(({ stat }) => stat === INSTILLABLE);
 }
 
 /** How many enchantments of each kind an item may have. */
@@ -89,7 +89,7 @@ export function enchantLimits(data: SocketData, item: ItemInstance): EnchantLimi
   }
 
   const more = modStats(data, item, base).reduce((total, { stat, value }) => total + (stat === MORE_INSTILLED ? value : 0), 0);
-  const most = itemStats(data, item, base).includes(MODIFIED_WHILE_CORRUPTED) ? OWN_CORRUPTIONS : CORRUPTIONS;
+  const most = itemStatIds(data, item, base).includes(MODIFIED_WHILE_CORRUPTED) ? OWN_CORRUPTIONS : CORRUPTIONS;
 
   return { instilled: canBeInstilled(data, item) ? Math.max(INSTILLED, 1 + more) : 0, corruptions: item.corrupted === true ? most : 0 };
 }
