@@ -497,6 +497,15 @@ describe('buildMods', () => {
     expect(Object.entries(mods).filter(([, mod]) => mod.desecrated).map(([id]) => id)).toEqual(['Desecrated']);
   });
 
+  it('marks the mods of domain 30 bloodforged, and no other', async () => {
+    const source = fakeSource();
+    const blood = { Id: 'ConquerorsBoots', Domain: 30, GenerationType: 2, Level: 65, Stat1: 0, Stat1Value: [1, 1] };
+    const mods = await buildMods({ ...source, table: async (name: string) => (name === 'Mods' ? [...(await source.table(name)), blood] : source.table(name)) });
+
+    expect(Object.entries(mods).filter(([, mod]) => mod.bloodforged === true).map(([id]) => id)).toEqual(['ConquerorsBoots']);
+    expect(mods.Desecrated).not.toHaveProperty('bloodforged');
+  });
+
   it('gives a mod of the Liquid Emotions the jewels it goes on, each once, a radius one as Time-Lost', async () => {
     const mods = await buildMods(fakeSource());
 
