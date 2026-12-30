@@ -32,7 +32,7 @@ const picked = chooseAttribute(data, allocation, ${skill}, options.at(-1)!.id);`
 
   return `import { createCdnSource, exportTables } from '@poe2-toolkit/ggpk';
 import { extractTree, GGPK_COLUMNS } from '@poe2-toolkit/tree-extractor';
-import { ${isAttribute ? 'attributeOptions, chooseAttribute, ' : ''}${jewel ? 'jewelRadius, jewelSocketProblem, ' : ''}passiveNode } from '@poe2-toolkit/tree-core';
+import { ${isAttribute ? 'attributeOptions, chooseAttribute, ' : ''}${jewel ? 'jewelRadius, jewelSocketProblem, ' : ''}passiveNode, type BuildAllocation } from '@poe2-toolkit/tree-core';
 import { normalizeGggTree } from '@poe2-toolkit/tree-core/ggg';
 import { buildScene } from '@poe2-toolkit/tree-scene';
 
@@ -47,7 +47,7 @@ const data = normalizeGggTree(raw, patch);
 const node = data.nodes[${skill}]; // TreeNode
 
 // Scene: placed and sized for a build
-const allocation = ${JSON.stringify(allocation)};
+const allocation = ${JSON.stringify(allocation)} satisfies BuildAllocation;
 const scene = buildScene(data, { allocation });
 const placed = scene.nodes.find((n) => n.skill === ${skill}); // PlacedNode${effect}
 
@@ -63,7 +63,7 @@ const passive = passiveNode(data, ${skill}, allocation); // PassiveNode${circle}
 export function questRewardCode(skill: number, patch: string, allocation: BuildAllocation): string {
   return `import { createCdnSource, exportTables } from '@poe2-toolkit/ggpk';
 import { extractTree, GGPK_COLUMNS } from '@poe2-toolkit/tree-extractor';
-import { questPassives, toggleQuestReward } from '@poe2-toolkit/tree-core';
+import { questPassives, toggleQuestReward, type BuildAllocation } from '@poe2-toolkit/tree-core';
 import { normalizeGggTree } from '@poe2-toolkit/tree-core/ggg';
 import { buildScene } from '@poe2-toolkit/tree-scene';
 
@@ -75,7 +75,7 @@ const exported = raw.questRewards.filter((reward) => reward.skill === ${skill} |
 
 // Core data: the reward as the build has it, taken or not, with its choices and the picked one
 const data = normalizeGggTree(raw, patch);
-const allocation = ${JSON.stringify(allocation)};
+const allocation = ${JSON.stringify(allocation)} satisfies BuildAllocation;
 const quest = questPassives(data, allocation).find((passive) => passive.skill === ${skill}); // QuestPassive
 
 // Scene: its place on the ring, and what the game draws it by

@@ -56,6 +56,7 @@ const CORRUPTED = { corrupted: true, enchants: [{ id: 'CorruptionIncreasedLife1'
 const SAMPLES: Record<string, string> = {
   'tree-node.tsx': codeSample(53294, PATCH, { classId: 1, allocated: [53294] }, true),
   'tree-attribute.tsx': codeSample(722, PATCH, { classId: 1, ascendId: 'Pathfinder', allocated: [722, 46454], variantChoices: { 722: 46793 } }, false, true),
+  'tree-attribute-strength.tsx': codeSample(722, PATCH, { classId: 1, allocated: [722], attributeChoices: { 722: 'str' } }, false, true),
   'tree-jewel.tsx': codeSample(42961, PATCH, withSampleJewel({ nodes: { 42961: { isJewelSocket: true } } } as unknown as TreeData, { classId: 1, allocated: [] }, 42961, 'Time-Lost Ruby (Small)')),
   'item-catalyst.tsx': itemCode({ ...NO_ITEM, item: 'Gold Ring', rarity: 'rare', mods: [{ id: 'IncreasedMana1', values: [11] }], quality: 20, qualityType: 'JewelleryQualityMana' }, PATCH),
   'item-enchants.tsx': itemCode({ ...NO_ITEM, item: 'Jade Amulet', rarity: 'rare' }, PATCH, {
@@ -84,6 +85,7 @@ const SAMPLES: Record<string, string> = {
   'item-lock.tsx': itemCode({ ...NO_ITEM, item: 'Gold Ring' }, PATCH, { hinekorasLock: true }),
   'tree-quest-rewards.tsx': questRewardsCode(PATCH),
   'tree-quest-reward.tsx': questRewardCode(34570, PATCH, { classId: 0, allocated: [] }),
+  'tree-quest-reward-strength.tsx': questRewardCode(34570, PATCH, { classId: 0, allocated: [722], attributeChoices: { 722: 'str' } }),
   'tree-quest-reward-pick.tsx': questRewardCode(52660, PATCH, { classId: 0, allocated: [52660], variantChoices: { 52660: 51539 } }),
   'class-hub.tsx': classCode({ kind: 'hub' }, 1, PATCH),
   'class-class.tsx': classCode({ kind: 'class', classId: 1 }, 1, PATCH),
