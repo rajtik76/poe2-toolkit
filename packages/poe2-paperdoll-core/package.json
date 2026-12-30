@@ -45,6 +45,7 @@
     "@poe2-toolkit/item-extractor": "^5.8.0",
     "@poe2-toolkit/mod-extractor": "^5.8.0",
     "@poe2-toolkit/paperdoll-extractor": "^5.8.0",
+    "@poe2-toolkit/rune-extractor": "^5.8.0",
     "typescript": "^5.7.0",
     "vitest": "^5.1.2"
   },

@@ -4,6 +4,15 @@ All notable changes to `@poe2-toolkit/paperdoll-core` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- `charmSlots` and `wornEquipment` count the "+1 Charm Slot" of the augments in an item's sockets, Rune of Liberation's
+  and Idol of Maxarius' (#166). They read them from `data.augments` (rune-extractor's), new and optional: without it
+  they are not counted, as before.
+- Charm slots that weapons add are counted for the weapon set that adds the most, not for all the sets together (#166).
+
 ## [5.8.0] - 2026-12-29
 
 ### Changed

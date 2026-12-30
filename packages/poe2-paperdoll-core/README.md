@@ -160,20 +160,26 @@ explicits and enchantments ("Has +1 Charm Slot", `local_additional_charm_slots`;
 "+1 Charm Slot", `num_charm_slots`), 3 at most, the game's cap (its `Charm`
 keyword). A roll is the item's own (`implicits`, `explicits` and `enchants` of the
 `ItemInstance`, one value per roll); an implicit without a value given counts
-at the top of its range. No belt opens none.
+at the top of its range. The augments in its sockets count too
+(`augmentStats` of item-core). No belt opens none.
 
 `wornEquipment` counts the item in `Belt1` only when it is a belt, adds the "+1
-Charm Slot" of the other items worn and of the passives (`options.charmSlots`), 3
-in all at most, and locks the charm slots past the count. Whether the game opens
-those without a belt was not tried.
+Charm Slot" of the other items worn, of the augments in their sockets (Rune of
+Liberation, Idol of Maxarius) and of the passives (`options.charmSlots`), 3
+in all at most, and locks the charm slots past the count. One weapon set is
+held at a time, so the set that adds the most counts, not the sets together. Whether
+the game opens those without a belt, and what it does with a charm when the other set
+is taken, was not tried.
 
 ## What it reads of the data
 
-`PaperdollCoreData` is `{ layout, items, mods }`: the `slots` of
+`PaperdollCoreData` is `{ layout, items, mods, augments }`: the `slots` of
 paperdoll-extractor's `PaperdollData`, item-extractor's items (`itemClass`,
-`inventoryType`, `classFlags`, `twoHanded`, `icon`, `implicits`, a unique's
+`inventoryType`, `classFlags`, `twoHanded`, `icon`, `implicits`, `socketsAs`, a unique's
 `variants`, a base's `baseVariants`, and `width` and
 `height` handed on) and mod-extractor's mods (`rolls`), each by its name or key,
+rune-extractor's augments (`augments`, optional: without them the charm slots
+they add are not counted; `slotClasses`, `slotFlags`, `type`, `effectStats`)
 and the uniques' definitions an app supplies (`uniques`, optional: the art an
 option picks). The shapes are spelled out in the package (`DollSlot`,
 `DollItem`, `DollMod`), so it depends on no extractor; a test keeps the

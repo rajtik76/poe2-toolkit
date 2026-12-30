@@ -79,7 +79,7 @@ const DATA: PaperdollSceneData = {
     // A unique: its own art, its base's size and slot.
     'Crown of Eyes': base(null, null, null, { classFlags: null, icon: 'Crown.dds' }),
   },
-  augments: { 'Fire Rune': { socketArtShown: 'RuneSocketFilledFire' }, 'Carved Cunning': { socketArtShown: null } },
+  augments: { 'Fire Rune': { socketArtShown: 'RuneSocketFilledFire', slotClasses: {}, slotFlags: {} }, 'Carved Cunning': { socketArtShown: null, slotClasses: {}, slotFlags: {} } },
   mods: {
     FlaskLife: { rolls: [{ stat: 'flask_life_recovery_+%', min: 10, max: 20 }] },
     CharmSlots3: { rolls: [{ stat: 'local_charm_slots', min: 1, max: 3 }] },

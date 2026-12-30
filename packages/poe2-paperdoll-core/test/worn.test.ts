@@ -76,6 +76,9 @@ const DATA: PaperdollCoreData = {
     BeltCharm: { rolls: [{ stat: 'local_additional_charm_slots', min: 1, max: 1 }] },
     GlobalCharm: { rolls: [{ stat: 'num_charm_slots', min: 1, max: 1 }] },
   },
+  augments: {
+    'Rune of Liberation': { slotClasses: { Helmets: ['Helmet'] }, slotFlags: { Helmets: null }, effectStats: [{ slot: 'Helmets', stats: [{ stat: 'num_charm_slots', value: 1 }] }] },
+  },
 };
 
 const item = (name: string, sockets: (string | null)[] = [], more: Partial<ItemInstance> = {}): ItemInstance => ({ base: name, rarity: 'rare', sockets, ...more });
@@ -213,6 +216,28 @@ describe('charmSlots', () => {
     expect([opened({ Belt1, Weapon1: item('Greatsword'), Offhand1: shield }), opened({ Belt1, Weapon1: item('Mace'), Offhand1: shield })]).toEqual([1, 2]);
     expect(opened({ Belt1 }, { charmSlots: 1 })).toBe(2);
     expect(opened({ Belt1, Helm1: item('Iron Hat', [], more) }, { charmSlots: 5 })).toBe(3);
+  });
+
+  it('opens those the augments of a worn item add, for the slots of theirs that apply', () => {
+    const data = { ...DATA, items: { ...DATA.items, Hood: base('Helm', 2, 2, { itemClass: 'Helmet' }) } };
+    const Belt1 = item('Rawhide Belt', [], { implicits: [{ id: 'CharmSlots3', values: [1] }] });
+    const opened = (of: PaperdollCoreData, Helm1: ItemInstance) => wornEquipment(of, { Belt1, Helm1 }).slots.filter(({ id, locked }) => id.startsWith('Charm') && !locked).length;
+
+    expect(opened(data, item('Hood', ['Rune of Liberation', null]))).toBe(2);
+    expect(opened(data, item('Hood', [null]))).toBe(1);
+    // An item none of the augment's slots applies to, and data without the augments.
+    expect(opened(data, item('Iron Hat', ['Rune of Liberation']))).toBe(1);
+    expect(opened({ layout: data.layout, items: data.items, mods: data.mods }, item('Hood', ['Rune of Liberation']))).toBe(1);
+  });
+
+  it('counts the weapon set that adds the most, not the sets together', () => {
+    const Belt1 = item('Rawhide Belt', [], { implicits: [{ id: 'CharmSlots3', values: [1] }] });
+    const more = { explicits: [{ id: 'GlobalCharm', values: [1] }] };
+    const opened = (equipment: Equipment) => wornEquipment(DATA, { Belt1, ...equipment }).slots.filter(({ id, locked }) => id.startsWith('Charm') && !locked).length;
+
+    expect(opened({ Weapon1: item('Mace', [], more), Weapon2: item('Mace', [], more) })).toBe(2);
+    expect(opened({ Weapon2: item('Mace', [], more) })).toBe(2);
+    expect(opened({ Weapon1: item('Mace', [], more), Offhand1: item('Buckler', [], more) })).toBe(3);
   });
 
   it('opens none without a belt, or for one the data does not have', () => {

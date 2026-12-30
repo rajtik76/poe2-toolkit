@@ -3,7 +3,7 @@
  * how many charm slots the belt opens. No geometry: where a slot is drawn is `@poe2-toolkit/paperdoll-scene`'s.
  */
 
-import { uniqueDefinition, uniqueVariant } from '@poe2-toolkit/item-core';
+import { augmentStats, uniqueDefinition, uniqueVariant } from '@poe2-toolkit/item-core';
 import type { ItemInstance } from '@poe2-toolkit/item-core';
 
 import type { DollItem, DollSlot, Equipment, OffHandRule, PaperdollCoreData, SlotProblem, UnshownItem, WornEquipment, WornItem, WornOptions, WornSlot } from './types.js';
@@ -150,22 +150,26 @@ function allowedBeside(main: DollItem, off: DollItem, offItem: ItemInstance, rul
   );
 }
 
-/** The sum of the item's mods on `stats`, its base's implicits among them: as rolled where given, else at the top of their range. */
+/**
+ * The sum of the item's mods on `stats`, its base's implicits among them: as rolled where given, else at the top of their
+ * range; and of the augments in its sockets (Rune of Liberation's "+1 Charm Slot").
+ */
 function statSum(data: PaperdollCoreData, { item, base }: WornItem, stats: readonly string[]): number {
   const implicits = base.implicits.map((id) => ({ id, values: item.implicits?.find((mod) => mod.id === id)?.values }));
 
-  return [...implicits, ...(item.explicits ?? []), ...(item.enchants ?? [])].reduce(
-    (sum, { id, values }) =>
-      (own(data.mods, id)?.rolls ?? []).reduce((total, roll, index) => (stats.includes(roll.stat) ? total + (values?.[index] ?? roll.max) : total), sum),
-    0,
+  const rolled = [...implicits, ...(item.explicits ?? []), ...(item.enchants ?? [])].flatMap(({ id, values }) =>
+    (own(data.mods, id)?.rolls ?? []).map((roll, index) => ({ stat: roll.stat, value: values?.[index] ?? roll.max })),
   );
+
+  return [...rolled, ...augmentStats(data, item)].reduce((sum, { stat, value }) => (stats.includes(stat) ? sum + value : sum), 0);
 }
 
 /**
  * How many charm slots a belt opens: those of its base's implicits ("Has (1-3) Charm Slots") and of its explicits and
  * enchantments ("Has +1 Charm Slot", "+1 Charm Slot"), as rolled in the item's `implicits`, `explicits` and `enchants`,
- * 3 at most, the game's cap. An implicit without a value given counts at the top of its range. `0` without a belt or for
- * one the data does not have. What other items and passives add is {@link wornEquipment}'s.
+ * and those the augments in its sockets add, 3 at most, the game's cap. An implicit without a value given counts at the
+ * top of its range. `0` without a belt or for one the data does not have. What other items and passives add is
+ * {@link wornEquipment}'s.
  */
 export function charmSlots(data: PaperdollCoreData, belt: ItemInstance | undefined): number {
   const resolved = belt !== undefined ? resolve(data, belt) : null;
@@ -175,12 +179,16 @@ export function charmSlots(data: PaperdollCoreData, belt: ItemInstance | undefin
 
 /**
  * The charm slots the character has: the belt's, and each "+1 Charm Slot" of the passives and of the other items worn. An
- * item its slot does not take, a blocked off hand and one in a slot the character has not are not worn, and add none.
+ * item its slot does not take, a blocked off hand and one in a slot the character has not are not worn, and add none. One
+ * weapon set is held at a time, so of the sets the one that adds the most counts, not all of them together.
  */
 function openedCharmSlots(data: PaperdollCoreData, worn: readonly { slot: DollSlot; item: WornItem }[], passives: number): number {
-  const slots = worn.reduce((sum, { slot, item }) => sum + (slot.id === 'Belt1' ? charmSlots(data, item.item) : statSum(data, item, [MORE_CHARM_SLOTS])), passives);
+  const ofSet = (set: DollSlot['weaponSet']) =>
+    worn
+      .filter(({ slot }) => slot.weaponSet === set)
+      .reduce((sum, { slot, item }) => sum + (slot.id === 'Belt1' ? charmSlots(data, item.item) : statSum(data, item, [MORE_CHARM_SLOTS])), 0);
 
-  return Math.min(MAX_CHARM_SLOTS, slots);
+  return Math.min(MAX_CHARM_SLOTS, passives + ofSet(undefined) + Math.max(ofSet(1), ofSet(2), ofSet(3)));
 }
 
 /** The stats of an item's mods that let an off hand beside a two-handed weapon, as a passive does: The Bringer of Rain's. */

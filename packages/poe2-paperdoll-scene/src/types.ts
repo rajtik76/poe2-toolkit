@@ -3,7 +3,7 @@
  * none of them: paperdoll-extractor's `PaperdollData` and rune-extractor's `Rune` fit these shapes (a test keeps them so).
  */
 
-import type { ItemInstance } from '@poe2-toolkit/item-core';
+import type { AugmentEffects, ItemInstance } from '@poe2-toolkit/item-core';
 import type { DollSlot, PaperdollCoreData, SlotProblem, UnshownItem, WornOptions } from '@poe2-toolkit/paperdoll-core';
 
 /** A place on the panel, in its reference pixels from its top left. */
@@ -89,7 +89,7 @@ export interface DollLayout {
 }
 
 /** An augment, as rune-extractor gives it under its name. */
-export interface DollAugment {
+export interface DollAugment extends AugmentEffects {
   /** What the game shows in a socket holding it, over the ring: a UIImages sprite name; `null` where that is not known. */
   socketArtShown: string | null;
 }

@@ -1,10 +1,10 @@
 /**
  * What paperdoll-core reads of the extractors' data, spelled out here so the package depends on none of them:
- * paperdoll-extractor's `PaperdollData`, item-extractor's `Item` and mod-extractor's `Mod` fit these shapes (a test keeps
- * them so).
+ * paperdoll-extractor's `PaperdollData`, item-extractor's `Item`, mod-extractor's `Mod` and rune-extractor's `Rune` fit
+ * these shapes (a test keeps them so).
  */
 
-import type { ItemInstance, UniqueDefinition } from '@poe2-toolkit/item-core';
+import type { AugmentEffects, ItemInstance, UniqueDefinition } from '@poe2-toolkit/item-core';
 
 /** A slot of the equipment panel, by what goes in it. */
 export interface DollSlot {
@@ -35,6 +35,8 @@ export interface DollItem {
   height: number | null;
   /** Its art, a DDS path. A unique has its own. */
   icon: string | null;
+  /** The item class jewellery takes augments as (item-extractor's `socketsAs`): what of an augment applies to it. */
+  socketsAs?: string | null;
   /** Its implicit mods, by mod-extractor's key. */
   implicits: readonly string[];
   /** A unique's art variants (item-extractor's `variants`), the one an option of its definition picks drawn. */
@@ -57,6 +59,8 @@ export interface PaperdollCoreData {
   layout: { slots: readonly DollSlot[] };
   items: Readonly<Record<string, DollItem>>;
   mods: Readonly<Record<string, DollMod>>;
+  /** The augments (rune-extractor's), for the charm slots those in an item's sockets add. Without them, none are added. */
+  augments?: Readonly<Record<string, AugmentEffects>>;
   /** The uniques' definitions an app supplies (item-core's `data.uniques`): the art an option of one picks. */
   uniques?: readonly UniqueDefinition[];
 }

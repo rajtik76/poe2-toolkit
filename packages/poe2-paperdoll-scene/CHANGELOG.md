@@ -4,6 +4,14 @@ All notable changes to `@poe2-toolkit/paperdoll-scene` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- `DollAugment` has what paperdoll-core reads of an augment beside its art (`slotClasses`, `slotFlags`, `type`,
+  `effectStats`), so that the charm slots augments add are opened (#166). rune-extractor's data has them all; an augment
+  written by hand needs `slotClasses` and `slotFlags`.
+
 ## [5.8.0] - 2026-12-29
 
 ### Changed

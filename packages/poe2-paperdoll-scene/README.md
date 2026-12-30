@@ -160,7 +160,7 @@ down, the sockets' centre 2 px left of the art's and 5 px above it
 
 `PaperdollSceneData` is `{ layout, items, augments, mods }`: paperdoll-extractor's
 `PaperdollData` (`jewelSockets` read where it is there), rune-extractor's
-augments (`socketArtShown`), and what
+augments (`socketArtShown`, and the effects paperdoll-core reads), and what
 [paperdoll-core reads](../poe2-paperdoll-core#what-it-reads-of-the-data) of
 item-extractor's items, mod-extractor's mods and an app's `uniques`. The shapes
 are spelled out (`DollLayout`, `DollAugment`), so it depends on no extractor; a
