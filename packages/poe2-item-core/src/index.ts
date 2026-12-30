@@ -23,7 +23,7 @@ export type {
 } from './types.js';
 export { augmentsTaken, heldProblem, newItem, socket, socketedAugments, socketProblem, unsocket, withAugments, withQuality, withSockets } from './sockets.js';
 export type { SocketData, SocketedAugments } from './sockets.js';
-export { augmentSlots, augmentStats, augmentTags, itemAugmentSlots, itemTags } from './slots.js';
+export { augmentEffect, augmentSlots, augmentStats, augmentTags, itemAugmentSlots, itemTags, raisedStats } from './slots.js';
 export type { AugmentEffects, SlotBase, SlotData } from './slots.js';
 export { jewelProblem, jewelSocketLimit, jewelSocketsMade, jewelsTaken, socketJewel, unsocketJewel, withJewels, withJewelSockets } from './jewels.js';
 export { affixLimits, craftedLimit, qualityLimit, socketLimit } from './limits.js';

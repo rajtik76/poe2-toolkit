@@ -295,8 +295,12 @@ console.log(itemAugmentSlots(data, belt, data.augments['Ancient Rune of Retaliat
 
 `augmentStats(data, item)` gives each stat the augments in the item's sockets give
 it, with its value, for those slots alone, in socket order; a stat two of them give
-comes twice. None without `data.augments`. The values are the augments' own: an
-"increased effect of Socketed Runes" of the item is not applied.
+comes twice. None without `data.augments`. The item's mods that raise
+the effect of its augments are applied (`augmentEffect`: "increased effect of Socketed
+Augment Items", and that of the augment's kind, rune-extractor's `effectStat`): each
+value of each augment alone, its fraction dropped (`raisedStats`), before anything is
+summed. Six Soul Cores of Azcapa of 10% with 16% more are 66% in the game; Path of
+Building, which raises their sum, has 69%.
 
 ```ts
 import { readFileSync } from 'node:fs';

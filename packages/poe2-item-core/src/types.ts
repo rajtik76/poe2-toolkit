@@ -109,6 +109,11 @@ export interface CoreAugment {
   /** Its kind, rune-extractor's `type`: `Rune`, `Soul Core`, `Idol`; what an item that takes one kind reads. */
   type?: string | null;
   /**
+   * The stat of an item that raises the effect of its augments of this kind (rune-extractor's): `local_rune_effect_+%`.
+   * Without it, only what raises every kind does.
+   */
+  effectStat?: string | null;
+  /**
    * The stats of its effects by slot, as rune-extractor gives them: what an augment does to the item beside its lines,
    * Cadigan's Epiphany's `dummy_display_stat_rune_create_jewel_socket` on gloves. Missing for none.
    */

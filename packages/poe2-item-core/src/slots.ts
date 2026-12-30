@@ -12,7 +12,7 @@ const ARMOUR = 'ARMOUR';
 export type SlotBase = Pick<CoreBase, 'itemClass' | 'classFlags' | 'socketsAs' | 'implicits' | 'tags'>;
 
 /** What of an augment says what it does to the item it is in. */
-export type AugmentEffects = Pick<CoreAugment, 'slotClasses' | 'slotFlags' | 'type' | 'effectStats'>;
+export type AugmentEffects = Pick<CoreAugment, 'slotClasses' | 'slotFlags' | 'type' | 'effectStat' | 'effectStats'>;
 
 /** The data an item's augments are read against: its base and its mods (what it takes augments as). */
 export interface SlotData {
@@ -113,12 +113,36 @@ export function itemAugmentSlots(data: SlotData, item: ItemInstance, augment: Au
   return Object.keys(augment.slotClasses).filter((slot) => slots.includes(slot));
 }
 
+/** "Increased effect of Socketed Augment Items": raises augments of every kind. */
+const EVERY_KIND = 'local_socketed_items_effect_+%';
+
+/**
+ * How much the item's mods raise the effect of an augment in its sockets, in percent: "increased effect of Socketed Augment
+ * Items", and that of the augment's kind (`effectStat`: "increased effect of Socketed Runes"), the two added up (no item
+ * seen has both). `stats` are those of the item's own mods with their values.
+ */
+export function augmentEffect(stats: Iterable<{ stat: string; value: number }>, augment: Pick<CoreAugment, 'effectStat'>): number {
+  return [...stats].reduce((sum, { stat, value }) => (stat === EVERY_KIND || stat === augment.effectStat ? sum + value : sum), 0);
+}
+
+/**
+ * An augment's stats raised by that many percent, each value's fraction dropped, a negative one's too (-20 by 28% is -25).
+ * Each augment is raised alone, before they are summed: six Soul Cores of Azcapa of 10% with 16% more give 66% in the
+ * game, not 69%.
+ */
+export function raisedStats(stats: readonly { stat: string; value: number }[], effect: number): { stat: string; value: number }[] {
+  return stats.map(({ stat, value }) => ({ stat, value: Math.trunc((value * (100 + effect)) / 100) }));
+}
+
 /**
  * Each stat the augments in an item's sockets give it, with its value, for the slots of theirs that apply
- * ({@link itemAugmentSlots}), in socket order; a stat two of them give comes twice. None without `data.augments`. The
- * values are the augments' own: an "increased effect of Socketed Runes" of the item is not in them.
+ * ({@link itemAugmentSlots}), in socket order; a stat two of them give comes twice. None without `data.augments`. Each
+ * value is raised by the item's mods that raise it ({@link augmentEffect}), which need `data.mods`.
  */
 export function augmentStats(data: SlotData & { augments?: Readonly<Record<string, AugmentEffects>> }, item: ItemInstance): { stat: string; value: number }[] {
+  const base = baseRow(data, item);
+  const stats = base === undefined ? [] : modStats(data, item, base);
+
   return item.sockets.flatMap((name) => {
     const augment = name === null ? undefined : own(data.augments, name);
 
@@ -128,7 +152,7 @@ export function augmentStats(data: SlotData & { augments?: Readonly<Record<strin
 
     const slots = itemAugmentSlots(data, item, augment);
 
-    return augment.effectStats.flatMap(({ slot, stats }) => (slots.includes(slot) ? stats : []));
+    return raisedStats(augment.effectStats.flatMap((entry) => (slots.includes(entry.slot) ? entry.stats : [])), augmentEffect(stats, augment));
   });
 }
 

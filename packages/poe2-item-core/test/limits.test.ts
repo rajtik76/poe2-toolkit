@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { affixLimits, qualityLimit, socketLimit, withQuality } from '../src/index.js';
+import { affixLimits, augmentEffect, augmentStats, qualityLimit, raisedStats, socketLimit, withQuality } from '../src/index.js';
 import type { CoreBase, CoreMod, ItemInstance, LimitData } from '../src/index.js';
 
 const base = (extra: Partial<CoreBase>): CoreBase => ({ itemClass: 'Body Armour', classFlags: ['ARMOUR'], maxSockets: 2, maxQuality: 20, ...extra });
@@ -38,6 +38,28 @@ const DATA: LimitData = {
 };
 
 const item = (name: string, extra: Partial<ItemInstance> = {}): ItemInstance => ({ base: name, rarity: 'rare', sockets: [], ...extra });
+
+describe('augmentStats', () => {
+  const augments = {
+    Core: { slotClasses: { All: [] }, slotFlags: { All: null }, effectStat: 'local_soul_core_effect_+%', effectStats: [{ slot: 'All', stats: [{ stat: 'gold', value: 10 }, { stat: 'regen', value: -20 }] }] },
+    Idol: { slotClasses: { All: [] }, slotFlags: { All: null }, effectStats: [{ slot: 'All', stats: [{ stat: 'gold', value: 5 }] }] },
+  };
+  const data = { items: DATA.items, augments, mods: { Cores: roll('local_soul_core_effect_+%', 10, 20), Every: roll('local_socketed_items_effect_+%', 60) } };
+  const stats = (name: string, ...explicits: { id: string; values: number[] }[]) => augmentStats(data, item('Vaal Cuirass', { sockets: [name, null], explicits })).map(({ value }) => value);
+
+  it("raises each augment alone by the item's mods for its kind and for every kind, the fraction dropped", () => {
+    expect(stats('Core')).toEqual([10, -20]);
+    // 11.6 and -23.2: six of these are 66 in the game, not 69.
+    expect(stats('Core', { id: 'Cores', values: [16] })).toEqual([11, -23]);
+    expect(stats('Core', { id: 'Every', values: [60] })).toEqual([16, -32]);
+    expect(stats('Core', { id: 'Cores', values: [10] }, { id: 'Every', values: [60] })).toEqual([17, -34]);
+    // An idol has no stat of its kind.
+    expect(stats('Idol', { id: 'Cores', values: [16] })).toEqual([5]);
+    expect([augmentEffect([], augments.Core), raisedStats([{ stat: 'a', value: 7 }], 0)]).toEqual([0, [{ stat: 'a', value: 7 }]]);
+    // A base the data lacks takes none.
+    expect(augmentStats(data, item('Nowhere', { sockets: ['Core'] }))).toEqual([]);
+  });
+});
 
 describe('socketLimit', () => {
   it("is the base's, one more for an Exceptional base and one more corrupted, on a base that takes sockets past its limit", () => {
