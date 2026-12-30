@@ -74,15 +74,17 @@ describe.skipIf(!available)("a real character's attributes", () => {
       Weapon1: item('Roaring Staff', 'rare', mod('Intelligence6', 30)),
       Weapon2: item('Siphoning Wand', 'magic', mod('Intelligence1', 5)),
     };
-    const held = (weaponSet: 1 | 2) =>
+    const held = (weaponSet: 1 | 2, more: readonly number[] = []) =>
       characterAttributes({ str: witch.baseStr, dex: witch.baseDex, int: witch.baseInt }, [
-        ...treeStats(tree, allocation, { weaponSet }),
+        ...treeStats(tree, { ...allocation, allocated: [...allocation.allocated, ...more] }, { weaponSet }),
         ...equipmentStats(data, equipment, { weaponSet }),
       ]);
 
     expect(held(1).attributes).toEqual({ str: 32, dex: 70, int: 162 });
     expect(held(1).notApplied).toEqual([]);
-    // The staff's 30 for the wand's 5. Not seen in the game, as the line above is.
+    // With Insightfulness, 6% increased Intelligence: 171.72, which the game's panel shows as 172. The class's own 15 is raised too.
+    expect(held(1, [116]).attributes).toEqual({ str: 32, dex: 70, int: 172 });
+    // The staff's 30 for the wand's 5. Not seen in the game.
     expect(held(2).attributes).toEqual({ str: 32, dex: 70, int: 137 });
   });
 

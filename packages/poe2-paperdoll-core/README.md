@@ -275,9 +275,11 @@ The base is tree-core's `ClassDef` (`baseStr`, `baseDex`, `baseInt`). An entry m
 anything beside its `stat` and `value`: `breakdown` gives it back as it came, so the sources
 of `treeStats` and `equipmentStats` stay with their values.
 
-- **Proved in the game:** the sum. A level 57 Blood Mage's 32, 70 and 162 of its character panel are a test.
-- **Not seen in the game:** what increases an attribute. The percents are added up, they raise the class's own too, and the
-  result is rounded to the nearest whole number, as Path of Building does it.
+- **Proved in the game:** the sum, and one percent on it. A level 57 Blood Mage's 32, 70 and 162 of its character panel are a
+  test, and so is its Intelligence with 6% increased: 171.72, shown as 172. The percent raises the class's own too, and the
+  result is not rounded down.
+- **Not seen in the game:** several percents on one attribute, which are added up here, and a fraction under a half, which is
+  rounded down here: to the nearest whole number, as Path of Building does it.
 - **`notApplied`** lists the stats met that change an attribute and are not counted, as how the game counts them was not
   seen: "20% less Attributes", "Body Armour grants 20% increased Strength", "5% increased Attributes per Socket filled",
   or what raises all bonuses of the rings. With any there, the attributes are not certain.
