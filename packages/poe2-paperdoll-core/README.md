@@ -235,6 +235,53 @@ A character without the passive may still have runes there, as in the game's dat
 do nothing, so ask for the stats only with the sockets. A rune's limit is not checked:
 whether the game counts it over the five was not seen.
 
+## What the equipment gives: its stats
+
+`equipmentStats(data, equipment, options?)` lists what everything worn gives with one
+weapon set held, one entry per value, each with its `source`: `{ kind: 'item', slot, source }`
+with item-core's source in the item (a mod, a socketed augment, a jewel), or
+`{ kind: 'tattoo', socket, name }`, a rune on the body. item-core's `statTotals` sums them.
+
+- Only what is worn counts: an item its slot does not take, a blocked off hand and a locked charm give nothing. The
+  Transcendent limbs are items as any other.
+- The options are `wornEquipment`'s, with `weaponSet` (the set held, 1 without it) and `tattooedRunes`, the runes on the
+  body by socket, which count only with `tattoos: true`.
+- A `local_...` stat is of its item, not of the character. It is in the list with its slot: read past it where you add
+  items together.
+- A stat that acts on other items (`equipped_rings_effect_of_bonuses_+%`) is one more value, applied to nothing.
+
+## Strength, Dexterity and Intelligence
+
+`characterAttributes(base, stats)` works the three attributes out of the class's own and the
+stats of the tree and the equipment together. It knows which stats give an attribute
+(`base_strength`, `additional_strength_and_dexterity`, `additional_all_attributes`) and which
+raise it (`strength_+%`, `all_attributes_+%`):
+
+```ts
+import { characterAttributes } from '@poe2-toolkit/paperdoll-core';
+
+const { attributes, breakdown, notApplied } = characterAttributes({ str: 7, dex: 7, int: 15 }, [
+  { stat: 'base_strength', value: 5, from: 'an attribute node' }, // tree-core's treeStats
+  { stat: 'additional_all_attributes', value: 10, from: 'an amulet' }, // equipmentStats
+  { stat: 'strength_+%', value: 10, from: 'a passive' },
+]);
+
+console.log(attributes); // { str: 24, dex: 17, int: 25 }: as gem-core's supportCapacity takes them
+console.log(breakdown.str.flat.map(({ from }) => from)); // ['an attribute node', 'an amulet']
+console.log(notApplied); // []
+```
+
+The base is tree-core's `ClassDef` (`baseStr`, `baseDex`, `baseInt`). An entry may carry
+anything beside its `stat` and `value`: `breakdown` gives it back as it came, so the sources
+of `treeStats` and `equipmentStats` stay with their values.
+
+- **Proved in the game:** the sum. A level 57 Blood Mage's 32, 70 and 162 of its character panel are a test.
+- **Not seen in the game:** what increases an attribute. The percents are added up, they raise the class's own too, and the
+  result is rounded to the nearest whole number, as Path of Building does it.
+- **`notApplied`** lists the stats met that change an attribute and are not counted, as how the game counts them was not
+  seen: "20% less Attributes", "Body Armour grants 20% increased Strength", "5% increased Attributes per Socket filled",
+  or what raises all bonuses of the rings. With any there, the attributes are not certain.
+
 ## What it reads of the data
 
 `PaperdollCoreData` is `{ layout, items, mods, augments }`: the `slots` of
@@ -248,7 +295,8 @@ they add are not counted; `slotClasses`, `slotFlags`, `type`, `effectStat`,
 and the uniques' definitions an app supplies (`uniques`, optional: the art an
 option picks). The shapes are spelled out in the package (`DollSlot`,
 `DollItem`, `DollMod`), so it depends on no extractor; a test keeps the
-extractors' types fitting them.
+extractors' types fitting them. `equipmentStats` takes `EquipmentStatsData`, the same with what item-core's
+`itemStats` reads of an item (its README says what), and with item-extractor's `qualityTypes` for an item with a Catalyst's quality.
 
 ## Upgrading from 0.2
 

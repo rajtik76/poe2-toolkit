@@ -20,3 +20,7 @@ export type {
 } from './types.js';
 export { tattooProblem, tattooStats, wornTattoos } from './tattoos.js';
 export { charmSlots, equipmentOffHandRules, shownSlots, slotTakes, wornEquipment } from './worn.js';
+export { equipmentStats } from './equipmentStats.js';
+export type { EquipmentStat, EquipmentStatsData, EquipmentStatsOptions, EquipmentStatSource } from './equipmentStats.js';
+export { characterAttributes } from './attributes.js';
+export type { Attribute, AttributeTotal, CharacterAttributes } from './attributes.js';

@@ -44,13 +44,18 @@ export function wornTattoos(data: PaperdollCoreData, runes: readonly (string | n
   });
 }
 
+/** {@link tattooStats} with the socket and the rune each value comes from. */
+export function tattooSocketStats(data: PaperdollCoreData, runes: readonly (string | null)[]): { stat: string; value: number; socket: number; rune: string }[] {
+  return wornTattoos(data, runes).flatMap(({ rune, slots }, socket) =>
+    // A rune with slots is one the data has.
+    slots.length === 0 ? [] : (data.augments![rune!]!.effectStats ?? []).flatMap((entry) => (slots.includes(entry.slot) ? entry.stats.map(({ stat, value }) => ({ stat, value, socket, rune: rune! })) : [])),
+  );
+}
+
 /**
  * Each stat the runes on the body give the character, with its value, by socket; a stat two of them give comes twice. No
  * item raises them. Ask it only for a character that has the sockets: a rune left there without them does nothing.
  */
 export function tattooStats(data: PaperdollCoreData, runes: readonly (string | null)[]): { stat: string; value: number }[] {
-  return wornTattoos(data, runes).flatMap(({ rune, slots }) =>
-    // A rune with slots is one the data has.
-    slots.length === 0 ? [] : (data.augments![rune!]!.effectStats ?? []).flatMap((entry) => (slots.includes(entry.slot) ? entry.stats.map(({ stat, value }) => ({ stat, value })) : [])),
-  );
+  return tattooSocketStats(data, runes).map(({ stat, value }) => ({ stat, value }));
 }

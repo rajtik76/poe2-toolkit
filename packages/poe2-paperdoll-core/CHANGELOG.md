@@ -4,6 +4,15 @@ All notable changes to `@poe2-toolkit/paperdoll-core` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `equipmentStats(data, equipment, options)`: what everything worn gives with one weapon set held, stat by stat, each value
+  with its slot and what of the item gives it, the runes on the body among them (#93).
+- `characterAttributes(base, stats)`: Strength, Dexterity and Intelligence out of the class's own and the stats of the tree and the
+  equipment, each with what it is made of, and the stats that change them and are not counted (#93).
+
 ## [5.9.0] - 2026-12-30
 
 ### Added
