@@ -88,6 +88,7 @@ export function ModsScreen({ source, tooltips, base: root, initialPick, onPick }
   return (
     <SheetScreen
       sheet="mods"
+      listFirst={initialPick.mod === null}
       stats={`${entries.length} mods`}
       left={{
         label: 'mod list',

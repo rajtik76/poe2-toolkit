@@ -4,6 +4,7 @@ import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App';
 import type { Fetchers } from '../src/data/fetchers';
+import { SheetNav } from '../src/shell/SheetNav';
 import { readSheet } from '../src/shell/sheets';
 import { SheetScreen } from '../src/shell/SheetScreen';
 import { byText, click, flush, render, setWindowWidth, unmountAll } from './dom';
@@ -50,6 +51,24 @@ describe('the overview', () => {
     expect([...items[0]!.querySelectorAll('a')].map((link) => link.getAttribute('href'))).toEqual(['./?sheet=tree']);
     expect(items[0]!.querySelector('.overview-use')?.textContent).toBe('The tree planner');
     expect(items[0]!.textContent).toContain('tree-extractor, tree-core');
+  });
+
+  it('starts on a narrow screen with the search and a tile for every sheet, exile2exile after them', async () => {
+    setWindowWidth(390);
+    const host = await openOverview();
+    const links = [...host.querySelectorAll('.overview a')].map((link) => link.getAttribute('href'));
+
+    expect(host.querySelector('.overview .nav-search')).not.toBeNull();
+    expect(links.slice(0, 9)).toEqual(['tree', 'classes', 'paperdoll', 'skills', 'items', 'mods', 'gems', 'augments', 'tooltips'].map((key) => `./?sheet=${key}`));
+    expect(links.slice(9)).toEqual(['https://poe2.rajtik.com', 'https://poe2.rajtik.com']);
+    // The bar has the product's name here, a sheet's on a sheet, and opens the choice of another.
+    expect(host.querySelector('.nav-current')?.textContent).toContain('POE2-TOOLKIT');
+    click(host.querySelector('.nav-current'));
+    expect(host.querySelectorAll('.sheet-link')).toHaveLength(10);
+    click(host.querySelector('[aria-label="Hide the menu"]'));
+    expect(host.querySelector('.sheet-link')).toBeNull();
+    expect(render(<SheetNav patch={null} current="mods" />).querySelector('.nav-current')?.textContent).toBe('Mods');
+    expect(render(<SheetNav patch={null} current={null} />).querySelector('.nav-current')?.textContent).toContain('POE2-TOOLKIT');
   });
 
   it.each([[{}], [null]])('goes without the patch where the extract says none: %j', async (meta) => {
@@ -106,6 +125,38 @@ describe('SheetScreen', () => {
 
     expect(sheet('tree').querySelector('.ui-side-panel-left')).toBeNull();
     expect(sheet('search').querySelector('.ui-side-panel-left')).not.toBeNull();
+  });
+
+  it('shows one part at a time on a narrow screen, switched at the foot, hidden panels or not', () => {
+    setWindowWidth(390);
+    localStorage.setItem('explorer:detail-open', 'false');
+    const screen = (listFirst: boolean) =>
+      render(
+        <SheetScreen
+          sheet="mods"
+          stats=""
+          listFirst={listFirst}
+          left={{ label: 'list', content: () => <><input /><button className="node-row">Stout</button></> }}
+          canvas={null}
+          right={{ label: 'detail panel', content: () => 'detail' }}
+        />,
+      );
+    const host = screen(true);
+    const view = () => host.querySelector('.workspace')!.getAttribute('data-view');
+
+    expect(screen(false).querySelector('.workspace')!.getAttribute('data-view')).toBe('drawing');
+    expect(view()).toBe('list');
+    click(host.querySelector('.ui-side-panel-left input'));
+    expect(view()).toBe('list');
+    // A pick in the list shows on the drawing.
+    click(byText(host, '.node-row', 'Stout'));
+    expect(view()).toBe('drawing');
+    click(byText(host, '.view-switch button', 'Detail'));
+    expect(view()).toBe('detail');
+    expect(host.querySelector('.ui-side-panel-right')?.textContent).toContain('detail');
+    expect(sheet('search').querySelector('.view-switch')).toBeNull();
+    setWindowWidth(1440);
+    expect(host.querySelector('.view-switch')).toBeNull();
   });
 
   it('widens a panel from the width it is drawn at, by the room of the drawing alone', () => {

@@ -229,6 +229,7 @@ export function ItemsScreen({ source, tooltips, base, initialPick, onPick, gems,
   return (
     <SheetScreen
       sheet="items"
+      listFirst={initialPick.item === null}
       stats={`${entries.length} items · ${entries.filter((entry) => entry.item.gearCategory !== null).length} gear`}
       left={{
         label: 'item list',

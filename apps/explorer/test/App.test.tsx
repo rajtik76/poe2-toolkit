@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App';
 import type { Fetchers } from '../src/data/fetchers';
 import { ATLAS_NAMES } from '../src/data/treeBundle';
-import { byText, change, click, flush, openFilters, openTab, render, unmountAll } from './dom';
+import { byText, change, click, flush, openFilters, openTab, render, setWindowWidth, unmountAll } from './dom';
 import { classesJson, QUEST_REWARDS, rawTree } from './fixture';
 
 // Pixi needs WebGL; the screen only hands TreeView its props, so the tests read those.
@@ -267,6 +267,18 @@ describe('TreeScreen', () => {
     expect(first).not.toBeNull();
     click(byText(host, '.node-row', 'Iron Will'));
     expect(view.props?.focus).not.toBe(first);
+  });
+
+  it('names the picked node on the way to its detail on a narrow screen, where the tree alone is shown', async () => {
+    setWindowWidth(390);
+    const host = await open();
+    const detail = () => byText(host, '.view-switch button', 'Detail')?.textContent;
+
+    expect(detail()).toBe('Detail');
+    act(() => view.props?.onNodeClick?.(200, { x: 0, y: 0 }));
+    expect(detail()).toBe('DetailSwift Hunter');
+    unmountAll();
+    expect(byText(await open('?node=34570', { ...files(), '/d/tree/data.json': { ...rawTree(), questRewards: QUEST_REWARDS } }), '.view-switch button', 'Detail')?.textContent).toBe('DetailHead of the Winter Wolf');
   });
 
   it('selects a node clicked in the tree, without panning', async () => {

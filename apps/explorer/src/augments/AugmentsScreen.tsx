@@ -117,6 +117,7 @@ export function AugmentsScreen({ source, items, tooltips, base, initialPick, onP
   return (
     <SheetScreen
       sheet="augments"
+      listFirst={initialPick.augment === null}
       stats={`${entries.length} augments`}
       left={{
         label: 'augment list',

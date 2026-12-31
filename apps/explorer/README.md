@@ -91,8 +91,10 @@ runs on `poe2-toolkit.rajtik.com` alone (`data-domains`), so a local run or a co
 The menu on the left has the search box, which opens the search sheet, the
 sheets in three groups (Character, Database, Display), a card that leads to
 exile2exile, and the patch. It hides to a narrow strip. In a window too tight for it beside
-the panels it opens over the sheet, and on a narrow screen it is a bar on top; both start closed on every page, and a sheet's drawing comes first, its list and
-detail under it.
+the panels it opens over the sheet, and on a narrow screen it is a bar on top; both start closed on every page. There the bar has the sheet's name, which opens the choice of
+another, and the overview starts with a tile for every sheet. A narrow screen shows one part of a sheet at a time,
+the whole height of it: List, View and Detail are switched at the foot, and a pick in the list
+opens the view. A database opens on its list, where its search is. Nothing there scrolls inside something else that scrolls.
 
 A sheet has its address: `?sheet=classes`. The tree has `?sheet=tree`, and a
 link with a passive alone (`?node=52`) opens it too. Every sheet shares one layout

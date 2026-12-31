@@ -316,6 +316,7 @@ export function TooltipsScreen({ tree, tooltips, base, gems, onWantGems, runes, 
   return (
     <SheetScreen
       sheet="tooltips"
+      listFirst={initialPick === null}
       stats={`${Object.keys(tree.nodes).length} nodes, ${Object.keys(tooltips.data.keywords).length} keywords`}
       controls={
         <>

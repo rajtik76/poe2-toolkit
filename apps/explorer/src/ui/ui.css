@@ -458,7 +458,7 @@
   background: var(--paper);
 }
 
-/* Narrow screens (the same breakpoint as in styles.css): the panels stack at full width, with no grip. */
+/* Narrow screens (the same breakpoint as in styles.css): a panel takes the screen, with no grip. */
 
 @media (max-width: 900px) {
   .ui-side-panel {
@@ -467,7 +467,6 @@
   }
 
   .ui-side-panel-right {
-    border-top: 1px solid var(--line);
     border-left: 0;
   }
 

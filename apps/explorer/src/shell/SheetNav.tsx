@@ -1,8 +1,9 @@
+import { Button } from '@headlessui/react';
 import { useState } from 'react';
 import { ExternalLink, NEW_TAB } from '../ui/ExternalLink';
 import { IconButton } from '../ui/IconButton';
-import { PanelIcon, SearchIcon } from '../ui/icons';
-import { useMedia } from '../ui/useMedia';
+import { CrossIcon, DownIcon, PanelIcon, SearchIcon } from '../ui/icons';
+import { NARROW, useMedia } from '../ui/useMedia';
 import { useStored } from '../ui/useStored';
 import { EXILE_LOGO, EXILE_SITE } from './exile';
 import { ExileCard } from './ExileLinks';
@@ -22,12 +23,35 @@ function useNavOpen(): [boolean, (open: boolean) => void] {
   return tight ? [tightOpen, setTightOpen] : [open, setOpen];
 }
 
+function ProductName() {
+  return (
+    <>
+      <span className="product-name">POE2-TOOLKIT</span>
+      <span className="product-app">Explorer</span>
+    </>
+  );
+}
+
 function Brand() {
   return (
     <a href={sheetHref('overview')} className="product">
-      <span className="product-name">POE2-TOOLKIT</span>
-      <span className="product-app">Explorer</span>
+      <ProductName />
     </a>
+  );
+}
+
+/** The menu closed on a narrow screen: the sheet's name, which opens the choice of another, and the search. */
+function NavBar({ current, onOpen }: { current: SheetKey | null; onOpen: () => void }) {
+  return (
+    <nav className="sheet-nav nav-bar" aria-label="Sheets, hidden">
+      <Button className="nav-current" aria-expanded={false} onClick={onOpen}>
+        {current === null || current === 'overview' ? <ProductName /> : <strong>{sheetOf(current).label}</strong>}
+        <DownIcon />
+      </Button>
+      <a href={sheetHref('search')} className="ui-icon-button" aria-label="Search everything">
+        <SearchIcon />
+      </a>
+    </nav>
   );
 }
 
@@ -40,7 +64,7 @@ function SheetLink({ sheet, current }: { sheet: Sheet; current: SheetKey | null 
 }
 
 /** The box that opens the search sheet with what was typed: a plain form, its fields the sheet's own parameters. */
-function SearchBox() {
+export function SearchBox() {
   return (
     <form className="nav-search" action="./" role="search">
       <SearchIcon />
@@ -50,9 +74,14 @@ function SearchBox() {
   );
 }
 
-/** The menu on the left: the search, the sheets by group (none current on a page that is no sheet), exile2exile, the patch. Hidden, it leaves a narrow strip. */
+/** The menu on the left: the search, the sheets by group (none current on a page that is no sheet), exile2exile, the patch. Hidden, it leaves a narrow strip, on a narrow screen a bar. */
 export function SheetNav({ patch, current }: { patch: string | null; current: SheetKey | null }) {
   const [open, setOpen] = useNavOpen();
+  const narrow = useMedia(NARROW);
+
+  if (!open && narrow) {
+    return <NavBar current={current} onOpen={() => setOpen(true)} />;
+  }
 
   if (!open) {
     return (
@@ -60,7 +89,6 @@ export function SheetNav({ patch, current }: { patch: string | null; current: Sh
         <IconButton label="Show the menu" onClick={() => setOpen(true)}>
           <PanelIcon side="left" />
         </IconButton>
-        <Brand />
         <a href={sheetHref('search')} className="ui-icon-button" aria-label="Search everything">
           <SearchIcon />
         </a>
@@ -76,7 +104,7 @@ export function SheetNav({ patch, current }: { patch: string | null; current: Sh
       <div className="nav-head">
         <Brand />
         <IconButton label="Hide the menu" onClick={() => setOpen(false)}>
-          <PanelIcon side="left" />
+          {narrow ? <CrossIcon /> : <PanelIcon side="left" />}
         </IconButton>
       </div>
       <SearchBox />

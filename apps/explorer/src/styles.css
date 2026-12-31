@@ -186,10 +186,6 @@
   padding: 12px 0 16px;
 }
 
-.nav-strip .product {
-  display: none;
-}
-
 /* exile2exile: the one thing on the site in the ember. */
 
 .exile-card {
@@ -396,6 +392,61 @@
   color: var(--soft);
 }
 
+/* The overview on a narrow screen: the sheets as tiles, exile2exile under them. */
+.overview-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 10px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.overview-tiles a {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  height: 100%;
+  min-height: 84px;
+  padding: 12px;
+  text-decoration: none;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.overview-tiles strong {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.overview-tiles span {
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--soft);
+}
+
+.overview-exile {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 28px;
+}
+
+.overview .overview-exile > :is(h2, p) {
+  margin: 0;
+}
+
+.overview-exile h2 {
+  font-size: 21px;
+  line-height: 1.2;
+}
+
+.overview-exile .exile-button {
+  justify-content: center;
+  min-height: 48px;
+}
+
 /* Every sheet: one header row, then list | drawing | detail. */
 
 .sheet-screen {
@@ -545,6 +596,11 @@
 .ui-virtual-list .node-row > .id {
   flex: none;
   max-width: 50%;
+}
+
+/* A search hit's kind is one word. */
+.ui-virtual-list .search-row > .id {
+  max-width: none;
 }
 
 /* Under a tooltip that reaches across the panel. */
@@ -1302,91 +1358,206 @@
   }
 }
 
-/* Narrow screens (the same breakpoint as in ui.css): the page scrolls, and the drawing, the list and the
-   detail stack in that order instead of sitting side by side. */
+/* The switch between a sheet's parts, on a narrow screen. */
+.view-switch {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  background: var(--ink-deep);
+  border-top: 1px solid var(--line);
+}
+
+.view-switch button {
+  min-width: 0;
+  min-height: 52px;
+  padding: 0 6px;
+  font: 500 15px var(--sans);
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-top: 2px solid transparent;
+}
+
+.view-switch button[aria-pressed='true'] {
+  font-weight: 600;
+  color: var(--paper);
+  border-top-color: var(--paper);
+}
+
+/* What is picked, under the word. */
+.view-switch span {
+  display: block;
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--paper);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.view-switch button:focus-visible {
+  outline-offset: -4px;
+}
+
+/* Narrow screens (the same breakpoint as in ui.css and SheetScreen): the page never scrolls. It shows one part of the
+   sheet at a time, each the only thing the finger moves; the others keep their size, so nothing measures anew. */
 
 @media (max-width: 900px) {
   .page {
     flex-direction: column;
-    height: auto;
-    min-height: 100dvh;
   }
 
-  /* The menu is a bar on top; open, it takes the page's width over the sheet. */
+  /* The menu is a bar on top; open, it takes the page. */
   .sheet-nav {
-    flex: none;
+    flex: 1;
     border-right: 0;
     border-bottom: 1px solid var(--line);
+  }
+
+  .sheet-nav:not(.nav-bar) + .sheet {
+    display: none;
   }
 
   .sheet-link {
     padding: 10px 12px;
   }
 
-  .nav-strip {
+  .nav-bar {
+    flex: none;
     flex-direction: row;
-    padding: 6px 10px;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 6px;
   }
 
-  .nav-strip .product {
+  .nav-bar .ui-icon-button,
+  .nav-head .ui-icon-button {
+    width: 44px;
+    height: 44px;
+  }
+
+  .nav-current {
     display: flex;
-    margin-right: auto;
+    gap: 7px;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 10px;
+    color: var(--paper);
+    background: transparent;
+    border: 0;
+    border-radius: var(--radius);
   }
 
-  .exile-mark {
-    height: 36px;
-    margin: 0;
+  .nav-current strong {
+    font: 700 20px var(--sans);
+    letter-spacing: -0.01em;
   }
 
   .overview {
-    padding: 24px 16px;
+    padding: 16px;
   }
 
-  .overview-lead,
-  .overview-sheets li {
-    grid-template-columns: minmax(0, 1fr);
+  .overview h1 {
+    margin-bottom: 14px;
+    font-size: 24px;
   }
 
-  .overview-lead {
-    gap: 24px;
-  }
-
+  /* The bar above names the sheet: this one has its controls alone, and is not there without any. */
   .top-bar {
-    padding: 10px 14px;
+    min-height: 0;
+    padding: 8px 14px;
+  }
+
+  .top-bar:not(:has(.controls > *)) {
+    padding: 0;
+    border: 0;
   }
 
   .top-bar h1 {
-    font-size: 20px;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 
+  .top-bar .stats {
+    display: none;
+  }
+
+  /* One row, moved sideways where it does not fit, so the sheet keeps the height. */
   .top-bar .controls {
+    flex: 1 0 100%;
+    flex-wrap: nowrap;
     margin-left: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .top-bar .controls:empty {
+    display: none;
+  }
+
+  .top-bar .controls > * {
+    flex: none;
   }
 
   .workspace {
-    flex: none;
+    position: relative;
+  }
+
+  .workspace > * {
+    position: absolute;
+    inset: 0;
+  }
+
+  .workspace[data-view='list'] > :not(.ui-side-panel-left),
+  .workspace[data-view='drawing'] > :not(.drawing),
+  .workspace[data-view='detail'] > :not(.ui-side-panel-right) {
+    visibility: hidden;
+  }
+
+  /* The search: its box, and the hits under it. */
+  .workspace[data-view='search'] {
     flex-direction: column;
   }
 
-  /* A fixed height, so the virtual list inside still knows how much of it to draw. */
-  .sidebar {
-    flex: none;
-    height: 60dvh;
-    border-bottom: 1px solid var(--line);
+  .workspace[data-view='search'] > * {
+    position: relative;
+    inset: auto;
   }
 
-  .drawing {
-    flex: none;
+  .workspace[data-view='search'] > .drawing {
+    flex: 1;
   }
 
-  /* The drawing first, then its list. The search has no drawing: its box comes before its hits. */
-  .drawing:has(> .exile-strip) {
-    order: -1;
+  .workspace[data-view='search'] > .ui-side-panel-right {
+    display: none;
   }
 
-  .canvas {
-    flex: none;
-    height: 65dvh;
+  /* A part is shown and hidden by the switch alone. */
+  :is(.panel-bar, .detail-head) > .ui-icon-button {
+    display: none;
+  }
+
+  /* The way to exile2exile alone, without its line. */
+  .exile-strip p {
+    display: none;
+  }
+
+  .exile-strip {
+    padding: 2px 14px;
+    border-top-width: 1px;
+  }
+
+  .exile-strip .exile-button,
+  .exile-strip .exile-button:hover {
+    flex: 1;
+    justify-content: space-between;
+    padding: 0;
+    color: var(--ember-text);
+    background: none;
   }
 
   .detail-head {

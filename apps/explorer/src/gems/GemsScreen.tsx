@@ -55,6 +55,7 @@ export function GemsScreen({ source, base, initialPick, onPick, tooltips }: Gems
   return (
     <SheetScreen
       sheet="gems"
+      listFirst={initialPick.gem === null}
       stats={`${entries.length} gems`}
       controls={
         gem &&

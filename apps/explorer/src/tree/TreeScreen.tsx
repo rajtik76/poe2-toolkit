@@ -230,9 +230,12 @@ export function TreeScreen({ source, base, resources, initialNode, onSelect, too
     setAscendId(undefined);
   };
 
+  const pickedName = questReward?.core.reward.name ?? stages?.shown?.name;
+
   return (
     <SheetScreen
       sheet="tree"
+      {...(pickedName !== undefined && { picked: pickedName })}
       stats={`${Object.keys(raw.nodes).length} nodes`}
       controls={
         <TreeControls

@@ -1,6 +1,6 @@
 import { Button } from '@headlessui/react';
 import { useRef } from 'react';
-import type { CSSProperties, KeyboardEvent, PointerEvent, ReactNode } from 'react';
+import type { CSSProperties, KeyboardEvent, MouseEventHandler, PointerEvent, ReactNode } from 'react';
 import { IconButton } from './IconButton';
 import { PanelIcon } from './icons';
 import { clampWidth, WIDTH_STEP } from './panelWidth';
@@ -94,11 +94,11 @@ function ResizeGrip({ side, label, range, onGrab, onResize }: Resizable) {
 }
 
 /** A panel beside the drawing. The width goes through a CSS variable, so a narrow screen can stack the panel and ignore it. */
-export function SidePanel({ children, ...resizable }: Resizable & { children: ReactNode }) {
+export function SidePanel({ children, onClick, ...resizable }: Resizable & { children: ReactNode; onClick?: MouseEventHandler }) {
   const { side, width, range } = resizable;
 
   return (
-    <section className={`ui-side-panel ui-side-panel-${side}`} style={{ '--panel-width': `${width}px`, '--panel-min': `${range.min}px` } as CSSProperties}>
+    <section className={`ui-side-panel ui-side-panel-${side}`} style={{ '--panel-width': `${width}px`, '--panel-min': `${range.min}px` } as CSSProperties} onClick={onClick}>
       {children}
       <ResizeGrip {...resizable} />
     </section>

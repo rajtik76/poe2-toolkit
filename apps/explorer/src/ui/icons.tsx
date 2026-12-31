@@ -35,6 +35,15 @@ export function SearchIcon() {
   );
 }
 
+/** Opens a choice under it. */
+export function DownIcon() {
+  return (
+    <Icon>
+      <path d="m4 6 4 4 4-4" />
+    </Icon>
+  );
+}
+
 export function FilterIcon() {
   return (
     <Icon>
