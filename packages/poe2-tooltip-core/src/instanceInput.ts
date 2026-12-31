@@ -12,9 +12,9 @@ import type {
   ItemTooltipInput, TooltipAugment, TooltipBone, TooltipItem, TooltipItemGrantedSkill, TooltipItemMod, TooltipMod, TooltipModRung, TooltipPassive, TooltipQualityType, TooltipSkillGem,
 } from './types.js';
 
-/** What an item's tooltip is built from beside the item: the extractors' data, each by its name or key. */
+/** What an item's tooltip is built from beside the item: the extractors' data, each by the game's id. */
 export interface ItemInstanceData {
-  /** item-extractor's data: the item's base (each of its `baseVariants` an item too, as item-extractor's are), and its unique. */
+  /** item-extractor's data: the item's base and its unique. */
   items: Readonly<Record<string, TooltipItem & CoreBase>>;
   /** rune-extractor's data: the augments in its sockets. */
   augments: Readonly<Record<string, TooltipAugment & CoreAugment>>;
@@ -65,24 +65,21 @@ function qualityTypeOf({ qualityTypes = {} }: ItemInstanceData, id: string): Too
 }
 
 /**
- * The tooltip input of an item as item-core holds it: its base by `name` and `item` (the row of the base's name it names
- * where it names one, its `baseVariant`; a unique by its base, its name as
- * `title` and its own flavour text), its rarity, quality and corruption, the base's implicits at the values the item
+ * The tooltip input of an item as item-core holds it: its base and its unique by their ids
+ * (`base`, `unique`) with the data that has them (`items`), its rarity, quality and corruption, the base's implicits at the values the item
  * rolled (`ItemInstance.implicits`, an implicit without one at its whole range), its explicits, its enchantments, and the augments in its
  * sockets with the slots of theirs that apply to it (item-core's `socketedAugments`). A unique with a definition
  * (`data.uniques`) has its own implicits in place of its base's, each mod with its line's ranges where they are not the
  * mod's own, and its text lines after them (item-core's `uniqueLines` at its `picks`); the skills its `skill` lines name
  * are its granted skills (their names and icons from `data.gems`), in place of its base's where it has implicits of its
  * own, beside them where it keeps its base's. A unique pair of gloves on Fists of Stone is read by its definition as
- * transformed (item-core's `itemDefinition`) and has no flavour text. `null` for a base, a row of it or a unique the
+ * transformed (item-core's `itemDefinition`) and has no flavour text. `null` for a base or a unique the
  * data does not have, and for a unique whose picks its definition does not offer. Spread it to add what the item does
  * not hold: `{ ...input, itemLevel, advanced: true }`.
  *
  * @throws when the item names a kind of quality (`qualityType`) the data does not have.
  */
 export function itemInstanceInput(data: ItemInstanceData, instance: ItemInstance): ({ kind: 'item' } & ItemTooltipInput) | null {
-  // The row of the base's name the item names, drawn in place of the base (a Shrine Sceptre's Purity of Ice): a row of
-  // item-extractor's is an item of its own, as its base is.
   const item = itemBase(data, instance) as (TooltipItem & CoreBase) | undefined;
   const unique = instance.unique !== undefined && Object.hasOwn(data.items, instance.unique) ? data.items[instance.unique] : undefined;
 
@@ -114,19 +111,20 @@ export function itemInstanceInput(data: ItemInstanceData, instance: ItemInstance
   );
   const skills = named.length === 0 || definition?.implicits !== undefined ? named : [...baseSkills(item), ...named];
   const socketed = socketedAugments(data, instance);
-  // As a Martial Artist wears them: the game shows no flavour text on Fists of Stone.
   const transformed = isTransformed(data, item);
 
   return {
     kind: 'item',
-    name: instance.base,
-    item,
+    base: instance.base,
+    ...(unique !== undefined && { unique: instance.unique! }),
+    items: data.items,
     mods: data.mods,
     ...(data.descriptions !== undefined && { descriptions: data.descriptions }),
     ...(data.modLadders !== undefined && { modLadders: data.modLadders }),
     ...(data.bones !== undefined && { bones: data.bones }),
     rarity: instance.rarity,
-    ...(unique !== undefined && { title: instance.unique!, flavourText: transformed ? null : unique.flavourText, ...(unique.limit != null && { limit: unique.limit }), ...(unique.origin != null && { origin: unique.origin }) }),
+    // As a Martial Artist wears them: the game shows no flavour text on Fists of Stone.
+    ...(unique !== undefined && transformed && { flavourText: null }),
     ...(instance.quality !== undefined && { quality: instance.quality }),
     ...(instance.qualityType !== undefined && { qualityType: qualityTypeOf(data, instance.qualityType) }),
     ...(instance.corrupted === true && { corrupted: true }),

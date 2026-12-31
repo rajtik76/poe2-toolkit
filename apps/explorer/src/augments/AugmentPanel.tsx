@@ -55,7 +55,7 @@ export function AugmentPanel({ patch, id, augment, kinds, tooltips, error, iconU
   const slots = kinds === null ? null : slotsByBase(kinds, augment);
   const tags = kinds === null ? null : tagsByBase(kinds, id, augment);
   // The first base it applies to, for the sample's augmentSlots call.
-  const base = slots === null ? null : (kinds!.find(({ label }) => Object.hasOwn(slots, label))?.name ?? null);
+  const base = slots === null ? null : (kinds!.find(({ label }) => Object.hasOwn(slots, label))?.id ?? null);
 
   return (
     <DetailPanel drawing="augments" patch={patch}>

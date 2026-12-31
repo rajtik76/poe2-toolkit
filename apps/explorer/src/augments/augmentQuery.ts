@@ -50,8 +50,8 @@ export function findAugments(entries: readonly AugmentEntry[], { query, kinds, s
 export interface BaseKind {
   /** The base's `itemClass`, with the class jewellery takes augments as: "Ring (as Gloves)". */
   label: string;
-  /** The base's name, a key of items.json. */
-  name: string;
+  /** The base's id, its key in items.json. */
+  id: string;
   base: CoreBase;
 }
 
@@ -63,8 +63,7 @@ export interface BaseKind {
 export function baseKinds(items: Readonly<Record<string, CoreBase>>): BaseKind[] {
   const kinds = new Map<string, BaseKind>();
 
-  for (const name of Object.keys(items).sort((a, b) => a.localeCompare(b))) {
-    const base = items[name]!;
+  for (const [id, base] of Object.entries(items).sort(([, a], [, b]) => a.name.localeCompare(b.name))) {
     const sockets = base.socketCap ?? base.maxSockets ?? 0;
 
     if (base.itemClass === null || sockets === 0) {
@@ -74,7 +73,7 @@ export function baseKinds(items: Readonly<Record<string, CoreBase>>): BaseKind[]
     const label = base.socketsAs ? `${base.itemClass} (as ${base.socketsAs})` : base.itemClass;
 
     if (!kinds.has(label)) {
-      kinds.set(label, { label, name, base });
+      kinds.set(label, { label, id, base });
     }
   }
 

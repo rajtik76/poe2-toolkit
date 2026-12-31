@@ -20,7 +20,7 @@ import type { ItemsPick } from './urlState';
 export interface ItemPanelProps {
   source: ItemSource;
   pick: ItemsPick;
-  /** What buildTooltip was given for the pick, null without a pick or for a name the data lacks. */
+  /** What buildTooltip was given for the pick, null without a pick or for an id the data lacks. */
   input: ItemInput | null;
   /** The pick as item-core's item, null for what takes no mods. */
   instance: ItemInstance | null;
@@ -78,7 +78,7 @@ export function ItemPanel({ source, pick, input, instance, stats, tooltip, jewel
     return (
       <DetailPanel drawing="items" patch={source.patch}>
         <DetailHead badges={['No item']} title={`No item ${pick.item}`} onHide={onHide}>
-          <p>This extract has no item of that name.</p>
+          <p>This extract has no item of that id.</p>
         </DetailHead>
       </DetailPanel>
     );
@@ -92,8 +92,6 @@ export function ItemPanel({ source, pick, input, instance, stats, tooltip, jewel
   const shown = {
     ...pick,
     item: pick.item,
-    // The row of the base's name the item is, where it is one (a link's for an item the data has no such row of: none).
-    baseVariant: instance?.baseVariant ?? null,
     quality: instance?.quality ?? 0,
     qualityType: instance?.qualityType ?? null,
     sockets: instance?.socketsDestroyedBy !== undefined ? [instance.socketsDestroyedBy] : [...(instance?.sockets ?? [])],
@@ -105,17 +103,17 @@ export function ItemPanel({ source, pick, input, instance, stats, tooltip, jewel
 
   return (
     <DetailPanel drawing="items" patch={source.patch}>
-      <DetailHead badges={[pick.rarity === 'normal' ? item.rarity : pick.rarity, item.gearCategory ?? 'not gear']} title={pick.item} onHide={onHide}>
+      <DetailHead badges={[pick.rarity === 'normal' ? item.rarity : pick.rarity, item.gearCategory ?? 'not gear']} title={item.name} onHide={onHide}>
+        <p className="gem-key">{pick.item}</p>
         {item.classLabel && <p className="gem-key">{item.classLabel}</p>}
         {item.inventoryType !== null && <p className="item-facts">{itemFacts(item)}</p>}
         {item.limit !== null && <p className="item-facts">Counts at most {item.limit} times on the passive tree</p>}
-        {item.internalName !== null && item.internalName !== pick.item && <p className="item-facts">In the game's data: {item.internalName}</p>}
       </DetailHead>
       <StageTabs
         tabs={ITEM_TABS}
         stages={{
           item: {
-            caption: 'Item · items.json, under its name',
+            caption: 'Item · items.json, under its id',
             value: item,
             extra: (
               <>
@@ -144,7 +142,7 @@ export function ItemPanel({ source, pick, input, instance, stats, tooltip, jewel
               </>
             ),
           },
-          code: definition !== null ? uniqueCode({ ...shown, picks: instance?.picks ?? pick.picks }, definition, source.patch, input!, jewel !== null, changed) : itemCode(shown, source.patch, input!, jewel !== null),
+          code: definition !== null ? uniqueCode({ ...shown, picks: instance?.picks ?? pick.picks }, definition, source.patch, input!, jewel !== null, changed) : itemCode(shown, source.patch, input!, jewel !== null, item.rarity === 'unique'),
           docs: ITEM_HOW_IT_WORKS,
         }}
       />

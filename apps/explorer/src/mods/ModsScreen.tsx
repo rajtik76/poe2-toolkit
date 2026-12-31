@@ -52,9 +52,9 @@ export function ModsScreen({ source, tooltips, base: root, initialPick, onPick }
     () => (mod === null || kit === null ? null : itemModLines({ id: pick.mod!, values, mods: source.mods, descriptions: source.descriptions }, kit.data)),
     [source, mod, values, kit, pick.mod],
   );
-  const bases = useMemo(() => (mod === null ? [] : fittingBases(source.items, mod)), [source, mod]);
+  const bases = useMemo(() => (mod === null ? [] : fittingBases(source, mod)), [source, mod]);
   // The base picked where the mod rolls on it, else the first it rolls on.
-  const base = pick.base !== null && bases.includes(pick.base) ? pick.base : (bases[0] ?? null);
+  const base = pick.base !== null && bases.some(({ value }) => value === pick.base) ? pick.base : (bases[0]?.value ?? null);
   const onBase = useMemo(
     () => (mod === null || base === null ? null : modOnBase(base, source.items[base]!, source.ladders, pick.mod!, mod)),
     [source, mod, base, pick.mod],

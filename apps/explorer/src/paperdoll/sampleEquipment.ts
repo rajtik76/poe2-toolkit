@@ -9,7 +9,7 @@ import { fittingUniques, jewelOf, raritiesOf } from '../items/itemBuild';
 import { DEFAULT_ITEM_LEVEL } from '../items/urlState';
 
 /**
- * One item of the sample: its slot, its base or the unique (whose definition says its base), the augments (by id) meant for its
+ * One item of the sample, all by the game's ids: its slot, its base or the unique (whose definition says its base), the augments for its
  * sockets, the jewels for its jewel sockets by base, the implicits as rolled.
  */
 type SampleItem = ({ base: string; unique?: never } | { unique: string; base?: never }) & {
@@ -27,25 +27,25 @@ type SampleItem = ({ base: string; unique?: never } | { unique: string; base?: n
  * Cadigan's Epiphany gave a jewel socket, a belt that rolled two charm slots, flasks and charms, one Transcendent arm.
  */
 export const SAMPLE: readonly SampleItem[] = [
-  { slot: 'Weapon1', base: 'Makeshift Crossbow', augments: ['Metadata/Items/SoulCores/SoulCoreVision', 'Metadata/Items/SoulCores/RuneFireLesser'] },
-  { slot: 'Weapon2', base: 'Hunting Spear', augments: ['Metadata/Items/SoulCores/RuneEnhance'] },
-  { slot: 'Offhand2', base: 'Wooden Buckler', augments: ['Metadata/Items/SoulCores/IdolSpecial7'] },
+  { slot: 'Weapon1', base: 'Metadata/Items/Weapons/TwoHandWeapons/Crossbows/FourCrossbow1', augments: ['Metadata/Items/SoulCores/SoulCoreVision', 'Metadata/Items/SoulCores/RuneFireLesser'] },
+  { slot: 'Weapon2', base: 'Metadata/Items/Weapons/OneHandWeapons/OneHandSpears/FourSpear3', augments: ['Metadata/Items/SoulCores/RuneEnhance'] },
+  { slot: 'Offhand2', base: 'Metadata/Items/Armours/Shields/FourShieldDex2', augments: ['Metadata/Items/SoulCores/IdolSpecial7'] },
   // Master at Arms' third set: a talisman. And a Ritualist's third ring.
-  { slot: 'Weapon3', base: 'Changeling Talisman' },
-  { slot: 'Ring3', base: 'Sapphire Ring' },
-  { slot: 'Helm1', base: 'Rusted Greathelm', augments: ['Metadata/Items/SoulCores/AmanamusGaze'] },
-  { slot: 'BodyArmour1', unique: 'Tabula Rasa', jewels: ['Ruby', 'Emerald', 'Sapphire', 'Diamond'] },
-  { slot: 'Gloves1', base: 'Stocky Mitts', augments: ['Metadata/Items/SoulCores/RuneWarpingCreateJewelSocket'], jewels: ['Emerald'] },
-  { slot: 'Boots1', base: 'Rough Greaves', augments: ['Metadata/Items/SoulCores/RuneWard1Lesser'] },
-  { slot: 'Amulet1', base: 'Jade Amulet' },
-  { slot: 'Ring1', base: 'Iron Ring' },
-  { slot: 'Ring2', base: 'Ruby Ring' },
-  { slot: 'Belt1', base: 'Heavy Belt', implicits: [{ id: 'BeltImplicitCharmSlots3', values: [2] }] },
-  { slot: 'LifeFlask', base: 'Lesser Life Flask' },
-  { slot: 'ManaFlask', base: 'Lesser Mana Flask' },
-  { slot: 'Charm1', base: 'Thawing Charm' },
-  { slot: 'Charm2', base: 'Ruby Charm' },
-  { slot: 'IncursionArmLeft', base: 'Combat Arm' },
+  { slot: 'Weapon3', base: 'Metadata/Items/Weapons/TwoHandWeapons/Talismans/Talisman1' },
+  { slot: 'Ring3', base: 'Metadata/Items/Rings/FourRing4' },
+  { slot: 'Helm1', base: 'Metadata/Items/Armours/Helmets/FourHelmetStr1', augments: ['Metadata/Items/SoulCores/AmanamusGaze'] },
+  { slot: 'BodyArmour1', unique: 'Tabula Rasa', jewels: ['Metadata/Items/Jewels/JewelStr', 'Metadata/Items/Jewels/JewelDex', 'Metadata/Items/Jewels/JewelInt', 'Metadata/Items/Jewels/JewelDiamond'] },
+  { slot: 'Gloves1', base: 'Metadata/Items/Armours/Gloves/FourGlovesStr1', augments: ['Metadata/Items/SoulCores/RuneWarpingCreateJewelSocket'], jewels: ['Metadata/Items/Jewels/JewelDex'] },
+  { slot: 'Boots1', base: 'Metadata/Items/Armours/Boots/FourBootsStr1', augments: ['Metadata/Items/SoulCores/RuneWard1Lesser'] },
+  { slot: 'Amulet1', base: 'Metadata/Items/Amulets/FourAmulet4' },
+  { slot: 'Ring1', base: 'Metadata/Items/Rings/FourRing1' },
+  { slot: 'Ring2', base: 'Metadata/Items/Rings/FourRing3' },
+  { slot: 'Belt1', base: 'Metadata/Items/Belts/FourBelt9', implicits: [{ id: 'BeltImplicitCharmSlots3', values: [2] }] },
+  { slot: 'LifeFlask', base: 'Metadata/Items/Flasks/FourFlaskLife1' },
+  { slot: 'ManaFlask', base: 'Metadata/Items/Flasks/FourFlaskMana1' },
+  { slot: 'Charm1', base: 'Metadata/Items/Flasks/FourCharm1' },
+  { slot: 'Charm2', base: 'Metadata/Items/Flasks/FourCharm8' },
+  { slot: 'IncursionArmLeft', base: 'Metadata/Items/Incursion/Arm2' },
 ];
 
 /** The example's runes on the body, by socket: a helmet's, two of a body armour, gloves' and boots'. */

@@ -14,7 +14,7 @@ export interface RollItem {
   tags: readonly string[];
   /** Its item class (`ItemClasses.Id`): what a {@link ModSource} names. */
   itemClass?: string | null;
-  /** Its base's name (item-extractor's key): what a {@link ModSource} of certain bases names. Without it, none of those fits. */
+  /** Its base's id (item-extractor's key): what a {@link ModSource} of certain bases names. Without it, none of those fits. */
   base?: string;
 }
 
@@ -230,7 +230,7 @@ export interface ModSource {
   itemClasses: readonly string[];
   /** Only on an item that has one of these tags too (Runeforged gloves: `runeforged`); on any item of the classes without. */
   tags?: readonly string[];
-  /** Only on an item of one of these bases too, by name (a Liquid Emotion's: `Ruby`); on any item of the classes without. */
+  /** Only on an item of one of these bases too, by id (a Liquid Emotion's jewels); on any item of the classes without. */
   bases?: readonly string[];
   /** How it is known, for the reader: "essence", "trade listing", "Path of Building". */
   source: string;
@@ -342,8 +342,8 @@ export interface TransformedMod {
   transformedFrom?: string | null;
 }
 
-/** The bases a Martial Artist's gloves turn into, by name: Runeforged gloves into the second. */
-const FISTS_OF_STONE = ['Fists of Stone', 'Runeforged Fists of Stone'];
+/** The bases a Martial Artist's gloves turn into, by id: Fists of Stone, Runeforged gloves into Runeforged Fists of Stone. */
+const FISTS_OF_STONE = ['Metadata/Items/Armours/Gloves/FourGlovesDexIntAscendancy', 'Metadata/Items/Armours/Gloves/FourGlovesDexIntAscendancyVerisium'];
 
 const isAffix = (mod: TransformedMod | undefined): boolean => mod?.generationType === 'Prefix' || mod?.generationType === 'Suffix';
 

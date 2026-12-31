@@ -87,7 +87,7 @@ export function TooltipPanel({ pick, stages, error, artUrl, patch, onHide }: Too
             caption: 'TooltipView · what it is handed, and the CSS variables an app sets to restyle it (the drawing shows it)',
             value: REACT_STAGE,
           },
-          code: tooltipCode(pick, patch),
+          code: tooltipCode(pick, patch, stages.input.kind === 'item' && stages.input.unique !== undefined),
           docs: TOOLTIP_HOW_IT_WORKS,
         }}
       />

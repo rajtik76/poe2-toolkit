@@ -11,7 +11,7 @@ import { DATA, DESCRIPTIONS, item, mod } from './fixture';
 const jewelBase = (extra: Partial<TooltipItem> = {}): TooltipItem & CoreBase => ({
   ...item({ classLabel: 'Jewel', ...extra }), itemClass: 'Jewel', classFlags: [], maxSockets: 0, maxQuality: 0,
 });
-const unique = (limit: number | null): TooltipItem & CoreBase => ({ ...item({ rarity: 'unique', limit }), itemClass: null, classFlags: null, maxSockets: null, maxQuality: null });
+const unique = (limit: number | null, name = 'A unique'): TooltipItem & CoreBase => ({ ...item({ rarity: 'unique', name, limit }), itemClass: null, classFlags: null, maxSockets: null, maxQuality: null });
 
 /** A radius no line writes. */
 const radius = (value: number): TooltipMod['rolls'][number] => ({ stat: 'local_jewel_effect_base_radius', min: value, max: value, described: false });
@@ -23,10 +23,10 @@ const withRadius = (rolls: [string, number, number][], value: number, extra: Par
 
 const DATA_IN: ItemInstanceData = {
   items: {
-    Diamond: jewelBase(),
+    Diamond: jewelBase({ name: 'Diamond' }),
     'Time-Lost Ruby': jewelBase({ implicits: ['Small'] }),
     'Iron Hat': { ...jewelBase(), itemClass: 'Helmet' },
-    'From Nothing': unique(1),
+    'From Nothing': unique(1, 'From Nothing'),
     'Grand Spectrum': unique(3),
     'Heroic Tragedy': unique(null),
   },
@@ -71,8 +71,10 @@ describe("a jewel's tooltip", () => {
     expect(first({})).toBe('Kalguuran Jewel');
     expect(first({ advanced: true, itemLevel: 82 })).toBe('Kalguuran Jewel: Item Level 82');
     // An entry of its own class, and one without a class.
-    expect(sections(jewel(), { item: { ...DATA_IN.items.Diamond!, origin } })[0]).toEqual(['Kalguuran Jewel']);
-    expect(sections(jewel(), { item: { ...DATA_IN.items.Diamond!, classLabel: null, origin } }).flat()).not.toContain('Kalguuran ');
+    const own = (entry: object) => sections(jewel(), { items: { Diamond: { ...DATA_IN.items.Diamond!, origin, ...entry } } });
+
+    expect(own({})[0]).toEqual(['Kalguuran Jewel']);
+    expect(own({ classLabel: null }).flat()).not.toContain('Kalguuran ');
   });
 
   it('shows the one limit of the Historic jewels, which their mod tells', () => {
@@ -99,12 +101,12 @@ describe("a jewel's tooltip", () => {
   it("shows its base's size for a unique whose definition leaves the base's implicit out", () => {
     const data: ItemInstanceData = {
       ...DATA_IN,
-      items: { ...DATA_IN.items, 'Time-Lost Diamond': jewelBase({ implicits: ['Gone', 'Small'] }), 'Against the Darkness': unique(1) },
+      items: { ...DATA_IN.items, 'Time-Lost Diamond': jewelBase({ implicits: ['Gone', 'Small'] }), 'Against the Darkness': unique(1, 'Against the Darkness') },
       uniques: [{ unique: 'Against the Darkness', base: 'Time-Lost Diamond', implicits: [], explicits: [{ id: 'SmallLife' }] }],
     };
 
     expect(jewelInfo(data, TOOLTIPS, { base: 'Time-Lost Diamond', unique: 'Against the Darkness', rarity: 'unique', sockets: [], explicits: [{ id: 'SmallLife', values: [4] }] })).toEqual({
-      name: 'Against the Darkness', rarity: 'UNIQUE', baseType: 'Time-Lost Diamond', radius: 'Small', mods: ['Small Passive Skills in Radius also grant +4 to maximum Life'],
+      name: 'Against the Darkness', rarity: 'UNIQUE', base: 'Time-Lost Diamond', radius: 'Small', mods: ['Small Passive Skills in Radius also grant +4 to maximum Life'],
     });
   });
 
@@ -162,11 +164,11 @@ describe('jewelInfo', () => {
 
   it('gives the jewel of a socket: its name, base, rarity, plain lines and size', () => {
     expect(jewelInfo(DATA_IN, TOOLTIPS, FROM_NOTHING)).toEqual({
-      name: 'From Nothing', rarity: 'UNIQUE', baseType: 'Diamond', radius: 'Small',
+      name: 'From Nothing', rarity: 'UNIQUE', base: 'Diamond', radius: 'Small',
       mods: ['Passives in Radius of Conduit can be Allocated', 'without being connected to your tree'],
     });
     expect(jewelInfo(DATA_IN, TOOLTIPS, jewel({ explicits: [{ id: 'Life', values: [5] }], enchants: [{ id: 'Life', values: [2] }] }))).toEqual({
-      name: 'Diamond', rarity: 'RARE', baseType: 'Diamond', mods: ['+2 to maximum Life', '+5 to maximum Life'],
+      name: 'Diamond', rarity: 'RARE', base: 'Diamond', mods: ['+2 to maximum Life', '+5 to maximum Life'],
     });
   });
 

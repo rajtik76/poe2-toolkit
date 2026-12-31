@@ -33,13 +33,11 @@ export function withMark({ id, values }: PickedMod, mark: Mark | null): PickedMo
 }
 
 /**
- * What the items sheet shows: an item by its name (none: the grid), and for a base the item made of it: its rarity, the
+ * What the items sheet shows: an item by the game's id (none: the grid), and for a base the item made of it: its rarity, the
  * mods put on it, its item level, the game's advanced view or not, and its quality.
  */
 export interface ItemsPick {
   item: string | null;
-  /** The row of the base's name it is (item-extractor's `baseVariants`, by its id); null for the base itself. */
-  baseVariant: string | null;
   rarity: ItemRarity;
   mods: PickedMod[];
   itemLevel: number;
@@ -60,7 +58,7 @@ export interface ItemsPick {
   foil: boolean;
   /** The augments in the item's sockets by id, each socket in order, `null` for an empty one. */
   sockets: (string | null)[];
-  /** The jewels in the item's jewel sockets by their base's name, each socket in order, `null` for an empty one. */
+  /** The jewels in the item's jewel sockets by their base's id, each socket in order, `null` for an empty one. */
   jewels: (string | null)[];
   /** A unique's options picked: a choice of its definition to one of its options. */
   picks: Record<string, string>;
@@ -74,11 +72,9 @@ const MAX_ITEM_LEVEL = 100;
 /** The item level an item opens at: one every mod of the game's data rolls at. */
 export const DEFAULT_ITEM_LEVEL = 82;
 
-export const NO_ITEM: ItemsPick = { item: null, baseVariant: null, rarity: 'normal', mods: [], itemLevel: DEFAULT_ITEM_LEVEL, advanced: false, quality: 0, qualityType: null, enchant: null, twiceCorrupted: false, notable: null, mirrored: false, hinekorasLock: false, foil: false, sockets: [], jewels: [], picks: {}, vaal: {} };
+export const NO_ITEM: ItemsPick = { item: null, rarity: 'normal', mods: [], itemLevel: DEFAULT_ITEM_LEVEL, advanced: false, quality: 0, qualityType: null, enchant: null, twiceCorrupted: false, notable: null, mirrored: false, hinekorasLock: false, foil: false, sockets: [], jewels: [], picks: {}, vaal: {} };
 
 const ITEM_PARAM = 'item';
-/** The row of the base's name: `FourSceptre6b`. */
-const VARIANT_PARAM = 'variant';
 const RARITY_PARAM = 'rarity';
 /** One per mod: `IncreasedMana1:11`, a mod of two rolls `AddedFire3:5/9`, a marked one `IncreasedMana1:11:fractured`. */
 const MOD_PARAM = 'mod';
@@ -104,7 +100,7 @@ const JEWEL_PARAM = 'jewel';
 const PICK_PARAM = 'pick';
 /** One per Vaal unique modifier: `UniqueIntelligence11:UniqueMutatedVaalEnergyShieldRecoveryRate`, the replaced one first. */
 const VAAL_PARAM = 'vaal';
-const PARAMS = [ITEM_PARAM, VARIANT_PARAM, RARITY_PARAM, MOD_PARAM, LEVEL_PARAM, ALT_PARAM, QUALITY_PARAM, QUALITY_TYPE_PARAM, ENCHANT_PARAM, TWICE_PARAM, NOTABLE_PARAM, MIRRORED_PARAM, LOCK_PARAM, FOIL_PARAM, SOCKET_PARAM, JEWEL_PARAM, PICK_PARAM, VAAL_PARAM];
+const PARAMS = [ITEM_PARAM, RARITY_PARAM, MOD_PARAM, LEVEL_PARAM, ALT_PARAM, QUALITY_PARAM, QUALITY_TYPE_PARAM, ENCHANT_PARAM, TWICE_PARAM, NOTABLE_PARAM, MIRRORED_PARAM, LOCK_PARAM, FOIL_PARAM, SOCKET_PARAM, JEWEL_PARAM, PICK_PARAM, VAAL_PARAM];
 
 const WHOLE = /^[1-9]\d*$/;
 
@@ -134,7 +130,7 @@ function readPairs(params: URLSearchParams, name: string): Record<string, string
 }
 
 /**
- * The pick in a query string (`?item=Withered%20Wand&rarity=rare&mod=IncreasedMana1:11&ilvl=78&alt=1&quality=20`);
+ * The pick in a query string (`?item=Metadata/Items/Weapons/OneHandWeapons/Wands/FourWand1&rarity=rare&mod=IncreasedMana1:11&ilvl=78&alt=1&quality=20`);
  * no item for none. A normal item has no mods; a value that does not read is left out.
  */
 export function readItemsPick(search: string): ItemsPick {
@@ -147,7 +143,6 @@ export function readItemsPick(search: string): ItemsPick {
 
   return {
     item: params.get(ITEM_PARAM) || null,
-    baseVariant: params.get(VARIANT_PARAM) || null,
     rarity: shownRarity,
     mods: shownRarity === 'normal' ? [] : params.getAll(MOD_PARAM).flatMap((value) => readMod(value) ?? []),
     itemLevel: level !== null && WHOLE.test(level) && Number(level) <= MAX_ITEM_LEVEL ? Number(level) : DEFAULT_ITEM_LEVEL,
@@ -180,10 +175,6 @@ export function withItemsPick(href: string, pick: ItemsPick): string {
   }
 
   url.searchParams.set(ITEM_PARAM, pick.item);
-
-  if (pick.baseVariant !== null) {
-    url.searchParams.set(VARIANT_PARAM, pick.baseVariant);
-  }
 
   if (pick.rarity !== 'normal') {
     url.searchParams.set(RARITY_PARAM, pick.rarity);

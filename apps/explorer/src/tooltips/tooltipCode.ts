@@ -2,7 +2,7 @@ import { sourceSetup } from '../inspector/sourceSetup';
 import type { TooltipPick } from './urlState';
 
 /** The Core step of a pick: what buildTooltip is given, and where that comes from. */
-function coreStep(pick: TooltipPick): string {
+function coreStep(pick: TooltipPick, unique: boolean): string {
   switch (pick.kind) {
     case 'node':
       return `// The node as the tree shows it: a whole TreeNode, or only the fields a tooltip reads
@@ -43,17 +43,17 @@ const runes = await buildRunes(source);
 const tooltip = buildTooltip({ kind: 'augment', id: ${id}, augmentData: runes${options} }, tooltipData); // Tooltip`;
     }
     case 'item': {
-      const name = JSON.stringify(pick.name);
+      const id = JSON.stringify(pick.id);
       const options = `${pick.advanced ? ', advanced: true' : ''}${pick.quality > 0 ? `, quality: ${pick.quality}` : ''}`;
 
-      return `// The item's entry under its name, and the mods to look its implicits up in; descriptions write a mod at its values
+      return `// The item by the game's id, and the mods to look its implicits up in; descriptions write a mod at its values
 const { data: items, icons: itemIcons } = await extractItems(source); // itemIcons: the items' and their granted skills'
 const { data: mods, descriptions, ladders } = await extractMods(source);
-const tooltip = buildTooltip({ kind: 'item', name: ${name}, item: items[${name}]!, mods, descriptions${options} }, tooltipData); // Tooltip
+const tooltip = buildTooltip({ kind: 'item', ${unique ? 'unique' : 'base'}: ${id}, items, mods, descriptions${options} }, tooltipData); // Tooltip
 
 // A rolled item: its mods with the values they rolled, the tiers of the advanced view counted over the ladders;
 // in the component, advanced: pin.frozen switches to it while Alt is held, as the game does
-// buildTooltip({ kind: 'item', name, item, mods, descriptions, rarity: 'rare', title: 'Doom Visage',
+// buildTooltip({ kind: 'item', base: ${unique ? "'Metadata/Items/Belts/FourBelt9'" : id}, items, mods, descriptions, rarity: 'rare', title: 'Doom Visage',
 //   explicits: [{ id: 'IncreasedLife10', values: [174] }], advanced: true, modLadders: ladders, itemLevel: 81 }, tooltipData);`;
     }
     default:
@@ -88,8 +88,8 @@ import { extractMods, GGPK_COLUMNS as MOD_COLUMNS } from '@poe2-toolkit/mod-extr
   keyword: { imports: '', tables: 'TOOLTIP_COLUMNS' },
 };
 
-/** The calls that produce each tab of a pick: the data, the tooltip, and the component that draws it. */
-export function tooltipCode(pick: TooltipPick, patch: string): string {
+/** The calls that produce each tab of a pick (an item's says whether it is a unique): the data, the tooltip, and the component that draws it. */
+export function tooltipCode(pick: TooltipPick, patch: string, unique = false): string {
   const { imports, tables } = EXTRA[pick.kind];
 
   return `import { createCdnSource, exportTables, iconFile } from '@poe2-toolkit/ggpk';
@@ -103,7 +103,7 @@ ${sourceSetup(patch, tables)}
 const { data: tooltipData, icons } = await extractTooltips(source); // TooltipData, PNGs by iconFile
 
 // Core: the tooltip as data
-${coreStep(pick)}
+${coreStep(pick, unique)}
 
 // React: draw it in a component, where a hook can run; Alt holds it, the pin keeps it open
 export function PinnedTooltip() {

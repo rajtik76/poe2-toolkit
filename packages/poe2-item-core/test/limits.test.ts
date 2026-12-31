@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { affixLimits, augmentEffect, augmentStats, qualityLimit, qualityLimitOf, raisedStats, sanctifiedRange, socketLimit, withQuality } from '../src/index.js';
 import type { CoreAugment, CoreBase, CoreMod, ItemInstance, LimitData } from '../src/index.js';
 
-const base = (extra: Partial<CoreBase>): CoreBase => ({ itemClass: 'Body Armour', classFlags: ['ARMOUR'], maxSockets: 2, maxQuality: 20, ...extra });
+const base = (extra: Partial<CoreBase>): CoreBase => ({ name: 'Base', itemClass: 'Body Armour', classFlags: ['ARMOUR'], maxSockets: 2, maxQuality: 20, ...extra });
 const roll = (stat: string, min: number, max = min): CoreMod => ({ rolls: [{ stat, min, max }] });
 
 const DATA: LimitData = {

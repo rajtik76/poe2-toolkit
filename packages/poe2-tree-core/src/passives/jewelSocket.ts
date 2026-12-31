@@ -11,8 +11,13 @@ export type JewelSocketProblem =
   /** The socket takes a Basic Jewel alone (Crystalline Phylactery): no Time-Lost one. */
   | 'not-basic';
 
-/** The bases of a Basic Jewel, as the game's popup of the word lists them (`KeywordPopups` `BasicJewel`). */
-const BASIC_JEWELS: ReadonlySet<string> = new Set(['Ruby', 'Emerald', 'Sapphire', 'Diamond']);
+/** The bases of a Basic Jewel by id, as the game's popup of the word lists them (`KeywordPopups` `BasicJewel`). */
+const BASIC_JEWELS: ReadonlySet<string> = new Set([
+  'Metadata/Items/Jewels/JewelStr', // Ruby
+  'Metadata/Items/Jewels/JewelDex', // Emerald
+  'Metadata/Items/Jewels/JewelInt', // Sapphire
+  'Metadata/Items/Jewels/JewelDiamond', // Diamond
+]);
 
 /** "Can Socket a non-Unique Basic Jewel into the Phylactery". */
 const BASIC_ONLY = 'phylactery_can_only_contain_non_unique_jewel';
@@ -28,7 +33,7 @@ const isSinister = (node: TreeNode): boolean => node.isJewelSocket === true && n
  * Whether the socket is allocated is not asked: the game puts a jewel in an allocated one alone. Nor is it checked that
  * `jewel` is one, or how many of a unique count.
  */
-export function jewelSocketProblem(data: TreeData, skill: number, { rarity, baseType }: Pick<JewelInfo, 'rarity' | 'baseType'>): JewelSocketProblem | null {
+export function jewelSocketProblem(data: TreeData, skill: number, { rarity, base }: Pick<JewelInfo, 'rarity' | 'base'>): JewelSocketProblem | null {
   const node = data.nodes[skill];
 
   if (!node?.isJewelSocket && !node?.containJewelSocket) {
@@ -41,5 +46,5 @@ export function jewelSocketProblem(data: TreeData, skill: number, { rarity, base
     return 'unique';
   }
 
-  return basicOnly && !BASIC_JEWELS.has(baseType) ? 'not-basic' : null;
+  return basicOnly && !BASIC_JEWELS.has(base) ? 'not-basic' : null;
 }

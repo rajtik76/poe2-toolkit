@@ -67,7 +67,7 @@ function circleOf(
   lines: readonly string[],
   allocation: BuildAllocation | undefined,
 ): Pick<JewelRadius, 'radius'> | undefined {
-  const baseSize = Object.hasOwn(radii.bases, jewel.baseType) ? radii.bases[jewel.baseType] : undefined;
+  const baseSize = Object.hasOwn(radii.bases, jewel.base) ? radii.bases[jewel.base] : undefined;
   const size =
     sizeNamed(radii, jewel.radius) ?? sizeNamed(radii, named(lines, UPGRADE)) ?? radii.sizes.find(({ id }) => id === baseSize);
 

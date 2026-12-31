@@ -14,7 +14,7 @@ const RADII: JewelRadii = {
     { id: 'VeryLarge', name: 'Very Large', radius: 1260, ringInner: 1386, ringOuter: 1638 },
     { id: 'Massive', name: 'Massive', radius: 2016, ringInner: 1512, ringOuter: 1764 },
   ],
-  bases: { 'Time-Lost Ruby': 'Small' },
+  bases: { 'Metadata/Items/Jewels/JewelRadiusStr': 'Small' },
   art: { Default: art('d'), Templar: art('t'), Kalguuran: art('k'), Abyss: art('a') },
 };
 
@@ -35,7 +35,7 @@ const RAW = {
 
 const data: TreeData = normalizeGggTree(RAW, '1_0');
 
-const jewel = (over: Partial<JewelInfo> = {}): JewelInfo => ({ name: 'Test', rarity: 'RARE', baseType: 'Time-Lost Ruby', mods: [], ...over });
+const jewel = (over: Partial<JewelInfo> = {}): JewelInfo => ({ name: 'Test', rarity: 'RARE', base: 'Metadata/Items/Jewels/JewelRadiusStr', mods: [], ...over });
 
 describe('jewelRadius', () => {
   it("takes a Time-Lost jewel's size from its base", () => {
@@ -48,14 +48,14 @@ describe('jewelRadius', () => {
 
   it('takes what the "Radius:" line says before anything else', () => {
     expect(jewelRadius(data, jewel({ radius: 'Medium', mods: ['Upgrades Radius to Very Large'] }))?.radius).toBe(966);
-    expect(jewelRadius(data, jewel({ baseType: 'Timeless Jewel', rarity: 'UNIQUE', radius: 'Very Large' }))?.radius).toBe(1260);
+    expect(jewelRadius(data, jewel({ base: 'Metadata/Items/Jewels/JewelTimeless', rarity: 'UNIQUE', radius: 'Very Large' }))?.radius).toBe(1260);
   });
 
   it('gives none for a jewel without a radius, one of an unknown size and one of a name every object has', () => {
-    expect(jewelRadius(data, jewel({ baseType: 'Ruby' }))).toBeNull();
-    expect(jewelRadius(data, jewel({ baseType: 'Diamond', radius: 'Variable' }))).toBeNull();
-    expect(jewelRadius(data, jewel({ baseType: 'constructor' }))).toBeNull();
-    expect(jewelRadius(data, jewel({ mods: ['Only affects Passives in Tiny Ring'], baseType: 'Diamond' }))).toBeNull();
+    expect(jewelRadius(data, jewel({ base: 'Metadata/Items/Jewels/JewelStr' }))).toBeNull();
+    expect(jewelRadius(data, jewel({ base: 'Metadata/Items/Jewels/JewelDiamond', radius: 'Variable' }))).toBeNull();
+    expect(jewelRadius(data, jewel({ base: 'constructor' }))).toBeNull();
+    expect(jewelRadius(data, jewel({ mods: ['Only affects Passives in Tiny Ring'], base: 'Metadata/Items/Jewels/JewelDiamond' }))).toBeNull();
   });
 
   it("gives none on a tree without the sizes, as GGG's export is", () => {
@@ -66,14 +66,14 @@ describe('jewelRadius', () => {
   });
 
   it('gives a ring its two edges', () => {
-    const ring = jewel({ rarity: 'UNIQUE', baseType: 'Diamond', radius: 'Variable', mods: ['Only affects Passives in Massive Ring'] });
+    const ring = jewel({ rarity: 'UNIQUE', base: 'Metadata/Items/Jewels/JewelDiamond', radius: 'Variable', mods: ['Only affects Passives in Massive Ring'] });
 
     expect(jewelRadius(data, ring)).toEqual({ radius: 1764, innerRadius: 1512, art: art('d') });
   });
 
   it('puts the circle around the keystone the jewel names, and gives none when the tree lacks it', () => {
     const around = (name: string) =>
-      jewel({ rarity: 'UNIQUE', baseType: 'Diamond', radius: 'Small', mods: [`Passives in Radius of ${name} can be Allocated\nwithout being connected to your tree`] });
+      jewel({ rarity: 'UNIQUE', base: 'Metadata/Items/Jewels/JewelDiamond', radius: 'Small', mods: [`Passives in Radius of ${name} can be Allocated\nwithout being connected to your tree`] });
 
     expect(jewelRadius(data, around('Conduit'))).toEqual({ radius: 840, keystone: 1, art: art('d') });
     expect(jewelRadius(data, around('Conduit of Life'))).toBeNull();
@@ -85,12 +85,12 @@ describe('jewelRadius', () => {
     expect(jewelRadius(data, jewel(), allocation)?.radius).toBe(1176);
     expect(jewelRadius(data, jewel(), { allocated: [2] })?.radius).toBe(840);
     expect(jewelRadius(data, jewel({ rarity: 'UNIQUE' }), allocation)?.radius).toBe(840);
-    expect(jewelRadius(data, jewel({ baseType: 'Diamond', radius: 'Small' }), allocation)?.radius).toBe(840);
+    expect(jewelRadius(data, jewel({ base: 'Metadata/Items/Jewels/JewelDiamond', radius: 'Small' }), allocation)?.radius).toBe(840);
   });
 
   it("draws a timeless jewel with its conqueror's art", () => {
     const conquered = (by: string) =>
-      jewelRadius(data, jewel({ rarity: 'UNIQUE', baseType: 'Timeless Jewel', radius: 'Very Large', mods: [`Remembrancing 100 songworthy deeds\nPassives in radius are Conquered by the ${by}`] }))?.art;
+      jewelRadius(data, jewel({ rarity: 'UNIQUE', base: 'Metadata/Items/Jewels/JewelTimeless', radius: 'Very Large', mods: [`Remembrancing 100 songworthy deeds\nPassives in radius are Conquered by the ${by}`] }))?.art;
 
     expect(conquered('Kalguur')).toEqual(art('k'));
     expect(conquered('Abyssals')).toEqual(art('a'));

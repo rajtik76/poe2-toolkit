@@ -3,7 +3,7 @@
  * at the options picked, the definitions checked against the game's data, and an item's values against its definition.
  */
 
-import { definitionBase, lineActive, resolvePicks, uniqueBaseVariant, uniqueDefinition } from './definitions.js';
+import { definitionBase, lineActive, resolvePicks, uniqueDefinition } from './definitions.js';
 import { jewelSocketLimit, withJewelSockets } from './jewels.js';
 import { socketLimit } from './limits.js';
 import { own } from './own.js';
@@ -34,9 +34,7 @@ export type UniqueDefinitionProblem =
   /** A line's `when` names a choice the definition does not offer, or an option the choice does not have. */
   | 'unknown-choice'
   /** An option's `variant` is not an index of the unique's art variants. */
-  | 'unknown-variant'
-  /** The definition's `baseVariant`, or an option's, is no row of the base it puts the unique on. */
-  | 'unknown-base-variant';
+  | 'unknown-variant';
 
 /** A problem of a definition: which unique, what, and the detail that names it. */
 export interface UniqueDefinitionIssue {
@@ -116,7 +114,7 @@ function topMods(data: SocketData, unique: string, lines: readonly UniqueModLine
 
 /**
  * A new unique from its definition (`data.uniques`) at the options picked (each choice its first option where `picks`
- * names none): on the base the options put it on (the row of it they name, `baseVariant`), its implicits and explicits at the top of their ranges, a passive one names not picked (0: From Nothing's keystone) (a line's
+ * names none): on the base the options put it on, its implicits and explicits at the top of their ranges, a passive one names not picked (0: From Nothing's keystone) (a line's
  * `text` is the tooltip's, not a mod), its sockets as many as it may have ({@link socketLimit}: the definition's) and its
  * jewel sockets, all empty, and the options picked as `picks`.
  * @throws When the data has no definition of it, `picks` names a choice or an option it does not offer, or a line names a
@@ -147,10 +145,8 @@ export function uniqueOf(data: SocketData, definition: UniqueDefinition, picks: 
 
   const implicits = topMods(data, unique, definition.implicits ?? [], picked);
   const explicits = topMods(data, unique, definition.explicits, picked);
-  const baseVariant = uniqueBaseVariant(definition, picked);
   const made: ItemInstance = {
     base: definitionBase(definition, picked),
-    ...(baseVariant !== undefined && { baseVariant }),
     rarity: 'unique',
     unique,
     sockets: [],
@@ -204,10 +200,9 @@ function lineIssues(data: DefinitionData, definition: UniqueDefinition, lines: r
 
 /**
  * What does not fit the data in the definitions (`data.uniques` where none are given), each problem reported, none
- * thrown: a unique item-extractor does not have under that key (`uniqueList`'s name), a second definition of one, a base
+ * thrown: a unique item-extractor does not have under that id (`uniqueList`'s `id`), a second definition of one, a base
  * or a mod the data does not have, a line's ranges for another count of rolls, a line with neither an id nor a text, a
- * choice with no option, a `when` naming a choice or an option there is not, an art variant the unique does not have, a
- * row of a base (`baseVariant`) the base does not have.
+ * choice with no option, a `when` naming a choice or an option there is not, an art variant the unique does not have.
  * Empty when every definition fits.
  */
 export function checkUniqueDefinitions(data: DefinitionData, definitions: readonly UniqueDefinition[] = data.uniques ?? []): UniqueDefinitionIssue[] {
@@ -242,18 +237,6 @@ export function checkUniqueDefinitions(data: DefinitionData, definitions: readon
       ...options
         .filter((option) => option.variant !== undefined && !(option.variant >= 0 && option.variant < (entry?.variants?.length ?? 0)))
         .map((option) => issue('unknown-variant', `${option.id}: ${option.variant}`)),
-    );
-
-    // Each row named, on the base it goes with: an option's own base, else the definition's.
-    const rows = [
-      ...(definition.baseVariant === undefined ? [] : [{ base: definition.base, row: definition.baseVariant }]),
-      ...options.flatMap((option) => (option.baseVariant === undefined ? [] : [{ base: option.base ?? definition.base, row: option.baseVariant }])),
-    ];
-
-    issues.push(
-      ...rows
-        .filter(({ base, row }) => !(own(data.items, base)?.baseVariants ?? []).some((variant) => variant.id === row))
-        .map(({ base, row }) => issue('unknown-base-variant', `${base}: ${row}`)),
     );
 
     return [...issues, ...lineIssues(data, definition, [...(definition.implicits ?? []), ...definition.explicits])];

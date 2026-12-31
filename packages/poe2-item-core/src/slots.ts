@@ -1,6 +1,6 @@
 /** Which of an augment's slots apply to a base: what its effects do on that item, and the tags they give it. */
 
-import { baseRow } from './bases.js';
+import { itemBase } from './bases.js';
 import { own } from './own.js';
 import { raisedValue } from './raise.js';
 import { modStats } from './stats.js';
@@ -17,7 +17,7 @@ export type AugmentEffects = Pick<CoreAugment, 'slotClasses' | 'slotFlags' | 'ty
 
 /** The data an item's augments are read against: its base and its mods (what it takes augments as). */
 export interface SlotData {
-  items: Readonly<Record<string, SlotBase & { baseVariants?: readonly (SlotBase & { id: string })[] | null }>>;
+  items: Readonly<Record<string, SlotBase>>;
   mods?: Readonly<Record<string, CoreMod>>;
 }
 
@@ -91,7 +91,7 @@ function gearSlots(word: string, stat: string, augment: AugmentEffects): string[
  * @throws For a stat that names gear of no kind known here.
  */
 export function itemAugmentSlots(data: SlotData, item: ItemInstance, augment: AugmentEffects): string[] {
-  const base = baseRow(data, item);
+  const base = itemBase(data, item);
 
   if (base === undefined) {
     return [];
@@ -191,7 +191,7 @@ function tagsOf(augments: Readonly<Record<string, CoreAugment>>, names: readonly
  * Medved's Tending gives a body armour `soul`, and the Soul mods roll on it). Empty for a base the data does not have.
  */
 export function itemTags(data: SlotData & { augments: Readonly<Record<string, CoreAugment>> }, item: ItemInstance): string[] {
-  const base = baseRow(data, item);
+  const base = itemBase(data, item);
 
   return base === undefined ? [] : [...new Set([...(base.tags ?? []), ...tagsOf(data.augments, item.sockets, (augment) => itemAugmentSlots(data, item, augment))])];
 }

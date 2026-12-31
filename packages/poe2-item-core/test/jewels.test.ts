@@ -19,6 +19,7 @@ import {
 import type { CoreAugment, CoreBase, ItemCoreData, ItemInstance } from '../src/index';
 
 const base = (itemClass: string | null, classFlags: string[] | null, maxSockets: number | null, extra: Partial<CoreBase> = {}): CoreBase => ({
+  name: 'Base',
   itemClass,
   classFlags,
   maxSockets,
@@ -47,9 +48,9 @@ const DATA: ItemCoreData = {
     'Vaal Cuirass': base('Body Armour', ['ARMOUR'], 2),
     // Bejewelled: a jewel socket in place of one of its two augment sockets, none to gain.
     'Twilight Longsword': base('Two Hand Sword', ['WEAPON', 'MELEE'], 1, { socketCap: 1, jewelSockets: 1 }),
-    Ruby: base('Jewel', null, 0),
-    Emerald: base('Jewel', null, 0),
-    'Time-Lost Ruby': base('Jewel', null, 0),
+    Ruby: base('Jewel', null, 0, { name: 'Ruby' }),
+    Emerald: base('Jewel', null, 0, { name: 'Emerald' }),
+    'Time-Lost Ruby': base('Jewel', null, 0, { name: 'Time-Lost Ruby' }),
     'Iron Rune': base('SoulCore', null, 0),
     'Tabula Rasa': unique(),
     "Safrin's Resolve": unique(),
@@ -210,6 +211,10 @@ describe('jewelProblem', () => {
 
     expect(jewelsTaken(gems, { ...ring, explicits: [{ id: 'OnlyRuby', values: [1] }, { id: 'OnlyCorrupted', values: [1] }] })).toEqual(['Ruby']);
     expect(jewelsTaken(gems, { ...ring, explicits: [{ id: 'OnlyCorrupted', values: [1] }] })).toBeNull();
+    // The stat has the base's name, the answer its id.
+    const { Ruby: ruby, ...others } = DATA.items;
+
+    expect(jewelsTaken({ ...gems, items: { ...others, 'Jewels/JewelStr': ruby! } }, { ...ring, explicits: [{ id: 'OnlyRuby', values: [1] }] })).toEqual(['Jewels/JewelStr']);
     // Both stats naming Rubies: Ruby once.
     expect(jewelsTaken({ ...gems, mods: { ...gems.mods, ...DATA.mods } }, { ...ring, explicits: [{ id: 'OnlyRuby', values: [1] }, { id: 'UniqueLoreweaveSekhemasResolveRuby1', values: [1] }] })).toEqual(['Ruby']);
   });

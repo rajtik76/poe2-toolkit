@@ -1,6 +1,7 @@
 /** An item's socketed augments, looked up. */
 
-import type { ItemTooltipInput, TooltipAugment } from './types.js';
+import type { ResolvedItemInput } from './resolvedItem.js';
+import type { TooltipAugment } from './types.js';
 
 /** An augment in an item's socket, with what the input says of it. */
 export interface SocketedAugment {
@@ -15,7 +16,7 @@ export interface SocketedAugment {
  *
  * @throws for one it does not have.
  */
-export function socketedOf({ augments = [], augmentData = {}, augmentSlots }: Pick<ItemTooltipInput, 'augments' | 'augmentData' | 'augmentSlots'>): SocketedAugment[] {
+export function socketedOf({ augments = [], augmentData = {}, augmentSlots }: Pick<ResolvedItemInput, 'augments' | 'augmentData' | 'augmentSlots'>): SocketedAugment[] {
   return augments.map(({ id, bonded = false, slots = augmentSlots ?? null }) => {
     if (!Object.hasOwn(augmentData, id)) {
       throw new Error(`no augment "${id}"`);

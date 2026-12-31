@@ -66,23 +66,23 @@ export function withJewelSockets(item: ItemInstance, count: number): ItemInstanc
 }
 
 /**
- * The jewels the item takes, by base name, where its mods say ("You can only Socket Ruby Jewels in this item":
+ * The jewels the item takes, by the ids of their bases, where its mods say ("You can only Socket Ruby Jewels in this item":
  * `local_can_only_socket_ruby_gems`, Safrin's Resolve's; "You can only Socket 1 Ruby Jewel", Loreweave's
- * `local_can_socket_x_ruby_jewels_exclude_disallowed_types`); `null` where they say nothing. The stat names a jewel
- * base by its name (`ruby`: `Ruby`), so a Time-Lost Ruby is not one.
+ * `local_can_socket_x_ruby_jewels_exclude_disallowed_types`); `null` where they say nothing. The game's own stat names a jewel
+ * base by its name (`ruby`: Ruby), not its id, so a Time-Lost Ruby is not one.
  * @throws When the item has mods and `data.mods` is not given, and when a stat names a jewel no base of the data is.
  */
 export function jewelsTaken(data: SocketData, item: ItemInstance): string[] | null {
   const base = itemBase(data, item);
-  const jewels = Object.keys(data.items).filter((name) => data.items[name]!.itemClass === JEWEL);
+  const jewels = Object.entries(data.items).filter(([, { itemClass }]) => itemClass === JEWEL);
   const taken = (base === undefined ? [] : onlyStats(data, item, base)).flatMap(({ word, strict, stat }) => {
-    const jewel = jewels.find((name) => name.toLowerCase() === word);
+    const named = jewels.flatMap(([id, { name }]) => (name.toLowerCase() === word ? [id] : []));
 
-    if (jewel === undefined && strict) {
+    if (named.length === 0 && strict) {
       throw new Error(`${item.unique ?? item.base} can only socket ${word} jewels (${stat}), which no jewel base of the data is`);
     }
 
-    return jewel === undefined ? [] : [jewel];
+    return named;
   });
 
   return taken.length === 0 ? null : [...new Set(taken)];

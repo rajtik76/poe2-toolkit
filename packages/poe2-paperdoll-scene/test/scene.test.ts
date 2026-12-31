@@ -40,6 +40,7 @@ const LAYOUT: DollLayout = {
 };
 
 const base = (inventoryType: string | null, width: number | null, height: number | null, more: Partial<DollItem> = {}): DollItem => ({
+  name: 'Base',
   itemClass: null,
   inventoryType,
   classFlags: [],
@@ -77,7 +78,7 @@ const DATA: PaperdollSceneData = {
     Sceptre: base('Weapon', 1, 3, { itemClass: 'Sceptre', classFlags: ['ONE_HAND'] }),
     Focus: base('Offhand', 2, 2, { itemClass: 'Focus', classFlags: ['OFF_HAND', 'ARMOUR'] }),
     // A unique: its own art, its base's size and slot.
-    'Crown of Eyes': base(null, null, null, { classFlags: null, icon: 'Crown.dds' }),
+    'Crown of Eyes': base(null, null, null, { name: 'Crown of Eyes', classFlags: null, icon: 'Crown.dds' }),
   },
   augments: { FireRune: { name: 'Fire Rune', socketArtShown: 'RuneSocketFilledFire', slotClasses: {}, slotFlags: {} }, CarvedCunning: { name: 'Carved Cunning', socketArtShown: null, slotClasses: {}, slotFlags: {} } },
   mods: {
@@ -243,7 +244,7 @@ describe('buildScene', () => {
   it("draws the art an option of a unique's definition picks, its own where the option picks none or one it lacks", () => {
     const defined: PaperdollSceneData = {
       ...DATA,
-      items: { ...DATA.items, 'Crown of Eyes': base(null, null, null, { classFlags: null, icon: 'Crown.dds', variants: [{ icon: 'Crown.dds' }, { icon: 'CrownOpen.dds' }] }) },
+      items: { ...DATA.items, 'Crown of Eyes': base(null, null, null, { name: 'Crown of Eyes', classFlags: null, icon: 'Crown.dds', variants: [{ icon: 'Crown.dds' }, { icon: 'CrownOpen.dds' }] }) },
       uniques: [
         {
           unique: 'Crown of Eyes',
@@ -262,17 +263,6 @@ describe('buildScene', () => {
     expect([stale.item, stale.problem]).toEqual([null, 'unknown']);
     // A unique entry without variants: its own art.
     expect(slotOf(buildScene({ ...defined, items: DATA.items }, { Helm1: item('Iron Hat', [], { rarity: 'unique', unique: 'Crown of Eyes', picks: { eye: 'open' } }) }).slots, 'Helm1').item!.image).toBe('Crown.dds');
-  });
-
-  it("draws an item as the row of its base's name it names, in its art; not one there is not", () => {
-    const rows: PaperdollSceneData = {
-      ...DATA,
-      items: { ...DATA.items, 'Iron Hat': { ...DATA.items['Iron Hat']!, baseVariants: [{ ...base('Helm', 2, 2, { icon: 'HatIce.dds' }), id: 'IronHat2' }] } },
-    };
-    const drawn = (baseVariant: string) => slotOf(buildScene(rows, { Helm1: item('Iron Hat', [], { baseVariant }) }).slots, 'Helm1');
-
-    expect(drawn('IronHat2').item!.image).toBe('HatIce.dds');
-    expect([drawn('IronHat9').item, drawn('IronHat9').problem]).toEqual([null, 'unknown']);
   });
 
   it('makes an item bigger than its slot smaller to fit, its sockets with it', () => {
@@ -332,10 +322,11 @@ describe('buildScene', () => {
   it("draws an item's jewel sockets two to a row, row by row, each jewel's fill over the ring", () => {
     const withJewels: PaperdollSceneData = {
       ...DATA,
-      layout: { ...LAYOUT, jewelSockets: { ring: 'JewelRing', width: 60, height: 60, fills: { Ruby: 'Red', Emerald: 'Green' } } },
+      items: { ...DATA.items, JewelStr: base(null, 1, 1, { name: 'Ruby' }), Spectrum: base(null, null, null, { name: 'Grand Spectrum' }) },
+      layout: { ...LAYOUT, jewelSockets: { ring: 'JewelRing', width: 60, height: 60, fills: { JewelStr: 'Red', JewelDex: 'Green' } } },
     };
     const jewel = (name: string): ItemInstance => item(name);
-    const tabula = item('Bow', [], { jewels: [jewel('Ruby'), null, jewel('Emerald'), jewel('Time-Lost Ruby'), null, null] });
+    const tabula = item('Bow', [], { jewels: [jewel('JewelStr'), null, { ...jewel('JewelDex'), unique: 'Spectrum' }, jewel('JewelRadiusStr'), null, null] });
     const shown = slotOf(buildScene(withJewels, { Weapon1: tabula }).slots, 'Weapon1').item!;
 
     // Six: a block of two by three, a cell apart, centred on the bow's (178, 233), not winding.
@@ -347,12 +338,12 @@ describe('buildScene', () => {
       [139, 311, 60],
       [217, 311, 60],
     ]);
-    // A jewel without a known fill, and an empty socket, show the ring alone.
-    expect(shown.jewelSockets.map((socket) => [socket.ring, socket.jewel?.base ?? null, socket.art])).toEqual([
+    // A jewel without a known fill, and an empty socket, show the ring alone; one the data lacks is named by its id.
+    expect(shown.jewelSockets.map((socket) => [socket.ring, socket.name, socket.art])).toEqual([
       ['JewelRing', 'Ruby', 'Red'],
       ['JewelRing', null, null],
-      ['JewelRing', 'Emerald', 'Green'],
-      ['JewelRing', 'Time-Lost Ruby', null],
+      ['JewelRing', 'Grand Spectrum', 'Green'],
+      ['JewelRing', 'JewelRadiusStr', null],
       ['JewelRing', null, null],
       ['JewelRing', null, null],
     ]);

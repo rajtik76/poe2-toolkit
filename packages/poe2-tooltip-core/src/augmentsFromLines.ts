@@ -14,6 +14,7 @@ import { socketedStats } from './augmentTooltip.js';
 import { itemInstanceInput } from './instanceInput.js';
 import type { ItemInstanceData } from './instanceInput.js';
 import { itemMods, statTotals } from './itemMods.js';
+import { resolveItem } from './resolvedItem.js';
 
 /** The marker the copied text puts after an augment's line. */
 const RUNE_MARKER = /\s*\(rune\)\s*$/;
@@ -44,7 +45,7 @@ function ownStats(data: ItemInstanceData, item: ItemInstance): Map<string, numbe
     return new Map();
   }
 
-  const { implicits, explicits, enchants } = itemMods(input);
+  const { implicits, explicits, enchants } = itemMods(resolveItem(input));
 
   return statTotals([...implicits, ...explicits, ...enchants]);
 }

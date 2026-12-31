@@ -26,6 +26,7 @@ const SLOTS: DollSlot[] = [
 ];
 
 const base = (inventoryType: string | null, width: number | null, height: number | null, more: Partial<DollItem> = {}): DollItem => ({
+  name: 'Base',
   itemClass: null,
   inventoryType,
   classFlags: [],
@@ -68,7 +69,7 @@ const DATA: PaperdollCoreData = {
     Sceptre: base('Weapon', 1, 3, { itemClass: 'Sceptre', classFlags: ['ONE_HAND'] }),
     Focus: base('Offhand', 2, 2, { itemClass: 'Focus', classFlags: ['OFF_HAND', 'ARMOUR'] }),
     // A unique: its own art, its base's size and slot.
-    'Crown of Eyes': base(null, null, null, { classFlags: null, icon: 'Crown.dds' }),
+    'Crown of Eyes': base(null, null, null, { name: 'Crown of Eyes', classFlags: null, icon: 'Crown.dds' }),
   },
   mods: {
     OneHanded: { rolls: [{ stat: 'can_wield_2h_axe_sword_mace_in_one_hand', min: 1, max: 1 }] },
@@ -113,8 +114,8 @@ describe('wornEquipment', () => {
   it("gives an item with its base's data and its art", () => {
     const hat = item('Iron Hat');
 
-    expect(slotIn({ Helm1: hat }, 'Helm1').worn).toEqual({ item: hat, base: DATA.items['Iron Hat'], image: 'Hat.dds' });
-    expect(slotIn({ Helm1: item('Iron Hat', [], { rarity: 'unique', unique: 'Crown of Eyes' }) }, 'Helm1').worn).toMatchObject({ base: DATA.items['Iron Hat'], image: 'Crown.dds' });
+    expect(slotIn({ Helm1: hat }, 'Helm1').worn).toEqual({ item: hat, base: DATA.items['Iron Hat'], name: 'Base', image: 'Hat.dds' });
+    expect(slotIn({ Helm1: item('Iron Hat', [], { rarity: 'unique', unique: 'Crown of Eyes' }) }, 'Helm1').worn).toMatchObject({ base: DATA.items['Iron Hat'], name: 'Crown of Eyes', image: 'Crown.dds' });
   });
 
   it("takes the art an option of a unique's definition picks, its own where the option picks none or one it lacks", () => {
@@ -137,15 +138,6 @@ describe('wornEquipment', () => {
     expect(crown('gone')).toMatchObject({ worn: null, problem: 'unknown' });
     // A unique entry without variants: its own art.
     expect(crown('open', { ...defined, items: DATA.items }).worn?.image).toBe('Crown.dds');
-  });
-
-  it("takes the row of its base's name an item names; not one there is not", () => {
-    const row = { ...base('Helm', 2, 2, { icon: 'HatIce.dds' }), id: 'IronHat2' };
-    const data = { ...DATA, items: { ...DATA.items, 'Iron Hat': { ...DATA.items['Iron Hat']!, baseVariants: [row] } } };
-    const hat = (baseVariant: string) => wornEquipment(data, { Helm1: item('Iron Hat', [], { baseVariant }) }).slots[0]!;
-
-    expect(hat('IronHat2').worn).toMatchObject({ base: row, image: 'HatIce.dds' });
-    expect(hat('IronHat9').problem).toBe('unknown');
   });
 
   it('says why an item is not worn', () => {

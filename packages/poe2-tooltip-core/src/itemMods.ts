@@ -10,7 +10,9 @@ import { isDesecrated } from '@poe2-toolkit/mod-extractor/rolls';
 
 import { modFault } from './itemCheck.js';
 import type { CheckedMod } from './itemCheck.js';
-import type { ItemTooltipInput, TooltipItemMod, TooltipMod, TooltipModMarks } from './types.js';
+import { resolveItem } from './resolvedItem.js';
+import type { ByIds, ResolvedItemInput } from './resolvedItem.js';
+import type { TooltipItemMod, TooltipMod, TooltipModMarks } from './types.js';
 
 /** A mod of the item, looked up, with its values, one per roll. */
 export interface ItemMod {
@@ -48,7 +50,10 @@ export interface ItemMods {
 type ModEntry = Exclude<TooltipItemMod, { text: string }>;
 
 /** What {@link itemMods} reads of the input. */
-export type ItemModsInput = Pick<ItemTooltipInput, 'item' | 'mods' | 'implicits' | 'explicits' | 'enchants' | 'quality' | 'qualityType'>;
+export type ModsInput = Pick<ResolvedItemInput, 'item' | 'mods' | 'implicits' | 'explicits' | 'enchants' | 'quality' | 'qualityType'>;
+
+/** What {@link itemModIncreases} reads of an item: what its tooltip's input has. */
+export type ItemModsInput = ByIds<ModsInput>;
 
 /** What {@link rolledValues} reads of a roll: mod-extractor's whole, or a unique's own range in place of its ends. */
 export interface RaisedRoll {
@@ -93,7 +98,7 @@ const isText = (entry: TooltipItemMod): entry is { text: string } => typeof entr
 const isMod = (entry: TooltipItemMod): entry is ModEntry => !isText(entry);
 
 /** The item's implicits as given: the base's own where the input names none. */
-function implicitsOf({ item, implicits }: ItemModsInput): readonly TooltipItemMod[] {
+function implicitsOf({ item, implicits }: ModsInput): readonly TooltipItemMod[] {
   return implicits ?? item.implicits ?? [];
 }
 
@@ -105,7 +110,7 @@ type ModKind = 'implicits' | 'explicits' | 'enchants';
  *
  * @throws when it is not in `mods`, or is given another number of values or ranges than it has rolls.
  */
-export function lookUpMod(mods: ItemModsInput['mods'], kind: ModKind, entry: ModEntry): ItemMod {
+export function lookUpMod(mods: ModsInput['mods'], kind: ModKind, entry: ModEntry): ItemMod {
   const given: Exclude<ModEntry, string> = typeof entry === 'string' ? { id: entry } : entry;
   const { id } = given;
   const { uncertain = false } = given as CheckedMod;
@@ -138,7 +143,7 @@ export function lookUpMod(mods: ItemModsInput['mods'], kind: ModKind, entry: Mod
  * @throws when a mod is not in `mods`, or is given another number of values or ranges than it has rolls, or has no
  * `tagIds` on an item with something that raises mods by them.
  */
-export function itemMods(input: ItemModsInput): ItemMods {
+export function itemMods(input: ModsInput): ItemMods {
   const { mods, explicits = [], enchants = [] } = input;
   const lookUp = (kind: ModKind) => (entry: ModEntry): ItemMod => lookUpMod(mods, kind, entry);
   const own = implicitsOf(input);
@@ -193,7 +198,8 @@ export interface ItemModIncreases {
  *
  * @throws as `buildTooltip` does, on a mod that is not in `mods` or has another number of values than rolls.
  */
-export function itemModIncreases(input: ItemModsInput): ItemModIncreases {
+export function itemModIncreases(given: ItemModsInput): ItemModIncreases {
+  const input = resolveItem(given);
   const { implicits, explicits } = itemMods(input);
   const aligned = (entries: readonly TooltipItemMod[], found: readonly ItemMod[]): number[] => {
     const left = found.values();

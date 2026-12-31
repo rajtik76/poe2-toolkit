@@ -246,8 +246,8 @@ every build a planner loads.
 icon and stat instead of the generic "any"; see [attribute nodes](#attribute-nodes)
 for the options a passive adds to them. `jewels` is display-only metadata
 keyed by socket node id; the engine never applies a jewel's effect to the nodes
-in its radius. Each entry is a `JewelInfo` - `name`, `rarity`, `baseType`,
-`mods`, and an optional `radius` and `icon` - enough to render a socket tooltip
+in its radius. Each entry is a `JewelInfo` - `name`, `rarity`, `base`
+(the game's id of its base), `mods`, and an optional `radius` and `icon` - enough to render a socket tooltip
 and [the circle the jewel draws](#the-circle-a-jewel-draws); see the type for
 field detail.
 
@@ -497,13 +497,13 @@ import { normalizeGggTree } from '@poe2-toolkit/tree-core/ggg';
 // tree-extractor's data.json: GGG's own export has no sizes, and every jewel then gives null.
 const data = normalizeGggTree(JSON.parse(readFileSync('./public/data.json', 'utf8')), '1_0');
 
-const ruby: JewelInfo = { name: 'Doom Gem', rarity: 'RARE', baseType: 'Time-Lost Ruby', mods: ['Upgrades Radius to Very Large'] };
+const ruby: JewelInfo = { name: 'Doom Gem', rarity: 'RARE', base: 'Metadata/Items/Jewels/JewelRadiusStr', mods: ['Upgrades Radius to Very Large'] };
 console.log(jewelRadius(data, ruby)?.radius); // 1260
 
 const ring: JewelInfo = {
   name: 'Controlled Metamorphosis',
   rarity: 'UNIQUE',
-  baseType: 'Diamond',
+  base: 'Metadata/Items/Jewels/JewelDiamond',
   mods: ['Only affects Passives in Very Small Ring'],
 };
 const { radius, innerRadius } = jewelRadius(data, ring)!;
@@ -534,7 +534,7 @@ that reaches was not checked in the game.
 ## Which jewel goes in a socket
 
 `jewelSocketProblem(data, skill, jewel)` says why a jewel does not go in a socket, or
-`null` when it does. It reads the jewel's `rarity` and `baseType`:
+`null` when it does. It reads the jewel's `rarity` and the id of its `base`:
 
 | Socket | Takes | Where the game says so |
 | --- | --- | --- |
@@ -548,8 +548,8 @@ not. The game puts a jewel in an allocated socket alone, which is the caller's t
 check, as is how many of a unique count (item-extractor's `limit`).
 
 ```ts
-jewelSocketProblem(data, 17788, { rarity: 'RARE', baseType: 'Ruby' }); // null
-jewelSocketProblem(data, 17788, { rarity: 'RARE', baseType: 'Time-Lost Ruby' }); // 'not-basic'
+jewelSocketProblem(data, 17788, { rarity: 'RARE', base: 'Metadata/Items/Jewels/JewelStr' }); // null: a Ruby
+jewelSocketProblem(data, 17788, { rarity: 'RARE', base: 'Metadata/Items/Jewels/JewelRadiusStr' }); // 'not-basic': a Time-Lost one
 ```
 
 ## Interactive editing

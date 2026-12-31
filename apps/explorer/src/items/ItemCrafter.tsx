@@ -8,8 +8,9 @@ import { NumberInput } from '../ui/NumberInput';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { Select } from '../ui/Select';
 import { ChipButton, ToggleChip } from '../ui/ToggleChip';
-import { baseRows, corruptionOptions, craftable, definitionOf, fittingMods, jewelOptions, knownMods, markOptions, modOptions, notableOptions, qualityKinds, qualityOf, raritiesOf, refitted, rowLabel, shownBase, socketOptions, takesNotable, topMod, vaalRows, withAugmentsPicked, withCorruption, withUnique } from './itemBuild';
+import { corruptionOptions, craftable, definitionOf, fittingMods, jewelOptions, knownMods, markOptions, modOptions, namesakes, notableOptions, qualityKinds, qualityOf, raritiesOf, refitted, socketOptions, takesNotable, topMod, vaalRows, withAugmentsPicked, withCorruption, withUnique } from './itemBuild';
 import type { Passives } from './itemBuild';
+import { baseLabel, toldApart } from './itemQuery';
 import { markOf, withMark } from './urlState';
 import type { ItemRarity, ItemsPick, Mark } from './urlState';
 
@@ -41,7 +42,7 @@ function replaced(list: readonly (string | null)[], index: number, value: string
 }
 
 /**
- * What the shown item is made of: the row of its base's name (Shrine Sceptre's Purity of Ice), its rarity (a base can be made magic or rare), its item level, the game's advanced
+ * What the shown item is made of: which base of its name (Shrine Sceptre's of Purity of Ice), its rarity (a base can be made magic or rare), its item level, the game's advanced
  * view and its quality, the augments in its sockets and the jewels in its jewel sockets, and on a magic or rare item its mods, each roll's value, and the prefixes and suffixes that can
  * still go on, picked by hand or rolled.
  */
@@ -50,16 +51,15 @@ export function ItemCrafter({ source, item, pick, instance, runes, passives, onC
   // A unique the explorer defines: the choices its definition offers, whatever the link picks.
   const definition = definitionOf(source, pick.item);
   const choices = definition?.choices ?? [];
-  // The rows of the base's name a player's item can be (a unique's is its definition's): the first is the base itself.
-  const rows = definition === null ? baseRows(item) : [];
+  // The bases of its name a player's item can be on; a unique's is its definition's.
+  const bases = craftable(item) ? namesakes(source, item) : [];
   // A unique from its definition takes the quality its base does.
   const base = definition === null ? item : source.items[definition.base]!;
   const quality = qualityOf(base);
   const kinds = qualityKinds(source, base);
   // What takes mods here takes enchantments: a base of gear, a unique the explorer defines.
   const enchantable = definition !== null || craftable(item);
-  const row = definition === null ? shownBase(source, item, pick) : base;
-  const corruptions = enchantable ? corruptionOptions(source, row) : [];
+  const corruptions = enchantable ? corruptionOptions(source, base) : [];
   // A Vaal unique's own modifiers, each with those a Vaal Cultivation Orb can put in its place.
   const vaal = definition === null ? [] : vaalRows(source, pick, definition);
   // The item level as it is typed: the pick takes it once it is set, the mods above it going then.
@@ -96,16 +96,16 @@ export function ItemCrafter({ source, item, pick, instance, runes, passives, onC
           )}
         </Field>
       )}
-      {rows.length > 1 && (
+      {bases.length > 1 && (
         <Field label="Base">
           {(id) => (
             <Select
-              value={pick.baseVariant ?? rows[0]!.id}
-              options={rows.map((row) => ({ value: row.id, label: rowLabel(source, row) }))}
+              value={pick.item!}
+              options={bases.map((value) => ({ value, label: toldApart(source, value) }))}
               onChange={(value) => {
-                // Its sockets anew, as another item's: the row's may be fewer, or take other augments.
-                // The mods the row does not take go, as for another rarity, and a notable an augment let on.
-                onChange(refitted(source, { ...pick, baseVariant: value === rows[0]!.id ? null : value, sockets: [], jewels: [] }, runes));
+                // Its sockets anew, as another item's: they may be fewer, or take other augments.
+                // The mods the base does not take go, as for another rarity, and a notable an augment let on.
+                onChange(refitted(source, { ...pick, item: value, sockets: [], jewels: [] }, runes));
               }}
               labelledBy={id}
             />
@@ -166,7 +166,7 @@ export function ItemCrafter({ source, item, pick, instance, runes, passives, onC
               <ToggleChip pressed={pick.hinekorasLock} onClick={() => onChange({ ...pick, hinekorasLock: !pick.hinekorasLock })}>
                 Hinekora's Lock
               </ToggleChip>
-              {pick.enchant !== null && row.canBeTwiceCorrupted && (
+              {pick.enchant !== null && base.canBeTwiceCorrupted && (
                 <ToggleChip pressed={pick.twiceCorrupted} onClick={() => onChange({ ...pick, twiceCorrupted: !pick.twiceCorrupted })}>
                   twice corrupted
                 </ToggleChip>
@@ -276,7 +276,7 @@ export function ItemCrafter({ source, item, pick, instance, runes, passives, onC
                   <Select
                     key={at}
                     value={held?.base ?? NONE}
-                    options={[{ value: NONE, label: `Jewel socket ${at + 1}: empty` }, ...options.map((base) => ({ value: base, label: `Rare ${base}` }))]}
+                    options={[{ value: NONE, label: `Jewel socket ${at + 1}: empty` }, ...options.map((base) => ({ value: base, label: `Rare ${baseLabel(source, base)}` }))]}
                     onChange={(value) => onChange({ ...pick, jewels: replaced(instance.jewels!.map((jewel) => jewel?.base ?? null), at, value) })}
                     labelledBy={id}
                   />

@@ -10,7 +10,7 @@ import { tooltipArtUrl } from './tooltipBundle';
 export interface ItemSource {
   /** Patch the extract came from. */
   patch: string;
-  /** items.json, untouched: every base and unique by its name. */
+  /** items.json, untouched: every base and unique by the game's id. */
   items: ItemData;
   /** quality-types.json, untouched: the kinds of quality Catalysts give, and the mods each raises. */
   qualityTypes: QualityTypes;

@@ -60,7 +60,7 @@ the kinds of quality:
 
 ```ts
 interface ItemBundle {
-  data: ItemData;         // items keyed by display name (bases + uniques)
+  data: ItemData;         // items keyed by the game's id (bases + uniques)
   icons: ItemIconsResult; // decoded icon PNGs + a pack/skip report
   qualityTypes: QualityTypes; // the kinds of quality Catalysts give, and the mods each raises
 }
@@ -79,17 +79,20 @@ types alone don't tell you.
 
 ### `data`: the items (`ItemData`)
 
-`ItemData` is a plain object keyed by **display name** - the base type line for a
-normal item (`Vaal Cuirass`), the unique's name as the game shows it for a unique
-(`Kaom's Heart`, `Safrin's Resolve`: `Words.Text2`, the name Path of Building
-uses too).
+`ItemData` is a plain object keyed by **the game's id**, the cell of its table as it
+is: a base by `BaseItemTypes.Id` (`Metadata/Items/Armours/BodyArmours/FourBodyStr8`),
+a unique by `Words.Text`, its name in the game's data (`Kaom's Heart`, `The
+Immortan`). It is the identifier of the item everywhere in the toolkit. `name` is
+what the game shows, `hash` the game's number: information, never a key.
 Each value is an `Item`. A normal base and a unique:
 
 ```json
-"Vaal Cuirass": {
+"Metadata/Items/Armours/BodyArmours/FourBodyStr8": {
   "rarity": "normal",
   "hash": 2465163480,
-  "internalName": null,
+  "name": "Vaal Cuirass",
+  "itemId": "Metadata/Items/Armours/BodyArmours/FourBodyStr8",
+  "uniqueOnly": false,
   "icon": "Art/2DItems/Armours/BodyArmours/Basetypes/BodyStr08.dds",
   "itemClass": "Body Armour",
   "classLabel": "Body Armour",
@@ -132,7 +135,10 @@ Each value is an `Item`. A normal base and a unique:
 
 "Kaom's Heart": {
   "rarity": "unique",
-  "internalName": "Kaom's Heart",
+  "name": "Kaom's Heart",
+  "itemId": null,
+  "hash": 4182888539,
+  "uniqueOnly": false,
   "icon": "Art/2DItems/Armours/BodyArmours/Uniques/KaomsHeart.dds",
   "itemClass": null,
   "classLabel": null,
@@ -242,14 +248,21 @@ differs from `classLabel`), but which ones carry a value follows from
   `ItemVisualIdentity.AOFile` identifies two-handed weapons by its
   `TwoHandSwords`, `TwoHandAxes` or `TwoHandMaces` folder. A missing model path
   in one of these shared categories yields `false`.
-- **`hash` is the game's number of the base**, `BaseItemTypes.HASH32`; a unique's is its
-  look's, `ItemVisualIdentity.HASH16`. It is given for
+- **`hash` is the game's number of the base**, `BaseItemTypes.HASH32`; a unique's
+  is `Words.HASH32`. It is given for
   information only: the id is the identifier, and nothing is keyed or linked by the
   number.
-- **`itemId` is the base's whole id**, `BaseItemTypes.Id`
-  (`Metadata/Items/Armours/Shields/FourShieldStr9VerisiumUnique2`), on each of its
-  `baseVariants` too: what Path of Building writes as "Base Type Id". `null` on a
-  unique.
+- **`name` is what the game shows**, for a reader and to find an id by, never a key:
+  several bases may share one. A unique's is `Words.Text2`, another than its id for a
+  few: `The Immortan` is shown as The Road Warrior, `Kingsguard` as The Biting Gale, and
+  the three Sekhema's Resolve rings (`Sekhema's Resolve Fire`, `Cold`, `Lightning`) as
+  Safrin's Resolve, Eshtera's Path and Zaida's Longevity. The id stays when the game
+  renames a unique, so data keyed by it still maps.
+- **`itemId` is the base's id again**, for an entry read without its key: what Path of
+  Building writes as "Base Type Id". `null` on a unique.
+- **`uniqueOnly` says only a unique is on the base**: the last part of its id has
+  `Unique` (`FourSceptreUnique1`), the rule Path of Building hides such a base by, as
+  no table says so.
 - **`flavourText` is the lore under the item**, as separate lines (GGG stores explicit
   line breaks), `null` without one. A unique has its own; of the equipment bases the
   Transcendent limbs and Breach's rings, amulets and belts (a Grasping Ring) have
@@ -397,27 +410,15 @@ differs from `classLabel`), but which ones carry a value follows from
   1.0.0.5.3 Grand Spectrum has three (Ruby, Emerald, Sapphire), Guiding Palm
   three (Fire, Cold, Lightning) and Grip of Kulemak five. The icons of every
   variant are in the bundle's `icons`. `null` on a base.
-- **`baseVariants` are the rows of a gear base's name**, where they are not all
-  the same: the game gives one name to several `BaseItemTypes` rows of one
-  item class, and the base itself is the first. Each variant is a base of its
-  own (every field of an `Item`, `baseVariants` aside) with its `id`, the last
-  segment of its `itemId` (`FourSceptre6b`), and `uniqueOnly`, the
-  rows only a unique is on. On 1.0.1.2.2, 37 gear bases have them: Two-Stone
-  Ring three (fire and cold, fire and lightning, cold and lightning
-  resistances), Shrine Sceptre four (Purity of Fire, of Ice, of Lightning, and
-  Impurity, a unique's), Shrouded Mail three of other implicits, the Runeforged
-  and Runemastered bases two to six. An item names its row by `id` (item-core's
-  `ItemInstance.baseVariant`). Their icons, and the icons of the skills they
-  grant, are in the bundle's `icons`. `null` on a base with one row or rows all
-  the same, on what is not gear, and on a unique.
-- **`internalName` is a unique's name in the game's data** (`Words.Text`),
-  where its key is the name the game shows (`Words.Text2`). The two are the
-  same for all but 12 of the 509 uniques on 1.0.0.5.3: renamed ones keep their
-  old name there (The Biting Gale is `Kingsguard`, Molten Tenet
-  `Infernoclasp`), and the three Sekhema's Resolve rings are `Sekhema's Resolve
-  Fire`, `Cold` and `Lightning` (Safrin's Resolve, Eshtera's Path, Zaida's
-  Longevity). It stays when the game renames a unique, so data keyed by it
-  still maps. `null` on a base.
+- **`baseVariants` are the ids of the gear bases of one name** and item class, the
+  base's own among them, where they are not all the same (other implicits, granted
+  skills, tags, defences or art). They are for orientation, as a name does not tell
+  such bases apart: each has an entry of its own, and its id alone names it. On
+  1.0.1.2.2, 37 names have them: Two-Stone Ring is three bases (fire and cold, fire
+  and lightning, cold and lightning resistances), Shrine Sceptre four (Purity of
+  Fire, of Ice, of Lightning, and Impurity, `uniqueOnly`), Shrouded Mail three of
+  other implicits, the Runeforged and Runemastered bases two to six. `null` on a base
+  alone of its name or with bases all the same, on what is not gear, and on a unique.
 - **`showIfEmpty` is whether the unique stash tab shows the unique's slot
   while it is empty**, in Standard and in the challenge league
   (`UniqueStashLayout.ShowIfEmptyStandard`, `ShowIfEmptyChallengeLeague`): the
@@ -447,90 +448,8 @@ differs from `classLabel`), but which ones carry a value follows from
   at belongs to the item; no table holds it. The game names an implicit one
   without a level. Three amulets list many skills, one of which an item
   grants. Empty on any other base and on a unique.
-- **Bases win name clashes, except skill gems.** Bases are added first (first
-  displayable base for a name wins); uniques fold in after and never overwrite an
-  equipment base of the same name. A skill gem base does give its name up to a
-  unique, since gems are `@poe2-toolkit/gem-extractor`'s items: in 1.0 Requiem,
-  Briarpatch and Idle Hands are both a unique and a gem.
-
-### Joining items to mods
-
-An item and a mod from [`@poe2-toolkit/mod-extractor`](../poe2-mod-extractor) share
-two vocabularies - the mod domain's number (`item.modDomainId` / `mod.domainId`) and the spawn
-tags (`item.tags` / `mod.spawnWeights[].tag`) - so the mods that can roll on an item
-are a pure filter: no lookup tables, no shared code. A mod can roll when it is in the
-item's **domain** *and* the **first** of its `spawnWeights` whose tag the item carries
-has a positive weight. The domain filter is not optional - many mods carry a positive
-`default` weight, so tag-matching alone leaks mods from unrelated domains (Monster,
-Heist, Atlas, ...). Match the number: a domain without a name (a waystone's) has
-none to match by:
-
-```ts
-import type { ModData } from '@poe2-toolkit/mod-extractor';
-
-function compatibleMods(item: { modDomainId: number | null; tags: string[] }, mods: ModData): string[] {
-  return Object.entries(mods)
-    .filter(([, mod]) => {
-      if (item.modDomainId === null || mod.domainId !== item.modDomainId) return false;
-      const gate = mod.spawnWeights.find((sw) => sw.tag === 'default' || item.tags.includes(sw.tag));
-      return gate != null && gate.weight > 0;
-    })
-    .map(([id]) => id);
-}
-```
-
-So a **life flask** (`modDomain: "Flask"`, `tags: ["default", "flask", "life_flask"]`)
-draws only `Flask`-domain mods whose spawn tags include `life_flask` (or `default`),
-and a **body armour** (`modDomain: "Item"`) draws only `Item`-domain mods - never the
-flask's pool, and never a Monster affix. A **waystone** (`modDomainId: 6`) draws
-the waystone mods (`domainId: 6`), and a Chaos Orb (`41`) draws none.
-
-mod-extractor's `canRoll` (`@poe2-toolkit/mod-extractor/rolls`) is this join, ready
-made.
-
-### The list of uniques (`uniqueList`)
-
-The game's data has a unique's names, art and stash slot; its base, its mods
-and its sockets are the server's. An app gets those elsewhere (Path of
-Building, a trade site) and gives them to `@poe2-toolkit/item-core` as unique
-definitions, each under the key of this list. `uniqueList(data)` gives every
-unique of `data`, by name:
-
-```ts
-import { readFileSync } from 'node:fs';
-import { uniqueList } from '@poe2-toolkit/item-extractor';
-
-const items = JSON.parse(readFileSync('./out/items/items.json', 'utf8'));
-const list = uniqueList(items);
-
-console.log(list.find((unique) => unique.internalName === 'Kingsguard'));
-// { name: 'The Biting Gale', internalName: 'Kingsguard', category: 'Body Armour', gearCategory: 'Body Armour', variants: [...] }
-```
-
-Each `ItemUnique` has its `name` (the key, the name the game shows),
-`internalName` (its name in the game's data), `category`, `gearCategory` and
-`variants`. Other data names uniques either way: Path of Building has Safrin's
-Resolve by the name the game shows but Kingsguard by its internal one, so an
-app looks a name up in both and sends its definitions under `name`. The CLI
-writes the list as `uniques.json`.
-
-### `qualityTypes`: the Catalysts' kinds of quality (`QualityTypes`)
-
-A Catalyst's quality raises the mods of one kind on a ring, an amulet or a
-jewel. `qualityTypes` has the 26 kinds by `AlternateQualityTypes.Id`, thirteen for
-rings and amulets and the same for jewels:
-
-```json
-"JewelleryQualityMana": {
-  "name": "Quality (Mana Modifiers)",
-  "catalyst": "Neural Catalyst",
-  "itemClasses": ["Ring", "Amulet"],
-  "tags": ["mana"],
-  "implicits": true,
-  "explicits": true
-}
-```
-
+- **A base and a unique, or a gem, of one name are entries of their own**, each under
+  its id: Requiem is a unique and a skill gem.
 - **`name`** is the item's quality line, **`catalyst`** the item that gives it.
 - **`tags`**: it raises a mod with any of them, mod-extractor's `tagIds` (not its
   `tags`: `defences` has no shown name).
@@ -624,8 +543,8 @@ they join is mapped in
   columns here (`BaseItemType`, `CritChance`, ...) are the PoE2 ones your dat
   extract must select.
 - **Uniques** come from `UniqueStashLayout` (the authoritative unique list),
-  joined with `Words` for the name (`Text2`, as the game shows it; `Text`,
-  the name in the data, as `internalName`), `ItemVisualIdentity` for the icon and
+  joined with `Words` for the id (`Text`), the name the game shows (`Text2`)
+  and the number (`HASH32`), `ItemVisualIdentity` for the icon and
   `UniqueStashTypes` for the category. .dat has no unique-to-base-type link (the
   base a unique rolls on is decided at drop generation, not stored), so a unique
   carries its stash `category` (the item slot) instead of a concrete base type.
@@ -636,7 +555,7 @@ they join is mapped in
   first makes the unique, each later one adds its art and stash flags to
   `variants`.
 - **Base variants** are the displayable `BaseItemTypes` rows of a gear base's
-  name and item class, each built as a base. `uniqueOnly` is Path of
+  name and item class, each a base of its own under its id. `uniqueOnly` is Path of
   Building's rule (`Export/Scripts/bases.lua` hides a base whose id names it
   `Unique`), as no table says which bases only a unique is on.
 - **Flavour text** comes from `FlavourText`: a base names its row

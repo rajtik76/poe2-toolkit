@@ -134,8 +134,8 @@ scaled by screen height / 1600 (0.9 at 1440p). The panel is its art,
   (rune-extractor) over the ring.
 - **`jewelSockets`** says how an item's jewel sockets (Tabula Rasa's six) are
   drawn: the jewel socket's `ring` sprite (`JewelSocketEmpty`) at its size,
-  62 x 62, and `fills`, the sprite a jewel shows over it by the jewel's base
-  (`Ruby`: `JewelSocketFilledRed`, `Emerald`, `Sapphire`, `Diamond`). A jewel
+  62 x 62, and `fills`, the sprite a jewel shows over it by the id of the jewel's base
+  (a Ruby's `Metadata/Items/Jewels/JewelStr`: `JewelSocketFilledRed`; an Emerald, a Sapphire, a Diamond). A jewel
   not listed (a Time-Lost one) shows the ring alone. They sit as the augment
   sockets do (`sockets`' `pitch` and `offset`). `source: 'inferred'`: no table
   links a jewel to its fill; the four match the trade site's Tabula Rasa.

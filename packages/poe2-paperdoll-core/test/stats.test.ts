@@ -6,7 +6,7 @@ import { characterAttributes, characterResistances, equipmentStats } from '../sr
 import type { DollItem, EquipmentStatsData } from '../src/index';
 
 const base = (inventoryType: string, itemClass: string): DollItem & CoreBase => ({
-  inventoryType, itemClass, classFlags: inventoryType === 'Weapon' ? ['ONE_HAND', 'WEAPON'] : ['ARMOUR'], width: 1, height: 1, icon: null, implicits: [], maxSockets: 1, maxQuality: 20,
+  name: 'Base', inventoryType, itemClass, classFlags: inventoryType === 'Weapon' ? ['ONE_HAND', 'WEAPON'] : ['ARMOUR'], width: 1, height: 1, icon: null, implicits: [], maxSockets: 1, maxQuality: 20,
 });
 const RUNE = {
   slotClasses: { Armour: [] },

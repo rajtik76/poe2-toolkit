@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { itemStats, modIncrease, modRaises, raisedValue, statTotals } from '../src/index.js';
 import type { CoreAugment, CoreBase, CoreMod, ItemInstance, ItemStatsData, UniqueDefinition } from '../src/index.js';
 
-const base = (extra: Partial<CoreBase> = {}): CoreBase => ({ itemClass: 'Ring', classFlags: ['JEWELLERY'], maxSockets: 1, maxQuality: 20, ...extra });
+const base = (extra: Partial<CoreBase> = {}): CoreBase => ({ name: 'Base', itemClass: 'Ring', classFlags: ['JEWELLERY'], maxSockets: 1, maxQuality: 20, ...extra });
 const augment = (value: number, extra: Partial<CoreAugment> = {}): CoreAugment => ({
   slotClasses: { All: [], Boots: ['Boots'] },
   slotFlags: { All: null, Boots: null },
@@ -24,7 +24,8 @@ const mod = (stat: string, min: number, max: number, extra: Partial<CoreMod> = {
 
 const DATA: ItemStatsData = {
   items: {
-    Ring: base({ implicits: ['Implicit'], baseVariants: [{ ...base({ implicits: ['Fixed'] }), id: 'Row2' }] }),
+    Ring: base({ implicits: ['Implicit'] }),
+    FixedRing: base({ implicits: ['Fixed'] }),
     Ruby: base({ itemClass: 'Jewel', classFlags: null }),
     'The Ring': base({ rarity: 'unique', maxSockets: null, maxQuality: null }),
   },
@@ -62,7 +63,7 @@ describe('itemStats', () => {
   });
 
   it("gives a fixed implicit of the base the item does not list, and leaves out a range it gives no value for", () => {
-    expect(itemStats(DATA, item({ baseVariant: 'Row2' }))).toEqual([{ stat: 'fire', value: 7, source: { kind: 'implicit', id: 'Fixed', index: null } }]);
+    expect(itemStats(DATA, item({ base: 'FixedRing' }))).toEqual([{ stat: 'fire', value: 7, source: { kind: 'implicit', id: 'Fixed', index: null } }]);
     expect(itemStats(DATA, item())).toEqual([]);
   });
 
@@ -104,10 +105,10 @@ describe('itemStats', () => {
   });
 
   it("reads a unique with a definition by its own implicits, without one by its base's", () => {
-    const unique = { base: 'Ring', baseVariant: 'Row2', unique: 'The Ring', rarity: 'unique' as const };
+    const unique = { base: 'FixedRing', unique: 'The Ring', rarity: 'unique' as const };
 
     expect(totals(unique)).toEqual({ fire: 7 });
-    expect(totals(unique, { ...DATA, uniques: [{ unique: 'The Ring', base: 'Ring', explicits: [] }] })).toEqual({});
+    expect(totals(unique, { ...DATA, uniques: [{ unique: 'The Ring', base: 'FixedRing', explicits: [] }] })).toEqual({});
   });
 
   it("gives the fixed implicits of a unique's definition the item does not list, at its picks and its own ranges", () => {
@@ -132,7 +133,6 @@ describe('itemStats', () => {
     const stats = (extra: Partial<ItemInstance>) => () => itemStats(DATA, item(extra));
 
     expect(stats({ base: 'Nowhere' })).toThrow('no base "Nowhere"');
-    expect(stats({ baseVariant: 'Row9' })).toThrow('no base "Row9"');
     expect(stats({ explicits: [{ id: 'constructor', values: [] }] })).toThrow('no mod "constructor"');
     expect(stats({ explicits: [{ id: 'Strength', values: [1, 2] }] })).toThrow('mod "Strength" has 1 rolls, given 2 values');
     expect(stats({ sockets: ['Nothing'] })).toThrow('no augment "Nothing"');

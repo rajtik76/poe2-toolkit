@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import { buildTooltip, checkTooltip, itemProperties, itemSkillLines } from '../src/index.js';
 import type { ItemTooltipInput, TooltipData, TooltipInput, TooltipItemGrantedSkill, TooltipRarity } from '../src/index.js';
-import { augment, augmentInput, DATA, DESCRIPTIONS, gem, gemInput, item, level, mod, scaling, sockets } from './fixture.js';
+import { augment, augmentInput, byIds, DATA, DESCRIPTIONS, gem, gemInput, item, level, mod, scaling, sockets } from './fixture.js';
+import type { ItemEntriesInput } from './fixture.js';
 
 const FIRE = 'SkillGemPurityOfFire';
 const POWER = 'SkillGemPinnacleOfPower';
@@ -19,7 +20,7 @@ const BELT = item({ grantedSkills: [fire, power] });
 
 type ItemInput = Extract<TooltipInput, { kind: 'item' }>;
 
-const input = (extra: Partial<ItemTooltipInput> = {}): ItemInput => ({ kind: 'item', name: 'Belt', item: BELT, mods: MODS, grantedSkills: [], ...extra });
+const input = (extra: Partial<ItemEntriesInput> = {}): ItemInput => byIds({ name: 'Belt', item: BELT, mods: MODS, grantedSkills: [], ...extra });
 const granting = (...grantedSkills: TooltipItemGrantedSkill[]): ItemInput => input({ grantedSkills });
 
 /** A skill given to an item neither the base nor a mod of which grants it. */
@@ -215,7 +216,10 @@ describe('a tooltip that cannot be built', () => {
   };
 
   it.each<[string, ItemInput, TooltipData, object]>([
-    ['without the item', input({ item: undefined as never }), DATA, { code: 'missing-item', path: 'item' }],
+    ['without the item', { ...input(), base: undefined as never }, DATA, { code: 'missing-id', path: 'base' }],
+    ['of a base the data does not have', { ...input(), base: 'Nonsense' }, DATA, { code: 'unknown-id', path: 'base', id: 'Nonsense' }],
+    ['of a unique the data does not have', { ...input(), unique: 'Nonsense' }, DATA, { code: 'unknown-id', path: 'unique', id: 'Nonsense' }],
+    ['of a base for a unique', { ...input(), unique: 'Belt' }, DATA, { code: 'unknown-id', path: 'unique', id: 'Belt' }],
     ['without the frame of its rarity', input(), { ...DATA, frames: {} }, { code: 'missing-data', path: 'data.frames', id: 'Normal' }],
     ['without a game text it reads', granting({ gem: FIRE }), { ...DATA, strings: {} }, { code: 'missing-data', path: 'data.strings' }],
   ])('says why %s, and throws the same', (_, given, data, reason) => {
@@ -230,7 +234,9 @@ describe('a tooltip that cannot be built', () => {
 it('lets an error of the code through, which is no answer about the input', () => {
   const broken = Object.defineProperty(item(), 'dropLevel', { get: () => { throw new RangeError('a bug'); } });
 
-  expect(() => checkTooltip(input({ item: broken }), DATA)).toThrow(RangeError);
+  const given: ItemInput = { ...input(), base: 'Broken', items: { Broken: broken } };
+
+  expect(() => checkTooltip(given, DATA)).toThrow(RangeError);
 });
 
 it('gives every reason where the tooltip cannot be built', () => {
@@ -247,7 +253,7 @@ it('leaves a skill refused out of the skill lines on their own too', () => {
 describe('the values of a mod', () => {
   // Two mods of one stat are one line.
   const mods = { Mana: mod([['base_maximum_life', 10, 20]]), More: mod([['base_maximum_life', 50, 50]]), Odd: mod([['base_maximum_life', 10, 20], ['hidden', 5, 5]]), Less: mod([['base_maximum_life', -20, -10]]) };
-  const rolled = (value: number, extra: Partial<ItemTooltipInput> = {}): ItemInput => input({ mods, descriptions: DESCRIPTIONS, explicits: [{ id: 'Mana', values: [value] }], ...extra });
+  const rolled = (value: number, extra: Partial<ItemEntriesInput> = {}): ItemInput => input({ mods, descriptions: DESCRIPTIONS, explicits: [{ id: 'Mana', values: [value] }], ...extra });
   const past = (value: number, severity: 'error' | 'warning', path = 'explicits[0].values[0]') => ({ severity, code: 'out-of-range', path, id: 'Mana', value, min: 10, max: 20 });
 
   it.each([10, 15, 20])('shows %s of a roll of 10 to 20', (value) => {
@@ -324,7 +330,7 @@ describe('the values of a mod', () => {
 describe("an item's quality", () => {
   const mods = { More: mod([['local_maximum_quality_+', 20, 20]]), Set: mod([['local_maximum_quality_is_%', 40, 40]]) };
   const sword = item({ maxQuality: 20, qualityCap: 30, weapon: { damageMin: 10, damageMax: 20, critical: 500, attackTime: 800, reloadTime: 0 } });
-  const of = (quality: number, extra: Partial<ItemTooltipInput> = {}): ItemInput => input({ item: sword, mods, quality, descriptions: DESCRIPTIONS, ...extra });
+  const of = (quality: number, extra: Partial<ItemEntriesInput> = {}): ItemInput => input({ item: sword, mods, quality, descriptions: DESCRIPTIONS, ...extra });
   const past = (value: number, max: number) => [{ severity: 'error', code: 'out-of-range', path: 'quality', value, min: 0, max }];
 
   it.each([0, 20, 30])('is %s on a base that takes 30', (quality) => {
@@ -467,5 +473,38 @@ describe('a tooltip of something the data does not have', () => {
   it('has none where it is known, of a kind with no input to check too', () => {
     expect(checkTooltip(augmentInput({ name: 'Rune', augment: augment() }), DATA)).toEqual({ canBuild: true, problems: [] });
     expect(checkTooltip({ kind: 'keyword', id: 'Hit' }, DATA)).toEqual({ canBuild: true, problems: [] });
+  });
+});
+
+describe('an item given by its ids', () => {
+  const items = {
+    Belt: item({ name: 'Heavy Belt', flavourText: ['Of the base.'], classLabel: 'Belt' }),
+    Inner: item({ name: 'Shown Name', rarity: 'unique', flavourText: ['Of the unique.'], origin: { format: 'Ezomyte {0}' } }),
+  };
+  const shown = (extra: Partial<ItemTooltipInput>) => {
+    const tooltip = buildTooltip({ kind: 'item', items, mods: {}, ...extra }, DATA);
+    const text = (line: readonly { text: string }[]) => line.map((span) => span.text).join('');
+
+    return [text(tooltip.title), tooltip.subtitle && text(tooltip.subtitle), ...tooltip.sections.flat().map(text)];
+  };
+
+  it('has the names and the texts of the data: a unique its own over its base', () => {
+    expect(shown({ base: 'Belt' })).toEqual(['Heavy Belt', undefined, 'Belt', 'Of the base.']);
+    expect(shown({ base: 'Belt', unique: 'Inner' })).toEqual(['Shown Name', 'Heavy Belt', 'Ezomyte Belt', 'Of the unique.']);
+    // The name of a rare is its own; a unique's is the data's, whatever is given.
+    expect(shown({ base: 'Belt', rarity: 'rare', title: 'Doom Visage' }).slice(0, 2)).toEqual(['Doom Visage', 'Heavy Belt']);
+    expect(shown({ base: 'Belt', unique: 'Inner', title: 'Nonsense' })[0]).toBe('Shown Name');
+  });
+
+  it('is drawn from the unique alone where its base is not known, and without its text where told so', () => {
+    expect(shown({ unique: 'Inner' })).toEqual(['Shown Name', undefined, 'Of the unique.']);
+    expect(shown({ base: 'Belt', unique: 'Inner', flavourText: null })).toEqual(['Shown Name', 'Heavy Belt', 'Ezomyte Belt']);
+  });
+
+  it('is none by a name in place of an id', () => {
+    expect(checkTooltip({ kind: 'item', items, mods: {}, base: 'Heavy Belt', unique: 'Shown Name' }, DATA)).toEqual({
+      canBuild: false,
+      problems: [{ severity: 'error', code: 'unknown-id', path: 'base', id: 'Heavy Belt' }, { severity: 'error', code: 'unknown-id', path: 'unique', id: 'Shown Name' }],
+    });
   });
 });

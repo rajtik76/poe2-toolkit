@@ -2,32 +2,32 @@ import type { UniqueDefinition } from '@poe2-toolkit/item-core';
 
 /**
  * The explorer's uniques as an app supplies them to item-core: the game's data has no unique's base, mods or sockets.
- * Taken from Path of Building's `src/Export/Uniques/*.lua` (each unique's mods by mod-extractor's id, its `Sockets:`
+ * Each unique, base and mod by the game's id. Taken from Path of Building's `src/Export/Uniques/*.lua` (each unique's mods by mod-extractor's id, its `Sockets:`
  * line, its variants as choices). The toolkit ships none: this is the explorer's own data, to show what a definition
  * does.
  */
 export const SAMPLE_UNIQUES: readonly UniqueDefinition[] = [
   // body.lua: "Sockets: J J J J J J" (poe2db: "Has 6 Jewel Sockets (Hidden)"); its own mod takes its base's energy
   // shield and requirements away (the game's tooltip shows neither).
-  { unique: 'Tabula Rasa', base: 'Garment', jewelSockets: 6, explicits: [{ id: 'RemoveStatsFromTabulaRasa' }] },
+  { unique: 'Tabula Rasa', base: 'Metadata/Items/Armours/BodyArmours/FourBodyStrDexIntBase', jewelSockets: 6, explicits: [{ id: 'RemoveStatsFromTabulaRasa' }] },
   // belt.lua, its current variant: one or two charm slots, where its base has up to three. A Vaal unique.
   {
     unique: 'Soul Tether',
-    base: 'Long Belt',
+    base: 'Metadata/Items/Belts/FourBelt4',
     implicits: [{ id: 'BeltImplicitIncreasedCharmDuration1' }, { id: 'BeltImplicitCharmSlots3', rolls: [[1, 2]] }],
     explicits: [{ id: 'UniqueIncreasedEnergyShield2' }, { id: 'UniqueIntelligence11' }, { id: 'UniqueLoseEnergyShieldPerSecond1' }, { id: 'UniqueLifeLeechExcessToEnergyShield1' }],
   },
-  // ring.lua: "Sockets: J", its current variant.
+  // Safrin's Resolve, by its name in the game's data. ring.lua: "Sockets: J", its current variant.
   {
-    unique: "Safrin's Resolve",
-    base: 'Ring',
+    unique: "Sekhema's Resolve Fire",
+    base: 'Metadata/Items/Rings/FourRingBase',
     jewelSockets: 1,
     explicits: [{ id: 'UniqueOnlySocketRubyJewel1' }, { id: 'UniqueItemFoundRarityIncrease15' }, { id: 'UniqueAllAttributes9' }, { id: 'UniqueColdAndLightningResPerFireResItem1' }],
   },
   // body.lua: six sockets, its variants (the slot its soul cores count as) and alt variants (its defence) as two choices.
   {
     unique: "Atziri's Splendour",
-    base: 'Sacrificial Regalia',
+    base: 'Metadata/Items/Armours/BodyArmours/FourBodyStrDexInt2',
     sockets: 6,
     explicits: [
       { id: 'UniqueOnlySocketSoulCores1' },
@@ -75,7 +75,7 @@ export const SAMPLE_UNIQUES: readonly UniqueDefinition[] = [
   // jewel.lua: one name on three bases, each its own mod and art.
   {
     unique: 'Grand Spectrum',
-    base: 'Ruby',
+    base: 'Metadata/Items/Jewels/JewelStr',
     explicits: [
       { id: 'UniqueMaximumLifePerStackableJewel1', when: { jewel: ['ruby'] } },
       { id: 'UniqueMaximumSpiritPerStackableJewel1', when: { jewel: ['emerald'] } },
@@ -86,18 +86,18 @@ export const SAMPLE_UNIQUES: readonly UniqueDefinition[] = [
         id: 'jewel',
         label: 'Jewel',
         options: [
-          { id: 'ruby', label: 'Ruby', base: 'Ruby', variant: 0 },
-          { id: 'emerald', label: 'Emerald', base: 'Emerald', variant: 1 },
-          { id: 'sapphire', label: 'Sapphire', base: 'Sapphire', variant: 2 },
+          { id: 'ruby', label: 'Ruby', base: 'Metadata/Items/Jewels/JewelStr', variant: 0 },
+          { id: 'emerald', label: 'Emerald', base: 'Metadata/Items/Jewels/JewelDex', variant: 1 },
+          { id: 'sapphire', label: 'Sapphire', base: 'Metadata/Items/Jewels/JewelInt', variant: 2 },
         ],
       },
     ],
   },
-  // sceptre.lua: its current variants (Fire, Cold, Lightning), each on the row of Shrine Sceptre that grants its
-  // Purity, in its own art.
+  // sceptre.lua: its current variants (Fire, Cold, Lightning), each on the Shrine Sceptre that grants its Purity, in its
+  // own art.
   {
     unique: 'Guiding Palm',
-    base: 'Shrine Sceptre',
+    base: 'Metadata/Items/Weapons/OneHandWeapons/Sceptres/FourSceptre6a',
     explicits: [
       { id: 'UniqueNearbyAlliesAddedFireDamage1', when: { element: ['fire'] } },
       { id: 'UniqueNearbyAlliesAddedColdDamage1', when: { element: ['cold'] } },
@@ -111,9 +111,9 @@ export const SAMPLE_UNIQUES: readonly UniqueDefinition[] = [
         id: 'element',
         label: 'Element',
         options: [
-          { id: 'fire', label: 'Fire', baseVariant: 'FourSceptre6a', variant: 0 },
-          { id: 'cold', label: 'Cold', baseVariant: 'FourSceptre6b', variant: 1 },
-          { id: 'lightning', label: 'Lightning', baseVariant: 'FourSceptre6c', variant: 2 },
+          { id: 'fire', label: 'Fire', variant: 0 },
+          { id: 'cold', label: 'Cold', base: 'Metadata/Items/Weapons/OneHandWeapons/Sceptres/FourSceptre6b', variant: 1 },
+          { id: 'lightning', label: 'Lightning', base: 'Metadata/Items/Weapons/OneHandWeapons/Sceptres/FourSceptre6c', variant: 2 },
         ],
       },
     ],
@@ -121,7 +121,7 @@ export const SAMPLE_UNIQUES: readonly UniqueDefinition[] = [
   // body.lua: three mods that each grant a Herald, and write no line of their own (mod-extractor's grantedSkills).
   {
     unique: 'The Coming Calamity',
-    base: 'Heroic Armour',
+    base: 'Metadata/Items/Armours/BodyArmours/FourBodyStrDex11',
     explicits: [
       { id: 'UniqueGrantsHeraldOfAsh1' },
       { id: 'UniqueGrantsHeraldOfIce1' },
@@ -135,7 +135,7 @@ export const SAMPLE_UNIQUES: readonly UniqueDefinition[] = [
   // gives (a skill line, in place of Galvanic Wand's Galvanic Field); Raise Husk is its mod's.
   {
     unique: 'Grasp of Undeath',
-    base: 'Galvanic Wand',
+    base: 'Metadata/Items/Weapons/OneHandWeapons/Wands/FourWand6',
     implicits: [{ skill: 'Metadata/Items/Gem/SkillGemManaDrain' }],
     explicits: [
       { id: 'UniqueGlobalSpellGemsLevel4' },
@@ -146,11 +146,10 @@ export const SAMPLE_UNIQUES: readonly UniqueDefinition[] = [
       { id: 'UniqueSpellsTriggerRaiseHuskOnKillingNearbyMinion1' },
     ],
   },
-  // sceptre.lua: on the row of Shrine Sceptre only a unique is on, which grants Impurity.
+  // sceptre.lua: on the Shrine Sceptre only a unique is on, which grants Impurity.
   {
     unique: 'Palm of the Dreamer',
-    base: 'Shrine Sceptre',
-    baseVariant: 'FourSceptreUnique1',
+    base: 'Metadata/Items/Weapons/OneHandWeapons/Sceptres/FourSceptreUnique1',
     explicits: [
       { id: 'UniqueNearbyAlliesAddedChaosDamage1' },
       { id: 'UniqueAllAttributes17' },

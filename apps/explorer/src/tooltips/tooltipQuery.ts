@@ -4,6 +4,8 @@ import type { RuneData } from '@poe2-toolkit/rune-extractor';
 import type { TooltipData } from '@poe2-toolkit/tooltip-core';
 import { classifyNode, overrideTargetIds } from '@poe2-toolkit/tree-core';
 import type { NodeKind, TreeData } from '@poe2-toolkit/tree-core';
+import type { ItemSource } from '../data/itemBundle';
+import { findItems, itemEntries } from '../items/itemQuery';
 
 /** A row of the list: a node, a keyword, a gem, an augment or an item, with what the row shows. */
 export interface TooltipRow {
@@ -11,7 +13,7 @@ export interface TooltipRow {
   name: string;
   /** The node's kind, "keyword", "gem", "augment" or "item". */
   kind: NodeKind | 'keyword' | 'gem' | 'augment' | 'item';
-  /** The skill id, the keyword's id, the gem's key, the augment's id, or the item's name. */
+  /** The skill id, the keyword's id, the gem's key, the augment's or the item's id. */
   id: string;
   /** What the row's second column shows in place of the id: an augment's type, an item's class. */
   detail?: string;
@@ -108,19 +110,11 @@ export function itemChips(items: ItemData): string[] {
 }
 
 /**
- * The items whose name or class holds the search, case-insensitive, by name, each with its class as the tooltip's first
- * line names it. Picked rarities keep an item of any of them; no chip keeps every item.
+ * The items the items sheet's search finds (its name, id or class), by name, each with its class, and of several bases of
+ * a name what tells it apart. Picked rarities keep an item of any of them; no chip keeps every item.
  */
-export function itemRows(items: ItemData, query: string, rarities: ReadonlySet<string> = new Set()): TooltipRow[] {
-  const needle = query.trim().toLowerCase();
-
-  return Object.entries(items)
-    .filter(([, item]) => rarities.size === 0 || rarities.has(item.rarity))
-    .filter(([name, item]) => needle === '' || name.toLowerCase().includes(needle) || (item.classLabel ?? item.itemClass ?? '').toLowerCase().includes(needle))
-    .map(([name, item]): TooltipRow => {
-      const shownClass = item.classLabel ?? item.itemClass;
-
-      return { key: `item-${name}`, name, kind: 'item', id: name, ...(shownClass !== null && { detail: shownClass }) };
-    })
-    .sort((a, b) => a.name.localeCompare(b.name));
+export function itemRows(source: Pick<ItemSource, 'items' | 'mods'>, query: string, rarities: ReadonlySet<string> = new Set()): TooltipRow[] {
+  return findItems(itemEntries(source), { query, gear: false, categories: new Set(), rarities }).map(
+    ({ id, name, detail }): TooltipRow => ({ key: `item-${id}`, name, kind: 'item', id, ...(detail !== '' && { detail }) }),
+  );
 }

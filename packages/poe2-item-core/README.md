@@ -46,14 +46,14 @@ const data: ItemInstanceData = {
 };
 
 // A rare body armour: as many empty sockets as its base rolls (2).
-let armour = newItem(data, 'Vaal Cuirass', 'rare');
+let armour = newItem(data, 'Metadata/Items/Armours/BodyArmours/FourBodyStr8', 'rare'); // Vaal Cuirass
 
 armour = socket(data, armour, 0, 'Metadata/Items/SoulCores/RuneEnhance');
 console.log(socketProblem(data, armour, 1, 'Metadata/Items/SoulCores/RuneEnhance')); // null: a second one goes in
 console.log(socketProblem(data, armour, 1, 'Metadata/Items/SoulCores/RuneConvertFire')); // 'slot': it goes in a wand, a staff or a sceptre
 
 armour = socket(data, armour, 1, 'Metadata/Items/SoulCores/RuneFire');
-console.log(armour); // { base: 'Vaal Cuirass', rarity: 'rare', sockets: ['Metadata/Items/SoulCores/RuneEnhance', 'Metadata/Items/SoulCores/RuneFire'] }
+console.log(armour); // { base: 'Metadata/Items/Armours/BodyArmours/FourBodyStr8', rarity: 'rare', sockets: ['Metadata/Items/SoulCores/RuneEnhance', 'Metadata/Items/SoulCores/RuneFire'] }
 
 // What its tooltip reads of the sockets: the augments, and their slots that apply to it.
 const { augments, augmentSlots } = socketedAugments(data, armour);
@@ -64,8 +64,8 @@ console.log(augmentSlots); // ['Armour']
 const tooltip = buildTooltip(
   {
     kind: 'item',
-    name: armour.base,
-    item: data.items[armour.base]!,
+    base: armour.base,
+    items: data.items,
     mods: data.mods,
     descriptions: read('./public/mods/stat-descriptions.json'),
     rarity: armour.rarity,
@@ -82,9 +82,8 @@ console.log(tooltip.sections.flat().map((line) => line.map((span) => span.text).
 
 ```ts
 interface ItemInstance {
-  base: string;                 // the base's name, a key of item-extractor's data
-  baseVariant?: string;         // the row of the base's name it is (item-extractor's baseVariants), the base itself without
-  unique?: string;              // a unique's name, for a unique on that base
+  base: string;                 // the base's id, a key of item-extractor's data (Metadata/Items/Belts/FourBelt9)
+  unique?: string;              // a unique's id, for a unique on that base (The Immortan, shown as The Road Warrior)
   rarity: 'normal' | 'magic' | 'rare' | 'unique';
   itemLevel?: number;           // no mod of a higher level is on it
   quality?: number;
@@ -120,14 +119,12 @@ itself.
 A unique is given by its base: item-extractor has no base for a unique (the
 game's data does not link them), so the caller says which base it is on.
 
-**A base's name may be several bases.** The game gives one name to several
-rows of a base (item-extractor's `baseVariants`): Two-Stone Ring is three, each
-of its own pair of resistances, Shrine Sceptre three that grant Purity of Fire,
-of Ice or of Lightning. An item names its row by `baseVariant`, the row's `id`
-(`FourSceptre6b`), and is read as that row everywhere: its implicits, sockets,
-quality, tags. `itemBase(data, item)` gives the base an item is read as: the
-row it names, else its base's entry; `undefined` for a base or a row the data
-does not have.
+**An id names one base, a name may be several.** The game gives one name to several
+bases (item-extractor's `baseVariants` lists their ids): Two-Stone Ring is three, each
+of its own pair of resistances, Shrine Sceptre three that grant Purity of Fire, of Ice
+or of Lightning, and one only a unique is on (`uniqueOnly`), which `assembleItem` puts no
+other item on. Every function here takes the id. Finding the id of a name is the app's.
+`itemBase(data, item)` gives the base of an item, `undefined` for one the data does not have.
 
 ```ts
 import { readFileSync } from 'node:fs';
@@ -137,9 +134,9 @@ const read = (path: string) => JSON.parse(readFileSync(path, 'utf8'));
 const data = { items: read('./public/items/items.json'), augments: read('./public/runes/runes.json'), mods: read('./public/mods/mods.json') };
 
 // The Two-Stone Ring of fire and lightning resistances, its implicit as rolled.
-const ring = assembleItem(data, { base: 'Two-Stone Ring', baseVariant: 'FourRing13b', implicits: [{ id: 'RingImplicitFireLightningResistance', values: [14] }] });
+const ring = assembleItem(data, { base: 'Metadata/Items/Rings/FourRing13b', implicits: [{ id: 'RingImplicitFireLightningResistance', values: [14] }] });
 
-console.log(ring.baseVariant, itemBase(data, ring)!.implicits); // FourRing13b [ 'RingImplicitFireLightningResistance' ]
+console.log(itemBase(data, ring)!.name, itemBase(data, ring)!.implicits); // Two-Stone Ring [ 'RingImplicitFireLightningResistance' ]
 ```
 
 **Sockets are the item's own.** `sockets` holds as many as the item has, set
@@ -287,14 +284,14 @@ const read = (path: string) => JSON.parse(readFileSync(path, 'utf8'));
 const data = { items: read('./public/items/items.json'), augments: read('./public/runes/runes.json'), mods: read('./public/mods/mods.json') };
 
 const belt: ItemInstance = {
-  base: 'Fine Belt',
+  base: 'Metadata/Items/Belts/FourBelt11', // Fine Belt
   unique: 'Darkness Enthroned',
   rarity: 'unique',
   sockets: [null, null],
   explicits: [{ id: 'LocalItemBenefitSocketableAsIfShieldUnique__1', values: [1] }],
 };
 
-console.log(itemAugmentSlots(data, belt, data.augments['Ancient Rune of Retaliation'])); // [ 'Shields' ]
+console.log(itemAugmentSlots(data, belt, data.augments['Metadata/Items/SoulCores/RuneOfTheAncients13'])); // [ 'Shields' ]
 ```
 
 `augmentStats(data, item)` gives each stat the augments in the item's sockets give
@@ -317,7 +314,7 @@ import { augmentStats, newItem } from '@poe2-toolkit/item-core';
 const read = (path: string) => JSON.parse(readFileSync(path, 'utf8'));
 const data = { items: read('./public/items/items.json'), augments: read('./public/runes/runes.json'), mods: read('./public/mods/mods.json') };
 
-const crossbow = { ...newItem(data, 'Makeshift Crossbow', 'rare'), sockets: ['Rune of Liberation'] };
+const crossbow = { ...newItem(data, 'Metadata/Items/Weapons/TwoHandWeapons/Crossbows/FourCrossbow1', 'rare'), sockets: ['Metadata/Items/SoulCores/RuneOfTheAncients16'] }; // a Makeshift Crossbow, Rune of Liberation
 
 console.log(augmentStats(data, crossbow)); // [ { stat: 'num_charm_slots', value: 1 } ]
 ```
@@ -371,7 +368,7 @@ import { itemTags, newItem, socket } from '@poe2-toolkit/item-core';
 const read = (path: string) => JSON.parse(readFileSync(path, 'utf8'));
 const data = { items: read('./public/items/items.json'), augments: read('./public/runes/runes.json') };
 
-const armour = socket(data, newItem(data, 'Vaal Cuirass', 'rare'), 0, "Medved's Tending");
+const armour = socket(data, newItem(data, 'Metadata/Items/Armours/BodyArmours/FourBodyStr8', 'rare'), 0, 'Metadata/Items/SoulCores/RuneWarpingSoulInfluence'); // Medved's Tending
 
 console.log(itemTags(data, armour)); // [ 'armour', 'body_armour', 'default', 'str_armour', 'vaal_basetype', 'soul' ]
 ```
@@ -405,14 +402,14 @@ const read = (path: string) => JSON.parse(readFileSync(path, 'utf8'));
 const data = { items: read('./public/items/items.json'), augments: read('./public/runes/runes.json'), mods: read('./public/mods/mods.json') };
 
 // A magic body armour with a prefix and a rune.
-const armour = assembleItem(data, { base: 'Vaal Cuirass', rarity: 'magic', itemLevel: 80, explicits: [{ id: 'IncreasedLife1', values: [15] }], sockets: ['Metadata/Items/SoulCores/RuneEnhance', null] });
+const armour = assembleItem(data, { base: 'Metadata/Items/Armours/BodyArmours/FourBodyStr8', rarity: 'magic', itemLevel: 80, explicits: [{ id: 'IncreasedLife1', values: [15] }], sockets: ['Metadata/Items/SoulCores/RuneEnhance', null] });
 
 console.log(armour.explicits, armour.sockets); // [ { id: 'IncreasedLife1', values: [ 15 ] } ] [ 'Metadata/Items/SoulCores/RuneEnhance', null ]
 
 // Given a second prefix and a rune its slot does not take: no item the game can have.
 try {
   assembleItem(data, {
-    base: 'Vaal Cuirass',
+    base: 'Metadata/Items/Armours/BodyArmours/FourBodyStr8',
     rarity: 'magic',
     explicits: [
       { id: 'IncreasedLife1', values: [15] },
@@ -445,10 +442,8 @@ Every part is read before it throws, so `problems` names them all, in order:
   replaced, and each is `missing`. Fewer may be: some uniques have a hidden modifier to
   replace. The data does not say which Vaal modifier goes on which unique, so that is not checked. A definition's
   `text` line cannot be replaced: no mod stands for it.
-- **A row of a base** (`baseVariant`) is one of the base's `baseVariants`
-  (`unknown` throws at once, as an unknown base does), and none only a unique
-  is on (`not-on-base`); the base is read as that row. A unique's is its
-  definition's (`unique-base` for another).
+- **A base only a unique is on** (item-extractor's `uniqueOnly`) is `not-on-base` for
+  any other item.
 - **A base** takes the rarity given, else the one its explicits fit (none
   normal, within a magic item's `affixLimits` magic, else rare); one the base does
   not have (a rare flask) is `not-on-base`. Its implicits are the base's own
@@ -535,14 +530,14 @@ leave out; `assembleItem` takes nothing out and says what does not fit.
 ### A Martial Artist's gloves: Fists of Stone
 
 Way of the Stonefist transforms the gloves a Martial Artist wears: their base to
-`Fists of Stone` (Runeforged ones, by the name, to `Runeforged Fists of Stone`), each
+Fists of Stone (Runeforged ones, by the name, to Runeforged Fists of Stone), each
 explicit mod to a related one (mod-extractor's `transformedFrom`). An export of a
 character's equipment holds them so, and `assembleItem` takes them so:
 
 - a rare or magic pair by its base, with `stonefistSources(mods)` in `data.modSources`.
   Its mods count as what they were on the gloves: their families, prefixes,
   suffixes and desecrated ones;
-- a unique with `base: 'Fists of Stone'` beside `unique`. Its definition is read as
+- a unique with the id of Fists of Stone as its `base` beside `unique`. Its definition is read as
   transformed, `itemDefinition(data, item)`: each mod's transformed one in its place at
   that one's own ranges, the base's implicits, its sockets and choices. A mod left out
   of the parts is made at the top of its range, as any unique's.
@@ -573,7 +568,7 @@ const data = { items: read('./public/items/items.json'), augments: read('./publi
 const old: ItemProblem[] = [];
 const staff = assembleItem(
   data,
-  { base: 'Voltaic Staff', rarity: 'rare', explicits: [{ id: 'IncreasedManaTwoHandWeapon9', values: [158] }] },
+  { base: 'Metadata/Items/Weapons/TwoHandWeapons/Staves/FourStaff3', rarity: 'rare', explicits: [{ id: 'IncreasedManaTwoHandWeapon9', values: [158] }] },
   { onLegacyValue: (problem) => old.push(problem) },
 );
 
@@ -587,8 +582,8 @@ A jewel's own problems come as its parts name them, without its socket.
 
 Some items have jewel sockets beside their augment sockets: Tabula Rasa six,
 Safrin's Resolve, Eshtera's Path and Zaida's Longevity one each, gloves one once Cadigan's Epiphany is in them. A jewel
-socket holds a jewel, which is itself an item: its base a jewel's (`Ruby`,
-`Time-Lost Diamond`), its rarity, its mods.
+socket holds a jewel, which is itself an item: its base a jewel's (a Ruby's
+`Metadata/Items/Jewels/JewelStr`), its rarity, its mods.
 
 ```ts
 import { readFileSync } from 'node:fs';
@@ -599,10 +594,10 @@ const read = (path: string) => JSON.parse(readFileSync(path, 'utf8'));
 
 // The two uniques as the app defines them (see "Uniques" below).
 const uniques: UniqueDefinition[] = [
-  { unique: 'Tabula Rasa', base: 'Garment', jewelSockets: 6, explicits: [{ id: 'RemoveStatsFromTabulaRasa' }] },
+  { unique: 'Tabula Rasa', base: 'Metadata/Items/Armours/BodyArmours/FourBodyStrDexIntBase', jewelSockets: 6, explicits: [{ id: 'RemoveStatsFromTabulaRasa' }] },
   {
-    unique: "Safrin's Resolve",
-    base: 'Ring',
+    unique: "Sekhema's Resolve Fire", // shown as Safrin's Resolve
+    base: 'Metadata/Items/Rings/FourRingBase',
     jewelSockets: 1,
     explicits: [{ id: 'UniqueOnlySocketRubyJewel1' }, { id: 'UniqueItemFoundRarityIncrease15' }, { id: 'UniqueAllAttributes9' }, { id: 'UniqueColdAndLightningResPerFireResItem1' }],
   },
@@ -618,15 +613,15 @@ const data = {
 let tabula = newUnique(data, 'Tabula Rasa');
 console.log(tabula.jewels?.length); // 6
 
-const ruby = { base: 'Ruby', rarity: 'rare' as const, sockets: [] };
+const ruby = { base: 'Metadata/Items/Jewels/JewelStr', rarity: 'rare' as const, sockets: [] };
 tabula = socketJewel(data, tabula, 0, ruby);
 
 // A ring that takes Rubies alone: its mod says so.
-const ring = newUnique(data, "Safrin's Resolve");
-console.log(jewelProblem(data, ring, 0, { ...ruby, base: 'Emerald' })); // 'only'
+const ring = newUnique(data, "Sekhema's Resolve Fire");
+console.log(jewelProblem(data, ring, 0, { ...ruby, base: 'Metadata/Items/Jewels/JewelDex' })); // 'only'
 
 // Cadigan's Epiphany destroys the augment sockets of gloves to make a jewel socket.
-const gloves = socket(data, newItem(data, 'Stocky Mitts', 'rare'), 0, 'Metadata/Items/SoulCores/RuneWarpingCreateJewelSocket');
+const gloves = socket(data, newItem(data, 'Metadata/Items/Armours/Gloves/FourGlovesStr1', 'rare'), 0, 'Metadata/Items/SoulCores/RuneWarpingCreateJewelSocket');
 console.log(gloves.sockets, gloves.jewels, socketLimit(data, gloves)); // [] [null] 0
 ```
 
@@ -675,8 +670,8 @@ Which jewels an item takes is `jewelsTaken(data, item)`, from its mods:
 (Safrin's Resolve's), "You can only Socket 1 Ruby Jewel in this item"
 `local_can_socket_x_ruby_jewels_exclude_disallowed_types` (Loreweave's, the body
 armour's),
-each stat naming the jewel's base (`ruby`: `Ruby`, so a Time-Lost Ruby is not
-one; "Corrupted Gems" names no jewel, and says nothing of them); `null` where
+each stat naming the jewel's base by its name (`ruby`: Ruby, so a Time-Lost Ruby is not
+one), given by its id; "Corrupted Gems" names no jewel, and says nothing of them); `null` where
 the item's mods say nothing. It reads `data.mods`, and throws for an item with mods
 when they are not given, and for a stat naming a jewel no base of the data is. Any other jewel goes in, Time-Lost ones too: the game's
 data says no more, and Path of Building lets in every jewel that is not unique.
@@ -710,7 +705,7 @@ const data: ItemStatsData = {
 };
 
 const armour: ItemInstance = {
-  ...socket(data, newItem(data, 'Vaal Cuirass', 'rare'), 0, 'Metadata/Items/SoulCores/RuneEnhance'),
+  ...socket(data, newItem(data, 'Metadata/Items/Armours/BodyArmours/FourBodyStr8', 'rare'), 0, 'Metadata/Items/SoulCores/RuneEnhance'),
   explicits: [{ id: 'Strength1', values: [7] }],
 };
 const stats = itemStats(data, armour);
@@ -749,8 +744,7 @@ console.log(statTotals(stats)['additional_strength']); // 7
 The game's data has no unique's base, mods or sockets: they are the server's.
 An app gets them elsewhere (Path of Building's `src/Export/Uniques/*.lua` lists
 each unique's mods by mod-extractor's id) and gives them as definitions,
-`data.uniques`, each under the unique's key of item-extractor's `uniqueList`
-(the name the game shows). item-core ships none.
+`data.uniques`, each by the unique's `id` of item-extractor's `uniqueList`. item-core ships none.
 
 ```ts
 import { readFileSync } from 'node:fs';
@@ -762,7 +756,7 @@ const read = (path: string) => JSON.parse(readFileSync(path, 'utf8'));
 // Atziri's Splendour: six sockets, two choices (the slot its soul cores count as, its defence), a range of its own.
 const splendour: UniqueDefinition = {
   unique: "Atziri's Splendour",
-  base: 'Sacrificial Regalia',
+  base: 'Metadata/Items/Armours/BodyArmours/FourBodyStrDexInt2', // Sacrificial Regalia
   sockets: 6,
   explicits: [
     { id: 'UniqueOnlySocketSoulCores1' },
@@ -782,7 +776,7 @@ const data = { items: read('./public/items/items.json'), augments: read('./publi
 console.log(checkUniqueDefinitions(data)); // []: every definition fits the data
 
 const item = newUnique(data, "Atziri's Splendour", { defence: 'energyShield' });
-console.log(item.base, item.sockets.length, item.picks); // Sacrificial Regalia 6 { slot: 'helmet', defence: 'energyShield' }
+console.log(item.base, item.sockets.length, item.picks); // Metadata/Items/Armours/BodyArmours/FourBodyStrDexInt2 6 { slot: 'helmet', defence: 'energyShield' }
 console.log(item.explicits?.map((mod) => `${mod.id} ${mod.values.join('/')}`));
 // [ 'UniqueOnlySocketSoulCores1 1', 'UniqueAtziriSplendourEnergyShield1 300', 'UniqueAllResistances27 20',
 //   'UniqueLocalSoulCoreAlsoGainBenefitsFromHelmet1 1' ]
@@ -791,7 +785,7 @@ const rolled = { ...item, explicits: item.explicits!.map((mod) => (mod.id === 'U
 console.log(uniqueModProblems(data, rolled)); // [ { mod: 'UniqueAllResistances27', problem: 'out-of-range', roll: 0 } ]
 ```
 
-A definition (`UniqueDefinition`) has the unique's key, its `base`
+A definition (`UniqueDefinition`) has the unique's id, its `base`'s id
 (item-extractor's), its `sockets` and `jewelSockets` where it has them, and its
 `implicits` (none without them, not its base's: a unique's implicits are its
 own) and `explicits`, each a line (`UniqueModLine`): a mod by its `id`,
@@ -805,11 +799,8 @@ implicits of its own, beside them where it keeps its base's. A line with `when` 
 `choices` (`UniqueChoice`) each offer options (`UniqueOption`); an option may
 put the unique on another `base` (Grand Spectrum on a Ruby, an Emerald or a
 Sapphire) and pick its art (`variant`, an index into item-extractor's
-`variants`). The definition's `baseVariant`, or an option's, puts the unique on
-a row of its base (Palm of the Dreamer's Shrine Sceptre grants Impurity,
-Guiding Palm's Cold option Purity of Ice); an option that names another base
-is on that base itself unless it names a row too, and a row of a base the
-unique does not end on (an option moved it to another) is none of it. Path of Building's variants, alt variants and groups map onto
+`variants`). The Shrine Sceptres are bases of their own: Palm of
+the Dreamer's grants Impurity, Guiding Palm's Cold option is on the one of Purity of Ice. Path of Building's variants, alt variants and groups map onto
 choices; old versions of a unique (its `{version}`) are not part of one.
 
 - `newUnique(data, unique, picks?)` makes the unique at the options picked,
@@ -821,16 +812,15 @@ choices; old versions of a unique (its `{version}`) are not part of one.
   without a definition, an option it does not offer, a mod the data lacks and
   ranges for another count of rolls than the mod has.
 - `checkUniqueDefinitions(data, definitions?)` reports what does not fit the
-  data, throwing nothing: a key `uniqueList` does not give (`unknown-unique`:
-  an internal name such as Kingsguard, which is The Biting Gale), a second
+  data, throwing nothing: an id `uniqueList` does not give (`unknown-unique`:
+  the name the game shows, The Biting Gale, whose id is Kingsguard), a second
   definition of one (`duplicate`), an unknown base or mod (`unknown-base`,
   `unknown-mod`), ranges for another
   count of rolls (`roll-count`), a line with none or more than one of an id,
   a text and a skill (`empty-line`), a skill gem `data.gems` lacks, where it
   is given (`unknown-skill`), a choice without options (`no-options`), a `when` naming a
   choice or an option there is not (`unknown-choice`), an art variant the unique lacks
-  (`unknown-variant`), a row of a base
-  (`baseVariant`) the base lacks (`unknown-base-variant`).
+  (`unknown-variant`).
 - `uniqueModProblems(data, item)` checks a unique item's mods against its
   definition at its `picks`: a mod it does not give (`not-in-definition`), a
   value outside its line's range (`out-of-range`), a mod it gives the item
@@ -845,17 +835,16 @@ choices; old versions of a unique (its `{version}`) are not part of one.
   picks)` the option of each choice, `uniqueLines(definition, picks)` its lines
   at those options: what tooltip-core's `itemInstanceInput` shows of a unique
   beside its mods' values (a line's `text`, its `rolls`), `uniqueVariant(definition, picks)` the art variant the options show (a
-  paper doll draws Grand Spectrum's Emerald in its own art), `uniqueBaseVariant(definition, picks)` the row of its base
-  they put it on (`newUnique` keeps it as the item's `baseVariant`).
+  paper doll draws Grand Spectrum's Emerald in its own art).
 
 ## What it reads of the data
 
-The bases are given by name and the augments by the game's id, in any shape that has the fields
+The bases, the uniques and the augments are given by the game's id, in any shape that has the fields
 item-core reads, spelled out as `CoreBase` and `CoreAugment`:
 item-extractor's `Item` and rune-extractor's `Rune` fit them, and a test keeps
-them so. `CoreBase` needs `itemClass`, `classFlags`, `maxSockets` and `maxQuality`
+them so. `CoreBase` needs `name`, `itemClass`, `classFlags`, `maxSockets` and `maxQuality`
 (item-extractor 1.5 on), and the limits read `socketCap`, `qualityCap`,
-`width`, `height`, `implicits`, `baseVariants`, `jewelSockets` and `socketsAs` where they
+`width`, `height`, `implicits`, `uniqueOnly`, `jewelSockets` and `socketsAs` where they
 are there,
 `assembleItem` and `itemDefinition` the mods' `transformedFrom`, `assembleItem` `canBeCorrupted`, `canBeTwiceCorrupted`, `canBeFractured` and, for an item with a `qualityType`,
 item-extractor's `qualityTypes` (`itemClasses`) as `data.qualityTypes`; a mod (`CoreMod`,

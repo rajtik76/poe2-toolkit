@@ -7,15 +7,19 @@ import { describe, expect, it } from 'vitest';
 import { buildItemIcons } from '../src/buildIcons';
 import { buildItems } from '../src/buildItems';
 import { buildQualityTypes, extractItems, uniqueList } from '../src/index';
+import { withIds } from './ids';
 import { templateFile } from './templates';
 
-const TABLES: Record<string, TableRow[]> = {
+/** The id of the Greatsword a player finds: another base and a unique have its name. */
+const GREATSWORD = 'Metadata/Items/Weapons/Greatsword1';
+
+const TABLES: Record<string, TableRow[]> = withIds({
   BaseItemTypes: [
     // Base tags [0] union the template chain's; the out-of-range index 99 is dropped.
     // ModDomain 1 -> the `Item` domain.
     // Implicit_Mods index 9 is past the Mods table: dropped.
     {
-      Id: 'Metadata/Items/Weapons/Greatsword1',
+      Id: GREATSWORD,
       Unmodifiable: true,
       Name: 'Greatsword',
       ItemClass: 0,
@@ -50,7 +54,7 @@ const TABLES: Record<string, TableRow[]> = {
     { Name: 'Makeshift Crossbow', ItemClass: 8, ItemVisualIdentity: 16, ModDomain: 1, DropLevel: 3, Tags: [] },
     { Name: 'Shrine Sceptre', ItemClass: 9, ItemVisualIdentity: 17, ModDomain: 1, DropLevel: 8, Tags: [] },
     // A skill gem a unique shares its name with, and an unreleased placeholder marked other than [DNT].
-    { Name: 'Requiem', ItemClass: 10, ItemVisualIdentity: 0 },
+    { Id: 'Metadata/Items/Gem/SkillGemCrossbowRequiem', Name: 'Requiem', ItemClass: 10, ItemVisualIdentity: 0 },
     { Name: '[DNT-UNUSED] Axe Chop', ItemClass: 0, ItemVisualIdentity: 0 },
     // An implicit mod that adds a tag ("Can roll Ring Modifiers"), and one past the Mods table.
     { Name: 'Grasping Mail', ItemClass: 3, ItemVisualIdentity: 9, Tags: [], Implicit_Mods: [2, 7] },
@@ -174,7 +178,7 @@ const TABLES: Record<string, TableRow[]> = {
     { Text: 'Requiem', Text2: 'Requiem' }, { Text: 'Tabula Rasa', Text2: 'Tabula Rasa' }, { Text: "Sekhema's Resolve Fire", Text2: "Safrin's Resolve" },
   ],
   UniqueStashTypes: [{ Id: 'Sword' }, { Id: 'SwordTwoHand' }, { Id: 'Flask' }],
-};
+});
 
 function fakeSource(images: Record<string, RgbaImage | null> = {}): GgpkSource & { dds(path: string): Promise<RgbaImage | null> } {
   return {
@@ -190,10 +194,12 @@ describe('buildItems', () => {
   it('maps a base with its class, icon and attribute requirements', async () => {
     const items = await buildItems(fakeSource());
 
-    expect(items.Greatsword).toEqual({
+    expect(items[GREATSWORD]).toEqual({
       rarity: 'normal',
-      itemId: expect.any(String),
-      internalName: null,
+      name: 'Greatsword',
+      itemId: GREATSWORD,
+      hash: 1000,
+      uniqueOnly: false,
       icon: 'Art/2DItems/Weapons/greatsword.dds',
       itemClass: 'Two Hand Sword',
       classLabel: 'Two Hand Sword',
@@ -235,8 +241,8 @@ describe('buildItems', () => {
       implicits: ['TwoHandSwordImplicit2', 'TwoHandSwordImplicit1'],
       showIfEmpty: null,
       variants: null,
-      // Its rows, each a base: below.
-      baseVariants: expect.any(Array),
+      // The other Greatsword, a base of its own, is a unique's alone.
+      baseVariants: [GREATSWORD, 'Metadata/Items/Weapons/Greatsword2Unique'],
     });
   });
 
@@ -257,7 +263,7 @@ describe('buildItems', () => {
     expect(caps('Cobalt Jewel')).toMatchObject({ maxQuality: 20, qualityCap: 20 });
     // A Bejewelled sword: one augment socket and one jewel socket of its two, none to gain; the infuser's quality still.
     expect(caps('Twilight Longsword')).toEqual({ maxSockets: 1, socketCap: 1, maxQuality: 20, qualityCap: 30 });
-    expect([items['Twilight Longsword']!.jewelSockets, items.Greatsword!.jewelSockets]).toEqual([1, 0]);
+    expect([items['Twilight Longsword']!.jewelSockets, items[GREATSWORD]!.jewelSockets]).toEqual([1, 0]);
     // A Vaal Orb's quality on a flask, up to 23%.
     expect(caps('Small Life Flask')).toEqual({ maxSockets: 0, socketCap: 0, maxQuality: 20, qualityCap: 23 });
     // Never more sockets than cells; a base with no size counts one.
@@ -289,16 +295,16 @@ describe('buildItems', () => {
       {},
     ];
     const at = TABLES.BaseItemTypes!.length;
-    const tables: typeof TABLES = {
+    const tables: typeof TABLES = withIds({
       ...TABLES,
       BaseItemTypes: bases,
       // The helmet's class (3) cannot be corrupted a first time, as a support gem's. Rows without a base or classes add nothing.
       Incursion2CorruptionCurrencies: [{ BaseItemType: at + 1, ItemClasses: [0, 3] }, { BaseItemType: at + 2, ItemClasses: [13] }, { BaseItemType: at + 3 }, { BaseItemType: null }],
-    };
+    });
     const items = await buildItems({ ...source, table: (name) => Promise.resolve(tables[name] ?? []) });
     const flags = (name: string) => [items[name]!.canBeCorrupted, items[name]!.canBeTwiceCorrupted];
 
-    expect(['Greatsword', 'Viper Cap', 'Breach Tablet'].map(flags)).toEqual([[true, true], [false, false], [true, false]]);
+    expect([GREATSWORD, 'Viper Cap', 'Breach Tablet'].map(flags)).toEqual([[true, true], [false, false], [true, false]]);
   });
 
   it.each(['CanBeCorrupted', 'CanBeFractured'])('throws for tables decoded before %s was read, which would let no base be', async (column) => {
@@ -344,7 +350,7 @@ describe('buildItems', () => {
 
   it('gives no gear category to currency, nor to a unique of a stash category that is not gear (a map)', async () => {
     const firstClass = TABLES.ItemClasses!.length;
-    const tables: Record<string, TableRow[]> = {
+    const tables: Record<string, TableRow[]> = withIds({
       ...TABLES,
       ItemClasses: [...TABLES.ItemClasses!, { Id: 'StackableCurrency' }],
       BaseItemTypes: [...TABLES.BaseItemTypes!, { Name: 'Orb', ItemClass: firstClass, ItemVisualIdentity: 0, Tags: [] }],
@@ -354,7 +360,7 @@ describe('buildItems', () => {
         { WordsKey: TABLES.Words!.length, ItemVisualIdentityKey: 4, UniqueStashTypesKey: TABLES.UniqueStashTypes!.length },
       ],
       Words: [...TABLES.Words!, { Text: 'Unique Map', Text2: 'Unique Map' }],
-    };
+    });
     const items = await buildItems({ table: (name: string) => Promise.resolve(tables[name] ?? []), file: templateFile });
 
     expect([items.Orb, items['Unique Map']].map((item) => [item?.category, item?.gearCategory])).toEqual([
@@ -382,7 +388,7 @@ describe('buildItems', () => {
   it('maps a base ModDomain to its name and yields null for a missing or nameless one', async () => {
     const items = await buildItems(fakeSource());
 
-    expect(items.Greatsword?.modDomain).toBe('Item');
+    expect(items[GREATSWORD]?.modDomain).toBe('Item');
     expect(items.Rapier?.modDomain).toBeNull(); // no ModDomain on the row
     expect(items['Cobalt Jewel']?.modDomain).toBeNull(); // nameless enum slot
   });
@@ -390,7 +396,7 @@ describe('buildItems', () => {
   it('keeps the base ModDomain number, named or not, and null where the row has none', async () => {
     const items = await buildItems(fakeSource());
 
-    expect(items.Greatsword?.modDomainId).toBe(1);
+    expect(items[GREATSWORD]?.modDomainId).toBe(1);
     expect(items.Rapier?.modDomainId).toBeNull();
     expect(items['Cobalt Jewel']?.modDomainId).toBe(6);
   });
@@ -401,18 +407,15 @@ describe('buildItems', () => {
     expect(items.Rapier).toMatchObject({ twoHanded: false, req: { str: 0, dex: 0, int: 0 } });
   });
 
-  it('keeps the first displayable base for a duplicated name', async () => {
+  it('gives each base of a name its own entry, with the ids of all of them, and the one only a unique is on marked', async () => {
     const items = await buildItems(fakeSource());
+    const ids = items[GREATSWORD]!.baseVariants!;
 
-    expect(items.Greatsword?.icon).toBe('Art/2DItems/Weapons/greatsword.dds');
-  });
-
-  it('gives a base its rows of the name as variants, each a base of its own, the first the base itself', async () => {
-    const { baseVariants, ...greatsword } = (await buildItems(fakeSource())).Greatsword!;
-
-    expect(baseVariants).toHaveLength(2);
-    expect(baseVariants![0]).toEqual({ id: 'Greatsword1', uniqueOnly: false, ...greatsword });
-    expect(baseVariants![1]).toMatchObject({ id: 'Greatsword2Unique', uniqueOnly: true, icon: 'Art/2DItems/Weapons/greatsword_alt.dds', dropLevel: 0 });
+    expect(ids).toEqual([GREATSWORD, 'Metadata/Items/Weapons/Greatsword2Unique']);
+    expect(ids.map((id) => items[id])).toMatchObject([
+      { name: 'Greatsword', uniqueOnly: false, icon: 'Art/2DItems/Weapons/greatsword.dds', dropLevel: 12, baseVariants: ids },
+      { name: 'Greatsword', uniqueOnly: true, icon: 'Art/2DItems/Weapons/greatsword_alt.dds', dropLevel: 0, baseVariants: ids },
+    ]);
   });
 
   it('skips art-less bases and [DNT] placeholders', async () => {
@@ -478,20 +481,20 @@ describe('buildItems', () => {
     // nothing and never bleed onto index-0 (Greatsword, a weapon with no row).
     const items = await buildItems(fakeSource());
 
-    expect(items.Greatsword?.armour).toBeNull();
+    expect(items[GREATSWORD]?.armour).toBeNull();
   });
 
   it('gives a base with no defensive row a null armour, not zeros', async () => {
     const items = await buildItems(fakeSource());
 
-    expect(items.Greatsword?.armour).toBeNull(); // weapon
+    expect(items[GREATSWORD]?.armour).toBeNull(); // weapon
     expect(items['Cobalt Jewel']?.armour).toBeNull(); // jewel
   });
 
   it('reads melee weapon stats from WeaponTypes', async () => {
     const items = await buildItems(fakeSource());
 
-    expect(items.Greatsword?.weapon).toEqual({
+    expect(items[GREATSWORD]?.weapon).toEqual({
       damageMin: 12, damageMax: 21, critical: 500, attackTime: 1450, rangeMax: 13, reloadTime: 0,
     });
   });
@@ -525,7 +528,7 @@ describe('buildItems', () => {
     const items = await buildItems(fakeSource());
 
     expect(items['Shrine Sceptre']?.spirit).toBe(100);
-    expect(items.Greatsword?.spirit).toBe(0); // no ItemSpirit row
+    expect(items[GREATSWORD]?.spirit).toBe(0); // no ItemSpirit row
   });
 
   it('ignores weapon/spirit rows that carry no BaseItemType', async () => {
@@ -533,8 +536,8 @@ describe('buildItems', () => {
     // so they never bleed onto index-0 (Greatsword keeps its own row's stats).
     const items = await buildItems(fakeSource());
 
-    expect(items.Greatsword?.weapon?.damageMin).toBe(12);
-    expect(items.Greatsword?.spirit).toBe(0);
+    expect(items[GREATSWORD]?.weapon?.damageMin).toBe(12);
+    expect(items[GREATSWORD]?.spirit).toBe(0);
   });
 
   it('passes DropLevel through and defaults a base without one to 0', async () => {
@@ -546,11 +549,11 @@ describe('buildItems', () => {
 });
 
 describe('buildItems - uniques', () => {
-  it('keys a unique by the name the game shows (Words.Text2), its name in the data beside it', async () => {
+  it('keys a unique by its name in the data (Words.Text), with the name the game shows and its number', async () => {
     const items = await buildItems(fakeSource());
 
-    expect(items["Safrin's Resolve"]?.internalName).toBe("Sekhema's Resolve Fire");
-    expect(items).not.toHaveProperty("Sekhema's Resolve Fire");
+    expect(items["Sekhema's Resolve Fire"]).toMatchObject({ rarity: 'unique', name: "Safrin's Resolve", hash: 2010, itemId: null });
+    expect(items).not.toHaveProperty("Safrin's Resolve");
   });
 
   it('fails on a Words table decoded without its Text2 column, and on a unique whose Text2 is empty', async () => {
@@ -568,13 +571,14 @@ describe('buildItems - uniques', () => {
     );
   });
 
-  it('lists every unique by name, with its name in the data, its categories and its art variants; no base', async () => {
+  it('lists every unique by name, with its id, its categories and its art variants; no base', async () => {
     const list = uniqueList(await buildItems(fakeSource()));
 
     expect(list.map(({ name }) => name)).toEqual([
       'Azure Vial',
       'Behemoth',
       'Diamond Vial',
+      'Greatsword',
       'Mystery Vial',
       "Oro's Sacrifice",
       'Requiem',
@@ -583,11 +587,11 @@ describe('buildItems - uniques', () => {
       'Tabula Rasa',
     ]);
     expect(list.find(({ name }) => name === "Safrin's Resolve")).toEqual({
+      id: "Sekhema's Resolve Fire",
       name: "Safrin's Resolve",
-      internalName: "Sekhema's Resolve Fire",
       category: 'Sword',
       gearCategory: 'Sword',
-      variants: [{ icon: 'Art/2DItems/Weapons/greatsword.dds', showIfEmpty: { standard: false, league: false } }],
+      variants: [{ id: 'Greatsword', icon: 'Art/2DItems/Weapons/greatsword.dds', showIfEmpty: { standard: false, league: false } }],
     });
   });
 
@@ -596,10 +600,10 @@ describe('buildItems - uniques', () => {
 
     expect(items["Oro's Sacrifice"]).toEqual({
       rarity: 'unique',
+      name: "Oro's Sacrifice",
       itemId: null,
-      // Its look has no number here.
-      hash: null,
-      internalName: "Oro's Sacrifice",
+      hash: 2000,
+      uniqueOnly: false,
       icon: 'Art/2DItems/Weapons/oro.dds',
       itemClass: null,
       classLabel: null,
@@ -640,7 +644,7 @@ describe('buildItems - uniques', () => {
       implicits: [],
       // Shown in both, its one variant the icon above.
       showIfEmpty: { standard: true, league: true },
-      variants: [{ icon: 'Art/2DItems/Weapons/oro.dds', showIfEmpty: { standard: true, league: true } }],
+      variants: [{ id: 'UniqueSwordOro_a', icon: 'Art/2DItems/Weapons/oro.dds', showIfEmpty: { standard: true, league: true } }],
       baseVariants: null,
     });
   });
@@ -652,9 +656,9 @@ describe('buildItems - uniques', () => {
     expect(items.Behemoth?.icon).toBe('Art/2DItems/Weapons/behemoth.dds');
     expect(items.Behemoth?.showIfEmpty).toEqual({ standard: true, league: true });
     expect(items.Behemoth?.variants).toEqual([
-      { icon: 'Art/2DItems/Weapons/behemoth.dds', showIfEmpty: { standard: true, league: true } },
-      { icon: 'Art/2DItems/Weapons/greatsword_alt.dds', showIfEmpty: { standard: false, league: false } },
-      { icon: null, showIfEmpty: { standard: false, league: true } },
+      { id: 'UniqueSwordBehemoth', icon: 'Art/2DItems/Weapons/behemoth.dds', showIfEmpty: { standard: true, league: true } },
+      { id: 'GreatswordAlt', icon: 'Art/2DItems/Weapons/greatsword_alt.dds', showIfEmpty: { standard: false, league: false } },
+      { id: null, icon: null, showIfEmpty: { standard: false, league: true } },
     ]);
     // A row without flags reads as not shown.
     expect(items['Sanguine Vial']?.showIfEmpty).toEqual({ standard: false, league: false });
@@ -688,12 +692,12 @@ describe('buildItems - uniques', () => {
     ['Sword', undefined, false],
     ['Wand', 'TwoHandSwords', false],
   ] as const)('reads handedness for %s with model folder %s', async (category, folder, twoHanded) => {
-    const tables: Record<string, TableRow[]> = {
+    const tables: Record<string, TableRow[]> = withIds({
       Words: [{ Text: 'Unique Weapon', Text2: 'Unique Weapon' }],
       UniqueStashTypes: [{ Id: category }],
       ItemVisualIdentity: [folder === undefined ? {} : { AOFile: `Metadata/Items/Weapons/${folder}/uniques/WeaponDrop.ao` }],
       UniqueStashLayout: [{ WordsKey: 0, UniqueStashTypesKey: 0, ItemVisualIdentityKey: 0 }],
-    };
+    });
     const items = await buildItems({ table: (name: string) => Promise.resolve(tables[name] ?? []), file: templateFile });
 
     expect(items['Unique Weapon']).toMatchObject({ category, gearCategory: category, twoHanded });
@@ -702,7 +706,7 @@ describe('buildItems - uniques', () => {
   it('counts talismans, trap tools and fishing rods as two-handed, bases and uniques alike', async () => {
     const classes = ['Talisman', 'TrapTool', 'FishingRod'];
     const firstClass = TABLES.ItemClasses!.length;
-    const tables: Record<string, TableRow[]> = {
+    const tables: Record<string, TableRow[]> = withIds({
       ...TABLES,
       ItemClasses: [...TABLES.ItemClasses!, ...classes.map((Id) => ({ Id }))],
       WieldableClasses: [...TABLES.WieldableClasses!, ...classes.map((_, i) => ({ ItemClass: firstClass + i, TwoWeaponSlots: true }))],
@@ -718,7 +722,7 @@ describe('buildItems - uniques', () => {
         { WordsKey: TABLES.Words!.length + 1, ItemVisualIdentityKey: 4, UniqueStashTypesKey: TABLES.UniqueStashTypes!.length + 1 },
       ],
       Words: [...TABLES.Words!, { Text: 'Unique Talisman', Text2: 'Unique Talisman' }, { Text: 'Unique Trap', Text2: 'Unique Trap' }],
-    };
+    });
     const items = await buildItems({ table: (name: string) => Promise.resolve(tables[name] ?? []), file: templateFile });
 
     for (const id of classes) {
@@ -740,9 +744,13 @@ describe('buildItems - uniques', () => {
     expect(items['Diamond Vial']?.category).toBe('Flask'); //       AOFile neither Life nor Mana
   });
 
-  it('takes the name from a skill gem base, which the gem extractor serves', async () => {
+  it('keeps a unique and a base or a gem of its name, each by its id', async () => {
     const items = await buildItems(fakeSource());
+
+    expect(items.Greatsword).toMatchObject({ rarity: 'unique', itemClass: null, category: 'SwordTwoHand' });
+    expect(items[GREATSWORD]).toMatchObject({ rarity: 'normal', itemClass: 'Two Hand Sword' });
     expect(items.Requiem).toMatchObject({ rarity: 'unique', itemClass: null, category: 'Sword' });
+    expect(items['Metadata/Items/Gem/SkillGemCrossbowRequiem']).toMatchObject({ rarity: 'normal', itemClass: 'Active Skill Gem' });
   });
 
   it('skips placeholders marked other than [DNT]', async () => {
@@ -755,14 +763,6 @@ describe('buildItems - uniques', () => {
 
     expect(items['Dev Unique [DNT]']).toBeUndefined();
   });
-
-  it('never lets a unique overwrite a base of the same name', async () => {
-    const items = await buildItems(fakeSource());
-
-    // A "Greatsword" unique row exists, but the base must keep the slot.
-    expect(items.Greatsword?.rarity).toBe('normal');
-    expect(items.Greatsword?.itemClass).toBe('Two Hand Sword');
-  });
 });
 
 describe('buildItemIcons', () => {
@@ -772,7 +772,7 @@ describe('buildItemIcons', () => {
     const { icons, report } = await buildItemIcons(source, data);
 
     expect(Object.keys(icons)).toContain('Art/2DItems/Weapons/greatsword.png');
-    // A unique's other variant's art (and a base's other row's), though no item's own icon.
+    // The art of a base and of a unique's other variant.
     expect(Object.keys(icons)).toContain('Art/2DItems/Weapons/greatsword_alt.png');
     expect(report.packed).toBe(2);
     expect(report.missing).toBe(16);
@@ -783,13 +783,11 @@ describe('buildItemIcons', () => {
     const data = {
       'Crest Shield': { icon: null, grantedSkills: [skill] },
       'Other Shield': { icon: null, grantedSkills: [skill, { ...skill, icon: null }] },
-      // A base's other row: its art and its skill's icon.
-      'Shrine Sceptre': { icon: null, grantedSkills: [], baseVariants: [{ icon: 'Art/Ice.dds', grantedSkills: [{ ...skill, icon: 'Art/2DArt/SkillIcons/Ice.dds' }] }] },
     } as unknown as Parameters<typeof buildItemIcons>[1];
-    const { icons, report } = await buildItemIcons(fakeSource({ 'Art/2DArt/SkillIcons/Block.dds': px(), 'Art/Ice.dds': px(), 'Art/2DArt/SkillIcons/Ice.dds': px() }), data);
+    const { icons, report } = await buildItemIcons(fakeSource({ 'Art/2DArt/SkillIcons/Block.dds': px() }), data);
 
-    expect(Object.keys(icons).sort()).toEqual(['Art/2DArt/SkillIcons/Block.png', 'Art/2DArt/SkillIcons/Ice.png', 'Art/Ice.png']);
-    expect(report.packed).toBe(3);
+    expect(Object.keys(icons).sort()).toEqual(['Art/2DArt/SkillIcons/Block.png']);
+    expect(report.packed).toBe(1);
   });
 
   it('composites a flask sheet: fill (frame 2) over the glass-and-cap container (frame 0)', async () => {
@@ -850,13 +848,13 @@ describe('buildQualityTypes', () => {
     const tables: Record<string, TableRow[]> = {
       AlternateQualityTypes: [{ Id: 'JewelleryQualityMana', Description: 'Quality (Mana Modifiers)', Item: 1, ItemClass: [1, 0], ModEffectStat: 1 }],
       ModEffectStats: [{ Tags: [0], ApplyToImplicit: false, ApplyToExplicit: true }, { Tags: [1], ApplyToImplicit: true, ApplyToExplicit: true }],
-      BaseItemTypes: [{ Unmodifiable: false, Name: 'Flesh Catalyst' }, { Name: 'Neural Catalyst' }],
+      BaseItemTypes: [{ Id: 'Currency/QualityLife' }, { Id: 'Currency/QualityMana' }],
       ItemClasses: [{ Id: 'Amulet' }, { Id: 'Ring' }],
       Tags: [{ Id: 'life' }, { Id: 'mana' }],
     };
 
     expect(await buildQualityTypes({ table: (name) => Promise.resolve(tables[name]!), file: () => Promise.resolve(null) })).toEqual({
-      JewelleryQualityMana: { name: 'Quality (Mana Modifiers)', catalyst: 'Neural Catalyst', itemClasses: ['Ring', 'Amulet'], tags: ['mana'], implicits: true, explicits: true },
+      JewelleryQualityMana: { name: 'Quality (Mana Modifiers)', catalyst: 'Currency/QualityMana', itemClasses: ['Ring', 'Amulet'], tags: ['mana'], implicits: true, explicits: true },
     });
   });
 });
@@ -872,7 +870,7 @@ describe('extractItems', () => {
       uiSprite: () => Promise.resolve(null),
     });
 
-    expect(Object.keys(bundle.data)).toContain('Greatsword');
+    expect(Object.keys(bundle.data)).toContain(GREATSWORD);
     expect(bundle.icons.report.packed).toBe(1);
     expect(bundle.qualityTypes).toEqual({});
   });

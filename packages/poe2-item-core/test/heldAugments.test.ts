@@ -6,6 +6,7 @@ import { affixLimits, assembleItem, augmentTags, craftedLimit, enchantLimits, he
 import type { AssembleData, AssembleMod, CoreAugment, CoreBase, ItemInstance, ItemParts } from '../src/index';
 
 const base = (itemClass: string, classFlags: string[], maxSockets: number, extra: Partial<CoreBase> = {}): CoreBase => ({
+  name: 'Base',
   itemClass,
   classFlags,
   maxSockets,
@@ -50,10 +51,10 @@ const DATA: AssembleData = {
     Gloves: base('Gloves', ['ARMOUR'], 1, { socketCap: 3 }),
     Amulet: base('Amulet', ['JEWELLERY'], 0),
     Belt: base('Belt', ['JEWELLERY'], 0),
-    Darkness: { itemClass: null, classFlags: null, maxSockets: null, maxQuality: null, rarity: 'unique' },
-    Glimpse: { itemClass: null, classFlags: null, maxSockets: null, maxQuality: null, rarity: 'unique' },
-    Strings: { itemClass: null, classFlags: null, maxSockets: null, maxQuality: null, rarity: 'unique' },
-    Headhunter: { itemClass: null, classFlags: null, maxSockets: null, maxQuality: null, rarity: 'unique' },
+    Darkness: { name: 'Unique', itemClass: null, classFlags: null, maxSockets: null, maxQuality: null, rarity: 'unique' },
+    Glimpse: { name: 'Unique', itemClass: null, classFlags: null, maxSockets: null, maxQuality: null, rarity: 'unique' },
+    Strings: { name: 'Unique', itemClass: null, classFlags: null, maxSockets: null, maxQuality: null, rarity: 'unique' },
+    Headhunter: { name: 'Unique', itemClass: null, classFlags: null, maxSockets: null, maxQuality: null, rarity: 'unique' },
   },
   augments: {
     Serle: augment(ALL, { limit: once, socketBound: true, canSocketInCorruptedSanctified: false, effectStats: [{ slot: 'All Equipment', stats: [{ stat: 'local_maximum_suffixes_allowed_+', value: 1 }] }] }),

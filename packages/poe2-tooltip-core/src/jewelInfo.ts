@@ -9,6 +9,7 @@ import type { ItemInstanceData } from './instanceInput.js';
 import { itemMods } from './itemMods.js';
 import { itemModLines } from './itemTooltip.js';
 import { JEWEL, jewelSize } from './jewels.js';
+import { resolveItem } from './resolvedItem.js';
 import type { TooltipData } from './types.js';
 
 /**
@@ -31,14 +32,15 @@ export function jewelInfo(data: ItemInstanceData, tooltips: TooltipData, item: I
     return null;
   }
 
-  const { implicits, explicits } = itemMods(input);
-  const size = jewelSize(input, [...implicits, ...explicits], tooltips);
+  const resolved = resolveItem(input);
+  const { implicits, explicits } = itemMods(resolved);
+  const size = jewelSize(resolved, [...implicits, ...explicits], tooltips);
 
   return {
-    name: item.unique ?? item.base,
+    name: resolved.title ?? resolved.name,
     rarity: item.rarity.toUpperCase(),
-    baseType: item.base,
-    mods: itemModLines(input, tooltips).map((line) => line.map((span) => span.text).join('')),
+    base: item.base,
+    mods: itemModLines(resolved, tooltips).map((line) => line.map((span) => span.text).join('')),
     ...(size !== null && { radius: size.name }),
   };
 }

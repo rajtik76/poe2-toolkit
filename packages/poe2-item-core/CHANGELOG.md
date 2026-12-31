@@ -8,6 +8,9 @@ follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **Breaking:** bases and uniques are named by the game's id, the key item-extractor now has (#182): `base`, `unique` of an item, a
+  definition, an option and a jewel, `jewelsTaken`. `CoreBase` needs its `name`.
+- **Breaking:** `assembleItem` refuses a base only a unique is on (`uniqueOnly`) for any other item: part `base`, `not-on-base` (#182).
 - **Breaking:** `socketedAugments` gives the augments by id, `{ id, slots }`, one the data lacks among them (#182).
 - **Breaking:** a unique's `skill` line names the gem by the game's whole id of its item
   (`Metadata/Items/Gems/SkillGemIceNova`), not by its last part (#182).
@@ -18,6 +21,11 @@ follow [Semantic Versioning](https://semver.org/).
 
 - `qualityLimitOf(base, stats, corrupted)`: the rule of `qualityLimit` for an item not held as an `ItemInstance` (#182).
 - `sanctifiedRange([min, max])`: a roll as far as sanctifying takes its values, 78% to 122%, as `assembleItem` holds them (#182).
+
+### Removed
+
+- **Breaking:** `baseVariant` of an item, its parts, a definition and an option, `uniqueBaseVariant`, `CoreBaseVariant` and the problem
+  `unknown-base-variant` (#182): a base of a shared name is given by its own id.
 
 ## [5.10.0] - 2026-12-30
 

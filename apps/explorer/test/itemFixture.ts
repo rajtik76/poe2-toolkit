@@ -3,9 +3,34 @@ import type { Item, ItemData, QualityTypes } from '@poe2-toolkit/item-extractor'
 import type { Bone, Mod, ModData } from '@poe2-toolkit/mod-extractor';
 import { RUNE, rune, runeDescriptionsJson, runesJson } from './runeFixture';
 
+/** The ids of the fixture's bases a test names, not their names: the game's for the ones the explorer's own samples are on. */
+export const ID = {
+  wand: 'FourWand1',
+  belt: 'Metadata/Items/Belts/FourBelt9',
+  ruby: 'Metadata/Items/Jewels/JewelStr',
+  emerald: 'Metadata/Items/Jewels/JewelDex',
+  sapphire: 'Metadata/Items/Jewels/JewelInt',
+  garment: 'Metadata/Items/Armours/BodyArmours/FourBodyStrDexIntBase',
+  mitts: 'Metadata/Items/Armours/Gloves/FourGlovesStr1',
+  greaves: 'Metadata/Items/Armours/Boots/FourBootsStr1',
+  crossbow: 'Metadata/Items/Weapons/TwoHandWeapons/Crossbows/FourCrossbow1',
+  thawingCharm: 'Metadata/Items/Flasks/FourCharm1',
+  rubyCharm: 'Metadata/Items/Flasks/FourCharm8',
+  sapphireRing: 'Metadata/Items/Rings/FourRing4',
+  ironRing: 'Metadata/Items/Rings/FourRing1',
+} as const;
+
+/** Items as item-extractor gives them, each under its id: its name too, where the entry says no other. */
+export function byId(items: Record<string, Item>): ItemData {
+  return Object.fromEntries(Object.entries(items).map(([id, entry]) => [id, { ...entry, name: entry.name || id, itemId: entry.rarity === 'unique' ? null : id }]));
+}
+
 export function item(extra: Partial<Item>): Item {
   return {
     rarity: 'normal',
+    // Its id's, by {@link byId}.
+    name: '',
+    uniqueOnly: false,
     hash: 1,
     icon: null,
     itemClass: null,
@@ -46,15 +71,17 @@ export function item(extra: Partial<Item>): Item {
     showIfEmpty: null,
     variants: null,
     baseVariants: null,
-    internalName: null,
     itemId: 'Metadata/Items/Test/Base',
     ...extra,
   };
 }
 
+/** What an orb is: no gear, no mods. */
+const CURRENCY: Partial<Item> = { itemClass: 'StackableCurrency', modDomain: null, maxSockets: 0, inventoryType: null, rarities: [], maxQuality: 0, width: 1, height: 1 };
+
 /** item-extractor's items.json, small: a belt with two implicits, a shield that grants a skill, and a unique. */
 export function itemsJson(): ItemData {
-  return {
+  return byId({
     'Heavy Belt': item({
       itemClass: 'Belt',
       gearCategory: 'Belt',
@@ -106,11 +133,14 @@ export function itemsJson(): ItemData {
       // Its slot hidden in the league; a second variant with art of its own.
       showIfEmpty: { standard: true, league: false },
       variants: [
-        { icon: null, showIfEmpty: { standard: true, league: false } },
-        { icon: 'Art/2DItems/Belts/MeginordAlt.dds', showIfEmpty: { standard: false, league: false } },
+        { id: 'UniqueBelt1', icon: null, showIfEmpty: { standard: true, league: false } },
+        { id: 'UniqueBelt1b', icon: 'Art/2DItems/Belts/MeginordAlt.dds', showIfEmpty: { standard: false, league: false } },
       ],
     }),
-  };
+    // What gives the kinds of quality.
+    NeuralCatalyst: item({ ...CURRENCY, name: 'Neural Catalyst' }),
+    RefinedNeuralCatalyst: item({ ...CURRENCY, name: 'Refined Neural Catalyst' }),
+  });
 }
 
 function mod(stat: string, min: number, max: number, line: string, extra: Partial<Mod> = {}): Mod {
@@ -167,8 +197,8 @@ export function qualityTypesJson(): QualityTypes {
   const mana = { name: 'Quality (Mana Modifiers)', tags: ['mana'], implicits: true, explicits: true };
 
   return {
-    JewelleryQualityMana: { ...mana, catalyst: 'Neural Catalyst', itemClasses: ['Ring', 'Amulet'] },
-    CurrencyJewelQualityMana: { ...mana, catalyst: 'Refined Neural Catalyst', itemClasses: ['Jewel'] },
+    JewelleryQualityMana: { ...mana, catalyst: 'NeuralCatalyst', itemClasses: ['Ring', 'Amulet'] },
+    CurrencyJewelQualityMana: { ...mana, catalyst: 'RefinedNeuralCatalyst', itemClasses: ['Jewel'] },
   };
 }
 
@@ -220,6 +250,7 @@ function affix(
 export function itemSheetFiles(): Record<string, unknown> {
   // Its skill is a gem of the gems' fixture, whose tooltip it opens.
   const wand = item({
+    name: 'Withered Wand',
     itemClass: 'Wand',
     classLabel: 'Wand',
     gearCategory: 'Wand',
@@ -227,17 +258,9 @@ export function itemSheetFiles(): Record<string, unknown> {
     tags: ['wand', 'default'],
     grantedSkills: [{ gem: 'Metadata/Items/Gems/SkillGemIceNova', name: 'Ice Nova', icon: null, maxLevel: 20, source: 'inherent', offHandOnly: false }],
   });
-  const items: ItemData = {
+  const items = byId({
     ...itemsJson(),
-    // Its rows of the name: itself, one of other art, no skill and an implicit, and one only a unique is on.
-    'Withered Wand': {
-      ...wand,
-      baseVariants: [
-        { ...wand, id: 'Wand1', uniqueOnly: false },
-        { ...wand, id: 'Wand2', uniqueOnly: false, icon: 'Art/WandOther.dds', grantedSkills: [], implicits: ['BeltImplicitCharmSlots3'] },
-        { ...wand, id: 'WandUnique1', uniqueOnly: true },
-      ],
-    },
+    [ID.wand]: wand,
     'Life Flask': item({
       itemClass: 'LifeFlask',
       gearCategory: 'Life Flask',
@@ -251,8 +274,8 @@ export function itemSheetFiles(): Record<string, unknown> {
       height: 2,
       flask: { kind: 'life', recovery: 50, duration: 30, chargesUsed: 10, chargesMax: 60, buff: null },
     }),
-    Orb: item({ itemClass: 'StackableCurrency', modDomain: null, maxSockets: 0, inventoryType: null, rarities: [], maxQuality: 0, width: 1, height: 1 }),
-  };
+    Orb: item(CURRENCY),
+  });
   const mods: ModData = {
     ...modsJson(),
     IncreasedMana1: affix('Prefix', 'IncreasedMana', 1, 1, [['base_maximum_mana', 10, 14]], ['+(10-14) to maximum Mana'], ['IncreasedMana'], ['Mana']),
@@ -299,19 +322,18 @@ export function jewelSheetFiles(): Record<string, unknown> {
 
   return {
     ...files,
-    '/d/items/items.json': {
+    '/d/items/items.json': byId({
       ...(files['/d/items/items.json'] as ItemData),
       // Gloves, which Cadigan's Epiphany gives a jewel socket, and the jewels that go in it.
-      'Stocky Mitts': item({ itemClass: 'Gloves', gearCategory: 'Gloves', classFlags: ['ARMOUR'], inventoryType: 'Gloves', width: 2, height: 2 }),
-      Ruby: item({ itemClass: 'Jewel', modDomain: null, maxSockets: 0, inventoryType: null, rarities: ['magic', 'rare', 'unique'], maxQuality: 0, width: 1, height: 1 }),
-      Emerald: item({ itemClass: 'Jewel', modDomain: null, maxSockets: 0, inventoryType: null, rarities: ['magic', 'rare', 'unique'], maxQuality: 0, width: 1, height: 1 }),
-      Sapphire: item({ itemClass: 'Jewel', modDomain: null, maxSockets: 0, inventoryType: null, rarities: ['magic', 'rare', 'unique'], maxQuality: 0, width: 1, height: 1 }),
+      [ID.mitts]: item({ name: 'Stocky Mitts', itemClass: 'Gloves', gearCategory: 'Gloves', classFlags: ['ARMOUR'], inventoryType: 'Gloves', width: 2, height: 2 }),
+      [ID.ruby]: item({ name: 'Ruby', itemClass: 'Jewel', modDomain: null, maxSockets: 0, inventoryType: null, rarities: ['magic', 'rare', 'unique'], maxQuality: 0, width: 1, height: 1 }),
+      [ID.emerald]: item({ name: 'Emerald', itemClass: 'Jewel', modDomain: null, maxSockets: 0, inventoryType: null, rarities: ['magic', 'rare', 'unique'], maxQuality: 0, width: 1, height: 1 }),
+      [ID.sapphire]: item({ name: 'Sapphire', itemClass: 'Jewel', modDomain: null, maxSockets: 0, inventoryType: null, rarities: ['magic', 'rare', 'unique'], maxQuality: 0, width: 1, height: 1 }),
       // Tabula Rasa's base.
-      Garment: item({ itemClass: 'Body Armour', gearCategory: 'Body Armour', classFlags: ['ARMOUR'], inventoryType: 'BodyArmour', maxSockets: 2, width: 2, height: 3 }),
+      [ID.garment]: item({ name: 'Garment', itemClass: 'Body Armour', gearCategory: 'Body Armour', classFlags: ['ARMOUR'], inventoryType: 'BodyArmour', maxSockets: 2, width: 2, height: 3 }),
       // One name on three jewels, each its own art.
       'Grand Spectrum': item({
         rarity: 'unique',
-        internalName: 'Grand Spectrum',
         category: 'Jewel',
         gearCategory: null,
         icon: 'Art/GrandSpectrum_Ruby.dds',
@@ -320,15 +342,15 @@ export function jewelSheetFiles(): Record<string, unknown> {
         inventoryType: null,
         rarities: null,
         variants: [
-          { icon: 'Art/GrandSpectrum_Ruby.dds', showIfEmpty: { standard: true, league: true } },
-          { icon: 'Art/GrandSpectrum_Emerald.dds', showIfEmpty: { standard: true, league: true } },
-          { icon: 'Art/GrandSpectrum_Sapphire.dds', showIfEmpty: { standard: true, league: true } },
+          { id: 'UniqueJewelRuby', icon: 'Art/GrandSpectrum_Ruby.dds', showIfEmpty: { standard: true, league: true } },
+          { id: 'UniqueJewelEmerald', icon: 'Art/GrandSpectrum_Emerald.dds', showIfEmpty: { standard: true, league: true } },
+          { id: 'UniqueJewelSapphire', icon: 'Art/GrandSpectrum_Sapphire.dds', showIfEmpty: { standard: true, league: true } },
         ],
       }),
       // Uniques with jewel sockets of their own: any jewel, and Rubies alone.
-      'Tabula Rasa': item({ rarity: 'unique', internalName: 'Tabula Rasa', category: 'Body Armour', gearCategory: 'Body Armour', maxSockets: null, inventoryType: null, rarities: null }),
-      "Safrin's Resolve": item({ rarity: 'unique', internalName: "Sekhema's Resolve Fire", category: 'Ring', gearCategory: 'Ring', maxSockets: null, inventoryType: null, rarities: null }),
-    },
+      'Tabula Rasa': item({ rarity: 'unique', category: 'Body Armour', gearCategory: 'Body Armour', maxSockets: null, inventoryType: null, rarities: null }),
+      "Sekhema's Resolve Fire": item({ rarity: 'unique', name: "Safrin's Resolve", category: 'Ring', gearCategory: 'Ring', maxSockets: null, inventoryType: null, rarities: null }),
+    }),
     // Grand Spectrum's mods, one per jewel.
     '/d/mods/mods.json': {
       ...(files['/d/mods/mods.json'] as ModData),
@@ -352,4 +374,17 @@ export function jewelSheetFiles(): Record<string, unknown> {
       }),
     },
   };
+}
+
+/** The items sheet's items with two bases more of the wand's name: one of other art, no skill and an implicit, and one only a unique is on. */
+export function withNamesakes(items: ItemData): ItemData {
+  const baseVariants = [ID.wand, 'FourWand2', 'FourWandUnique1'];
+  const wand = { ...items[ID.wand]!, baseVariants };
+
+  return byId({
+    ...items,
+    [ID.wand]: wand,
+    FourWand2: { ...wand, icon: 'Art/WandOther.dds', grantedSkills: [], implicits: ['BeltImplicitCharmSlots3'] },
+    FourWandUnique1: { ...wand, uniqueOnly: true },
+  });
 }

@@ -5,8 +5,8 @@ import { describe, expect, it } from 'vitest';
 import { checkUniqueDefinitions, newUnique, resolvePicks, socketLimit, uniqueDefinition, uniqueLines, uniqueModProblems, uniqueVariant } from '../src/index';
 import type { CoreBase, ItemCoreData, ItemInstance, UniqueDefinition } from '../src/index';
 
-const base = (maxSockets: number, extra: Partial<CoreBase> = {}): CoreBase => ({ itemClass: 'Body Armour', classFlags: ['ARMOUR'], maxSockets, maxQuality: 20, ...extra });
-const unique = (variants = 1): CoreBase => ({ itemClass: null, classFlags: null, maxSockets: null, maxQuality: null, rarity: 'unique', variants: Array.from({ length: variants }) });
+const base = (maxSockets: number, extra: Partial<CoreBase> = {}): CoreBase => ({ name: 'Base', itemClass: 'Body Armour', classFlags: ['ARMOUR'], maxSockets, maxQuality: 20, ...extra });
+const unique = (variants = 1): CoreBase => ({ name: 'Unique', itemClass: null, classFlags: null, maxSockets: null, maxQuality: null, rarity: 'unique', variants: Array.from({ length: variants }) });
 
 const SPLENDOUR: UniqueDefinition = {
   unique: 'Splendour',

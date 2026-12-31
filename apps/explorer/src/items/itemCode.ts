@@ -37,7 +37,7 @@ function marksCode({ corrupted, twiceCorrupted, mirrored, hinekorasLock, foil, e
 const itemsExtracted = ({ qualityType }: ItemsPick): string => `{ data: items${qualityType === null ? '' : ', qualityTypes'} }`;
 
 /** The pieces of the sample for the augments in the item's sockets, all empty when it has none. */
-function socketsCode(pick: ItemsPick & { item: string }, name: string, { corrupted, twiceCorrupted, enchants }: ItemMarks) {
+function socketsCode(pick: ItemsPick & { item: string }, id: string, { corrupted, twiceCorrupted, enchants }: ItemMarks) {
   const held = pick.sockets.flatMap((rune, at) => (rune === null ? [] : [[at, rune] as const]));
 
   if (held.length === 0) {
@@ -46,8 +46,7 @@ function socketsCode(pick: ItemsPick & { item: string }, name: string, { corrupt
 
   const jewels = pick.jewels.map((jewel) => (jewel === null ? 'null' : `{ base: ${JSON.stringify(jewel)}, rarity: 'rare' }`));
   const parts = [
-    `base: ${name}`,
-    ...(pick.baseVariant === null ? [] : [`baseVariant: ${JSON.stringify(pick.baseVariant)}`]),
+    `base: ${id}`,
     `rarity: '${pick.rarity}'`,
     `itemLevel: ${pick.itemLevel}`,
     ...(pick.rarity === 'normal' ? [] : [`explicits: [${explicitsOf(pick)}]`]),
@@ -112,20 +111,15 @@ const totals = statTotals(stats); // Record<string, number>`;
 /** `made` with the marks its parts did not have. */
 const madeCode = (marks: string): string => (marks === '' ? 'made' : `{ ...made${marks} }`);
 
-/** The calls that produce each tab of a pick: the item and the mods, the mods that can go on it, and its tooltip. */
-export function itemCode(pick: ItemsPick & { item: string }, patch: string, marks: ItemMarks = {}, jewel = false): string {
-  const name = JSON.stringify(pick.item);
+/** The calls that produce each tab of a pick (a base, or a unique whose base is not known): the item and the mods, the mods that can go on it, and its tooltip. */
+export function itemCode(pick: ItemsPick & { item: string }, patch: string, marks: ItemMarks = {}, jewel = false, unique = false): string {
+  const id = JSON.stringify(pick.item);
   const made = pick.rarity === 'normal' ? '' : `, rarity: '${pick.rarity}', explicits: [${explicitsOf(pick)}]`;
   const options = `${pick.advanced ? ', advanced: true' : ''}${qualityCode(pick)}${marksCode(marks)}`;
-  const sockets = socketsCode(pick, name, marks);
-  // The row of the base's name picked, read as the base (item-core's itemBase), else the base itself.
-  const row =
-    pick.baseVariant === null
-      ? { core: [], item: `items[${name}]!`, read: `base: ${name}` }
-      : { core: ['itemBase'], item: `itemBase({ items }, { base: ${name}, baseVariant: ${JSON.stringify(pick.baseVariant)} })!`, read: `base: ${name}, baseVariant: ${JSON.stringify(pick.baseVariant)}` };
-  const core = ['affixLimits', 'itemStats', 'statTotals', ...row.core, ...sockets.core].sort();
+  const sockets = socketsCode(pick, id, marks);
+  const core = ['affixLimits', 'itemStats', 'statTotals', ...sockets.core].sort();
   const kinds = pick.qualityType === null ? '' : ', qualityTypes';
-  const literal = `{ ${row.read}, rarity: '${pick.rarity}', sockets: []${pick.rarity === 'normal' ? '' : `, explicits: [${explicitsOf(pick)}]`}${jewelMarks(pick, marks)} }`;
+  const literal = `{ base: ${id}, rarity: '${pick.rarity}', sockets: []${pick.rarity === 'normal' ? '' : `, explicits: [${explicitsOf(pick)}]`}${jewelMarks(pick, marks)} }`;
   const rarity = pick.rarity === 'normal' ? 'rare' : pick.rarity;
 
   return `import { createCdnSource, exportTables } from '@poe2-toolkit/ggpk';
@@ -142,23 +136,22 @@ ${sourceSetup(patch, `[...ITEM_COLUMNS, ...MOD_COLUMNS${sockets.columns}, ...TOO
 const ${itemsExtracted(pick)} = await extractItems(source);
 const { data: mods, descriptions, ladders, bones } = await extractMods(source);
 const { data: tooltipData } = await extractTooltips(source);${sockets.extract}
-const baseVariants = items[${name}]!.baseVariants; // the rows of the base's name, each a base of its own (Shrine Sceptre's three Purities); null for one
-const item = ${row.item}; // undefined for a name the data lacks; item.gearCategory: its slot, the sheet's filter
+const item = items[${id}]!; // by the game's id, undefined for one the data lacks; item.name is what the game shows, item.gearCategory its slot, the sheet's filter
+const baseVariants = item.baseVariants; // the ids of the bases of its name, each an entry of its own (Shrine Sceptre's three Purities); null for one alone
 const variants = item.variants; // a unique's art variants, the first its icon; null on a base
 const showIfEmpty = item.showIfEmpty; // whether the unique stash tab shows its empty slot, { standard, league }; null on a base
-const internalName = item.internalName; // a unique's name in the game's data, which stays when the game renames it; null on a base
 
 // The mods that can still go on it, by the game's rules, each with its tier and the weight it rolls with (0: a bone or an essence alone puts it on)
 // limits: the prefixes and suffixes its rarity takes, with what its implicits and augments allow (a Dusk Amulet's 4 + 2, one suffix more with Serle's Triumph, a rare jewel's 2 + 2)
-// sources: the ways mods go on items their spawn weights keep them off; an essence's, the Genesis Tree's, a Liquid Emotion's and Fists of Stone's here, the last two by the base's name; an app adds its own
+// sources: the ways mods go on items their spawn weights keep them off; an essence's, the Genesis Tree's, a Liquid Emotion's and Fists of Stone's here, the last two by the base's id; an app adds its own
 // bones: what desecrates a rare item; an Altered Collarbone's mods go on jewellery only with them
-const limits = affixLimits({ items, mods${sockets.data} }, { ${row.read}, rarity: '${rarity}', sockets: ${sockets.sockets}${marks.corrupted ? ', corrupted: true' : ''} }, '${rarity}');
-const options = addableMods({ ...item, base: ${name} }, mods, [${pick.mods.map(({ id }) => JSON.stringify(id)).join(', ')}], { rarity: '${rarity}', itemLevel: ${pick.itemLevel}, limits, sources: [...essenceSources(mods), ...genesisTreeSources(mods), ...liquidEmotionSources(mods), ...stonefistSources(mods)], bones${pick.mods.some(({ desecrated }) => desecrated) ? ', desecrated: true' : ''} });
+const limits = affixLimits({ items, mods${sockets.data} }, { base: ${id}, rarity: '${rarity}', sockets: ${sockets.sockets}${marks.corrupted ? ', corrupted: true' : ''} }, '${rarity}');
+const options = addableMods({ ...item, base: ${id} }, mods, [${pick.mods.map(({ id }) => JSON.stringify(id)).join(', ')}], { rarity: '${rarity}', itemLevel: ${pick.itemLevel}, limits, sources: [...essenceSources(mods), ...genesisTreeSources(mods), ...liquidEmotionSources(mods), ...stonefistSources(mods)], bones${pick.mods.some(({ desecrated }) => desecrated) ? ', desecrated: true' : ''} });
 const offered = options.map((id) => ({ id, tier: gameTier(item, ladders, id, bones), weight: rollWeight(item, mods[id]!, ${pick.itemLevel}) }));
 ${sockets.make}
 // Core: the tooltip as data; advanced: pin.frozen in a component switches to the Alt view while Alt is held
 const tooltip = buildTooltip(
-  { kind: 'item', name: ${name}, item, mods, ${sockets.descriptions}, modLadders: ladders, bones, itemLevel: ${pick.itemLevel}${made}${options}${sockets.input} },
+  { kind: 'item', ${unique ? 'unique' : 'base'}: ${id}, items, mods, ${sockets.descriptions}, modLadders: ladders, bones, itemLevel: ${pick.itemLevel}${made}${options}${sockets.input} },
   tooltipData,
 ); // Tooltip${jewel ? jewelCode(`{ items, augments: {}, mods, descriptions${kinds} }`, literal) : ''}${statsCode(`{ items, augments: ${sockets.imports === '' ? '{}' : 'runes'}, mods${kinds} }`, sockets.imports === '' ? literal : madeCode(jewelMarks(pick, marks)))}`;
 }
@@ -169,7 +162,7 @@ const tooltip = buildTooltip(
  * with Vaal unique modifiers, it is put together from its parts.
  */
 export function uniqueCode(pick: ItemsPick & { item: string }, definition: UniqueDefinition, patch: string, marks: ItemMarks = {}, jewel = false, explicits: readonly ItemMod[] | null = null): string {
-  const name = JSON.stringify(pick.item);
+  const id = JSON.stringify(pick.item);
   const picks = Object.keys(pick.picks).length === 0 ? '' : `, ${JSON.stringify(pick.picks)}`;
   const held = pick.sockets.flatMap((rune, at) => (rune === null ? [] : [`made = socket(data, made, ${at}, ${JSON.stringify(rune)});`]));
   // A corrupted item holds augments that went in before, which socket lets in no more: withAugments keeps them.
@@ -213,7 +206,7 @@ const { data: mods, descriptions, ladders } = await extractMods(source);
 const { data: runes, descriptions: runeDescriptions } = await extractRunes(source);
 const { data: tooltipData } = await extractTooltips(source);${gems.extract}
 
-// The game's data has no unique's base, mods or sockets: the app defines it (here from Path of Building), under the key
+// The game's data has no unique's base, mods or sockets: the app defines it (here from Path of Building), by the id
 // item-extractor's uniqueList gives
 const definition: UniqueDefinition = ${JSON.stringify(definition, null, 2)};
 const data = { items, augments: runes, mods, uniques: [definition]${gems.data} };
@@ -221,7 +214,7 @@ const data = { items, augments: runes, mods, uniques: [definition]${gems.data} }
 console.log(checkUniqueDefinitions(data)); // []: it fits the data
 
 // item-core: the unique at the options picked, ${explicits === null ? 'its mods at the top of their ranges' : 'up to two of its mods replaced by a Vaal Cultivation Orb (ItemPartsError for what the orb does not do)'}, its sockets and jewel sockets
-let made = withQuality(data, ${explicits === null ? `newUnique(data, ${name}${picks})` : `assembleItem(data, { unique: ${name}${picks === '' ? '' : `, picks: ${JSON.stringify(pick.picks)}`}, corrupted: true, explicits: ${JSON.stringify(explicits)} })`}, ${pick.quality});
+let made = withQuality(data, ${explicits === null ? `newUnique(data, ${id}${picks})` : `assembleItem(data, { unique: ${id}${picks === '' ? '' : `, picks: ${JSON.stringify(pick.picks)}`}, corrupted: true, explicits: ${JSON.stringify(explicits)} })`}, ${pick.quality});
 ${[...puts, ...jewels].join('\n')}
 
 // Core: its tooltip, its properties computed from its mods; its definition's ranges, text lines and skills

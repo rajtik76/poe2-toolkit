@@ -121,8 +121,7 @@ in more than one way: `[DNT]` and `[DNT-UNUSED]` (unreleased attacks such as
 identity too.
 Names repeat: some 200 are used by more than one row (a currency item and a
 quest item both called "Silver Coin"; "Orb of Extraction" twice in
-`StackableCurrency`). The first row wins, so the bases give 4 866 distinct
-names.
+`StackableCurrency`). `Id` does not: every row left is an entry under its own.
 
 **Charms have a class of their own.** A charm's is `UtilityFlask` (13 bases, all
 `Flasks.Type` 3), a flask's `LifeFlask` or `ManaFlask`. They share the mod domain
@@ -416,7 +415,7 @@ the data holds is a list of uniques with a name, an art, and a stash slot.
 ```mermaid
 flowchart LR
     layout["UniqueStashLayout"]
-    words["Words<br/>Text2 = name, Text = internal name"]
+    words["Words<br/>Text = id, Text2 = name"]
     types["UniqueStashTypes<br/>Id = stash slot"]
     vis["ItemVisualIdentity<br/>DDSFile, AOFile"]
 
@@ -427,7 +426,7 @@ flowchart LR
 
 | `UniqueStashLayout` column | Meaning |
 |---|---|
-| `WordsKey` | row in `Words`; its `Text2` is the unique's name as the game shows it (the key), its `Text` the name in the data (`internalName`) |
+| `WordsKey` | row in `Words`; its `Text` is the unique's id, `Text2` the name the game shows (`name`), `HASH32` the game's number (`hash`, for information) |
 | `ItemVisualIdentityKey` | row in `ItemVisualIdentity`; the icon, and the key to the flavour text |
 | `UniqueStashTypesKey` | row in `UniqueStashTypes`; the stash slot |
 | `ShowIfEmptyStandard`, `ShowIfEmptyChallengeLeague` | whether the unique stash tab shows the slot while it is empty, in Standard and in the league (`showIfEmpty`) |
@@ -540,16 +539,16 @@ The table also holds ids that no unique uses (`KeybladeText`, quest fragments
 like `AtziriFragment1_1`). Every output unique but Tabula Rasa and
 Caged Mammoth has flavour text (1.0.1.2.2).
 
-### The name the game shows
+### The id and the name
 
 `Words` has two names for a unique. `Text2` is the one the game shows; `Text`
 is older or inner, the same since 0.5.5.4.2 while the game renamed the unique.
 Path of Building names its uniques by `Text2` (its `Export/Scripts/flavourText.lua`:
 "We use Text2 because Words.Text has "The Immortan" instead of "The Road
-Warrior""). The extractor keys a unique by `Text2` and keeps `Text` as
-`internalName`. They differ for 12 of the 509 uniques on 1.0.0.5.3:
+Warrior""). The extractor keys a unique by `Text`, the text
+identifier of its row, and gives `Text2` as `name`. They differ for 12 of the 509 uniques on 1.0.0.5.3:
 
-| `Text` (`internalName`) | `Text2` (the key) |
+| `Text` (the id) | `Text2` (`name`) |
 |---|---|
 | The Immortan | The Road Warrior |
 | Kingsguard | The Biting Gale |
@@ -564,19 +563,17 @@ Warrior""). The extractor keys a unique by `Text2` and keeps `Text` as
 | Sekhema's Resolve Lightning | Zaida's Longevity |
 | Splinter of Loratta | Splinter of Lorrata |
 
-No unique has an empty `Text2`, and no two share one. A `Words` table decoded
+No unique has an empty `Text2`, and no two share a `Text`, a `Text2` or a `HASH32`.
+The look (`ItemVisualIdentity.Id`, a variant's `id`) is no identifier: Guiding Palm of
+the Heart, of the Eye and of the Mind have the looks of Guiding Palm's variants. A `Words` table decoded
 without the column stops the build (decode it again), and so does a unique
 whose `Text2` is empty, naming its row.
 
-### Name clashes
+### Shared names
 
-Display names are the output key, and the game does not keep them unique:
-
-- three uniques share their name with a skill gem (`Requiem`, `Briarpatch`,
-  `Idle Hands`). Bases are added first and win a clash, except a skill gem: the
-  gem extractor serves gems, so the unique takes the name. All 509 distinct
-  layout names are in the output, and 4 863 bases remain;
-- no unique shares its name with an equipment base in 1.0.0.2.
+Names are not unique: three uniques share theirs with a skill gem (`Requiem`,
+`Briarpatch`, `Idle Hands`), and bases share theirs with other bases. The ids do not
+clash: a base's is a path (`Metadata/Items/...`), a unique's a name.
 
 ## Icons
 
@@ -614,10 +611,10 @@ axe or mace (see [Uniques](#uniques)).
   in the icon report, not as an error.
 - **A name is not an identity.** Uniques with several art rows collapse to one,
   some uniques share a name with a skill gem, and some 200 base names are used by
-  more than one row. Nothing in the data says which row is "the" item. The
-  first displayable row makes the base; where rows of a gear base's name and
-  item class differ (other implicits, granted skills, tags, defences or art),
-  every one of them is in `baseVariants`, named by its `BaseItemTypes.Id`.
+  more than one row. Nothing in the data says which row is "the" item. Their
+  ids tell them apart: each is an entry of its own, and where gear bases of a
+  name and item class differ (other implicits, granted skills, tags, defences
+  or art), each lists the ids of all of them in `baseVariants`.
 - **Uniques have no base.** `req`, `armour`, `weapon`, `spirit`, `dropLevel` and
   `tags` on a unique are empty because the game does not store them, not because
   the item has none. Treat them as unknown.

@@ -296,7 +296,7 @@ describe('augment tooltips', () => {
 });
 
 describe('item tooltips', () => {
-  const pickOf = (name: string, extra: Partial<{ advanced: boolean; quality: number }> = {}) => ({ kind: 'item' as const, name, advanced: false, quality: 0, ...extra });
+  const pickOf = (id: string, extra: Partial<{ advanced: boolean; quality: number }> = {}) => ({ kind: 'item' as const, id, advanced: false, quality: 0, ...extra });
   const linesOf = (stages: ReturnType<typeof tooltipStages>) => stages!.tooltip.sections.map((section) => section.map((line) => line.map((span) => span.text).join('')));
 
   it("reads and writes an item's pick by its name, with its view and quality", () => {
@@ -317,14 +317,16 @@ describe('item tooltips', () => {
     const items = itemsJson();
 
     expect(itemChips(items)).toEqual(['normal', 'unique']);
-    expect(itemRows(items, '').map((row) => [row.name, row.detail])).toEqual([
+    expect(itemRows({ items, mods: {} }, '').map((row) => [row.name, row.detail])).toEqual([
       ['Crest Shield', 'Shield'],
       ['Heavy Belt', 'Belt'],
-      ["Meginord's Girdle", undefined],
+      ["Meginord's Girdle", 'Belt'],
+      ['Neural Catalyst', 'StackableCurrency'],
+      ['Refined Neural Catalyst', 'StackableCurrency'],
     ]);
-    expect(itemRows(items, 'shield').map((row) => row.name)).toEqual(['Crest Shield']);
-    expect(itemRows(items, 'GIRDLE').map((row) => row.key)).toEqual(["item-Meginord's Girdle"]);
-    expect(itemRows(items, '', new Set(['unique'])).map((row) => row.name)).toEqual(["Meginord's Girdle"]);
+    expect(itemRows({ items, mods: {} }, 'shield').map((row) => row.name)).toEqual(['Crest Shield']);
+    expect(itemRows({ items, mods: {} }, 'GIRDLE').map((row) => row.key)).toEqual(["item-Meginord's Girdle"]);
+    expect(itemRows({ items, mods: {} }, '', new Set(['unique'])).map((row) => row.name)).toEqual(["Meginord's Girdle"]);
   });
 
   it("gives an item's tooltip from its entry and the mods it names, in either view; none for a name the data lacks or before the items load", async () => {
@@ -334,7 +336,7 @@ describe('item tooltips', () => {
     expect(stages.title).toBe('Heavy Belt');
     expect(stages.badges).toEqual(['item', 'base', 'Belt']);
     // Only the mods the item names, and the description blocks of their stats.
-    expect(stages.input).toMatchObject({ kind: 'item', name: 'Heavy Belt', item: items.items['Heavy Belt'] });
+    expect(stages.input).toMatchObject({ kind: 'item', base: 'Heavy Belt', items: { 'Heavy Belt': items.items['Heavy Belt'] } });
     expect(Object.keys((stages.input as { mods: object }).mods)).toEqual(['BeltImplicitIncreasedStunThreshold1', 'BeltImplicitCharmSlots3']);
     expect(Object.keys((stages.input as { descriptions: { stats: object } }).descriptions.stats).sort()).toEqual(['charm_slots', 'stun_threshold_+%']);
     expect(stages.input).not.toHaveProperty('advanced');
@@ -398,8 +400,8 @@ describe('item tooltips', () => {
 
     expect(code).toContain("import { extractItems, GGPK_COLUMNS as ITEM_COLUMNS } from '@poe2-toolkit/item-extractor';");
     expect(code).toContain('[...TOOLTIP_COLUMNS, ...ITEM_COLUMNS, ...MOD_COLUMNS]');
-    expect(code).toContain('item: items["Heavy Belt"]!, mods, descriptions, advanced: true, quality: 20 }, tooltipData)');
-    expect(tooltipCode(pickOf('Heavy Belt'), '1.0.0.3.3')).toContain('item: items["Heavy Belt"]!, mods, descriptions }, tooltipData)');
+    expect(code).toContain('base: "Heavy Belt", items, mods, descriptions, advanced: true, quality: 20 }, tooltipData)');
+    expect(tooltipCode(pickOf('Heavy Belt'), '1.0.0.3.3')).toContain('base: "Heavy Belt", items, mods, descriptions }, tooltipData)');
   });
 
   it('refuses items or mods that are not what the extractors write', async () => {
@@ -425,7 +427,7 @@ describe('item tooltips', () => {
     click(byText(host, '[role=radio]', 'Items'));
     await flush();
     expect(asked).toContain('/d/mods/mods.json');
-    expect(names()).toEqual(['Crest Shield', 'Heavy Belt', "Meginord's Girdle"]);
+    expect(names()).toEqual(['Crest Shield', 'Heavy Belt', "Meginord's Girdle", 'Neural Catalyst', 'Refined Neural Catalyst']);
     expect(host.querySelector('.node-columns')?.textContent).toContain('Class');
     click(chip('unique'));
     expect(names()).toEqual(["Meginord's Girdle"]);

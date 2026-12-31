@@ -7,7 +7,7 @@ import { augmentEntries, augmentKinds, augmentSlotNames, baseKinds, findAugments
 import { NO_AUGMENT, readAugmentsPick, withAugmentsPick } from '../src/augments/urlState';
 import type { Fetchers } from '../src/data/fetchers';
 import { byText, change, click, flush, press, render, until } from './dom';
-import { item, itemSheetFiles } from './itemFixture';
+import { byId, item, itemSheetFiles } from './itemFixture';
 import { RUNE, runesJson } from './runeFixture';
 import { tooltipsJson } from './tooltipFixture';
 
@@ -78,7 +78,7 @@ describe('augment list', () => {
   });
 
   it('takes one base of each class with sockets, jewellery by the class it takes augments as', () => {
-    const kinds = baseKinds({
+    const kinds = baseKinds(byId({
       'Grasping Ring': item({ itemClass: 'Ring', maxSockets: 1, socketCap: 1, socketsAs: 'Gloves', classFlags: ['JEWELLERY'] }),
       'Iron Ring': item({ itemClass: 'Ring', maxSockets: 0, socketCap: 0 }),
       'B Wand': item({ itemClass: 'Wand' }),
@@ -86,9 +86,9 @@ describe('augment list', () => {
       Old: item({ itemClass: 'Wand', socketCap: undefined as never, maxSockets: 1 }),
       Unlinked: item({ itemClass: null }),
       Nothing: item({ itemClass: 'Stone', socketCap: null, maxSockets: null }),
-    });
+    }));
 
-    expect(kinds.map(({ label, name }) => [label, name])).toEqual([
+    expect(kinds.map(({ label, id }) => [label, id])).toEqual([
       ['Ring (as Gloves)', 'Grasping Ring'],
       ['Wand', 'A Wand'],
     ]);

@@ -29,7 +29,8 @@ const socket = (x: number, augment: string | null, extra: Partial<SceneSocket> =
 });
 
 const HAT: SceneItem = {
-  item: instance('Iron Hat', { sockets: ['Fire Rune', null, 'Idol of Silk'] }),
+  name: 'Iron Hat',
+  item: instance('Hats/Iron', { sockets: ['Fire Rune', null, 'Idol of Silk'] }),
   image: 'Hat.dds',
   x: 408,
   y: 62,
@@ -45,13 +46,15 @@ const jewelSocket = (x: number, fill: string | null): SceneJewelSocket => ({
   width: 62,
   height: 62,
   ring: 'JewelRing',
-  jewel: fill === null ? null : instance('Ruby'),
+  jewel: fill === null ? null : instance('Jewels/Ruby'),
+  name: fill === null ? null : 'Ruby',
   art: fill,
 });
 // A unique without art: drawn as its button alone, named by the unique.
 // Its jewel sockets: a Ruby's fill over one ring, the other empty.
 const CROWN: SceneItem = {
-  item: instance('Iron Hat', { rarity: 'unique', unique: 'Crown of Eyes' }),
+  name: 'Crown of Eyes',
+  item: instance('Hats/Iron', { rarity: 'unique', unique: 'Crown' }),
   image: null,
   x: 714,
   y: 82,
@@ -61,7 +64,8 @@ const CROWN: SceneItem = {
   jewelSockets: [jewelSocket(730, 'JewelRed'), jewelSocket(800, null)],
 };
 const BOW: SceneItem = {
-  item: instance('Bow', { sockets: [null] }),
+  name: 'Bow',
+  item: instance('Bows/Bow', { sockets: [null] }),
   image: 'Bow.dds',
   x: 15,
   y: 73,
@@ -204,7 +208,7 @@ describe('PaperdollView', () => {
   });
 
   it("draws the 4K art and the view's own width when asked", () => {
-    draw({ hiRes: true, itemLabel: (item) => `item ${item.item.base}` });
+    draw({ hiRes: true, itemLabel: (item) => `item ${item.name}` });
 
     expect(srcs()).toContain('/art/4K/Background.dds.png');
     expect(srcs()).toContain('/art/4K/Tab1Active.dds.png');
@@ -245,7 +249,7 @@ describe('PaperdollView', () => {
 
   it("shows an item's tooltip beside it while the pointer is on it, an augment's on its socket", () => {
     const tooltip = vi.fn((target: PaperdollTarget) =>
-      target.kind === 'item' ? TOOLTIP(target.item.item.unique === undefined ? 'Iron Hat' : 'Hat') : TOOLTIP(`${target.kind === 'augment' ? target.socket.augment : target.socket.jewel?.base} ${target.index}`),
+      target.kind === 'item' ? TOOLTIP(target.item.item.unique === undefined ? 'Iron Hat' : 'Hat') : TOOLTIP(`${target.kind === 'augment' ? target.socket.augment : target.socket.name} ${target.index}`),
     );
 
     draw({ tooltips: { data: DATA, artUrl: url, tooltip }, width: 490 });

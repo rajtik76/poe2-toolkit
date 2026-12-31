@@ -32,7 +32,7 @@ const DIR = fileURLToPath(new URL('../.code-samples/', import.meta.url));
 const PATCH = '1.0.0.3.3';
 /** An item as the paper doll's example makes it: rolled mods, an augment in a socket, an implicit as rolled. */
 const EXAMPLE_ARMOUR = {
-  base: 'Vaal Cuirass',
+  base: 'Metadata/Items/Armours/BodyArmours/FourBodyStr8',
   rarity: 'rare' as const,
   sockets: [RUNE.iron, null],
   explicits: [{ id: 'LocalIncreasedPhysicalDamageReductionRatingPercent1', values: [20] }],
@@ -41,11 +41,11 @@ const EXAMPLE_ARMOUR = {
 
 /** Tabula Rasa as the paper doll's example makes it: its six jewel sockets, a Ruby in the first. */
 const EXAMPLE_TABULA = {
-  base: 'Garment',
+  base: 'Metadata/Items/Armours/BodyArmours/FourBodyStrDexIntBase',
   rarity: 'unique' as const,
   unique: 'Tabula Rasa',
   sockets: [],
-  jewels: [{ base: 'Ruby', rarity: 'rare' as const, sockets: [] }, null, null, null, null, null],
+  jewels: [{ base: 'Metadata/Items/Jewels/JewelStr', rarity: 'rare' as const, sockets: [] }, null, null, null, null, null],
 };
 
 /** A skill of the skills sheet's example. */
@@ -67,7 +67,7 @@ const SAMPLES: Record<string, string> = {
     enchants: [{ id: 'GrantedPassive', values: [57190] }, { id: 'CorruptionIncreasedSpirit1', values: [28] }],
     passives: { 57190: { name: 'Doomsayer' } },
   }),
-  'item-corrupted.tsx': itemCode({ ...NO_ITEM, item: 'Vaal Cuirass', rarity: 'rare', sockets: [RUNE.tending, null, RUNE.iron] }, PATCH, { ...CORRUPTED, twiceCorrupted: true }),
+  'item-corrupted.tsx': itemCode({ ...NO_ITEM, item: 'Metadata/Items/Armours/BodyArmours/FourBodyStr8', rarity: 'rare', sockets: [RUNE.tending, null, RUNE.iron] }, PATCH, { ...CORRUPTED, twiceCorrupted: true }),
   'item-corrupted-unique.tsx': uniqueCode(
     { ...NO_ITEM, item: "Atziri's Splendour", sockets: ['Soul Core of Tacati', null, null, null, null, null] },
     SAMPLE_UNIQUES.find(({ unique }) => unique === "Atziri's Splendour")!,
@@ -101,20 +101,22 @@ const SAMPLES: Record<string, string> = {
   'tooltip-gem-levels.tsx': tooltipCode({ kind: 'gem', key: 'Metadata/Items/Gem/SkillGemFireball', level: 13, globalLevels: 3 }, PATCH),
   'tooltip-gem-corrupted.tsx': tooltipCode({ kind: 'gem', key: 'Metadata/Items/Gem/SkillGemFireball', level: 18, quality: 23, corruption: -1, twiceCorrupted: true, advanced: true }, PATCH),
   'tooltip-augment.tsx': tooltipCode({ kind: 'augment', id: RUNE.desert, socketed: true, bonded: true, slot: 'Armour' }, PATCH),
-  'tooltip-item.tsx': tooltipCode({ kind: 'item', name: 'Sigil Crest Shield', advanced: true, quality: 20 }, PATCH),
+  'tooltip-item.tsx': tooltipCode({ kind: 'item', id: 'Metadata/Items/Armours/Shields/FourShieldStrInt3', advanced: true, quality: 20 }, PATCH),
+  'tooltip-unique.tsx': tooltipCode({ kind: 'item', id: 'The Immortan', advanced: false, quality: 0 }, PATCH, true),
   'item-normal.tsx': itemCode({ ...NO_ITEM, item: 'Heavy Belt' }, PATCH),
-  'item-sockets.tsx': itemCode({ ...NO_ITEM, item: 'Vaal Cuirass', rarity: 'rare', sockets: [RUNE.iron, null, RUNE.desert] }, PATCH),
-  'item-jewel.tsx': itemCode({ ...NO_ITEM, item: 'Time-Lost Ruby', rarity: 'rare', mods: [{ id: 'JewelRadiusWarcrySpeed', values: [2] }] }, PATCH, {}, true),
-  'item-jewel-normal.tsx': itemCode({ ...NO_ITEM, item: 'Ruby' }, PATCH, {}, true),
-  'item-variant.tsx': itemCode({ ...NO_ITEM, item: 'Two-Stone Ring', baseVariant: 'FourRing13b' }, PATCH),
-  'item-variant-sockets.tsx': itemCode({ ...NO_ITEM, item: 'Shrine Sceptre', baseVariant: 'FourSceptre6b', rarity: 'magic', sockets: [RUNE.iron] }, PATCH),
+  'item-sockets.tsx': itemCode({ ...NO_ITEM, item: 'Metadata/Items/Armours/BodyArmours/FourBodyStr8', rarity: 'rare', sockets: [RUNE.iron, null, RUNE.desert] }, PATCH),
+  'item-jewel.tsx': itemCode({ ...NO_ITEM, item: 'Metadata/Items/Jewels/JewelRadiusStr', rarity: 'rare', mods: [{ id: 'JewelRadiusWarcrySpeed', values: [2] }] }, PATCH, {}, true),
+  'item-jewel-normal.tsx': itemCode({ ...NO_ITEM, item: 'Metadata/Items/Jewels/JewelStr' }, PATCH, {}, true),
+  'item-unknown-unique.tsx': itemCode({ ...NO_ITEM, item: 'The Immortan' }, PATCH, {}, false, true),
+  'item-variant.tsx': itemCode({ ...NO_ITEM, item: 'Metadata/Items/Rings/FourRing13b' }, PATCH),
+  'item-variant-sockets.tsx': itemCode({ ...NO_ITEM, item: 'Metadata/Items/Weapons/OneHandWeapons/Sceptres/FourSceptre6b', rarity: 'magic', sockets: [RUNE.iron] }, PATCH),
   'item-unique.tsx': uniqueCode(
     { ...NO_ITEM, item: "Atziri's Splendour", picks: { defence: 'armour' }, sockets: ['Soul Core of Tacati'], jewels: [], quality: 20, advanced: true },
     SAMPLE_UNIQUES.find(({ unique }) => unique === "Atziri's Splendour")!,
     PATCH,
   ),
   'item-jewel-worn.tsx': itemCode(
-    { ...NO_ITEM, item: 'Ruby', rarity: 'rare', mods: [{ id: 'IncreasedMana1', values: [11] }], quality: 20, qualityType: 'CurrencyJewelQualityMana' },
+    { ...NO_ITEM, item: 'Metadata/Items/Jewels/JewelStr', rarity: 'rare', mods: [{ id: 'IncreasedMana1', values: [11] }], quality: 20, qualityType: 'CurrencyJewelQualityMana' },
     PATCH,
     { corrupted: true, enchants: [{ id: 'CorruptionLife1', values: [5] }] },
     true,
@@ -127,9 +129,9 @@ const SAMPLES: Record<string, string> = {
     true,
   ),
   'item-spectrum.tsx': uniqueCode({ ...NO_ITEM, item: 'Grand Spectrum' }, SAMPLE_UNIQUES.find(({ unique }) => unique === 'Grand Spectrum')!, PATCH, {}, true),
-  'item-tabula.tsx': uniqueCode({ ...NO_ITEM, item: 'Tabula Rasa', jewels: ['Ruby'] }, SAMPLE_UNIQUES[0]!, PATCH),
+  'item-tabula.tsx': uniqueCode({ ...NO_ITEM, item: 'Tabula Rasa', jewels: ['Metadata/Items/Jewels/JewelStr'] }, SAMPLE_UNIQUES[0]!, PATCH),
   'item-grasp.tsx': uniqueCode({ ...NO_ITEM, item: 'Grasp of Undeath' }, SAMPLE_UNIQUES.find(({ unique }) => unique === 'Grasp of Undeath')!, PATCH),
-  'item-jewels.tsx': itemCode({ ...NO_ITEM, item: 'Stocky Mitts', rarity: 'rare', sockets: [RUNE.epiphany], jewels: ['Ruby'] }, PATCH),
+  'item-jewels.tsx': itemCode({ ...NO_ITEM, item: 'Metadata/Items/Armours/Gloves/FourGlovesStr1', rarity: 'rare', sockets: [RUNE.epiphany], jewels: ['Metadata/Items/Jewels/JewelStr'] }, PATCH),
   'paperdoll-doll.tsx': paperdollCode(NO_PICK, null, PATCH, {}),
   'paperdoll-item.tsx': paperdollCode({ ...NO_PICK, slot: 'BodyArmour1', socket: null, set: 2 }, null, PATCH, { BodyArmour1: EXAMPLE_ARMOUR }),
   'paperdoll-jewels.tsx': paperdollCode({ ...NO_PICK, slot: 'BodyArmour1', socket: null, set: 1 }, null, PATCH, { BodyArmour1: EXAMPLE_TABULA }),
@@ -144,12 +146,12 @@ const SAMPLES: Record<string, string> = {
   // A place the example has no skill at: the window alone.
   'skills-none.tsx': skillpanelCode({ skill: 9, socket: null }, EXAMPLE_SKILLS, PATCH),
   'skills-empty.tsx': skillpanelCode({ skill: 1, socket: null }, EXAMPLE_SKILLS, PATCH),
-  'augment-base.tsx': augmentCode(RUNE.desert, 'Vaal Cuirass', PATCH),
+  'augment-base.tsx': augmentCode(RUNE.desert, 'Metadata/Items/Armours/BodyArmours/FourBodyStr8', PATCH),
   'augment-alone.tsx': augmentCode(RUNE.desert, null, PATCH),
-  'mod-base.tsx': modCode('IncreasedMana1', [12], 'Withered Wand', PATCH),
+  'mod-base.tsx': modCode('IncreasedMana1', [12], 'Metadata/Items/Weapons/OneHandWeapons/Wands/FourWand1', PATCH),
   'mod-alone.tsx': modCode('Hybrid1', [7, 6], null, PATCH),
-  'item-marks.tsx': itemCode({ ...NO_ITEM, item: 'Withered Wand', rarity: 'rare', mods: [{ id: 'IncreasedMana1', values: [11], fractured: true, crafted: true }, { id: 'CastSpeed1', values: [9], desecrated: true }] }, PATCH),
-  'item-rare.tsx': itemCode({ ...NO_ITEM, item: 'Withered Wand', rarity: 'rare', mods: [{ id: 'IncreasedMana1', values: [11] }], advanced: true, quality: 20 }, PATCH),
+  'item-marks.tsx': itemCode({ ...NO_ITEM, item: 'Metadata/Items/Weapons/OneHandWeapons/Wands/FourWand1', rarity: 'rare', mods: [{ id: 'IncreasedMana1', values: [11], fractured: true, crafted: true }, { id: 'CastSpeed1', values: [9], desecrated: true }] }, PATCH),
+  'item-rare.tsx': itemCode({ ...NO_ITEM, item: 'Metadata/Items/Weapons/OneHandWeapons/Wands/FourWand1', rarity: 'rare', mods: [{ id: 'IncreasedMana1', values: [11] }], advanced: true, quality: 20 }, PATCH),
 };
 
 afterAll(() => rmSync(DIR, { recursive: true, force: true }));

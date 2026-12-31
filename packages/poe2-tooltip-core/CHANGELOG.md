@@ -8,6 +8,11 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **Breaking:** `buildTooltip` takes an item by the ids of its `base` and its `unique`, with `items` that have them (#182), not `name`,
+  `item`, `origin` and `limit`: `{ kind: 'item', base: 'Metadata/Items/Rings/FourRing1', items, mods }`. The unique's name, flavour text,
+  limit and origin are its data's; `title` is a rare's or a magic item's own name. An id the data lacks throws `TooltipInputError`.
+  `itemProperties`, `itemSkillLines` and `itemModIncreases` take the same.
+- **Breaking:** `TooltipItem` needs its `name`, and `jewelInfo` gives the jewel's `base` by id in place of `baseType` (#182).
 - **Breaking:** `buildTooltip` takes a gem and an augment by id, with the data that has them, not their entries (#182):
   `{ kind: 'gem', id, gemData }` in place of `gem`, `scaling` and `requirement` (gem-extractor's `GemData` fits),
   `{ kind: 'augment', id, augmentData }` in place of `name` and `augment`. An item's `augments` are `{ id }`, with `augmentData`.

@@ -49,7 +49,7 @@ describe.skipIf(!available())('the paper doll against the golden', () => {
 
   it("draws the jewel sockets with the game's jewel socket sprite, at its size", () => {
     expect(built.jewelSockets).toMatchObject({ ring: 'Art/2DArt/UIImages/InGame/JewelSocketEmpty', width: 62, height: 62 });
-    expect(Object.keys(built.jewelSockets.fills)).toEqual(['Ruby', 'Emerald', 'Sapphire', 'Diamond']);
+    expect(Object.keys(built.jewelSockets.fills)).toEqual(['JewelStr', 'JewelDex', 'JewelInt', 'JewelDiamond'].map((jewel) => `Metadata/Items/Jewels/${jewel}`));
   });
 
   it("draws the sockets with the game's empty socket sprite, at its size", () => {

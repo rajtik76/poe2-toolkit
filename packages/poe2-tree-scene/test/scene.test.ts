@@ -389,7 +389,7 @@ describe('buildScene', () => {
       ...data,
       nodes: { ...data.nodes, 2: { ...data.nodes[2]!, isJewelSocket: true } },
     };
-    const jewel = { name: 'Oblivion Glisten', rarity: 'RARE', baseType: 'Sapphire', mods: ['12% increased Chaos Damage'] };
+    const jewel = { name: 'Oblivion Glisten', rarity: 'RARE', base: 'Metadata/Items/Jewels/JewelInt', mods: ['12% increased Chaos Damage'] };
     const scene = buildScene(withSocket, { allocation: { classId: 0, allocated: [2], jewels: { 2: jewel } } });
     expect(scene.nodes.find((n) => n.skill === 2)?.jewel).toEqual(jewel);
     expect(scene.nodes.find((n) => n.skill === 1)?.jewel).toBeUndefined();

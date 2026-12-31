@@ -6,8 +6,9 @@ import { describe, expect, it } from 'vitest';
 
 import { buildItemIcons } from '../src/buildIcons';
 import { buildItems } from '../src/buildItems';
+import { withIds } from './ids';
 
-const TABLES: Record<string, TableRow[]> = {
+const TABLES: Record<string, TableRow[]> = withIds({
   BaseItemTypes: [
     { Unmodifiable: false, Name: 'Plain Sword', ItemClass: 0, ItemVisualIdentity: 0 },
     { Name: 'Classless', ItemClass: null, ItemVisualIdentity: 0 },
@@ -47,7 +48,7 @@ const TABLES: Record<string, TableRow[]> = {
     { Text: 'Blank Unique', Text2: 'Blank Unique' },
   ],
   UniqueStashTypes: [{}],
-};
+});
 
 const source: GgpkSource = {
   table: (name: string) => Promise.resolve(TABLES[name] ?? []),

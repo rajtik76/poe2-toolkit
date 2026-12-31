@@ -13,6 +13,7 @@ import { itemTooltip } from './itemTooltip.js';
 import { markupLines } from './markup.js';
 import { TooltipInputError } from './problems.js';
 import type { TooltipProblem } from './problems.js';
+import { resolveItem } from './resolvedItem.js';
 import { clientString } from './strings.js';
 import type { Line, PassiveFrame, Tooltip, TooltipData, TooltipInput, TooltipNode, TooltipOption, TooltipQuestReward } from './types.js';
 
@@ -55,7 +56,7 @@ export function buildTooltip(input: TooltipInput, data: TooltipData): Tooltip {
     case 'augment':
       return augmentTooltip(input, data);
     case 'item':
-      return itemTooltip(input, data);
+      return itemTooltip(resolveItem(input), data);
     default:
       return keywordTooltip(input.id, data);
   }

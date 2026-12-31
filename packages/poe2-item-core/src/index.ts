@@ -5,7 +5,6 @@ export type {
   CoreAugment,
   CoreAugmentLimit,
   CoreBase,
-  CoreBaseVariant,
   CoreMod,
   CoreQualityType,
   ItemCoreData,
@@ -33,7 +32,7 @@ export { affixLimits, craftedLimit, qualityLimit, qualityLimitOf, socketLimit } 
 export { sanctifiedRange } from './ranges.js';
 export { checkUniqueDefinitions, newUnique, uniqueModProblems } from './uniques.js';
 export type { UniqueDefinitionIssue, UniqueDefinitionProblem, UniqueModIssue, UniqueModProblem } from './uniques.js';
-export { resolvePicks, uniqueBaseVariant, uniqueDefinition, uniqueLines, uniqueVariant } from './definitions.js';
+export { resolvePicks, uniqueDefinition, uniqueLines, uniqueVariant } from './definitions.js';
 export { itemBase } from './bases.js';
 export { isTransformed, itemDefinition } from './stonefist.js';
 export { canBeInstilled, enchantLimits } from './enchants.js';

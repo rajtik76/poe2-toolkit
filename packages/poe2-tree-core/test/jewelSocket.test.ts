@@ -16,13 +16,13 @@ const DATA = {
   },
 } as unknown as TreeData;
 
-const JEWELS = [['RARE', 'Ruby'], ['MAGIC', 'Diamond'], ['RARE', 'Time-Lost Ruby'], ['UNIQUE', 'Diamond'], ['UNIQUE', 'Timeless Jewel'], ['RELIC', 'Ruby']] as const;
-const problems = (data: TreeData, skill: number) => JEWELS.map(([rarity, baseType]) => jewelSocketProblem(data, skill, { rarity, baseType }));
+const JEWELS = [['RARE', 'Metadata/Items/Jewels/JewelStr'], ['MAGIC', 'Metadata/Items/Jewels/JewelDiamond'], ['RARE', 'Metadata/Items/Jewels/JewelRadiusStr'], ['UNIQUE', 'Metadata/Items/Jewels/JewelDiamond'], ['UNIQUE', 'Metadata/Items/Jewels/JewelTimeless'], ['RELIC', 'Metadata/Items/Jewels/JewelStr']] as const;
+const problems = (data: TreeData, skill: number) => JEWELS.map(([rarity, base]) => jewelSocketProblem(data, skill, { rarity, base }));
 
 describe('jewelSocketProblem', () => {
   it('lets any jewel in a plain socket, none in what is no socket', () => {
     expect(problems(DATA, 1)).toEqual([null, null, null, null, null, null]);
-    expect([4, 99].map((skill) => jewelSocketProblem(DATA, skill, { rarity: 'RARE', baseType: 'Ruby' }))).toEqual(['no-socket', 'no-socket']);
+    expect([4, 99].map((skill) => jewelSocketProblem(DATA, skill, { rarity: 'RARE', base: 'Metadata/Items/Jewels/JewelStr' }))).toEqual(['no-socket', 'no-socket']);
   });
 
   it('lets no unique in a Sinister socket', () => {
@@ -37,11 +37,11 @@ describe('jewelSocketProblem', () => {
   it.skipIf(!treeDataAvailable())("finds the kinds of sockets in the game's tree", () => {
     const { data } = tree();
     const sockets = Object.values(data.nodes).filter((candidate) => candidate.isJewelSocket || candidate.containJewelSocket);
-    const taking = (rarity: string, baseType: string) => sockets.filter(({ skill }) => jewelSocketProblem(data, skill, { rarity, baseType }) === null).length;
+    const taking = (rarity: string, base: string) => sockets.filter(({ skill }) => jewelSocketProblem(data, skill, { rarity, base }) === null).length;
 
     expect(sockets.length).toBeGreaterThan(50);
-    expect(taking('RARE', 'Ruby')).toBe(sockets.length);
+    expect(taking('RARE', 'Metadata/Items/Jewels/JewelStr')).toBe(sockets.length);
     // Not in the Sinister ones.
-    expect(taking('UNIQUE', 'Diamond')).toBeLessThan(sockets.length);
+    expect(taking('UNIQUE', 'Metadata/Items/Jewels/JewelDiamond')).toBeLessThan(sockets.length);
   });
 });

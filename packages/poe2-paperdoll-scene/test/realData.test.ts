@@ -16,6 +16,17 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { buildScene } from '../src/index';
 import type { PaperdollSceneData } from '../src/index';
 
+/** The bases of the items, by the game's id. */
+const BASES = {
+  VaalCuirass: 'Metadata/Items/Armours/BodyArmours/FourBodyStr8',
+  Garment: 'Metadata/Items/Armours/BodyArmours/FourBodyStrDexIntBase',
+  Diamond: 'Metadata/Items/Jewels/JewelDiamond',
+  Ruby: 'Metadata/Items/Jewels/JewelStr',
+  RawhideBelt: 'Metadata/Items/Belts/FourBelt1',
+  MakeshiftCrossbow: 'Metadata/Items/Weapons/TwoHandWeapons/Crossbows/FourCrossbow1',
+  GlassShank: 'Metadata/Items/Weapons/OneHandWeapons/Daggers/FourDagger1',
+} as const;
+
 const REPO_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 const EXTRACT = process.env.POE2_GGPK_EXTRACT ?? join(REPO_ROOT, '.ggpk-extract');
 const TABLES_DIR = join(EXTRACT, 'tables/English');
@@ -38,7 +49,7 @@ describe.skipIf(!available())('paperdoll-scene on the real data', () => {
   });
 
   it("draws a body armour with two runes as the game does: the art filling the slot, each rune's own socket art", () => {
-    const armour = socket(core, socket(core, newItem(core, 'Vaal Cuirass', 'rare'), 0, 'Metadata/Items/SoulCores/RuneEnhance'), 1, 'Metadata/Items/SoulCores/RuneFire');
+    const armour = socket(core, socket(core, newItem(core, BASES.VaalCuirass, 'rare'), 0, 'Metadata/Items/SoulCores/RuneEnhance'), 1, 'Metadata/Items/SoulCores/RuneFire');
     const slot = buildScene(data, { BodyArmour1: armour }).slots.find((each) => each.id === 'BodyArmour1')!;
 
     expect(slot.item).toMatchObject({ x: 408, y: 238, width: 156, height: 234 });
@@ -50,10 +61,10 @@ describe.skipIf(!available())('paperdoll-scene on the real data', () => {
 
   it('draws Tabula Rasa with its six jewel sockets in a block of two by three, each jewel its fill', () => {
     const jewel = (base: string) => ({ base, rarity: 'rare' as const, sockets: [] });
-    const defined = { ...core, uniques: [{ unique: 'Tabula Rasa', base: 'Garment', jewelSockets: 6, explicits: [{ id: 'RemoveStatsFromTabulaRasa' }] }] };
+    const defined = { ...core, uniques: [{ unique: 'Tabula Rasa', base: BASES.Garment, jewelSockets: 6, explicits: [{ id: 'RemoveStatsFromTabulaRasa' }] }] };
     let tabula = newUnique(defined, 'Tabula Rasa');
 
-    tabula = socketJewel(core, socketJewel(core, tabula, 0, jewel('Ruby')), 3, jewel('Diamond'));
+    tabula = socketJewel(core, socketJewel(core, tabula, 0, jewel(BASES.Ruby)), 3, jewel(BASES.Diamond));
     const slot = buildScene(data, { BodyArmour1: tabula }).slots.find((each) => each.id === 'BodyArmour1')!;
     const fill = (name: string) => `Art/2DArt/UIImages/InGame/JewelSocketFilled${name}`;
 
@@ -70,19 +81,19 @@ describe.skipIf(!available())('paperdoll-scene on the real data', () => {
   });
 
   it("opens a base belt's charm slots by its implicit, at most three", () => {
-    expect(charmSlots(data, newItem(core, 'Rawhide Belt', 'rare'))).toBe(3);
-    expect(charmSlots(data, { ...newItem(core, 'Rawhide Belt', 'rare'), implicits: [{ id: 'BeltImplicitCharmSlots3', values: [1] }] })).toBe(1);
+    expect(charmSlots(data, newItem(core, BASES.RawhideBelt, 'rare'))).toBe(3);
+    expect(charmSlots(data, { ...newItem(core, BASES.RawhideBelt, 'rare'), implicits: [{ id: 'BeltImplicitCharmSlots3', values: [1] }] })).toBe(1);
   });
 
   it('puts a crossbow in the main hand and a dagger in the off hand, a crossbow nowhere in the off hand', () => {
     const scene = buildScene(data, {
-      Weapon1: newItem(core, 'Makeshift Crossbow', 'normal'),
-      Offhand1: newItem(core, 'Makeshift Crossbow', 'normal'),
-      Offhand2: newItem(core, 'Glass Shank', 'normal'),
+      Weapon1: newItem(core, BASES.MakeshiftCrossbow, 'normal'),
+      Offhand1: newItem(core, BASES.MakeshiftCrossbow, 'normal'),
+      Offhand2: newItem(core, BASES.GlassShank, 'normal'),
     });
 
     expect(scene.slots.find((slot) => slot.id === 'Offhand1')?.problem).toBe('slot');
-    expect(scene.slots.find((slot) => slot.id === 'Weapon1')?.item?.image).toBe(data.items['Makeshift Crossbow']!.icon);
-    expect(scene.otherSetSlots.find((slot) => slot.side === 'offhand')?.item?.image).toBe(data.items['Glass Shank']!.icon);
+    expect(scene.slots.find((slot) => slot.id === 'Weapon1')?.item?.image).toBe(data.items[BASES.MakeshiftCrossbow]!.icon);
+    expect(scene.otherSetSlots.find((slot) => slot.side === 'offhand')?.item?.image).toBe(data.items[BASES.GlassShank]!.icon);
   });
 });

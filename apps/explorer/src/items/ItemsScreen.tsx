@@ -17,7 +17,7 @@ import { SheetScreen } from '../shell/SheetScreen';
 import { IconButton } from '../ui/IconButton';
 import { toggled } from '../ui/toggled';
 import { useDebounced } from '../ui/useDebounced';
-import { artOf, builtBase, craftable, definitionOf, itemAssembly, itemInput, itemStatsOf, knownMods, marksDesecrated, pickLimits, qualityOf, raritiesOf, shownBase, takesNotable, treeJewel, withAugmentsPicked } from './itemBuild';
+import { artOf, builtBase, craftable, definitionOf, itemAssembly, itemInput, itemStatsOf, knownMods, marksDesecrated, pickLimits, qualityOf, raritiesOf, takesNotable, treeJewel, withAugmentsPicked } from './itemBuild';
 import { ItemCrafter } from './ItemCrafter';
 import { ItemGrid } from './ItemGrid';
 import { ItemPanel } from './ItemPanel';
@@ -65,7 +65,7 @@ export function ItemsScreen({ source, tooltips, base, initialPick, onPick, gems,
   // Alt holds the tooltip, and turns it to the game's advanced view while held, as the game does.
   const pin = useTooltipPin();
 
-  const entries = useMemo(() => itemEntries(source.items), [source]);
+  const entries = useMemo(() => itemEntries(source), [source]);
   const slots = useMemo(() => gearCategories(entries), [entries]);
   const rarityValues = useMemo(() => [...new Set(entries.map(({ item }) => item.rarity))], [entries]);
   const listed = useMemo(
@@ -81,9 +81,9 @@ export function ItemsScreen({ source, tooltips, base, initialPick, onPick, gems,
   const stats = useMemo(() => itemStatsOf(source, instance, augments), [source, instance, augments]);
   const art = item === null ? null : artOf(source, item, instance);
   const input = useMemo(() => itemInput(source, shown, runes.source, gems.source, passives.source), [source, shown, runes.source, gems.source, passives.source]);
-  // The skills of the base the item is put together on: a unique's row's too (Guiding Palm's Purity of Ice). The data's
+  // The skills of the base the item is put together on: a unique's too (Guiding Palm's Purity of Ice). The data's
   // own list, the same object while the base is.
-  const granted = item === null ? null : builtBase(source, item, pick, instance).grantedSkills;
+  const granted = item === null ? null : builtBase(source, item, instance).grantedSkills;
   // The skills its mods grant (The Coming Calamity's Heralds) and its definition names (Grasp of Undeath's Mana Drain).
   const others = useMemo(() => (input === null ? null : skillIcons(input)), [input]);
   const artUrl = useMemo(
@@ -147,13 +147,13 @@ export function ItemsScreen({ source, tooltips, base, initialPick, onPick, gems,
   };
   // Another item keeps the rarity it can have, the item level, the view and the quality it takes (a unique the explorer
   // defines its base's); the mods are the old base's.
-  const choose = (name: string | null) => {
-    const next = name === null ? null : source.items[name]!;
+  const choose = (id: string | null) => {
+    const next = id === null ? null : source.items[id]!;
     const rarity = next !== null && raritiesOf(next).includes(pick.rarity) ? pick.rarity : 'normal';
-    const definition = definitionOf(source, name);
+    const definition = definitionOf(source, id);
     const takes = next === null ? 0 : qualityOf(definition === null ? next : source.items[definition.base]!);
 
-    select({ ...pick, item: name, baseVariant: null, rarity, quality: Math.min(pick.quality, takes), qualityType: null, enchant: null, twiceCorrupted: false, notable: null, foil: false, mods: [], sockets: [], jewels: [], picks: {}, vaal: {} });
+    select({ ...pick, item: id, rarity, quality: Math.min(pick.quality, takes), qualityType: null, enchant: null, twiceCorrupted: false, notable: null, foil: false, mods: [], sockets: [], jewels: [], picks: {}, vaal: {} });
   };
 
   let stage;
@@ -169,7 +169,7 @@ export function ItemsScreen({ source, tooltips, base, initialPick, onPick, gems,
     stage = (
       <>
         <header className="item-head">
-          <h2>{pick.item}</h2>
+          <h2>{item.name}</h2>
           <IconButton label="Close the item, back to all items" onClick={() => choose(null)}>
             <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
               <path d="M2 2 L10 10 M10 2 L2 10" fill="none" stroke="currentColor" strokeWidth="1.5" />
@@ -186,12 +186,12 @@ export function ItemsScreen({ source, tooltips, base, initialPick, onPick, gems,
           onChange={select}
           // Rolled as the game rolls (mod-extractor's rollMods): a fresh item from no mods, else the slots left.
           onRoll={(fresh) =>
-            select({ ...pick, mods: rollMods(shownBase(source, item, pick), source.mods, fresh ? [] : knownMods(source, pick.mods), { rarity: pick.rarity, itemLevel: pick.itemLevel, limits: pickLimits(source, item, pick, augments, instance), desecrated: !fresh && marksDesecrated(pick) }, random) })
+            select({ ...pick, mods: rollMods(item, source.mods, fresh ? [] : knownMods(source, pick.mods), { rarity: pick.rarity, itemLevel: pick.itemLevel, limits: pickLimits(source, pick, augments, instance), desecrated: !fresh && marksDesecrated(pick) }, random) })
           }
         />
         <div className="item-view">
           {/* The item's own art, as the inventory shows it, beside its tooltip. */}
-          {art !== null && <img className="item-art" src={iconUrl(art)} alt={pick.item!} />}
+          {art !== null && <img className="item-art" src={iconUrl(art)} alt={item.name} />}
           {built.tooltip === null ? (
             <p className="caption">{built.error === null ? 'Loading the tooltip data...' : `The tooltip did not build: ${built.error}`}</p>
           ) : (

@@ -1,7 +1,7 @@
 import { jewelSocketProblem } from '@poe2-toolkit/tree-core';
 import type { BuildAllocation, JewelInfo, TreeData } from '@poe2-toolkit/tree-core';
 
-const timeLost = (mods: string[]): JewelInfo => ({ name: 'Time-Lost Ruby', rarity: 'RARE', baseType: 'Time-Lost Ruby', mods });
+const timeLost = (mods: string[]): JewelInfo => ({ name: 'Time-Lost Ruby', rarity: 'RARE', base: 'Metadata/Items/Jewels/JewelRadiusStr', mods });
 
 /** Jewels to try in a picked socket, one per kind of circle the game draws, with the lines that set it as an item shows them. */
 export const SAMPLE_JEWELS: readonly { label: string; jewel: JewelInfo }[] = [
@@ -14,7 +14,7 @@ export const SAMPLE_JEWELS: readonly { label: string; jewel: JewelInfo }[] = [
     jewel: {
       name: 'Controlled Metamorphosis',
       rarity: 'UNIQUE',
-      baseType: 'Diamond',
+      base: 'Metadata/Items/Jewels/JewelDiamond',
       radius: 'Variable',
       mods: ['Only affects Passives in Medium Ring', 'Passives in Radius can be Allocated without being connected to your tree'],
     },
@@ -24,7 +24,7 @@ export const SAMPLE_JEWELS: readonly { label: string; jewel: JewelInfo }[] = [
     jewel: {
       name: 'From Nothing',
       rarity: 'UNIQUE',
-      baseType: 'Diamond',
+      base: 'Metadata/Items/Jewels/JewelDiamond',
       radius: 'Small',
       mods: ['Passives in Radius of Conduit can be Allocated\nwithout being connected to your tree'],
     },
@@ -34,7 +34,7 @@ export const SAMPLE_JEWELS: readonly { label: string; jewel: JewelInfo }[] = [
     jewel: {
       name: 'Heroic Tragedy',
       rarity: 'UNIQUE',
-      baseType: 'Timeless Jewel',
+      base: 'Metadata/Items/Jewels/JewelTimeless',
       radius: 'Very Large',
       mods: ['Remembrancing 100 songworthy deeds by the line of Vorana\nPassives in radius are Conquered by the Kalguur'],
     },
@@ -44,12 +44,12 @@ export const SAMPLE_JEWELS: readonly { label: string; jewel: JewelInfo }[] = [
     jewel: {
       name: 'Undying Hate',
       rarity: 'UNIQUE',
-      baseType: 'Timeless Jewel',
+      base: 'Metadata/Items/Jewels/JewelTimeless',
       radius: 'Very Large',
       mods: ['Glorifying the defilement of 100 souls in tribute to Amanamu\nPassives in radius are Conquered by the Abyssals'],
     },
   },
-  { label: 'Ruby (no circle)', jewel: { name: 'Ruby', rarity: 'RARE', baseType: 'Ruby', mods: [] } },
+  { label: 'Ruby (no circle)', jewel: { name: 'Ruby', rarity: 'RARE', base: 'Metadata/Items/Jewels/JewelStr', mods: [] } },
 ];
 
 /** The samples the socket takes, by tree-core's `jewelSocketProblem`. */

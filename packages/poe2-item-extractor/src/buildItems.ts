@@ -56,44 +56,32 @@ export interface ItemOrigin {
 
 /** One art variant of a unique: a row of `UniqueStashLayout` (Grand Spectrum's Ruby, Emerald and Sapphire). */
 export interface ItemVariant {
+  /** The id of its look, `ItemVisualIdentity.Id` (`FourUniqueJewel1`), which uniques may share; `null` where the row has none. */
+  id: string | null;
   /** The variant's art (`ItemVisualIdentity.DDSFile`); `null` where the row has none. */
   icon: string | null;
   showIfEmpty: ItemShowIfEmpty;
 }
 
-/**
- * One of the rows a base's name is given to, as a base of its own: Shrine Sceptre is three bases that grant Purity of
- * Fire, of Ice and of Lightning, and a fourth only a unique is on (Impurity); Shrouded Mail three with other implicits.
- */
-export type ItemBaseVariant = Omit<Item, 'baseVariants'> & {
-  /** The row's id, the last segment of `BaseItemTypes.Id` (`FourSceptre6b`): what an item names its row by. */
-  id: string;
-  /**
-   * Only a unique is on it: its id names it a unique's (`FourSceptreUnique1`), the rule Path of Building hides such a
-   * base by, as no table says so.
-   */
-  uniqueOnly: boolean;
-};
-
 export interface Item {
   rarity: 'normal' | 'unique';
+  /** The name the game shows: `BaseItemTypes.Name`, a unique's `Words.Text2`. Several bases may share one ({@link Item.baseVariants}). */
+  name: string;
   /**
-   * The base's whole id, `BaseItemTypes.Id` (`Metadata/Items/Armours/Shields/FourShieldStr9VerisiumUnique2`), as
-   * gem-extractor's `itemId` of a gem: what other tools name the row by (Path of Building's "Base Type Id"). `null` on a
-   * unique.
+   * The base's id again, `BaseItemTypes.Id`, for an entry read without its key: what other tools name it by (Path of
+   * Building's "Base Type Id"). `null` on a unique.
    */
   itemId: string | null;
   /**
-   * The game's number of the record, `BaseItemTypes.HASH32`, for information: nothing is keyed or linked by it, the id is
-   * the identifier. A unique's is its look's, `ItemVisualIdentity.HASH16`; `null` for one without a look.
+   * The game's number of the record, `BaseItemTypes.HASH32`, a unique's `Words.HASH32`, for information: nothing is keyed
+   * or linked by it, the id is the identifier.
    */
-  hash: number | null;
+  hash: number;
   /**
-   * A unique's name in the game's data, `Words.Text`, where its key is the name the game shows (`Words.Text2`): the same
-   * for most, an older or inner one for a few (The Biting Gale's is `Kingsguard`, Safrin's Resolve's `Sekhema's Resolve
-   * Fire`). It stays when the game renames a unique, so data keyed by it still maps. `null` on a base.
+   * Only a unique is on the base: the last part of its id names it a unique's (`FourSceptreUnique1`), the rule Path of
+   * Building hides such a base by, as no table says so. `false` on a unique.
    */
-  internalName: string | null;
+  uniqueOnly: boolean;
   icon: string | null;
   itemClass: string | null;
   /**
@@ -248,15 +236,19 @@ export interface Item {
    */
   variants: ItemVariant[] | null;
   /**
-   * Every row of a gear base's name and item class, in the table's order, each a base of its own, where they are not all
-   * the same (other implicits, skills, tags, defences or art): the first is the base itself. An item names its row by
-   * {@link ItemBaseVariant.id}. Two-Stone Ring's three pairs of resistances, Shrine Sceptre's three Purities. `null` on
-   * a base with one row, or rows all the same, on what is not gear, and on a unique.
+   * The ids of the gear bases of this name and item class, this one among them, in the table's order, where they are not
+   * all the same (other implicits, skills, tags, defences or art): Shrine Sceptre is three bases that grant Purity of
+   * Fire, of Ice and of Lightning, and a fourth only a unique is on. For orientation, as a name does not tell them apart:
+   * each has its own entry, and its id alone names it. `null` for a base alone of its name, or with bases all the same, on
+   * what is not gear, and on a unique.
    */
-  baseVariants: ItemBaseVariant[] | null;
+  baseVariants: string[] | null;
 }
 
-/** Bases are added first (first base per name wins); a unique overwrites only a skill gem base of its name. */
+/**
+ * Every base and unique by the game's id: a base's `BaseItemTypes.Id` (`Metadata/Items/Belts/FourBelt9`), a unique's
+ * `Words.Text`, its name in the data (`The Immortan`, shown as The Road Warrior), which stays when the game renames it.
+ */
 export type ItemData = Record<string, Item>;
 
 /** How many template chains are read at once: they share most files, which the cache reads once. */
@@ -266,12 +258,6 @@ const TEMPLATE_CONCURRENCY = 8;
 function isPlaceholder(name: string): boolean {
   return name.includes('[DNT');
 }
-
-/**
- * Skill gem classes (`Active Skill Gem`, `Support Skill Gem`, `Meta Skill Gem`). A gem is the gem extractor's item, so a
- * unique of the same name takes the name from it: in 1.0, Requiem, Briarpatch and Idle Hands are both.
- */
-const SKILL_GEM_CLASS = /Skill Gem$/;
 
 /**
  * The gear category of each item class that is gear, in `UniqueStashTypes.Id` vocabulary, so a base and a unique of
@@ -584,7 +570,7 @@ function implicitsOf(base: BaseItemTypeRow, classId: string | null, Mods: ModRow
   return classId === 'Belt' && !hasCharmSlots && Mods.some((mod) => mod.Id === BELT_CHARM_SLOTS) ? [...ids, BELT_CHARM_SLOTS] : ids;
 }
 interface TagRow { Id?: string }
-interface ItemVisualIdentityRow { Id?: string; HASH16?: number; DDSFile?: string; AOFile?: string }
+interface ItemVisualIdentityRow { Id?: string; DDSFile?: string; AOFile?: string }
 interface AttributeRequirementRow { BaseItemType?: number | null; ReqStr?: number; ReqDex?: number; ReqInt?: number }
 interface ArmourTypeRow { BaseItemType?: number | null; Armour?: number; Evasion?: number; EnergyShield?: number; Ward?: number }
 interface ShieldTypeRow { BaseItemType?: number | null; Block?: number }
@@ -602,7 +588,7 @@ interface UniqueStashLayoutRow {
   ShowIfEmptyChallengeLeague?: boolean;
 }
 
-interface WordsRow { Text?: string; Text2?: string }
+interface WordsRow { HASH32?: number; Text?: string; Text2?: string }
 interface UniqueStashTypesRow { Id?: string }
 interface FlavourTextRow { Id?: string; Text?: string }
 
@@ -760,8 +746,8 @@ export async function buildItems(source: GgpkSource): Promise<ItemData> {
   const spiritByBase = spiritByBaseIndex(ItemSpirit);
 
   const items: ItemData = {};
-  // Every displayable row of each base's name and item class, each as a base: rows not all the same are its variants.
-  const rowsByName = new Map<string, { row: number; fields: Omit<Item, 'baseVariants'> }[]>();
+  // The bases of each name and item class: those not all the same are variants of one another.
+  const byName = new Map<string, Item[]>();
 
   BaseItemTypes.forEach((base, baseIndex) => {
     const name = base.Name;
@@ -778,12 +764,14 @@ export async function buildItems(source: GgpkSource): Promise<ItemData> {
     const classId = itemClass?.Id ?? null;
     const req = reqByBaseIndex.get(baseIndex);
     const template = templates.get(base.InheritsFrom ?? '')!;
-    const fields: Omit<Item, 'baseVariants'> = {
+    // Every row of the table has its id and its number.
+    const id = base.Id!;
+    const item: Item = {
       rarity: 'normal',
-      itemId: base.Id ?? null,
-      // Every row of the table has its number.
+      name,
+      itemId: id,
       hash: base.HASH32!,
-      internalName: null,
+      uniqueOnly: id.slice(id.lastIndexOf('/') + 1).includes('Unique'),
       icon: ItemVisualIdentity[base.ItemVisualIdentity]?.DDSFile ?? null,
       itemClass: classId,
       ...classLabelOf(itemClass, ItemClassCategories),
@@ -820,27 +808,22 @@ export async function buildItems(source: GgpkSource): Promise<ItemData> {
       implicits: implicitsOf(base, classId, Mods, ModType),
       showIfEmpty: null,
       variants: null,
+      baseVariants: null,
     };
 
-    // First displayable base seen for a name wins (bases can repeat a name).
-    if (!items[name]) {
-      items[name] = { ...fields, baseVariants: null };
-    }
+    items[id] = item;
 
-    // A row of another item class is another thing of the name (a quest key, a support gem), no variant of the base.
-    if (fields.itemClass === items[name]!.itemClass) {
-      rowsByName.set(name, [...(rowsByName.get(name) ?? []), { row: baseIndex, fields }]);
-    }
+    // A base of another item class is another thing of the name (a quest key, a support gem), no variant.
+    const group = `${classId}\n${name}`;
+
+    byName.set(group, [...(byName.get(group) ?? []), item]);
   });
 
-  for (const [name, rows] of rowsByName) {
-    // Gear only (a quest key's rows are no item a player puts together); one base when all are the same but for their ids.
-    if (items[name]!.gearCategory !== null && new Set(rows.map(({ fields }) => JSON.stringify({ ...fields, itemId: null }))).size > 1) {
-      items[name]!.baseVariants = rows.map(({ row, fields }) => {
-        // Every BaseItemTypes row has an id.
-        const id = BaseItemTypes[row]!.Id!.slice(BaseItemTypes[row]!.Id!.lastIndexOf('/') + 1);
-
-        return { id, uniqueOnly: id.includes('Unique'), ...fields };
+  for (const group of byName.values()) {
+    // Gear only (a quest key's rows are no item a player puts together); none where all are the same but for their ids.
+    if (group[0]!.gearCategory !== null && new Set(group.map((item) => JSON.stringify({ ...item, itemId: null, hash: null }))).size > 1) {
+      group.forEach((item) => {
+        item.baseVariants = group.map((each) => each.itemId!);
       });
     }
   }
@@ -850,7 +833,7 @@ export async function buildItems(source: GgpkSource): Promise<ItemData> {
   return items;
 }
 
-/** Uniques overwrite only a skill gem base of their name. Their stash category and drop model provide handedness. */
+/** Adds the uniques by their ids. Their stash category and drop model provide handedness. */
 async function addUniques(
   source: GgpkSource,
   items: ItemData,
@@ -890,39 +873,33 @@ async function addUniques(
 
   for (const row of UniqueStashLayout) {
     const words = row.WordsKey != null ? Words[row.WordsKey] : undefined;
-    const internalName = words?.Text;
+    const id = words?.Text;
 
-    if (typeof internalName !== 'string' || internalName === '' || isPlaceholder(internalName)) {
+    if (typeof id !== 'string' || id === '' || isPlaceholder(id)) {
       continue;
     }
 
-    // The name the game shows: the key, as Path of Building names uniques.
+    // The name the game shows, as Path of Building names uniques.
     const name = words!.Text2;
 
     if (typeof name !== 'string') {
-      throw new Error(`Words has no Text2 for ${internalName}: decode the Words table again with its Text2 column`);
+      throw new Error(`Words has no Text2 for ${id}: decode the Words table again with its Text2 column`);
     }
 
     if (name === '') {
-      throw new Error(`Words row ${row.WordsKey} (${internalName}) has an empty Text2: the game shows the unique under no name`);
+      throw new Error(`Words row ${row.WordsKey} (${id}) has an empty Text2: the game shows the unique under no name`);
     }
 
     const visual = row.ItemVisualIdentityKey != null ? ItemVisualIdentity[row.ItemVisualIdentityKey] : undefined;
     const variant: ItemVariant = {
+      id: visual?.Id ?? null,
       icon: visual?.DDSFile ?? null,
       showIfEmpty: { standard: row.ShowIfEmptyStandard === true, league: row.ShowIfEmptyChallengeLeague === true },
     };
 
-    if (uniques.has(name)) {
+    if (uniques.has(id)) {
       // Made from an earlier row of this table, with its variants.
-      items[name]!.variants!.push(variant);
-      continue;
-    }
-
-    // An equipment base wins a name clash and a skill gem loses it; the first layout row for a unique wins.
-    const claimed = items[name];
-
-    if (claimed && !(claimed.rarity === 'normal' && claimed.itemClass != null && SKILL_GEM_CLASS.test(claimed.itemClass))) {
+      items[id]!.variants!.push(variant);
       continue;
     }
 
@@ -930,12 +907,14 @@ async function addUniques(
     const category = refineFlaskCategory(stashCategory, visual?.AOFile);
     const flavourText = visual?.Id != null ? flavourByUniqueId.get(normalizeUniqueId(visual.Id)) ?? null : null;
 
-    uniques.add(name);
-    items[name] = {
+    uniques.add(id);
+    items[id] = {
       rarity: 'unique',
+      name,
       itemId: null,
-      hash: visual?.HASH16 ?? null,
-      internalName,
+      // Every row of the table has its number.
+      hash: words!.HASH32!,
+      uniqueOnly: false,
       icon: variant.icon,
       itemClass: null,
       classLabel: null,

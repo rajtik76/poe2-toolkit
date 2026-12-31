@@ -85,12 +85,6 @@ describe('instanceData', () => {
     expect((picked.descriptions as { blocks: { stats: string[] }[] }).blocks.map((block) => block.stats[0])).toEqual(['local_attack_speed_+%']);
   });
 
-  it("picks the implicits of the row of its base's name an item is, not its base's", () => {
-    const data: ItemInstanceData = { ...DATA_IN, items: { ...DATA_IN.items, 'Iron Hat': { ...DATA_IN.items['Iron Hat']!, baseVariants: [{ ...base({ implicits: ['Life1'] }), id: 'IronHat2' }] } } };
-
-    expect(Object.keys(instanceData(data, [{ base: 'Iron Hat', baseVariant: 'IronHat2', rarity: 'normal', sockets: [] }]).mods)).toEqual(['Life1']);
-  });
-
   it('picks the mods of their enchantments and the notables they are instilled with', () => {
     const granted = mod([['mod_granted_passive_hash', 0, 0]]);
     const data = { ...DATA_IN, mods: { ...DATA_IN.mods, GrantedPassive: granted }, passives: { 4959: { name: 'Heavy Frost' }, 57190: { name: 'Doomsayer' } } };

@@ -39,7 +39,7 @@ const units = mod.rolls.map((roll) => roll.unit); // how the line writes each ra
 const desecrated = mod.desecrated; // of the desecrated pool, never rolled naturally
 const bloodforged = mod.bloodforged; // from a Bloodmark, always fractured; undefined where not
 const essenceClasses = mod.essenceItemClasses; // the item classes an essence puts it on; undefined for none
-const emotionBases = mod.liquidEmotionBases; // the jewels a Liquid Emotion puts it on, by base name; undefined for none
+const emotionBases = mod.liquidEmotionBases; // the jewels a Liquid Emotion puts it on, by the bases' ids; undefined for none
 const raises = mod.rolls.map((roll) => roll.raises); // which other mods of its item each roll raises; undefined for none
 const grantedSkills = mod.grantedSkills; // the skills it grants, each its gem, name, icon and levels; undefined for none
 

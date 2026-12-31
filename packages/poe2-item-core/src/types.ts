@@ -6,8 +6,10 @@
 /** The rarities an item can have, in the game's order. */
 export type ItemRarity = 'normal' | 'magic' | 'rare' | 'unique';
 
-/** A base, as item-extractor gives it under its name. */
+/** A base, as item-extractor gives it under its id. */
 export interface CoreBase {
+  /** The name the game shows. Several bases may share one: the id names a base, never this. */
+  name: string;
   /** `ItemClasses.Id`: "Body Armour", "Crossbow". `null` for a base without a class. */
   itemClass: string | null;
   /** The class's `ItemClassFlags` by name: `WEAPON` for a martial weapon, `ARMOUR`, `JEWELLERY`. `null` on a unique. */
@@ -58,20 +60,9 @@ export interface CoreBase {
   tags?: readonly string[];
   /** The rarities it can have (item-extractor's `rarities`): no rare flask. */
   rarities?: readonly string[] | null;
-  /**
-   * The rows of its name, each a base of its own (item-extractor's `baseVariants`): Two-Stone Ring's three pairs of
-   * resistances, Shrine Sceptre's three Purities. An item names its row by `ItemInstance.baseVariant`.
-   */
-  baseVariants?: readonly CoreBaseVariant[] | null;
-}
-
-/** One row of a base's name, a base of its own: what an item names by `ItemInstance.baseVariant`. */
-export type CoreBaseVariant = CoreBase & {
-  /** The row's id (`FourSceptre6b`). */
-  id: string;
-  /** Only a unique is on it (Shrine Sceptre's Impurity). */
+  /** Only a unique is on it (item-extractor's `uniqueOnly`): Shrine Sceptre's that grants Impurity. Without it, any item. */
   uniqueOnly?: boolean;
-};
+}
 
 /** Which mods of its item something raises: a value of a mod (mod-extractor's `ModRaise`), a kind of quality (item-extractor's `QualityType`). */
 export interface ModRaise {
@@ -132,7 +123,7 @@ export interface CoreAugmentLimit {
   label: string;
 }
 
-/** An augment (a rune, a soul core, an idol), as rune-extractor gives it under its name. */
+/** An augment (a rune, a soul core, an idol), as rune-extractor gives it under its id. */
 export interface CoreAugment {
   /** Each slot its effects name ("Martial Weapon", "Helmets") to the item classes it applies to. */
   slotClasses: Readonly<Record<string, readonly string[]>>;
@@ -169,7 +160,7 @@ export interface CoreQualityType {
   itemClasses: readonly string[];
 }
 
-/** The data an item is read against: item-extractor's items by name and rune-extractor's augments by the game's id. */
+/** The data an item is read against: item-extractor's items and rune-extractor's augments by the game's id. */
 export interface ItemCoreData {
   items: Readonly<Record<string, CoreBase>>;
   augments: Readonly<Record<string, CoreAugment>>;
@@ -188,7 +179,7 @@ export interface ItemCoreData {
  * mods by mod-extractor's id, its sockets and the choices it offers. The toolkit ships none.
  */
 export interface UniqueDefinition {
-  /** The unique's key: its name in item-extractor's data and `uniqueList` (the name the game shows). */
+  /** The unique's id, its key in item-extractor's data (`uniqueList`'s `id`): `The Immortan`, shown as The Road Warrior. */
   unique: string;
   /** item-extractor's key of its base. */
   base: string;
@@ -200,8 +191,6 @@ export interface UniqueDefinition {
   explicits: readonly UniqueModLine[];
   /** The choices the unique offers, each picking one of its options (Atziri's Splendour: its slot, its defence). */
   choices?: readonly UniqueChoice[];
-  /** The row of its base it is on, by its id in the base's `baseVariants` (Palm of the Dreamer's Shrine Sceptre grants Impurity). */
-  baseVariant?: string;
 }
 
 /**
@@ -240,8 +229,6 @@ export interface UniqueOption {
   base?: string;
   /** Its art: an index into item-extractor's `variants` of the unique. */
   variant?: number;
-  /** The row of the base it puts the unique on, in place of the definition's (Guiding Palm's Cold: Purity of Ice). */
-  baseVariant?: string;
 }
 
 /** The options picked: a choice's id to the id of its option. */
@@ -271,17 +258,12 @@ export interface ExplicitMod extends ItemMod, ModMarks {}
 
 /**
  * An item as a player has it. A plain object: keep it, send it, store it as JSON. A unique is given by its base, as
- * item-extractor has no base for a unique: `base` is the base's name, `unique` the unique's.
+ * item-extractor has no base for a unique: `base` is the base's id, `unique` the unique's.
  */
 export interface ItemInstance {
-  /** The base's name, a key of item-extractor's data. */
+  /** The base's id, a key of item-extractor's data: `Metadata/Items/Belts/FourBelt9`. */
   base: string;
-  /**
-   * The row of the base's name the item is, by its id in the base's `baseVariants` (a Shrine Sceptre that grants Purity
-   * of Ice): what it is read as in place of the base. Missing for the base itself, the first row.
-   */
-  baseVariant?: string;
-  /** A unique's name, for a unique on that base. */
+  /** A unique's id, for a unique on that base, a key of item-extractor's data too: `The Immortan`, shown as The Road Warrior. */
   unique?: string;
   rarity: ItemRarity;
   /** The item level: no mod of a higher level is on it. */
@@ -324,7 +306,7 @@ export interface ItemInstance {
    */
   sockets: readonly (string | null)[];
   /**
-   * The item's jewel sockets, each empty (`null`) or holding a jewel, itself an item (its base a jewel's: `Ruby`). As
+   * The item's jewel sockets, each empty (`null`) or holding a jewel, itself an item (its base a jewel's). As
    * many as the item has: a unique's own (Tabula Rasa's six), the one Cadigan's Epiphany makes on gloves. Missing for
    * none.
    */

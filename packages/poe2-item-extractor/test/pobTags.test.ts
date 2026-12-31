@@ -33,27 +33,25 @@ function available(): boolean {
 }
 
 function readPobTags(): Map<string, Set<string>> {
-  const byName = new Map<string, Set<string>>();
-  // Keyed by the base's metadata id; its name is a field. The first base of a name wins, as in buildItems.
+  const byId = new Map<string, Set<string>>();
+  // Keyed by the base's id, as our data is.
   const entry = /itemBases\["([^"]+)"\]\s*=\s*\{([\s\S]*?)\n\}/g;
-  const nameField = /\bname\s*=\s*"([^"]+)"/;
   const tagsBlock = /tags\s*=\s*\{([^}]*)\}/;
   const tagName = /(\w+)\s*=\s*true/g;
 
   for (const file of readdirSync(BASES_DIR).filter((name) => name.endsWith('.lua'))) {
     const text = readFileSync(join(BASES_DIR, file), 'utf8');
 
-    for (const [, , body] of text.matchAll(entry)) {
-      const name = nameField.exec(body ?? '')?.[1];
+    for (const [, id, body] of text.matchAll(entry)) {
       const block = tagsBlock.exec(body ?? '');
 
-      if (name !== undefined && block && !byName.has(name)) {
-        byName.set(name, new Set([...(block[1] ?? '').matchAll(tagName)].map((m) => m[1]!)));
+      if (block) {
+        byId.set(id!, new Set([...(block[1] ?? '').matchAll(tagName)].map((m) => m[1]!)));
       }
     }
   }
 
-  return byName;
+  return byId;
 }
 
 function compared(tags: Iterable<string>): string {
@@ -69,11 +67,11 @@ describe.skipIf(!available())('item tags match Path of Building', () => {
     const mismatches: string[] = [];
     let checked = 0;
 
-    for (const [name, tags] of pob) {
-      const item = items[name];
+    for (const [id, tags] of pob) {
+      const item = items[id];
 
-      if (!item || item.rarity !== 'normal') {
-        continue; // uniques carry no tags; names PoB has but the extract does not are skipped
+      if (!item) {
+        continue; // a base PoB has and the extract does not
       }
 
       checked += 1;
@@ -81,12 +79,12 @@ describe.skipIf(!available())('item tags match Path of Building', () => {
       const expected = compared(tags);
 
       if (derived !== expected) {
-        mismatches.push(`${name}: got [${derived}] expected [${expected}]`);
+        mismatches.push(`${id}: got [${derived}] expected [${expected}]`);
       }
     }
 
     expect(mismatches).toEqual([]);
-    // Names that match: a change of PoB's format must not leave nothing to compare.
+    // Ids that match: a change of PoB's format must not leave nothing to compare.
     expect(checked).toBeGreaterThan(1000);
   });
 });

@@ -8,6 +8,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- An item and a jewel are read out by their names, not their ids (#182).
 - A socket and a rune on the body are read out by the augment's name, not its key, which is the game's id now (#182).
 
 ## [5.10.0] - 2026-12-30

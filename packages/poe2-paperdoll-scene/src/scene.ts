@@ -127,12 +127,18 @@ function jewelSockets(data: PaperdollSceneData, art: DollBox, item: ItemInstance
     // A jewel socket of the item's.
     const jewel = jewels[index]!;
 
-    return { ...box, ring: layout.ring, jewel, art: jewel === null ? null : (own(layout.fills, jewel.base) ?? null) };
+    if (jewel === null) {
+      return { ...box, ring: layout.ring, jewel, name: null, art: null };
+    }
+
+    const id = jewel.unique ?? jewel.base;
+
+    return { ...box, ring: layout.ring, jewel, name: own(data.items, id)?.name ?? id, art: own(layout.fills, jewel.base) ?? null };
   });
 }
 
 /** The item's art in a box: its size in cells, at the panel's scale, centred, made smaller to fit where it does not, its sockets with it. */
-function placed(data: PaperdollSceneData, { item, base, image }: WornItem, frame: DollBox): SceneItem {
+function placed(data: PaperdollSceneData, { item, base, name, image }: WornItem, frame: DollBox): SceneItem {
   const { cell } = data.layout;
   const cells = base.width ?? 1;
   const width = cells * cell;
@@ -141,7 +147,7 @@ function placed(data: PaperdollSceneData, { item, base, image }: WornItem, frame
   const art = centred(frame, width * scale, height * scale);
   const block = socketBlock(data, item, cells);
 
-  return { item, image, ...art, sockets: sockets(data, art, item, scale, block), jewelSockets: jewelSockets(data, art, item, scale, block) };
+  return { item, name, image, ...art, sockets: sockets(data, art, item, scale, block), jewelSockets: jewelSockets(data, art, item, scale, block) };
 }
 
 /** A limb in its slot, drawn by the slot's picture and not its own art, which the game leaves a stand-in; any other item as {@link placed}. */

@@ -10,7 +10,7 @@ import type { TableSchema } from '@poe2-toolkit/ggpk';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { buildItems } from '../src/buildItems';
-import type { ItemData } from '../src/buildItems';
+import type { Item, ItemData } from '../src/buildItems';
 import { buildQualityTypes } from '../src/buildQualityTypes';
 import type { QualityTypes } from '../src/buildQualityTypes';
 import { ITEM_RARITIES } from '../src/itemTemplates';
@@ -33,7 +33,7 @@ function readPatch(): string {
 }
 
 /**
- * Fields newer than the golden data, compared on their own: the class label, the implicit mods, a flask's values, the
+ * Fields newer than the golden data, compared on their own: the name inside the entry, the class label, the implicit mods, a flask's values, the
  * granted skills, what the item templates give (sockets, slot, rarities, quality, size), a unique's variants, stash
  * flags and jewel sockets, a base's variants, its mod domain's number, a Bejewelled base's jewel socket, whether it can
  * be corrupted, and the tags, which the templates now give in place of a hand list that missed some classes. Also covers the handedness correction for
@@ -62,7 +62,11 @@ function withoutNewer(item: ItemData[string]): object {
   delete older.gearCategory;
   delete older.showIfEmpty;
   delete older.variants;
-  delete older.internalName;
+  delete older.name;
+  // The golden data's own.
+  delete (older as GoldenItem).id;
+  delete (older as GoldenItem).internalName;
+  delete older.uniqueOnly;
   delete older.baseVariants;
   delete older.itemId;
   delete older.hash;
@@ -87,6 +91,18 @@ function withoutNewer(item: ItemData[string]): object {
   return older;
 }
 
+/** An entry of the golden data: keyed by its name, its id inside, the other rows of a base's name under `baseVariants`. */
+type GoldenItem = Omit<Item, 'baseVariants'> & { id?: string; internalName?: string | null; baseVariants?: GoldenItem[] | null };
+
+/** The golden entries by today's keys: each row of a name by its whole id, a unique by its name in the data (`Words.Text`). */
+function byId(golden: Readonly<Record<string, GoldenItem>>): Record<string, Item> {
+  return Object.fromEntries(
+    Object.values(golden)
+      .flatMap((item) => item.baseVariants ?? [item])
+      .map((item) => [item.itemId ?? item.internalName!, item as unknown as Item]),
+  );
+}
+
 function available(): boolean {
   return existsSync(join(TABLES_DIR, 'BaseItemTypes.json')) && existsSync(GOLDEN_ITEMS);
 }
@@ -96,63 +112,63 @@ const LIMBS = new Set(['Transcendent Arm', 'Transcendent Leg']);
 
 describe.skipIf(!available())('items 1:1 against the deployed golden', () => {
   let built: ItemData;
-  let golden: ItemData;
-  let byOldKey: ItemData;
+  let golden: Record<string, Item>;
+  /** The items by the name the game shows, for a reader: the first base of a name, a unique over a gem of its name. */
+  let named: Record<string, Item>;
   let qualityTypes: QualityTypes;
 
   beforeAll(async () => {
     const source = await createCdnSource({ patch: readPatch(), cacheDir: CACHE_DIR, tablesDir: TABLES_DIR });
     built = await buildItems(source);
     qualityTypes = await buildQualityTypes(source);
-    // Golden data from before #75 keys a unique by its internal name, `Words.Text`: both sides are read by it.
-    const byInternalName = (data: ItemData): ItemData => Object.fromEntries(Object.entries(data).map(([name, item]) => [item.internalName ?? name, item]));
+    golden = byId(JSON.parse(readFileSync(GOLDEN_ITEMS, 'utf8')) as Record<string, GoldenItem>);
 
-    golden = byInternalName(JSON.parse(readFileSync(GOLDEN_ITEMS, 'utf8')) as ItemData);
-    byOldKey = byInternalName(built);
+    const items = Object.values(built);
+
+    named = Object.fromEntries([...items.filter((item) => item.rarity === 'normal').reverse(), ...items.filter((item) => item.rarity === 'unique')].map((item) => [item.name, item]));
   });
 
-  it("gives each base the game's number of its id, and every unique its look's, no two of a kind the same", () => {
-    const numbers = new Map((JSON.parse(readFileSync(join(TABLES_DIR, 'BaseItemTypes.json'), 'utf8')) as { Id: string; HASH32: number }[]).map((row) => [row.Id, row.HASH32]));
-    const bases = Object.values(built).filter((item) => item.rarity === 'normal');
-    const uniques = Object.values(built).filter((item) => item.rarity === 'unique');
-    // The uniques Guiding Palm of the Heart, of the Eye and of the Mind have the looks of Guiding Palm's variants.
-    const shared = uniques.length - new Set(uniques.map((item) => item.hash)).size;
+  const table = <Row>(name: string) => JSON.parse(readFileSync(join(TABLES_DIR, `${name}.json`), 'utf8')) as Row[];
 
-    expect(bases.filter((item) => item.hash !== numbers.get(item.itemId!))).toEqual([]);
-    expect(new Set(bases.map((item) => item.hash)).size).toBe(bases.length);
-    expect(uniques.filter((item) => typeof item.hash !== 'number')).toEqual([]);
-    expect(shared).toBeLessThanOrEqual(1);
+  it("keys each base by the game's id, with the game's name and number of it, no two the same", () => {
+    const rows = new Map(table<{ Id: string; Name: string; HASH32: number }>('BaseItemTypes').map((row) => [row.Id, row]));
+    const bases = Object.entries(built).filter(([, item]) => item.rarity === 'normal');
+
+    expect(bases.length).toBeGreaterThan(5000);
+    expect(bases.filter(([id, item]) => item.itemId !== id || rows.get(id)?.Name !== item.name || rows.get(id)?.HASH32 !== item.hash)).toEqual([]);
+    expect(new Set(bases.map(([, item]) => item.hash)).size).toBe(bases.length);
+  });
+
+  it("keys each unique by its name in the game's data, with the name the game shows and its number, no two the same", () => {
+    const rows = table<{ Text: string; Text2: string; HASH32: number }>('Words');
+    const known = new Set(rows.map((row) => JSON.stringify([row.Text, row.Text2, row.HASH32])));
+    const uniques = Object.entries(built).filter(([, item]) => item.rarity === 'unique');
+
+    expect(uniques.length).toBeGreaterThan(500);
+    expect(uniques.filter(([id, item]) => item.itemId !== null || !known.has(JSON.stringify([id, item.name, item.hash])))).toEqual([]);
+    expect(new Set(uniques.map(([, item]) => item.hash)).size).toBe(uniques.length);
   });
 
   it('reproduces every base exactly', () => {
     // Compared item by item, naming the ones that differ: a diff of the whole map would not fit in memory.
-    expect(Object.keys(byOldKey)).toEqual(Object.keys(golden));
-    expect(Object.keys(byOldKey).filter((name) => !isDeepStrictEqual(withoutNewer(byOldKey[name]!), withoutNewer(golden[name]!)))).toEqual([]);
-  });
-
-  it("gives a base and each of its rows its whole id, a unique none", () => {
-    expect(built['Runemastered Crucible Tower Shield']?.baseVariants?.map(({ itemId }) => itemId)).toEqual(
-      [1, 2, 3, 4].map((row) => `Metadata/Items/Armours/Shields/FourShieldStr9VerisiumUnique${row}`),
-    );
-    // A row's short id is the end of it.
-    const rows = Object.values(built).flatMap((item) => item.baseVariants ?? []);
-
-    expect(rows.filter(({ id, itemId }) => itemId?.split('/').at(-1) !== id)).toEqual([]);
-    expect(Object.values(built).filter((item) => (item.itemId === null) !== (item.rarity === 'unique'))).toEqual([]);
+    expect(Object.keys(golden).filter((id) => built[id] === undefined || !isDeepStrictEqual(withoutNewer(built[id]), withoutNewer(golden[id]!)))).toEqual([]);
+    // What the golden data has not: the rows of a name that were left out as the same as its first, and the gems a unique
+    // of their name took the key of.
+    expect(Object.entries(built).filter(([id, item]) => golden[id] === undefined && golden[named[item.name]!.itemId ?? id] === undefined).map(([, item]) => item.name).sort()).toEqual(['Briarpatch', 'Idle Hands', 'Requiem']);
   });
 
   it("gives the Transcendent limbs and Breach's jewellery their flavour text, as the game shows it, and an ordinary ring none", () => {
-    expect(built['Surefooted Leg']?.flavourText).toEqual(['"Behold! A marvel of innovation! Pay no mind the cost of flesh..."', '- Guatelitzi, Architect of Flesh']);
+    expect(named['Surefooted Leg']?.flavourText).toEqual(['"Behold! A marvel of innovation! Pay no mind the cost of flesh..."', '- Guatelitzi, Architect of Flesh']);
     // A rare Vitalic Ring has it in the game (1.0.1.2.2).
-    expect(built['Vitalic Ring']?.flavourText).toEqual(['Grow the flesh, so that it may endure.']);
-    expect(built['Ruby Ring']?.flavourText).toBeNull();
+    expect(named['Vitalic Ring']?.flavourText).toEqual(['Grow the flesh, so that it may endure.']);
+    expect(named['Ruby Ring']?.flavourText).toBeNull();
   });
 
-  it("keys a unique by the name the game shows, its name in the data beside it", () => {
-    const renamed = Object.entries(built).filter(([name, item]) => item.internalName !== null && item.internalName !== name);
+  it("gives a unique the name the game shows where its name in the data is another", () => {
+    const renamed = Object.entries(built).filter(([id, item]) => item.rarity === 'unique' && item.name !== id);
 
     // Twelve on 1.0.0.5.3, in the layout table's order.
-    expect(renamed.map(([name, item]) => [item.internalName, name])).toEqual([
+    expect(renamed.map(([id, item]) => [id, item.name])).toEqual([
       ['The Immortan', 'The Road Warrior'],
       ['Kingsguard', 'The Biting Gale'],
       ['Husk of Dreams', 'Reverie'],
@@ -166,14 +182,16 @@ describe.skipIf(!available())('items 1:1 against the deployed golden', () => {
       ["Sekhema's Resolve Lightning", "Zaida's Longevity"],
       ['Splinter of Loratta', 'Splinter of Lorrata'],
     ]);
-    expect(Object.values(built).filter((item) => (item.rarity === 'unique') !== (item.internalName !== null))).toEqual([]);
   });
 
+  /** The bases of a name that are not all the same, by the ids the first of them lists. */
+  const variants = (name: string): Item[] => named[name]!.baseVariants!.map((id) => built[id]!);
+
   it('distinguishes one- and two-handed uniques in the same stash category', () => {
-    expect(built["Oro's Sacrifice"]).toMatchObject({ category: 'Sword', twoHanded: true });
-    expect(built.Redbeak).toMatchObject({ category: 'Sword', twoHanded: false });
-    expect(built['Brain Rattler']).toMatchObject({ category: 'Mace', twoHanded: true });
-    expect(built.Frostbreath).toMatchObject({ category: 'Mace', twoHanded: false });
+    expect(named["Oro's Sacrifice"]).toMatchObject({ category: 'Sword', twoHanded: true });
+    expect(named.Redbeak).toMatchObject({ category: 'Sword', twoHanded: false });
+    expect(named['Brain Rattler']).toMatchObject({ category: 'Mace', twoHanded: true });
+    expect(named.Frostbreath).toMatchObject({ category: 'Mace', twoHanded: false });
   });
 
   it('takes both hands for the classes the game says do', () => {
@@ -190,15 +208,15 @@ describe.skipIf(!available())('items 1:1 against the deployed golden', () => {
   });
 
   it("labels a base by its class as the game's item tooltip does", () => {
-    expect(built['Crude Bow']).toMatchObject({ classLabel: 'Bow', classLabelMarkup: '[Bow]' });
-    expect(built['Wrapped Quarterstaff']).toMatchObject({ classLabel: 'Quarterstaff', classLabelMarkup: '[Quarterstaff]' });
-    expect(built['Rusted Cuirass']).toMatchObject({ classLabel: 'Body Armour' });
+    expect(named['Crude Bow']).toMatchObject({ classLabel: 'Bow', classLabelMarkup: '[Bow]' });
+    expect(named['Wrapped Quarterstaff']).toMatchObject({ classLabel: 'Quarterstaff', classLabelMarkup: '[Quarterstaff]' });
+    expect(named['Rusted Cuirass']).toMatchObject({ classLabel: 'Body Armour' });
     expect(Object.values(built).filter((item) => item.rarity === 'unique' && item.classLabel !== null)).toEqual([]);
   });
 
   it('gives jewellery socketable as other gear its hidden socket, and each base the most sockets and quality it can have', () => {
     const caps = (name: string) => {
-      const { maxSockets, socketCap, maxQuality, qualityCap } = built[name]!;
+      const { maxSockets, socketCap, maxQuality, qualityCap } = named[name]!;
 
       return { maxSockets, socketCap, maxQuality, qualityCap };
     };
@@ -209,19 +227,19 @@ describe.skipIf(!available())('items 1:1 against the deployed golden', () => {
     expect(caps('Gold Amulet')).toMatchObject({ maxQuality: 20, qualityCap: 30 });
     expect(caps('Ruby')).toMatchObject({ maxQuality: 20, qualityCap: 20 });
     expect(caps('Heavy Belt')).toMatchObject({ maxQuality: 0, qualityCap: 0 });
-    // Bejewelled: a jewel socket in place of one of the two augment sockets, none to gain; one row of Montante too.
-    const bejewelled = Object.entries(built).filter(([, item]) => item.jewelSockets! > 0).map(([name]) => name);
+    // Bejewelled: a jewel socket in place of one of the two augment sockets, none to gain; one Montante of the two.
+    const bejewelled = Object.values(built).filter((item) => item.jewelSockets! > 0).map((item) => item.name);
 
-    expect(bejewelled).toEqual(['Twilight Longsword', 'Ornate Longsword', 'Primordial Blade']);
+    expect(bejewelled).toEqual(['Twilight Longsword', 'Montante', 'Ornate Longsword', 'Primordial Blade']);
     expect(caps('Twilight Longsword')).toEqual({ maxSockets: 1, socketCap: 1, maxQuality: 20, qualityCap: 30 });
-    expect(built.Montante!.baseVariants!.map(({ id, maxSockets, socketCap, jewelSockets }) => [id, maxSockets, socketCap, jewelSockets])).toEqual([
-      ['FourTwoHandSword13', 2, 4, 0],
-      ['FourTwoHandSword17', 1, 1, 1],
+    expect(variants('Montante').map(({ maxSockets, socketCap, jewelSockets }) => [maxSockets, socketCap, jewelSockets])).toEqual([
+      [2, 4, 0],
+      [1, 1, 1],
     ]);
     expect(caps('Corona Amulet')).toMatchObject({ maxSockets: 1, socketCap: 1 });
     expect(caps('Stalking Belt')).toMatchObject({ maxSockets: 1, socketCap: 1 });
     expect(caps('Iron Ring')).toMatchObject({ maxSockets: 0, socketCap: 0 });
-    expect(['Grasping Ring', 'Corona Amulet', 'Stalking Belt', 'Iron Ring'].map((name) => built[name]!.socketsAs)).toEqual(['Gloves', 'Helmet', 'Boots', null]);
+    expect(['Grasping Ring', 'Corona Amulet', 'Stalking Belt', 'Iron Ring'].map((name) => named[name]!.socketsAs)).toEqual(['Gloves', 'Helmet', 'Boots', null]);
     // Body armour 2 x 3: two, one more Exceptional, one more corrupted. A helmet 2 x 2: one and two more.
     expect(caps('Vaal Cuirass')).toEqual({ maxSockets: 2, socketCap: 4, maxQuality: 20, qualityCap: 30 });
     expect(caps('Rusted Greathelm')).toEqual({ maxSockets: 1, socketCap: 3, maxQuality: 20, qualityCap: 30 });
@@ -235,16 +253,16 @@ describe.skipIf(!available())('items 1:1 against the deployed golden', () => {
   });
 
   it("gives every belt its charm slots, as the game shows them, where its data has none (Path of Building's rule)", () => {
-    expect(built['Heavy Belt']?.implicits).toEqual(['BeltImplicitIncreasedStunThreshold1', 'BeltImplicitCharmSlots3']);
+    expect(named['Heavy Belt']?.implicits).toEqual(['BeltImplicitIncreasedStunThreshold1', 'BeltImplicitCharmSlots3']);
     // A belt with its own charm slot implicit keeps it alone.
-    expect(built['Stalking Belt']?.implicits).toEqual(['BeltImplicitCharmSlots1', 'BeltImplicitBootsSocket1']);
+    expect(named['Stalking Belt']?.implicits).toEqual(['BeltImplicitCharmSlots1', 'BeltImplicitBootsSocket1']);
     expect(Object.values(built).filter((item) => item.itemClass === 'Belt' && !item.implicits.some((id) => id.startsWith('BeltImplicitCharmSlots')))).toEqual([]);
   });
 
   it("gives a flask and a charm the game's values: recovery, duration, charges, a charm's effect", () => {
-    expect(built['Lesser Life Flask']?.flask).toEqual({ kind: 'life', recovery: 50, duration: 30, chargesUsed: 10, chargesMax: 60, buff: null });
-    expect(built['Greater Mana Flask']?.flask).toMatchObject({ kind: 'mana', recovery: 90, duration: 25 });
-    expect(built['Ruby Charm']?.flask).toEqual({
+    expect(named['Lesser Life Flask']?.flask).toEqual({ kind: 'life', recovery: 50, duration: 30, chargesUsed: 10, chargesMax: 60, buff: null });
+    expect(named['Greater Mana Flask']?.flask).toMatchObject({ kind: 'mana', recovery: 90, duration: 25 });
+    expect(named['Ruby Charm']?.flask).toEqual({
       kind: 'charm',
       recovery: 0,
       duration: 40,
@@ -257,12 +275,12 @@ describe.skipIf(!available())('items 1:1 against the deployed golden', () => {
       },
     });
     // As the game writes it, through the charms' own descriptions.
-    expect(built['Thawing Charm']?.flask?.buff?.lines).toEqual(['Grants Immunity to Freeze']);
+    expect(named['Thawing Charm']?.flask?.buff?.lines).toEqual(['Grants Immunity to Freeze']);
     expect(Object.values(built).filter((item) => item.flask !== null).length).toBe(32);
   });
 
   it('gives a sceptre, a staff and a wand the skill it grants, named as the game names it', () => {
-    expect(built['Rattling Sceptre']?.grantedSkills).toEqual([
+    expect(named['Rattling Sceptre']?.grantedSkills).toEqual([
       {
         gem: 'Metadata/Items/Gems/SkillGemSkeletalWarriorWeaponSkill',
         name: 'Skeletal Warrior Minion',
@@ -272,31 +290,33 @@ describe.skipIf(!available())('items 1:1 against the deployed golden', () => {
         offHandOnly: false,
       },
     ]);
-    expect(built['Ashen Staff']?.grantedSkills.map((skill) => skill.name)).toEqual(['Firebolt']);
-    expect(built['Lament Amulet']?.grantedSkills.length).toBeGreaterThan(1);
-    expect(built['Iron Ring']?.grantedSkills).toEqual([]);
+    expect(named['Ashen Staff']?.grantedSkills.map((skill) => skill.name)).toEqual(['Firebolt']);
+    expect(named['Lament Amulet']?.grantedSkills.length).toBeGreaterThan(1);
+    expect(named['Iron Ring']?.grantedSkills).toEqual([]);
   });
 
-  it("gives a base its rows of other skills or implicits as its variants, the ones only a unique is on marked", () => {
-    const rows = (name: string) => built[name]?.baseVariants?.map(({ id, grantedSkills, implicits, uniqueOnly }) => [id, grantedSkills.map((skill) => skill.name), implicits, uniqueOnly]);
+  it("gives a base the ids of the bases of its name with other skills or implicits, the ones only a unique is on marked", () => {
+    const SCEPTRES = 'Metadata/Items/Weapons/OneHandWeapons/Sceptres/';
+    const sceptres = variants('Shrine Sceptre');
 
-    expect(rows('Shrine Sceptre')).toEqual([
-      ['FourSceptre6a', ['Purity of Fire'], [], false],
-      ['FourSceptre6b', ['Purity of Ice'], [], false],
-      ['FourSceptre6c', ['Purity of Lightning'], [], false],
-      ['FourSceptreUnique1', ['Impurity'], [], true],
+    expect(sceptres.map(({ itemId, grantedSkills, uniqueOnly }) => [itemId, grantedSkills.map((skill) => skill.name), uniqueOnly])).toEqual([
+      [`${SCEPTRES}FourSceptre6a`, ['Purity of Fire'], false],
+      [`${SCEPTRES}FourSceptre6b`, ['Purity of Ice'], false],
+      [`${SCEPTRES}FourSceptre6c`, ['Purity of Lightning'], false],
+      [`${SCEPTRES}FourSceptreUnique1`, ['Impurity'], true],
     ]);
-    expect(built['Shrine Sceptre']?.grantedSkills.map((skill) => skill.name)).toEqual(['Purity of Fire']);
-    expect(new Set(rows('Shrouded Mail')?.map(([, , implicits]) => JSON.stringify(implicits))).size).toBe(3);
-    expect(rows('Two-Stone Ring')?.map(([id]) => id)).toEqual(['FourRing13a', 'FourRing13b', 'FourRing13c']);
-    expect(Object.values(built).filter((item) => item.baseVariants !== null)).toHaveLength(37);
-    // One row, or rows all the same: none.
-    expect(built['Rattling Sceptre']?.baseVariants).toBeNull();
-    expect(built['Iron Ring']?.baseVariants).toBeNull();
+    // Each of them names them all, itself among them.
+    expect(sceptres.map((item) => item.baseVariants)).toEqual(sceptres.map(() => sceptres.map(({ itemId }) => itemId)));
+    expect(new Set(variants('Shrouded Mail').map(({ implicits }) => JSON.stringify(implicits))).size).toBe(3);
+    expect(variants('Two-Stone Ring').map(({ itemId }) => itemId?.split('/').at(-1))).toEqual(['FourRing13a', 'FourRing13b', 'FourRing13c']);
+    expect(new Set(Object.values(built).flatMap((item) => (item.baseVariants === null ? [] : [item.name]))).size).toBe(37);
+    // A base alone of its name, or with bases all the same: none.
+    expect(named['Rattling Sceptre']?.baseVariants).toBeNull();
+    expect(named['Iron Ring']?.baseVariants).toBeNull();
   });
 
   it("gives a shield, a buckler, a sword, a spear and a trap the skill of its implicit display mod", () => {
-    const skill = (name: string) => built[name]?.grantedSkills.map(({ name: shown, source, offHandOnly }) => ({ shown, source, offHandOnly }));
+    const skill = (name: string) => named[name]?.grantedSkills.map(({ name: shown, source, offHandOnly }) => ({ shown, source, offHandOnly }));
 
     expect(skill('Sigil Crest Shield')).toEqual([{ shown: 'Raise Shield', source: 'implicit', offHandOnly: false }]);
     expect(skill('Wooden Buckler')).toEqual([{ shown: 'Parry', source: 'implicit', offHandOnly: false }]);
@@ -305,18 +325,18 @@ describe.skipIf(!available())('items 1:1 against the deployed golden', () => {
   });
 
   it("keeps a base's ModDomain number where its name is missing: a waystone's 6, a relic's 8, a base that takes no mods 41", () => {
-    expect(built['Waystone (Tier 15)']).toMatchObject({ modDomain: null, modDomainId: 6 });
-    expect(built['Urn Relic']).toMatchObject({ modDomain: null, modDomainId: 8 });
+    expect(named['Waystone (Tier 15)']).toMatchObject({ modDomain: null, modDomainId: 6 });
+    expect(named['Urn Relic']).toMatchObject({ modDomain: null, modDomainId: 8 });
     // A base whose domain no mod has: currency, and a Keyblade.
-    expect(built['Chaos Orb']).toMatchObject({ modDomain: null, modDomainId: 41 });
-    expect(built.Keyblade).toMatchObject({ modDomain: null, modDomainId: 41 });
-    expect(built['Vaal Cuirass']).toMatchObject({ modDomain: 'Item', modDomainId: 1 });
+    expect(named['Chaos Orb']).toMatchObject({ modDomain: null, modDomainId: 41 });
+    expect(named.Keyblade).toMatchObject({ modDomain: null, modDomainId: 41 });
+    expect(named['Vaal Cuirass']).toMatchObject({ modDomain: 'Item', modDomainId: 1 });
     // A unique has no base link.
     expect(Object.values(built).filter((item) => item.rarity === 'unique' && item.modDomainId !== null)).toEqual([]);
   });
 
   it('gives gear its category, a base by its class in the uniques\' vocabulary, and nothing else one', () => {
-    const gear = (name: string) => built[name]?.gearCategory;
+    const gear = (name: string) => named[name]?.gearCategory;
 
     expect(['Heavy Belt', 'Sigil Crest Shield', 'Arced Blade', 'Withered Wand', 'Ultimate Life Flask', 'Stone Charm', "Meginord's Girdle"].map(gear)).toEqual([
       'Belt', 'Shield', 'Sword', 'Wand', 'Life Flask', 'Charm', 'Belt',
@@ -330,7 +350,7 @@ describe.skipIf(!available())('items 1:1 against the deployed golden', () => {
     expect([...ofUniques].filter((category) => category !== null && !ofBases.has(category))).toEqual([]);
     expect(Object.values(built).filter((item) => item.itemClass === 'StackableCurrency' && item.gearCategory !== null)).toEqual([]);
     // A two-handed base meets the two-handed uniques: the stash files those under the one-handed category.
-    expect([built['Brain Rattler']?.gearCategory, built['Hrimnor\'s Hymn']?.gearCategory]).toEqual(['Mace', 'Mace']);
+    expect([named['Brain Rattler']?.gearCategory, named['Hrimnor\'s Hymn']?.gearCategory]).toEqual(['Mace', 'Mace']);
     expect(Object.values(built).filter((item) => item.rarity === 'normal' && item.itemClass === 'Two Hand Mace').every((item) => item.gearCategory === 'Mace')).toBe(true);
   });
 
@@ -341,7 +361,7 @@ describe.skipIf(!available())('items 1:1 against the deployed golden', () => {
   });
 
   it('says which bases can be corrupted: by their class, and a tablet by its own currency', () => {
-    const corrupted = (name: string) => built[name]!.canBeCorrupted;
+    const corrupted = (name: string) => named[name]!.canBeCorrupted;
 
     expect(['Vaal Cuirass', 'Iron Ring', 'Ruby', 'Lesser Life Flask', 'Waystone (Tier 15)'].map(corrupted)).toEqual([true, true, true, true, true]);
     expect(['Omen of Sanctification', 'Chaos Orb'].map(corrupted)).toEqual([false, false]);
@@ -356,19 +376,19 @@ describe.skipIf(!available())('items 1:1 against the deployed golden', () => {
   });
 
   it('gives the unique jewels their limits, and none to the timeless ones, whose limit is shared', () => {
-    const limits = Object.fromEntries(Object.entries(built).filter(([, item]) => item.limit !== null).map(([name, item]) => [name, item.limit]));
+    const limits = Object.fromEntries(Object.entries(built).filter(([, item]) => item.limit !== null).map(([, item]) => [item.name, item.limit]));
 
     expect(limits).toEqual({
       'Against the Darkness': 1, 'Controlled Metamorphosis': 1, 'Flesh Crucible': 1, 'From Nothing': 1, 'Grand Spectrum': 3, 'Heart of the Well': 1,
       Megalomaniac: 1, "Pale Sovereign's Demand": 1, 'Prism of Belief': 1, 'Split Personality': 1, 'The Adorned': 1, Voices: 1,
     });
-    expect(Object.entries(built).filter(([, item]) => item.gearCategory === 'Jewel' && item.rarity === 'unique' && item.limit === null).map(([name]) => name).sort()).toEqual([
+    expect(Object.entries(built).filter(([, item]) => item.gearCategory === 'Jewel' && item.rarity === 'unique' && item.limit === null).map(([, item]) => item.name).sort()).toEqual([
       'Heroic Tragedy', 'Undying Hate',
     ]);
   });
 
   it('says who made a unique, where the game does', () => {
-    const of = (name: string) => built[name]!.origin?.format ?? null;
+    const of = (name: string) => named[name]!.origin?.format ?? null;
     const counted = Object.values(built).reduce<Record<string, number>>((sum, { origin }) => (origin === null ? sum : { ...sum, [origin.id]: (sum[origin.id] ?? 0) + 1 }), {});
 
     // Seen in the game: the first five.
@@ -380,7 +400,7 @@ describe.skipIf(!available())('items 1:1 against the deployed golden', () => {
   });
 
   it("says which are unmodifiable: of the gear, what a Martial Artist's gloves turn into", () => {
-    expect(Object.entries(built).filter(([, item]) => item.unmodifiable === true && item.gearCategory !== null).map(([name]) => name)).toEqual(['Fists of Stone', 'Runeforged Fists of Stone']);
+    expect(Object.entries(built).filter(([, item]) => item.unmodifiable === true && item.gearCategory !== null).map(([, item]) => item.name)).toEqual(['Fists of Stone', 'Runeforged Fists of Stone']);
     expect(Object.values(built).filter((item) => item.rarity === 'unique' && item.unmodifiable !== null)).toEqual([]);
   });
 
@@ -407,16 +427,16 @@ describe.skipIf(!available())('items 1:1 against the deployed golden', () => {
   });
 
   it('keeps every tag the golden data has and adds the ones the hand list missed', () => {
-    expect(Object.keys(byOldKey).filter((name) => golden[name]!.tags.some((tag) => !byOldKey[name]!.tags.includes(tag)))).toEqual([]);
+    expect(Object.keys(golden).filter((id) => golden[id]!.tags.some((tag) => !built[id]!.tags.includes(tag)))).toEqual([]);
     // Tower shields, targes and crest shields were left without `armour` and `shield`, trap tools without `weapon`.
-    expect(built['Golden Flame']?.tags).toEqual(['armour', 'default', 'demigods', 'not_for_sale', 'shield']);
-    expect(built['Basket Trap']?.tags).toEqual(['default', 'ezomyte_basetype', 'ranged', 'trap', 'two_hand_weapon', 'twohand', 'weapon']);
-    expect(built["Blacksmith's Whetstone"]?.tags).toEqual(['currency', 'default', 'quality_currency']);
+    expect(named['Golden Flame']?.tags).toEqual(['armour', 'default', 'demigods', 'not_for_sale', 'shield']);
+    expect(named['Basket Trap']?.tags).toEqual(['default', 'ezomyte_basetype', 'ranged', 'trap', 'two_hand_weapon', 'twohand', 'weapon']);
+    expect(named["Blacksmith's Whetstone"]?.tags).toEqual(['currency', 'default', 'quality_currency']);
   });
 
   it("gives a base its template's sockets, slot, rarities and quality, and its size", () => {
     const of = (name: string) => {
-      const item = built[name]!;
+      const item = named[name]!;
 
       return [item.maxSockets, item.inventoryType, item.rarities?.join('/'), item.maxQuality, `${item.width}x${item.height}`];
     };
@@ -433,7 +453,7 @@ describe.skipIf(!available())('items 1:1 against the deployed golden', () => {
       [0, 'Flask', 'normal/magic/unique', 20, '1x1'],
     ]);
     // The flags of a class: a crossbow is a martial weapon, a wand and a staff are not, a shield is armour in the off hand.
-    expect(['Makeshift Crossbow', 'Withered Wand', 'Ashen Staff', 'Wooden Buckler', 'Iron Ring'].map((name) => built[name]?.classFlags)).toEqual([
+    expect(['Makeshift Crossbow', 'Withered Wand', 'Ashen Staff', 'Wooden Buckler', 'Iron Ring'].map((name) => named[name]?.classFlags)).toEqual([
       ['WEAPON'],
       ['ONE_HAND'],
       [],
@@ -446,21 +466,21 @@ describe.skipIf(!available())('items 1:1 against the deployed golden', () => {
   });
 
   it("gives a unique its art variants in the table's order and the stash tab's flags, a base neither", () => {
-    expect(built['Grand Spectrum']?.variants?.map((variant) => variant.icon)).toEqual([
+    expect(named['Grand Spectrum']?.variants?.map((variant) => variant.icon)).toEqual([
       'Art/2DItems/Jewels/Uniques/GrandSpectrum_Ruby.dds',
       'Art/2DItems/Jewels/Uniques/GrandSpectrum_Emerald.dds',
       'Art/2DItems/Jewels/Uniques/GrandSpectrum_Sapphire.dds',
     ]);
-    expect(built['Grip of Kulemak']?.variants).toHaveLength(5);
+    expect(named['Grip of Kulemak']?.variants).toHaveLength(5);
     // The first variant is the icon; Guiding Palm's two others are hidden in both, its first shown.
-    expect(built['Guiding Palm']?.icon).toBe(built['Guiding Palm']?.variants?.[0]?.icon);
-    expect(built['Guiding Palm']?.showIfEmpty).toEqual({ standard: true, league: true });
-    expect(built['Guiding Palm']?.variants?.slice(1).map((variant) => variant.showIfEmpty)).toEqual([
+    expect(named['Guiding Palm']?.icon).toBe(named['Guiding Palm']?.variants?.[0]?.icon);
+    expect(named['Guiding Palm']?.showIfEmpty).toEqual({ standard: true, league: true });
+    expect(named['Guiding Palm']?.variants?.slice(1).map((variant) => variant.showIfEmpty)).toEqual([
       { standard: false, league: false },
       { standard: false, league: false },
     ]);
-    expect(built['Molten Tenet']?.showIfEmpty).toEqual({ standard: false, league: false });
-    expect(built.Penance?.showIfEmpty).toEqual({ standard: false, league: true });
+    expect(named['Molten Tenet']?.showIfEmpty).toEqual({ standard: false, league: false });
+    expect(named.Penance?.showIfEmpty).toEqual({ standard: false, league: true });
 
     const uniques = Object.values(built).filter((item) => item.rarity === 'unique');
 
@@ -472,8 +492,8 @@ describe.skipIf(!available())('items 1:1 against the deployed golden', () => {
   });
 
   it('gives a base its implicit mods, a unique none', () => {
-    expect(built['Iron Ring']?.implicits).toEqual(['RingImplicitPhysicalDamage1']);
-    expect(built['Crude Bow']?.implicits).toEqual([]);
+    expect(named['Iron Ring']?.implicits).toEqual(['RingImplicitPhysicalDamage1']);
+    expect(named['Crude Bow']?.implicits).toEqual([]);
     expect(Object.values(built).filter((item) => item.rarity === 'unique' && item.implicits.length > 0)).toEqual([]);
   });
 
@@ -482,18 +502,18 @@ describe.skipIf(!available())('items 1:1 against the deployed golden', () => {
 
     expect(kinds).toHaveLength(26);
     expect(qualityTypes.JewelleryQualityMana).toEqual({
-      name: 'Quality (Mana Modifiers)', catalyst: 'Neural Catalyst', itemClasses: ['Ring', 'Amulet'], tags: ['mana'], implicits: true, explicits: true,
+      name: 'Quality (Mana Modifiers)', catalyst: named['Neural Catalyst']!.itemId, itemClasses: ['Ring', 'Amulet'], tags: ['mana'], implicits: true, explicits: true,
     });
-    expect(qualityTypes.CurrencyJewelQualityDefences).toMatchObject({ catalyst: 'Refined Carapace Catalyst', itemClasses: ['Jewel'], tags: ['defences'] });
+    expect(qualityTypes.CurrencyJewelQualityDefences).toMatchObject({ catalyst: named['Refined Carapace Catalyst']!.itemId, itemClasses: ['Jewel'], tags: ['defences'] });
     expect(new Set(kinds.map(({ itemClasses }) => itemClasses.join()))).toEqual(new Set(['Ring,Amulet', 'Jewel']));
     expect(kinds.filter((kind) => kind.tags.length !== 1 || !kind.implicits || !kind.explicits)).toEqual([]);
   });
 
-  it('lists the 510 uniques, each with its name in the data', () => {
+  it('lists the 510 uniques, each by its id with the name the game shows', () => {
     const list = uniqueList(built);
 
     expect(list).toHaveLength(510);
-    expect(list.find(({ name }) => name === 'The Biting Gale')).toMatchObject({ internalName: 'Kingsguard', category: 'Body Armour', gearCategory: 'Body Armour' });
+    expect(list.find(({ name }) => name === 'The Biting Gale')).toMatchObject({ id: 'Kingsguard', category: 'Body Armour', gearCategory: 'Body Armour' });
     expect(list.find(({ name }) => name === 'Grand Spectrum')?.variants).toHaveLength(3);
   });
 });

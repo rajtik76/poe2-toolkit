@@ -154,7 +154,7 @@ export interface Mod {
    */
   essenceItemClasses?: string[];
   /**
-   * The jewels a Liquid Emotion can put this mod on, by base name (item-extractor's key: `Ruby`, `Time-Lost Diamond`):
+   * The jewels a Liquid Emotion can put this mod on, by the ids of their bases (item-extractor's keys):
    * `LiquidEmotionOutcomes`. Absent when none gives it. A mod with this list and no positive spawn weight comes only
    * from an emotion; one with both also rolls naturally.
    */
@@ -453,12 +453,22 @@ function readTransformed(Mods: readonly ModRow[]): Map<string, string | null> {
   return new Map(ids.filter((id) => id.startsWith(TRANSFORMED)).map((id) => [id, ordinary.get(bareId(id.slice(TRANSFORMED.length))) ?? null]));
 }
 
-/** The jewels each mod a Liquid Emotion gives goes on, by mod row: the base names, each once, in the table's order. */
+/**
+ * The jewel each column of `LiquidEmotionOutcomes` is of, a basic one's base and a radius jewel's ("Augments a Rare
+ * Time-Lost Jewel"), by id. The table names them in its columns alone.
+ */
+const EMOTION_JEWELS = {
+  Ruby: ['Metadata/Items/Jewels/JewelStr', 'Metadata/Items/Jewels/JewelRadiusStr'],
+  Emerald: ['Metadata/Items/Jewels/JewelDex', 'Metadata/Items/Jewels/JewelRadiusDex'],
+  Sapphire: ['Metadata/Items/Jewels/JewelInt', 'Metadata/Items/Jewels/JewelRadiusInt'],
+  Diamond: ['Metadata/Items/Jewels/JewelDiamond', 'Metadata/Items/Jewels/JewelRadiusDiamond'],
+} as const;
+
+/** The jewels each mod a Liquid Emotion gives goes on, by mod row: the bases' ids, each once, in the table's order. */
 function readLiquidEmotionBases(rows: LiquidEmotionOutcomeRow[]): Map<number, string[]> {
   const basesByMod = new Map<number, string[]>();
 
   for (const row of rows) {
-    // The columns name the jewels; a radius jewel's base is its Time-Lost one ("Augments a Rare Time-Lost Jewel").
     const outcomes = [
       ['Ruby', row.RubyPrefix, row.RubySuffix],
       ['Emerald', row.EmeraldPrefix, row.EmeraldSuffix],
@@ -467,7 +477,7 @@ function readLiquidEmotionBases(rows: LiquidEmotionOutcomeRow[]): Map<number, st
     ] as const;
 
     for (const [jewel, ...mods] of outcomes) {
-      const base = row.RadiusJewel === 1 ? `Time-Lost ${jewel}` : jewel;
+      const base = EMOTION_JEWELS[jewel][row.RadiusJewel === 1 ? 1 : 0];
 
       for (const mod of mods) {
         if (mod != null) {

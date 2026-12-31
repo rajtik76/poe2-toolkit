@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { assembleItem, isTransformed, itemDefinition, newUnique, uniqueModProblems } from '../src/index';
 import type { AssembleData, AssembleMod, CoreBase, ItemParts, ItemPartsError } from '../src/index';
 
-const base = (itemClass: string | null, extra: Partial<CoreBase> = {}): CoreBase => ({ itemClass, classFlags: ['ARMOUR'], maxSockets: 1, maxQuality: 20, modDomain: 'Item', tags: ['default'], ...extra });
+const base = (itemClass: string | null, extra: Partial<CoreBase> = {}): CoreBase => ({ name: 'Base', itemClass, classFlags: ['ARMOUR'], maxSockets: 1, maxQuality: 20, modDomain: 'Item', tags: ['default'], ...extra });
 
 const mod = (generationType: string, family: string, min: number, max: number, transformedFrom?: string | null): AssembleMod => ({
   domain: 'Item', group: family, tier: 1, level: 1, generationType, families: [family],
@@ -18,7 +18,7 @@ const ordinary = ['A', 'B', 'C', 'D'];
 
 const DATA: AssembleData = {
   items: {
-    Mitts: base('Gloves', { baseVariants: [{ ...base('Gloves'), id: 'Mitts2' }] }),
+    Mitts: base('Gloves'),
     Bracers: base('Gloves'),
     Sandals: base('Boots'),
     Fists: base('Gloves', { implicits: ['WrapImplicit'] }),
@@ -42,7 +42,7 @@ const DATA: AssembleData = {
   },
   uniques: [
     {
-      unique: 'Caress', base: 'Mitts', baseVariant: 'Mitts2', sockets: 2,
+      unique: 'Caress', base: 'Mitts', sockets: 2,
       explicits: [{ id: 'Speed', rolls: [[1, 2]] }, { id: 'Life', when: { version: ['now'] } }, { id: 'Lonely' }, { text: 'A line no mod has' }],
       choices: [{ id: 'version', label: 'Version', options: [{ id: 'now', label: 'Now', variant: 1 }, { id: 'before', label: 'Before', base: 'Bracers' }] }],
     },

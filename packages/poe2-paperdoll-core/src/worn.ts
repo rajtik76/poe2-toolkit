@@ -27,9 +27,7 @@ function own<T>(record: Readonly<Record<string, T>>, name: string): T | undefine
 
 /** An item with its base's data and its art, a unique's own; `null` for one the data does not have. */
 function resolve(data: PaperdollCoreData, item: ItemInstance): WornItem | null {
-  const entry = own(data.items, item.base);
-  // The row of the base's name the item names, in place of the base (a Two-Stone Ring of its own art).
-  const base = item.baseVariant === undefined ? entry : entry?.baseVariants?.find((variant) => variant.id === item.baseVariant);
+  const base = own(data.items, item.base);
   const unique = item.unique !== undefined ? own(data.items, item.unique) : undefined;
 
   if (base === undefined || (item.unique !== undefined && unique === undefined)) {
@@ -49,7 +47,7 @@ function resolve(data: PaperdollCoreData, item: ItemInstance): WornItem | null {
 
   const image = variant === null ? (unique ?? base).icon : (unique!.variants?.[variant]?.icon ?? unique!.icon);
 
-  return { item, base, image };
+  return { item, base, name: (unique ?? base).name, image };
 }
 
 function slotOf(data: PaperdollCoreData, slotId: string): DollSlot | undefined {

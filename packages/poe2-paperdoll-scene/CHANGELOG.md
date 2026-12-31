@@ -8,10 +8,12 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **Breaking:** the items are named by the game's id, the key item-extractor now has (#182).
 - **Breaking:** the augments are named by the game's id, the key rune-extractor now has, and `DollAugment` has their `name` (#182).
 
 ### Added
 
+- `SceneItem.name` and `SceneJewelSocket.name`: the name the game shows (#182).
 - `SceneSocket.name` and `SceneTattoo.name`: the name of the augment in the socket (#182).
 
 ## [5.10.0] - 2026-12-30

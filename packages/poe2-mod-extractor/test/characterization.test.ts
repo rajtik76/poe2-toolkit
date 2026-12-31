@@ -218,13 +218,13 @@ describe.skipIf(!available())('mods 1:1 against the deployed golden', () => {
 
   it('gives the mods a Liquid Emotion puts on a jewel the jewels it goes on, each a jewel of the data', async () => {
     const source = await createCdnSource({ patch: readPatch(), cacheDir: CACHE_DIR, tablesDir: TABLES_DIR });
-    const names = new Set(((await source.table('BaseItemTypes')) as { Name?: string }[]).map((base) => base.Name));
+    const ids = new Set(((await source.table('BaseItemTypes')) as { Id?: string }[]).map((base) => base.Id));
     const emotions = Object.values(built).flatMap((mod) => mod.liquidEmotionBases ?? []);
 
-    expect(built.CraftedJewelPrefixEffect).toMatchObject({ generationType: 'Suffix', liquidEmotionBases: ['Ruby', 'Emerald', 'Sapphire', 'Diamond'] });
-    expect(built.CraftedJewelRadiusFireResistance?.liquidEmotionBases).toEqual(['Time-Lost Ruby']);
+    expect(built.CraftedJewelPrefixEffect).toMatchObject({ generationType: 'Suffix', liquidEmotionBases: ['JewelStr', 'JewelDex', 'JewelInt', 'JewelDiamond'].map((jewel) => `Metadata/Items/Jewels/${jewel}`) });
+    expect(built.CraftedJewelRadiusFireResistance?.liquidEmotionBases).toEqual(['Metadata/Items/Jewels/JewelRadiusStr']);
     expect(emotions.length).toBeGreaterThan(50);
-    expect(emotions.filter((base) => !names.has(base))).toEqual([]);
+    expect(emotions.filter((base) => !ids.has(base))).toEqual([]);
     expect(built.IncreasedLife10).not.toHaveProperty('liquidEmotionBases');
   });
 

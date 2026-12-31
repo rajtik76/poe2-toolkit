@@ -82,7 +82,7 @@ export const GGPK_COLUMNS: readonly { name: string; columns: readonly string[] }
   { name: 'Incursion2CorruptionCurrencies', columns: ['BaseItemType', 'ItemClasses'] },
   { name: 'ItemInherentSkills', columns: ['BaseItemType', 'SkillsGranted'] },
   { name: 'ItemSpirit', columns: ['BaseItemType', 'SpiritGranted'] },
-  { name: 'ItemVisualIdentity', columns: ['Id', 'DDSFile', 'AOFile', 'HASH16'] },
+  { name: 'ItemVisualIdentity', columns: ['Id', 'DDSFile', 'AOFile'] },
   { name: 'ModEffectStats', columns: ['Tags', 'ApplyToImplicit', 'ApplyToExplicit'] },
   { name: 'Mods', columns: ['Id', 'ModType', 'Tags', 'Stat1', 'Stat2', 'Stat3', 'Stat4', 'Stat5', 'Stat6'] },
   { name: 'ModType', columns: ['Name'] },
@@ -112,5 +112,5 @@ export const GGPK_COLUMNS: readonly { name: string; columns: readonly string[] }
     ],
   },
   { name: 'WieldableClasses', columns: ['ItemClass', 'TwoWeaponSlots'] },
-  { name: 'Words', columns: ['Text', 'Text2'] },
+  { name: 'Words', columns: ['Text', 'Text2', 'HASH32'] },
 ];

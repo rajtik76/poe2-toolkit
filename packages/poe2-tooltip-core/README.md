@@ -311,15 +311,15 @@ rune-extractor's `Rune` fits it (a test keeps it so).
 ```ts
 import { buildTooltip, itemProperties } from '@poe2-toolkit/tooltip-core';
 
-// item-extractor's data by the item's key; mod-extractor's data; the descriptions of mod- and rune-extractor
+// item-extractor's data; mod-extractor's data; the descriptions of mod- and rune-extractor
 const descriptions = [modBundle.descriptions, runeBundle.descriptions];
 
-buildTooltip({ kind: 'item', name: 'Iron Ring', item: items['Iron Ring'], mods, descriptions }, tooltipData);
+buildTooltip({ kind: 'item', base: 'Metadata/Items/Rings/FourRing1', items, mods, descriptions }, tooltipData); // an Iron Ring
 
 buildTooltip({
   kind: 'item',
-  name: 'Hooded Mask',
-  item: items['Hooded Mask'],
+  base: 'Metadata/Items/Armours/Helmets/FourHelmetDexInt3', // Hooded Mask
+  items,
   mods,
   descriptions,
   rarity: 'rare',
@@ -350,13 +350,12 @@ sceptre and belts, a separator between the groups:
 - the header in the rarity's frame, a `foil` unique's in the game's `Foil` (`ItemFrameType` `Normal`, `Magic`, `Rare`,
   `Unique`; a runeforged base's, tagged `runeforged`, in the runic one,
   `RunicNormal` to `RunicUnique`, the blue header; `RARITY_FRAMES`, `RUNIC_FRAMES` and
-  `FOIL_FRAME` name the rows): a rare's or a unique's name (`title`) over its base in the
+  `FOIL_FRAME` name the rows): a rare's name (`title`) or a unique's over its base in the
   two-line header (`subtitle`); a magic item without a `title` is named from
   its affixes, prefixes, the base, suffixes ("Hale Iron Ring of the Fox", from
   mod-extractor's `name`), as the game names it. item-extractor has no base
-  for a unique: one whose base the caller knows is given by its base (`name`,
-  `item`), with its own name as `title` and its `flavourText`; without one,
-  by its own entry, its name alone;
+  for a unique: one whose base the caller knows is given by both ids, `base` and
+  `unique`; one without by `unique` alone, its name alone shown;
 - the class line (item-extractor's `classLabel`, linked), "Quality: +20%" (a
   Catalyst's by its kind: "Quality (Mana Modifiers): +4%"),
   then the properties: physical damage, a row per element in its colour
@@ -426,7 +425,7 @@ sceptre and belts, a separator between the groups:
   the gem's key and the level given, none over its range), as the game shows
   the gem's tooltip on them;
 - the implicit mods, with no separator above them where the item grants a skill: the base's own
-  (`item.implicits`) when the input names none;
+  (`implicits` of its entry) when the input names none;
 - the explicit mods;
 - "Corrupted", or "Twice Corrupted" (`twiceCorrupted`) in its place; on `Fists of Stone`
   (item-extractor's `unmodifiable`) "Unmodifiable" alone. Those show no requirement and no
@@ -621,8 +620,8 @@ const tooltipData = read('./public/tooltips/tooltips.json');
 
 const input = {
   kind: 'item' as const,
-  name: 'Shrine Sceptre',
-  item: items['Shrine Sceptre'],
+  base: 'Metadata/Items/Weapons/OneHandWeapons/Sceptres/FourSceptre6a', // the Shrine Sceptre of Purity of Fire
+  items,
   mods,
   explicits: ['Strength1', 'Nonsense'],
   grantedSkills: [{ gem: 'Metadata/Items/Gems/SkillGemPurityOfFire', level: 66 }],
@@ -655,7 +654,9 @@ const tooltip = buildTooltip({ ...input, showProblems: true }, tooltipData);
 | `out-of-range` | a gem's `level` its data does not have; `levelFromCorruption` or `levelFromGlobalModifiers` past what corruption gives or the skill has data for | the gem over its levels; at its own level | `Invalid level` |
 | `out-of-range` | a gem's `quality` over what it takes, corrupted or not | without one | `Invalid quality` |
 | `unknown-id`, `missing-id` at `path` `id` | the tooltip's own gem, augment or keyword | none: `buildTooltip` throws | the same |
-| `missing-item`, `missing-data` | no item, or data without a frame, a text or the descriptions the tooltip reads | none: `buildTooltip` throws | the same |
+| `unknown-id` at `path` `base` or `unique` | the item's own base or unique; a unique's id given for a base, or the other way round | none: `buildTooltip` throws | the same |
+| `missing-id` at `path` `base` | an item with neither a `base` nor a `unique` | none: `buildTooltip` throws | the same |
+| `missing-data` | data without a frame, a text or the descriptions the tooltip reads | none: `buildTooltip` throws | the same |
 
 A `{ text }` line on an item that is not a unique is a mod without an id. Where no
 tooltip can be built, `canBuild` is `false` and `buildTooltip` throws a
@@ -767,15 +768,13 @@ The inputs are spelled out in this package's own types (`TooltipItem`,
 
 `itemInstanceInput(data, item)` gives the item input of an item as
 [`@poe2-toolkit/item-core`](../poe2-item-core) holds it (`ItemInstance`): its
-base by `name` and `item` (the row of the base's name it names, its
-`baseVariant`, in place of the base: a Shrine Sceptre that grants Purity of
-Ice; a unique by its base, its own name as `title`, its own flavour text), its
+`base` and `unique` by their ids, with `items` that have them, its
 rarity, quality (its kind from `data.qualityTypes`, item-extractor's; one the data
 lacks throws) and corruption, the base's implicits at the values the item
 rolled (`implicits`; one without a value at its whole range), its explicits, its
 enchantments (a notable's name from `data.passives`),
 and the augments in its sockets with the slots of theirs that apply to it
-(item-core's `socketedAugments`). `null` for a base, a row of it or a unique
+(item-core's `socketedAugments`). `null` for a base or a unique
 the data does not have. The item level goes with it where the item has one. Spread it
 to add what the item does not hold: the advanced view, the character.
 
@@ -807,7 +806,7 @@ const data = {
   descriptions: [read('./public/mods/stat-descriptions.json'), read('./public/runes/stat-descriptions.json')],
 };
 
-const boots = socket(data, newItem(data, 'Rawhide Boots', 'magic'), 0, 'Metadata/Items/SoulCores/RuneEnhance');
+const boots = socket(data, newItem(data, 'Metadata/Items/Armours/Boots/FourBootsDex1', 'magic'), 0, 'Metadata/Items/SoulCores/RuneEnhance');
 const input = itemInstanceInput(data, { ...boots, quality: 20 })!;
 const tooltip = buildTooltip({ ...input, itemLevel: 40 }, read('./public/tooltips/tooltips.json'));
 
@@ -841,7 +840,7 @@ const data = {
 };
 
 const jewel = jewelInfo(data, read('./public/tooltips/tooltips.json'), {
-  base: 'Diamond',
+  base: 'Metadata/Items/Jewels/JewelDiamond', // a Diamond
   unique: 'From Nothing',
   rarity: 'unique',
   sockets: [],
@@ -881,7 +880,7 @@ const data = {
   mods: read('./public/mods/mods.json'),
 };
 
-const input = itemInstanceInput(data, newItem(data, 'Shrine Sceptre', 'normal'))!;
+const input = itemInstanceInput(data, newItem(data, 'Metadata/Items/Weapons/OneHandWeapons/Sceptres/FourSceptre6a', 'normal'))!;
 const lines = itemSkillLines(input, read('./public/tooltips/tooltips.json'));
 
 console.log(lines.map((line) => line.filter((span) => !span.image).map((span) => span.text).join('').trim()));
@@ -974,7 +973,7 @@ const data = {
 };
 
 // "Sockets: S S" and its one rune line, from the copied text of a body armour.
-const found = augmentsFromLines(data, { base: 'Garment', rarity: 'rare', sockets: [null, null] }, [
+const found = augmentsFromLines(data, { base: 'Metadata/Items/Armours/BodyArmours/FourBodyStrDexIntBase', rarity: 'rare', sockets: [null, null] }, [
   '36% increased Armour, Evasion and Energy Shield (rune)',
 ]);
 
@@ -1025,11 +1024,11 @@ const data = {
   modLadders: read('./public/mods/mod-ladders.json'),
 };
 
-const boots = socket(data, newItem(data, 'Rawhide Boots', 'magic'), 0, 'Metadata/Items/SoulCores/RuneEnhance');
+const boots = socket(data, newItem(data, 'Metadata/Items/Armours/Boots/FourBootsDex1', 'magic'), 0, 'Metadata/Items/SoulCores/RuneEnhance');
 const part = instanceData(data, [boots]);
 
 console.log(Object.keys(part.items), Object.keys(part.augments));
-// [ 'Rawhide Boots' ] [ 'Metadata/Items/SoulCores/RuneEnhance' ]
+// [ 'Metadata/Items/Armours/Boots/FourBootsDex1' ] [ 'Metadata/Items/SoulCores/RuneEnhance' ]
 ```
 
 ### Keyword popups

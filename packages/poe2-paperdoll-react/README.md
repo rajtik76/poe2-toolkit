@@ -49,7 +49,7 @@ import { useState } from 'react';
  */
 export function Doll({ data, tooltipData }: { data: PaperdollSceneData & ItemInstanceData; tooltipData: TooltipData }) {
   const [weaponSet, setWeaponSet] = useState<1 | 2 | 3>(1);
-  const armour = socket(data, newItem(data, 'Vaal Cuirass', 'rare'), 0, 'Iron Rune');
+  const armour = socket(data, newItem(data, 'Metadata/Items/Armours/BodyArmours/FourBodyStr8', 'rare'), 0, 'Metadata/Items/SoulCores/RuneEnhance'); // a Vaal Cuirass, an Iron Rune
   const scene = buildScene(data, { BodyArmour1: armour }, weaponSet);
   const art = (reference: string) => `/art/${iconFile(reference)}`;
 

@@ -172,8 +172,8 @@ coordinates and stat text vary per extract. The rules the types don't spell out:
 
 - **`jewelRadii` is what the jewels' circles are drawn from**: the eight `sizes`
   (`id`, the `name` an item shows, `radius`, `ringInner` and `ringOuter`,
-  already in the tree's coordinates), the `bases` with a size of their own
-  (`"Time-Lost Ruby": "Small"`) and the `art` sets by id, each naming the sprites
+  already in the tree's coordinates), the `bases` with a size of their own, by id
+  (a Time-Lost Ruby's `"Metadata/Items/Jewels/JewelRadiusStr": "Small"`) and the `art` sets by id, each naming the sprites
   packed in the `jewel-radius` atlas. tree-core's `jewelRadius` reads it.
 
 - **`jewelPassives` are the notables a jewel puts in place of the tree's**, by skill

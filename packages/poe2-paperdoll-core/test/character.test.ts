@@ -19,6 +19,20 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { characterAttributes, characterResistances, equipmentStats } from '../src/index';
 import type { DollSlot, EquipmentStatsData } from '../src/index';
 
+/** The bases of the items, by the game's id. */
+const BASES = {
+  ShieldedHelm: 'Metadata/Items/Armours/Helmets/FourHelmetStrDex5',
+  LizardscaleBoots: 'Metadata/Items/Armours/Boots/FourBootsDex5',
+  RoaringStaff: 'Metadata/Items/Weapons/TwoHandWeapons/Staves/FourStaff10',
+  SiphoningWand: 'Metadata/Items/Weapons/OneHandWeapons/Wands/FourWand4',
+  HardenedBracers: 'Metadata/Items/Armours/Gloves/FourGlovesDex7',
+  TopazRing: 'Metadata/Items/Rings/FourRing5',
+  RawhideBelt: 'Metadata/Items/Belts/FourBelt1',
+  RubyRing: 'Metadata/Items/Rings/FourRing3',
+  BloodstoneAmulet: 'Metadata/Items/Amulets/FourAmulet7',
+  ImperialRobe: 'Metadata/Items/Armours/BodyArmours/FourBodyInt11',
+} as const;
+
 const EXTRACT = process.env.POE2_GGPK_EXTRACT ?? join(fileURLToPath(new URL('../../../', import.meta.url)), '.ggpk-extract');
 const TABLES_DIR = join(EXTRACT, 'tables/English');
 const available = existsSync(join(TABLES_DIR, 'PassiveSkills.json')) && existsSync(join(EXTRACT, 'config.json'));
@@ -76,10 +90,10 @@ describe.skipIf(!available)('a real character', () => {
     const allocation = { ...ALLOCATION, classId: witch.id };
     // The worn items that have an attribute. The boots and the staff are uniques, here a rare of the base with the same value.
     const equipment = {
-      Helm1: item('Shielded Helm', ['Intelligence3', 14]),
-      Boots1: item('Lizardscale Boots', ['Dexterity3', 18]),
-      Weapon1: item('Roaring Staff', ['Intelligence6', 30]),
-      Weapon2: item('Siphoning Wand', ['Intelligence1', 5]),
+      Helm1: item(BASES.ShieldedHelm, ['Intelligence3', 14]),
+      Boots1: item(BASES.LizardscaleBoots, ['Dexterity3', 18]),
+      Weapon1: item(BASES.RoaringStaff, ['Intelligence6', 30]),
+      Weapon2: item(BASES.SiphoningWand, ['Intelligence1', 5]),
     };
     const held = (weaponSet: 1 | 2, more: readonly number[] = []) =>
       characterAttributes({ str: witch.baseStr, dex: witch.baseDex, int: witch.baseInt }, [
@@ -99,13 +113,13 @@ describe.skipIf(!available)('a real character', () => {
     const allocation = { ...ALLOCATION, classId: tree.classes.find(({ name }) => name === 'Witch')!.id };
     // Every worn item with a resistance.
     const equipment = {
-      Gloves1: item('Hardened Bracers', ['LightningResist5', 28], ['ChaosResist5', 21]),
-      Ring1: item('Topaz Ring', ['FireResist5', 26], ['ColdResist4', 23], ['LightningResist3', 16]),
-      Belt1: item('Rawhide Belt', ['ColdResist1', 9], ['LightningResist3', 16], ['ChaosResist4', 19]),
-      Helm1: item('Shielded Helm', ['ColdResist3', 19], ['LightningResist1', 9]),
-      Ring2: item('Ruby Ring', ['FireResist4', 24], ['ColdResist4', 22]),
-      Amulet1: item('Bloodstone Amulet', ['AllResistances3', 11], ['FireResist2', 11], ['ChaosResist3', 13]),
-      BodyArmour1: item('Imperial Robe', ['FireResist4', 24], ['ColdResist3', 17], ['ChaosResist5', 22]),
+      Gloves1: item(BASES.HardenedBracers, ['LightningResist5', 28], ['ChaosResist5', 21]),
+      Ring1: item(BASES.TopazRing, ['FireResist5', 26], ['ColdResist4', 23], ['LightningResist3', 16]),
+      Belt1: item(BASES.RawhideBelt, ['ColdResist1', 9], ['LightningResist3', 16], ['ChaosResist4', 19]),
+      Helm1: item(BASES.ShieldedHelm, ['ColdResist3', 19], ['LightningResist1', 9]),
+      Ring2: item(BASES.RubyRing, ['FireResist4', 24], ['ColdResist4', 22]),
+      Amulet1: item(BASES.BloodstoneAmulet, ['AllResistances3', 11], ['FireResist2', 11], ['ChaosResist3', 13]),
+      BodyArmour1: item(BASES.ImperialRobe, ['FireResist4', 24], ['ColdResist3', 17], ['ChaosResist5', 22]),
     };
     const implicits = { Ring1: 20, Ring2: 29 };
 

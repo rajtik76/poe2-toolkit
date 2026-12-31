@@ -47,8 +47,8 @@ const data = {
   mods: read('./public/mods/mods.json'),
 };
 
-const crossbow = newItem(data, 'Makeshift Crossbow', 'normal');
-const belt = { ...newItem(data, 'Rawhide Belt', 'rare'), implicits: [{ id: 'BeltImplicitCharmSlots3', values: [2] }] };
+const crossbow = newItem(data, 'Metadata/Items/Weapons/TwoHandWeapons/Crossbows/FourCrossbow1', 'normal');
+const belt = { ...newItem(data, 'Metadata/Items/Belts/FourBelt1', 'rare'), implicits: [{ id: 'BeltImplicitCharmSlots3', values: [2] }] };
 
 console.log(slotTakes(data, 'Weapon1', crossbow), slotTakes(data, 'Offhand1', crossbow)); // true false
 console.log(charmSlots(data, belt)); // 2
@@ -56,7 +56,7 @@ console.log(charmSlots(data, belt)); // 2
 // The crossbow leaves its off hand empty; the belt opens two charm slots of three.
 const { slots } = wornEquipment(data, { Weapon1: crossbow, Belt1: belt });
 
-console.log(slots.filter((slot) => slot.worn).map((slot) => [slot.id, slot.worn!.item.base]));
+console.log(slots.filter((slot) => slot.worn).map((slot) => [slot.id, slot.worn!.name]));
 // [ [ 'Weapon1', 'Makeshift Crossbow' ], [ 'Belt1', 'Rawhide Belt' ] ]
 console.log(slots.filter((slot) => slot.blocked).map((slot) => slot.id)); // [ 'Offhand1' ]
 console.log(slots.filter((slot) => slot.locked).map((slot) => slot.id)); // [ 'Charm3' ]
@@ -92,8 +92,8 @@ it is `equipmentOptions`' too.
 
 Each of **`slots`** has:
 
-- **`worn`**: the item with its base's data (`base`, or the row of the base's name
-  the item names by its `baseVariant`) and its art (`image`: a unique's own, or
+- **`worn`**: the item with its base's data (`base`), the `name` the game shows (its
+  unique's, else its base's) and its art (`image`: a unique's own, or
   the variant an option of its definition picks), or `null`.
 - **`problem`**: why the item given for the slot is not worn, or `null`:
   `unknown` (no such base or unique, or a unique whose `picks` its definition no
@@ -344,10 +344,10 @@ The numbers are in no table of the game's data: the text is `ClientStrings` `Act
 ## What it reads of the data
 
 `PaperdollCoreData` is `{ layout, items, mods, augments }`: the `slots` of
-paperdoll-extractor's `PaperdollData`, item-extractor's items (`itemClass`,
+paperdoll-extractor's `PaperdollData`, item-extractor's items (`name`, `itemClass`,
 `inventoryType`, `classFlags`, `twoHanded`, `icon`, `implicits`, `socketsAs`, a unique's
-`variants`, a base's `baseVariants`, and `width` and
-`height` handed on) and mod-extractor's mods (`rolls`), each by its name or key,
+`variants`, and `width` and
+`height` handed on) and mod-extractor's mods (`rolls`), each by its id,
 rune-extractor's augments (`augments`, optional: without them the charm slots
 they add are not counted; `slotClasses`, `slotFlags`, `type`, `effectStat`,
 `effectStats`, `canSocketInMartialArtistSlots`)

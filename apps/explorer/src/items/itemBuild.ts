@@ -1,7 +1,7 @@
 import { pickStatDescriptions, statIndexOf } from '@poe2-toolkit/ggpk/stat-descriptions';
 import { affixLimits, assembleItem, canBeInstilled, checkUniqueDefinitions, itemBase, ItemPartsError, itemStats, itemTags, jewelProblem, newUnique, socketLimit, socketProblem, uniqueVariant } from '@poe2-toolkit/item-core';
 import type { ItemInstance, ItemMod, ItemParts, ItemProblem, ItemStat, ItemStatSource, UniqueDefinition } from '@poe2-toolkit/item-core';
-import type { Item, ItemBaseVariant } from '@poe2-toolkit/item-extractor';
+import type { Item } from '@poe2-toolkit/item-extractor';
 import type { Mod } from '@poe2-toolkit/mod-extractor';
 import { addableMods, canCorrupt, canRoll, enchantmentKind, essenceSources, fitsItemLevel, gameTier, genesisTreeSources, isBloodforged, isDesecrated, isVaalUnique, liquidEmotionSources, sourceFits, stonefistSources } from '@poe2-toolkit/mod-extractor/rolls';
 import type { AffixLimits, ModSource } from '@poe2-toolkit/mod-extractor/rolls';
@@ -20,9 +20,9 @@ import type { ItemRarity, ItemsPick, Mark, PickedMod } from './urlState';
 /** What buildTooltip is given for an item. */
 export type ItemInput = Extract<TooltipInput, { kind: 'item' }>;
 
-/** Whether a base takes mods here: gear with a mod domain. A unique's mods are not in the game's data. */
+/** Whether a base takes mods here: gear with a mod domain, not one only a unique is on. A unique's mods are not in the game's data. */
 export function craftable(item: Item): boolean {
-  return item.rarity === 'normal' && item.gearCategory !== null && item.modDomain !== null;
+  return item.rarity === 'normal' && item.gearCategory !== null && item.modDomain !== null && !item.uniqueOnly;
 }
 
 /** The rarities a base can be made here: normal, and magic and rare where item-extractor's `rarities` has them (a flask or a charm is never rare). */
@@ -59,7 +59,7 @@ export function notableOptions(passives: Passives): { value: string; label: stri
 }
 
 /** The mods a corruption puts on the base, by mod-extractor's rules; those the data gives no weight, and so no item, left out. */
-export function corruptionOptions(source: ItemSource, item: Item | ItemBaseVariant): { value: string; label: string }[] {
+export function corruptionOptions(source: ItemSource, item: Item): { value: string; label: string }[] {
   return Object.entries(source.mods).flatMap(([id, mod]) =>
     enchantmentKind(id, mod) === 'corruption' && mod.spawnWeights.some(({ weight }) => weight > 0) && canCorrupt(item, id, mod) ? [{ value: id, label: mod.stats.join(' / ') }] : [],
   );
@@ -78,36 +78,25 @@ export function enchantsOf(mods: ItemSource['mods'], { enchant, notable }: Pick<
 /** The kinds of quality a Catalyst gives an item of the base's class (item-extractor's `qualityTypes`), as options: none for most gear. */
 export function qualityKinds(source: ItemSource, { itemClass }: Item): { value: string; label: string }[] {
   return Object.entries(source.qualityTypes).flatMap(([id, kind]) =>
-    itemClass !== null && kind.itemClasses.includes(itemClass) ? [{ value: id, label: `${kind.name} · ${kind.catalyst}` }] : [],
+    itemClass !== null && kind.itemClasses.includes(itemClass) ? [{ value: id, label: `${kind.name} · ${source.items[kind.catalyst]!.name}` }] : [],
   );
 }
 
 /**
- * The rows of a base's name a player's item can be (item-extractor's `baseVariants`, the ones only a unique is on left
- * out): a Two-Stone Ring's three pairs of resistances, a Shrine Sceptre's three Purities. Empty for a base of one row.
+ * The bases of the item's name a player's item can be on, by id (item-extractor's `baseVariants`, the ones only a unique
+ * is on left out): a Two-Stone Ring's three pairs of resistances, a Shrine Sceptre's three Purities. Empty for a base
+ * alone of its name.
  */
-export function baseRows(item: Item): ItemBaseVariant[] {
-  return (item.baseVariants ?? []).filter((row) => !row.uniqueOnly);
-}
-
-/** What tells a row from the others: the skills it grants and its implicits as the game writes them, else its id. */
-export function rowLabel(source: ItemSource, row: ItemBaseVariant): string {
-  const shown = [...row.grantedSkills.map((skill) => skill.name), ...row.implicits.flatMap((id) => source.mods[id]?.stats ?? [])];
-
-  return shown.length === 0 ? row.id : `${row.id} · ${shown.join(' / ')}`;
-}
-
-/** The base the pick is read as (item-core's `itemBase`): the row of its name it picks, else the item itself. */
-export function shownBase(source: ItemSource, item: Item, pick: ItemsPick): Item | ItemBaseVariant {
-  return pick.baseVariant === null ? item : (itemBase(source, { base: pick.item!, baseVariant: pick.baseVariant }) ?? item);
+export function namesakes({ items }: ItemSource, item: Item): string[] {
+  return (item.baseVariants ?? []).filter((id) => !items[id]!.uniqueOnly);
 }
 
 /**
- * The base the item is put together on (item-core's `itemBase` of it): a unique's row of its base too (Guiding Palm's
- * Cold, the Shrine Sceptre of Purity of Ice: the skill it grants), else the pick's as {@link shownBase} reads it.
+ * The base the item is put together on (item-core's `itemBase` of it): a unique's by its definition and its picks
+ * (Guiding Palm's Cold, the Shrine Sceptre of Purity of Ice: the skill it grants), else the item itself.
  */
-export function builtBase(source: ItemSource, item: Item, pick: ItemsPick, instance: ItemInstance | null): Item | ItemBaseVariant {
-  return instance === null ? shownBase(source, item, pick) : (itemBase(source, instance) ?? item);
+export function builtBase(source: ItemSource, item: Item, instance: ItemInstance | null): Item {
+  return instance === null ? item : itemBase(source, instance)!;
 }
 
 /** The explorer's definitions of uniques that fit this extract (item-core's `checkUniqueDefinitions` finds no problem). */
@@ -118,20 +107,15 @@ export function fittingUniques(source: ItemSource, uniques: readonly UniqueDefin
 }
 
 /** The explorer's definition of a unique, where it fits this extract; null for none. */
-export function definitionOf(source: ItemSource, name: string | null): UniqueDefinition | null {
-  return fittingUniques(source).find((definition) => definition.unique === name) ?? null;
+export function definitionOf(source: ItemSource, id: string | null): UniqueDefinition | null {
+  return fittingUniques(source).find((definition) => definition.unique === id) ?? null;
 }
 
 /**
- * The item's art: the row of its base's name it is (item-core's `itemBase`: a Shrine Sceptre of Purity of Ice), a
- * unique's own, or the variant the options of its definition pick (item-core's `uniqueVariant`: Grand Spectrum's
- * Emerald); null for an item without art.
+ * The item's art: its own, or of a unique the variant the options of its definition pick (item-core's `uniqueVariant`:
+ * Grand Spectrum's Emerald); null for an item without art.
  */
 export function artOf(source: ItemSource, item: Item, instance: ItemInstance | null): string | null {
-  if (instance?.unique === undefined && instance?.baseVariant !== undefined) {
-    return itemBase(source, instance)?.icon ?? item.icon;
-  }
-
   const definition = instance?.unique === undefined ? null : definitionOf(source, instance.unique);
   const variant = definition === null ? null : uniqueVariant(definition, instance!.picks);
 
@@ -145,7 +129,7 @@ export function knownPicks(definition: UniqueDefinition, picks: Readonly<Record<
   );
 }
 
-/** A jewel of a base as the sheet puts it in a jewel socket: rare, without mods. */
+/** A jewel of a base, by its id, as the sheet puts it in a jewel socket: rare, without mods. */
 export function jewelOf(base: string): ItemInstance {
   return { base, rarity: 'rare', sockets: [] };
 }
@@ -158,9 +142,8 @@ export function jewelOf(base: string): ItemInstance {
 function partsOf(pick: ItemsPick & { item: string }, unique: boolean, augments: boolean, mods: ItemSource['mods']): ItemParts {
   return {
     ...(unique
-      ? // A row a link names for a unique is checked against its definition's (unique-base for another).
-        { unique: pick.item, picks: pick.picks, ...(pick.baseVariant !== null && { baseVariant: pick.baseVariant }) }
-      : { base: pick.item, ...(pick.baseVariant !== null && { baseVariant: pick.baseVariant }), rarity: pick.rarity, itemLevel: pick.itemLevel, explicits: pick.mods }),
+      ? { unique: pick.item, picks: pick.picks }
+      : { base: pick.item, rarity: pick.rarity, itemLevel: pick.itemLevel, explicits: pick.mods }),
     enchants: enchantsOf(mods, pick),
     ...(pick.enchant !== null && { corrupted: true, twiceCorrupted: pick.twiceCorrupted }),
     mirrored: pick.mirrored,
@@ -205,7 +188,7 @@ export interface ItemAssembly {
  * The pick put together as item-core's `assembleItem` puts an item together, each part checked by the game's rules,
  * else what makes it no item the game can have: the mods (the rarity's slots, the base, families, the item level, their rolls), the quality,
  * the augments in its sockets (Cadigan's Epiphany destroys the sockets of gloves to make a jewel socket), the jewels. A
- * unique the explorer defines is made from its definition. Null for no pick, a name the data lacks and what takes no
+ * unique the explorer defines is made from its definition. Null for no pick, an id the data lacks and what takes no
  * mods (a unique without a definition: its base is unknown).
  */
 export function itemAssembly(source: ItemSource, pick: ItemsPick, runes: RuneData | null = null): ItemAssembly | null {
@@ -311,7 +294,7 @@ export function socketOptions(source: ItemSource, runes: RuneData, item: ItemIns
   return Object.keys(runes).filter((id) => id === item.sockets[index] || socketProblem({ items: source.items, augments: runes, mods: source.mods }, item, index, id) === null);
 }
 
-/** The jewels that go in the item's jewel socket at `index` by item-core's `jewelProblem` (the game's rules), by base, in items.json's order. */
+/** The jewels that go in the item's jewel socket at `index` by item-core's `jewelProblem` (the game's rules), by their bases' ids, in items.json's order. */
 export function jewelOptions(source: ItemSource, runes: RuneData, item: ItemInstance, index: number): string[] {
   return Object.keys(source.items).filter((base) => jewelProblem({ items: source.items, augments: runes, mods: source.mods }, item, index, jewelOf(base)) === null);
 }
@@ -351,7 +334,7 @@ function named(item: ItemInstance, passives: Passives | null): ItemInstance {
  * have, its base as it drops), with only the mods it names and has
  * and the description blocks their stats need (picked with ggpk's `pickStatDescriptions`, so the panel shows them, not
  * the whole files), the item level, the advanced view and the ladders it counts tiers over; with the gems loaded, those
- * a unique's definition names as skills it grants. Null for a name the data lacks.
+ * a unique's definition names as skills it grants. Null for an id the data lacks.
  */
 export function itemInput(source: ItemSource, pick: ItemsPick, runes: RuneSource | null = null, gems: GemSource | null = null, passives: Passives | null = null): ItemInput | null {
   const item = pick.item !== null && Object.hasOwn(source.items, pick.item) ? source.items[pick.item]! : null;
@@ -373,7 +356,7 @@ export function itemInput(source: ItemSource, pick: ItemsPick, runes: RuneSource
   const made =
     instance === null
       ? // What takes no mods (a unique, a base of no gear) still takes the quality its base does, as the chip sets it.
-        { kind: 'item' as const, name: pick.item!, item, mods, descriptions, ...(assembly === null && pick.quality > 0 && qualityOf(item) > 0 && { quality: pick.quality }) }
+        { kind: 'item' as const, ...(item.rarity === 'unique' ? { unique: pick.item! } : { base: pick.item! }), items: { [pick.item!]: item }, mods, descriptions, ...(assembly === null && pick.quality > 0 && qualityOf(item) > 0 && { quality: pick.quality }) }
       : itemInstanceInput(
           instanceData(
             {
@@ -441,12 +424,10 @@ export interface ModOption {
  * with what its implicits, the explicits picked and the augments in the item made (`instance`) allow (a Dusk Amulet's
  * 4 + 2 on a rare, Serle's Triumph's one suffix more, a rare jewel's 2 + 2). None on a normal item.
  */
-export function pickLimits(source: ItemSource, item: Item, pick: ItemsPick, runes: RuneData | null = null, instance: ItemInstance | null = null): AffixLimits {
-  const row = shownBase(source, item, pick);
+export function pickLimits(source: ItemSource, pick: ItemsPick, runes: RuneData | null = null, instance: ItemInstance | null = null): AffixLimits {
   // Its explicits picked count too: a mod that allows one more prefix.
   const read: ItemInstance = {
     base: pick.item!,
-    ...(row !== item && { baseVariant: pick.baseVariant! }),
     rarity: pick.rarity,
     sockets: instance?.sockets ?? [],
     explicits: knownMods(source, pick.mods),
@@ -460,7 +441,7 @@ export function pickLimits(source: ItemSource, item: Item, pick: ItemsPick, rune
 /**
  * The prefixes or suffixes that can still go on the item, by mod-extractor's `addableMods` (the game's rules), each
  * labelled with its tier (`gameTier`) and its lines, by group and best tier first. The item's tags are item-core's
- * `itemTags`: its row's, and once the augments load, those the augments in the item made (`instance`) give it (a warping
+ * `itemTags`: its base's, and once the augments load, those the augments in the item made (`instance`) give it (a warping
  * rune's `soul`).
  */
 export function modOptions(
@@ -476,16 +457,13 @@ export function modOptions(
   }
 
   const ids = knownMods(source, pick.mods).map(({ id }) => id);
-  // The row of the base's name picked, with the tags the mods roll on.
-  const row = shownBase(source, item, pick);
-  // The row read (none for a row the data lacks: the base shown), and the augments in the item made: not one its socket
-  // does not let in, nor one Cadigan's Epiphany destroyed.
-  const read: ItemInstance = { base: pick.item!, ...(row !== item && { baseVariant: pick.baseVariant! }), rarity: pick.rarity, sockets: instance?.sockets ?? [] };
-  const base = { ...row, base: pick.item!, tags: itemTags({ items: source.items, augments: runes ?? {}, mods: source.mods }, read) };
+  // With the augments in the item made: not one its socket does not let in, nor one Cadigan's Epiphany destroyed.
+  const read: ItemInstance = { base: pick.item!, rarity: pick.rarity, sockets: instance?.sockets ?? [] };
+  const base = { ...item, base: pick.item!, tags: itemTags({ items: source.items, augments: runes ?? {}, mods: source.mods }, read) };
 
   const sources = modSources(source);
 
-  return addableMods(base, source.mods, ids, { rarity: pick.rarity, itemLevel: pick.itemLevel, limits: pickLimits(source, item, pick, runes, instance), sources, bones: source.bones, desecrated: marksDesecrated(pick) })
+  return addableMods(base, source.mods, ids, { rarity: pick.rarity, itemLevel: pick.itemLevel, limits: pickLimits(source, pick, runes, instance), sources, bones: source.bones, desecrated: marksDesecrated(pick) })
     .filter((id) => source.mods[id]!.generationType === type)
     .map((id) => {
       const mod = source.mods[id]!;
@@ -563,7 +541,7 @@ export function fittingMods(source: ItemSource, pick: ItemsPick, runes: RuneData
   const sockets = runes === null ? {} : { sockets: pick.sockets };
   const fits = (explicits: readonly PickedMod[]): boolean => {
     try {
-      assembleItem(data, { base: pick.item!, ...(pick.baseVariant !== null && { baseVariant: pick.baseVariant }), rarity: pick.rarity, itemLevel: pick.itemLevel, corrupted: pick.enchant !== null, explicits, ...sockets });
+      assembleItem(data, { base: pick.item!, rarity: pick.rarity, itemLevel: pick.itemLevel, corrupted: pick.enchant !== null, explicits, ...sockets });
 
       return true;
     } catch (error) {

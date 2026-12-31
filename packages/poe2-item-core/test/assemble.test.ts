@@ -6,6 +6,7 @@ import { assembleItem, canBeInstilled, itemTags, ItemPartsError, uniqueModProble
 import type { AssembleData, AssembleMod, CoreAugment, CoreBase, ExplicitMod, ItemMod, ItemParts, ItemProblem } from '../src/index';
 
 const base = (itemClass: string, maxSockets: number, extra: Partial<CoreBase> = {}): CoreBase => ({
+  name: 'Base',
   itemClass,
   classFlags: ['ARMOUR'],
   maxSockets,
@@ -49,8 +50,8 @@ const DATA: AssembleData = {
     'Life Flask': base('LifeFlask', 0, { rarities: ['normal', 'magic', 'unique'], socketCap: 0 }),
     Ruby: base('Jewel', 0, { classFlags: [], tags: ['default', 'jewel'], modDomain: 'Jewel', rarities: ['magic', 'rare', 'unique'], maxQuality: 0 }),
     Emerald: base('Jewel', 0, { classFlags: [], tags: ['default', 'jewel'], modDomain: 'Jewel', rarities: ['magic', 'rare', 'unique'], socketCap: 0, maxQuality: 0 }),
-    'Tabula Rasa': { itemClass: null, classFlags: null, maxSockets: null, maxQuality: null, rarity: 'unique' },
-    'Grand Spectrum': { itemClass: null, classFlags: null, maxSockets: null, maxQuality: null, rarity: 'unique', variants: [{}, {}] },
+    'Tabula Rasa': { name: 'Unique', itemClass: null, classFlags: null, maxSockets: null, maxQuality: null, rarity: 'unique' },
+    'Grand Spectrum': { name: 'Unique', itemClass: null, classFlags: null, maxSockets: null, maxQuality: null, rarity: 'unique', variants: [{}, {}] },
   },
   augments: {
     'Iron Rune': augment(['Body Armour']),
@@ -441,7 +442,7 @@ describe('assembleItem: a base and its mods', () => {
   });
 
   it('reads a base without implicits, a mods domain or tags as having none', () => {
-    const bare: CoreBase = { itemClass: 'Body Armour', classFlags: ['ARMOUR'], maxSockets: null, maxQuality: 20 };
+    const bare: CoreBase = { name: 'Bare', itemClass: 'Body Armour', classFlags: ['ARMOUR'], maxSockets: null, maxQuality: 20 };
 
     expect(thrown({ base: 'Bare', rarity: 'magic', implicits: [mod('ArmourImplicit')], explicits: [mod('Life1')] }, { ...DATA, items: { ...DATA.items, Bare: bare } }).map(({ part, problem }) => [part, problem])).toEqual([
       ['implicit', 'not-implicit'],
@@ -628,7 +629,7 @@ describe('assembleItem: enchantments, copies and foils', () => {
     ]);
     expect(thrown(cuirass({ enchants: [mod('Corruption1')] }))).toEqual([problem(0, 'Corruption1', 'not-corrupted')]);
     // A base of no domain and no tags takes none.
-    const bare = { ...DATA, items: { ...DATA.items, Bare: { itemClass: null, classFlags: null, maxSockets: 0, maxQuality: 0 } } };
+    const bare = { ...DATA, items: { ...DATA.items, Bare: { name: 'Bare', itemClass: null, classFlags: null, maxSockets: 0, maxQuality: 0 } } };
     expect(thrown({ base: 'Bare', corrupted: true, enchants: [mod('Corruption1')] }, bare)).toEqual([problem(0, 'Corruption1', 'not-on-base')]);
   });
 
@@ -806,7 +807,7 @@ describe('itemTags', () => {
 
   it('gives none for a base the data does not have, and only the augments for a base without tags', () => {
     expect(itemTags(data, { base: 'Gone', rarity: 'normal', sockets: ['Warping'] })).toEqual([]);
-    const bare: CoreBase = { itemClass: 'Body Armour', classFlags: ['ARMOUR'], maxSockets: 1, maxQuality: 20 };
+    const bare: CoreBase = { name: 'Bare', itemClass: 'Body Armour', classFlags: ['ARMOUR'], maxSockets: 1, maxQuality: 20 };
 
     expect(itemTags({ ...data, items: { Bare: bare } }, { base: 'Bare', rarity: 'normal', sockets: ['Warping'] })).toEqual(['soul', 'armour']);
   });

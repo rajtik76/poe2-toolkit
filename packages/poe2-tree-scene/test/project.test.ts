@@ -89,7 +89,7 @@ describe('nodeAt', () => {
 describe('project: what reaches the screen', () => {
   const size = { width: 800, height: 600 };
   const base = scene();
-  const jewel = { name: 'Ruby', rarity: 'RARE', baseType: 'Ruby', mods: ['+10 to Strength'] };
+  const jewel = { name: 'Ruby', rarity: 'RARE', base: 'Metadata/Items/Jewels/JewelStr', mods: ['+10 to Strength'] };
 
   function projected(over: Partial<Scene>) {
     return project({ ...base, nodes: [], connections: [], masteryEffects: [], ...over }, viewport, size);

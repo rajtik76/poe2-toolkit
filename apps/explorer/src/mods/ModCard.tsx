@@ -4,6 +4,7 @@ import { Field } from '../ui/Field';
 import { IconButton } from '../ui/IconButton';
 import { NumberInput } from '../ui/NumberInput';
 import { Select } from '../ui/Select';
+import type { SelectOption } from '../ui/Select';
 import type { ModLines, ModOnBase } from './modBuild';
 import { markedLines, ModText } from './ModText';
 import type { ModTextKit } from './ModText';
@@ -20,7 +21,7 @@ export interface ModCardProps {
   /** Its lines at the roll as an item shows them (tooltip-core's `modLines`); null until the tooltip data loads. */
   itemLines: readonly Line[] | null;
   /** The bases it rolls on, by name; the select's options. */
-  bases: readonly string[];
+  bases: readonly SelectOption[];
   /** The mod on the base shown; null where it rolls on none. */
   onBase: ModOnBase | null;
   onChange: (pick: ModsPick) => void;
@@ -141,7 +142,7 @@ export function ModCard({ id, mod, pick, values, lines, itemLines, bases, onBase
           <>
             <Field label="On a base">
               {(label) => (
-                <Select value={onBase.base} options={bases.map((name) => ({ value: name, label: name }))} onChange={(base) => onChange({ ...pick, base })} labelledBy={label} />
+                <Select value={onBase.base} options={bases} onChange={(base) => onChange({ ...pick, base })} labelledBy={label} />
               )}
             </Field>
             <p className="mod-on-base">

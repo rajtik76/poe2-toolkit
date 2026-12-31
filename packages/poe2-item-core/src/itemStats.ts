@@ -1,6 +1,6 @@
 /** What an item gives, stat by stat: each value with the mod, the augment or the jewel it comes from, and their sums. */
 
-import { baseRow } from './bases.js';
+import { itemBase } from './bases.js';
 import { uniqueLines } from './definitions.js';
 import { own } from './own.js';
 import { modIncrease, modRaises, raisedValue } from './raise.js';
@@ -157,10 +157,10 @@ function ownStats(data: ItemStatsData, item: ItemInstance, base: CoreBase): Item
  * rolls, and one without `tagIds` where something raises mods by them: a sum without them would be wrong without a word.
  */
 export function itemStats(data: ItemStatsData, item: ItemInstance): ItemStat[] {
-  const base = baseRow(data, item);
+  const base = itemBase(data, item);
 
   if (base === undefined) {
-    throw new Error(`no base "${item.baseVariant ?? item.base}"`);
+    throw new Error(`no base "${item.base}"`);
   }
 
   const stats = ownStats(data, item, base);

@@ -15,6 +15,9 @@ const mod = (level: number, tier: number | null, over: Partial<RollMod> = {}): R
   ...over,
 });
 
+/** Fists of Stone, by id: what a Martial Artist's gloves turn into. */
+const FISTS = 'Metadata/Items/Armours/Gloves/FourGlovesDexIntAscendancy';
+
 const WAND = { modDomain: 'Item', tags: ['wand', 'default'] };
 const RING = { modDomain: 'Item', tags: ['ring', 'default'] };
 
@@ -386,10 +389,10 @@ describe('mod sources', () => {
   });
 
   it("gives a Liquid Emotion's mods as sources on the jewels it goes on, by the item's base", () => {
-    const sources = liquidEmotionSources({ A: { liquidEmotionBases: ['Ruby', 'Time-Lost Ruby'] }, B: {} });
-    const ruby = { itemClass: 'Jewel', tags: ['jewel'], base: 'Ruby' };
+    const sources = liquidEmotionSources({ A: { liquidEmotionBases: ['Metadata/Items/Jewels/JewelStr', 'Metadata/Items/Jewels/JewelRadiusStr'] }, B: {} });
+    const ruby = { itemClass: 'Jewel', tags: ['jewel'], base: 'Metadata/Items/Jewels/JewelStr' };
 
-    expect(sources).toEqual([{ mod: 'A', itemClasses: ['Jewel'], bases: ['Ruby', 'Time-Lost Ruby'], source: 'liquid emotion' }]);
+    expect(sources).toEqual([{ mod: 'A', itemClasses: ['Jewel'], bases: ['Metadata/Items/Jewels/JewelStr', 'Metadata/Items/Jewels/JewelRadiusStr'], source: 'liquid emotion' }]);
     expect([sourceFits(ruby, sources[0]!), sourceFits({ ...ruby, base: 'Emerald' }, sources[0]!)]).toEqual([true, false]);
     // An item that does not say its base.
     expect(sourceFits({ itemClass: 'Jewel', tags: ['jewel'] }, sources[0]!)).toBe(false);
@@ -403,8 +406,8 @@ describe('mod sources', () => {
       HandWrapsSpeed: from('Unique', 'Speed'), HandWrapsVaal: from('Suffix', 'Speed'), HandWrapsOdd: from('Suffix', null), HandWrapsGone: from('Suffix', 'Gone'),
     });
 
-    expect(sources).toEqual([{ mod: 'HandWrapsLife', itemClasses: ['Gloves'], bases: ['Fists of Stone', 'Runeforged Fists of Stone'], source: 'way of the stonefist' }]);
-    expect(['Fists of Stone', 'Runeforged Fists of Stone', 'Runeforged Stocky Mitts'].map((base) => sourceFits({ itemClass: 'Gloves', tags: ['gloves'], base }, sources[0]!))).toEqual([true, true, false]);
+    expect(sources).toEqual([{ mod: 'HandWrapsLife', itemClasses: ['Gloves'], bases: [FISTS, `${FISTS}Verisium`], source: 'way of the stonefist' }]);
+    expect([FISTS, `${FISTS}Verisium`, 'Metadata/Items/Armours/Gloves/FourGlovesStr1Verisium'].map((base) => sourceFits({ itemClass: 'Gloves', tags: ['gloves'], base }, sources[0]!))).toEqual([true, true, false]);
   });
 
   it('counts a modifier of Fists of Stone as the ordinary one it was: its family, prefix or suffix', () => {
@@ -413,8 +416,8 @@ describe('mod sources', () => {
       Armour: affix('Prefix', 'Armour'), Evasion: affix('Prefix', 'Evasion'), Pierce: affix('Suffix', 'Pierce'),
       WrapArmour: affix('Prefix', 'More', 'Armour'), WrapEvasion: affix('Prefix', 'More', 'Evasion'), WrapPierce: affix('Prefix', 'Pierce', 'Pierce'), WrapGone: affix('Suffix', 'Gone', 'Gone'),
     };
-    const fists = { ...PLAIN_GLOVES, base: 'Fists of Stone' };
-    const sources = ['WrapArmour', 'WrapEvasion', 'WrapPierce', 'WrapGone'].map((id): ModSource => ({ mod: id, itemClasses: ['Gloves'], bases: ['Fists of Stone'], source: 'way of the stonefist' }));
+    const fists = { ...PLAIN_GLOVES, base: FISTS };
+    const sources = ['WrapArmour', 'WrapEvasion', 'WrapPierce', 'WrapGone'].map((id): ModSource => ({ mod: id, itemClasses: ['Gloves'], bases: [FISTS], source: 'way of the stonefist' }));
 
     expect(addableMods(fists, mods, ['WrapArmour'], { rarity: 'rare', sources })).toEqual(['WrapEvasion', 'WrapPierce', 'WrapGone']);
     // A magic pair's one suffix is taken by what is a prefix there.

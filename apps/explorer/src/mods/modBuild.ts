@@ -1,9 +1,11 @@
 import { renderBlock, renderRange, shownValues, statIndexOf } from '@poe2-toolkit/ggpk/stat-descriptions';
 import type { StatDescriptions } from '@poe2-toolkit/ggpk/stat-descriptions';
-import type { Item, ItemData } from '@poe2-toolkit/item-extractor';
+import type { Item } from '@poe2-toolkit/item-extractor';
 import type { Mod, ModLadders } from '@poe2-toolkit/mod-extractor';
 import { canRoll, gameTier, spawnWeight } from '@poe2-toolkit/mod-extractor/rolls';
 import { rawModValues } from '@poe2-toolkit/mod-extractor/values';
+import type { ItemSource } from '../data/itemBundle';
+import { baseLabel } from '../items/itemQuery';
 
 /** The value of each roll: the one picked where it is in the roll's range, else the top of the range. */
 export function rollOf(mod: Mod, roll: readonly number[]): number[] {
@@ -54,20 +56,22 @@ export function modLines(descriptions: StatDescriptions, mod: Mod, values: reado
   };
 }
 
-/** The bases the mod rolls on (mod-extractor's canRoll: its domain, its first matching spawn weight), by name. */
-export function fittingBases(items: ItemData, mod: Mod): string[] {
-  return Object.keys(items)
-    .filter((name) => canRoll(items[name]!, mod))
-    .sort((a, b) => a.localeCompare(b));
+/** The bases the mod rolls on (mod-extractor's canRoll: its domain, its first matching spawn weight), by id, as options by name. */
+export function fittingBases(source: Pick<ItemSource, 'items' | 'mods'>, mod: Mod): { value: string; label: string }[] {
+  return Object.keys(source.items)
+    .filter((id) => canRoll(source.items[id]!, mod))
+    .map((id) => ({ value: id, label: baseLabel(source, id) }))
+    .sort((a, b) => a.label.localeCompare(b.label));
 }
 
 /** The mod on a base: the weight it rolls with there, and the tier the game's advanced tooltip shows (T1 the best). */
 export interface ModOnBase {
+  /** The base's id. */
   base: string;
   spawnWeight: number;
   gameTier: number | null;
 }
 
-export function modOnBase(name: string, item: Item, ladders: ModLadders, id: string, mod: Mod): ModOnBase {
-  return { base: name, spawnWeight: spawnWeight(item, mod), gameTier: gameTier(item, ladders, id) };
+export function modOnBase(base: string, item: Item, ladders: ModLadders, id: string, mod: Mod): ModOnBase {
+  return { base, spawnWeight: spawnWeight(item, mod), gameTier: gameTier(item, ladders, id) };
 }

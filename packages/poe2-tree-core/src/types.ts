@@ -95,7 +95,7 @@ export interface QuestPassive {
 /** The sizes a jewel's circle has, the jewel bases that have one by themselves, and the art it is drawn with. */
 export interface JewelRadii {
   sizes: JewelRadiusSize[];
-  /** Base name -> {@link JewelRadiusSize.id}: `"Time-Lost Ruby": "Small"`. */
+  /** The base's id -> {@link JewelRadiusSize.id}: a Time-Lost Ruby's `Metadata/Items/Jewels/JewelRadiusStr` is `Small`. */
   bases: Record<string, string>;
   /** Art sets by the game's id: `Default`, and one per conqueror of a timeless jewel (`Kalguuran`, `Abyss`, ...). */
   art: Record<string, JewelRadiusArt>;
@@ -369,7 +369,8 @@ export interface JewelInfo {
   name: string;
   /** Upper-case PoB form: NORMAL / MAGIC / RARE / UNIQUE. */
   rarity: string;
-  baseType: string;
+  /** The jewel's base, by the game's id: `Metadata/Items/Jewels/JewelRadiusStr`, a Time-Lost Ruby. */
+  base: string;
   /** The mod lines as the item shows them. */
   mods: string[];
   /**

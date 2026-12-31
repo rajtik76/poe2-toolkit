@@ -14,7 +14,7 @@ import { DetailHead, DetailPanel, StageTabs } from '../inspector/StagePanel';
 import { StatBreakdown } from '../inspector/StatBreakdown';
 import { artIn, stripOf } from '../inspector/stripOf';
 import { statSourceName } from '../items/itemBuild';
-import { holds, itemName } from './names';
+import { holds } from './names';
 import { paperdollCode } from './paperdollCode';
 import { PAPERDOLL_REACT_STAGE, PAPERDOLL_TABS } from './paperdollTabs';
 import type { PaperdollPick } from './urlState';
@@ -69,7 +69,7 @@ export function PaperdollPanel({ source, scene, stats, equipment, items, runes, 
   const given = stats.filter((each) => each.source.kind === 'item' && each.source.slot === pick.slot);
   const slotImages = stripOf(artIn(layoutSlot), artUrl);
   const itemImages = stripOf([item?.image ?? null], artUrl);
-  const title = augment !== null ? runes[augment]!.name : (item === null ? pick.slot : itemName(item.item));
+  const title = augment !== null ? runes[augment]!.name : (item === null ? pick.slot : item.name);
   // Not in the scene: a slot the character has not (turned off on the left), or a weapon set's not shown.
   const missing = slot === null ? (layoutSlot.unlockable ? 'not unlocked' : 'other weapon set') : null;
   const shown =

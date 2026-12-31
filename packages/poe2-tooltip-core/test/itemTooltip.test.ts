@@ -4,9 +4,11 @@ import { describe, expect, it } from 'vitest';
 import EXAMPLES from '../examples/raised-values.json' with { type: 'json' };
 
 import { TOOLTIP_COLOURS, buildTooltip, itemModIncreases, itemProperties, rolledValues } from '../src/index.js';
-import type { ItemModsInput, ItemTooltipInput, Line, RaisedRoll, Tooltip, TooltipData, TooltipMod, TooltipModRaise } from '../src/index.js';
+import type { ItemTooltipInput, Line, RaisedRoll, Tooltip, TooltipData, TooltipMod, TooltipModRaise } from '../src/index.js';
 import { itemMods } from '../src/itemMods.js';
-import { augment, DATA, DESCRIPTIONS, item, mod, RUNE_DESCRIPTIONS, sockets } from './fixture.js';
+import type { ModsInput } from '../src/itemMods.js';
+import { augment, DATA, DESCRIPTIONS, item, mod, RUNE_DESCRIPTIONS, sockets, byIds } from './fixture.js';
+import type { ItemEntriesInput } from './fixture.js';
 
 const text = (line: Line): string => line.map((span) => span.text).join('');
 const lines = (tooltip: Tooltip): string[][] => tooltip.sections.map((section) => section.map(text));
@@ -23,12 +25,12 @@ const MODS: Record<string, TooltipMod> = {
 
 const header = (kind: string) => ({ left: `${kind}-left`, middle: `${kind}-middle`, right: `${kind}-right` });
 
-const build = (input: Partial<ItemTooltipInput> & Pick<ItemTooltipInput, 'item'>): Tooltip =>
-  buildTooltip({ kind: 'item', name: 'Base', mods: MODS, descriptions: DESCRIPTIONS, ...input }, DATA);
+const build = (input: Partial<ItemEntriesInput> & Pick<ItemEntriesInput, 'item'>): Tooltip =>
+  buildTooltip(byIds({ kind: 'item', name: 'Base', mods: MODS, descriptions: DESCRIPTIONS, ...input }), DATA);
 
 /** The properties of a test item with these mods, each rolled at the values given. */
-const properties = (input: Partial<ItemTooltipInput> & Pick<ItemTooltipInput, 'item'>, rolled: Record<string, number[]> = {}) =>
-  itemProperties({ mods: MODS, explicits: Object.entries(rolled).map(([id, values]) => ({ id, values })), ...input });
+const properties = (input: Partial<ItemEntriesInput> & Pick<ItemEntriesInput, 'item'>, rolled: Record<string, number[]> = {}) =>
+  itemProperties(byIds({ mods: MODS, explicits: Object.entries(rolled).map(([id, values]) => ({ id, values })), ...input }));
 
 const SWORD = item({ weapon: { damageMin: 10, damageMax: 20, critical: 500, attackTime: 800, reloadTime: 0 }, classLabel: 'Sword', classLabelMarkup: '[Sword]' });
 
@@ -62,13 +64,13 @@ describe('an item tooltip', () => {
     const runic = { ...DATA.frames.Rare!, header: header('runic-rare-single'), headerDouble: header('runic-rare') };
     const withRunic = { ...DATA, frames: { ...DATA.frames, RunicRare: runic } };
 
-    expect(buildTooltip({ kind: 'item', name: 'Base', item: runeforged, mods: MODS, rarity: 'rare', title: 'Armageddon Talons' }, withRunic).header).toEqual(runic.headerDouble);
+    expect(buildTooltip(byIds({ kind: 'item', name: 'Base', item: runeforged, mods: MODS, rarity: 'rare', title: 'Armageddon Talons' }), withRunic).header).toEqual(runic.headerDouble);
     // Tooltip data from before the runic frames: the rarity's own.
     expect(build({ item: runeforged, rarity: 'rare', title: 'Armageddon Talons' }).header).toEqual(DATA.frames.Rare!.headerDouble);
   });
 
   it("raises the level requirement by every mod's level: a prefix's, an implicit's, a unique's and an enchantment's", () => {
-    const level = (input: Partial<ItemTooltipInput>): number => properties({ item: item(), ...input }).requirements.level;
+    const level = (input: Partial<ItemEntriesInput>): number => properties({ item: item(), ...input }).requirements.level;
 
     expect(level({ explicits: ['Life'] })).toBe(40);
     expect(level({ explicits: ['LifeAgain'] })).toBe(8);
@@ -156,7 +158,7 @@ describe('an item tooltip', () => {
   });
 
   it("writes a fixed mod's own line without the descriptions, and refuses rolled values it cannot write", () => {
-    const input = { kind: 'item', name: 'Base', item: item(), mods: MODS } as const;
+    const input = byIds({ item: item(), mods: MODS });
 
     expect(buildTooltip({ ...input, implicits: ['FixedLife'] }, DATA).sections.map((section) => section.map(text))).toEqual([['+7 to maximum Life']]);
     expect(buildTooltip({ ...input, implicits: [] }, DATA).sections).toEqual([]);
@@ -213,10 +215,10 @@ describe('an item tooltip', () => {
   it("gives Tabula Rasa's stat no requirement and no energy shield, its base's though it has", () => {
     const mods = { ...MODS, Tabula: mod([['local_unique_tabula_rasa_no_requirement_or_energy_shield', 1, 1]]) };
     const garment = item({ dropLevel: 20, req: { str: 0, dex: 0, int: 30 }, armour: { armour: 0, evasion: 0, energyShield: 40, ward: 0, block: 0 } });
-    const properties = itemProperties({ item: garment, mods, explicits: ['Tabula'] });
+    const properties = itemProperties(byIds({ item: garment, mods, explicits: ['Tabula'] }));
 
     expect([properties.energyShield, properties.requirements]).toEqual([null, { level: 0, str: 0, dex: 0, int: 0 }]);
-    expect(itemProperties({ item: garment, mods }).energyShield).toEqual({ value: 40, modified: false });
+    expect(itemProperties(byIds({ item: garment, mods })).energyShield).toEqual({ value: 40, modified: false });
   });
 
   it("sums the socketed augments' stats by stat and writes them without their slot, as the game does", () => {
@@ -261,10 +263,10 @@ describe('an item tooltip', () => {
 
     // Six of 11.6 are 66 in the game (Atziri's Splendour, 1.0.1.2.2), and of 8.12 are 48.
     expect(text('Cores', 16)).toEqual(expect.arrayContaining(['+66% to Fire Resistance', 'Bonded: +48 to maximum Mana']));
-    expect(itemProperties(input('Cores', 16, shield)).energyShield?.value).toBe(106);
+    expect(itemProperties(byIds(input('Cores', 16, shield))).energyShield?.value).toBe(106);
     // What raises another kind does not.
     expect(text('Runes', 100)).toContain('+60% to Fire Resistance');
-    expect(itemProperties(input('Runes', 100, shield)).energyShield?.value).toBe(100);
+    expect(itemProperties(byIds(input('Runes', 100, shield))).energyShield?.value).toBe(100);
   });
 
   it("falls back on an augment's own lines where its stats cannot be written", () => {
@@ -276,7 +278,7 @@ describe('an item tooltip', () => {
 
     // The mods' descriptions alone lack the rune's stat; no descriptions at all write nothing.
     expect(lines(build({ item: item(), augmentSlots: ['Armour'], ...sockets([{ augment: rune }]) }))).toEqual([['+10% to Fire Resistance']]);
-    expect(lines(buildTooltip({ kind: 'item', name: 'Base', item: item(), mods: {}, augmentSlots: ['Armour'], ...sockets([{ augment: rune }]) }, DATA))).toEqual([
+    expect(lines(buildTooltip(byIds({ kind: 'item', name: 'Base', item: item(), mods: {}, augmentSlots: ['Armour'], ...sockets([{ augment: rune }]) }), DATA))).toEqual([
       ['+10% to Fire Resistance'],
     ]);
   });
@@ -416,7 +418,7 @@ describe('an item tooltip', () => {
   it('shows a mod with no rolls by its own text', () => {
     const textOnly = mod([], { stats: ['Has a strange glow'], generationType: 'Unique' });
 
-    expect(lines(buildTooltip({ kind: 'item', name: 'Base', item: item(), mods: { textOnly }, descriptions: DESCRIPTIONS, explicits: ['textOnly'] }, DATA)))
+    expect(lines(buildTooltip(byIds({ kind: 'item', name: 'Base', item: item(), mods: { textOnly }, descriptions: DESCRIPTIONS, explicits: ['textOnly'] }), DATA)))
       .toEqual([['Has a strange glow']]);
   });
 
@@ -449,10 +451,10 @@ describe('an item tooltip', () => {
 
   it('draws a row per element and chaos damage, each in its colour', () => {
     const tooltip = build({ item: SWORD, explicits: [] });
-    const elemental = itemProperties({ item: SWORD, mods: MODS });
+    const elemental = itemProperties(byIds({ item: SWORD, mods: MODS }));
 
     expect(elemental.elemental).toEqual([]);
-    const both = buildTooltip({
+    const both = buildTooltip(byIds({
       kind: 'item',
       name: 'Base',
       item: SWORD,
@@ -464,7 +466,7 @@ describe('an item tooltip', () => {
         ]),
       },
       implicits: ['Both'],
-    }, DATA);
+    }), DATA);
     const rows = both.sections[0]!;
 
     expect(tooltip.sections[0]!.map(text)).toContain('Physical Damage: 10-20');
@@ -483,10 +485,10 @@ describe('an item tooltip', () => {
   });
 
   it('throws for a rarity the data has no frame for, as tooltip data from before item tooltips', () => {
-    expect(() => buildTooltip({ kind: 'item', name: 'Base', item: item(), mods: {} }, { ...DATA, frames: { Currency: DATA.frames.Currency! } })).toThrow(
+    expect(() => buildTooltip(byIds({ kind: 'item', name: 'Base', item: item(), mods: {} }), { ...DATA, frames: { Currency: DATA.frames.Currency! } })).toThrow(
       'no item frame "Normal"',
     );
-    expect(() => buildTooltip({ kind: 'item', name: 'Base', item: item(), mods: {} }, { ...DATA, frames: undefined! })).toThrow('no item frame');
+    expect(() => buildTooltip(byIds({ kind: 'item', name: 'Base', item: item(), mods: {} }), { ...DATA, frames: undefined! })).toThrow('no item frame');
   });
 });
 
@@ -520,14 +522,14 @@ describe('enchantments', () => {
   it("applies them to the item's properties, as its other mods", () => {
     const sword = { item: SWORD, mods: enchants };
 
-    expect(itemProperties({ ...sword, enchants: [{ id: 'CorruptionPhys', values: [20] }] }).physical).toEqual({ min: 12, max: 24, modified: true });
+    expect(itemProperties(byIds({ ...sword, enchants: [{ id: 'CorruptionPhys', values: [20] }] })).physical).toEqual({ min: 12, max: 24, modified: true });
   });
 
   it('shows no line for a notable not named, and refuses one it cannot name or write', () => {
     expect(lines(build({ ...amulet, enchants: ['GrantedPassive'] }))[1]).toEqual(['+15 to maximum Life']);
     expect(() => build({ ...amulet, enchants: [{ id: 'GrantedPassive', values: [1] }] })).toThrow('no passive 1');
-    expect(() => buildTooltip({ kind: 'item', name: 'Base', item: item(), mods: enchants, enchants: [instilled], descriptions: DESCRIPTIONS }, DATA)).toThrow('no passive 57190');
-    expect(() => buildTooltip({ kind: 'item', name: 'Base', item: item(), mods: enchants, enchants: [instilled], passives }, DATA)).toThrow('mod "GrantedPassive" has values');
+    expect(() => buildTooltip(byIds({ kind: 'item', name: 'Base', item: item(), mods: enchants, enchants: [instilled], descriptions: DESCRIPTIONS }), DATA)).toThrow('no passive 57190');
+    expect(() => buildTooltip(byIds({ kind: 'item', name: 'Base', item: item(), mods: enchants, enchants: [instilled], passives }), DATA)).toThrow('mod "GrantedPassive" has values');
     expect(() => build({ ...amulet, enchants: [instilled], descriptions: RUNE_DESCRIPTIONS })).toThrow('the descriptions have no line for it');
   });
 });
@@ -539,7 +541,7 @@ describe('a mirrored item and a foil unique', () => {
 
   it('says "Twice Corrupted" in place of "Corrupted", its keyword alone linked', () => {
     const data = { ...DATA, keywords: { ...DATA.keywords, Corrupted: Object.values(DATA.keywords)[0]! } };
-    const tooltip = buildTooltip({ kind: 'item', name: 'Base', item: item(), mods: {}, corrupted: true, twiceCorrupted: true }, data);
+    const tooltip = buildTooltip(byIds({ kind: 'item', name: 'Base', item: item(), mods: {}, corrupted: true, twiceCorrupted: true }), data);
 
     expect(tooltip.sections).toEqual([[[{ text: 'Twice ', colour: TOOLTIP_COLOURS.itemCorrupted }, { text: 'Corrupted', colour: TOOLTIP_COLOURS.itemCorrupted, keyword: 'Corrupted' }]]]);
   });
@@ -552,7 +554,7 @@ describe('a mirrored item and a foil unique', () => {
 
   it('draws a foil unique in the foil frame', () => {
     const foil = { ...DATA.frames.Unique!, headerDouble: header('foil'), colour: '#82ad6a' };
-    const tooltip = buildTooltip({ kind: 'item', name: 'Base', title: 'Svalinn', item: item(), mods: MODS, rarity: 'unique', foil: true }, { ...DATA, frames: { ...DATA.frames, Foil: foil } });
+    const tooltip = buildTooltip(byIds({ kind: 'item', name: 'Base', title: 'Svalinn', item: item(), mods: MODS, rarity: 'unique', foil: true }), { ...DATA, frames: { ...DATA.frames, Foil: foil } });
 
     expect(tooltip.header).toEqual(foil.headerDouble);
     expect(tooltip.title[0]!.colour).toBe('#82ad6a');
@@ -567,7 +569,7 @@ describe('a kind of quality (a Catalyst)', () => {
     Unscalable: { ...mod([['base_maximum_life', 100, 200]], { tagIds: ['life'] }), rolls: [{ stat: 'base_maximum_life', min: 100, max: 200, scalable: false }] },
     Phys: mod([['local_physical_damage_+%', 40, 49]], { tagIds: ['physical'] }),
   };
-  const values = (input: Partial<ItemTooltipInput>) => {
+  const values = (input: Partial<ItemEntriesInput>) => {
     const { implicits, explicits } = itemMods({ item: item(), mods: tagged, quality: 4, qualityType: life, ...input });
 
     return [...implicits, ...explicits].map((entry) => entry.values);
@@ -617,11 +619,11 @@ describe("a mod that raises the item's other mods", () => {
   const fireQuality = { name: 'Quality (Fire Modifiers)', tags: ['fire'], implicits: true, explicits: true };
   const fire = { id: 'Fire', values: [36] };
   const life = { id: 'Life', values: [150] };
-  const read = (input: Partial<ItemModsInput>) => {
+  const read = (input: Partial<ModsInput>) => {
     const whole = { item: item(), mods: pool, ...input };
     const { implicits, explicits } = itemMods(whole);
 
-    return { implicits: implicits.map(({ values }) => values), explicits: explicits.map(({ values }) => values), by: itemModIncreases(whole) };
+    return { implicits: implicits.map(({ values }) => values), explicits: explicits.map(({ values }) => values), by: itemModIncreases(byIds(whole)) };
   };
 
   it('raises the explicits of its tag, rounded down, and neither itself, the implicits nor the enchantments', () => {
@@ -674,13 +676,13 @@ describe("a mod that raises the item's other mods", () => {
     const bow = { ...SWORD, implicits: ['Flat'] };
     const mods = { ...pool, Flat: mod([['local_minimum_added_chaos_damage', 7, 7], ['local_maximum_added_chaos_damage', 11, 11]], { tagIds: ['chaos'] }) };
 
-    expect(itemProperties({ item: bow, mods }).chaos).toEqual({ min: 7, max: 11, modified: false });
-    expect(itemProperties({ item: bow, mods, explicits: ['Implicits'] }).chaos).toEqual({ min: 14, max: 22, modified: true });
+    expect(itemProperties(byIds({ item: bow, mods })).chaos).toEqual({ min: 7, max: 11, modified: false });
+    expect(itemProperties(byIds({ item: bow, mods, explicits: ['Implicits'] })).chaos).toEqual({ min: 14, max: 22, modified: true });
   });
 
   it('needs the descriptions for a fixed mod it raises, and not for one it leaves as it is', () => {
     const fixed = (scalable?: false): TooltipMod => ({ ...mod([['fixed', 5, 5]], { stats: ['Fixed line'], statsMarkup: ['Fixed line'] }), rolls: [{ stat: 'fixed', min: 5, max: 5, ...(scalable === false && { scalable }) }] });
-    const shown = (one: TooltipMod) => buildTooltip({ kind: 'item', name: 'Base', item: item(), mods: { ...pool, Fixed: one }, implicits: ['Fixed'], explicits: ['Implicits'] }, DATA);
+    const shown = (one: TooltipMod) => buildTooltip(byIds({ kind: 'item', name: 'Base', item: item(), mods: { ...pool, Fixed: one }, implicits: ['Fixed'], explicits: ['Implicits'] }), DATA);
 
     expect(() => shown(fixed())).toThrow('mod "Fixed" has values the item raises by 100%, and the input has no descriptions to render them');
     expect(shown(fixed(false)).sections.flat().map((line) => line.map((span) => span.text).join(''))).toContain('Fixed line');
@@ -690,7 +692,7 @@ describe("a mod that raises the item's other mods", () => {
     const { by } = read({ item: item({ implicits: ['Fire'] }), explicits: [{ text: 'A line' }, fire, { id: 'Resistance', values: [21] }] });
 
     expect(by).toEqual({ implicits: [0], explicits: [0, 21, 0] });
-    expect(itemModIncreases({ item: item(), mods: pool })).toEqual({ implicits: [], explicits: [] });
+    expect(itemModIncreases(byIds({ item: item(), mods: pool }))).toEqual({ implicits: [], explicits: [] });
   });
 });
 
@@ -761,12 +763,12 @@ describe('a flask and a charm', () => {
       Full: mod([['local_flask_recovers_instantly', 1, 1]]),
       Mana: mod([['local_flask_mana_to_recover_+%', 50, 50]]),
     };
-    const flask = itemProperties({
+    const flask = itemProperties(byIds({
       item: lifeFlask,
       mods,
       quality: 20,
       explicits: [{ id: 'Amount', values: [45, 10] }, { id: 'Speed', values: [45, 0] }, { id: 'Instant', values: [20] }, { id: 'Charges', values: [-17, 25] }],
-    }).flask;
+    })).flask;
 
     // 50 x 1.2 x 1.55 = 93, 80% of it over time: 74; 3 / 1.45 = 2.07 -> 2.1 seconds; 10 x 0.83 -> 8; 60 x 1.25 = 75.
     expect(flask).toEqual({
@@ -777,16 +779,16 @@ describe('a flask and a charm', () => {
       chargesUsed: { value: 8, modified: true },
       chargesMax: { value: 75, modified: true },
     });
-    expect(itemProperties({ item: manaFlask, mods, explicits: ['Mana', { id: 'Final', values: [-50] }] }).flask).toMatchObject({
+    expect(itemProperties(byIds({ item: manaFlask, mods, explicits: ['Mana', { id: 'Final', values: [-50] }] })).flask).toMatchObject({
       recovery: { value: 135 },
       duration: { value: 0.5 },
     });
-    expect(itemProperties({ item: lifeFlask, mods, explicits: ['Full'] }).flask?.recovery).toEqual({ value: 0, modified: true });
+    expect(itemProperties(byIds({ item: lifeFlask, mods, explicits: ['Full'] })).flask?.recovery).toEqual({ value: 0, modified: true });
     // All at once: no recovery over time to show.
-    expect(buildTooltip({ kind: 'item', name: 'Flask', item: lifeFlask, mods, explicits: ['Full'] }, DATA).sections[0]!.map(text)).toEqual([
+    expect(buildTooltip(byIds({ kind: 'item', name: 'Flask', item: lifeFlask, mods, explicits: ['Full'] }), DATA).sections[0]!.map(text)).toEqual([
       'Consumes 10 of 60 Charges on use',
     ]);
-    expect(itemProperties({ item: charm, mods, explicits: [{ id: 'Duration', values: [20] }] }).flask).toEqual({
+    expect(itemProperties(byIds({ item: charm, mods, explicits: [{ id: 'Duration', values: [20] }] })).flask).toEqual({
       kind: 'charm',
       recovery: null,
       duration: { value: 4.8, modified: true },
@@ -795,8 +797,8 @@ describe('a flask and a charm', () => {
       chargesMax: { value: 40, modified: false },
     });
     // Its quality adds to its increased duration: 4 x 1.58 = 6.32, not 4 x 1.38 x 1.2 = 6.62.
-    expect(itemProperties({ item: charm, mods, quality: 20, explicits: [{ id: 'Duration', values: [38] }] }).flask?.duration).toEqual({ value: 6.3, modified: true });
-    expect(itemProperties({ item: item(), mods }).flask).toBeNull();
+    expect(itemProperties(byIds({ item: charm, mods, quality: 20, explicits: [{ id: 'Duration', values: [38] }] })).flask?.duration).toEqual({ value: 6.3, modified: true });
+    expect(itemProperties(byIds({ item: item(), mods })).flask).toBeNull();
   });
 });
 
@@ -807,13 +809,13 @@ describe('itemProperties', () => {
       More: mod([['local_hand_wraps_evasion_rating_per_2_levels', 1, 1]], { level: 60 }),
     };
     const fists = { item: item({ armour: null, implicits: ['Base'] }), mods, explicits: [{ id: 'More', values: [1] }], quality: 20 };
-    const got = itemProperties({ ...fists, character: { level: 97, str: 0, dex: 0, int: 0 } });
+    const got = itemProperties(byIds({ ...fists, character: { level: 97, str: 0, dex: 0, int: 0 } }));
 
     // 3 x 97 / 2 = 145.5, its fraction dropped, x 1.2 = 174; 48 x 1.2 = 57.6.
     expect([got.evasion, got.energyShield, got.ward]).toEqual([{ value: 174, modified: true }, { value: 58, modified: true }, { value: 58, modified: true }]);
     expect(got.requirements).toEqual({ level: 1, str: 0, dex: 0, int: 0 });
     // Without the character: none to show.
-    expect(itemProperties(fists).evasion).toBeNull();
+    expect(itemProperties(byIds(fists)).evasion).toBeNull();
   });
 
   it('scales the defences by the local mods and the quality, as Path of Building does', () => {
@@ -824,12 +826,12 @@ describe('itemProperties', () => {
       All: mod([['local_armour_and_evasion_and_energy_shield_+%', 0, 50], ['local_ward_+%', 0, 50]]),
       Block: mod([['local_additional_block_chance_%', 0, 9], ['local_block_chance_+%', 0, 50]]),
     };
-    const got = itemProperties({
+    const got = itemProperties(byIds({
       item: armour,
       mods,
       quality: 20,
       explicits: [{ id: 'Flat', values: [10, 20, 10, 5] }, { id: 'Hybrid', values: [10, 20, 30] }, { id: 'All', values: [5, 10] }, { id: 'Block', values: [3, 10] }],
-    });
+    }));
 
     // Armour: (100 + 10) x (1 + (10 + 30 + 5) / 100) x 1.2 = 191.4.
     expect(got.armour).toEqual({ value: 191, modified: true });
@@ -851,22 +853,22 @@ describe('itemProperties', () => {
   it('drops the energy shield and the spirit a mod takes away', () => {
     const mods = { NoEs: mod([['local_hidden_no_energy_shield', 1, 1]]), NoSpirit: mod([['local_cannot_give_spirit', 1, 1]]) };
 
-    expect(itemProperties({ item: item({ armour: { armour: 0, evasion: 0, energyShield: 50, ward: 0, block: 0 }, spirit: 100 }), mods, implicits: ['NoEs', 'NoSpirit'] }))
+    expect(itemProperties(byIds({ item: item({ armour: { armour: 0, evasion: 0, energyShield: 50, ward: 0, block: 0 }, spirit: 100 }), mods, implicits: ['NoEs', 'NoSpirit'] })))
       .toMatchObject({ energyShield: null, spirit: null });
   });
 
   it('scales the spirit by its local increase', () => {
     const mods = { Spirit: mod([['local_spirit_+%', 20, 30]]) };
 
-    expect(itemProperties({ item: item({ spirit: 100 }), mods, explicits: [{ id: 'Spirit', values: [25] }] }).spirit).toEqual({ value: 125, modified: true });
+    expect(itemProperties(byIds({ item: item({ spirit: 100 }), mods, explicits: [{ id: 'Spirit', values: [25] }] })).spirit).toEqual({ value: 125, modified: true });
   });
 
   it("shortens an attack's time to whole milliseconds, one that comes out whole left whole", () => {
     const mods = { Speed: mod([['local_attack_speed_+%', 0, 100]]) };
     const speed = (attackTime: number, increased: number) =>
-      itemProperties({
+      itemProperties(byIds({
         item: item({ weapon: { damageMin: 1, damageMax: 2, critical: 500, attackTime, reloadTime: 0 } }), mods, explicits: [{ id: 'Speed', values: [increased] }],
-      }).attacksPerSecond?.value;
+      })).attacksPerSecond?.value;
 
     // 743.75 ms are 743, as on a Fanatic Bow; 556 / 1.39 is 400 and 588 / 1.68 is 350, no millisecond less.
     expect([speed(833, 12), speed(556, 39), speed(588, 68), speed(714, 68)]).toEqual([1.35, 2.5, 2.86, 2.35]);
@@ -879,7 +881,7 @@ describe('itemProperties', () => {
       Crit: mod([['local_critical_strike_chance_+%', 20, 30]]),
     };
 
-    expect(itemProperties({ item: sword, mods, implicits: ['Molten'], explicits: [{ id: 'Crit', values: [25] }] })).toMatchObject({
+    expect(itemProperties(byIds({ item: sword, mods, implicits: ['Molten'], explicits: [{ id: 'Crit', values: [25] }] }))).toMatchObject({
       physical: { min: 43, max: 79 }, elemental: [{ element: 'fire', min: 18, max: 34 }], critChance: { value: 8.12 },
     });
   });
@@ -888,15 +890,15 @@ describe('itemProperties', () => {
     const mods = { Twice: mod([['local_weapon_roll_crits_twice', 1, 1]]) };
     const crit = (explicits: string[]) => lines(build({ item: SWORD, mods, explicits })).flat().find((line) => line.includes('5.00%'));
 
-    expect(itemProperties({ item: SWORD, mods, explicits: ['Twice'] })).toMatchObject({ critChance: { value: 5, modified: false }, bifurcatesCrits: true });
-    expect(itemProperties({ item: SWORD, mods })).toMatchObject({ bifurcatesCrits: false });
+    expect(itemProperties(byIds({ item: SWORD, mods, explicits: ['Twice'] }))).toMatchObject({ critChance: { value: 5, modified: false }, bifurcatesCrits: true });
+    expect(itemProperties(byIds({ item: SWORD, mods }))).toMatchObject({ bifurcatesCrits: false });
     expect(crit(['Twice'])).toMatch(/: 5\.00%, 5\.00%$/);
     expect(crit([])).toMatch(/: 5\.00%$/);
   });
 
   it("gives a weapon's hidden implicit its share of the base damage, as the base's own", () => {
     const dagger = item({ weapon: { damageMin: 10, damageMax: 21, critical: 650, attackTime: 0, reloadTime: 0 } });
-    const got = itemProperties({ item: dagger, mods: MODS, implicits: ['ColdSplit'] });
+    const got = itemProperties(byIds({ item: dagger, mods: MODS, implicits: ['ColdSplit'] }));
 
     expect(got.physical).toEqual({ min: 5, max: 10, modified: false });
     expect(got.elemental).toEqual([{ element: 'cold', min: 5, max: 10, modified: false }]);
@@ -913,11 +915,11 @@ describe('itemProperties', () => {
       Crit: mod([['local_critical_strike_chance', 100, 200], ['local_critical_strike_chance_+%', 10, 20]]),
     };
 
-    expect(itemProperties({ item: staff, mods, implicits: ['Hidden', 'NoPhys'] })).toMatchObject({
+    expect(itemProperties(byIds({ item: staff, mods, implicits: ['Hidden', 'NoPhys'] }))).toMatchObject({
       physical: null,
       elemental: [{ element: 'lightning', min: 1, max: 30, modified: false }],
     });
-    expect(itemProperties({ item: staff, mods, quality: 20, implicits: ['NoQuality'], explicits: [{ id: 'Crit', values: [150, 10] }] })).toMatchObject({
+    expect(itemProperties(byIds({ item: staff, mods, quality: 20, implicits: ['NoQuality'], explicits: [{ id: 'Crit', values: [150, 10] }] }))).toMatchObject({
       physical: { min: 10, max: 20, modified: false },
       // (10 + 1.5) x 1.1 = 12.65.
       critChance: { value: 12.65, modified: true },
@@ -938,14 +940,14 @@ describe('itemProperties', () => {
     };
 
     // floor(81 x 0.8) = 64, less 5.
-    expect(itemProperties({ item: base, mods, explicits: ['High', 'Lower', 'Attributes'] }).requirements).toEqual({
+    expect(itemProperties(byIds({ item: base, mods, explicits: ['High', 'Lower', 'Attributes'] })).requirements).toEqual({
       level: 59,
       // (20 + 5 + 4) x 1.1 = 31.9; (30 + 10) x 0.9 = 36; (40 + 6 + 4) x 1.4 = 70.
       str: 31,
       dex: 36,
       int: 70,
     });
-    expect(itemProperties({ item: base, mods, explicits: ['None'] }).requirements).toEqual({ level: 10, str: 0, dex: 0, int: 0 });
+    expect(itemProperties(byIds({ item: base, mods, explicits: ['None'] })).requirements).toEqual({ level: 10, str: 0, dex: 0, int: 0 });
   });
 
   it('draws the requirements an item has, the label grey, the rest white, a number above the character red', () => {
@@ -967,23 +969,23 @@ describe('itemProperties', () => {
       effectStats: [{ slot: 'Martial Weapon', stats: [{ stat: 'local_physical_damage_+%', value: 40 }] }, { slot: 'Armour', stats: [{ stat: 'local_energy_shield', value: 99 }] }],
       bondedStats: [{ slot: '', stats: [{ stat: 'local_attack_speed_+%', value: 10 }] }],
     });
-    const sword = itemProperties({ item: SWORD, mods: MODS, ...sockets([{ augment: rune }]), augmentSlots: ['Martial Weapon'] });
+    const sword = itemProperties(byIds({ item: SWORD, mods: MODS, ...sockets([{ augment: rune }]), augmentSlots: ['Martial Weapon'] }));
 
     expect(sword.physical).toEqual({ min: 14, max: 28, modified: true });
     expect(sword.requirements.level).toBe(30);
     // A line that names no slot applies whatever the item's slots; without them, no slot's line does.
-    expect(itemProperties({ item: SWORD, mods: MODS, ...sockets([{ augment: rune, bonded: true }]) }).attacksPerSecond).toEqual({ value: 1.38, modified: true });
-    expect(itemProperties({ item: SWORD, mods: MODS, ...sockets([{ augment: rune }]) }).physical).toEqual({ min: 10, max: 20, modified: false });
+    expect(itemProperties(byIds({ item: SWORD, mods: MODS, ...sockets([{ augment: rune, bonded: true }]) })).attacksPerSecond).toEqual({ value: 1.38, modified: true });
+    expect(itemProperties(byIds({ item: SWORD, mods: MODS, ...sockets([{ augment: rune }]) })).physical).toEqual({ min: 10, max: 20, modified: false });
     // An augment of an older rune-extractor has no stats: only its level counts.
-    expect(itemProperties({ item: SWORD, mods: MODS, ...sockets([{ augment: augment() }]) }).physical).toEqual({ min: 10, max: 20, modified: false });
+    expect(itemProperties(byIds({ item: SWORD, mods: MODS, ...sockets([{ augment: augment() }]) })).physical).toEqual({ min: 10, max: 20, modified: false });
   });
 
   it('throws for a mod it cannot look up or a roll count that does not match', () => {
-    expect(() => itemProperties({ item: item(), mods: MODS, explicits: ['constructor'] })).toThrow('no mod "constructor"');
-    expect(() => itemProperties({ item: item(), mods: MODS, explicits: [{ id: 'Fire', values: [1] }] })).toThrow('mod "Fire" has 2 rolls, given 1 values');
+    expect(() => itemProperties(byIds({ item: item(), mods: MODS, explicits: ['constructor'] }))).toThrow('no mod "constructor"');
+    expect(() => itemProperties(byIds({ item: item(), mods: MODS, explicits: [{ id: 'Fire', values: [1] }] }))).toThrow('mod "Fire" has 2 rolls, given 1 values');
     // @ts-expect-error: ranges only with the values they are the ranges of.
-    expect(() => itemProperties({ item: item(), mods: MODS, explicits: [{ id: 'Fire', ranges: [[1, 2], [3, 4]] }] })).not.toThrow();
-    expect(() => itemProperties({ item: item(), mods: MODS, explicits: [{ id: 'Fire', values: [1, 2], ranges: [[1, 2]] }] })).toThrow(
+    expect(() => itemProperties(byIds({ item: item(), mods: MODS, explicits: [{ id: 'Fire', ranges: [[1, 2], [3, 4]] }] }))).not.toThrow();
+    expect(() => itemProperties(byIds({ item: item(), mods: MODS, explicits: [{ id: 'Fire', values: [1, 2], ranges: [[1, 2]] }] }))).toThrow(
       'mod "Fire" has 2 rolls, given 1 ranges',
     );
   });
@@ -1005,7 +1007,7 @@ describe('buildTooltip, the marks of an item\'s mods', () => {
     explicits: [
       { id: 'Crafted', crafted: true }, { id: 'Desecrated', desecrated: true }, 'Pool', 'Plain', { text: 'A line of the app' }, { id: 'Fractured', fractured: true }, 'Last', { id: 'Both', fractured: true, crafted: true },
     ],
-  } satisfies Partial<ItemTooltipInput>;
+  } satisfies Partial<ItemEntriesInput>;
   const words = (tooltip: Tooltip) => tooltip.sections.at(-1)!.map((line) => line.filter((span) => span.edge === undefined).map((span) => span.text).join(''));
 
   it('shows them in the order of the game: fractured, the others, desecrated, crafted', () => {
@@ -1032,7 +1034,7 @@ describe('buildTooltip, the marks of an item\'s mods', () => {
     strings: { ...DATA.strings, ItemPopupHinekorasLockFunctionText: 'The Lock foresees.' },
     colours: { ...DATA.colours, vaalmutated: '#ad3340', VeiledModAbyssHighlighted: '#a7d856', VeiledModBreachHighlighted: '#d073cb' },
   };
-  const marked = (extra: Partial<ItemTooltipInput>, data = green) => buildTooltip({ kind: 'item', name: 'Base', descriptions: DESCRIPTIONS, ...input, ...extra }, data);
+  const marked = (extra: Partial<ItemEntriesInput>, data = green) => buildTooltip(byIds({ kind: 'item', name: 'Base', descriptions: DESCRIPTIONS, ...input, ...extra }), data);
   /** Each band with the line it starts at, how many lines it is behind and the edge it is at. */
   const banded = (tooltip: Tooltip) =>
     tooltip.sections.flat().flatMap((line) => line.flatMap(({ band, lines: count = 1, edge = 'both' }) => (band === undefined ? [] : [[band, text(line.filter((span) => span.edge === undefined)), count, edge]])));
@@ -1142,11 +1144,11 @@ describe('buildTooltip, the marks of an item\'s mods', () => {
   });
 
   it('counts half the level of a fractured one in the requirement', () => {
-    const level = (explicit: object) => itemProperties({ item: item({ dropLevel: 1 }), mods: input.mods, explicits: [{ id: 'Plain', ...explicit }] }).requirements.level;
+    const level = (explicit: object) => itemProperties(byIds({ item: item({ dropLevel: 1 }), mods: input.mods, explicits: [{ id: 'Plain', ...explicit }] })).requirements.level;
 
     expect([level({}), level({ crafted: true }), level({ desecrated: true }), level({ fractured: true })]).toEqual([40, 40, 40, 20]);
     // An implicit and an enchantment have no marks: one given counts for nothing.
-    const other = (kind: 'implicits' | 'enchants') => itemProperties({ item: item({ dropLevel: 1 }), mods: input.mods, [kind]: [{ id: 'Plain', fractured: true }] }).requirements.level;
+    const other = (kind: 'implicits' | 'enchants') => itemProperties(byIds({ item: item({ dropLevel: 1 }), mods: input.mods, [kind]: [{ id: 'Plain', fractured: true }] })).requirements.level;
 
     expect([other('implicits'), other('enchants')]).toEqual([40, 40]);
   });
@@ -1170,7 +1172,7 @@ describe("an item tooltip's advanced view (Alt)", () => {
     Essence: mod([['local_attack_speed_+%', 4, 4]], { generationType: 'Essence' }),
   };
   const BOW = item({ classLabel: 'Bow', classLabelMarkup: '[Bow]', tags: ['bow', 'default'] });
-  const advanced = (input: Partial<ItemTooltipInput>): Tooltip => build({ item: BOW, mods: TIERED, advanced: true, ...input });
+  const advanced = (input: Partial<ItemEntriesInput>): Tooltip => build({ item: BOW, mods: TIERED, advanced: true, ...input });
 
   it('names the item level by the class', () => {
     expect(advanced({ itemLevel: 78 }).sections[0]![0]).toEqual([
@@ -1250,7 +1252,7 @@ describe("an item tooltip's advanced view (Alt)", () => {
 
   it("counts a desecrated mod's tier with the tag a bone gives the item, none without the bones", () => {
     const breach = mod([['base_maximum_life', 1, 9]], { domain: 'Unveiled', group: 'Breach', level: 1, tier: 1, spawnWeights: [{ tag: 'breach_desecration', weight: 1 }] });
-    const mark = (input: Partial<ItemTooltipInput>) =>
+    const mark = (input: Partial<ItemEntriesInput>) =>
       edged(advanced({ item: { ...BOW, itemClass: 'Ring' }, mods: { Breach: breach }, explicits: [{ id: 'Breach', values: [5] }], ...input }).sections.at(-1)![0]!)[2];
 
     expect([mark({}), mark({ bones: [{ itemClasses: ['Ring'], tag: 'breach_desecration' }] })]).toEqual(['', 'T1']);
@@ -1258,7 +1260,7 @@ describe("an item tooltip's advanced view (Alt)", () => {
 
   it('keeps a whole range for a mod without values and without descriptions', () => {
     const bare = (explicits: ItemTooltipInput['explicits']): Tooltip =>
-      buildTooltip({ kind: 'item', name: 'Base', item: BOW, mods: TIERED, advanced: true, ...(explicits && { explicits }) }, DATA);
+      buildTooltip(byIds({ kind: 'item', name: 'Base', item: BOW, mods: TIERED, advanced: true, ...(explicits && { explicits }) }), DATA);
 
     expect(bare(['LifeMid']).sections.at(-1)!.map(edged)).toEqual([['Prefix', 'base_maximum_life (10-20)', 'T2']]);
     expect(() => bare([{ id: 'LifeMid', values: [12] }])).toThrow('mod "LifeMid" has values');

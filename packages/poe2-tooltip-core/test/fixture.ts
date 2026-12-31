@@ -199,7 +199,7 @@ export const RUNE_DESCRIPTIONS = {
 };
 
 export function item(extra: Partial<TooltipItem> = {}): TooltipItem {
-  return { rarity: 'normal', req: { str: 0, dex: 0, int: 0 }, armour: null, weapon: null, spirit: 0, dropLevel: 1, flavourText: null, ...extra };
+  return { rarity: 'normal', name: 'Base', req: { str: 0, dex: 0, int: 0 }, armour: null, weapon: null, spirit: 0, dropLevel: 1, flavourText: null, ...extra };
 }
 
 /** A mod rolling `rolls`: `[stat, min, max]`. */
@@ -316,4 +316,36 @@ export function gemInput({ gem: entry, scaling: skill, requirement, ...rest }: O
 /** An augment given with its entry, as the input names it: here by its name. */
 export function augmentInput({ name, augment: entry, ...rest }: Omit<Extract<TooltipInput, { kind: 'augment' }>, 'kind' | 'id' | 'augmentData'> & { name: string; augment: TooltipAugment }): Extract<TooltipInput, { kind: 'augment' }> {
   return { kind: 'augment', id: name, augmentData: { [name]: { ...entry, name } }, ...rest };
+}
+
+/** An item's input with its entries in place of its ids: what a test gives, {@link byIds} names. */
+export type ItemEntriesInput = Omit<ItemTooltipInput, 'base' | 'unique' | 'items'> & {
+  kind?: 'item';
+  name?: string;
+  item: TooltipItem;
+  limit?: number | null;
+  origin?: TooltipItem['origin'];
+};
+
+/**
+ * An item given with its entries, as an input names it: its base by the name given, and on it, for a unique with a title
+ * or with what only a unique has, a unique of that name.
+ */
+export function byIds({ name, item: entry, limit, origin, title, flavourText, ...rest }: ItemEntriesInput): { kind: 'item' } & ItemTooltipInput {
+  const id = name ?? entry.name;
+  const own = { ...entry, name: id };
+  const ofUnique = { ...(limit !== undefined && { limit }), ...(origin !== undefined && { origin }) };
+  const plain = { ...rest, kind: 'item' as const, ...(title !== undefined && { title }), ...(flavourText !== undefined && { flavourText }) };
+
+  if (entry.rarity === 'unique') {
+    return { ...plain, unique: id, items: { [id]: { ...own, ...ofUnique } } };
+  }
+
+  if (rest.rarity !== 'unique' || (title === undefined && limit === undefined && origin === undefined)) {
+    return { ...plain, base: id, items: { [id]: { ...own, ...ofUnique } } };
+  }
+
+  const unique = item({ rarity: 'unique', name: title ?? id, flavourText: (flavourText === undefined ? entry.flavourText : flavourText) as string[] | null, ...ofUnique });
+
+  return { ...rest, kind: 'item', base: id, unique: 'the unique', items: { [id]: own, 'the unique': unique } };
 }

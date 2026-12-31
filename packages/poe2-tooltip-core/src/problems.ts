@@ -3,8 +3,6 @@
 import type { Tooltip } from './types.js';
 
 export type TooltipProblemCode =
-  /** No item was given. */
-  | 'missing-item'
   /** The data lacks what the tooltip reads: a frame, a game text, the descriptions of rolled mods. */
   | 'missing-data'
   /** A skill or a mod given without its id: by a name, or as a line of text. */

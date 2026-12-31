@@ -21,7 +21,7 @@ import { checkItem, UNCERTAIN_MARK } from './itemCheck.js';
 import type { CheckedItem } from './itemCheck.js';
 import { itemMods, statTotals } from './itemMods.js';
 import type { ItemMod } from './itemMods.js';
-import { itemProperties } from './itemProperties.js';
+import { propertiesOf } from './itemProperties.js';
 import type { ItemDamage, ItemProperties, ItemValue } from './itemProperties.js';
 import { skillLines } from './itemSkillLines.js';
 import { desecrationTexts, JEWEL, jewelLimit, jewelSize } from './jewels.js';
@@ -29,11 +29,12 @@ import { markupInline, markupLines } from './markup.js';
 import { instilledLine, passiveNames } from './passiveLines.js';
 import type { PassiveName } from './passiveLines.js';
 import { missingData, withProblems } from './problems.js';
+import type { ResolvedItemInput } from './resolvedItem.js';
 import { socketedOf } from './socketed.js';
 import { clientString } from './strings.js';
 import type { TooltipString } from './strings.js';
 import type {
-  ItemArt, ItemTooltipInput, Line, Span, Tooltip, TooltipData, TooltipMod, TooltipRarity,
+  ItemArt, Line, Span, Tooltip, TooltipData, TooltipMod, TooltipRarity,
 } from './types.js';
 
 /** The `ItemFrameType` row each rarity is framed in: the one whose `Rarity` it is, which tooltip-extractor's test holds it to. */
@@ -119,7 +120,7 @@ const RECOVERY = {
  * A flask's "Recovers 50 Life over 3 Seconds", a charm's "Lasts 3 Seconds", then "Consumes 10 of 60 Charges on use" and
  * a charm's effect, in the game's order. The singular text where the number is 1, as the game has both.
  */
-function flaskRows(item: ItemTooltipInput['item'], flask: ItemFlaskProperties, charges: number | undefined, data: TooltipData): Line[] {
+function flaskRows(item: ResolvedItemInput['item'], flask: ItemFlaskProperties, charges: number | undefined, data: TooltipData): Line[] {
   const one = (value: ItemValue): boolean => value.value === 1;
   const line = (text: string): Line => markupInline(text, TOOLTIP_COLOURS.itemLabel, data);
   // A flask that recovers all at once has no recovery over time to show.
@@ -145,7 +146,7 @@ function flaskRows(item: ItemTooltipInput['item'], flask: ItemFlaskProperties, c
 }
 
 /** The class line, where the item has one. The advanced view adds the item level: "Wand: Item Level 78". */
-function classRow({ item, origin = item.origin, advanced, itemLevel }: ItemTooltipInput, data: TooltipData): Line[] {
+function classRow({ item, origin = item.origin, advanced, itemLevel }: ResolvedItemInput, data: TooltipData): Line[] {
   const itemClass = item.classLabelMarkup ?? item.classLabel ?? null;
 
   if (itemClass === null) {
@@ -164,7 +165,7 @@ function classRow({ item, origin = item.origin, advanced, itemLevel }: ItemToolt
 }
 
 /** The quality, then the weapon's, the armour's and the spirit rows. */
-function propertyRows(input: ItemTooltipInput, properties: ItemProperties, data: TooltipData): Line[] {
+function propertyRows(input: ResolvedItemInput, properties: ItemProperties, data: TooltipData): Line[] {
   const { item, quality = 0, qualityType } = input;
   const plain = (value: number): string => String(value);
 
@@ -182,7 +183,7 @@ function propertyRows(input: ItemTooltipInput, properties: ItemProperties, data:
 }
 
 /** A jewel's "Limited to: 1" and "Radius: Large" under its class. "Variable" is in the colour of what a mod sets, as in the game. */
-function jewelRows(input: ItemTooltipInput, mods: readonly ItemMod[], data: TooltipData): Line[] {
+function jewelRows(input: ResolvedItemInput, mods: readonly ItemMod[], data: TooltipData): Line[] {
   const limit = jewelLimit(input, mods, data);
   const size = jewelSize(input, mods, data);
 
@@ -196,7 +197,7 @@ function jewelRows(input: ItemTooltipInput, mods: readonly ItemMod[], data: Tool
  * "Requires: Level 54, 68 Str, 20 Int": the level when above 1, each attribute it needs. The label is in the label
  * colour, the rest in the value colour; a number above the character's is in the game's red.
  */
-function requiresRow(requirements: ItemProperties['requirements'], character: ItemTooltipInput['character'], data: TooltipData): Line[] {
+function requiresRow(requirements: ItemProperties['requirements'], character: ResolvedItemInput['character'], data: TooltipData): Line[] {
   const text = (value: string): Span[] => markupInline(value, TOOLTIP_COLOURS.itemValue, data);
   const amount = (key: keyof ItemProperties['requirements']): Span[] =>
     markupInline(String(requirements[key]), character && requirements[key] > character[key] ? TOOLTIP_COLOURS.itemUnmet : TOOLTIP_COLOURS.itemValue, data);
@@ -221,7 +222,7 @@ export interface ModWriter {
   data: TooltipData;
 }
 
-export function modWriter({ descriptions, passives }: Pick<ItemTooltipInput, 'descriptions' | 'passives'>, data: TooltipData): ModWriter {
+export function modWriter({ descriptions, passives }: Pick<ResolvedItemInput, 'descriptions' | 'passives'>, data: TooltipData): ModWriter {
   return { index: descriptions === undefined ? null : statIndexOf(descriptions), passiveName: passiveNames(passives), data };
 }
 
@@ -410,7 +411,7 @@ function rolledLines(entry: ItemMod, rendered: boolean, { index, passiveName, da
 /** The mods of each mod data that have what a tier reads, kept per data: a mod without them is no rung of a ladder. */
 const RUNGS = new WeakMap<object, Readonly<Record<string, RollMod>>>();
 
-function rungsOf(mods: ItemTooltipInput['mods']): Readonly<Record<string, RollMod>> {
+function rungsOf(mods: ResolvedItemInput['mods']): Readonly<Record<string, RollMod>> {
   let rungs = RUNGS.get(mods);
 
   if (rungs === undefined) {
@@ -427,7 +428,7 @@ function rungsOf(mods: ItemTooltipInput['mods']): Readonly<Record<string, RollMo
  * The mod's tier as the game's advanced view counts it, where the item's tags say enough: over `modLadders` when the
  * input gives them, else over the mods of `mods` that have what a tier reads.
  */
-function tierOf(input: ItemTooltipInput, id: string): number | null {
+function tierOf(input: ResolvedItemInput, id: string): number | null {
   const { item, mods, modLadders, bones } = input;
 
   return item.tags === undefined ? null : gameTier({ tags: item.tags, itemClass: item.itemClass ?? null }, modLadders ?? rungsOf(mods), id, bones);
@@ -443,7 +444,7 @@ interface ModGroup {
 }
 
 /** "T1": a prefix's or a suffix's tier, as the game counts it. The "T" is the game's own: no text of its data holds it. */
-const tierMark = (input: ItemTooltipInput) => (entry: ItemMod): string | null => {
+const tierMark = (input: ResolvedItemInput) => (entry: ItemMod): string | null => {
   const tier = tierOf(input, entry.id);
 
   return tier === null ? null : `T${tier}`;
@@ -454,7 +455,7 @@ const tierMark = (input: ItemTooltipInput) => (entry: ItemMod): string | null =>
  * group by {@link MOD_KINDS}, those of a kind as the item has them. A Vaal unique modifier stays among the unique's own,
  * where the one it replaced was: the usual view alone has the Vaal ones together.
  */
-function explicitGroups(input: ItemTooltipInput, given: readonly ItemMod[]): ModGroup[] {
+function explicitGroups(input: ResolvedItemInput, given: readonly ItemMod[]): ModGroup[] {
   const place = (entry: ItemMod): number => (ofVaal(entry) ? OWN_KIND : kindOf(entry));
   const mods = [...given].sort((a, b) => place(a) - place(b));
   const of = (type: string): ItemMod[] => mods.filter((entry) => entry.mod.generationType === type);
@@ -541,7 +542,7 @@ function sumStats(stats: readonly { stat: string; value: number }[]): Map<string
  * of an older rune-extractor, a stat the descriptions lack), each augment's own lines without their slot, not raised. Without the
  * item's slots (`augmentSlots`), each augment's lines with their slot, as nothing says which of them the item takes.
  */
-function augmentLines(input: ItemTooltipInput, mods: readonly ItemMod[], { index, passiveName, data }: ModWriter): string[] {
+function augmentLines(input: ResolvedItemInput, mods: readonly ItemMod[], { index, passiveName, data }: ModWriter): string[] {
   const own = statTotals(mods);
   const augments = socketedOf(input);
 
@@ -565,7 +566,7 @@ const ENCHANT_MARK = 'E';
  *
  * @throws as {@link summedLines}, and for a notable `passives` does not have.
  */
-function enchantLines(input: ItemTooltipInput, enchants: readonly ItemMod[], texts: readonly string[], writer: ModWriter): Line[] {
+function enchantLines(input: ResolvedItemInput, enchants: readonly ItemMod[], texts: readonly string[], writer: ModWriter): Line[] {
   const colour = TOOLTIP_COLOURS.itemEnchants;
   const instilled = enchants.filter(({ id, mod }) => enchantmentKind(id, mod) === 'instilled');
   const mods = enchants.filter((entry) => !instilled.includes(entry));
@@ -588,7 +589,7 @@ function enchantLines(input: ItemTooltipInput, enchants: readonly ItemMod[], tex
 }
 
 /** The name lines: a rare's or a unique's name over its base, a magic item's from its affixes. */
-function titleLines(input: ItemTooltipInput, rarity: TooltipRarity, explicits: readonly ItemMod[]): string[] {
+function titleLines(input: ResolvedItemInput, rarity: TooltipRarity, explicits: readonly ItemMod[]): string[] {
   const { name, title } = input;
 
   if (rarity === 'rare' || rarity === 'unique') {
@@ -611,7 +612,7 @@ const VAAL = 'Vaal';
  * The symbol in the header: the gem of an item with a desecrated mod, else the mask of a Vaal unique, changed by an orb
  * or not. No other origin has one. An item with both was not seen: no Vaal unique takes a desecration.
  */
-function headerSymbol({ item, origin = item.origin }: ItemTooltipInput, explicits: readonly ItemMod[], data: TooltipData): string | undefined {
+function headerSymbol({ item, origin = item.origin }: ResolvedItemInput, explicits: readonly ItemMod[], data: TooltipData): string | undefined {
   return explicits.some(desecratedMarks) ? data.art.item?.desecratedSymbol : origin?.id === VAAL ? data.art.item?.vaalSymbol : undefined;
 }
 
@@ -629,7 +630,7 @@ function lockLines(data: TooltipData): Line[] {
 }
 
 /** The lines of the item's enchantments, implicits and explicits, in the tooltip's order and as its usual view has them. */
-export function itemModLines(input: ItemTooltipInput, data: TooltipData): Line[] {
+export function itemModLines(input: ResolvedItemInput, data: TooltipData): Line[] {
   const { implicits, explicits, enchants, implicitTexts, explicitTexts, enchantTexts } = itemMods(input);
   const writer = modWriter(input, data);
 
@@ -647,14 +648,14 @@ export function itemModLines(input: ItemTooltipInput, data: TooltipData): Line[]
  * tooltip reads (tooltip data from before item tooltips) or what a mod's line is rendered with: with every problem of
  * the input beside it.
  */
-export function itemTooltip(input: ItemTooltipInput, data: TooltipData): Tooltip {
+export function itemTooltip(input: ResolvedItemInput, data: TooltipData): Tooltip {
   const checked = checkItem(input);
 
   return withProblems(checked.problems, () => drawn(checked, data));
 }
 
 /** The tooltip of an input that passed the check. */
-function drawn({ input, notes }: CheckedItem<ItemTooltipInput>, data: TooltipData): Tooltip {
+function drawn({ input, notes }: CheckedItem<ResolvedItemInput>, data: TooltipData): Tooltip {
   const rarity = input.rarity ?? input.item.rarity;
   const frames = data.frames ?? {};
   // A runeforged base's runic frame, where the data has it (tooltip data from before it has not).
@@ -667,7 +668,7 @@ function drawn({ input, notes }: CheckedItem<ItemTooltipInput>, data: TooltipDat
   }
 
   const { implicits, explicits, enchants, implicitTexts, explicitTexts, enchantTexts } = itemMods(input);
-  const properties = itemProperties(input);
+  const properties = propertiesOf(input);
   const [title, subtitle] = titleLines(input, rarity, explicits);
   const flavour = input.flavourText === undefined ? input.item.flavourText : input.flavourText;
   const writer = modWriter(input, data);

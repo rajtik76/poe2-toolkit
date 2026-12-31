@@ -19,6 +19,7 @@ function augment(slots: Record<string, [string[], string | null]>, extra: Partia
 }
 
 const base = (itemClass: string | null, classFlags: string[] | null, maxSockets: number | null, maxQuality: number | null = 20): CoreBase => ({
+  name: 'Base',
   itemClass,
   classFlags,
   maxSockets,

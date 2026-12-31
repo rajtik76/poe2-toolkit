@@ -14,7 +14,7 @@ import { itemAugmentSlots } from './slots.js';
 import { itemStatIds, modStats } from './stats.js';
 import type { CoreAugment, CoreBase, CoreMod, ItemInstance, ItemRarity, SocketProblem, UniqueDefinition } from './types.js';
 
-/** The data the functions read: the bases by name and the augments by id, any shape that has what item-core reads. */
+/** The data the functions read: the bases and the augments by id, any shape that has what item-core reads. */
 export interface SocketData<A extends CoreAugment = CoreAugment> {
   items: Readonly<Record<string, CoreBase>>;
   augments: Readonly<Record<string, A>>;

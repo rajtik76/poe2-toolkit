@@ -3,8 +3,9 @@
 import { statTotals } from './itemMods.js';
 import type { ItemMod } from './itemMods.js';
 import { missingData } from './problems.js';
+import type { ResolvedItemInput } from './resolvedItem.js';
 import { clientString, hasClientString } from './strings.js';
-import type { ItemTooltipInput, TooltipData, TooltipMod } from './types.js';
+import type { TooltipData, TooltipMod } from './types.js';
 
 /** The item class of jewels. */
 export const JEWEL = 'Jewel';
@@ -27,7 +28,7 @@ const HISTORIC = 'local_is_alternate_tree_jewel';
 const hasStat = (mod: TooltipMod, stat: string): boolean => mod.rolls.some((roll) => roll.stat === stat);
 
 /** What follows "Limited to: ": "1", "1 Historic" (not with tooltip data from before that text); `null` for an item without a limit. */
-export function jewelLimit({ item, limit = item.limit }: Pick<ItemTooltipInput, 'item' | 'limit'>, mods: readonly ItemMod[], data: TooltipData): string | null {
+export function jewelLimit({ item, limit = item.limit }: Pick<ResolvedItemInput, 'item' | 'limit'>, mods: readonly ItemMod[], data: TooltipData): string | null {
   if (hasClientString('historicLimit', data) && mods.some(({ mod }) => hasStat(mod, HISTORIC))) {
     return clientString('historicLimit', data);
   }
@@ -71,7 +72,7 @@ export interface JewelSize {
  *
  * @throws for a radius the data has no size for.
  */
-export function jewelSize({ item, mods: known }: Pick<ItemTooltipInput, 'item' | 'mods'>, mods: readonly ItemMod[], data: TooltipData): JewelSize | null {
+export function jewelSize({ item, mods: known }: Pick<ResolvedItemInput, 'item' | 'mods'>, mods: readonly ItemMod[], data: TooltipData): JewelSize | null {
   if (item.itemClass !== JEWEL || data.jewelRadii === undefined) {
     return null;
   }
@@ -102,7 +103,7 @@ export function jewelSize({ item, mods: known }: Pick<ItemTooltipInput, 'item' |
 }
 
 /** The radius an implicit of the base gives, a fixed one. */
-function baseRadius(implicits: readonly string[], known: ItemTooltipInput['mods']): number | undefined {
+function baseRadius(implicits: readonly string[], known: ResolvedItemInput['mods']): number | undefined {
   return implicits
     .flatMap((id) => (Object.hasOwn(known, id) ? known[id]!.rolls : []))
     .find((roll) => roll.stat === BASE_RADIUS)?.max;

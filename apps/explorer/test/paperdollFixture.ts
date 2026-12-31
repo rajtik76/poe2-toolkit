@@ -1,5 +1,6 @@
+import type { ItemData } from '@poe2-toolkit/item-extractor';
 import type { DollArt, DollLayout } from '@poe2-toolkit/paperdoll-scene';
-import { item, itemSheetFiles } from './itemFixture';
+import { byId, ID, item, itemSheetFiles } from './itemFixture';
 import { RUNE, rune, runeDescriptionsJson, runesJson } from './runeFixture';
 
 const art = (name: string): DollArt => ({ image: `Art/${name}.dds`, image4k: `Art/4K/${name}.dds` });
@@ -63,7 +64,7 @@ export function paperdollJson(): DollLayout {
       ring: 'Art/2DArt/UIImages/InGame/JewelSocketEmpty',
       width: 62,
       height: 62,
-      fills: { Ruby: 'Art/2DArt/UIImages/InGame/JewelSocketFilledRed', Emerald: 'Art/2DArt/UIImages/InGame/JewelSocketFilledGreen' },
+      fills: { [ID.ruby]: 'Art/2DArt/UIImages/InGame/JewelSocketFilledRed', [ID.emerald]: 'Art/2DArt/UIImages/InGame/JewelSocketFilledGreen' },
     },
   };
 }
@@ -76,12 +77,14 @@ export function paperdollJson(): DollLayout {
  */
 export function paperdollSheetFiles(): Record<string, unknown> {
   const files = itemSheetFiles();
-  const items = files['/d/items/items.json'] as Record<string, unknown>;
+  const items = files['/d/items/items.json'] as ItemData;
 
   return {
     ...files,
-    '/d/items/items.json': {
+    '/d/items/items.json': byId({
       ...items,
+      // The sample's belt, by the game's id.
+      [ID.belt]: { ...items['Heavy Belt']!, name: 'Heavy Belt' },
       'Vaal Cuirass': item({
         itemClass: 'Body Armour',
         classLabel: 'Body Armour',
@@ -94,21 +97,21 @@ export function paperdollSheetFiles(): Record<string, unknown> {
         height: 3,
       }),
       // Tabula Rasa's base, and Tabula Rasa: six jewel sockets of its own, the fixture's two jewels and one of no known fill.
-      Garment: item({ itemClass: 'Body Armour', gearCategory: 'Body Armour', classFlags: ['ARMOUR'], inventoryType: 'BodyArmour', maxSockets: 2, width: 2, height: 3 }),
+      [ID.garment]: item({ name: 'Garment', itemClass: 'Body Armour', gearCategory: 'Body Armour', classFlags: ['ARMOUR'], inventoryType: 'BodyArmour', maxSockets: 2, width: 2, height: 3 }),
       'Tabula Rasa': item({ rarity: 'unique', category: 'Body Armour', gearCategory: 'Body Armour', icon: 'Art/TabulaRasa.dds', maxSockets: null, inventoryType: null, rarities: null }),
-      Ruby: item({ itemClass: 'Jewel', modDomain: null, modDomainId: null, maxSockets: 0, inventoryType: null, width: 1, height: 1 }),
-      Emerald: item({ itemClass: 'Jewel', modDomain: null, modDomainId: null, maxSockets: 0, inventoryType: null, width: 1, height: 1 }),
-      Sapphire: item({ itemClass: 'Jewel', modDomain: null, modDomainId: null, maxSockets: 0, inventoryType: null, width: 1, height: 1 }),
-      'Rough Greaves': item({ itemClass: 'Boots', gearCategory: 'Boots', classFlags: ['ARMOUR'], inventoryType: 'Boots', maxSockets: 1, width: 2, height: 2, icon: 'Art/Greaves.dds' }),
+      [ID.ruby]: item({ name: 'Ruby', itemClass: 'Jewel', modDomain: null, modDomainId: null, maxSockets: 0, inventoryType: null, width: 1, height: 1 }),
+      [ID.emerald]: item({ name: 'Emerald', itemClass: 'Jewel', modDomain: null, modDomainId: null, maxSockets: 0, inventoryType: null, width: 1, height: 1 }),
+      [ID.sapphire]: item({ name: 'Sapphire', itemClass: 'Jewel', modDomain: null, modDomainId: null, maxSockets: 0, inventoryType: null, width: 1, height: 1 }),
+      [ID.greaves]: item({ name: 'Rough Greaves', itemClass: 'Boots', gearCategory: 'Boots', classFlags: ['ARMOUR'], inventoryType: 'Boots', maxSockets: 1, width: 2, height: 2, icon: 'Art/Greaves.dds' }),
       // Two-handed: its ghost in the empty off hand.
-      'Makeshift Crossbow': item({ itemClass: 'Crossbow', classFlags: ['WEAPON'], twoHanded: true, maxSockets: 2, width: 2, height: 4, icon: 'Art/Crossbow.dds' }),
-      'Thawing Charm': item({ itemClass: 'UtilityFlask', inventoryType: 'Flask', classFlags: [], maxSockets: 0, width: 1, height: 1, icon: 'Art/Charm.dds' }),
+      [ID.crossbow]: item({ name: 'Makeshift Crossbow', itemClass: 'Crossbow', classFlags: ['WEAPON'], twoHanded: true, maxSockets: 2, width: 2, height: 4, icon: 'Art/Crossbow.dds' }),
+      [ID.thawingCharm]: item({ name: 'Thawing Charm', itemClass: 'UtilityFlask', inventoryType: 'Flask', classFlags: [], maxSockets: 0, width: 1, height: 1, icon: 'Art/Charm.dds' }),
       // A charm the fixture files as a life flask: the charm slot does not take it, and says so over the slot.
-      'Ruby Charm': item({ itemClass: 'LifeFlask', inventoryType: 'Flask', classFlags: [], maxSockets: 0, width: 1, height: 1, icon: 'Art/RubyCharm.dds' }),
+      [ID.rubyCharm]: item({ name: 'Ruby Charm', itemClass: 'LifeFlask', inventoryType: 'Flask', classFlags: [], maxSockets: 0, width: 1, height: 1, icon: 'Art/RubyCharm.dds' }),
       // The third ring, which this character has not until the sheet says so, and a ring the small panel has no slot for.
-      'Sapphire Ring': item({ itemClass: 'Ring', inventoryType: 'Ring', classFlags: ['JEWELLERY'], maxSockets: 0, width: 1, height: 1, icon: 'Art/Sapphire.dds' }),
-      'Iron Ring': item({ itemClass: 'Ring', inventoryType: 'Ring', classFlags: ['JEWELLERY'], maxSockets: 0, width: 1, height: 1, icon: 'Art/Iron.dds' }),
-    },
+      [ID.sapphireRing]: item({ name: 'Sapphire Ring', itemClass: 'Ring', inventoryType: 'Ring', classFlags: ['JEWELLERY'], maxSockets: 0, width: 1, height: 1, icon: 'Art/Sapphire.dds' }),
+      [ID.ironRing]: item({ name: 'Iron Ring', itemClass: 'Ring', inventoryType: 'Ring', classFlags: ['JEWELLERY'], maxSockets: 0, width: 1, height: 1, icon: 'Art/Iron.dds' }),
+    }),
     // The belt's charm slots as the game's stat names them, the sheet counting them; a prefix the belt rolls, each roll
     // its own value.
     '/d/mods/mods.json': {

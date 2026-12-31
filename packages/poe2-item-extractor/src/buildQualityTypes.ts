@@ -6,7 +6,7 @@ import type { GgpkSource } from '@poe2-toolkit/ggpk';
 export interface QualityType {
   /** As the item's tooltip names it: "Quality (Mana Modifiers)". */
   name: string;
-  /** The item that gives it, by its name: "Neural Catalyst". */
+  /** The item that gives it, by its id (`BaseItemTypes.Id`), item-extractor's key. */
   catalyst: string;
   /** The item classes that take it, by `ItemClasses.Id`: rings and amulets, or jewels. */
   itemClasses: string[];
@@ -23,13 +23,12 @@ export type QualityTypes = Record<string, QualityType>;
 
 interface AlternateQualityTypeRow { Id: string; Description: string; Item: number; ItemClass: number[]; ModEffectStat: number }
 interface ModEffectStatRow { Tags: number[]; ApplyToImplicit: boolean; ApplyToExplicit: boolean }
-interface NamedRow { Name: string }
 interface IdRow { Id: string }
 
 export async function buildQualityTypes(source: GgpkSource): Promise<QualityTypes> {
   const AlternateQualityTypes = (await source.table('AlternateQualityTypes')) as unknown as AlternateQualityTypeRow[];
   const ModEffectStats = (await source.table('ModEffectStats')) as unknown as ModEffectStatRow[];
-  const BaseItemTypes = (await source.table('BaseItemTypes')) as unknown as NamedRow[];
+  const BaseItemTypes = (await source.table('BaseItemTypes')) as unknown as IdRow[];
   const ItemClasses = (await source.table('ItemClasses')) as unknown as IdRow[];
   const Tags = (await source.table('Tags')) as unknown as IdRow[];
 
@@ -42,7 +41,7 @@ export async function buildQualityTypes(source: GgpkSource): Promise<QualityType
         row.Id,
         {
           name: row.Description,
-          catalyst: BaseItemTypes[row.Item]!.Name,
+          catalyst: BaseItemTypes[row.Item]!.Id,
           itemClasses: row.ItemClass.map((index) => ItemClasses[index]!.Id),
           tags: effect.Tags.map((index) => Tags[index]!.Id),
           implicits: effect.ApplyToImplicit,

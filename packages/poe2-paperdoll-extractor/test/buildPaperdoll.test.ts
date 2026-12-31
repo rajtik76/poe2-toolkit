@@ -270,10 +270,10 @@ describe('buildPaperdoll', () => {
       width: 62,
       height: 62,
       fills: {
-        Ruby: 'Art/2DArt/UIImages/InGame/JewelSocketFilledRed',
-        Emerald: 'Art/2DArt/UIImages/InGame/JewelSocketFilledGreen',
-        Sapphire: 'Art/2DArt/UIImages/InGame/JewelSocketFilledBlue',
-        Diamond: 'Art/2DArt/UIImages/InGame/JewelSocketFilledDiamond',
+        'Metadata/Items/Jewels/JewelStr': 'Art/2DArt/UIImages/InGame/JewelSocketFilledRed',
+        'Metadata/Items/Jewels/JewelDex': 'Art/2DArt/UIImages/InGame/JewelSocketFilledGreen',
+        'Metadata/Items/Jewels/JewelInt': 'Art/2DArt/UIImages/InGame/JewelSocketFilledBlue',
+        'Metadata/Items/Jewels/JewelDiamond': 'Art/2DArt/UIImages/InGame/JewelSocketFilledDiamond',
       },
       source: 'inferred',
     });

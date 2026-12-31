@@ -155,6 +155,8 @@ export interface SceneJewelSocket extends DollBox {
   ring: string;
   /** The jewel in it, an item, or `null` for an empty socket. */
   jewel: ItemInstance | null;
+  /** Its name, its id where the data lacks it; `null` for an empty socket. */
+  name: string | null;
   /** What the jewel shows over the ring, or `null`: an empty socket, or a jewel whose fill is not known (a Time-Lost one). */
   art: string | null;
 }
@@ -162,6 +164,8 @@ export interface SceneJewelSocket extends DollBox {
 /** An item drawn on the panel: its art's box, its sockets over it. */
 export interface SceneItem extends DollBox {
   item: ItemInstance;
+  /** The name the game shows: its unique's, else its base's. */
+  name: string;
   /** Its art, a DDS path (item-extractor's `icon`, a unique's own; a limb's the picture of its slot), or `null` for an item without art. */
   image: string | null;
   /** The 4K variant of a limb's picture, for a panel drawn large; not set on an item's own art, which has one size. */

@@ -23,8 +23,10 @@ export interface DollSlot {
   wornOnly?: true;
 }
 
-/** A base or a unique, as item-extractor gives it under its name. */
+/** A base or a unique, as item-extractor gives it under its id. */
 export interface DollItem {
+  /** The name the game shows. */
+  name: string;
   itemClass: string | null;
   /** The slot it goes in: `Weapon`, `Offhand`, `Helm`. `null` on a unique: its base's counts. */
   inventoryType: string | null;
@@ -43,11 +45,6 @@ export interface DollItem {
   implicits: readonly string[];
   /** A unique's art variants (item-extractor's `variants`), the one an option of its definition picks drawn. */
   variants?: readonly { icon: string | null }[] | null;
-  /**
-   * The rows of a base's name, each a base of its own (item-extractor's `baseVariants`): an item that names one
-   * (item-core's `ItemInstance.baseVariant`) goes where that row goes, drawn in its art.
-   */
-  baseVariants?: readonly (DollItem & { id: string })[] | null;
 }
 
 /** A mod, as mod-extractor gives it under its key: the range of each stat it rolls. */
@@ -149,7 +146,9 @@ export interface UnshownItem {
 /** An item with its data. */
 export interface WornItem {
   item: ItemInstance;
-  /** Its base's data, or that of the row of the base's name it names: its class, its size in cells, its implicits. */
+  /** The name the game shows: its unique's, else its base's. */
+  name: string;
+  /** Its base's data: its class, its size in cells, its implicits. */
   base: DollItem;
   /** Its art, a DDS path (item-extractor's `icon`, a unique's own or the variant its picks take), or `null`. */
   image: string | null;

@@ -8,7 +8,16 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **Breaking:** the items are named by the game's id, the key item-extractor now has, and `DollItem` needs its `name` (#182).
 - **Breaking:** the runes on the body are named by the game's id, the key rune-extractor now has (#182).
+
+### Added
+
+- `WornItem.name`: the name the game shows (#182).
+
+### Removed
+
+- **Breaking:** `DollItem.baseVariants` (#182): a base of a shared name is given by its own id.
 
 ## [5.10.0] - 2026-12-30
 

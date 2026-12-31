@@ -29,6 +29,7 @@ const core = (extra: Partial<TooltipAugment> = {}): TooltipAugment & CoreAugment
 const DATA_IN: ItemInstanceData = {
   items: {
     'Iron Hat': base({ implicits: ['HatLife', 'HatMana'] }),
+    'Plain Hat': base({}),
     'Crown of Eyes': base({ rarity: 'unique', flavourText: ['Eyes everywhere.'] }),
   },
   augments: { 'Iron Rune': core({ effects: ['Helmets: +5 to Strength'] }) },
@@ -44,8 +45,8 @@ describe('itemInstanceInput', () => {
 
     expect(input).toEqual({
       kind: 'item',
-      name: 'Iron Hat',
-      item: DATA_IN.items['Iron Hat'],
+      base: 'Iron Hat',
+      items: DATA_IN.items,
       mods: DATA_IN.mods,
       rarity: 'rare',
       quality: 20,
@@ -69,10 +70,12 @@ describe('itemInstanceInput', () => {
     expect(() => itemInstanceInput(DATA_IN, catalysed)).toThrow('no quality type "Mana"');
   });
 
-  it("gives a unique by its base, the unique's name as its title and its flavour text, and a corrupted item as such", () => {
+  it("gives a unique and its base by their ids, its flavour text the data's, and a corrupted item as such", () => {
     const input = itemInstanceInput(DATA_IN, hat({ rarity: 'unique', unique: 'Crown of Eyes', corrupted: true }));
 
-    expect(input).toMatchObject({ name: 'Iron Hat', title: 'Crown of Eyes', flavourText: ['Eyes everywhere.'], rarity: 'unique', corrupted: true });
+    expect(input).toMatchObject({ base: 'Iron Hat', unique: 'Crown of Eyes', rarity: 'unique', corrupted: true });
+    expect(input).not.toHaveProperty('flavourText');
+    expect(buildTooltip(input!, DATA).sections.flat().map(text)).toContain('Eyes everywhere.');
     expect(itemInstanceInput(DATA_IN, hat({ corrupted: true, twiceCorrupted: true }))).toMatchObject({ corrupted: true, twiceCorrupted: true });
     expect(itemInstanceInput(DATA_IN, hat({ sanctified: true, itemLevel: 80 }))).toMatchObject({ sanctified: true, itemLevel: 80 });
   });
@@ -86,7 +89,7 @@ describe('itemInstanceInput', () => {
     };
     const worn = hat({ base: 'Fists', rarity: 'unique', unique: 'Crown of Eyes', implicits: [{ id: 'Wrap', values: [3] }], explicits: [{ id: 'WrapFire', values: [8] }] });
 
-    expect(itemInstanceInput(data, worn)).toMatchObject({ name: 'Fists', title: 'Crown of Eyes', flavourText: null, implicits: [{ id: 'Wrap', values: [3] }], explicits: [{ id: 'WrapFire', values: [8] }] });
+    expect(itemInstanceInput(data, worn)).toMatchObject({ base: 'Fists', unique: 'Crown of Eyes', flavourText: null, implicits: [{ id: 'Wrap', values: [3] }], explicits: [{ id: 'WrapFire', values: [8] }] });
   });
 
   it('gives the augments in its sockets and their slots that apply to it, and what writes them', () => {
@@ -104,16 +107,8 @@ describe('itemInstanceInput', () => {
     expect(itemInstanceInput(DATA_IN, hat({ unique: 'Nowhere' }))).toBeNull();
   });
 
-  it("draws an item as the row of its base's name it names, its implicits the row's; none for a row there is not", () => {
-    const row = { ...base({ implicits: ['HatMana'] }), id: 'IronHat2' };
-    const data: ItemInstanceData = { ...DATA_IN, items: { ...DATA_IN.items, 'Iron Hat': { ...base({ implicits: ['HatLife'] }), baseVariants: [row] } } };
-
-    expect(itemInstanceInput(data, hat({ baseVariant: 'IronHat2' }))).toMatchObject({ name: 'Iron Hat', item: row, implicits: ['HatMana'] });
-    expect(itemInstanceInput(data, hat({ baseVariant: 'IronHat9' }))).toBeNull();
-  });
-
   it('takes a base of no implicits', () => {
-    expect(itemInstanceInput(DATA_IN, hat({ base: 'Crown of Eyes' }))?.implicits).toEqual([]);
+    expect(itemInstanceInput(DATA_IN, hat({ base: 'Plain Hat' }))?.implicits).toEqual([]);
   });
 
   it("gives a unique with a definition its own implicits, its lines' ranges and its text lines, at its picks", () => {

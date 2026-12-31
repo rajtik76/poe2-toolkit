@@ -4,6 +4,7 @@ import type { GgpkSource, TableRow } from '@poe2-toolkit/ggpk';
 import { describe, expect, it } from 'vitest';
 
 import { buildItems } from '../src/buildItems';
+import { withIds } from './ids';
 import { templateFile } from './templates';
 
 interface JoinMod {
@@ -31,7 +32,7 @@ function compatibleMods(item: { modDomainId: number | null; tags: string[] }, mo
     .map(([id]) => id);
 }
 
-const TABLES: Record<string, TableRow[]> = {
+const TABLES: Record<string, TableRow[]> = withIds({
   BaseItemTypes: [
     { Unmodifiable: false, Name: 'Vaal Cuirass', ItemClass: 0, ItemVisualIdentity: 0, ModDomain: 1, Tags: [0], InheritsFrom: 'Metadata/Items/Armours/AbstractArmour' },
     { Name: 'Grand Life Flask', ItemClass: 1, ItemVisualIdentity: 1, ModDomain: 2, InheritsFrom: 'Metadata/Items/Flasks/AbstractLifeFlask' },
@@ -61,7 +62,7 @@ const TABLES: Record<string, TableRow[]> = {
   Words: [],
   UniqueStashTypes: [],
   FlavourText: [],
-};
+});
 
 const source: GgpkSource = {
   table: (name: string) => Promise.resolve(TABLES[name] ?? []),

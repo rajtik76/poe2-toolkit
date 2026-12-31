@@ -11,9 +11,11 @@ import { socketedStats } from './augmentTooltip.js';
 import { flaskProperties } from './flaskProperties.js';
 import type { ItemFlaskProperties } from './flaskProperties.js';
 import { itemMods, statTotals } from './itemMods.js';
-import type { ItemMod, ItemModsInput } from './itemMods.js';
+import type { ItemMod, ModsInput } from './itemMods.js';
+import { resolveItem } from './resolvedItem.js';
+import type { ByIds, ResolvedItemInput } from './resolvedItem.js';
 import { socketedOf } from './socketed.js';
-import type { ItemTooltipInput, TooltipItem } from './types.js';
+import type { TooltipItem } from './types.js';
 
 /** A value of the item, and whether its mods or quality change it from the base's: the game draws that one in blue. */
 export interface ItemValue {
@@ -57,7 +59,7 @@ export interface ItemProperties {
 }
 
 /** What {@link itemProperties} reads of the tooltip's input. */
-export type ItemPropertiesInput = ItemModsInput & Pick<ItemTooltipInput, 'quality' | 'augments' | 'augmentData' | 'augmentSlots' | 'character'>;
+export type PropertiesInput = ModsInput & Pick<ResolvedItemInput, 'quality' | 'augments' | 'augmentData' | 'augmentSlots' | 'character'>;
 
 type Totals = ReadonlyMap<string, number>;
 
@@ -242,15 +244,8 @@ function levelOf(item: TooltipItem, { mods, augments }: Levels, totals: Totals):
   return Math.max(item.dropLevel, ...required, ...augments) + sum(totals, 'local_level_requirement_+');
 }
 
-/**
- * The properties of an item as its tooltip shows them: the base's values with the rolled values of its mods, the stats
- * of its socketed augments and its quality applied. A value differs from the base's when the explicits, the enchantments, the augments or the quality change it; the implicits are the
- * base's own. A mod given no values (its range) counts by what it does not roll alone; it still raises
- * the level requirement. The defences of Fists of Stone go by the level of the `character`: without one it shows none.
- *
- * @throws as {@link itemMods} does, for a mod it cannot look up.
- */
-export function itemProperties(input: ItemPropertiesInput): ItemProperties {
+/** {@link itemProperties} of an item looked up already. */
+export function propertiesOf(input: PropertiesInput): ItemProperties {
   const { implicits, explicits, enchants } = itemMods(input);
   const own = statTotals([...implicits, ...explicits, ...enchants]);
   const totals = new Map(own);
@@ -305,4 +300,19 @@ export function itemProperties(input: ItemPropertiesInput): ItemProperties {
       totals,
     ),
   };
+}
+
+/** What {@link itemProperties} reads of an item: what its tooltip's input has. */
+export type ItemPropertiesInput = ByIds<PropertiesInput>;
+
+/**
+ * The properties of an item as its tooltip shows them: the base's values with the rolled values of its mods, the stats
+ * of its socketed augments and its quality applied. A value differs from the base's when the explicits, the enchantments, the augments or the quality change it; the implicits are the
+ * base's own. A mod given no values (its range) counts by what it does not roll alone; it still raises
+ * the level requirement. The defences of Fists of Stone go by the level of the `character`: without one it shows none.
+ *
+ * @throws for a base, a unique, a mod or an augment the data does not have.
+ */
+export function itemProperties(input: ItemPropertiesInput): ItemProperties {
+  return propertiesOf(resolveItem(input));
 }

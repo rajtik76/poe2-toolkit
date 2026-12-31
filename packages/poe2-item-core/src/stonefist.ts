@@ -67,7 +67,8 @@ export function itemDefinition(data: StonefistData, item: Pick<ItemInstance, 'un
 
   // A transformed base is told by its mods.
   const twins = twinsOf(data.mods!);
-  const transformed: UniqueDefinition = {
+
+  return {
     ...definition,
     base: item.base,
     // Read off a base with implicits.
@@ -85,8 +86,4 @@ export function itemDefinition(data: StonefistData, item: Pick<ItemInstance, 'un
       })),
     }),
   };
-
-  delete transformed.baseVariant;
-
-  return transformed;
 }

@@ -509,8 +509,8 @@ describe('buildMods', () => {
   it('gives a mod of the Liquid Emotions the jewels it goes on, each once, a radius one as Time-Lost', async () => {
     const mods = await buildMods(fakeSource());
 
-    expect(mods.CondMod?.liquidEmotionBases).toEqual(['Ruby', 'Time-Lost Diamond']);
-    expect(mods.NegMod?.liquidEmotionBases).toEqual(['Emerald']);
+    expect(mods.CondMod?.liquidEmotionBases).toEqual(['Metadata/Items/Jewels/JewelStr', 'Metadata/Items/Jewels/JewelRadiusDiamond']);
+    expect(mods.NegMod?.liquidEmotionBases).toEqual(['Metadata/Items/Jewels/JewelDex']);
     expect(mods.AddedFire).not.toHaveProperty('liquidEmotionBases');
   });
 

@@ -83,7 +83,7 @@ export function PaperdollScreen({ source, items, runes, tooltips, gems, onWantGe
   const tooltipArt = useMemo(
     () =>
       itemTooltipArtUrl(`${base}/tooltips`, [
-        { base: `${base}/items`, icons: Object.values(items.items).flatMap((item) => [item, ...(item.baseVariants ?? [])].flatMap((row) => row.grantedSkills.map((skill) => skill.icon))) },
+        { base: `${base}/items`, icons: Object.values(items.items).flatMap((item) => item.grantedSkills.map((skill) => skill.icon)) },
         { base: `${base}/mods`, icons: Object.values(items.mods).flatMap((mod) => (mod.grantedSkills ?? []).map((skill) => skill.icon)) },
         { base: `${base}/gems`, icons: gems === null ? [] : Object.values(gems.gems).map((gem) => gem.icon) },
       ]),

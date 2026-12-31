@@ -9,7 +9,7 @@ import { modCode } from '../src/mods/modCode';
 import { findMods, generationTypes, modDomains, modEntries, modTags } from '../src/mods/modQuery';
 import { NO_MOD, readModsPick, withModsPick } from '../src/mods/urlState';
 import { byText, change, click, flush, press, render, until } from './dom';
-import { itemSheetFiles } from './itemFixture';
+import { ID, itemSheetFiles } from './itemFixture';
 import { tooltipsJson } from './tooltipFixture';
 
 function fetchers(served: Record<string, unknown>): Fetchers {
@@ -43,15 +43,15 @@ afterEach(() => {
 
 describe('mods sheet URL state', () => {
   it('reads the mod, the base and the roll, a roll that does not read left out', () => {
-    expect(readModsPick('?mod=Hybrid1&base=Withered%20Wand&roll=7/-6')).toEqual({ mod: 'Hybrid1', base: 'Withered Wand', roll: [7, -6] });
+    expect(readModsPick('?mod=Hybrid1&base=FourWand1&roll=7/-6')).toEqual({ mod: 'Hybrid1', base: ID.wand, roll: [7, -6] });
     expect(readModsPick('?mod=Hybrid1&roll=7/x')).toEqual({ mod: 'Hybrid1', base: null, roll: [] });
     expect(readModsPick('')).toEqual(NO_MOD);
   });
 
   it('writes the pick, and drops it all for no mod', () => {
-    const href = withModsPick('http://x/?sheet=mods', { mod: 'Hybrid1', base: 'Withered Wand', roll: [7, 6] });
+    const href = withModsPick('http://x/?sheet=mods', { mod: 'Hybrid1', base: ID.wand, roll: [7, 6] });
 
-    expect(href).toBe('http://x/?sheet=mods&mod=Hybrid1&base=Withered+Wand&roll=7%2F6');
+    expect(href).toBe('http://x/?sheet=mods&mod=Hybrid1&base=FourWand1&roll=7%2F6');
     expect(withModsPick(href, { mod: 'Hybrid1', base: null, roll: [] })).toBe('http://x/?sheet=mods&mod=Hybrid1');
     expect(withModsPick(href, NO_MOD)).toBe('http://x/?sheet=mods');
   });
@@ -135,23 +135,23 @@ describe('a mod computed', () => {
   it('gives the bases it rolls on, and on one its weight and tier', async () => {
     const { items, mods, ladders } = await source();
 
-    expect(fittingBases(items, mods.IncreasedMana1!)).toEqual(['Withered Wand']);
-    expect(fittingBases(items, mods.Unused!)).toEqual([]);
-    expect(fittingBases({ B: items['Withered Wand']!, A: items['Withered Wand']! }, mods.IncreasedMana1!)).toEqual(['A', 'B']);
+    expect(fittingBases({ items, mods }, mods.IncreasedMana1!)).toEqual([{ value: ID.wand, label: 'Withered Wand' }]);
+    expect(fittingBases({ items, mods }, mods.Unused!)).toEqual([]);
+    expect(fittingBases({ items: { 1: { ...items[ID.wand]!, name: 'B' }, 2: { ...items[ID.wand]!, name: 'A' } }, mods }, mods.IncreasedMana1!).map(({ value }) => value)).toEqual(['2', '1']);
     // A waystone's mods by the domain's number: it has no name (the waystone's modDomain is null, the mod's domain "6").
-    const waystone = { ...items['Withered Wand']!, modDomain: null, modDomainId: 6, tags: ['default'] };
+    const waystone = { ...items[ID.wand]!, modDomain: null, modDomainId: 6, tags: ['default'] };
     const mapMod = { ...mods.IncreasedMana1!, domain: '6', domainId: 6, spawnWeights: [{ tag: 'default', weight: 1 }] };
 
-    expect(fittingBases({ Waystone: waystone, 'Withered Wand': items['Withered Wand']! }, mapMod)).toEqual(['Waystone']);
-    expect(modOnBase('Withered Wand', items['Withered Wand']!, ladders, 'IncreasedMana1', mods.IncreasedMana1!)).toEqual({
-      base: 'Withered Wand',
+    expect(fittingBases({ items: { Waystone: waystone, [ID.wand]: items[ID.wand]! }, mods }, mapMod).map(({ value }) => value)).toEqual(['Waystone']);
+    expect(modOnBase(ID.wand, items[ID.wand]!, ladders, 'IncreasedMana1', mods.IncreasedMana1!)).toEqual({
+      base: ID.wand,
       spawnWeight: 1000,
       gameTier: 2,
     });
   });
 
   it('writes the code with or without a base', () => {
-    expect(modCode('IncreasedMana1', [12], 'Withered Wand', '1.0.0.3.3')).toContain('gameTier(item, ladders, "IncreasedMana1")');
+    expect(modCode('IncreasedMana1', [12], ID.wand, '1.0.0.3.3')).toContain('gameTier(item, ladders, "IncreasedMana1")');
     expect(modCode('Unused', [2], null, '1.0.0.3.3')).not.toContain('gameTier(item');
   });
 });
@@ -244,8 +244,8 @@ describe('mods sheet', () => {
     change(host.querySelector('.mod-rolls input'), '8');
     expect(window.location.search).toContain('roll=8%2F5');
     expect(stage(host)).toContain('8% increased Spell Damage');
-    change(host.querySelector('.mod-card .ui-select'), 'Withered Wand');
-    expect(window.location.search).toContain('base=Withered+Wand');
+    change(host.querySelector('.mod-card .ui-select'), ID.wand);
+    expect(window.location.search).toContain('base=FourWand1');
 
     click(byText(host, '[role=tab]', 'Core'));
     expect(host.querySelector('.detail')!.textContent).toContain('"spawnWeight": 1000');

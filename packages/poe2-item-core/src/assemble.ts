@@ -18,7 +18,7 @@ import { itemAugmentSlots, itemTags } from './slots.js';
 import { heldProblem, newItem, put, withSockets } from './sockets.js';
 import type { SocketData } from './sockets.js';
 import { itemDefinition } from './stonefist.js';
-import type { CoreBase, CoreBaseVariant, CoreMod, CoreQualityType, ExplicitMod, ItemInstance, ItemMod, ItemRarity, JewelProblem, SocketProblem, UniqueModLine } from './types.js';
+import type { CoreBase, CoreMod, CoreQualityType, ExplicitMod, ItemInstance, ItemMod, ItemRarity, JewelProblem, SocketProblem, UniqueModLine } from './types.js';
 import { checkUniqueDefinitions, rangesFor, uniqueOf } from './uniques.js';
 import { isVaalMod, notReplaced, vaalModProblems } from './vaal.js';
 
@@ -47,12 +47,10 @@ export interface AssembleData extends SocketData {
 export interface ItemParts {
   /**
    * item-extractor's key of the base. A unique's is its definition's and may be left out, but for gloves a Martial Artist
-   * wears: give `Fists of Stone` or `Runeforged Fists of Stone`, or their mods are checked against the gloves' own.
+   * wears: give the id of Fists of Stone or of Runeforged Fists of Stone, or their mods are checked against the gloves' own.
    */
   base?: string;
-  /** The row of the base's name it is (an id of the base's `baseVariants`); a unique's is its definition's. */
-  baseVariant?: string;
-  /** A unique by its key (item-extractor's `uniqueList`), made from its definition (`data.uniques`). */
+  /** A unique by its id (item-extractor's `uniqueList`), made from its definition (`data.uniques`). */
   unique?: string;
   /** A unique's options: a choice of its definition to one of its options. */
   picks?: Readonly<Record<string, string>>;
@@ -130,7 +128,6 @@ function reported({ onLegacyValue }: Assembly, problem: ItemProblem | null, prob
 /** The part of the item a problem is with. */
 export type ItemPart =
   | 'base'
-  | 'baseVariant'
   | 'unique'
   | 'pick'
   | 'rarity'
@@ -153,10 +150,10 @@ export type ItemPart =
 export type ItemPartProblem =
   /** The data has no such base, unique, mod, option or augment. */
   | 'unknown'
-  /** A base or a row of it given for a unique other than its definition's: the definition's is kept. */
+  /** A base given for a unique other than its definition's: the definition's is kept. */
   | 'unique-base'
   /**
-   * The rarity a unique or a base does not have, or one the mods do not fit (a unique's not unique); a row of a base only
+   * The rarity a unique or a base does not have, or one the mods do not fit (a unique's not unique); a base only
    * a unique is on, given for another item; corrupted, once or twice, on a base that cannot be; a kind of quality its class does not take.
    */
   | 'not-on-base'
@@ -355,7 +352,7 @@ interface ExplicitRules {
   sanctified: boolean;
   /** Whether it is corrupted: only then does it hold more than one desecrated mod (Omen of Putrefaction's). */
   corrupted: boolean;
-  /** The base's name, which a source of a mod may name. */
+  /** The base's id, which a source of a mod may name. */
   base: string;
   /** The tags the item carries, its base's and those of the augments given for its sockets. */
   tags: readonly string[];
@@ -617,10 +614,6 @@ function assembleUnique(data: Assembly, parts: ItemParts & { unique: string }, p
     problems.push({ part: 'base', id: parts.base, problem: 'unique-base' });
   }
 
-  if (parts.baseVariant !== undefined && parts.baseVariant !== made.baseVariant) {
-    problems.push({ part: 'baseVariant', id: parts.baseVariant, problem: 'unique-base' });
-  }
-
   if (parts.rarity !== undefined && parts.rarity !== 'unique') {
     problems.push({ part: 'rarity', id: parts.rarity, problem: 'not-on-base' });
   }
@@ -643,45 +636,25 @@ function assembleUnique(data: Assembly, parts: ItemParts & { unique: string }, p
   return { ...rest, ...(implicits.length > 0 && { implicits }), ...(explicits.length > 0 && { explicits }) };
 }
 
-/** The row of the base given, `null` for the base itself; one only a unique is on reported, and read on. */
-function variantOf(base: CoreBase, parts: ItemParts, problems: ItemProblem[]): CoreBaseVariant | null {
-  if (parts.baseVariant === undefined) {
-    return null;
-  }
-
-  const variant = base.baseVariants?.find(({ id }) => id === parts.baseVariant);
-
-  if (variant === undefined) {
-    // No row to read the rest of the parts against, as for a base the data does not have.
-    throw new ItemPartsError([{ part: 'baseVariant', id: parts.baseVariant, problem: 'unknown' }]);
-  }
-
-  if (variant.uniqueOnly === true) {
-    problems.push({ part: 'baseVariant', id: parts.baseVariant, problem: 'not-on-base' });
-  }
-
-  return variant;
-}
-
-/** A base (or the row of it given) at its rarity with the mods that go on it. */
+/** A base at its rarity with the mods that go on it. */
 function assembleBase(data: Assembly, parts: ItemParts, problems: ItemProblem[]): ItemInstance {
-  const entry = parts.base === undefined ? undefined : own(data.items, parts.base);
+  const base = parts.base === undefined ? undefined : own(data.items, parts.base);
 
-  if (entry === undefined) {
+  if (base === undefined) {
     throw new ItemPartsError([{ part: 'base', ...(parts.base !== undefined && { id: parts.base }), problem: 'unknown' }]);
   }
 
-  const variant = variantOf(entry, parts, problems);
-  const base = variant ?? entry;
+  if (base.uniqueOnly === true) {
+    problems.push({ part: 'base', id: parts.base!, problem: 'not-on-base' });
+  }
 
   const sanctified = parts.sanctified === true;
   // The implicits' problems come after the rarity's, as the parts are read.
   const implicitProblems: ItemProblem[] = [];
   const implicits = baseImplicits(data, base, parts.implicits ?? [], sanctified, implicitProblems);
-  // What the affix limits read: the base (its row), its implicits kept, the explicits and the augments given.
+  // What the affix limits read: the base, its implicits kept, the explicits and the augments given.
   const draft: ItemInstance & { explicits: readonly ItemMod[] } = {
     base: parts.base!,
-    ...(variant !== null && { baseVariant: variant.id }),
     rarity: 'normal',
     sockets: parts.sockets ?? [],
     implicits,
@@ -705,8 +678,7 @@ function assembleBase(data: Assembly, parts: ItemParts, problems: ItemProblem[])
   const rules = { rarity, limits, crafted: craftedLimit(data, draft), itemLevel: parts.itemLevel, sanctified, corrupted: parts.corrupted === true, base: parts.base!, tags };
   const explicits = baseExplicits(data, base, rules, parts.explicits ?? [], problems);
 
-  // As many sockets as the row rolls at most, as newItem gives the base's.
-  const made: ItemInstance = variant === null ? newItem(data, parts.base!, rarity) : withSockets({ base: parts.base!, baseVariant: variant.id, rarity, sockets: [] }, variant.maxSockets ?? 0);
+  const made = newItem(data, parts.base!, rarity);
 
   return { ...made, ...(implicits.length > 0 && { implicits }), ...(explicits.length > 0 && { explicits }) };
 }

@@ -241,8 +241,8 @@ the items, the mods, the augments and the tooltips.
      `?sheet=tooltips&item=Heavy%20Belt&alt=1&quality=20`).
 5. **Items.** An item database: every base and unique of `item-extractor`,
    with the mods of `mod-extractor` and the tooltip of `tooltip-core`.
-   - Left, the list with its icons: search by name (a unique by its name in
-     the game's data too, `internalName`: Kingsguard finds The Biting Gale)
+   - Left, the list with its icons: search by name, id (a unique's is its name in
+     the game's data: Kingsguard finds The Biting Gale)
      or class, gear only (what
      item-extractor gives a `gearCategory`; on at first), a slot (Helmet, Body
      Armour, Ring, ..., in the uniques' stash vocabulary, so a base and a
@@ -299,10 +299,9 @@ the items, the mods, the augments and the tooltips.
      each checked by the game's rules; a link that makes no item the game can
      have (a mod or a rune that does not go there, typed in by hand) shows the
      base as it drops and every problem `ItemPartsError` lists.
-     A base whose name is several rows of the game's data (`baseVariants`:
-     Two-Stone Ring's pairs of resistances, Shrine Sceptre's Purities) picks
-     its row (Base, `baseVariant`), each told by its skills and implicits; the
-     item is read as that row, its art and tooltip too (`itemBase`).
+     Of several bases of one name (`baseVariants`: Two-Stone Ring's pairs of
+     resistances, Shrine Sceptre's Purities) the Base select picks one, each told
+     by its skills and implicits. The link has the item's id.
      A skill the item grants opens its gem's tooltip on hover, from
      gem-extractor's data, which loads for such an item only. A unique shows what the game's data has:
      its mods are the server's. A unique the explorer defines (`src/data/sampleUniques.ts`: Tabula
@@ -311,8 +310,8 @@ the items, the mods, the augments and the tooltips.
      supplies definitions to `item-core`; those `checkUniqueDefinitions` finds a problem in are left
      out) is made by `newUnique` on its base, its mods at the top of their ranges, its sockets and
      jewel sockets: its choices pick its options (Grand Spectrum's jewel, Atziri's Splendour's slot
-     and defence; its art the variant an option picks, `uniqueVariant`; its row of its base, Guiding Palm's
-     Purity, Palm of the Dreamer's Impurity, `uniqueBaseVariant`), its tooltip shows its properties computed from its mods, its own ranges and text
+     and defence; its art the variant an option picks, `uniqueVariant`; its base, Guiding Palm's
+     Purity), its tooltip shows its properties computed from its mods, its own ranges and text
      lines, a "Grants Skill" line for each skill its mods grant (mod-extractor's `grantedSkills`: The Coming
      Calamity's three Heralds, Grasp of Undeath's Raise Husk, their icons from mod-extractor's) and for each skill
      its definition names that no mod gives (a `skill` line: Grasp of Undeath's Mana Drain, in place of its base's
@@ -325,8 +324,7 @@ the items, the mods, the augments and the tooltips.
      size and quality (`inventoryType`, `maxSockets`, `width` and `height`,
      `maxQuality`), and the most sockets and quality it can have by every route
      the game has (`socketCap`, `qualityCap`: "1 socket, 3 at most") under its
-     name, how many of a unique jewel count on the passive tree (`limit`), a renamed unique's
-     name in the game's data (`internalName`), and its tabs: Item (its entry in `items.json`, its icons and
+     name, how many of a unique jewel count on the passive tree (`limit`), its id, and its tabs: Item (its entry in `items.json`, its icons and
      `item-core`'s `ItemInstance` for the pick), Mods
      (the mods it names and has), Tooltip (`buildTooltip`'s output and its
      input, the ladders counted), Stats (what the item gives by stat id, `item-core`'s `itemStats` and `statTotals`,

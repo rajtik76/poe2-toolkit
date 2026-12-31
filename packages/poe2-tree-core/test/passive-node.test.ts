@@ -81,7 +81,7 @@ describe('passiveNode', () => {
   });
 
   it('gives the jewel in a socket', () => {
-    const jewel = { name: 'Oblivion Glisten', rarity: 'RARE', baseType: 'Sapphire', mods: [] };
+    const jewel = { name: 'Oblivion Glisten', rarity: 'RARE', base: 'Metadata/Items/Jewels/JewelInt', mods: [] };
 
     expect(passiveNode(tree, 3, { allocated: [3], jewels: { 3: jewel } })?.jewel).toBe(jewel);
     expect(passiveNode(tree, 2, { allocated: [3], jewels: { 3: jewel } })).not.toHaveProperty('jewel');

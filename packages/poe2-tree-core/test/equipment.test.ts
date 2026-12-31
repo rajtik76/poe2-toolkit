@@ -83,7 +83,7 @@ describe('equipmentOptions', () => {
   });
 
   it('counts the keystone a jewel gives by its line, in an allocated socket alone', () => {
-    const crucible = (...mods: string[]): JewelInfo => ({ name: 'Flesh Crucible', rarity: 'UNIQUE', baseType: 'Diamond', mods });
+    const crucible = (...mods: string[]): JewelInfo => ({ name: 'Flesh Crucible', rarity: 'UNIQUE', base: 'Metadata/Items/Jewels/JewelDiamond', mods });
     const rules = (allocated: number[], jewels: Record<number, JewelInfo>) => equipmentOptions(data(), { allocated, jewels }).offHandRules;
 
     expect(rules([5], { 5: crucible("Giant's Blood") })).toEqual(['giantsBlood']);

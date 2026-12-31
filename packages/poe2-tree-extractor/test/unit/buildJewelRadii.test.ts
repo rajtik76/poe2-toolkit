@@ -12,10 +12,10 @@ const TABLES: Record<string, TableRow[]> = {
   Stats: [{ Id: 'life' }, { Id: 'local_jewel_effect_base_radius' }],
   Mods: [{ Stat1: 0, Stat1Value: [1000, 1000] }, { Stat1: 1, Stat1Value: [1000, 1000] }],
   BaseItemTypes: [
-    { Name: 'Ruby', Implicit_Mods: [] },
-    { Name: 'Time-Lost Ruby', Implicit_Mods: [0, 1] },
-    { Name: 'Belt', Implicit_Mods: [0] },
-    { Name: '', Implicit_Mods: [1] },
+    { Id: 'Metadata/Items/Jewels/JewelStr', Name: 'Ruby', Implicit_Mods: [] },
+    { Id: 'Metadata/Items/Jewels/JewelRadiusStr', Name: 'Time-Lost Ruby', Implicit_Mods: [0, 1] },
+    { Id: 'Metadata/Items/Belts/Belt', Name: 'Belt', Implicit_Mods: [0] },
+    { Id: 'Metadata/Items/Unnamed', Name: '', Implicit_Mods: [1] },
   ],
   PassiveJewelRadiiArt: [set('Vaal', 'v'), set('Default', 'd'), set('MTXTimelessJewel', 'm')],
   AlternateTreeArt: [{ JewelRadiiArt: null }, { JewelRadiiArt: 0 }, { JewelRadiiArt: 1 }],
@@ -33,8 +33,8 @@ describe('buildJewelRadii', () => {
     expect(sizes).toEqual([{ id: 'Small', name: 'Small', radius: 840, ringInner: 672, ringOuter: 924 }]);
   });
 
-  it('lists the bases whose implicit sets a radius', async () => {
-    expect((await buildJewelRadii(source(TABLES))).bases).toEqual({ 'Time-Lost Ruby': 'Small' });
+  it('lists the bases whose implicit sets a radius, by id', async () => {
+    expect((await buildJewelRadii(source(TABLES))).bases).toEqual({ 'Metadata/Items/Jewels/JewelRadiusStr': 'Small' });
   });
 
   it("gives the default art and the conquerors', not the microtransactions'", async () => {
@@ -52,7 +52,8 @@ describe('buildJewelRadii', () => {
   });
 
   it('fails on tables decoded without the columns it needs, and on a renamed stat', async () => {
-    await expect(buildJewelRadii(source({ ...TABLES, BaseItemTypes: [{ Name: 'Time-Lost Ruby' }] }))).rejects.toThrow('missing required field "Implicit_Mods"');
+    await expect(buildJewelRadii(source({ ...TABLES, BaseItemTypes: [{ Id: 'Metadata/Items/Jewels/JewelRadiusStr', Name: 'Time-Lost Ruby' }] }))).rejects.toThrow('missing required field "Implicit_Mods"');
+    await expect(buildJewelRadii(source({ ...TABLES, BaseItemTypes: [{ Name: 'Time-Lost Ruby', Implicit_Mods: [] }] }))).rejects.toThrow('missing required field "Id"');
     await expect(buildJewelRadii(source({ ...TABLES, Mods: [{ Stat1: 1 }] }))).rejects.toThrow('missing required field "Stat1Value"');
     await expect(buildJewelRadii(source({ ...TABLES, Stats: [{ Id: 'life' }] }))).rejects.toThrow('Stats has no row local_jewel_effect_base_radius');
   });

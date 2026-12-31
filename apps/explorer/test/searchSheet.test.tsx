@@ -11,7 +11,7 @@ import { NO_SEARCH, readSearchPick, withSearchPick } from '../src/search/urlStat
 import { byText, change, click, flush, render } from './dom';
 import { classesJson, rawTree } from './fixture';
 import { gemFiles, gemsJson } from './gemFixture';
-import { itemSheetFiles } from './itemFixture';
+import { ID, itemSheetFiles, withNamesakes } from './itemFixture';
 import { RUNE, runeFiles, runesJson } from './runeFixture';
 import { tooltipsJson } from './tooltipFixture';
 
@@ -90,6 +90,8 @@ describe('search', () => {
     expect(search(all, 'spell damage').filter((hit) => hit.kind === 'mod').map((hit) => [hit.id, hit.line])).toEqual([['Hybrid1', '(5-9)% increased Spell Damage']]);
     expect(search(all, 'desert').map((hit) => [hit.kind, hit.name])).toEqual([['augment', 'Desert Rune']]);
     expect(search(all, 'withered').map((hit) => [hit.kind, hit.name])).toEqual([['item', 'Withered Wand']]);
+    // Several bases of the name: each with its id, as the name does not tell them apart.
+    expect(search({ ...all, items: withNamesakes(all.items!) }, 'withered').map(({ id, line }) => [id, line])).toEqual([[ID.wand, ID.wand], ['FourWand2', 'FourWand2'], ['FourWandUnique1', 'FourWandUnique1']]);
     // A mod with no name by its key; a passive by its name.
     expect(search(all, 'unused').map((hit) => [hit.kind, hit.name])).toEqual([['mod', 'Unused']]);
     expect(search(all, 'swift')[0]).toMatchObject({ kind: 'node', name: 'Swift Hunter', line: null });
@@ -124,7 +126,7 @@ describe('search', () => {
     expect(hitHref('http://x', node!)).toBe(`http://x/?node=${node!.id}`);
     expect(hitHref('http://x', keyword!)).toBe('http://x/?sheet=tooltips&keyword=Movement');
     expect(hitHref('http://x', { kind: 'gem', id: 'Metadata/Items/Gems/SkillGemIceNova', name: '', line: null })).toBe('http://x/?sheet=gems&gem=Metadata%2FItems%2FGems%2FSkillGemIceNova');
-    expect(hitHref('http://x', { kind: 'item', id: 'Withered Wand', name: '', line: null })).toBe('http://x/?sheet=items&item=Withered+Wand');
+    expect(hitHref('http://x', { kind: 'item', id: 'FourWand1', name: '', line: null })).toBe('http://x/?sheet=items&item=FourWand1');
     expect(hitHref('http://x', { kind: 'augment', id: RUNE.desert, name: '', line: null })).toBe(`http://x/?sheet=augments&augment=${encodeURIComponent(RUNE.desert)}`);
     expect(hitHref('http://x', { kind: 'mod', id: 'Hybrid1', name: '', line: null })).toBe('http://x/?sheet=mods&mod=Hybrid1');
   });

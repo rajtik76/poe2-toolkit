@@ -8,6 +8,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **Breaking:** `liquidEmotionBases`, and the `bases` of `liquidEmotionSources` and `stonefistSources`, are the bases' ids, not their
+  names (#182).
 - **Breaking:** the `grantedSkills` name each gem by the game's whole id of its item
   (`Metadata/Items/Gems/SkillGemIceNova`), not by its last part (#182).
 

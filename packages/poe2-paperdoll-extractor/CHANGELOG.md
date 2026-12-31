@@ -4,6 +4,12 @@ All notable changes to `@poe2-toolkit/paperdoll-extractor` are documented
 here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- **Breaking:** `jewelSockets.fills` is keyed by the ids of the jewels' bases, not their names (#182).
+
 ## [5.10.0] - 2026-12-30
 
 ### Changed

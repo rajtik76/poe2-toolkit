@@ -9,7 +9,7 @@ export function placedReward(over: Partial<PlacedQuestReward> & Pick<PlacedQuest
 }
 
 export function jewelInfo(over: Partial<JewelInfo> = {}): JewelInfo {
-  return { name: 'Jewel', rarity: 'NORMAL', baseType: 'Ruby', mods: [], ...over };
+  return { name: 'Jewel', rarity: 'NORMAL', base: 'Metadata/Items/Jewels/JewelStr', mods: [], ...over };
 }
 
 /** The circle of a jewel in socket `skill`, at the origin. */

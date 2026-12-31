@@ -135,7 +135,7 @@ export function TooltipsScreen({ tree, tooltips, base, gems, onWantGems, runes, 
     }
 
     if (list === 'items') {
-      return items.source === null ? [] : itemRows(items.source.items, settledQuery, chipsPicked.items);
+      return items.source === null ? [] : itemRows(items.source, settledQuery, chipsPicked.items);
     }
 
     return list === 'tree' ? ofKinds(nodeRows(tree, settledQuery), kinds) : keywordRows(tooltips.data, settledQuery);
@@ -171,7 +171,8 @@ export function TooltipsScreen({ tree, tooltips, base, gems, onWantGems, runes, 
   }, [shown, tree, tooltips, gems.source, runes.source, items.source]);
   const { stages } = built;
   // An item's skill opens its gem's tooltip, from gem-extractor's data: the gems load once such an item is shown.
-  const grantsSkill = stages?.input.kind === 'item' && items.source!.items[stages.input.name]!.grantedSkills.length > 0;
+  const item = stages !== null && pick?.kind === 'item' ? items.source!.items[pick.id]! : null;
+  const grantsSkill = item !== null && item.grantedSkills.length > 0;
 
   useEffect(() => {
     if (grantsSkill) {
@@ -186,16 +187,15 @@ export function TooltipsScreen({ tree, tooltips, base, gems, onWantGems, runes, 
       return gemTooltipArtUrl(`${base}/gems`, `${base}/tooltips`, stages.input);
     }
 
-    // An item's stages are built only with the items there.
     if (stages?.input.kind === 'item') {
       return itemTooltipArtUrl(`${base}/tooltips`, [
-        { base: `${base}/items`, icons: items.source!.items[stages.input.name]!.grantedSkills.map((skill) => skill.icon) },
+        { base: `${base}/items`, icons: item!.grantedSkills.map((skill) => skill.icon) },
         { base: `${base}/mods`, icons: skillIcons(stages.input).mods },
       ]);
     }
 
     return tooltipArtUrl(`${base}/tooltips`);
-  }, [stages, base, items.source]);
+  }, [stages, base, item]);
   // What a gem's or an augment's tooltip waits for, while its list's data loads.
   let waiting: string | null = null;
 
@@ -219,7 +219,7 @@ export function TooltipsScreen({ tree, tooltips, base, gems, onWantGems, runes, 
       // Another item keeps the view and the quality picked.
       const was = pick?.kind === 'item' ? pick : null;
 
-      choose({ kind: 'item', name: row.id, advanced: was?.advanced ?? false, quality: was?.quality ?? 0 });
+      choose({ kind: 'item', id: row.id, advanced: was?.advanced ?? false, quality: was?.quality ?? 0 });
     } else if (row.kind === 'augment') {
       // Another augment keeps the options picked, and the slot where it has lines for it.
       const was = pick?.kind === 'augment' ? pick : null;

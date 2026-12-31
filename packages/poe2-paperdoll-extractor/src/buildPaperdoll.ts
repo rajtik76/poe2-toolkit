@@ -144,7 +144,7 @@ export interface PaperdollJewelSockets {
   width: number;
   height: number;
   /**
-   * What a jewel shows over the ring, by the jewel's base (`Ruby`): a UIImages sprite name, decoded as the ring. A jewel
+   * What a jewel shows over the ring, by the id of the jewel's base: a UIImages sprite name, decoded as the ring. A jewel
    * not listed (a Time-Lost one, its fill not known) shows the ring alone.
    */
   fills: Record<string, string>;
@@ -263,14 +263,15 @@ const SOCKET_RING = 'Art/2DArt/UIImages/InGame/SoulCoresSocketEmpty';
 const JEWEL_RING = 'Art/2DArt/UIImages/InGame/JewelSocketEmpty';
 
 /**
- * The fill each jewel shows in a jewel socket, by its base. No table links them (`CustomSocketArt` names none of these
+ * The fill each jewel shows in a jewel socket, by its base's id. No table links them (`CustomSocketArt` names none of these
  * sprites); the four match the game's sockets on trade screenshots of Tabula Rasa (#73).
  */
 const JEWEL_FILLS: Readonly<Record<string, string>> = {
-  Ruby: 'Art/2DArt/UIImages/InGame/JewelSocketFilledRed',
-  Emerald: 'Art/2DArt/UIImages/InGame/JewelSocketFilledGreen',
-  Sapphire: 'Art/2DArt/UIImages/InGame/JewelSocketFilledBlue',
-  Diamond: 'Art/2DArt/UIImages/InGame/JewelSocketFilledDiamond',
+  // Ruby, Emerald, Sapphire and Diamond.
+  'Metadata/Items/Jewels/JewelStr': 'Art/2DArt/UIImages/InGame/JewelSocketFilledRed',
+  'Metadata/Items/Jewels/JewelDex': 'Art/2DArt/UIImages/InGame/JewelSocketFilledGreen',
+  'Metadata/Items/Jewels/JewelInt': 'Art/2DArt/UIImages/InGame/JewelSocketFilledBlue',
+  'Metadata/Items/Jewels/JewelDiamond': 'Art/2DArt/UIImages/InGame/JewelSocketFilledDiamond',
 };
 
 /** The flask slots: the item class each takes, the measured frame around it and the frame's art. */

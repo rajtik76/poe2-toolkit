@@ -5,7 +5,7 @@ import type * as ItemCore from '@poe2-toolkit/item-core';
 import { describe, expect, it, vi } from 'vitest';
 import { fittingMods, itemAssembly } from '../src/items/itemBuild';
 import { NO_ITEM } from '../src/items/urlState';
-import { itemSheetFiles } from './itemFixture';
+import { ID, itemSheetFiles } from './itemFixture';
 
 vi.mock('@poe2-toolkit/item-core', async (original) => ({
   ...(await original<typeof ItemCore>()),
@@ -26,7 +26,7 @@ describe('itemAssembly', () => {
       bones: [],
     } as unknown as Parameters<typeof itemAssembly>[0];
 
-    expect(() => itemAssembly(source, { ...NO_ITEM, item: 'Withered Wand' })).toThrow('a bug');
-    expect(() => fittingMods(source, { ...NO_ITEM, item: 'Withered Wand', rarity: 'rare', mods: [{ id: 'IncreasedMana1', values: [11] }] })).toThrow('a bug');
+    expect(() => itemAssembly(source, { ...NO_ITEM, item: ID.wand })).toThrow('a bug');
+    expect(() => fittingMods(source, { ...NO_ITEM, item: ID.wand, rarity: 'rare', mods: [{ id: 'IncreasedMana1', values: [11] }] })).toThrow('a bug');
   });
 });

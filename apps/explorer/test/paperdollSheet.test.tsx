@@ -7,11 +7,12 @@ import { loadItemSource } from '../src/data/itemBundle';
 import { loadPaperdollSource, paperdollArtUrl } from '../src/data/paperdollBundle';
 import { loadRuneSource } from '../src/data/runeBundle';
 import { SAMPLE_UNIQUES } from '../src/data/sampleUniques';
-import { holds, itemName } from '../src/paperdoll/names';
+import { holds } from '../src/paperdoll/names';
 import { paperdollCode } from '../src/paperdoll/paperdollCode';
 import { SAMPLE, SAMPLE_SEED, sampleEquipment, seededRandom } from '../src/paperdoll/sampleEquipment';
 import { NO_PICK, readPaperdollPick, withPaperdollPick } from '../src/paperdoll/urlState';
 import { byText, click, flush, render } from './dom';
+import { ID } from './itemFixture';
 import { paperdollSheetFiles } from './paperdollFixture';
 import { RUNE } from './runeFixture';
 import { tooltipsJson } from './tooltipFixture';
@@ -106,14 +107,14 @@ describe('paper doll data', () => {
     const source = await loadItemSource('/d', fetchers(paperdollSheetFiles()));
     const runes = paperdollSheetFiles()['/d/runes/runes.json'] as RuneData;
     const sample = [
-      { slot: 'Weapon1', base: 'Withered Wand' },
+      { slot: 'Weapon1', base: ID.wand },
       { slot: 'BodyArmour1', base: 'Vaal Cuirass', augments: ['Nothing'], implicits: [{ id: 'HatLife', values: [3] }] },
       { slot: 'Gloves1', base: 'Nowhere' },
     ];
     const equipment = sampleEquipment(source, runes, seededRandom(SAMPLE_SEED), sample);
 
     // The wand rolls rare with the fixture's wand mods; the armour, whose class no mod rolls on, takes none.
-    expect(equipment['Weapon1']).toMatchObject({ base: 'Withered Wand', rarity: 'rare' });
+    expect(equipment['Weapon1']).toMatchObject({ base: ID.wand, rarity: 'rare' });
     expect(equipment['Weapon1']!.explicits!.length).toBeGreaterThan(0);
     expect(equipment['BodyArmour1']).toEqual({ base: 'Vaal Cuirass', rarity: 'rare', sockets: [null, null], implicits: [{ id: 'HatLife', values: [3] }] });
     expect(Object.keys(equipment)).toEqual(['Weapon1', 'BodyArmour1']);
@@ -126,7 +127,7 @@ describe('paper doll data', () => {
     const source = await loadItemSource('/d', fetchers(paperdollSheetFiles()));
     const runes = paperdollSheetFiles()['/d/runes/runes.json'] as RuneData;
     const sample = [
-      { slot: 'BodyArmour1', unique: 'Tabula Rasa', jewels: ['Ruby', null, 'Iron Rune'] },
+      { slot: 'BodyArmour1', unique: 'Tabula Rasa', jewels: [ID.ruby, null, 'Iron Rune'] },
       { slot: 'Boots1', unique: 'No Such Unique' },
       // A definition checkUniqueDefinitions finds a problem in: its base is not in the data.
       { slot: 'Weapon1', unique: 'Meginord\'s Girdle' },
@@ -137,25 +138,22 @@ describe('paper doll data', () => {
     // Not a jewel: left out, its socket empty.
     expect(equipment).toEqual({
       BodyArmour1: {
-        base: 'Garment',
+        base: ID.garment,
         rarity: 'unique',
         unique: 'Tabula Rasa',
         sockets: [],
         explicits: [{ id: 'RemoveStatsFromTabulaRasa', values: [1] }],
-        jewels: [{ base: 'Ruby', rarity: 'rare', sockets: [] }, null, null, null, null, null],
+        jewels: [{ base: ID.ruby, rarity: 'rare', sockets: [] }, null, null, null, null, null],
       },
     });
   });
 
-  it('names an item by its unique, else its base, and a slot by what it holds', () => {
-    expect([itemName({ base: 'Iron Ring', rarity: 'unique', unique: 'Blackheart', sockets: [] }), itemName({ base: 'Iron Ring', rarity: 'rare', sockets: [] })]).toEqual([
-      'Blackheart',
-      'Iron Ring',
-    ]);
-
+  it('says what a slot holds: its item by name, or that it is locked or empty', () => {
     const slot = { id: 'Charm3', x: 0, y: 0, width: 78, height: 78, frame: null, item: null, locked: null, problem: null, ghost: null, blocked: false, emptyArt: null, closed: false };
 
-    expect([holds(slot), holds({ ...slot, closed: true })]).toEqual(['empty', 'locked']);
+    const item = { name: 'Blackheart' } as NonNullable<Parameters<typeof holds>[0]['item']>;
+
+    expect([holds(slot), holds({ ...slot, closed: true }), holds({ ...slot, item })]).toEqual(['empty', 'locked', 'Blackheart']);
   });
 
   it('writes the code for the whole doll, an item and an augment in its socket', () => {

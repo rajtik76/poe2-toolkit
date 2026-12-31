@@ -6,7 +6,7 @@ const ART = { circles: ['C1', 'C2'], inverse: ['I1', 'I2'] } satisfies JewelRadi
 
 const RADII: JewelRadii = {
   sizes: [{ id: 'Small', name: 'Small', radius: 840, ringInner: 672, ringOuter: 924 }],
-  bases: { 'Time-Lost Ruby': 'Small' },
+  bases: { 'Metadata/Items/Jewels/JewelRadiusStr': 'Small' },
   art: { Default: ART },
 };
 
@@ -39,7 +39,7 @@ const data: TreeData = {
   bounds: { minX: 0, minY: 0, maxX: 0, maxY: 0 },
 };
 
-const jewel = (over: Partial<JewelInfo> = {}): JewelInfo => ({ name: 'Test', rarity: 'RARE', baseType: 'Time-Lost Ruby', mods: [], ...over });
+const jewel = (over: Partial<JewelInfo> = {}): JewelInfo => ({ name: 'Test', rarity: 'RARE', base: 'Metadata/Items/Jewels/JewelRadiusStr', mods: [], ...over });
 
 const radiiOf = (allocation: BuildAllocation) => buildScene(data, { allocation }).jewelRadii;
 
@@ -49,7 +49,7 @@ describe('buildScene, jewel circles', () => {
   });
 
   it('gives a ring its inner edge and leaves out the nodes within it', () => {
-    const ring = jewel({ baseType: 'Diamond', mods: ['Only affects Passives in Small Ring'] });
+    const ring = jewel({ base: 'Metadata/Items/Jewels/JewelDiamond', mods: ['Only affects Passives in Small Ring'] });
 
     expect(radiiOf({ allocated: [1], jewels: { 1: ring } })).toEqual([
       { skill: 1, x: 0, y: 0, radius: 924, innerRadius: 672, nodes: [3, 4, 10], art: ART },
@@ -57,13 +57,13 @@ describe('buildScene, jewel circles', () => {
   });
 
   it('places a circle around the keystone the jewel names, which is not among its nodes', () => {
-    const fromNothing = jewel({ baseType: 'Diamond', radius: 'Small', mods: ['Passives in Radius of Conduit can be Allocated\nwithout being connected to your tree'] });
+    const fromNothing = jewel({ base: 'Metadata/Items/Jewels/JewelDiamond', radius: 'Small', mods: ['Passives in Radius of Conduit can be Allocated\nwithout being connected to your tree'] });
 
     expect(radiiOf({ allocated: [1], jewels: { 1: fromNothing } })).toMatchObject([{ skill: 1, x: 5000, nodes: [9] }]);
   });
 
   it('draws none for a jewel without a radius, in a socket not allocated, and in an empty one', () => {
-    expect(radiiOf({ allocated: [1], jewels: { 1: jewel({ baseType: 'Ruby' }) } })).toEqual([]);
+    expect(radiiOf({ allocated: [1], jewels: { 1: jewel({ base: 'Metadata/Items/Jewels/JewelStr' }) } })).toEqual([]);
     expect(radiiOf({ allocated: [], jewels: { 1: jewel() } })).toEqual([]);
     expect(radiiOf({ allocated: [1] })).toEqual([]);
   });

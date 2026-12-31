@@ -8,6 +8,7 @@ follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **Breaking:** `JewelInfo.base`, the game's id of the jewel's base, in place of `baseType`, its name (#182).
 - **Breaking:** `grantedSkill` of a node names the gem by the game's whole id of its item
   (`Metadata/Items/Gems/SkillGemIceNova`), not by its last part (#182).
 

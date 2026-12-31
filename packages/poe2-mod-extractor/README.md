@@ -202,8 +202,8 @@ name. Each value is a `Mod`:
   (`EssenceLocalRuneAndSoulCoreEffect1` on `Gloves` and `Boots`); a mod with
   both also rolls naturally (an essence's outcome tiers, `Strength2`). 202
   mods on 1.0.0.5.3, 81 of them from an essence only.
-- **`liquidEmotionBases`** are the jewels a Liquid Emotion puts the mod on, by base
-  name (`Ruby`, `Time-Lost Ruby`), absent when none gives it. As with an essence, a
+- **`liquidEmotionBases`** are the jewels a Liquid Emotion puts the mod on, by the
+  ids of their bases (a Ruby's `Metadata/Items/Jewels/JewelStr`), absent when none gives it. As with an essence, a
   mod with the list and no positive spawn weight comes from an emotion only
   (`CraftedJewelPrefixEffect`, "(40-60)% increased Effect of Prefixes").
 - **`grantedSkills`** are the skills the mod grants (`ModGrantedSkills`),
@@ -334,7 +334,7 @@ import { canDesecrate } from '@poe2-toolkit/mod-extractor/rolls';
 // item-extractor's and mod-extractor's data, as their CLIs write it.
 const items = JSON.parse(readFileSync('./public/items/items.json', 'utf8')) as ItemData;
 const mods = JSON.parse(readFileSync('./public/mods/mods.json', 'utf8')) as ModData;
-const item = items['Withered Wand']!;
+const item = items['Metadata/Items/Weapons/OneHandWeapons/Wands/FourWand1']!;
 
 const desecrated = Object.entries(mods)
   .filter(([, mod]) => canDesecrate(item, mod))
@@ -391,7 +391,7 @@ const mods = read('./public/mods/mods.json');
 const bones = read('./public/mods/bones.json');
 
 const genesis = (options: object) =>
-  addableMods(items['Iron Ring'], mods, [], { rarity: 'rare', itemLevel: 80, ...options }).includes('GenesisTreeRingMinionPuppetMaster');
+  addableMods(items['Metadata/Items/Rings/FourRing1'], mods, [], { rarity: 'rare', itemLevel: 80, ...options }).includes('GenesisTreeRingMinionPuppetMaster');
 
 console.log(genesis({}), genesis({ bones })); // false true
 ```
@@ -442,7 +442,7 @@ const read = (path: string) => JSON.parse(readFileSync(path, 'utf8'));
 const items = read('./public/items/items.json');
 const mods = read('./public/mods/mods.json');
 
-const rolled = rollMods(items['Withered Wand'], mods, [{ id: 'IncreasedMana1', values: [11] }], { rarity: 'rare', itemLevel: 82 });
+const rolled = rollMods(items['Metadata/Items/Weapons/OneHandWeapons/Wands/FourWand1'], mods, [{ id: 'IncreasedMana1', values: [11] }], { rarity: 'rare', itemLevel: 82 });
 
 console.log(rolled[0], rolled.length); // { id: 'IncreasedMana1', values: [ 11 ] } 6: three prefixes, three suffixes
 ```
@@ -461,9 +461,9 @@ amulet or the belt its spawn weights name, all of them 0. And a Liquid Emotion's
 `liquidEmotionSources(mods)` puts each on the jewels of its `liquidEmotionBases`. And
 the modifiers of Fists of Stone, which the gloves of a Martial Artist with Way of the
 Stonefist turn into (`HandWraps*`; no other gloves have them): `stonefistSources(mods)`
-puts each that an affix turns into (`transformedFrom`) on the bases `Fists of Stone` and
-`Runeforged Fists of Stone`. The last two name `bases`, as a class does not tell a Ruby from an Emerald: give
-`addableMods` the item with its name, `{ ...items.Ruby, base: 'Ruby' }`.
+puts each that an affix turns into (`transformedFrom`) on the bases Fists of Stone and
+Runeforged Fists of Stone. The last two name `bases` by id, as a class does not tell a Ruby from an Emerald: give
+`addableMods` the item with its id, `{ ...items[id], base: id }`.
 
 `addableMods` takes them as `sources`: a mod of the item's domain that a source
 puts on the item (`sourceFits`: its class, and one of its tags) is addable
@@ -490,11 +490,12 @@ const sources = [...essenceSources(mods), ...genesisTreeSources(mods), ...liquid
 
 console.log(checkModSources(mods, sources)); // []
 
-const gloves = addableMods({ ...items['Fists of Stone'], base: 'Fists of Stone' }, mods, [], { rarity: 'rare', itemLevel: 82, sources });
+const at = (id: string) => ({ ...items[id], base: id }); // the item with its id, which a source of certain bases names
+const gloves = addableMods(at('Metadata/Items/Armours/Gloves/FourGlovesDexIntAscendancy'), mods, [], { rarity: 'rare', itemLevel: 82, sources });
 
 console.log(gloves.includes('HandWrapsIncreasedLife1'), gloves.includes('EssenceLocalRuneAndSoulCoreEffect1')); // true true
-console.log(addableMods(items['Utility Belt'], mods, [], { rarity: 'rare', itemLevel: 82, sources }).includes('GenesisTreeBeltMinionMeleeSplashCrafted')); // true
-console.log(addableMods({ ...items.Ruby, base: 'Ruby' }, mods, [], { rarity: 'rare', itemLevel: 82, sources }).includes('CraftedJewelPrefixEffect')); // true
+console.log(addableMods(items['Metadata/Items/Belts/FourBelt10'], mods, [], { rarity: 'rare', itemLevel: 82, sources }).includes('GenesisTreeBeltMinionMeleeSplashCrafted')); // true
+console.log(addableMods(at('Metadata/Items/Jewels/JewelStr'), mods, [], { rarity: 'rare', itemLevel: 82, sources }).includes('CraftedJewelPrefixEffect')); // true
 ```
 
 ### Enchantments
@@ -510,7 +511,7 @@ import { canCorrupt, enchantmentKind } from '@poe2-toolkit/mod-extractor/rolls';
 
 const items = JSON.parse(readFileSync('./public/items/items.json', 'utf8'));
 const mods = JSON.parse(readFileSync('./public/mods/mods.json', 'utf8'));
-const ring = items['Iron Ring'];
+const ring = items['Metadata/Items/Rings/FourRing1'];
 
 // What a corruption can put on a ring.
 const corruptions = Object.keys(mods).filter((id) => enchantmentKind(id, mods[id]) === 'corruption' && canCorrupt(ring, id, mods[id]));

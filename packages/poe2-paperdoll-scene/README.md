@@ -51,9 +51,9 @@ const data = {
 };
 
 // A body armour with two runes and a belt, as item-core makes them.
-let armour = newItem(data, 'Vaal Cuirass', 'rare');
+let armour = newItem(data, 'Metadata/Items/Armours/BodyArmours/FourBodyStr8', 'rare');
 armour = socket(data, socket(data, armour, 0, 'Metadata/Items/SoulCores/RuneEnhance'), 1, 'Metadata/Items/SoulCores/RuneFireLesser');
-const belt = { ...newItem(data, 'Rawhide Belt', 'rare'), implicits: [{ id: 'BeltImplicitCharmSlots3', values: [2] }] };
+const belt = { ...newItem(data, 'Metadata/Items/Belts/FourBelt1', 'rare'), implicits: [{ id: 'BeltImplicitCharmSlots3', values: [2] }] };
 
 const scene = buildScene(data, { BodyArmour1: armour, Belt1: belt });
 
@@ -67,8 +67,8 @@ console.log(scene.slots.filter((slot) => slot.locked).map((slot) => slot.id)); /
 
 // Tabula Rasa with a Ruby in its first jewel socket: six jewel sockets in a block of two by three. The game's data has
 // no unique's base or sockets: the app defines it for item-core.
-const uniques = [{ unique: 'Tabula Rasa', base: 'Garment', jewelSockets: 6, explicits: [{ id: 'RemoveStatsFromTabulaRasa' }] }];
-const tabula = socketJewel({ ...data, uniques }, newUnique({ ...data, uniques }, 'Tabula Rasa'), 0, { base: 'Ruby', rarity: 'rare', sockets: [] });
+const uniques = [{ unique: 'Tabula Rasa', base: 'Metadata/Items/Armours/BodyArmours/FourBodyStrDexIntBase', jewelSockets: 6, explicits: [{ id: 'RemoveStatsFromTabulaRasa' }] }];
+const tabula = socketJewel({ ...data, uniques }, newUnique({ ...data, uniques }, 'Tabula Rasa'), 0, { base: 'Metadata/Items/Jewels/JewelStr', rarity: 'rare', sockets: [] });
 const robe = buildScene(data, { BodyArmour1: tabula }).slots.find((slot) => slot.id === 'BodyArmour1')!.item!;
 
 console.log(robe.jewelSockets.map((each) => [each.x, each.y, each.art]));
@@ -114,9 +114,8 @@ not, and their items are `unshown`.
   one, its slots moved into it, once a charm slot past the third is shown): art drawn
   first, `{ image, image4k }` DDS paths.
 - **`slots`**: each slot as drawn, the weapon slots of the set shown only. A
-  slot's **`item`** is the item's art, `image` (item-extractor's `icon`, the
-  row of the base's name the item names by its `baseVariant`, from the base's
-  `baseVariants`; a unique's own, or the art variant an option of its
+  slot's **`item`** has the item's `name` as the game shows it (its unique's, else its
+  base's) and its art, `image` (item-extractor's `icon`; a unique's own, or the art variant an option of its
   definition picks: Grand Spectrum's Emerald, from `data.uniques` by
   item-core's `uniqueVariant`) at its base's size in cells, centred in the slot (made
   smaller to fit a slot it is bigger than, its sockets with it), and its
@@ -131,8 +130,8 @@ not, and their items are `unshown`.
   `jewels`: Tabula Rasa's six) sit on the art as the sockets do, two to a
   row, row by row, in the rows under the sockets (the two one block centred on
   the art), each with the jewel socket's `ring`, the `jewel` in it (an
-  item) or `null`, and the `art` over the ring, the jewel's fill
-  (paperdoll-extractor's `jewelSockets.fills` by its base), `null` for an empty
+  item) with its `name` or `null`, and the `art` over the ring, the jewel's fill
+  (paperdoll-extractor's `jewelSockets.fills` by its base's id), `null` for an empty
   socket or a jewel whose fill is not known. None without paperdoll-extractor's
   `jewelSockets` (its data before 0.2).
   **`frame`** is the slot's own frame, drawn under the item where the panel's

@@ -14,7 +14,7 @@ import { itemDefinition } from './stonefist.js';
 import type { CoreAugment, CoreBase, CoreMod, ItemInstance, UniqueDefinition } from './types.js';
 
 /**
- * The data the limits read: the bases by name, the mods by id for what an item's mods add (none without them), the
+ * The data the limits read: the bases and the mods by id for what an item's mods add (none without them), the
  * augments for what those in its sockets add (none without them), and the uniques' definitions for a unique's sockets.
  */
 export interface LimitData {

@@ -39,20 +39,21 @@ export function tooltipStages(
 ): TooltipStages | null {
   if (pick.kind === 'item') {
     const input = items === null ? null : itemTooltipInput(items, pick);
+    const item = input?.items[pick.id];
 
-    if (input === null) {
+    if (input === null || item === undefined) {
       return null;
     }
 
     const badges = [
       'item',
-      input.item.rarity === 'unique' ? 'unique' : 'base',
-      ...(input.item.classLabel ? [input.item.classLabel] : []),
+      item.rarity === 'unique' ? 'unique' : 'base',
+      ...(item.classLabel ? [item.classLabel] : []),
       ...(pick.advanced ? ['advanced (Alt)'] : []),
       ...(pick.quality > 0 ? [`${pick.quality}% quality`] : []),
     ];
 
-    return withUse({ title: pick.name, badges, input }, buildTooltip(input, tooltips), tooltips);
+    return withUse({ title: item.name, badges, input }, buildTooltip(input, tooltips), tooltips);
   }
 
   if (pick.kind === 'augment') {
@@ -138,14 +139,14 @@ export function tooltipStages(
 }
 
 /**
- * What buildTooltip is given for an item: its entry under its name, as item-extractor writes it, the mods it names (its
+ * What buildTooltip is given for an item: its entry under its id, as item-extractor writes it, the mods it names (its
  * implicits) looked up in mod-extractor's data, and the description blocks those mods' stats need, picked from the
- * mods' descriptions with ggpk's `pickStatDescriptions` (the whole file would fill the panel's JSON). Null for a name
+ * mods' descriptions with ggpk's `pickStatDescriptions` (the whole file would fill the panel's JSON). Null for an id
  * the data does not have.
  */
 export function itemTooltipInput(source: ItemSource, pick: Extract<TooltipPick, { kind: 'item' }>): Extract<TooltipInput, { kind: 'item' }> | null {
   // Own keys only: "?item=constructor" must not find the object's prototype.
-  const item = Object.hasOwn(source.items, pick.name) ? source.items[pick.name] : undefined;
+  const item = Object.hasOwn(source.items, pick.id) ? source.items[pick.id] : undefined;
 
   if (!item) {
     return null;
@@ -156,8 +157,8 @@ export function itemTooltipInput(source: ItemSource, pick: Extract<TooltipPick, 
 
   return {
     kind: 'item',
-    name: pick.name,
-    item,
+    ...(item.rarity === 'unique' ? { unique: pick.id } : { base: pick.id }),
+    items: { [pick.id]: item },
     mods,
     descriptions: pickStatDescriptions(statIndexOf(source.descriptions), stats),
     ...(pick.advanced && { advanced: true }),

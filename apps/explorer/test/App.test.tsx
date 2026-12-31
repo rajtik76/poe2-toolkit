@@ -368,7 +368,7 @@ describe('TreeScreen', () => {
     tree.nodes['500'] = { skill: 500, group: 3, orbit: 0, orbitIndex: 0, x: 0, y: 0, name: 'Jewel Socket', icon: '', stats: [], isJewelSocket: true };
     tree.jewelRadii = {
       sizes: [{ id: 'Small', name: 'Small', radius: 840, ringInner: 672, ringOuter: 924 }],
-      bases: { 'Time-Lost Ruby': 'Small' },
+      bases: { 'Metadata/Items/Jewels/JewelRadiusStr': 'Small' },
       art: { Default: { circles: ['Art/C', 'Art/C'], inverse: ['Art/I', 'Art/I'] } },
     };
     const host = await open('?node=500', { ...files(), '/d/tree/data.json': tree });

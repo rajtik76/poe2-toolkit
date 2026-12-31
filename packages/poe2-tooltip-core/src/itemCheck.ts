@@ -8,14 +8,14 @@ import { enchantmentKind } from '@poe2-toolkit/mod-extractor/rolls';
 
 import { slotStats } from './augmentTooltip.js';
 import { own } from './own.js';
-import { TooltipInputError } from './problems.js';
 import type { TooltipProblem } from './problems.js';
+import type { ResolvedItemInput } from './resolvedItem.js';
 import { socketedOf } from './socketed.js';
-import type { ItemTooltipInput, TooltipGrantedItemSkill, TooltipItemAugment, TooltipItemGrantedSkill, TooltipItemMod, TooltipMod, TooltipSkillGem } from './types.js';
+import type { TooltipGrantedItemSkill, TooltipItemAugment, TooltipItemGrantedSkill, TooltipItemMod, TooltipMod, TooltipSkillGem } from './types.js';
 
 /** What the check reads of an item's input. */
 export type ItemCheckInput = Pick<
-  ItemTooltipInput,
+  ResolvedItemInput,
   'item' | 'mods' | 'implicits' | 'explicits' | 'enchants' | 'grantedSkills' | 'gems' | 'rarity' | 'showProblems' | 'corrupted' | 'twiceCorrupted' | 'sanctified' | 'quality' | 'augments' | 'augmentData' | 'augmentSlots'
 >;
 
@@ -56,7 +56,7 @@ export const shownId = (id: string): string => String(id).replace(/[[\]{}<>|]/g,
 export type ModFault = { code: 'unknown-id' } | { code: 'wrong-values'; field: 'values' | 'ranges'; given: number; rolls: number };
 
 /** {@link ModFault} of a mod, `null` for one that can be read. */
-export function modFault(mods: ItemTooltipInput['mods'], { id, values, ranges }: { id: string; values?: readonly unknown[]; ranges?: readonly unknown[] }): ModFault | null {
+export function modFault(mods: ResolvedItemInput['mods'], { id, values, ranges }: { id: string; values?: readonly unknown[]; ranges?: readonly unknown[] }): ModFault | null {
   const mod = own(mods, id);
 
   if (mod === undefined) {
@@ -74,7 +74,7 @@ export function modFault(mods: ItemTooltipInput['mods'], { id, values, ranges }:
 
 /** A gem's skill as the item's base grants it, else as a mod on it does, else as gem-extractor has it (`gems`), named by its skill. */
 export function skillOf(
-  { item, gems }: Pick<ItemTooltipInput, 'item' | 'gems'>,
+  { item, gems }: Pick<ResolvedItemInput, 'item' | 'gems'>,
   mods: readonly TooltipMod[],
   gem: string,
 ): { skill: TooltipSkillGem & Partial<TooltipGrantedItemSkill>; onItem: boolean } | null {
@@ -130,7 +130,7 @@ function valueProblems(path: string, { id, values = [], ranges }: { id: string; 
   });
 }
 
-function checkMod(entry: TooltipItemMod, path: string, mods: ItemTooltipInput['mods'], rules: ValueRules): Checked<TooltipItemMod> {
+function checkMod(entry: TooltipItemMod, path: string, mods: ResolvedItemInput['mods'], rules: ValueRules): Checked<TooltipItemMod> {
   const mod: { id?: string; values?: readonly number[]; ranges?: readonly (readonly [number, number])[]; text?: string } = typeof entry === 'string' ? { id: entry } : entry;
   const { id } = mod;
 
@@ -206,7 +206,7 @@ function markUncertain(entry: TooltipItemMod): TooltipItemMod {
 }
 
 /** An augment of the input: one the data has. Whether it goes in the item's socket is item-core's to say (`socketProblem`). */
-function checkAugment(entry: TooltipItemAugment, path: string, augmentData: ItemTooltipInput['augmentData']): Checked<TooltipItemAugment> {
+function checkAugment(entry: TooltipItemAugment, path: string, augmentData: ResolvedItemInput['augmentData']): Checked<TooltipItemAugment> {
   // An app without types may leave it out.
   const { id } = entry as Partial<TooltipItemAugment>;
 
@@ -237,15 +237,8 @@ function qualityProblem(input: ItemCheckInput, onItem: readonly { mod: TooltipMo
 /**
  * An item's input held to the game's data. A mod or a skill that fails is taken out, and with `showProblems` has a
  * placeholder in its place; one that is not certain stays, and with it is marked.
- *
- * @throws {TooltipInputError} without an item.
  */
 export function checkItem<I extends ItemCheckInput>(input: I): CheckedItem<I> {
-  // An app without types may leave it out.
-  if ((input.item as ItemTooltipInput['item'] | undefined) === undefined) {
-    throw new TooltipInputError('no item to build a tooltip of', [{ severity: 'error', code: 'missing-item', path: 'item' }]);
-  }
-
   const { item, mods, rarity = item.rarity, showProblems = false } = input;
   const corrupted = input.corrupted === true || input.twiceCorrupted === true;
   const rules: ValueRules = { unique: rarity === 'unique', corrupted, sanctified: input.sanctified === true };

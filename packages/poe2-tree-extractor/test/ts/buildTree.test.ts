@@ -197,7 +197,7 @@ describe.skipIf(!inputsAvailable() || !goldenDataAvailable())('buildTree reprodu
       ['Very Small', 672], ['Small', 840], ['Medium-Small', 903], ['Medium', 966], ['Medium-Large', 1029], ['Large', 1092], ['Very Large', 1260], ['Massive', 2016],
     ]);
     expect(sizes[0]).toMatchObject({ ringInner: 546, ringOuter: 798 });
-    expect(bases).toEqual({ 'Time-Lost Ruby': 'Small', 'Time-Lost Emerald': 'Small', 'Time-Lost Sapphire': 'Small', 'Time-Lost Diamond': 'Small' });
+    expect(bases).toEqual(Object.fromEntries(['Str', 'Dex', 'Int', 'Diamond'].map((jewel) => [`Metadata/Items/Jewels/JewelRadius${jewel}`, 'Small'])));
     expect(Object.keys(art)).toEqual(['Default', 'Vaal', 'Karui', 'Maraketh', 'Templar', 'Eternal', 'Kalguuran', 'Abyss']);
   });
 

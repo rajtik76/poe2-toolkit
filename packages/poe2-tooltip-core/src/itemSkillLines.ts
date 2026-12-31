@@ -9,11 +9,13 @@ import type { ItemCheckInput, CheckNotes } from './itemCheck.js';
 import { itemMods } from './itemMods.js';
 import type { ItemMod } from './itemMods.js';
 import { markupInline } from './markup.js';
+import { resolveItem } from './resolvedItem.js';
+import type { ByIds } from './resolvedItem.js';
 import { clientString } from './strings.js';
 import type { Line, Span, TooltipData, TooltipItem, TooltipItemGrantedSkill, TooltipSkillGem } from './types.js';
 
 /** What {@link itemSkillLines} reads of an item's tooltip input. */
-export type ItemSkillLinesInput = ItemCheckInput;
+export type ItemSkillLinesInput = ByIds<ItemCheckInput>;
 
 /**
  * The skills a base shows of those it grants (item-extractor's `grantedSkills`): those of its implicits but one granted
@@ -35,7 +37,7 @@ function hasOneLevel({ minLevel = 1, maxLevel }: TooltipSkillGem): boolean {
 }
 
 /** {@link itemSkillLines} of an input {@link checkItem} has passed, its mods looked up already. */
-export function skillLines(input: ItemSkillLinesInput, mods: readonly ItemMod[], { uncertainSkills, skills }: CheckNotes, data: TooltipData): Line[] {
+export function skillLines(input: ItemCheckInput, mods: readonly ItemMod[], { uncertainSkills, skills }: CheckNotes, data: TooltipData): Line[] {
   const onItem = mods.map(({ mod }) => mod);
   const given: readonly TooltipItemGrantedSkill[] = input.grantedSkills ?? baseSkills(input.item);
   const named = new Set(given.map(({ gem }) => gem));
@@ -79,7 +81,7 @@ export function skillLines(input: ItemSkillLinesInput, mods: readonly ItemMod[],
  * @throws {TooltipInputError} without an item, or for a game text the data lacks.
  */
 export function itemSkillLines(input: ItemSkillLinesInput, data: TooltipData): Line[] {
-  const checked = checkItem(input);
+  const checked = checkItem(resolveItem(input));
   const { implicits, explicits, enchants } = itemMods(checked.input);
 
   return skillLines(checked.input, [...implicits, ...explicits, ...enchants], checked.notes, data);

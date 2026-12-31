@@ -14,12 +14,14 @@ import { buildMods, gameTier, modLadders } from '@poe2-toolkit/mod-extractor';
 import type { ModLadders } from '@poe2-toolkit/mod-extractor/rolls';
 import { beforeAll, describe, expect, it } from 'vitest';
 
+import { baseId } from './named';
+
 const REPO_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 const EXTRACT = process.env.POE2_GGPK_EXTRACT ?? join(REPO_ROOT, '.ggpk-extract');
 const TABLES_DIR = join(EXTRACT, 'tables/English');
 const CONFIG = join(EXTRACT, 'config.json');
 
-/** By base, the tier the market shows for each mod. */
+/** By a base's name, the tier the market shows for each mod. */
 const SEEN: Readonly<Record<string, Readonly<Record<string, number>>>> = {
   'Blacksteel Tower Shield': { LocalBlockChance1: 3, LocalIncreasedPhysicalDamageReductionRating6: 5, Strength5: 4, FireResist6: 3, LightningResist1: 8, FireResist4: 5, StunThreshold3: 8, AttackerTakesDamage1: 7 },
   'Glass Shank': { LocalAddedFireDamage2: 9, LocalAddedColdDamage2: 9, LocalIncreasedAttackSpeed2: 7, EssenceAttackSkillLevel1H1: 1, LocalIncreasedPhysicalDamagePercent2: 7, LocalAddedLightningDamage2: 9, LocalIncreasedCriticalStrikeChance2: 5, ManaGainedFromEnemyDeath1: 8 },
@@ -58,7 +60,7 @@ describe.skipIf(!available())("mods' tiers as the game shows them", () => {
   }, 60_000);
 
   it.each(Object.entries(SEEN))('%s', (base, tiers) => {
-    const { tags, itemClass } = items[base]!;
+    const { tags, itemClass } = items[baseId(items, base)]!;
 
     expect(Object.fromEntries(Object.keys(tiers).map((id) => [id, gameTier({ tags: tags ?? [], itemClass }, ladders, id)]))).toEqual(tiers);
   });

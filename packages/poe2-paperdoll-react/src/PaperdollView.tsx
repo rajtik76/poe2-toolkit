@@ -83,7 +83,7 @@ function placed(box: DollBox): CSSProperties {
 
 /** The name of an item: its unique's, else its base's. */
 function nameOf(item: SceneItem): string {
-  return item.item.unique ?? item.item.base;
+  return item.name;
 }
 
 function Art({ art, hiRes, artUrl, box }: { art: DollArt; hiRes: boolean; artUrl: (reference: string) => string; box: DollBox }) {
@@ -160,7 +160,7 @@ function JewelSockets({ item, artUrl, hover }: { item: SceneItem; artUrl: (refer
         key={index}
         type="button"
         className="poe2-paperdoll-jewel"
-        aria-label={socket.jewel.unique ?? socket.jewel.base}
+        aria-label={socket.name!}
         style={{ ...placed(reach(socket)), padding: SOCKET_REACH, border: 0, background: 'none', boxSizing: 'border-box' }}
         {...hover(index, socket)}
       >

@@ -21,6 +21,7 @@ import type { ItemInstanceData, ItemProperties, ItemTooltipInput, Line, Tooltip,
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { extractTooltips } from '../src/index.js';
+import { baseId } from './named';
 
 const REPO_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 const EXTRACT = process.env.POE2_GGPK_EXTRACT ?? join(REPO_ROOT, '.ggpk-extract');
@@ -51,20 +52,23 @@ describe.skipIf(!available())("items' properties as the game shows them", () => 
     qualityTypes = await buildQualityTypes(source);
   }, 60_000);
 
+  /** A base by the name on the item: its id. */
+  const id = (name: string): string => baseId(items, name);
+
   /** The properties of a base with mods, each by its id alone (its level counts) or with the values it rolled. */
   function properties(base: string, explicits: (string | [string, ...number[]])[], quality = 0): ItemProperties {
     const named = explicits.map((mod) => (typeof mod === 'string' ? mod : { id: mod[0], values: mod.slice(1) as number[] }));
 
-    return itemProperties({ item: items[base]!, mods, explicits: named, quality });
+    return itemProperties({ base: id(base), items, mods, explicits: named, quality });
   }
 
   it('takes every skill an item or a mod of the game grants by its id, at the levels of its gem alone', () => {
     const granted = [...Object.values(items), ...Object.values(mods)].flatMap(({ grantedSkills }) => grantedSkills ?? []);
     const gems = Object.fromEntries(granted.map((skill) => [skill.gem, skill]));
-    const belt = items['Ornate Belt']!;
+    const belt = id('Ornate Belt');
     const taken = (gem: string, level: number) => {
       try {
-        return itemSkillLines({ item: belt, mods, gems, grantedSkills: [{ gem, level }] }, data).length === 1;
+        return itemSkillLines({ base: belt, items, mods, gems, grantedSkills: [{ gem, level }] }, data).length === 1;
       } catch {
         return false;
       }
@@ -105,8 +109,8 @@ describe.skipIf(!available())("items' properties as the game shows them", () => 
   });
 
   it("writes a range in the order of its roll's ends in the advanced view", () => {
-    const line = (base: string, id: string, value: number): string =>
-      buildTooltip({ kind: 'item', name: base, item: items[base]!, mods, descriptions, implicits: [], explicits: [{ id, values: [value] }], advanced: true }, data)
+    const line = (base: string, mod: string, value: number): string =>
+      buildTooltip({ kind: 'item', base: id(base), items, mods, descriptions, implicits: [], explicits: [{ id: mod, values: [value] }], advanced: true }, data)
         .sections.flatMap((section) => section.map((spans) => spans.filter((span) => span.edge === undefined).map((span) => span.text).join('')))
         .find((text) => /\(\d+-\d+\)/.test(text))!;
 
@@ -125,8 +129,8 @@ describe.skipIf(!available())("items' properties as the game shows them", () => 
   });
 
   it('writes the critical hit chance of a spear that bifurcates critical hits twice, and a mod without values in the order of the game', () => {
-    const shown = (base: string, id: string, advanced: boolean): string[] =>
-      buildTooltip({ kind: 'item', name: base, item: items[base]!, mods, descriptions, explicits: [id], advanced }, data)
+    const shown = (base: string, mod: string, advanced: boolean): string[] =>
+      buildTooltip({ kind: 'item', base: id(base), items, mods, descriptions, explicits: [mod], advanced }, data)
         .sections.flatMap((section) => section.map((spans) => spans.filter((span) => span.edge === undefined).map((span) => span.text).join('')));
 
     // Tangletongue's modifier.
@@ -138,8 +142,8 @@ describe.skipIf(!available())("items' properties as the game shows them", () => 
   });
 
   it('shows the skill an item grants in one section with its implicits', () => {
-    const shown = (input: Partial<ItemTooltipInput> & Pick<ItemTooltipInput, 'name'>): string[][] =>
-      buildTooltip({ kind: 'item', item: items[input.name]!, mods, descriptions, ...input }, data).sections
+    const shown = ({ name, ...input }: Partial<ItemTooltipInput> & { name: string }): string[][] =>
+      buildTooltip({ kind: 'item', base: id(name), items, mods, descriptions, ...input }, data).sections
         .map((section) => section.map((spans) => spans.filter((span) => span.edge === undefined).map((span) => span.text).join('').trim()));
     // Blood Strap, a Conqueror's belt: the skill at its level, and the modifier's own line, fractured.
     const belt = shown({
@@ -157,7 +161,7 @@ describe.skipIf(!available())("items' properties as the game shows them", () => 
   });
 
   it('requires two fifths of the level of a fractured mod', () => {
-    const level = (base: string, id: string, fractured: boolean) => itemProperties({ item: items[base]!, mods, explicits: [{ id, fractured }] }).requirements.level;
+    const level = (base: string, mod: string, fractured: boolean) => itemProperties({ base: id(base), items, mods, explicits: [{ id: mod, fractured }] }).requirements.level;
 
     // Grim Scratch and a Glass Shank, whose other mods are of level 2 at most and of 8.
     expect([level('Bone Wand', 'SpellDamageGainedAsFire2', true), level('Bone Wand', 'SpellDamageGainedAsFire2', false)]).toEqual([6, 12]);
@@ -166,7 +170,7 @@ describe.skipIf(!available())("items' properties as the game shows them", () => 
 
   it('shows the mods of Eagle Spire and Grim Scratch in the order and the colours of the game', () => {
     const shown = (base: string, itemLevel: number, explicits: TooltipItemMod[], advanced: boolean) =>
-      buildTooltip({ kind: 'item', name: base, item: items[base]!, mods, descriptions, itemLevel, explicits, advanced, rarity: 'rare' }, data)
+      buildTooltip({ kind: 'item', base: id(base), items, mods, descriptions, itemLevel, explicits, advanced, rarity: 'rare' }, data)
         .sections.at(-1)!.map((line) => line.filter((span) => span.edge === undefined));
     const words = (lines: { text: string }[][]) => lines.map((line) => line.map((span) => span.text).join(''));
     const spire: TooltipItemMod[] = [
@@ -209,7 +213,7 @@ describe.skipIf(!available())("items' properties as the game shows them", () => 
   it("shows Adonia's Ego in the advanced view, who made it before its class", () => {
     const rolled = (id: string, ...values: number[]) => ({ id, values: values.length > 0 ? values : mods[id]!.rolls.map((roll) => roll.max) });
     const ego: ItemInstance = {
-      base: 'Siphoning Wand', unique: "Adonia's Ego", rarity: 'unique', sockets: [],
+      base: id('Siphoning Wand'), unique: "Adonia's Ego", rarity: 'unique', sockets: [],
       explicits: [
         rolled('UniqueGrantsElementalPowerSkill'), rolled('UniqueIncreasedMana52', 112), rolled('UniqueGlobalSpellGemsLevel2'),
         rolled('UniqueIncreasedCastSpeed17', 24), rolled('UniqueElementalResistancesPerPowerCharge1'),
@@ -236,11 +240,11 @@ describe.skipIf(!available())("items' properties as the game shows them", () => 
   const bands = (section: Line[]) => section.flatMap((line, i) => line.flatMap(({ band, edge = 'both', lines = 1 }) => (band === undefined ? [] : [`${band.split('/').at(-1)} ${edge} ${i}+${lines}`])));
 
   it('shows Blight Strap, a desecrated modifier of the Genesis Tree in purple under a green gem', () => {
-    const base = items['Ornate Belt']!;
+    const base = items[id('Ornate Belt')]!;
     const belt = (advanced: boolean) => buildTooltip({
-      kind: 'item', name: 'Ornate Belt', title: 'Blight Strap', item: base, mods, descriptions, rarity: 'rare', itemLevel: 86, advanced, character: { level: 50, str: 1, dex: 1, int: 1 },
+      kind: 'item', base: id('Ornate Belt'), items, title: 'Blight Strap', mods, descriptions, rarity: 'rare', itemLevel: 86, advanced, character: { level: 50, str: 1, dex: 1, int: 1 },
       bones: [{ itemClasses: [base.itemClass!], tag: 'breach_desecration' }],
-      implicits: base.implicits.map((id) => ({ id, values: mods[id]!.rolls.map((roll) => roll.min) })),
+      implicits: base.implicits.map((mod) => ({ id: mod, values: mods[mod]!.rolls.map((roll) => roll.min) })),
       explicits: [
         { id: 'GenesisTreeBeltMinionsGiganticRevivedRecently', desecrated: true }, { id: 'IncreasedMana9', values: [118] }, { id: 'BeltIncreasedCharmDuration4', values: [26] },
         { id: 'LightningResist7', values: [39] }, { id: 'Strength8', values: [31] }, { id: 'LifeRegeneration9', values: [1452] },
@@ -273,7 +277,7 @@ describe.skipIf(!available())("items' properties as the game shows them", () => 
     const known: AssembleData & ItemInstanceData = { items, augments: {}, mods, descriptions };
     // Usual modifiers of the sword, revealed by a desecration that corrupted it.
     const sword = assembleItem(known, {
-      base: 'Ancestral Sword', rarity: 'rare', itemLevel: 80, quality: 20, corrupted: true, implicits: [{ id: 'SwordImplicitAncestralBoostedBuriedBlades1', values: mods.SwordImplicitAncestralBoostedBuriedBlades1!.rolls.map((roll) => roll.max) }],
+      base: id('Ancestral Sword'), rarity: 'rare', itemLevel: 80, quality: 20, corrupted: true, implicits: [{ id: 'SwordImplicitAncestralBoostedBuriedBlades1', values: mods.SwordImplicitAncestralBoostedBuriedBlades1!.rolls.map((roll) => roll.max) }],
       explicits: [
         { id: 'LocalAddedFireDamageTwoHand4', values: [19, 29] }, { id: 'LocalIncreasedPhysicalDamagePercentAndAccuracyRating5', values: [50, 119] }, { id: 'LocalAddedPhysicalDamageTwoHand2', values: [5, 13] },
         { id: 'LifeLeechLocal3', values: [722] }, { id: 'LocalIncreasedAttackSpeed4', values: [15] }, { id: 'LifeGainedFromEnemyDeath7', values: [65] },
@@ -311,13 +315,13 @@ describe.skipIf(!available())("items' properties as the game shows them", () => 
     const own = (id: string, ...values: number[]) => ({ id, values });
     const tether: UniqueDefinition = {
       unique: 'Soul Tether',
-      base: 'Long Belt',
+      base: 'Metadata/Items/Belts/FourBelt4',
       implicits: [{ id: 'BeltImplicitIncreasedCharmDuration1' }, { id: 'BeltImplicitCharmSlots3', rolls: [[1, 2]] }],
       explicits: ['UniqueIncreasedEnergyShield2', 'UniqueIntelligence11', 'UniqueLoseEnergyShieldPerSecond1', 'UniqueLifeLeechExcessToEnergyShield1'].map((id) => ({ id })),
     };
     const rule: UniqueDefinition = {
       unique: "Atziri's Rule",
-      base: 'Reflecting Staff',
+      base: 'Metadata/Items/Weapons/TwoHandWeapons/Staves/FourStaffUnique3',
       explicits: ['UniqueMaximumLifeIncrease8', 'UniqueGlobalCorruptedSpellSkillLevel1', 'UniqueIncreasedCastSpeed20', 'UniqueIntelligence11', 'UniqueSpellsThatCostLifeGainDamageAsExtraPhys1'].map((id) => ({ id })),
     };
 
@@ -416,7 +420,7 @@ describe.skipIf(!available())("items' properties as the game shows them", () => 
 
   it("shows Temporalis under Hinekora's Lock, its eye and text after the flavour text", () => {
     const { symbol, sections } = buildTooltip({
-      kind: 'item', name: 'Silk Robe', title: 'Temporalis', item: items['Silk Robe']!, mods, descriptions, rarity: 'unique', quality: 30, flavourText: items.Temporalis!.flavourText, hinekorasLock: true,
+      kind: 'item', base: id('Silk Robe'), unique: 'Temporalis', items, mods, descriptions, quality: 30, hinekorasLock: true,
       explicits: [{ id: 'UniqueLocalIncreasedEnergyShield9', values: [124] }, { id: 'UniqueAllResistances1', values: [13] }],
     }, data);
     const words = (line: Line) => line.map((span) => span.text).join('');
@@ -444,7 +448,7 @@ describe.skipIf(!available())("items' properties as the game shows them", () => 
   it('shows a magic cuirass in the advanced view, the lines of one modifier in the order of the descriptions', () => {
     // Shelled Soldier Cuirass of Corundum Skin: the modifier has its percentage before its flat armour, the game shows them the other way.
     const { title, sections } = buildTooltip({
-      kind: 'item', name: 'Soldier Cuirass', item: items['Soldier Cuirass']!, mods, descriptions, itemLevel: 68, advanced: true, rarity: 'magic', character: { level: 1, str: 1, dex: 1, int: 1 },
+      kind: 'item', base: id('Soldier Cuirass'), items, mods, descriptions, itemLevel: 68, advanced: true, rarity: 'magic', character: { level: 1, str: 1, dex: 1, int: 1 },
       explicits: [{ id: 'LocalIncreasedArmourAndBase5', values: [37, 68] }, { id: 'StunThreshold9', values: [225] }],
     }, data);
     const words = (section: Line[]) => section.map((line) => line.filter((span) => span.edge === undefined).map((span) => span.text).join(''));
@@ -467,11 +471,11 @@ describe.skipIf(!available())("items' properties as the game shows them", () => 
     const character = { level: 97, str: 50, dex: 100, int: 100 };
     const uniques: UniqueDefinition[] = [
       {
-        unique: 'Lochtonial Caress', base: 'Tempered Mitts',
+        unique: 'Lochtonial Caress', base: 'Metadata/Items/Armours/Gloves/FourGlovesStr3',
         explicits: ['UniqueIncreasedSkillSpeed1', 'UniqueLocalIncreasedPhysicalDamageReductionRating3', 'UniqueIncreasedLife9', 'UniqueMaximumManaIncrease3', 'UniqueShareChargesWithAllies1'].map((id) => ({ id })),
       },
       {
-        unique: "Maligaro's Virtuosity", base: 'Fine Bracers',
+        unique: "Maligaro's Virtuosity", base: 'Metadata/Items/Armours/Gloves/FourGlovesDex6',
         explicits: ['UniqueLocalIncreasedEvasionRatingPercent12', 'UniqueCriticalStrikeChance5', 'UniqueIncreasedAttackSpeed3', 'UniqueDexterity19', 'UniqueCriticalStrikesCannotBeRerolled1', 'UniqueCriticalStrikeMultiplierOverride1'].map((id) => ({ id })),
       },
     ];
@@ -485,7 +489,7 @@ describe.skipIf(!available())("items' properties as the game shows them", () => 
 
     it("Maligaro's Virtuosity: its defences by the character's level, no requirement, \"Unmodifiable\"", () => {
       const { names, sections, lines } = worn({
-        unique: "Maligaro's Virtuosity", base: 'Fists of Stone', quality: 20,
+        unique: "Maligaro's Virtuosity", base: id('Fists of Stone'), quality: 20,
         explicits: [
           value('UniqueLocalIncreasedEvasionRatingPercent12', 12), value('UniqueCriticalStrikeChance5', 29), value('UniqueIncreasedAttackSpeed3', 10),
           value('UniqueDexterity19', 51), value('UniqueCriticalStrikeMultiplierOverride1', 30),
@@ -507,7 +511,7 @@ describe.skipIf(!available())("items' properties as the game shows them", () => 
     });
 
     it('shows the same from the records of the item alone', () => {
-      const item = assembleItem(known(), { unique: 'Lochtonial Caress', base: 'Fists of Stone' });
+      const item = assembleItem(known(), { unique: 'Lochtonial Caress', base: id('Fists of Stone') });
       const shown = (from: ItemInstanceData) => [false, true].map((advanced) => buildTooltip({ ...itemInstanceInput(from, item)!, character, advanced }, data));
 
       expect(shown(instanceData(known(), [item]))).toEqual(shown(known()));
@@ -515,7 +519,7 @@ describe.skipIf(!available())("items' properties as the game shows them", () => 
 
     it('Lochtonial Caress: a modifier of the gloves counts in its defences', () => {
       expect(worn({
-        unique: 'Lochtonial Caress', base: 'Fists of Stone',
+        unique: 'Lochtonial Caress', base: id('Fists of Stone'),
         explicits: [value('UniqueIncreasedSkillSpeed1', 15), value('UniqueIncreasedLife9', -9), value('UniqueShareChargesWithAllies1', 8, 9, 10)],
       }).sections).toEqual([
         ['Gloves', 'Evasion Rating: 194', 'Energy Shield: 97'],
@@ -535,7 +539,7 @@ describe.skipIf(!available())("items' properties as the game shows them", () => 
     /** A mod at the values given by stat, the others as the mod has them. */
     const rolled = (id: string, values: Record<string, number> = {}) => ({ id, values: mods[id]!.rolls.map((roll) => values[roll.stat] ?? roll.max) });
     const jewel = (base: string, explicits: ReturnType<typeof rolled>[], unique?: string): ItemInstance => ({
-      base, rarity: unique === undefined ? 'rare' : 'unique', ...(unique !== undefined && { unique }), sockets: [], explicits,
+      base: id(base), rarity: unique === undefined ? 'rare' : 'unique', ...(unique !== undefined && { unique }), sockets: [], explicits,
     });
     const known = (): ItemInstanceData => ({ items, augments: {}, mods, descriptions, passives: { [ELDRITCH_BATTERY]: { name: 'Eldritch Battery' } } });
     const tooltip = (item: ItemInstance, more: { itemLevel?: number; advanced?: boolean } = {}) => buildTooltip({ ...itemInstanceInput(known(), item)!, ...more }, data);
@@ -753,7 +757,7 @@ describe.skipIf(!available())("items' properties as the game shows them", () => 
         };
       };
       const unique = (item: ItemInstance, ...rest: string[]) =>
-        expect(whole(item)).toEqual({ names: [item.unique, item.base], framed: true, mods: ['magic'], rest });
+        expect(whole(item)).toEqual({ names: [item.unique, items[item.base]!.name], framed: true, mods: ['magic'], rest });
 
       unique({ ...fromNothing(), corrupted: true }, 'corrupted Corrupted', 'unique They clawed their way up from the agonising depths of nonexistence,', 'unique breathing deep with joy the exquisite light of meaning.', USE);
       unique(tragedy(), 'unique They believed themselves courageous and selfless,', 'unique but that bravery became the doom at their door.', USE);
@@ -777,7 +781,7 @@ describe.skipIf(!available())("items' properties as the game shows them", () => 
 
   it("names the skills Adonia's Ego and Screamcatcher grant, one of a single level without it", () => {
     const named = (base: string, explicits: string[], grantedSkills: TooltipItemGrantedSkill[]) =>
-      itemSkillLines({ item: items[base]!, mods, explicits, grantedSkills }, data).map((line) => line.map((span) => span.text).join('').trim());
+      itemSkillLines({ base: id(base), items, mods, explicits, grantedSkills }, data).map((line) => line.map((span) => span.text).join('').trim());
 
     expect(named('Siphoning Wand', ['UniqueGrantsElementalPowerSkill'], [{ gem: 'Metadata/Items/Gems/SkillGemPowerSiphon', level: 18 }])).toEqual([
       'Grants Skill: Level 18 Power Siphon',
@@ -785,7 +789,7 @@ describe.skipIf(!available())("items' properties as the game shows them", () => 
     ]);
     // The second is of a unique's own mod.
     const screams = mods.UniqueEternalScreamsSkill1!.grantedSkills![0]!.gem;
-    expect(named('Roaring Staff', ['UniqueEternalScreamsSkill1'], [{ gem: items['Roaring Staff']!.grantedSkills![0]!.gem, level: 13, maxLevel: 18 }, { gem: screams, level: 13, maxLevel: 18 }])).toEqual([
+    expect(named('Roaring Staff', ['UniqueEternalScreamsSkill1'], [{ gem: items[id('Roaring Staff')]!.grantedSkills![0]!.gem, level: 13, maxLevel: 18 }, { gem: screams, level: 13, maxLevel: 18 }])).toEqual([
       'Grants Skill: Level 13 Unleash (Max Level 18)',
       'Grants Skill: Level 13 Eternal Screams (Max Level 18)',
     ]);
@@ -794,7 +798,7 @@ describe.skipIf(!available())("items' properties as the game shows them", () => 
   });
 
   it('has the one socket of jewellery socketable as other gear', () => {
-    expect([items['Corona Amulet']?.maxSockets, items['Corona Amulet']?.socketsAs]).toEqual([1, 'Helmet']);
+    expect([items[id('Corona Amulet')]?.maxSockets, items[id('Corona Amulet')]?.socketsAs]).toEqual([1, 'Helmet']);
   });
 
   it('lowers the attributes it requires, rounded down', () => {
@@ -874,13 +878,13 @@ describe.skipIf(!available())("items' properties as the game shows them", () => 
 
   it('raises the resistances of a ring by "increased Explicit Resistance Modifier magnitudes" and its quality added up', () => {
     // The values each rolled, and what the game shows. A tooltip sums two mods of a stat into one line: one mod a time.
-    const shown = (base: string, magnitude: number, id: string, value: number, fireQuality = 0) => {
-      const explicits = [{ id, values: [value] }, { id: 'AlloyEffectOfResistanceMods1', values: [magnitude] }];
+    const shown = (base: string, magnitude: number, mod: string, value: number, fireQuality = 0) => {
+      const explicits = [{ id: mod, values: [value] }, { id: 'AlloyEffectOfResistanceMods1', values: [magnitude] }];
       const input = {
-        item: items[base]!, mods, explicits,
+        base: id(base), items, mods, explicits,
         ...(fireQuality > 0 && { quality: fireQuality, qualityType: qualityTypes.JewelleryQualityFire! }),
       };
-      const { sections } = buildTooltip({ kind: 'item', name: base, descriptions, rarity: 'rare', ...input }, data);
+      const { sections } = buildTooltip({ kind: 'item', descriptions, rarity: 'rare', ...input }, data);
       const line = sections.at(-1)!.map((spans) => spans.map((span) => span.text).join('')).find((text) => text.startsWith('+'))!;
 
       return [Number.parseInt(line.slice(1), 10), itemModIncreases(input).explicits[0]];
@@ -898,8 +902,8 @@ describe.skipIf(!available())("items' properties as the game shows them", () => 
 
   it('raises a value held in hundredths in hundredths, and shows Honour Knuckle as the game does', () => {
     const ring = (advanced: boolean) => buildTooltip({
-      kind: 'item', name: 'Gold Ring', item: items['Gold Ring']!, mods, descriptions, rarity: 'rare', itemLevel: 80, quality: 20, qualityType: qualityTypes.JewelleryQualityLife!, advanced,
-      implicits: [{ id: items['Gold Ring']!.implicits![0]!, values: [9] }],
+      kind: 'item', base: id('Gold Ring'), items, mods, descriptions, rarity: 'rare', itemLevel: 80, quality: 20, qualityType: qualityTypes.JewelleryQualityLife!, advanced,
+      implicits: [{ id: items[id('Gold Ring')]!.implicits![0]!, values: [9] }],
       explicits: [
         { id: 'AddedLightningDamage9', values: [2, 70] }, { id: 'AddedColdDamage6', values: [12, 21] }, { id: 'AbyssModRingAmuletAmanamuPrefixRemnantEffect', values: [12] },
         { id: 'LifeLeech3', values: [711] }, { id: 'LifeGainedFromEnemyDeath6', values: [53] }, { id: 'ItemFoundRarityIncrease3', values: [16], crafted: true },

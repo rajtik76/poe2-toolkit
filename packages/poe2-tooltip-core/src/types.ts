@@ -448,9 +448,12 @@ export type TooltipRarity = 'normal' | 'magic' | 'rare' | 'unique';
  * `@poe2-toolkit/item-extractor` by its key, its mods from `@poe2-toolkit/mod-extractor` by theirs.
  */
 export interface ItemTooltipInput {
-  /** The item's key in item-extractor's data: a base's type line ("Iron Ring") or a unique's name. */
-  name: string;
-  item: TooltipItem;
+  /** The item's base by id, a key of `items`: `Metadata/Items/Rings/FourRing1`. Leave it out only for a unique whose base is not known. */
+  base?: string;
+  /** The unique on it by id, a key of `items` too: `The Immortan`, shown as The Road Warrior. Its name is shown over its base. */
+  unique?: string;
+  /** item-extractor's data: `base` and `unique` are looked up here. */
+  items: Readonly<Record<string, TooltipItem>>;
   /** mod-extractor's data: the mods `implicits`, `explicits` and `enchants` name are looked up here. */
   mods: Readonly<Record<string, TooltipMod>>;
   /**
@@ -462,12 +465,11 @@ export interface ItemTooltipInput {
   /** The frame it is drawn in; the item's own (`normal` for a base, `unique`) when unset. */
   rarity?: TooltipRarity;
   /**
-   * The item's own name: a rare's or a unique's ("Doom Visage"), shown over its base; a magic item's full name. A magic
-   * item without one is named from its affixes, as the game names it ("Hale Iron Ring of the Fox"). For a unique whose
-   * base is known, give the base as `name` and `item` and the unique's name here; without one, give the unique's entry.
+   * The item's own name, which no data has: a rare's ("Doom Visage"), shown over its base; a magic item's full name. A
+   * magic item without one is named from its affixes, as the game names it ("Hale Iron Ring of the Fox"). A unique's is its data's.
    */
   title?: string;
-  /** The flavour text; the item's own (`item.flavourText`) when unset: a unique's, for a unique given by its base. */
+  /** The flavour text in place of the unique's or the base's own; `null` for none (a unique on Fists of Stone). */
   flavourText?: readonly string[] | null;
   /** The quality in percent: its line, and the defences or physical damage it raises. */
   quality?: number;
@@ -488,7 +490,7 @@ export interface ItemTooltipInput {
   /** A foil unique: the game's foil frame, its name in its colour. */
   foil?: boolean;
   /**
-   * The skills the item grants, one "Grants Skill" line each, in place of its base's (`item.grantedSkills`). Without it,
+   * The skills the item grants, one "Grants Skill" line each, in place of its base's (`TooltipItem.grantedSkills`). Without it,
    * the base's skills of its implicits show (Raise Shield), and its one inherent skill over its level range; a base that
    * lists several inherent ones (Lament Amulet) grants one of them and shows none of those. Give it for an item's own
    * level of a skill ("Level 5 Skeletal Warrior Minion"), which no table holds, for one of a base's several, and for a
@@ -529,7 +531,7 @@ export interface ItemTooltipInput {
   charges?: number;
   /** The character's level and attributes: a requirement above them is drawn in the game's red. Fists of Stone's defences go by the level, and show only with it. */
   character?: { level: number; str: number; dex: number; int: number };
-  /** The implicit mods; the base's own (`item.implicits`), at their whole range, when unset. */
+  /** The implicit mods; the base's own (`TooltipItem.implicits`), at their whole range, when unset. */
   implicits?: readonly TooltipItemMod[];
   explicits?: readonly TooltipItemMod[];
   /**
@@ -542,16 +544,6 @@ export interface ItemTooltipInput {
    * and the keystone of a jewel's mod ("Passives in Radius of Eldritch Battery can be Allocated").
    */
   passives?: Readonly<Record<number, TooltipPassive>>;
-  /**
-   * How many of a unique jewel count (item-extractor's `limit`): its "Limited to" line. A Historic one, by its mod, shows
-   * "1 Historic" with or without it.
-   */
-  limit?: number | null;
-  /**
-   * Who made a unique given by its base (item-extractor's `origin`): "Ezomyte Wand", the class at the format's `{0}`. One
-   * of the `Vaal` (its `id`) has their mask at both ends of its header.
-   */
-  origin?: { id?: string; format: string } | null;
   /**
    * The augments socketed in it: their lines for the item's slots, under the requirements, and their stats (rune-extractor's
    * `effectStats`) applied to its properties, as the game applies them, both raised by the item's mods that raise the
@@ -620,6 +612,8 @@ export interface TooltipItemAugment {
  */
 export interface TooltipItem {
   rarity: 'normal' | 'unique';
+  /** The name the game shows. */
+  name: string;
   /** The item class as the tooltip's first line names it; absent or `null` shows none. */
   classLabel?: string | null;
   classLabelMarkup?: string;

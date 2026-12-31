@@ -8,13 +8,25 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **Breaking:** `ItemData` is keyed by the game's id (#182): a base by `BaseItemTypes.Id`
+  (`Metadata/Items/Armours/BodyArmours/FourBodyStr8`, not `Vaal Cuirass`), a unique by `Words.Text`
+  (`The Immortan`, not `The Road Warrior`). `Item.name` is the name the game shows. Every base is an entry of its own,
+  those of one name too, and a gem of a unique's name.
+- **Breaking:** `Item.baseVariants` is a list of ids, on each of the bases of the name (#182). `itemId` is on every base.
+- **Breaking:** `ItemUnique` has the unique's `id`, `name` is the one the game shows (#182).
+- **Breaking:** `QualityType.catalyst` is the id of the item (#182).
 - **Breaking:** the `grantedSkills` name each gem by the game's whole id of its item
   (`Metadata/Items/Gems/SkillGemIceNova`), not by its last part (#182).
 
 ### Added
 
-- `Item.hash`: the game's number of a base, `BaseItemTypes.HASH32`, a unique's its look's, `ItemVisualIdentity.HASH16`, for information: nothing is
+- `Item.uniqueOnly`: only a unique is on the base. `ItemVariant.id`: the id of the variant's look (#182).
+- `Item.hash`: the game's number of a base, `BaseItemTypes.HASH32`, a unique's `Words.HASH32`, for information: nothing is
   keyed or linked by it (#182). Decode the tables again before extracting.
+
+### Removed
+
+- **Breaking:** `Item.internalName` and `ItemUnique.internalName`, now the key, and `ItemBaseVariant` (#182).
 
 ## [5.10.0] - 2026-12-30
 
