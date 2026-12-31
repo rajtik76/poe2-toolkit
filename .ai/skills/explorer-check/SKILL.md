@@ -6,12 +6,13 @@ description: Check the Explorer (apps/explorer) in a real browser without a wind
 # explorer-check: the Explorer in a browser, no window
 
 ```sh
-node .ai/skills/explorer-check/check.mjs [--phone] [--size WxH] [--port N] '<address>' '<step>' '<step>'...
+node .ai/skills/explorer-check/check.mjs [--phone] [--size WxH] [--port N] [--serve url=file] [--record <folder>] '<address>' '<step>' '<step>'...
 ```
 
 It starts the Explorer when it does not run (port 5199) and stops it after, opens the address, takes the steps in
 order and prints after each which tooltips the page shows. It runs from the packages' sources: no build needed.
 Where the user's own server runs (Vite then starts no second one, and the check says the Explorer did not start), `--port 5173` checks on it.
+`--serve <url>=<file>` gives the page a local file in place of what that address serves: exile2exile's `og-image.png` before it is deployed.
 
 ## Rules
 
@@ -44,6 +45,8 @@ Ids are the game's own: `&item=Metadata/Items/Armours/BodyArmours/FourBodyStr8`.
 | `hover:<part>`, `click:<part>`, `tap:<part>` | at a point of the part that nothing covers. `tap` needs `--phone` |
 | `away` | the pointer, or a tap, in the window's corner |
 | `key:<key>`, `hold:<key>`, `release:<key>` | `hold:Alt` holds the tooltip |
+| `type:<text>` | types it where the focus is |
+| `wait:<ms>` | lets the page be, for a recording |
 | `text:<text>` | a click on that whole text |
 | `var:<--name>=<value>` | a CSS variable on the page's root |
 | `css:<rules>` | a stylesheet of an app's, `css:* { transition: all 0.2s }` |
@@ -56,6 +59,16 @@ Ids are the game's own: `&item=Metadata/Items/Armours/BodyArmours/FourBodyStr8`.
 first one on the page. With a slot before it, that slot's: `Boots1 item`. Slots of the doll: `Weapon1`, `Helm1`,
 `BodyArmour1`, `Gloves1`, `Boots1`, `Amulet1`, `Ring1`, `Ring2`, `Belt1`, `LifeFlask`, `ManaFlask`, `Charm1`. Anything
 else is a CSS selector.
+
+## Recording
+
+`--record <folder>` writes every picture of the page while the steps run, with a pointer drawn on it, and `frames.txt` with
+the time of each. The README's animation is made of it (ffmpeg and gifski, both from Homebrew), in the scratchpad:
+
+```sh
+ffmpeg -f concat -i <folder>/frames.txt -vf "fps=12,scale=960:-1:flags=lanczos" <folder>/out/%05d.png
+gifski --fps 12 --quality 80 -o explorer-demo.gif <folder>/out/*.png
+```
 
 ## Examples
 

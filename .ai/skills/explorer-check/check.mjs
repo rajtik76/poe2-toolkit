@@ -2,11 +2,11 @@
  * Drives the Explorer in a browser without a window: opens an address, takes the steps given, says after each what the
  * page shows. SKILL.md has the addresses, the steps and the names of the parts.
  *
- *   node .ai/skills/explorer-check/check.mjs [--phone] [--size 1500x1000] [--port 5173] '<address>' '<step>'...
+ *   node .ai/skills/explorer-check/check.mjs [--phone] [--size 1500x1000] [--port 5173] [--serve <url>=<file>] [--record <folder>] '<address>' '<step>'...
  */
 
 import { execFileSync, spawn } from 'node:child_process';
-import { existsSync, mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -37,7 +37,7 @@ const PARTS = {
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
-  options: { phone: { type: 'boolean', default: false }, size: { type: 'string' }, port: { type: 'string', default: '5199' } },
+  options: { phone: { type: 'boolean', default: false }, size: { type: 'string' }, port: { type: 'string', default: '5199' }, serve: { type: 'string', multiple: true, default: [] }, record: { type: 'string' } },
 });
 /** Its own server's port, or with --port that of one that runs: Vite starts no second one for the same project. */
 const PORT = Number(values.port);
@@ -45,7 +45,7 @@ const BASE = `http://localhost:${PORT}/`;
 const [address, ...steps] = positionals;
 
 if (address === undefined) {
-  console.error("Usage: check.mjs [--phone] [--size WxH] [--port N] '<address>' '<step>'... (see SKILL.md)");
+  console.error("Usage: check.mjs [--phone] [--size WxH] [--port N] [--serve url=file] '<address>' '<step>'... (see SKILL.md)");
   process.exit(2);
 }
 
@@ -159,15 +159,78 @@ const point = async (page, name) => {
   return at;
 };
 
+/** Where the pointer is, for a recorded one to go on from. */
+let pointer = { x: 700, y: 500 };
+
+/** The pointer to a point: at once, or as a hand moves it while the page is recorded. */
+async function moveTo(page, at) {
+  const from = pointer;
+
+  pointer = at;
+
+  for (let step = 1; values.record !== undefined && step < 24; step++) {
+    const part = (1 - Math.cos((Math.PI * step) / 24)) / 2;
+
+    await page.mouse.move(from.x + (at.x - from.x) * part, from.y + (at.y - from.y) * part);
+    await page.waitForTimeout(16);
+  }
+
+  await page.mouse.move(at.x, at.y);
+}
+
+/** A pointer drawn on the page: a recording has none of its own. */
+function drawPointer() {
+  const place = (event) => {
+    let arrow = document.getElementById('recorded-pointer');
+
+    if (arrow === null) {
+      arrow = document.createElement('div');
+      arrow.id = 'recorded-pointer';
+      arrow.innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24"><path d="M4 2v17l4.6-4.2 3 6.9 3-1.3-3-6.8H18z" fill="#fff" stroke="#000" stroke-width="1.4"/></svg>';
+      arrow.style.cssText = 'position:fixed;z-index:99999;margin:-2px 0 0 -4px;pointer-events:none';
+      document.body.append(arrow);
+    }
+
+    arrow.style.left = `${event.clientX}px`;
+    arrow.style.top = `${event.clientY}px`;
+  };
+
+  addEventListener('pointermove', place, true);
+}
+
+/** Writes every picture of the page into a folder, and `frames.txt`, which has how long each was shown, for ffmpeg's concat. */
+async function record(page, folder) {
+  const frames = [];
+  const session = await page.context().newCDPSession(page);
+
+  mkdirSync(folder, { recursive: true });
+  session.on('Page.screencastFrame', ({ data, metadata, sessionId }) => {
+    const name = `${String(frames.length).padStart(5, '0')}.jpg`;
+
+    writeFileSync(join(folder, name), Buffer.from(data, 'base64'));
+    frames.push({ name, at: metadata.timestamp });
+    session.send('Page.screencastFrameAck', { sessionId }).catch(() => {});
+  });
+  await session.send('Page.startScreencast', { format: 'jpeg', quality: 95 });
+
+  return async () => {
+    await session.send('Page.stopScreencast');
+
+    const end = Date.now() / 1000;
+
+    writeFileSync(join(folder, 'frames.txt'), frames.map(({ name, at }, i) => `file '${name}'\nduration ${Math.max(0.001, (frames[i + 1]?.at ?? end) - at).toFixed(4)}\n`).join(''));
+    console.log(`Recorded ${frames.length} pictures into ${folder}`);
+  };
+}
+
 const STEPS = {
   hover: async (page, name) => {
-    const at = await point(page, name);
-
-    await page.mouse.move(at.x, at.y);
+    await moveTo(page, await point(page, name));
   },
   click: async (page, name) => {
     const at = await point(page, name);
 
+    await moveTo(page, at);
     await page.mouse.click(at.x, at.y);
   },
   tap: async (page, name) => {
@@ -178,6 +241,8 @@ const STEPS = {
   /** Off everything: the window's corner. */
   away: (page) => (values.phone ? page.touchscreen.tap(2, 2) : page.mouse.move(2, 2)),
   key: (page, name) => page.keyboard.press(name),
+  type: (page, words) => page.keyboard.type(words, { delay: 90 }),
+  wait: (page, ms) => page.waitForTimeout(Number(ms)),
   hold: (page, name) => page.keyboard.down(name),
   release: (page, name) => page.keyboard.up(name),
   text: (page, name) => page.getByText(name, { exact: true }).first().click({ timeout: TIMEOUT }),
@@ -213,8 +278,23 @@ try {
   const context = await browser.newContext({ viewport: { width, height }, ...(values.phone && { hasTouch: true, isMobile: true }) });
   const page = await context.newPage();
 
+  // A file in place of what an address serves: a picture of another site that is not deployed yet.
+  for (const pair of values.serve) {
+    const at = pair.lastIndexOf('=');
+
+    await page.route(pair.slice(0, at), (route) => route.fulfill({ path: resolve(pair.slice(at + 1)) }));
+  }
+
   page.on('pageerror', (error) => console.log(`  PAGE ERROR ${error.message}`));
+  // Aborted ones are a page left before it loaded.
+  page.on('requestfailed', (request) => request.failure().errorText !== 'net::ERR_ABORTED' && console.log(`  NOT LOADED ${request.url()}: ${request.failure().errorText}`));
+  if (values.record !== undefined) {
+    await page.addInitScript(drawPointer);
+  }
+
   await page.goto(new URL(address, BASE).href, { waitUntil: 'networkidle' });
+
+  const recorded = values.record === undefined ? null : await record(page, resolve(values.record));
 
   for (const step of steps) {
     const colon = step.indexOf(':');
@@ -229,6 +309,8 @@ try {
     await page.waitForTimeout(SETTLE);
     console.log(`${step}\n    ${said ?? (await shown(page))}`);
   }
+
+  await recorded?.();
 } catch (error) {
   console.error(`FAILED: ${error.message}`);
   process.exitCode = 1;
