@@ -301,16 +301,21 @@ function SearchSheet({ base, fetchers }: { base: string; fetchers: Fetchers }) {
   const tooltips = useTooltips(`${base}/tooltips`, fetchers);
   const keepPick = useUrlKeeper<SearchPick>(withSearchPick);
   const initialPick = useMemo(() => readSearchPick(window.location.search), []);
+  // On its own: it writes the lines of every mod, which the tree, the gems and the augments loading must not repeat.
+  const mods = useMemo(
+    () => (items.source === null ? null : modEntries(items.source.mods, items.source.descriptions, tooltips.source?.data ?? null)),
+    [items.source, tooltips.source],
+  );
   const sources = useMemo(
     (): SearchSources => ({
       tree: tree.source?.data ?? null,
       gems: gems.source?.gems ?? null,
       items: items.source?.items ?? null,
-      mods: items.source === null ? null : modEntries(items.source.mods, items.source.descriptions, tooltips.source?.data ?? null),
+      mods,
       runes: runes.source?.runes ?? null,
       keywords: tooltips.source?.data.keywords ?? null,
     }),
-    [tree.source, gems.source, items.source, runes.source, tooltips.source],
+    [tree.source, gems.source, items.source, mods, runes.source, tooltips.source],
   );
   const loading: HitKind[] = [
     ...(tree.source === null ? (['node'] as const) : []),

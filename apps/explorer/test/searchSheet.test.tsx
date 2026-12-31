@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App';
 import type { Fetchers } from '../src/data/fetchers';
 import { loadItemSource } from '../src/data/itemBundle';
@@ -14,6 +14,9 @@ import { gemFiles, gemsJson } from './gemFixture';
 import { itemSheetFiles } from './itemFixture';
 import { runeFiles, runesJson } from './runeFixture';
 import { tooltipsJson } from './tooltipFixture';
+
+// Counts how often the lines of every mod are written; the real function runs.
+vi.mock('../src/mods/modQuery', { spy: true });
 
 function fetchers(served: Record<string, unknown>): Fetchers {
   return {
@@ -167,6 +170,40 @@ describe('search sheet', () => {
     expect(host.querySelector('.search-loading')!.textContent).toBe('Loading: Keyword');
     expect(rows(host)).toHaveLength(1);
     expect(rows(host)[0]).toContain('(5-9)% increased Spell Damage');
+  });
+
+  it("writes the mods' lines once more for the tooltip data alone, not for the rest that loads after", async () => {
+    window.history.replaceState(null, '', '/?sheet=search');
+    const { json, image } = fetchers(served());
+    const release: (() => void)[] = [];
+    const late: Fetchers = {
+      json: async (url) => {
+        if (/\/(tree|gems|runes)\//.test(url)) {
+          await new Promise<void>((resolve) => release.push(resolve));
+        }
+
+        return json(url);
+      },
+      image,
+    };
+
+    vi.mocked(modEntries).mockClear();
+    const host = render(<App base="/d" fetchers={late} />);
+
+    await flush();
+    expect(host.querySelector('.search-loading')!.textContent).toBe('Loading: Passive, Gem, Augment');
+    const before = vi.mocked(modEntries).mock.calls.length;
+
+    expect(before).toBeGreaterThan(0);
+
+    // Each file asks for the next once it is there.
+    while (release.length > 0) {
+      release.splice(0).forEach((resolve) => resolve());
+      await flush();
+    }
+
+    expect(host.querySelector('.search-loading')).toBeNull();
+    expect(vi.mocked(modEntries).mock.calls).toHaveLength(before);
   });
 
   it('says what did not load', async () => {
