@@ -85,7 +85,7 @@ afterEach(() => {
 describe('items sheet URL state', () => {
   it('reads an item with its rarity, mods, item level, view and quality, and nothing for a value that does not read', () => {
     expect(readItemsPick('')).toEqual(NO_ITEM);
-    expect(readItemsPick('?item=FourWand1&rarity=rare&mod=IncreasedMana1:11&mod=Hybrid1:7/-6&ilvl=78&alt=1&quality=20&kind=JewelleryQualityMana&enchant=CorruptionLife1&twice=1&notable=57190&mirrored=1&lock=1&foil=1&vaal=Own1:Vaal1&vaal=bad')).toEqual({
+    expect(readItemsPick('?item=FourWand1&rarity=rare&mod=IncreasedMana1:11&mod=Hybrid1:7/-6&ilvl=78&alt=1&problems=1&quality=20&kind=JewelleryQualityMana&enchant=CorruptionLife1&twice=1&notable=57190&mirrored=1&lock=1&foil=1&vaal=Own1:Vaal1&vaal=bad')).toEqual({
       item: ID.wand,
       rarity: 'rare',
       mods: [
@@ -94,6 +94,7 @@ describe('items sheet URL state', () => {
       ],
       itemLevel: 78,
       advanced: true,
+      showProblems: true,
       quality: 20,
       qualityType: 'JewelleryQualityMana',
       enchant: 'CorruptionLife1',
@@ -283,7 +284,7 @@ describe('making an item', () => {
   it("writes the calls for a unique the explorer defines: its definition, newUnique at the picks, its sockets, its tooltip", () => {
     const splendour = SAMPLE_UNIQUES.find(({ unique }) => unique === "Atziri's Splendour")!;
     const code = uniqueCode(
-      { ...pickOf({ picks: { defence: 'armour' }, sockets: ['Soul Core of Tacati', null], jewels: [null, ID.ruby], advanced: true, quality: 20 }), item: "Atziri's Splendour" },
+      { ...pickOf({ picks: { defence: 'armour' }, sockets: ['Soul Core of Tacati', null], jewels: [null, ID.ruby], advanced: true, showProblems: true, quality: 20 }), item: "Atziri's Splendour" },
       splendour,
       '1.0.0.3.3',
     );
@@ -292,7 +293,7 @@ describe('making an item', () => {
     expect(code).toContain('let made = withQuality(data, newUnique(data, "Atziri\'s Splendour", {"defence":"armour"}), 20);');
     expect(code).toContain('made = socket(data, made, 0, "Soul Core of Tacati");');
     expect(code).toContain(`made = socketJewel(data, made, 1, { base: "${ID.ruby}", rarity: 'rare', sockets: [] });`);
-    expect(code).toContain('itemLevel: 82, advanced: true, quality: 20 }');
+    expect(code).toContain('itemLevel: 82, advanced: true, showProblems: true, quality: 20 }');
     expect(uniqueCode({ ...pickOf({}), item: 'Tabula Rasa' }, SAMPLE_UNIQUES[0]!, '1.0.0.3.3')).toContain("newUnique(data, \"Tabula Rasa\"), 0);");
   });
 
@@ -1079,6 +1080,29 @@ describe('Items sheet', () => {
     const belt = await open('&item=Heavy%20Belt');
 
     expect([...belt.querySelectorAll('.item-crafter .kinds button')].map((button) => button.textContent)).toEqual(['advanced (Alt)', 'mirrored', "Hinekora's Lock"]);
+  });
+
+  it('shows in the tooltip what is wrong with its input, with a chip only where something is', async () => {
+    const files = served();
+    const items = files['/d/items/items.json'] as Record<string, object>;
+    const odd = { ...items[ID.wand], rarity: 'unique', name: 'Odd', itemId: null, implicits: ['Gone'] };
+    const host = await open('&item=Odd', { ...files, '/d/items/items.json': { ...items, Odd: odd } });
+
+    expect(tooltipText(host)).not.toContain('Unknown mod');
+    click(chip(host, 'show problems (1)'));
+    expect(window.location.search).toContain('item=Odd&problems=1');
+    expect(tooltipText(host)).toContain('Unknown mod: Gone');
+    click(byText(host, '[role=tab]', 'Code'));
+    expect(host.querySelector('.detail pre')?.textContent).toContain(', showProblems: true');
+    click(chip(host, 'show problems (1)'));
+    expect(window.location.search).not.toContain('problems');
+    expect(tooltipText(host)).not.toContain('Unknown mod');
+
+    // Nothing to show on another item: its chip is there only to turn it off.
+    const wand = await open('&item=FourWand1&problems=1');
+
+    click(chip(wand, 'show problems (0)'));
+    expect(chip(wand, 'show problems (0)')).toBeUndefined();
   });
 
   it("sets one roll of a mod of two, the other kept, and names the rarity and the slot, or none, in the panel", async () => {

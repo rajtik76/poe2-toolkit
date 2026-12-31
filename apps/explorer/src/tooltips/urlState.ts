@@ -10,7 +10,7 @@ export type TooltipPick =
   | { kind: 'keyword'; id: string }
   | ({ kind: 'gem'; key: string; level: number | null } & GemOptions)
   | { kind: 'augment'; id: string; socketed: boolean; bonded: boolean; slot: string | null }
-  | { kind: 'item'; id: string; advanced: boolean; quality: number };
+  | { kind: 'item'; id: string; advanced: boolean; quality: number; /** The tooltip says what is wrong with its input. */ showProblems?: true };
 
 /** What a gem a player has adds to its tooltip; each absent as the sheet starts. */
 export interface GemOptions {
@@ -55,6 +55,8 @@ const ITEM_PARAM = 'item';
 /** An item's options: `alt=1` for the game's advanced view, `quality=20` for its quality in percent. */
 const ALT_PARAM = 'alt';
 const QUALITY_PARAM = 'quality';
+/** `1` where an item's tooltip shows the problems of its input. */
+const PROBLEMS_PARAM = 'problems';
 /** A gem's corruption: `0` corrupted alone, `1` a level more, `-1` a level fewer. A change of level needs a level. */
 const CORRUPTION_PARAM = 'corruption';
 /** `1` on a gem corrupted a second time. */
@@ -80,7 +82,13 @@ export function readTooltipPick(search: string): TooltipPick | null {
   if (item) {
     const quality = params.get(QUALITY_PARAM);
 
-    return { kind: 'item', id: item, advanced: params.get(ALT_PARAM) === '1', quality: quality !== null && /^[1-9]\d*$/.test(quality) ? Number(quality) : 0 };
+    return {
+      kind: 'item',
+      id: item,
+      advanced: params.get(ALT_PARAM) === '1',
+      quality: quality !== null && /^[1-9]\d*$/.test(quality) ? Number(quality) : 0,
+      ...(params.get(PROBLEMS_PARAM) === '1' && { showProblems: true }),
+    };
   }
 
   const augment = params.get(AUGMENT_PARAM);
@@ -121,7 +129,7 @@ export function readTooltipPick(search: string): TooltipPick | null {
 export function withTooltipPick(href: string, pick: TooltipPick | null): string {
   const url = new URL(withSelectedNode(href, pick?.kind === 'node' ? pick.skill : null));
 
-  for (const param of [KEYWORD_PARAM, GEM_PARAM, LEVEL_PARAM, AUGMENT_PARAM, SOCKETED_PARAM, BONDED_PARAM, SLOT_PARAM, ITEM_PARAM, ALT_PARAM, QUALITY_PARAM, CORRUPTION_PARAM, TWICE_PARAM, GLOBAL_PARAM]) {
+  for (const param of [KEYWORD_PARAM, GEM_PARAM, LEVEL_PARAM, AUGMENT_PARAM, SOCKETED_PARAM, BONDED_PARAM, SLOT_PARAM, ITEM_PARAM, ALT_PARAM, QUALITY_PARAM, PROBLEMS_PARAM, CORRUPTION_PARAM, TWICE_PARAM, GLOBAL_PARAM]) {
     url.searchParams.delete(param);
   }
 
@@ -152,6 +160,10 @@ export function withTooltipPick(href: string, pick: TooltipPick | null): string 
 
     if (pick.quality > 0) {
       url.searchParams.set(QUALITY_PARAM, String(pick.quality));
+    }
+
+    if (pick.showProblems) {
+      url.searchParams.set(PROBLEMS_PARAM, '1');
     }
   }
 

@@ -101,7 +101,7 @@ const SAMPLES: Record<string, string> = {
   'tooltip-gem-levels.tsx': tooltipCode({ kind: 'gem', key: 'Metadata/Items/Gem/SkillGemFireball', level: 13, globalLevels: 3 }, PATCH),
   'tooltip-gem-corrupted.tsx': tooltipCode({ kind: 'gem', key: 'Metadata/Items/Gem/SkillGemFireball', level: 18, quality: 23, corruption: -1, twiceCorrupted: true, advanced: true }, PATCH),
   'tooltip-augment.tsx': tooltipCode({ kind: 'augment', id: RUNE.desert, socketed: true, bonded: true, slot: 'Armour' }, PATCH),
-  'tooltip-item.tsx': tooltipCode({ kind: 'item', id: 'Metadata/Items/Armours/Shields/FourShieldStrInt3', advanced: true, quality: 20 }, PATCH),
+  'tooltip-item.tsx': tooltipCode({ kind: 'item', id: 'Metadata/Items/Armours/Shields/FourShieldStrInt3', advanced: true, quality: 20, showProblems: true }, PATCH),
   'tooltip-unique.tsx': tooltipCode({ kind: 'item', id: 'The Immortan', advanced: false, quality: 0 }, PATCH, true),
   'item-normal.tsx': itemCode({ ...NO_ITEM, item: 'Heavy Belt' }, PATCH),
   'item-sockets.tsx': itemCode({ ...NO_ITEM, item: 'Metadata/Items/Armours/BodyArmours/FourBodyStr8', rarity: 'rare', sockets: [RUNE.iron, null, RUNE.desert] }, PATCH),
@@ -111,7 +111,7 @@ const SAMPLES: Record<string, string> = {
   'item-variant.tsx': itemCode({ ...NO_ITEM, item: 'Metadata/Items/Rings/FourRing13b' }, PATCH),
   'item-variant-sockets.tsx': itemCode({ ...NO_ITEM, item: 'Metadata/Items/Weapons/OneHandWeapons/Sceptres/FourSceptre6b', rarity: 'magic', sockets: [RUNE.iron] }, PATCH),
   'item-unique.tsx': uniqueCode(
-    { ...NO_ITEM, item: "Atziri's Splendour", picks: { defence: 'armour' }, sockets: ['Soul Core of Tacati'], jewels: [], quality: 20, advanced: true },
+    { ...NO_ITEM, item: "Atziri's Splendour", picks: { defence: 'armour' }, sockets: ['Soul Core of Tacati'], jewels: [], quality: 20, advanced: true, showProblems: true },
     SAMPLE_UNIQUES.find(({ unique }) => unique === "Atziri's Splendour")!,
     PATCH,
   ),

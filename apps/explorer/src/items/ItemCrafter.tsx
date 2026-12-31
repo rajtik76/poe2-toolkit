@@ -5,6 +5,7 @@ import { useState } from 'react';
 import type { ItemSource } from '../data/itemBundle';
 import { Field } from '../ui/Field';
 import { NumberInput } from '../ui/NumberInput';
+import { ProblemsChip } from '../ui/ProblemsChip';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { Select } from '../ui/Select';
 import { ChipButton, ToggleChip } from '../ui/ToggleChip';
@@ -24,6 +25,8 @@ export interface ItemCrafterProps {
   runes: RuneData | null;
   /** tree-core's nodes, null until they load: the notables an amulet can be instilled with. */
   passives: Passives | null;
+  /** How many problems its tooltip has. */
+  problems: number;
   onChange: (pick: ItemsPick) => void;
   /** Rolls the item at random, as the game rolls: the slots left, or with `fresh` every mod again. */
   onRoll: (fresh: boolean) => void;
@@ -46,7 +49,7 @@ function replaced(list: readonly (string | null)[], index: number, value: string
  * view and its quality, the augments in its sockets and the jewels in its jewel sockets, and on a magic or rare item its mods, each roll's value, and the prefixes and suffixes that can
  * still go on, picked by hand or rolled.
  */
-export function ItemCrafter({ source, item, pick, instance, runes, passives, onChange, onRoll }: ItemCrafterProps) {
+export function ItemCrafter({ source, item, pick, instance, runes, passives, problems, onChange, onRoll }: ItemCrafterProps) {
   const rarities = raritiesOf(item);
   // A unique the explorer defines: the choices its definition offers, whatever the link picks.
   const definition = definitionOf(source, pick.item);
@@ -141,6 +144,7 @@ export function ItemCrafter({ source, item, pick, instance, runes, passives, onC
                 {quality}% quality
               </ToggleChip>
             )}
+            <ProblemsChip count={problems} pressed={pick.showProblems} onClick={() => onChange({ ...pick, showProblems: !pick.showProblems })} />
           </div>
         )}
       </Field>

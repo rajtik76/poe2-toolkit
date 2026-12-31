@@ -220,7 +220,8 @@ the items, the mods, the augments and the tooltips.
      planner's list shows them); an item's options, advanced (the game's Alt
      view: each mod on its own with its range, Implicit, Prefix, Suffix or
      Unique at the left edge, the mark or the tier at the right, on the game's dark bands) and 20%
-     quality (the properties it raises). Holding Alt turns an item's or a gem's tooltip to
+     quality (the properties it raises), and, where the input has something wrong
+     (a link's 99% quality), what: `showProblems` with the number of `problems`. Holding Alt turns an item's or a gem's tooltip to
      the advanced view while held, as in the game, and holds it. A base shows
      its implicits at their range; a unique shows what the game's data has, as
      its mods are not in it. A skill an item grants opens its gem's tooltip on
@@ -238,7 +239,8 @@ the items, the mods, the augments and the tooltips.
      `?sheet=tooltips&gem=Metadata/Items/Gems/SkillGemFreezingTrap&level=2`,
      `?sheet=tooltips&gem=Metadata/Items/Gems/SkillGemArc&level=13&global=3`,
      `?sheet=tooltips&augment=Metadata/Items/SoulCores/RuneFire&bonded=1`,
-     `?sheet=tooltips&item=Metadata/Items/Belts/FourBelt9&alt=1&quality=20`).
+     `?sheet=tooltips&item=Metadata/Items/Belts/FourBelt9&alt=1&quality=20`,
+     `?sheet=tooltips&item=Metadata/Items/Armours/Shields/FourShieldStrInt3&quality=99&problems=1`).
 5. **Items.** An item database: every base and unique of `item-extractor`,
    with the mods of `mod-extractor` and the tooltip of `tooltip-core`.
    - Left, the list with its icons: search by name, id (a unique's is its name in
@@ -252,7 +254,9 @@ the items, the mods, the augments and the tooltips.
      gear can be made magic or rare as item-extractor's `rarities` allow (a
      flask or a charm magic only), its item level set, the advanced view (Alt,
      and while Alt is held) and the most quality it takes (`maxQuality`: 20%,
-     a ring's and an amulet's too; no chip on a belt); on a ring, an amulet or a
+     a ring's and an amulet's too; no chip on a belt), and where the tooltip has `problems`, a chip that shows
+     them in it (`showProblems`, `problems=1`): Grasp of Undeath's Mana Drain gets its "(!)",
+     as no data links the skill to the wand; on a ring, an amulet or a
      jewel with quality, the Catalyst it is from (item-extractor's
      `quality-types.json`), which raises the mods of its kind; a mod a corruption
      puts on the base (`enchantmentKind` and `canCorrupt`), a second corruption where

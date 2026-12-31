@@ -164,6 +164,7 @@ export function itemTooltipInput(source: ItemSource, pick: Extract<TooltipPick, 
     descriptions: pickStatDescriptions(statIndexOf(source.descriptions), stats),
     ...(pick.advanced && { advanced: true }),
     ...(pick.quality > 0 && { quality: pick.quality }),
+    ...(pick.showProblems && { showProblems: true }),
   };
 }
 

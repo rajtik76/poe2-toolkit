@@ -15,6 +15,7 @@ import { levelsOf, shownLevel } from '../gems/gemQuery';
 import { BarCell, SheetBar } from '../shell/SheetBar';
 import { SheetScreen } from '../shell/SheetScreen';
 import { Field } from '../ui/Field';
+import { ProblemsChip } from '../ui/ProblemsChip';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { Select } from '../ui/Select';
 import { ToggleChip } from '../ui/ToggleChip';
@@ -219,7 +220,7 @@ export function TooltipsScreen({ tree, tooltips, base, gems, onWantGems, runes, 
       // Another item keeps the view and the quality picked.
       const was = pick?.kind === 'item' ? pick : null;
 
-      choose({ kind: 'item', id: row.id, advanced: was?.advanced ?? false, quality: was?.quality ?? 0 });
+      choose({ kind: 'item', id: row.id, advanced: was?.advanced ?? false, quality: was?.quality ?? 0, ...(was?.showProblems && { showProblems: true }) });
     } else if (row.kind === 'augment') {
       // Another augment keeps the options picked, and the slot where it has lines for it.
       const was = pick?.kind === 'augment' ? pick : null;
@@ -287,6 +288,11 @@ export function TooltipsScreen({ tree, tooltips, base, gems, onWantGems, runes, 
             <ToggleChip pressed={pick.quality > 0} onClick={() => choose({ ...pick, quality: pick.quality > 0 ? 0 : QUALITY })}>
               {QUALITY}% quality
             </ToggleChip>
+            <ProblemsChip
+              count={stages?.tooltip.problems?.length ?? 0}
+              pressed={pick.showProblems === true}
+              onClick={() => choose({ kind: 'item', id: pick.id, advanced: pick.advanced, quality: pick.quality, ...(!pick.showProblems && { showProblems: true }) })}
+            />
           </div>
         )}
       </Field>

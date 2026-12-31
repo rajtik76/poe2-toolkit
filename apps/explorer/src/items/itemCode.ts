@@ -115,7 +115,7 @@ const madeCode = (marks: string): string => (marks === '' ? 'made' : `{ ...made$
 export function itemCode(pick: ItemsPick & { item: string }, patch: string, marks: ItemMarks = {}, jewel = false, unique = false): string {
   const id = JSON.stringify(pick.item);
   const made = pick.rarity === 'normal' ? '' : `, rarity: '${pick.rarity}', explicits: [${explicitsOf(pick)}]`;
-  const options = `${pick.advanced ? ', advanced: true' : ''}${qualityCode(pick)}${marksCode(marks)}`;
+  const options = `${pick.advanced ? ', advanced: true' : ''}${pick.showProblems ? ', showProblems: true' : ''}${qualityCode(pick)}${marksCode(marks)}`;
   const sockets = socketsCode(pick, id, marks);
   const core = ['affixLimits', 'itemStats', 'statTotals', ...sockets.core].sort();
   const kinds = pick.qualityType === null ? '' : ', qualityTypes';
@@ -176,7 +176,7 @@ export function uniqueCode(pick: ItemsPick & { item: string }, definition: Uniqu
   const jewels = pick.jewels.flatMap((jewel, at) =>
     jewel === null ? [] : [`made = socketJewel(data, made, ${at}, { base: ${JSON.stringify(jewel)}, rarity: 'rare', sockets: [] });`],
   );
-  const options = `${pick.advanced ? ', advanced: true' : ''}${qualityCode(pick)}${marksCode(marks)}`;
+  const options = `${pick.advanced ? ', advanced: true' : ''}${pick.showProblems ? ', showProblems: true' : ''}${qualityCode(pick)}${marksCode(marks)}`;
   const kinds = pick.qualityType === null ? '' : ', qualityTypes';
   // A skill line names a gem: gem-extractor's gems name it in the tooltip.
   const skills = [...(definition.implicits ?? []), ...definition.explicits].some((line) => line.skill !== undefined);

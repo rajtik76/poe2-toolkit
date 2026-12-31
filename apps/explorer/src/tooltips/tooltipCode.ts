@@ -43,7 +43,7 @@ const tooltip = buildTooltip({ kind: 'augment', id: ${id}, augmentData: runes${o
     }
     case 'item': {
       const id = JSON.stringify(pick.id);
-      const options = `${pick.advanced ? ', advanced: true' : ''}${pick.quality > 0 ? `, quality: ${pick.quality}` : ''}`;
+      const options = `${pick.advanced ? ', advanced: true' : ''}${pick.quality > 0 ? `, quality: ${pick.quality}` : ''}${pick.showProblems ? ', showProblems: true' : ''}`;
 
       return `// The item by the game's id, and the mods to look its implicits up in; descriptions write a mod at its values
 const { data: items, icons: itemIcons } = await extractItems(source); // itemIcons: the items' and their granted skills'

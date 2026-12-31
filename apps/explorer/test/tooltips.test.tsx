@@ -296,7 +296,7 @@ describe('augment tooltips', () => {
 });
 
 describe('item tooltips', () => {
-  const pickOf = (id: string, extra: Partial<{ advanced: boolean; quality: number }> = {}) => ({ kind: 'item' as const, id, advanced: false, quality: 0, ...extra });
+  const pickOf = (id: string, extra: Partial<{ advanced: boolean; quality: number; showProblems: true }> = {}) => ({ kind: 'item' as const, id, advanced: false, quality: 0, ...extra });
   const linesOf = (stages: ReturnType<typeof tooltipStages>) => stages!.tooltip.sections.map((section) => section.map((line) => line.map((span) => span.text).join('')));
 
   it("reads and writes an item's pick by its name, with its view and quality", () => {
@@ -310,6 +310,9 @@ describe('item tooltips', () => {
     );
     expect(withTooltipPick('https://x.dev/?item=A&alt=1&quality=20', pickOf('B'))).toBe('https://x.dev/?item=B');
     expect(withTooltipPick('https://x.dev/?item=A&alt=1', { kind: 'keyword', id: 'Hit' })).toBe('https://x.dev/?keyword=Hit');
+    expect(readTooltipPick('?item=A&quality=99&problems=1')).toEqual(pickOf('A', { quality: 99, showProblems: true }));
+    expect(withTooltipPick('https://x.dev/', pickOf('A', { quality: 99, showProblems: true }))).toBe('https://x.dev/?item=A&quality=99&problems=1');
+    expect(withTooltipPick('https://x.dev/?item=A&problems=1', pickOf('B'))).toBe('https://x.dev/?item=B');
     expect(pickId(pickOf('Heavy Belt'))).toBe('Heavy Belt');
   });
 
@@ -401,6 +404,7 @@ describe('item tooltips', () => {
     expect(code).toContain("import { extractItems, GGPK_COLUMNS as ITEM_COLUMNS } from '@poe2-toolkit/item-extractor';");
     expect(code).toContain('[...TOOLTIP_COLUMNS, ...ITEM_COLUMNS, ...MOD_COLUMNS]');
     expect(code).toContain('base: "Heavy Belt", items, mods, descriptions, advanced: true, quality: 20 }, tooltipData)');
+    expect(tooltipCode(pickOf('Heavy Belt', { showProblems: true }), '1.0.0.3.3')).toContain('descriptions, showProblems: true }, tooltipData)');
     expect(tooltipCode(pickOf('Heavy Belt'), '1.0.0.3.3')).toContain('base: "Heavy Belt", items, mods, descriptions }, tooltipData)');
   });
 
@@ -414,6 +418,22 @@ describe('item tooltips', () => {
     await expect(refused('/d/mods/stat-descriptions.json', { blocks: {} })).rejects.toThrow('stat-descriptions.json is not stat descriptions');
     await expect(refused('/d/mods/stat-descriptions.json', { blocks: [] })).rejects.toThrow('stat-descriptions.json is not stat descriptions');
     await expect(refused('/d/mods/mod-ladders.json', [])).rejects.toThrow('mod-ladders.json is not an object');
+  });
+
+  it('shows in the tooltip what is wrong with a link, and keeps showing it on the next item', async () => {
+    const host = await open(`?sheet=tooltips&item=${encodeURIComponent('Crest Shield')}&quality=99`, { ...files(), ...itemFiles() });
+    const stage = () => host.querySelector('.tooltip-stage .poe2-tooltip')?.textContent;
+    const problems = () => [...host.querySelectorAll('.stage-options .ui-chip')].find((item) => item.textContent?.startsWith('show problems'));
+
+    expect(stage()).not.toContain('Invalid quality');
+    click(problems());
+    expect(window.location.search).toBe('?sheet=tooltips&item=Crest+Shield&quality=99&problems=1');
+    expect(problems()?.textContent).toBe('show problems (1)');
+    expect(stage()).toContain('Invalid quality');
+    click(byText(host, '.node-row .name', 'Heavy Belt')?.closest('button'));
+    expect(window.location.search).toBe('?sheet=tooltips&item=Heavy+Belt&quality=99&problems=1');
+    click(problems());
+    expect(window.location.search).not.toContain('problems');
   });
 
   it('loads the items only when their list opens, filters them by rarity, and draws a picked one with its options', async () => {

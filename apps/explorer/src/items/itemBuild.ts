@@ -376,7 +376,7 @@ export function itemInput(source: ItemSource, pick: ItemsPick, runes: RuneSource
           instance,
         )!;
 
-  return { ...made, modLadders: source.ladders, bones: source.bones, itemLevel: pick.itemLevel, ...(pick.advanced && { advanced: true }) };
+  return { ...made, modLadders: source.ladders, bones: source.bones, itemLevel: pick.itemLevel, ...(pick.advanced && { advanced: true }), ...(pick.showProblems && { showProblems: true }) };
 }
 
 /** The pick as a socket of the passive tree holds it (tooltip-core's `jewelInfo`), null for what is not a jewel. */

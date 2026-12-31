@@ -42,6 +42,8 @@ export interface ItemsPick {
   mods: PickedMod[];
   itemLevel: number;
   advanced: boolean;
+  /** The tooltip says what is wrong or not certain about its input. */
+  showProblems: boolean;
   quality: number;
   /** The kind of the quality a Catalyst gives, a key of item-extractor's `qualityTypes`; null for a plain one. */
   qualityType: string | null;
@@ -72,7 +74,7 @@ const MAX_ITEM_LEVEL = 100;
 /** The item level an item opens at: one every mod of the game's data rolls at. */
 export const DEFAULT_ITEM_LEVEL = 82;
 
-export const NO_ITEM: ItemsPick = { item: null, rarity: 'normal', mods: [], itemLevel: DEFAULT_ITEM_LEVEL, advanced: false, quality: 0, qualityType: null, enchant: null, twiceCorrupted: false, notable: null, mirrored: false, hinekorasLock: false, foil: false, sockets: [], jewels: [], picks: {}, vaal: {} };
+export const NO_ITEM: ItemsPick = { item: null, rarity: 'normal', mods: [], itemLevel: DEFAULT_ITEM_LEVEL, advanced: false, showProblems: false, quality: 0, qualityType: null, enchant: null, twiceCorrupted: false, notable: null, mirrored: false, hinekorasLock: false, foil: false, sockets: [], jewels: [], picks: {}, vaal: {} };
 
 const ITEM_PARAM = 'item';
 const RARITY_PARAM = 'rarity';
@@ -80,6 +82,8 @@ const RARITY_PARAM = 'rarity';
 const MOD_PARAM = 'mod';
 const LEVEL_PARAM = 'ilvl';
 const ALT_PARAM = 'alt';
+/** `1` where the tooltip shows the problems of its input. */
+const PROBLEMS_PARAM = 'problems';
 const QUALITY_PARAM = 'quality';
 /** The kind of the quality: `JewelleryQualityMana`. */
 const QUALITY_TYPE_PARAM = 'kind';
@@ -100,7 +104,7 @@ const JEWEL_PARAM = 'jewel';
 const PICK_PARAM = 'pick';
 /** One per Vaal unique modifier: `UniqueIntelligence11:UniqueMutatedVaalEnergyShieldRecoveryRate`, the replaced one first. */
 const VAAL_PARAM = 'vaal';
-const PARAMS = [ITEM_PARAM, RARITY_PARAM, MOD_PARAM, LEVEL_PARAM, ALT_PARAM, QUALITY_PARAM, QUALITY_TYPE_PARAM, ENCHANT_PARAM, TWICE_PARAM, NOTABLE_PARAM, MIRRORED_PARAM, LOCK_PARAM, FOIL_PARAM, SOCKET_PARAM, JEWEL_PARAM, PICK_PARAM, VAAL_PARAM];
+const PARAMS = [ITEM_PARAM, RARITY_PARAM, MOD_PARAM, LEVEL_PARAM, ALT_PARAM, PROBLEMS_PARAM, QUALITY_PARAM, QUALITY_TYPE_PARAM, ENCHANT_PARAM, TWICE_PARAM, NOTABLE_PARAM, MIRRORED_PARAM, LOCK_PARAM, FOIL_PARAM, SOCKET_PARAM, JEWEL_PARAM, PICK_PARAM, VAAL_PARAM];
 
 const WHOLE = /^[1-9]\d*$/;
 
@@ -147,6 +151,7 @@ export function readItemsPick(search: string): ItemsPick {
     mods: shownRarity === 'normal' ? [] : params.getAll(MOD_PARAM).flatMap((value) => readMod(value) ?? []),
     itemLevel: level !== null && WHOLE.test(level) && Number(level) <= MAX_ITEM_LEVEL ? Number(level) : DEFAULT_ITEM_LEVEL,
     advanced: params.get(ALT_PARAM) === '1',
+    showProblems: params.get(PROBLEMS_PARAM) === '1',
     quality: quality !== null && WHOLE.test(quality) ? Number(quality) : 0,
     qualityType: params.get(QUALITY_TYPE_PARAM) || null,
     enchant: params.get(ENCHANT_PARAM) || null,
@@ -192,6 +197,10 @@ export function withItemsPick(href: string, pick: ItemsPick): string {
 
   if (pick.advanced) {
     url.searchParams.set(ALT_PARAM, '1');
+  }
+
+  if (pick.showProblems) {
+    url.searchParams.set(PROBLEMS_PARAM, '1');
   }
 
   if (pick.quality > 0) {
