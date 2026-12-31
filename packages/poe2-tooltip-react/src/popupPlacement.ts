@@ -29,18 +29,20 @@ const CLIPPING = /(hidden|auto|scroll|clip)/;
 /**
  * What the app's own bars take of the window (`--poe2-tooltip-inset-top`, `-bottom`), in pixels. A custom property is
  * computed as the text it was set to, `calc(3rem + 4px)`: a real one, which moves nothing here, has the browser work it out.
+ * With no transition meanwhile: under the app's `transition: all` it would still be at its old value.
  */
 function inset(element: Element, side: 'top' | 'bottom'): number {
   const { style } = element as HTMLElement | SVGElement;
   const property = `scroll-margin-${side}`;
-  const own = style.getPropertyValue(property);
+  const own = [property, 'transition-property'].map((name) => [name, style.getPropertyValue(name)] as const);
 
+  style.setProperty('transition-property', 'none');
   style.setProperty(property, `var(--poe2-tooltip-inset-${side}, 0px)`);
 
   // None where the browser knows no such property (jsdom).
   const length = Number.parseFloat(getComputedStyle(element).getPropertyValue(property)) || 0;
 
-  style.setProperty(property, own);
+  own.forEach(([name, value]) => style.setProperty(name, value));
 
   return length;
 }

@@ -74,6 +74,7 @@ describe('clipBounds', () => {
     const word = document.createElement('span');
 
     word.style.setProperty('scroll-margin-top', '5px');
+    word.style.setProperty('transition-property', 'opacity');
     document.body.append(word);
 
     const asked: string[] = [];
@@ -85,7 +86,7 @@ describe('clipBounds', () => {
           overflowX: 'visible',
           overflowY: 'visible',
           getPropertyValue: (property: string) => {
-            asked.push(word.style.getPropertyValue(property));
+            asked.push(word.style.getPropertyValue(property), word.style.getPropertyValue('transition-property'));
 
             return property === 'scroll-margin-top' ? '28px' : '56.5px';
           },
@@ -93,8 +94,8 @@ describe('clipBounds', () => {
     );
 
     expect(clipBounds(word)).toEqual({ left: 0, top: 28, right: 1000, bottom: 743.5 });
-    expect(asked).toEqual(['var(--poe2-tooltip-inset-top, 0px)', 'var(--poe2-tooltip-inset-bottom, 0px)']);
-    expect([word.style.getPropertyValue('scroll-margin-top'), word.style.getPropertyValue('scroll-margin-bottom')]).toEqual(['5px', '']);
+    expect(asked).toEqual(['var(--poe2-tooltip-inset-top, 0px)', 'none', 'var(--poe2-tooltip-inset-bottom, 0px)', 'none']);
+    expect(['scroll-margin-top', 'scroll-margin-bottom', 'transition-property'].map((name) => word.style.getPropertyValue(name))).toEqual(['5px', '', 'opacity']);
     word.remove();
   });
 

@@ -146,6 +146,8 @@ export function useHoverTooltip<P>({ rootRef, width, look, tooltip: tooltipOf, a
   // Opened by a tap, it takes the pointer, as a finger has no Alt to hold it by: its links, its pin.
   const [reachable, setReachable] = useState(false);
   const settling = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  // The last press was in the tapped tooltip: it takes the focus off the part, which does not close it.
+  const pressedInside = useRef(false);
   const closing = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   // Let go (Alt released, the pin's cross, Escape): the tooltip goes back to what the pointer is on, or closes.
@@ -154,6 +156,7 @@ export function useHoverTooltip<P>({ rootRef, width, look, tooltip: tooltipOf, a
 
     if (!pin.held) {
       setShown(under);
+      setReachable(reachable && under !== null);
     }
   }
 
@@ -172,6 +175,7 @@ export function useHoverTooltip<P>({ rootRef, width, look, tooltip: tooltipOf, a
     }
 
     part.current = event.currentTarget;
+    pressedInside.current = false;
     setUnder({ on: pointed });
 
     if (!pin.held) {
@@ -208,9 +212,8 @@ export function useHoverTooltip<P>({ rootRef, width, look, tooltip: tooltipOf, a
     }
   };
 
-  // A press in a tapped tooltip takes the focus off its part, which does not close it.
   const blur = () => {
-    if (!tapped.current) {
+    if (!pressedInside.current) {
       leave();
     }
   };
@@ -225,16 +228,22 @@ export function useHoverTooltip<P>({ rootRef, width, look, tooltip: tooltipOf, a
   const opened = shown !== null;
 
   useEffect(() => {
+    // Closed by its pin's cross, which no leave tells of: the tap is over with it.
     if (!opened) {
+      tapped.current = false;
+      clearTimeout(settling.current);
+
       return;
     }
 
     const touch = (event: PointerEvent) => {
+      pressedInside.current = tapped.current && popupRef.current?.contains(event.target as Node) === true;
+
       const inside = [part.current, popupRef.current].some((element) => element?.contains(event.target as Node));
 
       if ((tapped.current || event.pointerType === 'touch') && !inside) {
         away.current();
-      } else if (tapped.current && popupRef.current?.contains(event.target as Node)) {
+      } else if (pressedInside.current) {
         // The finger is on the tooltip, no more on its part: the pin's cross closes it.
         setUnder(null);
       }

@@ -205,6 +205,39 @@ describe('useHoverTooltip', () => {
       expect(tip()!.style.pointerEvents).toBe('none');
     });
 
+    it('closes when the focus moves on from the part, as to an editor the tap opened', () => {
+      draw();
+      tap('left');
+      act(() => part('left').dispatchEvent(new FocusEvent('focusin', { bubbles: true })));
+      wait();
+      act(() => part('left').dispatchEvent(new FocusEvent('focusout', { bubbles: true })));
+      wait();
+      expect(tip()).toBeNull();
+    });
+
+    it('is over once the cross of its pin closes it: the focus after it opens and closes as ever', () => {
+      draw();
+      tap('left');
+      wait();
+
+      const toggle = () => {
+        const pin = tip()!.querySelector<HTMLElement>('button')!;
+
+        touch('pointerdown', pin);
+        act(() => pin.click());
+      };
+
+      toggle();
+      toggle();
+
+      expect(tip()).toBeNull();
+      act(() => part('left').dispatchEvent(new FocusEvent('focusin', { bubbles: true })));
+      expect(tip()!.style.pointerEvents).toBe('none');
+      act(() => part('left').dispatchEvent(new FocusEvent('focusout', { bubbles: true })));
+      wait();
+      expect(tip()).toBeNull();
+    });
+
     it('closes by a mouse pressed elsewhere too, which never came over the part; one it did keeps to its leave', () => {
       const press = () => act(() => void document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse' })));
 
