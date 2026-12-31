@@ -13,7 +13,7 @@ import { resolveItem } from './resolvedItem.js';
 import type { TooltipData } from './types.js';
 
 /**
- * The jewel of a socket of the passive tree (`BuildAllocation.jewels`): its name (a unique's, else its base's), its base,
+ * The jewel of a socket of the passive tree (`BuildAllocation.jewels`): its name (a unique's, else its base's), its base and the base's name,
  * its rarity, the lines of its enchantments, implicits and explicits as its tooltip shows them, as plain text, and the
  * size of its circle, which its mods give ("Small", "Variable"). tree-core's `jewelRadius` reads the circle off it. The
  * icon is the app's to add: `{ ...jewelInfo(data, tooltips, item), icon }`.
@@ -40,6 +40,7 @@ export function jewelInfo(data: ItemInstanceData, tooltips: TooltipData, item: I
     name: resolved.title ?? resolved.name,
     rarity: item.rarity.toUpperCase(),
     base: item.base,
+    baseName: resolved.name,
     mods: itemModLines(resolved, tooltips).map((line) => line.map((span) => span.text).join('')),
     ...(size !== null && { radius: size.name }),
   };

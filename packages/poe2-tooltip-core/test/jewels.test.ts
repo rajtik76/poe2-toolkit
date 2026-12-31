@@ -106,7 +106,7 @@ describe("a jewel's tooltip", () => {
     };
 
     expect(jewelInfo(data, TOOLTIPS, { base: 'Time-Lost Diamond', unique: 'Against the Darkness', rarity: 'unique', sockets: [], explicits: [{ id: 'SmallLife', values: [4] }] })).toEqual({
-      name: 'Against the Darkness', rarity: 'UNIQUE', base: 'Time-Lost Diamond', radius: 'Small', mods: ['Small Passive Skills in Radius also grant +4 to maximum Life'],
+      name: 'Against the Darkness', rarity: 'UNIQUE', base: 'Time-Lost Diamond', baseName: 'Base', radius: 'Small', mods: ['Small Passive Skills in Radius also grant +4 to maximum Life'],
     });
   });
 
@@ -165,11 +165,11 @@ describe('jewelInfo', () => {
 
   it('gives the jewel of a socket: its name, base, rarity, plain lines and size', () => {
     expect(jewelInfo(DATA_IN, TOOLTIPS, FROM_NOTHING)).toEqual({
-      name: 'From Nothing', rarity: 'UNIQUE', base: 'Diamond', radius: 'Small',
+      name: 'From Nothing', rarity: 'UNIQUE', base: 'Diamond', baseName: 'Diamond', radius: 'Small',
       mods: ['Passives in Radius of Conduit can be Allocated', 'without being connected to your tree'],
     });
     expect(jewelInfo(DATA_IN, TOOLTIPS, jewel({ explicits: [{ id: 'Life', values: [5] }], enchants: [{ id: 'Life', values: [2] }] }))).toEqual({
-      name: 'Diamond', rarity: 'RARE', base: 'Diamond', mods: ['+2 to maximum Life', '+5 to maximum Life'],
+      name: 'Diamond', baseName: 'Diamond', rarity: 'RARE', base: 'Diamond', mods: ['+2 to maximum Life', '+5 to maximum Life'],
     });
   });
 

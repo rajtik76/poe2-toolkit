@@ -371,6 +371,8 @@ export interface JewelInfo {
   rarity: string;
   /** The jewel's base, by the game's id: `Metadata/Items/Jewels/JewelRadiusStr`, a Time-Lost Ruby. */
   base: string;
+  /** The base's name, for people (tooltip-core's `jewelInfo` gives it). */
+  baseName?: string;
   /** The mod lines as the item shows them. */
   mods: string[];
   /**
